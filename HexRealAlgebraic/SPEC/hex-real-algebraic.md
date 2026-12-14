@@ -23,6 +23,19 @@ including the implemented comparison API. The forward comparison extension
 remains excluded; the separate compiled evidence is recorded in the performance
 report.
 
+## Canonical arithmetic
+
+Arithmetic delegates to canonical `AlgebraicNumber` arithmetic and checks
+reality once on the result. Its exactification step rejects every proper factor
+of the eliminant that the `T₀` test certifies root-free on the selected root's
+disc before isolating that factor (see
+[hex-number-field](../../HexNumberField/SPEC/hex-number-field.md)). A sum that
+cancels to a rational therefore avoids isolating the eliminant's large
+irreducible factor. `runCancellingAdd` in `bench/HexRealAlgebraic/Bench.lean`
+is the regression case: with `r` the real root of `X^5 - X - 1`, it computes
+`(-1 + -r) + r^5 = 0`, whose square-free eliminant lists a degree-20 factor
+before `X`.
+
 ## Shared comparison and complex norm operations
 
 Real order inherits the stored-interval and bounded adaptive refinement paths

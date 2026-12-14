@@ -1,0 +1,766 @@
+{
+ "before_source": "d4aeb8684",
+ "after_source": "this PR (exactFactor? root-free guard)",
+ "binaries": {
+  "before-repro": "b1c9f33600732c2552b80c477b059a2b3a7aacae358cd5b88fdab19a787adb6a",
+  "after-repro": "e2cbb1e49f9019bee552a16185c3418df300ba25519487a332b580d1bac4d03d",
+  "before-bench": "33a58790389d864f43929b4f006ff7a9d217a946a2092063df1574f94a6d7913",
+  "after-bench": "29a0120964ee7474ff11d89c32c29433149da9d0509cd90fabaabe9c47801031"
+ },
+ "schedule": "four adjacent pairs per case, alternating AB/BA (A = before), one leased CPU via scripts/bench/cpu_lease.py and taskset; preparation excluded",
+ "notes": "cancel/plain are single timed additions from a standalone driver (before arm exceeds the 60 s bench cap); bench cases record their four fixed repeats. A first runHardAdd collection was discarded unparsed (seconds-formatted output) and rerun once unchanged. The inconclusive plain case was rerun once unchanged (records with \"rerun\": 1).",
+ "records": [
+  {
+   "case": "cancel",
+   "pair": 0,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "122.64",
+    "112.92",
+    "119.22"
+   ],
+   "ms": 47342.435224,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "cancel",
+   "pair": 0,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "94.27",
+    "106.94",
+    "116.87"
+   ],
+   "ms": 2.462049,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "cancel",
+   "pair": 1,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "94.27",
+    "106.94",
+    "116.87"
+   ],
+   "ms": 2.460889,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "cancel",
+   "pair": 1,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "94.27",
+    "106.94",
+    "116.87"
+   ],
+   "ms": 47039.526174,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "cancel",
+   "pair": 2,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "81.66",
+    "101.81",
+    "114.66"
+   ],
+   "ms": 49679.094763,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "cancel",
+   "pair": 2,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "94.61",
+    "102.37",
+    "114.18"
+   ],
+   "ms": 2.530779,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "cancel",
+   "pair": 3,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "94.61",
+    "102.37",
+    "114.18"
+   ],
+   "ms": 2.650189,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "cancel",
+   "pair": 3,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "94.61",
+    "102.37",
+    "114.18"
+   ],
+   "ms": 47585.198672,
+   "result": "2 #[0, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 0,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 4.473835,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 0,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 5.259688,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 1,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 5.236328,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 1,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 4.499656,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 2,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 5.289518,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 2,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 5.224868,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 3,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 5.269549,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "pair": 3,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "ms": 5.215549,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 0,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "91.40",
+    "100.31",
+    "112.86"
+   ],
+   "repeat_ms": [
+    248.42,
+    257.521,
+    249.155,
+    250.227
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 0,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "90.24",
+    "99.92",
+    "112.67"
+   ],
+   "repeat_ms": [
+    245.627,
+    264.873,
+    258.19,
+    251.39
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 1,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "87.65",
+    "99.05",
+    "112.25"
+   ],
+   "repeat_ms": [
+    255.591,
+    249.804,
+    246.064,
+    242.867
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 1,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "85.92",
+    "98.50",
+    "112.00"
+   ],
+   "repeat_ms": [
+    255.192,
+    255.775,
+    247.909,
+    247.614
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 2,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "85.93",
+    "98.29",
+    "111.86"
+   ],
+   "repeat_ms": [
+    251.121,
+    254.4,
+    253.689,
+    247.977
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 2,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "83.31",
+    "97.33",
+    "111.40"
+   ],
+   "repeat_ms": [
+    247.077,
+    245.944,
+    244.341,
+    251.041
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 3,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "82.89",
+    "97.01",
+    "111.22"
+   ],
+   "repeat_ms": [
+    250.829,
+    244.798,
+    245.129,
+    248.714
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicScaling.runAdd8",
+   "pair": 3,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "81.61",
+    "96.51",
+    "110.98"
+   ],
+   "repeat_ms": [
+    252.854,
+    252.353,
+    256.804,
+    240.318
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 0,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "83.65",
+    "96.68",
+    "110.96"
+   ],
+   "repeat_ms": [
+    303.613,
+    298.241,
+    302.59,
+    302.944
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 0,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "82.87",
+    "96.31",
+    "110.76"
+   ],
+   "repeat_ms": [
+    289.164,
+    289.032,
+    289.308,
+    290.756
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 1,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "81.84",
+    "95.87",
+    "110.54"
+   ],
+   "repeat_ms": [
+    300.079,
+    300.778,
+    291.926,
+    305.264
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 1,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "86.42",
+    "96.59",
+    "110.70"
+   ],
+   "repeat_ms": [
+    341.808,
+    351.593,
+    358.136,
+    359.179
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 2,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "86.42",
+    "96.59",
+    "110.70"
+   ],
+   "repeat_ms": [
+    373.264,
+    368.762,
+    365.749,
+    357.142
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 2,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "91.11",
+    "97.39",
+    "110.88"
+   ],
+   "repeat_ms": [
+    323.795,
+    342.192,
+    335.635,
+    333.984
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 3,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "98.15",
+    "98.74",
+    "111.25"
+   ],
+   "repeat_ms": [
+    324.417,
+    327.975,
+    322.42,
+    320.579
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runReducible8",
+   "pair": 3,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "105.02",
+    "100.16",
+    "111.64"
+   ],
+   "repeat_ms": [
+    341.005,
+    326.621,
+    338.355,
+    332.502
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 0,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "184.29",
+    "176.53",
+    "146.90"
+   ],
+   "repeat_ms": [
+    3683.806369,
+    3534.212,
+    3515.907052,
+    3436.103086
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 0,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "193.56",
+    "179.94",
+    "149.30"
+   ],
+   "repeat_ms": [
+    3450.293155,
+    3438.010629,
+    3501.490409,
+    3806.744147
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 1,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "200.11",
+    "183.33",
+    "151.73"
+   ],
+   "repeat_ms": [
+    3809.569417,
+    3632.160782,
+    3462.941834,
+    3451.835322
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 1,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "197.16",
+    "184.65",
+    "153.51"
+   ],
+   "repeat_ms": [
+    3506.984065,
+    3566.068616,
+    3438.345576,
+    3560.303227
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 2,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "202.04",
+    "187.49",
+    "155.78"
+   ],
+   "repeat_ms": [
+    3583.666987,
+    3554.850388,
+    3522.413435,
+    3495.101928
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 2,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "207.06",
+    "190.52",
+    "158.13"
+   ],
+   "repeat_ms": [
+    3445.071,
+    3642.239545,
+    3417.297093,
+    3489.820518
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 3,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "211.05",
+    "193.43",
+    "160.47"
+   ],
+   "repeat_ms": [
+    3401.738513,
+    3464.671291,
+    3454.090742,
+    3551.98262
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "Hex.RealAlgebraicBench.runHardAdd",
+   "pair": 3,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "211.18",
+    "195.75",
+    "162.65"
+   ],
+   "repeat_ms": [
+    3487.237907,
+    3493.783145,
+    3441.562687,
+    3629.963595
+   ],
+   "hash_ok": true
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 0,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 4.927178,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 0,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 5.5416,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 1,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 4.904798,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 1,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 5.603141,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 2,
+   "arm": "before",
+   "order": "AB",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 5.597481,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 2,
+   "arm": "after",
+   "order": "AB",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 4.737267,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 3,
+   "arm": "after",
+   "order": "BA",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 5.734591,
+   "result": "2 #[-1, 1]"
+  },
+  {
+   "case": "plain",
+   "rerun": 1,
+   "pair": 3,
+   "arm": "before",
+   "order": "BA",
+   "loadavg": [
+    "206.95",
+    "197.37",
+    "165.12"
+   ],
+   "ms": 5.939292,
+   "result": "2 #[-1, 1]"
+  }
+ ]
+}
