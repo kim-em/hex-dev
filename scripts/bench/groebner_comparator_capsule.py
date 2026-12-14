@@ -4,7 +4,7 @@
     scripts/bench/groebner_comparator_capsule.py SWEEP OUT.tar.xz [--replace OLD=NEW ...]
 
 The capsule keeps every sample, metadata, analysis, input, RSS and log file.
-Process outputs (`.stdout`, `.stderr`, `.basis`) over `--max-output` bytes
+Process outputs (`.stdout`, `.stderr`, `.basis`, `.gb`) over `--max-output` bytes
 are replaced by their SHA-256 in `omitted-outputs.sha256`, computed before
 any rewriting. Every retained text file has the measurement host's
 identifying strings rewritten: the Hex checkout root becomes `<repo>`, the
@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.bench.neutral import host, host_names  # noqa: E402
 
-OUTPUTS = (".stdout", ".stderr", ".basis")
+OUTPUTS = (".stdout", ".stderr", ".basis", ".gb")  # .gb: mathicgb's minimal basis
 
 
 def replacements(extra):

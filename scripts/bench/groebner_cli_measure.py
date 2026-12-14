@@ -12,7 +12,8 @@ With a comparator, `--previous` adds arm P, a second frozen Hex build (the
 before arm of a before/after comparison), `--second-route` adds arm R, the
 same Hex build on another `--route` (arm A's route is `--hex-route`), and
 `--second-signature-f4` adds arm M, the msolve comparator with another
-`--signature-f4` policy. `--orders` replaces the two
+`--signature-f4` policy, and `--second-comparator` adds arm X, a second
+external comparator on the same inputs. `--orders` replaces the two
 blocks by trial-major repetitions in the given arm orders, each arm taking
 every position equally often (for example the six orders of A, B and P).
 `--warm` reads each arm's executable, GNU time and the shared libraries the
@@ -156,6 +157,8 @@ def main():
     parser.add_argument("--groebnerjl-linalg", choices=["deterministic", "randomized", "las_vegas"],
                         default="deterministic")
     parser.add_argument("--singular-algorithm", choices=comparators.SINGULAR_ALGORITHMS, default="slimgb")
+    parser.add_argument("--mathicgb-reducer", type=int,
+                        help="mgb -reducer code for every field (default: F4 below 2^16, else classic)")
     parser.add_argument("--threads", type=int, default=1,
                         help="comparator algorithm threads and leased CPUs; Hex uses one thread")
     parser.add_argument("--split", help="fixed-corpus split to measure (default primary)")
@@ -173,6 +176,9 @@ def main():
                         help="add arm R: arm A's Hex build with this --route")
     parser.add_argument("--second-signature-f4", type=int, choices=[-1, 0, 1, 2],
                         help="add arm M: the msolve comparator with this --signature-f4")
+    parser.add_argument("--second-comparator", choices=comparators.NAMES,
+                        help="add arm X: another external comparator (not msolve) on the same inputs")
+    parser.add_argument("--second-comparator-binary", type=Path, help="arm X's executable")
     parser.add_argument("--warm", action="store_true",
                         help="read every arm's executable and shared libraries before the schedule")
     args = parser.parse_args()
@@ -234,12 +240,21 @@ def main():
         parser.error("--second-signature-f4 requires the msolve comparator")
     if args.second_signature_f4 is not None and args.second_signature_f4 == args.msolve_signature_f4:
         parser.error("--second-signature-f4 must differ from arm B's policy")
+    if args.second_comparator and (not comparator or args.second_comparator in (comparator, "msolve")
+                                   or not args.second_comparator_binary):
+        parser.error("--second-comparator adds a non-msolve comparator other than arm B's, "
+                     "with --second-comparator-binary, to a comparator campaign")
+    if args.second_comparator and args.threads > 1 and args.second_comparator not in comparators.PARALLEL:
+        parser.error("parallel mode requires a second comparator with a parallel route")
     if args.second_route and args.second_route == (args.hex_route or "f4"):
         parser.error("--second-route must differ from arm A's route")
     if (args.hex_route or args.second_route) and args.sampled:
         parser.error("route controls require the deterministic driver")
     arms = ("AB" + ("P" if args.previous else "") + ("R" if args.second_route else "")
-            + ("M" if args.second_signature_f4 is not None else ""))
+            + ("M" if args.second_signature_f4 is not None else "") + ("X" if args.second_comparator else ""))
+    # External comparator of each comparator arm.
+    engines = {arm: name for arm, name in
+               [("B", comparator), ("M", comparator), ("X", args.second_comparator)] if name and arm in arms}
     orders = [order for order in args.orders.split(",") if order]
     try:
         check_orders(orders, arms)
@@ -279,7 +294,8 @@ def main():
                           "julia_depot": args.julia_depot.resolve() if args.julia_depot else None,
                           "julia_sysimage": args.julia_sysimage.resolve() if args.julia_sysimage else None,
                           "groebnerjl_linalg": args.groebnerjl_linalg,
-                          "singular_algorithm": args.singular_algorithm}
+                          "singular_algorithm": args.singular_algorithm,
+                          "mathicgb_reducer": args.mathicgb_reducer}
     schedule_size = len(orders) * len(arms) * len(plan["cases"])
     if not 0 <= args.start_index <= schedule_size:
         parser.error("start index exceeds the fixed process schedule")
@@ -365,12 +381,14 @@ def main():
                 shutil.copy2(
                     root / (case["name"] + extension), inputs / (case["name"] + extension)
                 )
-        if comparator and (corpus or comparator != "msolve"):
+        for engine in dict.fromkeys(engines.values()):
+            if not corpus and engine == "msolve":
+                continue
             payload = json.loads((inputs / (case["name"] + ".json")).read_text())
             assert (payload["p"], payload["variables"], payload["order"]) == (
                 case["p"], case["variables"], "grevlex"), "comparator input metadata differs"
-            (inputs / (case["name"] + comparators.EXTENSION[comparator])).write_text(
-                comparators.render(comparator, payload, args.threads, comparator_options))
+            (inputs / (case["name"] + comparators.EXTENSION[engine])).write_text(
+                comparators.render(engine, payload, args.threads, comparator_options))
     root = inputs
     if mode and not corpus:
         for case in plan["cases"]:
@@ -469,6 +487,10 @@ def main():
     if "M" in arms:
         binaries["M"] = binaries["B"]
         environments["M"] = dict(environments["B"])
+    if "X" in arms:
+        binaries["X"] = args.second_comparator_binary.resolve()
+        environments["X"] = comparators.environment(args.second_comparator, env, args.threads, comparator_options)
+        arm_options["X"] = comparator_options
     legacy = orders == ["AB", "BA"] and arms == "AB"
     m = {
         **manifest,
@@ -499,6 +521,10 @@ def main():
         "requested_route": route,
         "second_comparator_options": {k: str(v) if isinstance(v, Path) else v
                                       for k, v in arm_options["M"].items()} if "M" in arms else None,
+        "second_comparator": args.second_comparator,
+        "second_comparator_provenance": comparators.provenance(
+            args.second_comparator, args.second_comparator_binary, comparator_options)
+        if args.second_comparator else None,
         "start_index": args.start_index,
         "expected_schedule_size": schedule_size,
         "contract": "Full unchecked reduced candidates; no certificate generation, independent final certification or kernel replay in timing. GNU time wrapper is identical on both arms and supplies post-exec peak RSS; wall time includes wrapper/launch/startup/parse/full output. A/B are ordinary/minimal SDK initialization of identical driver code unless msolve mode is present, then A is the dedicated driver and B is msolve full reduced grevlex output. One algorithm thread; resource caps match. No quiet-host filtering.",
@@ -540,6 +566,7 @@ def main():
                if args.second_route else {}),
             **({"M": f"msolve direct ELF, mode {mode}, signature F4 {args.second_signature_f4}, "
                      f"{args.threads} thread(s)"} if "M" in arms else {}),
+            **({"X": f"{args.second_comparator}, {args.threads} thread(s)"} if "X" in arms else {}),
         },
         "previous_manifest": {key: previous_manifest[key] for key in
                               ["commit", "source_fingerprint", "binary_sha256"]} if previous_manifest else None,
@@ -634,7 +661,7 @@ def main():
     m["output_bytes_per_file"] = output_bytes
     # Hex runs one algorithm thread, so in parallel mode only the comparator
     # arm sees every leased CPU; Hex stays on the first.
-    affinity = {arm: set(cpus) if comparator and arm in "BM" else {cpus[0]} for arm in arms}
+    affinity = {arm: set(cpus) if arm in engines else {cpus[0]} for arm in arms}
     m["arm_affinity"] = {arm: sorted(v) for arm, v in affinity.items()}
     if args.warm:
         # Untimed: equal page-cache state for every arm before the first timed process.
@@ -669,10 +696,10 @@ def main():
                     basisfile = out / (prefix + ".basis")
                     program = (
                         comparators.command(
-                            comparator, binaries[arm],
-                            root / (case["name"] + comparators.EXTENSION[comparator]),
+                            engines[arm], binaries[arm],
+                            root / (case["name"] + comparators.EXTENSION[engines[arm]]),
                             basisfile, args.threads, arm_options[arm])
-                        if comparator and arm in "BM"
+                        if arm in engines
                         else [
                             str(binaries[arm]),
                             *cliargs,
@@ -746,9 +773,9 @@ def main():
                     }
                     if proc.returncode == 0:
                         try:
-                            if comparator and arm in "BM":
+                            if arm in engines:
                                 bases[arm], extras = comparators.parse(
-                                    comparator, out / (prefix + ".stdout"), basisfile, case, args.threads)
+                                    engines[arm], out / (prefix + ".stdout"), basisfile, case, args.threads)
                                 record.update(extras)
                             else:
                                 payload = json.loads(
