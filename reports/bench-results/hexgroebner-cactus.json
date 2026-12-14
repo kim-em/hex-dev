@@ -212,15 +212,40 @@
     },
     {
       "campaign": "msolve",
-      "harness": "4f59346118b3df38afc8e413dde806e46bd036e5",
+      "harness": "3c1afefbdb2412bc65c51eb4adeb4fd363a4f040",
+      "note": "Re-taken by frame method 2, replacing the method-1 capsule f4-cactus-4f5934611-c1a2d0075719 (balanced 1.242), whose first msolve process in every family campaign stalled about 200 ms against about 12 ms; see raw/f4-cactus-remeasure-6a4cb997b-4f5934611.tar.xz.",
       "commit": "4f59346118b3df38afc8e413dde806e46bd036e5",
       "pr": 11232,
       "pr_commit": "4f59346118b3df38afc8e413dde806e46bd036e5",
       "subject": "perf(groebner): consume 1-singular signatures before symbolic preprocessing, as msolve's sg_round (#11232)",
       "date": "2026-12-14",
       "order": 5539,
-      "capsule": "raw/f4-cactus-4f5934611-c1a2d0075719.tar.xz",
-      "capsule_sha256": "5eadd4c81cb8eb52257bcba67e9729beecd3f083ea58fad1187052d21f45c239"
+      "capsule": "raw/f4-cactus-4f5934611-ba179cecac6d.tar.xz",
+      "capsule_sha256": "5f2136935a0a91ac01309ffc0d7f2d5bfb5ebf8e7e87aa9fd6d8822328960c8a"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "30627ad08716ab056aa3e3254df295d7ff84373d",
+      "commit": "18097773632e65c0855d1348f5b0366cd8f824c0",
+      "pr": 11271,
+      "pr_commit": "18097773632e65c0855d1348f5b0366cd8f824c0",
+      "subject": "perf(groebner): take the rest of a capped degree class when its pairs survive (#11271)",
+      "date": "2026-12-14",
+      "order": 5542,
+      "capsule": "raw/f4-cactus-180977736-4de664e57d0b.tar.xz",
+      "capsule_sha256": "ea4ef28741da9148a723dc5dbb70b2a680083540b61262ec02bd23ec42f951f1"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "e78d770055e93ba25d46cbb6b3bd682ef58828c5",
+      "commit": "318e0d5bc328cba68c0ad7d488b37dc9ea534316",
+      "pr": 11237,
+      "pr_commit": "318e0d5bc328cba68c0ad7d488b37dc9ea534316",
+      "subject": "perf(groebner): bulk elimination for repeated reducer heads, native raw decoding (minrank) (#11237)",
+      "date": "2026-12-14",
+      "order": 5544,
+      "capsule": "raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz",
+      "capsule_sha256": "dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e"
     }
   ],
   "comparators": {
