@@ -134,7 +134,7 @@ dyadic counts. These primitives belong here, not in the number-field layer.
 The query and replay declarations are implemented in `SignedRemainderChain.lean` and
 `Tarski.lean`, with array-loop replay invariants in `TarskiProofs.lean`.
 The ordered-domain kernel is shared with the
-[ordered-field frontend](../../SPEC/Libraries/hex-sturm.md). The companion
+[ordered-field frontend](../../HexSturm/SPEC/hex-sturm.md). The companion
 proves algebraic correspondence, produced-certificate acceptance and exact
 semantic domain equivalence. The root-sum theorem is proved in the development
 `HexQuerySemantics` adapters. Publication of that semantic layer and the

@@ -1190,9 +1190,9 @@ and arithmetic, so they stay in `hex-ordered-fn`, in separate modules.
 
 | Mathlib-free library | Responsibility | theory companion |
 | --- | --- | --- |
-| [hex-sturm](Libraries/hex-sturm.md) | Ordered-field query frontend, coefficient operations, generic endpoints and root counts | `hex-sturm-theory`: frontend correspondence and replay composition |
-| [hex-sign-det](Libraries/hex-sign-det.md) | BKR sign determination, complete sign tables, Thom root identity and comparison | [hex-sign-det-theory](Libraries/hex-sign-det-theory.md): sign-table correctness, Thom identity and order correspondence |
-| [hex-ordered-fn](Libraries/hex-ordered-fn.md) | Transcendental and infinitesimal orders on `RationalFn`, approximation protocol | [hex-ordered-fn-theory](Libraries/hex-ordered-fn-theory.md): order laws, real evaluation and infinitesimal model |
+| [hex-sturm](../HexSturm/SPEC/hex-sturm.md) | Ordered-field query frontend, coefficient operations, generic endpoints and root counts | `hex-sturm-theory`: frontend correspondence and replay composition |
+| [hex-sign-det](../HexSignDet/SPEC/hex-sign-det.md) | BKR sign determination, complete sign tables, Thom root identity and comparison | [hex-sign-det-theory](../HexSignDetTheory/SPEC/hex-sign-det-theory.md): sign-table correctness, Thom identity and order correspondence |
+| [hex-ordered-fn](../HexOrderedFn/SPEC/hex-ordered-fn.md) | Transcendental and infinitesimal orders on `RationalFn`, approximation protocol | [hex-ordered-fn-theory](../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md): order laws, real evaluation and infinitesimal model |
 | [hex-real-closure](../HexRealClosure/SPEC/hex-real-closure.md) | Algebraic extension arithmetic, dynamic splitting, root isolation, staged towers and exploration | [hex-real-closure-theory](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md): selected-root semantics, field laws, root completeness and trivial-tower agreement |
 
 Arrows point from dependencies to consumers. Additional direct imports must
@@ -1253,11 +1253,11 @@ gates; closing a SPEC or an experiment does not close its implementation.
 
 #### One Sturm–Tarski primitive
 
-The [hex-sturm SPEC](Libraries/hex-sturm.md) fixes the frontend API, failure
+The [hex-sturm SPEC](../HexSturm/SPEC/hex-sturm.md) fixes the frontend API, failure
 and termination contracts, replay and evidence requirements, and coordinated
 prerequisite contracts in hex-poly and hex-real-roots. The shared clauses
 below also govern the other family directives. The
-[hex-sturm-theory SPEC](Libraries/hex-sturm-theory.md) fixes the companion
+[hex-sturm-theory SPEC](../HexSturmTheory/SPEC/hex-sturm-theory.md) fixes the companion
 statements and the shared theorem contract in hex-real-roots-theory.
 
 For semantic fields use Lean core's existing field/order classes, with
@@ -1322,7 +1322,7 @@ corollary of derivative-chain root counting.
 
 #### Sign determination and encoded roots
 
-The [hex-sign-det SPEC](Libraries/hex-sign-det.md) fixes the complete-table
+The [hex-sign-det SPEC](../HexSignDet/SPEC/hex-sign-det.md) fixes the complete-table
 API, recursive support certificates, descriptor operations, failure and
 termination contracts, and production/replay evidence bounds. The shared
 clauses below continue to govern the other family directives.
@@ -1361,7 +1361,7 @@ equality. This is the BKR sign-determination library, not a multivariate
 quantifier-elimination algorithm; see the [BKR
 analysis](../reports/decision-procedures-alignment.md#ben-orkozenreif).
 
-The [hex-sign-det-theory SPEC](Libraries/hex-sign-det-theory.md) fixes the
+The [hex-sign-det-theory SPEC](../HexSignDetTheory/SPEC/hex-sign-det-theory.md) fixes the
 imported moment, recursive reduction and Thom theorem shapes, local replay
 correspondence, descriptor completion and changed-polynomial transport. The
 shared support, coefficient and termination contracts here continue to govern
@@ -1369,10 +1369,10 @@ the downstream tower directives.
 
 #### Ordered rational functions and termination
 
-The individual [hex-ordered-fn SPEC](Libraries/hex-ordered-fn.md) specifies
+The individual [hex-ordered-fn SPEC](../HexOrderedFn/SPEC/hex-ordered-fn.md) specifies
 ordinary exact fraction arithmetic, user approximation laws, sign proofs and
 executable total-search construction. The companion
-[hex-ordered-fn-theory SPEC](Libraries/hex-ordered-fn-theory.md) specifies
+[hex-ordered-fn-theory SPEC](../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md) specifies
 real evaluation, the Hahn-series model, arithmetic correspondence and the
 laws supplied to that adapter. The clauses here remain the shared contract
 for both libraries and the downstream tower directives.
@@ -1663,9 +1663,9 @@ sequenced after these libraries but not optional.
 
 | Computational SPEC | Companion SPEC |
 | --- | --- |
-| [hex-sturm SPEC](Libraries/hex-sturm.md) ([#10311](https://github.com/kim-em/hex-dev/issues/10311)) | [hex-sturm-theory SPEC](Libraries/hex-sturm-theory.md) ([#10312](https://github.com/kim-em/hex-dev/issues/10312)) |
-| [hex-sign-det SPEC](Libraries/hex-sign-det.md) ([#10313](https://github.com/kim-em/hex-dev/issues/10313)) | [hex-sign-det-theory SPEC](Libraries/hex-sign-det-theory.md) ([#10314](https://github.com/kim-em/hex-dev/issues/10314)) |
-| [hex-ordered-fn #10315](https://github.com/kim-em/hex-dev/issues/10315) ([SPEC](Libraries/hex-ordered-fn.md)) | [hex-ordered-fn-theory #10316](https://github.com/kim-em/hex-dev/issues/10316) ([SPEC](Libraries/hex-ordered-fn-theory.md)) |
+| [hex-sturm SPEC](../HexSturm/SPEC/hex-sturm.md) ([#10311](https://github.com/kim-em/hex-dev/issues/10311)) | [hex-sturm-theory SPEC](../HexSturmTheory/SPEC/hex-sturm-theory.md) ([#10312](https://github.com/kim-em/hex-dev/issues/10312)) |
+| [hex-sign-det SPEC](../HexSignDet/SPEC/hex-sign-det.md) ([#10313](https://github.com/kim-em/hex-dev/issues/10313)) | [hex-sign-det-theory SPEC](../HexSignDetTheory/SPEC/hex-sign-det-theory.md) ([#10314](https://github.com/kim-em/hex-dev/issues/10314)) |
+| [hex-ordered-fn #10315](https://github.com/kim-em/hex-dev/issues/10315) ([SPEC](../HexOrderedFn/SPEC/hex-ordered-fn.md)) | [hex-ordered-fn-theory #10316](https://github.com/kim-em/hex-dev/issues/10316) ([SPEC](../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md)) |
 | [hex-real-closure SPEC](../HexRealClosure/SPEC/hex-real-closure.md) ([#10317](https://github.com/kim-em/hex-dev/issues/10317)) | [hex-real-closure-theory SPEC](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md) ([#10318](https://github.com/kim-em/hex-dev/issues/10318)) |
 
 ### Lattice applications beyond factor recombination

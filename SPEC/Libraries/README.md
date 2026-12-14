@@ -7,7 +7,7 @@
 - **hex-int-factor**: integer factorization with complete prime-exponent certificates, the divisor-function API, multiplicative order and primitive roots
 - **hex-poly**: dense `Array`-backed polynomial representation
 - **hex-rational-fn**: canonical univariate rational functions, field arithmetic, partial evaluation, formal differentiation and normalization certificates
-- **[hex-ordered-fn](hex-ordered-fn.md)**: user-supplied real-constant and infinitesimal orders on rational functions, with conditional total field adapters
+- **[hex-ordered-fn](../../HexOrderedFn/SPEC/hex-ordered-fn.md)**: user-supplied real-constant and infinitesimal orders on rational functions, with conditional total field adapters
 - **hex-sparse-poly**: canonical sparse univariate polynomials as a sorted exponent/coefficient term array, with explicit conversions to and from the dense representation
 - **hex-mv-poly**: canonical distributed multivariate polynomials at fixed arity with explicit monomial orders
 - **[hex-groebner](hex-groebner.md)** (planned): finite-field F4 with packed polynomials, specialized native elimination, checked bases and a continuing fastest-open-source performance goal
@@ -51,8 +51,8 @@
 - **hex-cyclotomic**: dense integer cyclotomic polynomials from a checked factorization of the index, the divisor family, and the factorization of `x^n - 1`
 - **hex-roots**: certified complex root isolation for `Z[x]` via dyadic squares, Pellet tests, and speculative Newton iteration
 - **hex-real-roots**: certified real root isolation for `Z[x]`: Sturm-count witnesses, a Descartes bisection search with a proven-complete Sturm fallback
-- **[hex-sturm](hex-sturm.md)** (planned): ordered-field Sturm–Tarski queries, coefficient evidence and root counts
-- **[hex-sign-det](hex-sign-det.md)** (planned): complete BKR sign tables, certified support reduction and Thom root descriptors
+- **[hex-sturm](../../HexSturm/SPEC/hex-sturm.md)** (planned): ordered-field Sturm–Tarski queries, coefficient evidence and root counts
+- **[hex-sign-det](../../HexSignDet/SPEC/hex-sign-det.md)** (planned): complete BKR sign tables, certified support reduction and Thom root descriptors
 - **hex-interval**: exact open, closed, empty, and unbounded dyadic intervals; a shared expression program; and a budgeted scheduler for propagation, refinement, and subdivision
 - **hex-interval-algebraic**: planned Mathlib-facing integration of interval facts with certified real and complex polynomial root isolation; `mathlib: true`
 - **[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md)** (planned): shared multivariate real-arithmetic syntax, semantics, and reification; companion specified in the same file
@@ -91,7 +91,7 @@ Mathlib, and supplies correspondence proofs or Mathlib-facing APIs):
 - **hex-finite-field-theory**: `Fintype K` and `Fintype.card K = card K` for any `LawfulFiniteField`, and `frob = frobenius`
 - **hex-poly-theory**: `DensePoly R ≃+* Polynomial R`
 - **hex-rational-fn-theory**: equivalence with `RatFunc K`, canonical numerator/denominator agreement and partial-evaluation semantics
-- **[hex-ordered-fn-theory](hex-ordered-fn-theory.md)**: real evaluation, Hahn-series infinitesimal semantics, arithmetic correspondence and total-order laws
+- **[hex-ordered-fn-theory](../../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md)**: real evaluation, Hahn-series infinitesimal semantics, arithmetic correspondence and total-order laws
 - **hex-sparse-poly-theory**: `SparsePoly R ≃+* Polynomial R`, and the identification of the stored term array with `Polynomial.support`
 - **hex-mv-poly-theory**: `MvPoly n R cmp ≃+* MvPolynomial (Fin n) R`, `aeval`, and operation correspondence
 - **[hex-groebner-theory](hex-groebner-theory.md)** (planned): Buchberger's criterion, F4 termination, reduced-basis correctness and positive and negative ideal-membership certificates
@@ -121,7 +121,7 @@ Mathlib, and supplies correspondence proofs or Mathlib-facing APIs):
 - **hex-poly-z-theory**: `DensePoly Int ≃+* Polynomial ℤ`, Mignotte bound (via Mathlib's Mahler measure)
 - **hex-roots-theory**: Pellet's test on circles (built from `circleIntegral`), the Mahler separation bound, soundness of refinement and `ZPoly.isolateComplexRoots?`
 - **hex-real-roots-theory**: Sturm's theorem (counting form over `Polynomial ℝ`), chain correspondence, soundness and completeness of `ZPoly.isolateRealRoots?`
-- **[hex-sign-det-theory](hex-sign-det-theory.md)** (planned): exact sign-table replay, complete support and Thom root identity/order correspondence
+- **[hex-sign-det-theory](../../HexSignDetTheory/SPEC/hex-sign-det-theory.md)** (planned): exact sign-table replay, complete support and Thom root identity/order correspondence
 - **hex-interval-theory**: real semantics, verified arithmetic and elementary-function propagators, certificate replay, and the `interval` tactic
 - **hex-resultant-theory**: executable resultant agreement with `Polynomial.resultant`, specialization, root-product, and discriminant theorems
 - **hex-number-field-theory**: fixed-field correspondence, exactification, lazy arithmetic, and algebraic-coefficient root completeness
@@ -781,8 +781,8 @@ for developments whose source-local move has not happened yet.
 - [hex-poly-theory](../../HexPolyTheory/SPEC/hex-poly-theory.md): `DensePoly R ≃+* Polynomial R`
 - [hex-rational-fn](../../HexRationalFn/SPEC/hex-rational-fn.md): canonical univariate fractions, cancellation algorithms, evaluation and certificate replay
 - [hex-rational-fn-theory](../../HexRationalFnTheory/SPEC/hex-rational-fn-theory.md): equivalence with `RatFunc`, canonical components and operation correspondence
-- [hex-ordered-fn](hex-ordered-fn.md): ordinary rational-function arithmetic, caller approximation functions with separate width/containment proofs, infinitesimal signs and total-search contracts
-- [hex-ordered-fn-theory](hex-ordered-fn-theory.md): real and Hahn-model correspondence, enclosure soundness/progress and order laws
+- [hex-ordered-fn](../../HexOrderedFn/SPEC/hex-ordered-fn.md): ordinary rational-function arithmetic, caller approximation functions with separate width/containment proofs, infinitesimal signs and total-search contracts
+- [hex-ordered-fn-theory](../../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md): real and Hahn-model correspondence, enclosure soundness/progress and order laws
 - [hex-sparse-poly](../../HexSparsePoly/SPEC/hex-sparse-poly.md): canonical sparse univariate polynomials, the operations that keep sparsity, and the dense conversions (the theory companion is specified in the same file)
 - [hex-mv-poly](../../HexMvPoly/SPEC/hex-mv-poly.md): canonical distributed multivariate polynomials with explicit monomial orders
 - [hex-mv-poly-theory](../../HexMvPolyTheory/SPEC/hex-mv-poly-theory.md): `MvPoly n R cmp ≃+* MvPolynomial (Fin n) R`, `aeval`, and operation correspondence
@@ -810,10 +810,10 @@ for developments whose source-local move has not happened yet.
 - [hex-roots-theory](../../HexRootsTheory/SPEC/hex-roots-theory.md): Pellet's test on circles, the Mahler separation bound, soundness of refinement and `ZPoly.isolateComplexRoots?`
 - [hex-real-roots.md](../../HexRealRoots/SPEC/hex-real-roots.md): certified real root isolation for `Z[x]`, Sturm-count witnesses, Descartes search with Sturm fallback
 - [hex-real-roots-theory.md](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md): Sturm's theorem, chain correspondence, soundness and completeness of `ZPoly.isolateRealRoots?`
-- [hex-sturm](hex-sturm.md) (planned): ordered-field Sturm–Tarski frontend, coefficient evidence and root counts using the shared hex-real-roots query/replay kernel
-- [hex-sturm-theory](hex-sturm-theory.md) (planned): abstract ordered-field query correspondence, endpoint guards and coefficient-evidence composition using shared real-roots-mathlib replay soundness
-- [hex-sign-det](hex-sign-det.md) (planned): complete BKR sign tables, certified support reduction and Thom root descriptors; companion specified separately below
-- [hex-sign-det-theory](hex-sign-det-theory.md) (planned): certified exact counts and omitted-condition unrealizability, partial Thom completion, root identity/order and re-encoding correspondence
+- [hex-sturm](../../HexSturm/SPEC/hex-sturm.md) (planned): ordered-field Sturm–Tarski frontend, coefficient evidence and root counts using the shared hex-real-roots query/replay kernel
+- [hex-sturm-theory](../../HexSturmTheory/SPEC/hex-sturm-theory.md) (planned): abstract ordered-field query correspondence, endpoint guards and coefficient-evidence composition using shared real-roots-mathlib replay soundness
+- [hex-sign-det](../../HexSignDet/SPEC/hex-sign-det.md) (planned): complete BKR sign tables, certified support reduction and Thom root descriptors; companion specified separately below
+- [hex-sign-det-theory](../../HexSignDetTheory/SPEC/hex-sign-det-theory.md) (planned): certified exact counts and omitted-condition unrealizability, partial Thom completion, root identity/order and re-encoding correspondence
 - [hex-interval.md](../../HexInterval/SPEC/hex-interval.md): exact interval data, shared programs, and budgeted propagation search
 - [hex-interval-theory.md](hex-interval-theory.md): real semantics, verified propagators, proof replay, and the `interval` tactic
 - **hex-interval-algebraic** (planned): Mathlib-facing interval providers backed by certified real and complex polynomial root isolation; its provider contract is specified in [hex-interval.md](../../HexInterval/SPEC/hex-interval.md#specialized-algebraic-solvers-before-generic-propagation)

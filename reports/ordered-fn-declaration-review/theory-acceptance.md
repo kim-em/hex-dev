@@ -204,7 +204,7 @@ the new axiom check covers the current polished source. A local negative control
 with a temporary proof hole in an owned Hahn theorem fails specifically on
 `sorryAx`; restoring the byte-identical source restores a passing lint/axiom build.
 
-The [companion SPEC](../../SPEC/Libraries/hex-ordered-fn-theory.md#conformance-and-phase-4-evidence)
+The [companion SPEC](../../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md#conformance-and-phase-4-evidence)
 and [Phase-4 policy](../../PLAN/Phase4.md#theory-libraries) assign this library
 semantic proof tests, rather than a computational benchmark baseline.
 [Local phase coupling](../../PLAN/Conventions.md) permits its Phases 6–7 without

@@ -35,9 +35,9 @@ The division of responsibility is:
 | Input/owner | Contract used here |
 | --- | --- |
 | [hex-poly](../../HexPoly/SPEC/hex-poly.md) | Exact `DensePoly K` arithmetic, degree, derivative, division and gcd/xgcd over lawful fields. Generic characteristic-zero Yun decomposition is owned here. |
-| [hex-sturm](../../SPEC/Libraries/hex-sturm.md) | Ordered-field Tarski queries, root counts and Tarski replays, using the shared signed-remainder kernel in hex-real-roots. |
-| [hex-sign-det](../../SPEC/Libraries/hex-sign-det.md) | Complete BKR tables and single-polynomial descriptors: validation, root identity/order, sign at a root and re-encoding. |
-| [hex-ordered-fn](../../SPEC/Libraries/hex-ordered-fn.md) | Exact rational-function fields, caller-supplied certified real-constant approximations, infinitesimal orders and proof-founded total coefficient search. |
+| [hex-sturm](../../HexSturm/SPEC/hex-sturm.md) | Ordered-field Tarski queries, root counts and Tarski replays, using the shared signed-remainder kernel in hex-real-roots. |
+| [hex-sign-det](../../HexSignDet/SPEC/hex-sign-det.md) | Complete BKR tables and single-polynomial descriptors: validation, root identity/order, sign at a root and re-encoding. |
+| [hex-ordered-fn](../../HexOrderedFn/SPEC/hex-ordered-fn.md) | Exact rational-function fields, caller-supplied certified real-constant approximations, infinitesimal orders and proof-founded total coefficient search. |
 | [hex-real-algebraic](../../SPEC/Libraries/hex-real-algebraic.md) | Independent rational-base fast path; exact comparison and sorted roots with multiplicities. |
 | [hex-number-field](../../HexNumberField/SPEC/hex-number-field.md) | Exact `QAdjoin` coordinates and canonical algebraic-number conversion for packing at a rational selected-root handle. |
 | This library | Generic characteristic-zero Yun decomposition, staged contexts, executable ordered-field carriers, selected-root arithmetic, splitting/transport, root isolation, tower sampling and exploration. |

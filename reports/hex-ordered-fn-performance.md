@@ -81,7 +81,7 @@ historical quadratic or quartic measurements as passing results.
 
 Inherited fraction arithmetic uses HexRationalFn's informational
 [FLINT comparison and ratios](hex-rational-fn-performance.md#comparator-ratios).
-The [SPEC's comparator coverage](../SPEC/Libraries/hex-ordered-fn.md#comparator-coverage)
+The [SPEC's comparator coverage](../HexOrderedFn/SPEC/hex-ordered-fn.md#comparator-coverage)
 classifies this reuse as `structural-layer`. Z3 RCF supplies the informational
 comparison of subtraction followed by sign described below. It has no
 caller-approximation entry point for the real-search targets. No external
