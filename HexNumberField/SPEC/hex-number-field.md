@@ -380,6 +380,14 @@ canonical representative and every checked failure.
 
 `AlgebraicRoot.exact?` factors `a.p`, selects the unique irreducible factor whose
 isolated root agrees with `a.rep`, and returns that factor in canonical form.
+Before isolating a proper factor, `exactFactor?` rejects it when the `T₀` test
+`rootFree` certifies that `a.rep`'s circumscribed disc contains none of its
+roots. A rejected factor costs one exclusion test (a Taylor shift, preceded by
+soft Graeffe passes for large factors) instead of a complete isolation, so a
+linear factor listed after a large irreducible one no longer pays for that
+factor's isolation. An inconclusive test falls through to complete isolation.
+The selected root lies in that disc, so the test never rejects the matching
+factor (`exactFactor?_isSome`).
 It reruns `ZPoly.isIrreducible` and the decidable `HasOnlySimpleRoots` check on
 the normalized factor; successful branches carry the resulting equality and
 squarefreeness proofs into the private `AlgebraicNumber` constructor.
