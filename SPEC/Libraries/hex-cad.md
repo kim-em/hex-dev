@@ -408,10 +408,13 @@ Valuation-invariance implies sign-invariance.
   the parent sample for every coefficient, in the later coordinates, of the
   lower ones. Differentiation in `x_j` commutes with substituting the
   earlier coordinates, so the evaluation is the specialization of the mixed
-  divided derivative of orders `v`, an integer polynomial; a nonzero
-  coefficient witness shows that the specialization does not vanish, which
-  makes each `v_j` the largest power removed. The cover's root counts are
-  read for the evaluation in place of the member (`lazardFamily`). Cells
+  divided derivative of orders `v`, an integer polynomial. The cover's root
+  counts are read for the evaluation in place of the member
+  (`lazardFamily`), and every child's counts must show that no member's
+  fibre, ordinary or Lazard, vanishes identically (`fibresNonzero`). For a
+  replaced member this makes each `v_j` the largest power removed; for the
+  others it shows that they are not nullified, so no evidence can be
+  omitted. Cells
   valid for the Lazard evaluations at a sample are cells of the Lazard
   stack (`HexCADTheory/LazardStack.lean`, `LazardDelineation.isStackCell`):
   the real-root part `∏ (X - θᵢ)^{mᵢ}` of each evaluation has the same real

@@ -257,6 +257,7 @@ theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hleaf, hans⟩ := h
     obtain ⟨hcore, hl, hex⟩ := childCore_of_guard (of_guard hc)
+    replace hex := (Bool.and_eq_true_iff.1 hex).1
     have hsub := fun hne ↦ (hstep members hex hne).1
     have hin := sampleIn_of_linked hgood.length hP hpc hl
     replace hleaf := of_guard hleaf
@@ -295,6 +296,7 @@ theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hk2, value, hcov, hans⟩ := h
     obtain ⟨hcore, hl, hex⟩ := childCore_of_guard (of_guard hc)
+    replace hex := (Bool.and_eq_true_iff.1 hex).1
     have hsub := fun hne ↦ (hstep members hex hne).1
     have hin := sampleIn_of_linked hgood.length hP hpc hl
     replace hk2 := of_guard hk2

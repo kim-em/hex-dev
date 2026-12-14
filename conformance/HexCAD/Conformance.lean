@@ -344,6 +344,17 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 #guard lzChecks quadraticRoot.formula 2
 #guard lzChecks disc.formula 0
 #guard lzChecks kahanCentre.formula 0
+-- A Lazard child needs nonzero root counts for every member: a zero fibre, or a missing fact,
+-- is refused, so the evidence of a nullified member cannot be omitted.
+private def countOf (zero : Bool) : Coverings.Count :=
+  { zero, total := 0, below := 0, isRoot := false }
+#guard Cert.fibresNonzero [(1, [([1], 1)], countOf false)] 1 [[([1], 1)]]
+#guard !Cert.fibresNonzero [(1, [([1], 1)], countOf true)] 1 [[([1], 1)]]
+#guard !Cert.fibresNonzero [] 1 [[([1], 1)]]
+-- Nullification entries name members in increasing order.
+#guard match lzCert productValue.formula with
+  | some (_, S, c) => !Cert.replay S (mapNulls (fun nu => nu ++ nu) c)
+  | none => false
 -- Lazard certificates whose projections differ from McCallum's are refused as McCallum ones.
 #guard match lzCert productValue.formula with
   | some (_, S, c) => !Cert.replay { S with operator := .mcCallum } c

@@ -122,10 +122,6 @@ structure Nullified where
   /-- Sign-zero witnesses at the parent sample for the coefficients of the lower-order divided
   derivatives (`lazardSteps`). -/
   zeros : List SignWitness
-  /-- The coefficient of `x_k ^ deg` in the Lazard evaluation is nonzero at the parent
-  sample. -/
-  deg : Nat
-  nonzero : SignWitness
 
 mutual
 /-- A child cell of a covering. `answer` is sign evidence for the atoms of
@@ -294,10 +290,6 @@ def coeffsAfter (j : Nat) (g : KPoly) : List KPoly :=
   (g.map (·.1.drop (j + 1))).eraseDups.map fun τ =>
     g.filterMap fun (e, c) => if e.drop (j + 1) == τ then some (e.take (j + 1), c) else none
 
-/-- The coefficient of `x_k ^ d` in `g`, a kernel list in `x_0, …, x_{k-1}`. -/
-def coeffAt (k d : Nat) (g : KPoly) : KPoly :=
-  g.filterMap fun (e, c) => if e.getD k 0 == d then some (e.take k, c) else none
-
 /-- The divided derivative of `f` of orders `exps` in `x_0, x_1, …`, and the coefficients that
 must vanish at the base sample for `exps` to be the exponents of its Lazard evaluation: those of
 the derivative of each order below `exps[j]` in `x_j`, after the derivatives in `x_0, …,
@@ -309,27 +301,38 @@ def lazardSteps (f : KPoly) (exps : List Nat) : KPoly × List KPoly :=
     (f, [])
 
 open Hex.Coverings in
-/-- The Lazard evaluation of the member `f` of a cover in `k + 1` variables over the parent
-sample `P`, as a kernel list in `k + 1` variables whose specialization at `P` is the evaluation,
-or `none` unless every witness checks. -/
+/-- The divided derivative of the member `f` of a cover in `k + 1` variables whose
+specialization at the parent sample `P` is its Lazard evaluation, or `none` unless every
+vanishing witness checks. Each exponent is at most `f`'s degree in its coordinate, which bounds
+the replay. The specialization must also not vanish identically, which makes each exponent the
+largest power removed; `checkNode` reads it from a child's root counts. -/
 def lazardOf (P : LiteralSample) (k : Nat) (f : KPoly) (nu : Nullified) : Option KPoly :=
+  if !(nu.exps.length == k && nu.exps.zipIdx.all fun (v, j) => v ≤ degIn j f) then none else
   let (g, obls) := lazardSteps f nu.exps
-  if nu.exps.length == k && obls.length == nu.zeros.length &&
-      (obls.zip nu.zeros).all (fun (q, w) => P.checkSign q w && w.sign == 0) &&
-      P.checkSign (coeffAt k nu.deg g) nu.nonzero && nu.nonzero.sign != 0 then some g
+  if obls.length == nu.zeros.length &&
+      (obls.zip nu.zeros).all (fun (q, w) => P.checkSign q w && w.sign == 0) then some g
   else none
 
 open Hex.Coverings in
 /-- The family whose root counts a cover's points certify: its family, with the members of
-`nus` replaced by their Lazard evaluations over the parent sample under Lazard's operator. -/
+`nus`, listed in increasing order, replaced by their Lazard evaluations over the parent sample
+under Lazard's operator. -/
 def lazardFamily (op : Operator) (parent : Option LiteralSample) (k : Nat) (fam : List KPoly)
     (nus : List Nullified) : Option (List KPoly) :=
   if nus.isEmpty then some fam else
   match op, parent with
-  | .lazard, some P => fam.zipIdx.mapM fun (f, i) => match nus.find? (·.member == i) with
-    | some nu => lazardOf P k f nu
-    | none => some f
+  | .lazard, some P => do
+    let ms := nus.map (·.member)
+    guard (ms.all (· < fam.length) && (ms.zip ms.tail).all fun (a, b) => a < b)
+    fam.zipIdx.mapM fun (f, i) => match nus.find? (·.member == i) with
+      | some nu => lazardOf P k f nu
+      | none => some f
   | _, _ => none
+
+/-- Every member's fibre is nonzero: its root counts at level `j` are present and not those of
+the zero polynomial. -/
+def fibresNonzero (cs : Counts) (j : Nat) (fam : List KPoly) : Bool :=
+  fam.all fun f => (lookup cs j f).any (!·.zero)
 
 /-- The projection of a cover's family under `op`, each member a product of path factors. -/
 def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod) : Bool :=
@@ -350,7 +353,9 @@ def Statement.arity (S : Statement) : Nat := S.n + S.qs.length
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam` and
 checked chain points `pts`, returning its value. Root counts are read for `famL`, the family
-with Lazard evaluations in place of nullified members (`lazardFamily`). -/
+with Lazard evaluations in place of nullified members (`lazardFamily`); under Lazard's operator
+none of its fibres may vanish identically at the child's point, which shares the parent's
+base. -/
 def checkNode (S : Statement) : Nat → Path → Nat → List KPoly → List KPoly →
     List (Boundary × Counts) → Option Hex.Coverings.LiteralSample → Option Link → Node →
     Option Bool
@@ -363,7 +368,8 @@ def checkNode (S : Statement) : Nat → Path → Nat → List KPoly → List KPo
       cell.bounds.all members.contains && linked parent point.sample link &&
       cell.mem cs (k + 1) famL &&
       checkSector cs (k + 1) famL pts members cell &&
-      (S.operator == .collins || members == List.range fam.length))
+      ((S.operator == .collins || members == List.range fam.length) &&
+        (S.operator != .lazard || fibresNonzero cs (k + 1) famL)))
     let value ← match node with
       | .leaf _ _ _ atoms value _ => do
         guard (k + 1 ≥ S.n && evalAt S.arity S.φ path' (k + 1) point.sample atoms == some value)
@@ -485,20 +491,17 @@ def pointWith {N : Nat} (vals : Array RAN) (reqs : List (Nat × Poly N × KPoly)
   return { sample, facts }
 
 open Hex.Coverings in
-/-- The nullification evidence of member `i`, the kernel list `f` in `k + 1` variables, over
+/-- The nullification evidence of member `i`, the kernel list `f`, over
 the parent sample, from its Lazard exponents and evaluation `(exps, g)` (`lazardExps`), with
 the evaluation as a polynomial and as the kernel list the checker computes. -/
-def nullifiedOf {N : Nat} (parent : Option LiteralSample) (k : Nat) (f : KPoly) (i : Nat)
+def nullifiedOf {N : Nat} (parent : Option LiteralSample) (f : KPoly) (i : Nat)
     (eg : List Nat × Poly N) : Option (Poly N × Nullified × KPoly) := do
   let P ← parent
   let (g, obls) := lazardSteps f eg.1
   let zeros ← obls.mapM fun q => do
     let w ← signWitness P q
     if w.sign == 0 then some w else none
-  let (deg, nonzero) ← (List.range (degIn k g + 1)).findSome? fun d => do
-    let w ← signWitness P (coeffAt k d g)
-    if w.sign != 0 then some (d, w) else none
-  return (eg.2, { member := i, exps := eg.1, zeros, deg, nonzero }, g)
+  return (eg.2, { member := i, exps := eg.1, zeros }, g)
 
 open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
@@ -520,7 +523,7 @@ def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budg
     -- Members nullified over `s` are replaced by their Lazard evaluations.
     let nulls ← if op = .lazard && k > 0 then
         (fam.zip famK).zipIdx.filterMapM fun ((p, f), i) =>
-          if (specialize s p).all (· == 0) then (nullifiedOf parent k f i (lazardExps s p)).map some
+          if (specialize s p).all (· == 0) then (nullifiedOf parent f i (lazardExps s p)).map some
           else pure none
       else pure []
     let famL : List (Poly N × KPoly) := (fam.zip famK).zipIdx.map fun ((p, f), i) =>

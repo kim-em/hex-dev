@@ -60,8 +60,7 @@ def link (l : Hex.CAD.Cert.Link) : Expr :=
 /-- Quote nullification evidence. -/
 def nullified (nu : Hex.CAD.Cert.Nullified) : Expr :=
   mkAppN (mkConst ``Hex.CAD.Cert.Nullified.mk) #[toExpr nu.member, toExpr nu.exps,
-    listExpr q(Hex.Coverings.SignWitness) (nu.zeros.map Q.witness), toExpr nu.deg,
-    Q.witness nu.nonzero]
+    listExpr q(Hex.Coverings.SignWitness) (nu.zeros.map Q.witness)]
 
 mutual
 /-- Quote a child of a covering. -/
