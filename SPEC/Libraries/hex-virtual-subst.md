@@ -422,8 +422,11 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   - its degree exceeds two, a cheap decline; or
   - its test points times the matrix's node and term counts fit the budgets.
 
-  A step with no feasible candidate declines with `nodeBudget` before any
-  attempt.
+  The prediction is a heuristic. Constant folding can shrink an output below
+  it, so a skipped candidate might have fit; the reified-order retry still
+  attempts the innermost coordinate. A step with no feasible candidate
+  declines with `nodeBudget` before any attempt, whichever of the two
+  estimates exceeded its budget.
 - **Cost.** Each attempted candidate gets the full step budget.
 - **Proof.** Exchanging two coordinates of a block is an equivalence
   (`prenexToProp_swap`): it is evaluation at the point with those entries
