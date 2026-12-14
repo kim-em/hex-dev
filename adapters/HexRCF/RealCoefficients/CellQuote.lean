@@ -26,7 +26,7 @@ private def freeze (reader : Expr) (decode : RootQuote.DecoderM) :
   let kind ← inferType result.value
   Hex.RealFormula.Reify.accountProof kind
   Hex.RealFormula.Reify.accountProof result.value
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `CellData)
+  let name ← mkAuxDeclName `CellData
   let value ← mkAuxDefinition name kind result.value (compile := false)
   let equation ← mkAppM ``RootQuote.read_eq #[reader,result.value,result.proof]
   let type ← whnf (← inferType reader)
@@ -45,7 +45,7 @@ private def shareFormula (formula : Expr) : Hex.RealFormula.Reify.ReifyM Expr :=
   let kind ← inferType formula
   Hex.RealFormula.Reify.accountProof kind
   Hex.RealFormula.Reify.accountProof formula
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `CellFormula)
+  let name ← mkAuxDeclName `CellFormula
   mkAuxDefinition name kind formula (compile := false)
 
 /-- Build a dependent finite function from its checked entries, including the
@@ -91,7 +91,7 @@ private def collectRows (reader : Expr) (decode : RootQuote.DecoderM) :
   let kind ← inferType value
   Hex.RealFormula.Reify.accountProof kind
   Hex.RealFormula.Reify.accountProof value
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `CellFamily)
+  let name ← mkAuxDeclName `CellFamily
   let value ← mkAuxDefinition name kind value (compile := false)
   let equations ← withLocalDeclD `i domain fun i => do
     let source := mkApp reader i
@@ -154,7 +154,7 @@ private def readCellsWith (operations codec guards roots values formula packet g
   let kind ← inferType data
   Hex.RealFormula.Reify.accountProof kind
   Hex.RealFormula.Reify.accountProof data
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `CellRows)
+  let name ← mkAuxDeclName `CellRows
   let data ← mkAuxDefinition name kind data (compile := false)
   let candidate ← mkAppM ``CellOperations.readCells_of_parts
     #[operations,codec,guards,roots,values,formula,packet,fields,sectionFields,sectorFields,
@@ -390,7 +390,7 @@ valuation and divisor checks remain those of `finishPacket`. -/
 def finishOperations (target program accepted model valuationIdentity : Expr)
     (guardIdentities : Array Expr := #[]) : MetaM Expr := do
   let saved ← saveState
-  let auxName := mkPrivateName (← getEnv) (← mkFreshUserName `CellQuote)
+  let auxName ← mkAuxDeclName `CellQuote
   let (result,_) ← tryFinally' (withDeclNameForAuxNaming auxName <| withNewMCtxDepth <|
       withOptions (fun options => debug.skipKernelTC.set (Elab.async.set options false) false) do
     let program ← Hex.RCF.checkExpr `CellQuote.program program

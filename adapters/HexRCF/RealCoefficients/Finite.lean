@@ -55,7 +55,7 @@ structure Prepared where
   default-witness preparation must supply this checked enclosure. -/
   witness : Option Enclosure := none
   /-- The second pass of `handle`: split coordinates, square-root enclosures
-  of registered non-algebraic radicands and the tangent routing rule. The
+  of registered non-algebraic radicands and the quadratic routing rule. The
   first pass, with this `false`, is the method selection without them. -/
   extended : Bool := false
   guards : Array (Expr × Expr)
@@ -514,9 +514,15 @@ private partial def prove (target : Expr) (witness : Expr) : MetaM Expr := do
   else
     -- Keep polynomial containment facts polynomial: unrestricted simp can
     -- replace a squared lower bound by an absolute-value inequality.
-    let rest ← runStrict goal.mvarId!
-      (← `(tactic| norm_num only [mkRat, div_eq_mul_inv] at * <;> nlinarith))
-    unless rest.isEmpty do throwError "rcf: supplied bounds did not establish the goal"
+    let normalized ← runStrict goal.mvarId!
+      (← `(tactic| norm_num only [mkRat, div_eq_mul_inv] at *))
+    for subgoal in normalized do
+      -- A failed search is a diagnostic of this method, not a linarith trace.
+      let rest ← try runStrict subgoal (← `(tactic| nlinarith))
+        catch error =>
+          if error.isInterrupt || error.isRuntime then throw error
+          throwError "rcf: supplied bounds did not establish the goal"
+      unless rest.isEmpty do throwError "rcf: supplied bounds did not establish the goal"
   return ← instantiateMVars goal
 
 /-- Assemble complete real-cell evidence after source, provider and original
@@ -626,6 +632,18 @@ private def tangent {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
       -- that direct bounds prove.
       (q.coeff 2).totalDegree == 0 && (q.coeff 0).totalDegree != 0
 
+/-- The universal quadratics the extended pass sends to cells: a tangent, or a
+single quadratic atom with a coefficient in the coordinates, as in
+`x ^ 2 - π * x + 3`. Direct bounds prove such an atom only when nonlinear
+arithmetic finds the square itself. Several atoms keep direct containment,
+since their cells multiply every atom. -/
+private def cellQuadratic {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
+  tangent formula || match formula.polys with
+    | [atom] =>
+      let q := PolynomialBuild.query atom
+      q.natDegree == 2 && q.coeffs.any fun c => c.totalDegree != 0
+    | _ => false
+
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
 private def buildCore (prepared : Prepared) : MetaM Certificate := do
@@ -653,7 +671,7 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   let cells := !explicitWitness && (2 < degree ||
     (quantifier == .existsReal && 1 < equations && rootEquation) ||
     (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)) ||
-    (prepared.extended && quantifier == .forallReal && tangent formula))
+    (prepared.extended && quantifier == .forallReal && cellQuadratic formula))
   if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
@@ -684,7 +702,7 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
 def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore prepared)
 
 /-- Whether the extended pass of `handle` could build a different certificate
-from the same coordinates: a universal tangent the routing rule sends to cells,
+from the same coordinates: a universal quadratic the routing rule sends to cells,
 or a square root that `enclose` would treat as one coordinate. Like
 `enclose`, the scan stops at whole registered subjects and at other roots. -/
 private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) :
@@ -692,7 +710,7 @@ private def extensible (entries : Array (Name × Expr)) (source : Reify.Source) 
   let sourceFormula ← FieldRuntime.evalFormula source.coefficients.size source.formula
   if let .quant .forallReal (.matrix formula) := sourceFormula then
     -- Above degree two cells are selected anyway.
-    if formula.degree (Fin.last source.coefficients.size) ≤ 2 && tangent formula then
+    if formula.degree (Fin.last source.coefficients.size) ≤ 2 && cellQuadratic formula then
       return true
   (source.coefficients ++ source.divisors).anyM fun coefficient => do
     let found ← IO.mkRef false
@@ -967,7 +985,7 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
     exhausted.set true
     throw firstError
   -- The extended pass: shared subjects split, square roots of registered
-  -- non-algebraic radicands enclosed, and universal tangents sent to cells.
+  -- non-algebraic radicands enclosed, and universal quadratics sent to cells.
   let split ← match ← Reify.prepare target {} (entries.map Prod.snd) (split := true) with
     | .ok split => pure split
     | .error _ => pure source

@@ -328,7 +328,7 @@ private def retainData (boundary : Expr) (retained : IO.Ref DataCache)
     if let some previous := (← retained.get).values.find? (·.1 == part) then
       return .done previous.2
     accountProof part
-    let name := mkPrivateName (← getEnv) (← mkFreshUserName `ReplayData)
+    let name ← mkAuxDeclName `ReplayData
     let value ← mkAuxDefinition name kind part (compile := false)
     retained.modify fun cache => {cache with values := cache.values.push (part,value)}
     return .done value)
@@ -787,7 +787,7 @@ def runWith (action : ReifyM Result)
     MetaM (Except Hex.RealFormula.Reify.Error Result) := do
   let saved ← saveState
   let depthLimit := (← readThe Core.Context).maxRecDepth
-  let auxName := mkPrivateName (← getEnv) (← mkFreshUserName `RootQuote)
+  let auxName ← mkAuxDeclName `RootQuote
   let action := (action.run
     {config,budget := {initial := config.ring.budget,consumed := usage}}).run
   let (result,_) ← tryFinally' (withDeclNameForAuxNaming auxName <| withNewMCtxDepth <|

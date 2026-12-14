@@ -44,7 +44,7 @@ private def freeze (reader : Expr) (decode : RootQuote.DecoderM) :
   let kind ← inferType quoted.value
   Hex.RealFormula.Reify.accountProof kind
   Hex.RealFormula.Reify.accountProof quoted.value
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `RowStageData)
+  let name ← mkAuxDeclName `RowStageData
   let value ← mkAuxDefinition name kind quoted.value (compile := false)
   let strict ← mkAppM ``RootQuote.read_eq #[reader,quoted.value,quoted.proof]
   let resultType ← whnf (← inferType reader)
@@ -87,7 +87,7 @@ private def restore (cache : Cache) (reader : Expr) (decode : RootQuote.DecoderM
   let kind ← inferType quoted.value
   Hex.RealFormula.Reify.accountProof kind
   Hex.RealFormula.Reify.accountProof quoted.value
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `RowMemoData)
+  let name ← mkAuxDeclName `RowMemoData
   let value ← mkAuxDefinition name kind quoted.value (compile := false)
   let target ← mkEq reader (← mkAppM ``Option.some #[value])
   Hex.RealFormula.Reify.accountProof target

@@ -1,0 +1,52 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexRealTactic
+public import HexRCF.RealCoefficients.Pi
+public meta import HexRCF.RealCoefficients.Pi
+
+public section
+
+/-! `rcf` with the shipped registration of `π` from `HexRCF.RealCoefficients.Pi`. -/
+
+namespace Hex.RealTactic.Pi
+
+public theorem square : ∀ x : ℝ, x ^ 2 + Real.pi > 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
+example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - 3) > 0 := by rcf
+example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
+
+-- The discriminant `π ^ 2 - 12` is negative. Direct bounds would need the
+-- square `(x - π / 2) ^ 2`, so the extended pass decides this single quadratic
+-- atom by cells.
+public theorem quadratic : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 := by rcf
+example : ∀ x : ℝ, Real.pi * x ^ 2 - 2 * x + 1 > 0 := by rcf
+
+-- Here `π ^ 2 / 4 > 2`, so the goal is false at `x = π / 2`.
+/-- error: rcf: no method proved the goal.
+rcf: failed: rcf: real-coefficient statement is false
+virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
+nra: not applicable: the goal is not polynomial: it contains Real.pi
+cad: not applicable: the goal is not polynomial: it contains Real.pi -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 2 > 0 := by rcf
+
+-- Beside a second atom the quadratic keeps direct bounds, which do not find the
+-- square. The failed search is reported as this method's diagnostic.
+/-- error: rcf: no method proved the goal.
+rcf: failed: rcf: supplied bounds did not establish the goal
+virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
+nra: not applicable: the goal is not polynomial: it contains Real.pi
+cad: not applicable: the goal is not polynomial: it contains Real.pi -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf
+
+/-- info: 'Hex.RealTactic.Pi.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms quadratic
+
+end Hex.RealTactic.Pi

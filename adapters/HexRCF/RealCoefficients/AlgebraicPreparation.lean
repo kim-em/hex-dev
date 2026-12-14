@@ -153,7 +153,7 @@ def prepare (target : Expr) (nonnegative : Expr → MetaM (Option Expr) := Field
     MetaM (Except Hex.RealFormula.Reify.Error Inputs) := do
   let saved ← saveState
   let depthLimit := (← readThe Core.Context).maxRecDepth
-  let auxName := mkPrivateName (← getEnv) (← mkFreshUserName `AlgebraicPreparation)
+  let auxName ← mkAuxDeclName `AlgebraicPreparation
   let (result,_) ← tryFinally' (withDeclNameForAuxNaming auxName <| withNewMCtxDepth <| Core.withIncRecDepth <|
       withOptions (fun options => maxRecDepth.set
         (debug.skipKernelTC.set (Elab.async.set options false) false) depthLimit)
@@ -250,7 +250,7 @@ def Inputs.acceptanceIff (prepared : Inputs) (target registry : Expr) :
     MetaM (Except Hex.RealFormula.Reify.Error (Expr × Hex.Reflect.BudgetUsage)) := do
   let saved ← saveState
   let depthLimit := (← readThe Core.Context).maxRecDepth
-  let auxName := mkPrivateName (← getEnv) (← mkFreshUserName `SourceAcceptance)
+  let auxName ← mkAuxDeclName `SourceAcceptance
   let (result, _) ← tryFinally' (withDeclNameForAuxNaming auxName <| withNewMCtxDepth <| Core.withIncRecDepth <|
       withOptions (fun options => maxRecDepth.set
         (debug.skipKernelTC.set (Elab.async.set options false) false) depthLimit) do
