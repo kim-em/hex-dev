@@ -368,6 +368,102 @@ exceed Lean's small-integer range, so every one allocates GMP integers. Below
 21 coefficients the exact test dominates. With about 0.1 ms per call, the
 number of halo squares is the cost there.
 
+## Floating-point seeding
+
+`ZPoly.isolateComplexRoots?` now runs a seeded isolation first. The
+Aberth–Ehrlich iteration in binary64 gives one estimate per root with an
+error radius. The estimates guide the subdivision from the root-bound square:
+a child square is kept only when some estimate lies near it, and only children
+below precision 32 are discarded this way. Each surviving component is then
+isolated exactly. The result is accepted only when there are `natDegree` atoms,
+all at the target precision, with pairwise disjoint discs. Otherwise the exact
+Cauchy-started pipeline runs unchanged. The NK-only strategy is not seeded.
+
+The descent depth is chosen from the target. An atom certified on a component
+of precision `d` usually has precision `2d − 5`, and each later refinement
+round doubles in the same way. A fixed depth of 31 therefore overshot small
+targets, for example precision 57 for a target of 36. `Seed.depth` picks the
+depth whose modelled chain reaches the target with the least overshoot. Seeded atoms now sit at or just above the target, and are
+usually coarser than the exact pipeline's:
+
+| input | target | seeded | exact |
+|---|---:|---:|---:|
+| `X⁴ − 10X² + 1` | 36 | 37 | 37 |
+| `X⁸ − 2` | 50 | 51–53 | 53 |
+| Chebyshev, degree 10 | 156 | 157 | 261 |
+| Wilkinson, degree 10 | 273 | 277 | 517 |
+| random, degree 20 | 195 | 197–205 | 261–325 |
+| Chebyshev, degree 20 | 556 | 581 | 773 |
+| Mignotte, degree 20 | 233 | 233–261 | 233–421 |
+
+The fixed depth also made bench fixtures fail: the
+`runCloseCompare` fixture shifts a number by `2^{−50}` and needs the two stored
+squares to overlap, and at precision 57 they no longer did.
+
+### Paired A/B
+
+A is the integer-scaled Taylor branch and B adds this change. Two adjacent
+rounds, the first ordered A/B and the second B/A, were pinned to one leased
+CPU; host load averages ranged from 100 to 340. Each polynomial is one
+`ZPoly.isolateComplexRoots?` call to `separationDepth`, listed per round; every
+run returned the full root count:
+
+| input | A (s) | B (s) | A / B |
+|---|---:|---:|---:|
+| Mignotte, degree 20 | 10.5, 8.90 | 2.35, 1.85 | 4.5, 4.8 |
+| Mignotte, degree 24 | 18.3, 33.6 | 2.84, 4.27 | 6.4, 7.9 |
+| Mignotte, degree 28 | 30.4, 30.2 | 4.62, 4.54 | 6.6, 6.6 |
+| `q` (degree 20) | 2.71, 2.35 | 0.061, 0.052 | 45, 45 |
+| random, degree 20 | 3.35, 3.26 | 0.043, 0.035 | 79, 93 |
+| random (second seed), degree 20 | 2.95, 3.38 | 0.035, 0.034 | 84, 98 |
+| Chebyshev, degree 20 | 2.60, 2.92 | 0.052, 0.057 | 50, 52 |
+| Chebyshev, degree 28 | 10.4, 14.1 | 0.278, 0.365 | 37, 39 |
+| `X²⁰ − 2` | 2.28, 5.30 | 0.030, 0.041 | 75, 129 |
+| random, degree 24 | 5.45, 11.0 | 0.084, 0.255 | 65, 43 |
+| random, degree 32 | 14.5, 29.0 | 0.211, 0.284 | 69, 102 |
+| Wilkinson, degree 16 | 3.45, 3.36 | 0.020, 0.020 | 172, 166 |
+| Wilkinson, degree 10 | 0.307, 0.366 | 0.006, 0.006 | 55, 60 |
+| random, degree 12 | 0.442, 0.483 | 0.006, 0.008 | 71, 61 |
+
+Mignotte keeps the exact cost of separating its two close roots, which share
+one guided component; the Aberth estimates separate the other roots.
+
+The chosen depth was compared with the fixed depth 31 in the same binary, on
+the seeded run alone, in two rounds ordered fixed/chosen then chosen/fixed.
+Every run passed `Seed.accepts`. The chosen depth was 1.0–1.3× faster on the
+random, Chebyshev, Wilkinson, `X²⁰ − 2` and `q` inputs. Mignotte was mixed:
+fixed/chosen ratios were 0.87 and 0.80 at degree 20, 1.03 and 0.72 at degree
+24, and 0.80 and 0.99 at degree 28. A shallower descent leaves more of the
+cluster to exact subdivision.
+
+Fixed registrations of the downstream libraries, medians in ms:
+
+| registration | A | B | A / B |
+|---|---:|---:|---:|
+| `RootsBench.runIsolate` | 174, 177 | 4.25, 4.37 | 41, 40 |
+| `RootsBench.runIsolatePellet` | 339, 358 | 6.89, 6.90 | 49, 52 |
+| `NumberFieldBench.runAlgebraicAdd` | 4.36, 4.03 | 0.463, 0.430 | 9.4, 9.4 |
+| `NumberFieldBench.runCommonExtend` | 29.1, 29.0 | 4.93, 4.78 | 5.9, 6.1 |
+| `RealAlgebraicScaling.runAdd8` | 70.1, 67.7 | 4.92, 4.86 | 14, 14 |
+| `RealAlgebraicScaling.runSqrt8` | 2678, 2637 | 105, 105 | 25, 25 |
+| `RealAlgebraicBench.runRationalRoots8` | 82.6, 80.0 | 3.25, 3.25 | 25, 25 |
+| `RealClosure.Bench.runPoly` | 278, 276 | 80.6, 80.3 | 3.5, 3.4 |
+| `RealClosure.Bench.runTransport` | 74.8, 72.9 | 25.1, 24.7 | 3.0, 3.0 |
+| `CAD.Bench.kahanCentreQE` | 2122, 3268 | 513, 518 | 4.1, 6.3 |
+| `CAD.Bench.davenportHeintzQE` | 480, 617 | 175, 176 | 2.7, 3.5 |
+
+Registrations that do no root isolation are unchanged, for example
+`RealClosure.Bench.runMetiFirst` (27.0 ms in both arms). Operations on
+already-built atoms are a few microseconds slower because the atoms are
+coarser and are refined more often. In the unchanged rerun,
+`RealAlgebraicBench.runFieldSign` took 2.9 and 2.8 µs (A) against 5.4 and
+4.8 µs (B), `runEquality` 0.17 against 0.30 µs, and `RootsBench.runSameRoot`
+40 against 68 µs. `runOrder` was inconclusive (0.65 and 1.15). In the first
+pass, `runIsolateAll` and `runIsolateNk` read 0.7–0.8; both run unchanged
+code, and the rerun gave 1.50/1.02 and 1.00/1.01. HexRealRoots and HexRCF do
+not depend on HexRoots and are unaffected. All samples are in
+`bench-results/hex-roots-float-seed/paired.json`.
+
 ## Bench Targets
 
 Mode-1 parametric registrations:
