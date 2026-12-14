@@ -297,8 +297,10 @@ This part has five components.
 
 ## Scope: routes covered
 
-`computeWith_refines` is scoped to the plain F4 route, with the hypothesis
-`limits.route = .f4` in both parts. The other routes are handled as follows.
+Part (1) of `computeWith_refines` holds on every route: on the signature
+routes it follows from the labelled-phase contract (`Signature.contract`,
+`PLAN-refines-signature.md`). Part (2) is scoped to the plain F4 route, with
+the hypothesis `limits.route = .f4`. The other routes are handled as follows.
 
 - **`.signature` and `.auto` (signature F4, slice 2).** These are a separate
   obligation, `computeWith_refines` on a signature route, stated with the same
@@ -408,8 +410,9 @@ route comes last, or with its handover.
    ("any scheduling and Boolean flags") does not constrain `route`, so it is
    false as written. The statement is scoped to `limits.route = .f4`
    (§Scope: routes covered).
-2. **The signature route has no correctness argument yet.** See
-   §Signature route. The deliverable includes it.
+2. **The signature route needs its own correctness argument.** See
+   §Signature route; part (1) uses the signature criterion
+   (`PLAN-refines-signature.md`).
 3. **`.representation .index` is overloaded.** It reports the genuine
    identifier cap and also internal invariant failures (`plan.status ≠ 1`,
    `ColumnMap.encode` failure, a missing LCM group, support geometry). Part 2

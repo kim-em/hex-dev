@@ -38,6 +38,16 @@ public import HexGroebnerTheory.Signature.Cover
 public import HexGroebnerTheory.Refines.Signature.Order
 public import HexGroebnerTheory.Refines.Signature.Rank
 public import HexGroebnerTheory.Refines.Signature.Principal
+public import HexGroebnerTheory.Signature.Rewrite
+public import HexGroebnerTheory.Refines.Signature.Inv
+public import HexGroebnerTheory.Refines.Signature.Grow
+public import HexGroebnerTheory.Refines.Signature.Select
+public import HexGroebnerTheory.Refines.Signature.Prepare
+public import HexGroebnerTheory.Refines.Signature.Classify
+public import HexGroebnerTheory.Refines.Signature.Cases
+public import HexGroebnerTheory.Refines.Signature.Round
+public import HexGroebnerTheory.Refines.Signature.Input
+public import HexGroebnerTheory.Refines.Signature.Contract
 public import HexGroebnerTheory.Echelon
 public import HexGroebnerTheory.Preprocess
 public import HexGroebnerTheory.Interreduce
