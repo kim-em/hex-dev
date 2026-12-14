@@ -331,6 +331,7 @@ private theorem unit_of_derivative_zero_contentIn_one [NatNoZero R]
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+omit [DecidableEq R] [LawfulBEq R] [BEq R] in
 private theorem totalDegree_monomial_le
     (p : MvPoly n R cmp) {m : Mono n} (hm : m ∈ p.monomials) :
     Mono.degree m ≤ p.totalDegree := by
@@ -367,9 +368,10 @@ private theorem totalDegree_monomial_le
   exact member_bound p.termsList 0 hterm
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+omit [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
 private theorem view_size_le_totalDegree_succ
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
-    [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
+    [Std.TransCmp order] [Std.LawfulEqCmp order]
     (i : Fin (m + 1)) (p : MvPoly (m + 1) R order) :
     (toUnivariate i Mono.lex p).size ≤ p.totalDegree + 1 := by
   let view := toUnivariate i Mono.lex p
@@ -411,7 +413,7 @@ private theorem view_size_le_totalDegree_succ
 omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem exponent_le_totalDegree_of_pow_dvd [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
-    [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
+    [Std.TransCmp order] [Std.LawfulEqCmp order]
     {source b : MvPoly (m + 1) R order} {k : Nat}
     (hsource : source ≠ 0) (hconst : ¬ IsConst b) (hk : 0 < k)
     (hdiv : b ^ k ∣ source) : k ≤ source.totalDegree := by
@@ -567,9 +569,9 @@ private theorem yunContribution_correct [NatNoZero R]
       intro k b d target residual hk htargetSource hbound state
       simp only [yunContribution]
       by_cases hunitB : polyIsUnit b = true
-      · rw [if_pos hunitB]
+      · rw [ite_eq_left hunitB]
         exact (yunState_terminal i k state hunitB).symm
-      · rw [if_neg hunitB]
+      · rw [ite_eq_right hunitB]
         let factor := gcd b d
         let nextB := quotient b factor
         let nextC := quotient d factor
@@ -596,7 +598,7 @@ private theorem yunContribution_correct [NatNoZero R]
           else factor ^ k * yunContribution i fuel (k + 1) nextB nextD) =
             target
         by_cases hunitFactor : polyIsUnit factor = true
-        · rw [if_pos hunitFactor, htail]
+        · rw [ite_eq_left hunitFactor, htail]
           have hfactorOne : factor = 1 := by
             calc
               factor = polyNormalize factor := (gcd_normalized b d).symm
@@ -604,7 +606,7 @@ private theorem yunContribution_correct [NatNoZero R]
           rw [hfactorOne] at hfactorTarget
           rw [mv_one_pow, MvPoly.one_mul] at hfactorTarget
           exact hfactorTarget
-        · rw [if_neg hunitFactor, htail, hfactorTarget]
+        · rw [ite_eq_right hunitFactor, htail, hfactorTarget]
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
 private theorem yunLoop_product [NatNoZero R] [IsMonomialOrder cmp]
@@ -641,7 +643,7 @@ private theorem yunLoop_acc [NatNoZero R] [IsMonomialOrder cmp]
       · split
         · rw [ih]
         · rw [ih]
-          simp only [List.reverse_cons, List.reverse_nil, List.nil_append,
+          simp only [List.reverse_cons,
             List.append_assoc]
           symm
           rw [ih]
@@ -772,7 +774,7 @@ private theorem yunLoop_properties [NatNoZero R]
   | succ fuel ih =>
       intro k b d target residual hk state
       by_cases hunitB : polyIsUnit b = true
-      · rw [yunLoop, if_pos hunitB]
+      · rw [yunLoop, ite_eq_left hunitB]
         exact
           { squarefree := by simp
             primitive := by simp
@@ -795,11 +797,11 @@ private theorem yunLoop_properties [NatNoZero R]
             b = nextB * factor := hnextBEq.symm
             _ = factor * nextB := MvPoly.mul_comm ..
         by_cases hunitFactor : polyIsUnit factor = true
-        · rw [yunLoop, if_neg hunitB]
+        · rw [yunLoop, ite_eq_right hunitB]
           change YunFactors b (yunLoop i fuel (k + 1) nextB nextD
             (if polyIsUnit factor then [] else
               [{ factor := factor, multiplicity := k }]))
-          rw [if_pos hunitFactor]
+          rw [ite_eq_left hunitFactor]
           exact
             { squarefree := htail.squarefree
               primitive := htail.primitive
@@ -814,11 +816,11 @@ private theorem yunLoop_properties [NatNoZero R]
           have hloop :
               yunLoop i (fuel + 1) k b d [] =
                 entry :: yunLoop i fuel (k + 1) nextB nextD [] := by
-            rw [yunLoop, if_neg hunitB]
+            rw [yunLoop, ite_eq_right hunitB]
             change yunLoop i fuel (k + 1) nextB nextD
               (if polyIsUnit factor then [] else
                 [{ factor := factor, multiplicity := k }]) = _
-            rw [if_neg hunitFactor, yunLoop_acc]
+            rw [ite_eq_right hunitFactor, yunLoop_acc]
             simp [entry]
           rw [hloop]
           exact
@@ -954,13 +956,13 @@ private theorem yunInitialProperties [NatNoZero R]
     apply contentIn_one_of_dvd i hcontent
     exact Hex.dvdTrans (hyun.divides factor hfactor) hbP
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem liftProperties
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {factors : List (SqfFactor m R lowerOrder)}
     (hprops : FactorProperties factors) :
     FactorProperties (factors.map fun factor =>
@@ -1444,6 +1446,7 @@ private theorem properties_sqfOps [NatNoZero R] (m : Nat)
             · exact hmain.1
             · exact cross_lift_main i hlower hmain.2
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem split_content_of_zero [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) (hzero : (sqfPrimitiveSplit p).2 = 0) :
     C (sqfPrimitiveSplit p).1 = p := by
@@ -1454,6 +1457,7 @@ private theorem split_content_of_zero [IsMonomialOrder cmp]
   rw [Lean.Grind.Semiring.zero_mul]
   exact C_zero
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem split_content_of_unit [IsMonomialOrder cmp]
     (p : MvPoly n R cmp)
     (hunit : polyIsUnit (sqfPrimitiveSplit p).2 = true) :
@@ -1468,6 +1472,7 @@ private theorem split_content_of_unit [IsMonomialOrder cmp]
   rw [hone, MvPoly.mul_one] at hrestore
   exact hrestore
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem split_content_of_const [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) (hzero : (sqfPrimitiveSplit p).2 ≠ 0)
     (hconst : IsConst (sqfPrimitiveSplit p).2) :
@@ -1615,7 +1620,7 @@ def sqfDecomp [IsMonomialOrder cmp] [NatNoZero R]
   (sqfOps (R := R) n).decomp cmp p
 
 /-- Product of the distinct polynomial factors; scalar content is omitted. -/
-def radical [IsMonomialOrder cmp] [NatNoZero R]
+def radical [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) : MvPoly n R cmp :=
   let q := polyNormalize (primPart p)
   if q == 0 then 0
@@ -1730,7 +1735,7 @@ theorem radical_squarefree [IsMonomialOrder cmp] [NatNoZero R]
 
 /-- The radical divides the original input, including its scalar content
 and normalization unit. -/
-theorem radical_dvd [IsMonomialOrder cmp] [NatNoZero R]
+theorem radical_dvd [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) : radical p ∣ p := by
   let q := polyNormalize (primPart p)
   have hrestore : C (sqfPrimitiveSplit p).1 * q = p :=
@@ -1760,7 +1765,7 @@ theorem radical_dvd [IsMonomialOrder cmp] [NatNoZero R]
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
 /-- The radical of the zero polynomial is zero. -/
-@[simp] theorem radical_zero [IsMonomialOrder cmp] [NatNoZero R] :
+@[simp] theorem radical_zero [IsMonomialOrder cmp] :
     radical (0 : MvPoly n R cmp) = 0 := by
   simp [radical]
 

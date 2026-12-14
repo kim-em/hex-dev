@@ -226,13 +226,13 @@ theorem sqfProduct_map_constIn
       rw [List.map_cons, sqfProduct_cons, sqfProduct_cons, ih,
         ← constIn_pow, ← constIn_mul]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem eq_constIn_of_dvd
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {d : MvPoly (m + 1) R order}
     {r : MvPoly m R lowerOrder} (hr : r ≠ 0)
     (hdiv : d ∣ constIn (cmp := order) i lowerOrder r) :
@@ -291,13 +291,13 @@ private theorem eq_constIn_of_dvd
       rw [hdense]
     _ = constIn i lowerOrder c := rfl
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
 private theorem coeff_dvd_of_constIn_dvd
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {c : MvPoly m R lowerOrder}
     {d f : MvPoly (m + 1) R order}
     (hd : d = constIn i lowerOrder c) (hdf : d ∣ f) (k : Nat) :
@@ -313,6 +313,7 @@ private theorem coeff_dvd_of_constIn_dvd
       coeff_constIn_mul i c q k
     _ = (toUnivariate i lowerOrder q).coeff k * c := MvPoly.mul_comm _ _
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem common_coefficient {p : MvPoly n R cmp} {d : R}
     (hd : ∀ c, c ∈ coefficientList p → d ∣ c) :
     ∀ m, d ∣ coeff m p := by
@@ -329,6 +330,7 @@ private theorem common_coefficient {p : MvPoly n R cmp} {d : R}
     apply (LawfulGcdOps.dvd_iff d 0).mpr
     exact ⟨0, (Lean.Grind.Semiring.mul_zero d).symm⟩
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- Embedding as a constant in variable `i` preserves primitivity. -/
 theorem primitive_constIn
     {m : Nat}
@@ -336,7 +338,6 @@ theorem primitive_constIn
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {p : MvPoly m R lowerOrder}
     (hp : Primitive p) : Primitive (constIn (cmp := order) i lowerOrder p) := by
   intro d hd
@@ -364,6 +365,7 @@ theorem primitive_constIn
 
 omit [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+omit [Dvd R] in
 /-- A polynomial whose embedding as a constant in variable `i` is constant is itself constant. -/
 theorem isConst_of_constIn
     {m : Nat}
@@ -384,6 +386,7 @@ theorem isConst_of_constIn
 
 omit [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+omit [Dvd R] in
 private theorem isConst_constIn
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -397,6 +400,7 @@ private theorem isConst_constIn
   rw [hpC, constIn_C]
   exact isConst_C c
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- Embedding as a constant in variable `i` preserves squarefreeness, so squarefree factors of the
 content stay squarefree. -/
 theorem squarefree_constIn
@@ -405,7 +409,6 @@ theorem squarefree_constIn
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {p : MvPoly m R lowerOrder}
     (hp : Squarefree p) :
     Squarefree (constIn (cmp := order) i lowerOrder p) := by
@@ -461,6 +464,7 @@ theorem coprime_constIn_of_content_one
       _ = 1 := hv.symm
   rw [hcv, constIn_one]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- Embedding as constants in variable `i` preserves coprimality. -/
 theorem coprime_constIn
     {m : Nat}
@@ -468,7 +472,6 @@ theorem coprime_constIn
     {lowerOrder : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
     [Std.TransCmp lowerOrder] [Std.LawfulEqCmp lowerOrder]
-    [IsMonomialOrder order] [IsMonomialOrder lowerOrder]
     (i : Fin (m + 1)) {a b : MvPoly m R lowerOrder} (ha0 : a ≠ 0)
     (hab : ∀ d, d ∣ a → d ∣ b → polyIsUnit d = true) :
     ∀ d, d ∣ constIn (cmp := order) i lowerOrder a →
@@ -662,6 +665,7 @@ private theorem coprime_mul_left [IsMonomialOrder cmp]
     d * (ia * ib) = (b * ib) * (a * ia) := by rw [← hba]; grind
     _ = 1 := by rw [hib, hia, MvPoly.one_mul]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem nonconstant_mul_left [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -706,6 +710,7 @@ private theorem nonconstant_mul_left [NatNoZero R]
         exact DensePoly.size_C_le_one _
       omega
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem nonconstant_mul [NatNoZero R]
     {p q : MvPoly n R cmp} (hp : ¬ IsConst p) (hq0 : q ≠ 0) :
     ¬ IsConst (p * q) := by
@@ -722,6 +727,7 @@ private theorem nonconstant_mul [NatNoZero R]
 def CoprimePoly (p q : MvPoly n R cmp) : Prop :=
   ∀ d, d ∣ p → d ∣ q → polyIsUnit d = true
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [DecidableEq R] [Dvd R] in
 private theorem coprimePoly_symm {p q : MvPoly n R cmp}
     (hpq : CoprimePoly p q) : CoprimePoly q p := by
   intro d hdq hdp
@@ -747,6 +753,7 @@ structure FactorProperties
   pairwise : factors.Pairwise fun left right =>
     CoprimePoly left.factor right.factor
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] in
 /-- The empty list of factors has all the factor properties. -/
 theorem properties_nil :
     FactorProperties ([] : List (SqfFactor n R cmp)) :=
@@ -755,6 +762,7 @@ theorem properties_nil :
     nonconstant := by simp
     pairwise := by simp }
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [DecidableEq R] [Dvd R] in
 /-- Pairwise coprimality of a list gives coprimality of any two distinct members. -/
 theorem coprime_of_mem
     {factors : List (SqfFactor n R cmp)}

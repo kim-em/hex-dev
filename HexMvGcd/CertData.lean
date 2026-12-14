@@ -259,13 +259,13 @@ implementation detail of Lean's mutual-inductive positivity checker. -/
   .mk value (Cert.Steps.ofList steps)
 
 /-- `ofSteps` stores the given value. -/
-@[simp] theorem value_ofSteps (value : MvPoly n R cmp)
+theorem value_ofSteps (value : MvPoly n R cmp)
     (steps : List (Cert.Gcd R E n cmp)) :
     (ofSteps value steps).value = value := by
   rfl
 
 /-- `ofSteps` stores the given list of steps. -/
-@[simp] theorem steps_ofSteps (value : MvPoly n R cmp)
+theorem steps_ofSteps (value : MvPoly n R cmp)
     (steps : List (Cert.Gcd R E n cmp)) :
     (ofSteps value steps).steps = steps := by
   induction steps with
@@ -317,10 +317,10 @@ variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
 @[reducible] def ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
     ContentCert n R cmp := Cert.Content.ofSteps value steps
 /-- `ofSteps` stores the given value. -/
-@[simp] theorem value_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
+theorem value_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
     (ofSteps value steps).value = value := Cert.Content.value_ofSteps value steps
 /-- `ofSteps` stores the given list of steps. -/
-@[simp] theorem steps_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
+theorem steps_ofSteps (value : MvPoly n R cmp) (steps : List (GcdCert n R cmp)) :
     (ofSteps value steps).steps = steps := Cert.Content.steps_ofSteps value steps
 end ContentCert
 

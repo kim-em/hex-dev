@@ -53,10 +53,6 @@ def kronExponentWith (weights : Vector Nat n) (m : Mono n) : Nat :=
   (List.finRange n).foldl
     (fun exponent i => exponent + Mono.degreeOf i m * weights[i]) 0
 
-/-- Mixed-radix encoding of one exponent vector. -/
-def kronExponent (degrees : Fin n → Nat) (m : Mono n) : Nat :=
-  kronExponentWith (radixWeights degrees) m
-
 /-- Substitute with already tabulated mixed-radix weights. -/
 def kronWith (weights : Vector Nat n) (p : MvPoly n Int cmp) : ZPoly :=
   p.foldTerms
@@ -129,10 +125,6 @@ def decodeExponentWith? (degrees : Fin n → Nat) (weights : Vector Nat n)
       exponent / weights[i] % (degrees i + 1)
   else
     none
-
-/-- Decode an exponent inside the mixed-radix box. -/
-def decodeExponent? (degrees : Fin n → Nat) (exponent : Nat) : Option (Mono n) :=
-  decodeExponentWith? degrees (radixWeights degrees) (radixSize degrees) exponent
 
 /-- Decode the dense coefficients, rejecting any supported exponent outside
 the mixed-radix box. -/

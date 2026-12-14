@@ -357,14 +357,6 @@ private theorem dvdSub {d a b : R} (ha : d ∣ a) (hb : d ∣ b) : d ∣ a - b :
   rw [hx, hy]
   grind
 
-omit [DecidableEq R] in
-private theorem dvdMulRight {d a : R} (h : d ∣ a) (b : R) : d ∣ a * b := by
-  rcases (GcdDomainLaws.dvd_iff d a).mp h with ⟨x, hx⟩
-  apply (GcdDomainLaws.dvd_iff d (a * b)).mpr
-  refine ⟨x * b, ?_⟩
-  rw [hx]
-  grind
-
 /-- A proof-only chosen gcd of two coefficients. -/
 private noncomputable def pairGcd (a b : R) : R :=
   chooseCoeffGcd [a, b]
@@ -841,31 +833,6 @@ private theorem denseContent_zero : denseContent (0 : DensePoly R) = 0 := by
   rw [Lean.Grind.Semiring.zero_mul] at hq
   exact hq
 
-private theorem denseContent_product_dvd (p q : DensePoly R) :
-    denseContent p * denseContent q ∣ denseContent (p * q) := by
-  let cp := denseContent p
-  let cq := denseContent q
-  let pp := densePrimitivePart p
-  let pq := densePrimitivePart q
-  have hpRec : DensePoly.scale cp pp = p := denseContent_mul_primitivePart p
-  have hqRec : DensePoly.scale cq pq = q := denseContent_mul_primitivePart q
-  have hprod : DensePoly.scale (cp * cq) (pp * pq) = p * q := by
-    calc
-      DensePoly.scale (cp * cq) (pp * pq) =
-          DensePoly.scale cp (DensePoly.scale cq (pp * pq)) :=
-        (DensePoly.scale_scale cp cq (pp * pq)).symm
-      _ = DensePoly.scale cp (pp * DensePoly.scale cq pq) := by
-        rw [DensePoly.mul_scale]
-      _ = DensePoly.scale cp pp * DensePoly.scale cq pq := by
-        rw [DensePoly.scale_mul]
-      _ = p * q := by rw [hpRec, hqRec]
-  apply dvd_denseContent
-  intro k
-  apply (GcdDomainLaws.dvd_iff (cp * cq) ((p * q).coeff k)).mpr
-  refine ⟨(pp * pq).coeff k, ?_⟩
-  have hcoeff := congrArg (fun r : DensePoly R => r.coeff k) hprod
-  simpa [DensePoly.coeff_scale_semiring] using hcoeff.symm
-
 /-- Gauss's lemma for dense polynomials: coefficient content is
 multiplicative up to a unit. -/
 theorem denseContent_mul_assoc (p q : DensePoly R) :
@@ -1105,8 +1072,8 @@ def Primitive [Lean.Grind.CommRing R] [Dvd R]
     (p : MvPoly n R cmp) : Prop :=
   ∀ d, (∀ c, c ∈ coefficientList p → d ∣ c) → ∃ u, d * u = 1
 
-private theorem commonCoeff [Lean.Grind.CommRing R] [DecidableEq R]
-    [BEq R] [LawfulBEq R] [Dvd R] [GcdDomainLaws R]
+private theorem commonCoeff [Lean.Grind.CommRing R]
+    [Dvd R] [GcdDomainLaws R]
     {p : MvPoly n R cmp} {d : R}
     (hd : ∀ c, c ∈ coefficientList p → d ∣ c) :
     ∀ m, d ∣ coeff m p := by
@@ -1139,7 +1106,7 @@ theorem primitive_of_scalarContent_one
 It uses the producer-free scalar content and never calls a polynomial gcd
 producer. -/
 private def primitivePart [Lean.Grind.CommRing R] [DecidableEq R]
-    [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R]
+    [BEq R] [LawfulBEq R] [GcdOps R]
     (p : MvPoly n R cmp) : MvPoly n R cmp :=
   let c := scalarContent p
   if c = 0 then 0 else mapCoeffs (fun a => GcdOps.exactDiv a c) p
@@ -1785,6 +1752,7 @@ private theorem densePrimitivePart_dvd [GcdDomainLaws R] (p : DensePoly R) :
     _ = densePrimitivePart p * DensePoly.C (denseContent p) :=
       DensePoly.mul_comm_poly _ _
 
+omit [LawfulBEq R] [BEq R] in
 /-- The primitive part of a nonzero dense polynomial descends any divisibility
 of that polynomial from the coefficient fraction field. -/
 theorem densePrimPart_descent [GcdDomainLaws R]
@@ -1803,6 +1771,7 @@ theorem densePrimPart_descent [GcdDomainLaws R]
   exact primitive_dvd_of_fraction_dvd (densePrimitivePart_primitive hp)
     (denseDvdTrans hpart hdiv)
 
+omit [LawfulBEq R] [BEq R] in
 /-- A primitive integral representative of a fraction-field gcd combines
 with any certified gcd of the two coefficient contents to give an integral
 gcd.  The content hypotheses are deliberately semantic so executable

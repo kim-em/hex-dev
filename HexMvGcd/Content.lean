@@ -124,42 +124,6 @@ private theorem contentTrace_checks {R : Type u}
       rw [hproduce, Bool.true_and]
       exact ih (produce acc q).gcd
 
-/-- A producer-built fold has exactly one step per coefficient. -/
-theorem contentCertWith_length {R : Type u}
-    {cmp : Mono n → Mono n → Ordering}
-    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
-    (produce : MvPoly n R cmp → MvPoly n R cmp → GcdCert n R cmp)
-    (coeffs : List (MvPoly n R cmp)) :
-    (contentCertWith produce coeffs).steps.length = coeffs.length := by
-  have aux : ∀ (xs : List (MvPoly n R cmp))
-      (state : MvPoly n R cmp × List (GcdCert n R cmp)),
-      (xs.foldl
-          (fun state q =>
-            let step := produce state.1 q
-            (step.gcd, step :: state.2))
-          state).2.length = state.2.length + xs.length := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro state
-        simp
-    | cons q qs ih =>
-        intro state
-        rw [List.foldl_cons, ih]
-        simp only [List.length_cons]
-        omega
-  have ofList_length : ∀ (steps : List (GcdCert n R cmp)),
-      (GcdCerts.ofList steps).toList.length = steps.length := by
-    intro steps
-    induction steps with
-    | nil => rfl
-    | cons step steps ih =>
-        simp only [GcdCerts.toList, List.length_cons, ih]
-  unfold contentCertWith ContentCert.steps ContentCert.ofSteps
-  rw [ofList_length, List.length_reverse]
-  rw [aux]
-  simp
-
 /-- A producer-built fold checks when every supplied gcd certificate checks. -/
 theorem contentCertWith_checks {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
@@ -347,7 +311,8 @@ private theorem scalar_dvd_coeff_of_C_dvd [LawfulGcdOps R]
     _ = coeff m (C d * q) := by rw [MvPoly.mul_comm]
     _ = d * coeff m q := coeff_C_mul d q m
 
-private theorem dvd_polyNormalize [LawfulGcdOps R]
+omit [Dvd R] in
+private theorem dvd_polyNormalize
     [IsMonomialOrder cmp] (p : MvPoly n R cmp) : p ∣ polyNormalize p := by
   refine ⟨polyNormUnit p, ?_⟩
   unfold polyNormalize
@@ -434,8 +399,9 @@ private theorem vars_eq_nil
   | nil => rfl
   | cons i is => exact Fin.elim0 i
 
+omit [Dvd R] in
 /-- Content of a constant is its normalized coefficient. -/
-theorem content_C [LawfulGcdOps R] (a : R) :
+theorem content_C (a : R) :
     content (C a : MvPoly n R cmp) = normalize a := by
   unfold content scalarContent
   rw [termsList_C]

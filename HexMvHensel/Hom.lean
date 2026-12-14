@@ -690,6 +690,7 @@ section Maps
 variable {A B : Type} [Lean.Grind.CommRing A] [DecidableEq A]
   [Lean.Grind.CommRing B] [DecidableEq B] [BEq B] [LawfulBEq B]
 
+omit [LawfulBEq B] [BEq B] in
 /-- Mapping a zero-preserving `f` over the coefficient list and rebuilding gives the
 coefficientwise map `denseMapCoeffs f q`. -/
 theorem ofList_map (f : A → B) (hzero : f 0 = 0) (q : DensePoly A) :
@@ -707,6 +708,7 @@ theorem ofList_map (f : A → B) (hzero : f 0 = 0) (q : DensePoly A) :
       | zero => rfl
       | succ k => exact ih k
 
+omit [LawfulBEq B] [BEq B] in
 /-- A zero-preserving coefficient map sends the constant `C c` to `C (f c)`. -/
 theorem denseMap_C (f : A → B) (hzero : f 0 = 0) (c : A) :
     denseMapCoeffs f (DensePoly.C c) = DensePoly.C (f c) := by
@@ -718,6 +720,7 @@ theorem denseMap_C (f : A → B) (hzero : f 0 = 0) (c : A) :
   · simp only [hk, ite_false]
     exact hzero
 
+omit [LawfulBEq B] [BEq B] in
 /-- A coefficient map preserving `0` and `1` fixes the variable `X`. -/
 theorem denseMap_dX (f : A → B) (hzero : f 0 = 0) (hone : f 1 = 1) :
     denseMapCoeffs f (dX : DensePoly A) = dX := by
@@ -730,12 +733,14 @@ theorem denseMap_dX (f : A → B) (hzero : f 0 = 0) (hone : f 1 = 1) :
   · simp only [hk, ite_false]
     exact hzero
 
+omit [LawfulBEq B] [BEq B] in
 /-- A coefficientwise map does not increase the stored size of a dense polynomial. -/
 theorem size_denseMap_le (f : A → B) (q : DensePoly A) :
     (denseMapCoeffs f q).size ≤ q.size := by
   unfold denseMapCoeffs
   exact Nat.le_trans (DensePoly.size_ofCoeffs_le _) (by simp)
 
+omit [LawfulBEq B] [BEq B] in
 /-- A coefficient map reflecting zero preserves the leading coefficient. -/
 theorem leadingCoeff_denseMap (f : A → B) (hzero : f 0 = 0)
     (hinj : ∀ x, f x = 0 → x = 0) (q : DensePoly A) :

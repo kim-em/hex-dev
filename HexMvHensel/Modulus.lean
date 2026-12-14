@@ -232,13 +232,6 @@ theorem boxCongr_refl (i : Fin (n + 1)) (d : Fin n → Nat) (m : Nat)
   intro u _
   simp
 
-/-- `BoxCongr i d m` is symmetric. -/
-theorem boxCongr_symm {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
-    {p q : MvPoly (n + 1) Int cmp} :
-    BoxCongr i d m p q → BoxCongr i d m q p := by
-  intro hpq u hu
-  exact modDiff_symm (hpq u hu)
-
 /-- `BoxCongr i d m` is transitive. -/
 theorem boxCongr_trans {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     {p q r : MvPoly (n + 1) Int cmp} :

@@ -382,7 +382,7 @@ theorem zero_product
           cases hnone
 
 /-- Unit recognition is sound and complete under the coefficient gcd laws. -/
-theorem polyIsUnit_iff [IsMonomialOrder cmp] [LawfulGcdOps R]
+theorem polyIsUnit_iff [LawfulGcdOps R]
     (p : MvPoly n R cmp) :
     polyIsUnit p = true ↔ ∃ q, p * q = 1 := by
   constructor

@@ -44,7 +44,7 @@ def quotient {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [IsMonomialOrder cmp]
+    [GcdOps R] [IsMonomialOrder cmp]
     (f g : MvPoly n R cmp) : MvPoly n R cmp :=
   (divExact? f g).getD 0
 
@@ -62,22 +62,11 @@ theorem quotient_mul_of_dvd {n : Nat} {R : Type u}
   rw [quotient, hdiv]
   exact hq.symm
 
-/-- Direct computational form used when a producer already has the checked
-division result in hand. -/
-theorem quotient_eq_of_some {n : Nat} {R : Type u}
-    {cmp : Mono n → Mono n → Ordering}
-    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [IsMonomialOrder cmp]
-    {f g q : MvPoly n R cmp} (hq : divExact? f g = some q) :
-    quotient f g = q := by
-  simp [quotient, hq]
-
 private theorem dvd_polyNormalize_prs {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R] [IsMonomialOrder cmp]
+    [GcdOps R] [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) : p ∣ polyNormalize p := by
   refine ⟨polyNormUnit p, ?_⟩
   unfold polyNormalize
@@ -408,8 +397,8 @@ private theorem auxExt_last_dvd_fraction {S : Type u}
                   Hex.Fraction.ofCoeff_pow] using hrecMap
               _ = DensePoly.Fraction.map q *
                     DensePoly.Fraction.map curr := by
-                simp only [q, DensePoly.Fraction.map_add,
-                  DensePoly.Fraction.map_mul, DensePoly.Fraction.map_zero,
+                simp only [q,
+                  DensePoly.Fraction.map_mul,
                   DensePoly.add_zero_poly]
               _ = DensePoly.Fraction.map curr *
                     DensePoly.Fraction.map q :=
@@ -417,7 +406,7 @@ private theorem auxExt_last_dvd_fraction {S : Type u}
           have hdprev : DensePoly.Fraction.map curr ∣
               DensePoly.Fraction.map prev :=
             denseDvd_of_scale hcMap hscaleDvd
-          simp only [DensePoly.subresultantAuxExt, delta, hCurr, qr, q, p,
+          simp only [DensePoly.subresultantAuxExt, qr, p,
             hpzero, ↓reduceIte]
           rw [hlast]
           exact ⟨hdprev, denseDvd_refl _⟩
@@ -542,7 +531,7 @@ private theorem orderedExt_last_dvd_fraction {S : Type u}
       have hdf := pseudoDvd_left_fraction f g hg hgf
         (denseDvd_refl _) hdp
       have hout : DensePoly.subresultantOrderedExt f g fU fV gU gV = seed := by
-        simp only [DensePoly.subresultantOrderedExt, delta, h₂, qr, q, p,
+        simp only [DensePoly.subresultantOrderedExt, qr, p,
           seed, hpzero, ↓reduceIte]
       have hlastSeed : lastExt seed = g := by
         exact lastExt_push #[(fU, fV, f)] (gU, gV, g)
@@ -676,7 +665,7 @@ theorem terminal_dvd_fraction {S : Type u}
     chainExt_last_dvd_fraction f g hn
 
 private theorem terminal_ne_zero {S : Type u}
-    [Lean.Grind.CommRing S] [DecidableEq S] [Div S] [ExactDivLaws S]
+    [Lean.Grind.CommRing S] [DecidableEq S] [Div S]
     (f g : DensePoly S) (hn : f ≠ 0 ∨ g ≠ 0) :
     (terminal f g).2.2 ≠ 0 := by
   let e := terminal f g
@@ -698,8 +687,8 @@ private theorem terminal_ne_zero {S : Type u}
   exact DensePoly.subresultantChain_ne_zero f g t htMem
 
 private theorem fraction_dvd_cancel_const {S : Type u}
-    [Lean.Grind.CommRing S] [DecidableEq S] [Dvd S] [Div S]
-    [GcdDomainLaws S] [ExactDivLaws S] [Hex.Fraction.NonzeroOne S]
+    [Lean.Grind.CommRing S] [DecidableEq S] [Div S]
+    [ExactDivLaws S] [Hex.Fraction.NonzeroOne S]
     {q f : DensePoly S} {c : S}
     (hc : c ≠ 0) (hrec : q * DensePoly.C c = f)
     {e : DensePoly (Hex.Fraction S)}
@@ -803,7 +792,7 @@ private theorem coprime_nonzero_of_nonunits {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R] [IsMonomialOrder cmp]
+    [Dvd R] [GcdOps R] [LawfulGcdOps R]
     {f h : MvPoly n R cmp} (hcop : CoprimeCofactors f h)
     (hfUnit : polyIsUnit f = false) (hhUnit : polyIsUnit h = false) :
     f ≠ 0 ∧ h ≠ 0 := by
@@ -832,7 +821,7 @@ private theorem terminal_constant_of_coprime {n : Nat} {R : Type u}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
-    [LawfulGcdOps R] [IsMonomialOrder cmp]
+    [LawfulGcdOps R]
     (f h : MvPoly (n + 1) R cmp) (hcop : CoprimeCofactors f h)
     (hfUnit : polyIsUnit f = false) (hhUnit : polyIsUnit h = false) :
     let i : Fin (n + 1) := ⟨0, Nat.zero_lt_succ n⟩
@@ -940,8 +929,8 @@ private theorem terminal_constant_of_coprime {n : Nat} {R : Type u}
 
 /-- Arity-zero coprimality witness from the base extended gcd. -/
 def baseCoprime {R : Type u}
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R]
+    [Lean.Grind.CommRing R]
+    [BezoutOps R]
     (cmp : Mono 0 → Mono 0 → Ordering) [IsMonomialOrder cmp]
     (f h : MvPoly 0 R cmp) : CoprimeCert 0 R cmp :=
   let uv := BezoutOps.xgcd (coeff Mono.zero f) (coeff Mono.zero h)
@@ -950,7 +939,7 @@ def baseCoprime {R : Type u}
 /-- Arity-zero gcd candidate. Every quotient is replayed by the checker. -/
 def baseGcd {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R]
+    [BezoutOps R]
     (cmp : Mono 0 → Mono 0 → Ordering) [IsMonomialOrder cmp]
     (f h : MvPoly 0 R cmp) : GcdCert 0 R cmp :=
   if f == 0 && h == 0 then
@@ -992,7 +981,7 @@ private theorem baseGcd_checks {R : Type u}
   by_cases hzero : f = 0 ∧ h = 0
   · rcases hzero with ⟨rfl, rfl⟩
     simp only [baseGcd, beq_self_eq_true, Bool.true_and, ↓reduceIte,
-      checkGcd, checkOps, checkGcdUsing, baseCheckCoprime, Cert.baseCheck,
+      checkGcd, checkGcdUsing, baseCheckCoprime, Cert.baseCheck,
       Bool.and_eq_true, beq_iff_eq]
     refine ⟨⟨⟨MvPoly.zero_mul 1, MvPoly.zero_mul 1⟩,
       polyNormalize_zero⟩, ?_⟩
@@ -1046,7 +1035,7 @@ private theorem baseGcd_checks {R : Type u}
     have hg0 : g ≠ 0 := by
       intro hg
       have hc := congrArg (coeff Mono.zero) hg
-      rw [show g = C dn by rfl, coeff_C, if_pos rfl, coeff_zero] at hc
+      rw [show g = C dn by rfl, coeff_C, ite_eq_left rfl, coeff_zero] at hc
       exact hdn0 hc
     have hgf : g ∣ f := by
       rcases (LawfulGcdOps.dvd_iff d a).mp
@@ -1090,13 +1079,13 @@ private theorem baseGcd_checks {R : Type u}
     have hright : cofR * g = h := quotient_mul_of_dvd hg0 hgh
     have hca : a = dn * coeff Mono.zero cofL := by
       have hc := congrArg (coeff Mono.zero) hleft
-      rw [hfC, coeff_C, if_pos rfl] at hc
+      rw [hfC, coeff_C, ite_eq_left rfl] at hc
       change coeff Mono.zero (cofL * C dn) = a at hc
       rw [MvPoly.mul_comm, coeff_C_mul] at hc
       exact hc.symm
     have hcb : b = dn * coeff Mono.zero cofR := by
       have hc := congrArg (coeff Mono.zero) hright
-      rw [hhC, coeff_C, if_pos rfl] at hc
+      rw [hhC, coeff_C, ite_eq_left rfl] at hc
       change coeff Mono.zero (cofR * C dn) = b at hc
       rw [MvPoly.mul_comm, coeff_C_mul] at hc
       exact hc.symm
@@ -1133,7 +1122,7 @@ private theorem baseGcd_checks {R : Type u}
       simp only [Bool.false_eq_true, ↓reduceIte]
       rw [← hgdef]
     rw [hbase]
-    simp only [checkGcd, checkOps, checkGcdUsing, baseCheckCoprime,
+    simp only [checkGcd, checkGcdUsing, baseCheckCoprime,
       Cert.baseCheck, Bool.and_eq_true, beq_iff_eq]
     exact ⟨⟨⟨hleft', hright'⟩, hnorm⟩, hcop⟩
 
@@ -1177,7 +1166,7 @@ private theorem baseCoprime_checks {R : Type u}
   have hdnorm : normalize d = 1 := LawfulGcdOps.normalize_unit d hdunit
   have hbez : uv.1 * a + uv.2 * b = 1 := by
     simpa only [uv, d, hdnorm] using LawfulBezoutOps.xgcd_bezout a b
-  simp only [checkCoprime, checkOps, baseCheckCoprime, Cert.baseCheck,
+  simp only [checkCoprime, baseCheckCoprime, Cert.baseCheck,
     baseCoprime, beq_iff_eq]
   exact hbez
 
@@ -1185,7 +1174,7 @@ private theorem baseCoprime_checks {R : Type u}
 and recursively certified coefficient contents. -/
 def succCoprime {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R]
+    [BezoutOps R]
     (lower : PrsOpsAt R n)
     (cmp : Mono (n + 1) → Mono (n + 1) → Ordering)
     [IsMonomialOrder cmp]
@@ -1209,7 +1198,7 @@ def succCoprime {n : Nat} {R : Type u}
 the primitive part of the terminal extended subresultant. -/
 def succRaw {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R]
+    [BezoutOps R]
     (lower : PrsOpsAt R n)
     (cmp : Mono (n + 1) → Mono (n + 1) → Ordering)
     [IsMonomialOrder cmp]
@@ -1237,7 +1226,7 @@ def succRaw {n : Nat} {R : Type u}
 of the terminal extended subresultant. -/
 def succGcd {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R]
+    [BezoutOps R]
     (lower : PrsOpsAt R n)
     (cmp : Mono (n + 1) → Mono (n + 1) → Ordering)
     [IsMonomialOrder cmp]
@@ -1358,7 +1347,7 @@ private theorem producedContent_const_dvd {n : Nat} {R : Type u}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
-    [LawfulGcdOps R] [IsMonomialOrder cmp]
+    [LawfulGcdOps R]
     (produce : MvPoly n R Mono.lex → MvPoly n R Mono.lex →
       GcdCert n R Mono.lex)
     (hproduce : ∀ f h, checkGcd f h (produce f h) = true)
@@ -1449,8 +1438,8 @@ private theorem contentQuotient_primitive {n : Nat} {R : Type u}
   · grind
 
 private theorem terminalQuotient_fractionGcd {S : Type u}
-    [Lean.Grind.CommRing S] [DecidableEq S] [Dvd S] [Div S]
-    [GcdDomainLaws S] [ExactDivLaws S] [Hex.Fraction.NonzeroOne S]
+    [Lean.Grind.CommRing S] [DecidableEq S] [Div S]
+    [ExactDivLaws S] [Hex.Fraction.NonzeroOne S]
     (f g fp gp p : DensePoly S) (cf cg tc : S)
     (hfp0 : fp ≠ 0)
     (hfRec : fp * DensePoly.C cf = f)
@@ -1846,7 +1835,7 @@ private theorem contentValues_coprime {n : Nat} {R : Type u}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
-    [LawfulGcdOps R] [IsMonomialOrder cmp]
+    [LawfulGcdOps R]
     (lower : PrsOpsAt R n)
     (hlower : ∀ (cmp' : Mono n → Mono n → Ordering)
       [IsMonomialOrder cmp'] (a b : MvPoly n R cmp'),

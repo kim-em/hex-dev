@@ -82,11 +82,6 @@ def shiftAll [IsMonomialOrder cmp'] (a : Fin n → Int) (p : MvPoly n Int cmp') 
     MvPoly n Int cmp' :=
   (shiftOps n).run cmp' a p
 
-/-- Translate every variable by the negative of the corresponding component. -/
-def unshiftAll [IsMonomialOrder cmp'] (a : Fin n → Int) (p : MvPoly n Int cmp') :
-    MvPoly n Int cmp' :=
-  shiftAll (fun j => -a j) p
-
 /-- Replacement polynomial for one variable in the affine coordinate shift.
 The main variable is fixed; every other variable receives the matching entry
 of the point with the main coordinate removed. -/

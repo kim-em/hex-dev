@@ -130,7 +130,7 @@ def BrownPrimeState.offer {n : Nat} (state : BrownPrimeState n)
 the evaluated Brown correction `gamma`.  Returning `none` for either zero is
 the zero-divisor/bad-point branch; callers must not interpolate that image. -/
 def brownCorrectImage? {R : Type u}
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [Inv R]
     (gamma : R) (image : DensePoly R) : Option (DensePoly R) :=
   if gamma == 0 || image.isZero then
     none
@@ -143,7 +143,7 @@ def brownCorrectImage? {R : Type u}
 member of `others`.  Duplicate points are rejected instead of relying on an
 inverse of zero. -/
 def brownBasis? {R : Type u}
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [Inv R]
     (point : R) (others : List R) : Option (DensePoly R) := do
   let (numerator, denominator) ← others.foldlM
     (fun (state : DensePoly R × R) other =>
@@ -205,7 +205,7 @@ variable. -/
 def brownMainLeadingCoeff {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Lean.Grind.CommRing R] [DecidableEq R]
     (p : MvPoly (n + 1) R cmp) : MvPoly n R Mono.lex :=
   (toUnivariate 0 Mono.lex p).leadingCoeff
 
@@ -805,7 +805,6 @@ def ratConcreteProposal {n : Nat}
 
 /-- Dense Brown route over an already-prime coefficient field. -/
 def primeFieldBrownCert? {n p : Nat} [hp : ZMod64.Bounds p]
-    [ZMod64.PrimeModulus p]
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (cfg : GcdConfig) (f h : MvPoly n (@ZMod64 p hp) cmp) :
     Option (GcdCert n (@ZMod64 p hp) cmp) :=

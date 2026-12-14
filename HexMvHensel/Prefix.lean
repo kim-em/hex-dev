@@ -47,11 +47,6 @@ theorem freeOf_zero (i : Fin (n + 1)) (V : Fin n → Prop) :
     FreeOf i V (Mono.zero : Mono (n + 1)) :=
   fun _ _ => degreeOf_zero _
 
-/-- A monomial avoiding the variables in `V` avoids every subset `W` of them. -/
-theorem freeOf_mono {i : Fin (n + 1)} {V W : Fin n → Prop} {u : Mono (n + 1)}
-    (h : FreeOf i V u) (hWV : ∀ z, W z → V z) : FreeOf i W u :=
-  fun z hz => h z (hWV z hz)
-
 /-- If `p` and `q` involve none of the non-main variables in `V`, neither does `p * q`. -/
 theorem supp_mul_freeOf {i : Fin (n + 1)} {V : Fin n → Prop}
     {p q : MvPoly (n + 1) Int cmp}
@@ -426,10 +421,10 @@ theorem foldlMUntil_eq {α β γ : Type} (pre : α → γ) (stop : α → γ →
       unfold foldlMUntil
       rw [List.foldlM_cons]
       by_cases hs : stop x (pre x) = true
-      · rw [if_pos hs, hfix x hs b]
+      · rw [ite_eq_left hs, hfix x hs b]
         simp only [Option.bind_eq_bind, Option.bind_some]
         exact (foldlM_const _ x (hfix x hs) l).symm
-      · rw [if_neg hs]
+      · rw [ite_eq_right hs]
         cases next x (pre x) b with
         | none => rfl
         | some y =>

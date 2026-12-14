@@ -17,12 +17,6 @@ namespace Hex.MvPoly
 
 universe u
 
-/-- A conservative projected-size bound for the Kronecker route. -/
-def heuristicProjectedBits {n : Nat}
-    (degrees : Mono n) (coefficientBits : Nat) : Nat :=
-  coefficientBits * (List.finRange n).foldl
-    (fun acc i => acc * (degrees[i] + 1)) 1
-
 /-- Mixed-radix stride of variable `i`. -/
 def heuristicStride {n : Nat} (degrees : Mono n) (i : Fin n) : Nat :=
   (List.finRange n).foldl

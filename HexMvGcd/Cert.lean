@@ -29,14 +29,14 @@ universe u v
 /-- Coefficientwise map for dense polynomials, allowing leading coefficients
 to vanish. -/
 def denseMapCoeffs {S : Type u} {T : Type v}
-    [Zero S] [DecidableEq S] [Zero T] [DecidableEq T] [BEq T] [LawfulBEq T]
+    [Zero S] [DecidableEq S] [Zero T] [DecidableEq T]
     (f : S → T) (p : DensePoly S) : DensePoly T :=
   DensePoly.ofCoeffs <| Array.ofFn (n := p.size) fun k => f (p.coeff k)
 
 /-- Coefficients of `denseMapCoeffs f p` are the images of the coefficients of `p`, provided `f 0 =
 0`. -/
 @[simp] theorem coeff_denseMapCoeffs {S : Type u} {T : Type v}
-    [Zero S] [DecidableEq S] [Zero T] [DecidableEq T] [BEq T] [LawfulBEq T]
+    [Zero S] [DecidableEq S] [Zero T] [DecidableEq T]
     (f : S → T) (hzero : f 0 = 0) (p : DensePoly S) (k : Nat) :
     (denseMapCoeffs f p).coeff k = f (p.coeff k) := by
   rw [denseMapCoeffs, DensePoly.coeff_ofCoeffs,
@@ -50,7 +50,7 @@ def denseMapCoeffs {S : Type u} {T : Type v}
 /-- Mapping coefficients by a ring homomorphism commutes with dense polynomial multiplication. -/
 theorem denseMapCoeffs_mul {S : Type u} {T : Type v}
     [Lean.Grind.CommRing S] [DecidableEq S]
-    [Lean.Grind.CommRing T] [DecidableEq T] [BEq T] [LawfulBEq T]
+    [Lean.Grind.CommRing T] [DecidableEq T]
     (f : S → T) (hzero : f 0 = 0)
     (hadd : ∀ a b, f (a + b) = f a + f b)
     (hmul : ∀ a b, f (a * b) = f a * f b)
@@ -87,7 +87,7 @@ theorem denseMapCoeffs_mul {S : Type u} {T : Type v}
 /-- Mapping coefficients by a zero-preserving function sends the zero polynomial to zero. -/
 @[simp] theorem denseMapCoeffs_zero {S : Type u} {T : Type v}
     [Lean.Grind.CommRing S] [DecidableEq S]
-    [Lean.Grind.CommRing T] [DecidableEq T] [BEq T] [LawfulBEq T]
+    [Lean.Grind.CommRing T] [DecidableEq T]
     (f : S → T) (hzero : f 0 = 0) :
     denseMapCoeffs f (0 : DensePoly S) = 0 := by
   apply DensePoly.ext_coeff
@@ -98,7 +98,7 @@ theorem denseMapCoeffs_mul {S : Type u} {T : Type v}
 /-- Mapping coefficients by an additive zero-preserving function commutes with addition. -/
 theorem denseMapCoeffs_add {S : Type u} {T : Type v}
     [Lean.Grind.CommRing S] [DecidableEq S]
-    [Lean.Grind.CommRing T] [DecidableEq T] [BEq T] [LawfulBEq T]
+    [Lean.Grind.CommRing T] [DecidableEq T]
     (f : S → T) (hzero : f 0 = 0)
     (hadd : ∀ a b, f (a + b) = f a + f b)
     (p q : DensePoly S) :
@@ -176,7 +176,7 @@ leaving one dense univariate polynomial over the bundled prime field. -/
 def imageAt {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Lean.Grind.CommRing R] [DecidableEq R]
     (P : ZMod64.Prime)
     (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (a : Fin n → @ZMod64 P.m P.bounds)
@@ -207,27 +207,6 @@ def imageAt {n : Nat} {R : Type u}
   apply denseMapCoeffs_zero
   rw [mapCoeffs_zero φ.map_zero, evalAt_zero]
 
-/-- The modular evaluation image is additive. -/
-theorem imageAt_add {n : Nat} {R : Type u}
-    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
-    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    (P : ZMod64.Prime)
-    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
-    (a : Fin n → @ZMod64 P.m P.bounds)
-    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
-    [IsMonomialOrder cmp'] (f h : MvPoly (n + 1) R cmp) :
-    imageAt P φ a i cmp' (f + h) =
-      imageAt P φ a i cmp' f + imageAt P φ a i cmp' h := by
-  letI : ZMod64.Bounds P.m := P.bounds
-  letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
-  unfold imageAt
-  rw [toUnivariate_add]
-  apply denseMapCoeffs_add
-  · rw [mapCoeffs_zero φ.map_zero, evalAt_zero]
-  · intro x y
-    rw [mapCoeffs_add φ.map_zero φ.map_add, evalAt_add]
-
 /-- The modular evaluation image is multiplicative, so a Bézout identity for the images is the image
 of a polynomial identity. -/
 theorem imageAt_mul {n : Nat} {R : Type u}
@@ -257,7 +236,7 @@ is at most the original degree in variable `i`. -/
 theorem imageAt_size_le {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Lean.Grind.CommRing R] [DecidableEq R]
     (P : ZMod64.Prime)
     (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (a : Fin n → @ZMod64 P.m P.bounds)
@@ -354,18 +333,9 @@ private theorem fractionIntToRat_ratToFraction (q : Rat) :
   change Rat.divInt q.num (q.den : Int) = q
   exact Rat.num_divInt_den q
 
-private theorem ratToFraction_fractionIntToRat (x : Hex.Fraction Int) :
-    ratToFraction (fractionIntToRat x) = x := by
-  apply fractionIntToRat_injective
-  rw [fractionIntToRat_ratToFraction]
-
 private theorem ratToFraction_zero : ratToFraction 0 = 0 := by
   apply fractionIntToRat_injective
   rw [fractionIntToRat_ratToFraction, fractionIntToRat_zero]
-
-private theorem ratToFraction_one : ratToFraction 1 = 1 := by
-  apply fractionIntToRat_injective
-  rw [fractionIntToRat_ratToFraction, fractionIntToRat_one]
 
 private theorem ratToFraction_add (x y : Rat) :
     ratToFraction (x + y) = ratToFraction x + ratToFraction y := by
@@ -432,19 +402,6 @@ private theorem fractionPolyToRat_ratPolyToFraction {n : Nat}
     coeff_mapCoeffs ratToFraction_zero,
     fractionIntToRat_ratToFraction]
 
-private theorem fractionPolyToRat_fractionMap {n : Nat}
-    {cmp : Mono n → Mono n → Ordering}
-    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    (p : MvPoly n Int cmp) :
-    fractionPolyToRat (fractionMap p) = intModelToRat p := by
-  apply ext
-  intro m
-  rw [fractionPolyToRat, fractionMap, intModelToRat,
-    coeff_mapCoeffs fractionIntToRat_zero,
-    coeff_mapCoeffs Hex.Fraction.ofCoeff_zero,
-    coeff_mapCoeffs (show ((0 : Int) : Rat) = 0 from rfl),
-    fractionIntToRat_ofCoeff]
-
 private theorem ratPolyToFraction_intModelToRat {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -480,7 +437,7 @@ gcd must be normalized, and the cofactors must pass the supplied coprimality che
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [IsMonomialOrder cmp]
+    [GcdOps R] [IsMonomialOrder cmp]
     (coprime : MvPoly n R cmp → MvPoly n R cmp →
       Cert.Coprime R E n cmp → Bool)
     (f h : MvPoly n R cmp) (cert : Cert.Gcd R E n cmp) : Bool :=
@@ -520,7 +477,7 @@ recursion named lets producer proofs state the natural induction invariant. -/
 leaf certificate. -/
 @[reducible] def Cert.baseCheck {S : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing S] [DecidableEq S] [BEq S] [LawfulBEq S]
-    [Dvd S] [GcdOps S]
+    [GcdOps S]
     {cmp : Mono 0 → Mono 0 → Ordering}
     [IsMonomialOrder cmp]
     (checkLeaf : MvPoly 0 S cmp → MvPoly 0 S cmp → E 0 cmp → Bool)
@@ -537,7 +494,7 @@ recursively checks that the contents in variable `i` are coprime; a `splitBezout
 a Bézout identity up to a nonzero constant in variable `i`, with the same content recursion. -/
 @[reducible] def Cert.succCheck {n : Nat} {S : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing S] [DecidableEq S] [BEq S] [LawfulBEq S]
-    [Dvd S] [GcdOps S]
+    [GcdOps S]
     (lower : Cert.CheckOpsAt S E n)
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -606,7 +563,6 @@ separate contract for that callback; the public checkers fix it to `checkRatLeaf
 
 /-- Replay a rational leaf entirely with canonical `Int` and `Rat` operations. -/
 @[reducible] def checkRatLeaf {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
-    [DecidableEq R] [BEq R] [LawfulBEq R]
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly n R cmp) (leaf : RatLeaf R n cmp) : Bool :=
   checkRatLift (mapCoeffs leaf.model.toRat f) (mapCoeffs leaf.model.toRat h) leaf.data
@@ -618,7 +574,7 @@ abbrev CheckOpsAt (R : Type u) [Lean.Grind.CommRing R] (n : Nat) :=
 /-- Coprimality replay at arity zero with canonical rational leaves. -/
 @[reducible] def baseCheckCoprime {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R]
+    [GcdOps R]
     {cmp : Mono 0 → Mono 0 → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly 0 R cmp) (cert : CoprimeCert 0 R cmp) : Bool :=
   Cert.baseCheck checkRatLeaf f h cert
@@ -626,7 +582,7 @@ abbrev CheckOpsAt (R : Type u) [Lean.Grind.CommRing R] (n : Nat) :=
 /-- Coprimality replay at arity `n + 1` with canonical rational leaves. -/
 @[reducible] def succCheckCoprime {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] (lower : CheckOpsAt R n)
+    [GcdOps R] (lower : CheckOpsAt R n)
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly (n + 1) R cmp) (cert : CoprimeCert (n + 1) R cmp) : Bool :=
   Cert.succCheck lower checkRatLeaf f h cert
@@ -745,7 +701,7 @@ private theorem coprime_of_unit_left {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R] [IsMonomialOrder cmp]
+    [Dvd R] [GcdOps R] [LawfulGcdOps R]
     {f h : MvPoly n R cmp} (hf : polyIsUnit f = true) :
     CoprimeCofactors f h := by
   intro d hdf _
@@ -761,7 +717,7 @@ private theorem coprime_of_unit_right {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R] [IsMonomialOrder cmp]
+    [Dvd R] [GcdOps R] [LawfulGcdOps R]
     {f h : MvPoly n R cmp} (hh : polyIsUnit h = true) :
     CoprimeCofactors f h := by
   intro d _ hdh
@@ -777,7 +733,6 @@ private theorem coprime_of_bezout {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R]
     {f h u v : MvPoly n R cmp} (hbez : u * f + v * h = 1) :
     CoprimeCofactors f h := by
   intro d hdf hdh
@@ -803,7 +758,6 @@ private theorem coprime_of_base {R : Type u}
     {cmp : Mono 0 → Mono 0 → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R] [IsMonomialOrder cmp]
     {f h : MvPoly 0 R cmp} {u v : R}
     (hbez : u * coeff Mono.zero f + v * coeff Mono.zero h = 1) :
     CoprimeCofactors f h := by
@@ -825,7 +779,7 @@ def CheckedGcdResult {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [IsMonomialOrder cmp]
+    [GcdOps R] [IsMonomialOrder cmp]
     (f h g cofL cofR : MvPoly n R cmp) : Prop :=
   f = g * cofL ∧ h = g * cofR ∧ polyNormalize g = g ∧
     CoprimeCofactors cofL cofR
@@ -835,7 +789,7 @@ def IsGcdCertResult {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [IsMonomialOrder cmp]
+    [GcdOps R] [IsMonomialOrder cmp]
     (f h g cofL cofR : MvPoly n R cmp) : Prop :=
   CheckedGcdResult f h g cofL cofR ∧
     ∀ d, d ∣ f → d ∣ h → d ∣ g
@@ -868,7 +822,7 @@ private theorem checkedGcd_greatest {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [IsMonomialOrder cmp]
+    [GcdOps R] [IsMonomialOrder cmp]
     [CoprimeCancelLaws (MvPoly n R cmp)]
     {f h g cofL cofR : MvPoly n R cmp}
     (hc : CheckedGcdResult f h g cofL cofR) :
@@ -970,7 +924,6 @@ private theorem eq_constIn_of_mul_eq_constIn {n : Nat} {R : Type u}
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
-    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
     (i : Fin (n + 1)) {d q : MvPoly (n + 1) R cmp}
     {r : MvPoly n R cmp'} (hr : r ≠ 0)
     (hprod : q * d = constIn i cmp' r) :
@@ -1032,8 +985,6 @@ private theorem coeff_dvd_of_constIn_dvd {n : Nat} {R : Type u}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R]
-    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
     (i : Fin (n + 1)) {c : MvPoly n R cmp'}
     {d f : MvPoly (n + 1) R cmp}
     (hd : d = constIn i cmp' c) (hdf : d ∣ f) (k : Nat) :
@@ -1055,7 +1006,7 @@ private theorem constIn_of_image_unit {n : Nat} {R : Type u}
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
-    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
+    [IsMonomialOrder cmp']
     (P : ZMod64.Prime)
     (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1))
@@ -1154,8 +1105,6 @@ private theorem unit_of_constIn_common {n : Nat} {R : Type u}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R]
-    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
     (i : Fin (n + 1)) {d f h : MvPoly (n + 1) R cmp}
     {c : MvPoly n R cmp'} {left right : Cert.Content R E n cmp'}
     (hd : d = constIn i cmp' c) (hdf : d ∣ f) (hdh : d ∣ h)
@@ -1201,7 +1150,7 @@ private theorem coprime_of_split {n : Nat} {R : Type u}
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
-    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
+    [IsMonomialOrder cmp']
     (P : ZMod64.Prime)
     (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1))
@@ -1342,7 +1291,6 @@ private theorem coprime_of_splitBezout {n : Nat} {R : Type u}
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
-    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
     (i : Fin (n + 1)) {f h u v : MvPoly (n + 1) R cmp} {r : MvPoly n R cmp'}
     {left right : Cert.Content R E n cmp'}
     (hr : r ≠ 0) (hbez : u * f + v * h = constIn (cmp := cmp) i cmp' r)
@@ -1620,7 +1568,7 @@ private theorem RatModel.from_mul {R : Type u} [Lean.Grind.CommRing R]
   rw [model.right_inv, model.map_mul, model.right_inv, model.right_inv]
 
 private theorem RatModel.poly_left_inv {n : Nat} {R : Type u}
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Lean.Grind.CommRing R] [BEq R] [LawfulBEq R]
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (model : RatModel R) (p : MvPoly n R cmp) :
@@ -1632,7 +1580,6 @@ private theorem RatModel.poly_left_inv {n : Nat} {R : Type u}
 
 private theorem checkRatLeaf_sound {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R]
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {f h : MvPoly n R cmp} {leaf : RatLeaf R n cmp}
     (hc : checkRatLeaf f h leaf = true) : CoprimeCofactors f h := by
@@ -1673,7 +1620,7 @@ private theorem checkRatLeaf_sound {n : Nat} {R : Type u}
 
 private theorem ratLeaves_sound {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [LawfulGcdOps R] :
+    :
     (n : Nat) → (cmp : Mono n → Mono n → Ordering) →
       [IsMonomialOrder cmp] →
       ∀ {f h : MvPoly n R cmp} {leaf : RatLeaf R n cmp},
@@ -1742,7 +1689,7 @@ theorem CheckedGcdResult.greatest {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R] [IsMonomialOrder cmp]
+    [GcdOps R] [IsMonomialOrder cmp]
     [CoprimeCancelLaws (MvPoly n R cmp)]
     {f h g cofL cofR : MvPoly n R cmp}
     (hc : CheckedGcdResult f h g cofL cofR) :

@@ -257,12 +257,6 @@ def kroneckerDegreeWith (i : Fin (n + 1)) (weights : List Nat)
     (fun degree monomial _ =>
       max degree (kroneckerExponentWith i weights monomial)) 0
 
-/-- Degree of the sparse Kronecker image, computed without materialising its
-dense zero gaps. -/
-def kroneckerDegree (i : Fin (n + 1)) (mainDegree : Nat)
-    (sideDegrees : Fin n → Nat) (p : MvPoly (n + 1) Int cmp) : Nat :=
-  kroneckerDegreeWith i (kroneckerWeights mainDegree sideDegrees) p
-
 /-- Squared Euclidean coefficient norm.  Mixed-radix injectivity means this is
 also the coefficient norm of the Kronecker image. -/
 def mvCoeffNormSq (p : MvPoly (n + 1) Int cmp) : Nat :=

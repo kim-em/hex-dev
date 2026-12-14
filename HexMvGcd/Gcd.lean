@@ -567,7 +567,7 @@ theorem gcd_normalized [IsMonomialOrder cmp]
   exact (checkedResult f h).2.2.1
 
 /-- The gcd of two zero polynomials is zero. -/
-@[simp] theorem gcd_zero_zero [IsMonomialOrder cmp]
+theorem gcd_zero_zero [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] :
@@ -760,7 +760,7 @@ theorem isCoprime_iff [IsMonomialOrder cmp]
 /-- The gcd of the empty list is zero. -/
 @[simp] theorem gcdList_nil [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
+    [Dvd R] [BezoutOps R]
     [GcdProducer R] :
     gcdList ([] : List (MvPoly n R cmp)) = 0 := rfl
 
@@ -993,7 +993,7 @@ theorem lcm_dvd [IsMonomialOrder cmp]
 /-- The lcm is its own canonical associate. -/
 theorem lcm_normalized [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
+    [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [GcdProducer R]
     (f h : MvPoly n R cmp) : polyNormalize (lcm f h) = lcm f h := by
   exact polyNormalize_idem _
@@ -1001,7 +1001,7 @@ theorem lcm_normalized [IsMonomialOrder cmp]
 private theorem reorder_reorder
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] [IsMonomialOrder cmp']
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Lean.Grind.CommRing R] [DecidableEq R]
     (p : MvPoly n R cmp) : reorder cmp (reorder cmp' p) = p := by
   apply ext
   intro m

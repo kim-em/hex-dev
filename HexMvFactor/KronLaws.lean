@@ -184,19 +184,6 @@ theorem kronExponent_inj {n : Nat} (d : Fin n → Nat) {a b : Mono n}
   rw [h, decode_kronExponent d b hb] at this
   exact (Option.some.inj this).symm
 
-/-- Every successfully decoded exponent vector lies in the degree box. -/
-theorem inBox_of_decode {n : Nat} (d : Fin n → Nat) (w : Vector Nat n)
-    {size e : Nat} {m : Mono n} (h : decodeExponentWith? d w size e = some m) :
-    InBox d m := by
-  unfold decodeExponentWith? at h
-  split at h
-  · cases h
-    intro i
-    simp only [Hex.Vector.ofFn'_eq_ofFn]
-    simp
-    exact Nat.le_of_lt_succ (Nat.mod_lt _ (Nat.succ_pos (d i)))
-  · cases h
-
 /-! # Kronecker substitution as evaluation -/
 
 section Subst

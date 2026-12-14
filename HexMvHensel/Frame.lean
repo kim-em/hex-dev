@@ -58,16 +58,6 @@ theorem supp_add {S : Mono k → Prop} {p q : MvPoly k Int order}
     exact hu rfl
   · exact hp u hpu
 
-/-- Negation preserves the support of a polynomial. -/
-theorem supp_neg {S : Mono k → Prop} {p : MvPoly k Int order}
-    (hp : Supp S p) : Supp S (-p) := by
-  intro u hu
-  rw [MvPoly.coeff_neg] at hu
-  apply hp u
-  intro h
-  rw [h] at hu
-  exact hu rfl
-
 /-- Polynomials supported on `S` are closed under subtraction. -/
 theorem supp_sub {S : Mono k → Prop} {p q : MvPoly k Int order}
     (hp : Supp S p) (hq : Supp S q) : Supp S (p - q) := by
@@ -109,10 +99,6 @@ theorem supp_mul {S T U : Mono k → Prop} {p q : MvPoly k Int order}
   obtain ⟨a, b, hab, ha, hb⟩ := exists_split_of_coeff_mul hu
   rw [← hab]
   exact h a b (hp a ha) (hq b hb)
-
-/-- Every polynomial is supported on the trivially true predicate. -/
-theorem supp_univ (p : MvPoly k Int order) : Supp (fun _ => True) p :=
-  fun _ _ => trivial
 
 /-! # Monomial arithmetic -/
 
@@ -192,16 +178,6 @@ theorem restrictBy_add (keep : Mono k → Bool) (p q : MvPoly k Int order) :
   intro u
   rw [MvPoly.coeff_add, MvPoly.coeff_restrictBy, MvPoly.coeff_restrictBy,
     MvPoly.coeff_restrictBy, MvPoly.coeff_add]
-  split <;> simp
-
-/-- Restriction to a set of monomials commutes with subtraction. -/
-theorem restrictBy_sub (keep : Mono k → Bool) (p q : MvPoly k Int order) :
-    MvPoly.restrictBy keep (p - q) =
-      MvPoly.restrictBy keep p - MvPoly.restrictBy keep q := by
-  apply MvPoly.ext
-  intro u
-  rw [MvPoly.coeff_sub, MvPoly.coeff_restrictBy, MvPoly.coeff_restrictBy,
-    MvPoly.coeff_restrictBy, MvPoly.coeff_sub]
   split <;> simp
 
 /-- Restriction to `keep` is the identity on a polynomial already supported on
@@ -387,92 +363,6 @@ theorem termsList_nodup (p : MvPoly k Int order) : p.termsList.Nodup := by
   rw [List.pairwise_map] at h
   exact h.imp fun hne heq => hne (by rw [heq])
 
-/-- Summing the coefficients of the term list entries whose monomial is `M`
-recovers the coefficient of `M`. -/
-theorem termsList_sum (p : MvPoly k Int order) (M : Mono k) :
-    p.termsList.foldl (fun s t => s + if t.1 = M then t.2 else 0) 0 =
-      MvPoly.coeff M p := by
-  by_cases hM : MvPoly.coeff M p = 0
-  · rw [hM]
-    apply List.foldl_add_eq_self
-    intro t ht
-    by_cases htM : t.1 = M
-    · rw [ite_eq_left htM]
-      have hc := MvPoly.coeff_eq_of_mem_terms p (m := t.1) (c := t.2) ht
-      rw [htM] at hc
-      rw [← hc, hM]
-    · rw [ite_eq_right htM]
-  · have hmem := mem_termsList hM
-    calc
-      _ = p.termsList.foldl
-            (fun s t => s + if t = (M, MvPoly.coeff M p) then t.2 else 0) 0 := by
-          apply List.foldl_congr
-          intro acc t ht
-          congr 1
-          by_cases htM : t.1 = M
-          · have hc := MvPoly.coeff_eq_of_mem_terms p (m := t.1) (c := t.2) ht
-            have ht' : t = (M, MvPoly.coeff M p) := by
-              rcases t with ⟨a, b⟩
-              simp only at htM hc
-              subst a
-              rw [hc]
-            rw [ite_eq_left htM, ite_eq_left ht']
-          · have ht' : t ≠ (M, MvPoly.coeff M p) := fun h => htM (by rw [h])
-            rw [ite_eq_right htM, ite_eq_right ht']
-      _ = 0 + MvPoly.coeff M p :=
-          List.foldl_add_single p.termsList 0 (M, MvPoly.coeff M p) (fun t => t.2)
-            hmem (termsList_nodup p)
-      _ = MvPoly.coeff M p := Int.zero_add _
-
-/-- Coefficient formula for a polynomial rebuilt by folding over the terms of `p`
-and adding each term `(m, c)` with `P m` at the monomial `g m`: the coefficient
-of `u` is the sum of the `c` with `P m` and `g m = u`. -/
-theorem coeff_foldTerms_add (P : Mono k → Prop) [DecidablePred P]
-    (g : Mono k → Mono k) (p : MvPoly k Int order) (u : Mono k) :
-    MvPoly.coeff u
-        (p.foldTerms
-          (fun (acc : MvPoly k Int order) m c =>
-            if P m then acc.addMonomial (g m) c else acc) 0) =
-      p.termsList.foldl (fun s t => s + if P t.1 ∧ g t.1 = u then t.2 else 0) 0 := by
-  unfold MvPoly.foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
-  change MvPoly.coeff u (p.termsList.foldl
-      (fun acc t => if P t.1 then acc.addMonomial (g t.1) t.2 else acc) 0) = _
-  have hgen : ∀ (L : List (Mono k × Int)) (acc : MvPoly k Int order),
-      MvPoly.coeff u (L.foldl
-          (fun acc t => if P t.1 then acc.addMonomial (g t.1) t.2 else acc) acc) =
-        L.foldl (fun s t => s + if P t.1 ∧ g t.1 = u then t.2 else 0)
-          (MvPoly.coeff u acc) := by
-    intro L
-    induction L with
-    | nil => intro acc; rfl
-    | cons t L ih =>
-        intro acc
-        simp only [List.foldl_cons]
-        rw [ih]
-        congr 1
-        by_cases hP : P t.1
-        · simp only [hP, ite_true, true_and, MvPoly.coeff_addMonomial]
-          by_cases hg : g t.1 = u
-          · subst hg
-            simp
-          · have hu : ¬ u = g t.1 := fun h => hg h.symm
-            simp [hg, hu]
-        · simp [hP]
-  rw [hgen, MvPoly.coeff_zero]
-
-
-/-- If a product of monomials is the constant monomial, both factors are the
-constant monomial. -/
-theorem mul_eq_zero_mono {a b : Mono k} (h : Mono.mul a b = Mono.zero) :
-    a = Mono.zero ∧ b = Mono.zero := by
-  constructor <;>
-  · apply mono_ext
-    intro j
-    have := congrArg (Mono.degreeOf j) h
-    rw [degreeOf_monoMul, degreeOf_zero] at this
-    rw [degreeOf_zero]
-    omega
 
 /-! # Lists -/
 
@@ -766,15 +656,6 @@ theorem imageAt0_mul (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
   exact MvPoly.denseMapCoeffs_mul (S := MvPoly n Int cmp') (T := Int)
     (fun c => MvPoly.coeff Mono.zero c) (MvPoly.coeff_zero _)
     (fun a b => MvPoly.coeff_add Mono.zero a b) (fun a b => coeff_zero_mul a b) _ _
-
-/-- Taking the univariate image at the origin is additive. -/
-theorem imageAt0_add (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
-    imageAt i cmp' (fun _ => 0) (p + q) =
-      imageAt i cmp' (fun _ => 0) p + imageAt i cmp' (fun _ => 0) q := by
-  apply DensePoly.ext_coeff
-  intro e
-  rw [imageAt0_coeff, MvPoly.coeff_add, DensePoly.coeff_add (R := Int) (hzero := rfl),
-    imageAt0_coeff, imageAt0_coeff]
 
 /-- Inserting exponent `0` into the constant monomial gives the constant monomial. -/
 theorem insertVar_zero_zero {i : Fin (n + 1)} :

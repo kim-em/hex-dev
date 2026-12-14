@@ -911,6 +911,14 @@ lean_lib HexMvFactorTheory where
   roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests,
     `HexMvFactorTheory.FactorTacticTests]
 
+-- Declaration lint regression for the multivariate gcd, Hensel and
+-- factorization libraries.
+-- ci: lib
+@[default_target]
+lean_lib HexMvLintTests where
+  globs := #[`HexMvGcdTheory.LintTests, `HexMvHenselTheory.LintTests,
+    `HexMvFactorTheory.LintTests].map Glob.one
+
 -- ci: none
 @[default_target]
 lean_lib HexSparsePolyTheory where

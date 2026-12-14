@@ -130,12 +130,6 @@ theorem boxCongr_dot {i : Fin (n + 1)} {q : Nat} {d : Fin n → Nat} :
   | [], _ :: _, _, h, _ => by simp at h
   | _ :: _, [], _, h, _ => by simp at h
 
-/-- A box congruence on `d` restricts to every smaller box `d'`. -/
-theorem boxCongr_mono {i : Fin (n + 1)} {q : Nat} {d d' : Fin n → Nat}
-    (hd : ∀ j, d' j ≤ d j) {p p' : MvPoly (n + 1) Int cmp} (h : BoxCongr i d q p p') :
-    BoxCongr i d' q p p' :=
-  fun u hu => h u (fun j => Nat.le_trans (hu j) (hd j))
-
 /-! # Restriction to one non-main slice -/
 
 /-- Monomials not involving the selected variable. -/
@@ -167,11 +161,6 @@ theorem sliceVar_zero_eq_restrictBy (j : Fin (n + 1)) (p : MvPoly (n + 1) Int cm
     simp
   · rw [ite_eq_right hu]
     simp [hu]
-
-/-- Restriction to a set of monomials is idempotent. -/
-theorem restrictBy_idem (keep : Mono (n + 1) → Bool) (p : MvPoly (n + 1) Int cmp) :
-    MvPoly.restrictBy keep (MvPoly.restrictBy keep p) = MvPoly.restrictBy keep p :=
-  restrictBy_eq_self (supp_restrictBy keep p)
 
 /-! # Top coefficients in the main variable -/
 

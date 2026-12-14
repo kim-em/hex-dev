@@ -629,14 +629,6 @@ theorem checkIrred_sound {n : Nat}
     (g : MvPoly n Int cmp) (split : Split n cmp) : Bool :=
   checkSplitCore g split
 
-/-- Semantic payload of a checked split. -/
-def IsSplitOf {n : Nat}
-    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    (g : MvPoly n Int cmp) (split : Split n cmp) : Prop :=
-  split.left * split.right = g ∧
-    ¬ (∃ u, split.left * u = 1) ∧
-    ¬ (∃ u, split.right * u = 1)
-
 /-- Cheap split replay directly refutes irreducibility. -/
 theorem checkSplit_sound {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]

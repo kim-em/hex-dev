@@ -105,7 +105,7 @@ def structuralCert? {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R]
+    [BezoutOps R]
     (f h : MvPoly n R cmp) : Option (GcdCert n R cmp) :=
   if f == 0 && h == 0 then some (.mk 0 1 1 .unit)
   else if f == 0 then
@@ -138,7 +138,7 @@ def structuralReduction? {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R]
+    [GcdOps R]
     (f h : MvPoly n R cmp) : Option (StructuralReduction n R cmp) := do
   let commonMono := Mono.gcd (monoContent f) (monoContent h)
   let commonCoeff := GcdOps.gcd (content f) (content h)
@@ -216,7 +216,7 @@ def unitRemainderCert? {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [GcdOps R]
+    [GcdOps R]
     (f h : MvPoly n R cmp) : Option (CoprimeCert n R cmp) :=
   let right := divMod h f
   if right.2 == 1 then some (.bezout (-right.1) 1)
@@ -652,8 +652,7 @@ theorem intCheckedCandidate?_checks {n : Nat}
 
 /-- Identity coefficient homomorphism for a polynomial already over the
 selected bundled prime field. -/
-def primeCoeffHom {p : Nat} [hp : ZMod64.Bounds p]
-    [ZMod64.PrimeModulus p] :
+def primeCoeffHom {p : Nat} [hp : ZMod64.Bounds p] :
     @CoeffHom (@ZMod64 p hp) p _ _ _ _ hp :=
   { toField := fun x => x
     map_zero := rfl
@@ -664,7 +663,7 @@ def primeCoeffHom {p : Nat} [hp : ZMod64.Bounds p]
 /-- Evaluation of a univariate prime-field polynomial at a chosen field
 point, packaged with the homomorphism laws required by `CoprimeCert.split`. -/
 def fpCoeffHom {p : Nat} [hp : ZMod64.Bounds p]
-    [ZMod64.PrimeModulus p] (point : @ZMod64 p hp) :
+    (point : @ZMod64 p hp) :
     @CoeffHom (@FpPoly p hp) p _ _ _ _ hp :=
   { toField := fun f => DensePoly.evalImpl f point
     map_zero := by
@@ -727,16 +726,5 @@ state. -/
   | .ok (points, rand) =>
       [points 0 |>.toNat, points 1 |>.toNat, points 2 |>.toNat] == [4, 3, 1] &&
         rand.state == (Rand.ofSeed 17).next.2.next.2.next.2.state
-
-/-- Coefficient-generic post-structural proposal.  Route 1 needs an explicit
-total `CoeffHom`, so an abstract coefficient backend has no candidate after
-the public route-0 pass. -/
-def fastProposal {n : Nat} {R : Type u}
-    {cmp : Mono n → Mono n → Ordering}
-    [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R]
-    (cfg : GcdConfig) (_f _h : MvPoly n R cmp) : GcdProposal n R cmp :=
-  ⟨none, cfg.rand⟩
 
 end Hex.MvPoly

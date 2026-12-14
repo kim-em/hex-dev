@@ -140,10 +140,6 @@ def complementProducts {α : Type} (mul : α → α → α) (one : α)
     (xs.reverse.scanl (fun suffix x => mul x suffix) one).reverse.drop 1
   List.zipWith mul prefixes suffixes
 
-/-- The product of every image other than the one at position `j`. -/
-def productExcept (images : List ZPoly) (j : Nat) : ZPoly :=
-  (complementProducts zMul 1 images).getD j 1
-
 /-- Complementary products `b_j = ∏_{m ≠ j} F_m`, in image order. -/
 def complements (images : List ZPoly) : List ZPoly :=
   complementProducts zMul 1 images
@@ -184,6 +180,7 @@ theorem invMod_eq_impl : invMod? = invModImpl? := by
   simp only [invMod?, invModImpl?, HexArith.Int.extGcd]
   rfl
 
+/-- Compile `invMod?` through the extended-gcd implementation `invModImpl?`. -/
 @[csimp] theorem invMod_csimp : @invMod? = @invModImpl? := invMod_eq_impl
 
 /-- Fuelled long remainder in `(Z/qZ)[x]`.  The divisor is required to have a
@@ -580,7 +577,7 @@ private theorem remUnit_spec {q : Nat} (hq : 1 < q) (f F : ZPoly)
 /-- Compute the inverse of the complementary product modulo image `j` over
 the residue prime. -/
 def baseWitnessAt? (p : Nat) [ZMod64.Bounds p]
-    [ZMod64.PrimeModulus p] (images bases : List ZPoly)
+    (images bases : List ZPoly)
     (j : Nat) : Option ZPoly :=
   let F := images.getD j 0
   let Fp := toFp p F

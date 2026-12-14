@@ -668,19 +668,6 @@ theorem DegLe.embedPower {v w : Fin (n + 1)} {D : Nat} (k : Nat)
     rwa [degreeOf_setDeg_ne h] at hle
   · exact absurd rfl hu
 
-/-- Multiplying by `x_v ^ k` raises an exponent bound in `v` by `k`. -/
-theorem DegLe.embedPower_self {v : Fin (n + 1)} {D : Nat} (k : Nat)
-    {p : MvPoly (n + 1) Int cmp} (hp : DegLe v D p) :
-    DegLe v (D + k) (Hex.MvHensel.embedPower v k p) := by
-  intro u hu
-  rw [coeff_embedPower] at hu
-  split at hu
-  · rename_i hk
-    have hle := hp _ hu
-    rw [degreeOf_setDeg] at hle
-    omega
-  · exact absurd rfl hu
-
 /-- A univariate polynomial embedded in the main variable does not involve any
 remaining variable. -/
 theorem degLe_embedUni (i : Fin (n + 1)) (y : Fin n) (f : ZPoly) :

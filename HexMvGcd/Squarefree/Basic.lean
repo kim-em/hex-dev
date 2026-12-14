@@ -423,7 +423,7 @@ theorem squarefree_primPart (p : MvPoly n R cmp) :
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- A unit polynomial is constant. -/
-theorem isConst_of_unit [IsMonomialOrder cmp]
+theorem isConst_of_unit
     (d : MvPoly n R cmp)
     (hd : polyIsUnit d = true) : IsConst d := by
   rcases (polyIsUnit_iff d).mp hd with ⟨u, hu⟩
@@ -434,7 +434,7 @@ theorem isConst_of_unit [IsMonomialOrder cmp]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- A constant divisor of a primitive polynomial is a unit. -/
-theorem unit_of_const_dvd_primitive [IsMonomialOrder cmp]
+theorem unit_of_const_dvd_primitive
     {q d : MvPoly n R cmp} (hq : Primitive q)
     (hdconst : IsConst d) (hdq : d ∣ q) : polyIsUnit d = true := by
   let c := coeff Mono.zero d
@@ -507,39 +507,6 @@ theorem dvd_mul_left_poly {a d : MvPoly n R cmp}
     (b : MvPoly n R cmp) (h : d ∣ a) : d ∣ b * a := by
   rw [MvPoly.mul_comm b a]
   exact dvd_mul_right_poly b h
-
-omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R] in
-private theorem pow_dvd_pow_succ (d : MvPoly n R cmp) (k : Nat) :
-    d ^ k ∣ d ^ (k + 1) := by
-  refine ⟨d, ?_⟩
-  rw [MvPoly.pow_succ, MvPoly.mul_comm]
-
-omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R] in
-private theorem pow_dvd_derivative_pow (i : Fin n)
-    (d : MvPoly n R cmp) :
-    ∀ k : Nat, d ^ k ∣ derivative i (d ^ (k + 1)) := by
-  intro k
-  induction k with
-  | zero =>
-      simpa only [MvPoly.pow_zero, MvPoly.pow_succ,
-        MvPoly.one_mul] using
-        (show (1 : MvPoly n R cmp) ∣ derivative i d from
-          ⟨derivative i d, (MvPoly.mul_one _).symm⟩)
-  | succ k ih =>
-      change d ^ (k + 1) ∣ derivative i (d ^ ((k + 1) + 1))
-      rw [show d ^ ((k + 1) + 1) = d ^ (k + 1) * d from
-        MvPoly.pow_succ d (k + 1)]
-      rw [derivative_mul]
-      apply dvd_add_poly
-      · rcases ih with ⟨x, hx⟩
-        refine ⟨x, ?_⟩
-        calc
-          derivative i (d ^ (k + 1)) * d = (x * d ^ k) * d := by rw [hx]
-          _ = x * d ^ (k + 1) := by rw [MvPoly.pow_succ]; grind
-      · refine ⟨derivative i d, ?_⟩
-        grind
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
@@ -792,7 +759,7 @@ private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
   rw [show Nat.gcd prime value = 1 from hcop] at hbez
   have hcast := congrArg (fun z : Int => (z : S)) hbez
   simp only [Lean.Grind.Ring.intCast_add, Lean.Grind.Ring.intCast_mul,
-    Lean.Grind.Ring.intCast_natCast, Lean.Grind.Ring.intCast_one,
+    Lean.Grind.Ring.intCast_natCast,
     hchar, hvalue, Lean.Grind.Semiring.mul_zero,
     Lean.Grind.AddCommMonoid.add_zero] at hcast
   apply hone
@@ -803,14 +770,6 @@ private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
 private def sqfPow {S : Type u} [One S] [Mul S] (a : S) : Nat → S
   | 0 => 1
   | k + 1 => sqfPow a k * a
-
-private theorem sqfPow_add {S : Type u} [Lean.Grind.CommRing S]
-    (a : S) (j k : Nat) : sqfPow a (j + k) = sqfPow a j * sqfPow a k := by
-  induction k with
-  | zero => rw [Nat.add_zero, sqfPow, Lean.Grind.Semiring.mul_one]
-  | succ k ih =>
-      rw [Nat.add_succ, sqfPow, ih, sqfPow,
-        Lean.Grind.Semiring.mul_assoc]
 
 private theorem sqfPow_succ_left {S : Type u} [Lean.Grind.CommRing S]
     (a : S) (k : Nat) : sqfPow a (k + 1) = a * sqfPow a k := by
@@ -999,14 +958,14 @@ private theorem mvMonomial_pow {S : Type u} [Lean.Grind.CommRing S]
 private def monoDiv (prime : Nat) (m : Mono n) : Mono n :=
   Hex.Vector.ofFn' fun i => m[i] / prime
 
-@[simp] private theorem get_monoDiv (prime : Nat) (m : Mono n)
+private theorem get_monoDiv (prime : Nat) (m : Mono n)
     (i : Fin n) : (monoDiv prime m)[i] = m[i] / prime := by
   unfold monoDiv
   change (Hex.Vector.ofFn' fun i : Fin n => m[i] / prime)[i.val] =
     m[i] / prime
   rw [Hex.Vector.getElem_ofFn' _ i.val i.isLt]
 
-private theorem scale_monoDiv {prime : Nat} (hprime : 0 < prime)
+private theorem scale_monoDiv {prime : Nat}
     (m : Mono n) (hdiv : ∀ i : Fin n, prime ∣ m[i]) :
     Mono.scale prime (monoDiv prime m) = m := by
   apply Vector.ext
@@ -1097,6 +1056,7 @@ private noncomputable def perfectPolyRoot
     (monoDiv prime term.1,
       perfectCoeffRoot hperfect (Hex.Fraction.ofCoeff term.2)))
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
 private theorem fractionMap_monomial
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (m : Mono n) (c : R) :
@@ -1112,6 +1072,7 @@ private theorem fractionMap_monomial
   · rw [ite_eq_right hkm, ite_eq_right hkm]
     exact (Hex.Fraction.ofCoeff_eq_zero_iff _).mpr rfl
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
 private theorem fractionMap_termSum
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (terms : List (Mono n × R)) :
@@ -1131,6 +1092,7 @@ private theorem fractionMap_termSum
             (term.1, Hex.Fraction.ofCoeff term.2))
       rw [fractionMap_add, fractionMap_monomial, ih]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem exponent_dvd_of_derivatives_zero
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1169,6 +1131,7 @@ private theorem exponent_dvd_of_derivatives_zero
   exact prime_dvd_of_natCast_eq_zero hprime hchar
     (fun h => Lean.Grind.Field.zero_ne_one h.symm) hcastF
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 private theorem perfectPolyRoot_pow
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1190,7 +1153,7 @@ private theorem perfectPolyRoot_pow
     apply List.map_congr_left
     intro term hterm
     apply Prod.ext
-    · exact scale_monoDiv (Hex.Nat.Prime.pos hprime) term.1
+    · exact scale_monoDiv term.1
         (exponent_dvd_of_derivatives_zero hprime hchar p hderiv term hterm)
     · exact perfectCoeffRoot_pow hperfect _
   calc
@@ -1226,7 +1189,7 @@ theorem content_eq_one_of_primitive
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- A divisor of a primitive polynomial is primitive. -/
-theorem primitive_of_dvd_primitive [IsMonomialOrder cmp]
+theorem primitive_of_dvd_primitive
     {p q : MvPoly n R cmp} (hp : Primitive p) (hqp : q ∣ p) :
     Primitive q := by
   rcases hqp with ⟨a, ha⟩
@@ -1411,7 +1374,8 @@ theorem mv_one_pow :
   | zero => exact MvPoly.pow_zero 1
   | succ k ih => rw [MvPoly.pow_succ, ih, MvPoly.one_mul]
 
-private theorem primitive_mul_self [IsMonomialOrder cmp]
+omit [LawfulBezoutOps R] [GcdProducer R] in
+private theorem primitive_mul_self
     {p : MvPoly n R cmp} (hprimitive : Primitive p) :
     Primitive (p * p) := by
   apply primitive_of_scalarContent_one
@@ -1419,8 +1383,9 @@ private theorem primitive_mul_self [IsMonomialOrder cmp]
   rw [content_mul, content_eq_one_of_primitive hprimitive,
     Lean.Grind.Semiring.one_mul]
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- Gauss's lemma: the product of primitive polynomials is primitive. -/
-theorem primitive_mul [IsMonomialOrder cmp]
+theorem primitive_mul
     {p q : MvPoly n R cmp} (hp : Primitive p) (hq : Primitive q) :
     Primitive (p * q) := by
   apply primitive_of_scalarContent_one
@@ -1428,6 +1393,7 @@ theorem primitive_mul [IsMonomialOrder cmp]
   rw [content_mul, content_eq_one_of_primitive hp,
     content_eq_one_of_primitive hq, Lean.Grind.Semiring.one_mul]
 
+omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
 private theorem isConst_of_fractionMap_unit
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (p : MvPoly n R cmp)
@@ -1460,11 +1426,11 @@ private theorem isConst_of_fractionMap_unit
   rw [hpC']
   exact isConst_C _
 
+omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- Over a ring whose fraction field is perfect of prime characteristic, a nonzero divisor of a
 squarefree polynomial whose partial derivatives all vanish is constant: such a divisor would be a
 `p`th power and hence not squarefree. -/
 theorem isConst_of_derivatives_zero_perfect
-    [IsMonomialOrder cmp]
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : Hex.Fraction R) = 0)
