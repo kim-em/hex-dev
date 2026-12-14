@@ -5,8 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCoveringsTheory.Order
-public import HexCoveringsTheory.ResCerts
+public import HexCoveringsTheory.Split
 public import HexCoveringsTheory.Analytic
 public import HexResultantTheory.Primitive
 public import TauCeti.Geometry.RealAlgebraic.Projection.McCallum.Lifting
@@ -48,29 +47,6 @@ namespace HexCADTheory
 
 variable {k : ℕ}
 
-/-- The checker's natural-number casts are the theory's. -/
-theorem instNatCast_eq :
-    (MvPoly.instNatCast : NatCast (RealFormula.Poly k)) = HexMvPolyTheory.instNatCastMvPoly := by
-  have h (n : ℕ) : (MvPoly.instNatCast : NatCast (RealFormula.Poly k)).natCast n =
-      HexMvPolyTheory.instNatCastMvPoly.natCast n := by
-    rcases n with _ | _ | n
-    · exact MvPoly.C_zero.symm
-    · rfl
-    · rfl
-  cases h' : (MvPoly.instNatCast : NatCast (RealFormula.Poly k))
-  rw [h'] at h
-  cases h'' : (HexMvPolyTheory.instNatCastMvPoly : NatCast (RealFormula.Poly k))
-  rw [h''] at h
-  exact congrArg NatCast.mk (funext h)
-
-/-- The derivative as the checker computes it. -/
-abbrev derivK (v : DensePoly (RealFormula.Poly k)) : DensePoly (RealFormula.Poly k) :=
-  @DensePoly.derivative _ _ _ MvPoly.instNatCast _ v
-
-theorem derivK_eq (v : DensePoly (RealFormula.Poly k)) : derivK v = v.derivative := by
-  unfold derivK
-  rw [instNatCast_eq]
-
 /-- The checker's resultant of two dense views, at index `0` and their actual degrees. -/
 abbrev res (f g : DensePoly (RealFormula.Poly k)) : KPoly :=
   MvPoly.Kernel.toList
@@ -78,8 +54,7 @@ abbrev res (f g : DensePoly (RealFormula.Poly k)) : KPoly :=
 
 /-- The nonzero coefficients of a member in its main variable, as the checker lists them. -/
 abbrev coeffLists (k : ℕ) (f : KPoly) : List KPoly :=
-  ((List.range ((view k f).natDegree + 1)).map fun i ↦
-    MvPoly.Kernel.toList ((view k f).coeff i)).filter (!·.isEmpty)
+  (Chain.coeffLists (view k f)).filter (!·.isEmpty)
 
 /-- What the checked McCallum projection `qs` of a level family `fam` provides. -/
 structure McSpec (k : ℕ) (fam qs : List KPoly) : Prop where
@@ -93,31 +68,45 @@ structure McSpec (k : ℕ) (fam qs : List KPoly) : Prop where
   pair : ∀ i j (hij : i < j) (hj : j < fam.length),
     res (view k fam[i]) (view k fam[j]) ≠ [] ∧ res (view k fam[i]) (view k fam[j]) ∈ qs
 
-theorem zip_map_self {α β : Type*} (l : List α) (g : α → β) :
-    l.zip (l.map g) = l.map fun a ↦ (a, g a) := by
-  induction l <;> simp [*]
+theorem mem_coeffLists_of {v : DensePoly (RealFormula.Poly k)} {j : ℕ} (hj : j < v.size) :
+    MvPoly.Kernel.toList (v.coeff j) ∈ Chain.coeffLists v := by
+  simp only [Chain.coeffLists, List.mem_map]
+  refine ⟨v.coeff j, ?_, rfl⟩
+  have : v.coeff j = v.coeffs[j] := by
+    simp [DensePoly.coeff, Array.getD, DensePoly.size] at hj ⊢
+    simp [hj]
+  rw [this]
+  exact Array.getElem_mem_toList ..
 
 theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = some qs) :
     McSpec k fam qs := by
   unfold Hex.CAD.Cert.mcProjection at h
-  simp only [views_eq, zip_map_self, List.getD_nil, nonzeroRes_eq, Chain.laplace,
-    Poly.psc] at h
-  split at h
-  · contradiction
-  rename_i hall
-  simp only [Bool.not_eq_true', Bool.not_eq_false, List.all_eq_true] at hall
+  rw [members_eq, show (fam.map fun f ↦ Chain.coeffLists (view k f)) =
+    (fam.map (view k)).map Chain.coeffLists by rw [List.map_map]; rfl] at h
+  dsimp only at h
+  rw [mcArgs_eq, nonzeroRes_eq] at h
+  simp only [Chain.laplace, Poly.psc] at h
+  cases hall : Hex.CAD.Cert.basisOK k ((fam.map (view k)).map Chain.coeffLists) {} with
+  | false => rw [hall] at h; contradiction
+  | true =>
+  rw [hall] at h
+  simp only [Hex.CAD.Cert.basisOK, List.getD_nil, List.all_eq_true] at hall
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
   have hall' (f : KPoly) (hf : f ∈ fam) : 0 < (view k f).natDegree ∧
       ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true := by
     obtain ⟨⟨a, i⟩, hp, he⟩ := List.mem_map.1 (by
       rw [List.zipIdx_map_fst]
       exact List.mem_map_of_mem (List.mem_map_of_mem hf) :
-      (view k f, (List.range ((view k f).natDegree + 1)).map fun j ↦
-        MvPoly.Kernel.toList ((view k f).coeff j)) ∈
-        ((fam.map (view k)).map fun a ↦ (a, (List.range (a.natDegree + 1)).map fun j ↦
-          MvPoly.Kernel.toList (a.coeff j))).zipIdx.map Prod.fst)
+      Chain.coeffLists (view k f) ∈
+        ((fam.map (view k)).map Chain.coeffLists).zipIdx.map Prod.fst)
     dsimp only at he
     subst he
-    simpa [coeffLists] using hall _ hp
+    have := hall _ hp
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range] at this
+    refine ⟨?_, fun j hj => this.2 j hj⟩
+    rw [Chain.length_coeffLists] at this
+    rw [DensePoly.natDegree_eq_size_sub_one]
+    omega
   rw [Option.map_eq_some_iff] at h
   obtain ⟨rs, hrs, rfl⟩ := h
   have hnz {fg : DensePoly (RealFormula.Poly k) × DensePoly (RealFormula.Poly k)} {r : KPoly}
@@ -128,7 +117,7 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
     · rename_i hne
       exact ⟨(Option.some.inj h).symm, by simpa using hne⟩
   -- every argument's resultant is nonzero and stored
-  have harg {fg} (hfg : fg ∈ Hex.CAD.Cert.mcArgs (fam.map (view k))) :
+  have harg {fg} (hfg : fg ∈ denseArgs (fam.map (view k))) :
       res fg.1 fg.2 ≠ [] ∧ res fg.1 fg.2 ∈ rs := by
     obtain ⟨r, hr, he⟩ := exists_of_mapM hrs fg hfg
     obtain ⟨rfl, hne⟩ := hnz he
@@ -139,24 +128,24 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
     rcases hq with ⟨⟨l, hl, hql⟩, -⟩ | hq
     · simp only [List.mem_map] at hl
       obtain ⟨v, -, rfl⟩ := hl
-      simp only [List.mem_map] at hql
-      obtain ⟨j, -, rfl⟩ := hql
-      exact (MvPoly.Kernel.toList_canonical _).1
+      exact (Chain.canonical_coeffLists hql).1
     · obtain ⟨fg, -, he⟩ := mem_of_mapM hrs q hq
       obtain ⟨rfl, -⟩ := hnz he
       exact (MvPoly.Kernel.toList_canonical _).1
   · exact hall' f hf
   · rw [List.mem_eraseDups, List.mem_append, List.mem_filter, List.mem_flatten]
+    have hpos := (hall' f hf).1
     refine Or.inl ⟨⟨_, List.mem_map.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, rfl⟩,
-      List.mem_map.2 ⟨j, List.mem_range.2 (by omega), rfl⟩⟩, by simpa using hne⟩
+      mem_coeffLists_of (by rw [DensePoly.natDegree_eq_size_sub_one] at hj hpos; omega)⟩,
+      by simpa using hne⟩
   · have := harg (fg := (view k f, derivK (view k f))) (by
-      rw [Hex.CAD.Cert.mcArgs]
+      rw [denseArgs]
       exact List.mem_append_left _
         (List.mem_filterMap.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, by simp [h2]⟩))
     exact ⟨this.1, List.mem_eraseDups.2 (List.mem_append_right _ this.2)⟩
   · have hi : i < fam.length := by omega
     have := harg (fg := (view k fam[i], view k fam[j])) (by
-      rw [Hex.CAD.Cert.mcArgs, Hex.CAD.Cert.pairs]
+      rw [denseArgs, Hex.CAD.Cert.pairs]
       exact List.mem_append_right _
         (List.mem_flatMap.2 ⟨(view k fam[i], i), List.mem_zipIdx_iff_getElem?.2 (by simp [hi]),
           List.mem_map.2 ⟨view k fam[j], List.mem_iff_getElem?.2 ⟨j - (i + 1), by
@@ -310,8 +299,12 @@ theorem natDegree_rmember_swapK {k' : ℕ} {q : KPoly} (hq : ∀ u ∈ q, u.1.le
 
 theorem mem_coeffLists {f q : KPoly} (hq : q ∈ coeffLists k f) :
     (∀ u ∈ q, u.1.length = k) ∧ kpoly k q ≠ 0 ∧ ∃ i, kpoly k q = (rmember k f).coeff i := by
-  simp only [coeffLists, List.mem_filter, List.mem_map, List.mem_range] at hq
-  obtain ⟨⟨i, -, rfl⟩, hne⟩ := hq
+  simp only [coeffLists, Chain.coeffLists, List.mem_filter, List.mem_map] at hq
+  obtain ⟨⟨c, hc, rfl⟩, hne⟩ := hq
+  obtain ⟨i, rfl⟩ : ∃ i, (view k f).coeff i = c := by
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hc
+    have hi' : i < (view k f).coeffs.size := by simpa using hi
+    exact ⟨i, by simp [DensePoly.coeff, Array.getD, hi']⟩
   refine ⟨(MvPoly.Kernel.toList_canonical _).1, ?_, i, by rw [kpoly_toList, coeff_rmember]⟩
   rw [kpoly_toList, ← map_zero (toReal k)]
   intro he
@@ -342,16 +335,25 @@ theorem degreeOf_eq_zero_of_primIn {f : KPoly} {r : MvPolynomial (Fin k) ℝ} (h
       (MvPolynomial.finSuccEquiv ℝ k' (MvPolynomial.rename τ p)).natDegree = p.degreeOf j := by
     have h0 : τ j = 0 := by simp [τ]
     rw [MvPolynomial.natDegree_finSuccEquiv, ← h0, MvPolynomial.degreeOf_rename_of_injective hτ]
-  unfold Hex.CAD.Cert.primIn Hex.CAD.Cert.viewsIn at hp
-  simp only [Nat.add_sub_cancel, views_eq, List.map_map, Bool.or_eq_true, List.any_eq_true,
-    List.mem_map, Function.comp_apply, beq_iff_eq, Bool.and_eq_true, anyNonzero_eq,
+  unfold Hex.CAD.Cert.primIn at hp
+  have hsplit : (coeffLists (k' + 1) f).map (Hex.CAD.Cert.splitIn (k' + 1) j) =
+      ((coeffLists (k' + 1) f).map fun q => view k' (Hex.CAD.Cert.swapK j k' q)).map
+        Chain.coeffLists := by
+    rw [List.map_map]
+    exact List.map_congr_left fun q hq => splitIn_eq (mem_coeffLists hq).1 j
+  rw [hsplit] at hp
+  dsimp only at hp
+  rw [pairs_map, Nat.add_sub_cancel, anyNonzero_eq] at hp
+  simp only [List.map_map, Bool.or_eq_true, List.any_eq_true,
+    List.mem_map, Function.comp_apply, decide_eq_true_eq, Bool.and_eq_true,
     Chain.laplace, Poly.psc] at hp
   rcases hp with ⟨-, ⟨v, ⟨q, hq, rfl⟩, hv⟩ | ⟨⟨v, w⟩, hvw, hres⟩⟩
   · -- a coefficient free of `x_j`
     obtain ⟨har, hne, -⟩ := mem_coeffLists hq
     have hdeg : (kpoly (k' + 1) q).degreeOf j = 0 := by
-      rw [← natDegree_rmember_swapK har, natDegree_rmember]
-      exact hv
+      rw [Chain.length_coeffLists] at hv
+      rw [← natDegree_rmember_swapK har, natDegree_rmember, DensePoly.natDegree_eq_size_sub_one]
+      omega
     obtain ⟨s, hs⟩ := hdvd hq
     have hs0 : s ≠ 0 := by rintro rfl; rw [mul_zero] at hs; exact hne hs
     rw [hs, MvPolynomial.degreeOf_mul_eq hr0 hs0] at hdeg

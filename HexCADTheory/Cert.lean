@@ -54,13 +54,13 @@ def Holds (N : ℕ) (φ : Kernel.Body) : List Quantifier → List ℝ → Prop
 /-! ## Resultant certificates -/
 
 /-- The chain certificates of a cover do not change its projection check: each resultant is the
-Laplace determinant whatever certificate is supplied (`Hex.Coverings.Chain.resultant_eq`). -/
+one computed without a certificate (`Hex.Coverings.Chain.resultant_none`). -/
 theorem projOK_certs (op : Hex.CAD.Operator) (path : Cert.Path) (k : ℕ) (fam : List KPoly)
     (proj : List Cert.Prod) (rc : Hex.CAD.Cert.ResCerts) :
     Hex.CAD.Cert.projOK op path k fam proj rc = Hex.CAD.Cert.projOK op path k fam proj := by
   cases op <;>
     simp only [Hex.CAD.Cert.projOK, Hex.CAD.Cert.mcProjection, Hex.CAD.Cert.lzProjection,
-      Hex.CAD.Cert.primIn, nonzeroRes_eq, anyNonzero_eq]
+      Hex.CAD.Cert.basisOK, Hex.CAD.Cert.primIn, nonzeroRes_none, anyNonzero_none]
 
 /-! ## Values of formulas on cells -/
 
