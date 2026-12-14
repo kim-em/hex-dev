@@ -234,8 +234,9 @@ In the first round the recombination, repeated-factor and sparse rows were
 inconclusive: single arms ran up to seven times their neighbours while the
 host load rose. They were rerun once, unchanged, in `abba-rerun/`, where
 their B arms lie within the spread of their A arms. The FLINT `compare` of
-`2e4m21` was rerun once for the same reason (marked ¹ in the table above):
-three of its FLINT repeats took 200 ms each, and the rerun's took 193 µs.
+`2e4m21` was rerun once for the same reason
+(`flint/rerun-compare-Repeated2e4m21.*`): three of its FLINT repeats took
+200 ms each, and the rerun's took 193 µs.
 
 The FLINT columns in the older tables below, and their Hex/FLINT ratios,
 come from the arm that timed the conversions. They are kept as measured.
