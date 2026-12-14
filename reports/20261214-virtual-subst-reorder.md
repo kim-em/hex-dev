@@ -3,6 +3,7 @@
 `Kernel.qe` eliminates each block of like quantifiers in ranked order: a
 coordinate with a Gauss pivot first, then the least degree, then the innermost
 source binder. It attempts only candidates whose predicted output fits the
+budget, and a step declines as soon as the output built so far exceeds the
 budget. The tactic retries in the reified order when the ranked order does not
 finish ([SPEC](../SPEC/Libraries/hex-virtual-subst.md#composition-and-tactic-surface)).
 This report measures what that decides end to end, against `main` and against
@@ -50,37 +51,64 @@ matches the estimate in
 
 ## Cost
 
-Wall time per instance, over the 280 instances neither run timed out on:
+A step used to build its whole output before checking its size. Traces of the
+instances that decline either way showed where the time went:
 
-- the median paired change is −1.8 s;
-- the total is 4511 s, against 4062 s for `gauss`.
+- On `kissing/kissing_3_3`, the first step with a size decline built about
+  180 s of output before declining. The ranked order makes two such attempts,
+  and the reified retry repeats the first.
+- On `zankl/matrix-2-all-12`, a single linear candidate built for 480 s before
+  its `termBudget` decline.
 
-Most of the extra time is in instances that decline either way:
+A step now declines once the terms of the atoms substituted so far, or the
+nodes of the completed disjuncts, exceed the budget (`Kernel.disjuncts`). The
+same attempts now decline in 0.7 s and 2–15 s respectively. The ranking's
+size estimate no longer computes test points, whose discriminants took up to
+30 s per candidate on a 24 000-node matrix; it uses `Kernel.pointBound`
+instead.
 
-- `zankl/matrix-2-all-12`, `-8` and `-5` declined in about 20 s with `gauss`
-  and now time out. The ranked order keeps eliminating linear coordinates of
-  their 16-binder universal blocks while the matrix grows, then still stalls.
-- `kissing/kissing_3_3` takes 697 s against 293 s.
-- In the other direction, `kissing/kissing_2_4` and `random2-3` no longer time
-  out.
+A second e2e run of this branch before that change (`ranked`, the `reorder`
+row above) ran alongside the run with it (`final`). Both decide the same instances as
+`reorder`, with no losses. Wall time per instance:
 
-A first version attempted every candidate of a step under the full budget.
-The zankl matrix instances then ran to the timeout: each failed attempt built
-an output of up to `maxNodes` before declining, which took 100–200 s per
-candidate. The feasibility filter skips those attempts.
+| | `gauss` | `ranked` | `final` |
+|---|---|---|---|
+| instances timed out (900 s) | 10 | 13 | 0 |
+| total over all 343 instances | 13 128 s | 15 952 s | 3 678 s |
+| `kissing/kissing_3_3` | 293 s | 901 s | 11 s |
+| `kissing/kissing_2_4` | 901 s | 901 s | 9 s |
+| `zankl/matrix-2-all-12` | 20 s | 902 s | 89 s |
+| `zankl/matrix-2-all-10` | 27 s | 87 s | 55 s |
+
+Over the 283 instances neither `gauss` nor `final` timed out on, the median
+paired change is −2.2 s, and the total falls from 4121 s to 3484 s.
+
+The largest remaining slowdowns against `gauss` are the zankl matrix
+declines. `matrix-2-all-5`, `-8` and `-12` each take about 70 s longer, where
+the ranked order makes a dozen size-declined attempts in their 17-binder
+universal block. The `hycomp/etcs_braking_2.01` instances also take up to 82 s
+longer, but those are the instances that are now proved.
+
+An attempt stops near the budget rather than exactly at it: by up to one atom
+for terms, and up to one disjunct for nodes. The counts precede constant
+folding. A sibling that folds to `false`, or a later disjunct that folds to
+`true`, would have discarded what was counted, and the step declines all the
+same. Folding at that scale did not change any instance's outcome.
 
 Paired kernel replay on the goals of the Gauss timings
-(`scripts/bench/virtual_subst_gauss.py --base` on the `gauss` checkout, 6 samples,
-`AB`/`BA`, one leased CPU, load average 74–99), as median paired change per
-file of three copies:
+(`scripts/bench/virtual_subst_gauss.py`, 6 samples, `AB`/`BA`, one leased
+CPU), as median paired change per file of three copies:
 
-| goal | tactic | kernel |
-|---|---|---|
-| `Identity` | −0.090 s | +0.003 s |
-| `Chain` (a three-binder `∀` block) | +0.025 s | −0.018 s |
-| `AmGm` | −0.025 s | −0.003 s |
+| goal | `ranked` − `gauss`: tactic | kernel | `final` − `ranked`: tactic | kernel |
+|---|---|---|---|---|
+| `Identity` | −0.090 s | +0.003 s | +0.090 s | +0.026 s |
+| `Chain` (a three-binder `∀` block) | +0.025 s | −0.018 s | −0.065 s | −0.011 s |
+| `AmGm` | −0.025 s | −0.003 s | −0.025 s | +0.006 s |
 
-All 36 runs succeeded. The raw records are in
-`~/.local/state/hex/proof-probes/vs-reorder-20261214.jsonl` on the measurement
-host. The coverage table is reproduced by one `virtual_subst_coverage.py e2e
---tree` run per checkout followed by `compare main=… gauss=… reorder=…`.
+`final` counts sizes during the build, and the kernel reduces those counts
+as well. All 72 runs succeeded, at load averages of
+74–109. The raw records are in
+`~/.local/state/hex/proof-probes/vs-reorder-20261214.jsonl` and
+`vs-early-20261214.jsonl` on the measurement host. The coverage table is
+reproduced by one `virtual_subst_coverage.py e2e --tree` run per checkout
+followed by `compare main=… gauss=… reorder=…`.
