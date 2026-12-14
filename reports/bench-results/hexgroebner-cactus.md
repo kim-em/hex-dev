@@ -11,9 +11,7 @@ Each frame measures Hex at a `main` commit against default msolve (signature-bas
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 14–23): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
-- Method 1 (frame 24): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 25–27): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 2 (frames 14–27): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
@@ -109,8 +107,8 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 21 | 18 | `319716973` | #11169 | 2026-12-13 | `7f0e78e95e7d` | 2 | 81 | 1.484 | 0.936 | 1.589 | 0.766 | 0.551 | 1.94 | 1.02 | 2.64 | 1.92 | 1.37 | 1.48 | 1.15 | 2.33 | 0.91 | 1.05 |
 | 22 | 19 | `7989f38a6` | #11260 | 2026-12-13 | `6ec8b24134f7` | 2 | 81 | 1.494 | 0.987 | 1.464 | 0.767 | 0.552 | 1.98 | 1.22 | 2.46 | 1.94 | 1.28 | 1.45 | 1.23 | 2.12 | 1.04 | 0.96 |
 | 23 | 20 | `effde6016` | #11261 | 2026-12-14 | `be1d592ac29f` | 2 | 81 | 1.473 | 0.988 | — | 0.827 | 0.595 | 1.90 | 1.20 | 2.32 | 1.96 | 1.29 | 1.38 | 1.16 | 2.10 | 0.95 | 1.14 |
-| 24 | 21 | `6a4cb997b` | #11267 | 2026-12-14 | `ebd1f96f35b1` | 1 | 81 | 1.418 | — | — | 0.691 | 0.497 | 1.69 | 1.17 | 2.17 | 1.92 | 1.23 | 1.39 | 1.05 | 2.05 | 1.07 | 1.03 |
-| 25 | 22 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.393 | 0.767 | 0.552 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
+| 24 | 21 | `6a4cb997b` | #11267 | 2026-12-14 | `d10358678fbf` | 2 | 81 | 1.490 | 0.978 | 1.441 | 0.822 | 0.591 | 1.83 | 1.26 | 2.42 | 1.98 | 1.27 | 1.51 | 1.04 | 2.06 | 1.11 | 1.07 |
+| 25 | 22 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.464 | 0.767 | 0.552 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
 | 26 | 23 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 0.599 | 0.431 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
 | 27 | 24 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 0.707 | 0.509 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
 
@@ -165,8 +163,8 @@ Every process may write at most 256 MiB per output file. A run that reaches the 
 | frame 22 `7989f38a6` | msolve | kat14-31 | 2/2 | 188.0, 286.0 | yes |
 | frame 23 `effde6016` | msolve | kat14-15 | 2/2 | 155.7, 115.2 | yes |
 | frame 23 `effde6016` | msolve | kat14-31 | 2/2 | 174.8, 196.9 | yes |
-| frame 24 `6a4cb997b` | msolve | kat14-15 | 2/2 | 109.9, 124.7 | yes |
-| frame 24 `6a4cb997b` | msolve | kat14-31 | 2/2 | 171.5, 172.8 | yes |
+| frame 24 `6a4cb997b` | msolve | kat14-15 | 2/2 | 109.2, 130.9 | yes |
+| frame 24 `6a4cb997b` | msolve | kat14-31 | 2/2 | 186.9, 51.4 | yes |
 | frame 25 `4f5934611` | msolve | kat14-15 | 1/2 | 101.9 | no |
 | frame 26 `180977736` | msolve | kat14-15 | 1/2 | 115.9 | no |
 | frame 26 `180977736` | msolve | kat14-31 | 1/2 | 166.8 | no |
@@ -202,7 +200,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-57c7ae515-f17e0c085ebf.tar.xz`](raw/f4-cactus-57c7ae515-f17e0c085ebf.tar.xz) | `74ae175d5581d7d4b5d71d0122ac457275ef9cf5cf2f3249a67139ad2dc0fe1b` |
 | [`f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz`](raw/f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz) | `2cd3f052f55ae1eda2cc48ff52a7054b728afa50019cb2c4e3cb5539693c02db` |
 | [`f4-cactus-6134cc450-5f6f88839dac.tar.xz`](raw/f4-cactus-6134cc450-5f6f88839dac.tar.xz) | `67fe609e5b2e4af363215e97e1f76f02e7259eba91e1e7a293aadfd8a065ca31` |
-| [`f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz`](raw/f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz) | `9d2812933374247ce5f97b18cba12d8d2e00bf8f324656eb0e040ef552f9c9ab` |
+| [`f4-cactus-6a4cb997b-d10358678fbf.tar.xz`](raw/f4-cactus-6a4cb997b-d10358678fbf.tar.xz) | `4b7456cfc5f4f577246977d3c6036034fe48e82f8f87d40ece5b2bb5d83f0114` |
 | [`f4-cactus-6c13000ad-034945f4c909.tar.xz`](raw/f4-cactus-6c13000ad-034945f4c909.tar.xz) | `aa283a0ce1eb9ce39e80d985fca754f304be33117e1ba142c22fdb702698924d` |
 | [`f4-cactus-7989f38a6-6ec8b24134f7.tar.xz`](raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz) | `16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e` |
 | [`f4-cactus-7f8ec871d-6316d1a59549.tar.xz`](raw/f4-cactus-7f8ec871d-6316d1a59549.tar.xz) | `c11fc70442b41b4c8a86a526ecebd70f8d50f0dcddaaf830a5ae836ca43e03e8` |
@@ -234,6 +232,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 - `4c5777c05`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11219, #11210, #11227 and #11229.
 - `314ef1b4d`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11163, #11233 and #11250.
 - `7989f38a6`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11169 and #11260.
+- `6a4cb997b`: Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11261 and #11267.
 - `4f5934611`: Re-taken by frame method 2, replacing the method-1 capsule f4-cactus-4f5934611-c1a2d0075719 (balanced 1.242), whose first msolve process in every family campaign stalled about 200 ms against about 12 ms; see raw/f4-cactus-remeasure-6a4cb997b-4f5934611.tar.xz.
 - `msolve-f4`: Reuses the plain-F4 campaign of hexgroebner-comparators.md; same msolve build as the default-msolve frames.
 - `groebnerjl`: Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged.

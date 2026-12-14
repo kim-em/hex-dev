@@ -297,15 +297,17 @@
     },
     {
       "campaign": "msolve",
-      "harness": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
+      "harness": "dd272a4d6b917b56143cc8afd922b5e1f23cf6a9",
+      "note": "Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11261 and #11267.",
       "commit": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
       "pr": 11267,
       "pr_commit": "6a4cb997b7102dc111caed98bc484fe5abdad0aa",
       "subject": "perf(groebner): whole-degree delayed frames that scale linearly in targets (#11267)",
       "date": "2026-12-14",
       "order": 5529,
-      "capsule": "raw/f4-cactus-6a4cb997b-ebd1f96f35b1.tar.xz",
-      "capsule_sha256": "9d2812933374247ce5f97b18cba12d8d2e00bf8f324656eb0e040ef552f9c9ab"
+      "previous_order": 5528,
+      "capsule": "raw/f4-cactus-6a4cb997b-d10358678fbf.tar.xz",
+      "capsule_sha256": "4b7456cfc5f4f577246977d3c6036034fe48e82f8f87d40ece5b2bb5d83f0114"
     },
     {
       "campaign": "msolve",
