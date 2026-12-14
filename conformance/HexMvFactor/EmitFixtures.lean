@@ -158,6 +158,16 @@ private def emitFactorCases : IO Unit := do
     (fun acc k => acc * (y * y - C (Int.ofNat ((k + 1) * (k + 1))))) y
   emitFactor "factor/far-points" "lex" (((x + 1) ^ 2 + g * (x + 3)) * (x + y + 2))
 
+  /- Wang's assignment counted against the image content: the second factor's
+  image content is even whenever `u, v, t` are odd, and so is the value of
+  the leading-coefficient factor `uv - t`. -/
+  let w7 : Fin 7 → MvPoly 7 Int Mono.lex := fun j => X j
+  let (x7, u7, v7, t7, s7, ww7, z7) := (w7 0, w7 1, w7 2, w7 3, w7 4, w7 5, w7 6)
+  emitFactor "factor/image-content" "lex"
+    ((x7 * u7 * v7 - s7 * v7 * t7 + s7 * t7) *
+      (x7 ^ 2 * ww7 * (u7 * v7 - t7) - x7 * z7 * v7 * (u7 * v7 - t7) +
+        z7 * v7 * t7 * s7 * (v7 - 1)))
+
   /- Repeated dense factors: the squarefree decomposition's gcds that find
   them are not coprime. -/
   let f2 := x ^ 2 * y ^ 2 - C 3 * x * y ^ 2 + C 2 * x ^ 2 * y + y ^ 2 - x + 5
