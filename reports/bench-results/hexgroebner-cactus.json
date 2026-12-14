@@ -359,6 +359,19 @@
       "previous_order": 5610,
       "capsule": "raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz",
       "capsule_sha256": "0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "985e914d75859e48bd6a24458936e2f8d585f271",
+      "commit": "ab013e26bb7cf454a5c0234412e565c603743d4c",
+      "pr": 11360,
+      "pr_commit": "ab013e26bb7cf454a5c0234412e565c603743d4c",
+      "subject": "perf(groebner): masked divisor scans eight at a time; reducer lead vectors on demand (#11360)",
+      "date": "2026-12-15",
+      "order": 5617,
+      "previous_order": 5616,
+      "capsule": "raw/f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz",
+      "capsule_sha256": "cde3b9749d813b00643801022ecddbcc877b9e9ef24c2641b8c731d450bbb4f5"
     }
   ],
   "comparators": {
