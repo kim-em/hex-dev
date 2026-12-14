@@ -182,4 +182,53 @@ def reify! (source : Expr) (parameters : Array Expr := #[]) (assumptions : Array
   | .error diagnostic =>
     throwErrorAt diagnostic.reference "real-formula: {diagnostic.reason.toMessageData}"
 
+/-- A propositional hypothesis of the local context that a decision procedure did not use, and
+why. A false verdict reached without it does not refute the goal. -/
+structure Dropped where
+  hyp : Expr
+  reason : MessageData
+
+/-- The propositional hypotheses of the local context other than `skip`, split into those that
+reify quantifier-free over `params`, in context order, and the dropped rest. A local definition
+or an implementation detail is dropped; auxiliary declarations, such as the declaration being
+elaborated, are not hypotheses. -/
+def contextHyps (params : Array Expr) (skip : Array FVarId := #[]) :
+    MetaM (Array Expr × Array Dropped) := do
+  let mut used := #[]
+  let mut dropped := #[]
+  for d in ← getLCtx do
+    if d.isAuxDecl || skip.contains d.fvarId || !(← isProp d.type) then continue
+    if d.isLet then
+      dropped := dropped.push ⟨d.toExpr, m!"local definitions are not used"⟩
+      continue
+    if d.isImplementationDetail then
+      dropped := dropped.push ⟨d.toExpr, m!"implementation details are not used"⟩
+      continue
+    match ← reify (← instantiateMVars d.type) params with
+    | .ok r =>
+        if r.qf?.isSome then used := used.push d.toExpr
+        else dropped := dropped.push ⟨d.toExpr, m!"it is not quantifier-free"⟩
+    | .error e => dropped := dropped.push ⟨d.toExpr, ← addMessageContext e.reason.toMessageData⟩
+  return (used, dropped)
+
+/-- Every propositional hypothesis of the local context other than `skip`, local definitions and
+implementation details included, dropped for `reason`. -/
+def dropAll (reason : MessageData) (skip : Array FVarId := #[]) : MetaM (Array Dropped) := do
+  let mut dropped := #[]
+  for d in ← getLCtx do
+    if d.isAuxDecl || skip.contains d.fvarId || !(← isProp d.type) then continue
+    dropped := dropped.push ⟨d.toExpr, reason⟩
+  return dropped
+
+/-- The error of `tactic` for a false verdict `verdict` reached without the hypotheses
+`dropped`, if any were dropped: the goal is undecided, and each dropped hypothesis is named with
+why it was not used. With nothing dropped the verdict is final and the caller reports it. -/
+def undecided? (tactic : String) (verdict : MessageData) (dropped : Array Dropped) :
+    MetaM (Option MessageData) := do
+  if dropped.isEmpty then return none
+  let lines ← dropped.mapM fun d => do
+    addMessageContext m!"\n{d.hyp} : {← inferType d.hyp}{indentD d.reason}"
+  return some m!"{tactic}: could not decide the goal: without the hypotheses it did not use, \
+    {verdict}. The goal may hold under them. Not used:{MessageData.joinSep lines.toList ""}"
+
 end Hex.RealFormula.Reify

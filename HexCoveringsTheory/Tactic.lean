@@ -216,28 +216,33 @@ def reifyQF (target : Expr) (params hyps : Array Expr) :
 def localReals : MetaM (Array Expr) := do
   let mut xs := #[]
   for d in ← getLCtx do
-    unless d.isImplementationDetail || d.isLet do
+    -- A hypothesis is never real, and unifying its type with `ℝ` can unfold it at length, as
+    -- for `a ^ 2025 < 1`.
+    unless d.isImplementationDetail || d.isLet || (← isProp d.type) do
       if ← isDefEq d.type q(ℝ) then xs := xs.push d.toExpr
   return xs
 
 /-- Prove a universal goal, after introducing its binders, by refuting the negated body. The
 real variables of the local context are the parameters. The antecedents are the introduced
 hypotheses and the hypotheses of the local context that reify on their own over the
-parameters. The search runs within `budget`. -/
+parameters. The search runs within `budget`. A counterexample refutes the goal only when no
+hypothesis of the local context was dropped; otherwise the goal is reported undecided, naming
+each dropped hypothesis. -/
 def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
   let (fvars, goal) ← goal.intros
   goal.withContext do
     for x in fvars do
       let ty ← inferType (.fvar x)
-      unless (← isDefEq ty q(ℝ)) || (← isProp ty) do
+      -- `isProp` first: unifying a hypothesis such as `a ^ 2025 < 1` with `ℝ` unfolds it.
+      if ← isProp ty then continue
+      unless ← isDefEq ty q(ℝ) do
         throwError "nra: binder {Expr.fvar x} is neither real nor a hypothesis"
     let params ← localReals
-    let mut hyps := #[]
-    for d in ← getLCtx do
-      if d.isImplementationDetail || d.isLet || !(← isProp d.type) then continue
-      if fvars.contains d.fvarId then hyps := hyps.push d.toExpr
-      else if let .ok r ← Reify.reify (← instantiateMVars d.type) params then
-        if r.qf?.isSome then hyps := hyps.push d.toExpr
+    let (used, dropped) ← Reify.contextHyps params (skip := fvars)
+    let mut hyps := used
+    for x in fvars do
+      let d ← x.getDecl
+      if !d.isLet && (← isProp d.type) then hyps := hyps.push d.toExpr
     let target ← instantiateMVars (← goal.getType)
     let (qf, h, φ) ← reifyQF target params hyps
     let n := params.size
@@ -253,7 +258,10 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
       unless ← isDefEq (← inferType proof) target do
         throwError "nra: internal error: the proof does not match the goal"
       goal.assign proof
-    | .sat _ => throwError "nra: the goal is false; the search found a counterexample"
+    | .sat _ =>
+      if let some msg ← Reify.undecided? "nra" m!"the search found a counterexample" dropped then
+        throwError msg
+      throwError "nra: the goal is false; the search found a counterexample"
     | .unknown reason => throwError "nra: failed: {reason}"
 
 /-- Rebuild the existential `t` over its last `n - i` real binders with witnesses
@@ -269,7 +277,8 @@ partial def introWitnesses (n : Nat) (ρ src t : Expr) (i : Nat) : MetaM Expr :=
   return mkApp4 (mkConst ``Exists.intro [1]) ty p w inner
 
 /-- Prove the existential `goal`, whose real binders are `xs` and whose body is `body`, from a
-model of the body found within `budget`. -/
+model of the body found within `budget`. No hypothesis is used, so the absence of a model
+refutes the goal only when the local context has no hypothesis. -/
 def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget := {}) :
     MetaM Unit := do
   if xs.isEmpty then throwError "nra: the goal is neither universal nor existential over ℝ"
@@ -288,7 +297,11 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget 
         let src ← mkAppM ``Iff.mp #[mkApp h ρ, hρ]
         mkLambdaFVars #[ρ, hρ] (← introWitnesses n ρ src target 0)
     goal.assign (← mkAppM ``Exists.elim #[ex, proof])
-  | .unsat _ => throwError "nra: the goal is false; the formula has no real solution"
+  | .unsat _ =>
+    let dropped ← Reify.dropAll m!"an existential goal is decided without hypotheses"
+    if let some msg ← Reify.undecided? "nra" m!"the formula has no real solution" dropped then
+      throwError msg
+    throwError "nra: the goal is false; the formula has no real solution"
   | .unknown reason => throwError "nra: failed: {reason}"
 
 /-- Open the real existential binders of `t` as local constants, then prove the goal from a

@@ -104,7 +104,18 @@ Existential `nra` uses none. `nra`, `cad` and `virtual_subst` drop
 hypotheses that do not reify. With no hypotheses in the context every method
 decides the same sentence, so no later method can prove a goal one of them
 found false. With hypotheses, a false verdict falls through like any other
-failure. The front-end recognizes a verdict by the start of its message
+failure.
+
+A method that dropped a hypothesis never reports the goal false. Its false
+verdict decides only the weaker goal without that hypothesis, so it reports
+the goal undecided (`<method>: could not decide the goal: without the
+hypotheses it did not use, …`) and names each dropped hypothesis with why it
+was not used, such as the reifier's refusal of `(x - 9) / (x + 1)`. The
+front-end wraps a false verdict of the univariate method the same way when
+the local context has a propositional hypothesis; it recognizes that method's
+false verdicts by their start (`univariateFalse`), so a new false verdict of
+the univariate method must be added there. An undecided verdict is not in
+`falseVerdicts`. The front-end recognizes a verdict by the start of its message
 (`falseVerdicts`). A verdict whose wording changes is treated as an ordinary
 failure, so the only cost is the remaining attempts.
 

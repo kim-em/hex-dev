@@ -195,7 +195,10 @@ as the elimination of `P` with answer `R`; any other goal `G` is eliminated
 with answer `True`. Hypotheses of the local context that reify
 quantifier-free over the parameters are used: `G` is proved as `H → G`, and
 an equivalence as `(H → P) ↔ (H → R)`, which is pointwise equivalent to
-`H → (P ↔ R)`, so no hypothesis changes what is asked. The elimination and
+`H → (P ↔ R)`, so no hypothesis changes what is asked. A hypothesis that
+does not reify is dropped; a false verdict reached without it reports the
+goal undecided and names the hypothesis and the reifier's reason, since the
+goal may hold under it. The elimination and
 export run compiled (HexCoverings and HexCAD are precompiled), the compiled
 checker vets the certificate before it is quoted, and the kernel evaluates
 `checkQE`. The run's free cells decide whether the stated answer is right,

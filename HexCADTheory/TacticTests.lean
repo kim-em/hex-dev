@@ -45,6 +45,16 @@ example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 := by cad
 #guard_msgs in
 example (x : ℝ) : ∃ y : ℝ, x * y = 1 := by cad
 
+-- A false verdict reached without a dropped hypothesis leaves the goal undecided.
+/--
+error: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h : |x| < 1
+  unsupported polynomial expression: `abs` is not a polynomial operation
+    |x|
+-/
+#guard_msgs in
+example (x : ℝ) (h : |x| < 1) : ∃ y : ℝ, x * y = 1 := by cad
+
 /-- error: cad: the stated answer disagrees with the elimination -/
 #guard_msgs in
 example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a > 0 := by cad

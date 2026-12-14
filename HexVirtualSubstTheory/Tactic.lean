@@ -121,13 +121,19 @@ def realParameters (es : Array Expr) : MetaM (Array Expr) := do
   let mut out := #[]
   for d in ← getLCtx do
     if d.isImplementationDetail || d.isLet then continue
+    -- A hypothesis is never real, and unifying its type with `ℝ` can unfold it at length.
+    if ← isProp d.type then continue
     unless ← isDefEq d.type (mkConst ``Real) do continue
     let x := d.toExpr
     if es.any (fun e => e.containsFVar d.fvarId) then out := out.push x
   return out
 
-/-- Prove `target` from the selected hypotheses by exact reflection. -/
-def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
+/-- Prove `target` from the selected hypotheses by exact reflection. A false closed
+computation refutes the goal only when no hypothesis of the local context is left out; the
+hypotheses left out are `dropped?`, by default every one that is not selected, and when there
+are any the goal is reported undecided, naming them. -/
+def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
+    (dropped? : Option (Array Hex.RealFormula.Reify.Dropped) := none) :
     MetaM (Expr × Report) := do
   let target ← zetaReduce (← instantiateMVars target)
   let hypTypes ← hyps.mapM fun h => do zetaReduce (← instantiateMVars (← inferType h))
@@ -135,7 +141,12 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
   let body ← hypTypes.foldrM (fun t b => mkArrow t b) target
   let source ← mkForallFVars params body
   if source.hasFVar then
-    throwError "virtual_subst: the goal depends on a non-real local or an unselected hypothesis"
+    let mut locals := #[]
+    for d in ← getLCtx do
+      if !d.isImplementationDetail && source.containsFVar d.fvarId then
+        locals := locals.push m!"{d.toExpr} : {d.type}"
+    throwError "virtual_subst: the goal depends on a local that is neither real nor a selected \
+      hypothesis: {MessageData.joinSep locals.toList ", "}"
   let r ← Reify.reify! source (config := { reference := stx })
   let budget := cfg.budget
   let ρ := mkApp (mkConst ``Fin.elim0 [1]) (mkConst ``Real)
@@ -147,7 +158,21 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
     let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence hEq]) source
     return (mkAppN closed (params ++ hyps),
       ⟨route, params.size, r.binders.size, nodes⟩)
-  let falseVerdict : MetaM (Expr × Report) :=
+  let falseVerdict : MetaM (Expr × Report) := do
+    let unselected := m!"it is not selected: `virtual_subst [h₁, …]` uses only the listed \
+      hypotheses"
+    -- A hypothesis counts as selected when a selected proof has its type, as for `h` selected
+    -- through a term `id h`.
+    let mut selected := #[]
+    for d in ← getLCtx do
+      if hyps.contains d.toExpr || hypTypes.contains (← zetaReduce (← instantiateMVars d.type)) then
+        selected := selected.push d.fvarId
+    let dropped ← match dropped? with
+      | some ds => pure ds
+      | none => Hex.RealFormula.Reify.dropAll unselected (skip := selected)
+    if let some msg ← Hex.RealFormula.Reify.undecided? "virtual_subst"
+        m!"the closed computation is false" dropped then
+      throwError msg
     throwError "virtual_subst: the closed computation is false; the goal is not proved \
       (a false verdict is diagnostic only)"
   if cfg.mode == .certificate then

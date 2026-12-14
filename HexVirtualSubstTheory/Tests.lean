@@ -163,12 +163,22 @@ error: virtual_subst: the closed computation is false; the goal is not proved (a
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 > 2 * x * y := by virtual_subst
 
--- An unselected hypothesis is not used.
+-- An unselected hypothesis is not used, so a false computation leaves the goal undecided.
 /--
-error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+error: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+_h : y ≠ 0
+  it is not selected: `virtual_subst [h₁, …]` uses only the listed hypotheses
 -/
 #guard_msgs in
 example (y : ℝ) (_h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by virtual_subst
+
+/--
+error: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+h₁ : (x - 9) / (x + 1) = 2
+  it is not selected: `virtual_subst [h₁, …]` uses only the listed hypotheses
+-/
+#guard_msgs in
+example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := by virtual_subst [h₀]
 
 /--
 error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual prefix `∀ ∀`. The nested route also declined: stepBudget: more than maxSteps = 1 test points. The rcf fallback declined: it needs exactly one remaining quantifier.

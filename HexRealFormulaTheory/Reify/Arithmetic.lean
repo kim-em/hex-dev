@@ -209,7 +209,8 @@ partial def arithmetic (coords : Array Expr) (source : Expr) : ReifyM Arithmetic
   if op == some ``HPow.hPow then
     unless args.size == 6 do abort (.unsupported source "malformed power")
     unless ← isDefEq (← inferType args[5]!) (mkConst ``Nat) do
-      abort (.unsupported source "power exponent must have type Nat")
+      abort (.unsupported source
+        "power exponent must have type Nat: a power with a real exponent is unsupported")
     let some k ← getNatValue? args[5]!
       | abort (.unsupported source "power exponent must be a literal natural number")
     charge .exponent k
@@ -221,6 +222,8 @@ partial def arithmetic (coords : Array Expr) (source : Expr) : ReifyM Arithmetic
   if op == some ``HDiv.hDiv then
     unless args.size == 6 do abort (.unsupported source "malformed division")
     let a ← arithmetic coords args[4]!
+    if coords.any fun x => args[5]!.containsFVar x.fvarId! then
+      abort (.unsupported source "division by a non-constant expression is unsupported")
     -- Validate the divisor's syntax too: a closed non-polynomial expression
     -- is not accepted merely because a simplifier knows its value.
     let _ ← arithmetic #[] args[5]!
@@ -237,9 +240,17 @@ partial def arithmetic (coords : Array Expr) (source : Expr) : ReifyM Arithmetic
     return ⟨num, a.denominator * k, proof⟩
   if op == some ``OfNat.ofNat || op == some ``Int.cast || op == some ``Nat.cast ||
       op == some ``Rat.cast || op == some ``RatCast.ratCast || op == some ``OfScientific.ofScientific then
-    if e.hasFVar || e.hasMVar then
+    if e.hasFVar then
+      abort (.unsupported source
+        "a cast of a variable is unsupported: only casts of numeric literals are read")
+    if e.hasMVar then
       abort (.unsupported source "scalar casts must contain literal coefficients")
     return (← scalar e).2
+  if op == some ``Inv.inv && e.hasFVar then
+    abort (.unsupported source "inverse of a non-constant expression is unsupported")
+  if let some f := op then
+    abort (.unsupported source s!"unsupported polynomial expression: `{f}` is not a polynomial \
+      operation")
   abort (.unsupported source "unsupported polynomial expression")
 
 end Hex.RealFormula.Reify

@@ -25,7 +25,8 @@ In both modes the hypotheses of the local context that reify quantifier-free ove
 parameters are used, as with `nra`. A goal `G` under hypotheses `H` is proved as `H → G`. For
 an equivalence the hypotheses are reverted into both sides: `(H → P) ↔ (H → R)` is eliminated,
 which is equivalent to `H → (P ↔ R)` pointwise (both sides are true where `H` fails), so no
-case changes what is asked. Other hypotheses are ignored. The answer's atoms must be
+case changes what is asked. Other hypotheses are dropped, and a false verdict reached without
+them reports the goal undecided, naming each one. The answer's atoms must be
 products of projection factors; when they are not, export fails and the goal is refused.
 
 Elimination runs as compiled code (`Hex.CAD.qeRun` under `Hex.CAD.Cert.certOptions`:
@@ -103,20 +104,24 @@ private unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
 private opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
 
 /-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run,
-checked by the compiled checker before it is quoted. With `truth` the answer `ψ` is `True`. -/
-def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool) :
-    MetaM Hex.CAD.Cert.QECert := do
+checked by the compiled checker before it is quoted. With `truth` the answer `ψ` is `True`.
+A false verdict is final only when no hypothesis was dropped (`dropped`). -/
+def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool)
+    (dropped : Array Reify.Dropped) : MetaM Hex.CAD.Cert.QECert := do
+  let refute (verdict : String) : MetaM Unit := do
+    if let some msg ← Reify.undecided? "cad" m!"{verdict}" dropped then throwError msg
+    throwError "cad: {verdict}"
   let v := φ.toView
   let run ← match Hex.CAD.qeRun n v.prefix.toArray v.matrix (Hex.CAD.Cert.certOptions) with
     | .ok run => pure run
     | .error e => throwError "cad: failed: {e}"
   let answer := run.result.formula
-  if truth && answer matches .ff then throwError "cad: the goal is false"
+  if truth && answer matches .ff then refute "the goal is false"
   -- The run's free cells decide whether `ψ` is the answer, independently of the certificate.
   let cells := Hex.CAD.freeCells n run.tree (Hex.Coverings.holdsAt #[] answer)
   unless cells.all fun c => Hex.Coverings.holdsAt c.sample ψ == c.truth do
-    if truth then throwError "cad: the goal is false for some value of the parameters"
-    else throwError "cad: the stated answer disagrees with the elimination"
+    if truth then refute "the goal is false for some value of the parameters"
+    else refute "the stated answer disagrees with the elimination"
   let S : Hex.CAD.Cert.Statement :=
     { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody }
   let some cert := Hex.CAD.Cert.exportCert run.problem ψ run.tree
@@ -138,23 +143,14 @@ def soundness (n : Nat) (φ ψ : Expr) (cert : Hex.CAD.Cert.QECert) : MetaM Expr
   let checked ← kernelCheck (mkApp2 (mkConst ``Hex.CAD.Cert.checkQE) S certE)
   return mkAppN (mkConst ``HexCADTheory.checkQE_sound_prenex) #[nE, φ, ψ, certE, checked]
 
-/-- The hypotheses of the local context that reify quantifier-free over `params`. -/
-def contextHyps (params : Array Expr) : MetaM (Array Expr) := do
-  let mut hyps := #[]
-  for d in ← getLCtx do
-    if d.isImplementationDetail || d.isLet || !(← isProp d.type) then continue
-    if let .ok r ← Reify.reify (← instantiateMVars d.type) params then
-      if r.qf?.isSome then hyps := hyps.push d.toExpr
-  return hyps
-
 /-- Prove `P ↔ R` over the real parameters `params`, under the antecedents `hyps`, by
 eliminating `hyps → P` with the answer `ψE`, the quantifier-free reification of `hyps → R`
-with equivalence proof `hψ`. -/
-def proveIff (goal : MVarId) (params hyps : Array Expr) (p : Expr) (ψE hψ : Expr) :
-    MetaM Unit := do
+with equivalence proof `hψ`. The hypotheses `dropped` are unused. -/
+def proveIff (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
+    (p : Expr) (ψE hψ : Expr) : MetaM Unit := do
   let n := params.size
   let rp ← Reify.reify! p params hyps
-  let cert ← certificate (← evalPrenex n rp.formula) (← evalQF n ψE) false
+  let cert ← certificate (← evalPrenex n rp.formula) (← evalQF n ψE) false dropped
   let sound ← soundness n rp.formula ψE cert
   let ρ ← Reify.valuation params
   -- `(H → P) ↔ φ ↔ ψ ↔ (H → R)` at the valuation of the parameters, then discharge `H`
@@ -168,12 +164,13 @@ def proveIff (goal : MVarId) (params hyps : Array Expr) (p : Expr) (ψE hψ : Ex
   goal.assign proof
 
 /-- Prove `target` at every value of the real parameters `params`, under the antecedents
-`hyps`. -/
-def proveTrue (goal : MVarId) (params hyps : Array Expr) (target : Expr) : MetaM Unit := do
+`hyps`, with the hypotheses `dropped` unused. -/
+def proveTrue (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
+    (target : Expr) : MetaM Unit := do
   let n := params.size
   let r ← Reify.reify! target params hyps
   let ψE ← mkAppOptM ``QF.tt #[toExpr n]
-  let cert ← certificate (← evalPrenex n r.formula) .tt true
+  let cert ← certificate (← evalPrenex n r.formula) .tt true dropped
   let sound ← soundness n r.formula ψE cert
   let ρ ← Reify.valuation params
   let holds ← mkAppM ``Iff.mpr #[mkApp sound ρ, mkConst ``True.intro]
@@ -193,7 +190,7 @@ syntax (name := cadTac) "cad" : tactic
   goal.withContext do
     let target ← instantiateMVars (← goal.getType)
     let params ← localReals
-    let hyps ← contextHyps params
+    let (hyps, dropped) ← Reify.contextHyps params
     let qe? ← match target.iff? with
       | some (p, r) => do
         let rr ← Reify.reify! r params hyps
@@ -202,8 +199,8 @@ syntax (name := cadTac) "cad" : tactic
           | _, _ => none
       | none => pure none
     match qe? with
-    | some (p, ψE, hψ) => proveIff goal params hyps p ψE hψ
-    | none => proveTrue goal params hyps target
+    | some (p, ψE, hψ) => proveIff goal params hyps dropped p ψE hψ
+    | none => proveTrue goal params hyps dropped target
   replaceMainGoal []
 
 end Hex.CAD.Tactic
