@@ -161,12 +161,20 @@ Collins' otherwise, and exports the certificate from the run's
 decomposition (`qeRun`); a McCallum run whose certificate fails to export
 or check is rerun under Collins'. The checker refuses `.lazard`.
 
-**Soundness** (`HexCADTheory/Cert.lean`). `checkQE_sound`: if
-`S.operator = .collins` and `checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
+**Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`).
+`checkQE_sound`: if `checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
 `Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x`, where `Holds` folds
 the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
-`φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`. The
-proof reuses the per-level glue of refutation soundness.
+`φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`, under
+Collins' operator, the form the `cad` tactic replays (`HexCADTheory.Tactic`
+does not import the McCallum proof); `checkQE_formula` takes any operator. The
+proof reuses the per-level glue of refutation soundness. The induction
+(`checkQE_sound_of`) is generic in the operator: a `LevelSound op Good` gives
+a path invariant `Good`, implying `PathGood` and holding on the empty path,
+that a checked projection carries from a path to each valid child, together
+with delineations of the subfamilies the operator admits. Collins' operator
+is sound with `PathGood` (`levelSound_collins`), McCallum's with `McGood`
+(`levelSound_mcCallum`).
 
 **Determinant budget.** The kernel replays each level's Collins projection
 through Laplace determinants of Sylvester matrices, whose cost grows
@@ -241,9 +249,8 @@ In dependency order:
   coordinate (`Fin.tail`) where Hex appends the last, so the statement is
   about the image of the cells under coordinate reversal.
 - **T8. McCallum soundness.** `checkQE_sound` for `Statement.operator =
-  .mcCallum`, by the argument of "Certifying McCallum answers" below. Until
-  it is proved, `checkQE_sound` assumes Collins' operator and the `cad`
-  tactic certifies under Collins' only.
+  .mcCallum` (`levelSound_mcCallum`), by the argument of "Certifying
+  McCallum answers" below. The `cad` tactic certifies under Collins' only.
 - **T9. Lazard soundness.** The same for `.lazard`, by the argument of
   "Certifying Lazard answers" below.
 
@@ -336,8 +343,10 @@ argument is unchanged.
   so a noncanonical term list cannot fake a degree or a coefficient
   (`mcProjection`). That coefficient
   makes the member primitive over `ℝ[base]`, so a nonzero discriminant gives
-  squarefree and a nonzero resultant gives relatively prime (Gauss's lemma
-  over a UFD of characteristic zero; new glue lemmas). It also makes no
+  squarefree and a nonzero resultant gives relatively prime: over the
+  fraction field the polynomials are coprime, and constant divisors of a
+  primitive polynomial are units (`HexResultantTheory/Primitive.lean`, no
+  unique factorization needed). It also makes no
   fibre nullified at any base point, which is `hfiber`, with no sample sign
   witnesses. A member with no constant coefficient makes the run fall back
   to Collins. A general primitivity and non-nullification certificate is
@@ -354,10 +363,13 @@ argument is unchanged.
   sign. Degrees are those of the denoted polynomials.
 - **Replay cost.** Each discriminant resultant `Res(f, f′)` and pairwise
   resultant is computed once and serves both the basis check
-  (`Res(f, f′) ≠ 0`) and the projection witness. The first level, over the
-  empty prefix, uses Tau Ceti's univariate order-invariance result
-  (`Finset.exists_isSemialgebraicStack_orderAt_eq`) and
-  needs no basis determinants.
+  (`Res(f, f′) ≠ 0`) and the projection witness. The basis checks apply at
+  every level, including the first, over `ℝ⁰`, where the base is a point
+  (a 0-dimensional analytic submanifold) and the projection members are
+  integer constants; one lifting theorem then serves every level. The
+  producer does not project the first level, so a first-level family that
+  is not a squarefree basis is found at export and the run falls back to
+  Collins'.
 
 ### Certifying Lazard answers
 

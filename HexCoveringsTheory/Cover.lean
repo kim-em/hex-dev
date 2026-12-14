@@ -273,14 +273,32 @@ theorem ChildCheck.core {path : Cert.Path} {k : ℕ} {fam : List KPoly}
   simp only [ChildCheck, ChildCore, Bool.and_eq_true] at h ⊢
   exact ⟨by tauto, sampleIn_of_memPath hpc (by tauto)⟩
 
+/-- Under Collins' operator, a sign-invariant projection delineates every subfamily. -/
+theorem nonempty_subDelineation (hgood : PathGood path k)
+    (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
+    (members : List ℕ) (hne : Nonempty (pathSet path k)) :
+    Nonempty (Delineation (subBase fam members (pathSet path k))) :=
+  nonempty_delineation hgood.conn hfam hproj (· ∈ members)
+
+/-- Under Collins' operator, a sign-invariant projection delineates the family. -/
+theorem nonempty_famDelineation (hgood : PathGood path k)
+    (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
+    (hne : Nonempty (pathSet path k)) :
+    Nonempty (Delineation (onBase fam (pathSet path k))) := by
+  simpa using nonempty_delineation hgood.conn hfam hproj fun _ ↦ True
+
 /-- **A checked child cell.** The checks common to every child of a covering over a good path
 make its cell valid for its subfamily, which is delineated over the path's set, and place the
 child's point in the extended path. -/
-theorem child_valid (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
-      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
+theorem child_valid (hgood : PathGood path k) {members : List ℕ}
+    (hsub : Nonempty (pathSet path k) →
+      Nonempty (Delineation (subBase fam members (pathSet path k))))
     (D : Delineation (onBase fam (pathSet path k))) {pts : List (Cert.Boundary × Cert.Counts)}
-    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell} {members : List ℕ}
+    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell}
     {point : Cert.Point} {cs : Cert.Counts} (hpc : point.counts = some cs)
     (h : ChildCore k fam pts cell members point cs) (hin : SampleIn path point.sample) :
     (∀ g ∈ cell.bounds, g ∈ members) ∧
@@ -298,7 +316,7 @@ theorem child_valid (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f
   have hpath : InPath path y := hin I θ hI hθ
   have hx := bx_mem hgood.length (by omega) hpath
   have : Nonempty (pathSet path k) := ⟨⟨_, hx⟩⟩
-  refine ⟨hbounds, ⟨⟨_, hx⟩, nonempty_delineation hgood.conn hfam hproj (· ∈ members),
+  refine ⟨hbounds, ⟨⟨_, hx⟩, hsub this,
     checkSector_valid D hpts hs hylen hx hbounds hcm hsec⟩, I, θ, hI, hθ, hcs, hlen, ?_⟩
   rw [inPath_append, hgood.length]
   exact ⟨hpath, by simpa using hs.mem hcm⟩
@@ -306,31 +324,32 @@ theorem child_valid (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f
 /-- **A child.** The checks common to every child of a covering over a good path make the
 extended path good and place the child's point in it. -/
 theorem child_good (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
-      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
+    {members : List ℕ}
+    (hsub : Nonempty (pathSet path k) →
+      Nonempty (Delineation (subBase fam members (pathSet path k))))
     (D : Delineation (onBase fam (pathSet path k))) {pts : List (Cert.Boundary × Cert.Counts)}
-    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell} {members : List ℕ}
+    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell}
     {point : Cert.Point} {cs : Cert.Counts} (hpc : point.counts = some cs)
     (h : ChildCore k fam pts cell members point cs) (hin : SampleIn path point.sample) :
     PathGood (path ++ [⟨cell, fam, members⟩]) (k + 1) ∧
       ∃ I θ, point.sample.interval? = some I ∧ rootsOf point.sample I = {θ} ∧
         (∀ c ∈ point.sample.coords, 0 < c.2) ∧ point.sample.coords.length = k + 1 ∧
         InPath (path ++ [⟨cell, fam, members⟩]) (samplePoint point.sample.coords θ) := by
-  obtain ⟨hbounds, ⟨x₀, ⟨Dsub⟩, hvalid⟩, hpt⟩ := child_valid hgood hfam hproj D hpts hpc h hin
+  obtain ⟨hbounds, ⟨x₀, ⟨Dsub⟩, hvalid⟩, hpt⟩ := child_valid hgood hsub D hpts hpc h hin
   exact ⟨hgood.snoc hfam hbounds Dsub hvalid, hpt⟩
 
 /-- **Nonempty children.** A checked child cell over a good path meets the fibre over every
 point of the path's set. -/
-theorem child_nonempty (hgood : PathGood path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
-      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
+theorem child_nonempty (hgood : PathGood path k) {members : List ℕ}
+    (hsub : Nonempty (pathSet path k) →
+      Nonempty (Delineation (subBase fam members (pathSet path k))))
     (D : Delineation (onBase fam (pathSet path k))) {pts : List (Cert.Boundary × Cert.Counts)}
-    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell} {members : List ℕ}
+    (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i) {cell : Cert.Cell}
     {point : Cert.Point} {cs : Cert.Counts} (hpc : point.counts = some cs)
     (h : ChildCore k fam pts cell members point cs) (hin : SampleIn path point.sample)
     {z : List ℝ} (hz : z.length = k) (hzp : InPath path z) :
     ∃ t, InPath (path ++ [⟨cell, fam, members⟩]) (z ++ [t]) := by
-  obtain ⟨hbounds, ⟨x₀, ⟨Dsub⟩, hvalid⟩, -⟩ := child_valid hgood hfam hproj D hpts hpc h hin
+  obtain ⟨hbounds, ⟨x₀, ⟨Dsub⟩, hvalid⟩, -⟩ := child_valid hgood hsub D hpts hpc h hin
   have hxz := bx_mem hgood.length hz.ge hzp
   obtain ⟨t, ht⟩ := (cell.toCell.isStackCell Dsub hvalid).exists_mem Dsub ⟨bx k z, hxz⟩
   refine ⟨t, ?_⟩
@@ -382,7 +401,8 @@ theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
       rw [Bool.and_eq_true] at h
       obtain ⟨hc, hconf⟩ := h
       replace hc := ChildCheck.core hpc hc
-      obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hc.1 hc.2
+      obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam
+        (nonempty_subDelineation hgood hfam hproj members) D hpts hpc hc.1 hc.2
       set y := samplePoint point.sample.coords θ
       have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
       have hpt := take_ofFn_getD hkn hylen
@@ -402,7 +422,8 @@ theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
       rw [Bool.and_eq_true] at h
       obtain ⟨hc, hsplit⟩ := h
       replace hc := ChildCheck.core hpc hc
-      obtain ⟨hgood', -⟩ := child_good hgood hfam hproj D hpts hpc hc.1 hc.2
+      obtain ⟨hgood', -⟩ := child_good hgood hfam
+        (nonempty_subDelineation hgood hfam hproj members) D hpts hpc hc.1 hc.2
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hsplit
       exact ih _ _ cover hgood' (by omega) hsplit.2 ρ hρ
 
@@ -456,9 +477,7 @@ theorem idxOK_of_check {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood : 
 /-- **Coverage.** A checked chain over a good path, with every chain cell assigned to a cell
 containing it, covers the cylinder: every point over the path lies in an assigned cell. -/
 theorem exists_assigned {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood : PathGood path k)
-    (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-    (hproj : ∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
-      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k))
+    (hD : Nonempty (pathSet path k) → Nonempty (Delineation (onBase fam (pathSet path k))))
     {chain : List Cert.Boundary} {pts : List (Cert.Boundary × Cert.Counts)}
     (hmapM : chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts)
     (hok : ∀ p ∈ pts, ChainOK path k fam p)
@@ -473,10 +492,7 @@ theorem exists_assigned {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood :
     ∃ child ∈ children, ∀ members, InPath (path ++ [⟨cellOf child, fam, members⟩]) y := by
   set x : Fin k → ℝ := bx k y
   have hx : x ∈ pathSet path k := bx_mem hgood.length hy.le hρ
-  have : Nonempty (pathSet path k) := ⟨⟨x, hx⟩⟩
-  obtain ⟨D⟩ : Nonempty (Delineation (onBase fam (pathSet path k))) := by
-    have := nonempty_delineation hgood.conn hfam hproj fun _ ↦ True
-    simpa using this
+  obtain ⟨D⟩ := hD ⟨⟨x, hx⟩⟩
   have hidx := idxOK_of_check hgood D hmapM hok
   obtain ⟨ιs, hrel⟩ := exists_forall₂ hidx
   have hlenι := hrel.length_eq
@@ -538,17 +554,15 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
   obtain ⟨⟨⟨⟨hptsc, hpairs⟩, hchildren⟩, hassignlen⟩, hassign⟩ := hm
   have hk : k < (List.ofFn ρ).length := by simp; omega
   have hok := chainOK_of_check hmapM hptsc
-  obtain ⟨child, hmem, hin⟩ := exists_assigned hgood hfam hproj hmapM hok hpairs
+  obtain ⟨child, hmem, hin⟩ := exists_assigned hgood (nonempty_famDelineation hgood hfam hproj)
+    hmapM hok hpairs
     (fun c : Cert.Node ↦ c.head.1) hassignlen (fun c i hci ↦ by
       have := List.all_eq_true.1 hassign _ hci
       simp only at this
       split at this
       · exact ⟨_, ‹_›, this⟩
       · contradiction) hk hρ
-  have : Nonempty (pathSet path k) := ⟨⟨_, bx_mem hgood.length hk.le hρ⟩⟩
-  obtain ⟨D⟩ : Nonempty (Delineation (onBase fam (pathSet path k))) := by
-    have := nonempty_delineation hgood.conn hfam hproj fun _ ↦ True
-    simpa using this
+  obtain ⟨D⟩ := nonempty_famDelineation hgood hfam hproj ⟨⟨_, bx_mem hgood.length hk.le hρ⟩⟩
   exact ih path k fam pts child hgood hkn hfam hproj D (idxOK_of_check hgood D hmapM hok)
     (List.all_eq_true.1 hchildren child hmem) ρ (hin _)
 
