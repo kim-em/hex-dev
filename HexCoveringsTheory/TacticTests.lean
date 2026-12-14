@@ -55,6 +55,25 @@ example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by nra
 
+-- The cell budget is an option: too small a budget declines, a larger one proves.
+/-- error: nra: failed: cell budget exhausted -/
+#guard_msgs in
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra (cells := 1)
+
+/-- error: nra: failed: cell budget exhausted -/
+#guard_msgs in
+example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by
+  nra (cells := 1)
+
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra (cells := 20000)
+
+-- Front ends call the entry point with their own budget, and may retry a goal it failed on.
+example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
+  run_tac do
+    let goal ← Lean.Elab.Tactic.getMainGoal
+    try Hex.Coverings.Tactic.nra goal { cells := 1 } catch _ => pure ()
+    Hex.Coverings.Tactic.nra goal { cells := 20000 }
+
 -- The model is the irrational root of a quintic; the atom's sign there is computed in the
 -- root's number field.
 example : ∃ x : ℝ, x ^ 5 - x - 1 = 0 := by nra
