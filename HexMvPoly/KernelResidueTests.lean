@@ -193,7 +193,7 @@ example : Kernel.denoteMod 1 (cmp := Hex.Mono.lex) (n := 2) (Kernel.oneMod 1 2) 
   Kernel.denoteMod_oneMod 1
 end Trivial
 
-/-- info: 'Hex.MvPoly.KernelResidueTests.certificate' depends on axioms: [propext] -/
+/-- info: 'Hex.MvPoly.KernelResidueTests.certificate' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms certificate
 

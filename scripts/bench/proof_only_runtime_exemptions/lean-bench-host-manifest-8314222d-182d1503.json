@@ -1,0 +1,6 @@
+{
+  "path": "lake-manifest.json",
+  "baseline_blob": "8314222dbca13267c93e08b2d803fa6e5507f6f2",
+  "current_blob": "182d15035efd36ba8ee5f4acaa784f26e882cd18",
+  "reason": "The v4.37.0-rc2 lockfile advances only lean-bench, to the commit adding the LEAN_BENCH_HOST host-label override (main's #11231 merged into the toolchain bump). Every other dependency keeps its revision. The exact import closure of HexBench.FactorService contains no LeanBench module, and lean-bench declares no extern_lib, so the measured factorization binary is unchanged."
+}

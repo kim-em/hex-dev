@@ -269,7 +269,7 @@ instance algebra : Algebra K (RationalFn K) := constantHom.toAlgebra
 
 /-- The same canonical correspondence as a coefficient-algebra equivalence. -/
 def algEquiv : RationalFn K ≃ₐ[K] RatFunc K :=
-  { equiv with commutes' := toRatFunc_C }
+  AlgEquiv.ofCommutes equiv toRatFunc_C
 
 /-- Interpretation preserves negation. -/
 @[simp] theorem toRatFunc_neg (f : RationalFn K) : toRatFunc (-f) = -toRatFunc f := equiv.map_neg f

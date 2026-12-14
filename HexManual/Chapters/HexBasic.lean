@@ -97,12 +97,11 @@ checkable: it sits in a *separate* module from the definitions it exercises,
 because a same-module test passes whether or not the workaround is present and
 so proves nothing.
 
-`HexBasic` also supplies an entrywise vector update with the pointwise read
-law its callers reason with.
+Lean core's {name}`Vector.modify` updates one entry in place when the vector is
+uniquely owned. `HexBasic` adds the read laws for folds of such updates, which
+in-place row scatters reason with.
 
-{docstring Vector.modify}
-
-{docstring Vector.getElem_modify}
+{docstring Vector.getElem_finFoldl_modify}
 
 # Ordered-map traversal and merging
 %%%

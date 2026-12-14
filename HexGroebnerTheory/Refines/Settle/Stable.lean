@@ -309,6 +309,6 @@ info: 'HexGroebnerTheory.Refines.Settle.Stable.forIn_range' depends on axioms: [
 -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.Stable.forIn_range
 /--
-info: 'HexGroebnerTheory.Refines.Settle.Stable.allocate' depends on axioms: [propext, Quot.sound]
+info: 'HexGroebnerTheory.Refines.Settle.Stable.allocate' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Settle.Stable.allocate

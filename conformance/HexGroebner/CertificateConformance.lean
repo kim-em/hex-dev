@@ -66,7 +66,7 @@ theorem ordered_leading : Certificate.leading .grevlex target = some ([0, 2], 1)
 theorem accepted : checkDerivation context generators target witness = true := by
   decide +kernel
 
-/-- info: 'Hex.Groebner.CertificateConformance.accepted' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.Groebner.CertificateConformance.accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms accepted
 
 -- Nonmonic leading coefficients must be crossed, even though production bases

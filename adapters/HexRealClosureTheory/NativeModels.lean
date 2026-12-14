@@ -80,7 +80,7 @@ def NativeChain.models (native : NativeChain) (following : Expr)
     #[none, some packedBase, some following]
   let carrier ← mkAppM ``BaseContext.PackedContext.Reference.Carrier #[reference]
   diagnostic "models: reduce original context"
-  let packed ← withTransparency .all (whnf native.context)
+  let packed ← whnfDecided native.context
   diagnostic "models: original context reduced"
   unless packed.getAppFn.isConstOf ``Tower.Context.pack do
     throwError "native models require the retained packed context"
@@ -105,7 +105,7 @@ where
     let remaining + 1 := remaining |
       throwError "native model construction exhausted its depth bound"
     diagnostic s!"models: inspect prefix, fuel {remaining}"
-    let constructor ← withTransparency .all (whnf chain)
+    let constructor ← whnfDecided chain
     let context ← mkAppM ``Tower.Context.pack #[chain]
     diagnostic "models: build expected type"
     let expected ← mkAppOptM ``Tower.Model #[none, some context, some carrier, none, none]

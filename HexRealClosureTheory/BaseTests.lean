@@ -81,8 +81,8 @@ example : ((providerModel.staged 2).restrict?
   simp only [PackedContext.extend_signature, RealPrefix.finish_signature]
   constructor
   · have keys : rationalModel.context.keys = [] := by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational]
     rw [keys]
     exact List.nil_sublist _
   · decide
@@ -90,8 +90,8 @@ example : ((providerModel.staged 2).restrict?
 example : providerModel.context.keys = [key 1] := by
   exact (RealPrefix.Model.register_keys rationalModel (key 1) (present 1) (liouvilleNumber 2)
     providerContained providerWidth providerTranscendence).trans (by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys,
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational,
         List.nil_append])
 
 private theorem cast_source (F G : Lean.Grind.Field Rat) (h : F = G)

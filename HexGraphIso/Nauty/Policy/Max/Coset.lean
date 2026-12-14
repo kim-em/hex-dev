@@ -93,7 +93,9 @@ theorem Parent.orbit_cover {G : Colored n k} {ctx : Ctx n} {tcLevel : Nat}
     (by have := h.node.depth; omega : p.loop.node.level + 1 + (n - p.loop.node.level) ≤ n + 1) tcLevel
   have hc := h.earlier (wordPerm n w)[p.chosen]! hm (by rw [(hmap p.chosen hchosen).trans hend]; exact hlt)
 
-  rw [p.key h, Loop.key, hk]
+  rw [p.key h, Loop.key]
+  dsimp only
+  rw [hk]
   exact hc.grow hg
 
 /-- The actual coset-index exit covers the interrupted first-ancestor

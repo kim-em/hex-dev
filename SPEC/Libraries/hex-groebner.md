@@ -398,7 +398,9 @@ the route only when they preserve that contract.
 A handover policy may stop the signature route and run plain F4 from the
 indexed generators when measured work shows that signatures do not pay off,
 for example a low proportion of zero reductions among new rows, most new
-leading monomials divisible by older ones, or sharp growth of matrix work.
+leading monomials divisible by older ones, or sharp growth of matrix work. It
+may also hand over before the first round on documented features of the
+indexed generators.
 The route and handover policy are explicit computation options, fixed when
 the computation starts; any default is a documented rule on the order and
 field. The policy is deterministic and its thresholds are documented. A

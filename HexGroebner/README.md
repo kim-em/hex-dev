@@ -1333,6 +1333,38 @@ Two points differ from msolve:
   `scripts/ci/check_groebner_handover.py` checks that it does not fire on the
   held-out kat16 and kat17, where msolve hands over on `work`.
 
+Before the first round, `Signature.F4.direct` hands the reduced row echelon
+generators to plain F4 without building labelled state, with handover round 0:
+
+| reason | test |
+|---|---|
+| `binomial` | every generator has at most two terms |
+| `coprime` | the generators' leading monomials are pairwise coprime |
+
+In a binomial ideal every S-polynomial of two binomials, and every
+cancellation of a term of a binomial by a multiple of another, is again a
+binomial, so plain F4's rows stay narrow and its zero reductions are cheap;
+the `binomial` test is a performance heuristic on that ground, not a claim
+that signature criteria save nothing. Generators with pairwise coprime leading
+monomials already form a Gröbner basis, and plain F4's product criterion
+discards every pair. Neither test has a threshold. msolve 037477e3 has no
+binomial or coprime test before its first round. On the corpus at `-g 2 -t 1`,
+msolve hands over in its first two rounds on triangular8, triangular10 and
+positive-dimensional 9 to 11; it completes triangular6 and positive-dimensional
+6 to 8 in signature mode, and sparse-structured in signature mode without a
+round.
+
+Carrying labelled elements into plain F4 at a handover did not pay in a
+measured experiment. Plain F4 was started from the reduced input together with
+the labelled elements committed before the round that triggered the handover,
+either appended as they are or brought to reduced row echelon form with the
+input. On cyclic7 (handover at round 11), plain F4 still ran all of its rounds,
+with 91199 or 90313 pairs against 89712 and 2122 or 2136 zero reductions
+against 2064, in 1.00 or 1.03 times the time; on reimer6 and eco11 the times
+were within 2%. The carried elements turn pairs plain F4 must still form into
+zero reductions rather than removing them, because plain F4's pair coverage
+does not use signatures.
+
 `Statistics.signature.handover` and `handoverRound` record the reason and the
 committed labelled round that ended the phase.
 
@@ -1410,7 +1442,7 @@ preprocessing.
 `lake build hexgroebner_compute hexgroebner_compute_full` builds a JSON driver from
 `bench/HexGroebner/Driver` and an otherwise identical full-initialization reference.
 The default uses the SDK's internal `libinitialize_minimal` archive only on the
-pinned compiler revision `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`, when present.
+pinned compiler revision `97c12b4b3a30da846df0acb6ea9bedffa21428ea`, when present.
 Other compiler revisions or missing archives use ordinary initialization, which
 links all of libLean into the driver and costs tens of milliseconds of startup.
 CI checks the actual linked initializer as well as complete output agreement,
