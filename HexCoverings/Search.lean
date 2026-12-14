@@ -300,7 +300,9 @@ def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
   { cell := cellAround s bnd x, sample := x, boundary := bnd, lower := low }
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
-`x_k` is false. Factors of lower level stay in the cell's lower set. -/
+`x_k` is false. Factors of lower level stay in the cell's lower set. The
+factors of each conjunct divide its atom, as `prepare` supplies them, so the
+atom vanishes on every section. -/
 def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
   atoms.flatMap fun a =>
     if a.level != s.size + 1 then [] else
@@ -311,10 +313,12 @@ def atomConflicts (s : Array RAN) (atoms : List (Conjunct n)) : List (Tree n) :=
     let sectors := (List.range (es.size + 1)).map fun i =>
       let lo := if i = 0 then none else es[i-1]?
       let hi := es[i]?
-      (Cell.sector lo hi, ratBetween lo hi)
-    let sections := es.toList.map fun r => (Cell.section r, r)
-    (sectors ++ sections).filterMap fun (c, x) =>
-      if a.cmp.holds (Sample.sign (s.push x) a.p) then none
+      let x := ratBetween lo hi
+      (Cell.sector lo hi, x, Sample.sign (s.push x) a.p)
+    -- A section is a root of a factor of the atom, so the atom vanishes there.
+    let sections := es.toList.map fun r => (Cell.section r, r, (0 : Int))
+    (sectors ++ sections).filterMap fun (c, x, sign) =>
+      if a.cmp.holds sign then none
       else some (.conflict { cell := c, sample := x, boundary := bnd, lower := low })
 
 /-- Mutable search counters. -/
