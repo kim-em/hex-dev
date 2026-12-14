@@ -407,64 +407,6 @@ def produce (f g : DensePoly (Poly k)) : Cert :=
 
 end Producer
 
-/-! # Resultants with optional certificates -/
-
-section Resultant
-
-variable {k : Nat}
-
-/-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix. -/
-def laplace (f g : DensePoly (Poly k)) : KPoly :=
-  MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
-
-/-- Equality of lists of kernel lists. -/
-def eqLists : List KPoly → List KPoly → Bool
-  | [], [] => true
-  | a :: as, b :: bs => MvPoly.Kernel.beq a b && eqLists as bs
-  | _, _ => false
-
-/-- A chain certificate for `Res(f, g)` with the coefficient lists of `f` and `g`. The kernel
-compares the lists with the inputs' once and checks the certificate on the literal lists: it
-evaluates lazily, so a certificate read against the computed coefficients would recompute them
-at every use. -/
-structure Witness where
-  f : List KPoly
-  g : List KPoly
-  cert : Cert
-  deriving Repr, Inhabited
-
-/-- `Res(f, g)` from the witness `w`, its certificate read for the inputs in order of decreasing
-degree, or `none` when the lists are not the inputs' or `check` rejects the certificate.
-Reading it for `(g, f)` contributes the sign `(-1)^(deg f · deg g)`. -/
-def checkFor (w : Witness) (f g : DensePoly (Poly k)) : Option KPoly :=
-  if !(eqLists (coeffLists f) w.f && eqLists (coeffLists g) w.g) then none
-  else if w.g.length ≤ w.f.length then check k w.f w.g w.cert
-  else (check k w.g w.f w.cert).map fun r =>
-    if (w.f.length - 1) * (w.g.length - 1) % 2 == 0 then r else MvPoly.Kernel.neg r
-
-/-- `Res(f, g)` as a kernel list, from a chain certificate when one is given and `check` accepts
-it (`checkFor`), and otherwise by the Laplace determinant (`laplace`). The value is
-`laplace f g` in every case (`resultant_eq`), so the certificate only chooses how it is
-computed. -/
-def resultant : Option Witness → DensePoly (Poly k) → DensePoly (Poly k) → KPoly
-  | none, f, g => laplace f g
-  | some w, f, g =>
-    match checkFor w f g with
-    | some r => r
-    | none => laplace f g
-
-/-- A certificate for `Res(f, g)` that `check` accepts, with the resultant it gives, or `none`
-with the Laplace resultant when `produce`'s certificate is rejected (a constant input, or
-exponents beyond the packing bounds). -/
-def certify (f g : DensePoly (Poly k)) : Option Witness × KPoly :=
-  let w : Witness := ⟨coeffLists f, coeffLists g,
-    if g.size ≤ f.size then produce f g else produce g f⟩
-  match checkFor w f g with
-  | some r => (some w, r)
-  | none => (none, laplace f g)
-
-end Resultant
-
 /-! # Examples -/
 
 section Examples

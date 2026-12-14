@@ -9,6 +9,8 @@ module
 public import HexCoverings.Basic
 public import HexCoverings.Projection
 public import HexCoverings.Chain
+public import HexCoverings.Kron
+public import HexCoverings.Resultant
 public import HexCoverings.Lifting
 public import HexCoverings.McCallum
 public import HexCoverings.Search

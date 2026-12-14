@@ -8,6 +8,8 @@ module
 public import HexCoveringsTheory.RootIndex
 public import HexCoveringsTheory.Cell
 public import HexCoveringsTheory.Chain
+public import HexCoveringsTheory.Kron
+public import HexCoveringsTheory.Resultant
 public import HexCoveringsTheory.Coordinates
 public import HexCoveringsTheory.Ambient
 public import HexCoveringsTheory.Model

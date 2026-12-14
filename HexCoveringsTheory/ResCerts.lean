@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoverings.McCallum
-public import HexCoveringsTheory.Chain
+public import HexCoveringsTheory.Resultant
 
 /-!
 The chain certificates of McCallum's and Lazard's projections (`Hex.CAD.Cert.ResCerts`) do not

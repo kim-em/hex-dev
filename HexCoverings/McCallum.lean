@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 module
 
-public import HexCoverings.Chain
+public import HexCoverings.Resultant
 public import HexCoverings.Refute
 
 @[expose] public section

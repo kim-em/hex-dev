@@ -546,6 +546,37 @@ instance's level-7 family (8 base variables):
 | 4 × 4, 3200-term resultant | 450 s | 142 s |
 | 8 × 8, 1085-term resultant | not run (Bareiss over 40 min) | 423 s |
 
+The same certificates are also checked at an integer point (`HexCoverings.Kron`,
+soundness `Kron.check_start`): the listed variables map to `2^(W · b₀ ⋯ b_{j-1})`, with
+mixed radices `bⱼ` above every degree the identities reach, and the others to `1`. Each
+coefficient becomes one integer, the pseudo-remainder is computed over `ℤ` by the same
+`premWith`, and each identity is a list of integer equalities, one GMP operation per
+coefficient product. The checker bounds the degree and `ℓ¹` norm of both sides of every
+identity from those of the listed polynomials (`‖prem(a, b)‖ ≤ ‖a‖ (‖lc b‖ + ‖b‖)^(δ+1)`)
+and refuses unless they fit the radices and `2^(W-1)` (balanced digits), so an integer
+identity is a polynomial identity. Both checkers establish the same `Start`, from which
+`start_psc` reads the resultant. `Chain.certify` chooses the representation, which never
+changes the value or makes a check fail: at a point when the integers have at most `2^32`
+bits (`Kron.maxBits`, also enforced by the checker) and at most `2048` bits per unit of
+`Σ t²` over the chain's coefficients (`t` their numbers of terms, a measure of the packed
+monomial products), otherwise packed, and packed or Laplace when the point rejects.
+
+Kernel replay of both representations on resultants from the same instance, pinned to one
+CPU of the shared host, each pair run point–packed then packed–point:
+
+| resultant terms (variables) | bits | bits / `Σ t²` | packed | integer point |
+|---|---|---|---|---|
+| 149 (4) | 5.5e5 | 23 | 1.54, 1.32 s | 0.39, 0.39 s |
+| 121 (4) | 6.2e5 | 38 | 1.57, 1.45 s | 0.47, 0.34 s |
+| 86 (4) | 5.9e5 | 67 | 1.28, 1.26 s | 0.28, 0.27 s |
+| 133 (6) | 1.2e6 | 68 | 0.56, 0.51 s | 0.43, 0.41 s |
+| 605 (6) | 1.6e8 | 436 | 11.3, 11.8 s | 6.6, 6.3 s |
+
+One trial each at a point on the larger pairs, against earlier packed trials: 655 terms
+(four variables), 2.7e7 bits: 4.6 s (packed 173 s and 221 s); 1085 terms, 2.8e7 bits:
+10.8 s (packed 460 s); 1085 terms (second pair), 1.9e7 bits: 10.0 s (packed 259 s); 3200
+terms (six variables), 1.0e8 bits: 88 s (packed 145 s).
+
 McCallum's and Lazard's projections of a family (`mcProjection`,
 `lzProjection`, with the primitivity check `primIn` and the chain certificates
 of their resultants, `ResCerts`) are in `HexCoverings.McCallum`, and McCallum's
