@@ -208,8 +208,9 @@ def unitRemainderCert? {n : Nat} {R : Type u}
 
 /-- Offer an arbitrary nonzero polynomial candidate to the full multivariate
 checker.  Exact division builds cofactors; a unit difference or unit remainder
-gives a direct Bézout witness, and all other pairs use route 4.  No producer
-may bypass this function's final replay. -/
+gives a direct Bézout witness, and all other pairs use route 4.  Every
+producer's candidate reaches a caller only through `checkGcd`, here or in
+`intCheckedCandidate?`. -/
 def checkedCandidate? {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]
@@ -542,6 +543,85 @@ def intFastProposal {n : Nat}
     (cfg : GcdConfig) (f h : MvPoly n Int cmp) : GcdProposal n Int cmp :=
   let run := intTryCoprimeCert? cfg.brownPrimeFuel cfg.rand f h
   ⟨run.1, run.2⟩
+
+/-- The word-sized prime of the integer coprimality test. -/
+def coprimePrime : Option ZMod64.Prime :=
+  wordPrimes.head?
+
+/-- An unchecked route-1 coprimality witness at `coprimePrime`. The caller's
+`checkGcd` is its only replay. -/
+def wordCoprime? {n : Nat} {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    Option (CoprimeCert n Int cmp) :=
+  match coprimePrime with
+  | none => none
+  | some P => ((coprimeOps (R := Int) n).tryAt cmp P (intCoeffHom P) false
+      (Rand.ofSeed 0) f h).1.toOption
+
+/-- Offer one coprimality witness for given cofactors to the checker. -/
+def gateCert {n : Nat} {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp] (f h g cofL cofR : MvPoly n Int cmp)
+    (coprime : CoprimeCert n Int cmp) : Option (GcdCert n Int cmp) :=
+  let cert := GcdCert.mk g cofL cofR coprime
+  if checkGcd f h cert then some cert else none
+
+theorem gateCert_checks {n : Nat} {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp] {f h g cofL cofR : MvPoly n Int cmp}
+    {coprime : CoprimeCert n Int cmp} {cert : GcdCert n Int cmp}
+    (hcert : gateCert f h g cofL cofR coprime = some cert) :
+    checkGcd f h cert = true :=
+  checkGcd_of_gate hcert
+
+/-- `checkedCandidate?` over the integers.  Before the PRS certificate, the
+cofactors' coprimality witness is tried as a route-1 image certificate at
+`coprimePrime`: on the cofactors of a large gcd PRS can cost more than the
+gcd itself.  `checkGcd` remains the acceptance gate, and a word witness the
+checker rejects falls back to PRS. -/
+def intCheckedCandidate? {n : Nat} {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp] (f h candidate : MvPoly n Int cmp) :
+    Option (GcdCert n Int cmp) :=
+  if candidate == 0 then none
+  else
+    let normalized := polyNormalize candidate
+    match divExact? f normalized, divExact? h normalized with
+    | some cofL, some cofR =>
+        let direct := match unitDiffCert? cofL cofR with
+          | some cert => some cert
+          | none => unitRemainderCert? cofL cofR
+        match direct with
+        | some coprime => gateCert f h normalized cofL cofR coprime
+        | none =>
+            ((wordCoprime? cofL cofR).bind (gateCert f h normalized cofL cofR)).orElse
+              fun _ => gateCert f h normalized cofL cofR (prsCert cofL cofR).coprime
+    | _, _ => none
+
+/-- Every candidate returned by `intCheckedCandidate?` has passed the
+complete multivariate certificate checker. -/
+theorem intCheckedCandidate?_checks {n : Nat}
+    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
+    {f h candidate : MvPoly n Int cmp} {cert : GcdCert n Int cmp}
+    (hcert : intCheckedCandidate? f h candidate = some cert) :
+    checkGcd f h cert = true := by
+  unfold intCheckedCandidate? at hcert
+  split at hcert
+  · contradiction
+  · dsimp only at hcert
+    split at hcert
+    · split at hcert
+      · exact gateCert_checks hcert
+      · rename_i cofL cofR _ _ _ _
+        generalize hw : (wordCoprime? cofL cofR).bind
+          (gateCert f h (polyNormalize candidate) cofL cofR) = w at hcert
+        cases w with
+        | none =>
+            simp only [Option.orElse] at hcert
+            exact gateCert_checks hcert
+        | some c =>
+            simp only [Option.orElse, Option.some.injEq] at hcert
+            subst hcert
+            obtain ⟨c', _, hc'⟩ := Option.bind_eq_some_iff.mp hw
+            exact gateCert_checks hc'
+    · contradiction
 
 /-! # Concrete finite-field coefficient homomorphisms -/
 

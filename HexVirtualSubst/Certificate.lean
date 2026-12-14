@@ -233,6 +233,102 @@ def decideCert (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
 
 end Kernel
 
+/-- `signEquiv`, running `tick` before each row of the sign table. -/
+def signEquivM {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Formula) (maxRows : Nat) :
+    m Bool :=
+  let ps := dedup (Formula.polys φ ++ Formula.polys ψ)
+  if decide (3 ^ ps.length ≤ maxRows) then
+    (signVectors ps.length).allM fun v => do
+      tick
+      pure (signEval (signOf ps v) φ == signEval (signOf ps v) ψ)
+  else pure false
+
+theorem signEquivM_id (φ ψ : Formula) (maxRows : Nat) :
+    Id.run (signEquivM (pure ()) φ ψ maxRows) = signEquiv φ ψ maxRows := by
+  unfold signEquivM signEquiv
+  simp only [pure_bind, List.allM_pure]
+  split
+  · simp_all
+  · simp_all only [Bool.false_and]
+    rfl
+
+/-- `Kernel.checkElim`, running `tick` before each test point of the
+re-elimination and each row of the sign table. -/
+def checkElimM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n : Nat)
+    (φ : Formula) (p : Proposal) (budget : Budget := {}) (maxRows : Nat := 100000) : m Bool := do
+  match ← elimQuantM tick q n φ budget with
+  | .success χ =>
+    match applyTrace budget p.trace χ with
+    | some χ =>
+      let ψ := p.output
+      if decide (ψ.Valid n) && fits budget ψ && decide (p.trace.length ≤ budget.maxSteps) then
+        if decide (ψ = χ) then pure true
+        else signEquivM tick (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows
+      else pure false
+    | none => pure false
+  | .declined _ => pure false
+
+theorem checkElimM_id (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget : Budget)
+    (maxRows : Nat) :
+    Id.run (checkElimM (pure ()) q n φ p budget maxRows) =
+      Kernel.checkElim q n φ p budget maxRows := by
+  simp only [checkElimM, Kernel.checkElim, Id.run_bind, elimQuantM_id]
+  split
+  · split
+    · split <;> rename_i h
+      · simp only [h, Bool.true_and]
+        split <;> rename_i h'
+        · simp [h']
+        · simp only [h', Bool.false_or]
+          exact signEquivM_id _ _ _
+      · simp only [Bool.not_eq_true] at h
+        simp [h]
+    · rfl
+  · rfl
+
+/-- `Kernel.checkPrefix`, running `tick` before each step's check. -/
+def checkPrefixM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
+    (φ : Formula) (cert : List Proposal) (budget : Budget := {}) (maxRows : Nat := 100000) :
+    m (Option Formula) :=
+  match qs, cert with
+  | [], [] => pure (if decide (φ.Valid n) then some φ else none)
+  | q :: qs, p :: rest => do
+    match ← checkPrefixM tick (n + 1) qs φ rest budget maxRows with
+    | some χ =>
+      tick
+      pure (if ← checkElimM tick q n χ p budget maxRows then some p.output else none)
+    | none => pure none
+  | [], _ :: _ | _ :: _, [] => pure none
+
+theorem checkPrefixM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget) (maxRows : Nat) :
+    Id.run (checkPrefixM (pure ()) n qs φ cert budget maxRows) =
+      Kernel.checkPrefix n qs φ cert budget maxRows := by
+  induction qs generalizing n cert with
+  | nil => cases cert <;> rfl
+  | cons q qs ih =>
+    cases cert with
+    | nil => rfl
+    | cons p rest =>
+      simp only [checkPrefixM, Kernel.checkPrefix, Id.run_bind, ih]
+      split
+      · simp only [pure_bind, Id.run_bind, checkElimM_id]
+        rfl
+      · rfl
+
+/-- `Kernel.decideCert`, running `tick` before each step's check. -/
+def decideCertM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Quantifier)
+    (φ : Formula) (cert : List Proposal) (budget : Budget := {}) (maxRows : Nat := 100000) :
+    m (Option Bool) := do
+  return (← checkPrefixM tick 0 qs φ cert budget maxRows).map Kernel.evalClosed
+
+theorem decideCertM_id (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget) (maxRows : Nat) :
+    Id.run (decideCertM (pure ()) qs φ cert budget maxRows) =
+      Kernel.decideCert qs φ cert budget maxRows := by
+  simp only [decideCertM, Kernel.decideCert, Id.run_bind, checkPrefixM_id]
+  rfl
+
 /-! # The reference producer -/
 
 /-- Remove repeated conjuncts and disjuncts, folding constants. -/
@@ -244,24 +340,35 @@ partial def simplify (φ : Formula) : Formula :=
   | .not p => mkNot (simplify p)
   | p => p
 
+/-- Produce a certificate for the prefix `qs` in prefix order, running `tick`
+before each elimination and each replay check: eliminate innermost first,
+simplifying each output, and keep the exact output when the simplification
+would exceed the replay budget. Returns `none` when an elimination declines. -/
+def produceM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
+    (φ : Formula) (budget : Budget := {}) (maxRows : Nat := 100000) :
+    m (Option (List Proposal)) :=
+  match qs with
+  | [] => pure (some [])
+  | q :: qs => do
+    match ← produceM tick (n + 1) qs φ budget maxRows with
+    | none => pure none
+    | some cert =>
+      let inner := (cert.head?.map (·.output)).getD φ
+      tick
+      match ← elimQuantM tick q n inner budget with
+      | .success χ =>
+        let ψ := simplify χ
+        tick
+        let ψ := if ← checkElimM tick q n inner { output := ψ } budget maxRows then ψ else χ
+        pure (some ({ output := ψ } :: cert))
+      | .declined _ => pure none
+
 /-- Produce a certificate for the prefix `qs` in prefix order: eliminate
 innermost first, simplifying each output, and keep the exact output when the
 simplification would exceed the replay budget. Returns `none` when an
 elimination declines. -/
 def produce (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
     (maxRows : Nat := 100000) : Option (List Proposal) :=
-  match qs with
-  | [] => some []
-  | q :: qs =>
-    match produce (n + 1) qs φ budget maxRows with
-    | none => none
-    | some cert =>
-      let inner := (cert.head?.map (·.output)).getD φ
-      match Kernel.elimQuant q n inner budget with
-      | .success χ =>
-        let ψ := simplify χ
-        let ψ := if Kernel.checkElim q n inner { output := ψ } budget maxRows then ψ else χ
-        some ({ output := ψ } :: cert)
-      | .declined _ => none
+  Id.run (produceM (pure ()) n qs φ budget maxRows)
 
 end Hex.VirtualSubst

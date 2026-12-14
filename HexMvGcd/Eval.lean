@@ -194,6 +194,42 @@ a later point certifies the coprime pair in the first pass. -/
   let f := common * (x + 2)
   let h := common * (y + 3)
   (checkedCandidate? f h (intHeuristicCandidateAt f h 101)).isSome
+/-- Whether a coprimality witness is a route-1 image certificate. -/
+private def isImage : CoprimeCert 2 Int Mono.lex → Bool
+  | @Cert.Coprime.split _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => true
+  | _ => false
+/- The integer candidate checker certifies dense coprime cofactors with a
+   route-1 image witness, and still rejects a non-divisor. -/
+#guard
+  let x : P2 := X 0
+  let y : P2 := X 1
+  let common := x * y + x + 2
+  let cofL := x ^ 2 + 3 * x * y + y ^ 2 + 1
+  let cofR := x ^ 2 * y + x + 5 * y + 7
+  let f := common * cofL
+  let h := common * cofR
+  (match intCheckedCandidate? f h common with
+   | some cert => checkGcd f h cert && cert.gcd == common && isImage cert.coprime
+   | none => false) &&
+    ((checkedCandidate? f h common).map (isImage ·.coprime)) == some false &&
+    (intCheckedCandidate? f h (x + 1)).isNone
+/- Cofactors that agree modulo `coprimePrime` leave the route-1 image
+   inconclusive, and the checker falls back to PRS. -/
+#guard
+  match coprimePrime with
+  | none => false
+  | some P =>
+    let x : P2 := X 0
+    let y : P2 := X 1
+    let common := x * y + x + 2
+    let cofL := x + y
+    let cofR := x + y + C (P.m : Int)
+    let f := common * cofL
+    let h := common * cofR
+    (wordCoprime? cofL cofR).isNone &&
+      (match intCheckedCandidate? f h common with
+       | some cert => checkGcd f h cert && cert.gcd == common && !isImage cert.coprime
+       | none => false)
 #guard
   let x : P1 := X 0
   let common := x + 1

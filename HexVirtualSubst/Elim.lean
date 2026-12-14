@@ -382,6 +382,258 @@ def decideTree (t : Tree) (budget : Budget := {}) : Option Bool :=
 
 end Kernel
 
+/-! # Interruptible drivers
+
+Meta-level callers run the eliminators below with `tick := Core.checkSystem`,
+so heartbeat limits and cancellation take effect between elimination steps.
+At `Id` with `tick := pure ()` each is its `Kernel` counterpart, which the
+kernel replays. -/
+
+/-- `Kernel.disjuncts`, running `tick` before each test point's substitution. -/
+def disjunctsM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Formula)
+    (budget : Budget) : List TestPoint → Nat → Nat → m (ElimResult (List Formula))
+  | [], _, _ => pure (.success [])
+  | t :: ts, nodes, terms => do
+    tick
+    match Kernel.substituteWithin n t.point budget.maxTerms φ terms with
+    | none => pure (.declined .termBudget)
+    | some (s, _) =>
+    let d := mkAnd t.guard s
+    let nodes := nodes + Kernel.addedNodes d
+    let terms := terms + Formula.termCount d
+    if budget.maxNodes < nodes then pure (.declined .nodeBudget)
+    else if budget.maxTerms < terms then pure (.declined .termBudget)
+    else match ← disjunctsM tick n φ budget ts nodes terms with
+      | .success ds => pure (.success (d :: ds))
+      | .declined r => pure (.declined r)
+
+theorem disjunctsM_id (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoint)
+    (nodes terms : Nat) :
+    Id.run (disjunctsM (pure ()) n φ budget pts nodes terms) =
+      Kernel.disjuncts n φ budget pts nodes terms := by
+  induction pts generalizing nodes terms with
+  | nil => rfl
+  | cons t ts ih =>
+    simp only [disjunctsM, Kernel.disjuncts, pure_bind]
+    split
+    · rfl
+    · split
+      · rfl
+      · split
+        · rfl
+        · simp only [Id.run_bind, ih]
+          split <;> rfl
+
+/-- `Kernel.elimCore`, running `tick` before each test point's substitution. -/
+def elimCoreM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Formula)
+    (budget : Budget) (neg : Bool := false) : m (ElimResult Formula) :=
+  if ¬ φ.Valid (n + 1) then pure (.declined .malformed) else
+  let φ := Formula.normalizeAtoms φ
+  let fits ψ :=
+    let χ := if neg then mkNot ψ else ψ
+    decide (Formula.nodeCount χ ≤ budget.maxNodes) &&
+      decide (Formula.termCount χ ≤ budget.maxTerms)
+  match (if 0 < budget.maxSteps then Gauss.eliminate? n budget.maxTerms fits φ else none) with
+  | some ψ => pure (.success ψ)
+  | none =>
+  match Formula.offending? n 2 φ with
+  | some (_, d) => pure (.declined (.degreeExceeded n d 2))
+  | none =>
+    let pts := Kernel.elimSet n φ
+    if budget.maxSteps < pts.length then pure (.declined .stepBudget)
+    else do
+      match ← disjunctsM tick n φ budget pts 0 0 with
+      | .success ds => pure (.success (mkOrList ds))
+      | .declined r => pure (.declined r)
+
+theorem elimCoreM_id (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool) :
+    Id.run (elimCoreM (pure ()) n φ budget neg) = Kernel.elimCore n φ budget neg := by
+  unfold elimCoreM Kernel.elimCore
+  by_cases h : φ.Valid (n + 1)
+  · simp only [h, not_true_eq_false, ↓reduceIte]
+    split
+    · rfl
+    · split
+      · rfl
+      · split
+        · rfl
+        · simp only [Id.run_bind, disjunctsM_id]
+          split <;> rfl
+  · simp only [h, not_false_eq_true, ↓reduceIte]
+    rfl
+
+/-- `Kernel.elimQuant`, running `tick` before each test point's substitution. -/
+def elimQuantM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n : Nat)
+    (φ : Formula) (budget : Budget := {}) : m (ElimResult Formula) := do
+  match q with
+  | .existsReal =>
+    match ← elimCoreM tick n φ budget with
+    | .success ψ => pure (Kernel.checkSize budget ψ)
+    | .declined r => pure (.declined r)
+  | .forallReal =>
+    match ← elimCoreM tick n (.not φ) budget true with
+    | .success ψ => pure (Kernel.checkSize budget (mkNot ψ))
+    | .declined r => pure (.declined r)
+
+theorem elimQuantM_id (q : Quantifier) (n : Nat) (φ : Formula) (budget : Budget) :
+    Id.run (elimQuantM (pure ()) q n φ budget) = Kernel.elimQuant q n φ budget := by
+  cases q <;>
+  · simp only [elimQuantM, Kernel.elimQuant, Kernel.elim, Kernel.elimForall, Id.run_bind,
+      elimCoreM_id]
+    split <;> rfl
+
+/-- `Kernel.elimFirst`, running `tick` before each candidate. -/
+def elimFirstM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (k : Nat)
+    (φ : Formula) (budget : Budget) (name : Nat → Nat) :
+    List Nat → m (ElimResult (Nat × Formula))
+  | [] => pure (.declined .nodeBudget)
+  | j :: js => do
+    tick
+    match ← elimQuantM tick q k (Formula.swapTo j k φ) budget with
+    | .success ψ => pure (.success (j, ψ))
+    | .declined r =>
+      match ← elimFirstM tick q k φ budget name js with
+      | .success x => pure (.success x)
+      | .declined _ => pure (.declined (r.rename (name j)))
+
+theorem elimFirstM_id (q : Quantifier) (k : Nat) (φ : Formula) (budget : Budget)
+    (name : Nat → Nat) (js : List Nat) :
+    Id.run (elimFirstM (pure ()) q k φ budget name js) =
+      Kernel.elimFirst q k φ budget name js := by
+  induction js with
+  | nil => rfl
+  | cons j js ih =>
+    simp only [elimFirstM, Kernel.elimFirst, pure_bind, Id.run_bind, elimQuantM_id]
+    split
+    · rfl
+    · simp only [Id.run_bind, ih]
+      split <;> rfl
+
+/-- `Kernel.elimBlock`, running `tick` before each step's candidate ranking, each
+candidate and each test point. -/
+def elimBlockM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n : Nat)
+    (budget : Budget) : Nat → List Nat → Formula → m Kernel.Outcome
+  | 0, _, φ => pure (.success φ)
+  | b + 1, slots, φ =>
+    if ¬ φ.Valid (n + b + 1) then pure (.residual (List.replicate (b + 1) q) φ .malformed)
+    else do
+      tick
+      match ← elimFirstM tick q (n + b) φ budget (fun j => slots.getD (j - n) j)
+          (Kernel.candidates q n b slots φ budget) with
+      | .success (j, ψ) =>
+        elimBlockM tick q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b) ψ
+      | .declined r => pure (.residual (List.replicate (b + 1) q) φ r)
+
+theorem elimBlockM_id (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat)
+    (slots : List Nat) (φ : Formula) :
+    Id.run (elimBlockM (pure ()) q n budget b slots φ) = Kernel.elimBlock q n budget b slots φ := by
+  induction b generalizing slots φ with
+  | zero => rfl
+  | succ b ih =>
+    unfold elimBlockM Kernel.elimBlock
+    split
+    · rfl
+    · simp only [Id.run_bind, pure_bind, elimFirstM_id]
+      split
+      · exact ih _ _
+      · rfl
+
+/-- `Kernel.qeBlocks`, running `tick` before each candidate and test point. -/
+def qeBlocksM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (budget : Budget) :
+    List (Quantifier × Nat) → Formula → m Kernel.Outcome
+  | [], φ => pure (.success φ)
+  | (q, b) :: bs, φ => do
+    match ← qeBlocksM tick (n + b) budget bs φ with
+    | .success ψ => elimBlockM tick q n budget b ((List.range b).map (n + ·)) ψ
+    | .residual qs' ψ r => pure (.residual (List.replicate b q ++ qs') ψ r)
+
+theorem qeBlocksM_id (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat)) (φ : Formula) :
+    Id.run (qeBlocksM (pure ()) n budget bs φ) = Kernel.qeBlocks n budget bs φ := by
+  induction bs generalizing n with
+  | nil => rfl
+  | cons qb bs ih =>
+    obtain ⟨q, b⟩ := qb
+    simp only [qeBlocksM, Kernel.qeBlocks, Id.run_bind, ih]
+    split
+    · exact elimBlockM_id ..
+    · rfl
+
+/-- `Kernel.qeAux`, running `tick` before each candidate and test point. -/
+def qeAuxM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
+    (φ : Formula) (budget : Budget) : m Kernel.Outcome :=
+  qeBlocksM tick n budget (Kernel.blocks qs) φ
+
+theorem qeAuxM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) :
+    Id.run (qeAuxM (pure ()) n qs φ budget) = Kernel.qeAux n qs φ budget :=
+  qeBlocksM_id ..
+
+/-- `Kernel.qe`, running `tick` before each candidate and test point. -/
+def qeM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
+    (φ : Formula) (budget : Budget := {}) : m Kernel.Outcome :=
+  if φ.Valid (n + qs.length) then qeAuxM tick n qs φ budget
+  else pure (.residual qs φ .malformed)
+
+theorem qeM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) :
+    Id.run (qeM (pure ()) n qs φ budget) = Kernel.qe n qs φ budget := by
+  unfold qeM Kernel.qe
+  split
+  · exact qeAuxM_id n qs φ budget
+  · rfl
+
+/-- `Kernel.nested`, running `tick` before each elimination step and test point. -/
+def nestedM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (t : Kernel.Tree)
+    (budget : Budget := {}) : m (ElimResult Formula) :=
+  match t with
+  | .body φ => pure (if φ.Valid n then .success φ else .declined .malformed)
+  | .not t => do
+    match ← nestedM tick n t budget with
+    | .success ψ => pure (.success (mkNot ψ))
+    | .declined r => pure (.declined r)
+  | .and s t => do
+    match ← nestedM tick n s budget with
+    | .success ψ =>
+      match ← nestedM tick n t budget with
+      | .success χ => pure (.success (mkAnd ψ χ))
+      | .declined r => pure (.declined r)
+    | .declined r => pure (.declined r)
+  | .or s t => do
+    match ← nestedM tick n s budget with
+    | .success ψ =>
+      match ← nestedM tick n t budget with
+      | .success χ => pure (.success (mkOr ψ χ))
+      | .declined r => pure (.declined r)
+    | .declined r => pure (.declined r)
+  | .iff s t => do
+    match ← nestedM tick n s budget with
+    | .success ψ =>
+      match ← nestedM tick n t budget with
+      | .success χ => pure (.success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ)))
+      | .declined r => pure (.declined r)
+    | .declined r => pure (.declined r)
+  | .quant q t => do
+    match ← nestedM tick (n + 1) t budget with
+    | .success ψ => tick; elimQuantM tick q n ψ budget
+    | .declined r => pure (.declined r)
+
+theorem nestedM_id (n : Nat) (t : Kernel.Tree) (budget : Budget) :
+    Id.run (nestedM (pure ()) n t budget) = Kernel.nested n t budget := by
+  induction t generalizing n with
+  | body φ => rfl
+  | not t ih =>
+    simp only [nestedM, Kernel.nested, Id.run_bind, ih]
+    split <;> rfl
+  | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
+    simp only [nestedM, Kernel.nested, Id.run_bind, ihs]
+    split
+    · simp only [Id.run_bind, iht]
+      split <;> rfl
+    · rfl
+  | quant q t ih =>
+    simp only [nestedM, Kernel.nested, Id.run_bind, ih]
+    split
+    · simp only [pure_bind, elimQuantM_id]
+    · rfl
+
 /-- Eliminate `∃ x` from `φ : QF (n+1)`, `x` being the last coordinate. -/
 def elim (φ : QF (n + 1)) (budget : Budget := {}) : ElimResult (QF n) :=
   match Kernel.elim n φ.kernelBody budget with

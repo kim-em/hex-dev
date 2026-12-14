@@ -136,6 +136,72 @@ example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells
 
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells := 20000)
 
+/-! ## Purification
+
+Non-polynomial terms become fresh variables with their defining constraints, and the polynomial
+methods run again. `(methods := …)` without the univariate method makes each test exercise the
+purified route. -/
+
+/-- A true goal that dispatch used to report false, having dropped `h₁`. -/
+public theorem div_hyp (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := by rcf
+
+example (x : ℝ) (xpos : x > 0) : x + 1 / x ≥ 2 := by rcf
+example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) : y = 10 := by rcf
+example (x : ℝ) (h₀ : x ≠ 0) (h₁ : 3 + 1 / x = 7 / x) : x = 2 := by rcf
+-- Division by zero is `0`, so the purified constraint has a branch for it.
+example (x : ℝ) : x / x = 1 ∨ x = 0 := by rcf
+example (x : ℝ) : x⁻¹ * x = 1 ∨ x = 0 := by rcf
+-- The square root of a negative number is `0`.
+example (x : ℝ) (h : x < 0) : Real.sqrt x = 0 := by rcf
+example (b : ℝ) : b < Real.sqrt (b ^ 2 + 1) := by rcf
+example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := by rcf
+example (a : ℝ) (h₀ : 1 / 5 * |9 + 2 * a| < 1) : -7 < a ∧ a < -2 := by rcf
+example (a b c : ℝ) : min a b + c = min (a + c) (b + c) := by rcf
+example (a b : ℝ) : max a b ≥ a ∧ max a b ≥ b := by rcf
+-- Nested terms are purified innermost first.
+example (x : ℝ) (h : 0 ≤ x) : Real.sqrt (Real.sqrt x) ^ 4 = x := by rcf
+-- A term of the leading universal block is purified after its binder is introduced.
+example : ∀ x : ℝ, x > 0 → x + 1 / x ≥ 2 := by rcf
+-- An opaque term becomes a variable; a natural cast keeps `0 ≤ ↑n`.
+example (f : ℝ → ℝ) (x : ℝ) (h : f x > 1) : f x ^ 2 > 1 := by rcf
+example (ε : ℝ) (N n : ℕ) (hN : 1 < ε * N) (this : ε * N ≤ ε * n) : 1 < n * ε := by rcf
+example (n : ℕ) : (n : ℝ) + 1 > 0 := by rcf
+-- A literal natural real exponent is a natural power.
+example (x : ℝ) : x ^ (2 : ℝ) ≥ 0 := by rcf
+-- Hints are purified with the goal, and the introduced antecedents join them.
+example (x : ℝ) (h : 1 / x > 2) : x > 0 := by rcf [h]
+example : ∀ x : ℝ, x = 4 → Real.sqrt x = 2 := by rcf (methods := [.virtualSubst]) []
+-- A divisor is polynomial only if its syntax is, as the reifier checks.
+example (x : ℝ) : x / |(-2 : ℝ)| = x / 2 := by rcf
+-- Local definitions are unfolded, and `ℝ` is read up to reducible unfolding.
+example (x : ℝ) : let y := Real.sqrt x; 0 ≤ y := by rcf
+abbrev R := ℝ
+example (x : R) : |x| ≥ 0 := by rcf
+
+-- A false verdict after purification does not decide the original goal. Here the goal is
+-- true, and only integrality, which purification drops, proves it.
+/-- error: rcf: no method proved the goal.
+rcf: failed: rcf: symbolic or non-rational coefficient
+  ↑n
+virtual_subst: failed: virtual_subst: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
+nra: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
+  ↑n
+cad: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
+  ↑n
+purified: ρ₁ := ↑n (opaque terms generalized)
+virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal -/
+#guard_msgs in
+example (n : ℕ) : (n : ℝ) ≠ 1 / 2 := by rcf
+
+-- The leading universal variable is introduced, so `√(x ^ 2)` is purified inside `∃ y`.
+example : ∀ x : ℝ, ∃ y : ℝ, y = Real.sqrt (x ^ 2) := by rcf
+
+-- A term that depends on an existential variable is not purified.
+#guard_msgs (drop error) in
+example : ∃ y : ℝ, Real.sqrt y = 2 := by rcf
+
 /-! ## The method tactics remain available -/
 
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst
@@ -154,10 +220,15 @@ example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
 #guard_msgs in
 #print axioms sqrt_exists
 
+/-- info: 'Hex.RealTactic.Tests.div_hyp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms div_hyp
+
 /-! ## Hypotheses that do not reify
 
 A method that drops a hypothesis it cannot read reports the goal undecided, naming the
-hypothesis and the reason, and never reports a true goal false. The first goals are from the
+hypothesis and the reason, and never reports a true goal false. `(purify := false)` keeps
+purification, which proves several of these goals, from running. The first goals are from the
 miniF2F, Mathlib and Zulip goals on which the methods reported true goals false. -/
 
 -- miniF2F `mathd_algebra_80`: division by a variable.
@@ -178,7 +249,7 @@ h₁ : (x - 9) / (x + 1) = 2
     (x - 9) / (x + 1)
 -/
 #guard_msgs in
-example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := by rcf
+example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := by rcf (purify := false)
 
 -- miniF2F `mathd_algebra_263`: a square root.
 /--
@@ -198,7 +269,7 @@ h₁ : √(19 + 3 * y) = 7
     √(19 + 3 * y)
 -/
 #guard_msgs in
-example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) : y = 10 := by rcf
+example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) : y = 10 := by rcf (purify := false)
 
 -- miniF2F `amc12_2000_p5`: an absolute value.
 /--
@@ -218,7 +289,7 @@ h₁ : |x - 2| = p
     |x - 2|
 -/
 #guard_msgs in
-example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := by rcf
+example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := by rcf (purify := false)
 
 -- miniF2F `mathd_algebra_59`: a power with a real exponent.
 /--
@@ -238,7 +309,7 @@ h₀ : 4 ^ b + 2 ^ 3 = 12
     4 ^ b
 -/
 #guard_msgs in
-example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf
+example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf (purify := false)
 
 -- Zulip: division by a variable among polynomial hypotheses.
 /--
@@ -258,7 +329,7 @@ h₁ : p / q < 2
     p / q
 -/
 #guard_msgs in
-example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by rcf
+example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by rcf (purify := false)
 
 -- Mathlib `BinaryEntropy`: an inverse.
 /--
@@ -278,7 +349,7 @@ h₁ : 0 < p ∧ p < 1 - t⁻¹
     t⁻¹
 -/
 #guard_msgs in
-example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0 := by rcf
+example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0 := by rcf (purify := false)
 
 -- Zulip: a literal exponent above the budget. The statement itself trips a core linter.
 /--
@@ -296,7 +367,7 @@ h : a ^ 2025 < 1
 -/
 #guard_msgs in
 set_option linter.constructorNameAsVariable false in
-example (a : ℝ) (h : a ^ 2025 < 1) (g : a > 2) : (0 : ℝ) = 1 := by rcf
+example (a : ℝ) (h : a ^ 2025 < 1) (g : a > 2) : (0 : ℝ) = 1 := by rcf (purify := false)
 
 -- The univariate method reads only the goal, so a hypothesis leaves its false verdict
 -- undecided.
@@ -321,7 +392,7 @@ cad: failed: real-formula: division by a non-constant expression is unsupported
   p / q
 -/
 #guard_msgs in
-example (p q : ℝ) : p / q < 2 := by rcf
+example (p q : ℝ) : p / q < 2 := by rcf (purify := false)
 
 -- A division by a bound variable names the variable.
 /--
@@ -341,6 +412,6 @@ cad: failed: real-formula: a cast of a variable is unsupported: only casts of nu
   ↑n
 -/
 #guard_msgs in
-example (n : ℕ) : (n : ℝ) ^ 2 ≥ 0 := by rcf
+example (n : ℕ) : (n : ℝ) ^ 2 ≥ 0 := by rcf (purify := false)
 
 end Hex.RealTactic.Tests

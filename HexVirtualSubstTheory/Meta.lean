@@ -98,19 +98,16 @@ def quoteReason : Reason → Expr
   | .certificateRejected => mkConst ``Reason.certificateRejected
   | .backendUnavailable => mkConst ``Reason.backendUnavailable
 
-private unsafe def evalOutcomeUnsafe (e : Expr) : MetaM Kernel.Outcome :=
-  evalExpr Kernel.Outcome (mkConst ``Kernel.Outcome) e
+private unsafe def evalTreeUnsafe (e : Expr) : MetaM Kernel.Tree :=
+  evalExpr Kernel.Tree (mkConst ``Kernel.Tree) e
 
-/-- Compiled evaluation of the prenex eliminator. -/
-@[implemented_by evalOutcomeUnsafe]
-opaque evalOutcome (e : Expr) : MetaM Kernel.Outcome
+/-- Compiled evaluation of an elimination tree. -/
+@[implemented_by evalTreeUnsafe]
+opaque evalTree (e : Expr) : MetaM Kernel.Tree
 
-private unsafe def evalNestedUnsafe (e : Expr) : MetaM (ElimResult Formula) := do
-  evalExpr (ElimResult Formula) (← mkAppM ``ElimResult #[mkConst ``Kernel.Body]) e
-
-/-- Compiled evaluation of nested elimination. -/
-@[implemented_by evalNestedUnsafe]
-opaque evalNested (e : Expr) : MetaM (ElimResult Formula)
+/-- The interruption point of the compiled eliminators: heartbeats and
+cancellation are checked between elimination steps. -/
+def tick : MetaM Unit := Core.checkSystem "virtual_subst"
 
 private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat := evalExpr Nat (mkConst ``Nat) e
 
@@ -169,7 +166,7 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
   -- Nested route.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
   let lhs := mkApp3 (mkConst ``Kernel.nested) n tree B
-  if let .success ψ ← evalNested lhs then
+  if let .success ψ ← nestedM tick params.size (← evalTree tree) budget then
     let rhs ← mkAppM ``ElimResult.success #[quoteFormula ψ]
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let proof ← compose r (fun h ρ => mkAppM ``nestedScoped_correct #[h, ρ]) h
@@ -178,7 +175,8 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
   let parts ← mkAppM ``kernelParts #[r.formula]
   let lhs := mkApp4 (mkConst ``Kernel.qe) n (← mkAppM ``Prod.fst #[parts])
     (← mkAppM ``Prod.snd #[parts]) B
-  match ← evalOutcome lhs with
+  let (qsV, φV) ← evalParts parts
+  match ← qeM tick params.size qsV φV budget with
   | .success ψ =>
     let rhs := mkApp (mkConst ``Kernel.Outcome.success) (quoteFormula ψ)
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)

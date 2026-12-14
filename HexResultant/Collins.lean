@@ -23,7 +23,9 @@ the list of all reducta (truncations) of members of `F`,
   pair `r, s ∈ T` (including `r = s`), in one order,
 
 at the actual degrees of the polynomials involved and at every index from zero
-through the smaller degree. Swapping `r` and `s` only changes the sign of a
+through the smaller degree. Those of `r` with itself are listed in closed form
+(`selfPscs`) rather than computed: below `deg r` the coefficient matrix has two
+equal columns, and at `deg r` it is empty. Swapping `r` and `s` only changes the sign of a
 principal subresultant coefficient (Tau Ceti's `Polynomial.psc_comm`), so up to
 sign this is Tau Ceti's `Finset.collinsProjection`, with half of the
 reductum-pair determinants;
@@ -97,14 +99,25 @@ def pscsWith [One R] [Add R] [Sub R] [Mul R]
 
 end Subresultant
 
+/-- The principal subresultant coefficients of `r` with itself at index
+`0, …, deg r`, in closed form: `0` below the degree, where the coefficient
+matrix has two equal columns, and `1`, the empty determinant, at it. A lawful
+determinant computes the same list (`pscsWith_self`). -/
+@[expose]
+def selfPscs [One R] (r : DensePoly R) : List R :=
+  List.replicate r.natDegree 0 ++ [1]
+
 /-- The principal subresultant coefficients of `T[i]` and `T[j]` for each pair
-of positions `i ≤ j`: each unordered pair of positions, self pairs included,
-once, in list order. -/
+of positions `i ≤ j`: each unordered pair of positions, self pairs included
+(in closed form, `selfPscs`), once, in list order. Over a commutative ring
+with a lawful `det` this is what `det` computes on every pair
+(`pscsWith_self`); over other carriers, or with another `det`, the self pairs
+need not be. -/
 @[expose]
 def pairPscsWith [One R] [Add R] [Sub R] [Mul R]
     (det : ∀ {k : Nat}, SubresultantMinor.Square R k → R) : List (DensePoly R) → List R
   | [] => []
-  | r :: rest => (r :: rest).flatMap (Subresultant.pscsWith det r) ++ pairPscsWith det rest
+  | r :: rest => selfPscs r ++ rest.flatMap (Subresultant.pscsWith det r) ++ pairPscsWith det rest
 
 /-- The Collins projection of a finite family, with principal subresultant
 coefficients computed by the determinant algorithm `det`. See the module

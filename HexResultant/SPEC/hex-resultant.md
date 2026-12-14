@@ -518,7 +518,11 @@ constructor. It does not alter the resultant or discriminant contracts.
   and of each unordered reductum/reductum pair, in one order, at actual
   degrees; the other order differs by the sign of `Polynomial.psc_comm`, so
   computing it would double the reductum-pair determinants without changing
-  the sign-invariance requirement). The default determinant is the
+  the sign-invariance requirement). A reductum paired with itself is
+  listed in closed form (`selfPscs`: zero below its degree, where the
+  coefficient matrix has two equal columns, and one at it) rather than
+  expanded; `pscsWith_self` shows a lawful determinant gives the same
+  list. The default determinant is the
   factorial Laplace `SubresultantMinor.det`, which hex-coverings also uses;
   a caller may pass any lawful one. `HexResultantTheory/Collins.lean` and `CollinsMv.lean` prove the
   correspondence, including the multivariate `MvPoly (n + 1) ℤ` form in

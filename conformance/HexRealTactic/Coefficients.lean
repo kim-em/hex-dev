@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 
 public section
 
-/-! The `rcf` front-end on goals with closed real coefficients. Only the univariate method
-reads them, through the handlers of `HexRCF.RealCoefficients`; the polynomial methods are
-skipped. -/
+/-! The `rcf` front-end on goals with closed real coefficients. The univariate method reads them,
+through the handlers of `HexRCF.RealCoefficients`; the polynomial methods see them only after
+purification, as variables. -/
 
 namespace Hex.RealTactic.Coefficients
 
@@ -41,9 +41,29 @@ example : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
 virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
 nra: not applicable: the goal is not polynomial: it contains Real.pi
-cad: not applicable: the goal is not polynomial: it contains Real.pi -/
+cad: not applicable: the goal is not polynomial: it contains Real.pi
+purified: ρ₁ := Real.pi (opaque terms generalized)
+virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * Real.pi + y ^ 2 + 4 > 0 := by rcf
+
+/-! Closed goals reach the univariate method under a dummy quantifier. -/
+
+public theorem sqrt_two_lt : √2 < 1.4143 := by rcf
+example : (1 + √5) / 2 < 2 := by rcf
+example : ((1 + √5) / 2) ^ 2 = (1 + √5) / 2 + 1 := by rcf
+example : 3 < Real.pi := by rcf
+
+/-! After purification `√2` is a variable `ρ` with `0 ≤ ρ` and `ρ ^ 2 = 2`. -/
+
+example (x : ℝ) (h : x = Real.sqrt 2) : x ^ 2 = 2 := by rcf
+example (x : ℝ) (h : x ^ 2 = 2) (hx : 0 < x) : x = Real.sqrt 2 := by rcf
+
+/-- info: 'Hex.RealTactic.Coefficients.sqrt_two_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sqrt_two_lt
 
 /-- info: 'Hex.RealTactic.Coefficients.pi_square' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

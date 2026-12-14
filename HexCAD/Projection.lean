@@ -90,38 +90,53 @@ def file (levels : Array (List (Poly N))) (fs : List (Poly N)) : Array (List (Po
     let l := Poly.level f
     if l = 0 then acc else acc.modify (l - 1) (insertNew · f)) levels
 
-/-- File the factors of every successive derivative of `f` in `x_k`. -/
-def fileDerivs (k : Nat) (levels : Array (List (Poly N))) (f : Poly N) :
-    Array (List (Poly N)) := Id.run do
+/-- File the factors of every successive derivative of `f` in `x_k`, running
+`tick` before each factorization. -/
+def fileDerivsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
+    (levels : Array (List (Poly N))) (f : Poly N) : m (Array (List (Poly N))) := do
   let mut levels := levels
   let mut d := Poly.derivIn k f
   for _ in [0:Poly.degIn k f] do
+    tick
     levels := file levels (Poly.factors d)
     d := Poly.derivIn k d
   return levels
 
+/-- File the factors of every successive derivative of `f` in `x_k`. -/
+def fileDerivs (k : Nat) (levels : Array (List (Poly N))) (f : Poly N) :
+    Array (List (Poly N)) :=
+  Id.run (fileDerivsM (pure ()) k levels f)
+
 /-- Close the factors with main variable `x_k` under taking the factors of
-successive derivatives in `x_k`. A factor of a derivative of `f` has smaller
-degree in `x_k` than `f`, so processing the degrees from the top down
-reaches every factor created on the way. -/
-def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)) := Id.run do
+successive derivatives in `x_k`, running `tick` before each factorization. A
+factor of a derivative of `f` has smaller degree in `x_k` than `f`, so
+processing the degrees from the top down reaches every factor created on the
+way. -/
+def closeDerivM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
+    (levels : Array (List (Poly N))) : m (Array (List (Poly N))) := do
   let mut levels := levels
   let maxDeg := (levels.getD k []).foldl (fun acc f => max acc (Poly.degIn k f)) 0
   for i in [0:maxDeg] do
     let d := maxDeg - i
     for f in (levels.getD k []).filter (Poly.degIn k · == d) do
-      levels := fileDerivs k levels f
+      levels ← fileDerivsM tick k levels f
   return levels
 
+/-- `closeDerivM` without interruption points. -/
+def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)) :=
+  Id.run (closeDerivM (pure ()) k levels)
+
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
-`none` if the factors are not a squarefree basis of primitive polynomials.
-The bounded factorizer may return coarse factors: one with a repeated or
-shared factor of positive degree in `x_k` has a zero discriminant or
-resultant, and one with a factor of degree zero in `x_k` has a nonconstant
-content. -/
-def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
+`none` if the factors are not a squarefree basis of primitive polynomials,
+running `tick` before each content and determinant. The bounded factorizer may
+return coarse factors: one with a repeated or shared factor of positive degree
+in `x_k` has a zero discriminant or resultant, and one with a factor of degree
+zero in `x_k` has a nonconstant content. -/
+def discResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
+    OptionT m (List (Poly N)) := do
   for f in fam do
-    if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then none
+    tick
+    if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then failure
   let views := fam.map fun f => (Poly.toDense k f, Poly.degIn k f)
   let mut out : List (Poly N) := []
   let mut rest := views
@@ -129,29 +144,49 @@ def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
     let (vf, df) :: tl := rest | break
     rest := tl
     if df ≥ 2 then
-      let r := Poly.psc vf (Poly.toDense k (Poly.derivIn k f)) df (df - 1) 0
-      if r = 0 then none
+      tick
+      let r ← Poly.pscM tick vf (Poly.toDense k (Poly.derivIn k f)) df (df - 1) 0
+      if r = 0 then failure
       out := r :: out
     for (vg, dg) in rest do
-      let r := Poly.psc vf vg df dg 0
-      if r = 0 then none
+      tick
+      let r ← Poly.pscM tick vf vg df dg 0
+      if r = 0 then failure
       out := r :: out
   return out
 
+/-- `discResM` without interruption points. -/
+def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
+  Id.run (discResM (pure ()) k fam).run
+
+/-- McCallum's projection of the factors `fam` of level `k + 1` (1998): the
+coefficients in `x_k` of each factor and `discResM`, before factoring. -/
+def mcCallumRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
+    OptionT m (List (Poly N)) := do
+  return (← discResM tick k fam) ++ fam.flatMap (fun f => (Poly.coeffsIn k f).toList)
+
 /-- McCallum's projection of the factors `fam` of level `k + 1` (1998): the
 coefficients in `x_k` of each factor and `discRes`, before factoring. -/
-def mcCallumRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
-  return (← discRes k fam) ++ fam.flatMap (fun f => (Poly.coeffsIn k f).toList)
+def mcCallumRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
+  Id.run (mcCallumRawM (pure ()) k fam).run
+
+/-- Lazard's projection of the factors `fam` of level `k + 1` (1994; proved
+by McCallum, Parusiński and Paunescu 2019): the leading and trailing
+(lowest nonzero) coefficients in `x_k` of each factor and `discResM`, before
+factoring. -/
+def lazardRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
+    OptionT m (List (Poly N)) := do
+  let ends := fam.flatMap fun f =>
+    let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
+    cs.head?.toList ++ cs.getLast?.toList
+  return (← discResM tick k fam) ++ ends
 
 /-- Lazard's projection of the factors `fam` of level `k + 1` (1994; proved
 by McCallum, Parusiński and Paunescu 2019): the leading and trailing
 (lowest nonzero) coefficients in `x_k` of each factor and `discRes`, before
 factoring. -/
-def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
-  let ends := fam.flatMap fun f =>
-    let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
-    cs.head?.toList ++ cs.getLast?.toList
-  return (← discRes k fam) ++ ends
+def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
+  Id.run (lazardRawM (pure ()) k fam).run
 
 /-- Primitivity of `f` in `x_k`, certified one base variable at a time as the certificate
 checker does (`Hex.CAD.Cert.primIn`): for each `x_j` with `j < k`, some nonzero coefficient is
@@ -166,33 +201,41 @@ def primCert (k : Nat) (f : Poly N) (maxDegree : Option Nat := none) : Bool :=
     cs.zipIdx.any fun (c, i) => (cs.drop (i + 1)).any fun c' =>
       Poly.psc (Poly.toDense j c) (Poly.toDense j c') (Poly.degIn j c) (Poly.degIn j c') 0 != 0)
 
-/-- The projection set of `ps` under `op`. Under McCallum's or Lazard's
-operator it is `none` when a level is not a squarefree basis; Collins'
-operator always succeeds. With `certified`, a McCallum or Lazard level above
-the first is also `none` unless every member satisfies `primCert`, checked
-before its determinants are expanded. Levels below `augment` are closed under
+/-- The projection set of `ps` under `op`, running `tick` before each level,
+factorization and determinant. Under McCallum's or Lazard's operator it is
+`none` when a level is not a squarefree basis; Collins' operator always
+succeeds. With `certified`, a McCallum or Lazard level above the first is also
+`none` unless every member satisfies `primCert`, checked before its
+determinants are expanded. Levels below `augment` are closed under
 differentiation before they are projected. With `maxDegree = some d` it is
 also `none` as soon as a level has a member of degree above `d` in its main
 variable, before that level's determinants are expanded. -/
-def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
-    (maxDegree : Option Nat := none) (certified : Bool := false) :
-    Option (Projection N) := do
-  let mut levels : Array (List (Poly N)) := file (Array.replicate N []) (factorSet ps)
+def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
+    (augment : Nat := 0) (op : Operator := .collins) (maxDegree : Option Nat := none)
+    (certified : Bool := false) : OptionT m (Projection N) := do
+  let mut levels : Array (List (Poly N)) :=
+    file (Array.replicate N []) (← factorSetM tick ps)
   for i in [0:N] do
+    tick
     let k := N - 1 - i
-    if k < augment then levels := closeDeriv k levels
+    if k < augment then levels ← closeDerivM tick k levels
     let fam := levels.getD k []
     if let some d := maxDegree then
-      guard (fam.all fun f => (Poly.coeffsIn k f).size ≤ d + 1)
+      if !(fam.all fun f => (Poly.coeffsIn k f).size ≤ d + 1) then failure
     if k = 0 then break
     if fam.isEmpty then continue
-    if certified && op != .collins then guard (fam.all (primCert k · maxDegree))
+    if certified && op != .collins && !(fam.all (primCert k · maxDegree)) then failure
     let proj ← match op with
-      | .collins => some (project k fam)
-      | .mcCallum => (mcCallumRaw k fam).map factorSet
-      | .lazard => (lazardRaw k fam).map factorSet
+      | .collins => projectM tick k fam
+      | .mcCallum => do factorSetM tick (← mcCallumRawM tick k fam)
+      | .lazard => do factorSetM tick (← lazardRawM tick k fam)
     levels := file levels proj
   return ⟨levels, op⟩
+
+/-- `buildM` without interruption points. -/
+def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
+    (maxDegree : Option Nat := none) (certified : Bool := false) : Option (Projection N) :=
+  Id.run (buildM (pure ()) ps augment op maxDegree certified).run
 
 end Projection
 

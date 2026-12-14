@@ -9,6 +9,7 @@ public import HexRCF.Tactic
 public import HexVirtualSubstTheory.Tactic
 public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
+public import HexRealTactic.Purify
 
 /-!
 # One real-arithmetic tactic
@@ -69,6 +70,9 @@ structure Config where
   methods : List Method := order
   /-- Cells budget of the coverings search of `nra`. -/
   cells : Nat := 2000
+  /-- When no method proves the goal, purify its non-polynomial terms and try the polynomial
+  methods again; and try the univariate method on a closed goal under a dummy quantifier. -/
+  purify : Bool := true
 
 declare_config_elab elabConfig Config
 
@@ -161,10 +165,12 @@ def shape (target : Expr) : MetaM Shape := do
     if (← isReal d.type) && target.containsFVar d.fvarId then params := params + 1
   return { s with params, atom := target.find? isOpaque }
 
-/-- Why `m` cannot prove a goal of shape `s`, if it cannot. -/
-def notApplicable (s : Shape) : Method → Option MessageData
+/-- Why `m` cannot prove a goal of shape `s`, if it cannot. With `closed`, the univariate method
+accepts a goal without real variables, which it proves under a dummy quantifier. -/
+def notApplicable (s : Shape) (closed : Bool := false) : Method → Option MessageData
   | .rcf =>
-      if s.binders != 1 then
+      if closed && s.binders == 0 && s.params == 0 then none
+      else if s.binders != 1 then
         some m!"it needs exactly one quantified real variable, and the goal has {s.binders}"
       else if s.nested then some m!"the quantifier is not at the head of the goal"
       else if s.params != 0 then
@@ -227,15 +233,21 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       let goal ← getMainGoal
       goal.withContext do
         let target ← instantiateMVars (← goal.getType)
-        let proof ← tryCatch (Hex.RCF.proveGoal target) fun e => do
-          let msg ← (← addMessageContext e.toMessageData).toString
-          unless univariateFalse.any (msg.startsWith ·) do throw e
-          let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
-          let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
-            m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
-            | throw e
-          throwError undecided
-        goal.assign proof
+        let prove (t : Expr) : MetaM Expr :=
+          tryCatch (Hex.RCF.proveGoal t) fun e => do
+            let msg ← (← addMessageContext e.toMessageData).toString
+            unless univariateFalse.any (msg.startsWith ·) do throw e
+            let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
+            let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
+              m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
+              | throw e
+            throwError undecided
+        let s ← shape target
+        if cfg.purify && s.binders == 0 && s.params == 0 then
+          -- A closed goal, under a dummy quantifier: the univariate method needs one.
+          let proof ← prove (.forallE `_x (mkConst ``Real) target .default)
+          goal.assign (mkApp proof (← mkNumeral (mkConst ``Real) 0))
+        else goal.assign (← prove target)
       replaceMainGoal []
   | .virtualSubst =>
       match hints with
@@ -291,6 +303,42 @@ def hasPropHyp : TacticM Bool := withMainContext do
     if ← isProp d.type then return true
   return false
 
+/-- Try the polynomial methods on the purified main goal (`Purify.purify`). Returns `none` when
+one proved it, and otherwise the report lines of the attempts, none when nothing was purified. A
+failure on the purified goal never decides the original goal: the purified goal can generalize
+opaque terms, and the methods may drop hypotheses, so a false verdict there is reported as
+undecided. Hints are purified with the goal, and `virtual_subst` receives them together with the
+constraints. -/
+def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM (Option (Array MessageData)) := do
+  let saved ← saveState
+  let some r ← Purify.purify (← getMainGoal) hints | return some #[]
+  replaceMainGoal [r.goal]
+  let hints := r.hints.map (· ++ r.hyps.map Expr.fvar)
+  let lines ← r.goal.withContext do
+    let s ← shape (← r.goal.getType)
+    let head := s!"purified: {", ".intercalate (r.entries.toList.map (·.shown))}\
+      {if r.exact then "" else " (opaque terms generalized)"}"
+    trace[rcf.dispatch] head
+    let mut lines := #[m!"{head}"]
+    for m in [Method.virtualSubst, .nra, .cad] do
+      unless cfg.methods.contains m do continue
+      if let some why := notApplicable s false m then
+        trace[rcf.dispatch] "{m.name} after purification: not applicable: {why}"
+        lines := lines.push m!"{m.name} after purification: not applicable: {why}"
+        continue
+      match ← attempt m cfg stx hints with
+      | none => return none
+      | some e =>
+          let msg ← (← addMessageContext e.toMessageData).toString
+          lines := lines.push <| if falseVerdicts.any (fun v => msg.startsWith v) then
+            m!"{m.name} after purification: could not decide: the formula it read from the \
+              purified goal is false, which does not decide the goal"
+          else m!"{m.name} after purification: failed: {msg}"
+    return some lines
+  if lines.isSome then saved.restore (restoreInfo := true)
+  return lines
+
 /-- The front-end: run the pinned method, or try the applicable allowed methods in order.
 
 A method's false verdict decides the goal under the hypotheses that method used, and the methods
@@ -311,7 +359,7 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     unless cfg.methods.contains m do
       report := report.push m!"{m.name}: not allowed by `methods`"
       continue
-    if let some why := notApplicable s m then
+    if let some why := notApplicable s cfg.purify m then
       trace[rcf.dispatch] "{m.name}: not applicable: {why}"
       report := report.push m!"{m.name}: not applicable: {why}"
       continue
@@ -327,6 +375,10 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
         if decisive && falseVerdicts.any (fun v => msg.startsWith v) then
           throwError "rcf: the goal is false, so no other method was tried.\n\
             {MessageData.joinSep report.toList "\n"}"
+  if cfg.purify then
+    match ← purified cfg stx hints with
+    | none => return
+    | some lines => report := report ++ lines
   throwError "rcf: no method proved the goal.\n{MessageData.joinSep report.toList "\n"}"
 
 /-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the

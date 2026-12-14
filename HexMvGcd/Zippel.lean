@@ -28,8 +28,8 @@ largest system checks every solve, and a failed check, a repeated node or
 an image of the wrong degree abandons the attempt.
 
 Nothing here is trusted. A polynomial assembled from these images reaches
-a caller only as a gcd candidate, which `checkedCandidate?` and `checkGcd`
-then accept or reject.
+a caller only as a gcd candidate, which `intCheckedCandidate?` and
+`checkGcd` then accept or reject.
 -/
 
 namespace Hex.MvPoly.Zippel
@@ -446,7 +446,7 @@ def zippelPrimeFuel : Nat := 8
 declines on dense inputs, which stay with Brown, and when neither
 leading coefficient is a single term in any variable, which leaves no
 known multiple of the gcd's leading coefficient to normalize images by.
-The candidate is accepted only through `checkedCandidate?`. -/
+The candidate is accepted only through `intCheckedCandidate?`. -/
 def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
     [order : IsMonomialOrder cmp]
     (primeFuel : Nat) (f h : MvPoly n Int cmp) (r : Rand) :
@@ -485,7 +485,7 @@ def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
                   ((ZMod64.primesBelow (2 ^ 31 - 1) (primeFuel + 8)).toList.filter
                     fun P => scalars.all fun c => c % Int.ofNat P.m != 0).take primeFuel
                 let accept := fun (candidate : MvPoly (m + 1) Int cmp) =>
-                  checkedCandidate? f h (rename cmp swap candidate)
+                  intCheckedCandidate? f h (rename cmp swap candidate)
                 intZippelLoop accept fC hC gamma bounds primes none r
 
 end Hex.MvPoly

@@ -25,24 +25,31 @@ inductive Outcome (n : Nat) where
   | unsat (op : Covering.Operator) (cert : Covering.RefutationCert)
   | unknown (reason : String)
 
-/-- The certificate for a search outcome, exported and self-checked. -/
-def certify (φ : QF n) (budget : Budget) : SearchOutcome n → Outcome n
-  | .sat m =>
-    match modelCert φ.kernelBody m budget with
+/-- The certificate for a search outcome, exported and self-checked, running
+`tick` before the refutation export. -/
+def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget : Budget) :
+    SearchOutcome n → m (Outcome n)
+  | .sat model =>
+    pure <| match modelCert φ.kernelBody model budget with
     | some cert =>
       if checkModel n φ.kernelBody cert then .sat cert
       else .unknown "exported model rejected"
     | none => .unknown "model export failed"
-  | .unsat c =>
-    match Covering.refutationAuto φ c budget with
+  | .unsat c => do
+    tick
+    return match Covering.refutationAuto φ c budget with
     | .ok (op, cert) => .unsat op cert
     | .error e => .unknown e
-  | .unknown r => .unknown r
+  | .unknown r => pure (.unknown r)
 
-/-- Search, running `tick` before each sample, then export and self-check the
-certificate. -/
+/-- The certificate for a search outcome, exported and self-checked. -/
+def certify (φ : QF n) (budget : Budget) (o : SearchOutcome n) : Outcome n :=
+  Id.run (certifyM (pure ()) φ budget o)
+
+/-- Search, then export and self-check the certificate, running `tick` through
+the search and the refutation export. -/
 def solveM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) : m (Outcome n) := do
-  return certify φ budget (← searchWithStatsM tick φ budget).1
+  certifyM tick φ budget (← searchWithStatsM tick φ budget).1
 
 /-- Search, then export and self-check the certificate. -/
 def solve (φ : QF n) (budget : Budget := {}) : Outcome n :=

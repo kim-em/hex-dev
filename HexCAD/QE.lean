@@ -81,22 +81,31 @@ def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
   MvPoly.ofTerms (p.termsList.map fun (m, c) =>
     (Vector.ofFn fun i : Fin n => m.toArray.getD i.val 0, c))
 
-/-- Lift a problem from the empty prefix. The space `ℝ⁰` is the single
-point `#[]`, at which the matrix is evaluated directly. -/
+/-- Lift a problem from the empty prefix, running `tick` before each cell.
+The space `ℝ⁰` is the single point `#[]`, at which the matrix is evaluated
+directly. -/
+def runLiftM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (P : Problem N) :
+    ExceptT String m (Array Tree × Bool × Stats) := do
+  if N = 0 then return (#[], holdsAt #[] P.matrix, {}) else
+  match ← (liftStack tick P (N + 1) #[] #[]).run.run {} with
+  | (.ok (ts, b), st) => return (ts, b, st)
+  | (.error e, _) => throw e
+
+/-- `runLiftM` without interruption points. -/
 def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Stats) :=
-  if N = 0 then .ok (#[], holdsAt #[] P.matrix, {}) else
-  match (liftStack P (N + 1) #[] #[]).run {} with
-  | (.ok (ts, b), st) => .ok (ts, b, st)
-  | (.error e, _) => .error e
+  Id.run (runLiftM (pure ()) P).run
 
 /-- Quantifier elimination for the matrix `matrix` whose first `n`
 coordinates are free and whose remaining coordinates are bound by `qs`,
-keeping the decomposition of the run. -/
-def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
-    (opts : Options := {}) : Except String (Run n) := do
+keeping the decomposition of the run, and running `tick` through projection
+and lifting. -/
+def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
+    (qs : Array Quantifier) (matrix : QF N) (opts : Options := {}) :
+    ExceptT String m (Run n) := do
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
-  let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Run n)) := do
-    let some proj := Projection.build matrix.polys augment op opts.maxDegree opts.certified
+  let attemptWith (augment : Nat) (op : Operator) : ExceptT String m (Option (Run n)) := do
+    let some proj ← (Projection.buildM tick matrix.polys augment op opts.maxDegree
+        opts.certified).run
       | throw (if op ≠ .collins then operatorRefused
           else if opts.maxDegree.isSome then "projection exceeds the degree budget"
           else "projection failed")
@@ -104,7 +113,8 @@ def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
       { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
         prepared := Thunk.mk fun _ => prepare matrix
         projection := proj, mode := opts.mode, budget := opts.budget }
-    let (root, truth, st) ← runLift P
+    let (root, truth, st) ← runLiftM tick P
+    tick
     let cells := freeCells n root truth
     let factors := (proj.below n).toArray
     let rows := cells.map fun c => (c.signature, c.truth)
@@ -120,11 +130,10 @@ def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
               freeCells := cells.size, augmented := decide (augment > 0)
               operator := proj.operator }
           arity := N, problem := P, tree := root }
-  let attempt (op : Operator) (augment : Nat) : Except String (Option (Run n)) := do
-    match attemptWith augment op with
-    | .error e => if e == operatorRefused then attemptWith augment .collins else .error e
-    | r => r
-  let definable (op : Operator) : Except String (Option (Run n)) := do
+  let attempt (op : Operator) (augment : Nat) : ExceptT String m (Option (Run n)) := do
+    tryCatch (attemptWith augment op) fun e =>
+      if e == operatorRefused then attemptWith augment .collins else throw e
+  let definable (op : Operator) : ExceptT String m (Option (Run n)) := do
     match ← attempt op 0 with
     | some r => return some r
     | none => if !opts.augment || n = 0 then return none else attempt op n
@@ -137,6 +146,11 @@ def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
     | some r => return r
     | none => throw (if !opts.augment || n = 0 then "not projection-definable"
         else "not projection-definable after augmentation")
+
+/-- `qeRunM` without interruption points. -/
+def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
+    (opts : Options := {}) : Except String (Run n) :=
+  Id.run (qeRunM (pure ()) n qs matrix opts).run
 
 /-- Quantifier elimination for the matrix `matrix` whose first `n`
 coordinates are free and whose remaining coordinates are bound by `qs`. -/

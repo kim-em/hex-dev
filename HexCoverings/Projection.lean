@@ -54,7 +54,89 @@ Laplace determinant. -/
 def psc (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
   DensePoly.Subresultant.pscWith detSquare df dg j f g
 
+/-- `detSquare` in a monad, running `tick` before the first-row expansion of
+every minor of size at least three. -/
+def detSquareM {m : Type → Type} [Monad m] (tick : m Unit) :
+    {size : Nat} → SubresultantMinor.Square (Poly n) size → m (Poly n)
+  | 0, M | 1, M | 2, M => pure (SubresultantMinor.det M)
+  | size + 3, M => do
+    tick
+    (List.finRange (size + 3)).foldlM (fun acc j => do
+      let d ← detSquareM tick (SubresultantMinor.deleteFirst M j)
+      pure (acc + SubresultantMinor.sign j.val * M ⟨0, by omega⟩ j * d)) 0
+
+theorem detSquareM_id : ∀ {size : Nat} (M : SubresultantMinor.Square (Poly n) size),
+    Id.run (detSquareM (pure ()) M) = detSquare M
+  | 0, _ | 1, _ | 2, _ => rfl
+  | size + 3, M => by
+    have ih (j : Fin (size + 3)) :
+        Id.run (detSquareM (pure ()) (SubresultantMinor.deleteFirst M j)) =
+          SubresultantMinor.det (SubresultantMinor.deleteFirst M j) :=
+      detSquareM_id _
+    simp only [detSquareM, pure_bind, List.idRun_foldlM]
+    rw [detSquare, SubresultantMinor.det]
+    congr 1
+    funext acc j
+    rw [← ih j]
+    rfl
+
+/-- `psc` with `detSquareM`. -/
+def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
+    (df dg j : Nat) : m (Poly n) :=
+  detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+
+theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
+    Id.run (pscM (pure ()) f g df dg j) = psc f g df dg j :=
+  detSquareM_id _
+
 end Poly
+
+/-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad, running `tick`
+before every principal subresultant coefficient and inside its determinant. -/
+def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
+    m (List (Poly n)) :=
+  (List.range (min f.natDegree g.natDegree + 1)).mapM fun j => do
+    tick
+    Poly.pscM tick f g f.natDegree g.natDegree j
+
+theorem pscsM_id (f g : DensePoly (Poly n)) :
+    Id.run (pscsM (pure ()) f g) = DensePoly.Subresultant.pscsWith Poly.detSquare f g := by
+  have h (j : Nat) :
+      Id.run (Poly.pscM (pure ()) f g f.natDegree g.natDegree j) =
+        DensePoly.Subresultant.pscWith Poly.detSquare f.natDegree g.natDegree j f g :=
+    Poly.pscM_id f g _ _ j
+  simp only [pscsM, DensePoly.Subresultant.pscsWith, pure_bind, List.idRun_mapM, h]
+
+/-- `DensePoly.pairPscsWith Poly.detSquare` in a monad, running `tick` as `pscsM`. -/
+def pairPscsM {m : Type → Type} [Monad m] (tick : m Unit) :
+    List (DensePoly (Poly n)) → m (List (Poly n))
+  | [] => pure []
+  | r :: rest => do
+    let here ← (r :: rest).flatMapM (pscsM tick r)
+    return here ++ (← pairPscsM tick rest)
+
+theorem pairPscsM_id (T : List (DensePoly (Poly n))) :
+    Id.run (pairPscsM (pure ()) T) = DensePoly.pairPscsWith Poly.detSquare T := by
+  induction T with
+  | nil => rfl
+  | cons r rest ih =>
+    simp only [pairPscsM, DensePoly.pairPscsWith, Id.run_bind, Id.run_pure, idRun_flatMapM,
+      pscsM_id, ih]
+
+/-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick`
+before every principal subresultant coefficient and inside its determinant. -/
+def collinsProjectionM {m : Type → Type} [Monad m] (tick : m Unit)
+    (F : List (DensePoly (Poly n))) : m (List (Poly n)) := do
+  let T := (F.flatMap DensePoly.reducta).eraseDups
+  let disc ← T.flatMapM fun r => pscsM tick r r.derivative
+  let res ← pairPscsM tick T
+  return T.flatMap (fun r => (List.range (r.natDegree + 1)).map r.coeff) ++ disc ++ res
+
+theorem collinsProjectionM_id (F : List (DensePoly (Poly n))) :
+    Id.run (collinsProjectionM (pure ()) F) =
+      DensePoly.collinsProjectionWith Poly.detSquare F := by
+  simp only [collinsProjectionM, DensePoly.collinsProjectionWith, Id.run_bind, Id.run_pure,
+    idRun_flatMapM, pscsM_id, pairPscsM_id]
 
 /-- Raw Collins projection of a family with respect to coordinate `k`:
 `HexResultant`'s `collinsProjectionWith` of the dense views, with the
@@ -79,6 +161,20 @@ def crossRaw (k : Nat) (q d : Poly n) : List (Poly n) :=
     let p := Poly.normalize p
     if p = 0 || Poly.isConst p then out else insertNew out p) []
 
+/-- `crossRaw` in a monad, running `tick` as `pscsM`. -/
+def crossRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (q d : Poly n) :
+    m (List (Poly n)) := do
+  let tq := (DensePoly.reducta (Poly.toDense k (Poly.normalize q))).eraseDups
+  let td := (DensePoly.reducta (Poly.toDense k (Poly.normalize d))).eraseDups
+  let raw ← tq.flatMapM fun r => td.flatMapM fun s => pscsM tick r s
+  return raw.foldl (fun out p =>
+    let p := Poly.normalize p
+    if p = 0 || Poly.isConst p then out else insertNew out p) []
+
+theorem crossRawM_id (k : Nat) (q d : Poly n) :
+    Id.run (crossRawM (pure ()) k q d) = crossRaw k q d := by
+  simp only [crossRawM, crossRaw, Id.run_bind, Id.run_pure, idRun_flatMapM, pscsM_id]
+
 /-- Determinant work of the principal subresultant coefficients of reducta
 pairs of degrees `(a, b)`: the number of determinants and the largest matrix
 size, where the `j`-th coefficient is a determinant of size `a + b - 2 j`.
@@ -94,11 +190,11 @@ def pscWork (pairs : List (Nat × Nat)) : Nat × Nat :=
 def reductaDegrees (k : Nat) (p : Poly n) : List Nat :=
   (DensePoly.reducta (Poly.toDense k (Poly.normalize p))).eraseDups.map (·.natDegree)
 
-/-- Degree pairs `(a, b)` of each unordered pair of positions of `ds`, self
-pairs included, as `DensePoly.pairPscsWith` takes them. -/
+/-- Degree pairs `(a, b)` of each unordered pair of distinct positions of `ds`,
+as `DensePoly.pairPscsWith` computes them; it lists self pairs in closed form. -/
 def unorderedPairs : List Nat → List (Nat × Nat)
   | [] => []
-  | a :: rest => (a :: rest).map (a, ·) ++ unorderedPairs rest
+  | a :: rest => rest.map (a, ·) ++ unorderedPairs rest
 
 /-- Determinant work of `collinsRaw k [q]`: each reductum with its derivative,
 and each unordered pair of reducta of `q`. -/
@@ -118,9 +214,34 @@ def collinsWork (k : Nat) (family : List (Poly n)) : Nat × Nat :=
   let ds := (views.flatMap DensePoly.reducta).eraseDups.map (·.natDegree)
   pscWork (ds.map (fun a => (a, a - 1)) ++ unorderedPairs ds)
 
+/-- `collinsRaw` in a monad, running `tick` through the projection. -/
+def collinsRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
+    (family : List (Poly n)) : m (List (Poly n)) := do
+  let views := (family.map Poly.normalize).eraseDups.map (Poly.toDense k)
+  let raw ← collinsProjectionM tick views
+  return raw.foldl (fun out p =>
+    let q := Poly.normalize p
+    if q = 0 || Poly.isConst q then out else insertNew out q) []
+
+theorem collinsRawM_id (k : Nat) (family : List (Poly n)) :
+    Id.run (collinsRawM (pure ()) k family) = collinsRaw k family := by
+  simp only [collinsRawM, collinsRaw, ← collinsProjectionM_id]
+  rfl
+
 /-- Collins projection of a family with respect to coordinate `k`, stored as
 normalized irreducible factors without duplicates. -/
 def project (k : Nat) (family : List (Poly n)) : List (Poly n) :=
   factorSet (collinsRaw k family)
+
+/-- `project` in a monad, running `tick` through the projection and before
+each factorization. -/
+def projectM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List (Poly n)) :
+    m (List (Poly n)) := do
+  factorSetM tick (← collinsRawM tick k family)
+
+theorem projectM_id (k : Nat) (family : List (Poly n)) :
+    Id.run (projectM (pure ()) k family) = project k family := by
+  simp only [projectM, project, ← collinsRawM_id, ← factorSetM_id]
+  rfl
 
 end Hex.Coverings
