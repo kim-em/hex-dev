@@ -64,6 +64,25 @@ def fibre (e : Hex.CAD.Cert.Fibre) : Expr :=
     listExpr q(Hex.Coverings.SignWitness) (e.zeros.map Q.witness), toExpr e.deg,
     Q.witness e.nonzero]
 
+/-- Quote an optional subresultant-chain certificate with its inputs. -/
+def chainCert : Option Hex.Coverings.Chain.Witness → Expr
+  | none => mkApp (mkConst ``Option.none [Level.zero]) (mkConst ``Hex.Coverings.Chain.Witness)
+  | some w =>
+    let c := w.cert
+    mkApp2 (mkConst ``Option.some [Level.zero]) (mkConst ``Hex.Coverings.Chain.Witness)
+      (mkApp3 (mkConst ``Hex.Coverings.Chain.Witness.mk) (toExpr w.f) (toExpr w.g)
+        (mkAppN (mkConst ``Hex.Coverings.Chain.Cert.mk) #[toExpr c.h₂, toExpr c.g₃,
+          listExpr q(Hex.Coverings.Chain.Step) (c.steps.map fun s =>
+            mkApp2 (mkConst ``Hex.Coverings.Chain.Step.mk) (toExpr s.h) (toExpr s.next))]))
+
+/-- Quote the chain certificates of a covering. -/
+def resCerts (rc : Hex.CAD.Cert.ResCerts) : Expr :=
+  mkApp2 (mkConst ``Hex.CAD.Cert.ResCerts.mk)
+    (listExpr q(Option Hex.Coverings.Chain.Witness) (rc.args.map chainCert))
+    (listExpr q(List (List (Option Hex.Coverings.Chain.Witness))) (rc.prim.map fun m =>
+      listExpr q(List (Option Hex.Coverings.Chain.Witness)) (m.map fun ps =>
+        listExpr q(Option Hex.Coverings.Chain.Witness) (ps.map chainCert))))
+
 mutual
 /-- Quote a child of a covering. -/
 partial def node : Hex.CAD.Cert.Node → Expr
@@ -77,14 +96,14 @@ partial def node : Hex.CAD.Cert.Node → Expr
 
 /-- Quote a covering. -/
 partial def cover : Hex.CAD.Cert.Cover → Expr
-  | .mk fam proj chain chainLinks children childLinks assign nus =>
+  | .mk fam proj chain chainLinks children childLinks assign nus rc =>
     mkAppN (mkConst ``Hex.CAD.Cert.Cover.mk) #[toExpr fam,
       listExpr q(Hex.Coverings.Cert.Prod) (proj.map prod),
       listExpr q(Hex.Coverings.Cert.Boundary) (chain.map Q.boundary),
       listExpr q(Hex.CAD.Cert.Link) (chainLinks.map (link Q)),
       listExpr q(Hex.CAD.Cert.Node) (children.map node),
       listExpr q(Hex.CAD.Cert.Link) (childLinks.map (link Q)), toExpr assign,
-      listExpr q(Hex.CAD.Cert.Fibre) (nus.map (fibre Q))]
+      listExpr q(Hex.CAD.Cert.Fibre) (nus.map (fibre Q)), resCerts rc]
 end
 
 end Quote

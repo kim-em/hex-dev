@@ -188,6 +188,26 @@ size at most `replayDetSize = 8`). Certificate runs (`certOptions`, through
 determinants, since the producer computes the projection with the same
 Laplace determinant. A refused goal is reported, never proved.
 
+**Resultant certificates.** The resultants of McCallum's and Lazard's
+projections, and those of `primIn`, are computed by
+`Hex.Coverings.Chain.resultant`: from a subresultant-chain certificate
+(`Hex.Coverings.Chain.Cert`, SPEC `hex-coverings`) when the cover supplies one
+and `check` accepts it, and otherwise by the Laplace determinant. The
+certificate comes with the inputs' coefficient lists (`Chain.Witness`), which
+the kernel compares with the computed coefficients once: it evaluates lazily,
+so checking against the computed coefficients directly would recompute them
+at every use (on a level-7 `kissing_2_5` pair, 169 s instead of 12 s). Each cover
+carries its certificates (`ResCerts`): one per resultant argument (`mcArgs`),
+and per member and base variable one per coefficient pair that `primIn`
+reads (`pairs`). The value is the Laplace resultant whatever is supplied
+(`resultant_eq`), so certificates choose only how the kernel computes it:
+`projOK_certs` removes them from the soundness argument, and a missing or
+wrong certificate never makes a check fail. The exporter produces them with
+`Chain.certify`, which keeps a certificate only if the compiled `check`
+accepts it. Collins' projection uses principal subresultant coefficients of
+every index, which the certificate does not give; it stays on the Laplace
+determinant. The determinant budget applies to every operator.
+
 **Tactic** (`HexCADTheory/Tactic.lean`). `cad` proves a first-order goal
 over `ℝ` with alternating quantifiers; the real variables of the local
 context are parameters. A goal `P ↔ R` with `R` quantifier-free is checked
