@@ -347,8 +347,8 @@
     }
   },
   "translated": {
-    "capsule": "raw/f4-translated-0f6b21ff3221-34001f923f72.tar.xz",
-    "capsule_sha256": "18c1bcd9aeafb8c361dcb479bcd029a1c0a6673fbefb4446c37f298c106240dd",
+    "capsule": "raw/f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz",
+    "capsule_sha256": "37d15b67d2c2baecc202dcc4d1fe7baeef7916022b02fdedc855b1a54dff86e5",
     "anchors": {
       "msolve": {
         "capsule": "raw/hexgroebner-route-campaign-11844f00a-4ac7cd55ab85.tar.xz",
@@ -374,6 +374,6 @@
         "groebnerjl": 0.1
       }
     },
-    "note": "Measured on a collaborator's host with groebner-bench-kit and translated to this host; not measured here."
+    "note": "Maple and Magma numbers were measured on a collaborator's machine, and extrapolated to comparable numbers here, based on comparison with the other systems."
   }
 }

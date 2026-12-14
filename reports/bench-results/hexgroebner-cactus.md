@@ -35,22 +35,24 @@ Under method 2 each frame also reports, as cross-checks of its headline, Hex/pre
 | positive-dimensional | 1.011 | 54 | 9/9 | slower | 0.979 | 1.019 | 1.001 |
 | **family-balanced** | **1.442** | | **81/82** | | **0.998** | **1.429** | **1.447** |
 
-## Magma and Maple (translated, not measured here)
+## Magma and Maple
+
+Maple and Magma numbers were measured on a collaborator's machine, and extrapolated to comparable numbers here, based on comparison with the other systems.
 
 Magma and Maple are proprietary and are not installed on this host. A collaborator's machine with Magma and Maple licences ran `kim-em/groebner-bench-kit`: Magma 2.29-4 (`GroebnerBasis`) and Maple 2026.2 (`Groebner:-Basis(..., method=fgb)`), together with the kit's pinned open-source solvers, on the same 90-input corpus under the same protocol (one thread, 300 s, whole-process wall time, two blocks in reversed arm order, every completed process retained, every basis checked against the reference hash). Host: Intel(R) Xeon(R) Gold 5222 CPU @ 3.80GHz, 16 logical CPUs, 62 GiB RAM, Debian GNU/Linux 13 (trixie).
 
-Default msolve, plain-F4 msolve, Giac and Groebner.jl ran on both hosts, in the same versions. Their times calibrate the host model t_there = k · t_here + d by least squares in log space over 319 solver–input pairs: **k = 1.005, d = 13.5 ms** per native process (Groebner.jl: 100 ms). Compute runs at the same speed on both hosts, but every process on the other host pays a fixed start-up excess. A multiplicative factor alone would push that excess onto every short input. Magma and Maple times are translated as (t_there − d) / k. The fit, its anchors and the raw per-process times are in [`f4-translated-0f6b21ff3221-34001f923f72.tar.xz`](raw/f4-translated-0f6b21ff3221-34001f923f72.tar.xz) (`groebner_translated.py`).
+Default msolve, plain-F4 msolve, Giac and Groebner.jl ran on both hosts, in the same versions. Their times calibrate the host model t_there = k · t_here + d by least squares in log space over 319 solver–input pairs: **k = 1.005, d = 13.5 ms** per native process (Groebner.jl: 100 ms). Compute runs at the same speed on both hosts, but every process on the other host pays a fixed start-up excess. A multiplicative factor alone would push that excess onto every short input. Magma and Maple times are extrapolated as (t_there − d) / k. The fit, its anchors and the raw per-process times are in [`f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz`](raw/f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz) (`groebner_translated.py`).
 
-| Anchor | Pairs | Bias | RMS residual | Left-out RMS | Translated / measured X/msolve here |
+| Anchor | Pairs | Bias | RMS residual | Left-out RMS | Extrapolated / measured X/msolve here |
 |---|---:|---:|---:|---:|---:|
 | msolve | 82 | -0% | 21% | 22% | — |
 | msolve-f4 | 82 | -2% | 16% | 16% | 0.974 |
 | giac | 78 | +2% | 17% | 20% | 0.994 |
 | groebnerjl | 77 | -1% | 6% | — | 0.991 |
 
-Overall RMS residual 16%. Left-out RMS predicts each native solver from a fit to the others, which is the error to expect for a further native solver. The last column translates each shared solver as if it were new and compares its family-balanced ratio to default msolve with the ratio measured here. Per family it is larger (0.74–1.09), and Magma's and Maple's own compute-speed ratio between the two microarchitectures is not measurable here: refitting without one native anchor moves k over 0.94–1.03.
+Overall RMS residual 16%. Left-out RMS predicts each native solver from a fit to the others, which is the error to expect for a further native solver. The last column extrapolates each shared solver as if it were new and compares its family-balanced ratio to default msolve with the ratio measured here. Per family it is larger (0.74–1.09), and Magma's and Maple's own compute-speed ratio between the two microarchitectures is not measurable here: refitting without one native anchor moves k over 0.94–1.03.
 
-Latest frame `318e0d5bc`: Hex over the translated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
+Latest frame `318e0d5bc`: Hex over the extrapolated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
 
 | Family | Hex/Magma (est.) | Hex/Maple FGb (est.) |
 |---|---:|---:|
@@ -66,11 +68,21 @@ Latest frame `318e0d5bc`: Hex over the translated times, per-input medians, on i
 | positive-dimensional | 0.510 | 0.330 |
 | **family-balanced** | **0.707** | **0.509** |
 
-Solved there (both blocks, reference basis): Magma 81/90, Maple FGb 81/90. Process statuses: Magma 162 ok, 6 output_limit, 12 timeout; Maple FGb 162 ok, 4 solver_error, 14 timeout. Magma's `output_limit` and Maple's `solver_error` on kat14-15, kat14-31 (and Magma's on eco15-15) are the kit's 256 MiB output-file cap stopping the write of a basis already computed, not solver failures.
+Solved there (every block with the reference basis, or stopped by the output-file limit after computing it): Magma 84/90, Maple FGb 83/90. Process statuses: Magma 162 ok, 6 output_limit, 12 timeout; Maple FGb 162 ok, 4 solver_error, 14 timeout.
+
+The kit caps each output file at 256 MiB. These runs had computed the basis and were stopped while writing it (Magma `output_limit`; Maple `solver_error` "file I/O error"). They count as solved, at their elapsed time when stopped: a lower bound, since the rest of the basis was never written.
+
+| System | Input | Blocks stopped | Elapsed there (s, lower bound) | Extrapolated here (s) |
+|---|---|---:|---:|---:|
+| Magma | eco15-15 | 2/2 | 264.0 | 262.7 |
+| Magma | kat14-15 | 2/2 | 115.4 | 114.8 |
+| Magma | kat14-31 | 2/2 | 259.0 | 257.7 |
+| Maple FGb | kat14-15 | 2/2 | 197.7 | 196.7 |
+| Maple FGb | kat14-31 | 2/2 | 195.1 | 194.2 |
 
 ## History
 
-Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Animation gives the frame's position in the animated history; an excluded frame keeps its records and row here, and the reason is under Notes. Hex/previous and chained are family-balanced method-2 cross-checks. Hex/Magma and Hex/Maple are this frame's Hex against the translated times (estimates; see above).
+Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Animation gives the frame's position in the animated history; an excluded frame keeps its records and row here, and the reason is under Notes. Hex/previous and chained are family-balanced method-2 cross-checks. Hex/Magma and Hex/Maple are this frame's Hex against the extrapolated Magma and Maple times (estimates; see above).
 
 | Frame | Animation | Commit | PR | Date | Fingerprint | Method | Solved | Balanced | Hex/previous | Chained | Hex/Magma (est.) | Hex/Maple (est.) | cyclic | kat | eco | noon | reimer | minrank | sparse-structured | dense-quadratic | triangular | positive-dimensional |
 |---:|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -143,7 +155,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `d97924ca8127c8b396ed3d371e11baea675541c0025fb2160bd0a1d0eb6650c6` |
 | [`f4-comparators-msolve-f4-primary-6690937e062b.tar.xz`](raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz) | `f9b36773ef7124ed2316fa305d6d587e1bd23cdf8f98efb650ead683dfd6054f` |
 | [`f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz) | `02d464bbba6bd35fbb15635aac11b42d6b21650be6f3a16dec3c66940e0b0d33` |
-| [`f4-translated-0f6b21ff3221-34001f923f72.tar.xz`](raw/f4-translated-0f6b21ff3221-34001f923f72.tar.xz) | `18c1bcd9aeafb8c361dcb479bcd029a1c0a6673fbefb4446c37f298c106240dd` |
+| [`f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz`](raw/f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz) | `37d15b67d2c2baecc202dcc4d1fe7baeef7916022b02fdedc855b1a54dff86e5` |
 | [`hexgroebner-route-campaign-11844f00a-4ac7cd55ab85.tar.xz`](raw/hexgroebner-route-campaign-11844f00a-4ac7cd55ab85.tar.xz) | `240fc89b9f27b848f528dc48b7feea759bdec651bde7c426e938bce1cae05b35` |
 
 ## Notes

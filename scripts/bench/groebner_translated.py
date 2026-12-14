@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Magma and Maple on the cactus: times measured elsewhere, translated to this host.
+"""Magma and Maple on the cactus: times measured elsewhere, extrapolated to this host.
+
+CAPTION states how the figures and the table describe these numbers.
 
 Magma and Maple are proprietary and are not installed on the measurement host.
 A collaborator ran `kim-em/groebner-bench-kit` on his own machine: Magma,
@@ -8,9 +10,18 @@ using the corpus protocol (one thread, 300 s, two blocks with the arm order
 reversed, every completed process retained, each basis checked against the
 reference hash). Four of the kit's solvers also run here, with the same
 versions: default msolve, plain-F4 msolve, Giac and Groebner.jl. Comparing
-their times on the two hosts calibrates a host model, and that model translates
-the Magma and Maple times into equivalent times on this host. **The
-translated curves are estimates, not measurements made here.**
+their times on the two hosts calibrates a host model, and that model
+extrapolates the Magma and Maple times to comparable times on this host. The
+curves are estimates.
+
+Inputs stopped by the kit's output-file limit. The kit caps every output file
+at 256 MiB. On a few large inputs Magma or Maple had already returned the
+basis when that limit stopped the process while it was writing the basis
+(Magma: SIGXFSZ, status `output_limit`; Maple: `fprintf` fails with "file I/O
+error", status `solver_error`). Such an input counts as solved. Its time is
+the process's elapsed time when it was stopped, a lower bound on the time to
+write the whole basis (median over blocks). `derivation.json` lists every
+such value under `extrapolated`, with its rule.
 
 Host model (affine, fitted by least squares in log space):
 
@@ -22,13 +33,13 @@ start-up loads a Julia sysimage, gets its own `d`. A purely multiplicative
 factor does not fit. On the collaborator's host, compute-bound inputs ran at
 k ~ 1.0, while every native process paid ~13 ms of extra start-up, so a
 multiplicative factor would carry that start-up excess into every short
-input. Magma and Maple are native processes, so they are translated with the
+input. Magma and Maple are native processes, so they are extrapolated with the
 native `d`: t_here = (t_there - d) / k. The fit is a fixed grid (k by 0.005,
 d by 0.5 ms, the Groebner.jl d by 10 ms), so it is exactly reproducible.
 
 Records:
 
-- The capsule `reports/bench-results/raw/f4-translated-<run>-<digest>.tar.xz`
+- The capsule `reports/bench-results/raw/f4-magma-maple-<run>-<digest>.tar.xz`
   (owner 0/0, mtime 0) holds the collaborator's scrubbed per-process samples
   (`samples.jsonl`), the host description (`host.json`: CPU model, logical
   CPUs, RAM and OS only), the solver versions and protocol (`versions.json`),
@@ -38,8 +49,8 @@ Records:
 
 `groebner_cactus.py render` re-derives the model from the capsule and the
 anchors, checks it against `derivation.json` and the record, and draws each
-translated system as a dashed curve. Each frame's Hex/Magma and Hex/Maple
-ratio pairs that frame's Hex medians with the translated times, per input,
+system as a dashed curve. Each frame's Hex/Magma and Hex/Maple ratio pairs
+that frame's Hex medians with the extrapolated times, per input,
 on inputs both solve, by geometric mean within each family and then with
 equal weight over the ten families.
 
@@ -56,6 +67,7 @@ import argparse
 import io
 import json
 import math
+import re
 import statistics
 import sys
 import tarfile
@@ -80,7 +92,16 @@ K_GRID = [0.8 + 0.005 * i for i in range(121)]
 D_GRID = [0.0005 * j for j in range(61)]
 D_OWN_GRID = [0.01 * j for j in range(41)]
 SAMPLE_KEYS = ["case", "family", "p", "arm", "block", "status", "wall_nanos", "basis_check",
-               "internal_real_seconds"]
+               "internal_real_seconds", "error"]
+CAPTION = ("Maple and Magma numbers were measured on a collaborator's machine, and extrapolated to "
+           "comparable numbers here, based on comparison with the other systems.")
+CAPPED = "elapsed time when the kit's 256 MiB output-file limit stopped the write of a computed basis (lower bound)"
+
+
+def capped(sample: dict) -> bool:
+    """A Magma or Maple process stopped by the output-file limit after computing the basis."""
+    return sample["status"] == "output_limit" or (
+        sample["status"] == "solver_error" and "file I/O error" in (sample.get("error") or ""))
 
 
 # --------------------------------------------------------------------------
@@ -105,6 +126,10 @@ def scrub(run: Path) -> dict[str, bytes]:
     hostinfo = dict(cpu=host["cpu"]["model"], logical_cpus=host["cpu"]["logical_cpus"],
                     memtotal_kib=host["memory"]["memtotal_kib"], os=host["os"]["pretty_name"])
     rows = [{k: s.get(k) for k in SAMPLE_KEYS} for s in samples]
+    for r in rows:  # keep only the output-limit message, which carries no path
+        if r["error"] and not (r["status"] == "solver_error"
+                               and re.fullmatch(r"[\w :.,-]*file I/O error[\w :.,-]*", r["error"])):
+            r["error"] = None
     text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
     return {"host.json": dump(hostinfo), "versions.json": dump(versions), "samples.jsonl": text.encode()}
 
@@ -140,17 +165,25 @@ def capsule_files(capsule: cactus.Capsule) -> dict:
 # --------------------------------------------------------------------------
 # derivation
 
-def there_medians(samples: list[dict]) -> dict[str, dict[str, float]]:
+def there_medians(samples: list[dict], extrapolated: list | None = None) -> dict[str, dict[str, float]]:
     """{arm: {case: median wall seconds}} over inputs solved in every block it ran
-    with the reference basis. Inputs the kit skipped for an arm are absent."""
+    with the reference basis. Inputs the kit skipped for an arm are absent.
+
+    For Magma and Maple, a block stopped by the output-file limit counts as
+    solved at its elapsed time; each such input is appended to `extrapolated`."""
     rows = defaultdict(list)
     for s in samples:
         if s["status"] != "skipped_reference_unsolved":
             rows[s["arm"], s["case"]].append(s)
     out = defaultdict(dict)
-    for (arm, case), group in rows.items():
-        if all(s["status"] == "ok" and s.get("basis_check") == "match" for s in group):
+    for (arm, case), group in sorted(rows.items()):
+        ok = [s["status"] == "ok" and s.get("basis_check") == "match" for s in group]
+        stopped = [arm in SYSTEMS and capped(s) for s in group]
+        if all(a or b for a, b in zip(ok, stopped)):
             out[arm][case] = statistics.median(s["wall_nanos"] / 1e9 for s in group)
+            if any(stopped) and extrapolated is not None:
+                extrapolated.append(dict(arm=arm, case=case, seconds_there=out[arm][case],
+                                         blocks_stopped=sum(stopped), blocks=len(group), rule=CAPPED))
     return out
 
 
@@ -208,7 +241,8 @@ def translate(model, times: dict[str, float]) -> dict[str, float]:
 
 
 def derive(samples: list[dict], here: dict[str, dict[str, float]], family: dict[str, str]) -> dict:
-    there = there_medians(samples)
+    extrapolated = []
+    there = there_medians(samples, extrapolated)
     pts = points(there, here, SHARED)
     model = fit(pts)
     res = residuals(model, pts)
@@ -238,7 +272,7 @@ def derive(samples: list[dict], here: dict[str, dict[str, float]], family: dict[
     statuses = {arm: dict(sorted(Counter(s["status"] for s in samples if s["arm"] == arm).items()))
                 for arm in SYSTEMS}
     return dict(format=FORMAT, model=model, points=len(pts), rms=rms(res), per_solver=per_solver, loso=loso,
-                validation=validation, statuses=statuses,
+                validation=validation, statuses=statuses, extrapolated=extrapolated,
                 solved={arm: len(there.get(arm, {})) for arm in SYSTEMS})
 
 
@@ -277,13 +311,16 @@ def load(entry: dict, open_capsule, statics: dict) -> dict:
     for key in ["points", "rms"]:
         if not math.isclose(derivation[key], recorded[key], rel_tol=1e-9):
             raise ValueError(f"{entry['capsule']}: re-derived {key} differs from derivation.json")
+    if derivation["extrapolated"] != recorded.get("extrapolated"):
+        raise ValueError(f"{entry['capsule']}: re-derived extrapolated inputs differ from derivation.json")
     there = there_medians(data["samples"])
     systems = {}
     for arm, label in SYSTEMS.items():
         version = data["versions"]["magma" if arm == "magma" else "maple"]
-        systems[arm] = dict(label=label, version=version, seconds=translate(derivation["model"], there[arm]))
+        systems[arm] = dict(label=label, version=version, seconds=translate(derivation["model"], there[arm]),
+                            extrapolated=sorted(e["case"] for e in derivation["extrapolated"] if e["arm"] == arm))
         systems[arm]["times"] = sorted(systems[arm]["seconds"].values())
-    return dict(entry, derivation=derivation, systems=systems, host=data["host"], versions=data["versions"],
+    return dict(entry, derivation=derivation, systems=systems, caption=CAPTION, host=data["host"], versions=data["versions"],
                 family=family)
 
 
@@ -329,9 +366,9 @@ def build(run: Path, register: bool = False, records_path: Path | None = None) -
     derivation = derive(samples, here, family)
     files["derivation.json"] = dump(derivation)
     run_id = json.loads(files["versions.json"])["run_id"]
-    probe = pack(files, "f4-translated")
+    probe = pack(files, "f4-magma-maple")
     digest = cactus.sha256(probe)[:12]
-    top = f"f4-translated-{run_id[:12]}-{digest}"
+    top = f"f4-magma-maple-{run_id[:12]}-{digest}"
     data = pack(files, top)
     path = base / "raw" / f"{top}.tar.xz"
     for text in [d.decode(errors="replace") for d in files.values()]:
@@ -340,8 +377,7 @@ def build(run: Path, register: bool = False, records_path: Path | None = None) -
     path.write_bytes(data)
     entry = dict(capsule=f"raw/{path.name}", capsule_sha256=cactus.sha256(data), anchors=anchors,
                  model=derivation["model"],
-                 note="Measured on a collaborator's host with groebner-bench-kit and translated to this host; "
-                      "not measured here.")
+                 note=CAPTION)
     if register:
         records["translated"] = entry
         records_path.write_text(json.dumps(records, indent=2) + "\n")
