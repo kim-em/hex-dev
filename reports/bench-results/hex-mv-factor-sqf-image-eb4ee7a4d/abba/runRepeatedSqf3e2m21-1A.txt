@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runRepeatedSqf3e2m21    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=226e292, 2026-12-14T22:34:52Z, host=dev-desktop
+  repeat 0  5.516 ms  (×2^6, total 352.994 ms)
+  repeat 1  5.780 ms  (×2^6, total 369.924 ms)
+  repeat 2  5.637 ms  (×2^6, total 360.737 ms)
+  repeat 3  5.686 ms  (×2^6, total 363.875 ms)
+  repeat 4  5.554 ms  (×2^6, total 355.473 ms)
+  median: 5.637 ms    min: 5.516 ms    max: 5.780 ms
+  hash: all repeats agree
+  observed hash: 0x2
+  expected hash: matches
+  peak RSS: 76_724 kB..78_232 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab1/runRepeatedSqf3e2m21-1A.json
