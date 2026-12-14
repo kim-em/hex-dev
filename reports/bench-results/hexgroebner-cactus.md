@@ -11,9 +11,9 @@ Each frame measures Hex at a `main` commit against default msolve (signature-bas
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frame 14): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
-- Method 1 (frames 15–18): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 19–21): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 2 (frames 14–15): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 1 (frames 16–19): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
+- Method 2 (frames 20–22): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
@@ -55,13 +55,14 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 12 | excluded | `9b4aae380` | #11150 | 2026-12-12 | `e28400907138` | 1 | 79 | 1.905 | — | — | 2.84 | 1.21 | 7.62 | 2.13 | 1.50 | 1.73 | 1.34 | 2.77 | 1.14 | 1.03 |
 | 13 | excluded | `6c13000ad` | #11143 | 2026-12-12 | `034945f4c909` | 1 | 79 | 3.413 | — | — | 3.09 | 3.04 | 8.33 | 4.28 | 2.19 | 3.29 | 1.87 | 4.23 | 3.37 | 3.34 |
 | 14 | 11 | `429d0f2cf` | #11219 | 2026-12-12 | `2c3063eb8fce` | 2 | 79 | 1.946 | 0.533 | 1.819 | 3.09 | 1.32 | 8.75 | 2.07 | 1.46 | 1.70 | 1.34 | 2.86 | 1.09 | 1.02 |
-| 15 | 12 | `4c5777c05` | #11229 | 2026-12-13 | `bcca5924eb60` | 1 | 81 | 1.776 | — | — | 2.68 | 1.28 | 4.57 | 2.20 | 1.41 | 1.65 | 1.24 | 2.60 | 1.15 | 1.06 |
-| 16 | 13 | `314ef1b4d` | #11250 | 2026-12-13 | `61ef3b31f508` | 1 | 81 | 1.681 | — | — | 2.56 | 1.07 | 4.79 | 1.86 | 1.27 | 1.61 | 1.20 | 2.49 | 1.14 | 1.05 |
-| 17 | 14 | `7989f38a6` | #11260 | 2026-12-13 | `407e6760b7d3` | 1 | 81 | 1.428 | — | — | 1.89 | 1.04 | 2.31 | 1.89 | 1.22 | 1.46 | 1.19 | 2.04 | 1.01 | 0.95 |
-| 18 | 15 | `6a4cb997b` | #11267 | 2026-12-14 | `ebd1f96f35b1` | 1 | 81 | 1.418 | — | — | 1.69 | 1.17 | 2.17 | 1.92 | 1.23 | 1.39 | 1.05 | 2.05 | 1.07 | 1.03 |
-| 19 | 16 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.393 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
-| 20 | 17 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
-| 21 | 18 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
+| 15 | 12 | `b416439ac` | #11210 | 2026-12-13 | `5d2d8a8f25b7` | 2 | 81 | 1.724 | 0.988 | — | 2.56 | 2.01 | 6.49 | 1.67 | 1.27 | 1.53 | 1.14 | 2.29 | 1.10 | 0.75 |
+| 16 | 13 | `4c5777c05` | #11229 | 2026-12-13 | `bcca5924eb60` | 1 | 81 | 1.776 | — | — | 2.68 | 1.28 | 4.57 | 2.20 | 1.41 | 1.65 | 1.24 | 2.60 | 1.15 | 1.06 |
+| 17 | 14 | `314ef1b4d` | #11250 | 2026-12-13 | `61ef3b31f508` | 1 | 81 | 1.681 | — | — | 2.56 | 1.07 | 4.79 | 1.86 | 1.27 | 1.61 | 1.20 | 2.49 | 1.14 | 1.05 |
+| 18 | 15 | `7989f38a6` | #11260 | 2026-12-13 | `407e6760b7d3` | 1 | 81 | 1.428 | — | — | 1.89 | 1.04 | 2.31 | 1.89 | 1.22 | 1.46 | 1.19 | 2.04 | 1.01 | 0.95 |
+| 19 | 16 | `6a4cb997b` | #11267 | 2026-12-14 | `ebd1f96f35b1` | 1 | 81 | 1.418 | — | — | 1.69 | 1.17 | 2.17 | 1.92 | 1.23 | 1.39 | 1.05 | 2.05 | 1.07 | 1.03 |
+| 20 | 17 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.393 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
+| 21 | 18 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
+| 22 | 19 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
 
 ## Curves
 
@@ -94,6 +95,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-7989f38a6-407e6760b7d3.tar.xz`](raw/f4-cactus-7989f38a6-407e6760b7d3.tar.xz) | `a57dd801e679c3c7bde53b651c64908b221d3d4cb0330f2d18fc354ccaec6f4f` |
 | [`f4-cactus-7f8ec871d-6316d1a59549.tar.xz`](raw/f4-cactus-7f8ec871d-6316d1a59549.tar.xz) | `c11fc70442b41b4c8a86a526ecebd70f8d50f0dcddaaf830a5ae836ca43e03e8` |
 | [`f4-cactus-9b4aae380-e28400907138.tar.xz`](raw/f4-cactus-9b4aae380-e28400907138.tar.xz) | `e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd` |
+| [`f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz`](raw/f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz) | `166fa5c4eaeaf49e67bc6df75637afddb5c5a9ec5830dfaac4c45e84cddc94a0` |
 | [`f4-cactus-bf3cfebc2-ae5cbc058d37.tar.xz`](raw/f4-cactus-bf3cfebc2-ae5cbc058d37.tar.xz) | `3d64e602c6e8f5939fbd605153c7d0fe27d2567afaacd2781a66bafb2260c25f` |
 | [`f4-cactus-c6fe93db9-a92748c9fc86.tar.xz`](raw/f4-cactus-c6fe93db9-a92748c9fc86.tar.xz) | `585152770bafa748fee6abb8b651df79b32aaa7e459f2f55d75c61892d80b5e9` |
 | [`f4-cactus-c9614417e-5abbfc1b830a.tar.xz`](raw/f4-cactus-c9614417e-5abbfc1b830a.tar.xz) | `83f9e1660b3217388f5c8f6afc2bd7c65bdeea403be56f86a26c864abdaeaa94` |

@@ -177,6 +177,19 @@
     },
     {
       "campaign": "msolve",
+      "harness": "7b112ab4b5349e04ae95c645c7381c2fdb27b1ab",
+      "commit": "b416439ac3809292569a0ef7d623149eb10fb8e7",
+      "pr": 11210,
+      "pr_commit": "b416439ac3809292569a0ef7d623149eb10fb8e7",
+      "subject": "perf(groebner): native elimination frames above 131072 columns and for 1024-target F2 frames (#11210)",
+      "date": "2026-12-13",
+      "order": 5481,
+      "previous_order": 5480,
+      "capsule": "raw/f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz",
+      "capsule_sha256": "166fa5c4eaeaf49e67bc6df75637afddb5c5a9ec5830dfaac4c45e84cddc94a0"
+    },
+    {
+      "campaign": "msolve",
       "harness": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "commit": "4c5777c05ca15f38062ce4e5364f4f6778bc37bb",
       "pr": 11229,
