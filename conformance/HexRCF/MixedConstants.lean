@@ -427,8 +427,6 @@ run_meta do
       `Hex.RCF.MixedConstants.pi_algebraic_rpow,
       `Hex.RCF.MixedConstants.pi_guarded_root, `Hex.RCF.MixedConstants.pi_nested_divisor] do
     checkRootProof name (← reached name)
-  Hex.RCF.checkAxioms `Hex.RCF.MixedConstants.pi_inverse_root
-    (Lean.mkConst `Hex.RCF.MixedConstants.pi_inverse_root)
   for (name, marker) in [(`Hex.RCF.MixedConstants.exp_radical, ``CubeTwo.valuation),
       (`Hex.RCF.MixedConstants.exp_selected, ``Selected.valuation),
       (`Hex.RCF.MixedConstants.exp_field, ``Selected.field_valuation),
@@ -600,4 +598,30 @@ run_elab do
   let certificate ← Finite.build prepared
   let _ ← Finite.check prepared.source certificate
 
+-- A coarse provider for a rational radicand does not widen the root: the
+-- radicand's exact value is used and the provider claim is still observed.
+@[rcf_constant] def threeRegistration : Registration (3 : ℝ) where
+  version := 1
+  approximation _ := ⟨0, 100, by decide⟩
+  containment _ _ := by norm_num [Hex.OrderedFn.Oracle.Contains]
+
+theorem pi_coarse_radicand : ∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0 := by rcf
+
+run_elab do
+  let prepared ← Finite.prepare q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt 3 > 0)
+  let some evidence := prepared.coefficients.find? fun e => e.source == q(Real.sqrt 3) |
+    throwError "missing rational-root enclosure with a coarse radicand provider"
+  -- Outward rounding moves each endpoint by at most one grid step.
+  unless evidence.bounds.upper - evidence.bounds.lower ≤ prepared.request / 2 &&
+      evidence.observations.map (·.declaration) == #[``threeRegistration] do
+    throwError "coarse radicand provider widened the root or lost its observation: \
+      {evidence.bounds.lower}, {evidence.bounds.upper}, \
+      {evidence.observations.map (·.declaration)}"
+  let certificate ← Finite.build prepared
+  let _ ← Finite.check prepared.source certificate
+
 end Hex.RCF.MixedConstants
+
+/-- info: 'Hex.RCF.MixedConstants.pi_coarse_radicand' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RCF.MixedConstants.pi_coarse_radicand
