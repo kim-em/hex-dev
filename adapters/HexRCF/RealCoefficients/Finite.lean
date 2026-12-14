@@ -958,13 +958,16 @@ private def solveReduced (target : Expr) : MetaM (Option Expr) := do
 
 /-- Registered-constant entry point. The original target is tried first, so
 every goal it proves keeps its proof and every final verdict stands. After the
-failure of every provider request, two reduced targets are tried in turn:
+failure of every provider request, three reduced targets are tried in turn:
 closed algebraic subterms with a rational value replaced by that value
 (`reduceRational`), so `√2 * √2 - 2` is exactly zero; then every comparison
 whose collected coefficients have rational exact values rewritten with those
 values (`Relations.reduce?`), which uses relations such as `√2 · √2 = 2` that
-only appear after polynomial arithmetic. If both fail, the original failure is
-reported. -/
+only appear after polynomial arithmetic; then, for a universal target, every
+quadratic inequality rewritten to its completed square with the residue's
+rational coefficients reduced, which uses relations between coefficients of
+different monomials, as in the tangent `x² - 2√2 π x + 2π² ≥ 0`. If all fail,
+the original failure is reported. -/
 def handle : Hex.RCF.Handler := fun target => do
   let saved ← saveState
   -- Only the failure of every provider request is retried; a decline, a
@@ -983,17 +986,17 @@ def handle : Hex.RCF.Handler := fun target => do
     match ← handleCore (← IO.mkRef false) reduced with
     | .proved proof => return some (← back proof)
     | _ => return none
-  let relations : MetaM (Option Expr) := do
+  let relations (complete : Bool) : MetaM (Option Expr) := do
     -- The rewrite could remove an original divisor and its guard.
     if ← hasDivisor target then return none
     -- The reduced target may lose a registered subject; validate the
     -- providers of the original target first, so a registration error stands.
     discard <| Registration.used (← Registration.candidates) #[target]
-    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target
+    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target complete
       | return none
     let some proof ← solveReduced reduced | return none
     return some (← back proof)
-  for attempt in [rational, relations] do
+  for attempt in [rational, relations false, relations true] do
     -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
     -- failure, interruption or resource exhaustion restores the saved state.
     -- A retry is optional, so resource exhaustion in it reports the original

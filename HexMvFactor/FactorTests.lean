@@ -88,7 +88,8 @@ private def repeatedRoute : Bool :=
 private def noPoints : Config :=
   { Config.default with
     rand := Rand.ofSeed 91
-    pointFuel := 0 }
+    pointFuel := 0
+    primePoints := 0 }
 
 #guard
   let subject := ux + 1
@@ -119,7 +120,8 @@ private def oneOrigin : Config :=
   { Config.default with
     rand := Rand.ofSeed 73
     pointFuel := 1
-    pointShell := 0 }
+    pointShell := 0
+    primePoints := 0 }
 
 /- The multiplicity-one component succeeds at the origin; the later
    multiplicity-two component has the nonsquarefree image `x^2` and stops.

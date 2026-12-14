@@ -74,6 +74,10 @@ example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
     try Hex.Coverings.Tactic.nra goal { cells := 1 } catch _ => pure ()
     Hex.Coverings.Tactic.nra goal { cells := 20000 }
 
+-- The model is the irrational root of a quintic; the atom's sign there is computed in the
+-- root's number field.
+example : ∃ x : ℝ, x ^ 5 - x - 1 = 0 := by nra
+
 public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
 
 public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra

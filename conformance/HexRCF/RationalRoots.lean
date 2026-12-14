@@ -91,7 +91,11 @@ run_elab do
     throwError "nested guard admission failed"
   unless admitted == #[true, true, true, false] do
     throwError "guard admission changed original order or hid unsupported syntax"
-  let power : Q(ℝ) := q((2 : ℝ) ^ (3 : ℕ))
+  -- `(1 + 1) * (2 * (1 + 1)) = 8` fits in 8 bits, but its coefficient-bit
+  -- estimate is 9 (one collection bit for the two-term left factor), so it is
+  -- refused on its own; the scalar admission of `1 / p` is within the limit
+  -- and covers `p`.
+  let power : Q(ℝ) := q(((1 : ℝ) + 1) * (2 * (1 + 1)))
   let checkGuards (guards : Array Expr) := ((Coefficients.admitGuards guards).run
     {config, budget := .ofBudget config.ring.budget}).run
   let .error (.budget exhausted) ← checkGuards #[power] |
