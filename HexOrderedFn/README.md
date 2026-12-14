@@ -1,19 +1,30 @@
 # hex-ordered-fn
 
-`HexOrderedFn` is part of [Hex](https://github.com/kim-em/hex-dev), a computer
-algebra library for Lean 4. The aim is fast executable code, fully verified,
-built with spec-driven development.
+Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra
+library for Lean 4. The aim is fast executable code, fully verified, built
+with spec-driven development.
 
-It supplies positive infinitesimals, exact rational bounds and total refinement
-for canonical rational functions. It depends on `HexRationalFn`, `HexPoly` and
-`HexPolyFast` and is Mathlib-free. `HexOrderedFnTheory` supplies interpretation
-and order proofs. Both are unreleased development libraries.
-The [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-ordered-fn)
+`hex-ordered-fn` supplies positive infinitesimals, exact rational bounds and
+total refinement for canonical rational functions. It depends on
+[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn),
+[`hex-poly`](https://github.com/leanprover/hex-poly) and
+[`hex-poly-fast`](https://github.com/leanprover/hex-poly-fast) and does not
+import Mathlib. See
+[`hex-ordered-fn-theory`](https://github.com/leanprover/hex-ordered-fn-theory)
+for the interpretation and order proofs. The
+[manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-ordered-fn)
 explains the computational and semantic APIs with checked examples.
 
 # Quickstart
 
-Use these imports from the `hex-dev` monorepo; there is no released package yet.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-ordered-fn"
+git = "https://github.com/leanprover/hex-ordered-fn.git"
+rev = "main"
+```
 
 ```lean
 import HexOrderedFn
@@ -55,7 +66,8 @@ The computational library proves first-success search laws, width bounds and
 literal preservation through provider transport. Termination evidence alone
 proves no semantic validity.
 
-The companion proves containment, finite-sign soundness, infinitesimal order
+[`hex-ordered-fn-theory`](https://github.com/leanprover/hex-ordered-fn-theory)
+proves containment, finite-sign soundness, infinitesimal order
 laws and total progress under containment, shrinking widths and relative
 transcendence over the entire predecessor field. Provider transport preserves
 order only when both sources describe the same embedding and subject.
@@ -69,5 +81,7 @@ check. See [the specification](SPEC/hex-ordered-fn.md) for the full contract.
 
 # Contributing
 
-Development happens in [hex-dev](https://github.com/kim-em/hex-dev).
-Contributions are welcome as PRs to `SPEC/`: describe the behavior you want.
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo, not in this published mirror. Contributions are welcome as pull
+requests to the `SPEC/` directory: describe the behaviour you want and leave
+the implementation to the maintainer.

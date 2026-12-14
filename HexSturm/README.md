@@ -1,18 +1,30 @@
 # hex-sturm
 
-`HexSturm` is part of [Hex](https://github.com/kim-em/hex-dev), a computer
-algebra library for Lean 4. The aim is fast executable code, fully verified,
-built with spec-driven development.
+Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra
+library for Lean 4. The aim is fast executable code, fully verified, built
+with spec-driven development.
 
-It computes ordered-field Sturm–Tarski queries and distinct-root counts using
-`HexPoly` and `HexRealRoots`. It is Mathlib-free. The mathematical correspondence
-lives in `HexSturmTheory`. Both libraries are unreleased development libraries.
-The [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-sturm)
+`hex-sturm` computes Sturm–Tarski queries and distinct-root counts for
+univariate polynomials over an ordered field, on open intervals with finite
+or infinite endpoints, and produces and checks finite certificates for them.
+It depends on [`hex-real-roots`](https://github.com/leanprover/hex-real-roots),
+whose shared signed pseudo-remainder kernel it runs, and on
+[`hex-poly`](https://github.com/leanprover/hex-poly) for `DensePoly`. It does
+not import Mathlib. The correspondence with real roots is proved in
+[`hex-sturm-theory`](https://github.com/leanprover/hex-sturm-theory). The
+[manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-sturm)
 explains the API with checked examples.
 
 # Quickstart
 
-Use these imports from the `hex-dev` monorepo; there is no released package yet.
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-sturm"
+git = "https://github.com/leanprover/hex-sturm.git"
+rev = "main"
+```
 
 ```lean
 import HexSturm
@@ -20,48 +32,59 @@ open Hex
 
 def p : DensePoly Rat := DensePoly.ofCoeffs #[-1, 0, 1]
 
+-- x² - 1 has two real roots, one of them positive
 #guard Sturm.query Sturm.orderSign p 1 .negInf .posInf = some 2
 #guard Sturm.rootCount Sturm.orderSign p (.finite 0) .posInf = some 1
 ```
 
 # Functionality
 
-- `Sturm.query` computes a signed sum over distinct roots in an open interval;
-  `rootCount` returns their natural count. Endpoints may be finite or infinite.
-  Ordered coefficients can use `Sturm.orderSign`; other representations supply
-  lawful total arithmetic and sign operations.
+- `Sturm.query` computes the Tarski query, the signed sum of the signs of a
+  second polynomial over the distinct roots in an open interval; `rootCount`
+  returns the number of distinct roots. Endpoints may be finite or infinite.
+  Ordered coefficients use `Sturm.orderSign`; other representations supply
+  lawful total arithmetic and a sign operation.
 - `prepare`, `queryPrepared` and `countPrepared` reuse a validated squarefree
-  chain. `PreparedDomain.withEndpoints?` checks new endpoint guards and agrees
-  with fresh preparation. It preserves the head and chain, not an old count.
-- `PreparedDomain.ofChecked` restores a domain from its exact producer equation,
+  Sturm sequence. `PreparedDomain.withEndpoints?` checks new endpoints and
+  agrees with fresh preparation.
+- `PreparedDomain.ofChecked` restores a domain from its producer equation,
   endpoint validity and constant-terminal proof. `changeOps` transports that
   evidence along proved equalities of coefficient operations.
-- `certify`, `certifyPrepared` and `certifyCountPrepared` produce finite evidence
-  bound to the caller's literal context and inputs. `check` replays that evidence;
-  `check_bindings` exposes the bindings established by acceptance.
-- `queryReduced` and `queryReducedPrepared` compute the value after remainder-only
-  reduction modulo the head. Use ordinary certificate APIs when evidence must
-  bind the original unreduced query.
-- `HexSturm.Transport` exports `TarskiCertificate.clearDenominators` for finite
-  dyadic intervals and `TarskiCertificate.toRat`, including infinite endpoints.
+- `certify`, `certifyPrepared` and `certifyCountPrepared` produce finite
+  certificates bound to the caller's context and inputs. `check` replays a
+  certificate; `check_bindings` exposes what acceptance establishes.
+- `queryReduced` and `queryReducedPrepared` compute the query after reducing
+  the second polynomial modulo the first.
+- `HexSturm.Transport` provides `TarskiCertificate.clearDenominators` for
+  finite dyadic intervals and `TarskiCertificate.toRat`, including infinite
+  endpoints.
 
 # Verification
 
-`HexSturmTheory.query_iff` proves both exact domain validity and root-sum
-semantics. The head must be nonzero and squarefree, endpoints strictly ordered,
-and each finite endpoint root-free. The query polynomial may be zero or share
-roots with the head. Counts concern distinct roots, not arbitrary multiplicities.
+The headline theorem, proved in `hex-sturm-theory`, states that a query
+returns a value exactly on its domain (a nonzero squarefree head, strictly
+ordered endpoints, no root at a finite endpoint), and that the value is the
+signed root sum over the distinct roots in the interval. It is stated for any
+coefficient interpretation `f : E → R` into a real closed field that respects
+the arithmetic and the sign operation:
 
-The companion also proves arbitrary-certificate soundness, acceptance of produced
-certificates, prepared-count nonnegativity, whole-`Option` backend agreement and
-acceptance-preserving certificate transport. Reduced-query agreement requires
-lawful coefficient division. Mathlib and Tau Ceti are confined to proof libraries.
-See [the specification](SPEC/hex-sturm.md) for the full contracts.
+```lean
+theorem query_iff (p q : DensePoly E) (a b : Endpoint E) (value : Int) :
+    Sturm.query sign p q a b = some value ↔
+      Domain f hz p a b ∧
+        value = Tarski.rootSum (interpret f hz p) (interpret f hz q) (a.map f) (b.map f)
+```
+
+The companion also proves soundness of arbitrary accepted certificates,
+acceptance of produced certificates, the prepared-query and count theorems,
+agreement of reduced queries under lawful division, and acceptance-preserving
+certificate transport. Counts are of distinct roots, not roots with
+multiplicity. See the [specification](SPEC/hex-sturm.md) for the full
+contracts.
 
 # Contributing
 
-Development happens in [hex-dev](https://github.com/kim-em/hex-dev).
-Contributions are welcome as PRs to `SPEC/`: describe the behavior you want.
-
-The [direct conformance corpus](https://github.com/kim-em/hex-dev/blob/main/reports/sturm-direct-conformance/README.md)
-checks frontend query/count results against pinned exact FLINT roots.
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo, not in this published mirror. Contributions are welcome as pull
+requests to the `SPEC/` directory: describe the behaviour you want and leave
+the implementation to the maintainer.

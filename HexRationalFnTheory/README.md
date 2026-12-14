@@ -1,27 +1,110 @@
-# HexRationalFnTheory
+# hex-rational-fn-theory
 
-The proved correspondence between `Hex.RationalFn K` and Mathlib's `RatFunc K`.
-Import `HexRationalFnTheory` for `equiv`, `algEquiv`, compatible `Field` and
-`Algebra` instances, canonical component agreement, and operation correspondence.
+Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra
+library for Lean 4. The aim is fast executable code, fully verified, built
+with spec-driven development.
 
-`normalize_spec` identifies the represented fraction and both canonical
-polynomials. `check_sound` obtains the same contract from a checked certificate,
-without reducing normalization in the kernel. The partial evaluation theorems
-explicitly distinguish failure at a canonical pole from Mathlib's total evaluator
-returning zero there.
+`hex-rational-fn-theory` is the theory companion of
+[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn). It
+proves that `Hex.RationalFn K` is isomorphic to Mathlib's `RatFunc K`, that
+the stored numerator and denominator are Mathlib's `RatFunc.num` and
+`RatFunc.denom`, and that every executable operation agrees with its Mathlib
+counterpart. It gives `RationalFn K` Mathlib `Field` and `Algebra K`
+instances built from the executable operations. It depends on
+[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn),
+[`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory) and
+Mathlib.
 
-`coeffMap` is executable coefficient transport, and `mapHom` packages the same
-function as a field-embedding ring homomorphism. It maps each canonical pair
-directly, without gcd. `toRatFunc_mapHom` proves agreement with Mathlib's
-rational-function map; `mapHom_C` and `mapHom_X` identify constants and the
-indeterminate. `mapHom_id` and `mapHom_comp` support successive base changes.
+# Quickstart
 
-Coefficients use the `Lean.Grind.Field` induced by the same Mathlib `Field`.
-For concrete coefficient types with another lightweight instance, make that choice
-explicit using `attribute [local instance 2000] Field.toGrindField`.
-Executable arithmetic remains the computational implementation; the inverse
-of the mathematical equivalence is noncomputable.
+Add to your `lakefile.toml`:
 
-See the [SPEC](SPEC/hex-rational-fn-theory.md) and
-[kernel replay examples](Tests.lean). The build audits the headline theorem,
-algebra equivalence, and nontrivial certificate replay for axiom dependencies.
+```toml
+[[require]]
+name = "hex-rational-fn-theory"
+git = "https://github.com/leanprover/hex-rational-fn-theory.git"
+rev = "main"
+```
+
+```lean
+import HexRationalFnTheory
+
+open Hex HexRationalFnTheory
+
+attribute [local instance 2000] Field.toGrindField -- via Mathlib's `Field ℚ`
+
+-- `RationalFn K` is `K`-algebra equivalent to Mathlib's `RatFunc K`
+#check (algEquiv : RationalFn ℚ ≃ₐ[ℚ] RatFunc ℚ)
+
+-- the stored pair is Mathlib's canonical numerator and denominator
+example (f : RationalFn ℚ) : HexPolyTheory.toPolynomial f.den = (toRatFunc f).denom :=
+  den_toRatFunc f
+
+-- partial evaluation fails exactly at a zero of the denominator
+example (f : RationalFn ℚ) (a : ℚ) :
+    RationalFn.eval? f a = none ↔ (HexPolyTheory.toPolynomial f.den).eval a = 0 :=
+  eval?_eq_none f a
+
+-- the headline: normalization computes the fraction and its canonical form
+#check @normalize_spec
+```
+
+The theorems are stated for the `Lean.Grind.Field K` instance induced by
+Mathlib's `Field K`. For a coefficient type such as `ℚ`, which has its own
+core instance, select it with `attribute [local instance 2000]
+Field.toGrindField` before building values.
+
+# Functionality
+
+- `toRatFunc`, with `toRatFunc_injective`, the ring equivalence
+  `equiv : RationalFn K ≃+* RatFunc K` and the algebra equivalence
+  `algEquiv : RationalFn K ≃ₐ[K] RatFunc K` (the inverse direction is
+  noncomputable).
+- `field` and `algebra`: Mathlib `Field` and `Algebra K` instances whose
+  operations are the executable ones.
+- `num_toRatFunc` and `den_toRatFunc`: the stored pair is Mathlib's
+  canonical numerator and denominator.
+- `toRatFunc_add`, `toRatFunc_mul`, `toRatFunc_inv`, `toRatFunc_div`,
+  `toRatFunc_pow` and the rest of the operation correspondences;
+  `derivative_spec` (the quotient rule), `split_spec` and the `toPoly?`
+  characterization.
+- `normalize_spec` and `check_sound`: normalization, and replay of a
+  checked certificate, compute the represented fraction and its canonical
+  form.
+- `eval?_eq_some`, `eval?_eq_none` and `eval_eq_zero_of_none`: partial
+  evaluation fails exactly at a pole, where Mathlib's total `RatFunc.eval`
+  returns zero.
+- `coeffMap` and `mapHom` (executable transport along a field embedding)
+  with `toRatFunc_mapHom`, `mapHom_C`, `mapHom_X`, `mapHom_id` and
+  `mapHom_comp`.
+
+# Verification
+
+The full correspondence named in the SPEC is proved, with no `sorry`. The
+headline theorem identifies the normalized fraction and both of its stored
+polynomials with Mathlib's:
+
+```lean
+theorem normalize_spec (p q : DensePoly K) (hq : q ≠ 0) :
+    let f := RationalFn.normalize p q hq
+    toRatFunc f = embed p / embed q ∧
+      HexPolyTheory.toPolynomial f.num = (toRatFunc f).num ∧
+      HexPolyTheory.toPolynomial f.den = (toRatFunc f).denom
+
+theorem check_sound (p q : DensePoly K) (cert : RationalFn.Cert K)
+    (h : RationalFn.check p q cert = true) :
+    let f := RationalFn.ofCert p q cert h
+    toRatFunc f = embed p / embed q ∧
+      HexPolyTheory.toPolynomial cert.num = (toRatFunc f).num ∧
+      HexPolyTheory.toPolynomial cert.den = (toRatFunc f).denom
+```
+
+`check_sound` lets a kernel proof obtain the canonical form of a concrete
+fraction by checking a certificate, without reducing a gcd computation.
+
+# Contributing
+
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo, not in this published mirror. Contributions are welcome as pull
+requests to the `SPEC/` directory: describe the behaviour you want and leave
+the implementation to the maintainer.

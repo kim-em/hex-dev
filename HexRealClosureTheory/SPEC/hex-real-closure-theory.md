@@ -8,7 +8,7 @@ finite-sign realization for [hex-real-closure](../../HexRealClosure/SPEC/hex-rea
 This companion interprets the implemented tower arithmetic within the
 [real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
 Its semantic modules live in `HexRealClosureTheory/` and are imported by the
-umbrella. The [implementation overview](../../HexRealClosure/README.md)
+umbrella. The [implementation overview](../../HexRealClosure/OVERVIEW.md)
 distinguishes proved operations from remaining integration obligations.
 New declaration names and formulas below are required mathematical/API
 contracts; they do not assert that all totality, native-union correspondence
