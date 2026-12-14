@@ -14,13 +14,17 @@ public section
 /-!
 The executable Collins projection is Tau Ceti's.
 
-`DensePoly.collinsProjectionWith det F` lists exactly the members of Tau
-Ceti's `Finset.collinsProjection` of the converted family, for any determinant
-algorithm `det` that agrees with the dependency-free Laplace determinant
-(`mem_collinsProjectionWith`). Along an injective coefficient map `φ`, the
-projection of the mapped family is the `φ`-image of the executable list
-(`mem_collinsProjection_map`); this is the form used for multivariate
-coefficients, where `φ` is the bridge to `MvPolynomial`.
+`DensePoly.collinsProjectionWith det F` lists members of Tau Ceti's
+`Finset.collinsProjection` of the converted family
+(`mem_collinsProjection_of_mem`), and every member of Tau Ceti's projection is a
+listed member or its negation (`exists_mem_collinsProjectionWith`), for any
+determinant algorithm `det` that agrees with the dependency-free Laplace
+determinant. The list computes each unordered pair of reducta once; the other
+order differs by the sign of `Polynomial.psc_comm`. Along an injective
+coefficient map `φ`, every member of the projection of the mapped family is,
+up to sign, the `φ`-image of a listed member (`exists_mem_collinsProjection_map`);
+this is the form used for multivariate coefficients, where `φ` is the bridge to
+`MvPolynomial`.
 
 The pieces are: reducta are truncations (`toPolynomial_reductum`,
 `mem_reducta_toPolynomial`), the derivative commutes with conversion, degrees
@@ -139,16 +143,64 @@ private theorem exists_reducta_iff (F : List (DensePoly R))
 
 variable {det : ∀ {k : Nat}, SubresultantMinor.Square R k → R}
 
+/-- Every member of `pairPscsWith det T` is a principal subresultant
+coefficient of a pair of members of `T`. -/
+theorem mem_pairPscsWith {T : List (DensePoly R)} {a : R} (h : a ∈ pairPscsWith det T) :
+    ∃ r ∈ T, ∃ s ∈ T, a ∈ pscsWith det r s := by
+  induction T with
+  | nil => simp [pairPscsWith] at h
+  | cons t rest ih =>
+    simp only [pairPscsWith, List.mem_append, List.mem_flatMap] at h
+    rcases h with ⟨s, hs, ha⟩ | h
+    · exact ⟨t, List.mem_cons_self, s, hs, ha⟩
+    · obtain ⟨r, hr, s, hs, ha⟩ := ih h
+      exact ⟨r, List.mem_cons_of_mem _ hr, s, List.mem_cons_of_mem _ hs, ha⟩
+
+/-- For members `r` and `s` of `T`, `pairPscsWith det T` contains the principal
+subresultant coefficients of `r` and `s` in one of the two orders. -/
+theorem pscsWith_subset_pairPscsWith {T : List (DensePoly R)} {r s : DensePoly R}
+    (hr : r ∈ T) (hs : s ∈ T) :
+    (∀ a ∈ pscsWith det r s, a ∈ pairPscsWith det T) ∨
+      ∀ a ∈ pscsWith det s r, a ∈ pairPscsWith det T := by
+  induction T with
+  | nil => simp at hr
+  | cons t rest ih =>
+    simp only [pairPscsWith, List.mem_append, List.mem_flatMap]
+    rcases List.mem_cons.1 hr with rfl | hr'
+    · exact .inl fun a ha => .inl ⟨s, hs, ha⟩
+    rcases List.mem_cons.1 hs with rfl | hs'
+    · exact .inr fun a ha => .inl ⟨r, hr, ha⟩
+    rcases ih hr' hs' with h | h
+    · exact .inl fun a ha => .inr (h a ha)
+    · exact .inr fun a ha => .inr (h a ha)
+
+/-- Swapping the two polynomials changes each principal subresultant
+coefficient at most by its sign (Tau Ceti's `Polynomial.psc_comm`). -/
+theorem exists_mem_pscsWith_swap (hdet : LawfulDet det) (r s : DensePoly R) {a : R}
+    (ha : a ∈ pscsWith det r s) : ∃ q ∈ pscsWith det s r, a = q ∨ a = -q := by
+  obtain ⟨j, hj, rfl⟩ := (mem_pscsWith hdet r s a).1 ha
+  refine ⟨_, (mem_pscsWith hdet s r _).2 ⟨j, by omega, rfl⟩, ?_⟩
+  rw [Polynomial.psc_comm]
+  rcases neg_one_pow_eq_or R ((((toPolynomial r).natDegree - j) *
+      ((toPolynomial s).natDegree - j))) with h | h <;> rw [h] <;> simp
+
+/-- Tau Ceti's Collins projection as a list: `collinsProjectionWith` with the
+principal subresultant coefficients of every ordered pair. -/
+private def orderedProjection (det : ∀ {k : Nat}, SubresultantMinor.Square R k → R)
+    (F : List (DensePoly R)) : List R :=
+  let T := (F.flatMap reducta).eraseDups
+  T.flatMap (fun r => (List.range (r.natDegree + 1)).map r.coeff) ++
+    T.flatMap (fun r => Subresultant.pscsWith det r r.derivative) ++
+    T.flatMap fun r => T.flatMap fun s => Subresultant.pscsWith det r s
+
 open scoped Classical in
-/-- **The executable Collins projection is Tau Ceti's.** For a lawful
-determinant, the members of `collinsProjectionWith det F` are exactly the
-members of `Finset.collinsProjection` of the converted family. -/
-theorem mem_collinsProjectionWith (hdet : LawfulDet det)
+/-- The ordered-pair list is exactly Tau Ceti's Collins projection. -/
+private theorem mem_orderedProjection (hdet : LawfulDet det)
     (F : List (DensePoly R)) (a : R) :
-    a ∈ collinsProjectionWith det F ↔
+    a ∈ orderedProjection det F ↔
       a ∈ (F.map toPolynomial).toFinset.collinsProjection := by
   rw [Finset.mem_collinsProjection]
-  simp only [collinsProjectionWith, List.mem_append, List.mem_flatMap, List.mem_eraseDups,
+  simp only [orderedProjection, List.mem_append, List.mem_flatMap, List.mem_eraseDups,
     or_assoc]
   have hderiv (r : DensePoly R) :
       toPolynomial r.derivative = (toPolynomial r).derivative :=
@@ -168,13 +220,55 @@ theorem mem_collinsProjectionWith (hdet : LawfulDet det)
       Polynomial.psc (toPolynomial r) s (toPolynomial r).natDegree s.natDegree j = a]
     simp only [mem_pscsWith hdet]
 
+open scoped Classical in
+/-- Every member of the executable Collins projection, for a lawful
+determinant, is a member of Tau Ceti's `Finset.collinsProjection` of the
+converted family. -/
+theorem mem_collinsProjection_of_mem (hdet : LawfulDet det)
+    (F : List (DensePoly R)) {a : R} (ha : a ∈ collinsProjectionWith det F) :
+    a ∈ (F.map toPolynomial).toFinset.collinsProjection := by
+  rw [← mem_orderedProjection hdet]
+  simp only [collinsProjectionWith, orderedProjection, List.mem_append,
+    List.mem_flatMap] at ha ⊢
+  rcases ha with (h | h) | h
+  · exact .inl (.inl h)
+  · exact .inl (.inr h)
+  · obtain ⟨r, hr, s, hs, ha⟩ := mem_pairPscsWith h
+    exact .inr ⟨r, hr, s, hs, ha⟩
+
+open scoped Classical in
+/-- **The executable Collins projection is Tau Ceti's, up to sign.** For a
+lawful determinant, every member of `Finset.collinsProjection` of the converted
+family is a member of `collinsProjectionWith det F` or its negation. -/
+theorem exists_mem_collinsProjectionWith (hdet : LawfulDet det)
+    (F : List (DensePoly R)) {a : R}
+    (ha : a ∈ (F.map toPolynomial).toFinset.collinsProjection) :
+    ∃ q ∈ collinsProjectionWith det F, a = q ∨ a = -q := by
+  rw [← mem_orderedProjection hdet] at ha
+  have hpair {b : R} (hb : b ∈ pairPscsWith det (F.flatMap reducta).eraseDups) :
+      b ∈ collinsProjectionWith det F := by
+    simp only [collinsProjectionWith, List.mem_append]
+    exact .inr hb
+  simp only [orderedProjection, List.mem_append, List.mem_flatMap] at ha
+  rcases ha with (h | h) | ⟨r, hr, s, hs, ha⟩
+  · refine ⟨a, ?_, .inl rfl⟩
+    simp only [collinsProjectionWith, List.mem_append, List.mem_flatMap]
+    exact .inl (.inl h)
+  · refine ⟨a, ?_, .inl rfl⟩
+    simp only [collinsProjectionWith, List.mem_append, List.mem_flatMap]
+    exact .inl (.inr h)
+  · rcases pscsWith_subset_pairPscsWith hr hs with h | h
+    · exact ⟨a, hpair (h a ha), .inl rfl⟩
+    · obtain ⟨q, hq, hpm⟩ := exists_mem_pscsWith_swap hdet r s ha
+      exact ⟨q, hpair (h q hq), hpm⟩
+
+open scoped Classical in
 /-- The default executable Collins projection, with the Laplace determinant, is
-Tau Ceti's. -/
-theorem mem_collinsProjection (F : List (DensePoly R)) (a : R) :
-    a ∈ collinsProjection F ↔
-      a ∈ (F.map toPolynomial).toFinset.collinsProjection := by
-  classical
-  exact mem_collinsProjectionWith lawfulDet_det F a
+Tau Ceti's up to sign. -/
+theorem exists_mem_collinsProjection (F : List (DensePoly R)) {a : R}
+    (ha : a ∈ (F.map toPolynomial).toFinset.collinsProjection) :
+    ∃ q ∈ collinsProjection F, a = q ∨ a = -q :=
+  exists_mem_collinsProjectionWith lawfulDet_det F ha
 
 end
 
@@ -182,22 +276,25 @@ open Subresultant
 
 open scoped Classical in
 /-- **Collins projection along an injective coefficient map.** If
-`φ : R →+* A` is injective, the Collins projection of the family
-`F.map (fun p => (toPolynomial p).map φ)` consists exactly of the `φ`-images
-of the executable projection list. Injectivity keeps every formal degree
-fixed. -/
-theorem mem_collinsProjection_map [CommRing R] [DecidableEq R] {A : Type v}
+`φ : R →+* A` is injective, every member of the Collins projection of the
+family `F.map (fun p => (toPolynomial p).map φ)` is the `φ`-image of a member
+of the executable projection list or its negation. Injectivity keeps every
+formal degree fixed. -/
+theorem exists_mem_collinsProjection_map [CommRing R] [DecidableEq R] {A : Type v}
     [CommRing A] {φ : R →+* A} (hφ : Function.Injective φ)
     {det : ∀ {k : Nat}, SubresultantMinor.Square R k → R} (hdet : LawfulDet det)
-    (F : List (DensePoly R)) (a : A) :
-    a ∈ (F.map fun p => (toPolynomial p).map φ).toFinset.collinsProjection ↔
-      ∃ q ∈ collinsProjectionWith det F, φ q = a := by
+    (F : List (DensePoly R)) {a : A}
+    (ha : a ∈ (F.map fun p => (toPolynomial p).map φ).toFinset.collinsProjection) :
+    ∃ q ∈ collinsProjectionWith det F, a = φ q ∨ a = -φ q := by
   have hfam : (F.map fun p => (toPolynomial p).map φ).toFinset =
       (F.map toPolynomial).toFinset.image (Polynomial.map φ) := by
     ext q
     simp
-  rw [hfam, Finset.collinsProjection_image_map hφ, Finset.mem_image]
-  simp only [mem_collinsProjectionWith hdet]
+  rw [hfam, Finset.collinsProjection_image_map hφ, Finset.mem_image] at ha
+  obtain ⟨b, hb, rfl⟩ := ha
+  obtain ⟨q, hq, hbq | hbq⟩ := exists_mem_collinsProjectionWith hdet F hb
+  · exact ⟨q, hq, .inl (by rw [hbq])⟩
+  · exact ⟨q, hq, .inr (by rw [hbq, map_neg])⟩
 
 end DensePoly
 end Hex
