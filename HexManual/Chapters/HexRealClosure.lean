@@ -31,9 +31,9 @@ The library combines the polynomial kernels, {ref "hex-sturm"}[Sturm queries],
 {ref "hex-ordered-fn"}[ordered rational-function extensions].
 
 Import `HexRealClosure` for the Mathlib-free computational API. The
-`HexRealClosureTheory` umbrella supplies the base-model proofs; the tower
-root and collection theorems below additionally require
-`HexRealClosureTheory.TowerRoots` and `HexRealClosureTheory.RootCollection`.
+`HexRealClosureTheory` umbrella supplies the base-model proofs and the tower
+root and collection theorems below, from `HexRealClosureTheory.TowerRoots` and
+`HexRealClosureTheory.RootCollection`.
 The installed-catalog laws use `HexRealClosureTheory.ReconciledCatalog`;
 constructed-history gathering uses `HexRealClosureTheory.ConstructedCatalog`.
 The finite inverse laws use `HexRealClosureTheory.SuppliedInverse`.
@@ -416,7 +416,7 @@ owners' provider keys, constructs that history, extends to their maximum
 infinitesimal depth and runs the checked reconciliation. Use its returned
 catalog for subsequent requests. If gathering fails, no construction packet is
 returned; call `Catalog.construct?` separately to retain the history regardless
-of that outcome. The development-only `HexRealClosureTheory.ConstructedCatalog`
+of that outcome. `HexRealClosureTheory.ConstructedCatalog`
 provides {name}`Hex.RealClosure.Tower.Live.Request.gatherConstructed?_success`:
 starting with a provider model of the seed prefix, path progress, path validity
 and distinct keys in every owner's signature imply success. Coverage and the

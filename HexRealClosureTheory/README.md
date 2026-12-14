@@ -13,10 +13,8 @@ explains these laws beside their computational operations.
 
 # Quickstart
 
-Use these imports inside `hex-dev`. The umbrella supplies the base-model APIs;
-`HexRealClosureTheory.TowerRoots` supplies tower-root semantics through the
-currently built development modules under `adapters/`. Those modules are not
-therefore available from a published companion package.
+The umbrella supplies the base-model APIs and the tower-root semantics of
+`HexRealClosureTheory.TowerRoots`; a narrower import of that module also works.
 
 ```lean
 import HexRealClosureTheory.TowerRoots

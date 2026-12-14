@@ -41,7 +41,7 @@ context changes and nested transport remain separate. The `Expression` API
 still exposes producer errors; `Element` below supplies a total rational-base
 path.
 
-Run `lake build HexRealClosure.Tests HexQuerySemantics` and
+Run `lake build HexRealClosure.Tests HexRealClosureTheory HexRealClosureTheoryTests` and
 `python3 HexRealClosure/verify.py` from the repository root. The test uses
 `(X²−2)(X−3)` with the root in `(1,2)`, plus a non-monic definition and a
 checked factor split. The Python oracle computes exact arithmetic in ℚ(√2)
@@ -1514,7 +1514,7 @@ proves clean packing at the next algebraic level from those preceding-operation
 closure theorems; `extend_closed` retains all five closure facts for further levels. They
 need no field laws on stored syntax and have no admitted dependencies.
 
-Run `lake build HexRealClosure.AlgebraicTests HexQuerySemantics` and
+Run `lake build HexRealClosure.AlgebraicTests HexRealClosureTheory HexRealClosureTheoryTests` and
 `python3 HexRealClosure/verify_algebraic.py`. Executable examples cover reducible
 monic and nonmonic definitions, noncanonical equal values, local splitting
 inversion and cancellation, square roots of infinitesimals, and two reducible

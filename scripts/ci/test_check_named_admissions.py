@@ -580,6 +580,12 @@ class AdmissionScannerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unapproved admission in adapters/HexSignDetTheory/Nested/AnotherAdapter"):
                     audit.check()
                 nested_adapter.unlink()
+                companion = root / "HexRealClosureTheory/Unreferenced.lean"
+                companion.parent.mkdir(parents=True, exist_ok=True)
+                companion.write_text("theorem bad : True := by sorry\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "unapproved admission in HexRealClosureTheory/Unreferenced"):
+                    audit.check()
+                companion.unlink()
                 for library in ("NestedTransport", "FiniteMatrix"):
                     nested_rcf = root / f"conformance/HexRCF/{library}/Source.lean"
                     nested_rcf.parent.mkdir(parents=True, exist_ok=True)

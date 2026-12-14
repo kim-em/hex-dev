@@ -16,8 +16,7 @@ from libgraph import NATIVE_CARRIER_LIBS
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = ["HexOrderedFn", "HexOrderedFnTheory", "HexSturm", "HexSturmTheory",
           "HexSignDet", "HexSignDetTheory", "HexRealClosure", "HexRealClosureTheory"]
-ADAPTERS = ["HexRealRootsTheory", "HexSturmTheory",
-            "HexRealClosureTheory", "HexRCF"]
+ADAPTERS = ["HexRealRootsTheory", "HexSturmTheory", "HexRCF"]
 SOURCE_INPUTS: set[Path] = set()
 
 
