@@ -148,4 +148,18 @@ private def oneOrigin : Config :=
    the original subject by `checkDecomp`. -/
 #guard accepted ((C 2 * y * x + 1) * (C 3 * x + y))
 
+/- Recombination: with the shells alone, every scouted image of this product
+   of three irreducible quadratics has extra factors, so only grouped
+   recombination assembles them; prime coordinates give exactly three
+   images. -/
+private def recombinationThree : P2 :=
+  (x ^ 2 - (y ^ 3 - y) * x - 1) * (x ^ 2 - C 2 * (y ^ 2 - 4) * x - 4) *
+    (x ^ 2 - C 3 * (y ^ 2 - 1) * x - 9)
+
+#guard [Config.default, { Config.default with primePoints := 0 }].all fun cfg =>
+  match factorWith cfg recombinationThree with
+  | .ok (answer, _) =>
+      answer.raw.factors.length == 3 && checkDecomp recombinationThree answer.raw
+  | .error _ => false
+
 end Hex.MvFactor
