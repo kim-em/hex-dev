@@ -53,8 +53,8 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 **Performance target.** The SPEC requires every dense-EEZ and
 repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
 cap to finish in at most 25 times FLINT's time. **The target is not met.**
-Three dense-EEZ rungs are above 25×: 3, 2, 4 (26×), 4, 2, 2 (26×) and
-4, 2, 3 (42×). Every repeated-factor rung is within it.
+Two dense-EEZ rungs are above 25×: 3, 2, 4 (26×) and 4, 2, 3 (37×).
+Every repeated-factor rung is within it.
 
 An earlier version of this section, from #11283 at `180977736`, reported the
 target as met, with a largest ratio of 19.5×. That comparison was wrong. The
@@ -74,38 +74,38 @@ number of factors (op `factor_cached`). What remains outside
 Hex median by the FLINT median less that overhead. The raw column divides by
 the FLINT median as measured.
 
-Measured at `a3f702b10` on the shared host (`dev-desktop`), an AMD EPYC
-9R14, pinned by `taskset` to CPU 24, chosen by `scripts/bench/idle_core.py`.
-The load average was 111–121 during the run. Each rung is one `compare` of
+Measured at `37116b868` on the shared host (`dev-desktop`), an AMD EPYC
+9R14, pinned by `taskset` to CPU 18, chosen by `scripts/bench/idle_core.py`.
+The load average was 108–126 during the run. Each rung is one `compare` of
 the Hex and FLINT arms, with five repeats per arm and a 60 s cap per call.
 Every arm matched its expected hash, and the two arms agreed on every rung.
-Records are in `reports/bench-results/hex-mv-factor-lift-exponent-a3f702b10/flint/`,
+Records are in `reports/bench-results/hex-mv-factor-dedup-37116b868/flint/`,
 and `run.sh` there is the exact schedule. The last column is the ratio at
-`eb4ee7a4d` (`reports/bench-results/hex-mv-factor-sqf-image-eb4ee7a4d/flint/`).
+`a3f702b10` (`reports/bench-results/hex-mv-factor-lift-exponent-a3f702b10/flint/`).
 
-| rung | Hex | FLINT | ratio | raw ratio | ratio at `eb4ee7a4d` |
+| rung | Hex | FLINT | ratio | raw ratio | ratio at `a3f702b10` |
 |---|---:|---:|---:|---:|---:|
-| dense 2, 2, 2 | 1.33 ms | 185 µs | 8.1× | 7.2× | 8.2× |
-| dense 2, 2, 4 | 4.09 ms | 288 µs | 15.4× | 14.2× | 18.3× |
-| dense 2, 2, 6 | 8.24 ms | 474 µs | 18.2× | 17.4× | 19.0× |
-| dense 2, 3, 4 | 10.1 ms | 520 µs | 20× | 19.4× | 24× |
-| dense 3, 2, 2 | 3.92 ms | 433 µs | 9.5× | 9.1× | 9.7× |
-| dense 3, 2, 3 | 12.7 ms | 1 ms | 12.9× | 12.7× | 13.6× |
-| dense 3, 2, 4 | 28.8 ms | 1.13 ms | **26×** | 25× | 32× |
-| dense 4, 2, 2 | 21.3 ms | 833 µs | **26×** | 26× | 27× |
-| dense 4, 2, 3 | 120 ms | 2.87 ms | **42×** | 42× | 43× |
-| `2e2m21` | 1.56 ms | 119 µs | 15.9× | 13.1× | 18.6× |
-| `2e4m21` | 5.19 ms | 262 µs | 22× | 19.8× | 22× |
-| `3e2m21` | 7.76 ms | 1.26 ms | 6.3× | 6.1× | 6.2× |
-| `3e2m3` | 5.89 ms | 451 µs | 13.7× | 13.1× | 13.8× |
-| `3e1m123` | 4.74 ms | 570 µs | 8.6× | 8.3× | 8.9× |
-| `3e3m21` | 26.1 ms | 1.19 ms | 22× | 22× | 22× |
-| `4e1m21` | 4.01 ms | 581 µs | 7.2× | 6.9× | 7.7× |
-| `4e1m123` | 25.7 ms | 2.03 ms | 12.8× | 12.7× | 11.7× |
-| `4e2m21` | 51.6 ms | 3.69 ms | 14.1× | 14.0× | 15.8× |
+| dense 2, 2, 2 | 918 µs | 134 µs | 8.1× | 6.9× | 8.1× |
+| dense 2, 2, 4 | 2.95 ms | 214 µs | 15.2× | 13.8× | 15.4× |
+| dense 2, 2, 6 | 6.14 ms | 356 µs | 18.3× | 17.2× | 18.2× |
+| dense 2, 3, 4 | 7.32 ms | 397 µs | 19.4× | 18.4× | 20× |
+| dense 3, 2, 2 | 2.8 ms | 330 µs | 9.0× | 8.5× | 9.5× |
+| dense 3, 2, 3 | 9.16 ms | 749 µs | 12.6× | 12.2× | 12.9× |
+| dense 3, 2, 4 | 21.6 ms | 860 µs | **26×** | 25× | 26× |
+| dense 4, 2, 2 | 15.1 ms | 654 µs | 24× | 23× | 26× |
+| dense 4, 2, 3 | 82.5 ms | 2.22 ms | **37×** | 37× | 42× |
+| `2e2m21` | 1.19 ms | 84.9 µs | 18.3× | 14.0× | 15.9× |
+| `2e4m21` | 3.91 ms | 203 µs | 21× | 19.2× | 22× |
+| `3e2m21` | 6.07 ms | 979 µs | 6.3× | 6.2× | 6.3× |
+| `3e2m3` | 4.51 ms | 346 µs | 13.8× | 13.0× | 13.7× |
+| `3e1m123` | 3.6 ms | 431 µs | 8.7× | 8.3× | 8.6× |
+| `3e3m21` | 19.7 ms | 900 µs | 22× | 22× | 22× |
+| `4e1m21` | 2.91 ms | 428 µs | 7.1× | 6.8× | 7.2× |
+| `4e1m123` | 18.8 ms | 1.52 ms | 12.6× | 12.4× | 12.8× |
+| `4e2m21` | 39.7 ms | 2.72 ms | 14.7× | 14.6× | 14.1× |
 
 The ratio still grows with arity and degree on dense EEZ. At per-factor
-degree 2 it is 8.1×, 9.5× and 26× at two, three and four variables.
+degree 2 it is 8.1×, 9.0× and 24× at two, three and four variables.
 
 **Squarefree certificate from one image.** `intSqfDecomp` begins every Yun
 step with `gcd(f, ∂f)` for the primitive part `f` of the current component.
@@ -167,6 +167,37 @@ medians:
 The other targets stay within the spread of their A arms. On 4, 2, 3 the
 chosen prime is 3 and the modulus falls from about `2^46` to `2^29`; both
 fit in a machine word, and the time does not change measurably.
+
+**Duplicated work around the lift.** Four computations ran twice or more
+than needed on every factorization:
+
+- The starting exponent's size estimate formed `shift i a s` only to take
+  its one-norm. `shiftedNormBound` bounds that norm in one pass over the
+  terms of `s` by `Σ |c| ∏ (1 + |a_j|)^{e_j}`.
+- `liftWith` ran `failure?` on the input that `inputForProbe?` had just
+  checked. `liftAccepted` lifts that input directly and runs `failure?`
+  only on an input raised by `raiseExponent?`.
+- The certificate replay after the lift formed the product of the lifted
+  factors, which `checkDecomp` forms again at the end. The lift's
+  acceptance test `productIs` instead compares the Kronecker images of the
+  target and the product, which is exact once the base exceeds twice the
+  larger one-norm and the degrees match.
+- `chooseMain` computed `lcIn s j` for every candidate variable `j`.
+  `mainKey` reads the degree, the number of leading terms and whether they
+  are constant from one pass over the terms.
+
+Adjacent A B B A arms on every fixed target, with A at `a3f702b10` and B at
+`37116b868`, are in `reports/bench-results/hex-mv-factor-dedup-37116b868/abba/`
+(CPU 20, load average 108–121). Every arm matched its expected hash.
+Selected medians:
+
+| target | A | B | B | A |
+|---|---:|---:|---:|---:|
+| dense 3, 2, 3 | 9.81 ms | 8.99 ms | 9.09 ms | 9.94 ms |
+| dense 3, 2, 4 | 22.2 ms | 20.6 ms | 20.7 ms | 22.3 ms |
+| dense 4, 2, 3 | 98.4 ms | 87.6 ms | 87.7 ms | 101 ms |
+
+The other targets stay within the spread of their A arms.
 
 The FLINT columns in the older tables below, and their Hex/FLINT ratios,
 come from the arm that timed the conversions. They are kept as measured.

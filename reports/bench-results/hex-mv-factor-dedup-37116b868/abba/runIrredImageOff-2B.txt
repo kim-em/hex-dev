@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runIrredImageOff    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0883771, 2026-12-14T22:59:42Z, host=dev-desktop
+  repeat 0  572.551 µs  (×2^7, total 73.287 ms)
+  repeat 1  579.585 µs  (×2^7, total 74.187 ms)
+  repeat 2  595.644 µs  (×2^7, total 76.243 ms)
+  repeat 3  579.210 µs  (×2^7, total 74.139 ms)
+  repeat 4  592.493 µs  (×2^7, total 75.839 ms)
+  median: 579.585 µs    min: 572.551 µs    max: 595.644 µs
+  hash: all repeats agree
+  observed hash: 0x1b5af0659b8ee6c1
+  expected hash: matches
+  peak RSS: 74_808 kB..75_560 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab3/runIrredImageOff-2B.json

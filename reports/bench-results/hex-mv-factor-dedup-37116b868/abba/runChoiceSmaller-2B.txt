@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runChoiceSmaller    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=a3f702b, 2026-12-14T22:54:14Z, host=dev-desktop
+  repeat 0  830.588 µs  (×2^6, total 53.158 ms)
+  repeat 1  885.379 µs  (×2^6, total 56.664 ms)
+  repeat 2  841.615 µs  (×2^6, total 53.863 ms)
+  repeat 3  811.039 µs  (×2^6, total 51.907 ms)
+  repeat 4  813.687 µs  (×2^6, total 52.076 ms)
+  median: 830.588 µs    min: 811.039 µs    max: 885.379 µs
+  hash: all repeats agree
+  observed hash: 0xa66a6a17deb6a3b4
+  expected hash: matches
+  peak RSS: 74_804 kB..75_680 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab3/runChoiceSmaller-2B.json

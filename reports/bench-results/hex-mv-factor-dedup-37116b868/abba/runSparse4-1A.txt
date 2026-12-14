@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runSparse4    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0883771, 2026-12-14T23:04:55Z, host=dev-desktop
+  repeat 0  1.254 ms  (×2^6, total 80.277 ms)
+  repeat 1  1.257 ms  (×2^6, total 80.475 ms)
+  repeat 2  1.268 ms  (×2^6, total 81.131 ms)
+  repeat 3  1.288 ms  (×2^6, total 82.403 ms)
+  repeat 4  1.276 ms  (×2^6, total 81.691 ms)
+  median: 1.268 ms    min: 1.254 ms    max: 1.288 ms
+  hash: all repeats agree
+  observed hash: 0x8898016825d040d3
+  expected hash: matches
+  peak RSS: 74_656 kB..75_680 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab3/runSparse4-1A.json
