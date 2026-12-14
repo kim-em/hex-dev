@@ -51,6 +51,22 @@ proves its equivalence with the leading-term-ideal predicate. It supplies
 Buchberger's criterion using bounded zero-remainder representations, and unique
 remainders. `Reduced` proves uniqueness of reduced Gröbner bases of an ideal.
 
+`Macaulay` proves the complete-intersection bound for filtered Macaulay
+spaces. For `f i` with `totalDegree (f i) ≤ d i`, the span of the monomial
+multiples `X^u · f i` with `|u| + d i ≤ e` has dimension at most that of the same
+space for pure powers of distinct variables (`finrank_le_card`). With `n`
+polynomials in `n` variables and `e ≥ Σ (d i - 1)`, at least `∏ d i` monomials
+of degree at most `e` are missing from it (`finrank_add_prod_le`). The proof
+specialises the family `(1 - t) f + t p` at `t = 0` and `t = 1` and uses the
+Koszul syzygies of the powers.
+`Staircase` proves `isGroebnerBasis_of_staircase`. Let every member of `G` lie in
+the Macaulay space of the degree of its leading monomial, and let the monomials
+divisible by no leading monomial of `G` be finite with `∏ d i` elements. Then `G`
+is a Gröbner basis of the ideal of `f`, for every monomial order and field, with
+no hypothesis on the top-degree forms. This certifies the exit of F4 runs whose
+leading monomials have reached the complete-intersection count with no degree
+fall.
+
 `Upstream/Remainder` and `Upstream/Groebner` adapt the open
 [Mathlib PR #29203](https://github.com/leanprover-community/mathlib4/pull/29203)
 by Junyu Guo and Hao Shen, at revision

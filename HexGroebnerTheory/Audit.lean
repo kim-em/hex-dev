@@ -28,6 +28,7 @@ public import HexGroebnerTheory.Reference
 public import HexGroebnerTheory.LasVegas
 public import HexGroebnerTheory.Reuse
 public import HexGroebnerTheory.Adapter
+public import HexGroebnerTheory.Staircase
 
 /-! The mathematical bridge and independent membership checker use only Lean's
 standard foundational axioms. No native success bit is a proof assumption. -/
@@ -143,3 +144,5 @@ standard foundational axioms. No native success bit is a proof assumption. -/
 #guard_msgs in #print axioms HexGroebnerTheory.Signature.sigBasis_of_cover
 /-- info: 'HexGroebnerTheory.Signature.groebner_of_cover' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Signature.groebner_of_cover
+/-- info: 'HexGroebnerTheory.Macaulay.isGroebnerBasis_of_staircase' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Macaulay.isGroebnerBasis_of_staircase
