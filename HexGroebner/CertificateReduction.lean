@@ -81,6 +81,60 @@ def checkQuotients (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Arr
       productBelow order heads bound entry) &&
     combination C n basis quotients target
 
+/-- The first basis index whose leading monomial divides `m`. -/
+def divisor (heads : Array (Option (List Nat × Nat))) (m : List Nat) : Option Nat :=
+  (List.range heads.size).find? fun k => match heads[k]? with
+    | some (some a) => divides a.1 m
+    | _ => false
+
+/-- Divide `r` by the basis for at most `fuel` steps: the largest remaining
+term `c·m` is cancelled by `c·(m / lm gₖ)·gₖ` for the first `gₖ` whose monic
+leading monomial divides `m`, and `(m / lm gₖ, c)` is added to the quotient
+`q[k]`. Returns the quotients when the remainder reaches zero, or none when no
+leading monomial divides the largest remaining one or the steps run out,
+together with the number of steps taken. -/
+def divideLoop (C : Coefficients) (order : TermOrder) (basis : Array Polynomial)
+    (heads : Array (Option (List Nat × Nat))) :
+    Nat → Polynomial → Array Polynomial → Nat → Option (Array Polynomial) × Nat
+  | 0, r, q, used => (if r.isEmpty then some q else none, used)
+  | fuel + 1, r, q, used =>
+    match leading order r with
+    | none => (some q, used)
+    | some (m, c) =>
+      match divisor heads m with
+      | none => (none, used)
+      | some k =>
+        match heads[k]?, basis[k]? with
+        | some (some a), some g =>
+          let s := difference m a.1
+          divideLoop C order basis heads fuel (C.subPoly r (C.mulPoly [(s, c)] g))
+            (q.modify k fun p => C.addPoly p [(s, c)]) (used + 1)
+        | _, _ => (none, used)
+
+/-- The nonzero quotients of a division, in basis order. -/
+def quotientRows (q : Array Polynomial) : List (Nat × Polynomial) :=
+  (List.range q.size).filterMap fun k => match q[k]? with
+    | some (t :: ts) => some (k, t :: ts)
+    | _ => none
+
+/-- The division of the S-polynomial of members `i` and `j` by the basis, for at
+most `fuel` steps (`divideLoop`), and the steps it takes. -/
+def divideRun (C : Coefficients) (order : TermOrder) (basis : Array Polynomial)
+    (heads : Array (Option (List Nat × Nat))) (i j fuel : Nat) :
+    Option (List (Nat × Polynomial)) × Nat :=
+  match basis[i]?, basis[j]?, heads[i]?, heads[j]? with
+  | some f, some g, some (some a), some (some b) =>
+    let (q, used) := divideLoop C order basis heads fuel (sPolynomialHeads C f g (some a) (some b))
+      (Array.replicate basis.size []) 0
+    (q.map quotientRows, used)
+  | _, _, _, _ => (none, 0)
+
+/-- The quotient row of a division of the S-polynomial of members `i` and `j`
+that reaches zero within `fuel` steps. -/
+def divideQuotients (C : Coefficients) (order : TermOrder) (basis : Array Polynomial)
+    (heads : Array (Option (List Nat × Nat))) (i j fuel : Nat) : Option (List (Nat × Polynomial)) :=
+  (divideRun C order basis heads i j fuel).1
+
 /-- One S-pair justification, addressed by indices into the proposed basis.
 Pairs whose leading monomials are coprime need no entry (Buchberger's product
 criterion), and neither do diagonal pairs. -/
@@ -92,7 +146,11 @@ inductive Pair where
   /-- Buchberger's chain criterion: `lm gₘ` divides `lcm(lm gₗ, lm gᵣ)` and the
   pairs `(l, m)` and `(m, r)` are already justified. -/
   | chain (left right middle : Nat)
-  deriving Repr, BEq, Inhabited
+  /-- The quotient row computed by the checker itself: the division of
+  `S(gₗ, gᵣ)` by the basis (`divideQuotients`) must reach zero within `steps`
+  steps, and its quotients are then checked as a `reduce` row. -/
+  | divide (left right steps : Nat)
+  deriving Repr, BEq, DecidableEq, Inhabited
 
 /-- Whether the unordered pair `(i, j)` is justified by `table`, by the product
 criterion, or by being diagonal. The table is a bitset with bit
@@ -110,20 +168,30 @@ def known (heads : Array (Option (List Nat × Nat))) (table : Nat) (i j : Nat) :
 def record (s : Nat) (table : Nat) (i j : Nat) : Nat :=
   table ||| 1 <<< (i * s + j) ||| 1 <<< (j * s + i)
 
+/-- Check a quotient row for the S-pair `(i, j)` against the pairs justified by
+earlier entries. -/
+def checkReduce (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
+    (heads : Array (Option (List Nat × Nat))) (table i j : Nat)
+    (quotients : List (Nat × Polynomial)) : Option Nat :=
+  match basis[i]?, basis[j]?, heads[i]?, heads[j]? with
+  | some f, some g, some (some a), some (some b) =>
+    match lcm a.1 b.1 with
+    | none => none
+    | some bound =>
+      if checkQuotients C n order basis heads quotients bound
+          (sPolynomialHeads C f g (some a) (some b)) then
+        some (record basis.size table i j)
+      else none
+  | _, _, _, _ => none
+
 /-- Check one entry against the pairs justified by earlier entries. -/
 def checkPair (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (heads : Array (Option (List Nat × Nat))) (table : Nat) : Pair → Option Nat
-  | .reduce i j quotients =>
-    match basis[i]?, basis[j]?, heads[i]?, heads[j]? with
-    | some f, some g, some (some a), some (some b) =>
-      match lcm a.1 b.1 with
-      | none => none
-      | some bound =>
-        if checkQuotients C n order basis heads quotients bound
-            (sPolynomialHeads C f g (some a) (some b)) then
-          some (record basis.size table i j)
-        else none
-    | _, _, _, _ => none
+  | .reduce i j quotients => checkReduce C n order basis heads table i j quotients
+  | .divide i j steps =>
+    match divideQuotients C order basis heads i j steps with
+    | none => none
+    | some quotients => checkReduce C n order basis heads table i j quotients
   | .chain i j k =>
     match heads[i]?, heads[j]?, heads[k]? with
     | some (some a), some (some b), some (some c) =>
@@ -144,8 +212,9 @@ def checkPairList (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Arra
     checkPairList C n order basis heads table pairs
 
 /-- Every S-pair of a canonical, nonzero, monic basis is justified: by an
-explicit sparse quotient row, by the chain criterion through earlier justified
-pairs, or by coprime leading monomials. This pure predicate performs no
+explicit sparse quotient row, by the quotient row of the checker's own
+division, by the chain criterion through earlier justified pairs, or by coprime
+leading monomials. This pure predicate performs no
 candidate production or native-only operation. -/
 def checkPairs (C : Coefficients) (n : Nat) (order : TermOrder) (basis : Array Polynomial)
     (pairs : List Pair) : Bool :=

@@ -24,6 +24,24 @@ private def corpus : Bool := Id.run do
         if basis.value.generators != generators then return false
         let .success accepted _ := Checked.certifyWith context {} generators basis.value.polynomials | return false
         if accepted.value.polynomials != basis.value.polynomials then return false
+        -- Every S-polynomial of a reduced basis divides to zero, natively as portably.
+        let polys := basis.value.polynomials
+        let p := field.modulus.toNat
+        let entries := (List.range polys.size).flatMap fun i =>
+          ((List.range polys.size).filter (i < ·)).map fun j => (i, j, 2^70)
+        let caps : Certificate.DivideCaps := ⟨2^70, 2^70, 2^70, 2^70, 1, 1, 1, 1, 1⟩
+        let native := Certificate.dividesAttempt p c.variables order polys entries caps
+        let portable := Certificate.dividesAttemptPortable p c.variables order polys entries caps
+        let same := match native, portable with
+          | none, none => true
+          | some (.ok a), some (.ok b) => a == b
+          | _, _ => false
+        if !same then return false
+        if order != .lex && c.variables ≤ 32 && c.variables ≥ 1 then
+          match native with
+          | some (.ok (answers, _)) => if !answers.all id then return false
+          | some (.error _) => return false
+          | none => if Certificate.divideSupported p c.variables order polys entries then return false
   return true
 
 #guard corpus
@@ -103,3 +121,30 @@ end Hex.Groebner.BasisUseTest
   | .success value _ => value.value.polynomials == PrimeExample.polynomials &&
       value.value.certificate == PrimeExample.certificate
   | _ => false
+
+/- Replay uses supplied division answers only for the same basis and pairs. -/
+open Certificate in
+private def knownChecks : Bool := Id.run do
+  let context := PrimeExample.context
+  let p := context.field.modulus.toNat
+  let basis := PrimeExample.polynomials
+  let certificate := PrimeExample.certificate
+  let known (pairs : List Pair) : Divisions :=
+    ⟨p, context.variables, context.order, basis, pairs,
+      divideBatch (.prime p) context.variables context.order basis (divisions pairs),
+      divideBatch_eq _ _ _ _ _⟩
+  let checked : BasisVerification.Result → Bool
+    | .checked _ _ => true
+    | _ => false
+  let verify (c : Basis) (k : Option Divisions) :=
+    BasisVerification.verifyFrom context {} PrimeExample.generators basis c {} (known := k)
+  -- Matching answers are used; answers for other pairs are ignored.
+  if !checked (verify certificate (some (known certificate.pairs))) then return false
+  if !checked (verify certificate (some (known [.divide 0 1 1000000]))) then return false
+  -- A short fuel fails whether its answers are supplied or computed.
+  let short := { certificate with pairs := [.divide 1 2 0, .divide 0 1 1000000] }
+  if checked (verify short (some (known short.pairs))) then return false
+  if checked (verify short (some (known certificate.pairs))) then return false
+  return !checked (verify short none)
+
+#guard knownChecks
