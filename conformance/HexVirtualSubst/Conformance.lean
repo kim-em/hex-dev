@@ -67,6 +67,19 @@ private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
 #guard (testPoints 1 (.and (.atom p .eq) (.not (.atom p .lt)))).length == 7
 #guard let φ : Formula := .and (.atom p .eq) (.atom [([0, 1], 1), ([1, 0], 1)] .lt)
   (testPoints 1 φ).length ≤ 6 * 2 + 1
+-- `pointBound` counts the symbolic atom's points exactly. It bounds the repeated
+-- root of a nonconstant coefficient by four without its discriminant, and drops
+-- the linear points under a nonzero constant leading coefficient.
+#guard Kernel.pointBound 1 (.atom p .eq) == 7
+#guard Kernel.pointBound 1 (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .eq) == 5
+#guard Kernel.pointBound 1 (.atom [([2, 0], 1), ([0, 0], -2)] .eq) ==
+  (testPoints 1 (.atom [([2, 0], 1), ([0, 0], -2)] .eq)).length
+-- The disjuncts are built atom by atom, and stop at the first over the budget.
+#guard Kernel.disjuncts 1 (.atom p .eq) { maxTerms := 1 } (testPoints 1 (.atom p .eq)) 0 0 ==
+  .declined .termBudget
+#guard (Kernel.substituteWithin 1 .negInf 1000 (.atom p .gt) 0).map (·.1) ==
+  some (substitute 1 .negInf (.atom p .gt))
+#guard Kernel.substituteWithin 1 .negInf 0 (.atom p .gt) 0 == none
 
 /-! # Closed decisions -/
 

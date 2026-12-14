@@ -69,11 +69,66 @@ def Reason.rename (j : Nat) : Reason → Reason
 
 namespace Kernel
 
+/-- The nodes a disjunct adds to a disjunction: none for `false`. -/
+def addedNodes : Formula → Nat
+  | .ff => 0
+  | d => Formula.nodeCount d
+
+/-- `substitute n t φ` with the terms of its atoms added to `terms`, or
+`none` as soon as that sum exceeds `cap`. The terms of an atom are counted
+before folding, which may later discard them. -/
+def substituteWithin (n : Nat) (t : Point) (cap : Nat) :
+    Formula → Nat → Option (Formula × Nat)
+  | .atom p c, terms =>
+    let f := (t.sign n p).cmp c
+    let terms := terms + Formula.termCount f
+    if cap < terms then none else some (f, terms)
+  | .tt, terms => some (.tt, terms)
+  | .ff, terms => some (.ff, terms)
+  | .not p, terms =>
+    match substituteWithin n t cap p terms with
+    | some (f, terms) => some (mkNot f, terms)
+    | none => none
+  | .and p q, terms =>
+    match substituteWithin n t cap p terms with
+    | some (f, terms) =>
+      match substituteWithin n t cap q terms with
+      | some (g, terms) => some (mkAnd f g, terms)
+      | none => none
+    | none => none
+  | .or p q, terms =>
+    match substituteWithin n t cap p terms with
+    | some (f, terms) =>
+      match substituteWithin n t cap q terms with
+      | some (g, terms) => some (mkOr f g, terms)
+      | none => none
+    | none => none
+
+/-- The disjuncts `guard ∧ φ[t/x]` of the elimination at the points `pts`,
+built in order, atom by atom. The step declines as soon as those built so far,
+with `nodes` and `terms` already counted, exceed the node or term budget. -/
+def disjuncts (n : Nat) (φ : Formula) (budget : Budget) :
+    List TestPoint → Nat → Nat → ElimResult (List Formula)
+  | [], _, _ => .success []
+  | t :: ts, nodes, terms =>
+    match substituteWithin n t.point budget.maxTerms φ terms with
+    | none => .declined .termBudget
+    | some (s, _) =>
+    let d := mkAnd t.guard s
+    let nodes := nodes + addedNodes d
+    let terms := terms + Formula.termCount d
+    if budget.maxNodes < nodes then .declined .nodeBudget
+    else if budget.maxTerms < terms then .declined .termBudget
+    else match disjuncts n φ budget ts nodes terms with
+      | .success ds => .success (d :: ds)
+      | .declined r => .declined r
+
 /-- Validate and normalize; then substitute the root of the first Gauss pivot
 within the work budget `maxTerms` whose result fits the node and term budgets,
 at any degree, or else check degrees and the step budget and substitute the
-test points. With `neg`, the caller negates the result, and the pivot's result
-must fit after that negation. The output size is not yet checked. -/
+test points, declining once the disjuncts built exceed the budget. With
+`neg`, the caller negates the result, and the pivot's result must fit after
+that negation. The size of the whole output is not yet checked. -/
 def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
     ElimResult Formula :=
   if ¬ φ.Valid (n + 1) then .declined .malformed else
@@ -90,7 +145,9 @@ def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
   | none =>
     let pts := testPoints n φ
     if budget.maxSteps < pts.length then .declined .stepBudget
-    else .success (eliminateAt n pts φ)
+    else match disjuncts n φ budget pts 0 0 with
+      | .success ds => .success (mkOrList ds)
+      | .declined r => .declined r
 
 /-- Accept a produced formula within the node and term budgets. -/
 def checkSize (budget : Budget) (ψ : Formula) : ElimResult Formula :=
@@ -141,14 +198,28 @@ def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name 
       | .success x => .success x
       | .declined _ => .declined (r.rename (name j))
 
+/-- An upper bound on the number of test points of coordinate `n` of `φ`. A
+distinct atom polynomial with constant coefficients counts its own points
+exactly. Any other counts four quadratic points if it is quadratic, and two
+linear points if it is linear unless its quadratic coefficient is a nonzero
+constant, whose guard is false; no discriminant is computed for it. -/
+def pointBound (n : Nat) (φ : Formula) : Nat :=
+  1 + ((dedup (Formula.polys φ)).map fun p =>
+    let q := ListPoly.quadratic n p
+    if (ListPoly.constVal? q.a).isSome && (ListPoly.constVal? q.b).isSome &&
+        (ListPoly.constVal? q.c).isSome then
+      ((boundaries n p).filter fun t => !isFalse t.guard).length
+    else (if q.a.isEmpty then 0 else 4) +
+      (if q.b.isEmpty || (ListPoly.constVal? q.a).isSome && !q.a.isEmpty then 0 else 2)).sum
+
 /-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
 coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
-capped; or its degree exceeds two, a cheap decline; or the test points times
-the size of `φ` fit the node and term budgets. A size decline is found only
-after the output is built, so a predicted one is not attempted. -/
+capped; or its degree exceeds two, a cheap decline; or `pointBound` times
+the size of `φ` fits the node and term budgets. A size decline still builds
+output up to the budget, so a predicted one is not attempted. -/
 def feasible (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (j : Nat) : Bool :=
   Order.pivot q j m φ || decide (2 < Formula.lastDegree j φ) ||
-    let k := (testPoints m (Formula.swapTo j m φ)).length
+    let k := pointBound m (Formula.swapTo j m φ)
     decide (k * Formula.nodeCount φ ≤ budget.maxNodes) &&
       decide (k * Formula.termCount φ ≤ budget.maxTerms)
 

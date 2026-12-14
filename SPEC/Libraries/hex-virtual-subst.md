@@ -239,7 +239,14 @@ constructors `success (ψ : QF n)` and `declined (reason : Reason)`. Reasons
 distinguish unsupported input from budget exhaustion; the caller retains
 the original input. It substitutes the root of a Gauss pivot when one
 applies; otherwise it validates degree, generates the entire guarded set, and
-substitutes. It performs only proved exact local reductions. `elim_sound` states
+substitutes one test point at a time (`Kernel.disjuncts`). It declines once
+the terms of the atoms substituted so far exceed the term budget, or the nodes
+of the disjuncts completed so far exceed the node budget, so a size decline
+stops near the budget, past it by at most one atom or one disjunct, rather than
+building the whole output. The counts precede constant folding: a sibling that
+folds to `false`, or a later disjunct that folds to `true`, would have discarded
+what was counted, and the step declines all the same. A decline is a budget
+decision, not a verdict. It performs only proved exact local reductions. `elim_sound` states
 
 ```text
 elim φ budget = success ψ →
@@ -416,11 +423,16 @@ rank order, moving the candidate to the innermost coordinate by an exchange
 - **Refusal.** When every candidate declines, the residual keeps the whole
   remaining block over the unpermuted matrix. The reason is that of the first
   candidate, naming its source binder.
-- **Feasibility** (`Kernel.feasible`). A size decline is found only after the
-  whole output is built, so a candidate is attempted only if:
+- **Feasibility** (`Kernel.feasible`). A size decline still builds output up
+  to the budget, so a candidate is attempted only if:
   - it has a pivot, whose work Gauss caps; or
   - its degree exceeds two, a cheap decline; or
-  - its test points times the matrix's node and term counts fit the budgets.
+  - `Kernel.pointBound` times the matrix's node and term counts fits the
+    budgets. It bounds the number of test points without computing the
+    discriminants of atoms with nonconstant coefficients, which cost as much as
+    the test points themselves. Such an atom counts four quadratic points and
+    two linear ones, the latter only when its quadratic coefficient is not a
+    nonzero constant. An atom with constant coefficients counts its own points.
 
   The prediction is a heuristic. Constant folding can shrink an output below
   it, so a skipped candidate might have fit; the reified-order retry still

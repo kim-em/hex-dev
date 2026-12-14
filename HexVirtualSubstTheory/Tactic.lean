@@ -95,8 +95,8 @@ def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
       m!"degreeExceeded: {coordinateName r i} has degree {d}, above the quadratic bound {bound}"
   | .malformed => m!"malformed list-form input"
   | .stepBudget => m!"stepBudget: more than maxSteps = {b.maxSteps} test points"
-  | .nodeBudget => m!"nodeBudget: eliminated formula exceeds maxNodes = {b.maxNodes}"
-  | .termBudget => m!"termBudget: eliminated formula exceeds maxTerms = {b.maxTerms}"
+  | .nodeBudget => m!"nodeBudget: the eliminated formula built so far exceeds maxNodes = {b.maxNodes}"
+  | .termBudget => m!"termBudget: the eliminated formula built so far exceeds maxTerms = {b.maxTerms}"
   | .certificateRejected => m!"certificateRejected: a proposed output disagrees with the exact \
       elimination"
   | reason => m!"{repr reason}"

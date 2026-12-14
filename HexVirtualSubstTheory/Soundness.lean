@@ -50,6 +50,65 @@ theorem holds_normalizeAtoms (l : List ℝ) (φ : Formula) :
   | and p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
   | or p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
 
+theorem substituteWithin_eq {n : Nat} {t : Point} {cap : Nat} :
+    ∀ {φ : Formula} {terms : Nat} {ψ : Formula} {terms' : Nat},
+      Kernel.substituteWithin n t cap φ terms = some (ψ, terms') → ψ = substitute n t φ
+  | .atom p c, terms, ψ, terms', h => by
+    simp only [Kernel.substituteWithin] at h
+    split at h
+    · cases h
+    · cases h; rfl
+  | .tt, _, _, _, h => by cases h; rfl
+  | .ff, _, _, _, h => by cases h; rfl
+  | .not p, terms, ψ, terms', h => by
+    simp only [Kernel.substituteWithin] at h
+    split at h
+    · rename_i f k hp
+      cases h
+      rw [substituteWithin_eq hp]; rfl
+    · cases h
+  | .and p q, terms, ψ, terms', h => by
+    simp only [Kernel.substituteWithin] at h
+    split at h
+    · rename_i f k hp
+      split at h
+      · rename_i g k' hq
+        cases h
+        rw [substituteWithin_eq hp, substituteWithin_eq hq]; rfl
+      · cases h
+    · cases h
+  | .or p q, terms, ψ, terms', h => by
+    simp only [Kernel.substituteWithin] at h
+    split at h
+    · rename_i f k hp
+      split at h
+      · rename_i g k' hq
+        cases h
+        rw [substituteWithin_eq hp, substituteWithin_eq hq]; rfl
+      · cases h
+    · cases h
+
+theorem disjuncts_eq {n : Nat} {φ : Formula} {budget : Budget} :
+    ∀ {pts : List TestPoint} {nodes terms : Nat} {ds : List Formula},
+      Kernel.disjuncts n φ budget pts nodes terms = .success ds →
+        ds = pts.map fun t => mkAnd t.guard (substitute n t.point φ)
+  | [], _, _, _, h => by cases h; rfl
+  | t :: ts, nodes, terms, ds, h => by
+    unfold Kernel.disjuncts at h
+    split at h
+    · cases h
+    rename_i s k hs
+    dsimp only at h
+    split at h
+    · cases h
+    split at h
+    · cases h
+    split at h
+    · rename_i ds' h'
+      cases h
+      rw [disjuncts_eq h', List.map_cons, substituteWithin_eq hs]
+    · cases h
+
 theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) :
     φ.Valid (n + 1) ∧
@@ -72,7 +131,11 @@ theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
       · rename_i hoff
         split at h
         · cases h
-        · cases h; exact .inr ⟨bounded_of_offending hoff, rfl⟩
+        · split at h
+          · rename_i ds hds
+            cases h
+            exact .inr ⟨bounded_of_offending hoff, by rw [disjuncts_eq hds]; rfl⟩
+          · cases h
 
 theorem checkSize_eq {budget : Budget} {ψ χ : Formula}
     (h : Kernel.checkSize budget ψ = .success χ) : χ = ψ := by
