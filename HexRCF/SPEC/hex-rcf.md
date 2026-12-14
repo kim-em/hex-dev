@@ -455,8 +455,9 @@ A relation between coefficients of different monomials is used only through a
 completed square. In `x ^ 2 - 2 · √2 · π · x + 2 · π ^ 2 ≥ 0`, a tangent at
 `x = √2 · π`, the coefficients `1` and `2` are rational, but the tangent needs
 `(√2) ^ 2 = 2` across the coefficient `-2 · √2` of `π · x`. If the coefficient
-reduction also fails, a universal target is tried once more with every
-inequality whose collected difference is quadratic in the variable,
+reduction also fails, the target is tried once more with every comparison
+(`≤ < ≥ > = ≠`, under a universal or existential quantifier) whose collected
+difference is quadratic in the variable,
 `A · x ^ 2 + B · x + C` with `A` a nonzero rational in the collected polynomial
 itself (an `x ^ 2` term with another atom declines) and `B`, `C` free of the
 variable, rewritten to
@@ -464,9 +465,13 @@ variable, rewritten to
 the atoms. The rational coefficients of `R` are reduced as above, and the
 comparison is rewritten only when one was. Here `R = (2 - (√2) ^ 2) · π ^ 2` is
 exactly zero, so the target becomes `(x + -1 · (√2 · π)) ^ 2 ≥ 0`, where the
-closed `β` is one coordinate. The same gates and collection bounds apply, to `β` and `R` as well. Equalities, disequalities,
-existential targets and differences of higher degree in the variable are not
-completed.
+closed `β` is one coordinate. The same gates and collection bounds apply, to `β` and `R` as well. A linear
+comparison such as an explicit witness `x = √2 · π` has no `x ^ 2` term and is
+kept, so it still selects the witness. A comparison that is the whole body
+with a zero residue becomes `A · (x + β) ^ 2 ⋈ 0` under the one quantifier, whose
+truth is known; when it is false (for example `∀ x, … ≠ 0` or `∃ x, … < 0` with
+`A > 0`) it is not rewritten, so the false target fails without another
+schedule. Differences of higher degree in the variable are not completed.
 
 The tactic refines the request until the proof settles: it tries `δ = 2⁻⁴, 2⁻⁸,
 2⁻¹⁶, 2⁻³², 2⁻⁶⁴` (`Finite.requests`) in turn, preparing, building and checking

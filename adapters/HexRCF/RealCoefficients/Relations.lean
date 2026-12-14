@@ -326,7 +326,8 @@ coefficient `-2√2` of `π x` and the coefficient `2` of `π²` in
 `x² - 2√2 π x + 2π²`. Returns `d = A (x + β)² + R`, or `none` unless some
 coefficient of `R` was reduced. -/
 private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
-    (d : Expr) : MetaM (Option (Expr × Expr)) := do
+    (universal : Bool) (rule : Name) (whole : Bool) (d : Expr) :
+    MetaM (Option (Expr × Expr)) := do
   let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
   let some ix := atoms.exprs.findIdx? (· == x) | return none
   let mut leading : Rat := 0
@@ -345,9 +346,25 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   let residue := constant.add ((shift.mul shift).scale (-leading))
   unless residue.small do return none
   let some (collected, final, reduction) ← coefficients memo residue atoms | return none
+  -- When the comparison is the whole body and the residue is zero, the reduced
+  -- target is `A (x + β)² ⋈ 0` under one quantifier, whose truth is known: a
+  -- false one would only repeat the failure, so it is not rewritten.
+  if whole && (← rationalValue? final) == some 0 then
+    let positive := leading > 0
+    let holds := if universal then
+        (positive && rule == ``ge_eq) || (!positive && rule == ``le_eq)
+      else !((positive && rule == ``lt_eq) || (!positive && rule == ``gt_eq))
+    unless holds do return none
   let coefficient ← literal leading
+  let shiftExpr ← shift.toExpr atoms.exprs
+  -- The shift is new syntax; its registered subjects must validate, so a
+  -- duplicate or invalid provider never displaces the rest of the rewrite.
+  try discard <| Registration.used entries #[shiftExpr]
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    return none
   let squared ← mkAppM ``HPow.hPow
-    #[← mkAppM ``HAdd.hAdd #[x, ← shift.toExpr atoms.exprs], mkNatLit 2]
+    #[← mkAppM ``HAdd.hAdd #[x, shiftExpr], mkNatLit 2]
   let completed ← if leading == 1 then pure squared
     else mkAppM ``HMul.hMul #[coefficient, squared]
   -- `d = A (x + β)² + (C - A β²)` is a ring identity in the atoms.
@@ -377,18 +394,17 @@ private def comparison? (e : Expr) : MetaM (Option (Name × Expr × Expr)) := do
   unless (← whnfR args[0]!).isConstOf ``Real do return none
   return some (rule, args[args.size - 2]!, args[args.size - 1]!)
 
-/-- Rewrite every comparison of the body accepted by `inequalities` whose
-difference `rewrite` reduces. Returns `body = reduced`. -/
-private def body (rewrite : Expr → MetaM (Option (Expr × Expr))) (inequalities : Bool)
+/-- Rewrite every comparison of the body whose difference `rewrite` reduces.
+Returns `body = reduced`. -/
+private def body (rewrite : Name → Bool → Expr → MetaM (Option (Expr × Expr)))
     (b : Expr) : MetaM (Option (Expr × Expr)) := do
   let key ← mkFreshUserName `rcfComparison
   let holes ← IO.mkRef (#[] : Array (Expr × Expr × Expr))
   let marked ← Meta.transform b (pre := fun e => do
     if e.hasLooseBVars then return .continue
     let some (rule, lhs, rhs) ← comparison? e | return .continue
-    if inequalities && (rule == ``eq_eq || rule == ``ne_eq) then return .done e
     let difference ← mkAppM ``HSub.hSub #[lhs, rhs]
-    let some (normal, proof) ← rewrite difference | return .done e
+    let some (normal, proof) ← rewrite rule (e == b) difference | return .done e
     let step ← mkAppM rule #[lhs, rhs]
     let rel := (← inferType step).appArg!
     let relFn := rel.appFn!.appFn!
@@ -406,8 +422,10 @@ private def body (rewrite : Expr → MetaM (Option (Expr × Expr))) (inequalitie
 
 /-- The reduced target and the map from its proofs back to proofs of `target`,
 or `none` when no comparison has an algebraic coefficient with a rational value.
-With `complete`, only inequalities of a universal target are rewritten, each to
-its completed square (`square`). The rewrite can remove a divisor, so the caller
+With `complete`, each comparison that `square` accepts (quadratic in the
+variable with a nonzero rational leading coefficient, within the collection
+bounds, and with a reduced residue coefficient) is rewritten to its completed
+square instead. The rewrite can remove a divisor, so the caller
 declines targets with original divisors other than rational literals. -/
 def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool := false) :
     MetaM (Option (Expr × (Expr → MetaM Expr))) := do
@@ -418,8 +436,9 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
   | .forallE n t b bi =>
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
-      let rewrite := if complete then square entries x memo else normalize entries (some x) memo
-      let some (reduced, equality) ← body rewrite complete (b.instantiate1 x) | return none
+      let rewrite := fun rule whole d => if complete then square entries x memo true rule whole d
+        else normalize entries (some x) memo d
+      let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
       let quantified ← mkCongrArg (.lam `P (← mkArrow t (mkSort 0))
@@ -427,13 +446,13 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
       let reducedTarget := Expr.forallE n t (← mkLambdaFVars #[x] reduced).bindingBody! bi
       return some (reducedTarget, back quantified)
   | _ =>
-    if complete then return none
     let_expr Exists t p := target | return none
     unless (← whnfR t).isConstOf ``Real do return none
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
-      let some (reduced, equality) ←
-        body (normalize entries (some x) memo) false (b.instantiate1 x) | return none
+      let rewrite := fun rule whole d => if complete then square entries x memo false rule whole d
+        else normalize entries (some x) memo d
+      let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
       let reducedFn ← mkLambdaFVars #[x] reduced
