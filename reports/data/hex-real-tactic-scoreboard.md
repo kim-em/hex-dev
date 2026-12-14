@@ -11,8 +11,9 @@ average, in `hex-real-tactic-scoreboard.jsonl`. "yes" means decided: every case 
 or a checked false verdict (sat). Arms: `rcf` is the front-end, `rcf_univariate` is
 `rcf (method := .rcf)`, the others are the tactics themselves with their defaults.
 
-The seven `hycomp` instances are declined by every method at the real-formula reifier's
-source-node budget (100,000).
+At 3f4dd0bef the seven `hycomp` instances are declined by every method at the real-formula
+reifier's source-node budget (100,000). #11302 removed that budget; § Without the source-node
+budget has them again.
 
 | instance | status | rcf | rcf_univariate | virtual_subst | nra | cad |
 |---|---|---|---|---|---|---|
@@ -73,3 +74,43 @@ source-node budget (100,000).
 
 any single method: 27; rcf: 27
 rcf loses on: none
+
+## Without the source-node budget
+
+The seven `hycomp` instances at main 3a341f0fe (#11302 merged), all five arms, 1800 s timeout per
+arm, 7 concurrent jobs, `rcf.dispatch` traced and peak resident set sampled
+(`hex-real-tactic-hycomp.jsonl`, run `main`; run `preview` is the same on #11302's head before
+it merged).
+
+| instance | status | rcf | rcf_univariate | virtual_subst | nra | cad |
+|---|---|---|---|---|---|---|
+| hycomp/simple_ballistics_reach.01.seq_lazy_global_1.smt2 | unsat | timeout 1801s | no 8s | no 32s | no 185s | timeout 1802s |
+| hycomp/simple_ballistics_reach.01.seq_lazy_global_2.smt2 | unsat | yes 123s | no 7s | no 38s | yes 107s | timeout 1801s |
+| hycomp/simple_ballistics_reach.01.seq_lazy_lemmas_global_0.smt2 | unsat | yes 1404s | no 155s | yes 81s | yes 225s | timeout 1802s |
+| hycomp/simple_ballistics_reach.01.seq_lazy_linear_enc_global_1.smt2 | unsat | timeout 1802s | no 138s | no 82s | timeout 1802s | timeout 1803s |
+| hycomp/simple_ballistics_reach.01.seq_lazy_linear_enc_global_2.smt2 | unsat | yes 125s | no 7s | no 34s | yes 110s | timeout 1801s |
+| hycomp/simple_ballistics_reach.01.seq_lazy_linear_enc_lemmas_global_0.smt2 | unsat | yes 32s | no 12s | yes 44s | yes 31s | no 40s |
+| hycomp/simple_ballistics_reach.01.seq_lazy_linear_enc_lemmas_global_1.smt2 | unsat | timeout 1801s | no 13s | no 48s | no 180s | timeout 1802s |
+| **decided** | | 4 | 0 | 2 | 4 | 0 |
+
+any single method: 4; rcf: 4
+rcf loses on: none
+
+- `rcf` decides the same four instances as `nra`, and loses none to a single method.
+  `virtual_subst` alone decides two (`seq_lazy_lemmas_global_0` and
+  `seq_lazy_linear_enc_lemmas_global_0`), both also decided by `rcf` and `nra`; `cad` decides none.
+- Which method gets furthest: on the four decided instances, dispatch proves the cases of the two
+  `lemmas` instances by `virtual_subst`, and those of `seq_lazy_global_2` and
+  `seq_lazy_linear_enc_global_2` by `nra`, after `virtual_subst` declines (degree 4 above the
+  quadratic bound) in 14 to 83 s per case. On `seq_lazy_global_1` and
+  `seq_lazy_linear_enc_lemmas_global_1`, `nra` alone stops at its projection determinant budget in
+  180 to 185 s and `cad` times out. `rcf` times out too; its trace is lost with the kill, but
+  `virtual_subst` declines these in 32 to 48 s and dispatch's `nra` has the smaller determinant
+  size 6, so the time is presumably spent in `cad`.
+  On `seq_lazy_linear_enc_global_1`, `nra`, `cad` and `rcf` all time out.
+- `rcf` on `seq_lazy_lemmas_global_0` took 1404 s in this run, where its `virtual_subst` attempts
+  took 448 to 503 s per case against 10 to 21 s per case in the same arm of the preview. The one
+  rerun of the `rcf` and `virtual_subst` arms (run `rerun`) took 90 s and 39 s.
+- No arm declines at a reifier budget.
+- Peak resident set is 2.6 to 6.5 GB per arm; the largest are the `nra` proofs of the two
+  `global_2` instances (6.2 to 6.5 GB).

@@ -14,8 +14,9 @@ list) and translated by `scripts/bench/coverings_sweep.py`, as the
 An instance is one job. Its arms run back to back, each one `lake env lean`
 process pinned with `taskset` to the CPU the job holds, in arm order on
 even-numbered instances and in reverse order on odd ones. CPUs are assigned
-round-robin from the process's affinity set, never two jobs on one CPU, without
-regard to how busy they are; the load average at the start of each arm is kept
+round-robin from the process's affinity set, never two jobs on one CPU and never a
+CPU another process is pinned to, without regard to how busy they are; the peak
+resident set of each arm is sampled; the load average at the start of each arm is kept
 as context. Every completed arm is written out.
 
 An unsat instance is decided by an arm when every case is proved, a sat one when
@@ -35,6 +36,7 @@ import collections
 import concurrent.futures as cf
 import json
 import os
+import subprocess
 from pathlib import Path
 import sys
 import threading
@@ -43,11 +45,13 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from scripts.bench.coverings_sweep import bounded, instances  # noqa: E402
+from scripts.bench.coverings_sweep import instances  # noqa: E402
 from scripts.bench.virtual_subst_coverage import e2e_verdict  # noqa: E402
 
 SETUP = ROOT / '.lake/build/ir/HexRealTactic/Tests.setup.json'
 HEADER = 'import HexRealTactic\nset_option maxHeartbeats 0\nopen Classical\n'
+# With `--trace`, the front-end's per-method attempts and times are recorded.
+TRACE = 'set_option trace.rcf.dispatch true\n'
 
 ARMS = {
     'rcf': 'rcf',
@@ -65,7 +69,9 @@ FALSE = ('rcf: the goal is false', 'rcf: the existential sentence is false',
 
 
 class Cpus:
-    """One CPU per concurrent job, round-robin over the affinity set (CPU 0 last)."""
+    """One CPU per concurrent job, round-robin over the affinity set (CPU 0 last),
+    never two jobs on one CPU and never a CPU another process is pinned to alone
+    (another measurement's `taskset -c n`). How busy a CPU is plays no part."""
 
     def __init__(self):
         cpus = sorted(os.sched_getaffinity(0))
@@ -74,31 +80,117 @@ class Cpus:
         self.held: set[int] = set()
         self.lock = threading.Lock()
 
+    @staticmethod
+    def pinned() -> set[int]:
+        """CPUs some live user process is restricted to alone (kernel threads,
+        which have no command line, are pinned per CPU and do not count)."""
+        out = set()
+        for d in Path('/proc').iterdir():
+            if not d.name.isdigit():
+                continue
+            try:
+                if not (d / 'cmdline').read_bytes():
+                    continue
+                status = (d / 'status').read_bytes().decode(errors='replace')
+                for line in status.splitlines():
+                    if line.startswith('Cpus_allowed_list:'):
+                        v = line.split()[1]
+                        if v.isdigit():
+                            out.add(int(v))
+                        break
+            except OSError:
+                continue
+        return out
+
     def take(self) -> int:
-        with self.lock:
-            while True:
-                cpu = self.order[self.next % len(self.order)]
-                self.next += 1
-                if cpu not in self.held:
-                    self.held.add(cpu)
-                    return cpu
+        """A free CPU, waiting while every CPU is held or pinned. The check is not
+        atomic with the `taskset` that follows, so another sweep starting at the same
+        moment can still choose the same CPU."""
+        while True:
+            with self.lock:
+                busy = self.held | self.pinned()
+                for _ in range(len(self.order)):
+                    cpu = self.order[self.next % len(self.order)]
+                    self.next += 1
+                    if cpu not in busy:
+                        self.held.add(cpu)
+                        return cpu
+            time.sleep(10)
 
     def give(self, cpu: int):
         with self.lock:
             self.held.discard(cpu)
 
 
-def run_arm(rec, prop: Path, arm: str, cpu: int, timeout: int) -> dict:
+def group_hwm(pgid: int) -> int:
+    """The largest peak resident set (VmHWM, kB) among the live processes of a group."""
+    best = 0
+    for d in Path('/proc').iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            if int((d / 'stat').read_text().rsplit(')', 1)[1].split()[2]) != pgid:
+                continue
+            for line in (d / 'status').read_bytes().decode(errors='replace').splitlines():
+                if line.startswith('VmHWM:'):
+                    best = max(best, int(line.split()[1]))
+        except (OSError, ValueError, IndexError):
+            continue
+    return best
+
+
+def bounded(cmd, timeout):
+    """Run `cmd` in its own session, killing that session's process group (its
+    recorded id) on timeout. Returns `(stdout, stderr, timed_out, peak_rss_kb)`; the
+    peak is sampled every 2 s, so a run shorter than that may record 0."""
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         errors='replace', cwd=ROOT, start_new_session=True)
+    peak, stop, plock = [0], threading.Event(), threading.Lock()
+
+    def note():
+        h = group_hwm(p.pid)
+        with plock:
+            peak[0] = max(peak[0], h)
+
+    def sample():
+        while not stop.wait(2):
+            note()
+
+    t = threading.Thread(target=sample, daemon=True)
+    t.start()
+    timed_out = False
+    try:
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            note()
+            timed_out = True
+            os.killpg(p.pid, 9)
+            try:
+                out, err = p.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                out, err = '', 'output pipe still open after the kill'
+    except BaseException:
+        os.killpg(p.pid, 9)
+        raise
+    finally:
+        stop.set()
+        t.join()
+    return out, err, timed_out, peak[0] or None
+
+
+def run_arm(rec, prop: Path, arm: str, cpu: int, timeout: int, trace: bool = False) -> dict:
     cases = [line for line in prop.read_text().splitlines() if line.strip()]
     src = prop.with_suffix(f'.{arm}.lean')
-    first = HEADER.count('\n') + 1
+    header = HEADER + (TRACE if trace else '')
+    first = header.count('\n') + 1
     # Case `i` is the theorem on line `first + 2 i`, followed by its marker.
-    src.write_text(HEADER + ''.join(
+    src.write_text(header + ''.join(
         f'theorem case{i} : {c} := by {ARMS[arm]}\n#print "rt-case {i}"\n'
         for i, c in enumerate(cases)))
     load = os.getloadavg()
     t0 = time.monotonic()
-    stdout, stderr, timed_out = bounded(
+    stdout, stderr, timed_out, rss = bounded(
         ['taskset', '-c', str(cpu), 'lake', 'env', 'lean', '--setup', str(SETUP), str(src)],
         timeout)
     wall = time.monotonic() - t0
@@ -122,7 +214,11 @@ def run_arm(rec, prop: Path, arm: str, cpu: int, timeout: int) -> dict:
         out[i] = e
     crashed = not timed_out and any(c['outcome'] == 'unfinished' for c in out)
     res = {k: rec[k] for k in ('family', 'name', 'status', 'sha256', 'cases') if k in rec}
+    if trace:
+        res['trace'] = [l.partition('[rcf.dispatch] ')[2][:300] for l in stdout.splitlines()
+                        if '[rcf.dispatch] ' in l]
     res.update(arm=arm, cpu=cpu, loadavg=load, cases_out=out, timed_out=timed_out,
+               peak_rss_kb=rss,
                wall_s=wall, stderr=(stderr or stdout)[-2000:] if timed_out or crashed else '')
     res['verdict'] = e2e_verdict(res)
     return res
@@ -137,7 +233,7 @@ def run(args):
     missing = [n for n in names if n not in by_name]
     if missing:
         sys.exit(f'not in the coverings sweep: {missing}')
-    arms = list(ARMS)
+    arms = args.arms or list(ARMS)
     cpus = Cpus()
     lock = threading.Lock()
 
@@ -149,7 +245,7 @@ def run(args):
         try:
             order = arms if k % 2 == 0 else arms[::-1]
             for arm in order:
-                r = run_arm(rec, prop, arm, cpu, args.timeout)
+                r = run_arm(rec, prop, arm, cpu, args.timeout, args.trace)
                 r['order'] = 'forward' if k % 2 == 0 else 'reverse'
                 with lock:
                     fh.write(json.dumps(r) + '\n')
@@ -193,7 +289,7 @@ def table(args):
             totals[a] += bool(rs.get(a) and rs[a]['verdict'] == 'decided')
         rcf_dec = rs.get('rcf') and rs['rcf']['verdict'] == 'decided'
         by = [a for a in singles if rs.get(a) and rs[a]['verdict'] == 'decided']
-        if by and not rcf_dec:
+        if by and 'rcf' in rs and not rcf_dec:
             losses.append((name, by))
         totals['any single'] += bool(by)
     print('| **decided** | | ' + ' | '.join(str(totals[a]) for a in arms) + ' |')
@@ -212,6 +308,8 @@ def main():
     p.add_argument('--out', required=True)
     p.add_argument('--timeout', type=int, default=900)
     p.add_argument('--jobs', type=int, default=12)
+    p.add_argument('--trace', action='store_true', help='record the rcf.dispatch trace')
+    p.add_argument('--arms', nargs='*', choices=list(ARMS), help='arms to run (default: all)')
     p.set_defaults(fn=run)
     p = sub.add_parser('table')
     p.add_argument('runs')
