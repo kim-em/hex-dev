@@ -172,13 +172,13 @@ theorem ordered_ok {context : Context} {limits : Limits} {M : SymbolicMatrix} {m
           (Array.map (fun x => x.columns) inp.reducers).size ps.size) = true) →
           (if c = true then Native.Signature.step context.field.modulus M.columns.size
             (inp.reducers.map (·.columns)) (inp.reducers.map (·.coefficients)) modes q ps pvs sl
-            (min (2 ^ 29) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb)
+            (min (2 ^ 40) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb)
           else Native.Signature.stepCore context.field.modulus M.columns.size
             (inp.reducers.map (·.columns)) (inp.reducers.map (·.coefficients)) modes q ps pvs sl
-            (min (2 ^ 29) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb)) =
+            (min (2 ^ 40) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb)) =
           Native.Signature.stepCore context.field.modulus M.columns.size
             (inp.reducers.map (·.columns)) (inp.reducers.map (·.coefficients)) modes q ps pvs sl
-            (min (2 ^ 29) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb) := by
+            (min (2 ^ 40) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb) := by
         intro c hc
         cases c
         · rfl
@@ -187,7 +187,7 @@ theorem ordered_ok {context : Context} {limits : Limits} {M : SymbolicMatrix} {m
       rw [hcore _ id]
       generalize hst : Native.Signature.stepCore context.field.modulus M.columns.size
         (inp.reducers.map (·.columns)) (inp.reducers.map (·.coefficients)) modes q ps pvs sl
-        (min (2 ^ 29) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb) = st0
+        (min (2 ^ 40) (ml.work - st.work)) (cap.elim (2 ^ 62) fun x => x - sb) = st0
       split
       · exact ⟨rfl, fun h => absurd h (by simp)⟩
       split
@@ -201,7 +201,7 @@ theorem ordered_ok {context : Context} {limits : Limits} {M : SymbolicMatrix} {m
         not_le] at hok
       have hspec : (C0.from q ps pvs sl).Spec st0 := by
         have := step_spec context.field.modulus M.columns.size (inp.reducers.map (·.columns))
-          (inp.reducers.map (·.coefficients)) modes q ps pvs sl (min (2 ^ 29) (ml.work - st.work))
+          (inp.reducers.map (·.coefficients)) modes q ps pvs sl (min (2 ^ 40) (ml.work - st.work))
           (cap.elim (2 ^ 62) fun x => x - sb) (fieldPrime context.field) hcol32 hG.span
         rw [hst] at this
         exact this hok.1

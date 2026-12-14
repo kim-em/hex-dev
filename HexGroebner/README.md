@@ -1467,7 +1467,7 @@ pivots of distinct leading columns, equal row-by-row reduction. A run of one
 row is reduced in a contiguous dense row instead. Little-endian 32-bit rows are
 read in place; an installed row's output reuses its input columns, and its
 input values when it is monic.
-Each call does at most `2^29` units of work plus one band. Syzygy tests,
+Each call does at most `2^40` units of work plus one band. Syzygy tests,
 pair installation and reducer lookup are native scans over 64-bit divisibility
 masks, eight masks at a time (AVX-512 where available), with full divisibility
 checked on a mask hit (`HexGroebner/NativeSignature.lean`, `ffi/signature.h`);
