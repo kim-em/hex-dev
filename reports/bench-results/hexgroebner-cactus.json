@@ -384,6 +384,18 @@
       "order": 5618,
       "capsule": "raw/f4-cactus-9650ad3c7-de6a47b56adc.tar.xz",
       "capsule_sha256": "0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "aa70f445fba9312dafa616a667ba85f492ee0be8",
+      "commit": "985e914d75859e48bd6a24458936e2f8d585f271",
+      "pr": 11363,
+      "pr_commit": "985e914d75859e48bd6a24458936e2f8d585f271",
+      "subject": "perf(groebner): one signature step call per round, not one per 2^29 units of work (#11363)",
+      "date": "2026-12-15",
+      "order": 5619,
+      "capsule": "raw/f4-cactus-985e914d7-5e51cb56987b.tar.xz",
+      "capsule_sha256": "31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993"
     }
   ],
   "comparators": {
