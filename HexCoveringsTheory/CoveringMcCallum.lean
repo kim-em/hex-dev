@@ -250,6 +250,271 @@ theorem famsOK_mc [Nonempty (pathSet path k)] (hgood : McGood path k)
     obtain ⟨D, -⟩ := hgood.exists_pair_delineation harity h hf hg (.inr hF)
     exact ⟨D⟩
 
+/-! ## Children -/
+
+theorem _root_.HexCoveringsTheory.IsFactor.append_mem {path : Cert.Path} {l : Cert.Level}
+    {x : KPoly × ℕ} (h : IsFactor (path ++ [l]) x) :
+    IsFactor path x ∨ ∃ m ∈ l.members, l.family[m]? = some x.1 := by
+  obtain ⟨j, l', m, hj, hl, hm, hx⟩ := h
+  by_cases hlt : j - 1 < path.length
+  · rw [List.getElem?_append_left hlt] at hl
+    exact Or.inl ⟨j, l', m, hj, hl, hm, hx⟩
+  · rw [List.getElem?_append_right (by omega)] at hl
+    have : j - 1 - path.length = 0 := by
+      by_contra hne
+      rw [List.getElem?_eq_none (by simp; omega)] at hl
+      contradiction
+    rw [this] at hl
+    obtain rfl : l = l' := by simpa using hl
+    exact Or.inr ⟨m, hm, hx⟩
+
+theorem eval_symm_rmember {S : Set (Fin k → ℝ)} (f : KPoly) (z : S × ℝ) :
+    MvPolynomial.eval (cylinder S z) ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f)) =
+      ((rmember k f).map (MvPolynomial.eval z.1.1)).eval z.2 := by
+  rw [cylinder_def, MvPolynomial.eval_eq_eval_mv_eval', AlgEquiv.apply_symm_apply]
+
+/-- A member with no root on a region of the cylinder has order `0` throughout it. -/
+theorem orderConst_of_not_isRoot {S : Set (Fin k → ℝ)}
+    (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {m : ℕ} (hm : m < fam.length)
+    {C : Set (S × ℝ)} (h : ∀ z ∈ C, ¬(onBase fam S m z.1).IsRoot z.2) :
+    OrderConst (cylinder S '' C) ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k fam[m])) := by
+  have hf : fam[m]? = some fam[m] := List.getElem?_eq_getElem hm
+  have h0 {z : S × ℝ} (hz : z ∈ C) :
+      ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k fam[m])).orderAt (cylinder S z) = 0 := by
+    rw [MvPolynomial.orderAt_eq_zero_iff, eval_symm_rmember, ← onBase_eq_rmember harity hf]
+    exact h z hz
+  rintro _ ⟨z, hz, rfl⟩ _ ⟨z', hz', rfl⟩
+  rw [h0 hz, h0 hz']
+
+/-- Constant order on a region of the cylinder, in Tau Ceti's coordinates, is constant order of
+the term list on its rotation, in the certificate's. -/
+theorem orderConst_consToSnoc_image {f : KPoly} (hf : ∀ u ∈ f, u.1.length = k + 1)
+    {E : Set (Fin (k + 1) → ℝ)}
+    (h : OrderConst E ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k f))) :
+    OrderConst (consToSnoc k '' E) (kpoly (k + 1) f) := by
+  rintro _ ⟨v, hv, rfl⟩ _ ⟨w, hw, rfl⟩
+  rw [← orderAt_symm_rmember hf, ← orderAt_symm_rmember hf]
+  exact h v hv w hw
+
+/-- **Bands are analytic.** The region of the cylinder over an analytic submanifold strictly
+between optional continuous ends, ordered when both are finite, is an analytic submanifold of
+one more dimension. -/
+theorem isAnalyticSubmanifold_band {n d : ℕ} {S : Set (Fin n → ℝ)}
+    (hS : IsAnalyticSubmanifold d S) {lo hi : Option (S → ℝ)}
+    (hclo : ∀ r ∈ lo, Continuous r) (hchi : ∀ r ∈ hi, Continuous r)
+    (hlt : ∀ r ∈ lo, ∀ r' ∈ hi, ∀ x, r x < r' x) :
+    IsAnalyticSubmanifold (d + 1)
+      (cylinder S '' {z : S × ℝ | (∀ r ∈ lo, r z.1 < z.2) ∧ ∀ r ∈ hi, z.2 < r z.1}) := by
+  rcases lo with _ | f <;> rcases hi with _ | g
+  · let θ : Fin 0 → S → ℝ := Fin.elim0
+    convert isAnalyticSubmanifold_image_cylinder_sectorSet hS (θ := θ) (fun i ↦ i.elim0)
+      (fun _ ↦ fun i ↦ i.elim0) 0 using 2
+    ext z
+    simp
+  · let θ : Fin 1 → S → ℝ := ![g]
+    have hc : ∀ i, Continuous (θ i) := fun i ↦ by fin_cases i; simpa [θ] using hchi g rfl
+    convert isAnalyticSubmanifold_image_cylinder_sectorSet hS hc
+      (fun _ ↦ Subsingleton.strictMono _) 0 using 2
+    ext z
+    simp only [mem_ofPred_eq, mem_sectorSet, Fin.forall_fin_one]
+    simp [θ]
+  · let θ : Fin 1 → S → ℝ := ![f]
+    have hc : ∀ i, Continuous (θ i) := fun i ↦ by fin_cases i; simpa [θ] using hclo f rfl
+    convert isAnalyticSubmanifold_image_cylinder_sectorSet hS hc
+      (fun _ ↦ Subsingleton.strictMono _) 1 using 2
+    ext z
+    simp only [mem_ofPred_eq, mem_sectorSet, Fin.forall_fin_one]
+    simp [θ]
+  · let θ : Fin 2 → S → ℝ := ![f, g]
+    have hc : ∀ i, Continuous (θ i) := fun i ↦ by
+      fin_cases i
+      · simpa [θ] using hclo f rfl
+      · simpa [θ] using hchi g rfl
+    have hθ : ∀ x, StrictMono fun i ↦ θ i x := fun x ↦ by
+      refine Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_
+      fin_cases i
+      simpa [θ] using hlt f rfl g rfl x
+    convert isAnalyticSubmanifold_image_cylinder_sectorSet hS hc hθ 1 using 2
+    ext z
+    simp only [mem_ofPred_eq, mem_sectorSet, Fin.forall_fin_two]
+    simp [θ]
+
+/-- The bound function of a root of `d` is a root function of every delineation of a family
+containing `d`. -/
+theorem bound_eq_root {S : Set (Fin k → ℝ)} {q d : ℕ}
+    (D : Delineation fun i (x : S) ↦ if i = q ∨ i = d then onBase fam S i x else 0) {a : ℕ}
+    {x₀ : S} {s : ℝ} (hs : IsIndexedRoot (onBase fam S d x₀) a s) :
+    ∃ j, bound fam S d a = D.root j := by
+  have e (x : S) : (if d = q ∨ d = d then onBase fam S d x else 0) = onBase fam S d x := by simp
+  obtain ⟨j, -, hdesc⟩ := Delineation.exists_root_eq_of_isIndexedRoot D (k := d)
+    (by rw [e]; exact hs)
+  exact ⟨j, funext fun x ↦ bound_eq (by rw [← e]; exact (hdesc x _).2 rfl)⟩
+
+section Child
+
+variable {path : Cert.Path} {pts : List (Covering.Bound × Cert.Counts)} {children : List Node}
+  {req : List Cert.Prod}
+
+/-- **A child.** A checked child of a covering checked by McCallum's projection, over a path
+satisfying `McGood`, extends it to a path satisfying `McGood`. -/
+theorem child_mcGood (hgood : McGood path k) (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+    (hproj : projOK .mcCallum path k fam (required k fam pts children) req = true)
+    (hfams : FamsOK k fam (pathSet path k) (required k fam pts children))
+    (hpts : ∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
+      Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true)
+    {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain) (hlo : Ordered k fam pts)
+    {c : Node} (hc : c ∈ children) {cell : Covering.Cell} {members : List ℕ}
+    {point : Cert.Point} (hhead : c.head = (cell, members, point)) {rc : Cert.Cell}
+    (hres : cell.resolve chain = some rc) (hml : ∀ m ∈ members, m < fam.length)
+    {cs : Cert.Counts} {y : List ℝ} (hy : PtOK path k cs y)
+    (hsec : checkSector cs (k + 1) fam pts members cell = true)
+    (hop : childOK .mcCallum fam members cs (k + 1) = true) :
+    McGood (path ++ [⟨rc, fam, members⟩]) (k + 1) := by
+  have hk := hgood.length
+  have hx₀ := hy.mem hk
+  have : Nonempty (pathSet path k) := ⟨⟨_, hx₀⟩⟩
+  have hpg := child_good hgood.toPathGood harity hfams hpts hch hlo hc hhead hres hml hy hsec
+  -- no member of the child is nullified on the base
+  have hnz : ∀ m ∈ members, ∀ x, onBase fam (pathSet path k) m x ≠ 0 := by
+    intro m hm x hx
+    have hml' := hml m hm
+    have hf : fam[m]? = some fam[m] := List.getElem?_eq_getElem hml'
+    simp only [childOK, List.all_eq_true] at hop
+    have hcm := hop m hm
+    simp only [hf] at hcm
+    split at hcm
+    · rename_i cnt hl
+      have hcnt := hy.count hk hf hl
+      have h0 := (hfams.single (mem_required_member hc (by rw [hhead]; exact hm)) hf).eq_zero hx
+        ⟨_, hx₀⟩
+      simp [hcnt.1.2 h0] at hcm
+    · contradiction
+  have hnn {m : ℕ} (hm : m ∈ members) {f : KPoly} (hf : fam[m]? = some f) :
+      ∃ x₀ ∈ pathSet path k, (rmember k f).map (MvPolynomial.eval x₀) ≠ 0 :=
+    ⟨_, hx₀, by rw [← onBase_eq_rmember harity hf ⟨_, hx₀⟩]; exact hnz m hm _⟩
+  have himage : pathSet (path ++ [⟨rc, fam, members⟩]) (k + 1) =
+      consToSnoc k '' (cylinder (pathSet path k) '' rc.toCell.set (onBase fam (pathSet path k))) := by
+    rw [pathSet_append_eq_image_onBase hk, snocCylinder_image]
+  suffices h : (∃ e, IsAnalyticSubmanifold e
+      (cylinder (pathSet path k) '' rc.toCell.set (onBase fam (pathSet path k)))) ∧
+      ∀ m ∈ members, ∀ hm : m < fam.length,
+        OrderConst (cylinder (pathSet path k) '' rc.toCell.set (onBase fam (pathSet path k)))
+          ((MvPolynomial.finSuccEquiv ℝ k).symm (rmember k fam[m])) by
+    refine ⟨hpg, ?_, fun x hx ↦ ?_⟩
+    · obtain ⟨e, he⟩ := h.1
+      exact ⟨e, himage ▸ isAnalyticSubmanifold_consToSnoc_image he⟩
+    · rcases IsFactor.append_mem hx with hx | ⟨m, hm, hfm⟩
+      · -- a factor of a lower level depends on the base coordinates only
+        obtain ⟨l, hl, hf⟩ := hx.mem
+        have harity' := hgood.arity l hl x.1 hf
+        intro v hv v' hv'
+        rw [kpoly_succ harity', MvPolynomial.orderAt_rename (Fin.castSucc_injective _),
+          MvPolynomial.orderAt_rename (Fin.castSucc_injective _)]
+        exact hgood.order x hx _ (init_mem_pathSet hk hv).1 _ (init_mem_pathSet hk hv').1
+      · have hml' := hml m hm
+        have hx1 : x.1 = fam[m] := by
+          simpa [List.getElem?_eq_getElem hml'] using hfm.symm
+        rw [himage, hx1]
+        exact orderConst_consToSnoc_image (harity _ (List.getElem_mem hml')) (h.2 m hm hml')
+  rcases cell with i | ⟨lo, hi⟩
+  · obtain ⟨hi, rfl⟩ := resolve_section hch hres
+    rw [section_set hgood.toPathGood hfams hpts hi]
+    obtain ⟨yd, hyd, hroot⟩ := hpts _ (List.getElem_mem hi)
+    obtain ⟨g, hg⟩ := exists_of_isRootOf hroot
+    have hs := hyd.isRootOf hk hroot
+    -- the section is a section of every delineated family containing its defining polynomial
+    have hstack {q : ℕ} (D : Delineation fun j (x : pathSet path k) ↦
+        if j = q ∨ j = pts[i].1.member then onBase fam (pathSet path k) j x else 0) :
+        cylinder (pathSet path k) '' range (fun x ↦ (x, chainBound fam (pathSet path k) pts i x)) ∈
+          stackCells (pathSet path k) D.root := by
+      obtain ⟨j, hj⟩ := bound_eq_root D hs
+      rw [chainBound_eq hi, hj, ← sectionSet_eq_range]
+      exact image_cylinder_sectionSet_mem_stackCells j
+    obtain ⟨Dd, hDd⟩ := hgood.exists_pair_delineation harity hproj hg hg
+      (.inl ⟨rfl, mem_required_def hi⟩)
+    have hE := hDd _ (hstack Dd)
+    refine ⟨hE.1, fun m hm hml' ↦ ?_⟩
+    have hf : fam[m]? = some fam[m] := List.getElem?_eq_getElem hml'
+    by_cases hmd : m = pts[i].1.member
+    · exact hE.2 m (.inl hmd) _ hf (hnn hm hf)
+    by_cases hcond : (rootAtOrBelow (Cert.lookup pts[i].2 (k + 1) fam[m]) ||
+        rootAtOrAbove (Cert.lookup pts[i].2 (k + 1) fam[m])) = true
+    · -- the pair of `m` with the defining polynomial is required
+      have hF := mem_required_within hc hhead hm hf (List.getElem?_eq_getElem hi)
+        (.inl ⟨rfl, hcond⟩) (Ne.symm hmd)
+      obtain ⟨Dp, hDp⟩ := hgood.exists_pair_delineation harity hproj hf hg (.inr hF)
+      exact (hDp _ (hstack Dp)).2 m (.inl rfl) _ hf (hnn hm hf)
+    · -- the pair is omitted: `m` has no root over the base
+      refine orderConst_of_not_isRoot harity hml' ?_
+      rintro _ ⟨x, rfl⟩
+      have hP := hfams.single (mem_required_member hc (by rw [hhead]; exact hm)) hf
+      cases hl : Cert.lookup pts[i].2 (k + 1) fam[m] with
+      | none => simp [hl, rootAtOrBelow] at hcond
+      | some cnt =>
+        have hcnt := count_chain hgood.toPathGood hi hyd hroot hf hl
+        have hzero : cnt.zero = false := by
+          cases h : cnt.zero
+          · rfl
+          · exact absurd (hcnt.1.1 h) (hnz m hm _)
+        obtain ⟨htot, -, -⟩ := hcnt.2 (hnz m hm _)
+        simp only [hl, rootAtOrBelow, rootAtOrAbove, hzero, Bool.not_false, Bool.true_and,
+          Bool.or_eq_true, decide_eq_true_eq, not_or, not_lt] at hcond
+        have h0 : (onBase fam (pathSet path k) m ⟨bx k yd, hyd.mem hk⟩).roots.toFinset.card = 0 := by
+          omega
+        refine eq_zero_of_card_roots (hnz m hm x) ?_ _
+        rw [hP.card_roots x ⟨bx k yd, hyd.mem hk⟩]
+        exact h0
+  · obtain ⟨hlo', hhi', hord, LO, HI, hLO, hHI, rfl⟩ := resolve_sector hch hres
+    rw [sector_set hgood.toPathGood hfams hpts hLO hHI]
+    obtain ⟨e, he⟩ := hgood.analytic
+    refine ⟨⟨e + 1, isAnalyticSubmanifold_band he ?_ ?_ ?_⟩, fun m hm hml' ↦ ?_⟩
+    · simp only [Option.forall_mem_map]
+      intro l hl
+      rw [chainBound_eq (hlo' l hl)]
+      exact (chain_bound hgood.toPathGood hfams hpts _).1
+    · simp only [Option.forall_mem_map]
+      intro j hj
+      rw [chainBound_eq (hhi' j hj)]
+      exact (chain_bound hgood.toPathGood hfams hpts _).1
+    · simp only [Option.forall_mem_map]
+      intro l hl j hj x
+      rw [chainBound_eq (hlo' l hl), chainBound_eq (hhi' j hj)]
+      exact chain_lt hgood.toPathGood hfams hpts hlo (hord l hl j hj) (hhi' j hj) x
+    · exact orderConst_of_not_isRoot harity hml' fun z hz ↦
+        child_sector_not_isRoot hgood.toPathGood hfams hpts hlo hc hhead hlo' hhi' hord hy hsec hm
+          hml' (hnz m hm) z hz
+
+end Child
+
+/-! ## Soundness -/
+
+/-- Paths satisfying `McGood` lift through the coverings checked with McCallum's projection. -/
+theorem lifting_mcCallum : Lifting .mcCallum McGood where
+  pathGood h := h.toPathGood
+  nil := ⟨pathGood_nil, ⟨0, isAnalyticSubmanifold_pathSet_nil⟩, fun x hx ↦ by
+    obtain ⟨j, l, m, -, hl, -⟩ := hx
+    simp at hl⟩
+  fams hgood harity hne h := by
+    have := hne
+    exact famsOK_mc hgood harity h
+  child hgood harity hproj hfams hpts hch hlo hc hhead hres hml hy hsec hop :=
+    child_mcGood hgood harity hproj hfams hpts hch hlo hc hhead hres hml hy hsec hop
+
+/-- **Refutation soundness with McCallum's projection.** A covering-characterization refutation
+accepted by `Covering.checkRefutationWith .mcCallum n φ` shows that the kernel formula `φ` has no
+real solution. -/
+theorem checkRefutationMc_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCert}
+    (h : checkRefutationWith .mcCallum n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ :=
+  checkRefutationWith_sound lifting_mcCallum h
+
+/-! Trust-surface check. -/
+
+/--
+info: 'HexCoveringsTheory.Covering.checkRefutationMc_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms checkRefutationMc_sound
+
 end Covering
 
 end HexCoveringsTheory
