@@ -217,6 +217,19 @@
     },
     {
       "campaign": "msolve",
+      "harness": "2765ece82d54250ef2212f971d31df82426ae300",
+      "commit": "fbc5885098718b1b1b3262c722b6eb894c01ffb5",
+      "pr": 11163,
+      "pr_commit": "fbc5885098718b1b1b3262c722b6eb894c01ffb5",
+      "subject": "feat(groebner): signature F4 handover policy and Route.auto, slice 2 (#11163)",
+      "date": "2026-12-13",
+      "order": 5498,
+      "previous_order": 5497,
+      "capsule": "raw/f4-cactus-fbc588509-94aed76f4fca.tar.xz",
+      "capsule_sha256": "f8804dc7ec8f584ed75158933ce83acfc4cc8ad9a6971f159730109ae5f483f3"
+    },
+    {
+      "campaign": "msolve",
       "harness": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "pr": 11250,
