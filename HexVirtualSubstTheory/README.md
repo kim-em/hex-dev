@@ -15,6 +15,9 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
   computing or sorting roots: a satisfying point is an active root, lies right
   of the largest active root below it, or lies below every active root, and
   atom signs are constant there by the intermediate value theorem.
+- `Gauss`: `Gauss.exists_iff`: for a pivot `b*x + c = 0` of `φ`, `∃ x, φ` holds
+  exactly when the substitution `x := -c/b` holds (`holds_substFormula`; every
+  witness is the root by `ev_of_mem_equations`).
 - `Soundness`: `Kernel.elim_sound`, `Kernel.qe_correct`, `Kernel.qe_residual`,
   `Kernel.decide_sound`, `Kernel.nested_correct`, `decideScoped_correct` for the
   reifier's scoped formulas, and the public `elim_sound`, `qe_correct` and

@@ -154,10 +154,11 @@ square) and its image splits in two exactly where `g_j` vanishes:
 * `x² - 2(y² - 4)·x - 4` splits at `±2`;
 * `x² - 3(y² - 1)·x - 9` splits at `±1`.
 
-At every scouted point some factor splits, so the product of the first `r`
-reaches the lift with more than `r` images and only the recombination search
-assembles the factors; each factor alone has an irreducible image at some
-scouted point and is accepted as soon as recombination isolates it. The
+At every shell point some factor splits, so for `r ≥ 2` every shell image
+of the product of the first `r` has more than `r` factors. The rungs run
+with `primePoints := 0`, so only the recombination search assembles the
+factors; at the default configuration a prime-coordinate point with exactly
+`r` images is lifted instead (`runRecomb3Default`). The
 leading coefficient in `x` is constant and the one in `y` is not, so the rule
 picks `x`. -/
 def recombinationFactors : List (P 2) :=

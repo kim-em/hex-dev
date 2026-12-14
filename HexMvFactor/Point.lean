@@ -20,7 +20,9 @@ Degree loss is rejected before factorization, relative rational
 squarefreeness is tested on the primitive image, and the complete leading
 coefficient assignment is retained in an accepted probe.  Shells are visited
 in increasing infinity norm; a fresh splitmix word gives every point in one
-shell a deterministic random ordering key.
+shell a deterministic random ordering key.  When no shell point is
+admissible, or every admissible shell image has three or more factors,
+points with distinct prime coordinates follow.
 -/
 
 namespace Hex.MvFactor
@@ -38,6 +40,10 @@ structure Config where
   pointScouts : Nat
   /-- Maximum infinity-norm shell enumerated for evaluation points. -/
   pointShell : Nat
+  /-- Maximum number of prime-coordinate points examined when no shell
+  point is admissible; when every shell image has three or more factors,
+  one is tried (none when `primePoints = 0`). -/
+  primePoints : Nat
   /-- Maximum number of candidate primes examined. -/
   primeFuel : Nat
   /-- Maximum number of reconstruction-modulus doublings. -/
@@ -58,6 +64,7 @@ def default : Config :=
     pointFuel := 256
     pointScouts := 4
     pointShell := 8
+    primePoints := 32
     primeFuel := 16
     doublings := 6
     recombLevels := 3
@@ -296,6 +303,49 @@ def boundedShellOrder (dimension maxShell fuel : Nat) (r : Rand) :
           (points.reverse ++ acc) next.2
   go (maxShell + 1) 0 fuel [] r
 
+/-! # Prime-coordinate points -/
+
+/-- Collect up to `count` primes from `candidate` upward, testing at most
+`fuel` candidates. -/
+def collectPrimes : Nat → Nat → Nat → Array Int → Array Int
+  | 0, _, _, acc => acc
+  | fuel + 1, count, candidate, acc =>
+      if acc.size ≥ count then acc
+      else if Hex.Nat.isPrimeTrial candidate then
+        collectPrimes fuel count (candidate + 1) (acc.push candidate)
+      else collectPrimes fuel count (candidate + 1) acc
+
+/-- The first `dimension + 8` primes from `11`: enough for `dimension`
+distinct coordinates, with spare primes so that rotation varies the set.
+The `k`-th prime is below `32 k` for every `k` that fits in memory, so the
+candidate budget is not what ends the scan. -/
+def coordinatePrimes (dimension : Nat) : Array Int :=
+  collectPrimes (32 * (dimension + 8)) (dimension + 8) 11 #[]
+
+/-- The point whose coordinates are distinct primes from `primes`, rotated
+by `offset`, with the sign of coordinate `j` given by bit `j` of `signs`. -/
+def primePointAt (dimension : Nat) (primes : Array Int) (offset signs : Nat) :
+    Fin dimension → Int :=
+  let values := (List.range dimension).toArray.map fun j =>
+    let value := primes.getD ((j + offset) % primes.size) 11
+    if signs.testBit j then -value else value
+  fun j => values.getD j.val 0
+
+/-- `count` prime-coordinate points.  Point `k` rotates the primes by `k`,
+so the smallest primes come first, and draws its signs from
+`dimension / 64 + 1` fresh random words. -/
+def primeOrder (dimension count : Nat) (r : Rand) :
+    List (Fin dimension → Int) × Rand :=
+  let primes := coordinatePrimes dimension
+  let rec go : Nat → Nat → List (Fin dimension → Int) → Rand →
+      List (Fin dimension → Int) × Rand
+    | 0, _, acc, r => (acc.reverse, r)
+    | k + 1, offset, acc, r =>
+        let signs := r.words (dimension / 64 + 1)
+        go k (offset + 1)
+          (primePointAt dimension primes offset signs.1 :: acc) signs.2
+  go count 0 [] r
+
 /-- Result of a bounded scouting pass, including rejection diagnostics and
 the generator state after shell randomization. -/
 structure PointSearchResult (n : Nat)
@@ -318,24 +368,27 @@ def insertProbe (candidate : Probe n cmp cmp') :
         candidate :: probe :: probes
       else probe :: insertProbe candidate probes
 
-/-- Enumerate bounded evaluation-point shells and retain the best probes. -/
+/-- Enumerate bounded evaluation-point shells and retain the best probes.
+When no shell point is admissible, prime-coordinate points follow.  When
+every admissible shell image has three or more factors, one
+prime-coordinate point is tried for an image with fewer factors. -/
 def scoutPoints (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (r : Rand) :
     PointSearchResult n cmp cmp' :=
-  let ordered := boundedShellOrder n cfg.pointShell cfg.pointFuel r
-  let rec go (fuel scouts attempts : Nat) (last : Option PointReject)
+  let rec go (r : Rand) (fuel scouts attempts : Nat)
+      (last : Option PointReject)
       (best : Option (Probe n cmp cmp'))
       (accepted : List (Probe n cmp cmp')) :
       List (Fin n → Int) → PointSearchResult n cmp cmp'
-    | [] => ⟨best, accepted, attempts, last, ordered.2⟩
+    | [] => ⟨best, accepted, attempts, last, r⟩
     | a :: points =>
         if fuel = 0 || scouts = cfg.pointScouts then
-          ⟨best, accepted, attempts, last, ordered.2⟩
+          ⟨best, accepted, attempts, last, r⟩
         else
-          match probe cfg i cmp' a s lc ordered.2 with
+          match probe cfg i cmp' a s lc r with
           | .error reject =>
-              go (fuel - 1) scouts (attempts + 1) (some reject) best
+              go r (fuel - 1) scouts (attempts + 1) (some reject) best
                 accepted points
           | .ok (candidate, _) =>
               let best := match best with
@@ -346,10 +399,48 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
                     else some incumbent
               let accepted := insertProbe candidate accepted
               if candidate.images.length = 1 then
-                ⟨some candidate, accepted, attempts + 1, last, ordered.2⟩
+                ⟨some candidate, accepted, attempts + 1, last, r⟩
               else
-                go (fuel - 1) (scouts + 1) (attempts + 1) last best
+                go r (fuel - 1) (scouts + 1) (attempts + 1) last best
                   accepted points
-  go cfg.pointFuel 0 0 none none [] ordered.1
+  -- After the shells, look for a prime-coordinate probe with fewer image
+  -- factors than `bound`, trying at most `fuel` points.  The probe found
+  -- leads the kept probes, and the worst is dropped to stay within
+  -- `pointScouts`.
+  let rec improve (bound fuel attempts : Nat) (last : Option PointReject)
+      (base : PointSearchResult n cmp cmp') :
+      List (Fin n → Int) → Option (PointSearchResult n cmp cmp')
+    | [] => none
+    | a :: points =>
+        if fuel = 0 then none
+        else
+          match probe cfg i cmp' a s lc base.rand with
+          | .ok (candidate, _) =>
+              if candidate.images.length < bound then
+                some ⟨some candidate,
+                  (candidate :: base.accepted).take cfg.pointScouts,
+                  attempts + 1, last, base.rand⟩
+              else improve bound (fuel - 1) (attempts + 1) last base points
+          | .error reject =>
+              improve bound (fuel - 1) (attempts + 1) (some reject) base points
+  let shells := boundedShellOrder n cfg.pointShell cfg.pointFuel r
+  let first := go shells.2 cfg.pointFuel 0 0 none none [] shells.1
+  let bestCount := (first.best.map (·.images.length)).getD 0
+  if cfg.primePoints = 0 || cfg.pointScouts = 0 || n = 0 then first
+  else if first.accepted.isEmpty then
+    let primed := primeOrder n cfg.primePoints first.rand
+    go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
+      first.accepted primed.1
+  else if bestCount < 3 then first
+  else
+    -- Small coordinates can make an irreducible target split at every shell
+    -- point; a prime-coordinate image with fewer factors is lifted first.
+    -- One point suffices for that, and keeps the cost on a genuinely
+    -- reducible target to one more probe; without an improvement the shell
+    -- result, generator state included, is returned unchanged.
+    let primed := primeOrder n (min cfg.primePoints 1) first.rand
+    let base := { first with rand := primed.2 }
+    (improve bestCount 1 first.attempts first.lastReject base
+      primed.1).getD first
 
 end Hex.MvFactor

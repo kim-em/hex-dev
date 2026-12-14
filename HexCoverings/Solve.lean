@@ -34,11 +34,14 @@ def certify (φ : QF n) (budget : Budget) : SearchOutcome n → Outcome n
       else .unknown "exported model rejected"
     | none => .unknown "model export failed"
   | .unsat c =>
-    match Cert.refutation φ c budget with
-    | some cert =>
-      if Cert.checkRefutation n φ.kernelBody cert then .unsat cert
-      else .unknown "exported refutation rejected"
-    | none => .unknown "refutation export failed"
+    if budget.characterization = .covering then
+      .unknown "covering characterization has no certificate"
+    else
+      match Cert.refutation φ c budget with
+      | some cert =>
+        if Cert.checkRefutation n φ.kernelBody cert then .unsat cert
+        else .unknown "exported refutation rejected"
+      | none => .unknown "refutation export failed"
   | .unknown r => .unknown r
 
 /-- Search, running `tick` before each sample, then export and self-check the

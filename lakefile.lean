@@ -2291,6 +2291,7 @@ lean_lib HexMvFactorizationTests where
     `HexMvGcd.CertTests,
     `HexMvGcd.Eval,
     `HexMvGcd.SquarefreeTests,
+    `HexMvGcd.ZippelTests,
     `HexMvHensel.KernelTests,
     `HexMvHensel.ShiftTests,
     `HexMvHensel.UniTests,
@@ -2542,6 +2543,12 @@ lean_exe hexcoverings_replay_profile where
   root := `HexCoverings.ReplayProfile
   supportInterpreter := true
 
+-- The `vs_coverage` analysis of `scripts/bench/virtual_subst_coverage.py`.
+-- ci: none
+lean_lib HexVirtualSubstCoverage where
+  srcDir := "conformance"
+  globs := #[.one `HexVirtualSubstTheory.Coverage]
+
 -- Manual coverage sweep of `nra` over SMT-LIB and corpus instances.
 -- ci: none
 lean_exe hexcoverings_sweep where
@@ -2561,6 +2568,13 @@ lean_exe hexcoverings_encoding_bench where
 lean_exe hexcoverings_replay_time where
   srcDir := "conformance"
   root := `HexCoverings.ReplayTime
+  supportInterpreter := true
+
+-- Manual search-side measurement of the covering characterization.
+-- ci: none
+lean_exe hexcoverings_characterization where
+  srcDir := "conformance"
+  root := `HexCoverings.Characterization
   supportInterpreter := true
 
 -- ci: conformance

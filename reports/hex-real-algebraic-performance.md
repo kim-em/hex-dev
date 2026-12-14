@@ -15,7 +15,7 @@ families are not implemented obligations of the shipped owners. The implemented
 
 ## Bench targets
 
-`bench/HexRealAlgebraic/Bench.lean` registers 204 cases in
+`bench/HexRealAlgebraic/Bench.lean` registers 205 cases in
 `hexrealalgebraic_bench`. CI builds it and runs `list` and panic-rejecting
 `verify`. Scientific evidence below uses the same actual APIs, with the stated
 preparation, result-guard and source boundaries. Fixed hash-only cases check
@@ -99,13 +99,29 @@ The [reducible-parent control](bench-results/real-root-refinement-reuse/reducibl
 checks `(X²−2)(X²−3)(X²−5)(X²−7)`, eight real roots in four factors.
 All eight adjacent arms match exact guards. Public enumeration costs about
 196 ms versus 199 ms for independent selectors, with whole-child RSS about
-68 MiB. This branch still repeats factor certification/isolation/refinement
-per entry; its source work is explicit. This measured four-quadratic input is usable for bounded calls; it provides
+68 MiB. This branch still repeats certification, isolation and refinement of
+each entry's matching factor; its source work is explicit. A `rootFree`
+exclusion now rejects wrong factors before they are isolated. This measured four-quadratic input is usable for bounded calls; it provides
 no performance attestation for a reducible parent with a large factor or
 unrestricted degrees. No unexplained finding or explicit latency target is
 waived.
 Further factor-certificate caching is an optimization opportunity, not an
 assertion that the irreducible-group fix covers reducible parents.
+
+### Cancelling sums
+
+With `r` the real root of `X^5 - X - 1`, `(-1 + -r) + r^5 = 0` took about
+47 s. Its square-free addition eliminant factors as a degree-20 factor followed
+by `X`, and exactification completely isolated the degree-20 factor before
+trying `X`. `exactFactor?` now rejects a proper factor that `rootFree` certifies
+root-free on the selected root's disc. The
+[cancelling-sum pairs](bench-results/real-algebraic-cancelling-sum/README.md)
+record about 2.5 ms after the change, roughly 19,000× faster. `runAdd8`,
+`runHardAdd` and the non-cancelling `r^5 + -r` show no change.
+`runReducible8` is 1.07× faster, because wrong quadratic factors are no longer
+isolated. `runCancellingAdd` is the registered regression case. Complete
+isolation of a large irreducible factor is still slow: about 46 s at degree 20
+here. A sum whose minimal polynomial has that degree still pays this cost.
 
 ### Rational recognition and leaf height
 

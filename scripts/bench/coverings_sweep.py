@@ -21,10 +21,10 @@ SMT-LIB input as the oracle.
 
 Usage:
   coverings_sweep.py run --smtlib DIR --work DIR --out results.jsonl
-      [--timeout 60] [--jobs 8] [--names FILE]
+      [--timeout 60] [--jobs 8] [--names FILE] [--mem-gb 16]
   coverings_sweep.py summarize results.jsonl
   coverings_sweep.py pairs --smtlib DIR --work DIR --out pairs.jsonl
-      --base TREE --cand TREE --names FILE [--trials 3] [--jobs 8]
+      --base TREE --cand TREE --names FILE [--trials 3] [--jobs 8] [--mem-gb 16]
 """
 from __future__ import annotations
 
@@ -47,6 +47,11 @@ RECORD = 'zenodo.org/records/24841428 QF_NRA.tar.zst md5:72a7266a5f28e4873baff36
 FAMILIES = [('meti-tarski', 160), ('hycomp', 50), ('zankl', 50), ('kissing', 15)]
 # Goals longer than this are recorded as a translation gap.
 MAX_CHARS = 40000
+# Address-space limit of each nra process, in GiB (0: none). The build's
+# .olean files are mapped into the address space, so the limit must leave
+# room for them; a run that exceeds it ends as `memory` instead of driving the
+# shared host into reclaim.
+MEM_GB = 16
 # Instances with more Boolean variables are not case-split.
 MAX_BOOLS = 10
 # Size of the hycomp slice whose Boolean cases leave real arithmetic.
@@ -448,7 +453,9 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
     case has a counterexample. `rss_kb` is the process's peak resident set."""
     exe = tree / '.lake/build/bin/hexcoverings_sweep'
     rss = Path(f'{prop}.{cpu}.rss')
-    cmd = ['/usr/bin/time', '-f', '%M', '-o', str(rss),
+    # Soft limit only, so a cap above an inherited hard limit is not refused.
+    limit = ['prlimit', f'--as={MEM_GB << 30}:', '--'] if MEM_GB else []
+    cmd = ['/usr/bin/time', '-f', '%M', '-o', str(rss), *limit,
            'lake', 'env', 'taskset', '-c', str(cpu), str(exe), str(prop)]
     t0 = time.monotonic()
     stdout, stderr, timed_out = bounded(cmd, timeout, cwd=tree)
@@ -459,7 +466,7 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
             res.append(json.loads(line))
         except json.JSONDecodeError:
             pass  # not a result, or a line cut short by the kill
-    agg = {'wall_s': wall, 'cases_done': len(res), 'timed_out': timed_out,
+    agg = {'wall_s': wall, 'cases_done': len(res), 'timed_out': timed_out, 'mem_gb': MEM_GB,
            'elab_ns': sum(r['elab_ns'] for r in res),
            'kernel_ns': sum(r['kernel_ns'] for r in res)}
     try:
@@ -468,8 +475,12 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
         pass
     rss.unlink(missing_ok=True)
     other = [r for r in res if r['outcome'] != 'proved']
+    oom = MEM_GB and any(m in stderr.lower() for m in
+                         ('cannot allocate memory', 'out of memory', 'bad_alloc'))
     if any(r['outcome'] == 'counterexample' for r in res):
         agg['outcome'] = 'counterexample'
+    elif len(res) < cases and oom:
+        agg.update(outcome='memory', reason=stderr[-2000:])
     elif other:
         agg.update(outcome='declined', reason=other[0]['reason'])
     elif timed_out:
@@ -645,6 +656,13 @@ def summarize(args):
     print('disagreements with z3:', bad)
 
 
+def gib(text: str) -> int:
+    n = int(text)
+    if not 0 <= n <= 1 << 20:
+        raise argparse.ArgumentTypeError('expected 0 (no limit) to 1048576 GiB')
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -654,6 +672,8 @@ def main():
     r.add_argument('--out', required=True)
     r.add_argument('--timeout', type=int, default=60)
     r.add_argument('--jobs', type=int, default=8)
+    r.add_argument('--mem-gb', type=gib, default=MEM_GB,
+                   help='address-space limit per nra process in GiB, 0 for none')
     r.add_argument('--names', help='file of instance names to run (default: all)')
     r.add_argument('--tree', default=str(ROOT), help='built tree whose nra is run')
     s = sub.add_parser('summarize')
@@ -668,7 +688,10 @@ def main():
     q.add_argument('--trials', type=int, default=3)
     q.add_argument('--timeout', type=int, default=600)
     q.add_argument('--jobs', type=int, default=8)
+    q.add_argument('--mem-gb', type=gib, default=MEM_GB,
+                   help='address-space limit per nra process in GiB, 0 for none')
     a = ap.parse_args()
+    globals()['MEM_GB'] = getattr(a, 'mem_gb', MEM_GB)
     {'run': run, 'summarize': summarize, 'pairs': pairs}[a.cmd](a)
 
 

@@ -103,9 +103,16 @@ def runCount4 (_ : Unit) : IO Answer := do Flint.hexFactor (← count4.get)
 def runCount6 (_ : Unit) : IO Answer := do Flint.hexFactor (← count6.get)
 def runCount8 (_ : Unit) : IO Answer := do Flint.hexFactor (← count8.get)
 
-def runRecomb1 (_ : Unit) : IO Answer := do Flint.hexFactor (← recomb1.get)
-def runRecomb2 (_ : Unit) : IO Answer := do Flint.hexFactor (← recomb2.get)
-def runRecomb3 (_ : Unit) : IO Answer := do Flint.hexFactor (← recomb3.get)
+/-- The recombination rungs turn off prime-coordinate points, so every lift
+starts at a shell point with more images than factors. -/
+def shellsOnly : Config := { Config.default with primePoints := 0 }
+
+def runRecomb1 (_ : Unit) : IO Answer := do Flint.hexFactorWith shellsOnly (← recomb1.get)
+def runRecomb2 (_ : Unit) : IO Answer := do Flint.hexFactorWith shellsOnly (← recomb2.get)
+def runRecomb3 (_ : Unit) : IO Answer := do Flint.hexFactorWith shellsOnly (← recomb3.get)
+/-- The same input at the default configuration, where a prime-coordinate
+point with exactly three images is lifted instead. -/
+def runRecomb3Default (_ : Unit) : IO Answer := do Flint.hexFactor (← recomb3.get)
 
 def runPoints (_ : Unit) : IO Answer := do Flint.hexFactor (← points.get)
 
@@ -325,6 +332,7 @@ setup_fixed_benchmark runCount6 where scientific 0x2b6c36f49538a0a7
 setup_fixed_benchmark runCount8 where scientific 0x0c8732b4f0d1b4e2
 setup_fixed_benchmark runRecomb2 where scientific 0x6633e1f582d29705
 setup_fixed_benchmark runRecomb3 where scientific 0x1677e07b2e46c668
+setup_fixed_benchmark runRecomb3Default where scientific 0x1677e07b2e46c668
 setup_fixed_benchmark runCoeff64 where scientific 0x345a25527c792e35
 setup_fixed_benchmark runCoeff256 where scientific 0x094c23b42257e4bd
 setup_fixed_benchmark runSparse8 where scientific 0xa31335450d329df7

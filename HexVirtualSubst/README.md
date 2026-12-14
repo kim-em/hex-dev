@@ -27,6 +27,11 @@ open Hex.VirtualSubst Hex.RealFormula
   interval immediately right of each root.
 - `substitute n t φ` applies the finite-root, root-plus-ε and negative-infinity
   sign tables, producing integer-polynomial atoms only.
+- `Gauss.eliminate?` tries each top-level equation `b*x + c = 0` with `b` a
+  nonzero integer (`Gauss.linear?`), within a shared capped work estimate,
+  until one's output fits the size checks. `Gauss.substFormula` substitutes
+  `x := -c/b` exactly at any degree, scaling each atom by an even power of `b`.
+  The eliminator tries a pivot before the degree check.
 - `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe` and `Kernel.decide?` are the
   budgeted list-form entry points; `Kernel.nested` and `Kernel.decideTree`
   eliminate quantified subformulas under connectives, innermost first, and each

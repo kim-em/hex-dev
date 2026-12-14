@@ -61,11 +61,10 @@ quantifier-free goal under a block of universal or a block of existential
 real quantifiers, by kernel replay of a refutation of the negation or of a
 model certificate.
 
-The `real_arith` tactic is the eventual combined front door. It tries exact
-closed evaluation, then `rcf` on a univariate residue without parameters,
-then virtual substitution when an eligible degree-at-most-two elimination
-exists, then `nra`. Each step keeps its equivalence. Explicit backend
-selection is available for conformance and comparison.
+The combined front end is the `rcf` tactic of `HexRealTactic`. It reads the
+shape of the goal and tries the univariate `rcf`, virtual substitution, `nra`
+and `cad` in a measured order, falling through when one fails. `nra` stays available on its own for
+conformance and comparison.
 
 ## The Tau Ceti delineability theorem
 
@@ -273,6 +272,20 @@ heartbeat limit or on cancellation instead of after it returns. In paired
 AB/BA trials the tick costs nothing measurable: the paired ratios are 0.89 to
 0.99 on a 75–250 s search and 0.92 to 1.04 on the tactic tests
 (`pairs-tick.jsonl`).
+
+The search evaluates an atom's sign at a sample with a single irrational
+coordinate `γ` in `ℚ(γ)`, by the sign of the reduced value in `γ`'s real
+embedding, rather than by canonical arithmetic on its terms; a sum of
+canonical numbers can cost far more than its value suggests. At a section of
+an atom's own factor the sign is zero and is not evaluated. For
+`∃ x : ℝ, x ^ 5 - x - 1 = 0` the search evaluated the atom at its root twice,
+47 s each, in the partial sum `(-1 - r) + r⁵` of two degree-5 numbers; in
+paired AB/BA trials `nra` now proves it in 20–24 s of `lake lean` wall time,
+most of it startup, instead of exceeding the heartbeat limit after 110–116 s
+(`pairs-sign.jsonl`). The tactic tests of both libraries keep their times,
+`cad` still declines the goal at its degree budget, and `hexcad_bench`'s QE
+benchmarks return the same answers at 0.85 to 1.00 times their medians
+(`cad-sign.jsonl`).
 
 A completeness claim requires a fair fallback: finite Collins projection
 closure, exhaustive stacks at each level, terminating sample export, and

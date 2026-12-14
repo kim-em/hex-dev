@@ -1332,6 +1332,26 @@ setup_fixed_benchmark runZ3QuadraticRoots4 where { observations with maxSecondsP
 def runZ3QuadraticRoots4Protocol : Unit → IO (Array (Array Int × Int × Nat)) := fun _ => externalRoots "z3" 4 true true
 setup_fixed_benchmark runZ3QuadraticRoots4Protocol where { observations with maxSecondsPerCall := 60, expectedHash := some (hash (expectedRoots 4 true)) }
 
+initialize cancelRef : IO.Ref (Option (RealAlgebraicNumber × RealAlgebraicNumber)) ←
+  IO.mkRef none
+
+/-- With `r` the real root of `x^5 - x - 1`, the summands `-1 + -r` and
+`r^5 = r + 1` cancel. The addition eliminant's square-free core factors as a
+degree-20 factor before `x`, so exactification must reject the degree-20 factor
+without isolating its roots. Preparation is excluded. -/
+private def cancelPair : IO (RealAlgebraicNumber × RealAlgebraicNumber) := do
+  if let some pair ← cancelRef.get then return pair
+  let r := real (ZPoly.rootNear (DensePoly.ofList [-1, -1, 0, 0, 0, 1]) (7 / 6))
+  let pair := ((-1 : RealAlgebraicNumber) + -r, r ^ (5 : Nat))
+  cancelRef.set (some pair)
+  return pair
+
+def runCancellingAdd : Unit → IO Bool := fun _ => do
+  let (a, b) ← cancelPair
+  return a + b == 0
+setup_fixed_benchmark runCancellingAdd where
+  { observations with maxSecondsPerCall := 60, expectedHash := some (hash true) }
+
 /-- Manual larger-fixture correctness probe, including input preparation.
 It is outside the fixed CI registrations and is not operation-only timing. -/
 def rootProbe (degree : Nat) (quadratic : Bool) : IO UInt32 := do

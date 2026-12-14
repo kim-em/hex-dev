@@ -101,6 +101,33 @@ info: 'Hex.VirtualSubst.Tests.cubeRoot' depends on axioms: [propext, Classical.c
 #guard_msgs in
 #print axioms cubeRoot
 
+-- Gauss pivots: an equation linear in the eliminated variable, with a constant
+-- coefficient, substitutes its root exactly, at any degree.
+theorem cubeSubst : ∀ x y : ℝ, y = 2 * x + 1 → y ^ 3 = (2 * x + 1) ^ 3 := by virtual_subst
+example : ∀ x : ℝ, ∃ y : ℝ, 3 * y = x ^ 5 := by virtual_subst
+-- The kernel replays `2⁶⁴ * (1/2)⁶⁴` and the power by repeated squaring.
+example : ∀ x : ℝ, 2 * x = 1 → x ^ 64 > 0 := by virtual_subst
+-- The pivot `x = y` leaves `x² = 2 ∧ x³ = 3` in one binder, which goes to `rcf`.
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 2 binder(s), 5 node(s)
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, ¬ (x ^ 2 = 2 ∧ y ^ 3 = 3 ∧ x = y) := by virtual_subst?
+-- A false conclusion after the substitution is reported.
+/--
+error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, y = x → y ^ 3 ≥ x := by virtual_subst
+/--
+info: 'Hex.VirtualSubst.Tests.cubeSubst' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms cubeSubst
+
 -- A false goal is reported, not proved.
 /--
 error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)

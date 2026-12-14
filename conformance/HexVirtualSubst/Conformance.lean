@@ -189,6 +189,62 @@ private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
 #guard Kernel.nested 0 (.quant ex (.body (.atom [([3], 1), ([0], -2)] .eq))) matches
   .declined (.degreeExceeded 0 3 2)
 
+/-! # Gauss pivots -/
+
+-- `∃ x₁, x₁ = x₀ ∧ x₁³ > 2` is `x₀³ > 2`: a pivot lifts the degree bound.
+#guard Kernel.elim 1 (.and (.atom [([0, 1], 1), ([1, 0], -1)] .eq)
+  (.atom [([0, 3], 1), ([0, 0], -2)] .gt)) == .success (.atom [([3], 1), ([0], -2)] .gt)
+-- `∃ x, -2x + y = 0 ∧ x²y < 5`, scaled by `(-2)² > 0`.
+#guard Kernel.elim 1 (.and (.atom [([0, 1], -2), ([1, 0], 1)] .eq)
+  (.atom [([1, 2], 1), ([0, 0], -5)] .lt)) == .success (.atom [([3], 1), ([0], -20)] .lt)
+-- `∃ x, 2x = 1 ∧ x⁷ > 1` is false.
+#guard Kernel.elim 0 (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt)) ==
+  .success .ff
+-- Above the work cap the pivot is skipped, and the degree bound applies.
+#guard Kernel.elim 0 (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt))
+  { maxTerms := 2 } == .declined (.degreeExceeded 0 7 2)
+-- A pivot over the cap gives way to a later one: `x = y + z` would expand
+-- `(y + z)³⁰`, while `x = 0` substitutes directly.
+#guard Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
+  (.and (.atom [([0, 0, 1], 1)] .eq) (.atom [([0, 0, 30], 1), ([0, 0, 0], -1)] .lt))) ==
+  .success (.atom [([1, 0], -1), ([0, 1], -1)] .eq)
+-- A pivot `-2x + y + z = 0` with a multi-term root `(y + z)/2`, scaled by `(-2)⁴`.
+#guard Kernel.elim 2 (.and (.atom [([0, 0, 1], -2), ([1, 0, 0], 1), ([0, 1, 0], 1)] .eq)
+  (.atom [([0, 0, 3], 1), ([0, 0, 0], -1)] .gt)) ==
+  .success (.atom [([3, 0], 2), ([2, 1], 6), ([1, 2], 6), ([0, 3], 2), ([0, 0], -16)] .gt)
+-- An equation reaches the top level through a negated disjunction, but not
+-- through a disjunction.
+#guard Kernel.elim 1 (.not (.or (.atom [([0, 1], 1), ([1, 0], -1)] .ne) (.atom [([0, 3], 1)] .le))) ==
+  .success (.not (.atom [([3], 1)] .le))
+#guard Kernel.elim 1 (.or (.atom [([0, 1], 1), ([1, 0], -1)] .eq) (.atom [([0, 3], 1)] .gt)) ==
+  .declined (.degreeExceeded 1 3 2)
+-- A pivot whose result is over the node budget gives way to a later one.
+#guard Kernel.elim 1 (.and (.atom [([0, 1], 1), ([1, 0], -1)] .eq)
+  (.and (.atom [([0, 1], 1)] .eq) (.atom [([0, 3], 1)] .gt))) { maxNodes := 1 } == .success .ff
+-- Sparse high powers: `x = 0` substitutes into `x⁵⁰⁰⁰⁰⁰` by repeated squaring,
+-- and the estimate for `x = y + z` against `x^(10¹²)` is capped, not expanded.
+#guard Kernel.elim 0 (.and (.atom [([1], 1)] .eq) (.atom [([500000], 1)] .eq)) == .success .tt
+#guard Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
+  (.atom [([0, 0, 1000000000000], 1)] .gt)) == .declined (.degreeExceeded 2 1000000000000 2)
+-- The same in kernel replay, and `x = 0` against `x^(10¹²) + 1 > 0`, whose
+-- scaling powers of the unit `b = 1` the kernel must not hand to `Nat.pow`.
+example : Kernel.elim 0 (.and (.atom [([1], 1)] .eq) (.atom [([500000], 1)] .eq)) = .success .tt := by
+  decide +kernel
+example : Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
+    (.atom [([0, 0, 1000000000000], 1)] .gt)) =
+    .declined (.degreeExceeded 2 1000000000000 2) := by
+  decide +kernel
+example : Kernel.elim 0 (.and (.atom [([1], 1)] .eq)
+    (.atom [([1000000000000], 1), ([0], 1)] .gt)) = .success .tt := by
+  decide +kernel
+-- Under `∀`, the size check on a pivot's result includes the outer negation,
+-- so an oversized first pivot gives way to a later one.
+#guard Kernel.elimForall 1 (.not (.and (.atom [([0, 1], 1), ([1, 0], -1)] .eq)
+  (.and (.atom [([0, 1], 1)] .eq) (.atom [([0, 3], 1)] .gt)))) { maxNodes := 5 } == .success .tt
+-- A parametric coefficient is not a pivot.
+#guard Kernel.elim 1 (.and (.atom [([1, 1], 1), ([0, 0], -1)] .eq) (.atom [([0, 3], 1)] .gt)) ==
+  .declined (.degreeExceeded 1 3 2)
+
 /-! # Refusals and budgets -/
 
 -- SPEC example 4: `∀ y ∃ x, x³ = y` reports the offending coordinate and degree.

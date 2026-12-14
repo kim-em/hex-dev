@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexVirtualSubstTheory.Correct
+public import HexVirtualSubstTheory.Gauss
 public import HexRealFormulaTheory.Normalization
 
 @[expose] public section
@@ -48,19 +49,29 @@ theorem holds_normalizeAtoms (l : List ℝ) (φ : Formula) :
   | and p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
   | or p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
 
-theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget}
-    (h : Kernel.elimCore n φ budget = .success ψ) :
-    Bounded n (Formula.normalizeAtoms φ) ∧ ψ = eliminate n (Formula.normalizeAtoms φ) := by
+theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
+    (h : Kernel.elimCore n φ budget neg = .success ψ) :
+    φ.Valid (n + 1) ∧
+      ((∃ fits, Gauss.eliminate? n budget.maxTerms fits (Formula.normalizeAtoms φ) = some ψ) ∨
+        (Bounded n (Formula.normalizeAtoms φ) ∧ ψ = eliminate n (Formula.normalizeAtoms φ))) := by
   unfold Kernel.elimCore at h
   split at h
   · cases h
-  · dsimp only at h
+  · rename_i hv
+    refine ⟨not_not.mp hv, ?_⟩
+    dsimp only at h
     split at h
-    · cases h
-    · rename_i hoff
-      split at h
+    · rename_i ψ' hpiv
+      cases h
+      split at hpiv
+      · exact .inl ⟨_, hpiv⟩
+      · cases hpiv
+    · split at h
       · cases h
-      · cases h; exact ⟨bounded_of_offending hoff, rfl⟩
+      · rename_i hoff
+        split at h
+        · cases h
+        · cases h; exact .inr ⟨bounded_of_offending hoff, rfl⟩
 
 theorem checkSize_eq {budget : Budget} {ψ χ : Formula}
     (h : Kernel.checkSize budget ψ = .success χ) : χ = ψ := by
@@ -68,15 +79,18 @@ theorem checkSize_eq {budget : Budget} {ψ χ : Formula}
   split_ifs at h
   cases h; rfl
 
-theorem elimCore_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
-    (h : Kernel.elimCore n φ budget = .success ψ) (ρ : Fin n → ℝ) :
+theorem elimCore_sound {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
+    (h : Kernel.elimCore n φ budget neg = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ ∃ x, RealFormula.Kernel.Body.toProp φ (append ρ x) := by
-  obtain ⟨hb, rfl⟩ := elimCore_eq h
   have hl : (List.ofFn ρ).length = n := List.length_ofFn
   simp only [toProp_iff_holds, ofFn_append, ← holds_normalizeAtoms _ φ]
-  have := eliminate_correct (List.ofFn ρ) _ (by rw [hl]; exact hb)
-  simp only [List.length_ofFn] at this
-  exact this.symm
+  obtain ⟨-, ⟨fits, hp⟩ | ⟨hb, rfl⟩⟩ := elimCore_eq h
+  · have hp' : Gauss.eliminate? (List.ofFn ρ).length budget.maxTerms fits
+        (Formula.normalizeAtoms φ) = some ψ := by rw [hl]; exact hp
+    exact (Gauss.eliminate?_correct _ hp').symm
+  · have := eliminate_correct (List.ofFn ρ) _ (by rw [hl]; exact hb)
+    simp only [List.length_ofFn] at this
+    exact this.symm
 
 /-- `elim_sound` for the list-form eliminator. -/
 theorem elim_sound {n : Nat} {φ ψ : Formula} {budget : Budget}

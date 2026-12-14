@@ -127,7 +127,8 @@ private def noPrimes : Config :=
 private def oneOrigin : Config :=
   { Config.default with
     pointFuel := 1
-    pointShell := 0 }
+    pointShell := 0
+    primePoints := 0 }
 
 /- Prime/V6 exhaustion abandons the point without being mislabeled as
    subset recombination. -/
