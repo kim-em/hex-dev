@@ -106,7 +106,7 @@ theorem continuous_onBase (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k +
     simp only [Polynomial.coeff_map]
     have hc := MvPolynomial.continuous_eval
       (MvPolynomial.map (Int.castRingHom ℝ) ((member k fam[m]).coeff i))
-    refine (hc.comp continuous_subtype_val).congr fun x ↦ ?_
+    refine (hc.comp continuous_subtypeVal).congr fun x ↦ ?_
     simp [MvPolynomial.eval_map, MvPolynomial.coe_eval₂Hom]
   · have h0 (x : S) : onBase fam S m x = 0 := by
       simp [onBase, famFibre, List.getD_eq_getElem?_getD, List.getElem?_eq_none (not_lt.1 hm)]
