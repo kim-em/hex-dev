@@ -45,7 +45,8 @@ For each LCM choose its sparsest source as a known reducer and retain every othe
 source once. Their differences span all selected S-polynomials modulo these
 reducers; disconnected same-LCM components may supply additional valid rows.
 Requires a canonical nonzero monic basis and its actual critical-pair LCMs
-from the associated arena. Selection is deterministic, and every product belongs
+from the associated arena, and a `cache` from the same workspace
+(`ReducerCache`). Selection is deterministic, and every product belongs
 to the original basis ideal. -/
 def prepare (context : Context) (limits : Limits) (basis : Array BasisElement)
     (pairs : Array CriticalPair) (cache : ReducerCache) : Computation PairRows := do

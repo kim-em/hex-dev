@@ -132,63 +132,51 @@ private def contextChecks (seed : Nat) : Bool := Id.run do
 
 #guard contextChecks 0
 
-/-- Byte-equal identifiers from independent arenas must not validate a cached
-product, even when the base and multiplier retain their exponent meanings. -/
-private def arenaChecks (seed : Nat) : Bool := Id.run do
-  let context : Context := ⟨field,1,.grevlex⟩
-  let a := 1+seed%3
-  let first : Computation ReducerCache := do
-    let _ ← intern {} #[0]
-    let p ← Polynomial.normalize context {} 0 #[⟨#[a],1⟩,⟨#[0],1⟩]
-    let multiplier ← intern {} #[a.toUInt64]
-    return (← ReducerCache.empty.multiply context {} p multiplier).2
-  let (.ok cache, _) := first.run { table := { arity := 1 } } | return false
-  for shifted in [false,true] do
-    let second : Computation Bool := do
-      let _ ← intern {} #[0]
-      let exponent := if shifted then 2*a else a
-      let p ← Polynomial.normalize context {} 0 #[⟨#[exponent],1⟩,⟨#[0],1⟩]
-      let _ ← intern {} #[(3*a).toUInt64]
-      let multiplier ← intern {} #[exponent.toUInt64]
-      let (actual, _) ← cache.multiply context {} p multiplier
-      let expected ← p.multiply context {} multiplier
-      return actual.support == expected.support && actual.coefficients == expected.coefficients
-    match second.run { table := { arity := 1 } } with
-    | (.ok true, _) => pure ()
-    | _ => return false
+/-- Every reducer cache committed by plain F4 is consistent with its own arena,
+at every checkpoint, with small batches so that priorities span several
+batches. The largest such cache is nonempty, and it is not consistent with an
+independent arena that interned the same monomials in another order. -/
+private def driverChecks (seed : Nat) : Bool := Id.run do
+  let field : PrimeField := ⟨65537,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let context : Context := ⟨field,4,.grevlex⟩
+  let mut generators : Array RawPolynomial := #[]
+  for degree in [1:4] do
+    let mut polynomial := #[]
+    for start in [:4] do
+      let mut exponents := Array.replicate 4 0
+      for step in [:degree] do
+        exponents := exponents.modify ((start+step)%4) (·+1)
+      polynomial := polynomial.push ⟨exponents,1⟩
+    generators := generators.push polynomial
+  generators := generators.push #[⟨Array.replicate 4 1,1⟩,
+    ⟨Array.replicate 4 0,(65537 - (seed%65536 + 1)).toUInt64⟩]
+  for batchSize in [2, 1024] do
+    let limits : Limits := { route := .f4, batchSize }
+    let action : Computation (Option ReducerCache) := do
+      let mut checkpoint : F4.Checkpoint := {}
+      let mut kept := ReducerCache.empty
+      for _ in [:10000] do
+        if checkpoint.phase == .complete then break
+        checkpoint ← F4.step context limits generators checkpoint
+        let table := (← get).table
+        if !(checkpoint.cache.consistent table && checkpoint.cache.consistent table false) then
+          return none
+        if checkpoint.cache.size > kept.size then kept := checkpoint.cache
+      return if checkpoint.phase == .complete && kept.size > 0 then some kept else none
+    let .ok (some cache) := (action.run { table := { arity := 4 } }).1 | return false
+    -- Every monomial of degree at most 10, interned from the highest degree down.
+    let foreign : Computation Bool := do
+      for e in [:11] do
+        let degree := 10 - e
+        for a in [:degree+1] do
+          for b in [:degree+1-a] do
+            for c in [:degree+1-a-b] do
+              let _ ← intern {} #[a.toUInt64, b.toUInt64, c.toUInt64, (degree-a-b-c).toUInt64]
+      return !cache.consistent (← get).table
+    let (.ok true, _) := foreign.run { table := { arity := 4 } } | return false
   return true
 
-#guard arenaChecks 0
-
-/-- The base and multiplier have identical meanings in two interned arenas.
-Only the last two result IDs are swapped, beyond the first 4096-term chunk. -/
-private def longArenaChecks (seed : Nat) : Bool := Id.run do
-  let context : Context := ⟨field,1,.grevlex⟩
-  let raw := (Array.range 4200).map fun i => RawTerm.mk #[2*(i+1)+seed%2] 1
-  let first : Computation (ReducerCache × Polynomial) := do
-    let p ← Polynomial.normalize context {} 0 raw
-    let multiplier ← intern {} #[1]
-    let (product, cache) ← ReducerCache.empty.multiply context {} p multiplier
-    return (cache, product)
-  let (.ok (cache, previous), _) := first.run { table := { arity := 1 } } | return false
-  for native in [true,false] do
-    let limits : Limits := { route := .f4, nativeMonomials := native }
-    let second : Computation Bool := do
-      let p ← Polynomial.normalize context limits 0 raw
-      let multiplier ← intern limits #[1]
-      for i in [:4200] do
-        let position := if i == 4198 then 4199 else if i == 4199 then 4198 else i
-        let _ ← intern limits #[(2*(4200-position)+seed%2+1).toUInt64]
-      let (actual, _) ← cache.multiply context limits p multiplier
-      let expected ← p.multiply context limits multiplier
-      return actual.support != previous.support && actual.support == expected.support &&
-        actual.coefficients == expected.coefficients
-    match second.run { table := { arity := 1 } } with
-    | (.ok true, _) => pure ()
-    | _ => return false
-  return true
-
-#guard longArenaChecks 0
+#guard driverChecks 0
 
 /-- A narrow cache keeps 65536 entries and a wide one, the cache of a pair
 priority spanning several batches, 131072. -/
@@ -325,7 +313,7 @@ def f4Checks (seed : Nat) : Bool := Id.run do
     sameCandidate actual expected && statistics == reference
 
 /-- Multi-chunk hits, coefficient-only changes, context changes and widening. -/
-def runtimeChecks (seed : Nat) : Bool := cacheChecks seed && longChecks seed && contextChecks seed && arenaChecks seed && longArenaChecks seed && capacityChecks seed false &&
+def runtimeChecks (seed : Nat) : Bool := cacheChecks seed && longChecks seed && contextChecks seed && driverChecks seed && capacityChecks seed false &&
   generationChecks seed
 
 end Hex.Groebner.ReducerCacheConformance

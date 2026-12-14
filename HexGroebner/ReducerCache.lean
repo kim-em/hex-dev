@@ -17,12 +17,15 @@ private structure ReducerProduct where
   base : Polynomial
   product : Polynomial
 
-/-- Multiplied reducers over monomial arenas produced by the interning API.
+/-- Multiplied reducers over one monomial arena produced by the interning API.
 F4 retains this cache in its sealed checkpoint. A pair priority that spans
-several batches works in a wider cache of its own (`enter`). Hits validate every product exponent in the
-current arena, so public raw calls cannot reuse incompatible identifier meanings.
-The context binds field and order; complete base payloads identify each basis
-polynomial. Product validation also checks the multiplier and result identifiers. -/
+several batches works in a wider cache of its own (`enter`). The context binds
+field and order, and complete base payloads identify each basis polynomial.
+Product identifiers are not re-checked on a hit: a nonempty cache is trusted to
+come from the workspace it is used with, exactly like the polynomials and
+initial reducers passed alongside it. Every cache built by the F4 drivers meets
+this by construction (`HexGroebnerTheory.Refines.Cache.Valid`); a raw caller
+that pairs a cache with another arena gets products of that other arena. -/
 structure ReducerCache where
   private mk ::
   private context : Option Context
@@ -64,6 +67,37 @@ private def sameBytes (left right : @& ByteArray) : Bool := Id.run do
     start := start+count
   return true
 
+/-- Multiply a valid nonzero reducer by an arena monomial, reusing an exact
+previous product. Stable leading/multiplier IDs fit in one 64-bit key. A hit
+compares the complete base polynomial in bounded native slices and returns the
+stored product without re-reading its exponents, so the cache must come from
+this workspace (see `ReducerCache`).
+
+At most `capacity` entries are retained. Each insertion charges eight logical key bytes; base/product payloads share already charged immutable buffers. Lookup
+and comparison work consumes the parent allowance. When key storage would not
+fit, the computed product is returned without caching. Object headers and map
+capacity follow the same exclusion as the other computation metadata. -/
+def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
+    (base : Polynomial) (multiplier : Nat) : Computation (Polynomial × ReducerCache) := do
+  let cache := cache.bind context
+  if (← get).table.degree multiplier == 0 then return (base, cache)
+  spend limits 1
+  let leading := base.monomial 0
+  -- Wider future identifiers must bypass this exact u32-pair cache key.
+  if multiplier > 4294967295 || leading > 4294967295 then
+    return (← base.multiply context limits multiplier, cache)
+  let key := leading.toUInt64 <<< 32 ||| multiplier.toUInt64
+  if let some entry := cache.rows[key]? then
+    spend limits (base.support.size + base.coefficients.size)
+    if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
+      return (entry.product, cache)
+  let product ← base.multiply context limits multiplier
+  let state ← get
+  if (cache.rows.size < cache.capacity || cache.rows.contains key) && state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
+    allocate limits 8
+    return (product, ⟨some context, cache.rows.insert key ⟨base, product⟩, cache.wide⟩)
+  return (product, cache)
+
 private def sameProducts (table : MonomialTable) (native : Bool)
     (base product : Polynomial) (multiplier : Nat) : Bool := Id.run do
   if base.size != product.size then return false
@@ -89,38 +123,20 @@ private def sameProducts (table : MonomialTable) (native : Bool)
     start := start+terms
   return true
 
-/-- Multiply a valid nonzero reducer by an arena monomial, reusing an exact
-previous product. Stable leading/multiplier IDs fit in one 64-bit key. The
-complete base polynomial and all product exponents are checked before a hit,
-in bounded native slices. This rejects incompatible cross-arena identifier reuse.
+/-- Retained entries. -/
+def size (cache : ReducerCache) : Nat := cache.rows.size
 
-At most `capacity` entries are retained. Each insertion charges eight logical key bytes; base/product payloads share already charged immutable buffers. Lookup
-and comparison work consumes the parent allowance. When key storage would not
-fit, the computed product is returned without caching. Object headers and map
-capacity follow the same exclusion as the other computation metadata. -/
-def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
-    (base : Polynomial) (multiplier : Nat) : Computation (Polynomial × ReducerCache) := do
-  let cache := cache.bind context
-  if (← get).table.degree multiplier == 0 then return (base, cache)
-  spend limits 1
-  let leading := base.monomial 0
-  -- Wider future identifiers must bypass this exact u32-pair cache key.
-  if multiplier > 4294967295 || leading > 4294967295 then
-    return (← base.multiply context limits multiplier, cache)
-  let key := leading.toUInt64 <<< 32 ||| multiplier.toUInt64
-  if let some entry := cache.rows[key]? then
-    spend limits (base.support.size + base.coefficients.size)
-    if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
-      let table := (← get).table
-      spend limits (base.size * table.arity)
-      if sameProducts table limits.nativeMonomials base entry.product multiplier then
-        return (entry.product, cache)
-  let product ← base.multiply context limits multiplier
-  let state ← get
-  if (cache.rows.size < cache.capacity || cache.rows.contains key) && state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
-    allocate limits 8
-    return (product, ⟨some context, cache.rows.insert key ⟨base, product⟩, cache.wide⟩)
-  return (product, cache)
+/-- Whether every entry is the product of its base by its multiplier over
+`table`: the key holds the base's leading identifier and the multiplier, the
+product keeps the base's coefficients, and every product exponent is the sum of
+the base's and the multiplier's (in bounded native slices when `native`). A hit
+does not perform this check (`multiply`); conformance uses it to audit the
+caches the drivers build. -/
+def consistent (cache : ReducerCache) (table : MonomialTable) (native := true) : Bool :=
+  cache.rows.fold (init := true) fun (ok : Bool) (key : UInt64) (entry : ReducerProduct) =>
+    ok && entry.base.size != 0 && (entry.base.monomial 0).toUInt64 == key >>> 32 &&
+      entry.product.coefficients == entry.base.coefficients &&
+      sameProducts table native entry.base entry.product (key &&& 4294967295).toNat
 
 end ReducerCache
 end Hex.Groebner
