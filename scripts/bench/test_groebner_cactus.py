@@ -149,14 +149,14 @@ class CactusTests(unittest.TestCase):
         records.write_text(json.dumps(dict(format=1, frames=frames[::-1], comparators=statics)))
         return records
 
-    def with_frame(self, root: Path, files: dict, name="frame2.tar.xz") -> Path:
+    def with_frame(self, root: Path, files: dict, name="frame2.tar.xz", order=2, **entry) -> Path:
         """The fixture plus a method-2 frame after frame 1, whose Hex is its previous arm."""
         records = self.fixture(root)
         digest = write_capsule(root / "raw" / name, "frame2", files)
         value = json.loads(records.read_text())
         value["frames"].append(dict(capsule=f"raw/{name}", capsule_sha256=digest, campaign="msolve",
-                                    commit="2" * 40, pr=102, date="2026-01-03", order=2, subject="perf: y",
-                                    harness="h"))
+                                    commit="2" * 40, pr=102, date="2026-01-03", order=order, subject="perf: y",
+                                    harness="h", **entry))
         records.write_text(json.dumps(value))
         return records
 
@@ -205,6 +205,29 @@ class CactusTests(unittest.TestCase):
             other.mkdir()
             with self.assertRaisesRegex(ValueError, "did not time the previous frame's Hex"):
                 cactus.load(self.with_frame(other, files))
+
+    def test_method2_parent_previous(self):
+        """A per-PR frame's previous arm is the commit before its PR, not a frame."""
+        def parent(previous_sha="c" * 64):
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee",
+                                previous_sha=previous_sha)
+            files["frame.json"]["previous_commit"] = "p" * 40
+            return files
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for i, (files, entry, chained) in enumerate([
+                    (parent(), dict(previous_order=5), True),  # the parent's Hex is frame 1's executable
+                    (parent("9" * 64), dict(previous_order=5), False)]):  # Hex changed since frame 1
+                (root / str(i)).mkdir()
+                new = cactus.load(self.with_frame(root / str(i), files, order=10, **entry))["frames"][-1]
+                self.assertEqual(new["previous"], "p" * 40)
+                self.assertTrue(math.isclose(new["step"]["balanced"], 0.75, rel_tol=1e-6))
+                self.assertEqual(new["chained"] is not None, chained)
+            for i, entry in enumerate([{}, dict(previous_order=1), dict(previous_order=10)]):
+                (root / f"bad{i}").mkdir()
+                with self.assertRaisesRegex(ValueError, "neither an earlier frame"):
+                    cactus.load(self.with_frame(root / f"bad{i}", parent(), order=10, **entry))
 
     def test_method2_rejects_bad_campaigns(self):
         def mutate_bases(files):

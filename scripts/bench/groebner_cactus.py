@@ -50,7 +50,7 @@ the Hex source fingerprints (`groebner_measure.FAMILY`) and the frame
 methods it was rendered from (SPEC/benchmarking.md §Figure freshness).
 Rendering verifies each capsule's SHA-256, the corpus suite hash, the
 complete schedule of every case, the solver identity and executables (for
-method 2, that P is the previous frame's recorded Hex), the basis equality of
+method 2, that P is the previous frame's recorded Hex, or a commit between it and the frame), the basis equality of
 every jointly completed pair, and cross-checks every recomputed ratio and
 solved count against the campaign's own `analysis.json`. It refuses to write
 output containing this host's name, home path or login name.
@@ -62,11 +62,16 @@ of `main`, on the measurement host, with the comparators of
     git fetch origin && python3 scripts/bench/groebner_cactus.py add-frame
 
 This measures `origin/main` (or `--commit REV`, which must be on its
-first-parent history) by method 2 against the latest frame before it: it
+first-parent history) by method 2 against the latest frame before it, or
+with `--parent` against REV's first parent, so that Hex/previous isolates
+the PR merged at REV (how the per-PR backfill of frames that covered several
+PRs was taken; the chained ratio then continues only when that parent's Hex
+is the latest earlier frame's executable). Frames are ordered by first-parent
+position whenever they were added. It
 creates worktrees under `~/hex-cactus-work/` (never /tmp), freezes Hex at REV
 and at the previous frame's commit with `groebner_freeze.py` (or reuses
-`--previous-freeze DIR`; either way the build must be the previous frame's
-recorded executable), runs the input campaigns (`--jobs`, default 14),
+`--previous-freeze DIR`; for the previous frame's commit the build must be
+its recorded executable), runs the input campaigns (`--jobs`, default 14),
 packs the capsule, appends the frame (its PR is the one that last changed
 Hex's measured sources at or before REV, read from that commit's subject;
 else `--pr N` is required), re-renders the figures and removes the
@@ -487,8 +492,19 @@ def load(records_path: Path = RECORDS) -> dict:
         if f["method"] < 2:
             continue
         before = [g for g in frames if g["commit"] == f["previous"] and g["order"] < f["order"]]
-        if not before or before[0]["compute_sha256"] != f["previous_compute_sha256"]:
-            raise ValueError(f"{f['commit'][:9]}: its previous arm is not the Hex of an earlier frame")
+        earlier = [g for g in frames if g["order"] < f["order"]]
+        if before:
+            if before[0]["compute_sha256"] != f["previous_compute_sha256"]:
+                raise ValueError(f"{f['commit'][:9]}: its previous arm is not the Hex of an earlier frame")
+        elif not (earlier and earlier[-1]["order"] < f.get("previous_order", -1) < f["order"]):
+            raise ValueError(f"{f['commit'][:9]}: its previous arm is neither an earlier frame "
+                             "nor a commit after the last one")
+        else:
+            # The previous arm is the commit before this frame's PR. The chain
+            # continues through it only if it is the last frame's executable.
+            before = [g for g in earlier[-1:] if g["compute_sha256"] == f["previous_compute_sha256"]]
+            if not before:
+                continue
         prior = before[0]["result"]["per_family"]
         per_family = {fam: prior[fam]["ratio"] * f["step"]["per_family"][fam]
                       if prior[fam]["ratio"] is not None and f["step"]["per_family"][fam] is not None else None
@@ -845,10 +861,10 @@ def build_table(data) -> str:
     for family in FAMILIES:
         r = latest["result"]["per_family"][family]
         a, b = r["solved"]
-        extra = (f" {fmt(latest['step']['per_family'][family], 3)} | {fmt(latest['chained']['per_family'][family], 3)} | "
+        extra = (f" {fmt(latest['step']['per_family'][family], 3)} | {fmt((latest['chained'] or {}).get('per_family', {}).get(family), 3)} | "
                  f"{fmt(latest['cpu']['per_family'][family], 3)} |" if checks else "")
         lines.append(f"| {family} | {fmt(r['ratio'], 3)} | {r['pairs']} | {a}/{b} | {status(r)} |" + extra)
-    extra = (f" **{fmt(latest['step']['balanced'], 3)}** | **{fmt(latest['chained']['balanced'], 3)}** | "
+    extra = (f" **{fmt(latest['step']['balanced'], 3)}** | **{fmt((latest['chained'] or {}).get('balanced'), 3)}** | "
              f"**{fmt(latest['cpu']['balanced'], 3)}** |" if checks else "")
     lines += [f"| **family-balanced** | **{fmt(latest['result']['balanced'], 3)}** | | "
               f"**{len(latest['hex'])}/{len(latest['msolve'])}** | |" + extra, "",
@@ -1053,36 +1069,44 @@ def unit_cost(seconds: list, full: bool) -> float:
 
 
 def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
-                  previous_freeze: Path | None = None) -> tuple[Path, Path, Path]:
-    """Method 2: freeze Hex at `commit` and at the previous frame's commit, then
-    run one three-arm campaign per input, longest expected first, `jobs` at a
-    time, each on its own leased CPU. Returns (sweep, freeze, previous freeze)."""
+                  previous_freeze: Path | None = None, base: str | None = None,
+                  freeze: Path | None = None, tree: Path | None = None) -> tuple[Path, Path, Path]:
+    """Method 2: freeze Hex at `commit` and at `base` (default the previous
+    frame's commit), then run one three-arm campaign per input, longest
+    expected first, `jobs` at a time, each on its own leased CPU. `freeze`
+    (with the harness `tree` it was built in) and `previous_freeze` reuse
+    builds. Returns (sweep, freeze, previous freeze)."""
+    base = base or previous["commit"]
     env = measure_env(work)
     suite = corpus(work)
-    builds = {"freeze": (commit, work / "wt")}
+    builds = {}
+    if freeze is None:
+        builds["freeze"] = (commit, work / "wt")
     if previous_freeze is None:
-        builds["freeze-previous"] = (previous["commit"], work / "wt-previous")
+        builds["freeze-previous"] = (base, work / "wt-previous")
     trees = {name: checkout(c, t) for name, (c, t) in builds.items()}  # git worktree add is not concurrent
-    with ThreadPoolExecutor(max_workers=len(trees)) as pool:
+    with ThreadPoolExecutor(max_workers=max(len(trees), 1)) as pool:
         done = {name: pool.submit(freeze_at, tree, work / name, work / f"{name}.log", env)
                 for name, tree in trees.items()}
         freezes = {name: future.result() for name, future in done.items()}
-    freeze = freezes["freeze"]
+    freeze = freeze or freezes["freeze"]
+    tree = tree or trees["freeze"]
     previous_freeze = previous_freeze or freezes["freeze-previous"]
+    if json.loads((freeze / "manifest.json").read_text())["commit"] != commit:
+        raise SystemExit(f"{freeze} is not a build of {commit[:9]}")
     built = json.loads((previous_freeze / "manifest.json").read_text())
-    if (built["commit"] != previous["commit"]
-            or built["binary_sha256"]["compute"] != previous["compute_sha256"]):
-        raise SystemExit(f"the previous arm's build is not the Hex of frame {previous['commit'][:9]}")
+    if built["commit"] != base or (base == previous["commit"]
+                                   and built["binary_sha256"]["compute"] != previous["compute_sha256"]):
+        raise SystemExit(f"the previous arm's build is not the Hex of {base[:9]}")
     coverage = sorted(previous["unsolved"])
     sweep = work / "sweep"
     sweep.mkdir()
     (sweep / "frame.json").write_text(json.dumps(dict(
-        method=2, description=METHODS[2], previous_commit=previous["commit"],
-        previous_compute_sha256=previous["compute_sha256"], orders=ORDERS,
+        method=2, description=METHODS[2], previous_commit=base,
+        previous_compute_sha256=built["binary_sha256"]["compute"], orders=ORDERS,
         coverage_orders=COVERAGE_ORDERS, coverage=coverage, jobs=jobs), indent=2) + "\n")
     units = [(family, case) for family, names in family_cases(suite).items() for case in names]
     units.sort(key=lambda u: -unit_cost(previous["seconds"][u[1]], u[1] not in coverage))
-    tree = work / "wt"
 
     def run(unit):
         family, case = unit
@@ -1171,6 +1195,12 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
             entry.update(commit=commit, pr=pr, pr_commit=source, subject=subject,
                          date=git("log", "-1", "--format=%cs", commit),
                          order=int(git("rev-list", "--count", "--first-parent", commit)))
+            if method2:
+                base = frame["previous_commit"]
+                if not any(f["commit"] == base for f in records["frames"]):
+                    if not on_main(base, main):
+                        raise SystemExit(f"the previous arm {base[:9]} is not on the first-parent history of {main}")
+                    entry["previous_order"] = int(git("rev-list", "--count", "--first-parent", base))
             name = f"f4-cactus-{commit[:9]}-{manifest['source_fingerprint']}"
         else:
             meta = json.loads((sweep / FAMILIES[0] / solver / "metadata.json").read_text())
@@ -1272,6 +1302,8 @@ def main(argv=None) -> int:
                            help="reuse a freeze of the previous frame's commit (checked against its record)")
             a.add_argument("--supersede", action="store_true", help="replace the frame already recorded here")
             a.add_argument("--note", help="note shown with the frame in the ratio table")
+            a.add_argument("--parent", action="store_true",
+                           help="time the commit's first parent as the previous arm, isolating one PR")
     g = sub.add_parser("register", help="pack an already-measured sweep directory")
     g.add_argument("sweep", type=Path)
     g.add_argument("freeze", type=Path)
@@ -1310,7 +1342,8 @@ def main(argv=None) -> int:
     try:
         if comparator is None:
             sweep, freeze, before = measure_frame(commit, work, previous, args.jobs,
-                                                  args.previous_freeze and args.previous_freeze.resolve())
+                                                  args.previous_freeze and args.previous_freeze.resolve(),
+                                                  base=git("rev-parse", f"{commit}^1") if args.parent else None)
             register(sweep, freeze, commit, args.pr, None, git("rev-parse", "HEAD"), args.note, main=args.main,
                      previous_freeze=before, supersede=args.supersede)
         else:
