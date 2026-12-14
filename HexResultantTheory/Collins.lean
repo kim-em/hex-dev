@@ -143,33 +143,67 @@ private theorem exists_reducta_iff (F : List (DensePoly R))
 
 variable {det : ∀ {k : Nat}, SubresultantMinor.Square R k → R}
 
+/-- Below its degree, the coefficient matrix of a polynomial with itself has
+two equal columns, `0` and `deg - j`. -/
+theorem det_coeffMatrixAt_self {d j : Nat} (hj : j < d) (r : DensePoly R) :
+    SubresultantMinor.det (coeffMatrixAt d d j j r r) = 0 := by
+  refine SubresultantMinor.det_eq_zero_of_col_eq _ ⟨0, by omega⟩ ⟨d - j, by omega⟩
+    (by simp only [ne_eq, Fin.mk.injEq]; omega) fun i => ?_
+  simp only [coeffMatrixAt, Nat.sub_self]
+  split_ifs <;> first | omega | rfl
+
+/-- A lawful determinant computes the principal subresultant coefficients of a
+polynomial with itself in closed form. -/
+theorem pscsWith_self (hdet : LawfulDet det) (r : DensePoly R) :
+    pscsWith det r r = selfPscs r := by
+  have empty {n : Nat} (h : n = 0) (M : SubresultantMinor.Square R n) :
+      SubresultantMinor.det M = 1 := by
+    subst h
+    rfl
+  unfold pscsWith selfPscs
+  rw [Nat.min_self, List.range_succ, List.map_append]
+  congr 1
+  · refine List.ext_getElem (by simp) fun i h _ => ?_
+    simp only [List.getElem_map, List.getElem_range, List.getElem_replicate]
+    unfold pscWith
+    rw [hdet]
+    exact det_coeffMatrixAt_self (by simpa using h) r
+  · simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true]
+    unfold pscWith
+    rw [hdet]
+    exact empty (by omega) _
+
 /-- Every member of `pairPscsWith det T` is a principal subresultant
 coefficient of a pair of members of `T`. -/
-theorem mem_pairPscsWith {T : List (DensePoly R)} {a : R} (h : a ∈ pairPscsWith det T) :
+theorem mem_pairPscsWith (hdet : LawfulDet det) {T : List (DensePoly R)} {a : R}
+    (h : a ∈ pairPscsWith det T) :
     ∃ r ∈ T, ∃ s ∈ T, a ∈ pscsWith det r s := by
   induction T with
   | nil => simp [pairPscsWith] at h
   | cons t rest ih =>
-    simp only [pairPscsWith, List.mem_append, List.mem_flatMap] at h
-    rcases h with ⟨s, hs, ha⟩ | h
-    · exact ⟨t, List.mem_cons_self, s, hs, ha⟩
+    simp only [pairPscsWith, ← pscsWith_self hdet, List.mem_append, List.mem_flatMap] at h
+    rcases h with (ha | ⟨s, hs, ha⟩) | h
+    · exact ⟨t, List.mem_cons_self, t, List.mem_cons_self, ha⟩
+    · exact ⟨t, List.mem_cons_self, s, List.mem_cons_of_mem _ hs, ha⟩
     · obtain ⟨r, hr, s, hs, ha⟩ := ih h
       exact ⟨r, List.mem_cons_of_mem _ hr, s, List.mem_cons_of_mem _ hs, ha⟩
 
 /-- For members `r` and `s` of `T`, `pairPscsWith det T` contains the principal
 subresultant coefficients of `r` and `s` in one of the two orders. -/
-theorem pscsWith_subset_pairPscsWith {T : List (DensePoly R)} {r s : DensePoly R}
-    (hr : r ∈ T) (hs : s ∈ T) :
+theorem pscsWith_subset_pairPscsWith (hdet : LawfulDet det) {T : List (DensePoly R)}
+    {r s : DensePoly R} (hr : r ∈ T) (hs : s ∈ T) :
     (∀ a ∈ pscsWith det r s, a ∈ pairPscsWith det T) ∨
       ∀ a ∈ pscsWith det s r, a ∈ pairPscsWith det T := by
   induction T with
   | nil => simp at hr
   | cons t rest ih =>
-    simp only [pairPscsWith, List.mem_append, List.mem_flatMap]
+    simp only [pairPscsWith, ← pscsWith_self hdet, List.mem_append, List.mem_flatMap]
     rcases List.mem_cons.1 hr with rfl | hr'
-    · exact .inl fun a ha => .inl ⟨s, hs, ha⟩
+    · rcases List.mem_cons.1 hs with rfl | hs'
+      · exact .inl fun a ha => .inl (.inl ha)
+      · exact .inl fun a ha => .inl (.inr ⟨s, hs', ha⟩)
     rcases List.mem_cons.1 hs with rfl | hs'
-    · exact .inr fun a ha => .inl ⟨r, hr, ha⟩
+    · exact .inr fun a ha => .inl (.inr ⟨r, hr', ha⟩)
     rcases ih hr' hs' with h | h
     · exact .inl fun a ha => .inr (h a ha)
     · exact .inr fun a ha => .inr (h a ha)
@@ -233,7 +267,7 @@ theorem mem_collinsProjection_of_mem (hdet : LawfulDet det)
   rcases ha with (h | h) | h
   · exact .inl (.inl h)
   · exact .inl (.inr h)
-  · obtain ⟨r, hr, s, hs, ha⟩ := mem_pairPscsWith h
+  · obtain ⟨r, hr, s, hs, ha⟩ := mem_pairPscsWith hdet h
     exact .inr ⟨r, hr, s, hs, ha⟩
 
 open scoped Classical in
@@ -257,7 +291,7 @@ theorem exists_mem_collinsProjectionWith (hdet : LawfulDet det)
   · refine ⟨a, ?_, .inl rfl⟩
     simp only [collinsProjectionWith, List.mem_append, List.mem_flatMap]
     exact .inl (.inr h)
-  · rcases pscsWith_subset_pairPscsWith hr hs with h | h
+  · rcases pscsWith_subset_pairPscsWith hdet hr hs with h | h
     · exact ⟨a, hpair (h a ha), .inl rfl⟩
     · obtain ⟨q, hq, hpm⟩ := exists_mem_pscsWith_swap hdet r s ha
       exact ⟨q, hpair (h q hq), hpm⟩

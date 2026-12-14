@@ -190,11 +190,11 @@ def pscWork (pairs : List (Nat × Nat)) : Nat × Nat :=
 def reductaDegrees (k : Nat) (p : Poly n) : List Nat :=
   (DensePoly.reducta (Poly.toDense k (Poly.normalize p))).eraseDups.map (·.natDegree)
 
-/-- Degree pairs `(a, b)` of each unordered pair of positions of `ds`, self
-pairs included, as `DensePoly.pairPscsWith` takes them. -/
+/-- Degree pairs `(a, b)` of each unordered pair of distinct positions of `ds`,
+as `DensePoly.pairPscsWith` computes them; it lists self pairs in closed form. -/
 def unorderedPairs : List Nat → List (Nat × Nat)
   | [] => []
-  | a :: rest => (a :: rest).map (a, ·) ++ unorderedPairs rest
+  | a :: rest => rest.map (a, ·) ++ unorderedPairs rest
 
 /-- Determinant work of `collinsRaw k [q]`: each reductum with its derivative,
 and each unordered pair of reducta of `q`. -/

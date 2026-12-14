@@ -115,6 +115,13 @@ theorem coeffMinorAt_eq_psc [CommRing R] [DecidableEq R]
 
 end Subresultant
 
+/-- A lawful determinant computes the principal subresultant coefficients of
+    a polynomial with itself in closed form: two equal columns below its
+    degree, the empty determinant at it. `pairPscsWith` lists them so. -/
+theorem pscsWith_self [CommRing R] [DecidableEq R]
+    (hdet : Subresultant.LawfulDet det) (r : DensePoly R) :
+    Subresultant.pscsWith det r r = selfPscs r
+
 /-- The executable Collins projection, for any determinant agreeing with the
     Laplace determinant, lists members of Tau Ceti's, and every member of
     Tau Ceti's is a listed member or its negation: each unordered pair of
