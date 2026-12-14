@@ -126,7 +126,7 @@ end
 
 namespace Covering
 
-def chainCert : Option Hex.Coverings.Chain.Witness → String
+def chainWitness : Option Hex.Coverings.Chain.Witness → String
   | none => "none"
   | some w =>
     let c := w.cert
@@ -135,8 +135,8 @@ def chainCert : Option Hex.Coverings.Chain.Witness → String
     s!"(some ⟨{kl w.f}, {kl w.g}, ⟨{terms c.h₂}, {kl c.g₃}, {list steps}⟩⟩)"
 
 def resCerts (rc : Hex.CAD.Cert.ResCerts) : String :=
-  s!"⟨{list (rc.args.map chainCert)}, " ++
-    s!"{list (rc.prim.map fun m => list (m.map fun ps => list (ps.map chainCert)))}⟩"
+  s!"⟨{list (rc.args.map chainWitness)}, " ++
+    s!"{list (rc.prim.map fun m => list (m.map fun ps => list (ps.map chainWitness)))}⟩"
 
 def cell : Covering.Cell → String
   | .section i => s!"(.section {i})"

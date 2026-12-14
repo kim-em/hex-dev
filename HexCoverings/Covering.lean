@@ -234,16 +234,37 @@ def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
 
+/-- A chain certificate for `Res(f, g)` that `Chain.check` accepts, or `none`. Unlike
+`Chain.certify`, it never computes the Laplace resultant. -/
+def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option Chain.Witness :=
+  let w : Chain.Witness := ⟨Chain.coeffLists f, Chain.coeffLists g,
+    if g.size ≤ f.size then Chain.produce f g else Chain.produce g f⟩
+  (Chain.checkFor w f g).map fun _ => w
+
+/-- Chain certificates for McCallum's projection of `family` (as `Hex.CAD.Cert.resCerts`), or
+`none` when a resultant whose Sylvester matrix is larger than `Hex.CAD.Cert.replayDetSize` has
+no accepted chain certificate, so that neither export nor replay expands a large Laplace
+determinant. -/
+def mcCerts (k : Nat) (family : List KPoly) : Option Hex.CAD.Cert.ResCerts := do
+  let vs := Hex.CAD.Cert.views k family
+  let args ← (Hex.CAD.Cert.mcArgs vs).mapM fun (f, g) => match witness? f g with
+    | some w => some (some w)
+    | none => if f.natDegree + g.natDegree ≤ Hex.CAD.Cert.replayDetSize then some none else none
+  return { args, prim := vs.map fun v =>
+    let c := ((List.range (v.natDegree + 1)).map fun j =>
+      MvPoly.Kernel.toList (v.coeff j)).filter (!·.isEmpty)
+    (List.range k).map fun j => Hex.CAD.Cert.primCerts k j c }
+
 /-- Chain certificates for McCallum's projection of a required family `[q]` or `[q, d]`
-(`Hex.CAD.Cert.resCerts`), as `mcProjectionOf` reads them. -/
-def famCerts (k : Nat) (fam : List KPoly) : List Nat → Hex.CAD.Cert.ResCerts
+(`mcCerts`), as `mcProjectionOf` reads them, or `none` when a large resultant has none. -/
+def famCerts (k : Nat) (fam : List KPoly) : List Nat → Option Hex.CAD.Cert.ResCerts
   | [q] => match fam[q]? with
-    | some f => Hex.CAD.Cert.resCerts k [f]
-    | none => {}
+    | some f => mcCerts k [f]
+    | none => some {}
   | [q, d] => match fam[q]?, fam[d]? with
-    | some f, some g => Hex.CAD.Cert.resCerts k [f, g]
-    | _, _ => {}
-  | _ => {}
+    | some f, some g => mcCerts k [f, g]
+    | _, _ => some {}
+  | _ => some {}
 
 /-- The checked products cover the projection of the required families `fams` of a
 covering of level `k + 1` over `path`. The products are checked above level 0 only: over the

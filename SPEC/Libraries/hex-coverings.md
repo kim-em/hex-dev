@@ -366,15 +366,19 @@ required family, a product does not factor over the path, or the compiled
 `checkRefutationWith .mcCallum` rejects the export. McCallum's projection
 computes its resultants at every level, including the covering of `x₀`, so a
 McCallum covering carries the subresultant-chain certificates of each required
-family (`Cover.certs`, aligned with the required families, each
-`Hex.CAD.Cert.resCerts` of `[q]` or `[q, d]`), which `requiredMcProjection`
+family (`Cover.certs`, aligned with the required families, each `Covering.mcCerts`
+of `[q]` or `[q, d]`), which `requiredMcProjection`
 passes to `mcProjection`. A missing or rejected certificate leaves that
 resultant to the Laplace determinant, so the certificates never change what is
 checked (`Covering.projOK_certs`). A Collins covering carries none, and
 exports as before. The exporter applies the determinant budget
 (`Budget.detSizeOk`) above `x₀` under either operator, as the search does, and
-not to the covering of `x₀`: with the chain certificates the degree-12 family
-of `x⁴ + y⁴ + 1 > x y` replays under McCallum's operator. It returns the
+not to the covering of `x₀`. There the Laplace determinant is unbounded, so
+`mcCerts` refuses (and the exporter falls back to Collins') when a resultant
+whose Sylvester matrix is larger than `replayDetSize` has no accepted chain
+certificate; neither export nor replay then expands a large Laplace
+determinant. With the chain certificates the degree-12 family of
+`x⁴ + y⁴ + 1 > x y` replays under McCallum's operator. It returns the
 operator with the checked certificate; `solve` and `nra` use it, and `nra`
 replays `checkRefutationWith op` in the kernel.
 
@@ -561,7 +565,8 @@ projection keeps Laplace, whose lawfulness is definitional, and the search
 refuses projections whose determinants exceed `Budget.detSize`; the family of
 `x₀`, which the search does not project, is not bounded, and McCallum's
 projection of it in a covering certificate is computed with chain
-certificates.
+certificates where one is available and accepted; only resultants within
+`replayDetSize` are left to Laplace there (`Covering.mcCerts`).
 
 Resultants also have a certificate that the kernel checks without a
 determinant (`HexCoverings.Chain`, soundness `Chain.check_sound`). The

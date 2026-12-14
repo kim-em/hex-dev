@@ -181,7 +181,7 @@ def op : Covering.Operator → Expr
   | .mcCallum => mkConst ``Covering.Operator.mcCallum
 
 /-- Quote an optional subresultant-chain certificate with its inputs. -/
-def chainCert : Option Chain.Witness → Expr
+def chainWitness : Option Chain.Witness → Expr
   | none => noneExpr q(Chain.Witness)
   | some w =>
     let c := w.cert
@@ -194,10 +194,10 @@ def chainCert : Option Chain.Witness → Expr
 /-- Quote the chain certificates of a projection. -/
 def resCerts (rc : Hex.CAD.Cert.ResCerts) : Expr :=
   mkApp2 (mkConst ``Hex.CAD.Cert.ResCerts.mk)
-    (listExpr q(Option Chain.Witness) (rc.args.map chainCert))
+    (listExpr q(Option Chain.Witness) (rc.args.map chainWitness))
     (listExpr q(List (List (Option Chain.Witness))) (rc.prim.map fun m =>
       listExpr q(List (Option Chain.Witness)) (m.map fun ps =>
-        listExpr q(Option Chain.Witness) (ps.map chainCert))))
+        listExpr q(Option Chain.Witness) (ps.map chainWitness))))
 
 mutual
 partial def node : Covering.Node → Expr

@@ -25,7 +25,8 @@ factors of the projection the search generalized with, under either
 `Budget.characterization`, so the factors are in the subfamilies of the
 ancestor cells. Under McCallum's projection each covering carries the chain
 certificates of its required families (`famCerts`). McCallum's projection may
-refuse a required family, or a member may be nullified over a child's point;
+refuse a required family, a resultant above the replayed determinant size may have
+no accepted chain certificate, or a member may be nullified over a child's point;
 `refutationAuto` then falls back to Collins' projection for the whole
 certificate.
 -/
@@ -87,7 +88,7 @@ def exportCover (atoms : List (Poly n)) (budget : Budget) (op : Operator := .col
       let (qs, certs) ← match op with
         | .collins => pure (requiredProjection k famK fams, [])
         | .mcCallum =>
-          let certs := fams.map (famCerts k famK)
+          let certs ← fams.mapM (famCerts k famK)
           pure (← requiredMcProjection k famK fams certs, certs)
       pure (← if k == 0 then pure [] else qs.mapM (prodOf path k), certs)
     let assign ← (List.range (2 * es.size + 1)).mapM fun i =>
