@@ -1,0 +1,16 @@
+runRecomb1 | 212.845 µs | 219.337 µs | 207.918 µs | 203.769 µs
+runRecomb2 | 25.904 ms | 26.192 ms | 26.377 ms | 27.146 ms
+runRecomb3 | 97.827 ms | 92.243 ms | 96.168 ms | 95.448 ms
+runRecomb3Default | 2.429 ms | 2.390 ms | 2.386 ms | 2.380 ms
+runRepeated2e2m21 | 1.220 ms | 1.256 ms | 1.281 ms | 1.200 ms
+runRepeated2e4m21 | 4.085 ms | 4.189 ms | 4.170 ms | 4.288 ms
+runRepeated3e1m123 | 3.868 ms | 3.995 ms | 3.762 ms | 3.681 ms
+runRepeated3e2m21 | 6.086 ms | 6.100 ms | 6.229 ms | 6.192 ms
+runRepeated3e2m3 | 4.618 ms | 4.776 ms | 4.914 ms | 4.788 ms
+runRepeated3e3m21 | 20.411 ms | 20.411 ms | 19.798 ms | 20.552 ms
+runRepeated4e1m123 | 18.795 ms | 18.942 ms | 18.633 ms | 19.360 ms
+runRepeated4e1m21 | 2.983 ms | 2.946 ms | 3.031 ms | 3.049 ms
+runRepeated4e2m21 | 41.658 ms | 40.593 ms | 40.650 ms | 41.251 ms
+runRepeatedSqf3e2m21 | 5.261 ms | 5.351 ms | 5.376 ms | 5.473 ms
+runSparse4 | 1.324 ms | 1.299 ms | 1.312 ms | 1.347 ms
+runSparse8 | 2.875 ms | 2.827 ms | 2.853 ms | 2.812 ms

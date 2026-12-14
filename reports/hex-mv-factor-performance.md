@@ -53,8 +53,8 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 **Performance target.** The SPEC requires every dense-EEZ and
 repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
 cap to finish in at most 25 times FLINT's time. **The target is not met.**
-Two dense-EEZ rungs are above 25×: 3, 2, 4 (26×) and 4, 2, 3 (37×).
-Every repeated-factor rung is within it.
+One dense-EEZ rung is above 25×: 4, 2, 3 (33×). Every repeated-factor
+rung is within it.
 
 An earlier version of this section, from #11283 at `180977736`, reported the
 target as met, with a largest ratio of 19.5×. That comparison was wrong. The
@@ -74,38 +74,41 @@ number of factors (op `factor_cached`). What remains outside
 Hex median by the FLINT median less that overhead. The raw column divides by
 the FLINT median as measured.
 
-Measured at `37116b868` on the shared host (`dev-desktop`), an AMD EPYC
-9R14, pinned by `taskset` to CPU 18, chosen by `scripts/bench/idle_core.py`.
-The load average was 108–126 during the run. Each rung is one `compare` of
+Measured at `98c716b0b` on the shared host (`dev-desktop`), an AMD EPYC
+9R14, pinned by `taskset` to CPU 59, chosen by `scripts/bench/idle_core.py`.
+The load average was 142–159 during the run. Each rung is one `compare` of
 the Hex and FLINT arms, with five repeats per arm and a 60 s cap per call.
 Every arm matched its expected hash, and the two arms agreed on every rung.
-Records are in `reports/bench-results/hex-mv-factor-dedup-37116b868/flint/`,
+Records are in `reports/bench-results/hex-mv-hensel-carry-98c716b0b/flint/`,
 and `run.sh` there is the exact schedule. The last column is the ratio at
-`a3f702b10` (`reports/bench-results/hex-mv-factor-lift-exponent-a3f702b10/flint/`).
+`37116b868` (`reports/bench-results/hex-mv-factor-dedup-37116b868/flint/`).
 
-| rung | Hex | FLINT | ratio | raw ratio | ratio at `a3f702b10` |
+| rung | Hex | FLINT | ratio | raw ratio | ratio at `37116b868` |
 |---|---:|---:|---:|---:|---:|
-| dense 2, 2, 2 | 918 µs | 134 µs | 8.1× | 6.9× | 8.1× |
-| dense 2, 2, 4 | 2.95 ms | 214 µs | 15.2× | 13.8× | 15.4× |
-| dense 2, 2, 6 | 6.14 ms | 356 µs | 18.3× | 17.2× | 18.2× |
-| dense 2, 3, 4 | 7.32 ms | 397 µs | 19.4× | 18.4× | 20× |
-| dense 3, 2, 2 | 2.8 ms | 330 µs | 9.0× | 8.5× | 9.5× |
-| dense 3, 2, 3 | 9.16 ms | 749 µs | 12.6× | 12.2× | 12.9× |
-| dense 3, 2, 4 | 21.6 ms | 860 µs | **26×** | 25× | 26× |
-| dense 4, 2, 2 | 15.1 ms | 654 µs | 24× | 23× | 26× |
-| dense 4, 2, 3 | 82.5 ms | 2.22 ms | **37×** | 37× | 42× |
-| `2e2m21` | 1.19 ms | 84.9 µs | 18.3× | 14.0× | 15.9× |
-| `2e4m21` | 3.91 ms | 203 µs | 21× | 19.2× | 22× |
-| `3e2m21` | 6.07 ms | 979 µs | 6.3× | 6.2× | 6.3× |
-| `3e2m3` | 4.51 ms | 346 µs | 13.8× | 13.0× | 13.7× |
-| `3e1m123` | 3.6 ms | 431 µs | 8.7× | 8.3× | 8.6× |
-| `3e3m21` | 19.7 ms | 900 µs | 22× | 22× | 22× |
-| `4e1m21` | 2.91 ms | 428 µs | 7.1× | 6.8× | 7.2× |
-| `4e1m123` | 18.8 ms | 1.52 ms | 12.6× | 12.4× | 12.8× |
-| `4e2m21` | 39.7 ms | 2.72 ms | 14.7× | 14.6× | 14.1× |
+| dense 2, 2, 2 | 904 µs | 136 µs | 8.0× | 6.7× | 8.1× |
+| dense 2, 2, 4 | 2.96 ms | 217 µs | 15.2× | 13.6× | 15.2× |
+| dense 2, 2, 6 | 5.89 ms | 356 µs | 17.6× | 16.5× | 18.3× |
+| dense 2, 3, 4 | 7.26 ms | 392 µs | 19.6× | 18.5× | 19.4× |
+| dense 3, 2, 2 | 2.6 ms | 326 µs | 8.6× | 8.0× | 9.0× |
+| dense 3, 2, 3 | 9.03 ms | 750 µs | 12.4× | 12.0× | 12.6× |
+| dense 3, 2, 4 | 19 ms | 854 µs | 23× | 22× | 26× |
+| dense 4, 2, 2 | 13.4 ms | 648 µs | 21× | 21× | 24× |
+| dense 4, 2, 3 | 73.2 ms | 2.23 ms | **33×** | 33× | 37× |
+| `2e2m21` | 1.19 ms | 82.2 µs | 19.9× | 14.5× | 18.3× |
+| `2e4m21` | 3.87 ms | 193 µs | 23×¹ | 20.1× | 21× |
+| `3e2m21` | 5.8 ms | 991 µs | 6.0× | 5.8× | 6.3× |
+| `3e2m3` | 4.47 ms | 343 µs | 13.9× | 13.0× | 13.8× |
+| `3e1m123` | 3.6 ms | 422 µs | 9.0× | 8.5× | 8.7× |
+| `3e3m21` | 19.3 ms | 890 µs | 22× | 22× | 22× |
+| `4e1m21` | 2.87 ms | 425 µs | 7.1× | 6.8× | 7.1× |
+| `4e1m123` | 18.5 ms | 1.64 ms | 11.4× | 11.3× | 12.6× |
+| `4e2m21` | 39.4 ms | 2.74 ms | 14.5× | 14.4× | 14.7× |
+
+¹ From one unchanged rerun of the `compare`, described under "Carried
+error and remainder in the lift".
 
 The ratio still grows with arity and degree on dense EEZ. At per-factor
-degree 2 it is 8.1×, 9.0× and 24× at two, three and four variables.
+degree 2 it is 8.0×, 8.6× and 21× at two, three and four variables.
 
 **Squarefree certificate from one image.** `intSqfDecomp` begins every Yun
 step with `gcd(f, ∂f)` for the primitive part `f` of the current component.
@@ -198,6 +201,41 @@ Selected medians:
 | dense 4, 2, 3 | 98.4 ms | 87.6 ms | 87.7 ms | 101 ms |
 
 The other targets stay within the spread of their A arms.
+
+**Carried error and remainder in the lift.** Three changes to the Hensel
+lift, each an `@[csimp]` form proved equal to the reference:
+
+- Each level of the diophantine recursion carries its remaining right-hand
+  side `c - Σ Δ_j b_j` and subtracts `Σ r_j b_j` for each step's raised
+  corrections `r_j`, instead of multiplying the whole solution by the bases
+  at every step (`diophantineAuxFast`, `carryFold`).
+- The final equation check of `diophantinePrefix` reads the top level's
+  carried remainder (`checkRemainder`) instead of forming `Σ Δ_j b_j`
+  again.
+- For two factors each stage carries the reduced box error itself and
+  subtracts the product's change `a·g + (f + a)·b`, so it never forms the
+  product or its difference from the target (`errorUpdate`,
+  `reduceMod_truncate_sub`).
+
+FLINT's `fmpz_mpoly_pfrac` and `fmpz_mpoly_hlift` update their errors the
+same way. Adjacent A B B A arms on every fixed target, with A at `37116b868`
+and B at `98c716b0b`, are in
+`reports/bench-results/hex-mv-hensel-carry-98c716b0b/abba/` (CPU 14, load
+average 126–159). Every arm matched its expected hash. Selected medians:
+
+| target | A | B | B | A |
+|---|---:|---:|---:|---:|
+| dense 3, 2, 4 | 21.0 ms | 18.8 ms | 18.6 ms | 20.8 ms |
+| dense 4, 2, 2 | 14.5 ms | 13.3 ms | 13.4 ms | 14.4 ms |
+| dense 4, 2, 3 | 79.2 ms | 72.0 ms | 72.1 ms | 78.6 ms |
+| `DenseSplit4r2e2` | 10.8 ms | 9.67 ms | 9.56 ms | 11.0 ms |
+
+In the first round the recombination, repeated-factor and sparse rows were
+inconclusive: single arms ran up to seven times their neighbours while the
+host load rose. They were rerun once, unchanged, in `abba-rerun/`, where
+their B arms lie within the spread of their A arms. The FLINT `compare` of
+`2e4m21` was rerun once for the same reason (marked ¹ in the table above):
+three of its FLINT repeats took 200 ms each, and the rerun's took 193 µs.
 
 The FLINT columns in the older tables below, and their Hex/FLINT ratios,
 come from the arm that timed the conversions. They are kept as measured.
