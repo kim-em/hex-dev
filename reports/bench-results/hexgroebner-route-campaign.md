@@ -5,7 +5,7 @@ Arms: A Hex .f4, R Hex .auto, B msolve default, M msolve plain F4. Full inputs: 
 | Family | .auto/.f4 | CPU | .auto/default msolve | CPU | .auto/plain msolve | CPU | .f4/default msolve | CPU | .f4/plain msolve | CPU | solved Hex .f4 | solved Hex .auto | solved msolve default | solved msolve plain F4 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | cyclic | 1.009 | 1.010 | 1.756 | 1.783 | 1.848 | 1.886 | 1.739 | 1.766 | 1.830 | 1.868 | 6 | 6 | 7 | 7 |
-| kat | 0.895 | 0.893 | 1.180 | 1.203 | 1.096 | 1.108 | 1.318 | 1.347 | 1.224 | 1.241 | 5 | 5 | 5 | 5 |
+| kat | 0.895 | 0.893 | 1.180 | 1.203 | 1.096 | 1.108 | 1.318 | 1.347 | 1.224 | 1.241 | 5 | 5 | 5 | 6 |
 | eco | 1.002 | 0.996 | 2.115 | 2.219 | 2.211 | 2.243 | 2.186 | 2.259 | 2.286 | 2.286 | 6 | 7 | 7 | 7 |
 | noon | 0.780 | 0.776 | 1.607 | 1.657 | 1.247 | 1.260 | 2.060 | 2.136 | 1.599 | 1.624 | 9 | 9 | 9 | 9 |
 | reimer | 1.016 | 1.012 | 1.283 | 1.295 | 1.282 | 1.304 | 1.262 | 1.280 | 1.261 | 1.288 | 9 | 9 | 9 | 9 |
@@ -14,12 +14,13 @@ Arms: A Hex .f4, R Hex .auto, B msolve default, M msolve plain F4. Full inputs: 
 | dense-quadratic | 0.758 | 0.749 | 1.597 | 1.631 | 1.149 | 1.159 | 2.106 | 2.177 | 1.515 | 1.548 | 9 | 9 | 9 | 9 |
 | triangular | 1.018 | 1.020 | 1.136 | 1.160 | 1.147 | 1.163 | 1.116 | 1.137 | 1.127 | 1.140 | 9 | 9 | 9 | 9 |
 | positive-dimensional | 0.999 | 1.000 | 1.094 | 1.120 | 1.113 | 1.132 | 1.095 | 1.120 | 1.114 | 1.133 | 9 | 9 | 9 | 9 |
-| **family-balanced** | **0.939** | **0.937** | **1.394** | **1.425** | **1.317** | **1.336** | **1.489** | **1.524** | **1.407** | **1.428** | **80** | **81** | **82** | **82** |
+| **family-balanced** | **0.939** | **0.937** | **1.394** | **1.425** | **1.317** | **1.336** | **1.489** | **1.524** | **1.407** | **1.428** | **80** | **81** | **82** | **83** |
 
 Per-repetition family-balanced .auto/.f4 on the full inputs: 0.919–0.968.
 Coverage: .auto loses nothing and gains eco14-31 against .f4.
 Decision 17 (.auto beats .f4 family-balanced against both msolve variants): against default msolve yes, against plain msolve yes.
 Host 1-minute load at campaign starts and ends: 54–485 (median 91).
+Stopped by the 256 MiB output-file limit after computing the basis, counted as completed at their elapsed time (a lower bound; solved still needs every repetition): msolve default kat14-15 1/2; msolve plain F4 kat14-15 2/2.
 
 ## Notes
 

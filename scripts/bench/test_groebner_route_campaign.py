@@ -80,6 +80,23 @@ class RouteCampaignTests(unittest.TestCase):
                 tar.add(sweep, arcname="top")
             self.assertEqual(route.observations(cactus.Capsule(packed)), route.observations(sweep))
 
+    def test_output_limit_counts_as_completed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sweep = campaign(Path(tmp))
+            meta = sweep / FAMILIES[0] / "cov" / "msolve" / "metadata.json"
+            data = json.loads(meta.read_text())
+            for sample in data["samples"]:
+                if sample["arm"] == "A":
+                    sample.update(status="output_limit", wall_nanos=7 * 10**9)
+            meta.write_text(json.dumps(data))
+            strict = route.observations(sweep)["cases"]["cov"]
+            self.assertEqual(strict["wall"]["A"], [None, None])
+            summary = route.summarize(sweep)
+        self.assertEqual(summary["solved"]["A"][FAMILIES[0]], 3)
+        self.assertEqual(summary["gained"], [])
+        self.assertEqual(summary["stopped"], [("A", "cov", 2, 2)])
+        self.assertIn("output-file limit", route.markdown(summary))
+
     def test_rejects_disagreeing_bases(self):
         with tempfile.TemporaryDirectory() as tmp:
             sweep = campaign(Path(tmp))

@@ -352,6 +352,35 @@ class CactusTests(unittest.TestCase):
                 cactus.load(records)
 
 
+    def test_output_limit_counts_as_completed(self):
+        """A run stopped by the output-file limit completes at its elapsed time; a mix with a timeout does not solve."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = self.fixture(root)
+            files = campaign_files("msolve", hex_scale=3.0, fingerprint="dddddddddddd",
+                                   comparator_timeouts={"kat8", "noon8"}, hex_timeouts={"kat8", "noon8"})
+            for family, case, stops in [("kat", "kat8", {0: "output_limit", 1: "output_limit"}),
+                                        ("noon", "noon8", {0: "output_limit"})]:
+                for sample in files[f"{family}/msolve/metadata.json"]["samples"]:
+                    if sample["case"] == case and sample["arm"] == "B" and sample["block"] in stops:
+                        sample.update(status=stops[sample["block"]], returncode=153, wall_nanos=5 * 10**9)
+            # an older capture records the same stop as `failed` with 128 + SIGXFSZ
+            files["kat/msolve/metadata.json"]["samples"][-1]["status"] = "failed"
+            digest = write_capsule(root / "raw/capped.tar.xz", "capped", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(value["frames"][0], capsule="raw/capped.tar.xz", capsule_sha256=digest,
+                                        order=5, commit="5" * 40))
+            records.write_text(json.dumps(value))
+            data = cactus.load(records)
+            latest = data["frames"][-1]
+            self.assertEqual(len(latest["msolve"]), 89)  # kat8 solved; noon8 has a timed-out block
+            self.assertEqual([c[:4] for c in latest["capped"]], [("B", "kat8", 2, 2), ("B", "noon8", 1, 2)])
+            self.assertEqual(latest["result"]["per_family"]["kat"]["lost"], ["kat8"])
+            table = cactus.build_table(data)
+            self.assertIn("| frame 3 `555555555` | msolve | kat8 | 2/2 | 5.0, 5.0 | yes |", table)
+            self.assertIn("| frame 3 `555555555` | msolve | noon8 | 1/2 | 5.0 | no |", table)
+            self.assertIn("output-file limit", cactus.build_svg(data, data["frames"][-1:]))
+
     def test_render_check(self):
         with tempfile.TemporaryDirectory() as directory:
             records = self.fixture(Path(directory))
