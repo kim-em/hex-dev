@@ -286,6 +286,24 @@ most of it startup, instead of exceeding the heartbeat limit after 110–116 s
 benchmarks return the same answers at 0.85 to 1.00 times their medians
 (`cad-sign.jsonl`).
 
+Exact evaluation at such a sample (`Sample.eval`, used by `specialize`)
+computes the value in `ℚ(γ)` as well and converts it to a canonical number
+once. Integer polynomials, both rational specializations and eliminants, are
+isolated by irreducible factor (`realRootsZ`): a factor whose Sturm count of
+real roots is zero is skipped, because canonical construction isolates and
+exactifies every complex root before the real ones are selected.
+
+Compiled search, export and real-algebraic operations take no interruption
+point inside a single `RealAlgebraicNumber` operation or root isolation. A
+monadic tick seam in `HexRealAlgebraic` and `HexRoots` is deferred: it is a
+backstop to add only when a measured goal spends a long time in one such
+operation. The measured cases so far are `∃ x : ℝ, x ^ 5 - x - 1 = 0`, whose
+sign at its own root took about 30 s in canonical arithmetic, and
+`∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y`, whose degree-12 projection factor
+without real roots took about 9 s per isolation. The `ℚ(γ)` sign route and
+`realRootsZ` remove those operations: both goals prove under
+`maxHeartbeats 10000`.
+
 A completeness claim requires a fair fallback: finite Collins projection
 closure, exhaustive stacks at each level, terminating sample export, and
 progress through finitely many cells. The same checker certifies it. NLSAT

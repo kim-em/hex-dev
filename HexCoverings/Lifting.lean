@@ -11,6 +11,7 @@ public import HexRealAlgebraic.Roots
 public import HexCoverings.Projection
 public import HexNumberField.Convert
 public import HexRealAlgebraic.FieldSign
+public import HexRealRoots.Var
 
 @[expose] public section
 
@@ -21,7 +22,8 @@ A search sample is a prefix of canonical `RealAlgebraicNumber` coordinates.
 Specializing a polynomial at a prefix of length `k` gives a univariate
 polynomial in `x_k` with real algebraic coefficients; its real roots are the
 stack boundaries of the next level. Rational prefixes and rational
-specializations take exact rational and integer fast paths.
+specializations take exact rational and integer fast paths, and a prefix with
+a single irrational coordinate `γ` is evaluated in `ℚ(γ)`.
 
 Over a prefix with irrational coordinates, the roots are selected from the
 real roots of an integer *eliminant*: the polynomial obtained from `p` by
@@ -63,14 +65,6 @@ def monoRAN (s : Array RAN) (m : Mono n) : RAN :=
     let e := m.toArray.getD i 0
     if e = 0 then acc else acc * (s.getD i 0) ^ e) 1
 
-/-- Exact evaluation of a polynomial of level at most `s.size`. -/
-def eval (s : Array RAN) (p : Poly n) : RAN :=
-  match toRats? s with
-  | some q => RealAlgebraicNumber.ofRat (evalRat q p)
-  | none =>
-    -- Group the rational part of each term before canonical arithmetic.
-    p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
-
 /-- The coordinates of the sample that are not rational. -/
 def irrational (s : Array RAN) : List Nat :=
   (List.range s.size).filter fun i => (s[i]!.toRat?).isNone
@@ -85,6 +79,24 @@ def fieldValue (s : Array RAN) (i : Nat) (p : Poly n) : QAdjoin s[i]!.toAlgebrai
     let r : Rat := (List.range n).foldl (fun r j =>
       if j = i then r else r * qs.getD j 0 ^ m.toArray.getD j 0) (z : Rat)
     acc + (QAdjoin.ofCoeffs γ (DensePoly.ofCoeffs #[r])) * gen ^ m.toArray.getD i 0) 0
+
+/-- The canonical number denoted by an element of the field of `γ`. -/
+def ofField (γ : RAN) (v : QAdjoin γ.toAlgebraic) : RAN :=
+  if v.coeffs.size ≤ 1 then RealAlgebraicNumber.ofRat (v.coeffs.coeff 0)
+  else RealAlgebraicNumber.Internal.pack v.toAlgebraicNumber
+
+/-- Exact evaluation of a polynomial of level at most `s.size`. With a single
+irrational coordinate `γ` the value is computed in `ℚ(γ)` and converted once;
+otherwise by canonical arithmetic. -/
+def eval (s : Array RAN) (p : Poly n) : RAN :=
+  match toRats? s with
+  | some q => RealAlgebraicNumber.ofRat (evalRat q p)
+  | none =>
+    match irrational s with
+    | [i] => ofField s[i]! (fieldValue s i p)
+    | _ =>
+      -- Group the rational part of each term before canonical arithmetic.
+      p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
 
 /-- Sign of a polynomial of level at most `s.size` at the sample. With a single
 irrational coordinate `γ` it is the sign of the value in `ℚ(γ)`, which avoids
@@ -110,12 +122,23 @@ def ratToZPoly (cs : Array Rat) : ZPoly :=
   let l := cs.foldl (fun acc q => Nat.lcm acc q.den) 1
   DensePoly.ofCoeffs (cs.map fun q => (q * (l : Rat)).num)
 
+/-- Distinct real roots, increasing, of an integer polynomial: those of
+`ZPoly.realAlgebraicRoots`, isolating only the irreducible factors whose Sturm
+count of real roots is positive. Canonical construction isolates every
+complex root, so a factor without real roots is never isolated. -/
+def realRootsZ (p : ZPoly) : Array RAN :=
+  if p.natDegree = 0 then #[] else
+  let roots := (ZPoly.factorize p).factors.foldl (fun acc (f, _) =>
+    if f.natDegree = 0 || ZPoly.rootCount f = 0 then acc
+    else acc ++ ZPoly.realAlgebraicRoots f) #[]
+  (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
+
 /-- Distinct real roots, increasing, of a specialized polynomial. The
 nullified polynomial has no boundary and returns no roots. -/
 def realRoots (cs : Array RAN) : Array RAN :=
   if cs.all (· == 0) then #[] else
   match cs.mapM RealAlgebraicNumber.toRat? with
-  | some qs => ZPoly.realAlgebraicRoots (ratToZPoly qs)
+  | some qs => realRootsZ (ratToZPoly qs)
   | none =>
     match (RealAlgebraicPoly.roots (RealAlgebraicPoly.ofArray cs)).finite? with
     | none => #[]
@@ -300,7 +323,7 @@ otherwise it is exact canonical evaluation. -/
 def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array RAN) := do
   let r ← eliminant s p
   if r.coeffs.all (· == 0) then none
-  let candidates := (ZPoly.realAlgebraicRoots r).filter fun x =>
+  let candidates := (realRootsZ r).filter fun x =>
     !excludesZero cs x 64 && !excludesZero cs x 512
   match Sample.irrational s with
   | [i] =>
@@ -316,7 +339,7 @@ where
   rootsWith (s : Array RAN) (p : Poly n) (cs : Array RAN) : Array RAN :=
     if cs.all (· == 0) then #[] else
     match cs.mapM RealAlgebraicNumber.toRat? with
-    | some qs => ZPoly.realAlgebraicRoots (ratToZPoly qs)
+    | some qs => realRootsZ (ratToZPoly qs)
     | none => (eliminantRoots s p cs).getD (realRoots cs)
 
 end Hex.Coverings

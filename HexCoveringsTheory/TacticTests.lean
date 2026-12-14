@@ -76,7 +76,13 @@ example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
 
 -- The model is the irrational root of a quintic; the atom's sign there is computed in the
 -- root's number field.
+set_option maxHeartbeats 10000 in
 example : ∃ x : ℝ, x ^ 5 - x - 1 = 0 := by nra
+
+-- A projection factor of degree 12 has no real roots; its Sturm count skips its complex
+-- root isolation.
+set_option maxHeartbeats 10000 in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by nra
 
 public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
 

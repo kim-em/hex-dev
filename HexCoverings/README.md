@@ -53,7 +53,10 @@ directly, and redundant cells are pruned before each projection.
   principal subresultant coefficients evaluated by Laplace expansion
   (`Poly.detSquare`), which the kernel reduces during replay.
 - `specialize`, `rootsOver` and `nullified` lift over a canonical sample,
-  with exact rational and integer fast paths. Over an irrational prefix,
+  with exact rational and integer fast paths. With one irrational
+  coordinate `γ`, `Sample.eval` and `Sample.sign` compute in `ℚ(γ)`.
+  Integer polynomials are isolated by irreducible factor, skipping factors
+  whose Sturm count of real roots is zero (`realRootsZ`). Over an irrational prefix,
   `rootsOver` selects the stack boundaries among the real roots of the
   integer `eliminant` (resultants with the prefix's minimal polynomials),
   by interval exclusion and an exact zero test (a gcd over `QAdjoin` when one
