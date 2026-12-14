@@ -230,6 +230,19 @@
     },
     {
       "campaign": "msolve",
+      "harness": "a998c13ca04f380063f2755026ad0ff6fcfdb797",
+      "commit": "9cf64e0410828cf30f9a7b4656412f5071dcf64e",
+      "pr": 11233,
+      "pr_commit": "9cf64e0410828cf30f9a7b4656412f5071dcf64e",
+      "subject": "perf(groebner): native column sort, larger reducer cache and trie cap (Part of #10987) (#11233)",
+      "date": "2026-12-13",
+      "order": 5504,
+      "previous_order": 5503,
+      "capsule": "raw/f4-cactus-9cf64e041-3d5237bed407.tar.xz",
+      "capsule_sha256": "6e111677fd8bae75325502831732316ac69e5ad450fabb538cc30dfef1f42679"
+    },
+    {
+      "campaign": "msolve",
       "harness": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "pr": 11250,
