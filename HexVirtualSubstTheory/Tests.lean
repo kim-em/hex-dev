@@ -62,7 +62,7 @@ info: 'Hex.VirtualSubst.Tests.amGm' depends on axioms: [propext, Classical.choic
 #print axioms amGm
 
 -- SPEC example 4: a one-quantifier residual without parameters goes to `rcf`;
--- with the symbolic parameter `y` it is refused.
+-- with the symbolic parameter `y` it goes to `cad`.
 theorem cubeRoot : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst
 /--
 info: Try this:
@@ -72,11 +72,8 @@ info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 1 binder(s), 1 node(
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst?
-/--
-error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
--/
-#guard_msgs in
-example : ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y := by virtual_subst
+theorem cubeRoots : ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y := by virtual_subst
+example (a : ℝ) : ∃ x : ℝ, x ^ 3 = a := by virtual_subst
 -- Inner quadratic quantifiers are eliminated first; the cubic residual goes to `rcf`.
 example : ∃ x : ℝ, (∀ y : ℝ, y ^ 2 + x * y + 1 > 0) ∧ x ^ 3 = 2 := by virtual_subst
 example : ∀ x : ℝ, (∃ y : ℝ, y ^ 2 = x) → x ^ 3 + x ≥ 0 := by virtual_subst
@@ -101,6 +98,56 @@ info: 'Hex.VirtualSubst.Tests.cubeRoot' depends on axioms: [propext, Classical.c
 #guard_msgs in
 #print axioms cubeRoot
 
+-- A degree refusal with two or more binders left goes to `cad`. Here virtual
+-- substitution eliminates the quadratic `y` first, and `cad` decides the
+-- residual `∀ a, ∃ x`.
+theorem twoStage : ∀ a : ℝ, ∃ x : ℝ, x ^ 3 = a ∧ ∃ y : ℝ, y ^ 2 = x ^ 2 + 1 := by
+  virtual_subst
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (prenex) + cad on residual `∀ ∃`; 0 parameter(s) closed, 3 binder(s), 7 node(s)
+-/
+#guard_msgs in
+example : ∀ a : ℝ, ∃ x : ℝ, x ^ 3 = a ∧ ∃ y : ℝ, y ^ 2 = x ^ 2 + 1 := by virtual_subst?
+-- `cad` refuses a projection level above its degree budget before lifting;
+-- here the quintic itself, and in the second goal the resultant
+-- `a ^ 6 - 2 * a - 2` of two cubics' worth of atoms.
+/--
+error: virtual_subst: degreeExceeded: `y` has degree 5, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 5, above the quadratic bound 2. The cad fallback declined: projection exceeds the degree budget.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by virtual_subst
+/--
+error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The cad fallback declined: projection exceeds the degree budget.
+-/
+#guard_msgs in
+example : ∀ a : ℝ, ∃ x : ℝ, x ^ 3 = 2 * a + 2 ∨ x = a ^ 2 := by virtual_subst
+-- An atom above `cad`'s factor degree budget is refused before factoring.
+/--
+error: virtual_subst: degreeExceeded: `x` has degree 49, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 49, above the quadratic bound 2. The cad fallback declined: an atom has total degree 49, above the factor degree budget 48.
+-/
+#guard_msgs in
+example : ∀ y : ℝ, ∃ x : ℝ, x ^ 49 = y := by virtual_subst
+-- Residuals with more than `maxCadVars` binders are refused without running `cad`.
+/--
+error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 3, above the quadratic bound 2. The cad fallback declined: 2 binders remain, above maxCadVars = 1.
+-/
+#guard_msgs in
+example : ∀ y : ℝ, ∃ x : ℝ, x ^ 3 = y := by virtual_subst (maxCadVars := 1)
+-- A false residual is reported by `cad`'s verdict, not proved.
+/--
+error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ a : ℝ, ∃ x : ℝ, x ^ 3 = a ∧ x > 0 := by virtual_subst
+/--
+info: 'Hex.VirtualSubst.Tests.twoStage' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms twoStage
+
 -- A false goal is reported, not proved.
 /--
 error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
@@ -116,7 +163,7 @@ error: virtual_subst: the closed computation is false; the goal is not proved (a
 example (y : ℝ) (_h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by virtual_subst
 
 /--
-error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual prefix `∀ ∀`. The nested route also declined: stepBudget: more than maxSteps = 1 test points. The rcf fallback declined: it needs exactly one remaining quantifier.
+error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual prefix `∀ ∀`. The nested route also declined: stepBudget: more than maxSteps = 1 test points. The cad fallback declined: it takes only degree refusals.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (maxSteps := 1)

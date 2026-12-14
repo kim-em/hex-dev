@@ -8,7 +8,10 @@ module
 
 public import HexVirtualSubstTheory.Meta
 public import HexVirtualSubstTheory.Residue
+public import HexVirtualSubstTheory.CAD
 public meta import HexVirtualSubstTheory.Residue
+public meta import HexVirtualSubstTheory.CAD
+public meta import HexCADTheory.Tactic
 public meta import HexRCF.DecisionCheck
 public meta import HexRCF.Reify
 public meta import HexVirtualSubstTheory.Soundness
@@ -31,7 +34,11 @@ subformula over the variables in scope there; the prenex route reduces
 and the reifier's equivalence transport the result to the goal. If the prenex
 eliminator leaves one quantifier and no symbolic parameter, the residual is
 handed to `rcf`: the kernel reduces `RCF.check`, which repeats the elimination
-and checks the `rcf` certificate for the residual (`RCF.check_sound`). With
+and checks the `rcf` certificate for the residual (`RCF.check_sound`). A
+degree refusal with two or more binders left, at most `maxCadVars`, is handed
+to `cad` the same way: the kernel reduces `CAD.check`, which repeats the
+elimination and checks a `cad` certificate that the residual is true
+(`CAD.check_sound`). With
 `(mode := .certificate)` the reference producer proposes a simplified output
 for every quantifier of the prenex form, and the kernel reduces
 `Kernel.decideCert`, which replays each elimination and accepts a proposal
@@ -44,7 +51,7 @@ and leaves the goal open.
 
 namespace Hex.VirtualSubst.Tactic
 
-open Lean Meta Elab Tactic
+open Lean Meta Elab Lean.Elab.Tactic
 open Hex.RealFormula
 open Hex.VirtualSubst.Meta
 
@@ -71,6 +78,8 @@ structure Config where
   /-- Largest exponent of a residual handed to `rcf`; the translation to RCF's
   dense polynomials allocates one coefficient per power. -/
   maxDegree : Nat := 1024
+  /-- Most binders of a residual handed to `cad`. -/
+  maxCadVars : Nat := 3
 
 declare_config_elab elabConfig Config
 
@@ -215,13 +224,43 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr) :
   match outcome with
   | .residual pre ψ reason =>
     let shown := String.intercalate " " (pre.map fun | .existsReal => "∃" | .forallReal => "∀")
-    let decline {α : Type} (why : MessageData) : MetaM α :=
+    let declineAs {α : Type} (fallback : String) (why : MessageData) : MetaM α :=
       throwError "virtual_subst: {describe r budget reason}; residual prefix `{shown}`. \
         The nested route also declined: {describeNested r budget nestedReason}. \
-        The rcf fallback declined: {why}."
-    -- A one-quantifier residual without symbolic parameters goes to `rcf`.
+        The {fallback} fallback declined: {why}."
+    let decline {α : Type} (why : MessageData) : MetaM α := declineAs "rcf" why
+    -- A one-quantifier residual without symbolic parameters goes to `rcf`; a
+    -- degree refusal with more binders left goes to `cad`.
     let [q] := pre
-      | decline m!"it needs exactly one remaining quantifier"
+      | do
+        let decline {α : Type} (why : MessageData) : MetaM α := declineAs "cad" why
+        unless reason matches .degreeExceeded .. do
+          return ← decline m!"it takes only degree refusals"
+        unless pre.length ≤ cfg.maxCadVars do
+          return ← decline m!"{pre.length} binders remain, above maxCadVars = {cfg.maxCadVars}"
+        let maxFactor := ({} : Hex.Coverings.Budget).degree
+        unless CAD.degree ψ ≤ maxFactor do
+          return ← decline m!"an atom has total degree {CAD.degree ψ}, above the factor degree \
+            budget {maxFactor}"
+        let some m := RealFormula.Kernel.Body.decode pre.length ψ
+          | decline m!"the residual matrix is malformed"
+        let run ← match Hex.CAD.qeRun 0 pre.toArray m Hex.CAD.Cert.certOptions with
+          | .ok run => pure run
+          | .error e => decline m!"{e}"
+        if run.result.formula matches .ff then return ← falseVerdict
+        let some cert := Hex.CAD.Cert.exportCert run.problem (.tt : QF 0) run.tree
+          | decline m!"certificate export failed (export fuel, degree or determinant budget)"
+        unless Hex.CAD.Cert.checkQE ⟨0, pre, ψ, .tt⟩ cert do
+          return ← decline m!"the cad certificate is not accepted (implementation failure)"
+        let certE := Hex.CAD.Tactic.Quote.cover (← Hex.Coverings.Tactic.Quote.make) cert
+        let lhs := mkApp4 (mkConst ``CAD.check) qs φ (quoteBudget budget) certE
+        let rhs := mkConst ``Bool.true
+        let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
+        let sentence := mkApp5 (mkConst ``CAD.check_sound) r.formula (quoteBudget budget) certE
+          hEq ρ
+        let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence]) source
+        return (mkAppN closed (params ++ hyps),
+          ⟨s!"reflect (prenex) + cad on residual `{shown}`", params.size, r.binders.size, Formula.nodeCount ψ⟩)
     unless RCF.maxExponent ψ ≤ cfg.maxDegree do
       decline m!"the residual has degree {RCF.maxExponent ψ}, above maxDegree = {cfg.maxDegree}"
     let some u := RealFormula.Kernel.Body.decode 1 ψ
