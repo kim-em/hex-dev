@@ -10,13 +10,15 @@ Oracle: none (core).
 Mode: always (core).
 
 Covered operations:
-- `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`,
+- `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`, `Covering.refutationAuto`,
   `Covering.refutation`, `Covering.required`,
   `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`.
 
 Covered properties:
 - refutations exported from searches under both `Budget.characterization`s
-  check, over one, two and three variables;
+  check, over one, two and three variables; `refutationAuto` exports them with
+  McCallum's projection, with product identities below `x₀`, and falls back to
+  Collins' when a member is nullified over a child's point;
 - mutated certificates reject: a dropped requirement, child or chain point, a
   shifted root index or chain index, a wrong defining polynomial, a wrong
   assignment, and a member with a root inside its sector;
@@ -222,3 +224,33 @@ private def twoMinusV : KPoly := [([0, 1], -1), ([0, 0], 2)]
 #guard [Characterization.full, .covering].all fun ch =>
   (certOf multi ch).any (Covering.checkRefutationWith .mcCallum 1 multi.kernelBody) &&
     (certOf shared ch).any (Covering.checkRefutationWith .mcCallum 1 shared.kernelBody)
+
+/-- The operator `refutationAuto` exports a search's refutation with, if it checks. -/
+private def autoOp (φ : QF n) (ch : Characterization := .full) : Option Covering.Operator :=
+  match search φ { characterization := ch } with
+  | .unsat t => match Covering.refutationAuto φ t with
+    | .ok (op, cert) => if Covering.checkRefutationWith op n φ.kernelBody cert then some op else none
+    | .error _ => none
+  | _ => none
+
+/-- Some covering below `x₀` carries product identities. -/
+private partial def hasReq : Covering.Cover → Bool
+  | .mk _ _ _ children _ => children.any fun
+    | .split _ _ _ sub@(.mk _ req _ _ _) => !req.isEmpty || hasReq sub
+    | _ => false
+
+-- Over two and three variables the exported refutations are McCallum certificates whose
+-- coverings of `x₁` and `x₂` carry McCallum product identities. Over `x = y = 0`, `x z + y`
+-- vanishes identically, so the McCallum certificate is rejected and the export falls back to
+-- Collins' projection.
+#guard [Characterization.full, .covering].all fun ch =>
+  [autoOp sumSquares ch, autoOp circleParabola ch, autoOp derivative ch, autoOp sharedRoot ch,
+    autoOp sphere ch].all (· == some .mcCallum) && autoOp nullified ch == some .collins
+#guard match search sphere with
+  | .unsat t => (Covering.refutation sphere t {} .mcCallum).any fun cert =>
+    Covering.checkRefutationWith .mcCallum 3 sphere.kernelBody cert && hasReq cert
+  | _ => false
+#guard match search nullified with
+  | .unsat t => (Covering.refutation nullified t {} .mcCallum).any fun cert =>
+    !Covering.checkRefutationWith .mcCallum 3 nullified.kernelBody cert
+  | _ => false

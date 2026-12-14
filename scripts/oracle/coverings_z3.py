@@ -13,7 +13,7 @@ and uniqueness of that root and that the formula holds at the selected point.
 The same checks apply to the literal sample of the model certificate
 (`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`). An
 `unsat` record must report that its refutation certificate passed the Lean
-checker, and records the literal certificate's size and hash.
+checker, and records its projection operator and the literal certificate's size and hash.
 
 Mode: `if_available`. A missing `z3` import is a SKIP unless
 `HEX_REQUIRE_ORACLES=1`.
@@ -187,8 +187,11 @@ def check_record(z3, record):
         size = record.get("refutationBytes")
         require(type(size) is int and size > 0, "missing literal refutation size")
         require(isinstance(record.get("refutationHash"), str), "missing literal refutation hash")
+        require(record.get("refutationOperator") in ("collins", "mcCallum"),
+                "missing refutation operator")
     else:
         require(record.get("refutationBytes") is None, "refutation on a non-unsat verdict")
+        require(record.get("refutationOperator") is None, "operator on a non-unsat verdict")
     return expected
 
 

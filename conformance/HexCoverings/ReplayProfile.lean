@@ -12,7 +12,7 @@ Where the kernel time of an `nra` refutation goes.
 The argument is a file holding a universal Lean proposition over `ℝ`. It is
 reduced as `nra` reduces it (introduce, reify, search and export), then the
 kernel checks, each as its own closed `… = true` theorem: the whole
-`Covering.checkRefutation`, and separately every sample root count, every
+`Covering.checkRefutationWith op` with the operator `nra` chooses, and separately every sample root count, every
 root-count fact, every conflict sign and every checked projection in the
 certificate. Separate checks share no kernel cache, so their sum can exceed
 the whole. A fact's values are timed only where the checker evaluates them:
@@ -92,7 +92,7 @@ where
     return out
 
 mutual
-partial def nodeItems (Q : Quote) (polys : List KPoly) (k : Nat) :
+partial def nodeItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly) (k : Nat) :
     Covering.Node → MetaM (List Item)
   | .conflict _ _ p atoms => do
     let mut out ← pointItems Q (k + 1) p
@@ -103,26 +103,32 @@ partial def nodeItems (Q : Quote) (polys : List KPoly) (k : Nat) :
           (← mkAppM ``LiteralSample.checkSign #[s, toExpr f, Q.witness w.sign])]
     return out
   | .split _ _ p c => do
-    return (← pointItems Q (k + 1) p) ++ (← coverItems Q polys (k + 1) c)
+    return (← pointItems Q (k + 1) p) ++ (← coverItems Q op polys (k + 1) c)
 
-partial def coverItems (Q : Quote) (polys : List KPoly) (k : Nat) :
+partial def coverItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly) (k : Nat) :
     Covering.Cover → MetaM (List Item)
   | .mk fam _ chain children _ => do
-    -- The checker checks no projection for the covering of `x₀`.
+    -- Collins' checker checks no projection for the covering of `x₀`; McCallum's checks that
+    -- its projection accepts the required families there too.
     let mut out : List Item := []
-    if k != 0 then
+    if k != 0 || op == .mcCallum then
       let pts := (chain.mapM fun (b : Covering.Bound) => b.point.counts.map (b, ·)).getD []
       let fams := Covering.required k fam pts children
-      let qs := Covering.requiredProjection k fam fams
-      let proj ← mkAppM ``BEq.beq
-        #[← mkAppM ``Covering.requiredProjection #[toExpr k, toExpr fam, toExpr fams], toExpr qs]
+      let args := #[toExpr k, toExpr fam, toExpr fams]
+      let (qs, proj) ← match op with
+        | .collins =>
+          let qs := Covering.requiredProjection k fam fams
+          pure (qs, ← mkAppM ``BEq.beq #[← mkAppM ``Covering.requiredProjection args, toExpr qs])
+        | .mcCallum =>
+          let qs := (Covering.mcRequired k fam fams).getD []
+          pure (qs, ← mkAppM ``BEq.beq #[← mkAppM ``Covering.mcRequired args, toExpr (some qs)])
       -- Timed from the required families, which are computed here.
       out := [Item.mk "projection" k
         s!"{fam.length} members, {fams.length} required families (selection untimed), {qs.length} factors" proj]
     for b in chain do
       out := out ++ (← pointItems Q (k + 1) b.point)
     for c in children do
-      out := out ++ (← nodeItems Q polys k c)
+      out := out ++ (← nodeItems Q op polys k c)
     return out
 end
 
@@ -147,12 +153,13 @@ unsafe def run (args : List String) : IO UInt32 := do
         let (qf, _, φ) ← reifyQF (← instantiateMVars (← g.getType)) params hyps
         let n := params.size
         match solve (QF.not φ) with
-        | .unsat cert =>
+        | .unsat op cert =>
           let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
           let Q ← Quote.make
-          let whole := mkApp3 (mkConst ``Covering.checkRefutation) (toExpr n) body (Q.cover cert)
+          let whole := mkApp4 (mkConst ``Covering.checkRefutationWith) (Quote.op op) (toExpr n) body
+            (Q.cover cert)
           let polys := Kernel.atomPolys (QF.not φ).kernelBody
-          return (whole, ← coverItems Q polys 0 cert)
+          return (whole, ← coverItems Q op polys 0 cert)
         | .sat _ => throwError "the goal is false"
         | .unknown r => throwError "nra declined: {r}") : MetaM _).toIO ctx { env }
   let out ← IO.getStdout
