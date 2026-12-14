@@ -257,6 +257,95 @@ atom whose disc covers the origin. -/
     | some a => a.size == 1 && coverCount 0 0 a == 1
     | none => false)
 
+/-! # Floating-point seeding: untrusted estimates.
+
+`ZPoly.isolateWith?` takes the root estimator as a parameter. The estimates
+only guide the coarse subdivision; the seeded atoms are kept only when they
+pass `Seed.accepts`, and otherwise the exact pipeline runs. Each fixture is
+run with deliberately wrong estimates: random points, the true estimates
+shifted off the roots, one root's estimate replaced by another's (right
+count, one root missing), and one estimate dropped. Every run must still
+return exactly the roots found by the unseeded NK-only strategy, and the
+seeded result must have been rejected. With the real Aberth estimates the
+seeded result is accepted. -/
+
+/-- A deterministic pseudo-random estimate per root, in `[−4, 4]²`. -/
+private def randomEstimates (p : ZPoly) : Array Seed.Approx :=
+  (Array.range p.natDegree).map fun i =>
+    let u := (i * 7919 + 104729) % 997
+    let v := (i * 6271 + 15485863) % 991
+    { re := Float.ofNat u / 997 * 8 - 4, im := Float.ofNat v / 991 * 8 - 4, err := 0 }
+
+/-- The real estimates moved off the roots. -/
+private def shiftedEstimates (p : ZPoly) : Array Seed.Approx :=
+  (Seed.approx p).map fun a => { a with re := a.re + 0.37, im := a.im + 0.21 }
+
+/-- The real estimates with the first replaced by the second: the count is
+right but one root has no estimate. -/
+private def duplicatedEstimates (p : ZPoly) : Array Seed.Approx :=
+  let a := Seed.approx p
+  a.set! 0 a[1]!
+
+/-- The real estimates with the last one dropped. -/
+private def droppedEstimates (p : ZPoly) : Array Seed.Approx :=
+  (Seed.approx p).pop
+
+/-- Whether the seeded branch alone produced an accepted family. -/
+private def seedAccepted (p : ZPoly) (prec : Int) (estimate : ZPoly → Array Seed.Approx) : Bool :=
+  if hd : 0 < p.natDegree then
+    let target := max prec (separationDepth p : Int)
+    match Seed.atoms? p target .nkThenPellet hd estimate with
+    | some atoms => Seed.accepts target atoms
+    | none => false
+  else false
+
+/-- A wrongly seeded run returns the same roots as the NK-only strategy, and
+its seeded result was rejected. -/
+private def fallsBack (p : ZPoly) (estimate : ZPoly → Array Seed.Approx) : Bool :=
+  !seedAccepted p 32 estimate &&
+    if h : HasOnlySimpleRoots p then
+      match p.isolateWith? h 32 estimate, isoAtoms p 32 .nk with
+      | some a, some b => a.size == p.natDegree && matchAcross a b
+      | _, _ => false
+    else false
+
+#guard [rat1, rat2, phi5, phi12, cheb10, mignotte].all fun p =>
+  seedAccepted p 32 Seed.approx
+
+#guard [rat1, rat2, phi5, phi12, cheb10, mignotte].all fun p =>
+  fallsBack p randomEstimates && fallsBack p shiftedEstimates &&
+    fallsBack p duplicatedEstimates && fallsBack p droppedEstimates
+
+/-- Estimates at `1, 2, 2` for `rat1`, whose roots are `1, 2, −3`. -/
+private def missingThird (_ : ZPoly) : Array Seed.Approx :=
+  #[{ re := 1, im := 0, err := 0 }, { re := 2, im := 0, err := 0 },
+    { re := 2, im := 0, err := 0 }]
+
+-- The seeded run itself succeeds with the two atoms at `1` and `2`; only the
+-- count check rejects it, and the fallback recovers all three roots.
+#guard
+  (if hd : 0 < rat1.natDegree then
+    let target := max 32 (separationDepth rat1 : Int)
+    match Seed.atoms? rat1 target .nkThenPellet hd missingThird with
+    | some atoms =>
+        atoms.size == 2 && coverCount 1 0 atoms == 1 && coverCount 2 0 atoms == 1 &&
+          !Seed.accepts target atoms
+    | none => false
+  else false)
+#guard fallsBack rat1 missingThird
+
+-- A degree-sized family at the target precision that repeats one atom passes
+-- the count and precision checks and is rejected by disjointness alone.
+#guard
+  (match isoAtoms rat1 32 .nkThenPellet with
+    | some a =>
+        let target := max 32 (separationDepth rat1 : Int)
+        if h : 2 ≤ a.size then
+          a.size == 3 && Seed.accepts target a &&
+            !Seed.accepts target #[a[0], a[0], a[1]]
+        else false
+    | none => false)
+
 /-! # `isolateAll?`: clusters and direct atom output.
 
 The multiple-root input keeps its double root as a `k = 2` cluster whose

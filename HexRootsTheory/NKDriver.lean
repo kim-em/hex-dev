@@ -152,14 +152,16 @@ theorem isolate_nk_run (p : Hex.ZPoly) (h : Hex.HasOnlySimpleRoots p)
         rs[i] = .atom atoms[i] ∧ Hex.nkWitness p atoms[i].square ∧
           atoms[i].witness.isNK = true := by
   have hrun' := hrun
-  rw [Hex.ZPoly.isolateComplexRoots?, dite_eq_left hdegree] at hrun'
+  rw [Hex.ZPoly.isolateComplexRoots?, Hex.ZPoly.isolateWith?, dite_eq_left hdegree] at hrun'
   let target := max atomPrec (Hex.separationDepth p : Int)
+  -- The NK-only strategy is never seeded, so only the exact branch remains.
+  change Hex.exactAtoms? p target .nk hdegree = some atoms at hrun'
   cases hall : Hex.isolateAll? p target
       #[Hex.Component.cauchy p hdegree] .nk with
-  | none => simp [target, hall] at hrun'
+  | none => simp [Hex.exactAtoms?, hall] at hrun'
   | some rs =>
       have hmap : rs.mapM Hex.Certified.asAtom? = some atoms := by
-        simpa only [target, hall, Option.bind_eq_bind, Option.bind_some]
+        simpa only [Hex.exactAtoms?, hall, Option.bind_eq_bind, Option.bind_some]
           using hrun'
       obtain ⟨hsize, hget⟩ := array_mapM_some_get hmap
       refine ⟨rs, ?_, hsize, ?_⟩
@@ -291,7 +293,7 @@ theorem isolate_nk_nonpositive (p : Hex.ZPoly)
     (hrun : Hex.ZPoly.isolateComplexRoots? p h atomPrec .nk = some atoms) :
     p.size ≠ 0 ∧ atoms = #[] := by
   have hrun' := hrun
-  rw [Hex.ZPoly.isolateComplexRoots?, dite_eq_right hdegree] at hrun'
+  rw [Hex.ZPoly.isolateComplexRoots?, Hex.ZPoly.isolateWith?, dite_eq_right hdegree] at hrun'
   by_cases hp : p.size = 0
   · simp [hp] at hrun'
   · have hatoms : atoms = #[] := by

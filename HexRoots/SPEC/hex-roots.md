@@ -477,15 +477,21 @@ def isolateAll? (p : ZPoly) (target : Int) (worklist : Array Component)
     (strategy : AtomStrategy := .nkThenPellet) :
     Option (Array (Certified p))
 
-/-- All-atoms output for polynomials with only simple roots: run
-    `isolateAll?` from `Component.cauchy` with
-    `target := max atom_prec (separationDepth p)`, and require every
-    result to be an atom. `none` if `isolateAll?` fails or
-    (impossible for squarefree `p`, proven in the companion) some
-    result is a `k ≥ 2` cluster. `HasOnlySimpleRoots` does not force
-    positive degree, so the degenerate inputs are pinned here: a
+/-- All-atoms isolation with a supplied root estimator, with
+    `target := max atom_prec (separationDepth p)`. The seeded run
+    `Seed.atoms?` from `estimate p` is kept when it passes
+    `Seed.accepts`; otherwise run `isolateAll?` from `Component.cauchy`
+    and require every result to be an atom. `none` if `isolateAll?`
+    fails or (impossible for squarefree `p`, proven in the companion)
+    some result is a `k ≥ 2` cluster. `HasOnlySimpleRoots` does not
+    force positive degree, so the degenerate inputs are pinned here: a
     nonzero constant returns `some #[]` (no roots to isolate), and
     the zero polynomial returns `none`. -/
+def ZPoly.isolateWith? (p : ZPoly) (h : Hex.HasOnlySimpleRoots p) (atom_prec : Int)
+    (estimate : ZPoly → Array Seed.Approx) (strategy : AtomStrategy := .nkThenPellet) :
+    Option (Array (DyadicRootIsolation p))
+
+/-- `ZPoly.isolateWith?` with the Aberth estimates `Seed.approx`. -/
 def ZPoly.isolateComplexRoots? (p : ZPoly) (h : Hex.HasOnlySimpleRoots p) (atom_prec : Int)
     (strategy : AtomStrategy := .nkThenPellet) :
     Option (Array (DyadicRootIsolation p))
@@ -608,7 +614,57 @@ already a target-ready atom with pairwise-disjoint discs. At the
 normalized depth, every component is
 root-bearing; the theory companion proves that all three strategies
 certify it as an atom and that the atom discs are pairwise disjoint.
-Thus `ZPoly.isolateComplexRoots?` returns `some` for every nonzero squarefree input.
+Thus the exact branch of `ZPoly.isolateComplexRoots?` returns `some` for
+every nonzero squarefree input, and so does the function itself, since it
+falls back to that branch whenever the seeded run is rejected.
+
+### Floating-point seeding
+
+Before the exact driver, `ZPoly.isolateWith?` tries a seeded run. For the
+Pellet-bearing strategies (the NK-only strategy is not seeded):
+
+1. `Seed.approx p` runs the Aberth–Ehrlich iteration in binary64 arithmetic
+   (at most 400 sweeps, from points on a circle of radius half the root
+   bound). Each estimate `z` carries the error radius
+   `n·(|p(z)| + ε·Σ|cⱼ||z|ʲ)/|p′(z)|`. The result is empty if any value is
+   not finite.
+2. `Seed.work?` descends from the root-bound square to depth
+   `Seed.depth target`. Each level splits every
+   square and keeps a child when some estimate `z` lies within
+   `1.5·2^{−prec} + err + 10⁻¹²(1 + |z|)` of the child's centre (just over
+   the circumscribed radius, enlarged by the error radius and a margin).
+   Only children below precision `seedPrec = 32` are discarded this way. A
+   square near an estimate whose error radius exceeds its half-width is not
+   split again. The descent stops early when every square is frozen or the
+   survivors would exceed `64·n + 64`. The survivors are glued into
+   components; gluing only joins squares of equal precision. Seeding is
+   skipped when an estimate is not finite or has a negative radius, when the
+   root bound exceeds `2^512`, or when the descent ends with no squares or
+   with the starting squares unchanged. An atom certified on a component
+   of precision `d` usually has precision `2d − 5`, and each later
+   refinement round doubles the same way, so the fixed depth 31 would
+   overshoot small targets (precision 57 for target 36); every consumer of
+   the atoms would then carry the extra digits. `Seed.depth target` is the
+   depth `d ≤ 31` whose modelled chain `d ↦ 2d − 5`, taken at least once,
+   reaches the target with the least overshoot. It is a heuristic only:
+   the result is still checked in step 4.
+3. `Seed.atoms?` runs `isolateAll?` separately from each component and
+   collects the results, stopping as soon as one is a cluster or the atoms
+   outnumber the degree.
+4. `Seed.accepts` checks that there are exactly `p.natDegree` atoms, each at
+   precision at least the target, with pairwise disjoint circumscribed
+   discs. Each atom certifies one root in its disc, so a passing family
+   selects `natDegree` distinct roots, which are all of them.
+
+A failed seeded run, or one whose atom family is incomplete or overlapping,
+falls back to the exact Cauchy-started driver. Nothing about the
+floating-point values is trusted: the companion
+proves soundness and completeness of `ZPoly.isolateWith?` for every
+estimator. Wrong estimates can discard a root-bearing square or keep empty
+ones; the check catches the first and the exact certification handles the
+second. Running each component separately keeps the exact work on a tight
+cluster local to its component, which the final disjointness check makes
+sound.
 `stopSlack` leaves three further rounds for the general driver and
 non-squarefree inputs. A `none` from a driver means only that its full
 emission condition was not reached within the fixed fuel bound; it does
@@ -929,7 +985,11 @@ is made here for pure Pellet refinement of a non-squarefree ambient polynomial.
   worklist, including the local first-refinable-atom search, `stopDepth`, the
   Φ termination measure discussion, and `DyadicRootIsolation.refineTo?` as a
   thin wrapper.
-- `HexRoots/IsolateAll.lean`: `isolateAll?`, `ZPoly.isolateComplexRoots?`, and the local
+- `HexRoots/Seed.lean`: the floating-point estimates `Seed.approx` and the
+  guided coarse worklist `Seed.work?`.
+- `HexRoots/IsolateAll.lean`: `isolateAll?`, the seeded run `Seed.atoms?`
+  with its check `Seed.accepts`, `ZPoly.isolateWith?`,
+  `ZPoly.isolateComplexRoots?`, and the local
   `isolateOne?` entry point as thin wrappers over the shared driver loops, and
   the refined threading operation `RefinedIsolation.refineTo?` (below).
 - `HexRoots/SimpleRoot.lean`: `RefinedIsolation`, `Intersects`,

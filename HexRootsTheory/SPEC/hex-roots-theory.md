@@ -362,9 +362,16 @@ developments above.
 - `HexRootsTheory/Driver.lean` and `HexRootsTheory/Isolate.lean`: driver
   soundness. Retained squares cover every root, output discs are pairwise
   disjoint, and each certificate has its asserted multiplicity count. Thus
-  the general driver's certificate counts sum to the polynomial degree; when
-  `ZPoly.isolateComplexRoots?` successfully extracts only atoms, their distinct semantic roots
-  enumerate the root finset exactly.
+  the general driver's certificate counts sum to the polynomial degree. Both
+  branches of `ZPoly.isolateWith?` establish `Enumerates`: `natDegree` atoms
+  at the driver target with pairwise disjoint discs. The exact branch gets it
+  from the driver theorems; the floating-point-seeded branch gets it from the
+  executable check `Seed.accepts` alone (`Seed.accepts_enumerates`), with no
+  hypothesis on the estimates. Each atom selects one root in its disc, so
+  such a family selects `natDegree` distinct roots and therefore every root
+  (`Enumerates.root_mem`). The results are stated for `ZPoly.isolateWith?`
+  with an arbitrary estimator (`isolateWith?_sound`) and specialised to
+  `ZPoly.isolateComplexRoots?`.
   ```lean
   theorem isolateAll_count (p : ZPoly)
       (h : 0 < p.natDegree) {target strategy result}
@@ -597,7 +604,8 @@ whose semantic roots enumerate the root finset of the polynomial
 exactly, every atom meeting the requested precision. This is the
 end-to-end post-condition of the public API. Totality under the same
 hypotheses is `isolateComplexRoots?_isSome` (the completeness development's
-terminal theorem), packaged for consumers as the none-free
+terminal theorem, through `isolateWith?_exists`: a rejected seeded run falls
+back to the complete exact driver, for every estimator), packaged for consumers as the none-free
 `isolateComplexRoots` wrapper with its characterisation family (`isolateComplexRoots_eq`, `_count`,
 `_roots`, `_prec`, `_disjoint`); the general-multiplicity count
 identity is `isolateAll_count`. Those are independently justified

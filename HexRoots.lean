@@ -15,6 +15,7 @@ public import HexRoots.MahlerPrec
 public import HexRoots.Newton
 public import HexRoots.Pellet
 public import HexRoots.Refine
+public import HexRoots.Seed
 public import HexRoots.SimpleRoot
 public import HexRoots.Taylor
 
