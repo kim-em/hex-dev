@@ -356,7 +356,7 @@ HexResultantTheory/
   Specialize.lean      : bivariate specialization and norm corollaries
   Roots.lean           : root-product formula
   Discriminant.lean    : discriminant agreement and squarefree corollaries
-  Collins.lean         : executable Collins projection = Tau Ceti's
+  Collins.lean         : executable Collins projection = Tau Ceti's, up to sign
   CollinsMv.lean       : MvPoly (n+1) ℤ families, finSuccEquiv, stored scaled
                          representatives and sign-invariance
 ```

@@ -25,7 +25,8 @@ the list of all reducta (truncations) of members of `F`,
 at the actual degrees of the polynomials involved and at every index from zero
 through the smaller degree. Swapping `r` and `s` only changes the sign of a
 principal subresultant coefficient (Tau Ceti's `Polynomial.psc_comm`), so up to
-sign this is Tau Ceti's `Finset.collinsProjection`, at half the determinants;
+sign this is Tau Ceti's `Finset.collinsProjection`, with half of the
+reductum-pair determinants;
 repeated reducta are computed once, and zero and other repeated entries are
 retained. The intended coefficient ring is a ring of polynomials in the
 remaining variables.
@@ -96,8 +97,9 @@ def pscsWith [One R] [Add R] [Sub R] [Mul R]
 
 end Subresultant
 
-/-- The principal subresultant coefficients of each pair `r, s` of members of
-`T` with `r` at or before `s`, so that each unordered pair is computed once. -/
+/-- The principal subresultant coefficients of `T[i]` and `T[j]` for each pair
+of positions `i ≤ j`: each unordered pair of positions, self pairs included,
+once, in list order. -/
 @[expose]
 def pairPscsWith [One R] [Add R] [Sub R] [Mul R]
     (det : ∀ {k : Nat}, SubresultantMinor.Square R k → R) : List (DensePoly R) → List R

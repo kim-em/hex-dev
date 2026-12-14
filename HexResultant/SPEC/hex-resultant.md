@@ -517,10 +517,10 @@ constructor. It does not alter the resultant or discriminant contracts.
   and all principal subresultant coefficients of reductum/derivative pairs
   and of each unordered reductum/reductum pair, in one order, at actual
   degrees; the other order differs by the sign of `Polynomial.psc_comm`, so
-  computing it would double the determinants without changing any sign
-  condition). The default determinant is the
-  factorial Laplace `SubresultantMinor.det`; hex-coverings passes a faster
-  lawful one. `HexResultantTheory/Collins.lean` and `CollinsMv.lean` prove the
+  computing it would double the reductum-pair determinants without changing
+  the sign-invariance requirement). The default determinant is the
+  factorial Laplace `SubresultantMinor.det`, which hex-coverings also uses;
+  a caller may pass any lawful one. `HexResultantTheory/Collins.lean` and `CollinsMv.lean` prove the
   correspondence, including the multivariate `MvPoly (n + 1) ℤ` form in
   Tau Ceti's first-variable (`finSuccEquiv`) convention.
 - `HexResultantTheory/Discriminant.lean`: discriminant correspondence and

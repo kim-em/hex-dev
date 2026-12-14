@@ -90,7 +90,8 @@ step; the kernel replays it and nothing is recomputed by search.
 
 1. **Projection witnesses.** Each cover stores its level's family. Every
    nonzero member `q` of `collinsProjectionWith` of the family (the list form
-   of Tau Ceti's `Finset.collinsProjection`, in `HexResultant/Collins.lean`,
+   of Tau Ceti's `Finset.collinsProjection` up to the sign of each member, in
+   `HexResultant/Collins.lean`,
    with the Laplace determinant) satisfies `c · q = d · ∏ fᵢ^{eᵢ}` for nonzero
    integers `c`, `d` and members `fᵢ` of the ancestor families, checked by
    multiplication. Sign-invariance of the ancestor families on the base cell
