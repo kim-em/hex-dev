@@ -408,6 +408,18 @@
       "order": 5620,
       "capsule": "raw/f4-cactus-dfdf5a832-f955ede7dae9.tar.xz",
       "capsule_sha256": "184c1b38cb54003c2d386cbf3f898b83e70d6636eb02afb2c5f3f5600d47ae3c"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "21e92a1e03d4fb082c13a67a5e359eb5286eada1",
+      "commit": "ab56f59714ae18ef6f46052fa925c509c8e6106e",
+      "pr": 11367,
+      "pr_commit": "ab56f59714ae18ef6f46052fa925c509c8e6106e",
+      "subject": "perf(groebner): keep reducer products across F4 rounds in a byte-bounded two-generation cache (#11367)",
+      "date": "2026-12-15",
+      "order": 5621,
+      "capsule": "raw/f4-cactus-ab56f5971-02c4ce386b7b.tar.xz",
+      "capsule_sha256": "621844aed7dc4fa9bd6f9e100167650fc572a17a118cba8b35de6f3bb3270921"
     }
   ],
   "comparators": {
