@@ -835,9 +835,11 @@ theorem exists_assigned {chain : List Covering.Bound} (hch : pts.map Prod.fst = 
     ∃ child ∈ children, ∃ rc, child.head.1.resolve chain = some rc ∧
       (x, t) ∈ rc.toCell.set (onBase fam (pathSet path k)) := by
   set rs := (List.range pts.length).map fun i ↦ chainBound fam (pathSet path k) pts i x
-  have hrs (i : ℕ) : rs[i]? = if i < pts.length then
-      some (chainBound fam (pathSet path k) pts i x) else none := by
-    by_cases hi : i < pts.length <;> simp [rs, hi]
+  have hrs {i : ℕ} (hi : i < pts.length) :
+      rs[i]? = some (chainBound fam (pathSet path k) pts i x) := by
+    simp [rs, hi]
+  have hrs' {i : ℕ} (hi : ¬i < pts.length) : rs[i]? = none := by
+    simp [rs, hi]
   have hchain : rs.IsChain (· < ·) := by
     rw [List.isChain_iff_getElem]
     intro i hi
@@ -862,7 +864,7 @@ theorem exists_assigned {chain : List Covering.Bound} (hch : pts.map Prod.fst = 
     rw [section_set hgood harity hreq hpts hj]
     rcases hcell with ⟨-, h⟩ | ⟨h, -⟩
     · have : (2 * j + 1) / 2 = j := by omega
-      rw [this, hrs, if_pos hj, Option.some.injEq] at h
+      rw [this, hrs hj, Option.some.injEq] at h
       exact ⟨x, congrArg (Prod.mk x) h⟩
     · omega
   · obtain ⟨hlo', hhi', hord, LO, HI, hLO, hHI, rfl⟩ := resolve_sector hch hrc
@@ -880,9 +882,9 @@ theorem exists_assigned {chain : List Covering.Bound} (hch : pts.map Prod.fst = 
     rcases hcell with ⟨hodd, h⟩ | ⟨heven, hbelow, habove⟩
     · have hp : ci / 2 < pts.length := by
         by_contra hn
-        rw [hrs, if_neg hn] at h
+        rw [hrs' hn] at h
         contradiction
-      rw [hrs, if_pos hp, Option.some.injEq] at h
+      rw [hrs hp, Option.some.injEq] at h
       subst h
       constructor
       · intro l hl
@@ -897,12 +899,12 @@ theorem exists_assigned {chain : List Covering.Bound} (hch : pts.map Prod.fst = 
       · intro l hl
         have := hcl l hl
         have hp : ci / 2 - 1 < pts.length := by have := hlo' l hl; omega
-        have h1 := hbelow _ (by omega) (by rw [hrs, if_pos hp])
+        have h1 := hbelow _ (by omega) (hrs hp)
         exact (chainBound_le hgood harity hreq hpts hlo (by omega) hp x).trans_lt h1
       · intro h hh
         have := hch' h hh
         have hp : ci / 2 < pts.length := by have := hhi' h hh; omega
-        have h1 := habove _ (by rw [hrs, if_pos hp])
+        have h1 := habove _ (hrs hp)
         exact h1.trans_le (chainBound_le hgood harity hreq hpts hlo (by omega) (hhi' h hh) x)
 
 end Child
