@@ -21,7 +21,7 @@ SMT-LIB input as the oracle.
 
 Usage:
   coverings_sweep.py run --smtlib DIR --work DIR --out results.jsonl
-      [--timeout 60] [--jobs 8] [--names FILE] [--mem-gb 16]
+      [--timeout 60] [--jobs 8] [--names FILE] [--mem-gb 16] [--max-chars 40000]
   coverings_sweep.py summarize results.jsonl
   coverings_sweep.py pairs --smtlib DIR --work DIR --out pairs.jsonl
       --base TREE --cand TREE --names FILE [--trials 3] [--jobs 8] [--mem-gb 16]
@@ -676,6 +676,8 @@ def main():
                    help='address-space limit per nra process in GiB, 0 for none')
     r.add_argument('--names', help='file of instance names to run (default: all)')
     r.add_argument('--tree', default=str(ROOT), help='built tree whose nra is run')
+    r.add_argument('--max-chars', type=int, default=MAX_CHARS,
+                   help='longest goal translated (default %(default)s)')
     s = sub.add_parser('summarize')
     s.add_argument('results')
     q = sub.add_parser('pairs')
@@ -690,8 +692,11 @@ def main():
     q.add_argument('--jobs', type=int, default=8)
     q.add_argument('--mem-gb', type=gib, default=MEM_GB,
                    help='address-space limit per nra process in GiB, 0 for none')
+    q.add_argument('--max-chars', type=int, default=MAX_CHARS,
+                   help='longest goal translated (default %(default)s)')
     a = ap.parse_args()
     globals()['MEM_GB'] = getattr(a, 'mem_gb', MEM_GB)
+    globals()['MAX_CHARS'] = getattr(a, 'max_chars', MAX_CHARS)
     {'run': run, 'summarize': summarize, 'pairs': pairs}[a.cmd](a)
 
 

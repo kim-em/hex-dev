@@ -264,7 +264,6 @@ def RequestedView.describe : RequestedView → String
 
 /-- Human-readable name of a budget dimension. -/
 def BudgetDimension.describe : BudgetDimension → String
-  | .sourceNodes => "source nodes"
   | .atoms => "atoms"
   | .reflectedNodes => "reflected nodes"
   | .exponent => "literal exponent"

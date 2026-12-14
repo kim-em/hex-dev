@@ -77,27 +77,41 @@ private meta def quotient {p : ZPoly} {root : SimpleRoot p}
   let proof ← mkEqTrans mapped q(congrArg₂ (fun x y : ℝ => x / y) $ha $hb)
   return ← checked rep source ⟨value, expression, proof⟩
 
-/-- Compile source arithmetic from already authenticated leaves. This traversal
-constructs ordinary arithmetic proofs and delegates division evidence to its caller;
-it neither selects roots nor simplifies away original divisor obligations. -/
-meta partial def compileWith {p : ZPoly} {root : SimpleRoot p}
+mutual
+
+/-- `compileWith` with results cached by structural equality, so a shared
+subterm is compiled once and the traversal follows the size of the source as a
+DAG. The key is structural, not a pointer, because unfolding a
+`RealAlgebraicNumber.toReal` constructor rebuilds its operands as fresh
+`toReal` applications. -/
+private meta partial def compileGo {p : ZPoly} {root : SimpleRoot p}
     (pExpr rootExpr rep hrep hr : Expr)
     (divide : Result p root → Result p root → Expr → MetaM (Result p root))
     (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
-    MetaM (Result p root) := do
+    StateRefT (Std.HashMap Expr (Result p root)) MetaM (Result p root) := do
+  if let some r := (← get)[source]? then return r
+  let r ← compileStep pExpr rootExpr rep hrep hr divide leaf source
+  modify (·.insert source r)
+  return r
+
+private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
+    (pExpr rootExpr rep hrep hr : Expr)
+    (divide : Result p root → Result p root → Expr → MetaM (Result p root))
+    (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
+    StateRefT (Std.HashMap Expr (Result p root)) MetaM (Result p root) := do
   if let some result ← leaf source then return ← checked rep source result
   let e := source.consumeMData
   let args := e.getAppArgs
   let op := e.getAppFn.constName?
   let sourceQ : Q(ℝ) ← pure source
   if let some (value, equality) ← Conversion.step? source then
-    let compiled ← compileWith pExpr rootExpr rep hrep hr divide leaf value
+    let compiled ← compileGo pExpr rootExpr rep hrep hr divide leaf value
     let proof ← mkEqTrans compiled.proof (← mkEqSymm equality)
     return ← checked rep source ⟨compiled.value, compiled.expression, proof⟩
   if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 &&
       e.appArg!.isAppOfArity ``RealAlgebraicNumber.ofRat 1 then
     let rational : Q(ℚ) := e.appArg!.appArg!
-    let compiled ← compileWith pExpr rootExpr rep hrep hr divide leaf q(($rational : ℝ))
+    let compiled ← compileGo pExpr rootExpr rep hrep hr divide leaf q(($rational : ℝ))
     let interpretation ← mkAppM ``RealAlgebraicNumber.ofRat_toReal #[rational]
     let proof ← mkEqTrans compiled.proof (← mkEqSymm interpretation)
     return ← checked rep source ⟨compiled.value, compiled.expression, proof⟩
@@ -110,8 +124,8 @@ meta partial def compileWith {p : ZPoly} {root : SimpleRoot p}
       else if op == some ``HMul.hMul then q($left * $right) else q($left / $right)
     unless ← isDefEq e canonical do
       throwError "rcf: nonstandard fixed-field arithmetic instance"
-    let a ← compileWith pExpr rootExpr rep hrep hr divide leaf args[4]!
-    let b ← compileWith pExpr rootExpr rep hrep hr divide leaf args[5]!
+    let a ← compileGo pExpr rootExpr rep hrep hr divide leaf args[4]!
+    let b ← compileGo pExpr rootExpr rep hrep hr divide leaf args[5]!
     if op == some ``HDiv.hDiv then
       return ← divide a b source
     let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
@@ -134,10 +148,10 @@ meta partial def compileWith {p : ZPoly} {root : SimpleRoot p}
     let canonical := if op == some ``Neg.neg then q(-$operand) else q($operand⁻¹)
     unless ← isDefEq e canonical do
       throwError "rcf: nonstandard fixed-field unary instance"
-    let a ← compileWith pExpr rootExpr rep hrep hr divide leaf args[2]!
+    let a ← compileGo pExpr rootExpr rep hrep hr divide leaf args[2]!
     if op == some ``Inv.inv then
       let one : Q(ℝ) := q((1 : ℝ))
-      let unit ← compileWith pExpr rootExpr rep hrep hr divide leaf one
+      let unit ← compileGo pExpr rootExpr rep hrep hr divide leaf one
       let divided ← divide unit a q(1 / $operand)
       let proof ← mkEqTrans divided.proof q(one_div $operand)
       return ← checked rep source ⟨divided.value, divided.expression, proof⟩
@@ -156,7 +170,7 @@ meta partial def compileWith {p : ZPoly} {root : SimpleRoot p}
       throwError "rcf: nonstandard fixed-field power instance"
     let some n ← getNatValue? exponent |
       throwError "rcf: fixed-field power requires a natural literal"
-    let a ← compileWith pExpr rootExpr rep hrep hr divide leaf args[4]!
+    let a ← compileGo pExpr rootExpr rep hrep hr divide leaf args[4]!
     let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
     let ha : Q($va = $base) ← pure a.proof
     let expression ← mkAppM ``HPow.hPow #[a.expression, exponent]
@@ -172,6 +186,18 @@ meta partial def compileWith {p : ZPoly} {root : SimpleRoot p}
     q(by push_cast; rfl)
   let proof ← mkEqTrans hom (← mkEqTrans raw q(($h).to_raw_eq.symm))
   return ← checked rep source ⟨PolyQuot.ofRat value, expression, proof⟩
+
+end
+
+/-- Compile source arithmetic from already authenticated leaves. This traversal
+constructs ordinary arithmetic proofs and delegates division evidence to its caller;
+it neither selects roots nor simplifies away original divisor obligations. -/
+meta def compileWith {p : ZPoly} {root : SimpleRoot p}
+    (pExpr rootExpr rep hrep hr : Expr)
+    (divide : Result p root → Result p root → Expr → MetaM (Result p root))
+    (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
+    MetaM (Result p root) :=
+  (compileGo pExpr rootExpr rep hrep hr divide leaf source).run' {}
 
 /-- Compile with the existing global field-interpretation proof. -/
 meta def compile {p : ZPoly} {root : SimpleRoot p}

@@ -117,10 +117,27 @@ private meta def expectBudget (source : Expr) (params : Array Expr) (cfg : Reify
   | .error d => throwError "unexpected decline: {d.reason.toMessageData}"
   | .ok _ => throwError "budget-exceeding input was accepted"
 
+-- Repeated squaring shares every square: 60 distinct products, an unshared
+-- tree of `2 ^ 61 - 1` nodes. The arithmetic view is cached by pointer and the
+-- shared reifier counts the nodes it visits, so this declines promptly.
+run_meta do
+  withLocalDeclD `x q(ℝ) fun x => do
+    let x : Q(ℝ) := x
+    let mut s : Q(ℝ) := q($x + 1)
+    for _ in [0:60] do
+      s := q($s * $s)
+    let e : Q(Prop) := q(0 < $s)
+    expectBudget e #[x] {} .reflectedNodes
+    -- The same squares bound by a `let` chain stay shared once instantiated.
+    let rec chain : Nat → Expr → MetaM Expr
+      | 0, s => pure (mkApp4 (mkConst ``LT.lt [0]) q(ℝ) q(inferInstance : LT ℝ) q(0 : ℝ) s)
+      | k + 1, s => do
+        let s : Q(ℝ) := s
+        withLetDecl `s q(ℝ) q($s * $s) fun v => do mkLetFVars #[v] (← chain k v)
+    expectBudget (← chain 60 q($x + 1)) #[x] {} .reflectedNodes
+
 run_meta do
   let _ ← Reify.reify! q(True) #[] #[]
-    { ring := { budget := Hex.Reflect.Budget.default.set .sourceNodes 1 } }
-  expectBudget q(True) #[] { ring := { budget := Hex.Reflect.Budget.default.set .sourceNodes 0 } } .sourceNodes
   expectBudget q(True) #[] { ring := { budget := Hex.Reflect.Budget.default.set .proofNodes 0 } } .proofNodes
   expectBudget q((12345 : ℝ) < 0) #[] { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do

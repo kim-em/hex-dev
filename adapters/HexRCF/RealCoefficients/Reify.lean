@@ -71,15 +71,34 @@ private def isClosed (e : Expr) : Bool :=
 private def isReal (e : Expr) : MetaM Bool := do
   isDefEq (← inferType e) (mkConst ``Real)
 
+/-- Source subterms already scanned, by pointer. A shared subterm is scanned
+once, so the scan follows the size of the source as a DAG; its divisors are
+recorded at the first visit. -/
+private structure ScanSeen where
+  scalar : Std.HashSet Sym.ExprPtr := {}
+  casts : Std.HashSet Sym.ExprPtr := {}
+
+/-- Mark `e` as visited by one scan, returning whether it was already visited. -/
+private def seen (field : ScanSeen → Std.HashSet Sym.ExprPtr)
+    (update : ScanSeen → Std.HashSet Sym.ExprPtr → ScanSeen) (e : Expr) :
+    StateRefT ScanSeen FrontendM Bool := do
+  let key : Sym.ExprPtr := { expr := e }
+  let s ← get
+  if (field s).contains key then return true
+  set (update s ((field s).insert key))
+  return false
+
 /-- Closed scalar syntax is recognized independently of ring simplification.
 In particular zero multiplication does not discard a divisor. -/
-private abbrev ScanM := StateRefT (Array Expr) FrontendM
+private abbrev ScanM := StateRefT (Array Expr) (StateRefT ScanSeen FrontendM)
 
 /-- Casts do not hide rational division obligations. Non-field division
 inside a cast is outside the coefficient grammar. Shared `arithmetic` validation
 subsequently rejects lambdas/lets and other syntax this literal traversal does
 not interpret; both checks are required before a cast can be admitted. -/
 private partial def castGuards (e : Expr) : ScanM Unit := do
+  if ← (seen (·.casts) (fun s c => { s with casts := c }) e : StateRefT ScanSeen FrontendM Bool) then
+    return
   let (op, args) := e.getAppFnArgs
   let divisor := if op == ``HDiv.hDiv && args.size == 6 then some args[5]!
     else if op == ``Inv.inv && args.size == 3 then some args[2]! else none
@@ -91,10 +110,15 @@ private partial def castGuards (e : Expr) : ScanM Unit := do
     modify (·.push q(($d : ℝ)))
   for a in args do castGuards a
 
+/-- Lowered results of converted values, shared by every nested lowering. -/
+private abbrev LowerM := StateRefT (Array Expr) (StateRefT (Std.HashMap ExprStructEq Expr) MetaM)
+
 /-- Lower visible rational and checked algebraic constructors using their
-proved interpretations, preserving exact registered whole subjects. -/
-private partial def lowerCore (registered : Array Expr) (source : Expr) :
-    StateRefT (Array Expr) MetaM Expr := do
+proved interpretations, preserving exact registered whole subjects. A converted
+value is lowered once: `Conversion.step?` rebuilds its operands as fresh nodes,
+so the nested results are cached structurally rather than by pointer, and a
+shared source subterm is lowered once however many conversions reach it. -/
+private partial def lowerGo (registered : Array Expr) (source : Expr) : LowerM Expr := do
   let (lowered, _) ← Meta.transformWithCache source {} (pre := fun e => do
     if ← registered.anyM (fun value => liftM (Registration.sameSubject e value)) then
       return .done e
@@ -105,7 +129,12 @@ private partial def lowerCore (registered : Array Expr) (source : Expr) :
         throwError "rcf: source conversion has the wrong equality"
       let proof ← mkExpectedTypeHint proof expected
       modify (·.push proof)
-      return .done (← lowerCore registered value)
+      let key : ExprStructEq := { val := value }
+      if let some r := (← getThe (Std.HashMap ExprStructEq Expr))[key]? then
+        return .done r
+      let r ← lowerGo registered value
+      modifyThe (Std.HashMap ExprStructEq Expr) (·.insert key r)
+      return .done r
     if isClosed e && e.isAppOfArity ``Hex.RealAlgebraicNumber.toReal 1 &&
         e.appArg!.isAppOfArity ``Hex.RealAlgebraicNumber.ofRat 1 then
       let value : Q(ℚ) := e.appArg!.appArg!
@@ -113,11 +142,21 @@ private partial def lowerCore (registered : Array Expr) (source : Expr) :
     return .continue) (skipInstances := true)
   return lowered
 
+private def lowerCore (registered : Array Expr) (source : Expr) :
+    StateRefT (Array Expr) MetaM Expr := do
+  let proofs ← get
+  let (r, proofs) ← ((lowerGo registered source).run proofs).run' {}
+  set proofs
+  return r
+
 /-- Lower visible constructor syntax, keeping registered whole subjects exact. -/
 def lowerSources (registered : Array Expr) (source : Expr) : MetaM Expr :=
   Prod.fst <$> (lowerCore registered source).run #[]
 
 private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Unit := do
+  if ← (seen (·.scalar) (fun s c => { s with scalar := c }) source :
+      StateRefT ScanSeen FrontendM Bool) then
+    return
   let e := source.consumeMData
   unless isClosed e do reject e "coefficient must be closed"
   if ← registered.anyM (fun value => liftM (Registration.sameSubject e value)) then
@@ -279,7 +318,7 @@ private def checkDomains (source : Expr) : FrontendM Unit := do
     return .continue) (skipInstances := true)
 
 private def preflight (registered : Array Expr) (source : Expr) : FrontendM (Array Expr) := do
-  let (_, divisors) ← (Meta.transformWithCache (m := StateRefT (Array Expr) FrontendM) source {} (pre := fun e => do
+  let ((_, divisors), _) ← ((Meta.transformWithCache (m := ScanM) source {} (pre := fun e => do
     if ← isReal e then
       if isClosed e then
         scalar registered e
@@ -294,7 +333,7 @@ private def preflight (registered : Array Expr) (source : Expr) : FrontendM (Arr
         unless isClosed args[5]! do reject e "division depending on the quantified variable"
         modify (·.push args[5]!)
       if op == ``Inv.inv then reject e "inversion depending on the quantified variable"
-    return .continue) (skipInstances := true)).run #[]
+    return .continue) (skipInstances := true)).run #[]).run {}
   return divisors
 
 private def isNamedSource (registered : Array Expr) (e : Expr) : MetaM Bool := do
@@ -509,8 +548,6 @@ private def closeSource (source : Expr) : FrontendM (Expr × Expr) := do
 
 private def prepareCore (registered : Array Expr) (original : Expr) (config : Hex.RealFormula.Reify.Config)
     (split : Bool := false) : FrontendM Source := do
-  let cap := (← get).budget.remaining.sourceNodes
-  Hex.RealFormula.Reify.charge .sourceNodes (Hex.Reflect.sourceNodeCount original (cap + 1))
   checkDomains original
   let (source, aliasProof) ← closeSource original
   match source.consumeMData with
@@ -518,8 +555,6 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
       unless ← isDefEq domain (mkConst ``Real) do reject source "expected one real quantifier"
   | e =>
       unless e.isAppOfArity ``Exists 2 do reject source "expected one real quantifier"
-  let cap := (← get).budget.remaining.sourceNodes
-  Hex.RealFormula.Reify.charge .sourceNodes (Hex.Reflect.sourceNodeCount source (cap + 1))
   let divisors ← preflight registered source
   let (rationalized, conversions) ← liftM ((lowerCore registered source).run #[])
   let lowering ← liftM (lowerProof source rationalized conversions)
@@ -566,8 +601,7 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
       let result ← match result with
         | .error diagnostic => throwThe Hex.RealFormula.Reify.Error diagnostic.reason
         | .ok result => pure result
-      for dimension in [Hex.Reflect.BudgetDimension.sourceNodes, .atoms, .reflectedNodes,
-          .exponent, .terms, .coefficientBits, .proofNodes] do
+      for dimension in Hex.Reflect.BudgetDimension.all do
         Hex.RealFormula.Reify.charge dimension (result.usage.get dimension)
       unless result.binders.size == 1 && result.prefixMap.size == 1 do
         reject source "expected exactly one real quantifier"
@@ -627,21 +661,17 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
       return result
 
 /-- Recover original divisor syntax in the caller's continued reflection budget.
-Charge both source views and the alias proof before checking it. This action
+Charge the alias proof before checking it. This action
 does not discharge guards or construct a formula; callers provide transactional
 state restoration around the complete proof operation. -/
 def guardSources (original : Expr) : Hex.RealFormula.Reify.ReifyM (Array Expr) := do
   Core.checkSystem "rcf original divisor inventory"
-  let cap := (← get).budget.remaining.sourceNodes
-  Hex.RealFormula.Reify.charge .sourceNodes (Hex.Reflect.sourceNodeCount original (cap + 1))
   checkDomains original
   let (source, proof) ← closeSourceCore original
   Hex.RealFormula.Reify.accountProof proof
   let _ ← liftM (withoutModifyingEnv <| Hex.RCF.checkProof `Hex.RCF.RealCoefficients.Reify.guards
     (← mkEq original source) proof)
   Core.checkInterrupted
-  let cap := (← get).budget.remaining.sourceNodes
-  Hex.RealFormula.Reify.charge .sourceNodes (Hex.Reflect.sourceNodeCount source (cap + 1))
   let divisors ← preflight #[] source
   let divisors ← divisors.mapM instantiateMVars
   if divisors.any Expr.hasMVar then
@@ -650,7 +680,7 @@ def guardSources (original : Expr) : Hex.RealFormula.Reify.ReifyM (Array Expr) :
 
 /-- Recover all original divisor obligations after checked alias substitution.
 This reuses source preflight without coefficient lowering, schema construction
-or root/sign production. Both source views and the checked alias proof consume
+or root/sign production. The checked alias proof consumes
 `config.ring.budget`; exhaustion returns a structured budget error.
 Successful results preserve caller metavariables. -/
 def guards (original : Expr) (config : Hex.RealFormula.Reify.Config := {}) :
@@ -683,9 +713,10 @@ Coordinates are the maximal closed coefficient subterms. With `split`, maximal
 subterms that reach a shared registered subject through ring operations are
 split down to it (see `collect`).
 
-Additive budgets bound cumulative charged work: original, alias-substituted and
-shared-reifier source views are charged separately, as are the shared proof and
-the final composed proof. They are not just bounds on the initial input size.
+Additive budgets bound cumulative charged work: the shared reifier's reflected
+nodes are charged as it visits them, and the shared proof and the final
+composed proof are charged separately. Source scans cache by pointer, so their
+cost follows the size of the source as a DAG.
 Exponent and coefficient-bit limits retain the shared maximum-limit semantics.
 
 Unsupported syntax and

@@ -649,8 +649,9 @@ once and one valuation equality per scope, paired AB/BA trials (three per
 instance, 300 s) give 0.93 times the elaboration time on the 63 proved
 instances (median; 970 s to 862 s in total) with unchanged kernel time and
 outcomes. Of the 27, 3 are proved, 2 refuted by a counterexample and 15 run out
-of the budget in search; 7 still decline, 3 hycomp goals at the source-node
-budget and 4 zankl goals whose ring batch charges its proofs as unshared trees.
+of the budget in search; 7 still declined, 3 hycomp goals at a source-size
+budget since removed and 4 zankl goals whose ring batch charged its proofs as
+unshared trees.
 
 After the reifier change and shared ring-batch charges, 33 of the 39 instances
 still undecided ran out of the budget in search, and almost all of that time
@@ -688,11 +689,19 @@ That projection is now neither stored nor checked. In paired AB/BA trials
 proved instances keep their outcomes with 0.91 times the kernel time and 0.94
 times the elaboration time (medians; 277 s to 240 s of kernel time in total).
 Of the two goals over the driver's former 20,000-character limit, one runs
-out of time in search and the other, like three hycomp goals that decline in
-the reifier, exceeds the reifier's source-node budget, which counts the
-proposition as a tree: their 50,000 to 112,000 tree nodes are 890 to 1,424
-distinct ones. With ten times the budget the search refutes all four, after 13 to 30 s
-of reification (`reifier-source.csv`).
+out of time in search. The other, like three hycomp goals, declined in the
+reifier on a budget for the size of the source counted as a tree: their 50,000
+to 112,000 tree nodes are 890 to 1,424 distinct ones. That budget is removed.
+Every walk of the source now caches by pointer or by structural hash, so it
+costs the size of the source as a DAG, and the reifier's own tree walk is
+bounded by the reflected-node budget instead (see `SPEC/hex-reflect.md`).
+In paired AB/BA trials (four per instance, 300 s) all four
+`simple_ballistics_reach` goals are now admitted: the two `lemmas_global_0`
+goals are proved in 28 to 47 s, and the two `global_2` goals are proved in 149
+to 191 s in 5 of 8 trials and run out of time in the other 3. The 18 proved
+control instances keep their outcomes, with 1.01 times the elaboration time and
+1.04 times the kernel time (medians; 51.0 s to 50.6 s of elaboration in
+total).
 
 ## Conformance and manual
 

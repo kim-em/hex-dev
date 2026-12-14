@@ -288,9 +288,20 @@ private meta def transportChecked (checked equality : Expr) : MetaM Expr := do
   let types ← mkAppM ``congrArg #[mkConst ``ZPoly.CheckedIrreducible, equality]
   mkAppM ``Eq.mp #[types, checked]
 
+/-- A recognized root's arguments are evaluated by compiled code that cannot be
+interrupted, and a shared argument can denote a value whose size grows with its
+tree, so the tree must fit the default `reflectedNodes` budget. -/
+private meta def rootTreeFits (argument : Expr) : MetaM Unit := do
+  let limit := ({} : Hex.RealFormula.Reify.Config).ring.budget.reflectedNodes
+  let nodes := Coefficients.treeSize argument
+  if nodes > limit then
+    throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData (.budget
+      { dimension := .reflectedNodes, limit, consumed := 0, requested := nodes })}"
+
 private meta def sourceRoot? (argument : Expr) :
     MetaM (Option (RealAlgebraicNumber × ZPoly × DyadicSquare × SourceKind)) := do
   if let some args ← selectedArgs? argument then
+    rootTreeFits argument
     let p ← FieldRuntime.evalZPoly args[0]!
     let sourceP : Q(ZPoly) ← pure args[0]!
     let literalP : Q(ZPoly) ← FieldLiteral.zpolyExpr p
@@ -299,6 +310,7 @@ private meta def sourceRoot? (argument : Expr) :
     return some (← FieldRuntime.evalReal argument, p,
       ← FieldRuntime.evalSquare args[1]!, .selected args checked)
   let some (args, hreal) ← normalizedArgs? argument | return none
+  rootTreeFits argument
   let p ← FieldRuntime.evalZPoly args[0]!
   let sourceP : Q(ZPoly) ← pure args[0]!
   let rep : Q(RefinedIsolation $sourceP) ← pure args[6]!
@@ -762,6 +774,14 @@ private structure Leaves where
   roots : ExprMap RationalRoot.Parameters := {}
   general : ExprMap (Expr × Nat) := {}
   error : Option Hex.RealFormula.Reify.Error := none
+  /-- Subterms already gathered into these leaves, by pointer and boundedness.
+  Gathering a subterm again would add nothing, so a shared subterm is gathered
+  once and the walk follows the size of the source as a DAG. -/
+  visited : Std.HashSet (Sym.ExprPtr × Bool) := {}
+  /-- Radical bases already gathered on their own, by pointer: whether the base
+  has radical leaves, and its deferred error. A base shared by several radicals
+  is gathered once. -/
+  bases : Std.HashMap Sym.ExprPtr (Bool × Option Hex.RealFormula.Reify.Error) := {}
 
 private meta def rootParts? (source : Expr) : MetaM (Option (Expr × Expr)) := do
   let e := source.consumeMData
@@ -774,9 +794,21 @@ private meta def rootParts? (source : Expr) : MetaM (Option (Expr × Expr)) := d
     return some (a, b)
   return none
 
+mutual
+
 private meta partial def gatherCore (source : Expr) (leaves : Leaves)
     (bounded : Bool := false) :
     MetaM (Except Hex.RealFormula.Reify.Error (Option Leaves)) := do
+  let key : Sym.ExprPtr × Bool := ({ expr := source }, bounded)
+  if leaves.visited.contains key then return .ok (some leaves)
+  match ← gatherStep source leaves bounded with
+  | .ok (some result) => return .ok (some {result with visited := result.visited.insert key})
+  | other => return other
+
+private meta partial def gatherStep (source : Expr) (leaves : Leaves)
+    (bounded : Bool) :
+    MetaM (Except Hex.RealFormula.Reify.Error (Option Leaves)) := do
+  let mut leaves := leaves
   if leaves.sources.contains source then return .ok (some leaves)
   if bounded && !(← hasRoot source) then
     let config : Hex.RealFormula.Reify.Config := {}
@@ -789,16 +821,22 @@ private meta partial def gatherCore (source : Expr) (leaves : Leaves)
     | .error error => return .error error
   if let some (base, exponent) ← rootParts? source then
     if ← hasRoot base then
-      let baseLeaves ← match ← gatherCore base {} true with
-        | .error error => return .error error
-        | .ok none => return .ok none
-        | .ok (some result) => pure result
-      if !baseLeaves.sources.isEmpty then
+      let baseKey : Sym.ExprPtr := { expr := base }
+      let (radical, baseError, bases) ← match leaves.bases[baseKey]? with
+        | some (radical, baseError) => pure (radical, baseError, leaves.bases)
+        | none => match ← gatherCore base { bases := leaves.bases } true with
+          | .error error => return .error error
+          | .ok none => return .ok none
+          | .ok (some result) =>
+            let radical := !result.sources.isEmpty
+            pure (radical, result.error, result.bases.insert baseKey (radical, result.error))
+      leaves := { leaves with bases }
+      if radical then
         let config : Hex.RealFormula.Reify.Config := {}
         let outcome ← ((Coefficients.rootDegree exponent).run
           {config, budget := .ofBudget config.ring.budget}).run
         let (degree, error) ← match outcome with
-          | .ok (degree, _) => pure (degree, baseLeaves.error)
+          | .ok (degree, _) => pure (degree, baseError)
           | .error (.unsupported _ _) => return .ok none
           | .error (.budget exhausted) => pure (2, some (.budget exhausted))
           | .error error => return .error error
@@ -851,6 +889,8 @@ private meta partial def gatherCore (source : Expr) (leaves : Leaves)
     pure ()
   if rational.isSome then return .ok (some leaves)
   return .ok none
+
+end
 
 -- Registered subjects are handled before this frontend. Lower the entire
 -- scalar once, rather than lowering each suffix again during its traversal.

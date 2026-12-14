@@ -60,9 +60,8 @@ run_meta do
     let .ok baseline ← RootQuote.runWith (finish source target) basic source.usage
       | throwError "continued finishing baseline refused"
     restored before sentinel
-    unless baseline.usage.proofNodes > source.usage.proofNodes &&
-        baseline.usage.sourceNodes > source.usage.sourceNodes do
-      throwError "finishing did not continue both source and proof accounting"
+    unless baseline.usage.proofNodes > source.usage.proofNodes do
+      throwError "finishing did not continue proof accounting"
     let exact := {basic with ring := {basic.ring with budget :=
       {basic.ring.budget with proofNodes := baseline.usage.proofNodes}}}
     let .ok repeated ← RootQuote.runWith (finish source target) exact source.usage
@@ -75,12 +74,6 @@ run_meta do
     let .error (.budget exhausted) ← RootQuote.runWith (finish source target) small source.usage
       | throwError "finishing accepted below its cumulative proof budget"
     unless exhausted.dimension == .proofNodes do throwError "wrong finishing resource exhausted"
-    restored before sentinel (some names)
-    let noSource := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with sourceNodes := source.usage.sourceNodes}}}
-    let .error (.budget exhausted) ← RootQuote.runWith (finish source target) noSource source.usage
-      | throwError "finishing restarted its source budget"
-    unless exhausted.dimension == .sourceNodes do throwError "wrong source resource exhausted"
     restored before sentinel (some names)
     for (label,prepared,goal,proof) in [
         ("target",source,q(∀ _x : ℝ, (0 : ℝ) = 1),accepted),
@@ -95,7 +88,7 @@ run_meta do
         catch _ => pure true
       unless refused do throwError "finishing accepted wrong {label}"
       restored before sentinel (some names)
-    logInfo m!"continued cell finishing exact/below/source budgets, bindings and rollback checked: proofNodes={baseline.usage.proofNodes}; sourceNodes={baseline.usage.sourceNodes}"
+    logInfo m!"continued cell finishing exact/below budgets, bindings and rollback checked: proofNodes={baseline.usage.proofNodes}"
     for (badTarget,equivalent) in #[
         (q(∀ _x : ℝ, (0 : ℝ) / 0 = 0),mkConst ``zero_source),
         (q(∀ x : ℝ, (0 : ℝ) * (x / (Real.sqrt 2 - Real.sqrt 2)) = 0),mkConst ``cancelled_source)] do

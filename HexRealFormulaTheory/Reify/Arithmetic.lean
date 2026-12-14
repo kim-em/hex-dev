@@ -36,6 +36,12 @@ inductive Error where
   | providerConditions (conditions : Array Reflect.Condition)
   | internal (reason : String)
 
+/-- A proof of `source * denominator = numerator`, with a positive natural denominator. -/
+structure Arithmetic where
+  numerator : Expr
+  denominator : Nat
+  proof : Expr
+
 structure State where
   config : Config
   budget : Reflect.BudgetState
@@ -47,6 +53,11 @@ structure State where
   proofSeen : ExprSet := {}
   /-- Proved valuation equalities `F = V`, shared by every atom of a scope. -/
   coordinates : Array (Expr × Expr × Expr) := #[]
+  /-- Polynomial views already computed, by source pointer, with the coordinates
+  they were computed against. A shared source subterm is viewed once, so the
+  walk follows the size of the source as a DAG, and equal subterms get the
+  same numerator and proof, keeping the output shared too. -/
+  arithmeticCache : Std.HashMap Sym.ExprPtr (Array Expr × Arithmetic) := {}
 
 abbrev ReifyM := StateRefT State (ExceptT Error MetaM)
 
@@ -111,20 +122,26 @@ def realNeg (a : Expr) : Expr :=
   let a : Q(ℝ) := a
   q(-$a)
 
-/-- A proof of `source * denominator = numerator`, with a positive natural denominator. -/
-structure Arithmetic where
-  numerator : Expr
-  denominator : Nat
-  proof : Expr
-
 private def bounded (numerator denominator : Nat) : ReifyM (Nat × Nat) := do
   charge .coefficientBits (max numerator denominator)
   return (numerator, denominator)
 
 /-- Bound scalar numerator and denominator sizes before normalization. The
 accepted scalar grammar is rational arithmetic and literal casts, not arbitrary
-closed functions that a simplifier might happen to evaluate. -/
-private partial def scalarSize (source : Expr) : ReifyM (Nat × Nat) := do
+closed functions that a simplifier might happen to evaluate.
+
+Normalization walks the scalar as an unshared tree, and a literal power such as
+`(t * t) ^ 0` resets the size bound, so a DAG-shaped scalar is not bounded by
+its sizes alone. The walk therefore also counts its visits and stops once they
+exceed the remaining `reflectedNodes` budget; it charges nothing, since the
+scalar is reflected as a single rational. -/
+private partial def scalarSize (source : Expr) : StateRefT Nat ReifyM (Nat × Nat) := do
+  let visits := (← get) + 1
+  set visits
+  let budget := (← (get : ReifyM State)).budget
+  let remaining := budget.remaining.reflectedNodes
+  if visits > remaining then
+    abort (.budget (budget.exhausted .reflectedNodes (remaining + 1)))
   let e := source.consumeMData
   if let some n := getRawNatValue? e then return ← bounded (n.log2 + 1) 1
   let args := e.getAppArgs
@@ -162,7 +179,7 @@ private partial def scalarSize (source : Expr) : ReifyM (Nat × Nat) := do
   abort (.unsupported source "expected rational literal arithmetic")
 
 private def scalar (e : Expr) : ReifyM (Rat × Arithmetic) := do
-  let _ ← scalarSize e
+  let _ ← (scalarSize e).run' 0
   let eQ : Q(ℝ) := e
   let result : Option (Rat × Expr) ← liftM <| observing? do
     let ⟨value, _, _, proof⟩ ← Mathlib.Meta.NormNum.deriveRat eQ (_inst := q(inferInstance))
@@ -177,9 +194,23 @@ private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
   mkDecideProof q(0 < $n)
 
+mutual
+
 /-- Recognize only polynomial operations and literal scalar casts. Unknown
-functions are rejected before ring reflection can hide them as opaque atoms. -/
+functions are rejected before ring reflection can hide them as opaque atoms.
+Results are cached by source pointer, so a DAG-shaped source is walked once
+per distinct subterm. The budget charges skipped on a cache hit are maxima
+(`exponent`, `coefficientBits`) that the first visit already recorded. -/
 partial def arithmetic (coords : Array Expr) (source : Expr) : ReifyM Arithmetic := do
+  let key : Sym.ExprPtr := { expr := source }
+  if let some (cs, r) := (← get).arithmeticCache[key]? then
+    if cs == coords then return r
+  let r ← arithmeticStep coords source
+  modify fun s => { s with arithmeticCache := s.arithmeticCache.insert key (coords, r) }
+  return r
+
+/-- One step of `arithmetic`, recursing through the cache. -/
+partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithmetic := do
   let e := source.consumeMData
   if e.isFVar then
     unless coords.contains e do
@@ -241,5 +272,7 @@ partial def arithmetic (coords : Array Expr) (source : Expr) : ReifyM Arithmetic
       abort (.unsupported source "scalar casts must contain literal coefficients")
     return (← scalar e).2
   abort (.unsupported source "unsupported polynomial expression")
+
+end
 
 end Hex.RealFormula.Reify

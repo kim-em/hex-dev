@@ -50,7 +50,7 @@ run_meta do
   let original := mkApp (mkConst ``reader) template.getAppArgs[3]!
   let calls ← IO.mkRef (#[] : Array Expr)
   let factsFor : Expr → ReifyM (Option Expr) := fun codec => do
-    charge .sourceNodes 19
+    charge .terms 19
     calls.modify (·.push codec)
     let context := codec.getAppArgs[codec.getAppNumArgs-2]!
     if ← withNewMCtxDepth <| withTransparency .reducible
@@ -75,13 +75,13 @@ run_meta do
     throwError "successful recursive quotation did not restore the mutated caller"
   unless quoted.usage.proofNodes == 30223 do
     throwError "recursive scalar accounting changed: {quoted.usage.proofNodes}"
-  unless (← calls.get).size == 2 && quoted.usage.sourceNodes == 38 do
+  unless (← calls.get).size == 2 && quoted.usage.terms == 38 do
     throwError "recursive quotation did not visit both selected predecessors exactly once"
   for (codec,expected) in (← calls.get).zip #[mkConst ``Upper.context,mkConst ``Data.native] do
     let context := codec.getAppArgs[codec.getAppNumArgs-2]!
     unless ← withNewMCtxDepth <| withTransparency .reducible (isDefEq context expected) do
       throwError "recursive quotation visited a different context or order"
-  logInfo m!"recursive scalar proofNodes={quoted.usage.proofNodes}; lookups=2; sourceNodes=38"
+  logInfo m!"recursive scalar proofNodes={quoted.usage.proofNodes}; lookups=2; terms=38"
   let declaration := Declaration.defnDecl {
     name := `Hex.RCF.RecursiveScalarQuote.restored,levelParams := [],
     type := ← inferType quoted.value,value := quoted.value,hints := .regular 0,safety := .safe}
@@ -152,8 +152,8 @@ run_meta do
   let .ok retryResult ← RootQuote.run original (ScalarQuote.decoderWith retryFacts base)
     | throwError "recursive scalar retry did not accept"
   unless (← retries.get) == 2 && (← calls.get).size == 3 &&
-      retryResult.usage.sourceNodes == 57 && retryResult.usage.proofNodes == 30929 do
-    throwError "recursive scalar retry changed: nodes={retryResult.usage.proofNodes}; retries={← retries.get}; lookups={(← calls.get).size}; source={retryResult.usage.sourceNodes}"
+      retryResult.usage.terms == 57 && retryResult.usage.proofNodes == 30929 do
+    throwError "recursive scalar retry changed: nodes={retryResult.usage.proofNodes}; retries={← retries.get}; lookups={(← calls.get).size}; source={retryResult.usage.terms}"
   logInfo m!"recursive variants: constant={constantResult.usage.proofNodes}; tagged={taggedResult.usage.proofNodes}; retry={retryResult.usage.proofNodes}"
   emit `Hex.RCF.RecursiveScalarQuote.retry_read original retryResult
   let leafCalls ← IO.mkRef (0 : Nat)

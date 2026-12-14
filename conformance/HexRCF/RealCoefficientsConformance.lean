@@ -230,8 +230,51 @@ run_meta do
   let exponential := q(Real.exp (@OfNat.ofNat ℝ 1 ⟨Real.pi⟩))
   unsupported q(∀ x : ℝ, x + $exponential = x)
 
+-- Repeated squaring shared as a DAG: 60 distinct products, an unshared tree
+-- of `2 ^ 61 - 1`. Source scans visit each distinct subterm once; rational
+-- normalization of the closed scalar, the closed coefficient's interpreted
+-- tree and the polynomial's reflected nodes decline.
 run_meta do
-  for dimension in [Hex.Reflect.BudgetDimension.sourceNodes, .proofNodes, .exponent] do
+  let mut c : Q(ℝ) := q((1 : ℝ) + 1)
+  for _ in [0:60] do
+    c := q($c * $c)
+  match ← Reify.prepare q(∀ x : ℝ, x + $c > 0) with
+  | .error (.budget b) | .error (.providerDeclined (.budgetExhausted b) _ _) =>
+    unless b.dimension == .reflectedNodes do throwError "closed DAG scalar: wrong dimension"
+  | .error e => throwError "closed DAG scalar: {e.toMessageData}"
+  | .ok _ => throwError "closed DAG scalar was not declined"
+  match ← ((Coefficients.interpret c (fun _ => pure none)).run
+      { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run with
+  | .error (.budget b) =>
+    unless b.dimension == .reflectedNodes do throwError "closed DAG: wrong dimension"
+  | _ => throwError "closed DAG coefficient was not declined on its reflected nodes"
+  -- Under a rational cast the DAG reaches scalar normalization, whose size
+  -- bound a zeroth power resets at every level, so only its visit count
+  -- stops the walk.
+  let mut r : Q(ℚ) := q((1 : ℚ) + 1)
+  for _ in [0:60] do
+    r := q(($r * $r) ^ 0)
+  match ← Reify.prepare q(∀ x : ℝ, x + (($r : ℚ) : ℝ) > 0) with
+  | .error (.budget b) | .error (.providerDeclined (.budgetExhausted b) _ _) =>
+    unless b.dimension == .reflectedNodes do
+      throwError "rational cast DAG: wrong dimension {b.dimension.describe}"
+  | .error e => throwError "rational cast DAG: {e.toMessageData}"
+  | .ok _ => throwError "rational cast DAG was not declined"
+  withLocalDeclD `x q(ℝ) fun x => do
+    let x : Q(ℝ) := x
+    let mut s : Q(ℝ) := q($x + Real.sqrt 2)
+    for _ in [0:60] do
+      s := q($s * $s)
+    let goal ← mkForallFVars #[x] q($s > 0)
+    match ← Reify.prepare goal with
+    | .error (.providerDeclined (.budgetExhausted b) _ _) =>
+      unless b.dimension == .reflectedNodes do throwError "open DAG: wrong dimension"
+    | .error (.budget b) =>
+      unless b.dimension == .reflectedNodes do throwError "open DAG: wrong dimension"
+    | _ => throwError "open DAG source was not declined on its reflected nodes"
+
+run_meta do
+  for dimension in [Hex.Reflect.BudgetDimension.reflectedNodes, .proofNodes, .exponent] do
     let result ← Reify.prepare q(∀ x : ℝ, x ^ 2 + Real.pi ^ 3 > 0)
       { ring := { budget := Hex.Reflect.Budget.default.set dimension 0 } }
     match result with
@@ -427,7 +470,7 @@ run_meta do
   for (source, dimension, limit) in #[
       (q((2 : ℝ) ^ (1 / 3 : ℝ)), Hex.Reflect.BudgetDimension.exponent, 2),
       (q(Real.sqrt 2), .exponent, 1), (q(Real.sqrt 2), .proofNodes, 0),
-      (q(Real.sqrt 2), .sourceNodes, 0)] do
+      (q(Real.sqrt 2), .coefficientBits, 0)] do
     let .error (.budget b) ← ((Coefficients.interpret source nonnegative).run
       { config := {}, budget := .ofBudget (Hex.Reflect.Budget.default.set dimension limit) }).run
       | throwError "coefficient interpretation ignored its budget"

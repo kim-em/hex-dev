@@ -310,7 +310,10 @@ def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
   commitIfNoEx <| goal.withContext do
     let target ← whnfR (← instantiateMVars (← goal.getType))
     if target.isAppOfArity ``Exists 2 then
-      if (← localReals).any fun x => target.containsFVar x.fvarId! then
+      -- `collectFVars` caches visited subterms; `containsFVar` would walk a
+      -- shared target as a tree once per local.
+      let mentioned := (collectFVars {} target).fvarSet
+      if (← localReals).any fun x => mentioned.contains x.fvarId! then
         throwError "nra: an existential goal may not mention real variables of the local context"
       proveExists goal target (budget := budget)
     else proveForall goal budget

@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoveringsTheory.Tactic
+meta import Lean.Elab.Term
 
 /-! Examples of the `nra` tactic. -/
 
@@ -83,6 +84,28 @@ example : ∃ x : ℝ, x ^ 5 - x - 1 = 0 := by nra
 -- root isolation.
 set_option maxHeartbeats 10000 in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by nra
+
+open Lean Meta Elab Term in
+/-- `∀ x : ℝ, 0 < s` where `s` squares `x * x + 1` repeatedly, sharing each
+square: `d` distinct products, an unshared tree of about `2 ^ d` of them. -/
+elab "dag_goal% " d:num : term => do
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let one ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
+    let mut s ← mkAppM ``HAdd.hAdd #[← mkAppM ``HMul.hMul #[x, x], one]
+    for _ in [0:d.getNat] do
+      s ← mkAppM ``HMul.hMul #[s, s]
+    let zero ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 0, none]
+    mkForallFVars #[x] (← mkAppM ``LT.lt #[zero, s])
+
+example : dag_goal% 2 := by nra
+
+-- Sixty nested squarings decline in the reifier as soon as its visits exceed the
+-- reflected-node budget, instead of walking the unshared tree.
+/--
+error: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+-/
+#guard_msgs in
+example : dag_goal% 60 := by nra
 
 public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
 

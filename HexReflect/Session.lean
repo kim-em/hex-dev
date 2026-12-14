@@ -112,20 +112,6 @@ def withOutcome (x : m α) : m (ProviderOutcome α) := do
 
 /-! # Atoms -/
 
-/-- A capped count of source syntax nodes. -/
-partial def sourceNodeCount (e : Expr) (cap : Nat) : Nat :=
-  go e 0
-where
-  go (e : Expr) (acc : Nat) : Nat :=
-    if acc ≥ cap then acc else
-    match e with
-    | .app f a => go a (go f (acc + 1))
-    | .lam _ t b _ | .forallE _ t b _ => go b (go t (acc + 1))
-    | .letE _ t v b _ => go b (go v (go t (acc + 1)))
-    | .mdata _ b => go b acc
-    | .proj _ _ b => go b (acc + 1)
-    | _ => acc + 1
-
 /-- Extend the set of distinct proof nodes, stopping at the total cap.
 A set reaching the cap may be truncated and must not be reused. -/
 def proofNodes (expressions : Array Expr) (cap : Nat) (seen : ExprSet := {}) : ExprSet :=
@@ -157,6 +143,34 @@ where
     | .mdata _ b | .proj _ _ b => visit b
     | _ => pure ()
 
+/-- Count one node visited by Lean's ring or semiring reifier. Those reifiers
+walk the source as an unshared tree and return tree-shaped syntax, so a
+DAG-shaped source (repeated squaring) can make the walk exponentially longer
+than the source. Every visited operation reads the classification record
+through `getCommRing` or `getCommSemiring`, and every atom is allocated
+through `mkVar`; both call this function. An operation whose instance check
+fails becomes an atom and is counted twice, and numerals are not counted, so a
+reified tree of `n` nodes takes at most `2 * n` visits. While a reification is
+running, the walk declines once its visits exceed twice the remaining
+`reflectedNodes` budget; the reified tree is then charged by its size.
+Outside a reification this does nothing. -/
+def visitNode : m Unit := do
+  let s ← getThe State
+  let some k := s.reifyVisits | return
+  let k := k + 1
+  let remaining := s.budget.remaining.reflectedNodes
+  if k ≤ 2 * remaining then
+    set { s with reifyVisits := some k }
+  else
+    declineWith (.budgetExhausted (s.budget.exhausted .reflectedNodes (remaining + 1)))
+
+/-- Run a reifier with its node visits counted against `reflectedNodes`. The
+counter is cleared however the reifier exits, including on a heartbeat or
+interrupt exception. -/
+def countingVisits [MonadFinally m] (x : m α) : m α := do
+  modifyThe State fun s => { s with reifyVisits := some 0 }
+  tryFinally x (modifyThe State fun s => { s with reifyVisits := none })
+
 /-- Intern a canonical atom in the growing environment, assigning consecutive
 identifiers. Repeated canonical atoms receive the same identifier. -/
 def mkAtom (e : Expr) : m Nat := do
@@ -186,7 +200,7 @@ def atoms : m (Array Expr) :=
   return (← getThe State).vars.atoms
 
 instance : MonadMkVar m where
-  mkVar := mkAtom
+  mkVar e := do visitNode; mkAtom e
 
 /-- Canonicalization through the lifted `SymM`. -/
 instance : MonadCanon m where
@@ -218,6 +232,7 @@ the reader. The record is read from, and written back to,
 `Lean.Meta.Sym.Arith.State`. -/
 instance : MonadCommRing (ReaderT Nat m) where
   getCommRing := do
+    (visitNode : m Unit)
     let id ← read
     let s ← (getArithState : SymM Arith.State)
     return s.rings[id]!
@@ -229,6 +244,7 @@ instance : MonadCommRing (ReaderT Nat m) where
 by the reader. -/
 instance : MonadCommSemiring (ReaderT Nat m) where
   getCommSemiring := do
+    (visitNode : m Unit)
     let id ← read
     let s ← (getArithState : SymM Arith.State)
     return s.semirings[id]!
@@ -246,15 +262,13 @@ def ringOf (r : ReifiedRing) : m Arith.CommRing := do
 
 /-! # Entry points -/
 
-/-- Instantiate, check for metavariables, charge the source budget, and
-canonicalize a source expression and its carrier. The source budget is
-charged from a bounded traversal before canonicalization, so an oversized
-input declines before any canonicalization work. -/
+/-- Instantiate, check for metavariables, and canonicalize a source expression
+and its carrier. Every step here caches by pointer, so its cost follows the
+size of the source as a DAG; the reifier's own walk is bounded by
+`reflectedNodes` (see `visitNode`). -/
 def prepare (input : Expr) : m (Expr × Expr) := do
   let e ← (instantiateMVarsS input : SymM Expr)
   if e.hasMVar then declineWith (.unresolvedMetavariable e)
-  let limit := (← getThe State).budget.remaining.sourceNodes
-  charge .sourceNodes (sourceNodeCount e (limit + 1))
   let carrier ← (inferType e : MetaM Expr)
   let carrier ← (instantiateMVarsS carrier : SymM Expr)
   if carrier.hasMVar then declineWith (.unresolvedMetavariable carrier)
@@ -296,7 +310,7 @@ private def describeClassification : ClassifyResult → String
 
 /-- Reify one commutative-ring input, allocating atoms in the growing
 environment. -/
-def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcome do
+def reifyCommRing [MonadFinally m] (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcome do
   let (e, carrier) ← prepare input
   match ← classifyFresh carrier with
   | .commRing id =>
@@ -309,10 +323,11 @@ def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcom
       instances := #[ring.commRingInst, ring.ringInst, ring.semiringInst] }
     if let some r := (← getThe State).views.ring.find? (·.key.agrees key) then
       return r
-    let some re ← (reifyRing? e (skipVar := false) : ReaderT Nat m (Option RingExpr)).run id
+    let some re ← countingVisits
+        ((reifyRing? e (skipVar := false) : ReaderT Nat m (Option RingExpr)).run id)
       | failWith (.internal "ring reifier returned nothing with atoms enabled")
     charge .exponent (RingExpr.maxExponent re)
-    charge .reflectedNodes (RingExpr.size re)
+    charge .reflectedNodes (RingExpr.sizeUpTo (← getThe State).budget.remaining.reflectedNodes.succ re)
     let r : ReifiedRing := {
       key := key
       source := e
@@ -327,7 +342,7 @@ def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcom
 
 /-- Reify one commutative-semiring input, allocating atoms in the growing
 environment. -/
-def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := withOutcome do
+def reifyCommSemiring [MonadFinally m] (input : Expr) : m (ProviderOutcome ReifiedSemiring) := withOutcome do
   let (e, carrier) ← prepare input
   match ← classifyFresh carrier with
   | .commSemiring id =>
@@ -342,11 +357,12 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
       return r
     -- The pinned semiring reifier returns `none` for a top-level power with a
     -- symbolic exponent; that whole application is one atom.
-    let re ← match ← (reifySemiring? e : ReaderT Nat m (Option SemiringExpr)).run id with
+    let re ← match ← countingVisits
+        ((reifySemiring? e : ReaderT Nat m (Option SemiringExpr)).run id) with
       | some re => pure re
       | none => pure (.var (← mkAtom e))
     charge .exponent (RingExpr.maxExponent re)
-    charge .reflectedNodes (RingExpr.size re)
+    charge .reflectedNodes (RingExpr.sizeUpTo (← getThe State).budget.remaining.reflectedNodes.succ re)
     let r : ReifiedSemiring := { key := key, source := e, carrier := carrier, semiringId := id, expr := re }
     modifyThe State fun s => { s with views := { s.views with semiring := s.views.semiring.push r } }
     return r

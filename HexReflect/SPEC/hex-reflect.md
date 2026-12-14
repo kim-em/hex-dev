@@ -435,7 +435,7 @@ types of information:
 
 ```lean
 structure Budget where
-  sourceNodes atoms reflectedNodes exponent terms coefficientBits proofNodes : Nat
+  atoms reflectedNodes exponent terms coefficientBits proofNodes : Nat
 
 structure Condition where
   proposition : Lean.Expr
@@ -533,12 +533,26 @@ Every successful or declined expensive request reports its consumed budget.
 
 The common budget has independently bounded dimensions for:
 
-- source syntax nodes and batch entries;
 - atoms in the growing environment;
 - reflected nodes and literal exponent size;
 - converted monomials and polynomial terms;
 - coefficient size;
 - proof-reconstruction nodes and quoted expression size.
+
+There is no budget on the size of the source expression. Every walk of a
+source expression caches by pointer (or by structural hash where a step
+rebuilds its operands), so its cost follows the size of the source as a DAG,
+not of its unshared tree; a tree count would charge every type and instance
+argument at every operation. Lean's ring and semiring reifiers are the
+exception: they walk the source as a tree and return tree-shaped reflected
+syntax, so a DAG-shaped source such as repeated squaring has an exponentially
+larger walk. Every node they visit reads the classification record through the
+session's `getCommRing` or `getCommSemiring`, or allocates an atom through
+`mkVar`; both count the visit. An operation whose instance check fails is
+counted again as an atom, so a reflected tree of `n` nodes takes at most `2n`
+visits, and the reification declines as soon as the count exceeds twice the
+remaining `reflectedNodes` budget. A declined reification charges nothing. A
+successful one charges the size of its reflected syntax.
 
 Consumers may extend it with dimensions such as matrix size, factor-search
 effort, or case splits. Nested operations debit the caller's budget rather than
@@ -686,6 +700,9 @@ An implementation is accepted only when all of the following hold:
 - conditional-result tests preserve order and deduplicate by provenance;
 - budget exhaustion is a decline with exact usage, and malformed evidence is a
   failure;
+- a DAG-shaped source (repeated squaring, 60 deep) declines on
+  `reflectedNodes` after visiting at most twice the budget, not its unshared
+  tree;
 - importing a provider changes provider selection only, never the
   `Sym.Arith` view;
 - source imports show immediate Hex dependencies only on `HexMvPoly` and
