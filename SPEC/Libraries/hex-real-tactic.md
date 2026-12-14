@@ -51,7 +51,8 @@ remain available as the entry points of their methods.
   passed to the entry point `Hex.Coverings.Tactic.nra goal budget`. The
   default 2,000 is the coverings default.
 - `(purify := false)` turns off purification and the closed-goal rule
-  (§ Purification).
+  (§ Purification); `(separate := false)` keeps the closed-goal rule but
+  turns off its rational separation.
 - `[h₁, …]` are the hypotheses handed to `virtual_subst`, which uses only
   the hypotheses it is given. Without them it first receives the hypotheses
   that `nra` and `cad` use on their own: those of the local context that
@@ -196,6 +197,31 @@ was replaced.
 A goal without real variables, such as `√2 < 1.4143` or `3 < π`, is given
 to the univariate method as `∀ _x : ℝ, G`, which is equivalent, so that its
 coefficient handlers can decide it.
+
+The univariate method reads each maximal closed subterm as one coordinate
+and decides a comparison of two coordinates in a common field, whose degree
+is the product of theirs: `√2 + √3 < √10` needs degree 8 and does not finish
+in minutes. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
+`a ≠ b` is therefore first separated by a rational (`HexRealTactic/Separate.lean`).
+Both sides are estimated in floating point. When the gap is above a
+relative threshold of `10⁻⁹`, `q` is a decimal with few digits in its middle
+half, chosen from the rounded endpoints,
+and the method proves `a < q` and `q < b`, one coordinate each; `lt_trans`
+gives the comparison. The estimate only chooses `q`. If either half fails,
+the comparison itself goes to the method, so nothing is declined. When the
+estimates order the sides the other way and the method proves `b < a`, the
+goal is reported false with that proposition (`rcf: the closed comparison
+is false: it proves …`), after checking that it refutes the goal, so a
+comparison under another order instance on `ℝ` is not refuted. Like the
+method's other false verdicts it does not read the hypotheses. With no
+hints and no propositional hypothesis dispatch stops there. Otherwise the
+other methods run, and with propositional hypotheses the verdict is reported
+as `could not decide`. A comparison with a rational literal side already has
+one coordinate and is not separated. The floating-point
+estimates carry no error bound, so a divisor near zero or a non-finite value
+skips separation, and a wrong estimate only makes a half fail. When
+separation was tried, the comparison itself runs with a fresh heartbeat
+allowance.
 
 ## Dispatch order
 
@@ -348,6 +374,7 @@ they import the adapter. The tests cover:
 - purification: division, inverse, square root, absolute value, `max`,
   `min`, literal real exponents, opaque terms and casts, nested terms,
   the leading block, hints, and a true goal whose purified form is false;
-- closed goals under a dummy quantifier, in the conformance file;
+- closed goals under a dummy quantifier and rational separation, in the
+  conformance file;
 - the method tactics on their own;
 - the axioms of proved theorems.

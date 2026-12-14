@@ -52,6 +52,15 @@ cad: not applicable: the goal is not polynomial: it contains Real.pi -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf (purify := false)
 
+-- Closed comparisons are separated by a rational: `π < 3.15 < √10`, and the false
+-- `√2 + √3 < π` through `π < 3.143 < √2 + √3`.
+example : Real.pi < √10 := by rcf
+
+/-- error: rcf: the goal is false, so no other method was tried.
+rcf: failed: rcf: the closed comparison is false: it proves Real.pi < √2 + √3 -/
+#guard_msgs in
+example : √2 + √3 < Real.pi := by rcf
+
 /-- info: 'Hex.RealTactic.Pi.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms quadratic
