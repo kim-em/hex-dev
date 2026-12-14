@@ -54,11 +54,15 @@ def shiftedEstimate (i : Fin (n + 1)) (point : Fin n → Int)
     (target : MvPoly (n + 1) Int cmp) : Nat :=
   max 1 (2 * coeffOneNorm (MvHensel.shift i point target))
 
-/-- A positive exponent whose power is above twice the heuristic estimate for
-every bundled prime (`p ≥ 2`).  Using the base-two logarithm is conservative
-for larger primes and avoids a value-sized linear loop. -/
-def startingExponent (estimate : Nat) : Nat :=
-  (2 * estimate).log2 + 1
+/-- The least positive `k` with `p ^ k` above twice the heuristic estimate,
+for a prime `p ≥ 2`. The search runs at most `log₂ (2 · estimate) + 1`
+steps, the exponent that base two would need. -/
+def startingExponent (p estimate : Nat) : Nat :=
+  go ((2 * estimate).log2 + 1) 1 p
+where
+  go : Nat → Nat → Nat → Nat
+    | 0, k, _ => k
+    | fuel + 1, k, power => if 2 * estimate < power then k else go fuel (k + 1) (power * p)
 
 /-- Exponents tried after reconstruction failures. -/
 def exponentSchedule (initial doublings : Nat) : List Nat :=
@@ -91,19 +95,20 @@ def inputAtPrime (i : Fin (n + 1)) (target : MvPoly (n + 1) Int cmp)
         | none => .ok inp
         | some failure => .error (.invalid failure)
 
-/-- Try the supplied primes in order and retain the first fully valid input. -/
+/-- Try the supplied primes in order and retain the first fully valid input,
+each at the starting exponent for its own prime. -/
 def inputFromPrimes (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
-    (exponent : Nat) : List ZMod64.Prime →
+    (estimate : Nat) : List ZMod64.Prime →
       Except InputSearchReject (MvHensel.Input n cmp cmp')
   | [] => .error .primesExhausted
   | prime :: primes =>
-      match inputAtPrime i target probe prime exponent with
+      match inputAtPrime i target probe prime (startingExponent prime.m estimate) with
       | .ok inp => .ok inp
       | .error .primeDividesLeading =>
-          inputFromPrimes i target probe exponent primes
+          inputFromPrimes i target probe estimate primes
       | .error .notCoprime =>
-          inputFromPrimes i target probe exponent primes
+          inputFromPrimes i target probe estimate primes
       | .error (.invalid failure) => .error (.invalid failure)
 
 /-- Small-prime-first bundled supply used by the EEZ route. -/
@@ -115,7 +120,6 @@ def inputForProbe? (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp') :
     Except InputSearchReject (MvHensel.Input n cmp cmp') :=
   let estimate := shiftedEstimate i probe.point target
-  inputFromPrimes i target probe (startingExponent estimate)
-    (factorPrimes cfg.primeFuel)
+  inputFromPrimes i target probe estimate (factorPrimes cfg.primeFuel)
 
 end Hex.MvFactor

@@ -66,7 +66,10 @@ private def malformed : Probe 1 Mono.lex Mono.lex :=
       | _ => false
 
 #guard exponentSchedule 3 3 == [3, 6, 12, 24]
-#guard startingExponent 20 = 6
+#guard startingExponent 2 20 = 6
+#guard startingExponent 3 20 = 4
+#guard startingExponent 101 20 = 1
+#guard startingExponent 101 51 = 2
 #guard (factorPrimes 5).map (fun prime => prime.m) == [2, 3, 5, 7, 11]
 
 end Hex.MvFactor
