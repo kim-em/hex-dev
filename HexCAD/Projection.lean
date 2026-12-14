@@ -156,13 +156,15 @@ def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) := do
 /-- Primitivity of `f` in `x_k`, certified one base variable at a time as the certificate
 checker does (`Hex.CAD.Cert.primIn`): for each `x_j` with `j < k`, some nonzero coefficient is
 free of `x_j`, or two have a nonzero resultant in `x_j`. Certified McCallum and Lazard levels
-require it. -/
-def primCert (k : Nat) (f : Poly N) : Bool :=
+require it. With `maxDegree = some d`, a coefficient of degree above `d` in `x_j` is refused
+before any resultant is computed, as the checker's replay bound does. -/
+def primCert (k : Nat) (f : Poly N) (maxDegree : Option Nat := none) : Bool :=
   let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
   (List.range k).all fun j =>
-    cs.any (Poly.degIn j · == 0) ||
+    (maxDegree.all fun d => cs.all (Poly.degIn j · ≤ d)) &&
+    (cs.any (Poly.degIn j · == 0) ||
     cs.zipIdx.any fun (c, i) => (cs.drop (i + 1)).any fun c' =>
-      Poly.psc (Poly.toDense j c) (Poly.toDense j c') (Poly.degIn j c) (Poly.degIn j c') 0 != 0
+      Poly.psc (Poly.toDense j c) (Poly.toDense j c') (Poly.degIn j c) (Poly.degIn j c') 0 != 0)
 
 /-- The projection set of `ps` under `op`. Under McCallum's or Lazard's
 operator it is `none` when a level is not a squarefree basis; Collins'
@@ -184,7 +186,7 @@ def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
       guard (fam.all fun f => (Poly.coeffsIn k f).size ≤ d + 1)
     if k = 0 then break
     if fam.isEmpty then continue
-    if certified && op != .collins then guard (fam.all (primCert k))
+    if certified && op != .collins then guard (fam.all (primCert k · maxDegree))
     let proj ← match op with
       | .collins => some (project k fam)
       | .mcCallum => (mcCallumRaw k fam).map factorSet

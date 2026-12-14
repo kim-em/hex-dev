@@ -225,15 +225,16 @@ def swapK (i j : Nat) (f : KPoly) : KPoly :=
 /-- Primitivity in coordinate `x_j` of a member whose nonzero coefficients in its main variable
 are `cs`, kernel lists in `k` variables: read in `x_j` (moved last, then viewed as in `views`),
 some coefficient has degree zero, or two have a nonzero resultant. Either way no common divisor
-of the coefficients has positive degree in `x_j`. -/
+of the coefficients has positive degree in `x_j`. Coefficients above the replay bound in `x_j`
+are refused before any dense view is built. -/
 def primIn (k j : Nat) (cs : List KPoly) : Bool :=
   let vs := views (k - 1) (cs.map (swapK j (k - 1)))
-  vs.any (·.natDegree == 0) ||
-  (vs.all fun v => 2 * v.natDegree ≤ replayDetSize) &&
+  (cs.all fun q => 2 * degIn j q ≤ replayDetSize) &&
+  (vs.any (·.natDegree == 0) ||
   vs.zipIdx.any fun (v, i) => (vs.drop (i + 1)).any fun w =>
     !(MvPoly.Kernel.toList
       (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare v.natDegree w.natDegree 0 v
-        w)).isEmpty
+        w)).isEmpty)
 
 /-- The resultant arguments of McCallum's projection of the views `vs`: `(f, f′)` for each
 member of degree at least two, and each pair `(f, g)` in list order. -/

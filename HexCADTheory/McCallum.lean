@@ -329,7 +329,7 @@ theorem degreeOf_eq_zero_of_primIn {f : KPoly} {r : MvPolynomial (Fin k) ℝ} (h
   unfold Hex.CAD.Cert.primIn at hp
   simp only [Nat.add_sub_cancel, views_eq, List.map_map, Bool.or_eq_true, List.any_eq_true,
     List.mem_map, Function.comp_apply, beq_iff_eq, Bool.and_eq_true] at hp
-  rcases hp with ⟨v, ⟨q, hq, rfl⟩, hv⟩ | ⟨-, ⟨v, i⟩, hvi, w, hw, hres⟩
+  rcases hp with ⟨-, ⟨v, ⟨q, hq, rfl⟩, hv⟩ | ⟨⟨v, i⟩, hvi, w, hw, hres⟩⟩
   · -- a coefficient free of `x_j`
     obtain ⟨har, hne, -⟩ := mem_coeffLists hq
     have hdeg : (kpoly (k' + 1) q).degreeOf j = 0 := by
@@ -471,8 +471,8 @@ theorem McSpec.isPrimitive (hs : McSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
   isPrimitive_of_primIn (hs.basis f hf).1 (hs.basis f hf).2
 
 /-- **No nullification on the base.** Every coefficient is a projection member, so it has
-constant order, hence constant sign, on `S`: a member whose fibre is nonzero at one point of
-`S` is nonzero at every point. -/
+constant order on `S`, so it vanishes at every point of `S` or at none: a member whose fibre
+is nonzero at one point of `S` is nonzero at every point. -/
 theorem McSpec.map_eval_ne_zero (hs : McSpec k fam qs)
     (hord : ∀ q ∈ qs, OrderConst S (kpoly k q)) {f : KPoly} (hf : f ∈ fam) {x₀ : Fin k → ℝ}
     (hx₀ : x₀ ∈ S) (h₀ : (rmember k f).map (MvPolynomial.eval x₀) ≠ 0) {x : Fin k → ℝ}
