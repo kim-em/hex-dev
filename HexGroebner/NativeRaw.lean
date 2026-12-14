@@ -10,9 +10,9 @@ public import HexGroebner.Monomial
 
 public section
 
-/-! Interchange terms, and their bounded native decoding from a packed support
-and coefficient buffer. The native carrier `HexGroebnerRawNative` links
-`ffi/raw_decode.c`. -/
+/-! Interchange terms, their bounded native decoding from a packed support
+and coefficient buffer, and their numeric JSON encoding. The native carrier
+`HexGroebnerRawNative` links `ffi/raw_decode.c`. -/
 
 namespace Hex.Groebner
 
@@ -49,6 +49,35 @@ def decode (field : PrimeField) (table : @& MonomialTable) (support coefficients
     some ((Array.range (support.size / 4)).map fun i =>
       ⟨table.exponentsAt (Packed.read .u32 support i).toNat, Packed.read field.width coefficients i⟩)
   else none
+
+/-- Decimal digits of `n`, most significant first, appended to `out`. -/
+@[expose] def pushNat (out : ByteArray) (n : Nat) : ByteArray :=
+  if h : n < 10 then out.push (48 + n).toUInt8 else (pushNat out (n / 10)).push (48 + n % 10).toUInt8
+termination_by n
+decreasing_by omega
+
+/-- `out` followed by the numeric interchange basis `[[[[e,…,e],c],…],…]`: JSON
+with only ASCII punctuation and decimal naturals, without whitespace. The
+native provider sizes the result in one pass and writes each byte once. -/
+@[expose, extern "lean_hex_groebner_encode_raw"]
+def encode (out : ByteArray) (polynomials : @& Array RawPolynomial) : ByteArray := Id.run do
+  let mut out := out.push '['.toUInt8
+  for i in [:polynomials.size] do
+    if i != 0 then out := out.push ','.toUInt8
+    out := out.push '['.toUInt8
+    let polynomial := polynomials[i]!
+    for j in [:polynomial.size] do
+      if j != 0 then out := out.push ','.toUInt8
+      out := (out.push '['.toUInt8).push '['.toUInt8
+      let term := polynomial[j]!
+      for k in [:term.exponents.size] do
+        if k != 0 then out := out.push ','.toUInt8
+        out := pushNat out term.exponents[k]!
+      out := (out.push ']'.toUInt8).push ','.toUInt8
+      out := pushNat out term.coefficient.toNat
+      out := out.push ']'.toUInt8
+    out := out.push ']'.toUInt8
+  return out.push ']'.toUInt8
 
 end Native.Raw
 end Hex.Groebner
