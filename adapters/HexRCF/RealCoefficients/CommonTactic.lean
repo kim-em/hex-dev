@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public meta import HexRCF.RealCoefficients.AlgebraicRoot
+public meta import Lean.Meta.Sym.ExprPtr
 public meta import HexRCF.RealCoefficients.Tactic
 public meta import HexRCF.RealCoefficients.SquareRoot
 public meta import HexRCF.RealCoefficients.RationalRoot
@@ -189,24 +190,32 @@ private meta def normalizedArgs? (argument : Expr) :
       (·.isAppOfArity ``AlgebraicNumber.ofNormalized 8) | return none
   return some (algebraic.getAppArgs, realArgs[1]!)
 
+/-- Whether `source` mentions a root or real power, walking applications,
+binder types and bodies, `let` parts and projections. Binder bodies are not
+instantiated, so their loose bound variables stay in place. Answers are cached
+by pointer, so the walk follows the term's DAG size. -/
 private partial def hasRoot (source : Expr) : MetaM Bool := do
-  let e := source.consumeMData
-  if RationalRoot.isNotation e || e.isAppOfArity ``RealAlgebraicNumber.toReal 1 then
-    return true
-  if ← RationalRoot.isRealPower e then return true
-  match e with
-  | .app fn arg =>
-      if ← hasRoot fn then return true
-      hasRoot arg
-  | .forallE _ type body _ | .lam _ type body _ =>
-      if ← hasRoot type then return true
-      hasRoot body
-  | .letE _ type value body _ =>
-      if ← hasRoot type then return true
-      if ← hasRoot value then return true
-      hasRoot body
-  | .proj _ _ body => hasRoot body
-  | _ => return false
+  let rec visit (source : Expr) : StateRefT (Std.HashMap Sym.ExprPtr Bool) MetaM Bool := do
+    if let some found := (← get)[({ expr := source } : Sym.ExprPtr)]? then return found
+    let found ← do
+      let e := source.consumeMData
+      if RationalRoot.isNotation e || e.isAppOfArity ``RealAlgebraicNumber.toReal 1 then
+        pure true
+      else if ← RationalRoot.isRealPower e then pure true
+      else match e with
+        | .app fn arg =>
+            if ← visit fn then pure true else visit arg
+        | .forallE _ type body _ | .lam _ type body _ =>
+            if ← visit type then pure true else visit body
+        | .letE _ type value body _ =>
+            if ← visit type then pure true
+            else if ← visit value then pure true
+            else visit body
+        | .proj _ _ body => visit body
+        | _ => pure false
+    modify (·.insert { expr := source } found)
+    return found
+  (visit source).run' {}
 
 private meta def candidate (target : Expr) : MetaM Bool := do
   -- Local aliases are resolved by the shared frontend, with their proofs.

@@ -1161,26 +1161,66 @@ and the support has stabilised, but it does not prove that either happens.
 Route 3 is therefore specified without a completeness theorem, which is
 consistent with its being one of the unverified producers.
 
-### Future extension: Zippel's sparse interpolation
+### Zippel's sparse interpolation
 
-Learn the skeleton (which monomials appear in each coefficient of the
-gcd) from one dense image, then determine the coefficients at later
-points by solving transposed Vandermonde systems at powers of a random
-point, which costs `O(t²)` for `t` terms rather than `O(t³)`.
+`Zippel.lean` holds Zippel's sparse interpolation over a word-sized prime
+field `F_p`. It is the core of a sparse modular route and is not yet part
+of the dispatch.
 
-One image does not reliably learn the skeleton, and a usable sparse gcd
-needs more than the sketch above: a term bound or an early-termination
-criterion, diversification so that distinct terms are distinguishable,
-a field large enough (or an extension) for the random points, collision
-handling, and a normalisation strategy for the nonmonic case. Huang and
-Gao set out a modern version with those pieces at
-[arXiv:2207.13874](https://arxiv.org/abs/2207.13874).
+The interpolated polynomial `H` is seen only through an *image oracle*:
+given values `a` for the `n` variables other than the main one, it returns
+the coefficients of `H(a)` in the main variable, or `none` at a bad
+point. `gcdImage?` is the oracle for a gcd. From the coefficients of `f`
+and `h` in the main variable and a polynomial `γ` in the other variables,
+it returns the univariate gcd of `f(a)` and `h(a)`, scaled so that its
+leading coefficient is `γ(a)`. It returns `none` when a leading
+coefficient of `f` or `h`, or `γ(a)`, vanishes. When `lc(gcd(f, h))`
+divides `γ`, every image of the true degree is an image of the one
+polynomial `γ · gcd(f, h) / lc(gcd(f, h))`. That is the same
+normalisation Brown uses, and it removes the scaling ambiguity of the
+nonmonic case.
 
-The paragraph above is a research direction, not an implementable route
-contract. Zippel is therefore outside the core dispatch and milestones.
-Adding it requires a separate SPEC amendment that fixes the term bound or
-early-termination theorem, diversification, field-size policy, collision
-handling, and restart semantics before assigning it performance claims.
+`interpolateAll?` adds the variables one at a time, each with a supplied
+degree bound `B_j`, so no early-termination criterion is involved:
+
+- The image at a random anchor point fixes the degree in the main
+  variable and the first *skeleton*: for each main-variable degree, the
+  monomials found so far with their coefficients at the anchor.
+- To add variable `j`, it draws a random point `θ` for the variables
+  already added and `B_j` random values `β` for `x_j`, which together
+  with the anchor's value must be distinct. For each `β` it takes the
+  images at the powers `θ^1, …, θ^(T+1)`, where `T` is the size of the
+  largest skeleton block, with `x_j = β` and the remaining variables at
+  the anchor. Starting at the first power keeps every image away from the
+  point whose powered coordinates are all `1`, where `γ` or a leading
+  coefficient may vanish identically. The coefficients of each
+  main-variable degree then solve a transposed Vandermonde system whose
+  nodes `kᵢ` are that block's monomials evaluated at `θ`, in the unknowns
+  `cᵢ kᵢ`. `vandermondeSolve?` solves it in `O(t²)` for `t` unknowns, by
+  one division of `∏ (z - kᵢ)` by each linear factor. Dense interpolation
+  in `x_j` through the anchor value and the `B_j` values `β` then extends
+  the skeleton.
+- *Checks and collisions.* Every block has at least one image beyond its
+  unknowns, and each solve is checked against all of them. A skeleton
+  that missed a monomial is therefore usually caught at the next
+  variable, though not always: the missing terms can agree with the
+  skeleton at the sampled powers, and a variable with bound `0` adds no
+  check. Two monomials with equal values at `θ`, repeated interpolation
+  values, an image of the wrong size, or a bad point abandons the attempt
+  with `none`. Collisions are rare at a word-sized prime when the
+  exponent differences share no large factor with `p - 1`; they are not
+  bounded here, and the core is meant only for primes near `2^31`.
+  Diversification is unnecessary because a fresh `θ` is drawn for every
+  variable.
+
+`solveSkeleton?` reuses a complete support: one set of power images in all
+variables at once gives every coefficient, which is the step a later prime
+needs once one prime has found the support. `assemble` turns a skeleton
+back into a polynomial with the main variable first.
+
+Nothing here is trusted. A polynomial assembled from these images can
+reach a caller only as a candidate that `checkedCandidate?` and `checkGcd`
+accept or reject, like Brown's.
 
 The random point is an explicit argument rather than a monad, following
 the pattern [hex-finite-field](../../SPEC/Libraries/hex-finite-field.md) sets under
@@ -1226,10 +1266,11 @@ the architecture.
 
 ### Routes not specified here
 
-Neither Zippel interpolation nor sparse Hensel lifting is specified as a
-core route. Until one receives its own complete amendment, the performance
-claim against FLINT is "competitive on the dense and coprime families",
-not "approaching FLINT in general", and the benchmark section says so.
+Sparse Hensel lifting is not specified as a route. Zippel's interpolation
+core is specified above but is not yet in the dispatch. Until a sparse
+route is, the performance claim against FLINT is "competitive on the
+dense and coprime families", not "approaching FLINT in general", and the
+benchmark section says so.
 
 ## Squarefree decomposition
 
@@ -1877,6 +1918,7 @@ HexMvGcd/
   Fast.lean         -- routes 0 and 1, tryCoprimeCert?
   Heu.lean          -- route 2, the Kronecker substitution and its budget
   Brown.lean        -- route 3
+  Zippel.lean       -- sparse interpolation over a prime field
   Gcd.lean          -- config/backends, dispatch, public API, GcdOps instance
   Squarefree.lean   -- Yun, the content recursion, radical, isSquarefree
   Squarefree/Int.lean -- intSqfDecomp, the integer form equal to sqfDecomp
@@ -1941,13 +1983,11 @@ decomposition. It is between verification and fast routes:
 - **Whether `cancel` needs a reduced kernel closure.** Checking only the
   cofactor identities in the kernel shrinks the proof term. Whether it
   matters depends on certificate sizes in practice.
-- **Which sparse algorithm merits a later amendment.** Zippel and sparse
-  Hensel lifting have different prerequisites and failure policies. The
-  sparse stress benchmarks measure the gap, but this SPEC intentionally
-  does not choose an underspecified route.
-  [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) has the same open question about its
-  own dense diophantine recursion, and the two should be decided
-  together: one sparse interpolation layer could serve both.
+- **Whether the sparse interpolation layer serves hex-mv-hensel too.**
+  This SPEC chooses Zippel's interpolation for the sparse gcd.
+  [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) has an open question about its own
+  dense diophantine recursion, and the same interpolation core could
+  serve it.
 - **Sparse exponent vectors.** hex-mv-poly leaves open whether a large
   arity with few active variables wants a sparse `Mono`. The sparse gcd
   family here, at 12 variables, is one of the two measurements that would

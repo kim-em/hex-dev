@@ -69,16 +69,47 @@ private def endpointSample (scale : Rat) : Option (List (Option Int) × List Int
     { context := 7, head, lower := .finite 1, upper := .finite 2, indices := [], signs := [] }
   let context := Context.adjoin descriptor (fun q => q.den == 1)
   let queries := [x, -x, x - DensePoly.C 1, DensePoly.C 2 - x,
-    x - DensePoly.C 2, DensePoly.C 1 - x, x - DensePoly.C (3 / 2), head]
+    x - DensePoly.C 2, DensePoly.C 1 - x, x - DensePoly.C (3 / 2),
+    DensePoly.C (3 / 2) - x, x - DensePoly.C (4 / 3), DensePoly.C (4 / 3) - x, head]
   return (queries.map context.intervalSign?, queries.map context.signPoly,
     queries.all (fun p => context.signPoly p == context.signQuery (context.queryPoly p)))
 
 #guard endpointSample 1 == some
-  ([some 1, some (-1), some 1, some 1, some (-1), some (-1), none, none],
-    [1, -1, 1, 1, -1, -1, -1, 0], true)
+  ([some 1, some (-1), some 1, some 1, some (-1), some (-1), some (-1),
+      some 1, some 1, some (-1), none],
+    [1, -1, 1, 1, -1, -1, -1, 1, 1, -1, 0], true)
 #guard endpointSample (-3) == some
-  ([some 1, some (-1), some 1, some 1, some (-1), some (-1), none, none],
-    [1, -1, 1, 1, -1, -1, -1, 0], true)
+  ([some 1, some (-1), some 1, some 1, some (-1), some (-1), some (-1),
+      some 1, some 1, some (-1), none],
+    [1, -1, 1, 1, -1, -1, -1, 1, 1, -1, 0], true)
+
+/-- A crossing linear query in a count-one interval is decided by the defining
+polynomial's sign at the query's root, including a root at that point, a
+defining polynomial with roots outside the interval and a negative leading
+coefficient. A many-root interval keeps the producer. -/
+private def rootSideSample (head : DensePoly Rat) (lower upper : Rat) (p : DensePoly Rat) :
+    Option (Option Int × Int × Bool) := do
+  let descriptor ← SignDet.Descriptor.validate (Sturm.orderSign (E := Rat)) (7 : Nat)
+    { context := 7, head, lower := .finite lower, upper := .finite upper,
+      indices := [], signs := [] }
+  let context := Context.adjoin descriptor (fun q => q.den == 1)
+  return (context.intervalSign? p, context.signPoly p,
+    context.signPoly p == context.signQuery (context.queryPoly p))
+
+private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]
+
+#guard rootSideSample (x * x - DensePoly.C (9 / 4)) 1 2 (x - DensePoly.C (3 / 2)) ==
+  some (some 0, 0, true)
+#guard rootSideSample ((x * x - DensePoly.C 2) * (x - DensePoly.C 5)) 1 2
+  (x - DensePoly.C (3 / 2)) == some (some (-1), -1, true)
+#guard rootSideSample ((x * x - DensePoly.C 2) * (x - DensePoly.C 5)) 1 2
+  (DensePoly.C 4 - DensePoly.C 3 * x) == some (some (-1), -1, true)
+#guard rootSideSample (DensePoly.C (-1) * (x * x - DensePoly.C 2)) 1 2
+  (x - DensePoly.C (7 / 5)) == some (some 1, 1, true)
+#guard rootSideSample (x * x * x - DensePoly.C 2) 1 2 (x - DensePoly.C (5 / 4)) ==
+  some (some 1, 1, true)
+#guard rootSideSample (x * x * x - DensePoly.C 2) 1 2 (x - DensePoly.C (13 / 10)) ==
+  some (some (-1), -1, true)
 
 /-- A Thom-selected root in a two-root interval retains the BKR fallback. -/
 private def manySample (chosen : Int) : Option (Bool × Int × Bool) := do

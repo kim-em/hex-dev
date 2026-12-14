@@ -8,6 +8,7 @@ module
 public import HexOrderedFnTheory.Oracle
 public import Mathlib.Analysis.Real.Sqrt
 public meta import Lean
+public meta import Lean.Meta.Sym.ExprPtr
 public meta import HexRCF.Reify
 public meta import HexReflect.Budget
 
@@ -171,31 +172,45 @@ private def exactLiteral (value : Expr) : MetaM Bool := do
   return value.num.natAbs.log2 + 1 + value.den.log2 + 1 ≤
     (Hex.Reflect.Budget.default).coefficientBits
 
-/-- Whether `e` is syntax the exact algebraic handlers parse themselves. -/
-partial def exactSyntax (e : Expr) : MetaM Bool := do
-  let e := e.consumeMData
+/-- Pointer-keyed answers of `exactSyntax` within one query. -/
+private abbrev SyntaxM := StateRefT (Std.HashMap Lean.Meta.Sym.ExprPtr Bool) MetaM
+
+private partial def exactSyntaxCore (source : Expr) : SyntaxM Bool := do
+  if let some known := (← get)[({ expr := source } : Lean.Meta.Sym.ExprPtr)]? then
+    return known
+  let e := source.consumeMData
   let (op, args) := e.getAppFnArgs
-  if e.isAppOfArity `Hex.RealAlgebraicNumber.toReal 1 then return true
-  if e.isAppOfArity `Real.sqrt 1 then return ← exactSyntax e.appArg!
-  if e.isAppOfArity `Real.rpow 2 then
-    return (← exactSyntax args[0]!) && (← exactRoot args[1]!)
-  if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].contains op && args.size == 6 then
-    return (← exactSyntax args[4]!) && (← exactSyntax args[5]!)
-  if [``Neg.neg, ``Inv.inv].contains op && args.size == 3 then
-    return ← exactSyntax args[2]!
-  if e.isAppOfArity ``HPow.hPow 6 then
-    if (← inferType args[5]!).isConstOf ``Real then
-      return (← exactSyntax args[4]!) && (← exactRoot args[5]!)
-    unless (← inferType args[5]!).isConstOf ``Nat do return false
-    let some n ← getNatValue? args[5]! | return false
-    if n > (Hex.Reflect.Budget.default).exponent then return false
-    return ← exactSyntax args[4]!
-  if e.isAppOfArity ``OfNat.ofNat 3 then
-    let some n ← getNatValue? args[1]! | return false
-    return n.log2 + 1 ≤ (Hex.Reflect.Budget.default).coefficientBits
-  if [``Nat.cast, ``Int.cast, ``Rat.cast, ``RatCast.ratCast,
-      ``OfScientific.ofScientific].contains op then return ← exactLiteral e
-  return false
+  let result ← do
+    if e.isAppOfArity `Hex.RealAlgebraicNumber.toReal 1 then pure true
+    else if e.isAppOfArity `Real.sqrt 1 then exactSyntaxCore e.appArg!
+    else if e.isAppOfArity `Real.rpow 2 then
+      pure ((← exactSyntaxCore args[0]!) && (← exactRoot args[1]!))
+    else if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].contains op &&
+        args.size == 6 then
+      pure ((← exactSyntaxCore args[4]!) && (← exactSyntaxCore args[5]!))
+    else if [``Neg.neg, ``Inv.inv].contains op && args.size == 3 then
+      exactSyntaxCore args[2]!
+    else if e.isAppOfArity ``HPow.hPow 6 then
+      if (← inferType args[5]!).isConstOf ``Real then
+        pure ((← exactSyntaxCore args[4]!) && (← exactRoot args[5]!))
+      else if !(← inferType args[5]!).isConstOf ``Nat then pure false
+      else
+        let some n ← getNatValue? args[5]! | pure false
+        if n > (Hex.Reflect.Budget.default).exponent then pure false
+        else exactSyntaxCore args[4]!
+    else if e.isAppOfArity ``OfNat.ofNat 3 then
+      let some n ← getNatValue? args[1]! | pure false
+      pure (n.log2 + 1 ≤ (Hex.Reflect.Budget.default).coefficientBits)
+    else if [``Nat.cast, ``Int.cast, ``Rat.cast, ``RatCast.ratCast,
+        ``OfScientific.ofScientific].contains op then exactLiteral e
+    else pure false
+  modify (·.insert { expr := source } result)
+  return result
+
+/-- Whether `e` is syntax the exact algebraic handlers parse themselves.
+Answers are cached by pointer, so the walk follows the term's DAG size. -/
+def exactSyntax (e : Expr) : MetaM Bool :=
+  (exactSyntaxCore e).run' {}
 
 /-- Select the supplied frontend before exact reification for opaque registered
 subjects outside its scalar syntax/envelope. This is an eligibility check, not

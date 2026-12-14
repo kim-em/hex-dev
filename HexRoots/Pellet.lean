@@ -194,17 +194,26 @@ instance {p : ZPoly} {s : DyadicSquare} {k : Nat} : Decidable (witness p s k) :=
 @[expose] def exactRootFree (p : ZPoly) (s : DyadicSquare) : Bool :=
   pelletAt (taylor p s.center) 0 s.radiusLo s.radiusHi
 
-/-- Graeffe `T₀` discard with exact fallback.  Shallow centres seed the
-coefficient balls from one exact Taylor shift; large centres use the fully
-soft constructor whose mantissas are independent of centre bit-length. -/
+/-- Smallest coefficient count at which coarse squares (`prec < 32`) use the
+seeded soft Graeffe `T₀` filter. Below it every square uses the exact test.
+The value comes from a paired sweep over seven polynomial families of degree 4
+to 40, recorded in the SPEC's performance section. -/
+@[expose] def coarseSoftSize : Nat := 21
+
+/-- Graeffe `T₀` discard with exact fallback. Coarse squares (`prec < 32`) of
+polynomials with at least `coarseSoftSize` coefficients seed the coefficient
+balls from one exact Taylor shift. Deep squares of polynomials with at least 32
+coefficients use the fully soft constructor whose mantissas are independent of
+centre bit-length. Every other square uses the exact test. -/
 @[expose] def rootFree (p : ZPoly) (s : DyadicSquare) : Bool :=
-  if 32 ≤ p.size then
-    if s.prec < 32 then
+  if s.prec < 32 then
+    if coarseSoftSize ≤ p.size then
       let ks := (Array.range p.size).toList
       match softSeededRootCount? p s ks 64 with
       | some 0 => true
       | _ => exactRootFree p s
-    else softRootFree p s || exactRootFree p s
+    else exactRootFree p s
+  else if 32 ≤ p.size then softRootFree p s || exactRootFree p s
   else exactRootFree p s
 
 /-- Exact exclusion remains a sufficient result for the combined filter. -/
@@ -218,8 +227,10 @@ theorem exactRootFree_implies_rootFree {p : ZPoly} {s : DyadicSquare}
       cases result with
       | none => simp [h]
       | some k => cases k <;> simp [h]
+    · exact h
+  · split
     · simp [h]
-  · exact h
+    · exact h
 
 /-! # Ball geometry and ball evaluation
 
