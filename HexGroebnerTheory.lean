@@ -32,6 +32,8 @@ public import HexGroebnerTheory.Criterion
 public import HexGroebnerTheory.Coverage
 public import HexGroebnerTheory.Signature.Basic
 public import HexGroebnerTheory.Signature.Cover
+public import HexGroebnerTheory.Refines.Signature.Order
+public import HexGroebnerTheory.Refines.Signature.Rank
 public import HexGroebnerTheory.Echelon
 public import HexGroebnerTheory.Preprocess
 public import HexGroebnerTheory.Interreduce
