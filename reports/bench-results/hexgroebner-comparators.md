@@ -49,10 +49,11 @@ pinned by version, not by build lock.
   cannot be built.
 - Magma and FGb: proprietary, and there is no binary or licence on this
   host.
-- mathicgb (current `31cec23f`): it builds, but its `mgb gb` command line
-  returns minimal bases that are not reduced, even with
-  `-autoTailReduce on`. Its F4 reducer also rejects primes ≥ 2¹⁶. So it
-  cannot give a matched full-reduced-basis comparison, and it is not wired.
+- mathicgb (current `31cec23f`): its `mgb gb` command line returns
+  minimal bases that are not reduced, even with `-autoTailReduce on`, and
+  its F4 reducer rejects primes ≥ 2¹⁶. It is now wired with an untimed
+  final interreduction and the classic reducer above 2¹⁶; see
+  [hexgroebner-mathicgb.md](hexgroebner-mathicgb.md).
 - Macaulay2 and CoCoA: no conda-forge or user-local package. Macaulay2's
   F4 route uses mathicgb.
 - OpenF4: unmaintained, and it has no matched complete-basis CLI. It was

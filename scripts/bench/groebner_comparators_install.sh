@@ -17,8 +17,9 @@
 #              checked), -O2 -march=native; conda-forge's newest Giac
 #              package (2.1.0.1) is not installable against current NTL.
 #   Singular   conda-forge binary package (generic x86-64 build flags).
-#   mathicgb   not built by default: surveyed, but its CLI returns
-#              non-reduced bases and its F4 reducer needs p < 2^16.
+#   mathicgb   built separately by `groebner_mathicgb_install.sh` (its CLI
+#              returns minimal, not reduced, bases and its F4 reducer needs
+#              p < 2^16; see reports/bench-results/hexgroebner-mathicgb.md).
 #   GNU time   conda-forge, for the harness's peak-RSS wrapper.
 #
 # GamBa, Magma and FGb are not installable here: GamBa's partially closed

@@ -30,9 +30,18 @@ Routes:
   measurement host); `sba` rejects the default exponent bound. Singular has
   no parallel Groebner-basis route.
 
-mathicgb's `mgb gb` F4 reducer was surveyed and is not wired: its command
-line writes a minimal but not reduced basis (no tail reduction, even with
-`-autoTailReduce on`) and supports only primes below 2^16.
+- mathicgb: `mgb gb <stem> -reducer R -threadCount 1 -printInterval 0
+  -outputResult on` (no statistics on stderr) on
+  the `.ideal` file (ring line `p n 1 1...1`, grevlex with x0 > x1 > ...,
+  variables written a, b, c, ...). R is the F4 matrix reducer (26) below
+  2^16, where it applies, and mgb's default classic Buchberger reducer
+  (geobucket, 21) above, since the F4 reducer stores 16-bit coefficients.
+  `mgb` writes a minimal Groebner basis whose tails are not reduced (its
+  final tail reduction is disabled upstream, and `-autoTailReduce` only
+  affects the classic reducer's insertions), so `parse` interreduces it
+  outside timing before the comparison: mathicgb's process time is that of
+  a minimal, not a reduced, basis. mgb has no parallel route in this build
+  (configured without TBB).
 """
 from __future__ import annotations
 
@@ -43,10 +52,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 JULIA_DRIVER = ROOT / "scripts/bench/groebner_julia_driver.jl"
-NAMES = ("msolve", "groebnerjl", "giac", "singular")
+NAMES = ("msolve", "groebnerjl", "giac", "singular", "mathicgb")
 SINGULAR_ALGORITHMS = ("slimgb", "std", "groebner")
 PARALLEL = {"msolve", "groebnerjl", "giac"}
-EXTENSION = {"msolve": ".ms", "groebnerjl": ".gjl", "giac": ".cas", "singular": ".sing"}
+EXTENSION = {"msolve": ".ms", "groebnerjl": ".gjl", "giac": ".cas", "singular": ".sing",
+             "mathicgb": ".ideal"}
+# mgb reducer codes (`mgb help gb`): the F4 matrix reducer and the default
+# classic geobucket reducer; F4 stores coefficients in 16 bits.
+MATHICGB_F4, MATHICGB_CLASSIC, MATHICGB_F4_PRIMES = 26, 21, 1 << 16
+_mathicgb_reduced: dict = {}  # (variables, p, minimal-basis digest) -> reduced basis
 
 
 def sha(path: Path) -> str:
@@ -91,7 +105,127 @@ def render(name, payload, threads, options):
             'print("BASIS_BEGIN");', "int k;",
             'for(k=1;k<=ncols(B);k++){if(B[k]!=0){print("POLY "+string(B[k]));}}',
             'print("BASIS_END");', "quit;", ""])
+    if name == "mathicgb":
+        assert n <= 52, "mgb names variables a-z, A-Z"
+        lines = [f"{p} {n} 1", " ".join(["1"] * n), str(len(gens))]
+        lines += [mathicgb_poly(f, p) for f in gens]
+        return "\n".join(lines) + "\n"
     raise ValueError(name)
+
+
+def mathicgb_letter(i):
+    return chr(ord("a") + i) if i < 26 else chr(ord("A") + i - 26)
+
+
+def mathicgb_poly(terms, p) -> str:
+    """mgb's term syntax: coefficient then letters with exponents, no spaces."""
+    out = []
+    for powers, c in terms:
+        c %= p
+        if not c:
+            continue
+        mono = "".join(mathicgb_letter(i) + (str(e) if e > 1 else "") for i, e in enumerate(powers) if e)
+        out.append(("+" if out else "") + (str(c) if c != 1 or not mono else "") + mono)
+    return "".join(out) or "0"
+
+
+def mathicgb_reducer(p, options):
+    chosen = options.get("mathicgb_reducer")
+    return chosen if chosen is not None else MATHICGB_F4 if p < MATHICGB_F4_PRIMES else MATHICGB_CLASSIC
+
+
+def parse_mathicgb(text, n, p):
+    """The polynomials of an `mgb -outputResult` `.gb` file: a count, then one per line."""
+    lines = text.split("\n")
+    count = int(lines[0])
+    body = [line.strip() for line in lines[1:] if line.strip()]
+    assert len(body) == count, "mgb basis count differs from its output"
+    term = re.compile(r"([+-]?)(\d*)((?:[a-zA-Z]\d*)*)")
+    polys = []
+    for line in body:
+        poly, pos = {}, 0
+        while pos < len(line):
+            match = term.match(line, pos)
+            assert match and match.end() > pos, f"malformed mgb polynomial {line[:80]}"
+            sign, digits, mono = match.groups()
+            assert sign or pos == 0, "mgb terms must be signed"
+            c = int(digits) if digits else 1
+            powers = [0] * n
+            for letter, e in re.findall(r"([a-zA-Z])(\d*)", mono):
+                i = ord(letter) - ord("a") if letter.islower() else ord(letter) - ord("A") + 26
+                assert i < n and not powers[i], "mgb variable out of range or repeated"
+                powers[i] = int(e) if e else 1
+            if mono == "" and not digits:
+                raise AssertionError("empty mgb term")
+            key = tuple(powers)
+            poly[key] = (poly.get(key, 0) + (-c if sign == "-" else c)) % p
+            pos = match.end()
+        polys.append({k: v for k, v in poly.items() if v})
+    return polys
+
+
+def interreduce(polys, p):
+    """The reduced Groebner basis of a minimal Groebner basis (dict polynomials).
+
+    Elements are tail-reduced in increasing leading-monomial order by the
+    already-reduced smaller ones, which suffices: every tail monomial is below
+    its own leading monomial. Leading monomials must be pairwise non-dividing.
+    Returns the monic reduced basis and the number of elements whose tails changed."""
+    import heapq
+    lead = lambda f: max(f, key=grevlex_key)
+    # Heap key: smallest for the grevlex-largest monomial.
+    descending = lambda k: (-sum(k), tuple(reversed(k)))
+    items = sorted(((lead(f), f) for f in polys if f), key=lambda x: grevlex_key(x[0]))
+    leads = [m for m, _ in items]
+    divides = lambda a, b: all(x <= y for x, y in zip(a, b))
+    for i, a in enumerate(leads):
+        assert not any(i != j and divides(b, a) for j, b in enumerate(leads)), "mgb basis is not minimal"
+    reduced, changed = [], 0
+    # monomial -> (reducers already scanned, index of a divisor or None); the
+    # reducer list only grows, so a miss is rescanned from where it stopped.
+    memo = {}
+
+    def divisor(t):
+        start, found = memo.get(t, (0, None))
+        if found is not None:
+            return found
+        for i in range(start, len(reduced)):
+            if divides(reduced[i][0], t):
+                memo[t] = (i, i)
+                return i
+        memo[t] = (len(reduced), None)
+        return None
+
+    for m, f in items:
+        inverse = pow(f[m], -1, p)
+        g = {k: v * inverse % p for k, v in f.items()}
+        heap = [(descending(k), k) for k in g if k != m]
+        heapq.heapify(heap)
+        touched = False
+        while heap:
+            _, t = heapq.heappop(heap)
+            c = g.get(t)
+            if not c:
+                continue
+            i = divisor(t)
+            if i is None:
+                continue
+            rm, rf = reduced[i]
+            shift = tuple(x - y for x, y in zip(t, rm))
+            for k, v in rf.items():
+                k2 = tuple(x + y for x, y in zip(k, shift))
+                old = g.get(k2)
+                new = ((old or 0) - c * v) % p
+                if new:
+                    g[k2] = new
+                    if old is None:
+                        heapq.heappush(heap, (descending(k2), k2))
+                else:
+                    g.pop(k2, None)
+            touched = True
+        changed += touched
+        reduced.append((m, g))
+    return [sorted(g.items()) for _, g in reduced], changed
 
 
 def command(name, binary, source, basis, threads, options):
@@ -109,6 +243,15 @@ def command(name, binary, source, basis, threads, options):
         return [str(binary), str(source)]
     if name == "singular":
         return [str(binary), "-q", "--no-rc", "--no-warn", str(source)]
+    if name == "mathicgb":
+        # mgb reads <stem>.ideal and writes <stem>.gb; the stem is the sample's
+        # own basis path, so each process gets a private copy of the input
+        # (written here, before the timed process starts).
+        stem = Path(basis).with_suffix("")
+        stem.with_suffix(".ideal").write_bytes(Path(source).read_bytes())
+        p = int(Path(source).read_text().split(None, 1)[0])
+        return [str(binary), "gb", str(stem), "-reducer", str(mathicgb_reducer(p, options)),
+                "-threadCount", str(threads), "-printInterval", "0", "-outputResult", "on"]
     raise ValueError(name)
 
 
@@ -210,6 +353,18 @@ def parse(name, stdout_path, basis_path, case, threads):
             elif line.strip():
                 raise AssertionError(f"unexpected Singular output: {line}")
         assert state == "after", "truncated Singular output"
+    elif name == "mathicgb":
+        text = Path(basis_path).with_suffix(".gb").read_text()
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        # The same text (for example the unit ideal's "1") means different
+        # polynomials in another ring.
+        key = (n, p, digest)
+        if key not in _mathicgb_reduced:
+            minimal = parse_mathicgb(text, n, p)
+            _mathicgb_reduced[key] = interreduce(minimal, p) + (len(minimal),)
+        basis, changed, size = _mathicgb_reduced[key]
+        return sorted(basis), {"monic_normalized": 0, "mathicgb_minimal_sha256": digest,
+                               "mathicgb_minimal_size": size, "mathicgb_tails_reduced": changed}
     else:
         raise ValueError(name)
     scaled = 0
@@ -263,6 +418,20 @@ def provenance(name, binary, options):
                                       capture_output=True, text=True)
             record["engine_recorded_compile_commands"] = (
                 recorded.stdout if "String dump" in recorded.stdout else None)
+    elif name == "mathicgb":
+        result = subprocess.run([str(binary), "version"], capture_output=True, text=True)
+        record["version"] = (result.stdout + result.stderr).strip()
+        record["reducers"] = {"p < 2^16": options.get("mathicgb_reducer") or MATHICGB_F4,
+                              "p >= 2^16": options.get("mathicgb_reducer") or MATHICGB_CLASSIC}
+        recorded = subprocess.run(["readelf", "-p", ".GCC.command.line", str(binary)],
+                                  capture_output=True, text=True)
+        record["recorded_compile_commands"] = (
+            recorded.stdout if "String dump" in recorded.stdout else None)
+        # The install script's prefix: src/<repo> clones at the pinned commits.
+        sources = binary.parent.parent.parent / "src"
+        record["commits"] = {repo: subprocess.run(["git", "-C", str(sources / repo), "rev-parse", "HEAD"],
+                                                  capture_output=True, text=True).stdout.strip() or None
+                             for repo in ("memtailor", "mathic", "mathicgb")}
     elif name == "singular":
         result = subprocess.run([str(binary), "-q", "--no-rc"], input='system("--version");\nquit;\n',
                                 capture_output=True, text=True)

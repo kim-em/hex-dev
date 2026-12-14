@@ -5,7 +5,7 @@ The figure is the F4 progress view of `GOAL.md` ("Progress reporting"). It
 plots, for every solver, the number of fixed-corpus inputs solved (x) against
 the per-input whole-process time (y, log scale): the k-th point of a curve is
 the solver's k-th fastest solved input. Default msolve (signature-based F4)
-is the bold target. Plain-F4 msolve, Groebner.jl, Giac and Singular are
+is the bold target. Plain-F4 msolve, Groebner.jl, Giac, Singular and mathicgb are
 static. Hex's curve animates through `main`'s history, one frame per merged
 performance PR. Each frame is labelled with its commit, PR number and the
 family-balanced Hex/default-msolve ratio. The animation is one
@@ -184,12 +184,14 @@ SOLVERS = {
     "singular": ("Singular", "#008a17"),
     "magma": ("Magma", "#6a4ce2"),
     "maple-fgb": ("Maple FGb", "#ec4647"),
+    # The palette has eight slots; the ninth curve is a neutral grey, named in the legend.
+    "mathicgb": ("mathicgb", "#6b6b6b"),
 }
 TRANSLATED = ["magma", "maple-fgb"]  # drawn dashed: measured elsewhere, extrapolated (groebner_translated.py)
-STATIC = ["msolve-f4", "groebnerjl", "giac", "singular"]
+STATIC = ["msolve-f4", "groebnerjl", "giac", "singular", "mathicgb"]
 # campaign identity: harness comparator name and msolve signature policy
 IDENTITY = {"msolve": ("msolve", None), "msolve-f4": ("msolve", 0), "groebnerjl": ("groebnerjl", None),
-            "giac": ("giac", None), "singular": ("singular", None)}
+            "giac": ("giac", None), "singular": ("singular", None), "mathicgb": ("mathicgb", None)}
 
 # animation timeline (seconds): each frame holds, then tweens to the next
 HOLD = 0.45
@@ -574,7 +576,8 @@ def load(records_path: Path = RECORDS) -> dict:
     if frames[-1].get("excluded"):
         raise ValueError("the latest frame cannot be excluded from the animation")
     statics = {}
-    for key in STATIC:
+    # A static comparator is drawn once `add-comparator` has recorded its curve.
+    for key in [k for k in STATIC if k in records["comparators"]]:
         entry = records["comparators"][key]
         data, result = series(entry, key)
         statics[key] = dict(entry, times=solved_times(data["cases"], "B"), result=result,
@@ -793,7 +796,7 @@ def build_svg(data, frames) -> str:
         return (f'<circle cx="{sx(len(times)):.1f}" cy="{sy(times[-1]):.1f}" r="{r}" fill="{colour}" '
                 f'stroke="#ffffff" stroke-width="2"/>')
 
-    for key in STATIC:
+    for key in data["statics"]:
         if curves[key]:
             out.append(f'<path d="{path(curves[key])}" fill="none" stroke="{SOLVERS[key][1]}" '
                        f'stroke-width="2" stroke-linejoin="round" opacity="0.9"/>')
@@ -837,10 +840,11 @@ def build_svg(data, frames) -> str:
     # (the Hex count follows the frame)
     lx, ly = ML + pw + 18, MT + 16
     out.append('<g font-size="13" fill="#191919">')
-    keys = ["hex", "msolve"] + STATIC + (TRANSLATED if translated else [])
+    statics = list(data["statics"])
+    keys = ["hex", "msolve"] + statics + (TRANSLATED if translated else [])
     for j, key in enumerate(keys):
         label, colour = SOLVERS[key]
-        y = ly + j * 40 + (8 * (j - len(STATIC) - 2) if j > len(STATIC) + 2 else 0)
+        y = ly + j * 40 + (8 * (j - len(statics) - 2) if j > len(statics) + 2 else 0)
         width = {"hex": 3, "msolve": 4.5}.get(key, 2)
         dash = ' stroke-dasharray="7 4"' if key in TRANSLATED else ""
         out.append(f'<line x1="{lx}" x2="{lx+22}" y1="{y-4}" y2="{y-4}" stroke="{colour}" '
@@ -1022,7 +1026,7 @@ def build_table(data) -> str:
         for arm, case, stopped, reps, secs in f["capped"]:
             lines.append(f"| frame {i + 1} `{f['commit'][:9]}` | {arm_name[arm]} | {case} | {stopped}/{reps} | "
                          f"{', '.join(f'{t:.1f}' for t in secs)} | {'yes' if stopped == reps else 'no'} |")
-    for key in STATIC:
+    for key in data["statics"]:
         for arm, case, stopped, reps, secs in data["statics"][key]["capped"]:
             lines.append(f"| {SOLVERS[key][0]} | {SOLVERS[key][0] if arm == 'B' else arm_name[arm]} | {case} | "
                          f"{stopped}/{reps} | {', '.join(f'{t:.1f}' for t in secs)} | "
@@ -1033,8 +1037,7 @@ def build_table(data) -> str:
               f"| {SOLVERS['msolve'][0]} (target) | `msolve`, latest frame | {len(latest['msolve'])} | "
               f"`{latest['msolve_build']}` | [`{Path(latest['capsule']).name}`]({latest['capsule']}) | "
               f"`{latest['fingerprint']}` |"]
-    for key in STATIC:
-        s = data["statics"][key]
+    for key, s in data["statics"].items():
         lines.append(f"| {SOLVERS[key][0]} | `{s['campaign']}` | {len(s['times'])} | `{s['build']}` | "
                      f"[`{Path(s['capsule']).name}`]({s['capsule']}) | `{s['fingerprint']}` |")
     lines += ["", "The executable id hashes the comparator binary and its loaded engine libraries.",
