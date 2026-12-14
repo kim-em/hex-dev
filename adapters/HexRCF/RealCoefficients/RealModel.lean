@@ -51,7 +51,7 @@ an interpretation, not a source identity, certificate or real sample witness.
 Failures restore state; successful auxiliary proof declarations remain private. -/
 def build (context baseModel : Expr) (fuel : Nat := 256) : MetaM Expr := do
   let saved ← saveState
-  let auxName := mkPrivateName (← getEnv) (← mkFreshUserName `RealModel)
+  let auxName ← mkAuxDeclName `RealModel
   let (result,_) ← tryFinally' (withDeclNameForAuxNaming auxName <| withNewMCtxDepth <|
       withOptions (fun options => debug.skipKernelTC.set (Elab.async.set options false) false) do
     let context ← instantiateMVars context

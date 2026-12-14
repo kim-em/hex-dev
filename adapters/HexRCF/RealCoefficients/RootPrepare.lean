@@ -46,7 +46,7 @@ private def retain (name : Name) (expression : Expr) : ReifyM (Expr × Expr) := 
   if expression.hasLevelParam || kind.hasLevelParam then
     throwError "rcf: retained root data must be monomorphic"
   accountProof kind
-  let declaration := mkPrivateName (← getEnv) (← mkFreshUserName name)
+  let declaration ← mkAuxDeclName name
   let retained ← mkAuxDefinition declaration kind expression (compile := false)
   let target ← mkEq expression retained
   let candidate := mkExpectedPropHint (← mkEqRefl expression) target

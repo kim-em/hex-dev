@@ -71,7 +71,7 @@ private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
   let literal ← instantiateMVars (← certificateExpr formulaExpr formula cert)
   if literal.hasMVar || literal.hasFVar then
     throwError "rcf: polynomial certificate data is not closed"
-  let frozenName := mkPrivateName (← getEnv) (← mkFreshUserName `PolynomialData)
+  let frozenName ← mkAuxDeclName `PolynomialData
   let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
   enableRealizationsForConst frozenName
   setReducibilityStatus frozenName .reducible

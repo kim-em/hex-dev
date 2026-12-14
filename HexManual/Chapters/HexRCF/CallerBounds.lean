@@ -302,7 +302,10 @@ retaining a closed reciprocal or quotient as a whole witness, or zero when
 there is none. This is one attempt per precision request, without witness
 search. It may fail on a true statement, and such a failure is an unresolved proof attempt, not a
 false verdict. False and unresolved goals can both fail proof reconstruction;
-this path does not distinguish them by a decision verdict.
+this path does not distinguish them by a decision verdict. Goals routed to
+exact cells instead, such as an atom of degree above two or, after the first
+pass fails, the single quadratic atom of `∀ x, x ^ 2 - π * x + 3 > 0`, do
+receive a false verdict.
 Lean's execution limits can also interrupt it. Failures restore
 caller state and stop handler dispatch. The existing algebraic cell solver
 continues to handle its documented inputs. Registrations alone do not complete
@@ -313,8 +316,10 @@ The CI-built examples in `bench/HexRCF/ProofProbe/Registered/` also prove
 `∃ x, x=exp 1 ∧ 2<x ∧ x<3`, and the guarded
 `∀ x, x²+1/(4-π)>0`. Their callers supply coarse bounds
 `π ∈ [3,63/20]` and `exp 1 ∈ [27/10,14/5]`, with containment proved from
-Mathlib's existing numerical inequalities. These are test registrations;
-the optional library supplies no such providers. All four quoted theorem
+Mathlib's existing numerical inequalities. These are test registrations.
+The optional library supplies one provider, for `π`, in
+`HexRCF.RealCoefficients.Pi`, which a goal mentioning `Real.pi` imports instead
+of registering its own. All four quoted theorem
 dependencies are exactly `propext`, `Classical.choice` and `Quot.sound`.
 
 CI builds this four-proof module through `HexRCFProofProbe`. Its guarded axiom

@@ -398,8 +398,13 @@ structure Registration (subject : ℝ) where
 ```
 
 `@[rcf_constant]` registers a declaration of this type for a closed `subject`.
-Hex supplies no providers. `conformance/HexRCF/NamedConstants.lean` registers
-`Real.pi` and `Real.exp 1` using Mathlib's bounds. The tactic evaluates the
+In `hex-dev`, `HexRCF.RealCoefficients.Pi` registers `Real.pi` with Mathlib's twenty-digit
+bounds (`Real.pi_gt_d20`, `Real.pi_lt_d20`) at every request; import it to use
+`π` (in a `module`, also `meta import` it). The `HexRCF.RealCoefficients`
+umbrella does not import it, since a caller's own registration of `π` would be a
+rejected duplicate. Hex supplies no other providers.
+`conformance/HexRCF/NamedConstants.lean` registers `Real.pi` and `Real.exp 1`
+with coarse bounds of its own. The tactic evaluates the
 procedure, freezes the enclosures as literals, and the kernel checks the
 containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
@@ -493,8 +498,8 @@ replayed false verdict and an exactly zero original divisor are final, since
 finer bounds cannot change them. When every request fails with the maximal
 coordinates, the whole schedule is repeated once in an *extended pass*: shared
 registered subjects are split (see [Frontend](#frontend)), square roots of
-registered non-algebraic radicands are enclosed, and universal tangents go to
-cells, as described below. The first pass is exactly the procedure without these
+registered non-algebraic radicands are enclosed, and some universal quadratics
+go to cells, as described below. The first pass is exactly the procedure without these
 three extensions, so every goal it proves keeps its proof. The extended pass
 runs only when one of the extensions applies. When it applies but cannot help,
 the failure is reported only after a second request schedule. A false verdict or zero divisor from either pass is
@@ -547,11 +552,15 @@ above two, a quadratic existential with a nonlinear equation that does not hold
 definitionally at its designated registered witness, and a quadratic existential
 refuted at that witness, either by the bounds (`∃ x, x ^ 2 < π - 3`) or by a
 strict inequality whose sides agree definitionally there (`∃ x, x ^ 2 < π ^ 2`),
-and a universal goal with a quadratic atom with a rational leading coefficient,
-a constant term in the coordinates and a formally zero discriminant (`∀ x, x ^ 2
-- 2 * π * x + π ^ 2 ≥ 0`, once `π` is shared), the last only in the extended
-pass; every other goal keeps direct containment, including a rational tangent
-such as `x ^ 2 ≥ 0`. A witness that is a source coefficient is substituted
+and a universal goal whose matrix is a single quadratic atom with a coefficient
+in the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
+with a rational leading coefficient, a constant term in the coordinates and a
+formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
+shared), the last two only in the extended pass; every other goal keeps direct
+containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
+containment proves a universal quadratic only when nonlinear arithmetic finds
+the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
+failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
 not refuted, since direct bounds may still prove it. Neither method retries the
 other after a false verdict, replay failure or exhausted isolation depth.

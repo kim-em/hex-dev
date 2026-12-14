@@ -50,7 +50,7 @@ execute the callback. The containment theorem itself remains ordinary proof. -/
 structure Registration (subject : ℝ) where
   /-- Version included in the finite evidence binding. -/
   version : Nat
-  /-- The caller's executable approximation; Hex supplies no analytic provider. -/
+  /-- The executable approximation. `HexRCF.RealCoefficients.Pi` provides one for `π`. -/
   approximation : Rat → Bounds
   /-- Ordinary proof for this exact subject, procedure and positive request. -/
   containment : ∀ δ, 0 < δ → Contains (approximation δ) subject
