@@ -105,9 +105,93 @@ private def splitLeading : Decomp 1 Mono.lex :=
 /- Zero fuel reaches neither shell construction nor random advancement in
    the actual scouting API. -/
 #guard
-  let cfg := { Config.default with pointFuel := 0 }
+  let cfg := { Config.default with pointFuel := 0, primePoints := 0 }
   let seed := Rand.ofSeed 44
   let result := scoutPoints cfg 0 Mono.lex (x + 1) constantLeading seed
   result.attempts == 0 && result.accepted.isEmpty && result.rand == seed
+
+private def squareLeading : Decomp 1 Mono.lex :=
+  { content := 1, factors := [⟨innerY, 2⟩] }
+
+/- The origin, the only shell point here, loses degree; prime coordinates
+   follow and give an admissible point. -/
+#guard
+  let cfg := { Config.default with pointFuel := 1, pointShell := 0 }
+  let target := (y * x + 1) * (y * x + 2)
+  let result := scoutPoints cfg 0 Mono.lex target squareLeading
+    (Rand.ofSeed 5)
+  result.lastReject == some .degreeDrop && 2 ≤ result.attempts &&
+    !result.accepted.isEmpty &&
+    result.accepted.all fun probe =>
+      probe.images.length == 2 &&
+        (coordinatePrimes 1).contains (Int.ofNat (probe.point 0).natAbs)
+
+#guard
+  let cfg := { Config.default with
+    pointFuel := 1, pointShell := 0, primePoints := 0 }
+  let target := (y * x + 1) * (y * x + 2)
+  let result := scoutPoints cfg 0 Mono.lex target squareLeading
+    (Rand.ofSeed 5)
+  result.accepted.isEmpty && result.attempts == 1
+
+private def x3 : MvPoly 3 Int Mono.lex := X 0
+private def y3 : MvPoly 3 Int Mono.lex := X 1
+private def z3 : MvPoly 3 Int Mono.lex := X 2
+
+private def productLeading : Decomp 2 Mono.lex :=
+  { content := 1, factors := [⟨X 0, 1⟩, ⟨X 1, 1⟩] }
+
+/- With leading coefficient `y z`, every point of the radius-one shell is
+   rejected: a zero coordinate loses degree, and at `y, z = ±1` the
+   evaluated factors are units, so Wang's assignment has nothing to
+   separate them by.  Prime coordinates are admissible. -/
+#guard
+  let cfg := { Config.default with pointFuel := 9, pointShell := 1 }
+  let target := (y3 * x3 + 1) * (z3 * x3 + 2)
+  let result := scoutPoints cfg 0 Mono.lex target productLeading
+    (Rand.ofSeed 8)
+  10 ≤ result.attempts && !result.accepted.isEmpty &&
+    result.accepted.all fun probe => probe.images.length == 2
+
+#guard
+  let cfg := { Config.default with
+    pointFuel := 9, pointShell := 1, primePoints := 0 }
+  let target := (y3 * x3 + 1) * (z3 * x3 + 2)
+  let result := scoutPoints cfg 0 Mono.lex target productLeading
+    (Rand.ofSeed 8)
+  result.accepted.isEmpty && result.attempts == 9
+
+/- When a shell point is admissible the prime phase does not run, so the
+   result, including the generator state, is the shell search's. -/
+#guard
+  let target := (x + y + 1) * (x + 2)
+  let seed := Rand.ofSeed 12
+  let withPrimes := scoutPoints Config.default 0 Mono.lex target
+    constantLeading seed
+  let without := scoutPoints { Config.default with primePoints := 0 } 0
+    Mono.lex target constantLeading seed
+  !withPrimes.accepted.isEmpty && withPrimes.rand == without.rand &&
+    withPrimes.attempts == without.attempts &&
+    withPrimes.accepted.length == without.accepted.length
+
+/- With no variable besides the main one there is only the origin, and
+   the prime phase is skipped. -/
+#guard
+  let u : MvPoly 1 Int Mono.lex := X 0
+  let none0 : Decomp 0 Mono.lex := { content := 1, factors := [] }
+  let seed := Rand.ofSeed 2
+  let withPrimes := scoutPoints Config.default 0 Mono.lex (u ^ 2) none0 seed
+  let without := scoutPoints { Config.default with primePoints := 0 } 0
+    Mono.lex (u ^ 2) none0 seed
+  withPrimes.accepted.isEmpty && withPrimes.attempts == 1 &&
+    withPrimes.rand == without.rand
+
+/- Prime coordinates are distinct. -/
+#guard
+  let points := (primeOrder 6 8 (Rand.ofSeed 3)).1
+  points.length == 8 && points.all fun a =>
+    let values := (List.finRange 6).map fun j => (a j).natAbs
+    values.eraseDups.length == 6 &&
+      values.all fun v => (coordinatePrimes 6).contains (Int.ofNat v)
 
 end Hex.MvFactor
