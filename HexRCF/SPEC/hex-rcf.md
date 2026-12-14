@@ -522,7 +522,21 @@ enclosures all equal the previous attempt's is not rebuilt, but refinement
 continues, since a provider may improve only at a later request. Unresolved
 signs, guards and failed proof searches are retried at the next request. A
 replayed false verdict and an exactly zero original divisor are final, since
-finer bounds cannot change them. When every request fails with the maximal
+finer bounds cannot change them. A failed cell construction ends the pass when
+the radical of the non-linear atoms has a repeated root at the source
+valuation: replay needs a nonzero leading coefficient on every element of the
+radical's squarefree chain, so no request can certify those cells, singleton
+bounds included. The handler shows the repeated root on the signed remainder
+chain of the radical and its derivative at the current bounds: the elements up
+to one of positive degree have leading coefficients of known nonzero sign, and
+every coefficient of the next element is exactly zero, with at least one closed
+algebraic coefficient whose exact value is zero (`Relations.zero?`, which
+builds no proof and evaluates the algebraic coefficients without checking
+them). Zeros shown only by registered providers, such as singleton bounds, do
+not stop the pass, though the same argument would apply. The tangent
+`x ^ 2 - 2 * √2 * π * x + 2 * π ^ 2` ends its chain in such a constant, so each
+pass stops after its first request; the failure reported for the pass is that
+request's. When every request fails with the maximal
 coordinates, the whole schedule is repeated once in an *extended pass*: shared
 registered subjects are split (see [Frontend](#frontend)), square roots of
 registered non-algebraic radicands are enclosed, and some universal quadratics

@@ -539,6 +539,41 @@ private partial def prove (target : Expr) (witness : Expr) : MetaM Expr := do
       unless rest.isEmpty do throwError "rcf: supplied bounds did not establish the goal"
   return ← instantiateMVars goal
 
+/-- Marks a cell failure that no provider request can change. -/
+private def repeatedTag : Name := `rcfRepeatedRoot
+
+/-- Whether the radical of the non-linear atoms' product has a repeated root at
+the source valuation, shown by the signed remainder chain of the radical and its
+derivative: every element up to some `Cⱼ₋₁` of positive degree has a leading
+coefficient with a nonzero sign in `bounds`, and every coefficient of `Cⱼ` is
+exactly zero (`Relations.zero?`). The pseudo-remainder multipliers are powers
+of those leading coefficients, so at the valuation `Cⱼ₋₁` is the gcd of the
+radical and its derivative. Replay requires a nonzero leading coefficient on
+every element of the radical's squarefree chain, so neither the whole-product
+cells nor the linear-atom split, whose other atoms have the same radical, can be
+certified at any provider request, singleton bounds included. -/
+private def repeatedRoot {n : Nat} (bounds : Fin n → Bounds)
+    (formula : Hex.RealFormula.QF (n + 1)) (coordinates : Array Expr) : MetaM Bool := do
+  let (linear, _) := LinearAtoms.classify formula
+  let polys := formula.polys.filter fun p => (LinearAtoms.find linear p).isNone
+  let product := RepresentationCarrier.product (polys.map PolynomialBuild.query)
+  let some radical := PolynomialRadical.build () product | return false
+  let sign := fun q => (PolynomialBounds.sign? bounds q).getD 0
+  let chain := (SignedRemainderChain.build sign SignedRemainderChain.normalizeId
+    radical.core 1).chain
+  let resolved := fun (p : DensePoly (PolynomialBounds.Poly n)) =>
+    sign p.leadingCoeff != 0
+  let some j := chain.findIdx? (!resolved ·) | return false
+  let some previous := chain[j - 1]? | return false
+  let some element := chain[j]? | return false
+  if j < 2 || previous.natDegree == 0 then return false
+  -- A coefficient with a resolved nonzero sign is not zero; one with a
+  -- resolved zero sign is.
+  if element.coeffs.any (sign · != 0) then return false
+  let unresolved := element.coeffs.filter fun q => (PolynomialBounds.sign? bounds q).isNone
+  Relations.zero? (← Registration.candidates) coordinates <| unresolved.map fun q =>
+    q.toList.map fun (m, c) => (m.toList, c)
+
 /-- Assemble complete real-cell evidence after source, provider and original
 divisor preparation. A frozen replay proof supplies the shared source formula. -/
 private def buildPolynomial (prepared : Prepared)
@@ -576,13 +611,19 @@ private def buildPolynomial (prepared : Prepared)
       | none => pure ()
     let data ← match PolynomialBuild.buildResult bounds formula depth with
       | .ok data => pure data
-      | .error .radical => throwError "rcf: proposed polynomial radical failed replay"
-      | .error .query => throwError "rcf: polynomial query production remains unresolved"
-      -- Proposal search reads an unresolved enclosure sign as zero, so search
-      -- limits and coarse bounds both end here: an unresolved search.
-      | .error .isolation => throwError "rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds"
-      | .error .signs => throwError "rcf: polynomial coefficient signs remain unresolved in supplied bounds"
-      | .error .replay => throwError "rcf: polynomial cell certificate failed replay"
+      | .error error =>
+        let message := match error with
+          | .radical => "rcf: proposed polynomial radical failed replay"
+          | .query => "rcf: polynomial query production remains unresolved"
+          -- Proposal search reads an unresolved enclosure sign as zero, so search
+          -- limits and coarse bounds both end here: an unresolved search.
+          | .isolation => "rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds"
+          | .signs => "rcf: polynomial coefficient signs remain unresolved in supplied bounds"
+          | .replay => "rcf: polynomial cell certificate failed replay"
+        -- The message is unchanged; the tag tells `handle` to stop refining.
+        if ← repeatedRoot bounds formula prepared.source.coefficients then
+          throw <| .error (← getRef) (.tagged repeatedTag message)
+        throwError message
     let proof ← PolynomialLiteral.check bounds formula quantifier data boundsExpr
       prepared.source.valuation contained formulaExpr
     return ⟨prepared, proof⟩
@@ -619,6 +660,15 @@ private def coefficientBounds (prepared : Prepared) :
   if size : prepared.coefficients.size = prepared.source.coefficients.size then
     some fun i => prepared.coefficients[i.val]'(by omega) |>.bounds
   else none
+
+/-- Whether a failed cell construction at the bounds of `prepared` ends its pass
+(`repeatedRoot`). -/
+def repeated (prepared : Prepared) : MetaM Bool := do
+  let some bounds := coefficientBounds prepared | return false
+  let sourceFormula ← FieldRuntime.evalFormula prepared.source.coefficients.size
+    prepared.source.formula
+  let .quant _ (.matrix formula) := sourceFormula | return false
+  repeatedRoot bounds formula prepared.source.coefficients
 
 /-- Whether the registered bounds refute the matrix at the designated witness.
 Enclosures are sound, so a refuted witness cannot be proved by direct bounds;
@@ -1000,6 +1050,9 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
         failure := some error
         -- `handle` reruns once the deferred enclosures are proved.
         if ← Shared.deferred shared then break
+        -- A repeated root of the cell radical fails at every request.
+        if let .error _ (.tagged tag _) := error then
+          if tag == repeatedTag then break
     return .error (failure.getD (.error .missing m!"rcf: no provider request was attempted"))
   -- Maximal coordinates first, so every goal they prove keeps its proof. Only
   -- then split shared registered subjects, which exposes exact identities such
