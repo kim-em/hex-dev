@@ -339,12 +339,15 @@ private theorem foldl_add_flatMap {α β : Type} (xs : List α) (ys : List β)
         foldl_add_init _ xs (0 + g x)]
       grind
 
+/-- Sparse Horner evaluation sends the zero polynomial to `0`. -/
 theorem evalHorner_zero {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : Fin k → Int) :
     MvPoly.evalHorner x (0 : MvPoly k Int ord) = 0 := by
   rw [MvPoly.evalHorner_eq, MvPoly.eval_eq]
   rfl
 
+/-- Sparse Horner evaluation at `x` is additive, so it can be pushed through sums of
+coefficients. -/
 theorem evalHorner_add {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : Fin k → Int) (p q : MvPoly k Int ord) :
     MvPoly.evalHorner x (p + q) =
@@ -352,6 +355,8 @@ theorem evalHorner_add {k : Nat} {ord : Mono k → Mono k → Ordering}
   rw [MvPoly.evalHorner_eq, MvPoly.evalHorner_eq, MvPoly.evalHorner_eq]
   exact MvPoly.eval₂_add id x rfl (fun _ _ => rfl) p q
 
+/-- Sparse Horner evaluation at `x` is multiplicative, making it a ring homomorphism
+together with `evalHorner_add`. -/
 theorem evalHorner_mul {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : Fin k → Int) (p q : MvPoly k Int ord) :
     MvPoly.evalHorner x (p * q) =
@@ -370,6 +375,8 @@ theorem imageAt_eq_map (i : Fin (n + 1))
   intro k
   rw [imageAt_coeff, MvPoly.coeff_denseMapCoeffs _ (evalHorner_zero a)]
 
+/-- Specialization of the non-main variables at `a` is multiplicative: the univariate image
+of `p * q` is the product of the images. -/
 theorem imageAt_mul (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (p q : MvPoly (n + 1) Int cmp) :
@@ -379,6 +386,8 @@ theorem imageAt_mul (i : Fin (n + 1))
   exact MvPoly.denseMapCoeffs_mul _ (evalHorner_zero a) (evalHorner_add a)
     (evalHorner_mul a) _ _
 
+/-- Specialization of the non-main variables at `a` sends `1` to the constant
+polynomial `1`. -/
 theorem imageAt_one (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) :
@@ -398,6 +407,8 @@ theorem imageAt_one (i : Fin (n + 1))
       rw [ite_eq_right (by omega)]
       exact (evalHorner_zero a).trans rfl
 
+/-- Specialization of the non-main variables at `a` sends `0` to the zero univariate
+polynomial. -/
 theorem imageAt_zero (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) :
@@ -407,6 +418,8 @@ theorem imageAt_zero (i : Fin (n + 1))
 
 /-! # Degrees in the main variable -/
 
+/-- A nonzero multivariate polynomial has a nonzero recursive view in variable `i`, since
+the recursive view is injective. -/
 theorem toUnivariate_ne_zero (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     {p : MvPoly (n + 1) Int cmp} (hp : p ≠ 0) :
@@ -439,6 +452,7 @@ theorem degreeOf_mul (i : Fin (n + 1))
     DensePoly.natDegree_eq_size_sub_one, hsize]
   omega
 
+/-- Any index carrying a nonzero coefficient of `F` is at most `F.natDegree`. -/
 theorem le_natDegree_of_coeff_ne {F : ZPoly} {k : Nat}
     (h : F.coeff k ≠ 0) : k ≤ F.natDegree := by
   rw [DensePoly.natDegree_eq_size_sub_one]
@@ -480,6 +494,7 @@ theorem imageAt_coeff_degreeOf (i : Fin (n + 1))
 
 /-! # Irreducibility through specialization -/
 
+/-- A unit in `ZPoly` has degree zero: if `F * u = 1` then `F.natDegree = 0`. -/
 theorem natDegree_eq_zero_of_unit {F u : ZPoly} (h : F * u = 1) :
     F.natDegree = 0 := by
   have hF : F ≠ 0 := by
@@ -534,6 +549,7 @@ theorem degreeOf_eq_zero_of_image (i : Fin (n + 1))
   rw [DensePoly.natDegree_eq_size_sub_one] at hg0 hhle
   omega
 
+/-- A dense polynomial of degree zero is the constant polynomial of its coefficient at `0`. -/
 theorem eq_C_of_natDegree_zero {R : Type} [Zero R] [DecidableEq R]
     {p : DensePoly R} (h : p.natDegree = 0) :
     p = DensePoly.C (p.coeff 0) := by
@@ -568,6 +584,8 @@ def PrimIn (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
   ∀ d : MvPoly n Int cmp',
     (∀ k, d ∣ (MvPoly.toUnivariate i cmp' p).coeff k) → d ∣ 1
 
+/-- A polynomial whose content in variable `i` is `1` is primitive in that variable, i.e.
+every common divisor of its main-variable coefficients is a unit. -/
 theorem primIn_of_contentIn (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     {p : MvPoly (n + 1) Int cmp} (h : MvPoly.contentIn i cmp' p = 1) :

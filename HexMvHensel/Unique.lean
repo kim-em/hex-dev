@@ -283,6 +283,8 @@ theorem valid_facts {inp : Input n cmp cmp'} (h : valid inp = true) :
   · exact h1.2
   · exact hcop
 
+/-- If `imagesPositive` accepts the list of univariate images, every image has positive
+degree, i.e. size at least `2`. -/
 theorem imagesPositive_size :
     ∀ {Fs : List ZPoly}, imagesPositive Fs = true → ∀ F ∈ Fs, 2 ≤ F.size
   | [], _, F, hF => by cases hF
@@ -297,6 +299,8 @@ theorem imagesPositive_size :
           omega
       · exact imagesPositive_size h.2 F hF
 
+/-- If `firstPrimeDivisor?` finds no index, no image has leading coefficient divisible by
+the prime `p`. -/
 theorem firstPrimeDivisor_none {p : Nat} :
     ∀ {j : Nat} {Fs : List ZPoly}, firstPrimeDivisor? p j Fs = none →
       ∀ F ∈ Fs, ¬ F.leadingCoeff % (p : Int) = 0
@@ -310,6 +314,7 @@ theorem firstPrimeDivisor_none {p : Nat} :
         · exact hG
         · exact firstPrimeDivisor_none h F hF
 
+/-- If `coeffsDivisible q f` holds, every coefficient of `f` is divisible by `q`. -/
 theorem coeffsDivisible_coeff {q : Nat} {f : ZPoly}
     (h : coeffsDivisible q f = true) (t : Nat) : f.coeff t % (q : Int) = 0 := by
   unfold coeffsDivisible at h
@@ -504,6 +509,7 @@ private theorem foldl_add_split {α : Type} (f g : α → Nat) :
       rw [show a + b + (f x + g x) = (a + f x) + (b + g x) by omega]
       exact foldl_add_split f g l _ _
 
+/-- The total degree in the non-main variables is additive under monomial multiplication. -/
 theorem nonMainDegree_mul (i : Fin (n + 1)) (a b : Mono (n + 1)) :
     nonMainDegree i (Mono.mul a b) = nonMainDegree i a + nonMainDegree i b := by
   unfold nonMainDegree
@@ -526,6 +532,8 @@ private theorem foldl_coeff_zero {l : List (Mono (n + 1) × Mono (n + 1))}
       rw [List.foldl_cons, h ab (by simp), Int.add_zero]
       exact ih (fun x hx => h x (List.mem_cons_of_mem ab hx)) acc
 
+/-- Products of polynomials vanishing below non-main levels `K` and `L` vanish below level
+`K + L`. -/
 theorem vanish_mul {i : Fin (n + 1)} {K L : Nat}
     {A B : MvPoly (n + 1) Int cmp} (hA : Vanish i K A) (hB : Vanish i L B) :
     Vanish i (K + L) (A * B) := by
@@ -547,6 +555,8 @@ theorem vanish_mul {i : Fin (n + 1)} {K L : Nat}
       have := hB _ hb
       omega
 
+/-- Products of polynomials of non-main total degree at most `K` and `L` have non-main
+total degree at most `K + L`. -/
 theorem within_mul {i : Fin (n + 1)} {K L : Nat}
     {A B : MvPoly (n + 1) Int cmp} (hA : Within i K A) (hB : Within i L B) :
     Within i (K + L) (A * B) := by
@@ -568,19 +578,25 @@ theorem within_mul {i : Fin (n + 1)} {K L : Nat}
       have := hB _ hb
       omega
 
+/-- Every polynomial vanishes below non-main level `0`. -/
 theorem vanish_zero (i : Fin (n + 1)) (A : MvPoly (n + 1) Int cmp) :
     Vanish i 0 A := fun _ _ => Nat.zero_le _
 
+/-- Vanishing below a non-main level is preserved by multiplying on the right by any
+polynomial. -/
 theorem vanish_mul_left {i : Fin (n + 1)} {K : Nat}
     {A : MvPoly (n + 1) Int cmp} (B : MvPoly (n + 1) Int cmp)
     (hA : Vanish i K A) : Vanish i K (A * B) := by
   simpa using vanish_mul hA (vanish_zero i B)
 
+/-- Vanishing below a non-main level is preserved by multiplying on the left by any
+polynomial. -/
 theorem vanish_mul_right {i : Fin (n + 1)} {K : Nat}
     (A : MvPoly (n + 1) Int cmp) {B : MvPoly (n + 1) Int cmp}
     (hB : Vanish i K B) : Vanish i K (A * B) := by
   simpa using vanish_mul (vanish_zero i A) hB
 
+/-- Vanishing below non-main level `K` is closed under addition. -/
 theorem vanish_add {i : Fin (n + 1)} {K : Nat}
     {A B : MvPoly (n + 1) Int cmp} (hA : Vanish i K A) (hB : Vanish i K B) :
     Vanish i K (A + B) := by
@@ -591,12 +607,14 @@ theorem vanish_add {i : Fin (n + 1)} {K : Nat}
     exact hB u hu
   · exact hA u ha
 
+/-- Vanishing below non-main level `K` is closed under negation. -/
 theorem vanish_neg {i : Fin (n + 1)} {K : Nat}
     {A : MvPoly (n + 1) Int cmp} (hA : Vanish i K A) : Vanish i K (-A) := by
   intro u hu
   rw [MvPoly.coeff_neg] at hu
   exact hA u (by omega)
 
+/-- Vanishing below non-main level `K` is closed under subtraction. -/
 theorem vanish_sub {i : Fin (n + 1)} {K : Nat}
     {A B : MvPoly (n + 1) Int cmp} (hA : Vanish i K A) (hB : Vanish i K B) :
     Vanish i K (A - B) := by
@@ -607,6 +625,7 @@ theorem vanish_sub {i : Fin (n + 1)} {K : Nat}
     exact hB u (by omega)
   · exact hA u ha
 
+/-- Vanishing below non-main level `K` implies vanishing below every lower level `L ≤ K`. -/
 theorem vanish_mono {i : Fin (n + 1)} {K L : Nat} (hKL : L ≤ K)
     {A : MvPoly (n + 1) Int cmp} (hA : Vanish i K A) : Vanish i L A :=
   fun u hu => Nat.le_trans hKL (hA u hu)
@@ -626,6 +645,7 @@ theorem eq_zero_of_vanish_within {i : Fin (n + 1)} {K : Nat}
 
 /-! # Products of tuples -/
 
+/-- The product of a cons list is the head times the product of the tail. -/
 theorem mvProduct_cons (x : MvPoly (n + 1) Int cmp)
     (l : List (MvPoly (n + 1) Int cmp)) :
     mvProduct (x :: l) = x * mvProduct l := by
@@ -633,6 +653,8 @@ theorem mvProduct_cons (x : MvPoly (n + 1) Int cmp)
   rw [List.foldl_cons, MvPoly.one_mul]
   exact Frame.foldl_mul_eq l x
 
+/-- The product of a list factors as its `j`-th entry times the product of the remaining
+entries. -/
 theorem mvProduct_eraseIdx :
     ∀ (l : List (MvPoly (n + 1) Int cmp)) (j : Nat) (hj : j < l.length),
       mvProduct l = l[j] * mvProduct (l.eraseIdx j)
@@ -696,11 +718,14 @@ private theorem C_mul' (a b : Int) :
   rw [MvPoly.coeff_C_mul, MvPoly.coeff_C, MvPoly.coeff_C]
   split <;> simp
 
+/-- The recursive view in the main variable of `emb i cmp' F` is `F` with every coefficient
+embedded as a constant. -/
 theorem toUnivariate_emb (F : ZPoly) :
     MvPoly.toUnivariate i cmp' (emb (cmp := cmp) i cmp' F) =
       denseMapCoeffs (fun c : Int => (MvPoly.C c : MvPoly n Int cmp')) F :=
   MvPoly.toUnivariate_ofUnivariate i _
 
+/-- Embedding a univariate integer polynomial in the main variable is multiplicative. -/
 theorem emb_mul (F G : ZPoly) :
     emb (cmp := cmp) i cmp' (F * G) = emb i cmp' F * emb i cmp' G := by
   have h := MvPoly.toUnivariate_mul (cmp := cmp) (cmp' := cmp') i
@@ -711,6 +736,7 @@ theorem emb_mul (F G : ZPoly) :
   unfold emb
   rw [denseMapCoeffs_mul _ C_zero' C_add' C_mul']
 
+/-- Embedding a univariate integer polynomial in the main variable is additive. -/
 theorem emb_add (F G : ZPoly) :
     emb (cmp := cmp) i cmp' (F + G) = emb i cmp' F + emb i cmp' G := by
   have h := MvPoly.toUnivariate_add (cmp := cmp) (cmp' := cmp') i
@@ -726,6 +752,8 @@ theorem emb_add (F G : ZPoly) :
     DensePoly.coeff_add _ _ t (MvPoly.add_zero _),
     coeff_denseMapCoeffs _ C_zero', coeff_denseMapCoeffs _ C_zero']
 
+/-- The coefficient of `emb i cmp' F` at `u` is the coefficient of `F` at the `i`-exponent of
+`u` when `u` involves only the main variable, and `0` otherwise. -/
 theorem coeff_emb (F : ZPoly) (u : Mono (n + 1)) :
     MvPoly.coeff u (emb (cmp := cmp) i cmp' F) =
       if MvPoly.removeVar i u = Mono.zero then F.coeff (Mono.degreeOf i u)
@@ -764,6 +792,8 @@ private theorem foldl_sum_zero {α : Type} (f : α → Nat) :
       rw [List.foldl_cons, h x (by simp), Nat.add_zero]
       exact foldl_sum_zero f l (fun j hj => h j (List.mem_cons_of_mem x hj))
 
+/-- A monomial has non-main total degree `0` exactly when it involves only the main
+variable. -/
 theorem nonMainDegree_eq_zero_iff (i : Fin (n + 1)) (u : Mono (n + 1)) :
     nonMainDegree i u = 0 ↔ MvPoly.removeVar i u = Mono.zero := by
   constructor
@@ -782,6 +812,7 @@ theorem nonMainDegree_eq_zero_iff (i : Fin (n + 1)) (u : Mono (n + 1)) :
     simp only [removeVar_getElem, Mono.getElem_zero] at this
     exact this
 
+/-- An embedded univariate polynomial has non-main total degree `0`. -/
 theorem within_emb (F : ZPoly) : Within i 0 (emb (cmp := cmp) i cmp' F) := by
   intro u hu
   rw [coeff_emb] at hu
@@ -887,6 +918,8 @@ theorem vanish_sub_emb (P : MvPoly (n + 1) Int cmp) :
 
 /-! # Main-variable degrees -/
 
+/-- The `i`-exponent of any monomial in the support of `P` is at most the degree of `P` in
+`x_i`. -/
 theorem degreeOf_mono_le {P : MvPoly (n + 1) Int cmp} {u : Mono (n + 1)}
     (hu : MvPoly.coeff u P ≠ 0) : Mono.degreeOf i u ≤ MvPoly.degreeOf i P := by
   have hmono : u ∈ P.monomials := (MvPoly.mem_monomials_iff u P).mpr hu
@@ -1020,6 +1053,7 @@ private theorem degreeOf_mono_zero (i : Fin (n + 1)) :
   unfold Mono.degreeOf
   exact Mono.getElem_zero i
 
+/-- Embedding a constant univariate polynomial gives the same multivariate constant. -/
 theorem emb_C (N : Int) :
     emb (cmp := cmp) i cmp' (DensePoly.C N) = MvPoly.C N := by
   apply MvPoly.ext
@@ -1097,6 +1131,8 @@ private theorem C_one' : (MvPoly.C (1 : Int) : MvPoly n Int cmp') = 1 := by
 def Bez (E X : MvPoly (n + 1) Int cmp) : Prop :=
   ∃ U V : MvPoly (n + 1) Int cmp, ∃ N : Int, N ≠ 0 ∧ U * E + V * X = MvPoly.C N
 
+/-- If every entry of `l` is coprime to `E` up to a nonzero integer constant, so is their
+product. -/
 theorem bez_mvProduct {E : MvPoly (n + 1) Int cmp} :
     ∀ l : List (MvPoly (n + 1) Int cmp), (∀ X ∈ l, Bez E X) → Bez E (mvProduct l)
   | [], _ => ⟨0, 1, 1, by decide, by
@@ -1113,6 +1149,9 @@ theorem bez_mvProduct {E : MvPoly (n + 1) Int cmp} :
       rw [mvProduct_cons, C_mul', ← h₁, ← h₂]
       grind
 
+/-- A Bézout identity over `ℚ` for two integer univariate polynomials yields, after
+clearing denominators and embedding in the main variable, coprimality of the
+embeddings up to a nonzero integer constant. -/
 theorem bez_emb {F G : ZPoly}
     (h : ∃ u v : DensePoly Rat,
       u * ZPoly.toRatPoly F + v * ZPoly.toRatPoly G = 1) :
@@ -1124,6 +1163,7 @@ theorem bez_emb {F G : ZPoly}
 
 /-! # Uniqueness of compatible lifts -/
 
+/-- Having non-main total degree at most `K` is closed under addition. -/
 theorem within_add {i : Fin (n + 1)} {K : Nat}
     {A B : MvPoly (n + 1) Int cmp} (hA : Within i K A) (hB : Within i K B) :
     Within i K (A + B) := by
@@ -1291,6 +1331,8 @@ private theorem getD_eq {α : Type} {l : List α} {m : Nat} (d : α) (hm : m < l
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm]
   rfl
 
+/-- If `firstLeadingImage?` finds no index, each supplied leading coefficient evaluates at
+`a` to the leading coefficient of the matching univariate image. -/
 theorem firstLeadingImage_none {a : Fin n → Int} :
     ∀ {j : Nat} {Fs : List ZPoly} {Ls : List (MvPoly n Int cmp')},
       firstLeadingImage? a j Fs Ls = none →
@@ -1336,6 +1378,7 @@ theorem degreeOf_eq_of_image {f : MvPoly (n + 1) Int cmp} {F : ZPoly}
       exact evalHorner_zero' a)
   omega
 
+/-- Shifting the non-main variables fixes `1`. -/
 theorem shift_one (i : Fin (n + 1)) (a : Fin n → Int) :
     shift i a (1 : MvPoly (n + 1) Int cmp) = 1 := by
   have h := shift_mul i a (1 : MvPoly (n + 1) Int cmp) (unshift i a 1)
@@ -1343,6 +1386,7 @@ theorem shift_one (i : Fin (n + 1)) (a : Fin n → Int) :
   calc shift i a 1 = shift i a 1 * 1 := (MvPoly.mul_one _).symm
     _ = 1 := h.symm
 
+/-- Shifting the non-main variables commutes with taking the product of a list. -/
 theorem mvProduct_map_shift (i : Fin (n + 1)) (a : Fin n → Int) :
     ∀ l : List (MvPoly (n + 1) Int cmp),
       mvProduct (l.map (shift i a)) = shift i a (mvProduct l)

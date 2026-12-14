@@ -36,6 +36,7 @@ variable {n : Nat}
 
 /-! # Ordered validation helpers -/
 
+/-- Whether every image factor has positive degree, the degree part of V1. -/
 def imagesPositive : List ZPoly → Bool
   | [] => true
   | F :: Fs =>
@@ -43,6 +44,9 @@ def imagesPositive : List ZPoly → Bool
        | some degree => 0 < degree
        | none => false) && imagesPositive Fs
 
+/-- The index, counted from `j`, of the first imposed leading coefficient `L_j`
+whose value at `point` differs from the leading coefficient of `F_j`, or of
+the first length mismatch; `none` when the second half of V4 holds. -/
 def firstLeadingImage? (point : Fin n → Int) :
     Nat → List ZPoly → List (MvPoly n Int cmp') → Option Nat
   | _, [], [] => none
@@ -51,12 +55,17 @@ def firstLeadingImage? (point : Fin n → Int) :
       else firstLeadingImage? point (j + 1) Fs Ls
   | j, _, _ => some j
 
+/-- The index, counted from `j`, of the first image factor whose leading
+coefficient is divisible by `p`; `none` when V5 holds. -/
 def firstPrimeDivisor? (p : Nat) : Nat → List ZPoly → Option Nat
   | _, [] => none
   | j, F :: Fs =>
       if F.leadingCoeff % (p : Int) = 0 then some j
       else firstPrimeDivisor? p (j + 1) Fs
 
+/-- The index, counted from `j`, of the first witness entry `σ_j` with
+`deg σ_j ≥ deg F_j`, or of the first length mismatch; `none` when the degree
+bound of V6 holds. -/
 def firstWitnessDegree? : Nat → List ZPoly → List ZPoly → Option Nat
   | _, [], [] => none
   | j, F :: Fs, sigma :: sigmas =>

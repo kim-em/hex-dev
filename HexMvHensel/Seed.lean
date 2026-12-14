@@ -63,6 +63,8 @@ inductive Failure where
 
 /-- Retry policy for reconstruction failures. -/
 structure Config where
+  /-- How many times the exponent may be doubled after a reconstruction
+  failure before lifting gives up. -/
   doublings : Nat
   deriving BEq, DecidableEq, Repr
 
@@ -363,6 +365,9 @@ def seedTuple? (i : Fin (n + 1))
 
 /-! The elementary seed laws are Phase-1 proof obligations. -/
 
+/-- If `L` evaluates to the leading coefficient of `F` at `a`, the univariate image
+at `a` of the seed of `F` with leading coefficient `L` is `F`, so seeding
+preserves the image factors. -/
 theorem imageAt_seed (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (L : MvPoly n Int cmp') (F : ZPoly)
@@ -424,6 +429,8 @@ theorem imageAt_seed (i : Fin (n + 1))
           rw [MvPoly.evalHorner_eq, MvPoly.eval_eq]
           rfl
 
+/-- For nonzero `F` and `L`, the seed of `F` has leading coefficient `L` in the
+main variable, so seeding imposes the leading coefficients. -/
 theorem lcIn_seed (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (L : MvPoly n Int cmp') (F : ZPoly) (hF : F.size ≠ 0) (hL : L ≠ 0) :
@@ -450,6 +457,8 @@ theorem lcIn_seed (i : Fin (n + 1))
       unfold coefficients
       rw [ite_eq_left htop]
 
+/-- For nonzero `L`, the seed of `F` has the same degree in the main variable as
+`F`. -/
 theorem degreeOf_seed (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (L : MvPoly n Int cmp') (F : ZPoly) (hL : L ≠ 0) :

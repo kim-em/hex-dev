@@ -28,6 +28,10 @@ variable {n : Nat}
 
 /-! # Box congruences and one non-main power -/
 
+/-- Multiplying by `y ^ e`, for a remaining variable `y`, carries a congruence on
+the box `d` to a congruence on any box `d'` that is at most `d` away from `y`
+and at most `d y + e` in `y`; this is how a correction at `y`-degree `e`
+enters the next Hensel step. -/
 theorem boxCongr_mul_pow {i : Fin (n + 1)} {q : Nat} (y : Fin n) (e : Nat)
     {d d' : Fin n → Nat} (hd : ∀ j, j ≠ y → d' j ≤ d j) (hdy : d' y ≤ d y + e)
     {W W' : MvPoly (n + 1) Int cmp} (h : BoxCongr i d q W W') :
@@ -55,6 +59,8 @@ theorem boxCongr_mul_pow {i : Fin (n + 1)} {q : Nat} (y : Fin n) (e : Nat)
     rw [coeff_mul_monomial_of_not _ _ _ hn, coeff_mul_monomial_of_not _ _ _ hn, Int.sub_self,
       Int.zero_emod]
 
+/-- A multiple of `y ^ e * y ^ e` vanishes on any box whose `y`-bound is below
+`2 * e`, which is why quadratic correction terms drop out of a Hensel step. -/
 theorem boxCongr_mul_pow_sq {i : Fin (n + 1)} {q : Nat} (y : Fin n) (e : Nat)
     {d : Fin n → Nat} (hdy : d y < 2 * e) (W : MvPoly (n + 1) Int cmp) :
     BoxCongr i d q (W * MvPoly.X (remainingVar i y) ^ e * MvPoly.X (remainingVar i y) ^ e)
@@ -106,6 +112,8 @@ theorem prod_expand {i : Fin (n + 1)} {q : Nat} {d : Fin n → Nat}
   | [], _ :: _, h => by simp at h
   | _ :: _, [], h => by simp at h
 
+/-- The dot product `Σ_j a_j b_j` respects coefficientwise box congruence in the
+left argument. -/
 theorem boxCongr_dot {i : Fin (n + 1)} {q : Nat} {d : Fin n → Nat} :
     ∀ (as as' bs : List (MvPoly (n + 1) Int cmp)), as.length = as'.length →
       (∀ j, j < as.length → BoxCongr i d q (as.getD j 0) (as'.getD j 0)) →
@@ -122,6 +130,7 @@ theorem boxCongr_dot {i : Fin (n + 1)} {q : Nat} {d : Fin n → Nat} :
   | [], _ :: _, _, h, _ => by simp at h
   | _ :: _, [], _, h, _ => by simp at h
 
+/-- A box congruence on `d` restricts to every smaller box `d'`. -/
 theorem boxCongr_mono {i : Fin (n + 1)} {q : Nat} {d d' : Fin n → Nat}
     (hd : ∀ j, d' j ≤ d j) {p p' : MvPoly (n + 1) Int cmp} (h : BoxCongr i d q p p') :
     BoxCongr i d' q p p' :=
@@ -132,6 +141,8 @@ theorem boxCongr_mono {i : Fin (n + 1)} {q : Nat} {d d' : Fin n → Nat}
 /-- Monomials not involving the selected variable. -/
 def keepZero (j : Fin (n + 1)) (u : Mono (n + 1)) : Bool := decide (Mono.degreeOf j u = 0)
 
+/-- Monomials not involving `x_j` are closed under products and under taking
+factors, so restriction to them is multiplicative. -/
 theorem keepZero_mul (j : Fin (n + 1)) (a b : Mono (n + 1)) :
     keepZero j (Mono.mul a b) = (keepZero j a && keepZero j b) := by
   unfold keepZero
@@ -139,10 +150,12 @@ theorem keepZero_mul (j : Fin (n + 1)) (a b : Mono (n + 1)) :
   by_cases ha : Mono.degreeOf j a = 0 <;> by_cases hb : Mono.degreeOf j b = 0 <;>
     simp [ha, hb]
 
+/-- The constant monomial does not involve `x_j`. -/
 theorem keepZero_zero (j : Fin (n + 1)) : keepZero j (Mono.zero : Mono (n + 1)) = true := by
   unfold keepZero
   simp
 
+/-- The `x_j ^ 0` coefficient slice keeps exactly the terms not involving `x_j`. -/
 theorem sliceVar_zero_eq_restrictBy (j : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     sliceVar j 0 p = MvPoly.restrictBy (keepZero j) p := by
   apply MvPoly.ext
@@ -155,6 +168,7 @@ theorem sliceVar_zero_eq_restrictBy (j : Fin (n + 1)) (p : MvPoly (n + 1) Int cm
   · rw [ite_eq_right hu]
     simp [hu]
 
+/-- Restriction to a set of monomials is idempotent. -/
 theorem restrictBy_idem (keep : Mono (n + 1) → Bool) (p : MvPoly (n + 1) Int cmp) :
     MvPoly.restrictBy keep (MvPoly.restrictBy keep p) = MvPoly.restrictBy keep p :=
   restrictBy_eq_self (supp_restrictBy keep p)
@@ -166,16 +180,23 @@ def topAt (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering) [IsMonomialO
     (e : Nat) (p : MvPoly (n + 1) Int cmp) : MvPoly n Int cmp' :=
   (MvPoly.toUnivariate i cmp' p).coeff e
 
+/-- The coefficient of `m` in `topAt i cmp' e p` is the coefficient of
+`x_i ^ e * m` in `p`. -/
 theorem coeff_topAt (i : Fin (n + 1)) (e : Nat) (p : MvPoly (n + 1) Int cmp) (m : Mono n) :
     MvPoly.coeff m (topAt i cmp' e p) = MvPoly.coeff (MvPoly.insertVar i e m) p := by
   unfold topAt
   rw [MvPoly.toUnivariate_coeff]
 
+/-- The leading coefficient in `x_i` is the coefficient of `x_i ^ d`, where `d` is
+the degree of `p` in `x_i`. -/
 theorem lcIn_eq_topAt (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     lcIn i cmp' p = topAt i cmp' (MvPoly.degreeOf i p) p := by
   unfold lcIn topAt
   rw [toUnivariate_coeff_degree]
 
+/-- If `p` and `q` have degree at most `a` and `b` in `x_i`, the coefficient of
+`x_i ^ (a + b)` in `p * q` is the product of the coefficients of `x_i ^ a` and
+`x_i ^ b`. -/
 theorem topAt_mul (i : Fin (n + 1)) {a b : Nat} {p q : MvPoly (n + 1) Int cmp}
     (hp : MvPoly.degreeOf i p ≤ a) (hq : MvPoly.degreeOf i q ≤ b) :
     topAt i cmp' (a + b) (p * q) = topAt i cmp' a p * topAt i cmp' b q := by
@@ -204,6 +225,7 @@ theorem topAt_mul (i : Fin (n + 1)) {a b : Nat} {p q : MvPoly (n + 1) Int cmp}
     show (0 : MvPoly n Int cmp') = 0 * _
     grind
 
+/-- The coefficient of `x_i ^ 0` in `1` is `1`. -/
 theorem topAt_one (i : Fin (n + 1)) :
     topAt i cmp' 0 (1 : MvPoly (n + 1) Int cmp) = 1 := by
   apply MvPoly.ext
@@ -222,6 +244,7 @@ theorem topAt_one (i : Fin (n + 1)) :
     intro j
     rw [degreeOf_removeVar, degreeOf_zero, degreeOf_zero]
 
+/-- The polynomial `1` has degree `0` in every variable. -/
 theorem degreeOf_one (j : Fin (n + 1)) :
     MvPoly.degreeOf j (1 : MvPoly (n + 1) Int cmp) = 0 := by
   apply Nat.le_zero.mp
@@ -234,6 +257,8 @@ theorem degreeOf_one (j : Fin (n + 1)) :
   · rw [ite_eq_right h] at hu
     exact absurd rfl hu
 
+/-- The degree in `x_i` of a product is at most the sum of the degrees of the
+factors. -/
 theorem degreeOf_prod_le (i : Fin (n + 1)) :
     ∀ (cs : List (MvPoly (n + 1) Int cmp)),
       MvPoly.degreeOf i (prod cs) ≤ (cs.map (MvPoly.degreeOf i)).sum
@@ -245,6 +270,10 @@ theorem degreeOf_prod_le (i : Fin (n + 1)) :
       exact Nat.le_trans (degreeOf_mul_le i c (prod cs))
         (Nat.add_le_add_left (degreeOf_prod_le i cs) _)
 
+/-- The coefficient of `x_i ^ D` in a product, where `D` is the sum of the factor
+degrees in `x_i`, is the product of the leading coefficients in `x_i`; this
+ties the leading coefficient of a product to the imposed factor leading
+coefficients. -/
 theorem topAt_prod (i : Fin (n + 1)) :
     ∀ (cs : List (MvPoly (n + 1) Int cmp)),
       topAt i cmp' (cs.map (MvPoly.degreeOf i)).sum (prod cs) =
@@ -254,6 +283,8 @@ theorem topAt_prod (i : Fin (n + 1)) :
       rw [prod_cons, List.map_cons, List.sum_cons, topAt_mul i (Nat.le_refl _)
         (degreeOf_prod_le i cs), topAt_prod i cs, List.map_cons, prod_cons, lcIn_eq_topAt]
 
+/-- For each factor, its degree in `x_i` plus the degree of the complementary
+product of the other factors is at most the sum of all factor degrees. -/
 theorem comp_degree (i : Fin (n + 1)) :
     ∀ (xs : List (MvPoly (n + 1) Int cmp)) (j : Nat), j < xs.length →
       MvPoly.degreeOf i ((complementProducts (· * ·) 1 xs).getD j 0) +
@@ -274,19 +305,25 @@ theorem comp_degree (i : Fin (n + 1)) :
 
 /-! # Integer polynomial products -/
 
+/-- The executable product `zMul` is multiplication of integer polynomials. -/
 theorem zMul_fun : zMul = (· * · : ZPoly → ZPoly → ZPoly) :=
   funext fun f => funext fun g => zMul_eq f g
 
+/-- The executable complementary products `complements` agree with
+`complementProducts` for polynomial multiplication. -/
 theorem complements_eq (Fs : List ZPoly) :
     complements Fs = complementProducts (· * ·) 1 Fs := by
   unfold complements
   rw [zMul_fun]
 
+/-- A nonzero integer polynomial has a nonzero leading coefficient. -/
 theorem leadingCoeff_ne_zero_of_size {F : ZPoly} (hF : F.size ≠ 0) :
     F.leadingCoeff ≠ 0 := by
   rw [DensePoly.leadingCoeff_eq_coeff_last F (Nat.pos_of_ne_zero hF)]
   exact DensePoly.coeff_last_ne_zero_of_pos_size F (Nat.pos_of_ne_zero hF)
 
+/-- A product of nonzero integer polynomials has degree the sum of the factor
+degrees and a nonzero leading coefficient. -/
 theorem size_prod :
     ∀ (Fs : List ZPoly), (∀ F ∈ Fs, F.size ≠ 0) →
       (prod Fs).size = (Fs.map DensePoly.natDegree).sum + 1 ∧
@@ -307,6 +344,8 @@ theorem size_prod :
       · rw [DensePoly.leadingCoeff_mul F (prod Fs) (Nat.pos_of_ne_zero hF) (by omega) hlc]
         exact hlc
 
+/-- The degree of a product of nonzero integer polynomials is the sum of the
+factor degrees. -/
 theorem natDegree_prod (Fs : List ZPoly) (h : ∀ F ∈ Fs, F.size ≠ 0) :
     (prod Fs).natDegree = (Fs.map DensePoly.natDegree).sum := by
   rw [DensePoly.natDegree_eq_size_sub_one, (size_prod Fs h).1]
@@ -318,6 +357,7 @@ section ShiftMul
 
 variable {k : Nat} {order : Mono k → Mono k → Ordering} [IsMonomialOrder order]
 
+/-- Translation of all variables is multiplicative over a nonempty product. -/
 theorem shiftAll_prod (a : Fin k → Int) :
     ∀ (L : MvPoly k Int order) (Ls : List (MvPoly k Int order)),
       shiftAll a (prod (L :: Ls)) = prod ((L :: Ls).map (shiftAll a))
@@ -335,6 +375,8 @@ theorem shiftAll_prod (a : Fin k → Int) :
 def keepPrefix (c : Nat) (u : Mono k) : Bool :=
   decide (∀ j : Fin k, c ≤ j.val → Mono.degreeOf j u = 0)
 
+/-- Monomials using only the first `c` variables are closed under products and
+under taking factors, so restriction to them is multiplicative. -/
 theorem keepPrefix_mul (c : Nat) (a b : Mono k) :
     keepPrefix c (Mono.mul a b) = (keepPrefix c a && keepPrefix c b) := by
   unfold keepPrefix
@@ -349,9 +391,13 @@ theorem keepPrefix_mul (c : Nat) (a b : Mono k) :
   · rintro ⟨ha, hb⟩ j hj
     rw [degreeOf_monoMul, ha j hj, hb j hj]
 
+/-- `prefixVars c` is restriction to the monomials using only the first `c`
+variables. -/
 theorem prefixVars_eq_restrictBy (c : Nat) (p : MvPoly k Int order) :
     prefixVars c p = MvPoly.restrictBy (keepPrefix c) p := rfl
 
+/-- Setting every variable after the first `c` to zero is multiplicative over
+products. -/
 theorem prefixVars_prod (c : Nat) (Ls : List (MvPoly k Int order)) :
     prefixVars c (prod Ls) = prod (Ls.map (prefixVars c)) := by
   rw [prefixVars_eq_restrictBy]
@@ -359,6 +405,7 @@ theorem prefixVars_prod (c : Nat) (Ls : List (MvPoly k Int order)) :
     unfold keepPrefix
     simp [degreeOf_zero])) Ls
 
+/-- Setting later variables to zero does not change the constant term. -/
 theorem coeff_zero_prefixVars (c : Nat) (p : MvPoly k Int order) :
     MvPoly.coeff Mono.zero (prefixVars c p) = MvPoly.coeff Mono.zero p := by
   unfold prefixVars
