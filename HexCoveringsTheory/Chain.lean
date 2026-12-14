@@ -622,10 +622,10 @@ theorem bd_of_valid {c : KPoly} (h : valid k c = true) :
     Bd B0 (MvPoly.Kernel.denote c : RealFormula.Poly k) :=
   bd_denote (valid_spec h).2
 
-theorem denote_ne_zero {c : KPoly} (hc : valid k c = true) (h : c.isEmpty = false) :
+theorem denote_ne_zero {c : KPoly} (hc : MvPoly.Kernel.Canonical k c) (h : c.isEmpty = false) :
     (MvPoly.Kernel.denote c : RealFormula.Poly k) ≠ 0 := by
   intro h0
-  have := (MvPoly.Kernel.isZero_iff (cmp := Mono.lex) (valid_spec hc).1).mpr h0
+  have := (MvPoly.Kernel.isZero_iff (cmp := Mono.lex) hc).mpr h0
   cases c <;> simp_all [MvPoly.Kernel.isZero]
 
 theorem map_pack_den {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true) :
@@ -643,7 +643,7 @@ theorem toPolynomial_ofList (l : List (RealFormula.Poly k)) :
   rw [HexPolyTheory.coeff_toPolynomial, DensePoly.coeff_ofList, coeff_P]
   rfl
 
-theorem size_Fp {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true)
+theorem size_Fp {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x)
     (htop : (L.getLastD []).isEmpty = false) :
     (Fp L : DensePoly (RealFormula.Poly k)).size = L.length := by
   have hne : L ≠ [] := by rintro rfl; simp at htop
@@ -662,7 +662,7 @@ theorem size_Fp {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true)
     rw [hlast] at h0'
     exact denote_ne_zero (hL _ hmem) htop h0'
 
-theorem leadingCoeff_Fp {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true)
+theorem leadingCoeff_Fp {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x)
     (htop : (L.getLastD []).isEmpty = false) :
     (Fp L : DensePoly (RealFormula.Poly k)).leadingCoeff = MvPoly.Kernel.denote (L.getLastD []) := by
   have hs := size_Fp hL htop
@@ -721,7 +721,7 @@ theorem toPolynomial_injective :
     Function.Injective (HexPolyTheory.toPolynomial (R := RealFormula.Poly k)) := fun a b h => by
   rw [← HexPolyTheory.ofPolynomial_toPolynomial a, h, HexPolyTheory.ofPolynomial_toPolynomial]
 
-theorem Fp_ne_zero {L : List KPoly} (hL : ∀ x ∈ L, valid k x = true)
+theorem Fp_ne_zero {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k x)
     (htop : (L.getLastD []).isEmpty = false) : (Fp L : DensePoly (RealFormula.Poly k)) ≠ 0 := by
   intro h0
   have hs := size_Fp hL htop
@@ -786,11 +786,13 @@ theorem stepOK_sound {Lp Lc next : List KPoly} {divisor : Packed} {D : RealFormu
       obtain ⟨c, hc', rfl⟩ := List.mem_map.mp hy
       exact bd_mono (by simp only [Nat.add_mul, Nat.one_mul]; omega) (bd_mul hDb (bd_of_valid (hnv c hc')))
   obtain ⟨⟨Q, hQ⟩, hPSlen⟩ := P_premR (dl Lc) hLc (δ + 1) (dl Lp) (by simp [dl]; omega)
-  have hsp := size_Fp hp hptop
-  have hsc := size_Fp hc hctop
+  have hpC : ∀ x ∈ Lp, MvPoly.Kernel.Canonical k x := fun x hx => (valid_spec (hp x hx)).1
+  have hcC : ∀ x ∈ Lc, MvPoly.Kernel.Canonical k x := fun x hx => (valid_spec (hc x hx)).1
+  have hsp := size_Fp hpC hptop
+  have hsc := size_Fp hcC hctop
   have hrem := DensePoly.pseudoDivMod_unique (Fp Lp) (Fp Lc) (HexPolyTheory.ofPolynomial Q)
-    (DensePoly.ofList PS) (Fp_ne_zero hc hctop) (by rw [hsp, hsc]; exact hlen) (by
-      rw [leadingCoeff_Fp hc hctop, hsp, hsc]
+    (DensePoly.ofList PS) (Fp_ne_zero hcC hctop) (by rw [hsp, hsc]; exact hlen) (by
+      rw [leadingCoeff_Fp hcC hctop, hsp, hsc]
       apply toPolynomial_injective
       rw [HexPolyTheory.toPolynomial_scale, HexPolyTheory.toPolynomial_add,
         HexPolyTheory.toPolynomial_mul, HexPolyTheory.toPolynomial_ofPolynomial, Fp, Fp,
@@ -846,20 +848,52 @@ theorem getD_push_last (chain : Array (DensePoly (RealFormula.Poly k))) (x : Den
     (chain.push x).getD ((chain.push x).size - 1) 0 = x := by
   simp [Array.getD_eq_getD_getElem?]
 
-/-- **The later steps.** An accepted `walk` from Brown's state `(prev, curr, hPrev)` returns
-the value Brown's run reads off. -/
-theorem walk_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
+/-- Brown's later steps from the state `(Lp, Lc, hv)` as `steps` lists them, read as identities
+in `ℤ[x₀, …, x_{k-1}]`: each scale `h` satisfies `h · hv^(δ-1) = lc(Lc)^δ`, and unless `Lc` is
+constant, Brown's pseudo-remainder is `(-1)^(δ+1) · lc(Lp) · hv^δ` times the next polynomial.
+`r` is the value the run reads off. Both representations of the checker (`walk_run`, and the
+Kronecker checker) establish it; `run_sound` follows Brown's run. -/
+def Run : List KPoly → List KPoly → KPoly → List Step → KPoly → Prop
+  | _, _, _, [], _ => False
+  | Lp, Lc, hv, s :: rest, r =>
+    MvPoly.Kernel.Canonical k s.h ∧
+    (MvPoly.Kernel.denote s.h : RealFormula.Poly k) *
+        MvPoly.Kernel.denote hv ^ (Lp.length - Lc.length - 1) =
+      MvPoly.Kernel.denote (Lc.getLastD []) ^ (Lp.length - Lc.length) ∧
+    if Lc.length = 1 then r = s.h else
+      (DensePoly.pseudoDivMod (Fp (k := k) Lp) (Fp Lc)).2 =
+        DensePoly.scale (DensePoly.negOnePow (Lp.length - Lc.length + 1) *
+          MvPoly.Kernel.denote (Lp.getLastD []) *
+          MvPoly.Kernel.denote hv ^ (Lp.length - Lc.length)) (Fp s.next) ∧
+      s.next.length < Lc.length ∧ (∀ x ∈ s.next, MvPoly.Kernel.Canonical k x) ∧
+      if s.next = [] then r = [] else
+        (s.next.getLastD []).isEmpty = false ∧ Run Lc s.next s.h rest r
+
+theorem run_canonical : ∀ {steps : List Step} {Lp Lc : List KPoly} {hv r : KPoly},
+    Run (k := k) Lp Lc hv steps r → MvPoly.Kernel.Canonical k r
+  | [], _, _, _, _, h => by simp [Run] at h
+  | s :: rest, Lp, Lc, hv, r, h => by
+    obtain ⟨hs, -, h⟩ := h
+    split at h
+    · exact h ▸ hs
+    obtain ⟨-, -, -, h⟩ := h
+    split at h
+    · exact h ▸ (by simp [MvPoly.Kernel.Canonical])
+    · exact run_canonical h.2
+
+/-- **The later steps.** A run from Brown's state `(prev, curr, hPrev)` returns the value Brown's
+run reads off. -/
+theorem run_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
     (chain : Array (DensePoly (RealFormula.Poly k))) (fuel : Nat),
-    (∀ x ∈ Lp, valid k x = true) → (∀ x ∈ Lc, valid k x = true) →
+    (∀ x ∈ Lp, MvPoly.Kernel.Canonical k x) → (∀ x ∈ Lc, MvPoly.Kernel.Canonical k x) →
     (Lp.getLastD []).isEmpty = false → (Lc.getLastD []).isEmpty = false →
-    Lc.length < Lp.length → valid k hv = true →
-    (MvPoly.Kernel.denote hv : RealFormula.Poly k) ≠ 0 →
+    Lc.length < Lp.length → (MvPoly.Kernel.denote hv : RealFormula.Poly k) ≠ 0 →
     chain.getD (chain.size - 1) 0 = Fp (k := k) Lc → steps.length ≤ fuel →
-    walk k (Lp.map pack) (Lc.map pack) (pack hv) steps = some r →
+    Run (k := k) Lp Lc hv steps r →
     resOf (DensePoly.subresultantAux (Fp (k := k) Lp) (Fp (k := k) Lc) (MvPoly.Kernel.denote hv) chain fuel) =
       (MvPoly.Kernel.denote r : RealFormula.Poly k)
-  | [], _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h => by simp [walk] at h
-  | s :: rest, Lp, Lc, hv, r, chain, fuel, hp, hc, hptop, hctop, hlen, hhv, hhv0, hlast,
+  | [], _, _, _, _, _, _, _, _, _, _, _, _, _, _, h => by simp [Run] at h
+  | s :: rest, Lp, Lc, hv, r, chain, fuel, hp, hc, hptop, hctop, hlen, hhv0, hlast,
       hfuel, h => by
     obtain ⟨fuel, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by simp at hfuel; omega⟩
     have hsp := size_Fp hp hptop
@@ -868,37 +902,14 @@ theorem walk_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
     have hlcc := leadingCoeff_Fp hc hctop
     have hcm := mem_getLastD hctop
     have hpm := mem_getLastD hptop
+    obtain ⟨hsv, hHid, h⟩ := h
     set δ := Lp.length - Lc.length with hδ
     set lc : RealFormula.Poly k := MvPoly.Kernel.denote (Lc.getLastD [])
     set lp : RealFormula.Poly k := MvPoly.Kernel.denote (Lp.getLastD [])
     set H : RealFormula.Poly k := MvPoly.Kernel.denote s.h
     set hS : RealFormula.Poly k := MvPoly.Kernel.denote hv
-    have hlastc : (Lc.map pack).getLastD [] = pack (Lc.getLastD []) := getLastD_map pack Lc []
-    have hlastp : (Lp.map pack).getLastD [] = pack (Lp.getLastD []) := getLastD_map pack Lp []
     have hlc0 : lc ≠ 0 := denote_ne_zero (hc _ hcm) hctop
     have hlp0 : lp ≠ 0 := denote_ne_zero (hp _ hpm) hptop
-    unfold walk at h
-    simp only [List.length_map] at h
-    split at h
-    · exact absurd h (by simp)
-    next hcond =>
-    simp at hcond
-    simp only [← hδ] at hcond
-    obtain ⟨⟨⟨hsv, hδpos⟩, hδb⟩, hbeq⟩ := hcond
-    -- the scale identity
-    have hHid : H * hS ^ (δ - 1) = lc ^ δ := by
-      have e := congrArg den (eq_of_beq hbeq)
-      rw [den_mul, den_pow, den_pow, den_pack_of_valid hsv, den_pack_of_valid hhv, lead,
-        hlastc, den_pack_of_valid (hc _ hcm), ← map_pow, ← map_pow,
-        ← map_mul] at e
-      have hM : δ * B0 < base := by
-        have : δ < 2 ^ 15 := hδb
-        simp only [B0, base, width, digitBits]; omega
-      refine kronP_inj (M := δ * B0) ?_ ?_ hM e
-      · refine bd_mono ?_ (bd_mul (bd_of_valid hsv) (bd_pow (bd_of_valid hhv) (δ - 1)))
-        calc B0 + (δ - 1) * B0 = (1 + (δ - 1)) * B0 := by ring
-          _ ≤ δ * B0 := Nat.mul_le_mul_right _ (by omega)
-      · exact bd_pow (bd_of_valid (hc _ hcm)) δ
     have hpow0 : hS ^ (δ - 1) ≠ 0 := pow_ne_zero one_ne_zero' hhv0 _
     have hH0 : H ≠ 0 := by
       intro h0; rw [h0, Lean.Grind.Semiring.zero_mul] at hHid
@@ -910,62 +921,34 @@ theorem walk_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
     have hg0 := Fp_ne_zero hc hctop
     split at h
     · -- `curr` is constant: the pseudo-remainder vanishes
-      next hone =>
-      have hone' : Lc.length = 1 := by simpa using hone
-      have hr : r = s.h := by
-        split at h
-        · exact (Option.some.inj h).symm
-        · exact absurd h (by simp)
+      next hone' =>
       have hpz : (DensePoly.pseudoDivMod (Fp (k := k) Lp) (Fp (k := k) Lc)).2.isZero = true := by
         rw [DensePoly.isZero_eq_true_iff]
         have := DensePoly.pseudoDivMod_remainder_lt (Fp (k := k) Lp) (Fp (k := k) Lc) hg0
         omega
       have hCurr1 := hCurr
       rw [hsc, hone'] at hCurr1
-      simp only [DensePoly.subresultantAux, hpz, ↓reduceIte, resOf, hlast, hsc, hone', hr]
+      simp only [DensePoly.subresultantAux, hpz, ↓reduceIte, resOf, hlast, hsc, hone', h]
       exact hCurr1
-    next hone =>
-    have hone' : Lc.length ≠ 1 := by simpa using hone
-    -- the divisor
+    next hone' =>
     set D : RealFormula.Poly k := DensePoly.negOnePow (δ + 1) * lp * hS ^ δ with hD
-    have hDden : den (mul (sign (δ + 1)) (mul (lead (Lp.map pack)) (pow (pack hv) δ))) =
-        kronP k D := by
-      rw [den_mul, den_mul, den_pow, den_sign, lead, hlastp,
-        den_pack_of_valid (hp _ hpm), den_pack_of_valid hhv, hD, map_mul, map_mul, map_pow,
-        kronP_negOnePow]
-      ring
-    have hDb : Bd ((Lp.length - Lc.length + 1) * B0) D := by
-      refine bd_mono ?_ (bd_mul (bd_mul (bd_negOnePow (δ + 1)) (bd_of_valid (hp _ hpm)))
-        (bd_pow (bd_of_valid hhv) δ))
-      rw [Nat.add_mul, Nat.one_mul, Nat.zero_add, Nat.add_comm]
     have hD0 : D ≠ 0 := ExactDivLaws.mul_ne_zero
       (ExactDivLaws.mul_ne_zero (DensePoly.negOnePow_ne_zero one_ne_zero' _) hlp0)
       (pow_ne_zero one_ne_zero' hhv0 δ)
-    split at h
-    · exact absurd h (by simp)
-    next hstep =>
-    simp at hstep
-    simp only [← hδ] at hstep
-    obtain ⟨hrem, hnlen, hnv, hntop⟩ := stepOK_sound hp hc hptop hctop hlen.le hδb hDden hDb
-      hstep
+    obtain ⟨hrem, hnlen, hnv, h⟩ := h
     have hdelta : (Fp (k := k) Lp).size - (Fp (k := k) Lc).size = δ := by rw [hsp, hsc]
     have hCurrδ : divExp (Fp (k := k) Lc).leadingCoeff hS δ = H := by rw [← hdelta]; exact hCurr
     split at h
     · -- the pseudo-remainder vanishes
-      next hne =>
-      have hr : r = [] := by
-        split at h
-        · exact (Option.some.inj h).symm
-        · exact absurd h (by simp)
-      have hnext : s.next = [] := List.isEmpty_iff.mp hne
+      next hnext =>
       have hpz : (DensePoly.pseudoDivMod (Fp (k := k) Lp) (Fp (k := k) Lc)).2.isZero = true := by
         rw [hrem, hnext]
         show (DensePoly.scale D (DensePoly.ofList [])).isZero = true
         rw [DensePoly.ofList_nil, DensePoly.scale_zero_right]; rfl
-      simp only [DensePoly.subresultantAux, hpz, ↓reduceIte, resOf, hlast, hsc, hone', hr]
+      simp only [DensePoly.subresultantAux, hpz, ↓reduceIte, resOf, hlast, hsc, hone', h]
       rfl
-    next hne =>
-    have hntop' : (s.next.getLastD []).isEmpty = false := by simpa [hne] using hntop
+    next hnext =>
+    obtain ⟨hntop', h⟩ := h
     have hN0 := Fp_ne_zero hnv hntop'
     have hp0 : (DensePoly.pseudoDivMod (Fp (k := k) Lp) (Fp (k := k) Lc)).2.isZero = false := by
       rw [hrem]
@@ -990,8 +973,92 @@ theorem walk_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
       simp only [DensePoly.subresultantAux, hp0, Bool.false_eq_true, ↓reduceIte, hdelta, hdiv,
         hn0, hCurrδ]
     rw [hstep']
-    exact walk_sound rest Lc s.next s.h r (chain.push (Fp (k := k) s.next)) fuel hc hnv hctop hntop'
-      (by simpa using hnlen) hsv hH0 (getD_push_last _ _) (by simp at hfuel; omega) h
+    exact run_sound rest Lc s.next s.h r (chain.push (Fp (k := k) s.next)) fuel hc hnv hctop hntop'
+      hnlen hH0 (getD_push_last _ _) (by simp at hfuel; omega) h
+
+/-- An accepted packed `walk` establishes the run it lists. -/
+theorem walk_run : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly),
+    (∀ x ∈ Lp, valid k x = true) → (∀ x ∈ Lc, valid k x = true) →
+    (Lp.getLastD []).isEmpty = false → (Lc.getLastD []).isEmpty = false →
+    Lc.length < Lp.length → valid k hv = true →
+    walk k (Lp.map pack) (Lc.map pack) (pack hv) steps = some r →
+    Run (k := k) Lp Lc hv steps r
+  | [], _, _, _, _, _, _, _, _, _, _, h => by simp [walk] at h
+  | s :: rest, Lp, Lc, hv, r, hp, hc, hptop, hctop, hlen, hhv, h => by
+    have hcm := mem_getLastD hctop
+    have hpm := mem_getLastD hptop
+    have hlastc : (Lc.map pack).getLastD [] = pack (Lc.getLastD []) := getLastD_map pack Lc []
+    have hlastp : (Lp.map pack).getLastD [] = pack (Lp.getLastD []) := getLastD_map pack Lp []
+    unfold Run
+    set δ := Lp.length - Lc.length with hδ
+    set lc : RealFormula.Poly k := MvPoly.Kernel.denote (Lc.getLastD [])
+    set lp : RealFormula.Poly k := MvPoly.Kernel.denote (Lp.getLastD [])
+    set H : RealFormula.Poly k := MvPoly.Kernel.denote s.h
+    set hS : RealFormula.Poly k := MvPoly.Kernel.denote hv
+    unfold walk at h
+    simp only [List.length_map] at h
+    split at h
+    · exact absurd h (by simp)
+    next hcond =>
+    simp at hcond
+    simp only [← hδ] at hcond
+    obtain ⟨⟨⟨hsv, hδpos⟩, hδb⟩, hbeq⟩ := hcond
+    -- the scale identity
+    have hHid : H * hS ^ (δ - 1) = lc ^ δ := by
+      have e := congrArg den (eq_of_beq hbeq)
+      rw [den_mul, den_pow, den_pow, den_pack_of_valid hsv, den_pack_of_valid hhv, lead,
+        hlastc, den_pack_of_valid (hc _ hcm), ← map_pow, ← map_pow,
+        ← map_mul] at e
+      have hM : δ * B0 < base := by
+        have : δ < 2 ^ 15 := hδb
+        simp only [B0, base, width, digitBits]; omega
+      refine kronP_inj (M := δ * B0) ?_ ?_ hM e
+      · refine bd_mono ?_ (bd_mul (bd_of_valid hsv) (bd_pow (bd_of_valid hhv) (δ - 1)))
+        calc B0 + (δ - 1) * B0 = (1 + (δ - 1)) * B0 := by ring
+          _ ≤ δ * B0 := Nat.mul_le_mul_right _ (by omega)
+      · exact bd_pow (bd_of_valid (hc _ hcm)) δ
+    refine ⟨(valid_spec hsv).1, hHid, ?_⟩
+    split at h
+    · next hone =>
+      have hone' : Lc.length = 1 := by simpa using hone
+      rw [ite_eq_left hone']
+      split at h
+      · exact (Option.some.inj h).symm
+      · exact absurd h (by simp)
+    next hone =>
+    have hone' : Lc.length ≠ 1 := by simpa using hone
+    rw [ite_eq_right hone']
+    set D : RealFormula.Poly k := DensePoly.negOnePow (δ + 1) * lp * hS ^ δ with hD
+    have hDden : den (mul (sign (δ + 1)) (mul (lead (Lp.map pack)) (pow (pack hv) δ))) =
+        kronP k D := by
+      rw [den_mul, den_mul, den_pow, den_sign, lead, hlastp,
+        den_pack_of_valid (hp _ hpm), den_pack_of_valid hhv, hD, map_mul, map_mul, map_pow,
+        kronP_negOnePow]
+      ring
+    have hDb : Bd ((Lp.length - Lc.length + 1) * B0) D := by
+      refine bd_mono ?_ (bd_mul (bd_mul (bd_negOnePow (δ + 1)) (bd_of_valid (hp _ hpm)))
+        (bd_pow (bd_of_valid hhv) δ))
+      rw [Nat.add_mul, Nat.one_mul, Nat.zero_add, Nat.add_comm]
+    split at h
+    · exact absurd h (by simp)
+    next hstep =>
+    simp at hstep
+    simp only [← hδ] at hstep
+    obtain ⟨hrem, hnlen, hnv, hntop⟩ := stepOK_sound hp hc hptop hctop hlen.le hδb hDden hDb
+      hstep
+    refine ⟨hrem, hnlen, fun x hx => (valid_spec (hnv x hx)).1, ?_⟩
+    split at h
+    · next hne =>
+      rw [ite_eq_left (List.isEmpty_iff.mp hne)]
+      split at h
+      · exact (Option.some.inj h).symm
+      · exact absurd h (by simp)
+    next hne =>
+    have hne' : s.next ≠ [] := by simpa using hne
+    rw [ite_eq_right hne']
+    have hntop' : (s.next.getLastD []).isEmpty = false := by simpa [hne] using hntop
+    exact ⟨hntop', walk_run rest Lc s.next s.h r hc hnv hctop hntop' (by simpa using hnlen)
+      hsv h⟩
 
 theorem negOnePow_mul_self (n : Nat) :
     DensePoly.negOnePow (R := RealFormula.Poly k) n * DensePoly.negOnePow n = 1 := by
@@ -1005,23 +1072,34 @@ theorem negOnePow_mul_self (n : Nat) :
 theorem scale_one' (p : DensePoly (RealFormula.Poly k)) : DensePoly.scale 1 p = p :=
   DensePoly.ext_coeff fun n => by rw [DensePoly.coeff_scale_semiring]; exact one_mul _
 
-/-- **Soundness of `check`, ordered form.** An accepted certificate for the coefficient lists
-`f` and `g` returns the zeroth subresultant coefficient of the polynomials they denote. -/
-theorem check_coeffMinor {f g : List KPoly} {c : Cert} {r : KPoly}
-    (h : check k f g c = some r) :
+/-- A certificate for `Res(f, g)` as identities in `ℤ[x₀, …, x_{k-1}]`: the inputs are canonical
+with nonzero leading coefficients and `deg f ≥ deg g ≥ 1`, `h₂ = lc(g)^δ`, Brown's first
+pseudo-remainder is `(-1)^(δ+1) · g₃`, and the later steps are a `Run` returning `r`. -/
+def Start (f g : List KPoly) (c : Cert) (r : KPoly) : Prop :=
+  (∀ x ∈ f, MvPoly.Kernel.Canonical k x) ∧ (∀ x ∈ g, MvPoly.Kernel.Canonical k x) ∧
+  MvPoly.Kernel.Canonical k c.h₂ ∧ 1 < g.length ∧ g.length ≤ f.length ∧
+  (f.getLastD []).isEmpty = false ∧ (g.getLastD []).isEmpty = false ∧
+  (MvPoly.Kernel.denote c.h₂ : RealFormula.Poly k) =
+    MvPoly.Kernel.denote (g.getLastD []) ^ (f.length - g.length) ∧
+  (DensePoly.pseudoDivMod (Fp (k := k) f) (Fp g)).2 =
+    DensePoly.scale (DensePoly.negOnePow (f.length - g.length + 1)) (Fp c.g₃) ∧
+  c.g₃.length < g.length ∧ (∀ x ∈ c.g₃, MvPoly.Kernel.Canonical k x) ∧
+  if c.g₃ = [] then r = [] else
+    (c.g₃.getLastD []).isEmpty = false ∧ Run (k := k) g c.g₃ c.h₂ c.steps r
+
+theorem start_canonical {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k) f g c r) :
+    MvPoly.Kernel.Canonical k r := by
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h⟩ := h
+  split at h
+  · exact h ▸ (by simp [MvPoly.Kernel.Canonical])
+  · exact run_canonical h.2
+
+/-- **Brown's run.** A `Start` returns the zeroth subresultant coefficient of the polynomials the
+inputs denote. -/
+theorem start_sound {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k) f g c r) :
     DensePoly.Subresultant.coeffMinor 0 0 (Fp (k := k) f) (Fp g) =
       (MvPoly.Kernel.denote r : RealFormula.Poly k) := by
-  unfold check at h
-  dsimp only at h
-  split at h
-  · exact absurd h (by simp)
-  next hcond =>
-  simp at hcond
-  obtain ⟨⟨⟨⟨⟨⟨⟨hfv, hgv⟩, hh₂v⟩, hg1⟩, hgf⟩, hftop⟩, hgtop⟩, hδb⟩ := hcond
-  have hfv' : ∀ x ∈ f, valid k x = true := hfv
-  have hgv' : ∀ x ∈ g, valid k x = true := hgv
-  have hftop' : (f.getLastD []).isEmpty = false := by simpa using hftop
-  have hgtop' : (g.getLastD []).isEmpty = false := by simpa using hgtop
+  obtain ⟨hfv', hgv', hh₂v, hg1, hgf, hftop', hgtop', hh₂, hrem, hnlen, hnv, h⟩ := h
   have hsf := size_Fp hfv' hftop'
   have hsg := size_Fp hgv' hgtop'
   have hf0 := Fp_ne_zero hfv' hftop'
@@ -1033,31 +1111,10 @@ theorem check_coeffMinor {f g : List KPoly} {c : Cert} {r : KPoly}
   set lg : RealFormula.Poly k := MvPoly.Kernel.denote (g.getLastD [])
   have hlg0 : lg ≠ 0 := denote_ne_zero (hgv' _ hgm) hgtop'
   have hlcg := leadingCoeff_Fp hgv' hgtop'
-  have hlastg : (g.map pack).getLastD [] = pack (g.getLastD []) := getLastD_map pack g []
-  split at h
-  · exact absurd h (by simp)
-  next hcond2 =>
-  simp at hcond2
-  obtain ⟨hbeq, hstep⟩ := hcond2
-  -- the first scale
-  have hh₂ : (MvPoly.Kernel.denote c.h₂ : RealFormula.Poly k) = lg ^ δ := by
-    have e := congrArg den (eq_of_beq hbeq)
-    rw [den_pow, den_pack_of_valid hh₂v, lead, hlastg, den_pack_of_valid (hgv' _ hgm),
-      ← map_pow] at e
-    have hM : (δ + 1) * B0 < base := by
-      have : δ < 2 ^ 15 := hδb
-      simp only [B0, base, width, digitBits]; omega
-    refine kronP_inj (M := (δ + 1) * B0) (bd_mono ?_ (bd_of_valid hh₂v))
-      (bd_mono ?_ (bd_pow (bd_of_valid (hgv' _ hgm)) δ)) hM e
-    · rw [Nat.add_mul, Nat.one_mul]; omega
-    · rw [Nat.add_mul, Nat.one_mul]; omega
   have hh₂0 : (MvPoly.Kernel.denote c.h₂ : RealFormula.Poly k) ≠ 0 := by
     rw [hh₂]; exact pow_ne_zero one_ne_zero' hlg0 δ
-  -- the first pseudo-remainder
   set sg : RealFormula.Poly k := DensePoly.negOnePow (δ + 1)
   have hsg0 : sg ≠ 0 := DensePoly.negOnePow_ne_zero one_ne_zero' _
-  obtain ⟨hrem, hnlen, hnv, hntop⟩ := stepOK_sound (D := sg) hfv' hgv' hftop' hgtop' hgf hδb
-    (by rw [den_sign, kronP_negOnePow]) (bd_mono (Nat.zero_le _) (bd_negOnePow _)) hstep
   have hδ' : (Fp (k := k) f).size - (Fp (k := k) g).size = δ := by rw [hsf, hsg]
   have hh₂' : powNat (Fp (k := k) g).leadingCoeff δ = MvPoly.Kernel.denote c.h₂ := by
     rw [powNat_eq_pow, hlcg, hh₂]
@@ -1066,20 +1123,16 @@ theorem check_coeffMinor {f g : List KPoly} {c : Cert} {r : KPoly}
   split at h
   · -- the first pseudo-remainder vanishes
     next hne =>
-    have hr : r = [] := by
-      split at h
-      · exact (Option.some.inj h).symm
-      · exact absurd h (by simp)
     have hpz : (DensePoly.pseudoDivMod (Fp (k := k) f) (Fp g)).2.isZero = true := by
-      rw [hrem, List.isEmpty_iff.mp hne]
+      rw [hrem, hne]
       show (DensePoly.scale sg (DensePoly.ofList [])).isZero = true
       rw [DensePoly.ofList_nil, DensePoly.scale_zero_right]; rfl
     have hg1' : (Fp (k := k) g).size ≠ 1 := by rw [hsg]; omega
-    simp only [DensePoly.subresultantOrderedFuel, hpz, ↓reduceIte, resOf, hr]
+    simp only [DensePoly.subresultantOrderedFuel, hpz, ↓reduceIte, resOf, h]
     rw [ite_eq_right (by simpa using hg1')]
     rfl
   next hne =>
-  have hntop' : (c.g₃.getLastD []).isEmpty = false := by simpa [hne] using hntop
+  obtain ⟨hntop', h⟩ := h
   have hN0 := Fp_ne_zero hnv hntop'
   have hp0 : (DensePoly.pseudoDivMod (Fp (k := k) f) (Fp g)).2.isZero = false := by
     rw [hrem]
@@ -1101,8 +1154,67 @@ theorem check_coeffMinor {f g : List KPoly} {c : Cert} {r : KPoly}
         hN0
   simp only [DensePoly.subresultantOrderedFuel, hp0, Bool.false_eq_true, ↓reduceIte, hδ', hg₃,
     hn0, hh₂']
-  exact walk_sound c.steps g c.g₃ c.h₂ r _ _ hgv' hnv hgtop' hntop' (by simpa using hnlen) hh₂v
-    hh₂0 rfl (by omega) h
+  exact run_sound c.steps g c.g₃ c.h₂ r _ _ hgv' hnv hgtop' hntop' hnlen hh₂0 rfl (by omega) h
+
+/-- An accepted packed `check` establishes its `Start`. -/
+theorem check_start {f g : List KPoly} {c : Cert} {r : KPoly}
+    (h : check k f g c = some r) : Start (k := k) f g c r := by
+  unfold check at h
+  dsimp only at h
+  split at h
+  · exact absurd h (by simp)
+  next hcond =>
+  simp at hcond
+  obtain ⟨⟨⟨⟨⟨⟨⟨hfv, hgv⟩, hh₂v⟩, hg1⟩, hgf⟩, hftop⟩, hgtop⟩, hδb⟩ := hcond
+  have hfv' : ∀ x ∈ f, valid k x = true := hfv
+  have hgv' : ∀ x ∈ g, valid k x = true := hgv
+  have hftop' : (f.getLastD []).isEmpty = false := by simpa using hftop
+  have hgtop' : (g.getLastD []).isEmpty = false := by simpa using hgtop
+  set δ := f.length - g.length with hδ
+  have hgm := mem_getLastD hgtop'
+  set lg : RealFormula.Poly k := MvPoly.Kernel.denote (g.getLastD [])
+  have hlastg : (g.map pack).getLastD [] = pack (g.getLastD []) := getLastD_map pack g []
+  split at h
+  · exact absurd h (by simp)
+  next hcond2 =>
+  simp at hcond2
+  obtain ⟨hbeq, hstep⟩ := hcond2
+  have hh₂ : (MvPoly.Kernel.denote c.h₂ : RealFormula.Poly k) = lg ^ δ := by
+    have e := congrArg den (eq_of_beq hbeq)
+    rw [den_pow, den_pack_of_valid hh₂v, lead, hlastg, den_pack_of_valid (hgv' _ hgm),
+      ← map_pow] at e
+    have hM : (δ + 1) * B0 < base := by
+      have : δ < 2 ^ 15 := hδb
+      simp only [B0, base, width, digitBits]; omega
+    refine kronP_inj (M := (δ + 1) * B0) (bd_mono ?_ (bd_of_valid hh₂v))
+      (bd_mono ?_ (bd_pow (bd_of_valid (hgv' _ hgm)) δ)) hM e
+    · rw [Nat.add_mul, Nat.one_mul]; omega
+    · rw [Nat.add_mul, Nat.one_mul]; omega
+  obtain ⟨hrem, hnlen, hnv, hntop⟩ := stepOK_sound
+    (D := DensePoly.negOnePow (R := RealFormula.Poly k) (δ + 1)) hfv' hgv' hftop' hgtop' hgf hδb
+    (by rw [den_sign, kronP_negOnePow]) (bd_mono (Nat.zero_le _) (bd_negOnePow _)) hstep
+  refine ⟨fun x hx => (valid_spec (hfv' x hx)).1, fun x hx => (valid_spec (hgv' x hx)).1,
+    (valid_spec hh₂v).1, hg1, hgf, hftop', hgtop', hh₂, hrem, hnlen,
+    fun x hx => (valid_spec (hnv x hx)).1, ?_⟩
+  split at h
+  · next hne =>
+    rw [ite_eq_left (List.isEmpty_iff.mp hne)]
+    split at h
+    · exact (Option.some.inj h).symm
+    · exact absurd h (by simp)
+  next hne =>
+  have hne' : c.g₃ ≠ [] := by simpa using hne
+  rw [ite_eq_right hne']
+  have hntop' : (c.g₃.getLastD []).isEmpty = false := by simpa [hne] using hntop
+  have hgc : ∀ x ∈ c.g₃, valid k x = true := hnv
+  exact ⟨hntop', walk_run c.steps g c.g₃ c.h₂ r hgv' hgc hgtop' hntop' (by simpa using hnlen)
+    hh₂v h⟩
+
+theorem check_coeffMinor {f g : List KPoly} {c : Cert} {r : KPoly}
+    (h : check k f g c = some r) :
+    DensePoly.Subresultant.coeffMinor 0 0 (Fp (k := k) f) (Fp g) =
+      (MvPoly.Kernel.denote r : RealFormula.Poly k) :=
+  start_sound (check_start h)
 
 theorem Fp_coeffLists (v : DensePoly (RealFormula.Poly k)) : Fp (coeffLists v) = v := by
   have : dl (coeffLists v) = v.toList := by
@@ -1124,46 +1236,10 @@ theorem check_sound {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly
     DensePoly.natDegree_eq_size_sub_one]
   rfl
 
-theorem walk_canonical {prev curr : List Packed} {hPrev : Packed} {steps : List Step}
-    {r : KPoly} (h : walk k prev curr hPrev steps = some r) : MvPoly.Kernel.Canonical k r := by
-  induction steps generalizing prev curr hPrev with
-  | nil => simp [walk] at h
-  | cons s rest ih =>
-    unfold walk at h
-    dsimp only at h
-    split at h
-    · contradiction
-    next hcond =>
-    simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true] at hcond
-    have hv : valid k s.h = true := hcond.1.1.1
-    simp only [valid, Bool.and_eq_true] at hv
-    have hs : MvPoly.Kernel.Canonical k s.h := MvPoly.Kernel.isCanonical_iff.mp hv.1
-    split at h
-    · split at h
-      · exact (Option.some.inj h) ▸ hs
-      · contradiction
-    split at h
-    · contradiction
-    split at h
-    · split at h
-      · exact (Option.some.inj h) ▸ (by simp [MvPoly.Kernel.Canonical])
-      · contradiction
-    exact ih h
-
 /-- An accepted certificate returns a canonical kernel list. -/
 theorem check_canonical {f g : List KPoly} {c : Cert} {r : KPoly} (h : check k f g c = some r) :
-    MvPoly.Kernel.Canonical k r := by
-  unfold check at h
-  dsimp only at h
-  split at h
-  · contradiction
-  split at h
-  · contradiction
-  split at h
-  · split at h
-    · exact (Option.some.inj h) ▸ (by simp [MvPoly.Kernel.Canonical])
-    · contradiction
-  exact walk_canonical h
+    MvPoly.Kernel.Canonical k r :=
+  start_canonical (check_start h)
 
 theorem toList_eq_of_check {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
     (h : check k (coeffLists v) (coeffLists w) c = some r) :
