@@ -331,6 +331,69 @@ theorem resolve_sector (hch : pts.map Prod.fst = chain) {lo hi : Option ℕ} {rc
 
 end Resolve
 
+/-- The bound function of chain point `i`. -/
+noncomputable def chainBound (fam : List KPoly) (S : Set (Fin k → ℝ))
+    (pts : List (Covering.Bound × Cert.Counts)) (i : ℕ) : S → ℝ :=
+  match boundAt pts i with
+  | some (d, a) => bound fam S d a
+  | none => fun _ ↦ 0
+
+theorem chainBound_eq {fam : List KPoly} {S : Set (Fin k → ℝ)}
+    {pts : List (Covering.Bound × Cert.Counts)} {i : ℕ} (hi : i < pts.length) :
+    chainBound fam S pts i = bound fam S pts[i].1.member pts[i].1.index := by
+  simp [chainBound, boundAt, List.getElem?_eq_getElem hi]
+
+section Region
+
+variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood : PathGood path k)
+  (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {pts : List (Covering.Bound × Cert.Counts)}
+  {children : List Node} {req : List Cert.Prod}
+  (hreq : ReqOK path k fam (required k fam pts children) req)
+  (hpts : ∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
+    Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true)
+  [Nonempty (pathSet path k)]
+include hgood harity hreq hpts
+
+theorem below_boundAt {lo : Option ℕ} {LO : Option (ℕ × ℕ)}
+    (hLO : lo.mapM (boundAt pts) = some LO) (x : pathSet path k) (t : ℝ) :
+    Below (onBase fam (pathSet path k)) LO x t ↔
+      ∀ l ∈ lo, chainBound fam (pathSet path k) pts l x < t := by
+  rcases lo with _ | l
+  · simp only [Option.mapM_none, Option.pure_def, Option.some.injEq] at hLO
+    subst hLO
+    simp [Below]
+  · have hl : l < pts.length := by
+      cases hp : pts[l]? with
+      | none => simp [boundAt, hp] at hLO
+      | some p => exact (List.getElem?_eq_some_iff.1 hp).1
+    have e : LO = some (pts[l].1.member, pts[l].1.index) := by
+      simpa [boundAt, List.getElem?_eq_getElem hl] using hLO.symm
+    subst e
+    have hr := (chain_bound hgood harity hreq hpts hl).2
+    simp only [Below, Option.mem_def, Option.some.injEq, forall_eq', chainBound_eq hl]
+    exact ⟨fun ⟨s, hs, hst⟩ ↦ bound_eq hs ▸ hst, fun h ↦ ⟨_, hr x, h⟩⟩
+
+theorem above_boundAt {hi : Option ℕ} {HI : Option (ℕ × ℕ)}
+    (hHI : hi.mapM (boundAt pts) = some HI) (x : pathSet path k) (t : ℝ) :
+    Above (onBase fam (pathSet path k)) HI x t ↔
+      ∀ j ∈ hi, t < chainBound fam (pathSet path k) pts j x := by
+  rcases hi with _ | j
+  · simp only [Option.mapM_none, Option.pure_def, Option.some.injEq] at hHI
+    subst hHI
+    simp [Above]
+  · have hj : j < pts.length := by
+      cases hp : pts[j]? with
+      | none => simp [boundAt, hp] at hHI
+      | some p => exact (List.getElem?_eq_some_iff.1 hp).1
+    have e : HI = some (pts[j].1.member, pts[j].1.index) := by
+      simpa [boundAt, List.getElem?_eq_getElem hj] using hHI.symm
+    subst e
+    have hr := (chain_bound hgood harity hreq hpts hj).2
+    simp only [Above, Option.mem_def, Option.some.injEq, forall_eq', chainBound_eq hj]
+    exact ⟨fun ⟨s, hs, hst⟩ ↦ bound_eq hs ▸ hst, fun h ↦ ⟨_, hr x, h⟩⟩
+
+end Region
+
 end Covering
 
 end HexCoveringsTheory
