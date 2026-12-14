@@ -405,6 +405,20 @@ theorem signInvariant_of_forall {X : Type*} [TopologicalSpace X] {E : Set X} {g 
     rw [h z hz, h z' hz']
   · exact hE.signInvariant hg.continuousOn h
 
+/-- A nonzero polynomial vanishes at `b` exactly when more of its distinct roots lie at or below
+`b` than strictly below it. -/
+theorem isRoot_iff_card_lt {Q : ℝ[X]} (hQ : Q ≠ 0) (b : ℝ) :
+    Q.IsRoot b ↔ (Q.roots.toFinset.filter (· < b)).card < (Q.roots.toFinset.filter (· ≤ b)).card := by
+  have : b ∈ Q.roots.toFinset ↔ Q.IsRoot b := by simp [mem_roots hQ]
+  rw [card_filter_le]
+  split_ifs with h
+  · exact iff_of_true (this.1 h) (by omega)
+  · exact iff_of_false (fun hb ↦ h (this.2 hb)) (by omega)
+
+theorem eq_zero_of_card_roots {Q : ℝ[X]} (hQ : Q ≠ 0) (h : Q.roots.toFinset.card = 0) (t : ℝ) :
+    ¬Q.IsRoot t := fun ht ↦
+  Finset.card_ne_zero_of_mem (by simpa [mem_roots hQ] using ht) h
+
 section Child
 
 variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood : PathGood path k)
@@ -500,6 +514,69 @@ theorem child_conn {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain
       intro l hl j hj x
       rw [chainBound_eq (hlo' l hl), chainBound_eq (hhi' j hj)]
       exact chain_lt hgood harity hreq hpts hlo (hord l hl j hj) (hhi' j hj) x
+
+/-- **Sections.** A member of a child section is sign-invariant on it. -/
+theorem child_sign_section {c : Node} (hc : c ∈ children) {i : ℕ} {members : List ℕ}
+    {point : Cert.Point} (hhead : c.head = (.section i, members, point)) (hi : i < pts.length)
+    {m : ℕ} (hm : m ∈ members) (hml : m < fam.length) :
+    SignInvariant (fun z : pathSet path k × ℝ ↦ (onBase fam (pathSet path k) m z.1).eval z.2)
+      (range fun x ↦ (x, chainBound fam (pathSet path k) pts i x)) := by
+  have := isPreconnected_iff_preconnectedSpace.1 hgood.conn
+  rw [chainBound_eq hi]
+  have hf : fam[m]? = some fam[m] := List.getElem?_eq_getElem hml
+  have hP := pairOK_self hgood hreq (mem_required_member hc (by rw [hhead]; exact hm)) hf
+  obtain ⟨hrc, hroots⟩ := chain_bound hgood harity hreq hpts hi
+  refine signInvariant_of_forall (isPreconnected_range (by fun_prop))
+    (continuous_onBase harity m) ?_
+  suffices h : (∀ x, (onBase fam (pathSet path k) m x).IsRoot
+      (bound fam (pathSet path k) pts[i].1.member pts[i].1.index x)) ∨
+      ∀ x, ¬(onBase fam (pathSet path k) m x).IsRoot
+        (bound fam (pathSet path k) pts[i].1.member pts[i].1.index x) by
+    rcases h with h | h
+    · exact .inl fun _ ⟨x, hx⟩ ↦ hx ▸ h x
+    · exact .inr fun _ ⟨x, hx⟩ ↦ hx ▸ h x
+  by_cases hz : ∃ x, onBase fam (pathSet path k) m x = 0
+  · obtain ⟨x₀, hx₀⟩ := hz
+    refine .inl fun x ↦ ?_
+    rw [hP.eq_zero hgood.conn harity hx₀ x]
+    simp
+  simp only [not_exists] at hz
+  by_cases hd : pts[i].1.member = m
+  · refine .inl fun x ↦ ?_
+    rw [show onBase fam (pathSet path k) m x = onBase fam (pathSet path k) pts[i].1.member x by
+      rw [hd]]
+    exact (hroots x).2.1
+  obtain ⟨y, hy, hroot⟩ := hpts _ (List.getElem_mem hi)
+  have hx₀ := hy.mem hgood.length
+  by_cases hcond : (rootAtOrBelow (Cert.lookup pts[i].2 (k + 1) fam[m]) ||
+      rootAtOrAbove (Cert.lookup pts[i].2 (k + 1) fam[m])) = true
+  · have hPd := pairOK_of_within hgood hreq hpts hc hhead hm hf hi (.inl ⟨rfl, hcond⟩)
+    obtain ⟨-, -, hlt, hle⟩ := hPd.bound_spec hgood.conn harity (hy.isRootOf hgood.length hroot)
+    have key (x : pathSet path k) : (onBase fam (pathSet path k) m x).IsRoot
+        (bound fam (pathSet path k) pts[i].1.member pts[i].1.index x) ↔
+        (onBase fam (pathSet path k) m ⟨bx k y, hx₀⟩).IsRoot
+          (bound fam (pathSet path k) pts[i].1.member pts[i].1.index ⟨bx k y, hx₀⟩) := by
+      rw [isRoot_iff_card_lt (hz x), isRoot_iff_card_lt (hz _), hlt x ⟨bx k y, hx₀⟩,
+        hle x ⟨bx k y, hx₀⟩]
+    by_cases h0 : (onBase fam (pathSet path k) m ⟨bx k y, hx₀⟩).IsRoot
+        (bound fam (pathSet path k) pts[i].1.member pts[i].1.index ⟨bx k y, hx₀⟩)
+    · exact .inl fun x ↦ (key x).2 h0
+    · exact .inr fun x hx ↦ h0 ((key x).1 hx)
+  · cases hl : Cert.lookup pts[i].2 (k + 1) fam[m] with
+    | none => simp [hl, rootAtOrBelow] at hcond
+    | some cnt =>
+      have hcnt := count_chain hgood hi hy hroot hf hl
+      have hzero : cnt.zero = false := by
+        cases h : cnt.zero
+        · rfl
+        · exact absurd (hcnt.1.1 h) (hz _)
+      obtain ⟨htot, hbelow, -⟩ := hcnt.2 (hz _)
+      simp only [hl, rootAtOrBelow, rootAtOrAbove, hzero, Bool.not_false, Bool.true_and,
+        Bool.or_eq_true, decide_eq_true_eq, not_or, not_lt] at hcond
+      have h0 : (onBase fam (pathSet path k) m ⟨bx k y, hx₀⟩).roots.toFinset.card = 0 := by omega
+      refine .inr fun x ↦ eq_zero_of_card_roots (hz x) ?_ _
+      rw [hP.card_roots hgood.conn harity x ⟨bx k y, hx₀⟩]
+      exact h0
 
 end Child
 
