@@ -1444,7 +1444,11 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
         proposed = stage / records_path.name
         proposed.write_text(json.dumps(records, indent=2) + "\n")
         (stage / "raw").mkdir()
-        for value in [*records["frames"], *records["comparators"].values()]:
+        translated = records.get("translated") or {}
+        # The translated record and its calibration anchors read capsules too.
+        for value in [*records["frames"], *records["comparators"].values(),
+                      *([translated] if translated else []),
+                      *(a for a in (translated.get("anchors") or {}).values() if "capsule" in a)]:
             source = packed if value is entry else records_path.parent / value["capsule"]
             target = stage / value["capsule"]
             if not target.exists():

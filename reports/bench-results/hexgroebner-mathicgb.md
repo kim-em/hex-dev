@@ -186,11 +186,24 @@ Host 1-minute load at campaign starts and ends: 103–303 (median 156).
 
 ## Static cactus curve
 
-mathicgb is registered as a static cactus curve (`groebner_cactus.py`,
-neutral grey, since the palette's eight slots are taken), measured by method 1
-with `add-comparator mathicgb`. That measurement is still running; until its
-capsule is committed, the figure draws only the recorded static curves (a
-static comparator without a record is skipped).
+mathicgb is a static curve on the cactus (`hexgroebner-cactus.svg`), drawn
+in neutral grey because all eight palette slots are taken. It was measured
+by method 1 with `groebner_cactus.py add-comparator mathicgb`: Hex at
+`2b0203770` (source fingerprint `84ead88023b2`, the same as above) on its
+default `.f4` route, one campaign per family, adjacent AB then BA. The capsule
+is `raw/f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz`.
+
+The curve also solves 73 inputs. Its family-balanced Hex `.f4`/mathicgb is
+0.735 by wall and 0.709 by CPU, which agrees with the three-arm campaign's
+Hex `.auto`/mathicgb of 0.695 and 0.732. Per family:
+
+| cyclic | kat | eco | noon | reimer | minrank | sparse | dense-quad | triangular | pos-dim |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.405 | 1.357 | 0.309 | 1.446 | 0.447 | 0.701 | 0.574 | 0.478 | 1.517 | 1.443 |
+
+The registration found a bug in `register`: it built the staging index
+without the Magma/Maple translated record's capsules, so it failed for every
+new capsule once #11351 had landed. It now links them as well.
 
 ## Records
 

@@ -344,6 +344,12 @@
       "campaign": "singular",
       "harness": "a444efb96cb36c85563668454de577011101f4d3",
       "note": "Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged."
+    },
+    "mathicgb": {
+      "campaign": "mathicgb",
+      "harness": "ecda6ad06181b001d5c67efccd3c24b3f31a01f4",
+      "capsule": "raw/f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz",
+      "capsule_sha256": "113608283e5284d65318b5e534395d3192bad949f194fa212545ec444696542b"
     }
   },
   "translated": {

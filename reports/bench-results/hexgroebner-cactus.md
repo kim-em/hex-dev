@@ -177,6 +177,7 @@ Every process may write at most 256 MiB per output file. A run that reaches the 
 | Groebner.jl | `groebnerjl` | 77 | `f75f255745cf` | [`f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz) | `cc563fc58405` |
 | Giac | `giac` | 78 | `2b1b98aa7e6f` | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `1e03fa56dc8e` |
 | Singular | `singular` | 70 | `3153e147a180` | [`f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz) | `cc563fc58405` |
+| mathicgb | `mathicgb` | 73 | `430e58866a1c` | [`f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz`](raw/f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz) | `84ead88023b2` |
 
 The executable id hashes the comparator binary and its loaded engine libraries.
 
@@ -209,6 +210,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-ea9424e27-e6938e697d77.tar.xz`](raw/f4-cactus-ea9424e27-e6938e697d77.tar.xz) | `bb4538f90b9295e44df3740b0a0d246e9237f7ada7d96f8004945dec713cd774` |
 | [`f4-cactus-fbc588509-94aed76f4fca.tar.xz`](raw/f4-cactus-fbc588509-94aed76f4fca.tar.xz) | `f8804dc7ec8f584ed75158933ce83acfc4cc8ad9a6971f159730109ae5f483f3` |
 | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `d97924ca8127c8b396ed3d371e11baea675541c0025fb2160bd0a1d0eb6650c6` |
+| [`f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz`](raw/f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz) | `113608283e5284d65318b5e534395d3192bad949f194fa212545ec444696542b` |
 | [`f4-comparators-msolve-f4-primary-6690937e062b.tar.xz`](raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz) | `f9b36773ef7124ed2316fa305d6d587e1bd23cdf8f98efb650ead683dfd6054f` |
 | [`f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz) | `02d464bbba6bd35fbb15635aac11b42d6b21650be6f3a16dec3c66940e0b0d33` |
 | [`f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz`](raw/f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz) | `37d15b67d2c2baecc202dcc4d1fe7baeef7916022b02fdedc855b1a54dff86e5` |
