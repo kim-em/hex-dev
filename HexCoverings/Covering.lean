@@ -48,7 +48,14 @@ Together they make up the Collins projection of the pair. Lower-level polynomial
 separate requirement: the identities factor over the subfamilies of the
 ancestor cells.
 
-`HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound;
+The certificate is checked against one projection operator throughout
+(`Operator`). Under McCallum's, the projection of each required family is
+`Hex.CAD.Cert.mcProjection` of `[f]` or `[f, g]`, which must accept it at every
+level (`mcRequired`), and every member of a child must have a nonzero
+specialization at the child's point (`childOK`).
+
+`HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound, and
+`HexCoveringsTheory.Covering.checkRefutationMc_sound` its McCallum variant;
 `solve` and `nra` certify refutations in this format.
 -/
 

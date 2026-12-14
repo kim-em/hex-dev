@@ -10,7 +10,8 @@ Oracle: none (core).
 Mode: always (core).
 
 Covered operations:
-- `Covering.checkRefutation`, `Covering.refutation`, `Covering.required`,
+- `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`,
+  `Covering.refutation`, `Covering.required`,
   `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`.
 
 Covered properties:
@@ -212,3 +213,12 @@ private def twoMinusV : KPoly := [([0, 1], -1), ([0, 0], 2)]
   p == vMinus2 || p == twoMinusV)
 #guard Covering.requiredProjection 2 [dropQ, dropD] [[0], [1], [0, 1]] |>.any fun p =>
   p == vMinus2 || p == twoMinusV
+
+/-! # McCallum's projection -/
+
+-- Over one variable an exported certificate carries no products, so it checks with McCallum's
+-- projection when every required family is a McCallum basis, as the exported families of
+-- distinct irreducible factors are.
+#guard [Characterization.full, .covering].all fun ch =>
+  (certOf multi ch).any (Covering.checkRefutationWith .mcCallum 1 multi.kernelBody) &&
+    (certOf shared ch).any (Covering.checkRefutationWith .mcCallum 1 shared.kernelBody)

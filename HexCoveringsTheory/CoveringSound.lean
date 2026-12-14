@@ -973,7 +973,8 @@ theorem pathGood_nil : PathGood [] 0 := ⟨rfl, by simp, by
 
 /-- A path invariant `Inv` that lifts through the coverings checked with operator `op`: it
 makes the path good, holds over `ℝ⁰`, makes the checked projection delineate the required
-families over the base, and extends to every checked child. -/
+families over the base, and extends to every checked child, given the checked projection of
+the covering. -/
 structure Lifting (op : Operator) (Inv : Cert.Path → ℕ → Prop) : Prop where
   pathGood {path : Cert.Path} {k : ℕ} : Inv path k → PathGood path k
   nil : Inv [] 0
