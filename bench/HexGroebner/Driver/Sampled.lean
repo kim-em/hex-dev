@@ -89,15 +89,14 @@ def run (args : List String) : IO UInt32 := do
         ("candidateNanos",toJson (stop-start)),("batchSize",toJson value.batchSize),
         ("binaryPivots",toJson limits.binaryPivots),
         ("scheduling",toJson (match value.scheduling with | .degree => "degree" | .sugar => "sugar"))]).compress
-      let output := Driver.appendBasis (metadata.dropEnd 1 |>.toString |>.append ",\"basis\":") value.polynomials
-      pure (0,output.push '}')
-    | .invalidConfig random => pure (2,error "invalid_configuration" "positive blockRows<=4096 and zeroTests required" random)
-    | .invalid message stats samples random => pure (2,error "invalid_input" (reprStr message) random stats samples)
-    | .internal message stats samples random => pure (5,error "internal_error" (reprStr message) random stats samples)
-    | .exhausted resource state => pure (3,error "exhausted" (reprStr resource) state.random state.workspace.statistics state.statistics)
-    | .representation message state => pure (4,error "representation" (reprStr message) state.random state.workspace.statistics state.statistics)
-    | .suspended state => pure (6,error "suspended" "scheduling quantum ended" state.random state.workspace.statistics state.statistics)
-  IO.println response.2
+      pure (0,Driver.candidateLine metadata value.polynomials)
+    | .invalidConfig random => pure (2,Driver.line (error "invalid_configuration" "positive blockRows<=4096 and zeroTests required" random))
+    | .invalid message stats samples random => pure (2,Driver.line (error "invalid_input" (reprStr message) random stats samples))
+    | .internal message stats samples random => pure (5,Driver.line (error "internal_error" (reprStr message) random stats samples))
+    | .exhausted resource state => pure (3,Driver.line (error "exhausted" (reprStr resource) state.random state.workspace.statistics state.statistics))
+    | .representation message state => pure (4,Driver.line (error "representation" (reprStr message) state.random state.workspace.statistics state.statistics))
+    | .suspended state => pure (6,Driver.line (error "suspended" "scheduling quantum ended" state.random state.workspace.statistics state.statistics))
+  Driver.emit response.2
   return response.1
 
 end Hex.Groebner.Driver.Sampled

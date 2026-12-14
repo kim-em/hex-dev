@@ -160,4 +160,32 @@ def rawChecks (seed : Nat) : Bool := Id.run do
   if (Native.Raw.decode field wide.table p.support p.coefficients).isSome then return false
   return Polynomial.toRaw field wide.table p == #[⟨Array.replicate arity 1, 5⟩]
 
+/-- The interchange text of a basis, built independently of `Native.Raw.encode`
+from `Nat.repr` and `String.intercalate`. -/
+private def text (basis : Array RawPolynomial) : String :=
+  let list := fun (items : List String) => "[" ++ ",".intercalate items ++ "]"
+  list (basis.toList.map fun p => list (p.toList.map fun t =>
+    "[" ++ list (t.exponents.toList.map Nat.repr) ++ "," ++ t.coefficient.toNat.repr ++ "]"))
+
+/-- `Native.Raw.encode` appends exactly `text` to its prefix: on the empty basis,
+empty polynomials, arity zero, the boundaries of the scalar range and far
+beyond it, the largest coefficient, and bases large enough to grow the native
+buffer several times. -/
+def encodeChecks (seed : Nat) : Bool := Id.run do
+  let check := fun (head : String) (basis : Array RawPolynomial) =>
+    Native.Raw.encode head.toUTF8 basis == (head ++ text basis).toUTF8
+  let wide : List Nat := [0, 9, 10, 99, 2^63-1, 2^63, 2^64-1, 2^64, 10^18-1, 10^18, 10^19,
+    10^36, 10^36+7, 3^100+seed]
+  let edge : Array RawPolynomial := #[#[⟨wide.toArray, 0⟩, ⟨#[], (2^64-1 : Nat).toUInt64⟩],
+    #[], #[⟨#[], 1⟩], #[]]
+  if !(check "" #[] && check "{\"basis\":" #[] && check "" #[#[]] && check "x" edge) then
+    return false
+  for (count, arity) in [(1, 0), (7, 1), (300, 3), (2000, 30)] do
+    let basis : Array RawPolynomial := (Array.range (count / 50 + 1)).map fun i =>
+      (Array.range (count % 97 + i)).map fun j =>
+        ⟨(Array.range arity).map fun k => (i * 7919 + j * 104729 + k * k + seed) % (10 ^ (k % 12 + 1)),
+          ((i + j + seed) * 2654435761 % 2^31).toUInt64⟩
+    if !check "{\"kind\":\"unchecked_candidate\"," basis then return false
+  return true
+
 end Hex.Groebner.PolynomialBatchConformance

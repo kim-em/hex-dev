@@ -81,34 +81,22 @@ private def options (args : List String) (limits : Limits) : Except String (Stri
 private def message (kind text : String) (stats : Statistics := {}) : Json :=
   Json.mkObj [("kind",toJson kind),("message",toJson text),("statistics",Driver.statistics stats)]
 
-/-- Decimal digits of `n`, most significant first. -/
-private def pushNat (out : ByteArray) (n : Nat) : ByteArray :=
-  if h : n < 10 then out.push (48 + n).toUInt8 else (pushNat out (n / 10)).push (48 + n % 10).toUInt8
-termination_by n
-decreasing_by omega
+/-- A response line: `text` and a newline. -/
+private def line (text : String) : ByteArray := (text.push '\n').toUTF8
 
-/-- Write the numeric interchange basis directly into an owned byte buffer.
-Only fixed ASCII JSON punctuation and natural numbers occur here; the metadata
-still uses Lean's JSON encoder. This avoids an intermediate tree for every
-exponent and the per-character UTF-8 encoding of `String.push`. -/
-private def appendBasis (out : String) (polynomials : Array RawPolynomial) : String := Id.run do
-  let mut out := out.toUTF8.push '['.toUInt8
-  for i in [:polynomials.size] do
-    if i != 0 then out := out.push ','.toUInt8
-    out := out.push '['.toUInt8
-    let polynomial := polynomials[i]!
-    for j in [:polynomial.size] do
-      if j != 0 then out := out.push ','.toUInt8
-      out := (out.push '['.toUInt8).push '['.toUInt8
-      let term := polynomial[j]!
-      for k in [:term.exponents.size] do
-        if k != 0 then out := out.push ','.toUInt8
-        out := pushNat out term.exponents[k]!
-      out := (out.push ']'.toUInt8).push ','.toUInt8
-      out := pushNat out term.coefficient.toNat
-      out := out.push ']'.toUInt8
-    out := out.push ']'.toUInt8
-  return String.fromUTF8! (out.push ']'.toUInt8)
+/-- The candidate response line. `metadata` is a fixed nonempty JSON object ending
+in `}`; the numeric interchange basis is inserted there as its `basis` field by
+`Native.Raw.encode`, which writes the bytes directly with no intermediate
+string or tree. JSON object field order is not part of the interchange contract. -/
+private def candidateLine (metadata : String) (polynomials : Array RawPolynomial) : ByteArray :=
+  ((Native.Raw.encode ((metadata.dropEnd 1).toString ++ ",\"basis\":").toUTF8 polynomials).push
+    '}'.toUInt8).push '\n'.toUInt8
+
+/-- Write a response to standard output, without revalidating it as UTF-8. -/
+private def emit (bytes : ByteArray) : IO Unit := do
+  let out ← IO.getStdout
+  out.write bytes
+  out.flush
 
 /-- Run `action` between two clock reads; `force` keeps the value observable. -/
 @[noinline] private def time (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do
@@ -161,15 +149,12 @@ def run (args : List String) : IO UInt32 := do
         (if basisTime then [("basisNanos",toJson basisNanos)] else []) ++ [
         ("scheduling",toJson (match candidate.scheduling with | .degree => "degree" | .sugar => "sugar")),
         ("batchSize",toJson candidate.batchSize),("randomState",toJson candidate.randomState.toNat)])).compress
-      -- This fixed nonempty JSON object ends in `}`; insert the numeric basis there.
-      -- JSON object field order is not part of the interchange contract.
-      let output := appendBasis (metadata.dropEnd 1 |>.toString |>.append ",\"basis\":") candidate.polynomials
-      pure (0,output.push '}')
-    | .invalid error stats => pure (2,(message "invalid_input" (reprStr error) stats).compress)
-    | .exhausted resource state => pure (3,(message "exhausted" (reprStr resource) state.workspace.statistics).compress)
-    | .representation error state => pure (4,(message "representation" (reprStr error) state.workspace.statistics).compress)
-    | .internal error stats => pure (5,(message "internal_error" (reprStr error) stats).compress)
-  IO.println response.2
+      pure (0,candidateLine metadata candidate.polynomials)
+    | .invalid error stats => pure (2,line (message "invalid_input" (reprStr error) stats).compress)
+    | .exhausted resource state => pure (3,line (message "exhausted" (reprStr resource) state.workspace.statistics).compress)
+    | .representation error state => pure (4,line (message "representation" (reprStr error) state.workspace.statistics).compress)
+    | .internal error stats => pure (5,line (message "internal_error" (reprStr error) stats).compress)
+  emit response.2
   return response.1
 
 end Hex.Groebner.Driver

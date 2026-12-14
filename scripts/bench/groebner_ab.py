@@ -2,7 +2,7 @@
 """Matched adjacent AB/BA comparison of two frozen standalone F4 drivers.
 
 Both arms run identical inputs and CLI options on one automatically leased CPU;
-a minimal fork/exec helper reports each driver's own peak RSS.
+a minimal fork/exec helper reports each driver's own peak RSS and CPU time.
 Pair r runs AB when r is even and BA when r is odd. Every completed sample is
 appended to `samples.jsonl` with the host load average observed just before it;
 nothing is filtered or retried. Each pair must produce identical complete
@@ -41,7 +41,8 @@ def sha(path: Path) -> str:
 
 
 # A forked Python child's pre-exec pages count towards its lifetime peak RSS, so
-# each driver is started by this minimal C helper and measured with `wait4`.
+# each driver is started by this minimal C helper and measured with `wait4`,
+# which also reports the driver's user plus system CPU time.
 SPAWN = r"""
 #include <stdio.h>
 #include <sys/resource.h>
@@ -52,7 +53,9 @@ int main(int argc, char **argv) {
   if (pid == 0) { execv(argv[1], argv + 1); _exit(127); }
   int status; struct rusage usage;
   if (wait4(pid, &status, 0, &usage) < 0) return 126;
-  fprintf(stderr, "\nPEAK_RSS_KIB %ld\n", usage.ru_maxrss);
+  long long cpu = (usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000000000LL +
+                  (usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) * 1000LL;
+  fprintf(stderr, "\nPEAK_RSS_KIB %ld CPU_NANOS %lld\n", usage.ru_maxrss, cpu);
   return WIFEXITED(status) ? WEXITSTATUS(status) : 125;
 }
 """
@@ -76,7 +79,7 @@ def run_arm(spawn: Path, exe: Path, options: list[str], path: Path, scratch: Pat
     head, _, tail = err.rpartition("PEAK_RSS_KIB")
     return {"status": status, "kind": data["kind"],
             "candidate_nanos": data.get("candidateNanos"), "wall_nanos": wall,
-            "peak_rss_kib": int(tail.split()[0]),
+            "peak_rss_kib": int(tail.split()[0]), "cpu_nanos": int(tail.split()[2]),
             "basis_sha256": hashlib.sha256(json.dumps(data.get("basis")).encode()).hexdigest(),
             "statistics": data.get("statistics"), "stderr": head[-2000:]}
 
@@ -128,7 +131,7 @@ def command_summary(args: argparse.Namespace) -> None:
     index = {(s["case"], s["pair"], s["arm"]): s for s in samples}
     rows = []
     for case in meta["cases"]:
-        candidate, process, loads = [], [], []
+        candidate, process, cpu, loads = [], [], [], []
         for pair in range(meta["pairs"]):
             a, b = index.get((case, pair, "A")), index.get((case, pair, "B"))
             if not a or not b:
@@ -138,6 +141,8 @@ def command_summary(args: argparse.Namespace) -> None:
                 f"{case} pair {pair}: counters differ"
             candidate.append(b["candidate_nanos"] / a["candidate_nanos"])
             process.append(b["wall_nanos"] / a["wall_nanos"])
+            if "cpu_nanos" in a and "cpu_nanos" in b:
+                cpu.append(b["cpu_nanos"] / a["cpu_nanos"])
             loads += [a["load"][0], b["load"][0]]
         if not candidate:
             continue  # an interrupted fragment can stop before this case's first pair
@@ -146,21 +151,23 @@ def command_summary(args: argparse.Namespace) -> None:
         rss = [max(s["peak_rss_kib"] for s in samples if s["case"] == case and s["arm"] == arm)
                for arm in "AB"]
         rows.append((case, len(candidate), a0 / 1e6, gm(candidate), min(candidate), max(candidate),
-                     gm(process), statistics.median(loads), rss))
-    print("| Input | Pairs | Median A candidate ms | Candidate B/A | Pair range | Process B/A | Peak RSS A/B KiB | Median 1-min load |")
-    print("|---|---:|---:|---:|---|---:|---:|---:|")
+                     gm(process), statistics.median(loads), rss, gm(cpu) if cpu else float("nan")))
+    print("| Input | Pairs | Median A candidate ms | Candidate B/A | Pair range | Process B/A | Process CPU B/A | Peak RSS A/B KiB | Median 1-min load |")
+    print("|---|---:|---:|---:|---|---:|---:|---:|---:|")
     for r in rows:
         print(f"| {r[0]} | {r[1]} | {r[2]:.1f} | {r[3]:.4f} | {r[4]:.4f}–{r[5]:.4f} | {r[6]:.4f} | "
-              f"{r[8][0]}/{r[8][1]} | {r[7]:.1f} |")
-    families: dict[str, list[float]] = {}
+              f"{r[9]:.4f} | {r[8][0]}/{r[8][1]} | {r[7]:.1f} |")
+    families: dict[str, list[tuple[float, float]]] = {}
     for r in rows:
-        families.setdefault(family(r[0]), []).append(r[3])
+        families.setdefault(family(r[0]), []).append((r[3], r[9]))
     print()
-    print("| Family | Candidate B/A |")
-    print("|---|---:|")
-    for name, values in families.items():
-        print(f"| {name} | {gm(values):.4f} |")
-    print(f"| equal-family mean | {gm(gm(v) for v in families.values()):.4f} |")
+    print("| Family | Candidate B/A | Process CPU B/A |")
+    print("|---|---:|---:|")
+    means = {name: (gm(v[0] for v in values), gm(v[1] for v in values)) for name, values in families.items()}
+    for name, (c, p) in means.items():
+        print(f"| {name} | {c:.4f} | {p:.4f} |")
+    print(f"| equal-family mean | {gm(c for c, _ in means.values()):.4f} | "
+          f"{gm(p for _, p in means.values()):.4f} |")
 
 
 def main() -> None:
