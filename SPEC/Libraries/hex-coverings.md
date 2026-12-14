@@ -577,6 +577,45 @@ One trial each at a point on the larger pairs, against earlier packed trials: 65
 10.8 s (packed 460 s); 1085 terms (second pair), 1.9e7 bits: 10.0 s (packed 259 s); 3200
 terms (six variables), 1.0e8 bits: 88 s (packed 145 s).
 
+A resultant with a linear input needs no certificate. For `g = a·x + b` and `f` of
+degree `n ≥ 1`, `Res(f, g) = Σᵢ fᵢ · bⁱ · (-a)^(n-i)`, which `Chain.linearRes` computes on
+the kernel lists of the coefficients by `S(x :: xs) = (-a)^|xs| · x + b · S(xs)` (`subst`);
+for linear `f` it substitutes into `f` with the sign `(-1)^(deg g)`. `Chain.resultant`
+takes this path whatever witness is supplied, and `Chain.certify` returns no certificate
+for it. Lazy reduction makes `g = a·x` cost one product, `(-a)^n · f₀`, since `b · S(xs)`
+is empty without `S(xs)`; a zero coefficient skips its product. Soundness goes through the
+chain checker's `Start`: `a^n · f ≡ (-1)^n · S` modulo `g` (`P_substR`), so Brown's
+pseudo-remainder is `(-1)^n · S`, and the one-step chain `h₂ = a^(n-1)`, `g₃ = [S]` has
+last scale `S` (`subst_start`). The substitution is cheaper in the kernel than
+`(-1)^n · prem(f, g)` through `premWith`, which multiplies every coefficient in each of its
+`n` rounds (1.0 to 1.4 times the substitution end to end on the pairs below with `g`
+linear).
+
+Kernel replay by `addDecl` on the level-6 family of the kissing-number instance (main
+variable `x₇`, seven base variables), where every resultant pairs a member with `x₇`
+itself, and on pairs with a general linear member; one pinned CPU of the shared host,
+AB then BA. End to end is `Chain.resultant` on the dense views the projection computes
+(the substitution, the previous chain certificate checked by `checkFor`, and Laplace);
+on literal lists is the substitution against `Witness.run` of the same certificate, with
+the views alone for comparison.
+
+| pair | resultant terms | end to end: substitution | certificate | Laplace | literal lists: substitution | certificate | views |
+|---|---|---|---|---|---|---|---|
+| 6-term quadric × `x₇` | 4 | 0.42, 0.20 s | 0.24, 0.24 s | 0.31, 0.29 s | 7, 3 ms | 18, 15 ms | 0.09 s |
+| `x₇` × the same | 4 | 0.19, 0.18 s | 0.24, 0.25 s | 0.31, 0.29 s | 5, 4 ms | 15, 15 ms | 0.09 s |
+| 185 terms, degree 4 × `x₇` | 83 | 7.3, 6.7 s | 12.8, 11.8 s | 10.5, 13.4 s | 33, 30 ms | 0.42, 0.35 s | 5.5 s |
+| `x₇` × 209 terms, degree 6 | 83 | 7.6, 7.2 s | 11.3, 10.6 s | | 29, 29 ms | 0.37, 0.37 s | 7.6 s |
+| 419 terms, degree 8 × `x₇` | 167 | 17.0, 16.0 s | 23.6, 21.5 s | | 66, 65 ms | 1.11, 0.95 s | 20.8 s |
+| 998 terms, degree 8 × `x₇` | 368 | 38.0, 48.9 s | 63.9, 70.0 s | | 0.18, 0.14 s | 3.45, 3.44 s | 43.6 s |
+| 185 terms × `x₁ - x₇` | 79 | 8.7, 7.8 s | 7.8, 8.1 s | | 0.34, 0.11 s | 0.63, 0.53 s | 6.9 s |
+| 419 terms × `x₇ + 1` | 330 | 21.3, 27.0 s | 23.4, 26.7 s | | 0.64, 0.62 s | 1.92, 1.97 s | 20.7 s |
+| 185 terms × `(x₀ + 2x₃) x₇ + x₁ - 3` | 939 | 14.2, 13.4 s | 16.1, 16.7 s | | 2.4, 2.6 s | 6.9, 7.3 s | 7.3 s |
+| the same linear × 209 terms | 1638 | 20.7, 20.0 s | 31.5, 28.1 s | | 5.1, 5.4 s | 21.0, 21.3 s | 7.9 s |
+
+The substitution itself is 2 to 24 times faster than the certificate check, but computing
+the dense views of the members dominates both paths; Laplace was run on the two smallest
+pairs only.
+
 McCallum's and Lazard's projections of a family (`mcProjection`,
 `lzProjection`, with the primitivity check `primIn` and the chain certificates
 of their resultants, `ResCerts`) are in `HexCoverings.McCallum`, and McCallum's

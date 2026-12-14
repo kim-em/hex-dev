@@ -192,9 +192,11 @@ Laplace determinant. A refused goal is reported, never proved.
 
 **Resultant certificates.** The resultants of McCallum's and Lazard's
 projections, and those of `primIn`, are computed by
-`Hex.Coverings.Chain.resultant`: from a subresultant-chain certificate
-(`Hex.Coverings.Chain.Cert`, SPEC `hex-coverings`) when the cover supplies one
-and `check` accepts it, and otherwise by the Laplace determinant. The
+`Hex.Coverings.Chain.resultant`: by substitution when one input is linear in
+the main variable (`Chain.linearRes`, SPEC `hex-coverings`), which needs no
+certificate; otherwise from a subresultant-chain certificate
+(`Hex.Coverings.Chain.Cert`) when the cover supplies one and `check` accepts
+it, and otherwise by the Laplace determinant. The
 certificate comes with the inputs' coefficient lists (`Chain.Witness`), which
 the kernel compares with the computed coefficients once: it evaluates lazily,
 so checking against the computed coefficients directly would recompute them
@@ -205,10 +207,10 @@ reads (`pairs`). The value is the Laplace resultant whatever is supplied
 (`resultant_eq`), so certificates choose only how the kernel computes it:
 `projOK_certs` removes them from the soundness argument, and a missing or
 wrong certificate never makes a check fail. The exporter produces them with
-`Chain.certify`, which keeps a certificate only if the compiled check
-accepts it, and chooses whether the kernel checks it at an integer point or in
-packed monomials (SPEC `hex-coverings`); the choice only changes how long the
-kernel takes. Collins' projection uses principal subresultant coefficients of
+`Chain.certify`, which produces none for a linear input, keeps a certificate
+only if the compiled check accepts it, and chooses whether the kernel checks
+it at an integer point or in packed monomials (SPEC `hex-coverings`); the
+choice only changes how long the kernel takes. Collins' projection uses principal subresultant coefficients of
 every index, which the certificate does not give; it stays on the Laplace
 determinant. The determinant budget applies to every operator.
 
