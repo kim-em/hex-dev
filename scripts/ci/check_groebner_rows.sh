@@ -100,7 +100,7 @@ if [ "${HEX_GROEBNER_SANITIZE:-0}" = 1 ]; then
   certificate_flags+=(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
 fi
 "$row_probe_cc" "${certificate_flags[@]}" HexGroebner/ffi/certificate_native_selftest.c \
-  HexGroebner/ffi/replay.c HexGroebner/ffi/combination.c -o "$row_probe_dir/certificate" \
+  HexGroebner/ffi/replay.c HexGroebner/ffi/combination.c HexGroebner/ffi/divide.c -o "$row_probe_dir/certificate" \
   -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
 "$row_probe_dir/certificate"
 python3 scripts/ci/check_groebner_matrix.py

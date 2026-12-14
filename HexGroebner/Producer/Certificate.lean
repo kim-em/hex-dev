@@ -96,7 +96,8 @@ structure Prepared where
   basis : Array Certificate.Polynomial
   backward : Certificate.Containment
   pairs : List Certificate.Pair
-  deriving Inhabited
+  /-- Answers of division entries already decided while the pairs were checked. -/
+  divided : Option Certificate.Divisions := none
 
 /-- Charge retained witness structure once against the node and pair caps. -/
 private def count (budget : Budget) (prepared : Prepared) : Certificate.Work Unit := do
@@ -176,7 +177,8 @@ def resumeCertifyWith (budget : Budget) (initial : CertState) : CertResult := Id
   | .ok certificate =>
     let replayUsage := { usage with nodes := initial.nodeBase,pairs := initial.pairBase }
     match Certificate.BasisVerification.verifyFrom state.candidate.context budget state.candidate.generators
-        state.candidate.polynomials certificate replayUsage with
+        state.candidate.polynomials certificate replayUsage
+        (known := initial.prepared.bind (·.divided)) with
     | .checked basis usage => return .success basis usage
     | .invalid i usage => return .invalid i usage
     | .rejected usage => return .rejected usage

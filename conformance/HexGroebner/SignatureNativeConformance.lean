@@ -12,7 +12,8 @@ Oracle: none (core); the portable references of `Native.Signature` and an
 independent row-by-row reduction are the references.
 Mode: always.
 Covered operations: the native signature-F4 frames — banded ordered
-elimination, syzygy tests and insertions, pair installation and reducer
+elimination, syzygy tests and insertions, pair installation, batched syzygy
+screening of pending signatures and reducer
 lookup — against their portable references; ordered elimination against
 row-by-row reduction; complete signature runs with native and portable frames.
 Covered properties: equal results, counters and work; bounded calls resumed
@@ -306,6 +307,42 @@ private def syzygies : Bool := Id.run do
       let b := installPortable arity n leads sigs index rank sets
       if !sameInstall a b || a.status != 1 then return false
       if !sameInstall a (installCore arity n leads sigs index rank sets) then return false
+      -- Screening the pending copies against the sets before and after installation.
+      for screened in [sets, a.sets] do
+        let r := screen arity screened a.pendingIndex a.pendingExps
+        if r != screenPortable arity screened a.pendingIndex a.pendingExps then return false
+        let some (found, work) := r | return false
+        let mut total := 0
+        for k in [:a.pendingIndex.size / 4] do
+          let mut q : ByteArray := {}
+          for v in [:arity] do
+            q := write (q ++ ByteArray.mk (Array.replicate 8 0)) 8 q.size (read a.pendingExps 4 (4*(arity*k+v)))
+          let (hit, w) := screened[read a.pendingIndex 4 (4*k)]!.find arity q 0
+          let repeat_ := (List.range k).any fun j =>
+            found[j]! == 0 && a.pendingIndex.extract (4*j) (4*j+4) == a.pendingIndex.extract (4*k) (4*k+4) &&
+              a.pendingExps.extract (4*arity*j) (4*arity*(j+1)) == a.pendingExps.extract (4*arity*k) (4*arity*(k+1))
+          if found[k]! != (if hit then 1 else if repeat_ then 2 else 0) then return false
+          total := total + w + (if hit then 0 else arity + 1)
+        -- Beyond the scans and the hashing, each copy probes at most every
+        -- earlier copy, at `arity + 1` each.
+        let m := a.pendingIndex.size / 4
+        if work < total || work > total + m * m * (arity + 1) then return false
+        -- Every copy of a doubled batch repeats or is divided in its second half.
+        let pi := a.pendingIndex ++ a.pendingIndex
+        let pe := a.pendingExps ++ a.pendingExps
+        let r := screen arity screened pi pe
+        if r != screenPortable arity screened pi pe then return false
+        let some (twice, _) := r | return false
+        let m := a.pendingIndex.size / 4
+        for k in [:m] do
+          if twice[m + k]! != (if found[k]! == 1 then 1 else 2) then return false
+      if screenAdmits arity #[set] (2^24 + 1) then return false
+      let zeros := ByteArray.mk (Array.replicate (4 * arity) 0)
+      if (screen arity #[set] (push32 {} 1) zeros).isSome ||
+          (screenPortable arity #[set] (push32 {} 1) zeros).isSome ||
+          (screen arity #[set] (push32 {} 0) {}).isSome ||
+          (screen arity #[set] (push32 {} 0) zeros) != some (screenCore arity #[set] (push32 {} 0) zeros).get! then
+        return false
     let big := (Array.range arity).foldl (fun b _ => push32 b 4294967295) {}
     let zero := (Array.range arity).foldl (fun b _ => push32 b 0) {}
     let one := (Array.range arity).foldl (fun b _ => push32 b 1) {}

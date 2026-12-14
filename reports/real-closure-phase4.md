@@ -854,6 +854,87 @@ with the same Thom words in order (`checkPolicies`). That check was added
 after the timing capture; on the final source both arms pass it. These data are in
 [data/real-closure-height-bound/tower/](data/real-closure-height-bound/tower/).
 
+### Inverse divisions and crossing linear signs
+
+Two executable changes in `HexRealClosure/Algebraic.lean` target the
+`depth` and `algebraic` families.
+
+- **Inverse divisions.** Element inversion runs gcd and the one-sided extended
+  gcd over the predecessor field. Over a tower, each `coeff / lead` in a
+  quotient step is itself an inversion one level down. `Scaled.divMod`,
+  `Scaled.gcd` and `Scaled.xgcdLeft` invert the divisor's leading coefficient
+  once per division. Each is literally the shared `DensePoly` operation for
+  the coefficient division `a / b := a * (1 / b)` (`Scaled.divMod_eq`,
+  `Scaled.gcd_eq`, `Scaled.xgcdLeft_eq`), so HexPoly is unchanged. The
+  companion transports interpretation through that division
+  (`Scaled.map_divMod`, `Scaled.map_gcd`, `Scaled.interpret_gcd`,
+  `Scaled.interpret_bezout`); `cofactor_spec`, `cofactor_constant`,
+  `candidate_spec` and `denote_inv` keep their statements.
+- **Crossing linear signs.** A linear query whose finite endpoint signs are
+  strict and opposite has its root `c` inside the interval. If that interval
+  holds exactly one root of the squarefree defining polynomial `h`,
+  `Context.rootSide` compares the signs of `h(c)` and `h(upper)`. They differ
+  exactly when the selected root lies in `(c, upper)`; a zero at `c` means the
+  root is `c`. This replaces a prepared Sturm query by two evaluations and one
+  predecessor inverse. `Context.rootSide_spec` proves it from the descriptor's
+  squarefree head, open interval and nonvanishing endpoints, the cached
+  distinct-root count, and polynomial IVT in the real closed field; the
+  previous `intervalSign?` branches are unchanged.
+
+All 21 cases print identical `counts` records before and after. The paired
+run used the protocol of §Coefficient-height root bound on all 21 cases and
+the `child` and `complete` stages. Its before executable is built at
+d468c0282, the parent; its after executable is built at the change. All 504
+runs completed and matched their expected hashes. The host's 1-minute load
+average ranged from 44 to 604. Values are median ms; ratios are medians of
+within-round after/before ratios, with full ranges.
+
+| Case | Stage | Before | After | Ratio |
+| --- | --- | ---: | ---: | --- |
+| `algebraic1` | complete | 1.224 | 1.077 | 0.868 (0.850–2.087) |
+| `algebraic2` | complete | 34.77 | 18.87 | 0.552 (0.534–0.605) |
+| `algebraic3` | complete | 84.04 | 57.29 | 0.633 (0.577–0.740) |
+| `algebraic4` | complete | 233.4 | 203.6 | 0.852 (0.804–2.420) |
+| `depth1` | complete | 1.150 | 1.129 | 0.975 (0.891–1.220) |
+| `depth2` | complete | 4.544 | 4.179 | 0.920 (0.870–1.734) |
+| `depth3` | complete | 26.15 | 18.48 | 0.709 (0.702–0.781) |
+| `algebraic2` | child | 4.165 | 2.318 | 0.592 (0.515–0.604) |
+| `depth3` | child | 5.223 | 4.052 | 0.788 (0.769–0.834) |
+
+The rational families (`realcount`, `nondyadic`, `distinct`) and `height1000`
+have median ratios from 0.92 to 1.07, and every one of their ranges includes 1.
+
+To separate the two changes, two further executables each carry one change
+over the parent. Each is built from the change's source with the other
+change's executable code reverted; neither source is committed, so these
+captures are marked dirty. They are measured on the `algebraic` and `depth` cases (`complete`,
+six rounds, same protocol).
+
+| Case | Inverse divisions only | Crossing linear signs only |
+| --- | --- | --- |
+| `algebraic1` | 1.015 (1.002–1.040) | 0.861 (0.841–0.877) |
+| `algebraic2` | 0.994 (0.986–1.007) | 0.553 (0.510–0.583) |
+| `algebraic3` | 1.027 (1.001–1.063) | 0.629 (0.612–0.695) |
+| `algebraic4` | 1.001 (0.988–1.024) | 0.794 (0.784–0.852) |
+| `depth1` | 0.960 (0.920–1.037) | 0.948 (0.869–0.984) |
+| `depth2` | 0.967 (0.942–1.006) | 0.912 (0.862–0.952) |
+| `depth3` | 0.748 (0.738–0.774) | 0.924 (0.917–0.952) |
+
+The inverse change helps the depth family, where element coefficients are
+themselves algebraic. It is 1.5% and 2.7% slower on `algebraic1` and
+`algebraic3`. Forming `1 / b` and then `a * (1 / b)` costs one more coefficient
+multiplication per division than a coefficient division `a * b⁻¹`; this is an
+unprofiled explanation, consistent with short quotients saving few inverses. Scaling by `b⁻¹` instead would remove that, but
+the inverse theorems would then no longer use the division hypothesis, and
+dropping it changes the signatures of `denote_inv` and `denote_div` across
+the downstream companion modules; that is left out. The sign change helps
+every algebraic case. The generated-C entry counters of §Operation counters do
+not enter either changed site: on `algebraic2`, `algebraic4`, `depth2` and
+`depth3` every counter is identical before and after.
+The prototype ratios that selected these two changes were measured on
+compiled overrides that differ from this code and are not reported. These
+data are in [data/real-closure-inverse-sign/](data/real-closure-inverse-sign/).
+
 ### Operation counters
 
 The `counts3` capture recompiles Lake's generated C for the executable with

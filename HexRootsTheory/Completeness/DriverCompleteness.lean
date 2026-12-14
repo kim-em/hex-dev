@@ -1224,7 +1224,7 @@ theorem isolateAll_cauchy_complete {p : Hex.ZPoly} {target : Int}
         #[Hex.Component.cauchy p hd] strategy = some rs ∧
       ∀ r ∈ rs.toList, ∃ iso : Hex.DyadicRootIsolation p, r = .atom iso := by
   let work := #[Hex.Component.cauchy p hd]
-  let start : Int := -(Hex.cauchyExp p : Int)
+  let start : Int := -(Hex.rootBoundExp p : Int)
   have hprec : Worklist.AtPrec work start := by
     intro c hc s hs
     simp [work] at hc

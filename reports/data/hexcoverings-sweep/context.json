@@ -16,7 +16,9 @@
     "I": "fefa77f14 (main with the factoring change, the baseline of pairs-root)",
     "J": "I with no projection stored or checked for the covering of x0",
     "K": "01c26763b (main with the x0 projection change) plus an uncommitted probe executable, the baseline of pairs-sign and cad-sign",
-    "L": "K with the sign at a sample with one irrational coordinate computed in its number field and section signs not evaluated"
+    "L": "K with the sign at a sample with one irrational coordinate computed in its number field and section signs not evaluated",
+    "O": "e9588e45c (main, the baseline of pairs-collins and detpairs-collins)",
+    "P": "O with each unordered pair of reducta computed once in the Collins projection"
   },
   "runs": {
     "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
@@ -33,7 +35,9 @@
     "pairs-root.jsonl": "paired I/J: the 70 instances proved in pairs-factor, zankl/matrix-1-all-50 and the goal results-final recorded as too long, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is I and arm B is J",
     "reifier-source.csv": "tree I's phase probe (uncommitted; reify, search, export and native check of one Boolean case) on the four goals that decline at the reifier's source-node budget and the second goal over the former 20,000-character limit: the proposition's tree and distinct node counts, the decline under the default budget as nra reports it, and reification time and outcome with the source- and proof-node budgets multiplied by 10; 600 s cap",
     "pairs-sign.jsonl": "paired K/L: `lake lean` wall time, including about 20 s of startup, of four files (`∃ x : ℝ, x ^ 5 - x - 1 = 0` by nra and by cad, and K's HexCoveringsTheory and HexCADTheory tactic tests), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, 300 s cap; arm A is K and arm B is L; error lines keep the file name only",
-    "cad-sign.jsonl": "paired K/L: hexcad_bench's fixed QE benchmarks (median of 5 repeats each), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, host load 150 to 250; arm A is K and arm B is L"
+    "cad-sign.jsonl": "paired K/L: hexcad_bench's fixed QE benchmarks (median of 5 repeats each), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, host load 150 to 250; arm A is K and arm B is L",
+    "pairs-collins.jsonl": "paired O/P: the 73 instances proved by the sweep of main with the open coverings and factorizer changes, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs; arm A is O and arm B is P",
+    "detpairs-collins.jsonl": "paired O/P: hexcoverings_det_bench on dense=4 and on the corpus families, 3 trials each, one pinned CPU per trial, AB on even trials and BA on odd ones; laplace_ns and bareiss_ns are the summed kernel times of its two determinant arms, tree is O (A) or P (B)"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",

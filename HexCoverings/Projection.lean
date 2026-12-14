@@ -17,8 +17,9 @@ Collins projection over multivariate integer coefficients.
 The projection of a family in main variable `x_k` is `HexResultant`'s
 `collinsProjectionWith` of the members' dense views in `x_k`: coefficients
 of all reducta, and principal subresultant coefficients of each reductum
-with its derivative and with every reductum. Its theory companion
-identifies that list with Tau Ceti's `Finset.collinsProjection`.
+with its derivative and of each unordered pair of reducta. Its theory
+companion identifies that list with Tau Ceti's `Finset.collinsProjection` up
+to the sign of each member.
 
 Principal subresultant coefficients are determinants of the subresultant
 coefficient matrix, computed by `HexResultant`'s Laplace expansion. It is

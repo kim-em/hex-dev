@@ -7,6 +7,7 @@ module
 
 public meta import HexRCF.RealCoefficients.AlgebraicBounds
 public meta import Mathlib.Tactic.Ring
+public meta import Lean.Meta.Sym.ExprPtr
 public import HexRCF.RealCoefficients.Registration
 public import Mathlib.Algebra.Order.Group.Defs
 
@@ -94,13 +95,15 @@ subjects and other non-algebraic closed terms), and closed algebraic leaves. -/
 private structure Atoms where
   exprs : Array Expr := #[]
   algebraic : Array Bool := #[]
+  /-- Collected subterms by pointer, so collection follows the DAG size. -/
+  collected : Std.HashMap Lean.Meta.Sym.ExprPtr Poly := {}
 
 private abbrev CollectM := StateT Atoms (OptionT MetaM)
 
 private def atomIndex (e : Expr) (algebraic : Bool) : CollectM Nat := do
   let atoms ← get
   if let some i := atoms.exprs.findIdx? (· == e) then return i
-  set { exprs := atoms.exprs.push e, algebraic := atoms.algebraic.push algebraic : Atoms }
+  set { atoms with exprs := atoms.exprs.push e, algebraic := atoms.algebraic.push algebraic }
   return atoms.exprs.size
 
 private def fail {α : Type} : CollectM α := failure
@@ -118,12 +121,23 @@ private def rationalValue? (e : Expr) : MetaM (Option Rat) := do
 private def isReal (e : Expr) : MetaM Bool := do
   return (← whnfR (← inferType e)).isConstOf ``Real
 
+mutual
+/-- Collect through the pointer cache, so collection follows the DAG size. Each
+distinct subterm is collected, and probed by `rationalValue?`, once. -/
+private partial def collect (entries : Array (Name × Expr)) (x : Option Expr) (e : Expr) :
+    CollectM Poly := do
+  if let some p := (← get).collected[({ expr := e } : Lean.Meta.Sym.ExprPtr)]? then return p
+  let p ← collectStep entries x e
+  modify fun atoms => { atoms with collected := atoms.collected.insert { expr := e } p }
+  return p
+
 /-- Collect a real expression as a polynomial over its atoms. Whole registered
 subjects are matched before ring descent; ring operations, natural powers with
 literal exponents and division by rational syntax are expanded; the variable is
 an atom; a closed term with a registered subject is an opaque atom, and any
-other closed term an algebraic leaf. Anything else declines. -/
-private partial def collect (entries : Array (Name × Expr)) (x : Option Expr) (e : Expr) :
+other closed term an algebraic leaf. Anything else declines. Operands are
+collected through `collect`. -/
+private partial def collectStep (entries : Array (Name × Expr)) (x : Option Expr) (e : Expr) :
     CollectM Poly := do
   for (_, subject) in entries do
     if ← Registration.sameSubject e subject then return Poly.atom (← atomIndex e false)
@@ -167,6 +181,7 @@ private partial def collect (entries : Array (Name × Expr)) (x : Option Expr) (
   unless ← isReal e do fail
   let named := !(← Registration.matching entries #[e]).isEmpty
   return Poly.atom (← atomIndex e !named)
+end
 
 /-- A real literal for `q`. -/
 private def literal (q : Rat) : MetaM Expr := do

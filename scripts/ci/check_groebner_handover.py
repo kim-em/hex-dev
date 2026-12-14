@@ -5,7 +5,9 @@ The `divisible` handover test was chosen on the corpus, where Katsura's
 divisible share in its first large round grows with the input (22% on kat14,
 24% on kat15) towards the test's 30% threshold. msolve's signature F4 hands
 over on its work test on kat16 and kat17 at both primes, so Hex must hand
-over there for the same reason and never by `divisible`.
+over there for the same reason and never by `divisible`, nor by the fixed
+labelled round cap (`rounds`, at `Signature.F4.roundCap`), which lies far above
+these runs. Every reported reason must be one the driver emits.
 
 No timing threshold or scientific performance claim belongs in this check.
 """
@@ -27,6 +29,9 @@ UNBOUNDED = str(2 ** 50)
 ROUNDS = 9
 # msolve 037477e3 (`-g 2 -t 1`): "signature-based F4 hands over to F4 (work)".
 CASES = [(n, p, "work") for n in [16, 17] for p in [32003, 2147483647]]
+# `Handover` reasons as `bench/HexGroebner/Driver/Input.lean` writes them.
+REASONS = {"context", "dense", "work", "early", "gap", "outgrown", "divisible", "pairs",
+           "binomial", "coprime", "rounds"}
 
 
 def katsura(variables: int, p: int) -> dict:
@@ -70,6 +75,7 @@ def main() -> int:
             assert result.returncode in [0, 3], (variables, p, result.returncode, result.stderr)
             signature = loads(result.stdout)["statistics"]["signature"]
             case = f"kat{variables} mod {p}"
+            assert signature["handover"] in REASONS, (case, signature["handover"])
             assert signature["handover"] == expected, (case, signature["handover"], signature["handoverRound"])
             print(f"{case}: handover {signature['handover']} at round {signature['handoverRound']}")
     return 0

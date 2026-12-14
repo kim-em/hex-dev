@@ -120,7 +120,8 @@ Mathlib revision this repository pins):
   homotopy argument in Rouché.
 - `Polynomial.cauchyBound` and `Polynomial.IsRoot.norm_lt_cauchyBound`
   (`Mathlib.Analysis.Polynomial.CauchyBound`): cited by the `cauchy`
-  constructor's correctness theorem.
+  constructor's correctness theorem, alongside the Fujiwara bound proved
+  locally.
 - `Polynomial.discr` and `Polynomial.resultant_deriv`
   (`Mathlib.RingTheory.Polynomial.Resultant.Basic`): the polynomial
   discriminant and `resultant(f, f') = ±lc · discr`.
@@ -320,11 +321,17 @@ developments above.
   quotient. The `< sep/4` radius bound from item 4 makes the conditional
   `intersects_iff_root_eq` theorem true.
 - `HexRootsTheory/Cauchy.lean`: `Component.cauchy`
-  correctness. The starting closed square contains all of `Polynomial.roots p`
-  by `Polynomial.IsRoot.norm_lt_cauchyBound`: the executable maximum bounds
+  correctness. The starting closed square has half-width
+  `2^{rootBoundExp p}`, the smaller of the Cauchy and Fujiwara exponents, and
+  contains all of `Polynomial.roots p`. For the Cauchy exponent this follows from
+  `Polynomial.IsRoot.norm_lt_cauchyBound`: the executable maximum bounds
   every non-leading coefficient, its ceiling division bounds Mathlib's
   Cauchy bound, and `ceilLog2` rounds that integer bound up to the square's
-  power-of-two half-width. The degree-`n`
+  power-of-two half-width. For the Fujiwara exponent, `norm_lt_of_fujiwara`
+  proves directly that `|aᵢ| ≤ |aₙ|·R^{n−i}` for all `i < n` forces every root
+  below `2R`: at `‖z‖ ≥ 2R` the lower terms sum to at most
+  `(1 − 2^{−n})·|aₙ|·‖z‖ⁿ`. `norm_lt_of_fujiwaraOk` instantiates `R = 2^t`
+  for the executable test `fujiwaraOk p t`. The degree-`n`
   witness holds at the base, doubled, and quadrupled radii because the
   leading-term inequality `|aₙ|·Rⁿ > Σ_{i<n}|aᵢ|·Rⁱ` only improves as
   `R` grows past the Cauchy bound.

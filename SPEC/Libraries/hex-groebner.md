@@ -400,7 +400,16 @@ indexed generators when measured work shows that signatures do not pay off,
 for example a low proportion of zero reductions among new rows, most new
 leading monomials divisible by older ones, or sharp growth of matrix work. It
 may also hand over before the first round on documented features of the
-indexed generators.
+indexed generators. The policy also hands over when the labelled phase reaches
+a fixed number of committed rounds with signatures still pending. The cap is a
+constant, independent of the input and of every allowance, set far above the
+labelled rounds of every corpus and held-out run, with the measured maximum
+documented beside it, so it changes no corpus result or cost. It bounds the
+labelled phase, so a termination proof for the handover route reduces to one
+for plain F4 restarted from the indexed generators.
+The signature run that never hands over fails with the route error at the same
+cap, as on an unsupported context: the cap is not an allowance, and resumption
+cannot pass it.
 The route and handover policy are explicit computation options, fixed when
 the computation starts; any default is a documented rule on the order and
 field. The policy is deterministic and its thresholds are documented. A
@@ -465,7 +474,8 @@ termination for the chosen rewrite rule.
 Conformance includes signature runs with handover disabled that produce new
 basis elements, compared with plain F4 on the whole canonical basis, and a
 forced handover with exhaustion and resumption on both sides of the handover
-round, checking the basis and counters.
+round, checking the basis and counters, and the round cap reached on both
+signature routes.
 
 ## Specialized linear algebra and arithmetic
 
@@ -561,7 +571,10 @@ of add, scale and monomial-multiply operations. Validate node order, every
 index and every referenced polynomial. S-pair witnesses may be leading-term
 division traces: each step checks the nonzero divisor, leading monomial
 divisibility, coefficient quotient and exact subtraction, terminating at
-zero. An alternative standard representation must enforce the monomial
+zero. An S-pair entry may also name only the pair and a step bound and leave
+the division to the checker, which divides the S-polynomial by the basis with
+a fixed divisor rule and checks the quotients it obtains as an explicit
+quotient row. An alternative standard representation must enforce the monomial
 bounds required by Buchberger's criterion. An arbitrary ideal-membership
 identity for an S-polynomial is insufficient, since such an identity always
 exists even for a non-Gröbner generating set.
