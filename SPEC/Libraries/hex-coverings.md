@@ -256,6 +256,37 @@ The only hypothesis is acceptance on the supplied formula and certificate.
 `model_sound` evaluates every atom at an exact literal sample and needs no
 projection. The tactic composes these with the reifier's equivalence.
 
+### Covering characterization
+
+`Cert.Cover` generalizes a covering over its base cell by the full Collins
+projection of the union of its children's boundaries. `Covering.Cover`
+(`HexCoverings/Covering.lean`) instead certifies the covering characterization
+of Ábrahám, Davenport, England and Kremer, which projects only the families
+needed to keep the covering's cells intact over the base cell:
+
+- each chain point has one *defining polynomial*, a family member with its root
+  index; child cells are sections and sectors over chain indices, and a child's
+  members need not contain the defining polynomials of its bounds;
+- the required families are the singletons of every child member and defining
+  polynomial; the pairs of a child member `q` with the defining polynomial of
+  each finite bound of its cell; and the pairs of consecutive distinct defining
+  polynomials. A pair with a lower bound is omitted when `q` has no root at or
+  below the bound's chain point, one with an upper bound when `q` has no root
+  at or above it, and one with a section when `q` has no real root there; a
+  zero specialization has no roots;
+- a singleton contributes its full Collins projection and a pair the
+  principal subresultant coefficients of all reducta pairs in both orders,
+  which together are the Collins projection of the pair. The full projection
+  matters when degrees drop: for `u x² + x - 2` and `u x² + x - v` over
+  `u = 0`, `1 < v < 3`, the roots `2` and `v` cross, which the singleton
+  projections miss and the linear reducta's `v - 2` detects.
+
+The search selects it with `Budget.characterization := .covering`, choosing
+defining polynomials and pairs by the same rules, and `Covering.refutation`
+exports trees of either characterization in this format.
+`Covering.checkRefutation` has no soundness theorem yet, so `solve` and `nra`
+still export and check `Cert` certificates.
+
 ## Search, termination and fall-through
 
 Compiled search assigns coordinates, selects conflicts, builds cells,
