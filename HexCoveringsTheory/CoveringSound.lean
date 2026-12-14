@@ -578,6 +578,221 @@ theorem child_sign_section {c : Node} (hc : c ∈ children) {i : ℕ} {members :
       rw [hP.card_roots hgood.conn harity x ⟨bx k y, hx₀⟩]
       exact h0
 
+omit hreq hpts [Nonempty (pathSet path k)] in
+/-- The counts of a member at a chain point it does not vanish at. -/
+theorem chain_cards {i : ℕ} (hi : i < pts.length) {y : List ℝ} (hy : PtOK path k pts[i].2 y)
+    (hroot : Cert.isRootOf pts[i].2 (k + 1) fam pts[i].1.member pts[i].1.index = true)
+    {q : ℕ} {f : KPoly} (hf : fam[q]? = some f) {c : Count}
+    (hc : Cert.lookup pts[i].2 (k + 1) f = some c)
+    (hz : onBase fam (pathSet path k) q ⟨bx k y, hy.mem hgood.length⟩ ≠ 0) :
+    let Q := onBase fam (pathSet path k) q
+    let r := chainBound fam (pathSet path k) pts i
+    let x₀ : pathSet path k := ⟨bx k y, hy.mem hgood.length⟩
+    c.zero = false ∧ cardLo (some r) Q x₀ = c.below + (if c.isRoot then 1 else 0) ∧
+      cardHi (some r) Q x₀ = c.below ∧ (Q x₀).roots.toFinset.card = c.total := by
+  intro Q r x₀
+  have hcnt := count_chain hgood hi hy hroot hf hc
+  have hzero : c.zero = false := by
+    cases h : c.zero
+    · rfl
+    · exact absurd (hcnt.1.1 h) hz
+  obtain ⟨htot, hbelow, -⟩ := hcnt.2 hz
+  exact ⟨hzero, hcnt.card_le hzero, hbelow.symm, htot.symm⟩
+
+theorem lo_const_or {c : Node} (hc : c ∈ children) {l : ℕ} {hi : Option ℕ} {members : List ℕ}
+    {point : Cert.Point} (hhead : c.head = (.sector (some l) hi, members, point)) {m : ℕ}
+    (hm : m ∈ members) {f : KPoly} (hf : fam[m]? = some f) (hl : l < pts.length) {cnt : Count}
+    (hcnt : Cert.lookup pts[l].2 (k + 1) f = some cnt) :
+    (∀ x x', cardLo (some (chainBound fam (pathSet path k) pts l)) (onBase fam (pathSet path k) m) x =
+      cardLo (some (chainBound fam (pathSet path k) pts l)) (onBase fam (pathSet path k) m) x') ∨
+      cnt.zero = true ∨ cnt.below + (if cnt.isRoot then 1 else 0) = 0 := by
+  by_cases hcond : rootAtOrBelow (Cert.lookup pts[l].2 (k + 1) f) = true
+  · have hP := pairOK_of_within hgood hreq hpts hc hhead hm hf hl (.inr (.inl ⟨hi, rfl, hcond⟩))
+    obtain ⟨y, hy, hroot⟩ := hpts _ (List.getElem_mem hl)
+    obtain ⟨-, -, -, hle⟩ := hP.bound_spec hgood.conn harity (hy.isRootOf hgood.length hroot)
+    refine .inl fun x x' ↦ ?_
+    simp only [cardLo, chainBound_eq hl]
+    exact hle x x'
+  · right
+    simp only [hcnt, rootAtOrBelow, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq,
+      not_and, not_lt, Nat.le_zero] at hcond
+    by_cases hz : cnt.zero = true
+    · exact .inl hz
+    · exact .inr (hcond (by simpa using hz))
+
+theorem hi_const_or {c : Node} (hc : c ∈ children) {lo : Option ℕ} {h : ℕ} {members : List ℕ}
+    {point : Cert.Point} (hhead : c.head = (.sector lo (some h), members, point)) {m : ℕ}
+    (hm : m ∈ members) {f : KPoly} (hf : fam[m]? = some f) (hh : h < pts.length) {cnt : Count}
+    (hcnt : Cert.lookup pts[h].2 (k + 1) f = some cnt) :
+    (∀ x x', cardHi (some (chainBound fam (pathSet path k) pts h)) (onBase fam (pathSet path k) m) x =
+      cardHi (some (chainBound fam (pathSet path k) pts h)) (onBase fam (pathSet path k) m) x') ∨
+      cnt.zero = true ∨ cnt.total ≤ cnt.below := by
+  by_cases hcond : rootAtOrAbove (Cert.lookup pts[h].2 (k + 1) f) = true
+  · have hP := pairOK_of_within hgood hreq hpts hc hhead hm hf hh (.inr (.inr ⟨lo, rfl, hcond⟩))
+    obtain ⟨y, hy, hroot⟩ := hpts _ (List.getElem_mem hh)
+    obtain ⟨-, -, hlt, -⟩ := hP.bound_spec hgood.conn harity (hy.isRootOf hgood.length hroot)
+    refine .inl fun x x' ↦ ?_
+    simp only [cardHi, chainBound_eq hh]
+    exact hlt x x'
+  · right
+    simp only [hcnt, rootAtOrAbove, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq,
+      not_and, not_lt] at hcond
+    by_cases hz : cnt.zero = true
+    · exact .inl hz
+    · exact .inr (hcond (by simpa using hz))
+
+/-- The sector between optional chain points is preconnected. -/
+theorem chainSector_conn
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {lo hi : Option ℕ} (hlo' : ∀ l ∈ lo, l < pts.length) (hhi' : ∀ j ∈ hi, j < pts.length)
+    (hord : ∀ l ∈ lo, ∀ j ∈ hi, l < j) :
+    IsPreconnected {z : pathSet path k × ℝ |
+      (∀ r ∈ lo.map (chainBound fam (pathSet path k) pts), r z.1 < z.2) ∧
+        ∀ r ∈ hi.map (chainBound fam (pathSet path k) pts), z.2 < r z.1} := by
+  have := isPreconnected_iff_preconnectedSpace.1 hgood.conn
+  refine isPreconnected_sector ?_ ?_ ?_
+  · simp only [Option.forall_mem_map]
+    intro l hl
+    rw [chainBound_eq (hlo' l hl)]
+    exact (chain_bound hgood harity hreq hpts _).1
+  · simp only [Option.forall_mem_map]
+    intro j hj
+    rw [chainBound_eq (hhi' j hj)]
+    exact (chain_bound hgood harity hreq hpts _).1
+  · simp only [Option.forall_mem_map]
+    intro l hl j hj x
+    rw [chainBound_eq (hlo' l hl), chainBound_eq (hhi' j hj)]
+    exact chain_lt hgood harity hreq hpts hlo (hord l hl j hj) (hhi' j hj) x
+
+/-- **Sectors.** By its counts at the chain points bounding a child sector, or at the child's
+point when both ends are infinite, a member of the child has no root inside the sector, so it
+is sign-invariant there. -/
+theorem child_sign_sector
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {c : Node} (hc : c ∈ children) {lo hi : Option ℕ} {members : List ℕ}
+    {point : Cert.Point} (hhead : c.head = (.sector lo hi, members, point))
+    (hlo' : ∀ l ∈ lo, l < pts.length) (hhi' : ∀ j ∈ hi, j < pts.length)
+    (hord : ∀ l ∈ lo, ∀ j ∈ hi, l < j) {cs : Cert.Counts} {y : List ℝ} (hy : PtOK path k cs y)
+    (hsec : checkSector cs (k + 1) fam pts members (.sector lo hi) = true)
+    {m : ℕ} (hm : m ∈ members) (hml : m < fam.length) :
+    SignInvariant (fun z : pathSet path k × ℝ ↦ (onBase fam (pathSet path k) m z.1).eval z.2)
+      {z : pathSet path k × ℝ |
+        (∀ r ∈ lo.map (chainBound fam (pathSet path k) pts), r z.1 < z.2) ∧
+          ∀ r ∈ hi.map (chainBound fam (pathSet path k) pts), z.2 < r z.1} := by
+  have hf : fam[m]? = some fam[m] := List.getElem?_eq_getElem hml
+  have hP := pairOK_self hgood hreq (mem_required_member hc (by rw [hhead]; exact hm)) hf
+  refine signInvariant_of_forall (chainSector_conn hgood harity hreq hpts hlo hlo' hhi' hord)
+    (continuous_onBase harity m) ?_
+  by_cases hz : ∃ x, onBase fam (pathSet path k) m x = 0
+  · obtain ⟨x₀, hx₀⟩ := hz
+    refine .inl fun z _ ↦ ?_
+    rw [hP.eq_zero hgood.conn harity hx₀ z.1]
+    simp
+  simp only [not_exists] at hz
+  have hlt : ∀ r ∈ lo.map (chainBound fam (pathSet path k) pts),
+      ∀ r' ∈ hi.map (chainBound fam (pathSet path k) pts), ∀ x, r x < r' x := by
+    simp only [Option.forall_mem_map]
+    intro l hl j hj x
+    rw [chainBound_eq (hlo' l hl), chainBound_eq (hhi' j hj)]
+    exact chain_lt hgood harity hreq hpts hlo (hord l hl j hj) (hhi' j hj) x
+  suffices hcount : ∀ x, cardLo (lo.map (chainBound fam (pathSet path k) pts))
+      (onBase fam (pathSet path k) m) x =
+      cardHi (hi.map (chainBound fam (pathSet path k) pts)) (onBase fam (pathSet path k) m) x by
+    exact .inr fun z hz' ↦ not_isRoot_of_cardLo_eq (hcount z.1) (hz z.1) hz'.1 hz'.2
+  have hs := List.all_eq_true.1 hsec m hm
+  simp only [hf] at hs
+  have hTc := hP.card_roots hgood.conn harity
+  have hle := cardLo_le_cardHi hlt (onBase fam (pathSet path k) m)
+  have hT := cardHi_le (hi.map (chainBound fam (pathSet path k) pts)) (onBase fam (pathSet path k) m)
+  rcases lo with _ | l <;> rcases hi with _ | h <;>
+    simp only [Option.map_none, Option.map_some] at hs
+  · -- both ends infinite: the member has no root at the child's point
+    cases hl : Cert.lookup cs (k + 1) fam[m] with
+    | none => simp [hl] at hs
+    | some cnt =>
+      simp only [hl, Bool.or_eq_true, beq_iff_eq] at hs
+      have hcnt := hy.count hgood.length hf hl
+      have hzero : cnt.zero = false := by
+        cases h : cnt.zero
+        · rfl
+        · exact absurd (hcnt.1.1 h) (hz _)
+      obtain ⟨htot, -, -⟩ := hcnt.2 (hz _)
+      simp only [hzero, Bool.false_eq_true, false_or] at hs
+      intro x
+      simp only [Option.map_none, cardLo, cardHi]
+      rw [hTc x ⟨bx k y, hy.mem hgood.length⟩]
+      omega
+  · -- only an upper end
+    have hh : h < pts.length := hhi' h rfl
+    obtain ⟨yh, hyh, hrooth⟩ := hpts _ (List.getElem_mem hh)
+    cases hl : Cert.lookup pts[h].2 (k + 1) fam[m] with
+    | none => simp [List.getElem?_eq_getElem hh, hl] at hs
+    | some cnt =>
+      obtain ⟨hzero, -, hhi0, htot⟩ := chain_cards hgood harity hh hyh hrooth hf hl (hz _)
+      simp [List.getElem?_eq_getElem hh, hl, hzero] at hs
+      rcases hi_const_or hgood harity hreq hpts hc hhead hm hf hh hl with hconst | hzr | hzr
+      · intro x
+        simp only [Option.map_none, Option.map_some, cardLo] at hhi0 ⊢
+        rw [hconst x ⟨bx k yh, hyh.mem hgood.length⟩]
+        omega
+      · simp [hzero] at hzr
+      · intro x
+        have := hT x
+        have h2 := hTc x ⟨bx k yh, hyh.mem hgood.length⟩
+        simp only [Option.map_none, Option.map_some, cardLo] at this ⊢
+        omega
+  · -- only a lower end
+    have hl' : l < pts.length := hlo' l rfl
+    obtain ⟨yl, hyl, hrootl⟩ := hpts _ (List.getElem_mem hl')
+    cases hl : Cert.lookup pts[l].2 (k + 1) fam[m] with
+    | none => simp [List.getElem?_eq_getElem hl', hl] at hs
+    | some cnt =>
+      obtain ⟨hzero, hlo0, -, htot⟩ := chain_cards hgood harity hl' hyl hrootl hf hl (hz _)
+      simp [List.getElem?_eq_getElem hl', hl, hzero] at hs
+      rcases lo_const_or hgood harity hreq hpts hc hhead hm hf hl' hl with hconst | hzr | hzr
+      · intro x
+        simp only [Option.map_none, Option.map_some, cardHi] at hlo0 ⊢
+        rw [hconst x ⟨bx k yl, hyl.mem hgood.length⟩, hTc x ⟨bx k yl, hyl.mem hgood.length⟩]
+        omega
+      · simp [hzero] at hzr
+      · intro x
+        have := hle x
+        have h1 := hT x
+        have h2 := hTc x ⟨bx k yl, hyl.mem hgood.length⟩
+        simp only [Option.map_none, Option.map_some, cardHi] at this h1 ⊢
+        omega
+  · -- both ends finite
+    have hl' : l < pts.length := hlo' l rfl
+    have hh : h < pts.length := hhi' h rfl
+    obtain ⟨yl, hyl, hrootl⟩ := hpts _ (List.getElem_mem hl')
+    obtain ⟨yh, hyh, hrooth⟩ := hpts _ (List.getElem_mem hh)
+    cases hl : Cert.lookup pts[l].2 (k + 1) fam[m] with
+    | none => simp [List.getElem?_eq_getElem hl', hl] at hs
+    | some cl =>
+    cases hhc : Cert.lookup pts[h].2 (k + 1) fam[m] with
+    | none => simp [List.getElem?_eq_getElem hl', List.getElem?_eq_getElem hh, hl, hhc] at hs
+    | some ch =>
+      obtain ⟨hzl, hlo0, -, -⟩ := chain_cards hgood harity hl' hyl hrootl hf hl (hz _)
+      obtain ⟨hzh, -, hhi0, htoth⟩ := chain_cards hgood harity hh hyh hrooth hf hhc (hz _)
+      simp [List.getElem?_eq_getElem hl', List.getElem?_eq_getElem hh, hl, hhc, hzl, hzh] at hs
+      have hlc := lo_const_or hgood harity hreq hpts hc hhead hm hf hl' hl
+      have hhc' := hi_const_or hgood harity hreq hpts hc hhead hm hf hh hhc
+      simp only [Option.map_some] at hle hT ⊢
+      refine eq_of_counts hle hT hTc (plo := ∀ x x', _ = _) (phi := ∀ x x', _ = _) id id
+        (xl := ⟨bx k yl, hyl.mem hgood.length⟩) (xh := ⟨bx k yh, hyh.mem hgood.length⟩)
+        (by omega) (fun hn ↦ ?_) (fun hn ↦ ?_)
+      · rcases hlc with h' | h' | h'
+        · exact absurd h' hn
+        · simp [hzl] at h'
+        · omega
+      · rcases hhc' with h' | h' | h'
+        · exact absurd h' hn
+        · simp [hzh] at h'
+        · have := hT ⟨bx k yh, hyh.mem hgood.length⟩
+          omega
+
 end Child
 
 end Covering
