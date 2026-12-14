@@ -89,6 +89,30 @@ theorem PathGood.snoc_of (hgood : PathGood path k)
       simp only [Function.comp_apply, snocCylinder, ofFn_snoc, onBase, famFibre, hf']
       rw [eval_fibre (by simpa using fun u hu ↦ (hfam _ (List.mem_of_getElem? hf) u hu).le)]
 
+/-- The evaluation of a level member over the base is continuous on the cylinder. -/
+theorem continuous_onBase (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (m : ℕ) :
+    Continuous fun z : S × ℝ ↦ (onBase fam S m z.1).eval z.2 := by
+  by_cases hm : m < fam.length
+  · have hf := harity _ (List.getElem_mem hm)
+    have e (x : S) : onBase fam S m x =
+        (member k fam[m]).map (MvPolynomial.eval₂Hom (Int.castRingHom ℝ) x.1) := by
+      simp only [onBase, famFibre, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm,
+        Option.getD_some]
+      exact (map_finSuccEquiv_eq_fibre hf x.1).symm
+    simp only [e]
+    refine continuous_eval_of_continuous_coeff (R := ℝ) (d := (member k fam[m]).natDegree)
+      (f := fun x : S ↦ (member k fam[m]).map (MvPolynomial.eval₂Hom (Int.castRingHom ℝ) x.1))
+      (fun i _ ↦ ?_) (fun x ↦ Polynomial.natDegree_map_le)
+    simp only [Polynomial.coeff_map]
+    have hc := MvPolynomial.continuous_eval
+      (MvPolynomial.map (Int.castRingHom ℝ) ((member k fam[m]).coeff i))
+    refine (hc.comp continuous_subtype_val).congr fun x ↦ ?_
+    simp [MvPolynomial.eval_map, MvPolynomial.coe_eval₂Hom]
+  · have h0 (x : S) : onBase fam S m x = 0 := by
+      simp [onBase, famFibre, List.getD_eq_getElem?_getD, List.getElem?_eq_none (not_lt.1 hm)]
+    simp only [h0, Polynomial.eval_zero]
+    exact continuous_const
+
 /-- **Bound functions.** A boundary `(d, a)` that is an indexed root at one point of a
 preconnected base, over which the singleton `{d}` has a sign-invariant Collins projection, is a
 continuous function of the base. -/
@@ -151,8 +175,8 @@ theorem isPreconnected_between {X : Type*} [TopologicalSpace X] [PreconnectedSpa
     simpa [θ] using hfg x
   convert isPreconnected_sectorSet hc hθ 1 using 1
   ext z
-  simp only [mem_setOf_eq, mem_sectorSet, Fin.forall_fin_two]
-  simp [θ, Fin.le_def, Fin.lt_def]
+  simp only [mem_ofPred_eq, mem_sectorSet, Fin.forall_fin_two]
+  simp [θ]
 
 /-- The region strictly above a continuous function is preconnected. -/
 theorem isPreconnected_above {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
@@ -162,8 +186,8 @@ theorem isPreconnected_above {X : Type*} [TopologicalSpace X] [PreconnectedSpace
   have hθ : ∀ x, StrictMono fun i ↦ θ i x := fun x ↦ Subsingleton.strictMono _
   convert isPreconnected_sectorSet hc hθ 1 using 1
   ext z
-  simp only [mem_setOf_eq, mem_sectorSet, Fin.forall_fin_one]
-  simp [θ, Fin.le_def, Fin.lt_def]
+  simp only [mem_ofPred_eq, mem_sectorSet, Fin.forall_fin_one]
+  simp [θ]
 
 /-- The region strictly below a continuous function is preconnected. -/
 theorem isPreconnected_below {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
@@ -173,7 +197,7 @@ theorem isPreconnected_below {X : Type*} [TopologicalSpace X] [PreconnectedSpace
   have hθ : ∀ x, StrictMono fun i ↦ θ i x := fun x ↦ Subsingleton.strictMono _
   convert isPreconnected_sectorSet hc hθ 0 using 1
   ext z
-  simp only [mem_setOf_eq, mem_sectorSet, Fin.forall_fin_one]
-  simp [θ, Fin.le_def, Fin.lt_def]
+  simp only [mem_ofPred_eq, mem_sectorSet, Fin.forall_fin_one]
+  simp [θ]
 
 end HexCoveringsTheory
