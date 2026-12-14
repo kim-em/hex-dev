@@ -27,6 +27,8 @@ public import HexGroebnerTheory.Member
 public import HexGroebnerTheory.Membership
 public import HexGroebnerTheory.Basis
 public import HexGroebnerTheory.Termination
+public import HexGroebnerTheory.Refines.Signature.Syzygies
+public import HexGroebnerTheory.Refines.Signature.Install
 public import HexGroebnerTheory.Standard
 public import HexGroebnerTheory.Criterion
 public import HexGroebnerTheory.Coverage
