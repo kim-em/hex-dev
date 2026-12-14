@@ -412,11 +412,13 @@ theorem rootFree_ne_zero {p : Hex.ZPoly} {s : Hex.DyadicSquare}
       split at h <;> rename_i hcount
       · exact softSeededCount_ne_zero hcount hz
       · exact exactRootFree_ne_zero h hz
+    · exact exactRootFree_ne_zero h hz
+  · split at h
     · simp only [Bool.or_eq_true] at h
       rcases h with hsoft | hexact
       · exact softRootFree_ne_zero hsoft hz
       · exact exactRootFree_ne_zero hexact hz
-  · exact exactRootFree_ne_zero h hz
+    · exact exactRootFree_ne_zero h hz
 
 /-- A successful `rootFree` test excludes roots from the represented closed
 square. -/

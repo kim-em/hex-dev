@@ -74,9 +74,24 @@ square of half-width `2^{−prec}` the circumscribed disc has radius
 `2^{−prec} · √2`. In witnesses that radius appears only through its
 dyadic bounds `2^{−prec} · 181/128` and `2^{−prec} · 1449/1024`.
 
-`prec` is an `Int`, not a `Nat`: the initial square from the Cauchy
+`prec` is an `Int`, not a `Nat`: the initial square from the root
 bound has half-width `2^{−prec}` with `prec` negative whenever the
 root bound exceeds 1.
+
+The initial square uses `rootBoundExp p = min (cauchyExp p) (fujiwaraExp p)`.
+`cauchyExp` is the base-two ceiling of the Cauchy bound `1 + max_i |aᵢ/aₙ|`.
+`fujiwaraMin p` is the least `t` with `|aᵢ| ≤ |aₙ|·2^{(n−i)·t}` for all
+`i < n`, computed in one coefficient pass from `ceilLog2 ⌈|aᵢ|/|aₙ|⌉`.
+`fujiwaraExp` is `t + 1` for that `t` when `t < cauchyExp p` and the test
+`fujiwaraOk p t` confirms it, which bounds every root by `2^{t+1}` (the
+Fujiwara bound `2·max_k |a_{n−k}/aₙ|^{1/k}`). Otherwise, as for `Xⁿ`, it falls
+back to `cauchyExp p`. The Cauchy
+bound is dominated by the largest coefficient, while the Fujiwara bound
+weights the k-th coefficient below the top by a k-th root. When the large
+coefficients sit at low degree, as in addition eliminants, the Fujiwara square
+is many levels smaller. Each level saved is a subdivision round, and every
+round before the squares reach the scale of the roots keeps the whole
+neighbourhood of the root set.
 
 Distances between centres are compared through their squares, which
 are exact dyadics. In particular "the discs of two squares intersect"
@@ -137,11 +152,31 @@ soft success implies the ordinary `witness` proposition. Failure at every tier
 invokes the exact cached-shift test and has no semantic meaning.
 
 The subdivision discard `rootFree` keeps an exact fallback. Before constructing
-the rounded Taylor array, its soft filter checks the constant-coefficient ball.
-If that ball contains zero, it skips Graeffe iteration: the coefficient
+the rounded Taylor array, the fully soft filter checks the constant-coefficient
+ball. If that ball contains zero, it skips Graeffe iteration: the coefficient
 uncertainty permits a root at the centre, so this route cannot certify exclusion.
-Other precision tiers and the exact fallback remain available. Smaller
-polynomials continue to use the exact check directly.
+Other precision tiers and the exact fallback remain available.
+
+`rootFree` chooses its route by square depth and polynomial size. Coarse
+squares (`prec < 32`) of polynomials with at least `coarseSoftSize = 21`
+coefficients (degree at least 20) use the seeded soft count, falling back to
+the exact test. Deep squares (`prec ≥ 32`) of polynomials with at least 32
+coefficients use the fully soft filter with the exact fallback. Every other
+square uses the exact test directly.
+
+The exact single-radius test generally fails to exclude a square within
+about `n` disc radii of a root, while Graeffe iteration shrinks that halo to a
+few squares. The halo matters most in the coarse rounds, where the squares are
+still larger than the root set. The threshold comes from a paired sweep
+([hex-roots performance report](../../reports/hex-roots-performance.md#coarse-soft-filter-threshold)).
+That sweep covered seven families of degree 4–40: two random families,
+Chebyshev, `Xⁿ − 2`, Mignotte, Wilkinson, and addition eliminants. Below 21
+coefficients the coarse soft filter is slower on most families. From 21
+coefficients the family geometric-mean speedup is at least 1.4×, and it grows
+with degree. Wilkinson inputs and addition eliminants are up to 1.4× slower at
+21 coefficients. Mignotte inputs, whose two roots are very close together, stay
+slower at most sizes because the soft count rarely certifies `k = 0` there,
+and the exact fallback repeats the Taylor shift.
 
 ## Newton-Kantorovich atom witnesses
 
@@ -393,7 +428,8 @@ def certify? (p : ZPoly) (strategy : AtomStrategy := .nkThenPellet) :
     Component → Option (Certified p)
 
 /-- The starting component: a single square centred at 0 covering the
-    Cauchy root bound, with `candidateK = deg p`. -/
+    root bound `2^{rootBoundExp p}`, with `candidateK = deg p`. The name is
+    retained from the Cauchy-only start. -/
 def cauchy (p : ZPoly) (h : 0 < p.natDegree) : Component
 end Component
 
