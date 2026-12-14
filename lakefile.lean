@@ -26,7 +26,7 @@ require «lean-bench» from git
 -- Hasse's theorem for the ECPP companion.
 require TauCeti from git
   "https://github.com/TauCetiProject/TauCeti.git" @
-    "22551463964c5558f34eb05c0bf847b3daa36760"
+    "72c256cf62d0869c61eec2b325b9c445354a8cd0"
 
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4.git" @
