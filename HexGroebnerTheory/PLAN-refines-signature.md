@@ -424,22 +424,23 @@ prove `Contract` for `SigInv`. Stream E proves that `Contract` gives part 1.
 
 - **E1. `Round.restart_spec`.** `F4.restart` (that is, `F4.start`) on a
   nonempty `Driver.Handover` echelon form establishes `Round.Inv` at
-  `.pairs` or `Round.Unit` at `.complete`, with an empty cache. Factored out of
-  `Round.input_spec`, which becomes `reduceInput_spec` followed by it.
-- **E2. Signature input exits.** A successful `Signature.F4.input` ends at
-  `.complete` with `Round.Unit`, at `.handover` (`direct`) with
-  `Driver.Handover`, or at `.rounds`. Its normalization, preprocessing and
-  elimination prefix gives the echelon form's `Driver.Handover`, as
+  `.pairs` or `Round.Unit` at `.complete`, with an empty cache.
+  `Round.input_spec` is `reduceInput_spec` followed by it.
+- **E2. Signature input exits (`Driver.input_exit`).** A successful
+  labelled input step ends at `.complete` with `Round.Unit`, at `.handover`
+  (`direct`) with `Driver.Handover`, or at `.rounds`. Its normalization,
+  preprocessing and elimination prefix gives the echelon form's
+  `Driver.Handover` (`echelon_holds`, reached with `import all`), as
   `reduceInput_spec` does for plain F4. At `.rounds` the checkpoint's
-  `echelon` is that form, which D0.1 records; `Contract.input` is the rest
-  of D0, built from `push`, `principal` and `install` on the indexed
-  generators (C5, C6).
+  `echelon` is that form, which D0.1 records; `Contract.input` is the rest of D0, built from `push`,
+  `principal` and `install` on the indexed generators (C5, C6).
 - **Exit contracts.** Every exit carries the arena and support validity of
   its workspace, and `.interreduce` carries `Cache.Valid` through
   `Round.Ready` (M7). The `.work` handover after a capped `ordered` returns
   normally, so the echelon form keeps its denotation by `Extends` along the
   round's successful prefix.
-- **E3. Driver.** `resumeBasis` has three branches:
+- **E3. Driver (`Driver.resume_route`).** `resumeBasis` has three
+  branches:
   - the labelled step while the plain phase is `.input` and the labelled
     phase is `.input` or `.rounds` (routes other than `.f4`);
   - `F4.restart` from a nonempty echelon form while the plain phase is
@@ -450,20 +451,22 @@ prove `Contract` for `SigInv`. Stream E proves that `Contract` gives part 1.
   `.input`, the arena and scratch are valid, and the labelled phase adds `I`
   at `.rounds` and `Driver.Handover` at `.handover`. Once the plain phase has
   moved, it is the plain `Driver.Inv`, entered from the labelled phase at
-  `.interreduce` (`Round.Ready`) and `.complete` (`Round.Unit`). The
-  generalized trace replaces `Driver.Trace.resume`'s dead-branch argument
-  for `.f4`. `computeWith` dispatches through `initialState`:
+  `.interreduce` (`Round.Ready`) and `.complete` (`Round.Unit`). It also
+  records that a labelled step runs only on a supported context. The `.f4`
+  trace of `Driver.Trace` stays as the proof of `Driver.candidate_spec`.
+  `computeWith` dispatches through `initialState`:
   - `.signature` on an unsupported context is `.invalid`;
   - `.auto` on an unsupported context starts at `.handover` with an empty
     echelon form, that is, plain F4 from `generators`;
   - otherwise the labelled phase starts at `.input`.
 - **E4. Statement.** `Driver.candidate_spec_of` from `Contract`, then part 1
-  (`Output`), then `computeWith_refines` as in §1.1 once D
-  supplies `Contract`.
+  (`output_of_contract`: valid raw generators and `Contract context
+  generators I` give `Output context generators randomState`), then
+  `computeWith_refines` as in §1.1 once D supplies `Contract`.
 
-E1, E3 and E4 do not wait for B–D: they are proved against an arbitrary `I`
-satisfying `Contract`. They already give part 1 on every run that never
-reaches `.rounds`, and they fix the interface D4 must meet.
+E1–E4 do not wait for B–D: they are proved against an arbitrary `I`
+satisfying `Contract`, which fixes the interface D must meet. Part 1 then
+needs only `Contract` for stream D's `SigInv`.
 
 ### 2.6 Part 2 for `.auto` (stream G, after M4)
 
