@@ -45,6 +45,12 @@ as cross-checks of the headline.
 
 The static curves are the comparator arms of their own (method-1)
 campaigns; the target curve is the default-msolve arm of the latest frame.
+Magma and Maple (FGb), which are not installed here, are drawn dashed. They
+were measured on a collaborator's machine, which has Magma and Maple licences,
+and extrapolated to comparable numbers here by a host model fitted on the
+solvers both hosts ran. Every frame reports its Hex/Magma and Hex/Maple
+estimates. The record is the `translated` entry of the index, and the
+derivation is `groebner_translated.py`.
 Every figure carries, visibly and in its `<metadata>` element, the capsules,
 the Hex source fingerprints (`groebner_measure.FAMILY`) and the frame
 methods it was rendered from (SPEC/benchmarking.md §Figure freshness).
@@ -131,6 +137,8 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 RESULTS = ROOT / "reports/bench-results"
 RECORDS = RESULTS / "hexgroebner-cactus.json"
 OUTPUTS = {"history": "hexgroebner-cactus-history.svg", "latest": "hexgroebner-cactus.svg",
@@ -173,7 +181,10 @@ SOLVERS = {
     "groebnerjl": ("Groebner.jl", "#f2a600"),
     "giac": ("Giac", "#ee7fac"),
     "singular": ("Singular", "#008a17"),
+    "magma": ("Magma", "#6a4ce2"),
+    "maple-fgb": ("Maple FGb", "#ec4647"),
 }
+TRANSLATED = ["magma", "maple-fgb"]  # drawn dashed: measured elsewhere, extrapolated (groebner_translated.py)
 STATIC = ["msolve-f4", "groebnerjl", "giac", "singular"]
 # campaign identity: harness comparator name and msolve signature policy
 IDENTITY = {"msolve": ("msolve", None), "msolve-f4": ("msolve", 0), "groebnerjl": ("groebnerjl", None),
@@ -522,8 +533,17 @@ def load(records_path: Path = RECORDS) -> dict:
         entry = records["comparators"][key]
         data, result = series(entry, key)
         statics[key] = dict(entry, times=solved_times(data["cases"], "B"), result=result,
-                            fingerprint=data["fingerprint"], build=data["build"])
-    return dict(frames=frames, statics=statics, capsules={k: c.digest for k, c in sorted(cache.items())})
+                            fingerprint=data["fingerprint"], build=data["build"], cases=data["cases"])
+    translated = None
+    if records.get("translated"):
+        from scripts.bench import groebner_translated
+        translated = groebner_translated.load(records["translated"], open_capsule, statics)
+        for f in frames:
+            f["translated"] = groebner_translated.frame_ratios(f, translated)
+    for s in statics.values():
+        del s["cases"]
+    return dict(frames=frames, statics=statics, translated=translated,
+                capsules={k: c.digest for k, c in sorted(cache.items())})
 
 
 # --------------------------------------------------------------------------
@@ -569,6 +589,9 @@ def used(data, frames) -> dict[str, str]:
     """Capsules (and digests) a figure showing `frames` is drawn from."""
     names = {f["capsule"] for f in frames} | {data["frames"][-1]["capsule"]}
     names |= {s["capsule"] for s in data["statics"].values()}
+    if data.get("translated"):
+        t = data["translated"]
+        names |= {t["capsule"]} | {a["capsule"] for a in t["anchors"].values() if "capsule" in a}
     return {k: v for k, v in data["capsules"].items() if k in names}
 
 
@@ -584,6 +607,13 @@ def metadata(data, frames) -> str:
         comparators={k: dict(capsule=v["capsule"], campaign=v["campaign"], build=v["build"],
                              paired_fingerprint=v["fingerprint"]) for k, v in data["statics"].items()},
         capsule_sha256=used(data, frames), suite_sha256=SUITE_SHA256)
+    if data.get("translated"):
+        t = data["translated"]
+        value["magma_maple"] = dict(capsule=t["capsule"], model=t["model"], anchors=t["anchors"],
+                                   systems={k: v["version"] for k, v in t["systems"].items()},
+                                   measured_here=False, caption=t["caption"],
+                                   frames={f["commit"]: {k: f["translated"][k]["balanced"] for k in t["systems"]}
+                                           for f in frames})
     return escape(json.dumps(value, sort_keys=True))
 
 
@@ -638,6 +668,9 @@ def build_svg(data, frames) -> str:
     latest = data["frames"][-1]
     curves = {key: s["times"] for key, s in data["statics"].items()}
     curves["msolve"] = latest["msolve"]
+    translated = data.get("translated")
+    if translated:
+        curves.update({key: translated["systems"][key]["times"] for key in TRANSLATED})
     every = [t for c in curves.values() for t in c] + [t for f in frames for t in f["hex"]]
     floor = min(every, default=0.01)
     lo = max(t for t in snaps(floor) if t <= floor)
@@ -645,7 +678,7 @@ def build_svg(data, frames) -> str:
     lines = provenance(data, frames)
     pw, ph = SVG_W - ML - MR, PH
     bottom = MT + ph
-    H = bottom + 100 + 11 * len(lines)
+    H = bottom + 100 + (28 if translated else 0) + 11 * len(lines)
 
     def sx(k):
         return ML + k / CASES * pw
@@ -719,6 +752,10 @@ def build_svg(data, frames) -> str:
             out.append(f'<path d="{path(curves[key])}" fill="none" stroke="{SOLVERS[key][1]}" '
                        f'stroke-width="2" stroke-linejoin="round" opacity="0.9"/>')
         out.append(endpoint(curves[key], SOLVERS[key][1]))
+    for key in TRANSLATED if translated else []:
+        out.append(f'<path d="{path(curves[key])}" fill="none" stroke="{SOLVERS[key][1]}" '
+                   f'stroke-width="2" stroke-dasharray="7 4" stroke-linejoin="round" opacity="0.9"/>')
+        out.append(endpoint(curves[key], SOLVERS[key][1]))
     out.append(f'<path d="{path(curves["msolve"])}" fill="none" '
                f'stroke="{SOLVERS["msolve"][1]}" stroke-width="4.5" stroke-linejoin="round"/>')
     out.append(endpoint(curves["msolve"], SOLVERS["msolve"][1]))
@@ -754,17 +791,30 @@ def build_svg(data, frames) -> str:
     # (the Hex count follows the frame)
     lx, ly = ML + pw + 18, MT + 16
     out.append('<g font-size="13" fill="#191919">')
-    for j, key in enumerate(["hex", "msolve"] + STATIC):
+    keys = ["hex", "msolve"] + STATIC + (TRANSLATED if translated else [])
+    for j, key in enumerate(keys):
         label, colour = SOLVERS[key]
-        y = ly + j * 40
+        y = ly + j * 40 + (8 * (j - len(STATIC) - 2) if j > len(STATIC) + 2 else 0)
         width = {"hex": 3, "msolve": 4.5}.get(key, 2)
-        out.append(f'<line x1="{lx}" x2="{lx+22}" y1="{y-4}" y2="{y-4}" stroke="{colour}" stroke-width="{width}"/>')
+        dash = ' stroke-dasharray="7 4"' if key in TRANSLATED else ""
+        out.append(f'<line x1="{lx}" x2="{lx+22}" y1="{y-4}" y2="{y-4}" stroke="{colour}" '
+                   f'stroke-width="{width}"{dash}/>')
         bold = ' font-weight="bold"' if key in ("hex", "msolve") else ""
         out.append(f'<text x="{lx+28}" y="{y}"{bold}>{escape(label)}</text>')
         if key != "hex":
             extra = "sig. F4 · " if key == "msolve" else ""
             out.append(f'<text x="{lx+28}" y="{y+16}" fill="#666666" font-size="12">'
                        f'{extra}solved {len(curves[key])}/{CASES}</text>')
+        if key in TRANSLATED:
+            name = SOLVERS[key][0].split(" ")[0]
+            for i, f in enumerate(frames):
+                ratio = f["translated"][key]["balanced"]
+                text = f"Hex/{name} {ratio:.2f}×" if ratio is not None else f"Hex/{name} n/a"
+                if N == 1:
+                    out.append(f'<text x="{lx+28}" y="{y+31}" fill="#666666" font-size="12">{text}</text>')
+                else:
+                    out.append(f'<text x="{lx+28}" y="{y+31}" fill="#666666" font-size="12" '
+                               f'opacity="{int(i == N - 1)}">{text}{discrete(*timeline(i, N))}</text>')
     out.append("</g>")
     for i, f in enumerate(frames):
         text = f"solved {len(f['hex'])}/{CASES}"
@@ -774,8 +824,9 @@ def build_svg(data, frames) -> str:
             out.append(f'<text x="{lx+28}" y="{ly+16}" fill="#666666" font-size="12" opacity="{int(i == N - 1)}">{text}'
                        f'{discrete(*timeline(i, N))}</text>')
     if N > 1:
-        out.append(f'<text x="{lx}" y="{ly+6*40}" font-size="11.5" fill="#666666">faint blue: earlier</text>')
-        out.append(f'<text x="{lx}" y="{ly+6*40+15}" font-size="11.5" fill="#666666">Hex frames</text>')
+        below = ly + len(keys) * 40 + (16 if translated else 0)
+        out.append(f'<text x="{lx}" y="{below}" font-size="11.5" fill="#666666">faint blue: earlier</text>')
+        out.append(f'<text x="{lx}" y="{below+15}" font-size="11.5" fill="#666666">Hex frames</text>')
 
     # frame ticker: commit, PR, ratio (discrete visibility per frame)
     out.append(f'<g font-size="13" fill="#191919" {mono}>')
@@ -790,10 +841,20 @@ def build_svg(data, frames) -> str:
              "Hex/msolve: family-balanced geometric mean of matched Hex/default-msolve whole-process "
              "ratios on jointly solved pairs (>1: Hex slower).",
              method_note(frames)]
+    if translated:
+        m = translated["model"]
+        capped = sum(len(v["extrapolated"]) for v in translated["systems"].values())
+        notes.append(translated["caption"])
+        notes.append(f"Dashed: Magma {translated['systems']['magma']['version']}, "
+                     f"{translated['systems']['maple-fgb']['version'].split(',')[0]} FGb; "
+                     f"t_here = (t_there − {m['d'] * 1000:g} ms) / {m['k']:g}"
+                     + (f"; {capped} inputs stopped by the output-file limit use their elapsed time (a lower bound)."
+                        if capped else "."))
     for j, note in enumerate(notes):
         out.append(f'<text x="{ML}" y="{bottom+58+14*j}" font-size="10.5" fill="#666666">{escape(note)}</text>')
     for j, line in enumerate(lines):
-        out.append(f'<text x="{ML}" y="{bottom+104+11*j}" font-size="9" fill="#777777">{escape(line)}</text>')
+        out.append(f'<text x="{ML}" y="{bottom+104+(28 if translated else 0)+11*j}" font-size="9" '
+                   f'fill="#777777">{escape(line)}</text>')
     out.append("</svg>")
     return "\n".join(x for x in out if x) + "\n"
 
@@ -867,15 +928,22 @@ def build_table(data) -> str:
     extra = (f" **{fmt(latest['step']['balanced'], 3)}** | **{fmt((latest['chained'] or {}).get('balanced'), 3)}** | "
              f"**{fmt(latest['cpu']['balanced'], 3)}** |" if checks else "")
     lines += [f"| **family-balanced** | **{fmt(latest['result']['balanced'], 3)}** | | "
-              f"**{len(latest['hex'])}/{len(latest['msolve'])}** | |" + extra, "",
-              "## History", "",
+              f"**{len(latest['hex'])}/{len(latest['msolve'])}** | |" + extra, ""]
+    translated = data.get("translated")
+    if translated:
+        lines += translated_section(translated, latest)
+    tcols = TRANSLATED if translated else []
+    lines += ["## History", "",
               "Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. "
               "Animation gives the frame's position in the animated history; an excluded frame "
               "keeps its records and row here, and the reason is under Notes. Hex/previous and "
-              "chained are family-balanced method-2 cross-checks.", "",
+              "chained are family-balanced method-2 cross-checks."
+              + (" Hex/Magma and Hex/Maple are this frame's Hex against the extrapolated Magma and Maple "
+                 "times (estimates; see above)." if translated else ""), "",
               "| Frame | Animation | Commit | PR | Date | Fingerprint | Method | Solved | Balanced | "
-              "Hex/previous | Chained | " + " | ".join(FAMILIES) + " |",
-              "|---:|---:|---|---|---|---|---:|---:|---:|---:|---:|" + "---:|" * len(FAMILIES)]
+              "Hex/previous | Chained | " + "".join(f"Hex/{SOLVERS[k][0].split(' ')[0]} (est.) | " for k in tcols)
+              + " | ".join(FAMILIES) + " |",
+              "|---:|---:|---|---|---|---|---:|---:|---:|---:|---:|" + "---:|" * (len(tcols) + len(FAMILIES))]
     for i, f in enumerate(frames):
         cells = [fmt(f["result"]["per_family"][fam]["ratio"]) for fam in FAMILIES]
         pr = f"#{f['pr']}" if f.get("pr") else ""
@@ -883,7 +951,8 @@ def build_table(data) -> str:
         chained = fmt(f["chained"]["balanced"], 3) if f["chained"] else "—"
         lines.append(f"| {i + 1} | {shown.get(id(f), 'excluded')} | `{f['commit'][:9]}` | {pr} | {f['date']} | "
                      f"`{f['fingerprint']}` | {f['method']} | {len(f['hex'])} | {fmt(f['result']['balanced'], 3)} | "
-                     f"{step} | {chained} | " + " | ".join(cells) + " |")
+                     f"{step} | {chained} | " + "".join(f"{fmt(f['translated'][k]['balanced'], 3)} | " for k in tcols)
+                     + " | ".join(cells) + " |")
     lines += ["", "## Curves", "",
               "| Solver | Campaign | Solved | Executable id | Capsule | Paired Hex fingerprint |",
               "|---|---|---:|---|---|---|",
@@ -906,6 +975,74 @@ def build_table(data) -> str:
     lines += ["", "Add a frame after a merged performance PR with "
               "`python3 scripts/bench/groebner_cactus.py add-frame`; see the script's docstring."]
     return "\n".join(lines) + "\n"
+
+
+def translated_section(t: dict, latest: dict) -> list[str]:
+    """The Magma/Maple section: source, host model, fit quality and the latest frame's ratios."""
+    d, m, host = t["derivation"], t["model"], t["host"]
+    names = {k: SOLVERS[k][0] for k in TRANSLATED}
+    pct = lambda x: f"{(math.exp(x) - 1) * 100:+.0f}%"  # noqa: E731
+    size = lambda x: f"{(math.exp(x) - 1) * 100:.0f}%"  # noqa: E731
+    maple = t["systems"]["maple-fgb"]["version"].split(",")[0]
+    ks = [r["k"] for r in d["loso"].values()]
+    fam_err = [e for v in d["validation"].values() for e in v["per_family_error"].values()]
+    lines = ["## Magma and Maple", "", t["caption"], "",
+             "Magma and Maple are proprietary and are not installed on this host. A collaborator's machine "
+             "with Magma and Maple licences ran `kim-em/groebner-bench-kit`: Magma "
+             f"{t['systems']['magma']['version']} (`GroebnerBasis`) and {maple} "
+             "(`Groebner:-Basis(..., method=fgb)`), together with the kit's pinned open-source solvers, on the same "
+             f"{CASES}-input corpus under the same protocol (one thread, {TIMEOUT} s, whole-process wall time, "
+             "two blocks in reversed arm order, every completed process retained, every basis checked against "
+             f"the reference hash). Host: {host['cpu']}, {host['logical_cpus']} logical CPUs, "
+             f"{host['memtotal_kib'] / 2**20:.0f} GiB RAM, {host['os']}.", "",
+             "Default msolve, plain-F4 msolve, Giac and Groebner.jl ran on both hosts, in the same versions. "
+             "Their times calibrate the host model t_there = k · t_here + d by least squares in log space "
+             f"over {d['points']} solver–input pairs: **k = {m['k']:g}, d = {m['d'] * 1000:g} ms** per native "
+             f"process (Groebner.jl: {m['d_own'].get('groebnerjl', 0) * 1000:g} ms). Compute runs at the same "
+             "speed on both hosts, but every process on the other host pays a fixed start-up excess. A "
+             "multiplicative factor alone would push that excess onto every short input. Magma and Maple times "
+             "are extrapolated as (t_there − d) / k. The fit, its anchors and the raw per-process times are in "
+             f"[`{Path(t['capsule']).name}`]({t['capsule']}) (`groebner_translated.py`).", "",
+             "| Anchor | Pairs | Bias | RMS residual | Left-out RMS | Extrapolated / measured X/msolve here |",
+             "|---|---:|---:|---:|---:|---:|"]
+    for solver, r in d["per_solver"].items():
+        loso = d["loso"].get(solver)
+        val = d["validation"].get(solver)
+        lines.append(f"| {solver} | {r['n']} | {pct(r['bias'])} | {size(r['rms'])} | "
+                     f"{size(loso['rms']) if loso else '—'} | {fmt(val['error'], 3) if val else '—'} |")
+    lines += ["", f"Overall RMS residual {size(d['rms'])}. Left-out RMS predicts each native solver from a fit to the "
+              "others, which is the error to expect for a further native solver. The last column extrapolates each "
+              "shared solver as if it were new and compares its family-balanced ratio to default msolve with the "
+              f"ratio measured here. Per family it is larger ({min(fam_err):.2f}–{max(fam_err):.2f}), and Magma's and Maple's own "
+              f"compute-speed ratio between the two microarchitectures is not measurable here: refitting without "
+              f"one native anchor moves k over {min(ks):g}–{max(ks):g}.", "",
+              f"Latest frame `{latest['commit'][:9]}`: Hex over the extrapolated times, per-input medians, on "
+              "inputs both solve (below 1 means Hex is faster).", "",
+              "| Family | " + " | ".join(f"Hex/{names[k]} (est.)" for k in TRANSLATED) + " |",
+              "|---|" + "---:|" * len(TRANSLATED)]
+    for family in FAMILIES:
+        lines.append(f"| {family} | " + " | ".join(fmt(latest["translated"][k]["per_family"][family], 3)
+                                                   for k in TRANSLATED) + " |")
+    lines.append("| **family-balanced** | " + " | ".join(f"**{fmt(latest['translated'][k]['balanced'], 3)}**"
+                                                         for k in TRANSLATED) + " |")
+    status_text = "; ".join(f"{names[k]} " + ", ".join(f"{n} {s}" for s, n in d["statuses"][k].items())
+                            for k in TRANSLATED)
+    lines += ["", f"Solved there (every block with the reference basis, or stopped by the output-file limit "
+              f"after computing it): " + ", ".join(f"{names[k]} {d['solved'][k]}/{CASES}" for k in TRANSLATED)
+              + f". Process statuses: {status_text}.", ""]
+    if d["extrapolated"]:
+        lines += ["The kit caps each output file at 256 MiB. These runs had computed the basis and were stopped "
+                  "while writing it (Magma `output_limit`; Maple `solver_error` \"file I/O error\"). They count as "
+                  "solved, at their elapsed time when stopped: a lower bound, since the rest of the basis was "
+                  "never written.", "",
+                  "| System | Input | Blocks stopped | Elapsed there (s, lower bound) | Extrapolated here (s) |",
+                  "|---|---|---:|---:|---:|"]
+        for e in d["extrapolated"]:
+            here = t["systems"][e["arm"]]["seconds"][e["case"]]
+            lines.append(f"| {names[e['arm']]} | {e['case']} | {e['blocks_stopped']}/{e['blocks']} | "
+                         f"{e['seconds_there']:.1f} | {here:.1f} |")
+        lines.append("")
+    return lines
 
 
 def outputs(records: Path = RECORDS) -> dict[Path, str]:
