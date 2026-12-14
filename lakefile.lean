@@ -2291,6 +2291,7 @@ lean_lib HexMvFactorizationTests where
     `HexMvGcd.CertTests,
     `HexMvGcd.Eval,
     `HexMvGcd.SquarefreeTests,
+    `HexMvGcd.ZippelTests,
     `HexMvHensel.KernelTests,
     `HexMvHensel.ShiftTests,
     `HexMvHensel.UniTests,
