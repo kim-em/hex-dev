@@ -1624,8 +1624,8 @@ Families, chosen to isolate the costs the complexity table separates:
 
 **Performance target.** On the **dense EEZ** and **repeated factors** bench targets, this library
 solves every rung that FLINT's `fmpz_mpoly_factor` solves under the
-declared cap and stays within a stated constant of it there. That is the
-ratio [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) defers to
+declared cap and takes at most 25 times FLINT's time on each such rung.
+That is the ratio [hex-mv-hensel](../../HexMvHensel/SPEC/hex-mv-hensel.md) defers to
 this library, on the two families where the two implementations are doing
 the same work. On every other family FLINT is recorded for orientation
 only: its sparse Hensel lifting and Zippel interpolation have no
@@ -1855,8 +1855,8 @@ that:
   result shapes and introduction names remain compatible.
 
 The generic expression arm consumes the batch session, sealed atom table,
-`MvPoly` value, and interpretation proof supplied by `hex-reflect` and
-`hex-reflect-theory`. It does not add `HexMvFactorTheory/Reify.lean` or any
+`MvPoly` value, and interpretation proof supplied by `hex-reflect`.
+It does not add `HexMvFactorTheory/Reify.lean` or any
 other local expression parser. Its regression tests specify the supported
 `Sym.Arith` view and atom-order contract through that shared dependency.
 
@@ -1975,7 +1975,7 @@ HexMvFactorTheory.lean
     done_through: 1
     status: active
   HexMvFactorTheory:
-    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory]
+    deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflect]
     mathlib: true
     done_through: 1
     status: active
@@ -1996,9 +1996,9 @@ through `DensePoly`.
 The computational dependency chain through `HexModular`, `HexPolyZGcd`,
 `HexMvGcd`, and `HexMvHensel` is active and registered in `libraries.yml`.
 The theory companion is registered as active. Its correspondence,
-obligation discharge, uniqueness and decision files are in place; the
-tactic surface (`FactoredExpr.lean`, `FactorTactic.lean`) adds
-`HexReflectTheory` to the dependency list when it lands.
+obligation discharge, uniqueness, decision and tactic files are in place;
+the tactic surface (`FactoredExpr.lean`, `FactorTactic.lean`) depends on
+`HexReflect` for the expression arm's reification session.
 
 `HexIntFactor` is deliberately absent; "The two claims" gives the
 reason and "Open questions" records the flag that would add it.

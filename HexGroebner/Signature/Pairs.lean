@@ -41,6 +41,19 @@ def isSyzygy (context : Context) (limits : Limits) (state : State) (index : Nat)
   spend limits work
   return found
 
+/-- Screen the packed copies of a pending class (`Pending`,
+`Native.Signature.screenCore`): byte `k` of the result is `1` when copy `k` is a
+syzygy signature, `2` when it repeats an earlier copy of byte `0`, else `0`. -/
+def screen (context : Context) (limits : Limits) (state : State) (pending : Pending) :
+    Computation ByteArray := do
+  let arity := context.variables
+  let result := if native context limits then
+      Native.Signature.screen arity state.syzygies pending.index pending.exps
+    else Native.Signature.screenCore arity state.syzygies pending.index pending.exps
+  let some (found, work) := result | throw (.matrix .dimensions)
+  spend limits work
+  return found
+
 /-- Insert a syzygy signature (`u64` words, see `query`), keeping the set of
 its index minimal. One to be inserted with an exponent above `2^32 - 1` is not
 representable. -/
@@ -116,24 +129,28 @@ def install (context : Context) (limits : Limits) (state : State) (n : Nat) : Co
   if plan.status != 1 then throw (.representation .exponent)
   spend limits plan.work
   let pending := plan.pendingIndex.size / 4
-  allocate limits (plan.inserted * (4 * arity + 8) + 8 * pending)
+  allocate limits (plan.inserted * (4 * arity + 8) + (4 * arity + 4) * pending)
   bump fun s => { s with singularPairs := s.singularPairs + plan.singular,
                          coprimePairs := s.coprimePairs + plan.coprime,
                          syzygyPairs := s.syzygyPairs + plan.syzygy,
                          syzygies := s.syzygies + plan.inserted,
                          signatures := s.signatures + pending }
-  let mut state := { state with syzygies := plan.sets }
-  let mut exps := Array.replicate arity (0 : UInt64)
+  -- Each pending signature joins its degree class packed; it is interned only
+  -- when selected (`Pending`).
+  let mut queue := state.pending
   spend limits (pending * (arity + 2))
   for k in [:pending] do
-    let index := (Packed.read .u32 plan.pendingIndex k).toNat
-    for v in [:arity] do exps := exps.set! v (Packed.read .u32 plan.pendingExps (k * arity + v))
-    let id ← intern limits exps
-    let degree := (← get).table.degree id
-    state := { state with pending := state.pending.alter degree fun
-      | some batch => some (batch.push ⟨index, id⟩)
-      | none => some #[⟨index, id⟩] }
-  return state
+    let mut degree := 0
+    for v in [:arity] do degree := degree + (Packed.read .u32 plan.pendingExps (k * arity + v)).toNat
+    -- Taking the class out of the map first lets the appends grow its buffers
+    -- in place.
+    let entry := queue.getD degree {}
+    queue := queue.erase degree
+    queue := queue.insert degree
+      { entry with index := plan.pendingIndex.copySlice (4 * k) entry.index entry.index.size 4 false
+                   exps := plan.pendingExps.copySlice (4 * arity * k) entry.exps entry.exps.size
+                     (4 * arity) false }
+  return { state with syzygies := plan.sets, pending := queue }
 
 end State
 end Signature

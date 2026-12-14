@@ -112,6 +112,7 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
   set { s with statistics.rounds := s.statistics.rounds + 1 }
   let index ← ReducerIndex.build context limits checkpoint.basis
   let (pairs, queue) ← checkpoint.queue.select context limits index checkpoint.basis
+    (some checkpoint.priority)
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { checkpoint with queue }
   -- A new priority discards the choices; one spanning several batches gets a wide cache.
@@ -224,7 +225,8 @@ structure Candidate where
   polynomials : Array RawPolynomial
   /-- The random state after the computation. -/
   randomState : UInt64
-  /-- Cap supplied at completion; earlier resumed stages may use different caps.
+  /-- Cap supplied at completion; earlier resumed stages may use different caps,
+  and `Limits.batchProbe` lets later batches of a class exceed it.
   `Statistics.largestBatch` records the largest batch actually selected. -/
   batchSize : Nat
   /-- Implementation controls at completion; resumed stages may have differed. -/
@@ -412,7 +414,10 @@ unsupported contexts with `ComputeError.route`. `limits.route = .auto` runs
 signature-based F4 under its handover policy where supported, and plain F4
 otherwise, recorded as handover `.context` before the first round. A handover
 restarts plain F4 from the reduced row echelon form of `generators` that the
-signature route computed, and a `.context` handover starts from `generators`. Success is explicitly an unchecked candidate. Deterministic
+signature route computed, and a `.context` handover starts from `generators`.
+After `Signature.F4.roundCap` labelled rounds with signatures pending,
+`.auto` hands over (`Handover.rounds`) and `.signature` fails with
+`ComputeError.route`. Success is explicitly an unchecked candidate. Deterministic
 execution consumes no random samples and returns the supplied state unchanged. -/
 def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=

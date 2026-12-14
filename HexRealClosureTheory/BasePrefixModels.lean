@@ -50,11 +50,12 @@ private theorem RealChain.Realization.lookup_keys
     change (if keys = [] then some (RealPrefix.Model.rational registry) else none) =
       some found at produced
     split at produced
-    · cases Option.some.inj produced
+    · rename_i hkeys
+      cases Option.some.inj produced
       simp only [RealPrefix.Model.rational, RealPrefix.Model.context, RealPrefix.keys,
-        RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
-      symm
-      assumption
+        RealContext.keys]
+      rw [hkeys]
+      exact (congrArg RealChain.keys (RealContext.ofChain_chain _)).trans rfl
     · contradiction
   | step parent previous earlier key bounds registered sp ap τ contained transcendental ih =>
     change (if keys = parent.keys ++ [key] then

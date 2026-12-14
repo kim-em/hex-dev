@@ -21,15 +21,15 @@
    Arguments are borrowed Lean objects: p k : Nat, mul : Nat -> Nat -> Nat
    and neg : Nat -> Nat, or T : Coefficients.Table, then n : Nat,
    order : TermOrder, basis : Array Polynomial, pairs : List Pair. Layouts: TermOrder.lex/grlex/grevlex are the scalars
-   0/1/2 and `block` an object; Pair.reduce l r qs has tag 0 and Pair.chain
-   l r m tag 1, each with three object fields; a quotient entry is a pair
+   0/1/2 and `block` an object; Pair.reduce l r qs has tag 0, Pair.chain
+   l r m tag 1 and Pair.divide l r s tag 2, each with three object fields; a quotient entry is a pair
    (index, polynomial); a polynomial is a List of (List Nat × Nat).
 
    1. Range (`pairsDigitsFits`): 2 <= p < 2^32, q = p^k < 2^32, n <= 4096, a
       non-block order, fewer than 4096 basis members, fewer than 2^24
       exponents in all basis and quotient terms (`pairsTerms * n`), which
-      bounds every buffer below, and every exponent of the basis and of every
-      quotient below 2^31. Bounds on Nats are exact (`read_nat`).
+      bounds every buffer below, every exponent of the basis and of every
+      quotient below 2^31, and no division entry. Bounds on Nats are exact (`read_nat`).
    2. Closure (`pairsDigitsClosed`): for every basis code c, x = mul 1 c < q
       and, when x != 0, neg x < q; for every quotient entry addressing a
       basis member, mul s t < q for every code s of the quotient and t of
@@ -746,6 +746,9 @@ static lean_obj_res pairs_check(b_lean_obj_arg p_arg, b_lean_obj_arg k_arg, b_le
     if (!lean_is_scalar(order_arg)) return lean_box(0);
     size_t s = lean_array_size(basis);
     if (s >= 4096) return lean_box(0);
+    /* No division entry (`Pair.divide`, tag 2). */
+    for (b_lean_obj_arg l = pairs; !lean_is_scalar(l); l = lean_ctor_get(l, 1))
+        if (lean_obj_tag(lean_ctor_get(l, 0)) == 2) return lean_box(0);
     /* `pairsTerms * n < 2^24`, then `pairFits` for the basis and every
        quotient, before any allocation. */
     uint64_t terms = 0, limit = n ? UINT64_C(16777216) / n + (UINT64_C(16777216) % n != 0) : 0;

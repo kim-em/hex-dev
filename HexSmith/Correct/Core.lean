@@ -567,6 +567,7 @@ private theorem reduceFuel_reduced (ops : Accumulator α n m)
   | zero => omega
   | succ fuel ih =>
       rw [reduceFuel]
+      dsimp only
       split
       · rename_i hpzero
         exact (hp hpzero).elim
@@ -608,7 +609,6 @@ private theorem reduceFuel_reduced (ops : Accumulator α n m)
               have hp' : normalized.matrix[(pivotRow, pivotCol)] ≠ 0 := by
                 rw [hpivot]
                 omega
-              simp only
               split
               · rename_i hbad
                 constructor
@@ -724,6 +724,7 @@ private theorem reduceFuel_diag (ops : Accumulator α n m)
   | zero => rfl
   | succ fuel ih =>
       rw [reduceFuel]
+      dsimp only
       split
       · rfl
       · split
@@ -731,8 +732,7 @@ private theorem reduceFuel_diag (ops : Accumulator α n m)
         · split
           · rw [ih, clearRow_diag]
           · split
-            · simp only
-              split
+            · split
               · rfl
               · rw [ih, repair_diag]
             · split
@@ -1183,6 +1183,7 @@ private theorem reduceFuel_prefix (ops : Accumulator α n m)
   | zero => exact h
   | succ fuel ih =>
       rw [reduceFuel]
+      dsimp only
       split
       · exact h
       · split
@@ -1208,7 +1209,6 @@ private theorem reduceFuel_prefix (ops : Accumulator α n m)
             split
             · have hneg := rowScale_prefix h pivotRow (-1)
                 (ops.rowNegate s.accumulator pivotRow) hpivotRow
-              simp only
               split
               · exact hneg
               · rename_i q hbad
@@ -1416,13 +1416,14 @@ theorem runFuel_complete (ops : Accumulator α n m) (fuel : Nat)
           omega
   | succ fuel ih =>
       rw [runFuel]
-      split
-      · rename_i hn
-        split
-        · rename_i hm
-          split
-          · exact ⟨h, h.matrix_eq_diag (findPivot?_none (by assumption))⟩
-          · rename_i q hfind
+      dsimp only
+      by_cases hn : s.diag.length < n
+      · rw [dite_eq_left hn]
+        by_cases hm : s.diag.length < m
+        · rw [dite_eq_left hm]
+          rcases hfind : findPivot? s.matrix s.diag.length with _ | q
+          · exact ⟨h, h.matrix_eq_diag (findPivot?_none hfind)⟩
+          · dsimp only
             have hq := findPivot?_some hfind
             let pivotRow : Fin n := ⟨s.diag.length, hn⟩
             let pivotCol : Fin m := ⟨s.diag.length, hm⟩
@@ -1441,7 +1442,6 @@ theorem runFuel_complete (ops : Accumulator α n m) (fuel : Nat)
               (by simp [swapCols_diag, swapRows_diag, pivotRow])
               (by simp [swapCols_diag, swapRows_diag, pivotCol])
             have hreduced := reduce_reduced ops moved pivotRow pivotCol hpivot
-            simp only
             split
             · rename_i hpzero
               exact (Int.ne_of_gt hreduced.pivot_pos hpzero).elim
@@ -1469,8 +1469,10 @@ theorem runFuel_complete (ops : Accumulator α n m) (fuel : Nat)
               rw [hrow, hcol] at hcomplete
               rw [ite_eq_right hpnonzero]
               simpa [reduced, hpnonzero] using hcomplete
-        · exact ⟨h, h.matrix_eq_diag_of_col_full (by omega)⟩
-      · exact ⟨h, h.matrix_eq_diag_of_row_full (by omega)⟩
+        · rw [dite_eq_right hm]
+          exact ⟨h, h.matrix_eq_diag_of_col_full (by omega)⟩
+      · rw [dite_eq_right hn]
+        exact ⟨h, h.matrix_eq_diag_of_row_full (by omega)⟩
 
 /-- The outer loop can append at most one invariant factor per unit of fuel. -/
 theorem runFuel_diag_le (ops : Accumulator α n m) (fuel : Nat) (s : Result α n m) :
@@ -1524,6 +1526,7 @@ private theorem clearColumn_same (ops : Accumulator α n m)
   rcases t with ⟨matrix', diag', acc'⟩
   rcases h with ⟨rfl, rfl⟩
   rw [clearColumn, clearColumn]
+  dsimp only
   split <;> exact ⟨rfl, rfl⟩
 
 private theorem clearRow_same (ops : Accumulator α n m)
@@ -1535,6 +1538,7 @@ private theorem clearRow_same (ops : Accumulator α n m)
   rcases t with ⟨matrix', diag', acc'⟩
   rcases h with ⟨rfl, rfl⟩
   rw [clearRow, clearRow]
+  dsimp only
   split <;> exact ⟨rfl, rfl⟩
 
 private theorem repair_same (ops : Accumulator α n m)

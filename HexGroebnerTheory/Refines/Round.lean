@@ -34,10 +34,10 @@ theorem heap_bounds {s : Workspace} {cp : F4.Checkpoint} (h : Inv context F s cp
 /-- The queue facts after a successful selection from a checkpoint satisfying
 the driver invariant. -/
 theorem select_facts {limits : Limits} {s s₂ s₃ : Workspace} {cp : F4.Checkpoint}
-    {index : ReducerIndex} {pairs : Array CriticalPair} {Q' : PairQueue}
+    {index : ReducerIndex} {pairs : Array CriticalPair} {Q' : PairQueue} {previous : Option Nat}
     (h : Inv context F s cp) (ht : s₂.table = s.table)
     (hidx : Index.Indexes index s.table context.variables cp.basis)
-    (hrun : (Hex.Groebner.PairQueue.select context limits cp.queue index cp.basis).run s₂ =
+    (hrun : (Hex.Groebner.PairQueue.select context limits cp.queue index cp.basis previous).run s₂ =
       (.ok (pairs, Q'), s₃)) :
     s₃.table = s.table ∧ s₃.support = s₂.support ∧
       (∀ p ∈ PairHeap.toMultiset Q'.heap, p ∈ PairHeap.toMultiset cp.queue.heap) ∧

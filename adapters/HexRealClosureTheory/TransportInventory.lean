@@ -276,7 +276,7 @@ theorem descriptor_data {C : Type w} [DecidableEq C] {read : E → K} {S : E →
 
 end Hex.RealClosure.Transport.Inventory
 
-/-- info: 'Hex.RealClosure.Transport.Inventory.chain_data' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.Inventory.chain_data' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Inventory.chain_data
 

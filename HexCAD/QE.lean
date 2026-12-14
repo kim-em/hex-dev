@@ -50,6 +50,8 @@ structure Options where
   /-- Refuse the run when a projection level has a member of degree above
   this in its main variable (`Projection.build`). -/
   maxDegree : Option Nat := none
+  /-- Refuse McCallum levels that a certificate cannot check (`Projection.build`). -/
+  certified : Bool := false
   deriving Inhabited
 
 /-- A quantifier-free equivalent with the data of the run that produced it. -/
@@ -94,7 +96,7 @@ def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
     (opts : Options := {}) : Except String (Run n) := do
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
   let attemptWith (augment : Nat) (op : Operator) : Except String (Option (Run n)) := do
-    let some proj := Projection.build matrix.polys augment op opts.maxDegree
+    let some proj := Projection.build matrix.polys augment op opts.maxDegree opts.certified
       | throw (if op ≠ .collins then operatorRefused
           else if opts.maxDegree.isSome then "projection exceeds the degree budget"
           else "projection failed")

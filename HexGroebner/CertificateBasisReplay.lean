@@ -261,14 +261,128 @@ private def reserveQuotients (context : Context) (budget : Budget) (native : Boo
   reserveBytes budget (quotients.length*32)
   spend budget ((total+targetSize+1)*w*4)
 
+/-- Reserve every division for its full fuel, each step bounded by a scan, a
+translated member, a merge of the whole remainder and a divisor search over
+the basis, and leave the answers to the portable check. -/
+private def divisionsPortable (context : Context) (budget : Budget) (basis : Array Polynomial)
+    (sizes : Array Nat) (entries : List (Nat × Nat × Nat)) :
+    Work { d // d = divideAnswers (.prime context.field.modulus.toNat) context.variables context.order
+      basis (basis.map (leading context.order)) entries } := do
+  let w := width context budget
+  let longest := sizes.foldl Nat.max 0
+  if !entries.isEmpty then exponent budget (divisionExponent context.order basis entries)
+  for (i, j, fuel) in entries do
+    -- The quotient array and the final remainder test.
+    spend budget ((basis.size + 1) * w)
+    reserveBytes budget ((basis.size + 1) * 64)
+    let some a := sizes[i]? | throw .rejected
+    let some b := sizes[j]? | throw .rejected
+    let s ← get
+    if s.steps + fuel > budget.steps then throw (.exhausted .steps)
+    set { s with steps := s.steps + fuel }
+    let remainder := a + b + fuel * longest
+    spend budget (fuel * (remainder + longest + fuel + basis.size + 1) * w * 8)
+    reserve budget context.variables (fuel * (remainder + longest + fuel + 1))
+    reserveBytes budget (fuel * (basis.size + 1) * 32)
+  return ⟨_, rfl⟩
+
+/-- The native divisions of `entries` (`dividesAttempt`) under the remaining
+allowances, or `none` outside the native range. The range check, the packed
+members, every entry's S-polynomial with its heap insertions, columns and final
+divisor search, the fixed tables of the call and one refused step are charged
+before the call. Then every step costs one divisor search over the basis, every
+reducer term its multiply-add and the bytes of its cached column and shifted
+member, and every new monomial of a division (`DivideCounts.pushes`) a heap
+insertion and removal at `heapLog` comparisons, the heap holding at most the
+monomials of degree at most the LCM degree, and the bytes of a column of the
+shared index, its accumulator, order key and heap slot (`divideColumnBytes`). The
+call is capped by the step, work and byte allowances at those rates and by the
+new monomials that keep its column index addressable (`divideColumns`), and
+what it took is charged. A call that stops at a cap is charged for what it took
+before the refused step, whose own work was charged in advance; it then
+exhausts the binding allowance, or returns `none` when the column bound or the
+`divideCeiling` clamp of an allowance was binding. Every formed exponent is
+charged against the exponent allowance (`divisionExponent`). -/
+def divideNative (context : Context) (budget : Budget) (basis : Array Polynomial)
+    (entries : List (Nat × Nat × Nat)) :
+    Work (Option { d // d = divideAnswers (.prime context.field.modulus.toNat) context.variables
+      context.order basis (basis.map (leading context.order)) entries }) := do
+  let p := context.field.modulus.toNat
+  let n := context.variables
+  let w := width context budget
+  let sizes := basis.map List.length
+  let total := sizes.foldl (· + ·) 0
+  let longest := sizes.foldl Nat.max 0
+  spend budget ((total + entries.length + 1) * w)
+  if !divideSupported p n context.order basis entries then return none
+  let some columns := divideColumns n context.order basis entries | return none
+  if !entries.isEmpty then exponent budget (divisionExponent context.order basis entries)
+  let targets := entries.foldl (fun t e => t + sizes[e.1]?.getD 0 + sizes[e.2.1]?.getD 0) 0
+  let monomials := monomialsUpTo n (divideDegree (basis.map (leading context.order)) entries) (2 ^ 32)
+  let heapLog := Nat.log2 (monomials + 2) + 1
+  let stepWork := (basis.size + 1) * w
+  let pushWork := 2 * heapLog * w
+  -- The packed members, the S-polynomials, the final divisor searches and one
+  -- refused step: its divisor search and the translation of its reducer.
+  spend budget (targets * (w + pushWork) + entries.length * stepWork + total * w +
+    stepWork + longest * (w + pushWork))
+  -- Unpacked and packed members, the answers, the fixed initial tables, the
+  -- S-polynomial columns, and the columns and shifted member of one refused step.
+  reserveBytes budget (total * (4 * n + 32) + basis.size * 64 + entries.length * 64 + n * 8 +
+    divideTableBytes + (targets + longest) * (divideTermBytes + divideColumnBytes))
+  let start ← get
+  let steps := budget.steps - start.steps
+  let work := budget.work - start.work
+  let bytes := budget.allocatedBytes - start.allocatedBytes
+  let caps : DivideCaps :=
+    { steps := min steps divideCeiling
+      pushes := min columns divideCeiling
+      work := min work divideCeiling
+      bytes := min bytes divideCeiling
+      stepWork, pushWork
+      termWork := w
+      termBytes := divideTermBytes
+      pushBytes := divideColumnBytes }
+  let charge (counts : DivideCounts) : Work Unit := do
+    let s ← get
+    if s.steps + counts.steps > budget.steps then throw (.exhausted .steps)
+    set { s with steps := s.steps + counts.steps }
+    spend budget (counts.steps * caps.stepWork + counts.terms * caps.termWork +
+      counts.pushes * caps.pushWork)
+    reserveBytes budget (counts.terms * caps.termBytes + counts.pushes * caps.pushBytes)
+  match h : dividesAttempt p n context.order basis entries caps with
+  | some (.ok (answers, counts)) =>
+    charge counts
+    return some ⟨answers, dividesAttempt_some h⟩
+  | some (.error (reason, counts)) =>
+    charge counts
+    if reason == 0 && steps ≤ divideCeiling then throw (.exhausted .steps)
+    if reason == 2 && work ≤ divideCeiling then throw (.exhausted .work)
+    if reason == 3 && bytes ≤ divideCeiling then throw (.exhausted .allocatedBytes)
+    -- The column index, or the clamp of an allowance, bounded the call.
+    return none
+  | none => return none
+
+/-- Work, bytes and steps of the divisions of a basis replay: natively by
+`divideNative` where it applies, and otherwise reserved by `divisionsPortable`. -/
+private def divisionsWith (context : Context) (budget : Budget) (basis : Array Polynomial)
+    (sizes : Array Nat) (entries : List (Nat × Nat × Nat)) :
+    Work { d // d = divideAnswers (.prime context.field.modulus.toNat) context.variables context.order
+      basis (basis.map (leading context.order)) entries } := do
+  match ← divideNative context budget basis entries with
+  | some d => return d
+  | none => divisionsPortable context budget basis sizes entries
+
 /-- Validate all literal data, replay both containments once, and reserve the
 remaining pure checks. Returns both containment answers. -/
 private def prepare (context : Context) (budget : Budget) (packed : Bool)
-    (generators basis : Array Polynomial) (certificate : Basis) :
+    (generators basis : Array Polynomial) (certificate : Basis) (known : Option Divisions) :
     Work ({ b // checkContainment (.prime context.field.modulus.toNat) context.variables generators
         basis certificate.forward = b } ×
       { b // checkContainment (.prime context.field.modulus.toNat) context.variables basis
-        generators certificate.backward = b }) := do
+        generators certificate.backward = b } ×
+      { d // d = divideAnswers (.prime context.field.modulus.toNat) context.variables context.order
+        basis (basis.map (leading context.order)) (divisions certificate.pairs) }) := do
   let initial ← get
   for i in [:generators.size] do Arithmetic.validate context budget i generators[i]!
   for f in basis do witness context budget f
@@ -321,7 +435,26 @@ private def prepare (context : Context) (budget : Budget) (packed : Bool)
       if native && (← get).maxExponentBits > 31 then
         -- A quotient left the native range after the native estimate.
         reserveQuotients context budget false sizes quotients (sizes[i]! + sizes[j]!)
-  return (forward, backward)
+    | .divide i j _ =>
+      if i ≥ basis.size || j ≥ basis.size then throw .rejected
+      -- The S-polynomial, and the quotient row checked after the division.
+      let target := sizes[i]! + sizes[j]!
+      spend budget ((target + 1) * width * 8)
+      reserve budget context.variables (3 * target)
+      reserveBytes budget ((target + 1) * context.variables * 96)
+  let divided ← match known with
+    | none => divisionsWith context budget basis sizes (divisions certificate.pairs)
+    | some d =>
+      -- The comparison reads the decided basis and pairs once.
+      spend budget ((sizes.foldl (· + ·) 0 + certificate.pairs.length + 1) * width)
+      if h : d.p = context.field.modulus.toNat ∧ d.n = context.variables ∧ d.order = context.order ∧
+          d.basis = basis ∧ d.pairs = certificate.pairs then
+        pure ⟨d.answers, by
+          obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := h
+          rw [← h₁, ← h₂, ← h₃, ← h₄, ← h₅]
+          exact d.eq⟩
+      else divisionsWith context budget basis sizes (divisions certificate.pairs)
+  return (forward, backward, divided)
 
 /-- Sealed identity and cumulative replay reservations. -/
 structure State where
@@ -333,6 +466,8 @@ structure State where
   usage : Usage
   nodeBase : Nat
   pairBase : Nat
+  /-- Division answers already decided by the caller (`Divisions`). -/
+  known : Option Divisions := none
 
 inductive Result where
   | checked (basis : CheckedBasis) (usage : Usage)
@@ -352,34 +487,41 @@ private def failure (state : State) : Error → Result
 /-- Resume independent complete basis replay. Each shared derivation is replayed
 once under the budget, and every remaining pure check is reserved before the
 Boolean predicate runs on the replayed values. Retrying charges the repeated preflight.
-`packed := false` disables native packed replay; the result is the same. -/
+`packed := false` disables native packed containment replay (division
+entries are always divided natively where supported); the result is the
+same. -/
 def resumeWith (budget : Budget) (initial : State) (packed : Bool := true) : Result := Id.run do
   if initial.context.variables > budget.variables then return .exhausted .variables initial
   match checkUsage budget initial.usage with
   | .error e => return failure initial e
   | .ok _ => pure ()
   let (result,usage) := (prepare initial.context budget packed initial.generators initial.basis
-    initial.certificate).run { initial.usage with nodes := initial.nodeBase, pairs := initial.pairBase }
+    initial.certificate initial.known).run { initial.usage with nodes := initial.nodeBase, pairs := initial.pairBase }
   let state := { initial with usage }
   match result with
   | .error e => return failure state e
-  | .ok (forward, backward) =>
+  | .ok (forward, backward, divided) =>
     let context := initial.context
     let C := Coefficients.prime context.field.modulus.toNat
     if h : (forward.1 && backward.1 && checkShape context.order initial.basis &&
-        checkPairsBatched C context.variables context.order initial.basis initial.certificate.pairs) = true then
+        checkPairsFrom C context.variables context.order initial.basis initial.certificate.pairs
+          divided.1) = true then
       return .checked (.ofCertificate initial.context initial.generators initial.basis
         initial.certificate (by
           simp only [checkBasis, Setting.checkBasis, Context.setting, Certificate.containment_eq,
             forward.2, backward.2]
-          simpa only [Packed.checkPairs_eq, checkPairsBatched_eq] using h)) usage
+          rw [checkPairsFrom_eq _ _ _ _ _ divided.2] at h
+          simpa only [Packed.checkPairs_eq] using h)) usage
     else return .rejected usage
 
 /-- Check a literal witness with caller-supplied cumulative parent counters.
-The caller is responsible for preserving that parent accounting. -/
+The caller is responsible for preserving that parent accounting. Division
+answers in `known`, which the caller has already charged, are used when they
+are for this basis and these pairs. -/
 def verifyFrom (context : Context) (budget : Budget) (generators basis : Array Polynomial)
-    (certificate : Basis) (usage : Usage) (packed : Bool := true) : Result :=
-  resumeWith budget ⟨context,generators,basis,certificate,usage,usage.nodes,usage.pairs⟩ packed
+    (certificate : Basis) (usage : Usage) (packed : Bool := true) (known : Option Divisions := none) :
+    Result :=
+  resumeWith budget ⟨context,generators,basis,certificate,usage,usage.nodes,usage.pairs,known⟩ packed
 
 def verifyWith (context : Context) (budget : Budget) (generators basis : Array Polynomial)
     (certificate : Basis) (packed : Bool := true) : Result :=

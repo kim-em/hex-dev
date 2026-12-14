@@ -98,7 +98,7 @@ def main():
         'single-thread runs and retain every completed sample, outlier, failure, timeout, memory '
         'observation and host-activity record. One unchanged repeat is permitted after inconclusive '
         'results. Never wait for a quiet core or discard a completed sample.', '',
-        'The Hex batch size is fixed at 1024, matching the library default. Internal work and storage counters have explicit 2⁵⁰ '
+        'The Hex batch size is fixed at 1024, matching the library default. From #11271 onward, corpus runs use the library\'s default degree-class probe (500/1000), which may take the rest of a capped degree class; earlier runs used a hard cap. Internal work and storage counters have explicit 2⁵⁰ '
         'ceilings instead of the smaller development-sweep defaults. The common wall-time and '
         'address-space limits apply in addition. The variable cap is 1,000,000. Record any internal exhaustion '
         'separately from process timeouts, allocation failures and invalid inputs.', '',

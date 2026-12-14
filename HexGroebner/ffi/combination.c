@@ -2,12 +2,7 @@
    Released under Apache 2.0 license as described in the file LICENSE.
    Authors: Kim Morrison */
 
-#include <lean/lean.h>
-#include <stdint.h>
-#include <stddef.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
+#include "combination_shared.h"
 
 /* Implements Certificate.combinationAttemptPortable (CertificateCombination.lean).
 
@@ -36,178 +31,6 @@
    Each quotient entry parses its own copy of the addressed basis member, so the
    scratch is proportional to the row, never to the basis. All scratch is freed
    before return; allocation failure aborts through the Lean runtime. */
-
-typedef struct {
-    size_t len;
-    uint32_t *exps;   /* len * n */
-    uint32_t *coeffs; /* len */
-    uint64_t *hashes; /* len */
-} poly_t;
-
-static void *xmalloc(size_t size) {
-    void *r = malloc(size ? size : 1);
-    if (!r) lean_internal_panic_out_of_memory();
-    return r;
-}
-
-static void *xcalloc(size_t count, size_t size) {
-    void *r = calloc(count ? count : 1, size ? size : 1);
-    if (!r) lean_internal_panic_out_of_memory();
-    return r;
-}
-
-static void poly_free(poly_t *f) {
-    free(f->exps); free(f->coeffs); free(f->hashes);
-}
-
-/* Parse a canonical residue list with exponents < 2^31. Returns 0 when the list
-   lies outside the supported range; then `out` owns nothing. */
-static uint64_t splitmix64(uint64_t z) {
-    z += UINT64_C(0x9e3779b97f4a7c15);
-    z = (z ^ (z >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
-    z = (z ^ (z >> 27)) * UINT64_C(0x94d049bb133111eb);
-    return z ^ (z >> 31);
-}
-
-/* Per-call seed from address-space layout and clocks. */
-static uint64_t call_seed(const void *heap) {
-    uint64_t local = 0;
-    uint64_t z = (uint64_t)(uintptr_t)&local ^ ((uint64_t)(uintptr_t)heap << 1);
-    z = splitmix64(z ^ (uint64_t)clock());
-    return splitmix64(z ^ (uint64_t)time(NULL));
-}
-
-static int parse(b_lean_obj_arg list, uint64_t p, size_t n, const uint64_t *weights, poly_t *out) {
-    size_t len = 0;
-    for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1)) len++;
-    out->len = len;
-    if (len != 0 && n > SIZE_MAX / sizeof(uint32_t) / len) lean_internal_panic_out_of_memory();
-    out->exps = xmalloc(len * n * sizeof(uint32_t));
-    out->coeffs = xmalloc(len * sizeof(uint32_t));
-    out->hashes = xmalloc(len * sizeof(uint64_t));
-    size_t i = 0;
-    for (b_lean_obj_arg l = list; !lean_is_scalar(l); l = lean_ctor_get(l, 1), i++) {
-        b_lean_obj_arg term = lean_ctor_get(l, 0);
-        b_lean_obj_arg c = lean_ctor_get(term, 1);
-        if (!lean_is_scalar(c)) goto fail;
-        size_t cv = lean_unbox(c);
-        if (cv == 0 || (uint64_t)cv >= p) goto fail;
-        out->coeffs[i] = (uint32_t)cv;
-        uint32_t *e = out->exps + i * n;
-        uint64_t h = 0;
-        size_t j = 0;
-        for (b_lean_obj_arg x = lean_ctor_get(term, 0); !lean_is_scalar(x); x = lean_ctor_get(x, 1), j++) {
-            if (j >= n) goto fail;
-            b_lean_obj_arg v = lean_ctor_get(x, 0);
-            if (!lean_is_scalar(v)) goto fail;
-            size_t value = lean_unbox(v);
-            if (value >= UINT64_C(2147483648)) goto fail;
-            e[j] = (uint32_t)value;
-            h += (uint64_t)value * weights[j];
-        }
-        if (j != n) goto fail;
-        out->hashes[i] = h;
-        if (i > 0) {
-            /* Strictly descending lexicographic order. */
-            const uint32_t *prev = e - n;
-            size_t k = 0;
-            while (k < n && prev[k] == e[k]) k++;
-            if (k == n || prev[k] < e[k]) goto fail;
-        }
-    }
-    return 1;
-fail:
-    poly_free(out);
-    return 0;
-}
-
-typedef struct {
-    size_t n;
-    uint64_t p;
-    size_t capacity; /* power of two */
-    unsigned shift;  /* 64 - log2(capacity): a slot is the hash's top bits */
-    size_t count;
-    uint64_t *hashes;
-    size_t *slots;    /* entry index + 1, or 0 when empty */
-    uint32_t *keys;   /* entries * n */
-    uint64_t *values; /* entries, congruent to the accumulated coefficient */
-    size_t entries_capacity;
-} table_t;
-
-static void table_init(table_t *t, size_t n, uint64_t p, size_t expected) {
-    t->n = n; t->p = p; t->count = 0;
-    size_t capacity = 4;
-    while (capacity < 2 * expected && capacity < (SIZE_MAX >> 2)) capacity <<= 1;
-    t->capacity = capacity;
-    t->shift = 64;
-    for (size_t c = capacity; c > 1; c >>= 1) t->shift--;
-    t->slots = xcalloc(capacity, sizeof(size_t));
-    t->entries_capacity = capacity / 2;
-    t->hashes = xmalloc(t->entries_capacity * sizeof(uint64_t));
-    t->values = xmalloc(t->entries_capacity * sizeof(uint64_t));
-    if (n != 0 && t->entries_capacity > SIZE_MAX / sizeof(uint32_t) / n) lean_internal_panic_out_of_memory();
-    t->keys = xmalloc(t->entries_capacity * n * sizeof(uint32_t));
-}
-
-static void table_free(table_t *t) {
-    free(t->slots); free(t->hashes); free(t->values); free(t->keys);
-}
-
-static void table_grow(table_t *t) {
-    if (t->capacity > (SIZE_MAX >> 3)) lean_internal_panic_out_of_memory();
-    size_t capacity = t->capacity * 2;
-    size_t *slots = xcalloc(capacity, sizeof(size_t));
-    for (size_t i = 0; i < t->count; i++) {
-        size_t s = (size_t)(t->hashes[i] >> (t->shift - 1));
-        while (slots[s]) s = (s + 1) & (capacity - 1);
-        slots[s] = i + 1;
-    }
-    free(t->slots);
-    t->slots = slots;
-    t->capacity = capacity;
-    t->shift--;
-    size_t entries = capacity / 2;
-    if (t->n != 0 && entries > SIZE_MAX / sizeof(uint32_t) / t->n) lean_internal_panic_out_of_memory();
-    uint64_t *hashes = realloc(t->hashes, entries * sizeof(uint64_t));
-    if (!hashes) lean_internal_panic_out_of_memory();
-    t->hashes = hashes;
-    uint64_t *values = realloc(t->values, entries * sizeof(uint64_t));
-    if (!values) lean_internal_panic_out_of_memory();
-    t->values = values;
-    uint32_t *keys = realloc(t->keys, entries * t->n * sizeof(uint32_t) + sizeof(uint32_t));
-    if (!keys) lean_internal_panic_out_of_memory();
-    t->keys = keys;
-    t->entries_capacity = entries;
-}
-
-/* Add `value` (< p^2) at `key`. Values are reduced modulo p only when the next
-   addition could overflow: a reduced value plus a product is below p + p^2 < 2^64. */
-static inline void table_add(table_t *t, const uint32_t *key, uint64_t hash, uint64_t value) {
-    size_t n = t->n, mask = t->capacity - 1, s = (size_t)(hash >> t->shift);
-    for (;;) {
-        size_t slot = t->slots[s];
-        if (!slot) break;
-        size_t i = slot - 1;
-        if (t->hashes[i] == hash && memcmp(t->keys + i * n, key, n * sizeof(uint32_t)) == 0) {
-            uint64_t v = t->values[i];
-            if (v > UINT64_MAX - value) v %= t->p;
-            t->values[i] = v + value;
-            return;
-        }
-        s = (s + 1) & mask;
-    }
-    size_t i = t->count++;
-    t->slots[s] = i + 1;
-    t->hashes[i] = hash;
-    t->values[i] = value;
-    if (n) memcpy(t->keys + i * n, key, n * sizeof(uint32_t));
-    if (2 * t->count > t->capacity - 1 || t->count == t->entries_capacity) table_grow(t);
-}
-
-/* a * b, saturated at SIZE_MAX, so that a nonzero product count never wraps to 0. */
-static inline size_t sat_mul(size_t a, size_t b) {
-    return a != 0 && b > SIZE_MAX / a ? SIZE_MAX : a * b;
-}
 
 LEAN_EXPORT lean_obj_res lean_hex_groebner_combination(b_lean_obj_arg p_arg, b_lean_obj_arg n_arg,
         b_lean_obj_arg basis, b_lean_obj_arg quotients, b_lean_obj_arg target) {
@@ -278,77 +101,6 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combination(b_lean_obj_arg p_arg, b_l
     return result;
 }
 
-/* Rows whose exponents fit pack every exponent vector into one word: n fields
-   of w = 64 / n bits. Operand exponents are at most 2^(w-1) - 1, so a product's
-   field sums stay below 2^w - 1 and a product key is the sum of its factors'
-   keys; target exponents are at most 2^w - 2. No key is then all ones, which
-   marks an empty slot. Returns 0 (owning nothing) when an exponent is larger. */
-static int pack(const poly_t *f, size_t n, uint64_t limit, uint64_t **out) {
-    unsigned w = n ? (unsigned)(64 / n) : 64;
-    uint64_t *k = xmalloc(f->len * sizeof(uint64_t));
-    for (size_t i = 0; i < f->len; i++) {
-        uint64_t key = 0;
-        for (size_t j = 0; j < n; j++) {
-            uint32_t e = f->exps[i * n + j];
-            if (e > limit) { free(k); return 0; }
-            key = (w == 64 ? 0 : key << w) | e;
-        }
-        k[i] = key;
-    }
-    *out = k;
-    return 1;
-}
-
-#define PACKED_EMPTY UINT64_MAX
-
-/* Open-addressed table of packed keys and unreduced values, at most half full;
-   the slot is the top bits of key * mult for a per-call random odd mult. */
-typedef struct {
-    uint64_t *keys, *values, mult, p;
-    size_t capacity, count;
-    unsigned shift;
-} ptable_t;
-
-static void ptable_alloc(ptable_t *t, size_t capacity) {
-    t->capacity = capacity;
-    t->shift = 64;
-    for (size_t c = capacity; c > 1; c >>= 1) t->shift--;
-    t->keys = xmalloc(capacity * sizeof(uint64_t));
-    t->values = xmalloc(capacity * sizeof(uint64_t));
-    memset(t->keys, 0xff, capacity * sizeof(uint64_t));
-    t->count = 0;
-}
-
-static void ptable_grow(ptable_t *t) {
-    if (t->capacity > (SIZE_MAX >> 5)) lean_internal_panic_out_of_memory();
-    uint64_t *keys = t->keys, *values = t->values;
-    size_t old = t->capacity;
-    ptable_alloc(t, old * 2);
-    for (size_t i = 0; i < old; i++) if (keys[i] != PACKED_EMPTY) {
-        size_t s = (size_t)((keys[i] * t->mult) >> t->shift);
-        while (t->keys[s] != PACKED_EMPTY) s = (s + 1) & (t->capacity - 1);
-        t->keys[s] = keys[i]; t->values[s] = values[i]; t->count++;
-    }
-    free(keys); free(values);
-}
-
-static inline void ptable_add(ptable_t *t, uint64_t key, uint64_t value) {
-    size_t mask = t->capacity - 1, s = (size_t)((key * t->mult) >> t->shift);
-    for (;;) {
-        uint64_t k = t->keys[s];
-        if (k == key) {
-            uint64_t v = t->values[s];
-            if (v > UINT64_MAX - value) v %= t->p;
-            t->values[s] = v + value;
-            return;
-        }
-        if (k == PACKED_EMPTY) break;
-        s = (s + 1) & mask;
-    }
-    t->keys[s] = key; t->values[s] = value;
-    if (2 * ++t->count > t->capacity) ptable_grow(t);
-}
-
 /* Implements Certificate.combinationsAttemptPortable (CertificatePairBatch.lean).
 
    Arguments are borrowed: p n : Nat, basis : Array (List (List Nat × Nat)),
@@ -356,15 +108,20 @@ static inline void ptable_add(ptable_t *t, uint64_t key, uint64_t value) {
    The result is Option (List Bool): none unless every row lies in
    `combinationSupported`, otherwise the answer of `lean_hex_groebner_combination`
    for every row, in order. The rows of a pair check address the same basis, so
-   each addressed member is parsed once per call instead of once per entry;
-   each row has its own table, sized as in the single-row provider. A row whose
-   exponents fit `pack` accumulates one-word keys in `ptable_t`; any other row
-   uses the general table. A row outside the range makes the whole result none,
+   each addressed member is parsed once per call instead of once per entry. A
+   row whose exponents fit `pack` is decided in the shared accumulator
+   (`shared_t`), whose columns and translated shifted members persist across the
+   rows of the call; any other row, and every row once the shared column index
+   is full, has its own table, sized as in the single-row provider, of one-word
+   keys (`ptable_t`) when they fit and of exponent vectors otherwise. The shared
+   accumulator holds at most the distinct monomials and cached shifted members
+   of the rows, each at most once, which the caller's per-product reservations
+   cover. A row outside the range makes the whole result none,
    even after earlier rows were decided; the caller then decides every row
    again through `combination`, repeating the native work of the rows before
-   it. Every addressed member and index is checked before any accumulation. The parsed members are at most the
-   basis itself; the other scratch is one row's, as for the single-row
-   provider. */
+   it. Every addressed member and index is checked before any accumulation. The
+   parsed members are at most the basis itself; the per-row scratch is one
+   row's, as for the single-row provider. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_combinations(b_lean_obj_arg p_arg, b_lean_obj_arg n_arg,
         b_lean_obj_arg basis, b_lean_obj_arg rows) {
     /* An empty batch is vacuously supported, whatever p and n are. */
@@ -418,8 +175,21 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combinations(b_lean_obj_arg p_arg, b_
         }
     }
     size_t r = 0;
+    shared_t shared;
+    shared_init(&shared, p, mult);
+    /* The shared cache keys members by 32-bit index. */
+    int shared_open = packable && basis_size <= UINT32_MAX;
+    uint32_t *scratch = NULL;
+    size_t scratch_cap = 0;
     for (b_lean_obj_arg l = rows; ok && !lean_is_scalar(l); l = lean_ctor_get(l, 1), r++) {
         b_lean_obj_arg row = lean_ctor_get(l, 0);
+        if (shared_open) {
+            int a = shared_row(&shared, row, n, operand, target_limit, basis, basis_size, status, members,
+                mstatus, mpacked, weights, &scratch, &scratch_cap);
+            if (a < 0) { ok = 0; break; }
+            if (a <= 1) { answers[r] = (uint8_t)a; continue; }
+            if (a == 3) shared_open = 0;
+        }
         poly_t goal;
         if (!parse(lean_ctor_get(row, 1), p, n, weights, &goal)) { ok = 0; break; }
         /* Validate and parse the row's entries, sizing its table from its products. */
@@ -507,7 +277,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_combinations(b_lean_obj_arg p_arg, b_
         for (size_t x = 0; x < entries; x++) poly_free(&qs[x]);
         poly_free(&goal);
     }
-    free(qs); free(ms); free(qpacked);
+    free(qs); free(ms); free(qpacked); free(scratch);
+    shared_free(&shared);
     for (size_t k = 0; k < basis_size; k++) if (mstatus[k] == 1) free(mpacked[k]);
     free(mstatus); free(mpacked);
 

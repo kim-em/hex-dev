@@ -891,7 +891,7 @@ against `col N j`. -/
         setRow ⟨d⟩ ⟨i, h⟩ (f (getRow ⟨d⟩ ⟨i, h⟩)) := by
       simp only [modifyRow, dite_eq_left h, setRow]
       rfl
-    rw [hred, rows_setRow, Vector.modify_eq_set _ _ _ h, getElem_rows]
+    rw [hred, rows_setRow, Vector.modify_eq_set h, getElem_rows]
   · have hred : modifyRow (⟨d⟩ : Matrix R n m) i f = ⟨d⟩ := by
       simp only [modifyRow, dite_eq_right h]
     rw [hred]

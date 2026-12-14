@@ -1,0 +1,30 @@
+env: lean=4.36.0, os=linux, arch=x86_64, commit=5fdddaf, 2026-12-13T21:12:36Z, host=dev-desktop
+Hex.MvFactorBench.runDense2r2e4    [fixed] repeats=5
+  repeat 0  8.611 ms  (×2^5, total 275.544 ms)
+  repeat 1  8.433 ms  (×2^5, total 269.862 ms)
+  repeat 2  8.162 ms  (×2^5, total 261.192 ms)
+  repeat 3  8.031 ms  (×2^5, total 256.983 ms)
+  repeat 4  8.584 ms  (×2^5, total 274.695 ms)
+  median: 8.433 ms    min: 8.031 ms    max: 8.611 ms
+  hash: all repeats agree
+  observed hash: 0xf04d669148b62751
+  expected hash: matches
+  peak RSS: 70_308 kB..71_940 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runFlintDense2r2e4    [fixed] repeats=5
+  repeat 0  464.149 µs  (×2^9, total 237.645 ms)
+  repeat 1  464.705 µs  (×2^9, total 237.929 ms)
+  repeat 2  462.416 µs  (×2^9, total 236.757 ms)
+  repeat 3  446.395 µs  (×2^9, total 228.555 ms)
+  repeat 4  472.874 µs  (×2^9, total 242.112 ms)
+  median: 464.149 µs    min: 446.395 µs    max: 472.874 µs
+  hash: all repeats agree
+  observed hash: 0xf04d669148b62751
+  expected hash: matches
+  peak RSS: 71_060 kB..72_044 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runDense2r2e4, the first CLI argument):
+  Hex.MvFactorBench.runDense2r2e4: 1.000× (8.433 ms)
+  Hex.MvFactorBench.runFlintDense2r2e4: 0.055× (464.149 µs)
+agreement: all functions agree on output
+exported to /tmp/mvfp/target-180977736/compare-Dense2r2e4.json

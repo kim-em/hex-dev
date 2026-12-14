@@ -271,9 +271,26 @@ theorem Context.queryPoly_degree (context : Context E Ctx coeffSign parent) (p :
       rw [DensePoly.natDegree_eq_size_sub_one] at hpos ⊢
       omega
 
+/-- The side of a linear query's root `c` on which the selected root lies,
+for a count-one interval whose finite endpoints give the query strict
+opposite signs `left` and `right`. Then `c` is inside the interval, and the
+squarefree defining polynomial changes sign on `(c, upper)` exactly when the
+selected root lies there, so one evaluation at `c` decides the query's sign.
+A zero at `c` means the selected root is `c`. -/
+@[expose] def Context.rootSide (context : Context E Ctx coeffSign parent)
+    (p : DensePoly E) (upper : E) (left right : Int) : Option Int :=
+  let head := context.root.raw.head
+  let atRoot := coeffSign (head.eval ((0 - p.coeff 0) * (p.coeff 1)⁻¹))
+  if atRoot = 0 then some 0
+  else
+    let atUpper := coeffSign (head.eval upper)
+    if atUpper = 0 then none
+    else if atRoot = atUpper then some left else some right
+
 /-- A linear query with the same strict sign at both finite descriptor
 endpoints has that sign throughout the selected interval. A zero at one
-endpoint uses the other endpoint's sign. Other queries use
+endpoint uses the other endpoint's sign. With strict opposite signs and a
+count-one interval, `Context.rootSide` decides the sign. Other queries use
 the shared selected-sign producer. -/
 @[expose] def Context.intervalSign? (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) : Option Int :=
@@ -284,7 +301,11 @@ the shared selected-sign producer. -/
       let right := coeffSign (p.eval upper)
       if left = 0 then some right
       else if right = 0 then some left
-      else if (left = 1 ∨ left = -1) ∧ right = left then some left else none
+      else if ¬(left = 1 ∨ left = -1) then none
+      else if right = left then some left
+      else if right = 0 - left ∧ context.rootCount = some 1 then
+        context.rootSide p upper left right
+      else none
     | _, _ => none
   else none
 
@@ -300,8 +321,9 @@ The root count is cached once when the immutable context is constructed. -/
 
 /-- Selected-root signs use the bounded query without changing stored syntax.
 The companion proves the preliminary pseudo-remainder preserves the sign.
-Linear queries may use endpoint signs. A count-one interval uses one prepared
-Sturm scalar query; other intervals retain the shared BKR producer and its
+Linear queries may use endpoint signs, plus one defining-polynomial
+evaluation in a count-one interval. Otherwise a count-one interval uses one
+prepared Sturm scalar query; other intervals retain the shared BKR producer and its
 checked reduced-query certificate. -/
 @[expose] def Context.signPoly (context : Context E Ctx coeffSign parent)
     (p : DensePoly E) : Int :=
@@ -363,6 +385,122 @@ polynomials can denote one value; this carrier has no ring or field instance. -/
 structure Element (context : Context E Ctx coeffSign parent) where
   private mk ::
   stored : Option (Nonzero context)
+
+/-! Long division over the predecessor field with the divisor's leading
+coefficient inverted once per division instead of once per quotient term.
+Over a tower each coefficient inverse is itself an extended gcd one level
+down, so this matters for the inverse path. Each operation is literally the
+shared `DensePoly` operation for the coefficient division `a / b := a * (1 / b)`
+(`Scaled.divMod_eq` and the theorems after it), so the shared interpretation
+theorems apply unchanged. -/
+namespace Scaled
+
+/-- Coefficient division through one reciprocal, `a / b := a * (1 / b)`. -/
+@[expose, reducible] def reciprocal (E : Type u) [One E] [Mul E] [Div E] : Div E :=
+  ⟨fun a b => a * (1 / b)⟩
+
+/-- Division with remainder, inverting the divisor's leading coefficient once. -/
+@[expose] def divMod (p q : DensePoly E) : DensePoly E × DensePoly E :=
+  if p.natDegree < q.natDegree then (0, p)
+  else
+    let s := (1 : E) / q.leadingCoeff
+    DensePoly.divModArray p q (fun coeff => coeff * s)
+
+/-- Remainder only, inverting the divisor's leading coefficient once. -/
+@[expose] def mod (p q : DensePoly E) : DensePoly E :=
+  if p.natDegree < q.natDegree then p
+  else
+    let s := (1 : E) / q.leadingCoeff
+    DensePoly.modArray p q (fun coeff => coeff * s)
+
+/-- Euclidean loop of `DensePoly.gcdAux` over `Scaled.mod`. -/
+@[expose] def gcdAux (r₀ r₁ : DensePoly E) : Nat → DensePoly E
+  | 0 => r₀
+  | fuel + 1 => if r₁.isZero then r₀ else gcdAux r₁ (mod r₀ r₁) fuel
+
+/-- The gcd of `DensePoly.gcd`, with one reciprocal per division. -/
+@[expose] def gcd (p q : DensePoly E) : DensePoly E :=
+  gcdAux p q (p.size + q.size + 1)
+
+/-- One-sided extended Euclidean loop of `DensePoly.xgcdLeftAux` over
+`Scaled.divMod`. -/
+@[expose] def xgcdLeftAux (r₀ s₀ r₁ s₁ : DensePoly E) :
+    Nat → DensePoly.XGCDLeftResult E
+  | 0 => { gcd := r₀, left := s₀ }
+  | fuel + 1 =>
+    if r₁.isZero then { gcd := r₀, left := s₀ }
+    else
+      let qr := divMod r₀ r₁
+      xgcdLeftAux r₁ s₁ qr.2 (s₀ - qr.1 * s₁) fuel
+
+/-- The one-sided extended gcd of `DensePoly.xgcdLeft`, with one reciprocal
+per division. -/
+@[expose] def xgcdLeft (p q : DensePoly E) : DensePoly.XGCDLeftResult E :=
+  xgcdLeftAux p 1 q 0 (p.size + q.size + 1)
+
+omit [Neg E] [Inv E] [NatCast E] in
+theorem divMod_eq (p q : DensePoly E) :
+    divMod p q = (letI := reciprocal E; DensePoly.divMod p q) := by
+  unfold divMod DensePoly.divMod
+  split
+  · rfl
+  · rfl
+
+omit [Add E] [Neg E] [Inv E] [NatCast E] in
+theorem mod_eq (p q : DensePoly E) :
+    mod p q = (divMod p q).2 := by
+  unfold mod divMod
+  split
+  · rfl
+  · exact DensePoly.modArray_eq_divModArray_snd p q _
+
+omit [Neg E] [Inv E] [NatCast E] in
+theorem gcdAux_eq (r₀ r₁ : DensePoly E) (fuel : Nat) :
+    gcdAux r₀ r₁ fuel = (letI := reciprocal E; DensePoly.gcdAux r₀ r₁ fuel) := by
+  induction fuel generalizing r₀ r₁ with
+  | zero => rfl
+  | succ fuel ih =>
+    unfold gcdAux DensePoly.gcdAux
+    by_cases hr : r₁.isZero = true
+    · simp [hr]
+    · have hf : r₁.isZero = false := by simpa using hr
+      simp only [hf, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]
+      rw [mod_eq, divMod_eq]
+      exact ih _ _
+
+omit [Neg E] [Inv E] [NatCast E] in
+theorem gcd_eq (p q : DensePoly E) :
+    gcd p q = (letI := reciprocal E; DensePoly.gcd p q) :=
+  gcdAux_eq p q _
+
+omit [Neg E] [Inv E] [NatCast E] in
+theorem xgcdLeftAux_eq (r₀ s₀ r₁ s₁ : DensePoly E) (fuel : Nat) :
+    xgcdLeftAux r₀ s₀ r₁ s₁ fuel =
+      (letI := reciprocal E; DensePoly.xgcdLeftAux r₀ s₀ r₁ s₁ fuel) := by
+  induction fuel generalizing r₀ s₀ r₁ s₁ with
+  | zero => rfl
+  | succ fuel ih =>
+    unfold xgcdLeftAux DensePoly.xgcdLeftAux
+    by_cases hr : r₁.isZero = true
+    · simp [hr]
+    · have hf : r₁.isZero = false := by simpa using hr
+      simp only [hf, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]
+      rw [divMod_eq]
+      exact ih _ _ _ _
+
+omit [Neg E] [Inv E] [NatCast E] in
+theorem xgcdLeft_eq (p q : DensePoly E) :
+    xgcdLeft p q = (letI := reciprocal E; DensePoly.xgcdLeft p q) :=
+  xgcdLeftAux_eq p 1 q 0 _
+
+omit [Neg E] [Inv E] [NatCast E] in
+/-- The gcd returned by `Scaled.xgcdLeft` is `Scaled.gcd`. -/
+theorem xgcdLeft_gcd (p q : DensePoly E) : (xgcdLeft p q).gcd = gcd p q := by
+  rw [xgcdLeft_eq, gcd_eq]
+  letI := reciprocal E
+  exact (DensePoly.xgcdLeft_gcd_eq_xgcd p q).trans (DensePoly.xgcd_gcd_eq_gcd p q)
+
+end Scaled
 
 namespace Element
 
@@ -547,10 +685,11 @@ theorem sign_eq_zero (a : Element context) : a.sign = 0 ↔ a = 0 := by
 @[expose] def mul (a b : Element context) : Element context := ofPoly (a.polynomial * b.polynomial)
 
 /-- The local gcd and complementary factor for a defining polynomial and
-an operand. Coefficient operations are parameters of this computation. -/
+an operand. Coefficient operations are parameters of this computation; each
+division inverts the divisor's leading coefficient once (`Scaled`). -/
 @[expose] def inverseFactors (head p : DensePoly E) : DensePoly E × DensePoly E :=
-  let g := DensePoly.monicize (DensePoly.gcd head p)
-  (g, (DensePoly.divMod head g).1)
+  let g := DensePoly.monicize (Scaled.gcd head p)
+  (g, (Scaled.divMod head g).1)
 
 /-- The actual local gcd and its complementary factor in the definition. -/
 @[expose] def inverseFactor (a : Element context) : DensePoly E × DensePoly E :=
@@ -559,7 +698,7 @@ an operand. Coefficient operations are parameters of this computation. -/
 /-- Split locally by the actual gcd, divide the defining polynomial by it,
 and scale the one-sided Bézout coefficient by its computed constant gcd. -/
 @[expose] def inversePolynomial (head p : DensePoly E) : DensePoly E :=
-  let eg := DensePoly.xgcdLeft p (inverseFactors head p).2
+  let eg := Scaled.xgcdLeft p (inverseFactors head p).2
   DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
 
 /-- The inverse polynomial for this operand and its exact defining head. -/

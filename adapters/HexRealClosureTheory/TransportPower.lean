@@ -72,10 +72,10 @@ theorem polynomial_natPow (read : E → K) (zero : read 0 = 0) (one : read 1 = 1
 
 end Hex.RealClosure.Transport
 
-/-- info: 'Hex.RealClosure.Transport.polynomial_C' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_C' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_C
-/-- info: 'Hex.RealClosure.Transport.polynomial_one' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.polynomial_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.polynomial_one
 /-- info: 'Hex.RealClosure.Transport.polynomial_natPow' depends on axioms: [propext, Classical.choice, Quot.sound] -/

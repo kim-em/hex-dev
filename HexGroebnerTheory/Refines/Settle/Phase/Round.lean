@@ -56,7 +56,7 @@ variable {f : Flags} {context : Context}
 private def selectRest (context : Context) (L : Limits) (cp : F4.Checkpoint) :
     Hex.Groebner.Computation (F4.Checkpoint ⊕ F4.Batch) := do
   let index ← ReducerIndex.build context L cp.basis
-  let (pairs, queue) ← cp.queue.select context L index cp.basis
+  let (pairs, queue) ← cp.queue.select context L index cp.basis (some cp.priority)
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { cp with queue }
   let priority := pairs[0]!.priority
@@ -106,7 +106,7 @@ private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Check
   refine Stable.bind (Q := fun r s => Indexed context F cp index s.table s.support ∧
       ∀ p ∈ r.1, p ∈ PairHeap.toMultiset cp.queue.heap)
     ((select_stable (P := fun _ => True) (Indexed context F cp index) context cp.queue index
-      cp.basis).weaken (fun _ h => ⟨trivial, h⟩) fun r s' ⟨hR, s, L, ⟨_, hs⟩, _, hrun⟩ => ?_)
+      cp.basis (some cp.priority)).weaken (fun _ h => ⟨trivial, h⟩) fun r s' ⟨hR, s, L, ⟨_, hs⟩, _, hrun⟩ => ?_)
     fun r => ?_
   · refine ⟨hR, ?_⟩
     obtain ⟨pairs, Q'⟩ := r

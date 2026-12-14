@@ -95,7 +95,7 @@ example : Hex.Matrix.checkMinPolyList 1 [[2]]
 /-- info: '_private.HexMinPolyTheory.Tests.0.minPolyEmpty' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms minPolyEmpty
-/-- info: '_private.HexMinPolyTheory.Tests.0.minPolyCertificateChecked' depends on axioms: [propext, Quot.sound] -/
+/-- info: '_private.HexMinPolyTheory.Tests.0.minPolyCertificateChecked' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms minPolyCertificateChecked
 

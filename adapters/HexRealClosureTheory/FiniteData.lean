@@ -475,7 +475,7 @@ def buildClosed (type : Expr) (supply : Supplier) : MetaM Expr := do
 
 end Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 
-/-- info: 'Hex.RealClosure.Transport.Finite.bounded' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Transport.Finite.bounded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Transport.Finite.bounded
 

@@ -48,6 +48,7 @@ private theorem clearColumn_transforms (A : Matrix Int n m)
     TransformsInput A
       (clearColumn (transformAccumulator n m) s pivotRow row pivotCol) := by
   rw [clearColumn]
+  dsimp only
   split
   · change Matrix.rowAdd s.accumulator.left pivotRow row _ * A *
         s.accumulator.right = Matrix.rowAdd s.matrix pivotRow row _
@@ -63,6 +64,7 @@ private theorem clearRow_transforms (A : Matrix Int n m)
     TransformsInput A
       (clearRow (transformAccumulator n m) s pivotRow pivotCol col) := by
   rw [clearRow]
+  dsimp only
   split
   · change s.accumulator.left * A *
         Matrix.colAdd s.accumulator.right pivotCol col _ =
@@ -104,6 +106,7 @@ private theorem reduceFuel_transforms (A : Matrix Int n m)
   | zero => exact h
   | succ fuel ih =>
       rw [reduceFuel]
+      dsimp only
       split
       · exact h
       · split
@@ -112,7 +115,6 @@ private theorem reduceFuel_transforms (A : Matrix Int n m)
           · exact ih (clearRow_transforms A h pivotRow pivotCol _)
           · split
             · have hneg := negateRow_transforms A h pivotRow
-              simp only
               split
               · exact hneg
               · exact ih (repair_transforms A hneg pivotRow _ pivotCol _)
@@ -133,12 +135,12 @@ private theorem runFuel_transforms (A : Matrix Int n m) (fuel : Nat)
   | zero => exact h
   | succ fuel ih =>
       rw [runFuel]
+      dsimp only
       split
       · split
         · split
           · exact h
-          · simp only
-            rename_i hn hm _ q _
+          · rename_i hn hm _ q _
             let pivotRow : Fin n := ⟨s.diag.length, by assumption⟩
             let pivotCol : Fin m := ⟨s.diag.length, by assumption⟩
             have hmoved := swapCols_transforms A
@@ -208,6 +210,7 @@ private theorem clearColumn_inverses {s : Result (Transforms n m) n m}
     HasInverses
       (clearColumn (transformAccumulator n m) s pivotRow row pivotCol) := by
   rw [clearColumn]
+  dsimp only
   split
   · constructor
     · change Matrix.rowAdd s.accumulator.left pivotRow row _ *
@@ -236,6 +239,7 @@ private theorem clearRow_inverses {s : Result (Transforms n m) n m}
     HasInverses
       (clearRow (transformAccumulator n m) s pivotRow pivotCol col) := by
   rw [clearRow]
+  dsimp only
   split
   · constructor
     · exact h.1
@@ -314,6 +318,7 @@ private theorem repair_inverses {s : Result (Transforms n m) n m}
     HasInverses
       (repair (transformAccumulator n m) s pivotRow row pivotCol col) := by
   rw [repair]
+  dsimp only
   let matrix := Matrix.rowAdd s.matrix row pivotRow 1
   let a := matrix[(pivotRow, pivotCol)]
   let b := matrix[(pivotRow, col)]
@@ -361,6 +366,7 @@ private theorem reduceFuel_inverses (pivotRow : Fin n) (pivotCol : Fin m)
   | zero => exact h
   | succ fuel ih =>
       rw [reduceFuel]
+      dsimp only
       split
       · exact h
       · split
@@ -377,7 +383,6 @@ private theorem reduceFuel_inverses (pivotRow : Fin n) (pivotCol : Fin m)
           · rename_i hrow
             split
             · have hneg := negateRow_inverses h pivotRow
-              simp only
               split
               · exact hneg
               · rename_i q hbad
@@ -449,12 +454,12 @@ private theorem runFuel_inverses (fuel : Nat)
   | zero => exact h
   | succ fuel ih =>
       rw [runFuel]
+      dsimp only
       split
       · split
         · split
           · exact h
-          · simp only
-            rename_i hn hm _ q _
+          · rename_i hn hm _ q _
             let pivotRow : Fin n := ⟨s.diag.length, hn⟩
             let pivotCol : Fin m := ⟨s.diag.length, hm⟩
             have hmoved := swapCols_inverses
@@ -1408,6 +1413,7 @@ private theorem Diagonal.pairStep_transforms (A : Matrix Int r r)
     TransformsInput A
       (Diagonal.pairStep (transformAccumulator r r) s i j) := by
   rw [Diagonal.pairStep]
+  dsimp only
   split
   · split
     · exact h
@@ -1561,6 +1567,7 @@ private theorem Diagonal.pairStep_inverses
     (i j : Fin r) (hne : i ≠ j) :
     HasInverses (Diagonal.pairStep (transformAccumulator r r) s i j) := by
   rw [Diagonal.pairStep]
+  dsimp only
   split
   · split
     · exact h

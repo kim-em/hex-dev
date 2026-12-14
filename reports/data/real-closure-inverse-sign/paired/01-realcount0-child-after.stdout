@@ -1,0 +1,10 @@
+Hex.RealClosure.Tables.realcount0.child    [fixed] repeats=1
+  env: lean=4.36.0, os=linux, arch=x86_64, commit=73f2a68, 2026-12-13T18:57:05Z, host=cloud-desktop
+  repeat 0  38.000 ns  (×2^23, total 323.505 ms)
+  median: 38.000 ns    min: 38.000 ns    max: 38.000 ns
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 71_332 kB (across 1 ok repeat(s))
+  ‼ median wall time below 1µs — possibly a compile-time-folded constant rather than work. If the workload is genuinely tiny this is fine; otherwise thread inputs through runtime state (e.g. `IO.Ref`, disk) so the body isn't closed at compile time. See issue #54.
+exported to $DEST/final-paired/01-realcount0-child-after.json

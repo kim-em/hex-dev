@@ -252,11 +252,39 @@ private def certChecks {n : Nat} (φ : Prenex n) : Bool :=
       !Cert.checkQE S (flipCover c)
   | .error _ => false
 
+/-- A McCallum certificate exists for `φ` under McCallum's operator, checks, and is refused
+under Collins' operator, for the negated answer and after flipping a leaf. -/
+private def mcChecks {n : Nat} (φ : Prenex n) : Bool :=
+  match Cert.certify φ { operator := .mcCallum } with
+  | .ok (r, S, c) => r.operator == .mcCallum && Cert.checkQE S c &&
+      !Cert.checkQE { S with operator := .collins } c &&
+      !Cert.checkQE { S with ψ := (QF.not r.formula).kernelBody } c &&
+      !Cert.checkQE S (flipCover c)
+  | .error _ => false
+
 #guard certChecks disc.formula
 #guard certChecks sqrtExists.formula
 #guard certChecks inverseExists.formula
 #guard certChecks productValue.formula
 #guard certChecks quadraticNonneg.formula
+#guard mcChecks disc.formula
+#guard mcChecks sqrtExists.formula
+#guard mcChecks inverseExists.formula
+#guard mcChecks quadraticNonneg.formula
+#guard mcChecks discriminantWitness.formula
+-- `x y - a` has no nonzero constant coefficient in `y`: the run falls back to Collins'.
+#guard match Cert.certify productValue.formula { operator := .mcCallum } with
+  | .ok (r, S, c) => r.operator == .collins && S.operator == .collins && Cert.checkQE S c
+  | .error _ => false
+-- A Collins certificate is refused as a McCallum one: its children are subfamily cells or its
+-- projection is Collins'.
+#guard match Cert.certify sqrtExists.formula with
+  | .ok (_, S, c) => !Cert.checkQE { S with operator := .mcCallum } c
+  | .error _ => false
+-- No Lazard certificates.
+#guard match Cert.certify disc.formula { operator := .mcCallum } with
+  | .ok (_, S, c) => !Cert.checkQE { S with operator := .lazard } c
+  | .error _ => false
 
 /-- Drop the root cover's assignment of chain cells to children. -/
 private def dropAssign : Cert.Cover → Cert.Cover

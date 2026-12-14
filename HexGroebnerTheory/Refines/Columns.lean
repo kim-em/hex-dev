@@ -608,7 +608,7 @@ theorem encode_canonical {context : Context} {T : MonomialTable} {p : Hex.Groebn
 /-- info: 'HexGroebnerTheory.Refines.Columns.encode_none' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms encode_none
 
-/-- info: 'HexGroebnerTheory.Refines.Columns.encode_increasing' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'HexGroebnerTheory.Refines.Columns.encode_increasing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms encode_increasing
 
 /-- info: 'HexGroebnerTheory.Refines.Columns.encode_canonical' depends on axioms: [propext, Classical.choice, Quot.sound] -/

@@ -555,16 +555,23 @@ def binaryBounds : Bool := Id.run do
   let limits : MatrixLimits := { binaryPivots := true, rows := 200000 }
   let empty : SparseRow := {}
   for (columns,nr,nt) in [(131072,0,0),(1,131072,0),(1,0,4096),
-      (131073,0,0),(1,131073,0),(16385,0,0),(1,16385,0),(1,0,1025)] do
+      (131073,0,0),(1,131073,0),(16385,0,0),(1,16385,0),(1,0,1025),(1,0,4097)] do
     let rs := Array.replicate nr empty
     let ts := Array.replicate nt empty
     let some expected := Elimination.attemptPortable field limits columns rs ts #[] false | return false
     let some actual := Elimination.attempt field limits columns rs ts #[] false | return false
     if !same actual expected then return false
-  for (columns,nr,nt) in [(2^20+1,0,0),(1,2^20+1,0),(1,0,4097)] do
-    if (Elimination.attempt field limits columns (Array.replicate nr empty)
+  -- Above 4096 targets the packed frame declines and the sparse frame takes
+  -- up to 2^20.
+  let wide := { limits with rows := 2^21 }
+  let full := Array.replicate (2^20) empty
+  let some expected := Elimination.attemptPortable field wide 1 #[] full #[] false | return false
+  let some actual := Elimination.attempt field wide 1 #[] full #[] false | return false
+  if !same actual expected then return false
+  for (columns,nr,nt) in [(2^20+1,0,0),(1,2^20+1,0),(1,0,2^20+1)] do
+    if (Elimination.attempt field wide columns (Array.replicate nr empty)
         (Array.replicate nt empty) #[] false).isSome ||
-        (Elimination.attemptPortable field limits columns (Array.replicate nr empty)
+        (Elimination.attemptPortable field wide columns (Array.replicate nr empty)
         (Array.replicate nt empty) #[] false).isSome then return false
   if Elimination.binaryBound 16384 11723 4068 258 != 2^34-2 ||
       Elimination.binaryBound 16384 11723 4068 259 != 2^34+1 then return false

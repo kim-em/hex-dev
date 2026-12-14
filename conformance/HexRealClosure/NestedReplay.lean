@@ -105,8 +105,9 @@ def emit : IO Unit := do
     unless scalar.signPoly q == scalar.signQuery (scalar.queryPoly q) do
       throw (IO.userError "nested scalar sign differs from checked producer")
   let crossing := y - DensePoly.C ((1 : first.context.Value) + 1 / (1 + 1 + 1 + 1 + 1))
-  unless (scalar.intervalSign? crossing).isNone && scalar.singleSign? crossing == some (-1) &&
-      scalar.signPoly crossing == -1 do
+  unless scalar.intervalSign? crossing == some (-1) && scalar.singleSign? crossing == some (-1) &&
+      scalar.signPoly crossing == -1 &&
+      scalar.signPoly crossing == scalar.signQuery (scalar.queryPoly crossing) do
     throw (IO.userError "nested count-one crossing sign failed")
   let secondSigns ← selectedFamily secondDescriptor secondQueries
   let values := #[beta, second.embed alpha, second.embed (first.embed epsilon),

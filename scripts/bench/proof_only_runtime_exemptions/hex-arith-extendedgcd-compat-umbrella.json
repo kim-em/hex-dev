@@ -1,0 +1,6 @@
+{
+  "path": "HexArith.lean",
+  "baseline_blob": "f99a027a700e3e3d4609146a5f00800cab7b89c0",
+  "current_blob": "16f6f459c334ac4a125b12710635868c256271ce",
+  "reason": "The only change adds a public import of HexArith.Nat.ExtendedGcd, a deprecated compatibility module that contains no declarations and only re-exports core's Init.Data.Nat.ExtendedGcd. Init is already imported everywhere, so the umbrella's environment and every compiled definition reachable from the factorization service are unchanged."
+}

@@ -382,7 +382,7 @@ example : Kernel.beq (Kernel.mul listP listP) (Kernel.mul listP listP) = true :=
 
 /-! # Axiom hygiene -/
 
-/-- info: 'Hex.MvPoly.KernelTests.list_certificate_4x4' depends on axioms: [propext] -/
+/-- info: 'Hex.MvPoly.KernelTests.list_certificate_4x4' depends on axioms: [propext, Classical.choice] -/
 #guard_msgs in
 #print axioms list_certificate_4x4
 

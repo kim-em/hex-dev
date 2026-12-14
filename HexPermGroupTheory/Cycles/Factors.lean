@@ -105,10 +105,10 @@ theorem cycles_disjoint (p : Perm n) :
   · exact Or.inl (List.formPerm_apply_of_notMem hx)
 
 theorem cycle_support (p : Perm n) (c : Array (Fin n)) (hc : c ∈ p.cycles) :
-    c.toList.formPerm.support.card = c.size := by
+    c.toList.formPerm.supportFinset.card = c.size := by
   have hmem : c ∈ p.allCycles ∧ 1 < c.size := by simpa [cycles] using hc
   have hv := p.allCycles_valid c hmem.1
-  rw [List.support_formPerm_of_nodup c.toList hv.1, List.toFinset_card_of_nodup hv.1]
+  rw [List.supportFinset_formPerm_of_nodup c.toList hv.1, List.toFinset_card_of_nodup hv.1]
   · simp
   · intro x hx
     have := congrArg List.length hx

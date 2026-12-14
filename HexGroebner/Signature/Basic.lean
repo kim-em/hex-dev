@@ -103,6 +103,12 @@ def dividesValues (table : MonomialTable) (a : Nat) (b : Array UInt64) : Bool :=
     if table.exponent a i > b[i]! then return false
   return true
 
+/-- Bits `i·width + j` for `j < min e width`: variable `i`'s share of a divisor mask. -/
+@[inline] def maskBits (width i : Nat) (e : UInt64) : UInt64 :=
+  let m := min e.toNat width
+  let run : UInt64 := if m ≥ 64 then 0xffffffffffffffff else ((1 : UInt64) <<< m.toUInt64) - 1
+  if m == 0 then 0 else run <<< (i * width).toUInt64
+
 /-- Divisor mask: with `n ≤ 64` variables each variable owns `64/n` bits, bit `j`
 set when its exponent exceeds `j`; beyond 64 variables bit `i mod 64` marks a
 nonzero exponent. If `a` divides `b`, the mask of `a` is a subset of that of `b`. -/
@@ -116,9 +122,7 @@ def divmask (values : Array UInt64) : UInt64 := Id.run do
     return mask
   let width := 64 / n
   for i in [:n] do
-    let e := values[i]!.toNat
-    for j in [:min e width] do
-      mask := mask ||| ((1 : UInt64) <<< (i * width + j).toUInt64)
+    mask := mask ||| maskBits width i values[i]!
   return mask
 
 /-- Whether two arena monomials share no variable. -/
@@ -168,6 +172,33 @@ def query (table : MonomialTable) (ids : Array Nat) : Computation ByteArray := d
     out := Native.write (out ++ ByteArray.mk (Array.replicate 8 0)) 8 out.size e
   return out
 
+/-- The pending signatures of one selection degree. A pair's signature stays
+as its packed u32 Schreyer exponent vector (`exps`, `arity` words per copy) with
+its u32 index (`index`) until it is selected, so a copy the syzygy criterion
+discards at selection, or one repeating another copy, is not interned. `sigs`
+holds interned copies: those a batch cap left pending. -/
+structure Pending where
+  index : ByteArray := {}
+  exps : ByteArray := {}
+  sigs : Array Sig := #[]
+  deriving Inhabited
+
+namespace Pending
+
+/-- Number of packed copies. -/
+@[inline] def packed (p : Pending) : Nat := p.index.size / 4
+
+/-- Number of pending copies. -/
+@[inline] def size (p : Pending) : Nat := p.packed + p.sigs.size
+
+end Pending
+
+/-- Intern the `k`-th packed u32 vector of `exps`. -/
+def internAt (limits : Limits) (arity : Nat) (exps : ByteArray) (k : Nat) : Computation Nat := do
+  let mut values := Array.emptyWithCapacity arity
+  for v in [:arity] do values := values.push (Packed.read .u32 exps (k * arity + v))
+  intern limits values
+
 /-- The labelled basis, the syzygy signatures and the pending signatures. -/
 structure State where
   /-- Leading monomials of the indexed generators. -/
@@ -186,7 +217,7 @@ structure State where
   leads : ByteArray := {}
   sigs : ByteArray := {}
   /-- Pending signatures by selection degree. -/
-  pending : Std.TreeMap Nat (Array Sig) := {}
+  pending : Std.TreeMap Nat Pending := {}
   deriving Inhabited
 
 namespace State

@@ -753,6 +753,7 @@ theorem firstFrom_some (s : VSet n) :
   | 0, _, _, h => by cases h
   | fuel + 1, i, v, h => by
     rw [firstFrom] at h
+    dsimp only at h
     split at h
     · next hx =>
       simp only [Option.some.injEq] at h
@@ -781,6 +782,7 @@ theorem firstFrom_none (s : VSet n) :
   | 0, _, _, _, _, h2 => by omega
   | fuel + 1, i, h, w, hw1, hw2 => by
     rw [firstFrom] at h
+    dsimp only at h
     split at h
     · cases h
     · next hx =>
@@ -1048,7 +1050,9 @@ theorem rowCmp_go_eq_of {s t : VSet n} :
       rowCmp.go s t fuel i = .eq
   | 0, _, _ => rfl
   | fuel + 1, i, h => by
-    rw [rowCmp.go, show (s.limbs[i]! == t.limbs[i]!) = true by
+    rw [rowCmp.go]
+    dsimp only
+    rw [show (s.limbs[i]! == t.limbs[i]!) = true by
       simpa using h 0 (by omega)]
     simp only [↓reduceIte]
     exact rowCmp_go_eq_of fuel (i + 1) fun k hk => by
@@ -1064,6 +1068,7 @@ theorem rowCmp_go_ne_of {s t : VSet n} :
   | 0, _, _, hk, _, _ => by omega
   | fuel + 1, i, k, hk, hpre, hne => by
     rw [rowCmp.go]
+    dsimp only
     cases k with
     | zero =>
       simp only [Nat.add_zero] at hne ⊢

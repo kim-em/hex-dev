@@ -204,7 +204,7 @@ end HexGroebnerTheory.Refines
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.PairHeap.toMultiset_meld
 /-- info: 'HexGroebnerTheory.Refines.PairHeap.Ordered.meld' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.PairHeap.Ordered.meld
-/-- info: 'HexGroebnerTheory.Refines.PairHeap.WF.meld' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'HexGroebnerTheory.Refines.PairHeap.WF.meld' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.PairHeap.WF.meld
 /-- info: 'HexGroebnerTheory.Refines.PairHeap.Ordered.first?' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.PairHeap.Ordered.first?

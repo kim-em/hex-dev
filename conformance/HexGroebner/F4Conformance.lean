@@ -501,6 +501,20 @@ private def retirementChain : Bool := Id.run do
 
 #guard retirementChain
 
+/-- The degree-6 Reimer-style system over GF(65537) in five variables. -/
+private def reimer : Context × Array RawPolynomial := Id.run do
+  let field : PrimeField := ⟨65537, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩
+  let context : Context := ⟨field, 5, .grevlex⟩
+  let mut generators : Array RawPolynomial := #[]
+  for degree in [2:7] do
+    let mut polynomial : RawPolynomial := #[]
+    for i in [:5] do
+      polynomial := polynomial.push ⟨(Array.replicate 5 0).set! i degree,
+        if i % 2 == 0 then 2 else field.modulus - 2⟩
+    polynomial := polynomial.push ⟨Array.replicate 5 0, field.modulus - 1⟩
+    generators := generators.push polynomial
+  return (context, generators)
+
 /-- Retiring unrelated leading monomials loses the S-pair producing `xz²`.
 This is in the ordinary characteristic-two polynomial ring. -/
 private def retirementBasis (scheduling : Scheduling) : Bool := Id.run do
@@ -550,13 +564,14 @@ private def doubleStrategyResume : Bool := Id.run do
   let generators : Array RawPolynomial := #[
     #[⟨#[2,0,0],1⟩,⟨#[0,1,0],6⟩], #[⟨#[1,1,0],1⟩,⟨#[0,0,1],6⟩],
     #[⟨#[1,0,1],1⟩,⟨#[0,0,0],6⟩]]
-  let (expected,total) := match computeWith context { batchSize := 1 } generators with
+  -- One-pair checkpoints: the probe would merge later batches of a class.
+  let (expected,total) := match computeWith context { batchSize := 1,batchProbe := 0 } generators with
     | .candidate candidate statistics => (candidate.polynomials,statistics.work)
     | _ => (#[],0)
   if total == 0 then return false
   let mut first : Option ResumeState := none
   for work in [:total] do
-    match computeWith context { work,batchSize := 1 } generators 37 with
+    match computeWith context { work,batchSize := 1,batchProbe := 0 } generators 37 with
     | .exhausted .work state =>
       if state.checkpoint.queue.active.size < state.checkpoint.queue.frontier then
         first := some state
@@ -565,7 +580,7 @@ private def doubleStrategyResume : Bool := Id.run do
   let some start := first | return false
   let mut second : Option ResumeState := none
   for work in [start.workspace.statistics.work:start.workspace.statistics.work+4*total] do
-    match resumeWith { work,batchSize := 1,gebauerMoller := false } start with
+    match resumeWith { work,batchSize := 1,batchProbe := 0,gebauerMoller := false } start with
     | .exhausted .work state =>
       let queue := state.checkpoint.queue
       if queue.active.size < queue.frontier && queue.frontier < state.checkpoint.basis.size then
@@ -574,11 +589,11 @@ private def doubleStrategyResume : Bool := Id.run do
     | _ => pure ()
   let some gap := second | return false
   for work in [gap.workspace.statistics.work:gap.workspace.statistics.work+4*total] do
-    match resumeWith { work,batchSize := 1,gebauerMoller := true } gap with
+    match resumeWith { work,batchSize := 1,batchProbe := 0,gebauerMoller := true } gap with
     | .exhausted .work state =>
       -- A new GM installation must have filled the old gap and pushed an index.
       if state.checkpoint.queue.frontier > gap.checkpoint.basis.size then
-        match resumeWith { batchSize := 1,gebauerMoller := true } state with
+        match resumeWith { batchSize := 1,batchProbe := 0,gebauerMoller := true } state with
         | .candidate candidate _ =>
           return candidate.polynomials == expected && candidate.randomState == 37
         | _ => return false
@@ -664,19 +679,10 @@ private def monomialBudgets : Bool := Id.run do
 #guard monomialBudgets
 
 private def reimerBatch (scheduling : Scheduling) : Bool := Id.run do
-  let field : PrimeField := ⟨65537, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩
-  let context : Context := ⟨field, 5, .grevlex⟩
-  let mut generators : Array RawPolynomial := #[]
-  for degree in [2:7] do
-    let mut polynomial : RawPolynomial := #[]
-    for i in [:5] do
-      polynomial := polynomial.push ⟨(Array.replicate 5 0).set! i degree,
-        if i % 2 == 0 then 2 else field.modulus - 2⟩
-    polynomial := polynomial.push ⟨Array.replicate 5 0, field.modulus - 1⟩
-    generators := generators.push polynomial
+  let (context, generators) := reimer
   let .candidate actual statistics := computeWith context { work := 1000000000, scheduling } generators
     | return false
-  let .candidate reference previous := computeWith context { work := 1000000000, batchSize := 64, scheduling } generators
+  let .candidate reference previous := computeWith context { work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
     | return false
   return actual.polynomials == reference.polynomials && actual.polynomials.size == 38 &&
     actual.batchSize == 1024 && reference.batchSize == 64 &&
@@ -697,7 +703,7 @@ private def largeBatch (scheduling : Scheduling) : Bool := Id.run do
     generators := generators.push #[⟨exponents,1⟩,⟨Array.replicate 14 0,1⟩]
   let .candidate actual statistics := computeWith context { work := 1000000000, scheduling } generators
     | return false
-  let .candidate reference previous := computeWith context { work := 1000000000, batchSize := 64, scheduling } generators
+  let .candidate reference previous := computeWith context { work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
     | return false
   return actual.polynomials == reference.polynomials && actual.polynomials.size == 13 &&
     actual.batchSize == 1024 && statistics.largestBatch ≥ 78 && statistics.largestBatch ≤ 1024 &&
@@ -708,5 +714,40 @@ private def largeBatch (scheduling : Scheduling) : Bool := Id.run do
 
 #guard largeBatch .degree
 #guard largeBatch .sugar
+
+/-- Under a cap of 8, the batch after a class's first batch takes the rest of
+the class when the probe allows it: fewer rounds, larger batches, the same
+basis. Without the probe every batch is cut at 8. -/
+private def probeBatch (scheduling : Scheduling) : Bool := Id.run do
+  let (context, generators) := reimer
+  let .candidate capped previous :=
+      computeWith context { work := 1000000000, batchSize := 8, batchProbe := 0, scheduling } generators
+    | return false
+  let .candidate probed statistics :=
+      computeWith context { work := 1000000000, batchSize := 8, batchProbe := 1000, scheduling } generators
+    | return false
+  let .candidate half _ :=
+      computeWith context { work := 1000000000, batchSize := 8, batchProbe := 500, scheduling } generators
+    | return false
+  return probed.polynomials == capped.polynomials && half.polynomials == capped.polynomials &&
+    probed.polynomials.size == 38 &&
+    previous.largestBatch == 8 && statistics.largestBatch > 8 && statistics.rounds < previous.rounds
+
+#guard probeBatch .degree
+#guard probeBatch .sugar
+
+/-- The threshold is inclusive: under a cap of 4 one continuation batch of this
+system has pruned exactly half of its popped pairs on reaching the cap, so
+`batchProbe := 500` continues it and `499` does not; `1000` continues further. -/
+private def probeThreshold : Bool := Id.run do
+  let (context, generators) := reimer
+  let run (f : Nat) := computeWith context { work := 1000000000, batchSize := 4, batchProbe := f } generators
+  let .candidate below s₁ := run 499 | return false
+  let .candidate mid s₂ := run 500 | return false
+  let .candidate always s₃ := run 1000 | return false
+  return below.polynomials == mid.polynomials && always.polynomials == mid.polynomials &&
+    s₃.rounds < s₂.rounds && s₂.rounds < s₁.rounds
+
+#guard probeThreshold
 
 end Hex.Groebner.F4Conformance

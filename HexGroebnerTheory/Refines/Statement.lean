@@ -27,8 +27,9 @@ noncomputable section
 namespace HexGroebnerTheory.Refines
 open Hex.Groebner
 
-/-- `L₀` is dominated by `L` on every `Nat` field of `Limits`, including
-`batchSize` and `threads`. Scheduling, route and the Boolean flags are free. -/
+/-- `L₀` is dominated by `L` on every `Nat` allowance of `Limits`, including
+`batchSize` and `threads`. Scheduling, route, the Boolean flags and the
+`batchProbe` threshold are free. -/
 structure Dominates (L₀ L : Limits) : Prop where
   work : L₀.work ≤ L.work
   packedBytes : L₀.packedBytes ≤ L.packedBytes

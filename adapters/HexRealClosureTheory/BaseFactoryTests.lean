@@ -57,8 +57,8 @@ example : ((providerModel.staged 2).restrict?
   simp only [PackedContext.extend_signature, RealPrefix.finish_signature]
   constructor
   · have keys : rationalModel.context.keys = [] := by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational]
     rw [keys]
     exact List.nil_sublist _
   · decide
@@ -94,8 +94,8 @@ example {R : Type} [Field R] [LinearOrder R] [DecidableEq R]
     rw [originBase]
     simp only [PackedContext.extend_signature, RealPrefix.finish_signature]
     have keys : rationalModel.context.keys = [] := by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational]
     rw [keys]
     exact ⟨List.nil_sublist _, by decide⟩
   have success := (source.model?_isSome (providerModel.staged 2) reference).mpr compatible
@@ -140,8 +140,8 @@ example :
   rw [Tower.Context.model?_isSome, originBase]
   simp only [PackedContext.extend_signature, RealPrefix.finish_signature]
   have keys : rationalModel.context.keys = [] := by
-    simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-      RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
+    simp only [rationalModel, RealPrefix.Model.rational_context,
+      RealPrefix.keys_rational]
   rw [keys]
   exact ⟨List.nil_sublist _, by decide⟩
 
@@ -174,8 +174,8 @@ example (descriptor : SignDet.Descriptor
     rw [originBase]
     simp only [PackedContext.extend_signature, RealPrefix.finish_signature]
     have keys : rationalModel.context.keys = [] := by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational]
     rw [keys]
     exact ⟨List.nil_sublist _, by decide⟩
   have childCompatible : child.context.origin.base.signature.constants <+
@@ -192,8 +192,8 @@ example (descriptor : SignDet.Descriptor
     rw [originBase]
     simp only [RealPrefix.finish_signature, PackedContext.extend_signature]
     have keys : rationalModel.context.keys = [] := by
-      simp only [rationalModel, RealPrefix.Model.rational, RealPrefix.Model.context,
-        RealPrefix.keys, RealContext.keys, RealContext.ofChain_chain, RealChain.keys]
+      simp only [rationalModel, RealPrefix.Model.rational_context,
+        RealPrefix.keys_rational]
     rw [keys]
     exact ⟨List.nil_sublist _, by decide⟩
   obtain ⟨shared, produced, _⟩ := Tower.Shared.gather?_models (providerModel.staged 2)

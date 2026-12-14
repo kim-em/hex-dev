@@ -32,7 +32,7 @@ theorem degree_sub_lt {f g : MvPolynomial σ K} (hd : m.degree g = m.degree f)
   refine (m.degree_sub_le.trans (by rw [hd, max_self])).lt_of_ne fun heq => h ?_
   rw [← m.leadingCoeff_eq_zero_iff]
   have : m.degree (f - g) = m.degree f := m.toSyn.injective heq
-  rw [MonomialOrder.leadingCoeff, this, coeff_sub]
+  rw [MonomialOrder.leadingCoeff, this, MvPolynomial.coeff_sub]
   change m.leadingCoeff f - g.coeff (m.degree f) = 0
   rw [← hd]
   change m.leadingCoeff f - m.leadingCoeff g = 0
