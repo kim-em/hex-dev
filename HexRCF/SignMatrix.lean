@@ -527,7 +527,7 @@ theorem evalCell_spec {sentence : Sentence} {carrier : CarrierCert}
       have hfind := findSign?_of_build hentries (mem_dedupPolys.mpr hp)
       rw [hsign] at hfind
       exact ⟨sign, hfind, hsound sample hsample⟩)
-  refine ⟨value, by simp [evalCell?, commonPolys, hentries, hvalue], ?_⟩
+  refine ⟨value, by simp [evalCell?, evalCellWith?, commonPolys, hentries, hvalue], ?_⟩
   intro x hx
   have hformula := Formula.evalSigns_eq_true_iff
     (formula := sentence.formula)
