@@ -37,15 +37,13 @@ cells, assigned to the cells of the chain. Two things change.
 Every node of level `n` (a cell of the last free coordinate) also carries
 sign evidence for the atoms of `ψ`, factored over the path, which must
 evaluate `ψ` to the node's value. `HexCADTheory.checkQE_sound` proves that
-a certificate accepted under Collins' operator gives
-`∀ x, (Q y. φ (x, y)) ↔ ψ x`.
+an accepted certificate gives `∀ x, (Q y. φ (x, y)) ↔ ψ x`.
 
 Under McCallum's operator (`Statement.operator`) each cover checks
 McCallum's projection of its family instead (`mcProjection`): the family must
 be a squarefree basis whose members each have a nonzero integer constant
 coefficient in the main variable, and every child is a cell of the whole
-family's stack. The soundness of this variant is not yet proved, so the `cad`
-tactic uses Collins' operator only.
+family's stack. The `cad` tactic uses Collins' operator only.
 
 `exportCert` produces a certificate from a `qe` run under Collins' or
 McCallum's operator.
@@ -197,28 +195,32 @@ def isUnitK : KPoly → Bool
   | [(e, _)] => e.all (· == 0)
   | _ => false
 
+/-- The resultant arguments of McCallum's projection of the views `vs`: `(f, f′)` for each
+member of degree at least two, and each pair `(f, g)` in list order. -/
+def mcArgs {k : Nat} (vs : List (DensePoly (Poly k))) :
+    List (DensePoly (Poly k) × DensePoly (Poly k)) :=
+  vs.filterMap (fun v => if 2 ≤ v.natDegree then some (v, v.derivative) else none) ++
+    vs.zipIdx.flatMap fun (v, i) => (vs.drop (i + 1)).map (v, ·)
+
 /-- McCallum's projection of a family in `k + 1` variables, as kernel lists in `k` variables, or
 `none` unless the family is a basis that a McCallum certificate accepts. Every member must have
 positive degree in the main variable and a nonzero integer constant coefficient, which makes it
 primitive and never nullified; every resultant `Res(f, f′)` of a member of degree at least two,
 and `Res(f, g)` of every pair of members, must be nonzero. The members are the nonzero
-coefficients of each member and these resultants, each computed once. Over `ℝ⁰` (`k = 0`) the
-projection is empty and nothing is required. -/
+coefficients of each member and these resultants, each computed once. The checks apply at every
+level, including over `ℝ⁰` (`k = 0`), where the members are integer constants. -/
 def mcProjection (k : Nat) (family : List KPoly) : Option (List KPoly) :=
-  if k == 0 then some [] else
   let vs := views k family
   let cs := vs.map fun v =>
     (List.range (v.natDegree + 1)).map fun j => MvPoly.Kernel.toList (v.coeff j)
   if !(vs.zip cs).all (fun (v, c) => 0 < v.natDegree && c.any isUnitK) then none else
   let res (f g : DensePoly (Poly k)) : KPoly := MvPoly.Kernel.toList
     (DensePoly.Subresultant.pscWith Hex.Coverings.Poly.detSquare f.natDegree g.natDegree 0 f g)
-  let args := vs.filterMap (fun v => if 2 ≤ v.natDegree then some (v, v.derivative) else none) ++
-    vs.zipIdx.flatMap fun (v, i) => (vs.drop (i + 1)).map (v, ·)
   -- Stop at the first vanishing resultant.
   let nonzero (fg : DensePoly (Poly k) × DensePoly (Poly k)) : Option KPoly :=
     let r := res fg.1 fg.2
     if r.isEmpty then none else some r
-  (args.mapM nonzero).map fun rs => ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
+  ((mcArgs vs).mapM nonzero).map fun rs => ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
 
 /-- The projection of a cover's family under `op`, each member a product of path factors. -/
 def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod) : Bool :=
