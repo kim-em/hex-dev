@@ -149,6 +149,29 @@ A parametric coefficient `b(ȳ)*x + c` is not a pivot. It needs the case split
 `(b ≠ 0 ∧ φ[-c/b]) ∨ (b = 0 ∧ c = 0 ∧ ∃ x, φ)`, whose second disjunct still
 needs elimination at its own degree.
 
+### Equational constraints
+
+Without a Gauss pivot, a top-level equational conjunct can still restrict the
+elimination set (Weispfenning, AAECC 1997, the equational case of the
+quadratic elimination set). Take `p = 0` found as the pivots are, with `p` of
+degree at most two in `x` and some coefficient of `p` in `x` a nonzero integer
+constant. Then `p` vanishes identically at no value of the parameters, so
+every witness of `∃ x, φ` is one of the roots of `p`. The finite root points of
+`p` (`Kernel.rootPoints`: its quadratic roots and its linear root, each under
+its guard) are therefore an elimination set by themselves. No `−∞` or `+ ε`
+point is needed, and no other atom contributes boundaries. `Kernel.elimSet`
+takes the first such equation, and the full set `testPoints` when there is
+none. A parametric equation whose every coefficient may vanish needs the full
+set, since it holds for every `x` where they do.
+
+The proof reuses the completeness argument: a root of a polynomial that does
+not vanish identically is the value of one of its guarded root points
+(`root_point`), and substitution at a root point is exact
+(`substitute_eventually`). Every restricted point is a point of `testPoints`
+(`elimSet_sub`), so soundness and arity carry over (`elimSet_correct`). The
+other atoms must still be of degree at most two in `x`. The ranking's size
+bound counts the restricted set exactly (`Kernel.pointBound`).
+
 ## Substitution tables
 
 All displayed expressions below are abbreviations for integer-polynomial
@@ -238,8 +261,9 @@ The public reflection API `elim : QF (n+1) → Budget → ElimResult n` has
 constructors `success (ψ : QF n)` and `declined (reason : Reason)`. Reasons
 distinguish unsupported input from budget exhaustion; the caller retains
 the original input. It substitutes the root of a Gauss pivot when one
-applies; otherwise it validates degree, generates the entire guarded set, and
-substitutes one test point at a time (`Kernel.disjuncts`). It declines once
+applies; otherwise it validates degree, generates the elimination set (the
+roots of an equational constraint when one applies, else the entire guarded
+set), and substitutes one test point at a time (`Kernel.disjuncts`). It declines once
 the terms of the atoms substituted so far exceed the term budget, or the nodes
 of the disjuncts completed so far exceed the node budget, so a size decline
 stops near the budget, past it by at most one atom or one disjunct, rather than

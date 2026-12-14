@@ -17,9 +17,10 @@ jobs run in parallel, each under a wall-clock timeout. `--rerun` restricts a
 run to the instances a previous results file has not decided in the reified
 order.
 
-`e2e` runs the tactic itself, `virtual_subst` with its `rcf` hand-off, on
-every case, in the checkout `--tree`, with the setup `lake build
-HexVirtualSubstTests` writes there. A case is proved when its theorem
+`e2e` runs the tactic itself, `virtual_subst` with its `rcf` hand-off by
+default, on every case, in the checkout `--tree`, with the setup that building
+the tactic's test module writes there; `--tactic` runs `rcf`, `nra` or `cad`
+instead, and `--names` restricts the instances. A case is proved when its theorem
 elaborates and the kernel accepts it, false when the tactic reports a false
 closed verdict, and otherwise declined, or timed out with the instance.
 `compare` tallies e2e runs of several checkouts over the instances they share.
@@ -29,7 +30,7 @@ Usage:
       [--timeout 120] [--jobs 8] [--rerun previous.jsonl]
   virtual_subst_coverage.py summarize results.jsonl [--base full.jsonl]
   virtual_subst_coverage.py e2e --smtlib DIR --work DIR --tree DIR --out e2e.jsonl
-      [--timeout 600] [--jobs 6]
+      [--timeout 600] [--jobs 6] [--tactic virtual_subst] [--names FILE]
   virtual_subst_coverage.py compare NAME=e2e.jsonl ...
 """
 
@@ -195,26 +196,40 @@ def summarize(args):
         print(f'{n:4d}  {k}')
 
 
-E2E_SETUP = Path('.lake/build/ir/HexVirtualSubstTheory/Tests.setup.json')
-E2E_HEADER = 'import HexVirtualSubstTheory\nset_option maxHeartbeats 0\nopen Classical\n'
-FALSE = 'the closed computation is false'
+# Per tactic: the module imported, the built module whose setup supplies the
+# native code, and how the tactic's checked false verdicts read.
+E2E_TACTICS = {
+    'virtual_subst': ('HexVirtualSubstTheory', 'HexVirtualSubstTheory/Tests',
+                      ('the closed computation is false',)),
+    'rcf': ('HexRealTactic', 'HexRealTactic/Tests',
+            ('the goal is false', 'sentence is false', 'the closed computation is false')),
+    'nra': ('HexCoveringsTheory', 'HexCoveringsTheory/TacticTests', ('the goal is false',)),
+    'cad': ('HexCADTheory', 'HexCADTheory/TacticTests', ('the goal is false',)),
+}
 
 
-def e2e_one(rec, prop: Path | None, tree: Path, timeout: int):
+def e2e_setup(tactic: str) -> Path:
+    return Path('.lake/build/ir') / f'{E2E_TACTICS[tactic][1]}.setup.json'
+
+
+def e2e_one(rec, prop: Path | None, tree: Path, timeout: int, tactic: str = 'virtual_subst'):
     if rec.get('translation') != 'ok':
         return {**rec, 'cases_out': []}
     if prop is None:
         return {**rec, 'cases_out': [], 'folded_all': True}
     cases = [line for line in prop.read_text().splitlines() if line.strip()]
     src = prop.with_suffix('.e2e.lean')
-    first = E2E_HEADER.count('\n') + 1
+    module, _, false_verdicts = E2E_TACTICS[tactic]
+    header = f'import {module}\nset_option maxHeartbeats 0\nopen Classical\n'
+    first = header.count('\n') + 1
     # Case `i` is the theorem on line `first + 2 i`, followed by its marker.
-    src.write_text(E2E_HEADER + ''.join(
-        f'theorem case{i} : {c} := by virtual_subst\n#print "vs-case {i}"\n'
+    src.write_text(header + ''.join(
+        f'theorem case{i} : {c} := by {tactic}\n#print "vs-case {i}"\n'
         for i, c in enumerate(cases)))
     t0 = time.monotonic()
     stdout, stderr, timed_out = bounded(
-        ['lake', 'env', 'lean', '--setup', str(tree / E2E_SETUP), str(src)], timeout, cwd=tree)
+        ['lake', 'env', 'lean', '--setup', str(tree / e2e_setup(tactic)), str(src)], timeout,
+        cwd=tree)
     wall = time.monotonic() - t0
     # A case without a marker or an error was cut off by the timeout, or lost
     # to a crash of the run (`unfinished`).
@@ -231,7 +246,8 @@ def e2e_one(rec, prop: Path | None, tree: Path, timeout: int):
             msg = line.partition(': error: ')[2]
             i = (row - first) // 2
             if 0 <= i < len(cases) and i not in errors:
-                errors[i] = {'outcome': 'false' if FALSE in msg else 'declined',
+                false = any(v in msg for v in false_verdicts)
+                errors[i] = {'outcome': 'false' if false else 'declined',
                              'message': msg[:400]}
     for i in done:
         out[i] = {'outcome': 'proved'}
@@ -245,11 +261,15 @@ def e2e_one(rec, prop: Path | None, tree: Path, timeout: int):
 
 def e2e(args):
     tree = Path(args.tree).resolve()
-    if not (tree / E2E_SETUP).exists():
-        sys.exit(f'{tree / E2E_SETUP} is missing: run `lake build HexVirtualSubstTests` there')
+    setup = tree / e2e_setup(args.tactic)
+    if not setup.exists():
+        sys.exit(f'{setup} is missing: build `{E2E_TACTICS[args.tactic][1]}` there')
     jobs = instances(Path(args.smtlib), Path(args.work).resolve())
+    if args.names:
+        names = {line.strip() for line in open(args.names) if line.strip()}
+        jobs = [j for j in jobs if j[0]['name'] in names]
     with open(args.out, 'x') as f, cf.ThreadPoolExecutor(args.jobs) as pool:
-        for res in pool.map(lambda j: e2e_one(j[0], j[1], tree, args.timeout), jobs):
+        for res in pool.map(lambda j: e2e_one(j[0], j[1], tree, args.timeout, args.tactic), jobs):
             f.write(json.dumps(res) + '\n')
             f.flush()
 
@@ -317,6 +337,8 @@ def main():
     e.add_argument('--out', required=True)
     e.add_argument('--timeout', type=int, default=600)
     e.add_argument('--jobs', type=int, default=6)
+    e.add_argument('--tactic', choices=sorted(E2E_TACTICS), default='virtual_subst')
+    e.add_argument('--names', help='file of instance names to run (default: all)')
     c = sub.add_parser('compare')
     c.add_argument('runs', nargs='+', metavar='NAME=e2e.jsonl')
     s = sub.add_parser('summarize')

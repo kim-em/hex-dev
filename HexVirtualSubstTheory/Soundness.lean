@@ -9,6 +9,7 @@ module
 public import HexVirtualSubstTheory.Correct
 public import HexVirtualSubstTheory.Gauss
 public import HexVirtualSubstTheory.Order
+public import HexVirtualSubstTheory.Restricted
 public import HexRealFormulaTheory.Normalization
 
 @[expose] public section
@@ -113,7 +114,8 @@ theorem elimCore_eq {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) :
     φ.Valid (n + 1) ∧
       ((∃ fits, Gauss.eliminate? n budget.maxTerms fits (Formula.normalizeAtoms φ) = some ψ) ∨
-        (Bounded n (Formula.normalizeAtoms φ) ∧ ψ = eliminate n (Formula.normalizeAtoms φ))) := by
+        (Bounded n (Formula.normalizeAtoms φ) ∧
+          ψ = eliminateAt n (Kernel.elimSet n (Formula.normalizeAtoms φ)) (Formula.normalizeAtoms φ))) := by
   unfold Kernel.elimCore at h
   split at h
   · cases h
@@ -152,7 +154,7 @@ theorem elimCore_sound {n : Nat} {φ ψ : Formula} {budget : Budget} {neg : Bool
   · have hp' : Gauss.eliminate? (List.ofFn ρ).length budget.maxTerms fits
         (Formula.normalizeAtoms φ) = some ψ := by rw [hl]; exact hp
     exact (Gauss.eliminate?_correct _ hp').symm
-  · have := eliminate_correct (List.ofFn ρ) _ (by rw [hl]; exact hb)
+  · have := elimSet_correct (List.ofFn ρ) _ (by rw [hl]; exact hb)
     simp only [List.length_ofFn] at this
     exact this.symm
 

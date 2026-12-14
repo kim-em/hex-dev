@@ -180,10 +180,12 @@ theorem mem_boundaries_root (ρ : List ℝ) (φ : Formula) {p : ListPoly}
     (hr : t.point = .root r) (hg : holds ρ t.guard) : r.real ρ ∈ activeRoots ρ φ :=
   ⟨t, mem_testPoints.mpr (.inr ⟨⟨p, hp, ht⟩, guard_ne_ff hg⟩), r, hr, hg, rfl⟩
 
-/-- Every real root of a polynomial that does not vanish identically is an active root. -/
-theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ Formula.polys φ)
-    {x : ℝ} (hx : qeval ρ (quadratic ρ.length p) x = 0)
-    (hnz : ¬ ∀ y, qeval ρ (quadratic ρ.length p) y = 0) : x ∈ activeRoots ρ φ := by
+/-- Every real root of a polynomial that does not vanish identically is the value of
+one of its finite boundary roots whose guard holds. -/
+theorem root_point (ρ : List ℝ) (p : ListPoly) {x : ℝ}
+    (hx : qeval ρ (quadratic ρ.length p) x = 0)
+    (hnz : ¬ ∀ y, qeval ρ (quadratic ρ.length p) y = 0) :
+    ∃ t ∈ boundaries ρ.length p, ∃ r, t.point = .root r ∧ holds ρ t.guard ∧ r.real ρ = x := by
   set n := ρ.length
   set q := quadratic n p with hq
   have hqa : q.a = coeff n 2 p := rfl
@@ -209,8 +211,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
         simp only [Root.real, r, ev_neg, ev_nil, zero_mul, add_zero]
         field_simp
         linarith [show ev ρ q.b * x + ev ρ q.c = 0 by simpa [ha] using hx]
-      rw [← hreal]
-      exact mem_boundaries_root ρ φ hp ht rfl hg
+      exact ⟨_, ht, r, rfl, hg, hreal⟩
   · have hane : q.a.isEmpty = false := by
       cases h : q.a with
       | nil => simp [h] at ha
@@ -239,8 +240,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
         push_cast
         field_simp
         linarith
-      rw [← hreal]
-      exact mem_boundaries_root ρ φ hp ht rfl hg
+      exact ⟨_, ht, r, rfl, hg, hreal⟩
     · have hDe' : D.isEmpty = false := by simpa using hDe
       rcases abs_choice (2 * ev ρ q.a * x + ev ρ q.b) with hs | hs
       · let r : Root := ⟨neg q.b, const n 1, smul 2 q.a, D, [], p⟩
@@ -254,8 +254,7 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
           push_cast
           field_simp
           ring
-        rw [← hreal]
-        exact mem_boundaries_root ρ φ hp ht rfl hg
+        exact ⟨_, ht, r, rfl, hg, hreal⟩
       · let r : Root := ⟨neg q.b, const n (-1), smul 2 q.a, D, [], p⟩
         have ht : (⟨g, .root r⟩ : TestPoint) ∈ boundaries n p := by
           simp only [boundaries, ← hq, hane, Bool.false_eq_true, ↓reduceIte, List.mem_append]
@@ -267,8 +266,14 @@ theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ F
           push_cast
           field_simp
           ring
-        rw [← hreal]
-        exact mem_boundaries_root ρ φ hp ht rfl hg
+        exact ⟨_, ht, r, rfl, hg, hreal⟩
+
+/-- Every real root of a polynomial that does not vanish identically is an active root. -/
+theorem root_covered (ρ : List ℝ) (φ : Formula) {p : ListPoly} (hp : p ∈ Formula.polys φ)
+    {x : ℝ} (hx : qeval ρ (quadratic ρ.length p) x = 0)
+    (hnz : ¬ ∀ y, qeval ρ (quadratic ρ.length p) y = 0) : x ∈ activeRoots ρ φ := by
+  obtain ⟨t, ht, r, hr, hg, rfl⟩ := root_point ρ p hx hnz
+  exact mem_boundaries_root ρ φ hp ht hr hg
 
 theorem qeval_continuous (ρ : List ℝ) (q : Quadratic) : Continuous (qeval ρ q) := by
   unfold qeval; fun_prop

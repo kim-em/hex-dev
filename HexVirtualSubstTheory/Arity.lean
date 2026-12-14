@@ -297,7 +297,12 @@ theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget} {neg : Bool}
     obtain ⟨-, -, -, rfl⟩ := Gauss.linear?_spec hl
     exact valid_substFormula hv'
       (canon_coeff (lengths_of_mem_polys hv' (Gauss.mem_polys_of_mem_equations _ _ hpe)) 0) b
-  · exact valid_eliminate (valid_normalizeAtoms hv)
+  · have hv' := valid_normalizeAtoms hv
+    apply valid_mkOrList
+    intro f hf
+    obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hf
+    have h := canon_testPoints hv' (elimSet_sub ht)
+    exact valid_mkAnd h.1 (valid_substitute h.2 hv')
 
 /-- Eliminator output has the eliminated arity. -/
 theorem Kernel.elim_valid {φ ψ : Formula} {budget : Budget}
