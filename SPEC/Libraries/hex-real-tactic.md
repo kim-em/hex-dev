@@ -50,6 +50,8 @@ remain available as the entry points of their methods.
 - `(cells := n)` is the cells budget of the coverings search of `nra`,
   passed to the entry point `Hex.Coverings.Tactic.nra goal budget`. The
   default 2,000 is the coverings default.
+- `(purify := false)` turns off purification and the closed-goal rule
+  (§ Purification).
 - `[h₁, …]` are the hypotheses handed to `virtual_subst`, which uses only
   the hypotheses it is given. Without them it first receives the hypotheses
   that `nra` and `cad` use on their own: those of the local context that
@@ -129,6 +131,71 @@ virtual_subst: failed: <the method's error>
 nra: not allowed by `methods`
 cad: failed: <the method's error>
 ```
+
+## Purification
+
+When no method proves the goal, dispatch *purifies* it
+(`HexRealTactic/Purify.lean`) and tries `virtual_subst`, `nra` and `cad`
+again on the result. `(purify := false)` turns this off, together with the
+closed-goal rule below.
+
+Each real term outside the grammar of the shared reifier becomes a fresh real
+variable `ρᵢ`, with a hypothesis stating its defining constraint. Terms are
+replaced innermost first, with `MVarId.generalizeHyp`, in the target and in
+every propositional hypothesis, after unfolding local definitions in the
+target. A term is in the grammar when its head is a polynomial operation of
+the reifier and, for a division, the divisor is a closed term of the grammar
+with a nonzero rational value; `ℝ` is read up to reducible unfolding. Hints
+are first added as hypotheses, so they are purified too, and `virtual_subst`
+then receives them together with the constraints and the antecedents
+introduced below.
+
+| Term | Constraint on `t` |
+| --- | --- |
+| `a / b` | `(b ≠ 0 ∧ t * b = a) ∨ (b = 0 ∧ t = 0)`; `b ≠ 0 ∧ t * b = a` when `b ≠ 0` is proved |
+| `b⁻¹` | the same with `a = 1` |
+| `√e` | `0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0))`; `0 ≤ e ∧ 0 ≤ t ∧ t ^ 2 = e` when `0 ≤ e` is proved |
+| `\|e\|` | `(0 ≤ e ∧ t = e) ∨ (e < 0 ∧ t = -e)` |
+| `max a b`, `min a b` | `(b ≤ a ∧ t = a) ∨ (a < b ∧ t = b)`, `(a ≤ b ∧ t = a) ∨ (b < a ∧ t = b)` |
+| `x ^ y`, `y` a closed literal equal to a natural `k` | `t = x ^ k` |
+| `x ^ y` with real `y`, `x ^ n` with non-literal `n : ℕ` | `(x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t)` |
+| `↑n` for `n : ℕ` | `0 ≤ t` |
+| `Real.exp x` | `0 < t` |
+| `Real.pi` | `3.14 < t ∧ t < 3.15` when `Real.pi_gt_d2` is in the environment |
+| any other term, such as `f x`, `‖v‖`, `Real.log x`, `↑z` | none |
+
+The first six rows are *interpreted*: their constraint has exactly one
+solution, the term's value, including Lean's `a / 0 = 0`, `0⁻¹ = 0` and
+`√e = 0` for `e < 0`. The proved guard of a shortened constraint is part of
+the constraint, so it does not depend on a hypothesis a method might drop.
+The guard is found among the hypotheses and their conjuncts, or by
+`positivity`, or by `norm_num` when the term is closed. The other rows are
+*opaque*: a weakening.
+
+The leading block of `∀ x : ℝ` binders of the target, with the antecedents
+between them, is introduced first when the target has a term to purify, so
+that terms in those variables can be replaced. A term that depends on any
+other bound variable, under an `∃` or a nested quantifier, stays, and the
+methods refuse it as before.
+
+A proof of the purified goal proves the original goal by instantiating each
+`ρᵢ` with its term; the methods still close it only through their own
+certificates. A failure after purification never decides the original goal,
+since opaque terms are generalized and methods drop hypotheses. A false
+verdict there is reported as `could not decide`. The error gains the lines
+
+```
+purified: ρ₁ := 1 / x, ρ₂ := √(x + 1)
+virtual_subst after purification: failed: <the method's error>
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+```
+
+with `(opaque terms generalized)` after the first line when an opaque term
+was replaced.
+
+A goal without real variables, such as `√2 < 1.4143` or `3 < π`, is given
+to the univariate method as `∀ _x : ℝ, G`, which is equivalent, so that its
+coefficient handlers can decide it.
 
 ## Dispatch order
 
@@ -278,5 +345,9 @@ they import the adapter. The tests cover:
   ignored a hypothesis falling through, and the `virtual_subst` rerun
   without hypotheses;
 - the all-methods-failed and false-verdict errors;
+- purification: division, inverse, square root, absolute value, `max`,
+  `min`, literal real exponents, opaque terms and casts, nested terms,
+  the leading block, hints, and a true goal whose purified form is false;
+- closed goals under a dummy quantifier, in the conformance file;
 - the method tactics on their own;
 - the axioms of proved theorems.

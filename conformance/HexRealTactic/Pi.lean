@@ -31,19 +31,26 @@ example : ∀ x : ℝ, Real.pi * x ^ 2 - 2 * x + 1 > 0 := by rcf
 rcf: failed: rcf: real-coefficient statement is false
 virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
 nra: not applicable: the goal is not polynomial: it contains Real.pi
-cad: not applicable: the goal is not polynomial: it contains Real.pi -/
+cad: not applicable: the goal is not polynomial: it contains Real.pi
+purified: ρ₁ := Real.pi (opaque terms generalized)
+virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 2 > 0 := by rcf
 
 -- Beside a second atom the quadratic keeps direct bounds, which do not find the
--- square. The failed search is reported as this method's diagnostic.
+-- square; without purification the failed search is this method's diagnostic.
+-- Purification makes `π` a variable with `3.14 < ρ₁ < 3.15`, which proves it.
+example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf
+
 /-- error: rcf: no method proved the goal.
 rcf: failed: rcf: supplied bounds did not establish the goal
 virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
 nra: not applicable: the goal is not polynomial: it contains Real.pi
 cad: not applicable: the goal is not polynomial: it contains Real.pi -/
 #guard_msgs in
-example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf (purify := false)
 
 /-- info: 'Hex.RealTactic.Pi.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
