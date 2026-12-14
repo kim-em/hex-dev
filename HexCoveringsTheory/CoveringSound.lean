@@ -138,6 +138,136 @@ theorem pairOK_pair (hgood : PathGood path k) {req : List Cert.Prod}
 
 end Pairs
 
+section Chain
+
+variable {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+
+/-- A point of a covering of coordinate `k`: its counts are correct at `y ∈ ℝ^(k+1)`, which lies
+over the path. -/
+def PtOK (path : Cert.Path) (k : ℕ) (cs : Cert.Counts) (y : List ℝ) : Prop :=
+  Sees cs y ∧ y.length = k + 1 ∧ InPath path y
+
+theorem PtOK.mem (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ} (h : PtOK path k cs y) :
+    bx k y ∈ pathSet path k :=
+  bx_mem hk (by have := h.2.1; omega) h.2.2
+
+theorem PtOK.count (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ} (h : PtOK path k cs y)
+    {q : ℕ} {f : KPoly} (hf : fam[q]? = some f) {c : Count} (hc : Cert.lookup cs (k + 1) f = some c) :
+    CountOK c (onBase fam (pathSet path k) q ⟨bx k y, h.mem hk⟩) (y.getD k 0) := by
+  have := h.1.countOf (j := k + 1) (fam := fam) (k := q) (c := c) (by simp [Cert.countOf, hf, hc])
+  simp only [Nat.add_sub_cancel] at this
+  rwa [famFibre_take (by have := h.2.1; omega) (h.mem hk)] at this
+
+theorem PtOK.isRootOf (hk : path.length = k) {cs : Cert.Counts} {y : List ℝ}
+    (h : PtOK path k cs y) {d a : ℕ} (hc : Cert.isRootOf cs (k + 1) fam d a = true) :
+    IsIndexedRoot (onBase fam (pathSet path k) d ⟨bx k y, h.mem hk⟩) a (y.getD k 0) := by
+  have := h.1.isRootOf hc
+  simp only [Nat.add_sub_cancel] at this
+  rwa [famFibre_take (by have := h.2.1; omega) (h.mem hk)] at this
+
+theorem ptOK_of_counts {p : Cert.Point} {cs : Cert.Counts} (hpc : p.counts = some cs)
+    (hlen : p.sample.coords.length = k + 1) (hmp : Cert.memPath cs path = true) :
+    ∃ y, PtOK path k cs y := by
+  obtain ⟨I, θ, -, -, -, hs⟩ := Point.counts_sound hpc
+  exact ⟨_, hs, by simp [samplePoint, hlen], hs.memPath hmp⟩
+
+/-- The chain points of a checked covering lie over the path at roots of their defining
+polynomials. -/
+theorem boundOK_of_check {chain : List Covering.Bound} {pts : List (Covering.Bound × Cert.Counts)}
+    (hmapM : chain.mapM (fun b ↦ b.point.counts.map (b, ·)) = some pts)
+    (hptsc : pts.all (fun (b, cs) ↦ b.point.sample.coords.length == k + 1 &&
+      Cert.memPath cs path && Cert.isRootOf cs (k + 1) fam b.member b.index) = true) :
+    ∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧ Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true := by
+  intro p hp
+  obtain ⟨b, -, hbp⟩ := mem_of_mapM hmapM p hp
+  simp only [Option.map_eq_some_iff] at hbp
+  obtain ⟨cs, hcs, rfl⟩ := hbp
+  have hc := List.all_eq_true.1 hptsc _ hp
+  simp only [Bool.and_eq_true, beq_iff_eq] at hc
+  obtain ⟨⟨hlen, hmp⟩, hroot⟩ := hc
+  obtain ⟨y, hy⟩ := ptOK_of_counts hcs hlen hmp
+  exact ⟨y, hy, hroot⟩
+
+end Chain
+
+theorem exists_of_isRootOf {cs : Cert.Counts} {j : ℕ} {d a : ℕ}
+    (h : Cert.isRootOf cs j fam d a = true) : ∃ f, fam[d]? = some f := by
+  simp only [Cert.isRootOf, Cert.countOf] at h
+  cases hd : fam[d]? with
+  | none => simp [hd] at h
+  | some f => exact ⟨f, rfl⟩
+
+section Order
+
+variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} (hgood : PathGood path k)
+  (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {pts : List (Covering.Bound × Cert.Counts)}
+  {children : List Node} {req : List Cert.Prod}
+  (hreq : ReqOK path k fam (required k fam pts children) req)
+  (hpts : ∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
+    Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true)
+  [Nonempty (pathSet path k)]
+include hgood harity hreq hpts
+
+/-- The defining polynomial of a chain point gives a continuous bound function over the base. -/
+theorem chain_bound {i : ℕ} (hi : i < pts.length) :
+    Continuous (bound fam (pathSet path k) pts[i].1.member pts[i].1.index) ∧
+      ∀ x, IsIndexedRoot (onBase fam (pathSet path k) pts[i].1.member x) pts[i].1.index
+        (bound fam (pathSet path k) pts[i].1.member pts[i].1.index x) := by
+  obtain ⟨y, hy, hroot⟩ := hpts _ (List.getElem_mem hi)
+  obtain ⟨f, hf⟩ := exists_of_isRootOf hroot
+  have hP := pairOK_self hgood hreq (mem_required_def hi) hf
+  obtain ⟨hc, hr, -⟩ := hP.bound_spec hgood.conn harity (hy.isRootOf hgood.length hroot)
+  exact ⟨hc, hr⟩
+
+/-- Consecutive chain points are ordered over the whole base. -/
+theorem chain_lt_succ {i : ℕ} (hi : i + 1 < pts.length)
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true) (x : pathSet path k) :
+    bound fam (pathSet path k) pts[i].1.member pts[i].1.index x <
+      bound fam (pathSet path k) pts[i + 1].1.member pts[i + 1].1.index x := by
+  have hi' : i < pts.length := by omega
+  obtain ⟨y, hy, hroot⟩ := hpts _ (List.getElem_mem hi')
+  obtain ⟨y', hy', hroot'⟩ := hpts _ (List.getElem_mem hi)
+  obtain ⟨f, hf⟩ := exists_of_isRootOf hroot
+  obtain ⟨g, hg⟩ := exists_of_isRootOf hroot'
+  have hmem : (pts[i], pts[i + 1]) ∈ pts.zip (pts.drop 1) := by
+    rw [List.mem_iff_getElem?]
+    exact ⟨i, by simp [List.getElem?_zip_eq_some, List.getElem?_eq_getElem hi',
+      List.getElem?_eq_getElem hi]⟩
+  have hab := List.all_eq_true.1 hlo _ hmem
+  simp only at hab
+  obtain ⟨s, hs, hlt⟩ := hy'.1.aboveLo (j := k + 1) (fam := fam) hab
+  simp only [Nat.add_sub_cancel] at hs hlt
+  rw [famFibre_take (by have := hy'.2.1; omega) (hy'.mem hgood.length)] at hs
+  have hr := hy.isRootOf hgood.length hroot
+  have hr' := hy'.isRootOf hgood.length hroot'
+  have hP : PairOK k fam (pathSet path k) pts[i].1.member pts[i + 1].1.member := by
+    by_cases he : pts[i].1.member = pts[i + 1].1.member
+    · rw [← he]
+      exact pairOK_self hgood hreq (mem_required_def hi') hf
+    · exact pairOK_pair hgood hreq (mem_required_chained hi he) (mem_required_def hi')
+        (mem_required_def hi) hf hg
+  refine hP.bound_lt hgood.conn harity hr hr' (x' := ⟨bx k y', hy'.mem hgood.length⟩) ?_ x
+  rw [bound_eq hs, bound_eq hr']
+  exact hlt
+
+/-- The chain points are ordered over the whole base. -/
+theorem chain_lt
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {i j : ℕ} (hij : i < j) (hj : j < pts.length) (x : pathSet path k) :
+    bound fam (pathSet path k) (pts[i]'(by omega)).1.member (pts[i]'(by omega)).1.index x <
+      bound fam (pathSet path k) pts[j].1.member pts[j].1.index x := by
+  induction j with
+  | zero => omega
+  | succ j ih =>
+    have hs := chain_lt_succ hgood harity hreq hpts hj hlo x
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hij with h | rfl
+    · exact (ih h (by omega)).trans hs
+    · exact hs
+
+end Order
+
 end Covering
 
 end HexCoveringsTheory
