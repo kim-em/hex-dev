@@ -449,6 +449,58 @@ theorem count_chain {i : ℕ} (hi : i < pts.length) {y : List ℝ} (hy : PtOK pa
   rw [chainBound_eq hi, bound_eq (hy.isRootOf hgood.length hroot)]
   exact hy.count hgood.length hf hc
 
+/-- A resolved sector is the region between the bound functions of its chain points. -/
+theorem sector_set {lo hi : Option ℕ} {LO HI : Option (ℕ × ℕ)}
+    (hLO : lo.mapM (boundAt pts) = some LO) (hHI : hi.mapM (boundAt pts) = some HI) :
+    (Cert.Cell.sector LO HI).toCell.set (onBase fam (pathSet path k)) =
+      {z | (∀ r ∈ lo.map (chainBound fam (pathSet path k) pts), r z.1 < z.2) ∧
+        ∀ r ∈ hi.map (chainBound fam (pathSet path k) pts), z.2 < r z.1} := by
+  ext z
+  simp only [Cert.Cell.toCell, Cell.mem_set_sector, mem_ofPred_eq, Option.forall_mem_map]
+  rw [below_boundAt hgood harity hreq hpts hLO, above_boundAt hgood harity hreq hpts hHI]
+
+/-- A resolved section is the graph of the bound function of its chain point. -/
+theorem section_set {i : ℕ} (hi : i < pts.length) :
+    (Cert.Cell.root pts[i].1.member pts[i].1.index).toCell.set (onBase fam (pathSet path k)) =
+      range fun x ↦ (x, chainBound fam (pathSet path k) pts i x) := by
+  have hr := (chain_bound hgood harity hreq hpts hi).2
+  ext z
+  simp only [Cert.Cell.toCell, Cell.mem_set_root, mem_range, chainBound_eq hi]
+  constructor
+  · intro h
+    exact ⟨z.1, Prod.ext rfl (bound_eq h)⟩
+  · rintro ⟨x, rfl⟩
+    exact hr x
+
+/-- **Connected children.** A resolved child cell is preconnected. -/
+theorem child_conn {chain : List Covering.Bound} (hch : pts.map Prod.fst = chain)
+    (hlo : (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
+      Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true)
+    {cell : Covering.Cell} {rc : Cert.Cell} (hres : cell.resolve chain = some rc) :
+    IsPreconnected (rc.toCell.set (onBase fam (pathSet path k))) := by
+  have := isPreconnected_iff_preconnectedSpace.1 hgood.conn
+  rcases cell with i | ⟨lo, hi⟩
+  · obtain ⟨hi, rfl⟩ := resolve_section hch hres
+    rw [section_set hgood harity hreq hpts hi, chainBound_eq hi]
+    exact isPreconnected_range (by
+      have := (chain_bound hgood harity hreq hpts hi).1
+      fun_prop)
+  · obtain ⟨hlo', hhi', hord, LO, HI, hLO, hHI, rfl⟩ := resolve_sector hch hres
+    rw [sector_set hgood harity hreq hpts hLO hHI]
+    refine isPreconnected_sector ?_ ?_ ?_
+    · simp only [Option.forall_mem_map]
+      intro l hl
+      rw [chainBound_eq (hlo' l hl)]
+      exact (chain_bound hgood harity hreq hpts _).1
+    · simp only [Option.forall_mem_map]
+      intro j hj
+      rw [chainBound_eq (hhi' j hj)]
+      exact (chain_bound hgood harity hreq hpts _).1
+    · simp only [Option.forall_mem_map]
+      intro l hl j hj x
+      rw [chainBound_eq (hlo' l hl), chainBound_eq (hhi' j hj)]
+      exact chain_lt hgood harity hreq hpts hlo (hord l hl j hj) (hhi' j hj) x
+
 end Child
 
 end Covering

@@ -50,7 +50,7 @@ noncomputable def bound (fam : List KPoly) (S : Set (Fin k → ℝ)) (d a : ℕ)
 theorem bound_eq {d a : ℕ} {x : S} {t : ℝ} (h : IsIndexedRoot (onBase fam S d x) a t) :
     bound fam S d a x = t := by
   have he : ∃ t, IsIndexedRoot (onBase fam S d x) a t := ⟨t, h⟩
-  rw [bound, dif_pos he]
+  rw [bound, dite_eq_left_of_eq_true (eq_true he)]
   exact he.choose_spec.unique h
 
 section Pair
