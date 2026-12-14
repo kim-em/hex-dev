@@ -281,9 +281,11 @@ private def image₂ : ZPoly := DensePoly.ofList [5, 3]
   | none => false
 
 #guard nonDivisors 6 [12] |>.isNone
-#guard distribute? 0 Mono.lex atFive
-  (⟨2, [⟨innerY + 1, 2⟩]⟩ : Decomp 1 Mono.lex)
-  [DensePoly.ofList [1, 9]] 8 |>.isNone
+/- `(yx + 2)(x + 1)` at `y = 4` has image `2·(2x + 1)(x + 1)`; the image
+   content `2` strips `Ω(4) = 4` to `1`, so the separation rejects the point. -/
+#guard distribute? 0 Mono.lex (fun _ => 4)
+  (⟨1, [⟨innerY, 1⟩]⟩ : Decomp 1 Mono.lex)
+  [DensePoly.ofList [1, 2], DensePoly.ofList [1, 1]] 2 |>.isNone
 #guard distribute? 0 Mono.lex atFive constantLeading [] 1 |>.isNone
 
 private def acceptedProbe : Probe 1 Mono.lex Mono.lex :=

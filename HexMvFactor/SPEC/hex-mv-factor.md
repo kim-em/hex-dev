@@ -828,21 +828,51 @@ Wang's assignment then works entirely in the integers, in two stages:
 first which `Ω_m` go where, then how much of `c` goes with them.
 
 **Stage one: the polynomial parts, by division by the evaluated
-factor.** Set `d_m = Ω_m(a)`. The assignment is unambiguous exactly
-when the `d_m` can be separated from each other and from `scalar`, and
-the test for that needs no prime factorization: strip
-`g = gcd(d_m, previous)` repeatedly from `d_m` while `g ≠ 1`, and
-require what is left to be more than `1`. That is Wang's non-divisor
+factor.** Set `d_m = Ω_m(a)`. The assignment is unambiguous when the
+`d_m` can be separated from each other and from `c · scalar` (a
+sufficient condition, not a necessary one), and the test for that needs
+no prime factorization: strip
+`g = gcd(d_m, previous)` repeatedly from `d_m` while `g ≠ 1`, starting
+from `previous = c · scalar`, and require what is left to be more than
+`1`. That is Wang's non-divisor
 condition, and it is the gcd loop
 `dmp_zz_wang_non_divisors` implements. When it fails, the point is
 rejected with `.leadingSplit` and the search moves on, which is one of
 the responses hex-mv-hensel names under "Leading coefficients" and
 costs one point rather than a search over distributions.
 
-With the condition in force, the exponent of `Ω_m` in `L_j` is the
-number of times `d_m` divides `lc h_j · c`, computed by repeated exact
-division, and the assignment is rejected unless those exponents sum
-over `j` to `b_m`.
+With the condition in force, the exponents for `L_j` come from Wang's
+running division: start from `lc h_j · scalar`, take the `Ω_m` last
+first, divide the running quotient by `d_m` as often as it divides (at
+most `b_m` times) and carry the quotient on. The exponent of `Ω_m` in
+`L_j` is that number of divisions, and the assignment is rejected unless
+those exponents sum over `j` to `b_m`. Carrying the quotient matters:
+for `(y(y+4)·x + 2)((y+15)·x + 1)` at `y = 6`, with the `Ω_m` in the
+order `y, y+4, y+15`, the image is `2·(30x + 1)(21x + 1)`, and
+`d = 6` divides `2 · 21`; taking `21` out first leaves `2`, so `y` is
+assigned only to the first factor.
+
+**Count against the image content, not `c`.** When each true factor
+specializes to one of the `h_j`, the evaluated true factor `F_j(a)` is
+`cont(F_j(a)) · h_j`, and `scalar` is the product of those contents with
+the integer content of `s`, so `lc h_j · scalar` is a multiple of
+`L_j(a)`. `lc h_j · c` need not be: when `scalar` shares a
+prime with some `d_m`, that prime has left `lc h_j` for the content and
+the count misses it, and this can hold at every admissible point. In a
+product with main variable `x` and the factor
+
+```text
+F₂ = x² · w(uv - t) - x · zv(uv - t) + zvts(v - 1)
+```
+
+`F₂(a)` has even content whenever `u, v, t` are odd, and then so is the
+value of the leading-coefficient factor `uv - t`. On such a product
+a count against `c` rejected every point the default search tried. SymPy's
+`dmp_zz_wang_non_divisors` and `dmp_zz_wang_lead_coeffs` use the image
+content in the same two places. Separation from `c · scalar` is
+stricter than separation from `c` alone, and is a sufficient condition
+for the running division to be unambiguous, so it can reject a point
+the weaker test would have accepted; the response is another point.
 
 **Divide by the value, not by a prime.** Counting instead the
 multiplicity of some prime `q_m ∣ d_m` in `lc h_j` is wrong whenever
@@ -890,8 +920,8 @@ assignment is the truth.
 
 **The residual placement can be genuinely ambiguous, and the recovery
 is the ordinary one.** The `need_j` are forced but the residual is not.
-With `Λ = 8` and `lc h_1 = lc h_2 = 2` the `need_j` are both `1` and
-the residual is `8`, so `(2, 4)` and `(4, 2)` both satisfy every
+With `Λ = 8` and `lc h_1 = lc h_2 = 2` the `need_j` are both `2` and
+the residual is `2`, so `(4, 2)` and `(2, 4)` both satisfy every
 constraint above and at most one matches the truth. Putting the
 residual on `L_1` is a deterministic choice, not a derivation; a wrong
 choice shows up as a `.reconstruct` failure, and the response is the
