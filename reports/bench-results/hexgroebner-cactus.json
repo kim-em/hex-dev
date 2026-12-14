@@ -243,15 +243,17 @@
     },
     {
       "campaign": "msolve",
-      "harness": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "harness": "1bafb1e016aa5d90898ec605bd288a4348cd9f37",
+      "note": "Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11163, #11233 and #11250.",
       "commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "pr": 11250,
       "pr_commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "subject": "perf(groebner): pipelined prefetch and word arithmetic in native product interning (Part of #10987) (#11250)",
       "date": "2026-12-13",
       "order": 5513,
-      "capsule": "raw/f4-cactus-314ef1b4d-61ef3b31f508.tar.xz",
-      "capsule_sha256": "674883bb7f91d7816d26309bc477d0c6c4b180ebcc052c632f6fe966ad568a8d"
+      "previous_order": 5512,
+      "capsule": "raw/f4-cactus-314ef1b4d-07bfa270deba.tar.xz",
+      "capsule_sha256": "821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62"
     },
     {
       "campaign": "msolve",
