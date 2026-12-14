@@ -621,7 +621,7 @@ inherited provider values, both packing/sign/inverse inventories, every
 original guard and the computed native product.
 
 The ordinary-import consumer
-[`GuardJointUse.coordinates`](https://github.com/kim-em/hex-dev/blob/main/experiments/KernelReplay/GuardJointUse.lean)
+[`GuardJointUse.coordinates`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/GuardJointUse.lean)
 extracts those witnesses and proves both original defining-polynomial equations
 and the native square equation at them. See that checked consumer and its
 [joint realization record](https://github.com/kim-em/hex-dev/blob/main/reports/real-closure-joint-replay.md)

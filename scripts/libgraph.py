@@ -30,7 +30,6 @@ BUILD_ONLY_LIBS = {
     "HexRealClosureTests",
     "HexRealClosureConformanceSupport",
     "HexRealClosureTheoryTests",
-    "KernelReplayExperiment",  # Kernel replay experiment; not a released library.
     "HexGraphIsoProofProbe",
     "HexGraphIsoSparseProofProbe",
     "HexGraphIsoTheoryProofProbe",

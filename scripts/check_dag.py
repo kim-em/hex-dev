@@ -79,15 +79,7 @@ SEALED_IMPORT_ALL_ALLOWLIST: dict[str, frozenset[Path]] = {
         Path("HexGroebnerTheory/Refines/Driver/Route.lean")}),
     "HexIntFactor.EcmStage2": frozenset({
         Path("bench/HexPrimality/EcmDiagnostics/EcmPreparation.lean")}),
-    # Ordinary-kernel replay of the actual validated native context needs the
-    # opaque preparation body. This fixture does not construct unchecked domains.
-    "HexSturm.Basic": frozenset({
-        Path("experiments/KernelReplay/NativeAssemblyStaged.lean"),
-        Path("experiments/KernelReplay/FrameDataProbe.lean"),
-        Path("experiments/KernelReplay/FrameJoint.lean"),
-        Path("experiments/KernelReplay/FrameOwners.lean"),
-        Path("experiments/KernelReplay/FrameOperand.lean"),
-        Path("experiments/KernelReplay/FrameFrontier.lean")}),
+    "HexSturm.Basic": frozenset(),
     # The model equation supports consumers without exposing the implementation.
     "HexRealClosureTheory.NumberFieldTower": frozenset(),
     "HexInterval.Executable": frozenset(),

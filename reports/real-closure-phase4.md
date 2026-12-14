@@ -511,7 +511,7 @@ profiled.
 Replay through `rational_root%` was measured separately, in fresh
 `lake env lean` processes elaborating it. Each process rebuilds the selected
 root 1 of `∏_{i ≤ n} (X - i)` on `(1/2, 3/2)`. This module is not a bench
-target and imports the Mathlib-based `KernelReplay.RationalRoot` experiment.
+target and imports the Mathlib-based [`KernelReplay.RationalRoot`](../conformance/KernelReplay/RationalRoot.lean) experiment.
 The generated modules are retained as `kernel/Replay*.lean.txt`, so the
 repository's Lean checks do not treat them as sources.
 
