@@ -1,0 +1,322 @@
+{
+ "description": "rcf front-end on SMT-LIB QF_NRA instances flagged by the virtual_subst sweep: the four hycomp/simple_ballistics_reach.01 instances plain nra proves, and kissing_2_4. One lean process per tree, cases sequential, pinned with taskset to one CPU chosen by scripts/bench/idle_core.py. Times are the per-attempt rcf.dispatch traces.",
+ "runs": [
+  {
+   "tree": "rcf-frontend 9f359d592 merged with #11302 (reflect-dag-walks ccd75f6d6)",
+   "wall_s": 5441,
+   "peak_rss_kb": 94014884,
+   "cases": [
+    {
+     "call": "seq_lazy_linear_enc_lemmas_global_0 case0",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 1749.9,
+       "message": "virtual_subst: degreeExceeded: `x4` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 4 has degree 4, above th"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 3156.5
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_linear_enc_lemmas_global_0 case1",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 4197.5,
+       "message": "virtual_subst: degreeExceeded: `x4` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 4 has degree 4, above th"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 2795.6
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_linear_enc_lemmas_global_0 case2",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 3457.1,
+       "message": "virtual_subst: degreeExceeded: `x4` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 4 has degree 4, above th"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 2819.6
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_lemmas_global_0 case0",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 1643168.3,
+       "message": "virtual_subst: nodeBudget: eliminated formula exceeds maxNodes = 1000000; residual prefix `∀ ∀ ∀ ∀ ∀`. The nested route also declined: nodeBudget: eliminated formula exceeds maxNodes = 1000000. The rc"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 15692.2
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_lemmas_global_0 case1",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 1504887.4,
+       "message": "virtual_subst: nodeBudget: eliminated formula exceeds maxNodes = 1000000; residual prefix `∀ ∀ ∀ ∀ ∀`. The nested route also declined: nodeBudget: eliminated formula exceeds maxNodes = 1000000. The rc"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 11501.9
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_lemmas_global_0 case2",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 1729643.8,
+       "message": "virtual_subst: nodeBudget: eliminated formula exceeds maxNodes = 1000000; residual prefix `∀ ∀ ∀ ∀ ∀`. The nested route also declined: nodeBudget: eliminated formula exceeds maxNodes = 1000000. The rc"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 18413.6
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_linear_enc_global_2 case0",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 24579.2,
+       "message": "virtual_subst: degreeExceeded: `x16` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 20482.7
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_linear_enc_global_2 case1",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 39685.3,
+       "message": "virtual_subst: degreeExceeded: `x16` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 44449.9
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_linear_enc_global_2 case2",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 34744.0,
+       "message": "virtual_subst: degreeExceeded: `x16` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 39206.7
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_global_2 case0",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 33378.3,
+       "message": "virtual_subst: degreeExceeded: `x16` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 29601.6
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_global_2 case1",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 22292.7,
+       "message": "virtual_subst: degreeExceeded: `x16` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 28426.5
+      }
+     ]
+    },
+    {
+     "call": "seq_lazy_global_2 case2",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 28550.9,
+       "message": "virtual_subst: degreeExceeded: `x16` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth"
+      },
+      {
+       "method": "nra",
+       "result": "proved",
+       "ms": 31108.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tree": "the above merged with #11306 (virtual-subst-reorder 246ceb3da)",
+   "wall_s": 266,
+   "peak_rss_kb": 5666752,
+   "cases": [
+    {
+     "call": "lemmas0 case0",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "proved",
+       "ms": 17782.4
+      }
+     ]
+    },
+    {
+     "call": "lemmas0 case1",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "proved",
+       "ms": 18109.8
+      }
+     ]
+    },
+    {
+     "call": "lemmas0 case2",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "proved",
+       "ms": 19068.8
+      }
+     ]
+    },
+    {
+     "call": "kissing_2_4",
+     "attempts": [
+      {
+       "method": "rcf",
+       "result": "not applicable"
+      },
+      {
+       "method": "virtual_subst",
+       "result": "failed",
+       "ms": 10173.5,
+       "message": "virtual_subst: degreeExceeded: `x5` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀ ∀ ∀ ∀ ∀ ∀`. The nested route also declined: termBudget: the eliminated formula built so far exceeds "
+      },
+      {
+       "method": "nra",
+       "result": "failed",
+       "ms": 12591.4,
+       "message": "nra: the goal is false; the search found a counterexample"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

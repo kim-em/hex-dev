@@ -181,6 +181,38 @@ How the measurements set the order:
   `n6`, the one block goal only these two prove, it takes 2.0 s against
   3.3 s. It is slower on `q1` (9%) and `n3` (19%).
 
+Every method runs on the original goal: a failed attempt restores the saved
+state, so when `virtual_subst` eliminates some quantifiers and then declines,
+the residual formula is not handed to `nra` or `cad`. A hand-off was tried on
+the SMT-LIB instances of the coverings sweep that `virtual_subst` does not
+decide; `nra` and `cad` decided the residual on only one of them.
+
+On larger SMT-LIB goals, the time `virtual_subst` takes before `nra` runs
+matters. `reports/data/hex-real-tactic-sweep.json` has the `rcf.dispatch`
+trace times on two trees:
+
+- The tree with DAG-aware coverings reflection (#11302) ran all twelve cases
+  of the four `hycomp/simple_ballistics_reach.01` instances that plain `nra`
+  proves. The
+  cases are the goals the SMT-LIB translation produces by splitting Boolean
+  variables, three per instance. Dispatch proves every one through `nra`,
+  under the dispatch determinant size 6 of § Bounding `nra`; the `nra`
+  attempt takes 2.8 to 44 s. Before it, `virtual_subst` declines in 1.7 to
+  40 s on nine cases, but on the three cases of `seq_lazy_lemmas_global_0`
+  it runs 25 to 29 minutes first.
+- The tree that adds ranked `virtual_subst` elimination with early size
+  checks (#11306) ran the three `seq_lazy_lemmas_global_0` cases and
+  `kissing_2_4`.
+  `virtual_subst` proves the three cases in about 18 s each. On
+  `kissing_2_4` it declines after 10 s and `nra` refutes the goal in 12.6 s;
+  without #11306, the front-end timed out at 900 s on this goal in the
+  end-to-end run of the `virtual_subst` coverage sweep, still inside
+  `virtual_subst`.
+
+Dispatch keeps its fixed method order for these goals. The slow declines are
+a cost of `virtual_subst` that #11306 removes, and running `nra` first on
+large goals was not measured.
+
 ## Bounding `nra`
 
 At the coverings default budget, a failed `nra` attempt can cost more than
