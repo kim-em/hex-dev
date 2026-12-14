@@ -115,6 +115,8 @@ public import HexGroebnerTheory.Refines.Final.Basis
 public import HexGroebnerTheory.Refines.Final
 public import HexGroebnerTheory.Refines.Driver.Trace
 public import HexGroebnerTheory.Refines.Driver.Labelled
+public import HexGroebnerTheory.Refines.Driver.Input
+public import HexGroebnerTheory.Refines.Driver.Route
 public import HexGroebnerTheory.Refines.Settle.Measure
 public import HexGroebnerTheory.Refines.Settle.Growth
 public import HexGroebnerTheory.Refines.Settle.Progress

@@ -192,10 +192,67 @@ theorem initial_valid (statistics : Statistics) :
       Support.SupportValid ({ table := { arity := context.variables }, statistics } : Workspace).support :=
   ⟨TableValid.empty _, Support.valid_empty⟩
 
+/-- **Start from an autoreduced basis.** From a valid arena and support
+scratch and a basis spanning `Ideal.span F`, a successful `F4.restart` (that is,
+`F4.start`) returns either a `.pairs` checkpoint satisfying the driver invariant
+or the unit exit, with an empty reducer cache. -/
+theorem restart_spec {limits : Limits} {F : List (Poly context)} {basis : Array BasisElement}
+    {s s' : Workspace} {cp : F4.Checkpoint}
+    (hT : TableValid s.table context.variables) (hS : Support.SupportValid s.support)
+    (hB : Basis context s.table basis)
+    (hI : Ideal.span {x | x ∈ denotes context s.table basis} = Ideal.span {f | f ∈ F})
+    (h : (F4.restart context limits basis).run s = (.ok cp, s')) :
+    cp.cache = .empty ∧
+      ((cp.phase = .pairs ∧ Inv context F s' cp) ∨
+        (cp.phase = .complete ∧ Unit context F s' cp.basis)) := by
+  refine Holds.ok (E := fun _ _ => True) (Q := fun cp s' => cp.cache = .empty ∧
+      ((cp.phase = .pairs ∧ Inv context F s' cp) ∨
+        (cp.phase = .complete ∧ Unit context F s' cp.basis))) ?_ h
+  have hA := hT.arity
+  unfold F4.restart F4.start
+  rw [holds_bind]
+  refine holds_mono (unit_spec (limits := limits) (basis := basis) (s := s)) ?_ (fun _ _ _ => trivial)
+  rintro r s₂ ⟨hf₂, hr⟩
+  cases r with
+  | some g =>
+    obtain ⟨hg, hg0, hdeg⟩ := hr g rfl
+    simp only []
+    split
+    · rw [holds_bind, Solve.holds_throw]; trivial
+    · refine ⟨rfl, .inr ⟨rfl, ?_⟩⟩
+      have hc := hB.canonical g hg
+      have h1 := one_of_unit hT.coherent hc hg0 (hB.monic g hg) hdeg
+      refine ⟨g, rfl, hf₂.1 ▸ hT, hf₂.2 ▸ hS, hf₂.1 ▸ hc, hg0, hf₂.1 ▸ h1, ?_⟩
+      rw [← hI, ← h1]
+      exact Ideal.subset_span (List.mem_map_of_mem (f := fun x : BasisElement =>
+        denotePoly context s.table x.polynomial) (Array.mem_toList_iff.mpr hg))
+  | none =>
+    simp only []
+    rw [holds_bind]
+    rcases hi : (F4.install context limits basis {} 0).run s₂ with ⟨_ | Q, s₃⟩
+    · trivial
+    have hT₂ : s₂.table = s.table := hf₂.1
+    have hc := install_spec (s := s₂) hT hB (Nat.zero_le _) ⟨hT₂ ▸ hT, hT₂ ▸ Extends.refl _, rfl,
+      ⟨fun _ _ => 0, Coverage.inv_empty _ _ _⟩, by simp [PairHeap.toMultiset], by simp⟩ hi
+    refine ⟨rfl, .inl ⟨rfl, ?_⟩⟩
+    obtain ⟨lev', hcov'⟩ := hc.queue
+    have hx := hc.extend
+    have hlm : ∀ i < basis.size, lm context s₃.table basis i = lm context s.table basis i :=
+      fun i hi => lm_extend hB hA hx hi
+    refine ⟨hc.table, hc.support ▸ hf₂.2 ▸ hS, Cache.Valid.empty _ _, hB.extend hA hx,
+      fun p hp => ?_, ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩⟩
+    · obtain ⟨hl, hr⟩ := hcov'.heap p hp
+      obtain ⟨h1, h2⟩ := hc.lcm p hp
+      exact ⟨h1, by rw [hlm _ (by omega), hlm _ hr]; exact h2⟩
+    · simp only []
+      rw [denotes_extend hA hx hB.canonical, hI]
+    · obtain ⟨h1, h2⟩ := hcov'.resolved k hk
+      exact Resolved.extend hA hx hB.canonical (Nat.lt_trans h1 h2) h2 (hc.resolved k hk)
+
 /-- **Input normalization.** From valid raw generators and a workspace with a
 valid arena and support scratch, a successful `F4.inputBasis` returns either a
 `.pairs` checkpoint satisfying the driver invariant or the unit exit, with an
-empty reducer cache. -/
+empty reducer cache: `reduceInput_spec`, then `restart_spec`. -/
 private theorem input_spec {limits : Limits} {generators : Array RawPolynomial} {s s' : Workspace}
     {cp : F4.Checkpoint} (hraw : ∀ r ∈ generators, RawValid context r)
     (hT : TableValid s.table context.variables) (hS : Support.SupportValid s.support)
@@ -212,46 +269,7 @@ private theorem input_spec {limits : Limits} {generators : Array RawPolynomial} 
   · trivial
   obtain ⟨hT₁, hS₁, hB, hI⟩ := reduceInput_spec hraw hT hS hr
   rw [Solve.holds_ok]
-  have hA := hT₁.arity
-  unfold F4.start
-  rw [holds_bind]
-  refine holds_mono (unit_spec (limits := limits) (basis := out.2) (s := s₁)) ?_ (fun _ _ _ => trivial)
-  rintro r s₂ ⟨hf₂, hr⟩
-  cases r with
-  | some g =>
-    obtain ⟨hg, hg0, hdeg⟩ := hr g rfl
-    simp only []
-    split
-    · rw [holds_bind, Solve.holds_throw]; trivial
-    · refine ⟨rfl, .inr ⟨rfl, ?_⟩⟩
-      have hc := hB.canonical g hg
-      have h1 := one_of_unit hT₁.coherent hc hg0 (hB.monic g hg) hdeg
-      refine ⟨g, rfl, hf₂.1 ▸ hT₁, hf₂.2 ▸ hS₁, hf₂.1 ▸ hc, hg0, hf₂.1 ▸ h1, ?_⟩
-      rw [← hI, ← h1]
-      exact Ideal.subset_span (List.mem_map_of_mem (f := fun x : BasisElement =>
-        denotePoly context s₁.table x.polynomial) (Array.mem_toList_iff.mpr hg))
-  | none =>
-    simp only []
-    rw [holds_bind]
-    rcases hi : (F4.install context limits out.2 {} 0).run s₂ with ⟨_ | Q, s₃⟩
-    · trivial
-    have hT₂ : s₂.table = s₁.table := hf₂.1
-    have hc := install_spec (s := s₂) hT₁ hB (Nat.zero_le _) ⟨hT₂ ▸ hT₁, hT₂ ▸ Extends.refl _, rfl,
-      ⟨fun _ _ => 0, Coverage.inv_empty _ _ _⟩, by simp [PairHeap.toMultiset], by simp⟩ hi
-    refine ⟨rfl, .inl ⟨rfl, ?_⟩⟩
-    obtain ⟨lev', hcov'⟩ := hc.queue
-    have hx := hc.extend
-    have hlm : ∀ i < out.2.size, lm context s₃.table out.2 i = lm context s₁.table out.2 i :=
-      fun i hi => lm_extend hB hA hx hi
-    refine ⟨hc.table, hc.support ▸ hf₂.2 ▸ hS₁, Cache.Valid.empty _ _, hB.extend hA hx,
-      fun p hp => ?_, ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩⟩
-    · obtain ⟨hl, hr⟩ := hcov'.heap p hp
-      obtain ⟨h1, h2⟩ := hc.lcm p hp
-      exact ⟨h1, by rw [hlm _ (by omega), hlm _ hr]; exact h2⟩
-    · simp only []
-      rw [denotes_extend hA hx hB.canonical, hI]
-    · obtain ⟨h1, h2⟩ := hcov'.resolved k hk
-      exact Resolved.extend hA hx hB.canonical (Nat.lt_trans h1 h2) h2 (hc.resolved k hk)
+  refine Final.holds_of_ok fun cp s' hrun => restart_spec hT₁ hS₁ hB hI hrun
 
 end HexGroebnerTheory.Refines.Round
 /--
@@ -262,3 +280,5 @@ info: '_private.HexGroebnerTheory.Refines.Round.Input.0.HexGroebnerTheory.Refine
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.input_spec
 /-- info: 'HexGroebnerTheory.Refines.Round.initial_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.initial_valid
+/-- info: 'HexGroebnerTheory.Refines.Round.restart_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.restart_spec
