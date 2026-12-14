@@ -20,12 +20,14 @@ accepted by the packed `Chain.check`, so `start_sound` applies to both.
 
 * `l1`: the `ℓ¹` norm of an integer polynomial, subadditive and submultiplicative
   (`l1_add`, `l1_mul`); `norm_premWith` bounds the norm `premWith` reaches.
-* `kronV`: the substitution `x_{vars[j]} ↦ X^(box^j)`, other variables `↦ 1`. It is injective on
-  polynomials of degree below `box` in the listed variables and free of the others (`BdV`).
+* `kronV`: the substitution `x_{vars[j]} ↦ X^(b₀ ⋯ b_{j-1})`, with `b` the radices, other
+  variables `↦ 1`. It is injective on polynomials of degree below `bⱼ` in the `j`-th listed
+  variable and free of the others (`kronV_eq_zero`, `Bd`).
 * `eq_zero_of_eval`: an integer polynomial whose coefficients are below `B / 2` in absolute value
   and which vanishes at `B` is zero (balanced base-`B` digits).
-* `ev_eq`: `Kron.ev` is the ring homomorphism `ρ` (substitution, then evaluation at `2^W`) on the
-  polynomial a kernel list denotes; `eq_of_ρ` combines the two injectivity statements.
+* `ev_eq`: `Kron.ev` is the ring homomorphism `evalAt` (substitution, then evaluation at `2^W`)
+  on the polynomial a kernel list denotes; `eq_of_evalAt` combines the two injectivity
+  statements.
 -/
 
 namespace Hex.Coverings.Chain.Kron
@@ -843,7 +845,11 @@ theorem walk_run {pt : Point} (hn : pt.listed.Nodup) :
     next hcond2 =>
     simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true, List.all_eq_true,
       Nat.blt_eq] at hcond2
-    obtain ⟨⟨⟨⟨⟨hnf, hnl⟩, hntop⟩, hd2⟩, hr2⟩, heq⟩ := hcond2
+    obtain ⟨⟨⟨⟨hnf, hnl⟩, hntop⟩, hd2⟩, hr2⟩ := hcond2
+    split at h
+    next => exact absurd h (by simp)
+    next heq =>
+    simp only [Bool.not_eq_true', Bool.not_eq_false] at heq
     set δ := Lp.length - Lc.length with hδ
     have hpf := fits_spec (hp _ hpm)
     have hvf := fits_spec hhv
@@ -890,15 +896,15 @@ theorem check_start {pt : Point} {f g : List KPoly} {c : Cert} {r : KPoly}
   next hcond =>
   simp only [Bool.not_eq_false, Bool.and_eq_true, List.all_eq_true,
     Nat.blt_eq, Nat.ble_eq, Bool.not_eq_eq_eq_not, Bool.not_true] at hcond
-  obtain ⟨⟨⟨⟨⟨⟨⟨hok, hf⟩, hg⟩, hh₂⟩, hg1⟩, hgf⟩, hftop⟩, hgtop⟩ := hcond
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hok, hf⟩, hg⟩, hh₂⟩, hg1⟩, hgf⟩, hftop⟩, hgtop⟩, hd1⟩, hr1⟩, hnf⟩,
+    hnl⟩, hntop⟩, hd2⟩, hr2⟩ := hcond
   have hn := ok_nodup hok
   have hgm := mem_getLastD hgtop
   split at h
   · exact absurd h (by simp)
   next hcond2 =>
-  simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true, List.all_eq_true,
-    Nat.blt_eq, decide_eq_true_eq] at hcond2
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hd1, hr1⟩, hid⟩, hnf⟩, hnl⟩, hntop⟩, hd2⟩, hr2⟩, heq⟩ := hcond2
+  simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true, decide_eq_true_eq] at hcond2
+  obtain ⟨hid, heq⟩ := hcond2
   set δ := f.length - g.length with hδ
   rw [getLastD_ev] at hid
   have hh₂id : (MvPoly.Kernel.denote c.h₂ : RealFormula.Poly k) =

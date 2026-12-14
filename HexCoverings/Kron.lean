@@ -165,17 +165,18 @@ def walk (k : Nat) (pt : Point) :
     else if Lc.length == 1 then (if rest.isEmpty && s.next.isEmpty then some s.h else none)
     else
       let lp := Lp.getLastD []
-      let N := s.next.map (ev pt)
-      let D := Int.mul (sgnI (δ + 1)) (Int.mul (P.getLastD 0) (powI H δ))
       if !(s.next.all (fits k pt.listed) && Nat.blt s.next.length Lc.length &&
           (s.next.isEmpty || !(s.next.getLastD []).isEmpty) &&
           inBox pt (fun v => max (degL v Lp + (δ + 1) * degL v Lc)
             (deg v lp + δ * deg v hv + degL v s.next)) &&
           inNorm pt (nrmL Lp * (nrm lc + nrmL Lc) ^ (δ + 1) +
-            nrm lp * nrm hv ^ δ * nrmL s.next) &&
-          eqI (premZ P C) (N.map (Int.mul D))) then none
-      else if s.next.isEmpty then (if rest.isEmpty then some [] else none)
-      else walk k pt Lc s.next s.h C N (ev pt s.h) rest
+            nrm lp * nrm hv ^ δ * nrmL s.next)) then none
+      else
+        let N := s.next.map (ev pt)
+        let D := Int.mul (sgnI (δ + 1)) (Int.mul (P.getLastD 0) (powI H δ))
+        if !eqI (premZ P C) (N.map (Int.mul D)) then none
+        else if s.next.isEmpty then (if rest.isEmpty then some [] else none)
+        else walk k pt Lc s.next s.h C N (ev pt s.h) rest
 
 /-- Check a certificate for `Res(f, g)` at the point `pt`, as `Hex.Coverings.Chain.check`. -/
 def check (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) : Option KPoly :=
@@ -183,18 +184,18 @@ def check (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) : Option KPoly :=
   let lg := g.getLastD []
   if !(pt.ok && f.all (fits k pt.listed) && g.all (fits k pt.listed) &&
       fits k pt.listed c.h₂ && Nat.blt 1 g.length && Nat.ble g.length f.length &&
-      !(f.getLastD []).isEmpty && !lg.isEmpty) then none
+      !(f.getLastD []).isEmpty && !lg.isEmpty &&
+      inBox pt (fun v => max (deg v c.h₂) (δ * deg v lg)) &&
+      inNorm pt (nrm c.h₂ + nrm lg ^ δ) &&
+      c.g₃.all (fits k pt.listed) && Nat.blt c.g₃.length g.length &&
+      (c.g₃.isEmpty || !(c.g₃.getLastD []).isEmpty) &&
+      inBox pt (fun v => max (degL v f + (δ + 1) * degL v g) (degL v c.g₃)) &&
+      inNorm pt (nrmL f * (nrm lg + nrmL g) ^ (δ + 1) + nrmL c.g₃)) then none
   else
     let F := f.map (ev pt)
     let G := g.map (ev pt)
     let N := c.g₃.map (ev pt)
-    if !(inBox pt (fun v => max (deg v c.h₂) (δ * deg v lg)) &&
-        inNorm pt (nrm c.h₂ + nrm lg ^ δ) &&
-        decide (ev pt c.h₂ = powI (G.getLastD 0) δ) &&
-        c.g₃.all (fits k pt.listed) && Nat.blt c.g₃.length g.length &&
-        (c.g₃.isEmpty || !(c.g₃.getLastD []).isEmpty) &&
-        inBox pt (fun v => max (degL v f + (δ + 1) * degL v g) (degL v c.g₃)) &&
-        inNorm pt (nrmL f * (nrm lg + nrmL g) ^ (δ + 1) + nrmL c.g₃) &&
+    if !(decide (ev pt c.h₂ = powI (G.getLastD 0) δ) &&
         eqI (premZ F G) (N.map (Int.mul (sgnI (δ + 1))))) then none
     else if c.g₃.isEmpty then (if c.steps.isEmpty then some [] else none)
     else walk k pt g c.g₃ c.h₂ G N (ev pt c.h₂) c.steps
@@ -211,8 +212,9 @@ def pointFor (k : Nat) (f g : List KPoly) (c : Cert) : Point :=
   let lead (i : Nat) := (chain.getD i []).getLastD []
   -- the state of identity `i`: `(Lp, Lc, hv)`, `hv` absent for the first
   let prev (i : Nat) : Option KPoly := if i == 0 then none else some (hs.getD (i - 1) [])
-  -- `prem(chain[i], chain[i+1]) = D · chain[i+2]`, and `h_i · hv^(δ-1) = lc(chain[i+1])^δ`
-  let prems := List.range (chain.length - 2)
+  -- `prem(chain[i], chain[i+1]) = D · chain[i+2]`, skipped after a constant as by `walk`, and
+  -- `h_i · hv^(δ-1) = lc(chain[i+1])^δ`
+  let prems := (List.range (chain.length - 2)).filter fun i => (chain.getD (i + 1) []).length != 1
   let scales := List.range hs.length
   let degPrem (v i : Nat) :=
     let δ := δs.getD i 0

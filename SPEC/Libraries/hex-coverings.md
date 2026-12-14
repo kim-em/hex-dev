@@ -566,16 +566,16 @@ CPU of the shared host, each pair run point–packed then packed–point:
 
 | resultant terms (variables) | bits | bits / `Σ t²` | packed | integer point |
 |---|---|---|---|---|
-| 149 (4) | 1.3e7 | 572 | 2.20, 2.30 s | 0.79, 0.77 s |
-| 121 (4) | 1.2e7 | 742 | 2.56, 2.26 s | 0.77, 0.57 s |
-| 86 (4) | 1.1e7 | 1204 | 2.22, 2.21 s | 0.50, 0.46 s |
-| 133 (6) | 6.7e7 | 3730 | 0.86, 0.82 s | 1.29, 1.13 s |
-| 655 (4) | 2.4e8 | 512 | 173, 221 s | 10.5, 9.2 s |
+| 149 (4) | 5.5e5 | 23 | 1.54, 1.32 s | 0.39, 0.39 s |
+| 121 (4) | 6.2e5 | 38 | 1.57, 1.45 s | 0.47, 0.34 s |
+| 86 (4) | 5.9e5 | 67 | 1.28, 1.26 s | 0.28, 0.27 s |
+| 133 (6) | 1.2e6 | 68 | 0.56, 0.51 s | 0.43, 0.41 s |
+| 605 (6) | 1.6e8 | 436 | 11.3, 11.8 s | 6.6, 6.3 s |
 
-One trial each on the two largest four-variable pairs, packed unpinned: 1085 terms,
-2.5e8 bits, ratio 195: 460 s packed, 11.4 s at a point; 1085 terms (second pair), 2.6e8
-bits: 259 s packed, 11.4 s at a point. The six-variable pairs with 605 and 3200 terms need
-6.5e10 and 1.8e10 bits and stay packed (11.6 s and 145 s).
+One trial each at a point on the larger pairs, against earlier packed trials: 655 terms
+(four variables), 2.7e7 bits: 4.6 s (packed 173 s and 221 s); 1085 terms, 2.8e7 bits:
+10.8 s (packed 460 s); 1085 terms (second pair), 1.9e7 bits: 10.0 s (packed 259 s); 3200
+terms (six variables), 1.0e8 bits: 88 s (packed 145 s).
 
 McCallum's and Lazard's projections of a family (`mcProjection`,
 `lzProjection`, with the primitivity check `primIn` and the chain certificates
