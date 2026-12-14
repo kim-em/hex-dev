@@ -372,6 +372,18 @@
       "previous_order": 5616,
       "capsule": "raw/f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz",
       "capsule_sha256": "cde3b9749d813b00643801022ecddbcc877b9e9ef24c2641b8c731d450bbb4f5"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "ba12c33a5297a82327e24f5eaec592d7ac90870f",
+      "commit": "9650ad3c7b7f17bc6c486a53620db6838a68765b",
+      "pr": 11361,
+      "pr_commit": "9650ad3c7b7f17bc6c486a53620db6838a68765b",
+      "subject": "perf(groebner): native interchange writer and byte output for the F4 drivers (#11361)",
+      "date": "2026-12-15",
+      "order": 5618,
+      "capsule": "raw/f4-cactus-9650ad3c7-de6a47b56adc.tar.xz",
+      "capsule_sha256": "0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0"
     }
   ],
   "comparators": {
