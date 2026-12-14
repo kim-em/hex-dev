@@ -379,12 +379,11 @@ argument is unchanged.
 
 The variant consumes the squarefree-basis form of Tau Ceti's Lazard lifting
 theorem (`nonempty_lazardDelineation_of_lazardProjection` with
-`IsSquarefreeBasis` in place of `IsIrreducibleBasis`), which is not in the
-current pin. Over a preconnected analytic submanifold `S` on which every
-member of `F.lazardProjection B` has constant Lazard valuation, a squarefree
-basis `B` has a Lazard delineation, whose stack cells are again such
-submanifolds with every member of `F` Lazard-valuation-invariant.
-Valuation-invariance implies sign-invariance.
+`IsSquarefreeBasis` in place of `IsIrreducibleBasis`). Over a preconnected
+analytic submanifold `S` on which every member of `F.lazardProjection B` has
+constant Lazard valuation, a squarefree basis `B` has a Lazard delineation,
+whose stack cells are again such submanifolds with every member of `F`
+Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
 
 - **One operator per certificate**, as for McCallum, with the same fallback
   to Collins'.
