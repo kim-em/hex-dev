@@ -162,6 +162,10 @@ def optKnown : Option Cert.Known → Expr
   | none => noneExpr q(Cert.Known)
   | some k => someExpr q(Cert.Known) (Q.known k)
 
+/-- A `Cert` chain boundary, as quoted by the CAD tactic. -/
+def boundary (b : Cert.Boundary) : Expr :=
+  mkApp2 (mkConst ``Cert.Boundary.mk) (toExpr b.aliases) (Q.point b.point)
+
 def ccell : Covering.Cell → Expr
   | .section i => mkApp (mkConst ``Covering.Cell.section) (toExpr i)
   | .sector lo hi => mkApp2 (mkConst ``Covering.Cell.sector) (toExpr lo) (toExpr hi)

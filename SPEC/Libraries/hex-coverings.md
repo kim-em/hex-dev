@@ -308,7 +308,12 @@ has median 1.015 and quartiles 0.94 and 1.09 over the 209 trials where both
 prove. Over its two trials where both prove, `etcs_braking_2.01` (180 s with
 `Cert`) takes 1.16 to 1.17 times as long with `Covering`, its kernel replay
 1.18 to 1.25 times; in its third trial the `Covering` run exceeds the 300 s
-budget where the `Cert` run proves it in 283 s.
+budget where the `Cert` run proves it in 283 s. Rerun alone, four paired
+trials one at a time (`pairs-covering-etcs.jsonl`), it proves in all eight runs
+with ratios 0.84 to 1.15, median 0.94. Per component, its kernel check costs
+the same in both formats except the required projection, about 3% of the
+whole, which builds the singleton projections and the pair's cross terms
+separately.
 
 `Covering.checkRefutation_sound` (`HexCoveringsTheory/CoveringSound.lean`)
 follows the soundness argument of the covering characterization. Over a good

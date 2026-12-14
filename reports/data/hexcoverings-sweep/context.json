@@ -43,7 +43,8 @@
     "cad-sign.jsonl": "paired K/L: hexcad_bench's fixed QE benchmarks (median of 5 repeats each), 3 trials, AB on even trials and BA on odd ones, one run at a time pinned to a CPU chosen by idle_core.py, host load 150 to 250; arm A is K and arm B is L",
     "pairs-collins.jsonl": "paired O/P: the 73 instances proved by the sweep of main with the open coverings and factorizer changes, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs; arm A is O and arm B is P",
     "detpairs-collins.jsonl": "paired O/P: hexcoverings_det_bench on dense=4 and on the corpus families, 3 trials each, one pinned CPU per trial, AB on even trials and BA on odd ones; laplace_ns and bareiss_ns are the summed kernel times of its two determinant arms, tree is O (A) or P (B)",
-    "pairs-covering.jsonl": "paired Q/R: the 103 instances proved, timed out or declined by the sweep of the coverings soundness branch, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs; arm A is Q and arm B is R"
+    "pairs-covering.jsonl": "paired Q/R: the 103 instances proved, timed out or declined by the sweep of the coverings soundness branch, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs; arm A is Q and arm B is R",
+    "pairs-covering-etcs.jsonl": "paired Q/R rerun of hycomp/etcs_braking_2.01.redlog_global_0 alone, 4 trials, 600 s budget, one pair at a time, AB on even trials and BA on odd ones; arm A is Q and arm B is R"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",
