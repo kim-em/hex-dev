@@ -257,6 +257,19 @@
     },
     {
       "campaign": "msolve",
+      "harness": "9bad0bbb1e7c0846b55617ded892e8dff5603c88",
+      "commit": "319716973459795b2f2d79f69b1002fe28061ab9",
+      "pr": 11169,
+      "pr_commit": "319716973459795b2f2d79f69b1002fe28061ab9",
+      "subject": "feat(groebner): signature F4 restart, divisible handover, F2 pivots by default, route pins for .auto (#11169)",
+      "date": "2026-12-13",
+      "order": 5518,
+      "previous_order": 5517,
+      "capsule": "raw/f4-cactus-319716973-7f0e78e95e7d.tar.xz",
+      "capsule_sha256": "e6097ab89005fdfbad1478ef7638fac122359fcc2dd93f24d319d0b63ea6c547"
+    },
+    {
+      "campaign": "msolve",
       "harness": "7989f38a69fa54b145bc6abf701857595da2b475",
       "commit": "7989f38a69fa54b145bc6abf701857595da2b475",
       "pr": 11260,
