@@ -35,11 +35,14 @@ def solve (φ : QF n) (budget : Budget := {}) : Outcome n :=
       else .unknown "exported model rejected"
     | none => .unknown "model export failed"
   | .unsat c =>
-    match Cert.refutation φ c budget with
-    | some cert =>
-      if Cert.checkRefutation n φ.kernelBody cert then .unsat cert
-      else .unknown "exported refutation rejected"
-    | none => .unknown "refutation export failed"
+    if budget.characterization = .covering then
+      .unknown "covering characterization has no certificate"
+    else
+      match Cert.refutation φ c budget with
+      | some cert =>
+        if Cert.checkRefutation n φ.kernelBody cert then .unsat cert
+        else .unknown "exported refutation rejected"
+      | none => .unknown "refutation export failed"
   | .unknown r => .unknown r
 
 end Hex.Coverings

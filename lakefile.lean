@@ -2557,6 +2557,13 @@ lean_exe hexcoverings_replay_time where
   root := `HexCoverings.ReplayTime
   supportInterpreter := true
 
+-- Manual search-side measurement of the covering characterization.
+-- ci: none
+lean_exe hexcoverings_characterization where
+  srcDir := "conformance"
+  root := `HexCoverings.Characterization
+  supportInterpreter := true
+
 -- ci: conformance
 lean_exe hexrcf_emit_fixtures where
   srcDir := "conformance"
