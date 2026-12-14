@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "3a3ad48767761b05e085c5aafc99fa30ec93f8e9",
+  "current_blob": "d2fe8a49ae6cd99245dcf1a7de758f74e0a50bb3",
+  "reason": "Among the declarations the factorization binary is built from, the only change is the TauCeti require's revision, moved to main-2026-12-14. The other intervening edits are Groebner FFI targets already admitted on main. No module in the import closure of HexBench.FactorService comes from TauCeti, and TauCeti declares no extern_lib, so the measured factorization binary is unchanged."
+}
