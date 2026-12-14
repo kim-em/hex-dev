@@ -284,6 +284,105 @@ theorem imageAt_coeff (i : Fin (n + 1))
     _ = _ := congrArg (MvPoly.evalHorner a)
       (DensePoly.toArray_getD (MvPoly.toUnivariate i cmp' p) k)
 
+/-! # Evaluating the image in one pass
+
+`imageAt` builds the recursive view, one polynomial in the remaining
+variables per power of the main variable, and then evaluates each. The
+compiled form `imageAtFast` adds each term's value at the point directly into
+an integer coefficient array, in the same term order. -/
+
+/-- The value at `a` of the monomial `u` with the main variable removed,
+read without building the shorter exponent vector. -/
+def remainingProd (i : Fin (n + 1)) (a : Fin n → Int) (u : Mono (n + 1)) : Int :=
+  (List.finRange n).foldl
+    (fun acc j => acc * Mono.powBySq (a j) (Mono.degreeOf (remainingVar i j) u)) 1
+
+theorem remainingProd_eq (i : Fin (n + 1)) (a : Fin n → Int) (u : Mono (n + 1)) :
+    remainingProd i a u = Mono.prod a (removeVar i u) := by
+  unfold remainingProd Mono.prod
+  congr 1
+  funext acc j
+  congr 2
+  change u[remainingVar i j] = (removeVar i u)[j]
+  unfold removeVar remainingVar
+  simp only [Fin.getElem_fin, Hex.Vector.getElem_ofFn' _ j.val j.isLt]
+  split <;> rfl
+
+/-- Add one term's value at `a` into its main-variable coefficient. -/
+def imageStep (i : Fin (n + 1)) (a : Fin n → Int) (coeffs : Array Int)
+    (term : Mono (n + 1) × Int) : Array Int :=
+  let e := Mono.degreeOf i term.1
+  coeffs.set! e (coeffs.getD e 0 + term.2 * remainingProd i a term.1)
+
+/-- `imageAt`, evaluated term by term. -/
+def imageAtFast (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) : DensePoly Int :=
+  let size := p.foldTerms (fun bound m _ => max bound (Mono.degreeOf i m + 1)) 0
+  DensePoly.ofCoeffs (p.foldTerms (fun coeffs m c => imageStep i a coeffs (m, c))
+    (Array.replicate size 0))
+
+theorem foldTerms_eq {α R : Type} {k : Nat} {order : Mono k → Mono k → Ordering}
+    [Zero R] [Std.TransCmp order] [Std.LawfulEqCmp order]
+    (f : α → Mono k → R → α) (init : α) (p : MvPoly k R order) :
+    p.foldTerms f init = p.termsList.foldl (fun acc t => f acc t.1 t.2) init := by
+  unfold MvPoly.foldTerms MvPoly.termsList
+  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+
+theorem getD_set! {α : Type} (A : Array α) (e k : Nat) (v d : α) :
+    (A.set! e v).getD k d = if e = k ∧ e < A.size then v else A.getD k d := by
+  rw [Array.getD_eq_getD_getElem?, Array.getD_eq_getD_getElem?, Array.set!,
+    Array.getElem?_setIfInBounds]
+  by_cases h : e = k
+  · subst h
+    by_cases hs : e < A.size
+    · simp [hs]
+    · simp [hs]
+  · simp [h]
+
+theorem imageStep_fold [IsMonomialOrder cmp'] (i : Fin (n + 1)) (a : Fin n → Int) :
+    ∀ (terms : List (Mono (n + 1) × Int)) (A : Array (MvPoly n Int cmp'))
+      (B : Array Int), A.size = B.size →
+      (∀ k, B.getD k 0 = MvPoly.eval a (A.getD k 0)) →
+      (∀ k, (terms.foldl (imageStep i a) B).getD k 0 =
+        MvPoly.eval a ((terms.foldl
+          (fun coeffs term => toUnivariateStep (cmp' := cmp') i coeffs term) A).getD k 0))
+  | [], _, _, _, h => h
+  | term :: terms, A, B, hsize, h => by
+      simp only [List.foldl_cons]
+      apply imageStep_fold i a terms
+      · simp [imageStep, toUnivariateStep, hsize]
+      · intro k
+        unfold imageStep toUnivariateStep
+        dsimp only
+        rw [getD_set!, getD_set!, ← hsize]
+        split
+        · rename_i hk
+          obtain ⟨rfl, _⟩ := hk
+          rw [h, MvPoly.eval, MvPoly.eval, MvPoly.eval₂_addMonomial id a rfl (fun _ _ => rfl),
+            remainingProd_eq]
+          rfl
+        · exact h k
+
+@[csimp] theorem imageAt_eq_fast : @imageAt = @imageAtFast := by
+  funext n cmp _ i cmp' _ a p
+  apply DensePoly.ext_coeff
+  intro k
+  rw [imageAt_coeff, MvPoly.evalHorner_eq]
+  unfold imageAtFast MvPoly.toUnivariate MvPoly.toUnivariateCoeffs
+  rw [DensePoly.coeff_ofCoeffs, DensePoly.coeff_ofCoeffs, foldTerms_eq, foldTerms_eq,
+    show List.foldl (fun acc t => max acc (Mono.degreeOf i t.fst + 1)) 0 p.termsList =
+      toUnivariateSize i p.termsList from rfl]
+  refine (imageStep_fold i a _ _ _ (by simp) ?_ k).symm
+  intro j
+  rw [Array.getD_eq_getD_getElem?, Array.getD_eq_getD_getElem?, Array.getElem?_replicate,
+    Array.getElem?_replicate]
+  split
+  · simp only [Option.getD_some, MvPoly.eval_eq]
+    rfl
+  · simp only [Option.getD_none, MvPoly.eval_eq]
+    rfl
+
 /-! # Translation is a ring homomorphism -/
 
 section Translate
