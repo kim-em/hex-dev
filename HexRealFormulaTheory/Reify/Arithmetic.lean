@@ -49,8 +49,6 @@ structure State where
   formulaSize : Nat := 0
   inputs : Array Expr := #[]
   binders : Array Expr := #[]
-  /-- Distinct proof nodes already charged by `accountShared`. -/
-  proofSeen : ExprSet := {}
   /-- Proved valuation equalities `F = V`, shared by every atom of a scope. -/
   coordinates : Array (Expr × Expr × Expr) := #[]
   /-- Polynomial views already computed, by source pointer, with the coordinates
@@ -72,35 +70,12 @@ def formulaBudget (nodes : Nat) : ReifyM Unit := do
   let limit := (← get).config.formulaNodes
   if nodes > limit then abort (.formulaBudget limit nodes)
 
-def accountProof (proof : Expr) : ReifyM Unit := do
-  let cap := (← get).budget.remaining.proofNodes
-  charge .proofNodes (Reflect.proofNodeCount #[proof] (cap + 1))
-
-/-- The distinct nodes of `e` that are not in `seen`, stopping at the cap.
-`seen` is only read, so it stays as it was if charging the new nodes fails. -/
-def newNodes (e : Expr) (cap : Nat) (seen : ExprSet) : ExprSet :=
-  (visit e |>.run {}).2
-where
-  visit (e : Expr) : StateM ExprSet Unit := do
-    if (← get).size ≥ cap || seen.contains e || (← get).contains e then return
-    modify (·.insert e)
-    match e with
-    | .app f a => visit f; visit a
-    | .lam _ t b _ | .forallE _ t b _ => visit t; visit b
-    | .letE _ t v b _ => visit t; visit v; visit b
-    | .mdata _ b | .proj _ _ b => visit b
-    | _ => pure ()
-
-/-- Charge the proof nodes of `proof` not already charged by an earlier
-`accountShared`. The reifier's atom proofs share their context, so charging each
-in full would count that context once per atom. -/
-def accountShared (proof : Expr) : ReifyM Unit := do
-  let cap := (← get).budget.remaining.proofNodes
-  -- Count the new nodes apart from the charged set, which is extended only once
-  -- they are paid for, so a declined charge leaves it as it was.
-  let fresh := newNodes proof (cap + 1) (← get).proofSeen
-  charge .proofNodes fresh.size
-  modify fun s => { s with proofSeen := fresh.fold (·.insert ·) s.proofSeen }
+/-- A cooperative heartbeat and cancellation point in a quoting or reification
+loop. Proof construction is bounded by `maxHeartbeats` and the cancellation
+token rather than by a reflection budget; every loop that builds proofs calls
+this once per step so that neither limit is observed late. -/
+def checkpoint (loop : String) : ReifyM Unit :=
+  Core.checkSystem loop
 
 def realNat (n : Nat) : Expr :=
   let n : Q(ℕ) := toExpr n

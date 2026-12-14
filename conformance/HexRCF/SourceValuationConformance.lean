@@ -45,7 +45,7 @@ run_meta do
     let axioms ← collectAxioms name
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "source valuation has a forbidden axiom"
-    logInfo m!"source valuation coordinates={source.coefficients.size}; proofNodes={result.usage.proofNodes}"
+    logInfo m!"source valuation coordinates={source.coefficients.size}"
 
 run_meta do
   let .ok source ← Reify.prepare q(∀ x : ℝ,

@@ -29,24 +29,25 @@ run_meta do
   let before ← getMCtx
   let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
     sentinel.mvarId!.assign (mkNatLit 37)
-    RootQuote.quoteOptionWith (mkConst ``reader)
+    let result ← RootQuote.quoteOptionWith (mkConst ``reader)
+    -- A late charge after the quotation exercises budget exhaustion and rollback.
+    Hex.RealFormula.Reify.charge .terms 1
+    return result
   let .ok result ← RootQuote.runWith action | throwError "quotient quotation baseline failed"
-  unless result.usage.proofNodes == 92 do
-    throwError "quotient quotation budget changed: {result.usage.proofNodes}"
   restored before sentinel
   let basic : Hex.RealFormula.Reify.Config := {}
   let exactConfig := {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with proofNodes := result.usage.proofNodes}}}
+    {basic.ring.budget with terms := result.usage.terms}}}
   let .ok exactResult ← RootQuote.runWith action exactConfig
     | throwError "quotient quotation failed at its exact budget"
   unless exactResult.usage == result.usage do throwError "quotient quotation accounting changed"
   restored before sentinel
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let small := {exactConfig with ring := {exactConfig.ring with budget :=
-    {exactConfig.ring.budget with proofNodes := result.usage.proofNodes-1}}}
+    {exactConfig.ring.budget with terms := result.usage.terms-1}}}
   let .error (.budget exhausted) ← RootQuote.runWith action small
-    | throwError "quotient quotation accepted one node below its budget"
-  unless exhausted.dimension == .proofNodes do throwError "quotient quotation exhausted another resource"
+    | throwError "quotient quotation accepted one term below its budget"
+  unless exhausted.dimension == .terms do throwError "quotient quotation exhausted another resource"
   restored before sentinel (some names)
   let .error (.providerFailure (.invalidProviderEvidence _ _) _) ← RootQuote.runWith (do
       sentinel.mvarId!.assign (mkNatLit 41)
@@ -58,6 +59,6 @@ run_meta do
   withExporting (isExporting := true) do
     addDecl (.thmDecl {
       name := `Hex.RCF.QuotientQuote.checked,levelParams := [],type := target,value := proof})
-  logInfo m!"quotient-backed formula reader: exact/below budget={result.usage.proofNodes}; rejection and caller rollback checked"
+  logInfo m!"quotient-backed formula reader: exact/below budget, rejection and caller rollback checked"
 
 end Hex.RCF.QuotientQuote

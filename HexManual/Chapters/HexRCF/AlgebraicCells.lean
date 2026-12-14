@@ -603,8 +603,8 @@ meta def quoteCellPacket
 ```
 
 `set_option trace.Hex.RCF.CellQuote true` reports reader and finite-family
-boundaries with cumulative proof-node usage. Lean heartbeats remain a separate
-elaboration limit.
+boundaries. Quotation polls heartbeats and cancellation at every step; Lean's
+`maxHeartbeats` bounds it, not a reflection budget.
 
 {name Hex.RCF.RealCoefficients.CellQuote.finishPacketWith}`CellQuote.finishPacketWith`
 continues this request through the original source proof. It consumes the
@@ -638,7 +638,7 @@ meta def finishCellPacket
 
 That separate transaction rolls back its own work. Clients needing rollback
 of quotation as well must combine both actions in one transaction. Conformance
-checks exact and one-node-below cumulative limits, exhaustion of the continued
+checks exact and one-below cumulative limits, exhaustion of the continued
 source budget, tampered source records and wrong goal proofs.
 
 Within this request, row quotation parses each literal sign packet and checks
@@ -647,7 +647,8 @@ arithmetic operations, sign function, context, polynomial, endpoints and graph
 data. The owner's `SelectedSigns.ofMemo?` extracts each root's row from that
 checked graph; `Dag.selectedSigns_memo` identifies it with the original reader.
 Every reused equation is kernel checked against the new reader. The cache is
-local to one quotation attempt, and every visit consumes the shared budget.
+local to one quotation attempt, and every visit polls heartbeats and
+cancellation.
 `set_option trace.Hex.RCF.RowQuote true` reports validations and reuse. Supplied
 arithmetic operations remain attached to the descriptor, including operations
 that are proved equal to canonical arithmetic rather than definitionally equal.
@@ -668,10 +669,8 @@ malformed cells, original zero-divisor preflight, terminal callback failures
 and full caller-state restoration are checked.
 
 A separate rational quadratic packet checks two root sections and three
-sectors in 5,911,125 proof nodes. Its trace records two graph-memo reuses and
-seven independent validations. These are charged quotation counts, rather
-than a timing comparison or a measurement of physical sharing. The test supplies
-16M proof nodes and a separate 24M heartbeat allowance. Compiled replay and
+sectors. Its trace records two graph-memo reuses and seven independent
+validations. The test supplies a 24M heartbeat allowance. Compiled replay and
 general algebraic quotation costs need separate evidence.
 
 A fresh importing audit checks 1,247 theorem bodies and 101 definitions, with
@@ -697,10 +696,8 @@ example : ∃ x : ℝ,
   Hex.RCF.CellSourceQuote.source
 ```
 
-The shared reification and quotation budget records 9,323,412 proof nodes
-before source finishing and 9,330,442 for the complete original-source attempt.
-Source authentication, cell replay and finishing run in one transaction. The test supplies 24M proof nodes and
-60M heartbeats. Its trace records two memo reuses and seven validations.
+Source authentication, cell replay and finishing run in one transaction. The
+test supplies 60M heartbeats. Its trace records two memo reuses and seven validations.
 Lake reports 841 seconds for this source module on the recorded shared host;
 this remains an expensive fixed-input proof build. These observations do not
 measure compiled replay or establish a general tactic running time.
@@ -805,7 +802,7 @@ meta def quoteSourcePacket
 ```
 
 The frozen square-root regression quotes its parent descriptor and both
-packets in 673,461 proof nodes. This is a separate identity check; the complete
+packets. This is a separate identity check; the complete
 algebraic source example above authenticates its coefficient within its own
 request. A separate negative-window packet has an
 accepted literal reader and sign −1; it cannot identify the positive native
@@ -859,7 +856,7 @@ inventories within one call. Separate calls use fresh caches. Leaf recognition
 removes outer source metadata before matching.
 
 Nine source checks include a rational cast, the selected √2, compound division,
-inversion and natural powers. They use 247–1,857 charged proof nodes. Controls
+inversion and natural powers. Controls
 check repeated leaves across both inventories, cache isolation and metadata.
 A fresh module rechecks 40 actual theorem bodies, including private generated
 proofs, with 39 nonempty kernel traces and the standard three axioms. The selected leaf
@@ -994,10 +991,8 @@ validate all six scalar graphs. They also reject an ambiguous window, empty
 and zero windows, a wrong source equation and duplicate roots. The separate
 [ordinary quotation](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/EnumeratedSource/Quote.lean)
 identifies these roots from the frozen descriptors and packets, with the
-rational model, alias selection and coefficient-map laws supplied. Its three
-quotation requests charge 6,371,355, 6,442,217 and 8,127,841 proof nodes
-respectively; the separate final driver checks and exports are outside those
-counts. The combined build
+rational model, alias selection and coefficient-map laws supplied. The
+combined build
 took 624 seconds and peaked at 2.2 GiB on the shared host. These costs describe
 three fixed proof constructions. General predecessor-history assembly and
 automatic source discovery from a tactic goal remain separate work.
@@ -1049,9 +1044,7 @@ def proposeBoundedRoot
 The [bounded-source controls](https://github.com/kim-em/hex-dev/blob/main/conformance/HexRCF/BoundedSource.lean)
 produce both quadratic conjugates and the cubic source, retaining 25,477
 canonical bytes. Separate ordinary-kernel quotation authenticates their
-original identities at 687,781, 690,200 and 731,070 charged proof nodes,
-respectively, with the unchanged one-million-node default. Final driver checks
-and exports are outside these counts. The first default-budget quotation
+original identities. The first default-budget quotation
 module built in 49 seconds. The combined native/proof/fresh-audit build took
 83 seconds and peaked at 1.9 GiB. These fixed observations are not a matched
 timing comparison. The source alias, rational model and coefficient-map laws are
@@ -1141,10 +1134,9 @@ run_meta do
           `sourceAcceptance
           (← inferType equivalence)
           equivalence
-  unless usage.proofNodes >
-      before.proofNodes do
+  unless usage == before do
     throwError
-      "proof usage did not increase"
+      "acceptance did not continue the usage"
 ```
 
 This proof uses the checked algebraic expressions and their source identities.

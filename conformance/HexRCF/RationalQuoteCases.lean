@@ -74,7 +74,7 @@ run_meta do
         (RationalQuote.decoder (mkConst ``Hex.RCF.RootQuoteTests.registry))
       | throwError "generic rational decoder did not quote the frozen cubic"
     let _ ← Hex.RCF.checkProof `genericCubic (← inferType result.proof) result.proof
-    logInfo m!"generic rational decoder quoted frozen cubic, proofNodes={result.usage.proofNodes}"
+    logInfo m!"generic rational decoder quoted frozen cubic"
     withExporting (isExporting := true) do
       let name := `Hex.RCF.RationalQuoteTests.nativeRoot
       addDecl (.defnDecl {

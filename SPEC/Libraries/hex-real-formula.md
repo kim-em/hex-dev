@@ -153,12 +153,12 @@ already supplied by hex-reflect:
   denominator per atom before integer-ring reification. A negative divisor
   is handled by its proved sign; zero or symbolic divisors are unsupported.
   H0 currently treats division as opaque, so this view cannot be assumed.
-- Thread expression, exponent, term, formula-node, and proof-reconstruction
-  budgets through the consumer; preserve provider conditions and decline
-  reasons. No undisclosed assumption or native evaluation result is a proof.
-  The reifier charges its comparison views, atom proofs and final proof by
-  distinct proof nodes, so the context those proofs share is charged once;
-  tactic proofs and the ring provider's usage are charged separately. An
+- Thread expression, exponent, term and formula-node budgets through the
+  consumer; preserve provider conditions and decline reasons. No undisclosed
+  assumption or native evaluation result is a proof. Proof construction has
+  no budget: the reifier's loops call `Core.checkSystem` once per step, and
+  kernel checking is bounded by `maxHeartbeats` and cancellation (see
+  [hex-reflect](../../HexReflect/SPEC/hex-reflect.md#budgets-and-declines)). An
   atom's proof is composed with its semantics through a stated lemma, not by
   a definitional-equality search, and the valuation equality its coordinates
   need is proved once per projected and ring valuation and reused.

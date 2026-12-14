@@ -108,7 +108,7 @@ run_meta do
     let axioms ← collectAxioms `Hex.RCF.SourceIdentityPacket.selected
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "quoted source selection has inadmissible dependencies"
-    logInfo m!"quoted source selection proofNodes={quoted.usage.proofNodes}; axioms={axioms}"
+    logInfo m!"quoted source selection; axioms={axioms}"
 
 theorem coefficient : Data.original.value Data.alpha = Real.sqrt 2 := by
   rw [← Data.generator_eq]

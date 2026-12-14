@@ -30,7 +30,6 @@ private meta def align (stored : Expr) (term : TowerCompile.Term) :
   unless interpreted.expression == term.expression do
     throwError "relative interpretation changed the compiled representative"
   let target ← mkEq left relative
-  Hex.RealFormula.Reify.accountProof target
   let hole ← mkFreshExprMVar target
   let goals ← Elab.runTactic' hole.mvarId! (← `(tactic| (
     simp only [Schema.values, Guards.negativeOne_value]
@@ -38,10 +37,8 @@ private meta def align (stored : Expr) (term : TowerCompile.Term) :
   unless goals.isEmpty do
     throwError "compiled representative alignment left goals: {← ppExpr (← goals[0]!.getType)}"
   let candidate ← instantiateMVars hole
-  Hex.RealFormula.Reify.accountProof candidate
   let equality ← Hex.RCF.checkProof `compiledCoordinate target candidate
   let result ← mkEqTrans equality (← mkEqTrans (← mkEqSymm interpreted.proof) term.proof)
-  Hex.RealFormula.Reify.accountProof result
   pure result
 
 run_meta do
@@ -88,6 +85,6 @@ run_meta do
     | throwError "compound source finishing refused"
   let proof ← Hex.RCF.checkProof `compoundOriginal target result.proof
   addDecl (.thmDecl {name := `Hex.RCF.TowerFinishConformance.source,levelParams := [],type := target,value := proof})
-  logInfo m!"compiled compound coefficient and original divisor finished: proofNodes={result.usage.proofNodes}"
+  logInfo m!"compiled compound coefficient and original divisor finished"
 
 end Hex.RCF.TowerFinishConformance

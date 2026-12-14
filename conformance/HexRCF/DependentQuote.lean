@@ -55,20 +55,26 @@ run_meta do
         before.lAssignment.toList == after.lAssignment.toList &&
         before.decls.toList.map Prod.fst == after.decls.toList.map Prod.fst do
       throwError "dependent major retained caller metavariable changes"
+    -- One `terms` unit per decoder call gives exact and one-below limits.
+    let charged : RootQuote.DecoderM := fun expression => do
+      Hex.RealFormula.Reify.charge .terms 1
+      decoder expression
+    let .ok probe ← RootQuote.runWith (RootQuote.quoteOptionWith (mkConst name) charged)
+      | throwError "charged dependent major quotation declined"
     let config : Hex.RealFormula.Reify.Config := {}
     let exactBudget := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := result.usage.proofNodes}}}
+      {config.ring.budget with terms := probe.usage.terms}}}
     let .ok exactResult ← RootQuote.runWith
-        (RootQuote.quoteOptionWith (mkConst name) decoder) exactBudget
-      | throwError "dependent major failed its exact proof budget"
-    unless exactResult.usage.proofNodes == result.usage.proofNodes do
+        (RootQuote.quoteOptionWith (mkConst name) charged) exactBudget
+      | throwError "dependent major failed its exact budget"
+    unless exactResult.usage == probe.usage do
       throwError "dependent major has unstable resource accounting"
     let small := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := result.usage.proofNodes-1}}}
+      {config.ring.budget with terms := probe.usage.terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith
-        (RootQuote.quoteOptionWith (mkConst name) decoder) small
-      | throwError "dependent major did not exhaust one below its proof budget"
-    unless exhausted.dimension == .proofNodes do
+        (RootQuote.quoteOptionWith (mkConst name) charged) small
+      | throwError "dependent major did not exhaust one below its budget"
+    unless exhausted.dimension == .terms do
       throwError "dependent major exhausted a different resource"
     let statement ← mkEq (mkConst name) (← mkAppM ``Option.some #[result.value])
     let proof ← Hex.RCF.checkProof `majorProbe statement result.proof
@@ -77,7 +83,7 @@ run_meta do
       throwError "unexpected dependent-major axioms: {axioms}"
     withExporting (isExporting := true) do
       addDecl (.thmDecl {name := name.appendAfter "_checked",levelParams := [],type := statement,value := proof})
-    logInfo m!"dependent major checked {name}; nodes={result.usage.proofNodes}; axioms={axioms}"
+    logInfo m!"dependent major checked {name}; axioms={axioms}"
 run_meta do
   let decoder : RootQuote.DecoderM := fun expression => do
     if expression.isConstOf ``Bool.true || expression.isConstOf ``Bool.false then
@@ -126,11 +132,11 @@ run_meta do
         if !expression.isConstOf ``Hex.RCF.DependentQuote.gate && !(← declined.get) then
           declined.set true
           mutate
-          Hex.RealFormula.Reify.charge .proofNodes 7
+          Hex.RealFormula.Reify.charge .terms 7
           return none
         decoder expression)
     | throwError "a declined boundary changed dependent quotation"
-  unless (← declined.get) && retry.usage.proofNodes == plain.usage.proofNodes+7 do
+  unless (← declined.get) && retry.usage.terms == plain.usage.terms+7 do
     throwError "dependent quotation discarded declined callback charges"
   unchanged
   refused "(kernel) application type mismatch" do

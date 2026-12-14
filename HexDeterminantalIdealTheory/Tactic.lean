@@ -119,7 +119,7 @@ def evalRankLocusClose : Tactic := fun stx => withMainContext do
       let (hu, gu) ← upper p (r + 1) cfg
       let (hl, gl) ← lower p r cfg
       pure (← mkAppM ``Nat.le_antisymm #[← mkAppM ``Nat.le_of_lt_succ #[hu], hl], gu ++ gl)
-  let _ ← Provider.checkProofBudget p #[proof] cfg
+  Provider.traceProofNodes #[proof]
   (← getMainGoal).assign proof
   replaceMainGoal goals
 

@@ -46,7 +46,7 @@ run_meta do
   let proof ← Hex.RCF.checkProof `publicPacketCoefficient statement quoted.proof
   addDecl (.thmDecl {
     name := `Hex.RCF.PublicSignPacket.coefficient_read,levelParams := [],type := statement,value := proof})
-  logInfo m!"coefficient from public packet; proofNodes={quoted.usage.proofNodes}"
+  logInfo m!"coefficient from public packet"
 
 theorem coefficient_polynomial : coefficient.polynomial =
     DensePoly.ofCoeffs (#[⟨(0 : Rat)⟩,⟨(1 : Rat)⟩] : Array RootQuoteTests.base.Value) := by

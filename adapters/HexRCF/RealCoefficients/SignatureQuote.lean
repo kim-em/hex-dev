@@ -17,11 +17,11 @@ open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RealFormula.Reify
 exact signature codec and payload are eligible. A binding must prove
 `literal = signature.literal.toJson`; an invalid binding is terminal.
 The public owner equation restores the signature without running its parser.
-All inputs and proof construction consume the enclosing reflection budget.
+Proof construction polls heartbeats and cancellation once per decoded boundary.
 Use `RootQuote.runWith` for the transaction. This checks a serialization
 identity, not validity of a registry, selected root or context history. -/
 def decoder (signature literal binding : Expr) : RootQuote.DecoderM := fun expression => do
-  charge .proofNodes 1
+  checkpoint "signature decoder"
   if expression.hasLooseBVars || expression.hasMVar then return none
   let codec? := match expression.getAppFn with
     | .proj ``ValueCodec 1 codec =>
@@ -39,14 +39,12 @@ def decoder (signature literal binding : Expr) : RootQuote.DecoderM := fun expre
     let input ← instantiateMVars input
     if input.hasFVar || input.hasMVar || input.hasLooseBVars then
       throwError "rcf: signature quotation requires closed retained inputs"
-    accountProof input
     inputs := inputs.push (← Hex.RCF.checkExpr `SignatureQuote.input input)
   let signature := inputs[0]!
   let literal := inputs[1]!
   let binding := inputs[2]!
   let encoded ← mkAppM ``Tower.Literal.toJson #[← mkAppM ``Tower.Signature.literal #[signature]]
   let target ← mkEq literal encoded
-  accountProof target
   let binding ← Hex.RCF.checkProof `SignatureQuote.binding target binding
   let decode ← withLocalDeclD `literal (mkConst ``Codec.Json.Value) fun literal => do
     mkLambdaFVars #[literal] (← mkAppM ``ValueCodec.decode #[codec,literal])
@@ -55,8 +53,6 @@ def decoder (signature literal binding : Expr) : RootQuote.DecoderM := fun expre
   let candidate ← mkEqTrans transported canonical
   let kind ← inferType candidate
   let target ← mkEq expression kind.getAppArgs[2]!
-  accountProof target
-  accountProof candidate
   return some (← Hex.RCF.checkProof `SignatureQuote.read target
     (mkExpectedPropHint candidate target))
 

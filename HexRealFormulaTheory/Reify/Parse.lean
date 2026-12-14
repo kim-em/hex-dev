@@ -95,7 +95,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
     unless ← isDefEq ty (mkConst ``Real) do
       abort (.unsupported source "comparisons must have real operands")
     let view ← arithmetic scope (realSub a b)
-    accountShared view.proof
+    checkpoint "real formula atoms"
     let id := (← get).inputs.size
     modify fun s => { s with inputs := s.inputs.push view.numerator }
     return ← accept (.atom source scope cmp view id)

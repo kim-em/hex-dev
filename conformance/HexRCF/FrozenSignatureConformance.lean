@@ -51,19 +51,25 @@ run_meta do
       withExporting (isExporting := true) do
         addDecl (.thmDecl {
           name := reader.appendAfter "_checked",levelParams := [],type := kind,value := proof})
+      -- One `terms` unit per decoder call gives exact and one-below limits.
+      let charged : RootQuote.DecoderM := fun expression => do
+        Hex.RealFormula.Reify.charge .terms 1
+        decode expression
+      let .ok probe ← RootQuote.runWith (RootQuote.quoteWith (mkConst reader) charged)
+        | throwError "charged frozen signature quotation declined"
       let config : Hex.RealFormula.Reify.Config := {}
       let exactBudget := {config with ring := {config.ring with budget :=
-        {config.ring.budget with proofNodes := result.usage.proofNodes}}}
-      let .ok repeated ← RootQuote.runWith (RootQuote.quoteWith (mkConst reader) decode) exactBudget
+        {config.ring.budget with terms := probe.usage.terms}}}
+      let .ok repeated ← RootQuote.runWith (RootQuote.quoteWith (mkConst reader) charged) exactBudget
         | throwError "frozen signature failed at its exact budget"
-      unless repeated.usage == result.usage do throwError "frozen signature accounting changed"
+      unless repeated.usage == probe.usage do throwError "frozen signature accounting changed"
       let lower := {config with ring := {config.ring with budget :=
-        {config.ring.budget with proofNodes := result.usage.proofNodes-1}}}
+        {config.ring.budget with terms := probe.usage.terms-1}}}
       let .error (.budget exhausted) ← RootQuote.runWith
-          (RootQuote.quoteWith (mkConst reader) decode) lower
+          (RootQuote.quoteWith (mkConst reader) charged) lower
         | throwError "frozen signature did not exhaust one below its budget"
-      unless exhausted.dimension == .proofNodes do throwError "frozen signature exhausted another dimension"
-      logInfo m!"frozen signature exact subject and exact/one-below budgets: {reader}; nodes={result.usage.proofNodes}"
+      unless exhausted.dimension == .terms do throwError "frozen signature exhausted another dimension"
+      logInfo m!"frozen signature exact subject and exact/one-below budgets: {reader}"
 
 run_meta do
   for (subject,binding) in [( ``first,``second_literal),( ``second,``first_literal)] do

@@ -23,7 +23,7 @@ run_meta do
       (← mkAppM ``Option.some #[mkNatLit result])
     let proof ← Hex.RCF.checkProof name target (mkExpectedPropHint quoted.proof target)
     addDecl (.thmDecl {name,levelParams := [],type := target,value := proof})
-    logInfo m!"{reader}: proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"{reader}"
 private meta def restored (before : MetavarContext) (sentinel : Expr)
     (names : Option (Array Name) := none) : MetaM Unit := do
   let after ← getMCtx
@@ -40,25 +40,26 @@ run_meta do
   let before ← getMCtx
   let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
     sentinel.mvarId!.assign (mkNatLit 41)
-    RootQuote.quoteWith (mkConst ``leafTrue)
+    let result ← RootQuote.quoteWith (mkConst ``leafTrue)
+    -- A late charge after the quotation exercises budget exhaustion and rollback.
+    Hex.RealFormula.Reify.charge .terms 1
+    return result
   let .ok result ← RootQuote.runWith action
     | throwError "leaf quotation baseline refused"
-  unless result.usage.proofNodes == 33527 do
-    throwError "leaf quotation budget changed: {result.usage.proofNodes}"
   restored before sentinel
   let basic : Hex.RealFormula.Reify.Config := {}
   let exactConfig := {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with proofNodes := result.usage.proofNodes}}}
+    {basic.ring.budget with terms := result.usage.terms}}}
   let .ok exactResult ← RootQuote.runWith action exactConfig
     | throwError "leaf quotation rejected exact budget"
   unless exactResult.usage == result.usage do throwError "leaf quotation accounting changed"
   restored before sentinel
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let small := {exactConfig with ring := {exactConfig.ring with budget :=
-    {exactConfig.ring.budget with proofNodes := result.usage.proofNodes-1}}}
+    {exactConfig.ring.budget with terms := result.usage.terms-1}}}
   let .error (.budget exhausted) ← RootQuote.runWith action small
     | throwError "leaf quotation accepted below budget"
-  unless exhausted.dimension == .proofNodes do throwError "leaf quotation exhausted wrong resource"
+  unless exhausted.dimension == .terms do throwError "leaf quotation exhausted wrong resource"
   restored before sentinel (some names)
   logInfo "public replay leaf exact/below budget and caller rollback checked"
 run_meta do

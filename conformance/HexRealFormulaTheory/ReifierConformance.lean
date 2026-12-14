@@ -138,7 +138,6 @@ run_meta do
 
 run_meta do
   let _ ← Reify.reify! q(True) #[] #[]
-  expectBudget q(True) #[] { ring := { budget := Hex.Reflect.Budget.default.set .proofNodes 0 } } .proofNodes
   expectBudget q((12345 : ℝ) < 0) #[] { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
@@ -155,36 +154,21 @@ run_meta do
     | throwError "formula expansion budget was ignored"
   pure ()
 
-/-! Shared proof nodes are charged once by `accountShared`, while `accountProof`
-charges every call in full. -/
+/-! Proof construction has no budget dimension: it is bounded by heartbeats. Under
+a tiny `maxHeartbeats` the reifier stops with the heartbeat error, rather than
+returning a result or a structured decline. -/
 run_meta do
-  let small ← mkEqRefl q((2 : ℝ) + 2)
-  let large ← mkEqRefl q(((2 : ℝ) + 2) * 3)
-  let count (es : Array Expr) := Hex.Reflect.proofNodeCount es 1000000
-  let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
-  let charged (action : Reify.ReifyM Unit) : MetaM Nat := do
-    match ← (action.run state).run with
-    | .ok ((), s) => pure s.budget.consumed.proofNodes
-    | .error _ => throwError "charging a small proof exhausted the budget"
-  unless (← charged do Reify.accountShared small; Reify.accountShared small) == count #[small] do
-    throwError "a shared proof was charged more than once"
-  unless (← charged do Reify.accountShared small; Reify.accountShared large) ==
-      count #[small, large] do
-    throwError "overlapping proofs were not charged by their distinct nodes"
-  unless (← charged do Reify.accountProof small; Reify.accountProof small) == 2 * count #[small] do
-    throwError "accountProof no longer charges every call"
-  -- A declined charge leaves the charged set as it was, so a later proof is
-  -- charged its own nodes in full.
-  let limits := Hex.Reflect.Budget.default.set .proofNodes (count #[small] + 1)
-  let tight : Reify.State := { config := {}, budget := .ofBudget limits }
-  let recover : Reify.ReifyM Unit := do
-    tryCatchThe Reify.Error (Reify.accountShared large) fun _ => pure ()
-    Reify.accountShared small
-  match ← (recover.run tight).run with
-  | .ok ((), s) =>
-    unless s.budget.consumed.proofNodes == count #[small] do
-      throwError "a declined charge changed the charged set"
-  | .error _ => throwError "the proof after a declined charge was not charged"
+  let source := q(∀ x y : ℝ, (x + y) ^ 2 = x ^ 2 + 2 * x * y + y ^ 2 ∧ x * y ≤ x * y)
+  let _ ← Reify.reify! source #[] #[]
+  let tiny : MetaM Unit :=
+    withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 }) <|
+      withCurrHeartbeats do
+        match ← Reify.reify source #[] #[] with
+        | .ok _ => throwError "the reifier finished within one heartbeat unit"
+        | .error _ => throwError "the reifier reported a structured error, not a heartbeat timeout"
+  let stopped ← tryCatchRuntimeEx (do tiny; pure false) fun ex =>
+    if ex.isMaxHeartbeat then pure true else throw ex
+  unless stopped do throwError "the reifier ignored maxHeartbeats"
 
 /-! A valuation equality is proved once per pair of valuations and reused. -/
 run_meta do

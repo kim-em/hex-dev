@@ -55,7 +55,6 @@ def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let goals ← liftM <| Lean.Elab.runTactic' goal.mvarId! tacticCode
   unless goals.isEmpty do abort (.internal "coordinate proof left open goals")
   let proof ← instantiateMVars goal
-  accountProof proof
   return proof
 
 /-- The valuation equality `F = V` between the projected valuation `F` and the
@@ -115,7 +114,6 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let target := mkApp2 (mkConst ``Iff) (← mkAppM ``Scoped.toProp #[expr, ρ]) source
   unless ← isDefEq (← inferType proof) target do
     abort (.unsupported source "comparison or arithmetic instances differ from real arithmetic")
-  accountShared proof
   return ⟨expr, ← mkExpectedTypeHint proof target, some qf⟩
 
 def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult

@@ -363,8 +363,7 @@ def interpret (source : Expr) (nonnegative : Expr → MetaM (Option Expr)) : Rei
   let remaining := (← get).budget.remaining.reflectedNodes
   charge .reflectedNodes (arithNodes source (remaining + 1))
   let result ← (interpretCore source nonnegative).run' { payloadNodes := remaining }
-  accountProof result.proof
-  checkWithKernel result.proof
+  Hex.Reflect.kernelCheck result.proof
   return result
 
 end Hex.RCF.RealCoefficients.Coefficients

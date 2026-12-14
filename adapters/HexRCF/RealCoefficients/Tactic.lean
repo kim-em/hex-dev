@@ -49,7 +49,7 @@ meta def checkGuards (source : Reify.Source) : MetaM Unit := do
     let proof ← mkAppM ``ne_of_eq_of_ne #[equality, ← instantiateMVars proof]
     unless ← isDefEq (← inferType proof) q($divisor ≠ 0) do
       throwError "rcf: closed-divisor proof has the wrong target"
-    checkWithKernel proof
+    Hex.Reflect.kernelCheck proof
 
 private meta def selectedArgs? (coefficient : Expr) :
     MetaM (Option (Array Expr × Option Expr)) := do

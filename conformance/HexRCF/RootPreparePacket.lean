@@ -18,11 +18,8 @@ namespace Hex.RCF.RootPreparePacket
 set_option maxHeartbeats 12000000
 set_option maxRecDepth 32768
 
-/-- Fixture allowance; the controls derive exact and one-below limits from the checked request. -/
-meta def config : Hex.RealFormula.Reify.Config :=
-  let basic : Hex.RealFormula.Reify.Config := {}
-  {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with proofNodes := 4000000}}}
+/-- The reflection configuration shared with the controls. -/
+meta def config : Hex.RealFormula.Reify.Config := {}
 
 /-- The sign is a proposal, checked against the original frozen packet. -/
 meta def quoteWith (sign : Int := 1) : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
@@ -53,8 +50,6 @@ meta def quoteWith (sign : Int := 1) : Hex.RealFormula.Reify.ReifyM RootQuote.Re
       mkConst ``RootHeaderPacket.polynomial,mkIntLit sign,mkConst ``RootHeaderPacket.evidence]
   let quoted ← ScalarPacket.quoteWith reader prepared.context prepared.same decode
   let target ← mkEq reader (← mkAppM ``Option.some #[quoted.value])
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof quoted.proof
   let proof ← Hex.RCF.checkProof `RootPreparePacket.original target quoted.proof
   return {quoted with proof,usage := (← get).budget.consumed}
 
@@ -76,8 +71,6 @@ meta def publishWith (quoted : RootQuote.Result) : Hex.RealFormula.Reify.ReifyM 
   let source := arguments[index]!
   let contextName := `Hex.RCF.RootPreparePacket.context
   let contextType ← inferType source
-  Hex.RealFormula.Reify.accountProof source
-  Hex.RealFormula.Reify.accountProof contextType
   withExporting (isExporting := true) do
     let data := Declaration.defnDecl {
       name := contextName,levelParams := [],type := contextType,value := source,
@@ -88,8 +81,6 @@ meta def publishWith (quoted : RootQuote.Result) : Hex.RealFormula.Reify.ReifyM 
   let optional ← inferType publicReader
   unless optional.isAppOfArity ``Option 1 do throwError "public packet reader is not optional"
   let factType := optional.appArg!
-  Hex.RealFormula.Reify.accountProof factType
-  Hex.RealFormula.Reify.accountProof quoted.value
   let factName := `Hex.RCF.RootPreparePacket.fact
   withExporting (isExporting := true) do
     let data := Declaration.defnDecl {
@@ -98,18 +89,14 @@ meta def publishWith (quoted : RootQuote.Result) : Hex.RealFormula.Reify.ReifyM 
     addDecl data (forceExpose := true)
     compileDecl data (logErrors := true)
   let target ← mkEq publicReader (← mkAppM ``Option.some #[mkConst factName])
-  Hex.RealFormula.Reify.accountProof target
   let candidate := mkExpectedPropHint quoted.proof target
-  Hex.RealFormula.Reify.accountProof candidate
   let proof ← Hex.RCF.checkProof `RootPreparePacket.public target candidate
   return ⟨mkConst factName,proof,(← get).budget.consumed⟩
 
 run_meta do
   withoutExporting do
-    let quoteNodes ← IO.mkRef 0
     let result ← match ← RootQuote.runWith (do
         let quoted ← quoteWith 1
-        quoteNodes.set quoted.usage.proofNodes
         publishWith quoted) config with
       | .ok result => pure result
       | .error error => throwError "retained original packet: {Hex.RealFormula.Reify.Error.toMessageData error}"
@@ -120,11 +107,6 @@ run_meta do
     withExporting (isExporting := true) do
       addDecl (.thmDecl {
         name := `Hex.RCF.RootPreparePacket.read_checked,levelParams := [],type := kind,value := result.proof})
-      -- The controls replay the packet at exactly this request budget.
-      let declaration := Declaration.defnDecl {
-        name := `Hex.RCF.RootPreparePacket.quoteNodes,levelParams := [],type := mkConst ``Nat,
-        value := mkRawNatLit (← quoteNodes.get),hints := .abbrev,safety := .safe}
-      addDecl declaration (forceExpose := true)
-    logInfo m!"original anonymous packet, full request proof budget={result.usage.proofNodes}; axioms={axioms}"
+    logInfo m!"original anonymous packet; axioms={axioms}"
 
 end Hex.RCF.RootPreparePacket

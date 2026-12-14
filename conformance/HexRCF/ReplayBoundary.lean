@@ -72,31 +72,32 @@ run_meta do
         else (if context == 7 then `storedTrue else `storedFalse)
       let name := Name.append `Hex.RCF.ReplayBoundaryTests suffix
       addDecl (.thmDecl {name,levelParams := [],type := target,value := proof})
-      logInfo m!"dependent replay helper {mode}/{context}: proofNodes={quoted.usage.proofNodes}"
+      logInfo m!"dependent replay helper {mode}/{context}"
       if mode == `stored && context == 7 then
         let sentinel ← mkFreshExprMVar (mkConst ``Nat)
         let before ← getMCtx
         let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
           sentinel.mvarId!.assign (mkNatLit 41)
-          RootQuote.quoteWith reader
+          let result ← RootQuote.quoteWith reader
+          -- A late charge after the quotation exercises budget exhaustion and rollback.
+          Hex.RealFormula.Reify.charge .terms 1
+          return result
         let .ok baseline ← RootQuote.runWith action
           | throwError "dependent-boundary baseline declined"
         restored before sentinel
-        unless baseline.usage.proofNodes == 38156 do
-          throwError "dependent-boundary accounting changed: {baseline.usage.proofNodes}"
         let basic : Hex.RealFormula.Reify.Config := {}
         let exactConfig := {basic with ring := {basic.ring with budget :=
-          {basic.ring.budget with proofNodes := baseline.usage.proofNodes}}}
+          {basic.ring.budget with terms := baseline.usage.terms}}}
         let .ok exactResult ← RootQuote.runWith action exactConfig
           | throwError "dependent-boundary exact budget declined"
         unless exactResult.usage == baseline.usage do throwError "boundary accounting changed"
         restored before sentinel
         let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
         let small := {exactConfig with ring := {exactConfig.ring with budget :=
-          {exactConfig.ring.budget with proofNodes := baseline.usage.proofNodes-1}}}
+          {exactConfig.ring.budget with terms := baseline.usage.terms-1}}}
         let .error (.budget exhausted) ← RootQuote.runWith action small
           | throwError "dependent-boundary below-budget input accepted"
-        unless exhausted.dimension == .proofNodes do throwError "wrong boundary resource exhausted"
+        unless exhausted.dimension == .terms do throwError "wrong boundary resource exhausted"
         restored before sentinel (some names)
         let rejected ← try
             let _ ← RootQuote.run reader (fun expression => do
@@ -108,5 +109,5 @@ run_meta do
           catch _ => pure true
         unless rejected do throwError "dependent boundary accepted a wrong-goal proof"
         restored before sentinel (some names)
-        logInfo m!"boundary exact/below/wrong-goal and caller rollback checked; exact={baseline.usage.proofNodes}"
+        logInfo m!"boundary exact/below/wrong-goal and caller rollback checked"
 end Hex.RCF.ReplayBoundaryTests

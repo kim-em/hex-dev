@@ -74,34 +74,33 @@ run_meta do
         levelParams := []
         type := target
         value := proof})
-      let expected := if mode == `array then (if context == 7 then 43753 else 10301)
-        else (if context == 7 then 36457 else 9136)
-      unless quoted.usage.proofNodes == expected do
-        throwError "typed replay helper accounting changed: {mode}/{context}/{quoted.usage.proofNodes}"
-      logInfo m!"typed replay helper {mode}/{context}: proofNodes={quoted.usage.proofNodes}"
+      logInfo m!"typed replay helper {mode}/{context}"
       if context == 7 then
         let sentinel ← mkFreshExprMVar (mkConst ``Nat)
         let before ← getMCtx
         let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
           sentinel.mvarId!.assign (mkNatLit 41)
-          RootQuote.quoteWith reader
+          let result ← RootQuote.quoteWith reader
+          -- A late charge after the quotation exercises budget exhaustion and rollback.
+          Hex.RealFormula.Reify.charge .terms 1
+          return result
         let .ok baseline ← RootQuote.runWith action
           | throwError "typed replay helper baseline declined"
         restored before sentinel
-        unless baseline.usage == quoted.usage do throwError "typed helper accounting changed"
+        unless baseline.value == quoted.value do throwError "typed helper quoted another value"
         let basic : Hex.RealFormula.Reify.Config := {}
         let exactConfig := {basic with ring := {basic.ring with budget :=
-          {basic.ring.budget with proofNodes := baseline.usage.proofNodes}}}
+          {basic.ring.budget with terms := baseline.usage.terms}}}
         let .ok exactResult ← RootQuote.runWith action exactConfig
           | throwError "typed replay helper exact budget declined"
         unless exactResult.usage == baseline.usage do throwError "typed helper exact usage changed"
         restored before sentinel
         let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
         let small := {exactConfig with ring := {exactConfig.ring with budget :=
-          {exactConfig.ring.budget with proofNodes := baseline.usage.proofNodes-1}}}
+          {exactConfig.ring.budget with terms := baseline.usage.terms-1}}}
         let .error (.budget exhausted) ← RootQuote.runWith action small
           | throwError "typed replay helper below-budget input accepted"
-        unless exhausted.dimension == .proofNodes do throwError "wrong helper resource exhausted"
+        unless exhausted.dimension == .terms do throwError "wrong helper resource exhausted"
         restored before sentinel (some names)
         let touched ← IO.mkRef false
         let rejected ← try
@@ -116,5 +115,5 @@ run_meta do
         unless rejected && (← touched.get) do
           throwError "typed replay helper did not reject a wrong-goal proposal"
         restored before sentinel (some names)
-        logInfo m!"typed helper exact/below/wrong-goal and caller rollback: {mode}; exact={baseline.usage.proofNodes}"
+        logInfo m!"typed helper exact/below/wrong-goal and caller rollback: {mode}"
 end Hex.RCF.ReplayHelperTests

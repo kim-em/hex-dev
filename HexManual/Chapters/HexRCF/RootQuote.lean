@@ -238,9 +238,8 @@ prevent abstraction; type and kernel failures remain terminal. A late rejection 
 the completed callback's auxiliaries. The fresh importing audit rechecks all
 65 reachable callback/module theorem bodies and 14 definitions, forbidding
 both native producers and canonical-codec unfolding. Exact and one-below nested
-budgets also cover the added transport work: 19,448 proof nodes, with exhaustion
-at the final 1,006-node charge after 18,442 nodes were consumed. The predecessor
-callback is required to run exactly once and retain 17 source nodes.
+budgets cover the predecessor callback's charge: it is required to run exactly
+once and retain 17 terms.
 
 The original root and rational cases use `maxHeartbeats := 12000000` and
 `maxRecDepth := 8192`. Scalar, sign-packet, shared, callback/module examples and
@@ -306,10 +305,10 @@ The three reachable data definitions, `restored`, `literal` and `empty`,
 are also re-added to the ordinary kernel with that producer guard. Literal
 data definitions may have an empty reduction trace.
 
-Regressions cover continued/exact/exhausted proof budgets, rollback after the
+Regressions cover continued budgets, rollback after the
 strict stage succeeds, missing or mismatched facts, zero without a fact,
 malformed codec applications and rejection of admitted fact proposals.
-Reader size is charged before type checking and reduction. Wrong-context
+Wrong-context
 facts reject before scalar callbacks run; malformed field counts, non-array
 literals and trailing polynomial zeros also reject. A successful call preserves
 the caller's metavariables. The ordinary bridge is tested in a `module` consumer
@@ -372,9 +371,9 @@ The fresh importing audit pins seven reachable theorem bodies and three data
 definitions, their actual owner refinement and supplied sign evidence, and
 the complete standard-three axiom closure. All pass the producer-reduction guard, which also forbids canonical
 `Element.codec` unfolding. This
-polynomial quote consumes 1,579 proof nodes; composing scalar and polynomial
-quotation consumes 2,397 in the same request. Assigned polynomial reader
-metavariables have the same charges as their expanded inputs.
+polynomial quote and the composed scalar and polynomial quotation share one
+request. Assigned polynomial reader metavariables quote to the same values as
+their expanded inputs.
 
 `RootQuote.runWith` supplies the transaction for a sequence of `quoteWith`
 actions. `RootQuote.run` supplies it for a reader with `DecoderM` callbacks.
@@ -412,10 +411,9 @@ meta def quoteSelectedReader
 ```
 
 The two-level regression checks one visit to its selected context followed by
-one visit to its selected predecessor. Its lookup adds 19 source nodes per visit;
-the two charges retain 38 source nodes. It uses 30,316 proof nodes; one node less
-exhausts
-at the final 925-node charge after 29,391 consumed nodes. Missing facts decline
+one visit to its selected predecessor. Its lookup adds 19 terms per visit;
+the two charges retain 38 terms, and one term less exhausts at the second
+lookup after 19 consumed terms. Missing facts decline
 without proposing another decode to the base callback after refusal.
 Wrong-context facts and exhaustion remain terminal and restore the enclosing state.
 Generic kernel-error restoration is covered by the root-quotation regressions.
@@ -432,9 +430,8 @@ example : restored.sign = 1 := sign
 A fresh importing audit checks the two-level fixture and this public consumer,
 including accepted annotated decodes and a charged decline followed by acceptance:
 87 actual theorem bodies and five definitions, complete standard-three axiom
-closure, and no native producer or canonical-codec reduction. The direct constant
-and annotated cases use 28,294 and 28,307 proof nodes. A successful inner decline
-and retry uses 31,022 proof nodes and retains all three 19-node source charges.
+closure, and no native producer or canonical-codec reduction. A successful inner
+decline and retry retains all three 19-term source charges.
 This helper consumes explicit facts; it does not authenticate original source expressions, discover
 predecessor histories, produce missing sign evidence or install the general tactic.
 
@@ -476,10 +473,10 @@ example :
   decoded_value
 ```
 
-Quoting the parent and packet in one request consumes 268,798 proof nodes.
-With the frozen parent and its equality already available, the packet consumes
-174,189; a limit one node lower exhausts at the final 23-node charge. Decoding the
-coefficient from that fact consumes 966 more nodes in its separate request.
+The parent and packet are quoted in one request. With the frozen parent and its
+equality already available, the packet is quoted on its own; its decoder charges
+one term per call, and a limit one term lower exhausts at the final call.
+Decoding the coefficient from that fact is a separate request.
 The controls check caller metavariable restoration after successful decoding
 and final exhaustion, reject an empty graph, and reject a forged context equality
 before decoding. A valid graph paired with the wrong claimed sign or polynomial
@@ -668,9 +665,8 @@ meta def prepareRootContext
 Run this action and subsequent quotation in one `RootQuote.runWith` request.
 Combine its decoder with the exact predecessor's scalar and signature
 decoders, and use `ScalarPacket.quoteWith` with `context` and `same` to restore
-the original reader's equation. The shared proof budget includes retained
-data, equations, simplifier visits and generated proof expressions. The
-simplifier's step limit is separately configurable; its exceptions remain
+the original reader's equation. Retention and simplification poll heartbeats
+and cancellation at every step. The simplifier's step limit is separately configurable; its exceptions remain
 terminal. Retention does not freeze root frames, authenticate a real source,
 or construct an ordinary-real model. Those conclusions require their existing
 separate bridges.

@@ -31,5 +31,5 @@ run_meta do
     let .error (.providerFailure (.invalidProviderEvidence ..) _) ←
         RootQuote.quote (mkConst ``badLiteral)
       | throwError "structured-error failure reader was accepted"
-    logInfo m!"structured-error reader checked; proofNodes={result.usage.proofNodes}"
+    logInfo m!"structured-error reader checked"
 end Hex.RCF.RootTableQuoteTests

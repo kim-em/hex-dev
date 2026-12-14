@@ -25,7 +25,7 @@ run_meta do
     let quoted ← match ← RootQuote.quote (mkConst ``reader) with
       | .ok result => pure result
       | .error error => throwError "negative-source root quotation: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"negative-source root quotation proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"negative-source root quotation"
     withExporting (isExporting := true) do
       let declaration := Declaration.defnDecl {
         name := `Hex.RCF.SourceSelectionNegative.root,
@@ -59,7 +59,7 @@ run_meta do
     let quoted ← match ← RootQuote.quote (mkConst ``bindingReader) with
       | .ok result => pure result
       | .error error => throwError "negative-source header binding: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"negative-source header binding proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"negative-source header binding"
     let proof ← mkAppM ``RootQuote.read_eq #[mkConst ``bindingReader, quoted.value, quoted.proof]
     let okUnit := mkAppN (mkConst ``Except.ok [.zero,.zero])
       #[mkConst ``String,mkConst ``Unit,mkConst ``Unit.unit]

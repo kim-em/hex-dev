@@ -62,7 +62,6 @@ open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RealFormula.Reify
 
 private def checkFacts (codec facts : Expr) (parameters : Nat) : ReifyM Unit := do
   -- Charge preflight checking separately from the subsequent reader/proof syntax.
-  accountProof facts
   let factsType ← withTransparency .reducible <| whnf (← inferType facts)
   unless factsType.isAppOfArity ``List 1 do
     throwError "rcf: scalar quotation expects a list of sign facts"
@@ -78,7 +77,6 @@ private def finish (codec facts literal : Expr) (result : RootQuote.Result) : Re
   Core.checkSystem "checked scalar quotation"
   let proof := mkAppN (mkConst ``accepted codec.getAppFn.constLevels!)
     (codec.getAppArgs ++ #[facts,literal,result.value,result.proof])
-  accountProof proof
   let codecType ← inferType codec
   let reader := mkApp3 (mkConst ``ValueCodec.decode) codecType.appArg! codec literal
   let statement ← mkEq (← mkAppM ``Except.toOption #[reader])
@@ -144,7 +142,7 @@ def quotePolyWith (reader facts : Expr)
   -- laws certify its last entry, so no private field or normalization proof
   -- is recomputed while comparing dependent array-bound arguments.
   let instances := args.extract 0 3
-  charge .proofNodes 1
+  checkpoint "scalar polynomial quotation"
   let last ← whnf (← mkAppM ``Array.back? #[arrayResult.value])
   let normalizedType := mkAppN (mkConst ``DensePolyNormalized [0])
     (instances.push arrayResult.value)
@@ -155,7 +153,6 @@ def quotePolyWith (reader facts : Expr)
   else do
     unless last.isAppOfArity ``Option.some 2 do
       throwError "rcf: quoted coefficient vector has no literal final entry"
-    charge .proofNodes 1
     let value ← withoutModifyingEnv <| withFreshCache do
       setReducibilityStatus ``Algebraic.Element.restore .irreducible
       withTransparency .default (whnf last.appArg!)
@@ -190,7 +187,6 @@ def quotePolyWith (reader facts : Expr)
     pure (mkAppN (mkConst ``normalizedBack)
       (instances ++ #[arrayResult.value,value,backProof,nonzero]))
   let normalized := mkExpectedPropHint normalized normalizedType
-  accountProof normalized
   let normalized ← Hex.RCF.checkProof `ScalarQuote.normalized normalizedType normalized
   let polynomial := mkAppN (mkConst ``DensePoly.mk [0])
     #[args[0]!,args[1]!,args[2]!,arrayResult.value,normalized]
@@ -210,7 +206,6 @@ def quotePolyWith (reader facts : Expr)
     #[args[0]!,strict,codec,args[1]!,args[2]!,refinement,args[4]!,result.value,checked]
   let proof := mkAppN (mkConst ``RootQuote.read_some)
     #[mkConst ``String,valueType,reader,result.value,canonical]
-  accountProof proof
   let statement ← mkEq (← mkAppM ``Except.toOption #[reader])
     (← mkAppM ``Option.some #[result.value])
   let proof ← Hex.RCF.checkProof `ScalarQuote.polynomial statement proof
@@ -223,7 +218,6 @@ concrete canonical codec. The caller supplies the transaction. -/
 def quoteDecodeWith (reader facts : Expr)
     (decode : RootQuote.DecoderM := fun _ => pure none) : ReifyM RootQuote.Result := do
   let reader ← instantiateMVars reader
-  accountProof reader
   let reader ← Hex.RCF.checkExpr `ScalarQuote.reader reader
   Meta.check reader
   let inspected := reader.consumeMData
@@ -249,13 +243,10 @@ def quoteDecodeWith (reader facts : Expr)
       let statement ← mkEq target source
       let candidate := mkExpectedPropHint (← mkEqRefl source) statement
       return (← mkForallFVars #[placeholder] statement,← mkLambdaFVars #[placeholder] candidate)
-    accountProof statement
-    accountProof candidate
     let bridge ← Hex.RCF.checkProof `ScalarQuote.projection statement candidate
     proof ← mkEqTrans (mkApp bridge codec) proof
   let statement ← mkEq (← mkAppM ``Except.toOption #[reader])
     (← mkAppM ``Option.some #[result.value])
-  accountProof proof
   let checked ← Hex.RCF.checkProof `ScalarQuote.decode statement proof
   return {result with proof := checked,usage := (← get).budget.consumed}
 
@@ -291,8 +282,7 @@ This consumes explicit facts; it does not discover or authenticate histories. -/
 partial def decoderWith (factsFor : Expr → ReifyM (Option Expr))
     (base : RootQuote.DecoderM := fun _ => pure none) (reader : Expr) :
     ReifyM (Option Expr) := Core.withIncRecDepth do
-  charge .proofNodes 1
-  Core.checkSystem "recursive scalar quotation"
+  checkpoint "recursive scalar quotation"
   let inspected := reader.consumeMData
   let codec? ← match inspected.getAppFn.consumeMData with
     | .proj ``ValueCodec 1 codec => do
@@ -317,7 +307,6 @@ partial def decoderWith (factsFor : Expr → ReifyM (Option Expr))
   let output := mkAppN (mkConst ``Except.ok [0,0])
     #[mkConst ``String,valueType,result.value]
   let statement ← mkEq reader output
-  accountProof proof
   return some (← Hex.RCF.checkProof `ScalarQuote.recursive statement proof)
 
 end Hex.RCF.RealCoefficients.ScalarQuote

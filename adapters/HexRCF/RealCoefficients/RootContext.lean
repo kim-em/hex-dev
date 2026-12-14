@@ -42,8 +42,6 @@ Use the enclosing `RootQuote.runWith` transaction for restoration and budgets.
 Source-alias authentication and frozen origin/history assembly remain separate. -/
 def packWith (parent descriptor : Expr) : ReifyM Result := do
   Core.checkSystem "native root context packing"
-  accountProof parent
-  accountProof descriptor
   let parent ← closed parent
   let descriptor ← closed descriptor
   let packed ← withTransparency .all (whnf parent)
@@ -52,28 +50,20 @@ def packWith (parent descriptor : Expr) : ReifyM Result := do
   let chain := packed.getAppArgs.back!
   let codec ← mkAppM ``Tower.Context.codec #[parent]
   let frame ← mkAppM ``Tower.rootData #[codec,descriptor]
-  accountProof frame
   let statement ← mkEq (← mkAppM ``Tower.Literal.ofJson #[frame])
     (← mkAppM ``Option.some #[frame])
   let candidate := mkExpectedPropHint (← mkEqRefl (← mkAppM ``Option.some #[frame])) statement
-  accountProof statement
-  accountProof candidate
   let encoded ← Hex.RCF.checkProof `RootContext.frame statement candidate
   let next ← mkAppM ``Tower.Chain.root #[chain,descriptor,frame,encoded]
   let context ← closed (← mkAppM ``Tower.Context.pack #[next])
-  accountProof context
   let statement ← mkEq context context
   let candidate ← mkEqRefl context
-  accountProof statement
-  accountProof candidate
   let checked ← Hex.RCF.checkProof `RootContext.checked statement candidate
   let signature ← mkAppM ``Tower.Context.signature #[context]
   let expected ← mkAppM ``Tower.Signature.extend
     #[← mkAppM ``Tower.Context.signature #[parent],frame]
   let statement ← mkEq signature expected
   let candidate := mkExpectedPropHint (← mkEqRefl expected) statement
-  accountProof statement
-  accountProof candidate
   let binding ← Hex.RCF.checkProof `RootContext.binding statement candidate
   return ⟨context,chain,frame,encoded,checked,binding,(← get).budget.consumed⟩
 

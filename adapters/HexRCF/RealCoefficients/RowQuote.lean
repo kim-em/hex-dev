@@ -66,8 +66,7 @@ private def explicitArguments (expression : Expr) : ReifyM (Array Expr) := do
     if info.paramInfo[i]!.binderInfo.isExplicit then some arg else none
 
 private partial def project (source : Expr) : ReifyM (Expr × Expr) := Core.withIncRecDepth do
-  charge .proofNodes 1
-  Core.checkSystem "selected-sign projection transport"
+  checkpoint "selected-sign projection transport"
   let source := source.consumeMData
   let head := source.getAppFn.constName?
   let boundary ← if head == some ``RowOperations.retarget then do
@@ -104,7 +103,6 @@ private partial def project (source : Expr) : ReifyM (Expr × Expr) := Core.with
       pure (some (law,before))
     else pure none
   if let some (law,before) := boundary then
-    accountProof law
     let (value,identity) ← project before
     return (value,← mkEqTrans law identity)
   let selectedType ← withTransparency .reducible (whnf (← inferType source))
@@ -129,9 +127,8 @@ private def valueWith (left : Expr) : ReifyM (Expr × Expr) := do
   let mut reduced ← withTransparency .all (whnf values)
   let mut conversion := mkExpectedPropHint (← mkEqRefl reduced) (← mkEq values reduced)
   for _ in [:4] do
-    charge .proofNodes 1
+    checkpoint "selected-sign value simplification"
     let (result,work) ← Meta.simpCore reduced context
-    charge .proofNodes work.numSteps
     conversion ← mkEqTrans conversion (← result.getProof' reduced)
     reduced ← withTransparency .all (whnf result.expr)
     conversion ← mkEqTrans conversion
@@ -148,24 +145,22 @@ private def valueWith (left : Expr) : ReifyM (Expr × Expr) := do
   let target ← mkEq values singleton
   let candidate ← mkEqTrans conversion
     (mkExpectedPropHint (← mkEqRefl reduced) (← mkEq reduced singleton))
-  accountProof candidate
   let checked ← Hex.RCF.checkProof `RowQuote.array target candidate
   let identity ← mkEqTrans identity checked
   let candidate := mkAppN (mkConst ``RowQuote.value_eq)
     (left.getAppArgs ++ #[value,identity])
   let target ← mkEq left value
-  accountProof candidate
   let checked ← Hex.RCF.checkProof `RowQuote.value target
     (mkExpectedPropHint candidate target)
   return (value,checked)
 
 /-- Propose a checked equality for a demanded literal selected-sign value or
 its integer comparison. Query, descriptor and operation transports preserve
-the original row; no sign or root producer runs. All work consumes the enclosing
-reflection budget, including public equation simplification and proof checking.
+the original row; no sign or root producer runs. Ring work consumes the
+enclosing reflection budget; simplification and proof checking poll heartbeats.
 Unrecognized boundaries decline; malformed literal rows fail terminally. -/
 def decoder (expression : Expr) : ReifyM (Option Expr) := do
-  charge .proofNodes 1
+  checkpoint "row decoder"
   if expression.getAppFn.isConstOf ``Hex.SignDet.SelectedSigns.value then
     return some (← valueWith expression).2
   unless expression.isAppOfArity ``Decidable.decide 2 do return none
@@ -181,7 +176,6 @@ def decoder (expression : Expr) : ReifyM (Option Expr) := do
   unless next != expression do throwError "selected-sign projection did not change the comparison"
   let candidate ← mkAppM ``congrArg #[motive,identity]
   let target ← mkEq expression next
-  accountProof candidate
   return some (← Hex.RCF.checkProof `RowQuote.boolean target
     (mkExpectedPropHint candidate target))
 end Hex.RCF.RealCoefficients.RowQuote

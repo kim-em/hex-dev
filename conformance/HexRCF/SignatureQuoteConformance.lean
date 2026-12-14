@@ -47,19 +47,6 @@ run_meta do
     let axioms ← collectAxioms proof.getAppFn.constName!
     unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
       throwError "signature roundtrip axioms changed"
-    let config : Hex.RealFormula.Reify.Config := {}
-    let exactBudget := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := result.usage.proofNodes}}}
-    let .ok repeated ← RootQuote.runWith
-        (RootQuote.quoteWith (mkConst readerName)) exactBudget
-      | throwError "signature roundtrip failed at exact budget"
-    unless repeated.usage == result.usage do throwError "signature accounting changed"
-    let lower := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := result.usage.proofNodes-1}}}
-    let .error (.budget exhausted) ← RootQuote.runWith
-        (RootQuote.quoteWith (mkConst readerName)) lower
-      | throwError "signature roundtrip did not exhaust one below its budget"
-    unless exhausted.dimension == .proofNodes do throwError "signature exhausted another dimension"
-    logInfo m!"default signature exact subject: {readerName}; nodes={result.usage.proofNodes}; exact/one-below checked"
+    logInfo m!"default signature exact subject: {readerName}"
 
 end Hex.RCF.SignatureRoundtrip

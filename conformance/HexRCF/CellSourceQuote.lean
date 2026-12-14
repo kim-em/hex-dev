@@ -67,19 +67,15 @@ private meta def sourceCoefficient : Hex.RealFormula.Reify.ReifyM Expr := do
       mkConst ``Hex.RCF.SelectedRootTests.Data.frozenFrame,mkConst ``Hex.RCF.SelectedRootTests.Data.frameEncoded]
   let proof ← mkEqTrans generator (← mkEqTrans interpreted selected)
   let target : Q(Prop) := q(Schema.original.value Hex.RCF.SelectedRootTests.Data.alpha = Real.sqrt 2)
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof proof
   let proof ← Hex.RCF.checkProof `jointSourceCoefficient target (mkExpectedPropHint proof target)
-  logInfo m!"original coefficient authenticated in request; proofNodes={(← get).budget.consumed.proofNodes}"
+  logInfo m!"original coefficient authenticated in request"
   return proof
 
 run_meta do
   withoutExporting do
     let target : Q(Prop) := q(∃ x : ℝ, x ^ 2 - Real.sqrt 2 ≥ 0 ∧
       x ^ 2 - Real.sqrt 2 ≤ 0 ∧ (0 : ℝ) = 0)
-    let basic : Hex.RealFormula.Reify.Config := {}
-    let config := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := 24000000}}}
+    let config : Hex.RealFormula.Reify.Config := {}
     let .ok source ← Reify.prepare target config
       | throwError "original complete-cell source was not recognized"
     let originalTarget := target
@@ -107,20 +103,16 @@ run_meta do
           | throwError "compiled original source omitted its coefficient"
         unless ← isDefEq compiled.expression q(Schema.values 0) do
           throwError "compiled original source changed the retained certificate coordinate"
-        logInfo m!"prepared source coefficient inventory compiled in request; proofNodes={(← get).budget.consumed.proofNodes}"
+        logInfo m!"prepared source coefficient inventory compiled in request"
         let p ← ScalarQuote.quotePolyWith reader (mkConst ``Records.facts) fun expression =>
           liftM (RationalQuote.decoder (mkConst ``Hex.RCF.SelectedRootTests.Data.registry) expression)
-        logInfo m!"literal polynomial reconstructed; proofNodes={p.usage.proofNodes}"
+        logInfo m!"literal polynomial reconstructed"
         let polynomialType ← inferType p.value
-        Hex.RealFormula.Reify.accountProof polynomialType
-        Hex.RealFormula.Reify.accountProof p.value
         let polynomialName := mkPrivateName (← getEnv) (← mkFreshUserName `FrozenPolynomial)
         let polynomial ← mkAuxDefinition polynomialName polynomialType p.value (compile := false)
         let signature ← mkAppM ``Tower.Context.signature #[mkConst ``Schema.parent]
         let cert ← mkAppM ``RadicalCert.mk #[signature,polynomial,polynomial,polynomial,mkNatLit 1]
         let certificateType ← inferType cert
-        Hex.RealFormula.Reify.accountProof certificateType
-        Hex.RealFormula.Reify.accountProof cert
         let certificateName := mkPrivateName (← getEnv) (← mkFreshUserName `FrozenRadical)
         let cert ← mkAuxDefinition certificateName certificateType cert (compile := false)
         let cells := mkApp (mkConst ``Codec.Json.Value.array)
@@ -138,8 +130,6 @@ run_meta do
           else none
         Meta.check operations
         let operationsType ← inferType operations
-        Hex.RealFormula.Reify.accountProof operationsType
-        Hex.RealFormula.Reify.accountProof operations
         let name := mkPrivateName (← getEnv) (← mkFreshUserName `FrozenOperations)
         let operations ← mkAuxDefinition name operationsType operations (compile := false)
         let program ← mkAppM ``CellOperations.check
@@ -152,8 +142,6 @@ run_meta do
             let table ← RootQuote.quoteWith expression fun expression =>
               liftM (RationalQuote.decoder (mkConst ``Hex.RCF.SelectedRootTests.Data.registry) expression)
             let kind ← inferType table.value
-            Hex.RealFormula.Reify.accountProof kind
-            Hex.RealFormula.Reify.accountProof table.value
             let name := mkPrivateName (← getEnv) (← mkFreshUserName `FrozenRootTable)
             let value ← mkAuxDefinition name kind table.value (compile := false)
             let strict ← mkAppM ``RootQuote.read_eq #[expression,table.value,table.proof]
@@ -163,8 +151,6 @@ run_meta do
             let accepted ← mkAppOptM ``Except.ok
               #[some readerType.getAppArgs[0]!,some readerType.getAppArgs[1]!,some value]
             let target ← mkEq expression accepted
-            Hex.RealFormula.Reify.accountProof target
-            Hex.RealFormula.Reify.accountProof strict
             return some (← Hex.RCF.checkProof `frozenTable target (mkExpectedPropHint strict target))
           return none
         let result := quoted
@@ -181,8 +167,6 @@ run_meta do
           #[some readerType.getAppArgs[0]!,some readerType.getAppArgs[1]!,some (mkConst ``Bool.true)]
         let target ← mkEq program accepted
         let checked ← mkAppM ``RootQuote.read_eq #[program,result.value,result.proof]
-        Hex.RealFormula.Reify.accountProof target
-        Hex.RealFormula.Reify.accountProof checked
         let proof ← Hex.RCF.checkProof `freshCompleteLiteral target (mkExpectedPropHint checked target)
         let axioms ← collectAxioms proof.getAppFn.constName!
         unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
@@ -202,19 +186,17 @@ run_meta do
         let completed ← CellQuote.finishPacketWith source realTarget checker accepted
           (mkConst ``Schema.original) identity
         let sourceProof := completed.proof
-        Hex.RealFormula.Reify.accountProof realTarget
-        Hex.RealFormula.Reify.accountProof sourceProof
         let sourceProof ← Hex.RCF.checkProof `freshCompleteSource realTarget sourceProof
         addDecl (.thmDecl {
           name := `Hex.RCF.CellSourceQuote.source,levelParams := [],type := realTarget,value := sourceProof})
         let sourceAxioms ← collectAxioms `Hex.RCF.CellSourceQuote.source
         unless sourceAxioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
           throwError "complete original source quotation has inadmissible dependencies"
-        logInfo m!"original algebraic source quotation proofNodes={result.usage.proofNodes}; axioms={axioms}"
-        logInfo m!"original algebraic source complete proofNodes={completed.usage.proofNodes}"
+        logInfo m!"original algebraic source quotation; axioms={axioms}"
+        logInfo m!"original algebraic source complete"
         return {completed with usage := (← get).budget.consumed}
       ) config source.usage with
       | .ok result => pure result
       | .error error => throwError "fresh complete literal quote refused: {Hex.RealFormula.Reify.Error.toMessageData error}"
-    logInfo m!"complete original-source attempt consumed proofNodes={result.usage.proofNodes}"
+    logInfo m!"complete original-source attempt consumed"
 end Hex.RCF.CellSourceQuote

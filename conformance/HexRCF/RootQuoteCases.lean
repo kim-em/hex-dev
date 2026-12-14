@@ -73,7 +73,7 @@ run_meta do
       throwError "literal quotation retained caller metavariables"
     unless (← names.mapM getReducibilityStatus) == statuses do
       throwError "literal quotation changed reducibility"
-    logInfo m!"cubic literal quotation proof budget: {result.usage.proofNodes}"
+    logInfo m!"cubic literal quotation"
     withExporting (isExporting := true) do
       let name := `Hex.RCF.RootQuoteTests.nativeRoot
       let declaration := Declaration.defnDecl {
@@ -81,11 +81,6 @@ run_meta do
         hints := .regular 0,safety := .safe}
       addDecl declaration (forceExpose := true)
       compileDecl declaration (logErrors := true)
-      -- The budget controls below replay this request at its measured size.
-      addDecl (.defnDecl {
-        name := `Hex.RCF.RootQuoteTests.readNodes,levelParams := [],type := mkConst ``Nat,
-        value := mkRawNatLit result.usage.proofNodes,hints := .abbrev,safety := .safe})
-        (forceExpose := true)
       let statement ← mkEq (← mkAppM ``Except.toOption #[mkConst ``read])
         (← mkAppM ``Option.some #[mkConst name])
       addDecl (.thmDecl {
@@ -164,23 +159,11 @@ run_meta do
 run_meta do
   withExporting (isExporting := false) do
     let reader := mkConst ``read
-    let config : Hex.RealFormula.Reify.Config := {}
-    let some nodes := (← getConstInfo ``readNodes).value?.bind (·.rawNatLit?)
-      | throwError "measured cubic request budget is missing"
-    let carried := {Hex.Reflect.Budget.zero with proofNodes := 11}
-    let exactConfig := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := nodes + 11}}}
-    let .ok exact ← RootQuote.quote reader scalarProof? exactConfig carried
-      | throwError "quotation rejected the exact aggregate budget"
-    unless exact.usage.proofNodes == nodes + 11 do
-      throwError "quotation reset prior proof usage"
-    for limit in [0,nodes-1] do
-      unchanged do
-        let limited := {config with ring := {config.ring with budget :=
-          {config.ring.budget with proofNodes := limit}}}
-        let .error (.budget exhausted) ← RootQuote.quote reader scalarProof? limited
-          | throwError "quotation did not preserve proof-budget exhaustion"
-        unless exhausted.dimension == .proofNodes do throwError "wrong exhausted dimension"
+    let carried := {Hex.Reflect.Budget.zero with terms := 11}
+    let .ok continued ← RootQuote.quote reader scalarProof? {} carried
+      | throwError "quotation rejected carried usage"
+    unless continued.usage.terms == 11 do
+      throwError "quotation reset prior usage"
     let .ok _ ← RootQuote.quote (mkConst ``wrongNodeReader) scalarProof?
       | throwError "changed-count control is not syntactically valid node data"
     for rejected in [``wrongVersion,``wrongCount] do

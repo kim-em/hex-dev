@@ -57,9 +57,7 @@ private meta def restored (before : MetavarContext) (sentinel : Expr)
 
 run_meta do
   withoutExporting do
-    let basic : Hex.RealFormula.Reify.Config := {}
-    let config := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := 2000000}}}
+    let config : Hex.RealFormula.Reify.Config := {}
     for (positive,suffix) in [(true,`trueChecked),(false,`falseChecked)] do
       let flag : Q(Bool) := toExpr positive
       let program : Q(Except Replay.Error Bool) := q(CellOperations.check operations
@@ -69,7 +67,10 @@ run_meta do
       let before ← getMCtx
       let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
         sentinel.mvarId!.assign (mkNatLit 91)
-        CellQuote.replayWith program decode
+        let result ← CellQuote.replayWith program decode
+        -- A late charge after the quotation exercises budget exhaustion and rollback.
+        Hex.RealFormula.Reify.charge .terms 1
+        return result
       let .ok quoted ← RootQuote.runWith action config
         | throwError "staged zero reader refused {positive}"
       restored before sentinel
@@ -85,20 +86,20 @@ run_meta do
       let axioms ← collectAxioms (Name.append `Hex.RCF.CellQuoteStages suffix)
       unless axioms.all (fun name => [``propext,``Classical.choice,``Quot.sound].contains name) do
         throwError "unexpected staged zero axioms"
-      logInfo m!"staged zero {positive}: nodes={quoted.usage.proofNodes}; axioms={axioms}"
+      logInfo m!"staged zero {positive}: axioms={axioms}"
       if positive then
         let exact := {config with ring := {config.ring with budget :=
-          {config.ring.budget with proofNodes := quoted.usage.proofNodes}}}
+          {config.ring.budget with terms := quoted.usage.terms}}}
         let .ok repeated ← RootQuote.runWith action exact
           | throwError "staged quotation failed at its exact budget"
         unless repeated.usage == quoted.usage do throwError "staged quotation usage changed"
         restored before sentinel
         let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
         let small := {exact with ring := {exact.ring with budget :=
-          {exact.ring.budget with proofNodes := quoted.usage.proofNodes-1}}}
+          {exact.ring.budget with terms := quoted.usage.terms-1}}}
         let .error (.budget exhausted) ← RootQuote.runWith action small
           | throwError "staged quotation accepted below its exact budget"
-        unless exhausted.dimension == .proofNodes do throwError "wrong staged resource exhausted"
+        unless exhausted.dimension == .terms do throwError "wrong staged resource exhausted"
         restored before sentinel (some names)
         let touched ← IO.mkRef false
         let failed ← try
@@ -165,9 +166,7 @@ run_meta do
 
 run_meta do
   withoutExporting do
-    let basic : Hex.RealFormula.Reify.Config := {}
-    let config := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := 2000000}}}
+    let config : Hex.RealFormula.Reify.Config := {}
     let malformed : Q(Except Replay.Error Bool) := q(CellOperations.check operations
       base.codec values (matrix true) [] cert .forallReal RootReplayLiterals.constant (.array .nil))
     let guarded : Q(Except Replay.Error Bool) := q(CellOperations.check operations
@@ -213,9 +212,7 @@ set_option trace.Hex.RCF.CellQuote true in
 set_option trace.Hex.RCF.RowQuote true in
 run_meta do
   withoutExporting do
-    let basic : Hex.RealFormula.Reify.Config := {}
-    let config := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := 16000000}}}
+    let config : Hex.RealFormula.Reify.Config := {}
     for (quantifier,verdict,suffix) in
         [(Hex.RealFormula.Quantifier.existsReal,true,`existsChecked)] do
       let quantifier : Q(Hex.RealFormula.Quantifier) := match quantifier with
@@ -234,6 +231,6 @@ run_meta do
         addDecl (.thmDecl {
           name := Name.append `Hex.RCF.CellQuoteStages.Quadratic suffix
           levelParams := [],type := target,value := proof})
-      logInfo m!"staged two-root quadratic {verdict}: nodes={quoted.usage.proofNodes}"
+      logInfo m!"staged two-root quadratic {verdict}"
 end Quadratic
 end Hex.RCF.CellQuoteStages

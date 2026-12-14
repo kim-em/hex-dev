@@ -27,31 +27,32 @@ private meta def restored (before : MetavarContext) (sentinel : Expr)
 run_meta do
   withoutExporting do
     let (anchor,packets) ← inputs
-    let basic : Hex.RealFormula.Reify.Config := {}
-    let config := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with proofNodes := 2000000}}}
+    let config : Hex.RealFormula.Reify.Config := {}
     let sentinel ← mkFreshExprMVar (mkConst ``Nat)
     let before ← getMCtx
     let action : Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
       sentinel.mvarId!.assign (mkNatLit 96)
-      quoteSource anchor packets
+      let result ← quoteSource anchor packets
+      -- A late charge after the quotation exercises budget exhaustion and rollback.
+      Hex.RealFormula.Reify.charge .terms 1
+      return result
     let .ok baseline ← RootQuote.runWith action config
       | throwError "source identity baseline refused"
     restored before sentinel
     let exact := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := baseline.usage.proofNodes}}}
+      {config.ring.budget with terms := baseline.usage.terms}}}
     let .ok repeated ← RootQuote.runWith action exact
       | throwError "source identity rejected its exact budget"
     unless repeated.usage == baseline.usage do throwError "source identity usage changed"
     restored before sentinel
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let small := {exact with ring := {exact.ring with budget :=
-      {exact.ring.budget with proofNodes := baseline.usage.proofNodes-1}}}
+      {exact.ring.budget with terms := baseline.usage.terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith action small
       | throwError "source identity accepted below its exact budget"
-    unless exhausted.dimension == .proofNodes do throwError "wrong source identity budget exhausted"
+    unless exhausted.dimension == .terms do throwError "wrong source identity budget exhausted"
     restored before sentinel (some names)
-    logInfo m!"source identity exact/below budgets and success/failure rollback checked: {baseline.usage.proofNodes}"
+    logInfo m!"source identity exact/below budgets and success/failure rollback checked"
 
     let negativeReader := q(ScalarPacket.read Data.rational Data.base.codec Data.native
       packet2.1 packet2.2.1 packet2.2.2)

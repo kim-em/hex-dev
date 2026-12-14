@@ -41,7 +41,6 @@ private def input (expression : Expr) : ReifyM Expr := do
   let expression ← instantiateMVars expression
   unless !expression.hasFVar && !expression.hasMVar && !expression.hasLooseBVars do
     throwError "rcf: selected source quotation requires closed inputs"
-  accountProof expression
   Hex.RCF.checkExpr `SourceIdentity.input expression
 
 private def arguments (name : Name) (expression : Expr) : ReifyM (Array Expr) := do
@@ -50,7 +49,7 @@ private def arguments (name : Name) (expression : Expr) : ReifyM (Array Expr) :=
       expression.getAppNumArgs == (← getConstInfo name).type.getNumHeadForalls do
     throwError "rcf: selected source quotation expected a complete {name} application"
   let args := expression.getAppArgs
-  charge .proofNodes (args.size+1)
+  checkpoint "selected source arguments"
   let info ← getFunInfoNArgs expression.getAppFn args.size
   return args.zipIdx |>.filterMap fun (arg,i) =>
     if info.paramInfo[i]!.binderInfo.isExplicit then some arg else none
@@ -58,12 +57,10 @@ private def arguments (name : Name) (expression : Expr) : ReifyM (Array Expr) :=
 private def descriptor (context : Expr) : ReifyM Expr := do
   let mut context := context.consumeMData
   while !context.getAppFn.isConstOf ``Algebraic.Context.adjoin do
-    Core.checkSystem "selected source context"
-    charge .proofNodes 1
+    checkpoint "selected source context"
     let some next ← unfoldDefinition? context
       | throwError "rcf: selected source quotation requires an adjunction context"
     if next == context then throwError "rcf: selected source context did not unfold"
-    accountProof next
     context := next.consumeMData
   let args ← arguments ``Algebraic.Context.adjoin context
   unless args.size == 2 do throwError "rcf: adjunction context signature changed"
@@ -72,8 +69,6 @@ private def descriptor (context : Expr) : ReifyM Expr := do
 private def signProof (fact : Expr) (sign : Int) : ReifyM Expr := do
   let target ← mkEq (← mkAppM ``Algebraic.SignFact.sign #[fact]) (toExpr sign)
   let candidate ← mkEqRefl (toExpr sign)
-  accountProof target
-  accountProof candidate
   Hex.RCF.checkProof `SourceIdentity.sign target (mkExpectedPropHint candidate target)
 
 /-- Independently quote equation and enclosure packets, then authenticate the
@@ -81,7 +76,7 @@ original source at their same selected root. Both packets use the supplied
 prepared-context equality. Their actual keys, signs and semantic value laws
 are checked before composing the source identity. No producer or source search
 runs here. Use the enclosing `RootQuote.runWith` transaction for rollback;
-all inputs, readers and proofs consume that request's reflection budget. -/
+ring work consumes that request's reflection budget. -/
 def quoteWith (anchor : Anchor) (packets : Packets) (prepared same : Expr)
     (decode : RootQuote.DecoderM := fun _ => pure none) : ReifyM Result := do
   let polynomial ← input anchor.polynomial
@@ -111,8 +106,6 @@ def quoteWith (anchor : Anchor) (packets : Packets) (prepared same : Expr)
   let target ← mkEq actual value
   let candidate ← mkAppM ``identify #[model,root,polynomial,square,witness,precision,
     value,selected,equation.value,enclosure.value,equationValue,enclosureValue,zero,positive]
-  accountProof target
-  accountProof candidate
   let proof ← Hex.RCF.checkProof `SourceIdentity.selected target candidate
   return ⟨root,equation.value,enclosure.value,proof,(← get).budget.consumed⟩
 

@@ -16,6 +16,12 @@ session records the initial budget, the consumed amounts, and derives the
 remaining amounts; a check happens before an operation whose cost can exceed
 the remaining amount, and exhaustion reports the dimension, limit, consumed
 amount, and requested increment.
+
+Every dimension bounds pure work inside Lean core (polynomial expansion, tree
+walks of reflected syntax, bignum arithmetic) that neither heartbeats nor
+cancellation can interrupt. Proof construction runs in `MetaM` loops that poll
+`Core.checkSystem`, and kernel checking is bounded by `maxHeartbeats` and the
+cancellation token, so neither has a budget dimension.
 -/
 
 namespace Hex.Reflect
@@ -32,13 +38,11 @@ inductive BudgetDimension where
   | terms
   /-- Coefficient size in bits. This dimension is a limit, not a running total. -/
   | coefficientBits
-  /-- Proof-reconstruction nodes and quoted expression size. -/
-  | proofNodes
   deriving Repr, BEq, DecidableEq, Hashable, Inhabited
 
 /-- Every budget dimension, in declaration order. -/
 def BudgetDimension.all : List BudgetDimension :=
-  [.atoms, .reflectedNodes, .exponent, .terms, .coefficientBits, .proofNodes]
+  [.atoms, .reflectedNodes, .exponent, .terms, .coefficientBits]
 
 /-- Per-dimension amounts, used both for limits and for consumed usage. -/
 structure Budget where
@@ -52,8 +56,6 @@ structure Budget where
   terms : Nat
   /-- Coefficient size in bits. -/
   coefficientBits : Nat
-  /-- Proof-reconstruction nodes and quoted expression size. -/
-  proofNodes : Nat
   deriving Repr, BEq, DecidableEq, Hashable, Inhabited
 
 /-- Consumed amounts, one per dimension. -/
@@ -68,7 +70,6 @@ def get (b : Budget) : BudgetDimension → Nat
   | .exponent => b.exponent
   | .terms => b.terms
   | .coefficientBits => b.coefficientBits
-  | .proofNodes => b.proofNodes
 
 /-- Replace the amount recorded for one dimension. -/
 def set (b : Budget) : BudgetDimension → Nat → Budget
@@ -77,17 +78,16 @@ def set (b : Budget) : BudgetDimension → Nat → Budget
   | .exponent, v => { b with exponent := v }
   | .terms, v => { b with terms := v }
   | .coefficientBits, v => { b with coefficientBits := v }
-  | .proofNodes, v => { b with proofNodes := v }
 
 /-- Nothing consumed. -/
 def zero : Budget :=
   { atoms := 0, reflectedNodes := 0, exponent := 0, terms := 0,
-    coefficientBits := 0, proofNodes := 0 }
+    coefficientBits := 0 }
 
 /-- The default limits for an interactive request. -/
 @[expose] def default : Budget :=
   { atoms := 4096, reflectedNodes := 100000, exponent := 64,
-    terms := 100000, coefficientBits := 4096, proofNodes := 1000000 }
+    terms := 100000, coefficientBits := 4096 }
 
 /-- Pointwise difference, saturating at zero. -/
 def sub (a b : Budget) : Budget :=
@@ -95,8 +95,7 @@ def sub (a b : Budget) : Budget :=
     reflectedNodes := a.reflectedNodes - b.reflectedNodes
     exponent := a.exponent - b.exponent
     terms := a.terms - b.terms
-    coefficientBits := a.coefficientBits - b.coefficientBits
-    proofNodes := a.proofNodes - b.proofNodes }
+    coefficientBits := a.coefficientBits - b.coefficientBits }
 
 /-- Pointwise maximum. -/
 def max (a b : Budget) : Budget :=
@@ -104,8 +103,7 @@ def max (a b : Budget) : Budget :=
     reflectedNodes := Nat.max a.reflectedNodes b.reflectedNodes
     exponent := Nat.max a.exponent b.exponent
     terms := Nat.max a.terms b.terms
-    coefficientBits := Nat.max a.coefficientBits b.coefficientBits
-    proofNodes := Nat.max a.proofNodes b.proofNodes }
+    coefficientBits := Nat.max a.coefficientBits b.coefficientBits }
 
 @[simp] theorem get_set_same (b : Budget) (d : BudgetDimension) (v : Nat) :
     (b.set d v).get d = v := by

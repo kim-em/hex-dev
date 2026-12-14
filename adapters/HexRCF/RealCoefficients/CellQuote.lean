@@ -20,12 +20,10 @@ initialize registerTraceClass `Hex.RCF.CellQuote
 dependent indices without reducing the original reader again. -/
 private def freeze (reader : Expr) (decode : RootQuote.DecoderM) :
     Hex.RealFormula.Reify.ReifyM (Expr × Expr) := do
-  trace[Hex.RCF.CellQuote] "reader begins: {reader.getAppFn.constName?}; nodes={(← get).budget.consumed.proofNodes}"
+  trace[Hex.RCF.CellQuote] "reader begins: {reader.getAppFn.constName?}"
   let result ← RootQuote.quoteWith reader decode
-  trace[Hex.RCF.CellQuote] "reader checked: {reader.getAppFn.constName?}; nodes={(← get).budget.consumed.proofNodes}"
+  trace[Hex.RCF.CellQuote] "reader checked: {reader.getAppFn.constName?}"
   let kind ← inferType result.value
-  Hex.RealFormula.Reify.accountProof kind
-  Hex.RealFormula.Reify.accountProof result.value
   let name ← mkAuxDeclName `CellData
   let value ← mkAuxDefinition name kind result.value (compile := false)
   let equation ← mkAppM ``RootQuote.read_eq #[reader,result.value,result.proof]
@@ -33,8 +31,6 @@ private def freeze (reader : Expr) (decode : RootQuote.DecoderM) :
   let accepted ← mkAppOptM ``Except.ok
     #[some type.getAppArgs[0]!,some type.getAppArgs[1]!,some value]
   let target ← mkEq reader accepted
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof equation
   return (value,← Hex.RCF.checkProof `CellQuote.reader target
     (mkExpectedPropHint equation target))
 
@@ -43,8 +39,6 @@ root and row conversion. The original checker remains the proof target. -/
 private def shareFormula (formula : Expr) : Hex.RealFormula.Reify.ReifyM Expr := do
   if formula.isConst || formula.hasFVar || formula.hasLooseBVars then return formula
   let kind ← inferType formula
-  Hex.RealFormula.Reify.accountProof kind
-  Hex.RealFormula.Reify.accountProof formula
   let name ← mkAuxDeclName `CellFormula
   mkAuxDefinition name kind formula (compile := false)
 
@@ -52,7 +46,7 @@ private def shareFormula (formula : Expr) : Hex.RealFormula.Reify.ReifyM Expr :=
 empty family. Constructor reduction identifies every literal index. -/
 private partial def buildFamily (family : Expr) (entries : Array Expr) :
     Hex.RealFormula.Reify.ReifyM Expr := Core.withIncRecDepth do
-  Hex.RealFormula.Reify.charge .proofNodes 1
+  Hex.RealFormula.Reify.checkpoint "cell family construction"
   if entries.isEmpty then
     withLocalDeclD `i (← mkAppM ``Fin #[mkNatLit 0]) fun i => do
       let value ← mkAppOptM ``Fin.elim0 #[some (mkApp family i),some i]
@@ -81,7 +75,7 @@ private def collectRows (reader : Expr) (decode : RootQuote.DecoderM) :
   let mut values : Array Expr := #[]
   let mut proofs : Array Expr := #[]
   for i in [:count] do
-    Hex.RealFormula.Reify.charge .proofNodes 1
+    Hex.RealFormula.Reify.checkpoint "cell row collection"
     let index ← mkAppM ``Fin.mk #[mkNatLit i,← mkDecideProof (← mkLt (mkNatLit i) bound)]
     let (value,proof) ← freeze (mkApp reader index).headBeta decode
     values := values.push value
@@ -89,8 +83,6 @@ private def collectRows (reader : Expr) (decode : RootQuote.DecoderM) :
   trace[Hex.RCF.CellQuote] "finite family begins: {count} entries"
   let value ← instantiateMVars (← buildFamily family values)
   let kind ← inferType value
-  Hex.RealFormula.Reify.accountProof kind
-  Hex.RealFormula.Reify.accountProof value
   let name ← mkAuxDeclName `CellFamily
   let value ← mkAuxDefinition name kind value (compile := false)
   let equations ← withLocalDeclD `i domain fun i => do
@@ -101,10 +93,8 @@ private def collectRows (reader : Expr) (decode : RootQuote.DecoderM) :
     mkLambdaFVars #[i] (← mkEq source output)
   let proof ← instantiateMVars (← buildFamily equations proofs)
   let target ← withLocalDeclD `i domain fun i => mkForallFVars #[i] (mkApp equations i).headBeta
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof proof
   let checked ← Hex.RCF.checkProof `CellQuote.family target proof
-  trace[Hex.RCF.CellQuote] "finite family checked: {count} entries; nodes={(← get).budget.consumed.proofNodes}"
+  trace[Hex.RCF.CellQuote] "finite family checked: {count} entries"
   return (value,checked)
 
 /-- Restore the literal layout, quote each section and sector, and compose
@@ -152,8 +142,6 @@ private def readCellsWith (operations codec guards roots values formula packet g
         | _ => none
   let data ← mkAppOptM' constructor arguments
   let kind ← inferType data
-  Hex.RealFormula.Reify.accountProof kind
-  Hex.RealFormula.Reify.accountProof data
   let name ← mkAuxDeclName `CellRows
   let data ← mkAuxDefinition name kind data (compile := false)
   let candidate ← mkAppM ``CellOperations.readCells_of_parts
@@ -165,8 +153,6 @@ private def readCellsWith (operations codec guards roots values formula packet g
   let accepted ← mkAppOptM ``Except.ok
     #[some type.getAppArgs[0]!,some type.getAppArgs[1]!,some data]
   let target ← mkEq reader accepted
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof candidate
   return (data,← Hex.RCF.checkProof `CellQuote.cells target (mkExpectedPropHint candidate target))
 
 /-- Quote the supplied-operation checker in three stages: the complete root
@@ -177,7 +163,6 @@ provides the transaction, for example through `RootQuote.runWith`. -/
 private def replayCore (program : Expr) (decode : RootQuote.DecoderM := fun _ => pure none) :
     Hex.RealFormula.Reify.ReifyM RootQuote.Result := do
   let program ← instantiateMVars program
-  Hex.RealFormula.Reify.accountProof program
   let program ← Hex.RCF.checkExpr `CellQuote.program program
   Meta.check program
   unless program.getAppFn.isConstOf ``CellOperations.check do
@@ -220,19 +205,18 @@ private def replayCore (program : Expr) (decode : RootQuote.DecoderM := fun _ =>
     #[codec,guards,core,lower,upper,inputs[7]!,roots,rootAccepted]
   let (cells,cellsChecked) ← readCellsWith operations codec guards roots values formula
     inputs[8]! guarded decode
-  trace[Hex.RCF.CellQuote] "cells checked; nodes={(← get).budget.consumed.proofNodes}"
+  trace[Hex.RCF.CellQuote] "cells checked"
   let fold ← mkAppM ``CellOperations.fold
     #[operations,values,formula,guards,cert,roots,cells,quantifier]
-  trace[Hex.RCF.CellQuote] "fold begins; nodes={(← get).budget.consumed.proofNodes}"
+  trace[Hex.RCF.CellQuote] "fold begins"
   let verdict ← RootQuote.quoteWith fold decode
-  trace[Hex.RCF.CellQuote] "fold checked; nodes={(← get).budget.consumed.proofNodes}"
+  trace[Hex.RCF.CellQuote] "fold checked"
   let foldChecked ← mkAppM ``RootQuote.read_eq #[fold,verdict.value,verdict.proof]
   let equation ← mkAppM ``CellOperations.check_of_parts
     (inputs ++ #[roots,cells,verdict.value,rootChecked,cellsChecked,foldChecked])
   let original ← mkAppM ``Except.toOption #[program]
   let statement ← mkEq original (← mkAppM ``Option.some #[verdict.value])
   let candidate ← mkAppM ``RootQuote.read_some #[program,verdict.value,equation]
-  Hex.RealFormula.Reify.accountProof candidate
   let proof ← Hex.RCF.checkProof `CellQuote.replay statement candidate
   return ⟨verdict.value,proof,(← get).budget.consumed⟩
 
@@ -244,12 +228,9 @@ def replayWith (program : Expr) (decode : RootQuote.DecoderM := fun _ => pure no
 
 /-- Account before retaining or kernel-checking source finishing data. -/
 private def input (name : Name) (expression : Expr) : Hex.RealFormula.Reify.ReifyM Expr := do
-  Hex.RealFormula.Reify.accountProof expression
   Hex.RCF.checkExpr name expression
 
 private def checked (name : Name) (target candidate : Expr) : Hex.RealFormula.Reify.ReifyM Expr := do
-  Hex.RealFormula.Reify.accountProof target
-  Hex.RealFormula.Reify.accountProof candidate
   Hex.RCF.checkProof name target candidate
 
 /-- Source finishing in the caller's continued reflection request. The prepared
@@ -435,7 +416,6 @@ def valuationWith (source : Reify.Source) (model values : Expr) (proofs : Array 
   for input in #[model,values,source.valuation] do
     if input.hasFVar || input.hasMVar || input.hasLooseBVars then
       throwError "rcf: source valuation requires closed inputs"
-    Hex.RealFormula.Reify.accountProof input
     let _ ← Hex.RCF.checkExpr `CellQuote.input input
     Meta.check input
   unless proofs.size == source.coefficients.size do
@@ -452,8 +432,6 @@ def valuationWith (source : Reify.Source) (model values : Expr) (proofs : Array 
     let index ← mkAppM ``Fin.mk
       #[mkNatLit i,← mkDecideProof (← mkLt (mkNatLit i) (mkNatLit proofs.size))]
     let expected ← mkEq (mkApp valuation index) (mkApp source.valuation index)
-    Hex.RealFormula.Reify.accountProof expected
-    Hex.RealFormula.Reify.accountProof proofs[i]!
     unless ← isDefEq (← inferType proofs[i]!) expected do
       throwError "rcf: source coefficient identity does not match its coordinate"
   let family ← withLocalDeclD `i domain fun i => do

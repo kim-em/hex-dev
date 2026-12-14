@@ -21,30 +21,36 @@ run_meta do
       liftM (RationalQuote.decoder (mkConst ``RootQuoteTests.registry) expression)
     let some original ← unfoldDefinition? (mkConst ``RootQuoteTests.read)
       | throwError "root reader is not exposed"
-    -- `HexRCF.RootHeaderPacket` measured this header request; replay it at
-    -- exactly that budget, then one node below.
-    let some nodes := (← getConstInfo ``Hex.RCF.RootHeaderPacket.headerNodes).value?.bind (·.rawNatLit?)
-      | throwError "measured header request budget is missing"
+    -- One `terms` unit per decoder call gives exact and one-below limits.
+    let charged : RootQuote.DecoderM := fun expression => do
+      Hex.RealFormula.Reify.charge .terms 1
+      decode expression
     let config : Hex.RealFormula.Reify.Config := {}
-    let exactConfig := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := nodes}}}
-    let .ok exactResult ← RootQuote.runWith (do
-        let result ← RootHeader.quoteWith original decode
+    let .ok baseline ← RootQuote.runWith (do
+        let result ← RootHeader.quoteWith original charged
         unless result.root.usage == (← get).budget.consumed do
           throwError "header result omitted source parsing or binding charges"
+        return result.root) config
+      | throwError "header baseline quotation declined"
+    let terms := baseline.usage.terms
+    unless terms > 0 do throwError "header quotation never called its decoder"
+    let exactConfig := {config with ring := {config.ring with budget :=
+      {config.ring.budget with terms}}}
+    let .ok exactResult ← RootQuote.runWith (do
+        let result ← RootHeader.quoteWith original charged
         return result.root) exactConfig
       | throwError "header exact-budget quotation declined"
-    unless exactResult.usage.proofNodes == nodes do
+    unless exactResult.usage == baseline.usage do
       throwError "generic header resource accounting changed"
     let small := {config with ring := {config.ring with budget :=
-      {config.ring.budget with proofNodes := nodes-1}}}
+      {config.ring.budget with terms := terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith (do
-        let result ← RootHeader.quoteWith original decode
+        let result ← RootHeader.quoteWith original charged
         return result.root) small
-      | throwError "header quotation did not exhaust one node below budget"
-    unless exhausted.dimension == .proofNodes do
+      | throwError "header quotation did not exhaust one term below budget"
+    unless exhausted.dimension == .terms do
       throwError "header quotation exhausted a different resource"
-    logInfo m!"generic header exact/one-below budgets checked; nodes={nodes}"
+    logInfo m!"generic header exact/one-below budgets checked"
     let malformed := mkAppN original.getAppFn (original.getAppArgs.pop)
     let refused ← try
       let _ ← RootQuote.runWith do
