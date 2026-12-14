@@ -731,6 +731,23 @@ theorem zeroSolve_spec {current : List (MvPoly (n + 1) Int cmp)}
       simp only [zeroSolve, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
       exact ⟨zs, rfl, h.1, h.2⟩
 
+/-- One level of the early-stopping recursion: correct every power of
+`selected` up to `D`, solving each slice with `solve`, and stop once the
+remaining right-hand side is zero and `solve 0` returns zeros. -/
+def stopFold (solve : MvPoly (n + 1) Int cmp → Option (List (MvPoly (n + 1) Int cmp)))
+    (selected : Fin (n + 1)) (D : Nat) (bs : List (MvPoly (n + 1) Int cmp))
+    (c : MvPoly (n + 1) Int cmp) (initial : List (MvPoly (n + 1) Int cmp)) :
+    Option (List (MvPoly (n + 1) Int cmp)) :=
+  foldlMUntil (fun current => mvCombination? current bs)
+    (fun current sum? => match sum? with
+      | some sum => c - sum == 0 && zeroSolve current (solve 0)
+      | none => false)
+    (fun current sum? k => do
+      let sum ← sum?
+      let correction ← solve (sliceVar selected (k + 1) (c - sum))
+      tupleAdd? current (correction.map (embedPower selected (k + 1))))
+    (List.range D) initial
+
 /-- `diophantineAux`, stopping each level once its remaining right-hand side
 is zero and the zero equation one level down is solved by zeros. -/
 def diophantineAuxStop (q : Nat) (i : Fin (n + 1))
@@ -747,19 +764,8 @@ def diophantineAuxStop (q : Nat) (i : Fin (n + 1))
       let lowerBs := bs.map (sliceVar selected 0)
       let initial ← diophantineAuxStop q i cmp' d images witness ys lowerBs
         (sliceVar selected 0 c)
-      foldlMUntil (fun current => mvCombination? current bs)
-        (fun current sum? => match sum? with
-          | some sum => c - sum == 0 && zeroSolve current
-              (diophantineAuxStop q i cmp' d images witness ys lowerBs 0)
-          | none => false)
-        (fun current sum? k => do
-          let sum ← sum?
-          let rhs := sliceVar selected (k + 1) (c - sum)
-          let correction ←
-            diophantineAuxStop q i cmp' d images witness ys lowerBs rhs
-          let raised := correction.map (embedPower selected (k + 1))
-          tupleAdd? current raised)
-        (List.range (d y)) initial
+      stopFold (diophantineAuxStop q i cmp' d images witness ys lowerBs)
+        selected (d y) bs c initial
 
 theorem diophantineAux_eq_stop (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (images witness : List ZPoly) :
@@ -770,11 +776,14 @@ theorem diophantineAux_eq_stop (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
   | [], bs, c => by
       rw [diophantineAux, diophantineAuxStop]
   | y :: ys, bs, c => by
-      have ih := diophantineAux_eq_stop q i d images witness ys
+      have ih : ∀ bs, diophantineAux q i cmp' d images witness ys bs =
+          diophantineAuxStop q i cmp' d images witness ys bs :=
+        fun bs => funext (diophantineAux_eq_stop q i d images witness ys bs)
       rw [diophantineAux, diophantineAuxStop]
-      simp only [← ih]
+      simp only [ih]
       congr 1
       funext initial
+      unfold stopFold
       rw [foldlMUntil_eq]
       intro current hstop k
       cases hsum : mvCombination? current bs with
@@ -797,7 +806,9 @@ level, although a step changes each `Δ_j` by one slice. `diophantineAuxFast`
 carries the remaining right-hand side `c - Σ Δ_j b_j` instead and subtracts
 `Σ_j r_j b_j` for the raised corrections `r_j` of each step, which multiplies
 slices by the bases instead of whole solutions. FLINT's `fmpz_mpoly_pfrac`
-updates its error the same way. -/
+updates its error the same way. The top level also hands its remaining
+right-hand side to `diophantinePrefixFast`, whose final check then needs no
+further products. -/
 
 theorem mvCombination_tupleAdd :
     ∀ {xs rs ys bs : List (MvPoly (n + 1) Int cmp)} {sum : MvPoly (n + 1) Int cmp},
@@ -837,7 +848,67 @@ theorem mvCombination_tupleAdd :
   | [], _ :: _, _, _, _, hadd, _ => by simp [tupleAdd?] at hadd
   | _ :: _, [], _, _, _, hadd, _ => by simp [tupleAdd?] at hadd
 
-/-- `diophantineAuxStop`, carrying each level's remaining right-hand side. -/
+/-- The remaining right-hand side `c - Σ Δ_j b_j` of a tuple. -/
+def remainder (bs : List (MvPoly (n + 1) Int cmp)) (c : MvPoly (n + 1) Int cmp)
+    (xs : List (MvPoly (n + 1) Int cmp)) : Option (MvPoly (n + 1) Int cmp) :=
+  (mvCombination? xs bs).map (c - ·)
+
+/-- `stopFold`, carrying the remaining right-hand side. -/
+def carryFold (solve : MvPoly (n + 1) Int cmp → Option (List (MvPoly (n + 1) Int cmp)))
+    (selected : Fin (n + 1)) (D : Nat) (bs : List (MvPoly (n + 1) Int cmp))
+    (c : MvPoly (n + 1) Int cmp) (initial : List (MvPoly (n + 1) Int cmp)) :
+    Option (List (MvPoly (n + 1) Int cmp) × Option (MvPoly (n + 1) Int cmp)) :=
+  foldlMUntil
+    (fun (state : List (MvPoly (n + 1) Int cmp) × Option (MvPoly (n + 1) Int cmp)) =>
+      state.2)
+    (fun state rem? => match rem? with
+      | some rem => rem == 0 && zeroSolve state.1 (solve 0)
+      | none => false)
+    (fun state rem? k => do
+      let rem ← rem?
+      let correction ← solve (sliceVar selected (k + 1) rem)
+      let raised := correction.map (embedPower selected (k + 1))
+      let next ← tupleAdd? state.1 raised
+      pure (next, (mvCombination? raised bs).map (rem - ·)))
+    (List.range D) (initial, remainder bs c initial)
+
+theorem carryFold_eq
+    (solve : MvPoly (n + 1) Int cmp → Option (List (MvPoly (n + 1) Int cmp)))
+    (selected : Fin (n + 1)) (D : Nat) (bs : List (MvPoly (n + 1) Int cmp))
+    (c : MvPoly (n + 1) Int cmp) (initial : List (MvPoly (n + 1) Int cmp)) :
+    carryFold solve selected D bs c initial =
+      (stopFold solve selected D bs c initial).map
+        fun y => (y, remainder bs c y) := by
+  unfold carryFold stopFold
+  rw [foldlMUntil_carry (remainder bs c)]
+  · intro x
+    unfold remainder
+    cases mvCombination? x bs <;> rfl
+  · intro x b
+    unfold remainder
+    cases hsum : mvCombination? x bs with
+    | none => rfl
+    | some sum =>
+        simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some]
+        cases solve (sliceVar selected (b + 1) (c - sum)) with
+        | none => rfl
+        | some correction =>
+            simp only [Option.bind_some]
+            cases hadd : tupleAdd? x (correction.map (embedPower selected (b + 1))) with
+            | none => rfl
+            | some next =>
+                simp only [Option.bind_some, Option.map_some]
+                rw [mvCombination_tupleAdd hadd hsum]
+                cases mvCombination? (correction.map (embedPower selected (b + 1))) bs with
+                | none => rfl
+                | some t =>
+                    simp only [Option.map_some]
+                    have h : c - sum - t = c - (sum + t) := by grind
+                    rw [h]
+                    rfl
+
+/-- `diophantineAuxStop` with each level's remaining right-hand side carried
+through `carryFold`. -/
 def diophantineAuxFast (q : Nat) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (d : Fin n → Nat) (images witness : List ZPoly) :
@@ -852,22 +923,8 @@ def diophantineAuxFast (q : Nat) (i : Fin (n + 1))
       let lowerBs := bs.map (sliceVar selected 0)
       let initial ← diophantineAuxFast q i cmp' d images witness ys lowerBs
         (sliceVar selected 0 c)
-      let final ← foldlMUntil
-        (fun (state : List (MvPoly (n + 1) Int cmp) × Option (MvPoly (n + 1) Int cmp)) =>
-          state.2)
-        (fun state rem? => match rem? with
-          | some rem => rem == 0 && zeroSolve state.1
-              (diophantineAuxFast q i cmp' d images witness ys lowerBs 0)
-          | none => false)
-        (fun state rem? k => do
-          let rem ← rem?
-          let rhs := sliceVar selected (k + 1) rem
-          let correction ←
-            diophantineAuxFast q i cmp' d images witness ys lowerBs rhs
-          let raised := correction.map (embedPower selected (k + 1))
-          let next ← tupleAdd? state.1 raised
-          pure (next, (mvCombination? raised bs).map (rem - ·)))
-        (List.range (d y)) (initial, (mvCombination? initial bs).map (c - ·))
+      let final ← carryFold (diophantineAuxFast q i cmp' d images witness ys lowerBs)
+        selected (d y) bs c initial
       pure final.1
 
 theorem diophantineAuxStop_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
@@ -879,40 +936,15 @@ theorem diophantineAuxStop_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Na
   | [], bs, c => by
       rw [diophantineAuxStop, diophantineAuxFast]
   | y :: ys, bs, c => by
-      have ih := diophantineAuxStop_eq_fast q i d images witness ys
+      have ih : ∀ bs, diophantineAuxStop q i cmp' d images witness ys bs =
+          diophantineAuxFast q i cmp' d images witness ys bs :=
+        fun bs => funext (diophantineAuxStop_eq_fast q i d images witness ys bs)
       rw [diophantineAuxStop, diophantineAuxFast]
-      simp only [← ih]
+      simp only [ih]
       congr 1
       funext initial
-      rw [foldlMUntil_carry (fun x => (mvCombination? x bs).map (c - ·))]
-      · cases foldlMUntil _ _ _ _ initial <;> rfl
-      · intro x
-        cases mvCombination? x bs <;> rfl
-      · intro x b
-        cases hsum : mvCombination? x bs with
-        | none => rfl
-        | some sum =>
-            simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some]
-            cases diophantineAuxStop q i cmp' d images witness ys
-                (bs.map (sliceVar (remainingVar i y) 0))
-                (sliceVar (remainingVar i y) (b + 1) (c - sum)) with
-            | none => rfl
-            | some correction =>
-                simp only [Option.bind_some]
-                cases hadd : tupleAdd? x
-                    (correction.map (embedPower (remainingVar i y) (b + 1))) with
-                | none => rfl
-                | some next =>
-                    simp only [Option.bind_some, Option.map_some]
-                    rw [mvCombination_tupleAdd hadd hsum]
-                    cases mvCombination? (correction.map
-                        (embedPower (remainingVar i y) (b + 1))) bs with
-                    | none => rfl
-                    | some t =>
-                        simp only [Option.map_some]
-                        have h : c - sum - t = c - (sum + t) := by grind
-                        rw [h]
-                        rfl
+      rw [carryFold_eq]
+      cases stopFold _ _ _ _ _ initial <;> rfl
 
 theorem diophantineAux_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (images witness : List ZPoly) (l : List (Fin n))
@@ -922,7 +954,64 @@ theorem diophantineAux_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
   (diophantineAux_eq_stop q i d images witness l bs c).trans
     (diophantineAuxStop_eq_fast q i d images witness l bs c)
 
-/-- `diophantinePrefix` with the early-stopping recursion. -/
+/-- `diophantineAuxFast`, also returning the top level's remaining
+right-hand side. -/
+def diophantineAuxRem (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly) :
+    List (Fin n) → List (MvPoly (n + 1) Int cmp) →
+      MvPoly (n + 1) Int cmp →
+        Option (List (MvPoly (n + 1) Int cmp) × Option (MvPoly (n + 1) Int cmp))
+  | [], bs, c =>
+      (diophantineAuxFast q i cmp' d images witness [] bs c).map
+        fun y => (y, remainder bs c y)
+  | y :: ys, bs, c => do
+      let selected := remainingVar i y
+      let lowerBs := bs.map (sliceVar selected 0)
+      let initial ← diophantineAuxFast q i cmp' d images witness ys lowerBs
+        (sliceVar selected 0 c)
+      carryFold (diophantineAuxFast q i cmp' d images witness ys lowerBs)
+        selected (d y) bs c initial
+
+theorem diophantineAuxRem_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
+    (images witness : List ZPoly) (l : List (Fin n))
+    (bs : List (MvPoly (n + 1) Int cmp)) (c : MvPoly (n + 1) Int cmp) :
+    diophantineAuxRem q i cmp' d images witness l bs c =
+      (diophantineAuxFast q i cmp' d images witness l bs c).map
+        fun y => (y, remainder bs c y) := by
+  cases l with
+  | nil => rfl
+  | cons y ys =>
+      rw [diophantineAuxRem, diophantineAuxFast]
+      dsimp only
+      cases diophantineAuxFast q i cmp' d images witness ys
+          (bs.map (sliceVar (remainingVar i y) 0))
+          (sliceVar (remainingVar i y) 0 c) with
+      | none => rfl
+      | some initial =>
+          simp only [Option.bind_eq_bind, Option.bind_some, carryFold_eq]
+          cases stopFold _ _ _ _ _ initial <;> rfl
+
+/-- `checkDiophantine`, read off the remaining right-hand side. -/
+def checkRemainder (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) :
+    Option (MvPoly (n + 1) Int cmp) → Bool
+  | some rem => reduceMod q (truncate i d (-rem)) == 0
+  | none => false
+
+theorem checkDiophantine_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
+    (bs answer : List (MvPoly (n + 1) Int cmp)) (c : MvPoly (n + 1) Int cmp) :
+    checkDiophantine q i d bs answer c =
+      checkRemainder q i d (remainder bs c answer) := by
+  unfold checkDiophantine remainder
+  cases mvCombination? answer bs with
+  | none => rfl
+  | some sum =>
+      simp only [Option.map_some, checkRemainder]
+      have h : sum - c = -(c - sum) := by grind
+      rw [h]
+
+/-- `diophantinePrefix` with the early-stopping recursion and the final
+check read off the carried remainder. -/
 def diophantinePrefixFast (q : Nat) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (count : Nat) (d : Fin n → Nat)
@@ -931,16 +1020,23 @@ def diophantinePrefixFast (q : Nat) (i : Fin (n + 1))
     Option (List (MvPoly (n + 1) Int cmp)) := do
   if q ≤ 1 || images.isEmpty || images.length != witness.length ||
       images.length != bs.length then none else pure ()
-  let answer ← diophantineAuxFast q i cmp' d images witness
+  let (answer, rem?) ← diophantineAuxRem q i cmp' d images witness
     ((List.finRange n).take count) bs c
   if !mvDegreeBounded i images answer then none
-  else if !checkDiophantine q i d bs answer c then none
+  else if !checkRemainder q i d rem? then none
   else some answer
 
 /-- Compile `diophantinePrefix` to the early-stopping `diophantinePrefixFast`. -/
 @[csimp] theorem diophantinePrefix_eq_fast :
     @diophantinePrefix = @diophantinePrefixFast := by
   funext n cmp _ q i cmp' _ count d bs images witness c
-  simp only [diophantinePrefix, diophantinePrefixFast, diophantineAux_eq_fast]
+  simp only [diophantinePrefix, diophantinePrefixFast, diophantineAux_eq_fast,
+    diophantineAuxRem_eq]
+  cases diophantineAuxFast q i cmp' d images witness
+      ((List.finRange n).take count) bs c with
+  | none => rfl
+  | some answer =>
+      simp only [Option.map_some, checkDiophantine_eq]
+      split <;> rfl
 
 end Hex.MvHensel.Frame
