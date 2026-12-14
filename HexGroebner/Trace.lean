@@ -151,8 +151,7 @@ private def learnRound (context : Context) (limits : Limits) (checkpoint : F4.Ch
   if pairs.isEmpty then return ({ checkpoint with queue },none)
   let same := checkpoint.priority == pairs[0]!.priority
   let more := queue.heap.first?.any (·.priority == pairs[0]!.priority)
-  let cache := checkpoint.cache.enter same more
-  let rows ← PairRows.prepare context limits checkpoint.basis pairs cache
+  let rows ← PairRows.prepare context limits checkpoint.basis pairs checkpoint.cache
   spend limits rows.targets.size
   let targets := rows.targets.map fun r => BasisElement.mk r.polynomial r.sugar
   let matrix ← SymbolicMatrix.prepareWith context limits index checkpoint.basis targets rows.cache rows.reducers

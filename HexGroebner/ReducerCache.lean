@@ -17,46 +17,63 @@ private structure ReducerProduct where
   base : Polynomial
   product : Polynomial
 
-/-- Multiplied reducers over one monomial arena produced by the interning API.
-F4 retains this cache in its sealed checkpoint. A pair priority that spans
-several batches works in a wider cache of its own (`enter`). The context binds
-field and order, and complete base payloads identify each basis polynomial.
-Product identifiers are not re-checked on a hit: a nonempty cache is trusted to
-come from the workspace it is used with, exactly like the polynomials and
-initial reducers passed alongside it. Every cache built by the F4 drivers meets
-this by construction (`HexGroebnerTheory.Refines.Cache.Valid`); a raw caller
-that pairs a cache with another arena gets products of that other arena. -/
+/-- Multiplied reducers over one monomial arena produced by the interning API,
+in two generations. F4 keeps one cache for the whole pair phase and its final
+interreduction, so rows formed in one round are found again in later ones.
+New products enter the young generation; when its product payload would pass
+the budget (128 MiB in `empty`), it becomes the old generation and the previous
+old one is dropped, so each generation holds at most the budget in product
+payload or a single larger product. A hit in the old generation moves the entry back into
+the young one. The context binds field and order, and complete base payloads identify each
+basis polynomial. Product identifiers are not re-checked on a hit: a nonempty
+cache is trusted to come from the workspace it is used with, exactly like the
+polynomials and initial reducers passed alongside it. Every cache built by the
+F4 drivers meets this by construction (`HexGroebnerTheory.Refines.Cache.Valid`);
+a raw caller that pairs a cache with another arena gets products of that other
+arena. -/
 structure ReducerCache where
   private mk ::
   private context : Option Context
   private rows : Std.HashMap UInt64 ReducerProduct
-  private wide : Bool
+  private old : Std.HashMap UInt64 ReducerProduct
+  /-- Product payload bytes of the young generation. -/
+  private bytes : Nat
+  /-- Product payload bytes of one generation before it ages. -/
+  private budget : Nat
 
 namespace ReducerCache
 
-/-- An empty cache can be associated with any monomial arena. -/
-def empty : ReducerCache := ⟨none, {}, false⟩
+/-- An empty cache whose generations age after `budget` bytes of product
+payload. It can be associated with any monomial arena. -/
+def ofBudget (budget : Nat) : ReducerCache := ⟨none, {}, {}, 0, budget⟩
+
+/-- The empty cache used by the drivers, with 128 MiB generations. -/
+def empty : ReducerCache := ofBudget 134217728
 
 instance : Inhabited ReducerCache := ⟨empty⟩
 
-/-- The cache for a batch. `same` says whether the previous batch had the same
-pair priority, and `more` whether further pairs of this priority remain queued.
-A priority seen to span several batches starts from an empty wide cache, and the
-first priority after it from an empty cache of the usual size. Otherwise the
-cache is unchanged. -/
-def enter (cache : ReducerCache) (same more : Bool) : ReducerCache :=
-  if same && (cache.wide || !more) then cache
-  else if more then ⟨cache.context, {}, true⟩
-  else if cache.wide then ⟨cache.context, {}, false⟩
-  else cache
-
-/-- Entries retained: 65536, or 131072 in a wide cache. -/
-def capacity (cache : ReducerCache) : Nat := if cache.wide then 131072 else 65536
-
 private def bind (cache : ReducerCache) (context : Context) : ReducerCache :=
   match cache.context with
-  | some previous => if decide (previous = context) then cache else ⟨some context, {}, cache.wide⟩
-  | none => ⟨some context, {}, cache.wide⟩
+  | some previous => if decide (previous = context) then cache else ⟨some context, {}, {}, 0, cache.budget⟩
+  | none => ⟨some context, {}, {}, 0, cache.budget⟩
+
+/-- Enter `entry` under `key` in the young generation, which first ages into the
+old one when its product payload would pass the budget. -/
+private def keep (cache : ReducerCache) (key : UInt64) (entry : ReducerProduct) : ReducerCache :=
+  let size := entry.product.support.size + entry.product.coefficients.size
+  if cache.bytes + size > cache.budget && !cache.rows.isEmpty then
+    ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, cache.rows, size, cache.budget⟩
+  else ⟨cache.context, cache.rows.insert key entry, cache.old, cache.bytes + size, cache.budget⟩
+
+/-- Keep `entry` under `key` when its eight-byte key charge fits the packed
+allowance; otherwise leave the cache unchanged. -/
+private def store (cache : ReducerCache) (limits : Limits) (key : UInt64) (entry : ReducerProduct) :
+    Computation ReducerCache := do
+  let state ← get
+  if state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
+    allocate limits 8
+    return cache.keep key entry
+  return cache
 
 private def sameBytes (left right : @& ByteArray) : Bool := Id.run do
   if left.size != right.size then return false
@@ -73,8 +90,10 @@ compares the complete base polynomial in bounded native slices and returns the
 stored product without re-reading its exponents, so the cache must come from
 this workspace (see `ReducerCache`).
 
-At most `capacity` entries are retained. Each insertion charges eight logical key bytes; base/product payloads share already charged immutable buffers. Lookup
-and comparison work consumes the parent allowance. When key storage would not
+A hit in the old generation moves the entry to the young one. Each insertion
+(`store`) charges eight logical key bytes; base/product payloads share already
+charged immutable buffers. Lookup and comparison work consumes the parent
+allowance. When key storage would not
 fit, the computed product is returned without caching. Object headers and map
 capacity follow the same exclusion as the other computation metadata. -/
 def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
@@ -91,12 +110,12 @@ def multiply (context : Context) (limits : Limits) (cache : ReducerCache)
     spend limits (base.support.size + base.coefficients.size)
     if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
       return (entry.product, cache)
+  else if let some entry := cache.old[key]? then
+    spend limits (base.support.size + base.coefficients.size)
+    if sameBytes entry.base.support base.support && sameBytes entry.base.coefficients base.coefficients then
+      return (entry.product, ← cache.store limits key entry)
   let product ← base.multiply context limits multiplier
-  let state ← get
-  if (cache.rows.size < cache.capacity || cache.rows.contains key) && state.statistics.allocatedBytes + state.table.bytes + 8 ≤ limits.packedBytes then
-    allocate limits 8
-    return (product, ⟨some context, cache.rows.insert key ⟨base, product⟩, cache.wide⟩)
-  return (product, cache)
+  return (product, ← cache.store limits key ⟨base, product⟩)
 
 private def sameProducts (table : MonomialTable) (native : Bool)
     (base product : Polynomial) (multiplier : Nat) : Bool := Id.run do
@@ -123,8 +142,11 @@ private def sameProducts (table : MonomialTable) (native : Bool)
     start := start+terms
   return true
 
-/-- Retained entries. -/
-def size (cache : ReducerCache) : Nat := cache.rows.size
+/-- Retained entries, in both generations. -/
+def size (cache : ReducerCache) : Nat := cache.rows.size + cache.old.size
+
+/-- Retained entries of the young generation. -/
+def young (cache : ReducerCache) : Nat := cache.rows.size
 
 /-- Whether every entry is the product of its base by its multiplier over
 `table`: the key holds the base's leading identifier and the multiplier, the
@@ -133,10 +155,11 @@ the base's and the multiplier's (in bounded native slices when `native`). A hit
 does not perform this check (`multiply`); conformance uses it to audit the
 caches the drivers build. -/
 def consistent (cache : ReducerCache) (table : MonomialTable) (native := true) : Bool :=
-  cache.rows.fold (init := true) fun (ok : Bool) (key : UInt64) (entry : ReducerProduct) =>
+  let check (ok : Bool) (key : UInt64) (entry : ReducerProduct) : Bool :=
     ok && entry.base.size != 0 && (entry.base.monomial 0).toUInt64 == key >>> 32 &&
       entry.product.coefficients == entry.base.coefficients &&
       sameProducts table native entry.base entry.product (key &&& 4294967295).toNat
+  cache.old.fold check (cache.rows.fold check true)
 
 end ReducerCache
 end Hex.Groebner

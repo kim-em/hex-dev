@@ -30,8 +30,7 @@ its increment; the reducer index (`build_stable`); the pair selection
 (`select_stable`, `batchSize ≥ heap size`); the batch statistic
 (`Stable.untracked`); the empty-selection exit; the pair rows
 (`prepare_stable`, whose pairs have nonzero members in range by the heap
-bounds of `Round.Inv` and `Round.select_facts`, with the cache of the batch
-priority, `Cache.Valid.enter`); the target charge; symbolic preprocessing seeded
+bounds of `Round.Inv` and `Round.select_facts`); the target charge; symbolic preprocessing seeded
 with the pair-row reducers and the reducer choices of the batch priority
 (`Close.prepareWith_stable`, whose initial reducers are distinct by
 `PairRows.Prepared.distinct`).
@@ -62,8 +61,7 @@ private def selectRest (context : Context) (L : Limits) (cp : F4.Checkpoint) :
   let priority := pairs[0]!.priority
   let same := cp.priority == priority
   let more := queue.heap.first?.any (·.priority == priority)
-  let cache := cp.cache.enter same more
-  let rows ← PairRows.prepare context L cp.basis pairs cache
+  let rows ← PairRows.prepare context L cp.basis pairs cp.cache
   Computation.spend L rows.targets.size
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context L index cp.basis targets rows.cache rows.reducers
@@ -127,8 +125,8 @@ private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Check
   refine Stable.bind (Q := fun rows s' => ∃ s, P₁ s ∧
       Refines.PairRows.Prepared context s s' cp.basis pairs rows)
     ((prepare_stable (P := P₁) context cp.basis pairs
-      (cp.cache.enter (cp.priority == pairs[0]!.priority) (Q'.heap.first?.any (·.priority == pairs[0]!.priority))) hpi).weaken
-      (fun s h => ⟨⟨h.1.1.frame rfl rfl, h.1.2⟩, h.1.1.table, (h.1.1.cache.enter _ _), h.1.1.basis.canonical⟩)
+      cp.cache hpi).weaken
+      (fun s h => ⟨⟨h.1.1.frame rfl rfl, h.1.2⟩, h.1.1.table, h.1.1.cache, h.1.1.basis.canonical⟩)
       fun _ _ ⟨_, s, ⟨hs, _⟩, hp⟩ => ⟨s, hs, hp⟩) fun rows => ?_
   refine Stable.bind (Q := fun _ s' => ∃ s, P₁ s ∧
       Refines.PairRows.Prepared context s s' cp.basis pairs rows)

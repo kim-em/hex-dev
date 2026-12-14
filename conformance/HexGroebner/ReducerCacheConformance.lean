@@ -178,74 +178,48 @@ private def driverChecks (seed : Nat) : Bool := Id.run do
 
 #guard driverChecks 0
 
-/-- A narrow cache keeps 65536 entries and a wide one, the cache of a pair
-priority spanning several batches, 131072. -/
-private def capacityChecks (seed : Nat) (wide : Bool) : Bool := Id.run do
-  let capacity := if wide then 131072 else 65536
-  let context : Context := ⟨field,1,.grevlex⟩
-  let limits : Limits := { route := .f4, monomials := 2097152, work := 10000000000 }
-  let action : Computation Bool := do
-    let p ← Polynomial.normalize context limits 0 #[⟨#[1],1⟩,⟨#[0],(1+seed%3).toUInt64⟩]
-    let mut cache := ReducerCache.empty.enter false wide
-    if cache.capacity != capacity then return false
-    for exponent in [1:capacity+1] do
-      let multiplier ← intern limits #[exponent.toUInt64]
-      cache := (← cache.multiply context limits p multiplier).2
-    if cache.capacity != capacity then return false
-    let last ← intern limits #[capacity.toUInt64]
-    let before := (← get).statistics.allocatedBytes
-    let _ ← cache.multiply context limits p last
-    if (← get).statistics.allocatedBytes != before then return false
-    let changed ← Polynomial.normalize context limits 0 #[⟨#[1],1⟩,⟨#[0],(4+seed%3).toUInt64⟩]
-    let first ← intern limits #[1]
-    let before := (← get).statistics.allocatedBytes
-    let (actual, replaced) ← cache.multiply context limits changed first
-    if (← get).statistics.allocatedBytes != before + 16 then return false
-    let (hit, _) ← replaced.multiply context limits changed first
-    if (← get).statistics.allocatedBytes != before + 16 || actual.support != hit.support ||
-        actual.coefficients != hit.coefficients then return false
-    let outside ← intern limits #[(capacity+1).toUInt64]
-    let before := (← get).statistics.allocatedBytes
-    let (_, full) ← replaced.multiply context limits changed outside
-    if (← get).statistics.allocatedBytes != before + 8 then return false
-    let _ ← full.multiply context limits changed outside
-    return (← get).statistics.allocatedBytes == before + 16
-  match action.run { table := { arity := 1 } } with
-  | (.ok value, _) => return value
-  | _ => return false
-
-#guard capacityChecks 0 false
-#guard capacityChecks 0 true
-
-/-- A hit is free. Entering a one-batch priority keeps a narrow cache; a
-several-batch priority, and the first priority after it, start from an empty
-cache, so the product is recomputed and recorded again. -/
+/-- With a budget of two products per generation, a third product ages the
+young generation into the old one. A young hit is free; an old hit returns the
+stored product and also enters it in the young generation for its eight key
+bytes, or leaves the cache unchanged when those do not fit. A product dropped
+with the previous old generation is recomputed and recorded again. Every product
+equals the uncached one. -/
 private def generationChecks (seed : Nat) : Bool := Id.run do
   let context : Context := ⟨field,1,.grevlex⟩
   let action : Computation Bool := do
     let p ← Polynomial.normalize context {} 0 #[⟨#[1],1⟩,⟨#[0],(1+seed%3).toUInt64⟩]
-    let m ← intern {} #[2]
-    let before := (← get).statistics.allocatedBytes
-    let (first, cache) ← ReducerCache.empty.multiply context {} p m
-    let miss := (← get).statistics.allocatedBytes - before
-    let check (cache : ReducerCache) (charge : Nat) : Computation (Bool × ReducerCache) := do
+    let ms ← [2,3,4,5].mapM fun e => intern {} #[e]
+    let some m1 := ms[0]? | return false
+    let some m2 := ms[1]? | return false
+    let some m3 := ms[2]? | return false
+    let some m4 := ms[3]? | return false
+    let probe ← p.multiply context {} m1
+    let check (limits : Limits) (cache : ReducerCache) (m : Nat) (charge : Nat → Bool) :
+        Computation (Bool × ReducerCache) := do
       let before := (← get).statistics.allocatedBytes
-      let (q, cache) ← cache.multiply context {} p m
-      return (q.support == first.support && q.coefficients == first.coefficients &&
-        (← get).statistics.allocatedBytes == before + charge, cache)
-    let (current, cache) ← check cache 0
-    let (kept, cache) ← check (cache.enter false false) 0
-    let (split, cache) ← check (cache.enter true false) 0
-    let (widened, cache) ← check (cache.enter true true) miss
-    let wide := cache.capacity == 131072
-    let (same, cache) ← check (cache.enter true true) 0
-    let (last, cache) ← check (cache.enter true false) 0
-    let (narrowed, cache) ← check (cache.enter false false) miss
-    let narrow := cache.capacity == 65536
-    let (fresh, cache) ← check (cache.enter false true) miss
-    let (unchanged, _) ← check (cache.enter false false) miss
-    return miss > 8 && current && kept && split && widened && wide && same && last && narrowed &&
-      narrow && fresh && unchanged
+      let (q, cache) ← cache.multiply context limits p m
+      let charged := (← get).statistics.allocatedBytes - before
+      let expected ← p.multiply context {} m
+      return (q.support == expected.support && q.coefficients == expected.coefficients &&
+        charge charged && cache.consistent (← get).table, cache)
+    let cache := ReducerCache.ofBudget (2 * (probe.support.size + probe.coefficients.size))
+    let (a, cache) ← check {} cache m1 (· > 8)
+    let (b, cache) ← check {} cache m2 (· > 8)
+    let two := cache.size == 2 && cache.young == 2
+    let (c, cache) ← check {} cache m3 (· > 8)
+    let aged := cache.size == 3 && cache.young == 1
+    let (d, cache) ← check {} cache m1 (· == 8)
+    let moved := cache.size == 4 && cache.young == 2
+    let (e, cache) ← check {} cache m1 (· == 0)
+    let state ← get
+    let tight : Limits := { packedBytes := state.statistics.allocatedBytes + state.table.bytes + 7 }
+    let (f, kept) ← check tight cache m2 (· == 0)
+    let unchanged := kept.size == 4 && kept.young == 2
+    let (g, cache) ← check {} cache m4 (· > 8)
+    let dropped := cache.size == 3 && cache.young == 1
+    let (h, cache) ← check {} cache m2 (· > 8)
+    let (k, _) ← check {} cache m4 (· == 0)
+    return a && b && two && c && aged && d && moved && e && f && unchanged && g && dropped && h && k
   match action.run { table := { arity := 1 } } with
   | (.ok value, _) => return value
   | _ => return false
@@ -313,7 +287,7 @@ def f4Checks (seed : Nat) : Bool := Id.run do
     sameCandidate actual expected && statistics == reference
 
 /-- Multi-chunk hits, coefficient-only changes, context changes and widening. -/
-def runtimeChecks (seed : Nat) : Bool := cacheChecks seed && longChecks seed && contextChecks seed && driverChecks seed && capacityChecks seed false &&
+def runtimeChecks (seed : Nat) : Bool := cacheChecks seed && longChecks seed && contextChecks seed && driverChecks seed &&
   generationChecks seed
 
 end Hex.Groebner.ReducerCacheConformance

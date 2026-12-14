@@ -115,12 +115,11 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
     (some checkpoint.priority)
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { checkpoint with queue }
-  -- A new priority discards the choices; one spanning several batches gets a wide cache.
+  -- A new priority discards the choices.
   let priority := pairs[0]!.priority
   let same := checkpoint.priority == priority
   let more := queue.heap.first?.any (·.priority == priority)
-  let cache := checkpoint.cache.enter same more
-  let rows ← PairRows.prepare context limits checkpoint.basis pairs cache
+  let rows ← PairRows.prepare context limits checkpoint.basis pairs checkpoint.cache
   spend limits rows.targets.size
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context limits index checkpoint.basis targets
