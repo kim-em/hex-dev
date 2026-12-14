@@ -50,7 +50,10 @@ def stripPrevious (q : Nat) : List Nat → Nat
 /-- Wang's non-divisor pass.  The scalar is the first earlier value; each
 accepted residual is then included when separating later polynomial parts. -/
 def nonDivisors (scalar : Int) : List Int → Option (List Nat) :=
-  let rec go (previous : List Nat) : List Int → Option (List Nat)
+  let rec
+    /-- Process the remaining values, stripping from each the factors shared with
+    `previous`; fail if some residual is `1`. -/
+    go (previous : List Nat) : List Int → Option (List Nat)
     | [] => some []
     | d :: ds => do
         let q := stripPrevious d.natAbs previous
@@ -93,6 +96,9 @@ def assignedPart : List (Factor n cmp') → List Nat → MvPoly n Int cmp'
 def columnSum (rows : List (List Nat)) (m : Nat) : Nat :=
   (rows.map fun row => row.getD m 0).sum
 
+/-- Wang's assignment of the leading coefficient's polynomial factors to univariate image
+factors: each image factor receives the product of the entries raised to its running-division
+counts.  Fails unless the counts for every entry sum to its multiplicity. -/
 def assignPolynomialParts (scalar : Int) (entries : List (Factor n cmp'))
     (ds : List Nat) (uni : List ZPoly) : Option (List (MvPoly n Int cmp')) := do
   if ds.length != entries.length then none else pure ()
@@ -119,6 +125,9 @@ def needsAt (a : Fin n → Int) :
         some (need :: tail)
   | _, _ => none
 
+/-- Distribute the integer content of the leading coefficient: each image factor gets its
+forced multiplier, and the residual `scalar / ∏ needs` with the sign of `scalar` goes to the
+first.  Fails if the forced multipliers do not divide `scalar`. -/
 def scalarMultipliers (scalar : Int) : List Nat → Option (List Int)
   | [] => none
   | need :: needs =>
@@ -132,6 +141,8 @@ def scalarMultipliers (scalar : Int) : List Nat → Option (List Int)
           else Int.ofNat firstMagnitude
         some (first :: needs.map Int.ofNat)
 
+/-- Multiply each assigned leading coefficient by its integer multiplier; fails on a length
+mismatch. -/
 def attachScalars : List (MvPoly n Int cmp') → List Int →
     Option (List (MvPoly n Int cmp'))
   | [], [] => some []
@@ -140,6 +151,9 @@ def attachScalars : List (MvPoly n Int cmp') → List Int →
       some (p * C c :: tail)
   | _, _ => none
 
+/-- Rescale each univariate image factor so that its leading coefficient equals the value
+at `a` of its assigned multivariate leading coefficient.  Fails if a ratio is not an exact
+integer. -/
 def rescaleImages (a : Fin n → Int) :
     List (MvPoly n Int cmp') → List ZPoly → Option (List ZPoly)
   | [], [] => some []
@@ -155,6 +169,8 @@ def rescaleImages (a : Fin n → Int) :
           some (DensePoly.scaleImpl gamma h :: tail)
   | _, _ => none
 
+/-- Whether each assigned leading coefficient evaluates at `a` to the leading coefficient
+of the matching univariate image. -/
 def leadingImagesAgree (a : Fin n → Int) :
     List (MvPoly n Int cmp') → List ZPoly → Bool
   | [], [] => true

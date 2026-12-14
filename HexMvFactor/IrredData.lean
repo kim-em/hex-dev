@@ -55,7 +55,9 @@ inductive IrredCert :
 /-- A proposed nontrivial factorization into two factors. -/
 structure Split (n : Nat) (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- First factor of the proposed product. -/
   left : MvPoly n Int cmp
+  /-- Second factor of the proposed product. -/
   right : MvPoly n Int cmp
 
 /-- A decomposition paired positionally with irreducibility certificates. -/

@@ -115,6 +115,7 @@ theorem Irred.ne_zero {k : Nat} {ord : Mono k → Mono k → Ordering}
   rcases h.2 0 0 (by rw [hg, MvPoly.zero_mul]) with ⟨u, hu⟩ | ⟨u, hu⟩ <;>
     (rw [MvPoly.zero_mul] at hu; exact one_ne_zero' hu.symm)
 
+/-- A coefficient embedded as constant in variable `i` has degree zero in `i`. -/
 theorem degreeOf_constIn (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (c : MvPoly n Int cmp') :
@@ -349,6 +350,7 @@ theorem unit_of_C {p : MvPoly (n + 1) Int cmp} {x : Int} (hp : p = MvPoly.C x)
   have hx : x ∣ 1 := Int.dvd_trans (MvPoly.dvd_scalarContent p x hd) hc
   exact ⟨MvPoly.C x, by rw [hp, mvC_mul, int_unit hx, mvC_one]⟩
 
+/-- A constant polynomial is supported in every degree box. -/
 theorem boxSupp_C (d : Fin (n + 1) → Nat) (c : Int) :
     BoxSupp d (MvPoly.C c : MvPoly (n + 1) Int cmp) := by
   intro m hm
@@ -361,6 +363,7 @@ theorem boxSupp_C (d : Fin (n + 1) → Nat) (c : Int) :
     exact Nat.zero_le _
   · exact absurd rfl hm
 
+/-- Scaling by an integer preserves support in a degree box. -/
 theorem boxSupp_C_mul (d : Fin (n + 1) → Nat) (c : Int)
     {p : MvPoly (n + 1) Int cmp} (hp : BoxSupp d p) :
     BoxSupp d (MvPoly.C c * p) := by
@@ -372,6 +375,8 @@ theorem boxSupp_C_mul (d : Fin (n + 1) → Nat) (c : Int)
   rw [h0, Int.mul_zero] at hm
   exact hm rfl
 
+/-- Kronecker substitution with the radix weights of `d` is injective on polynomials
+supported in the box `d`, so equalities of images can be pulled back. -/
 theorem kron_inj (d : Fin (n + 1) → Nat) {p q : MvPoly (n + 1) Int cmp}
     (hp : BoxSupp d p) (hq : BoxSupp d q)
     (h : kronWith (radixWeights d) p = kronWith (radixWeights d) q) : p = q := by
@@ -379,6 +384,7 @@ theorem kron_inj (d : Fin (n + 1) → Nat) {p q : MvPoly (n + 1) Int cmp}
   rw [h, unKron_kron d hq] at hp'
   exact (Option.some.inj hp').symm
 
+/-- The Kronecker image of a nonzero polynomial supported in the box `d` is nonzero. -/
 theorem kron_ne_zero (d : Fin (n + 1) → Nat) {p : MvPoly (n + 1) Int cmp}
     (hp : BoxSupp d p) (h0 : p ≠ 0) : kronWith (radixWeights d) p ≠ 0 := by
   intro hk
@@ -394,6 +400,7 @@ private theorem coeff_C_mul_zpoly (c : Int) (Q : ZPoly) (j : Nat) :
     (DensePoly.C c * Q).coeff j = c * Q.coeff j := by
   rw [ZPoly.C_mul_eq_scale, DensePoly.coeff_scale_semiring]
 
+/-- Choosing exponent zero for every univariate factor gives the empty product `1`. -/
 theorem kronProd_zero : ∀ (uni : List (ZPoly × Nat)),
     kronProd uni (List.replicate uni.length 0) = 1
   | [] => rfl
@@ -647,6 +654,8 @@ theorem checkSplit_sound {n : Nat}
 
 /-! # Complete decompositions -/
 
+/-- Replay each certificate against the decomposition entry at the same position; lists
+of different lengths are rejected. -/
 @[reducible] def checkCerts {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp] :
     List (Factor n cmp) → List (IrredCert n cmp) → Bool
@@ -770,7 +779,9 @@ def IsFactorizationOf {n : Nat}
 structure CheckedComplete {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (f : MvPoly n Int cmp) where
+  /-- The decomposition with its irreducibility certificates. -/
   raw : Complete n cmp
+  /-- `raw` passes complete replay against `f`. -/
   valid : checkComplete f raw = true
 
 /-- Complete checker replay plus the declared univariate obligations gives a
