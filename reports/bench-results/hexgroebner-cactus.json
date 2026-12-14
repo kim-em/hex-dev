@@ -396,6 +396,18 @@
       "order": 5619,
       "capsule": "raw/f4-cactus-985e914d7-5e51cb56987b.tar.xz",
       "capsule_sha256": "31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "df0ed0a9fd85e89600a0f976bce328cbc1e7812b",
+      "commit": "dfdf5a832024f31b1e150110df328cd7ea01c399",
+      "pr": 11364,
+      "pr_commit": "dfdf5a832024f31b1e150110df328cd7ea01c399",
+      "subject": "perf(groebner): trust reducer-cache hits without re-reading product exponents (#11364)",
+      "date": "2026-12-15",
+      "order": 5620,
+      "capsule": "raw/f4-cactus-dfdf5a832-f955ede7dae9.tar.xz",
+      "capsule_sha256": "184c1b38cb54003c2d386cbf3f898b83e70d6636eb02afb2c5f3f5600d47ae3c"
     }
   ],
   "comparators": {
