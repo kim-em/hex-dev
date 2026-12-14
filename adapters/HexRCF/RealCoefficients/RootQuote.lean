@@ -114,17 +114,46 @@ private def protectedNames : Array Name :=
     if #[``Array.toList,``Array.all,``Array.foldlM].contains rule.1 then none else some rule.1).push
       ``Algebraic.Element.codec
 
-private def replayWhnf (expression : Expr) : ReifyM Expr :=
+/-- Reduction caches retained across one quotation, keyed by the protected
+names unlocked so far. Within a quotation the environment otherwise only gains
+new declarations, except through an accepted decoder proposal, which keeps its
+changes and so discards every retained cache. -/
+private abbrev ReplayCaches := IO.Ref (Std.HashMap (List Name) Meta.Cache)
+
+/-- Reduce with the protected names irreducible, unlocking any other
+irreducible definition that blocks reduction. Closed requests without smart
+unfolding or a custom unfolding predicate reuse the caches of earlier requests
+under the same unlocked names; the rest start from empty caches. -/
+private def replayWhnf (caches : ReplayCaches) (expression : Expr) : ReifyM Expr :=
   withoutModifyingEnv <| withFreshCache do
+    let shared := !smartUnfolding.get (← getOptions) &&
+      (← readThe Meta.Context).customCanUnfoldPredicate?.isNone &&
+      !expression.hasFVar && !expression.hasMVar
+    let load := fun (unlocked : List Name) => do
+      if shared then
+        let cache := (← caches.get).getD unlocked {}
+        modifyThe Meta.State fun state => {state with cache}
+    let store := fun (unlocked : List Name) => do
+      if shared then
+        let cache := (← getThe Meta.State).cache
+        caches.modify (·.insert unlocked {cache with
+          defEqTrans := {},synthInstance := {},funInfo := {}})
     for name in protectedNames do setReducibilityStatus name .irreducible
+    let mut unlocked : List Name := []
+    load unlocked
     while true do
       charge .proofNodes 1
       Core.checkSystem "literal reader reducibility budget"
       let reduced ← withOptions (fun options => smartUnfolding.set options false) do
         withTransparency .default (whnf expression)
-      let some name ← irreducible? protectedNames reduced | return reduced
+      let some name ← irreducible? protectedNames reduced | do
+        store unlocked
+        return reduced
+      store unlocked
       setReducibilityStatus name .semireducible
       resetCache
+      unlocked := name :: unlocked
+      load unlocked
     throwError "rcf: literal reducibility loop terminated unexpectedly"
 
 private def replayProof? (expression : Expr) : ReifyM (Option Expr) := do
@@ -539,7 +568,8 @@ private def transportMajor (app : Expr) (index : Nat) (next step : Expr) : Reify
   accountProof candidate
   Hex.RCF.checkProof `RootQuote.dependentMajor statement (mkExpectedPropHint candidate statement)
 
-private partial def demanded (decode : DecoderM) (dependent : Expr → ReifyM Expr) (expression : Expr) :
+private partial def demanded (caches : ReplayCaches) (decode : DecoderM)
+    (dependent : Expr → ReifyM Expr) (expression : Expr) :
     ReifyM (Option (Expr × Expr × Expr)) := Core.withIncRecDepth do
   charge .proofNodes 1
   Core.checkSystem "demanded literal-reader boundary"
@@ -547,26 +577,26 @@ private partial def demanded (decode : DecoderM) (dependent : Expr → ReifyM Ex
   if let some proof ← codecProof? decode expression then return some (expression,expression,proof)
   if let some proof ← reflexiveProof? expression then return some (expression,expression,proof)
   let reduced ← withOptions (fun options => smartUnfolding.set options false) do
-    withTransparency .all (replayWhnf expression)
+    withTransparency .all (replayWhnf caches expression)
   if let some proof ← replayProof? reduced then return some (reduced,reduced,proof)
   if let some proof ← codecProof? decode reduced then return some (reduced,reduced,proof)
   if let some proof ← reflexiveProof? reduced then return some (reduced,reduced,proof)
   match reduced with
   | .proj name index body =>
-    let some (expanded,subject,proof) ← demanded decode dependent body | return none
+    let some (expanded,subject,proof) ← demanded caches decode dependent body | return none
     return some (.proj name index expanded,subject,proof)
   | .mdata metadata body =>
-    let some (expanded,subject,proof) ← demanded decode dependent body | return none
+    let some (expanded,subject,proof) ← demanded caches decode dependent body | return none
     return some (.mdata metadata expanded,subject,proof)
   | _ =>
     if let .proj name index body := reduced.getAppFn then
-      let some (expanded,subject,proof) ← demanded decode dependent body | return none
+      let some (expanded,subject,proof) ← demanded caches decode dependent body | return none
       return some (mkAppN (.proj name index expanded) reduced.getAppArgs,subject,proof)
     if let some name := reduced.getAppFn.constName? then
       if numericHeads.contains name then
         let args := reduced.getAppArgs
         for index in [:args.size] do
-          if let some (expanded,subject,proof) ← demanded decode dependent args[index]! then
+          if let some (expanded,subject,proof) ← demanded caches decode dependent args[index]! then
             return some (mkAppN reduced.getAppFn (args.set! index expanded),subject,proof)
     if let .const name _ := reduced.getAppFn then
       if let .recInfo recursor ← getConstInfo name then
@@ -582,7 +612,7 @@ private partial def demanded (decode : DecoderM) (dependent : Expr → ReifyM Ex
             let proof ← dependent applied
             return some (reduced,applied,proof)
         if let some major := args[recursor.getMajorIdx]? then
-          let some (expanded,subject,proof) ← demanded decode dependent major | return none
+          let some (expanded,subject,proof) ← demanded caches decode dependent major | return none
           let index := recursor.getMajorIdx
           if index+1 < args.size && (← trailingDepends reduced index) then
             let (next,step) ← checkedStep major expanded subject proof
@@ -592,7 +622,8 @@ private partial def demanded (decode : DecoderM) (dependent : Expr → ReifyM Ex
             (args.set! index expanded),subject,proof)
     return none
 
-private def checkedBool (decode : DecoderM) (dependent : Expr → ReifyM Expr) (original : Expr) : ReifyM (Bool × Expr) := do
+private def checkedBool (caches : ReplayCaches) (decode : DecoderM)
+    (dependent : Expr → ReifyM Expr) (original : Expr) : ReifyM (Bool × Expr) := do
   let mut current := original
   let mut transport ← mkEqRefl original
   while true do
@@ -605,7 +636,7 @@ private def checkedBool (decode : DecoderM) (dependent : Expr → ReifyM Expr) (
         current := next
         continue
     let reduced ← withOptions (fun options => smartUnfolding.set options false) do
-      withTransparency .all (replayWhnf current)
+      withTransparency .all (replayWhnf caches current)
     if reduced.isConstOf ``Bool.true || reduced.isConstOf ``Bool.false then
       let value := reduced.isConstOf ``Bool.true
       let statement ← mkEq original (mkConst (if value then ``Bool.true else ``Bool.false))
@@ -613,7 +644,7 @@ private def checkedBool (decode : DecoderM) (dependent : Expr → ReifyM Expr) (
       accountProof candidate
       let proof ← Hex.RCF.checkProof `RootQuote.major statement candidate
       return (value,proof)
-    let some (whole,subject,law) ← demanded decode dependent reduced
+    let some (whole,subject,law) ← demanded caches decode dependent reduced
       | do
         let shape := match reduced.getAppFn with
           | .proj name index _ => s!"projection {name}/{index}"
@@ -625,7 +656,8 @@ private def checkedBool (decode : DecoderM) (dependent : Expr → ReifyM Expr) (
     transport ← mkEqTrans transport proof
   throwError "rcf: literal Boolean loop terminated unexpectedly"
 
-private partial def discharge (decode : DecoderM) (node : Expr) : ReifyM Expr := Core.withIncRecDepth do
+private partial def discharge (caches : ReplayCaches) (decode : DecoderM) (node : Expr) :
+    ReifyM Expr := Core.withIncRecDepth do
   Core.checkSystem "dependent decision discharge"
   unless node.isAppOfArity ``Bool.rec 5 do
     throwError "dependent sibling is not a single Boolean reflects_decide argument: {node.getAppFn.constName?}, arguments={node.getAppNumArgs}"
@@ -640,7 +672,7 @@ private partial def discharge (decode : DecoderM) (node : Expr) : ReifyM Expr :=
       unless type.isAppOfArity ``Decidable 1 do throwError "invalid decision dictionary"
       pure (type.appArg!,decision)
     else throwError "dependent sibling is not reflects_decide"
-  let (value,majorProof) ← checkedBool decode (discharge decode) args[3]!
+  let (value,majorProof) ← checkedBool caches decode (discharge caches decode) args[3]!
   let decisionBool := mkApp2 (mkConst ``Decidable.decide) condition decision
   let literal := mkConst (if value then ``Bool.true else ``Bool.false)
   let decisionStatement ← mkEq decisionBool literal
@@ -674,12 +706,18 @@ private partial def quoteCore (reader : Expr) (decode : DecoderM) : ReifyM Resul
   unless type.isAppOfArity ``Except 2 do
     throwError "rcf: expected a literal Except reader"
   let original ← mkAppM ``Except.toOption #[reader]
+  let caches : ReplayCaches ← IO.mkRef {}
+  -- A declined or failed proposal restores the environment; an accepted one keeps its changes.
+  let decode : DecoderM := fun expression => do
+    let proposal ← decode expression
+    if proposal.isSome then caches.set {}
+    return proposal
   let mut current := original
   let mut transport ← mkEqRefl original
   while true do
     charge .proofNodes 1
     Core.checkSystem "literal root quotation"
-    let reduced ← replayWhnf current
+    let reduced ← replayWhnf caches current
     if reduced.getAppFn.isConstOf ``Option.some then
       let value := reduced.getAppArgs.back!
       let conversion ← mkEq current reduced
@@ -693,7 +731,7 @@ private partial def quoteCore (reader : Expr) (decode : DecoderM) : ReifyM Resul
     if reduced.getAppFn.isConstOf ``Option.none then
       abort (.providerFailure (.invalidProviderEvidence ⟨`Hex.RCF.RealCoefficients.RootQuote,0⟩
         "literal reader rejected its supplied input") #[])
-    let some (whole,subject,law) ← demanded decode (discharge decode) reduced
+    let some (whole,subject,law) ← demanded caches decode (discharge caches decode) reduced
       | throwError "rcf: literal root replay remains at {reduced.getAppFn.constName?}"
     let (next,proof) ← checkedStep current whole subject law
     current := next
