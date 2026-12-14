@@ -1001,18 +1001,18 @@ def runHardBareIntPow : Unit → IO UInt64 := fun _ => hardArithmetic 7 true
 
 -- Canonical-input calibration anchors. No absolute budget or Phase-4 claim
 -- is inferred from the operational cap; the report must discharge mode choice.
-setup_fixed_benchmark runHardAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7cc18faa80303c8 }
-setup_fixed_benchmark runHardBareAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7cc18faa80303c8 }
-setup_fixed_benchmark runHardSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xcfcded9e67ef422a }
-setup_fixed_benchmark runHardBareSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xcfcded9e67ef422a }
-setup_fixed_benchmark runHardMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7b833c10aa349c1 }
-setup_fixed_benchmark runHardBareMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7b833c10aa349c1 }
-setup_fixed_benchmark runHardDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0xf93e953cb46d6203 }
-setup_fixed_benchmark runHardBareDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0xf93e953cb46d6203 }
-setup_fixed_benchmark runHardNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x90151aeb609428ad }
-setup_fixed_benchmark runHardBareNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x90151aeb609428ad }
-setup_fixed_benchmark runHardInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7f480553f9384a48 }
-setup_fixed_benchmark runHardBareInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x7f480553f9384a48 }
+setup_fixed_benchmark runHardAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0x144eb6a1b78355e4 }
+setup_fixed_benchmark runHardBareAdd where { observations with maxSecondsPerCall := 60, expectedHash := some 0x144eb6a1b78355e4 }
+setup_fixed_benchmark runHardSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xefaf35660d10e877 }
+setup_fixed_benchmark runHardBareSub where { observations with maxSecondsPerCall := 60, expectedHash := some 0xefaf35660d10e877 }
+setup_fixed_benchmark runHardMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0xd63446602c670475 }
+setup_fixed_benchmark runHardBareMul where { observations with maxSecondsPerCall := 60, expectedHash := some 0xd63446602c670475 }
+setup_fixed_benchmark runHardDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x290ef83570c59216 }
+setup_fixed_benchmark runHardBareDiv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x290ef83570c59216 }
+setup_fixed_benchmark runHardNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x905609b764221242 }
+setup_fixed_benchmark runHardBareNeg where { observations with maxSecondsPerCall := 60, expectedHash := some 0x905609b764221242 }
+setup_fixed_benchmark runHardInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x323b8b2bf293d4e3 }
+setup_fixed_benchmark runHardBareInv where { observations with maxSecondsPerCall := 60, expectedHash := some 0x323b8b2bf293d4e3 }
 setup_fixed_benchmark runHardNatPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xfac774ca5ef39829 }
 setup_fixed_benchmark runHardBareNatPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xfac774ca5ef39829 }
 setup_fixed_benchmark runHardIntPow where { observations with maxSecondsPerCall := 60, expectedHash := some 0xee54fcb23d356212 }

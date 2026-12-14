@@ -1,0 +1,1845 @@
+{
+ "polys": [
+  {
+   "family": "q20",
+   "deg": 20,
+   "before_ms": [
+    2706.030662,
+    2353.483595
+   ],
+   "after_ms": [
+    60.850735,
+    52.386741
+   ],
+   "before_over_after": [
+    44.46997496414793,
+    44.925176677816246
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 20,
+   "before_ms": [
+    3348.443931,
+    3256.109966
+   ],
+   "after_ms": [
+    42.500237,
+    35.003859
+   ],
+   "before_over_after": [
+    78.7864766730595,
+    93.02145703420872
+   ]
+  },
+  {
+   "family": "mignotte",
+   "deg": 20,
+   "before_ms": [
+    10542.010942,
+    8897.790356
+   ],
+   "after_ms": [
+    2348.42881,
+    1849.77499
+   ],
+   "before_over_after": [
+    4.488963385694456,
+    4.810201459151527
+   ]
+  },
+  {
+   "family": "mignotte",
+   "deg": 28,
+   "before_ms": [
+    30386.161064,
+    30219.724129
+   ],
+   "after_ms": [
+    4619.663231,
+    4544.7899
+   ],
+   "before_over_after": [
+    6.5775706030031165,
+    6.649311584018438
+   ]
+  },
+  {
+   "family": "wilk",
+   "deg": 16,
+   "before_ms": [
+    3447.645114,
+    3359.295895
+   ],
+   "after_ms": [
+    20.074342,
+    20.277418
+   ],
+   "before_over_after": [
+    171.74386657355942,
+    165.66684648903524
+   ]
+  },
+  {
+   "family": "rand2",
+   "deg": 20,
+   "before_ms": [
+    2951.458169,
+    3377.402813
+   ],
+   "after_ms": [
+    35.015797,
+    34.478551
+   ],
+   "before_over_after": [
+    84.28933286881919,
+    97.95663434347922
+   ]
+  },
+  {
+   "family": "cheb",
+   "deg": 20,
+   "before_ms": [
+    2595.586379,
+    2920.105198
+   ],
+   "after_ms": [
+    52.34602,
+    56.700584
+   ],
+   "before_over_after": [
+    49.58517149918943,
+    51.50044306421959
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 12,
+   "before_ms": [
+    442.313112,
+    483.35853
+   ],
+   "after_ms": [
+    6.218102,
+    7.914716
+   ],
+   "before_over_after": [
+    71.13313869730666,
+    61.07086217622969
+   ]
+  },
+  {
+   "family": "wilk",
+   "deg": 10,
+   "before_ms": [
+    307.409894,
+    365.904322
+   ],
+   "after_ms": [
+    5.61711,
+    6.143152
+   ],
+   "before_over_after": [
+    54.7274121389825,
+    59.56296083834488
+   ]
+  },
+  {
+   "family": "xn2",
+   "deg": 20,
+   "before_ms": [
+    2283.024299,
+    5296.761995
+   ],
+   "after_ms": [
+    30.47851,
+    41.157525
+   ],
+   "before_over_after": [
+    74.90603375952433,
+    128.6948618751978
+   ]
+  },
+  {
+   "family": "cheb",
+   "deg": 28,
+   "before_ms": [
+    10359.131552,
+    14102.905512
+   ],
+   "after_ms": [
+    277.85264,
+    364.814779
+   ],
+   "before_over_after": [
+    37.28282571653809,
+    38.65771433563551
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 24,
+   "before_ms": [
+    5453.441897,
+    10965.794476
+   ],
+   "after_ms": [
+    83.849577,
+    254.718697
+   ],
+   "before_over_after": [
+    65.0383948508172,
+    43.050606826871444
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 32,
+   "before_ms": [
+    14520.278039,
+    29025.971409
+   ],
+   "after_ms": [
+    211.206169,
+    284.278826
+   ],
+   "before_over_after": [
+    68.74930835471952,
+    102.10388095875985
+   ]
+  },
+  {
+   "family": "mignotte",
+   "deg": 24,
+   "before_ms": [
+    18307.776091,
+    33584.734619
+   ],
+   "after_ms": [
+    2839.509523,
+    4272.457864
+   ],
+   "before_over_after": [
+    6.4475135380625375,
+    7.860752683364557
+   ]
+  }
+ ],
+ "fixed": [
+  {
+   "function": "Hex.CAD.Bench.boundedAboveQE",
+   "before_ms": [
+    31.757098,
+    42.410477
+   ],
+   "after_ms": [
+    11.923024,
+    11.793643
+   ]
+  },
+  {
+   "function": "Hex.CAD.Bench.circleParabolaQE",
+   "before_ms": [
+    108.738203,
+    146.933837
+   ],
+   "after_ms": [
+    37.878519,
+    38.004903
+   ]
+  },
+  {
+   "function": "Hex.CAD.Bench.davenportHeintzQE",
+   "before_ms": [
+    479.593265,
+    616.721625
+   ],
+   "after_ms": [
+    175.276297,
+    175.932785
+   ]
+  },
+  {
+   "function": "Hex.CAD.Bench.kahanCentreLazardQE",
+   "before_ms": [
+    1101.196375,
+    1068.687935
+   ],
+   "after_ms": [
+    289.694941,
+    287.157019
+   ]
+  },
+  {
+   "function": "Hex.CAD.Bench.kahanCentreMcCallumQE",
+   "before_ms": [
+    1485.554578,
+    1504.934496
+   ],
+   "after_ms": [
+    372.039776,
+    366.7577
+   ]
+  },
+  {
+   "function": "Hex.CAD.Bench.kahanCentreQE",
+   "before_ms": [
+    2121.940325,
+    3267.885554
+   ],
+   "after_ms": [
+    512.715896,
+    517.582779
+   ]
+  },
+  {
+   "function": "Hex.CAD.Bench.quadraticRootQE",
+   "before_ms": [
+    70.888622,
+    70.058963
+   ],
+   "after_ms": [
+    26.266047,
+    25.620719
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicAdd",
+   "before_ms": [
+    4.358506,
+    4.027884
+   ],
+   "after_ms": [
+    0.46328675,
+    0.4298465
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicDiv",
+   "before_ms": [
+    0.590447,
+    0.6159925
+   ],
+   "after_ms": [
+    0.254876,
+    0.23223325
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicIntPow",
+   "before_ms": [
+    2.67692,
+    2.61534
+   ],
+   "after_ms": [
+    0.834273,
+    0.811668
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicInv",
+   "before_ms": [
+    0.531472,
+    0.532807
+   ],
+   "after_ms": [
+    0.144173,
+    0.141835625
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicMul",
+   "before_ms": [
+    0.6586125,
+    0.6601775
+   ],
+   "after_ms": [
+    0.200022,
+    0.203227
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicNatPow",
+   "before_ms": [
+    2.80291,
+    2.80539
+   ],
+   "after_ms": [
+    0.9448685,
+    0.8684185
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicNeg",
+   "before_ms": [
+    0.512842,
+    0.507807
+   ],
+   "after_ms": [
+    0.129548,
+    0.1169610625
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicScalars",
+   "before_ms": [
+    2.402349,
+    2.480719
+   ],
+   "after_ms": [
+    0.757868,
+    0.750843
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runAlgebraicSub",
+   "before_ms": [
+    4.591848,
+    4.314576
+   ],
+   "after_ms": [
+    0.44848425,
+    0.4347565
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonAdd",
+   "before_ms": [
+    4.470406,
+    3.794184
+   ],
+   "after_ms": [
+    0.46230425,
+    0.45134175
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonCoordinates",
+   "before_ms": [
+    1.469716,
+    1.463876
+   ],
+   "after_ms": [
+    0.42629175,
+    0.40946175
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonExtend",
+   "before_ms": [
+    29.136239,
+    28.985258
+   ],
+   "after_ms": [
+    4.924818,
+    4.776797
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonExtendShift",
+   "before_ms": [
+    31.250146,
+    30.39963
+   ],
+   "after_ms": [
+    5.13909,
+    4.835207
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonExtendStep",
+   "before_ms": [
+    5.17973,
+    4.520867
+   ],
+   "after_ms": [
+    0.7125125,
+    0.7024175
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonMul",
+   "before_ms": [
+    0.6622425,
+    0.6650675
+   ],
+   "after_ms": [
+    0.201422,
+    0.20400075
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonPowers",
+   "before_ms": [
+    9.352045,
+    9.517085
+   ],
+   "after_ms": [
+    3.118442,
+    2.935481
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonRational",
+   "before_ms": [
+    0.15387425,
+    0.15588175
+   ],
+   "after_ms": [
+    0.06016115625,
+    0.05587896875
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonScale",
+   "before_ms": [
+    0.7758125,
+    0.760723
+   ],
+   "after_ms": [
+    0.242097125,
+    0.228445875
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonShift",
+   "before_ms": [
+    5.159219,
+    5.43204
+   ],
+   "after_ms": [
+    0.7119475,
+    0.6796425
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonSignedDegree",
+   "before_ms": [
+    5.25035400390625e-05,
+    5.289935302734375e-05
+   ],
+   "after_ms": [
+    5.574911499023437e-05,
+    5.1017333984375e-05
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runCommonTrace",
+   "before_ms": [
+    0.00064759521484375,
+    0.000848318359375
+   ],
+   "after_ms": [
+    0.0008318779296875,
+    0.00049051953125
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runEvalMajorantFixed",
+   "before_ms": [
+    6.889565,
+    6.629824
+   ],
+   "after_ms": [
+    7.036206,
+    6.419594
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runIsReal",
+   "before_ms": [
+    4.4120330810546875e-05,
+    4.444869995117188e-05
+   ],
+   "after_ms": [
+    4.670123291015625e-05,
+    4.490798950195313e-05
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runLazyDiv",
+   "before_ms": [
+    0.11110725,
+    0.1097541875
+   ],
+   "after_ms": [
+    0.1185273125,
+    0.10279975
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runLazyInv",
+   "before_ms": [
+    0.054943,
+    0.0486608125
+   ],
+   "after_ms": [
+    0.0486783125,
+    0.053473625
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runLazyMul",
+   "before_ms": [
+    0.0717090625,
+    0.065014625
+   ],
+   "after_ms": [
+    0.066484625,
+    0.0639426875
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runLazyNeg",
+   "before_ms": [
+    0.00095052099609375,
+    0.00105709375
+   ],
+   "after_ms": [
+    0.0008651591796875,
+    0.001237904296875
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runLazySub",
+   "before_ms": [
+    0.1074685,
+    0.108250375
+   ],
+   "after_ms": [
+    0.1138804375,
+    0.1066110625
+   ]
+  },
+  {
+   "function": "Hex.NumberFieldBench.runZeroDecisions",
+   "before_ms": [
+    0.000190010498046875,
+    0.0001875263671875
+   ],
+   "after_ms": [
+    0.0001782781982421875,
+    0.0001785430908203125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runAbs",
+   "before_ms": [
+    0.48748925,
+    0.47375925
+   ],
+   "after_ms": [
+    0.127156125,
+    0.1234466875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runAdd",
+   "before_ms": [
+    3.851124,
+    4.0789985
+   ],
+   "after_ms": [
+    0.477883,
+    0.42994775
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runApprox",
+   "before_ms": [
+    0.0887496875,
+    0.092264125
+   ],
+   "after_ms": [
+    0.0957400625,
+    0.0917069375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareAdd",
+   "before_ms": [
+    3.6989845,
+    4.06049
+   ],
+   "after_ms": [
+    0.45047925,
+    0.438609125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareDiv",
+   "before_ms": [
+    0.669775,
+    0.58292725
+   ],
+   "after_ms": [
+    0.242139,
+    0.25503725
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareIntPow",
+   "before_ms": [
+    3.4508675,
+    3.326437
+   ],
+   "after_ms": [
+    1.124119,
+    1.134444
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareInv",
+   "before_ms": [
+    0.538332,
+    0.535229
+   ],
+   "after_ms": [
+    0.1624475,
+    0.1438968125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareMul",
+   "before_ms": [
+    0.67529025,
+    0.626425
+   ],
+   "after_ms": [
+    0.218927125,
+    0.1961345
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareNatPow",
+   "before_ms": [
+    2.8599305,
+    2.8141795
+   ],
+   "after_ms": [
+    0.97026625,
+    0.868478
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareNeg",
+   "before_ms": [
+    0.490914375,
+    0.4773465
+   ],
+   "after_ms": [
+    0.122520125,
+    0.1177773125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runBareSub",
+   "before_ms": [
+    4.3681165,
+    4.406026
+   ],
+   "after_ms": [
+    0.48959925,
+    0.456111625
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runCasts",
+   "before_ms": [
+    0.5331995,
+    0.61536725
+   ],
+   "after_ms": [
+    0.1885506875,
+    0.1919175625
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runCloseCompare",
+   "before_ms": [
+    0.0358035625,
+    0.033746046875
+   ],
+   "after_ms": [
+    0.037371375,
+    0.03476496875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runCloseExact",
+   "before_ms": [
+    0.12340515625,
+    0.12762675
+   ],
+   "after_ms": [
+    0.10800196875,
+    0.107921
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runCompare",
+   "before_ms": [
+    0.00063626220703125,
+    0.000688154296875
+   ],
+   "after_ms": [
+    0.000746689453125,
+    0.00070529052734375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runCompareExact",
+   "before_ms": [
+    0.05690146875,
+    0.054462984375
+   ],
+   "after_ms": [
+    0.03372059375,
+    0.03184996875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runComplexAbs",
+   "before_ms": [
+    4.007665,
+    3.931734
+   ],
+   "after_ms": [
+    1.441675,
+    1.5070505
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runConj",
+   "before_ms": [
+    0.00017407720947265626,
+    0.00017295172119140625
+   ],
+   "after_ms": [
+    0.0001918397216796875,
+    0.00018866162109375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runConstructors",
+   "before_ms": [
+    0.523087,
+    0.478918
+   ],
+   "after_ms": [
+    0.1300998125,
+    0.11816821875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runDiv",
+   "before_ms": [
+    0.603017,
+    0.5844695
+   ],
+   "after_ms": [
+    0.235024,
+    0.217332625
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runEquality",
+   "before_ms": [
+    0.0001817164306640625,
+    0.00017359857177734375
+   ],
+   "after_ms": [
+    0.000309140625,
+    0.00027472021484375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runFieldSign",
+   "before_ms": [
+    0.00362516015625,
+    0.003193830078125
+   ],
+   "after_ms": [
+    0.004511091796875,
+    0.006317130859375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runIntPow",
+   "before_ms": [
+    3.354667,
+    3.274277
+   ],
+   "after_ms": [
+    1.122289,
+    1.091969
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runInv",
+   "before_ms": [
+    0.525897,
+    0.504412
+   ],
+   "after_ms": [
+    0.1526025,
+    0.14364875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runMul",
+   "before_ms": [
+    0.64479725,
+    0.610447
+   ],
+   "after_ms": [
+    0.1944945,
+    0.206516375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runNatPow",
+   "before_ms": [
+    2.84342,
+    2.6780585
+   ],
+   "after_ms": [
+    0.927711,
+    0.91319575
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runNeg",
+   "before_ms": [
+    0.4805855,
+    0.494408125
+   ],
+   "after_ms": [
+    0.12220953125,
+    0.1205688125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runNorm",
+   "before_ms": [
+    2.166668,
+    2.2195635
+   ],
+   "after_ms": [
+    0.84519075,
+    0.82351325
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runOrder",
+   "before_ms": [
+    0.0025444140625,
+    0.0031927841796875
+   ],
+   "after_ms": [
+    0.0030436640625,
+    0.0037850908203125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runProjections",
+   "before_ms": [
+    3.8543585,
+    3.8317175
+   ],
+   "after_ms": [
+    1.363545,
+    1.248769
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runRational",
+   "before_ms": [
+    0.53012225,
+    0.521422
+   ],
+   "after_ms": [
+    0.2023413125,
+    0.201346375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runRationalRoots2",
+   "before_ms": [
+    1.866257,
+    1.778596
+   ],
+   "after_ms": [
+    0.6366175,
+    0.64039225
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runRationalRoots4",
+   "before_ms": [
+    7.3257165,
+    7.231603
+   ],
+   "after_ms": [
+    1.308045,
+    1.2685245
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runRationalRoots8",
+   "before_ms": [
+    82.6158155,
+    79.953323
+   ],
+   "after_ms": [
+    3.252977,
+    3.248676
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runRepr",
+   "before_ms": [
+    0.001514107421875,
+    0.00149216357421875
+   ],
+   "after_ms": [
+    0.00160165625,
+    0.00157222265625
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runRounding",
+   "before_ms": [
+    0.0172606953125,
+    0.0156195859375
+   ],
+   "after_ms": [
+    0.012994109375,
+    0.0134668828125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runScalars",
+   "before_ms": [
+    2.4696995,
+    2.386847
+   ],
+   "after_ms": [
+    0.829608,
+    0.71971775
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runSign",
+   "before_ms": [
+    0.018303421875,
+    0.01650487109375
+   ],
+   "after_ms": [
+    0.0189888984375,
+    0.0149610703125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runSqrt",
+   "before_ms": [
+    11.2994525,
+    10.129239
+   ],
+   "after_ms": [
+    2.324028,
+    2.280284
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runSqrtTotal",
+   "before_ms": [
+    9.973792,
+    10.395634
+   ],
+   "after_ms": [
+    2.552975,
+    2.262253
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runSub",
+   "before_ms": [
+    3.8841545,
+    3.6483035
+   ],
+   "after_ms": [
+    0.488222875,
+    0.436745375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runAdd2",
+   "before_ms": [
+    0.4962745,
+    0.485623
+   ],
+   "after_ms": [
+    0.1614880625,
+    0.1545830625
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runAdd4",
+   "before_ms": [
+    4.3213955,
+    4.185784
+   ],
+   "after_ms": [
+    0.531584,
+    0.45670425
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runAdd8",
+   "before_ms": [
+    70.1150245,
+    67.715274
+   ],
+   "after_ms": [
+    4.920783,
+    4.8564135
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCeil16",
+   "before_ms": [
+    0.0046233984375,
+    0.004012640625
+   ],
+   "after_ms": [
+    0.0041254833984375,
+    0.00373183984375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCeil256",
+   "before_ms": [
+    0.004600291015625,
+    0.00403866796875
+   ],
+   "after_ms": [
+    0.00402702734375,
+    0.00402589453125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCeil4",
+   "before_ms": [
+    0.0029245625,
+    0.003994154296875
+   ],
+   "after_ms": [
+    0.0030827744140625,
+    0.0034241630859375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCeil64",
+   "before_ms": [
+    0.0039766171875,
+    0.004855564453125
+   ],
+   "after_ms": [
+    0.0039584326171875,
+    0.0041276513671875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCompare16",
+   "before_ms": [
+    0.00081572314453125,
+    0.0006247021484375
+   ],
+   "after_ms": [
+    0.0008811923828125,
+    0.000710439453125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCompare256",
+   "before_ms": [
+    0.07391903125,
+    0.0775384375
+   ],
+   "after_ms": [
+    0.0802671875,
+    0.07522775
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCompare4",
+   "before_ms": [
+    0.000971639404296875,
+    0.00090432470703125
+   ],
+   "after_ms": [
+    0.00070443359375,
+    0.0009714267578125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runCompare64",
+   "before_ms": [
+    0.03320809375,
+    0.035304953125
+   ],
+   "after_ms": [
+    0.041868265625,
+    0.037055609375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runFloor16",
+   "before_ms": [
+    0.0037269677734375,
+    0.003753119140625
+   ],
+   "after_ms": [
+    0.0037787060546875,
+    0.00370836328125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runFloor256",
+   "before_ms": [
+    0.0044218515625,
+    0.003967865234375
+   ],
+   "after_ms": [
+    0.00405956640625,
+    0.0038824560546875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runFloor4",
+   "before_ms": [
+    0.002947150390625,
+    0.0038460986328125
+   ],
+   "after_ms": [
+    0.0032834013671875,
+    0.003212873046875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runFloor64",
+   "before_ms": [
+    0.003874017578125,
+    0.0042445673828125
+   ],
+   "after_ms": [
+    0.004307244140625,
+    0.003775697265625
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runRational1024",
+   "before_ms": [
+    1.647386,
+    1.784676
+   ],
+   "after_ms": [
+    1.284095,
+    1.393095
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runRational16",
+   "before_ms": [
+    0.1796906875,
+    0.17671625
+   ],
+   "after_ms": [
+    0.065114921875,
+    0.063354453125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runRational256",
+   "before_ms": [
+    0.8111255,
+    0.7527805
+   ],
+   "after_ms": [
+    0.421610375,
+    0.41236275
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runRational64",
+   "before_ms": [
+    0.5057745,
+    0.530207
+   ],
+   "after_ms": [
+    0.20887575,
+    0.1925144375
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runSqrt2",
+   "before_ms": [
+    10.4282095,
+    10.2177325
+   ],
+   "after_ms": [
+    2.2829835,
+    2.2900485
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runSqrt4",
+   "before_ms": [
+    107.1470715,
+    108.7061145
+   ],
+   "after_ms": [
+    9.9919825,
+    9.798501
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicScaling.runSqrt8",
+   "before_ms": [
+    2678.1784955,
+    2637.384163
+   ],
+   "after_ms": [
+    105.0439345,
+    104.5721585
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runAssembly",
+   "before_ms": [
+    0.33366875,
+    0.32814125
+   ],
+   "after_ms": [
+    0.33725875,
+    0.338374875
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runCanonical",
+   "before_ms": [
+    8.9000985,
+    8.7948215
+   ],
+   "after_ms": [
+    3.050426,
+    2.966585
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runGeneral",
+   "before_ms": [
+    3.8850495,
+    3.685988
+   ],
+   "after_ms": [
+    3.7592345,
+    3.704592
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runIsolation",
+   "before_ms": [
+    0.46726925,
+    0.450473
+   ],
+   "after_ms": [
+    0.462037875,
+    0.449999
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runMetiFirst",
+   "before_ms": [
+    27.0105845,
+    26.9835045
+   ],
+   "after_ms": [
+    27.0464345,
+    26.8958535
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runNativeRoots",
+   "before_ms": [
+    12.1046445,
+    11.9642085
+   ],
+   "after_ms": [
+    11.981569,
+    12.0197055
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runNested",
+   "before_ms": [
+    21.304284,
+    20.3597825
+   ],
+   "after_ms": [
+    20.6985615,
+    20.5939635
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runPacked",
+   "before_ms": [
+    74.577436,
+    73.5039545
+   ],
+   "after_ms": [
+    22.768364,
+    22.6089845
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runPackedCached",
+   "before_ms": [
+    20.44415,
+    19.832346
+   ],
+   "after_ms": [
+    7.369253,
+    6.9640305
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runPoly",
+   "before_ms": [
+    278.365584,
+    276.274166
+   ],
+   "after_ms": [
+    80.6430335,
+    80.327895
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runPolyCached",
+   "before_ms": [
+    27.981303,
+    27.939159
+   ],
+   "after_ms": [
+    9.817651,
+    9.6648115
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runRoots",
+   "before_ms": [
+    10.5436585,
+    10.565367
+   ],
+   "after_ms": [
+    10.535974,
+    10.5641655
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runTransport",
+   "before_ms": [
+    74.792412,
+    72.856563
+   ],
+   "after_ms": [
+    25.099752,
+    24.6774765
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runTransportCached",
+   "before_ms": [
+    33.2689085,
+    32.2814495
+   ],
+   "after_ms": [
+    12.7669875,
+    12.6190515
+   ]
+  },
+  {
+   "function": "Hex.RealClosure.Bench.runYun",
+   "before_ms": [
+    0.112262,
+    0.12463640625
+   ],
+   "after_ms": [
+    0.1099744375,
+    0.1088656875
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runCertify",
+   "before_ms": [
+    4.329547,
+    6.182713
+   ],
+   "after_ms": [
+    5.4293,
+    3.760024
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runIsolate",
+   "before_ms": [
+    174.470174,
+    176.720973
+   ],
+   "after_ms": [
+    4.251686,
+    4.370376
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runIsolateAll",
+   "before_ms": [
+    1267.970816,
+    1154.424687
+   ],
+   "after_ms": [
+    1655.224167,
+    1668.294197
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runIsolateNk",
+   "before_ms": [
+    1577.250869,
+    1457.506976
+   ],
+   "after_ms": [
+    1983.119881,
+    1986.22513
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runIsolateNkThenPellet",
+   "before_ms": [
+    325.158461,
+    438.665441
+   ],
+   "after_ms": [
+    5.773461,
+    5.819831
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runIsolatePellet",
+   "before_ms": [
+    338.62834,
+    357.552561
+   ],
+   "after_ms": [
+    6.887755,
+    6.901905
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runSameRoot",
+   "before_ms": [
+    0.04490859375,
+    0.04186796875
+   ],
+   "after_ms": [
+    0.071179,
+    0.066519625
+   ]
+  }
+ ],
+ "fixed_rerun": [
+  {
+   "function": "Hex.RealAlgebraicBench.runEquality",
+   "before_ms": [
+    0.000172957763671875,
+    0.0001739154052734375
+   ],
+   "after_ms": [
+    0.0002951181640625,
+    0.0002955430908203125
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runFieldSign",
+   "before_ms": [
+    0.0029141708984375,
+    0.002819970703125
+   ],
+   "after_ms": [
+    0.0053919140625,
+    0.004802671875
+   ]
+  },
+  {
+   "function": "Hex.RealAlgebraicBench.runOrder",
+   "before_ms": [
+    0.00245978515625,
+    0.003813685546875
+   ],
+   "after_ms": [
+    0.003795328125,
+    0.003310001953125
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runIsolateAll",
+   "before_ms": [
+    1682.86081,
+    1150.525337
+   ],
+   "after_ms": [
+    1124.059431,
+    1132.522058
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runIsolateNk",
+   "before_ms": [
+    1987.272569,
+    2000.757964
+   ],
+   "after_ms": [
+    1996.907366,
+    1985.42477
+   ]
+  },
+  {
+   "function": "Hex.RootsBench.runSameRoot",
+   "before_ms": [
+    0.04040109375,
+    0.0397966875
+   ],
+   "after_ms": [
+    0.067125875,
+    0.0682345625
+   ]
+  }
+ ],
+ "load1_range": [
+  101.97,
+  338.08
+ ],
+ "rounds": "round 0 ordered A/B, round 1 B/A, one leased CPU pinned with taskset; A = #11327 tip, B = this change",
+ "depth_vs_fixed31": [
+  {
+   "family": "q20",
+   "deg": 20,
+   "chosen_depth": 28,
+   "fixed31_ms": [
+    57.744397,
+    57.915491
+   ],
+   "chosen_ms": [
+    72.396375,
+    52.136505
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 20,
+   "chosen_depth": 29,
+   "fixed31_ms": [
+    44.08201,
+    35.884971
+   ],
+   "chosen_ms": [
+    35.573624,
+    34.717128
+   ]
+  },
+  {
+   "family": "mignotte",
+   "deg": 20,
+   "chosen_depth": 20,
+   "fixed31_ms": [
+    1599.339059,
+    1628.130304
+   ],
+   "chosen_ms": [
+    1840.97229,
+    2024.135779
+   ]
+  },
+  {
+   "family": "mignotte",
+   "deg": 28,
+   "chosen_depth": 25,
+   "fixed31_ms": [
+    4907.151178,
+    4506.965675
+   ],
+   "chosen_ms": [
+    6147.650542,
+    4532.820728
+   ]
+  },
+  {
+   "family": "wilk",
+   "deg": 16,
+   "chosen_depth": 30,
+   "fixed31_ms": [
+    20.061274,
+    19.692147
+   ],
+   "chosen_ms": [
+    19.544973,
+    19.772546
+   ]
+  },
+  {
+   "family": "rand2",
+   "deg": 20,
+   "chosen_depth": 29,
+   "fixed31_ms": [
+    35.824858,
+    36.027686
+   ],
+   "chosen_ms": [
+    34.328471,
+    34.24336
+   ]
+  },
+  {
+   "family": "cheb",
+   "deg": 20,
+   "chosen_depth": 23,
+   "fixed31_ms": [
+    65.011298,
+    64.878223
+   ],
+   "chosen_ms": [
+    52.56348,
+    52.156869
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 12,
+   "chosen_depth": 31,
+   "fixed31_ms": [
+    6.108577,
+    6.025197
+   ],
+   "chosen_ms": [
+    5.999846,
+    6.048406
+   ]
+  },
+  {
+   "family": "wilk",
+   "deg": 10,
+   "chosen_depth": 22,
+   "fixed31_ms": [
+    5.984777,
+    5.851546
+   ],
+   "chosen_ms": [
+    5.557035,
+    5.502784
+   ]
+  },
+  {
+   "family": "xn2",
+   "deg": 20,
+   "chosen_depth": 22,
+   "fixed31_ms": [
+    35.082206,
+    35.243863
+   ],
+   "chosen_ms": [
+    30.279929,
+    30.422271
+   ]
+  },
+  {
+   "family": "cheb",
+   "deg": 28,
+   "chosen_depth": 22,
+   "fixed31_ms": [
+    336.575558,
+    313.020986
+   ],
+   "chosen_ms": [
+    274.523068,
+    272.064197
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 24,
+   "chosen_depth": 20,
+   "fixed31_ms": [
+    107.835271,
+    107.860249
+   ],
+   "chosen_ms": [
+    80.569296,
+    80.448632
+   ]
+  },
+  {
+   "family": "rand1",
+   "deg": 32,
+   "chosen_depth": 25,
+   "fixed31_ms": [
+    256.148184,
+    254.874728
+   ],
+   "chosen_ms": [
+    213.606315,
+    212.226115
+   ]
+  },
+  {
+   "family": "mignotte",
+   "deg": 24,
+   "chosen_depth": 22,
+   "fixed31_ms": [
+    2877.979103,
+    2851.427431
+   ],
+   "chosen_ms": [
+    2786.092014,
+    3933.352265
+   ]
+  },
+  {
+   "family": "sq23",
+   "deg": 4,
+   "chosen_depth": 21,
+   "fixed31_ms": [
+    0.401662,
+    0.391851
+   ],
+   "chosen_ms": [
+    0.285841,
+    0.304441
+   ]
+  },
+  {
+   "family": "cheb",
+   "deg": 5,
+   "chosen_depth": 28,
+   "fixed31_ms": [
+    0.527342,
+    0.526401
+   ],
+   "chosen_ms": [
+    0.498191,
+    0.505802
+   ]
+  }
+ ],
+ "depth_rounds": "seeded run only (Seed.atoms? + Seed.accepts), same binary; round 0 fixed/chosen, round 1 chosen/fixed"
+}

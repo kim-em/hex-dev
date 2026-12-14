@@ -1280,11 +1280,13 @@ private theorem array_mapM_atoms {p : Hex.ZPoly}
   | some atoms => exact ⟨atoms, rfl⟩
 
 /-- Every nonzero squarefree executable polynomial is successfully isolated
-by each atom strategy. Nonzero constants take the explicit empty-output
-branch; positive-degree inputs use the complete Cauchy-started driver. -/
-theorem isolateComplexRoots?_exists (p : Hex.ZPoly) (h : Hex.HasOnlySimpleRoots p)
-    (hp : p ≠ 0) (atomPrec : Int) (strategy : Hex.AtomStrategy) :
-    ∃ atoms, Hex.ZPoly.isolateComplexRoots? p h atomPrec strategy = some atoms := by
+by each atom strategy and every root estimator. Nonzero constants take the
+explicit empty-output branch; in positive degree a rejected or failed seeded
+run falls back to the complete Cauchy-started driver. -/
+theorem isolateWith?_exists (p : Hex.ZPoly) (h : Hex.HasOnlySimpleRoots p)
+    (hp : p ≠ 0) (atomPrec : Int) (estimate : Hex.ZPoly → Array Hex.Seed.Approx)
+    (strategy : Hex.AtomStrategy) :
+    ∃ atoms, p.isolateWith? h atomPrec estimate strategy = some atoms := by
   have hpSize : p.size ≠ 0 := by
     intro hsize0
     apply hp
@@ -1307,15 +1309,28 @@ theorem isolateComplexRoots?_exists (p : Hex.ZPoly) (h : Hex.HasOnlySimpleRoots 
       (HexRootsTheory.HasOnlySimpleRoots.separable h hp)
       (le_max_right _ _) strategy hd
     obtain ⟨atoms, hmap⟩ := array_mapM_atoms rs hatoms
-    refine ⟨atoms, ?_⟩
-    rw [Hex.ZPoly.isolateComplexRoots?, dite_eq_left hd]
-    change (Hex.isolateAll? p target #[Hex.Component.cauchy p hd] strategy).bind
-      (fun rs => rs.mapM Hex.Certified.asAtom?) = some atoms
-    rw [hall]
-    exact hmap
+    have hexact : Hex.exactAtoms? p target strategy hd = some atoms := by
+      change (Hex.isolateAll? p target #[Hex.Component.cauchy p hd] strategy).bind
+        (fun rs => rs.mapM Hex.Certified.asAtom?) = some atoms
+      rw [hall]
+      exact hmap
+    rw [Hex.ZPoly.isolateWith?, dite_eq_left hd]
+    dsimp only
+    split
+    · split
+      · exact ⟨_, rfl⟩
+      · exact ⟨atoms, hexact⟩
+    · exact ⟨atoms, hexact⟩
   · refine ⟨#[], ?_⟩
-    rw [Hex.ZPoly.isolateComplexRoots?, dite_eq_right hd]
+    rw [Hex.ZPoly.isolateWith?, dite_eq_right hd]
     simp [hpSize]
+
+/-- Every nonzero squarefree executable polynomial is successfully isolated
+by each atom strategy. -/
+theorem isolateComplexRoots?_exists (p : Hex.ZPoly) (h : Hex.HasOnlySimpleRoots p)
+    (hp : p ≠ 0) (atomPrec : Int) (strategy : Hex.AtomStrategy) :
+    ∃ atoms, Hex.ZPoly.isolateComplexRoots? p h atomPrec strategy = some atoms :=
+  isolateWith?_exists p h hp atomPrec _ strategy
 
 /-- A nonzero squarefree polynomial has a successful isolation whose atoms
 enumerate its complex roots exactly, without duplicates, at the requested

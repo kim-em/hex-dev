@@ -513,7 +513,7 @@ setup_fixed_benchmark runQAdjoinCanonical where {
   maxSecondsPerCall := 0.5
   killGraceMs := 0
   warmupFirstIter := true
-  expectedHash := some 0x3dacd77644bc8bba
+  expectedHash := some 0x4710d2e6bfa33ef5
 }
 
 private def rootsInput : DensePoly (PolyQuot sqrtTwoPoly sqrtTwoRoot) :=
@@ -548,7 +548,7 @@ separation, one norm eliminant, candidate isolation, zero retention, and final
 deduplication. This fixed end-to-end root case has one root of multiplicity 2. -/
 setup_fixed_benchmark runRoots where {
   repeats := 3, maxSecondsPerCall := 5.0,
-  expectedHash := some 0x235b18400d87a46c
+  expectedHash := some 0x927e3f02f6eee94
 }
 
 /-! # Advertised fixed-degree API surface -/
@@ -668,13 +668,13 @@ setup_fixed_benchmark runAlgebraicAdd where
 setup_fixed_benchmark runAlgebraicSub where
   { apiFixedConfig with expectedHash := some 0x751dc56f8c0d0b2e }
 setup_fixed_benchmark runAlgebraicMul where
-  { apiFixedConfig with expectedHash := some 0xab6b27ac2b367388 }
+  { apiFixedConfig with expectedHash := some 0x967c1fa0b55d9a76 }
 setup_fixed_benchmark runAlgebraicDiv where
-  { apiFixedConfig with expectedHash := some 0x1122363c42d4fe8d }
+  { apiFixedConfig with expectedHash := some 0x750540818cad082f }
 setup_fixed_benchmark runAlgebraicNeg where
-  { apiFixedConfig with expectedHash := some 0xfd13c19e59cd6f82 }
+  { apiFixedConfig with expectedHash := some 0xec781b420831fa86 }
 setup_fixed_benchmark runAlgebraicInv where
-  { apiFixedConfig with expectedHash := some 0x49c2d04def0370f2 }
+  { apiFixedConfig with expectedHash := some 0xd3e1dfe9c1ade562 }
 
 initialize rationalInputRef : IO.Ref Rat ← IO.mkRef (7 / 5 : Rat)
 
@@ -719,13 +719,13 @@ setup_fixed_benchmark runAlgebraicConstructors where {
   apiFixedConfig with expectedHash := some 0x4468729ce98284ed
 }
 setup_fixed_benchmark runAlgebraicScalars where {
-  apiFixedConfig with expectedHash := some 0x1ce92fc1022809fb
+  apiFixedConfig with expectedHash := some 0x4e7685a994487de7
 }
 setup_fixed_benchmark runAlgebraicNatPow where {
-  apiFixedConfig with expectedHash := some 0xd753d52eb25eb5dd
+  apiFixedConfig with expectedHash := some 0x4620678a1dff5e19
 }
 setup_fixed_benchmark runAlgebraicIntPow where {
-  apiFixedConfig with expectedHash := some 0x9feb9fb408e711ea
+  apiFixedConfig with expectedHash := some 0xd1d59182e10f82fe
 }
 
 /-- Every root of `X⁴ - 10X² + 1` (the minimal polynomial of `√2 + √3`) as a
@@ -1511,7 +1511,7 @@ operation across the mode change. -/
 setup_fixed_benchmark runLazyAddLadder where {
   repeats := 3
   maxSecondsPerCall := 12.0
-  expectedHash := some 0x2eb169452ec97e4d
+  expectedHash := some 0x9903da410b7f2ab0
 }
 
 /-! # Exactification ladder -/
@@ -1773,7 +1773,7 @@ setup_fixed_benchmark runExactLadder where {
   maxSecondsPerCall := 0.2
   killGraceMs := 0
   warmupFirstIter := true
-  expectedHash := some 0xd0642a7d4df3da02
+  expectedHash := some 0x5bfd5b96f72b6002
 }
 
 setup_fixed_benchmark runExactFactorLadder where {
@@ -1915,7 +1915,7 @@ setup_fixed_benchmark runEvalEliminant where {
 setup_fixed_benchmark runComponentRoots where {
   apiFixedConfig with
   maxSecondsPerCall := 30.0
-  expectedHash := some 0x1ad4de1ea10497bd
+  expectedHash := some 0xbff9cedc8d0c1b31
 }
 
 /-- Prepared duplicate-removal fixture from the two Yun components of
@@ -2055,10 +2055,10 @@ setup_fixed_benchmark runCommonAdd where {
   apiFixedConfig with expectedHash := some 0xb2956b93cac0235f
 }
 setup_fixed_benchmark runCommonMul where {
-  apiFixedConfig with expectedHash := some 0xab6b27ac2b367388
+  apiFixedConfig with expectedHash := some 0x967c1fa0b55d9a76
 }
 setup_fixed_benchmark runCommonScale where {
-  apiFixedConfig with expectedHash := some 0x9e5141110150d74a
+  apiFixedConfig with expectedHash := some 0xd7f4f540f7d94f30
 }
 setup_fixed_benchmark runCommonShift where {
   apiFixedConfig with expectedHash := some 0xb2956b93cac0235f
@@ -2128,7 +2128,7 @@ fit under a 500 ms zero-grace whole-child budget with over a 6x margin. -/
 setup_fixed_benchmark runCommonPowers where {
   apiFixedConfig with
   maxSecondsPerCall := 0.5
-  expectedHash := some 0x3187ce8732d0a00b
+  expectedHash := some 0x86163190aa28f80f
 }
 
 def runCommonPrimitive (input : AlgPolyInput) : UInt64 :=
@@ -2395,7 +2395,7 @@ the same operation across the change to a fixed registration. -/
 setup_fixed_benchmark runQAdjoinRootsLadder where {
   repeats := 3
   maxSecondsPerCall := 20.0
-  expectedHash := some 0x63e9dd11895b2211
+  expectedHash := some 0xda985ad88ca224fd
 }
 
 initialize algebraicRootsLadderRef : IO.Ref (Option AlgPolyInput) ← IO.mkRef none
@@ -2426,7 +2426,7 @@ operation identity. -/
 setup_fixed_benchmark runAlgebraicRootsLadder where {
   repeats := 3
   maxSecondsPerCall := 15.0
-  expectedHash := some 0xb6a44b3ff493da5e
+  expectedHash := some 0x6299ed4f34f493e2
 }
 
 /-! # PARI `t_POLMOD` comparator pairs
