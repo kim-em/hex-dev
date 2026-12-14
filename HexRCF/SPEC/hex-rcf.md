@@ -405,6 +405,15 @@ containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
+A closed algebraic coefficient such as `√2` has no provider: its enclosure is
+proved by the exact frontend (`AlgebraicBounds.enclose`). The handler proves
+each such enclosure once per goal, at the finest request, and shares it with
+every provider request, pass and reduced target. It is proved outside the
+attempts' transactions, so its proof auxiliaries survive their restores: an
+attempt that meets an algebraic coefficient without an enclosure fails, the
+handler proves the enclosure and runs the attempts again. If the finest
+enclosure fails, each attempt encloses that coefficient at its own request.
+
 When every provider request fails on the original target, the handler tries a
 reduced target once. Every other outcome stands: a final verdict (a replayed
 false verdict or a zero divisor), a decline, a returned failure (source
