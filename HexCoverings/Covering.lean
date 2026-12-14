@@ -57,6 +57,14 @@ open Hex Hex.RealFormula
 open Cert (Point Prod Known Counts lookup Level Path memPath isRootOf aboveLo atLeastLo
   atMostHi checkConflict toFront kleene)
 
+/-- The projection operator a covering certificate is checked against. -/
+inductive Operator where
+  /-- Collins' projection, over sign-invariant bases. -/
+  | collins
+  /-- McCallum's projection, over analytic bases with order-invariant factors. -/
+  | mcCallum
+  deriving DecidableEq, Repr, Inhabited
+
 /-- A child cell over chain indices. -/
 inductive Cell where
   /-- The chain point of index `i`. -/
@@ -183,11 +191,29 @@ def requiredProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : L
       | _, _ => []
     | _ => []).eraseDups
 
+/-- The checked products cover the projection of the required families `fams` of a
+covering of level `k + 1` over `path`. For Collins' projection this is checked
+above level 0 only: over the single point of `ℝ⁰` every polynomial is
+sign-invariant. The McCallum check is not implemented yet and rejects. -/
+def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (req : List Prod) : Bool :=
+  match op with
+  | .collins => k == 0 || (let qs := requiredProjection k fam fams
+      qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
+  | .mcCallum => false
+
+/-- The operator's condition on a child with subfamily `members` of `fam` and counts
+`cs` at level `k` (arguments in that order). Collins' projection imposes none; the
+McCallum condition is not implemented yet and rejects. -/
+def childOK : Operator → List KPoly → List Nat → Counts → Nat → Bool
+  | .collins, _, _, _, _ => true
+  | .mcCallum, _, _, _, _ => false
+
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam`, chain
 `chain` and checked chain points `pts`. -/
-def checkNode (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → List KPoly → List Bound →
-    List (Bound × Counts) → Node → Bool
+def checkNode (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → Nat → List KPoly →
+    List Bound → List (Bound × Counts) → Node → Bool
   | 0, _, _, _, _, _, _ => false
   | fuel + 1, path, k, fam, chain, pts, node =>
     let (cell, members, point) := node.head
@@ -198,15 +224,15 @@ def checkNode (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → List KPoly
       members.all (· < fam.length) &&
       memPath cs path && rc.mem cs (k + 1) fam &&
       checkSector cs (k + 1) fam pts members cell &&
+      childOK op fam members cs (k + 1) &&
       match node with
       | .conflict _ _ _ atoms => checkConflict n φ path' (k + 1) point.sample atoms
-      | .split _ _ _ cover => decide (k + 2 ≤ n) && checkCover n φ fuel path' (k + 1) cover
+      | .split _ _ _ cover => decide (k + 2 ≤ n) && checkCover n φ op fuel path' (k + 1) cover
     | _, _ => false
 
-/-- Check a covering of level `k + 1` over a path of length `k`. The required
-projection is checked above level 0 only: over the single point of `ℝ⁰` every
-polynomial is sign-invariant. -/
-def checkCover (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → Cover → Bool
+/-- Check a covering of level `k + 1` over a path of length `k`, with the projection
+of `op` (`projOK`). -/
+def checkCover (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → Nat → Cover → Bool
   | 0, _, _, _ => false
   | fuel + 1, path, k, .mk fam req chain children assign =>
     path.length == k &&
@@ -218,9 +244,8 @@ def checkCover (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → Cover →
         isRootOf cs (k + 1) fam b.member b.index) &&
       (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) =>
         aboveLo cs' (k + 1) fam (some (b.member, b.index))) &&
-      (k == 0 || (let qs := requiredProjection k fam (required k fam pts children)
-        qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)) &&
-      children.all (checkNode n φ fuel path k fam chain pts) &&
+      projOK op path k fam (required k fam pts children) req &&
+      children.all (checkNode n φ op fuel path k fam chain pts) &&
       assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) => match children[c]? with
         | some child => child.head.1.contains i
@@ -230,14 +255,19 @@ end
 /-- A refutation certificate: a covering of `x₀` over `ℝ⁰`. -/
 abbrev RefutationCert := Cover
 
-/-- Check a refutation of a kernel formula of arity `n`. A closed formula
-(`n = 0`) is evaluated from its constant atoms and the certificate is
-ignored. -/
-def checkRefutation (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) : Bool :=
+/-- Check a refutation of a kernel formula of arity `n` with the projection of `op`.
+A closed formula (`n = 0`) is evaluated from its constant atoms and the
+certificate is ignored. -/
+def checkRefutationWith (op : Operator) (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) :
+    Bool :=
   decide (φ.Valid n) &&
   if n == 0 then
     (kleene φ ((Kernel.atomPolys φ).map fun f =>
       some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
-  else checkCover n φ (2 * n + 2) [] 0 cert
+  else checkCover n φ op (2 * n + 2) [] 0 cert
+
+/-- Check a refutation of a kernel formula of arity `n` with Collins' projection. -/
+def checkRefutation (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) : Bool :=
+  checkRefutationWith .collins n φ cert
 
 end Hex.Coverings.Covering

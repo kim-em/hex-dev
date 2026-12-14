@@ -17,6 +17,10 @@ polynomial of each chain point then gives a continuous bound function, the chain
 over the whole base, and the counts of every child member at the chain points bounding its cell show
 that the member is sign-invariant on the cell. So each child extends the path to a good path, and
 the chain cells, each contained in an assigned child, cover the cylinder.
+
+The induction over coverings is generic in the projection operator and the path invariant
+(`Lifting`, `checkRefutationWith_sound`); `lifting_collins` instantiates it with Collins'
+projection and good paths.
 -/
 
 @[expose] public section
@@ -930,35 +934,70 @@ end Child
 
 section Induction
 
-variable {n : ℕ} {φ : Kernel.Body}
+variable {n : ℕ} {φ : Kernel.Body} {op : Operator} {Inv : Cert.Path → ℕ → Prop}
 
 /-- The chain points of a covering are ordered. -/
 abbrev Ordered (k : ℕ) (fam : List KPoly) (pts : List (Covering.Bound × Cert.Counts)) : Prop :=
   (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) ↦
     Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) = true
 
-/-- Soundness of coverings checked with fuel `fuel`. -/
-def CoverOK (n : ℕ) (φ : Kernel.Body) (fuel : ℕ) : Prop :=
-  ∀ path k cover, PathGood path k → k + 1 ≤ n → checkCover n φ fuel path k cover = true →
+/-- The empty path over `ℝ⁰` is good. -/
+theorem pathGood_nil : PathGood [] 0 := ⟨rfl, by simp, by
+  have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
+  rw [this]
+  exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
+
+/-- A path invariant `Inv` that lifts through the coverings checked with operator `op`: it
+makes the path good, holds over `ℝ⁰`, makes the checked projection delineate the required
+families over the base, and extends to every checked child. -/
+structure Lifting (op : Operator) (Inv : Cert.Path → ℕ → Prop) : Prop where
+  pathGood {path : Cert.Path} {k : ℕ} : Inv path k → PathGood path k
+  nil : Inv [] 0
+  fams {path : Cert.Path} {k : ℕ} {fam : List KPoly} {fams : List (List ℕ)}
+    {req : List Cert.Prod} : Inv path k → (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
+    Nonempty (pathSet path k) → projOK op path k fam fams req = true →
+    FamsOK k fam (pathSet path k) fams
+  child {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+    {pts : List (Covering.Bound × Cert.Counts)} {children : List Node}
+    {chain : List Covering.Bound} {c : Node} {cell : Covering.Cell} {members : List ℕ}
+    {point : Cert.Point} {rc : Cert.Cell} {cs : Cert.Counts} {y : List ℝ} :
+    Inv path k → (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
+    FamsOK k fam (pathSet path k) (required k fam pts children) →
+    (∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
+      Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true) →
+    pts.map Prod.fst = chain → Ordered k fam pts → c ∈ children →
+    c.head = (cell, members, point) → cell.resolve chain = some rc →
+    (∀ m ∈ members, m < fam.length) → PtOK path k cs y →
+    checkSector cs (k + 1) fam pts members cell = true →
+    childOK op fam members cs (k + 1) = true →
+    Inv (path ++ [⟨rc, fam, members⟩]) (k + 1)
+
+/-- Soundness of coverings checked with operator `op` and fuel `fuel`, over paths
+satisfying `Inv`. -/
+def CoverOK (op : Operator) (Inv : Cert.Path → ℕ → Prop) (n : ℕ) (φ : Kernel.Body)
+    (fuel : ℕ) : Prop :=
+  ∀ path k cover, Inv path k → k + 1 ≤ n → checkCover n φ op fuel path k cover = true →
     ∀ ρ : Fin n → ℝ, InPath path (List.ofFn ρ) → ¬ φ.toProp ρ
 
-/-- Soundness of children checked with fuel `fuel`. -/
-def NodeOK (n : ℕ) (φ : Kernel.Body) (fuel : ℕ) : Prop :=
+/-- Soundness of children checked with operator `op` and fuel `fuel`, over paths
+satisfying `Inv`. -/
+def NodeOK (op : Operator) (Inv : Cert.Path → ℕ → Prop) (n : ℕ) (φ : Kernel.Body)
+    (fuel : ℕ) : Prop :=
   ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (chain : List Covering.Bound)
     (pts : List (Covering.Bound × Cert.Counts)) (children : List Node) (node : Node),
-    PathGood path k → k + 1 ≤ n →
+    Inv path k → k + 1 ≤ n →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
     FamsOK k fam (pathSet path k) (required k fam pts children) →
     (∀ p ∈ pts, ∃ y, PtOK path k p.2 y ∧
       Cert.isRootOf p.2 (k + 1) fam p.1.member p.1.index = true) →
     pts.map Prod.fst = chain → Ordered k fam pts → node ∈ children →
-    checkNode n φ fuel path k fam chain pts node = true →
+    checkNode n φ op fuel path k fam chain pts node = true →
     ∀ rc, node.head.1.resolve chain = some rc →
     ∀ ρ : Fin n → ℝ, InPath (path ++ [⟨rc, fam, node.head.2.1⟩]) (List.ofFn ρ) → ¬ φ.toProp ρ
 
 theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : List KPoly}
     {chain : List Covering.Bound} {pts : List (Covering.Bound × Cert.Counts)} {node : Node}
-    (h : checkNode n φ fuel path k fam chain pts node = true) :
+    (h : checkNode n φ op fuel path k fam chain pts node = true) :
     ∃ rc, node.head.1.resolve chain = some rc := by
   cases fuel with
   | zero => simp [checkNode] at h
@@ -968,10 +1007,11 @@ theorem resolve_of_checkNode {fuel : ℕ} {path : Cert.Path} {k : ℕ} {fam : Li
     · exact ⟨_, ‹_›⟩
     · contradiction
 
-theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
-    NodeOK n φ (fuel + 1) := by
-  intro path k fam chain pts children node hgood hkn hfam hfams hpts hch hlo hnode h
+theorem node_sound (hL : Lifting op Inv) (hφ : φ.Valid n) {fuel : ℕ}
+    (ih : CoverOK op Inv n φ fuel) : NodeOK op Inv n φ (fuel + 1) := by
+  intro path k fam chain pts children node hinv hkn hfam hfams hpts hch hlo hnode h
     rc hrc ρ hρ
+  have hgood := hL.pathGood hinv
   have hhead : node.head = (node.head.1, node.head.2.1, node.head.2.2) := rfl
   simp only [checkNode] at h
   split at h
@@ -979,12 +1019,13 @@ theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
     rw [hrc, Option.some.injEq] at hres
     subst hres
     simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨⟨hlen, hml⟩, hmp⟩, hcm⟩, hsec⟩, hrest⟩ := h
+    obtain ⟨⟨⟨⟨⟨⟨hlen, hml⟩, hmp⟩, hcm⟩, hsec⟩, hop⟩, hrest⟩ := h
     obtain ⟨I, θ, hI, hθ, hcs, hs⟩ := Point.counts_sound hpc
     set y := samplePoint node.head.2.2.sample.coords θ
     have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
     have hy : PtOK path k cs y := ⟨hs, hylen, hs.memPath hmp⟩
-    have hgood' := child_good hgood hfam hfams hpts hch hlo hnode hhead hrc hml hy hsec
+    have hinv' := hL.child hinv hfam hfams hpts hch hlo hnode hhead hrc hml hy hsec hop
+    have hgood' := hL.pathGood hinv'
     cases node with
     | conflict cell members point atoms =>
       simp only [Node.head] at hrest hρ hgood' hy hylen hlen hI hθ hcs
@@ -1001,12 +1042,14 @@ theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
         (T := {ρ | InPath (path ++ [(⟨rc, fam, members⟩ : Cert.Level)]) (List.ofFn ρ)}) hpt
         (fun x hx ρ hρ ↦ hgood'.sgn_eq hkn hx hρ hρ₀) hrest ρ hρ
     | split cell members point cover =>
-      simp only [Node.head, Bool.and_eq_true, decide_eq_true_eq] at hrest hρ hgood'
-      exact ih _ _ cover hgood' (by omega) hrest.2 ρ hρ
+      simp only [Node.head, Bool.and_eq_true, decide_eq_true_eq] at hrest hρ hinv'
+      exact ih _ _ cover hinv' (by omega) hrest.2 ρ hρ
   · contradiction
 
-theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 1) := by
-  intro path k cover hgood hkn h ρ hρ
+theorem cover_sound (hL : Lifting op Inv) {fuel : ℕ} (ih : NodeOK op Inv n φ fuel) :
+    CoverOK op Inv n φ (fuel + 1) := by
+  intro path k cover hinv hkn h ρ hρ
+  have hgood := hL.pathGood hinv
   obtain ⟨fam, req, chain, children, assign⟩ := cover
   simp only [checkCover, Bool.and_eq_true, beq_iff_eq] at h
   obtain ⟨⟨-, hfamb⟩, hm⟩ := h
@@ -1016,17 +1059,12 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
   · contradiction
   rename_i pts hmapM
   simp only [Bool.and_eq_true, beq_iff_eq] at hm
-  obtain ⟨⟨⟨⟨⟨hptsc, hlo⟩, hprojc⟩, hchildren⟩, hassignlen⟩, hassign⟩ := hm
-  have hreq : ReqOK path k fam (required k fam pts children) req := by
-    rcases Bool.or_eq_true_iff.1 hprojc with h0 | hp
-    · exact .inl (by simpa using h0)
-    · exact .inr hp
+  obtain ⟨⟨⟨⟨⟨hptsc, hlo⟩, hproj⟩, hchildren⟩, hassignlen⟩, hassign⟩ := hm
   have hpts := boundOK_of_check hmapM hptsc
   have hch := map_fst_of_mapM hmapM
   have hk : k < (List.ofFn ρ).length := by simp; omega
   have hx := bx_mem hgood.length hk.le hρ
-  have : Nonempty (pathSet path k) := ⟨⟨_, hx⟩⟩
-  have hfams := famsOK_of_req hgood hfam hreq
+  have hfams := hL.fams hinv hfam ⟨⟨_, hx⟩⟩ hproj
   have hres : ∀ child ∈ children, ∃ rc, child.head.1.resolve chain = some rc :=
     fun child hc ↦ resolve_of_checkNode (List.all_eq_true.1 hchildren child hc)
   obtain ⟨child, hmem, rc, hrc, hin⟩ := exists_assigned hgood hfams hpts hch hlo hassignlen
@@ -1036,28 +1074,42 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
       split at this
       · exact ⟨_, ‹_›, this⟩
       · contradiction) hres ⟨_, hx⟩ ((List.ofFn ρ).getD k 0)
-  refine ih path k fam chain pts children child hgood hkn hfam hfams hpts hch hlo hmem
+  refine ih path k fam chain pts children child hinv hkn hfam hfams hpts hch hlo hmem
     (List.all_eq_true.1 hchildren child hmem) rc hrc ρ ?_
   rw [inPath_append, hgood.length]
   refine ⟨hρ, ?_⟩
   rw [mem_set_onBase, ofFn_bx hk.le] at hin
   exact hin
 
-theorem checkCover_sound (hφ : φ.Valid n) : ∀ fuel, NodeOK n φ fuel ∧ CoverOK n φ fuel
+theorem checkCover_sound (hL : Lifting op Inv) (hφ : φ.Valid n) :
+    ∀ fuel, NodeOK op Inv n φ fuel ∧ CoverOK op Inv n φ fuel
   | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [checkNode] at h,
       fun _ _ _ _ _ h ↦ by simp [checkCover] at h⟩
   | fuel + 1 =>
-    have ih := checkCover_sound hφ fuel
-    ⟨node_sound hφ ih.2, cover_sound ih.1⟩
+    have ih := checkCover_sound hL hφ fuel
+    ⟨node_sound hL hφ ih.2, cover_sound hL ih.1⟩
 
-end Induction
+/-- Good paths lift through the coverings checked with Collins' projection. -/
+theorem lifting_collins : Lifting .collins PathGood where
+  pathGood h := h
+  nil := pathGood_nil
+  fams {path k fam fams req} hgood harity hne h := by
+    have hreq : ReqOK path k fam fams req := by
+      simp only [projOK] at h
+      rcases Bool.or_eq_true_iff.1 h with h0 | hp
+      · exact .inl (by simpa using h0)
+      · exact .inr hp
+    exact famsOK_of_req hgood harity hreq
+  child hgood harity hfams hpts hch hlo hc hhead hres hml hy hsec _ :=
+    child_good hgood harity hfams hpts hch hlo hc hhead hres hml hy hsec
 
-/-- **Refutation soundness.** A covering-characterization refutation accepted by
-`Covering.checkRefutation n φ` shows that the kernel formula `φ` has no real solution. -/
-theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCert}
-    (h : checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
+/-- **Refutation soundness for an operator.** A covering-characterization refutation accepted
+by `Covering.checkRefutationWith op n φ` shows that the kernel formula `φ` has no real
+solution, given a path invariant that lifts through the coverings checked with `op`. -/
+theorem checkRefutationWith_sound (hL : Lifting op Inv) {cert : RefutationCert}
+    (h : checkRefutationWith op n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ := by
   rintro ⟨ρ, hρ⟩
-  simp only [checkRefutation, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [checkRefutationWith, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨hφ, h⟩ := h
   split at h
   · rename_i hn
@@ -1075,11 +1127,16 @@ theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCer
     simpa using hk.1 hρ
   · rename_i hn
     have hn : n ≠ 0 := by simpa using hn
-    have hgood : PathGood [] 0 := ⟨rfl, by simp, by
-      have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
-      rw [this]
-      exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
-    exact (checkCover_sound hφ _).2 [] 0 cert hgood (by omega) h ρ (fun j hj ↦ by simp at hj) hρ
+    exact (checkCover_sound hL hφ _).2 [] 0 cert hL.nil (by omega) h ρ
+      (fun j hj ↦ by simp at hj) hρ
+
+end Induction
+
+/-- **Refutation soundness.** A covering-characterization refutation accepted by
+`Covering.checkRefutation n φ` shows that the kernel formula `φ` has no real solution. -/
+theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCert}
+    (h : checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ :=
+  checkRefutationWith_sound lifting_collins h
 
 /-- **Refutation soundness for shared formulas.** A covering-characterization refutation of
 `¬ φ` proves `φ` everywhere. -/
