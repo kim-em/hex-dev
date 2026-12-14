@@ -10,6 +10,7 @@ public import HexGroebner.F4
 public import HexGroebnerTheory.Reference
 public import HexGroebnerTheory.Refines.Basic
 public import HexGroebnerTheory.Refines.Driver
+public import HexGroebnerTheory.Refines.Driver.Route
 public import HexGroebnerTheory.Refines.Settle.Assembly
 public import HexGroebnerTheory.Refines.Settle.Phase.Input
 public import HexGroebnerTheory.Refines.Settle.Phase.Round
@@ -74,6 +75,23 @@ def CandidateSpec (context : Context) (generators : Array RawPolynomial)
       m.toSyn (m.degree (denoteRaw context c.polynomials[j])) <
         m.toSyn (m.degree (denoteRaw context c.polynomials[i]))
 
+/-- Part (1) of `computeWith_refines` on every route: every successful
+executable candidate, under any allowances, scheduling, flags and route,
+denotes the reference F4 output in strictly decreasing leading-monomial order.
+`computeWith_refines` proves it under `limits.route = .f4`, and
+`output_of_contract` from the labelled contract `Driver.Contract`
+(`PLAN-refines-signature.md` §1.1, §2.5). -/
+def Output (context : Context) (generators : Array RawPolynomial) (randomState : UInt64) : Prop :=
+  letI : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
+  let m := toMonomialOrder (context.order.cmp context.variables)
+  let F := generators.toList.map (denoteRaw context)
+  ∀ (limits : Limits) (c : Candidate) (statistics : Statistics),
+    computeWith context limits generators randomState = .candidate c statistics →
+      {g | g ∈ c.polynomials.toList.map (denoteRaw context)} = {g | g ∈ f4 m F} ∧
+      ∀ i j : Fin c.polynomials.size, i < j →
+        m.toSyn (m.degree (denoteRaw context c.polynomials[j])) <
+          m.toSyn (m.degree (denoteRaw context c.polynomials[i]))
+
 /-- **Part (1) from the candidate property.** A reduced Gröbner basis of the
 input ideal is the reference F4 output (`f4_eq`). -/
 theorem output_of_spec {context : Context} {generators : Array RawPolynomial} {c : Candidate}
@@ -114,6 +132,17 @@ theorem eventually_settled (context : Context) (generators : Array RawPolynomial
   cases computeWith context limits generators randomState with
   | representation e _ => cases e <;> simp [Settle.Settled, Settle.Cap, Settled, HardCap]
   | _ => simp [Settle.Settled, Settled]
+
+/-- **Part (1) on every route from the labelled contract**
+(`Driver.candidate_spec_of`). -/
+theorem output_of_contract {context : Context} {generators : Array RawPolynomial}
+    {I : Workspace → Signature.Checkpoint → Prop} (valid : ∀ r ∈ generators, RawValid context r)
+    (hI : Driver.Contract context generators I) (randomState : UInt64) :
+    Output context generators randomState := by
+  intro limits c statistics h
+  have spec : CandidateSpec context generators c :=
+    Driver.candidate_spec_of hI limits randomState valid h
+  exact ⟨output_of_spec spec, spec.2.2⟩
 
 /-- **`computeWith_refines`.** (1) Every successful executable F4 result denotes
 the reference F4 output for the same field, order and generators, in strictly

@@ -7,7 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexVirtualSubst.Substitution
-public import HexVirtualSubst.Gauss
+public import HexVirtualSubst.Order
 
 @[expose] public section
 
@@ -34,6 +34,9 @@ structure Budget where
   /-- Polynomial terms over all atom occurrences of the formula produced by one
   elimination. -/
   maxTerms : Nat := 1000000
+  /-- Whether a prefix block of like quantifiers is eliminated in the order
+  `Order.order` rather than innermost first. -/
+  reorder : Bool := true
   deriving DecidableEq, Repr, Inhabited
 
 /-- Stable decline reasons. Only the first group is produced by the core
@@ -59,13 +62,73 @@ inductive ElimResult (α : Type) where
   | declined (reason : Reason)
   deriving DecidableEq, Repr
 
+/-- A decline reason for coordinate `j`, the coordinate eliminated in its place. -/
+def Reason.rename (j : Nat) : Reason → Reason
+  | .degreeExceeded _ d b => .degreeExceeded j d b
+  | r => r
+
 namespace Kernel
+
+/-- The nodes a disjunct adds to a disjunction: none for `false`. -/
+def addedNodes : Formula → Nat
+  | .ff => 0
+  | d => Formula.nodeCount d
+
+/-- `substitute n t φ` with the terms of its atoms added to `terms`, or
+`none` as soon as that sum exceeds `cap`. The terms of an atom are counted
+before folding, which may later discard them. -/
+def substituteWithin (n : Nat) (t : Point) (cap : Nat) :
+    Formula → Nat → Option (Formula × Nat)
+  | .atom p c, terms =>
+    let f := (t.sign n p).cmp c
+    let terms := terms + Formula.termCount f
+    if cap < terms then none else some (f, terms)
+  | .tt, terms => some (.tt, terms)
+  | .ff, terms => some (.ff, terms)
+  | .not p, terms =>
+    match substituteWithin n t cap p terms with
+    | some (f, terms) => some (mkNot f, terms)
+    | none => none
+  | .and p q, terms =>
+    match substituteWithin n t cap p terms with
+    | some (f, terms) =>
+      match substituteWithin n t cap q terms with
+      | some (g, terms) => some (mkAnd f g, terms)
+      | none => none
+    | none => none
+  | .or p q, terms =>
+    match substituteWithin n t cap p terms with
+    | some (f, terms) =>
+      match substituteWithin n t cap q terms with
+      | some (g, terms) => some (mkOr f g, terms)
+      | none => none
+    | none => none
+
+/-- The disjuncts `guard ∧ φ[t/x]` of the elimination at the points `pts`,
+built in order, atom by atom. The step declines as soon as those built so far,
+with `nodes` and `terms` already counted, exceed the node or term budget. -/
+def disjuncts (n : Nat) (φ : Formula) (budget : Budget) :
+    List TestPoint → Nat → Nat → ElimResult (List Formula)
+  | [], _, _ => .success []
+  | t :: ts, nodes, terms =>
+    match substituteWithin n t.point budget.maxTerms φ terms with
+    | none => .declined .termBudget
+    | some (s, _) =>
+    let d := mkAnd t.guard s
+    let nodes := nodes + addedNodes d
+    let terms := terms + Formula.termCount d
+    if budget.maxNodes < nodes then .declined .nodeBudget
+    else if budget.maxTerms < terms then .declined .termBudget
+    else match disjuncts n φ budget ts nodes terms with
+      | .success ds => .success (d :: ds)
+      | .declined r => .declined r
 
 /-- Validate and normalize; then substitute the root of the first Gauss pivot
 within the work budget `maxTerms` whose result fits the node and term budgets,
 at any degree, or else check degrees and the step budget and substitute the
-test points. With `neg`, the caller negates the result, and the pivot's result
-must fit after that negation. The output size is not yet checked. -/
+test points, declining once the disjuncts built exceed the budget. With
+`neg`, the caller negates the result, and the pivot's result must fit after
+that negation. The size of the whole output is not yet checked. -/
 def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
     ElimResult Formula :=
   if ¬ φ.Valid (n + 1) then .declined .malformed else
@@ -82,7 +145,9 @@ def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
   | none =>
     let pts := testPoints n φ
     if budget.maxSteps < pts.length then .declined .stepBudget
-    else .success (eliminateAt n pts φ)
+    else match disjuncts n φ budget pts 0 0 with
+      | .success ds => .success (mkOrList ds)
+      | .declined r => .declined r
 
 /-- Accept a produced formula within the node and term budgets. -/
 def checkSize (budget : Budget) (ψ : Formula) : ElimResult Formula :=
@@ -118,21 +183,95 @@ inductive Outcome where
   | residual («prefix» : List Quantifier) (matrix : Formula) (reason : Reason)
   deriving DecidableEq, Repr
 
-/-- Eliminate the prefix `qs` over the free arity `n`, innermost first,
+/-- Eliminate `q` of coordinate `m` after moving to it the first candidate `j`
+of `cands` for which that succeeds, returning `j`. A decline carries the
+first candidate's reason, naming its source binder `name j`; with no
+candidate, `nodeBudget`. -/
+def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) :
+    List Nat → ElimResult (Nat × Formula)
+  | [] => .declined .nodeBudget
+  | j :: js =>
+    match elimQuant q m (Formula.swapTo j m φ) budget with
+    | .success ψ => .success (j, ψ)
+    | .declined r =>
+      match elimFirst q m φ budget name js with
+      | .success x => .success x
+      | .declined _ => .declined (r.rename (name j))
+
+/-- An upper bound on the number of test points of coordinate `n` of `φ`. A
+distinct atom polynomial with constant coefficients counts its own points
+exactly. Any other counts four quadratic points if it is quadratic, and two
+linear points if it is linear unless its quadratic coefficient is a nonzero
+constant, whose guard is false; no discriminant is computed for it. -/
+def pointBound (n : Nat) (φ : Formula) : Nat :=
+  1 + ((dedup (Formula.polys φ)).map fun p =>
+    let q := ListPoly.quadratic n p
+    if (ListPoly.constVal? q.a).isSome && (ListPoly.constVal? q.b).isSome &&
+        (ListPoly.constVal? q.c).isSome then
+      ((boundaries n p).filter fun t => !isFalse t.guard).length
+    else (if q.a.isEmpty then 0 else 4) +
+      (if q.b.isEmpty || (ListPoly.constVal? q.a).isSome && !q.a.isEmpty then 0 else 2)).sum
+
+/-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
+coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
+capped; or its degree exceeds two, a cheap decline; or `pointBound` times
+the size of `φ` fits the node and term budgets. A size decline still builds
+output up to the budget, so a predicted one is not attempted. -/
+def feasible (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (j : Nat) : Bool :=
+  Order.pivot q j m φ || decide (2 < Formula.lastDegree j φ) ||
+    let k := pointBound m (Formula.swapTo j m φ)
+    decide (k * Formula.nodeCount φ ≤ budget.maxNodes) &&
+      decide (k * Formula.termCount φ ≤ budget.maxTerms)
+
+/-- The candidates for eliminating coordinate `n + b` of a block starting at
+`n`: by `Order.order` those that are `feasible`, or only `n + b` when
+`budget.reorder` is off. -/
+def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
+    List Nat :=
+  if budget.reorder then
+    let ψ := Formula.normalizeAtoms φ
+    (Order.order q n b slots ψ).filter (feasible q (n + b) ψ budget)
+  else [n + b]
+
+/-- Eliminate a block of `b` quantifiers `q` over the free arity `n`, the
+candidates of each step tried in turn. `slots[i]` is the source binder of
+coordinate `n + i`; an exchange moves the innermost binder to the slot of the
+one eliminated. A residual keeps the block's remaining quantifiers. -/
+def elimBlock (q : Quantifier) (n : Nat) (budget : Budget) :
+    Nat → List Nat → Formula → Outcome
+  | 0, _, φ => .success φ
+  | b + 1, slots, φ =>
+    if ¬ φ.Valid (n + b + 1) then .residual (List.replicate (b + 1) q) φ .malformed else
+    match elimFirst q (n + b) φ budget (fun j => slots.getD (j - n) j)
+        (candidates q n b slots φ budget) with
+    | .success (j, ψ) =>
+      elimBlock q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b) ψ
+    | .declined r => .residual (List.replicate (b + 1) q) φ r
+
+/-- The maximal blocks of like quantifiers of a prefix, outermost first. -/
+def blocks : List Quantifier → List (Quantifier × Nat)
+  | [] => []
+  | q :: qs =>
+    match blocks qs with
+    | (q', b) :: bs => if q == q' then (q, b + 1) :: bs else (q, 1) :: (q', b) :: bs
+    | [] => [(q, 1)]
+
+/-- Eliminate the blocks `bs` over the free arity `n`, innermost first. -/
+def qeBlocks (n : Nat) (budget : Budget) : List (Quantifier × Nat) → Formula → Outcome
+  | [], φ => .success φ
+  | (q, b) :: bs, φ =>
+    match qeBlocks (n + b) budget bs φ with
+    | .success ψ => elimBlock q n budget b ((List.range b).map (n + ·)) ψ
+    | .residual qs' ψ r => .residual (List.replicate b q ++ qs') ψ r
+
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
 without validating the matrix. -/
 def qeAux (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) : Outcome :=
-  match qs with
-  | [] => .success φ
-  | q :: qs =>
-    match qeAux (n + 1) qs φ budget with
-    | .success ψ =>
-      match elimQuant q n ψ budget with
-      | .success χ => .success χ
-      | .declined r => .residual [q] ψ r
-    | .residual qs' ψ r => .residual (q :: qs') ψ r
+  qeBlocks n budget (blocks qs) φ
 
-/-- Eliminate the prefix `qs` over the free arity `n`, innermost first. The
-matrix must have arity `n + qs.length`. -/
+/-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
+in the order `Order.order` within a block. The matrix must have arity
+`n + qs.length`. -/
 def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Outcome :=
   if φ.Valid (n + qs.length) then qeAux n qs φ budget else .residual qs φ .malformed
 

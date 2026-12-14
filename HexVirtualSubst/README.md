@@ -32,6 +32,9 @@ open Hex.VirtualSubst Hex.RealFormula
   until one's output fits the size checks. `Gauss.substFormula` substitutes
   `x := -c/b` exactly at any degree, scaling each atom by an even power of `b`.
   The eliminator tries a pivot before the degree check.
+- `Order.order` ranks the coordinates of a block of like quantifiers, a Gauss
+  pivot first and then the least degree; `Formula.swap` exchanges two
+  coordinates. `Kernel.qe` eliminates each block in that order.
 - `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe` and `Kernel.decide?` are the
   budgeted list-form entry points; `Kernel.nested` and `Kernel.decideTree`
   eliminate quantified subformulas under connectives, innermost first, and each

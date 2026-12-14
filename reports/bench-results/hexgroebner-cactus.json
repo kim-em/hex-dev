@@ -217,15 +217,43 @@
     },
     {
       "campaign": "msolve",
-      "harness": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
+      "harness": "2765ece82d54250ef2212f971d31df82426ae300",
+      "commit": "fbc5885098718b1b1b3262c722b6eb894c01ffb5",
+      "pr": 11163,
+      "pr_commit": "fbc5885098718b1b1b3262c722b6eb894c01ffb5",
+      "subject": "feat(groebner): signature F4 handover policy and Route.auto, slice 2 (#11163)",
+      "date": "2026-12-13",
+      "order": 5498,
+      "previous_order": 5497,
+      "capsule": "raw/f4-cactus-fbc588509-94aed76f4fca.tar.xz",
+      "capsule_sha256": "f8804dc7ec8f584ed75158933ce83acfc4cc8ad9a6971f159730109ae5f483f3"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a998c13ca04f380063f2755026ad0ff6fcfdb797",
+      "commit": "9cf64e0410828cf30f9a7b4656412f5071dcf64e",
+      "pr": 11233,
+      "pr_commit": "9cf64e0410828cf30f9a7b4656412f5071dcf64e",
+      "subject": "perf(groebner): native column sort, larger reducer cache and trie cap (Part of #10987) (#11233)",
+      "date": "2026-12-13",
+      "order": 5504,
+      "previous_order": 5503,
+      "capsule": "raw/f4-cactus-9cf64e041-3d5237bed407.tar.xz",
+      "capsule_sha256": "6e111677fd8bae75325502831732316ac69e5ad450fabb538cc30dfef1f42679"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "1bafb1e016aa5d90898ec605bd288a4348cd9f37",
+      "note": "Per-PR re-take by method 2 (previous arm: the PR's parent) of the method-1 frame that covered #11163, #11233 and #11250.",
       "commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "pr": 11250,
       "pr_commit": "314ef1b4d67d18651ae1ed4d321be19df6dbc0a6",
       "subject": "perf(groebner): pipelined prefetch and word arithmetic in native product interning (Part of #10987) (#11250)",
       "date": "2026-12-13",
       "order": 5513,
-      "capsule": "raw/f4-cactus-314ef1b4d-61ef3b31f508.tar.xz",
-      "capsule_sha256": "674883bb7f91d7816d26309bc477d0c6c4b180ebcc052c632f6fe966ad568a8d"
+      "previous_order": 5512,
+      "capsule": "raw/f4-cactus-314ef1b4d-07bfa270deba.tar.xz",
+      "capsule_sha256": "821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62"
     },
     {
       "campaign": "msolve",
@@ -317,5 +345,35 @@
       "harness": "a444efb96cb36c85563668454de577011101f4d3",
       "note": "Reuses the first fixed-suite comparator sweep (hexgroebner-comparators.md); the installed executable is unchanged."
     }
+  },
+  "translated": {
+    "capsule": "raw/f4-magma-maple-0f6b21ff3221-376d876b2ee7.tar.xz",
+    "capsule_sha256": "37d15b67d2c2baecc202dcc4d1fe7baeef7916022b02fdedc855b1a54dff86e5",
+    "anchors": {
+      "msolve": {
+        "capsule": "raw/hexgroebner-route-campaign-11844f00a-4ac7cd55ab85.tar.xz",
+        "arm": "B",
+        "capsule_sha256": "240fc89b9f27b848f528dc48b7feea759bdec651bde7c426e938bce1cae05b35"
+      },
+      "msolve-f4": {
+        "capsule": "raw/hexgroebner-route-campaign-11844f00a-4ac7cd55ab85.tar.xz",
+        "arm": "M",
+        "capsule_sha256": "240fc89b9f27b848f528dc48b7feea759bdec651bde7c426e938bce1cae05b35"
+      },
+      "giac": {
+        "comparator": "giac"
+      },
+      "groebnerjl": {
+        "comparator": "groebnerjl"
+      }
+    },
+    "model": {
+      "k": 1.005,
+      "d": 0.0135,
+      "d_own": {
+        "groebnerjl": 0.1
+      }
+    },
+    "note": "Maple and Magma numbers were measured on a collaborator's machine, and extrapolated to comparable numbers here, based on comparison with the other systems."
   }
 }

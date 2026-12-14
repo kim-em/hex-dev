@@ -6,9 +6,9 @@ Authors: Kim Morrison
 
 module
 
-public meta import HexMvGcd.Zippel
+public meta import HexMvGcd.Brown
 public meta import HexMvPoly.Operations
-public import HexMvGcd.Zippel
+public import HexMvGcd.Brown
 
 public section
 
@@ -116,5 +116,48 @@ private def coeffsOf (f : MvPoly 4 Int Mono.lex) : Coeffs 3 :=
   let bad := fun (a : Array F) =>
     some ((coeffs.map (evalTerms a)).modify 0 fun c => c + a.getD 0 0 ^ 3 * a.getD 1 0)
   (interpolateAll? (n := 3) bad #[1, 1, 0] (Rand.ofSeed 5)).isNone
+
+/-! # The integer route -/
+
+private def sparseGcd : MvPoly 4 Int Mono.lex := x ^ 2 * y * w + C 3 * x * z ^ 2 - y * w ^ 3 + C 5
+
+private def sparseLeft : MvPoly 4 Int Mono.lex := sparseGcd * (x * z + w ^ 2 - C 2)
+private def sparseRight : MvPoly 4 Int Mono.lex := sparseGcd * (x ^ 2 + y * z + C 1)
+
+/- The integer route certifies the gcd of a sparse nonmonic pair. -/
+#guard
+  match (intZippelCert? Mono.lex zippelPrimeFuel sparseLeft sparseRight
+      (Rand.ofSeed 0)).1 with
+  | some cert => checkGcd sparseLeft sparseRight cert && cert.gcd == sparseGcd
+  | none => false
+
+/- The concrete integer producer reaches it: with the heuristic and Brown
+   both disabled, nothing else could produce this gcd. -/
+#guard
+  let cfg := { GcdConfig.default with heuristicBitBudget := 0, brownPrimeFuel := 0 }
+  match (intConcreteProposal Mono.lex cfg sparseLeft sparseRight).cert? with
+  | some cert => cert.gcd == sparseGcd
+  | none => false
+
+/- No variable has a single-term leading coefficient in either input, so
+   there is nothing to normalize images by and the route declines. -/
+#guard
+  let g := x * y + y * z + z * w + w * x + C 1
+  let f := g * (x * y + z * w + C 2)
+  let h := g * (x * z + y * w + C 3)
+  (intZippelCert? Mono.lex zippelPrimeFuel f h (Rand.ofSeed 0)).1.isNone
+
+/- A degree bound far beyond the input size is not sparse work. -/
+#guard
+  let f := (x + C 1) * (x + y ^ 200 + C 1)
+  let h := (x + C 1) * (x ^ 2 + y ^ 200 + C 2)
+  (intZippelCert? Mono.lex zippelPrimeFuel f h (Rand.ofSeed 0)).1.isNone
+
+/- Dense inputs stay with Brown. -/
+#guard
+  let box := (x + y + C 1) * (z + w + C 1) * (x + z + C 2) * (y + w + C 3)
+  let f := box * (x + C 1)
+  let h := box * (y + C 2)
+  (intZippelCert? Mono.lex zippelPrimeFuel f h (Rand.ofSeed 0)).1.isNone
 
 end Hex.MvPoly.ZippelTests

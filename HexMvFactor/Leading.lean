@@ -73,34 +73,36 @@ def divisorMultiplicity (d : Nat) : Nat → Nat → Nat
 def leadingValues (a : Fin n → Int) (D : Decomp n cmp') : List Int :=
   D.factors.map fun entry => MvPoly.eval a entry.factor
 
-def countsFor (scalar : Int) (d multiplicity : Nat) :
-    List ZPoly → List Nat
-  | [] => []
-  | h :: hs =>
-      divisorMultiplicity d multiplicity
-          (h.leadingCoeff * scalar).natAbs ::
-        countsFor scalar d multiplicity hs
+/-- Wang's exponents for one image factor.  Starting from `lc h · scalar`,
+the entries are taken last first, and each value divides the running quotient
+as often as it can, up to the entry's multiplicity; the quotient carries
+forward.  The counts are returned in entry order. -/
+def runningCounts (value : Nat) : List (Nat × Nat) → List Nat × Nat
+  | [] => ([], value)
+  | (d, multiplicity) :: rest =>
+      let (counts, quotient) := runningCounts value rest
+      let k := divisorMultiplicity d multiplicity quotient
+      (k :: counts, quotient / d ^ k)
 
-def multiplyAssigned (omega : MvPoly n Int cmp') :
-    List (MvPoly n Int cmp') → List Nat →
-      Option (List (MvPoly n Int cmp'))
-  | [], [] => some []
-  | p :: ps, e :: es => do
-      let tail ← multiplyAssigned omega ps es
-      some (p * omega ^ e :: tail)
-  | _, _ => none
+/-- The product of the entries raised to one image factor's exponents. -/
+def assignedPart : List (Factor n cmp') → List Nat → MvPoly n Int cmp'
+  | entry :: entries, k :: ks => entry.factor ^ k * assignedPart entries ks
+  | _, _ => 1
 
-def assignPolynomialParts (scalar : Int) :
-    List (Factor n cmp') → List Nat → List ZPoly →
-      List (MvPoly n Int cmp') → Option (List (MvPoly n Int cmp'))
-  | [], [], _, assigned => some assigned
-  | entry :: entries, d :: ds, uni, assigned => do
-      let counts := countsFor scalar d entry.multiplicity uni
-      if counts.sum != entry.multiplicity then none
-      else
-        let assigned ← multiplyAssigned entry.factor assigned counts
-        assignPolynomialParts scalar entries ds uni assigned
-  | _, _, _, _ => none
+/-- Exponent of entry `m` summed over the image factors. -/
+def columnSum (rows : List (List Nat)) (m : Nat) : Nat :=
+  (rows.map fun row => row.getD m 0).sum
+
+def assignPolynomialParts (scalar : Int) (entries : List (Factor n cmp'))
+    (ds : List Nat) (uni : List ZPoly) : Option (List (MvPoly n Int cmp')) := do
+  if ds.length != entries.length then none else pure ()
+  let pairs := ds.zip (entries.map (·.multiplicity))
+  let rows := uni.map fun h =>
+    (runningCounts (h.leadingCoeff * scalar).natAbs pairs).1
+  let complete := (List.range entries.length).all fun m =>
+    columnSum rows m == (entries.map (·.multiplicity)).getD m 0
+  if !complete then none
+  else some (rows.map (assignedPart entries))
 
 /-! # Forced scalar allocation and rescaling -/
 
@@ -170,11 +172,14 @@ def distributeCore? (a : Fin n → Int) (lc : Decomp n cmp')
   let values := leadingValues a lc
   -- The stripped residuals witness separability only.  Multiplicities must
   -- be counted by dividing by the full evaluated value `Ω_m(a)`, not by
-  -- that residual (and not by one of its prime divisors).
-  let _ ← nonDivisors lc.content values
-  let parts ← assignPolynomialParts lc.content lc.factors
+  -- that residual (and not by one of its prime divisors).  The image
+  -- content `scalar` holds the contents of the evaluated true factors, so
+  -- it joins `c` in the separation and multiplies each `lc h_j` in the
+  -- running division, as in SymPy's `dmp_zz_wang_non_divisors` and
+  -- `dmp_zz_wang_lead_coeffs`.
+  let _ ← nonDivisors (lc.content * scalar) values
+  let parts ← assignPolynomialParts scalar lc.factors
     (values.map Int.natAbs) uni
-    (List.replicate uni.length 1)
   let needs ← needsAt a parts uni
   let multipliers ← scalarMultipliers lc.content needs
   let leading ← attachScalars parts multipliers

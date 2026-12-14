@@ -18,10 +18,13 @@ per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
 - `Gauss`: `Gauss.exists_iff`: for a pivot `b*x + c = 0` of `φ`, `∃ x, φ` holds
   exactly when the substitution `x := -c/b` holds (`holds_substFormula`; every
   witness is the root by `ev_of_mem_equations`).
+- `Order`: `holds_swap`: exchanging two coordinates of a formula is evaluation
+  at the point with those entries exchanged.
 - `Soundness`: `Kernel.elim_sound`, `Kernel.qe_correct`, `Kernel.qe_residual`,
   `Kernel.decide_sound`, `Kernel.nested_correct`, `decideScoped_correct` for the
   reifier's scoped formulas, and the public `elim_sound`, `qe_correct` and
-  `qe_residual` for `QF` and `Prenex`.
+  `qe_residual` for `QF` and `Prenex`. `Kernel.prenexToProp_swap` permutes a
+  block of like quantifiers.
 - `Arity`: every eliminator output is well formed at the reduced arity, so the
   public wrappers never decline as `malformed` (`elim_ne_malformed`).
 - `Certificate`: `signEquiv_sound`, `applyTrace_holds`, `Kernel.checkElim_sound`,

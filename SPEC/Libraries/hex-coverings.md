@@ -61,6 +61,13 @@ quantifier-free goal under a block of universal or a block of existential
 real quantifiers, by kernel replay of a refutation of the negation or of a
 model certificate.
 
+The search runs within a `Budget` whose default allows 2,000 cells.
+`nra (cells := n)` sets the cell budget for one goal, and front ends pass a
+whole budget to the entry point `Hex.Coverings.Tactic.nra goal budget`, which
+leaves the goal unassigned when it fails. A larger default makes some
+undecided goals run much longer before they fail (see the coverage sweep), so
+a goal that needs a larger search asks for it.
+
 The combined front end is the `rcf` tactic of `HexRealTactic`. It reads the
 shape of the goal and tries the univariate `rcf`, virtual substitution, `nra`
 and `cad` in a measured order, falling through when one fails. `nra` stays available on its own for
@@ -411,6 +418,30 @@ projection keeps Laplace, whose lawfulness is definitional, and the search
 refuses projections whose determinants exceed `Budget.detSize`; the family of
 `x₀`, which is not projected, is not bounded.
 
+Resultants also have a certificate that the kernel checks without a
+determinant (`HexCoverings.Chain`, soundness `Chain.check_sound`). The
+certificate lists Brown's subresultant sequence. The kernel recomputes each
+division-free pseudo-remainder and checks it against the listed next
+polynomial times Brown's divisor, and checks each listed scale against its
+power identity. Exact-quotient uniqueness then identifies the list with
+Brown's run, so the checker returns `Poly.psc v w v.natDegree w.natDegree 0`.
+The arithmetic is on packed monomials. The Kronecker substitution
+`xᵢ ↦ X^(2^(32·(k-1-i)))` turns each term into one `(Nat, Int)` pair, where
+comparison is one `Nat.blt` and multiplication is one `Nat.add`. Exponent
+entries below `2^16` and degree drops below `2^15` keep both sides of every
+identity inside the box where the substitution is injective. Outside these
+bounds, or when `deg g = 0`, `check` rejects, and a caller keeps the Laplace
+determinant.
+
+Kernel replay by `addDecl`, one trial each, on resultants of the kissing-number
+instance's level-7 family (8 base variables):
+
+| pair | Laplace | chain certificate |
+|---|---|---|
+| 8 × 8, 655-term resultant | 1609 s | 111 s |
+| 4 × 4, 3200-term resultant | 450 s | 142 s |
+| 8 × 8, 1085-term resultant | not run (Bareiss over 40 min) | 423 s |
+
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness
 `scripts/bench/rcf_kernel_replay.py`, paired against the previous checker):
@@ -536,6 +567,18 @@ proved, 5 are refuted by a counterexample and 8 decline within the time budget
 instead of timing out. The remaining factorization cost is in the factorizer
 itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
 a dense quartic in 5 (`factor-timings.csv`).
+
+Of the 8 that decline, 7 exhaust the cell budget and one the determinant
+budget. A ladder of budgets (`budget-ladder.jsonl`) decides 3 of them with
+10,000 cells and 6 with 20,000, and none more with 50,000; a determinant size
+of 10 or 12 decides none and turns the determinant exit into a timeout. With
+20,000 cells for every goal, paired AB/BA trials (three per instance, 600 s,
+`pairs-cells.jsonl`) keep the outcomes and times of the 70 proved instances
+(medians 1.01 times elaboration, 1.00 times kernel), refute 4 of the 8 by a
+counterexample in 36–75 s and prove 2 in 115–190 s, but
+`zankl/matrix-1-all-29`, which declined after 116 s, runs past 600 s. The
+default therefore stays at 2,000 cells and the larger budget is the
+`nra (cells := n)` option.
 
 `zankl/matrix-1-all-50` was refuted by the search and declined in export: the
 search bounds the determinant size of the families it projects, and the

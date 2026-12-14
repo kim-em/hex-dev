@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCADTheory.Cert
+public import HexCADTheory.McCallum
 public import TauCeti.ModelTheory.Algebra.OrderedRing.SignCondition
 public import TauCeti.ModelTheory.Order
 
@@ -171,19 +171,20 @@ open Hex.CAD.Cert in
 /-- **Quantifier elimination, first-order form.** A certificate accepted by `checkQE` for the
 prefix view of `φ` and the answer `ψ` gives a quantifier-free formula of ordered rings equivalent
 to `φ` at every assignment of its free variables. -/
-theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩ cert =
+theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cert : QECert}
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩ cert =
       true) :
     ψ.formula.IsQF ∧ ∀ v : Fin n → ℝ, φ.formula.Realize v ↔ ψ.formula.Realize v :=
   ⟨ψ.isQF_formula, fun v ↦ by
     rw [Prenex.realize_formula, QF.realize_formula]
-    exact checkQE_sound_prenex h v⟩
+    exact (toProp_iff_holds φ v).trans ((checkQE_sound h v).trans (QF.kernel_correct ψ v))⟩
 
 open Hex.CAD.Cert in
 /-- A checked certificate is a witness of Tau Ceti's `exists_isQF_realize_iff` for the formula of
 `φ`, with no parameters from `ℝ`. -/
-theorem exists_isQF_realize_iff_of_checkQE {φ : Prenex n} {ψ : QF n} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩ cert =
+theorem exists_isQF_realize_iff_of_checkQE {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator}
+    {cert : QECert}
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩ cert =
       true) :
     ∃ χ : Formula ℒ (ℝ ⊕ Fin n), χ.IsQF ∧
       ∀ v : Fin n → ℝ, (φ.formula.relabel Sum.inr).Realize (Sum.elim id v) ↔

@@ -11,11 +11,18 @@ public import HexCADTheory.Link
 /-!
 # Soundness of quantifier-elimination certificates
 
-`checkQE_sound`: a certificate accepted by `Hex.CAD.Cert.checkQE S` under Collins' operator
-(`S.operator = .collins`) shows that the quantified matrix `Q y. φ (x, y)` and the answer `ψ x` agree at every point `x` of the free coordinates.
+`checkQE_sound_of`: under a sound projection operator (`LevelSound`), a certificate accepted
+by `Hex.CAD.Cert.checkQE S` shows that the quantified matrix `Q y. φ (x, y)` and the answer
+`ψ x` agree at every point `x` of the free coordinates. Collins' operator is sound with the
+invariant `PathGood` (`levelSound_collins`); McCallum's is sound with a stronger invariant
+(`HexCADTheory.levelSound_mcCallum`), which gives `checkQE_sound` for every operator.
 
 The proof is the induction of refutation soundness (`HexCoveringsTheory.checkCover_sound`) with
-values in place of conflicts. Over a good path of `k` levels:
+values in place of conflicts, over paths satisfying the operator's invariant. Over a good path
+of `k` levels:
+
+* a checked projection delineates every admissible subfamily over the base, and each valid
+  child cell keeps the path good (`LevelSound.step`);
 
 * a checked child cell is a stack cell over the whole base (`child_good`), so it meets the
   fibre over every base point (`child_nonempty`); its point, linked to the parent's, lies in the
@@ -113,21 +120,57 @@ def Agrees (S : Statement) (x : List ℝ) : Prop :=
 
 variable {S : Hex.CAD.Cert.Statement}
 
+/-- **A sound projection operator.** A path invariant `Good`, stronger than `PathGood` and
+holding on the empty path, that a checked projection under `op` carries to the children: over a
+nonempty base it delineates every subfamily the operator admits as a child's, and every valid
+cell of such a subfamily keeps the extended path good. -/
+structure LevelSound (op : Hex.CAD.Operator) (Good : Cert.Path → ℕ → Prop) : Prop where
+  pathGood {path : Cert.Path} {k : ℕ} : Good path k → PathGood path k
+  nil : Good [] 0
+  step {path : Cert.Path} {k : ℕ} {fam : List KPoly} {proj : List Cert.Prod} : Good path k →
+    (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
+    Hex.CAD.Cert.projOK op path k fam proj = true → ∀ members : List ℕ,
+    (op != .mcCallum || members == List.range fam.length) = true →
+    Nonempty (pathSet path k) →
+    Nonempty (Delineation (subBase fam members (pathSet path k))) ∧
+    ∀ {cell : Cert.Cell} {x₀ : pathSet path k}, (∀ g ∈ cell.bounds, g ∈ members) →
+      cell.toCell.Valid (subBase fam members (pathSet path k)) x₀ →
+      Good (path ++ [⟨cell, fam, members⟩]) (k + 1)
+
+/-- The subfamily of all members is the family. -/
+theorem subBase_range {k : ℕ} (fam : List KPoly) (T : Set (Fin k → ℝ)) :
+    subBase fam (List.range fam.length) T = onBase fam T := by
+  funext g x
+  by_cases hg : g < fam.length
+  · simp [subBase, hg]
+  · simp [subBase, hg, onBase, famFibre, List.getD_eq_getElem?_getD, fibre]
+
+/-- A sound operator delineates the whole family over a nonempty base. -/
+theorem LevelSound.nonempty_delineation {op : Hex.CAD.Operator} {Good : Cert.Path → ℕ → Prop}
+    (L : LevelSound op Good) {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+    {proj : List Cert.Prod} (hgood : Good path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+    (hproj : Hex.CAD.Cert.projOK op path k fam proj = true) (hne : Nonempty (pathSet path k)) :
+    Nonempty (Delineation (onBase fam (pathSet path k))) := by
+  rw [← subBase_range]
+  exact (L.step hgood hfam hproj (List.range fam.length) (by simp) hne).1
+
+variable {Good : Cert.Path → ℕ → Prop}
+
 /-- Soundness of coverings checked with fuel `fuel`. -/
-def CoverOK (S : Hex.CAD.Cert.Statement) (fuel : ℕ) : Prop :=
-  ∀ path k parent cover v, PathGood path k → k + 1 ≤ S.arity → ParentOK path k parent →
+def CoverOK (S : Hex.CAD.Cert.Statement) (Good : Cert.Path → ℕ → Prop) (fuel : ℕ) : Prop :=
+  ∀ path k parent cover v, Good path k → k + 1 ≤ S.arity → ParentOK path k parent →
     Hex.CAD.Cert.checkCover S fuel path k parent cover = some v →
     (S.n ≤ k → ∀ x, x.length = k → InPath path x → (Value S x ↔ v = true)) ∧
     (k < S.n → ∀ x, x.length = S.n → InPath path x → Agrees S x)
 
 /-- Soundness of children checked with fuel `fuel`. -/
-def NodeOK (S : Hex.CAD.Cert.Statement) (fuel : ℕ) : Prop :=
-  ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (pts : List (Cert.Boundary × Cert.Counts))
+def NodeOK (S : Hex.CAD.Cert.Statement) (Good : Cert.Path → ℕ → Prop) (fuel : ℕ) : Prop :=
+  ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (proj : List Cert.Prod)
+    (pts : List (Cert.Boundary × Cert.Counts))
     (parent : Option LiteralSample) (link : Option Hex.CAD.Cert.Link) (node : Hex.CAD.Cert.Node)
-    (v : Bool), PathGood path k → k + 1 ≤ S.arity → ParentOK path k parent →
+    (v : Bool), Good path k → k + 1 ≤ S.arity → ParentOK path k parent →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
-    (∀ q ∈ (fam.map (member k)).toFinset.collinsProjection,
-      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) (pathSet path k)) →
+    Hex.CAD.Cert.projOK S.operator path k fam proj = true →
     ∀ D : Delineation (onBase fam (pathSet path k)), (∀ p ∈ pts, ∃ i, IdxOK D p i) →
     Hex.CAD.Cert.checkNode S fuel path k fam pts parent link node = some v →
     (S.n ≤ k + 1 → ∀ x, x.length = k + 1 →
@@ -198,25 +241,31 @@ theorem childCore_of_guard {k : ℕ} {fam : List KPoly} {pts : List (Cert.Bounda
       cell.mem cs (k + 1) fam && Cert.checkSector cs (k + 1) fam pts members cell &&
       extra) = true) :
     ChildCore k fam pts cell members point cs ∧
-      Hex.CAD.Cert.linked parent point.sample link = true := by
+      Hex.CAD.Cert.linked parent point.sample link = true ∧ extra = true := by
   simp only [ChildCore, Bool.and_eq_true] at h ⊢
-  exact ⟨by tauto, by tauto⟩
+  exact ⟨by tauto, by tauto, by tauto⟩
 
-theorem node_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) {fuel : ℕ}
-    (ih : CoverOK S fuel) : NodeOK S (fuel + 1) := by
-  intro path k fam pts parent link node v hgood hkn hP hfam hproj D hpts h
+theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
+    (hψ : S.ψ.Valid S.n) {fuel : ℕ} (ih : CoverOK S Good fuel) : NodeOK S Good (fuel + 1) := by
+  intro path k fam proj pts parent link node v hgood hkn hP hfam hproj D hpts h
+  have hstep := L.step hgood hfam hproj
+  replace hgood := L.pathGood hgood
   have hN : S.arity = S.n + S.qs.length := rfl
   cases node with
   | leaf cell members point atoms value answer =>
     dsimp only [Hex.CAD.Cert.checkNode, Hex.CAD.Cert.Node.head, Hex.CAD.Cert.Node.answer] at h ⊢
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hleaf, hans⟩ := h
-    obtain ⟨hcore, hl⟩ := childCore_of_guard (of_guard hc)
+    obtain ⟨hcore, hl, hex⟩ := childCore_of_guard (of_guard hc)
+    have hsub := fun hne ↦ (hstep members hex hne).1
     have hin := sampleIn_of_linked hgood.length hP hpc hl
     replace hleaf := of_guard hleaf
     rw [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hleaf
     obtain ⟨hnk, heval⟩ := hleaf
-    obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hcore hin
+    obtain ⟨hbounds, ⟨x₀, -, hvalid⟩, I, θ, hI, hθ, hcs, hlen, hy⟩ :=
+      child_valid hgood hsub D hpts hpc hcore hin
+    have hG' := (hstep members hex ⟨x₀⟩).2 hbounds hvalid
+    have hgood' := L.pathGood hG'
     set y := samplePoint point.sample.coords θ
     have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
     have hpt := take_ofFn_getD hkn hylen
@@ -238,21 +287,26 @@ theorem node_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) {fuel : ℕ
     cases he
     obtain ⟨rfl, hans⟩ := answer_check hans
     refine ⟨fun _ ↦ hval, fun hkn' ↦ ?_,
-      fun z hz hzp ↦ child_nonempty hgood hfam hproj D hpts hpc hcore hin hz hzp⟩
+      fun z hz hzp ↦ child_nonempty hgood hsub D hpts hpc hcore hin hz hzp⟩
     have hkn' : k + 1 = S.n := by omega
     exact agrees_of_answer hψ hgood' hkn' hI hθ hcs hlen hy (hans hkn') hval
   | split cell members point cover answer =>
     dsimp only [Hex.CAD.Cert.checkNode, Hex.CAD.Cert.Node.head, Hex.CAD.Cert.Node.answer] at h ⊢
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hk2, value, hcov, hans⟩ := h
-    obtain ⟨hcore, hl⟩ := childCore_of_guard (of_guard hc)
+    obtain ⟨hcore, hl, hex⟩ := childCore_of_guard (of_guard hc)
+    have hsub := fun hne ↦ (hstep members hex hne).1
     have hin := sampleIn_of_linked hgood.length hP hpc hl
     replace hk2 := of_guard hk2
-    obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam hproj D hpts hpc hcore hin
-    have ih' := ih _ (k + 1) (some point.sample) cover value hgood' hk2 ⟨hlen, hcs, I, θ, hI, hθ, hy⟩ hcov
+    obtain ⟨hbounds, ⟨x₀, -, hvalid⟩, I, θ, hI, hθ, hcs, hlen, hy⟩ :=
+      child_valid hgood hsub D hpts hpc hcore hin
+    have hG' := (hstep members hex ⟨x₀⟩).2 hbounds hvalid
+    have hgood' := L.pathGood hG'
+    have ih' := ih _ (k + 1) (some point.sample) cover value hG' hk2
+      ⟨hlen, hcs, I, θ, hI, hθ, hy⟩ hcov
     obtain ⟨rfl, hans⟩ := answer_check hans
     refine ⟨ih'.1, fun hkn' ↦ ?_,
-      fun z hz hzp ↦ child_nonempty hgood hfam hproj D hpts hpc hcore hin hz hzp⟩
+      fun z hz hzp ↦ child_nonempty hgood hsub D hpts hpc hcore hin hz hzp⟩
     rcases Nat.lt_or_ge (k + 1) S.n with hlt | hge
     · exact ih'.2 hlt
     · have hkn' : k + 1 = S.n := by omega
@@ -325,9 +379,10 @@ theorem value_cons {k : ℕ} {q : Quantifier} (hk : S.n ≤ k) (hq : S.qs[k - S.
   simp only [Value, hx, List.length_append, List.length_singleton, e₁, e₂]
   cases q <;> rfl
 
-theorem cover_sound (hop : S.operator = .collins) {fuel : ℕ} (ih : NodeOK S fuel) :
-    CoverOK S (fuel + 1) := by
-  intro path k parent cover v hgood hkn hP h
+theorem cover_sound (L : LevelSound S.operator Good) {fuel : ℕ} (ih : NodeOK S Good fuel) :
+    CoverOK S Good (fuel + 1) := by
+  intro path k parent cover v hG hkn hP h
+  have hgood := L.pathGood hG
   obtain ⟨fam, proj, chain, chainLinks, children, childLinks, assign⟩ := cover
   dsimp only [Hex.CAD.Cert.checkCover] at h
   simp only [bind, Option.bind_eq_some_iff, pure] at h
@@ -339,7 +394,6 @@ theorem cover_sound (hop : S.operator = .collins) {fuel : ℕ} (ih : NodeOK S fu
   obtain ⟨hptsc, hpairs⟩ := hB
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb
-  have hproj := projection_signInvariant hgood (by simpa [Hex.CAD.Cert.projOK, hop] using hprojc)
   -- the chain points are linked to the parent, so lie in the path
   have hok : ∀ p ∈ pts, ChainOK path k fam p := by
     intro p hp
@@ -362,11 +416,8 @@ theorem cover_sound (hop : S.operator = .collins) {fuel : ℕ} (ih : NodeOK S fu
       (∀ z : List ℝ, z.length = k → InPath path z →
         ∃ t, InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) (z ++ [t])) := by
     intro y hy hyp child l vc hvc
-    have : Nonempty (pathSet path k) := ⟨⟨bx k y, bx_mem hgood.length hy hyp⟩⟩
-    obtain ⟨D⟩ : Nonempty (Delineation (onBase fam (pathSet path k))) := by
-      have := nonempty_delineation hgood.conn hfam hproj fun _ ↦ True
-      simpa using this
-    exact ih path k fam pts parent l child vc hgood hkn hP hfam hproj D
+    obtain ⟨D⟩ := L.nonempty_delineation hG hfam hprojc ⟨⟨bx k y, bx_mem hgood.length hy hyp⟩⟩
+    exact ih path k fam proj pts parent l child vc hG hkn hP hfam hprojc D
       (idxOK_of_check hgood D hmapM hok) hvc
   -- coverage by the assigned children
   have cover : (assign.length == 2 * pts.length + 1 &&
@@ -379,7 +430,8 @@ theorem cover_sound (hop : S.operator = .collins) {fuel : ℕ} (ih : NodeOK S fu
     intro hcov y hy hyp
     simp only [Bool.and_eq_true, beq_iff_eq] at hcov
     obtain ⟨hlen, hassign⟩ := hcov
-    obtain ⟨child, hmem, hin⟩ := exists_assigned hgood hfam hproj hmapM hok hpairs
+    obtain ⟨child, hmem, hin⟩ := exists_assigned hgood
+      (L.nonempty_delineation hG hfam hprojc) hmapM hok hpairs
       (fun c : Hex.CAD.Cert.Node ↦ c.head.1) hlen (fun c i hci ↦ by
         have := List.all_eq_true.1 hassign _ hci
         simp only at this
@@ -467,13 +519,26 @@ theorem cover_sound (hop : S.operator = .collins) {fuel : ℕ} (ih : NodeOK S fu
         exact ⟨t, fun h ↦ by simpa using ht.1 h⟩
     · contradiction
 
-theorem checkCover_sound (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n)
-    (hop : S.operator = .collins) : ∀ fuel, NodeOK S fuel ∧ CoverOK S fuel
-  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
+theorem checkCover_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
+    (hψ : S.ψ.Valid S.n) : ∀ fuel, NodeOK S Good fuel ∧ CoverOK S Good fuel
+  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
       fun _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkCover] at h⟩
   | fuel + 1 =>
-    have ih := checkCover_sound hφ hψ hop fuel
-    ⟨node_sound hφ hψ ih.2, cover_sound hop ih.1⟩
+    have ih := checkCover_sound L hφ hψ fuel
+    ⟨node_sound L hφ hψ ih.2, cover_sound L ih.1⟩
+
+/-- **Collins' operator is sound**, with the invariant `PathGood`: a checked Collins projection
+is sign-invariant on the base (`projection_signInvariant`), which delineates every subfamily. -/
+theorem levelSound_collins : LevelSound .collins PathGood where
+  pathGood h := h
+  nil := ⟨rfl, by simp, by
+    have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
+    rw [this]
+    exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
+  step {path k fam _} hgood hfam hproj members _ hne := by
+    have hproj' := projection_signInvariant hgood (by simpa [Hex.CAD.Cert.projOK] using hproj)
+    obtain ⟨D⟩ := nonempty_subDelineation hgood hfam hproj' members hne
+    exact ⟨⟨D⟩, fun hbounds hvalid ↦ hgood.snoc hfam hbounds D hvalid⟩
 
 end Induction
 
@@ -494,11 +559,11 @@ theorem closedValue_sound {φ : Kernel.Body} {b : Bool}
   exact (kleene_spec ρ φ _ [] hos).2 b (by simpa [Hex.CAD.Cert.closedValue] using h)
 
 open Hex.CAD.Cert in
-/-- **Quantifier-elimination soundness.** A certificate accepted by `checkQE S` under Collins'
-operator shows that the quantified matrix of `S` and its answer agree at every point of the free
-coordinates. -/
-theorem checkQE_sound {S : Statement} {cert : QECert} (hop : S.operator = .collins)
-    (h : checkQE S cert = true) (x : Fin S.n → ℝ) :
+/-- **Quantifier-elimination soundness** under a sound operator: a certificate accepted by
+`checkQE S` shows that the quantified matrix of `S` and its answer agree at every point of the
+free coordinates. -/
+theorem checkQE_sound_of {S : Statement} {Good : Cert.Path → ℕ → Prop}
+    (L : LevelSound S.operator Good) {cert : QECert} (h : checkQE S cert = true) (x : Fin S.n → ℝ) :
     Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x := by
   simp only [checkQE, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hφ, hψ⟩, -⟩, h⟩ := h
@@ -519,11 +584,7 @@ theorem checkQE_sound {S : Statement} {cert : QECert} (hop : S.operator = .colli
     have h0 : S.arity ≠ 0 := by simpa using h0
     split at h
     · rename_i v hv
-      have hgood : PathGood [] 0 := ⟨rfl, by simp, by
-        have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
-        rw [this]
-        exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
-      have hc := (checkCover_sound hφ hψ hop _).2 [] 0 none cert v hgood (by omega) rfl hv
+      have hc := (checkCover_sound L hφ hψ _).2 [] 0 none cert v L.nil (by omega) rfl hv
       rcases Nat.eq_zero_or_pos S.n with hn | hn
       · have hx : List.ofFn x = [] := List.eq_nil_of_length_eq_zero (by simp [hn])
         have hval := hc.1 (by omega) [] rfl (fun j hj ↦ by simp at hj)
@@ -576,13 +637,15 @@ theorem toProp_iff_holds {n : ℕ} (φ : Prenex n) (ρ : Fin n → ℝ) :
     cases q <;> simp only [Prenex.toProp, Holds, ih, ofFn_append]
 
 open Hex.CAD.Cert in
-/-- **Quantifier elimination for prenex formulas.** A certificate accepted for the prefix view
-of `φ` and the answer `ψ` proves `φ ↔ ψ`. -/
+/-- **Quantifier elimination for prenex formulas.** A certificate accepted under Collins' operator
+for the prefix view of `φ` and the answer `ψ` proves `φ ↔ ψ`. This is the form the `cad` tactic
+replays; `checkQE_formula` takes any operator. -/
 theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {cert : QECert}
     (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩ cert =
       true)
     (ρ : Fin n → ℝ) : φ.toProp ρ ↔ ψ.toProp ρ :=
-  (toProp_iff_holds φ ρ).trans ((checkQE_sound rfl h ρ).trans (QF.kernel_correct ψ ρ))
+  (toProp_iff_holds φ ρ).trans
+    ((checkQE_sound_of levelSound_collins h ρ).trans (QF.kernel_correct ψ ρ))
 
 /-- An equivalence under a hypothesis, from the equivalence of the two implications. The `cad`
 tactic proves `H → (P ↔ R)` this way, eliminating `H → P` with the answer `H → R`. -/

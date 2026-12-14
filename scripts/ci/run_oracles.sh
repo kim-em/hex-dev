@@ -410,7 +410,7 @@ run_tuple() {
       echo "FAIL: $lib :: scientific capsule parts validation failed"
       return 1
     fi
-    if ! python3 -m unittest scripts.bench.test_groebner_cactus ||
+    if ! python3 -m unittest scripts.bench.test_groebner_cactus scripts.bench.test_groebner_translated ||
         ! python3 scripts/bench/groebner_cactus.py render --check; then
       echo "FAIL: $lib :: F4 cactus plot is stale or its records are invalid"
       return 1

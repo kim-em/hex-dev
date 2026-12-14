@@ -153,11 +153,11 @@ pipeline. The fixed registration uses `5d5`; 50 s is 3.04× its clean 16.466 s m
 setup_fixed_benchmark runDenseGcd5d5 where
   mode3Config 0xbd6798d21ee1b1e0 90.0
 
-/- The sparse family deliberately reaches the dispatcher and dense PRS
-fallback, for which the SPEC gives no useful bound.  Degree-only endpoints do
-not control coefficient swell, and the degree-4096 bounded declines measured
-no completed gcd. The fixed registration uses the complete `5d16` call; 4 s is 3.65× its
-clean 1.097 s median. -/
+/- The sparse family reaches the dispatcher's Zippel route.  Its probe count
+omits the cost of each image gcd and Vandermonde solve, and degree-only
+endpoints do not control coefficient size.  The fixed registration uses the
+complete `5d16` call; the 4 s ceiling dates from the dense PRS fallback this
+input reached before the Zippel route, which runs it in about 70 ms. -/
 setup_fixed_benchmark runSparseStress5d16 where
   mode3Config 0xbd6798d21ee1b1e0 20.0
 

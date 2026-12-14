@@ -56,7 +56,7 @@ open Subresultant
 
 /-- The recursive view at the first variable, mapped to `MvPolynomial`
 coefficients, is Mathlib's `MvPolynomial.finSuccEquiv`. -/
-private theorem map_toPolynomial_toUnivariate (p : MvPoly (n + 1) Int cmp) :
+theorem map_toPolynomial_toUnivariate (p : MvPoly (n + 1) Int cmp) :
     (toPolynomial (toUnivariate 0 cmp' p)).map (equiv (cmp := cmp')).toRingHom =
       MvPolynomial.finSuccEquiv Int n (toMvPolynomial p) := by
   apply Polynomial.ext
