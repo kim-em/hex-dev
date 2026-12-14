@@ -32,13 +32,16 @@ attribute [local instance] Lean.Grind.Ring.intCast
 
 /-- Mathlib-free characteristic zero for the coefficient ring's own natural cast. -/
 class NatNoZero (R : Type u) [Lean.Grind.CommRing R] : Prop where
+  /-- Every positive natural number casts to a nonzero element. -/
   natCast_ne_zero : ∀ m : Nat, 0 < m → (m : R) ≠ 0
 
+/-- `Int` has characteristic zero. -/
 instance instNatNoZeroInt : NatNoZero Int := by
   constructor
   intro m hm
   omega
 
+/-- `Rat` has characteristic zero. -/
 instance instNatNoZeroRat : NatNoZero Rat := by
   constructor
   intro m hm
@@ -47,9 +50,11 @@ instance instNatNoZeroRat : NatNoZero Rat := by
   have : (m : Int) = 0 := Rat.intCast_eq_zero_iff.mp h
   omega
 
+/-- `Int` is nontrivial, as the fraction-field construction requires. -/
 instance instFractionNonzeroOneInt : Hex.Fraction.NonzeroOne Int :=
   ⟨by decide⟩
 
+/-- `Rat` is nontrivial, as the fraction-field construction requires. -/
 instance instFractionNonzeroOneRat : Hex.Fraction.NonzeroOne Rat :=
   ⟨by decide⟩
 
@@ -72,11 +77,14 @@ instance instFractionNonzeroOneField {K : Type u} [Lean.Grind.Field K] :
 semantic decision theorem; the Boolean checker itself uses gcd replay. -/
 class PerfectFrac (R : Type u) [Lean.Grind.CommRing R] [Div R]
     [ExactDivLaws R] [Hex.Fraction.NonzeroOne R] : Prop where
+  /-- The fraction field has characteristic zero, or has prime characteristic `p` with every element
+  a `p`th power. -/
   charZeroOrPerfect :
     (∀ m : Nat, 0 < m → (m : Hex.Fraction R) ≠ 0) ∨
     ∃ p : Nat, Hex.Nat.Prime p ∧ (p : Hex.Fraction R) = 0 ∧
       ∀ a : Hex.Fraction R, ∃ b : Hex.Fraction R, b ^ p = a
 
+/-- The fraction field of `Int` has characteristic zero, hence is perfect. -/
 instance instPerfectFracInt : PerfectFrac Int := by
   constructor
   left
@@ -86,6 +94,7 @@ instance instPerfectFracInt : PerfectFrac Int := by
   have : (m : Int) = 0 := (Hex.Fraction.ofCoeff_eq_zero_iff _).mp h
   omega
 
+/-- The fraction field of `Rat` has characteristic zero, hence is perfect. -/
 instance instPerfectFracRat : PerfectFrac Rat := by
   constructor
   left
@@ -135,10 +144,13 @@ def Squarefree {n : Nat} {R : Type u}
     (p : MvPoly n R cmp) : Prop :=
   p ≠ 0 ∧ ∀ d, d * d ∣ p → IsConst d
 
+/-- One factor of a squarefree decomposition, tagged with its multiplicity. -/
 structure SqfFactor (n : Nat) (R : Type u) [Zero R]
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The squarefree factor. -/
   factor : MvPoly n R cmp
+  /-- The exponent with which `factor` divides the input. -/
   multiplicity : Nat
 
 /-- Scalar content and the multiplicity-tagged square-free polynomial factors. -/
@@ -346,6 +358,7 @@ private theorem isConst_of_derivatives_zero [NatNoZero R]
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A constant polynomial has no variables. -/
 theorem isConst_C (c : R) : IsConst (C c : MvPoly n R cmp) := by
   apply List.eq_nil_iff_forall_not_mem.mpr
   intro i hi
@@ -359,6 +372,7 @@ theorem isConst_C (c : R) : IsConst (C c : MvPoly n R cmp) := by
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Multiplication of constants is multiplication of coefficients. -/
 theorem C_mul_C (a b : R) :
     (C a : MvPoly n R cmp) * C b = C (a * b) := by
   apply MvPoly.ext
@@ -408,6 +422,7 @@ theorem squarefree_primPart (p : MvPoly n R cmp) :
           (MvPoly.mul_assoc ..).symm
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A unit polynomial is constant. -/
 theorem isConst_of_unit [IsMonomialOrder cmp]
     (d : MvPoly n R cmp)
     (hd : polyIsUnit d = true) : IsConst d := by
@@ -418,6 +433,7 @@ theorem isConst_of_unit [IsMonomialOrder cmp]
   exact isConst_C c
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A constant divisor of a primitive polynomial is a unit. -/
 theorem unit_of_const_dvd_primitive [IsMonomialOrder cmp]
     {q d : MvPoly n R cmp} (hq : Primitive q)
     (hdconst : IsConst d) (hdq : d ∣ q) : polyIsUnit d = true := by
@@ -444,6 +460,8 @@ theorem unit_of_const_dvd_primitive [IsMonomialOrder cmp]
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- If `d * d` divides `q`, then `d` divides every partial derivative of `q`, by the product rule;
+this is the classical reason why a squarefree test may use derivatives. -/
 theorem derivative_dvd_of_square_dvd (i : Fin n)
     {d q : MvPoly n R cmp} (h : d * d ∣ q) : d ∣ derivative i q := by
   rcases h with ⟨a, ha⟩
@@ -453,6 +471,7 @@ theorem derivative_dvd_of_square_dvd (i : Fin n)
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A common divisor of two polynomials divides their sum. -/
 theorem dvd_add_poly {a b d : MvPoly n R cmp}
     (ha : d ∣ a) (hb : d ∣ b) : d ∣ a + b := by
   rcases ha with ⟨x, hx⟩
@@ -473,6 +492,7 @@ private theorem dvd_sub_poly {a b d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A divisor of `a` divides `a * b`. -/
 theorem dvd_mul_right_poly {a d : MvPoly n R cmp}
     (b : MvPoly n R cmp) (h : d ∣ a) : d ∣ a * b := by
   rcases h with ⟨x, hx⟩
@@ -482,6 +502,7 @@ theorem dvd_mul_right_poly {a d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A divisor of `a` divides `b * a`. -/
 theorem dvd_mul_left_poly {a d : MvPoly n R cmp}
     (b : MvPoly n R cmp) (h : d ∣ a) : d ∣ b * a := by
   rw [MvPoly.mul_comm b a]
@@ -602,6 +623,7 @@ private theorem derivative_ne_zero_of_mem_vars [NatNoZero R]
   exact (mem_vars_iff i p).mp hi hdegree
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If variable `i` occurs in `p`, the univariate view of `p` in `i` has positive degree. -/
 theorem view_size_gt_one_of_mem_vars [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -625,6 +647,7 @@ theorem view_size_gt_one_of_mem_vars [NatNoZero R]
   omega
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If variable `i` occurs in `p`, then `p ^ (k + 1)` has degree at least `k + 1` in `i`. -/
 theorem view_pow_size_lower [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -666,6 +689,8 @@ theorem view_pow_size_lower [NatNoZero R]
       omega
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Over a ring of characteristic zero, a polynomial all of whose powers divide a fixed nonzero
+polynomial is constant, since the degrees of the powers grow without bound. -/
 theorem isConst_of_all_powers_dvd [NatNoZero R]
     {p d : MvPoly n R cmp} (hp : p ≠ 0)
     (hall : ∀ k : Nat, d ^ (k + 1) ∣ p) : IsConst d := by
@@ -719,6 +744,7 @@ theorem isConst_of_all_powers_dvd [NatNoZero R]
       rw [toUnivariate_mul, hproduct] at hviewEq
       omega
 
+/-- The gcd of the zero polynomial and its derivatives is zero. -/
 @[simp] theorem gcdList_derivatives_zero [IsMonomialOrder cmp] :
     gcdList ((0 : MvPoly n R cmp) :: derivatives 0) = 0 := by
   unfold gcdList derivatives
@@ -1180,6 +1206,7 @@ private theorem perfectPolyRoot_pow
     _ = fractionMap p := by rw [termSum_termsList]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A primitive polynomial has executable content `1`. -/
 theorem content_eq_one_of_primitive
     {p : MvPoly n R cmp} (hprimitive : Primitive p) : content p = 1 := by
   have hcommon : ∀ c, c ∈ coefficientList p → content p ∣ c := by
@@ -1198,6 +1225,7 @@ theorem content_eq_one_of_primitive
     _ = 1 := LawfulGcdOps.normalize_unit _ hunit
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A divisor of a primitive polynomial is primitive. -/
 theorem primitive_of_dvd_primitive [IsMonomialOrder cmp]
     {p q : MvPoly n R cmp} (hp : Primitive p) (hqp : q ∣ p) :
     Primitive q := by
@@ -1237,6 +1265,7 @@ private theorem squarefree_of_dvd
   exact hp.2 d (Hex.dvdTrans hdd hqp)
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If `q * r = p` with `p` and `r` normalized and `r` nonzero, then `q` is normalized. -/
 theorem normalized_left_factor [IsMonomialOrder cmp]
     {p q r : MvPoly n R cmp} (hp : polyNormalize p = p)
     (hr : polyNormalize r = r) (hr0 : r ≠ 0)
@@ -1255,6 +1284,7 @@ theorem normalized_left_factor [IsMonomialOrder cmp]
   · exact False.elim (hr0 hzero)
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A primitive, constant, normalized polynomial is `1`. -/
 theorem primitive_const_normalized_eq_one [IsMonomialOrder cmp]
     {p : MvPoly n R cmp} (hp : Primitive p)
     (hconst : IsConst p) (hnormalized : polyNormalize p = p) : p = 1 := by
@@ -1264,6 +1294,8 @@ theorem primitive_const_normalized_eq_one [IsMonomialOrder cmp]
     p = polyNormalize p := hnormalized.symm
     _ = 1 := polyNormalize_unit p hunit
 
+/-- A divisor of a polynomial whose content in variable `i` is `1` also has content `1` in that
+variable. -/
 theorem contentIn_one_of_dvd
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -1285,6 +1317,8 @@ theorem contentIn_one_of_dvd
       (contentIn_normalized i Mono.lex d).symm
     _ = 1 := polyNormalize_unit _ hunit
 
+/-- Dividing two polynomials by their gcd leaves exact quotients that are coprime; this is the step
+Yun's squarefree decomposition iterates. -/
 theorem gcd_quotients [IsMonomialOrder cmp]
     {b d : MvPoly n R cmp} (hb0 : b ≠ 0) :
     let factor := gcd b d
@@ -1337,6 +1371,7 @@ theorem gcd_quotients [IsMonomialOrder cmp]
     grind
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A power of a normalized polynomial is normalized. -/
 theorem polyNormalize_pow [IsMonomialOrder cmp]
     {p : MvPoly n R cmp} (hp : polyNormalize p = p) :
     ∀ k : Nat, polyNormalize (p ^ k) = p ^ k := by
@@ -1351,6 +1386,7 @@ theorem polyNormalize_pow [IsMonomialOrder cmp]
       rw [MvPoly.pow_succ, polyNormalize_mul, ih, hp]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A power of a nonzero polynomial is nonzero. -/
 theorem mv_pow_ne_zero {p : MvPoly n R cmp} (hp : p ≠ 0) :
     ∀ k : Nat, p ^ k ≠ 0 := by
   intro k
@@ -1367,6 +1403,7 @@ theorem mv_pow_ne_zero {p : MvPoly n R cmp} (hp : p ≠ 0) :
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Every power of `1` is `1`. -/
 theorem mv_one_pow :
     ∀ k : Nat, (1 : MvPoly n R cmp) ^ k = 1 := by
   intro k
@@ -1382,6 +1419,7 @@ private theorem primitive_mul_self [IsMonomialOrder cmp]
   rw [content_mul, content_eq_one_of_primitive hprimitive,
     Lean.Grind.Semiring.one_mul]
 
+/-- Gauss's lemma: the product of primitive polynomials is primitive. -/
 theorem primitive_mul [IsMonomialOrder cmp]
     {p q : MvPoly n R cmp} (hp : Primitive p) (hq : Primitive q) :
     Primitive (p * q) := by
@@ -1422,6 +1460,9 @@ private theorem isConst_of_fractionMap_unit
   rw [hpC']
   exact isConst_C _
 
+/-- Over a ring whose fraction field is perfect of prime characteristic, a nonzero divisor of a
+squarefree polynomial whose partial derivatives all vanish is constant: such a divisor would be a
+`p`th power and hence not squarefree. -/
 theorem isConst_of_derivatives_zero_perfect
     [IsMonomialOrder cmp]
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
@@ -1498,6 +1539,9 @@ theorem isConst_of_derivatives_zero_perfect
     _ = 1 ^ prime := by rw [hu]
     _ = 1 := Lean.Grind.Semiring.one_pow prime
 
+/-- For a primitive polynomial, the gcd with all partial derivatives is a unit exactly when the
+polynomial is squarefree, provided divisors with vanishing derivatives are constant; the hypothesis
+isolates the only place where the characteristic matters. -/
 theorem gcdList_unit_iff_squarefree_of_kernel [IsMonomialOrder cmp]
     (q : MvPoly n R cmp) (hprimitive : Primitive q)
     (hkernel : Squarefree q → ∀ g : MvPoly n R cmp, g ∣ q → g ≠ 0 →
@@ -1591,6 +1635,8 @@ theorem gcdList_unit_iff_squarefree_charZero [IsMonomialOrder cmp]
   intro _ g _ _ hderiv
   exact isConst_of_derivatives_zero g hderiv
 
+/-- If `q = r * g` with `g` the gcd of `q` and its derivatives, and `d` divides `r` and all
+derivatives of `r`, then every power of `d` divides `g`. -/
 theorem powers_dvd_derivative_gcd [IsMonomialOrder cmp]
     {q g r d : MvPoly n R cmp}
     (hg : g = gcdList (q :: derivatives q))

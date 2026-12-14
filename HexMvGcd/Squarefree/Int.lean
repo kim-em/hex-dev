@@ -173,6 +173,7 @@ def wordGcdCert? [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
   wordHeuristicLoop f h 4
     (max 3 (2 * max (heuristicCoeffNorm f) (heuristicCoeffNorm h) + 1))
 
+/-- A certificate returned by `wordCertify?` passes `checkGcd`. -/
 theorem wordCertify?_checks [IsMonomialOrder cmp]
     {f h g cofL cofR : MvPoly n Int cmp} {cert : GcdCert n Int cmp}
     (hc : wordCertify? f h g cofL cofR = some cert) : checkGcd f h cert = true := by
@@ -188,6 +189,7 @@ theorem wordCertify?_checks [IsMonomialOrder cmp]
       exact hcheck
     · contradiction
 
+/-- A certificate returned by `wordCandidate?` passes `checkGcd`. -/
 theorem wordCandidate?_checks [IsMonomialOrder cmp]
     {f h g : MvPoly n Int cmp} {cofL? cofR? : Option (MvPoly n Int cmp)}
     {cert : GcdCert n Int cmp}
@@ -207,6 +209,7 @@ theorem wordCandidate?_checks [IsMonomialOrder cmp]
       · exact wordCertify?_checks hc
       · contradiction
 
+/-- A certificate returned by `wordHeuristicLoop` passes `checkGcd`. -/
 theorem wordHeuristicLoop_checks [IsMonomialOrder cmp]
     {f h : MvPoly n Int cmp} {tries base : Nat} {cert : GcdCert n Int cmp}
     (hc : wordHeuristicLoop f h tries base = some cert) : checkGcd f h cert = true := by
@@ -223,6 +226,8 @@ theorem wordHeuristicLoop_checks [IsMonomialOrder cmp]
           exact wordCandidate?_checks hcand
         · exact ih hc
 
+/-- A certificate returned by `wordGcdCert?` passes `checkGcd`, so by uniqueness of the canonical
+gcd over `Int` it names `gcd f h`. -/
 theorem wordGcdCert?_checks [IsMonomialOrder cmp]
     {f h : MvPoly n Int cmp} {cert : GcdCert n Int cmp}
     (hc : wordGcdCert? f h = some cert) : checkGcd f h cert = true :=
@@ -247,6 +252,7 @@ def intGcd [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) : MvPoly n Int cmp :=
             | some cert => cert.gcd
             | none => gcd f h
 
+/-- `intGcd` computes the canonical gcd `gcd`. -/
 theorem intGcd_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
     intGcd f h = gcd f h := by
   unfold intGcd
@@ -291,6 +297,7 @@ private theorem one_ne_zero' [IsMonomialOrder cmp] : (1 : MvPoly n Int cmp) ≠ 
   have := congrArg (coeff Mono.zero) h
   simp at this
 
+/-- `intQuotient` agrees with `quotient`. -/
 theorem intQuotient_eq [IsMonomialOrder cmp] (f g : MvPoly n Int cmp) :
     intQuotient f g = quotient f g := by
   unfold intQuotient
@@ -328,6 +335,7 @@ def intDivExact? [IsMonomialOrder cmp] (f g : MvPoly n Int cmp) :
     Option (MvPoly n Int cmp) :=
   if g == 1 then some f else divExact? f g
 
+/-- `intDivExact?` agrees with `divExact?`. -/
 theorem intDivExact?_eq [IsMonomialOrder cmp] (f g : MvPoly n Int cmp) :
     intDivExact? f g = divExact? f g := by
   unfold intDivExact?
@@ -451,6 +459,7 @@ private theorem quotient_of_eq_mul [IsMonomialOrder cmp] {f g q : MvPoly n Int c
   rw [quotient, (divExact?_eq hg).mpr (hfg.trans (MvPoly.mul_comm g q))]
   rfl
 
+/-- `intGcdCof` returns the canonical gcd together with the exact quotients of both inputs by it. -/
 theorem intGcdCof_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
     intGcdCof f h = (gcd f h, quotient f (gcd f h), quotient h (gcd f h)) := by
   unfold intGcdCof
@@ -525,6 +534,7 @@ def intContentIn {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
   if (List.range view.size).any fun k => polyIsUnit (view.coeff k) then 1
   else contentIn i cmp' p
 
+/-- `intContentIn` agrees with `contentIn`. -/
 theorem intContentIn_eq {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) :
@@ -561,6 +571,7 @@ def intYunLoop [IsMonomialOrder cmp] (i : Fin n) (fuel k : Nat)
         let acc := if polyIsUnit factor then acc else ⟨factor, k⟩ :: acc
         intYunLoop i fuel (k + 1) nextB nextD acc
 
+/-- `intYunLoop` agrees with the generic Yun loop `yunLoop`. -/
 theorem intYunLoop_eq [IsMonomialOrder cmp] (i : Fin n) (fuel k : Nat)
     (b d : MvPoly n Int cmp) (acc : List (SqfFactor n Int cmp)) :
     intYunLoop i fuel k b d acc = yunLoop i fuel k b d acc := by
@@ -601,6 +612,7 @@ def intSqfStep {m : Nat} (lower : SqfOpsAt Int m) : SqfOpsAt Int (m + 1) where
             (fun acc factor => mergeSqfFactor factor acc) mainFactors
           ⟨scalar * coefficientDecomp.content * mainScalar, factors⟩
 
+/-- `intSqfStep` agrees with the generic recursive step `sqfStep`. -/
 theorem intSqfStep_eq {m : Nat} (lower : SqfOpsAt Int m) :
     intSqfStep lower = sqfStep lower := by
   unfold intSqfStep sqfStep
@@ -627,6 +639,7 @@ def intSqfOps : (m : Nat) → SqfOpsAt Int m
   | 0 => sqfBase
   | m + 1 => intSqfStep (intSqfOps m)
 
+/-- `intSqfOps` agrees with the generic arity-indexed decomposition `sqfOps`. -/
 theorem intSqfOps_eq (m : Nat) : intSqfOps m = sqfOps m := by
   induction m with
   | zero => rfl
@@ -636,6 +649,8 @@ theorem intSqfOps_eq (m : Nat) : intSqfOps m = sqfOps m := by
 def intSqfDecomp [IsMonomialOrder cmp] (p : MvPoly n Int cmp) : SqfDecomp n Int cmp :=
   (intSqfOps n).decomp cmp p
 
+/-- `intSqfDecomp` computes the same squarefree decomposition as `sqfDecomp`, which lets integer
+callers use the faster implementation. -/
 theorem intSqfDecomp_eq [IsMonomialOrder cmp] (p : MvPoly n Int cmp) :
     intSqfDecomp p = sqfDecomp p := by
   rw [intSqfDecomp, intSqfOps_eq]

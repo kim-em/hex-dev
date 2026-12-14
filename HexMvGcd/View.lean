@@ -47,6 +47,7 @@ omit [BEq R] [LawfulBEq R] in
     toUnivariate i cmp' (constIn (cmp := cmp) i cmp' c) = DensePoly.C c := by
   exact toUnivariate_ofUnivariate i (DensePoly.C c)
 
+/-- The univariate view of the zero polynomial is the zero dense polynomial. -/
 @[simp] theorem toUnivariate_zero (i : Fin (n + 1)) :
     toUnivariate i cmp' (0 : MvPoly (n + 1) R cmp) = 0 := by
   apply DensePoly.ext_coeff
@@ -55,6 +56,7 @@ omit [BEq R] [LawfulBEq R] in
   intro m
   simp only [toUnivariate_coeff, coeff_zero, DensePoly.coeff_zero]
 
+/-- The univariate view in variable `i` is additive. -/
 theorem toUnivariate_add (i : Fin (n + 1))
     (p q : MvPoly (n + 1) R cmp) :
     toUnivariate i cmp' (p + q) =

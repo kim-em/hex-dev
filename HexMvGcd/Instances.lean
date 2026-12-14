@@ -52,6 +52,8 @@ private theorem int_normalize_eq_natAbs (a : Int) :
       Int.ofNat_natAbs_of_nonneg (Int.le_of_not_gt h)]
     omega
 
+/-- The integer gcd operations (nonnegative gcd, sign normalization, integer division) satisfy the
+gcd-domain laws. -/
 instance instLawfulGcdOpsInt : LawfulGcdOps Int := by
   constructor
   · intro a b
@@ -110,6 +112,8 @@ instance instLawfulGcdOpsInt : LawfulGcdOps Int := by
     rw [decide_eq_true_eq] at ha
     rcases ha with rfl | rfl <;> decide
 
+/-- The extended Euclidean algorithm on integers returns Bézout coefficients for the nonnegative
+gcd. -/
 instance instLawfulBezoutOpsInt : LawfulBezoutOps Int := by
   constructor
   intro a b
@@ -129,6 +133,8 @@ the polynomial instances. -/
 instance instDvdRat : Dvd Rat where
   dvd a b := ∃ c, b = a * c
 
+/-- Bézout coefficients in the field `Rat`: `(0, 0)` for two zeros, and otherwise an inverse of a
+nonzero input, so that `u * a + v * b = 1`. -/
 def ratXgcd (a b : Rat) : Rat × Rat :=
   if a = 0 then
     if b = 0 then (0, 0) else (0, b⁻¹)
@@ -148,6 +154,8 @@ instance instBezoutOpsRat : BezoutOps Rat where
   normUnit := GcdOps.normUnit
   xgcd := ratXgcd
 
+/-- The field gcd operations on `Rat` (gcd `1` unless both inputs vanish) satisfy the gcd-domain
+laws. -/
 instance instLawfulGcdOpsRat : LawfulGcdOps Rat := by
   constructor
   · intro a b
@@ -230,6 +238,7 @@ instance instLawfulGcdOpsRat : LawfulGcdOps Rat := by
     have hne : a ≠ 0 := by simpa only [decide_eq_true_eq] using ha
     rw [ite_eq_right hne, Rat.mul_inv_cancel a hne]
 
+/-- `ratXgcd` returns Bézout coefficients for the normalized field gcd on `Rat`. -/
 instance instLawfulBezoutOpsRat : LawfulBezoutOps Rat := by
   constructor
   intro a b
@@ -258,6 +267,8 @@ namespace ZMod64
 
 variable {p : Nat} [hp : Bounds p] [PrimeModulus p]
 
+/-- Bézout coefficients in a prime field: `(0, 0)` for two zeros, and otherwise an inverse of a
+nonzero input, so that `u * a + v * b = 1`. -/
 def fieldXgcd (a b : @ZMod64 p hp) : @ZMod64 p hp × @ZMod64 p hp :=
   if a = 0 then
     if b = 0 then (0, 0) else (0, b⁻¹)
@@ -286,6 +297,7 @@ instance instBezoutOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
   normUnit := GcdOps.normUnit
   xgcd := ZMod64.fieldXgcd
 
+/-- The field gcd operations on `ZMod64 p` for prime `p` satisfy the gcd-domain laws. -/
 instance instLawfulGcdOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulGcdOps (@ZMod64 p hp) _ _ _ _ instDvdZMod64 instGcdOpsZMod64 := by
@@ -419,6 +431,7 @@ instance instLawfulGcdOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p]
     change a * ZMod64.inv a = 1
     exact ZMod64.mul_inv_eq_one_of_ne_zero hne
 
+/-- `fieldXgcd` returns Bézout coefficients for the normalized field gcd on `ZMod64 p`. -/
 instance instLawfulBezoutOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulBezoutOps (@ZMod64 p hp) _ _ _ _ instDvdZMod64 instBezoutOpsZMod64
@@ -703,6 +716,7 @@ instance instBezoutOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
   normUnit := GcdOps.normUnit
   xgcd := FpPoly.normalizedXgcd
 
+/-- The monic Euclidean gcd operations on `FpPoly p` for prime `p` satisfy the gcd-domain laws. -/
 instance instLawfulGcdOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulGcdOps (@FpPoly p hp) instCommRingFpPoly _ _ _ _ instGcdOpsFpPoly := by
@@ -750,6 +764,8 @@ instance instLawfulGcdOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p]
     rw [decide_eq_true_eq] at ha
     exact FpPoly.canonical_eq_one_of_size_one ha
 
+/-- The normalized extended Euclidean algorithm on `FpPoly p` returns Bézout coefficients for the
+monic gcd. -/
 instance instLawfulBezoutOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] :
     @LawfulBezoutOps (@FpPoly p hp) instCommRingFpPoly _ _ _ _ instBezoutOpsFpPoly

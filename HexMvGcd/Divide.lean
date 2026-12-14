@@ -57,11 +57,14 @@ def leadRel (a b : MvPoly n R cmp) : Prop :=
   Option.lt (fun x y => cmp x y = .lt) a.leadingMono b.leadingMono
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- `leadRel` is well-founded because the monomial order is; this justifies termination of the
+division loops, which strictly lower the leading monomial of the running dividend. -/
 theorem leadRel_wf :
     WellFounded (leadRel (n := n) (R := R) (cmp := cmp)) := by
   apply InvImage.wf (fun p : MvPoly n R cmp => p.leadingMono)
   exact Option.wellFounded_lt IsMonomialOrder.wf
 
+/-- Well-founded recursion on polynomials by leading monomial, used to define the division loops. -/
 local instance instDivideWf : WellFoundedRelation (MvPoly n R cmp) where
   rel := leadRel
   wf := leadRel_wf

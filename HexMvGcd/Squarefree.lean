@@ -1277,6 +1277,8 @@ theorem sqfPrimitiveSplit_primitive [IsMonomialOrder cmp]
 /-- Arity-indexed decomposition operation.  Packaging the recursive call
 makes the coefficient-content descent structurally decreasing in the arity. -/
 structure SqfOpsAt (R : Type u) [Zero R] (n : Nat) : Type (u + 1) where
+  /-- Computes the squarefree decomposition of a polynomial at this arity under any monomial
+  order. -/
   decomp : (cmp : Mono n → Mono n → Ordering) →
     [IsMonomialOrder cmp] → MvPoly n R cmp → SqfDecomp n R cmp
 
@@ -1625,6 +1627,9 @@ def isSquarefree [IsMonomialOrder cmp]
   let q := primPart p
   polyIsUnit (gcdList (q :: derivatives q))
 
+/-- `isSquarefree` decides `Squarefree`: the primitive part is coprime to all
+of its partial derivatives exactly when the polynomial is nonzero and every
+repeated divisor is constant. -/
 theorem isSquarefree_iff [IsMonomialOrder cmp]
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R] [PerfectFrac R]
     (p : MvPoly n R cmp) :
@@ -1682,6 +1687,7 @@ theorem isSquarefree_iff [IsMonomialOrder cmp]
           isConst_of_derivatives_zero_perfect hprime hchar hroot
             hsq hgq hg0 hderiv), squarefree_primPart p]
 
+/-- The radical of a nonzero polynomial is squarefree. -/
 theorem radical_squarefree [IsMonomialOrder cmp] [NatNoZero R]
     (p : MvPoly n R cmp) (hp : p ≠ 0) : Squarefree (radical p) := by
   let q := polyNormalize (primPart p)
@@ -1753,6 +1759,7 @@ theorem radical_dvd [IsMonomialOrder cmp] [NatNoZero R]
           mul_comm (gcdList _) (quotient ..), hquot]
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- The radical of the zero polynomial is zero. -/
 @[simp] theorem radical_zero [IsMonomialOrder cmp] [NatNoZero R] :
     radical (0 : MvPoly n R cmp) = 0 := by
   simp [radical]
@@ -1773,6 +1780,7 @@ theorem sqfDecomp_squarefree [IsMonomialOrder cmp] [NatNoZero R]
   simpa [sqfDecomp] using
     (properties_sqfOps (R := R) n cmp p).squarefree
 
+/-- Every factor of the squarefree decomposition is primitive. -/
 theorem sqfDecomp_primitive [IsMonomialOrder cmp] [NatNoZero R]
     (p : MvPoly n R cmp) :
     ∀ f ∈ (sqfDecomp p).factors, content f.factor = 1 := by
@@ -1780,6 +1788,7 @@ theorem sqfDecomp_primitive [IsMonomialOrder cmp] [NatNoZero R]
   apply content_eq_one_of_primitive
   exact (properties_sqfOps (R := R) n cmp p).primitive factor hfactor
 
+/-- Factors of the squarefree decomposition with different multiplicities are coprime. -/
 theorem sqfDecomp_coprime [IsMonomialOrder cmp] [NatNoZero R]
     (p : MvPoly n R cmp) :
     ∀ f ∈ (sqfDecomp p).factors, ∀ g ∈ (sqfDecomp p).factors,
@@ -1796,6 +1805,7 @@ theorem sqfDecomp_coprime [IsMonomialOrder cmp] [NatNoZero R]
   exact hcoprime
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- Every multiplicity in the squarefree decomposition is positive. -/
 theorem sqfDecomp_multiplicity_pos [IsMonomialOrder cmp]
     [NatNoZero R] (p : MvPoly n R cmp) :
     ∀ f ∈ (sqfDecomp p).factors, 0 < f.multiplicity := by
@@ -1803,6 +1813,8 @@ theorem sqfDecomp_multiplicity_pos [IsMonomialOrder cmp]
     positive_sqfOps (R := R) n cmp p
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- The factors of the squarefree decomposition are listed in strictly increasing order of
+multiplicity, so multiplicities are distinct. -/
 theorem sqfDecomp_multiplicity_sorted [IsMonomialOrder cmp]
     [NatNoZero R] (p : MvPoly n R cmp) :
     List.Pairwise (fun f g => f.multiplicity < g.multiplicity)
@@ -1810,6 +1822,7 @@ theorem sqfDecomp_multiplicity_sorted [IsMonomialOrder cmp]
   simpa [sqfDecomp, SortedMultiplicities] using
     sorted_sqfOps (R := R) n cmp p
 
+/-- Every factor of the squarefree decomposition is nonconstant. -/
 theorem sqfDecomp_nonconstant [IsMonomialOrder cmp]
     [NatNoZero R] (p : MvPoly n R cmp) :
     ∀ f ∈ (sqfDecomp p).factors, ¬ IsConst f.factor := by

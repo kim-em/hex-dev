@@ -33,6 +33,8 @@ def denseMapCoeffs {S : Type u} {T : Type v}
     (f : S → T) (p : DensePoly S) : DensePoly T :=
   DensePoly.ofCoeffs <| Array.ofFn (n := p.size) fun k => f (p.coeff k)
 
+/-- Coefficients of `denseMapCoeffs f p` are the images of the coefficients of `p`, provided `f 0 =
+0`. -/
 @[simp] theorem coeff_denseMapCoeffs {S : Type u} {T : Type v}
     [Zero S] [DecidableEq S] [Zero T] [DecidableEq T] [BEq T] [LawfulBEq T]
     (f : S → T) (hzero : f 0 = 0) (p : DensePoly S) (k : Nat) :
@@ -45,6 +47,7 @@ def denseMapCoeffs {S : Type u} {T : Type v}
       DensePoly.coeff_eq_zero_of_size_le p (Nat.le_of_not_gt hk)]
     exact hzero.symm
 
+/-- Mapping coefficients by a ring homomorphism commutes with dense polynomial multiplication. -/
 theorem denseMapCoeffs_mul {S : Type u} {T : Type v}
     [Lean.Grind.CommRing S] [DecidableEq S]
     [Lean.Grind.CommRing T] [DecidableEq T] [BEq T] [LawfulBEq T]
@@ -81,6 +84,7 @@ theorem denseMapCoeffs_mul {S : Type u} {T : Type v}
             coeff_denseMapCoeffs f hzero]
   simpa [hzero] using hfold (List.range (k + 1)) 0
 
+/-- Mapping coefficients by a zero-preserving function sends the zero polynomial to zero. -/
 @[simp] theorem denseMapCoeffs_zero {S : Type u} {T : Type v}
     [Lean.Grind.CommRing S] [DecidableEq S]
     [Lean.Grind.CommRing T] [DecidableEq T] [BEq T] [LawfulBEq T]
@@ -91,6 +95,7 @@ theorem denseMapCoeffs_mul {S : Type u} {T : Type v}
   rw [coeff_denseMapCoeffs f hzero, DensePoly.coeff_zero,
     DensePoly.coeff_zero, hzero]
 
+/-- Mapping coefficients by an additive zero-preserving function commutes with addition. -/
 theorem denseMapCoeffs_add {S : Type u} {T : Type v}
     [Lean.Grind.CommRing S] [DecidableEq S]
     [Lean.Grind.CommRing T] [DecidableEq T] [BEq T] [LawfulBEq T]
@@ -120,6 +125,7 @@ def evalAt {S : Type u}
           (toUnivariate 0 Mono.lex p))
         (x 0)
 
+/-- Evaluating the zero polynomial gives zero. -/
 @[simp] theorem evalAt_zero {n : Nat} {S : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -131,6 +137,7 @@ def evalAt {S : Type u}
       simp only [evalAt, toUnivariate_zero,
         denseMapCoeffs_zero _ (ih (fun j => x j.succ)), DensePoly.eval_zero]
 
+/-- Evaluation at a point is additive. -/
 theorem evalAt_add {n : Nat} {S : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -146,6 +153,8 @@ theorem evalAt_add {n : Nat} {S : Type u}
           (ih (fun j => x j.succ)),
         DensePoly.eval_add_semiring]
 
+/-- Evaluation at a point is multiplicative; with `evalAt_add` this makes `evalAt` a ring
+homomorphism, which is what the modular coprimality checker relies on. -/
 theorem evalAt_mul {n : Nat} {S : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -180,6 +189,7 @@ def imageAt {n : Nat} {R : Type u}
   denseMapCoeffs
     (fun c => evalAt n cmp' a (MvPoly.mapCoeffs φ.toField c)) q
 
+/-- The modular evaluation image of the zero polynomial is zero. -/
 @[simp] theorem imageAt_zero {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -197,6 +207,7 @@ def imageAt {n : Nat} {R : Type u}
   apply denseMapCoeffs_zero
   rw [mapCoeffs_zero φ.map_zero, evalAt_zero]
 
+/-- The modular evaluation image is additive. -/
 theorem imageAt_add {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -217,6 +228,8 @@ theorem imageAt_add {n : Nat} {R : Type u}
   · intro x y
     rw [mapCoeffs_add φ.map_zero φ.map_add, evalAt_add]
 
+/-- The modular evaluation image is multiplicative, so a Bézout identity for the images is the image
+of a polynomial identity. -/
 theorem imageAt_mul {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -239,6 +252,8 @@ theorem imageAt_mul {n : Nat} {R : Type u}
   · intro x y
     rw [mapCoeffs_mul φ.map_zero φ.map_add φ.map_mul, evalAt_mul]
 
+/-- Reduction and evaluation can only lower the length of the univariate view, so the image degree
+is at most the original degree in variable `i`. -/
 theorem imageAt_size_le {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -449,13 +464,18 @@ always move to the already-built lower-arity package, while content folds are
 ordinary structural recursion on their two lists. -/
 structure Cert.CheckOpsAt (R : Type u) [Lean.Grind.CommRing R]
     (E : Cert.Leaves.{v}) (n : Nat) : Type (max (u + 1) (v + 1)) where
+  /-- Replays a coprimality certificate for two polynomials at this arity. -/
   coprime : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
     MvPoly n R cmp → MvPoly n R cmp → Cert.Coprime R E n cmp → Bool
+  /-- Replays a gcd certificate for two polynomials at this arity. -/
   gcd : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
     MvPoly n R cmp → MvPoly n R cmp → Cert.Gcd R E n cmp → Bool
+  /-- Replays a content certificate for a list of polynomials at this arity. -/
   content : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
     List (MvPoly n R cmp) → Cert.Content R E n cmp → Bool
 
+/-- Replays a gcd certificate: the claimed gcd times each cofactor must reproduce the inputs, the
+gcd must be normalized, and the cofactors must pass the supplied coprimality checker. -/
 @[reducible] def checkGcdUsing {n : Nat} {R : Type u} {E : Cert.Leaves.{v}}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -469,10 +489,10 @@ structure Cert.CheckOpsAt (R : Type u) [Lean.Grind.CommRing R]
     (polyNormalize cert.gcd == cert.gcd) &&
     coprime cert.cofL cert.cofR cert.coprime
 
-/-! `checkContentSteps` exposes the accumulator used by content replay.  The
-public checker fixes that accumulator to zero; keeping the general recursion
-named lets producer proofs state the natural induction invariant. -/
-
+/-- Content replay with an explicit running gcd `acc`: each step must certify
+the gcd of `acc` and the next coefficient, and the final accumulator must equal
+`value`. The public checker fixes the accumulator to zero; keeping the general
+recursion named lets producer proofs state the natural induction invariant. -/
 @[reducible] def checkContentSteps {n : Nat} {R : Type u} {E : Cert.Leaves.{v}}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -486,6 +506,7 @@ named lets producer proofs state the natural induction invariant. -/
       gcd acc q step && checkContentSteps gcd value step.gcd qs steps
   | _, _ => false
 
+/-- Replays a content certificate for `coeffs`, starting the running gcd at zero. -/
 @[reducible] def checkContentUsing {n : Nat} {R : Type u} {E : Cert.Leaves.{v}}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -495,6 +516,8 @@ named lets producer proofs state the natural induction invariant. -/
     (coeffs : List (MvPoly n R cmp)) (cert : Cert.Content R E n cmp) : Bool :=
   checkContentSteps gcd cert.value 0 coeffs cert.steps
 
+/-- Coprimality replay at arity zero: a unit input, a scalar or polynomial Bézout identity, or a
+leaf certificate. -/
 @[reducible] def Cert.baseCheck {S : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing S] [DecidableEq S] [BEq S] [LawfulBEq S]
     [Dvd S] [GcdOps S]
@@ -508,6 +531,10 @@ named lets producer proofs state the natural induction invariant. -/
   | .bezout u v => u * f + v * h == 1
   | .leaf data => checkLeaf f h data
 
+/-- Coprimality replay at arity `n + 1`. Besides units, Bézout identities and leaves, a `split`
+certificate checks a Bézout identity between degree-preserving modular evaluation images and
+recursively checks that the contents in variable `i` are coprime; a `splitBezout` certificate checks
+a Bézout identity up to a nonzero constant in variable `i`, with the same content recursion. -/
 @[reducible] def Cert.succCheck {n : Nat} {S : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing S] [DecidableEq S] [BEq S] [LawfulBEq S]
     [Dvd S] [GcdOps S]
@@ -588,6 +615,7 @@ separate contract for that callback; the public checkers fix it to `checkRatLeaf
 abbrev CheckOpsAt (R : Type u) [Lean.Grind.CommRing R] (n : Nat) :=
   Cert.CheckOpsAt R (RatLeaf R) n
 
+/-- Coprimality replay at arity zero with canonical rational leaves. -/
 @[reducible] def baseCheckCoprime {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R]
@@ -595,6 +623,7 @@ abbrev CheckOpsAt (R : Type u) [Lean.Grind.CommRing R] (n : Nat) :=
     (f h : MvPoly 0 R cmp) (cert : CoprimeCert 0 R cmp) : Bool :=
   Cert.baseCheck checkRatLeaf f h cert
 
+/-- Coprimality replay at arity `n + 1` with canonical rational leaves. -/
 @[reducible] def succCheckCoprime {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] (lower : CheckOpsAt R n)
@@ -602,6 +631,8 @@ abbrev CheckOpsAt (R : Type u) [Lean.Grind.CommRing R] (n : Nat) :=
     (f h : MvPoly (n + 1) R cmp) (cert : CoprimeCert (n + 1) R cmp) : Bool :=
   Cert.succCheck lower checkRatLeaf f h cert
 
+/-- The public replay operations at every arity, built by recursion on arity with canonical rational
+leaves. -/
 @[reducible] def checkOps {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] : (n : Nat) → CheckOpsAt R n
@@ -815,13 +846,18 @@ structure Cert.SoundOpsAt (R : Type u) [Lean.Grind.CommRing R]
     [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R]
     (E : Cert.Leaves.{v}) (n : Nat) (ops : Cert.CheckOpsAt R E n) :
     Prop where
+  /-- An accepted coprimality certificate proves that the inputs have only unit common divisors. -/
   coprime : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
     ∀ {f h : MvPoly n R cmp} {cert : Cert.Coprime R E n cmp},
       ops.coprime cmp f h cert = true → CoprimeCofactors f h
+  /-- An accepted gcd certificate proves that the claimed gcd is a normalized greatest common
+  divisor with the stated cofactors. -/
   gcd : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
     ∀ {f h : MvPoly n R cmp} {cert : Cert.Gcd R E n cmp},
       ops.gcd cmp f h cert = true →
         IsGcdCertResult f h cert.gcd cert.cofL cert.cofR
+  /-- An accepted content certificate proves that its value is a greatest common divisor of all the
+  listed polynomials. -/
   content : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
     ∀ {coeffs : List (MvPoly n R cmp)} {cert : Cert.Content R E n cmp},
       ops.content cmp coeffs cert = true →

@@ -264,13 +264,17 @@ theorem content_mul_primPart [LawfulGcdOps R] (p : MvPoly n R cmp) :
       Lean.Grind.CommSemiring.mul_comm]
 
 omit [Dvd R] in
+/-- The zero polynomial has content `0`. -/
 @[simp] theorem content_zero : content (0 : MvPoly n R cmp) = 0 := by
   rfl
 
 omit [Dvd R] in
+/-- The primitive part of the zero polynomial is `0`. -/
 @[simp] theorem primPart_zero : primPart (0 : MvPoly n R cmp) = 0 := by
   simp [primPart, content]
 
+/-- The primitive part of a nonzero polynomial has content `1`; this is what makes `primPart` a
+primitive representative of `p`. -/
 theorem content_primPart [LawfulGcdOps R] {p : MvPoly n R cmp} (hp : p ≠ 0) :
     content (primPart p) = 1 := by
   let c := content p
@@ -441,6 +445,8 @@ theorem content_C [LawfulGcdOps R] (a : R) :
   · rw [ite_eq_right ha]
     rfl
 
+/-- Gauss's lemma for scalar content: the content of a product is the product of the contents, so
+multiplying primitive polynomials stays primitive. -/
 theorem content_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
     content (p * q) = content p * content q := by
   induction n with
@@ -524,6 +530,8 @@ theorem content_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
       rw [LawfulGcdOps.normalize_mul, hpNorm, hqNorm] at hcanon
       exact hcanon
 
+/-- Primitive part is multiplicative, a consequence of Gauss's lemma `content_mul`; it lets gcd
+computations split off content and work with primitive parts. -/
 theorem primPart_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
     primPart (p * q) = primPart p * primPart q := by
   by_cases hp : p = 0

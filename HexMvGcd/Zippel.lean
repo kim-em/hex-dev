@@ -307,8 +307,13 @@ def zippelCoeffs {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 
 /-- CRT state over one support. -/
 structure ZippelCrt (n : Nat) where
+  /-- The monomial support of each coefficient in the main variable, shared by every prime folded in
+  so far. -/
   support : Array (Array (Mono n))
+  /-- The running CRT accumulator for each coefficient of each support monomial. -/
   coeffs : Array (Array Modular.Crt)
+  /-- The symmetric CRT values before the most recent prime was folded in, used to detect that the
+  lift has stabilized. -/
   previous : Option (Array (Array Int))
 
 /-- Interpolate at one prime, reusing `support?` when it is given and

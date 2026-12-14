@@ -18,12 +18,22 @@ namespace Hex.MvPoly
 
 universe u
 
+/-- Tuning parameters for the speculative gcd routes. They affect only which candidates are proposed
+and how much work is spent; every result is still accepted only after certificate replay. -/
 structure GcdConfig where
+  /-- The pseudorandom state from which evaluation points and primes are drawn. -/
   rand : Rand
+  /-- The total projected bit size of evaluations the heuristic gcd (GCDHEU) route may spend before
+  declining. -/
   heuristicBitBudget : Nat
+  /-- The maximum number of primes tried by Brown's modular gcd. -/
   brownPrimeFuel : Nat
+  /-- The maximum number of evaluation points tried per interpolation layer of Brown's modular
+  gcd. -/
   brownPointFuel : Nat
 
+/-- The default configuration: a fixed seed, a GCDHEU budget of `2 ^ 20` projected bits, 64 primes
+and 4096 points for Brown's modular gcd. -/
 def GcdConfig.default : GcdConfig where
   rand := Rand.ofSeed 0
   heuristicBitBudget := 1048576
@@ -53,17 +63,22 @@ def samplePoints {p : Nat} [ZMod64.Bounds p] (sampleFuel : Nat) :
       let (rest, rand'') ← samplePoints sampleFuel n rand'
       .ok (Fin.cases (ZMod64.ofNat p value) rest, rand'')
 
+/-- A checked gcd certificate together with the advanced pseudorandom state. -/
 structure GcdRun (n : Nat) (R : Type u) [Lean.Grind.CommRing R]
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The gcd certificate, which passes `checkGcd` for the inputs. -/
   cert : GcdCert n R cmp
+  /-- The pseudorandom state after the computation. -/
   rand : Rand
 
 /-- Untrusted fast-backend output. -/
 structure GcdProposal (n : Nat) (R : Type u) [Lean.Grind.CommRing R]
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The proposed gcd certificate, if the backend found one; it is not yet checked. -/
   cert? : Option (GcdCert n R cmp)
+  /-- The pseudorandom state after the backend ran. -/
   rand : Rand
 
 /-- Coefficient-specific routes after the public dispatcher has removed the
@@ -71,6 +86,8 @@ mandatory route-0 factor.  Implementations must treat their two polynomial
 arguments as the already-reduced problem and must not repeat structural
 reduction. -/
 class GcdProducer (R : Type u) [Lean.Grind.CommRing R] where
+  /-- Proposes an unchecked gcd certificate for two structurally reduced polynomials, returning the
+  advanced pseudorandom state. -/
   propose : {n : Nat} → (cmp : Mono n → Mono n → Ordering) →
     [IsMonomialOrder cmp] → GcdConfig →
     MvPoly n R cmp → MvPoly n R cmp → GcdProposal n R cmp
@@ -106,8 +123,12 @@ route, together with the two exact reduced inputs. -/
 structure StructuralReduction (n : Nat) (R : Type u) [Zero R]
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The common factor: the gcd of the two monomial contents times the gcd of the two scalar
+  contents. -/
   factor : MvPoly n R cmp
+  /-- The left input divided exactly by `factor`. -/
   left : MvPoly n R cmp
+  /-- The right input divided exactly by `factor`. -/
   right : MvPoly n R cmp
 
 /-- Route 0's linear common-monomial and scalar-content reduction.  Exact
@@ -283,6 +304,8 @@ def remainderCert? {n : Nat} {R : Type u}
     | none => tryLeft f h
   else tryLeft f h
 where
+  /-- Offers the remainder of `f` modulo `h` as a candidate, or `h` itself when the division is
+  exact, declining when the division makes no progress. -/
   tryLeft (f h : MvPoly n R cmp) : Option (GcdCert n R cmp) :=
     let left := (divMod f h).2
     if left == f then none
@@ -329,6 +352,8 @@ abandons the attempt; with `exact = true` that step falls back to the
 deterministic PRS certificate. -/
 structure CoprimeOpsAt (R : Type u) [Lean.Grind.CommRing R]
     (n : Nat) where
+  /-- Attempts a modular coprimality certificate at one prime with sampled evaluation points,
+  reporting why when it fails. -/
   tryAt : (cmp : Mono n → Mono n → Ordering) →
     [IsMonomialOrder cmp] → (P : ZMod64.Prime) →
     @CoeffHom R P.m _ _ _ _ P.bounds → (exact : Bool) → Rand →

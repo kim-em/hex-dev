@@ -91,6 +91,8 @@ theorem gcdCert_checks [IsMonomialOrder cmp]
     (f h : MvPoly n R cmp) : checkGcd f h (gcdCert f h) = true := by
   exact gcdCertWith_checksCore GcdConfig.default f h
 
+/-- The certificate produced by `gcdCertWith` under any configuration passes `checkGcd`: speculative
+routes are always guarded by replay, with the PRS certificate as the fallback. -/
 theorem gcdCertWith_checks [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -133,6 +135,8 @@ def primPartIn {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     MvPoly (n + 1) R cmp :=
   quotient p (constIn i cmp' (contentIn i cmp' p))
 
+/-- The content certificate in variable `i` passes `checkContent` for the coefficients of the
+univariate view. -/
 theorem contentInCert_checks
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -148,6 +152,8 @@ theorem contentInCert_checks
   intro f h
   exact gcdCert_checks f h
 
+/-- The content in variable `i` divides every coefficient of the univariate view in that
+variable. -/
 theorem contentIn_dvd_coeff
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -198,6 +204,7 @@ theorem dvd_contentIn
   rcases List.mem_map.mp hq with ⟨k, _, rfl⟩
   exact hd k
 
+/-- The content of the zero polynomial in any variable is zero. -/
 @[simp] theorem contentIn_zero
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -261,6 +268,7 @@ theorem contentIn_mul_primPartIn
     rw [MvPoly.mul_comm]
     exact quotient_mul_of_dvd hc hd
 
+/-- The primitive part of the zero polynomial in any variable is zero. -/
 @[simp] theorem primPartIn_zero
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -274,6 +282,7 @@ theorem contentIn_mul_primPartIn
   rw [contentIn_zero, constIn_zero]
   simp [divExact?]
 
+/-- The primitive part in variable `i` of a nonzero polynomial has content `1` in that variable. -/
 theorem primPartIn_content
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -327,6 +336,7 @@ theorem primPartIn_content
     _ = polyNormalize d := hnorm.symm
     _ = 1 := polyNormalize_unit d hisUnit
 
+/-- Gauss's lemma in variable `i`: the content of a product is the product of the contents. -/
 theorem contentIn_mul
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -381,6 +391,8 @@ theorem contentIn_mul
   rw [polyNormalize_mul, contentIn_normalized, contentIn_normalized] at hcanon
   exact hcanon
 
+/-- The primitive part in variable `i` is multiplicative, a consequence of Gauss's lemma
+`contentIn_mul`. -/
 theorem primPartIn_mul
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
@@ -458,6 +470,8 @@ def cofactors [IsMonomialOrder cmp]
   let cert := gcdCert f h
   (cert.cofL, cert.cofR)
 
+/-- The normalized gcd computed under an explicit configuration, together with the advanced
+pseudorandom state. -/
 def gcdWith [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
@@ -466,6 +480,7 @@ def gcdWith [IsMonomialOrder cmp]
   let run := gcdCertWith cfg f h
   (run.cert.gcd, run.rand)
 
+/-- Decides whether two polynomials are coprime, i.e. whether their gcd is a unit. -/
 def isCoprime [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
@@ -473,6 +488,8 @@ def isCoprime [IsMonomialOrder cmp]
     (f h : MvPoly n R cmp) : Bool :=
   polyIsUnit (gcd f h)
 
+/-- The normalized gcd of a list of polynomials, folding `gcd` from zero; the gcd of the empty list
+is `0`. -/
 def gcdList [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
@@ -480,6 +497,8 @@ def gcdList [IsMonomialOrder cmp]
     (ps : List (MvPoly n R cmp)) : MvPoly n R cmp :=
   ps.foldl gcd 0
 
+/-- The normalized least common multiple, computed as `gcd * cofL * cofR` from the gcd
+certificate. -/
 def lcm [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]
@@ -539,6 +558,7 @@ theorem dvd_gcd [IsMonomialOrder cmp]
     (f h d : MvPoly n R cmp) (hf : d ∣ f) (hh : d ∣ h) : d ∣ gcd f h := by
   exact (checkedResult f h).greatest d hf hh
 
+/-- The gcd is its own canonical associate. -/
 theorem gcd_normalized [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -546,6 +566,7 @@ theorem gcd_normalized [IsMonomialOrder cmp]
     (f h : MvPoly n R cmp) : polyNormalize (gcd f h) = gcd f h := by
   exact (checkedResult f h).2.2.1
 
+/-- The gcd of two zero polynomials is zero. -/
 @[simp] theorem gcd_zero_zero [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -557,6 +578,7 @@ theorem gcd_normalized [IsMonomialOrder cmp]
   rcases dvd_gcd 0 0 0 hzero hzero with ⟨q, hq⟩
   exact hq.trans (MvPoly.mul_zero q)
 
+/-- The gcd of `f` and `0` is the normalization of `f`. -/
 @[simp] theorem gcd_zero_right [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -593,6 +615,7 @@ theorem gcd_normalized [IsMonomialOrder cmp]
       _ = g * 1 := by rw [gcd_normalized, polyNormalize_unit a haunit]
       _ = g := MvPoly.mul_one g
 
+/-- The gcd of `0` and `f` is the normalization of `f`. -/
 @[simp] theorem gcd_zero_left [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -629,6 +652,7 @@ theorem gcd_normalized [IsMonomialOrder cmp]
       _ = g * 1 := by rw [gcd_normalized, polyNormalize_unit b hbunit]
       _ = g := MvPoly.mul_one g
 
+/-- If the left input is a unit, the gcd is `1`. -/
 theorem gcd_eq_one_of_left_unit [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -648,6 +672,7 @@ theorem gcd_eq_one_of_left_unit [IsMonomialOrder cmp]
     gcd f h = polyNormalize (gcd f h) := (gcd_normalized f h).symm
     _ = 1 := polyNormalize_unit _ hunit
 
+/-- If the right input is a unit, the gcd is `1`. -/
 theorem gcd_eq_one_of_right_unit [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -667,6 +692,7 @@ theorem gcd_eq_one_of_right_unit [IsMonomialOrder cmp]
     gcd f h = polyNormalize (gcd f h) := (gcd_normalized f h).symm
     _ = 1 := polyNormalize_unit _ hunit
 
+/-- The gcd times the left cofactor recovers the left input. -/
 theorem gcd_mul_cofactor_left [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -675,6 +701,7 @@ theorem gcd_mul_cofactor_left [IsMonomialOrder cmp]
     gcd f h * (cofactors f h).1 = f := by
   exact (checkedResult f h).1.symm
 
+/-- The gcd times the right cofactor recovers the right input. -/
 theorem gcd_mul_cofactor_right [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -683,6 +710,7 @@ theorem gcd_mul_cofactor_right [IsMonomialOrder cmp]
     gcd f h * (cofactors f h).2 = h := by
   exact (checkedResult f h).2.1.symm
 
+/-- Both inputs factor as the gcd times their cofactors. -/
 theorem cofactors_spec [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -692,6 +720,7 @@ theorem cofactors_spec [IsMonomialOrder cmp]
       h = gcd f h * (cofactors f h).2 := by
   exact ⟨(checkedResult f h).1, (checkedResult f h).2.1⟩
 
+/-- The two cofactors are coprime: every common divisor is a unit. -/
 theorem cofactors_coprime [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -703,6 +732,7 @@ theorem cofactors_coprime [IsMonomialOrder cmp]
   apply (polyIsUnit_iff d).mpr
   exact (checkedResult f h).2.2.2 d hdL hdR
 
+/-- `isCoprime` decides that every common divisor of the inputs is a unit. -/
 theorem isCoprime_iff [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -727,12 +757,14 @@ theorem isCoprime_iff [IsMonomialOrder cmp]
     exact (polyIsUnit_iff (gcd f h)).mp
       (hcop (gcd f h) (gcd_dvd_left f h) (gcd_dvd_right f h))
 
+/-- The gcd of the empty list is zero. -/
 @[simp] theorem gcdList_nil [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] :
     gcdList ([] : List (MvPoly n R cmp)) = 0 := rfl
 
+/-- The gcd of a list divides each of its members. -/
 theorem gcdList_dvd [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -770,6 +802,7 @@ theorem gcdList_dvd [IsMonomialOrder cmp]
         · exact ih (acc := gcd acc a) hq
   exact foldDvdMem ps 0 p hp
 
+/-- Every common divisor of a list divides its gcd. -/
 theorem dvd_gcdList [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -792,6 +825,7 @@ theorem dvd_gcdList [IsMonomialOrder cmp]
     exact (MvPoly.zero_mul d).symm
   · exact hd
 
+/-- The lcm of `0` and `f` is zero. -/
 @[simp] theorem lcm_zero_left [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -802,6 +836,7 @@ theorem dvd_gcdList [IsMonomialOrder cmp]
   rw [← (checkedResult 0 f).1]
   rw [MvPoly.zero_mul, polyNormalize_zero]
 
+/-- The lcm of `f` and `0` is zero. -/
 @[simp] theorem lcm_zero_right [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -824,6 +859,7 @@ theorem dvd_gcdList [IsMonomialOrder cmp]
   rw [hswap, ← (checkedResult f 0).2.1]
   rw [MvPoly.zero_mul, polyNormalize_zero]
 
+/-- The left input divides the lcm. -/
 theorem dvd_lcm_left [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -846,6 +882,7 @@ theorem dvd_lcm_left [IsMonomialOrder cmp]
       congrArg (fun p => ((cofactors f h).2 * polyNormUnit raw) * p)
         (checkedResult f h).1.symm
 
+/-- The right input divides the lcm. -/
 theorem dvd_lcm_right [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -880,6 +917,7 @@ theorem dvd_lcm_right [IsMonomialOrder cmp]
       congrArg (fun p => ((cofactors f h).1 * polyNormUnit raw) * p)
         (checkedResult f h).2.1.symm
 
+/-- The lcm divides every common multiple, so it is a least common multiple. -/
 theorem lcm_dvd [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -952,6 +990,7 @@ theorem lcm_dvd [IsMonomialOrder cmp]
       m = z * raw := hzm
       _ = (z * v) * (raw * polyNormUnit raw) := by grind
 
+/-- The lcm is its own canonical associate. -/
 theorem lcm_normalized [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -980,6 +1019,8 @@ private theorem reorder_dvd
     reorder cmp' q = reorder cmp' (a * p) := congrArg (reorder cmp') ha
     _ = reorder cmp' a * reorder cmp' p := reorder_mul a p
 
+/-- Changing the monomial order changes the gcd only by a unit scalar, so gcds are independent of
+the chosen order up to associates. -/
 theorem gcd_reorder
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] [IsMonomialOrder cmp']
@@ -1042,6 +1083,8 @@ def ofZPoly {cmp : Mono 1 → Mono 1 → Ordering}
   ofUnivariate (cmp := cmp) i Mono.lex <|
     DensePoly.ofList <| (List.range f.size).map fun k => C (f.coeff k)
 
+/-- The multivariate `GcdOps` instance satisfies the gcd-domain laws, so multivariate polynomials
+can themselves be coefficients of a gcd computation. -/
 instance instLawfulGcdOpsMvPoly [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]

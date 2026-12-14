@@ -157,6 +157,9 @@ private theorem normalize_mul_sign (f h : ZPoly) :
           rw [ite_eq_right (by omega), ite_eq_right hfNeg,
             ite_eq_right hhNeg]
 
+/-- The `GcdOps` operations on `ZPoly` satisfy the gcd-domain laws, so integer univariate
+polynomials can serve as coefficients for the multivariate gcd algorithms and their certificate
+checkers. -/
 instance instLawfulGcdOpsZPoly : LawfulGcdOps ZPoly := by
   refine {
     dvd_iff := ?_

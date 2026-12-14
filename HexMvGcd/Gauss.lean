@@ -225,6 +225,8 @@ theorem coprimeCancelOfGcdDomain : CoprimeCancelLaws R := by
     _ = (d * q) * u := by rw [hq]
     _ = d * (q * u) := by grind
 
+/-- Every gcd domain satisfies the coprime cancellation law, so gcd-certificate maximality is
+available over any `GcdDomainLaws` coefficient ring. -/
 instance (priority := 100) instCoprimeCancelLawsOfGcdDomain :
     CoprimeCancelLaws R :=
   coprimeCancelOfGcdDomain
@@ -238,8 +240,11 @@ variable {R : Type u} [Lean.Grind.CommRing R] [Dvd R]
 /-- Proof object for a greatest common divisor of every member of a finite
 coefficient list. It is not executable certificate data. -/
 structure CoeffGcd (xs : List R) where
+  /-- The gcd of the list. -/
   value : R
+  /-- `value` divides every member of the list. -/
   divides : ∀ x, x ∈ xs → value ∣ x
+  /-- Every common divisor of the list divides `value`. -/
   greatest : ∀ d, (∀ x, x ∈ xs → d ∣ x) → d ∣ value
 
 /-- Transitivity derived from the multiplication-oriented divisibility law. -/
@@ -298,13 +303,16 @@ noncomputable def chooseCoeffGcdData [GcdDomainLaws R]
     (xs : List R) : CoeffGcd xs :=
   Classical.choice (coeffGcd_nonempty xs)
 
+/-- A greatest common divisor of a finite coefficient list, chosen classically; proof-only. -/
 noncomputable def chooseCoeffGcd [GcdDomainLaws R] (xs : List R) : R :=
   (chooseCoeffGcdData xs).value
 
+/-- The chosen gcd divides every member of the list. -/
 theorem chooseCoeffGcd_divides [GcdDomainLaws R] (xs : List R)
     {x : R} (hx : x ∈ xs) : chooseCoeffGcd xs ∣ x :=
   (chooseCoeffGcdData xs).divides x hx
 
+/-- Every common divisor of the list divides the chosen gcd. -/
 theorem dvd_chooseCoeffGcd [GcdDomainLaws R] (xs : List R) (d : R)
     (hd : ∀ x, x ∈ xs → d ∣ x) : d ∣ chooseCoeffGcd xs :=
   (chooseCoeffGcdData xs).greatest d hd
@@ -315,6 +323,7 @@ noncomputable def divideDvd [GcdDomainLaws R] (a d : R) : R := by
   exact if a = 0 then 0 else if h : d ∣ a then
     Classical.choose ((GcdDomainLaws.dvd_iff d a).mp h) else 0
 
+/-- `divideDvd a d` is an exact quotient whenever `d ∣ a`. -/
 theorem mul_divideDvd [GcdDomainLaws R] {a d : R} (h : d ∣ a) :
     d * divideDvd a d = a := by
   by_cases ha : a = 0
@@ -530,6 +539,7 @@ a unit. -/
 private def DensePrimitive (p : DensePoly R) : Prop :=
   ∀ d, (∀ k, d ∣ p.coeff k) → ∃ u, d * u = 1
 
+/-- The proof-only content divides every coefficient of a dense polynomial. -/
 theorem denseContent_dvd_coeff (p : DensePoly R) (k : Nat) :
     denseContent p ∣ p.coeff k := by
   by_cases hk : k < p.toList.length
@@ -545,6 +555,8 @@ theorem denseContent_dvd_coeff (p : DensePoly R) (k : Nat) :
     apply (GcdDomainLaws.dvd_iff _ _).mpr
     exact ⟨0, (Lean.Grind.Semiring.mul_zero _).symm⟩
 
+/-- Every common divisor of the coefficients of a dense polynomial divides its proof-only
+content. -/
 theorem dvd_denseContent (p : DensePoly R) (d : R)
     (hd : ∀ k, d ∣ p.coeff k) : d ∣ denseContent p := by
   apply dvd_chooseCoeffGcd
@@ -1227,27 +1239,32 @@ def fractionMap (p : MvPoly n R cmp) :
   mapCoeffs Hex.Fraction.ofCoeff p
 
 omit [Dvd R] in
+/-- The fraction-field embedding preserves `0`. -/
 @[simp] theorem fractionMap_zero :
     fractionMap (0 : MvPoly n R cmp) = 0 := by
   exact mapCoeffs_zero Hex.Fraction.ofCoeff_zero
 
 omit [Dvd R] in
+/-- The fraction-field embedding is additive. -/
 theorem fractionMap_add (f g : MvPoly n R cmp) :
     fractionMap (f + g) = fractionMap f + fractionMap g := by
   exact mapCoeffs_add Hex.Fraction.ofCoeff_zero Hex.Fraction.ofCoeff_add f g
 
 omit [Dvd R] in
+/-- The fraction-field embedding preserves `1`. -/
 @[simp] theorem fractionMap_one :
     fractionMap (1 : MvPoly n R cmp) = 1 := by
   exact mapCoeffs_one Hex.Fraction.ofCoeff_zero Hex.Fraction.ofCoeff_one
 
 omit [Dvd R] in
+/-- The fraction-field embedding is multiplicative. -/
 theorem fractionMap_mul (f g : MvPoly n R cmp) :
     fractionMap (f * g) = fractionMap f * fractionMap g := by
   exact mapCoeffs_mul Hex.Fraction.ofCoeff_zero Hex.Fraction.ofCoeff_add
     Hex.Fraction.ofCoeff_mul f g
 
 omit [Dvd R] in
+/-- The fraction-field embedding of a constant is the constant of the embedded coefficient. -/
 theorem fractionMap_C (c : R) :
     fractionMap (C c : MvPoly n R cmp) = C (Hex.Fraction.ofCoeff c) := by
   apply ext
@@ -1260,6 +1277,8 @@ theorem fractionMap_C (c : R) :
     exact Hex.Fraction.ofCoeff_zero
 
 omit [BEq R] [LawfulBEq R] [Dvd R] in
+/-- The fraction-field embedding is injective, so polynomial identities proved over the fraction
+field descend to the coefficient ring. -/
 theorem fractionMap_injective :
     Function.Injective (fractionMap (n := n) (R := R) (cmp := cmp)) := by
   intro p q hpq
@@ -1587,9 +1606,13 @@ def CoprimeOverFraction (f g : MvPoly n R cmp) : Prop :=
 proof-side existence package and does not select a multivariate producer. -/
 structure FractionPolyGcd
     (f g : DensePoly (Hex.Fraction R)) where
+  /-- The gcd over the fraction field. -/
   value : DensePoly (Hex.Fraction R)
+  /-- `value` divides the left input. -/
   dvdLeft : value ∣ f
+  /-- `value` divides the right input. -/
   dvdRight : value ∣ g
+  /-- Every common divisor of the inputs divides `value`. -/
   greatest : ∀ d, d ∣ f → d ∣ g → d ∣ value
 
 omit [BEq R] [LawfulBEq R] [Dvd R] in
@@ -2262,6 +2285,8 @@ theorem gcdDomainLaws : GcdDomainLaws (MvPoly n R cmp) := by
           rw [ofUnivariate_toUnivariate] at heD
           exact heD
 
+/-- Multivariate polynomials over a gcd domain form a gcd domain, by Gauss's lemma
+(`gcdDomainLaws`). -/
 instance (priority := 100) instGcdDomainLawsMvPoly :
     GcdDomainLaws (MvPoly n R cmp) :=
   gcdDomainLaws
@@ -2271,6 +2296,8 @@ checked gcd maximality. -/
 theorem coprimeCancelLaws : CoprimeCancelLaws (MvPoly n R cmp) := by
   exact coprimeCancelOfGcdDomain
 
+/-- Multivariate polynomials over a gcd domain satisfy coprime cancellation, which is what makes a
+checked gcd certificate maximal. -/
 instance (priority := 100) instCoprimeCancelLawsMvPoly :
     CoprimeCancelLaws (MvPoly n R cmp) :=
   coprimeCancelLaws
