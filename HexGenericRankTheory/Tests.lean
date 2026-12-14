@@ -223,8 +223,7 @@ elab "inspect_generic " A:term : tactic => Tactic.withMainContext do
     conditions.normalizers := #[fun _ => throwError "normalizer ran before matching local hypothesis"] }
   unless (← HexGenericRankTheory.Provider.discharge r cfg).isSome do
     throwError "matching local hypothesis did not discharge the condition"
-  for dim in [BudgetDimension.sourceNodes, .atoms, .reflectedNodes, .exponent,
-      .terms, .coefficientBits, .proofNodes] do
+  for dim in BudgetDimension.all do
     let cfg : HexGenericRankTheory.Provider.Config := {
       reflection.budget := Budget.default.set dim 0 }
     match ← HexGenericRankTheory.Provider.rank A cfg with

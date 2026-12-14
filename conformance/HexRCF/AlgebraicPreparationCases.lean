@@ -55,17 +55,17 @@ run_meta do
     let axioms ← collectAxioms name
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "native source identity has a forbidden axiom"
-  -- The reifier's own source accounting fits exactly; the additional
+  -- The reifier's own proof accounting fits exactly; the additional
   -- coefficient interpretation must consume the same aggregate budget.
   let config : Hex.RealFormula.Reify.Config := {}
   let config := {config with ring := {config.ring with budget :=
-    {config.ring.budget with sourceNodes := prepared.source.usage.sourceNodes}}}
+    {config.ring.budget with proofNodes := prepared.source.usage.proofNodes}}}
   let .ok _ ← Reify.prepare target config
     | throwError "source-only reification no longer fits the aggregate budget control"
   unchanged do
     let .error (.budget exhausted) ← AlgebraicPreparation.prepare target (config := config)
       | throwError "native preparation reset the aggregate source budget"
-    unless exhausted.dimension == .sourceNodes do throwError "wrong native preparation exhaustion"
+    unless exhausted.dimension == .proofNodes do throwError "wrong native preparation exhaustion"
   -- A lying callback is checked as a proposition and cannot become evidence.
   unchanged do
     let name := `Hex.RCF.AlgebraicPreparationConformance.rollbackMarker
@@ -304,8 +304,6 @@ run_meta do
         throwError "runtime proposals or runtime syntax entered source acceptance evidence"
       unless furtherUsage.proofNodes > usage.proofNodes && usage.proofNodes > prepared.usage.proofNodes do
         throwError "source acceptance did not return its continued aggregate proof usage"
-      unless furtherUsage.sourceNodes > usage.sourceNodes && usage.sourceNodes > prepared.usage.sourceNodes do
-        throwError "source acceptance did not charge its continued original-source scans"
       let budget := {prepared.config.ring.budget with proofNodes := usage.proofNodes - 1}
       let ring := {prepared.config.ring with budget}
       let config := {prepared.config with ring}
@@ -325,30 +323,6 @@ run_meta do
         | throwError "source acceptance failed at its exact aggregate proof limit"
       unless exactUsage.proofNodes == usage.proofNodes do
         throwError "source acceptance changed its exact charged proof count"
-      if label == `divisorAcceptance then
-        -- This source has no aliases, so both charged source views are identical.
-        let count := Hex.Reflect.sourceNodeCount target (prepared.config.ring.budget.sourceNodes + 1)
-        unless usage.sourceNodes == prepared.usage.sourceNodes + 2 * count do
-          throwError "source acceptance did not charge both original source views"
-        let budget := {prepared.config.ring.budget with sourceNodes := usage.sourceNodes - 1}
-        let ring := {prepared.config.ring with budget}
-        let config := {prepared.config with ring}
-        let limited := {prepared with config}
-        let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
-        unchanged do
-          let .error (.budget exhausted) ← limited.acceptanceIff target registry
-            | throwError "source acceptance reset the original-source scan budget"
-          unless exhausted.dimension == .sourceNodes do throwError "wrong source-scan exhaustion"
-        unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
-          throwError "exhausted source scan leaked auxiliary declarations"
-        let budget := {budget with sourceNodes := usage.sourceNodes}
-        let ring := {ring with budget}
-        let config := {config with ring}
-        let sourceLimit := {prepared with config}
-        let .ok (_, exactUsage) ← sourceLimit.acceptanceIff target registry
-          | throwError "source acceptance failed at its exact original-source limit"
-        unless exactUsage.sourceNodes == usage.sourceNodes do
-          throwError "source acceptance changed its exact charged source count"
       let beforeNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
       unchanged do
         let failed ← tryCatchRuntimeEx
@@ -428,21 +402,14 @@ run_meta do
       let c : Q(ℝ) := c
       let target : Q(Prop) := q(∀ x : ℝ, x^2 + $c > 0)
       let prepared ← checked target
-      let .ok (proof, usage) ← prepared.acceptanceIff target registry
+      let .ok (proof, _) ← prepared.acceptanceIff target registry
         | throwError "source acceptance lost the checked local alias"
-      let cap := prepared.config.ring.budget.sourceNodes + 1
-      let originalCount := Hex.Reflect.sourceNodeCount target cap
-      let closedCount := Hex.Reflect.sourceNodeCount (target.replaceFVar c q(Real.sqrt 2)) cap
-      unless originalCount != closedCount do
-        throwError "alias source-scan control has indistinguishable views"
-      unless usage.sourceNodes == prepared.usage.sourceNodes + originalCount + closedCount do
-        throwError "source acceptance did not charge the distinct alias-substituted view"
       let type ← mkForallFVars #[c,identity] (← inferType proof)
       let value ← mkLambdaFVars #[c,identity] proof
       addDecl (.thmDecl {
         name := `Hex.RCF.AlgebraicPreparationConformance.aliasAcceptance
         levelParams := [], type, value })
-  logInfo "exact original algebraic producer acceptance, false source, original zero guards, empty domains, aggregate proof/source budgets, inner recursion limits and forged guard inventories checked"
+  logInfo "exact original algebraic producer acceptance, false source, original zero guards, empty domains, aggregate proof budgets, inner recursion limits and forged guard inventories checked"
   addDecl (.thmDecl {
     name := `Hex.RCF.AlgebraicPreparationConformance.runFinished
     levelParams := [], type := mkConst ``True, value := mkConst ``True.intro })

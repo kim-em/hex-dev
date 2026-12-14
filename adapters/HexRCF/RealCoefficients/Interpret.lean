@@ -93,6 +93,23 @@ private partial def coverSubterms (source : Expr) : StateM ExprSet Unit := do
   else if e.isAppOfArity ``HPow.hPow 6 then
     coverSubterms args[4]!
 
+/-- `Expr.sizeWithoutSharing`, computed once per distinct node, so a shared
+source costs the size of its DAG rather than of its unshared tree. -/
+def treeSize (e : Expr) : Nat :=
+  (go e |>.run' {})
+where
+  go (e : Expr) : StateM (Std.HashMap Sym.ExprPtr Nat) Nat := do
+    let key : Sym.ExprPtr := { expr := e }
+    if let some n := (← get)[key]? then return n
+    let n ← match e with
+      | .forallE _ d b _ | .lam _ d b _ => return 1 + (← go d) + (← go b)
+      | .mdata _ b | .proj _ _ b => return 1 + (← go b)
+      | .letE _ t v b _ => return 1 + (← go t) + (← go v) + (← go b)
+      | .app f a => return 1 + (← go f) + (← go a)
+      | _ => pure 1
+    modify (·.insert key n)
+    return n
+
 /-- Admit original rational guards, largest first, without repeating admission
 for a subterm of an already admitted guard. A covered operand uses the enclosing
 operation's shared numerator or scalar bound, which can be less conservative than a separate
@@ -100,7 +117,7 @@ numerator bound. Results retain original guard order; unsupported syntax is
 recognition-only, while every other error is terminal. All admission precedes
 per-guard zero evaluation. -/
 def admitGuards (sources : Array Expr) : ReifyM (Array Bool) := do
-  let order := (sources.mapIdx fun i source => (i, source.sizeWithoutSharing)).qsort
+  let order := (sources.mapIdx fun i source => (i, treeSize source)).qsort
     (fun a b => a.2 > b.2 || (a.2 == b.2 && a.1 < b.1))
   let mut covered : ExprSet := {}
   let mut admitted := Array.replicate sources.size false
@@ -139,14 +156,49 @@ private def checked (source : Expr) (value proof : Expr) : ReifyM Prepared := do
     abort (.internal "coefficient interpretation has the wrong target")
   return ⟨value, proof⟩
 
+/-- State of one `interpret`: results by source pointer, and the tree nodes
+still available to algebraic-number payloads. -/
+private structure InterpretState where
+  cache : Std.HashMap Sym.ExprPtr Prepared := {}
+  /-- The payloads of `RealAlgebraicNumber.toReal` leaves are evaluated by
+  compiled code that cannot be interrupted, so together their trees must fit
+  the `reflectedNodes` budget remaining when the interpretation began. -/
+  payloadNodes : Nat
+
+mutual
+
+/-- Interpret a closed coefficient, once per distinct source subterm: the result
+is cached by pointer for the duration of one `interpret`, so a DAG-shaped
+coefficient is walked once per node and its value and proof stay shared. The
+budget charges skipped on a cache hit are `exponent` maxima already recorded. -/
 private partial def interpretCore (source : Expr)
-    (nonnegative : Expr → MetaM (Option Expr)) : ReifyM Prepared := do
+    (nonnegative : Expr → MetaM (Option Expr)) :
+    StateRefT InterpretState ReifyM Prepared := do
+  let key : Sym.ExprPtr := { expr := source }
+  if let some r := (← get).cache[key]? then return r
+  let r ← interpretStep source nonnegative
+  modify fun s => { s with cache := s.cache.insert key r }
+  return r
+
+private partial def interpretStep (source : Expr)
+    (nonnegative : Expr → MetaM (Option Expr)) :
+    StateRefT InterpretState ReifyM Prepared := do
   let e := source.consumeMData
   unless !e.hasFVar && !e.hasMVar && !e.hasLooseBVars do
     abort (.unsupported source "coefficient must be closed")
   unless ← isDefEq (← inferType e) q(ℝ) do
     abort (.unsupported source "coefficient must have type Real")
   if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 then
+    -- A shared payload can denote a value whose size grows with its tree, so
+    -- its tree is taken from the payload allowance (see `InterpretState`). It
+    -- is not charged: the payload is reflected as one value.
+    let nodes := treeSize e.appArg!
+    let left := (← get).payloadNodes
+    unless nodes ≤ left do
+      let budget := (← getThe Hex.RealFormula.Reify.State).budget
+      abort (.budget { budget.exhausted .reflectedNodes nodes with
+        consumed := budget.initial.reflectedNodes - left })
+    modify fun s => { s with payloadNodes := left - nodes }
     return ← checked source e.appArg! (← mkEqRefl e)
   let args := e.getAppArgs
   let op := e.getAppFn.constName?
@@ -271,15 +323,46 @@ private partial def interpretCore (source : Expr)
   return ← checked source q(RealAlgebraicNumber.ofRat (($n : ℚ) / $d))
     q((rational_value $n $d).trans ($h).to_raw_eq.symm)
 
+end
+
+/-- The arithmetic nodes of a closed coefficient as a tree: one per operation
+or leaf, not counting types and instances. A shared subterm is counted once per
+occurrence, because the interpreted value is evaluated as a tree and its height
+grows with every occurrence; the count is computed once per distinct node and
+saturates at `cap`. -/
+partial def arithNodes (source : Expr) (cap : Nat) : Nat :=
+  (go source |>.run' {})
+where
+  go (source : Expr) : StateM (Std.HashMap Sym.ExprPtr Nat) Nat := do
+    let key : Sym.ExprPtr := { expr := source }
+    if let some n := (← get)[key]? then return n
+    let e := source.consumeMData
+    let args := e.getAppArgs
+    let op := e.getAppFn.constName?
+    let n ← if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].any (op == some ·) &&
+        args.size == 6 then
+        pure (1 + (← go args[4]!) + (← go args[5]!))
+      else if [``Neg.neg, ``Inv.inv].any (op == some ·) && args.size == 3 then
+        pure (1 + (← go args[2]!))
+      else if e.isAppOfArity ``HPow.hPow 6 then pure (1 + (← go args[4]!))
+      else if e.isAppOfArity ``Real.sqrt 1 then pure (1 + (← go e.appArg!))
+      else if e.isAppOfArity ``Real.rpow 2 then pure (1 + (← go args[0]!))
+      else pure 1
+    let n := Nat.min n cap
+    modify (·.insert key n)
+    return n
+
 /-- Translate a closed real coefficient using the existing algebraic arithmetic
 and checked radical aliases. `nonnegative` supplies proofs for radical bases;
 a missing proof returns a structured decline. All assembled proofs are checked by the ordinary kernel. Original divisor
 obligations belong to `Reify.Source` and must still be discharged separately.
 No compiled value or chosen-root certificate is trusted by this translation. -/
 def interpret (source : Expr) (nonnegative : Expr → MetaM (Option Expr)) : ReifyM Prepared := do
-  let cap := (← get).budget.remaining.sourceNodes
-  charge .sourceNodes (Hex.Reflect.sourceNodeCount source (cap + 1))
-  let result ← interpretCore source nonnegative
+  -- The interpreted value is reflected syntax evaluated by compiled code that
+  -- cannot be interrupted, so its tree is charged before it is built.
+  let remaining := (← get).budget.remaining.reflectedNodes
+  charge .reflectedNodes (arithNodes source (remaining + 1))
+  let result ← (interpretCore source nonnegative).run' { payloadNodes := remaining }
   accountProof result.proof
   checkWithKernel result.proof
   return result

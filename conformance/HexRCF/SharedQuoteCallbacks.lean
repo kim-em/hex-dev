@@ -85,7 +85,7 @@ run_meta do
           if ← withNewMCtxDepth <| withTransparency .reducible
               (isDefEq context (mkConst ``Data.native)) then
             calls.modify (·+1)
-            charge .sourceNodes 17
+            charge .terms 17
             let result ← ScalarQuote.quoteDecodeWith expression (mkConst ``Records.facts)
               (fun e => liftM (RationalQuote.decoder (mkConst ``Data.registry) e))
             completed.modify (·+1)
@@ -99,7 +99,7 @@ run_meta do
     unless quoted.usage.proofNodes == 19335 do
       throwError "nested transport proof-node accounting changed: {quoted.usage.proofNodes}"
     let count ← calls.get
-    unless count == 1 && (← completed.get) == 1 && quoted.usage.sourceNodes == 17 do
+    unless count == 1 && (← completed.get) == 1 && quoted.usage.terms == 17 do
       throwError "polynomial did not invoke and charge its actual predecessor callback"
     withExporting (isExporting := true) do
       let statement ← mkEq (← mkAppM ``Except.toOption #[mkConst ``reader])
@@ -173,7 +173,7 @@ run_meta do
     let .ok bare ← RootQuote.run subject decode
       | throwError "protected canonical decode did not reach its callback"
     emit `Hex.RCF.SharedQuoteCallbacks.bare_read subject bare
-    unless (← calls.get) > 0 && bare.usage.sourceNodes == (← calls.get)*17 do
+    unless (← calls.get) > 0 && bare.usage.terms == (← calls.get)*17 do
       throwError "bare protected decoder did not charge its accepted proposal"
     unchanged do
       rejected (RootQuote.run subject)
@@ -199,6 +199,6 @@ run_meta do
       let .error (.providerDeclined (.unsupportedCarrier _) _ _) ← RootQuote.run subject terminal
         | throwError "structured provider decline was retried or changed"
     unless (← calls.get) == 1 do throwError "structured provider decline called a fallback"
-    logInfo m!"nested polynomial predecessor callbacks={count}; sourceNodes={quoted.usage.sourceNodes}; proofNodes={quoted.usage.proofNodes}"
+    logInfo m!"nested polynomial predecessor callbacks={count}; terms={quoted.usage.terms}; proofNodes={quoted.usage.proofNodes}"
     logInfo "protected codec, wrong second sign, trailing zero and malformed heads checked with rollback"
 end Hex.RCF.SharedQuoteCallbacks

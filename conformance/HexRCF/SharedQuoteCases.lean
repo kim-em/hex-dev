@@ -82,23 +82,23 @@ run_meta do
         | throwError "one-below shared quotation budget did not exhaust"
       unless exhausted.dimension == .proofNodes do throwError "wrong shared budget dimension"
     let marked : RootQuote.DecoderM := fun expression => do
-      charge .sourceNodes 13
+      charge .terms 13
       decoder expression
     let .ok charged ← RootQuote.run (mkConst ``callbackReader) marked
       | throwError "shared callback charge failed"
-    unless charged.usage.sourceNodes ≥ 13 && charged.usage.sourceNodes % 13 == 0 do
+    unless charged.usage.terms ≥ 13 && charged.usage.terms % 13 == 0 do
       throwError "nested callbacks did not retain their shared source charges"
-    let carried := {Hex.Reflect.Budget.zero with sourceNodes := 7,proofNodes := 11}
+    let carried := {Hex.Reflect.Budget.zero with terms := 7,proofNodes := 11}
     let .ok continued ← RootQuote.run (mkConst ``callbackReader) marked {} carried
       | throwError "shared quotation rejected carried usage"
-    unless continued.usage.sourceNodes == charged.usage.sourceNodes+7 &&
+    unless continued.usage.terms == charged.usage.terms+7 &&
         continued.usage.proofNodes == charged.usage.proofNodes+11 do
       throwError "shared quotation reset a caller budget dimension"
     let declinedNames ← IO.mkRef (#[] : Array Name)
     let declining : RootQuote.DecoderM := fun expression => do
       let result ← decoder expression
       if result.isSome then return result
-      charge .sourceNodes 3
+      charge .terms 3
       let name ← mkFreshUserName `declinedShared
       addDecl (.defnDecl {
         name,levelParams := [],type := mkConst ``Nat,
@@ -108,7 +108,7 @@ run_meta do
     let .ok declined ← RootQuote.run (mkConst ``callbackReader) declining
       | throwError "a declined shared callback changed successful quotation"
     let names ← declinedNames.get
-    unless !names.isEmpty && declined.usage.sourceNodes == names.size*3 do
+    unless !names.isEmpty && declined.usage.terms == names.size*3 do
       throwError "declined callback work was not charged to the request"
     for name in names do
       if (← getEnv).contains name then throwError "a declined callback retained its declaration"
@@ -137,13 +137,13 @@ run_meta do
       let final ← ScalarQuote.quotePolyWith original facts decoder
       unless final.usage.proofNodes == first.usage.proofNodes+result.usage.proofNodes do
         throwError "polynomial quotation reset the preceding scalar request"
-      charge .sourceNodes 7
+      charge .terms 7
       return final
     let .ok combined ← RootQuote.runWith stages
       | throwError "composed scalar and polynomial quotation failed"
     unless combined.usage.proofNodes == 2397 do
       throwError "documented composed proof-node count changed: {combined.usage.proofNodes}"
-    unless combined.usage.sourceNodes == 7 do
+    unless combined.usage.terms == 7 do
       throwError "transaction runner returned stale usage after its final quote"
     unchanged do
       let .error (.budget exhausted) ← RootQuote.runWith stages (config (combined.usage.proofNodes-1))

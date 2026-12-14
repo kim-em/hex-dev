@@ -95,7 +95,7 @@ Routing is by the converted polynomials, not by syntax:
   `[x]`, its condition reads `x / y ≠ 0`, and whether that is discharged
   depends only on the local context.
 
-The batch debits the hex-reflect budget (source nodes, atoms, reflected
+The batch debits the hex-reflect budget (atoms, reflected
 nodes, exponent, terms, coefficient bits, proof nodes) and two dimensions
 this library adds: matrix size, and `caseSplits`, reserved for
 [piecewise rank](#piecewise-rank-later-extension) and fixed at `0` until

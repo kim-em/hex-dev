@@ -268,6 +268,8 @@ structure State where
   /-- Distinct proof nodes already charged in this session. Proofs of a batch
   share their ring, context and instance subterms, which are charged once. -/
   proofSeen : ExprSet := {}
+  /-- Nodes visited by the reification currently running, if any. -/
+  reifyVisits : Option Nat := none
 
 /-- A fresh state against the given limits. -/
 def State.init (limits : Budget) : State :=

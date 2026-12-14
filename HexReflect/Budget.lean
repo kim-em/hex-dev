@@ -22,8 +22,6 @@ namespace Hex.Reflect
 
 /-- The independently bounded dimensions of a reflection request. -/
 inductive BudgetDimension where
-  /-- Source syntax nodes and batch entries. -/
-  | sourceNodes
   /-- Atoms allocated in the growing environment. -/
   | atoms
   /-- Reflected syntax nodes. -/
@@ -38,10 +36,12 @@ inductive BudgetDimension where
   | proofNodes
   deriving Repr, BEq, DecidableEq, Hashable, Inhabited
 
+/-- Every budget dimension, in declaration order. -/
+def BudgetDimension.all : List BudgetDimension :=
+  [.atoms, .reflectedNodes, .exponent, .terms, .coefficientBits, .proofNodes]
+
 /-- Per-dimension amounts, used both for limits and for consumed usage. -/
 structure Budget where
-  /-- Source syntax nodes and batch entries. -/
-  sourceNodes : Nat
   /-- Atoms in the growing environment. -/
   atoms : Nat
   /-- Reflected syntax nodes. -/
@@ -63,7 +63,6 @@ namespace Budget
 
 /-- The amount recorded for one dimension. -/
 def get (b : Budget) : BudgetDimension → Nat
-  | .sourceNodes => b.sourceNodes
   | .atoms => b.atoms
   | .reflectedNodes => b.reflectedNodes
   | .exponent => b.exponent
@@ -73,7 +72,6 @@ def get (b : Budget) : BudgetDimension → Nat
 
 /-- Replace the amount recorded for one dimension. -/
 def set (b : Budget) : BudgetDimension → Nat → Budget
-  | .sourceNodes, v => { b with sourceNodes := v }
   | .atoms, v => { b with atoms := v }
   | .reflectedNodes, v => { b with reflectedNodes := v }
   | .exponent, v => { b with exponent := v }
@@ -83,18 +81,17 @@ def set (b : Budget) : BudgetDimension → Nat → Budget
 
 /-- Nothing consumed. -/
 def zero : Budget :=
-  { sourceNodes := 0, atoms := 0, reflectedNodes := 0, exponent := 0, terms := 0,
+  { atoms := 0, reflectedNodes := 0, exponent := 0, terms := 0,
     coefficientBits := 0, proofNodes := 0 }
 
 /-- The default limits for an interactive request. -/
 @[expose] def default : Budget :=
-  { sourceNodes := 100000, atoms := 4096, reflectedNodes := 100000, exponent := 64,
+  { atoms := 4096, reflectedNodes := 100000, exponent := 64,
     terms := 100000, coefficientBits := 4096, proofNodes := 1000000 }
 
 /-- Pointwise difference, saturating at zero. -/
 def sub (a b : Budget) : Budget :=
-  { sourceNodes := a.sourceNodes - b.sourceNodes
-    atoms := a.atoms - b.atoms
+  { atoms := a.atoms - b.atoms
     reflectedNodes := a.reflectedNodes - b.reflectedNodes
     exponent := a.exponent - b.exponent
     terms := a.terms - b.terms
@@ -103,8 +100,7 @@ def sub (a b : Budget) : Budget :=
 
 /-- Pointwise maximum. -/
 def max (a b : Budget) : Budget :=
-  { sourceNodes := Nat.max a.sourceNodes b.sourceNodes
-    atoms := Nat.max a.atoms b.atoms
+  { atoms := Nat.max a.atoms b.atoms
     reflectedNodes := Nat.max a.reflectedNodes b.reflectedNodes
     exponent := Nat.max a.exponent b.exponent
     terms := Nat.max a.terms b.terms

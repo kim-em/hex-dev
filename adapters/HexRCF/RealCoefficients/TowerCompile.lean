@@ -183,8 +183,7 @@ private meta partial def compileCore (model : Expr) (leaf : Expr → ReifyM (Opt
 
 private meta def admitModel (model : Expr) : ReifyM Expr := do
   let budget := (← get).budget
-  for dimension in #[.sourceNodes,.atoms,.reflectedNodes,.exponent,.terms,
-      .coefficientBits,.proofNodes] do
+  for dimension in Hex.Reflect.BudgetDimension.all do
     match (Hex.Reflect.BudgetState.ofBudget budget.initial).check dimension
         (budget.consumed.get dimension) with
     | .error exhausted => abort (.budget exhausted)
@@ -226,8 +225,7 @@ without outer metadata. Declines restore Meta and frontend state, retaining char
 meta def prepareWith (source : Reify.Source) (model : Expr)
     (leaf : Expr → ReifyM (Option Term)) : ReifyM (Array Term × Array Term) := do
   let consumed := (← get).budget.consumed
-  for dimension in #[.sourceNodes,.atoms,.reflectedNodes,.exponent,.terms,
-      .coefficientBits,.proofNodes] do
+  for dimension in Hex.Reflect.BudgetDimension.all do
     unless source.usage.get dimension ≤ consumed.get dimension do
       abort (.internal "tower compilation must continue source preparation accounting")
   let model ← admitModel model

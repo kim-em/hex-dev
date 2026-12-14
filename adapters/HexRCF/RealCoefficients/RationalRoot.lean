@@ -78,10 +78,22 @@ def isRealPower (source : Expr) : MetaM Bool := do
   if type.isConstOf ``Nat then return false
   withNewMCtxDepth <| isDefEq type q(ℝ)
 
+mutual
+
 /-- Check scalar syntax without computing its value or coefficient size.
 The shared arithmetic reifier still validates instances and performs all
-bounded normalization. Unsupported operands must not be hidden by exhaustion. -/
-private partial def rationalSyntax (source : Expr) : MetaM Bool := do
+bounded normalization. Unsupported operands must not be hidden by exhaustion.
+Answers are cached by pointer, so a shared subterm is checked once. -/
+private partial def rationalSyntaxGo (source : Expr) :
+    StateRefT (Std.HashMap Sym.ExprPtr Bool) MetaM Bool := do
+  let key : Sym.ExprPtr := { expr := source }
+  if let some b := (← get)[key]? then return b
+  let b ← rationalSyntaxStep source
+  modify (·.insert key b)
+  return b
+
+private partial def rationalSyntaxStep (source : Expr) :
+    StateRefT (Std.HashMap Sym.ExprPtr Bool) MetaM Bool := do
   let e := source.consumeMData
   if (getRawNatValue? e).isSome then return true
   let args := e.getAppArgs
@@ -89,20 +101,25 @@ private partial def rationalSyntax (source : Expr) : MetaM Bool := do
   if e.isAppOfArity ``OfNat.ofNat 3 then
     return (getRawNatValue? args[1]!).isSome
   if [``Neg.neg, ``Inv.inv].any (op == some ·) && args.size == 3 then
-    return ← rationalSyntax args[2]!
+    return ← rationalSyntaxGo args[2]!
   if [``Int.cast, ``Nat.cast, ``Rat.cast, ``RatCast.ratCast, ``Int.ofNat,
       ``Int.negOfNat, ``Rat.ofInt].any (op == some ·) && !args.isEmpty then
-    return ← rationalSyntax args.back!
-  if e.isAppOfArity ``Int.negSucc 1 then return ← rationalSyntax args[0]!
+    return ← rationalSyntaxGo args.back!
+  if e.isAppOfArity ``Int.negSucc 1 then return ← rationalSyntaxGo args[0]!
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].any (op == some ·) &&
       args.size == 6 then
-    return (← rationalSyntax args[4]!) && (← rationalSyntax args[5]!)
+    return (← rationalSyntaxGo args[4]!) && (← rationalSyntaxGo args[5]!)
   if e.isAppOfArity ``HPow.hPow 6 then
     unless (← inferType args[5]!).isConstOf ``Nat do return false
-    return (← getNatValue? args[5]!).isSome && (← rationalSyntax args[4]!)
+    return (← getNatValue? args[5]!).isSome && (← rationalSyntaxGo args[4]!)
   if e.isAppOfArity ``OfScientific.ofScientific 5 then
-    return (← getNatValue? args[4]!).isSome && (← rationalSyntax args[2]!)
+    return (← getNatValue? args[4]!).isSome && (← rationalSyntaxGo args[2]!)
   return false
+
+end
+
+private def rationalSyntax (source : Expr) : MetaM Bool :=
+  (rationalSyntaxGo source).run' {}
 
 private def parts? (original : Expr) : MetaM (Option (Expr × Expr)) := do
   let source := original.consumeMData

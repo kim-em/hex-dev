@@ -66,7 +66,6 @@ open Lean Meta Hex Hex.Reflect
 
 private def tight : BudgetState :=
   BudgetState.ofBudget {
-    sourceNodes := 10
     atoms := 2
     reflectedNodes := 10
     exponent := 4
@@ -107,6 +106,8 @@ private def e4 : RingExpr := .pow (.var 0) 3
 private def e5 : RingExpr := .neg (.natCast 3)
 
 #guard RingExpr.size e1 == 3
+#guard RingExpr.sizeUpTo 100 e3 == 11
+#guard RingExpr.sizeUpTo 5 e3 == 5
 #guard RingExpr.size e3 == 11
 #guard RingExpr.maxExponent e3 == 0
 #guard RingExpr.maxExponent (.mul e4 (.pow e1 5)) == 5
@@ -433,9 +434,7 @@ info: budget exhausted in dimension polynomial terms: limit 5, consumed 0, reque
 ---
 info: budget exhausted in dimension atoms: limit 1, consumed 1, requested 1
 ---
-info: budget exhausted in dimension source nodes: limit 3, consumed 0, requested 4
----
-info: budget exhausted in dimension reflected nodes: limit 4, consumed 0, requested 7
+info: budget exhausted in dimension reflected nodes: limit 4, consumed 0, requested 5
 ---
 info: budget exhausted in dimension coefficient bits: limit 16, consumed 0, requested 17
 ---
@@ -455,14 +454,10 @@ run_meta do
     match ← reflectRingBatch #[small] .lex cfg with
     | .declined d u =>
       logInfo d.toMessageData
-      expect (u.atoms == 2 && u.sourceNodes > 0 && u.reflectedNodes == 4)
+      expect (u.atoms == 2 && u.reflectedNodes == 4)
         "a conversion decline reports the reification usage of the batch"
     | o => throwError (o.toMessageData fun _ => m!"?")
     let cfg : Hex.Reflect.Config := { budget := { Budget.default with atoms := 1 } }
-    match ← reflectRingBatch #[← add x y] .lex cfg with
-    | .declined d _ => logInfo d.toMessageData
-    | o => throwError (o.toMessageData fun _ => m!"?")
-    let cfg : Hex.Reflect.Config := { budget := { Budget.default with sourceNodes := 3 } }
     match ← reflectRingBatch #[← add x y] .lex cfg with
     | .declined d _ => logInfo d.toMessageData
     | o => throwError (o.toMessageData fun _ => m!"?")
@@ -668,5 +663,50 @@ run_meta do
       logInfo m!"single: {repr (terms e)}"
       kernelCheck #[x] e
     | o => throwError (o.toMessageData fun _ => m!"?")
+
+/-! # DAG-shaped sources
+
+Repeated squaring shares each square, so the source has 60 distinct product
+nodes but an unshared tree of `2 ^ 61 - 1` nodes. Lean's reifier walks the tree,
+so its visits are counted against `reflectedNodes` and the request declines as
+soon as they exceed the budget rather than after the walk. -/
+
+/--
+info: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+---
+info: budget exhausted in dimension reflected nodes: limit 1000, consumed 0, requested 1001
+-/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    let mut s := x
+    for _ in [0:60] do
+      s ← mul s s
+    for cfg in [({} : Hex.Reflect.Config), { budget := { Budget.default with reflectedNodes := 1000 } }] do
+      match ← reflectRing s .lex cfg with
+      | .declined d u =>
+        logInfo d.toMessageData
+        expect (u.reflectedNodes == 0) "a declined reification charges no reflected nodes"
+      | o => throwError (o.toMessageData fun _ => m!"?")
+
+-- The semiring reifier is bounded the same way, and a declined walk clears its
+-- visit counter, so a later reification in the same session is unaffected.
+/--
+info: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+-/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `n (mkConst ``Nat) fun n => do
+    let mut s := n
+    for _ in [0:60] do
+      s ← mul s s
+    Hex.Reflect.run do
+      let .declined d u ← reifyCommSemiring s | throwError "expected a decline"
+      logInfo d.toMessageData
+      expect (u.reflectedNodes == 0) "a declined reification charges no reflected nodes"
+      expect (← getThe Hex.Reflect.State).reifyVisits.isNone "visit counter left set"
+      let .success r u ← reifyCommSemiring (← add n n) | throwError "small input declined"
+      expect (RingExpr.size r.expr == 3) "small input reified"
+      expect (u.reflectedNodes == 3) "small input charged its size"
 
 end Hex.ReflectConformance

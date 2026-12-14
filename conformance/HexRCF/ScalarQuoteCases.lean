@@ -118,12 +118,12 @@ run_meta do
       | throwError "exact scalar proof budget failed"
     unless exact.usage.proofNodes == result.usage.proofNodes do
       throwError "exact scalar proof accounting changed"
-    let carried := {Hex.Reflect.Budget.zero with proofNodes := 11,sourceNodes := 7}
+    let carried := {Hex.Reflect.Budget.zero with proofNodes := 11,terms := 7}
     let .ok continued ← ScalarQuote.quote codec facts (mkConst ``literal) decode
         (config (result.usage.proofNodes+11)) carried
       | throwError "scalar quotation did not continue an existing budget"
     unless continued.usage.proofNodes == result.usage.proofNodes+11 &&
-        continued.usage.sourceNodes == 7 do
+        continued.usage.terms == 7 do
       throwError "scalar quotation reset a carried resource dimension"
     unchanged do
       let .error (.budget exhausted) ← ScalarQuote.quote codec facts (mkConst ``literal) decode

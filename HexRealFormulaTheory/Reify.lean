@@ -114,8 +114,7 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     | .failure reason => abort (.providerFailure reason conditions)
     | .notApplicable => abort (.unsupported source "no ring provider applies")
   unless conditions.isEmpty do abort (.providerConditions conditions)
-  for dimension in [Reflect.BudgetDimension.sourceNodes, .atoms, .reflectedNodes,
-      .exponent, .terms, .coefficientBits, .proofNodes] do
+  for dimension in Reflect.BudgetDimension.all do
     charge dimension (batch.usage.get dimension)
   let sealedMap ← batch.sealed.atoms.mapM fun atom => do
     unless atom.isFVar do
@@ -166,8 +165,6 @@ def reify (source : Expr) (parameters : Array Expr := #[]) (assumptions : Array 
       let type ← inferType h
       unless ← isProp type do abort (.unsupported h "selected assumption is not a proof")
       proposition ← mkArrow type proposition
-    let cap := (← get).budget.remaining.sourceNodes
-    charge .sourceNodes (Reflect.sourceNodeCount proposition (cap + 1))
     collect proposition parameters (finish parameters proposition)
   let outcome ← (action.run { config, budget := .ofBudget config.ring.budget }).run
   return match outcome with
