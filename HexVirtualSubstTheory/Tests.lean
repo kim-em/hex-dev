@@ -294,4 +294,22 @@ run_meta do
       synthesizeSyntheticMVarsNoPostponing
       whnfCore (mkApp (← instantiateMVars f) a))
 
+/-! The compiled eliminator checks heartbeats and cancellation before every test point of an
+elimination step. This goal declines on the node budget after several seconds of compiled
+elimination; with a small budget it stops inside `virtual_subst`, rather than finishing the
+elimination and timing out afterwards. -/
+
+/--
+error: (deterministic) timeout at `virtual_subst`, maximum number of heartbeats (10000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 10000 in
+example : ∀ a b c : ℝ, ∃ x y z : ℝ,
+    x + y > a ∧ y + z > b ∧ z + x > c ∧ x < y + 1 ∧ y < z + 1 ∧ z < x + 1 := by
+  virtual_subst
+
 end Hex.VirtualSubst.Tests

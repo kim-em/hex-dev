@@ -29,10 +29,12 @@ case changes what is asked. Other hypotheses are dropped, and a false verdict re
 them reports the goal undecided, naming each one. The answer's atoms must be
 products of projection factors; when they are not, export fails and the goal is refused.
 
-Elimination runs as compiled code (`Hex.CAD.qeRun` under `Hex.CAD.Cert.certOptions`:
+Elimination runs as compiled code (`Hex.CAD.qeRunM` under `Hex.CAD.Cert.certOptions`:
 Collins' operator, refusing projection levels above the kernel's determinant budget before
-expanding them). Its free cells decide whether the stated answer is right, so a goal that is
-false somewhere is reported, never proved. The exported certificate is vetted by the compiled
+expanding them), with `Core.checkSystem` before every projection level, factorization,
+determinant minor and lifted cell, so `maxHeartbeats` and cancellation interrupt it. Its free
+cells decide whether the stated answer is right, so a goal that is false somewhere is reported,
+never proved. The exported certificate is vetted by the compiled
 checker, quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE`, and
 `HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the formulas and
 their equivalence with the goal; the certificate syntax shares `nra`'s quoting.
@@ -131,7 +133,9 @@ def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool)
     if let some msg ← Reify.undecided? "cad" m!"{verdict}" dropped then throwError msg
     throwError "cad: {verdict}"
   let v := φ.toView
-  let run ← match Hex.CAD.qeRun n v.prefix.toArray v.matrix (Hex.CAD.Cert.certOptions) with
+  let tick : MetaM Unit := Core.checkSystem "cad"
+  let run ← match ← (Hex.CAD.qeRunM tick n v.prefix.toArray v.matrix
+      (Hex.CAD.Cert.certOptions)).run with
     | .ok run => pure run
     | .error e => throwError "cad: failed: {e}"
   let answer := run.result.formula
@@ -143,7 +147,7 @@ def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool)
     else refute "the stated answer disagrees with the elimination"
   let S : Hex.CAD.Cert.Statement :=
     { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody }
-  let some cert := Hex.CAD.Cert.exportCert run.problem ψ run.tree
+  let some cert ← Hex.CAD.Cert.exportCertM tick run.problem ψ run.tree
     | throwError "cad: certificate export failed: the answer's atoms must be products of \
         projection factors, within the export fuel and the degree and determinant budgets"
   unless Hex.CAD.Cert.checkQE S cert do

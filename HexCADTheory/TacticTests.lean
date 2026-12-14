@@ -62,3 +62,19 @@ example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a > 
 /-- info: 'sqrt_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_exists
+
+/-! The compiled elimination checks heartbeats and cancellation between projection steps and
+lifted cells. Run to completion, this goal takes about two minutes; with a small budget it
+stops inside `cad` within a second, rather than running the elimination to completion and
+timing out afterwards. -/
+
+/--
+error: (deterministic) timeout at `cad`, maximum number of heartbeats (10000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 10000 in
+example : ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 → x * y * z ≤ 1 := by cad

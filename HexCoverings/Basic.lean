@@ -130,6 +130,15 @@ def factors (p : Poly n) : List (Poly n) :=
 
 end Poly
 
+/-- `List.flatMapM` in `Id` is `List.flatMap`. -/
+theorem idRun_flatMapM {α β : Type} (f : α → Id (List β)) (l : List α) :
+    Id.run (l.flatMapM f) = l.flatMap (fun a => Id.run (f a)) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [List.flatMapM_cons, List.flatMap_cons, ← ih]
+    rfl
+
 /-- Insert `p` unless it is already present. -/
 def insertNew [BEq α] (xs : List α) (p : α) : List α :=
   if xs.contains p then xs else xs ++ [p]
@@ -140,5 +149,15 @@ def union [BEq α] (xs ys : List α) : List α := ys.foldl insertNew xs
 /-- Nonconstant normalized factors of all inputs, without duplicates. -/
 def factorSet (ps : List (Poly n)) : List (Poly n) :=
   ps.foldl (fun acc p => union acc (Poly.factors p)) []
+
+/-- `factorSet` in a monad, running `tick` before each factorization. -/
+def factorSetM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly n)) :
+    m (List (Poly n)) :=
+  ps.foldlM (fun acc p => do tick; pure (union acc (Poly.factors p))) []
+
+theorem factorSetM_id (ps : List (Poly n)) :
+    Id.run (factorSetM (pure ()) ps) = factorSet ps := by
+  simp only [factorSetM, factorSet, List.idRun_foldlM, pure_bind]
+  rfl
 
 end Hex.Coverings
