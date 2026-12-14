@@ -366,7 +366,9 @@ required family, a product does not factor over the path, or the compiled
 `checkRefutationWith .mcCallum` rejects the export. McCallum's projection
 expands its resultants by Laplace determinants at every level, so the
 exporter applies the determinant budget (`Budget.detSizeOk`) to its covering
-of `x₀` too, which Collins' leaves unbounded; a family above it falls back. It returns the operator
+of `x₀` too, which Collins' leaves unbounded; a family above it falls back. The
+budget only chooses the operator: it never declines a goal, which Collins' then
+refutes. It returns the operator
 with the checked certificate; `solve` and `nra` use it, and `nra` replays
 `checkRefutationWith op` in the kernel.
 
