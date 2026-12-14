@@ -1,0 +1,243 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexCoverings.Refute
+
+@[expose] public section
+
+/-!
+Refutation certificates over the covering characterization of Ábrahám,
+Davenport, England and Kremer.
+
+A `Cover` of level `k + 1` covers the coordinate `x_k` over a base cell
+`S ⊆ ℝᵏ`, given as the path of its ancestor cells, like `Cert.Cover`. It differs
+in how the covering is characterized:
+
+* its `chain` of boundary values `b₀ < … < b_{r-1}` gives each `bᵢ` one
+  *defining polynomial*: a family member with its root index, at a boundary
+  `Point` whose base lies in `S`;
+* every child cell is a section `bᵢ` or a sector `(b_lo, b_hi)` over *chain
+  indices*, and its subfamily (`members`) need not contain the defining
+  polynomials of its bounds;
+* `req` holds a product identity, over the path, for every nonzero member of
+  the projections of the *required families* (`required`), rather than of the
+  Collins projection of the whole family.
+
+The required families are the singletons `{q}` of every child member and every
+defining polynomial, and the pairs:
+
+* `{q, d}` for a member `q` of a child and the defining polynomial `d` of a
+  finite bound of the child's cell, `q ≠ d`. At the lower bound `b` it is
+  omitted when `q` has no root at or below `b`, at the upper bound when `q`
+  has no root at or above `b`, and at a section when `q` has no root. These
+  are decided from the counts of `q` at the bound's chain point, where a zero
+  specialization has no roots.
+* `{dᵢ, dᵢ₊₁}` for consecutive chain points with distinct defining
+  polynomials.
+
+The projection of a singleton is its full Collins projection; that of a pair
+`{q, d}` with `q` before `d` in the family adds the principal subresultant
+coefficients of every reductum of `q` with every reductum of `d` (`cross`).
+Together they make up the Collins projection of the pair. Lower-level polynomials need no
+separate requirement: the identities factor over the subfamilies of the
+ancestor cells.
+
+The checker does not yet have a soundness theorem; `Cert.checkRefutation`
+remains the checked certificate format.
+-/
+
+namespace Hex.Coverings.Covering
+
+open Hex Hex.RealFormula
+open Cert (Point Prod Known Counts lookup Level Path memPath isRootOf aboveLo atLeastLo
+  atMostHi checkConflict toFront kleene)
+
+/-- A child cell over chain indices. -/
+inductive Cell where
+  /-- The chain point of index `i`. -/
+  | section (i : Nat)
+  /-- Strictly between two chain points; `none` is an infinite end. -/
+  | sector (lo hi : Option Nat)
+  deriving BEq, Repr, Inhabited
+
+/-- A chain point: the root of index `index` of family member `member`. -/
+structure Bound where
+  member : Nat
+  index : Nat
+  point : Point
+
+mutual
+/-- A child cell of a covering. -/
+inductive Node where
+  | conflict (cell : Cell) (members : List Nat) (point : Point) (atoms : List (Option Known))
+  | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
+
+/-- A covering of one coordinate. -/
+inductive Cover where
+  | mk (family : List KPoly) (req : List Prod) (chain : List Bound) (children : List Node)
+      (assign : List Nat)
+end
+
+/-- The cell, subfamily and point of a child. -/
+def Node.head : Node → Cell × List Nat × Point
+  | .conflict c m p _ | .split c m p _ => (c, m, p)
+
+/-- The cell over root indices of defining polynomials, when its chain indices
+are in range and a sector's lower index is below its upper one. -/
+def Cell.resolve (chain : List Bound) : Cell → Option Cert.Cell
+  | .section i => chain[i]?.map fun b => .root b.member b.index
+  | .sector lo hi => do
+    if let (some l, some h) := (lo, hi) then if h ≤ l then none
+    let at? (i : Nat) := chain[i]?.map fun b => (b.member, b.index)
+    return .sector (← lo.mapM at?) (← hi.mapM at?)
+
+/-- Chain cell `i` (sector at even `i`, chain point `i / 2` at odd `i`) lies in
+the cell. -/
+def Cell.contains (i : Nat) : Cell → Bool
+  | .section j => i == 2 * j + 1
+  | .sector lo hi => lo.all (2 * · + 1 < i) && hi.all (i < 2 * · + 1)
+
+/-- No root of a nonzero subfamily member lies strictly inside a sector, by its
+counts at the bounding chain points (or at the cell's point when both ends are
+infinite). -/
+def checkSector (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
+    (members : List Nat) : Cell → Bool
+  | .section _ => true
+  | .sector lo hi =>
+    members.all fun g => match fam[g]? with
+    | none => false
+    | some f =>
+      let at? (b : Option Nat) : Option (Option Count) :=
+        b.map fun i => pts[i]? >>= fun (_, cs) => lookup cs j f
+      match at? lo, at? hi with
+      | none, none => match lookup cs j f with
+        | some c => c.zero || c.total == 0
+        | none => false
+      | none, some (some h) => h.zero || h.below == 0
+      | some (some l), none => l.zero || l.total == l.below + (if l.isRoot then 1 else 0)
+      | some (some l), some (some h) =>
+        l.zero || h.zero || h.below == l.below + (if l.isRoot then 1 else 0)
+      | _, _ => false
+
+/-- A count with a root at or below the coordinate. A zero specialization has
+none: the member's singleton projection makes it zero over the whole base
+cell. An unknown count counts as having one, which only adds requirements. -/
+def rootAtOrBelow : Option Count → Bool
+  | some c => !c.zero && 0 < c.below + (if c.isRoot then 1 else 0)
+  | none => true
+
+/-- A count with a root at or above the coordinate, as in `rootAtOrBelow`. -/
+def rootAtOrAbove : Option Count → Bool
+  | some c => !c.zero && c.below < c.total
+  | none => true
+
+/-- The required families of a covering of level `k + 1`, as member indices:
+singletons `[q]` and pairs `[q, d]` with `q < d`. -/
+def required (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
+    (children : List Node) : List (List Nat) :=
+  let defs := pts.map (·.1.member)
+  let count (q i : Nat) : Option Count :=
+    pts[i]? >>= fun (_, cs) => fam[q]? >>= lookup cs (k + 1)
+  let mk (a b : Nat) : List Nat := if a ≤ b then [a, b] else [b, a]
+  let singles := ((children.flatMap fun c => c.head.2.1) ++ defs).eraseDups.map ([·])
+  let within := children.flatMap fun c =>
+    let (cell, members, _) := c.head
+    members.flatMap fun q =>
+      let bounds : List Nat := match cell with
+        | .section i => if rootAtOrBelow (count q i) || rootAtOrAbove (count q i) then [i] else []
+        | .sector lo hi =>
+          (lo.filter fun i => rootAtOrBelow (count q i)).toList ++
+            (hi.filter fun i => rootAtOrAbove (count q i)).toList
+      bounds.filterMap fun i => defs[i]?.bind fun d => if d == q then none else some (mk q d)
+  let chained := (defs.zip defs.tail).filterMap fun (a, b) => if a == b then none else some (mk a b)
+  singles ++ (within ++ chained).eraseDups
+
+/-- A family member in `k + 1` variables as a polynomial in its main variable
+over `k` variables. -/
+def view (k : Nat) (f : KPoly) : DensePoly (RealFormula.Poly k) :=
+  MvPoly.toUnivariate 0 Mono.lex
+    (MvPoly.rename Mono.lex (toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
+
+/-- The principal subresultant coefficients of every reductum of `f` with every
+reductum of `g`, in that order. Distinct nonzero members, as kernel lists in `k`
+variables. With the Collins projections of `{f}` and `{g}` they contain that of
+`{f, g}` up to sign; a reductum common to `f` and `g` may be paired twice. -/
+def cross (k : Nat) (f g : KPoly) : List KPoly :=
+  let tf := (DensePoly.reducta (view k f)).eraseDups
+  let tg := (DensePoly.reducta (view k g)).eraseDups
+  let qs := tf.flatMap fun r => tg.flatMap fun s => DensePoly.Subresultant.pscsWith Poly.detSquare r s
+  ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty).eraseDups
+
+/-- The distinct nonzero members of the projections of the required families,
+as kernel lists in `k` variables. -/
+def requiredProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : List KPoly :=
+  (fams.flatMap fun
+    | [q] => (fam[q]?).toList.flatMap fun f => Cert.projection k [f]
+    | [q, d] => match fam[q]?, fam[d]? with
+      | some f, some g => cross k f g
+      | _, _ => []
+    | _ => []).eraseDups
+
+mutual
+/-- Check a child of a covering of level `k + 1` with family `fam`, chain
+`chain` and checked chain points `pts`. -/
+def checkNode (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → List KPoly → List Bound →
+    List (Bound × Counts) → Node → Bool
+  | 0, _, _, _, _, _, _ => false
+  | fuel + 1, path, k, fam, chain, pts, node =>
+    let (cell, members, point) := node.head
+    match cell.resolve chain, point.counts with
+    | some rc, some cs =>
+      let path' := path ++ [{ cell := rc, family := fam, members }]
+      point.sample.coords.length == k + 1 &&
+      members.all (· < fam.length) &&
+      memPath cs path && rc.mem cs (k + 1) fam &&
+      checkSector cs (k + 1) fam pts members cell &&
+      match node with
+      | .conflict _ _ _ atoms => checkConflict n φ path' (k + 1) point.sample atoms
+      | .split _ _ _ cover => decide (k + 2 ≤ n) && checkCover n φ fuel path' (k + 1) cover
+    | _, _ => false
+
+/-- Check a covering of level `k + 1` over a path of length `k`. The required
+projection is checked above level 0 only: over the single point of `ℝ⁰` every
+polynomial is sign-invariant. -/
+def checkCover (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → Cover → Bool
+  | 0, _, _, _ => false
+  | fuel + 1, path, k, .mk fam req chain children assign =>
+    path.length == k &&
+    fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
+    match chain.mapM (fun b => b.point.counts.map (b, ·)) with
+    | none => false
+    | some pts =>
+      pts.all (fun (b, cs) => b.point.sample.coords.length == k + 1 && memPath cs path &&
+        isRootOf cs (k + 1) fam b.member b.index) &&
+      (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) =>
+        aboveLo cs' (k + 1) fam (some (b.member, b.index))) &&
+      (k == 0 || (let qs := requiredProjection k fam (required k fam pts children)
+        qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)) &&
+      children.all (checkNode n φ fuel path k fam chain pts) &&
+      assign.length == 2 * pts.length + 1 &&
+      assign.zipIdx.all fun (c, i) => match children[c]? with
+        | some child => child.head.1.contains i
+        | none => false
+end
+
+/-- A refutation certificate: a covering of `x₀` over `ℝ⁰`. -/
+abbrev RefutationCert := Cover
+
+/-- Check a refutation of a kernel formula of arity `n`. A closed formula
+(`n = 0`) is evaluated from its constant atoms and the certificate is
+ignored. -/
+def checkRefutation (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) : Bool :=
+  decide (φ.Valid n) &&
+  if n == 0 then
+    (kleene φ ((Kernel.atomPolys φ).map fun f =>
+      some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
+  else checkCover n φ (2 * n + 2) [] 0 cert
+
+end Hex.Coverings.Covering

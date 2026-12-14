@@ -313,6 +313,22 @@ def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
   let low := cover.foldl (fun acc t => union acc t.info.lower) []
   union low (project (k + 1) bnd)
 
+/-- The defining polynomial of each chain point `e` of `chain`: the index of a
+member of `bnd` with a root at `e` (its roots over the prefix are `roots`), of
+least degree in `x_k` and then fewest terms. -/
+def definingPolys (k : Nat) (bnd : List (Poly n)) (roots : Array (Array RAN))
+    (chain : Array RAN) : Array (Option Nat) :=
+  let key (p : Poly n) : Nat × Nat := (Poly.degIn k p, p.termsList.length)
+  chain.map fun e =>
+    let cands := (List.range bnd.length).filter fun i =>
+      (roots.getD i #[]).any fun r => compare r e == .eq
+    cands.foldl (fun best i => match best with
+      | none => some i
+      | some b =>
+        let (a1, a2) := key bnd[i]!
+        let (b1, b2) := key bnd[b]!
+        if a1 < b1 || (a1 == b1 && a2 < b2) then some i else some b) none
+
 /-- The pairs of boundary polynomials whose Collins cross terms the covering
 characterization of the children `cover` of `x_{k+1}` over the sample `t`
 requires, as indices into the union `bnd` of their boundaries.
@@ -335,19 +351,8 @@ def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (cover : List (Tree n)) 
   let roots : Array (Array RAN) := (bnd.map (rootsOver t)).toArray
   let idx (p : Poly n) : Nat := bnd.idxOf p
   let rootsOf (p : Poly n) : Array RAN := roots.getD (idx p) #[]
-  let k := t.size
-  let key (p : Poly n) : Nat × Nat := (Poly.degIn k p, p.termsList.length)
-  let defining (e : RAN) : Option Nat :=
-    let cands := (List.range bnd.length).filter fun i =>
-      (roots.getD i #[]).any fun r => compare r e == .eq
-    cands.foldl (fun best i => match best with
-      | none => some i
-      | some b =>
-        let (a1, a2) := key bnd[i]!
-        let (b1, b2) := key bnd[b]!
-        if a1 < b1 || (a1 == b1 && a2 < b2) then some i else some b) none
   let chain := sortedEndpoints (cover.map (·.info.cell))
-  let defs : Array (Option Nat) := chain.map defining
+  let defs := definingPolys t.size bnd roots chain
   let defAt (e : RAN) : Option Nat :=
     (chain.findIdx? fun c => compare c e == .eq).bind fun i => defs.getD i none
   let mk (a b : Nat) : Nat × Nat := if a ≤ b then (a, b) else (b, a)
