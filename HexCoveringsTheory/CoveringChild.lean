@@ -23,7 +23,7 @@ open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set
 
 namespace HexCoveringsTheory
 
-variable {path : Cert.Path} {k : ℕ} {fam : List KPoly}
+variable {path : Cert.Path} {k : ℕ} {fam : List KPoly} {S : Set (Fin k → ℝ)}
 
 /-- The set of a path extended by a cell is the image of the cell over the path's set,
 appending the new coordinate. -/
@@ -88,5 +88,61 @@ theorem PathGood.snoc_of (hgood : PathGood path k)
       have hf' : fam.getD m [] = x.1 := by simp [List.getD_eq_getElem?_getD, hf]
       simp only [Function.comp_apply, snocCylinder, ofFn_snoc, onBase, famFibre, hf']
       rw [eval_fibre (by simpa using fun u hu ↦ (hfam _ (List.mem_of_getElem? hf) u hu).le)]
+
+/-- **Bound functions.** A boundary `(d, a)` that is an indexed root at one point of a
+preconnected base, over which the singleton `{d}` has a sign-invariant Collins projection, is a
+continuous function of the base. -/
+theorem exists_bound [Nonempty S] (hS : IsPreconnected S)
+    (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {d a : ℕ}
+    (hproj : ∀ q ∈ (subMembers k fam (· = d)).collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x q) S)
+    {x₀ : S} {s : ℝ} (hs : IsIndexedRoot (onBase fam S d x₀) a s) :
+    ∃ r : S → ℝ, Continuous r ∧ r x₀ = s ∧
+      ∀ x t, IsIndexedRoot (onBase fam S d x) a t ↔ r x = t := by
+  classical
+  obtain ⟨D⟩ := nonempty_delineation_of hS harity (· = d) hproj
+  have e (x : S) : (if d = d then famFibre fam d (List.ofFn x.1) else 0) = onBase fam S d x := by
+    simp [onBase]
+  obtain ⟨i, h0, hdesc⟩ := Delineation.exists_root_eq_of_isIndexedRoot D (k := d)
+    (by rw [e]; exact hs)
+  exact ⟨D.root i, D.continuous_root i, h0, fun x t ↦ by rw [← hdesc x t, e]⟩
+
+/-- The region strictly between two continuous, strictly ordered functions over a preconnected
+space is preconnected. -/
+theorem isPreconnected_between {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
+    {f g : X → ℝ} (hf : Continuous f) (hg : Continuous g) (hfg : ∀ x, f x < g x) :
+    IsPreconnected {z : X × ℝ | f z.1 < z.2 ∧ z.2 < g z.1} := by
+  let θ : Fin 2 → X → ℝ := ![f, g]
+  have hc : ∀ i, Continuous (θ i) := fun i ↦ by fin_cases i <;> simpa [θ]
+  have hθ : ∀ x, StrictMono fun i ↦ θ i x := fun x ↦ by
+    refine Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_
+    fin_cases i
+    simpa [θ] using hfg x
+  convert isPreconnected_sectorSet hc hθ 1 using 1
+  ext z
+  simp only [mem_setOf_eq, mem_sectorSet, Fin.forall_fin_two]
+  simp [θ, Fin.le_def, Fin.lt_def]
+
+/-- The region strictly above a continuous function is preconnected. -/
+theorem isPreconnected_above {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
+    {f : X → ℝ} (hf : Continuous f) : IsPreconnected {z : X × ℝ | f z.1 < z.2} := by
+  let θ : Fin 1 → X → ℝ := ![f]
+  have hc : ∀ i, Continuous (θ i) := fun i ↦ by fin_cases i; simpa [θ]
+  have hθ : ∀ x, StrictMono fun i ↦ θ i x := fun x ↦ Subsingleton.strictMono _
+  convert isPreconnected_sectorSet hc hθ 1 using 1
+  ext z
+  simp only [mem_setOf_eq, mem_sectorSet, Fin.forall_fin_one]
+  simp [θ, Fin.le_def, Fin.lt_def]
+
+/-- The region strictly below a continuous function is preconnected. -/
+theorem isPreconnected_below {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
+    {g : X → ℝ} (hg : Continuous g) : IsPreconnected {z : X × ℝ | z.2 < g z.1} := by
+  let θ : Fin 1 → X → ℝ := ![g]
+  have hc : ∀ i, Continuous (θ i) := fun i ↦ by fin_cases i; simpa [θ]
+  have hθ : ∀ x, StrictMono fun i ↦ θ i x := fun x ↦ Subsingleton.strictMono _
+  convert isPreconnected_sectorSet hc hθ 0 using 1
+  ext z
+  simp only [mem_setOf_eq, mem_sectorSet, Fin.forall_fin_one]
+  simp [θ, Fin.le_def, Fin.lt_def]
 
 end HexCoveringsTheory
