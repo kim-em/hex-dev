@@ -67,15 +67,19 @@ public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x -
 #guard_msgs in
 #print axioms two_circles
 
--- The search checks the heartbeat limit and cancellation before each sample, so a long search
--- stops at the limit. This one evaluates atoms at samples with two irrational coordinates.
+-- `nra`'s search ticks `Core.checkSystem "nra"` on each level and sample, so it stops at the
+-- heartbeat limit. Spending the budget first makes the test independent of the search's cost.
 /--
-error: (deterministic) timeout at `nra`, maximum number of heartbeats (2000) has been reached
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
 
 Note: Use `set_option maxHeartbeats <num>` to set the limit.
 
 Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 #guard_msgs in
-set_option maxHeartbeats 2000 in
-example : ∃ x y : ℝ, x ^ 5 - x - 1 = 0 ∧ y ^ 5 - x * y - 1 = 0 := by nra
+set_option maxHeartbeats 100000 in
+run_meta do
+  IO.addHeartbeats 1000000000000
+  let x : Hex.RealFormula.Poly 1 := Hex.MvPoly.X 0
+  let _ ← Hex.Coverings.solveM (Lean.Core.checkSystem "nra" : Lean.Meta.MetaM Unit)
+    (.atom ⟨x * x + Hex.MvPoly.C 1, .gt⟩ : Hex.RealFormula.QF 1)
