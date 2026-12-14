@@ -437,6 +437,98 @@ def addSyzygy (arity : @& Nat) (set : @& Syzygies) (q : @& ByteArray) :
     Option (Syzygies × Bool × Nat) :=
   addSyzygyPortable arity set q
 
+/-- Whether copies `j` and `k` of a pending batch (see `screenCore`) have the
+same vector; callers compare their indices first. -/
+def samePending (arity : Nat) (exps : @& ByteArray) (j k : Nat) : Bool := Id.run do
+  for v in [:arity] do
+    if read exps 4 (4*(arity*j+v)) != read exps 4 (4*(arity*k+v)) then return false
+  return true
+
+/-- Hash of copy `k` of a pending batch with index `ix`, for `screenCore`'s
+repeat table. -/
+def pendingHash (arity : Nat) (exps : @& ByteArray) (ix k : Nat) : UInt64 := Id.run do
+  let mut h : UInt64 := ix.toUInt64 * 0x9e3779b97f4a7c15
+  for v in [:arity] do
+    h := (h ^^^ (read exps 4 (4*(arity*k+v))).toUInt64) * 0x100000001b3
+  return h ^^^ (h >>> 29)
+
+/-- Slots of `screenCore`'s repeat table for `count` copies: the least power of
+two, at least 16, that is at least `2 * count`. -/
+def screenSlots (count : Nat) : Nat := Id.run do
+  let mut cap := 16
+  for _ in [:64] do
+    if cap ≥ 2 * count then break
+    cap := 2 * cap
+  return cap
+
+/-- Whether `screenCore` admits `count` copies against `sets`: at most `2^24`
+copies and the bound `count * (arity + 1) * (members + count + 2)` on its work
+below `2^62`, for `members` the largest set. Each copy scans one set, hashes,
+and probes at most every earlier copy. -/
+def screenAdmits (arity : Nat) (sets : Array Syzygies) (count : Nat) : Bool :=
+  let members := sets.foldl (fun m s => max m s.size) 0
+  count ≤ 16777216 && count * (arity + 1) * (members + count + 2) < 2^62
+
+/-- Syzygy criterion and repeats on a batch of pending signatures: copy `k`
+has the u32 index at `4k` of `index` and the packed u32 Schreyer exponent
+vector `k` of `exps`. Byte `k` of the result is `1` when a member of its index's
+set divides copy `k`; otherwise `2` when it repeats an earlier copy of byte `0`
+(same index and vector), else `0`. Repeats are found by linear probing in a
+table of `screenSlots count` slots keyed by `pendingHash`. Work is
+`Syzygies.find`'s for every copy, plus for each copy no member divides `arity +
+1`, one per occupied slot probed and `arity` per probed copy of the same index.
+`none` on invalid geometry, an index without a set, or a batch `screenAdmits`
+rejects. -/
+def screenCore (arity : Nat) (sets : Array Syzygies) (index exps : ByteArray) :
+    Option (ByteArray × Nat) := Id.run do
+  let count := index.size / 4
+  if index.size % 4 != 0 || exps.size != count * 4 * arity || sets.any (!·.valid arity) ||
+      !screenAdmits arity sets count then return none
+  let cap := screenSlots count
+  let mut slots : Array Nat := Array.replicate cap 0
+  let mut out := ByteArray.emptyWithCapacity count
+  let mut work := 0
+  for k in [:count] do
+    let ix := read index 4 (4*k)
+    let some set := sets[ix]? | return none
+    let mut q := ByteArray.emptyWithCapacity (8*arity)
+    for v in [:arity] do q := write (q ++ ByteArray.mk (Array.replicate 8 0)) 8 (8*v) (read exps 4 (4*(arity*k+v)))
+    let (found, w) := set.find arity q 0
+    work := work + w
+    if found then
+      out := out.push 1
+      continue
+    work := work + arity + 1
+    let mut i := (pendingHash arity exps ix k).toNat % cap
+    let mut repeat_ := false
+    for _ in [:cap] do
+      let j := slots[i]!
+      if j == 0 then break
+      work := work + 1
+      if read index 4 (4*(j-1)) == ix then
+        work := work + arity
+        if samePending arity exps (j-1) k then
+          repeat_ := true
+          break
+      i := (i + 1) % cap
+    if repeat_ then
+      out := out.push 2
+    else
+      slots := slots.set! i (k + 1)
+      out := out.push 0
+  return some (out, work)
+
+/-- `screenCore` for arities `1 ≤ arity ≤ maxArity`; `none` for any other arity. -/
+def screenPortable (arity : @& Nat) (sets : @& Array Syzygies) (index exps : @& ByteArray) :
+    Option (ByteArray × Nat) :=
+  if arity == 0 || arity > maxArity then none else screenCore arity sets index exps
+
+/-- Native `screenPortable` in `ffi/signature.h`; borrows every argument. -/
+@[extern "lean_hex_groebner_signature_screen"]
+def screen (arity : @& Nat) (sets : @& Array Syzygies) (index exps : @& ByteArray) :
+    Option (ByteArray × Nat) :=
+  screenPortable arity sets index exps
+
 /-- Outcome of installing the pairs of one new element. -/
 structure Install where
   sets : Array Syzygies := #[]

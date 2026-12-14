@@ -1438,7 +1438,10 @@ paired with every earlier element; equal-ratio pairs are not formed, and a pair
 signature divisible by a syzygy signature of its index is discarded. Rounds take
 the pending signatures of least Schreyer degree, as an increasing-signature
 prefix of at most `batchSize` distinct signatures, with every pending copy,
-when the batch size caps the degree class. A signature yields one row
+when the batch size caps the degree class. A pending signature stays a packed
+exponent vector until it is selected; a class taken whole is screened natively
+for the syzygy criterion and repeats first, so only the signatures that yield a
+row are interned. A signature yields one row
 `a·g` for the element of largest ratio whose signature divides it (rewrite
 criterion). As in msolve's `sg_round`, the 1-singular rule then consumes a
 signature without a row when no element of smaller ratio than its rewriter has
