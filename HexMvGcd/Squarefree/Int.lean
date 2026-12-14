@@ -77,7 +77,7 @@ theorem tryCoprimeCert?_gcd {R : Type _} [IsMonomialOrder cmp]
 
 /-- The word-sized prime of the integer coprimality test. -/
 def coprimePrime : Option ZMod64.Prime :=
-  confirmPrime
+  wordPrimes.head?
 
 /-- An unchecked route-1 coprimality witness at `coprimePrime`. The caller's
 `checkGcd` is its only replay. -/

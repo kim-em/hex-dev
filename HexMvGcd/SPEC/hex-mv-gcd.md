@@ -1054,9 +1054,12 @@ up to eight times. Coefficients of a coprime pair are usually coprime, so
 this keeps the whole certificate a tree of image gcds. Only a step that
 stays inconclusive needs the deterministic PRS certificate, and that is
 the expensive case: at arity two or more the subresultant chain on dense
-coefficients costs more than the rest of the certificate. At the smallest
-primes inconclusive steps are common. The integer route therefore passes
-over its prime supply twice. In the first pass, an inconclusive step at
+coefficients costs more than the rest of the certificate. The integer
+route's prime supply is `wordPrimes`, sixteen primes below `2^31`. At small
+primes inconclusive steps are common, and the eight retries of every fold
+step then multiply with the depth of the descent: one coprime gcd in 16
+variables made about 100 000 fold steps over the primes below 47. The
+integer route passes over its prime supply twice. In the first pass, an inconclusive step at
 arity two or more abandons that prime; arity-one and arity-zero steps
 still fall back to PRS, which is cheap there. Only if no prime succeeds
 does a second pass allow the PRS fallback at every arity. The
@@ -1075,21 +1078,13 @@ only rarely, and when the factor is real each retry repeats the whole
 descent below it, so unbounded retries multiply with the depth. The test
 on the completed contents is a single attempt. The contents do not depend
 on the prime, so a `content` miss usually means a coefficient pair with a
-real common factor, which only the second pass's PRS fallback can certify;
-the remaining small primes of the first pass would only repeat the descent.
-A small prime can also make coprime coefficients agree (modulo 2,
-`y³ − y + 1` and `y³ − y + 5` coincide), so the first `content` miss is
-retried once at the word-sized `confirmPrime`: the whole attempt is rerun
-there, and only the kind of miss is compared, so its `content` miss may come
-from a different fold. If the rerun certifies, that certificate is returned;
-if it also ends in a `content` miss, the first pass ends and the second
-begins; on an `image` or `common` miss the first pass goes on. A wrong
-confirmation (coefficients that also agree modulo `confirmPrime`, such as
-`A` and `A + 4 · confirmPrime`) ends the first pass early: a later small prime that would have certified the pair without
-PRS is skipped, and the PRS pass runs sooner.
-On an 8-variable quartic with 47 terms whose content descent meets a common
-factor six arities down, the first pass took 27.6 s over the fifteen small
-primes before the second pass succeeded. The
+real common factor, which only the second pass's PRS fallback can certify,
+so a `content` miss ends the first pass and the second begins. At a
+word-sized prime coprime coefficients rarely agree by accident; a wrong
+`content` miss ends the first pass early, skipping primes that might have
+certified the pair without PRS. The second pass goes on to
+the next prime after any miss, since the test on the two completed contents
+has no PRS fallback. The
 assembled certificate is replayed once, by `tryCoprimeCert?`, and again
 by the dispatcher's acceptance gate.
 
@@ -1546,11 +1541,10 @@ that `checkGcd` accepts names the same normalized polynomial
 substitutions, each proved equal to the operation it replaces:
 
 - `intGcd` answers zero and unit arguments directly. Otherwise it tries one
-  route-1 certificate at a word-sized prime (`coprimePrime`, the largest
-  prime below `2^31`) before the dispatcher, and returns `1` if it replays.
+  route-1 certificate at a word-sized prime (`coprimePrime`, the first of
+  `wordPrimes`) before the dispatcher, and returns `1` if it replays.
   On the pair `(f, ∂f)` the dispatcher's first steps are slow: the one-step
-  remainder prepass, then the small primes that divide the derivative's
-  leading coefficient or leave content folds inconclusive.
+  remainder prepass, then route 1's two passes over its prime supply.
   If that image is inconclusive, `wordGcdCert?` proposes the gcd before
   the dispatcher runs; see below.
 - `intQuotient` skips the division loop when the divisor is `1` or the

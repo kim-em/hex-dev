@@ -84,40 +84,50 @@ private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}
   match run.1 with
   | some cert => checkGcd f h cert && cert.gcd == 1
   | none => false
+#guard wordPrimes.length == 16 && wordPrimes.all fun P => 2 ^ 30 ≤ P.m
 /- A small prime can make coprime coefficients agree: modulo 2,
-   `A = y³ - y + 1` and `A + 4` coincide. With only the prime 2 available,
-   the non-exact search certifies only by retrying that `content` miss at the
-   word-sized prime (full route 1 could also certify the pair through the
-   exact pass at 2). -/
+   `A = y³ - y + 1` and `A + 4` coincide, which is a `content` miss. The
+   word-sized supply certifies the pair at its first prime. -/
 #guard
   let v : Fin 3 → MvPoly 3 Int Mono.lex := fun i => X i
   let a := v 1 ^ 3 - v 1 + 1
   let f := a * v 0 + (a + 4)
   let h := v 0
-  let two := smallPrimeSupply 47 1
-  match (intCoprimeLoop false f h none two 1 (Rand.ofSeed 0)).1,
-      (intCoprimeLoop false f h confirmPrime two 1 (Rand.ofSeed 0)).1 with
-  | .error _, .ok cert => checkGcd f h cert && cert.gcd == 1
-  | _, _ => false
+  let atTwo := match smallPrimeSupply 47 1 with
+    | [two] => match (coprimeRun two (intCoeffHom two) false (Rand.ofSeed 0) f h).1 with
+      | .error .content => true
+      | _ => false
+    | _ => false
+  atTwo && match (intCoprimeLoop false f h (wordPrimes.take 1) 1 (Rand.ofSeed 0)).1 with
+    | .ok cert => checkGcd f h cert && cert.gcd == 1
+    | .error _ => false
 /- A content step whose pair shares a factor (`y + z` divides both
-   coefficients of `f` in `x`) gives a `content` miss, confirmed at the
-   word-sized prime, so the first pass ends there and the exact pass
-   certifies the step by PRS. -/
+   coefficients of `f` in `x`) gives a `content` miss, which ends the first pass;
+   the exact pass then certifies the step by PRS. -/
 #guard
   let v : Fin 4 → MvPoly 4 Int Mono.lex := fun i => X i
   let f := (v 1 + v 2) * (v 0 * v 1 + v 3 + 2)
   let h := v 0 + v 3 + 5
-  let atWord := match confirmPrime with
-    | some P => match (coprimeRun P (intCoeffHom P) false (Rand.ofSeed 0) f h).1 with
-      | .error .content => true
-      | _ => false
-    | none => false
-  let loop := (intCoprimeLoop false f h confirmPrime (smallPrimeSupply 47 8) 8
-    (Rand.ofSeed 0)).1
-  atWord && (match loop with | .error .content => true | _ => false) &&
+  let loop := intCoprimeLoop false f h (wordPrimes.take 8) 8 (Rand.ofSeed 0)
+  let first := intCoprimeLoop false f h (wordPrimes.take 1) 1 (Rand.ofSeed 0)
+  (match loop.1 with | .error .content => true | _ => false) &&
+    loop.2.state == first.2.state &&
     match (intTryCoprimeCert? 8 (Rand.ofSeed 0) f h).1 with
     | some cert => checkGcd f h cert && cert.gcd == 1
     | none => false
+/- The completed contents of a coprime pair can agree modulo one prime: with
+   `p` the first of `wordPrimes`, `y + 1` and `y + 1 + p` do. The exact pass
+   then moves on to the next prime and certifies. -/
+#guard
+  let v : Fin 2 → MvPoly 2 Int Mono.lex := fun i => X i
+  match wordPrimes.head? with
+  | some P =>
+      let f := (v 1 + 1) * (v 0 + 1)
+      let h := (v 1 + C (1 + (P.m : Int))) * (v 0 + 2)
+      match (intTryCoprimeCert? 8 (Rand.ofSeed 0) f h).1 with
+      | some cert => checkGcd f h cert && cert.gcd == 1
+      | none => false
+  | none => false
 /- In a small field a nested `common` miss is retried at fresh points: over
 `𝔽₅` the coefficients `y + 1` and `y + z + 2` of `f` agree at `z = 4`, and
 a later point certifies the coprime pair in the first pass. -/
