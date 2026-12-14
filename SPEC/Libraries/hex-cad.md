@@ -205,8 +205,10 @@ reads (`pairs`). The value is the Laplace resultant whatever is supplied
 (`resultant_eq`), so certificates choose only how the kernel computes it:
 `projOK_certs` removes them from the soundness argument, and a missing or
 wrong certificate never makes a check fail. The exporter produces them with
-`Chain.certify`, which keeps a certificate only if the compiled `check`
-accepts it. Collins' projection uses principal subresultant coefficients of
+`Chain.certify`, which keeps a certificate only if the compiled check
+accepts it, and chooses whether the kernel checks it at an integer point or in
+packed monomials (SPEC `hex-coverings`); the choice only changes how long the
+kernel takes. Collins' projection uses principal subresultant coefficients of
 every index, which the certificate does not give; it stays on the Laplace
 determinant. The determinant budget applies to every operator.
 

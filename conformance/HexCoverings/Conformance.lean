@@ -15,7 +15,8 @@ Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
 - Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
-- Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.certify`, `Chain.resultant`.
+- Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.Kron.check`, `Chain.certify`,
+  `Chain.resultant`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
@@ -23,7 +24,8 @@ Covered operations:
   `Cert.checkRefutation`, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
-- Produced chain certificates are accepted and return the Laplace `psc 0`; `Chain.resultant`
+- Produced chain certificates are accepted, in packed monomials and at an integer point, and
+  return the Laplace `psc 0`; narrowed points reject; `Chain.resultant`
   returns it with or without a certificate, in either argument order.
 - Projection contains the leading coefficient, discriminant and resultant factors.
 - Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
@@ -99,6 +101,39 @@ private def b : RealFormula.Poly 1 := MvPoly.X 0
 -- A constant second argument is outside the checker's domain.
 #guard chainRejects (DensePoly.ofList [b, 1]) (DensePoly.ofList [b])
 
+-- The same certificates checked at an integer point (`Chain.Kron.check`), at the point
+-- `pointFor` chooses, and rejected at points too narrow for the identities.
+private def kronAt (v w : DensePoly (RealFormula.Poly 1))
+    (pt : Chain.Kron.Point → Chain.Kron.Point := id) : Option KPoly :=
+  let f := Chain.coeffLists v
+  let g := Chain.coeffLists w
+  let c := Chain.produce v w
+  Chain.Kron.check 1 (pt (Chain.Kron.pointFor 1 f g c)) f g c
+
+private def kronAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
+  match kronAt v w with
+  | some r =>
+    MvPoly.Kernel.beq r (MvPoly.Kernel.toList (Poly.psc v w v.natDegree w.natDegree 0))
+  | none => false
+
+#guard kronAgrees (DensePoly.ofList [b, 0, 1]) (DensePoly.ofList [-1, b, 1])
+#guard kronAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+#guard kronAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [b, 0, 1])
+#guard kronAgrees (DensePoly.ofList [1, 2, 3, 4, 5]) (DensePoly.ofList [b, -1])
+#guard kronAgrees (DensePoly.ofList [b, 1, b, 1]) (DensePoly.ofList [1, b, 1])
+#guard kronAgrees (DensePoly.ofList [1, b + 1, b + 1, 1]) (DensePoly.ofList [1, b, 1])
+-- Degrees beyond the packing bounds only widen the point.
+#guard kronAgrees (DensePoly.ofList [0, 0, 0, 1]) (DensePoly.ofList [1, b ^ 32768])
+#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+  fun pt => { pt with W := 2 }).isNone
+#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+  fun pt => { pt with vars := pt.vars.map fun vb => (vb.1, 2) }).isNone
+#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+  fun pt => { pt with vars := [] }).isNone
+#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+  fun pt => { pt with vars := pt.vars ++ pt.vars }).isNone
+#guard (kronAt (DensePoly.ofList [b, 1]) (DensePoly.ofList [b])).isNone
+
 -- `Chain.resultant` is the Laplace resultant whatever certificate it is given: the inputs'
 -- own (read for `(g, f)` when `deg f < deg g`, here with the sign `(-1)^(1·3)`), none, or
 -- another pair's, which `check` rejects.
@@ -114,8 +149,12 @@ inputs match. -/
 private def corrupt (v w : DensePoly (RealFormula.Poly 1)) : Option Chain.Witness :=
   (Chain.certify v w).1.map fun c => { c with cert := { c.cert with h₂ := [([0], 2)] } }
 
+-- `certify` checks small pairs at a point; the same certificate is accepted in packed monomials.
 #guard match (Chain.certify (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).1 with
-  | some c => (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).isSome
+  | some c => c.point.isSome &&
+      (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).isSome &&
+      (Chain.checkFor { c with point := none } (DensePoly.ofList [-1, b, 1])
+        (DensePoly.ofList [b, -1])).isSome
   | none => false
 #guard match corrupt (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1]) with
   | some c => (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).isNone &&

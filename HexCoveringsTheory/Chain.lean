@@ -730,6 +730,43 @@ theorem Fp_ne_zero {L : List KPoly} (hL : ∀ x ∈ L, MvPoly.Kernel.Canonical k
   subst hL0
   simp at htop
 
+/-- **Pseudo-remainder from coefficients.** If the coefficients `premWith` computes from the
+coefficient lists of `Lp` and `Lc` are `D` times those of `next`, Brown's pseudo-remainder of
+`Fp Lp` by `Fp Lc` is `D · Fp next`, by `pseudoDivMod_unique`. -/
+theorem rem_of_coeffs {Lp Lc next : List KPoly} {D : RealFormula.Poly k}
+    (hpC : ∀ x ∈ Lp, MvPoly.Kernel.Canonical k x) (hcC : ∀ x ∈ Lc, MvPoly.Kernel.Canonical k x)
+    (hptop : (Lp.getLastD []).isEmpty = false) (hctop : (Lc.getLastD []).isEmpty = false)
+    (hlen : Lc.length ≤ Lp.length)
+    (hcoef : ∀ n, (premR (dl Lc) ((dl Lc).getLastD 0) (Lp.length - Lc.length + 1) (dl Lp)).getD n 0 =
+      ((dl next).map (D * ·)).getD n 0) :
+    (DensePoly.pseudoDivMod (Fp Lp) (Fp Lc)).2 = DensePoly.scale D (Fp next) := by
+  have hcm := mem_getLastD hctop
+  have hLc : dl Lc ≠ ([] : List (RealFormula.Poly k)) := by
+    intro h0; simp [dl] at h0; simp [h0] at hcm
+  set PS := premR (dl Lc) ((dl Lc).getLastD 0) (Lp.length - Lc.length + 1) (dl Lp) with hPS
+  obtain ⟨⟨Q, hQ⟩, hPSlen⟩ := P_premR (dl Lc) hLc (Lp.length - Lc.length + 1) (dl Lp)
+    (by simp [dl]; omega)
+  have hsp := size_Fp hpC hptop
+  have hsc := size_Fp hcC hctop
+  have hrem := DensePoly.pseudoDivMod_unique (Fp Lp) (Fp Lc) (HexPolyTheory.ofPolynomial Q)
+    (DensePoly.ofList PS) (Fp_ne_zero hcC hctop) (by rw [hsp, hsc]; exact hlen) (by
+      rw [leadingCoeff_Fp hcC hctop, hsp, hsc]
+      apply toPolynomial_injective
+      rw [HexPolyTheory.toPolynomial_scale, HexPolyTheory.toPolynomial_add,
+        HexPolyTheory.toPolynomial_mul, HexPolyTheory.toPolynomial_ofPolynomial, Fp, Fp,
+        toPolynomial_ofList, toPolynomial_ofList, toPolynomial_ofList, ← getLastD_dl]
+      exact hQ) (by
+      refine lt_of_le_of_lt (DensePoly.size_ofList_le PS) ?_
+      have hdl : (dl Lp : List (RealFormula.Poly k)).length = Lp.length := by simp [dl]
+      have hLcpos : 0 < Lc.length := List.length_pos_of_mem hcm
+      rw [hPSlen]; omega)
+  rw [hrem]
+  apply DensePoly.ext_coeff
+  intro n
+  rw [DensePoly.coeff_ofList, DensePoly.coeff_scale_semiring, Fp, DensePoly.coeff_ofList]
+  change PS.getD n 0 = D * (dl next).getD n 0
+  rw [hcoef n, ← getD_map' (D * ·) _ n 0, mul_zero]
+
 /-- **One step.** An accepted `stepOK` identifies Brown's pseudo-remainder with
 `D · next`, where `D` is the divisor the packed `divisor` denotes. -/
 theorem stepOK_sound {Lp Lc next : List KPoly} {divisor : Packed} {D : RealFormula.Poly k}
@@ -745,8 +782,6 @@ theorem stepOK_sound {Lp Lc next : List KPoly} {divisor : Packed} {D : RealFormu
   obtain ⟨⟨⟨hnv, hnl⟩, htop⟩, heq⟩ := h
   refine ⟨?_, by simpa using hnl, hnv, htop⟩
   have hcm := mem_getLastD hctop
-  have hLc : dl Lc ≠ ([] : List (RealFormula.Poly k)) := by
-    intro h0; simp [dl] at h0; simp [h0] at hcm
   set δ := Lp.length - Lc.length with hδdef
   set lc : RealFormula.Poly k := (dl Lc).getLastD 0 with hlc
   set PS := premR (dl Lc) lc (δ + 1) (dl Lp) with hPS
@@ -785,29 +820,8 @@ theorem stepOK_sound {Lp Lc next : List KPoly} {divisor : Packed} {D : RealFormu
       obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
       obtain ⟨c, hc', rfl⟩ := List.mem_map.mp hy
       exact bd_mono (by simp only [Nat.add_mul, Nat.one_mul]; omega) (bd_mul hDb (bd_of_valid (hnv c hc')))
-  obtain ⟨⟨Q, hQ⟩, hPSlen⟩ := P_premR (dl Lc) hLc (δ + 1) (dl Lp) (by simp [dl]; omega)
-  have hpC : ∀ x ∈ Lp, MvPoly.Kernel.Canonical k x := fun x hx => (valid_spec (hp x hx)).1
-  have hcC : ∀ x ∈ Lc, MvPoly.Kernel.Canonical k x := fun x hx => (valid_spec (hc x hx)).1
-  have hsp := size_Fp hpC hptop
-  have hsc := size_Fp hcC hctop
-  have hrem := DensePoly.pseudoDivMod_unique (Fp Lp) (Fp Lc) (HexPolyTheory.ofPolynomial Q)
-    (DensePoly.ofList PS) (Fp_ne_zero hcC hctop) (by rw [hsp, hsc]; exact hlen) (by
-      rw [leadingCoeff_Fp hcC hctop, hsp, hsc]
-      apply toPolynomial_injective
-      rw [HexPolyTheory.toPolynomial_scale, HexPolyTheory.toPolynomial_add,
-        HexPolyTheory.toPolynomial_mul, HexPolyTheory.toPolynomial_ofPolynomial, Fp, Fp,
-        toPolynomial_ofList, toPolynomial_ofList, toPolynomial_ofList, ← getLastD_dl]
-      exact hQ) (by
-      refine lt_of_le_of_lt (DensePoly.size_ofList_le PS) ?_
-      have hdl : (dl Lp : List (RealFormula.Poly k)).length = Lp.length := by simp [dl]
-      have hLcpos : 0 < Lc.length := List.length_pos_of_mem hcm
-      rw [hPSlen]; omega)
-  rw [hrem]
-  apply DensePoly.ext_coeff
-  intro n
-  rw [DensePoly.coeff_ofList, DensePoly.coeff_scale_semiring, Fp, DensePoly.coeff_ofList]
-  change PS.getD n 0 = D * (dl next).getD n 0
-  rw [hcoef n, ← getD_map' (D * ·) _ n 0, mul_zero]
+  exact rem_of_coeffs (fun x hx => (valid_spec (hp x hx)).1) (fun x hx => (valid_spec (hc x hx)).1)
+    hptop hctop hlen hcoef
 
 /-! # Brown's run -/
 
@@ -1225,94 +1239,28 @@ theorem Fp_coeffLists (v : DensePoly (RealFormula.Poly k)) : Fp (coeffLists v) =
     rw [hid, List.map_id]; rfl
   rw [Fp, this, DensePoly.ofList_toList]
 
-/-- **Soundness of `check`.** An accepted certificate for the coefficient lists of `v` and `w`
-returns their resultant, the principal subresultant coefficient `Poly.psc v w` at index `0`. -/
-theorem check_sound {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
-    (h : check k (coeffLists v) (coeffLists w) c = some r) :
+/-- **Soundness.** The `Start` of a certificate for the coefficient lists of `v` and `w` returns
+their resultant, the principal subresultant coefficient `Poly.psc v w` at index `0`. -/
+theorem start_psc {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
+    (h : Start (k := k) (coeffLists v) (coeffLists w) c r) :
     (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 := by
-  have := check_coeffMinor h
+  have := start_sound h
   rw [Fp_coeffLists, Fp_coeffLists] at this
   rw [← this, Poly.psc, DensePoly.Subresultant.pscWith, DensePoly.natDegree_eq_size_sub_one,
     DensePoly.natDegree_eq_size_sub_one]
   rfl
 
+/-- **Soundness of `check`.** An accepted certificate for the coefficient lists of `v` and `w`
+returns their resultant. -/
+theorem check_sound {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
+    (h : check k (coeffLists v) (coeffLists w) c = some r) :
+    (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 :=
+  start_psc (check_start h)
+
 /-- An accepted certificate returns a canonical kernel list. -/
 theorem check_canonical {f g : List KPoly} {c : Cert} {r : KPoly} (h : check k f g c = some r) :
     MvPoly.Kernel.Canonical k r :=
   start_canonical (check_start h)
-
-theorem toList_eq_of_check {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
-    (h : check k (coeffLists v) (coeffLists w) c = some r) :
-    MvPoly.Kernel.toList (Poly.psc v w v.natDegree w.natDegree 0) = r := by
-  rw [← check_sound h, MvPoly.Kernel.toList_denote (check_canonical h)]
-
-/-- Exchanging the inputs of the resultant contributes the sign `(-1)^(deg f · deg g)`. -/
-theorem psc_swap (f g : DensePoly (RealFormula.Poly k)) :
-    Poly.psc f g f.natDegree g.natDegree 0 =
-      SubresultantMinor.sign (f.natDegree * g.natDegree) *
-        Poly.psc g f g.natDegree f.natDegree 0 := by
-  have e (v w : DensePoly (RealFormula.Poly k)) : Poly.psc v w v.natDegree w.natDegree 0 =
-      DensePoly.Subresultant.coeffMinor 0 0 v w := by
-    rw [Poly.psc, DensePoly.Subresultant.pscWith, DensePoly.natDegree_eq_size_sub_one,
-      DensePoly.natDegree_eq_size_sub_one]
-    rfl
-  rw [e, e, DensePoly.Subresultant.coeffMinor_swap]
-  simp only [DensePoly.Subresultant.formalDegree, Nat.sub_zero,
-    DensePoly.natDegree_eq_size_sub_one]
-
-theorem eq_of_eqLists {a b : List KPoly} (h : eqLists a b = true) : a = b := by
-  induction a generalizing b with
-  | nil => cases b <;> simp_all [eqLists]
-  | cons x xs ih =>
-    cases b with
-    | nil => simp [eqLists] at h
-    | cons y ys =>
-      simp only [eqLists, Bool.and_eq_true] at h
-      rw [MvPoly.Kernel.beq_eq_true_iff.mp h.1, ih h.2]
-
-theorem length_coeffLists (v : DensePoly (RealFormula.Poly k)) :
-    (coeffLists v).length = v.size := by
-  simp [coeffLists, DensePoly.size]
-
-/-- An accepted certificate gives the Laplace resultant. -/
-theorem checkFor_eq {w : Witness} {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
-    (h : checkFor w f g = some r) : r = laplace f g := by
-  unfold checkFor at h
-  split at h
-  · contradiction
-  next hw =>
-  simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true] at hw
-  obtain ⟨hf, hg⟩ := hw
-  rw [← eq_of_eqLists hf, ← eq_of_eqLists hg, length_coeffLists, length_coeffLists] at h
-  by_cases hs : g.size ≤ f.size
-  · rw [ite_eq_left hs] at h
-    exact (toList_eq_of_check h).symm
-  · rw [ite_eq_right hs, Option.map_eq_some_iff] at h
-    obtain ⟨r, h, rfl⟩ := h
-    have hc := check_canonical h
-    have hs := check_sound h
-    unfold laplace
-    rw [psc_swap, ← hs, DensePoly.natDegree_eq_size_sub_one f,
-      DensePoly.natDegree_eq_size_sub_one g]
-    by_cases he : (f.size - 1) * (g.size - 1) % 2 = 0
-    · rw [ite_eq_left (by simpa using he), SubresultantMinor.sign, ite_eq_left he, one_mul,
-        MvPoly.Kernel.toList_denote hc]
-    · rw [ite_eq_right (by simpa using he), SubresultantMinor.sign, ite_eq_right he]
-      have : (0 - 1 : RealFormula.Poly k) * MvPoly.Kernel.denote r =
-          MvPoly.Kernel.denote (cmp := Mono.lex) (MvPoly.Kernel.neg r) := by
-        rw [MvPoly.Kernel.denote_neg]; grind
-      rw [this, MvPoly.Kernel.toList_denote (MvPoly.Kernel.neg_canonical hc)]
-
-/-- **The certified resultant is the Laplace resultant**, whatever certificate is supplied. -/
-theorem resultant_eq (c : Option Witness) (f g : DensePoly (RealFormula.Poly k)) :
-    resultant c f g = laplace f g := by
-  cases c with
-  | none => rfl
-  | some c =>
-    simp only [resultant]
-    cases h : checkFor c f g with
-    | none => rfl
-    | some r => exact checkFor_eq h
 
 end Dense
 

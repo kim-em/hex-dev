@@ -546,6 +546,36 @@ instance's level-7 family (8 base variables):
 | 4 × 4, 3200-term resultant | 450 s | 142 s |
 | 8 × 8, 1085-term resultant | not run (Bareiss over 40 min) | 423 s |
 
+The same certificates are also checked at an integer point (`HexCoverings.Kron`,
+soundness `Kron.check_start`): the listed variables map to `2^(W · b₀ ⋯ b_{j-1})`, with
+mixed radices `bⱼ` above every degree the identities reach, and the others to `1`. Each
+coefficient becomes one integer, the pseudo-remainder is computed over `ℤ` by the same
+`premWith`, and each identity is a list of integer equalities, one GMP operation per
+coefficient product. The checker bounds the degree and `ℓ¹` norm of both sides of every
+identity from those of the listed polynomials (`‖prem(a, b)‖ ≤ ‖a‖ (‖lc b‖ + ‖b‖)^(δ+1)`)
+and refuses unless they fit the radices and `2^(W-1)` (balanced digits), so an integer
+identity is a polynomial identity. Both checkers establish the same `Start`, from which
+`start_psc` reads the resultant. `Chain.certify` chooses the representation, which never
+changes the value or makes a check fail: at a point when the integers have at most `2^32`
+bits and at most `8192` bits per unit of `Σ t²` over the chain's coefficients (`t` their
+numbers of terms, a measure of the packed monomial products), otherwise packed, and packed
+or Laplace when the point rejects.
+
+Kernel replay of both representations on resultants from the same instance, one trial each
+on the shared host:
+
+| resultant terms (variables) | bits | bits / `Σ t²` | packed | integer point |
+|---|---|---|---|---|
+| 86 (4) | 6.0e7 | 6835 | 1.50 s | 0.66 s |
+| 121 (4) | 6.7e7 | 4209 | 1.75 s | 0.85 s |
+| 149 (4) | 7.3e7 | 3127 | 1.31 s | 1.03 s |
+| 133 (6) | 1.8e8 | 10214 | 0.50 s | 1.63 s |
+| 655 (4) | 4.0e8 | 865 | 119 s | 10.3 s |
+| 1085 (4) | 4.2e8 | 330 | 460 s | 13.5 s |
+| 1085 (4), second pair | 1.4e9 | 1094 | 259 s | 23.2 s |
+| 605 (6) | 6.5e10 | 175565 | 11.6 s | not run (over `2^32` bits) |
+| 3200 (6) | 1.8e10 | 1771 | 145 s | not run (over `2^32` bits) |
+
 McCallum's and Lazard's projections of a family (`mcProjection`,
 `lzProjection`, with the primitivity check `primIn` and the chain certificates
 of their resultants, `ResCerts`) are in `HexCoverings.McCallum`, and McCallum's

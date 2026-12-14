@@ -7,7 +7,7 @@ module
 
 public import HexCAD.Cert
 public import HexCADTheory.Link
-public import HexCoveringsTheory.Chain
+public import HexCoveringsTheory.Resultant
 public import HexCoveringsTheory.ResCerts
 
 /-!

@@ -7,7 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexCAD.QE
-public import HexCoverings.Chain
+public import HexCoverings.Resultant
 public import HexCoverings.McCallum
 public import HexCoverings.RefuteExport
 
