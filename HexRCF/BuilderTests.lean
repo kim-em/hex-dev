@@ -45,15 +45,15 @@ private def repeatedAtoms : Sentence := .existsReal
     | some cert => cert.check quadSentence
     | none => false)
 
-/- Repeated occurrences produce `Q = x²`, hence carrier and repeated part
-both equal `x`. -/
+/- Repeated occurrences enter the product once, so `Q = x`: the carrier is
+`x` and the repeated part is `1`. -/
 #guard (match buildCarrier? duplicateSentence with
     | some cert =>
         DensePoly.beqCoeffs cert.carrier x &&
-          DensePoly.beqCoeffs cert.repeated x &&
+          DensePoly.beqCoeffs cert.repeated one &&
           cert.factorScale == 1 &&
           cert.derivScale == 1 &&
-          DensePoly.beqCoeffs cert.derivPart two &&
+          DensePoly.beqCoeffs cert.derivPart one &&
           cert.check duplicateSentence
     | none => false)
 

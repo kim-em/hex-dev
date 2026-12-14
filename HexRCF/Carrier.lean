@@ -109,6 +109,7 @@ theorem CarrierCert.isRoot_iff_atom {s : Sentence} {cert : CarrierCert}
       ∃ p ∈ s.polys, (toPolyℝ p).IsRoot x := by
   rw [cert.isRoot_carrier_iff_product h x]
   unfold Sentence.product
-  exact isRoot_prod_iff x
+  rw [isRoot_prod_iff x]
+  simp only [mem_dedupPolys]
 
 end Hex.RCF

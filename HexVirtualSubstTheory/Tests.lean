@@ -149,6 +149,19 @@ info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 3 binder(s), 7 node(
 -/
 #guard_msgs in
 example : ∃ x y z : ℝ, x = y * z ∧ x ^ 3 = 1 := by virtual_subst?
+-- A large residual repeats few distinct atom polynomials: 879 nonconstant
+-- atom occurrences over 28 polynomials here. The `rcf` carrier is built from the distinct ones, so the
+-- kernel replays this in seconds (miniF2F `amc12a_2017_p2`, purified).
+/--
+info: Try this:
+  [apply] virtual_subst [h₂, hρ, hσ]
+---
+info: route: reflect (prenex) + rcf; 4 parameter(s) closed, 4 binder(s), 1882 node(s)
+-/
+#guard_msgs in
+example (x y ρ σ : ℝ) (h₂ : x + y = 4 * (x * y)) (hρ : x ≠ 0 ∧ ρ * x = 1)
+    (hσ : y ≠ 0 ∧ σ * y = 1) : ρ + σ = 4 := by
+  virtual_subst? [h₂, hρ, hσ]
 -- A residual names the source binder of the refused coordinate after a swap.
 /--
 error: virtual_subst: degreeExceeded: `z` has degree 3, above the quadratic bound 2; residual prefix `∃ ∃`. The nested route also declined: degreeExceeded: the binder at depth 2 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
