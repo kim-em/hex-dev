@@ -64,21 +64,20 @@ theorem tryCoprimeCert?_gcd {R : Type _} [IsMonomialOrder cmp]
     {cert : GcdCert n R cmp}
     (hc : (tryCoprimeCert? P φ exact rand f h).1 = some cert) :
     checkGcd f h cert = true ∧ cert.gcd = 1 := by
-  unfold tryCoprimeCert? at hc
+  unfold tryCoprimeCert? coprimeRun at hc
   dsimp only at hc
   split at hc
-  · contradiction
+  · simp [Except.toOption] at hc
   · rename_i coprime _
     by_cases hcheck : checkGcd f h (GcdCert.mk 1 f h coprime) = true
-    · simp only [hcheck, ↓reduceIte, Option.some.injEq] at hc
+    · simp only [hcheck, ↓reduceIte, Except.toOption, Option.some.injEq] at hc
       subst hc
       exact ⟨hcheck, rfl⟩
-    · simp only [hcheck, Bool.false_eq_true, ↓reduceIte] at hc
-      contradiction
+    · simp [hcheck, Except.toOption] at hc
 
 /-- The word-sized prime of the integer coprimality test. -/
 def coprimePrime : Option ZMod64.Prime :=
-  (ZMod64.primesBelow (2 ^ 31 - 1) 1)[0]?
+  confirmPrime
 
 /-- An unchecked route-1 coprimality witness at `coprimePrime`. The caller's
 `checkGcd` is its only replay. -/
@@ -87,7 +86,7 @@ def wordCoprime? [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
   match coprimePrime with
   | none => none
   | some P => ((coprimeOps (R := Int) n).tryAt cmp P (intCoeffHom P) false
-      (Rand.ofSeed 0) f h).1
+      (Rand.ofSeed 0) f h).1.toOption
 
 /-- Replay a gcd candidate with the given cofactors. Their coprimality witness
 is a route-1 image certificate at `coprimePrime`, not the PRS certificate
