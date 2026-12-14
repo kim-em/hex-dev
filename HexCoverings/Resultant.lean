@@ -86,11 +86,11 @@ def squares (f g : List KPoly) (c : Cert) : Nat :=
     (· + ·) 0
 
 /-- Whether `certify` checks at the point `pt` rather than in packed monomials: when the
-integers have at most `2^32` bits and at most `8192` bits per unit of `squares`. Kernel timings
-of both representations on resultants of a kissing-number instance's projection put the
-crossover between `7000` and `10000` bits per unit (SPEC `hex-coverings`). -/
+integers have at most `Kron.maxBits` bits and at most `2048` bits per unit of `squares`. Paired
+kernel timings of both representations on resultants of a kissing-number instance's projection
+put the crossover between `1204` and `3730` bits per unit (SPEC `hex-coverings`). -/
 def preferPoint (pt : Kron.Point) (squares : Nat) : Bool :=
-  Nat.ble pt.bits (2 ^ 32) && Nat.ble pt.bits (8192 * squares)
+  Nat.ble pt.bits Kron.maxBits && Nat.ble pt.bits (2048 * squares)
 
 /-- A witness for `Res(f, g)` that `checkFor` accepts, with the resultant it gives, or `none`
 with the Laplace resultant when `produce`'s certificate is rejected (a constant input, or

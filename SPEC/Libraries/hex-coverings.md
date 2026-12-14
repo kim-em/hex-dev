@@ -557,24 +557,25 @@ and refuses unless they fit the radices and `2^(W-1)` (balanced digits), so an i
 identity is a polynomial identity. Both checkers establish the same `Start`, from which
 `start_psc` reads the resultant. `Chain.certify` chooses the representation, which never
 changes the value or makes a check fail: at a point when the integers have at most `2^32`
-bits and at most `8192` bits per unit of `Σ t²` over the chain's coefficients (`t` their
-numbers of terms, a measure of the packed monomial products), otherwise packed, and packed
-or Laplace when the point rejects.
+bits (`Kron.maxBits`, also enforced by the checker) and at most `2048` bits per unit of
+`Σ t²` over the chain's coefficients (`t` their numbers of terms, a measure of the packed
+monomial products), otherwise packed, and packed or Laplace when the point rejects.
 
-Kernel replay of both representations on resultants from the same instance, one trial each
-on the shared host:
+Kernel replay of both representations on resultants from the same instance, pinned to one
+CPU of the shared host, each pair run point–packed then packed–point:
 
 | resultant terms (variables) | bits | bits / `Σ t²` | packed | integer point |
 |---|---|---|---|---|
-| 86 (4) | 6.0e7 | 6835 | 1.50 s | 0.66 s |
-| 121 (4) | 6.7e7 | 4209 | 1.75 s | 0.85 s |
-| 149 (4) | 7.3e7 | 3127 | 1.31 s | 1.03 s |
-| 133 (6) | 1.8e8 | 10214 | 0.50 s | 1.63 s |
-| 655 (4) | 4.0e8 | 865 | 119 s | 10.3 s |
-| 1085 (4) | 4.2e8 | 330 | 460 s | 13.5 s |
-| 1085 (4), second pair | 1.4e9 | 1094 | 259 s | 23.2 s |
-| 605 (6) | 6.5e10 | 175565 | 11.6 s | not run (over `2^32` bits) |
-| 3200 (6) | 1.8e10 | 1771 | 145 s | not run (over `2^32` bits) |
+| 149 (4) | 1.3e7 | 572 | 2.20, 2.30 s | 0.79, 0.77 s |
+| 121 (4) | 1.2e7 | 742 | 2.56, 2.26 s | 0.77, 0.57 s |
+| 86 (4) | 1.1e7 | 1204 | 2.22, 2.21 s | 0.50, 0.46 s |
+| 133 (6) | 6.7e7 | 3730 | 0.86, 0.82 s | 1.29, 1.13 s |
+| 655 (4) | 2.4e8 | 512 | 173, 221 s | 10.5, 9.2 s |
+
+One trial each on the two largest four-variable pairs, packed unpinned: 1085 terms,
+2.5e8 bits, ratio 195: 460 s packed, 11.4 s at a point; 1085 terms (second pair), 2.6e8
+bits: 259 s packed, 11.4 s at a point. The six-variable pairs with 605 and 3200 terms need
+6.5e10 and 1.8e10 bits and stay packed (11.6 s and 145 s).
 
 McCallum's and Lazard's projections of a family (`mcProjection`,
 `lzProjection`, with the primitivity check `primIn` and the chain certificates

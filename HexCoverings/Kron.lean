@@ -130,15 +130,23 @@ def fits (k : Nat) (vars : List Nat) (c : KPoly) : Bool :=
   MvPoly.Kernel.isCanonical k c &&
     c.all fun t => (List.range k).all fun i => vars.contains i || t.1.getD i 0 == 0
 
-/-- The listed variables are distinct. -/
-def Point.ok (pt : Point) : Bool := decide pt.listed.Nodup
+/-- The size in bits of the integers `check` computes at `pt`: `W` times the product of the
+radices. -/
+def Point.bits (pt : Point) : Nat := pt.W * (pt.vars.map Prod.snd).foldl (· * ·) 1
+
+/-- The largest `Point.bits` `check` accepts, so that a supplied point cannot make the kernel
+build integers it cannot hold. -/
+def maxBits : Nat := 2 ^ 32
+
+/-- The listed variables are distinct, and the integers have at most `maxBits` bits. -/
+def Point.ok (pt : Point) : Bool := decide pt.listed.Nodup && Nat.ble pt.bits maxBits
 
 /-- Both sides of an identity, of degree at most `d v` in each listed variable `v`, lie in the
 box where the evaluation is injective. -/
 def inBox (pt : Point) (d : Nat → Nat) : Bool := pt.vars.all fun vb => Nat.blt (d vb.1) vb.2
 
 /-- Both sides of an identity, of total norm at most `n`, have balanced base-`2^W` digits. -/
-def inNorm (pt : Point) (n : Nat) : Bool := Nat.blt (2 * n) (2 ^ pt.W)
+def inNorm (pt : Point) (n : Nat) : Bool := Nat.blt (2 * n).log2 pt.W
 
 /-! # The check -/
 
@@ -193,36 +201,49 @@ def check (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) : Option KPoly :=
 
 /-! # Producer -/
 
-/-- The point for a certificate of `Res(f, g)`: the variables that occur, in decreasing order,
-each with a radix above its degree in every identity `check` compares, and `W` above twice the
-norm bound of each identity. The same bounds as `check`, computed once. -/
+/-- The point for a certificate of `Res(f, g)`: each variable that occurs, in decreasing order,
+with a radix above its degree in every identity `check` compares, and `W` above the bit length
+of twice the norm bound of each. The same bounds as `check`, computed once. -/
 def pointFor (k : Nat) (f g : List KPoly) (c : Cert) : Point :=
   let chain := [f, g, c.g₃] ++ c.steps.map (·.next)
   let hs := c.h₂ :: c.steps.map (·.h)
-  let all := chain.flatten ++ hs
   let δs := (chain.zip (chain.drop 1)).map fun (p, q) => p.length - q.length
-  let δm := δs.foldl max 0
-  let vars := ((List.range k).reverse.map fun v => (v, degL v all)).filter (0 < ·.2)
-  let ns := chain.map nrmL
-  let leads := chain.map fun l => nrm (l.getLastD [])
-  let nh := hs.map nrm
-  -- pseudo-remainder identities `prem(chain[i], chain[i+1]) = D · chain[i+2]`
-  let prems := (List.range (chain.length - 2)).map fun i =>
+  let lead (i : Nat) := (chain.getD i []).getLastD []
+  -- the state of identity `i`: `(Lp, Lc, hv)`, `hv` absent for the first
+  let prev (i : Nat) : Option KPoly := if i == 0 then none else some (hs.getD (i - 1) [])
+  -- `prem(chain[i], chain[i+1]) = D · chain[i+2]`, and `h_i · hv^(δ-1) = lc(chain[i+1])^δ`
+  let prems := List.range (chain.length - 2)
+  let scales := List.range hs.length
+  let degPrem (v i : Nat) :=
     let δ := δs.getD i 0
-    let hP := if i == 0 then 1 else nh.getD (i - 1) 0
-    let lpN := if i == 0 then 1 else leads.getD i 0
-    ns.getD i 0 * (leads.getD (i + 1) 0 + ns.getD (i + 1) 0) ^ (δ + 1) +
-      lpN * hP ^ δ * ns.getD (i + 2) 0
-  -- scale identities `h_i · h_{i-1}^(δ-1) = lc^δ`
-  let scales := (List.range hs.length).map fun i =>
+    let dD := match prev i with
+      | none => 0
+      | some hv => deg v (lead i) + δ * deg v hv
+    max (degL v (chain.getD i []) + (δ + 1) * degL v (chain.getD (i + 1) []))
+      (dD + degL v (chain.getD (i + 2) []))
+  let degScale (v i : Nat) :=
     let δ := δs.getD i 0
-    let hP := if i == 0 then 1 else nh.getD (i - 1) 0
-    nh.getD i 0 * hP ^ (δ - 1) + leads.getD (i + 1) 0 ^ δ
-  let n := (prems ++ scales).foldl max 0
-  { W := (2 * n).log2 + 1, vars := vars.map fun (v, d) => (v, (δm + 2) * d + 1) }
-
-/-- The size in bits of the integers `check` computes at `pt`: `W` times the product of the
-radices. -/
-def Point.bits (pt : Point) : Nat := pt.W * (pt.vars.map Prod.snd).foldl (· * ·) 1
+    let dh := match prev i with
+      | none => 0
+      | some hv => (δ - 1) * deg v hv
+    max (deg v (hs.getD i []) + dh) (δ * deg v (lead (i + 1)))
+  let nrmPrem (i : Nat) :=
+    let δ := δs.getD i 0
+    let nD := match prev i with
+      | none => 1
+      | some hv => nrm (lead i) * nrm hv ^ δ
+    nrmL (chain.getD i []) * (nrm (lead (i + 1)) + nrmL (chain.getD (i + 1) [])) ^ (δ + 1) +
+      nD * nrmL (chain.getD (i + 2) [])
+  let nrmScale (i : Nat) :=
+    let δ := δs.getD i 0
+    let nh := match prev i with
+      | none => 1
+      | some hv => nrm hv ^ (δ - 1)
+    nrm (hs.getD i []) * nh + nrm (lead (i + 1)) ^ δ
+  let radix (v : Nat) :=
+    max ((prems.map (degPrem v)).foldl max 0) ((scales.map (degScale v)).foldl max 0) + 1
+  let n := max ((prems.map nrmPrem).foldl max 0) ((scales.map nrmScale).foldl max 0)
+  { W := (2 * n).log2 + 1,
+    vars := ((List.range k).reverse.map fun v => (v, radix v)).filter (1 < ·.2) }
 
 end Hex.Coverings.Chain.Kron

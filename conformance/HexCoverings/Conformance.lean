@@ -134,6 +134,29 @@ private def kronAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
   fun pt => { pt with vars := pt.vars ++ pt.vars }).isNone
 #guard (kronAt (DensePoly.ofList [b, 1]) (DensePoly.ofList [b])).isNone
 
+-- Two base variables with unequal radices: both representations return the Laplace resultant,
+-- in either order of the listed variables, and halving one radix rejects.
+private def u0 : RealFormula.Poly 2 := MvPoly.X 0
+private def u1 : RealFormula.Poly 2 := MvPoly.X 1
+private def v2 : DensePoly (RealFormula.Poly 2) := DensePoly.ofList [u0 * u0 * u1 - 1, u1, 0, 1]
+private def w2 : DensePoly (RealFormula.Poly 2) := DensePoly.ofList [u0, u1 * u1 * u1 + u0, 1]
+private def kronAt2 (pt : Chain.Kron.Point → Chain.Kron.Point) : Option KPoly :=
+  let f := Chain.coeffLists v2
+  let g := Chain.coeffLists w2
+  let c := Chain.produce v2 w2
+  Chain.Kron.check 2 (pt (Chain.Kron.pointFor 2 f g c)) f g c
+
+#guard (Chain.Kron.pointFor 2 (Chain.coeffLists v2) (Chain.coeffLists w2)
+  (Chain.produce v2 w2)).vars.map Prod.fst == [1, 0]
+#guard match kronAt2 id, kronAt2 fun pt => { pt with vars := pt.vars.reverse },
+    Chain.check 2 (Chain.coeffLists v2) (Chain.coeffLists w2) (Chain.produce v2 w2) with
+  | some a, some b, some c =>
+    let r := Chain.laplace v2 w2
+    MvPoly.Kernel.beq a r && MvPoly.Kernel.beq b r && MvPoly.Kernel.beq c r
+  | _, _, _ => false
+#guard (kronAt2 fun pt => { pt with
+  vars := pt.vars.map fun vb => if vb.1 = 1 then (1, vb.2 / 2) else vb }).isNone
+
 -- `Chain.resultant` is the Laplace resultant whatever certificate it is given: the inputs'
 -- own (read for `(g, f)` when `deg f < deg g`, here with the sign `(-1)^(1·3)`), none, or
 -- another pair's, which `check` rejects.

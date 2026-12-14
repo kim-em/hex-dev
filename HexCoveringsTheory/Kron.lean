@@ -643,10 +643,12 @@ theorem inBox_spec {pt : Point} {d : Nat → Nat} (h : inBox pt d = true) :
   simpa [inBox] using h
 
 theorem inNorm_spec {pt : Point} {n : Nat} (h : inNorm pt n = true) : 2 * n < 2 ^ pt.W := by
-  simpa [inNorm] using h
+  simp only [inNorm, Nat.blt_eq] at h
+  exact lt_of_lt_of_le Nat.lt_log2_self (Nat.pow_le_pow_right (by omega) h)
 
 theorem ok_nodup {pt : Point} (h : pt.ok = true) : pt.listed.Nodup := by
-  simpa [Point.ok] using h
+  simp only [Point.ok, Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
 
 theorem deg_le_degL (v : Nat) {L : List KPoly} {x : KPoly} (hx : x ∈ L) :
     deg v x ≤ degL v L := by
