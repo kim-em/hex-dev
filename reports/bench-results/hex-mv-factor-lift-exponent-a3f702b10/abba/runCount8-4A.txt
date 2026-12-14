@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runCount8    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=e80bf5c, 2026-12-14T22:42:06Z, host=dev-desktop
+  repeat 0  7.076 ms  (×2^5, total 226.428 ms)
+  repeat 1  7.115 ms  (×2^5, total 227.686 ms)
+  repeat 2  7.086 ms  (×2^5, total 226.740 ms)
+  repeat 3  7.106 ms  (×2^5, total 227.389 ms)
+  repeat 4  7.328 ms  (×2^5, total 234.509 ms)
+  median: 7.106 ms    min: 7.076 ms    max: 7.328 ms
+  hash: all repeats agree
+  observed hash: 0xc8732b4f0d1b4e2
+  expected hash: matches
+  peak RSS: 74_528 kB..76_016 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab2/runCount8-4A.json
