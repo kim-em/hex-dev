@@ -276,35 +276,6 @@ private theorem softRootFreeLoop_eval {cs : Array Hex.CoeffBall} {q : ℂ[X]}
         rw [expand_eval, eval_mul, eval_comp, eval_neg, eval_X] at heval
         rw [heval, hqz, zero_mul]
 
-private theorem firstSoftRootCount_zero {cs : Array Hex.CoeffBall}
-    {rlo rhi : _root_.Dyadic} {ks : List Nat}
-    (h : Hex.firstSoftRootCount? cs rlo rhi ks = some 0) :
-    Hex.softPelletAt cs 0 rlo rhi = true := by
-  induction ks with
-  | nil => contradiction
-  | cons k ks ih =>
-      unfold Hex.firstSoftRootCount? at h
-      split at h <;> rename_i hcheck
-      · have hk : k = 0 := by simpa using h
-        simpa [hk] using hcheck
-      · exact ih h
-
-private theorem softRootCountLoop_zero {bits rounds : Nat} {ks : List Nat}
-    {cs : Array Hex.CoeffBall} {rlo rhi : _root_.Dyadic}
-    (h : Hex.softRootCountLoop bits ks rounds cs rlo rhi = some 0) :
-    Hex.softRootFreeLoop bits rounds cs rlo rhi = true := by
-  induction rounds generalizing cs rlo rhi with
-  | zero => exact firstSoftRootCount_zero h
-  | succ rounds ih =>
-      unfold Hex.softRootCountLoop at h
-      split at h <;> rename_i hfirst
-      · rename_i k
-        have hk : k = 0 := by simpa using h
-        subst k
-        simp [Hex.softRootFreeLoop, firstSoftRootCount_zero hfirst]
-      · have hrec := ih h
-        simp [Hex.softRootFreeLoop, hrec]
-
 private theorem rootFreeLoop_ne_zero {p : Hex.ZPoly} {s : Hex.DyadicSquare}
     {bits : Nat} {cs : Array Hex.CoeffBall}
     (henclose : BallsEnclose cs (localPoly p s))
@@ -375,16 +346,20 @@ private theorem softRootFreeAt_ne_zero {p : Hex.ZPoly} {s : Hex.DyadicSquare}
     simpa [Hex.taylorBalls] using hsize
   apply rootFreeLoop_ne_zero (taylorBalls_enclosePoly p s bits hk) hloop hz
 
-private theorem softSeededCount_ne_zero {p : Hex.ZPoly} {s : Hex.DyadicSquare}
-    (hcheck : Hex.softSeededRootCount? p s (Array.range p.size).toList 64 = some 0)
+private theorem coarseRootFree_ne_zero {p : Hex.ZPoly} {s : Hex.DyadicSquare}
+    (hcheck : Hex.coarseRootFree p s = true)
     {z : ℂ}
     (hz : z ∈ Metric.ball (DyadicSquare.center s) (Dyadic.toReal s.radiusHi)) :
     (toPolyℂ p).eval z ≠ 0 := by
-  have hloop := softRootCountLoop_zero hcheck
-  have hk : 0 < p.size := by
-    have hsize := softRootFreeLoop_size hloop
-    simpa [Hex.exactTaylorBalls, Hex.seededTaylorBalls, Hex.taylor_size] using hsize
-  apply rootFreeLoop_ne_zero (exactTaylorBalls_enclosePoly p s 64 hk) hloop hz
+  unfold Hex.coarseRootFree at hcheck
+  simp only [Bool.or_eq_true] at hcheck
+  rcases hcheck with hexact | hloop
+  · exact exactRootFree_ne_zero hexact hz
+  · have hloop := Hex.coarseGraeffeLoop_implies hloop
+    have hk : 0 < p.size := by
+      have hsize := softRootFreeLoop_size hloop
+      simpa [Hex.seededTaylorBalls, Hex.taylor_size] using hsize
+    exact rootFreeLoop_ne_zero (exactTaylorBalls_enclosePoly p s 64 hk) hloop hz
 
 private theorem softRootFree_ne_zero {p : Hex.ZPoly} {s : Hex.DyadicSquare}
     (h : Hex.softRootFree p s = true) {z : ℂ}
@@ -408,10 +383,7 @@ theorem rootFree_ne_zero {p : Hex.ZPoly} {s : Hex.DyadicSquare}
   unfold Hex.rootFree at h
   split at h
   · split at h
-    · dsimp only at h
-      split at h <;> rename_i hcount
-      · exact softSeededCount_ne_zero hcount hz
-      · exact exactRootFree_ne_zero h hz
+    · exact coarseRootFree_ne_zero h hz
     · exact exactRootFree_ne_zero h hz
   · split at h
     · simp only [Bool.or_eq_true] at h

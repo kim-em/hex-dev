@@ -31,6 +31,18 @@ cₖ = Σ_{j ≥ k} binomial(j,k) · aⱼ · (a + b·i)^{j−k}
 each term an integer times a Gaussian-dyadic power, so
 `cₖ ∈ Dyadic[i]` *exactly*.
 
+`taylor` is specified as repeated synthetic division over Gaussian dyadics.
+Compiled code runs `taylorInt` instead, registered by the proved `@[csimp]`
+equality `taylor_eq_taylorInt`. Write the centre as `z = m·2^{−e}` with `m` a
+Gaussian integer. Here `e` is the maximum of zero and the precisions of the two
+dyadic components, a zero component contributing zero. Then
+`P(Y) = 2^{e(n−1)}·p(Y/2^e)` has integer coefficients `aⱼ·2^{e(n−1−j)}`, and the
+same passes run over Gaussian integers with centre `m`. Entry `j` of the integer
+array always equals `2^{e(n−1−j)}` times entry `j` of the dyadic array, and each
+coefficient is unscaled once at the end. Integer arithmetic avoids the
+exponent alignment and odd-mantissa normalisation of every intermediate dyadic
+operation.
+
 The exact Taylor array remains the fallback certificate kernel. The fast
 front end instead encloses coefficients of the locally scaled polynomial
 `p(c + hX)`, `h = 2^(−s.prec)`, in `CoeffBall`s: a Gaussian-dyadic centre
@@ -159,8 +171,16 @@ Other precision tiers and the exact fallback remain available.
 
 `rootFree` chooses its route by square depth and polynomial size. Coarse
 squares (`prec < 32`) of polynomials with at least `coarseSoftSize = 21`
-coefficients (degree at least 20) use the seeded soft count, falling back to
-the exact test. Deep squares (`prec ≥ 32`) of polynomials with at least 32
+coefficients (degree at least 20) use `coarseRootFree`. It computes one exact
+Taylor shift and runs the exact test on it first. If that is inconclusive, the
+same coefficients seed 64-bit balls for the Graeffe levels. Each level tests
+the `k = 0` comparison at the base radius. Every level before the last also
+stops the search when some positive root count passes (`softPositiveCount`),
+because the circumscribed disc then contains a root and no later level can
+exclude it. One pass over the coefficients evaluates every positive count. With
+`uᵢ = hiᵢ·rhiⁱ`, `ℓᵢ = loᵢ·rloⁱ` and `U = Σ uᵢ`, count `k` passes when
+`U − uₖ < ℓₖ`, so some `k > 0` passes exactly when `U < max_{k>0}(uₖ + ℓₖ)`.
+Stopping early only removes successes, so it needs no soundness argument. Deep squares (`prec ≥ 32`) of polynomials with at least 32
 coefficients use the fully soft filter with the exact fallback. Every other
 square uses the exact test directly.
 
@@ -174,9 +194,9 @@ Chebyshev, `Xⁿ − 2`, Mignotte, Wilkinson, and addition eliminants. Below 21
 coefficients the coarse soft filter is slower on most families. From 21
 coefficients the family geometric-mean speedup is at least 1.4×, and it grows
 with degree. Wilkinson inputs and addition eliminants are up to 1.4× slower at
-21 coefficients. Mignotte inputs, whose two roots are very close together, stay
-slower at most sizes because the soft count rarely certifies `k = 0` there,
-and the exact fallback repeats the Taylor shift.
+21 coefficients. That sweep predates the `k = 0`-only discard with its
+positive-count stop and shared Taylor shift. That change makes Mignotte inputs,
+whose two roots are very close together, 1.3–1.8× faster at degrees 20–28.
 
 ## Newton-Kantorovich atom witnesses
 

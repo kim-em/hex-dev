@@ -269,6 +269,105 @@ The `runRefineTo` ladder stayed within ±25% at every rung, in both
 directions. Mignotte at degree 32 is unchanged within the host noise. All
 recorded samples are in `bench-results/hex-roots-fujiwara/paired.json`.
 
+## Integer-scaled Taylor shift and coarse k = 0 discard
+
+Two changes follow the Fujiwara start square. `taylor` now compiles to
+`taylorInt`, which runs the synthetic-division passes over Gaussian integers
+scaled by `2^{e(n−1−j)}` and unscales each coefficient once at the end. The
+replacement is registered by the proved `@[csimp]` equality
+`taylor_eq_taylorInt`. Coarse squares of polynomials with at least 21
+coefficients now use `coarseRootFree`, which computes one exact shift for both
+tests. It runs the exact `T₀` test first. It then runs the 64-bit Graeffe
+levels, testing only `k = 0` at each level and stopping early once some
+positive count passes (`softPositiveCount`, one pass for all counts). The
+previous coarse filter tested every count at every level, then recomputed the
+shift for the exact fallback.
+
+Two variants were rejected:
+- Testing only `k = 0` without the positive-count stop was about 2× slower
+  (the degree-20 eliminant `q` took 7.0 s instead of 3.75 s, Mignotte degree
+  20 took 32.5 s instead of 16.4 s). Squares containing roots then ran every
+  Graeffe level.
+- Lowering the coarse ball precision from 64 to 30 or 24 bits made the random,
+  Chebyshev, `X²⁰ − 2` and `q` inputs 1.5–2.1× faster, but Mignotte degree 20
+  2–3× slower. 64 bits is kept.
+
+On 200 squares of the bench polynomial `∏(2X − (2i + 1))`, `i < 12`, the
+integer shift took 24–86 µs per call against 29–193 µs for the dyadic passes,
+for centre exponents from 8 to 256.
+
+### Paired A/B
+
+A is the Fujiwara branch and B adds this change. Two adjacent rounds, the first
+ordered A/B and the second B/A, were pinned to one leased CPU; host load
+averages ranged from 90 to 300. Each polynomial is one
+`ZPoly.isolateComplexRoots?` call to `separationDepth`, listed per round:
+
+| input | A (s) | B (s) | A / B |
+|---|---:|---:|---:|
+| Mignotte, degree 20 | 13.5, 16.5 | 10.2, 9.1 | 1.3, 1.8 |
+| Mignotte, degree 24 | 33.3, 30.0 | 20.5, 19.2 | 1.6, 1.6 |
+| Mignotte, degree 28 | 58.6, 53.1 | 33.4, 31.1 | 1.8, 1.7 |
+| Mignotte, degree 32 | 343, timeout | 291, timeout | 1.2, — |
+| `q` (degree 20) | 4.42, 3.72 | 3.49, 3.13 | 1.3, 1.2 |
+| addition eliminant, degree 20 | 3.26, 2.88 | 2.61, 2.32 | 1.2, 1.2 |
+| addition eliminant, degree 25 | 8.92, 10.4 | 7.24, 6.22 | 1.2, 1.7 |
+| random, degree 20 | 5.55, 4.67 | 3.89, 3.43 | 1.4, 1.4 |
+| random (second seed), degree 20 | 5.65, 4.70 | 3.44, 3.32 | 1.6, 1.4 |
+| Chebyshev, degree 20 | 3.83, 3.24 | 2.93, 2.60 | 1.3, 1.2 |
+| Chebyshev, degree 28 | 12.8, 12.3 | 10.3, 9.74 | 1.2, 1.3 |
+| `X²⁰ − 2` | 3.85, 3.62 | 2.48, 2.37 | 1.6, 1.5 |
+| random, degree 24 | 6.55, 6.61 | 4.97, 5.14 | 1.3, 1.3 |
+| random, degree 32 | 31.0, 21.7 | 16.8, 12.6 | 1.8, 1.7 |
+| Wilkinson, degree 16 | 7.36, 6.11 | 3.78, 3.36 | 1.9, 1.8 |
+| Wilkinson, degree 10 | 0.553, 0.426 | 0.402, 0.307 | 1.4, 1.4 |
+| random, degree 12 | 0.741, 0.667 | 0.534, 0.461 | 1.4, 1.4 |
+
+The inputs below 21 coefficients gain only from the integer shift, through the
+exact test and certification. The Mignotte slowdown recorded for the coarse
+soft filter is reversed: at degrees 20–28 B is 1.3–1.8× faster than A. Both
+arms timed out in the second Mignotte degree-32 round, at 400 s.
+
+Fixed `hexroots_bench` registrations, medians in ms:
+
+| registration | A | B | A / B |
+|---|---:|---:|---:|
+| `runIsolateNk` | 3076, 3032 | 1995, 2116 | 1.5, 1.4 |
+| `runIsolate` | 140, 125 | 122, 128 | 1.2, 1.0 |
+| `runIsolatePellet` | 471, 520 | 449, 504 | 1.1, 1.0 |
+| `runIsolateNkThenPellet` | 531, 499 | 450, 477 | 1.2, 1.0 |
+| `runCertify` | 7.16, 7.75 | 5.35, 7.27 | 1.3, 1.1 |
+| `runIsolateAll` | 1443, 1492 | 1676, 1830 | 0.9, 0.8 |
+
+`runIsolateAll` got its one unchanged rerun, which reversed the first result:
+1709 / 1228 ms (A first), then 1385 / 1967 ms (B first). Taken together the
+two runs are inconclusive at this host load. The integer shift is faster at
+every centre type tried on that polynomial, so no regression is attributed.
+`runRefineTo` stayed within ±25% at every rung. All samples are in
+`bench-results/hex-roots-taylor-int/paired.json`.
+
+### Remaining profile
+
+One instrumented run of B timed each phase (time, calls):
+
+| input | total | coarse `rootFree` | other `rootFree` | certify | finish atoms |
+|---|---:|---:|---:|---:|---:|
+| `q` | 2.43 s | 2.30 s (980) | 0.003 s | 0.13 s (708) | 0.08 s |
+| random, degree 20 | 3.08 s | 2.95 s (1012) | 0.003 s | 0.13 s (703) | 0.06 s |
+| addition eliminant, degree 20 | 2.54 s | 2.39 s (884) | 0.003 s | 0.16 s (709) | 0.09 s |
+| Mignotte, degree 20 | 9.40 s | 7.78 s (3732) | 1.08 s deep (5952) | 0.53 s (1600) | 1.53 s |
+| Wilkinson, degree 16 | 3.69 s | — | 3.27 s exact (47292) | 0.05 s | 0.01 s |
+| random, degree 12 | 0.48 s | — | 0.42 s exact (17260) | 0.02 s | 0.02 s |
+
+Glue was at most 0.28 s. At 21 or more coefficients the coarse discard
+accounts for 85–96% of the time, at about 2 ms per call, and the Graeffe steps
+dominate that cost. The exact shift takes 0.1–0.2 ms per coarse square. One
+Graeffe step at degree 20 makes about 850 ball operations, each about 2 µs.
+Each operation runs about ten exact dyadic operations whose 64-bit mantissas
+exceed Lean's small-integer range, so every one allocates GMP integers. Below
+21 coefficients the exact test dominates. With about 0.1 ms per call, the
+number of halo squares is the cost there.
+
 ## Bench Targets
 
 Mode-1 parametric registrations:
