@@ -102,8 +102,11 @@ Producer success is proved separately from soundness of arbitrary accepted
 evidence. A common real closed model of a tower with infinitesimals need not
 embed in the ordinary reals. Realization of an arbitrary tower at ordinary
 real points, needed to export finite sign conditions to statements over ℝ,
-is proved only for fixed examples; the general recursive construction,
-including towers with interleaved stages, remains open. See the
+is proved for an actual context given a realization of its base
+(`Context.realize_values`) and for an actual gathered collection, including
+interleaved stages, with its provider history (`Collection.realizeReplay`).
+Building those premises automatically from an arbitrary live context remains
+open. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
 
 # Contributing

@@ -481,7 +481,7 @@ measured small cases and recorded stress-case limits make no optimality claim.
 
 The total table APIs and selected-root operations have producer success and
 root correspondence proofs. Their diagnostic fallback values are specified
-in the [API contract](SPEC/hex-sign-det.md). The integer-only JSON codec has
+in the [API contract](https://github.com/kim-em/hex-dev/blob/main/HexSignDet/SPEC/hex-sign-det.md). The integer-only JSON codec has
 literal and byte roundtrip proofs, and the coefficient-level dependency
 envelope retains shared lower-level evidence with complete subjects. Consumer
 readers reconstruct contexts and prove the exact coefficient facts before

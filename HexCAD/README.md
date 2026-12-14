@@ -60,9 +60,11 @@ def sqrt : Prenex 0 := .quant .forallReal (.quant .existsReal
   variable and projects each level with Collins' operator
   (`Coverings.project`). Hong's augmented projection closes the free levels
   under derivatives. McCallum's and Lazard's operators are optional
-  (`Options.operator`); a level they do not apply to falls back to Collins'.
+  (`Options.operator`); if some level refuses the chosen operator, the whole
+  run is repeated with Collins'.
 - `liftStack` builds the stacks over each sample, sampling sectors at
-  simplest rationals and sections at exact algebraic roots, records the
+  simplest rationals (or an exact algebraic midpoint when bounded refinement
+  does not separate the ends) and sections at exact algebraic roots, records the
   factor signs of each cell, and folds `∃`/`∀` over the bound levels. Partial
   mode (Collins and Hong), the default, skips cells whose truth value is
   already fixed.

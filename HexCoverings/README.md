@@ -86,7 +86,8 @@ def ψ : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
 - The building blocks are exposed: `project` and `collinsRaw` (the Collins
   projection in a chosen coordinate), `specialize`, `rootsOver`,
   `realRootsZ` and `eliminant` (lifting over a sample), `ratBetween`
-  (simplest rational in a gap), `exportSample`, and `holdsAt` (exact
+  (simplest rational in a gap, or the exact midpoint when bounded refinement
+  does not separate the ends), `exportSample`, and `holdsAt` (exact
   evaluation at a sample).
 
 # Verification

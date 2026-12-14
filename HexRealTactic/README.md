@@ -19,7 +19,8 @@ and `cad` from
 on those four libraries and Mathlib. With `import HexRealTactic`,
 coefficients are rational; the separate library `hex-real-coefficients`
 (`import HexRealCoefficients`) adds closed real coefficients such as `√2`
-and `π`.
+and `π`. In hex-dev that library is still the development adapter
+`HexRCF.RealCoefficients` while it is promoted to `HexRealCoefficients`.
 
 # Quickstart
 

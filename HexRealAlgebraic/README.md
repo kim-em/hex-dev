@@ -59,8 +59,8 @@ def s : RealAlgebraicNumber :=
   checks reality once on the result, so equality stays structural.
 - `compare` is exact and agrees with `AlgebraicNumber.realCompare`; it gives
   decidable `<` and `≤`, `min`, `max`, `sign` and `abs`.
-- `floor`, `ceil` and `toRat?` are exact; `approx` and `approxBall` return a
-  dyadic approximation with absolute error at most `2^(-prec)`.
+- `floor`, `ceil` and `toRat?` are exact; `approx` returns a dyadic
+  approximation, and `approxBall` a `DyadicComplexBall` centred on it, with absolute error at most `2^(-prec)`.
 - `sqrt?` returns the nonnegative square root, or `none` for negative input;
   `sqrt` takes a proof of nonnegativity.
 - `RealAlgebraicPoly.roots` returns the real roots of a polynomial with real
@@ -74,7 +74,9 @@ def s : RealAlgebraicNumber :=
 
 # Verification
 
-This library contains no proofs of correctness. Lean core order classes and
+This library proves only structural facts about its own definitions, such as
+`conj_eq` and the agreement of the root driver with its compiled
+implementation; it contains no semantic correctness proofs. Lean core order classes and
 the `Lean.Grind.Field` and `Lean.Grind.OrderedRing` instances are provided
 conditionally on the proof-only class `RealAlgebraicNumber.Laws`.
 [`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory)

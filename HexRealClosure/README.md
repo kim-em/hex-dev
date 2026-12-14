@@ -114,9 +114,11 @@ theorem Context.roots_spec (model : Model parent K) (p : DensePoly parent.Value)
 The companion also proves correctness of root comparison, selected-root
 arithmetic and inversion, sample signs, enlargement and gathering, the
 rational and number-field paths, and that the union of compatible towers is
-real closed. Realization of an arbitrary tower with infinitesimals at
-ordinary real points is proved only for fixed examples; the general
-construction remains open.
+real closed. Finite sign conditions are realized at ordinary real points for an actual
+context, given a realization of its base (`Context.realize_values`), and for
+an actual gathered collection with its provider history
+(`Collection.realizeReplay`); building those premises automatically from an
+arbitrary live context remains open.
 
 # Contributing
 

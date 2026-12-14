@@ -382,7 +382,7 @@ records the library evidence and its limits. Root-sum/replay soundness follows
 from the shared proved theorem; finite BKR proofs consume Tau Ceti moment/count recovery, and
 root identity and strict comparison consume Tau Ceti Thom theorems.
 See the
-[specification](SPEC/hex-sign-det-theory.md) for the complete assignment.
+[specification](https://github.com/kim-em/hex-dev/blob/main/HexSignDetTheory/SPEC/hex-sign-det-theory.md) for the complete assignment.
 
 Computational checks over genuine number fields (the cubic field ℚ(∛2), the
 quartic common field of √2 and √3, noninjective rational storage and nested

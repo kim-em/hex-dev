@@ -14,6 +14,7 @@ inequalities, with any alternation of quantifiers, within its degree and
 cell budgets, and checks quantifier-elimination statements `P ↔ R`. It
 depends on [`hex-cad`](https://github.com/leanprover/hex-cad),
 [`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory),
+[`hex-real-formula-theory`](https://github.com/leanprover/hex-real-formula-theory),
 Mathlib and [Tau Ceti](https://github.com/TauCetiProject/TauCeti), whose
 Collins, McCallum and Lazard lifting theorems the proofs use.
 
