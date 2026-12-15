@@ -376,8 +376,9 @@ exports as before. The exporter applies the determinant budget
 not to the covering of `x₀`. There the Laplace determinant is unbounded, so
 `mcCerts` refuses (and the exporter falls back to Collins') when a resultant
 whose Sylvester matrix is larger than `replayDetSize` has no accepted chain
-certificate; neither export nor replay then expands a large Laplace
-determinant. With the chain certificates the degree-12 family of
+certificate; neither export nor the replay of an exported certificate then
+expands a large Laplace determinant (the checker itself does not bound the
+fallback for a certificate with missing or rejected witnesses). With the chain certificates the degree-12 family of
 `x⁴ + y⁴ + 1 > x y` replays under McCallum's operator. It returns the
 operator with the checked certificate; `solve` and `nra` use it, and `nra`
 replays `checkRefutationWith op` in the kernel.
@@ -398,10 +399,10 @@ In paired AB/BA trials of Collins' against McCallum's covering certificates
 one only; the paired ratio of elaboration plus kernel replay time has median
 0.984 and quartiles 0.92 and 1.08 over the 199 trials where both prove, and
 peak memory is unchanged (median ratio 0.99). Every sampled McCallum-arm proof,
-including the slowest, used McCallum's operator. `etcs_braking_2.01` proves in
-two trials in each arm, in 100 to 107 s of elaboration in both. These runs
-predate integer-point chain certificates and `mcCerts`, which change only how
-certificates are checked or refused at `x₀`.
+including the slowest, used McCallum's operator. `etcs_braking_2.01.redlog_global_0`
+proves in two trials in each arm, in 100 to 107 s of elaboration in both. These runs
+predate integer-point chain certificates and `mcCerts`, which change how chain
+certificates are checked and when McCallum's export is refused.
 
 ## Search, termination and fall-through
 

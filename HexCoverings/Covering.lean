@@ -255,8 +255,9 @@ def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option Chain.Witness :=
 
 /-- Chain certificates for McCallum's projection of `family` (as `Hex.CAD.Cert.resCerts`), or
 `none` when a resultant whose Sylvester matrix is larger than `Hex.CAD.Cert.replayDetSize` has
-no accepted chain certificate, so that neither export nor replay expands a large Laplace
-determinant. -/
+no accepted chain certificate, so that neither export nor the replay of an exported
+certificate expands a large Laplace determinant. The checker itself does not bound the
+Laplace fallback for a certificate with missing or rejected witnesses. -/
 def mcCerts (k : Nat) (family : List KPoly) : Option Hex.CAD.Cert.ResCerts := do
   let vs := Hex.CAD.Cert.views k family
   let args ← (Hex.CAD.Cert.mcArgs vs).mapM fun (f, g) => match witness? f g with
