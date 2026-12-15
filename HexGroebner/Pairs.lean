@@ -321,7 +321,9 @@ def chain (context : Context) (limits : Limits) (queue : PairQueue)
 /-- Select one fair priority batch of at most `batchSize` pairs. When `previous`
 is the batch's priority and `limits.batchProbe` is nonzero, the batch goes on
 past `batchSize` while at most `batchProbe` thousandths of the pairs popped by
-this selection were pruned, up to the end of the priority class.
+this selection were pruned, up to the end of the priority class. Over GF(2),
+when `previous` is given and `limits.batchProbe` is nonzero, a batch of another
+priority, the first of its class, takes the whole class.
 Only completed-dependency chains enter `resolved`. Proper-LCM omissions
 remain distinct; both classes are removed atomically with the checkpoint. -/
 def select (context : Context) (limits : Limits) (queue : PairQueue)
@@ -333,8 +335,10 @@ def select (context : Context) (limits : Limits) (queue : PairQueue)
   let count := queue.heap.size
   for _ in [:count] do
     if queue.heap.isEmpty || (selected.size ≥ max 1 limits.batchSize &&
-        !(limits.batchProbe != 0 && previous.isSome && priority == previous &&
-          (count - queue.heap.size) * (1000 - min 1000 limits.batchProbe) ≤ selected.size * 1000)) then break
+        !(limits.batchProbe != 0 && previous.isSome &&
+          (priority == previous &&
+              (count - queue.heap.size) * (1000 - min 1000 limits.batchProbe) ≤ selected.size * 1000 ||
+            priority != previous && context.field.modulus == 2))) then break
     if let some d := priority then
       if queue.heap.first?.any (fun pair => pair.priority != d) then break
     let (pair, next) ← queue.pop limits
