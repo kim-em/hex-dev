@@ -406,8 +406,9 @@ The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
 refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
 (`Kernel.checkRefute_sound`). A
 refutation node either eliminates the last coordinate exactly and refutes the
-NNF of the output (`elim`), splits a disjunctive conjunct, or a `p ≠ 0`
-conjunct as `p < 0` and `p > 0`, into two refuted cases (`branch`), or closes
+NNF of the output (`elim`), splits a disjunctive conjunct, a `p ≠ 0`
+conjunct as `p < 0` and `p > 0`, or a `p ≥ 0` (`p ≤ 0`) conjunct as `p > 0`
+(`p < 0`) and `p = 0`, into two refuted cases (`branch`), or closes
 with a leaf: a `false` conjunct, a failing
 constant comparison, a clash of two
 comparisons of one normalized polynomial that no sign satisfies, or the
@@ -455,12 +456,38 @@ exact simplex. The leaf is accepted only if `Leaf.check` accepts it, so
 rounding can make the producer decline but not produce a wrong leaf. One work
 budget bounds the whole search: each tableau entry allocated or updated by a
 pivot costs one unit (32 in the exact simplex and in exact reconstruction,
-which counts only the rows it updates), and each refutation node one. A rung
-whose equality multiples, counted without enumerating them, or whose products
-exceed the column cap is skipped as soon as they do. A program the
-floating-point simplex finds infeasible is not solved again exactly: the low
-rungs are mostly infeasible, and exact solves of them spend the work that the
-rung with the certificate needs.
+which counts only the rows it updates), and each refutation node one; building
+a linear program's columns and rows and checking a reconstructed leaf are not
+charged, and are bounded by the column cap. A rung whose equality multiples,
+counted without enumerating them, or whose products exceed the column cap is
+skipped as soon as they do. A program the floating-point simplex finds
+infeasible is not solved again exactly: the low rungs are mostly infeasible,
+and exact solves of them spend the work that the rung with the certificate
+needs.
+
+When that search fails and some conjunct has a non-strict linear atom (also
+under a disjunction), a second search, with its own work budget and at most
+eight splits, makes degeneracy case splits. A certificate may need a
+non-strict factor to be strict, as the bilinear interpolation
+`(b-a)(d-c)(x-uv) + …` bounding `uv` on a box needs `a < b` and `c < d`. In
+this search, every non-strict linear factor counts as strict in the
+normalization row. A certificate that needs such an assumption, and that no
+ordinary program up to the same rung replaces, splits the first assumed
+conjunct `p ≥ 0` into `p > 0` and `p = 0`, and each case is searched afresh:
+in `p > 0` the certificate needs one assumption fewer (it may still need the
+others, which are split in turn), and in `p = 0` the factor becomes an
+equality multiplier. Each split removes a non-strict conjunct, so every path
+ends. Restricting the assumptions to linear factors matters: assuming every
+non-strict factor strict proposes splits of product hypotheses such as `bc - x
+≥ 0`, and on the box goal grows the tree from four leaves to about eighty.
+
+The search is `Psatz.produceM`, generic in a `tick` action that runs at every
+refutation node, before every linear program and at every simplex and
+elimination pivot; `Psatz.produce` is it with no action. The tactic calls the
+`EIO` entry point `Psatz.produceEIO` with `Core.checkSystem`, so
+`maxHeartbeats` and cancellation stop the search, and the work budgets bound
+it when the heartbeat limit is lifted (see `SPEC/benchmarking.md`, "Compiled
+solvers called from tactics").
 
 Dolzmann–Sturm equivalence-based simplification guides the **untrusted
 search only**. There is no trusted call to that simplifier. Even a

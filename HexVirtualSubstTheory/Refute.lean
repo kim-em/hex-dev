@@ -339,6 +339,26 @@ theorem refute_sound {budget : Budget} :
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · exact refute_sound h.1 ρ (hset _ (by simpa [holds, Cmp.toProp] using hlt))
       · exact refute_sound h.2 ρ (hset _ (by simpa [holds, Cmp.toProp] using hgt))
+    · rename_i p hi
+      simp only [Bool.and_eq_true] at h
+      intro hcs
+      have hge := hcs _ (List.mem_of_getElem? hi)
+      have hset : ∀ a, holds (List.ofFn ρ) a → ∀ c ∈ cs.set i a, holds (List.ofFn ρ) c :=
+        fun a ha c hc => (List.mem_or_eq_of_mem_set hc).elim (hcs c) (· ▸ ha)
+      simp only [holds, Cmp.toProp] at hge
+      rcases lt_or_eq_of_le hge with hlt | heq
+      · exact refute_sound h.1 ρ (hset _ (by simpa [holds, Cmp.toProp] using hlt))
+      · exact refute_sound h.2 ρ (hset _ (by simpa [holds, Cmp.toProp] using heq.symm))
+    · rename_i p hi
+      simp only [Bool.and_eq_true] at h
+      intro hcs
+      have hle := hcs _ (List.mem_of_getElem? hi)
+      have hset : ∀ a, holds (List.ofFn ρ) a → ∀ c ∈ cs.set i a, holds (List.ofFn ρ) c :=
+        fun a ha c hc => (List.mem_or_eq_of_mem_set hc).elim (hcs c) (· ▸ ha)
+      simp only [holds, Cmp.toProp] at hle
+      rcases lt_or_eq_of_le hle with hlt | heq
+      · exact refute_sound h.1 ρ (hset _ (by simpa [holds, Cmp.toProp] using hlt))
+      · exact refute_sound h.2 ρ (hset _ (by simpa [holds, Cmp.toProp] using heq))
     · cases h
   | 0, cs, .elim rest, h, ρ => by simp [refute] at h
   | n + 1, cs, .elim rest, h, ρ' => by
