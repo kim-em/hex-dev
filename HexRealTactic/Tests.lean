@@ -170,6 +170,21 @@ example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells
 
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells := 20000)
 
+-- A cells-budget decline of `nra` under dispatch is a failure, not a verdict: dispatch reports
+-- it and goes on to `cad`, which proves the goal.
+/--
+error: rcf: no method proved the goal.
+rcf: not allowed by `methods`
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: failed: nra: failed: cell budget exhausted
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (methods := [.nra]) (cells := 1)
+
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (methods := [.nra, .cad]) (cells := 1)
+
 /-! ## Purification
 
 Non-polynomial terms become fresh variables with their defining constraints, and the polynomial
