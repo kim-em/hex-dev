@@ -66,33 +66,6 @@ def fibre (e : Hex.CAD.Cert.Fibre) : Expr :=
     listExpr q(Hex.Coverings.SignWitness) (e.zeros.map Q.witness), toExpr e.deg,
     Q.witness e.nonzero]
 
-/-- Quote the optional evaluation point of a chain certificate. -/
-def kronPoint : Option Hex.Coverings.Chain.Kron.Point → Expr
-  | none => mkApp (mkConst ``Option.none [Level.zero]) (mkConst ``Hex.Coverings.Chain.Kron.Point)
-  | some p =>
-    mkApp2 (mkConst ``Option.some [Level.zero]) (mkConst ``Hex.Coverings.Chain.Kron.Point)
-      (mkApp2 (mkConst ``Hex.Coverings.Chain.Kron.Point.mk) (toExpr p.W) (toExpr p.vars))
-
-/-- Quote an optional subresultant-chain certificate with its inputs. -/
-def chainCert : Option Hex.Coverings.Chain.Witness → Expr
-  | none => mkApp (mkConst ``Option.none [Level.zero]) (mkConst ``Hex.Coverings.Chain.Witness)
-  | some w =>
-    let c := w.cert
-    mkApp2 (mkConst ``Option.some [Level.zero]) (mkConst ``Hex.Coverings.Chain.Witness)
-      (mkApp4 (mkConst ``Hex.Coverings.Chain.Witness.mk) (toExpr w.f) (toExpr w.g)
-        (mkAppN (mkConst ``Hex.Coverings.Chain.Cert.mk) #[toExpr c.h₂, toExpr c.g₃,
-          listExpr q(Hex.Coverings.Chain.Step) (c.steps.map fun s =>
-            mkApp2 (mkConst ``Hex.Coverings.Chain.Step.mk) (toExpr s.h) (toExpr s.next))])
-        (kronPoint w.point))
-
-/-- Quote the chain certificates of a covering. -/
-def resCerts (rc : Hex.CAD.Cert.ResCerts) : Expr :=
-  mkApp2 (mkConst ``Hex.CAD.Cert.ResCerts.mk)
-    (listExpr q(Option Hex.Coverings.Chain.Witness) (rc.args.map chainCert))
-    (listExpr q(List (List (Option Hex.Coverings.Chain.Witness))) (rc.prim.map fun m =>
-      listExpr q(List (Option Hex.Coverings.Chain.Witness)) (m.map fun ps =>
-        listExpr q(Option Hex.Coverings.Chain.Witness) (ps.map chainCert))))
-
 mutual
 /-- Quote a child of a covering. -/
 partial def node : Hex.CAD.Cert.Node → Expr
