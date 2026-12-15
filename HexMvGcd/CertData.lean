@@ -29,16 +29,6 @@ namespace Cert
 abbrev Leaves := (n : Nat) → (cmp : Mono n → Mono n → Ordering) →
   [Std.TransCmp cmp] → [Std.LawfulEqCmp cmp] → Type v
 
-/-- One image probe of a variable: a point for the other variables and the
-Bézout coefficients of the two images. -/
-structure Probe (P : ZMod64.Prime) (n : Nat) where
-  /-- The evaluation point of the other variables. -/
-  point : Fin n → @ZMod64 P.m P.bounds
-  /-- Bézout coefficient of the left image. -/
-  left : @FpPoly P.m P.bounds
-  /-- Bézout coefficient of the right image. -/
-  right : @FpPoly P.m P.bounds
-
 mutual
   /-- Recursive coprimality evidence over one fixed coefficient ring. -/
   inductive Coprime (R : Type u) [Lean.Grind.CommRing R] (E : Leaves.{v}) :
@@ -68,7 +58,7 @@ mutual
     | probes {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
         (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
-        (probes : List (Option (Probe P n)))
+        (points : List (Option (Fin n → @ZMod64 P.m P.bounds)))
         (u v : List (Mono (n + 1) × R)) :
         Coprime R E (n + 1) cmp
   /-- A gcd, exact cofactors, and their coprimality evidence. -/

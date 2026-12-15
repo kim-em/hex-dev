@@ -79,6 +79,31 @@ theorem bezoutSplitCorrupt :
     checkCoprime x (x + 1) badBezoutSplit = false := by
   decide +kernel
 
+private abbrev P2 := MvPoly 2 Int Mono.lex
+
+private def zeroPoint (_ : Fin 1) : @ZMod64 primeTwo.m primeTwo.bounds :=
+  letI := primeTwo.bounds
+  ZMod64.ofNat primeTwo.m 0
+
+/-- `x + y + 1` and `x + y` are coprime: both probes at the zero point have
+images of full degree with a constant gcd modulo `2`, and the constant
+coefficient `1` of the first input is the scalar weight. -/
+private def probePair : P2 × P2 := (X 0 + X 1 + 1, X 0 + X 1)
+
+private def probeCert : CoprimeCert 2 Int Mono.lex :=
+  .probes Mono.lex primeTwo (intCoeffHom primeTwo) [some zeroPoint, some zeroPoint]
+    [(Mono.zero, 1)] []
+
+private def badProbeCert : CoprimeCert 2 Int Mono.lex :=
+  .probes Mono.lex primeTwo (intCoeffHom primeTwo) [some zeroPoint, some zeroPoint]
+    [(Mono.zero, 2)] []
+
+theorem probesValid : checkCoprime probePair.1 probePair.2 probeCert = true := by
+  decide +kernel
+
+theorem probesCorrupt : checkCoprime probePair.1 probePair.2 badProbeCert = false := by
+  decide +kernel
+
 private def strippedReplay (cert : CoprimeCert 1 Int Mono.lex) : Bool :=
   match Cert.stripCoprime? cert with
   | none => false

@@ -6,6 +6,8 @@ Authors: Kim Morrison
 
 module
 
+import Batteries.Linter.Misc
+import HexBasic.Fold
 public import HexModArith.Modulus
 public import HexMvGcd.CertData
 public import HexMvGcd.Gauss
@@ -231,6 +233,413 @@ theorem imageAt_mul {n : Nat} {R : Type u}
   · intro x y
     rw [mapCoeffs_mul φ.map_zero φ.map_add φ.map_mul, evalAt_mul]
 
+/-! # Term-wise images
+
+`imageAt` evaluates through recursive views, which its ring laws need. The
+compiled checker instead runs `imageTerms`, which adds each term's value to
+the coefficient of its exponent of `x_i`; `imageAt_eq_imageTerms` proves the
+two equal. -/
+
+/-- The index in `Fin (n + 1)` of the `j`-th variable other than `x_i`. -/
+private def skipVar {n : Nat} (i : Fin (n + 1)) (j : Fin n) : Fin (n + 1) :=
+  if j.val < i.val then ⟨j.val, by omega⟩ else ⟨j.val + 1, by omega⟩
+
+private theorem finRange_perm_skipVar {n : Nat} (i : Fin (n + 1)) :
+    (List.finRange (n + 1)).Perm (i :: (List.finRange n).map (skipVar i)) := by
+  have hinj : ∀ j k : Fin n, skipVar i j = skipVar i k → j = k := by
+    intro j k h
+    unfold skipVar at h
+    apply Fin.ext
+    split at h <;> split at h <;> simp only [Fin.mk.injEq] at h <;> omega
+  have hne : ∀ j : Fin n, skipVar i j ≠ i := by
+    intro j h
+    unfold skipVar at h
+    split at h <;> simp only [Fin.ext_iff] at h <;> omega
+  refine (List.perm_ext_iff_of_nodup (List.nodup_finRange _) ?_).mpr ?_
+  · refine List.nodup_cons.mpr ⟨?_, List.Pairwise.map (skipVar i)
+      (fun a b hab h => hab (hinj a b h)) (List.nodup_finRange n)⟩
+    intro hmem
+    rcases List.mem_map.mp hmem with ⟨j, _, hj⟩
+    exact hne j hj
+  · intro k
+    simp only [List.mem_finRange, List.mem_cons, List.mem_map, true_and, true_iff]
+    by_cases hk : k = i
+    · exact Or.inl hk
+    · right
+      by_cases hlt : k.val < i.val
+      · refine ⟨⟨k.val, by omega⟩, ?_⟩
+        unfold skipVar
+        simp [hlt]
+      · have hgt : i.val < k.val := by
+          have : k.val ≠ i.val := fun h => hk (Fin.ext h)
+          omega
+        refine ⟨⟨k.val - 1, by omega⟩, ?_⟩
+        unfold skipVar
+        have hn : ¬ k.val - 1 < i.val := by omega
+        simp only [hn, ite_false]
+        apply Fin.ext
+        simp only
+        omega
+
+private theorem foldl_mul_start {α : Type v} {S : Type u} [Lean.Grind.CommSemiring S]
+    (xs : List α) (f : α → S) (z : S) :
+    xs.foldl (fun acc x => acc * f x) z = z * xs.foldl (fun acc x => acc * f x) 1 := by
+  induction xs generalizing z with
+  | nil => simp [Lean.Grind.Semiring.mul_one]
+  | cons x xs ih =>
+      simp only [List.foldl_cons]
+      rw [ih (z * f x), ih (1 * f x)]
+      grind
+
+/-- A monomial value splits into the power of `x_i` and the value of the
+remaining exponents at the remaining coordinates. -/
+private theorem prod_split {n : Nat} {S : Type u} [Lean.Grind.CommSemiring S]
+    (g : Fin (n + 1) → S) (i : Fin (n + 1)) (m : Mono (n + 1)) :
+    Mono.prod g m = g i ^ m[i] * Mono.prod (fun j => g (skipVar i j)) (removeVar i m) := by
+  unfold Mono.prod
+  rw [List.foldl_mul_perm _ (finRange_perm_skipVar i), List.foldl_cons, List.foldl_map,
+    foldl_mul_start, Mono.powBySq_eq_pow]
+  congr 1
+  · exact Lean.Grind.Semiring.one_mul _
+  · apply List.foldl_mul_congr
+    intro j _
+    rw [Mono.powBySq_eq_pow, Mono.powBySq_eq_pow]
+    congr 1
+    unfold skipVar removeVar
+    by_cases hj : j.val < i.val <;> simp [hj, Hex.Vector.ofFn']
+
+
+/-- The point `a` of the other variables, with `1` at `x_i`. -/
+def insertPoint {n : Nat} {S : Type u} [One S] (a : Fin n → S) (i : Fin (n + 1)) :
+    Fin (n + 1) → S := fun j =>
+  if h : j.val < i.val then a ⟨j.val, by omega⟩
+  else if h' : j.val = i.val then 1
+  else a ⟨j.val - 1, by omega⟩
+
+private theorem prod_insertPoint {n : Nat} {S : Type u} [Lean.Grind.CommSemiring S]
+    (a : Fin n → S) (i : Fin (n + 1)) (m : Mono (n + 1)) :
+    Mono.prod (insertPoint a i) m = Mono.prod a (removeVar i m) := by
+  rw [prod_split _ i]
+  have hi : insertPoint a i i = 1 := by simp [insertPoint]
+  have ha : (fun j => insertPoint a i (skipVar i j)) = a := by
+    funext j
+    unfold insertPoint skipVar
+    by_cases hj : j.val < i.val
+    · simp [hj]
+    · have h1 : ¬ j.val + 1 < i.val := by omega
+      have h2 : j.val + 1 ≠ i.val := by omega
+      simp [hj, h1, h2]
+  rw [hi, ha, Lean.Grind.Semiring.one_pow, Lean.Grind.Semiring.one_mul]
+
+private theorem prod_succ {n : Nat} {S : Type u} [Lean.Grind.CommSemiring S]
+    (x : Fin (n + 1) → S) (m : Mono (n + 1)) :
+    Mono.prod x m = x 0 ^ m[(0 : Fin (n + 1))] *
+      Mono.prod (fun j => x j.succ) (removeVar 0 m) := by
+  rw [prod_split x 0]
+  congr 2
+
+/-- The view of a monomial in `x_i` has one coefficient. -/
+private theorem toUnivariate_monomial {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    {cmp' : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    (i : Fin (n + 1)) (m : Mono (n + 1)) (c : R) :
+    toUnivariate i cmp' (monomial m c : MvPoly (n + 1) R cmp) =
+      DensePoly.monomial m[i] (monomial (removeVar i m) c) := by
+  apply DensePoly.ext_coeff
+  intro k
+  apply MvPoly.ext
+  intro m'
+  rw [toUnivariate_coeff, coeff_monomial, DensePoly.coeff_monomial]
+  by_cases hk : k = m[i]
+  · rw [ite_eq_left hk, coeff_monomial]
+    have hiff : insertVar i k m' = m ↔ m' = removeVar i m := by
+      constructor
+      · intro h
+        rw [← h, removeVar_insertVar]
+      · intro h
+        rw [h, hk]
+        exact insertVar_removeVar i m
+    by_cases hm : m' = removeVar i m
+    · rw [ite_eq_left (hiff.mpr hm), ite_eq_left hm]
+    · rw [ite_eq_right (fun h => hm (hiff.mp h)), ite_eq_right hm]
+  · rw [ite_eq_right hk]
+    have hne : insertVar i k m' ≠ m := by
+      intro h
+      apply hk
+      have := congrArg (Mono.degreeOf i) h
+      rw [degreeOf_insertVar] at this
+      exact this
+    rw [ite_eq_right hne]
+    exact (coeff_zero m').symm
+
+private theorem denseMapCoeffs_monomial {S : Type u} {T : Type v}
+    [Zero S] [DecidableEq S] [Zero T] [DecidableEq T]
+    (f : S → T) (hzero : f 0 = 0) (e : Nat) (b : S) :
+    denseMapCoeffs f (DensePoly.monomial e b) = DensePoly.monomial e (f b) := by
+  apply DensePoly.ext_coeff
+  intro k
+  rw [coeff_denseMapCoeffs f hzero, DensePoly.coeff_monomial, DensePoly.coeff_monomial]
+  by_cases hk : k = e
+  · rw [ite_eq_left hk, ite_eq_left hk]
+  · rw [ite_eq_right hk, ite_eq_right hk]
+    exact hzero
+
+private theorem mapCoeffs_monomial {n : Nat} {R : Type u} {S : Type v}
+    {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Zero R] [BEq R] [LawfulBEq R] [DecidableEq R]
+    [Zero S] [BEq S] [LawfulBEq S] [DecidableEq S]
+    {φ : R → S} (hzero : φ 0 = 0) (m : Mono n) (c : R) :
+    mapCoeffs φ (monomial m c : MvPoly n R cmp) = monomial m (φ c) := by
+  apply MvPoly.ext
+  intro k
+  rw [coeff_mapCoeffs hzero, coeff_monomial, coeff_monomial]
+  by_cases hk : k = m
+  · rw [ite_eq_left hk, ite_eq_left hk]
+  · rw [ite_eq_right hk, ite_eq_right hk]
+    exact hzero
+
+/-- Evaluating a monomial gives its coefficient times its value. -/
+private theorem evalAt_monomial {S : Type u}
+    [Lean.Grind.CommRing S] [DecidableEq S] [BEq S] [LawfulBEq S] :
+    (n : Nat) → {cmp : Mono n → Mono n → Ordering} → [Std.TransCmp cmp] →
+    [Std.LawfulEqCmp cmp] → (x : Fin n → S) → (m : Mono n) → (c : S) →
+    evalAt n cmp x (monomial m c) = c * Mono.prod x m
+  | 0, cmp, _, _, x, m, c => by
+      have hm : m = Mono.zero := by
+        apply Vector.ext
+        intro j hj
+        omega
+      subst hm
+      rw [Mono.prod_zero, Lean.Grind.Semiring.mul_one]
+      unfold evalAt
+      rw [coeff_monomial, ite_eq_left rfl]
+  | n + 1, cmp, _, _, x, m, c => by
+      unfold evalAt
+      rw [toUnivariate_monomial, denseMapCoeffs_monomial _ (evalAt_zero _),
+        DensePoly.eval_monomial_semiring, evalAt_monomial n, prod_succ x m]
+      rw [Lean.Grind.Semiring.mul_assoc, Lean.Grind.CommSemiring.mul_comm (x 0 ^ _)]
+
+
+/-- The modular evaluation image is additive. -/
+private theorem imageAt_add {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    (P : ZMod64.Prime)
+    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds)
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp'] (f h : MvPoly (n + 1) R cmp) :
+    imageAt P φ a i cmp' (f + h) =
+      imageAt P φ a i cmp' f + imageAt P φ a i cmp' h := by
+  letI : ZMod64.Bounds P.m := P.bounds
+  letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+  unfold imageAt
+  rw [toUnivariate_add]
+  apply denseMapCoeffs_add
+  · rw [mapCoeffs_zero φ.map_zero, evalAt_zero]
+  · intro x y
+    rw [mapCoeffs_add φ.map_zero φ.map_add, evalAt_add]
+
+/-- The image of a monomial is one coefficient at its exponent of `x_i`. -/
+private theorem imageAt_monomial {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    (P : ZMod64.Prime)
+    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds)
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp'] (m : Mono (n + 1)) (c : R) :
+    letI : ZMod64.Bounds P.m := P.bounds
+    imageAt P φ a i cmp' (monomial m c : MvPoly (n + 1) R cmp) =
+      DensePoly.monomial m[i] (φ.toField c * Mono.prod (insertPoint a i) m) := by
+  letI : ZMod64.Bounds P.m := P.bounds
+  letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+  unfold imageAt
+  rw [toUnivariate_monomial, denseMapCoeffs_monomial _ (by
+      rw [mapCoeffs_zero φ.map_zero, evalAt_zero]; rfl)]
+  erw [mapCoeffs_monomial φ.map_zero, evalAt_monomial, prod_insertPoint]
+
+/-- A polynomial is the sum of its terms. -/
+private theorem sum_terms {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Lean.Grind.Semiring R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    (p : MvPoly n R cmp) :
+    p = p.termsList.foldl (fun acc t => acc + monomial t.1 t.2) 0 := by
+  have hof : (ofTerms p.termsList : MvPoly n R cmp) = p := by
+    apply MvPoly.ext
+    intro m
+    rw [coeff_ofTerms, coeff_terms]
+  have hfold : ∀ (ts : List (Mono n × R)) (acc : MvPoly n R cmp),
+      ts.foldl (fun p t => addMonomial p t.1 t.2) acc =
+        ts.foldl (fun acc t => acc + monomial t.1 t.2) acc := by
+    intro ts
+    induction ts with
+    | nil => intro acc; rfl
+    | cons t ts ih =>
+        intro acc
+        simp only [List.foldl_cons]
+        rw [addMonomial_eq, ih]
+  calc
+    p = ofTerms p.termsList := hof.symm
+    _ = _ := hfold _ _
+
+/-- One step of `imageTerms`: add `v` to the coefficient at `e`, leaving the
+array unchanged when `e` is out of range. -/
+def addCoeffAt {S : Type u} [Zero S] [Add S] (coeffs : Array S) (e : Nat) (v : S) :
+    Array S :=
+  if e < coeffs.size then coeffs.set! e (coeffs.getD e 0 + v) else coeffs
+
+/-- The univariate image of a term list: each term `c·xᵐ` adds
+`φ(c)·∏_{j≠i} a_jᵐʲ` to the coefficient of `x_i^{m_i}` in an array of length
+`size`. The point is materialized once. -/
+def termImage {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
+    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1)) (size : Nat)
+    (terms : List (Mono (n + 1) × R)) : @FpPoly P.m P.bounds :=
+  letI : ZMod64.Bounds P.m := P.bounds
+  let x := (Vector.ofFn (insertPoint a i)).get
+  DensePoly.ofCoeffs <| terms.foldl
+    (fun coeffs t => addCoeffAt coeffs t.1[i] (φ.toField t.2 * Mono.prod x t.1))
+    (Array.replicate size 0)
+
+/-- `imageAt` computed term by term, by `termImage`. It keeps the signature of
+`imageAt`, which `@[csimp]` requires. -/
+@[nolint unusedArguments]
+def imageTerms {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R]
+    (P : ZMod64.Prime)
+    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds)
+    (i : Fin (n + 1)) (_cmp' : Mono n → Mono n → Ordering)
+    [IsMonomialOrder _cmp'] (f : MvPoly (n + 1) R cmp) :
+    @FpPoly P.m P.bounds :=
+  termImage P φ a i (toUnivariateSize i f.termsList) f.termsList
+
+
+/-- The image is the sum of the images of the terms. -/
+private theorem imageAt_eq_sum {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    (P : ZMod64.Prime)
+    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds)
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp'] (f : MvPoly (n + 1) R cmp) :
+    letI : ZMod64.Bounds P.m := P.bounds
+    imageAt P φ a i cmp' f = f.termsList.foldl (fun acc t =>
+      acc + DensePoly.monomial t.1[i] (φ.toField t.2 * Mono.prod (insertPoint a i) t.1)) 0 := by
+  letI : ZMod64.Bounds P.m := P.bounds
+  letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+  have hfold : ∀ (ts : List (Mono (n + 1) × R)) (acc : MvPoly (n + 1) R cmp),
+      imageAt P φ a i cmp' (ts.foldl (fun acc t => acc + monomial t.1 t.2) acc) =
+        ts.foldl (fun acc t => acc + DensePoly.monomial t.1[i]
+          (φ.toField t.2 * Mono.prod (insertPoint a i) t.1)) (imageAt P φ a i cmp' acc) := by
+    intro ts
+    induction ts with
+    | nil => intro acc; rfl
+    | cons t ts ih =>
+        intro acc
+        simp only [List.foldl_cons]
+        rw [ih, imageAt_add, imageAt_monomial]
+  have h := hfold f.termsList 0
+  rw [← sum_terms f, imageAt_zero] at h
+  exact h
+
+private theorem getD_addCoeffAt {S : Type u} [Zero S] [Add S]
+    (coeffs : Array S) (e k : Nat) (v : S) (he : e < coeffs.size) :
+    (addCoeffAt coeffs e v).getD k 0 =
+      if k = e then coeffs.getD k 0 + v else coeffs.getD k 0 := by
+  unfold addCoeffAt
+  rw [if_pos he]
+  by_cases hk : k = e
+  · subst k
+    simp [Array.getD, he]
+  · by_cases hk' : k < coeffs.size
+    · unfold Array.getD
+      simp [Array.set!_eq_setIfInBounds, he, hk', hk, Ne.symm hk]
+    · unfold Array.getD
+      simp [Array.set!_eq_setIfInBounds, hk', hk]
+
+/-- The term-wise image equals the recursive one. -/
+theorem imageAt_eq_imageTerms_apply {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R]
+    (P : ZMod64.Prime)
+    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds)
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp'] (f : MvPoly (n + 1) R cmp) :
+    imageAt P φ a i cmp' f = imageTerms P φ a i cmp' f := by
+  letI : BEq R := @_root_.instBEqOfDecidableEq R _
+  haveI : LawfulBEq R := inferInstance
+  letI : ZMod64.Bounds P.m := P.bounds
+  letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+  let x := insertPoint a i
+  let val : Mono (n + 1) × R → ZMod64 P.m := fun t => φ.toField t.2 * Mono.prod x t.1
+  have hx : (Vector.ofFn (insertPoint a i)).get = x := by
+    funext j
+    simp only [Vector.get, Vector.toArray_ofFn, Array.getElem_ofFn]
+    rfl
+  have key : ∀ (ts : List (Mono (n + 1) × R)) (coeffs : Array (ZMod64 P.m))
+      (D : @FpPoly P.m P.bounds),
+      (∀ t ∈ ts, t.1[i] < coeffs.size) → (∀ k, coeffs.getD k 0 = D.coeff k) →
+      ∀ k, (ts.foldl (fun coeffs t => addCoeffAt coeffs t.1[i] (val t)) coeffs).getD k 0 =
+        (ts.foldl (fun acc t => acc + DensePoly.monomial t.1[i] (val t)) D).coeff k := by
+    intro ts
+    induction ts with
+    | nil => intro coeffs D _ h k; exact h k
+    | cons t ts ih =>
+        intro coeffs D hb h k
+        simp only [List.foldl_cons]
+        apply ih
+        · intro u hu
+          have := hb u (List.mem_cons_of_mem t hu)
+          unfold addCoeffAt
+          split
+          · rw [Array.size_set!]
+            exact this
+          · exact this
+        · intro k
+          erw [getD_addCoeffAt _ _ _ _ (hb t (List.mem_cons_self ..)), h k]
+          rw [DensePoly.coeff_add_semiring, DensePoly.coeff_monomial]
+          by_cases hk : k = t.1[i]
+          · rw [ite_eq_left hk, ite_eq_left hk]
+          · rw [ite_eq_right hk, ite_eq_right hk]
+            exact (Lean.Grind.Semiring.add_zero _).symm
+  rw [imageAt_eq_sum]
+  unfold imageTerms termImage
+  dsimp only
+  rw [hx]
+  apply DensePoly.ext_coeff
+  intro k
+  rw [DensePoly.coeff_ofCoeffs]
+  refine (key f.termsList _ 0 ?_ ?_ k).symm
+  · intro t ht
+    have := List.le_foldl_max_of_mem f.termsList
+      (fun term => Mono.degreeOf i term.1 + 1) (init := 0) ht
+    simp only [Array.size_replicate, toUnivariateSize]
+    simp only [Mono.degreeOf] at this ⊢
+    omega
+  · intro k
+    simp [Array.getD]
+    rfl
+
+/-- Compiled code computes `imageAt` term by term. -/
+@[csimp] theorem imageAt_eq_imageTerms : @imageAt = @imageTerms := by
+  funext n R cmp _ _ _ _ P φ a i cmp' _ f
+  exact imageAt_eq_imageTerms_apply P φ a i cmp' f
+
 /-- Weighted sum of selected coefficients, `Σ c * coeff m f` over the
 `(m, c)` entries. A monomial may be absent from `f`; replay reads its actual
 coefficient. -/
@@ -241,10 +650,11 @@ def coeffSum {n : Nat} {S : Type u}
     (w : List (Mono n × S)) (f : MvPoly n S cmp) : S :=
   w.foldr (fun t acc => t.2 * coeff t.1 f + acc) 0
 
-/-- Replay one probe of variable `i`. Without image data, one input must be
+/-- Replay one probe of variable `i`. Without a point, one input must be
 nonzero and constant in `x_i`; a scan of its terms gates the recursive view, so
-a large exponent of `x_i` in either input never allocates a dense view. Otherwise both images keep their degree in `x_i` and the
-recorded coefficients give an image Bézout identity. -/
+a large exponent of `x_i` in either input never allocates a dense view. With a
+point `a`, both images at `a` must keep the size of their view in `x_i`, read
+off the terms, and the images must have a constant nonzero gcd. -/
 @[reducible] def Cert.probeCheck {n : Nat} {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S]
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -252,19 +662,18 @@ recorded coefficients give an image Bézout identity. -/
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (P : ZMod64.Prime) (φ : @CoeffHom S P.m _ _ _ _ P.bounds)
     (f h : MvPoly (n + 1) S cmp) (i : Fin (n + 1)) :
-    Option (Cert.Probe P n) → Bool
+    Option (Fin n → @ZMod64 P.m P.bounds) → Bool
   | none =>
       (toUnivariateSize i f.termsList == 1 && decide ((toUnivariate i cmp' f).size = 1)) ||
         (toUnivariateSize i h.termsList == 1 && decide ((toUnivariate i cmp' h).size = 1))
-  | some probe =>
+  | some a =>
       letI : ZMod64.Bounds P.m := P.bounds
       letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
-      decide ((imageAt P φ probe.point i cmp' f).degree? =
-          (toUnivariate i cmp' f).degree?) &&
-        decide ((imageAt P φ probe.point i cmp' h).degree? =
-          (toUnivariate i cmp' h).degree?) &&
-        (probe.left * imageAt P φ probe.point i cmp' f +
-          probe.right * imageAt P φ probe.point i cmp' h == 1)
+      let fImage := imageAt P φ a i cmp' f
+      let hImage := imageAt P φ a i cmp' h
+      (fImage.size == toUnivariateSize i f.termsList) &&
+        (hImage.size == toUnivariateSize i h.termsList) &&
+        ((DensePoly.gcd fImage hImage).size == 1)
 
 /-- Replay one probe per listed variable, requiring the two lists to end
 together. -/
@@ -275,7 +684,7 @@ together. -/
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (P : ZMod64.Prime) (φ : @CoeffHom S P.m _ _ _ _ P.bounds)
     (f h : MvPoly (n + 1) S cmp) :
-    List (Fin (n + 1)) → List (Option (Cert.Probe P n)) → Bool
+    List (Fin (n + 1)) → List (Option (Fin n → @ZMod64 P.m P.bounds)) → Bool
   | [], [] => true
   | i :: is, probe :: probes =>
       Cert.probeCheck cmp' P φ f h i probe &&
@@ -1374,9 +1783,52 @@ private theorem coprime_of_splitBezout {n : Nat} {R : Type u}
   exact unit_of_constIn_common i hd ⟨qf, hqf⟩ ⟨qh, hqh⟩
     hleft hright hrest
 
-/-- An image Bézout identity in `x_i` at a point preserving both degrees
-makes every common divisor constant in `x_i`. -/
-private theorem constIn_of_image_bezout {n : Nat} {R : Type u}
+/-- The size of a view in `x_i` is at most the bound read off the terms. -/
+private theorem size_toUnivariate_le {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    {cmp' : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) (f : MvPoly (n + 1) R cmp) :
+    (toUnivariate i cmp' f).size ≤ toUnivariateSize i f.termsList := by
+  have key : ∀ (ts : List (Mono (n + 1) × R)) (c : Array (MvPoly n R cmp')),
+      (ts.foldl (fun coeffs term => toUnivariateStep (cmp' := cmp') i coeffs term)
+        c).size = c.size := by
+    intro ts
+    induction ts with
+    | nil => intro c; rfl
+    | cons t ts ih =>
+        intro c
+        rw [List.foldl_cons, ih]
+        simp [toUnivariateStep]
+  unfold toUnivariate toUnivariateCoeffs
+  refine Nat.le_trans (DensePoly.size_ofCoeffs_le _) (Nat.le_of_eq ?_)
+  rw [key]
+  simp
+
+/-- An image whose size is the bound read off the terms keeps the degree of
+the view. -/
+private theorem degree_eq_of_size {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R]
+    (P : ZMod64.Prime)
+    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    {f : MvPoly (n + 1) R cmp}
+    (hsize : (imageAt P φ a i cmp' f).size = toUnivariateSize i f.termsList) :
+    (imageAt P φ a i cmp' f).degree? = (toUnivariate i cmp' f).degree? := by
+  have h1 := imageAt_size_le P φ a i cmp' f
+  have h2 := size_toUnivariate_le (cmp' := cmp') i f
+  have heq : (imageAt P φ a i cmp' f).size = (toUnivariate i cmp' f).size := by
+    omega
+  simp only [DensePoly.degree?, heq]
+
+/-- At a point preserving both degrees in `x_i`, images with a constant
+nonzero gcd make every common divisor constant in `x_i`. -/
+private theorem constIn_of_image_gcd {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1387,56 +1839,66 @@ private theorem constIn_of_image_bezout {n : Nat} {R : Type u}
     (P : ZMod64.Prime)
     (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1))
-    {d f h qf qh : MvPoly (n + 1) R cmp} {α β : @FpPoly P.m P.bounds}
+    {d f h qf qh : MvPoly (n + 1) R cmp}
     (hqf : f = qf * d) (hqh : h = qh * d)
     (hfDegree : (imageAt P φ a i cmp' f).degree? =
       (toUnivariate i cmp' f).degree?)
     (hhDegree : (imageAt P φ a i cmp' h).degree? =
       (toUnivariate i cmp' h).degree?)
-    (hbez : α * imageAt P φ a i cmp' f +
-      β * imageAt P φ a i cmp' h = 1) :
+    (hgcd : letI : ZMod64.Bounds P.m := P.bounds
+      letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+      (DensePoly.gcd (imageAt P φ a i cmp' f) (imageAt P φ a i cmp' h)).size = 1) :
     ∃ c : MvPoly n R cmp', d = constIn i cmp' c := by
   letI : ZMod64.Bounds P.m := P.bounds
   letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
   let dImage := imageAt P φ a i cmp' d
-  let qfImage := imageAt P φ a i cmp' qf
-  let qhImage := imageAt P φ a i cmp' qh
   let fImage := imageAt P φ a i cmp' f
   let hImage := imageAt P φ a i cmp' h
-  have hfImage : fImage = qfImage * dImage := by
-    dsimp only [fImage, qfImage, dImage]
+  have hdf : dImage ∣ fImage := by
+    refine ⟨imageAt P φ a i cmp' qf, ?_⟩
+    dsimp only [fImage, dImage]
     rw [hqf, imageAt_mul]
-  have hhImage : hImage = qhImage * dImage := by
-    dsimp only [hImage, qhImage, dImage]
+    exact DensePoly.mul_comm_poly _ _
+  have hdh : dImage ∣ hImage := by
+    refine ⟨imageAt P φ a i cmp' qh, ?_⟩
+    dsimp only [hImage, dImage]
     rw [hqh, imageAt_mul]
-  have rotate (x y z : @FpPoly P.m P.bounds) : x * (y * z) = y * (z * x) := by
-    calc
-      x * (y * z) = (x * y) * z := (DensePoly.mul_assoc_poly x y z).symm
-      _ = (y * x) * z := congrArg (fun t => t * z) (DensePoly.mul_comm_poly x y)
-      _ = y * (x * z) := DensePoly.mul_assoc_poly y x z
-      _ = y * (z * x) := congrArg (fun t => y * t) (DensePoly.mul_comm_poly x z)
-  have hdUnit : ∃ w, dImage * w = 1 := by
-    refine ⟨α * qfImage + β * qhImage, ?_⟩
-    calc
-      dImage * (α * qfImage + β * qhImage) =
-          dImage * (α * qfImage) + dImage * (β * qhImage) :=
-        DensePoly.mul_add_right_poly _ _ _
-      _ = α * (qfImage * dImage) + β * (qhImage * dImage) := by
-        rw [rotate dImage α qfImage, rotate dImage β qhImage]
-      _ = α * fImage + β * hImage := by rw [hfImage, hhImage]
-      _ = 1 := hbez
-  have hone : (1 : @FpPoly P.m P.bounds) ≠ 0 := LawfulGcdOps.one_ne_zero
+    exact DensePoly.mul_comm_poly _ _
+  have hg : DensePoly.gcd fImage hImage ≠ 0 := by
+    intro hz
+    change (DensePoly.gcd fImage hImage).size = 1 at hgcd
+    rw [hz] at hgcd
+    simp at hgcd
+  rcases DensePoly.dvd_gcd dImage fImage hImage hdf hdh with ⟨w, hw⟩
+  have hd0 : dImage ≠ 0 := by
+    intro hz
+    apply hg
+    rw [hw, hz]
+    exact DensePoly.zero_mul w
+  have hw0 : w ≠ 0 := by
+    intro hz
+    apply hg
+    rw [hw, hz]
+    exact FpPoly.mul_zero dImage
+  have hs := FpPoly.size_mul_eq_add_sub_one dImage w hd0 hw0
+  have hdpos := FpPoly.size_pos_of_ne_zero hd0
+  have hwpos := FpPoly.size_pos_of_ne_zero hw0
+  have hgsize : (DensePoly.gcd fImage hImage).size = 1 := hgcd
+  have hdSize : dImage.size = 1 := by
+    rw [← hw, hgsize] at hs
+    omega
+  have hunit : ∃ w, dImage * w = 1 :=
+    (LawfulGcdOps.isUnit_iff dImage).mp (by
+      change decide (dImage.size = 1) = true
+      exact decide_eq_true hdSize)
   by_cases hfZero : fImage = 0
   · have hhNonzero : hImage ≠ 0 := by
       intro hhZero
-      apply hone
-      calc
-        1 = α * fImage + β * hImage := hbez.symm
-        _ = 0 := by
-          rw [hfZero, hhZero, FpPoly.mul_zero, FpPoly.mul_zero]
-          exact DensePoly.zero_add_semiring 0
-    exact constIn_of_image_unit P φ a i hqh hhDegree hhNonzero hdUnit
-  · exact constIn_of_image_unit P φ a i hqf hfDegree hfZero hdUnit
+      apply hg
+      rw [hfZero, hhZero]
+      exact DensePoly.gcd_zero_zero
+    exact constIn_of_image_unit P φ a i hqh hhDegree hhNonzero hunit
+  · exact constIn_of_image_unit P φ a i hqf hfDegree hfZero hunit
 
 /-- A divisor of a nonzero polynomial constant in `x_i` is constant in `x_i`. -/
 private theorem constIn_of_size_one {n : Nat} {R : Type u}
@@ -1548,14 +2010,15 @@ private theorem coprime_of_probes {n : Nat} {R : Type u}
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
     [IsMonomialOrder cmp']
     (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
-    {f h : MvPoly (n + 1) R cmp} {probes : List (Option (Cert.Probe P n))}
+    {f h : MvPoly (n + 1) R cmp} {probes : List (Option (Fin n → @ZMod64 P.m P.bounds))}
     {u v : List (Mono (n + 1) × R)}
     (hprobes : Cert.probesCheck cmp' P φ f h (List.finRange (n + 1)) probes = true)
     (hsum : coeffSum u f + coeffSum v h = 1) :
     CoprimeCofactors f h := by
   letI : ZMod64.Bounds P.m := P.bounds
   letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
-  have hall : ∀ (is : List (Fin (n + 1))) (ps : List (Option (Cert.Probe P n))),
+  have hall : ∀ (is : List (Fin (n + 1)))
+      (ps : List (Option (Fin n → @ZMod64 P.m P.bounds))),
       Cert.probesCheck cmp' P φ f h is ps = true →
         ∀ i ∈ is, ∃ p, Cert.probeCheck cmp' P φ f h i p = true := by
     intro is
@@ -1583,12 +2046,12 @@ private theorem coprime_of_probes {n : Nat} {R : Type u}
         rcases hp with ⟨_, hf⟩ | ⟨_, hh⟩
         · exact constIn_of_size_one i hqf hf
         · exact constIn_of_size_one i hqh hh
-    | some probe =>
-        simp only [Cert.probeCheck, Bool.and_eq_true, decide_eq_true_eq,
-          beq_iff_eq] at hp
-        rcases hp with ⟨⟨hfDegree, hhDegree⟩, hbez⟩
-        exact constIn_of_image_bezout P φ probe.point i hqf hqh
-          hfDegree hhDegree hbez
+    | some a =>
+        simp only [Cert.probeCheck, Bool.and_eq_true, beq_iff_eq] at hp
+        rcases hp with ⟨⟨hfSize, hhSize⟩, hgcd⟩
+        exact constIn_of_image_gcd P φ a i hqf hqh
+          (degree_eq_of_size P φ a i cmp' hfSize)
+          (degree_eq_of_size P φ a i cmp' hhSize) hgcd
   exact unit_of_coeffSum (eq_C_of_constIn hconst) hqf hqh hsum
 
 private theorem baseCheck_sound {R : Type u} {E : Cert.Leaves.{v}}

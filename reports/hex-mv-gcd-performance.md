@@ -264,8 +264,49 @@ uses the sum of both slots.
 
 FLINT's `fmpz_mpoly.gcd` on the same pairs (`flint.sh`, run once from B with
 python-flint 0.9.0) takes 2.056 ms dense and 0.144 ms sparse. B's matched
-`ComparatorCases` arms are 7.5× and 63× FLINT. The SPEC's FLINT target for the coprime family is therefore not yet
-met on the sparse pair.
+`ComparatorCases` arms are 7.5× and 63× FLINT; the next section removes most
+of the replay cost.
+
+## Route-1 checker
+
+The probe certificate's replay recomputed each image through recursive
+views, which expand every exponent of every variable densely, and checked
+the image Bézout identity by two `FpPoly` products. The checker now compiles
+`imageAt` to `imageTerms`, a term-by-term evaluation proved equal by
+`imageAt_eq_imageTerms`; compares each image's size with the view size read
+off the terms; and requires the image gcd to be a nonzero constant, so the
+certificate carries only the points. The paired run compares A = `bdfeb644e`
+with B, the same tree with these changes, on the same bench sources, adjacent
+in `AB` then `BA` order on one automatically selected CPU of the shared host
+(load average 200 to 213). Data and the script are in
+`bench-results/hex-mv-gcd-bdfeb644e/image-terms/`; every result hash agrees
+between A and B and every expected hash matched. Medians in ms:
+
+| target | A (AB / BA) | B (AB / BA) | A / B |
+|---|---:|---:|---:|
+| `Matrix.runDenseCoprime8` | 19.92 / 18.16 | 7.137 / 6.924 | 2.7× |
+| `Matrix.runSparseCoprime8` | 10.56 / 10.45 | 0.6575 / 0.6358 | 16× |
+| `Matrix.runDenseCoprime8Proposal` | 3.744 / 3.811 | 3.615 / 3.616 | 1.0× |
+| `Matrix.runSparseCoprime8Proposal` | 1.839 / 1.800 | 0.4117 / 0.3965 | 4.5× |
+| `Matrix.runDenseCoprime8Check` | 13.42 / 13.33 | 1.870 / 1.844 | 7.2× |
+| `Matrix.runSparseCoprime8Check` | 9.035 / 8.912 | 0.2432 / 0.2443 | 37× |
+| `Matrix.runDenseCoprime8Eval` | 9.675 / 11.46 | 1.547 / 1.447 | 7.1× |
+| `Matrix.runSparseCoprime8Eval` | 3.342 / 3.457 | 0.06473 / 0.06374 | 53× |
+| `ComparatorCases.runLeanCoprimeRouteDense8` | 18.27 / 17.51 | 7.288 / 7.401 | 2.4× |
+| `ComparatorCases.runLeanCoprimeRouteSparse8` | 10.75 / 10.39 | 0.6623 / 0.7577 | 15× |
+| `ComparatorCases.runFlintCoprimeRouteDense8` | 2.378 / 2.765 | 2.340 / 2.848 | 0.99× |
+| `ComparatorCases.runFlintCoprimeRouteSparse8` | 0.1689 / 0.1691 | 0.1538 / 0.1817 | 1.0× |
+| `runIsCoprimeFixed` | 0.9851 / 0.8696 | 0.7633 / 0.8272 | 1.2× |
+
+The sparse-stress, squarefree and `runLeanCoprimeSparse8` rows are within
+2% of 1.0×, and `runLeanCoprimeDense2` (0.04 ms) is 0.91×. The
+`runCoprimeFamilyFixed`, `runDenseFixed` and `runSparseFixed` rows each have
+one arm whose five repeats are scattered (`runSparseFixed` A in `BA`: 5.7 to
+205 ms), with medians 22.9, 32.3 and 114 ms against 0.08 to 0.10, 0.42 and 3.7
+to 9.6 ms in the other arms, so they give no ratio. The `Eval` arms time `imageAt` itself, so they
+speed up with the checker; B's route-1 calls are 4.9× (dense) and 11×
+(sparse) those arms. Against FLINT's `fmpz_mpoly.gcd` on the same pairs, B's
+matched `ComparatorCases` arms are 2.8× dense and 4.2× sparse.
 
 ## Comparator Ratios
 
@@ -431,8 +472,7 @@ the other two are unchanged within 0.13 ms.
 
 ## Concerns
 
-The route-1 coprime pairs are 7.5× (dense) and 63× (sparse) FLINT; the
-SPEC's coprime-family target needs a small constant. `libraries.yml` remains at phase
+The route-1 coprime pairs are 2.8× (dense) and 4.2× (sparse) FLINT. `libraries.yml` remains at phase
 3 because phase-4 promotion is dependency-coupled: `HexMvPoly`, `HexPoly`, and
 `HexPolyFp` are still below phase 4. Re-promotion must wait for those upstream
 entries, as reported by `scripts/status.py`.

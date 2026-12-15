@@ -482,30 +482,6 @@ def coprimeStep {n : Nat} {R : Type u}
 
 /-! # Route 1: one image probe per variable -/
 
-/-- The univariate image `imageAt P φ a i` computed term by term: each term
-`c·xᵐ` adds `φ(c)·∏_{j≠i} a_jᵐʲ` to the coefficient of `x_i^{m_i}`. The
-producer uses it instead of the recursive views of `imageAt`, which the
-checker replays. -/
-def termImage {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
-    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
-    (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1)) (size : Nat)
-    (terms : List (Mono (n + 1) × R)) : @FpPoly P.m P.bounds :=
-  letI : ZMod64.Bounds P.m := P.bounds
-  let ext : Fin (n + 1) → ZMod64 P.m := (Vector.ofFn fun (j : Fin (n + 1)) =>
-    if h : j.val < i.val then a ⟨j.val, by omega⟩
-    else if h' : j.val = i.val then 1
-    else a ⟨j.val - 1, by omega⟩).get
-  DensePoly.ofCoeffs <| terms.foldl (fun coeffs term =>
-      let k := term.1[i]
-      coeffs.modify k (· + φ.toField term.2 * Mono.prod ext term.1))
-    (Array.replicate size 0)
-
-/-- The size of the univariate view in `x_i`: one more than the largest
-exponent of `x_i`, or zero for no terms. -/
-def viewSize {n : Nat} {R : Type u} (i : Fin (n + 1))
-    (terms : List (Mono (n + 1) × R)) : Nat :=
-  terms.foldl (fun size term => max size (term.1[i] + 1)) 0
-
 /-- Probe one variable `x_i`, from the terms of both inputs and the sizes of
 their views in `x_i`, up to `fuel` fresh points. An input constant in the variable needs no image. At a word-sized
 prime a second `common` miss in a row ends the attempt: coprime images share
@@ -515,7 +491,7 @@ def probeVar {n : Nat} {R : Type u}
     (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (i : Fin (n + 1)) (fTerms hTerms : List (Mono (n + 1) × R)) (fSize hSize : Nat) :
     Nat → Rand → CoprimeMiss →
-      Except CoprimeMiss (Option (Cert.Probe P n)) × Rand
+      Except CoprimeMiss (Option (Fin n → @ZMod64 P.m P.bounds)) × Rand
   | 0, rand, last => (.error last, rand)
   | fuel + 1, rand, last =>
       if fSize == 1 || hSize == 1 then (.ok none, rand) else
@@ -530,14 +506,11 @@ def probeVar {n : Nat} {R : Type u}
           if fImage.size != fSize || hImage.size != hSize then
             probeVar P φ i fTerms hTerms fSize hSize fuel rand' .image
           else
-            let xg := DensePoly.xgcd fImage hImage
-            let scalar := xg.gcd.coeff 0
-            if xg.gcd.size != 1 || scalar == 0 then
+            if (DensePoly.gcd fImage hImage).size != 1 then
               if last == .common && 2 ^ 16 ≤ P.m then (.error .common, rand')
               else probeVar P φ i fTerms hTerms fSize hSize fuel rand' .common
             else
-              (.ok (some ⟨point, DensePoly.scaleImpl scalar⁻¹ xg.left,
-                DensePoly.scaleImpl scalar⁻¹ xg.right⟩), rand')
+              (.ok (some point), rand')
 
 /-- Probes for the listed variables, in order; the first variable that fails
 ends the attempt. -/
@@ -548,12 +521,13 @@ def probeVars {n : Nat} {R : Type u}
     (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (f h : MvPoly (n + 1) R cmp) :
     List (Fin (n + 1)) → Rand →
-      Except CoprimeMiss (List (Option (Cert.Probe P n))) × Rand
+      Except CoprimeMiss (List (Option (Fin n → @ZMod64 P.m P.bounds))) × Rand
   | [], rand => (.ok [], rand)
   | i :: is, rand =>
       let fTerms := f.termsList
       let hTerms := h.termsList
-      let run := probeVar P φ i fTerms hTerms (viewSize i fTerms) (viewSize i hTerms)
+      let run := probeVar P φ i fTerms hTerms (toUnivariateSize i fTerms)
+        (toUnivariateSize i hTerms)
         8 rand .image
       match run.1 with
       | .error miss => (.error miss, run.2)
