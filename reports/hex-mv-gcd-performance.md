@@ -351,6 +351,29 @@ All filtering runs passed confidence and the ±5 ms sensitivity test:
 
 No dominant inclusive cost lies outside the corresponding registered target.
 
+## Zippel prime supply
+
+A profile of the sparse comparator arm at `89cb5920c` showed trial division
+(`Nat.isPrimeTrialAux`, with its `Nat` powers and their GMP allocation) inside
+the timed region: the integer Zippel route regenerated its word-sized primes
+with `ZMod64.primesBelow` on every call. For the default prime fuel that
+supply is a prefix of the cached `wordPrimes`, which the route now takes; a
+larger fuel still generates its longer supply. The paired run in
+[`hex-mv-gcd-89cb5920c/zippel-primes`](bench-results/hex-mv-gcd-89cb5920c/zippel-primes/run.sh)
+compares `89cb5920c` (A) with the same tree taking the supply from
+`wordPrimes` (B), adjacent arms, AB then BA, on one CPU chosen by
+`scripts/bench/idle_core.py` (load average 70 to 73). Every hash agrees:
+
+| target | A (AB / BA) | B (AB / BA) |
+|---|---:|---:|
+| `ComparatorCases.runLeanSparse5d16` | 81.632 / 80.747 ms | 19.224 / 18.851 ms |
+| `Matrix.runSparseStress5d16` | 81.141 / 81.111 ms | 19.186 / 19.177 ms |
+| `ComparatorCases.runLeanSparse5d4` | 12.368 / 12.439 ms | 12.346 / 12.444 ms |
+| `runSparseFixed` | 15.139 / 15.144 ms | 15.058 / 15.017 ms |
+
+The two targets on the arity-5, degree-16 sparse input drop by 4.2x to 4.3x;
+the other two are unchanged within 0.13 ms.
+
 ## Concerns
 
 None in HexMvGcd's own performance coverage. `libraries.yml` remains at phase

@@ -477,12 +477,18 @@ def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
                 let budget := 4 * (f.termsList.length + h.termsList.length) + 64
                 if bounds.foldl (· + ·) 0 > budget then (none, r) else
                 -- Primes dividing a leading coefficient's scalar or `γ`'s
-                -- give no image, so they are skipped without charge.
+                -- give no image, so they are skipped without charge.  A
+                -- supply within `wordPrimes` is its prefix, so the usual call
+                -- repeats none of the trial division that generated it.
                 let scalars := [(gamma.head?.map (·.2)).getD 1,
                   ((fC.back?.bind List.head?).map (·.2)).getD 1,
                   ((hC.back?.bind List.head?).map (·.2)).getD 1]
+                let supply :=
+                  if primeFuel + 8 ≤ wordPrimes.length then
+                    wordPrimes.take (primeFuel + 8)
+                  else (ZMod64.primesBelow (2 ^ 31 - 1) (primeFuel + 8)).toList
                 let primes :=
-                  ((ZMod64.primesBelow (2 ^ 31 - 1) (primeFuel + 8)).toList.filter
+                  (supply.filter
                     fun P => scalars.all fun c => c % Int.ofNat P.m != 0).take primeFuel
                 let accept := fun (candidate : MvPoly (m + 1) Int cmp) =>
                   intCheckedCandidate? f h (rename cmp swap candidate)

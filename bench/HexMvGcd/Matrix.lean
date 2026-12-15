@@ -157,7 +157,7 @@ setup_fixed_benchmark runDenseGcd5d5 where
 omits the cost of each image gcd and Vandermonde solve, and degree-only
 endpoints do not control coefficient size.  The fixed registration uses the
 complete `5d16` call; the 4 s ceiling dates from the dense PRS fallback this
-input reached before the Zippel route, which runs it in about 70 ms. -/
+input reached before the Zippel route, which runs it in about 20 ms. -/
 setup_fixed_benchmark runSparseStress5d16 where
   mode3Config 0xbd6798d21ee1b1e0 20.0
 
