@@ -119,7 +119,7 @@ theorem imagePoints_good (cfg : Config) (i : Fin (m + 1))
         split at h
         · rename_i c' hc
           cases h
-          exact imageCertAt?_good i g p hc
+          exact imageCertAt?_good i g _ hc
         · exact imagePoints_good cfg i g h
 
 theorem imageCert?_good (cfg : Config) (g : MvPoly (m + 1) Int cmp) (r : Rand)
