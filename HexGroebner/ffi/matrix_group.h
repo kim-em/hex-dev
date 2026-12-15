@@ -38,8 +38,13 @@
    in [0,p). The UInt16 difference t-prod of canonical t and prod wraps
    exactly when t < prod, and then t-prod+p is in (0,p); adding p modulo 2^16
    yields it. m itself is the Montgomery product of a and R^2 mod p.
-   Every stored cell therefore stays canonical, and a lane's value at a known
-   column is its exact residue when that column is reached.
+   Every stored cell therefore stays canonical. With AVX-512BW and p < 2^15
+   the frame is lazy instead: the multiplier is Shoup's m = floor(a*2^16/p),
+   the product a*c-q*p with q = floor(m*c/2^16) lies in [0,2p), and cells
+   are kept in [0,2p), adding 2p when the subtraction wraps. Every read of
+   a cell (a known head, or a remainder finished by the calling thread)
+   reduces it to [0,p) first. In both cases a lane's value at a known column
+   is its exact residue when that column is reached.
 
    Exactness. Known pivots have distinct leading columns and are monic; target
    pivots are zero at every known leading column (each is reduced by every
@@ -219,9 +224,13 @@ struct group_frame {
     b_lean_obj_arg targets,sugars;
     uint64_t nr,nt,ns,jobs,ring,bytes,columns,p,pinv,nheads,current,lanes;
     unsigned width,count,words;
-    /* narrow: UInt16 Montgomery lanes, with pi = p^-1 mod 2^16 and r2 = 2^32 mod p. */
-    int narrow;
+    /* narrow: UInt16 lanes, with pi = p^-1 mod 2^16 and r2 = 2^32 mod p for
+       Montgomery's method. lazy: the narrow lanes use Shoup's method and
+       keep cells in [0,2p) (AVX-512BW and p < 2^15), with shoup =
+       floor(2^48/p)+1 for the multipliers. */
+    int narrow,lazy;
     uint32_t pi,r2;
+    uint64_t shoup;
     int started,hooked,binary,packed;
     uint8_t *known;
     uint32_t *heads;
@@ -461,6 +470,88 @@ static void group_update16_avx512(uint16_t *restrict acc,uint8_t *restrict touch
         y=_mm512_mask_add_epi16(y,_mm512_cmplt_epu16_mask(x,prod),y,pv32);
         _mm512_store_si512((void *)t,y);
     }
+}
+
+/* Shoup's method on lazy cells, for p < 2^15 so that 2p < 2^16. For canonical
+   a and c, with m = floor(a*2^16/p) and q = floor(m*c/2^16), a*c-q*p lies in
+   [0,2p), so the wrapping UInt16 difference a*c-q*p is exact. For a cell t in
+   [0,2p) the wrapping difference t-prod is t-prod in [0,2p) or, when t < prod,
+   wraps to t-prod+2^16, and adding 2p modulo 2^16 gives t-prod+2p in (0,2p).
+   Two entries per iteration keep two independent chains in flight. */
+__attribute__((target("avx512f,avx512bw"),always_inline))
+static inline __m512i group_shoup16(__m512i x,__m512i av,__m512i mv,__m512i pv,__m512i p2,uint32_t cf) {
+    __m512i cv=_mm512_set1_epi16((short)cf);
+    __m512i prod=_mm512_sub_epi16(_mm512_mullo_epi16(av,cv),_mm512_mullo_epi16(_mm512_mulhi_epu16(mv,cv),pv));
+    /* The all-lanes masked subtraction keeps GCC from reassociating
+       x-(a*c-q*p) into (x-a*c)+q*p, which costs one more vector operation. */
+    __m512i d=_mm512_maskz_sub_epi16((__mmask32)-1,x,prod);
+    return _mm512_mask_add_epi16(d,_mm512_cmplt_epu16_mask(x,prod),d,p2);
+}
+__attribute__((target("avx512f,avx512bw"),always_inline))
+static inline void group_lazy_body(uint16_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint16_t *a,const uint16_t *m,uint32_t p,unsigned width) {
+    const __m512i pv16=_mm512_set1_epi16((short)p),p2=_mm512_set1_epi16((short)(2*p));
+    const __m512i av=_mm512_load_si512((const void *)a),mv=_mm512_load_si512((const void *)m);
+    uint64_t j=1;
+    char *base=(char *)acc;
+    for(;j+1<pv.size;j+=2) {
+        uint64_t c0=group_column(pv.ids,j),c1=group_column(pv.ids,j+1);
+        touched[c0]=1;touched[c1]=1;
+        __m512i *t0=(__m512i *)(base+(c0<<6)),*t1=(__m512i *)(base+(c1<<6));
+        __m512i x0=_mm512_load_si512((const void *)t0),x1=_mm512_load_si512((const void *)t1);
+        __m512i y0=group_shoup16(x0,av,mv,pv16,p2,group_cf(pv.cfs,j,width));
+        __m512i y1=group_shoup16(x1,av,mv,pv16,p2,group_cf(pv.cfs,j+1,width));
+        _mm512_store_si512((void *)t0,y0);_mm512_store_si512((void *)t1,y1);
+    }
+    if(j<pv.size) {
+        uint32_t c0=group_column(pv.ids,j),f0=group_cf(pv.cfs,j,width);
+        uint16_t *t0=acc+(size_t)c0*32;
+        touched[c0]=1;
+        _mm512_store_si512((void *)t0,group_shoup16(_mm512_load_si512((const void *)t0),av,mv,pv16,p2,f0));
+    }
+}
+/* One copy of the loop per coefficient width. */
+__attribute__((target("avx512f,avx512bw")))
+static void group_update16_lazy(uint16_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
+        const uint16_t *a,const uint16_t *m,uint32_t p,unsigned width) {
+    if(width==2) group_lazy_body(acc,touched,pv,a,m,p,2);
+    else if(width==1) group_lazy_body(acc,touched,pv,a,m,p,1);
+    else group_lazy_body(acc,touched,pv,a,m,p,4);
+}
+
+/* The job's 32 lanes at head column cell: their canonical residues into a and
+   multipliers into m (Shoup's floor(a*2^16/p) when lazy, otherwise
+   Montgomery's a*2^16 mod p, computed as the Montgomery product of a and
+   2^32 mod p), clearing the cell. Returns the mask of nonzero lanes.
+   A lazy cell x in [0,2p) is canonical as min(x, x-p): for x < p the
+   wrapping x-p exceeds x. With s = floor(2^48/p)+1 = 2^48/p+e, 0 < e <= 1,
+   a*s/2^32 exceeds a*2^16/p by less than 2^-17 < 1/p, the distance from
+   a*2^16/p to the next integer, so floor(a*s/2^32) = floor(a*2^16/p). It is
+   s_hi*a + floor(s_lo*a/2^32) for s = s_hi*2^32+s_lo. */
+__attribute__((target("avx512f,avx512bw")))
+static uint32_t group_head16(const group_frame *f,uint16_t *cell,uint16_t *a,uint16_t *m) {
+    const __m512i pv=_mm512_set1_epi16((short)f->p);
+    __m512i x=_mm512_load_si512((const void *)cell);
+    if(f->lazy) x=_mm512_min_epu16(x,_mm512_sub_epi16(x,pv));
+    __mmask32 nz=_mm512_test_epi16_mask(x,x);
+    if(!nz) return 0;
+    _mm512_store_si512((void *)cell,_mm512_setzero_si512());
+    _mm512_store_si512((void *)a,x);
+    if(f->lazy) {
+        const __m512i hi=_mm512_set1_epi64((long long)(f->shoup>>32)),lo=_mm512_set1_epi64((long long)(uint32_t)f->shoup);
+        for(unsigned q=0;q<4;++q) {
+            __m512i w=_mm512_cvtepu16_epi64(_mm_load_si128((const __m128i *)(a+8*q)));
+            __m512i r=_mm512_add_epi64(_mm512_mul_epu32(w,hi),_mm512_srli_epi64(_mm512_mul_epu32(w,lo),32));
+            _mm_store_si128((__m128i *)(m+8*q),_mm512_cvtepi64_epi16(r));
+        }
+    } else {
+        const __m512i cv=_mm512_set1_epi16((short)f->r2),piv=_mm512_set1_epi16((short)f->pi);
+        __m512i h=_mm512_mulhi_epu16(x,cv);
+        __m512i b=_mm512_mulhi_epu16(_mm512_mullo_epi16(_mm512_mullo_epi16(x,cv),piv),pv);
+        __m512i r=_mm512_mask_add_epi16(_mm512_sub_epi16(h,b),_mm512_cmplt_epu16_mask(h,b),_mm512_sub_epi16(h,b),pv);
+        _mm512_store_si512((void *)m,r);
+    }
+    return (uint32_t)nz;
 }
 #endif
 
@@ -709,9 +800,14 @@ publish:
     atomic_store_explicit(&g->ready,j+1,memory_order_release);
 }
 
-/* Lane r of column col in a narrow (UInt16) or wide (UInt32) accumulator. */
+/* Lane r of column col in a narrow (UInt16) or wide (UInt32) accumulator.
+   Lazy cells lie in [0,2p) and are read as min(x,x-p): for x < p the
+   wrapping x-p exceeds x. Most remainders cancel, leaving 0 or p, so the
+   minimum is computed without a branch. */
 static inline uint32_t group_get(const group_frame *f,const group_job *g,uint64_t col,unsigned r) {
-    return f->narrow?((const uint16_t *)g->acc)[(size_t)col*32+r]:((const uint32_t *)g->acc)[(size_t)col*16+r];
+    uint32_t x=f->narrow?((const uint16_t *)g->acc)[(size_t)col*32+r]:((const uint32_t *)g->acc)[(size_t)col*16+r];
+    uint32_t y=x-(f->lazy?(uint32_t)f->p:0);
+    return y<x?y:x;
 }
 static inline void group_set(const group_frame *f,group_job *g,uint64_t col,unsigned r,uint32_t x) {
     if(f->narrow) ((uint16_t *)g->acc)[(size_t)col*32+r]=(uint16_t)x;
@@ -790,6 +886,31 @@ static void group_reduce(group_frame *f,uint64_t j) {
         ++used;
         uint32_t k=f->heads[h];
         if(!g->touched[k]) continue;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+        if(f->narrow && group_avx512bw_available()) {
+            /* The lanes of the head as one vector; the same reductions,
+               charges and lane statistics as the scalar loop below. */
+            uint16_t a16[32] __attribute__((aligned(64))),m16[32] __attribute__((aligned(64)));
+            uint32_t nz=group_head16(f,(uint16_t *)g->acc+(size_t)k*32,a16,m16);
+            if(!nz) continue;
+            unsigned active=(unsigned)__builtin_popcount(nz);
+            const delayed_pivot *pv=&f->pivots[h];
+            if(pv->size>(lease-used)/active) {g->failed=1;goto publish;}
+            used+=active*pv->size;
+            for(uint32_t x=nz;x;x&=x-1) {
+                group_lane *l=&g->lanes[__builtin_ctz(x)];
+                ++l->reductions;l->updates+=pv->size;
+                if(pv->end>l->last) l->last=pv->end;
+                if(pv->sugar>l->sugar) l->sugar=pv->sugar;
+            }
+            if(pv->end>g->high) g->high=pv->end;
+            HEX_GROEBNER_GROUP_USED(active);
+            group_pivot piv={pv->columns,pv->coefficients,pv->size};
+            if(f->lazy) group_update16_lazy(g->acc,g->touched,piv,a16,m16,(uint32_t)f->p,width);
+            else group_update16_avx512(g->acc,g->touched,piv,a16,m16,(uint32_t)f->p,f->pi,width);
+            continue;
+        }
+#endif
         uint32_t a[GROUP_LANES] __attribute__((aligned(64)));
         unsigned active=0;
         for(unsigned r=0;r<lanes;++r) {a[r]=group_get(f,g,k,r);active+=a[r]!=0;}
@@ -943,6 +1064,10 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         uint32_t inv=(uint32_t)c->p;
         for(unsigned k=0;k<4;++k) inv=(uint32_t)(uint16_t)(inv*(UINT32_C(0x10002)-(uint32_t)(uint16_t)(c->p*inv)));
         f->pi=inv;f->r2=(uint32_t)((UINT64_C(1)<<32)%c->p);
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+        f->lazy=c->p<32768 && group_avx512bw_available();
+#endif
+        f->shoup=(UINT64_C(1)<<48)/c->p+1;
     }
     f->space=space;
     if(chunked) {
@@ -1150,8 +1275,9 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
         }
         if(g->touched[col] && !f->known[col]) {
             uint32_t cell=group_get(f,g,col,r);
+            group_set(f,g,col,r,0);
             if(cell) {
-                delayed_write(c,col,cell);group_set(f,g,col,r,0);
+                delayed_write(c,col,cell);
                 if(!lead) lead=col+1;
             }
         }

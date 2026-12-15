@@ -501,7 +501,10 @@ known reducers in jobs of sixteen consecutive targets, following msolve's
 keeps its targets in one interleaved UInt32 accumulator of canonical residues;
 each known pivot whose column is nonzero in some lane updates all sixteen lanes
 with one AVX-512F (or two AVX2, or scalar) Shoup multiply-subtract per entry,
-without gathers or scatters. The calling thread then moves each remainder into
+without gathers or scatters. Below `2^16` a job holds 32 targets in UInt16
+lanes updated by Montgomery products; with AVX-512BW and `p < 2^15` the lanes
+use Shoup products instead and keep each cell lazily in `[0,2p)`, reduced to
+`[0,p)` whenever it is read. The calling thread then moves each remainder into
 the UInt64 accumulator and finishes it against earlier target pivots with the
 delayed scan. Target pivots vanish at every known leading column, so the applied
 pivots, rows and every counter equal the sequential frame's. Jobs lease their
