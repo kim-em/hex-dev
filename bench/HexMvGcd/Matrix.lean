@@ -105,6 +105,8 @@ initialize squarefree4m7 : IO.Ref (P 4 Int) ←
 
 initialize denseGcd5d5 : IO.Ref (Option (P 5 Int × P 5 Int)) ← IO.mkRef none
 initialize sparseStress5d16 : IO.Ref (Option (P 5 Int × P 5 Int)) ← IO.mkRef none
+initialize sparseStress8d16 : IO.Ref (Option (P 8 Int × P 8 Int)) ← IO.mkRef none
+initialize sparseStress12d16 : IO.Ref (Option (P 12 Int × P 12 Int)) ← IO.mkRef none
 initialize rationalGcd5d5 : IO.Ref (Option (P 5 Rat × P 5 Rat)) ← IO.mkRef none
 initialize squarefree3m1to5 : IO.Ref (P 3 Int) ←
   IO.mkRef (squarefreeShape 3 [1, 2, 3, 4, 5])
@@ -112,12 +114,12 @@ initialize squarefree3m1to5 : IO.Ref (P 3 Int) ←
 def runDenseCoprime8 (_ : Unit) : IO UInt64 := do
   let input ← getCached denseCoprime8 fun _ =>
     requireCoprimeRoute (denseRouteCoprime 8)
-  budgeted 2_000_000_000 do return runIntPair input
+  budgeted 100_000_000 do return runIntPair input
 
 def runSparseCoprime8 (_ : Unit) : IO UInt64 := do
   let input ← getCached routeSparse8 fun _ =>
     requireCoprimeRoute (sparseRouteCoprime 8 128)
-  budgeted 2_000_000_000 do return runIntPair input
+  budgeted 100_000_000 do return runIntPair input
 
 def runDenseGcd5d5 (_ : Unit) : IO UInt64 := do
   let input ← getCached denseGcd5d5 fun _ => denseGcd 5 5
@@ -126,6 +128,14 @@ def runDenseGcd5d5 (_ : Unit) : IO UInt64 := do
 def runSparseStress5d16 (_ : Unit) : IO UInt64 := do
   let input ← getCached sparseStress5d16 fun _ => sparseGapGcd 5 16
   budgeted 4_000_000_000 do return runIntPair input
+
+def runSparseStress8d16 (_ : Unit) : IO UInt64 := do
+  let input ← getCached sparseStress8d16 fun _ => sparseGapGcd 8 16
+  budgeted 1_000_000_000 do return runIntPair input
+
+def runSparseStress12d16 (_ : Unit) : IO UInt64 := do
+  let input ← getCached sparseStress12d16 fun _ => sparseGapGcd 12 16
+  budgeted 2_000_000_000 do return runIntPair input
 
 def runRationalGcd5d5 (_ : Unit) : IO UInt64 := do
   let input ← getCached rationalGcd5d5 fun _ => rationalGcd 5 5
@@ -139,12 +149,118 @@ univariate image-gcd operands, so the SPEC's `≤ n` probe count does not derive
 tight wall model.  The old `2..8` arity grid was also invalid: `(f, f + 1)`
 fired the one-step-remainder prepass before route 1.  No cited bound covers
 image production plus certificate replay. The fixed registrations pin genuine route-1 dense
-and sparse arity-8 inputs. Their 2 s ceilings exceed the worst clean
-calibration medians, 558.816 ms and 519.612 ms, by 3.58× and 3.85×. -/
+and sparse arity-8 inputs. Their 100 ms ceilings are 6.4× and 11× the paired
+medians of the per-variable probe certificate, 15.6 ms and 9.0 ms. -/
 setup_fixed_benchmark runDenseCoprime8 where
   mode3Config 0x9389fe94a31dd629 4.0
 setup_fixed_benchmark runSparseCoprime8 where
   mode3Config 0x9389fe94a31dd629 4.0
+
+/-- The SPEC's reference cost for route 1: one univariate image of each input
+per variable, at the first word prime, the work of evaluating both inputs
+`n` times. The hash mixes every image coefficient so no image is skipped. -/
+def evalImages {n : Nat} (input : P (n + 1) Int × P (n + 1) Int) : UInt64 :=
+  match wordPrimes with
+  | [] => 0
+  | prime :: _ =>
+      letI : ZMod64.Bounds prime.m := prime.bounds
+      let points : Fin n → ZMod64 prime.m := fun j => ZMod64.ofNat prime.m (j.val + 2)
+      (List.finRange (n + 1)).foldl (fun acc main =>
+        let fold := fun (acc : UInt64) (q : P (n + 1) Int) =>
+          (imageAt prime (intCoeffHom prime) points main Mono.lex q).toArray.foldl
+            (fun acc c => mixHash acc (hash c.toNat)) acc
+        fold (fold acc input.1) input.2) 7
+
+def runDenseCoprime8Eval (_ : Unit) : IO UInt64 := do
+  let input ← getCached denseCoprime8 fun _ =>
+    requireCoprimeRoute (denseRouteCoprime 8)
+  return evalImages input
+
+def runSparseCoprime8Eval (_ : Unit) : IO UInt64 := do
+  let input ← getCached routeSparse8 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 8 128)
+  return evalImages input
+
+/-- The route-1 certificate of a reduced coprime pair, cached for the replay arm. -/
+def coprimeCert {n : Nat} (input : P n Int × P n Int) :
+    Option (P n Int × P n Int × GcdCert n Int Mono.lex) := do
+  let reduced ← structuralReduction? input.1 input.2
+  let cert ← (intFastProposal GcdConfig.default reduced.left reduced.right).cert?
+  return (reduced.left, reduced.right, cert)
+
+initialize denseCoprime8Cert :
+    IO.Ref (Option (Option (P 8 Int × P 8 Int × GcdCert 8 Int Mono.lex))) ← IO.mkRef none
+initialize sparseCoprime8Cert :
+    IO.Ref (Option (Option (P 8 Int × P 8 Int × GcdCert 8 Int Mono.lex))) ← IO.mkRef none
+
+/-- One `checkGcd` replay of the cached route-1 certificate. -/
+def runDenseCoprime8Check (_ : Unit) : IO UInt64 := do
+  match ← getCached denseCoprime8Cert fun _ =>
+      coprimeCert (requireCoprimeRoute (denseRouteCoprime 8)) with
+  | none => throw <| IO.userError "no route-1 certificate"
+  | some (f, h, cert) => return hash (checkGcd f h cert)
+
+/-- One `checkGcd` replay of the cached route-1 certificate. -/
+def runSparseCoprime8Check (_ : Unit) : IO UInt64 := do
+  match ← getCached sparseCoprime8Cert fun _ =>
+      coprimeCert (requireCoprimeRoute (sparseRouteCoprime 8 128)) with
+  | none => throw <| IO.userError "no route-1 certificate"
+  | some (f, h, cert) => return hash (checkGcd f h cert)
+
+/-- Phase arms of the route-1 pipeline, each including the structural
+reduction: the one-step-remainder prepass that declines, and the unchecked
+route-1 proposal, whose certificate the dispatcher replays. -/
+def phase {n : Nat} (input : P n Int × P n Int) (which : Bool) : UInt64 :=
+  match structuralReduction? input.1 input.2 with
+  | none => 0
+  | some reduced =>
+      if which then
+        hash (remainderCert? reduced.left reduced.right).isSome
+      else
+        match (intFastProposal GcdConfig.default reduced.left reduced.right).cert? with
+        | none => 0
+        | some cert => checksum cert.gcd
+
+def runDenseCoprime8Prepass (_ : Unit) : IO UInt64 := do
+  let input ← getCached denseCoprime8 fun _ => requireCoprimeRoute (denseRouteCoprime 8)
+  return phase input true
+def runDenseCoprime8Proposal (_ : Unit) : IO UInt64 := do
+  let input ← getCached denseCoprime8 fun _ => requireCoprimeRoute (denseRouteCoprime 8)
+  return phase input false
+def runSparseCoprime8Prepass (_ : Unit) : IO UInt64 := do
+  let input ← getCached routeSparse8 fun _ => requireCoprimeRoute (sparseRouteCoprime 8 128)
+  return phase input true
+def runSparseCoprime8Proposal (_ : Unit) : IO UInt64 := do
+  let input ← getCached routeSparse8 fun _ => requireCoprimeRoute (sparseRouteCoprime 8 128)
+  return phase input false
+
+setup_fixed_benchmark runDenseCoprime8Prepass where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+setup_fixed_benchmark runDenseCoprime8Proposal where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+setup_fixed_benchmark runSparseCoprime8Prepass where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+setup_fixed_benchmark runSparseCoprime8Proposal where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+setup_fixed_benchmark runDenseCoprime8Check where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+setup_fixed_benchmark runSparseCoprime8Check where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+
+/- Reference arms for the route-1 target: the coprime ratio is the route-1
+median over these. They carry no verdict of their own. -/
+setup_fixed_benchmark runDenseCoprime8Eval where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+setup_fixed_benchmark runSparseCoprime8Eval where
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
 
 /- Brown's `O(D)` count omits the cost of every image gcd, interpolation, CRT,
 and checked replay.  The attempted `3d5, 3d10, 3d20, 4d5, 5d5` grid varies
@@ -157,9 +273,15 @@ setup_fixed_benchmark runDenseGcd5d5 where
 omits the cost of each image gcd and Vandermonde solve, and degree-only
 endpoints do not control coefficient size.  The fixed registration uses the
 complete `5d16` call; the 4 s ceiling dates from the dense PRS fallback this
-input reached before the Zippel route, which runs it in about 20 ms. -/
+input reached before the Zippel route, which runs it in about 20 ms.
+`8d16` and `12d16` extend the arity axis; their 1 s and 2 s ceilings are 9.1×
+and 6.1× their paired medians, 110 ms and 329 ms. -/
 setup_fixed_benchmark runSparseStress5d16 where
   mode3Config 0xbd6798d21ee1b1e0 20.0
+setup_fixed_benchmark runSparseStress8d16 where
+  mode3Config 0xc98beef9ed877616 20.0
+setup_fixed_benchmark runSparseStress12d16 where
+  mode3Config 0xccb4f856deae8744 20.0
 
 /- Rational lifting adds denominator scans and scaling to a dispatcher whose
 integer-route probe costs are already unmodelled.  The attempted five-shape

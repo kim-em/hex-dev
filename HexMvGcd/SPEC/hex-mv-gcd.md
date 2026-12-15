@@ -622,9 +622,17 @@ degrees. The image of `d` divides the checked Bézout identity, so it is a
 unit and `d` has degree zero in `xᵢ`. The checked degree equalities already
 say that the evaluated leading coefficients do not vanish.
 
-What remains is a common divisor of both coefficient contents. Those
-contents and the gcd certificates used to compute them are data in the
-certificate rather than fresh calls to `contentIn`.
+What remains is a common divisor of both coefficient contents. The `split`
+certificate carries those contents and the gcd certificates used to compute
+them, rather than making fresh calls to `contentIn`.
+
+The `probes` certificate instead repeats the image argument in every
+variable. A common divisor `d` that is constant in each `xᵢ` is a constant
+`C r`, so `r` divides every coefficient of `f'` and `h'`. Scalar weights
+with `Σ uₘ·coeffₘ f' + Σ vₘ·coeffₘ h' = 1` then make `r`, and so `d`, a unit.
+A variable in which `f'` or `h'` is a nonzero constant needs no image, since
+every divisor of that input is constant in it. The certificate has no lower-arity
+children.
 
 ### The certificate type and the checker
 
@@ -646,6 +654,7 @@ constructors cannot substitute operation dictionaries.
 | `Cert.Coprime.base u v` | A scalar Bézout identity, at arity zero. |
 | `Cert.Coprime.bezout u v` | A polynomial Bézout identity. |
 | `Cert.Coprime.split` | A bundled prime, coefficient homomorphism, evaluation point, image Bézout coefficients, two lower-arity content folds, and their coprimality certificate. |
+| `Cert.Coprime.probes` | A bundled prime and coefficient homomorphism, one probe per variable (an evaluation point of the other variables with image Bézout coefficients, or none when an input is nonzero and constant in the variable), and scalar weights on coefficients of the two inputs summing to `1`. |
 | `Cert.Coprime.splitBezout` | A variable, a nonzero polynomial constant in that variable, its Bézout expression, two lower-arity content folds, and their coprimality certificate. |
 | `Cert.Coprime.leaf` | Data in `E` at the current arity and order. |
 | `Cert.Gcd.mk` | A gcd, two exact cofactors, and their coprimality certificate. |
@@ -1037,58 +1046,58 @@ acceptance condition.
 
 ### 1. Coprime detection, the case that dominates
 
-`tryCoprimeCert?` runs, per variable, one evaluation and one univariate
-gcd: pick a prime and a random point for all remaining variables,
-check the degrees survive, and compute `gcd` in `FpPoly p`. A result of
-`1` yields the `split` constructor and the recursion continues on the
-contents one arity down. A result other than `1` proves
+`tryCoprimeCert?` proves coprimality with one image probe per variable; the
+certificate has no lower-arity children. At one prime, for each variable `xᵢ` it picks a random point
+for the other variables, checks that both degrees in `xᵢ` survive, and
+computes the image gcd in `FpPoly p`. A result of `1` gives that variable's
+probe, and a nonzero input constant in `xᵢ` needs no image; the checker
+confirms that by a scan of its terms before building any view. Together with scalar
+weights on the coefficients of the two inputs whose weighted sum is `1`,
+the probes form the `probes` constructor. A result other than `1` proves
 nothing (the point may be unlucky) and the route falls through.
 
 That asymmetry is the point: the cheap test is conclusive exactly in the
-case that occurs most often. The cost is up to one image gcd per
-variable, not one in total.
+case that occurs most often. The cost is one image of each input and one
+univariate gcd per variable, and the checker replays the same images. The
+producer computes an image term by term, adding `φ(c)·∏_{j≠i} a_jᵐʲ` to the
+coefficient of `x_i^{m_i}`, from a point whose coordinates are materialized
+once; the checker replays `imageAt`.
 
-The `split` certificate also needs the two coefficient-content folds one
-arity down, and each fold step is itself a gcd certificate. A step that
-route 0 does not settle has its common monomial and scalar factor removed
-and is offered to the same image test at the same prime and fresh points,
-up to eight times. Coefficients of a coprime pair are usually coprime, so
-this keeps the whole certificate a tree of image gcds. Only a step that
-stays inconclusive needs the deterministic PRS certificate, and that is
-the expensive case: at arity two or more the subresultant chain on dense
-coefficients costs more than the rest of the certificate. The integer
-route's prime supply is `wordPrimes`, sixteen primes below `2^31`. At small
-primes inconclusive steps are common, and the eight retries of every fold
-step then multiply with the depth of the descent: one coprime gcd in 16
-variables made about 100 000 fold steps over the primes below 47. The
-integer route passes over its prime supply twice. In the first pass, an inconclusive step at
-arity two or more abandons that prime; arity-one and arity-zero steps
-still fall back to PRS, which is cheap there. Only if no prime succeeds
-does a second pass allow the PRS fallback at every arity. The
-fixed-prime producers use the same two passes at their one prime.
+A variable whose image gcd is not `1` is retried at up to eight fresh
+points. An attempt that fails says why (`CoprimeMiss`): an unusable image
+(`image`), images with a common factor (`common`), or no scalar weights,
+because a non-unit scalar divides every coefficient of both inputs
+(`content`). In a field below `2^16`, where unlucky points are frequent,
+the retries continue past every miss. At a word-sized prime they continue
+past `image` misses and one `common` miss and stop at a second `common`
+miss in a row. The integer route's prime supply is `wordPrimes`, sixteen
+primes below `2^31`. It moves to the next prime after an `image` or
+`common` miss and stops at a `content` miss, which does not depend on the
+prime. A probe of `xᵢ` loses degree at every prime that divides the
+integer leading coefficient of an input in `xᵢ`, so a pair such as
+`y + Mx + 1`, `y + 2Mx + 2` with `M` the product of `wordPrimes` exhausts
+the supply; the dispatcher then goes on to the later routes.
 
-An attempt that fails says why (`CoprimeMiss`): an unusable image
-(`image`), images with a common factor (`common`; of positive degree, or at
-arity zero two constants that are not coprime), or a
-content-fold step or the test on the two completed contents meeting a
-`common` pair (`content`). The eight fresh-point attempts of a fold step
-continue past every miss in a field below `2^16`, where unlucky points are
-frequent. At a word-sized prime they continue past `image` misses and one
-`common` miss, and stop at a second `common` miss in a row or at a
-`content` miss. An unlucky point there makes coprime images share a factor
-only rarely, and when the factor is real each retry repeats the whole
-descent below it, so unbounded retries multiply with the depth. The test
-on the completed contents is a single attempt. The contents do not depend
-on the prime, so a `content` miss usually means a coefficient pair with a
-real common factor, which only the second pass's PRS fallback can certify,
-so a `content` miss ends the first pass and the second begins. At a
-word-sized prime coprime coefficients rarely agree by accident; a wrong
-`content` miss ends the first pass early, skipping primes that might have
-certified the pair without PRS. The second pass goes on to
-the next prime after any miss, since the test on the two completed contents
-has no PRS fallback. The
-assembled certificate is replayed once, by `tryCoprimeCert?`, and again
-by the dispatcher's acceptance gate.
+The probe certificate cannot certify every coprime pair over a small
+field: over `𝔽₂`, `f = y + 1` and `h = y + 1 + x² + x` give identical
+images in `y` at every value of `x`. Below `2^16` a missed probe attempt
+therefore falls back to the content-fold certificate `split`, which draws
+its points from the same state as the probe attempt did. It certifies
+one variable by an image, then the coprimality of the two coefficient
+contents one arity down, and each fold step is itself a gcd certificate
+offered to the same image test at fresh points, up to eight times. With
+`exact = false` an inconclusive fold step at arity two or more abandons the
+attempt; with `exact = true` it falls back to the PRS certificate. The
+fixed-prime producers run both settings at their one prime. At a
+word-sized prime, including every integer prime, there is no fold
+fallback: on a product of linear forms the coefficient contents share
+factors at every level, and their PRS certificates cost almost all of a
+route-1 run.
+
+The integer route returns its certificate unchecked: the dispatcher's
+acceptance gate, the replay on the original inputs after route 0's factor
+is restored, is the only replay. `tryCoprimeCert?`, used by the squarefree
+decomposition, replays its certificate itself.
 
 The public `isCoprime` remains the exact wrapper specified above. The
 requirement this route places on the implementation is that `gcd f h`
@@ -1566,7 +1575,7 @@ substitutions, each proved equal to the operation it replaces:
   route-1 certificate at a word-sized prime (`coprimePrime`, the first of
   `wordPrimes`) before the dispatcher, and returns `1` if it replays.
   On the pair `(f, ∂f)` the dispatcher's first steps are slow: the one-step
-  remainder prepass, then route 1's two passes over its prime supply.
+  remainder prepass, then route 1's pass over its prime supply.
   If that image is inconclusive, `wordGcdCert?` proposes the gcd before
   the dispatcher runs; see below.
 - `intQuotient` skips the division loop when the divisor is `1` or the
@@ -1591,12 +1600,8 @@ tried before PRS: a route-1 image certificate at `coprimePrime`
 (`wordCoprime?`). A witness the checker rejects, or an inconclusive image,
 falls back to PRS, so the same candidates are accepted with the same gcd and
 cofactors; only the coprimality witness inside the certificate can differ.
-An image whose gcd is not constant ends the attempt at once. After a coprime
-first image the content folds still recurse, retry at most eight points per
-step, and in one variable can run PRS. On sparse coprime cofactors in three
-variables that agree modulo `coprimePrime` (degree up to 120 in one variable,
-total degree up to 180), the first image fails and the abandoned attempt took
-0.03–0.2 ms.
+The attempt is the probe certificate at that one prime, with the retries of
+route 1 at a word-sized prime.
 The dispatcher's `remainderCert?` and the arity-one `intArityOneCert` keep
 the generic checker: the first is generic in the coefficient ring, and the
 second checks a univariate candidate.
@@ -1695,7 +1700,7 @@ decomposition.
 | `toUnivariate` | partition by the exponent of `xᵢ` | `O(n · t log t)` machine ops |
 | `contentIn` | `d` gcds on polynomials of `t/d` terms | `d` recursive gcds |
 | `divExact?` | leading-monomial cancellation, early failure | `O(n · t_q · t_g · log)` machine ops |
-| `tryCoprimeCert?` | one image gcd per variable | `≤ n` image gcds |
+| `tryCoprimeCert?` | one image probe per variable, up to eight points each | `≤ n` image gcds certified; probes try `≤ 8n` per prime, and below `2^16` the content-fold fallback adds its own |
 | `isCoprime` | exact checked gcd followed by a unit test | dispatcher-dependent |
 | heuristic gcd | one `Int.gcd`, integers of `O(t · log ξ · ∏(dⱼ+1))` bits | 1 integer gcd |
 | Zippel | per added variable, `B_j (T + 1)` images for `T` the largest skeleton block; `T + 1` per later prime | `O(n · d · T)` image gcds |
@@ -1704,8 +1709,8 @@ decomposition.
 | `sqfDecomp` | one gcd per level per variable | `O(n · M)` gcds |
 | `radical` | gcd of `p` and `n` derivatives | `n` gcds |
 
-The table makes the dispatch order argument: route 1 costs at most `n`
-probes and settles the most common input, route 2 costs one and settles
+The table makes the dispatch order argument: route 1 costs `n` probes when
+its points are lucky and settles the most common input, route 2 costs one and settles
 small inputs, route 3 is bounded by the dense size, and route 4 has no
 useful bound and settles the rest.
 

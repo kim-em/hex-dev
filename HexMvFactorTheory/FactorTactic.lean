@@ -217,6 +217,36 @@ meta partial def reifyCoprime (I : IntInsts) (ctx : OrderCtx) : {n : Nat} →
             some (← reifyContent I low left), some (← reifyContent I low right),
             some (← reifyCoprime I low rest)])
 
+  | _, _, _, _, @MvPoly.Cert.Coprime.probes _ _ _ m _ _ _ _ _ P φ probes u v => do
+      let _ := φ
+      let low := KnownOrder.lex.ctx m
+      let PE ← reifyPrime P
+      let pE := mkNatLit P.m
+      let boundsE := Hex.CertificateSyntax.reifyBounds pE
+      let zmodTy := Hex.CertificateSyntax.zmodType pE boundsE
+      let probeTy := mkApp2 (mkConst ``MvPoly.Cert.Probe) PE (mkNatLit m)
+      let optTy := mkApp (mkConst ``Option [.zero]) probeTy
+      let probesE ← probes.mapM fun
+        | none => pure (mkApp (mkConst ``Option.none [.zero]) probeTy)
+        | some probe => do
+            let aE ← reifyFinFn m zmodTy
+              ((List.finRange m).map fun j => Hex.CertificateSyntax.reifyZMod64 pE boundsE
+                (@ZMod64.toNat P.m P.bounds (probe.point j)))
+              (Hex.CertificateSyntax.reifyZMod64 pE boundsE 0)
+            let αE := Hex.CertificateSyntax.reifyFpPolyOfNats pE boundsE
+              (@Hex.CertificateSyntax.fpCoeffNats P.m P.bounds probe.left)
+            let βE := Hex.CertificateSyntax.reifyFpPolyOfNats pE boundsE
+              (@Hex.CertificateSyntax.fpCoeffNats P.m P.bounds probe.right)
+            pure (mkApp2 (mkConst ``Option.some [.zero]) probeTy
+              (mkApp5 (mkConst ``MvPoly.Cert.Probe.mk) PE (mkNatLit m) aE αE βE))
+      mkAppOptM ``MvPoly.Cert.Coprime.probes
+        (certHead I { ctx with nE := mkNatLit m } ++
+          #[some low.cmpE, some low.orderE, some PE,
+            some (mkApp (mkConst ``MvPoly.intCoeffHom) PE),
+            some (Hex.FactorTactic.listLit optTy probesE),
+            some (Hex.Reflect.quoteTerms (m + 1) u),
+            some (Hex.Reflect.quoteTerms (m + 1) v)])
+
 /-- Reify a gcd certificate. -/
 meta partial def reifyGcd (I : IntInsts) (ctx : OrderCtx) : {n : Nat} →
     {cmp : Mono n → Mono n → Ordering} → [Std.TransCmp cmp] → [Std.LawfulEqCmp cmp] →

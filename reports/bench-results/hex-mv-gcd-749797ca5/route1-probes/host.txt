@@ -1,0 +1,11 @@
+cpu 9
+ 01:58:16 up 1 day, 22:25, 15 users,  load average: 197.34, 142.55, 134.58
+AB-A rc 1
+AB-B rc 1
+BA-B rc 1
+BA-A rc 1
+ 02:02:20 up 1 day, 22:29, 15 users,  load average: 169.71, 157.47, 142.52
+done
+flint cpu 20
+ 02:02:35 up 1 day, 22:29, 15 users,  load average: 165.84, 157.23, 142.69
+flint rc 0
