@@ -15,6 +15,10 @@ open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
 set_option pp.rawOnError true
+-- The `first | positivity | nlinarith | rcf` examples leave some
+-- alternatives unused by design.
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
 
 #doc (Manual) "Deciding real arithmetic with `rcf`" =>
 %%%
