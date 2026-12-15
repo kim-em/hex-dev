@@ -61,6 +61,21 @@ rcf: failed: rcf: the closed comparison is false: it proves Real.pi < √2 + √
 #guard_msgs in
 example : √2 + √3 < Real.pi := by rcf
 
+-- The literal is Mathlib's twenty-digit lower bound, an endpoint of the coarse
+-- enclosure; the finest request refines past it.
+public theorem digits : (3.14159265358979323846 : ℝ) < Real.pi := by rcf
+example : Real.pi < 3.14159265358979323847 := by rcf
+
+-- Below the ladder, the term count grows with the request: nine pairs at `2⁻⁷²`, and the
+-- width is within the request.
+example : Hex.RCF.RealCoefficients.piTerms (1 / 2 ^ 72) = 9 := by decide +kernel
+example : (Hex.RCF.RealCoefficients.piBounds (1 / 2 ^ 72)).upper -
+    (Hex.RCF.RealCoefficients.piBounds (1 / 2 ^ 72)).lower ≤ 1 / 2 ^ 72 := by decide +kernel
+
+/-- info: 'Hex.RealTactic.Pi.digits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms digits
+
 /-- info: 'Hex.RealTactic.Pi.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms quadratic

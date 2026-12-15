@@ -398,15 +398,21 @@ structure Registration (subject : ℝ) where
 ```
 
 `@[rcf_constant]` registers a declaration of this type for a closed `subject`.
-In `hex-dev`, `HexRCF.RealCoefficients.Pi` registers `Real.pi` with Mathlib's twenty-digit
-bounds (`Real.pi_gt_d20`, `Real.pi_lt_d20`) at every request; import it to use
+In `hex-dev`, `HexRCF.RealCoefficients.Pi` registers `Real.pi` with width at most
+any positive request `δ`, so its enclosures refine past any rational other than
+`π`; the tactic itself requests only its fixed ladder down to `2⁻⁶⁴`, which
+already passes Mathlib's twenty-digit bounds. For `δ ≥ 2⁻⁶⁰` it returns Mathlib's twenty-digit bounds (`Real.pi_gt_d20`,
+`Real.pi_lt_d20`). Finer requests use Machin's formula
+`π = 16 arctan (1/5) - 4 arctan (1/239)`: partial sums of the alternating series
+of each `arctan` with an even and an odd number of terms enclose it, rounded
+outward to decimals; the request sets the number of terms. Import it to use
 `π` (in a `module`, also `meta import` it). The `HexRCF.RealCoefficients`
 umbrella does not import it, since a caller's own registration of `π` would be a
 rejected duplicate. Hex supplies no other providers.
 `conformance/HexRCF/NamedConstants.lean` registers `Real.pi` and `Real.exp 1`
 with coarse bounds of its own. The tactic evaluates the
-procedure, freezes the enclosures as literals, and the kernel checks the
-containment proofs at those literals. The certificate binds each used
+procedure, freezes the enclosures as literals, and the kernel checks that the
+procedure returns each literal and the containment proofs at those literals. The certificate binds each used
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
