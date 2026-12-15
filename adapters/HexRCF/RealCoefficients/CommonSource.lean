@@ -181,9 +181,19 @@ private theorem common_real_of (items : Array AlgebraicNumber)
           exact allReal _ (Array.getElem_mem (by omega))
         · rw [getElem!_pos items 1 (by omega)]
           exact allReal _ (Array.getElem_mem (by omega))
-    · unfold QAdjoin.common
-      rw [ite_eq_right allZero, ite_eq_right two]
-      exact fallback_real items allReal allZero
+    · cases folded : QAdjoin.foldPairs? items with
+      | none =>
+        unfold QAdjoin.common
+        rw [ite_eq_right allZero, ite_eq_right two, folded]
+        exact fallback_real items allReal allZero
+      | some presentation =>
+        unfold QAdjoin.common
+        rw [ite_eq_right allZero, ite_eq_right two, folded]
+        rcases (QAdjoin.presents_sound items presentation
+          (QAdjoin.foldPairs?_presents items folded)).2.2 with real | notAll
+        · exact real
+        · have : items.all (·.isReal) = true := Array.all_eq_true'.mpr allReal
+          simp [this] at notAll
 
 /-- The actual common-field construction keeps a real selected generator when
 all source coefficients are real. No extra check is required from the caller. -/
