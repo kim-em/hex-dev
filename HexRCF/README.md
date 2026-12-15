@@ -550,7 +550,7 @@ The fresh byte regression proves the same original real sentence through a
 checked writer binding and lexical-limit proof. This still requires a faithful
 parent model and source authentication.
 
-The optional adapter can produce a checked tighter generator window with
+`HexRealCoefficients` can produce a checked tighter generator window with
 `rcf.algebraic.signRefinements`. Its original selected root remains bound by
 containment and checked root counts; frozen replay performs no refinement.
 The option defaults to zero because the

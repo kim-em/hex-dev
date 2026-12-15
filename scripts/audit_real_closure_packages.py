@@ -68,7 +68,7 @@ def main() -> None:
     LIBRARY_NAMES.update(libraries)
     released = yaml.safe_load((ROOT / "scripts/release/released.yml").read_text())["repos"]
     published = {entry["lib"]: entry["repo"] for entry in released if "lib" in entry}
-    selected = set(FAMILY + ADAPTERS + libraries["HexRealCoefficients"]["deps"] +
+    selected = set(FAMILY + ADAPTERS + ["HexRealCoefficients"] + libraries["HexRealCoefficients"]["deps"] +
                    ["HexPolyFp", "HexRealFormula", "HexRealFormulaTheory", "HexReflect", "HexReflectTheory"])
 
     def declared_closure(name: str) -> list[str]:
@@ -114,8 +114,9 @@ def main() -> None:
         ("hex-real-coefficients", ["HexRealCoefficients"], libraries["HexRealCoefficients"]["deps"]),
     ]:
         dependencies, external = import_closure(modules, libraries)
-        if package == "hex-rcf":
-            dependencies.remove("HexRCF")
+        for own in modules:
+            if own in dependencies:
+                dependencies.remove(own)
         candidates.append({
             "package": package, "moduleEntrypoints": modules,
             "declaredHexInputs": declared, "importHexClosure": dependencies,

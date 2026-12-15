@@ -670,8 +670,8 @@ repos:
     test_modules: [HexRCF.LanguageTests, HexRCF.SturmBuilderTests, HexRCF.CarrierTests, HexRCF.IsolationsTests, HexRCF.SeparationTests, HexRCF.CellsTests, HexRCF.CommonRootTests, HexRCF.SignMatrixTests, HexRCF.BuilderTests, HexRCF.CertificateTests, HexRCF.DecisionTests, HexRCF.ReifyTests, HexRCF.HandlerTests.Support, HexRCF.HandlerTests.Async, HexRCF.HandlerTests.Admission, HexRCF.HandlerTests, HexRCF.LintTests]
     umbrella: true
     spec: hex-rcf
-    # Includes published dependencies of the development-only shared adapter.
-    # Its source lives in adapters/ and is outside these managed release paths.
+    # Includes published dependencies of the former shared-formula adapter, now
+    # HexRealCoefficients.RealFormula, which is outside these managed release paths.
     pins: [hex-basic, hex-arith, hex-mv-poly, hex-mv-poly-theory, hex-poly, hex-mod-arith, hex-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-hensel, hex-poly-z-theory, hex-real-roots, hex-real-roots-theory, hex-matrix, hex-matrix-theory, hex-truncated-series, hex-modular, hex-poly-fast]
     lakefile: toml
 

@@ -98,6 +98,7 @@ public import HexRealCoefficients.NativeSpecialize
 public import HexRealCoefficients.NumberField
 public import HexRealCoefficients.NumberFieldCells
 public import HexRealCoefficients.Pi
+public meta import HexRealCoefficients.Pi
 public import HexRealCoefficients.PointBuild
 public import HexRealCoefficients.PointQuote
 public import HexRealCoefficients.PointReplay

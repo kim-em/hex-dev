@@ -1596,7 +1596,7 @@ mode remains conditional as above. Generic infinitesimal examples
 are `#eval` demonstrations, with no nonstandard-analysis tactic claims.
 
 The downstream [`rcf` coefficient extension](../HexRealCoefficients/SPEC/hex-real-coefficients.md)
-is specified in the owning HexRCF SPEC: univariate sentences over `ℝ` with
+is specified in the HexRealCoefficients SPEC: univariate sentences over `ℝ` with
 fixed real algebraic embeddings and authenticated caller-supplied constants,
 using the shared RealFormula frontend and kernel certificates with coefficient
 signs.

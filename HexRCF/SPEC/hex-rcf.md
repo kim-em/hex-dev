@@ -55,7 +55,9 @@ denominators), and `Set.Icc` or `Set.Ioo` domains, where the message gives the
 `Set.Ioc` form, for example `(a ≤ b → φ a) ∧ ∀ x ∈ Set.Ioc a b, φ x` for
 `∀ x ∈ Set.Icc a b, φ x`. Non-rational closed coefficients (`Real.sqrt 2`,
 `Real.pi`) go to the handlers of [Real coefficients](#real-coefficients) when
-`HexRealCoefficients.Basic` is imported, and are refused otherwise.
+`HexRealCoefficients.Basic` is imported (`Real.pi` also needs its registration,
+`HexRealCoefficients.Pi`, which the `HexRealCoefficients` umbrella imports), and
+are refused otherwise.
 
 A false sentence also fails. For a universal the message names a cell where
 the body is false (a dyadic sample, or the isolating interval of a root). For
@@ -270,7 +272,7 @@ only on `propext`, `Classical.choice` and `Quot.sound`.
 
 Closed real coefficients (real algebraic numbers and registered constants such
 as `π`) are provided by the separate library `hex-real-coefficients`, specified
-in [hex-real-coefficients](../../HexRealCoefficients/SPEC/hex-real-coefficients.md).
+in [hex-real-coefficients](https://github.com/kim-em/hex-dev/blob/main/HexRealCoefficients/SPEC/hex-real-coefficients.md).
 
 ## File organisation
 
