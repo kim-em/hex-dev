@@ -620,7 +620,11 @@ real semantics, and `HexRCF/XTests.lean`: `Sturm` (`SturmCheck`,
 `Builder` and `DecisionCheck` assemble and decide, `Soundness` and `Decision`
 prove the theorems above, and `Reify` and `Tactic` are the front end.
 `HexRCF.DecisionCheck` has neither Mathlib nor HexRealRootsTheory in its
-import closure. `HexRCF/LintTests.lean` runs the Batteries environment linters
+import closure. In hex-dev the HexRCF modules of that closure form the
+precompiled Lake target `HexRCFNative`, so the tactic runs the certificate
+builder `build?` natively rather than in Lean's IR interpreter; `HexRCF`
+itself imports Mathlib and is not precompiled. The generated mirror Lake file
+does not yet declare `HexRCFNative`. `HexRCF/LintTests.lean` runs the Batteries environment linters
 over the library. Test modules are built by a separate non-public target and
 are not re-exported. `adapters/HexRCF/RealFormula.lean` relates `Sentence` to
 the shared `RealFormula` syntax (`toSentence_correct`, `check_sound`).
