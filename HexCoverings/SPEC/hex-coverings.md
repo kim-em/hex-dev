@@ -13,7 +13,8 @@ assistant. Quantifier elimination with alternations is full
 [CAD](../../SPEC/future-work.md#cylindrical-algebraic-decomposition), which reuses
 this library's projection, lifting and certificate machinery.
 
-This document also specifies `hex-coverings-theory`.
+The theory companion `hex-coverings-theory` is specified in
+[hex-coverings-theory](../../HexCoveringsTheory/SPEC/hex-coverings-theory.md).
 
 ## Placement and dependencies
 
@@ -267,14 +268,16 @@ recorded. Leaves falsify the formula from checked signs. Overlaps are allowed.
 Gaps, omitted endpoints, cycles and unproved base changes reject.
 
 ```text
-cell_sound   : checkCell atoms c = true → ∀ ρ, clauseSem atoms c.clause ρ
-refute_sound : checkRefutation φ cert = true → ¬ ∃ ρ, φ.toProp ρ
-model_sound  : checkModel φ cert = true → ∃ ρ, φ.toProp ρ
+checkCell_sound       : checkCell atoms c = true → ∀ ρ, clauseSem atoms c.clause ρ
+checkRefutation_sound : checkRefutation n φ cert = true → ¬ ∃ ρ, φ.toProp ρ
+checkModel_sound      : checkModel n φ cert = true → ∃ ρ, φ.toProp ρ
 ```
 
 The only hypothesis is acceptance on the supplied formula and certificate.
-`model_sound` evaluates every atom at an exact literal sample and needs no
-projection. The tactic composes these with the reifier's equivalence.
+`checkModel_sound` evaluates every atom at an exact literal sample and needs no
+projection. `checkCell_sound` is deferred with the LRAT path (#11383); the
+exact statements are in
+[hex-coverings-theory](../../HexCoveringsTheory/SPEC/hex-coverings-theory.md). The tactic composes these with the reifier's equivalence.
 
 ### Covering characterization
 
