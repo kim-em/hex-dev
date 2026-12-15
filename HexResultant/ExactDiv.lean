@@ -42,11 +42,17 @@ variable {R : Type u}
 /-- Natural powers by binary exponentiation, using only the executable `One`
 and `Mul` operations. The association order is part of this law-free
 computational definition; correctness consumers assume associative ring
-multiplication. -/
+multiplication; for a multiplication without a unit law, the exponent `1`
+gives `x` rather than `1 * x`. The exponent `1` returns `x` itself because
+compiled code evaluates the argument `x * x` eagerly: recursing there would
+compute a square that is never used, the largest product of the call for
+polynomial coefficients. -/
 @[expose]
 def powNat [One R] [Mul R] (x : R) (n : Nat) : R :=
   if n = 0 then
     1
+  else if n = 1 then
+    x
   else
     let y := powNat (x * x) (n / 2)
     if n % 2 = 0 then y else y * x
@@ -97,6 +103,10 @@ theorem powNat_eq_pow {S : Type u} [Lean.Grind.Semiring S]
       · subst n
         simp [Lean.Grind.Semiring.pow_zero]
       · rw [ite_eq_right hn]
+        by_cases h1 : n = 1
+        · subst n
+          simp [Lean.Grind.Semiring.pow_one]
+        rw [ite_eq_right h1]
         have hlt : n / 2 < n :=
           Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide : 1 < 2)
         rw [ih (n / 2) hlt (x * x)]
