@@ -212,10 +212,25 @@ theorem quarticProduct : ∀ x : ℝ,
     (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 + 1) ≥ 0 := by rcf
 theorem quarticRoot : ∃ x : ℝ,
     (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 + 1) = 0 := by rcf
--- The second square's zero residue does not trigger the verdict gate: this
--- existential is true at `x = 0`.
+-- The second square has a zero residue; this existential is true at `x = 0`.
 theorem quarticBelow : ∃ x : ℝ,
     (x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2) * (x ^ 2 - 1) < 0 := by rcf
+-- A completed square with a zero residue and a false verdict: the cells refute
+-- the reduced target, and its false verdict is reported for the original,
+-- whose bounds alone cannot settle `(√2)² = 2`.
+/-- error: rcf: real-coefficient statement is false -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 > 0 := by rcf
+/-- error: rcf: real-coefficient statement is false -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 ≠ 0 := by rcf
+/-- error: rcf: real-coefficient statement is false -/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 < 0 := by rcf
+/-- error: rcf: real-coefficient statement is false -/
+#guard_msgs in
+example : ∀ x : ℝ,
+    x ^ 4 - 2 * Real.sqrt 2 * Real.pi * x ^ 3 + 2 * Real.pi ^ 2 * x ^ 2 > 0 := by rcf
 -- An original divisor blocks the rewrite, so the original diagnostic stands.
 /-- error: rcf: original closed divisor remains unresolved in supplied bounds -/
 #guard_msgs in
