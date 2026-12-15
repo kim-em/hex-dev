@@ -16,7 +16,9 @@ Input is one JSON object: `field` (a name below), `variables`, `order` and
 storage. With `--checked` the driver makes exactly one checked `basisWith`
 call (production of the basis, both containments and the sparse S-pair
 witnesses, then independent `Setting.checkBasis` replay) and prints its time
-and the reduced basis; this is the timed arm. Without it, the driver also
+and the reduced basis; this is the timed arm. With `--candidate` it makes
+exactly one unchecked `computeWith` call and prints its time and the candidate,
+so that the process time is that of the candidate. Without either, the driver also
 times the unchecked candidate (`computeWith`) and the replay alone, and reports
 certificate sizes. `--route` fixes the producer; every output reports the
 producer that ran. -/
@@ -82,7 +84,8 @@ private def terms (polynomials : Array Certificate.Polynomial) : Nat :=
   if n == 0xFFFFFFFFFFFF then IO.println ""
   return (value, stop - start)
 
-def run (checked : Bool) (route : Option Extension.Route) (path : String) : IO UInt32 := do
+def run (checked candidateOnly : Bool) (route : Option Extension.Route) (path : String) :
+    IO UInt32 := do
   let j ← IO.ofExcept (Json.parse (← IO.FS.readFile path))
   let name ← IO.ofExcept (j.getObjValAs? String "field")
   let some A := field? name | throw (IO.userError s!"unknown field {name}")
@@ -95,6 +98,16 @@ def run (checked : Bool) (route : Option Extension.Route) (path : String) : IO U
       let ts ← p.getArr?
       return (← ts.mapM parseTerm).toList
   let limits : Extension.Limits := { work := 1000000000000, route }
+  if candidateOnly then
+    let (candidate, candidateNanos) ← time (fun _ => A.computeWith n order limits generators)
+      fun | .ok b => terms b + 1 | .error _ => 0
+    match candidate with
+    | .ok basis =>
+      IO.println <| Json.compress <| Json.mkObj [
+        ("field", toJson name), ("candidateNanos", toJson candidateNanos),
+        ("basis", .arr (basis.map polynomial))]
+      return 0
+    | .error e => IO.eprintln s!"candidate failed: {repr e}"; return 6
   let (result, basisNanos) ← time (fun _ => A.basisWith n order limits generators)
     fun | .success b _ => terms b.polynomials + 1 | _ => 0
   match result with
@@ -135,19 +148,21 @@ def run (checked : Bool) (route : Option Extension.Route) (path : String) : IO U
 
 end Hex.Groebner.ExtensionDriver
 
-/-- Parse `[--checked] [--route f4|buchberger] input.json`. -/
-partial def parse (checked : Bool) (route : Option Hex.Groebner.Extension.Route) :
-    List String → Option (Bool × Option Hex.Groebner.Extension.Route × String)
-  | ["--checked"] => none
-  | "--checked" :: rest => parse true route rest
-  | "--route" :: "f4" :: rest => parse checked (some .f4) rest
-  | "--route" :: "buchberger" :: rest => parse checked (some .buchberger) rest
-  | [path] => some (checked, route, path)
+/-- Parse `[--checked | --candidate] [--route f4|buchberger] input.json`. -/
+partial def parse (checked candidate : Bool) (route : Option Hex.Groebner.Extension.Route) :
+    List String → Option (Bool × Bool × Option Hex.Groebner.Extension.Route × String)
+  | ["--checked"] | ["--candidate"] => none
+  | "--checked" :: rest => if candidate then none else parse true candidate route rest
+  | "--candidate" :: rest => if checked then none else parse checked true route rest
+  | "--route" :: "f4" :: rest => parse checked candidate (some .f4) rest
+  | "--route" :: "buchberger" :: rest => parse checked candidate (some .buchberger) rest
+  | [path] => some (checked, candidate, route, path)
   | _ => none
 
 def main (args : List String) : IO UInt32 :=
-  match parse false none args with
-  | some (checked, route, path) => Hex.Groebner.ExtensionDriver.run checked route path
+  match parse false false none args with
+  | some (checked, candidate, route, path) =>
+    Hex.Groebner.ExtensionDriver.run checked candidate route path
   | none => do
-    IO.eprintln "usage: hexgroebner_extension [--checked] [--route f4|buchberger] input.json"
+    IO.eprintln "usage: hexgroebner_extension [--checked | --candidate] [--route f4|buchberger] input.json"
     return 1

@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.ExtensionF4
+public import HexGroebner.CodeF4
 public import HexGroebner.CertificateBasis
 public import HexGroebner.CertificateNonmember
 public import HexGroebner.Member
@@ -373,10 +374,20 @@ def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced :
   validate A limits n generators
   withLayout order n (maxExponent generators) fun L => produceIn A order limits L n generators
 
-/-- The unchecked reduced basis in certificate storage. -/
+/-- The unchecked reduced basis in certificate storage. Over the adapters of
+`CodeF4.admits`, F4 runs on the prime route's symbolic machinery
+(`HexGroebner.CodeF4`); an exponent or identifier beyond its representation
+falls back to the packed layouts here. -/
 def candidate (n : Nat) (generators : Array Certificate.Polynomial) :
     M (Array Certificate.Polynomial) := do
   validate A limits n generators
+  if CodeF4.admits A && route A limits n generators == .f4 then
+    let (result, work) := CodeF4.candidate A n order (limits.work - (← get).work) generators
+    match result with
+    | .ok basis => spend limits work; return basis
+    | .error (.representation _) => spend limits work
+    | .error (.exhausted _) => throw .exhausted
+    | .error _ => throw .internal
   withLayout order n (maxExponent generators) fun L => do
     let (_, reduced) ← reducedBasis A order limits L generators
     return reduced.map (toCertificate order L ·.poly)

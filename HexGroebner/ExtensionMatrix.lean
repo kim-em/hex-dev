@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.FieldTable
+public import HexGroebner.Packed
 
 @[expose] public section
 
@@ -149,9 +150,13 @@ structure Echelon where
 /-- Eliminate `targets` by `reducers` and by each other in `columns` columns,
 with the code arithmetic `add`, `mul`, `neg` and `inv`, within `budget` work:
 one unit per scanned column and per entry of every row update and scaling.
-Allowance is checked after every row update and every target. -/
+Allowance is checked after every row update and every target. With
+`independent`, every target is reduced by the reducers alone: its nonzero
+remainder is returned with multiplier `1`, unscaled, and does not become a
+pivot for the later targets. -/
 def eliminateWith (add mul : Nat → Nat → Nat) (neg inv : Nat → Nat) (columns : Nat)
-    (reducers targets : Array Row) (provenance : Bool) (budget : Nat) : Echelon := Id.run do
+    (reducers targets : Array Row) (provenance : Bool) (budget : Nat)
+    (independent := false) : Echelon := Id.run do
   let r := reducers.size
   let base := r + targets.size
   let mut pivots : Array Row := reducers
@@ -196,7 +201,9 @@ def eliminateWith (add mul : Nat → Nat → Nat) (neg inv : Nat → Nat) (colum
             node := base + trace.size - 1
           if work > budget then return ⟨#[], #[], work, false⟩
       col := col + 1
-    if keys.size != 0 then
+    if keys.size != 0 && independent then
+      rows := rows.push ⟨⟨keys, values⟩, ti, if provenance then some node else none, 1⟩
+    else if keys.size != 0 then
       let lead := values[0]!
       let m := if lead == 1 then 1 else inv lead
       if m != 1 then
@@ -235,27 +242,98 @@ def fits (F : Field) (columns : Nat) (reducers targets : Array Row) : Bool :=
 
 /-- `eliminateWith` in `F`'s arithmetic on the native range. -/
 def attemptPortable (F : Field) (columns : Nat) (reducers targets : Array Row)
-    (provenance : Bool) (budget : Nat) : Option Echelon :=
+    (provenance : Bool) (budget : Nat) (independent := false) : Option Echelon :=
   if fits F columns reducers targets then
-    some (eliminateWith F.add F.mul F.neg F.inv columns reducers targets provenance budget)
+    some (eliminateWith F.add F.mul F.neg F.inv columns reducers targets provenance budget
+      independent)
   else none
 
 /-- Native elimination in `F`'s arithmetic, or `none` outside `fits`. -/
 @[extern "lean_hex_groebner_extension_eliminate"]
 def attempt (F : @& Field) (columns : @& Nat) (reducers targets : @& Array Row)
-    (provenance : Bool) (budget : @& Nat) : Option Echelon :=
-  attemptPortable F columns reducers targets provenance budget
+    (provenance : Bool) (budget : @& Nat) (independent := false) : Option Echelon :=
+  attemptPortable F columns reducers targets provenance budget independent
 
 end Elimination
+
+/-- The row of packed storage (`u32` columns, codes at `width`), or `none` when
+the buffers do not hold the same whole number of entries. -/
+def Row.ofPacked (width : Width) (r : SparseRow) : Option Row :=
+  let n := r.columns.size / 4
+  if r.columns.size != 4 * n || r.coefficients.size != width.bytes * n then none
+  else some ⟨(Array.range n).map fun i => (Packed.read .u32 r.columns i).toNat,
+    (Array.range n).map fun i => (Packed.read width r.coefficients i).toNat⟩
+
+/-- Packed storage of a row. -/
+def Row.toPacked (width : Width) (r : Row) : SparseRow :=
+  ⟨r.columns.foldl (fun b c => Packed.push .u32 b c.toUInt64) .empty,
+    r.coefficients.foldl (fun b c => Packed.push width b c.toUInt64) .empty⟩
+
+/-- A new pivot, or a remainder of independent reduction, in packed storage,
+with the index of its target. -/
+structure PackedPivot where
+  row : SparseRow
+  target : Nat
+  deriving Inhabited
+
+/-- `Echelon` without provenance, in packed storage. -/
+structure PackedEchelon where
+  rows : Array PackedPivot
+  work : Nat
+  complete : Bool
+  deriving Inhabited
+
+/-- The result of `eliminateWith` in packed storage. -/
+def Echelon.toPacked (width : Width) (E : Echelon) : PackedEchelon :=
+  ⟨E.rows.map fun p => ⟨p.row.toPacked width, p.target⟩, E.work, E.complete⟩
+
+namespace Elimination
+
+/-- `attemptPortable` without provenance on packed rows whose codes fit
+`width`: `none` when a buffer is not whole entries, or a code of `F` does not
+fit `width`. -/
+def attemptPackedPortable (F : Field) (width : Width) (columns : Nat)
+    (reducers targets : Array SparseRow) (budget : Nat) (independent : Bool) :
+    Option PackedEchelon := do
+  if F.size > 2 ^ (8 * width.bytes) then none
+  let reducers ← reducers.mapM (Row.ofPacked width)
+  let targets ← targets.mapM (Row.ofPacked width)
+  let E ← attemptPortable F columns reducers targets false budget independent
+  return E.toPacked width
+
+/-- Native packed elimination in `F`'s arithmetic, or `none` outside its range. -/
+@[extern "lean_hex_groebner_extension_eliminate_packed"]
+def attemptPacked (F : @& Field) (width : Width) (columns : @& Nat)
+    (reducers targets : @& Array SparseRow) (budget : @& Nat) (independent : Bool) :
+    Option PackedEchelon :=
+  attemptPackedPortable F width columns reducers targets budget independent
+
+end Elimination
+
+/-- Packed elimination without provenance: natively when `F` is supplied and
+the matrix is in range, with the portable code arithmetic otherwise; `none`
+when a row buffer is not whole entries. -/
+def eliminatePacked (F : Option Field) (add mul : Nat → Nat → Nat) (neg inv : Nat → Nat)
+    (width : Width) (columns : Nat) (reducers targets : Array SparseRow) (budget : Nat)
+    (independent : Bool) : Option PackedEchelon :=
+  match F.bind fun F =>
+      Elimination.attemptPacked F width columns reducers targets budget independent with
+  | some e => some e
+  | none => do
+    let reducers ← reducers.mapM (Row.ofPacked width)
+    let targets ← targets.mapM (Row.ofPacked width)
+    return (eliminateWith add mul neg inv columns reducers targets false budget independent).toPacked
+      width
 
 /-- Eliminate natively when `F` is supplied and the matrix is in range, with
 the portable code arithmetic `add`, `mul`, `neg` and `inv` otherwise. -/
 def eliminate (F : Option Field) (add mul : Nat → Nat → Nat) (neg inv : Nat → Nat)
-    (columns : Nat) (reducers targets : Array Row) (provenance : Bool) (budget : Nat) :
-    Echelon :=
-  match F.bind fun F => Elimination.attempt F columns reducers targets provenance budget with
+    (columns : Nat) (reducers targets : Array Row) (provenance : Bool) (budget : Nat)
+    (independent := false) : Echelon :=
+  match F.bind fun F =>
+      Elimination.attempt F columns reducers targets provenance budget independent with
   | some e => e
-  | none => eliminateWith add mul neg inv columns reducers targets provenance budget
+  | none => eliminateWith add mul neg inv columns reducers targets provenance budget independent
 
 end Extension
 end Hex.Groebner
