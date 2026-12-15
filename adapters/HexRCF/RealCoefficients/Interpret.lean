@@ -354,7 +354,7 @@ where
 
 /-- Translate a closed real coefficient using the existing algebraic arithmetic
 and checked radical aliases. `nonnegative` supplies proofs for radical bases;
-a missing proof returns a structured decline. All assembled proofs are checked by the ordinary kernel. Original divisor
+a missing proof returns a structured decline. The assembled proof is not kernel-checked here; it is checked with the theorem that uses it. Original divisor
 obligations belong to `Reify.Source` and must still be discharged separately.
 No compiled value or chosen-root certificate is trusted by this translation. -/
 def interpret (source : Expr) (nonnegative : Expr → MetaM (Option Expr)) : ReifyM Prepared := do
@@ -362,8 +362,6 @@ def interpret (source : Expr) (nonnegative : Expr → MetaM (Option Expr)) : Rei
   -- cannot be interrupted, so its tree is charged before it is built.
   let remaining := (← get).budget.remaining.reflectedNodes
   charge .reflectedNodes (arithNodes source (remaining + 1))
-  let result ← (interpretCore source nonnegative).run' { payloadNodes := remaining }
-  Hex.Reflect.kernelCheck result.proof
-  return result
+  (interpretCore source nonnegative).run' { payloadNodes := remaining }
 
 end Hex.RCF.RealCoefficients.Coefficients
