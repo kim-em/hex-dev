@@ -307,6 +307,7 @@ the ring's arity. -/
 def materialize (a : Fin n → Int) : Fin n → Int :=
   (Vector.ofFn a).get
 
+/-- Materializing a point does not change it. -/
 theorem materialize_eq (a : Fin n → Int) : materialize a = a := by
   funext i
   simp only [materialize, Vector.get, Vector.toArray_ofFn, Array.getElem_ofFn]

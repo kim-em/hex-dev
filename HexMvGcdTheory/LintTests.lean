@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexMvGcd
-import Batteries.Tactic.Lint
+import Batteries.Linter
 import Mathlib.Tactic.Linter.Lint
 
 /-!
@@ -20,7 +20,7 @@ includes `docBlame`; the theorem linter below makes theorem docstring
 coverage build-enforced too.
 -/
 
-open Batteries.Tactic.Lint in
+open Batteries Batteries.Linter in
 /-- `docBlameThm`, excluding compiler-generated enum constructor-index
 theorems that cannot carry a source docstring. -/
 @[env_linter disabled] def docBlameThm' : Linter :=

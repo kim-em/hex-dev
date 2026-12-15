@@ -590,6 +590,7 @@ def gateCert {n : Nat} {cmp : Mono n → Mono n → Ordering}
   let cert := GcdCert.mk g cofL cofR coprime
   if checkGcd f h cert then some cert else none
 
+/-- A certificate offered through `gateCert` has passed `checkGcd`. -/
 theorem gateCert_checks {n : Nat} {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] {f h g cofL cofR : MvPoly n Int cmp}
     {coprime : CoprimeCert n Int cmp} {cert : GcdCert n Int cmp}
