@@ -20,6 +20,12 @@ monomials (`Hex.Coverings.Chain.check`). When the witness is missing or rejected
 Laplace determinant, so the value is the same in every case (`resultant_eq`) and the witness
 only chooses how it is computed.
 
+**A linear input.** When one input has degree one in the main variable, `g = a·x + b`, the
+resultant is the substitution `Res(f, g) = Σᵢ fᵢ · bⁱ · (-a)^(n-i)` (`n = deg f`), which
+`linearRes` computes directly, with no certificate: `resultant` uses it whatever witness is
+supplied, and `certify` produces none. With `b = 0` (`g = a·x`) it is `(-a)^n · f₀`, read off
+the constant coefficient.
+
 `certify` chooses the representation (`preferPoint`) by comparing the size of the integers the
 point gives (`Kron.Point.bits`, `W` times the product of the radices) with `squares`, a measure
 of the monomial products the packed check performs: integers are faster for dense polynomials in
@@ -68,16 +74,62 @@ def checkFor (w : Witness) (f g : DensePoly (Poly k)) : Option KPoly :=
   else (w.run k w.g w.f).map fun r =>
     if (w.f.length - 1) * (w.g.length - 1) % 2 == 0 then r else MvPoly.Kernel.neg r
 
-/-- `Res(f, g)` as a kernel list, from a witness when one is given and its certificate is
-accepted (`checkFor`), and otherwise by the Laplace determinant (`laplace`). The value is
-`laplace f g` in every case (`resultant_eq`), so the witness only chooses how it is
-computed. -/
-def resultant : Option Witness → DensePoly (Poly k) → DensePoly (Poly k) → KPoly
-  | none, f, g => laplace f g
-  | some w, f, g =>
-    match checkFor w f g with
-    | some r => r
+/-- `p · x`, without evaluating `p` when `x` is zero. -/
+def mulTo (p x : KPoly) : KPoly :=
+  match x with
+  | [] => []
+  | _ :: _ => MvPoly.Kernel.mul p x
+
+/-- Substitution into `a·x + b`: for the coefficient list `l` of `f`, constant first, the pair
+`(Σᵢ fᵢ · bⁱ · (-a)^(n-i), (-a)^(n+1))` with `n + 1 = |l|`, by
+`S(x :: xs) = (-a)^|xs| · x + b · S(xs)`. The kernel evaluates lazily: with `b = 0` it skips
+`S(xs)` (`b · S(xs)` is empty) and reads only the constant coefficient, and a zero coefficient
+skips its power. -/
+def substImpl (k : Nat) (a b : KPoly) : List KPoly → KPoly × KPoly
+  | [] => ([], MvPoly.Kernel.one k)
+  | x :: xs =>
+    let (s, p) := substImpl k a b xs
+    (MvPoly.Kernel.add (mulTo p x) (MvPoly.Kernel.mul b s),
+      MvPoly.Kernel.mul p (MvPoly.Kernel.neg a))
+
+/-- Kernel form of `substImpl`. -/
+noncomputable def subst (k : Nat) (a b : KPoly) (l : List KPoly) : KPoly × KPoly :=
+  let na := MvPoly.Kernel.neg a
+  List.rec (motive := fun _ => KPoly × KPoly) ([], MvPoly.Kernel.one k)
+    (fun x _ next => (MvPoly.Kernel.add (mulTo next.2 x) (MvPoly.Kernel.mul b next.1),
+      MvPoly.Kernel.mul next.2 na)) l
+
+@[csimp] theorem subst_eq_impl : @subst = @substImpl := by
+  funext k a b l
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp only [subst, substImpl] at ih ⊢; rw [← ih]
+
+/-- `Res(f, g)` when one input has degree one and the other positive degree, by substitution
+(`subst`): for `g = a·x + b`, `Σᵢ fᵢ · bⁱ · (-a)^(n-i)`, and for linear `f`, the substitution
+into `f` with the sign `(-1)^(deg g)`. `none` otherwise. -/
+def linearRes (f g : DensePoly (Poly k)) : Option KPoly :=
+  match coeffLists g, coeffLists f with
+  | [b, a], cf@(_ :: _ :: _) => some (subst k a b cf).1
+  | cg@(_ :: _ :: _), [b, a] =>
+    let r := (subst k a b cg).1
+    some (if (cg.length - 1) % 2 == 0 then r else MvPoly.Kernel.neg r)
+  | _, _ => none
+
+/-- `Res(f, g)` as a kernel list: by substitution when an input is linear (`linearRes`), from a
+witness when one is given and its certificate is accepted (`checkFor`), and otherwise by the
+Laplace determinant (`laplace`). The value is `laplace f g` in every case (`resultant_eq`), so
+the witness only chooses how it is computed. -/
+def resultant (w : Option Witness) (f g : DensePoly (Poly k)) : KPoly :=
+  match linearRes f g with
+  | some r => r
+  | none =>
+    match w with
     | none => laplace f g
+    | some w =>
+      match checkFor w f g with
+      | some r => r
+      | none => laplace f g
 
 /-- `Σ t²` over the coefficients of the polynomials of a certificate's chain, `t` their numbers
 of terms: a measure of the monomial products the packed check performs. -/
@@ -92,27 +144,31 @@ put the crossover between `1204` and `3730` bits per unit (SPEC `hex-coverings`)
 def preferPoint (pt : Kron.Point) (squares : Nat) : Bool :=
   Nat.ble pt.bits Kron.maxBits && Nat.ble pt.bits (2048 * squares)
 
-/-- A witness for `Res(f, g)` that `checkFor` accepts, with the resultant it gives, or `none`
-with the Laplace resultant when `produce`'s certificate is rejected (a constant input, or
-exponents beyond the packing bounds). The certificate is checked at its point when
-`preferPoint` says so, and in packed monomials otherwise or if the point rejects it. -/
+/-- A witness for `Res(f, g)` that `checkFor` accepts, with the resultant it gives; `none` with
+the substitution when an input is linear (`linearRes`), and `none` with the Laplace resultant
+when `produce`'s certificate is rejected (a constant input, or exponents beyond the packing
+bounds). The certificate is checked at its point when `preferPoint` says so, and in packed
+monomials otherwise or if the point rejects it. -/
 def certify (f g : DensePoly (Poly k)) : Option Witness × KPoly :=
-  let cf := coeffLists f
-  let cg := coeffLists g
-  let ordered := g.size ≤ f.size
-  let cert := if ordered then produce f g else produce g f
-  let packed : Witness := ⟨cf, cg, cert, none⟩
-  let (a, b) := if ordered then (cf, cg) else (cg, cf)
-  let pt := Kron.pointFor k a b cert
-  let viaPacked := fun (_ : Unit) =>
-    match checkFor packed f g with
-    | some r => (some packed, r)
-    | none => (none, laplace f g)
-  if preferPoint pt (squares a b cert) then
-    let w : Witness := { packed with point := some pt }
-    match checkFor w f g with
-    | some r => (some w, r)
-    | none => viaPacked ()
-  else viaPacked ()
+  match linearRes f g with
+  | some r => (none, r)
+  | none =>
+    let cf := coeffLists f
+    let cg := coeffLists g
+    let ordered := g.size ≤ f.size
+    let cert := if ordered then produce f g else produce g f
+    let packed : Witness := ⟨cf, cg, cert, none⟩
+    let (a, b) := if ordered then (cf, cg) else (cg, cf)
+    let pt := Kron.pointFor k a b cert
+    let viaPacked := fun (_ : Unit) =>
+      match checkFor packed f g with
+      | some r => (some packed, r)
+      | none => (none, laplace f g)
+    if preferPoint pt (squares a b cert) then
+      let w : Witness := { packed with point := some pt }
+      match checkFor w f g with
+      | some r => (some w, r)
+      | none => viaPacked ()
+    else viaPacked ()
 
 end Hex.Coverings.Chain

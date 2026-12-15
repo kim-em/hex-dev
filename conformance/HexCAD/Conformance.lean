@@ -294,11 +294,14 @@ where
     | .split c m p cov ans => .split c m p (mapChains f cov) ans
     | n => n
 
--- McCallum resultants carry chain certificates. Dropping or permuting them leaves the check
--- unchanged, since a missing or rejected certificate leaves the resultant to the Laplace
--- determinant.
+-- McCallum resultants of two quadratics carry chain certificates. Dropping or permuting them
+-- leaves the check unchanged, since a missing or rejected certificate leaves the resultant to the
+-- Laplace determinant. Resultants with a linear input are substitutions and carry none.
 #guard match Cert.certify discriminantWitness.formula { operator := .mcCallum } with
-  | .ok (_, S, c) => 0 < chainCount c && Cert.checkQE S c &&
+  | .ok (_, S, c) => chainCount c == 0 && Cert.checkQE S c
+  | .error _ => false
+#guard match Cert.certify kahanCentre.formula { operator := .mcCallum } with
+  | .ok (r, S, c) => r.operator == .mcCallum && 0 < chainCount c && Cert.checkQE S c &&
       Cert.checkQE S (mapChains (fun _ => {}) c) &&
       Cert.checkQE S (mapChains (fun rc => { rc with args := rc.args.reverse }) c)
   | .error _ => false
@@ -321,21 +324,28 @@ private def coprimeCoeffs : Coverings.KPoly :=
 #guard (Cert.mcProjection 2 [coprimeCoeffs]).isSome
 #guard (Cert.mcProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
 #guard (Cert.lzProjection 2 [[([1, 0, 1], 1), ([1, 0, 0], 1)]]).isNone
--- `primIn` reads chain certificates: export gives one for the coefficient pair of `coprimeCoeffs`
--- in each base variable. Both projections accept with them, without them, and with each
--- variable's certificate supplied for the other's pair, which `check` rejects.
-private def coprimeCerts : Cert.ResCerts := Cert.resCerts 2 [coprimeCoeffs]
-#guard match coprimeCerts.prim with
+-- `primIn` reads chain certificates: export gives none for the linear coefficient pair of
+-- `coprimeCoeffs`, and one for the quadratic pair of `squareCoeffs`,
+-- `(x₀² + x₁²) x₂ + x₀² x₁² + 1`, in each base variable. Both projections accept with them,
+-- without them, and with each variable's certificate supplied for the other's pair, which `check`
+-- rejects.
+#guard match (Cert.resCerts 2 [coprimeCoeffs]).prim with
+  | [[[none], [none]]] => true
+  | _ => false
+private def squareCoeffs : Coverings.KPoly :=
+  [([2, 2, 0], 1), ([2, 0, 1], 1), ([0, 2, 1], 1), ([0, 0, 0], 1)]
+private def squareCerts : Cert.ResCerts := Cert.resCerts 2 [squareCoeffs]
+#guard match squareCerts.prim with
   | [[[some _], [some _]]] => true
   | _ => false
-#guard (Cert.mcProjection 2 [coprimeCoeffs]).isSome
-#guard Cert.mcProjection 2 [coprimeCoeffs] coprimeCerts == Cert.mcProjection 2 [coprimeCoeffs]
-#guard Cert.lzProjection 2 [coprimeCoeffs] coprimeCerts == Cert.lzProjection 2 [coprimeCoeffs]
-#guard Cert.mcProjection 2 [coprimeCoeffs] { coprimeCerts with prim := [[[none], [none]]] } ==
-  Cert.mcProjection 2 [coprimeCoeffs]
-#guard Cert.mcProjection 2 [coprimeCoeffs]
-    { coprimeCerts with prim := coprimeCerts.prim.map (·.reverse) } ==
-  Cert.mcProjection 2 [coprimeCoeffs]
+#guard (Cert.mcProjection 2 [squareCoeffs]).isSome
+#guard Cert.mcProjection 2 [squareCoeffs] squareCerts == Cert.mcProjection 2 [squareCoeffs]
+#guard Cert.lzProjection 2 [squareCoeffs] squareCerts == Cert.lzProjection 2 [squareCoeffs]
+#guard Cert.mcProjection 2 [squareCoeffs] { squareCerts with prim := [[[none], [none]]] } ==
+  Cert.mcProjection 2 [squareCoeffs]
+#guard Cert.mcProjection 2 [squareCoeffs]
+    { squareCerts with prim := squareCerts.prim.map (·.reverse) } ==
+  Cert.mcProjection 2 [squareCoeffs]
 
 /-- The certificate of a Lazard run, exported under the certificate options. -/
 private def lzCert {n : Nat} (φ : Prenex n) : Option (QF n × Cert.Statement × Cert.QECert) := do

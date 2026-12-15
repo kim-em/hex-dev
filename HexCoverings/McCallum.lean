@@ -25,9 +25,10 @@ abbrev KPoly := Hex.Coverings.KPoly
 
 /-- Subresultant-chain certificates (`Hex.Coverings.Chain.Cert`) for the resultants of a McCallum
 or Lazard projection: `args[i]` for the `i`-th resultant argument (`mcArgs`), and `prim[m][j][i]`
-for the `i`-th pair (`pairs`) of member `m`'s coefficients read in `x_j` (`primIn`). A missing or
-rejected certificate leaves that resultant to the Laplace determinant
-(`Hex.Coverings.Chain.resultant`), so the certificates never change what is checked. -/
+for the `i`-th pair (`pairs`) of member `m`'s coefficients read in `x_j` (`primIn`). A resultant
+with a linear input is a substitution and needs none; a missing or rejected certificate leaves
+any other to the Laplace determinant (`Hex.Coverings.Chain.resultant`), so the certificates never
+change what is checked. -/
 structure ResCerts where
   args : List (Option Hex.Coverings.Chain.Witness) := []
   prim : List (List (List (Option Hex.Coverings.Chain.Witness))) := []
