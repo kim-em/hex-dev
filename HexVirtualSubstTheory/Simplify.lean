@@ -264,9 +264,6 @@ theorem sem_congr (conj : Bool) {P Q : α → Prop} (xs : List α) (h : ∀ x �
   · simp only [Sem, ↓reduceIte]
     exact ⟨fun hp x hx => (h x hx).mp (hp x hx), fun hq x hx => (h x hx).mpr (hq x hx)⟩
 
-theorem op_comm_left (conj : Bool) (a b c : Prop) : Op conj a (Op conj b c) ↔ Op conj b (Op conj a c) := by
-  cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
-
 theorem op_congr (conj : Bool) {a a' b b' : Prop} (ha : a ↔ a') (hb : b ↔ b') :
     Op conj a b ↔ Op conj a' b' := by
   rw [ha, hb]
@@ -368,46 +365,113 @@ theorem valid_parts {n : Nat} (conj : Bool) :
 
 /-! # Combining a chain -/
 
-/-- The literal table's value. -/
-def LitSem (l : List ℝ) (conj : Bool) (lits : List (ListPoly × SignSet)) : Prop :=
-  Sem conj (fun e => e.2.Holds (ev l e.1)) lits
+theorem eq_of_cmpExps : ∀ {a b : List Nat}, ListPoly.cmpExps a b = .eq → a = b
+  | [], [], _ => rfl
+  | [], _ :: _, h | _ :: _, [], h => by simp [ListPoly.cmpExps] at h
+  | x :: xs, y :: ys, h => by
+    unfold ListPoly.cmpExps at h
+    split at h
+    · rename_i hc
+      rw [compare_eq_iff_eq] at hc
+      rw [hc, eq_of_cmpExps h]
+    · exact absurd h ‹_›
 
-theorem litSem_addLit (l : List ℝ) (conj : Bool) (p : ListPoly) (s : SignSet) :
-    ∀ lits : List (ListPoly × SignSet),
-      LitSem l conj (addLit conj p s lits) ↔ Op conj (s.Holds (ev l p)) (LitSem l conj lits)
-  | [] => by cases conj <;> simp [addLit, LitSem, Op]
-  | (q, t) :: rest => by
-    unfold addLit
+theorem eq_of_cmp : ∀ {p q : ListPoly}, ListPoly.cmp p q = .eq → p = q
+  | [], [], _ => rfl
+  | [], _ :: _, h | _ :: _, [], h => by simp [ListPoly.cmp] at h
+  | s :: ss, t :: ts, h => by
+    unfold ListPoly.cmp at h
+    split at h
+    · rename_i he
+      split at h
+      · rename_i hc
+        rw [compare_eq_iff_eq] at hc
+        rw [Prod.ext (eq_of_cmpExps he) hc, eq_of_cmp h]
+      · exact absurd h ‹_›
+    · exact absurd h ‹_›
+
+/-- The value of a list of literal-table entries. -/
+def LitSem (l : List ℝ) (conj : Bool) (es : List (Nat × ListPoly × SignSet)) : Prop :=
+  Sem conj (fun e => e.2.2.Holds (ev l e.2.1)) es
+
+/-- The table's value. -/
+def Lits.sem (l : List ℝ) (conj : Bool) : Lits → Prop
+  | .leaf => if conj then True else False
+  | .node a _ p s b => Op conj (a.sem l conj) (Op conj (s.Holds (ev l p)) (b.sem l conj))
+
+theorem litSem_toList (l : List ℝ) (conj : Bool) :
+    ∀ (t : Lits) (acc : List (Nat × ListPoly × SignSet)),
+      LitSem l conj (t.toList acc) ↔ Op conj (t.sem l conj) (LitSem l conj acc)
+  | .leaf, acc => by cases conj <;> simp [Lits.toList, Lits.sem, Op]
+  | .node a i p s b, acc => by
+    simp only [Lits.toList, Lits.sem]
+    rw [litSem_toList l conj a, LitSem, sem_cons, ← LitSem, litSem_toList l conj b]
+    cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
+
+theorem Lits.sem_add (l : List ℝ) (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) :
+    ∀ t : Lits, (t.add conj i p s).sem l conj ↔ Op conj (s.Holds (ev l p)) (t.sem l conj)
+  | .leaf => by cases conj <;> simp [Lits.add, Lits.sem, Op]
+  | .node a j q t b => by
+    unfold Lits.add
     split
+    · simp only [Lits.sem]
+      rw [sem_add l conj i p s a]
+      cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
+    · simp only [Lits.sem]
+      rw [sem_add l conj i p s b]
+      cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
     · rename_i h
-      rw [beq_iff_eq] at h
+      have h := eq_of_cmp h
       subst h
+      simp only [Lits.sem]
       cases conj <;>
-        simp only [LitSem, sem_cons, Op, SignSet.holds_inter, SignSet.holds_union,
-          Bool.false_eq_true, ↓reduceIte] <;> tauto
-    · have ih := litSem_addLit l conj p s rest
-      simp only [LitSem, sem_cons] at ih ⊢
-      rw [ih, op_comm_left]
+        simp only [Op, SignSet.holds_inter, SignSet.holds_union, Bool.false_eq_true,
+          ↓reduceIte] <;> tauto
 
-theorem lengths_addLit {n : Nat} (conj : Bool) {p : ListPoly} (hp : ∀ t ∈ p, t.1.length = n)
-    (s : SignSet) : ∀ {lits : List (ListPoly × SignSet)},
-      (∀ e ∈ lits, ∀ t ∈ e.1, t.1.length = n) →
-        ∀ e ∈ addLit conj p s lits, ∀ t ∈ e.1, t.1.length = n
-  | [], _ => by
-    intro e he
-    rcases List.mem_singleton.mp he with rfl
-    exact hp
-  | (q, t) :: rest, h => by
-    unfold addLit
+theorem perm_insertAt (e : Nat × ListPoly × SignSet) :
+    ∀ es : List (Nat × ListPoly × SignSet), (insertAt e es).Perm (e :: es)
+  | [] => .refl _
+  | f :: fs => by
+    unfold insertAt
     split
-    · intro e he
-      rcases List.mem_cons.mp he with rfl | he
-      · exact h (q, t) (List.mem_cons_self ..)
-      · exact h e (List.mem_cons_of_mem _ he)
-    · intro e he
-      rcases List.mem_cons.mp he with rfl | he
-      · exact h (q, t) (List.mem_cons_self ..)
-      · exact lengths_addLit conj hp s (fun e' he' => h e' (List.mem_cons_of_mem _ he')) e he
+    · exact .refl _
+    · exact ((perm_insertAt e fs).cons f).trans (.swap e f fs)
+
+theorem perm_byPosition :
+    ∀ es : List (Nat × ListPoly × SignSet), (byPosition es).Perm es
+  | [] => .refl _
+  | e :: es => (perm_insertAt e _).trans ((perm_byPosition es).cons e)
+
+theorem sem_perm (conj : Bool) (P : α → Prop) {xs ys : List α} (h : xs.Perm ys) :
+    Sem conj P xs ↔ Sem conj P ys := by
+  cases conj <;> simp only [Sem, Bool.false_eq_true, ↓reduceIte, h.mem_iff]
+
+/-- Every polynomial of the table satisfies `P`. -/
+def Lits.All (P : ListPoly → Prop) : Lits → Prop
+  | .leaf => True
+  | .node a _ p _ b => a.All P ∧ P p ∧ b.All P
+
+theorem Lits.all_add {P : ListPoly → Prop} (conj : Bool) (i : Nat) {p : ListPoly} (hp : P p)
+    (s : SignSet) : ∀ {t : Lits}, t.All P → (t.add conj i p s).All P
+  | .leaf, _ => ⟨trivial, hp, trivial⟩
+  | .node a j q t b, ⟨ha, hq, hb⟩ => by
+    unfold Lits.add
+    split
+    · exact ⟨all_add conj i hp s ha, hq, hb⟩
+    · exact ⟨ha, hq, all_add conj i hp s hb⟩
+    · exact ⟨ha, hq, hb⟩
+
+theorem Lits.all_toList {P : ListPoly → Prop} :
+    ∀ {t : Lits} {acc : List (Nat × ListPoly × SignSet)}, t.All P → (∀ e ∈ acc, P e.2.1) →
+      ∀ e ∈ t.toList acc, P e.2.1
+  | .leaf, _, _, h => h
+  | .node a i p s b, _, ⟨ha, hp, hb⟩, h => by
+    simp only [Lits.toList]
+    refine all_toList ha ?_
+    intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · exact hp
+    · exact all_toList hb h e he
 
 theorem sem_insert (l : List ℝ) (conj : Bool) (φ : Formula) (others : List Formula) :
     Sem conj (holds l) (if others.any (· == φ) then others else φ :: others) ↔
@@ -435,36 +499,36 @@ theorem valid_insert {n : Nat} {φ : Formula} (hφ : φ.Valid n) {others : List 
     · exact ho c h
 
 theorem sem_collect (l : List ℝ) (conj : Bool) :
-    ∀ (cs : List Formula) (lits : List (ListPoly × SignSet)) (others : List Formula),
-      Op conj (LitSem l conj (collect conj cs lits others).1)
-          (Sem conj (holds l) (collect conj cs lits others).2) ↔
-        Op conj (Sem conj (holds l) cs) (Op conj (LitSem l conj lits) (Sem conj (holds l) others))
-  | [], lits, others => by
+    ∀ (i : Nat) (cs : List Formula) (lits : Lits) (others : List Formula),
+      Op conj ((collect conj i cs lits others).1.sem l conj)
+          (Sem conj (holds l) (collect conj i cs lits others).2) ↔
+        Op conj (Sem conj (holds l) cs) (Op conj (lits.sem l conj) (Sem conj (holds l) others))
+  | _, [], lits, others => by
     cases conj <;> simp only [collect, Op, sem_nil, Bool.false_eq_true, ↓reduceIte] <;> tauto
-  | .atom p c :: cs, lits, others => by
+  | i, .atom p c :: cs, lits, others => by
     simp only [collect]
-    rw [sem_collect l conj cs, litSem_addLit, sem_cons, holds, ← SignSet.holds_ofCmp]
+    rw [sem_collect l conj (i + 1) cs, Lits.sem_add, sem_cons, holds, ← SignSet.holds_ofCmp]
     cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
-  | .tt :: cs, lits, others | .ff :: cs, lits, others | .not _ :: cs, lits, others
-  | .and _ _ :: cs, lits, others | .or _ _ :: cs, lits, others => by
+  | i, .tt :: cs, lits, others | i, .ff :: cs, lits, others | i, .not _ :: cs, lits, others
+  | i, .and _ _ :: cs, lits, others | i, .or _ _ :: cs, lits, others => by
     simp only [collect]
-    rw [sem_collect l conj cs, sem_cons, sem_insert]
+    rw [sem_collect l conj (i + 1) cs, sem_cons, sem_insert]
     cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
 
 theorem valid_collect {n : Nat} (conj : Bool) :
-    ∀ {cs : List Formula} {lits : List (ListPoly × SignSet)} {others : List Formula},
-      (∀ c ∈ cs, c.Valid n) → (∀ e ∈ lits, ∀ t ∈ e.1, t.1.length = n) →
+    ∀ {i : Nat} {cs : List Formula} {lits : Lits} {others : List Formula},
+      (∀ c ∈ cs, c.Valid n) → lits.All (fun p => ∀ t ∈ p, t.1.length = n) →
         (∀ c ∈ others, c.Valid n) →
-          (∀ e ∈ (collect conj cs lits others).1, ∀ t ∈ e.1, t.1.length = n) ∧
-            ∀ c ∈ (collect conj cs lits others).2, c.Valid n
-  | [], _, _, _, hl, ho => ⟨hl, ho⟩
-  | .atom p c :: cs, lits, others, hc, hl, ho => by
+          (collect conj i cs lits others).1.All (fun p => ∀ t ∈ p, t.1.length = n) ∧
+            ∀ c ∈ (collect conj i cs lits others).2, c.Valid n
+  | _, [], _, _, _, hl, ho => ⟨hl, ho⟩
+  | i, .atom p c :: cs, lits, others, hc, hl, ho => by
     simp only [collect]
     exact valid_collect conj (fun c' h => hc c' (List.mem_cons_of_mem _ h))
-      (lengths_addLit conj (hc _ (List.mem_cons_self ..)) _ hl) ho
-  | .tt :: cs, lits, others, hc, hl, ho | .ff :: cs, lits, others, hc, hl, ho
-  | .not _ :: cs, lits, others, hc, hl, ho | .and _ _ :: cs, lits, others, hc, hl, ho
-  | .or _ _ :: cs, lits, others, hc, hl, ho => by
+      (Lits.all_add conj i (hc _ (List.mem_cons_self ..)) _ hl) ho
+  | i, .tt :: cs, lits, others, hc, hl, ho | i, .ff :: cs, lits, others, hc, hl, ho
+  | i, .not _ :: cs, lits, others, hc, hl, ho | i, .and _ _ :: cs, lits, others, hc, hl, ho
+  | i, .or _ _ :: cs, lits, others, hc, hl, ho => by
     simp only [collect]
     exact valid_collect conj (fun c' h => hc c' (List.mem_cons_of_mem _ h)) hl
       (valid_insert (hc _ (List.mem_cons_self ..)) ho)
@@ -497,24 +561,31 @@ theorem holds_combine (l : List ℝ) (conj : Bool) (cs : List Formula) :
   unfold combine
   dsimp only
   rw [holds_join, sem_append, sem_map, sem_reverse]
-  have hs := sem_collect l conj cs [] []
-  have hlit : Sem conj (holds l ∘ fun e : ListPoly × SignSet => e.2.atom e.1)
-      (collect conj cs [] []).1 ↔ LitSem l conj (collect conj cs [] []).1 := by
-    unfold LitSem
-    exact sem_congr conj _ fun e _ => SignSet.holds_atom l e.2 e.1
+  have hs := sem_collect l conj 0 cs .leaf []
+  have hlit : Sem conj (holds l ∘ fun e : Nat × ListPoly × SignSet => e.2.2.atom e.2.1)
+      (byPosition ((collect conj 0 cs .leaf []).1.toList [])) ↔
+        (collect conj 0 cs .leaf []).1.sem l conj := by
+    rw [sem_perm conj _ (perm_byPosition _),
+      sem_congr conj _ fun e _ => SignSet.holds_atom l e.2.2 e.2.1]
+    have := litSem_toList l conj (collect conj 0 cs .leaf []).1 []
+    unfold LitSem at this
+    rw [this]
+    cases conj <;> simp [Op, Sem]
   rw [hlit, hs]
-  cases conj <;> simp [Op, LitSem]
+  cases conj <;> simp [Op, Lits.sem]
 
 theorem valid_combine {n : Nat} (conj : Bool) {cs : List Formula} (h : ∀ c ∈ cs, c.Valid n) :
     (combine conj cs).Valid n := by
   unfold combine
   dsimp only
-  obtain ⟨hl, ho⟩ := valid_collect conj (lits := []) (others := []) h (by simp) (by simp)
+  obtain ⟨hl, ho⟩ := valid_collect conj (i := 0) (lits := .leaf) (others := []) h trivial
+    (by simp)
   apply valid_join
   intro f hf
   rcases List.mem_append.mp hf with hf | hf
   · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hf
-    exact SignSet.valid_atom _ (hl e he)
+    exact SignSet.valid_atom _
+      (Lits.all_toList hl (by simp) e ((perm_byPosition _).mem_iff.mp he))
   · exact ho f (List.mem_reverse.mp hf)
 
 /-! # The simplifier -/

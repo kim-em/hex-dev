@@ -128,24 +128,51 @@ def parts (conj : Bool) : Formula → List Formula → List Formula
   | .or p q, acc => if !conj then parts conj p (parts conj q acc) else .or p q :: acc
   | φ, acc => φ :: acc
 
-/-- Add the condition `s` on `p` to the literal table, combining with an
-existing entry for `p`. -/
-def addLit (conj : Bool) (p : ListPoly) (s : SignSet) :
-    List (ListPoly × SignSet) → List (ListPoly × SignSet)
-  | [] => [(p, s)]
-  | (q, t) :: rest =>
-    if q == p then (q, if conj then t.inter s else t.union s) :: rest
-    else (q, t) :: addLit conj p s rest
+/-- The literal table of a chain: a binary tree of entries, each a polynomial
+with its combined sign condition and the position of its first occurrence.
+Built from `.leaf` by `Lits.add`, it is a search tree ordered by
+`ListPoly.cmp`. -/
+inductive Lits where
+  | leaf
+  | node (l : Lits) (i : Nat) (p : ListPoly) (s : SignSet) (r : Lits)
+
+/-- Add the condition `s` on `p`, first seen at position `i`, combining with an
+existing entry for `p`. A lookup compares `p` with the entries along one path,
+so its cost is the height of the tree; the tree is not rebalanced, and in the
+worst case (polynomials added in sorted order) that height is the number of
+entries, as for the association list it replaces. -/
+def Lits.add (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) : Lits → Lits
+  | .leaf => .node .leaf i p s .leaf
+  | .node l j q t r =>
+    match ListPoly.cmp p q with
+    | .lt => .node (l.add conj i p s) j q t r
+    | .gt => .node l j q t (r.add conj i p s)
+    | .eq => .node l j q (if conj then t.inter s else t.union s) r
+
+/-- The entries, prepended to `acc`. -/
+def Lits.toList : Lits → List (Nat × ListPoly × SignSet) → List (Nat × ListPoly × SignSet)
+  | .leaf, acc => acc
+  | .node l i p s r, acc => l.toList ((i, p, s) :: r.toList acc)
+
+/-- Insert an entry before the first of no smaller position. -/
+def insertAt (e : Nat × ListPoly × SignSet) :
+    List (Nat × ListPoly × SignSet) → List (Nat × ListPoly × SignSet)
+  | [] => [e]
+  | f :: fs => if e.1 ≤ f.1 then e :: f :: fs else f :: insertAt e fs
+
+/-- The entries in order of first occurrence. -/
+def byPosition : List (Nat × ListPoly × SignSet) → List (Nat × ListPoly × SignSet)
+  | [] => []
+  | e :: es => insertAt e (byPosition es)
 
 /-- Sort simplified children into the literal table and the other children,
-dropping repeated ones. -/
-def collect (conj : Bool) :
-    List Formula → List (ListPoly × SignSet) → List Formula →
-      List (ListPoly × SignSet) × List Formula
-  | [], lits, others => (lits, others)
-  | .atom p c :: cs, lits, others => collect conj cs (addLit conj p (SignSet.ofCmp c) lits) others
-  | φ :: cs, lits, others =>
-    collect conj cs lits (if others.any (· == φ) then others else φ :: others)
+dropping repeated ones. `i` is the position of the next child. -/
+def collect (conj : Bool) : Nat → List Formula → Lits → List Formula → Lits × List Formula
+  | _, [], lits, others => (lits, others)
+  | i, .atom p c :: cs, lits, others =>
+    collect conj (i + 1) cs (lits.add conj i p (SignSet.ofCmp c)) others
+  | i, φ :: cs, lits, others =>
+    collect conj (i + 1) cs lits (if others.any (· == φ) then others else φ :: others)
 
 /-- Conjunction or disjunction of a list, with constant folding. -/
 def join (conj : Bool) : List Formula → Formula
@@ -155,8 +182,8 @@ def join (conj : Bool) : List Formula → Formula
 
 /-- Combine the simplified children of one chain. -/
 def combine (conj : Bool) (cs : List Formula) : Formula :=
-  let (lits, others) := collect conj cs [] []
-  join conj (lits.map (fun e => e.2.atom e.1) ++ others.reverse)
+  let (lits, others) := collect conj 0 cs .leaf []
+  join conj ((byPosition (lits.toList [])).map (fun e => e.2.2.atom e.2.1) ++ others.reverse)
 
 /-- Simplify `φ` (`pos = true`) or its negation (`pos = false`). -/
 def go : Nat → Bool → Formula → Formula
