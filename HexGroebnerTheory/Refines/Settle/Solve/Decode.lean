@@ -90,9 +90,6 @@ private theorem decode_stable (context : Context) (f : Flags) (columns : Array N
   refine Stable.bind (Q := fun _ s => P s) (Stable.spend _ fun s h => hP s _ rfl rfl h) fun _ => ?_
   refine Stable.bind (Q := fun _ s => P s) (Stable.allocate _ fun s h => hP s _ rfl rfl h) fun _ => ?_
   dsimp only
-  refine Stable.bind (Q := fun _ s => P s) (Stable.forIn_range (I := fun _ _ s => P s)
-    (Q := fun _ s => P s) (Nat.zero_le _) (fun _ _ _ _ => Stable.pure _ fun _ h => h)
-    fun _ _ h => h) fun _ => ?_
   refine Stable.ite (fun _ => Stable.bind (Q := fun _ s => P s) (Stable.pure _ fun _ h => h)
     fun _ => Stable.pure _ fun _ h => h) fun _ => ?_
   exact Stable.bind (Q := fun _ s => P s) (inverse_stable _ _ _ hP) fun _ =>
