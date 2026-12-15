@@ -1046,8 +1046,10 @@ records.
 ### 6. Reconstruction and the modulus schedule
 
 The starting exponent `l` is chosen so that `p^l` exceeds twice a
-*heuristic* estimate of the shifted factors' coefficients: the one-norm
-of `shift i a s` times a small factor, not `coeffBound inp`. On a
+*heuristic* estimate of the shifted factors' coefficients: an upper
+bound on the one-norm of `shift i a s`, the sum over the terms
+`c · ∏ x_j^{e_j}` of `s` of `|c| · ∏ (1 + |a_j|)^{e_j}`, which needs no
+shift, times a small factor, not `coeffBound inp`. On a
 `.reconstruct` failure `liftWith` doubles the exponent and re-derives
 the witness, up to `cfg.doublings` times, which is hex-mv-hensel's own
 escalation and needs nothing from this library except the budget.

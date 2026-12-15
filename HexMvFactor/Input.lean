@@ -18,8 +18,8 @@ Construction of validated multivariate-Hensel inputs.
 Prime divisibility is rejected before the polynomial witness computation.
 `witnessOf?` supplies V6, and the completed value is replayed through
 `MvHensel.valid` before it leaves this module.  The starting exponent is a
-cheap shifted-coefficient heuristic; successful lifting remains certified by
-the exact Hensel checker and never trusts this estimate.
+cheap shifted-coefficient heuristic; a successful lift is still checked
+exactly and never trusts this estimate.
 -/
 
 namespace Hex.MvFactor
@@ -47,14 +47,22 @@ inductive InputSearchReject where
   | primesExhausted
   deriving Repr, BEq, DecidableEq
 
-/-- Sum of absolute coefficients, used only as a starting-size heuristic. -/
-def coeffOneNorm (p : MvPoly (n + 1) Int cmp) : Nat :=
-  p.termsList.foldl (fun total term => total + term.2.natAbs) 0
+/-- An upper bound on the one-norm of `shift i point target`, in one pass
+over the terms: `x_j ↦ x_j + a_j` sends a term `c · ∏ x_j ^ e_j` to a
+polynomial of one-norm `|c| · ∏ (1 + |a_j|) ^ e_j`. Used only as a
+starting-size heuristic. -/
+def shiftedNormBound (i : Fin (n + 1)) (point : Fin n → Int)
+    (target : MvPoly (n + 1) Int cmp) : Nat :=
+  let bases := (List.finRange n).map fun j => (MvHensel.remainingVar i j, 1 + (point j).natAbs)
+  target.termsList.foldl
+    (fun total term =>
+      total + bases.foldl (fun acc entry => acc * entry.2 ^ term.1[entry.1]) term.2.natAbs)
+    0
 
-/-- Twice the shifted one-norm, floored at one. -/
+/-- Twice the shifted one-norm bound, floored at one. -/
 def shiftedEstimate (i : Fin (n + 1)) (point : Fin n → Int)
     (target : MvPoly (n + 1) Int cmp) : Nat :=
-  max 1 (2 * coeffOneNorm (MvHensel.shift i point target))
+  max 1 (2 * shiftedNormBound i point target)
 
 /-- The least positive `k` with `p ^ k` above twice the heuristic estimate,
 for a prime `p ≥ 2`. The search runs at most `log₂ (2 · estimate) + 1`
