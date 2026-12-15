@@ -133,6 +133,23 @@ private meta def literal (q : Rat) : MetaM Expr := do
   mkAppM ``HDiv.hDiv #[numerator, ← natural q.den]
 
 /-- The rational value of a closed algebraic source, when its minimal polynomial
+is linear, without a proof: a decision aid that never enters a proof. The
+value is computed by the compiled field arithmetic, unchecked against the
+source, so a wrong value can only misdirect a search. An irrational value, or
+any ordinary failure, gives `none`; interruption and resource exhaustion remain
+terminal. -/
+meta def value? (source : Expr) : MetaM (Option Rat) := do
+  let saved ← saveState
+  try
+    let q := (← withNewMCtxDepth (value source)).toRat?
+    saved.restore
+    return q
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    saved.restore
+    return none
+
+/-- The rational value of a closed algebraic source, when its minimal polynomial
 is linear, with a proof of `source = q` for the literal `q`. Transactional like
 `enclose`: successful proof auxiliaries survive, caller metavariables do not
 change, and every failure restores the complete state. An irrational value, or

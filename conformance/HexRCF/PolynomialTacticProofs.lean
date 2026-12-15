@@ -65,3 +65,33 @@ run_meta withoutExporting do
   unless bodies.size == laws.size + 2 * roots.size && traces == bodies.size do
     throwError "expected one law and two tactic body checks per audited theorem, all with nonempty traces"
   logInfo m!"FRESH_POLYNOMIAL_TACTIC: bodies={bodies.size}; traces={traces}; dependencies={dependencies.size}; automatic pi-root, repeated-root, Ioc, universal and linear-atom goals; no producer, source field law or nonstandard axiom"
+
+/-- A tangent beside a linear atom. -/
+def tangentLinear : Prop :=
+  ∃ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 ≤ 0 ∧ 1 < x
+
+/-- A repeated root shown only by the provider of `unit`: `(x ^ 2 - 1) ^ 2` at
+its singleton bounds. -/
+def unitRepeated : Prop := ∀ x : ℝ, x ^ 4 - 2 * x ^ 2 + Hex.RCF.PolynomialTactic.unit ≥ 0
+
+-- A failed cell construction ends its pass exactly when the radical of the
+-- non-linear atoms has a repeated root that an algebraic coefficient shows;
+-- unresolved nonzero signs and provider-only zeros keep refining.
+run_meta do
+  let target (name : Name) : MetaM Expr := do
+    match ← getConstInfo name with
+    | .thmInfo info => pure info.type
+    | .defnInfo info => pure info.value
+    | _ => throwError "expected a target: {name}"
+  let cases : Array (Name × Rat × Bool) := #[
+    (``Hex.RCF.PolynomialTactic.squareBelow, 1 / 16, true),
+    (``Hex.RCF.PolynomialTactic.quarticProduct, 1 / 16, true),
+    (``tangentLinear, 1 / 16, true),
+    (``Hex.RCF.PolynomialTactic.nearTangent, 1 / 16, false),
+    (``Hex.RCF.PolynomialTactic.unitQuartic, 1 / 16, false),
+    (``unitRepeated, 1 / 16, false),
+    (``unitRepeated, 1 / 2 ^ 16, false)]
+  for (name, request, expected) in cases do
+    let prepared ← Finite.prepare (← target name) request
+    unless (← Finite.repeated prepared) == expected do
+      throwError "unexpected repeated-root stop for {name} at {request}"

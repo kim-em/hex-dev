@@ -305,6 +305,43 @@ private def coefficients (memo : Memo) (p : Poly) (atoms : Atoms) (require : Boo
   let second ← ringEq literalExpr finalExpr
   return some (collectedExpr, finalExpr, ← mkEqTrans first second)
 
+/-- Whether every polynomial of `values` over the closed real `coordinates`, each
+given by its terms `c · ∏ xᵢ ^ eᵢ` as exponent lists and rational `c`, is exactly
+zero. Each polynomial is collected over the atoms of the coordinates and grouped
+as in `coefficients`; it is zero when every group is formally zero or a closed
+algebraic coefficient whose exact rational value is zero. At least one such
+algebraic coefficient is required, so a zero that holds only through registered
+providers is never reported. No proof is built. -/
+def zero? (entries : Array (Name × Expr)) (coordinates : Array Expr)
+    (values : Array (List (List Nat × Rat))) : MetaM Bool := do
+  let some (coordinates, atoms) ← (coordinates.mapM (collect entries none) |>.run {}).run
+    | return false
+  let mut algebraic := false
+  for value in values do
+    let mut p : Poly := {}
+    for (exponents, c) in value do
+      let mut term := Poly.const c
+      for (e, i) in exponents.zipIdx do
+        let some x := coordinates[i]? | return false
+        for _ in [:e] do
+          if term.size * x.size > maxTerms then return false
+          term := term.mul x
+          unless term.small do return false
+      p := p.add term
+      unless p.small do return false
+    let mut groups : Std.HashMap Monomial Poly := {}
+    for (m, q) in p.toList do
+      let (leaf, rest) := m.partition fun (i, _) => atoms.algebraic[i]!
+      groups := groups.insert rest ((groups.getD rest {}).addTerm leaf q)
+    for (_, coefficient) in groups.toList do
+      if coefficient.isEmpty then continue
+      -- A nonzero rational coefficient of a non-algebraic monomial.
+      if coefficient.toList.all fun (m, _) => m.isEmpty then return false
+      unless (← AlgebraicBounds.value? (← coefficient.toExpr atoms.exprs)) == some 0 do
+        return false
+      algebraic := true
+  return algebraic
+
 /-- Rewrite one difference `d` into its collected normal form `Σ cᵢ · mᵢ`, where
 `mᵢ` ranges over monomials in the variable and opaque atoms and `cᵢ` is a closed
 algebraic coefficient, with the rational coefficients reduced (`coefficients`).

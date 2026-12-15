@@ -85,6 +85,25 @@ theorem lateSquare : ∀ x : ℝ, x ^ 2 + late > 0 := by rcf
 -- An unresolved divisor guard is retried at the next request.
 theorem lateInverse : ∀ x : ℝ, x ^ 2 + 1 / late > 0 := by rcf
 
+/-- `1` under another name, with a provider that returns the exact singleton
+from the third request, `2⁻¹⁶`. -/
+@[irreducible] noncomputable def unit : ℝ := 1
+
+@[expose] def unitBounds (δ : Rat) : Bounds :=
+  if δ < 1 / 2 ^ 8 then .singleton 1 else ⟨0, 2, by decide⟩
+
+@[rcf_constant] def unitRegistration : Registration unit where
+  version := 1
+  approximation := unitBounds
+  containment δ _ := by
+    unfold unitBounds
+    split <;> norm_num [Contains, Bounds.singleton, unit]
+
+-- The cells' remainder chain has an element unresolved at the first requests
+-- that no algebraic coefficient shows to be zero, so refinement continues to
+-- the singleton bounds.
+theorem unitQuartic : ∃ x : ℝ, x ^ 4 - 2 * x ^ 2 + unit < 1 / 100 := by rcf
+
 -- `2 ^ (1 / 3)` and `3 ^ (1 / 3)` are each enclosed once per goal, outside
 -- every attempt's transaction. These proofs use those enclosures after the
 -- failed requests before `2⁻¹⁶` are restored, and after the original target is
@@ -182,6 +201,14 @@ theorem relationVacuous : ∀ _ : ℝ,
 -- `x² - 2√2πx + 2π² = (x - √2π)²` the residue `(2 - (√2)²)π²` is zero.
 theorem squareTangent : ∀ x : ℝ,
     x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 ≥ 0 := by rcf
+-- Before that rewrite, the original cells fail at every request: the
+-- remainder chain of `x² - 2√2πx + 2π²` and its derivative ends in a constant
+-- with the exactly zero coefficient `8 - 4(√2)²`, a repeated root that no
+-- certificate can avoid, so each pass stops after its first request. The
+-- atom `x² - 2√2πx + 2π² - 1/100` of `nearTangent` has simple roots, so its
+-- passes are not stopped.
+theorem nearTangent : ∃ x : ℝ,
+    x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 < 1 / 100 := by rcf
 theorem squareMirror : ∀ x : ℝ,
     -x ^ 2 + 2 * Real.sqrt 2 * Real.pi * x - 2 * Real.pi ^ 2 ≤ 0 := by rcf
 theorem squareStrict : ∀ x : ℝ,
@@ -351,6 +378,7 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms interval
 #print axioms mixed
 #print axioms lateSquare
+#print axioms unitQuartic
 #print axioms lateInverse
 #print axioms tangent
 #print axioms shared
@@ -379,6 +407,7 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms relationHalf
 #print axioms relationVacuous
 #print axioms squareTangent
+#print axioms nearTangent
 #print axioms squareMirror
 #print axioms squareStrict
 #print axioms squareScaled
