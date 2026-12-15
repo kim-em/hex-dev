@@ -37,6 +37,21 @@ namespace Extension
 
 variable (A : Adapter) (order : TermOrder) (limits : Limits) (L : Layout)
 
+/-- A packed monomial as a hash key. The default `Nat` hash is the low word,
+whose bucket bits combine only a few exponent fields, so the monomials of a
+matrix crowd into few buckets; this hash is the SplitMix64 finalizer, which
+mixes every bit of the word. -/
+structure Key where
+  key : Nat
+  deriving BEq
+
+instance : Hashable Key where
+  hash k :=
+    let h := UInt64.ofNat k.key
+    let h := (h ^^^ (h >>> 30)) * 0xBF58476D1CE4E5B9
+    let h := (h ^^^ (h >>> 27)) * 0x94D049BB133111EB
+    h ^^^ (h >>> 31)
+
 /-- A Macaulay matrix: decreasing column monomials and rows `x^e * sources[s]`
 as `(e, s)`, reducers with distinct leading columns and targets. -/
 structure Symbolic where
@@ -53,7 +68,7 @@ reducer `x^(m - h) g` of the first such head. -/
 def prepare (sources : Array Tracked) (basis : Nat) (heads : Array Nat)
     (rows : Array (Nat × Nat)) : M Symbolic := do
   let mut distinct : Std.HashSet (Nat × Nat) := {}
-  let mut pivots : Std.HashSet Nat := {}
+  let mut pivots : Std.HashSet Key := {}
   let mut reducers : Array (Nat × Nat) := #[]
   let mut targets : Array (Nat × Nat) := #[]
   for (e, s) in rows do
@@ -63,13 +78,13 @@ def prepare (sources : Array Tracked) (basis : Nat) (heads : Array Nat)
     distinct := distinct.insert (e, s)
     let lead := e + f.lead
     if lead &&& L.guard != 0 then throw .width
-    if s < basis && !pivots.contains lead then
+    if s < basis && !pivots.contains ⟨lead⟩ then
       reducers := reducers.push (e, s)
-      pivots := pivots.insert lead
+      pivots := pivots.insert ⟨lead⟩
     else targets := targets.push (e, s)
   -- Scan every row once, targets first, then reducers including those the
   -- scan adds.
-  let mut seen : Std.HashSet Nat := {}
+  let mut seen : Std.HashSet Key := {}
   let mut monomials : Array Nat := #[]
   let mut queue := targets ++ reducers
   let mut next := 0
@@ -85,23 +100,23 @@ def prepare (sources : Array Tracked) (basis : Nat) (heads : Array Nat)
       let m := e + k
       -- A monomial outside the layout is reported before it is used.
       if m &&& L.guard != 0 then throw .width
-      if seen.contains m then continue
-      seen := seen.insert m
+      if seen.contains ⟨m⟩ then continue
+      seen := seen.insert ⟨m⟩
       monomials := monomials.push m
-      if pivots.contains m then continue
+      if pivots.contains ⟨m⟩ then continue
       spend limits (heads.size + 1)
       if let some i := divisor L heads m then
         let row := (m - heads[i]!, i)
         reducers := reducers.push row
-        pivots := pivots.insert m
+        pivots := pivots.insert ⟨m⟩
         queue := queue.push row
   spend limits ((monomials.size + 1) * (monomials.size.log2 + 1))
   let columns := monomials.qsort fun a b => L.cmp order a b == .gt
   return ⟨columns, reducers, targets⟩
 
 /-- The sparse row of `x^e * f` in the column numbering `index`. -/
-def matrixRow (index : Std.HashMap Nat Nat) (e : Nat) (f : Poly) : Row :=
-  ⟨f.keys.map fun k => index.getD (e + k) 0, f.coeffs⟩
+def matrixRow (index : Std.HashMap Key Nat) (e : Nat) (f : Poly) : Row :=
+  ⟨f.keys.map fun k => index.getD ⟨e + k⟩ 0, f.coeffs⟩
 
 /-- Eliminate the matrix of `rows` over `sources` and return its new pivots as
 monic tracked polynomials, recording their derivations from the trace. -/
@@ -110,8 +125,8 @@ def round (sources : Array Tracked) (basis : Nat) (heads : Array Nat)
   let S ← prepare order limits L sources basis heads rows
   let columns := S.columns
   spend limits (columns.size + 1)
-  let index : Std.HashMap Nat Nat :=
-    (List.range columns.size).foldl (fun m i => m.insert columns[i]! i) {}
+  let index : Std.HashMap Key Nat :=
+    (List.range columns.size).foldl (fun m i => m.insert ⟨columns[i]!⟩ i) {}
   let toRow := fun ((e, s) : Nat × Nat) => matrixRow index e sources[s]!.poly
   let recording := (← get).recording
   let budget := limits.work - (← get).work
@@ -190,8 +205,8 @@ def quotients (basis dividends : Array Poly) : M (Array (Array (Nat × Poly))) :
   let S ← prepare order limits L sources b (basis.map (·.lead)) rows
   let columns := S.columns
   spend limits (columns.size + 1)
-  let index : Std.HashMap Nat Nat :=
-    (List.range columns.size).foldl (fun m i => m.insert columns[i]! i) {}
+  let index : Std.HashMap Key Nat :=
+    (List.range columns.size).foldl (fun m i => m.insert ⟨columns[i]!⟩ i) {}
   let toRow := fun ((e, s) : Nat × Nat) => matrixRow index e sources[s]!.poly
   let C := A.fast
   let E := eliminate A.kernel C.add C.mul C.neg A.inv columns.size (S.reducers.map toRow)
