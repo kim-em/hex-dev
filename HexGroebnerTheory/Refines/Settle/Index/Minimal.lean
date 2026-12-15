@@ -23,6 +23,7 @@ correctness `Index.minimal_spec`. -/
 
 namespace HexGroebnerTheory.Refines.Settle
 open Hex.Groebner Computation Index Scan
+open Hex.Groebner.Native.Leads (redundantPortable)
 
 variable {f : Flags} {P : Workspace → Prop}
 
@@ -32,34 +33,34 @@ private theorem divides_work (t : MonomialTable) (w : Nat) :
 
 private theorem redundant_work (t : MonomialTable) (w : Nat) (leads : Array Nat) (i charge M : Nat) :
     ∀ n j, leads.size - j = n → ∀ work,
-      redundant { t with work := w } leads i charge M j work = redundant t leads i charge M j work := by
+      redundantPortable { t with work := w } leads i charge M j work = redundantPortable t leads i charge M j work := by
   intro n
   induction n with
   | zero =>
     intro j hj work
-    rw [redundant, redundant]
+    rw [redundantPortable, redundantPortable]
     simp [show ¬ j < leads.size by omega]
   | succ n ih =>
     intro j hj work
-    rw [redundant, redundant]
+    rw [redundantPortable, redundantPortable]
     simp only [divides_work, ih (j + 1) (by omega)]
 
 private theorem redundant_shift (t : MonomialTable) (leads : Array Nat) (i charge : Nat) :
     ∀ n j, leads.size - j = n → ∀ w M, w + n * charge ≤ M →
-      let C := redundant t leads i charge (n * charge) j 0
-      redundant t leads i charge M j w = (C.1, w + C.2) ∧ C.1.isSome ∧ C.2 ≤ n * charge := by
+      let C := redundantPortable t leads i charge (n * charge) j 0
+      redundantPortable t leads i charge M j w = (C.1, w + C.2) ∧ C.1.isSome ∧ C.2 ≤ n * charge := by
   intro n
   induction n with
   | zero =>
     intro j hj w M _
     simp only
-    rw [redundant, redundant]
+    rw [redundantPortable, redundantPortable]
     simp [show ¬ j < leads.size by omega]
   | succ n ih =>
     intro j hj w M hM
     simp only
     rw [Nat.succ_mul] at hM ⊢
-    rw [redundant, redundant]
+    rw [redundantPortable, redundantPortable]
     simp only [show j < leads.size by omega, ite_true, show ¬ w + charge > M by omega,
       show ¬ 0 + charge > n * charge + charge by omega, ite_false]
     split
@@ -73,7 +74,7 @@ private theorem redundant_shift (t : MonomialTable) (leads : Array Nat) (i charg
 private def scanBody {α : Type} [Inhabited α] (table : MonomialTable) (leads : Array Nat) (basis : Array α)
     (charge M : Nat) (i : Nat) (st : Option (Except ComputeError (Array α) × Nat) × Nat × Array α) :
     Id (ForInStep (Option (Except ComputeError (Array α) × Nat) × Nat × Array α)) :=
-  match redundant table leads i charge M 0 st.2.1 with
+  match redundantPortable table leads i charge M 0 st.2.1 with
   | (none, charged) => pure (.done (some (.error (.exhausted .work), charged), st.2.1, st.2.2))
   | (some found, charged) =>
     if (!found) = true then pure (.yield (none, charged, st.2.2.push basis[i]!))
@@ -124,7 +125,7 @@ private theorem scanBody_shift {α : Type} [Inhabited α] (t : MonomialTable) (l
   obtain ⟨h1, h2, -⟩ := redundant_shift t leads x charge leads.size 0 (by simp) w M (by omega)
   simp only [scanBody]
   rw [h1]
-  rcases hC : redundant t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
+  rcases hC : redundantPortable t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
   · rw [hC] at h2; cases h2
   · simp only
     split <;> rfl
@@ -135,7 +136,7 @@ private theorem scanBody_yield {α : Type} [Inhabited α] (t : MonomialTable) (l
     r.1 = none ∧ r.2.1 ≤ leads.size * charge := by
   obtain ⟨-, h2, h3⟩ := redundant_shift t leads x charge leads.size 0 (by simp) 0 (leads.size * charge) (by omega)
   simp only [scanBody] at h
-  rcases hC : redundant t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
+  rcases hC : redundantPortable t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
   · rw [hC] at h2; cases h2
   · rw [hC] at h h3
     simp only at h h3
@@ -146,7 +147,7 @@ private theorem scanBody_done {α : Type} [Inhabited α] (t : MonomialTable) (le
     (h : scanBody t leads basis charge (leads.size * charge) x (none, 0, st) = .done r) : False := by
   obtain ⟨-, h2, -⟩ := redundant_shift t leads x charge leads.size 0 (by simp) 0 (leads.size * charge) (by omega)
   simp only [scanBody] at h
-  rcases hC : redundant t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
+  rcases hC : redundantPortable t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
   · rw [hC] at h2; cases h2
   · rw [hC] at h
     simp only at h
