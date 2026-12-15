@@ -759,6 +759,19 @@
       "previous_order": 5663,
       "capsule": "raw/f4-cactus-1886a52c7-1de6bf9b1c2f.tar.xz",
       "capsule_sha256": "f88edaba0e4e2945567e11845b69aa41936712b7414d7063ffa508b0dccfa5d0"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "5121a3b4de91d28e96dba2825381a3c8808223ce",
+      "commit": "36a3717c801379e386b0c9d612d59db54ac46c74",
+      "pr": 11424,
+      "pr_commit": "36a3717c801379e386b0c9d612d59db54ac46c74",
+      "subject": "perf(groebner): resolved pairs as bit rows instead of a balanced tree [skip ci] (#11424)",
+      "date": "2026-12-16",
+      "order": 5669,
+      "previous_order": 5668,
+      "capsule": "raw/f4-cactus-36a3717c8-38c9e867ad2e.tar.xz",
+      "capsule_sha256": "2bde29d3a92cce351d0a16ec2c40be0c54aeffde030c1feaf87ae0cd3f66fceb"
     }
   ],
   "comparators": {
