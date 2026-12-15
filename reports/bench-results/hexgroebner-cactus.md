@@ -12,6 +12,7 @@ Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
 - Method 2 (frames 14–33): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Every frame so far uses the old limits.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
@@ -120,7 +121,7 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 
 ## Output-file limit
 
-Every process may write at most 256 MiB per output file. A run that reaches the limit while writing its basis (`output_limit`, or `failed` with GNU time's 128 + SIGXFSZ exit status in older captures) had already computed the basis. It counts as completed at its elapsed time, a lower bound on the time to write the whole basis; its basis is not checked, because it was never written in full. The solved rule is unchanged: completed in every repetition. A mix of stopped and timed-out repetitions is therefore not solved, though each stopped repetition still pairs with a completed repetition of the other arm. Each campaign's own analysis.json and basis checks are verified on the strict view, in which these runs are unsolved.
+Every process may write at most 256 MiB per output file under the old limits, 2 GiB under the limits revision (see [Measurement methods](#measurement-methods)). A run that reaches the limit while writing its basis (`output_limit`, or `failed` with GNU time's 128 + SIGXFSZ exit status in older captures) had already computed the basis. It counts as completed at its elapsed time, a lower bound on the time to write the whole basis; its basis is not checked, because it was never written in full. The solved rule is unchanged: completed in every repetition. A mix of stopped and timed-out repetitions is therefore not solved, though each stopped repetition still pairs with a completed repetition of the other arm. Each campaign's own analysis.json and basis checks are verified on the strict view, in which these runs are unsolved.
 
 | Curve | Arm | Input | Repetitions stopped | Seconds (lower bound) | Solved |
 |---|---|---|---:|---|---|

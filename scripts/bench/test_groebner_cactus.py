@@ -229,6 +229,46 @@ class CactusTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "neither an earlier frame"):
                     cactus.load(self.with_frame(root / f"bad{i}", parent(), order=10, **entry))
 
+    def test_limits_revision(self):
+        """A revision re-measures a frame's limit-stopped inputs under the new limits."""
+        def revision(compute="e" * 64, coverage=("kat8",)):
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="ffffffffffff",
+                                coverage={"kat8"}, compute=compute)
+            keep = {"noon3", "kat8"}
+            files = {k: v for k, v in files.items() if k == "frame.json" or k.split("/")[1] in keep}
+            for k, v in files.items():
+                if k.endswith("metadata.json"):
+                    v.update(cpu_seconds=300, timeout_seconds=1200, output_bytes_per_file=2 * 2**30)
+            files["frame.json"].update(limits=cactus.LIMITS, coverage=sorted(coverage),
+                                       revision=dict(of="raw/frame2.tar.xz", cases=sorted(keep)))
+            return files
+
+        original = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee",
+                               coverage={"kat8"}, hex_timeouts={"noon3", "kat8"})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for i, (files, error) in enumerate([(revision(), None),
+                                                (revision(compute="9" * 64), "executables"),
+                                                (revision(coverage=()), "schedule")]):
+                (root / str(i)).mkdir()
+                records = self.with_frame(root / str(i), original)
+                digest = write_capsule(root / str(i) / "raw" / "rev.tar.xz", "rev", files)
+                value = json.loads(records.read_text())
+                value["frames"][-1]["revision"] = dict(capsule="raw/rev.tar.xz", capsule_sha256=digest,
+                                                       cases=["kat8", "noon3"])
+                records.write_text(json.dumps(value))
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        cactus.load(records)
+                    continue
+                (root / "plain").mkdir()
+                before = cactus.load(self.with_frame(root / "plain", original))
+                new = cactus.load(records)["frames"][-1]
+                self.assertEqual(new["revised"], ["kat8", "noon3"])
+                self.assertEqual(len(new["hex"]), 90)
+                self.assertEqual(len(before["frames"][-1]["hex"]), 88)
+                self.assertIn("2r", cactus.build_table(cactus.load(records)))
+
     def test_method2_rejects_bad_campaigns(self):
         def mutate_bases(files):
             files["eco/eco2/msolve/metadata.json"]["samples"][4]["canonical_basis_sha256"] = "other"

@@ -25,11 +25,12 @@
 # HEX_ROUTE (Hex --route for arms A and P), SECOND_ROUTE (arm R: the same Hex
 # on another route) and SECOND_SIGNATURE_F4 (arm M: msolve with another
 # --signature-f4), SECOND_COMPARATOR with SECOND_COMPARATOR_BINARY (arm X:
-# another external comparator). Each campaign is an ordinary
-# groebner_cli_measure.py run.
+# another external comparator), CPU_SECONDS with WALL_SECONDS (time out on
+# user+system CPU, with a wall-clock backstop) and OUTPUT_BYTES (per-file
+# output cap). Each campaign is an ordinary groebner_cli_measure.py run.
 set -uo pipefail
 
-[ $# -ge 3 ] || { sed -n 2,31p "$0"; exit 2; }
+[ $# -ge 3 ] || { sed -n 2,33p "$0"; exit 2; }
 FREEZE=$1 SUITE=$2 OUT=$3; shift 3
 COMPARATORS=("$@"); [ ${#COMPARATORS[@]} -gt 0 ] || COMPARATORS=(msolve msolve-f4 groebnerjl giac singular)
 # shellcheck disable=SC1090
@@ -63,6 +64,8 @@ run() {
     --threads "$THREADS" ${SPLIT:+--split "$SPLIT"} ${CASES:+--cases "$CASES"} \
     ${PREVIOUS:+--previous "$PREVIOUS/binaries/compute" --previous-manifest "$PREVIOUS/manifest.json"} \
     ${ORDERS:+--orders "$ORDERS"} ${WARM:+--warm} ${HEX_ROUTE:+--hex-route "$HEX_ROUTE"} \
+    ${CPU_SECONDS:+--cpu-seconds "$CPU_SECONDS"} ${WALL_SECONDS:+--wall-seconds "$WALL_SECONDS"} \
+    ${OUTPUT_BYTES:+--output-bytes "$OUTPUT_BYTES"} \
     ${SECOND_ROUTE:+--second-route "$SECOND_ROUTE"} \
     ${SECOND_SIGNATURE_F4:+--second-signature-f4 "$SECOND_SIGNATURE_F4"} \
     ${SECOND_COMPARATOR:+--second-comparator "$SECOND_COMPARATOR" --second-comparator-binary "$SECOND_COMPARATOR_BINARY"} \
