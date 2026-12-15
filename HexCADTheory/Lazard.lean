@@ -234,6 +234,16 @@ theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true
   · exact checkQE_sound_of (by rw [hop]; exact levelSound_mcCallum) h x
   · exact checkQE_sound_of (by rw [hop]; exact levelSound_lazard) h x
 
+open Hex.CAD.Cert in
+/-- **Quantifier elimination for prenex formulas.** A certificate accepted under any operator for
+the prefix view of `φ` and the answer `ψ` proves `φ ↔ ψ`. This is the form the `cad` tactic
+replays. -/
+theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator}
+    {cert : QECert}
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩ cert = true)
+    (ρ : Fin n → ℝ) : φ.toProp ρ ↔ ψ.toProp ρ :=
+  (toProp_iff_holds φ ρ).trans ((checkQE_sound h ρ).trans (QF.kernel_correct ψ ρ))
+
 /-! Trust-surface check. -/
 
 /--
@@ -241,5 +251,11 @@ info: 'HexCADTheory.checkQE_sound' depends on axioms: [propext, Classical.choice
 -/
 #guard_msgs in
 #print axioms checkQE_sound
+
+/--
+info: 'HexCADTheory.checkQE_sound_prenex' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms checkQE_sound_prenex
 
 end HexCADTheory

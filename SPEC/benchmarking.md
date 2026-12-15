@@ -889,7 +889,7 @@ into the tactic's module. The `EIO` specializations are in the solver
 library's own C files.
 The current entry points are:
 
-- `Hex.CAD.qeRunEIO` and `Hex.CAD.Cert.exportCertEIO` (`cad`);
+- `Hex.CAD.Cert.proveEIO` (`cad`);
 - `Hex.Coverings.solveEIO` (`nra`);
 - `Hex.VirtualSubst.qeEIO`, `nestedEIO`, `produceEIO`,
   `decideCertEIO`, `produceRefuteEIO` and `refuteSentenceEIO`

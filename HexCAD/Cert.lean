@@ -50,7 +50,8 @@ replays the Lazard evaluation of every member nullified over the parent
 sample: the cover's root counts are read for the evaluation. Below the root,
 both operators need evidence that every member's fibre over the parent sample
 is not identically zero (`fibreFamily`). `checkQE` accepts certificates under
-every operator. The `cad` tactic uses Collins' operator only.
+every operator. The `cad` tactic certifies under Lazard's operator by default and falls back to
+Collins' (`proveM`).
 
 `exportCert` produces a certificate from a `qe` run under any operator.
 -/
@@ -589,5 +590,50 @@ def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
   | .ok (.collins, none) => throw fail
   | .ok (_, none) => collins
   | .error e => if opts.operator = .collins then throw e else collins
+
+/-- The outcome of certifying a stated answer. -/
+inductive Outcome where
+  /-- The run's free cells disagree with the stated answer. -/
+  | wrong
+  /-- No certificate exports within the export fuel and the degree and determinant budgets. -/
+  | unexported
+  /-- The compiled checker rejects the exported certificate. -/
+  | rejected
+  /-- A certificate that the checker accepts for the statement. -/
+  | certified (S : Statement) (cert : QECert)
+
+/-- Eliminate the quantifiers of `φ` under the operator of `opts` and certify that `ψ` is the
+answer, running `tick` through the elimination and the export. A McCallum or Lazard run whose
+certificate fails to export or to check is rerun with Collins' operator; the run returned is the
+one the outcome is about. An elimination error is not retried: `qeRunM` has already fallen back
+to Collins' operator wherever another operator does not apply. -/
+def proveM {m : Type → Type} [Monad m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
+    (opts : Options := {}) (budget : Coverings.Budget := {}) :
+    ExceptT String m (Run n × Outcome) := do
+  let v := φ.toView
+  let attempt (opts : Options) : ExceptT String m (Run n × Outcome) := do
+    let run ← qeRunM tick n v.prefix.toArray v.matrix (certOptions opts)
+    -- The run's free cells decide whether `ψ` is the answer, independently of the certificate.
+    let cells := freeCells n run.tree (Coverings.holdsAt #[] run.result.formula)
+    unless cells.all fun c => Coverings.holdsAt c.sample ψ == c.truth do return (run, .wrong)
+    let S : Statement :=
+      { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody
+        operator := run.result.operator }
+    match ← exportCertM tick run.problem ψ run.tree budget with
+    | none => return (run, .unexported)
+    | some c => return (run, if checkQE S c then .certified S c else .rejected)
+  if opts.operator = .collins then return ← attempt opts
+  let (run, r) ← attempt opts
+  match r with
+  | .unexported | .rejected =>
+    if run.result.operator = .collins then return (run, r)
+    else attempt { opts with operator := .collins }
+  | _ => return (run, r)
+
+/-- `proveM` in `EIO ε`, compiled in this library, for the reason given at `qeRunEIO`. -/
+@[noinline] def proveEIO {ε : Type} (tick : EIO ε Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
+    (opts : Options := {}) (budget : Coverings.Budget := {}) :
+    EIO ε (Except String (Run n × Outcome)) :=
+  (proveM tick φ ψ opts budget).run
 
 end Hex.CAD.Cert

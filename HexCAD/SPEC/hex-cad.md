@@ -172,8 +172,8 @@ and `HexCoveringsTheory/Lazard.lean`).
 `Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x`, where `Holds` folds
 the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
 `φ : Prenex n` and `ψ : QF n` through `Prenex.toProp` and `QF.toProp`, under
-Collins' operator, the form the `cad` tactic replays (`HexCADTheory.Tactic`
-does not import the McCallum proof); `checkQE_formula` takes any operator. The
+any operator, the form the `cad` tactic replays; `checkQE_formula` restates it
+for Mathlib's first-order formulas. The
 proof reuses the per-level glue of refutation soundness. The induction
 (`checkQE_sound_of`) is generic in the operator: a `LevelSound op Good` gives
 an invariant `Good` of the checker's path and a semantic path, implying
@@ -294,7 +294,7 @@ In dependency order:
   about the image of the cells under coordinate reversal.
 - **T8. McCallum soundness.** `checkQE_sound` for `Statement.operator =
   .mcCallum` (`levelSound_mcCallum`), by the argument of "Certifying
-  McCallum answers" below. The `cad` tactic certifies under Collins' only.
+  McCallum answers" below.
 - **T9. Lazard soundness.** `checkQE_sound` for `.lazard`
   (`levelSound_lazard`), by the argument of "Certifying Lazard answers"
   below.
@@ -334,12 +334,15 @@ McCallum, a level that is not a squarefree basis falls back to Collins.
 
 The squarefree-basis check accepts a level when every factor is primitive
 in its main variable (the gcd of its coefficients is constant) and every
-discriminant and pairwise resultant is nonzero. Under either smaller
+discriminant and pairwise resultant is nonzero. With `certified`,
+primitivity is the checker's resultant form (`primCert`), and the gcd is not
+computed. Under either smaller
 operator, a run that is not projection-definable even after augmentation is
 also rerun with Collins': factors nullified over a free cell can leave cells
 with equal signatures that Collins' projection separates.
 
-Collins remains the default. A certificate records its operator
+Collins remains the default of `Options`; the `cad` tactic tries Lazard's
+first (`Cert.proveM`) and falls back to Collins'. A certificate records its operator
 (`Statement.operator`): `checkQE` accepts Collins', McCallum's
 (`mcProjection`) and Lazard's (`lzProjection`).
 

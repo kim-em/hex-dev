@@ -719,17 +719,6 @@ theorem toProp_iff_holds {n : ℕ} (φ : Prenex n) (ρ : Fin n → ℝ) :
         fun m ↦ by simp; omega]
     cases q <;> simp only [Prenex.toProp, Holds, ih, ofFn_append]
 
-open Hex.CAD.Cert in
-/-- **Quantifier elimination for prenex formulas.** A certificate accepted under Collins' operator
-for the prefix view of `φ` and the answer `ψ` proves `φ ↔ ψ`. This is the form the `cad` tactic
-replays; `checkQE_formula` takes any operator. -/
-theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩ cert =
-      true)
-    (ρ : Fin n → ℝ) : φ.toProp ρ ↔ ψ.toProp ρ :=
-  (toProp_iff_holds φ ρ).trans
-    ((checkQE_sound_of levelSound_collins h ρ).trans (QF.kernel_correct ψ ρ))
-
 /-- An equivalence under a hypothesis, from the equivalence of the two implications. The `cad`
 tactic proves `H → (P ↔ R)` this way, eliminating `H → P` with the answer `H → R`. -/
 theorem iff_of_imp_iff {H P R : Prop} (h : (H → P) ↔ (H → R)) (hH : H) : P ↔ R :=

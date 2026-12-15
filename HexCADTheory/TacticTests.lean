@@ -63,6 +63,58 @@ example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a > 
 #guard_msgs in
 #print axioms sqrt_exists
 
+/-! The projection operator. Lazard's is the default and certifies these goals; McCallum's and
+Collins' can be chosen. In `∃ z, x * z + y = 0` the factor `x * z + y` vanishes identically over
+`x = y = 0`, a cell of the decomposition: McCallum's lifting refuses it and the run falls back
+to Collins', while Lazard's evaluates it there. -/
+
+/-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+set_option trace.cad true in
+public theorem sqrt_lazard (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
+  cad
+
+/-- trace: [cad] certified under Hex.CAD.Operator.mcCallum -/
+#guard_msgs in
+set_option trace.cad true in
+public theorem sqrt_mcCallum (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
+  cad (operator := .mcCallum)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
+  cad (operator := .collins)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
+  cad (operator := .mcCallum)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+set_option trace.cad true in
+example (x y : ℝ) : (∃ z : ℝ, x * z ^ 2 + y = 0) ↔ (x ≠ 0 ∧ x * y ≤ 0 ∨ y = 0) := by cad
+
+/-! A stated answer must be a combination of projection factors. Lazard's projection of
+`z ^ 2 + a * z + 1` is the discriminant `a ^ 2 - 4`, whose factors `a ± 2` do not include the `a`
+of the stated answer below, so its certificate does not export and the run falls back to
+Collins', whose projection also has the middle coefficient `a`. -/
+
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by cad
+
+/-- info: 'sqrt_lazard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sqrt_lazard
+
+/-- info: 'sqrt_mcCallum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sqrt_mcCallum
+
 /-! The compiled elimination checks heartbeats and cancellation between projection steps and
 lifted cells. Run to completion, this goal takes about two minutes; with a small budget it
 stops inside `cad` within a second, rather than running the elimination to completion and
