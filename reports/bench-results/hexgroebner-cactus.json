@@ -772,6 +772,18 @@
       "previous_order": 5668,
       "capsule": "raw/f4-cactus-36a3717c8-38c9e867ad2e.tar.xz",
       "capsule_sha256": "2bde29d3a92cce351d0a16ec2c40be0c54aeffde030c1feaf87ae0cd3f66fceb"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "88cc515ad7455ddf6409c889a34a3cc7c4947452",
+      "commit": "7225b885ffc330b9767b8959521496c09cd8d521",
+      "pr": 11430,
+      "pr_commit": "7225b885ffc330b9767b8959521496c09cd8d521",
+      "subject": "perf(groebner): Shoup lazy UInt16 lanes and vector heads in grouped reduction (Part of #10987) [skip ci] (#11430)",
+      "date": "2026-12-16",
+      "order": 5670,
+      "capsule": "raw/f4-cactus-7225b885f-bc97b8de7001.tar.xz",
+      "capsule_sha256": "bf5b86c6831791985486200f713c781a4deb506a85f3f694e1498d9e114c3023"
     }
   ],
   "comparators": {
