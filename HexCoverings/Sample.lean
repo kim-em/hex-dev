@@ -8,6 +8,7 @@ module
 
 public import HexRealFormula.Kernel
 public import HexRealRoots.Tarski
+public import HexCoverings.Enclose
 
 @[expose] public section
 
@@ -28,9 +29,11 @@ the *cleared substitution*
 `F(t) = Σ_e c_e ∏ᵢ aᵢ(t)^{eᵢ} dᵢ^{Eᵢ - eᵢ}`
 
 satisfies `F(θ) = (∏ᵢ dᵢ^{Eᵢ}) · f(x)`. A sign witness supplies `c > 0`,
-`q` and `r` with `c · F = m · q + r`, so `sign f(x) = sign r(θ)`, and a
-Tarski certificate for `TaQ(m, r; lo, hi) = sign r(θ)` (a zero or nonzero
-constant remainder has its own sign without a certificate). Every check multiplies and compares;
+`q` and `r` with `c · F = m · q + r`, so `sign f(x) = sign r(θ)`, and the
+sign of `r(θ)`. A zero or nonzero constant remainder has its own sign; any
+other remainder's sign is settled by bisecting the interval with a Taylor bound
+(`Enclose.sign`) when that succeeds, and otherwise by a Tarski certificate for
+`TaQ(m, r; lo, hi) = sign r(θ)`. Every check multiplies and compares;
 none divides.
 
 Polynomials are the canonical kernel term lists of `HexRealFormula.Kernel`,
@@ -116,14 +119,16 @@ def check (s : LiteralSample) : Bool :=
   | none => false
 
 /-- `sign r(θ) = sign` at the (checked) sample: zero for the zero polynomial,
-the sign of the constant for a nonzero constant, and otherwise by the Tarski
-certificate `TaQ(m, r; lo, hi) = sign`. -/
+the sign of the constant for a nonzero constant, and otherwise by bisection
+(`Enclose.sign`) or, failing that, the Tarski certificate
+`TaQ(m, r; lo, hi) = sign`. -/
 def remainderOK (s : LiteralSample) (r : ZPoly) (sign : Int) (cert : IntTarskiCertificate) :
     Bool :=
   if r.isZero then sign == 0 else
   if r.size == 1 then sign == (r.coeff 0).sign else
   match s.interval? with
-  | some I => IntTarskiCertificate.check s.m r I sign cert
+  | some I => (sign != 0 && Enclose.sign s.m r I == sign) ||
+      IntTarskiCertificate.check s.m r I sign cert
   | none => false
 
 /-- The witness establishes `sign f(x) = w.sign` at the (checked) sample. -/

@@ -358,7 +358,22 @@
       "order": 5611,
       "previous_order": 5610,
       "capsule": "raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz",
-      "capsule_sha256": "0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17"
+      "capsule_sha256": "0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17",
+      "revision": {
+        "capsule": "raw/f4-cactus-211f42abb-f8bb5e0b7e59-limits.tar.xz",
+        "capsule_sha256": "4279c665818a5fd6e81a69acf8b55271c540b8276a7e19c3abdeb9ba67ebb68e",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco14-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -371,7 +386,21 @@
       "order": 5617,
       "previous_order": 5616,
       "capsule": "raw/f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz",
-      "capsule_sha256": "cde3b9749d813b00643801022ecddbcc877b9e9ef24c2641b8c731d450bbb4f5"
+      "capsule_sha256": "cde3b9749d813b00643801022ecddbcc877b9e9ef24c2641b8c731d450bbb4f5",
+      "revision": {
+        "capsule": "raw/f4-cactus-ab013e26b-1fde78c8ccd6-limits.tar.xz",
+        "capsule_sha256": "b5206e9d56482a07f6093d98f12d56be1ef3300ab4c019beef7bcea4286e69d6",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -383,7 +412,22 @@
       "date": "2026-12-15",
       "order": 5618,
       "capsule": "raw/f4-cactus-9650ad3c7-de6a47b56adc.tar.xz",
-      "capsule_sha256": "0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0"
+      "capsule_sha256": "0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0",
+      "revision": {
+        "capsule": "raw/f4-cactus-9650ad3c7-de6a47b56adc-limits.tar.xz",
+        "capsule_sha256": "869fb4a07c94bc6c5033d7e0d2abd4b9e3dd828ddeba5a6607dc68ccb0cb1b68",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -395,7 +439,21 @@
       "date": "2026-12-15",
       "order": 5619,
       "capsule": "raw/f4-cactus-985e914d7-5e51cb56987b.tar.xz",
-      "capsule_sha256": "31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993"
+      "capsule_sha256": "31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993",
+      "revision": {
+        "capsule": "raw/f4-cactus-985e914d7-5e51cb56987b-limits.tar.xz",
+        "capsule_sha256": "7af02b95cd6c38e423dda141e092bfc3e55177754a5fa5fbc60336b6168c5cc8",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -407,7 +465,21 @@
       "date": "2026-12-15",
       "order": 5620,
       "capsule": "raw/f4-cactus-dfdf5a832-f955ede7dae9.tar.xz",
-      "capsule_sha256": "184c1b38cb54003c2d386cbf3f898b83e70d6636eb02afb2c5f3f5600d47ae3c"
+      "capsule_sha256": "184c1b38cb54003c2d386cbf3f898b83e70d6636eb02afb2c5f3f5600d47ae3c",
+      "revision": {
+        "capsule": "raw/f4-cactus-dfdf5a832-f955ede7dae9-limits.tar.xz",
+        "capsule_sha256": "3d8ee400018f7fea06a74c06fde553ecc8acab033896511672ad700cb2a66d37",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -419,7 +491,21 @@
       "date": "2026-12-15",
       "order": 5621,
       "capsule": "raw/f4-cactus-ab56f5971-02c4ce386b7b.tar.xz",
-      "capsule_sha256": "621844aed7dc4fa9bd6f9e100167650fc572a17a118cba8b35de6f3bb3270921"
+      "capsule_sha256": "621844aed7dc4fa9bd6f9e100167650fc572a17a118cba8b35de6f3bb3270921",
+      "revision": {
+        "capsule": "raw/f4-cactus-ab56f5971-02c4ce386b7b-limits.tar.xz",
+        "capsule_sha256": "21d67f324b8ef08ddd0ae7eb9b2ddb87416fcb0d8e467feac80da7de37029f70",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     }
   ],
   "comparators": {

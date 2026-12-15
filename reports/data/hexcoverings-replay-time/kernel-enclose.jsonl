@@ -1,0 +1,18 @@
+{"goal": "imo1964p2", "block": 0, "order": "AB", "arm": "A", "cpu": 14, "load": "131.46", "exit": 0, "wall_s": 176.27, "lines": ["whole,0,,50130000000"], "stderr": ""}
+{"goal": "imo1964p2", "block": 0, "order": "AB", "arm": "B", "cpu": 14, "load": "126.43", "exit": 0, "wall_s": 90.9, "lines": ["whole,0,,40460000000"], "stderr": ""}
+{"goal": "imo1964p2", "block": 1, "order": "BA", "arm": "B", "cpu": 14, "load": "146.27", "exit": 0, "wall_s": 86.08, "lines": ["whole,0,,38940000000"], "stderr": ""}
+{"goal": "imo1964p2", "block": 1, "order": "BA", "arm": "A", "cpu": 14, "load": "136.57", "exit": 0, "wall_s": 96.25, "lines": ["whole,0,,49110000000"], "stderr": ""}
+{"goal": "imo1964p2", "block": 2, "order": "AB", "arm": "A", "cpu": 14, "load": "142.86", "exit": 0, "wall_s": 97.76, "lines": ["whole,0,,51540000000"], "stderr": ""}
+{"goal": "imo1964p2", "block": 2, "order": "AB", "arm": "B", "cpu": 14, "load": "128.86", "exit": 0, "wall_s": 85.06, "lines": ["whole,0,,38370000000"], "stderr": ""}
+{"goal": "imo1964p2", "block": 3, "order": "BA", "arm": "B", "cpu": 14, "load": "118.06", "exit": 0, "wall_s": 83.52, "lines": ["whole,0,,38820000000"], "stderr": ""}
+{"goal": "imo1964p2", "block": 3, "order": "BA", "arm": "A", "cpu": 14, "load": "106.12", "exit": 0, "wall_s": 106.7, "lines": ["whole,0,,59270000000"], "stderr": ""}
+{"goal": "vsd476", "block": 0, "order": "AB", "arm": "A", "cpu": 14, "load": "140.47", "exit": 0, "wall_s": 15.7, "lines": ["whole,0,,7280000000"], "stderr": ""}
+{"goal": "vsd476", "block": 0, "order": "AB", "arm": "B", "cpu": 14, "load": "138.55", "exit": 0, "wall_s": 15.44, "lines": ["whole,0,,6740000000"], "stderr": ""}
+{"goal": "vsd476", "block": 1, "order": "BA", "arm": "B", "cpu": 14, "load": "136.39", "exit": 0, "wall_s": 15.42, "lines": ["whole,0,,6750000000"], "stderr": ""}
+{"goal": "vsd476", "block": 1, "order": "BA", "arm": "A", "cpu": 14, "load": "133.69", "exit": 0, "wall_s": 14.76, "lines": ["whole,0,,7150000000"], "stderr": ""}
+{"goal": "vsd476", "block": 2, "order": "AB", "arm": "A", "cpu": 14, "load": "130.70", "exit": 0, "wall_s": 14.59, "lines": ["whole,0,,7090000000"], "stderr": ""}
+{"goal": "vsd476", "block": 2, "order": "AB", "arm": "B", "cpu": 14, "load": "128.25", "exit": 0, "wall_s": 14.22, "lines": ["whole,0,,6340000000"], "stderr": ""}
+{"goal": "vsd476", "block": 3, "order": "BA", "arm": "B", "cpu": 14, "load": "138.93", "exit": 0, "wall_s": 14.32, "lines": ["whole,0,,6510000000"], "stderr": ""}
+{"goal": "vsd476", "block": 3, "order": "BA", "arm": "A", "cpu": 14, "load": "135.57", "exit": 0, "wall_s": 14.36, "lines": ["whole,0,,7000000000"], "stderr": ""}
+done
+replay exit 0

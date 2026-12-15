@@ -1463,8 +1463,9 @@ row whose leading column is free is installed as a pivot, unreduced; a selected
 row is always reduced, in leading and tail terms, by the pivots of earlier rows,
 and so is a reducer row whose leading column is taken. A reducer row repeating
 an earlier row's signature is only a pivot. Each row carries its mode in a byte
-passed to `Native.Signature.step`, which reduces runs of up to eight rows as a
-band, as msolve does: a band row's entries at the leading columns of earlier
+passed to `Native.Signature.step`, which reduces runs of up to 32 rows over an
+odd prime below `2^16` (in UInt16 lanes), and eight otherwise, as a band, as
+msolve does: a band row's entries at the leading columns of earlier
 band rows are cancelled lazily, so the remainders, which are unique modulo
 pivots of distinct leading columns, equal row-by-row reduction. A run of one
 row is reduced in a contiguous dense row instead. Little-endian 32-bit rows are

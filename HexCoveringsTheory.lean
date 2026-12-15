@@ -12,6 +12,7 @@ public import HexCoveringsTheory.Kron
 public import HexCoveringsTheory.Resultant
 public import HexCoveringsTheory.Coordinates
 public import HexCoveringsTheory.Ambient
+public import HexCoveringsTheory.Enclose
 public import HexCoveringsTheory.Model
 public import HexCoveringsTheory.Cover
 public import HexCoveringsTheory.ResCerts

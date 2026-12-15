@@ -23,7 +23,8 @@ Covered edge cases: empty rows, nonmonic rows, every row mode, free and taken
 leading columns, duplicates, zero work and multiply-add bounds, all three
 residue widths, invalid geometry, noncanonical rows, modes above 2,
 inconsistent slots, nonmonic pivots and a leading residue without inverse
-(rejected); a band row cancelled by an earlier band row; a band, a last row and
+(rejected); a band row cancelled by an earlier band row; bands of up to 32
+UInt16 rows over odd primes below `2^16` and of 8 otherwise; a band, a last row and
 an equal count at the multiply-add bound; syzygy queries with exponents at and
 above `2^32` (tested, and rejected only when inserted or pending); ranks of
 `2^63` and above (rejected); contexts with no variables or more than
@@ -163,6 +164,47 @@ private def elimination : Bool := Id.run do
   return true
 
 #guard elimination
+
+/-- Mostly selected rows over few columns, so bands reach `bandRows p`: 32
+rows in UInt16 lanes over the odd primes below `2^16`, 8 otherwise. Native and
+portable agree on single and chunked calls, and the rows and kinds equal
+row-by-row reduction. -/
+private def wideBands : Bool := Id.run do
+  let mut seed := 271828
+  for p in [3, 7, 32003, 65521, 65537, 2147483647] do
+    for trial in [:3] do
+      let columns := 30 + trial * 10
+      let nrows := 70
+      let mut rows := #[]
+      let mut vals := #[]
+      let mut modeList := #[]
+      for _ in [:nrows] do
+        let (cs, vs, s) := randomRow p columns (40 + 20 * trial) seed
+        seed := next s
+        rows := rows.push cs
+        vals := vals.push vs
+        modeList := modeList.push (if pick seed 10 < 8 then 1 else (pick (next seed) 3)).toUInt8
+        seed := next seed
+      let modes := ByteArray.mk modeList
+      let empty := ByteArray.mk (Array.replicate (4 * columns) 0)
+      let a := step p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40) (2^40)
+      let b := stepPortable p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40) (2^40)
+      if !same a b || a.status != 1 || a.next != nrows then return false
+      let (kinds, pivots) := sequential p columns rows vals modes
+      if kinds.data != a.kinds.data then return false
+      let w := width p
+      let decoded := (Array.range a.columns.size).map fun i =>
+        (Array.range (a.columns[i]!.size / 4)).map fun j =>
+          (read a.columns[i]! 4 (4*j), read a.values[i]! w (w*j))
+      if decoded != pivots then return false
+      for (budget, cap) in [(1, 2^40), (300, 2^40), (2^40, 50), (2^40, 2000)] do
+        let some x := chunked true p columns rows vals modes budget cap | return false
+        let some y := chunked false p columns rows vals modes budget cap | return false
+        if !same x y || x.kinds.data != a.kinds.data ||
+            x.columns.map (·.data) != a.columns.map (·.data) then return false
+  return true
+
+#guard wideBands
 
 /-- Invalid inputs reject identically. -/
 private def rejection : Bool := Id.run do

@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoverings.Model
+public import HexCoveringsTheory.Enclose
 public import HexRealRootsTheory.TarskiReal
 public import HexRealRootsTheory.ChainCorrespond
 public import HexRealFormulaTheory.Evaluation
@@ -247,9 +248,21 @@ theorem LiteralSample.remainderOK_sound {s : LiteralSample} {I : DyadicInterval}
     · simp [sgn, hz]
     · have : (0 : ℝ) < ((r.coeff 0 : ℤ) : ℝ) := by exact_mod_cast hp
       simp [sgn, sign_pos this, Int.sign_eq_one_of_pos hp]
-  · rw [hI] at h
-    have := IntTarskiCertificate.check_sound _ _ I _ _ h
-    rw [this, Tarski.rootSum_singleton _ _ _ _ θ hθ]
+  · rw [hI, Bool.or_eq_true] at h
+    rcases h with h | h
+    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at h
+      obtain ⟨hs, he⟩ := h
+      obtain ⟨ξ, h1, h2, hm, h0, hsg⟩ :=
+        Hex.Coverings.Enclose.sign_spec (m := s.m) (r := r) (I := I) (by rw [he]; exact hs)
+      have hξ : ξ ∈ rootsOf s I := by
+        rw [Tarski.mem_rootsIn_iff _ hm]
+        exact ⟨h0, (Tarski.inInterval_finite _ _ _).2 ⟨h1, h2⟩⟩
+      rw [hθ, Finset.mem_singleton] at hξ
+      subst hξ
+      rw [← he]
+      exact hsg.symm
+    · have := IntTarskiCertificate.check_sound _ _ I _ _ h
+      rw [this, Tarski.rootSum_singleton _ _ _ _ θ hθ]
 
 /-- A checked sign witness gives the sign of the polynomial at the sample point. -/
 theorem LiteralSample.checkSign_sound {s : LiteralSample} {I : DyadicInterval}

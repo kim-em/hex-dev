@@ -29,7 +29,9 @@
     "mccallum-base": "the McCallum relocation (#11358) with the Tau Ceti pin of #11372, solve and nra on Collins covering certificates, the baseline of pairs-mccallum",
     "mccallum": "mccallum-base with McCallum covering certificates, chain certificates for their resultants, and a Collins fallback for the whole certificate",
     "U": "ab56f5971 (main, the baseline of pairs-self)",
-    "V": "U with each reductum's pairing with itself listed in closed form in the Collins projection"
+    "V": "U with each reductum's pairing with itself listed in closed form in the Collins projection",
+    "enclose-base": "ab56f5971 (main, the baseline of pairs-enclose)",
+    "enclose": "enclose-base with nonconstant remainders signed by bisection and a Taylor bound before the Tarski certificate, and no Tarski certificate exported when the bisection settles the sign"
   },
   "runs": {
     "results-baseline.jsonl": "first sweep of tree A, 60 s budget, 16 jobs, Boolean variables passed to nra as Prop binders, one instance per process",
@@ -56,7 +58,10 @@
     "pairs-covering-etcs.jsonl": "paired Q/R rerun of hycomp/etcs_braking_2.01.redlog_global_0 alone, 4 trials, 600 s budget, one pair at a time, AB on even trials and BA on odd ones; arm A is Q and arm B is R",
     "pairs-dag-walks.jsonl": "paired S/T: the four simple_ballistics_reach goals that declined at the source-node budget and 18 instances proved by S, 4 trials, 300 s budget, 120,000-character translation limit, AB on even trials and BA on odd ones, 4 concurrent pairs; arm A is S and arm B is T",
     "pairs-mccallum.jsonl": "paired mccallum-base/mccallum: the 103 instances of pairs-covering, 3 trials, 300 s budget, AB on even trials and BA on odd ones, 10 concurrent pairs, host load 115 to 212; arm A is mccallum-base and arm B is mccallum",
-    "pairs-self.jsonl": "paired U/V: the 73 instances proved in pairs-covering, 3 trials, 600 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is U and arm B is V. Two arm-B runs ended as crash after 200 to 270 s (zankl/gen-15 trial 0, zankl/matrix-1-all-56 trial 2); both instances proved in about 20 s in two reruns each on tree V, so they are recorded as host events"
+    "pairs-self.jsonl": "paired U/V: the 73 instances proved in pairs-covering, 3 trials, 600 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is U and arm B is V. Two arm-B runs ended as crash after 200 to 270 s (zankl/gen-15 trial 0, zankl/matrix-1-all-56 trial 2); both instances proved in about 20 s in two reruns each on tree V, so they are recorded as host events",
+    "pairs-self.jsonl": "paired U/V: the 73 instances proved in pairs-covering, 3 trials, 600 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is U and arm B is V. Two arm-B runs ended as crash after 200 to 270 s (zankl/gen-15 trial 0, zankl/matrix-1-all-56 trial 2); both instances proved in about 20 s in two reruns each on tree V, so they are recorded as host events",
+    "pairs-enclose.jsonl": "paired enclose-base/enclose: the 73 instances of pairs-self, 3 trials, 600 s budget, AB on even trials and BA on odd ones, 8 concurrent pairs; arm A is enclose-base and arm B is enclose. zankl/matrix-1-all-56 ended as crash on arm B trial 0 after 221 s; see pairs-enclose-rerun.jsonl",
+    "pairs-enclose-rerun.jsonl": "paired enclose-base/enclose rerun of zankl/matrix-1-all-56 alone, 2 trials, 2 concurrent jobs; both arms proved it in about 22 s in both trials, so the crash is recorded as a host event"
   },
   "sources": {
     "scripts/bench/coverings_sweep.py": "d60c211fabd05e00fcb02f12ddfa67f6945afcf6e28ab87343f6282d02032ca8",
