@@ -146,7 +146,8 @@ theorem Poly.beq_termsList (p q : Poly n) : (p == q) = (p.termsList == q.termsLi
   exact ⟨congrArg _, MvPoly.termsList_inj⟩
 
 /-- The normalized nonconstant members of `raw`, without duplicates, in order of first
-occurrence; runs `tick` before each member. -/
+occurrence; runs `tick` before each nonconstant member it collects (the normalization
+and the filter before the collection do not tick). -/
 def normSetM {m : Type → Type} [Monad m] (tick : m Unit) (raw : List (Poly n)) :
     m (List (Poly n)) :=
   eraseDupsOnM tick MvPoly.termsList
