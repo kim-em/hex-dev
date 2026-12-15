@@ -38,7 +38,8 @@ Every proof is checked by the Lean kernel and uses only the axioms
 The first-order theory of the real numbers with addition, multiplication and
 order is decidable: this is Tarski's theorem, and the structures it applies to
 are the real closed fields. `rcf` is a front-end over four decision procedures
-for that theory, each of which produces a certificate that the kernel checks.
+for that theory and a search for Positivstellensatz certificates, each of
+which produces a certificate that the kernel checks.
 It needs no hints and no witnesses.
 
 # Imports
@@ -154,7 +155,7 @@ polynomial constraint (see
 tag := "hex-real-tactic-dispatch"
 %%%
 
-`rcf` tries four methods in a fixed order and stops at the first that proves
+`rcf` tries five methods in a fixed order and stops at the first that proves
 the goal:
 
 1. *Univariate* (`rcf (method := .rcf)`): the decision procedure of
@@ -556,6 +557,12 @@ budgets.
   false) with a 900 s timeout per instance, as many as its best single
   method
   ([scoreboard](https://github.com/kim-em/hex-dev/blob/main/reports/data/hex-real-tactic-scoreboard.md)).
+  These figures do not include the `psatz` method. With it, `rcf` proves
+  within 60 s ten goals of the study that it did not prove without it, all
+  ten by `psatz`; one goal proved before in 46 s times out in both
+  configurations when rerun. On the SMT-LIB set it decides 27 instances
+  with and without `psatz`
+  ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order)).
 
 # `rcf`, `positivity`, `nlinarith` and `linear_combination`
 %%%
@@ -580,6 +587,13 @@ Mathlib's tactics for real arithmetic solve different problems:
   combination `e` of hypotheses that you supply. `polyrith`, which found such
   combinations for equalities with an external computer algebra service, no
   longer works, since that service was shut down.
+
+The `psatz` method of `rcf` also refutes the negated goal with a nonnegative
+combination of products of the hypotheses, the negated goal and squares. It
+enumerates products up to a bound and finds the weights, and polynomial
+multipliers for equations, by linear programming; the kernel checks the
+result as one polynomial identity. It applies to universal polynomial goals
+and takes hints as optional extra hypotheses.
 
 `rcf` is a decision procedure for its fragment. It needs no hints, proves
 existential, disjunctive, alternating and `↔` statements, and, within its
