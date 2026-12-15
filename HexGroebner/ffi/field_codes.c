@@ -233,6 +233,36 @@ static void hex_gf2n_clmul(uint64_t a, uint64_t b, uint64_t *hi, uint64_t *lo) {
     *lo = l;
 }
 
+/* The reduced product of codes a, b < 2^n for n <= 32 and a modulus
+   x^n + low with deg low < n/2. The carry-less product, below 2^(2n-1) <= 2^63,
+   is formed from the multiples of a by the 16 polynomials of degree below 4,
+   without data-dependent branches. Its part h x^n above degree n - 1 is then
+   replaced by h low, which has the same residue; as deg low < n/2, each such
+   fold lowers the degree above n - 1 by more than n/2, so at most two folds
+   leave a word below 2^n, the remainder. The loop over the bits of low has the
+   same trip count on every call. */
+static inline uint64_t hex_gf2n_mul_small(unsigned n, uint64_t low, uint64_t a, uint64_t b) {
+    uint64_t t[16];
+    t[0] = 0;
+    t[1] = a;
+    for (unsigned i = 2; i < 16; i += 2) {
+        t[i] = t[i / 2] << 1;
+        t[i + 1] = t[i] ^ a;
+    }
+    uint64_t p = 0;
+    for (unsigned s = 0; s < n; s += 4) p ^= t[(b >> s) & 15] << s;
+    const uint64_t mask = (UINT64_C(1) << n) - 1;
+    uint64_t h = p >> n;
+    p &= mask;
+    while (h) {
+        uint64_t r = 0;
+        for (uint64_t g = low; g; g &= g - 1) r ^= h << __builtin_ctzll(g);
+        h = r >> n;
+        p ^= r & mask;
+    }
+    return p;
+}
+
 LEAN_EXPORT lean_obj_res lean_hex_groebner_gf2n_mul(lean_obj_arg n_obj, uint64_t irr,
     lean_obj_arg a_obj, lean_obj_arg b_obj) {
     unsigned n;
@@ -244,6 +274,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_gf2n_mul(lean_obj_arg n_obj, uint64_t
     const uint64_t mask = (UINT64_C(1) << n) - 1;
     /* The modulus x^n + (irr mod 2^n), as a 64-bit word plus its top bit. */
     const uint64_t low = irr & mask;
+    if (n <= 32 && (low >> (n / 2)) == 0)
+        return lean_uint64_to_nat(hex_gf2n_mul_small(n, low, a, b));
     uint64_t hi, lo;
     hex_gf2n_clmul(a, b, &hi, &lo);
     /* The product has degree at most 2n - 2 < 126; clear bits from the top. */
