@@ -16,6 +16,7 @@ import HexGroebner.MonomialCompareConformance
 import HexGroebner.SortConformance
 import HexGroebner.TrieConformance
 import HexGroebner.LeadsConformance
+import HexGroebner.DecodeConformance
 import HexGroebner.ScanConformance
 import HexGroebner.GatherConformance
 import HexGroebner.MatrixNativeConformance
@@ -95,6 +96,8 @@ def run : IO Unit := do
     throw (IO.userError "validated trie lookup mismatch")
   if !(LeadsConformance.runtimeChecks seed && LeadsConformance.malformedChecks seed) then
     throw (IO.userError "interreduction lead scan mismatch")
+  if !(DecodeConformance.runtimeChecks seed) then
+    throw (IO.userError "decoded-row column remap mismatch")
   if !(InstallConformance.runtimeChecks seed && InstallConformance.boundaryChecks &&
       InstallConformance.f4Checks) then
     throw (IO.userError "Gebauer-Moller installation plan mismatch")

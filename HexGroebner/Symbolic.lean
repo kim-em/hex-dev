@@ -10,6 +10,7 @@ public import HexGroebner.Reducer
 public import HexGroebner.ColumnMap
 public import HexGroebner.ReducerCache
 public import HexGroebner.NativeSignature
+public import HexGroebner.NativeDecode
 
 public section
 
@@ -160,11 +161,8 @@ private def decode (context : Context) (limits : Limits) (columns : Array Nat)
     Computation BasisElement := do
   spend limits row.size
   allocate limits row.columns.size
-  let mut support := ByteArray.emptyWithCapacity row.columns.size
-  for i in [:row.size] do
-    let column := (Packed.read .u32 row.columns i).toNat
-    support := Packed.push .u32 support columns[column]!.toUInt64
-  let p : Polynomial := { support, coefficients := row.coefficients }
+  let p : Polynomial :=
+    { support := Native.Decode.remap columns row.columns, coefficients := row.coefficients }
   let p ← if monic || multiplier == 1 then pure p else do
     let factor ← inverse context.field limits multiplier
     p.scale context limits factor
