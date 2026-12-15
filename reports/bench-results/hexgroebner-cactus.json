@@ -809,6 +809,19 @@
       "previous_order": 5672,
       "capsule": "raw/f4-cactus-5121a3b4d-13db66ee99f8.tar.xz",
       "capsule_sha256": "64c2dfa7534b168d55b3ab38b6178c9d4993d39191c23e6ad87f0adbfcd0ec8e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "0fb3e3ef711ecd95ad2ba94024685ca98cf37da9",
+      "commit": "9048c5587882c662fb303a60baf500569afd1d04",
+      "pr": 11437,
+      "pr_commit": "9048c5587882c662fb303a60baf500569afd1d04",
+      "subject": "perf(groebner): Shoup lazy UInt16 signature bands (Part of #10987) [skip ci] (#11437)",
+      "date": "2026-12-16",
+      "order": 5684,
+      "previous_order": 5683,
+      "capsule": "raw/f4-cactus-9048c5587-48ef97d4778a.tar.xz",
+      "capsule_sha256": "508c9b8e7e48052e8e18e042dc5d650fcfc7c33505c19328aef1654d3cc73db6"
     }
   ],
   "comparators": {
