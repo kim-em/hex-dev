@@ -53,8 +53,8 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 **Performance target.** The SPEC requires every dense-EEZ and
 repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
 cap to finish in at most 25 times FLINT's time. **The target is not met.**
-Four dense-EEZ rungs are above 25×: 2, 3, 4 (28×), 3, 2, 4 (37×),
-4, 2, 2 (42×) and 4, 2, 3 (56×). Every repeated-factor rung is within it.
+Three dense-EEZ rungs are above 25×: 3, 2, 4 (32×), 4, 2, 2 (27×) and
+4, 2, 3 (43×). Every repeated-factor rung is within it.
 
 An earlier version of this section, from #11283 at `180977736`, reported the
 target as met, with a largest ratio of 19.5×. That comparison was wrong. The
@@ -69,43 +69,79 @@ benchmark child's warmup call (op `factor_prepare`, which also returns the
 answer that `compare` checks). Each timed call is then one constant-size
 request that factors the stored polynomial again and replies with the
 number of factors (op `factor_cached`). What remains outside
-`fmpz_mpoly_factor` is the request framing, 21.1 µs per call here
+`fmpz_mpoly_factor` is the request framing, about 21 µs per call
 (`Hex.MvFactorBench.Flint.runFlintOverhead`). The ratio column divides the
 Hex median by the FLINT median less that overhead. The raw column divides by
 the FLINT median as measured.
 
-Measured at `6a9d8c92f`, whose Hex arm is main's (`67d82b540`), on the shared
-host (`dev-desktop`), an AMD EPYC 9R14, pinned by `taskset` to CPU 36, chosen
-by `scripts/bench/idle_core.py`. The load average was 120–145 during the run.
-Each rung is one `compare` of the Hex and FLINT arms, with five repeats per
-arm and a 60 s cap per call. Every arm matched its expected hash, and the two
-arms agreed on every rung. Records are in
-`reports/bench-results/hex-mv-factor-flint-6a9d8c92f/`, and `run.sh` there is
-the exact schedule.
+Measured at `eb4ee7a4d` on the shared host (`dev-desktop`), an AMD EPYC
+9R14, pinned by `taskset` to CPU 6, chosen by `scripts/bench/idle_core.py`.
+The load average was 126–146 during the run. Each rung is one `compare` of
+the Hex and FLINT arms, with five repeats per arm and a 60 s cap per call.
+Every arm matched its expected hash, and the two arms agreed on every rung.
+Records are in `reports/bench-results/hex-mv-factor-sqf-image-eb4ee7a4d/flint/`,
+and `run.sh` there is the exact schedule. The last column is the ratio at
+`6a9d8c92f`, whose Hex arm is `67d82b540`
+(`reports/bench-results/hex-mv-factor-flint-6a9d8c92f/`).
 
-| rung | Hex | FLINT | ratio | raw ratio | ratio reported at `180977736` |
+| rung | Hex | FLINT | ratio | raw ratio | ratio at `6a9d8c92f` |
 |---|---:|---:|---:|---:|---:|
-| dense 2, 2, 2 | 1.33 ms | 134 µs | 11.7× | 9.9× | 9.3× |
-| dense 2, 2, 4 | 4.36 ms | 219 µs | 22× | 20× | 18× |
-| dense 2, 2, 6 | 7.45 ms | 361 µs | 22× | 21× | 17× |
-| dense 2, 3, 4 | 11.1 ms | 415 µs | **28×** | 27× | 19.5× |
-| dense 3, 2, 2 | 4.49 ms | 365 µs | 13× | 12× | 11× |
-| dense 3, 2, 3 | 13.1 ms | 785 µs | 17× | 17× | 11× |
-| dense 3, 2, 4 | 32.8 ms | 901 µs | **37×** | 36× | 16× |
-| dense 4, 2, 2 | 26.9 ms | 658 µs | **42×** | 41× | 16× |
-| dense 4, 2, 3 | 125 ms | 2.27 ms | **56×** | 55× | 17× |
-| `2e2m21` | 1.24 ms | 84.5 µs | 20× | 15× | 11× |
-| `2e4m21` | 4.25 ms | 204 µs | 23× | 21× | 13× |
-| `3e2m21` | 6.24 ms | 962 µs | 6.6× | 6.5× | 5.5× |
-| `3e2m3` | 4.50 ms | 370 µs | 13× | 12× | 6.8× |
-| `3e1m123` | 3.92 ms | 446 µs | 9.2× | 8.8× | 5.6× |
-| `3e3m21` | 21.1 ms | 948 µs | 23× | 22× | 9.0× |
-| `4e1m21` | 3.06 ms | 448 µs | 7.2× | 6.8× | 4.6× |
-| `4e1m123` | 19.9 ms | 1.57 ms | 13× | 13× | 8.6× |
-| `4e2m21` | 41.0 ms | 2.78 ms | 15× | 15× | 8.0× |
+| dense 2, 2, 2 | 947 µs | 136 µs | 8.2× | 7.0× | 11.7× |
+| dense 2, 2, 4 | 3.57 ms | 216 µs | 18.3× | 16.5× | 22× |
+| dense 2, 2, 6 | 6.23 ms | 348 µs | 19.0× | 17.9× | 22× |
+| dense 2, 3, 4 | 9.07 ms | 392 µs | 24× | 23× | 28× |
+| dense 3, 2, 2 | 2.94 ms | 324 µs | 9.7× | 9.1× | 13× |
+| dense 3, 2, 3 | 9.9 ms | 751 µs | 13.6× | 13.2× | 17× |
+| dense 3, 2, 4 | 26.6 ms | 864 µs | **32×** | 31× | 37× |
+| dense 4, 2, 2 | 16.6 ms | 644 µs | **27×** | 26× | 42× |
+| dense 4, 2, 3 | 92.1 ms | 2.15 ms | **43×** | 43× | 56× |
+| `2e2m21` | 1.16 ms | 83.4 µs | 18.6× | 13.9× | 20× |
+| `2e4m21` | 3.85 ms | 197 µs | 22× | 19.6× | 23× |
+| `3e2m21` | 6.11 ms | 1.01 ms | 6.2× | 6.1× | 6.6× |
+| `3e2m3` | 4.58 ms | 354 µs | 13.8× | 12.9× | 13× |
+| `3e1m123` | 3.78 ms | 446 µs | 8.9× | 8.5× | 9.2× |
+| `3e3m21` | 20.6 ms | 949 µs | 22× | 22× | 23× |
+| `4e1m21` | 3.16 ms | 430 µs | 7.7× | 7.3× | 7.2× |
+| `4e1m123` | 18.5 ms | 1.6 ms | 11.7× | 11.6× | 13× |
+| `4e2m21` | 42.7 ms | 2.73 ms | 15.8× | 15.6× | 15× |
 
 The ratio still grows with arity and degree on dense EEZ. At per-factor
-degree 2 it is 12×, 13× and 42× at two, three and four variables.
+degree 2 it is 8.2×, 9.7× and 27× at two, three and four variables.
+
+**Squarefree certificate from one image.** `intSqfDecomp` begins every Yun
+step with `gcd(f, ∂f)` for the primitive part `f` of the current component.
+On a squarefree input that gcd is `1`, and the general gcd routes spend most
+of the decomposition proving it. `imageCoprime` (`HexMvGcd/Squarefree/Int.lean`)
+instead evaluates every variable except the main one at a fixed sample point,
+reduces modulo a word-sized prime, and runs the univariate extended Euclidean
+algorithm on the two images. When the image of `f` is nonzero and keeps its
+degree in the main variable, a Bezout identity `α·f̄ + β·h̄ = 1` between the
+images proves `gcd(f, ∂f) = 1`, because a common factor of positive degree
+would survive into the images and a common factor of degree zero divides the
+content of `f`, which is `1` (`Cert.coprime_of_primitive_image`). When the
+image gcd has positive degree the pair is probably not coprime, and the step
+goes straight to the general routes without the first-prime attempt. When the
+test is inconclusive the step runs the general dispatcher unchanged. The
+correctness theorem `intSqfDecomp_eq` is unchanged.
+
+Adjacent A B B A arms on every fixed target, with A at `226e292cc` and B at
+`eb4ee7a4d`, are in
+`reports/bench-results/hex-mv-factor-sqf-image-eb4ee7a4d/abba/` (CPU 96, load
+average 136–149). Every arm matched its expected hash. Selected medians:
+
+| target | A | B | B | A |
+|---|---:|---:|---:|---:|
+| dense 2, 3, 4 | 11.6 ms | 10.2 ms | 10.6 ms | 11.8 ms |
+| dense 3, 2, 4 | 33.2 ms | 25.5 ms | 26.6 ms | 33.2 ms |
+| dense 4, 2, 2 | 25.6 ms | 17.0 ms | 17.0 ms | 25.9 ms |
+| dense 4, 2, 3 | 125 ms | 101 ms | 105 ms | 128 ms |
+| `DenseSqf3r2e2` | 2.09 ms | 449 µs | 449 µs | 2.01 ms |
+| `Repeated3e3m21` | 22.6 ms | 21.7 ms | 21.7 ms | 23.1 ms |
+| `Repeated4e2m21` | 40.4 ms | 40.7 ms | 42.7 ms | 43.9 ms |
+
+The repeated-factor rungs, whose first gcd is not `1`, stay within the spread
+of their A arms. The image test costs about 5 ms on 4, 2, 3, most of it in
+evaluating the 1774-term input at the sample point.
 
 The FLINT columns in the older tables below, and their Hex/FLINT ratios,
 come from the arm that timed the conversions. They are kept as measured.

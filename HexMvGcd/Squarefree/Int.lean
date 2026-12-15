@@ -339,6 +339,76 @@ theorem intDivExact?_eq [IsMonomialOrder cmp] (f g : MvPoly n Int cmp) :
     rw [hg']
     rfl
 
+/-- The images of `f` and `h` in variable `i` at `coprimePrime` and the first
+sampled point. `some true`: the image of `f` keeps its degree in `i` and the
+two images are coprime, with their Bezout identity checked rather than
+trusted; with `contentIn i Mono.lex f = 1` this decides `gcd f h = 1`
+(`gcd_eq_one_of_imageCoprime`) without the coefficient-content folds that a
+`split` certificate replays. `some false`: the image of `f` keeps its degree
+and the images share a factor, which a route-1 attempt would find again.
+`none`: inconclusive. -/
+def imageCoprime {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] (i : Fin (n + 1)) (f h : MvPoly (n + 1) Int cmp) :
+    Option Bool :=
+  match coprimePrime with
+  | none => none
+  | some P =>
+      letI : ZMod64.Bounds P.m := P.bounds
+      letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+      match samplePoints 8 n (Rand.ofSeed 0) with
+      | .error _ => none
+      | .ok (points, _) =>
+          let fImage := imageAt P (intCoeffHom P) points i Mono.lex f
+          if decide (fImage ≠ 0) &&
+              decide (fImage.degree? = (toUnivariate i Mono.lex f).degree?) then
+            let hImage := imageAt P (intCoeffHom P) points i Mono.lex h
+            let xg := DensePoly.xgcd fImage hImage
+            let scalar := xg.gcd.coeff 0
+            let alpha := DensePoly.scaleImpl scalar⁻¹ xg.left
+            let beta := DensePoly.scaleImpl scalar⁻¹ xg.right
+            if alpha * fImage + beta * hImage == 1 then some true
+            else if 1 < xg.gcd.size then some false
+            else none
+          else none
+
+/-- A primitive `f` whose image keeps its degree and is coprime to the image of
+`h` is coprime to `h`. -/
+theorem gcd_eq_one_of_imageCoprime {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] {i : Fin (n + 1)} {f h : MvPoly (n + 1) Int cmp}
+    (hc : imageCoprime i f h = some true) (hcontent : contentIn i Mono.lex f = 1) :
+    gcd f h = 1 := by
+  unfold imageCoprime at hc
+  split at hc
+  · contradiction
+  · rename_i P _
+    letI : ZMod64.Bounds P.m := P.bounds
+    letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+    split at hc
+    · contradiction
+    · rename_i points _ _
+      dsimp only at hc
+      split at hc
+      · rename_i hfacts
+        split at hc
+        · rename_i hbez
+          simp only [Bool.and_eq_true, decide_eq_true_eq] at hfacts
+          rcases hfacts with ⟨hne, hdeg⟩
+          have hbez := beq_iff_eq.mp hbez
+          have hprimitive : ∀ c : MvPoly n Int Mono.lex,
+              (∀ k, c ∣ (toUnivariate i Mono.lex f).coeff k) → ∃ w, c * w = 1 := by
+            intro c hc
+            rcases (hcontent ▸ dvd_contentIn i Mono.lex f c hc) with ⟨w, hw⟩
+            exact ⟨w, (MvPoly.mul_comm c w).trans hw.symm⟩
+          have hcop := coprime_of_primitive_image P (intCoeffHom P) points i
+            hprimitive hdeg hne hbez
+          rcases hcop (gcd f h) (gcd_dvd_left f h) (gcd_dvd_right f h) with ⟨u, hu⟩
+          have hunit : polyIsUnit (gcd f h) = true := (polyIsUnit_iff _).mpr ⟨u, hu⟩
+          calc
+            gcd f h = polyNormalize (gcd f h) := (gcd_normalized f h).symm
+            _ = 1 := polyNormalize_unit _ hunit
+        · split at hc <;> simp at hc
+      · contradiction
+
 /-- `intGcd` together with the quotients of both arguments by it. When a
 certificate decides the gcd, the quotients are its cofactors, so they are not
 divided out a second time. -/
@@ -356,6 +426,17 @@ def intGcdCof [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
             match wordGcdCert? f h with
             | some cert => (cert.gcd, cert.cofL, cert.cofR)
             | none => divided (gcd f h)
+
+/-- `intGcdCof` without its route-1 attempt, for a pair whose images are
+already known to share a factor. -/
+def intGcdCofCommon [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    MvPoly n Int cmp × MvPoly n Int cmp × MvPoly n Int cmp :=
+  let divided := fun (g : MvPoly n Int cmp) => (g, intQuotient f g, intQuotient h g)
+  if h == 0 || f == 0 || polyIsUnit f || polyIsUnit h then divided (intGcd f h)
+  else
+    match wordGcdCert? f h with
+    | some cert => (cert.gcd, cert.cofL, cert.cofR)
+    | none => divided (gcd f h)
 
 private theorem quotient_one [IsMonomialOrder cmp] (f : MvPoly n Int cmp) :
     quotient f 1 = f := by
@@ -394,6 +475,47 @@ theorem intGcdCof_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
           rw [gcd_eq_of_checkGcd hcheck, quotient_of_eq_mul hf hfg,
             quotient_of_eq_mul hh hhg]
         · rw [intQuotient_eq, intQuotient_eq]
+
+theorem intGcdCofCommon_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
+    intGcdCofCommon f h = (gcd f h, quotient f (gcd f h), quotient h (gcd f h)) := by
+  unfold intGcdCofCommon
+  dsimp only
+  split
+  · rw [intGcd_eq, intQuotient_eq, intQuotient_eq]
+  · rename_i hdeg
+    have hf : f ≠ 0 := by
+      intro hf; subst hf; simp at hdeg
+    have hh : h ≠ 0 := by
+      intro hh; subst hh; simp at hdeg
+    split
+    · rename_i cert hcert
+      have hcheck := wordGcdCert?_checks hcert
+      rcases checkGcd_sound hcheck with ⟨hfg, hhg, _, _⟩
+      rw [gcd_eq_of_checkGcd hcheck, quotient_of_eq_mul hf hfg,
+        quotient_of_eq_mul hh hhg]
+    · rw [intQuotient_eq, intQuotient_eq]
+
+/-- `intGcdCof f h` for a primitive `f`, answered by `imageCoprime` when the
+images decide that `f` and `h` are coprime, and without route 1 when they
+share a factor. -/
+def sqfGcdCof {m : Nat} {cmp : Mono (m + 1) → Mono (m + 1) → Ordering}
+    [IsMonomialOrder cmp] (i : Fin (m + 1)) (f h : MvPoly (m + 1) Int cmp) :
+    MvPoly (m + 1) Int cmp × MvPoly (m + 1) Int cmp × MvPoly (m + 1) Int cmp :=
+  match imageCoprime i f h with
+  | some true => (1, f, h)
+  | some false => intGcdCofCommon f h
+  | none => intGcdCof f h
+
+theorem sqfGcdCof_eq {m : Nat} {cmp : Mono (m + 1) → Mono (m + 1) → Ordering}
+    [IsMonomialOrder cmp] (i : Fin (m + 1)) (f h : MvPoly (m + 1) Int cmp)
+    (hcontent : contentIn i Mono.lex f = 1) :
+    sqfGcdCof i f h = (gcd f h, quotient f (gcd f h), quotient h (gcd f h)) := by
+  unfold sqfGcdCof
+  split
+  · rename_i hc
+    rw [gcd_eq_one_of_imageCoprime hc hcontent, quotient_one, quotient_one]
+  · exact intGcdCofCommon_eq f h
+  · exact intGcdCof_eq f h
 
 /-- `contentIn` over `Int`: a unit coefficient makes the content `1`. -/
 def intContentIn {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -466,7 +588,7 @@ def intSqfStep {m : Nat} (lower : SqfOpsAt Int m) : SqfOpsAt Int (m + 1) where
           let mainScalar := mainSplit.1
           let mainPart := mainSplit.2
           let deriv := derivative i mainPart
-          let step := intGcdCof mainPart deriv
+          let step := sqfGcdCof i mainPart deriv
           let b := step.2.1
           let c := step.2.2
           let d := c - derivative i b
@@ -484,8 +606,21 @@ theorem intSqfStep_eq {m : Nat} (lower : SqfOpsAt Int m) :
   unfold intSqfStep sqfStep
   congr
   funext cmp _ p
-  simp only [intContentIn_eq, intQuotient_eq, intGcdCof_eq, intYunLoop_eq]
-  rfl
+  simp only [intContentIn_eq, intQuotient_eq, intYunLoop_eq]
+  by_cases hq : ((sqfPrimitiveSplit p).2 == 0 || polyIsUnit (sqfPrimitiveSplit p).2) = true
+  · simp only [hq, ↓reduceIte]
+  · simp only [hq, Bool.false_eq_true, ↓reduceIte]
+    have hq0 : (sqfPrimitiveSplit p).2 ≠ 0 := by
+      intro hzero
+      simp [hzero] at hq
+    cases hvars : (sqfPrimitiveSplit p).2.vars with
+    | nil => rfl
+    | cons i tail =>
+      have hraw := primPartIn_content i Mono.lex hq0
+      have hcontent := contentIn_one_of_dvd i hraw
+        ⟨_, (sqfPrimitiveSplit_product (primPartIn i Mono.lex (sqfPrimitiveSplit p).2)).symm⟩
+      rw [primPartIn] at hcontent
+      simp only [sqfGcdCof_eq i _ _ hcontent]
 
 /-- `sqfOps` over `Int`. -/
 def intSqfOps : (m : Nat) → SqfOpsAt Int m
