@@ -34,7 +34,8 @@ The nested route asks the kernel to reduce
 subformula over the variables in scope there. The prenex route checks the
 compiled run on the prenex form one step at a time, an exchange and an
 elimination per step, each an equation between literals (`Kernel.traceStep`,
-`traceDecide`); with `set_option virtual_subst.trace false` it instead reduces
+`traceDecide`), or, where that applies, a prefix of a block's steps as one batch
+of Gauss steps (`Kernel.traceSwap`, `Kernel.traceBatch`); with `set_option virtual_subst.trace false` it instead reduces
 `Kernel.decide?` once, under the plan of the run's elimination order
 (`decideLit_correct`). The reifier's equivalence transports the result to the
 goal. If the prenex eliminator leaves one quantifier and no symbolic parameter,
@@ -298,7 +299,8 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     | .success ψ =>
       unless Kernel.evalClosed ψ do return .ok (← falseVerdict)
       if virtual_subst.trace.get (← getOptions) then
-        let (h, _, ψ) ← traceProof 0 qsV φV budget steps
+        let (_, items) ← traceItems 0 budget qsV φV outcome steps.toList
+        let (h, _, ψ) ← traceProof 0 qsV φV budget items
         let ψE := quoteFormula ψ
         let hc ← addClosedProof
           (← mkEq (mkApp (mkConst ``Kernel.evalClosed) ψE) (mkConst ``Bool.true))

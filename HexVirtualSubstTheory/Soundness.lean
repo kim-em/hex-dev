@@ -251,21 +251,24 @@ theorem prenexToProp_replicate_forall : ∀ (b n : Nat) (φ : Formula) (ρ : Fin
       simpa using h (x :: w) (by simp [hw])
 
 /-- Exchanging two coordinates of one block of like quantifiers. -/
-theorem prenexToProp_swap (q : Quantifier) {n b j : Nat} {φ : Formula}
-    (hφ : φ.Valid (n + b + 1)) (hj : n ≤ j) (hj' : j ≤ n + b) (ρ : Fin n → ℝ) :
-    prenexToProp n (List.replicate (b + 1) q) (Formula.swapTo j (n + b) φ) ρ ↔
+theorem prenexToProp_exchange (q : Quantifier) {n b j t : Nat} {φ : Formula}
+    (hφ : φ.Valid (n + b + 1)) (hj : n ≤ j) (hj' : j ≤ n + b) (ht : n ≤ t) (ht' : t ≤ n + b)
+    (ρ : Fin n → ℝ) :
+    prenexToProp n (List.replicate (b + 1) q) (Formula.swapTo j t φ) ρ ↔
       prenexToProp n (List.replicate (b + 1) q) φ ρ := by
   have key : ∀ w : List ℝ, w.length = b + 1 →
-      (holds (List.ofFn ρ ++ w) (Formula.swapTo j (n + b) φ) ↔
-        holds (List.ofFn ρ ++ swapList 0 (j - n) b w) φ) := by
+      (holds (List.ofFn ρ ++ w) (Formula.swapTo j t φ) ↔
+        holds (List.ofFn ρ ++ swapList 0 (j - n) (t - n) w) φ) := by
     intro w hw
     have hl : (List.ofFn ρ ++ w).length = n + b + 1 := by simp [hw]; omega
     rw [holds_swapTo (by omega) (by omega) (by rw [hl]; exact hφ),
-      swapList_append _ _ (by simp; omega) (by simp)]
-    simp only [List.length_ofFn, Nat.add_sub_cancel_left]
-  have hlen : ∀ w : List ℝ, w.length = b + 1 → (swapList 0 (j - n) b w).length = b + 1 :=
+      swapList_append _ _ (by simp; omega) (by simp; omega)]
+    simp only [List.length_ofFn]
+  have hlen : ∀ w : List ℝ, w.length = b + 1 →
+      (swapList 0 (j - n) (t - n) w).length = b + 1 :=
     fun w hw => by rw [length_swapList, hw]
-  have hinv : ∀ w : List ℝ, w.length = b + 1 → swapList 0 (j - n) b (swapList 0 (j - n) b w) = w :=
+  have hinv : ∀ w : List ℝ, w.length = b + 1 →
+      swapList 0 (j - n) (t - n) (swapList 0 (j - n) (t - n) w) = w :=
     fun w hw => swapList_swapList (by omega) (by omega)
   cases q
   · rw [prenexToProp_replicate_exists, prenexToProp_replicate_exists]
@@ -282,6 +285,13 @@ theorem prenexToProp_swap (q : Quantifier) {n b j : Nat} {φ : Formula}
       rwa [hinv w hw] at this
     · intro h w hw
       exact (key w hw).mpr (h _ (hlen w hw))
+
+/-- Exchanging a coordinate of one block of like quantifiers with its last. -/
+theorem prenexToProp_swap (q : Quantifier) {n b j : Nat} {φ : Formula}
+    (hφ : φ.Valid (n + b + 1)) (hj : n ≤ j) (hj' : j ≤ n + b) (ρ : Fin n → ℝ) :
+    prenexToProp n (List.replicate (b + 1) q) (Formula.swapTo j (n + b) φ) ρ ↔
+      prenexToProp n (List.replicate (b + 1) q) φ ρ :=
+  prenexToProp_exchange q hφ hj hj' (by omega) le_rfl ρ
 
 theorem elimFirst_spec {q : Quantifier} {m : Nat} {φ : Formula} {budget : Budget}
     {name : Nat → Nat} : ∀ {cands : List Nat} {j : Nat} {ψ : Formula},
@@ -685,6 +695,62 @@ theorem traceStep {n : Nat} {qs qs' : List Quantifier} (A : List Quantifier) (q 
   simp only [List.length_replicate] at hm
   subst hm
   exact (elimQuant_correct he ρ'').symm
+
+/-- A successful batch eliminates the innermost `sel.length` quantifiers. -/
+theorem elimBatch_correct {q : Quantifier} {r m : Nat} {sel : List Nat} {φ ψ : Formula}
+    (h : Kernel.elimBatch q m sel φ = some ψ) (hr : r + sel.length = m) (ρ : Fin r → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp r (List.replicate sel.length q) φ ρ := by
+  have hl : (List.ofFn ρ).length + sel.length = m := by simpa using hr
+  cases q
+  · simp only [Kernel.elimBatch, Option.map_eq_some_iff] at h
+    obtain ⟨ψ', h, rfl⟩ := h
+    rw [toProp_iff_holds, holds_simplify, prenexToProp_replicate_exists, ← Gauss.batch_correct h _ hl]
+    simp only [holds_normalizeAtoms]
+  · simp only [Kernel.elimBatch, Option.map_eq_some_iff] at h
+    obtain ⟨ψ', h, rfl⟩ := h
+    rw [toProp_iff_holds, holds_simplify, holds_mkNot, prenexToProp_replicate_forall,
+      ← Gauss.batch_correct h _ hl]
+    simp [holds, holds_normalizeAtoms]
+
+/-- A batch of a trace: eliminating the innermost `sel.length` coordinates of
+the innermost block of `b + 1` quantifiers `q`, after the prefix `A` over the
+free arity `n`, by `Kernel.elimBatch`. -/
+theorem traceBatch {n : Nat} {qs qs' : List Quantifier} (A : List Quantifier) (q : Quantifier)
+    (b : Nat) (sel : List Nat) {φ χ : Formula}
+    (hq : qs = A ++ List.replicate (b + 1) q)
+    (hq' : qs' = A ++ List.replicate (b + 1 - sel.length) q) (hk : sel.length ≤ b + 1)
+    (he : Kernel.elimBatch q (n + A.length + b + 1) sel φ = some χ) (ρ : Fin n → ℝ) :
+    prenexToProp n qs' χ ρ ↔ prenexToProp n qs φ ρ := by
+  subst hq hq'
+  refine prenexToProp_append A n ρ fun m hm ρ' => ?_
+  subst hm
+  have hb : List.replicate (b + 1) q =
+      List.replicate (b + 1 - sel.length) q ++ List.replicate sel.length q := by
+    rw [← List.replicate_add]; congr 1; omega
+  rw [hb, ← List.append_nil (List.replicate (b + 1 - sel.length) q)]
+  refine (prenexToProp_append (B := List.replicate sel.length q) (φ := φ) (B' := [])
+    (φ' := χ) _ _ ρ' fun m hm ρ'' => ?_).symm.trans (by rw [List.append_nil])
+  simp only [List.length_replicate] at hm
+  subst hm
+  exact (elimBatch_correct he (by omega) ρ'').symm
+
+/-- An exchange within the innermost block of `b + 1` quantifiers `q`, after
+the prefix `A` over the free arity `n`, of a valid matrix, which stays valid. -/
+theorem traceSwap {n : Nat} {qs : List Quantifier} (A : List Quantifier) (q : Quantifier)
+    (b j t : Nat) {φ σ : Formula} (hq : qs = A ++ List.replicate (b + 1) q)
+    (hv : φ.Valid (n + A.length + b + 1))
+    (hb : (n + A.length ≤ j && j ≤ n + A.length + b && n + A.length ≤ t &&
+      t ≤ n + A.length + b) = true)
+    (hs : Formula.swapTo j t φ = σ) :
+    σ.Valid (n + A.length + b + 1) ∧
+      ∀ ρ : Fin n → ℝ, prenexToProp n qs σ ρ ↔ prenexToProp n qs φ ρ := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨⟨⟨hj, hj'⟩, ht⟩, ht'⟩ := hb
+  subst hs hq
+  refine ⟨valid_swapTo_iff.mpr hv, fun ρ => ?_⟩
+  refine prenexToProp_append A n ρ fun m hm ρ' => ?_
+  subst hm
+  exact prenexToProp_exchange q hv hj hj' ht ht' ρ'
 
 end Kernel
 

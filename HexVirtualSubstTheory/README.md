@@ -60,7 +60,9 @@ example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by
   subformula with only the variables in scope there. Failing that, it checks
   the compiled run on the prenex form one step at a time: an exchange and an
   elimination per step, each an equation between literals
-  (`Kernel.traceStep`, `traceDecide`). With
+  (`Kernel.traceStep`, `traceDecide`), or, where that applies, a prefix of a
+  block's steps as one batch of Gauss steps (`Kernel.traceSwap`,
+  `Kernel.traceBatch`). With
   `set_option virtual_subst.trace false` it instead reduces `Kernel.decide?`
   once, under the plan of the run's elimination order. `(mode := .certificate)` replays produced simplified
   outputs through `Kernel.decideCert`, and `(mode := .refute)` proves a
@@ -86,7 +88,7 @@ example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by
   `decide_false` and `decideScoped_correct` lift these to the list-form and
   public entry points; `Kernel.prenexToProp_swap` justifies reordering a block
   of like quantifiers. `Kernel.traceStep` is one checked step of a recorded
-  run, `traceDecide` and `traceLit_correct` close a chain of them, and
+  run, `Gauss.batch_correct` and `Kernel.traceBatch` a batch of Gauss steps, `traceDecide` and `traceLit_correct` close a chain of them, and
   `decideLit_correct` and `qeLit_correct` cover a single reduction under a
   plan.
 - `decideCert_correct`, `refuteSentence_correct` and `RCF.check_sound` cover

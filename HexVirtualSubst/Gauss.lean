@@ -175,6 +175,19 @@ equation that is a pivot within the work `cap` and whose result `fits`. -/
 def eliminate? (n cap : Nat) (fits : Formula → Bool) (φ : Formula) : Option Formula :=
   tryPivots n fits φ cap (equations false φ)
 
+/-- Eliminate `∃` of the coordinates `m - 1, m - 2, …, m - sel.length` of `φ`,
+innermost first. Step `i` substitutes the root of the pivot at index `sel[i]`
+among the equations of the formula left by the steps before it, which need not
+be simplified in between. There is no work guard: the caller computes the
+result outside the kernel first. -/
+def batch : Nat → List Nat → Formula → Option Formula
+  | _, [], φ => some φ
+  | m + 1, i :: is, φ =>
+    match linear? m ((equations false φ).getD i []) with
+    | some (b, c) => batch m is (substFormula m b c φ)
+    | none => none
+  | 0, _ :: _, _ => none
+
 end Gauss
 
 end Hex.VirtualSubst

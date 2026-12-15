@@ -278,6 +278,47 @@ theorem eliminate?_correct (ρ : List ℝ) {cap : Nat} {fits : Formula → Bool}
   obtain ⟨p, hp, b, c, hl, rfl⟩ := eliminate?_spec h
   exact exists_iff ρ hp hl
 
+theorem mem_of_getD_linear? {n i : Nat} {ps : List ListPoly} {b : Int} {c : ListPoly}
+    (h : linear? n (ps.getD i []) = some (b, c)) : ps.getD i [] ∈ ps := by
+  rw [List.getD_eq_getElem?_getD] at h ⊢
+  cases hi : ps[i]? with
+  | none => rw [hi] at h; simp [linear?, lastDegree] at h
+  | some p => simpa using List.mem_of_getElem? hi
+
+theorem exists_split {k : Nat} (P : List ℝ → Prop) :
+    (∃ w : List ℝ, w.length = k + 1 ∧ P w) ↔ ∃ u : List ℝ, u.length = k ∧ ∃ x, P (u ++ [x]) := by
+  constructor
+  · rintro ⟨w, hw, hp⟩
+    have hne : w ≠ [] := by rintro rfl; simp at hw
+    refine ⟨w.dropLast, by simp [hw], w.getLast hne, ?_⟩
+    rwa [List.dropLast_append_getLast hne]
+  · rintro ⟨u, hu, x, hp⟩
+    exact ⟨u ++ [x], by simp [hu], hp⟩
+
+/-- A successful batch eliminates `∃` of the last `sel.length` coordinates. -/
+theorem batch_correct :
+    ∀ {m : Nat} {sel : List Nat} {φ ψ : Formula}, batch m sel φ = some ψ →
+      ∀ (ρ : List ℝ), ρ.length + sel.length = m →
+        ((∃ w : List ℝ, w.length = sel.length ∧ holds (ρ ++ w) φ) ↔ holds ρ ψ)
+  | _, [], φ, ψ, h, ρ, _ => by
+    simp only [batch, Option.some.injEq] at h
+    subst h
+    simp
+  | 0, _ :: _, _, _, h, _, _ => by simp [batch] at h
+  | m + 1, i :: is, φ, ψ, h, ρ, hρ => by
+    simp only [batch] at h
+    split at h
+    · rename_i b c hl
+      simp only [List.length_cons] at hρ ⊢
+      rw [exists_split, ← batch_correct h ρ (by omega)]
+      refine exists_congr fun u => and_congr_right fun hu => ?_
+      have hl' : linear? (ρ ++ u).length ((equations false φ).getD i []) = some (b, c) := by
+        rw [List.length_append, hu]; rwa [show ρ.length + is.length = m by omega]
+      have := exists_iff (ρ ++ u) (mem_of_getD_linear? hl) hl'
+      simp only [List.append_assoc] at this
+      rw [this, List.length_append, hu, show ρ.length + is.length = m by omega]
+    · cases h
+
 end Gauss
 
 end Hex.VirtualSubst
