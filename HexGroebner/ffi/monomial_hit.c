@@ -377,24 +377,26 @@ static int products_prepare(unsigned width,uint64_t arity,uint64_t count,uint64_
 /* Rows of at most sixteen one-byte coordinates with AVX-512BW/VL: masked
    loads and stores touch exactly the row's bytes, and a lane overflows
    exactly when its wrapping sum is below its left operand. The helpers are
-   separate functions so that the rest of this file keeps its baseline
-   target. */
+   inlined only into products_hits_avx512, the copy of products_hits compiled
+   for AVX-512 and called when the CPU supports it; the rest of this file
+   keeps its baseline target. */
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
 #include <immintrin.h>
-__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
-static unsigned products_add16(const uint8_t *l,const uint8_t *r,uint8_t *o,unsigned arity) {
+__attribute__((target("avx512f,avx512bw,avx512vl")))
+static inline unsigned products_add16(const uint8_t *l,const uint8_t *r,uint8_t *o,unsigned arity) {
     __mmask16 k=(__mmask16)((1u<<arity)-1);
     __m128i x=_mm_maskz_loadu_epi8(k,l),z=_mm_add_epi8(x,_mm_maskz_loadu_epi8(k,r));
     _mm_mask_storeu_epi8(o,k,z);
     return _mm_mask_cmplt_epu8_mask(k,z,x)?0x10000u:0u;
 }
-__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
-static int products_equal16(const uint8_t *a,const uint8_t *b,unsigned n) {
+__attribute__((target("avx512f,avx512bw,avx512vl")))
+static inline int products_equal16(const uint8_t *a,const uint8_t *b,unsigned n) {
     __mmask16 k=(__mmask16)((1u<<n)-1);
     return !_mm_mask_cmpneq_epi8_mask(k,_mm_maskz_loadu_epi8(k,a),_mm_maskz_loadu_epi8(k,b));
 }
 static int products_simd(void) {
-    return __builtin_cpu_supports("avx512bw") && __builtin_cpu_supports("avx512vl");
+    return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") &&
+        __builtin_cpu_supports("avx512vl");
 }
 #else
 static unsigned products_add16(const uint8_t *l,const uint8_t *r,uint8_t *o,unsigned arity) {
@@ -403,7 +405,8 @@ static unsigned products_add16(const uint8_t *l,const uint8_t *r,uint8_t *o,unsi
 static int products_equal16(const uint8_t *a,const uint8_t *b,unsigned n) {(void)a;(void)b;(void)n;return 0;}
 static int products_simd(void) {return 0;}
 #endif
-static int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,uint64_t right,
+__attribute__((always_inline))
+static inline int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,uint64_t right,
         const uint8_t *source,const uint8_t *metadata,const uint8_t *support,size_t start,
         size_t terms,uint8_t *restrict rows,uint64_t *restrict degree,uint64_t *restrict mask,
         uint64_t *restrict hash,int simd) {
@@ -450,6 +453,7 @@ static int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,
 
 /* Exact comparison of two packed exponent rows, as `memcmp(left,right,n)==0`.
    Rows are a few words long, so an inline word loop avoids a library call. */
+__attribute__((always_inline))
 static inline int products_rows_equal(const uint8_t *left,const uint8_t *right,size_t n,int simd) {
     if(simd && n<=16) return products_equal16(left,right,(unsigned)n);
     uint64_t differ=0;
@@ -479,11 +483,14 @@ static void products_expand_narrow(unsigned width,uint64_t arity,const uint8_t *
     hit_write64(meta+16,hash);hit_write32(meta+24,largest);
 }
 
-/* Consumes table on success only; NULL leaves its ownership with the caller. */
-static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
+/* Consumes table on success only; NULL leaves its ownership with the caller.
+   `vector` selects the masked AVX-512 rows; it is a constant in each of the
+   two copies below. */
+__attribute__((always_inline))
+static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg support,
         b_lean_obj_arg monomial,b_lean_obj_arg start_arg,b_lean_obj_arg count_arg,
         b_lean_obj_arg max_count,b_lean_obj_arg max_bytes,b_lean_obj_arg max_work,
-        uint8_t native,uint64_t *visited_work) {
+        uint8_t native,uint64_t *visited_work,const int vector) {
     *visited_work=0;
     if(!native || !hit_layout(table) || !lean_is_scalar(monomial) ||
        !lean_is_scalar(start_arg) || !lean_is_scalar(count_arg) ||
@@ -530,7 +537,7 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     size_t stride=(size_t)arity*width;
     uint8_t *rows=plan.exponents+sizeof(plan.exponents)/2;
     int narrow=width<=2 && bits==64 && terms*stride<=sizeof(plan.exponents)/2;
-    int simd=narrow && products_simd();
+    int simd=narrow && vector;
     uint64_t narrow_degree[64],narrow_mask[64],narrow_hash[64];
     {
         /* Each term's metadata and exponent row. Identifiers are validated by
@@ -690,6 +697,28 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     HEX_GROEBNER_PRODUCTS_FOUND(terms);
     return result;
 }
+#define PRODUCTS_HITS_PARAMS lean_obj_arg table,b_lean_obj_arg support,b_lean_obj_arg monomial, \
+    b_lean_obj_arg start_arg,b_lean_obj_arg count_arg,b_lean_obj_arg max_count,b_lean_obj_arg max_bytes, \
+    b_lean_obj_arg max_work,uint8_t native,uint64_t *visited_work
+#define PRODUCTS_HITS_ARGS table,support,monomial,start_arg,count_arg,max_count,max_bytes,max_work, \
+    native,visited_work
+__attribute__((noinline))
+static lean_object *products_hits_base(PRODUCTS_HITS_PARAMS) {
+    return products_hits_with(PRODUCTS_HITS_ARGS,0);
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static lean_object *products_hits_avx512(PRODUCTS_HITS_PARAMS) {
+    return products_hits_with(PRODUCTS_HITS_ARGS,1);
+}
+#else
+#define products_hits_avx512 products_hits_base
+#endif
+static lean_object *products_hits(PRODUCTS_HITS_PARAMS) {
+    return products_simd()?products_hits_avx512(PRODUCTS_HITS_ARGS):products_hits_base(PRODUCTS_HITS_ARGS);
+}
+#undef PRODUCTS_HITS_PARAMS
+#undef PRODUCTS_HITS_ARGS
 LEAN_EXPORT lean_obj_res lean_hex_monomial_products_attempt(lean_obj_arg table,
         b_lean_obj_arg support,lean_obj_arg monomial,lean_obj_arg start,
         lean_obj_arg count,lean_obj_arg max_count,lean_obj_arg max_bytes,
