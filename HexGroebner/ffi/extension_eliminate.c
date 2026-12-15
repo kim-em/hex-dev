@@ -13,7 +13,7 @@
    arithmetic when `Elimination.fits` holds, `none` otherwise.
 
    Arguments: F : @& Field, columns : @& Nat, reducers targets : @& Array Row,
-   provenance : Bool, budget : @& Nat. Result: Option Echelon.
+   provenance : Bool, budget : @& Nat, independent : Bool. Result: Option Echelon.
 
    Lean layouts (all fields boxed objects unless noted):
      Field.table T binary   tag 0, 1 object, uint8 `binary`
@@ -254,11 +254,93 @@ static lean_object *some(lean_object *x) {
     return r;
 }
 
-LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
-        b_lean_obj_arg F, b_lean_obj_arg columns_arg, b_lean_obj_arg reducers,
-        b_lean_obj_arg targets, uint8_t provenance, b_lean_obj_arg budget_arg) {
-    field_t f;
-    if (!field_read(F, &f)) return lean_box(0);
+/* Packed storage (`Row.ofPacked`): u32 little-endian columns and codes of
+   `width` bytes, the same whole number of entries in both buffers. */
+static inline uint64_t read_le(const uint8_t *p, unsigned width) {
+    uint64_t v = 0;
+    for (unsigned b = 0; b < width; b++) v |= (uint64_t)p[b] << (8 * b);
+    return v;
+}
+
+static inline void write_le(uint8_t *p, uint64_t v, unsigned width) {
+    for (unsigned b = 0; b < width; b++) p[b] = (uint8_t)(v >> (8 * b));
+}
+
+/* `Row.ofPacked` followed by `Elimination.rowFits`; stores the row when it fits. */
+static int row_read_packed(b_lean_obj_arg row, const field_t *f, uint64_t columns,
+                           unsigned width, row_t *out) {
+    b_lean_obj_arg cs = lean_ctor_get(row, 0), vs = lean_ctor_get(row, 1);
+    size_t cbytes = lean_sarray_size(cs), vbytes = lean_sarray_size(vs);
+    size_t len = cbytes / 4;
+    if (cbytes != 4 * len || vbytes != (size_t)width * len) return 0;
+    const uint8_t *cp = lean_sarray_cptr(cs), *vp = lean_sarray_cptr(vs);
+    out->len = len;
+    out->cols = xmalloc(checked_mul(len, sizeof(uint32_t)));
+    out->vals = xmalloc(checked_mul(len, sizeof(uint32_t)));
+    uint64_t prev = 0;
+    for (size_t k = 0; k < len; k++) {
+        uint64_t c = read_le(cp + 4 * k, 4), v = read_le(vp + (size_t)width * k, width);
+        if (c >= columns || v == 0 || v >= f->q || (k > 0 && prev >= c)) {
+            free(out->cols); free(out->vals);
+            return 0;
+        }
+        prev = c;
+        out->cols[k] = (uint32_t)c;
+        out->vals[k] = (uint32_t)v;
+    }
+    return 1;
+}
+
+static lean_object *packed_bytes(const uint32_t *xs, size_t len, unsigned width) {
+    lean_object *a = lean_alloc_sarray(1, len * width, len * width);
+    uint8_t *p = lean_sarray_cptr(a);
+    for (size_t k = 0; k < len; k++) write_le(p + (size_t)width * k, xs[k], width);
+    return a;
+}
+
+/* `SparseRow` of `Row.toPacked`. */
+static lean_object *packed_row(const uint32_t *cols, const uint32_t *vals, size_t len,
+                               unsigned width) {
+    lean_object *r = lean_alloc_ctor(0, 2, 0);
+    lean_ctor_set(r, 0, packed_bytes(cols, len, 4));
+    lean_ctor_set(r, 1, packed_bytes(vals, len, width));
+    return r;
+}
+
+/* A new pivot or independent remainder: `Pivot`, or `PackedPivot` (row target)
+   when `width` is nonzero. */
+static lean_object *pivot_object(const uint32_t *keys, const uint32_t *values, size_t len,
+                                 uint64_t target, int provenance, uint64_t node, uint64_t m,
+                                 unsigned width) {
+    if (width) {
+        lean_object *pivot = lean_alloc_ctor(0, 2, 0);
+        lean_ctor_set(pivot, 0, packed_row(keys, values, len, width));
+        lean_ctor_set(pivot, 1, box_u64(target));
+        return pivot;
+    }
+    lean_object *pivot = lean_alloc_ctor(0, 4, 0);
+    lean_ctor_set(pivot, 0, lean_row(keys, values, len));
+    lean_ctor_set(pivot, 1, box_u64(target));
+    lean_ctor_set(pivot, 2, provenance ? some(box_u64(node)) : lean_box(0));
+    lean_ctor_set(pivot, 3, box_u64(m));
+    return pivot;
+}
+
+/* `PackedEchelon`: rows work, uint8 `complete`. */
+static lean_object *packed_echelon(lean_object *rows, uint64_t work, int complete) {
+    lean_object *e = lean_alloc_ctor(0, 2, 1);
+    lean_ctor_set(e, 0, rows);
+    lean_ctor_set(e, 1, box_u64(work));
+    lean_ctor_set_uint8(e, 2 * sizeof(void *), (uint8_t)complete);
+    return e;
+}
+
+/* The elimination of `eliminateWith` on Lean rows (`width == 0`) or on packed
+   rows of `width` bytes per code. Takes ownership of `f`'s tables. */
+static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg reducers,
+                        b_lean_obj_arg targets, int provenance, b_lean_obj_arg budget_arg,
+                        int independent, unsigned width) {
+    field_t f = *fp;
     uint64_t columns, budget;
     size_t nr = lean_array_size(reducers), nt = lean_array_size(targets);
     if (!read_nat(columns_arg, UINT64_C(2147483648), &columns) ||
@@ -284,13 +366,19 @@ LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
     size_t nread = 0;
     int ok = 1;
     for (size_t i = 0; i < nr && ok; i++) {
-        if (!row_read(lean_array_get_core(reducers, i), &f, columns, &pivots[np])) { ok = 0; break; }
+        int read = width ? row_read_packed(lean_array_get_core(reducers, i), &f, columns, width,
+                                           &pivots[np])
+                         : row_read(lean_array_get_core(reducers, i), &f, columns, &pivots[np]);
+        if (!read) { ok = 0; break; }
         np++;
         if (pivots[i].len == 0 || pivots[i].vals[0] != 1 || pivot_of[pivots[i].cols[0]] != 0) ok = 0;
         else pivot_of[pivots[i].cols[0]] = (uint32_t)(i + 1);
     }
     for (size_t i = 0; i < nt && ok; i++) {
-        if (!row_read(lean_array_get_core(targets, i), &f, columns, &rows_t[i])) ok = 0;
+        int read = width ? row_read_packed(lean_array_get_core(targets, i), &f, columns, width,
+                                           &rows_t[i])
+                         : row_read(lean_array_get_core(targets, i), &f, columns, &rows_t[i]);
+        if (!read) ok = 0;
         else nread++;
     }
     lean_object *result = lean_box(0);
@@ -363,7 +451,11 @@ LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
                 if (work > budget) { complete = 0; break; }
             }
             if (!complete) break;
-            if (len != 0) {
+            if (len != 0 && independent) {
+                /* The remainder by the reducers alone: unscaled, not a pivot. */
+                rows = lean_array_push(rows,
+                    pivot_object(keys, values, len, ti, provenance, node, 1, width));
+            } else if (len != 0) {
                 uint64_t lead = values[0];
                 uint64_t m = lead == 1 ? 1 : field_inv(&f, lead);
                 if (m != 1) {
@@ -385,12 +477,8 @@ LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
                 memcpy(r->vals, values, len * sizeof(uint32_t));
                 pivot_of[keys[0]] = (uint32_t)(np + 1);
                 nodes[np] = node;
-                lean_object *pivot = lean_alloc_ctor(0, 4, 0);
-                lean_ctor_set(pivot, 0, lean_row(keys, values, len));
-                lean_ctor_set(pivot, 1, box_u64(ti));
-                lean_ctor_set(pivot, 2, provenance ? some(box_u64(node)) : lean_box(0));
-                lean_ctor_set(pivot, 3, box_u64(m));
-                rows = lean_array_push(rows, pivot);
+                rows = lean_array_push(rows,
+                    pivot_object(keys, values, len, ti, provenance, node, m, width));
                 row_logs(r, &f);
                 np++;
             }
@@ -401,7 +489,12 @@ LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
             rows = lean_mk_empty_array();
             trace = lean_mk_empty_array();
         }
-        result = some(echelon(rows, trace, work, complete));
+        if (width) {
+            lean_dec(trace);
+            result = some(packed_echelon(rows, work, complete));
+        } else {
+            result = some(echelon(rows, trace, work, complete));
+        }
         free(acc); free(keys); free(values);
     }
     for (size_t i = 0; i < np; i++) { free(pivots[i].cols); free(pivots[i].vals); }
@@ -409,4 +502,27 @@ LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
     free(pivots); free(pivot_of); free(nodes); free(rows_t);
     field_free(&f);
     return result;
+}
+
+LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate(
+        b_lean_obj_arg F, b_lean_obj_arg columns, b_lean_obj_arg reducers,
+        b_lean_obj_arg targets, uint8_t provenance, b_lean_obj_arg budget,
+        uint8_t independent) {
+    field_t f;
+    if (!field_read(F, &f)) return lean_box(0);
+    return run(&f, columns, reducers, targets, provenance, budget, independent, 0);
+}
+
+/* Implements Extension.Elimination.attemptPackedPortable: `width` is the
+   `Width` tag (u8, u16, u32), and every code of the field must fit it. */
+LEAN_EXPORT lean_object *lean_hex_groebner_extension_eliminate_packed(
+        b_lean_obj_arg F, uint8_t width_tag, b_lean_obj_arg columns,
+        b_lean_obj_arg reducers, b_lean_obj_arg targets, b_lean_obj_arg budget,
+        uint8_t independent) {
+    field_t f;
+    if (width_tag > 2) return lean_box(0);
+    unsigned width = width_tag == 0 ? 1 : width_tag == 1 ? 2 : 4;
+    if (!field_read(F, &f)) return lean_box(0);
+    if (width < 4 && f.q > (UINT64_C(1) << (8 * width))) { field_free(&f); return lean_box(0); }
+    return run(&f, columns, reducers, targets, 0, budget, independent, width);
 }

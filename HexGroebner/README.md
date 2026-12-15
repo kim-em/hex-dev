@@ -215,7 +215,17 @@ optional trace), so that a shared elimination over a field interface can
 later absorb both. Inputs with at most four variables and fewer than 40
 generator terms over a table field take the merge-based Buchberger producer
 instead, which is faster there; `Extension.route` makes the choice,
-`Limits.route` fixes it, and `Adapter.Basis.route` reports it. Elimination
+`Limits.route` fixes it, and `Adapter.Basis.route` reports it. The unchecked
+F4 candidate of `Adapter.computeWith` over a packed `GF(2^n)` with a native
+kernel and `n ≤ 32` (`CodeF4.admits`) runs instead on the prime route's
+symbolic machinery (`HexGroebner.CodeF4`): the shared `MonomialTable`,
+`PairQueue`, `PairRows`, `SymbolicMatrix.prepareWith` with its divisibility
+trie and reducer choices, and the `ReducerCache`, in the context of the prime
+subfield `GF(2)`, since none of them reads a coefficient. Packed rows carry the
+field codes at the width of the field size and go to the same kernel through
+`Elimination.attemptPacked`; an independent-reduction mode of that kernel
+reduces the final tails. An exponent beyond 32 bits falls back to the packed
+layouts. Checked results keep the generic producer. Elimination
 traces become the same shared derivation nodes as merge steps, and the
 cofactors and S-pair quotient rows of the certificate come from one matrix
 each, with the same quotients as term-by-term division. Code

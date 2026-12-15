@@ -21,7 +21,10 @@ witnesses, the unbounded representation of the missing-S-pair example,
 cross-field replay, zero, duplicate and empty generators, the
 unit ideal and work exhaustion; native digitwise sums and digit-code replay
 against their Lean models, including malformed certificates, products outside
-the field and the boundaries of the native range.
+the field and the boundaries of the native range; the shared-machinery
+candidate (`CodeF4`) against the certified basis, its fallback beyond 32-bit
+exponents and its exhaustion, and packed and independent native elimination
+against their models, including malformed buffers and too narrow widths.
 -/
 
 namespace Hex.Groebner.ExtensionConformance
@@ -898,8 +901,11 @@ def eliminationCase (F : Extension.Field) (s : Nat) : Option Extension.Echelon �
   let s := next s
   let provenance := pick s 2 == 0
   let budget := if pick (next s) 4 == 0 then pick (next (next s)) 40 else 10 ^ 9
-  (Extension.Elimination.attempt F columns reducers targets provenance budget,
-   Extension.Elimination.attemptPortable F columns reducers targets provenance budget, next (next (next s)))
+  let s := next (next (next s))
+  let independent := pick s 3 == 0
+  (Extension.Elimination.attempt F columns reducers targets provenance budget independent,
+   Extension.Elimination.attemptPortable F columns reducers targets provenance budget independent,
+   next s)
 
 /-- Native kernels under test: tables in odd and even characteristic,
 binary tables and carry-less `GF(2^n)` at both ends of its range. -/
@@ -968,6 +974,67 @@ def native : Bool :=
 
 #guard native
 
+/-- Packed storage of a row whose codes fit `w`, or `bad` buffers: a truncated
+column word, or one coefficient byte short. -/
+def packRow (w : Width) (bad : Nat) (r : Extension.Row) : SparseRow :=
+  let p := r.toPacked w
+  match bad with
+  | 1 => { p with columns := p.columns.push 0 }
+  | 2 => if p.coefficients.size == 0 then p else
+      { p with coefficients := p.coefficients.extract 0 (p.coefficients.size - 1) }
+  | _ => p
+
+/-- The narrowest width holding the codes of `F`. -/
+def widthOf (F : Extension.Field) : Width :=
+  if F.size ≤ 256 then .u8 else if F.size ≤ 65536 then .u16 else .u32
+
+/-- Packed elimination agrees with its model, and with `attempt` read through
+`Row.ofPacked`, on random matrices with and without independent reduction,
+malformed buffers and too narrow widths; returns the counts of complete
+results and of declined inputs. -/
+def packedCorpus (cases : Nat) : Option (Nat × Nat) :=
+  kernelFields.foldl (fun acc F => acc.bind fun counts =>
+    ((List.range cases).foldl (fun (acc : Option (Nat × Nat) × Nat) _ =>
+      match acc with
+      | (none, s) => (none, s)
+      | (some (c, d), s) =>
+        let columns := 1 + pick s 24
+        let (reducers, targets, s) := matrix F.size columns (next s)
+        let bad := if pick s 16 == 0 then 1 + pick (next s) 2 else 0
+        let narrow := pick (next (next s)) 16 == 0
+        let w := if narrow then .u8 else widthOf F
+        let independent := pick (next (next (next s))) 3 == 0
+        let budget := if pick (next (next (next (next s)))) 4 == 0 then pick s 40 else 10 ^ 9
+        let pr := reducers.map (packRow w 0)
+        let pt := targets.mapIdx fun i r => packRow w (if i == 0 then bad else 0) r
+        let native := Extension.Elimination.attemptPacked F w columns pr pt budget independent
+        let model := Extension.Elimination.attemptPackedPortable F w columns pr pt budget independent
+        let rows := (Extension.Elimination.attempt F columns reducers targets false budget
+          independent).map (·.toPacked w)
+        let agree := match native, model with
+          | some a, some b =>
+            a.work == b.work && a.complete == b.complete && a.rows.size == b.rows.size &&
+              (a.rows.zip b.rows).all fun (x, y) => x.target == y.target &&
+                x.row.columns.data == y.row.columns.data &&
+                x.row.coefficients.data == y.row.coefficients.data
+          | none, none => true
+          | _, _ => false
+        let expected := bad == 0 && !(narrow && F.size > 256)
+        let consistent := !expected || match native, rows with
+          | some a, some b => a.work == b.work && a.rows.size == b.rows.size
+          | none, none => true
+          | _, _ => false
+        if !agree || !consistent then (none, s) else
+        match native with
+        | some e => (some (if e.complete then c + 1 else c, d), next (next (next (next (next s)))))
+        | none => (some (c, d + 1), next (next (next (next (next s))))))
+      (some counts, F.size * 7919 + 3)).1)
+    (some (0, 0))
+
+#guard match packedCorpus 60 with
+  | some (c, d) => c > 0 && d > 0
+  | none => false
+
 /-- Both producers certify every fixture case, over every field and order,
 with the same reduced basis, and report the producer that ran. -/
 def routes : Bool :=
@@ -980,6 +1047,51 @@ def routes : Bool :=
     | _, _ => false
 
 #guard routes
+
+/-- The unchecked F4 candidate is the certified basis on every fixture case,
+over every field and order; packed characteristic-two fields with a native
+kernel compute it on the prime route's machinery (`CodeF4`). -/
+def candidates : Bool :=
+  fields.all fun (_, F) => orders.all fun (_, order) => systems.all fun s =>
+    let g := (s.generators.map (realize F)).toArray
+    match F.computeWith s.variables order { route := some .f4 } g,
+        F.basisWith s.variables order {} g with
+    | .ok c, .success b _ => c == b.polynomials
+    | _, _ => false
+
+#guard candidates
+
+#guard [binary 3 0b011, binary 8 0x1B, binary 16 0x2D, wide].all CodeF4.admits
+#guard ![binary 63 0b11, gf625, conway 2 4].any CodeF4.admits
+
+/-- An exponent beyond the shared monomial table's 32 bits falls back to the
+packed layouts with the same basis, as does a unit, and the zero ideal is
+empty. -/
+def fallback : Bool :=
+  let B := binary 8 0x1B
+  let big : Certificate.Polynomial := [([2 ^ 33, 0], 3), ([0, 1], 1)]
+  let other : Certificate.Polynomial := [([0, 2], 5), ([0, 0], 1)]
+  (match B.computeWith 2 .grevlex { route := some .f4 } #[big, other],
+      B.basisWith 2 .grevlex {} #[big, other] with
+    | .ok c, .success b _ => c == b.polynomials
+    | _, _ => false) &&
+  (match B.computeWith 2 .grevlex { route := some .f4 }
+      #[[([1, 0], 1), ([0, 0], 1)], [([1, 0], 1)]] with
+    | .ok c => c == #[[([0, 0], 1)]]
+    | .error _ => false) &&
+  (match B.computeWith 2 .grevlex { route := some .f4 } #[[], []] with
+    | .ok c => c.isEmpty
+    | .error _ => false)
+
+#guard fallback
+
+-- A small allowance exhausts the shared producer as it does the generic one.
+#guard match (ExtensionFixtures.systems.find? fun (s : System) => s.name == "cyclic3") with
+  | some s => match (binary 8 0x1B).computeWith 3 .grevlex { work := 50, route := some .f4 }
+      (s.generators.map (realize (binary 8 0x1B))).toArray with
+    | .error .exhausted => true
+    | _ => false
+  | none => false
 
 end Matrix
 
