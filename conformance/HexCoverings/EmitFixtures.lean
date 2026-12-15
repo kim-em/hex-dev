@@ -17,8 +17,9 @@ Each record carries the normalized formula, its variable order, the search
 verdict and, for `sat`, the exact model: every coordinate as its canonical
 minimal polynomial with a rational isolating interval (or an exact rational),
 and the literal sample of the `checkModel`-accepted model certificate. An
-`unsat` record states whether the exported refutation certificate passed
-`Covering.checkRefutation`.
+`unsat` record states whether the refutation certificate exported by
+`Covering.refutationAuto` passed `Covering.checkRefutationWith`, and with
+which projection operator.
 `scripts/oracle/coverings_z3.py` decides each formula independently with
 pinned Z3 and checks every model by asserting the formula at the unique
 root in each interval. `unknown` is not a disagreement.
@@ -32,6 +33,8 @@ private def obj := Json.mkObj
 private def arr (xs : List Json) : Json := .arr xs.toArray
 private def cmp : Cmp → String
   | .eq => "eq" | .ne => "ne" | .lt => "lt" | .le => "le" | .gt => "gt" | .ge => "ge"
+private def opName : Covering.Operator → String
+  | .collins => "collins" | .mcCallum => "mcCallum"
 private def rat (q : Rat) : Json := arr [toJson q.num, toJson q.den]
 private def terms (ts : MvPoly.Kernel.PolyList Int) : Json :=
   arr (ts.map fun t => arr [toJson t.1, toJson t.2])
@@ -57,14 +60,13 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
   let φ := case.formula
   let (verdict, model, refutation) := match search φ with
     | .sat m => ("sat", some m, none)
-    | .unsat c => ("unsat", none, some (Covering.refutation φ c))
+    | .unsat c => ("unsat", none, some (Covering.refutationAuto φ c).toOption)
     | .unknown _ => ("unknown", none, none)
-  let refutation := refutation.map fun cert =>
-    cert.filter (Covering.checkRefutation case.arity φ.kernelBody)
   let refuted := refutation.map Option.isSome
+  let operator := refutation.join.map fun (op, _) => opName op
   -- Literal refutations are recorded by size and hash: they run from kilobytes to
   -- megabytes. `KernelRefutations` replays a representative set in the kernel.
-  let literalRefutation := refutation.join.map Literal.Covering.cover
+  let literalRefutation := refutation.join.map fun (_, cert) => Literal.Covering.cover cert
   let checked := model.map fun m => holdsAt m φ
   -- The literal sample of the model certificate, checked by `checkModel`.
   let literal := model.bind fun m => (modelCert φ.kernelBody m).bind fun cert =>
@@ -83,7 +85,7 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
     ("body", body φ.kernelBody), ("verdict", toJson verdict),
     ("model", toJson (model.map fun m => m.toList.map coord)),
     ("modelChecked", toJson checked), ("certificate", toJson literal),
-    ("refutationChecked", toJson refuted),
+    ("refutationChecked", toJson refuted), ("refutationOperator", toJson operator),
     ("refutationBytes", toJson (literalRefutation.map String.utf8ByteSize)),
     ("refutationHash", toJson (literalRefutation.map fun t => toString (hash t)))]).compress
 
@@ -114,9 +116,8 @@ def leanRefutation (index : Nat) (name : String) : IO (Option String) := do
     | IO.eprintln s!"unknown case {name}"; return none
   let φ := case.formula
   let .unsat c := search φ | IO.eprintln s!"{name} is not unsat"; return none
-  let some cert := Covering.refutation φ c | IO.eprintln "export failed"; return none
-  unless Covering.checkRefutation case.arity φ.kernelBody cert do
-    IO.eprintln "compiled check failed"; return none
+  let .ok (op, cert) := Covering.refutationAuto φ c
+    | IO.eprintln s!"{name}: no exported refutation checks"; return none
   let certText := Literal.Covering.cover cert
   return some s!"
 /-- `{name}`: certificate {certText.utf8ByteSize} bytes. -/
@@ -124,7 +125,8 @@ def rformula{index} : Kernel.Body := {Literal.body φ.kernelBody}
 
 def refutation{index} : Covering.RefutationCert := {certText}
 
-theorem refuted{index} : Covering.checkRefutation {case.arity} rformula{index} refutation{index} = true := by
+theorem refuted{index} :
+    Covering.checkRefutationWith .{opName op} {case.arity} rformula{index} refutation{index} = true := by
   decide +kernel"
 
 /-- A module of kernel-checked refutation certificates for the named cases. -/

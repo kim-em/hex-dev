@@ -20,7 +20,7 @@ Covered operations:
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
-- Refutations: `solve` certifies with `Covering.checkRefutation`; `Cert.refutation` and
+- Refutations: `solve` certifies with `Covering.checkRefutationWith`; `Cert.refutation` and
   `Cert.checkRefutation`, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
@@ -365,16 +365,16 @@ private def sumSquaresCert : Option Cert.RefutationCert := match search sumSquar
 -- needs algebraic boundary points.
 #guard sumSquaresCert.isSome
 #guard match solve sumSquares with
-  | .unsat _ => true | _ => false
+  | .unsat _ _ => true | _ => false
 #guard match solve (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
     (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2) with
-  | .unsat _ => true | _ => false
+  | .unsat _ _ => true | _ => false
 
 -- The covering characterization refutes and certifies.
 #guard match search sumSquares { characterization := .covering } with
   | .unsat _ => true | _ => false
 #guard match solve sumSquares { characterization := .covering } with
-  | .unsat _ => true | _ => false
+  | .unsat _ _ => true | _ => false
 -- Several boundary polynomials and chain points: the circle–parabola system.
 #guard match search (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
     (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2)
@@ -417,7 +417,7 @@ private def sumSquaresCert : Option Cert.RefutationCert := match search sumSquar
 -- a zero atom, and a closed formula.
 #guard match solve (.and (.atom ⟨c 2 * x * x - c 1, .eq⟩)
     (.atom ⟨(y + x * x) * (y + x * x), .lt⟩) : QF 2) with
-  | .unsat _ => true | _ => false
-#guard match solve (.atom ⟨0, .gt⟩ : QF 1) with | .unsat _ => true | _ => false
-#guard match solve (.ff : QF 0) with | .unsat _ => true | _ => false
-#guard match solve (.not (.atom ⟨MvPoly.C 1, .gt⟩) : QF 0) with | .unsat _ => true | _ => false
+  | .unsat _ _ => true | _ => false
+#guard match solve (.atom ⟨0, .gt⟩ : QF 1) with | .unsat _ _ => true | _ => false
+#guard match solve (.ff : QF 0) with | .unsat _ _ => true | _ => false
+#guard match solve (.not (.atom ⟨MvPoly.C 1, .gt⟩) : QF 0) with | .unsat _ _ => true | _ => false

@@ -11,7 +11,7 @@ public import HexCoveringsTheory.CoveringChild
 Cells of a covering-characterization certificate over a base.
 
 A pair `{q, d}` of level members whose Collins projection is sign-invariant on a preconnected base
-(`PairOK`, a singleton when `q = d`) is delineated over the base. A boundary `(d, a)` that is an
+is delineated over the base (`PairOK`, a singleton when `q = d`). A boundary `(d, a)` that is an
 indexed root at one point is then the continuous function `bound` of the base, and the numbers of
 distinct roots of `q` below and at or below it are constant. Comparing such counts at the chain
 points of a covering shows that a member has no root inside a sector (`not_isRoot_of_cardLo_eq`), so
@@ -26,21 +26,26 @@ namespace HexCoveringsTheory
 
 variable {k : ℕ} {fam : List KPoly} {S : Set (Fin k → ℝ)}
 
-/-- The Collins projection of the pair `{q, d}` of level members, a singleton when `q = d`, is
-sign-invariant on the base. -/
+/-- The pair `{q, d}` of level members, a singleton when `q = d`, is delineated over the base. -/
 def PairOK (k : ℕ) (fam : List KPoly) (S : Set (Fin k → ℝ)) (q d : ℕ) : Prop :=
-  ∀ p ∈ (subMembers k fam (fun i ↦ i = q ∨ i = d)).collinsProjection,
-    SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x p) S
+  Nonempty (Delineation fun i (x : S) ↦ if i = q ∨ i = d then onBase fam S i x else 0)
 
 theorem PairOK.symm {q d : ℕ} (h : PairOK k fam S q d) : PairOK k fam S d q := by
-  have e : subMembers k fam (fun i ↦ i = d ∨ i = q) = subMembers k fam (fun i ↦ i = q ∨ i = d) := by
-    simp only [subMembers]
-    congr 3
-    funext i
-    exact decide_eq_decide.2 or_comm
-  intro p hp
-  rw [e] at hp
-  exact h p hp
+  have e : (fun i (x : S) ↦ if i = d ∨ i = q then onBase fam S i x else 0) =
+      fun i (x : S) ↦ if i = q ∨ i = d then onBase fam S i x else 0 := by
+    funext i x
+    simp only [or_comm]
+  unfold PairOK
+  rw [e]
+  exact h
+
+/-- A pair whose Collins projection is sign-invariant on a preconnected base is delineated. -/
+theorem PairOK.of_signInvariant [Nonempty S] (hS : IsPreconnected S)
+    (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) {q d : ℕ}
+    (h : ∀ p ∈ (subMembers k fam (fun i ↦ i = q ∨ i = d)).collinsProjection,
+      SignInvariant (fun x ↦ MvPolynomial.eval₂ (Int.castRingHom ℝ) x p) S) :
+    PairOK k fam S q d :=
+  nonempty_delineation_of hS harity _ h
 
 /-- The root of index `a` of member `d` over `x`, when there is one. -/
 noncomputable def bound (fam : List KPoly) (S : Set (Fin k → ℝ)) (d a : ℕ) (x : S) : ℝ :=
@@ -53,15 +58,6 @@ theorem bound_eq {d a : ℕ} {x : S} {t : ℝ} (h : IsIndexedRoot (onBase fam S 
   rw [bound, dite_eq_left_of_eq_true (eq_true he)]
   exact he.choose_spec.unique h
 
-section Pair
-
-variable [Nonempty S] (hS : IsPreconnected S) (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-include hS harity
-
-theorem PairOK.delineation {q d : ℕ} (h : PairOK k fam S q d) :
-    Nonempty (Delineation fun i (x : S) ↦ if i = q ∨ i = d then onBase fam S i x else 0) :=
-  nonempty_delineation_of hS harity _ h
-
 /-- **Bound functions.** A boundary `(d, a)` of a delineated pair that is an indexed root at one
 point is an indexed root over the whole base, given by the continuous function `bound`, and the
 numbers of distinct roots of `q` below and at or below it are constant. -/
@@ -73,7 +69,7 @@ theorem PairOK.bound_spec {q d a : ℕ} (h : PairOK k fam S q d) {x₀ : S} {s :
       ∀ x y : S, ((onBase fam S q x).roots.toFinset.filter (· ≤ bound fam S d a x)).card =
         ((onBase fam S q y).roots.toFinset.filter (· ≤ bound fam S d a y)).card := by
   classical
-  obtain ⟨D⟩ := h.delineation hS harity
+  obtain ⟨D⟩ := h
   have ed (x : S) : (if d = q ∨ d = d then onBase fam S d x else 0) = onBase fam S d x := by simp
   have eq (x : S) : (if q = q ∨ q = d then onBase fam S q x else 0) = onBase fam S q x := by simp
   obtain ⟨i, -, hdesc⟩ := Delineation.exists_root_eq_of_isIndexedRoot D (k := d)
@@ -96,7 +92,7 @@ the whole base. -/
 theorem PairOK.eq_zero {q d : ℕ} (h : PairOK k fam S q d) {x : S} (hx : onBase fam S q x = 0)
     (y : S) : onBase fam S q y = 0 := by
   classical
-  obtain ⟨D⟩ := h.delineation hS harity
+  obtain ⟨D⟩ := h
   have eq (x : S) : (if q = q ∨ q = d then onBase fam S q x else 0) = onBase fam S q x := by simp
   by_contra hy
   have := D.ne_zero_of_ne_zero (k := q) (x₀ := y) (by rw [eq]; exact hy) x
@@ -107,7 +103,7 @@ theorem PairOK.eq_zero {q d : ℕ} (h : PairOK k fam S q d) {x : S} (hx : onBase
 theorem PairOK.card_roots {q d : ℕ} (h : PairOK k fam S q d) (x y : S) :
     (onBase fam S q x).roots.toFinset.card = (onBase fam S q y).roots.toFinset.card := by
   classical
-  obtain ⟨D⟩ := h.delineation hS harity
+  obtain ⟨D⟩ := h
   have eq (x : S) : (if q = q ∨ q = d then onBase fam S q x else 0) = onBase fam S q x := by simp
   have hx := D.card_roots_toFinset_eq q x
   have hy := D.card_roots_toFinset_eq q y
@@ -121,7 +117,7 @@ theorem PairOK.bound_lt {d e a b : ℕ} (h : PairOK k fam S d e) {x₀ x₁ : S}
     {x' : S} (hlt : bound fam S d a x' < bound fam S e b x') (x : S) :
     bound fam S d a x < bound fam S e b x := by
   classical
-  obtain ⟨D⟩ := h.delineation hS harity
+  obtain ⟨D⟩ := h
   have ed (x : S) : (if d = d ∨ d = e then onBase fam S d x else 0) = onBase fam S d x := by simp
   have ee (x : S) : (if e = d ∨ e = e then onBase fam S e x else 0) = onBase fam S e x := by simp
   obtain ⟨i, -, hi⟩ := Delineation.exists_root_eq_of_isIndexedRoot D (k := d)
@@ -134,8 +130,6 @@ theorem PairOK.bound_lt {d e a b : ℕ} (h : PairOK k fam S d e) {x₀ x₁ : S}
     funext fun x ↦ bound_eq (by rw [← ee]; exact (hj x _).2 rfl)
   rw [hbi, hbj] at hlt ⊢
   exact (D.root_lt_root_iff x).2 ((D.root_lt_root_iff x').1 hlt)
-
-end Pair
 
 section Sector
 

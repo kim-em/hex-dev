@@ -10,12 +10,15 @@ Oracle: none (core).
 Mode: always (core).
 
 Covered operations:
-- `Covering.checkRefutation`, `Covering.refutation`, `Covering.required`,
+- `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`, `Covering.refutationAuto`,
+  `Covering.refutation`, `Covering.required`,
   `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`.
 
 Covered properties:
 - refutations exported from searches under both `Budget.characterization`s
-  check, over one, two and three variables;
+  check, over one, two and three variables; `refutationAuto` exports them with
+  McCallum's projection, with product identities below `x₀`, and falls back to
+  Collins' when a member is nullified over a child's point;
 - mutated certificates reject: a dropped requirement, child or chain point, a
   shifted root index or chain index, a wrong defining polynomial, a wrong
   assignment, and a member with a root inside its sector;
@@ -85,53 +88,53 @@ private def sphere : QF 3 := .and (.atom ⟨x3 * x3 + y3 * y3 + z3 * z3 - c3 1, 
 
 /-- Apply `f` to the first nested covering. -/
 private def nested (f : Covering.Cover → Covering.Cover) : Covering.Cover → Covering.Cover
-  | .mk fam req chain children assign =>
+  | .mk fam req chain children assign certs =>
     let rec go : List Covering.Node → List Covering.Node
       | [] => []
       | .split cl m p sub :: rest => .split cl m p (f sub) :: rest
       | n :: rest => n :: go rest
-    .mk fam (req) chain (go children) assign
+    .mk fam req chain (go children) assign certs
 
 private def dropReq : Covering.Cover → Covering.Cover
-  | .mk fam req chain children assign => .mk fam req.dropLast chain children assign
+  | .mk fam req chain children assign certs => .mk fam req.dropLast chain children assign certs
 
 private def shiftIndex : Covering.Cover → Covering.Cover
-  | .mk fam req chain children assign =>
-    .mk fam req (chain.map fun b => { b with index := b.index + 1 }) children assign
+  | .mk fam req chain children assign certs =>
+    .mk fam req (chain.map fun b => { b with index := b.index + 1 }) children assign certs
 
 private def nextMember : Covering.Cover → Covering.Cover
-  | .mk fam req chain children assign =>
+  | .mk fam req chain children assign certs =>
     .mk fam req (chain.map fun b => { b with member := (b.member + 1) % fam.length })
-      children assign
+      children assign certs
 
 /-- Shift every child's chain indices by one. -/
 private def shiftCells : Covering.Cover → Covering.Cover
-  | .mk fam req chain children assign =>
+  | .mk fam req chain children assign certs =>
     let sh : Covering.Cell → Covering.Cell
       | .section i => .section (i + 1)
       | .sector lo hi => .sector (lo.map (· + 1)) (hi.map (· + 1))
     .mk fam req chain (children.map fun
       | .conflict cl m p a => .conflict (sh cl) m p a
-      | .split cl m p s => .split (sh cl) m p s) assign
+      | .split cl m p s => .split (sh cl) m p s) assign certs
 
 /-- Add member `g` to every child. -/
 private def addMember (g : Nat) : Covering.Cover → Covering.Cover
-  | .mk fam req chain children assign =>
+  | .mk fam req chain children assign certs =>
     .mk fam req chain (children.map fun
       | .conflict cl m p a => .conflict cl (m ++ [g]) p a
-      | .split cl m p s => .split cl (m ++ [g]) p s) assign
+      | .split cl m p s => .split cl (m ++ [g]) p s) assign certs
 
 #guard match certOf circleParabola .covering with
   | none => false
-  | some cert@(.mk fam req chain children assign) =>
+  | some cert@(.mk fam req chain children assign certs) =>
     ok circleParabola cert &&
       !ok circleParabola (nested dropReq cert) &&
       !ok circleParabola (nested shiftIndex cert) &&
       !ok circleParabola (nested nextMember cert) &&
       !ok circleParabola (nested shiftCells cert) &&
-      !ok circleParabola (.mk fam req chain children.dropLast assign) &&
-      !ok circleParabola (.mk fam req chain.dropLast children assign) &&
-      !ok circleParabola (.mk fam req chain children (assign.map fun _ => 0)) &&
+      !ok circleParabola (.mk fam req chain children.dropLast assign certs) &&
+      !ok circleParabola (.mk fam req chain.dropLast children assign certs) &&
+      !ok circleParabola (.mk fam req chain children (assign.map fun _ => 0) certs) &&
       !ok circleParabola (shiftIndex cert)
 
 /-! # Shared endpoint -/
@@ -141,7 +144,7 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
 -- required families are the singletons and the pairs `{x, x - 1}` (`x - 1`
 -- has a root above the left ray's bound) and `{x, x + 1}`.
 #guard match certOf shared with
-  | some cert@(.mk fam _ chain children _) =>
+  | some cert@(.mk fam _ chain children _ _) =>
     let pts := (chain.mapM fun (b : Covering.Bound) => b.point.counts.map (b, ·)).getD []
     ok shared cert &&
       fam == [MvPoly.Kernel.toList x1, MvPoly.Kernel.toList (x1 - c1 1),
@@ -158,7 +161,7 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
 -- `(-∞, 1)` with members `[x - 1]` is assigned the chain cells `(-∞, 0)`, `0`
 -- and `(0, 1)`; it does not contain `x`, which has a root inside it.
 #guard match certOf multi with
-  | some cert@(.mk fam req chain children assign) =>
+  | some cert@(.mk fam req chain children assign certs) =>
     ok multi cert &&
       chain.map (fun b => (b.member, b.index)) == [(1, 0), (0, 0)] &&
       children.map (·.head.1) == [.sector none (some 1), .sector (some 0) none] &&
@@ -166,13 +169,13 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
       assign == [0, 0, 0, 1, 1] &&
       !ok multi (addMember 1 cert) &&
       -- The chain point `0` is not in the second sector `(0, ∞)`.
-      !ok multi (.mk fam req chain children [0, 1, 0, 1, 1])
+      !ok multi (.mk fam req chain children [0, 1, 0, 1, 1] certs)
   | none => false
 
 #guard (Covering.Cell.sector none (some 1)).contains 2 &&
   !(Covering.Cell.sector (some 0) none).contains 1 && (Covering.Cell.section 0).contains 1
 #guard match certOf multi with
-  | some (.mk _ _ chain _ _) =>
+  | some (.mk _ _ chain _ _ _) =>
     (Covering.Cell.sector (some 1) (some 1)).resolve chain == none &&
       (Covering.Cell.sector (some 1) (some 0)).resolve chain == none &&
       (Covering.Cell.sector (some 0) (some 1)).resolve chain == some (.sector (some (1, 0)) (some (0, 0))) &&
@@ -212,3 +215,67 @@ private def twoMinusV : KPoly := [([0, 1], -1), ([0, 0], 2)]
   p == vMinus2 || p == twoMinusV)
 #guard Covering.requiredProjection 2 [dropQ, dropD] [[0], [1], [0, 1]] |>.any fun p =>
   p == vMinus2 || p == twoMinusV
+
+/-! # McCallum's projection -/
+
+-- Over one variable an exported certificate carries no products, so it checks with McCallum's
+-- projection when every required family is a McCallum basis, as the exported families of
+-- distinct irreducible factors are.
+#guard [Characterization.full, .covering].all fun ch =>
+  (certOf multi ch).any (Covering.checkRefutationWith .mcCallum 1 multi.kernelBody) &&
+    (certOf shared ch).any (Covering.checkRefutationWith .mcCallum 1 shared.kernelBody)
+
+/-- The operator `refutationAuto` exports a search's refutation with, if it checks. -/
+private def autoOp (φ : QF n) (ch : Characterization := .full) : Option Covering.Operator :=
+  match search φ { characterization := ch } with
+  | .unsat t => match Covering.refutationAuto φ t with
+    | .ok (op, cert) => if Covering.checkRefutationWith op n φ.kernelBody cert then some op else none
+    | .error _ => none
+  | _ => none
+
+/-- Some covering below `x₀` carries product identities. -/
+private partial def hasReq : Covering.Cover → Bool
+  | .mk _ _ _ children _ _ => children.any fun
+    | .split _ _ _ sub@(.mk _ req _ _ _ _) => !req.isEmpty || hasReq sub
+    | _ => false
+
+-- Over two and three variables the exported refutations are McCallum certificates whose
+-- coverings of `x₁` and `x₂` carry McCallum product identities. Over `x = y = 0`, `x z + y`
+-- vanishes identically, so the McCallum certificate is rejected and the export falls back to
+-- Collins' projection.
+#guard [Characterization.full, .covering].all fun ch =>
+  [autoOp sumSquares ch, autoOp circleParabola ch, autoOp derivative ch, autoOp sharedRoot ch,
+    autoOp sphere ch].all (· == some .mcCallum) && autoOp nullified ch == some .collins
+#guard match search sphere with
+  | .unsat t => (Covering.refutation sphere t {} .mcCallum).any fun cert =>
+    Covering.checkRefutationWith .mcCallum 3 sphere.kernelBody cert && hasReq cert
+  | _ => false
+#guard match search nullified with
+  | .unsat t => (Covering.refutation nullified t {} .mcCallum).any fun cert =>
+    !Covering.checkRefutationWith .mcCallum 3 nullified.kernelBody cert
+  | _ => false
+
+/-- Drop the chain certificates of every covering. -/
+private partial def dropCerts : Covering.Cover → Covering.Cover
+  | .mk fam req chain children assign _ =>
+    .mk fam req chain (children.map fun
+      | .split cl m p s => .split cl m p (dropCerts s)
+      | n => n) assign []
+
+/-- Every covering carries chain certificates for its required families (`certified true`; a
+presence check, since a linear resultant needs no witness and `checkRefutationWith` checks the
+rest), or none does (`certified false`). -/
+private partial def certified (carried : Bool) : Covering.Cover → Bool
+  | .mk _ _ _ children _ certs =>
+    (if carried then !certs.isEmpty else certs.isEmpty) && children.all fun
+      | .split _ _ _ s => certified carried s
+      | _ => true
+
+-- McCallum's coverings carry the chain certificates of their required families, which do not
+-- change what is checked; Collins' carry none.
+#guard match search sphere with
+  | .unsat t => (Covering.refutation sphere t {} .mcCallum).any (fun cert =>
+      certified true cert &&
+        Covering.checkRefutationWith .mcCallum 3 sphere.kernelBody (dropCerts cert)) &&
+    (Covering.refutation sphere t).any (certified false)
+  | _ => false

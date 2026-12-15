@@ -19,10 +19,10 @@ namespace Hex.Coverings
 open Hex Hex.RealFormula
 
 /-- Solver outcome. A model is certified by `checkModel` and a refutation by
-`Covering.checkRefutation`. -/
+`Covering.checkRefutationWith op`. -/
 inductive Outcome (n : Nat) where
   | sat (cert : ModelCert)
-  | unsat (cert : Covering.RefutationCert)
+  | unsat (op : Covering.Operator) (cert : Covering.RefutationCert)
   | unknown (reason : String)
 
 /-- The certificate for a search outcome, exported and self-checked, running
@@ -37,11 +37,9 @@ def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget :
     | none => .unknown "model export failed"
   | .unsat c => do
     tick
-    return match Covering.refutation φ c budget with
-    | some cert =>
-      if Covering.checkRefutation n φ.kernelBody cert then .unsat cert
-      else .unknown "exported refutation rejected"
-    | none => .unknown "refutation export failed"
+    return match Covering.refutationAuto φ c budget with
+    | .ok (op, cert) => .unsat op cert
+    | .error e => .unknown e
   | .unknown r => pure (.unknown r)
 
 /-- The certificate for a search outcome, exported and self-checked. -/

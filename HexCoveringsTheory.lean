@@ -20,6 +20,7 @@ public import HexCoveringsTheory.Order
 public import HexCoveringsTheory.Split
 public import HexCoveringsTheory.Analytic
 public import HexCoveringsTheory.McCallum
+public import HexCoveringsTheory.CoveringMcCallum
 public import HexCoveringsTheory.Tactic
 public import HexCoveringsTheory.TacticTests
 

@@ -13,7 +13,8 @@ The chain certificates of McCallum's and Lazard's projections (`Hex.CAD.Cert.Res
 change what is checked: the resultants computed with them are those computed without
 (`nonzeroRes_none`, `anyNonzero_none`), and on the coefficient lists of dense polynomials they
 equal the Laplace determinants (`nonzeroRes_eq`, `anyNonzero_eq`, from
-`Hex.Coverings.Chain.resultant_eq`), whatever certificate is supplied.
+`Hex.Coverings.Chain.resultant_eq`), whatever certificate is supplied, so McCallum's projection does not depend on them
+(`mcProjection_certs`).
 -/
 
 @[expose] public section
@@ -87,5 +88,11 @@ theorem anyNonzero_eq {k : ℕ} (ps : List (DensePoly (RealFormula.Poly k) ×
   congr 1
   funext p
   simp only [Function.comp_apply, Chain.resultant_eq]
+
+/-- The chain certificates do not change McCallum's projection. -/
+theorem mcProjection_certs (k : ℕ) (fam : List KPoly) (rc : Hex.CAD.Cert.ResCerts) :
+    Hex.CAD.Cert.mcProjection k fam rc = Hex.CAD.Cert.mcProjection k fam := by
+  simp only [Hex.CAD.Cert.mcProjection, Hex.CAD.Cert.basisOK, Hex.CAD.Cert.primIn, nonzeroRes_none,
+    anyNonzero_none]
 
 end HexCADTheory

@@ -355,6 +355,61 @@ path with base cell `S`:
 So each child extends the path to a good path, and induction over the
 covering tree gives `¬ ∃ ρ, φ.toProp ρ`.
 
+A `Covering` certificate is checked against one projection operator
+throughout, fixed for the whole certificate: `Covering.checkRefutationWith op`
+with `op : Covering.Operator` either `.collins` (`Covering.checkRefutation` is
+`checkRefutationWith .collins`) or `.mcCallum`. Under McCallum's operator the
+projection of each required family `{q}` or `{q, d}` is `mcProjection` of
+`[q]` or `[q, d]`, which must accept it at every level, including the covering
+of `x₀` whose products are unchecked (`Covering.requiredMcProjection`); the products
+`req` match its members as they match `requiredProjection` under Collins'. In
+addition every member of each child must have a nonzero specialization at the
+child's point (`Covering.childOK`), so no member is nullified over the child's
+base cell. `Covering.refutation φ cover budget op` exports either kind, and
+`Covering.refutationAuto` exports with McCallum's operator, falling back to
+Collins' for the whole certificate when McCallum's projection refuses a
+required family, a product does not factor over the path, or the compiled
+`checkRefutationWith .mcCallum` rejects the export. McCallum's projection
+computes its resultants at every level, including the covering of `x₀`, so a
+McCallum covering carries the subresultant-chain certificates of each required
+family (`Cover.certs`, aligned with the required families, each `Covering.mcCerts`
+of `[q]` or `[q, d]`), which `requiredMcProjection`
+passes to `mcProjection`. A missing or rejected certificate leaves that
+resultant to the Laplace determinant, so the certificates never change what is
+checked (`Covering.projOK_certs`). A Collins covering carries none, and
+exports as before. The exporter applies the determinant budget
+(`Budget.detSizeOk`) above `x₀` under either operator, as the search does, and
+not to the covering of `x₀`. There the Laplace determinant is unbounded, so
+`mcCerts` refuses (and the exporter falls back to Collins') when a resultant
+whose Sylvester matrix is larger than `replayDetSize` has no accepted chain
+certificate; neither export nor the replay of an exported certificate then
+expands a large Laplace determinant (the checker itself does not bound the
+fallback for a certificate with missing or rejected witnesses). With the chain certificates the degree-12 family of
+`x⁴ + y⁴ + 1 > x y` replays under McCallum's operator. It returns the
+operator with the checked certificate; `solve` and `nra` use it, and `nra`
+replays `checkRefutationWith op` in the kernel.
+
+`Covering.checkRefutationMc_sound` (`HexCoveringsTheory/CoveringMcCallum.lean`)
+proves `checkRefutationWith .mcCallum n φ cert = true → ¬ ∃ ρ, φ.toProp ρ`,
+with the path invariant `McGood` (`lifting_mcCallum`): the checked projection members have
+constant order on the base cell, McCallum's lifting theorem delineates the
+members not nullified there, and the non-nullification checked per child
+carries the invariant to each child. Both operators instantiate the generic
+`Covering.checkRefutationWith_sound`, and
+`Covering.checkRefutationWith_sound_not` concludes `φ` everywhere from a
+refutation of `¬ φ` under either operator.
+
+In paired AB/BA trials of Collins' against McCallum's covering certificates
+(with the Collins fallback) on the same 103 sweep instances
+(`pairs-mccallum.jsonl`), both prove 70 instances and no instance is proved by
+one only; the paired ratio of elaboration plus kernel replay time has median
+0.984 and quartiles 0.92 and 1.08 over the 199 trials where both prove, and
+peak memory is unchanged (median ratio 0.99). Every sampled McCallum-arm proof,
+including the slowest, used McCallum's operator. `etcs_braking_2.01.redlog_global_0`
+proves in two trials in each arm, in 100 to 107 s of elaboration in both. These runs
+predate integer-point chain certificates and `mcCerts`, which change how chain
+certificates are checked and when McCallum's export is refused.
+
 ## Search, termination and fall-through
 
 Compiled search assigns coordinates, selects conflicts, builds cells,
@@ -526,7 +581,10 @@ and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
 projection keeps Laplace, whose lawfulness is definitional, and the search
 refuses projections whose determinants exceed `Budget.detSize`; the family of
-`x₀`, which is not projected, is not bounded.
+`x₀`, which the search does not project, is not bounded, and McCallum's
+projection of it in a covering certificate is computed with chain
+certificates where one is available and accepted; only resultants within
+`replayDetSize` are left to Laplace there (`Covering.mcCerts`).
 
 Resultants also have a certificate that the kernel checks without a
 determinant (`HexCoverings.Chain`, soundness `Chain.check_sound`). The

@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoverings.Refute
+public import HexCoverings.McCallum
 
 @[expose] public section
 
@@ -47,7 +48,16 @@ Together they make up the Collins projection of the pair. Lower-level polynomial
 separate requirement: the identities factor over the subfamilies of the
 ancestor cells.
 
-`HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound;
+The certificate is checked against one projection operator throughout
+(`Operator`). Under McCallum's, the projection of each required family is
+`Hex.CAD.Cert.mcProjection` of `[f]` or `[f, g]`, which must accept it at every
+level (`requiredMcProjection`), and every member of a child must have a nonzero
+specialization at the child's point (`childOK`). Its resultants are computed with
+the subresultant-chain certificates the covering carries (`Cover.certs`), which
+do not change what is checked.
+
+`HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound, and
+`HexCoveringsTheory.Covering.checkRefutationMc_sound` its McCallum variant;
 `solve` and `nra` certify refutations in this format.
 -/
 
@@ -56,6 +66,14 @@ namespace Hex.Coverings.Covering
 open Hex Hex.RealFormula
 open Cert (Point Prod Known Counts lookup Level Path memPath isRootOf aboveLo atLeastLo
   atMostHi checkConflict toFront kleene)
+
+/-- The projection operator a covering certificate is checked against. -/
+inductive Operator where
+  /-- Collins' projection, over sign-invariant bases. -/
+  | collins
+  /-- McCallum's projection, over analytic bases with order-invariant factors. -/
+  | mcCallum
+  deriving DecidableEq, Repr, Inhabited
 
 /-- A child cell over chain indices. -/
 inductive Cell where
@@ -77,10 +95,12 @@ inductive Node where
   | conflict (cell : Cell) (members : List Nat) (point : Point) (atoms : List (Option Known))
   | split (cell : Cell) (members : List Nat) (point : Point) (cover : Cover)
 
-/-- A covering of one coordinate. -/
+/-- A covering of one coordinate. `certs[i]` holds the subresultant-chain certificates
+for McCallum's projection of the `i`-th required family (`requiredMcProjection`); Collins'
+projection reads none. -/
 inductive Cover where
   | mk (family : List KPoly) (req : List Prod) (chain : List Bound) (children : List Node)
-      (assign : List Nat)
+      (assign : List Nat) (certs : List Hex.CAD.Cert.ResCerts := [])
 end
 
 /-- The cell, subfamily and point of a child. -/
@@ -183,11 +203,121 @@ def requiredProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : L
       | _, _ => []
     | _ => []).eraseDups
 
+/-- McCallum's projection of a required family `[q]` or `[q, d]` of a covering of level
+`k + 1` (`Hex.CAD.Cert.mcProjection`), with the chain certificates `rc`, as kernel lists in `k`
+variables, or `none` when it is refused. A family with an index outside `fam` has no members. -/
+def mcProjectionOf (k : Nat) (fam : List KPoly) (F : List Nat) (rc : Hex.CAD.Cert.ResCerts := {}) :
+    Option (List KPoly) :=
+  match F with
+  | [q] => match fam[q]? with
+    | some f => Hex.CAD.Cert.mcProjection k [f] rc
+    | none => some []
+  | [q, d] => match fam[q]?, fam[d]? with
+    | some f, some g => Hex.CAD.Cert.mcProjection k [f, g] rc
+    | _, _ => some []
+  | _ => some []
+
+/-- McCallum's projections of the required families `fams`, the `i`-th with the chain
+certificates `certs[i]` (`mcProjectionOf`), or `none` when one is refused. -/
+def mcProjections (k : Nat) (fam : List KPoly) :
+    List (List Nat) → List Hex.CAD.Cert.ResCerts → Option (List (List KPoly))
+  | [], _ => some []
+  | F :: fams, certs => do
+    let qs ← mcProjectionOf k fam F (certs.headD {})
+    return qs :: (← mcProjections k fam fams certs.tail)
+
+/-- McCallum's projections of the required families `fams` of a covering of level `k + 1`:
+their distinct members, as kernel lists in `k` variables, or `none` when the projection of some
+required family is refused (`mcProjections`). The chain certificates `certs` only choose how the
+resultants are computed. -/
+def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
+  (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
+
+/-- The witness `Chain.certify` would choose for `Res(f, g)`: `some none` when an input is
+linear (`Chain.linearRes`, no witness needed), `some (some w)` for a chain certificate accepted
+at an integer point or packed, and `none` when neither is accepted, where `Chain.certify` would
+compute the Laplace resultant. Unlike `Chain.certify`, it never computes the Laplace
+resultant. -/
+def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option (Option Chain.Witness) :=
+  let cf := Chain.coeffLists f
+  let cg := Chain.coeffLists g
+  match Chain.linearRes k cf cg with
+  | some _ => some none
+  | none =>
+    let ordered := g.size ≤ f.size
+    let cert := if ordered then Chain.produce f g else Chain.produce g f
+    let packed : Chain.Witness := ⟨cf, cg, cert, none⟩
+    let (a, b) := if ordered then (cf, cg) else (cg, cf)
+    let pt := Chain.Kron.pointFor k a b cert
+    let viaPacked := fun (_ : Unit) =>
+      (Chain.checkFor k packed cf cg).map fun _ => some packed
+    if Chain.preferPoint pt (Chain.squares a b cert) then
+      let w : Chain.Witness := { packed with point := some pt }
+      match Chain.checkFor k w cf cg with
+      | some _ => some (some w)
+      | none => viaPacked ()
+    else viaPacked ()
+
+/-- Chain certificates for McCallum's projection of `family` (as `Hex.CAD.Cert.resCerts`), or
+`none` when a resultant whose Sylvester matrix is larger than `Hex.CAD.Cert.replayDetSize` has
+no accepted chain certificate, so that neither export nor the replay of an exported
+certificate expands a large Laplace determinant. The checker itself does not bound the
+Laplace fallback for a certificate with missing or rejected witnesses. -/
+def mcCerts (k : Nat) (family : List KPoly) : Option Hex.CAD.Cert.ResCerts := do
+  let cs := Hex.CAD.Cert.members k family
+  let args ← (Hex.CAD.Cert.mcArgs cs).mapM fun (f, g) =>
+    let F := Chain.Fp (k := k) f
+    let G := Chain.Fp (k := k) g
+    match witness? F G with
+    | some w => some w
+    | none => if F.natDegree + G.natDegree ≤ Hex.CAD.Cert.replayDetSize then some none else none
+  return { args, prim := cs.map fun c =>
+    (List.range k).map fun j => Hex.CAD.Cert.primCerts k j (c.filter (!·.isEmpty)) }
+
+/-- Chain certificates for McCallum's projection of a required family `[q]` or `[q, d]`
+(`mcCerts`), as `mcProjectionOf` reads them, or `none` when a large resultant has none. -/
+def famCerts (k : Nat) (fam : List KPoly) : List Nat → Option Hex.CAD.Cert.ResCerts
+  | [q] => match fam[q]? with
+    | some f => mcCerts k [f]
+    | none => some {}
+  | [q, d] => match fam[q]?, fam[d]? with
+    | some f, some g => mcCerts k [f, g]
+    | _, _ => some {}
+  | _ => some {}
+
+/-- The checked products cover the projection of the required families `fams` of a
+covering of level `k + 1` over `path`. The products are checked above level 0 only: over the
+single point of `ℝ⁰` every polynomial is sign-invariant and has constant order. McCallum's
+projection must accept every required family, at every level (`requiredMcProjection`), with
+the chain certificates `certs`. -/
+def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (req : List Prod) (certs : List Hex.CAD.Cert.ResCerts := []) : Bool :=
+  match op with
+  | .collins => k == 0 || (let qs := requiredProjection k fam fams
+      qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
+  | .mcCallum => match requiredMcProjection k fam fams certs with
+    | some qs => k == 0 ||
+      (qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)
+    | none => false
+
+/-- The operator's condition on a child with subfamily `members` of `fam` and counts
+`cs` at level `k` (arguments in that order). Collins' projection imposes none. McCallum's
+requires every member to have a nonzero specialization at the child's point: its counts are
+known there and not those of the zero polynomial. -/
+def childOK : Operator → List KPoly → List Nat → Counts → Nat → Bool
+  | .collins, _, _, _, _ => true
+  | .mcCallum, fam, members, cs, k => members.all fun m => match fam[m]? with
+    | some f => match lookup cs k f with
+      | some c => !c.zero
+      | none => false
+    | none => false
+
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam`, chain
 `chain` and checked chain points `pts`. -/
-def checkNode (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → List KPoly → List Bound →
-    List (Bound × Counts) → Node → Bool
+def checkNode (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → Nat → List KPoly →
+    List Bound → List (Bound × Counts) → Node → Bool
   | 0, _, _, _, _, _, _ => false
   | fuel + 1, path, k, fam, chain, pts, node =>
     let (cell, members, point) := node.head
@@ -198,17 +328,17 @@ def checkNode (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → List KPoly
       members.all (· < fam.length) &&
       memPath cs path && rc.mem cs (k + 1) fam &&
       checkSector cs (k + 1) fam pts members cell &&
+      childOK op fam members cs (k + 1) &&
       match node with
       | .conflict _ _ _ atoms => checkConflict n φ path' (k + 1) point.sample atoms
-      | .split _ _ _ cover => decide (k + 2 ≤ n) && checkCover n φ fuel path' (k + 1) cover
+      | .split _ _ _ cover => decide (k + 2 ≤ n) && checkCover n φ op fuel path' (k + 1) cover
     | _, _ => false
 
-/-- Check a covering of level `k + 1` over a path of length `k`. The required
-projection is checked above level 0 only: over the single point of `ℝ⁰` every
-polynomial is sign-invariant. -/
-def checkCover (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → Cover → Bool
+/-- Check a covering of level `k + 1` over a path of length `k`, with the projection
+of `op` (`projOK`). -/
+def checkCover (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → Nat → Cover → Bool
   | 0, _, _, _ => false
-  | fuel + 1, path, k, .mk fam req chain children assign =>
+  | fuel + 1, path, k, .mk fam req chain children assign certs =>
     path.length == k &&
     fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
     match chain.mapM (fun b => b.point.counts.map (b, ·)) with
@@ -218,9 +348,8 @@ def checkCover (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → Cover →
         isRootOf cs (k + 1) fam b.member b.index) &&
       (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) =>
         aboveLo cs' (k + 1) fam (some (b.member, b.index))) &&
-      (k == 0 || (let qs := requiredProjection k fam (required k fam pts children)
-        qs.length == req.length && (qs.zip req).all fun (q, pr) => pr.check path k q)) &&
-      children.all (checkNode n φ fuel path k fam chain pts) &&
+      projOK op path k fam (required k fam pts children) req certs &&
+      children.all (checkNode n φ op fuel path k fam chain pts) &&
       assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) => match children[c]? with
         | some child => child.head.1.contains i
@@ -230,14 +359,19 @@ end
 /-- A refutation certificate: a covering of `x₀` over `ℝ⁰`. -/
 abbrev RefutationCert := Cover
 
-/-- Check a refutation of a kernel formula of arity `n`. A closed formula
-(`n = 0`) is evaluated from its constant atoms and the certificate is
-ignored. -/
-def checkRefutation (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) : Bool :=
+/-- Check a refutation of a kernel formula of arity `n` with the projection of `op`.
+A closed formula (`n = 0`) is evaluated from its constant atoms and the
+certificate is ignored. -/
+def checkRefutationWith (op : Operator) (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) :
+    Bool :=
   decide (φ.Valid n) &&
   if n == 0 then
     (kleene φ ((Kernel.atomPolys φ).map fun f =>
       some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
-  else checkCover n φ (2 * n + 2) [] 0 cert
+  else checkCover n φ op (2 * n + 2) [] 0 cert
+
+/-- Check a refutation of a kernel formula of arity `n` with Collins' projection. -/
+def checkRefutation (n : Nat) (φ : Kernel.Body) (cert : RefutationCert) : Bool :=
+  checkRefutationWith .collins n φ cert
 
 end Hex.Coverings.Covering
