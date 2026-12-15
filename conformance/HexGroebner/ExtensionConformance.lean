@@ -24,7 +24,10 @@ against their Lean models, including malformed certificates, products outside
 the field and the boundaries of the native range; the shared-machinery
 candidate (`CodeF4`) against the certified basis, its fallback beyond 32-bit
 exponents and its exhaustion, and packed and independent native elimination
-against their models, including malformed buffers and too narrow widths.
+against their models, including malformed buffers, too narrow widths, several
+groups of targets and budgets at and just below the work.
+`HexGroebner/ffi/extension_group_selftest.c` checks every grouped row update
+level against the sequential elimination.
 -/
 
 namespace Hex.Groebner.ExtensionConformance
@@ -1021,7 +1024,8 @@ def packedCorpus (cases : Nat) : Option (Nat × Nat) :=
           | _, _ => false
         let expected := bad == 0 && !(narrow && F.size > 256)
         let consistent := !expected || match native, rows with
-          | some a, some b => a.work == b.work && a.rows.size == b.rows.size
+          | some a, some b => a.complete == b.complete &&
+              (!a.complete || a.work == b.work && a.rows.size == b.rows.size)
           | none, none => true
           | _, _ => false
         if !agree || !consistent then (none, s) else
@@ -1034,6 +1038,54 @@ def packedCorpus (cases : Nat) : Option (Nat × Nat) :=
 #guard match packedCorpus 60 with
   | some (c, d) => c > 0 && d > 0
   | none => false
+
+/-- A matrix with `count` targets over `columns` columns, each with entries
+from a random column on, and monic reducers at about half of the columns. -/
+def wideMatrix (q columns count s : Nat) : Array Extension.Row × Array Extension.Row := Id.run do
+  let mut s := s
+  let mut reducers : Array Extension.Row := #[]
+  for lead in [:columns] do
+    s := next s
+    if pick s 2 == 0 then continue
+    let (tail, s') := entries q (columns - lead - 1) (lead + 1) (next s) {}
+    s := s'
+    reducers := reducers.push ⟨#[lead] ++ tail.columns, #[1] ++ tail.coefficients⟩
+  let mut targets : Array Extension.Row := #[]
+  for _ in [:count] do
+    s := next (next s)
+    let start := pick s columns
+    let (row, s') := entries q (columns - start) start (next s) {}
+    s := s'
+    targets := targets.push row
+  return (reducers, targets)
+
+/-- Packed elimination agrees with its model on matrices of several groups of
+targets (the native code reduces up to 64 targets at once), in both modes,
+with budgets at, just below and far below the work. -/
+def groups : Bool :=
+  [(binary 8 0x1B).kernel, (conway 2 4).kernel, (binary 3 0b011).kernel,
+    (binary 16 0x2D).kernel, wide.kernel].filterMap id |>.all fun F =>
+    [(150, 1), (70, 2)].all fun (count, seed) => [false, true].all fun independent =>
+      let columns := 40
+      let w := widthOf F
+      let (reducers, targets) := wideMatrix F.size columns count (F.size * 31 + seed)
+      let pr := reducers.map (·.toPacked w)
+      let pt := targets.map (·.toPacked w)
+      let same (budget : Nat) :=
+        match Extension.Elimination.attemptPacked F w columns pr pt budget independent,
+            Extension.Elimination.attemptPackedPortable F w columns pr pt budget independent with
+        | some a, some b =>
+          a.work == b.work && a.complete == b.complete && a.rows.size == b.rows.size &&
+            (a.rows.zip b.rows).all fun (x, y) => x.target == y.target &&
+              x.row.columns.data == y.row.columns.data &&
+              x.row.coefficients.data == y.row.coefficients.data
+        | _, _ => false
+      match Extension.Elimination.attemptPackedPortable F w columns pr pt (10 ^ 9) independent with
+      | some e => e.complete && e.rows.size > 0 && same (10 ^ 9) && same e.work &&
+          same (e.work - 1) && same (e.work / 3)
+      | none => false
+
+#guard groups
 
 /-- Both producers certify every fixture case, over every field and order,
 with the same reduced basis, and report the producer that ran. -/

@@ -93,6 +93,20 @@ for variant in "${parallel_variants[@]}"; do
   ASAN_OPTIONS=detect_leaks=0 TSAN_OPTIONS=halt_on_error=1 "$row_probe_dir/parallel-$variant"
 done
 
+# Grouped GF(2^n) elimination at every row update level this machine has,
+# against the sequential elimination; and the build without vector updates.
+for variant in native portable; do
+  extension_flags=(-O2 -std=c11 -Wall -Wextra -Werror -I"$lean_prefix/include")
+  if [ "$variant" = portable ]; then extension_flags+=(-DHEX_GROEBNER_NO_EXTENSION_SIMD); fi
+  if [ "${HEX_GROEBNER_SANITIZE:-0}" = 1 ]; then
+    extension_flags+=(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+  fi
+  "$row_probe_cc" "${extension_flags[@]}" HexGroebner/ffi/extension_group_selftest.c \
+    -o "$row_probe_dir/extension-$variant" -L"$lean_prefix/lib/lean" -lleanshared \
+    -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/extension-$variant"
+done
+
 # Certificate replay and quotient combination against a dense reference,
 # linked to the Lean runtime.
 certificate_flags=(-O2 -std=c11 -Wall -Wextra -Werror -I"$lean_prefix/include")

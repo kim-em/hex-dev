@@ -290,16 +290,20 @@ def Echelon.toPacked (width : Width) (E : Echelon) : PackedEchelon :=
 namespace Elimination
 
 /-- `attemptPortable` without provenance on packed rows whose codes fit
-`width`: `none` when a buffer is not whole entries, or a code of `F` does not
-fit `width`. -/
+`width`, with the budget checked once the elimination is done: the rows when
+its work is at most `budget`, and no rows with the work otherwise. Neither the
+rows nor the work of a complete elimination depend on the order in which the
+pivots reduce a target, so the native code reduces groups of targets at once.
+`none` when a buffer is not whole entries, or a code of `F` does not fit
+`width`. -/
 def attemptPackedPortable (F : Field) (width : Width) (columns : Nat)
     (reducers targets : Array SparseRow) (budget : Nat) (independent : Bool) :
     Option PackedEchelon := do
   if F.size > 2 ^ (8 * width.bytes) then none
   let reducers ← reducers.mapM (Row.ofPacked width)
   let targets ← targets.mapM (Row.ofPacked width)
-  let E ← attemptPortable F columns reducers targets false budget independent
-  return E.toPacked width
+  let E ← attemptPortable F columns reducers targets false (2 ^ 63) independent
+  return if E.work ≤ budget then E.toPacked width else ⟨#[], E.work, false⟩
 
 /-- Native packed elimination in `F`'s arithmetic, or `none` outside its range. -/
 @[extern "lean_hex_groebner_extension_eliminate_packed"]
