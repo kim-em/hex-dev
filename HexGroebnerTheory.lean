@@ -32,6 +32,8 @@ public import HexGroebnerTheory.Refines.Signature.Install
 public import HexGroebnerTheory.Standard
 public import HexGroebnerTheory.Macaulay
 public import HexGroebnerTheory.Staircase
+public import HexGroebnerTheory.Surjection
+public import HexGroebnerTheory.Refines.Exit
 public import HexGroebnerTheory.Criterion
 public import HexGroebnerTheory.Coverage
 public import HexGroebnerTheory.Refines.Signature.Reducers
