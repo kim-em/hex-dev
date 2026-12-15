@@ -98,8 +98,11 @@ variable {n : Nat}
 leading coefficient in `j` is a nonzero constant, its number of terms, and
 the degree in `j`. -/
 structure MainKey where
+  /-- Whether the leading coefficient in `j` is a nonzero constant. -/
   constant : Bool
+  /-- The number of terms of the leading coefficient in `j`. -/
   support : Nat
+  /-- The degree in `j`. -/
   degree : Nat
 
 /-- The `MainKey` of `j`, read off the terms of `s` without building the
