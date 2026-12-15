@@ -8,6 +8,7 @@ module
 
 public import HexVirtualSubst.Substitution
 public import HexVirtualSubst.Order
+public import HexVirtualSubst.Simplify
 
 @[expose] public section
 
@@ -180,16 +181,18 @@ def checkSize (budget : Budget) (ψ : Formula) : ElimResult Formula :=
 
 /-- Eliminate `∃ x` from a list-form formula of arity `n + 1`, `x` being the
 last coordinate. Unless a Gauss pivot applies, every atom must have degree at
-most two in `x`. -/
+most two in `x`. The output is simplified before its final size check; the
+pivot's fit test and the per-disjunct budgets apply to the unsimplified
+output. -/
 def elim (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
   match elimCore n φ budget with
-  | .success ψ => checkSize budget ψ
+  | .success ψ => checkSize budget (Formula.simplify ψ)
   | .declined r => .declined r
 
 /-- Eliminate `∀ x` as `¬ ∃ x, ¬ φ`. -/
 def elimForall (n : Nat) (φ : Formula) (budget : Budget := {}) : ElimResult Formula :=
   match elimCore n (.not φ) budget true with
-  | .success ψ => checkSize budget (mkNot ψ)
+  | .success ψ => checkSize budget (Formula.simplify (mkNot ψ))
   | .declined r => .declined r
 
 /-- Eliminate one quantifier of the given kind. -/

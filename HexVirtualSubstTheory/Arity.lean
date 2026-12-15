@@ -311,7 +311,7 @@ theorem Kernel.elim_valid {φ ψ : Formula} {budget : Budget}
   split at h
   · rename_i ψ' h'
     rw [Kernel.checkSize_eq h]
-    exact Kernel.elimCore_valid h'
+    exact valid_simplify (Kernel.elimCore_valid h')
   · cases h
 
 theorem decode_isSome {φ : Formula} (hφ : φ.Valid n) : ∃ χ, φ.decode n = some χ := by

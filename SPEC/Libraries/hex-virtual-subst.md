@@ -274,7 +274,14 @@ stops near the budget, past it by at most one atom or one disjunct, rather than
 building the whole output. The counts precede constant folding: a sibling that
 folds to `false`, or a later disjunct that folds to `true`, would have discarded
 what was counted, and the step declines all the same. A decline is a budget
-decision, not a verdict. It performs only proved exact local reductions. `elim_sound` states
+decision, not a verdict. It performs only proved exact local reductions.
+The completed disjunction is then simplified (`Formula.simplify`): every atom is
+made primitive with positive leading coefficient, constant atoms fold,
+negations move to the atoms, the comparisons of one polynomial within a chain
+of conjunctions or disjunctions merge into one sign condition, and repeated
+children are removed. Its equivalence is proved (`holds_simplify`), so the
+kernel replays it, and the final node and term check applies to the simplified
+output. `elim_sound` states
 
 ```text
 elim φ budget = success ψ →
@@ -319,7 +326,9 @@ Replay still enumerates the complete set; it replaces search for arithmetic
 expressions and simplifications with identity and rule checking. It makes no
 claim to avoid polynomial arithmetic or exhaustive coverage in the kernel.
 
-For `checkElim`, output is the exact disjunction reconstructed by these rules.
+For `checkElim`, output is the exact disjunction reconstructed by these rules,
+after the simplification `Kernel.elim` applies (`Formula.simplify`); traces
+rewrite that simplified output.
 Its exact rewrite trace permits polynomial normalization, constant folding,
 comparison scaling by a checked nonzero rational (reversing order if negative),
 and guard-local polynomial rewrites `p-q = Σ hᵢ*gᵢ` under explicit equalities

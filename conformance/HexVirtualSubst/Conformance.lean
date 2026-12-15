@@ -243,15 +243,19 @@ private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
 -- `(y + z)³⁰`, while `x = 0` substitutes directly.
 #guard Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
   (.and (.atom [([0, 0, 1], 1)] .eq) (.atom [([0, 0, 30], 1), ([0, 0, 0], -1)] .lt))) ==
-  .success (.atom [([1, 0], -1), ([0, 1], -1)] .eq)
--- A pivot `-2x + y + z = 0` with a multi-term root `(y + z)/2`, scaled by `(-2)⁴`.
+  .success (.atom [([1, 0], 1), ([0, 1], 1)] .eq)
+-- A pivot `-2x + y + z = 0` with a multi-term root `(y + z)/2`, scaled by `(-2)⁴`;
+-- simplification divides out the content `2`.
+#guard Kernel.elimCore 2 (.and (.atom [([0, 0, 1], -2), ([1, 0, 0], 1), ([0, 1, 0], 1)] .eq)
+  (.atom [([0, 0, 3], 1), ([0, 0, 0], -1)] .gt)) {} ==
+  .success (.atom [([3, 0], 2), ([2, 1], 6), ([1, 2], 6), ([0, 3], 2), ([0, 0], -16)] .gt)
 #guard Kernel.elim 2 (.and (.atom [([0, 0, 1], -2), ([1, 0, 0], 1), ([0, 1, 0], 1)] .eq)
   (.atom [([0, 0, 3], 1), ([0, 0, 0], -1)] .gt)) ==
-  .success (.atom [([3, 0], 2), ([2, 1], 6), ([1, 2], 6), ([0, 3], 2), ([0, 0], -16)] .gt)
+  .success (.atom [([3, 0], 1), ([2, 1], 3), ([1, 2], 3), ([0, 3], 1), ([0, 0], -8)] .gt)
 -- An equation reaches the top level through a negated disjunction, but not
 -- through a disjunction.
 #guard Kernel.elim 1 (.not (.or (.atom [([0, 1], 1), ([1, 0], -1)] .ne) (.atom [([0, 3], 1)] .le))) ==
-  .success (.not (.atom [([3], 1)] .le))
+  .success (.atom [([3], 1)] .gt)
 #guard Kernel.elim 1 (.or (.atom [([0, 1], 1), ([1, 0], -1)] .eq) (.atom [([0, 3], 1)] .gt)) ==
   .declined (.degreeExceeded 1 3 2)
 -- A pivot whose result is over the node budget gives way to a later one.
@@ -310,7 +314,7 @@ example : Kernel.decide? [ex, ex] pivotOuter = some true := by decide +kernel
 private def cubeSquare : Formula :=
   .and (.atom [([3, 0], 1), ([0, 0], -1)] .gt) (.atom [([0, 2], 1)] .gt)
 #guard Kernel.elimFirst ex 1 cubeSquare {} id [0, 1] ==
-  .success (1, .or (.atom [([3], 1), ([0], -1)] .gt) (.atom [([3], 1), ([0], -1)] .gt))
+  .success (1, .atom [([3], 1), ([0], -1)] .gt)
 -- When every candidate declines, the first one's reason names its source binder.
 #guard Kernel.elimFirst ex 1 cubicQuartic {} (· + 5) [0, 1] == .declined (.degreeExceeded 5 3 2)
 -- After the pivot `x` of `∃ x y z, x = 0 ∧ y⁴ + z³ = 1` takes the innermost slot,
@@ -344,12 +348,14 @@ private def cubeSquare : Formula :=
 #guard (Kernel.elim 0 (.atom two .eq) { maxSteps := 2 }) matches .success _
 #guard Kernel.elim 0 (.atom two .eq) { maxNodes := 0 } == .declined .nodeBudget
 #guard Kernel.elim 3 quad.not { maxTerms := 1 } == .declined .termBudget
--- The node budget of `∀` applies after the outer negation.
+-- The node budget of `∀` applies to the simplified output, after the outer
+-- negation: the negated fifteen-node disjunction simplifies to `x² - 4 < 0`.
 private def posQuad : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .gt
 #guard match Kernel.elimCore 1 posQuad.not {} with
   | .success ψ => Kernel.elimForall 1 posQuad { maxNodes := Formula.nodeCount ψ } ==
-      .declined .nodeBudget
+      .success (.atom [([2], 1), ([0], -4)] .lt)
   | .declined _ => false
+#guard Kernel.elimForall 1 posQuad { maxNodes := 0 } == .declined .nodeBudget
 -- The matrix arity is checked even under an empty prefix.
 #guard Kernel.qe 0 [] (.atom [([1], 1)] .gt) == .residual [] (.atom [([1], 1)] .gt) .malformed
 #guard Kernel.decide? [] (.atom [([1], 1)] .gt) == none
@@ -358,12 +364,13 @@ private def posQuad : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .
 
 private def out (ψ : Formula) (trace : List Step := []) : Proposal := { output := ψ, trace }
 
--- The reference producer's output is accepted and smaller than the exact one.
+-- The reference producer's output is accepted and no larger than the exact one,
+-- which is already simplified.
 private def quadCert : List Proposal := (produce 3 [ex] quad).getD []
 #guard quadCert.length == 1
 #guard Kernel.checkPrefix 3 [ex] quad quadCert |>.isSome
 #guard match Kernel.elim 3 quad with
-  | .success ψ => quadCert.all (Formula.nodeCount ·.output < Formula.nodeCount ψ)
+  | .success ψ => quadCert.all (Formula.nodeCount ·.output ≤ Formula.nodeCount ψ)
   | .declined _ => false
 #guard (produce 0 [all, all] (.atom sq .ge)).bind (Kernel.decideCert [all, all] (.atom sq .ge))
   == some true
@@ -418,19 +425,21 @@ private def yNe : Formula := .atom [([1], 1)] .ne
 
 /-! # Rewrite traces -/
 
--- `∃ x, 2*y*x = 2` gives `2*y ≠ 0`; the table cannot relate `2*y` to `y`, but
--- scaling by `1/2` can, and scaling by `-1/2` reverses the comparison.
+-- `∃ x, 2*y*x = 2` gives `y ≠ 0`, the content `2` divided out; the table cannot
+-- relate `y` to `2*y`, but scaling by `2` can, and scaling by `-1` reverses the
+-- comparison.
 private def twoRecip : Formula := .atom [([1, 1], 2), ([0, 0], -2)] .eq
-#guard !Kernel.checkElim ex 1 twoRecip (out yNe)
-#guard Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]])
-#guard Kernel.checkElim ex 1 twoRecip (out (.atom [([1], -1)] .ne) [.scale [] (-1) 2 [([1], -1)]])
+#guard Kernel.checkElim ex 1 twoRecip (out yNe)
+#guard !Kernel.checkElim ex 1 twoRecip (out (.atom [([1], 2)] .ne))
+#guard Kernel.checkElim ex 1 twoRecip (out (.atom [([1], 2)] .ne) [.scale [] 2 1 [([1], 2)]])
+#guard Kernel.checkElim ex 1 twoRecip (out (.atom [([1], -1)] .ne) [.scale [] (-1) 1 [([1], -1)]])
 -- A forged scaling identity or a zero factor is rejected.
 #guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 3 [([1], 1)]])
 #guard !Kernel.checkElim ex 1 twoRecip (out .tt [.scale [] 0 0 []])
--- Reversal is checked: `2*y > 0` scaled by `-1/2` is `-y < 0`, not `-y > 0`.
+-- Reversal is checked: `y > 0` scaled by `-1` is `-y < 0`, not `-y > 0`.
 #guard match Kernel.elim 1 (.and (.atom [([0, 1], 1), ([1, 0], -1)] .eq)
     (.atom [([1, 0], 2)] .gt)) with
-  | .success χ => (Step.scale [] (-1) 2 [([1], -1)]).apply χ == some (.atom [([1], -1)] .lt)
+  | .success χ => (Step.scale [] (-1) 1 [([1], -1)]).apply χ == some (.atom [([1], -1)] .lt)
   | .declined _ => false
 -- Guard-local rewrite: with `a = 0` as a conjunct, `a + b > 0` becomes `b > 0`.
 private def guardIn : Formula := .and (.atom [([1, 0, 0], 1)] .eq)
@@ -449,10 +458,14 @@ private def guardOut : Formula := .and (.atom [([1, 0], 1)] .eq) (.atom [([0, 1]
   (.or (.atom [([1], 1)] .eq) (.atom [([1], 1)] .gt)) == none
 -- Traces are budgeted: witnesses and intermediate formulas must fit
 -- `maxTerms`, and the trace length `maxSteps`.
-#guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]]) { maxTerms := 0 }
+private def twoNe : Formula := .atom [([1], 2)] .ne
+#guard Kernel.checkElim ex 1 twoRecip (out twoNe [.scale [] 2 1 [([1], 2)]]) { maxTerms := 1 }
+#guard !Kernel.checkElim ex 1 twoRecip (out twoNe [.scale [] 2 1 [([1], 2)]]) { maxTerms := 0 }
+#guard Kernel.checkElim ex 1 twoRecip
+  (out twoNe [.scale [] 2 1 [([1], 2), ([0], 0), ([0], 0)], .fold []])
 #guard !Kernel.checkElim ex 1 twoRecip
-  (out yNe [.scale [] 1 2 [([1], 1), ([0], 0), ([0], 0)], .fold []]) { maxTerms := 2 }
-#guard !Kernel.checkElim ex 1 twoRecip (out yNe [.scale [] 1 2 [([1], 1)]]) { maxSteps := 0 }
+  (out twoNe [.scale [] 2 1 [([1], 2), ([0], 0), ([0], 0)], .fold []]) { maxTerms := 2 }
+#guard !Kernel.checkElim ex 1 twoRecip (out twoNe [.scale [] 2 1 [([1], 2)]]) { maxSteps := 0 }
 -- A proposal rejected on size is diagnosed as rejected, not as a replay limit.
 #guard Kernel.failure 1 [ex] unitRecip [out (.and yNe .tt)] { maxNodes := 2 } (maxRows := 2) ==
   some (1, .certificateRejected)
