@@ -43,9 +43,9 @@ universe u
 variable {R : Type u}
 
 /-- Natural powers by binary exponentiation, using only the executable `One`
-    and `Mul` operations. -/
+    and `Mul` operations. The exponent `1` returns `x` without squaring it. -/
 def powNat [One R] [Mul R] (x : R) (n : Nat) : R :=
-  if n = 0 then 1 else
+  if n = 0 then 1 else if n = 1 then x else
     let y := powNat (x * x) (n / 2)
     if n % 2 = 0 then y else y * x
 
