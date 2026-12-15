@@ -289,13 +289,13 @@ private meta def transportChecked (checked equality : Expr) : MetaM Expr := do
 
 /-- A recognized root's arguments are evaluated by compiled code that cannot be
 interrupted, and a shared argument can denote a value whose size grows with its
-tree, so the tree must fit the default `reflectedNodes` budget. -/
+tree, so the tree must fit the node guard of `EvalGuard`. -/
 private meta def rootTreeFits (argument : Expr) : MetaM Unit := do
-  let limit := ({} : Hex.RealFormula.Reify.Config).ring.budget.reflectedNodes
+  let limit := EvalGuard.maxNodes
   let nodes := Coefficients.treeSize argument
   if nodes > limit then
-    throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData (.budget
-      { dimension := .reflectedNodes, limit, consumed := 0, requested := nodes })}"
+    throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData
+      (.exceeded EvalGuard.nodesName limit 0 nodes)}"
 
 private meta def sourceRoot? (argument : Expr) :
     MetaM (Option (RealAlgebraicNumber × ZPoly × DyadicSquare × SourceKind)) := do
@@ -814,8 +814,8 @@ private meta partial def gatherStep (source : Expr) (leaves : Leaves)
     match ← ((Coefficients.admitRational source).run
         {config, budget := .ofBudget config.ring.budget}).run with
     | .ok _ => return .ok (some leaves)
-    | .error (.budget exhausted) =>
-        return .ok (some {leaves with error := leaves.error.or (some (.budget exhausted))})
+    | .error e@(.budget _) | .error e@(.exceeded ..) =>
+        return .ok (some {leaves with error := leaves.error.or (some e)})
     | .error (.unsupported _ _) => pure ()
     | .error error => return .error error
   if let some (base, exponent) ← rootParts? source then
@@ -837,7 +837,7 @@ private meta partial def gatherStep (source : Expr) (leaves : Leaves)
         let (degree, error) ← match outcome with
           | .ok (degree, _) => pure (degree, baseError)
           | .error (.unsupported _ _) => return .ok none
-          | .error (.budget exhausted) => pure (2, some (.budget exhausted))
+          | .error e@(.budget _) | .error e@(.exceeded ..) => pure (2, some e)
           | .error error => return .error error
         let updated : Leaves := {leaves with
           sources := (leaves.sources.push source)
@@ -847,8 +847,7 @@ private meta partial def gatherStep (source : Expr) (leaves : Leaves)
 
   let (accepted, root, deferred) ← match ← eligible source with
     | .ok (accepted, root) => pure (accepted, root, none)
-    | .error (.budget exhausted) =>
-        pure (true, none, some (Hex.RealFormula.Reify.Error.budget exhausted))
+    | .error e@(.budget _) | .error e@(.exceeded ..) => pure (true, none, some e)
     | .error error => return .error error
   if accepted then
     let roots := match root with
@@ -900,16 +899,16 @@ private meta def gather (source : Expr) (leaves : Leaves) :
 /-- Preserve the admission origin without classifying diagnostic strings. -/
 private inductive PlanError where
   | recognition (error : Hex.RealFormula.Reify.Error)
-  | commonDegree (exhausted : Hex.Reflect.BudgetExhausted)
+  | commonDegree (limit consumed requested : Nat)
 
 private def PlanError.toError : PlanError → Hex.RealFormula.Reify.Error
   | .recognition error => error
-  | .commonDegree exhausted => .budget exhausted
+  | .commonDegree limit consumed requested =>
+    .exceeded AlgebraicRoot.commonDegreeName limit consumed requested
 
 private def PlanError.toMessageData : PlanError → MessageData
   | .recognition error => error.toMessageData
-  | .commonDegree exhausted =>
-      m!"rcf: {(Hex.RealFormula.Reify.Error.budget exhausted).toMessageData} (common-field degree; see rcf.algebraic.commonDegree)"
+  | e@(.commonDegree ..) => m!"rcf: {e.toError.toMessageData}"
 
 private meta def sourcePlans (source : Reify.Source)
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
@@ -944,8 +943,7 @@ private meta def sourcePlans (source : Reify.Source)
         let requested := degree * plan.anchorValue.toAlgebraic.p.natDegree
         if requested > limit then
           -- Stop before authenticating later leaves or common-field search.
-          return .error (.commonDegree
-            {dimension := .exponent, limit, consumed := degree, requested})
+          return .error (.commonDegree limit degree requested)
         degree := requested
       plans := plans.push plan
     return .ok plans

@@ -39,26 +39,6 @@ def size : RingExpr → Nat
   | .pow a _ => size a + 1
   | .add a b | .sub a b | .mul a b => size a + size b + 1
 
-/-- `min (size e) cap`, visiting at most `cap` nodes. A shared reflected
-value can have a tree size far larger than its memory footprint. -/
-def sizeUpTo (cap : Nat) (e : RingExpr) : Nat :=
-  go e 0
-where
-  go : RingExpr → Nat → Nat
-    | e, acc =>
-      if acc ≥ cap then cap else
-      match e with
-      | .num _ | .natCast _ | .intCast _ | .var _ => acc + 1
-      | .neg a | .pow a _ => go a (acc + 1)
-      | .add a b | .sub a b | .mul a b => go b (go a (acc + 1))
-
-/-- Largest literal exponent. -/
-def maxExponent : RingExpr → Nat
-  | .num _ | .natCast _ | .intCast _ | .var _ => 0
-  | .neg a => maxExponent a
-  | .pow a k => Nat.max k (maxExponent a)
-  | .add a b | .sub a b | .mul a b => Nat.max (maxExponent a) (maxExponent b)
-
 /-- One more than the largest variable identifier, or zero without
 variables. -/
 def varBound : RingExpr → Nat

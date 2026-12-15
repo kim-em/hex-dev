@@ -55,17 +55,6 @@ run_meta do
     let axioms ← collectAxioms name
     unless axioms.all (#[``propext,``Classical.choice,``Quot.sound].contains ·) do
       throwError "native source identity has a forbidden axiom"
-  -- Source reification fits its own `reflectedNodes` usage exactly; coefficient
-  -- interpretation continues that aggregate budget, so it then exhausts.
-  let config : Hex.RealFormula.Reify.Config := {}
-  let config := {config with ring := {config.ring with budget :=
-    {config.ring.budget with reflectedNodes := prepared.source.usage.reflectedNodes}}}
-  let .ok _ ← Reify.prepare target config
-    | throwError "source-only reification no longer fits the aggregate budget control"
-  unchanged do
-    let .error (.budget exhausted) ← AlgebraicPreparation.prepare target (config := config)
-      | throwError "native preparation reset the aggregate source budget"
-    unless exhausted.dimension == .reflectedNodes do throwError "wrong native preparation exhaustion"
   -- A lying callback is checked as a proposition and cannot become evidence.
   unchanged do
     let name := `Hex.RCF.AlgebraicPreparationConformance.rollbackMarker
@@ -297,7 +286,7 @@ run_meta do
         divisors := divisorProposals
         formula := .not prepared.formula
         quantifier := .existsReal
-        usage := {usage with atoms := usage.atoms + 3} }
+        usage := {usage with terms := usage.terms + 3} }
       let .ok (unchangedProof, furtherUsage) ← edited.acceptanceIff target registry
         | throwError "runtime-only edits changed source equivalence"
       unless (← inferType unchangedProof) == type do

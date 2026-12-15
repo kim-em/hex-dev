@@ -284,8 +284,9 @@ another `IsCharP` instance.
 
 Only literal natural exponents recognized by `reifyRing?` are polynomial
 powers. A symbolic exponent makes the whole power application an atom. The
-reflection-node, exponent, output-term, and coefficient-bit budgets are
-checked before an accepted literal power can cause excessive expansion.
+output-term and coefficient-bit budgets are checked before an accepted literal
+power can cause excessive expansion; a power with positive exponent `k` has a
+coefficient bound of at least `k` bits.
 
 ### Division and other operations
 
@@ -435,7 +436,7 @@ types of information:
 
 ```lean
 structure Budget where
-  atoms reflectedNodes exponent terms coefficientBits : Nat
+  terms coefficientBits : Nat
 
 structure Condition where
   proposition : Lean.Expr
@@ -532,28 +533,31 @@ Every successful or declined expensive request reports its consumed budget.
 
 ## Budgets and declines
 
-The common budget has independently bounded dimensions. Each one bounds pure
-work inside Lean core that neither heartbeats nor the cancellation token can
-interrupt once it starts:
+The common budget has two independently bounded dimensions. Each one bounds
+pure work inside Lean core that neither heartbeats nor the cancellation token
+can interrupt once it starts:
 
-- `atoms`, the atoms in the growing environment. Monomials are dense `Mono n`
-  vectors, so conversion and the pure quotation of the term list in
-  `Conversion.mkProof` cost O(terms · atoms).
-- `reflectedNodes`, the reflected syntax nodes. Every tree walk of a
-  `RingExpr`, including Lean's reifier walk and the walk performed by core's
-  `toPoly`, visits each node of the reflected syntax; the polynomial arithmetic
-  inside `toPoly` is bounded by `terms`, `exponent` and `coefficientBits`.
-- `exponent`, the largest literal exponent. Core's `Poly.pow` performs `k`
-  multiplications for an exponent `k`.
 - `terms`, the converted monomials and polynomial terms, which is the size of
   the output of `toPoly`.
 - `coefficientBits`, the largest coefficient size in bits, which bounds bignum
-  growth inside `toPoly`.
+  growth inside `toPoly`. Every subterm's bound is at least one bit, and the
+  bound of a power with positive exponent `k` is at least `k` bits, so this
+  dimension also bounds the `k` multiplications that core's `Poly.pow`
+  performs. A zero power has a one-bit bound whatever its base, and `toPoly`
+  does not expand that base.
+
+The reflected syntax is never larger than the reifier's walk, which polls
+`Core.checkSystem` (below), so every other pure pass over it, including core's
+`toPoly` walk and the bound computations, is linear in work that heartbeats
+already bound. The number of atoms has no dimension either. Monomials are
+dense `Mono n` vectors, so translating the normalized polynomial into a term
+list and quoting that list cost O(terms · atoms); both passes poll
+`Core.checkSystem` at every term (`polyTermsM`, `quoteTermsM`), so heartbeats
+and cancellation stop them. No goal is declined for its atom count.
 
 Everything else is interruptible and has no budget dimension. Every `MetaM`
 loop that builds proofs or quotes values calls `Core.checkSystem` once per
-step, so `maxHeartbeats` and cancellation stop it promptly; the one pure pass,
-quoting a conversion's term list, is bounded by `terms` and `atoms`. Kernel
+step, so `maxHeartbeats` and cancellation stop it promptly. Kernel
 checking is also bounded: `addDecl` receives the cancellation token, and the
 kernel reports `(kernel) deterministic timeout` once it exceeds
 `maxHeartbeats`. `Lean.Meta.checkWithKernel` passes neither limit to the
@@ -588,11 +592,10 @@ exception: they walk the source as a tree and return tree-shaped reflected
 syntax, so a DAG-shaped source such as repeated squaring has an exponentially
 larger walk. Every node they visit reads the classification record through the
 session's `getCommRing` or `getCommSemiring`, or allocates an atom through
-`mkVar`; both count the visit. An operation whose instance check fails is
-counted again as an atom, so a reflected tree of `n` nodes takes at most `2n`
-visits, and the reification declines as soon as the count exceeds twice the
-remaining `reflectedNodes` budget. A declined reification charges nothing. A
-successful one charges the size of its reflected syntax.
+`mkVar`; each of these calls `Core.checkSystem`, so such a walk stops at
+`maxHeartbeats` or on cancellation. The walk is not counted, and no source is
+declined for its size. A successful reification charges nothing for its
+syntax; its output is charged to `terms` and `coefficientBits`.
 
 Consumers may extend it with dimensions such as matrix size, factor-search
 effort, or case splits. Nested operations debit the caller's budget rather than
@@ -603,7 +606,7 @@ the dimension, limit, consumed amount, and requested increment.
 Lean's `Sym.Arith.State.exp` and `getExpThreshold`, `setExpThreshold`, and
 `withExpThreshold` govern numeral evaluation during classification and
 reification. Hex configures that threshold explicitly, but does not mistake it
-for a polynomial-expansion limit. Its own exponent, output-term and coefficient
+for a polynomial-expansion limit. Its own output-term and coefficient
 budgets guard `toPoly`, `toPolyC` and `MvPoly.ofTerms` before each potentially
 expanding step.
 
@@ -740,9 +743,8 @@ An implementation is accepted only when all of the following hold:
 - conditional-result tests preserve order and deduplicate by provenance;
 - budget exhaustion is a decline with exact usage, and malformed evidence is a
   failure;
-- a DAG-shaped source (repeated squaring, 60 deep) declines on
-  `reflectedNodes` after visiting at most twice the budget, not its unshared
-  tree;
+- a DAG-shaped source (repeated squaring, 60 deep) stops at `maxHeartbeats`
+  in the reifier walk rather than running without polling;
 - importing a provider changes provider selection only, never the
   `Sym.Arith` view;
 - source imports show immediate Hex dependencies only on `HexMvPoly` and

@@ -265,8 +265,6 @@ structure State where
   pendingDecline : Option Decline := none
   /-- The failure that caused the exception currently propagating. -/
   pendingFailure : Option Failure := none
-  /-- Nodes visited by the reification currently running, if any. -/
-  reifyVisits : Option Nat := none
 
 /-- A fresh state against the given limits. -/
 def State.init (limits : Budget) : State :=

@@ -153,7 +153,7 @@ already supplied by hex-reflect:
   denominator per atom before integer-ring reification. A negative divisor
   is handled by its proved sign; zero or symbolic divisors are unsupported.
   H0 currently treats division as opaque, so this view cannot be assumed.
-- Thread expression, exponent, term and formula-node budgets through the
+- Thread term, coefficient-bit and formula-node budgets through the
   consumer; preserve provider conditions and decline reasons. No undisclosed
   assumption or native evaluation result is a proof. Proof construction has
   no budget: the reifier's loops call `Core.checkSystem` once per step, and

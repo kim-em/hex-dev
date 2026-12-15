@@ -18,7 +18,7 @@ import HexReflect.TestProviders
 
 * budgets: `BudgetState.charge`, `BudgetState.check`, and exhaustion reports;
 * conditions: `addCondition`, `dedupConditions`, and `dischargeConditions`;
-* pure conversion: `RingExpr.size`, `RingExpr.maxExponent`,
+* pure conversion: `RingExpr.size`,
   `RingExpr.varBound`, `RingExpr.termBound`, `monoOfMon?`, `polyTerms?`,
   `convertTerms?`, `convert?`, and `ofIntTerms`;
 * sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `sealAtoms`,
@@ -46,6 +46,7 @@ import HexReflect.TestProviders
 * cache keys distinguish source, exact instances, sealed identity, and
   comparator;
 * conditions preserve first-occurrence order and deduplicate by provenance;
+* a DAG-shaped source stops at `maxHeartbeats` in the reifier walk;
 * budget exhaustion is a decline with exact usage, and malformed provider
   evidence is a failure;
 * importing a provider changes provider selection only, never the
@@ -66,27 +67,24 @@ open Lean Meta Hex Hex.Reflect
 
 private def tight : BudgetState :=
   BudgetState.ofBudget {
-    atoms := 2
-    reflectedNodes := 10
-    exponent := 4
     terms := 5
     coefficientBits := 8 }
 
-#guard (tight.charge .atoms 1).toOption.map (·.consumed.atoms) == some 1
-#guard ((tight.charge .atoms 1).toOption.bind (·.charge .atoms 1 |>.toOption)).map
-  (·.consumed.atoms) == some 2
-#guard match (tight.charge .atoms 1).toOption.bind (fun s => s.charge .atoms 2 |>.toOption) with
+#guard (tight.charge .terms 1).toOption.map (·.consumed.terms) == some 1
+#guard ((tight.charge .terms 1).toOption.bind (·.charge .terms 1 |>.toOption)).map
+  (·.consumed.terms) == some 2
+#guard match (tight.charge .terms 1).toOption.bind (fun s => s.charge .terms 5 |>.toOption) with
   | none => true
   | some _ => false
-#guard match tight.charge .atoms 3 with
-  | .error e => e == { dimension := .atoms, limit := 2, consumed := 0, requested := 3 }
+#guard match tight.charge .terms 6 with
+  | .error e => e == { dimension := .terms, limit := 5, consumed := 0, requested := 6 }
   | .ok _ => false
 -- limit dimensions compare the requested value itself and record the maximum
-#guard (tight.charge .exponent 4).toOption.map (·.consumed.exponent) == some 4
-#guard ((tight.charge .exponent 4).toOption.bind (·.charge .exponent 3 |>.toOption)).map
-  (·.consumed.exponent) == some 4
-#guard match tight.charge .exponent 5 with
-  | .error e => e.dimension == .exponent && e.requested == 5
+#guard (tight.charge .coefficientBits 8).toOption.map (·.consumed.coefficientBits) == some 8
+#guard ((tight.charge .coefficientBits 8).toOption.bind
+  (·.charge .coefficientBits 3 |>.toOption)).map (·.consumed.coefficientBits) == some 8
+#guard match tight.charge .coefficientBits 9 with
+  | .error e => e.dimension == .coefficientBits && e.requested == 9
   | .ok _ => false
 #guard match tight.check .terms 5 with
   | .ok () => true
@@ -105,11 +103,7 @@ private def e4 : RingExpr := .pow (.var 0) 3
 private def e5 : RingExpr := .neg (.natCast 3)
 
 #guard RingExpr.size e1 == 3
-#guard RingExpr.sizeUpTo 100 e3 == 11
-#guard RingExpr.sizeUpTo 5 e3 == 5
 #guard RingExpr.size e3 == 11
-#guard RingExpr.maxExponent e3 == 0
-#guard RingExpr.maxExponent (.mul e4 (.pow e1 5)) == 5
 #guard RingExpr.varBound e3 == 2
 #guard RingExpr.varBound e5 == 0
 #guard RingExpr.termBound 100 e2 == 4
@@ -427,13 +421,7 @@ run_meta do
 -- report shows the smallest increment that already exceeds the limit. Each
 -- expansion dimension is checked before the expanding operation runs.
 /--
-info: budget exhausted in dimension literal exponent: limit 8, consumed 0, requested 40
----
 info: budget exhausted in dimension polynomial terms: limit 5, consumed 0, requested 6
----
-info: budget exhausted in dimension atoms: limit 1, consumed 1, requested 1
----
-info: budget exhausted in dimension reflected nodes: limit 4, consumed 0, requested 5
 ---
 info: budget exhausted in dimension coefficient bits: limit 16, consumed 0, requested 17
 -/
@@ -441,26 +429,12 @@ info: budget exhausted in dimension coefficient bits: limit 16, consumed 0, requ
 run_meta do
   withLocalDeclD `x intExpr fun x => do
   withLocalDeclD `y intExpr fun y => do
-    let big ← pow (← add x y) (natLit 40)
     let small ← pow (← add x y) (natLit 5)
-    let cfg : Hex.Reflect.Config :=
-      { budget := { Budget.default with exponent := 8, terms := 5 } }
-    match ← reflectRingBatch #[big] .lex cfg with
-    | .declined d u => logInfo d.toMessageData; expect (u.atoms == 2) "usage reports the atoms"
-    | o => throwError (o.toMessageData fun _ => m!"?")
+    let cfg : Hex.Reflect.Config := { budget := { Budget.default with terms := 5 } }
     match ← reflectRingBatch #[small] .lex cfg with
     | .declined d u =>
       logInfo d.toMessageData
-      expect (u.atoms == 2 && u.reflectedNodes == 4)
-        "a conversion decline reports the reification usage of the batch"
-    | o => throwError (o.toMessageData fun _ => m!"?")
-    let cfg : Hex.Reflect.Config := { budget := { Budget.default with atoms := 1 } }
-    match ← reflectRingBatch #[← add x y] .lex cfg with
-    | .declined d _ => logInfo d.toMessageData
-    | o => throwError (o.toMessageData fun _ => m!"?")
-    let cfg : Hex.Reflect.Config := { budget := { Budget.default with reflectedNodes := 4 } }
-    match ← reflectRingBatch #[← add (← add x y) (← mul x y)] .lex cfg with
-    | .declined d _ => logInfo d.toMessageData
+      expect (u == Budget.zero) "a conversion decline reports the usage of the batch"
     | o => throwError (o.toMessageData fun _ => m!"?")
     -- `(x + 3) ^ 12` has one monomial per degree but a coefficient of 3 ^ 12,
     -- which exceeds 16 bits; the decline fires before normalization.
@@ -483,7 +457,7 @@ run_meta do
   withLocalDeclD `x intExpr fun x => do
   withLocalDeclD `a (finExpr 7) fun a => do
     match ← reflectRingBatch #[x, a] .lex with
-    | .declined d u => logInfo d.toMessageData; expect (u.atoms == 2) "usage reports both atoms"
+    | .declined d _ => logInfo d.toMessageData
     | o => throwError (o.toMessageData fun _ => m!"?")
 
 -- A numeral with a nonstandard `OfNat` instance is accepted by the pinned
@@ -644,47 +618,40 @@ run_meta do
 /-! # DAG-shaped sources
 
 Repeated squaring shares each square, so the source has 60 distinct product
-nodes but an unshared tree of `2 ^ 61 - 1` nodes. Lean's reifier walks the tree,
-so its visits are counted against `reflectedNodes` and the request declines as
-soon as they exceed the budget rather than after the walk. -/
+nodes but an unshared tree of `2 ^ 61 - 1` nodes. Lean's reifier walks the tree
+and polls `Core.checkSystem` at every node it visits, so the request stops at
+`maxHeartbeats`. A later request in the same elaboration is unaffected. -/
+
+/-- The first line of an exception's message. -/
+private def firstLine (e : Exception) : MetaM String :=
+  return ((← e.toMessageData.toString).splitOn "\n").head!
 
 /--
-info: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+info: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (1000) has been reached
 ---
-info: budget exhausted in dimension reflected nodes: limit 1000, consumed 0, requested 1001
+info: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (1000) has been reached
 -/
 #guard_msgs in
 run_meta do
+  withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) do
   withLocalDeclD `x intExpr fun x => do
-    let mut s := x
-    for _ in [0:60] do
-      s ← mul s s
-    for cfg in [({} : Hex.Reflect.Config), { budget := { Budget.default with reflectedNodes := 1000 } }] do
-      match ← reflectRing s .lex cfg with
-      | .declined d u =>
-        logInfo d.toMessageData
-        expect (u.reflectedNodes == 0) "a declined reification charges no reflected nodes"
-      | o => throwError (o.toMessageData fun _ => m!"?")
-
--- The semiring reifier is bounded the same way, and a declined walk clears its
--- visit counter, so a later reification in the same session is unaffected.
-/--
-info: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
--/
-#guard_msgs in
-run_meta do
   withLocalDeclD `n (mkConst ``Nat) fun n => do
-    let mut s := n
+    let mut s := x
+    let mut t := n
     for _ in [0:60] do
       s ← mul s s
-    Hex.Reflect.run do
-      let .declined d u ← reifyCommSemiring s | throwError "expected a decline"
-      logInfo d.toMessageData
-      expect (u.reflectedNodes == 0) "a declined reification charges no reflected nodes"
-      expect (← getThe Hex.Reflect.State).reifyVisits.isNone "visit counter left set"
-      let .success r u ← reifyCommSemiring (← add n n) | throwError "small input declined"
-      expect (RingExpr.size r.expr == 3) "small input reified"
-      expect (u.reflectedNodes == 3) "small input charged its size"
+      t ← mul t t
+    withCurrHeartbeats do
+      tryCatchRuntimeEx (do discard <| reflectRing s .lex; logInfo "finished")
+        fun e => do logInfo (← firstLine e)
+    -- The semiring reifier is bounded the same way.
+    withCurrHeartbeats do
+      tryCatchRuntimeEx (do discard <| Hex.Reflect.run (reifyCommSemiring t); logInfo "finished")
+        fun e => do logInfo (← firstLine e)
+    withCurrHeartbeats do
+      Hex.Reflect.run do
+        let .success r _ ← reifyCommSemiring (← add n n) | throwError "small input declined"
+        expect (RingExpr.size r.expr == 3) "small input reified"
 
 -- `kernelCheck` goes through `addDecl`, so the kernel sees `maxHeartbeats` and
 -- the cancellation token. It accepts a well-typed proof with local variables,

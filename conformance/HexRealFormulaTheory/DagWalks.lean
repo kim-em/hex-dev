@@ -8,8 +8,9 @@ import HexRealFormulaTheory.Reify
 
 /-! Propositions whose terms share subterms. As trees, the inputs below have
 more than `2^40` nodes; the proposition walk must follow the DAG, or stop at
-the `formulaNodes` budget. Any reification outcome is acceptable, as long as it
-is quick, except where a budget decline is stated. -/
+the `formulaNodes` budget. The ring reifier walks terms as trees, polling
+`Core.checkSystem`, so a shared term must stop at `maxHeartbeats`; the
+proposition walk must decline at the `formulaNodes` budget where stated. -/
 
 open Lean Meta Hex.RealFormula
 
@@ -36,11 +37,15 @@ meta def conjunctions (depth : Nat) : MetaM Expr :=
             mkLetFVars #[p'] (← go n p')
     mkForallFVars #[x] (← go depth (← mkAppM ``LT.lt #[zero, x]))
 
-/-- info: done -/
+/-- info: stopped at maxHeartbeats -/
 #guard_msgs in
 run_meta do
-  discard <| Reify.reify (← squares 50)
-  logInfo "done"
+  let goal ← squares 50
+  let stopped ← withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
+    withCurrHeartbeats <| tryCatchRuntimeEx (do discard <| Reify.reify goal; pure false) fun ex =>
+      if ex.isMaxHeartbeat then pure true else throw ex
+  unless stopped do throwError "the walk finished or declined instead of polling"
+  logInfo "stopped at maxHeartbeats"
 
 -- Each `let` instantiation keeps the conjunct shared, and the expanded
 -- proposition stops at the formula budget.

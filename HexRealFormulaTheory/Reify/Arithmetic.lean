@@ -30,6 +30,9 @@ inductive Error where
   | unsupported (source : Expr) (reason : String)
   | budget (reason : Reflect.BudgetExhausted)
   | formulaBudget (limit requested : Nat)
+  /-- A consumer's own named limit, outside the ring budget: `consumed` of it
+  was already in use when `requested` more would exceed `limit`. -/
+  | exceeded (name : String) (limit consumed requested : Nat)
   | providerDeclined (reason : Reflect.Decline) (usage : Reflect.BudgetUsage)
       (conditions : Array Reflect.Condition)
   | providerFailure (reason : Reflect.Failure) (conditions : Array Reflect.Condition)
@@ -107,16 +110,11 @@ closed functions that a simplifier might happen to evaluate.
 
 Normalization walks the scalar as an unshared tree, and a literal power such as
 `(t * t) ^ 0` resets the size bound, so a DAG-shaped scalar is not bounded by
-its sizes alone. The walk therefore also counts its visits and stops once they
-exceed the remaining `reflectedNodes` budget; it charges nothing, since the
-scalar is reflected as a single rational. -/
-private partial def scalarSize (source : Expr) : StateRefT Nat ReifyM (Nat × Nat) := do
-  let visits := (← get) + 1
-  set visits
-  let budget := (← (get : ReifyM State)).budget
-  let remaining := budget.remaining.reflectedNodes
-  if visits > remaining then
-    abort (.budget (budget.exhausted .reflectedNodes (remaining + 1)))
+its sizes alone. The walk therefore follows the same tree and polls
+`Core.checkSystem` at every node, so it stops at `maxHeartbeats`; normalization
+then walks a tree that this walk has already visited. -/
+private partial def scalarSize (source : Expr) : ReifyM (Nat × Nat) := do
+  checkpoint "real-formula scalar"
   let e := source.consumeMData
   if let some n := getRawNatValue? e then return ← bounded (n.log2 + 1) 1
   let args := e.getAppArgs
@@ -142,19 +140,17 @@ private partial def scalarSize (source : Expr) : StateRefT Nat ReifyM (Nat × Na
   if e.isAppOfArity ``HPow.hPow 6 then
     let some k ← getNatValue? args[5]!
       | abort (.unsupported source "scalar powers require literal natural exponents")
-    charge .exponent k
     let (n, d) ← scalarSize args[4]!
     return ← bounded (n * k + 1) (d * k + 1)
   if e.isAppOfArity ``OfScientific.ofScientific 5 then
     let some k ← getNatValue? args[4]!
       | abort (.unsupported source "scientific notation requires a literal exponent")
-    charge .exponent k
     let (n, _) ← scalarSize args[2]!
     return ← bounded (n + 4 * k + 1) (4 * k + 1)
   abort (.unsupported source "expected rational literal arithmetic")
 
 private def scalar (e : Expr) : ReifyM (Rat × Arithmetic) := do
-  let _ ← (scalarSize e).run' 0
+  let _ ← scalarSize e
   let eQ : Q(ℝ) := e
   let result : Option (Rat × Expr) ← liftM <| observing? do
     let ⟨value, _, _, proof⟩ ← Mathlib.Meta.NormNum.deriveRat eQ (_inst := q(inferInstance))
@@ -165,6 +161,18 @@ private def scalar (e : Expr) : ReifyM (Rat × Arithmetic) := do
   return (value, ⟨realInt value.num, value.den,
     ← mkAppM ``Denominator.scalar #[proof]⟩)
 
+/-- `Denominator.pow`, with `d ^ k = n` closed by `rfl`. The step is assembled
+without unification: the elaborator refuses to evaluate a literal power above
+`exponentiation.threshold`, while the kernel evaluates it directly. -/
+private def powProof (h k : Expr) (n : Nat) : ReifyM Expr := do
+  let some (_, lhs, rhs) := (← instantiateMVars (← inferType h)).eq?
+    | abort (.internal "denominator proof is not an equality")
+  let f := mkAppN (mkConst ``Denominator.pow)
+    #[lhs.appFn!.appArg!, rhs, lhs.appArg!.appArg!, h, k, toExpr n]
+  let .forallE _ hn _ _ ← inferType f
+    | abort (.internal "unexpected type of the power rule")
+  return mkApp f (← mkExpectedTypeHint (← mkEqRefl (toExpr n)) hn)
+
 private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
   mkDecideProof q(0 < $n)
@@ -174,8 +182,8 @@ mutual
 /-- Recognize only polynomial operations and literal scalar casts. Unknown
 functions are rejected before ring reflection can hide them as opaque atoms.
 Results are cached by source pointer, so a DAG-shaped source is walked once
-per distinct subterm. The budget charges skipped on a cache hit are maxima
-(`exponent`, `coefficientBits`) that the first visit already recorded. -/
+per distinct subterm. The `coefficientBits` charges skipped on a cache hit are
+maxima that the first visit already recorded. -/
 partial def arithmetic (coords : Array Expr) (source : Expr) : ReifyM Arithmetic := do
   let key : Sym.ExprPtr := { expr := source }
   if let some (cs, r) := (← get).arithmeticCache[key]? then
@@ -219,12 +227,12 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
         "power exponent must have type Nat: a power with a real exponent is unsupported")
     let some k ← getNatValue? args[5]!
       | abort (.unsupported source "power exponent must be a literal natural number")
-    charge .exponent k
     let a ← arithmetic coords args[4]!
     charge .coefficientBits (if a.denominator ≤ 1 then 1 else (a.denominator.log2 + 1) * k)
     let num : Q(ℝ) := a.numerator
     let kQ : Q(ℕ) := toExpr k
-    return ⟨q($num ^ $kQ), a.denominator ^ k, ← mkAppM ``Denominator.pow #[a.proof, kQ]⟩
+    let d := a.denominator ^ k
+    return ⟨q($num ^ $kQ), d, ← powProof a.proof kQ d⟩
   if op == some ``HDiv.hDiv then
     unless args.size == 6 do abort (.unsupported source "malformed division")
     let a ← arithmetic coords args[4]!

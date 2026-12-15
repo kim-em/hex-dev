@@ -92,9 +92,9 @@ biconditional expansion duplicates its quantifiers.
 
 Selected local hypotheses become explicit antecedents. Other hypotheses do
 not become hidden assumptions. `Config.reference` supplies the source syntax
-for declines. The ring configuration bounds expressions, exponents,
-coefficients, terms and proof reconstruction; `formulaNodes` bounds expanded
-formula size. Provider conditions and decline reasons remain structured.
+for declines. The ring configuration bounds coefficient sizes and terms;
+`formulaNodes` bounds expanded formula size. Walks of the source poll
+`Core.checkSystem`, so `maxHeartbeats` bounds them. Provider conditions and decline reasons remain structured.
 
 An expression such as `sin x`, `1/x` or `x^k` for symbolic `k` is rejected.
 It cannot become an independent quantified variable. Opaque real values may

@@ -7,6 +7,7 @@ module
 
 public import HexRCF.RealCoefficients.RootAliases
 public meta import HexRealFormulaTheory.Reify.Arithmetic
+public meta import HexRCF.RealCoefficients.EvalGuard
 
 public section
 
@@ -137,7 +138,8 @@ def admitGuards (sources : Array Expr) : ReifyM (Array Bool) := do
   return admitted
 
 /-- Recognize a positive reciprocal integer exponent using checked rational
-normalization. The caller retains the source exponent's divisor obligations. -/
+normalization, within the exponent guard of `EvalGuard`. The caller retains
+the source exponent's divisor obligations. -/
 def rootDegree (source : Expr) : ReifyM Nat := do
   let _ ← admitRational source
   let source : Q(ℝ) ← pure source
@@ -147,7 +149,7 @@ def rootDegree (source : Expr) : ReifyM Nat := do
   let some value := result | abort (.unsupported source "expected a reciprocal root degree")
   unless value.num == 1 do
     abort (.unsupported source "root exponent must be 1/n for a positive integer n")
-  charge .exponent value.den
+  EvalGuard.exponent value.den
   return value.den
 
 private def checked (source : Expr) (value proof : Expr) : ReifyM Prepared := do
@@ -157,20 +159,20 @@ private def checked (source : Expr) (value proof : Expr) : ReifyM Prepared := do
   return ⟨value, proof⟩
 
 /-- State of one `interpret`: results by source pointer, and the tree nodes
-still available to algebraic-number payloads. -/
+of the interpreted value counted so far. -/
 private structure InterpretState where
   cache : Std.HashMap Sym.ExprPtr Prepared := {}
-  /-- The payloads of `RealAlgebraicNumber.toReal` leaves are evaluated by
-  compiled code that cannot be interrupted, so together their trees must fit
-  the `reflectedNodes` budget remaining when the interpretation began. -/
-  payloadNodes : Nat
+  /-- The interpreted value, payloads of `RealAlgebraicNumber.toReal` leaves
+  included, is evaluated by compiled code that cannot be interrupted, so its
+  tree is bounded by the node guard of `EvalGuard`. -/
+  nodes : Nat
 
 mutual
 
 /-- Interpret a closed coefficient, once per distinct source subterm: the result
 is cached by pointer for the duration of one `interpret`, so a DAG-shaped
 coefficient is walked once per node and its value and proof stay shared. The
-budget charges skipped on a cache hit are `exponent` maxima already recorded. -/
+exponent guards skipped on a cache hit already passed on the first visit. -/
 private partial def interpretCore (source : Expr)
     (nonnegative : Expr → MetaM (Option Expr)) :
     StateRefT InterpretState ReifyM Prepared := do
@@ -190,15 +192,11 @@ private partial def interpretStep (source : Expr)
     abort (.unsupported source "coefficient must have type Real")
   if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 then
     -- A shared payload can denote a value whose size grows with its tree, so
-    -- its tree is taken from the payload allowance (see `InterpretState`). It
-    -- is not charged: the payload is reflected as one value.
+    -- its tree counts towards the node guard (see `InterpretState`).
     let nodes := treeSize e.appArg!
-    let left := (← get).payloadNodes
-    unless nodes ≤ left do
-      let budget := (← getThe Hex.RealFormula.Reify.State).budget
-      abort (.budget { budget.exhausted .reflectedNodes nodes with
-        consumed := budget.initial.reflectedNodes - left })
-    modify fun s => { s with payloadNodes := left - nodes }
+    let used := (← get).nodes
+    EvalGuard.nodes used nodes
+    modify fun s => { s with nodes := used + nodes }
     return ← checked source e.appArg! (← mkEqRefl e)
   let args := e.getAppArgs
   let op := e.getAppFn.constName?
@@ -261,7 +259,7 @@ private partial def interpretStep (source : Expr)
       abort (.unsupported source "nonstandard real power instance")
     let some n ← getNatValue? args[5]!
       | abort (.unsupported source "coefficient power requires a natural literal")
-    charge .exponent n
+    EvalGuard.exponent n
     let ra ← interpretCore args[4]! nonnegative
     let a : Q(RealAlgebraicNumber) ← pure ra.value
     let x : Q(ℝ) ← pure args[4]!
@@ -285,7 +283,6 @@ private partial def interpretStep (source : Expr)
       some (args[4]!, some args[5]!) else none
   if let some (base, exponent) := radical then
     let n ← match exponent with | none => pure 2 | some p => rootDegree p
-    charge .exponent n
     let ra ← interpretCore base nonnegative
     let a : Q(RealAlgebraicNumber) ← pure ra.value
     let x : Q(ℝ) ← pure base
@@ -358,10 +355,10 @@ a missing proof returns a structured decline. The assembled proof is not kernel-
 obligations belong to `Reify.Source` and must still be discharged separately.
 No compiled value or chosen-root certificate is trusted by this translation. -/
 def interpret (source : Expr) (nonnegative : Expr → MetaM (Option Expr)) : ReifyM Prepared := do
-  -- The interpreted value is reflected syntax evaluated by compiled code that
-  -- cannot be interrupted, so its tree is charged before it is built.
-  let remaining := (← get).budget.remaining.reflectedNodes
-  charge .reflectedNodes (arithNodes source (remaining + 1))
-  (interpretCore source nonnegative).run' { payloadNodes := remaining }
+  -- The interpreted value is evaluated by compiled code that cannot be
+  -- interrupted, so its tree is bounded before it is built.
+  let nodes := arithNodes source (EvalGuard.maxNodes + 1)
+  EvalGuard.nodes 0 nodes
+  (interpretCore source nonnegative).run' { nodes }
 
 end Hex.RCF.RealCoefficients.Coefficients

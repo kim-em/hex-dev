@@ -56,12 +56,17 @@ example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by nra
 
--- An antecedent with a literal exponent above the budget is refused by name; the statement
--- itself trips a core linter.
+-- No budget refuses a literal exponent: the search on `a ^ 2025` runs until
+-- `maxHeartbeats`. The statement itself trips a core linter.
 /--
-error: real-formula: budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
+error: (deterministic) timeout at `whnf`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 #guard_msgs in
+set_option maxHeartbeats 20000 in
 set_option linter.constructorNameAsVariable false in
 example : ∀ a : ℝ, a ^ 2025 < 1 → a > 2 → a < 0 := by nra
 
@@ -126,12 +131,18 @@ elab "dag_goal% " d:num : term => do
 
 example : dag_goal% 2 := by nra
 
--- Sixty nested squarings decline in the reifier as soon as its visits exceed the
--- reflected-node budget, instead of walking the unshared tree.
+-- Sixty nested squarings expand to `2 ^ 60 + 1` monomials, so no method can decide the goal
+-- by expansion. The ring reifier walks the unshared tree, polling `Core.checkSystem`, so the
+-- goal fails at `maxHeartbeats`.
 /--
-error: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+error: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (2000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 #guard_msgs in
+set_option maxHeartbeats 2000 in
 example : dag_goal% 60 := by nra
 
 public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra

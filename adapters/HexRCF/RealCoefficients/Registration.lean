@@ -11,6 +11,7 @@ public meta import Lean
 public meta import Lean.Meta.Sym.ExprPtr
 public meta import HexRCF.Reify
 public meta import HexReflect.Budget
+public meta import HexRCF.RealCoefficients.EvalGuard
 
 public section
 
@@ -160,7 +161,7 @@ private def exactRoot (exponent : Expr) : MetaM Bool := do
       (_inst := q(inferInstance))
     return value
   let some value := result | return false
-  return value.num == 1 && value.den ≤ (Hex.Reflect.Budget.default).exponent
+  return value.num == 1 && value.den ≤ EvalGuard.maxExponent
 
 private def exactLiteral (value : Expr) : MetaM Bool := do
   let value : Q(ℝ) := value
@@ -196,7 +197,7 @@ private partial def exactSyntaxCore (source : Expr) : SyntaxM Bool := do
       else if !(← inferType args[5]!).isConstOf ``Nat then pure false
       else
         let some n ← getNatValue? args[5]! | pure false
-        if n > (Hex.Reflect.Budget.default).exponent then pure false
+        if n > EvalGuard.maxExponent then pure false
         else exactSyntaxCore args[4]!
     else if e.isAppOfArity ``OfNat.ofNat 3 then
       let some n ← getNatValue? args[1]! | pure false

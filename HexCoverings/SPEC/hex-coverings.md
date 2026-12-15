@@ -896,8 +896,8 @@ out of time in search. The other, like three hycomp goals, declined in the
 reifier on a budget for the size of the source counted as a tree: their 50,000
 to 112,000 tree nodes are 890 to 1,424 distinct ones. That budget is removed.
 Every walk of the source now caches by pointer or by structural hash, so it
-costs the size of the source as a DAG, and the reifier's own tree walk is
-bounded by the reflected-node budget instead (see `SPEC/hex-reflect.md`).
+costs the size of the source as a DAG, and the reifier's own tree walk polls
+`Core.checkSystem`, so `maxHeartbeats` bounds it (see `SPEC/hex-reflect.md`).
 In paired AB/BA trials (four per instance, 300 s) all four
 `simple_ballistics_reach` goals are now admitted: the two `lemmas_global_0`
 goals are proved in 28 to 47 s, and the two `global_2` goals are proved in 149

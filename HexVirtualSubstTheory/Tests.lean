@@ -85,7 +85,7 @@ example : ∃ x : ℝ, (∀ y : ℝ, y ^ 2 + x * y + 1 > 0) ∧ x ^ 5 - x - 1 = 
 example (h : (2 : ℝ) > 1) : ∃ x : ℝ, x ^ 3 - 3 * x + 1 = 0 ∧ x > 1 := by virtual_subst [h]
 -- A residual above `maxDegree` is not translated.
 /--
-error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 3, above the quadratic bound 2. The rcf fallback declined: the residual has degree 3, above maxDegree = 2.
+error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 3, above the quadratic bound 2. The rcf fallback declined: the residual has degree 3, above the polynomial degree (uninterruptible-evaluation guard) maxDegree = 2.
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst (maxDegree := 2)

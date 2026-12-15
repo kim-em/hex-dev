@@ -119,7 +119,6 @@ The reifier refuses, with a message naming the offending subterm:
   functions and other functions;
 * powers with a real or variable exponent;
 * casts of variables, such as `(n : ℝ)` for `n : ℕ`;
-* literal exponents above the exponent budget (64 by default);
 * quantifiers over types other than `ℝ`.
 
 ```lean

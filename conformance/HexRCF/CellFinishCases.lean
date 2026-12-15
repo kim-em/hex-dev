@@ -64,7 +64,7 @@ run_meta do
       | throwError "continued finishing baseline refused"
     restored before sentinel
     unless baseline.usage.terms == source.usage.terms+1 &&
-        baseline.usage.reflectedNodes == source.usage.reflectedNodes do
+        baseline.usage.coefficientBits == source.usage.coefficientBits do
       throwError "finishing did not continue the source accounting"
     let exact := {basic with ring := {basic.ring with budget :=
       {basic.ring.budget with terms := baseline.usage.terms}}}

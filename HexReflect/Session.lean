@@ -57,6 +57,27 @@ structure Config where
   failure. -/
   checkProofs : Bool := false
 
+/-- `polyTerms?`, polling `Core.checkSystem` at every term. Each term becomes a
+dense exponent vector of length `n`, so the translation costs about `n` times
+the term's variable count between polls, and is not bounded by the expansion
+budgets. -/
+def polyTermsM (n : Nat) (poly : Lean.Grind.CommRing.Poly) : MetaM (Option (List (Mono n × Int))) := do
+  let mut out : Array (Mono n × Int) := #[]
+  let mut p := poly
+  repeat
+    match p with
+    | .num k =>
+      if k ≠ 0 then
+        Core.checkSystem "hex-reflect conversion"
+        out := out.push (Mono.zero, k)
+      break
+    | .add k mon rest =>
+      Core.checkSystem "hex-reflect conversion"
+      let some mo := monoOfMon? n mon | return none
+      out := out.push (mo, k)
+      p := rest
+  return some out.toList
+
 section Ops
 
 variable {m : Type → Type} [Monad m] [MonadLiftT SymM m] [MonadLiftT MetaM m]
@@ -112,33 +133,16 @@ def withOutcome (x : m α) : m (ProviderOutcome α) := do
 
 /-! # Atoms -/
 
-/-- Count one node visited by Lean's ring or semiring reifier. Those reifiers
-walk the source as an unshared tree and return tree-shaped syntax, so a
-DAG-shaped source (repeated squaring) can make the walk exponentially longer
-than the source. Every visited operation reads the classification record
-through `getCommRing` or `getCommSemiring`, and every atom is allocated
-through `mkVar`; both call this function. An operation whose instance check
-fails becomes an atom and is counted twice, and numerals are not counted, so a
-reified tree of `n` nodes takes at most `2 * n` visits. While a reification is
-running, the walk declines once its visits exceed twice the remaining
-`reflectedNodes` budget; the reified tree is then charged by its size.
-Outside a reification this does nothing. -/
-def visitNode : m Unit := do
-  let s ← getThe State
-  let some k := s.reifyVisits | return
-  let k := k + 1
-  let remaining := s.budget.remaining.reflectedNodes
-  if k ≤ 2 * remaining then
-    set { s with reifyVisits := some k }
-  else
-    declineWith (.budgetExhausted (s.budget.exhausted .reflectedNodes (remaining + 1)))
-
-/-- Run a reifier with its node visits counted against `reflectedNodes`. The
-counter is cleared however the reifier exits, including on a heartbeat or
-interrupt exception. -/
-def countingVisits [MonadFinally m] (x : m α) : m α := do
-  modifyThe State fun s => { s with reifyVisits := some 0 }
-  tryFinally x (modifyThe State fun s => { s with reifyVisits := none })
+/-- A heartbeat and cancellation point at one node visited by Lean's ring or
+semiring reifier. Those reifiers walk the source as an unshared tree and return
+tree-shaped syntax, so a DAG-shaped source (repeated squaring) can make the walk
+exponentially longer than the source. Every visited operation reads the
+classification record through `getCommRing` or `getCommSemiring`, and every
+atom is allocated through `mkVar`; both call this function, so the walk stops
+at `maxHeartbeats` or on cancellation. The reified tree is no larger than the
+walk, so the pure passes over it afterwards cost no more than the walk did. -/
+def visitNode : m Unit :=
+  (Core.checkSystem "hex-reflect reifier" : MetaM Unit)
 
 /-- Intern a canonical atom in the growing environment, assigning consecutive
 identifiers. Repeated canonical atoms receive the same identifier. -/
@@ -150,7 +154,6 @@ def mkAtom (e : Expr) : m Nat := do
   | .growing atoms index =>
     if let some i := index[({ expr := e } : ExprPtr)]? then
       return i
-    charge .atoms 1
     let i := atoms.size
     modifyThe State fun s =>
       { s with vars := .growing (atoms.push e) (index.insert { expr := e } i) }
@@ -233,8 +236,8 @@ def ringOf (r : ReifiedRing) : m Arith.CommRing := do
 
 /-- Instantiate, check for metavariables, and canonicalize a source expression
 and its carrier. Every step here caches by pointer, so its cost follows the
-size of the source as a DAG; the reifier's own walk is bounded by
-`reflectedNodes` (see `visitNode`). -/
+size of the source as a DAG; the reifier's own walk polls `Core.checkSystem`
+(see `visitNode`). -/
 def prepare (input : Expr) : m (Expr × Expr) := do
   let e ← (instantiateMVarsS input : SymM Expr)
   if e.hasMVar then declineWith (.unresolvedMetavariable e)
@@ -279,7 +282,7 @@ private def describeClassification : ClassifyResult → String
 
 /-- Reify one commutative-ring input, allocating atoms in the growing
 environment. -/
-def reifyCommRing [MonadFinally m] (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcome do
+def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcome do
   let (e, carrier) ← prepare input
   match ← classifyFresh carrier with
   | .commRing id =>
@@ -292,11 +295,8 @@ def reifyCommRing [MonadFinally m] (input : Expr) : m (ProviderOutcome ReifiedRi
       instances := #[ring.commRingInst, ring.ringInst, ring.semiringInst] }
     if let some r := (← getThe State).views.ring.find? (·.key.agrees key) then
       return r
-    let some re ← countingVisits
-        ((reifyRing? e (skipVar := false) : ReaderT Nat m (Option RingExpr)).run id)
+    let some re ← (reifyRing? e (skipVar := false) : ReaderT Nat m (Option RingExpr)).run id
       | failWith (.internal "ring reifier returned nothing with atoms enabled")
-    charge .exponent (RingExpr.maxExponent re)
-    charge .reflectedNodes (RingExpr.sizeUpTo (← getThe State).budget.remaining.reflectedNodes.succ re)
     let r : ReifiedRing := {
       key := key
       source := e
@@ -311,7 +311,7 @@ def reifyCommRing [MonadFinally m] (input : Expr) : m (ProviderOutcome ReifiedRi
 
 /-- Reify one commutative-semiring input, allocating atoms in the growing
 environment. -/
-def reifyCommSemiring [MonadFinally m] (input : Expr) : m (ProviderOutcome ReifiedSemiring) := withOutcome do
+def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := withOutcome do
   let (e, carrier) ← prepare input
   match ← classifyFresh carrier with
   | .commSemiring id =>
@@ -326,12 +326,9 @@ def reifyCommSemiring [MonadFinally m] (input : Expr) : m (ProviderOutcome Reifi
       return r
     -- The pinned semiring reifier returns `none` for a top-level power with a
     -- symbolic exponent; that whole application is one atom.
-    let re ← match ← countingVisits
-        ((reifySemiring? e : ReaderT Nat m (Option SemiringExpr)).run id) with
+    let re ← match ← (reifySemiring? e : ReaderT Nat m (Option SemiringExpr)).run id with
       | some re => pure re
       | none => pure (.var (← mkAtom e))
-    charge .exponent (RingExpr.maxExponent re)
-    charge .reflectedNodes (RingExpr.sizeUpTo (← getThe State).budget.remaining.reflectedNodes.succ re)
     let r : ReifiedSemiring := { key := key, source := e, carrier := carrier, semiringId := id, expr := re }
     modifyThe State fun s => { s with views := { s.views with semiring := s.views.semiring.push r } }
     return r
@@ -477,8 +474,10 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     cmp := order.quoteCmp s.n }
   if let some c := (← getThe State).converted.find? (·.key.agrees key) then
     return c
-  -- Every expansion bound is checked before normalization runs.
-  charge .exponent (RingExpr.maxExponent r.expr)
+  -- Every expansion bound is checked before normalization runs. A literal
+  -- power `a ^ k` with `k > 0` raises the coefficient bound to at least `k`
+  -- bits, so the coefficient bound also bounds the `k` multiplications of
+  -- `Poly.pow`; `toPoly` does not expand the base of a zero power.
   let remainingTerms := (← getThe State).budget.remaining.terms
   let termBound := RingExpr.termBound (remainingTerms + 1) r.expr
   checkBudget .terms termBound
@@ -486,7 +485,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
   checkBudget .coefficientBits (RingExpr.coeffBitBound (bitLimit + 1) r.expr)
   if RingExpr.varBound r.expr > s.n then
     failWith (.variableOutOfRange (RingExpr.varBound r.expr - 1) s.n)
-  let some ts := convertTerms? s.n key.char? r.expr
+  let some ts ← (polyTermsM s.n (normalize key.char? r.expr) : MetaM _)
     | failWith (.internal "conversion failed after the variable bound check")
   charge .terms ts.length
   charge .coefficientBits (coefficientBits ts)
@@ -521,6 +520,19 @@ def quoteTerms (n : Nat) (ts : List (Mono n × Int)) : Expr :=
         acc)
     (mkApp (mkConst ``List.nil [.zero]) ty)
 
+/-- `quoteTerms`, polling `Core.checkSystem` at every term, since each quoted
+exponent vector has length `n`. -/
+def quoteTermsM (n : Nat) (ts : List (Mono n × Int)) : MetaM Expr := do
+  let ty := termType n
+  let mut acc := mkApp (mkConst ``List.nil [.zero]) ty
+  for t in ts.reverse do
+    Core.checkSystem "hex-reflect quotation"
+    acc := mkApp3 (mkConst ``List.cons [.zero]) ty
+      (mkApp4 (mkConst ``Prod.mk [.zero, .zero]) (monoType n) (mkConst ``Int)
+        (quoteMono n t.1) (toExpr t.2))
+      acc
+  return acc
+
 /-- The denotation context of a sealed environment as an `RArray` literal. An
 empty environment uses the ring's zero, which no variable reads. -/
 def contextExpr (ring : Arith.CommRing) (s : Sealed) : m Expr := do
@@ -532,14 +544,18 @@ def contextExpr (ring : Arith.CommRing) (s : Sealed) : m Expr := do
         (mkRawNatLit 0))
     return mkApp2 (mkConst ``RArray.leaf [ring.u]) ring.type zero
 
-/-- The quoted converted polynomial `ofIntTerms ofInt ts`. -/
-def Conversion.quotedValue (c : Conversion) : Expr :=
+/-- The converted polynomial `ofIntTerms ofInt ts`, for the quoted term list
+`tsE`. -/
+def Conversion.valueOf (c : Conversion) (tsE : Expr) : Expr :=
   let n := c.sealed.n
   mkAppN (mkConst ``ofIntTerms)
     #[mkNatLit n, c.provider.coeffType, c.provider.zeroInst, c.provider.addInst,
       c.provider.beqInst, c.provider.lawfulBEqInst, c.order.quoteCmp n,
-      c.order.quoteTransCmp n, c.order.quoteLawfulEqCmp n, c.provider.ofInt,
-      quoteTerms n c.terms]
+      c.order.quoteTransCmp n, c.order.quoteLawfulEqCmp n, c.provider.ofInt, tsE]
+
+/-- The quoted converted polynomial `ofIntTerms ofInt ts`. -/
+def Conversion.quotedValue (c : Conversion) : Expr :=
+  c.valueOf (quoteTerms c.sealed.n c.terms)
 
 /-- Assemble the interpretation proof of a conversion. The proof applies the
 general soundness theorem to the quoted reflected syntax, sealed context, and
@@ -556,7 +572,7 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
     unless ← (isDefEq ty ring.type : MetaM Bool) do
       failWith (.illTypedProof "an atom does not belong to the carrier of this conversion")
   let ctx ← contextExpr ring c.sealed
-  let tsE := quoteTerms n c.terms
+  let tsE ← (quoteTermsM n c.terms : MetaM Expr)
   let eE := toExpr c.reflected.expr
   let listTy := mkApp (mkConst ``List [.zero]) (termType n)
   let someTs := mkApp2 (mkConst ``Option.some [.zero]) listTy tsE
@@ -592,7 +608,7 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
     (mkApp3 (mkConst ``Eq [.succ ring.u]) ring.type lhs denoted) : MetaM Expr)
   let target := mkApp3 (mkConst ``Eq [.succ ring.u]) ring.type lhs source
   let proof ← (mkExpectedTypeHint proofDenoted target : MetaM Expr)
-  let value := c.quotedValue
+  let value := c.valueOf tsE
   if cfg.checkProofs then
     match ← (observing? (Meta.check proof) : MetaM (Option Unit)) with
     | some () => pure ()

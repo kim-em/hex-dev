@@ -280,14 +280,27 @@ private meta def endpointRat (e : Expr) : MetaM Rat := do
   | .ok value => return value
   | .error reason => throwError reason.message
 
-/-- Caps on the rational frontend's polynomial arithmetic. A product or power
-past one of them is declined before it is computed, so source exponents and
-repeated squaring cannot request unbounded work. -/
+/-- The degree limit is an *uninterruptible-evaluation guard*. The certificate
+for a parsed sentence is built by one native call, `Hex.RCF.build?`, which
+neither heartbeats nor cancellation can stop. Its cost grows roughly as the
+degree to the power 2.7: on one CPU, about 2.7 s at degree 1024, and 109 s at
+degree 4096, where its allocations reach about twice the default
+`maxHeartbeats` without being stopped. A parsed polynomial of higher degree is
+declined by name, and the front end tries the other methods. The guard bounds
+each polynomial, not the product of distinct atoms that the builder forms.
+Interruptible certificate construction would remove the guard (issue
+#11410). -/
 private meta def maxDegree : Nat := 1024
+
+/-- The name reported when `maxDegree` declines. -/
+private meta def degreeName : String := "polynomial degree (uninterruptible-evaluation guard)"
+
+/-- Cap on the coefficient size of the rational frontend's polynomial
+arithmetic. A product or power past it is declined before it is computed. -/
 private meta def maxCoefficientBits : Nat := 4096
 
-/-- The degree-cap diagnostic. -/
-private meta def degreeMessage : String := s!"rcf: polynomial degree exceeds the limit {maxDegree}"
+/-- The degree-guard diagnostic. -/
+private meta def degreeMessage : String := s!"rcf: {degreeName} exceeded: limit {maxDegree}"
 
 /-- The largest numerator-plus-denominator bit size of a coefficient. -/
 private meta def coefficientBits (p : DensePoly Rat) : Nat :=

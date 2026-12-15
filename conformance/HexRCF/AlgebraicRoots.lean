@@ -156,17 +156,17 @@ run_elab do
       q(3 + Real.sqrt 2) 3 prepareBase limit (some cache)).run |
     throwError "cube-root cache fixture failed"
   unless (← calls.get) == 1 do throwError "shared base repeated authentication"
-  let .error (.budget exhausted) ← (AlgebraicRoot.identify
+  let .error (.exceeded _ _ consumed requested) ← (AlgebraicRoot.identify
       q((3 + Real.sqrt 2) ^ (1 / 3 : ℝ)) q(3 + Real.sqrt 2) 3
       prepareBase 4 (some cache)).run |
     throwError "cached base bypassed degree admission"
-  unless exhausted.consumed == 2 && exhausted.requested == 6 &&
+  unless consumed == 2 && requested == 6 &&
       (← calls.get) == 1 do throwError "cached degree admission was incorrect"
-  let .error (.budget early) ← (AlgebraicRoot.identify
+  let .error (.exceeded _ _ earlyConsumed earlyRequested) ← (AlgebraicRoot.identify
       q((3 + Real.sqrt 2) ^ (1 / 5 : ℝ)) q(3 + Real.sqrt 2) 5
       prepareBase 4).run |
     throwError "oversized root was not refused before base preparation"
-  unless early.consumed == 0 && early.requested == 5 &&
+  unless earlyConsumed == 0 && earlyRequested == 5 &&
       (← calls.get) == 1 do throwError "early degree refusal ran base preparation"
   let base : Expr ← pure q((3 : ℝ) + Real.sqrt 2)
   let some entry := (← cache.get)[base]? |
@@ -222,12 +222,12 @@ example : ∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2) ≥ 0 := by
 run_elab do
   let before ← getMCtx
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
-  let .error (.budget exhausted) ←
+  let .error (.exceeded name limit consumed requested) ←
       withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2) <|
         Coefficients.prepareField q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) > 0) |
     throwError "nested root did not exhaust its degree admission"
-  unless exhausted.dimension == .exponent && exhausted.limit == 2 &&
-      exhausted.consumed == 2 && exhausted.requested == 4 do
+  unless name == AlgebraicRoot.commonDegreeName && limit == 2 &&
+      consumed == 2 && requested == 4 do
     throwError "nested root degree admission returned the wrong budget report"
   unless (← getMCtx).mvarCounter == before.mvarCounter &&
       (← (← getEnv).getLocalConstantInfos).map (·.name) == names do

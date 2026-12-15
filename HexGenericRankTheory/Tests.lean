@@ -211,9 +211,9 @@ elab "inspect_generic " A:term : tactic => Tactic.withMainContext do
   let A ← Term.elabTerm A none
   Term.synthesizeSyntheticMVarsNoPostponing
   let A ← instantiateMVars A
-  let .success r usage ← HexGenericRankTheory.Provider.rank A
+  let .success r _ ← HexGenericRankTheory.Provider.rank A
     | throwError "expected successful symbolic provider"
-  unless r.rank == 1 && r.conditional.conditions.size == 1 && usage.atoms == 1 do
+  unless r.rank == 1 && r.conditional.conditions.size == 1 && r.conditional.atoms.size == 1 do
     throwError "incorrect rank, atom count or number of conditions"
   let c := r.conditional.conditions[0]!
   unless c.provider == HexGenericRankTheory.Provider.id.name &&

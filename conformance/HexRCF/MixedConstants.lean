@@ -146,7 +146,7 @@ example : ∀ x : ℝ, x ^ 2 + Real.pi +
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / (NamedConstants.unknown - Real.sqrt (Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: budget exhausted in dimension literal exponent: limit 2, consumed 2, requested 4 -/
+/-- error: rcf: common-field degree (rcf.algebraic.commonDegree) exceeded: limit 2, consumed 2, requested 4 -/
 #guard_msgs in
 set_option rcf.algebraic.commonDegree 2 in
 example : ∀ x : ℝ,
@@ -315,7 +315,7 @@ run_elab do
     (some "rcf: original closed divisor is zero")
   refuses (withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2)
     (AlgebraicBounds.enclose q(Real.sqrt (Real.sqrt 2)) (1 / 16)))
-    (some "rcf: budget exhausted in dimension literal exponent: limit 2, consumed 2, requested 4")
+    (some "rcf: common-field degree (rcf.algebraic.commonDegree) exceeded: limit 2, consumed 2, requested 4")
   refuses (AlgebraicBounds.enclose q(Real.sqrt Real.pi) (1 / 16))
     (some "rcf: no selected-field environment\n  √Real.pi")
   let shared ← Finite.prepare q(∀ x : ℝ, x ^ 2 + 1 / (Real.pi - Real.sqrt 2) > 0)
