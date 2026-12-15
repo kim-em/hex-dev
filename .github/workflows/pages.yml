@@ -131,7 +131,7 @@ jobs:
             .lake/packages/TauCeti/.lake/build/ir
           key: lake-manual-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Render the manual
-        run: lake env lean --run Main.lean --output _out
+        run: bash scripts/render_manual.sh --output _out
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

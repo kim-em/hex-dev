@@ -122,11 +122,13 @@ checked as the chapters elaborate. To produce the browsable site, run
 `Main.lean` in the interpreter, which renders it to static HTML:
 
     lake build HexManual HexManual.Theme
-    lake env lean --run Main.lean --output _out
+    scripts/render_manual.sh --output _out
 
-Rendering through the interpreter avoids compiling Mathlib and every Hex
+The script runs `lake env lean --run Main.lean`, passing MD4Lean's shared
+library with `--load-dynlib`: Verso parses Markdown with MD4Lean's C code,
+and the interpreter does not load the shared libraries of precompiled
+imports by itself. Rendering through the interpreter avoids compiling Mathlib and every Hex
 library imported by the manual to C, which a native executable requires.
-Verso's own modules are precompiled, so the render still runs Verso natively.
 
 The multi-page site lands in `_out/html-multi`; open its `index.html`, or
 serve it with `python3 -m http.server -d _out/html-multi`.
