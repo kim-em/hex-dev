@@ -422,7 +422,9 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
           throwError "rcf: the goal is false, so no other method was tried.\n\
             {MessageData.joinSep report.toList "\n"}"
   if cfg.purify then
-    match ← purified cfg stx hints with
+    -- A fresh heartbeat budget, as for each attempt: the methods above may have used the
+    -- tactic's whole budget before timing out.
+    match ← withCurrHeartbeats (purified cfg stx hints) with
     | none => return
     | some lines => report := report ++ lines
   throwError "rcf: no method proved the goal.\n{MessageData.joinSep report.toList "\n"}"

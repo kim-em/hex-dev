@@ -513,16 +513,35 @@ open Lean Elab Term in
 elab "dag_goal% " d:num : term => dagGoal false d.getNat
 
 -- The front end reads the shape of the goal and searches it for terms to purify once per
--- distinct subterm, so each method is reached and declines.
+-- distinct subterm, so each method is reached and declines: the expanded polynomial has degree
+-- `2 ^ 61`, and the reifier stops at `maxHeartbeats`. Purification runs with its own heartbeat
+-- budget after the methods have used theirs.
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: polynomial degree exceeds the limit 1024
-psatz: failed: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
-virtual_subst: failed: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
-nra: failed: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
-cad: failed: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+rcf: failed: rcf: polynomial degree (uninterruptible-evaluation guard) exceeded: limit 1024
+psatz: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+virtual_subst: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+nra: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+cad: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 #guard_msgs in
+set_option maxHeartbeats 20000 in
 example : dag_goal% 60 := by rcf
 
 -- Purification finds the shared `√1`; a shared closed product is in the polynomial grammar.
