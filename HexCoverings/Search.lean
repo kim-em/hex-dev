@@ -331,8 +331,8 @@ def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :
 its cells together with the Collins projection of their boundaries. Every
 member has level at most `k + 1`. -/
 def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
-  let bnd := cover.foldl (fun acc t => union acc t.info.boundary) []
-  let low := cover.foldl (fun acc t => union acc t.info.lower) []
+  let bnd := unionAll (cover.map (·.info.boundary))
+  let low := unionAll (cover.map (·.info.lower))
   union low (project (k + 1) bnd)
 
 /-- The defining polynomial of each chain point `e` of `chain`: the index of a
@@ -491,11 +491,11 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
           | .unknown r => return .unknown r
           | .unsat children =>
             modify fun st => { st with projections := st.projections + 1 }
-            let bnd := children.foldl (fun acc t => union acc t.info.boundary) []
+            let bnd := unionAll (children.map (·.info.boundary))
             unless budget.detSizeOk (s.size + 1) bnd do
               return .unknown "projection determinant budget exhausted"
             let k := s.size + 1
-            let low := children.foldl (fun acc t => union acc t.info.lower) []
+            let low := unionAll (children.map (·.info.lower))
             let (raw, pairs, work) : List (Poly n) × Nat × (Nat × Nat) ←
               match budget.characterization with
               | .full => do

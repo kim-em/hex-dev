@@ -268,7 +268,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
   | fuel + 1, s, path, children => do
     tick
     let k := s.size
-    let fam := children.foldl (fun acc t => union acc t.info.boundary) []
+    let fam := unionAll (children.map (·.info.boundary))
     -- Replay recomputes this projection with the Laplace determinant, except
     -- over the single point of level 0, where every projection member is
     -- sign-invariant and none is stored.

@@ -207,6 +207,16 @@ theorem union_eq (xs ys : List (Poly n)) : union xs ys = ys.foldl insertNew xs :
       BEq.comm]
     cases (a.termsList == b.termsList) <;> simp
 
+/-- Union of the lists of `ls`, preserving the first occurrence order, with one
+hash set of term lists. -/
+def unionAll (ls : List (List (Poly n))) : List (Poly n) :=
+  eraseDupsOn MvPoly.termsList ls.flatten
+
+theorem unionAll_eq (ls : List (List (Poly n))) : unionAll ls = ls.foldl union [] := by
+  rw [show (union : List (Poly n) → _ → _) = fun xs ys => ys.foldl insertNew xs from
+    funext fun xs => funext (union_eq xs)]
+  simp only [unionAll, eraseDupsOn_eq _ Poly.beq_termsList, ← foldl_insertNew, List.foldl_flatten]
+
 /-- Nonconstant normalized factors of all inputs, without duplicates, in order
 of first occurrence. -/
 def factorSet (ps : List (Poly n)) : List (Poly n) :=
