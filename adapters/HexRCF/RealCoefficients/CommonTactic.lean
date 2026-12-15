@@ -995,9 +995,7 @@ private meta def prepareWith {α : Type}
 private meta partial def prepareCached (baseCache : IO.Ref (ExprMap AlgebraicRoot.Identity))
     (target : Expr) : MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates) :=
   prepareWith (fun source leaves plans => do
-    let prepared ← (← coordinates source leaves plans).instantiate
-    prepared.checkDomains
-    return prepared) (prepareCached baseCache) baseCache target
+    (← coordinates source leaves plans).authenticate) (prepareCached baseCache) baseCache target
 
 /-- Authenticate ordered source coordinates and all original guards without
 quoting irreducibility of a new common presentation, including recursive
@@ -1014,32 +1012,68 @@ meta def prepare (target : Expr) :
     MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Environment) := do
   let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
   prepareWith (fun source leaves plans => do
-    let prepared ← (← prepareField source leaves plans).instantiate
-    prepared.checkDomains
-    return prepared) (prepareCached baseCache) baseCache target
+    (← prepareField source leaves plans).authenticate) (prepareCached baseCache) baseCache target
 
-@[rcf_handler] meta def handle : Handler := fun target => do
+/-- How the common-field frontend ended. A decline after preparation carries
+the prepared target and the state just after preparation. -/
+private inductive Outcome where
+  | result (result : HandlerResult)
+  | declined
+  | prepared (prepared : Except Hex.RealFormula.Reify.Error Reify.Source)
+      (state : Meta.SavedState)
+
+private meta def attempt (target : Expr) : MetaM Outcome := do
   unless ← candidate target do return .declined
   if ← Registration.deferExact target then return .declined
-  let source ← match ← Reify.prepare target with
+  let prepared ← Reify.prepare target
+  let state ← saveState
+  let source ← match prepared with
     | .ok source => pure source
-    | .error (.unsupported _ _) => return .declined
-    | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)
+    | .error (.unsupported _ _) => return .prepared prepared state
+    | .error error => return .result (.failed (Hex.RealFormula.Reify.Error.toMessageData error))
   if source.coefficients.isEmpty && (← rationalGuards source.divisors) then
     -- Checked constructor lowering retains all original guards.
     -- False, replay and resource failures from the base remain terminal.
-    return .proved (← proveRational source)
+    return .result (.proved (← proveRational source))
   if source.coefficients.size == 1 then
     if (← Tactic.handlesCoefficient source.coefficients[0]!) &&
-        (← rationalGuards source.divisors) then return .declined
+        (← rationalGuards source.divisors) then return .prepared prepared state
   let baseCache ← IO.mkRef ({} : ExprMap AlgebraicRoot.Identity)
   let (leaves, plans) ← match ← sourcePlans source (prepareCached baseCache) baseCache with
-    | .error (.recognition (.unsupported _ _)) => return .declined
-    | .error error => return .failed (error.toMessageData)
-    | .ok none => return .declined
+    | .error (.recognition (.unsupported _ _)) => return .prepared prepared state
+    | .error error => return .result (.failed (error.toMessageData))
+    | .ok none => return .prepared prepared state
     | .ok (some result) => pure result
-  if leaves.isEmpty then return .proved (← proveRational source)
-  return .proved (← prove source leaves plans)
+  if leaves.isEmpty then return .result (.proved (← proveRational source))
+  return .result (.proved (← prove source leaves plans))
+
+/-- The common-field frontend alone. A decline leaves the caller to restore
+its state, as the dispatcher does. -/
+meta def handle : Handler := fun target => do
+  match ← attempt target with
+  | .result result => return result
+  | .declined | .prepared _ _ => return .declined
+
+/-- The registered handler for both exact frontends: this one, then
+`Tactic.handle`, which keeps priority for single coefficients with rational
+guards. When this frontend declines after preparing the target, the state
+just after preparation is restored and the prepared source is passed to
+`Tactic.proveSource`, so the target is prepared once. The outcome is the one
+`Tactic.handle` reaches from the restored state. -/
+@[rcf_handler] meta def dispatch : Handler := fun target => do
+  let saved ← saveState
+  match ← attempt target with
+  | .result result => return result
+  | .declined =>
+      saved.restore
+      Tactic.handle target
+  | .prepared (.ok source) state =>
+      state.restore
+      Tactic.proveSource source
+  | .prepared (.error _) state =>
+      -- `Tactic.handle` declines the same unsupported preparation.
+      state.restore
+      return .declined
 
 end Hex.RCF.RealCoefficients.CommonTactic
 

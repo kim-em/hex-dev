@@ -261,8 +261,6 @@ meta def identify (source base : Expr) (degree : Nat)
   identifyCoordinates source base degree (fun target => do
     match ← prepareBase target with
     | .error error => return .error error
-    | .ok prepared =>
-      prepared.checkDomains
-      return .ok prepared.toCoordinates) degreeLimit cache
+    | .ok prepared => return .ok (← prepared.authenticate).toCoordinates) degreeLimit cache
 
 end Hex.RCF.RealCoefficients.AlgebraicRoot

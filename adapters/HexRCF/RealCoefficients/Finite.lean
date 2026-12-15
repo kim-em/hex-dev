@@ -1142,7 +1142,8 @@ end Hex.RCF.RealCoefficients.Finite
 
 namespace Hex.RCF.RealCoefficients.Tactic
 
-/-- Lexical registry order places this after the existing exact `handle`.
+/-- Lexical registry order places this after the exact handler
+`CommonTactic.dispatch`.
 Registering an algebraic alias must not replace its exact cell solver. -/
 @[rcf_handler] def supplied : Hex.RCF.Handler := Finite.handle
 

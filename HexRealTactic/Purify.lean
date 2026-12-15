@@ -137,16 +137,34 @@ def polyArgs (e : Expr) : Array Expr :=
   | some ``HDiv.hDiv => #[args[4]!]
   | _ => #[]
 
+/-- The subterms already read by a search, so that a goal built with sharing is read in time
+linear in its distinct subterms. -/
+structure Seen where
+  /-- Whether each closed term read is in the polynomial grammar. -/
+  closed : Std.HashMap Expr Bool := {}
+  /-- Terms searched that contain nothing to purify. -/
+  searched : Std.HashSet Expr := {}
+  /-- Propositions searched that contain nothing to purify. -/
+  props : Std.HashSet Expr := {}
+
+/-- A search that remembers the subterms it has read. -/
+abbrev SeenM := StateRefT Seen MetaM
+
 mutual
 /-- Whether the closed term `e` is in the polynomial grammar, as the reifier checks a divisor. -/
-partial def closedPoly (e : Expr) : MetaM Bool := do
+partial def closedPoly (e : Expr) : SeenM Bool := do
   if e.hasFVar || e.hasMVar || e.hasLooseBVars then return false
-  unless ← polyHead e do return false
-  (polyArgs e).allM closedPoly
+  if let some b := (← get).closed[e]? then return b
+  Core.checkSystem "rcf purification"
+  let b ← (do
+    unless ← polyHead e do return false
+    (polyArgs e).allM closedPoly)
+  modify fun s => { s with closed := s.closed.insert e b }
+  return b
 
 /-- Whether the head of `e` is an operation of the polynomial grammar, whose arguments are then
 read as real terms. A literal or variable has no arguments to read. -/
-partial def polyHead (e : Expr) : MetaM Bool := do
+partial def polyHead (e : Expr) : SeenM Bool := do
   let e := e.consumeMData
   if e.isFVar || e.isBVar then return true
   let args := e.getAppArgs
@@ -234,42 +252,52 @@ def Kind.exact : Kind → Bool
 /-- The first non-polynomial real term of `e` whose arguments are polynomial, read inside the
 arithmetic of the real term `e`. A term that mentions a bound variable is not returned, but its
 arguments are searched, unless `bound`. Terms in `skip` are not returned. -/
-partial def termFind (skip : Array Expr) (bound : Bool) (e : Expr) : MetaM (Option Expr) := do
+partial def termFind (skip : Array Expr) (bound : Bool) (e : Expr) : SeenM (Option Expr) := do
   let e := e.consumeMData
-  if ← polyHead e then
-    for a in polyArgs e do
+  if (← get).searched.contains e then return none
+  Core.checkSystem "rcf purification"
+  let t? ← (do
+    if ← polyHead e then
+      for a in polyArgs e do
+        if let some t ← termFind skip bound a then return some t
+      return none
+    let k ← kind e
+    for a in k.args do
       if let some t ← termFind skip bound a then return some t
-    return none
-  let k ← kind e
-  for a in k.args do
-    if let some t ← termFind skip bound a then return some t
-  if (e.hasLooseBVars && !bound) || e.hasMVar || skip.contains e then return none
-  return some e
+    if (e.hasLooseBVars && !bound) || e.hasMVar || skip.contains e then return none
+    return some e)
+  if t?.isNone then modify fun s => { s with searched := s.searched.insert e }
+  return t?
 
 /-- The first term to purify in the proposition `p`, read through the connectives, the real
 quantifiers and the real comparisons. -/
 partial def propFind (skip : Array Expr) (bound : Bool) (p : Expr) :
-    MetaM (Option Expr) := do
+    SeenM (Option Expr) := do
   let p := p.consumeMData
-  match p.getAppFnArgs with
-  | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
-  | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
-  | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) =>
-      if ← isRealTy ty then
-        if let some t ← termFind skip bound a then return some t
-        termFind skip bound b
-      else return none
-  | (``Not, #[a]) => propFind skip bound a
-  | (``And, #[a, b]) | (``Or, #[a, b]) | (``Iff, #[a, b]) =>
-      if let some t ← propFind skip bound a then return some t
-      propFind skip bound b
-  | (``Exists, #[_, .lam _ _ body _]) => propFind skip bound body
-  | _ =>
-      match p with
-      | .forallE _ d b _ =>
-          if let some t ← propFind skip bound d then return some t
-          propFind skip bound b
-      | _ => return none
+  if (← get).props.contains p then return none
+  Core.checkSystem "rcf purification"
+  let t? ← (do
+    match p.getAppFnArgs with
+    | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
+    | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
+    | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) =>
+        if ← isRealTy ty then
+          if let some t ← termFind skip bound a then return some t
+          termFind skip bound b
+        else return none
+    | (``Not, #[a]) => propFind skip bound a
+    | (``And, #[a, b]) | (``Or, #[a, b]) | (``Iff, #[a, b]) =>
+        if let some t ← propFind skip bound a then return some t
+        propFind skip bound b
+    | (``Exists, #[_, .lam _ _ body _]) => propFind skip bound body
+    | _ =>
+        match p with
+        | .forallE _ d b _ =>
+            if let some t ← propFind skip bound d then return some t
+            propFind skip bound b
+        | _ => return none)
+  if t?.isNone then modify fun s => { s with props := s.props.insert p }
+  return t?
 
 /-- The Prop hypotheses of the local context. -/
 def propHyps : MetaM (Array LocalDecl) := do
@@ -281,27 +309,33 @@ def propHyps : MetaM (Array LocalDecl) := do
 
 /-- The first term to purify in the target or a hypothesis of `goal`. -/
 def find (goal : MVarId) (skip : Array Expr) (bound := false) : MetaM (Option Expr) :=
-    goal.withContext do
-  if let some t ← propFind skip bound (← instantiateMVars (← goal.getType)) then return some t
-  for d in ← propHyps do
-    if let some t ← propFind skip bound (← instantiateMVars d.type) then return some t
-  return none
+    goal.withContext <| Prod.fst <$> (go.run {})
+where
+  go : SeenM (Option Expr) := do
+    if let some t ← propFind skip bound (← instantiateMVars (← goal.getType)) then return some t
+    for d in ← propHyps do
+      if let some t ← propFind skip bound (← instantiateMVars d.type) then return some t
+    return none
 
 /-! ## Facts from the context -/
 
-/-- The hypotheses and their conjuncts, with proofs. -/
+/-- The hypotheses and their distinct conjuncts, each with its first proof. -/
 partial def facts : MetaM (Array (Expr × Expr)) := do
-  let mut out := #[]
+  let mut out := (#[], {})
   for d in ← propHyps do
-    out := split d.toExpr (← instantiateMVars d.type) out
-  return out
+    out ← split d.toExpr (← instantiateMVars d.type) out
+  return out.1
 where
-  split (h ty : Expr) (acc : Array (Expr × Expr)) : Array (Expr × Expr) :=
+  split (h ty : Expr) (acc : Array (Expr × Expr) × Std.HashSet Expr) :
+      MetaM (Array (Expr × Expr) × Std.HashSet Expr) := do
+    if acc.2.contains ty then return acc
+    Core.checkSystem "rcf purification"
+    let acc := (acc.1.push (h, ty), acc.2.insert ty)
     match ty.consumeMData.getAppFnArgs with
     | (``And, #[a, b]) =>
         split (mkApp3 (mkConst ``And.right) a b h) b
-          (split (mkApp3 (mkConst ``And.left) a b h) a (acc.push (h, ty)))
-    | _ => acc.push (h, ty)
+          (← split (mkApp3 (mkConst ``And.left) a b h) a acc)
+    | _ => return acc
 
 /-- Prove `goal` by one of `facts`, transformed by one of the lemma names `via`, or by
 `positivity`, or by `norm_num` when it is closed. -/
@@ -424,7 +458,7 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
     goal := g; tracked := tracked.push (v, true)
   let some _ ← find goal #[] (bound := true) | saved.restore; return none
   let target ← goal.withContext do instantiateMVars (← goal.getType)
-  if (← goal.withContext do propFind #[] true target).isSome then
+  if (← goal.withContext do return (← (propFind #[] true target).run' {})).isSome then
     let (g, props) ← introBlock goal
     goal := g; tracked := tracked ++ props.map (·, true)
   let mut entries : Array Entry := #[]

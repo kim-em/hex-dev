@@ -19,16 +19,45 @@ the whole. A fact's values are timed only where the checker evaluates them:
 none for a zero specialization, and the value at the sample point only for a
 root.
 
-Usage: `hexcoverings_replay_profile <proposition file>`; prints one line per
-component (`kind,level,detail,ns`) and a total.
+It also checks three copies of `Covering.checkRefutation` that differ only in
+the projection check, for measurement only: `ablate-0` checks everything,
+`ablate-1` computes each required projection but checks no product identity,
+and `ablate-2` checks no projection at all. Each singleton projection is also
+timed in parts (`single-part0` coefficients, `1` reductum–derivative pairs,
+`2` pairs of distinct reducta).
+
+Kernel checks after the first in one process run markedly slower (about 1.6×
+on imo1964p2), so a run of all checks in one process is exploratory only, and a
+comparison should time each check as the first of a fresh process, in repeated
+interleaved trials: `ONLY=i` checks only entry `i` (0-based) of
+`whole, ablate-0, ablate-1, ablate-2`, and `ITEM=i` only component `i`
+(1-based, in output order). `CPUTIME=1` reports the process's CPU time
+(`/proc/self/stat`, 10 ms ticks) instead of wall-clock time, which is robust
+to sharing the CPU. A `hash` line, printed first in every mode, fingerprints
+the quoted check (formula and certificate), so two runs can be checked to replay
+the same one. Details print `;` for `,`. The parts and ablations are standalone
+workloads beside the checker, not an exact split of its time.
+
+Usage: `[ONLY=i | ITEM=i] [CPUTIME=1] hexcoverings_replay_profile <proposition file>`;
+prints one line per check (`kind,level,detail,ns`).
 -/
 
 open Lean Meta Elab Qq Hex Hex.RealFormula Hex.Coverings Hex.Coverings.Tactic
 
 namespace Hex.Coverings.ReplayProfile
 
-/-- Kernel nanoseconds to check `check = true` by `rfl`. -/
-def kernelTime (env : Environment) (check : Expr) (index : Nat) : IO Nat := do
+/-- User plus system CPU time of this process in nanoseconds, from
+`/proc/self/stat` (clock ticks of 10 ms). -/
+def cpuNanos : IO Nat := do
+  let stat ← IO.FS.readFile "/proc/self/stat"
+  -- Fields after the parenthesized command name; utime and stime are fields 14 and 15.
+  let rest := (stat.splitOn ") ").getLast!
+  let fields := rest.splitOn " "
+  let ticks := (fields[11]!.toNat!) + (fields[12]!.toNat!)
+  return ticks * 10000000
+
+/-- Wall-clock kernel nanoseconds to check `check = true` by `rfl`. -/
+def kernelWall (env : Environment) (check : Expr) (index : Nat) : IO Nat := do
   let type := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) check (mkConst ``Bool.true)
   let value := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
   let decl := Declaration.thmDecl {
@@ -39,6 +68,15 @@ def kernelTime (env : Environment) (check : Expr) (index : Nat) : IO Nat := do
   | .error e => throw <| IO.userError s!"kernel rejected component {index}: {← (e.toMessageData {}).toString}"
   let t1 ← IO.monoNanosNow
   return t1 - t0
+
+/-- Kernel nanoseconds to check `check = true` by `rfl`: wall-clock, or process
+CPU time when `CPUTIME=1`. -/
+def kernelTime (env : Environment) (check : Expr) (index : Nat) : IO Nat := do
+  if (← IO.getEnv "CPUTIME") == some "1" then
+    let c0 ← cpuNanos
+    let _ ← kernelWall env check index
+    return (← cpuNanos) - c0
+  kernelWall env check index
 
 /-- A component check: its kind, level, a description and its `Bool` term. -/
 structure Item where
@@ -91,6 +129,75 @@ where
         (← mkAppM ``LiteralSample.checkValue #[s, Q.zpoly F, Q.witness w])]
     return out
 
+
+/-! Ablations of the whole check, for measurement only: mode 0 is `checkCover`
+itself, mode 1 computes each required projection but checks no product
+identity, and mode 2 checks no projection at all. -/
+mutual
+def ablNode (mode : Nat) (n : Nat) (φ : Kernel.Body) : Nat → Cert.Path → Nat → List KPoly →
+    List Covering.Bound → List (Covering.Bound × Cert.Counts) → Covering.Node → Bool
+  | 0, _, _, _, _, _, _ => false
+  | fuel + 1, path, k, fam, chain, pts, node =>
+    let (cell, members, point) := node.head
+    match cell.resolve chain, point.counts with
+    | some rc, some cs =>
+      let path' := path ++ [{ cell := rc, family := fam, members }]
+      point.sample.coords.length == k + 1 &&
+      members.all (· < fam.length) &&
+      Cert.memPath cs path && rc.mem cs (k + 1) fam &&
+      Covering.checkSector cs (k + 1) fam pts members cell &&
+      match node with
+      | .conflict _ _ _ atoms => Cert.checkConflict n φ path' (k + 1) point.sample atoms
+      | .split _ _ _ cover => decide (k + 2 ≤ n) && ablCover mode n φ fuel path' (k + 1) cover
+    | _, _ => false
+
+def ablCover (mode : Nat) (n : Nat) (φ : Kernel.Body) : Nat → Cert.Path → Nat → Covering.Cover → Bool
+  | 0, _, _, _ => false
+  | fuel + 1, path, k, .mk fam req chain children assign =>
+    path.length == k &&
+    fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
+    match chain.mapM (fun b => b.point.counts.map (b, ·)) with
+    | none => false
+    | some pts =>
+      pts.all (fun (b, cs) => b.point.sample.coords.length == k + 1 && Cert.memPath cs path &&
+        Cert.isRootOf cs (k + 1) fam b.member b.index) &&
+      (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) =>
+        Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) &&
+      (k == 0 || mode == 2 ||
+        (let qs := Covering.requiredProjection k fam (Covering.required k fam pts children)
+        qs.length == req.length &&
+          (mode == 1 || (qs.zip req).all fun (q, pr) => pr.check path k q))) &&
+      children.all (ablNode mode n φ fuel path k fam chain pts) &&
+      assign.length == 2 * pts.length + 1 &&
+      assign.zipIdx.all fun (c, i) => match children[c]? with
+        | some child => child.head.1.contains i
+        | none => false
+end
+
+/-- `Covering.checkRefutation` over `ablCover`. -/
+def ablRefutation (mode n : Nat) (φ : Kernel.Body) (cert : Covering.RefutationCert) : Bool :=
+  decide (φ.Valid n) &&
+  if n == 0 then
+    (Cert.kleene φ ((Kernel.atomPolys φ).map fun f =>
+      some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
+  else ablCover mode n φ (2 * n + 2) [] 0 cert
+
+
+/-- One part of the singleton Collins projection of `f`: `0` the reducta's
+coefficients, `1` the subresultant coefficients of each reductum with its
+derivative, `2` those of pairs of distinct reducta. (Each reductum's pairing
+with itself is listed in closed form, `DensePoly.selfPscs`.) -/
+def singlePart (k : Nat) (f : KPoly) (part : Nat) : List KPoly :=
+  let T : List (DensePoly (RealFormula.Poly k)) := (DensePoly.reducta (Covering.view k f)).eraseDups
+  let pairs : List (DensePoly (RealFormula.Poly k) × DensePoly (RealFormula.Poly k)) :=
+    (T.zipIdx.flatMap fun (r, i) => (T.drop i).map fun s => (r, s))
+  let qs : List (RealFormula.Poly k) := match part with
+    | 0 => T.flatMap fun (r : DensePoly (RealFormula.Poly k)) => (List.range (r.natDegree + 1)).map r.coeff
+    | 1 => T.flatMap fun (r : DensePoly (RealFormula.Poly k)) => DensePoly.Subresultant.pscsWith Poly.detSquare r r.derivative
+    | _ => (pairs.filter fun (r, s) => !(r == s)).flatMap fun (r, s) =>
+        DensePoly.Subresultant.pscsWith Poly.detSquare r s
+  qs.map MvPoly.Kernel.toList
+
 mutual
 partial def nodeItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly) (k : Nat) :
     Covering.Node → MetaM (List Item)
@@ -127,6 +234,20 @@ partial def coverItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly)
       -- Timed from the required families, which are computed here.
       out := [Item.mk "projection" k
         s!"{fam.length} members, {fams.length} required families (selection untimed), {qs.length} factors" proj]
+      for fs in fams do
+        let one := Covering.requiredProjection k fam [fs]
+        let e ← mkAppM ``BEq.beq
+          #[← mkAppM ``Covering.requiredProjection #[toExpr k, toExpr fam, toExpr [fs]], toExpr one]
+        let degs := fs.map fun q => ((fam[q]?).map fun f => (Covering.view k f).natDegree).getD 0
+        out := out ++ [Item.mk (if fs.length == 1 then "proj-single" else "proj-pair") k
+          s!"{fs} main degrees {degs} factors {one.length}" e]
+        if let [q] := fs then
+          if let some f := fam[q]? then
+            for part in [0, 1, 2] do
+              let v := singlePart k f part
+              let e ← mkAppM ``BEq.beq
+                #[mkApp3 (mkConst ``singlePart) (toExpr k) (toExpr f) (toExpr part), toExpr v]
+              out := out ++ [Item.mk s!"single-part{part}" k s!"{fs} main degrees {degs} count {v.length}" e]
     for b in chain do
       out := out ++ (← pointItems Q (k + 1) b.point)
     for c in children do
@@ -139,7 +260,7 @@ unsafe def run (args : List String) : IO UInt32 := do
   let src ← IO.FS.readFile path
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  let env ← importModules #[{ module := `HexCoveringsTheory }] {} (loadExts := true)
+  let env ← importModules #[{ module := `HexCoverings.ReplayProfile }] {} (loadExts := true)
   let ctx : Core.Context := { fileName := path, fileMap := default, maxHeartbeats := 0 }
   let ((whole, items), _) ← (Term.TermElabM.run' (do
       let stx ← IO.ofExcept (Parser.runParserCategory (← getEnv) `term src.trimAscii.toString)
@@ -166,13 +287,41 @@ unsafe def run (args : List String) : IO UInt32 := do
         | .unknown r => throwError "nra declined: {r}") : MetaM _).toIO ctx { env }
   let out ← IO.getStdout
   out.putStrLn "kind,level,detail,ns"
-  let total ← kernelTime env whole 0
-  out.putStrLn s!"whole,0,checkRefutation,{total}"
+  let args := whole.getAppArgs
+  let abl (mode : Nat) : Expr :=
+    mkAppN (mkConst ``ablRefutation) #[toExpr mode, args[0]!, args[1]!, args[2]!]
+  let order : List (String × Expr) :=
+    [("whole", whole), ("ablate-0", abl 0), ("ablate-1", abl 1), ("ablate-2", abl 2)]
+  let sel (name : String) (bound : Nat) (lo : Nat) : IO (Option Nat) := do
+    match ← IO.getEnv name with
+    | none => pure none
+    | some v =>
+      match v.toNat? with
+      | some i =>
+        if lo ≤ i && i < bound + lo then pure (some i)
+        else throw <| IO.userError s!"{name}={v} is out of range"
+      | none => throw <| IO.userError s!"{name}={v} is not a number"
+  let only ← sel "ONLY" order.length 0
+  let item ← sel "ITEM" items.length 1
+  if only.isSome && item.isSome then throw <| IO.userError "set at most one of ONLY and ITEM"
+  out.putStrLn s!"hash,0,certificate,{whole.hash}"
+  let order := match only with
+    | some i => (order.drop i).take 1
+    | none => if item.isSome then [] else order
+  let mut j := 100000
+  for (name, e) in order do
+    j := j + 1
+    out.putStrLn s!"{name},0,,{← kernelTime env e j}"
+    out.flush
+  if only.isSome then return 0
+  let items := match item with
+    | some i => (items.drop (i - 1)).take 1
+    | none => items
   let mut index := 0
   for it in items do
     index := index + 1
     let ns ← kernelTime env it.check index
-    out.putStrLn s!"{it.kind},{it.level},{it.detail},{ns}"
+    out.putStrLn s!"{it.kind},{it.level},{it.detail.replace "," ";"},{ns}"
     out.flush
   return 0
 

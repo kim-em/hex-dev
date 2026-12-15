@@ -10,6 +10,7 @@ public import HexVirtualSubstTheory.Tactic
 public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
 public import HexRealTactic.Purify
+public import HexRealTactic.Separate
 
 /-!
 # One real-arithmetic tactic
@@ -73,6 +74,9 @@ structure Config where
   /-- When no method proves the goal, purify its non-polynomial terms and try the polynomial
   methods again; and try the univariate method on a closed goal under a dummy quantifier. -/
   purify : Bool := true
+  /-- Separate a closed comparison by a rational before giving it to the univariate method
+  (`Separate.prove?`). -/
+  separate : Bool := true
 
 declare_config_elab elabConfig Config
 
@@ -119,25 +123,33 @@ def realExists? (e : Expr) : MetaM (Option Expr) := do
   | (``Exists, #[ty, .lam _ _ body _]) => return if ← isReal ty then some body else none
   | _ => return none
 
+/-- The number of real quantifiers of `e`, counted in its unshared tree. Each distinct subterm
+is visited once, so a goal built with sharing is read in time linear in its distinct subterms. -/
+partial def nestedCount (e : Expr) : StateRefT (Std.HashMap Expr Nat) MetaM Nat := do
+  if let some n := (← get)[e]? then return n
+  Core.checkSystem "rcf"
+  let n ← match e with
+    | .forallE _ d b _ =>
+        return (if ← isReal d then 1 else 0) + (← nestedCount d) + (← nestedCount b)
+    | .lam _ d b _ => return (← nestedCount d) + (← nestedCount b)
+    | .mdata _ b => nestedCount b
+    | .letE _ t v b _ => return (← nestedCount t) + (← nestedCount v) + (← nestedCount b)
+    | .app .. => do
+        let own := if (← realExists? e).isSome then 1 else 0
+        e.withApp fun f args => do
+          args.foldlM (fun n a => return n + (← nestedCount a)) (own + (← nestedCount f))
+    | _ => pure 0
+  modify (·.insert e n)
+  return n
+
 /-- Count the real quantifiers of `e`, every one of which lies outside the leading block. -/
-partial def countNested (e : Expr) : StateT Shape MetaM Unit := do
-  match e with
-  | .forallE _ d b _ =>
-      if ← isReal d then
-        modify fun s => { s with binders := s.binders + 1, nested := true }
-      countNested d; countNested b
-  | .lam _ d b _ => countNested d; countNested b
-  | .mdata _ b => countNested b
-  | .letE _ t v b _ => countNested t; countNested v; countNested b
-  | .app .. =>
-      if (← realExists? e).isSome then
-        modify fun s => { s with binders := s.binders + 1, nested := true }
-      e.withApp fun f args => do countNested f; args.forM countNested
-  | _ => pure ()
+def countNested (e : Expr) : StateT Shape (StateRefT (Std.HashMap Expr Nat) MetaM) Unit := do
+  let n ← nestedCount e
+  if n != 0 then modify fun s => { s with binders := s.binders + n, nested := true }
 
 /-- Read the leading block of real quantifiers of `e`, then the rest. An arrow whose body does
 not use its proof is an antecedent and does not end the block. -/
-partial def scanBlock (e : Expr) : StateT Shape MetaM Unit := do
+partial def scanBlock (e : Expr) : StateT Shape (StateRefT (Std.HashMap Expr Nat) MetaM) Unit := do
   match e with
   | .mdata _ b => scanBlock b
   | .forallE _ d b _ =>
@@ -158,11 +170,12 @@ partial def scanBlock (e : Expr) : StateT Shape MetaM Unit := do
 as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
   let target ← zetaReduce (← instantiateMVars target)
-  let ((), s) ← (scanBlock target).run {}
+  let (((), s), _) ← ((scanBlock target).run {}).run {}
+  let fvars := (collectFVars {} target).fvarSet
   let mut params := 0
   for d in ← getLCtx do
     if d.isImplementationDetail || d.isLet || (← isProp d.type) then continue
-    if (← isReal d.type) && target.containsFVar d.fvarId then params := params + 1
+    if (← isReal d.type) && fvars.contains d.fvarId then params := params + 1
   return { s with params, atom := target.find? isOpaque }
 
 /-- Why `m` cannot prove a goal of shape `s`, if it cannot. With `closed`, the univariate method
@@ -233,21 +246,34 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       let goal ← getMainGoal
       goal.withContext do
         let target ← instantiateMVars (← goal.getType)
-        let prove (t : Expr) : MetaM Expr :=
-          tryCatch (Hex.RCF.proveGoal t) fun e => do
+        -- A false verdict without the hypotheses is final only if there were none.
+        let falsity (msg : String) (e : Exception) : MetaM Expr := do
+          let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
+          let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
+            m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
+            | throw e
+          throwError undecided
+        let verdict (x : MetaM Expr) : MetaM Expr :=
+          tryCatch x fun e => do
             let msg ← (← addMessageContext e.toMessageData).toString
             unless univariateFalse.any (msg.startsWith ·) do throw e
-            let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
-            let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
-              m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
-              | throw e
-            throwError undecided
+            falsity msg e
+        -- A closed goal, under a dummy quantifier: the univariate method needs one.
+        let closed (t : Expr) : MetaM Expr := do
+          let proof ← Hex.RCF.proveGoal (.forallE `_x (mkConst ``Real) t .default)
+          return mkApp proof (← mkNumeral (mkConst ``Real) 0)
         let s ← shape target
         if cfg.purify && s.binders == 0 && s.params == 0 then
-          -- A closed goal, under a dummy quantifier: the univariate method needs one.
-          let proof ← prove (.forallE `_x (mkConst ``Real) target .default)
-          goal.assign (mkApp proof (← mkNumeral (mkConst ``Real) 0))
-        else goal.assign (← prove target)
+          -- Separated by a rational, each side is a single coordinate.
+          if cfg.separate then
+            if let some proof ← Separate.prove? closed target then return ← goal.assign proof
+            if let some fact ← Separate.refute? closed target then
+              let msg := s!"rcf: the closed comparison is false: it proves {← ppExpr fact}"
+              discard <| falsity msg (.error (← getRef) msg)
+          -- A separation that ran out of heartbeats leaves the comparison a fresh allowance.
+          let direct := verdict (closed target)
+          goal.assign (← if cfg.separate then withCurrHeartbeats direct else direct)
+        else goal.assign (← verdict (Hex.RCF.proveGoal target))
       replaceMainGoal []
   | .virtualSubst =>
       match hints with
@@ -292,7 +318,7 @@ def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Ex
 /-- How the methods' checked false verdicts begin. -/
 def falseVerdicts : List String :=
   ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
-    "virtual_subst: the closed computation is false", "nra: the goal is false",
+    "rcf: the closed comparison is false", "virtual_subst: the closed computation is false", "nra: the goal is false",
     "cad: the goal is false", "cad: the stated answer disagrees with the elimination"]
 
 /-- Whether the local context has a propositional hypothesis, including a local definition or an
