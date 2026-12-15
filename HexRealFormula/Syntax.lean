@@ -23,7 +23,7 @@ abbrev Poly (n : Nat) := MvPoly n Int Mono.lex
 /-- Comparison with zero. -/
 inductive Cmp where
   | eq | ne | lt | le | gt | ge
-  deriving DecidableEq, BEq, Repr
+  deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Repr
 
 /-- Logical complement, including the boundary point. -/
 def Cmp.complement : Cmp → Cmp
