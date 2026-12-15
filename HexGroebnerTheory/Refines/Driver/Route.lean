@@ -17,7 +17,7 @@ import all HexGroebnerTheory.Refines.Final
 
 @[expose] public section
 
-/-! Executable soundness of `computeWith` on every route, from the labelled
+/-! Executable soundness of `computeCore` on every route, from the labelled
 contract (`PLAN-refines-signature.md` §2.5, E3 and E4).
 
 `resumeBasis` has three branches: the labelled step `Signature.F4.step` while
@@ -296,16 +296,16 @@ theorem resume_route {generators : Array RawPolynomial}
             cases hv
             exact fun _ _ => fail_ne
 
-/-- The initial state of `computeWith` satisfies the loop invariant: a valid
+/-- The initial state of `computeCore` satisfies the loop invariant: a valid
 empty arena, the plain phase at `.input`, and the labelled phase at `.input`,
 or at `.handover` with an empty echelon form. -/
 theorem initial_loop {limits : Limits} {generators : Array RawPolynomial} {randomState : UInt64}
-    {state : ResumeState} (h : initialState context limits generators randomState = some state) :
+    {state : ResumeState} (h : initialCore context limits generators randomState = some state) :
     state.context = context ∧ state.generators = generators ∧
       Loop context (generators.toList.map (denoteRaw context)) I state.workspace state.checkpoint
         state.signature ∧
       (Labels state.route state.signature → Signature.supports context = true) := by
-  unfold initialState at h
+  unfold initialCore at h
   dsimp only at h
   split at h
   · cases h
@@ -338,7 +338,7 @@ theorem candidate_spec_of {generators : Array RawPolynomial}
     (hI : Contract context generators I) (limits : Limits) (randomState : UInt64)
     (valid : ∀ r ∈ generators, RawValid context r)
     {c : Candidate} {statistics : Statistics}
-    (h : computeWith context limits generators randomState = .candidate c statistics) :
+    (h : computeCore context limits generators randomState = .candidate c statistics) :
     letI : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
     let m := toMonomialOrder (context.order.cmp context.variables)
     let G := {g | g ∈ c.polynomials.toList.map (denoteRaw context)}
@@ -347,7 +347,7 @@ theorem candidate_spec_of {generators : Array RawPolynomial}
       ∀ i j : Fin c.polynomials.size, i < j →
         m.toSyn (m.degree (denoteRaw context c.polynomials[j])) <
           m.toSyn (m.degree (denoteRaw context c.polynomials[i])) := by
-  rw [computeWith_eq] at h
+  rw [computeCore_eq] at h
   split at h
   · rename_i state hs
     obtain ⟨hc, hg, h0, hs0⟩ := initial_loop (I := I) hs

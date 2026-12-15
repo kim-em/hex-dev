@@ -693,7 +693,9 @@ private def reimerBatch (scheduling : Scheduling) : Bool := Id.run do
 #guard reimerBatch .sugar
 
 /-- Distinct x₀xᵢ leading terms produce 78 genuine same-sugar pairs. The wide
-batch reduces them jointly; a cap of 64 needs another round and matrix. -/
+batch reduces them jointly; a cap of 64 needs another round and matrix. The
+binomials `x₀xᵢ + 1` make `x₀` a unit, so `computeWith` would saturate them to
+linear forms first; `computeCore` keeps the pairs this test exercises. -/
 private def largeBatch (scheduling : Scheduling) : Bool := Id.run do
   let field : PrimeField := ⟨65537, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩
   let context : Context := ⟨field, 14, .grevlex⟩
@@ -701,9 +703,9 @@ private def largeBatch (scheduling : Scheduling) : Bool := Id.run do
   for i in [1:14] do
     let exponents := (Array.replicate 14 0).set! 0 1 |>.set! i 1
     generators := generators.push #[⟨exponents,1⟩,⟨Array.replicate 14 0,1⟩]
-  let .candidate actual statistics := computeWith context { route := .f4, work := 1000000000, scheduling } generators
+  let .candidate actual statistics := computeCore context { route := .f4, work := 1000000000, scheduling } generators
     | return false
-  let .candidate reference previous := computeWith context { route := .f4, work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
+  let .candidate reference previous := computeCore context { route := .f4, work := 1000000000, batchSize := 64, batchProbe := 0, scheduling } generators
     | return false
   return actual.polynomials == reference.polynomials && actual.polynomials.size == 13 &&
     actual.batchSize == 1024 && statistics.largestBatch ≥ 78 && statistics.largestBatch ≤ 1024 &&
@@ -714,6 +716,28 @@ private def largeBatch (scheduling : Scheduling) : Bool := Id.run do
 
 #guard largeBatch .degree
 #guard largeBatch .sugar
+
+/-- Unit saturation fires on the binomials `x₀xᵢ + 1`: twelve of the thirteen
+become linear, and the reduced basis is the one `computeCore` finds without
+the rewrite. It does not fire under lex. -/
+private def unitSaturation (order : TermOrder) : Bool := Id.run do
+  let field : PrimeField := ⟨65537, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩
+  let context : Context := ⟨field, 14, order⟩
+  let mut generators : Array RawPolynomial := #[]
+  for i in [1:14] do
+    let exponents := (Array.replicate 14 0).set! 0 1 |>.set! i 1
+    generators := generators.push #[⟨exponents,1⟩,⟨Array.replicate 14 0,1⟩]
+  let rewritten := UnitSaturation.apply context generators
+  let changed := (List.range 13).filter fun i => rewritten[i]! != generators[i]!
+  let .candidate saturated _ := computeWith context { route := .f4, work := 1000000000 } generators
+    | return false
+  let .candidate plain _ := computeCore context { route := .f4, work := 1000000000 } generators
+    | return false
+  return saturated.polynomials == plain.polynomials &&
+    changed.length == (if order = .grevlex then 12 else 0)
+
+#guard unitSaturation TermOrder.grevlex
+#guard unitSaturation TermOrder.lex
 
 /-- Under a cap of 8, the batch after a class's first batch takes the rest of
 the class when the probe allows it: fewer rounds, larger batches, the same

@@ -210,7 +210,13 @@ Maintain the evolving basis, its leading monomial ideal, a critical-pair
 queue and the dependency information needed by pair criteria.
 
 1. Normalize input generators and eliminate initial redundancies without
-   changing their ideal. Create the initial critical pairs.
+   changing their ideal. Create the initial critical pairs. Before
+   normalization, `computeWith` may apply a gated unit saturation. If a
+   generator `b = c + a·m` has a nonzero constant `c`, every variable `z`
+   dividing `m` is a unit modulo the ideal. A generator `f` may then be
+   replaced by `(f − s·b)/z^k` when `s` cancels its constant. The gate is a
+   heuristic: grevlex, and the rewrite lowers the degree of at least two
+   generators and at least half of them. The equality of ideals is proved.
 2. Select a degree or sugar-degree batch. Make batch size and pair limits
    configurable and report them. Fair selection must eventually process or
    soundly discard every outstanding pair.

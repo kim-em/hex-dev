@@ -16,7 +16,7 @@ import all HexGroebnerTheory.Refines.Driver.Trace
 
 @[expose] public section
 
-/-! Executable soundness of `computeWith` on the plain F4 route.
+/-! Executable soundness of `computeCore` on the plain F4 route.
 
 The driver invariant is indexed by the checkpoint phase: a valid arena and
 support scratch at `.input`, the round invariant `Round.Inv` at `.pairs`, the
@@ -137,7 +137,7 @@ theorem candidate_spec (context : Context) (limits : Limits)
     (generators : Array RawPolynomial) (randomState : UInt64)
     (valid : ∀ r ∈ generators, RawValid context r) (route : limits.route = .f4)
     {c : Candidate} {statistics : Statistics}
-    (h : computeWith context limits generators randomState = .candidate c statistics) :
+    (h : computeCore context limits generators randomState = .candidate c statistics) :
     letI : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
     let m := toMonomialOrder (context.order.cmp context.variables)
     let G := {g | g ∈ c.polynomials.toList.map (denoteRaw context)}
