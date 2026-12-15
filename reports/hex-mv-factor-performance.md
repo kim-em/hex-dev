@@ -53,8 +53,8 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 **Performance target.** The SPEC requires every dense-EEZ and
 repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
 cap to finish in at most 25 times FLINT's time. **The target is not met.**
-Three dense-EEZ rungs are above 25×: 3, 2, 4 (32×), 4, 2, 2 (27×) and
-4, 2, 3 (43×). Every repeated-factor rung is within it.
+Three dense-EEZ rungs are above 25×: 3, 2, 4 (26×), 4, 2, 2 (26×) and
+4, 2, 3 (42×). Every repeated-factor rung is within it.
 
 An earlier version of this section, from #11283 at `180977736`, reported the
 target as met, with a largest ratio of 19.5×. That comparison was wrong. The
@@ -74,39 +74,38 @@ number of factors (op `factor_cached`). What remains outside
 Hex median by the FLINT median less that overhead. The raw column divides by
 the FLINT median as measured.
 
-Measured at `eb4ee7a4d` on the shared host (`dev-desktop`), an AMD EPYC
-9R14, pinned by `taskset` to CPU 6, chosen by `scripts/bench/idle_core.py`.
-The load average was 126–146 during the run. Each rung is one `compare` of
+Measured at `a3f702b10` on the shared host (`dev-desktop`), an AMD EPYC
+9R14, pinned by `taskset` to CPU 24, chosen by `scripts/bench/idle_core.py`.
+The load average was 111–121 during the run. Each rung is one `compare` of
 the Hex and FLINT arms, with five repeats per arm and a 60 s cap per call.
 Every arm matched its expected hash, and the two arms agreed on every rung.
-Records are in `reports/bench-results/hex-mv-factor-sqf-image-eb4ee7a4d/flint/`,
+Records are in `reports/bench-results/hex-mv-factor-lift-exponent-a3f702b10/flint/`,
 and `run.sh` there is the exact schedule. The last column is the ratio at
-`6a9d8c92f`, whose Hex arm is `67d82b540`
-(`reports/bench-results/hex-mv-factor-flint-6a9d8c92f/`).
+`eb4ee7a4d` (`reports/bench-results/hex-mv-factor-sqf-image-eb4ee7a4d/flint/`).
 
-| rung | Hex | FLINT | ratio | raw ratio | ratio at `6a9d8c92f` |
+| rung | Hex | FLINT | ratio | raw ratio | ratio at `eb4ee7a4d` |
 |---|---:|---:|---:|---:|---:|
-| dense 2, 2, 2 | 947 µs | 136 µs | 8.2× | 7.0× | 11.7× |
-| dense 2, 2, 4 | 3.57 ms | 216 µs | 18.3× | 16.5× | 22× |
-| dense 2, 2, 6 | 6.23 ms | 348 µs | 19.0× | 17.9× | 22× |
-| dense 2, 3, 4 | 9.07 ms | 392 µs | 24× | 23× | 28× |
-| dense 3, 2, 2 | 2.94 ms | 324 µs | 9.7× | 9.1× | 13× |
-| dense 3, 2, 3 | 9.9 ms | 751 µs | 13.6× | 13.2× | 17× |
-| dense 3, 2, 4 | 26.6 ms | 864 µs | **32×** | 31× | 37× |
-| dense 4, 2, 2 | 16.6 ms | 644 µs | **27×** | 26× | 42× |
-| dense 4, 2, 3 | 92.1 ms | 2.15 ms | **43×** | 43× | 56× |
-| `2e2m21` | 1.16 ms | 83.4 µs | 18.6× | 13.9× | 20× |
-| `2e4m21` | 3.85 ms | 197 µs | 22× | 19.6× | 23× |
-| `3e2m21` | 6.11 ms | 1.01 ms | 6.2× | 6.1× | 6.6× |
-| `3e2m3` | 4.58 ms | 354 µs | 13.8× | 12.9× | 13× |
-| `3e1m123` | 3.78 ms | 446 µs | 8.9× | 8.5× | 9.2× |
-| `3e3m21` | 20.6 ms | 949 µs | 22× | 22× | 23× |
-| `4e1m21` | 3.16 ms | 430 µs | 7.7× | 7.3× | 7.2× |
-| `4e1m123` | 18.5 ms | 1.6 ms | 11.7× | 11.6× | 13× |
-| `4e2m21` | 42.7 ms | 2.73 ms | 15.8× | 15.6× | 15× |
+| dense 2, 2, 2 | 1.33 ms | 185 µs | 8.1× | 7.2× | 8.2× |
+| dense 2, 2, 4 | 4.09 ms | 288 µs | 15.4× | 14.2× | 18.3× |
+| dense 2, 2, 6 | 8.24 ms | 474 µs | 18.2× | 17.4× | 19.0× |
+| dense 2, 3, 4 | 10.1 ms | 520 µs | 20× | 19.4× | 24× |
+| dense 3, 2, 2 | 3.92 ms | 433 µs | 9.5× | 9.1× | 9.7× |
+| dense 3, 2, 3 | 12.7 ms | 1 ms | 12.9× | 12.7× | 13.6× |
+| dense 3, 2, 4 | 28.8 ms | 1.13 ms | **26×** | 25× | 32× |
+| dense 4, 2, 2 | 21.3 ms | 833 µs | **26×** | 26× | 27× |
+| dense 4, 2, 3 | 120 ms | 2.87 ms | **42×** | 42× | 43× |
+| `2e2m21` | 1.56 ms | 119 µs | 15.9× | 13.1× | 18.6× |
+| `2e4m21` | 5.19 ms | 262 µs | 22× | 19.8× | 22× |
+| `3e2m21` | 7.76 ms | 1.26 ms | 6.3× | 6.1× | 6.2× |
+| `3e2m3` | 5.89 ms | 451 µs | 13.7× | 13.1× | 13.8× |
+| `3e1m123` | 4.74 ms | 570 µs | 8.6× | 8.3× | 8.9× |
+| `3e3m21` | 26.1 ms | 1.19 ms | 22× | 22× | 22× |
+| `4e1m21` | 4.01 ms | 581 µs | 7.2× | 6.9× | 7.7× |
+| `4e1m123` | 25.7 ms | 2.03 ms | 12.8× | 12.7× | 11.7× |
+| `4e2m21` | 51.6 ms | 3.69 ms | 14.1× | 14.0× | 15.8× |
 
 The ratio still grows with arity and degree on dense EEZ. At per-factor
-degree 2 it is 8.2×, 9.7× and 27× at two, three and four variables.
+degree 2 it is 8.1×, 9.5× and 26× at two, three and four variables.
 
 **Squarefree certificate from one image.** `intSqfDecomp` begins every Yun
 step with `gcd(f, ∂f)` for the primitive part `f` of the current component.
@@ -142,6 +141,32 @@ average 136–149). Every arm matched its expected hash. Selected medians:
 The repeated-factor rungs, whose first gcd is not `1`, stay within the spread
 of their A arms. The image test costs about 5 ms on 4, 2, 3, most of it in
 evaluating the 1774-term input at the sample point.
+
+**Starting exponent by log base p.** The lift starts at the least exponent
+`l ≥ 1` with `p^l` above twice the heuristic coefficient estimate
+(`startingExponent`, `HexMvFactor/Input.lean`). It used to take the base-2
+exponent for every prime, so at `p = 101` the modulus was about the 6.7th
+power of the size needed, and every Hensel step and diophantine solve
+worked with correspondingly larger coefficients.
+
+Adjacent A B B A arms on every fixed target, with A at `eb4ee7a4d` and B at
+`a3f702b10`, are in
+`reports/bench-results/hex-mv-factor-lift-exponent-a3f702b10/abba/` (CPU 46,
+load average 112–146). Every arm matched its expected hash. Selected
+medians:
+
+| target | A | B | B | A |
+|---|---:|---:|---:|---:|
+| dense 2, 2, 4 | 3.98 ms | 3.26 ms | 3.36 ms | 3.94 ms |
+| dense 2, 3, 4 | 9.57 ms | 7.58 ms | 7.52 ms | 9.17 ms |
+| dense 3, 2, 4 | 24.4 ms | 22.2 ms | 22.2 ms | 24.7 ms |
+| dense 4, 2, 3 | 92.4 ms | 90.2 ms | 94.4 ms | 92.3 ms |
+| `Count8` | 7.27 ms | 5.20 ms | 5.34 ms | 7.11 ms |
+| `Recomb3` | 125 ms | 87.3 ms | 87.3 ms | 125 ms |
+
+The other targets stay within the spread of their A arms. On 4, 2, 3 the
+chosen prime is 3 and the modulus falls from about `2^46` to `2^29`; both
+fit in a machine word, and the time does not change measurably.
 
 The FLINT columns in the older tables below, and their Hex/FLINT ratios,
 come from the arm that timed the conversions. They are kept as measured.

@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runRecomb1    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=e80bf5c, 2026-12-14T22:46:34Z, host=dev-desktop
+  repeat 0  189.706 µs  (×2^9, total 97.129 ms)
+  repeat 1  188.715 µs  (×2^9, total 96.622 ms)
+  repeat 2  193.336 µs  (×2^9, total 98.988 ms)
+  repeat 3  192.745 µs  (×2^9, total 98.686 ms)
+  repeat 4  194.599 µs  (×2^9, total 99.635 ms)
+  median: 192.745 µs    min: 188.715 µs    max: 194.599 µs
+  hash: all repeats agree
+  observed hash: 0xcb826ac5aa4150af
+  expected hash: matches
+  peak RSS: 74_524 kB..75_912 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab2/runRecomb1-2B.json
