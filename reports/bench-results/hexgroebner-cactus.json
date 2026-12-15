@@ -784,6 +784,18 @@
       "order": 5670,
       "capsule": "raw/f4-cactus-7225b885f-bc97b8de7001.tar.xz",
       "capsule_sha256": "bf5b86c6831791985486200f713c781a4deb506a85f3f694e1498d9e114c3023"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "e785f4a26faa51ca5c56146db269d03bfc0ba8a6",
+      "commit": "df71f4728be26f1267a4d10a3d16385735b3df8f",
+      "pr": 11433,
+      "pr_commit": "df71f4728be26f1267a4d10a3d16385735b3df8f",
+      "subject": "perf(groebner): masked AVX-512 and overlapping-word product rows in native monomial products (Part of #10987) [skip ci] (#11433)",
+      "date": "2026-12-16",
+      "order": 5671,
+      "capsule": "raw/f4-cactus-df71f4728-ea158e54362d.tar.xz",
+      "capsule_sha256": "0896a2c1cf085ff3d39b6f65bbe6b058f8096c9d2549c5905ed0583c512e155c"
     }
   ],
   "comparators": {
