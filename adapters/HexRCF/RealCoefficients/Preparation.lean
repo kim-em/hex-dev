@@ -137,10 +137,13 @@ private meta def checkBindings (prepared : Coordinates) : MetaM Unit := do
     throwError "rcf: invalid prepared divisor binding"
 
 /-- Bind runtime input to its expressions and authenticate required source,
-field, valuation and original-divisor proofs before any production shortcut. -/
-meta def checkDomains (prepared : Coordinates)
-    (owner : Name := `Hex.RCF.RealCoefficients.Coefficients.Coordinates) : MetaM Unit :=
-    restoreOnFailure do
+field, valuation and original-divisor proofs before any production shortcut.
+Each proof is checked once, as a retained auxiliary theorem, and the result
+refers to these theorems in place of the proofs, so that a proof built from it
+does not check them again. -/
+meta def authenticate (prepared : Coordinates)
+    (owner : Name := `Hex.RCF.RealCoefficients.Coefficients.Coordinates) :
+    MetaM Coordinates := restoreOnFailure do
   let prepared ← prepared.instantiate
   prepared.checkBindings
   let .ok original ← Reify.guards prepared.source.original |
@@ -157,25 +160,33 @@ meta def checkDomains (prepared : Coordinates)
     throwError "rcf: prepared coefficient environment omitted an original divisor"
   let sentence ← mkAppM ``RealFormula.Prenex.toProp
     #[prepared.source.formula, prepared.source.valuation]
-  let _ ← withoutModifyingEnv <| Hex.RCF.checkProof
+  let proof ← Hex.RCF.checkProof
     (owner ++ `source)
     (← mkAppM ``Iff #[sentence, prepared.source.original]) prepared.source.proof
   let rep ← mkAppM ``Field.literalRep prepared.rootExpr.getAppArgs
   let interpreted ← withLocalDeclD `i (mkApp (mkConst ``Fin) (mkNatLit prepared.arity)) fun i => do
     mkLambdaFVars #[i] (← mkAppM ``Field.value #[rep, mkApp prepared.valuesExpr i])
-  let _ ← withoutModifyingEnv <| Hex.RCF.checkProof
+  let valuationProof ← Hex.RCF.checkProof
     (owner ++ `valuation)
     (← mkEq interpreted prepared.source.valuation) prepared.valuationProof
+  let mut divisorProofs := #[]
+  let mut divisorIdentities := #[]
   for i in [:prepared.source.divisors.size] do
     let divisor : Q(ℝ) := prepared.source.divisors[i]!
-    let proof := prepared.divisorProofs[i]!
-    let _ ← withoutModifyingEnv <| Hex.RCF.checkProof
-      (owner ++ `guard) q($divisor ≠ 0) proof
-    let identity := prepared.divisorIdentities[i]!
+    divisorProofs := divisorProofs.push (← Hex.RCF.checkProof
+      (owner ++ `guard) q($divisor ≠ 0) prepared.divisorProofs[i]!)
     let interpreted ← mkAppM ``Field.value #[rep, prepared.divisorExpressions[i]!]
-    let _ ← withoutModifyingEnv <| Hex.RCF.checkProof
+    divisorIdentities := divisorIdentities.push (← Hex.RCF.checkProof
       (owner ++ `identity)
-      (← mkEq interpreted divisor) identity
+      (← mkEq interpreted divisor) prepared.divisorIdentities[i]!)
+  return {prepared with
+    source.proof := proof, valuationProof, divisorProofs, divisorIdentities}
+
+/-- Validate as `authenticate` does, without retaining its theorems: a
+validation that produces no proof leaves no unused declarations. -/
+meta def checkDomains (prepared : Coordinates)
+    (owner : Name := `Hex.RCF.RealCoefficients.Coefficients.Coordinates) : MetaM Unit :=
+  discard <| withoutModifyingEnv <| prepared.authenticate owner
 
 /-- Compose a checked fixed-field sentence proof with authenticated source
 coefficients and the original-goal equivalence. Check the complete proof and
@@ -194,8 +205,7 @@ private meta def compose (prepared : Coordinates) (fixed : Expr) : MetaM Expr :=
 
 /-- Transport only after checking all original domain obligations. -/
 meta def transport (prepared : Coordinates) (fixed : Expr) : MetaM Expr := restoreOnFailure do
-  prepared.checkDomains
-  prepared.compose fixed
+  (← prepared.authenticate).compose fixed
 
 /-- Reuse an original divisor proof while compiling the same closed source.
 The equality between its stored coordinate and the proposed denominator is
@@ -230,12 +240,12 @@ meta def nonzero (prepared : Coordinates)
 source. Native search uses the actual field; quotation uses finite guards.
 Every original divisor is checked before production or a false verdict. -/
 meta def prove (prepared : Coordinates) : MetaM Expr := restoreOnFailure do
-  prepared.checkDomains
+  let authenticated ← prepared.authenticate
   let _ : ZPoly.CheckedIrreducible prepared.polynomial := prepared.checked
   let fixed ← FiniteLiteral.prove prepared.polynomialExpr prepared.rootExpr
     prepared.valuesExpr prepared.formulaExpr prepared.values prepared.formula
     prepared.quantifier
-  prepared.compose fixed
+  authenticated.compose fixed
 
 /-- The exact sentence, ordered coefficient coordinates and original divisors
 expected by frozen replay. Source expressions are authenticated separately. -/
@@ -253,7 +263,7 @@ empty domain or constant formula. No root or sign production is performed. -/
 meta def check (prepared : Coordinates)
     (certificate : Replay.Certificate prepared.polynomial prepared.square prepared.witness
       prepared.precision Unit prepared.arity) : MetaM Expr := restoreOnFailure do
-  prepared.checkDomains
+  let authenticated ← prepared.authenticate
   match Replay.checkCells prepared.input certificate with
   | .error error => throwError "rcf: prepared finite replay failed: {repr error}"
   | .ok false =>
@@ -263,7 +273,7 @@ meta def check (prepared : Coordinates)
   | .ok true => pure ()
   let fixed ← FiniteLiteral.check prepared.polynomialExpr prepared.rootExpr
     prepared.valuesExpr prepared.formulaExpr prepared.formula prepared.quantifier certificate.data
-  prepared.compose fixed
+  authenticated.compose fixed
 
 /-- Authenticate the source and all original guards, then produce a frozen
 certificate bound to their exact order and sentence. Both verdicts are valid
@@ -324,34 +334,41 @@ meta def instantiate (prepared : Environment) : MetaM Environment := do
     irreducibleExpr := ← closed prepared.irreducibleExpr
   }
 
-/-- Preserve the legacy global certificate check alongside all source guards. -/
-meta def checkDomains (prepared : Environment) : MetaM Unit := restoreOnFailure do
+/-- Preserve the legacy global certificate check alongside all source guards.
+As for `Coordinates.authenticate`, each proof is checked once as a retained
+auxiliary theorem, which the result refers to. -/
+meta def authenticate (prepared : Environment) : MetaM Environment := restoreOnFailure do
   let prepared ← prepared.instantiate
-  prepared.toCoordinates.checkDomains `Hex.RCF.RealCoefficients.Coefficients.Environment
-  let _ ← withoutModifyingEnv <| Hex.RCF.checkProof
+  let coordinates ← prepared.toCoordinates.authenticate
+    `Hex.RCF.RealCoefficients.Coefficients.Environment
+  let irreducibleExpr ← Hex.RCF.checkProof
     `Hex.RCF.RealCoefficients.Coefficients.Environment.irreducible
     (← mkAppM ``ZPoly.CheckedIrreducible #[prepared.polynomialExpr]) prepared.irreducibleExpr
+  return {prepared with toCoordinates := coordinates, irreducibleExpr}
+
+/-- Validate as `authenticate` does, without retaining its theorems. -/
+meta def checkDomains (prepared : Environment) : MetaM Unit :=
+  discard <| withoutModifyingEnv prepared.authenticate
 
 private meta def compose (prepared : Environment) (fixed : Expr) : MetaM Expr :=
   prepared.toCoordinates.compose fixed
 
 /-- Transport after validating the additional legacy proof and all guards. -/
 meta def transport (prepared : Environment) (fixed : Expr) : MetaM Expr := restoreOnFailure do
-  prepared.checkDomains
-  prepared.compose fixed
+  (← prepared.authenticate).compose fixed
 
 /-- Use the existing bounded producer and literal quotation on prepared data.
 The editable environment is revalidated before search; failures remain
 terminal and do not change the selected coefficient field. -/
 meta def prove (prepared : Environment) : MetaM Expr := restoreOnFailure do
-  prepared.checkDomains
+  let authenticated ← prepared.authenticate
   let _ : ZPoly.CheckedIrreducible prepared.polynomial := prepared.checked
   let instType ← mkAppM ``ZPoly.CheckedIrreducible #[prepared.polynomialExpr]
   let fixed ← withLocalDecl `inst .instImplicit instType fun inst => do
     let result ← FieldLiteral.proveRefining prepared.polynomialExpr prepared.rootExpr
       prepared.valuesExpr prepared.formulaExpr prepared.values prepared.formula prepared.quantifier
-    return mkApp (← mkLambdaFVars #[inst] result) prepared.irreducibleExpr
-  prepared.compose fixed
+    return mkApp (← mkLambdaFVars #[inst] result) authenticated.irreducibleExpr
+  authenticated.compose fixed
 
 /-- Exercise the public finite build/check interface on prepared source data.
 The quoted proof contains frozen certificate literals and `Replay.check_sound`;
@@ -359,7 +376,7 @@ production and field/root searches are absent from the proof term. This explicit
 API quotes its finite checker with one kernel decision and linear table lookup. -/
 private meta def replayWith (prepared : Environment) (totalProduction : Bool) :
     MetaM Expr := restoreOnFailure do
-  prepared.checkDomains
+  let authenticated ← prepared.authenticate
   let _ : ZPoly.CheckedIrreducible prepared.polynomial := prepared.checked
   if real : prepared.square.meetsRealAxis = true then
     let input : Replay.Input prepared.polynomial prepared.square prepared.witness
@@ -412,8 +429,8 @@ private meta def replayWith (prepared : Environment) (totalProduction : Bool) :
         throwError "rcf: prepared finite replay did not prove its accepted verdict"
       let accepted ← instantiateMVars candidate
       let proof ← mkAppM ``Replay.check_sound #[inputExpr, certificate, accepted]
-      return mkApp (← mkLambdaFVars #[inst] proof) prepared.irreducibleExpr
-    prepared.compose fixed
+      return mkApp (← mkLambdaFVars #[inst] proof) authenticated.irreducibleExpr
+    authenticated.compose fixed
   else throwError "rcf: prepared square does not select a real field"
 
 /-- Quote a bounded finite certificate and transport it to the original goal.

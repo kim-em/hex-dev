@@ -257,17 +257,33 @@ meta def handlesCoefficient (coefficient : Expr) : MetaM Bool := do
     return ← shiftedCoefficient coefficient.appArg!
   return false
 
-@[rcf_handler] meta def handle : Handler := fun target => do
-  if ← Registration.deferExact target then return .declined
-  let source ← match ← Reify.prepare target with
-    | .ok source => pure source
-    | .error (.unsupported _ _) => return .declined
-    | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)
+/-- The part of `handle` after source preparation, for a caller that has
+already prepared the target. -/
+meta def proveSource (source : Reify.Source) : MetaM HandlerResult := do
   if source.coefficients.size != 1 then return .declined
   let coefficient := source.coefficients[0]!
   if let some (args, fieldValue?) ← selectedArgs? coefficient then
     return .proved (← proveSelected source args fieldValue?)
   if !(← handlesCoefficient coefficient) then return .declined
   return .proved (← proveNamedRoot source)
+
+/-- The single-coefficient frontend. When the common-field frontend is loaded,
+its registered handler `CommonTactic.dispatch` tries that frontend first and
+passes its prepared source to `proveSource`. -/
+meta def handle : Handler := fun target => do
+  if ← Registration.deferExact target then return .declined
+  let source ← match ← Reify.prepare target with
+    | .ok source => pure source
+    | .error (.unsupported _ _) => return .declined
+    | .error error => return .failed (Hex.RealFormula.Reify.Error.toMessageData error)
+  proveSource source
+
+/-- The registered single-coefficient handler, for an environment without the
+common-field frontend. With it, `CommonTactic.dispatch` already ran `handle`'s
+work, so this declines. -/
+@[rcf_handler] meta def single : Handler := fun target => do
+  if (← handlerNames).contains `Hex.RCF.RealCoefficients.CommonTactic.dispatch then
+    return .declined
+  handle target
 
 end Hex.RCF.RealCoefficients.Tactic
