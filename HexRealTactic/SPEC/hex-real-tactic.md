@@ -398,6 +398,43 @@ and `-20` (`cad`). At `maxHeartbeats 0`, `rcf` and `nra` decide
 and `-25` in 18 to 244 s, where the budgets declined them or `rcf` ran to
 900 s.
 
+## Kernel replay and `maxHeartbeats`
+
+`cad` and `nra` close a goal by asking the kernel to check `check = true`,
+where `check` is the fully applied checker (`checkQE`,
+`Covering.checkRefutationWith` or `checkModel`) on the exported certificate.
+After its first counted step, both `maxHeartbeats` and cancellation stop this
+replay, so it has no uninterruptible-evaluation guard (#11435). Its limits
+differ from the elaborator's in three ways:
+
+- **Units.** The kernel receives `maxHeartbeats × 1000`, but counts it in
+  kernel steps: one per `whnf_core`, `infer_type_core` or `is_def_eq_core`
+  call, on a counter separate from the elaborator's count of small
+  allocations. It checks for cancellation at the same points. The default
+  therefore allows 200M kernel steps. On the replays measured, one kernel step
+  cost about 3.6 allocation heartbeats (sphere-product, `cad`), 5.6 (Kahan,
+  `cad`) and 6 (zankl `matrix-1-all-43`, `nra`). At those rates 200M steps is
+  720M, 1.12G and 1.2G allocation heartbeats. These replays take about 100M,
+  150M and 30M kernel steps, so the default does not stop them. The kernel
+  stops with `(kernel) deterministic timeout` once its count exceeds
+  `maxHeartbeats × 1000`; `maxHeartbeats 0` disables the limit.
+- **Scope.** The kernel's counter is per thread, and running a task resets
+  it. Under `Elab.async`, which the command line and
+  the language server turn on by default, each replay runs in its own task, so
+  it starts from zero and its work is not charged against the elaborator's
+  budget for the goal. Under `Elab.async false` the replay continues the
+  calling thread's kernel count, and its allocations also count against the
+  elaborator's budget.
+- **Uncounted start.** Before its first counted step the kernel runs
+  `sharecommon` over the declaration's value and type, then checks the type
+  for metavariables and free variables. Neither heartbeats nor cancellation
+  can stop this part. Re-adding each replay's declaration on a thread whose
+  kernel count already exceeded the limit, so that the kernel stopped at its
+  first counted step, took 4.7 to 7.6 s for sphere-product (6.9M objects in the
+  checked term), 7.4 to 9.2 s for `matrix-1-all-43` (5.05M) and 17.6 s for
+  Kahan (15.9M): 0.7 to 1.8 µs per object. The project accepts this cost
+  rather than guarding it (#11435).
+
 ## Tests
 
 `HexRealTactic/Tests.lean` (library `HexRealTacticTests`) holds the tests.
