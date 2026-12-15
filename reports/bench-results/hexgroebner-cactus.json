@@ -720,6 +720,45 @@
           "kat15-31"
         ]
       }
+    },
+    {
+      "campaign": "msolve",
+      "harness": "83ac5913a793527f0046f318b45d49a2a2d8e183",
+      "commit": "6f2305bc5ec9986a0c6e39c6112f1c051e5cfed5",
+      "pr": 11406,
+      "pr_commit": "6f2305bc5ec9986a0c6e39c6112f1c051e5cfed5",
+      "subject": "perf(groebner): 32-row UInt16 signature bands over odd p < 2^16 (Part of #10987) (#11406)",
+      "date": "2026-12-15",
+      "order": 5650,
+      "previous_order": 5649,
+      "capsule": "raw/f4-cactus-6f2305bc5-82ec01c750d0.tar.xz",
+      "capsule_sha256": "fe9c9083c465e7643668f47451e94fc1ca275924d50b09a2e083ceac4ac338e0"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "ad44ca10d0a03d3852997da87aa8cbd420cbdb39",
+      "commit": "b050ef1ee67ce64a9392da107ef28f2f3419d7ab",
+      "pr": 11412,
+      "pr_commit": "b050ef1ee67ce64a9392da107ef28f2f3419d7ab",
+      "subject": "perf(groebner): take a whole degree class in one batch over GF(2) (Part of #10987) (#11412)",
+      "date": "2026-12-15",
+      "order": 5653,
+      "previous_order": 5652,
+      "capsule": "raw/f4-cactus-b050ef1ee-68dc32c22602.tar.xz",
+      "capsule_sha256": "ff28b138513f3b286de12ec1734a2319c6032c806daa681d8c91688dbe208032"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "be6bec48f3b972e565df59d088c31474e307bf24",
+      "commit": "1886a52c7b009e78c770e5466df5822d0cc5106c",
+      "pr": 11418,
+      "pr_commit": "1886a52c7b009e78c770e5466df5822d0cc5106c",
+      "subject": "perf(groebner): masked GF(2) lane accounting, transposed remainders, branch-free row validation (#11418)",
+      "date": "2026-12-15",
+      "order": 5664,
+      "previous_order": 5663,
+      "capsule": "raw/f4-cactus-1886a52c7-1de6bf9b1c2f.tar.xz",
+      "capsule_sha256": "f88edaba0e4e2945567e11845b69aa41936712b7414d7063ffa508b0dccfa5d0"
     }
   ],
   "comparators": {
