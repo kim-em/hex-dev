@@ -84,8 +84,11 @@ and unsupported geometry defer the unchanged table to scalar operations.
 Every slice uses the remaining parent allowances. Conformance compares the
 complete slice loop with the original scalar failure prefixes.
 For u8 and u16 arenas with full 64-bit hashes, the provider forms each
-product row in the arena's own width and compares packed rows directly. A
-coordinate beyond the width defers the whole batch, as the coordinate-array
+product row in the arena's own width and compares packed rows directly. Rows
+are added and compared one 64-bit word at a time, ending with a word that may
+overlap the previous one; on x86 with AVX-512BW/VL, u8 rows of at most 16
+coordinates use one masked 16-byte add or comparison that touches exactly the
+row's bytes. A coordinate beyond the width defers the whole batch, as the coordinate-array
 route does when it reaches that insertion. Collision links are read only when
 a chain continues. Results, tables, workspaces and work counters are
 unchanged; the [row-formation measurements](../reports/bench-results/hexgroebner-row-formation.md)
