@@ -414,4 +414,63 @@ cad: failed: real-formula: a cast of a variable is unsupported: only casts of nu
 #guard_msgs in
 example (n : ℕ) : (n : ℝ) ^ 2 ≥ 0 := by rcf (purify := false)
 
+/-! ## Goals built with sharing -/
+
+open Lean Meta in
+/-- `0 < s` where `s` squares `x * x + c` `d` times, sharing each square: `d` distinct products,
+an unshared tree of about `2 ^ d` of them. -/
+meta def dagBody (x c : Expr) (d : Nat) : MetaM Expr := do
+  let mut s ← mkAppM ``HAdd.hAdd #[← mkAppM ``HMul.hMul #[x, x], c]
+  for _ in [0:d] do
+    s ← mkAppM ``HMul.hMul #[s, s]
+  let zero ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 0, none]
+  mkAppM ``LT.lt #[zero, s]
+
+open Lean Meta in
+/-- `∀ x : ℝ, dagBody x c d`, where `c` is `1`, or `√1` with `sqrt`. -/
+meta def dagGoal (sqrt : Bool) (d : Nat) : MetaM Expr :=
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let mut c ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
+    if sqrt then c ← mkAppM ``Real.sqrt #[c]
+    mkForallFVars #[x] (← dagBody x c d)
+
+open Lean Elab Term in
+elab "dag_goal% " d:num : term => dagGoal false d.getNat
+
+-- The front end reads the shape of the goal and searches it for terms to purify once per
+-- distinct subterm, so each method is reached and declines.
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: polynomial degree exceeds the limit 1024
+virtual_subst: failed: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+nra: failed: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+cad: failed: real-formula: budget exhausted in dimension reflected nodes: limit 100000, consumed 0, requested 100001
+-/
+#guard_msgs in
+example : dag_goal% 60 := by rcf
+
+-- Purification finds the shared `√1`; a shared closed product is in the polynomial grammar.
+set_option maxHeartbeats 20000 in
+open Lean Meta in
+run_meta do
+  let g ← mkFreshExprMVar (← dagGoal true 60)
+  let some t ← Purify.find g.mvarId! #[] (bound := true) | throwError "nothing to purify"
+  unless t.isAppOfArity ``Real.sqrt 1 do throwError "found {t}"
+  let one ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
+  let mut c ← mkAppM ``HAdd.hAdd #[one, one]
+  for _ in [0:60] do
+    c ← mkAppM ``HMul.hMul #[c, c]
+  unless ← (Purify.closedPoly c).run' {} do throwError "not polynomial"
+
+-- A shared quantifier counts once per occurrence: `∀ x, P ∧ P` with `P := ∃ y, y = x`.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  let g ← withLocalDeclD `x real fun x => do
+    let p ← mkAppM ``Exists #[← withLocalDeclD `y real fun y => do
+      mkLambdaFVars #[y] (← mkEq y x)]
+    mkForallFVars #[x] (mkAnd p p)
+  let s ← shape g
+  unless s.binders == 3 && s.nested do throwError "binders {s.binders}, nested {s.nested}"
+
 end Hex.RealTactic.Tests
