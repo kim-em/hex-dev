@@ -336,7 +336,7 @@ theorem mem_candidates {q : Quantifier} {n b : Nat} {slots : List Nat} {φ : For
   unfold Kernel.candidates at h
   split at h
   · have h := (List.mem_filter.mp h).1
-    unfold Order.order at h
+    unfold Order.orderBy at h
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp h
     obtain ⟨i, hi, hix⟩ := List.mem_map.mp (mem_foldr_insert _ _ hx)
     simp only [List.mem_range] at hi

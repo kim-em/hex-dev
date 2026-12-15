@@ -204,4 +204,59 @@ theorem mem_dedup [DecidableEq α] {a : α} {l : List α} : a ∈ dedup l ↔ a 
         · exact ih.mpr ha
     · simp [ih]
 
+namespace ListPoly
+
+/-- Lexicographic comparison of exponent vectors. -/
+def cmpExps : List Nat → List Nat → Ordering
+  | [], [] => .eq
+  | [], _ :: _ => .lt
+  | _ :: _, [] => .gt
+  | a :: as, b :: bs =>
+    match compare a b with
+    | .eq => cmpExps as bs
+    | o => o
+
+/-- Lexicographic comparison of polynomials in list form, term by term. -/
+def cmp : ListPoly → ListPoly → Ordering
+  | [], [] => .eq
+  | [], _ :: _ => .lt
+  | _ :: _, [] => .gt
+  | s :: ss, t :: ts =>
+    match cmpExps s.1 t.1 with
+    | .eq =>
+      match compare s.2 t.2 with
+      | .eq => cmp ss ts
+      | o => o
+    | o => o
+
+/-- A binary tree of polynomials. Built by `Tree.insert` from `.leaf`, it is a
+search tree ordered by `cmp`, and `Tree.toList` lists its entries in that
+order. -/
+inductive Tree where
+  | leaf
+  | node (l : Tree) (p : ListPoly) (r : Tree)
+
+/-- Insert `p` unless it is already present. -/
+def Tree.insert (p : ListPoly) : Tree → Tree
+  | .leaf => .node .leaf p .leaf
+  | .node l q r =>
+    match cmp p q with
+    | .lt => .node (l.insert p) q r
+    | .gt => .node l q (r.insert p)
+    | .eq => .node l q r
+
+/-- The entries in order, prepended to `acc`. -/
+def Tree.toList : Tree → List ListPoly → List ListPoly
+  | .leaf, acc => acc
+  | .node l p r, acc => l.toList (p :: r.toList acc)
+
+/-- The distinct entries of `ps`, in `cmp` order. Each entry costs comparisons
+along one path of the tree, rather than against every distinct entry as in
+`dedup`; the tree is not rebalanced, so on adversarial orders a path can be as
+long as the number of distinct entries. -/
+def distinct (ps : List ListPoly) : List ListPoly :=
+  (ps.foldl (fun (t : Tree) p => t.insert p) .leaf).toList []
+
+end ListPoly
+
 end Hex.VirtualSubst

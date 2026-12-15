@@ -72,12 +72,17 @@ def insert (x : (Nat × Nat × Nat) × Nat) :
 /-- The coordinates `n, …, n + b` of a block, for eliminating coordinate
 `n + b` of the normalized matrix `φ` by `q`, best first: a Gauss pivot, then the least degree, then
 the innermost source binder, where `slots[i]` is the source binder of
-coordinate `n + i`. -/
-def order (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) : List Nat :=
+coordinate `n + i`. The degree of coordinate `j` is `deg j`. -/
+def orderBy (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (deg : Nat → Nat) :
+    List Nat :=
   let m := n + b
   let rank j : Nat × Nat × Nat :=
-    (if pivot q j m φ then 0 else 1, Formula.lastDegree j φ, slots.getD (j - n) j)
+    (if pivot q j m φ then 0 else 1, deg j, slots.getD (j - n) j)
   (((List.range (b + 1)).map (n + ·)).foldr (fun j acc => insert (rank j, j) acc) []).map (·.2)
+
+/-- `orderBy` with the degrees of `φ`. -/
+def order (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) : List Nat :=
+  orderBy q n b slots φ (Formula.lastDegree · φ)
 
 end Order
 
