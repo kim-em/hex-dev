@@ -12,7 +12,7 @@ Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
 - Method 2 (frames 14–33): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
-- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Every frame so far uses the old limits.
+- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the history; every arm of each such input in its own schedule; the original runs stay in the frame's capsule): frame 28 (9 inputs); frame 29 (8 inputs); frame 30 (9 inputs); frame 31 (8 inputs); frame 32 (8 inputs); frame 33 (8 inputs). Other frames use the old limits.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
@@ -23,7 +23,7 @@ Under method 2 each frame also reports, as cross-checks of its headline, Hex/pre
 | Family | Hex/msolve | Pairs | Solved Hex/msolve | Status | Hex/previous | Chained | CPU Hex/msolve |
 |---|---:|---:|---|---|---:|---:|---:|
 | cyclic | 1.700 | 36 | 6/7 | loses coverage: cyclic10-2 | 1.006 | 1.744 | 1.769 |
-| kat | 1.244 | 30 | 5/7 | loses coverage: kat14-15, kat14-31 | 1.109 | 1.269 | 1.147 |
+| kat | 1.253 | 34 | 7/7 | slower | 1.109 | 1.245 | 1.166 |
 | eco | 2.074 | 42 | 7/7 | slower | 0.961 | 1.991 | 2.104 |
 | noon | 1.496 | 54 | 9/9 | slower | 0.982 | 1.481 | 1.533 |
 | reimer | 1.279 | 54 | 9/9 | slower | 1.000 | 1.195 | 1.324 |
@@ -32,7 +32,7 @@ Under method 2 each frame also reports, as cross-checks of its headline, Hex/pre
 | dense-quadratic | 1.259 | 54 | 9/9 | slower | 1.002 | 1.410 | 1.417 |
 | triangular | 1.151 | 54 | 9/9 | slower | 1.043 | 1.159 | 1.127 |
 | positive-dimensional | 1.071 | 54 | 9/9 | slower | 1.019 | 1.059 | 1.080 |
-| **family-balanced** | **1.332** | | **81/84** | | **1.008** | **1.341** | **1.361** |
+| **family-balanced** | **1.333** | | **83/84** | | **1.008** | **1.338** | **1.363** |
 
 ## Magma and Maple
 
@@ -56,7 +56,7 @@ Latest frame `ab56f5971`: Hex over the extrapolated times, per-input medians, on
 | Family | Hex/Magma (est.) | Hex/Maple FGb (est.) |
 |---|---:|---:|
 | cyclic | 1.441 | 0.783 |
-| kat | 0.631 | 0.455 |
+| kat | 0.556 | 0.425 |
 | eco | 1.115 | 0.780 |
 | noon | 0.523 | 0.484 |
 | reimer | 0.865 | 0.817 |
@@ -65,7 +65,7 @@ Latest frame `ab56f5971`: Hex over the extrapolated times, per-input medians, on
 | dense-quadratic | 0.775 | 0.537 |
 | triangular | 0.827 | 0.564 |
 | positive-dimensional | 0.670 | 0.433 |
-| **family-balanced** | **0.784** | **0.564** |
+| **family-balanced** | **0.775** | **0.561** |
 
 Solved there (every block with the reference basis, or stopped by the output-file limit after computing it): Magma 84/90, Maple FGb 83/90. Process statuses: Magma 162 ok, 6 output_limit, 12 timeout; Maple FGb 162 ok, 4 solver_error, 14 timeout.
 
@@ -112,16 +112,16 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 25 | 22 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.464 | 0.767 | 0.552 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
 | 26 | 23 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 0.599 | 0.431 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
 | 27 | 24 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 0.707 | 0.509 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
-| 28 | 25 | `211f42abb` | #11349 | 2026-12-15 | `f8bb5e0b7e59` | 2 | 80 | 1.339 | 0.918 | — | 0.712 | 0.504 | 1.74 | 1.04 | 2.20 | 1.68 | 1.15 | 1.46 | 0.99 | 1.52 | 1.10 | 1.00 |
-| 29 | 26 | `ab013e26b` | #11360 | 2026-12-15 | `1fde78c8ccd6` | 2 | 81 | 1.376 | 0.995 | 1.333 | 0.708 | 0.509 | 1.75 | 1.12 | 2.43 | 1.54 | 1.27 | 1.43 | 1.06 | 1.56 | 1.08 | 1.02 |
-| 30 | 27 | `9650ad3c7` | #11361 | 2026-12-15 | `de6a47b56adc` | 2 | 81 | 1.343 | 0.978 | 1.345 | 0.954 | 0.687 | 1.72 | 1.14 | 2.20 | 1.47 | 1.24 | 1.42 | 1.07 | 1.45 | 1.08 | 1.03 |
-| 31 | 28 | `985e914d7` | #11363 | 2026-12-15 | `5e51cb56987b` | 2 | 81 | 1.361 | 0.999 | 1.342 | 0.898 | 0.646 | 1.77 | 1.14 | 2.20 | 1.51 | 1.23 | 1.36 | 1.08 | 1.57 | 1.10 | 1.05 |
-| 32 | 29 | `dfdf5a832` | #11364 | 2026-12-15 | `f955ede7dae9` | 2 | 81 | 1.331 | 0.991 | 1.349 | 0.757 | 0.544 | 1.73 | 1.15 | 2.07 | 1.51 | 1.20 | 1.37 | 1.05 | 1.41 | 1.11 | 1.04 |
-| 33 | 30 | `ab56f5971` | #11367 | 2026-12-15 | `02c4ce386b7b` | 2 | 81 | 1.332 | 1.008 | 1.341 | 0.784 | 0.564 | 1.70 | 1.24 | 2.07 | 1.50 | 1.28 | 1.37 | 0.98 | 1.26 | 1.15 | 1.07 |
+| 28 | 25 | `211f42abb` | #11349 | 2026-12-15 | `f8bb5e0b7e59` | 2r | 82 | 1.337 | 0.917 | — | 0.706 | 0.514 | 1.74 | 1.07 | 2.11 | 1.68 | 1.15 | 1.46 | 0.99 | 1.52 | 1.10 | 1.00 |
+| 29 | 26 | `ab013e26b` | #11360 | 2026-12-15 | `1fde78c8ccd6` | 2r | 82 | 1.379 | 0.995 | 1.331 | 0.703 | 0.511 | 1.75 | 1.15 | 2.43 | 1.54 | 1.27 | 1.43 | 1.06 | 1.56 | 1.08 | 1.02 |
+| 30 | 27 | `9650ad3c7` | #11361 | 2026-12-15 | `de6a47b56adc` | 2r | 83 | 1.343 | 0.978 | 1.349 | 0.937 | 0.678 | 1.72 | 1.13 | 2.20 | 1.47 | 1.24 | 1.42 | 1.07 | 1.45 | 1.08 | 1.03 |
+| 31 | 28 | `985e914d7` | #11363 | 2026-12-15 | `5e51cb56987b` | 2r | 83 | 1.358 | 0.999 | 1.342 | 0.878 | 0.636 | 1.77 | 1.12 | 2.20 | 1.51 | 1.23 | 1.36 | 1.08 | 1.57 | 1.10 | 1.05 |
+| 32 | 29 | `dfdf5a832` | #11364 | 2026-12-15 | `f955ede7dae9` | 2r | 83 | 1.328 | 0.991 | 1.346 | 0.747 | 0.541 | 1.73 | 1.12 | 2.07 | 1.51 | 1.20 | 1.37 | 1.05 | 1.41 | 1.11 | 1.04 |
+| 33 | 30 | `ab56f5971` | #11367 | 2026-12-15 | `02c4ce386b7b` | 2r | 83 | 1.333 | 1.008 | 1.338 | 0.775 | 0.561 | 1.70 | 1.25 | 2.07 | 1.50 | 1.28 | 1.37 | 0.98 | 1.26 | 1.15 | 1.07 |
 
 ## Output-file limit
 
-Every process may write at most 256 MiB per output file under the old limits, 2 GiB under the limits revision (see [Measurement methods](#measurement-methods)). A run that reaches the limit while writing its basis (`output_limit`, or `failed` with GNU time's 128 + SIGXFSZ exit status in older captures) had already computed the basis. It counts as completed at its elapsed time, a lower bound on the time to write the whole basis; its basis is not checked, because it was never written in full. The solved rule is unchanged: completed in every repetition. A mix of stopped and timed-out repetitions is therefore not solved, though each stopped repetition still pairs with a completed repetition of the other arm. Each campaign's own analysis.json and basis checks are verified on the strict view, in which these runs are unsolved.
+Every process may write at most 256 MiB per output file under the old limits, 2 GiB under the limits revision (see [Measurement methods](#measurement-methods)). A run that reaches the limit while writing its basis (`output_limit`, or `failed` with GNU time's 128 + SIGXFSZ exit status in older captures) had already computed the basis. It counts as completed at its elapsed time, a lower bound on the time to write the whole basis; its basis is not checked, because it was never written in full. The solved rule is unchanged: completed in every repetition. A mix of stopped and timed-out repetitions is therefore not solved, though each stopped repetition still pairs with a completed repetition of the other arm. Each campaign's own analysis.json and basis checks are verified on the strict view, in which these runs are unsolved. No Hex run has reached the limit.
 
 | Curve | Arm | Input | Repetitions stopped | Seconds (lower bound) | Solved |
 |---|---|---|---:|---|---|
@@ -177,18 +177,6 @@ Every process may write at most 256 MiB per output file under the old limits, 2 
 | frame 26 `180977736` | msolve | kat14-31 | 1/2 | 166.8 | no |
 | frame 27 `318e0d5bc` | msolve | kat14-15 | 1/2 | 139.2 | no |
 | frame 27 `318e0d5bc` | msolve | kat14-31 | 1/2 | 213.5 | no |
-| frame 28 `211f42abb` | msolve | kat14-15 | 2/2 | 122.6, 126.3 | yes |
-| frame 28 `211f42abb` | msolve | kat14-31 | 1/2 | 225.9 | no |
-| frame 29 `ab013e26b` | Hex | kat14-31 | 1/2 | 69.8 | no |
-| frame 29 `ab013e26b` | msolve | kat14-15 | 2/2 | 121.0, 120.7 | yes |
-| frame 29 `ab013e26b` | msolve | kat14-31 | 2/2 | 183.4, 158.9 | yes |
-| frame 30 `9650ad3c7` | msolve | kat14-31 | 2/2 | 185.2, 170.6 | yes |
-| frame 31 `985e914d7` | msolve | kat14-15 | 2/2 | 122.8, 129.3 | yes |
-| frame 31 `985e914d7` | msolve | kat14-31 | 2/2 | 208.4, 296.6 | yes |
-| frame 32 `dfdf5a832` | msolve | kat14-15 | 2/2 | 124.8, 162.6 | yes |
-| frame 32 `dfdf5a832` | msolve | kat14-31 | 1/2 | 220.2 | no |
-| frame 33 `ab56f5971` | msolve | kat14-15 | 2/2 | 144.2, 131.9 | yes |
-| frame 33 `ab56f5971` | msolve | kat14-31 | 2/2 | 232.6, 197.4 | yes |
 | msolve plain F4 | msolve plain F4 | kat14-15 | 2/2 | 225.0, 244.3 | yes |
 
 ## Curves
@@ -209,6 +197,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | Capsule | SHA-256 |
 |---|---|
 | [`f4-cactus-180977736-4de664e57d0b.tar.xz`](raw/f4-cactus-180977736-4de664e57d0b.tar.xz) | `ea4ef28741da9148a723dc5dbb70b2a680083540b61262ec02bd23ec42f951f1` |
+| [`f4-cactus-211f42abb-f8bb5e0b7e59-limits.tar.xz`](raw/f4-cactus-211f42abb-f8bb5e0b7e59-limits.tar.xz) | `4279c665818a5fd6e81a69acf8b55271c540b8276a7e19c3abdeb9ba67ebb68e` |
 | [`f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz`](raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz) | `0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17` |
 | [`f4-cactus-2cffd7059-416deabbd3f6.tar.xz`](raw/f4-cactus-2cffd7059-416deabbd3f6.tar.xz) | `6a5cc4849582fcad7afc4e53ce836fc63d9d52775aca231f39569c9d0a0f0998` |
 | [`f4-cactus-314ef1b4d-07bfa270deba.tar.xz`](raw/f4-cactus-314ef1b4d-07bfa270deba.tar.xz) | `821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62` |
@@ -225,17 +214,22 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-7989f38a6-6ec8b24134f7.tar.xz`](raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz) | `16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e` |
 | [`f4-cactus-7f8ec871d-6316d1a59549.tar.xz`](raw/f4-cactus-7f8ec871d-6316d1a59549.tar.xz) | `c11fc70442b41b4c8a86a526ecebd70f8d50f0dcddaaf830a5ae836ca43e03e8` |
 | [`f4-cactus-90059c819-29ac23680a46.tar.xz`](raw/f4-cactus-90059c819-29ac23680a46.tar.xz) | `28617ab3c5424af580a0145f808b7bd8e23d3650a5431e0588ad67f588771c61` |
+| [`f4-cactus-9650ad3c7-de6a47b56adc-limits.tar.xz`](raw/f4-cactus-9650ad3c7-de6a47b56adc-limits.tar.xz) | `869fb4a07c94bc6c5033d7e0d2abd4b9e3dd828ddeba5a6607dc68ccb0cb1b68` |
 | [`f4-cactus-9650ad3c7-de6a47b56adc.tar.xz`](raw/f4-cactus-9650ad3c7-de6a47b56adc.tar.xz) | `0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0` |
+| [`f4-cactus-985e914d7-5e51cb56987b-limits.tar.xz`](raw/f4-cactus-985e914d7-5e51cb56987b-limits.tar.xz) | `7af02b95cd6c38e423dda141e092bfc3e55177754a5fa5fbc60336b6168c5cc8` |
 | [`f4-cactus-985e914d7-5e51cb56987b.tar.xz`](raw/f4-cactus-985e914d7-5e51cb56987b.tar.xz) | `31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993` |
 | [`f4-cactus-9b4aae380-e28400907138.tar.xz`](raw/f4-cactus-9b4aae380-e28400907138.tar.xz) | `e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd` |
 | [`f4-cactus-9cf64e041-3d5237bed407.tar.xz`](raw/f4-cactus-9cf64e041-3d5237bed407.tar.xz) | `6e111677fd8bae75325502831732316ac69e5ad450fabb538cc30dfef1f42679` |
+| [`f4-cactus-ab013e26b-1fde78c8ccd6-limits.tar.xz`](raw/f4-cactus-ab013e26b-1fde78c8ccd6-limits.tar.xz) | `b5206e9d56482a07f6093d98f12d56be1ef3300ab4c019beef7bcea4286e69d6` |
 | [`f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz`](raw/f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz) | `cde3b9749d813b00643801022ecddbcc877b9e9ef24c2641b8c731d450bbb4f5` |
+| [`f4-cactus-ab56f5971-02c4ce386b7b-limits.tar.xz`](raw/f4-cactus-ab56f5971-02c4ce386b7b-limits.tar.xz) | `21d67f324b8ef08ddd0ae7eb9b2ddb87416fcb0d8e467feac80da7de37029f70` |
 | [`f4-cactus-ab56f5971-02c4ce386b7b.tar.xz`](raw/f4-cactus-ab56f5971-02c4ce386b7b.tar.xz) | `621844aed7dc4fa9bd6f9e100167650fc572a17a118cba8b35de6f3bb3270921` |
 | [`f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz`](raw/f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz) | `166fa5c4eaeaf49e67bc6df75637afddb5c5a9ec5830dfaac4c45e84cddc94a0` |
 | [`f4-cactus-bf3cfebc2-ae5cbc058d37.tar.xz`](raw/f4-cactus-bf3cfebc2-ae5cbc058d37.tar.xz) | `3d64e602c6e8f5939fbd605153c7d0fe27d2567afaacd2781a66bafb2260c25f` |
 | [`f4-cactus-c6fe93db9-a92748c9fc86.tar.xz`](raw/f4-cactus-c6fe93db9-a92748c9fc86.tar.xz) | `585152770bafa748fee6abb8b651df79b32aaa7e459f2f55d75c61892d80b5e9` |
 | [`f4-cactus-c9614417e-5abbfc1b830a.tar.xz`](raw/f4-cactus-c9614417e-5abbfc1b830a.tar.xz) | `83f9e1660b3217388f5c8f6afc2bd7c65bdeea403be56f86a26c864abdaeaa94` |
 | [`f4-cactus-ccf4bd71f-40d71694d318.tar.xz`](raw/f4-cactus-ccf4bd71f-40d71694d318.tar.xz) | `3f5985dbe8d7ff23da0bae537d8f648d91845215b02470fb8267a0e563093957` |
+| [`f4-cactus-dfdf5a832-f955ede7dae9-limits.tar.xz`](raw/f4-cactus-dfdf5a832-f955ede7dae9-limits.tar.xz) | `3d8ee400018f7fea06a74c06fde553ecc8acab033896511672ad700cb2a66d37` |
 | [`f4-cactus-dfdf5a832-f955ede7dae9.tar.xz`](raw/f4-cactus-dfdf5a832-f955ede7dae9.tar.xz) | `184c1b38cb54003c2d386cbf3f898b83e70d6636eb02afb2c5f3f5600d47ae3c` |
 | [`f4-cactus-ea9424e27-e6938e697d77.tar.xz`](raw/f4-cactus-ea9424e27-e6938e697d77.tar.xz) | `bb4538f90b9295e44df3740b0a0d246e9237f7ada7d96f8004945dec713cd774` |
 | [`f4-cactus-effde6016-be1d592ac29f.tar.xz`](raw/f4-cactus-effde6016-be1d592ac29f.tar.xz) | `77b39db05d05aa89ef624327659254ad2b58081e9d2ba528de4d1f288be7b68e` |
