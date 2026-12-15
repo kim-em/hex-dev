@@ -256,7 +256,10 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
    exactly when t < prod, and adding p then gives t - prod + p in (0,p). Every
    cell therefore stays canonical; m itself is the Montgomery product of v and
    R^2 mod p. Any odd p is invertible modulo R, so the arithmetic is exact for
-   composite odd p as well. */
+   composite odd p as well. Bands of more than 16 rows with AVX-512BW over
+   p < 2^15 instead keep cells in [0,2p) and update them by Shoup's method
+   (sig_sub16_lazy), which needs no inverse; sig_band16 reduces a cell to
+   [0,p) whenever it reads it. */
 #define SIG_NARROW 32
 static inline uint32_t sig_mont(uint32_t a,uint32_t c,uint32_t p,uint32_t pi) {
     uint32_t x=a*c,u=(uint16_t)((x&0xffffu)*pi);
@@ -295,6 +298,71 @@ static void sig_sub16_avx512(uint16_t *restrict bd,const struct sig_pivot *pv,
         y=_mm512_mask_add_epi16(y,_mm512_cmplt_epu16_mask(x,prod),y,pv32);
         _mm512_store_si512((void *)t,y);
     }
+}
+/* Shoup's method on lazy cells, for p < 2^15 so that 2p < 2^16: with
+   a = v canonical and m = floor(a*2^16/p), q = floor(m*c/2^16) gives
+   a*c-q*p in [0,2p), exact as a wrapping UInt16 difference. A cell t in
+   [0,2p) becomes t-prod, plus 2p when the difference wraps, again in
+   [0,2p). Two entries per iteration keep two independent chains in flight. */
+__attribute__((target("avx512f,avx512bw"),always_inline))
+static inline __m512i sig_shoup16(__m512i x,__m512i av,__m512i mv,__m512i pv,__m512i p2,uint32_t cf) {
+    __m512i cv=_mm512_set1_epi16((short)cf);
+    __m512i prod=_mm512_sub_epi16(_mm512_mullo_epi16(av,cv),_mm512_mullo_epi16(_mm512_mulhi_epu16(mv,cv),pv));
+    /* The all-lanes masked subtraction keeps GCC from reassociating
+       x-(a*c-q*p) into (x-a*c)+q*p, which costs one more vector operation. */
+    __m512i d=_mm512_maskz_sub_epi16((__mmask32)-1,x,prod);
+    return _mm512_mask_add_epi16(d,_mm512_cmplt_epu16_mask(x,prod),d,p2);
+}
+__attribute__((target("avx512f,avx512bw")))
+static void sig_sub16_lazy(uint16_t *restrict bd,const struct sig_pivot *pv,
+        const uint16_t *a,const uint16_t *m,uint32_t p) {
+    const __m512i pv16=_mm512_set1_epi16((short)p),p2=_mm512_set1_epi16((short)(2*p));
+    const __m512i av=_mm512_load_si512((const void *)a),mv=_mm512_load_si512((const void *)m);
+    const sig_u32 *c=pv->col,*v=pv->val;
+    char *base=(char *)bd;
+    uint32_t j=1;
+    for(;j+1<pv->n;j+=2) {
+        __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6)),*t1=(__m512i *)(base+((size_t)c[j+1]<<6));
+        __m512i x0=_mm512_load_si512((const void *)t0),x1=_mm512_load_si512((const void *)t1);
+        __m512i y0=sig_shoup16(x0,av,mv,pv16,p2,v[j]),y1=sig_shoup16(x1,av,mv,pv16,p2,v[j+1]);
+        _mm512_store_si512((void *)t0,y0);_mm512_store_si512((void *)t1,y1);
+    }
+    if(j<pv->n) {
+        __m512i *t0=(__m512i *)(base+((size_t)c[j]<<6));
+        _mm512_store_si512((void *)t0,sig_shoup16(_mm512_load_si512((const void *)t0),av,mv,pv16,p2,v[j]));
+    }
+}
+/* The lanes of a pivot column: their residues (lazy cells reduced by
+   min(x,x-lp)) into a, the cell cleared, and the multipliers into m, Shoup's
+   floor(a*2^16/p) when lazy with two or more nonzero lanes and
+   Montgomery's otherwise. With
+   s = floor(2^48/p)+1, floor(a*s/2^32) = floor(a*2^16/p) as in
+   matrix_group.h's group_head16. Returns the mask of nonzero lanes. */
+__attribute__((target("avx512f,avx512bw")))
+static uint32_t sig_head16(uint16_t *cell,uint32_t p,uint32_t lp,int lazy,uint64_t s,uint32_t r2,uint32_t pi,
+        uint16_t *a,uint16_t *m) {
+    const __m512i pv=_mm512_set1_epi16((short)p);
+    __m512i x=_mm512_load_si512((const void *)cell);
+    if(lp) x=_mm512_min_epu16(x,_mm512_sub_epi16(x,pv));
+    __mmask32 nz=_mm512_test_epi16_mask(x,x);
+    _mm512_store_si512((void *)cell,_mm512_setzero_si512());
+    _mm512_store_si512((void *)a,x);
+    if(!nz) return 0;
+    if(lazy && (nz&(nz-1))) {
+        const __m512i hi=_mm512_set1_epi64((long long)(s>>32)),lo=_mm512_set1_epi64((long long)(uint32_t)s);
+        for(unsigned q=0;q<4;++q) {
+            __m512i w=_mm512_cvtepu16_epi64(_mm_load_si128((const __m128i *)(a+8*q)));
+            __m512i r=_mm512_add_epi64(_mm512_mul_epu32(w,hi),_mm512_srli_epi64(_mm512_mul_epu32(w,lo),32));
+            _mm_store_si128((__m128i *)(m+8*q),_mm512_cvtepi64_epi16(r));
+        }
+    } else {
+        const __m512i cv=_mm512_set1_epi16((short)r2),piv=_mm512_set1_epi16((short)pi);
+        __m512i h=_mm512_mulhi_epu16(x,cv);
+        __m512i b=_mm512_mulhi_epu16(_mm512_mullo_epi16(_mm512_mullo_epi16(x,cv),piv),pv);
+        __m512i d=_mm512_sub_epi16(h,b);
+        _mm512_store_si512((void *)m,_mm512_mask_add_epi16(d,_mm512_cmplt_epu16_mask(h,b),d,pv));
+    }
+    return (uint32_t)nz;
 }
 __attribute__((target("avx2")))
 /* The first 16*halves lanes; the others must have m[b] = 0. */
@@ -339,6 +407,8 @@ static int sig_narrow_simd(void) {
 static int sig_narrow_simd(void) {return 0;}
 #define sig_sub16_avx512 sig_sub16_scalar
 #define sig_sub16_avx2(bd,pv,m,p,pi,halves) sig_sub16_scalar(bd,pv,m,p,pi)
+#define sig_sub16_lazy(bd,pv,a,m,p) ((void)(a),(void)(m))
+#define sig_head16(cell,p,lp,lazy,s,r2,pi,a,m) 0u
 #endif
 
 /* sig_band on UInt16 lanes for odd p < 2^16 and nb <= SIG_NARROW: the same
@@ -352,10 +422,18 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
     uint64_t from=f->columns,last=0;
     uint32_t rel[SIG_NARROW][SIG_NARROW],e[SIG_NARROW],inv[SIG_NARROW];
     uint64_t lead[SIG_NARROW];
-    /* Multipliers of the current pivot column; rows nb.. stay zero. */
+    /* Lazy cells in [0,2p) with the AVX-512 kernel and p < 2^15 (every kernel
+       keeps them there: a Montgomery product is canonical), read as
+       min(x,x-p), which is x for x < p since then x-p wraps above x. */
+    const int lazy=simd==2 && nb>16 && p<32768;
+    const uint32_t lp=lazy?p:0;
+    const uint64_t shoup=(UINT64_C(1)<<48)/p+1;
+    /* Multipliers of the current pivot column, and its residues for the
+       lazy kernel; rows nb.. stay zero. */
     uint16_t m[SIG_NARROW] __attribute__((aligned(64)));
+    uint16_t a[SIG_NARROW] __attribute__((aligned(64)));
     uint32_t rm[SIG_NARROW];
-    memset(rel,0,sizeof rel);memset(m,0,sizeof m);memset(rm,0,sizeof rm);
+    memset(rel,0,sizeof rel);memset(m,0,sizeof m);memset(a,0,sizeof a);memset(rm,0,sizeof rm);
     for(unsigned b=0;b<nb;++b) {
         for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_NARROW+b]=(uint16_t)bv[b][i];
         if(bc[b][0]<from) from=bc[b][0];
@@ -369,11 +447,21 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
         uint32_t s=f->slot[k];
         if(s) {
             unsigned nz=0,one=0;
-            for(unsigned b=0;b<nb;++b) {
-                uint32_t v=x[b];x[b]=0;
-                m[b]=v?(uint16_t)sig_mont(v,r2,p,pi):0;
-                if(v) {++nz;one=b;}
+            if(simd==2 && nb>16) {
+                /* The same residues, multipliers and cleared cell as the loop below. */
+                uint32_t mask=sig_head16(x,p,lp,lazy,shoup,r2,pi,a,m);
+                nz=(unsigned)__builtin_popcount(mask);one=mask?(unsigned)__builtin_ctz(mask):0;
+            } else {
+                for(unsigned b=0;b<nb;++b) {
+                    uint32_t v=x[b],y=v-lp;x[b]=0;
+                    v=y<v?y:v;a[b]=(uint16_t)v;
+                    if(v) {++nz;one=b;}
+                }
+                for(unsigned b=0;b<nb;++b) m[b]=a[b]?(uint16_t)sig_mont(a[b],r2,p,pi):0;
             }
+            /* Only lazy cells equal to p, which are zero. */
+            if(!nz) continue;
+            const int shoup_kernel=lazy && nz>1;
             const struct sig_pivot *pv=&f->piv[s-1];
             if(nz==1) {
                 const sig_u32 *c=pv->col,*w=pv->val;uint32_t mm=m[one];
@@ -383,6 +471,7 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
                 }
             }
             /* Rows nb.. are zero; up to 16 rows fit one 256-bit half. */
+            else if(shoup_kernel) sig_sub16_lazy(bd,pv,a,m,p);
             else if(simd==2 && nb>16) sig_sub16_avx512(bd,pv,m,p,pi);
             else if(simd) sig_sub16_avx2(bd,pv,m,p,pi,nb>16?2:1);
             else sig_sub16_scalar(bd,pv,m,p,pi);
@@ -397,9 +486,9 @@ static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc
         unsigned owner=SIG_NARROW;
         uint32_t em=0;
         for(unsigned b=0;b<nb;++b) {
-            uint32_t acc=x[b],q=rm[b]&em;
+            uint32_t acc=x[b],y=acc-lp,q=rm[b]&em;
+            acc=y<acc?y:acc;x[b]=0;
             if(!acc && !q) continue;
-            x[b]=0;
             for(;q;q&=q-1) {
                 unsigned a=(unsigned)__builtin_ctz(q);
                 uint32_t t=rel[b][a]*e[a]%p;
