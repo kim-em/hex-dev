@@ -148,8 +148,8 @@ residual has no symbolic parameter), the residual matrix must decode with no
 exponent above `maxDegree`, and the certificate must prove the resulting
 univariate sentence. -/
 @[expose] def check (qs : List Quantifier) (φ : Hex.VirtualSubst.Formula) (budget : Budget)
-    (maxDegree : Nat) (cert : Hex.RCF.Certificate) : Bool :=
-  match Kernel.qe 0 qs φ budget with
+    (maxDegree : Nat) (cert : Hex.RCF.Certificate) (plan : List (List Nat) := []) : Bool :=
+  match Kernel.qe 0 qs φ budget plan with
   | .residual [q] ψ _ =>
     if maxExponent ψ ≤ maxDegree then
       match RealFormula.Kernel.Body.decode 1 ψ with
@@ -160,8 +160,8 @@ univariate sentence. -/
 
 /-- An accepted residual certificate proves the sentence. -/
 theorem check_sound {p : Sentence} {budget : Budget} {maxDegree : Nat}
-    {cert : Hex.RCF.Certificate}
-    (h : check (kernelParts p).1 (kernelParts p).2 budget maxDegree cert = true)
+    {cert : Hex.RCF.Certificate} {plan : List (List Nat)}
+    (h : check (kernelParts p).1 (kernelParts p).2 budget maxDegree cert plan = true)
     (ρ : Fin 0 → ℝ) : p.toProp ρ := by
   unfold check at h
   split at h
@@ -179,5 +179,12 @@ theorem check_sound {p : Sentence} {budget : Budget} {maxDegree : Nat}
       exact (qeParts_residual hqe ρ).mp h2
     · cases h
   · cases h
+
+/-- `check_sound` for parts `hp` computes once. -/
+theorem checkLit_sound {p : Sentence} {qs : List Quantifier} {φ : Hex.VirtualSubst.Formula}
+    {budget : Budget} {maxDegree : Nat} {cert : Hex.RCF.Certificate} {plan : List (List Nat)}
+    (hp : kernelParts p = (qs, φ)) (h : check qs φ budget maxDegree cert plan = true)
+    (ρ : Fin 0 → ℝ) : p.toProp ρ :=
+  check_sound (by rw [hp]; exact h) ρ
 
 end Hex.VirtualSubst.RCF

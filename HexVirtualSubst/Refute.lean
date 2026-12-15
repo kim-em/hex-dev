@@ -413,8 +413,9 @@ elimination would then run in the interpreter. -/
 
 /-- `qeM` in `EIO ε`. -/
 @[noinline] def qeEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (qs : List Quantifier)
-    (φ : Formula) (budget : Budget := {}) : EIO ε Kernel.Outcome :=
-  qeM tick n qs φ budget
+    (φ : Formula) (budget : Budget := {}) (plan : List (List Nat) := [])
+    (note : Nat → Nat → Formula → EIO ε Unit := fun _ _ _ => pure ()) : EIO ε Kernel.Outcome :=
+  qeM tick n qs φ budget plan note
 
 /-- `nestedM` in `EIO ε`. -/
 @[noinline] def nestedEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (t : Kernel.Tree)

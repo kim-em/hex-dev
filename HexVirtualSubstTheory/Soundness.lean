@@ -344,15 +344,28 @@ theorem mem_candidates {q : Quantifier} {n b : Nat} {slots : List Nat} {φ : For
   · simp only [List.mem_singleton] at h
     omega
 
+theorem mem_planned {q : Quantifier} {n b : Nat} {slots : List Nat} {φ : Formula}
+    {budget : Budget} {order : List Nat} {j : Nat}
+    (h : j ∈ Kernel.planned q n b slots φ budget order) : n ≤ j ∧ j ≤ n + b := by
+  unfold Kernel.planned at h
+  split at h
+  · split at h
+    · rename_i hk
+      simp only [List.mem_singleton] at h
+      subst h
+      simpa using hk
+    · exact mem_candidates h
+  · exact mem_candidates h
+
 /-- One step of a block: the chosen elimination leaves the rest of the block. -/
 theorem elimBlock_step {q : Quantifier} {n b : Nat} {φ χ : Formula} {budget : Budget}
-    {name : Nat → Nat} {slots : List Nat} {j : Nat} (hv : φ.Valid (n + b + 1))
+    {name : Nat → Nat} {slots order : List Nat} {j : Nat} (hv : φ.Valid (n + b + 1))
     (h : Kernel.elimFirst q (n + b) φ budget name
-      (Kernel.candidates q n b slots φ budget) = .success (j, χ))
+      (Kernel.planned q n b slots φ budget order) = .success (j, χ))
     (ρ : Fin n → ℝ) :
     prenexToProp n (List.replicate b q) χ ρ ↔ prenexToProp n (List.replicate (b + 1) q) φ ρ := by
   obtain ⟨hj, hel⟩ := elimFirst_spec h
-  obtain ⟨hj1, hj2⟩ := mem_candidates hj
+  obtain ⟨hj1, hj2⟩ := mem_planned hj
   rw [← prenexToProp_swap (j := j) q hv hj1 hj2, List.replicate_succ',
     ← List.append_nil (List.replicate b q)]
   refine (prenexToProp_append (B := [q]) (φ := Formula.swapTo j (n + b) φ) (B' := [])
@@ -362,12 +375,12 @@ theorem elimBlock_step {q : Quantifier} {n b : Nat} {φ χ : Formula} {budget : 
   exact (elimQuant_correct hel ρ').symm
 
 theorem elimBlock_correct {q : Quantifier} {n : Nat} {budget : Budget} :
-    ∀ (b : Nat) {slots : List Nat} {φ ψ : Formula},
-      Kernel.elimBlock q n budget b slots φ = .success ψ → ∀ ρ : Fin n → ℝ,
+    ∀ (b : Nat) {slots order : List Nat} {φ ψ : Formula},
+      Kernel.elimBlock q n budget b slots order φ = .success ψ → ∀ ρ : Fin n → ℝ,
         RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n (List.replicate b q) φ ρ
-  | 0, _, φ, ψ, h, ρ => by
+  | 0, _, _, φ, ψ, h, ρ => by
     simp only [Kernel.elimBlock, Outcome.success.injEq] at h; subst h; rfl
-  | b + 1, slots, φ, ψ, h, ρ => by
+  | b + 1, slots, order, φ, ψ, h, ρ => by
     unfold Kernel.elimBlock at h
     split at h
     · cases h
@@ -378,11 +391,11 @@ theorem elimBlock_correct {q : Quantifier} {n : Nat} {budget : Budget} :
       · cases h
 
 theorem elimBlock_residual {q : Quantifier} {n : Nat} {budget : Budget} :
-    ∀ (b : Nat) {slots : List Nat} {φ ψ : Formula} {qs : List Quantifier} {r : Reason},
-      Kernel.elimBlock q n budget b slots φ = .residual qs ψ r → ∀ ρ : Fin n → ℝ,
+    ∀ (b : Nat) {slots order : List Nat} {φ ψ : Formula} {qs : List Quantifier} {r : Reason},
+      Kernel.elimBlock q n budget b slots order φ = .residual qs ψ r → ∀ ρ : Fin n → ℝ,
         prenexToProp n qs ψ ρ ↔ prenexToProp n (List.replicate b q) φ ρ
-  | 0, _, φ, ψ, qs, r, h, ρ => by simp [Kernel.elimBlock] at h
-  | b + 1, slots, φ, ψ, qs, r, h, ρ => by
+  | 0, _, _, φ, ψ, qs, r, h, ρ => by simp [Kernel.elimBlock] at h
+  | b + 1, slots, order, φ, ψ, qs, r, h, ρ => by
     unfold Kernel.elimBlock at h
     split at h
     · simp only [Outcome.residual.injEq] at h
@@ -419,14 +432,14 @@ theorem flat_blocks : ∀ qs : List Quantifier, flat (Kernel.blocks qs) = qs
       simpa [flat] using ih
 
 theorem qeBlocks_correct {budget : Budget} :
-    ∀ (bs : List (Quantifier × Nat)) {n : Nat} {φ ψ : Formula},
-      Kernel.qeBlocks n budget bs φ = .success ψ → ∀ ρ : Fin n → ℝ,
+    ∀ (bs : List (Quantifier × Nat)) {n : Nat} {plan : List (List Nat)} {φ ψ : Formula},
+      Kernel.qeBlocks n budget bs plan φ = .success ψ → ∀ ρ : Fin n → ℝ,
         RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n (flat bs) φ ρ
-  | [], n, φ, ψ, h, ρ => by
+  | [], n, _, φ, ψ, h, ρ => by
     simp only [Kernel.qeBlocks, Outcome.success.injEq] at h; subst h; rfl
-  | (q, b) :: bs, n, φ, ψ, h, ρ => by
+  | (q, b) :: bs, n, plan, φ, ψ, h, ρ => by
     simp only [Kernel.qeBlocks] at h
-    cases h' : Kernel.qeBlocks (n + b) budget bs φ with
+    cases h' : Kernel.qeBlocks (n + b) budget bs plan.tail φ with
     | success ψ' =>
       simp only [h'] at h
       rw [elimBlock_correct b h ρ, ← List.append_nil (List.replicate b q)]
@@ -439,12 +452,12 @@ theorem qeBlocks_correct {budget : Budget} :
 
 theorem qeBlocks_residual {budget : Budget} :
     ∀ (bs : List (Quantifier × Nat)) {n : Nat} {φ ψ : Formula} {qs : List Quantifier}
-      {r : Reason}, Kernel.qeBlocks n budget bs φ = .residual qs ψ r → ∀ ρ : Fin n → ℝ,
-        prenexToProp n qs ψ ρ ↔ prenexToProp n (flat bs) φ ρ
-  | [], n, φ, ψ, qs, r, h, ρ => by simp [Kernel.qeBlocks] at h
-  | (q, b) :: bs, n, φ, ψ, qs, r, h, ρ => by
+      {r : Reason} {plan : List (List Nat)}, Kernel.qeBlocks n budget bs plan φ = .residual qs ψ r →
+        ∀ ρ : Fin n → ℝ, prenexToProp n qs ψ ρ ↔ prenexToProp n (flat bs) φ ρ
+  | [], n, φ, ψ, qs, r, _, h, ρ => by simp [Kernel.qeBlocks] at h
+  | (q, b) :: bs, n, φ, ψ, qs, r, plan, h, ρ => by
     simp only [Kernel.qeBlocks] at h
-    cases h' : Kernel.qeBlocks (n + b) budget bs φ with
+    cases h' : Kernel.qeBlocks (n + b) budget bs plan.tail φ with
     | success ψ' =>
       simp only [h'] at h
       rw [elimBlock_residual b h ρ, ← List.append_nil (List.replicate b q)]
@@ -463,20 +476,22 @@ theorem qeBlocks_residual {budget : Budget} :
       exact qeBlocks_residual bs h' ρ'
 
 theorem qeAux_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
-    (h : Kernel.qeAux n qs φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    {plan : List (List Nat)}
+    (h : Kernel.qeAux n qs φ budget plan = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n qs φ ρ := by
   have := qeBlocks_correct _ h ρ
   rwa [flat_blocks] at this
 
 theorem qeAux_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
-    {r : Reason} (h : Kernel.qeAux n qs φ budget = .residual qs' ψ r) (ρ : Fin n → ℝ) :
+    {r : Reason} {plan : List (List Nat)} (h : Kernel.qeAux n qs φ budget plan = .residual qs' ψ r) (ρ : Fin n → ℝ) :
     prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
   have := qeBlocks_residual _ h ρ
   rwa [flat_blocks] at this
 
 /-- `qe_correct` for the list-form prefix eliminator. -/
 theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
-    (h : Kernel.qe n qs φ budget = .success ψ) (ρ : Fin n → ℝ) :
+    {plan : List (List Nat)}
+    (h : Kernel.qe n qs φ budget plan = .success ψ) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp n qs φ ρ := by
   unfold Kernel.qe at h
   split_ifs at h
@@ -484,7 +499,7 @@ theorem qe_correct {n : Nat} {qs : List Quantifier} {φ ψ : Formula} {budget : 
 
 /-- `qe_residual` for the list-form prefix eliminator. -/
 theorem qe_residual {n : Nat} {qs qs' : List Quantifier} {φ ψ : Formula} {budget : Budget}
-    {r : Reason} (h : Kernel.qe n qs φ budget = .residual qs' ψ r) (ρ : Fin n → ℝ) :
+    {r : Reason} {plan : List (List Nat)} (h : Kernel.qe n qs φ budget plan = .residual qs' ψ r) (ρ : Fin n → ℝ) :
     prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ := by
   unfold Kernel.qe at h
   split_ifs at h
@@ -513,7 +528,7 @@ theorem evalClosed_correct (φ : Formula) (ρ : Fin 0 → ℝ) :
 
 /-- A closed decision of `true` proves the sentence. -/
 theorem decide_sound {qs : List Quantifier} {φ : Formula} {budget : Budget}
-    (h : Kernel.decide? qs φ budget = some true) (ρ : Fin 0 → ℝ) : prenexToProp 0 qs φ ρ := by
+    {plan : List (List Nat)} (h : Kernel.decide? qs φ budget plan = some true) (ρ : Fin 0 → ℝ) : prenexToProp 0 qs φ ρ := by
   unfold Kernel.decide? at h
   split at h
   · rename_i ψ hψ
@@ -523,7 +538,7 @@ theorem decide_sound {qs : List Quantifier} {φ : Formula} {budget : Budget}
 
 /-- A closed decision of `false` refutes the sentence. -/
 theorem decide_false {qs : List Quantifier} {φ : Formula} {budget : Budget}
-    (h : Kernel.decide? qs φ budget = some false) (ρ : Fin 0 → ℝ) :
+    {plan : List (List Nat)} (h : Kernel.decide? qs φ budget plan = some false) (ρ : Fin 0 → ℝ) :
     ¬ prenexToProp 0 qs φ ρ := by
   unfold Kernel.decide? at h
   split at h
@@ -608,6 +623,69 @@ theorem decideTree_sound {t : Tree} {budget : Budget}
     exact (nested_correct hψ ρ).mp ((evalClosed_correct ψ ρ).mp h')
   · cases h
 
+/-! # Trace certificates
+
+A trace replays an elimination one step at a time: the matrix `φ` before the
+step, its exchange `σ` and the step's output `χ` are literals, each step closed
+by its own two kernel equations. -/
+
+theorem valid_swap_iff {j k n : Nat} : ∀ {φ : Formula}, (Formula.swap j k φ).Valid n ↔ φ.Valid n
+  | .atom p c => by
+    simp only [Formula.swap, RealFormula.Kernel.Body.Valid, ListPoly.swap, List.mem_map]
+    constructor
+    · intro h t ht
+      have := h _ ⟨t, ht, rfl⟩
+      simpa [swapList] using this
+    · rintro h _ ⟨t, ht, rfl⟩
+      simpa [swapList] using h t ht
+  | .tt | .ff => Iff.rfl
+  | .not p => valid_swap_iff (φ := p)
+  | .and p q | .or p q => and_congr (valid_swap_iff (φ := p)) (valid_swap_iff (φ := q))
+
+theorem valid_swapTo_iff {j k n : Nat} {φ : Formula} :
+    (Formula.swapTo j k φ).Valid n ↔ φ.Valid n := by
+  unfold Formula.swapTo
+  split
+  · rfl
+  · exact valid_swap_iff
+
+/-- A successful elimination of coordinate `m` had a valid input. -/
+theorem elimQuant_valid {q : Quantifier} {m : Nat} {σ χ : Formula} {budget : Budget}
+    (h : Kernel.elimQuant q m σ budget = .success χ) : σ.Valid (m + 1) := by
+  cases q
+  · simp only [Kernel.elimQuant, Kernel.elim] at h
+    split at h
+    · exact (elimCore_eq ‹_›).1
+    · cases h
+  · simp only [Kernel.elimQuant, Kernel.elimForall] at h
+    split at h
+    · rename_i h'
+      exact (elimCore_eq h').1
+    · cases h
+
+/-- One step of a trace: eliminating coordinate `j` of the innermost block of
+`b + 1` quantifiers `q`, after the prefix `A` over the free arity `n`, by its
+exchange `σ` to the last coordinate and the elimination of that. -/
+theorem traceStep {n : Nat} {qs qs' : List Quantifier} (A : List Quantifier) (q : Quantifier)
+    (b j : Nat) {φ σ χ : Formula} {budget : Budget}
+    (hq : qs = A ++ List.replicate (b + 1) q) (hq' : qs' = A ++ List.replicate b q)
+    (hj : n + A.length ≤ j) (hj' : j ≤ n + A.length + b)
+    (hs : Formula.swapTo j (n + A.length + b) φ = σ)
+    (he : Kernel.elimQuant q (n + A.length + b) σ budget = .success χ) (ρ : Fin n → ℝ) :
+    prenexToProp n qs' χ ρ ↔ prenexToProp n qs φ ρ := by
+  subst hq hq'
+  refine prenexToProp_append A n ρ fun m hm ρ' => ?_
+  subst hm
+  have hv : φ.Valid (n + A.length + b + 1) := valid_swapTo_iff.mp (hs ▸ elimQuant_valid he)
+  rw [← hs] at he
+  rw [← prenexToProp_swap (j := j) q hv hj hj', List.replicate_succ',
+    ← List.append_nil (List.replicate b q)]
+  refine (prenexToProp_append (B := [q]) (φ := Formula.swapTo j (n + A.length + b) φ) (B' := [])
+    (φ' := χ) _ _ ρ' fun m hm ρ'' => ?_).symm.trans (by rw [List.append_nil])
+  simp only [List.length_replicate] at hm
+  subst hm
+  exact (elimQuant_correct he ρ'').symm
+
 end Kernel
 
 /-- The list-form tree of a scoped formula. -/
@@ -649,14 +727,20 @@ theorem kernelParts_correct (p : Prenex n) (ρ : Fin n → ℝ) :
     · exact forall_congr' fun x => ih _
 
 /-- A closed kernel decision of `true` proves the sentence. -/
-theorem decide_correct {p : Sentence} {budget : Budget}
-    (h : Kernel.decide? (kernelParts p).1 (kernelParts p).2 budget = some true)
+theorem decide_correct {p : Sentence} {budget : Budget} {plan : List (List Nat)}
+    (h : Kernel.decide? (kernelParts p).1 (kernelParts p).2 budget plan = some true)
     (ρ : Fin 0 → ℝ) : p.toProp ρ :=
   (kernelParts_correct p ρ).mpr (Kernel.decide_sound h ρ)
 
+/-- `decide_correct` for parts `hp` computes once. -/
+theorem decideLit_correct {p : Sentence} {qs : List Quantifier} {φ : Formula} {budget : Budget}
+    {plan : List (List Nat)} (hp : kernelParts p = (qs, φ))
+    (h : Kernel.decide? qs φ budget plan = some true) (ρ : Fin 0 → ℝ) : p.toProp ρ :=
+  decide_correct (by rw [hp]; exact h) ρ
+
 /-- A closed kernel decision of `false` refutes the sentence. -/
-theorem decide_false {p : Sentence} {budget : Budget}
-    (h : Kernel.decide? (kernelParts p).1 (kernelParts p).2 budget = some false)
+theorem decide_false {p : Sentence} {budget : Budget} {plan : List (List Nat)}
+    (h : Kernel.decide? (kernelParts p).1 (kernelParts p).2 budget plan = some false)
     (ρ : Fin 0 → ℝ) : ¬ p.toProp ρ :=
   fun hp => Kernel.decide_false h ρ ((kernelParts_correct p ρ).mp hp)
 
@@ -746,15 +830,46 @@ theorem nestedScoped_correct {p : Scoped n} {ψ : Formula} {budget : Budget}
 
 /-- Prenex elimination of a formula with free coordinates. -/
 theorem qeParts_correct {p : Prenex n} {ψ : Formula} {budget : Budget}
-    (h : Kernel.qe n (kernelParts p).1 (kernelParts p).2 budget = .success ψ) (ρ : Fin n → ℝ) :
-    RealFormula.Kernel.Body.toProp ψ ρ ↔ p.toProp ρ :=
+    {plan : List (List Nat)}
+    (h : Kernel.qe n (kernelParts p).1 (kernelParts p).2 budget plan = .success ψ)
+    (ρ : Fin n → ℝ) : RealFormula.Kernel.Body.toProp ψ ρ ↔ p.toProp ρ :=
   (Kernel.qe_correct h ρ).trans (kernelParts_correct p ρ).symm
 
 /-- A prenex residual with free coordinates. -/
 theorem qeParts_residual {p : Prenex n} {qs : List Quantifier} {ψ : Formula} {r : Reason}
-    {budget : Budget}
-    (h : Kernel.qe n (kernelParts p).1 (kernelParts p).2 budget = .residual qs ψ r)
+    {budget : Budget} {plan : List (List Nat)}
+    (h : Kernel.qe n (kernelParts p).1 (kernelParts p).2 budget plan = .residual qs ψ r)
     (ρ : Fin n → ℝ) : Kernel.prenexToProp n qs ψ ρ ↔ p.toProp ρ :=
   (Kernel.qe_residual h ρ).trans (kernelParts_correct p ρ).symm
+
+/-- `qeParts_correct` for parts `hp` computes once. -/
+theorem qeLit_correct {p : Prenex n} {qs : List Quantifier} {φ ψ : Formula} {budget : Budget}
+    {plan : List (List Nat)} (hp : kernelParts p = (qs, φ))
+    (h : Kernel.qe n qs φ budget plan = .success ψ) (ρ : Fin n → ℝ) :
+    RealFormula.Kernel.Body.toProp ψ ρ ↔ p.toProp ρ :=
+  qeParts_correct (by rw [hp]; exact h) ρ
+
+/-- `qeParts_residual` for parts `hp` computes once. -/
+theorem qeLit_residual {p : Prenex n} {qs qs' : List Quantifier} {φ ψ : Formula} {r : Reason}
+    {budget : Budget} {plan : List (List Nat)} (hp : kernelParts p = (qs, φ))
+    (h : Kernel.qe n qs φ budget plan = .residual qs' ψ r)
+    (ρ : Fin n → ℝ) : Kernel.prenexToProp n qs' ψ ρ ↔ p.toProp ρ :=
+  qeParts_residual (by rw [hp]; exact h) ρ
+
+/-- A trace from the literal parts `hp` of `p`. -/
+theorem traceLit_correct {p : Prenex n} {qs qs' : List Quantifier} {φ ψ : Formula}
+    (hp : kernelParts p = (qs, φ))
+    (h : ∀ ρ, Kernel.prenexToProp n qs' ψ ρ ↔ Kernel.prenexToProp n qs φ ρ) (ρ : Fin n → ℝ) :
+    Kernel.prenexToProp n qs' ψ ρ ↔ p.toProp ρ := by
+  rw [kernelParts_correct p ρ, hp]
+  exact h ρ
+
+/-- A complete trace of a sentence whose closed output evaluates to `true`
+proves it. -/
+theorem traceDecide {p : Sentence} {qs : List Quantifier} {φ ψ : Formula}
+    (hp : kernelParts p = (qs, φ))
+    (h : ∀ ρ, Kernel.prenexToProp 0 [] ψ ρ ↔ Kernel.prenexToProp 0 qs φ ρ)
+    (hc : Kernel.evalClosed ψ = true) (ρ : Fin 0 → ℝ) : p.toProp ρ :=
+  (traceLit_correct hp h ρ).mp ((Kernel.evalClosed_correct ψ ρ).mp hc)
 
 end Hex.VirtualSubst

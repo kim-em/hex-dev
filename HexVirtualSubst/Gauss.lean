@@ -71,8 +71,13 @@ def substWith (n : Nat) (b : Int) (c : ListPoly) (e : Nat) (p : ListPoly) : List
   let nc := neg c
   MvPoly.Kernel.mergeRows p.length (p.map (row n b nc e))
 
-/-- `b^e * p(-c/b)` for `e = scale n p`. -/
-def subst (n : Nat) (b : Int) (c p : ListPoly) : ListPoly := substWith n b c (scale n p) p
+/-- `b^e * p(-c/b)` for `e = scale n p`. When `p` is free of `x`, `e = 0` and
+the substitution only drops the last exponent of each term, which is done
+directly rather than by `substWith`'s products. On a well-formed `p`, whose
+exponent vectors have length `n + 1`, the result is canonical (`canon_subst`). -/
+def subst (n : Nat) (b : Int) (c p : ListPoly) : ListPoly :=
+  if lastDegree n p = 0 then MvPoly.Kernel.normalize (p.map fun t => (t.1.take n, t.2))
+  else substWith n b c (scale n p) p
 
 /-- Substitute `x := -c/b` exactly throughout a formula. -/
 def substFormula (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula

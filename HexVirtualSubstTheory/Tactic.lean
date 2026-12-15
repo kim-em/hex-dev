@@ -31,12 +31,16 @@ produce diagnostics, through the compiled `EIO` entry points of the monadic driv
 and cancellation interrupt it.
 The nested route asks the kernel to reduce
 `Kernel.decideTree` on the scoped formula, eliminating each quantified
-subformula over the variables in scope there; the prenex route reduces
-`Kernel.decide?` on the prenex form. `decideScoped_correct` or `decide_correct`
-and the reifier's equivalence transport the result to the goal. If the prenex
-eliminator leaves one quantifier and no symbolic parameter, the residual is
-handed to `rcf`: the kernel reduces `RCF.check`, which repeats the elimination
-and checks the `rcf` certificate for the residual (`RCF.check_sound`). With
+subformula over the variables in scope there. The prenex route checks the
+compiled run on the prenex form one step at a time, an exchange and an
+elimination per step, each an equation between literals (`Kernel.traceStep`,
+`traceDecide`); with `set_option virtual_subst.trace false` it instead reduces
+`Kernel.decide?` once, under the plan of the run's elimination order
+(`decideLit_correct`). The reifier's equivalence transports the result to the
+goal. If the prenex eliminator leaves one quantifier and no symbolic parameter,
+the residual is handed to `rcf`: the kernel reduces `RCF.check`, which repeats
+the elimination under the run's plan and checks the `rcf` certificate for the
+residual (`RCF.checkLit_sound`). With
 `(mode := .certificate)` the reference producer proposes a simplified output
 for every quantifier of the prenex form, and the kernel reduces
 `Kernel.decideCert`, which replays each elimination and accepts a proposal
@@ -81,6 +85,13 @@ structure Config where
   reorder : Bool := true
 
 declare_config_elab elabConfig Config
+
+register_option virtual_subst.trace : Bool := {
+  defValue := true
+  descr := "close the prenex route's kernel obligations one elimination step at a time, \
+    each step's exchange and elimination an equation between literals, rather than by one \
+    replay of the whole elimination"
+}
 
 def Config.budget (cfg : Config) : Budget :=
   { maxSteps := cfg.maxSteps, maxNodes := cfg.maxNodes, maxTerms := cfg.maxTerms,
@@ -242,13 +253,12 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
         (mkApp (mkConst ``Kernel.Tree.nodeCount) tree)
     | .declined reason => pure reason
   -- Prenex route, whose residuals name the source binder of a failing coordinate.
-  let parts ← mkAppM ``kernelParts #[r.formula]
-  let qs ← mkAppM ``Prod.fst #[parts]
-  let φ ← mkAppM ``Prod.snd #[parts]
+  -- The parts are literals computed once by `hp`, and the kernel replays the
+  -- elimination order the compiled run took.
+  let (hp, qs, φ, qsV, φV) ← literalParts r.formula
   -- A decline is returned, so that a ranked order can fall back to the reified one.
-  let (qsV, φV) ← evalParts parts
   let prenex (budget : Budget) : MetaM (Except MessageData (Expr × Report)) := do
-    let outcome ← qeEIO (← tickEIO) 0 qsV φV budget
+    let (outcome, steps) ← qeTraced 0 qsV φV budget
     match outcome with
     | .residual pre ψ reason =>
       let shown := String.intercalate " " (pre.map fun | .existsReal => "∃" | .forallReal => "∀")
@@ -271,20 +281,32 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
       unless built.certificate.check s do
         return decline m!"the rcf certificate is not accepted (implementation failure)"
       let cert ← Hex.RCF.Reify.certificateExpr built.certificate
-      let lhs := mkApp5 (mkConst ``RCF.check) qs φ (quoteBudget budget) (mkNatLit cfg.maxDegree)
-        cert
+      let plan ← planOf 0 qsV steps
+      let lhs := mkApp6 (mkConst ``RCF.check) qs φ (quoteBudget budget) (mkNatLit cfg.maxDegree)
+        cert plan
       let rhs := mkConst ``Bool.true
       let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
-      let sentence := mkApp6 (mkConst ``RCF.check_sound) r.formula (quoteBudget budget)
-        (mkNatLit cfg.maxDegree) cert hEq ρ
+      let sentence ← mkAppM ``RCF.checkLit_sound #[hp, hEq, ρ]
       let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence]) source
       return .ok (mkAppN closed (params ++ hyps),
         ⟨"reflect (prenex) + rcf", params.size, r.binders.size, Formula.nodeCount ψ⟩)
     | .success ψ =>
       unless Kernel.evalClosed ψ do return .ok (← falseVerdict)
-      let lhs := mkApp3 (mkConst ``Kernel.decide?) qs φ (quoteBudget budget)
+      if virtual_subst.trace.get (← getOptions) then
+        let (h, _, ψ) ← traceProof 0 qsV φV budget steps
+        let ψE := quoteFormula ψ
+        let hc ← addClosedProof
+          (← mkEq (mkApp (mkConst ``Kernel.evalClosed) ψE) (mkConst ``Bool.true))
+          (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true))
+        let sentence := mkAppN (mkConst ``traceDecide) #[r.formula, qs, φ, ψE, hp, h, hc, ρ]
+        let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence]) source
+        return .ok (mkAppN closed (params ++ hyps),
+          ⟨"reflect (prenex)", params.size, r.binders.size, Formula.nodeCount φV⟩)
+      let plan ← planOf 0 qsV steps
+      let lhs := mkApp4 (mkConst ``Kernel.decide?) qs φ (quoteBudget budget) plan
       return .ok (← finish "reflect (prenex)" lhs
-        (fun h => mkApp4 (mkConst ``decide_correct) r.formula (quoteBudget budget) h ρ)
+        (fun h => mkAppN (mkConst ``decideLit_correct)
+          #[r.formula, qs, φ, quoteBudget budget, plan, hp, h, ρ])
         (← mkAppM ``Formula.nodeCount #[φ]))
   match ← prenex budget with
   | .ok res => return res

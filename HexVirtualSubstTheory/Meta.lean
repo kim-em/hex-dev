@@ -136,6 +136,98 @@ def addClosedProof (target proof : Expr) : MetaM Expr := do
     mkAuxLemma [] target proof (cache := false)
   return mkConst name
 
+/-- The parts of a reified prenex formula `p` as literals, with a lemma
+`kernelParts p = (qs, φ)`, so that a kernel replay computes them once. Returns
+the lemma, the literal prefix and matrix, and their values. -/
+def literalParts (p : Expr) :
+    MetaM (Expr × Expr × Expr × List Quantifier × Formula) := do
+  let parts ← mkAppM ``kernelParts #[p]
+  let (qsV, φV) ← evalParts parts
+  let qsE ← mkListLit (mkConst ``Quantifier) (qsV.map quoteQuantifier)
+  let φE := quoteFormula φV
+  let lit ← mkAppM ``Prod.mk #[qsE, φE]
+  let hp ← addClosedProof (← mkEq parts lit) (← mkEqRefl lit)
+  return (hp, qsE, φE, qsV, φV)
+
+/-- Run `qeM` over the free arity `n`, returning its outcome and its steps in
+order, each the start of its block, the coordinate eliminated and the output. -/
+def qeTraced (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) :
+    MetaM (Kernel.Outcome × Array (Nat × Nat × Formula)) := do
+  let notes ← IO.mkRef (#[] : Array (Nat × Nat × Formula))
+  let note : Nat → Nat → Formula → EIO Exception Unit := fun s j ψ =>
+    notes.modify (·.push (s, j, ψ))
+  let outcome ← (qeEIO (← tickEIO) n qs φ budget [] note : EIO Exception _)
+  return (outcome, ← notes.get)
+
+/-- The plan, quoted, of the elimination order `steps` of `qeTraced` took over
+the free arity `n`: per maximal block of `qs`, outermost first, the coordinates
+its steps eliminated. Under it `Kernel.qe` takes the same successful steps
+without ranking candidates. -/
+def planOf (n : Nat) (qs : List Quantifier) (steps : Array (Nat × Nat × Formula)) :
+    MetaM Expr := do
+  let byStart := steps.foldl (fun (m : Std.HashMap Nat (Array Nat)) (s, j, _) =>
+    m.insert s ((m.getD s #[]).push j)) {}
+  let plan := (Kernel.blocks qs).foldl (fun (acc : Nat × Array (List Nat)) (_, b) =>
+    (acc.1 + b, acc.2.push (byStart.getD acc.1 #[]).toList)) (n, #[]) |>.2.toList
+  let natList := mkApp (mkConst ``List [0]) (mkConst ``Nat)
+  mkListLit natList (← plan.mapM fun o => mkListLit (mkConst ``Nat) (o.map mkNatLit))
+
+/-- A proof of `∀ ρ, prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ` replaying
+the steps `steps` of `qeTraced` from the literal prefix `qs` and matrix `φ` over
+the free arity `n`, returning it with the remaining prefix `qs'` and matrix
+`ψ`. Each step is closed by two kernel equations on literals, the exchange
+`Formula.swapTo j m φₖ = σₖ` and the elimination
+`Kernel.elimQuant q m σₖ budget = .success φₖ₊₁`, composed by `traceStep`. -/
+def traceProof (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
+    (steps : Array (Nat × Nat × Formula)) : MetaM (Expr × List Quantifier × Formula) := do
+  let B := quoteBudget budget
+  let qT := mkConst ``Quantifier
+  let quoteQs (l : List Quantifier) : MetaM Expr := mkListLit qT (l.map quoteQuantifier)
+  let ty ← mkArrow (mkApp (mkConst ``Fin) (mkNatLit n)) (mkConst ``Real)
+  let prop (l : List Quantifier) (f : Formula) (ρ : Expr) : MetaM Expr := do
+    return mkApp4 (mkConst ``Kernel.prenexToProp) (mkNatLit n) (← quoteQs l) (quoteFormula f) ρ
+  -- The per-step kernel equations, which do not depend on the valuation.
+  let mut cur := qs
+  let mut φk := φ
+  let mut eqs : Array (List Quantifier × Formula × List Quantifier × Formula × Expr) := #[]
+  for (s, j, χ) in steps do
+    let some q := cur.getLast? | throwError "virtual_subst: trace step past the prefix (implementation failure)"
+    let a := s - n
+    let A := cur.take a
+    let b := cur.length - a - 1
+    let m := n + cur.length - 1
+    let σ := Formula.swapTo j m φk
+    let next := cur.dropLast
+    let mE := mkNatLit m
+    let hs ← addClosedProof
+      (← mkEq (mkApp3 (mkConst ``Formula.swapTo) (mkNatLit j) mE (quoteFormula φk)) (quoteFormula σ))
+      (← mkEqRefl (quoteFormula σ))
+    let rhs := mkApp2 (mkConst ``ElimResult.success) (mkConst ``Formula) (quoteFormula χ)
+    let he ← addClosedProof
+      (← mkEq (mkApp4 (mkConst ``Kernel.elimQuant) (quoteQuantifier q) mE (quoteFormula σ) B) rhs)
+      (← mkEqRefl rhs)
+    let curE ← quoteQs cur
+    let nextE ← quoteQs next
+    let le := fun (x y : Nat) => mkApp3 (mkConst ``Nat.le_of_ble_eq_true) (mkNatLit x) (mkNatLit y)
+      (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true))
+    let step := mkAppN (mkConst ``Kernel.traceStep)
+      #[mkNatLit n, curE, nextE, ← quoteQs A, quoteQuantifier q, mkNatLit b, mkNatLit j,
+        quoteFormula φk, quoteFormula σ, quoteFormula χ, B,
+        ← mkEqRefl curE, ← mkEqRefl nextE, le (n + a) j, le j (n + a + b), hs, he]
+    eqs := eqs.push (cur, φk, next, χ, step)
+    cur := next
+    φk := χ
+  let p0 ← withLocalDeclD `ρ ty fun ρ => do
+    let goal ← prop qs φ ρ
+    let mut acc := mkApp (mkConst ``Iff.refl) goal
+    for (l, f, l', χ, step) in eqs do
+      let a ← prop l' χ ρ
+      let b ← prop l f ρ
+      acc := mkApp5 (mkConst ``Iff.trans) a b goal (mkApp step ρ) acc
+    mkLambdaFVars #[ρ] acc
+  let proof := p0
+  return (proof, cur, φk)
+
 /-- The result of eliminating quantifiers from a reified proposition. -/
 structure Elimination where
   /-- The reification, including the parameter order and binder names. -/
@@ -162,9 +254,12 @@ private def compose (r : Reify.Result) (thm : Expr → Expr → MetaM Expr) (h :
   withLocalDeclD `ρ ty fun ρ => do
     mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[← thm h ρ, mkApp r.proof ρ])
 
-/-- Eliminate the quantifiers of `source` over the real parameters `params`. -/
+/-- Eliminate the quantifiers of `source` over the real parameters `params`. The
+prenex route closes its kernel obligations step by step (`traceProof`) when
+`trace` holds, and otherwise by one replay of `Kernel.qe` under the plan of the
+compiled run. -/
 def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {})
-    (ref : Syntax := .missing) : MetaM Elimination := do
+    (ref : Syntax := .missing) (trace : Bool := true) : MetaM Elimination := do
   let r ← Reify.reify! source params (config := { reference := ref })
   let n := mkNatLit params.size
   let B := quoteBudget budget
@@ -177,21 +272,25 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
     let proof ← compose r (fun h ρ => mkAppM ``nestedScoped_correct #[h, ρ]) h
     return { reified := r, formula := ψ, quantifiers := [], stop := none, route := "nested", proof }
   -- Prenex route.
-  let parts ← mkAppM ``kernelParts #[r.formula]
-  let lhs := mkApp4 (mkConst ``Kernel.qe) n (← mkAppM ``Prod.fst #[parts])
-    (← mkAppM ``Prod.snd #[parts]) B
-  let (qsV, φV) ← evalParts parts
-  match ← qeEIO (← tickEIO) params.size qsV φV budget with
+  let (hp, qsE, φE, qsV, φV) ← literalParts r.formula
+  let (outcome, steps) ← qeTraced params.size qsV φV budget
+  if trace then
+    let (h, qs, ψ) ← traceProof params.size qsV φV budget steps
+    let proof ← compose r (fun h ρ => mkAppM ``traceLit_correct #[hp, h, ρ]) h
+    let stop := match outcome with | .residual _ _ reason => some reason | .success _ => none
+    return { reified := r, formula := ψ, quantifiers := qs, stop, route := "prenex", proof }
+  let lhs := mkApp5 (mkConst ``Kernel.qe) n qsE φE B (← planOf params.size qsV steps)
+  match outcome with
   | .success ψ =>
     let rhs := mkApp (mkConst ``Kernel.Outcome.success) (quoteFormula ψ)
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
-    let proof ← compose r (fun h ρ => mkAppM ``qeParts_correct #[h, ρ]) h
+    let proof ← compose r (fun h ρ => mkAppM ``qeLit_correct #[hp, h, ρ]) h
     return { reified := r, formula := ψ, quantifiers := [], stop := none, route := "prenex", proof }
   | .residual qs ψ reason =>
     let qsE ← mkListLit (mkConst ``Quantifier) (qs.map quoteQuantifier)
     let rhs := mkApp3 (mkConst ``Kernel.Outcome.residual) qsE (quoteFormula ψ) (quoteReason reason)
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
-    let proof ← compose r (fun h ρ => mkAppM ``qeParts_residual #[h, ρ]) h
+    let proof ← compose r (fun h ρ => mkAppM ``qeLit_residual #[hp, h, ρ]) h
     let stop := some reason
     return { reified := r, formula := ψ, quantifiers := qs, stop, route := "prenex", proof }
 
