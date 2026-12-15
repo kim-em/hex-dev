@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexMvGcd.Squarefree.Core
+import Batteries.Linter.Misc
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -1619,8 +1620,11 @@ def sqfDecomp [IsMonomialOrder cmp] [NatNoZero R]
     (p : MvPoly n R cmp) : SqfDecomp n R cmp :=
   (sqfOps (R := R) n).decomp cmp p
 
-/-- Product of the distinct polynomial factors; scalar content is omitted. -/
-def radical [IsMonomialOrder cmp]
+/-- Product of the distinct polynomial factors; scalar content is omitted.
+`NatNoZero R` is part of the contract: in positive characteristic the
+derivatives can vanish (`x³` over `𝔽₃`) and the result is not the radical. -/
+@[nolint unusedArguments]
+def radical [IsMonomialOrder cmp] [NatNoZero R]
     (p : MvPoly n R cmp) : MvPoly n R cmp :=
   let q := polyNormalize (primPart p)
   if q == 0 then 0
@@ -1735,7 +1739,8 @@ theorem radical_squarefree [IsMonomialOrder cmp] [NatNoZero R]
 
 /-- The radical divides the original input, including its scalar content
 and normalization unit. -/
-theorem radical_dvd [IsMonomialOrder cmp]
+@[nolint unusedArguments]
+theorem radical_dvd [IsMonomialOrder cmp] [NatNoZero R]
     (p : MvPoly n R cmp) : radical p ∣ p := by
   let q := polyNormalize (primPart p)
   have hrestore : C (sqfPrimitiveSplit p).1 * q = p :=
@@ -1765,7 +1770,7 @@ theorem radical_dvd [IsMonomialOrder cmp]
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
 /-- The radical of the zero polynomial is zero. -/
-@[simp] theorem radical_zero [IsMonomialOrder cmp] :
+@[simp, nolint unusedArguments] theorem radical_zero [IsMonomialOrder cmp] [NatNoZero R] :
     radical (0 : MvPoly n R cmp) = 0 := by
   simp [radical]
 

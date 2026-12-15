@@ -89,8 +89,8 @@ structure BrownPrimeState (n : Nat) where
   bestDegree? : Option Nat := none
   /-- The monomial support of the most recent accepted image, in canonical monomial order. -/
   support : List (Mono n) := []
-  /-- The number of consecutive primes whose image repeated both the minimal degree and
-  `support`. -/
+  /-- The number of images, since the minimal degree and `support` were last set, that
+  repeated both. Bad and unlucky primes in between leave it unchanged. -/
   stableRounds : Nat := 0
 deriving BEq, DecidableEq, Repr
 

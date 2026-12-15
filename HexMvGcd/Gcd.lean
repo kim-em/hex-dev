@@ -10,6 +10,7 @@ module
 public import HexMvGcd.Gauss
 public import HexMvGcd.Brown
 public import HexMvGcd.ZPoly
+import Batteries.Linter.Misc
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -990,10 +991,11 @@ theorem lcm_dvd [IsMonomialOrder cmp]
       m = z * raw := hzm
       _ = (z * v) * (raw * polyNormUnit raw) := by grind
 
-/-- The lcm is its own canonical associate. -/
+/-- The lcm is its own canonical associate. Its hypotheses match `lcm_dvd`. -/
+@[nolint unusedArguments]
 theorem lcm_normalized [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] [LawfulGcdOps R]
+    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R]
     (f h : MvPoly n R cmp) : polyNormalize (lcm f h) = lcm f h := by
   exact polyNormalize_idem _

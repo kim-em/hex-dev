@@ -224,11 +224,11 @@ variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R] {E : Cert.Leaves.{v}}
 @[reducible] def gcd : Cert.Gcd R E n cmp → MvPoly n R cmp
   | .mk gcd _ _ _ => gcd
 
-/-- The cofactor of the left input, with `gcd * cofL = f`. -/
+/-- The proposed cofactor of the left input; replay checks `gcd * cofL = f`. -/
 @[reducible] def cofL : Cert.Gcd R E n cmp → MvPoly n R cmp
   | .mk _ cofL _ _ => cofL
 
-/-- The cofactor of the right input, with `gcd * cofR = h`. -/
+/-- The proposed cofactor of the right input; replay checks `gcd * cofR = h`. -/
 @[reducible] def cofR : Cert.Gcd R E n cmp → MvPoly n R cmp
   | .mk _ _ cofR _ => cofR
 
@@ -293,9 +293,9 @@ variable {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
   {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
 /-- The claimed gcd. -/
 @[reducible] def gcd (cert : GcdCert n R cmp) : MvPoly n R cmp := Cert.Gcd.gcd cert
-/-- The cofactor of the left input, with `gcd * cofL = f`. -/
+/-- The proposed cofactor of the left input; replay checks `gcd * cofL = f`. -/
 @[reducible] def cofL (cert : GcdCert n R cmp) : MvPoly n R cmp := Cert.Gcd.cofL cert
-/-- The cofactor of the right input, with `gcd * cofR = h`. -/
+/-- The proposed cofactor of the right input; replay checks `gcd * cofR = h`. -/
 @[reducible] def cofR (cert : GcdCert n R cmp) : MvPoly n R cmp := Cert.Gcd.cofR cert
 /-- Coprimality evidence for the two cofactors. -/
 @[reducible] def coprime (cert : GcdCert n R cmp) : CoprimeCert n R cmp :=

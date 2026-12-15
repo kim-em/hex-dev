@@ -23,10 +23,10 @@ coverage build-enforced too.
 open Batteries Batteries.Linter in
 /-- `docBlameThm`, excluding compiler-generated enum constructor-index
 theorems that cannot carry a source docstring. -/
-@[env_linter disabled] def docBlameThm' : Linter :=
+@[env_linter disabled] def mvGcdDocBlameThm : Linter :=
   { docBlameThm with
     test := fun declName => do
       if declName.components.getLast? == some `ofNat_ctorIdx then return none
       docBlameThm.test declName }
 
-#lint- docBlameThm' in HexMvGcd
+#lint- mvGcdDocBlameThm in HexMvGcd
