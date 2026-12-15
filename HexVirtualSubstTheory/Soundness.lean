@@ -10,6 +10,7 @@ public import HexVirtualSubstTheory.Correct
 public import HexVirtualSubstTheory.Gauss
 public import HexVirtualSubstTheory.Order
 public import HexVirtualSubstTheory.Restricted
+public import HexVirtualSubstTheory.Simplify
 public import HexRealFormulaTheory.Normalization
 
 @[expose] public section
@@ -165,7 +166,7 @@ theorem elim_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
   unfold Kernel.elim at h
   split at h
   · rename_i ψ' h'
-    rw [checkSize_eq h]
+    rw [checkSize_eq h, toProp_iff_holds, holds_simplify, ← toProp_iff_holds]
     exact elimCore_sound h' ρ
   · cases h
 
@@ -176,7 +177,7 @@ theorem elimForall_sound {n : Nat} {φ ψ : Formula} {budget : Budget}
   split at h
   · rename_i ψ' h'
     rw [checkSize_eq h]
-    rw [toProp_iff_holds, holds_mkNot, ← toProp_iff_holds, elimCore_sound h' ρ]
+    rw [toProp_iff_holds, holds_simplify, holds_mkNot, ← toProp_iff_holds, elimCore_sound h' ρ]
     simp [RealFormula.Kernel.Body.toProp]
   · cases h
 

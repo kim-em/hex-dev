@@ -112,7 +112,7 @@ example : ∀ x : ℝ, 2 * x = 1 → x ^ 64 > 0 := by virtual_subst
 info: Try this:
   [apply] virtual_subst
 ---
-info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 2 binder(s), 5 node(s)
+info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 2 binder(s), 3 node(s)
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, ¬ (x ^ 2 = 2 ∧ y ^ 3 = 3 ∧ x = y) := by virtual_subst?
@@ -145,18 +145,18 @@ example : ∃ x y : ℝ, x = 0 ∧ x * y ^ 3 + y ^ 2 = 1 := by virtual_subst?
 info: Try this:
   [apply] virtual_subst
 ---
-info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 3 binder(s), 7 node(s)
+info: route: reflect (prenex) + rcf; 0 parameter(s) closed, 3 binder(s), 5 node(s)
 -/
 #guard_msgs in
 example : ∃ x y z : ℝ, x = y * z ∧ x ^ 3 = 1 := by virtual_subst?
--- A large residual repeats few distinct atom polynomials: 879 nonconstant
--- atom occurrences over 28 polynomials here. The `rcf` carrier is built from the distinct ones, so the
--- kernel replays this in seconds (miniF2F `amc12a_2017_p2`, purified).
+-- Simplification after each elimination step merges repeated atoms, so the
+-- residual handed to `rcf` has 115 nodes rather than 1882, and the kernel
+-- replays it in seconds (miniF2F `amc12a_2017_p2`, purified).
 /--
 info: Try this:
   [apply] virtual_subst [h₂, hρ, hσ]
 ---
-info: route: reflect (prenex) + rcf; 4 parameter(s) closed, 4 binder(s), 1882 node(s)
+info: route: reflect (prenex) + rcf; 4 parameter(s) closed, 4 binder(s), 115 node(s)
 -/
 #guard_msgs in
 example (x y ρ σ : ℝ) (h₂ : x + y = 4 * (x * y)) (hρ : x ≠ 0 ∧ ρ * x = 1)
@@ -264,11 +264,9 @@ meta def eliminateAt (body : Expr → MetaM Expr) : MetaM MessageData :=
     discard <| mkAuxLemma [] (← inferType e.proof) e.proof (cache := false)
     return m!"{e.route}: {repr e.formula}, {repr e.quantifiers}"
 
--- `∃ x, x² = a` eliminates to `4a ≥ 0`.
+-- `∃ x, x² = a` eliminates to `4a ≥ 0 ∨ 4a ≥ 0`, which simplifies to `a ≥ 0`.
 /--
-info: nested: Hex.RealFormula.Kernel.Body.or
-  (Hex.RealFormula.Kernel.Body.atom [([1], 4)] (Hex.RealFormula.Cmp.ge))
-  (Hex.RealFormula.Kernel.Body.atom [([1], 4)] (Hex.RealFormula.Cmp.ge)), []
+info: nested: Hex.RealFormula.Kernel.Body.atom [([1], 1)] (Hex.RealFormula.Cmp.ge), []
 -/
 #guard_msgs in
 open Lean Meta Elab Term in

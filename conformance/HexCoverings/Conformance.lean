@@ -16,7 +16,7 @@ Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
 - Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
 - Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.Kron.check`, `Chain.certify`,
-  `Chain.resultant`.
+  `Chain.resultant`, `Chain.linearRes`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
@@ -26,7 +26,8 @@ Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
 - Produced chain certificates are accepted, in packed monomials and at an integer point, and
   return the Laplace `psc 0`; narrowed points reject; `Chain.resultant`
-  returns it with or without a certificate, in either argument order.
+  returns it with or without a certificate, in either argument order; with a linear input it
+  is the substitution, with no certificate.
 - Projection contains the leading coefficient, discriminant and resultant factors.
 - Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
 - Rational sample points lie strictly inside their gaps.
@@ -158,14 +159,14 @@ private def kronAt2 (pt : Chain.Kron.Point → Chain.Kron.Point) : Option KPoly 
   vars := pt.vars.map fun vb => if vb.1 = 1 then (1, vb.2 / 2) else vb }).isNone
 
 -- `Chain.resultant` is the Laplace resultant whatever certificate it is given: the inputs'
--- own (read for `(g, f)` when `deg f < deg g`, here with the sign `(-1)^(1·3)`), none, or
+-- own (read for `(g, f)` when `deg f < deg g`, here with the sign `(-1)^(3·5)`), none, or
 -- another pair's, which `check` rejects.
 private def resultantAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
   let r := Chain.laplace v w
   (Chain.certify v w).1.isSome && MvPoly.Kernel.beq (Chain.certify v w).2 r &&
     MvPoly.Kernel.beq (Chain.resultant (Chain.certify v w).1 v w) r &&
     MvPoly.Kernel.beq (Chain.resultant none v w) r &&
-    MvPoly.Kernel.beq (Chain.resultant (Chain.certify w (DensePoly.ofList [b, 1])).1 v w) r
+    MvPoly.Kernel.beq (Chain.resultant (Chain.certify w (DensePoly.ofList [b, 0, 1])).1 v w) r
 
 /-- The witness of `certify` with its first scale replaced, which `check` rejects although the
 inputs match. -/
@@ -173,21 +174,55 @@ private def corrupt (v w : DensePoly (RealFormula.Poly 1)) : Option Chain.Witnes
   (Chain.certify v w).1.map fun c => { c with cert := { c.cert with h₂ := [([0], 2)] } }
 
 -- `certify` checks small pairs at a point; the same certificate is accepted in packed monomials.
-#guard match (Chain.certify (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).1 with
+#guard match (Chain.certify (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).1 with
   | some c => c.point.isSome &&
-      (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).isSome &&
+      (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).isSome &&
       (Chain.checkFor { c with point := none } (DensePoly.ofList [-1, b, 1])
-        (DensePoly.ofList [b, -1])).isSome
+        (DensePoly.ofList [b, 0, 1])).isSome
   | none => false
-#guard match corrupt (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1]) with
-  | some c => (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1])).isNone &&
+#guard match corrupt (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1]) with
+  | some c =>
+    (Chain.checkFor c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).isNone &&
       MvPoly.Kernel.beq
-        (Chain.resultant (some c) (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1]))
-        (Chain.laplace (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, -1]))
+        (Chain.resultant (some c) (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1]))
+        (Chain.laplace (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1]))
   | none => false
-#guard resultantAgrees (DensePoly.ofList [b, -1]) (DensePoly.ofList [1, 2, b, 5])
+#guard resultantAgrees (DensePoly.ofList [b * b - 1, 0, b, 1])
+  (DensePoly.ofList [1, 2, b, 5, 0, 1])
 #guard resultantAgrees (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b * b - 1, 0, b, 1])
 #guard resultantAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [b, 0, 1])
+
+-- With a linear input the resultant is the substitution (`linearRes`), with no certificate,
+-- whatever witness is supplied: `g = x` (the constant coefficient up to sign), a nontrivial
+-- `a·x + b`, both orders (the sign `(-1)^(deg g)` when `f` is linear), and both linear.
+private def linearAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
+  let r := Chain.laplace v w
+  let other := (Chain.certify (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).1
+  (Chain.linearRes v w).isSome && (Chain.certify v w).1.isNone && other.isSome &&
+    MvPoly.Kernel.beq (Chain.certify v w).2 r &&
+    MvPoly.Kernel.beq (Chain.resultant none v w) r &&
+    MvPoly.Kernel.beq (Chain.resultant other v w) r
+
+#guard linearAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [0, 1])
+#guard linearAgrees (DensePoly.ofList [0, 1]) (DensePoly.ofList [b * b - 1, 0, b, 1])
+#guard linearAgrees (DensePoly.ofList [1, 2, b, 5]) (DensePoly.ofList [b + 2, b * b - 3])
+#guard linearAgrees (DensePoly.ofList [b + 2, b * b - 3]) (DensePoly.ofList [1, 2, b, 5])
+#guard linearAgrees (DensePoly.ofList [b + 2, b * b - 3]) (DensePoly.ofList [b, 0, 1])
+#guard linearAgrees (DensePoly.ofList [b, -1]) (DensePoly.ofList [2, b + 1])
+#guard linearAgrees (DensePoly.ofList [-(b * b), 0, 1]) (DensePoly.ofList [-b, 1])
+#guard (Chain.resultant none (DensePoly.ofList [-(b * b), 0, 1]) (DensePoly.ofList [-b, 1])).isEmpty
+-- The kernel reduces the substitution: `Res(x³ + 2, 2b·x + 1) = 1 - 16b³`, on coefficient lists
+-- and from the dense inputs.
+example : (Chain.subst 1 [([1], 2)] [([0], 1)] [[([0], 2)], [], [], [([0], 1)]]).1 =
+    [([3], -16), ([0], 1)] := by decide +kernel
+example : Chain.resultant none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]) =
+    [([3], -16), ([0], 1)] := by decide +kernel
+#guard MvPoly.Kernel.beq
+  (Chain.laplace (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]))
+    [([3], -16), ([0], 1)]
+-- A constant input is left to the Laplace determinant.
+#guard (Chain.linearRes (DensePoly.ofList [b]) (DensePoly.ofList [0, 1])).isNone
+#guard (Chain.linearRes (DensePoly.ofList [0, 1]) (DensePoly.ofList [b])).isNone
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard

@@ -66,6 +66,25 @@ private def splitLeading : Decomp 1 Mono.lex :=
           MvHensel.lcIn 0 Mono.lex target
   | .error _ => false
 
+/- One irreducible image factor is decisive once the degree is preserved and
+   the image is squarefree. Here the leading coefficient `y z` evaluates to the
+   units `1` and `-1`, so no distribution of it could succeed. -/
+#guard
+  let x3 : MvPoly 3 Int Mono.lex := X 0
+  let y3 : MvPoly 3 Int Mono.lex := X 1
+  let z3 : MvPoly 3 Int Mono.lex := X 2
+  let target := y3 * z3 * x3 + y3 + z3 + 1
+  let leading : Decomp 2 Mono.lex :=
+    { content := 1, factors := [⟨X 0, 1⟩, ⟨X 1, 1⟩] }
+  let point : Fin 2 → Int := fun i => if i.val = 0 then 1 else -1
+  match probe Config.default 0 Mono.lex point target leading (Rand.ofSeed 0) with
+  | .ok (accepted, _) =>
+      accepted.images.length = 1 &&
+        MvHensel.uniProduct accepted.images ==
+          MvHensel.imageAt 0 Mono.lex point target &&
+        MvHensel.mvProduct accepted.leading == MvHensel.lcIn 0 Mono.lex target
+  | .error _ => false
+
 /- Shell zero is the origin and the one-dimensional radius-one shell has
    exactly the two endpoints. -/
 #guard (shellPoints 1 0).length = 1

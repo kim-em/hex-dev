@@ -8,6 +8,7 @@ module
 
 public import HexVirtualSubst.Basic
 public import HexVirtualSubst.Substitution
+public import HexVirtualSubst.Simplify
 public import HexVirtualSubst.Gauss
 public import HexVirtualSubst.Order
 public import HexVirtualSubst.Elim

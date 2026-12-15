@@ -192,34 +192,52 @@ coefficient-size family has no FLINT arm: python-flint 0.9.0's
 `fmpz_mpoly.factor` raises `OverflowError` while sorting its result when a
 factor has a coefficient beyond a C `long`. -/
 
-def runFlintDense2r2e2 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense2r2e2.get)
-def runFlintDense2r2e4 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense2r2e4.get)
-def runFlintDense2r2e6 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense2r2e6.get)
-def runFlintDense2r3e4 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense2r3e4.get)
-def runFlintDense3r2e2 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense3r2e2.get)
-def runFlintDense3r2e3 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense3r2e3.get)
-def runFlintDense3r2e4 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense3r2e4.get)
-def runFlintDense4r2e2 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense4r2e2.get)
-def runFlintDense4r2e3 (_ : Unit) : IO Answer := do Flint.flintFactor (← dense4r2e3.get)
+def runFlintDense2r2e2 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense2r2e2" (← dense2r2e2.get)
+def runFlintDense2r2e4 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense2r2e4" (← dense2r2e4.get)
+def runFlintDense2r2e6 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense2r2e6" (← dense2r2e6.get)
+def runFlintDense2r3e4 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense2r3e4" (← dense2r3e4.get)
+def runFlintDense3r2e2 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense3r2e2" (← dense3r2e2.get)
+def runFlintDense3r2e3 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense3r2e3" (← dense3r2e3.get)
+def runFlintDense3r2e4 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense3r2e4" (← dense3r2e4.get)
+def runFlintDense4r2e2 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense4r2e2" (← dense4r2e2.get)
+def runFlintDense4r2e3 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "dense4r2e3" (← dense4r2e3.get)
 
 /- The repeated-factor rungs carry the same FLINT target as the dense-EEZ
 ones. -/
-def runFlintRepeated2e2m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated2e2m21.get)
-def runFlintRepeated2e4m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated2e4m21.get)
-def runFlintRepeated3e2m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e2m21.get)
-def runFlintRepeated3e2m3 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e2m3.get)
-def runFlintRepeated3e1m123 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e1m123.get)
-def runFlintRepeated3e3m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated3e3m21.get)
-def runFlintRepeated4e1m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated4e1m21.get)
-def runFlintRepeated4e1m123 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated4e1m123.get)
-def runFlintRepeated4e2m21 (_ : Unit) : IO Answer := do Flint.flintFactor (← repeated4e2m21.get)
+def runFlintRepeated2e2m21 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated2e2m21" (← repeated2e2m21.get)
+def runFlintRepeated2e4m21 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated2e4m21" (← repeated2e4m21.get)
+def runFlintRepeated3e2m21 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated3e2m21" (← repeated3e2m21.get)
+def runFlintRepeated3e2m3 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated3e2m3" (← repeated3e2m3.get)
+def runFlintRepeated3e1m123 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated3e1m123" (← repeated3e1m123.get)
+def runFlintRepeated3e3m21 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated3e3m21" (← repeated3e3m21.get)
+def runFlintRepeated4e1m21 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated4e1m21" (← repeated4e1m21.get)
+def runFlintRepeated4e1m123 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated4e1m123" (← repeated4e1m123.get)
+def runFlintRepeated4e2m21 (_ : Unit) : IO Answer := do
+  Flint.flintFactor "repeated4e2m21" (← repeated4e2m21.get)
 
-def runFlintLeading3 (_ : Unit) : IO Answer := do Flint.flintFactor (← leading3.get)
-def runFlintCount8 (_ : Unit) : IO Answer := do Flint.flintFactor (← count8.get)
-def runFlintRecomb3 (_ : Unit) : IO Answer := do Flint.flintFactor (← recomb3.get)
-def runFlintPoints (_ : Unit) : IO Answer := do Flint.flintFactor (← points.get)
-def runFlintChoice (_ : Unit) : IO Answer := do Flint.flintFactor (← choice.get)
-def runFlintSparse8 (_ : Unit) : IO Answer := do Flint.flintFactor (← sparse8.get)
+def runFlintLeading3 (_ : Unit) : IO Answer := do Flint.flintFactor "leading3" (← leading3.get)
+def runFlintCount8 (_ : Unit) : IO Answer := do Flint.flintFactor "count8" (← count8.get)
+def runFlintRecomb3 (_ : Unit) : IO Answer := do Flint.flintFactor "recomb3" (← recomb3.get)
+def runFlintPoints (_ : Unit) : IO Answer := do Flint.flintFactor "points" (← points.get)
+def runFlintChoice (_ : Unit) : IO Answer := do Flint.flintFactor "choice" (← choice.get)
+def runFlintSparse8 (_ : Unit) : IO Answer := do Flint.flintFactor "sparse8" (← sparse8.get)
 
 /-! # Dense-EEZ phase attribution
 

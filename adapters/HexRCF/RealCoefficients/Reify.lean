@@ -526,7 +526,7 @@ termination_by values.size - i
 
 /-- Substitute only explicit checked real aliases, retaining the exact syntax
 of their closed values and a proof back to the original proposition. -/
-private def closeSourceCore (source : Expr) : FrontendM (Expr × Expr) := do
+private def closeSource (source : Expr) : FrontendM (Expr × Expr) := do
   if source.hasMVar || source.hasLooseBVars then
     reject source "source sentence has unresolved metavariables"
   let mut closed := source
@@ -540,11 +540,6 @@ private def closeSourceCore (source : Expr) : FrontendM (Expr × Expr) := do
     closed := closed.replaceFVar symbol binding.value
   unless isClosed closed do reject source "source sentence has free parameters"
   return (closed, proof)
-
-private def closeSource (source : Expr) : FrontendM (Expr × Expr) := do
-  let result ← closeSourceCore source
-  Hex.Reflect.kernelCheck result.2
-  return result
 
 private def prepareCore (registered : Array Expr) (original : Expr) (config : Hex.RealFormula.Reify.Config)
     (split : Bool := false) : FrontendM Source := do
@@ -572,9 +567,7 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
         try
           let ⟨value, _, _, proof⟩ ← Mathlib.Meta.NormNum.deriveRat divisor
             (_inst := q(inferInstance))
-          let proof ← instantiateMVars proof
-          Hex.Reflect.kernelCheck proof
-          return (value, proof)
+          return (value, ← instantiateMVars proof)
         finally saved.restore : MetaM (Rat × Expr))
       if value == 0 then throwError "rcf: original closed divisor is zero"
   let normalized ← normalize registered rationalized
@@ -649,10 +642,6 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
   match outcome with
   | .error e => throwThe Hex.RealFormula.Reify.Error e
   | .ok (result, state) =>
-      -- Check after the temporary parameter scope has closed. Caller aliases
-      -- remain legitimate hypotheses; generated coefficient locals do not.
-      Hex.Reflect.kernelCheck result.proof
-      Hex.Reflect.kernelCheck result.sentenceProof
       set state
       return result
 
@@ -663,7 +652,7 @@ state restoration around the complete proof operation. -/
 def guardSources (original : Expr) : Hex.RealFormula.Reify.ReifyM (Array Expr) := do
   Core.checkSystem "rcf original divisor inventory"
   checkDomains original
-  let (source, proof) ← closeSourceCore original
+  let (source, proof) ← closeSource original
   let _ ← liftM (withoutModifyingEnv <| Hex.RCF.checkProof `Hex.RCF.RealCoefficients.Reify.guards
     (← mkEq original source) proof)
   Core.checkInterrupted

@@ -557,7 +557,11 @@ quoting a conversion's term list, is bounded by `terms` and `atoms`. Kernel
 checking is also bounded: `addDecl` receives the cancellation token, and the
 kernel reports `(kernel) deterministic timeout` once it exceeds
 `maxHeartbeats`. `Lean.Meta.checkWithKernel` passes neither limit to the
-kernel, so consumers check generated proofs through `Hex.Reflect.kernelCheck`,
+kernel. Generated proofs are not checked separately at tactic time: each is
+part of the final proof, or of an auxiliary theorem it references, and is
+checked once when that declaration is added. A separate check would check the
+same term twice, and no caller relies on it failing early. Test and
+conformance code that checks a term on its own uses `Hex.Reflect.kernelCheck`,
 which goes through `addDecl`.
 Measured with `decide +kernel` on a long `Nat` fold, pinned to one CPU, the
 kernel stops after 1.0 s, 3.3 s and 14.1 s at `maxHeartbeats` 1000, 4000 and
@@ -567,7 +571,13 @@ Heartbeats count allocations, not live memory, so a kernel reduction that
 retains large terms can reach memory pressure before the heartbeat limit (the
 same fold at the default 200000 held about 14 GB without timing out within
 900 s); a proof-node count would not bound that either, since it measures the
-proof term rather than the kernel's reduction state.
+proof term rather than the kernel's reduction state. On that fold the peak
+resident memory also grew linearly, to 6.5 GB at 50000 and 12.4 GB at 100000
+(about 125 MB per 1000 heartbeats), so the default limit would need about
+25 GB; under memory pressure the allocation rate, and with it the heartbeat
+count, slows, and the limit is not reached in useful time. Heartbeats bound
+the kernel's allocation, not its resident memory, which only a process memory
+limit bounds.
 
 There is no budget on the size of the source expression. Every walk of a
 source expression caches by pointer (or by structural hash where a step
