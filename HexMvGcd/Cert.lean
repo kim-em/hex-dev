@@ -1234,7 +1234,7 @@ theorem coprime_of_primitive_image {n : Nat} {R : Type u}
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
-    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
+    [IsMonomialOrder cmp']
     (P : ZMod64.Prime)
     (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1))

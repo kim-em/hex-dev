@@ -485,6 +485,8 @@ theorem intGcdCof_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
             quotient_of_eq_mul hh hhg]
         · rw [intQuotient_eq, intQuotient_eq]
 
+/-- `intGcdCofCommon` returns the canonical gcd together with the exact quotients of both
+inputs by it. -/
 theorem intGcdCofCommon_eq [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
     intGcdCofCommon f h = (gcd f h, quotient f (gcd f h), quotient h (gcd f h)) := by
   unfold intGcdCofCommon
@@ -515,6 +517,8 @@ def sqfGcdCof {m : Nat} {cmp : Mono (m + 1) → Mono (m + 1) → Ordering}
   | some false => intGcdCofCommon f h
   | none => intGcdCof f h
 
+/-- When the content of `f` in variable `i` is `1`, `sqfGcdCof` returns the canonical gcd
+together with the exact quotients of both inputs by it. -/
 theorem sqfGcdCof_eq {m : Nat} {cmp : Mono (m + 1) → Mono (m + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (m + 1)) (f h : MvPoly (m + 1) Int cmp)
     (hcontent : contentIn i Mono.lex f = 1) :

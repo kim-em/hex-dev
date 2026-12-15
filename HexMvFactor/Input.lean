@@ -62,6 +62,8 @@ steps, the exponent that base two would need. -/
 def startingExponent (p estimate : Nat) : Nat :=
   go ((2 * estimate).log2 + 1) 1 p
 where
+  /-- `go fuel k power` with `power = p ^ k` returns `k` once `power` exceeds
+  twice the estimate, and otherwise tries `k + 1`, for at most `fuel` steps. -/
   go : Nat → Nat → Nat → Nat
     | 0, k, _ => k
     | fuel + 1, k, power => if 2 * estimate < power then k else go fuel (k + 1) (power * p)
