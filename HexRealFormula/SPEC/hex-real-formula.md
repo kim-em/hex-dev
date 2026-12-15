@@ -187,8 +187,9 @@ clearing. Prove both formula and sentence interpretation equivalences.
 
 The reverse translation (`toPoly`, `toCmp`, `toFormula`, `univariate?`,
 `residue?` and their equivalences) lives in `HexVirtualSubstTheory.Residue`
-(namespace `Hex.VirtualSubst.RCF`), its only proof consumer being the
-`virtual_subst` hand-off; `HexRealCoefficients.RealFormula` keeps the forward translations and builds
+(namespace `Hex.VirtualSubst.RCF`), used by the `virtual_subst` hand-off
+and by the coefficient sign evaluation of `HexRealCoefficients`;
+`HexRealCoefficients.RealFormula` keeps the forward translations and builds
 `toSentence?`, `decide?` and `check_sound` on it. The reverse translation is
 partial: it accepts a single remaining quantified
 coordinate with **no free symbolic parameters** (unused coordinates may be

@@ -65,8 +65,10 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
   - univariate (`hex-rcf`): one quantified real variable and no parameters;
   - `psatz` proves a universal polynomial goal by a Positivstellensatz
     certificate: the negated goal and the hypotheses are refuted by a
-    nonnegative combination of their products and of squares, found by
-    linear programming and checked by the kernel as one polynomial identity;
+    nonnegative combination of their products and squares, plus polynomial
+    multiples of the equalities, that is a negative constant (or zero, when
+    one of the products is strictly positive), found by linear programming
+    and checked by the kernel;
   - `virtual_subst` decides real formulas of low degree in their quantified
     variables, with any quantifier structure (Weispfenning's virtual
     substitution);
