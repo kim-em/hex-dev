@@ -347,6 +347,50 @@ private def squareCerts : Cert.ResCerts := Cert.resCerts 2 [squareCoeffs]
     { squareCerts with prim := squareCerts.prim.map (·.reverse) } ==
   Cert.mcProjection 2 [squareCoeffs]
 
+-- The checker reads coefficient lists off kernel lists, not dense views: `split`, `bucket`,
+-- `splitIn` (read in `x_j`) and `deriv` agree with the dense views' coefficients, including the
+-- empty member and empty interior coefficients.
+private def splitAgrees (k : Nat) (f : Coverings.KPoly) : Bool :=
+  Coverings.Chain.eqLists (Cert.split k f) (Coverings.Chain.coeffLists (Cert.viewK k f)) &&
+  (List.range (Cert.degIn k f + 2)).all fun d =>
+    MvPoly.Kernel.beq (Cert.bucket k d f) (MvPoly.Kernel.toList ((Cert.viewK k f).coeff d))
+#guard Cert.split 2 [] == []
+#guard splitAgrees 2 []
+#guard splitAgrees 2 coprimeCoeffs
+#guard splitAgrees 2 squareCoeffs
+-- `x₀ x₂³ + x₁ x₂`: constant and quadratic coefficients zero.
+private def gapCoeffs : Coverings.KPoly := [([1, 0, 3], 1), ([0, 1, 1], 1)]
+#guard splitAgrees 2 gapCoeffs
+#guard Cert.split 2 gapCoeffs == [[], [([0, 1], 1)], [], [([1, 0], 1)]]
+-- Read in `x₀`, `x₀ x₁ + x₀ x₂` (`[1, 1, 0]`, `[1, 0, 1]`) truncates to `[0, 1]`, `[1, 0]`: the
+-- swapped bucket is out of order until it is sorted.
+private def swapCoeff : Coverings.KPoly := [([1, 1, 0], 1), ([1, 0, 1], 1)]
+#guard !(Cert.buckets 2 (Cert.swapK 0 2 swapCoeff)).all (MvPoly.Kernel.isCanonical 2)
+#guard (List.range 3).all fun j => Coverings.Chain.eqLists (Cert.splitIn 3 j swapCoeff)
+  (Coverings.Chain.coeffLists (Cert.viewK 2 (Cert.swapK j 2 swapCoeff)))
+#guard (List.range 2).all fun j => (Cert.split 2 squareCoeffs).all fun c =>
+  Coverings.Chain.eqLists (Cert.splitIn 2 j c)
+    (Coverings.Chain.coeffLists (Cert.viewK 1 (Cert.swapK j 1 c)))
+#guard [coprimeCoeffs, squareCoeffs, gapCoeffs].all fun f =>
+  Coverings.Chain.eqLists (Cert.deriv (Cert.split 2 f))
+    (Coverings.Chain.coeffLists (Cert.viewK 2 f).derivative)
+-- A noncanonical member is read through its dense view.
+#guard Cert.mcProjection 2 [coprimeCoeffs.reverse] == Cert.mcProjection 2 [coprimeCoeffs]
+#guard Cert.members 2 [coprimeCoeffs.reverse] == Cert.members 2 [coprimeCoeffs]
+#guard Cert.members 2 [coprimeCoeffs.reverse, squareCoeffs] ==
+  Cert.members 2 [coprimeCoeffs, squareCoeffs]
+-- `1 + x₀ − x₀`: the raw bucket keeps the cancelling terms, which would change the cleared value
+-- of the fibre witness at a nonintegral sample; the sorted bucket is the dense view's `1`.
+private def cancelCoeffs : Coverings.KPoly := [([0, 0], 1), ([1, 0], 1), ([1, 0], -1)]
+#guard MvPoly.Kernel.normalize (Cert.bucket 1 0 cancelCoeffs) == [([0], 1)]
+#guard MvPoly.Kernel.beq (MvPoly.Kernel.normalize (Cert.bucket 1 0 cancelCoeffs))
+  (MvPoly.Kernel.toList ((Cert.viewK 1 cancelCoeffs).coeff 0))
+-- Lazard's projection keeps the lowest and highest nonzero coefficients, `x₁` and `x₀`, of
+-- `gapCoeffs`, and no empty coefficient.
+#guard match Cert.lzProjection 2 [gapCoeffs] with
+  | some qs => qs.contains [([0, 1], 1)] && qs.contains [([1, 0], 1)] && !qs.contains []
+  | none => false
+
 /-- The certificate of a Lazard run, exported under the certificate options. -/
 private def lzCert {n : Nat} (φ : Prenex n) : Option (QF n × Cert.Statement × Cert.QECert) := do
   let v := φ.toView

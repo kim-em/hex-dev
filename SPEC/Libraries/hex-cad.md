@@ -197,6 +197,9 @@ the main variable (`Chain.linearRes`, SPEC `hex-coverings`), which needs no
 certificate; otherwise from a subresultant-chain certificate
 (`Hex.Coverings.Chain.Cert`) when the cover supplies one and `check` accepts
 it, and otherwise by the Laplace determinant. The
+inputs are coefficient lists read off canonical members' kernel lists
+(`split`, `splitIn`, `deriv`; SPEC `hex-coverings`), and a noncanonical
+member's are those of its dense view. The
 certificate comes with the inputs' coefficient lists (`Chain.Witness`), which
 the kernel compares with the computed coefficients once: it evaluates lazily,
 so checking against the computed coefficients directly would recompute them
@@ -375,9 +378,10 @@ argument is unchanged.
   that it is primitive, one base variable `x_j` at a time (`primIn`): some
   nonzero coefficient is free of `x_j`, or two coefficients have a nonzero
   resultant in `x_j`, so no common divisor of the coefficients has positive
-  degree in any base variable. The checks read the denoted polynomial in
-  the main variable (`views`), so a noncanonical term list cannot fake a
-  degree or a coefficient (`mcProjection`). Primitivity over `ℝ[base]`
+  degree in any base variable. The checks read the coefficient lists of
+  the denoted polynomial in the main variable (`members`), so a
+  noncanonical term list cannot fake a degree or a coefficient
+  (`mcProjection`). Primitivity over `ℝ[base]`
   makes a nonzero discriminant give squarefree and a nonzero resultant give
   relatively prime: over the fraction field the polynomials are coprime,
   and constant divisors of a primitive polynomial are units

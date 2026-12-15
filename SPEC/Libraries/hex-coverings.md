@@ -600,10 +600,10 @@ linear).
 Kernel replay by `addDecl` on the level-6 family of the kissing-number instance (main
 variable `x₇`, seven base variables), where every resultant pairs a member with `x₇`
 itself, and on pairs with a general linear member; one pinned CPU of the shared host,
-AB then BA. End to end is `Chain.resultant` on the dense views the projection computes
-(the substitution, the previous chain certificate checked by `checkFor`, and Laplace);
-on literal lists is the substitution against `Witness.run` of the same certificate, with
-the views alone for comparison.
+AB then BA. End to end is `Chain.resultant` on the dense views the projection computed
+before it read coefficient lists off kernel lists (below): the substitution, the previous
+chain certificate checked by `checkFor`, and Laplace. On literal lists is the substitution
+against `Witness.run` of the same certificate, with the views alone for comparison.
 
 | pair | resultant terms | end to end: substitution | certificate | Laplace | literal lists: substitution | certificate | views |
 |---|---|---|---|---|---|---|---|
@@ -619,8 +619,36 @@ the views alone for comparison.
 | the same linear × 209 terms | 1638 | 20.7, 20.0 s | 31.5, 28.1 s | | 5.1, 5.4 s | 21.0, 21.3 s | 7.9 s |
 
 The substitution itself is 2 to 24 times faster than the certificate check, but computing
-the dense views of the members dominates both paths; Laplace was run on the two smallest
+the dense views of the members dominated both paths; Laplace was run on the two smallest
 pairs only.
+
+The McCallum and Lazard checks therefore read a canonical member's coefficient lists in its
+main variable off its kernel list in two passes over the terms (`Cert.split`), a coefficient's
+lists in another variable through a coordinate swap and a sort of each coefficient
+(`Cert.splitIn`), and the derivative's from the member's (`Cert.deriv`). `Chain.resultant`,
+`checkFor` and `linearRes` take coefficient lists, and the Laplace fallback alone builds a
+dense polynomial from them (`Chain.Fp`). A noncanonical member's lists are those of its dense
+view. The lists are the dense views' coefficient lists (`HexCADTheory.split_eq`,
+`splitIn_eq`, `deriv_eq`), so the soundness statements are unchanged. Kernel replay by
+`addDecl`, the dense-view checker against the list checker, same host and protocol, AB then
+BA; the projection row checks the whole of `mcProjection` with the exporter's certificates.
+
+| check | dense views | kernel lists |
+|---|---|---|
+| Res(185 terms, degree 4; `x₇`) | 5.87, 5.68 s | 0.11, 0.10 s |
+| Res(419 terms; `x₇`) | 15.5, 15.3 s | 0.25, 0.25 s |
+| Res(998 terms; `x₇`) | 41.9, 43.2 s | 0.72, 1.29 s |
+| Res(185 terms; `x₆² + x₇² - 1`), certificate | 11.2, 11.0 s | 6.6, 6.2 s |
+| Res(6-term quadric; `x₆² + x₇² - 1`), certificate | 0.11, 0.15 s | 0.04, 0.03 s |
+| `mcProjection` of `x₆² + x₇² - 1` and the 6-term quadric | 0.45, 0.41 s | 0.10, 0.10 s |
+
+On the whole kernel check of a McCallum certificate (`checkQE`, the `HexCADTheory.Replay`
+corpus cases) the comparison is inconclusive on the shared host. Over two new, old, old, new
+rounds, `circleParabola` took 56.2, 12.5, 13.0, 18.1 s with lists against 24.0, 17.4, 13.1,
+14.5 s with views, `kahanCentre` 262, 105, 106, 145 s against 196, 153, 119, 133 s, and the
+smaller cases agree within 0.3 s outside the first new run, which coincided with the host's
+peak load. The projections are a small part of the check: all of `circleParabola`'s together
+take 0.05 s with lists against 0.10 s with views.
 
 McCallum's and Lazard's projections of a family (`mcProjection`,
 `lzProjection`, with the primitivity check `primIn` and the chain certificates

@@ -34,7 +34,8 @@ variable {k : ℕ} {fam qs : List KPoly} {S : Set (Fin k → ℝ)} {path : Cert.
 /-- **A fibre at a sample.** Below the root, a checked McCallum cover gives every member a
 coefficient that is nonzero at the parent sample, a point of the base; over `ℝ⁰` a member of
 positive degree is its own nonzero fibre. -/
-theorem McSpec.exists_fibre_ne_zero (hs : McSpec k fam qs) (hlen : path.length = k)
+theorem McSpec.exists_fibre_ne_zero (hs : McSpec k fam qs)
+    (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) (hlen : path.length = k)
     {parent : Option LiteralSample} {fs : List Hex.CAD.Cert.Fibre} {famL : List KPoly}
     (hP : ParentOK path k parent)
     (h : Hex.CAD.Cert.fibreFamily .mcCallum parent k fam fs = some famL)
@@ -65,17 +66,21 @@ theorem McSpec.exists_fibre_ne_zero (hs : McSpec k fam qs) (hlen : path.length =
     simp only [Hex.CAD.Cert.nonzeroAt, Bool.and_eq_true, bne_iff_ne] at hw
     obtain ⟨hsign, hw0⟩ := hw
     obtain ⟨hPlen, hcs, I, θ, hI, hθ, hin⟩ := hP
-    set q := MvPoly.Kernel.toList ((view k f).coeff e.deg)
+    set q := MvPoly.Kernel.normalize (Hex.CAD.Cert.bucket k e.deg f)
+    have hb : ∀ t ∈ Hex.CAD.Cert.bucket k e.deg f, t.1.length = k :=
+      length_bucket fun u hu ↦ by simp [hfam f hf u hu]
     have hq : ∀ t ∈ q, t.1.length = P.coords.length := fun t ht ↦
-      ((MvPoly.Kernel.toList_canonical _).1 t ht).trans hPlen.symm
+      ((MvPoly.Kernel.normalize_canonical hb).1 t ht).trans hPlen.symm
     have hsgn := LiteralSample.checkSign_sound hI hθ hcs hq hsign
     set y := samplePoint P.coords θ
     have hy : y.length = k := by simp [y, samplePoint, hPlen]
     refine ⟨bx k y, bx_mem hlen hy.ge hin, fun h0 ↦ hw0 ?_⟩
+    have hql : ∀ t ∈ q, t.1.length ≤ k := fun t ht ↦ (hq t ht).trans_le hPlen.le
     have hc := congrArg (·.coeff e.deg) h0
-    simp only [coeff_map, coeff_zero, coeff_rmember, ← kpoly_toList,
-      eval_kpoly (fun t ht ↦ ((MvPoly.Kernel.toList_canonical _).1 t ht).le),
-      ofFn_bx hy.ge, List.take_of_length_le hy.le] at hc
+    simp only [coeff_map, coeff_zero, coeff_rmember, ← kpoly_bucket (hfam f hf)] at hc
+    rw [← kpoly_normalize hb, show MvPoly.Kernel.normalize (Hex.CAD.Cert.bucket k e.deg f) = q
+      from rfl, eval_kpoly hql, ofFn_bx hy.ge,
+      List.take_of_length_le hy.le] at hc
     rw [hsgn]
     simp [sgn, q, hc]
 
@@ -96,7 +101,7 @@ theorem levelSound_mcCallum : LevelSound .mcCallum McGood where
         exact orderConst_of_check hpr hgood.arity (hs.arity q hq) hgood.order
       obtain ⟨parent, fs, famL, hP, hff⟩ := hfib
       obtain ⟨D, hD⟩ := hgood.exists_delineation hfam hs hord
-        (hs.exists_fibre_ne_zero hgood.length hP hff hne)
+        (hs.exists_fibre_ne_zero hfam hgood.length hP hff hne)
       refine ⟨⟨D⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
       obtain ⟨E, hE, heq⟩ := exists_stackCell_pathSet_append hgood.length hbounds D hvalid
       obtain ⟨⟨e, he⟩, hEord⟩ := hD E hE

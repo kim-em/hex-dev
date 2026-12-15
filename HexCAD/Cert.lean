@@ -220,9 +220,10 @@ def lazardSteps (f : KPoly) (exps : List Nat) : KPoly × List KPoly :=
     (f, [])
 
 open Hex.Coverings in
-/-- The coefficient `e.deg` of `g`'s dense view is nonzero at the sample `P`. -/
+/-- The coefficient of `x_k ^ e.deg` of `g` (`bucket`, read off the kernel list and sorted, so a
+noncanonical `g` gives the same list as its dense view) is nonzero at the sample `P`. -/
 def nonzeroAt (P : LiteralSample) (k : Nat) (g : KPoly) (e : Fibre) : Bool :=
-  P.checkSign (MvPoly.Kernel.toList ((viewK k g).coeff e.deg)) e.nonzero && e.nonzero.sign != 0
+  P.checkSign (MvPoly.Kernel.normalize (bucket k e.deg g)) e.nonzero && e.nonzero.sign != 0
 
 open Hex.Coverings in
 /-- The polynomial of the member `f` of a Lazard cover in `k + 1` variables whose specialization
@@ -419,9 +420,8 @@ def fibreOf (P : LiteralSample) (k : Nat) (f : KPoly) (exps : List Nat) :
   let zeros ← obls.mapM fun q => do
     let w ← signWitness P q
     if w.sign == 0 then some w else none
-  let v := viewK k g
-  let (deg, nonzero) ← (List.range (v.natDegree + 1)).findSome? fun d => do
-    let w ← signWitness P (MvPoly.Kernel.toList (v.coeff d))
+  let (deg, nonzero) ← (List.range (degIn k g + 1)).findSome? fun d => do
+    let w ← signWitness P (MvPoly.Kernel.normalize (bucket k d g))
     if w.sign != 0 then some (d, w) else none
   return ({ exps, zeros, deg, nonzero }, g)
 
