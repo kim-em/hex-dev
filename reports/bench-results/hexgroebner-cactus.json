@@ -796,6 +796,19 @@
       "order": 5671,
       "capsule": "raw/f4-cactus-df71f4728-ea158e54362d.tar.xz",
       "capsule_sha256": "0896a2c1cf085ff3d39b6f65bbe6b058f8096c9d2549c5905ed0583c512e155c"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "dc5db1183e3e7a0bbb2e9d405b0c05cb3c4cd0f9",
+      "commit": "5121a3b4de91d28e96dba2825381a3c8808223ce",
+      "pr": 11425,
+      "pr_commit": "5121a3b4de91d28e96dba2825381a3c8808223ce",
+      "subject": "perf(groebner): gated unit saturation of the input generators [skip ci] (#11425)",
+      "date": "2026-12-16",
+      "order": 5673,
+      "previous_order": 5672,
+      "capsule": "raw/f4-cactus-5121a3b4d-13db66ee99f8.tar.xz",
+      "capsule_sha256": "64c2dfa7534b168d55b3ab38b6178c9d4993d39191c23e6ad87f0adbfcd0ec8e"
     }
   ],
   "comparators": {
