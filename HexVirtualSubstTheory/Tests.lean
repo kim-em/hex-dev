@@ -306,8 +306,9 @@ Hint: Additional diagnostic information may be available using the `set_option d
 -/
 #guard_msgs in
 set_option maxHeartbeats 10000 in
-example : ∀ a b c : ℝ, ∃ x y z : ℝ,
-    x + y > a ∧ y + z > b ∧ z + x > c ∧ x < y + 1 ∧ y < z + 1 ∧ z < x + 1 := by
+example : ∀ a b c d : ℝ, ∃ x y z w : ℝ,
+    x + y > a ∧ y + z > b ∧ z + w > c ∧ w + x > d ∧
+      x < y + 1 ∧ y < z + 1 ∧ z < w + 1 ∧ w < x + 1 := by
   virtual_subst
 
 end Hex.VirtualSubst.Tests

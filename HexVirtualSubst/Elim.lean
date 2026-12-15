@@ -471,11 +471,11 @@ def elimQuantM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n
   match q with
   | .existsReal =>
     match ← elimCoreM tick n φ budget with
-    | .success ψ => pure (Kernel.checkSize budget ψ)
+    | .success ψ => pure (Kernel.checkSize budget (Formula.simplify ψ))
     | .declined r => pure (.declined r)
   | .forallReal =>
     match ← elimCoreM tick n (.not φ) budget true with
-    | .success ψ => pure (Kernel.checkSize budget (mkNot ψ))
+    | .success ψ => pure (Kernel.checkSize budget (Formula.simplify (mkNot ψ)))
     | .declined r => pure (.declined r)
 
 theorem elimQuantM_id (q : Quantifier) (n : Nat) (φ : Formula) (budget : Budget) :
