@@ -159,7 +159,7 @@ def resumeWith (limits : Limits) (initial : State) (slices := 1000000)
       let workspace := state.workspace
       state := { state with workspace := { table := { arity := state.context.variables } } }
       let (result,workspace) :=
-        (prepare state.context limits state.checkpoint state.random state.config state.minimumTargets).run workspace
+        (prepare state.context limits state.generators state.checkpoint state.random state.config state.minimumTargets).run workspace
       state := { state with workspace }
       match result with
       | .error error => return failure state error

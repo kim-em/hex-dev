@@ -1288,7 +1288,24 @@ These are matrix-size counters, separate from process peak RSS and cumulative
 matrix work.
 
 
-F4 batches group multiplied basis rows by their actual critical-pair LCM.
+`Limits.certifiedExit` (default `true`) enables the certified early exit of
+plain F4. A `.pairs` step whose basis has grown since the last attempt first
+runs `Exit.attempt`. When the leading monomials leave a finite staircase `B`
+of `N ≤ 2048` monomials and at least `8 N` pairs are pending, an untrusted
+search (`HexGroebner.ExitSearch`) reduces the border monomials of `B` by the
+current basis, applies Berlekamp–Massey to a random projection of the Krylov
+sequence of the multiplication by the last variable, and proposes a modulus
+`χ ∈ 𝔽_p[t]` of degree `N`, a point `q` and a linear form `ℓ` with `f(q) ≡ 0`
+modulo `χ` for every input generator and `ℓ(q) ≡ t`. `Exit.check` tests the
+staircase cover and the congruences. An accepted witness gives a surjection
+`R/I → 𝔽_p[t]/(χ)`, so `dim R/I ≥ N`, while the staircase gives `dim R/I ≤ N`:
+the basis is a Gröbner basis, the pending pairs are dropped and final
+interreduction follows (`HexGroebnerTheory.Refines.Exit.groebner_of_check`).
+The argument holds for every `χ`; a failed search continues with the round.
+The output is the same either way; only the statistics differ. The search and
+the check are charged as work, and their verdict depends only on the arena,
+the support scratch and the flags. Signature-based F4 does not attempt the
+exit; on the default route it applies after a handover to plain F4.
 Each group uses its sparsest participating face as a known reducer and retains
 every other face once as a target. Symbolic closure preserves those pivots;
 certificate production records fresh basis multiples before matrix operations.
@@ -1578,6 +1595,7 @@ states; the library APIs retain that facility.
 `--help` lists options; options precede the input filename.
 `--scheduling degree` is the default; `--scheduling sugar` selects sugar batches of plain F4, which under the default route applies only after a handover (or on a context signature-based F4 does not support).
 `--route auto` (signature-based F4 with handover) is the default; `--route f4` selects plain F4 and `--route signature` signature-based F4 without handover. The statistics JSON reports `signature.handover` and `signature.handoverRound`.
+`--certified-exit false` disables the certified early exit of plain F4.
 `--basis` and `--variables` adjust their corresponding bounds.
 `--batch-size 0` selects the effective minimum batch size one. `--batch-probe N`
 sets `Limits.batchProbe` (default 500); `--batch-probe 0` makes `--batch-size` a

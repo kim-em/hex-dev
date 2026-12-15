@@ -62,13 +62,21 @@ private def translate (context : Context) (limits : Limits) (matrix : SymbolicMa
 /-- Prepare exactly one pair batch. Empty selections commit only their lawful
 pair-criterion work, without consuming random words. Batches below the explicit
 minimum target count use deterministic elimination after the same selection and
-symbolic preprocessing. They consume parent allowances and no random words. -/
-def prepare (context : Context) (limits : Limits) (checkpoint : F4.Checkpoint)
-    (random : Hex.Rand) (config : Sampling.Config) (minimumTargets := 0) :
-    Computation (F4.Checkpoint × Option Round) := do
+symbolic preprocessing. They consume parent allowances and no random words.
+The certified exit is attempted first, as in `F4.pairs`. -/
+def prepare (context : Context) (limits : Limits) (raw : Array RawPolynomial)
+    (checkpoint : F4.Checkpoint) (random : Hex.Rand) (config : Sampling.Config)
+    (minimumTargets := 0) : Computation (F4.Checkpoint × Option Round) := do
   spend limits 1
+  let mut checkpoint := checkpoint
+  if limits.certifiedExit && !checkpoint.queue.heap.isEmpty &&
+      checkpoint.exit != checkpoint.basis.size then
+    if ← Exit.attempt context limits raw checkpoint.basis checkpoint.cache
+        checkpoint.queue.heap.size then
+      return ({ checkpoint with phase := .interreduce, choices := {} }, none)
+    checkpoint := { checkpoint with exit := checkpoint.basis.size }
   match ← F4.select context limits checkpoint with
-  | .inl checkpoint => return (checkpoint,none)
+  | .inl selected => return (selected,none)
   | .inr batch =>
     if batch.matrix.targets.size < minimumTargets then
       let new ← batch.matrix.eliminate context limits

@@ -8,8 +8,10 @@ module
 
 public import HexGroebnerTheory.Surjection
 public import HexGroebnerTheory.Refines.Round.Basic
-public import HexGroebner.Exit
+public import HexGroebner.ExitSearch
 public import HexPolyFpTheory.Basic
+import all HexGroebner.ExitSearch
+import all HexGroebner.Monomial
 
 @[expose] public section
 
@@ -366,6 +368,49 @@ theorem groebner_of_check {context : Context} {T : MonomialTable} {basis : Array
       rw [← AdjoinRoot.mk_X, ← sub_eq_zero, ← map_sub, ← HexPolyFpTheory.toMathlibPolynomial_X,
         ← HexPolyFpTheory.toMathlibPolynomial_sub, ← mk_reduce M I, this, map_zero]
     · cases hform
+
+/-! ## The attempt -/
+
+/-- The exit test reads the arena only through its exponents. -/
+theorem check_work (context : Context) (T : MonomialTable) (leads : Array ℕ)
+    (raw : Array RawPolynomial) (w : Exit.Witness) (work : ℕ) :
+    Exit.check context { T with work } leads raw w = Exit.check context T leads raw w := by
+  have : MonomialTable.exponent { T with work } = MonomialTable.exponent T := by
+    funext id c; unfold MonomialTable.exponent; rfl
+  unfold Exit.check
+  rw [this]
+
+/-- A `true` verdict of `Exit.outcome` comes with an accepted witness. -/
+theorem outcome_spec {context : Context} {limits : Limits} {raw : Array RawPolynomial}
+    {basis : Array BasisElement} {cache : ReducerCache} {pending : ℕ} {scratch : Workspace}
+    {amount : ℕ} (h : Exit.outcome context limits raw basis cache pending scratch = (true, amount)) :
+    ∃ w, Exit.check context scratch.table (basis.map (·.polynomial.monomial 0)) raw w = true := by
+  unfold Exit.outcome at h
+  dsimp only at h
+  split at h
+  · cases h
+  split at h
+  · exact ⟨_, (Prod.mk.inj h).1⟩
+  · cases h
+  · cases h
+
+/-- **The attempt.** `Exit.attempt` changes only the work counter, and a `true`
+verdict comes with a witness accepted by `Exit.check` over the arena. -/
+theorem attempt_spec {context : Context} {limits : Limits} {raw : Array RawPolynomial}
+    {basis : Array BasisElement} {cache : ReducerCache} {pending : ℕ} {s : Workspace} :
+    Holds ((Exit.attempt context limits raw basis cache pending).run s)
+      (fun b s' => Frame s s' ∧
+        (b = true → ∃ w, Exit.check context s.table (basis.map (·.polynomial.monomial 0)) raw w = true))
+      (fun _ s' => Frame s s') := by
+  unfold Exit.attempt
+  rw [Solve.holds_get_bind]
+  generalize hout : Exit.outcome context limits raw basis cache pending
+    { table := { s.table with work := 0 }, support := s.support } = o
+  obtain ⟨ok, amount⟩ := o
+  refine holds_spend_bind _ _ _ _ (fun s' hs => ⟨hs, fun hok => ?_⟩) (fun s' hs => hs)
+  subst hok
+  obtain ⟨w, hw⟩ := outcome_spec hout
+  exact ⟨w, by rwa [check_work] at hw⟩
 
 end HexGroebnerTheory.Refines.Exit
 

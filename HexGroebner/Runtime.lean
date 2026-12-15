@@ -191,6 +191,10 @@ structure Limits where
   class forms twice; over other fields it stops at `batchSize`. Zero always
   caps, as do the signature route's own batches. -/
   batchProbe : Nat := 500
+  /-- Attempt the certified early exit of plain F4 (`Exit.attempt`): stop the
+  pair phase once a witness proves the basis is already a Gröbner basis. The
+  output is the same either way. -/
+  certifiedExit : Bool := true
   deriving Inhabited
 
 /-- Signature-route counters; all zero on the plain route. Pair attempts are

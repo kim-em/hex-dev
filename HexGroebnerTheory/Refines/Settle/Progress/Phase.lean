@@ -20,8 +20,8 @@ The phases are ranked `.input < .pairs < .interreduce < .complete`
 rank. This holds for every checkpoint, with no invariant. Since `resumeWith`
 decodes a `.complete` checkpoint instead of stepping it, a run takes at most
 three steps that are not rounds staying in `.pairs`: the `.input` step, the
-exit from `.pairs` (to `.interreduce` on an empty heap, or to `.complete` on a
-unit) and final interreduction. -/
+exit from `.pairs` (to `.interreduce` on an empty heap or a certified exit, or
+to `.complete` on a unit) and final interreduction. -/
 
 noncomputable section
 
@@ -102,6 +102,19 @@ private theorem round_phase {limits : Limits} {cp : F4.Checkpoint} {s : Workspac
   · exact .inl h
   · exact .inr (.inr h)
 
+private theorem pairs_phase {limits : Limits} {raw : Array RawPolynomial} {cp : F4.Checkpoint}
+    {s : Workspace} (hphase : cp.phase = .pairs) :
+    Holds ((F4.pairs context limits raw cp).run s)
+      (fun cp _ => cp.phase = .pairs ∨ cp.phase = .interreduce ∨ cp.phase = .complete) (fun _ _ => True) := by
+  unfold F4.pairs
+  rw [Solve.holds_ite]
+  split
+  · refine Refines.Round.holds_bind_ok fun b _ _ => ?_
+    cases b with
+    | true => exact .inr (.inl rfl)
+    | false => exact round_phase (cp := { cp with exit := cp.basis.size }) hphase
+  · exact round_phase hphase
+
 /-- **Phase transitions.** A successful `F4.step` stays in `.pairs`, or is the
 identity on a `.complete` checkpoint, or strictly raises the phase rank. -/
 theorem step_rank {limits : Limits} {raw : Array RawPolynomial} {a b : Workspace × F4.Checkpoint}
@@ -126,7 +139,7 @@ theorem step_rank {limits : Limits} {raw : Array RawPolynomial} {a b : Workspace
     rcases hc with hc | hc <;> rw [hc] <;> decide
   | pairs =>
     simp only []
-    refine holds_mono (round_phase hp) (fun c _ hc => ?_) (fun _ _ _ => trivial)
+    refine holds_mono (pairs_phase hp) (fun c _ hc => ?_) (fun _ _ _ => trivial)
     rcases hc with hc | hc | hc
     · exact .inl ⟨by trivial, hc⟩
     · right; right; rw [hc]; decide

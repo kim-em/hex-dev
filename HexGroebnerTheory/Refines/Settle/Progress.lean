@@ -232,13 +232,18 @@ theorem step_next {limits : Limits} {raw : Array RawPolynomial} {a b : Workspace
   unfold F4.step
   refine holds_spend_bind _ _ _ _ (fun s₁ h₁ => ?_) (fun _ _ => trivial)
   rw [hpa]
-  refine Final.holds_of_ok fun cp' s' hrun hp => ⟨?_, ?_⟩
-  · rcases Refines.Round.round_spec hpa (ha.frame h₁.1 h₁.2) hrun with ⟨-, hI⟩ | ⟨hp', -⟩ | ⟨hp', -⟩
+  refine Final.holds_of_ok fun cp' s' hrun hp => ?_
+  obtain ⟨s₂, e, hf, hrun⟩ := Refines.Round.pairs_round hrun hp
+  have ha' : Refines.Round.Inv context F s₂ { cp with exit := e } :=
+    { ha.frame (hf.1.trans h₁.1) (hf.2.trans h₁.2) with }
+  refine ⟨?_, ?_⟩
+  · rcases Refines.Round.round_spec (cp := { cp with exit := e }) hpa ha' hrun with
+      ⟨-, hI⟩ | ⟨hp', -⟩ | ⟨hp', -⟩
     · exact hI
     · rw [hp] at hp'; cases hp'
     · rw [hp] at hp'; cases hp'
-  · have := round_next (ha.frame h₁.1 h₁.2) hrun hp
-    simpa only [state, h₁.1] using this
+  · have := round_next ha' hrun hp
+    simpa only [state, hf.1, h₁.1] using this
 
 end Progress
 
