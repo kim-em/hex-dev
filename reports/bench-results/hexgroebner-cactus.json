@@ -822,6 +822,19 @@
       "previous_order": 5683,
       "capsule": "raw/f4-cactus-9048c5587-48ef97d4778a.tar.xz",
       "capsule_sha256": "508c9b8e7e48052e8e18e042dc5d650fcfc7c33505c19328aef1654d3cc73db6"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "737dfbcc13332b31fa02a83f2edd13dd7a7c41a7",
+      "commit": "11e2319a956f118e180c95dcd619b5240d574e06",
+      "pr": 11427,
+      "pr_commit": "11e2319a956f118e180c95dcd619b5240d574e06",
+      "subject": "perf(groebner): certified early exit for plain F4 [skip ci] (#11427)",
+      "date": "2026-12-16",
+      "order": 5687,
+      "previous_order": 5686,
+      "capsule": "raw/f4-cactus-11e2319a9-3cd8d3b9cb0b.tar.xz",
+      "capsule_sha256": "d2a916a2f705469c6339198bd7b4123965a02e3914a50b4689e5f7158121a931"
     }
   ],
   "comparators": {
