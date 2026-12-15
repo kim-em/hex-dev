@@ -144,52 +144,87 @@ def eraseDupsOn {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : Lis
 theorem eraseDupsOnM_id {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : List α) :
     Id.run (eraseDupsOnM (pure ()) key l) = eraseDupsOn key l := rfl
 
-/-- With a key that decides `==`, `eraseDupsOn` is `List.eraseDups`. -/
-theorem eraseDupsOn_eq {α κ : Type} [BEq α] [BEq κ] [Hashable κ] [EquivBEq κ]
+/-- The loop of `eraseDupsOnM` is `List.eraseDupsBy.loop` while its hash set
+holds the keys of its accumulator, for a key that decides `==`. -/
+theorem eraseDupsOnM.go_eq {α κ : Type} [BEq α] [BEq κ] [Hashable κ] [EquivBEq κ]
     [LawfulHashable κ] (key : α → κ) (h : ∀ a b : α, (a == b) = (key a == key b))
-    (l : List α) : eraseDupsOn key l = l.eraseDups := by
-  suffices ∀ (seen : Std.HashSet κ) (acc : List α),
-      (∀ a, seen.contains (key a) = acc.any (a == ·)) →
-      Id.run (eraseDupsOnM.go (pure ()) key seen l acc) = List.eraseDupsBy.loop (· == ·) l acc from
-    this ∅ [] (by simp)
-  induction l with
-  | nil => intro _ _ _; rfl
+    (l : List α) (seen : Std.HashSet κ) (acc : List α)
+    (hs : ∀ a, seen.contains (key a) = acc.any (a == ·)) :
+    Id.run (eraseDupsOnM.go (pure ()) key seen l acc) = List.eraseDupsBy.loop (· == ·) l acc := by
+  induction l generalizing seen acc with
+  | nil => rfl
   | cons a l ih =>
-    intro seen acc hs
     simp only [eraseDupsOnM.go, List.eraseDupsBy.loop, pure_bind, hs a]
     cases hc : acc.any (a == ·)
     · refine ih _ _ fun b => ?_
       rw [Std.HashSet.contains_insert, hs b, List.any_cons, h b a, BEq.comm]
     · exact ih _ _ hs
 
-/-- Inserting each element unless present is `List.eraseDups`. -/
-theorem foldl_insertNew [BEq α] [LawfulBEq α] (l : List α) :
-    l.foldl insertNew [] = l.eraseDups := by
-  suffices ∀ acc : List α, l.foldl insertNew acc = List.eraseDupsBy.loop (· == ·) l acc.reverse by
-    simpa [List.eraseDups, List.eraseDupsBy] using this []
-  induction l with
-  | nil => intro acc; simp [List.eraseDupsBy.loop]
+/-- With a key that decides `==`, `eraseDupsOn` is `List.eraseDups`. -/
+theorem eraseDupsOn_eq {α κ : Type} [BEq α] [BEq κ] [Hashable κ] [EquivBEq κ]
+    [LawfulHashable κ] (key : α → κ) (h : ∀ a b : α, (a == b) = (key a == key b))
+    (l : List α) : eraseDupsOn key l = l.eraseDups :=
+  eraseDupsOnM.go_eq key h l ∅ [] (by simp)
+
+/-- Inserting each element of `l` unless present, after `acc`. -/
+theorem foldl_insertNew_eq [BEq α] [LawfulBEq α] (l acc : List α) :
+    l.foldl insertNew acc = List.eraseDupsBy.loop (· == ·) l acc.reverse := by
+  induction l generalizing acc with
+  | nil => simp [List.eraseDupsBy.loop]
   | cons a l ih =>
-    intro acc
     simp only [List.foldl_cons, insertNew, List.eraseDupsBy.loop, List.any_reverse]
     rw [List.contains_eq_any_beq]
     cases acc.any (a == ·) <;> simp [ih]
 
-/-- Union preserving the first occurrence order. -/
-def union [BEq α] (xs ys : List α) : List α := ys.foldl insertNew xs
+/-- Inserting each element unless present is `List.eraseDups`. -/
+theorem foldl_insertNew [BEq α] [LawfulBEq α] (l : List α) :
+    l.foldl insertNew [] = l.eraseDups := by
+  simpa [List.eraseDups, List.eraseDupsBy] using foldl_insertNew_eq l []
 
-/-- Nonconstant normalized factors of all inputs, without duplicates. -/
+theorem Poly.beq_termsList (p q : Poly n) : (p == q) = (p.termsList == q.termsList) := by
+  apply Bool.eq_iff_iff.2
+  simp only [beq_iff_eq]
+  exact ⟨congrArg _, MvPoly.termsList_inj⟩
+
+/-- Union preserving the first occurrence order, with a hash set of the term
+lists of `xs`. -/
+def union (xs ys : List (Poly n)) : List (Poly n) :=
+  Id.run (eraseDupsOnM.go (pure ()) MvPoly.termsList
+    (xs.foldl (fun s p => s.insert p.termsList) ∅) ys xs.reverse)
+
+theorem union_eq (xs ys : List (Poly n)) : union xs ys = ys.foldl insertNew xs := by
+  rw [union, foldl_insertNew_eq, eraseDupsOnM.go_eq _ Poly.beq_termsList]
+  intro a
+  suffices ∀ (s : Std.HashSet (List (Mono n × Int))) (xs : List (Poly n)),
+      (xs.foldl (fun s p => s.insert p.termsList) s).contains a.termsList =
+        (s.contains a.termsList || xs.any (a == ·)) by
+    simp [this, List.any_reverse]
+  intro s xs
+  induction xs generalizing s with
+  | nil => simp
+  | cons b xs ih =>
+    rw [List.foldl_cons, ih, Std.HashSet.contains_insert, List.any_cons, Poly.beq_termsList a b,
+      BEq.comm]
+    cases (a.termsList == b.termsList) <;> simp
+
+/-- Nonconstant normalized factors of all inputs, without duplicates, in order
+of first occurrence. -/
 def factorSet (ps : List (Poly n)) : List (Poly n) :=
-  ps.foldl (fun acc p => union acc (Poly.factors p)) []
+  eraseDupsOn MvPoly.termsList (ps.flatMap Poly.factors)
+
+theorem factorSet_eq (ps : List (Poly n)) :
+    factorSet ps = ps.foldl (fun acc p => union acc (Poly.factors p)) [] := by
+  simp only [factorSet, eraseDupsOn_eq _ Poly.beq_termsList, ← foldl_insertNew, List.foldl_flatMap,
+    union_eq]
 
 /-- `factorSet` in a monad, running `tick` before each factorization. -/
 def factorSetM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly n)) :
-    m (List (Poly n)) :=
-  ps.foldlM (fun acc p => do tick; pure (union acc (Poly.factors p))) []
+    m (List (Poly n)) := do
+  return eraseDupsOn MvPoly.termsList (← ps.flatMapM fun p => do tick; pure (Poly.factors p))
 
 theorem factorSetM_id (ps : List (Poly n)) :
     Id.run (factorSetM (pure ()) ps) = factorSet ps := by
-  simp only [factorSetM, factorSet, List.idRun_foldlM, pure_bind]
+  simp only [factorSetM, factorSet, Id.run_bind, idRun_flatMapM, pure_bind]
   rfl
 
 end Hex.Coverings

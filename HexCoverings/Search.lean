@@ -505,16 +505,15 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               | .covering => do
                 (tick : m Unit)
                 let ps := coveringPairs t bnd children
-                let single ← bnd.foldlM (fun acc q => do
-                  return union acc (← collinsRawM (tick : m Unit) k [q])) []
-                let cross ← ps.foldlM (fun acc (ij : Nat × Nat) => do
-                  return union acc (← crossRawM (tick : m Unit) k bnd[ij.1]! bnd[ij.2]!)) []
+                let single ← bnd.flatMapM fun q => collinsRawM (tick : m Unit) k [q]
+                let cross ← ps.flatMapM fun (ij : Nat × Nat) =>
+                  crossRawM (tick : m Unit) k bnd[ij.1]! bnd[ij.2]!
                 let work := if budget.countWork then
                   ((bnd.map (singleWork k)) ++ ps.map fun (ij : Nat × Nat) =>
                     crossWork k bnd[ij.1]! bnd[ij.2]!).foldl
                     (fun (acc w : Nat × Nat) => (acc.1 + w.1, max acc.2 w.2)) (0, 0)
                   else (0, 0)
-                pure (union single cross, ps.length, work)
+                pure (eraseDupsOn MvPoly.termsList (single ++ cross), ps.length, work)
             modify fun st => { st with
               members := st.members + bnd.length, pairs := st.pairs + pairs,
               determinants := st.determinants + work.1,
