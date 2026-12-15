@@ -14,7 +14,8 @@ public import HexCoveringsTheory.Kron
 /-!
 The certified resultant is the Laplace resultant (`resultant_eq`), whichever witness is supplied:
 both representations of the check establish the same `Start` (`check_start`,
-`Kron.check_start`), which returns the resultant (`start_psc`).
+`Kron.check_start`), which returns the resultant of the polynomials the lists denote
+(`start_psc'`), so the value never depends on the witness (`resultant_none`).
 
 With a linear input `a·x + b` the substitution `S` of `subst` satisfies
 `a^n · f ≡ (-1)^n · S` modulo `a·x + b` (`P_substR`), so Brown's pseudo-remainder is
@@ -79,23 +80,32 @@ theorem laplace_swap {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
       rw [MvPoly.Kernel.denote_neg]; grind
     rw [this, MvPoly.Kernel.toList_denote (MvPoly.Kernel.neg_canonical hc)]
 
-/-- An accepted certificate gives the Laplace resultant. -/
-theorem checkFor_eq {w : Witness} {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
-    (h : checkFor w f g = some r) : r = laplace f g := by
+/-- The inputs of an accepted `Start` denote polynomials of their lengths. -/
+theorem start_size {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k) f g c r) :
+    (Fp (k := k) f).size = f.length ∧ (Fp (k := k) g).size = g.length := by
+  obtain ⟨hf, hg, -, -, -, hft, hgt, -⟩ := h
+  exact ⟨size_Fp hf hft, size_Fp hg hgt⟩
+
+/-- An accepted certificate gives the Laplace resultant of the polynomials the inputs denote. -/
+theorem checkFor_eq {w : Witness} {f g : List KPoly} {r : KPoly}
+    (h : checkFor k w f g = some r) : r = laplace (Fp (k := k) f) (Fp g) := by
   unfold checkFor at h
   split at h
   · contradiction
   next hw =>
   simp only [Bool.not_eq_true', Bool.not_eq_false, Bool.and_eq_true] at hw
   obtain ⟨hf, hg⟩ := hw
-  rw [← eq_of_eqLists hf, ← eq_of_eqLists hg, length_coeffLists, length_coeffLists] at h
-  by_cases hs : g.size ≤ f.size
+  rw [eq_of_eqLists hf, eq_of_eqLists hg]
+  by_cases hs : w.g.length ≤ w.f.length
   · rw [ite_eq_left hs] at h
-    rw [laplace, ← start_psc (w.run_start h),
+    rw [laplace, ← start_psc' (w.run_start h),
       MvPoly.Kernel.toList_denote (start_canonical (w.run_start h))]
   · rw [ite_eq_right hs, Option.map_eq_some_iff] at h
     obtain ⟨r, h, rfl⟩ := h
-    exact laplace_swap (start_canonical (w.run_start h)) (start_psc (w.run_start h))
+    obtain ⟨hsg, hsf⟩ := start_size (w.run_start h)
+    have := laplace_swap (f := Fp (k := k) w.f) (g := Fp w.g)
+      (start_canonical (w.run_start h)) (start_psc' (w.run_start h))
+    rwa [hsf, hsg] at this
 
 /-! # A linear input -/
 
@@ -283,7 +293,7 @@ theorem subst_eq {v w : DensePoly (RealFormula.Poly k)} {a b : KPoly}
 
 /-- **A linear input.** The substitution is the Laplace resultant. -/
 theorem linearRes_eq {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
-    (h : linearRes f g = some r) : r = laplace f g := by
+    (h : linearRes k (coeffLists f) (coeffLists g) = some r) : r = laplace f g := by
   unfold linearRes at h
   split at h
   · next _ _ b a x y ys hg hf =>
@@ -307,19 +317,29 @@ theorem linearRes_eq {f g : DensePoly (RealFormula.Poly k)} {r : KPoly}
 
 end Linear
 
-/-- **The certified resultant is the Laplace resultant**, whatever certificate is supplied. -/
-theorem resultant_eq (c : Option Witness) (f g : DensePoly (RealFormula.Poly k)) :
-    resultant c f g = laplace f g := by
+/-- The certificate only chooses how the resultant is computed: the value is the one without a
+certificate. -/
+theorem resultant_none (c : Option Witness) (f g : List KPoly) :
+    resultant k c f g = resultant k none f g := by
   unfold resultant
-  cases hl : linearRes f g with
-  | some r => exact linearRes_eq hl
+  cases linearRes k f g with
+  | some r => rfl
   | none =>
     cases c with
     | none => rfl
     | some c =>
       simp only
-      cases h : checkFor c f g with
+      cases h : checkFor k c f g with
       | none => rfl
       | some r => exact checkFor_eq h
+
+/-- **The certified resultant is the Laplace resultant**, whatever certificate is supplied. -/
+theorem resultant_eq (c : Option Witness) (f g : DensePoly (RealFormula.Poly k)) :
+    resultant k c (coeffLists f) (coeffLists g) = laplace f g := by
+  rw [resultant_none]
+  unfold resultant
+  cases hl : linearRes k (coeffLists f) (coeffLists g) with
+  | some r => exact linearRes_eq hl
+  | none => simp only [Fp_coeffLists]
 
 end Hex.Coverings.Chain

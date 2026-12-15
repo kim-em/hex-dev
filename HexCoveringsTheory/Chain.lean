@@ -603,12 +603,6 @@ variable {k : Nat}
 /-- The bound `2^digitBits - 1` on every exponent entry of a valid kernel list. -/
 abbrev B0 : Nat := 2 ^ digitBits - 1
 
-/-- The coefficients denoted by a list of kernel lists. -/
-def dl (L : List KPoly) : List (RealFormula.Poly k) := L.map MvPoly.Kernel.denote
-
-/-- The dense polynomial in the main variable of a list of kernel lists, constant first. -/
-def Fp (L : List KPoly) : DensePoly (RealFormula.Poly k) := DensePoly.ofList (dl L)
-
 theorem valid_spec {c : KPoly} (h : valid k c = true) :
     MvPoly.Kernel.Canonical k c ∧ ∀ t ∈ c, ∀ e ∈ t.1, e < 2 ^ digitBits := by
   simp only [valid, Bool.and_eq_true] at h
@@ -1239,16 +1233,21 @@ theorem Fp_coeffLists (v : DensePoly (RealFormula.Poly k)) : Fp (coeffLists v) =
     rw [hid, List.map_id]; rfl
   rw [Fp, this, DensePoly.ofList_toList]
 
+/-- The `Start` of a certificate for the lists `f` and `g` returns the resultant of the
+polynomials they denote (`Fp`). -/
+theorem start_psc' {f g : List KPoly} {c : Cert} {r : KPoly} (h : Start (k := k) f g c r) :
+    (MvPoly.Kernel.denote r : RealFormula.Poly k) =
+      Poly.psc (Fp f) (Fp g) (Fp (k := k) f).natDegree (Fp (k := k) g).natDegree 0 := by
+  rw [← start_sound h, Poly.psc, DensePoly.Subresultant.pscWith,
+    DensePoly.natDegree_eq_size_sub_one, DensePoly.natDegree_eq_size_sub_one]
+  rfl
+
 /-- **Soundness.** The `Start` of a certificate for the coefficient lists of `v` and `w` returns
 their resultant, the principal subresultant coefficient `Poly.psc v w` at index `0`. -/
 theorem start_psc {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly}
     (h : Start (k := k) (coeffLists v) (coeffLists w) c r) :
     (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 := by
-  have := start_sound h
-  rw [Fp_coeffLists, Fp_coeffLists] at this
-  rw [← this, Poly.psc, DensePoly.Subresultant.pscWith, DensePoly.natDegree_eq_size_sub_one,
-    DensePoly.natDegree_eq_size_sub_one]
-  rfl
+  rw [start_psc' h, Fp_coeffLists, Fp_coeffLists]
 
 /-- **Soundness of `check`.** An accepted certificate for the coefficient lists of `v` and `w`
 returns their resultant. -/

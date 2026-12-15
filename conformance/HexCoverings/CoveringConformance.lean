@@ -262,12 +262,12 @@ private partial def dropCerts : Covering.Cover → Covering.Cover
       | .split cl m p s => .split cl m p (dropCerts s)
       | n => n) assign []
 
-/-- Every covering carries chain certificates (`certified true`), with one present for each
-resultant argument (a presence check; `checkRefutationWith` checks them), or none does (`certified false`). -/
+/-- Every covering carries chain certificates for its required families (`certified true`; a
+presence check, since a linear resultant needs no witness and `checkRefutationWith` checks the
+rest), or none does (`certified false`). -/
 private partial def certified (carried : Bool) : Covering.Cover → Bool
   | .mk _ _ _ children _ certs =>
-    (if carried then !certs.isEmpty && certs.all fun rc => rc.args.all (·.isSome)
-      else certs.isEmpty) && children.all fun
+    (if carried then !certs.isEmpty else certs.isEmpty) && children.all fun
       | .split _ _ _ s => certified carried s
       | _ => true
 

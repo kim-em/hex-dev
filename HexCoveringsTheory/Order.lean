@@ -97,8 +97,6 @@ abbrev view (k : ℕ) (f : KPoly) : DensePoly (RealFormula.Poly k) :=
   MvPoly.toUnivariate 0 Mono.lex
     (MvPoly.rename Mono.lex (Cert.toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
 
-theorem views_eq (fam : List KPoly) : Hex.CAD.Cert.views k fam = fam.map (view k) := rfl
-
 /-- A level member as a real polynomial in its main variable over the base coordinates: the
 form of the members of Tau Ceti's lifting theorem. -/
 noncomputable def rmember (k : ℕ) (f : KPoly) : (MvPolynomial (Fin k) ℝ)[X] :=

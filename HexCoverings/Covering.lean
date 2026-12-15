@@ -234,24 +234,30 @@ def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
 
-/-- The chain certificate `Chain.certify` would choose for `Res(f, g)`, at an integer point or
-packed, or `none` when neither is accepted. Unlike `Chain.certify`, it never computes the
-Laplace resultant. -/
-def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option Chain.Witness :=
+/-- The witness `Chain.certify` would choose for `Res(f, g)`: `some none` when an input is
+linear (`Chain.linearRes`, no witness needed), `some (some w)` for a chain certificate accepted
+at an integer point or packed, and `none` when neither is accepted, where `Chain.certify` would
+compute the Laplace resultant. Unlike `Chain.certify`, it never computes the Laplace
+resultant. -/
+def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option (Option Chain.Witness) :=
   let cf := Chain.coeffLists f
   let cg := Chain.coeffLists g
-  let ordered := g.size ≤ f.size
-  let cert := if ordered then Chain.produce f g else Chain.produce g f
-  let packed : Chain.Witness := ⟨cf, cg, cert, none⟩
-  let (a, b) := if ordered then (cf, cg) else (cg, cf)
-  let pt := Chain.Kron.pointFor k a b cert
-  let viaPacked := fun (_ : Unit) => (Chain.checkFor packed f g).map fun _ => packed
-  if Chain.preferPoint pt (Chain.squares a b cert) then
-    let w : Chain.Witness := { packed with point := some pt }
-    match Chain.checkFor w f g with
-    | some _ => some w
-    | none => viaPacked ()
-  else viaPacked ()
+  match Chain.linearRes k cf cg with
+  | some _ => some none
+  | none =>
+    let ordered := g.size ≤ f.size
+    let cert := if ordered then Chain.produce f g else Chain.produce g f
+    let packed : Chain.Witness := ⟨cf, cg, cert, none⟩
+    let (a, b) := if ordered then (cf, cg) else (cg, cf)
+    let pt := Chain.Kron.pointFor k a b cert
+    let viaPacked := fun (_ : Unit) =>
+      (Chain.checkFor k packed cf cg).map fun _ => some packed
+    if Chain.preferPoint pt (Chain.squares a b cert) then
+      let w : Chain.Witness := { packed with point := some pt }
+      match Chain.checkFor k w cf cg with
+      | some _ => some (some w)
+      | none => viaPacked ()
+    else viaPacked ()
 
 /-- Chain certificates for McCallum's projection of `family` (as `Hex.CAD.Cert.resCerts`), or
 `none` when a resultant whose Sylvester matrix is larger than `Hex.CAD.Cert.replayDetSize` has
@@ -259,14 +265,15 @@ no accepted chain certificate, so that neither export nor the replay of an expor
 certificate expands a large Laplace determinant. The checker itself does not bound the
 Laplace fallback for a certificate with missing or rejected witnesses. -/
 def mcCerts (k : Nat) (family : List KPoly) : Option Hex.CAD.Cert.ResCerts := do
-  let vs := Hex.CAD.Cert.views k family
-  let args ← (Hex.CAD.Cert.mcArgs vs).mapM fun (f, g) => match witness? f g with
-    | some w => some (some w)
-    | none => if f.natDegree + g.natDegree ≤ Hex.CAD.Cert.replayDetSize then some none else none
-  return { args, prim := vs.map fun v =>
-    let c := ((List.range (v.natDegree + 1)).map fun j =>
-      MvPoly.Kernel.toList (v.coeff j)).filter (!·.isEmpty)
-    (List.range k).map fun j => Hex.CAD.Cert.primCerts k j c }
+  let cs := Hex.CAD.Cert.members k family
+  let args ← (Hex.CAD.Cert.mcArgs cs).mapM fun (f, g) =>
+    let F := Chain.Fp (k := k) f
+    let G := Chain.Fp (k := k) g
+    match witness? F G with
+    | some w => some w
+    | none => if F.natDegree + G.natDegree ≤ Hex.CAD.Cert.replayDetSize then some none else none
+  return { args, prim := cs.map fun c =>
+    (List.range k).map fun j => Hex.CAD.Cert.primCerts k j (c.filter (!·.isEmpty)) }
 
 /-- Chain certificates for McCallum's projection of a required family `[q]` or `[q, d]`
 (`mcCerts`), as `mcProjectionOf` reads them, or `none` when a large resultant has none. -/

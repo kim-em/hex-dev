@@ -374,6 +374,12 @@ open DensePoly in
 def coeffLists (p : DensePoly (Poly k)) : List KPoly :=
   p.coeffs.toList.map MvPoly.Kernel.toList
 
+/-- The coefficients denoted by a list of kernel lists. -/
+def dl (L : List KPoly) : List (Poly k) := L.map MvPoly.Kernel.denote
+
+/-- The dense polynomial in the main variable of a list of kernel lists, constant first. -/
+def Fp (L : List KPoly) : DensePoly (Poly k) := DensePoly.ofList (dl L)
+
 open DensePoly in
 /-- Brown's later steps from the state `(prev, curr, hPrev)`, with the same recurrence as
 `subresultantAux`. -/
