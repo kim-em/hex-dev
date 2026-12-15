@@ -916,8 +916,8 @@ lean_lib HexMvFactorTheory where
 -- ci: lib
 @[default_target]
 lean_lib HexMvLintTests where
-  globs := #[`HexMvGcdTheory.LintTests, `HexMvHenselTheory.LintTests,
-    `HexMvFactorTheory.LintTests].map Glob.one
+  globs := #[.one `HexMvGcdTheory.LintTests, .one `HexMvHenselTheory.LintTests,
+    .one `HexMvFactorTheory.LintTests]
 
 -- ci: none
 @[default_target]
