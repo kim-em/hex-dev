@@ -59,11 +59,32 @@ static lean_obj_res hit_exclusive_alias(lean_obj_arg bytes,int alias) {
     if(linear) lean_sarray_mark_linear_core(bytes);
     return bytes;
 }
+/* Little-endian words of the packed arenas, as one load or store on
+   little-endian hosts. */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+enum {hit_little_endian=1};
+#else
+enum {hit_little_endian=0};
+#endif
+static inline uint64_t hit_read32(const uint8_t *p) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    uint32_t value;memcpy(&value,p,4);return value;
+#else
+    return read_le(p,4);
+#endif
+}
+static inline void hit_write32(uint8_t *p,uint64_t value) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    uint32_t word=(uint32_t)value;memcpy(p,&word,4);
+#else
+    write_le(p,4,value);
+#endif
+}
 static inline uint64_t hit_read64(const uint8_t *p) {
-    return read_le(p,4)|(read_le(p+4,4)<<32);
+    return hit_read32(p)|(hit_read32(p+4)<<32);
 }
 static void hit_write64(uint8_t *p,uint64_t value) {
-    write_le(p,4,value);write_le(p+4,4,value>>32);
+    hit_write32(p,value);hit_write32(p+4,value>>32);
 }
 
 /* Only a complete, bounded lookup or same-width, same-capacity insertion is handled here. All unsupported
@@ -305,11 +326,7 @@ _Static_assert(sizeof(product_plan)+4*64*sizeof(uint64_t)+64*sizeof(const uint8_
 /* The private preparation buffer is disjoint from every borrowed arena.
    Native little-endian stores preserve the packed UInt32 interchange bytes. */
 static inline void products_write32(uint8_t *p,uint64_t value) {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-    uint32_t word=(uint32_t)value;memcpy(p,&word,sizeof(word));
-#else
-    write_le(p,4,value);
-#endif
+    hit_write32(p,value);
 }
 static int products_prepare(unsigned width,uint64_t arity,uint64_t count,uint64_t right,
         const uint8_t *source,const uint8_t *metadata,uint64_t bits,
@@ -318,7 +335,7 @@ static int products_prepare(unsigned width,uint64_t arity,uint64_t count,uint64_
     const uint8_t *left[64];
     uint64_t degree[64],mask[64],hash[64],largest[64];
     for(size_t t=0;t<terms;++t) {
-        uint64_t id=read_le(support+(start+t)*4,4);
+        uint64_t id=hit_read32(support+(start+t)*4);
         if(id>=count) return 0;
         left[t]=source+(size_t)id*(size_t)arity*width;
         const uint8_t *ma=metadata+(size_t)id*24,*mb=metadata+(size_t)right*24;
@@ -344,7 +361,7 @@ static int products_prepare(unsigned width,uint64_t arity,uint64_t count,uint64_
     for(size_t t=0;t<terms;++t) {
         uint8_t *meta=prepared+t*stride+(size_t)arity*4;
         hit_write64(meta,degree[t]);hit_write64(meta+8,mask[t]);
-        hit_write64(meta+16,hash[t]);write_le(meta+24,4,largest[t]);
+        hit_write64(meta+16,hash[t]);hit_write32(meta+24,largest[t]);
     }
     return 1;
 }
@@ -357,33 +374,68 @@ static int products_prepare(unsigned width,uint64_t arity,uint64_t count,uint64_
    coordinate-array route does at that insertion. Degrees, masks and hashes
    combine the cached rows as in `products_prepare`. Returns 0 for an invalid
    identifier, 2 for a width overflow and 1 on success. */
+/* Rows of at most sixteen one-byte coordinates with AVX-512BW/VL: masked
+   loads and stores touch exactly the row's bytes, and a lane overflows
+   exactly when its wrapping sum is below its left operand. The helpers are
+   separate functions so that the rest of this file keeps its baseline
+   target. */
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
+#include <immintrin.h>
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static unsigned products_add16(const uint8_t *l,const uint8_t *r,uint8_t *o,unsigned arity) {
+    __mmask16 k=(__mmask16)((1u<<arity)-1);
+    __m128i x=_mm_maskz_loadu_epi8(k,l),z=_mm_add_epi8(x,_mm_maskz_loadu_epi8(k,r));
+    _mm_mask_storeu_epi8(o,k,z);
+    return _mm_mask_cmplt_epu8_mask(k,z,x)?0x10000u:0u;
+}
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static int products_equal16(const uint8_t *a,const uint8_t *b,unsigned n) {
+    __mmask16 k=(__mmask16)((1u<<n)-1);
+    return !_mm_mask_cmpneq_epi8_mask(k,_mm_maskz_loadu_epi8(k,a),_mm_maskz_loadu_epi8(k,b));
+}
+static int products_simd(void) {
+    return __builtin_cpu_supports("avx512bw") && __builtin_cpu_supports("avx512vl");
+}
+#else
+static unsigned products_add16(const uint8_t *l,const uint8_t *r,uint8_t *o,unsigned arity) {
+    (void)l;(void)r;(void)o;(void)arity;return 0;
+}
+static int products_equal16(const uint8_t *a,const uint8_t *b,unsigned n) {(void)a;(void)b;(void)n;return 0;}
+static int products_simd(void) {return 0;}
+#endif
 static int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,uint64_t right,
         const uint8_t *source,const uint8_t *metadata,const uint8_t *support,size_t start,
         size_t terms,uint8_t *restrict rows,uint64_t *restrict degree,uint64_t *restrict mask,
-        uint64_t *restrict hash) {
+        uint64_t *restrict hash,int simd) {
     size_t stride=(size_t)arity*width;
     const uint8_t *mb=metadata+(size_t)right*24,*r=source+(size_t)right*stride;
     uint64_t db=hit_read64(mb),kb=hit_read64(mb+8),hb=hit_read64(mb+16);
     unsigned over=0;
     for(size_t t=0;t<terms;++t) {
-        uint64_t id=read_le(support+(start+t)*4,4);
+        uint64_t id=hit_read32(support+(start+t)*4);
         if(id>=count) return 0;
         const uint8_t *ma=metadata+(size_t)id*24,*l=source+(size_t)id*stride;
         degree[t]=hit_read64(ma)+db;mask[t]=hit_read64(ma+8)|kb;hash[t]=hit_read64(ma+16)+hb;
         uint8_t *o=rows+t*stride;
-        if(width==1) {
-            /* Eight lanes per word: the sum of the low seven bits, the top bit
-               restored by XOR, and a lane overflows exactly when it carries
-               out of its top bit. */
-            size_t i=0;
-            for(;i+8<=(size_t)arity;i+=8) {
+        if(simd && width==1 && arity<=16) {over|=products_add16(l,r,o,(unsigned)arity);continue;}
+        if(stride>=8 && (width==1 || hit_little_endian)) {
+            /* Eight byte lanes (or four UInt16 lanes) per word: the sum of the
+               low bits, the top bit restored by XOR, and a lane overflows
+               exactly when it carries out of its top bit. A row of at least
+               eight bytes ends with the word at stride-8, which may overlap
+               the previous one; overlapping lanes recompute the same sums
+               from the unchanged inputs. */
+            const uint64_t high=width==1?UINT64_C(0x8080808080808080):UINT64_C(0x8000800080008000);
+            for(size_t i=0;;i+=8) {
+                if(i+8>stride) i=stride-8;
                 uint64_t x,y;memcpy(&x,l+i,8);memcpy(&y,r+i,8);
-                const uint64_t high=UINT64_C(0x8080808080808080);
                 uint64_t z=((x&~high)+(y&~high))^((x^y)&high);
-                over|=(unsigned)(((x&y)|((x|y)&~z))&high?0x100:0);
+                over|=(unsigned)(((x&y)|((x|y)&~z))&high?0x10000:0);
                 memcpy(o+i,&z,8);
+                if(i+8==stride) break;
             }
-            for(;i<(size_t)arity;++i) {
+        } else if(width==1) {
+            for(size_t i=0;i<(size_t)arity;++i) {
                 unsigned z=(unsigned)l[i]+r[i];over|=z;o[i]=(uint8_t)z;
             }
         } else {
@@ -398,10 +450,16 @@ static int products_prepare_narrow(unsigned width,uint64_t arity,uint64_t count,
 
 /* Exact comparison of two packed exponent rows, as `memcmp(left,right,n)==0`.
    Rows are a few words long, so an inline word loop avoids a library call. */
-static inline int products_rows_equal(const uint8_t *left,const uint8_t *right,size_t n) {
+static inline int products_rows_equal(const uint8_t *left,const uint8_t *right,size_t n,int simd) {
+    if(simd && n<=16) return products_equal16(left,right,(unsigned)n);
     uint64_t differ=0;
-    for(;n>=8;n-=8,left+=8,right+=8) {
-        uint64_t x,y;memcpy(&x,left,8);memcpy(&y,right,8);differ|=x^y;
+    if(n>=8) {
+        /* Words at 0, 8, ... and a final word ending at n, which may overlap. */
+        for(size_t i=0;;i+=8) {
+            if(i+8>n) i=n-8;
+            uint64_t x,y;memcpy(&x,left+i,8);memcpy(&y,right+i,8);differ|=x^y;
+            if(i+8==n) return differ==0;
+        }
     }
     for(;n;--n) differ|=(uint64_t)(*left++^*right++);
     return differ==0;
@@ -418,7 +476,7 @@ static void products_expand_narrow(unsigned width,uint64_t arity,const uint8_t *
     }
     uint8_t *meta=prepared+(size_t)arity*4;
     hit_write64(meta,degree);hit_write64(meta+8,mask);
-    hit_write64(meta+16,hash);write_le(meta+24,4,largest);
+    hit_write64(meta+16,hash);hit_write32(meta+24,largest);
 }
 
 /* Consumes table on success only; NULL leaves its ownership with the caller. */
@@ -472,6 +530,7 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     size_t stride=(size_t)arity*width;
     uint8_t *rows=plan.exponents+sizeof(plan.exponents)/2;
     int narrow=width<=2 && bits==64 && terms*stride<=sizeof(plan.exponents)/2;
+    int simd=narrow && products_simd();
     uint64_t narrow_degree[64],narrow_mask[64],narrow_hash[64];
     {
         /* Each term's metadata and exponent row. Identifiers are validated by
@@ -479,14 +538,14 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
         const uint8_t *meta=lean_sarray_cptr(metadata),*source=lean_sarray_cptr(exponents);
         const uint8_t *ids=lean_sarray_cptr(support)+start*4;
         for(size_t t=0;t<terms;++t) {
-            uint64_t id=read_le(ids+t*4,4);
+            uint64_t id=hit_read32(ids+t*4);
             if(id<count) {HIT_PREFETCH(meta+(size_t)id*24);HIT_PREFETCH(source+(size_t)id*stride);}
         }
     }
     if(narrow) {
         if(products_prepare_narrow(width,arity,count,right,lean_sarray_cptr(exponents),
             lean_sarray_cptr(metadata),lean_sarray_cptr(support),start,terms,rows,
-            narrow_degree,narrow_mask,narrow_hash)!=1) return NULL;
+            narrow_degree,narrow_mask,narrow_hash,simd)!=1) return NULL;
     } else if(!products_prepare(width,arity,count,right,lean_sarray_cptr(exponents),
         lean_sarray_cptr(metadata),bits,lean_sarray_cptr(support),start,terms,plan.prepared,size)) return NULL;
     work+=preparation;
@@ -501,8 +560,8 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
        from the plan instead; hints never change what is read. */
     size_t slots[64];
     for(size_t term=0;term<terms;++term) {
-        uint64_t hash=narrow?narrow_hash[term]:read_le(plan.prepared+term*size+arity*4+16,4) |
-            (read_le(plan.prepared+term*size+arity*4+20,4)<<32);
+        uint64_t hash=narrow?narrow_hash[term]:hit_read32(plan.prepared+term*size+arity*4+16) |
+            (hit_read32(plan.prepared+term*size+arity*4+20)<<32);
         if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
         slots[term]=(size_t)(hit_mix(hash)&(capacity-1));
     }
@@ -510,7 +569,7 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     for(size_t term=0;term<terms && term<head_distance;++term)
         HIT_PREFETCH(head_data+slots[term]*4);
     for(size_t term=0;term<terms && term<entry_distance;++term) {
-        uint64_t link=read_le(head_data+slots[term]*4,4);
+        uint64_t link=hit_read32(head_data+slots[term]*4);
         if(link && link<=count) {
             HIT_PREFETCH(meta_data+(size_t)(link-1)*24+16);
             HIT_PREFETCH(link_data+(size_t)(link-1)*4);
@@ -520,7 +579,7 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
     for(size_t term=0;term<terms;++term) {
         if(term+head_distance<terms) HIT_PREFETCH(head_data+slots[term+head_distance]*4);
         if(term+entry_distance<terms) {
-            uint64_t ahead=read_le(head_data+slots[term+entry_distance]*4,4);
+            uint64_t ahead=hit_read32(head_data+slots[term+entry_distance]*4);
             if(ahead && ahead<=count) {
                 HIT_PREFETCH(meta_data+(size_t)(ahead-1)*24+16);
                 HIT_PREFETCH(link_data+(size_t)(ahead-1)*4);
@@ -529,14 +588,14 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
         }
         uint8_t *prepared=plan.prepared+term*size;
         const uint8_t *row=narrow?rows+term*stride:NULL;
-        uint64_t hash=narrow?narrow_hash[term]:read_le(prepared+arity*4+16,4) |
-            (read_le(prepared+arity*4+20,4)<<32);
+        uint64_t hash=narrow?narrow_hash[term]:hit_read32(prepared+arity*4+16) |
+            (hit_read32(prepared+arity*4+20)<<32);
         if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
         size_t slot=slots[term];
         unsigned changed=0;
         while(changed<plan.changed && plan.slots[changed]!=slot) ++changed;
         uint64_t start_link=changed<plan.changed?plan.heads[changed]:
-            read_le(head_data+slot*4,4);
+            hit_read32(head_data+slot*4);
         uint64_t link=start_link,visited=0,found=UINT64_MAX,current=count+plan.inserted;
         while(link && visited<current) {
             if(work==allowed || work-initial==4096) return NULL;
@@ -545,13 +604,13 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
             if(id>=current) return NULL;
             if(id<count) {
                 const uint8_t *m=meta_data+(size_t)id*24+16;
-                stored=read_le(m,4)|(read_le(m+4,4)<<32);
+                stored=hit_read32(m)|(hit_read32(m+4)<<32);
             } else stored=plan.hashes[id-count];
             if(stored==hash) {
                 if(arity>allowed-work || arity>4096-(work-initial)) return NULL;
                 work+=arity;*visited_work=work-initial;
                 int equal=narrow?products_rows_equal(id<count?arena+(size_t)id*stride:
-                        plan.exponents+(size_t)(id-count)*stride,row,stride):
+                        plan.exponents+(size_t)(id-count)*stride,row,stride,simd):
                     id<count?equal_monomial(width,arity,id,arena,
                         lean_sarray_size(exponents),prepared,size):
                     equal_monomial(width,arity,id-count,plan.exponents,
@@ -559,14 +618,14 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
                 if(equal) {found=id;break;}
             }
             /* The successor is read only when the chain continues. */
-            link=id<count?read_le(link_data+(size_t)id*4,4):plan.links[id-count];
+            link=id<count?hit_read32(link_data+(size_t)id*4):plan.links[id-count];
         }
         if(found==UINT64_MAX) {
             if(link || current>=UINT32_MAX || !lean_is_scalar(max_count) ||
                current>=lean_unbox(max_count) || current+1>capacity/2) return NULL;
             if(narrow) products_expand_narrow(width,arity,row,narrow_degree[term],
                 narrow_mask[term],narrow_hash[term],prepared);
-            uint64_t largest=read_le(prepared+arity*4+24,4);
+            uint64_t largest=hit_read32(prepared+arity*4+24);
             if((width==1 && largest>255) || (width==2 && largest>65535)) return NULL;
             uint64_t needed=(current+1)*(arity*width+28)+size+head_bytes;
             if(needed>lean_unbox(max_bytes) || needed>=SIZE_MAX ||
@@ -574,7 +633,7 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
             if((size_t)(plan.inserted+1)*arity*width>sizeof(plan.exponents)) return NULL;
             work+=arity+2;*visited_work=work-initial;
             uint8_t *e=plan.exponents+(size_t)plan.inserted*arity*width;
-            for(size_t i=0;i<arity;++i) write_le(e+i*width,width,read_le(prepared+i*4,4));
+            for(size_t i=0;i<arity;++i) write_le(e+i*width,width,hit_read32(prepared+i*4));
             uint8_t *m=plan.metadata+(size_t)plan.inserted*24;
             memcpy(m,prepared+arity*4,16);hit_write64(m+16,hash);
             plan.links[plan.inserted]=(uint32_t)start_link;plan.hashes[plan.inserted]=hash;
@@ -582,7 +641,7 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
             plan.heads[changed]=(uint32_t)(current+1);
             found=current;++plan.inserted;
         }
-        write_le(plan.output+term*4,4,found);
+        hit_write32(plan.output+term*4,found);
     }
     /* The published workspace is the final term's coordinate-array layout. */
     if(narrow) products_expand_narrow(width,arity,rows+(terms-1)*stride,narrow_degree[terms-1],
@@ -614,8 +673,8 @@ static lean_object *products_hits(lean_obj_arg table,b_lean_obj_arg support,
         lean_inc(new_heads);lean_inc(new_links);lean_dec(old_index);
         new_heads=hit_exclusive_alias(new_heads,support==heads);
         new_links=hit_extend_alias(new_links,(size_t)(count+plan.inserted)*4,support==links);
-        for(unsigned i=0;i<plan.changed;++i) write_le(lean_sarray_cptr(new_heads)+plan.slots[i]*4,4,plan.heads[i]);
-        for(unsigned i=0;i<plan.inserted;++i) write_le(lean_sarray_cptr(new_links)+(size_t)(count+i)*4,4,plan.links[i]);
+        for(unsigned i=0;i<plan.changed;++i) hit_write32(lean_sarray_cptr(new_heads)+plan.slots[i]*4,plan.heads[i]);
+        for(unsigned i=0;i<plan.inserted;++i) hit_write32(lean_sarray_cptr(new_links)+(size_t)(count+i)*4,plan.links[i]);
         fields[5]=lean_alloc_ctor(0,2,0);lean_ctor_set(fields[5],0,new_heads);lean_ctor_set(fields[5],1,new_links);
         lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+plan.inserted);
     }
