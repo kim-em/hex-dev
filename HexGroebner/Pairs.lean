@@ -8,7 +8,6 @@ module
 
 public import HexGroebner.Reducer
 public import HexGroebner.NativeInstall
-public import Std.Data.TreeSet
 
 public section
 
@@ -81,6 +80,57 @@ decreasing_by all_goals simp_wf; omega
 
 end PairHeap
 
+/-- A set of pairs of natural numbers as bit rows: `(i, j)` is bit `i % 8` of
+byte `i / 8` of row `j`. Rows grow on demand, and `size` counts the distinct
+pairs inserted. Inserting into an unshared set updates one row in place. -/
+structure PairSet where
+  rows : Array ByteArray := #[]
+  size : Nat := 0
+
+namespace PairSet
+
+instance : EmptyCollection PairSet := ⟨⟨#[], 0⟩⟩
+
+/-- Byte `j` of a row; bytes past its end are zero. -/
+@[inline] def byte (row : ByteArray) (j : Nat) : UInt8 :=
+  if h : j < row.size then row[j] else 0
+
+/-- Bit `i` of a row. -/
+@[inline] def bit (row : ByteArray) (i : Nat) : Bool :=
+  (byte row (i / 8)).toNat.testBit (i % 8)
+
+/-- Whether `k` is in the set. -/
+def contains (s : PairSet) (k : Nat × Nat) : Bool :=
+  bit (s.rows.getD k.2 .empty) k.1
+
+instance : Membership (Nat × Nat) PairSet := ⟨fun s k => s.contains k = true⟩
+
+/-- Whether no pair has been inserted. -/
+def isEmpty (s : PairSet) : Bool := s.size == 0
+
+/-- `row` zero-extended to at least `bytes` bytes. -/
+def widen (row : ByteArray) (bytes : Nat) : ByteArray :=
+  if row.size < bytes then widen (row.push 0) bytes else row
+termination_by bytes - row.size
+decreasing_by simp only [ByteArray.size_push]; omega
+
+/-- Set bit `i` of a row. -/
+def mark (row : ByteArray) (i : Nat) : ByteArray :=
+  let row := widen row (i / 8 + 1)
+  row.set! (i / 8) (UInt8.ofNat ((byte row (i / 8)).toNat ||| 1 <<< (i % 8)))
+
+/-- Add `k`. The row is taken out of the row array while it is updated, so an
+unshared set updates it in place. -/
+def insert (s : PairSet) (k : Nat × Nat) : PairSet :=
+  if s.contains k then s else
+  let rows := if k.2 < s.rows.size then s.rows
+    else s.rows ++ Array.replicate (k.2 + 1 - s.rows.size) ByteArray.empty
+  let row := rows.getD k.2 .empty
+  let rows := rows.set! k.2 ByteArray.empty
+  ⟨rows.set! k.2 (mark row k.1), s.size + 1⟩
+
+end PairSet
+
 /-- Priority-ordered queue plus completed pair obligations. Pairs omitted by GM
 retain implicit dependencies on retained pairs; they are deliberately absent
 from `resolved`. Retirement also leaves future pairs ungenerated. A complete
@@ -88,8 +138,7 @@ producer proof must cover queued, completed, installation-omitted and
 retirement-omitted pairs. -/
 structure PairQueue where
   heap : PairHeap := .empty
-  resolved : Std.TreeSet (Nat × Nat)
-    (fun a b => (compare a.1 b.1).then (compare a.2 b.2)) := {}
+  resolved : PairSet := ∅
   /-- Stable indices eligible for future pairs. Retired polynomials and existing
   obligations remain in their original basis and queue positions. -/
   active : Array Nat := #[]
@@ -102,8 +151,8 @@ namespace PairQueue
 /-- Canonical unordered pair key. -/
 def key (i j : Nat) : Nat × Nat := (min i j, max i j)
 
-/-- Record a resolved obligation in a persistent balanced tree. Its logarithmic
-comparison bound is charged even when insertion finds an existing key. -/
+/-- Record a resolved obligation. The logarithmic comparison bound of a balanced
+tree of the resolved pairs is charged, even when the key is already present. -/
 def resolve (limits : Limits) (queue : PairQueue) (i j : Nat) : Computation PairQueue := do
   spend limits (4 * (queue.resolved.size + 2).log2)
   return { queue with resolved := queue.resolved.insert (key i j) }
