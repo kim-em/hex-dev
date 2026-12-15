@@ -118,7 +118,12 @@ def squareFreeImage (image : ZPoly) : Bool :=
   (ZPoly.gcd primitive derivative).size ≤ 1
 
 /-- Probe one caller-supplied point.  Factorization is deterministic, so the
-random state is returned unchanged; only shell ordering advances it. -/
+random state is returned unchanged; only shell ordering advances it.
+
+A one-factor image is accepted without a leading-coefficient assignment,
+which is decisive only for a subject primitive in variable `i`, as the EEZ
+pipeline supplies after removing content.  On a nonprimitive subject such as
+`y(x+1)` at `y = 1` the single image factor says nothing about the content. -/
 def probe (_cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (s : MvPoly (n + 1) Int cmp)
@@ -135,6 +140,11 @@ def probe (_cfg : Config) (i : Fin (n + 1))
       let factorization := ZPoly.factorize image
       match primitiveFactors factorization.factors.toList with
       | none => .error .notSquarefree
+      | some [u] =>
+          -- The leading coefficient survives at `a` and the image is
+          -- squarefree with one irreducible factor, so the primitive subject
+          -- is irreducible and nothing is distributed or lifted.
+          .ok (⟨a, [image], [leadingCoeff], [u]⟩, r)
       | some uni =>
           match distribute? i cmp' a lc uni factorization.scalar with
           | none => .error .leadingSplit
@@ -272,6 +282,21 @@ def shellPointAt : (dimension radius rank : Nat) → Fin dimension → Int
           fun i => Fin.cases (Int.ofNat actualRadius)
             (cubePointAt dimension actualRadius tailRank) i
 
+/-- A point with every coordinate evaluated once. `shellPointAt` and
+`cubePointAt` build a chain of closures that unranks a coordinate on every
+read, at a cost growing with the dimension, and evaluation, distribution and
+lifting read the point's coordinates many times. `boundedShellOrder`
+materializes all of its points up front, including any the search never
+reaches: up to 256 points by default, each with one fewer coordinate than
+the ring's arity. -/
+def materialize (a : Fin n → Int) : Fin n → Int :=
+  (Vector.ofFn a).get
+
+theorem materialize_eq (a : Fin n → Int) : materialize a = a := by
+  funext i
+  simp only [materialize, Vector.get, Vector.toArray_ofFn, Array.getElem_ofFn]
+  exact congrArg a (Fin.ext rfl)
+
 def rotatedRanks (count : Nat) (word : UInt64) : List Nat :=
   if count = 0 then []
   else
@@ -298,7 +323,7 @@ def boundedShellOrder (dimension maxShell fuel : Nat) (r : Rand) :
       else
         let next := r.next
         let points := (rotatedRanks count next.1).map fun rank =>
-          shellPointAt dimension radius rank
+          materialize (shellPointAt dimension radius rank)
         go shells (radius + 1) (remaining - count)
           (points.reverse ++ acc) next.2
   go (maxShell + 1) 0 fuel [] r
