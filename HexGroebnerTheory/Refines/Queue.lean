@@ -156,34 +156,130 @@ theorem forIn_inv {α β : Type} {xs : List α} {f : α → β → Computation (
       exact hs
     | yield b' => exact ih (pref ++ [x]) (by simp [h]) b' t hs hrest
 
-/-- The comparator of the resolved-pair set. -/
-abbrev keyCmp : Nat × Nat → Nat × Nat → Ordering :=
-  fun a b => (compare a.1 b.1).then (compare a.2 b.2)
-
-attribute [local instance] lexOrd in
-instance : Std.TransCmp keyCmp := inferInstanceAs (Std.TransCmp (compare : Nat × Nat → _ → _))
-attribute [local instance] lexOrd in
-instance : Std.LawfulEqCmp keyCmp :=
-  inferInstanceAs (Std.LawfulEqCmp (compare : Nat × Nat → _ → _))
-
 theorem key_comm (i j : Nat) : key i j = key j i := by
   simp only [key, Nat.min_comm, Nat.max_comm]
 
 /-- Membership of a resolved key is decided by `contains`. -/
-theorem contains_iff (t : Std.TreeSet (Nat × Nat) keyCmp) (k : Nat × Nat) :
-    t.contains k = true ↔ k ∈ t :=
-  Std.TreeSet.contains_iff_mem
+theorem contains_iff (t : PairSet) (k : Nat × Nat) : t.contains k = true ↔ k ∈ t := Iff.rfl
 
-theorem mem_insert_iff (t : Std.TreeSet (Nat × Nat) keyCmp) (a k : Nat × Nat) :
+@[simp] theorem not_mem_empty (k : Nat × Nat) : k ∉ (∅ : PairSet) := by
+  change ¬ PairSet.contains _ _ = true
+  simp [PairSet.contains, PairSet.bit, PairSet.byte, EmptyCollection.emptyCollection]
+
+private theorem byte_eq (row : ByteArray) (j : Nat) : PairSet.byte row j = row.data[j]?.getD 0 := by
+  unfold PairSet.byte
+  split
+  · rename_i h
+    have h' : j < row.data.size := h
+    rw [Array.getElem?_eq_getElem h']; rfl
+  · rename_i h
+    have h' : ¬ j < row.data.size := h
+    rw [Array.getElem?_eq_none (by omega)]; rfl
+
+private theorem data_set (w : ByteArray) (p : Nat) (v : UInt8) :
+    (w.set! p v).data = w.data.setIfInBounds p v := by
+  cases w; rfl
+
+/-- Widening keeps every byte. -/
+private theorem byte_widen (row : ByteArray) (bytes j : Nat) :
+    PairSet.byte (PairSet.widen row bytes) j = PairSet.byte row j := by
+  fun_induction PairSet.widen row bytes with
+  | case1 row h ih =>
+    rw [ih, byte_eq, byte_eq, ByteArray.data_push, Array.getElem?_push]
+    split
+    · rename_i hj
+      rw [Array.getElem?_eq_none (by omega)]; rfl
+    · rfl
+  | case2 => rfl
+
+private theorem size_widen (row : ByteArray) (bytes : Nat) :
+    bytes ≤ (PairSet.widen row bytes).size := by
+  fun_induction PairSet.widen row bytes with
+  | case1 row h ih => exact ih
+  | case2 row h => omega
+
+/-- Marking sets one bit and keeps the others. -/
+private theorem bit_mark (row : ByteArray) (i i' : Nat) :
+    PairSet.bit (PairSet.mark row i) i' = (i' == i || PairSet.bit row i') := by
+  have hs := size_widen row (i / 8 + 1)
+  have hb := byte_widen row (i / 8 + 1)
+  unfold PairSet.mark PairSet.bit
+  generalize PairSet.widen row (i / 8 + 1) = w at hs hb
+  rw [← hb (i' / 8), byte_eq, byte_eq w]
+  rw [data_set, Array.getElem?_setIfInBounds]
+  have hw : i / 8 < w.data.size := by
+    have : w.size = w.data.size := rfl
+    omega
+  by_cases hq : i / 8 = i' / 8
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true hq), ite_eq_left_of_eq_true _ _ (eq_true hw), Option.getD_some, ← hq,
+      byte_eq]
+    have hlt : (w.data[i / 8]?.getD 0).toNat ||| 1 <<< (i % 8) < 2 ^ 8 :=
+      Nat.or_lt_two_pow (UInt8.toNat_lt _)
+        (by rw [Nat.one_shiftLeft]; exact Nat.pow_lt_pow_right (by omega) (by omega))
+    rw [UInt8.toNat_ofNat_of_lt' hlt, Nat.testBit_or, Nat.one_shiftLeft, Nat.testBit_two_pow]
+    by_cases hm : i % 8 = i' % 8
+    · have : i' = i := by omega
+      subst this; simp
+    · have : i' ≠ i := by omega
+      simp [hm, this]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false hq)]
+    have : i' ≠ i := by omega
+    simp [this]
+
+/-- Insertion adds exactly one key. -/
+theorem mem_insert_iff (t : PairSet) (a k : Nat × Nat) :
     k ∈ t.insert a ↔ k = a ∨ k ∈ t := by
-  rw [Std.TreeSet.mem_insert, Std.LawfulEqCmp.compare_eq_iff_eq]
-  constructor
-  · rintro (h | h)
-    · exact .inl h.symm
-    · exact .inr h
-  · rintro (h | h)
-    · exact .inl h.symm
-    · exact .inr h
+  change PairSet.contains _ _ = true ↔ k = a ∨ PairSet.contains _ _ = true
+  unfold PairSet.insert
+  split
+  · rename_i ha
+    constructor
+    · exact .inr
+    · rintro (rfl | h)
+      · exact ha
+      · exact h
+  · generalize hrows : (if a.2 < t.rows.size then t.rows
+      else t.rows ++ Array.replicate (a.2 + 1 - t.rows.size) ByteArray.empty) = rows
+    have hsz : a.2 < rows.size := by
+      rw [← hrows]; split
+      · assumption
+      · simp; omega
+    have hrow : ∀ j, rows.getD j .empty = t.rows.getD j .empty := by
+      intro j
+      rw [← hrows]
+      split
+      · rfl
+      · simp only [Array.getD_eq_getD_getElem?, Array.getElem?_append, Array.getElem?_replicate]
+        split
+        · rfl
+        · split <;> simp [Array.getElem?_eq_none (by omega : t.rows.size ≤ j)]
+    unfold PairSet.contains
+    simp only [Array.set!_eq_setIfInBounds, Array.getD_eq_getD_getElem?, Array.getElem?_setIfInBounds,
+      Array.size_setIfInBounds]
+    by_cases hk : a.2 = k.2
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hk), ite_eq_left_of_eq_true _ _ (eq_true hsz), Option.getD_some]
+      rw [bit_mark, ← hk]
+      have := hrow a.2
+      simp only [Array.getD_eq_getD_getElem?] at this
+      rw [this]
+      constructor
+      · intro h
+        rw [Bool.or_eq_true] at h
+        rcases h with h | h
+        · left; simp at h; exact Prod.ext h hk.symm
+        · exact .inr h
+      · rintro (rfl | h)
+        · simp
+        · simp [h]
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false hk), ite_eq_right_of_eq_false _ _ (eq_false hk)]
+      have := hrow k.2
+      simp only [Array.getD_eq_getD_getElem?] at this
+      rw [this]
+      constructor
+      · exact .inr
+      · rintro (rfl | h)
+        · exact absurd rfl hk
+        · exact h
 
 /-- `resolve` inserts `key i j`, keeps the other queue fields and only charges
 work. -/
@@ -284,7 +380,7 @@ def lead (basis : Array BasisElement) (i : Nat) : Nat := basis[i]!.polynomial.mo
 
 /-- Divisor `k` resolves `pair` by the chain criterion: it is neither endpoint and
 both connecting pairs are resolved. -/
-def ChainResolved (resolved : Std.TreeSet (Nat × Nat) keyCmp) (pair : CriticalPair) (k : Nat) :
+def ChainResolved (resolved : PairSet) (pair : CriticalPair) (k : Nat) :
     Prop :=
   k ≠ pair.left ∧ k ≠ pair.right ∧ key pair.left k ∈ resolved ∧ key k pair.right ∈ resolved
 
@@ -427,7 +523,7 @@ theorem chain_ok {context : Context} {limits : Limits} {queue : PairQueue}
 
 /-- The resolved set `r` consists of the keys of `base` and the keys of the
 pairs in `pruned` whose chain was `.resolved`. -/
-def Grows (base r : Std.TreeSet (Nat × Nat) keyCmp)
+def Grows (base r : PairSet)
     (pruned : List (CriticalPair × PairCriterion)) : Prop :=
   ∀ k, k ∈ r ↔ k ∈ base ∨ ∃ x ∈ pruned, x.2 = .resolved ∧ k = key x.1.left x.1.right
 
@@ -435,7 +531,7 @@ def Grows (base r : Std.TreeSet (Nat × Nat) keyCmp)
 table `table`, against a queue whose resolved set grows `base` by the earlier
 pruned pairs `prior` (`Grows`). -/
 def Tested (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (table : MonomialTable) (base : Std.TreeSet (Nat × Nat) keyCmp)
+    (basis : Array BasisElement) (table : MonomialTable) (base : PairSet)
     (prior : List (CriticalPair × PairCriterion)) (pair : CriticalPair) (c : PairCriterion) :
     Prop :=
   ∃ q t t', t.table = table ∧ Grows base q.resolved prior ∧
