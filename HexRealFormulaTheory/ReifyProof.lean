@@ -19,24 +19,154 @@ namespace Hex.RealFormula
 
 open scoped HexMvPolyTheory
 
-/-- Project a sealed polynomial environment into one binder scope. Coordinates
-outside that scope are set to zero, rather than becoming new parameters. -/
-def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
-  MvPoly.subst (fun i => (σ i).elim 0 MvPoly.X) p
+/-- One step of `projectMono`, at a source coordinate `i` with exponent `k`. -/
+def projectStep (σ : Fin m → Option (Fin n)) (acc : Option (Mono n)) (t : Fin m × Nat) :
+    Option (Mono n) :=
+  if t.2 = 0 then acc else
+  match acc, σ t.1 with
+  | some v, some j => some (v.set j (v[j] + t.2))
+  | _, _ => none
 
+/-- The image under `σ` of the monomial `e`, the exponents of coordinates with
+a common image added, or `none` when `e` has a positive exponent at a
+coordinate outside the scope, whose term `project` drops. Only the coordinates
+with a positive exponent are looked up in `σ`. -/
+def projectMono (σ : Fin m → Option (Fin n)) (e : Mono m) : Option (Mono n) :=
+  ((List.finRange m).zip e.toList).foldl (projectStep σ) (some (Vector.replicate n 0))
+
+/-- Project a sealed polynomial environment into one binder scope. Coordinates
+outside that scope are set to zero, rather than becoming new parameters: a term
+with a positive exponent at one of them is dropped, and every other term is
+renamed by `projectMono`. This is the substitution `x i := (σ i).elim 0 X`,
+computed term by term without polynomial multiplication, since the kernel
+evaluates it when it checks a reified formula. -/
+def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
+  p.foldTerms (fun acc e c =>
+    match projectMono σ e with
+    | some e' => acc.addMonomial e' c
+    | none => acc) 0
+
+private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
+    ∀ L : List (Fin m × Nat), L.foldl (projectStep σ) none = none
+  | [] => rfl
+  | t :: L => by
+    simp only [List.foldl_cons]
+    have : projectStep σ none t = none := by unfold projectStep; split <;> rfl
+    rw [this, foldl_projectStep_none σ L]
+
+private theorem prod_set [CommSemiring S] (x : Fin n → S) (v : Mono n) (j : Fin n) (k : Nat) :
+    Mono.prod x (v.set j (v[j] + k)) = Mono.prod x v * x j ^ k := by
+  rw [HexMvPolyTheory.monoProd_eq_prod, HexMvPolyTheory.monoProd_eq_prod]
+  have hw : ∀ i : Fin n, HexMvPolyTheory.monoEquiv (v.set j (v[j] + k)) i =
+      HexMvPolyTheory.monoEquiv v i + if i = j then k else 0 := by
+    intro i
+    simp only [HexMvPolyTheory.monoEquiv_apply]
+    by_cases h : i = j
+    · subst h; simp
+    · have h' : (j : Nat) ≠ i := fun e => h (Fin.ext e.symm)
+      simp [h', h]
+  simp_rw [hw, pow_add]
+  rw [Finset.prod_mul_distrib]
+  congr 1
+  simp [pow_ite]
+
+private theorem foldl_projectStep [CommSemiring S] (σ : Fin m → Option (Fin n)) (x : Fin n → S) :
+    ∀ (L : List (Fin m × Nat)) (v : Mono n),
+      match L.foldl (projectStep σ) (some v) with
+      | some e' => Mono.prod x e' =
+          Mono.prod x v * (L.map fun t => (σ t.1).elim 0 x ^ t.2).prod
+      | none => (L.map fun t => (σ t.1).elim 0 x ^ t.2).prod = 0
+  | [], v => by simp
+  | t :: L, v => by
+    simp only [List.foldl_cons, List.map_cons, List.prod_cons]
+    by_cases h0 : t.2 = 0
+    · have hs : projectStep σ (some v) t = some v := by simp [projectStep, h0]
+      rw [hs, h0, pow_zero, one_mul]
+      exact foldl_projectStep σ x L v
+    · cases hσ : σ t.1 with
+      | none =>
+        have hs : projectStep σ (some v) t = none := by simp [projectStep, h0, hσ]
+        rw [hs, foldl_projectStep_none]
+        simp [zero_pow h0]
+      | some j =>
+        have hs : projectStep σ (some v) t = some (v.set j (v[j] + t.2)) := by
+          simp [projectStep, h0, hσ]
+        rw [hs]
+        have ih := foldl_projectStep σ x L (v.set j (v[j] + t.2))
+        split at ih
+        · rename_i e' he
+          rw [he]
+          simp only [Option.elim_some]
+          rw [ih, prod_set]; ring
+        · rename_i he
+          rw [he]
+          simp only
+          rw [ih, mul_zero]
+
+private theorem zip_finRange (e : Mono m) :
+    (List.finRange m).zip e.toList = (List.finRange m).map fun i => (i, e[i]) := by
+  apply List.ext_getElem
+  · simp
+  · intro i h1 h2
+    simp
+
+/-- `projectMono` evaluates as the substitution: the renamed monomial has the
+value of the original one under the projected valuation, and a dropped one has
+the value zero. -/
+theorem projectMono_spec [CommSemiring S] (σ : Fin m → Option (Fin n)) (x : Fin n → S)
+    (e : Mono m) :
+    match projectMono σ e with
+    | some e' => Mono.prod x e' = Mono.prod (fun i => (σ i).elim 0 x) e
+    | none => Mono.prod (fun i => (σ i).elim 0 x) e = 0 := by
+  have key : Mono.prod (fun i => (σ i).elim 0 x) e =
+      (((List.finRange m).zip e.toList).map fun t => (σ t.1).elim 0 x ^ t.2).prod := by
+    rw [HexMvPolyTheory.monoProd_eq_prod, zip_finRange, List.map_map, Fin.prod_univ_def]
+    simp [HexMvPolyTheory.monoEquiv_apply, Function.comp_def]
+  have h := foldl_projectStep σ x ((List.finRange m).zip e.toList) (Vector.replicate n 0)
+  unfold projectMono
+  split at h
+  · rename_i e' he
+    rw [h, key]
+    have : Mono.prod x (Vector.replicate n 0) = 1 := by
+      rw [HexMvPolyTheory.monoProd_eq_prod]; simp [HexMvPolyTheory.monoEquiv_apply]
+    rw [this, one_mul]
+  · rename_i he
+    rw [key, h]
+
+/-- Projection evaluates as the substitution `x i := (σ i).elim 0 ρ`. -/
 theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : Fin n → ℝ) :
     (p.project σ).eval ρ = p.eval (fun i => (σ i).elim 0 ρ) := by
+  let φ := Int.castRingHom ℝ
+  let step (acc : Poly n) (t : Mono m × Int) : Poly n :=
+    match projectMono σ t.1 with
+    | some e' => acc.addMonomial e' t.2
+    | none => acc
+  have go : ∀ (L : List (Mono m × Int)) (acc : Poly n),
+      MvPoly.eval₂ φ ρ (L.foldl step acc) =
+        L.foldl (fun s t => s + φ t.2 * Mono.prod (fun i => (σ i).elim 0 ρ) t.1)
+          (MvPoly.eval₂ φ ρ acc) := by
+    intro L
+    induction L with
+    | nil => intro acc; rfl
+    | cons t L ih =>
+      intro acc
+      simp only [List.foldl_cons]
+      rw [ih]
+      congr 1
+      have hspec := projectMono_spec σ ρ t.1
+      simp only [step]
+      split at hspec
+      · rename_i e' he
+        rw [MvPoly.eval₂_addMonomial _ _ (map_zero φ) (map_add φ), hspec]
+      · rename_i he
+        rw [hspec, mul_zero, add_zero]
   unfold project eval
-  rw [← HexMvPolyTheory.eval₂_toMvPolynomial,
-    HexMvPolyTheory.toMvPolynomial_subst,
-    ← HexMvPolyTheory.eval₂_toMvPolynomial]
-  change MvPolynomial.eval₂Hom _ _ (MvPolynomial.aeval _ _) =
-    MvPolynomial.eval₂Hom _ _ _
-  rw [MvPolynomial.map_aeval, MvPolynomial.algebraMap_eq,
-    MvPolynomial.eval₂Hom_comp_C]
-  congr 2
-  funext i
-  cases σ i <;> simp
+  rw [MvPoly.eval₂_eq _ _ p]
+  unfold MvPoly.foldTerms
+  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  have := go p.termsList 0
+  rw [MvPoly.eval₂_zero _ _ (map_zero φ)] at this
+  exact this
 
 /-- The semantics of a single scoped atom, by definition. Stating it lets the
 reifier compose proofs without a definitional-equality search, which can
