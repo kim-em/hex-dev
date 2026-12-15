@@ -7,7 +7,7 @@ module
 
 public import HexRCF.PublicSignPacket
 public meta import HexRCF.PublicSignPacket
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 
 public section
 

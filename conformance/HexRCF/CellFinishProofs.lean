@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.CellFinishCases
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 import HexRCF.ProofEvidence
 import HexRCF.SelectedRoot.KernelCheck
 import KernelReplay.AxiomClosure
@@ -30,10 +30,10 @@ run_meta do
     if dependencies.contains forbidden then throwError "joint finishing reused fixture proof {forbidden}"
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
-  let allowed := #[`HexRCF.CellFinishCases,`HexRCF.RealCoefficients.CellQuote,
-    `HexRCF.RealCoefficients.RootQuote,`HexRCF.RealCoefficients.CellOperations,
-    `HexRCF.RealCoefficients.CellRead,`HexRCF.RealCoefficients.RowQuote,
-    `HexRCF.RealCoefficients.RowPacketQuote]
+  let allowed := #[`HexRCF.CellFinishCases,`HexRealCoefficients.CellQuote,
+    `HexRealCoefficients.RootQuote,`HexRealCoefficients.CellOperations,
+    `HexRealCoefficients.CellRead,`HexRealCoefficients.RowQuote,
+    `HexRealCoefficients.RowPacketQuote]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

@@ -101,9 +101,9 @@ transports a checked literal certificate. Cubic and higher-degree univariate
 residues are eligible. Neither translation changes RCF's public sentence type
 or its original reifier.
 
-The adapter is an optional development target (`lake build HexRCFRealFormula`).
-Import `HexRCF.RealFormula` explicitly; the released `HexRCF` umbrella does not
-import the shared frontend while these libraries are incubating.
+The bridge is the module `HexRealCoefficients.RealFormula` of the
+[`hex-real-coefficients`](https://github.com/leanprover/hex-real-coefficients)
+library; the `HexRCF` umbrella does not import it.
 
 The opposite direction, `ofSentence`, translates all four RCF sentence
 constructors. Bounded sentences retain the exact half-open convention `(a,b]`:

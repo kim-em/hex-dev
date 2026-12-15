@@ -8,8 +8,8 @@ import HexRCF.CellReplay.Refusals
 import HexRCF.RootReplayOrdinaryConformance
 import HexRCF.ProofEvidence
 import HexRCF.Tactic
-import HexRCF.RealCoefficients.SectionBuild
-import HexRCF.RealCoefficients.PointBuild
+import HexRealCoefficients.SectionBuild
+import HexRealCoefficients.PointBuild
 open Lean Meta
 run_meta do
   let .thmInfo source ← getConstInfo ``Hex.RCF.RealCoefficients.CellReplayTests.Check.source | throwError "expected actual cell source"
@@ -36,8 +36,8 @@ run_meta do
     if seen.contains forbidden then throwError "cell source retained forbidden production or an old witness: {forbidden}"
   let environment ← getEnv
   let modules := environment.header.moduleNames
-  let checked := #[`HexRCF.RealCoefficients.RepresentationCarrier, `HexRCF.RealCoefficients.RootCells, `HexRCF.RealCoefficients.RepresentationCells, `HexRCF.RealCoefficients.BoundarySigns,
-    `HexRCF.RealCoefficients.SectorSamples, `HexRCF.RealCoefficients.PointRows, `HexRCF.RealCoefficients.CellReplay, `HexRCF.RealCoefficients.RowReplay, `HexRCF.RealCoefficients.SectorReplay, `HexRCF.RealCoefficients.CellRead,
+  let checked := #[`HexRealCoefficients.RepresentationCarrier, `HexRealCoefficients.RootCells, `HexRealCoefficients.RepresentationCells, `HexRealCoefficients.BoundarySigns,
+    `HexRealCoefficients.SectorSamples, `HexRealCoefficients.PointRows, `HexRealCoefficients.CellReplay, `HexRealCoefficients.RowReplay, `HexRealCoefficients.SectorReplay, `HexRealCoefficients.CellRead,
     `HexRCF.CellReplay.Check, `HexRCF.CellReplay.Schema, `HexRCF.CellReplay.Refusals]
   for (name, declaration) in environment.constants do
     if let some index := environment.getModuleIdxFor? name then

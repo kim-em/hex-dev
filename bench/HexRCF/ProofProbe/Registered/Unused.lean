@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.Registration
+public import HexRealCoefficients.Registration
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 public section

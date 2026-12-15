@@ -11,8 +11,8 @@ public import HexRealTactic
 # Tests of the `rcf` front-end
 
 Representative goals of each method, the `method`, `methods` and hint options, and the errors
-when no method proves the goal. Goals with closed real coefficients need the development adapter
-`HexRCF.RealCoefficients`; they are tested in `conformance/HexRealTactic/Coefficients.lean`. -/
+when no method proves the goal. Goals with closed real coefficients need the library
+`HexRealCoefficients`; they are tested in `conformance/HexRealTactic/Coefficients.lean`. -/
 
 namespace Hex.RealTactic.Tests
 

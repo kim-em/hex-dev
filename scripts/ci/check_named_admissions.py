@@ -183,8 +183,8 @@ def find_admissions(source: str) -> list[re.Match[str]]:
 
 
 def check() -> None:
-    if module_file("HexRCF.RealCoefficients") is None:
-        raise ValueError("the optional rcf adapter module is missing")
+    if module_file("HexRealCoefficients.Basic") is None:
+        raise ValueError("the closed-coefficient module HexRealCoefficients.Basic is missing")
     roots = ["HexRealClosureTheory.FiniteData", "HexRealClosureTheory.FiniteSupport", "HexRealClosureTheory.FiniteBatch", "HexRealClosureTheory.NativeBatch",
              "HexRealClosureTheory.FiniteOperands", "HexRealClosureTheory.FiniteLift",
              "HexRealClosureTheory.FiniteScalars", "HexRealClosureTheory.FiniteBase",
@@ -205,7 +205,7 @@ def check() -> None:
              "KernelReplay.FiniteData", "KernelReplay.FiniteWitness", "KernelReplay.FiniteJoint",
              "RealClosureConsumer.Query", "RealClosureConsumer.Sign",
              "RealClosureConsumer.Ordered", "RealClosureConsumer.Tower",
-             "HexRCF.RealCoefficients", "HexRCF.SignDetFieldProofs",
+             "HexRealCoefficients.Basic", "HexRCF.SignDetFieldProofs",
              "HexRCF.PublicGraphCodec", "HexSignDet.PublicCodec",
              "HexSignDet.FieldChecks", "HexSignDetTheory", "HexRealClosure.BaseTests",
              "HexRealClosure.BaseJsonTests",
@@ -352,7 +352,8 @@ def check() -> None:
         ".".join(path.relative_to(ROOT / "adapters").with_suffix("").parts)
         for path in sorted((ROOT / "adapters").rglob("*.lean"))] + [
         ".".join(path.relative_to(ROOT).with_suffix("").parts)
-        for path in sorted((ROOT / "HexRealClosureTheory").rglob("*.lean"))] + [
+        for library in ("HexRealClosureTheory", "HexRealCoefficients")
+        for path in sorted((ROOT / library).rglob("*.lean"))] + [
         ".".join(path.relative_to(ROOT / "conformance").with_suffix("").parts)
         for library in ("HexRCF/NestedTransport", "HexRCF/FiniteMatrix", "HexRCF/CellReplay", "HexSignDetTheory", "HexRealClosureTheory", "KernelReplay")
         for path in sorted((ROOT / "conformance" / library).rglob("*.lean"))] + [

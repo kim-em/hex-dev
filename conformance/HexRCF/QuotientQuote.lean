@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.QuotientQuoteData
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 open Lean Meta Hex.RCF.RealCoefficients
 namespace Hex.RCF.QuotientQuote

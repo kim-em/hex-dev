@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.RootQuoteData
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 
 /-! Canonical signature roundtrips at distinct exact subjects with bounded quotation. -/

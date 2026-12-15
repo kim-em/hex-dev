@@ -6,8 +6,8 @@ Authors: Kim Morrison
 module
 public import HexRCF.FiniteFieldFormula
 public meta import HexRCF.FiniteFieldFormula
-public meta import HexRCF.RealCoefficients.Tactic
-public meta import HexRCF.RealCoefficients.CommonPresentation
+public meta import HexRealCoefficients.Tactic
+public meta import HexRealCoefficients.CommonPresentation
 public meta import Lean.Elab.Command
 public section
 set_option maxRecDepth 32768

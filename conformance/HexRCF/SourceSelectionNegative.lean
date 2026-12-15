@@ -4,11 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.SourceSelection
+public import HexRealCoefficients.SourceSelection
 public import HexRCF.SourceSelectionNegativeLiterals
 public import HexRealClosure.RootReplay
-public import HexRCF.RealCoefficients.RootQuote
-public meta import HexRCF.RealCoefficients.RootQuote
+public import HexRealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 /-! The frozen count-one descriptor is quoted with ordinary public
 module imports. Every emitted declaration receives ordinary kernel checking. -/

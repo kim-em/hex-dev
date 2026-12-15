@@ -3,14 +3,14 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.RealCoefficients.RowQuote
+import HexRealCoefficients.RowQuote
 import HexRCF.CellReplay.Operations
-import HexRCF.RealCoefficients.RootQuote
-import HexRCF.RealCoefficients.RationalQuote
-import HexRCF.RealCoefficients.ScalarQuote
+import HexRealCoefficients.RootQuote
+import HexRealCoefficients.RationalQuote
+import HexRealCoefficients.ScalarQuote
 import HexRCF.RootTableQuote.Input
-import HexRCF.RealCoefficients.CellQuote
-import HexRCF.RealCoefficients.TowerCompile
+import HexRealCoefficients.CellQuote
+import HexRealCoefficients.TowerCompile
 import HexRCF.SourceIdentityPacket
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.RealCoefficients.CellReplayTests

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public section
 namespace Hex.RCF.RealCoefficients.CellReplayTests.OperationsPublic
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet

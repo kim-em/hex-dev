@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 
 private abbrev cubicGenerator : Hex.AlgebraicNumber :=
   Hex.RCF.RealCoefficients.CubeTwo.realAlgebraic.toAlgebraic

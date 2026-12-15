@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.TreeQuotePublic
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 import HexRCF.ProofEvidence
 import HexRCF.SelectedRoot.KernelCheck
 import KernelReplay.AxiomClosure
@@ -26,7 +26,7 @@ run_meta do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
   let allowed := #[`HexRCF.TreeQuote,`HexRCF.TreeQuoteData,
-    `HexRCF.TreeQuotePublic,`HexRCF.RealCoefficients.RootQuote]
+    `HexRCF.TreeQuotePublic,`HexRealCoefficients.RootQuote]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

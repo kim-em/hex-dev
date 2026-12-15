@@ -5,13 +5,13 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.SuppliedIrreducible
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import HexRCF.CertificationInputs
 -- The explicit certificate API still needs the scoped instance. Automatic
 -- finite replay must remain independent of that extra common-field proof.
 public import HexRCF.CertificationProofs
 public meta import HexRCF.CertificationInputs
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import HexRCF.ProofEvidence
 public meta import HexRCF.FiniteEvidence
 public meta import Lean.Elab.Command

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Complex.ExponentialBounds
 

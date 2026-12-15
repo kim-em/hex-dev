@@ -17,7 +17,7 @@ import HexManual.Chapters.HexRCF.RootQuote
 import HexManual.Chapters.HexRCF.RootTableQuote
 
 import HexRCF
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import HexRealClosure
@@ -486,7 +486,7 @@ theorem rcf_square_nonnegative : ∀ x : ℝ, x ^ 2 ≥ 0 := by
 tag := "hex-rcf-coefficient-schemas"
 %%%
 
-Import `HexRCF.RealCoefficients` to extend the same `rcf` command. The original
+Import `HexRealCoefficients.Basic` to extend the same `rcf` command. The original
 `HexRCF` import and all its rational examples keep their existing behavior.
 The adapter is currently available in the development monorepo; it is not in
 the released `hex-rcf` package.

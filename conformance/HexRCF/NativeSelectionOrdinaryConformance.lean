@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.NativeSelection
-public import HexRCF.RealCoefficients.NativeSources
+public import HexRealCoefficients.NativeSelection
+public import HexRealCoefficients.NativeSources
 public import HexRCF.Tactic
 public import HexRCF.ProofEvidence
 public section

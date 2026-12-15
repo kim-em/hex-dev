@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.CellReplay.Schema
-import HexRCF.RealCoefficients.CellRead
+import HexRealCoefficients.CellRead
 import HexRCF.CellReplay.Literals
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.SelectedRootTests Hex.RCF.RealCoefficients

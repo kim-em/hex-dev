@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRCF.RealCoefficients.SectionReplay
+import HexRealCoefficients.SectionReplay
 import HexRCF.SelectedRoot.RowCollect
 import HexRCF.SelectedRoot.Source
 import HexRCF.SelectedRoot.RowTools

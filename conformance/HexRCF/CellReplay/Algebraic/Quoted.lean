@@ -12,8 +12,8 @@ namespace Hex.RCF.RealCoefficients.CellReplayTests.Algebraic
 open Lean Meta
 run_meta do
   let modules := (← getEnv).header.moduleNames
-  for forbidden in #[`HexRCF.RealCoefficients.CellBuild, `HexRCF.RealCoefficients.CellDiscover,
-      `HexRCF.RealCoefficients.RootBuild] do
+  for forbidden in #[`HexRealCoefficients.CellBuild, `HexRealCoefficients.CellDiscover,
+      `HexRealCoefficients.RootBuild] do
     if modules.contains forbidden then
       throwError "literal quotation imports native cell production: {forbidden}"
   for name in #[``Quote.source, ``Guards.source] do
@@ -38,9 +38,9 @@ run_meta do
     logInfo "fresh algebraic source body rechecked; frozen readers and standard three axioms verified"
   let environment ← getEnv
   let modules := environment.header.moduleNames
-  let checked := #[`HexRCF.RealCoefficients.RowOperations,
-    `HexRCF.RealCoefficients.CellPackets, `HexRCF.RealCoefficients.CellPacketRead,
-    `HexRCF.RealCoefficients.CellPacketTransport, `HexRCF.RealCoefficients.CellPacketConvert,
+  let checked := #[`HexRealCoefficients.RowOperations,
+    `HexRealCoefficients.CellPackets, `HexRealCoefficients.CellPacketRead,
+    `HexRealCoefficients.CellPacketTransport, `HexRealCoefficients.CellPacketConvert,
     `HexRCF.CellReplay.Algebraic.Schema, `HexRCF.CellReplay.Algebraic.Records,
     `HexRCF.CellReplay.Algebraic.Inputs, `HexRCF.CellReplay.Algebraic.Sections,
     `HexRCF.CellReplay.Algebraic.Read, `HexRCF.CellReplay.Algebraic.Convert,

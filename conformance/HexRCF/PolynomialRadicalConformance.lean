@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.PolynomialRadical
-public meta import HexRCF.RealCoefficients.PolynomialRadical
+public import HexRealCoefficients.PolynomialRadical
+public meta import HexRealCoefficients.PolynomialRadical
 public meta import HexMvPoly.Ring
 public meta import Lean.Elab.Command
 public section

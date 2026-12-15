@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 public import HexRCF.DependentQuoteData
 public meta import HexRCF.DependentQuoteData
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 
 /-! Checked dependent quotation and transactional refusal controls. -/

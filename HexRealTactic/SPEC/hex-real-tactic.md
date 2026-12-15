@@ -26,10 +26,10 @@ does not change.
 
 Closed real coefficients reach the univariate method through the
 `@[rcf_handler]` handlers in the environment. The handlers for `Real.sqrt`,
-roots and registered constants such as `Real.pi` live in the development
-adapter `HexRCF.RealCoefficients`. Library source may not import adapters
-(`scripts/check_dag.py`), so a file that wants them imports both
-`HexRealTactic` and `HexRCF.RealCoefficients`.
+roots and registered constants such as `Real.pi` live in the library
+`HexRealCoefficients`, which depends on `HexRealTactic`; its umbrella imports
+`HexRealTactic` and `π`, so `import HexRealCoefficients` brings in the whole
+family.
 
 `HexRCF` declares the univariate `rcf`. `HexRealTactic` declares a second
 `rcf` syntax, `rcf optConfig (" [" term,* "]")?`, at higher parser priority.

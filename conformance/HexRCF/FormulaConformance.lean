@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.Formula
-public meta import HexRCF.RealCoefficients.Formula
+public import HexRealCoefficients.Formula
+public meta import HexRealCoefficients.Formula
 public meta import HexRealFormula.Syntax
 
 public section

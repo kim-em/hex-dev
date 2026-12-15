@@ -6,8 +6,8 @@ Authors: Kim Morrison
 module
 public import HexRCF.CertificationInputs
 public meta import HexRCF.CertificationInputs
-public meta import HexRCF.RealCoefficients.CommonTactic
-public meta import HexRCF.RealCoefficients.ReplayCells
+public meta import HexRealCoefficients.CommonTactic
+public meta import HexRealCoefficients.ReplayCells
 public meta import Lean.Elab.Command
 public section
 

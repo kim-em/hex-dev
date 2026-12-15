@@ -5,10 +5,10 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import HexRealClosureTheory.LocalSample
 public meta import HexRealClosure.TowerContext
-public meta import HexRCF.RealCoefficients.Samples
+public meta import HexRealCoefficients.Samples
 
 public section
 namespace Hex.RCF.RealCoefficients.TowerSamples

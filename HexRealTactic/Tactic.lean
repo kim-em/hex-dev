@@ -20,8 +20,8 @@ procedures of Hex. It reads the shape of the goal, keeps the methods that can ap
 them in order until one closes the goal:
 
 * `rcf`: one quantified real variable and no real parameters, with the closed real coefficients
-  that the `@[rcf_handler]` handlers in the environment read: those of the development adapter
-  `HexRCF.RealCoefficients` read `Real.sqrt 2` and registered constants such as `Real.pi`;
+  that the `@[rcf_handler]` handlers in the environment read: those of the library
+  `HexRealCoefficients` read `Real.sqrt 2` and registered constants such as `Real.pi`;
 * `psatz`: a universal polynomial goal, by a Positivstellensatz certificate: the negated goal
   and the hypotheses are refuted by a nonnegative combination of their products and of squares,
   found by linear programming and checked by the kernel as one polynomial identity;

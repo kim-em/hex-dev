@@ -162,8 +162,6 @@ UMBRELLA_BUILD_TARGETS = {
     "HexRCFCellRequestedStress",
     "HexRCFAlgebraicCellsStress",
     "HexRealFormulaProofProbe",
-    "HexRCFRealFormula",
-    "HexRCFRealCoefficients",
     "HexQuerySemantics",
     "HexConformance",
     "HexFactorizationModules",

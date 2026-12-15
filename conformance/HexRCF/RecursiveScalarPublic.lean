@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.PolynomialQuotePublic
-public meta import HexRCF.RealCoefficients.ScalarQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.ScalarQuote
+public meta import HexRealCoefficients.RationalQuote
 public section
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.RecursiveScalarPublic

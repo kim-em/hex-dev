@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.CellReplay.Algebraic.Records
-import HexRCF.RealCoefficients.ScalarQuote
-import HexRCF.RealCoefficients.RationalQuote
+import HexRealCoefficients.ScalarQuote
+import HexRealCoefficients.RationalQuote
 import HexRCF.SelectedRoot.Upper
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests

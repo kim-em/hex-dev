@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.BoundedSource.Inputs
-import HexRCF.RealCoefficients.SourceIdentityQuote
-import HexRCF.RealCoefficients.RootHeader
-import HexRCF.RealCoefficients.RootPrepare
-import HexRCF.RealCoefficients.RationalQuote
+import HexRealCoefficients.SourceIdentityQuote
+import HexRealCoefficients.RootHeader
+import HexRealCoefficients.RootPrepare
+import HexRealCoefficients.RationalQuote
 
 /-! Restore bounded source proposals from literal descriptors and graphs.
 The native producer and its selected-root value never enter these proofs. The

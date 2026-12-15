@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.FieldCells
-public meta import HexRCF.RealCoefficients.FieldCells
+public import HexRealCoefficients.FieldCells
+public meta import HexRealCoefficients.FieldCells
 public import HexRCF.CertificationInputs
 public meta import HexRCF.CertificationInputs
-public meta import HexRCF.RealCoefficients.FieldRuntime
-public meta import HexRCF.RealCoefficients.FieldLiteral
+public meta import HexRealCoefficients.FieldRuntime
+public meta import HexRealCoefficients.FieldLiteral
 public meta import HexRCF.ProofEvidence
 public meta import Lean.Elab.Command
 public section

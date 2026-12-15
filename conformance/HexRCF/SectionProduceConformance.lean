@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRCF.RealCoefficients.SectionBuild
-import HexRCF.RealCoefficients.SectionQuote
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.SectionBuild
+import HexRealCoefficients.SectionQuote
+import HexRealCoefficients.ScalarPacket
 import HexRCF.SelectedRoot.RowCollect
 import HexRCF.SelectedRoot.RowTools
-import HexRCF.RealCoefficients.FieldRuntime
+import HexRealCoefficients.FieldRuntime
 import HexRCF.ProofEvidence
 import HexRCF.SectionReplayConformance
 

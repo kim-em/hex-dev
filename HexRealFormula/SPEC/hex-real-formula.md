@@ -14,8 +14,8 @@ and rational evaluation of quantifier-free formulas. `HexRealFormulaTheory`
 depends on it, `HexMvPolyTheory`, `HexReflectTheory`, and Mathlib; it owns real
 semantics, normalization proofs, and the shared reifier. Neither library
 depends on an elimination algorithm or on `HexRCF`. Algorithm tactics consume
-the reifier. The optional adapter is the `HexRCF.RealFormula` module owned
-by `HexRCF`, which depends on `HexRealFormulaTheory`.
+the reifier. The bridge to RCF's sentence language is the `HexRealCoefficients.RealFormula`
+module of the `HexRealCoefficients` library, which depends on both.
 CAD and covering tactics can import it without depending on virtual
 substitution; the shared formula libraries remain independent of RCF.
 
@@ -173,8 +173,8 @@ output remain `Prenex n` and `QF n`; the tree is frontend bookkeeping.
 
 ## Relation to hex-rcf
 
-The following adapter obligations belong to the `HexRCF.RealFormula`
-module (`adapters/HexRCF/RealFormula.lean`), specified here as the language interoperability contract. They add
+The following bridge obligations belong to the `HexRealCoefficients.RealFormula`
+module (`HexRealCoefficients/RealFormula.lean`), specified here as the language interoperability contract. They add
 no RCF dependency to either shared formula library.
 
 [HexRCF.Syntax](../../HexRCF/Syntax.lean) uses `ZPoly`, six comparisons, and

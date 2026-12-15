@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.NestedTransport.Read
-import HexRCF.RealCoefficients.RootTransport
+import HexRealCoefficients.RootTransport
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.SelectedRootTests
 open Hex.RCF.RealCoefficients

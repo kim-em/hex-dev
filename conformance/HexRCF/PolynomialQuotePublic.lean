@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.ScalarQuote
+public import HexRealCoefficients.ScalarQuote
 public import HexRCF.RootQuoteCases
-public meta import HexRCF.RealCoefficients.ScalarQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.ScalarQuote
+public meta import HexRealCoefficients.RationalQuote
 public section
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.PolynomialQuotePublic

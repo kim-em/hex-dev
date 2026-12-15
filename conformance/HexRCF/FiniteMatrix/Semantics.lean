@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 public import KernelReplay.FiniteJoint
 public import HexSturmTheory.Soundness
-public import HexRCF.RealCoefficients.FiniteQuote
+public import HexRealCoefficients.FiniteQuote
 public import HexRealClosureTheory.Algebraic
 public import HexRealClosureTheory.TransportInventory
 import all HexRealRootsTheory.TarskiSum

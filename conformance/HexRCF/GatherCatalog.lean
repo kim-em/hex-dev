@@ -7,10 +7,10 @@ module
 
 public import HexRCF.RegisteredGatherConformance
 public meta import HexRCF.RegisteredGatherConformance
-public import HexRCF.RealCoefficients.Gather
-public import HexRCF.RealCoefficients.ReconciledGather
-public meta import HexRCF.RealCoefficients.ReconciledGather
-public meta import HexRCF.RealCoefficients.Gather
+public import HexRealCoefficients.Gather
+public import HexRealCoefficients.ReconciledGather
+public meta import HexRealCoefficients.ReconciledGather
+public meta import HexRealCoefficients.Gather
 public meta import Lean.Util.CollectAxioms
 public import HexOrderedFnTheory.LiouvilleTests
 public meta import HexOrderedFnTheory.LiouvilleTests

@@ -40,7 +40,7 @@ run_meta do
   let mut reductions : Nat := 0
   for name in dependencies.toArray do
     let some index := (← getEnv).getModuleIdxFor? name | continue
-    unless #[`HexRCF.SignPacketQuote,`HexRCF.RealCoefficients.RootQuote,`HexRCF.RealCoefficients.ScalarPacket].contains modules[index]! do
+    unless #[`HexRCF.SignPacketQuote,`HexRealCoefficients.RootQuote,`HexRealCoefficients.ScalarPacket].contains modules[index]! do
       continue
     let declaration ← match ← getConstInfo name with
       | .thmInfo info =>

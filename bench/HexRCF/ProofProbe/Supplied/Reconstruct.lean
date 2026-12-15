@@ -143,12 +143,12 @@ import all Init.Data.Nat.Fold
 import all Init.Data.Range.Basic
 public import HexRCF.SuppliedIrreducible
 public import HexRCF.CertificationInputs
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public meta import HexRCF.SuppliedIrreducible
 public meta import HexRCF.CertificationInputs
 public meta import HexRCF.ProofEvidence
 public meta import Lean.Elab.Command
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 /-! Matched build-only probes for the cost of reconstructing the degree-eight
 irreducibility theorem versus reusing an imported theorem. Both arms deliberately
 carry the same private executable closure; ordinary-import support is tested

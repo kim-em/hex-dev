@@ -17,8 +17,8 @@ test points, substitution tables, elimination, and certificate checking.
 `HexMvPolyTheory`, `HexRCF`, and Mathlib. It proves the elimination-set and
 local sign theorems over `ℝ`, connects executable formulas to `toProp`, owns
 the reverse translation of a residual into RCF's sentence language
-(`HexVirtualSubstTheory.Residue`, which the development adapter
-`HexRCF.RealFormula` imports), and implements the tactic.
+(`HexVirtualSubstTheory.Residue`, which
+`HexRealCoefficients.RealFormula` imports), and implements the tactic.
 Generalization to an ordered field with `IsRealClosed` is a later theorem extension; arbitrary ordered
 fields do not suffice for quadratic root existence.
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.FiniteMatrix.Restore
-import HexRCF.RealCoefficients.FiniteSigns
+import HexRealCoefficients.FiniteSigns
 namespace Hex.RCF.RealCoefficients.FiniteMatrixTests.KernelControls
 open Lean Meta
 private meta def probe (forbidden required : Array Name) : MetaM Unit := do

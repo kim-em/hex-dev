@@ -4,18 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.ScalarPacketQuote
+public import HexRealCoefficients.ScalarPacketQuote
 public import HexRealClosureTheory.NumberFieldTower
 public import HexRCF.RootQuoteCases
 public import HexRCF.RootQuoteSource
 public meta import HexRCF.RootQuoteData
 public meta import HexRCF.RootQuoteCases
 public meta import HexRCF.RootQuoteSource
-public meta import HexRCF.RealCoefficients.ScalarPacketQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
-public meta import HexRCF.RealCoefficients.RootQuote
-public meta import HexRCF.RealCoefficients.RootHeader
-public meta import HexRCF.RealCoefficients.SignatureQuote
+public meta import HexRealCoefficients.ScalarPacketQuote
+public meta import HexRealCoefficients.RationalQuote
+public meta import HexRealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootHeader
+public meta import HexRealCoefficients.SignatureQuote
 public section
 
 /-! Quote the original scalar-packet reader from a public module. Every graph

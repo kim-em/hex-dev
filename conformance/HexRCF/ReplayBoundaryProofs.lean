@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.ReplayBoundary
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 import HexRCF.ProofEvidence
 import HexRCF.SelectedRoot.KernelCheck
 import KernelReplay.AxiomClosure
@@ -25,7 +25,7 @@ run_meta do
     if dependencies.contains forbidden then throwError "public quotation reused fixture proof {forbidden}"
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
-  let allowed := #[`HexRCF.ReplayBoundary,`HexRCF.RealCoefficients.RootQuote]
+  let allowed := #[`HexRCF.ReplayBoundary,`HexRealCoefficients.RootQuote]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

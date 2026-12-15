@@ -6,12 +6,12 @@ Authors: Kim Morrison
 module
 
 public import HexRealTactic
-public import HexRCF.RealCoefficients.Pi
-public meta import HexRCF.RealCoefficients.Pi
+public import HexRealCoefficients.Pi
+public meta import HexRealCoefficients.Pi
 
 public section
 
-/-! `rcf` with the shipped registration of `π` from `HexRCF.RealCoefficients.Pi`. -/
+/-! `rcf` with the shipped registration of `π` from `HexRealCoefficients.Pi`. -/
 
 namespace Hex.RealTactic.Pi
 

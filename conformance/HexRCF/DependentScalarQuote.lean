@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.PublicSignPacketValues
-public meta import HexRCF.RealCoefficients.ScalarQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.ScalarQuote
+public meta import HexRealCoefficients.RationalQuote
 public section
 namespace Hex.RCF.DependentScalarQuote
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients

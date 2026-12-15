@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRCF.RealCoefficients.SelectedFormula
+import HexRealCoefficients.SelectedFormula
 import HexRCF.SelectedRoot.Literals
-import HexRCF.RealCoefficients.NumberField
+import HexRealCoefficients.NumberField
 import Std.Data.HashMap.Lemmas
 import HexSignDet.DagEncode
 import HexRealClosure.RootReplay

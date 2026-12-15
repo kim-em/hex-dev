@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 import HexRCF.NestedTransport.Read
 import HexRCF.NestedTransport.EndpointLiterals
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.SelectedRootTests
 namespace Hex.RCF.RealCoefficients.NestedTransportTests.Controls

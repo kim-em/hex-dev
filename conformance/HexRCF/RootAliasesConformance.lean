@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.RootAliases
-public meta import HexRCF.RealCoefficients.RootAliases
-public meta import HexRCF.RealCoefficients.Interpret
+public import HexRealCoefficients.RootAliases
+public meta import HexRealCoefficients.RootAliases
+public meta import HexRealCoefficients.Interpret
 public meta import HexRealAlgebraicTheory.Order
 public meta import HexRealAlgebraic.Order
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.MaximalCoefficients
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 import HexRCF.ProofEvidence
 
 set_option maxHeartbeats 5000000

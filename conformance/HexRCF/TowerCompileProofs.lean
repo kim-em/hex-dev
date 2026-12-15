@@ -34,7 +34,7 @@ run_meta do
       throwError "tower coefficient quotation omitted its actual interpretation law {required}"
   let before := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
-  let allowed := #[`HexRCF.TowerCompileConformance,`HexRCF.RealCoefficients.TowerCompile]
+  let allowed := #[`HexRCF.TowerCompileConformance,`HexRealCoefficients.TowerCompile]
   let mut bodies : Nat := 0
   let mut traces : Nat := 0
   for name in dependencies.toArray do

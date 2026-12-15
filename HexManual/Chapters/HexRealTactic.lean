@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 import VersoManual
 import HexRealTactic
-import HexRCF.RealCoefficients.Pi
+import HexRealCoefficients.Pi
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
@@ -50,7 +50,7 @@ tag := "hex-real-tactic-imports"
 
 ```
 import HexRealTactic
-import HexRCF.RealCoefficients.Pi
+import HexRealCoefficients.Pi
 ```
 
 `import HexRealTactic` provides `rcf` with rational coefficients; it depends

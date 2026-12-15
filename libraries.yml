@@ -708,6 +708,11 @@ libraries:
     mathlib: true
     done_through: 1
     status: active
+  HexRealCoefficients:
+    deps: [HexRealTactic, HexRCF, HexRealClosureTheory, HexNumberFieldTheory, HexRealAlgebraicTheory, HexRealFormulaTheory, HexBerlekampZassenhausTheory, HexPolyTheory, HexPolyZTheory, HexMvPolyTheory, HexMvGcd, HexOrderedFnTheory, HexSignDetTheory, HexSturmTheory, HexRealRootsTheory, HexRootsTheory, HexVirtualSubstTheory, HexReflect]
+    mathlib: true
+    done_through: 0
+    status: active
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
     mathlib: false
@@ -737,8 +742,6 @@ libraries:
   HexRCF:
     # The existing shared-formula dependency and pins are retained for compatibility.
     deps: [HexRealRoots, HexRealRootsTheory, HexPolyZ, HexPolyZTheory, HexRealFormulaTheory]
-    # Extra imports are confined to adapters/HexRCF; published pins stay unchanged.
-    adapter_deps: [HexRealAlgebraicTheory, HexSturm, HexSturmTheory, HexNumberFieldTheory, HexOrderedFnTheory, HexRealClosureTheory, HexMvGcd, HexVirtualSubstTheory]
     mathlib: true
     done_through: 7
     status: active

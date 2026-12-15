@@ -6,8 +6,8 @@ Authors: Kim Morrison
 module
 public import HexRCF.GeneratorWindowInputs
 public meta import HexRCF.GeneratorWindowInputs
-public meta import HexRCF.RealCoefficients.FieldCompile
-public meta import HexRCF.RealCoefficients.FieldTransport
+public meta import HexRealCoefficients.FieldCompile
+public meta import HexRealCoefficients.FieldTransport
 public meta import Lean.Elab.Command
 public section
 open Hex Hex.RCF Hex.RCF.RealCoefficients Lean Meta Qq

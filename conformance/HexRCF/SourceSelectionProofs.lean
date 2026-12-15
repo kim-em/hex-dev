@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.SourceSelection
-public import HexRCF.RealCoefficients.FieldSelection
-import all HexRCF.RealCoefficients.FieldSelection
-import all HexRCF.RealCoefficients.SourceSelection
+public import HexRealCoefficients.SourceSelection
+public import HexRealCoefficients.FieldSelection
+import all HexRealCoefficients.FieldSelection
+import all HexRealCoefficients.SourceSelection
 public meta import HexRCF.ProofEvidence
 
 /-! Recheck the actual theorem bodies in a fresh module. `import all` supplies

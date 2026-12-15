@@ -10,7 +10,7 @@ import HexRCF.SelectedRoot.Data
 import HexRCF.SelectedRoot.KernelCheck
 import Lean.Elab.Command
 import HexRCF.ProofEvidence
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.SelectedRootTests Hex.RCF.SelectedRootTests.Data
 namespace Hex.RCF.RealCoefficients.RootTransportConformance

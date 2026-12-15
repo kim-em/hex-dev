@@ -6,10 +6,10 @@ Authors: Kim Morrison
 module
 
 public import HexRCF.RootHeaderPacket
-public import HexRCF.RealCoefficients.ScalarQuote
+public import HexRealCoefficients.ScalarQuote
 public meta import HexRCF.RootHeaderPacket
-public meta import HexRCF.RealCoefficients.ScalarQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.ScalarQuote
+public meta import HexRealCoefficients.RationalQuote
 
 public section
 

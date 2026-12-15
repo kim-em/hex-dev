@@ -7,8 +7,8 @@ import HexRCF.BoundedSource.Positive
 import HexRCF.BoundedSource.Negative
 import HexRCF.BoundedSource.Cubic
 import HexRCF.SourceIdentityCases
-import HexRCF.RealCoefficients.CubeTwo
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.CubeTwo
+import HexRealCoefficients.ScalarPacket
 
 namespace Hex.RCF.BoundedSourceInputs
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients

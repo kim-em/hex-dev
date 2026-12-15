@@ -4,14 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.IsolationTransport
-public import HexRCF.RealCoefficients.PolynomialBoundsSoundness
-public import HexRCF.RealCoefficients.Registration
+public import HexRealCoefficients.IsolationTransport
+public import HexRealCoefficients.PolynomialBoundsSoundness
+public import HexRealCoefficients.Registration
 public import Mathlib.Analysis.Real.Pi.Bounds
-public meta import HexRCF.RealCoefficients.PolynomialBounds
-public meta import HexRCF.RealCoefficients.FieldIsolate
-public meta import HexRCF.RealCoefficients.IsolationTransport
-public meta import HexRCF.RealCoefficients.FieldLiteral
+public meta import HexRealCoefficients.PolynomialBounds
+public meta import HexRealCoefficients.FieldIsolate
+public meta import HexRealCoefficients.IsolationTransport
+public meta import HexRealCoefficients.FieldLiteral
 public meta import HexMvPolyTheory.Equiv
 public meta import Lean.Elab.Command
 public section

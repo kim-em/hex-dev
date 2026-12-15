@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.NativeFormula
-public meta import HexRCF.RealCoefficients.NativeFormula
+public import HexRealCoefficients.NativeFormula
+public meta import HexRealCoefficients.NativeFormula
 public meta import HexRCF.ProofEvidence
 -- These private bodies are used only to reconstruct this concrete native fixture.
 import all HexRealClosure.BaseContext

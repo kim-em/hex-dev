@@ -39,8 +39,8 @@ run_meta do
     `HexRCF.BoundedSource.Positive,
     `HexRCF.BoundedSource.Negative,
     `HexRCF.BoundedSource.Cubic,
-    `HexRCF.RealCoefficients.SourceIdentity,`HexRCF.RealCoefficients.ScalarPacket,
-    `HexRCF.RealCoefficients.RootQuote]
+    `HexRealCoefficients.SourceIdentity,`HexRealCoefficients.ScalarPacket,
+    `HexRealCoefficients.RootQuote]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

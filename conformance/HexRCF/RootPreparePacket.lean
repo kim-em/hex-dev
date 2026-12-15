@@ -5,10 +5,10 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.RootHeaderPacket
-public meta import HexRCF.RealCoefficients.RootPrepare
-public meta import HexRCF.RealCoefficients.ScalarPacketQuote
-public meta import HexRCF.RealCoefficients.SignatureQuote
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.RootPrepare
+public meta import HexRealCoefficients.ScalarPacketQuote
+public meta import HexRealCoefficients.SignatureQuote
+public meta import HexRealCoefficients.RationalQuote
 public section
 
 /-! Quote an original anonymous cubic reader using retained native data and

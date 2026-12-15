@@ -25,8 +25,8 @@ run_meta do
       throwError "frozen signature quotation did not consume the public literal law"
     let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let modules := (← getEnv).header.moduleNames
-    let allowed := #[`HexRCF.FrozenSignatureConformance,`HexRCF.RealCoefficients.RootQuote,
-      `HexRCF.RealCoefficients.SignatureQuote]
+    let allowed := #[`HexRCF.FrozenSignatureConformance,`HexRealCoefficients.RootQuote,
+      `HexRealCoefficients.SignatureQuote]
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0

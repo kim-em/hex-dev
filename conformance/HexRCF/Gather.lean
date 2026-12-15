@@ -4,10 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients.Gather
-public meta import HexRCF.RealCoefficients.Gather
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients.Samples
+public import HexRealCoefficients.Gather
+public meta import HexRealCoefficients.Gather
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Samples
 public meta import HexRealClosure.LiveContext
 public meta import HexRealClosure.TowerContext
 public import HexRealClosure.SharedPresentation

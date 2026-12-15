@@ -107,8 +107,6 @@ BUILD_ONLY_LIBS = {
     "HexRCFCellRequestedStress",
     "HexRCFAlgebraicCellsStress",
     "HexRealFormulaProofProbe",
-    "HexRCFRealFormula",
-    "HexRCFRealCoefficients",
     "HexQuerySemantics",
     "HexConformance",
     "HexFactorizationModules",

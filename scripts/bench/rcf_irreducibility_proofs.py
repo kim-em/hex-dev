@@ -50,7 +50,7 @@ SPEC = SweepSpec(
     measurement="adjacent-alternating-fresh-module-build",
     output_stem="hex-rcf-supplied-irreducibility-proofs",
     extra_sources=(
-        Path("adapters/HexRCF/RealCoefficients/CommonTactic.lean"),
+        Path("HexRealCoefficients/CommonTactic.lean"),
         Path("conformance/HexRCF/SuppliedIrreducible.lean"),
         Path("HexRCF/SPEC/hex-rcf.md"),
         Path("scripts/bench/cpu_lease.py"),
