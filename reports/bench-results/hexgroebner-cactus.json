@@ -720,6 +720,19 @@
           "kat15-31"
         ]
       }
+    },
+    {
+      "campaign": "msolve",
+      "harness": "83ac5913a793527f0046f318b45d49a2a2d8e183",
+      "commit": "6f2305bc5ec9986a0c6e39c6112f1c051e5cfed5",
+      "pr": 11406,
+      "pr_commit": "6f2305bc5ec9986a0c6e39c6112f1c051e5cfed5",
+      "subject": "perf(groebner): 32-row UInt16 signature bands over odd p < 2^16 (Part of #10987) (#11406)",
+      "date": "2026-12-15",
+      "order": 5650,
+      "previous_order": 5649,
+      "capsule": "raw/f4-cactus-6f2305bc5-82ec01c750d0.tar.xz",
+      "capsule_sha256": "fe9c9083c465e7643668f47451e94fc1ca275924d50b09a2e083ceac4ac338e0"
     }
   ],
   "comparators": {
