@@ -16,15 +16,18 @@ public import HexCoveringsTheory.ResCerts
 `checkQE_sound_of`: under a sound projection operator (`LevelSound`), a certificate accepted
 by `Hex.CAD.Cert.checkQE S` shows that the quantified matrix `Q y. φ (x, y)` and the answer
 `ψ x` agree at every point `x` of the free coordinates. Collins' operator is sound with the
-invariant `PathGood` (`levelSound_collins`); McCallum's is sound with a stronger invariant
-(`HexCADTheory.levelSound_mcCallum`), which gives `checkQE_sound` for every operator.
+invariant `PathGood` (`levelSound_collins`); McCallum's and Lazard's are sound with stronger
+invariants (`HexCADTheory.levelSound_mcCallum`, `HexCADTheory.levelSound_lazard`), which gives
+`checkQE_sound` for every operator.
 
 The proof is the induction of refutation soundness (`HexCoveringsTheory.checkCover_sound`) with
-values in place of conflicts, over paths satisfying the operator's invariant. Over a good path
-of `k` levels:
+values in place of conflicts, over paths satisfying the operator's invariant. A cover's checker
+path records each level's family, whose members are the path factors; its semantic path has the
+same cells read for the family whose root counts the cover checks, with Lazard evaluations in
+place of nullified members (`SemGood`). Over good paths of `k` levels:
 
-* a checked projection delineates every admissible subfamily over the base, and each valid
-  child cell keeps the path good (`LevelSound.step`);
+* the roots of every admissible subfamily form a stack over the base (`RootStack`), and each
+  valid child cell keeps the paths good (`LevelSound.step`);
 
 * a checked child cell is a stack cell over the whole base (`child_good`), so it meets the
   fibre over every base point (`child_nonempty`); its point, linked to the parent's, lies in the
@@ -133,25 +136,58 @@ def Agrees (S : Statement) (x : List ℝ) : Prop :=
 
 variable {S : Hex.CAD.Cert.Statement}
 
-/-- **A sound projection operator.** A path invariant `Good`, stronger than `PathGood` and
-holding on the empty path, that a checked projection under `op`, with checked fibre evidence at
-a sample of the base (`fibreFamily`), carries to the children: over a nonempty base it
-delineates every subfamily the operator admits as a child's, and every valid cell of such a
-subfamily keeps the extended path good. -/
-structure LevelSound (op : Hex.CAD.Operator) (Good : Cert.Path → ℕ → Prop) : Prop where
-  pathGood {path : Cert.Path} {k : ℕ} : Good path k → PathGood path k
-  nil : Good [] 0
-  step {path : Cert.Path} {k : ℕ} {fam : List KPoly} {proj : List Cert.Prod} : Good path k →
+/-- **The semantic path.** A cover's checker path `path` records each level's family, whose
+members are the path factors; the semantic path `σ` has the same cells, read for the family the
+cover's points count roots of (`fibreFamily`), with Lazard evaluations in place of nullified
+members. Its set is the base; the path factors have their arity and keep their signs on it. -/
+structure SemGood (path σ : Cert.Path) (k : ℕ) : Prop where
+  length : path.length = k
+  semLength : σ.length = k
+  arity : ∀ l ∈ path, ∀ f ∈ l.family, ∀ u ∈ f, u.1.length ≤ k
+  conn : IsPreconnected (pathSet σ k)
+  sign : ∀ x, IsFactor path x →
+    SignInvariant (fun z : Fin k → ℝ ↦ Kernel.evalPoly (List.ofFn z) x.1) (pathSet σ k)
+
+theorem _root_.HexCoveringsTheory.PathGood.semGood {path : Cert.Path} {k : ℕ} (h : PathGood path k) :
+    SemGood path path k :=
+  ⟨h.length, h.length, h.arity, h.conn, h.sign⟩
+
+theorem SemGood.sgn_eq {path σ : Cert.Path} {k : ℕ} (hgood : SemGood path σ k) {n : ℕ}
+    (hkn : k ≤ n) {x : KPoly × ℕ} (hx : IsFactor path x) {ρ ρ' : Fin n → ℝ}
+    (hρ : InPath σ (List.ofFn ρ)) (hρ' : InPath σ (List.ofFn ρ')) :
+    sgn (Kernel.evalPoly (List.ofFn ρ) x.1) = sgn (Kernel.evalPoly (List.ofFn ρ') x.1) := by
+  obtain ⟨l, hl, hf⟩ := hx.mem
+  have harity := hgood.arity l hl x.1 hf
+  have hmem (ρ : Fin n → ℝ) (hρ : InPath σ (List.ofFn ρ)) :
+      (fun i : Fin k ↦ ρ (Fin.castLE hkn i)) ∈ pathSet σ k := by
+    change InPath σ _
+    rw [← ofFn_take ρ hkn, InPath.take hgood.semLength.le]
+    exact hρ
+  have e (ρ : Fin n → ℝ) : Kernel.evalPoly (List.ofFn ρ) x.1 =
+      Kernel.evalPoly (List.ofFn fun i : Fin k ↦ ρ (Fin.castLE hkn i)) x.1 := by
+    rw [← ofFn_take ρ hkn, evalPoly_take _ harity]
+  rw [e, e, sgn, sgn, signInvariant_def.1 (hgood.sign x hx) _ (hmem ρ hρ) _ (hmem ρ' hρ')]
+
+/-- **A sound projection operator.** An invariant `Good` of a checker path and its semantic path,
+stronger than `SemGood` and holding on the empty paths, that a checked projection under `op`,
+with checked fibre evidence at a sample of the base (`fibreFamily`), carries to the children:
+over a nonempty base the roots of every subfamily the operator admits as a child's form a stack
+(`RootStack`), and every valid cell of such a subfamily keeps the extended paths good. -/
+structure LevelSound (op : Hex.CAD.Operator) (Good : Cert.Path → Cert.Path → ℕ → Prop) :
+    Prop where
+  semGood {path σ : Cert.Path} {k : ℕ} : Good path σ k → SemGood path σ k
+  nil : Good [] [] 0
+  step {path σ : Cert.Path} {k : ℕ} {fam famL : List KPoly} {proj : List Cert.Prod}
+    {parent : Option LiteralSample} {fs : List Hex.CAD.Cert.Fibre} : Good path σ k →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
-    Hex.CAD.Cert.projOK op path k fam proj = true →
-    (∃ parent fs famL, ParentOK path k parent ∧
-      Hex.CAD.Cert.fibreFamily op parent k fam fs = some famL) → ∀ members : List ℕ,
+    Hex.CAD.Cert.projOK op path k fam proj = true → ParentOK σ k parent →
+    Hex.CAD.Cert.fibreFamily op parent k fam fs = some famL → ∀ members : List ℕ,
     (op == .collins || members == List.range fam.length) = true →
-    Nonempty (pathSet path k) →
-    Nonempty (Delineation (subBase fam members (pathSet path k))) ∧
-    ∀ {cell : Cert.Cell} {x₀ : pathSet path k}, (∀ g ∈ cell.bounds, g ∈ members) →
-      cell.toCell.Valid (subBase fam members (pathSet path k)) x₀ →
-      Good (path ++ [⟨cell, fam, members⟩]) (k + 1)
+    Nonempty (pathSet σ k) →
+    Nonempty (RootStack (subBase famL members (pathSet σ k))) ∧
+    ∀ {cell : Cert.Cell} {x₀ : pathSet σ k}, (∀ g ∈ cell.bounds, g ∈ members) →
+      cell.toCell.Valid (subBase famL members (pathSet σ k)) x₀ →
+      Good (path ++ [⟨cell, fam, members⟩]) (σ ++ [⟨cell, famL, members⟩]) (k + 1)
 
 /-- The subfamily of all members is the family. -/
 theorem subBase_range {k : ℕ} (fam : List KPoly) (T : Set (Fin k → ℝ)) :
@@ -161,70 +197,109 @@ theorem subBase_range {k : ℕ} (fam : List KPoly) (T : Set (Fin k → ℝ)) :
   · simp [subBase, hg]
   · simp [subBase, hg, onBase, famFibre, List.getD_eq_getElem?_getD, fibre]
 
-/-- A sound operator delineates the whole family over a nonempty base. -/
-theorem LevelSound.nonempty_delineation {op : Hex.CAD.Operator} {Good : Cert.Path → ℕ → Prop}
-    (L : LevelSound op Good) {path : Cert.Path} {k : ℕ} {fam : List KPoly}
-    {proj : List Cert.Prod} (hgood : Good path k) (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
-    (hproj : Hex.CAD.Cert.projOK op path k fam proj = true)
-    (hfib : ∃ parent fs famL, ParentOK path k parent ∧
-      Hex.CAD.Cert.fibreFamily op parent k fam fs = some famL)
-    (hne : Nonempty (pathSet path k)) :
-    Nonempty (Delineation (onBase fam (pathSet path k))) := by
-  rw [← subBase_range]
-  exact (L.step hgood hfam hproj hfib (List.range fam.length) (by simp) hne).1
+theorem length_of_mapM {α β : Type*} {g : α → Option β} :
+    ∀ {l : List α} {l' : List β}, l.mapM g = some l' → l'.length = l.length
+  | [], _, h => by simp at h; subst h; rfl
+  | a :: l, l', h => by
+    rw [List.mapM_cons] at h
+    cases hb₀ : g a with
+    | none => simp [hb₀] at h
+    | some b₀ =>
+    cases hl₀ : l.mapM g with
+    | none => simp [hb₀, hl₀] at h
+    | some l₀ =>
+    have h' : b₀ :: l₀ = l' := by simpa [hb₀, hl₀] using h
+    subst h'
+    simp [length_of_mapM hl₀]
 
-variable {Good : Cert.Path → ℕ → Prop}
+/-- The family a cover's points count roots of has one member per member of its family. -/
+theorem length_fibreFamily {op : Hex.CAD.Operator} {parent : Option LiteralSample} {k : ℕ}
+    {fam famL : List KPoly} {fs : List Hex.CAD.Cert.Fibre}
+    (h : Hex.CAD.Cert.fibreFamily op parent k fam fs = some famL) : famL.length = fam.length := by
+  unfold Hex.CAD.Cert.fibreFamily at h
+  split at h
+  · split at h
+    · rw [← Option.some.inj h]
+    · contradiction
+  · split at h
+    · rw [length_of_mapM h, List.length_zip]
+      rename_i hl
+      simp only [beq_iff_eq] at hl
+      omega
+    · contradiction
+  · split at h
+    · rw [← Option.some.inj h]
+    · contradiction
+
+/-- A sound operator gives a stack of the whole family over a nonempty base. -/
+theorem LevelSound.nonempty_rootStack {op : Hex.CAD.Operator}
+    {Good : Cert.Path → Cert.Path → ℕ → Prop} (L : LevelSound op Good) {path σ : Cert.Path}
+    {k : ℕ} {fam famL : List KPoly} {proj : List Cert.Prod} {parent : Option LiteralSample}
+    {fs : List Hex.CAD.Cert.Fibre} (hgood : Good path σ k)
+    (hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
+    (hproj : Hex.CAD.Cert.projOK op path k fam proj = true) (hP : ParentOK σ k parent)
+    (hfib : Hex.CAD.Cert.fibreFamily op parent k fam fs = some famL)
+    (hne : Nonempty (pathSet σ k)) :
+    Nonempty (RootStack (onBase famL (pathSet σ k))) := by
+  rw [← subBase_range, length_fibreFamily hfib]
+  exact (L.step hgood hfam hproj hP hfib (List.range fam.length) (by simp) hne).1
+
+variable {Good : Cert.Path → Cert.Path → ℕ → Prop}
 
 /-- Soundness of coverings checked with fuel `fuel`. -/
-def CoverOK (S : Hex.CAD.Cert.Statement) (Good : Cert.Path → ℕ → Prop) (fuel : ℕ) : Prop :=
-  ∀ path k parent cover v, Good path k → k + 1 ≤ S.arity → ParentOK path k parent →
+def CoverOK (S : Hex.CAD.Cert.Statement) (Good : Cert.Path → Cert.Path → ℕ → Prop) (fuel : ℕ) :
+    Prop :=
+  ∀ path σ k parent cover v, Good path σ k → k + 1 ≤ S.arity → ParentOK σ k parent →
     Hex.CAD.Cert.checkCover S fuel path k parent cover = some v →
-    (S.n ≤ k → ∀ x, x.length = k → InPath path x → (Value S x ↔ v = true)) ∧
-    (k < S.n → ∀ x, x.length = S.n → InPath path x → Agrees S x)
+    (S.n ≤ k → ∀ x, x.length = k → InPath σ x → (Value S x ↔ v = true)) ∧
+    (k < S.n → ∀ x, x.length = S.n → InPath σ x → Agrees S x)
 
 /-- Soundness of children checked with fuel `fuel`. -/
-def NodeOK (S : Hex.CAD.Cert.Statement) (Good : Cert.Path → ℕ → Prop) (fuel : ℕ) : Prop :=
-  ∀ (path : Cert.Path) (k : ℕ) (fam : List KPoly) (proj : List Cert.Prod)
+def NodeOK (S : Hex.CAD.Cert.Statement) (Good : Cert.Path → Cert.Path → ℕ → Prop) (fuel : ℕ) :
+    Prop :=
+  ∀ (path σ : Cert.Path) (k : ℕ) (fam famL : List KPoly) (proj : List Cert.Prod)
     (pts : List (Cert.Boundary × Cert.Counts))
-    (parent : Option LiteralSample) (link : Option Hex.CAD.Cert.Link) (node : Hex.CAD.Cert.Node)
-    (v : Bool), Good path k → k + 1 ≤ S.arity → ParentOK path k parent →
+    (parent : Option LiteralSample) (fs : List Hex.CAD.Cert.Fibre)
+    (link : Option Hex.CAD.Cert.Link) (node : Hex.CAD.Cert.Node)
+    (v : Bool), Good path σ k → k + 1 ≤ S.arity → ParentOK σ k parent →
     (∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1) →
     Hex.CAD.Cert.projOK S.operator path k fam proj = true →
-    (∃ fs famL, Hex.CAD.Cert.fibreFamily S.operator parent k fam fs = some famL) →
-    ∀ D : Delineation (onBase fam (pathSet path k)), (∀ p ∈ pts, ∃ i, IdxOK D p i) →
-    Hex.CAD.Cert.checkNode S fuel path k fam fam pts parent link node = some v →
+    Hex.CAD.Cert.fibreFamily S.operator parent k fam fs = some famL →
+    ∀ D : RootStack (onBase famL (pathSet σ k)), (∀ p ∈ pts, ∃ i, IdxOK D p i) →
+    Hex.CAD.Cert.checkNode S fuel path k fam famL pts parent link node = some v →
     (S.n ≤ k + 1 → ∀ x, x.length = k + 1 →
-      InPath (path ++ [⟨node.head.1, fam, node.head.2.1⟩]) x → (Value S x ↔ v = true)) ∧
+      InPath (σ ++ [⟨node.head.1, famL, node.head.2.1⟩]) x → (Value S x ↔ v = true)) ∧
     (k + 1 ≤ S.n → ∀ x, x.length = S.n →
-      InPath (path ++ [⟨node.head.1, fam, node.head.2.1⟩]) x → Agrees S x) ∧
-    (∀ z : List ℝ, z.length = k → InPath path z →
-      ∃ t, InPath (path ++ [⟨node.head.1, fam, node.head.2.1⟩]) (z ++ [t]))
+      InPath (σ ++ [⟨node.head.1, famL, node.head.2.1⟩]) x → Agrees S x) ∧
+    (∀ z : List ℝ, z.length = k → InPath σ z →
+      ∃ t, InPath (σ ++ [⟨node.head.1, famL, node.head.2.1⟩]) (z ++ [t]))
 
 /-- The checks common to every child put its point in its cell, and give its value on the cell
 as the answer's at the last free coordinate. -/
-theorem agrees_of_answer (hψ : S.ψ.Valid S.n) {path : Cert.Path} {k : ℕ}
-    (hgood : PathGood path (k + 1)) (hkn : k + 1 = S.n) {s : LiteralSample} {I : DyadicInterval}
-    (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2)
-    (hlen : s.coords.length = k + 1) (hy : InPath path (samplePoint s.coords θ))
+theorem agrees_of_answer (hψ : S.ψ.Valid S.n) {path σ : Cert.Path} {k : ℕ}
+    (hgood : SemGood path σ (k + 1)) (hkn : k + 1 = S.n) {s : LiteralSample}
+    {I : DyadicInterval} (hI : s.interval? = some I) {θ : ℝ} (hθ : rootsOf s I = {θ})
+    (hcs : ∀ c ∈ s.coords, 0 < c.2)
+    (hlen : s.coords.length = k + 1) (hy : InPath σ (samplePoint s.coords θ))
     {answer : List Cert.Known} {value : Bool}
     (h : Hex.CAD.Cert.evalAt S.n S.ψ path S.n s (answer.map some) = some value)
-    (hval : ∀ x, x.length = k + 1 → InPath path x → (Value S x ↔ value = true)) :
-    ∀ x, x.length = S.n → InPath path x → Agrees S x := by
+    (hval : ∀ x, x.length = k + 1 → InPath σ x → (Value S x ↔ value = true)) :
+    ∀ x, x.length = S.n → InPath σ x → Agrees S x := by
   set y := samplePoint s.coords θ
   have hylen : y.length = S.n := by simp [y, samplePoint, hlen, hkn]
   have hpt : (List.ofFn (bx S.n y)).take S.n = y := by
     simp [ofFn_bx hylen.ge, List.take_of_length_le hylen.le]
-  have hρ₀ : InPath path (List.ofFn (bx S.n y)) := by
+  have hρ₀ : InPath σ (List.ofFn (bx S.n y)) := by
     rw [ofFn_bx hylen.ge, List.take_of_length_le hylen.le]
     exact hy
   have hval' := evalAt_sound hψ hI hθ hcs (hlen.trans hkn) le_rfl
     (fun L hL f hf t ht ↦ (hgood.arity L hL f hf t ht).trans hkn.le)
-    (T := {ρ | InPath path (List.ofFn ρ)}) hpt
+    (T := {ρ | InPath σ (List.ofFn ρ)}) hpt
     (fun x hx ρ hρ ↦ hgood.sgn_eq hkn.le hx hρ hρ₀) h
   intro x hx hxp
   have hψx : S.ψ.toProp (bx S.n x) ↔ value = true := by
     refine hval' _ ?_
-    change InPath path _
+    change InPath σ _
     rw [ofFn_bx hx.ge, List.take_of_length_le hx.le]
     exact hxp
   have hv := hval x (hx.trans hkn.symm) hxp
@@ -253,100 +328,87 @@ theorem answer_check {k : ℕ} {e : Option Bool} {value v : Bool}
     exact ⟨h.symm, fun h ↦ absurd h hk⟩
 
 /-- The guard of a child: the checks common to every child, and its link to the parent. -/
-theorem childCore_of_guard {k : ℕ} {fam : List KPoly} {pts : List (Cert.Boundary × Cert.Counts)}
+theorem childCore_of_guard {k : ℕ} {fam famL : List KPoly}
+    {pts : List (Cert.Boundary × Cert.Counts)} (hlen : famL.length = fam.length)
     {cell : Cert.Cell} {members : List ℕ} {point : Cert.Point} {cs : Cert.Counts}
     {parent : Option LiteralSample} {link : Option Hex.CAD.Cert.Link} {extra : Bool}
     (h : (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
       cell.bounds.all members.contains && Hex.CAD.Cert.linked parent point.sample link &&
-      cell.mem cs (k + 1) fam && Cert.checkSector cs (k + 1) fam pts members cell &&
+      cell.mem cs (k + 1) famL && Cert.checkSector cs (k + 1) famL pts members cell &&
       extra) = true) :
-    ChildCore k fam pts cell members point cs ∧
+    ChildCore k famL pts cell members point cs ∧
       Hex.CAD.Cert.linked parent point.sample link = true ∧ extra = true := by
+  rw [← hlen] at h
   simp only [ChildCore, Bool.and_eq_true] at h ⊢
   exact ⟨by tauto, by tauto, by tauto⟩
 
 theorem node_sound (L : LevelSound S.operator Good) (hφ : S.φ.Valid S.arity)
     (hψ : S.ψ.Valid S.n) {fuel : ℕ} (ih : CoverOK S Good fuel) : NodeOK S Good (fuel + 1) := by
-  intro path k fam proj pts parent link node v hgood hkn hP hfam hproj hfib D hpts h
-  have hstep := L.step hgood hfam hproj
-    (by obtain ⟨fs, famL, h⟩ := hfib; exact ⟨_, fs, famL, hP, h⟩)
-  replace hgood := L.pathGood hgood
+  intro path σ k fam famL proj pts parent fs link node v hG hkn hP hfam hproj hfib D hpts h
+  have hstep := L.step hG hfam hproj hP hfib
+  have hlenL := length_fibreFamily hfib
+  have hgood := L.semGood hG
   have hN : S.arity = S.n + S.qs.length := rfl
   cases node with
   | leaf cell members point atoms value answer =>
     dsimp only [Hex.CAD.Cert.checkNode, Hex.CAD.Cert.Node.head, Hex.CAD.Cert.Node.answer] at h ⊢
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hleaf, hans⟩ := h
-    obtain ⟨hcore, hl, hex⟩ := childCore_of_guard (of_guard hc)
+    obtain ⟨hcore, hl, hex⟩ := childCore_of_guard hlenL (of_guard hc)
     have hsub := fun hne ↦ (hstep members hex hne).1
-    have hin := sampleIn_of_linked hgood.length hP hpc hl
+    have hin := sampleIn_of_linked hgood.semLength hP hpc hl
     replace hleaf := of_guard hleaf
     rw [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hleaf
     obtain ⟨hnk, heval⟩ := hleaf
-    obtain ⟨hbounds, ⟨x₀, -, hvalid⟩, I, θ, hI, hθ, hcs, hlen, hy⟩ :=
-      child_valid hgood hsub D hpts hpc hcore hin
+    obtain ⟨hbounds, ⟨x₀, hvalid⟩, I, θ, hI, hθ, hcs, hlen, hy⟩ :=
+      child_valid hgood.semLength D hpts hpc hcore hin
     have hG' := (hstep members hex ⟨x₀⟩).2 hbounds hvalid
-    have hgood' := L.pathGood hG'
+    have hgood' := L.semGood hG'
     set y := samplePoint point.sample.coords θ
     have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]
     have hpt := take_ofFn_getD hkn hylen
-    have hρ₀ : InPath (path ++ [⟨cell, fam, members⟩]) (List.ofFn (bx S.arity y)) := by
-      rw [← InPath.take (m := k + 1) (by simp [hgood.length])]
+    have hρ₀ : InPath (σ ++ [⟨cell, famL, members⟩]) (List.ofFn (bx S.arity y)) := by
+      rw [← InPath.take (m := k + 1) (by simp [hgood.semLength])]
       change InPath _ ((List.ofFn fun i : Fin S.arity ↦ y.getD i 0).take (k + 1))
       rw [hpt]
       exact hy
     have hconst := evalAt_sound hφ hI hθ hcs hlen hkn
       (fun L hL f hf t ht ↦ (hgood'.arity L hL f hf t ht).trans hkn)
-      (T := {ρ | InPath (path ++ [(⟨cell, fam, members⟩ : Cert.Level)]) (List.ofFn ρ)}) hpt
+      (T := {ρ | InPath (σ ++ [(⟨cell, famL, members⟩ : Cert.Level)]) (List.ofFn ρ)}) hpt
       (fun x hx ρ hρ ↦ hgood'.sgn_eq hkn hx hρ hρ₀) heval
     have hval : ∀ x : List ℝ, x.length = k + 1 →
-        InPath (path ++ [⟨cell, fam, members⟩]) x → (Value S x ↔ value = true) := by
+        InPath (σ ++ [⟨cell, famL, members⟩]) x → (Value S x ↔ value = true) := by
       intro x hx hxp
       rw [Value, hx]
-      exact holds_of_const hconst _ x (by simp [hgood.length, hx]) (by simp [hx]; omega) hxp
+      exact holds_of_const hconst _ x (by simp [hgood.semLength, hx]) (by simp [hx]; omega) hxp
     obtain ⟨_, he, hans⟩ := hans
     cases he
     obtain ⟨rfl, hans⟩ := answer_check hans
     refine ⟨fun _ ↦ hval, fun hkn' ↦ ?_,
-      fun z hz hzp ↦ child_nonempty hgood hsub D hpts hpc hcore hin hz hzp⟩
+      fun z hz hzp ↦ child_nonempty hgood.semLength hsub D hpts hpc hcore hin hz hzp⟩
     have hkn' : k + 1 = S.n := by omega
     exact agrees_of_answer hψ hgood' hkn' hI hθ hcs hlen hy (hans hkn') hval
   | split cell members point cover answer =>
     dsimp only [Hex.CAD.Cert.checkNode, Hex.CAD.Cert.Node.head, Hex.CAD.Cert.Node.answer] at h ⊢
     simp only [bind, Option.bind_eq_some_iff, pure] at h
     obtain ⟨cs, hpc, u₁, hc, u₂, hk2, value, hcov, hans⟩ := h
-    obtain ⟨hcore, hl, hex⟩ := childCore_of_guard (of_guard hc)
+    obtain ⟨hcore, hl, hex⟩ := childCore_of_guard hlenL (of_guard hc)
     have hsub := fun hne ↦ (hstep members hex hne).1
-    have hin := sampleIn_of_linked hgood.length hP hpc hl
+    have hin := sampleIn_of_linked hgood.semLength hP hpc hl
     replace hk2 := of_guard hk2
-    obtain ⟨hbounds, ⟨x₀, -, hvalid⟩, I, θ, hI, hθ, hcs, hlen, hy⟩ :=
-      child_valid hgood hsub D hpts hpc hcore hin
+    obtain ⟨hbounds, ⟨x₀, hvalid⟩, I, θ, hI, hθ, hcs, hlen, hy⟩ :=
+      child_valid hgood.semLength D hpts hpc hcore hin
     have hG' := (hstep members hex ⟨x₀⟩).2 hbounds hvalid
-    have hgood' := L.pathGood hG'
-    have ih' := ih _ (k + 1) (some point.sample) cover value hG' hk2
+    have hgood' := L.semGood hG'
+    have ih' := ih _ _ (k + 1) (some point.sample) cover value hG' hk2
       ⟨hlen, hcs, I, θ, hI, hθ, hy⟩ hcov
     obtain ⟨rfl, hans⟩ := answer_check hans
     refine ⟨ih'.1, fun hkn' ↦ ?_,
-      fun z hz hzp ↦ child_nonempty hgood hsub D hpts hpc hcore hin hz hzp⟩
+      fun z hz hzp ↦ child_nonempty hgood.semLength hsub D hpts hpc hcore hin hz hzp⟩
     rcases Nat.lt_or_ge (k + 1) S.n with hlt | hge
     · exact ih'.2 hlt
     · have hkn' : k + 1 = S.n := by omega
       exact agrees_of_answer hψ hgood' hkn' hI hθ hcs hlen hy (hans hkn') (ih'.1 hge)
-
-theorem length_of_mapM {α β : Type*} {g : α → Option β} :
-    ∀ {l : List α} {l' : List β}, l.mapM g = some l' → l'.length = l.length
-  | [], _, h => by simp at h; subst h; rfl
-  | a :: l, l', h => by
-    rw [List.mapM_cons] at h
-    cases hb₀ : g a with
-    | none => simp [hb₀] at h
-    | some b₀ =>
-    cases hl₀ : l.mapM g with
-    | none => simp [hb₀, hl₀] at h
-    | some l₀ =>
-    have h' : b₀ :: l₀ = l' := by simpa [hb₀, hl₀] using h
-    subst h'
-    simp [length_of_mapM hl₀]
 
 theorem exists_mem_zip {α β : Type*} {l : List α} {l' : List β} (h : l'.length = l.length)
     {a : α} (ha : a ∈ l) : ∃ b, (a, b) ∈ l.zip l' := by
@@ -396,19 +458,14 @@ theorem fibreFamily_eq {op : Hex.CAD.Operator} (hop : op ≠ .lazard)
     · exact (Option.some.inj h).symm
     · contradiction
 
-theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .lazard) {fuel : ℕ}
+theorem cover_sound (L : LevelSound S.operator Good) {fuel : ℕ}
     (ih : NodeOK S Good fuel) : CoverOK S Good (fuel + 1) := by
-  intro path k parent cover v hG hkn hP h
-  have hgood := L.pathGood hG
+  intro path σ k parent cover v hG hkn hP h
+  have hgood := L.semGood hG
   obtain ⟨fam, proj, chain, chainLinks, children, childLinks, assign, nus, rc⟩ := cover
   dsimp only [Hex.CAD.Cert.checkCover] at h
   simp only [bind, Option.bind_eq_some_iff, pure] at h
   obtain ⟨cl, hcl, nl, hnl, u₁, hA, famL, hfamL, pts, hmapM, u₂, hB, vs, hvs, hm⟩ := h
-  have hfib : ∃ parent fs famL, ParentOK path k parent ∧
-      Hex.CAD.Cert.fibreFamily S.operator parent k fam fs = some famL :=
-    ⟨parent, nus, famL, hP, hfamL⟩
-  have hfamL' := fibreFamily_eq hop hfamL
-  subst famL
   replace hA := of_guard hA
   replace hB := of_guard hB
   simp only [Bool.and_eq_true, beq_iff_eq] at hA hB
@@ -418,7 +475,7 @@ theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .laza
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by
     simpa [List.all_eq_true] using hfamb
   -- the chain points are linked to the parent, so lie in the path
-  have hok : ∀ p ∈ pts, ChainOK path k fam p := by
+  have hok : ∀ p ∈ pts, ChainOK σ k famL p := by
     intro p hp
     obtain ⟨l, hpl⟩ := exists_mem_zip (by rw [linksFor_length hcl, length_of_mapM hmapM]) hp
     obtain ⟨b, -, hbp⟩ := mem_of_mapM hmapM p hp
@@ -428,34 +485,34 @@ theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .laza
     simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', List.isEmpty_eq_false_iff,
       List.all_eq_true] at hc
     obtain ⟨⟨⟨hlen, hlk⟩, hne⟩, hal⟩ := hc
-    exact ⟨hlen, sampleIn_of_linked hgood.length hP hcs hlk, hne, fun β hβ ↦ hal β hβ⟩
+    exact ⟨hlen, sampleIn_of_linked hgood.semLength hP hcs hlk, hne, fun β hβ ↦ hal β hβ⟩
   -- the children's invariants, over a nonempty base
-  have key : ∀ y : List ℝ, k ≤ y.length → InPath path y → ∀ child l vc,
-      Hex.CAD.Cert.checkNode S fuel path k fam fam pts parent l child = some vc →
+  have key : ∀ y : List ℝ, k ≤ y.length → InPath σ y → ∀ child l vc,
+      Hex.CAD.Cert.checkNode S fuel path k fam famL pts parent l child = some vc →
       (S.n ≤ k + 1 → ∀ x, x.length = k + 1 →
-        InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) x → (Value S x ↔ vc = true)) ∧
+        InPath (σ ++ [⟨child.head.1, famL, child.head.2.1⟩]) x → (Value S x ↔ vc = true)) ∧
       (k + 1 ≤ S.n → ∀ x, x.length = S.n →
-        InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) x → Agrees S x) ∧
-      (∀ z : List ℝ, z.length = k → InPath path z →
-        ∃ t, InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) (z ++ [t])) := by
+        InPath (σ ++ [⟨child.head.1, famL, child.head.2.1⟩]) x → Agrees S x) ∧
+      (∀ z : List ℝ, z.length = k → InPath σ z →
+        ∃ t, InPath (σ ++ [⟨child.head.1, famL, child.head.2.1⟩]) (z ++ [t])) := by
     intro y hy hyp child l vc hvc
-    obtain ⟨D⟩ := L.nonempty_delineation hG hfam hprojc hfib
-      ⟨⟨bx k y, bx_mem hgood.length hy hyp⟩⟩
-    exact ih path k fam proj pts parent l child vc hG hkn hP hfam hprojc ⟨nus, fam, hfamL⟩ D
-      (idxOK_of_check hgood D hmapM hok) hvc
+    obtain ⟨D⟩ := L.nonempty_rootStack hG hfam hprojc hP hfamL
+      ⟨⟨bx k y, bx_mem hgood.semLength hy hyp⟩⟩
+    exact ih path σ k fam famL proj pts parent nus l child vc hG hkn hP hfam hprojc hfamL D
+      (idxOK_of_check hgood.semLength D hmapM hok) hvc
   -- coverage by the assigned children
   have cover : (assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) ↦ match children[c]? with
-        | some child => Cert.contains (k + 1) fam pts i child.head.1
+        | some child => Cert.contains (k + 1) famL pts i child.head.1
         | none => false) = true →
-      ∀ y : List ℝ, k < y.length → InPath path y → ∃ child l, ∃ vc ∈ vs,
-        Hex.CAD.Cert.checkNode S fuel path k fam fam pts parent l child = some vc ∧
-        InPath (path ++ [⟨child.head.1, fam, child.head.2.1⟩]) y := by
+      ∀ y : List ℝ, k < y.length → InPath σ y → ∃ child l, ∃ vc ∈ vs,
+        Hex.CAD.Cert.checkNode S fuel path k fam famL pts parent l child = some vc ∧
+        InPath (σ ++ [⟨child.head.1, famL, child.head.2.1⟩]) y := by
     intro hcov y hy hyp
     simp only [Bool.and_eq_true, beq_iff_eq] at hcov
     obtain ⟨hlen, hassign⟩ := hcov
-    obtain ⟨child, hmem, hin⟩ := exists_assigned hgood
-      (L.nonempty_delineation hG hfam hprojc hfib) hmapM hok hpairs
+    obtain ⟨child, hmem, hin⟩ := exists_assigned hgood.semLength
+      (L.nonempty_rootStack hG hfam hprojc hP hfamL) hmapM hok hpairs
       (fun c : Hex.CAD.Cert.Node ↦ c.head.1) hlen (fun c i hci ↦ by
         have := List.all_eq_true.1 hassign _ hci
         simp only at this
@@ -478,8 +535,8 @@ theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .laza
     rename_i hge
     refine ⟨fun _ x hx hxp ↦ ?_, fun hk ↦ absurd hk hge⟩
     have hk : S.n ≤ k := by omega
-    have hxt (t : ℝ) : InPath path (x ++ [t]) := by
-      rw [← InPath.take (m := k) hgood.length.le]
+    have hxt (t : ℝ) : InPath σ (x ++ [t]) := by
+      rw [← InPath.take (m := k) hgood.semLength.le]
       simpa [List.take_left' hx] using hxp
     have hxt' (t : ℝ) : (x ++ [t]).length = k + 1 := by simp [hx]
     -- a child of value `b`, which is nonempty over `x`
@@ -492,7 +549,7 @@ theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .laza
     -- with coverage, every point over `x` lies in a child, of value `b` there
     have assigned : (assign.length == 2 * pts.length + 1 &&
         assign.zipIdx.all fun (c, i) ↦ match children[c]? with
-          | some child => Cert.contains (k + 1) fam pts i child.head.1
+          | some child => Cert.contains (k + 1) famL pts i child.head.1
           | none => false) = true →
         ∀ t, ∃ b ∈ vs, (Value S (x ++ [t]) ↔ b = true) := by
       intro hcov t
@@ -543,26 +600,28 @@ theorem cover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .laza
         exact ⟨t, fun h ↦ by simpa using ht.1 h⟩
     · contradiction
 
-theorem checkCover_sound (L : LevelSound S.operator Good) (hop : S.operator ≠ .lazard)
+theorem checkCover_sound (L : LevelSound S.operator Good)
     (hφ : S.φ.Valid S.arity) (hψ : S.ψ.Valid S.n) : ∀ fuel, NodeOK S Good fuel ∧ CoverOK S Good fuel
-  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
-      fun _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkCover] at h⟩
+  | 0 => ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkNode] at h,
+      fun _ _ _ _ _ _ _ _ _ h ↦ by simp [Hex.CAD.Cert.checkCover] at h⟩
   | fuel + 1 =>
-    have ih := checkCover_sound L hop hφ hψ fuel
-    ⟨node_sound L hφ hψ ih.2, cover_sound L hop ih.1⟩
+    have ih := checkCover_sound L hφ hψ fuel
+    ⟨node_sound L hφ hψ ih.2, cover_sound L ih.1⟩
 
 /-- **Collins' operator is sound**, with the invariant `PathGood`: a checked Collins projection
 is sign-invariant on the base (`projection_signInvariant`), which delineates every subfamily. -/
-theorem levelSound_collins : LevelSound .collins PathGood where
-  pathGood h := h
-  nil := ⟨rfl, by simp, by
+theorem levelSound_collins : LevelSound .collins fun path σ k ↦ σ = path ∧ PathGood path k where
+  semGood h := h.1 ▸ h.2.semGood
+  nil := ⟨rfl, rfl, by simp, by
     have : pathSet [] 0 = Set.univ := Set.eq_univ_of_forall fun x ↦ fun j hj ↦ by simp at hj
     rw [this]
     exact isPreconnected_univ, fun x hx ↦ by obtain ⟨j, l, m, -, hl, -⟩ := hx; simp at hl⟩
-  step {path k fam _} hgood hfam hproj _ members _ hne := by
+  step {path σ k fam _ _ _ _} hG hfam hproj _ hfib members _ hne := by
+    obtain ⟨rfl, hgood⟩ := hG
+    obtain rfl := fibreFamily_eq (by decide) hfib
     have hproj' := projection_signInvariant hgood (by simpa [Hex.CAD.Cert.projOK] using hproj)
     obtain ⟨D⟩ := nonempty_subDelineation hgood hfam hproj' members hne
-    exact ⟨⟨D⟩, fun hbounds hvalid ↦ hgood.snoc hfam hbounds D hvalid⟩
+    exact ⟨⟨D.rootStack⟩, fun hbounds hvalid ↦ ⟨rfl, hgood.snoc hfam hbounds D hvalid⟩⟩
 
 end Induction
 
@@ -586,12 +645,11 @@ open Hex.CAD.Cert in
 /-- **Quantifier-elimination soundness** under a sound operator: a certificate accepted by
 `checkQE S` shows that the quantified matrix of `S` and its answer agree at every point of the
 free coordinates. -/
-theorem checkQE_sound_of {S : Statement} {Good : Cert.Path → ℕ → Prop}
+theorem checkQE_sound_of {S : Statement} {Good : Cert.Path → Cert.Path → ℕ → Prop}
     (L : LevelSound S.operator Good) {cert : QECert} (h : checkQE S cert = true) (x : Fin S.n → ℝ) :
     Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x := by
   simp only [checkQE, replay, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨hop, ⟨hφ, hψ⟩, h⟩ := h
-  have hop : S.operator ≠ .lazard := by simpa using hop
+  obtain ⟨⟨hφ, hψ⟩, h⟩ := h
   have hN : S.arity = S.n + S.qs.length := rfl
   have hbx : bx S.n (List.ofFn x) = x := by
     funext i
@@ -609,7 +667,7 @@ theorem checkQE_sound_of {S : Statement} {Good : Cert.Path → ℕ → Prop}
     have h0 : S.arity ≠ 0 := by simpa using h0
     split at h
     · rename_i v hv
-      have hc := (checkCover_sound L hop hφ hψ _).2 [] 0 none cert v L.nil (by omega) rfl hv
+      have hc := (checkCover_sound L hφ hψ _).2 [] [] 0 none cert v L.nil (by omega) rfl hv
       rcases Nat.eq_zero_or_pos S.n with hn | hn
       · have hx : List.ofFn x = [] := List.eq_nil_of_length_eq_zero (by simp [hn])
         have hval := hc.1 (by omega) [] rfl (fun j hj ↦ by simp at hj)

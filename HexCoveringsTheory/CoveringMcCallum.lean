@@ -48,8 +48,8 @@ variable {k : ℕ} {fam : List KPoly}
 theorem _root_.HexCADTheory.McSpec.sublist {fam' qs : List KPoly} (hs : McSpec k fam qs)
     (h : List.Sublist fam' fam) : McSpec k fam' qs := by
   obtain ⟨e, he⟩ := List.sublist_iff_exists_orderEmbedding_getElem?_eq.1 h
-  refine ⟨hs.arity, fun f hf ↦ hs.basis f (h.subset hf), fun f hf ↦ hs.coeff f (h.subset hf),
-    fun f hf ↦ hs.discr f (h.subset hf), fun i j hij hj ↦ ?_⟩
+  refine ⟨⟨hs.arity, fun f hf ↦ hs.basis f (h.subset hf), fun f hf ↦ hs.discr f (h.subset hf),
+    fun i j hij hj ↦ ?_⟩, fun f hf ↦ hs.coeff f (h.subset hf)⟩
   have hi : i < fam'.length := by omega
   have hei := he i
   have hej := he j

@@ -49,9 +49,8 @@ Lazard's operator each cover checks Lazard's projection (`lzProjection`), and
 replays the Lazard evaluation of every member nullified over the parent
 sample: the cover's root counts are read for the evaluation. Below the root,
 both operators need evidence that every member's fibre over the parent sample
-is not identically zero (`fibreFamily`). `checkQE` accepts Collins and
-McCallum certificates; `replay` also checks Lazard ones, whose soundness is not
-proved. The `cad` tactic uses Collins' operator only.
+is not identically zero (`fibreFamily`). `checkQE` accepts certificates under
+every operator. The `cad` tactic uses Collins' operator only.
 
 `exportCert` produces a certificate from a `qe` run under any operator.
 -/
@@ -304,9 +303,12 @@ def checkNode (S : Statement) : Nat → Path → Nat → List KPoly → List KPo
 
 /-- Check a covering of level `k + 1` over a path of length `k`, returning
 the fold of its children's values (`true` at free coordinates). Points are
-linked to `parent`, not checked against `path`: the result is meaningful only
-when `parent` is `none` at the root and otherwise a sample whose point lies
-in `path` (`HexCADTheory.ParentOK`), as `checkQE` and `checkNode` ensure. -/
+linked to `parent`, not checked against `path`, which supplies the factors of
+the projection and answer witnesses: the result is meaningful only when
+`parent` is `none` at the root and otherwise a sample whose point lies in the
+cells of the path read for the families whose root counts the earlier covers
+checked (`fibreFamily`; `HexCADTheory.ParentOK` of the semantic path), as
+`checkQE` and `checkNode` ensure. -/
 def checkCover (S : Statement) : Nat → Path → Nat → Option Hex.Coverings.LiteralSample →
     Cover → Option Bool
   | 0, _, _, _, _ => none
@@ -357,11 +359,10 @@ def replay (S : Statement) (cert : QECert) : Bool :=
     | some v => S.n != 0 || closedValue S.ψ == some v
     | none => false
 
-/-- Check a certificate for `Q y. φ (x, y) ↔ ψ x`: a replayed Collins or McCallum certificate.
-Lazard certificates replay (`replay`) but are refused here, since their soundness is not
-proved. -/
+/-- Check a certificate for `Q y. φ (x, y) ↔ ψ x` under any operator: the replayed certificate
+(`replay`), whose soundness is `HexCADTheory.checkQE_sound`. -/
 def checkQE (S : Statement) (cert : QECert) : Bool :=
-  S.operator != .lazard && replay S cert
+  replay S cert
 
 /-! # Export -/
 
@@ -555,12 +556,10 @@ def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
   Id.run (exportCertM (pure ()) P ψ root budget)
 
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
-operator of `opts` when it is McCallum's and Collins' otherwise (`checkQE` refuses Lazard
-certificates). A McCallum run whose certificate fails to export or to check is rerun with
-Collins' operator. -/
+operator of `opts`. A McCallum or Lazard run that fails, or whose certificate fails to export or
+to check, is rerun with Collins' operator. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
-  let opts := if opts.operator = .lazard then { opts with operator := .collins } else opts
   let v := φ.toView
   -- The operator of the run, and its certificate if it exported and checked.
   let attempt (opts : Options) :
@@ -574,12 +573,14 @@ def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
       | some c => if r.operator = .collins || checkQE S c then some (r, S, c) else none
       | none => none)
   let fail := "certificate export failed (export fuel, degree or determinant budget)"
-  match ← attempt opts with
-  | (_, some x) => return x
-  | (.collins, none) => throw fail
-  | (_, none) =>
+  let collins : Except String (Result n × Statement × QECert) := do
     match ← attempt { opts with operator := .collins } with
     | (_, some x) => return x
     | (_, none) => throw fail
+  match attempt opts with
+  | .ok (_, some x) => return x
+  | .ok (.collins, none) => throw fail
+  | .ok (_, none) => collins
+  | .error e => if opts.operator = .collins then throw e else collins
 
 end Hex.CAD.Cert

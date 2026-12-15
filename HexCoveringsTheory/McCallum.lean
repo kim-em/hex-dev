@@ -16,14 +16,15 @@ public import TauCeti.Geometry.RealAlgebraic.Projection.McCallum.Lifting
 What `Hex.CAD.Cert.mcProjection` accepts, and McCallum's lifting over a path on which the checked
 projection members have constant order.
 
-* `McSpec`, `mcSpec_of`: what `Hex.CAD.Cert.mcProjection` accepts. Every member's dense view has
-  positive degree and passes `primIn` in every base variable; every nonzero coefficient, every
-  `Res(f, f′)` of a member of degree at least two, and every `Res(f, g)` of a pair of members is
-  a projection member, the resultants nonzero.
+* `McSpec`, `mcSpec_of`: what `Hex.CAD.Cert.mcProjection` accepts. The basis checks it shares
+  with Lazard's projection (`BasisSpec`, `exists_of_projection`): every member's dense view has
+  positive degree and passes `primIn` in every base variable, and every `Res(f, f′)` of a member
+  of degree at least two and every `Res(f, g)` of a pair of members is a nonzero projection
+  member. Besides, every nonzero coefficient is a projection member.
 * `isPrimitive_of_primIn`: `primIn` makes a member primitive. A common divisor of the
   coefficients divides a coefficient of degree zero in `x_j`, or two with a nonzero resultant in
   `x_j`, so it has degree zero in every base variable (`degreeOf_eq_zero_of_primIn`).
-* `McSpec.isSquarefreeBasis`: the members, as real polynomials (`mcBasis`), are a squarefree
+* `BasisSpec.isSquarefreeBasis`: the members, as real polynomials (`mcBasis`), are a squarefree
   basis of themselves. The nonzero resultants of primitive members give squarefree and
   relatively prime (`HexResultantTheory.Primitive`).
 * `McSpec.map_eval_ne_zero`: coefficients have constant order on the base, so a member with a
@@ -56,17 +57,24 @@ abbrev res (f g : DensePoly (RealFormula.Poly k)) : KPoly :=
 abbrev coeffLists (k : ℕ) (f : KPoly) : List KPoly :=
   (Chain.coeffLists (view k f)).filter (!·.isEmpty)
 
-/-- What the checked McCallum projection `qs` of a level family `fam` provides. -/
-structure McSpec (k : ℕ) (fam qs : List KPoly) : Prop where
+/-- What the checked McCallum and Lazard projections `qs` of a level family `fam` share: the
+members have positive degree and pass `primIn` in every base variable, and every `Res(f, f′)`
+of a member of degree at least two and every `Res(f, g)` of a pair of members is a nonzero
+projection member. -/
+structure BasisSpec (k : ℕ) (fam qs : List KPoly) : Prop where
   arity : ∀ q ∈ qs, Arity k q
   basis : ∀ f ∈ fam, 0 < (view k f).natDegree ∧
     ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true
-  coeff : ∀ f ∈ fam, ∀ j ≤ (view k f).natDegree, MvPoly.Kernel.toList ((view k f).coeff j) ≠ [] →
-    MvPoly.Kernel.toList ((view k f).coeff j) ∈ qs
   discr : ∀ f ∈ fam, 2 ≤ (view k f).natDegree →
     res (view k f) (derivK (view k f)) ≠ [] ∧ res (view k f) (derivK (view k f)) ∈ qs
   pair : ∀ i j (hij : i < j) (hj : j < fam.length),
     res (view k fam[i]) (view k fam[j]) ≠ [] ∧ res (view k fam[i]) (view k fam[j]) ∈ qs
+
+/-- What the checked McCallum projection `qs` of a level family `fam` provides: besides the
+basis checks, every nonzero coefficient is a projection member. -/
+structure McSpec (k : ℕ) (fam qs : List KPoly) : Prop extends BasisSpec k fam qs where
+  coeff : ∀ f ∈ fam, ∀ j ≤ (view k f).natDegree, MvPoly.Kernel.toList ((view k f).coeff j) ≠ [] →
+    MvPoly.Kernel.toList ((view k f).coeff j) ∈ qs
 
 theorem mem_coeffLists_of {v : DensePoly (RealFormula.Poly k)} {j : ℕ} (hj : j < v.size) :
     MvPoly.Kernel.toList (v.coeff j) ∈ Chain.coeffLists v := by
@@ -78,12 +86,20 @@ theorem mem_coeffLists_of {v : DensePoly (RealFormula.Poly k)} {j : ℕ} (hj : j
   rw [this]
   exact Array.getElem_mem_toList ..
 
-theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = some qs) :
-    McSpec k fam qs := by
-  unfold Hex.CAD.Cert.mcProjection at h
+/-- **The shared checks** of McCallum's and Lazard's projections: a projection `G cs rs` of the
+members' coefficient lists `cs` and the nonzero resultants `rs` of the resultant arguments. -/
+theorem exists_of_projection {fam qs : List KPoly}
+    {G : List (List KPoly) → List KPoly → List KPoly}
+    (h : (if !Hex.CAD.Cert.basisOK k (Hex.CAD.Cert.members k fam) {} then none else
+      (Hex.CAD.Cert.nonzeroRes k (Hex.CAD.Cert.mcArgs (Hex.CAD.Cert.members k fam))
+        ({} : Hex.CAD.Cert.ResCerts).args).map (G (Hex.CAD.Cert.members k fam))) = some qs) :
+    ∃ rs, qs = G ((fam.map (view k)).map Chain.coeffLists) rs ∧
+      (∀ f ∈ fam, 0 < (view k f).natDegree ∧
+        ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true) ∧
+      (∀ fg ∈ denseArgs (fam.map (view k)), res fg.1 fg.2 ≠ [] ∧ res fg.1 fg.2 ∈ rs) ∧
+      ∀ r ∈ rs, Arity k r := by
   rw [members_eq, show (fam.map fun f ↦ Chain.coeffLists (view k f)) =
     (fam.map (view k)).map Chain.coeffLists by rw [List.map_map]; rfl] at h
-  dsimp only at h
   rw [mcArgs_eq, nonzeroRes_eq] at h
   simp only [Chain.laplace, Poly.psc] at h
   cases hall : Hex.CAD.Cert.basisOK k ((fam.map (view k)).map Chain.coeffLists) {} with
@@ -116,41 +132,56 @@ theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = s
     · contradiction
     · rename_i hne
       exact ⟨(Option.some.inj h).symm, by simpa using hne⟩
-  -- every argument's resultant is nonzero and stored
-  have harg {fg} (hfg : fg ∈ denseArgs (fam.map (view k))) :
-      res fg.1 fg.2 ≠ [] ∧ res fg.1 fg.2 ∈ rs := by
-    obtain ⟨r, hr, he⟩ := exists_of_mapM hrs fg hfg
+  refine ⟨rs, rfl, hall', fun fg hfg ↦ ?_, fun r hr ↦ ?_⟩
+  · obtain ⟨r, hr, he⟩ := exists_of_mapM hrs fg hfg
     obtain ⟨rfl, hne⟩ := hnz he
     exact ⟨hne, hr⟩
-  refine ⟨fun q hq ↦ ?_, fun f hf ↦ ?_, fun f hf j hj hne ↦ ?_, fun f hf h2 ↦ ?_,
-    fun i j hij hj ↦ ?_⟩
-  · rw [List.mem_eraseDups, List.mem_append, List.mem_filter, List.mem_flatten] at hq
-    rcases hq with ⟨⟨l, hl, hql⟩, -⟩ | hq
-    · simp only [List.mem_map] at hl
-      obtain ⟨v, -, rfl⟩ := hl
-      exact (Chain.canonical_coeffLists hql).1
-    · obtain ⟨fg, -, he⟩ := mem_of_mapM hrs q hq
-      obtain ⟨rfl, -⟩ := hnz he
-      exact (MvPoly.Kernel.toList_canonical _).1
-  · exact hall' f hf
-  · rw [List.mem_eraseDups, List.mem_append, List.mem_filter, List.mem_flatten]
-    have hpos := (hall' f hf).1
-    refine Or.inl ⟨⟨_, List.mem_map.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, rfl⟩,
-      mem_coeffLists_of (by rw [DensePoly.natDegree_eq_size_sub_one] at hj hpos; omega)⟩,
-      by simpa using hne⟩
-  · have := harg (fg := (view k f, derivK (view k f))) (by
-      rw [denseArgs]
-      exact List.mem_append_left _
-        (List.mem_filterMap.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, by simp [h2]⟩))
-    exact ⟨this.1, List.mem_eraseDups.2 (List.mem_append_right _ this.2)⟩
-  · have hi : i < fam.length := by omega
-    have := harg (fg := (view k fam[i], view k fam[j])) (by
+  · obtain ⟨fg, -, he⟩ := mem_of_mapM hrs r hr
+    obtain ⟨rfl, -⟩ := hnz he
+    exact (MvPoly.Kernel.toList_canonical _).1
+
+/-- The basis checks, from the members' degrees and primitivity and the nonzero resultants of
+the resultant arguments. -/
+theorem basisSpec_of {fam qs : List KPoly} (harity : ∀ q ∈ qs, Arity k q)
+    (hall : ∀ f ∈ fam, 0 < (view k f).natDegree ∧
+      ∀ j < k, Hex.CAD.Cert.primIn k j (coeffLists k f) = true)
+    (harg : ∀ fg ∈ denseArgs (fam.map (view k)), res fg.1 fg.2 ≠ [] ∧ res fg.1 fg.2 ∈ qs) :
+    BasisSpec k fam qs where
+  arity := harity
+  basis := hall
+  discr f hf h2 := harg (view k f, derivK (view k f)) (by
+    rw [denseArgs]
+    exact List.mem_append_left _
+      (List.mem_filterMap.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, by simp [h2]⟩))
+  pair i j hij hj := by
+    have hi : i < fam.length := by omega
+    exact harg (view k fam[i], view k fam[j]) (by
       rw [denseArgs, Hex.CAD.Cert.pairs]
       exact List.mem_append_right _
         (List.mem_flatMap.2 ⟨(view k fam[i], i), List.mem_zipIdx_iff_getElem?.2 (by simp [hi]),
           List.mem_map.2 ⟨view k fam[j], List.mem_iff_getElem?.2 ⟨j - (i + 1), by
             simp [List.getElem?_drop, show i + 1 + (j - (i + 1)) = j by omega, hj]⟩, rfl⟩⟩))
-    exact ⟨this.1, List.mem_eraseDups.2 (List.mem_append_right _ this.2)⟩
+
+theorem mcSpec_of {fam qs : List KPoly} (h : Hex.CAD.Cert.mcProjection k fam = some qs) :
+    McSpec k fam qs := by
+  unfold Hex.CAD.Cert.mcProjection at h
+  obtain ⟨rs, rfl, hall, harg, hrs⟩ :=
+    exists_of_projection (G := fun cs rs ↦ (cs.flatten.filter (!·.isEmpty) ++ rs).eraseDups) h
+  have hmem {q : KPoly} : q ∈ rs → q ∈ (((fam.map (view k)).map Chain.coeffLists).flatten.filter
+      (!·.isEmpty) ++ rs).eraseDups := fun hq ↦ List.mem_eraseDups.2 (List.mem_append_right _ hq)
+  refine ⟨basisSpec_of (fun q hq ↦ ?_) hall fun fg hfg ↦ ⟨(harg fg hfg).1, hmem (harg fg hfg).2⟩,
+    fun f hf j hj hne ↦ ?_⟩
+  · rw [List.mem_eraseDups, List.mem_append, List.mem_filter, List.mem_flatten] at hq
+    rcases hq with ⟨⟨l, hl, hql⟩, -⟩ | hq
+    · simp only [List.mem_map] at hl
+      obtain ⟨v, -, rfl⟩ := hl
+      exact (Chain.canonical_coeffLists hql).1
+    · exact hrs q hq
+  · rw [List.mem_eraseDups, List.mem_append, List.mem_filter, List.mem_flatten]
+    have hpos := (hall f hf).1
+    refine Or.inl ⟨⟨_, List.mem_map.2 ⟨view k f, List.mem_map.2 ⟨f, hf, rfl⟩, rfl⟩,
+      mem_coeffLists_of (by rw [DensePoly.natDegree_eq_size_sub_one] at hj hpos; omega)⟩,
+      by simpa using hne⟩
 
 /-! ## The basis -/
 
@@ -428,7 +459,7 @@ theorem McSpec.orderConst_coeff (hs : McSpec k fam qs)
   · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
     exact orderConst_zero
 
-theorem McSpec.natDegree_pos (hs : McSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
+theorem BasisSpec.natDegree_pos (hs : BasisSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
     0 < (rmember k f).natDegree := by
   rw [natDegree_rmember]
   exact (hs.basis f hf).1
@@ -452,7 +483,8 @@ theorem McSpec.orderConst_discr (hs : McSpec k fam qs)
       (OrderConst.of_associated ?_ hR)
     exact (associated_unit_mul_left _ _ (isUnit_neg_one.pow _)).symm
 
-theorem McSpec.resultant_derivative_ne_zero (hs : McSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
+theorem BasisSpec.resultant_derivative_ne_zero (hs : BasisSpec k fam qs) {f : KPoly}
+    (hf : f ∈ fam) :
     resultant (rmember k f) (derivative (rmember k f)) ≠ 0 := by
   set b := rmember k f
   have hd : 0 < b.natDegree := hs.natDegree_pos hf
@@ -478,7 +510,7 @@ theorem McSpec.orderConst_resultant (hs : McSpec k fam qs)
     rw [resultant_rmember]
     exact hord _ (hs.pair j i h hi).2
 
-theorem McSpec.isPrimitive (hs : McSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
+theorem BasisSpec.isPrimitive (hs : BasisSpec k fam qs) {f : KPoly} (hf : f ∈ fam) :
     (rmember k f).IsPrimitive :=
   isPrimitive_of_primIn (hs.basis f hf).1 (hs.basis f hf).2
 
@@ -514,7 +546,7 @@ theorem mem_mcBasis {b : (MvPolynomial (Fin k) ℝ)[X]} :
   · rintro ⟨i, hi, rfl⟩
     exact ⟨_, List.getElem_mem hi, rfl⟩
 
-theorem McSpec.isSquarefreeBasis (hs : McSpec k fam qs) :
+theorem BasisSpec.isSquarefreeBasis (hs : BasisSpec k fam qs) :
     (mcBasis k fam).IsSquarefreeBasis (mcBasis k fam) where
   isPrimitive b hb := by
     obtain ⟨i, hi, rfl⟩ := mem_mcBasis.1 hb

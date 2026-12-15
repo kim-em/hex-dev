@@ -167,4 +167,177 @@ theorem above_root {hi : Option (ℕ × ℕ)} {i : Fin D.count} {x₀ : X}
 
 end Stack
 
+/-! ## Stacks up to real roots
+
+A certificate cell reads only the vanishing and the real roots of the family's fibres. A family
+whose fibres are not themselves delineated, such as the Lazard evaluations of a family (whose
+degrees may change along the base), may still share its real roots with a delineated family
+(`RootStack`), which is all the cell checks need. -/
+
+/-- `p` and `q` vanish together and have the same real roots. -/
+def SameRoots (p q : ℝ[X]) : Prop :=
+  (p = 0 ↔ q = 0) ∧ ∀ t, p.IsRoot t ↔ q.IsRoot t
+
+namespace SameRoots
+
+variable {p q : ℝ[X]}
+
+theorem refl (p : ℝ[X]) : SameRoots p p := ⟨Iff.rfl, fun _ ↦ Iff.rfl⟩
+
+theorem ne_zero (h : SameRoots p q) : p ≠ 0 ↔ q ≠ 0 := h.1.not
+
+theorem roots_toFinset (h : SameRoots p q) : p.roots.toFinset = q.roots.toFinset := by
+  by_cases hp : p = 0
+  · rw [hp, h.1.1 hp]
+  · have hq : q ≠ 0 := h.ne_zero.1 hp
+    ext t
+    simp only [Multiset.mem_toFinset, mem_roots hp, mem_roots hq, h.2 t]
+
+theorem isIndexedRoot (h : SameRoots p q) {a : ℕ} {t : ℝ} :
+    IsIndexedRoot p a t ↔ IsIndexedRoot q a t := by
+  unfold IsIndexedRoot
+  rw [h.roots_toFinset, h.2 t, h.ne_zero]
+
+theorem countOK (h : SameRoots p q) {c : Count} {b : ℝ} : CountOK c p b ↔ CountOK c q b := by
+  unfold CountOK
+  rw [h.roots_toFinset, h.2 b, h.1, h.ne_zero]
+
+end SameRoots
+
+section SameRoots
+
+variable {X ι : Type*} {P T : ι → X → ℝ[X]} (h : ∀ k x, SameRoots (P k x) (T k x))
+include h
+
+theorem below_iff_of_sameRoots {lo : Option (ι × ℕ)} {x : X} {t : ℝ} :
+    Below P lo x t ↔ Below T lo x t := by
+  match lo with
+  | none => exact Iff.rfl
+  | some (k, a) => simp only [Below, (h k x).isIndexedRoot]
+
+theorem above_iff_of_sameRoots {hi : Option (ι × ℕ)} {x : X} {t : ℝ} :
+    Above P hi x t ↔ Above T hi x t := by
+  match hi with
+  | none => exact Iff.rfl
+  | some (k, a) => simp only [Above, (h k x).isIndexedRoot]
+
+theorem Cell.set_eq_of_sameRoots (c : Cell ι) : c.set P = c.set T := by
+  ext z
+  cases c with
+  | root k a => exact (h k z.1).isIndexedRoot
+  | sector lo hi =>
+    simp only [Cell.mem_set_sector, below_iff_of_sameRoots h, above_iff_of_sameRoots h]
+
+theorem Cell.valid_iff_of_sameRoots {c : Cell ι} {x₀ : X} : c.Valid P x₀ ↔ c.Valid T x₀ := by
+  cases c with
+  | root k a => simp only [Cell.Valid, (h k x₀).isIndexedRoot]
+  | sector lo hi =>
+    simp only [Cell.Valid, below_iff_of_sameRoots h, above_iff_of_sameRoots h, ne_eq,
+      ← (h _ x₀).ne_zero, (h _ x₀).2]
+
+end SameRoots
+
+/-- A delineation of a family `P` with the vanishing and the real roots of `T`. Its root functions
+are a stack of `T` as far as certificate cells can tell. -/
+structure RootStack {X : Type*} [TopologicalSpace X] (T : ℕ → X → ℝ[X]) where
+  /-- The delineated family. -/
+  P : ℕ → X → ℝ[X]
+  /-- Its delineation. -/
+  D : Delineation P
+  /-- The delineated family has the vanishing and the real roots of `T`. -/
+  same : ∀ k x, SameRoots (P k x) (T k x)
+
+/-- A delineation of `T` is a stack of `T`. -/
+def _root_.TauCeti.Delineation.rootStack {X : Type*} [TopologicalSpace X] {T : ℕ → X → ℝ[X]}
+    (D : Delineation T) : RootStack T :=
+  ⟨T, D, fun _ _ ↦ .refl _⟩
+
+namespace RootStack
+
+variable {X : Type*} [TopologicalSpace X] {T : ℕ → X → ℝ[X]} (R : RootStack T)
+
+/-- The number of root functions. -/
+abbrev count : ℕ := R.D.count
+
+/-- The root functions. -/
+abbrev root : Fin R.count → X → ℝ := R.D.root
+
+/-- The stack positions of the roots of member `k`. -/
+abbrev rootIndices (k : ℕ) : Finset (Fin R.count) := R.D.rootIndices k
+
+theorem strictMono_root (x : X) : StrictMono fun i ↦ R.root i x := R.D.strictMono_root x
+
+theorem root_lt_root_iff {i j : Fin R.count} (x : X) : R.root i x < R.root j x ↔ i < j :=
+  R.D.root_lt_root_iff x
+
+theorem root_le_root_iff {i j : Fin R.count} (x : X) : R.root i x ≤ R.root j x ↔ i ≤ j :=
+  R.D.root_le_root_iff x
+
+include R in
+theorem ne_zero_of_ne_zero {k : ℕ} {x₀ : X} (h : T k x₀ ≠ 0) (x : X) : T k x ≠ 0 :=
+  (R.same k x).ne_zero.1 (R.D.ne_zero_of_ne_zero ((R.same k x₀).ne_zero.2 h) x)
+
+/-- The root of index `a` of a member, seen at one point, is a fixed stack root. -/
+theorem exists_index {β : ℕ × ℕ} {x₀ : X} {s : ℝ} (hs : IsIndexedRoot (T β.1 x₀) β.2 s) :
+    ∃ i, R.root i x₀ = s ∧ (∀ x t, IsIndexedRoot (T β.1 x) β.2 t ↔ R.root i x = t) ∧
+      (∀ x t, Below T (some β) x t ↔ R.root i x < t) ∧
+      ∀ x t, Above T (some β) x t ↔ t < R.root i x := by
+  obtain ⟨i, hi, hd, hb, ha⟩ := HexCoveringsTheory.exists_index R.D ((R.same _ _).isIndexedRoot.2 hs)
+  refine ⟨i, hi, fun x t ↦ (R.same _ _).isIndexedRoot.symm.trans (hd x t), fun x t ↦ ?_,
+    fun x t ↦ ?_⟩
+  · rw [← below_iff_of_sameRoots R.same]
+    exact hb x t
+  · rw [← above_iff_of_sameRoots R.same]
+    exact ha x t
+
+theorem below_root {lo : Option (ℕ × ℕ)} {i : Fin R.count} {x₀ : X}
+    (h : Below T lo x₀ (R.root i x₀)) (x : X) : Below T lo x (R.root i x) :=
+  (below_iff_of_sameRoots R.same).1
+    (HexCoveringsTheory.below_root R.D ((below_iff_of_sameRoots R.same).2 h) x)
+
+theorem above_root {hi : Option (ℕ × ℕ)} {i : Fin R.count} {x₀ : X}
+    (h : Above T hi x₀ (R.root i x₀)) (x : X) : Above T hi x (R.root i x) :=
+  (above_iff_of_sameRoots R.same).1
+    (HexCoveringsTheory.above_root R.D ((above_iff_of_sameRoots R.same).2 h) x)
+
+/-- Counts at a stack root are counts of stack positions. -/
+theorem countOK_stack {g : ℕ} {i : Fin R.count} {x : X} {c : Count}
+    (hc : CountOK c (T g x) (R.root i x)) (hz : c.zero = false) :
+    c.total = (R.rootIndices g).card ∧ c.below = ((R.rootIndices g).filter (· < i)).card ∧
+      c.below + (if c.isRoot then 1 else 0) = ((R.rootIndices g).filter (· ≤ i)).card :=
+  CountOK.stack R.D ((R.same g x).countOK.2 hc) hz
+
+theorem not_root_between {g : ℕ} {i j : Fin R.count}
+    (hcard : ((R.rootIndices g).filter (· < j)).card ≤ ((R.rootIndices g).filter (· ≤ i)).card)
+    {x : X} {t : ℝ} (hg : T g x ≠ 0) (ht : (T g x).IsRoot t) (hlo : R.root i x < t)
+    (hhi : t < R.root j x) : False :=
+  HexCoveringsTheory.not_root_between R.D hcard ((R.same g x).ne_zero.2 hg)
+    (((R.same g x).2 t).2 ht) hlo hhi
+
+theorem not_root_below {g : ℕ} {j : Fin R.count}
+    (hcard : ((R.rootIndices g).filter (· < j)).card = 0) {x : X} {t : ℝ} (hg : T g x ≠ 0)
+    (ht : (T g x).IsRoot t) (hhi : t < R.root j x) : False :=
+  HexCoveringsTheory.not_root_below R.D hcard ((R.same g x).ne_zero.2 hg)
+    (((R.same g x).2 t).2 ht) hhi
+
+theorem not_root_above {g : ℕ} {i : Fin R.count}
+    (hcard : (R.rootIndices g).card ≤ ((R.rootIndices g).filter (· ≤ i)).card) {x : X} {t : ℝ}
+    (hg : T g x ≠ 0) (ht : (T g x).IsRoot t) (hlo : R.root i x < t) : False :=
+  HexCoveringsTheory.not_root_above R.D hcard ((R.same g x).ne_zero.2 hg)
+    (((R.same g x).2 t).2 ht) hlo
+
+/-- A cell valid at one sample is a section or a sector of the stack, over the whole base. -/
+theorem isStackCell {c : Cell ℕ} {x₀ : X} (hc : c.Valid T x₀) : IsStackCell R.D (c.set T) := by
+  rw [← Cell.set_eq_of_sameRoots R.same]
+  exact c.isStackCell R.D ((Cell.valid_iff_of_sameRoots R.same).2 hc)
+
+include R in
+/-- Over a connected base, a cell valid at one sample is connected. -/
+theorem isConnected [ConnectedSpace X] {c : Cell ℕ} {x₀ : X} (hc : c.Valid T x₀) :
+    IsConnected (c.set T) := by
+  rw [← Cell.set_eq_of_sameRoots R.same]
+  exact c.isConnected R.D ((Cell.valid_iff_of_sameRoots R.same).2 hc)
+
+end RootStack
+
 end HexCoveringsTheory

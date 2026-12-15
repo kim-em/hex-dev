@@ -158,15 +158,15 @@ Every node of the last free coordinate also carries sign evidence for the
 atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
 is compared with the answer by their constant atoms; with no free
 coordinates, the answer's constant value must equal the root covering's
-value. `certify` runs `qe` under McCallum's operator when asked and
-Collins' otherwise, and exports the certificate from the run's
-decomposition (`qeRun`); a McCallum run whose certificate fails to export
-or check is rerun under Collins'. Lazard certificates are exported from a
-Lazard run (`exportCert`) and checked by `replay`; `checkQE` refuses
-`.lazard` until T9 proves them sound.
+value. `certify` runs `qe` under the requested operator and exports the
+certificate from the run's decomposition (`qeRun`); a McCallum or Lazard
+run that fails, or whose certificate fails to export or check, is rerun
+under Collins'.
+`checkQE` is `replay`, under every operator.
 
-**Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`; McCallum's
-lifting in `HexCoveringsTheory/McCallum.lean`).
+**Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`,
+`HexCADTheory/Lazard.lean`; the lifting steps in `HexCoveringsTheory/McCallum.lean`
+and `HexCoveringsTheory/Lazard.lean`).
 `checkQE_sound`: if `checkQE S cert = true` then for every `x : Fin S.n → ℝ`,
 `Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x`, where `Holds` folds
 the prefix over the bound coordinates. `checkQE_sound_prenex` restates it for a
@@ -175,11 +175,17 @@ Collins' operator, the form the `cad` tactic replays (`HexCADTheory.Tactic`
 does not import the McCallum proof); `checkQE_formula` takes any operator. The
 proof reuses the per-level glue of refutation soundness. The induction
 (`checkQE_sound_of`) is generic in the operator: a `LevelSound op Good` gives
-a path invariant `Good`, implying `PathGood` and holding on the empty path,
-that a checked projection carries from a path to each valid child, together
-with delineations of the subfamilies the operator admits. Collins' operator
-is sound with `PathGood` (`levelSound_collins`), McCallum's with `McGood`
-(`levelSound_mcCallum`).
+an invariant `Good` of the checker's path and a semantic path, implying
+`SemGood` and holding on the empty paths, that a checked projection carries
+to each valid child, together with stacks of the roots of the subfamilies the
+operator admits (`RootStack`: a delineation, or the real-root parts of a
+Lazard delineation). The checker's path records each level's family, whose
+members are the path factors that projection and answer witnesses use; the
+semantic path has the same cells, read for the family whose root counts the
+cover checks (`fibreFamily`), and its set is the base cell. The two paths
+coincide except under Lazard's operator. Collins' operator is sound with
+`PathGood` (`levelSound_collins`), McCallum's with `McGood`
+(`levelSound_mcCallum`), Lazard's with `LzGood` (`levelSound_lazard`).
 
 **Determinant budget.** The kernel replays each level's Collins projection
 through Laplace determinants of Sylvester matrices, whose cost grows
@@ -286,8 +292,9 @@ In dependency order:
 - **T8. McCallum soundness.** `checkQE_sound` for `Statement.operator =
   .mcCallum` (`levelSound_mcCallum`), by the argument of "Certifying
   McCallum answers" below. The `cad` tactic certifies under Collins' only.
-- **T9. Lazard soundness.** The same for `.lazard`, by the argument of
-  "Certifying Lazard answers" below.
+- **T9. Lazard soundness.** `checkQE_sound` for `.lazard`
+  (`levelSound_lazard`), by the argument of "Certifying Lazard answers"
+  below.
 
 T1 and T6 (`HexCADTheory/Formula.lean`) use
 `exists_isQF_realize_iff`'s statement shape only; soundness of a checked
@@ -330,9 +337,8 @@ also rerun with Collins': factors nullified over a free cell can leave cells
 with equal signatures that Collins' projection separates.
 
 Collins remains the default. A certificate records its operator
-(`Statement.operator`): `checkQE` accepts Collins' and McCallum's
-(`mcProjection`); `replay` also checks Lazard's (`lzProjection`), which
-`checkQE` refuses until T9.
+(`Statement.operator`): `checkQE` accepts Collins', McCallum's
+(`mcProjection`) and Lazard's (`lzProjection`).
 
 ### Certifying McCallum answers
 
@@ -434,9 +440,11 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   variable, so it is a unit over `ℝ`. A constant coefficient certifies
   every variable at once. No non-nullification is needed.
 - **Full stacks and path invariant.** Children are cells of the whole
-  family's Lazard stack. The path invariant is constant Lazard valuation of
-  every lower family member on the base cell, the analogue of McCallum's
-  constant order.
+  family's Lazard stack. The path invariant (`LzGood`) is constant Lazard
+  valuation of every lower family member on the base cell, the analogue of
+  McCallum's constant order. The base cell is the set of the semantic path,
+  whose levels carry the Lazard evaluations the cover's counts were read
+  for, while the path factors stay the family members.
 - **Fibre evidence.** Every cover carries one `Fibre` per family member, in
   family order. For a member that is not nullified at the parent sample
   the entry has no exponents and witnesses one nonzero coefficient of the
@@ -452,19 +460,26 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   counts are read for the evaluation in place of the member
   (`fibreFamily`). The final nonzero witness makes each `v_j` the largest
   power removed, and since every member has an entry no evidence can be
-  omitted. Cells
+  omitted. The obligations have fewer coordinates than the sample, whose
+  sign check reads only the coordinates they use. The Lazard delineation
+  fixes the removed exponents over the whole base cell, so the evaluation
+  replayed at the sample is the Lazard evaluation at every point of the
+  cell (`lazardOf_sound`, `lazardFibre_eq`). Cells
   valid for the Lazard evaluations at a sample are cells of the Lazard
   stack (`HexCADTheory/LazardStack.lean`, `LazardDelineation.isStackCell`):
   the real-root part `∏ (X - θᵢ)^{mᵢ}` of each evaluation has the same real
   roots and a constant degree, so it is delineated by the stack's root
   functions.
 - **Valuation order.** Lazard valuations are taken in the producer's order
-  `x₀, x₁, …` of Hex coordinates. Tau Ceti moves the lifted coordinate to
-  the front and reindexes with `(finRotate _).symm`
-  (`lazardValuationReindex`); a plain reversal of Hex coordinates would
-  reverse the producer's valuation order.
-- **Projection glue.** As for McCallum, plus the trailing coefficients,
-  which are coefficients and so `Prod` witnesses.
+  `x₀, x₁, …` of Hex coordinates. Tau Ceti's lifting theorem takes each
+  member with the lifted coordinate last (`finSuccEquivLast`), and states
+  valuation-invariance on its stack cells with the coordinates read in that
+  order (`lazardValuation_snoc_eq_of_mem_stackCells`); a plain reversal of
+  Hex coordinates would reverse the producer's valuation order.
+- **Projection glue.** As for McCallum, with constant Lazard valuation in
+  place of constant order (`ValConst`), and the leading and trailing
+  coefficients, the first and last nonzero coefficient lists, in place of
+  every coefficient (`LzSpec`).
 
 ## Conformance
 

@@ -107,7 +107,7 @@ theorem above_subBase {hi : Option (ℕ × ℕ)} (h : ∀ β, hi = some β → �
 /-- **Sector validity.** A checked child cell is valid for its subfamily at the child's point:
 the counts at the bounding chain points, read as stack positions over the whole base, leave no
 root of a nonzero member strictly inside the sector. -/
-theorem checkSector_valid (D : Delineation (onBase fam (pathSet path k)))
+theorem checkSector_valid (D : RootStack (onBase fam (pathSet path k)))
     {pts : List (Cert.Boundary × Cert.Counts)} (hpts : ∀ p ∈ pts, ∃ i, IdxOK D p i)
     {cs : Cert.Counts} {y : List ℝ} (hs : Sees cs y) (hlen : y.length = k + 1)
     (hx : bx k y ∈ pathSet path k) {cell : Cert.Cell}
@@ -176,10 +176,10 @@ theorem checkSector_valid (D : Delineation (onBase fam (pathSet path k)))
       | some c =>
         simp [hbp, hl] at hg'
         obtain ⟨i, -, hai, x', hc⟩ := boundPoint_sound D hpts hbp hf hl
-        obtain ⟨-, hbelow, -⟩ := CountOK.stack D hc (hzero hc)
+        obtain ⟨-, hbelow, -⟩ := D.countOK_stack hc (hzero hc)
         rcases hg' with hz | hz
         · simp [hzero hc] at hz
-        · exact not_root_below D (hbelow ▸ hz) hg ht ((hai _ _).1 ha)
+        · exact D.not_root_below (hbelow ▸ hz) hg ht ((hai _ _).1 ha)
     · cases hbp : Cert.boundPoint pts β with
       | none => simp [hbp] at hg'
       | some cs' =>
@@ -188,10 +188,10 @@ theorem checkSector_valid (D : Delineation (onBase fam (pathSet path k)))
       | some c =>
         simp [hbp, hl] at hg'
         obtain ⟨i, hbi, -, x', hc⟩ := boundPoint_sound D hpts hbp hf hl
-        obtain ⟨htotal, -, hle⟩ := CountOK.stack D hc (hzero hc)
+        obtain ⟨htotal, -, hle⟩ := D.countOK_stack hc (hzero hc)
         rcases hg' with hz | hz
         · simp [hzero hc] at hz
-        · exact not_root_above D (by rw [← htotal, hz, hle]) hg ht ((hbi _ _).1 hb)
+        · exact D.not_root_above (by rw [← htotal, hz, hle]) hg ht ((hbi _ _).1 hb)
     · cases hbp : Cert.boundPoint pts β with
       | none => simp [hbp] at hg'
       | some cs' =>
@@ -207,12 +207,12 @@ theorem checkSector_valid (D : Delineation (onBase fam (pathSet path k)))
         simp [hbp, hl, hbp', hl'] at hg'
         obtain ⟨i, hbi, -, x', hc⟩ := boundPoint_sound D hpts hbp hf hl
         obtain ⟨i', -, hai, x'', hc'⟩ := boundPoint_sound D hpts hbp' hf hl'
-        obtain ⟨-, -, hle⟩ := CountOK.stack D hc (hzero hc)
-        obtain ⟨-, hbelow, -⟩ := CountOK.stack D hc' (hzero hc')
+        obtain ⟨-, -, hle⟩ := D.countOK_stack hc (hzero hc)
+        obtain ⟨-, hbelow, -⟩ := D.countOK_stack hc' (hzero hc')
         rcases hg' with (hz | hz) | hz
         · simp [hzero hc] at hz
         · simp [hzero hc'] at hz
-        · exact not_root_between D (by rw [← hbelow, hz, hle]) hg ht ((hbi _ _).1 hb)
+        · exact D.not_root_between (by rw [← hbelow, hz, hle]) hg ht ((hbi _ _).1 hb)
             ((hai _ _).1 ha)
 
 end Sector
