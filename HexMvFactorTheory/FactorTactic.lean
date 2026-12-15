@@ -224,21 +224,16 @@ meta partial def reifyCoprime (I : IntInsts) (ctx : OrderCtx) : {n : Nat} →
       let pE := mkNatLit P.m
       let boundsE := Hex.CertificateSyntax.reifyBounds pE
       let zmodTy := Hex.CertificateSyntax.zmodType pE boundsE
-      let probeTy := mkApp2 (mkConst ``MvPoly.Cert.Probe) PE (mkNatLit m)
-      let optTy := mkApp (mkConst ``Option [.zero]) probeTy
+      let pointTy ← mkArrow (mkApp (mkConst ``Fin) (mkNatLit m)) zmodTy
+      let optTy := mkApp (mkConst ``Option [.zero]) pointTy
       let probesE ← probes.mapM fun
-        | none => pure (mkApp (mkConst ``Option.none [.zero]) probeTy)
-        | some probe => do
+        | none => pure (mkApp (mkConst ``Option.none [.zero]) pointTy)
+        | some point => do
             let aE ← reifyFinFn m zmodTy
               ((List.finRange m).map fun j => Hex.CertificateSyntax.reifyZMod64 pE boundsE
-                (@ZMod64.toNat P.m P.bounds (probe.point j)))
+                (@ZMod64.toNat P.m P.bounds (point j)))
               (Hex.CertificateSyntax.reifyZMod64 pE boundsE 0)
-            let αE := Hex.CertificateSyntax.reifyFpPolyOfNats pE boundsE
-              (@Hex.CertificateSyntax.fpCoeffNats P.m P.bounds probe.left)
-            let βE := Hex.CertificateSyntax.reifyFpPolyOfNats pE boundsE
-              (@Hex.CertificateSyntax.fpCoeffNats P.m P.bounds probe.right)
-            pure (mkApp2 (mkConst ``Option.some [.zero]) probeTy
-              (mkApp5 (mkConst ``MvPoly.Cert.Probe.mk) PE (mkNatLit m) aE αE βE))
+            pure (mkApp2 (mkConst ``Option.some [.zero]) pointTy aE)
       mkAppOptM ``MvPoly.Cert.Coprime.probes
         (certHead I { ctx with nE := mkNatLit m } ++
           #[some low.cmpE, some low.orderE, some PE,

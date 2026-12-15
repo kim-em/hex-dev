@@ -173,6 +173,19 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
       | .ok [probe], some (u, w) =>
           !checkCoprime f h (.probes Mono.lex P (intCoeffHom P) [probe, none] u w)
       | _, _ => false
+/- Compiled replay builds no view dense in a large exponent: with `f = x + y^(2^40) + 1`
+   and `h = x + 2`, the probe in `y` is omitted because `h` is constant in `y`,
+   and the image in `x` is computed term by term. -/
+#guard
+  match wordPrimes.head? with
+  | none => false
+  | some P =>
+      let v : Fin 2 → MvPoly 2 Int Mono.lex := fun i => X i
+      let f := v 0 + monomial #v[0, 2 ^ 40] 1 + 1
+      let h := v 0 + 2
+      match (probeRun 2 P (intCoeffHom P) (Rand.ofSeed 0) f h).1 with
+      | .ok coprime => checkCoprime f h coprime
+      | .error _ => false
 /- Route 1 certifies a coprime pair over `𝔽₅` at its one prime. -/
 #guard
   letI : ZMod64.Bounds 5 := ⟨by decide, by decide⟩

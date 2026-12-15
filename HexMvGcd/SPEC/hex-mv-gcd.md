@@ -607,7 +607,11 @@ def imageAt (P : ZMod64.Prime)
 Here `evalAt` is recursive evaluation through univariate views.  Its zero,
 addition, and multiplication laws are proved from the corresponding view and
 dense-evaluation laws, so the checker replays the image homomorphism without
-assuming unproved laws for `MvPoly.eval`.
+assuming unproved laws for `MvPoly.eval`. Compiled code runs `imageTerms` in
+its place (`@[csimp]`, proved by `imageAt_eq_imageTerms`): each term `c·xᵐ`
+adds `φ_R(c)·∏_{j≠i} a_jᵐʲ` to the coefficient of `x_i^{m_i}`, so no view is
+built and no exponent of another variable is expanded densely. The kernel
+and the soundness proofs see `imageAt`.
 
 If the degrees of `toUnivariate i cmp' f'` and
 `imageAt P φ_R a i cmp' f'` agree, and likewise for `h'`, and
@@ -627,7 +631,10 @@ certificate carries those contents and the gcd certificates used to compute
 them, rather than making fresh calls to `contentIn`.
 
 The `probes` certificate instead repeats the image argument in every
-variable. A common divisor `d` that is constant in each `xᵢ` is a constant
+variable, with the image gcd in place of a Bézout identity. Its checker
+compares each image's size with the size of the view read off the terms, and
+requires `DensePoly.gcd` of the two images to be a nonzero constant; the
+image of a common divisor divides that gcd, so it is a unit. A common divisor `d` that is constant in each `xᵢ` is a constant
 `C r`, so `r` divides every coefficient of `f'` and `h'`. Scalar weights
 with `Σ uₘ·coeffₘ f' + Σ vₘ·coeffₘ h' = 1` then make `r`, and so `d`, a unit.
 A variable in which `f'` or `h'` is a nonzero constant needs no image, since
@@ -654,7 +661,7 @@ constructors cannot substitute operation dictionaries.
 | `Cert.Coprime.base u v` | A scalar Bézout identity, at arity zero. |
 | `Cert.Coprime.bezout u v` | A polynomial Bézout identity. |
 | `Cert.Coprime.split` | A bundled prime, coefficient homomorphism, evaluation point, image Bézout coefficients, two lower-arity content folds, and their coprimality certificate. |
-| `Cert.Coprime.probes` | A bundled prime and coefficient homomorphism, one probe per variable (an evaluation point of the other variables with image Bézout coefficients, or none when an input is nonzero and constant in the variable), and scalar weights on coefficients of the two inputs summing to `1`. |
+| `Cert.Coprime.probes` | A bundled prime and coefficient homomorphism, one probe per variable (an evaluation point of the other variables, or none when an input is nonzero and constant in the variable), and scalar weights on coefficients of the two inputs summing to `1`. |
 | `Cert.Coprime.splitBezout` | A variable, a nonzero polynomial constant in that variable, its Bézout expression, two lower-arity content folds, and their coprimality certificate. |
 | `Cert.Coprime.leaf` | Data in `E` at the current arity and order. |
 | `Cert.Gcd.mk` | A gcd, two exact cofactors, and their coprimality certificate. |
@@ -1049,21 +1056,20 @@ acceptance condition.
 `tryCoprimeCert?` proves coprimality with one image probe per variable; the
 certificate has no lower-arity children. At one prime, for each variable `xᵢ` it picks a random point
 for the other variables, checks that both degrees in `xᵢ` survive, and
-computes the image gcd in `FpPoly p`. A result of `1` gives that variable's
+computes the image gcd in `FpPoly p`. A nonzero constant gives that variable's
 probe, and a nonzero input constant in `xᵢ` needs no image; the checker
 confirms that by a scan of its terms before building any view. Together with scalar
 weights on the coefficients of the two inputs whose weighted sum is `1`,
-the probes form the `probes` constructor. A result other than `1` proves
+the probes form the `probes` constructor. A nonconstant gcd proves
 nothing (the point may be unlucky) and the route falls through.
 
 That asymmetry is the point: the cheap test is conclusive exactly in the
 case that occurs most often. The cost is one image of each input and one
-univariate gcd per variable, and the checker replays the same images. The
-producer computes an image term by term, adding `φ(c)·∏_{j≠i} a_jᵐʲ` to the
-coefficient of `x_i^{m_i}`, from a point whose coordinates are materialized
-once; the checker replays `imageAt`.
+univariate gcd per variable, and the checker recomputes the same images and
+gcds. Producer and compiled checker both compute an image term by term with
+`termImage`, from a point whose coordinates are materialized once.
 
-A variable whose image gcd is not `1` is retried at up to eight fresh
+A variable whose image gcd is not constant is retried at up to eight fresh
 points. An attempt that fails says why (`CoprimeMiss`): an unusable image
 (`image`), images with a common factor (`common`), or no scalar weights,
 because a non-unit scalar divides every coefficient of both inputs
@@ -1719,7 +1725,7 @@ useful bound and settles the rest.
 The kernel replay closure is `checkGcd`, `checkCoprime`, `checkContent`,
 and what they call: polynomial multiplication and equality from
 hex-mv-poly, `toUnivariate`, `imageAt`, `constIn`, `mapCoeffs`, `eval`,
-and `FpPoly` multiplication, addition, degree, and equality. It does not
+and `FpPoly` multiplication, addition, degree, gcd, and equality. It does not
 contain `contentIn`, `gcd`, any `GcdProducer`, or `divExact?`; nested
 `ContentCert` and `GcdCert` values carry all producer results needed for
 replay. The closure also includes `polyIsUnit`, `polyNormUnit`,
