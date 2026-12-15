@@ -88,9 +88,9 @@ def sqrt : Prenex 0 := .quant .forallReal (.quant .existsReal
 code with no correctness theorem of their own; an answer is trusted only
 when `Cert.checkQE` accepts its certificate.
 [`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory) proves the
-checker sound for certificates under Collins' and McCallum's operators.
-`checkQE` rejects Lazard certificates, whose soundness is not yet proved,
-and `Cert.certify` falls back to Collins' operator for them. Full
+checker sound for certificates under Collins', McCallum's and Lazard's
+operators. A McCallum or Lazard run of `Cert.certify` that fails, or whose
+certificate does not export or check, is rerun with Collins' operator. Full
 decompositions from `decompose` have no certificate yet and are provided for
 executable use only. Conformance fixtures are compared against Z3 under
 each operator.
