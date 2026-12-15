@@ -15,6 +15,7 @@ import HexGroebner.MonomialConformance
 import HexGroebner.MonomialCompareConformance
 import HexGroebner.SortConformance
 import HexGroebner.TrieConformance
+import HexGroebner.LeadsConformance
 import HexGroebner.ScanConformance
 import HexGroebner.GatherConformance
 import HexGroebner.MatrixNativeConformance
@@ -92,6 +93,8 @@ def run : IO Unit := do
     throw (IO.userError "compiled packed-chain search mismatch")
   if !(TrieConformance.runtimeChecks seed && TrieConformance.boundaryChecks && TrieConformance.largeChecks && TrieConformance.cacheChecks seed && TrieConformance.policyChecks) then
     throw (IO.userError "validated trie lookup mismatch")
+  if !(LeadsConformance.runtimeChecks seed && LeadsConformance.malformedChecks seed) then
+    throw (IO.userError "interreduction lead scan mismatch")
   if !(InstallConformance.runtimeChecks seed && InstallConformance.boundaryChecks &&
       InstallConformance.f4Checks) then
     throw (IO.userError "Gebauer-Moller installation plan mismatch")

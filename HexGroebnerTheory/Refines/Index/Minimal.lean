@@ -30,13 +30,14 @@ The divisibility test is exact on a coherent table (`divides_iff`). -/
 
 namespace HexGroebnerTheory.Refines.Index
 open Hex.Groebner Hex.Groebner.Computation
+open Hex.Groebner.Native.Leads (redundantPortable)
 
 private def scan {α : Type} [Inhabited α] (table : MonomialTable) (basis : Array α) (leads : Array Nat)
     (charge maxWork start : Nat) : Except ComputeError (Array α) × Nat := Id.run do
   let mut work := start
   let mut minimal := #[]
   for i in [:basis.size] do
-    match redundant table leads i charge maxWork 0 work with
+    match redundantPortable table leads i charge maxWork 0 work with
     | (none, charged) => return (.error (.exhausted .work), charged)
     | (some found, charged) =>
       work := charged
@@ -185,10 +186,10 @@ private def Dominated (table : MonomialTable) (leads : Array Nat) (i j : Nat) : 
     (leads[k]! ≠ leads[i]! ∨ k < i)
 
 private theorem redundant_spec (table : MonomialTable) (leads : Array Nat) (i charge maxWork j work : Nat) :
-    work ≤ (redundant table leads i charge maxWork j work).2 ∧
-      ∀ b, (redundant table leads i charge maxWork j work).1 = some b →
+    work ≤ (redundantPortable table leads i charge maxWork j work).2 ∧
+      ∀ b, (redundantPortable table leads i charge maxWork j work).1 = some b →
         (b = true ↔ Dominated table leads i j) := by
-  fun_induction redundant table leads i charge maxWork j work with
+  fun_induction redundantPortable table leads i charge maxWork j work with
   | case1 => simp
   | case2 j work hj next hnext other leading h =>
     refine ⟨Nat.le_add_right _ _, fun b hb => ?_⟩

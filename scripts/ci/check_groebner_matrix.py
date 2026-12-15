@@ -1219,6 +1219,26 @@ LEAN_EXPORT lean_obj_res hex_test_install_counts(lean_obj_arg world) {
  lean_ctor_set(pair,1,lean_box_uint64(install_declines));
  return lean_io_result_mk_ok(pair);
 }
+/* The interreduction lead scan and its portable fallback, both in their own carrier. */
+static uint64_t lead_calls=0,lead_fallbacks=0;
+lean_object *__real_lean_hex_groebner_redundant(b_lean_obj_arg,b_lean_obj_arg,lean_obj_arg,
+ lean_obj_arg,lean_obj_arg,lean_obj_arg,lean_obj_arg);
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_redundant(b_lean_obj_arg table,b_lean_obj_arg leads,
+ lean_obj_arg i,lean_obj_arg charge,lean_obj_arg max_work,lean_obj_arg j,lean_obj_arg work) {
+ ++lead_calls;return __real_lean_hex_groebner_redundant(table,leads,i,charge,max_work,j,work);
+}
+lean_object *__real_lean_hex_groebner_redundant_portable(lean_obj_arg,lean_obj_arg,lean_obj_arg,
+ lean_obj_arg,lean_obj_arg,lean_obj_arg,lean_obj_arg);
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_redundant_portable(lean_obj_arg table,lean_obj_arg leads,
+ lean_obj_arg i,lean_obj_arg charge,lean_obj_arg max_work,lean_obj_arg j,lean_obj_arg work) {
+ ++lead_fallbacks;return __real_lean_hex_groebner_redundant_portable(table,leads,i,charge,max_work,j,work);
+}
+LEAN_EXPORT lean_obj_res hex_test_lead_counts(lean_obj_arg world) {
+ (void)world;lean_object *pair=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(pair,0,lean_box_uint64(lead_calls));
+ lean_ctor_set(pair,1,lean_box_uint64(lead_fallbacks));
+ return lean_io_result_mk_ok(pair);
+}
 LEAN_EXPORT lean_obj_res hex_test_trie_counts(lean_obj_arg world) {
  (void)world;lean_object *pair=lean_alloc_ctor(0,2,0);
  lean_ctor_set(pair,0,lean_box_uint64(trie_calls));
@@ -1348,7 +1368,8 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                      "-Wl,--wrap=lean_hex_groebner_combine_owned",
                      "-Wl,--wrap=lean_hex_groebner_search_monomial",
                      "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_validate_trie",
-                     "-Wl,--wrap=lean_hex_groebner_install_scan"] + libraries
+                     "-Wl,--wrap=lean_hex_groebner_install_scan", "-Wl,--wrap=lean_hex_groebner_redundant",
+                     "-Wl,--wrap=lean_hex_groebner_redundant_portable"] + libraries
         targets = []
         variant_flags = {}
         for variant, extra in variants.items():
@@ -1406,6 +1427,7 @@ import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_comparison_declines"] opaque comparisonDeclines : IO UInt64
 @[extern "hex_test_trie_counts"] opaque trieCounts : IO (UInt64 × UInt64)
 @[extern "hex_test_install_counts"] opaque installCounts : IO (UInt64 × UInt64)
+@[extern "hex_test_lead_counts"] opaque leadCounts : IO (UInt64 × UInt64)
 @[extern "hex_test_counts"] opaque counts : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_modes"] opaque wholeModes : IO (UInt64 × UInt64)
 @[extern "hex_test_whole_counts"] opaque wholeCounts : IO (UInt64 × UInt64)
@@ -1917,6 +1939,7 @@ def main : IO Unit := do
   let declinedBefore ← comparisonDeclines
   let trieBefore ← trieCounts
   let installBefore ← installCounts
+  let leadBefore ← leadCounts
   let primitiveUnique ← uniqueCount
   let primitiveInserts ← insertCount
   let primitiveAccepted ← acceptedCount
@@ -1999,7 +2022,13 @@ def main : IO Unit := do
   let comparedAfter ← comparisonCount
   let declinedAfter ← comparisonDeclines
   let accepted := (comparedAfter-comparedBefore)-(declinedAfter-declinedBefore)
-  if accepted == 0 || declinedAfter != declinedBefore then
+  -- Interreduction answers its divisibility tests with the native lead scan,
+  -- which reads packed exponents directly rather than through the comparison.
+  let leadAfter ← leadCounts
+  if leadAfter.1 ≤ leadBefore.1 || leadAfter.2 != leadBefore.2 then
+    throw (IO.userError "F4 did not obtain native lead-scan answers")
+  IO.println s!"lead scan calls/fallbacks: {leadAfter}; F4 calls: {leadAfter.1-leadBefore.1}"
+  if declinedAfter != declinedBefore then
     throw (IO.userError "F4 did not obtain bounded native comparison answers")
   IO.println s!"native monomial calls: {comparedAfter}, declines: {declinedAfter}; F4 accepted: {accepted}, F4 declines: {declinedAfter-declinedBefore}"
   IO.println s!"packed interning: searches={f4Searches}, accepted={f4Accepted}, lookups={f4Accepted-f4Inserts}, insertions={f4Inserts}, unique={f4Unique}, deferrals={f4Deferred}, F4 deferrals={f4Deferred-primitiveDeferred}"

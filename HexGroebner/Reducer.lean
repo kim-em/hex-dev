@@ -8,6 +8,7 @@ module
 
 public import HexGroebner.Polynomial
 public import HexGroebner.NativeTrie
+public import HexGroebner.NativeLeads
 
 public section
 
@@ -25,21 +26,6 @@ structure BasisElement where
   deriving Inhabited
 
 namespace Computation
-
-/-- Scan `leads[j:]` for an earlier or proper divisor of `leads[i]`, charging
-`charge` per visit. Returns `none` on exhaustion, with the exact charged prefix. -/
-private def redundant (table : @& MonomialTable) (leads : @& Array Nat) (i charge maxWork : Nat) :
-    Nat → Nat → Option Bool × Nat
-  | j, work =>
-    if j < leads.size then
-      let next := work + charge
-      if next > maxWork then (none, work) else
-      let other := leads[j]!
-      let leading := leads[i]!
-      if j != i && table.divides other leading && (other != leading || j < i) then (some true, next)
-      else redundant table leads i charge maxWork (j + 1) next
-    else (some false, work)
-termination_by j => leads.size - j
 
 /-- Retain the first representative of each minimal leading monomial.
 The polynomial argument is a constant-time projection from a basis entry.
@@ -61,7 +47,7 @@ exhausted prefix once, without rebuilding the workspace at every comparison. -/
       let mut work := state.statistics.work
       let mut minimal := #[]
       for i in [:basis.size] do
-        match redundant table leads i charge limits.work 0 work with
+        match Native.Leads.redundant table leads i charge limits.work 0 work with
         | (none, charged) => return (.error (.exhausted .work), charged)
         | (some found, charged) =>
           work := charged
