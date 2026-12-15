@@ -173,7 +173,24 @@
       "order": 5467,
       "previous_order": 5466,
       "capsule": "raw/f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz",
-      "capsule_sha256": "614c67fc4c0529dd402dbaaa007a1b793e77aa4346d1f0cd30edcf564cd243f6"
+      "capsule_sha256": "614c67fc4c0529dd402dbaaa007a1b793e77aa4346d1f0cd30edcf564cd243f6",
+      "revision": {
+        "capsule": "raw/f4-cactus-429d0f2cf-2c3063eb8fce-limits.tar.xz",
+        "capsule_sha256": "ad36dab3678ff544aefcf6c555bbd9dbea1accc2839233078b9926f853cdab2f",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco14-15",
+          "eco14-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -186,7 +203,22 @@
       "order": 5481,
       "previous_order": 5480,
       "capsule": "raw/f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz",
-      "capsule_sha256": "166fa5c4eaeaf49e67bc6df75637afddb5c5a9ec5830dfaac4c45e84cddc94a0"
+      "capsule_sha256": "166fa5c4eaeaf49e67bc6df75637afddb5c5a9ec5830dfaac4c45e84cddc94a0",
+      "revision": {
+        "capsule": "raw/f4-cactus-b416439ac-5d2d8a8f25b7-limits.tar.xz",
+        "capsule_sha256": "d5a91ce9d165f520cd4db7ff98a44df841a2d93493d0509351c0ff518a3a1b4b",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -199,7 +231,25 @@
       "order": 5483,
       "previous_order": 5482,
       "capsule": "raw/f4-cactus-90059c819-29ac23680a46.tar.xz",
-      "capsule_sha256": "28617ab3c5424af580a0145f808b7bd8e23d3650a5431e0588ad67f588771c61"
+      "capsule_sha256": "28617ab3c5424af580a0145f808b7bd8e23d3650a5431e0588ad67f588771c61",
+      "revision": {
+        "capsule": "raw/f4-cactus-90059c819-29ac23680a46-limits.tar.xz",
+        "capsule_sha256": "372af714c28640ec8e3b564305763e720c610e2e88d7b5058a4be0429c8311f4",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco14-2",
+          "eco14-31",
+          "eco15-15",
+          "eco15-2",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -213,7 +263,22 @@
       "order": 5488,
       "previous_order": 5487,
       "capsule": "raw/f4-cactus-4c5777c05-41751fb10eb1.tar.xz",
-      "capsule_sha256": "3ae6324a9c66d03181ad863e40d68225e7dcc27cdc9fc2193da6f01c8f9496db"
+      "capsule_sha256": "3ae6324a9c66d03181ad863e40d68225e7dcc27cdc9fc2193da6f01c8f9496db",
+      "revision": {
+        "capsule": "raw/f4-cactus-4c5777c05-41751fb10eb1-limits.tar.xz",
+        "capsule_sha256": "77ef2092638120d19559e85e637e9e59e4495bacc6a885b8fd2d1df1ac442c9c",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -226,7 +291,22 @@
       "order": 5498,
       "previous_order": 5497,
       "capsule": "raw/f4-cactus-fbc588509-94aed76f4fca.tar.xz",
-      "capsule_sha256": "f8804dc7ec8f584ed75158933ce83acfc4cc8ad9a6971f159730109ae5f483f3"
+      "capsule_sha256": "f8804dc7ec8f584ed75158933ce83acfc4cc8ad9a6971f159730109ae5f483f3",
+      "revision": {
+        "capsule": "raw/f4-cactus-fbc588509-94aed76f4fca-limits.tar.xz",
+        "capsule_sha256": "0b8ba3969dec4ad05c526cd901ac598ffda2ca2dfece204499a01bb78df82b95",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -239,7 +319,22 @@
       "order": 5504,
       "previous_order": 5503,
       "capsule": "raw/f4-cactus-9cf64e041-3d5237bed407.tar.xz",
-      "capsule_sha256": "6e111677fd8bae75325502831732316ac69e5ad450fabb538cc30dfef1f42679"
+      "capsule_sha256": "6e111677fd8bae75325502831732316ac69e5ad450fabb538cc30dfef1f42679",
+      "revision": {
+        "capsule": "raw/f4-cactus-9cf64e041-3d5237bed407-limits.tar.xz",
+        "capsule_sha256": "aff256d267feaeb5b4d80858d8522324bfafeb515eb86c1b8f27517a8aed0555",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -253,7 +348,23 @@
       "order": 5513,
       "previous_order": 5512,
       "capsule": "raw/f4-cactus-314ef1b4d-07bfa270deba.tar.xz",
-      "capsule_sha256": "821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62"
+      "capsule_sha256": "821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62",
+      "revision": {
+        "capsule": "raw/f4-cactus-314ef1b4d-07bfa270deba-limits.tar.xz",
+        "capsule_sha256": "63a2820a1c8fe8f77036f57449db7b9cc7358e7fc123f9cd337206b6f7f0fe32",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco14-2",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -266,7 +377,23 @@
       "order": 5518,
       "previous_order": 5517,
       "capsule": "raw/f4-cactus-319716973-7f0e78e95e7d.tar.xz",
-      "capsule_sha256": "e6097ab89005fdfbad1478ef7638fac122359fcc2dd93f24d319d0b63ea6c547"
+      "capsule_sha256": "e6097ab89005fdfbad1478ef7638fac122359fcc2dd93f24d319d0b63ea6c547",
+      "revision": {
+        "capsule": "raw/f4-cactus-319716973-7f0e78e95e7d-limits.tar.xz",
+        "capsule_sha256": "af519de1104f30a92c8cbfc4a5d0082487c81c0f82a3292cc2cbade5318ae757",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco14-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -280,7 +407,22 @@
       "order": 5521,
       "previous_order": 5520,
       "capsule": "raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz",
-      "capsule_sha256": "16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e"
+      "capsule_sha256": "16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e",
+      "revision": {
+        "capsule": "raw/f4-cactus-7989f38a6-6ec8b24134f7-limits.tar.xz",
+        "capsule_sha256": "e0c2453125ffe0a317f11f9fb703e33c0633f84890d16b9b9bddf4b2a7c4edf3",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco14-15",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -293,7 +435,21 @@
       "order": 5527,
       "previous_order": 5526,
       "capsule": "raw/f4-cactus-effde6016-be1d592ac29f.tar.xz",
-      "capsule_sha256": "77b39db05d05aa89ef624327659254ad2b58081e9d2ba528de4d1f288be7b68e"
+      "capsule_sha256": "77b39db05d05aa89ef624327659254ad2b58081e9d2ba528de4d1f288be7b68e",
+      "revision": {
+        "capsule": "raw/f4-cactus-effde6016-be1d592ac29f-limits.tar.xz",
+        "capsule_sha256": "8a21ee982f1de462e4ac4d9d9afb71190422dfecac7ccba29d9c63a1bf44dd76",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -307,7 +463,21 @@
       "order": 5529,
       "previous_order": 5528,
       "capsule": "raw/f4-cactus-6a4cb997b-d10358678fbf.tar.xz",
-      "capsule_sha256": "4b7456cfc5f4f577246977d3c6036034fe48e82f8f87d40ece5b2bb5d83f0114"
+      "capsule_sha256": "4b7456cfc5f4f577246977d3c6036034fe48e82f8f87d40ece5b2bb5d83f0114",
+      "revision": {
+        "capsule": "raw/f4-cactus-6a4cb997b-d10358678fbf-limits.tar.xz",
+        "capsule_sha256": "8999360d3fe9c2ae9232974e51db4d20947351e74c5a25f94405e1f89056feb3",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -320,7 +490,23 @@
       "date": "2026-12-14",
       "order": 5539,
       "capsule": "raw/f4-cactus-4f5934611-ba179cecac6d.tar.xz",
-      "capsule_sha256": "5f2136935a0a91ac01309ffc0d7f2d5bfb5ebf8e7e87aa9fd6d8822328960c8a"
+      "capsule_sha256": "5f2136935a0a91ac01309ffc0d7f2d5bfb5ebf8e7e87aa9fd6d8822328960c8a",
+      "revision": {
+        "capsule": "raw/f4-cactus-4f5934611-ba179cecac6d-limits.tar.xz",
+        "capsule_sha256": "8c6f538e0116b7ca508274f431ecb099a33c32fb90ab31a17a572d292a232ea8",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-2",
+          "cyclic10-31",
+          "eco14-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -332,7 +518,21 @@
       "date": "2026-12-14",
       "order": 5542,
       "capsule": "raw/f4-cactus-180977736-4de664e57d0b.tar.xz",
-      "capsule_sha256": "ea4ef28741da9148a723dc5dbb70b2a680083540b61262ec02bd23ec42f951f1"
+      "capsule_sha256": "ea4ef28741da9148a723dc5dbb70b2a680083540b61262ec02bd23ec42f951f1",
+      "revision": {
+        "capsule": "raw/f4-cactus-180977736-4de664e57d0b-limits.tar.xz",
+        "capsule_sha256": "ac55717fca0b78eb2fc4dbb4ae72ae47aefc18e7b47e74d848c633270af4db9d",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
@@ -344,7 +544,21 @@
       "date": "2026-12-14",
       "order": 5544,
       "capsule": "raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz",
-      "capsule_sha256": "dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e"
+      "capsule_sha256": "dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e",
+      "revision": {
+        "capsule": "raw/f4-cactus-318e0d5bc-d7a4b11b2329-limits.tar.xz",
+        "capsule_sha256": "dd03d2f8e076c8b862150a7cb653683f458bf96f96bc9f17487ddfac8887b6ad",
+        "cases": [
+          "cyclic10-15",
+          "cyclic10-31",
+          "eco15-15",
+          "eco15-31",
+          "kat14-15",
+          "kat14-31",
+          "kat15-15",
+          "kat15-31"
+        ]
+      }
     },
     {
       "campaign": "msolve",
