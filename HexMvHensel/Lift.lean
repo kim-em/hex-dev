@@ -1509,38 +1509,75 @@ theorem liftStage_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
       exact hall delta hdelta
   · simp at hsettled
 
-/-! # Updating the stage product
+/-! # Carrying the stage error
 
-Each step of a stage recomputes the full product of the current factors to
-form the box error, although a correction changes each factor by one slice.
-For two factors `liftStageInc` carries the product along and updates it by
-`(f + a)(g + b) = fg + a·g + (f + a)·b`, which multiplies slices by factors
-instead of factors by factors; longer tuples recompute the product.
-`liftStageFast_eq_inc` makes it the compiled stage. -/
+Each step of a stage forms the box error `reduceMod q (truncate i d (T - ∏ f_j))`
+from the full product of the current factors, although a correction changes
+each factor by one slice. For two factors `liftStageInc` carries the error
+instead and subtracts the product's change
+`(f + a)(g + b) - fg = a·g + (f + a)·b`, which multiplies slices by factors
+and never forms the product or the difference from the target; longer
+tuples recompute the error. FLINT's `fmpz_mpoly_hlift` updates its error the
+same way. `liftStageFast_eq_inc` makes it the compiled stage. -/
 
-/-- The product of `next`, given the product `p` of `current`. -/
-def productUpdate {k : Nat} {order : Mono k → Mono k → Ordering}
-    [IsMonomialOrder order] (current next : List (MvPoly k Int order))
-    (p : MvPoly k Int order) : MvPoly k Int order :=
-  match current, next with
-  | [f, g], [f', g'] => p + (f' - f) * g + f' * (g' - g)
-  | _, _ => mvProduct next
-
-/-- Given the product of `current`, `productUpdate` returns the product of
-`next`. -/
-theorem productUpdate_eq {k : Nat} {order : Mono k → Mono k → Ordering}
-    [IsMonomialOrder order] (current next : List (MvPoly k Int order)) :
-    productUpdate current next (mvProduct current) = mvProduct next := by
-  unfold productUpdate
+/-- Integers congruent modulo `m` have the same symmetric residue. -/
+theorem symMod_congr {a b : Int} {m : Nat} (h : a % (m : Int) = b % (m : Int)) :
+    Hex.Modular.symMod a m = Hex.Modular.symMod b m := by
+  unfold Hex.Modular.symMod
   split
-  · simp only [mvProduct, List.foldl_cons, List.foldl_nil]
+  · rename_i hm
+    subst hm
+    simpa using h
+  · simp only [h]
+
+/-- Reducing and truncating `x` before subtracting `y` gives the same reduced,
+truncated difference as subtracting first. -/
+theorem reduceMod_truncate_sub (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
+    (x y : MvPoly (n + 1) Int cmp) :
+    reduceMod q (truncate i d (reduceMod q (truncate i d x) - y)) =
+      reduceMod q (truncate i d (x - y)) := by
+  apply MvPoly.ext
+  intro u
+  unfold reduceMod
+  rw [MvPoly.coeff_mapCoeffs (symMod_zero q), MvPoly.coeff_mapCoeffs (symMod_zero q),
+    coeff_truncate, coeff_truncate]
+  split
+  · rw [MvPoly.coeff_sub, MvPoly.coeff_sub, MvPoly.coeff_mapCoeffs (symMod_zero q),
+      coeff_truncate, ite_eq_left (by assumption)]
+    cases q with
+    | zero => simp [Hex.Modular.symMod]
+    | succ q =>
+        apply symMod_congr
+        rw [Int.sub_emod, Hex.Modular.symMod_emod (by omega), ← Int.sub_emod]
+  · rfl
+
+/-- The box error of `next`, given the box error `error` of `current`. -/
+def errorUpdate (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
+    (target : MvPoly (n + 1) Int cmp)
+    (current next : List (MvPoly (n + 1) Int cmp)) (error : MvPoly (n + 1) Int cmp) :
+    MvPoly (n + 1) Int cmp :=
+  match current, next with
+  | [f, g], [f', g'] =>
+      reduceMod q (truncate i d (error - ((f' - f) * g + f' * (g' - g))))
+  | _, _ => reduceMod q (truncate i d (target - mvProduct next))
+
+/-- Given the box error of `current`, `errorUpdate` returns the box error of
+`next`. -/
+theorem errorUpdate_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
+    (target : MvPoly (n + 1) Int cmp) (current next : List (MvPoly (n + 1) Int cmp)) :
+    errorUpdate q i d target current next
+        (reduceMod q (truncate i d (target - mvProduct current))) =
+      reduceMod q (truncate i d (target - mvProduct next)) := by
+  unfold errorUpdate
+  split
+  · rw [reduceMod_truncate_sub]
+    congr 2
+    simp only [mvProduct, List.foldl_cons, List.foldl_nil]
     grind
   · rfl
 
-/-- Carrying an auxiliary value `g x` alongside the state of
-`Frame.foldlMUntil` commutes with the fold when the paired functions agree
-with the originals and recompute `g` after each step. This is how
-`liftStageInc` carries the running product. -/
+/-- A fold whose state also carries `g x`, with the same `pre`, stopping test and
+update on the first component, agrees with the plain fold. -/
 theorem foldlMUntil_map {α β γ δ : Type} (g : α → δ)
     (pre : α → γ) (stop : α → γ → Bool) (next : α → γ → β → Option α)
     (pre' : α × δ → γ) (stop' : α × δ → γ → Bool)
@@ -1569,7 +1606,7 @@ theorem bind_map_fst {α δ : Type} (o : Option α) (g : α → δ) :
     ((o.map fun y => (y, g y)) >>= fun final => pure final.1) = o := by
   cases o <;> rfl
 
-/-- `liftStageFast`, carrying the product of the current factors. -/
+/-- `liftStageFast`, carrying the box error of the current factors. -/
 def liftStageInc (q : Nat) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (d : Fin n → Nat) (images witness : List ZPoly)
@@ -1582,8 +1619,7 @@ def liftStageInc (q : Nat) (i : Fin (n + 1))
   let bases := mvComplements (installed.map (sliceVar selected 0))
   let stageTarget := prefixNonMain i (y.val + 1) shiftedTarget
   let final ← Frame.foldlMUntil
-    (fun (state : List (MvPoly (n + 1) Int cmp) × MvPoly (n + 1) Int cmp) =>
-      reduceMod q (truncate i d (stageTarget - state.2)))
+    (fun (state : List (MvPoly (n + 1) Int cmp) × MvPoly (n + 1) Int cmp) => state.2)
     (fun state error =>
       error == 0 && stageSettled q i cmp' d images witness bases y state.1)
     (fun state error k => do
@@ -1591,8 +1627,9 @@ def liftStageInc (q : Nat) (i : Fin (n + 1))
       let deltas ←
         diophantinePrefix q i cmp' y.val d bases images witness rhs
       let next ← applyCorrections? q i d selected (k + 1) state.1 deltas
-      pure (next, productUpdate state.1 next state.2))
-    (List.range (d y)) (installed, mvProduct installed)
+      pure (next, errorUpdate q i d stageTarget state.1 next state.2))
+    (List.range (d y))
+    (installed, reduceMod q (truncate i d (stageTarget - mvProduct installed)))
   pure final.1
 
 /-- `liftStageFast` equals `liftStageInc`, which carries the product of the
@@ -1605,7 +1642,8 @@ compiled code use `liftStageInc`. -/
   congr 1
   funext installed
   dsimp only
-  rw [foldlMUntil_map mvProduct
+  rw [foldlMUntil_map (fun current => reduceMod q (truncate i d
+      (prefixNonMain i (y.val + 1) shiftedTarget - mvProduct current)))
     (fun current => reduceMod q (truncate i d
       (prefixNonMain i (y.val + 1) shiftedTarget - mvProduct current)))
     (fun current error => error == 0 && stageSettled q i cmp' d images witness
@@ -1631,7 +1669,7 @@ compiled code use `liftStageInc`. -/
         cases applyCorrections? q i d (remainingVar i y) (b + 1) x deltas with
         | none => rfl
         | some next =>
-            simp only [Option.bind_some, Option.map_some, productUpdate_eq]
+            simp only [Option.bind_some, Option.map_some, errorUpdate_eq]
             rfl
 
 /-- `liftShifted?` with the early-stopping stages. -/
