@@ -190,7 +190,9 @@ target hexgroebnerDigitsO pkg : FilePath := do
 target hexgroebnerExtensionEliminateO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "extension_eliminate.c")
-  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "extension_eliminate.o") source
+  let group ← inputTextFile (directory / "extension_group.h")
+  let inputs := source.zipWith (fun source _ => source) group
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "extension_eliminate.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
     (compiler := groebnerCompiler)

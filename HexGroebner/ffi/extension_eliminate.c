@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "extension_group.h"
 
 /* Implements Extension.Elimination.attemptPortable
    (HexGroebner/ExtensionMatrix.lean): `eliminateWith` in a `Field`'s code
@@ -26,7 +27,9 @@
 
    The elimination follows `eliminateWith` step for step, with the same work
    units and the same allowance checks, so the work, the rows and the trace
-   agree. Arithmetic:
+   agree. Packed calls (`attemptPackedPortable`) check the allowance once,
+   after the elimination, and reduce targets in groups where the field and the
+   machine allow it (see "Grouped reduction" below). Arithmetic:
    - tables: `mul x y = exp[log x + log y]`, `neg x = exp[log x + negOne]`,
      `inv x = exp[(m - log x) % m]`, `add` by Zech logarithms, or exclusive or
      for binary tables. `Field.valid` bounds every table entry, so every index
@@ -36,8 +39,9 @@
      Pivot rows keep the logarithms of their codes.
    - GF(2^n), n <= 32: the accumulator holds unreduced carry-less sums, below
      2^(2n-1) <= 2^63. A column is reduced once, when it is read; reduction is
-     linear, so this is the model's reduced sum. Products use a 16-entry
-     multiple table of the row multiplier; reduction folds the bits above n by
+     linear, so this is the model's reduced sum. Products use PCLMULQDQ when
+     the machine has it, or a 16-entry multiple table of the row multiplier
+     (`extension_group.h`); reduction folds the bits above n by
      4-bit tables of `v * x^(n + 4i) mod (x^n + irr)`.
    Scratch storage is freed before return; allocation failure aborts through
    the Lean runtime. */
@@ -335,6 +339,168 @@ static lean_object *packed_echelon(lean_object *rows, uint64_t work, int complet
     return e;
 }
 
+/* Grouped reduction (packed calls only).
+
+   The remainder of a row by a set of pivots with distinct leading columns,
+   each zero before its leading column, is the unique row with zeros at every
+   leading column that differs from the row by a combination of the pivots,
+   and the pivots `eliminateWith` applies, with their coefficients, are
+   exactly that combination's nonzero terms. Each group of targets is
+   therefore first reduced, all lanes at once, by every pivot made before the
+   group starts, and then one target at a time by the pivots made from earlier
+   targets of the group: a new pivot has zeros at the leading columns of every
+   pivot it was reduced by, so this gives the rows of `eliminateWith`. The
+   work of a target is also order-independent: one unit per column from its
+   first column to the last column of it or of any pivot applied to it, plus
+   the lengths of the applied pivots and of the scaling. `lane_t` keeps the
+   grouped share of it. */
+typedef struct {
+    uint64_t first, last, applied;
+    int live;
+} lane_t;
+
+typedef struct {
+    int bytes, level;
+    unsigned lanes;
+    size_t stride;
+    xg_tables *tables;
+    uint8_t *block, *acc;
+} group_t;
+
+static void row_push(row_t *r, size_t *cap, uint32_t col, uint32_t val) {
+    if (r->len == *cap) {
+        size_t next = *cap ? 2 * *cap : 8;
+        r->cols = realloc(r->cols, checked_mul(next, sizeof(uint32_t)));
+        r->vals = realloc(r->vals, checked_mul(next, sizeof(uint32_t)));
+        if (!r->cols || !r->vals) lean_internal_panic_out_of_memory();
+        *cap = next;
+    }
+    r->cols[r->len] = col;
+    r->vals[r->len] = val;
+    r->len++;
+}
+
+static inline int bytes_zero(const uint8_t *p) {
+    uint64_t w[XG_BYTE_LANES / 8];
+    memcpy(w, p, sizeof(w));
+    uint64_t any = 0;
+    for (unsigned i = 0; i < XG_BYTE_LANES / 8; i++) any |= w[i];
+    return any == 0;
+}
+
+/* Whether the field and the machine have a grouped row update; prepares it. */
+static int group_init(group_t *g, const field_t *f, uint64_t columns) {
+    memset(g, 0, sizeof(*g));
+    g->bytes = f->kind == BINARY_TABLE && f->q <= 256;
+    g->level = g->bytes ? xg_byte_level() : f->kind == CLMUL ? xg_word_level() : 0;
+#ifdef HEX_GROEBNER_EXTENSION_SELFTEST
+    if (xg_forced >= 0 && g->level > 0) g->level = xg_forced;
+#endif
+    if (g->level == 0) return 0;
+    g->lanes = g->bytes ? XG_BYTE_LANES : XG_WORD_LANES;
+    g->stride = g->bytes ? XG_BYTE_LANES : XG_WORD_LANES * sizeof(uint64_t);
+    if (g->bytes) {
+        unsigned bits = 0;
+        while ((UINT64_C(1) << bits) < f->q) bits++;
+        g->tables = xmalloc(sizeof(xg_tables));
+        xg_tables_init(g->tables, f->exp, f->log, (unsigned)f->m, bits);
+    }
+    g->block = xcalloc(checked_mul((size_t)columns, g->stride) + 64, 1);
+    g->acc = g->block + ((64 - ((uintptr_t)g->block & 63)) & 63);
+    return 1;
+}
+
+static void group_free(group_t *g) { free(g->block); free(g->tables); }
+
+/* Reduce `count <= lanes` targets by the pivots (codes as logarithms for
+   tables) indexed by `pivot_of`, replacing each by its remainder. The
+   accumulators are zero before and after. */
+static void group_reduce(const group_t *g, const field_t *f, const row_t *pivots,
+                         const uint32_t *pivot_of, row_t *targets, size_t count, lane_t *info) {
+    uint8_t *acc = g->acc;
+    size_t stride = g->stride;
+    uint64_t lo = UINT64_MAX, hi = 0;
+    for (size_t l = 0; l < count; l++) {
+        row_t *t = &targets[l];
+        lane_t *e = &info[l];
+        e->applied = 0;
+        e->live = t->len != 0;
+        if (!e->live) continue;
+        e->first = t->cols[0];
+        e->last = t->cols[t->len - 1];
+        if (e->first < lo) lo = e->first;
+        if (e->last > hi) hi = e->last;
+        for (size_t k = 0; k < t->len; k++) {
+            uint8_t *p = acc + (size_t)t->cols[k] * stride;
+            if (g->bytes) p[l] = (uint8_t)t->vals[k];
+            else ((uint64_t *)p)[l] = t->vals[k];
+        }
+    }
+    if (lo == UINT64_MAX) return;
+    row_t rem[XG_BYTE_LANES];
+    size_t cap[XG_BYTE_LANES];
+    memset(rem, 0, sizeof(rem));
+    memset(cap, 0, sizeof(cap));
+    uint8_t xb[XG_BYTE_LANES];
+    uint64_t xw[XG_WORD_LANES];
+    /* Every pivot applied at a column has its leading column there, so the
+       column is final once reached. */
+    for (uint64_t col = lo; col <= hi; col++) {
+        uint8_t *p = acc + (size_t)col * stride;
+        uint64_t mask = 0;
+        if (g->bytes) {
+            if (bytes_zero(p)) continue;
+            memcpy(xb, p, XG_BYTE_LANES);
+            memset(p, 0, XG_BYTE_LANES);
+            for (unsigned l = 0; l < count; l++)
+                if (xb[l]) mask |= UINT64_C(1) << l;
+        } else {
+            uint64_t *w = (uint64_t *)p, any = 0;
+            for (unsigned l = 0; l < XG_WORD_LANES; l++) any |= w[l];
+            if (any == 0) continue;
+            for (unsigned l = 0; l < XG_WORD_LANES; l++) {
+                xw[l] = w[l] ? clmul_reduce(f, w[l]) : 0;
+                w[l] = 0;
+                if (xw[l]) mask |= UINT64_C(1) << l;
+            }
+        }
+        uint32_t pv = pivot_of[col];
+        if (pv == 0) {
+            while (mask) {
+                unsigned l = (unsigned)__builtin_ctzll(mask);
+                mask &= mask - 1;
+                row_push(&rem[l], &cap[l], (uint32_t)col,
+                         g->bytes ? xb[l] : (uint32_t)xw[l]);
+            }
+            continue;
+        }
+        if (mask == 0) continue;
+        const row_t *r = &pivots[pv - 1];
+        if (g->bytes) xg_bytes(g->level, acc, r->cols, r->vals, r->len, xb, g->tables);
+        else xg_words(g->level, (uint64_t *)acc, r->cols, r->vals, r->len, xw);
+        uint64_t rl = r->cols[r->len - 1];
+        if (rl > hi) hi = rl;
+        while (mask) {
+            lane_t *e = &info[__builtin_ctzll(mask)];
+            mask &= mask - 1;
+            e->applied += r->len;
+            if (rl > e->last) e->last = rl;
+        }
+    }
+    for (size_t l = 0; l < count; l++) {
+        row_t *t = &targets[l];
+        if (!info[l].live) continue;
+        free(t->cols); free(t->vals);
+        if (rem[l].len == 0) {
+            t->len = 0;
+            t->cols = xmalloc(sizeof(uint32_t));
+            t->vals = xmalloc(sizeof(uint32_t));
+        } else {
+            *t = rem[l];
+        }
+    }
+}
+
 /* The elimination of `eliminateWith` on Lean rows (`width == 0`) or on packed
    rows of `width` bytes per code. Takes ownership of `f`'s tables. */
 static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg reducers,
@@ -357,6 +523,8 @@ static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg 
         return lean_box(0);
     }
     if (!read_nat(budget_arg, UINT64_C(1) << 63, &budget)) budget = UINT64_MAX;
+    /* Packed calls check the budget once, at the end. */
+    uint64_t limit = width ? UINT64_MAX : budget;
     /* Pivots: reducers first, then new rows. */
     row_t *pivots = xmalloc(checked_mul(nr + nt, sizeof(row_t)));
     size_t np = 0;
@@ -384,6 +552,9 @@ static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg 
     lean_object *result = lean_box(0);
     if (ok) {
         for (size_t i = 0; i < nr; i++) { row_logs(&pivots[i], &f); nodes[i] = i; }
+        group_t group;
+        int grouped = width && nt > 1 && group_init(&group, &f, columns);
+        lane_t *info = grouped ? xmalloc(checked_mul(nt, sizeof(lane_t))) : NULL;
         uint64_t base = nr + nt;
         uint64_t *acc = xcalloc((size_t)columns, sizeof(uint64_t));
         uint32_t *keys = xmalloc(checked_mul((size_t)columns, sizeof(uint32_t)));
@@ -393,10 +564,20 @@ static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg 
         uint64_t work = 0;
         size_t ntrace = 0;
         int complete = 1;
-        uint64_t mult[16];
+        int word_level = f.kind == CLMUL ? xg_word_level() : 0;
+#ifdef HEX_GROEBNER_EXTENSION_SELFTEST
+        if (xg_forced >= 0 && word_level > 0) word_level = xg_forced;
+#endif
         for (size_t ti = 0; ti < nt && complete; ti++) {
+            if (grouped && ti % group.lanes == 0)
+                group_reduce(&group, &f, pivots, pivot_of, rows_t + ti,
+                             nt - ti < group.lanes ? nt - ti : group.lanes, info + ti);
             row_t *t = &rows_t[ti];
-            if (t->len == 0) continue;
+            if (t->len == 0) {
+                if (grouped && info[ti].live)
+                    work += info[ti].last - info[ti].first + 1 + info[ti].applied;
+                continue;
+            }
             for (size_t k = 0; k < t->len; k++) acc[t->cols[k]] = t->vals[k];
             uint64_t node = nr + ti;
             uint64_t last = t->cols[t->len - 1];
@@ -417,15 +598,7 @@ static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg 
                 const row_t *r = &pivots[p - 1];
                 uint64_t c = field_neg(&f, a);
                 if (f.kind == CLMUL) {
-                    mult[0] = 0;
-                    for (unsigned v = 1; v < 16; v++)
-                        mult[v] = (v & 1 ? c : 0) ^ (v & 2 ? c << 1 : 0) ^
-                            (v & 4 ? c << 2 : 0) ^ (v & 8 ? c << 3 : 0);
-                    for (size_t k = 1; k < r->len; k++) {
-                        uint64_t b = r->vals[k], prod = 0;
-                        for (unsigned s = 0; b; s += 4, b >>= 4) prod ^= mult[b & 15] << s;
-                        acc[r->cols[k]] ^= prod;
-                    }
+                    xg_word(word_level, acc, r->cols, r->vals, r->len, c);
                 } else {
                     uint64_t lc = f.log[c];
                     if (f.kind == BINARY_TABLE) {
@@ -448,9 +621,15 @@ static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg 
                     trace = lean_array_push(trace, op);
                     node = base + ntrace++;
                 }
-                if (work > budget) { complete = 0; break; }
+                if (work > limit) { complete = 0; break; }
             }
             if (!complete) break;
+            if (grouped) {
+                /* The reducers' share, and the columns from the target's first
+                   to its remainder's. */
+                uint64_t end = info[ti].last > last ? info[ti].last : last;
+                work += (end - info[ti].first + 1) + info[ti].applied - (last - t->cols[0] + 1);
+            }
             if (len != 0 && independent) {
                 /* The remainder by the reducers alone: unscaled, not a pivot. */
                 rows = lean_array_push(rows,
@@ -482,8 +661,10 @@ static lean_object *run(field_t *fp, b_lean_obj_arg columns_arg, b_lean_obj_arg 
                 row_logs(r, &f);
                 np++;
             }
-            if (work > budget) complete = 0;
+            if (work > limit) complete = 0;
         }
+        if (width && work > budget) complete = 0;
+        if (grouped) { free(info); group_free(&group); }
         if (!complete) {
             lean_dec(rows); lean_dec(trace);
             rows = lean_mk_empty_array();
