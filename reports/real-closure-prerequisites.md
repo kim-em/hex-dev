@@ -153,7 +153,7 @@ from using the merged proofs now.
 
 Runnable starting points are the checked examples in
 [HexSturm's README](../HexSturm/README.md) and
-[HexRealAlgebraic's README](../HexRealAlgebraic/README.md), and
+[HexRealAlgebraic's overview](../HexRealAlgebraic/OVERVIEW.md), and
 `lake exe hexrealclosure_basic_conformance`. The latter's
 [retained fixture and exact Z3 check](bench-results/sturm-current-disposition-verification.json)
 exercise inverse/powers, positive enlargement, cubic roots and their order

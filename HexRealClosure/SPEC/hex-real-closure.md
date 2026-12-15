@@ -7,7 +7,7 @@ isolation over ordered coefficient fields, including infinitesimal bases.
 
 This computational library implements the tower layer of the
 [real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
-The [implementation overview](../README.md) describes the
+The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/OVERVIEW.md) describes the
 available arithmetic, isolation, context and transport APIs. Names and
 statements below specify the complete contract; they are not a claim that
 every public operation or totality proof is delivered. Complete ordered roots,

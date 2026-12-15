@@ -7,7 +7,7 @@ with complete sign tables and literal replay certificates.
 
 This development computational library belongs to the
 [real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
-The [README](../README.md) records the implemented replay surface. API names
+The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexSignDet/OVERVIEW.md) records the implemented replay surface. API names
 and theorem statements below remain required shapes unless implemented there;
 registration does not claim phase completion. The combined computational and
 companion assignment is [#10377](https://github.com/kim-em/hex-dev/issues/10377). Its

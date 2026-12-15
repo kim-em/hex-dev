@@ -1,86 +1,107 @@
 # hex-real-algebraic
 
-The implemented surface records Phase 4 in `libraries.yml`. The
-[readiness audit](../reports/real-closure-prerequisites.md) documents proved APIs,
-verification and performance limits. Split-package publication is separate.
+Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra
+library for Lean 4. The aim is fast executable code, fully verified, built
+with spec-driven development.
 
-Executable real algebraic numbers with exact comparison, developed in the
-[Hex monorepo](https://github.com/kim-em/hex-dev). The implementation is
-Mathlib-free and reuses canonical `AlgebraicNumber` arithmetic and isolations.
-It has not yet been published as a split repository.
+`hex-real-algebraic` provides `Hex.RealAlgebraicNumber`, the real algebraic
+numbers as the subtype of canonical complex algebraic numbers that pass an
+exact reality test, with field arithmetic, exact comparison, rounding,
+square roots and real roots of polynomials. It also supplies the real and
+imaginary parts and the modulus of a complex algebraic number. It depends on
+[`hex-number-field`](https://github.com/leanprover/hex-number-field) and does
+not import Mathlib. See
+[`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory)
+for the proofs that these values form a real closed ordered field. A longer
+description of the implementation and its conformance checks is in
+[OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexRealAlgebraic/OVERVIEW.md).
+
+# Quickstart
+
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-algebraic"
+git = "https://github.com/leanprover/hex-real-algebraic.git"
+rev = "main"
+```
 
 ```lean
 import HexRealAlgebraic
 
 open Hex
-open Hex.RealAlgebraicNumber (ofRat ofAlgebraic? sqrt?)
 
-#guard sqrt? (ofRat (9 / 4)) == some (ofRat (3 / 2))
-#guard (ofRat (-3 / 2)).floor == -2
-#guard (ZPoly.realAlgebraicRoots #p[-2, 0, 1]).size == 2
-#guard (ofAlgebraic? AlgebraicNumber.I).isNone
+-- √2, as the real root of X² - 2 near 1.4
+def s : RealAlgebraicNumber :=
+  (RealAlgebraicNumber.ofAlgebraic? (ZPoly.rootNear #p[-2, 0, 1] 1.4)).getD 0
+
+-- exact order and rounding
+#guard 1 < s ∧ s < RealAlgebraicNumber.ofRat (14143 / 10000)
+#guard s.floor == 1 ∧ (-s).ceil == -1
+#guard RealAlgebraicNumber.sqrt? (s * s) == some s
+#guard s.toRat? == none
+
+-- distinct real roots of an integer polynomial, in increasing order
+#guard (ZPoly.realAlgebraicRoots #p[-2, 0, 1]).map (·.floor) == #[-2, 1]
+
+-- modulus of a complex algebraic number is real algebraic
+#guard (3 + 4 * AlgebraicNumber.I).abs == 5
 ```
 
-`RealAlgebraicNumber` is the subtype of canonical algebraic numbers whose
-stored `isReal` test succeeds. Use `ofAlgebraic?` or `ofRoot?` for checked
-construction; nonreal input returns `none`. `ofAlgebraic a h` packages a
-value with an existing reality proof. Arithmetic retains canonical structural
-equality and checks closure once at the stored precision.
+# Functionality
 
-The API includes arithmetic, casts, natural and integer powers, scalar
-multiplication, exact `compare`, decidable `<` and `≤`, `min`, `max`, `sign`,
-`abs`, `conj`, `toRat?`, `floor`, `ceil`, and dyadic `approx`. `sqrt?` returns
-the nonnegative square root or `none` for negative input; `sqrt a h` takes a
-proof of nonnegativity. `Repr` emits an ordinary checked Lean expression that
-reconstructs the value.
+- `RealAlgebraicNumber.ofAlgebraic?` and `ofRoot?` construct a value from an
+  `AlgebraicNumber` or an isolated root, returning `none` for nonreal input;
+  `ofAlgebraic` takes an existing reality proof, and `ofRat` embeds rationals.
+- Arithmetic (`+`, `-`, `*`, `/`, `⁻¹`, natural and integer powers, rational
+  scalar multiplication) reuses canonical `AlgebraicNumber` arithmetic and
+  checks reality once on the result, so equality stays structural.
+- `compare` is exact and agrees with `AlgebraicNumber.realCompare`; it gives
+  decidable `<` and `≤`, `min`, `max`, `sign` and `abs`.
+- `floor`, `ceil` and `toRat?` are exact; `approx` returns a dyadic
+  approximation, and `approxBall` a `DyadicComplexBall` centred on it, with absolute error at most `2^(-prec)`.
+- `sqrt?` returns the nonnegative square root, or `none` for negative input;
+  `sqrt` takes a proof of nonnegativity.
+- `RealAlgebraicPoly.roots` returns the real roots of a polynomial with real
+  algebraic coefficients, distinct, in increasing order, with multiplicities
+  (`RealRootSet.all` for the zero polynomial). `ZPoly.realAlgebraicRoots`
+  returns the distinct real roots of an integer polynomial.
+- `AlgebraicNumber.re`, `im`, `normSq` and `abs` return `RealAlgebraicNumber`.
+- `signField` determines the sign of a `QAdjoin` element under a chosen real
+  embedding by certified interval evaluation.
+- `Repr` prints a Lean expression that rebuilds the same value.
 
-`signField generator value` wraps `QAdjoin.signApprox` and determines the sign of a `QAdjoin` coordinate in
-its chosen real embedding. It handles constants directly and otherwise uses
-certified interval evaluation, with a finite precision bound derived from an
-integer polynomial satisfied by the value. The companion proves agreement
-with mathematical evaluation and the canonical real-algebraic sign.
+# Verification
 
-`RealAlgebraicPoly.ofArray` normalizes real coefficient arrays.
-`RealAlgebraicPoly.roots` returns `.all` for zero and `.finite` otherwise,
-with distinct increasing roots and positive multiplicities. Inspect `finite?`
-when the zero polynomial matters: `toArray` intentionally returns an empty
-array for `.all`. `ZPoly.realAlgebraicRoots` returns distinct increasing real
-roots and uses the integer API's empty-array convention for every constant.
+This library proves only structural facts about its own definitions, such as
+`conj_eq` and the agreement of the root driver with its compiled
+implementation; it contains no semantic correctness proofs. Lean core order classes and
+the `Lean.Grind.Field` and `Lean.Grind.OrderedRing` instances are provided
+conditionally on the proof-only class `RealAlgebraicNumber.Laws`.
+[`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory)
+proves `Laws`, proves that every operation listed above agrees with the
+corresponding operation on `ℝ` or `ℂ`, and proves that `RealAlgebraicNumber`
+is a real closed field. Its headline result for the root driver is:
 
-Core order-law classes and `Lean.Grind.Field` / `Lean.Grind.OrderedRing` are
-conditional on the proof-only `RealAlgebraicNumber.Laws`. The
-[theory companion](../HexRealAlgebraicTheory/README.md) proves this package
-and provides the ordinary Mathlib field and linear-order structures. None of
-its proofs enters the computational dependency graph.
-
-See the [joint specification](../SPEC/Libraries/hex-real-algebraic.md) for
-contracts, approximation bounds, and comparison semantics. Comparison always
-agrees with `AlgebraicNumber.realCompare`; its cost includes exact refinement
-at the separation precision of the product of the minimal polynomials.
-
-## Verification
-
-```sh
-lake build HexRealAlgebraic.Conformance HexRealAlgebraic.ReprChecks \
-  HexRealAlgebraic.FieldSignConformance HexRealAlgebraicTheory.FieldSignConformance \
-  hexrealalgebraic_conformance
-.lake/build/bin/hexrealalgebraic_conformance
-lake build hexrealalgebraic_emit_fixtures
-.lake/build/bin/hexrealalgebraic_emit_fixtures > /tmp/real-algebraic.jsonl
-python3 scripts/oracle/real_algebraic_flint.py /tmp/real-algebraic.jsonl --require-oracles
+```lean
+theorem roots_spec (f : RealAlgebraicPoly) :
+    (f.roots = .all ↔ f.toPolynomial = 0) ∧
+    (∀ x : ℝ, f.roots.Contains x ↔ f.toPolynomial.eval x = 0) ∧
+    (∀ a : RealAlgebraicNumber, f.roots.contains a = true ↔
+      f.toPolynomial.eval a.toReal = 0) ∧
+    f.roots.toArray.toList.Pairwise (fun a b => a.root < b.root) ∧
+    (∀ s ∈ f.roots.toArray,
+      s.multiplicity = f.toPolynomial.rootMultiplicity s.root.toReal ∧
+        0 < s.multiplicity)
 ```
 
-The core checks run without external oracles. The CI oracle uses pinned
-python-flint 0.9.0 / FLINT 3.6.0: exact `qqbar` comparisons and arithmetic,
-certified integer-root balls, and a test-only binding for general
-algebraic-coefficient roots. Inputs and answers carry integer polynomials and
-certified dyadic discs. Missing optional components produce explicit skips;
-`HEX_REQUIRE_ORACLES=1` makes them required in CI. Wrong answers and
-inconclusive root matching always fail.
+The faster comparison strategies (point, lazy and fixed-field comparison, and
+array sorting) described in the SPEC are not yet implemented.
 
-For the required local profile, add `--local` to the emitter and `--profile
-local` to the oracle command. It adds a degree-twelve root product and
-reproducible randomized construction paths. The emitter's `--repr` mode
-regenerates the Lean expressions in
-[ReprChecks.lean](../conformance/HexRealAlgebraic/ReprChecks.lean), which CI
-compiles and compares against fresh output.
+# Contributing
+
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo, not in this published mirror. Contributions are welcome as pull
+requests to the `SPEC/` directory: describe the behaviour you want and leave
+the implementation to the maintainer.

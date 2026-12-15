@@ -1,121 +1,122 @@
-# Reifying and interpreting real formulas
+# hex-real-formula-theory
 
-Consider the parameterized proposition
+Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra
+library for Lean 4. The aim is fast executable code, fully verified, built
+with spec-driven development.
+
+`hex-real-formula-theory` is the theory companion of
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula). It
+gives the formula language its meaning over `ℝ`, proves that the executable
+operations (negation normal form, renaming, dropping and moving coordinates,
+prenex conversion, kernel decoding, rational evaluation) preserve that
+meaning, and provides the reifier that turns a Lean proposition about real
+numbers into a formula together with a proof that the two agree. The
+decision procedures for real arithmetic all read their goals through this
+reifier. It depends on
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula),
+[`hex-mv-poly-theory`](https://github.com/leanprover/hex-mv-poly-theory),
+[`hex-reflect-theory`](https://github.com/leanprover/hex-reflect-theory) and
+Mathlib. [OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexRealFormulaTheory/OVERVIEW.md) works through reifying and eliminating a
+parameterized inequality.
+
+# Quickstart
+
+Add to your `lakefile.toml`:
+
+```toml
+[[require]]
+name = "hex-real-formula-theory"
+git = "https://github.com/leanprover/hex-real-formula-theory.git"
+rev = "main"
+```
 
 ```lean
-∃ x : ℝ, x ^ 2 / 2 + a * x ≤ 3 / 2
+import HexRealFormulaTheory
+
+open Lean Meta Elab Hex.RealFormula
+
+-- Reify ∃ x, x²/2 + a*x ≤ 3/2 over the real parameter a. The proof has type
+-- ∀ ρ : Fin 1 → ℝ, formula.toProp ρ ↔ ∃ x, x²/2 + ρ 0 * x ≤ 3/2.
+/-- info: prefix #[(0, Hex.RealFormula.Quantifier.existsReal)] -/
+#guard_msgs in
+run_elab withLocalDeclD `a (mkConst ``Real) fun a => do
+  let source ← Term.elabTermAndSynthesize
+    (← `(∃ x : ℝ, x ^ 2 / 2 + $(mkIdent `a) * x ≤ 3 / 2)) none
+  let r ← Reify.reify! source #[a]
+  Meta.check r.proof
+  logInfo m!"prefix {repr r.prefixMap}"
+
+-- Prenex conversion is correct at every valuation of the free parameters.
+#check @Scoped.toPrenex_correct
+-- Exact rational evaluation agrees with the real semantics.
+#check @QF.evalRat_correct
 ```
 
-Declare `a` as the sole free real parameter. The shared reifier opens `x` as
-a fresh local constant and records the coordinate map `[a, x]`. It proves a
-positive-denominator view for the atom difference:
+# Functionality
 
-```text
-(x² / 2 + a*x - 3/2) * D = P(a,x),  with D > 0.
-```
+- `Cmp.toProp`, `Poly.eval`, `QF.toProp` and `Prenex.toProp` are the real
+  semantics. A prefix is interpreted from the outermost binder, appending each
+  chosen value to the valuation (`append`); free parameters are never closed
+  implicitly.
+- `QF.nnf_correct`, `QF.rename_correct`, `QF.lift_correct`,
+  `QF.drop_correct`, `QF.moveLast_correct`, `Prenex.rename_correct` and
+  `Prenex.swap_correct`: the structural operations preserve meaning under
+  the corresponding valuation maps.
+- `QF.evalRat_correct` and `QF.evalRat_closed`: rational evaluation agrees
+  with the real semantics, and decides closed quantifier-free formulas.
+  `QF.kernel_correct` and `Kernel.Body.decode_correct` do the same for the
+  list encoding that kernel reduction evaluates.
+- `Scoped n` is the reifier's output tree, which keeps `→`, `↔` and
+  quantifiers inside Boolean connectives. `Scoped.toPrenex` dualizes
+  quantifiers under negation and pulls them to the front;
+  `Scoped.toPrenex_correct` holds at every free valuation. Because `↔` stays a
+  node, a consumer can eliminate the quantifiers on each side once, without
+  the duplication that expanding the biconditional would cause.
+- `Reify.reify source parameters assumptions` (and `reify!`, which reports a
+  decline at the source location) reads real polynomial expressions with
+  integer and rational literal coefficients, literal natural powers, division
+  by nonzero rational constants, the six comparisons, `True`, `False`, `¬`,
+  `∧`, `∨`, `→`, `↔` and real `∀`/`∃`. It opens binders as distinct local
+  constants, sends every atom to one
+  [`hex-reflect`](https://github.com/leanprover/hex-reflect) ring batch, and
+  clears denominators by a positive common denominator. The `Result` holds
+  the prenex `formula`, the `scopedFormula`, the parameter and binder maps,
+  and `proof : ∀ ρ, formula.toProp ρ ↔ source ρ`. Selected hypotheses become
+  explicit antecedents; no other hypothesis is used.
+- Terms such as `sin x`, `1/x`, `x ^ k` with symbolic `k`, opaque functions,
+  undeclared parameters and non-real binders are declined with a structured
+  `Error`, never silently treated as new variables. `Config` bounds the
+  expression, coefficient, term and proof sizes and the expanded formula size.
 
-Here `D = 2` and `P = x² + 2*a*x - 3` suffice. The implementation may choose
-a larger positive common denominator, so consumers should use the returned
-equivalence rather than expect a particular coefficient scaling. Negative
-literal divisors are handled with a proved sign change. Zero and symbolic
-divisors are rejected.
+# Verification
 
-In a Lean `MetaM` context, call `Hex.RealFormula.Reify.reify source #[a]`,
-where `source` and `a` are Lean expressions. The result contains:
-
-* `formula`, a closed expression of type `Prenex 1`;
-* `parameters`, source `binders`, the normalized `prefixMap`, and `sealedMap`
-  from the ring provider's atom order to the source parameter/binder order;
-* `scopedFormula`, preserving the frontend Boolean/binder structure;
-* `proof`, a kernel-checked equivalence for every parameter valuation;
-* `qf?` and `qfProof?` when the whole source is quantifier-free;
-* provider budget usage.
-
-For this example, the proof contract is
-
-```text
-∀ ρ : Fin 1 → ℝ,
-  Prenex.toProp formula ρ ↔
-    ∃ x : ℝ, x² / 2 + ρ 0 * x ≤ 3/2.
-```
-
-The returned `source` field is the right-hand predicate on `ρ`. Parameter
-expressions supplied by the caller remain in the metadata; opened bound
-locals do not escape. Binder identifiers distinguish shadowed names, and
-`prefixMap` records duplication caused by biconditional expansion.
-
-The reifier accepts the six comparisons, Boolean connectives, implication,
-biconditional, real quantifiers, polynomial bounds, literal natural powers,
-and integer/rational literal coefficients. It submits every atom numerator
-to one `HexReflect` ring batch, seals once, and proves the coordinate map.
-`sin x`, `1/x`, symbolic exponents, opaque functions, undeclared parameters,
-non-real or dependent binders, and higher-order predicates decline explicitly.
-To use an opaque real value as a parameter, introduce and declare that
-parameter yourself.
-
-Selected hypotheses are passed in the `assumptions` argument and become
-explicit antecedents. Unselected hypotheses are not used as hidden premises.
-`Config.reference` supplies the source syntax for diagnostics. `Config.ring`
-sets expression, exponent, coefficient, term and proof limits, and
-`formulaNodes` limits expanded formula size. Provider conditions and decline
-reasons remain available in the structured error. `reify!` reports the error
-at the supplied syntax location.
-
-`Scoped.toPrenex` first handles Boolean polarity, including quantifier
-dualization under negation. Its correctness theorem holds at every free
-valuation. `Scoped.iff` is a constructor that `Scoped.toPrenex` expands, so an
-elimination tactic can rewrite an innermost subformula without first
-duplicating the quantifiers of either side of an `↔`.
-
-## Elimination consumers
-
-The integer matrix from the example can be written directly as:
+The semantic theorems for every executable operation of
+[`hex-real-formula`](https://github.com/leanprover/hex-real-formula) are
+proved, except the DAG encoding, which is checked at decode time only. The
+headline results:
 
 ```lean
-def inequality : Hex.RealFormula.QF 2 :=
-  .atom ⟨Hex.MvPoly.X 1 ^ 2 + Hex.MvPoly.C 2 * Hex.MvPoly.X 0 * Hex.MvPoly.X 1
-    - Hex.MvPoly.C 3, .le⟩
+theorem Scoped.toPrenex_correct (p : Scoped n) (ρ : Fin n → ℝ) :
+    p.toPrenex.toProp ρ ↔ p.toProp ρ
+
+theorem QF.evalRat_correct (p : QF n) (q : Fin n → ℚ) :
+    p.evalRat q = true ↔ p.toProp (fun i => (q i : ℝ))
+
+theorem QF.kernel_correct (p : QF n) (ρ : Fin n → ℝ) :
+    p.toKernel.toProp ρ ↔ p.toProp ρ
+
+theorem Prenex.swap_correct (depth : Nat) (p q : Prenex n) (ρ : Fin n → ℝ)
+    (h : p.swap? depth = some q) : q.toProp ρ ↔ p.toProp ρ
 ```
 
-The planned [virtual-substitution library](../HexVirtualSubst/SPEC/hex-virtual-subst.md)
-consumes this matrix, with `a` free and `x` last. Its elimination result must
-be a `QF 1` accompanied by an equivalence with
-`∃ x, inequality.toProp (append ρ x)`. For this particular example, `x = 0`
-is always a witness, so a correct elimination result is true for every `a`.
-Virtual substitution itself is a separate implementation; this library does
-not claim to provide that algorithm.
+The reifier is proof-producing: each call builds a Lean proof of the
+equivalence between the formula and the source proposition, and that proof
+is checked by the kernel wherever it is used. There is no theorem about the
+reifier's metaprogram itself.
 
-For RCF, specialize `a` to `1` by substituting `C 1` for coordinate `0`.
-The resulting polynomial is `x² + 2*x - 3`, and the parameter coordinate is
-now unused. Import `HexVirtualSubstTheory.Residue` and call
-`Hex.VirtualSubst.RCF.residue? .existsReal specializedMatrix`. It removes
-only coordinates proved absent and returns the existing RCF `Sentence`.
-`residue_correct` proves equivalence at every original parameter valuation.
-The original unspecialized matrix is rejected because its coefficient of
-`x` depends on `a`.
+# Contributing
 
-For a closed shared sentence with exactly one quantifier, `toSentence?`
-performs the translation directly. `decide?` calls RCF's existing certificate
-construction, `decide_sound` transports accepted decisions, and `check_sound`
-transports a checked literal certificate. Cubic and higher-degree univariate
-residues are eligible. Neither translation changes RCF's public sentence type
-or its original reifier.
-
-The adapter is an optional development target (`lake build HexRCFRealFormula`).
-Import `HexRCF.RealFormula` explicitly; the released `HexRCF` umbrella does not
-import the shared frontend while these libraries are incubating.
-
-The opposite direction, `ofSentence`, translates all four RCF sentence
-constructors. Bounded sentences retain the exact half-open convention `(a,b]`:
-the lower guard is strict and the upper guard is non-strict. Dyadic endpoints
-are converted through positive rational denominators. `ofPoly_correct`,
-`toPoly_correct`, `ofFormula_correct`, and `ofSentence_correct` prove the
-evaluation and interpretation correspondence.
-
-Run the companion checks with:
-
-```sh
-lake build +HexRealFormulaTheory.Conformance \
-  +HexRealFormulaTheory.Arithmetic +HexRealFormulaTheory.ReifierConformance \
-  +HexRCF.RealFormulaConformance
-```
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo, not in this published mirror. Contributions are welcome as pull
+requests to the `SPEC/` directory: describe the behaviour you want and leave
+the implementation to the maintainer.
