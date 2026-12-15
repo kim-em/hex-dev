@@ -207,6 +207,7 @@ jobs:
           base=
           docs_only=false
           build_manual=true
+          rcf_manual=false
           primality_replay=false
           [ "$tier" != nightly ] || primality_replay=true
           changed_paths="$RUNNER_TEMP/changed-paths"
@@ -245,6 +246,13 @@ jobs:
                 HexManual.lean|HexManual/*|lakefile.lean|lake-manifest.json|lean-toolchain)
                   build_manual=true ;;
               esac
+              # The rcf chapters pin the messages of the rcf tactics, so a
+              # change to those libraries builds those chapters alone
+              # (SPEC/CI.md § Tiers).
+              case "$f" in
+                HexRealTactic*.lean|HexRealFormula*.lean|HexVirtualSubst*.lean|HexCoverings*.lean|HexCAD*.lean|HexRCF*.lean|HexRealCoefficients*.lean|adapters/HexRCF/*.lean)
+                  rcf_manual=true ;;
+              esac
               # The ECM factor-policy replay (about 3 minutes) runs nightly,
               # and on pull requests that touch its inputs.
               case "$f" in
@@ -269,11 +277,13 @@ jobs:
           [ "$tier" != nightly ] || conformance=false
           conway_rebuild=false
           if [ "$tier" = main ] || [ "$INPUT_CONWAY_REBUILD" = true ]; then conway_rebuild=true; fi
+          [ "$docs_only" != true ] || rcf_manual=false
           {
             echo "tier=$tier"
             echo "base=$base"
             echo "docs_only=$docs_only"
             echo "build_manual=$build_manual"
+            echo "rcf_manual=$rcf_manual"
             echo "primality_replay=$primality_replay"
             echo "oracle_skip_emits=$oracle_skip_emits"
             echo "groebner_evidence=$groebner_evidence"
@@ -780,6 +790,14 @@ jobs:
       - name: Build HexManual
         if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.build_manual == 'true') }}
         run: lake build HexManual
+      # A pull request that changes an rcf library but not the manual builds
+      # the five rcf chapters, which pin those tactics' messages.
+      - name: Build the rcf manual chapters
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.build_manual != 'true' && steps.classify.outputs.rcf_manual == 'true') }}
+        run: >-
+          lake build HexManual.Chapters.HexRealTactic
+          HexManual.Chapters.RealTacticLanguage HexManual.Chapters.HexVirtualSubst
+          HexManual.Chapters.HexCoverings HexManual.Chapters.HexCAD
       # Save main's build as soon as the library, conformance and manual
       # builds end, before the verification tails, and whether or not
       # anything failed. Lake rebuilds any restored module whose inputs
