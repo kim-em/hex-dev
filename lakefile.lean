@@ -1232,6 +1232,20 @@ lean_lib HexRealRootsTheory where
 @[default_target]
 lean_lib HexRCF where
 
+-- The Mathlib-free import closure of `HexRCF.DecisionCheck`, so that the
+-- certificate builder `Hex.RCF.build?` runs natively in the `rcf` tactic rather
+-- than in the IR interpreter. Declared after `HexRCF`, so these modules resolve
+-- here; `HexRCF` still builds them through its imports.
+-- ci: none
+lean_lib HexRCFNative where
+  roots := #[`HexRCF.DecisionCheck]
+  globs := #[`HexRCF.Syntax, `HexRCF.SignAtCheck, `HexRCF.CoeffListCheck,
+    `HexRCF.SturmCheck, `HexRCF.SturmBuilder, `HexRCF.CarrierCheck,
+    `HexRCF.CommonRootCheck, `HexRCF.IsolationCheck, `HexRCF.SeparationCheck,
+    `HexRCF.CellsCheck, `HexRCF.SignMatrixCheck, `HexRCF.Certificate,
+    `HexRCF.Builder, `HexRCF.DecisionCheck].map Glob.one
+  precompileModules := true
+
 -- Optional development adapter: its shared frontend is not yet published.
 -- ci: lib
 @[default_target]
