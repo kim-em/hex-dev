@@ -89,6 +89,11 @@ compiled-computation interface. Kernel certificate replay uses the canonical
 list form specified below, exercised directly by the closed certificate in
 `KernelTests.lean`. The Phase 4 reference/proxy probes are separate benchmarks.
 
+The tree's per-term cost dominates the multivariate factorizer, so the
+compiled carrier is to become a sorted term array, as specified under
+"Flat term arrays" below. The canonical form and the public laws do not
+change.
+
 Reusable map algorithms belong in `HexBasic/ExtTreeMap.lean`, in the
 `Std.ExtTreeMap` namespace, with no Hex-specific types or polynomial
 policy. That file is the designated upstream candidate. In particular,
@@ -1081,10 +1086,210 @@ check, because it is the acceptance test for the surface listed here.
 3. Implement arithmetic, structural operations, coefficient laws, and
    the recursive view.
 4. Add conformance fixtures and the Mathlib correspondence.
-5. Run the module-boundary kernel probes and native benchmarks. Keep
-   `ExtTreeMap` as the compiled representation and use `Kernel.PolyList` as
-   the mandatory quoted representation for symbolic matrix certificate
-   replay.
+5. Run the module-boundary kernel probes and native benchmarks. Use
+   `Kernel.PolyList` as the mandatory quoted representation for symbolic
+   matrix certificate replay.
+6. Replace the `ExtTreeMap` carrier by the sorted term array, in the
+   migration steps under "Flat term arrays".
+
+## Flat term arrays
+
+The compiled representation must become a sorted array of terms with
+packed exponents, replacing the `Std.ExtTreeMap` carrier. This section
+specifies that representation, the operations it must provide, what it
+changes in the proof surface, and the order in which it lands.
+
+### Why
+
+On the dense 4, 2, 3 polynomials of hex-mv-factor (the 1774-term input in
+four variables, and two 256-term dense factors of the same family, one of
+which divides the input), the `MvPoly` operations take these multiples of
+the time of python-flint's `fmpz_mpoly` operations on the same inputs. The FLINT figures include one Python call each, so the multiples
+are lower bounds.
+
+| operation | Hex / FLINT |
+|---|---:|
+| product of the two factors | 23× |
+| input plus a factor | 22× |
+| subtraction `f - f` | 37× |
+| derivative in `x₀` | 65× |
+| exact division of the input by its factor | 64× |
+| evaluation of every variable but `x₀` | 27× |
+
+These are the operations the multivariate factorizer is made of. Its
+squarefree decomposition, point scouting, Hensel lift and final product
+check spend almost all of their time in them, and its whole-factorization
+ratio against `fmpz_mpoly_factor` is of the same size: 32× on 4, 2, 3
+(`reports/hex-mv-factor-performance.md`). The factorizer's remaining
+distance from FLINT is mostly the per-term cost of the representation:
+
+- Every term of every result is a tree node. A linear pass such as
+  addition, negation, the derivative, a truncation or a coefficient
+  reduction allocates one node per output term and rebalances, where a
+  merge into an array writes one slot.
+- A monomial is a `Vector Nat n`, an array of boxed naturals behind a
+  pointer. Each comparison reads two heap objects and loops over `n`
+  entries. FLINT packs a monomial into one machine word, and compares
+  monomials, tests divisibility, and multiplies monomials with one word
+  operation each.
+- Dense multiplication (`DenseMul`) already accumulates into one array,
+  and then inserts every nonzero cell into the tree.
+
+### Representation
+
+```lean
+structure MvPoly (n : Nat) (R : Type u) [Zero R]
+    (cmp : Mono n → Mono n → Ordering)
+    [TransCmp cmp] [LawfulEqCmp cmp] where
+  terms : Array (Mono n × R)
+  sorted : terms.toList.Pairwise fun a b => cmp a.1 b.1 = .lt
+  nonzero : ∀ t ∈ terms, t.2 ≠ 0
+```
+
+The array is strictly increasing in `cmp` and holds no zero coefficient,
+so every polynomial has exactly one representation, as before. This is
+the representation of `HexSparsePoly`, with `Mono n` in place of `Nat`.
+Strict increase gives extensionality: two canonical arrays with the same
+coefficient function are equal, by induction on the merged term list.
+
+`Mono n` stays `Vector Nat n` as the semantic monomial. Packing is a
+compiled form of operations on whole polynomials, not a change to
+`Mono`, so that the Gröbner, CAD and Kronecker libraries, which take
+monomials apart, keep their statements.
+
+### Packed exponents
+
+A packing for a polynomial is a field width `w` and a variable order such
+that every exponent of every term is below `2^w`, and `n · w ≤ 64`. Under
+it a monomial is a `UInt64` whose fields are the exponents. For `lex` with
+the first variable in the most significant field, comparing packed words
+is `lex`. For `grlex`, a leading field holding the total degree gives the
+same property. For `grevlex` the variable fields are stored last variable
+first, and words are compared after an exclusive-or with a fixed mask that
+complements those fields, as FLINT's `cmpmask` does. The packing is
+injective on the polynomial's support, and monomial multiplication is word
+addition when the sum of the operands' field maxima is below `2^w`.
+
+This is `DenseMul.encode` with power-of-two radices: the mixed-radix index
+over a degree box, with the most significant variable chosen to match the
+order. The proofs follow `mulDense_eq`. An operation packs its inputs
+once, works on words, and unpacks its output once, so a packed fast path
+is an `@[csimp]` form of the reference operation, and the reference stays
+the statement.
+
+A packed path applies when a packing exists for the operands and the
+result. Otherwise the operation runs on `Mono n` directly.
+
+### Coefficients
+
+Coefficients stay `R`. For `R = Int`, Lean stores an integer of absolute
+value below `2^31` without allocating, and a larger one as a heap object.
+The Hensel lift works modulo `p^l`, whose residues routinely exceed `2^31`
+while staying below `2^63`. The integer fast paths are loops whose
+accumulators are `Int64` with an overflow test, falling back to `Int` on
+overflow: the multiplication accumulator, and reduction modulo a modulus
+below `2^63`. Each is an `@[csimp]` form proved equal to the `Int` loop.
+
+### Operations
+
+Each operation below must be one pass over its inputs, or the stated
+algorithm, and must write the result array in order without a separate
+sort.
+
+| operation | algorithm |
+|---|---|
+| `add`, `sub` | linear merge, dropping cancelled terms |
+| `neg`, `smul`, `mapCoeffs` | map, dropping zero results |
+| `derivative`, `restrictBy` | map or filter, which keeps the term order because a monomial order is preserved by dividing both sides by the same variable |
+| `mul` | dense box accumulation when the box is small (as now, writing cells in order), otherwise a heap merge of the `s` translated rows of the smaller operand, as in FLINT's `fmpz_mpoly_mul_johnson` |
+| `divExact?` | heap division by the divisor's rows, as in `fmpz_mpoly_divides_monagan_pearce` |
+| `eval`, `imageAt` | one pass with a table of variable powers per exponent |
+| `toUnivariate` | one stable partition by the main variable's exponent |
+| `coeff` | binary search |
+| `leadingTerm` | last entry |
+
+Kernel replay is unaffected. It runs on `Kernel.PolyList`, which already
+is a sorted term list, and the conversion between the two becomes
+`Array.toList` plus an order change.
+
+### Expected gains
+
+The operation costs above are what FLINT does, with the same asymptotic
+work. What separates them is the constant: FLINT works on words in
+contiguous memory, and the tree works on boxed vectors in nodes. On the
+linear passes (addition, subtraction, the derivative, and the truncation
+and coefficient reduction that hex-mv-hensel builds on `restrictBy` and
+`mapCoeffs`) the flat array removes the tree insertion and the
+per-node allocation, and packing removes the vector comparison. Those
+passes should land within a small constant factor of FLINT. The six
+operations measured above must run within 4× of FLINT on the same inputs.
+Multiplication and exact division gain the same per-term savings, and
+dense multiplication loses its final tree insertion.
+
+If the factorizer's time scales with its operations' ratios, bringing
+those from their present 22–65× to 4× takes 4, 2, 3 from 32× to under
+10× against `fmpz_mpoly_factor`. That closes the remaining gap to the 25×
+target of hex-mv-factor. The target holds on every rung except dense
+4, 2, 3, and the remaining cost on that rung is the per-term cost of the
+representation. The estimate is a scaling argument, not a
+measurement. The acceptance test is the hex-mv-factor target itself,
+measured with the protocol of `SPEC/benchmarking.md`.
+
+### Proof surface
+
+The public Mathlib-free API keeps its signatures and its laws:
+`coeff`, `ext`, `termsList`, `foldTerms`, the coefficient laws of the ring
+operations, and the structural and recursive-view laws. Everything that
+mentions the carrier changes:
+
+- In `HexMvPoly`, the canonical-form construction and the operation
+  definitions and their coefficient laws in `Basic.lean`, `Query.lean`,
+  `Operations.lean`, `Structural.lean` and `DenseMul.lean`, about
+  130 theorems. The laws are restated on sorted arrays. Merge, map and
+  filter lemmas on strictly sorted lists, as in `HexSparsePoly`, carry
+  most of them.
+- Outside `HexMvPoly`, about twenty proofs read the carrier directly,
+  all through `Std.ExtTreeMap.foldl_eq_foldl_toList` or
+  `Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some`: in hex-mv-hensel
+  (`Frame`, `Hom`, `Diophantine`, `Unique`), `HexMvHenselTheory/Bound`,
+  hex-mv-gcd (`Squarefree`, `Squarefree/Basic`, `Gauss`), hex-mv-factor
+  (`Decomp`, `KronLaws`), `HexMvPolyTheory/Correspondence` and the HexRCF
+  adapters. Each is an instance of `foldTerms_eq_foldl_termsList` or
+  `mem_termsList_iff`. Five hex-mv-hensel test files import
+  `HexBasic.ExtTreeMap` at meta level to evaluate their checks, and
+  import the array lemmas instead.
+- `HexMvPolyTheory/Equiv.lean` builds `MvPoly n R cmp ≃+* MvPolynomial
+  (Fin n) R` from `coeff`, `ext` and the coefficient laws, and does not
+  read the carrier. Neither do `Aeval.lean` and `Recursive.lean`.
+- The kernel list form and its `denote` laws do not change.
+
+No statement outside `HexMvPoly` changes. A proof that does change is
+one that read the tree.
+
+### Migration
+
+Each step is one PR that builds the whole graph.
+
+1. Add `foldTerms_eq_foldl_termsList` and `mem_termsList_iff` to
+   `HexMvPoly`, and rewrite every proof outside `HexMvPoly` that reads
+   `Std.ExtTreeMap` to use them. After this step only `HexMvPoly` names the
+   carrier.
+2. Replace the carrier with the sorted array, keeping every public
+   signature and law. Each operation is first defined in the simplest
+   array form, building its result by sorting and combining a term list,
+   so that the laws are proved once against simple definitions. Results
+   do not change, and the emitted fixtures stay byte-identical.
+3. Give each operation the algorithm of the table above as an
+   `@[csimp]` form proved equal to its step-2 definition: merges, maps,
+   ordered writes from dense multiplication, heap multiplication and
+   division, binary-search `coeff`.
+4. Add packed exponents as `@[csimp]` forms of comparison-heavy
+   operations: multiplication, exact division, `toUnivariate`, merges.
+5. Add the `Int64` accumulator paths.
+
+Each step from 2 on is measured with adjacent A B B A arms on the
+hex-mv-poly, hex-mv-gcd, hex-mv-hensel and hex-mv-factor fixed targets,
+and on the Gröbner and CAD targets that use `MvPoly`.
 
 ## Open questions
 
