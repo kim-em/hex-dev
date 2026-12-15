@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runIrredKronOn    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=8fbcf1e-dirty, 2026-12-14T23:39:24Z, host=dev-desktop
+  repeat 0  647.721 µs  (×2^7, total 82.908 ms)
+  repeat 1  666.439 µs  (×2^7, total 85.304 ms)
+  repeat 2  673.867 µs  (×2^7, total 86.255 ms)
+  repeat 3  666.364 µs  (×2^7, total 85.295 ms)
+  repeat 4  660.309 µs  (×2^7, total 84.520 ms)
+  median: 666.364 µs    min: 647.721 µs    max: 673.867 µs
+  hash: all repeats agree
+  observed hash: 0x38b14f1f70136734
+  expected hash: matches
+  peak RSS: 75_208 kB..75_468 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab5/runIrredKronOn-1A.json
