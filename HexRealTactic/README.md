@@ -18,10 +18,10 @@ shape of the goal and tries five methods in turn: the univariate method of
 and `cad` from
 [`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory). It depends
 on those four libraries and Mathlib. With `import HexRealTactic`,
-coefficients are rational; the separate library `hex-real-coefficients`
-(`import HexRealCoefficients`) adds closed real coefficients such as `√2`
-and `π`. In hex-dev that library is still the development adapter
-`HexRCF.RealCoefficients` while it is promoted to `HexRealCoefficients`.
+coefficients are rational; the separate library
+[`hex-real-coefficients`](https://github.com/leanprover/hex-real-coefficients)
+adds closed real coefficients such as `√2` and `π`, and
+`import HexRealCoefficients` imports this library as well.
 
 # Quickstart
 

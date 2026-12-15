@@ -440,7 +440,7 @@ differ from the elaborator's in three ways:
 `HexRealTactic/Tests.lean` (library `HexRealTacticTests`) holds the tests.
 The closed-coefficient goals, `Real.sqrt 2` and `π` through a registered
 enclosure, are in `conformance/HexRealTactic/Coefficients.lean`, because
-they import the adapter. The tests cover:
+they import `HexRealCoefficients`. The tests cover:
 
 - representative goals of each method;
 - hypothesis hints;

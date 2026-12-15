@@ -399,7 +399,7 @@ quotation.
   theorems used by the replay.
 - [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) owns the
   multivariate formula syntax and shared reifier. `HexRealCoefficients.RealFormula` is the
-  adapter for univariate sentences.
+  bridge for univariate sentences.
 - [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) eliminates
   low-degree quantifiers in several variables and may hand univariate residues
   to `rcf`.

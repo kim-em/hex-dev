@@ -188,7 +188,7 @@ clearing. Prove both formula and sentence interpretation equivalences.
 The reverse translation (`toPoly`, `toCmp`, `toFormula`, `univariate?`,
 `residue?` and their equivalences) lives in `HexVirtualSubstTheory.Residue`
 (namespace `Hex.VirtualSubst.RCF`), its only proof consumer being the
-`virtual_subst` hand-off; the adapter keeps the forward translations and builds
+`virtual_subst` hand-off; `HexRealCoefficients.RealFormula` keeps the forward translations and builds
 `toSentence?`, `decide?` and `check_sound` on it. The reverse translation is
 partial: it accepts a single remaining quantified
 coordinate with **no free symbolic parameters** (unused coordinates may be
@@ -237,7 +237,7 @@ remain separate.
 
 The manual introduces a parameterized polynomial inequality, shows its
 coordinate map and rational denominator clearing, then uses the same formula
-with virtual substitution and the RCF adapter. Explain free parameters versus
+with virtual substitution and the RCF bridge. Explain free parameters versus
 quantified variables and display both the source proposition and reification
 proof contract. This is the shared frontend tutorial for later CAD and
 covering tactics.
