@@ -74,6 +74,12 @@ private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
 #guard Kernel.pointBound false 1 (.atom [([2, 0], 1), ([1, 1], -2), ([0, 2], 1)] .gt) == 5
 #guard Kernel.pointBound false 1 (.atom [([2, 0], 1), ([0, 0], -2)] .gt) ==
   (testPoints 1 (.atom [([2, 0], 1), ([0, 0], -2)] .gt)).length
+-- `ListPoly.distinct` keeps one copy of each polynomial, in `ListPoly.cmp` order;
+-- feasibility reads degrees and the point bound from it.
+#guard ListPoly.distinct [p, [([0, 1], 1)], p, [([0, 1], 1)]] == [[([0, 1], 1)], p]
+#guard ListPoly.distinct [] == []
+#guard Kernel.degreeAt 1 (ListPoly.distinct (Formula.polys (.and (.atom p .eq) (.atom p .lt)))) ==
+  Formula.lastDegree 1 (.and (.atom p .eq) (.atom p .lt))
 -- An equation whose coefficient `3` of `y` is a nonzero constant restricts the
 -- elimination set to its roots: two quadratic roots and the linear root, without
 -- `−∞` or the intervals to their right.

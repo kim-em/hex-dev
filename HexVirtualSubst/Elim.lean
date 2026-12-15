@@ -251,34 +251,41 @@ def pointBoundOf (n : Nat) (eqs ps : List ListPoly) : Nat :=
 def pointBound (neg : Bool) (n : Nat) (φ : Formula) : Nat :=
   pointBoundOf n (Gauss.equations neg φ) (dedup (Formula.polys φ))
 
+/-- The maximum exponent of coordinate `j` over the polynomials `ps`. -/
+def degreeAt (j : Nat) (ps : List ListPoly) : Nat :=
+  ps.foldr (fun p d => max (ListPoly.lastDegree j p) d) 0
+
 /-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
 coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
 capped; or its degree exceeds two, a cheap decline; or `pointBound` times
-the size of `φ` fits the node and term budgets. A size decline still builds
+the size of `φ`, `size = (Formula.nodeCount φ, Formula.termCount φ)`, fits the
+node and term budgets. A size decline still builds
 output up to the budget, so a predicted one is not attempted. `ps` lists the
 distinct atom polynomials of `φ`. The degree at `j` is read from them, and the
 point bound from their images and those of the restricting equations under the
 exchange of `j` and `m`. When every exponent vector of `φ` is longer than `j`
 and `m`, as on a valid matrix, the exchange is injective, so these are the
 distinct atom polynomials and the equations of the exchanged matrix. -/
-def feasible (q : Quantifier) (m : Nat) (φ : Formula) (ps : List ListPoly) (budget : Budget)
-    (j : Nat) : Bool :=
-  Order.pivot q j m φ ||
-    decide (2 < ps.foldr (fun p d => max (ListPoly.lastDegree j p) d) 0) ||
+def feasible (q : Quantifier) (m : Nat) (φ : Formula) (ps : List ListPoly) (size : Nat × Nat)
+    (budget : Budget) (j : Nat) : Bool :=
+  Order.pivot q j m φ || decide (2 < degreeAt j ps) ||
     let swap (p : ListPoly) := if j = m then p else ListPoly.swap j m p
     let k := pointBoundOf m ((Gauss.equations (q == .forallReal) φ).map swap) (ps.map swap)
-    decide (k * Formula.nodeCount φ ≤ budget.maxNodes) &&
-      decide (k * Formula.termCount φ ≤ budget.maxTerms)
+    decide (k * size.1 ≤ budget.maxNodes) && decide (k * size.2 ≤ budget.maxTerms)
 
 /-- The candidates for eliminating coordinate `n + b` of a block starting at
 `n`: by `Order.order` those that are `feasible`, or only `n + b` when
-`budget.reorder` is off. -/
+`budget.reorder` is off. The distinct atom polynomials and the size of the
+normalized matrix are computed once: `Order.orderBy` ranks by the degrees
+`degreeAt` reads from those polynomials, and `feasible` uses them for its
+degree cutoff and point bound. -/
 def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
     List Nat :=
   if budget.reorder then
     let ψ := Formula.normalizeAtoms φ
-    let ps := dedup (Formula.polys ψ)
-    (Order.order q n b slots ψ).filter (feasible q (n + b) ψ ps budget)
+    let ps := ListPoly.distinct (Formula.polys ψ)
+    let size := (Formula.nodeCount ψ, Formula.termCount ψ)
+    (Order.orderBy q n b slots ψ (degreeAt · ps)).filter (feasible q (n + b) ψ ps size budget)
   else [n + b]
 
 /-- Eliminate a block of `b` quantifiers `q` over the free arity `n`, the
