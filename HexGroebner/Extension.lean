@@ -388,7 +388,7 @@ def produce (n : Nat) (generators : Array Certificate.Polynomial) : M Produced :
     match result with
     | .ok (basis, log, roots) =>
       spend limits work
-      return ← withLayout order n (maxExponent (generators ++ basis)) fun L => do
+      return ← withLayout order n (maxExponent generators) fun L => do
         let inputs ← generators.mapM (ofCertificate order L)
         let packed ← basis.mapM (ofCertificate order L)
         certify A order limits L n generators inputs packed log.nodes log.costs roots
