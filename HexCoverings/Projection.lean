@@ -124,11 +124,54 @@ theorem pairPscsM_id (T : List (DensePoly (Poly n))) :
     simp only [pairPscsM, DensePoly.pairPscsWith, Id.run_bind, Id.run_pure, idRun_flatMapM,
       pscsM_id, ih]
 
+/-- The coefficient term lists of a dense view, a hashable key for its `==`. -/
+def viewKey (r : DensePoly (Poly n)) : List (List (Mono n × Int)) :=
+  r.coeffs.toList.map MvPoly.termsList
+
+theorem beq_viewKey (r s : DensePoly (Poly n)) : (r == s) = (viewKey r == viewKey s) := by
+  apply Bool.eq_iff_iff.2
+  simp only [beq_iff_eq]
+  constructor
+  · rintro rfl; rfl
+  · intro h
+    have hc : r.coeffs.toList = s.coeffs.toList :=
+      (List.map_inj_right fun _ _ => MvPoly.termsList_inj).1 h
+    cases r; cases s
+    simp only [Array.toList_inj] at hc
+    subst hc; rfl
+
+theorem Poly.beq_termsList (p q : Poly n) : (p == q) = (p.termsList == q.termsList) := by
+  apply Bool.eq_iff_iff.2
+  simp only [beq_iff_eq]
+  exact ⟨congrArg _, MvPoly.termsList_inj⟩
+
+/-- The normalized nonconstant members of `raw`, without duplicates, in order of first
+occurrence; runs `tick` before each nonconstant member it collects (the normalization
+and the filter before the collection do not tick). -/
+def normSetM {m : Type → Type} [Monad m] (tick : m Unit) (raw : List (Poly n)) :
+    m (List (Poly n)) :=
+  eraseDupsOnM tick MvPoly.termsList
+    ((raw.map Poly.normalize).filter fun q => !(q = 0 || Poly.isConst q))
+
+theorem normSetM_id (raw : List (Poly n)) :
+    Id.run (normSetM (pure ()) raw) = raw.foldl (fun out p =>
+      let q := Poly.normalize p
+      if q = 0 || Poly.isConst q then out else insertNew out q) [] := by
+  rw [normSetM, eraseDupsOnM_id, eraseDupsOn_eq _ Poly.beq_termsList, ← foldl_insertNew]
+  generalize ([] : List (Poly n)) = acc
+  induction raw generalizing acc with
+  | nil => rfl
+  | cons p raw ih =>
+    simp only [List.map_cons, List.filter_cons, List.foldl_cons]
+    cases hb : (decide (Poly.normalize p = 0) || Poly.isConst (Poly.normalize p)) <;>
+      simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, List.foldl_cons,
+        ↓reduceIte] <;> exact ih _
+
 /-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick`
 before every principal subresultant coefficient and inside its determinant. -/
 def collinsProjectionM {m : Type → Type} [Monad m] (tick : m Unit)
     (F : List (DensePoly (Poly n))) : m (List (Poly n)) := do
-  let T := (F.flatMap DensePoly.reducta).eraseDups
+  let T ← eraseDupsOnM tick viewKey (F.flatMap DensePoly.reducta)
   let disc ← T.flatMapM fun r => pscsM tick r r.derivative
   let res ← pairPscsM tick T
   return T.flatMap (fun r => (List.range (r.natDegree + 1)).map r.coeff) ++ disc ++ res
@@ -137,7 +180,7 @@ theorem collinsProjectionM_id (F : List (DensePoly (Poly n))) :
     Id.run (collinsProjectionM (pure ()) F) =
       DensePoly.collinsProjectionWith Poly.detSquare F := by
   simp only [collinsProjectionM, DensePoly.collinsProjectionWith, Id.run_bind, Id.run_pure,
-    idRun_flatMapM, pscsM_id, pairPscsM_id]
+    eraseDupsOnM_id, eraseDupsOn_eq _ beq_viewKey, idRun_flatMapM, pscsM_id, pairPscsM_id]
 
 /-- Raw Collins projection of a family with respect to coordinate `k`:
 `HexResultant`'s `collinsProjectionWith` of the dense views, with the
@@ -168,13 +211,11 @@ def crossRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (q d : Pol
   let tq := (DensePoly.reducta (Poly.toDense k (Poly.normalize q))).eraseDups
   let td := (DensePoly.reducta (Poly.toDense k (Poly.normalize d))).eraseDups
   let raw ← tq.flatMapM fun r => td.flatMapM fun s => pscsM tick r s
-  return raw.foldl (fun out p =>
-    let p := Poly.normalize p
-    if p = 0 || Poly.isConst p then out else insertNew out p) []
+  normSetM tick raw
 
 theorem crossRawM_id (k : Nat) (q d : Poly n) :
     Id.run (crossRawM (pure ()) k q d) = crossRaw k q d := by
-  simp only [crossRawM, crossRaw, Id.run_bind, Id.run_pure, idRun_flatMapM, pscsM_id]
+  simp only [crossRawM, crossRaw, Id.run_bind, idRun_flatMapM, pscsM_id, normSetM_id]
 
 /-- Determinant work of the principal subresultant coefficients of reducta
 pairs of degrees `(a, b)`: the number of determinants and the largest matrix
@@ -218,16 +259,13 @@ def collinsWork (k : Nat) (family : List (Poly n)) : Nat × Nat :=
 /-- `collinsRaw` in a monad, running `tick` through the projection. -/
 def collinsRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
     (family : List (Poly n)) : m (List (Poly n)) := do
-  let views := (family.map Poly.normalize).eraseDups.map (Poly.toDense k)
-  let raw ← collinsProjectionM tick views
-  return raw.foldl (fun out p =>
-    let q := Poly.normalize p
-    if q = 0 || Poly.isConst q then out else insertNew out q) []
+  let views ← eraseDupsOnM tick MvPoly.termsList (family.map Poly.normalize)
+  normSetM tick (← collinsProjectionM tick (views.map (Poly.toDense k)))
 
 theorem collinsRawM_id (k : Nat) (family : List (Poly n)) :
     Id.run (collinsRawM (pure ()) k family) = collinsRaw k family := by
-  simp only [collinsRawM, collinsRaw, ← collinsProjectionM_id]
-  rfl
+  simp only [collinsRawM, collinsRaw, Id.run_bind, eraseDupsOnM_id,
+    eraseDupsOn_eq _ Poly.beq_termsList, normSetM_id, collinsProjectionM_id]
 
 /-- Collins projection of a family with respect to coordinate `k`, stored as
 normalized irreducible factors without duplicates. -/
