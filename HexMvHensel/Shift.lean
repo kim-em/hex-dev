@@ -8,6 +8,7 @@ module
 
 public import HexMvPoly
 public import HexMvHensel.Hom
+import Batteries.Linter.Misc
 
 @[expose] public section
 
@@ -297,6 +298,8 @@ def remainingProd (i : Fin (n + 1)) (a : Fin n → Int) (u : Mono (n + 1)) : Int
   (List.finRange n).foldl
     (fun acc j => acc * Mono.powBySq (a j) (Mono.degreeOf (remainingVar i j) u)) 1
 
+/-- `remainingProd` is the value at `a` of the monomial with the main variable
+removed. -/
 theorem remainingProd_eq (i : Fin (n + 1)) (a : Fin n → Int) (u : Mono (n + 1)) :
     remainingProd i a u = Mono.prod a (removeVar i u) := by
   unfold remainingProd Mono.prod
@@ -315,6 +318,7 @@ def imageStep (i : Fin (n + 1)) (a : Fin n → Int) (coeffs : Array Int)
   coeffs.set! e (coeffs.getD e 0 + term.2 * remainingProd i a term.1)
 
 /-- `imageAt`, evaluated term by term. -/
+@[nolint unusedArguments]
 def imageAtFast (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) : DensePoly Int :=
@@ -322,6 +326,7 @@ def imageAtFast (i : Fin (n + 1))
   DensePoly.ofCoeffs (p.foldTerms (fun coeffs m c => imageStep i a coeffs (m, c))
     (Array.replicate size 0))
 
+/-- `foldTerms` folds over the terms in `termsList` order. -/
 theorem foldTerms_eq {α R : Type} {k : Nat} {order : Mono k → Mono k → Ordering}
     [Zero R] [Std.TransCmp order] [Std.LawfulEqCmp order]
     (f : α → Mono k → R → α) (init : α) (p : MvPoly k R order) :
@@ -329,6 +334,8 @@ theorem foldTerms_eq {α R : Type} {k : Nat} {order : Mono k → Mono k → Orde
   unfold MvPoly.foldTerms MvPoly.termsList
   rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
 
+/-- After `set! e v`, `getD` reads `v` at an in-bounds `e` and the old entry
+everywhere else. -/
 theorem getD_set! {α : Type} (A : Array α) (e k : Nat) (v d : α) :
     (A.set! e v).getD k d = if e = k ∧ e < A.size then v else A.getD k d := by
   rw [Array.getD_eq_getD_getElem?, Array.getD_eq_getD_getElem?, Array.set!,
@@ -340,6 +347,8 @@ theorem getD_set! {α : Type} (A : Array α) (e k : Nat) (v d : α) :
     · simp [hs]
   · simp [h]
 
+/-- Folding `imageStep` over terms adds each term's value at `a` into its
+main-variable coefficient. -/
 theorem imageStep_fold [IsMonomialOrder cmp'] (i : Fin (n + 1)) (a : Fin n → Int) :
     ∀ (terms : List (Mono (n + 1) × Int)) (A : Array (MvPoly n Int cmp'))
       (B : Array Int), A.size = B.size →
@@ -364,6 +373,7 @@ theorem imageStep_fold [IsMonomialOrder cmp'] (i : Fin (n + 1)) (a : Fin n → I
           rfl
         · exact h k
 
+/-- `imageAtFast` computes `imageAt`. -/
 @[csimp] theorem imageAt_eq_fast : @imageAt = @imageAtFast := by
   funext n cmp _ i cmp' _ a p
   apply DensePoly.ext_coeff
