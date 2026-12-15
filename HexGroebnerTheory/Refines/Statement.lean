@@ -16,6 +16,7 @@ public import HexGroebnerTheory.Refines.Settle.Phase.Input
 public import HexGroebnerTheory.Refines.Settle.Phase.Round
 public import HexGroebnerTheory.Refines.Settle.Phase.Interreduce
 public import HexGroebnerTheory.Refines.Signature.Contract
+public import HexGroebnerTheory.Refines.UnitSaturation
 
 @[expose] public section
 
@@ -103,6 +104,17 @@ theorem output_of_spec {context : Context} {generators : Array RawPolynomial} {c
   have : Fact context.field.modulus.toNat.Prime := ⟨fieldPrime context.field⟩
   exact (f4_eq _ _ h.1 h.2.1).symm
 
+/-- `computeWith` is `computeCore` on the unit-saturated generators, which span
+the same ideal (`UnitSaturation.span_apply`). -/
+theorem candidateSpec_apply {context : Context} {generators : Array RawPolynomial}
+    {c : Candidate} (h : CandidateSpec context (UnitSaturation.apply context generators) c) :
+    CandidateSpec context generators c := by
+  unfold CandidateSpec at h ⊢
+  have e := UnitSaturation.span_apply context generators
+  simp only [UnitSaturation.spanOf] at e
+  rw [e] at h
+  exact h
+
 /-- **Executable soundness**: every successful executable candidate on the plain
 F4 route denotes the reduced Gröbner basis of the input ideal
 (`Driver.candidate_spec`). -/
@@ -112,7 +124,8 @@ theorem candidate_spec (context : Context) (limits : Limits)
     {c : Candidate} {statistics : Statistics}
     (h : computeWith context limits generators randomState = .candidate c statistics) :
     CandidateSpec context generators c :=
-  Driver.candidate_spec context limits generators randomState valid route h
+  candidateSpec_apply <| Driver.candidate_spec context limits _ randomState
+    (UnitSaturation.apply_valid context valid) route (computeWith_eq_computeCore .. ▸ h)
 
 /-- **Executable termination**: with every allowance large enough, the
 executable settles on the plain F4 route. Each phase of `F4.step` is `Stable`
@@ -121,27 +134,33 @@ theorem eventually_settled (context : Context) (generators : Array RawPolynomial
     (randomState : UInt64) (valid : ∀ r ∈ generators, RawValid context r) :
     ∃ L₀ : Limits, ∀ limits, Dominates L₀ limits →
       limits.route = .f4 → Settled (computeWith context limits generators randomState) := by
-  obtain ⟨L₀, h⟩ := Settle.eventually_settled_of (context := context) (generators := generators)
-    (fun f _ => ⟨Settle.Phase.input_stable generators valid,
-      Settle.Phase.round_stable generators f,
-      Settle.Phase.interreduce_stable generators f⟩) randomState
+  have valid' := UnitSaturation.apply_valid context valid
+  obtain ⟨L₀, h⟩ := Settle.eventually_settled_of (context := context)
+    (generators := UnitSaturation.apply context generators)
+    (fun f _ => ⟨Settle.Phase.input_stable _ valid',
+      Settle.Phase.round_stable _ f,
+      Settle.Phase.interreduce_stable _ f⟩) randomState
   refine ⟨L₀, fun limits hd hr => ?_⟩
   have hs := h limits ⟨hd.work, hd.packedBytes, hd.monomials, hd.pairs, hd.rounds,
     hd.matrixEntries, hd.matrixRows, hd.basis, hd.arity, hd.batchSize, hd.threads⟩ hr
+  rw [computeWith_eq_computeCore]
   revert hs
-  cases computeWith context limits generators randomState with
+  cases computeCore context limits (UnitSaturation.apply context generators) randomState with
   | representation e _ => cases e <;> simp [Settle.Settled, Settle.Cap, Settled, HardCap]
   | _ => simp [Settle.Settled, Settled]
 
 /-- **Part (1) on every route from the labelled contract**
-(`Driver.candidate_spec_of`). -/
+(`Driver.candidate_spec_of`) for the unit-saturated generators that
+`computeWith` passes to `computeCore`. -/
 theorem output_of_contract {context : Context} {generators : Array RawPolynomial}
     {I : Workspace → Signature.Checkpoint → Prop} (valid : ∀ r ∈ generators, RawValid context r)
-    (hI : Driver.Contract context generators I) (randomState : UInt64) :
+    (hI : Driver.Contract context (UnitSaturation.apply context generators) I)
+    (randomState : UInt64) :
     Output context generators randomState := by
   intro limits c statistics h
   have spec : CandidateSpec context generators c :=
-    Driver.candidate_spec_of hI limits randomState valid h
+    candidateSpec_apply <| Driver.candidate_spec_of hI limits randomState
+      (UnitSaturation.apply_valid context valid) (computeWith_eq_computeCore .. ▸ h)
   exact ⟨output_of_spec spec, spec.2.2⟩
 
 /-- **`computeWith_refines`.** (1) Every successful executable result, on every
@@ -164,7 +183,8 @@ theorem computeWith_refines (context : Context) (generators : Array RawPolynomia
             m.toSyn (m.degree (denoteRaw context c.polynomials[i]))) ∧
     ∃ L₀ : Limits, ∀ limits, Dominates L₀ limits →
       limits.route = .f4 → Settled (computeWith context limits generators randomState) :=
-  ⟨output_of_contract valid (Signature.contract valid) randomState,
+  ⟨output_of_contract valid (Signature.contract (UnitSaturation.apply_valid context valid))
+    randomState,
     eventually_settled context generators randomState valid⟩
 
 end HexGroebnerTheory.Refines

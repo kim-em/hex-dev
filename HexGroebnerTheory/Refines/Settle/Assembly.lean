@@ -24,7 +24,7 @@ import Mathlib.Data.Fintype.Order
 every workspace and checkpoint satisfying the driver invariant `Driver.Inv`,
 with `Driver.Inv` as its success postcondition. `eventually_settled_of`: if the
 bundle holds for every flag class, then every allowance dominating some `L₀`
-makes `computeWith` on the plain F4 route return a candidate or a hard
+makes `computeCore` on the plain F4 route return a candidate or a hard
 representation cap.
 
 The proof follows the trajectory of projected states (values and checkpoint).
@@ -289,7 +289,7 @@ private def entry (context : Context) (C : Need) : Limits where
 the entry checks of `resumeWith`, gives `L₀` for the flag class `f`. -/
 private theorem settles_class (hS : StepStable context generators f) (randomState : UInt64) :
     ∃ L₀ : Limits, ∀ L, Dominates L₀ L → L.route = .f4 → flags L = f →
-      Settled (computeWith context L generators randomState) := by
+      Settled (computeCore context L generators randomState) := by
   obtain ⟨N, C, hN, h⟩ := run hS (values (Driver.start context), {})
   refine ⟨entry context C, fun L hd hroute hL => ?_⟩
   let w₀ : Workspace := { table := { arity := context.variables }, statistics := { route := L.route } }
@@ -314,7 +314,7 @@ private theorem settles_class (hS : StepStable context generators f) (randomStat
   have hvar : context.variables ≤ L.variables := le_trans (le_max_right _ _) hd.arity
   have hpb : packedUsage (Driver.start context) ≤ L.packedBytes := by
     have := hd.packedBytes; simp only [entry] at this; omega
-  unfold computeWith
+  unfold computeCore
   dsimp only
   split
   · rename_i hsig; rw [hroute] at hsig; exact Bool.false_ne_true hsig
@@ -413,14 +413,14 @@ private theorem dominates_of {L₀ L : Limits} {B : ℕ} (h : total L₀ ≤ B)
 
 /-- **Termination from stable steps.** If every phase of `F4.step` is stable
 from the driver invariant for every flag class of the plain F4 route, then
-`computeWith` settles once the allowances dominate some `L₀`: the statement of
+`computeCore` settles once the allowances dominate some `L₀`: the statement of
 `eventually_settled` in `Refines.Statement`. -/
 theorem eventually_settled_of
     (h : ∀ f : Flags, f.route = .f4 → StepStable context generators f) (randomState : UInt64) :
     ∃ L₀ : Limits, ∀ limits, Dominates L₀ limits →
-      limits.route = .f4 → Settled (computeWith context limits generators randomState) := by
+      limits.route = .f4 → Settled (computeCore context limits generators randomState) := by
   have hc : ∀ f : Flags, ∃ L₀ : Limits, ∀ L, Dominates L₀ L → L.route = .f4 → flags L = f →
-      Settled (computeWith context L generators randomState) := fun f => by
+      Settled (computeCore context L generators randomState) := fun f => by
     by_cases hf : f.route = .f4
     · exact settles_class (h f hf) randomState
     · exact ⟨{}, fun L _ hr hL => absurd (hL ▸ hr : f.route = .f4) hf⟩

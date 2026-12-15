@@ -14,7 +14,7 @@ import all HexGroebner.Runtime
 
 @[expose] public section
 
-/-! The trace of a successful `computeWith` on the plain F4 route.
+/-! The trace of a successful `computeCore` on the plain F4 route.
 
 `resumeWith` advances its checkpoint with `F4.step` until the phase is
 `.complete` and then decodes the basis. A candidate is therefore produced by a
@@ -22,7 +22,7 @@ chain of successful steps from the initial workspace and empty checkpoint
 (`trace`), and its polynomials are what `decodeBasis` returns on the final
 basis in the final workspace. The signature branches of the loop are dead on
 `.f4`, and the rebinding of `limits.scheduling` by `resumeWith` is the identity
-because `computeWith` starts from `limits.scheduling`. Any predicate preserved
+because `computeCore` starts from `limits.scheduling`. Any predicate preserved
 by successful steps holds at the end of the trace (`Step.invariant`). -/
 
 namespace HexGroebnerTheory.Refines.Driver
@@ -33,7 +33,7 @@ def Step (context : Context) (limits : Limits) (generators : Array RawPolynomial
     (a b : Workspace × F4.Checkpoint) : Prop :=
   (F4.step context limits generators a.2).run a.1 = (.ok b.2, b.1)
 
-/-- The workspace `computeWith` starts from on the plain F4 route. -/
+/-- The workspace `computeCore` starts from on the plain F4 route. -/
 def start (context : Context) : Workspace :=
   { table := { arity := context.variables }, statistics := { route := .f4 } }
 
@@ -196,18 +196,18 @@ private theorem resume (limits : Limits) (initial : ResumeState) (hl : limits.ro
     exact absurd h (hd c st)
 
 
-/-- **Trace of a candidate.** On the plain F4 route, a candidate of `computeWith`
+/-- **Trace of a candidate.** On the plain F4 route, a candidate of `computeCore`
 is reached by a chain of successful `F4.step` runs from the initial workspace
 and empty checkpoint to a `.complete` checkpoint, whose basis `decodeBasis`
 decodes to the candidate polynomials. Private because `decodeBasis` is;
 reached with `import all`. -/
 private theorem trace {context : Context} {limits : Limits} {generators : Array RawPolynomial}
     {randomState : UInt64} (route : limits.route = .f4) {c : Candidate} {statistics : Statistics}
-    (h : computeWith context limits generators randomState = .candidate c statistics) :
+    (h : computeCore context limits generators randomState = .candidate c statistics) :
     ∃ s cp, Relation.ReflTransGen (Step context limits generators) (start context, {}) (s, cp) ∧
       cp.phase = .complete ∧
       ∃ s', (F4.decodeBasis context limits cp.basis).run s = (.ok c.polynomials, s') := by
-  delta computeWith at h
+  delta computeCore at h
   rw [ite_eq_right (by rw [route]; cases Signature.supports context <;> decide)] at h
   obtain ⟨s, cp, ht, hp, hd⟩ := resume limits _ route route (by dsimp only; split <;> rfl) h
   have e : { limits with scheduling := limits.scheduling } = limits := rfl

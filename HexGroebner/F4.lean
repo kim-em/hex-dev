@@ -10,6 +10,7 @@ public import HexGroebner.Symbolic
 public import HexGroebner.Pairs
 public import HexGroebner.PairRows
 public import HexGroebner.Signature.F4
+public import HexGroebner.UnitSaturation
 
 public section
 
@@ -391,8 +392,8 @@ def resumeWith (limits : Limits) (initial : ResumeState) : ComputeResult :=
   | .ok state => decodeComplete limits state
   | .error result => result
 
-/-- The initial state of `computeWith`, `none` for a context the route rejects. -/
-def initialState (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+/-- The initial state of `computeCore`, `none` for a context the route rejects. -/
+def initialCore (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : Option ResumeState :=
   let supported := Signature.supports context
   if limits.route == .signature && !supported then none
@@ -421,7 +422,7 @@ After `Signature.F4.roundCap` labelled rounds with signatures pending,
 `limits.route = .f4`. Success is explicitly an
 unchecked candidate. Deterministic execution consumes no random samples and
 returns the supplied state unchanged. -/
-def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+def computeCore (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64 := 0) : ComputeResult :=
   let supported := Signature.supports context
   if limits.route == .signature && !supported then
@@ -436,15 +437,47 @@ def computeWith (context : Context) (limits : Limits) (generators : Array RawPol
     { table := { arity := context.variables }, statistics }, {}, randomState,
     limits.scheduling, limits.route, signature⟩
 
+/-- `computeCore` resumes from `initialCore`. -/
+theorem computeCore_eq (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+    (randomState : UInt64) :
+    computeCore context limits generators randomState =
+      match initialCore context limits generators randomState with
+      | some state => resumeWith limits state
+      | none => .invalid .route { route := .signature } := by
+  unfold computeCore initialCore
+  dsimp only
+  split <;> rfl
+
+/-- The initial state of `computeWith`: `initialCore` on the generators after
+the gated, ideal-preserving unit saturation (`HexGroebner/UnitSaturation.lean`).
+`none` for a context the route rejects. -/
+def initialState (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+    (randomState : UInt64 := 0) : Option ResumeState :=
+  initialCore context limits (UnitSaturation.apply context generators) randomState
+
+/-- The candidate route: `computeCore` (documented above) on the generators after
+the gated, ideal-preserving unit saturation (`HexGroebner/UnitSaturation.lean`).
+The rewritten generators span the same ideal, so the candidate is the same
+reduced basis; the rewrite only changes the work. -/
+def computeWith (context : Context) (limits : Limits) (generators : Array RawPolynomial)
+    (randomState : UInt64 := 0) : ComputeResult :=
+  computeCore context limits (UnitSaturation.apply context generators) randomState
+
+/-- `computeWith` is `computeCore` on the unit-saturated generators. -/
+theorem computeWith_eq_computeCore (context : Context) (limits : Limits)
+    (generators : Array RawPolynomial) (randomState : UInt64) :
+    computeWith context limits generators randomState =
+      computeCore context limits (UnitSaturation.apply context generators) randomState := by
+  unfold computeWith
+  rfl
+
 /-- `computeWith` resumes from `initialState`, the entry the driver times. -/
 theorem computeWith_eq (context : Context) (limits : Limits) (generators : Array RawPolynomial)
     (randomState : UInt64) :
     computeWith context limits generators randomState =
       match initialState context limits generators randomState with
       | some state => resumeWith limits state
-      | none => .invalid .route { route := .signature } := by
-  unfold computeWith initialState
-  dsimp only
-  split <;> rfl
+      | none => .invalid .route { route := .signature } :=
+  computeCore_eq context limits _ randomState
 
 end Hex.Groebner
