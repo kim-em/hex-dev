@@ -19,8 +19,8 @@ tag := "hex-coverings"
 
 `nra` decides whether a system of polynomial constraints in several real
 variables has a solution. It proves goals of the form `∀ x₁ … xₙ, φ` and
-`∃ x₁ … xₙ, φ` with `φ` quantifier-free, with no fixed degree bound, within
-its search budgets. It is the third
+`∃ x₁ … xₙ, φ` with `φ` quantifier-free, with no fixed degree bound. It is
+the third
 method of {ref "hex-real-tactic"}[`rcf`] and lives in `HexCoveringsTheory`.
 
 # The problem it solves
@@ -96,7 +96,7 @@ root-count facts at literal sample points and by the coverage of each
 cylinder. Soundness of the check rests on Collins' delineability theorem,
 used through the Tau Ceti library.
 
-# Results and budgets
+# Results and limits
 %%%
 tag := "hex-coverings-limits"
 %%%
@@ -116,22 +116,18 @@ example : ∀ x : ℝ, x * x > 0 := by
   nra
 ```
 
-The search runs within budgets. `nra (cells := n)` sets the number of cells
-the whole search may build (default 2,000); further limits bound the degrees
-and determinant sizes of projection and the size of the exported
-certificate. Exhausting a budget leaves the goal open and
-says which budget ran out:
+The search has no size budget: it runs until it decides the goal or
+reaches `maxHeartbeats`, and its long loops check for heartbeats and
+cancellation as they go. The few remaining limits, on the number of samples
+per level, the degree of projection factors and the size of the exported
+certificate, are set by front ends through the entry point; a search or
+export that reaches one leaves the goal open and names the limit and its
+value. A false goal still ends with its counterexample, and a true one with
+a proof:
 
 ```lean
-/--
-error: nra: failed: cell budget exhausted
--/
-#guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
-  nra (cells := 1)
-
-example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
-  nra (cells := 20000)
+  nra
 ```
 
 The projection polynomials grow in degree with each eliminated variable, so

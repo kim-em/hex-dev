@@ -30,8 +30,9 @@ and inequalities. The statement may combine them with `∧`, `∨`, `¬`, `→` 
 `↔`, quantify over `ℝ` with `∀` and `∃` in any arrangement, and mention real
 variables and hypotheses of the local context. On such a goal `rcf` either
 proves it, reports that it is false, or explains why it could not decide it.
-Each method works within budgets on degrees, search and certificate size, so
-a goal in the fragment can still be left undecided when it is too large.
+The methods run until they decide the goal or reach `maxHeartbeats`; a few
+remaining limits, on degrees and certificate size, can still leave a goal in
+the fragment undecided, and the message then names the limit.
 Every proof is checked by the Lean kernel and uses only the axioms
 `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -224,8 +225,6 @@ tag := "hex-real-tactic-options"
   `methods`. The default, `.auto`, dispatches.
 * `rcf (methods := [.m₁, …])` restricts the methods that dispatch may try.
   The order stays the dispatch order.
-* `rcf (cells := n)` sets the cell budget of the `nra` search (default
-  2,000).
 * `rcf (purify := false)` turns off purification and the treatment of goals
   without real variables.
 * `rcf [h₁, …]` lists the hypotheses that virtual substitution uses. See
@@ -236,22 +235,8 @@ example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by
   rcf (methods := [.cad])
 
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by
-  rcf (method := .nra) (cells := 20000)
-```
-
-When dispatch tries `nra`, it limits the size of the projection
-determinants the search may use to 6, below the default of 8, because a
-hopeless search can otherwise run for minutes in compiled code before it
-fails. A goal that needs the default limit is proved by pinning the method.
-On the quartic below, the dispatched `nra` stops at the determinant limit
-(in under a second in the measurements), while the pinned method proves it:
-
-```lean
-example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
   rcf (method := .nra)
 ```
-
-The error message of a dispatched `nra` that hits this limit says so.
 
 # Reading the result
 %%%
@@ -310,11 +295,10 @@ The common reasons are:
   line says which.
 * `degreeExceeded` (virtual substitution): a quantified variable occurs with
   degree above two, and the residual could not be handed on.
-* `projection exceeds the degree budget` (`cad`) and `projection determinant
-  budget exhausted` (`nra`): a projection polynomial, or the determinant that
-  would compute it, is beyond the method's limits.
-* `cell budget exhausted` (`nra`): the search visited more cells than
-  allowed; raise `cells`.
+* `limit L = v reached: …` (`nra`, `cad`): the search or the certificate
+  export reached the named limit `L` at its value `v`.
+* `maximum number of heartbeats`: the method ran out of time; raise
+  `maxHeartbeats`.
 * `real-formula: …`: the goal contains something outside the formula
   language, such as `p / q` with `q` a variable.
 
@@ -596,8 +580,8 @@ result as one polynomial identity. It applies to universal polynomial goals
 and takes hints as optional extra hypotheses.
 
 `rcf` is a decision procedure for its fragment. It needs no hints, proves
-existential, disjunctive, alternating and `↔` statements, and, within its
-budgets, tells true goals from false ones. It is slower, and only polynomial
+existential, disjunctive, alternating and `↔` statements, and, given time,
+tells true goals from false ones. It is slower, and only polynomial
 in the variables.
 
 `rcf` runs only its own methods. It does not try `positivity` or
