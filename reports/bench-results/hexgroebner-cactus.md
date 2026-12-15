@@ -12,7 +12,7 @@ Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
 - Method 2 (frames 14–33): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
-- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the history; every arm of each such input in its own schedule; the original runs stay in the frame's capsule): frame 28 (9 inputs); frame 29 (8 inputs); frame 30 (9 inputs); frame 31 (8 inputs); frame 32 (8 inputs); frame 33 (8 inputs). Other frames use the old limits.
+- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the history; every arm of each such input in its own schedule; the original runs stay in the frame's capsule): frame 14 (11 inputs); frame 15 (9 inputs); frame 16 (12 inputs); frame 17 (9 inputs); frame 18 (9 inputs); frame 19 (9 inputs); frame 20 (10 inputs); frame 21 (10 inputs); frame 22 (9 inputs); frame 23 (8 inputs); frame 24 (8 inputs); frame 25 (10 inputs); frame 26 (8 inputs); frame 27 (8 inputs); frame 28 (9 inputs); frame 29 (8 inputs); frame 30 (9 inputs); frame 31 (8 inputs); frame 32 (8 inputs); frame 33 (8 inputs). Frames 1–13 use the old limits (300 s of wall clock, 256 MiB of output per file); their timeouts include stalls from host load.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
@@ -81,7 +81,7 @@ The kit caps each output file at 256 MiB. These runs had computed the basis and 
 
 ## History
 
-Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Animation gives the frame's position in the animated history; an excluded frame keeps its records and row here, and the reason is under Notes. Hex/previous and chained are family-balanced method-2 cross-checks. Hex/Magma and Hex/Maple are this frame's Hex against the extrapolated Magma and Maple times (estimates; see above).
+Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Animation gives the frame's position in the animated history; an excluded frame keeps its records and row here, and the reason is under Notes. Hex/previous and chained are family-balanced method-2 cross-checks. Hex/Magma and Hex/Maple are this frame's Hex against the extrapolated Magma and Maple times (estimates; see above). Method `2r` marks a frame whose limit-stopped inputs were re-measured under the new process limits. Frames 1–13 ran under the old limits, 300 s of wall clock and 256 MiB of output per file, whose timeouts include stalls from host load.
 
 | Frame | Animation | Commit | PR | Date | Fingerprint | Method | Solved | Balanced | Hex/previous | Chained | Hex/Magma (est.) | Hex/Maple (est.) | cyclic | kat | eco | noon | reimer | minrank | sparse-structured | dense-quadratic | triangular | positive-dimensional |
 |---:|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -98,20 +98,20 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 11 | 10 | `7f8ec871d` | #11116 | 2026-12-12 | `6316d1a59549` | 1 | 79 | 1.948 | — | — | 0.837 | 0.590 | 2.82 | 1.31 | 7.85 | 2.21 | 1.49 | 1.83 | 1.33 | 2.80 | 1.15 | 1.05 |
 | 12 | excluded | `9b4aae380` | #11150 | 2026-12-12 | `e28400907138` | 1 | 79 | 1.905 | — | — | 0.886 | 0.625 | 2.84 | 1.21 | 7.62 | 2.13 | 1.50 | 1.73 | 1.34 | 2.77 | 1.14 | 1.03 |
 | 13 | excluded | `6c13000ad` | #11143 | 2026-12-12 | `034945f4c909` | 1 | 79 | 3.413 | — | — | 1.959 | 1.382 | 3.09 | 3.04 | 8.33 | 4.28 | 2.19 | 3.29 | 1.87 | 4.23 | 3.37 | 3.34 |
-| 14 | 11 | `429d0f2cf` | #11219 | 2026-12-12 | `2c3063eb8fce` | 2 | 79 | 1.946 | 0.533 | 1.819 | 0.948 | 0.668 | 3.09 | 1.32 | 8.75 | 2.07 | 1.46 | 1.70 | 1.34 | 2.86 | 1.09 | 1.02 |
-| 15 | 12 | `b416439ac` | #11210 | 2026-12-13 | `5d2d8a8f25b7` | 2 | 81 | 1.724 | 0.988 | — | 0.983 | 0.707 | 2.56 | 2.01 | 6.49 | 1.67 | 1.27 | 1.53 | 1.14 | 2.29 | 1.10 | 0.75 |
-| 16 | 13 | `90059c819` | #11227 | 2026-12-13 | `29ac23680a46` | 2 | 79 | 1.778 | 1.010 | 1.741 | 0.929 | 0.696 | 2.89 | 1.32 | 4.31 | 2.16 | 1.44 | 1.63 | 1.29 | 2.66 | 1.06 | 1.03 |
-| 17 | 14 | `4c5777c05` | #11229 | 2026-12-13 | `41751fb10eb1` | 2 | 81 | 1.659 | 0.992 | 1.763 | 0.911 | 0.656 | 2.79 | 1.32 | 2.93 | 1.80 | 1.30 | 1.62 | 1.16 | 2.69 | 1.15 | 1.06 |
-| 18 | 15 | `fbc588509` | #11163 | 2026-12-13 | `94aed76f4fca` | 2 | 81 | 1.707 | 1.021 | — | 0.930 | 0.670 | 2.56 | 1.26 | 4.92 | 2.24 | 1.22 | 1.75 | 0.99 | 2.51 | 0.97 | 1.13 |
-| 19 | 16 | `9cf64e041` | #11233 | 2026-12-13 | `3d5237bed407` | 2 | 81 | 1.581 | 0.976 | 1.666 | 0.852 | 0.613 | 2.61 | 1.25 | 4.64 | 1.75 | 0.97 | 1.63 | 1.09 | 2.36 | 1.14 | 0.79 |
-| 20 | 17 | `314ef1b4d` | #11250 | 2026-12-13 | `07bfa270deba` | 2 | 81 | 1.697 | 0.962 | 1.521 | 0.979 | 0.705 | 2.67 | 1.32 | 4.81 | 1.78 | 1.30 | 1.53 | 1.26 | 2.42 | 1.06 | 1.02 |
-| 21 | 18 | `319716973` | #11169 | 2026-12-13 | `7f0e78e95e7d` | 2 | 81 | 1.484 | 0.936 | 1.589 | 0.766 | 0.551 | 1.94 | 1.02 | 2.64 | 1.92 | 1.37 | 1.48 | 1.15 | 2.33 | 0.91 | 1.05 |
-| 22 | 19 | `7989f38a6` | #11260 | 2026-12-13 | `6ec8b24134f7` | 2 | 81 | 1.494 | 0.987 | 1.464 | 0.767 | 0.552 | 1.98 | 1.22 | 2.46 | 1.94 | 1.28 | 1.45 | 1.23 | 2.12 | 1.04 | 0.96 |
-| 23 | 20 | `effde6016` | #11261 | 2026-12-14 | `be1d592ac29f` | 2 | 81 | 1.473 | 0.988 | — | 0.827 | 0.595 | 1.90 | 1.20 | 2.32 | 1.96 | 1.29 | 1.38 | 1.16 | 2.10 | 0.95 | 1.14 |
-| 24 | 21 | `6a4cb997b` | #11267 | 2026-12-14 | `d10358678fbf` | 2 | 81 | 1.490 | 0.978 | 1.441 | 0.822 | 0.591 | 1.83 | 1.26 | 2.42 | 1.98 | 1.27 | 1.51 | 1.04 | 2.06 | 1.11 | 1.07 |
-| 25 | 22 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2 | 81 | 1.455 | 0.982 | 1.464 | 0.767 | 0.552 | 1.81 | 1.23 | 2.50 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
-| 26 | 23 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2 | 81 | 1.433 | 0.982 | 1.428 | 0.599 | 0.431 | 1.69 | 1.23 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
-| 27 | 24 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2 | 81 | 1.442 | 0.998 | 1.429 | 0.707 | 0.509 | 1.80 | 1.22 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
+| 14 | 11 | `429d0f2cf` | #11219 | 2026-12-12 | `2c3063eb8fce` | 2r | 79 | 1.946 | 0.533 | 1.819 | 0.948 | 0.668 | 3.09 | 1.32 | 8.75 | 2.07 | 1.46 | 1.70 | 1.34 | 2.86 | 1.09 | 1.02 |
+| 15 | 12 | `b416439ac` | #11210 | 2026-12-13 | `5d2d8a8f25b7` | 2r | 81 | 1.724 | 0.988 | — | 0.983 | 0.707 | 2.56 | 2.01 | 6.49 | 1.67 | 1.27 | 1.53 | 1.14 | 2.29 | 1.10 | 0.75 |
+| 16 | 13 | `90059c819` | #11227 | 2026-12-13 | `29ac23680a46` | 2r | 81 | 1.826 | 1.008 | 1.738 | 0.972 | 0.699 | 2.89 | 1.32 | 5.64 | 2.16 | 1.44 | 1.63 | 1.29 | 2.66 | 1.06 | 1.03 |
+| 17 | 14 | `4c5777c05` | #11229 | 2026-12-13 | `41751fb10eb1` | 2r | 81 | 1.659 | 0.992 | 1.811 | 0.911 | 0.656 | 2.79 | 1.32 | 2.93 | 1.80 | 1.30 | 1.62 | 1.16 | 2.69 | 1.15 | 1.06 |
+| 18 | 15 | `fbc588509` | #11163 | 2026-12-13 | `94aed76f4fca` | 2r | 81 | 1.707 | 1.021 | — | 0.930 | 0.670 | 2.56 | 1.26 | 4.92 | 2.24 | 1.22 | 1.75 | 0.99 | 2.51 | 0.97 | 1.13 |
+| 19 | 16 | `9cf64e041` | #11233 | 2026-12-13 | `3d5237bed407` | 2r | 81 | 1.581 | 0.976 | 1.666 | 0.852 | 0.613 | 2.61 | 1.25 | 4.64 | 1.75 | 0.97 | 1.63 | 1.09 | 2.36 | 1.14 | 0.79 |
+| 20 | 17 | `314ef1b4d` | #11250 | 2026-12-13 | `07bfa270deba` | 2r | 81 | 1.703 | 0.962 | 1.521 | 0.993 | 0.715 | 2.67 | 1.32 | 4.98 | 1.78 | 1.30 | 1.53 | 1.26 | 2.42 | 1.06 | 1.02 |
+| 21 | 18 | `319716973` | #11169 | 2026-12-13 | `7f0e78e95e7d` | 2r | 81 | 1.480 | 0.937 | 1.595 | 0.765 | 0.551 | 1.94 | 1.02 | 2.56 | 1.92 | 1.37 | 1.48 | 1.15 | 2.33 | 0.91 | 1.05 |
+| 22 | 19 | `7989f38a6` | #11260 | 2026-12-13 | `6ec8b24134f7` | 2r | 81 | 1.497 | 0.988 | 1.462 | 0.766 | 0.551 | 1.98 | 1.22 | 2.50 | 1.94 | 1.28 | 1.45 | 1.23 | 2.12 | 1.04 | 0.96 |
+| 23 | 20 | `effde6016` | #11261 | 2026-12-14 | `be1d592ac29f` | 2r | 81 | 1.473 | 0.988 | — | 0.827 | 0.595 | 1.90 | 1.20 | 2.32 | 1.96 | 1.29 | 1.38 | 1.16 | 2.10 | 0.95 | 1.14 |
+| 24 | 21 | `6a4cb997b` | #11267 | 2026-12-14 | `d10358678fbf` | 2r | 82 | 1.503 | 0.978 | 1.441 | 0.840 | 0.602 | 1.83 | 1.38 | 2.42 | 1.98 | 1.27 | 1.51 | 1.04 | 2.06 | 1.11 | 1.07 |
+| 25 | 22 | `4f5934611` | #11232 | 2026-12-14 | `ba179cecac6d` | 2r | 82 | 1.467 | 0.983 | 1.478 | 0.788 | 0.565 | 1.81 | 1.35 | 2.47 | 1.99 | 1.22 | 1.45 | 1.05 | 2.00 | 1.05 | 0.99 |
+| 26 | 23 | `180977736` | #11271 | 2026-12-14 | `4de664e57d0b` | 2r | 82 | 1.445 | 0.982 | 1.440 | 0.618 | 0.443 | 1.69 | 1.34 | 2.19 | 1.95 | 1.22 | 1.46 | 1.02 | 2.01 | 1.08 | 1.04 |
+| 27 | 24 | `318e0d5bc` | #11237 | 2026-12-14 | `d7a4b11b2329` | 2r | 82 | 1.457 | 0.998 | 1.441 | 0.729 | 0.523 | 1.80 | 1.35 | 2.27 | 1.96 | 1.20 | 1.38 | 1.06 | 2.07 | 1.08 | 1.01 |
 | 28 | 25 | `211f42abb` | #11349 | 2026-12-15 | `f8bb5e0b7e59` | 2r | 82 | 1.337 | 0.917 | — | 0.706 | 0.514 | 1.74 | 1.07 | 2.11 | 1.68 | 1.15 | 1.46 | 0.99 | 1.52 | 1.10 | 1.00 |
 | 29 | 26 | `ab013e26b` | #11360 | 2026-12-15 | `1fde78c8ccd6` | 2r | 82 | 1.379 | 0.995 | 1.331 | 0.703 | 0.511 | 1.75 | 1.15 | 2.43 | 1.54 | 1.27 | 1.43 | 1.06 | 1.56 | 1.08 | 1.02 |
 | 30 | 27 | `9650ad3c7` | #11361 | 2026-12-15 | `de6a47b56adc` | 2r | 83 | 1.343 | 0.978 | 1.349 | 0.937 | 0.678 | 1.72 | 1.13 | 2.20 | 1.47 | 1.24 | 1.42 | 1.07 | 1.45 | 1.08 | 1.03 |
@@ -151,32 +151,6 @@ Every process may write at most 256 MiB per output file under the old limits, 2 
 | frame 12 `9b4aae380` | msolve | kat14-31 | 2/2 | 139.5, 135.0 | yes |
 | frame 13 `6c13000ad` | msolve | kat14-15 | 2/2 | 108.0, 129.6 | yes |
 | frame 13 `6c13000ad` | msolve | kat14-31 | 2/2 | 149.0, 155.7 | yes |
-| frame 14 `429d0f2cf` | msolve | kat14-15 | 1/2 | 148.3 | no |
-| frame 14 `429d0f2cf` | msolve | kat14-31 | 1/2 | 204.9 | no |
-| frame 15 `b416439ac` | msolve | kat14-15 | 1/2 | 161.5 | no |
-| frame 16 `90059c819` | msolve | kat14-15 | 2/2 | 174.2, 219.1 | yes |
-| frame 16 `90059c819` | msolve | kat14-31 | 2/2 | 230.2, 203.5 | yes |
-| frame 17 `4c5777c05` | msolve | kat14-15 | 2/2 | 153.4, 163.3 | yes |
-| frame 17 `4c5777c05` | msolve | kat14-31 | 2/2 | 249.9, 276.4 | yes |
-| frame 18 `fbc588509` | msolve | kat14-15 | 2/2 | 172.9, 111.9 | yes |
-| frame 18 `fbc588509` | msolve | kat14-31 | 2/2 | 229.3, 207.8 | yes |
-| frame 19 `9cf64e041` | msolve | kat14-15 | 2/2 | 139.6, 151.2 | yes |
-| frame 19 `9cf64e041` | msolve | kat14-31 | 1/2 | 224.5 | no |
-| frame 20 `314ef1b4d` | msolve | kat14-15 | 2/2 | 154.0, 154.6 | yes |
-| frame 20 `314ef1b4d` | msolve | kat14-31 | 2/2 | 209.7, 233.5 | yes |
-| frame 21 `319716973` | msolve | kat14-15 | 2/2 | 152.6, 234.5 | yes |
-| frame 21 `319716973` | msolve | kat14-31 | 1/2 | 192.5 | no |
-| frame 22 `7989f38a6` | msolve | kat14-15 | 2/2 | 121.9, 119.1 | yes |
-| frame 22 `7989f38a6` | msolve | kat14-31 | 2/2 | 188.0, 286.0 | yes |
-| frame 23 `effde6016` | msolve | kat14-15 | 2/2 | 155.7, 115.2 | yes |
-| frame 23 `effde6016` | msolve | kat14-31 | 2/2 | 174.8, 196.9 | yes |
-| frame 24 `6a4cb997b` | msolve | kat14-15 | 2/2 | 109.2, 130.9 | yes |
-| frame 24 `6a4cb997b` | msolve | kat14-31 | 2/2 | 186.9, 51.4 | yes |
-| frame 25 `4f5934611` | msolve | kat14-15 | 1/2 | 101.9 | no |
-| frame 26 `180977736` | msolve | kat14-15 | 1/2 | 115.9 | no |
-| frame 26 `180977736` | msolve | kat14-31 | 1/2 | 166.8 | no |
-| frame 27 `318e0d5bc` | msolve | kat14-15 | 1/2 | 139.2 | no |
-| frame 27 `318e0d5bc` | msolve | kat14-31 | 1/2 | 213.5 | no |
 | msolve plain F4 | msolve plain F4 | kat14-15 | 2/2 | 225.0, 244.3 | yes |
 
 ## Curves
@@ -196,34 +170,46 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 
 | Capsule | SHA-256 |
 |---|---|
+| [`f4-cactus-180977736-4de664e57d0b-limits.tar.xz`](raw/f4-cactus-180977736-4de664e57d0b-limits.tar.xz) | `ac55717fca0b78eb2fc4dbb4ae72ae47aefc18e7b47e74d848c633270af4db9d` |
 | [`f4-cactus-180977736-4de664e57d0b.tar.xz`](raw/f4-cactus-180977736-4de664e57d0b.tar.xz) | `ea4ef28741da9148a723dc5dbb70b2a680083540b61262ec02bd23ec42f951f1` |
 | [`f4-cactus-211f42abb-f8bb5e0b7e59-limits.tar.xz`](raw/f4-cactus-211f42abb-f8bb5e0b7e59-limits.tar.xz) | `4279c665818a5fd6e81a69acf8b55271c540b8276a7e19c3abdeb9ba67ebb68e` |
 | [`f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz`](raw/f4-cactus-211f42abb-f8bb5e0b7e59.tar.xz) | `0a951038be22628a3aeaf1f916d77f190f9a9a8e18cb824ce60c06b2e12bef17` |
 | [`f4-cactus-2cffd7059-416deabbd3f6.tar.xz`](raw/f4-cactus-2cffd7059-416deabbd3f6.tar.xz) | `6a5cc4849582fcad7afc4e53ce836fc63d9d52775aca231f39569c9d0a0f0998` |
+| [`f4-cactus-314ef1b4d-07bfa270deba-limits.tar.xz`](raw/f4-cactus-314ef1b4d-07bfa270deba-limits.tar.xz) | `63a2820a1c8fe8f77036f57449db7b9cc7358e7fc123f9cd337206b6f7f0fe32` |
 | [`f4-cactus-314ef1b4d-07bfa270deba.tar.xz`](raw/f4-cactus-314ef1b4d-07bfa270deba.tar.xz) | `821ea6c96bb364c384525f5026bbc84a0e240de6ef7dd40127e4a83e2e92ba62` |
+| [`f4-cactus-318e0d5bc-d7a4b11b2329-limits.tar.xz`](raw/f4-cactus-318e0d5bc-d7a4b11b2329-limits.tar.xz) | `dd03d2f8e076c8b862150a7cb653683f458bf96f96bc9f17487ddfac8887b6ad` |
 | [`f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz`](raw/f4-cactus-318e0d5bc-d7a4b11b2329.tar.xz) | `dac67fba3ce3c1c1a6417b5cb2d73ab5be7fa6ec321ed79a15f0be0fa34aa96e` |
+| [`f4-cactus-319716973-7f0e78e95e7d-limits.tar.xz`](raw/f4-cactus-319716973-7f0e78e95e7d-limits.tar.xz) | `af519de1104f30a92c8cbfc4a5d0082487c81c0f82a3292cc2cbade5318ae757` |
 | [`f4-cactus-319716973-7f0e78e95e7d.tar.xz`](raw/f4-cactus-319716973-7f0e78e95e7d.tar.xz) | `e6097ab89005fdfbad1478ef7638fac122359fcc2dd93f24d319d0b63ea6c547` |
+| [`f4-cactus-429d0f2cf-2c3063eb8fce-limits.tar.xz`](raw/f4-cactus-429d0f2cf-2c3063eb8fce-limits.tar.xz) | `ad36dab3678ff544aefcf6c555bbd9dbea1accc2839233078b9926f853cdab2f` |
 | [`f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz`](raw/f4-cactus-429d0f2cf-2c3063eb8fce.tar.xz) | `614c67fc4c0529dd402dbaaa007a1b793e77aa4346d1f0cd30edcf564cd243f6` |
+| [`f4-cactus-4c5777c05-41751fb10eb1-limits.tar.xz`](raw/f4-cactus-4c5777c05-41751fb10eb1-limits.tar.xz) | `77ef2092638120d19559e85e637e9e59e4495bacc6a885b8fd2d1df1ac442c9c` |
 | [`f4-cactus-4c5777c05-41751fb10eb1.tar.xz`](raw/f4-cactus-4c5777c05-41751fb10eb1.tar.xz) | `3ae6324a9c66d03181ad863e40d68225e7dcc27cdc9fc2193da6f01c8f9496db` |
+| [`f4-cactus-4f5934611-ba179cecac6d-limits.tar.xz`](raw/f4-cactus-4f5934611-ba179cecac6d-limits.tar.xz) | `8c6f538e0116b7ca508274f431ecb099a33c32fb90ab31a17a572d292a232ea8` |
 | [`f4-cactus-4f5934611-ba179cecac6d.tar.xz`](raw/f4-cactus-4f5934611-ba179cecac6d.tar.xz) | `5f2136935a0a91ac01309ffc0d7f2d5bfb5ebf8e7e87aa9fd6d8822328960c8a` |
 | [`f4-cactus-57c7ae515-f17e0c085ebf.tar.xz`](raw/f4-cactus-57c7ae515-f17e0c085ebf.tar.xz) | `74ae175d5581d7d4b5d71d0122ac457275ef9cf5cf2f3249a67139ad2dc0fe1b` |
 | [`f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz`](raw/f4-cactus-603d1c5ad-1e03fa56dc8e.tar.xz) | `2cd3f052f55ae1eda2cc48ff52a7054b728afa50019cb2c4e3cb5539693c02db` |
 | [`f4-cactus-6134cc450-5f6f88839dac.tar.xz`](raw/f4-cactus-6134cc450-5f6f88839dac.tar.xz) | `67fe609e5b2e4af363215e97e1f76f02e7259eba91e1e7a293aadfd8a065ca31` |
+| [`f4-cactus-6a4cb997b-d10358678fbf-limits.tar.xz`](raw/f4-cactus-6a4cb997b-d10358678fbf-limits.tar.xz) | `8999360d3fe9c2ae9232974e51db4d20947351e74c5a25f94405e1f89056feb3` |
 | [`f4-cactus-6a4cb997b-d10358678fbf.tar.xz`](raw/f4-cactus-6a4cb997b-d10358678fbf.tar.xz) | `4b7456cfc5f4f577246977d3c6036034fe48e82f8f87d40ece5b2bb5d83f0114` |
 | [`f4-cactus-6c13000ad-034945f4c909.tar.xz`](raw/f4-cactus-6c13000ad-034945f4c909.tar.xz) | `aa283a0ce1eb9ce39e80d985fca754f304be33117e1ba142c22fdb702698924d` |
+| [`f4-cactus-7989f38a6-6ec8b24134f7-limits.tar.xz`](raw/f4-cactus-7989f38a6-6ec8b24134f7-limits.tar.xz) | `e0c2453125ffe0a317f11f9fb703e33c0633f84890d16b9b9bddf4b2a7c4edf3` |
 | [`f4-cactus-7989f38a6-6ec8b24134f7.tar.xz`](raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz) | `16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e` |
 | [`f4-cactus-7f8ec871d-6316d1a59549.tar.xz`](raw/f4-cactus-7f8ec871d-6316d1a59549.tar.xz) | `c11fc70442b41b4c8a86a526ecebd70f8d50f0dcddaaf830a5ae836ca43e03e8` |
+| [`f4-cactus-90059c819-29ac23680a46-limits.tar.xz`](raw/f4-cactus-90059c819-29ac23680a46-limits.tar.xz) | `372af714c28640ec8e3b564305763e720c610e2e88d7b5058a4be0429c8311f4` |
 | [`f4-cactus-90059c819-29ac23680a46.tar.xz`](raw/f4-cactus-90059c819-29ac23680a46.tar.xz) | `28617ab3c5424af580a0145f808b7bd8e23d3650a5431e0588ad67f588771c61` |
 | [`f4-cactus-9650ad3c7-de6a47b56adc-limits.tar.xz`](raw/f4-cactus-9650ad3c7-de6a47b56adc-limits.tar.xz) | `869fb4a07c94bc6c5033d7e0d2abd4b9e3dd828ddeba5a6607dc68ccb0cb1b68` |
 | [`f4-cactus-9650ad3c7-de6a47b56adc.tar.xz`](raw/f4-cactus-9650ad3c7-de6a47b56adc.tar.xz) | `0b66cee460958d90acb8ea04faab62b84447c0b9ad95a81ebae8a1c1d42905c0` |
 | [`f4-cactus-985e914d7-5e51cb56987b-limits.tar.xz`](raw/f4-cactus-985e914d7-5e51cb56987b-limits.tar.xz) | `7af02b95cd6c38e423dda141e092bfc3e55177754a5fa5fbc60336b6168c5cc8` |
 | [`f4-cactus-985e914d7-5e51cb56987b.tar.xz`](raw/f4-cactus-985e914d7-5e51cb56987b.tar.xz) | `31efeaaa5159aba0a35941f6e3358d8f5ebd6fa986e028f21f577c02e7e45993` |
 | [`f4-cactus-9b4aae380-e28400907138.tar.xz`](raw/f4-cactus-9b4aae380-e28400907138.tar.xz) | `e7868695771afab2970b81131816643cd8481501922baf1585c3bb1c9a6cfbbd` |
+| [`f4-cactus-9cf64e041-3d5237bed407-limits.tar.xz`](raw/f4-cactus-9cf64e041-3d5237bed407-limits.tar.xz) | `aff256d267feaeb5b4d80858d8522324bfafeb515eb86c1b8f27517a8aed0555` |
 | [`f4-cactus-9cf64e041-3d5237bed407.tar.xz`](raw/f4-cactus-9cf64e041-3d5237bed407.tar.xz) | `6e111677fd8bae75325502831732316ac69e5ad450fabb538cc30dfef1f42679` |
 | [`f4-cactus-ab013e26b-1fde78c8ccd6-limits.tar.xz`](raw/f4-cactus-ab013e26b-1fde78c8ccd6-limits.tar.xz) | `b5206e9d56482a07f6093d98f12d56be1ef3300ab4c019beef7bcea4286e69d6` |
 | [`f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz`](raw/f4-cactus-ab013e26b-1fde78c8ccd6.tar.xz) | `cde3b9749d813b00643801022ecddbcc877b9e9ef24c2641b8c731d450bbb4f5` |
 | [`f4-cactus-ab56f5971-02c4ce386b7b-limits.tar.xz`](raw/f4-cactus-ab56f5971-02c4ce386b7b-limits.tar.xz) | `21d67f324b8ef08ddd0ae7eb9b2ddb87416fcb0d8e467feac80da7de37029f70` |
 | [`f4-cactus-ab56f5971-02c4ce386b7b.tar.xz`](raw/f4-cactus-ab56f5971-02c4ce386b7b.tar.xz) | `621844aed7dc4fa9bd6f9e100167650fc572a17a118cba8b35de6f3bb3270921` |
+| [`f4-cactus-b416439ac-5d2d8a8f25b7-limits.tar.xz`](raw/f4-cactus-b416439ac-5d2d8a8f25b7-limits.tar.xz) | `d5a91ce9d165f520cd4db7ff98a44df841a2d93493d0509351c0ff518a3a1b4b` |
 | [`f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz`](raw/f4-cactus-b416439ac-5d2d8a8f25b7.tar.xz) | `166fa5c4eaeaf49e67bc6df75637afddb5c5a9ec5830dfaac4c45e84cddc94a0` |
 | [`f4-cactus-bf3cfebc2-ae5cbc058d37.tar.xz`](raw/f4-cactus-bf3cfebc2-ae5cbc058d37.tar.xz) | `3d64e602c6e8f5939fbd605153c7d0fe27d2567afaacd2781a66bafb2260c25f` |
 | [`f4-cactus-c6fe93db9-a92748c9fc86.tar.xz`](raw/f4-cactus-c6fe93db9-a92748c9fc86.tar.xz) | `585152770bafa748fee6abb8b651df79b32aaa7e459f2f55d75c61892d80b5e9` |
@@ -232,7 +218,9 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-dfdf5a832-f955ede7dae9-limits.tar.xz`](raw/f4-cactus-dfdf5a832-f955ede7dae9-limits.tar.xz) | `3d8ee400018f7fea06a74c06fde553ecc8acab033896511672ad700cb2a66d37` |
 | [`f4-cactus-dfdf5a832-f955ede7dae9.tar.xz`](raw/f4-cactus-dfdf5a832-f955ede7dae9.tar.xz) | `184c1b38cb54003c2d386cbf3f898b83e70d6636eb02afb2c5f3f5600d47ae3c` |
 | [`f4-cactus-ea9424e27-e6938e697d77.tar.xz`](raw/f4-cactus-ea9424e27-e6938e697d77.tar.xz) | `bb4538f90b9295e44df3740b0a0d246e9237f7ada7d96f8004945dec713cd774` |
+| [`f4-cactus-effde6016-be1d592ac29f-limits.tar.xz`](raw/f4-cactus-effde6016-be1d592ac29f-limits.tar.xz) | `8a21ee982f1de462e4ac4d9d9afb71190422dfecac7ccba29d9c63a1bf44dd76` |
 | [`f4-cactus-effde6016-be1d592ac29f.tar.xz`](raw/f4-cactus-effde6016-be1d592ac29f.tar.xz) | `77b39db05d05aa89ef624327659254ad2b58081e9d2ba528de4d1f288be7b68e` |
+| [`f4-cactus-fbc588509-94aed76f4fca-limits.tar.xz`](raw/f4-cactus-fbc588509-94aed76f4fca-limits.tar.xz) | `0b8ba3969dec4ad05c526cd901ac598ffda2ca2dfece204499a01bb78df82b95` |
 | [`f4-cactus-fbc588509-94aed76f4fca.tar.xz`](raw/f4-cactus-fbc588509-94aed76f4fca.tar.xz) | `f8804dc7ec8f584ed75158933ce83acfc4cc8ad9a6971f159730109ae5f483f3` |
 | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `d97924ca8127c8b396ed3d371e11baea675541c0025fb2160bd0a1d0eb6650c6` |
 | [`f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz`](raw/f4-cactus-mathicgb-430e58866a1c-84ead88023b2.tar.xz) | `113608283e5284d65318b5e534395d3192bad949f194fa212545ec444696542b` |

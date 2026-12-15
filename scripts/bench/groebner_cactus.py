@@ -1006,6 +1006,17 @@ def animated(frames: list[dict]) -> list[dict]:
     return [f for f in frames if not f.get("excluded")]
 
 
+def ranges(values: list[int]) -> list[tuple[int, int]]:
+    """Maximal runs of consecutive integers in a sorted list, as (first, last)."""
+    runs = []
+    for v in values:
+        if runs and runs[-1][1] == v - 1:
+            runs[-1] = (runs[-1][0], v)
+        else:
+            runs.append((v, v))
+    return runs
+
+
 def build_table(data) -> str:
     frames, latest = data["frames"], data["frames"][-1]
     shown = {id(f): k + 1 for k, f in enumerate(animated(frames))}
@@ -1030,6 +1041,11 @@ def build_table(data) -> str:
         lines.append(f"- Method {method} ({where}): {METHODS[method]}.")
     current = [i + 1 for i, f in enumerate(frames) if f["limits"] == LIMITS]
     revised = [(i + 1, f) for i, f in enumerate(frames) if f["revised"]]
+    legacy = [i + 1 for i, f in enumerate(frames) if f["limits"] != LIMITS and not f["revised"]]
+    legacy_spans = [(a, b) for a, b in ranges(legacy)]
+    old_limits = ("Every frame" if len(legacy) == len(frames) else
+                  ("Frame " if len(legacy) == 1 else "Frames ")
+                  + ", ".join(f"{a}" if a == b else f"{a}–{b}" for a, b in legacy_spans)) if legacy else ""
     lines.append(
         f"- Process limits. The {LIMITS_NOTE}, for every arm (Hex, previous Hex and msolve). Under the "
         "old limits a timed-out process's CPU time was not recorded; under the new limits a process "
@@ -1039,7 +1055,8 @@ def build_table(data) -> str:
            "history; every arm of each such "
            "input in its own schedule; the original runs stay in the frame's capsule): "
            + "; ".join(f"frame {i} ({len(f['revised'])} inputs)" for i, f in revised) + ". " if revised else "")
-        + ("Other frames use the old limits." if current or revised else "Every frame so far uses the old limits."))
+        + (f"{old_limits} use the old limits (300 s of wall clock, 256 MiB of output per file); their "
+           "timeouts include stalls from host load." if old_limits else ""))
     lines += ["",
               "Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous "
               "(this frame's Hex over the previous frame's Hex, adjacent in the same campaign), "
@@ -1072,7 +1089,11 @@ def build_table(data) -> str:
               "keeps its records and row here, and the reason is under Notes. Hex/previous and "
               "chained are family-balanced method-2 cross-checks."
               + (" Hex/Magma and Hex/Maple are this frame's Hex against the extrapolated Magma and Maple "
-                 "times (estimates; see above)." if translated else ""), "",
+                 "times (estimates; see above)." if translated else "")
+              + (" Method `2r` marks a frame whose limit-stopped inputs were re-measured under the new "
+                 "process limits." if revised else "")
+              + (f" {old_limits} ran under the old limits, 300 s of wall clock and 256 MiB of output per "
+                 "file, whose timeouts include stalls from host load." if old_limits else ""), "",
               "| Frame | Animation | Commit | PR | Date | Fingerprint | Method | Solved | Balanced | "
               "Hex/previous | Chained | " + "".join(f"Hex/{SOLVERS[k][0].split(' ')[0]} (est.) | " for k in tcols)
               + " | ".join(FAMILIES) + " |",
