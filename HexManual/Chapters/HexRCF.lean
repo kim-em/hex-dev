@@ -502,7 +502,7 @@ examples, the power in `(2 : ℝ) ^ (1 / 3 : ℝ)` defines a closed coefficient;
 the quantified variable still occurs in an ordinary polynomial. Products with
 rational constants are supported. Closed division is also supported for the
 selected and reconstructed Hex inputs and these checked positive-root aliases.
-The adapter checks every original divisor before solving the target,
+`HexRealCoefficients` checks every original divisor before solving the target,
 including divisors erased by cancellation, zero multiplication or an empty
 domain. Named square/cube aliases keep their existing direct path when all
 original divisors are rational; algebraic division uses the common field.
@@ -620,11 +620,11 @@ It does not establish complete witness search or bound every later operation.
 Authentication follows source order; a terminal failure or exhaustion prevents
 authentication of later coefficients, even when a later negative base would decline.
 
-The adapter's source preparation applies its coefficient-size limit to
+`HexRealCoefficients`' source preparation applies its coefficient-size limit to
 intermediate arithmetic in rational-root bases, reciprocal exponents and
 dyadic endpoints. Cancellation and zero powers do not erase those bounds.
 
-The selected-field constructions below use the real root of `X³ − 2`. The adapter records an
+The selected-field constructions below use the real root of `X³ − 2`. `HexRealCoefficients` records an
 isolating square and verifies its root witness. It reconstructs Hex's
 {name}`Hex.AlgebraicNumber` and {name}`Hex.RealAlgebraicNumber` through the
 existing canonical constructor. The second coefficient is computed as `1 + a`
@@ -1107,7 +1107,7 @@ variable is rejected, and a cancelled zero divisor remains an invalid input.
 `CubeTwo.realAlgebraic` exposes its checked selected-root construction, so
 its lone examples use the selected-root frontend. Earlier cubic measurements
 record their stated source revision and do not measure this routing change.
-The adapter's source reifier preserves explicit coefficient aliases and
+`HexRealCoefficients`' source reifier preserves explicit coefficient aliases and
 original divisor obligations before normalization. Closed values built with
 `Selected.real` may be named using `def` in the same file. Across modules, use
 `abbrev` or `@[expose] def` so the defining expression remains visible. For
