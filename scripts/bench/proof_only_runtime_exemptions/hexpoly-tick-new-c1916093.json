@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Tick.lean",
+  "baseline_blob": null,
+  "current_blob": "c1916093c65825a8ee25dddf16daab17ad19deba",
+  "reason": "New module of ticked M variants of DensePoly compose, divMod, mod, gcd and xgcd, each in a caller-supplied monad and marked @[expose], with _id theorems equating them at Id to the pure functions. It changes no existing definition and adds no instance, csimp, implemented_by or other attribute on an existing declaration. No pre-existing module names them, and nothing on the integer-factorization path calls them, so the measured hex-factor code is unchanged."
+}
