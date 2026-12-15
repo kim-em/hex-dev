@@ -150,7 +150,8 @@ structure Limits where
   /-- Number of variables. -/
   variables : Nat := 10000
   /-- Critical-pair batch cap per round; a value of zero acts as one. With a
-  nonzero `batchProbe`, a later batch of a priority class can exceed it. -/
+  nonzero `batchProbe`, a later batch of a priority class, and over GF(2) a
+  class's first batch, can exceed it. -/
   batchSize : Nat := 1024
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree
@@ -185,8 +186,10 @@ structure Limits where
   it is selected after that batch's basis elements were installed, does not
   stop at `batchSize` while at most this fraction of the pairs popped by the
   selection were pruned; it stops at the end of the class or as soon as more
-  were. Other batches, a class's first among them, stop at `batchSize`. Zero
-  always caps, as do the signature route's own batches. -/
+  were. Over GF(2) a class's first batch takes the whole class, since its
+  elimination is cheap next to forming the reducer rows that splitting the
+  class forms twice; over other fields it stops at `batchSize`. Zero always
+  caps, as do the signature route's own batches. -/
   batchProbe : Nat := 500
   deriving Inhabited
 
