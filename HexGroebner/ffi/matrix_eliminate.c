@@ -118,6 +118,39 @@ static uint64_t matrix_read(const uint8_t *p,unsigned w) {
     if(w>2) x|=(uint64_t)p[2]<<16 | (uint64_t)p[3]<<24;
     return x;
 }
+/* Whether a borrowed row is canonical for the frame: strictly increasing
+   columns below `columns` and coefficients in [1,p). Strictly increasing
+   columns are all below `columns` exactly when the last one is, so the loops
+   carry no early exit and the compiler can vectorize them. */
+static int matrix_row_valid(const uint8_t *cs,const uint8_t *vs,size_t n,unsigned width,
+        uint64_t columns,uint64_t p) {
+    if(!n) return 1;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    unsigned bad=0;
+    for(size_t j=1;j<n;++j) {
+        uint32_t a,b;memcpy(&a,cs+(j-1)*4,4);memcpy(&b,cs+j*4,4);
+        bad|=b<=a;
+    }
+    uint32_t last;memcpy(&last,cs+(n-1)*4,4);
+    bad|=last>=columns;
+    if(width==1) {
+        for(size_t j=0;j<n;++j) bad|=vs[j]==0 || vs[j]>=p;
+    } else if(width==2) {
+        for(size_t j=0;j<n;++j) {uint16_t v;memcpy(&v,vs+2*j,2);bad|=v==0 || v>=p;}
+    } else {
+        for(size_t j=0;j<n;++j) {uint32_t v;memcpy(&v,vs+4*j,4);bad|=v==0 || v>=p;}
+    }
+    return !bad;
+#else
+    uint64_t previous=0;
+    for(size_t j=0;j<n;++j) {
+        uint64_t col=matrix_read(cs+j*4,4),value=matrix_read(vs+j*width,width);
+        if(col>=columns || (j && col<=previous) || !value || value>=p) return 0;
+        previous=col;
+    }
+    return 1;
+#endif
+}
 static void matrix_write(uint8_t *p,unsigned w,uint64_t x) {
     p[0]=(uint8_t)x;
     if(w>1) p[1]=(uint8_t)(x>>8);
@@ -824,13 +857,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
         if(!matrix_work(&c,1) ||
            !matrix_charge(&c.stats[1],n,c.limits[2]) ||
            !matrix_bytes(&c,n*(4+c.width)) || !matrix_work(&c,n)) goto defer;
-        uint64_t previous=0;
-        for(size_t j=0;j<n;++j) {
-            uint64_t col=matrix_read(lean_sarray_cptr(cs)+j*4,4);
-            uint64_t value=matrix_read(lean_sarray_cptr(vs)+j*c.width,c.width);
-            if(col>=c.columns || (j && col<=previous) || !value || value>=p) goto defer;
-            previous=col;
-        }
+        if(!matrix_row_valid(lean_sarray_cptr(cs),lean_sarray_cptr(vs),n,c.width,c.columns,p)) goto defer;
     }
     if(!matrix_bytes(&c,workspace) || !matrix_work(&c,workspace)) goto defer;
     if(c.binary) {
