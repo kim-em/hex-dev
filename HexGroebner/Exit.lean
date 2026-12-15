@@ -8,7 +8,7 @@ module
 
 public import HexGroebner.Runtime
 public import HexGroebner.NativeRaw
-public import HexPolyFp.NttMul
+public import HexGroebner.ExitKernel
 
 public section
 
@@ -32,8 +32,10 @@ squarefree or not, and however the witness was found.
 reasons, evaluates the generators and `ℓ` along an evaluation plan, and tests
 the two congruences. Reductions modulo `χ` subtract `Q · χ` for a quotient `Q`
 computed by Barrett reduction from an untrusted inverse; any quotient preserves
-the residue class, so only the zero tests matter for soundness. However the
-witness was found, it is trusted only through this test. -/
+the residue class, so only the zero tests matter for soundness. Each plan
+product is reduced by `mulReduce`, whose C implementation the check trusts to
+match its Lean reference. However the witness was found, it is trusted only
+through this test. -/
 
 namespace Hex.Groebner
 namespace Exit
@@ -68,32 +70,13 @@ variable {p : Nat} [ZMod64.Bounds p]
 @[expose] def poly (a : Array UInt64) : FpPoly p :=
   DensePoly.ofCoeffs (a.map fun c => ZMod64.ofNat p c.toNat)
 
-/-- The Barrett quotient of `a` by the monic `modulus` of degree `N`, from
-`inverse = rev(modulus)⁻¹ mod t^N`, for `deg a < 2N`; zero otherwise. Its
-correctness is not needed: `reduce` is congruent to `a` for every quotient. -/
-@[expose] def quotient (modulus inverse a : FpPoly p) : FpPoly p :=
-  let n := modulus.size - 1
-  if a.size ≤ n || n == 0 then 0 else
-  let d := a.size - 1
-  let m := d - n
-  if m ≥ n then 0 else
-  let top := DensePoly.ofCoeffs ((Array.range (m + 1)).map fun k => a.coeff (d - k))
-  let low := DensePoly.ofCoeffs (inverse.toArray.extract 0 (m + 1))
-  let product := FpPoly.mulFast top low
-  DensePoly.ofCoeffs ((Array.range (m + 1)).map fun k => product.coeff (m - k))
-
-/-- `a − Q · modulus` for the Barrett quotient `Q`: congruent to `a` modulo
-`modulus`, and its remainder when the inverse is right. -/
-@[expose] def reduce (modulus inverse a : FpPoly p) : FpPoly p :=
-  a - FpPoly.mulFast (quotient modulus inverse a) modulus
-
 /-- Plan entries: exponent vectors and their values. -/
 @[expose] def values (n : Nat) (modulus inverse : FpPoly p) (point : Array (FpPoly p))
     (plan : Array (Nat × Nat)) : Array (Array Nat) × Array (FpPoly p) :=
   plan.foldl (init := (#[Array.replicate n 0], #[1])) fun (exps, vals) (j, i) =>
     if j < exps.size && i < n then
       (exps.push (exps[j]!.modify i (· + 1)),
-        vals.push (reduce modulus inverse (FpPoly.mulFast (vals.getD j 0) (point.getD i 0))))
+        vals.push (mulReduce modulus inverse (vals.getD j 0) (point.getD i 0)))
     else (exps, vals)
 
 /-- The value of a raw polynomial from the plan entries `exps`, `vals` and the

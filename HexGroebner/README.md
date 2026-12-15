@@ -1306,6 +1306,20 @@ The output is the same either way; only the statistics differ. The search and
 the check are charged as work, and their verdict depends only on the arena,
 the support scratch and the flags. Signature-based F4 does not attempt the
 exit; on the default route it applies after a handover to plain F4.
+Two kernels of the exit (`HexGroebner.ExitKernel`) are pure Lean references
+with C implementations in `ffi/exit_kernels.c`, linked by
+`HexGroebnerExitNative`: `Exit.mulReduce`, each plan product reduced modulo
+`χ`, which the check trusts to match its reference, and, used only by the
+search, `Exit.krylov` (the Krylov sequences on densified border forms),
+`Exit.heads` (the polynomial parts of their generating series) and
+`Exit.invert` (inverses modulo `χ` and `t^N`, by the extended Euclidean
+algorithm). Dot products use 16-bit words for `p ≤ 2^15` and split 64-bit
+accumulators otherwise. The selftest `ffi/exit_kernels_selftest.c` (run by
+`check_groebner_rows.sh`, with and without AVX2) compares each kernel with a
+transcription of its reference, the
+mutants of `scripts/bench/groebner_exit_mutants.py` must each fail it, and
+`conformance/HexGroebner/ExitConformance.lean` compares them with the Lean
+references.
 Each group uses its sparsest participating face as a known reducer and retains
 every other face once as a target. Symbolic closure preserves those pivots;
 certificate production records fresh basis multiples before matrix operations.

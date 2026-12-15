@@ -124,7 +124,7 @@ theorem values_spec (n : ℕ) (M I : FpPoly p) (point : Array (FpPoly p)) (plan 
       · rw [Array.getElem_push_eq, getElem!_pos exps j hj]
         refine ⟨by simp [(hr j hj).1], ?_⟩
         rw [Array.getD_eq_getD_getElem?, ← hsize, Array.getElem?_push_size, Option.getD_some,
-          mk_reduce, toPoly_mulFast, map_mul, (hr j hj).2, ← hq ⟨i, hi⟩,
+          Exit.mulReduce_eq, mk_reduce, toPoly_mulFast, map_mul, (hr j hj).2, ← hq ⟨i, hi⟩,
           ev_modify q (hr j hj).1 hi]
     · exact ⟨hsize, hr⟩
 
