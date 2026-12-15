@@ -22,6 +22,7 @@ public import HexRealRoots.Mobius
 public import HexRealRoots.IsolateDescartes
 public import HexRealRoots.Isolate
 public import HexRealRoots.SimpleRealRoot
+public import HexRealRoots.Tick
 
 public section
 
