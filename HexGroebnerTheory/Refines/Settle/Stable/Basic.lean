@@ -171,12 +171,13 @@ structure Flags where
   nativeMonomials : Bool
   gebauerMoller : Bool
   batchInterreduce : Bool
+  certifiedExit : Bool
   deriving DecidableEq
 
 /-- The flags of a `Limits`. -/
 def flags (L : Limits) : Flags :=
   ⟨L.scheduling, L.route, L.nativeRows, L.densePivots, L.binaryPivots, L.delayedReduction,
-    L.nativeMonomials, L.gebauerMoller, L.batchInterreduce⟩
+    L.nativeMonomials, L.gebauerMoller, L.batchInterreduce, L.certifiedExit⟩
 
 /-- Packed packedUsage of a workspace, as checked by `Computation.allocate`. -/
 def packedUsage (s : Workspace) : Nat := s.statistics.allocatedBytes + s.table.bytes
@@ -227,6 +228,7 @@ def ample (f : Flags) (s : Workspace) (c : Need) : Limits where
   nativeMonomials := f.nativeMonomials
   gebauerMoller := f.gebauerMoller
   batchInterreduce := f.batchInterreduce
+  certifiedExit := f.certifiedExit
 
 theorem flags_ample (f : Flags) (s : Workspace) (c : Need) : flags (ample f s c) = f := rfl
 

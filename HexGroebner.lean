@@ -18,6 +18,7 @@ public import HexGroebner.Symbolic
 public import HexGroebner.Pairs
 public import HexGroebner.F4
 public import HexGroebner.Exit
+public import HexGroebner.ExitSearch
 public import HexGroebner.Signature.F4
 public import HexGroebner.Sampled
 

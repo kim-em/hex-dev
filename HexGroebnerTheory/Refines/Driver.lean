@@ -22,10 +22,10 @@ The driver invariant is indexed by the checkpoint phase: a valid arena and
 support scratch at `.input`, the round invariant `Round.Inv` at `.pairs`, the
 hypotheses `Round.Ready` of final interreduction at `.interreduce`, and the
 postcondition `Final.Interreduced` at `.complete`. Every successful `F4.step`
-preserves it (`step_inv`): input normalization by `Round.input_spec`, a round
-by `Round.round_spec`, interreduction by `Final.step_interreduce`, the unit
-exits by `Round.Unit.interreduced`, and the `.complete` step only charges work.
-Along the trace of a candidate (`Driver.trace`) the invariant reaches the
+preserves it (`step_inv`): input normalization by `Round.input_spec`, the
+certified exit and a round by `Round.pairs_spec`, interreduction by
+`Final.step_interreduce`, the unit exits by `Round.Unit.interreduced`, and the
+`.complete` step only charges work. Along the trace of a candidate (`Driver.trace`) the invariant reaches the
 final `.complete` checkpoint, whose decoding is the candidate
 (`Final.decodeBasis_spec`), a reduced Gröbner basis of the input ideal in
 strictly decreasing order (`Final.candidate_of_basis`). -/
@@ -81,7 +81,7 @@ private theorem step_body {limits : Limits} {raw : Array RawPolynomial} {cp cp' 
     {s s' : Workspace} {Q : F4.Checkpoint → Workspace → Prop}
     (body : ∀ s₁, Frame s s₁ → Holds ((match cp.phase with
       | .input => F4.inputBasis context limits raw
-      | .pairs => F4.round context limits cp
+      | .pairs => F4.pairs context limits raw cp
       | .interreduce => do
         let basis ← F4.interreduce context limits cp.basis cp.cache
         return { cp with basis, phase := .complete }
@@ -116,7 +116,7 @@ private theorem step_inv {limits : Limits} {generators : Array RawPolynomial}
     rw [hp]
     refine Final.holds_of_ok (fun cp' s' hrun => ?_)
     have hI₁ := Inv.to_at hp ((Inv.of_at hp hI).frame h₁)
-    rcases Round.round_spec hp hI₁ hrun with ⟨hp', hI'⟩ | ⟨hp', hR⟩ | ⟨hp', hU⟩
+    rcases Round.pairs_spec hp hI₁ hrun with ⟨hp', hI'⟩ | ⟨hp', hR⟩ | ⟨hp', hU⟩
     · exact Inv.of_at hp' hI'
     · exact Inv.of_at hp' hR
     · exact Inv.of_at hp' ⟨_, hU.interreduced⟩

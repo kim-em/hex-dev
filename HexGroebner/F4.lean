@@ -11,6 +11,7 @@ public import HexGroebner.Pairs
 public import HexGroebner.PairRows
 public import HexGroebner.Signature.F4
 public import HexGroebner.UnitSaturation
+public import HexGroebner.ExitSearch
 
 public section
 
@@ -38,7 +39,9 @@ On exhaustion the old checkpoint remains valid, including all pair obligations.
 `choices` are the reducer choices of the earlier batches of pair priority
 `priority`; the batches of one priority reuse them and their cached rows. The
 map has at most one entry per interned monomial, so the monomial limit bounds
-it, and it is cleared when the pair phase ends. -/
+it, and it is cleared when the pair phase ends. `exit` is the basis size at the last
+certified exit attempt (`Exit.attempt`); an attempt is retried only after the
+basis has grown. -/
 structure Checkpoint where
   basis : Array BasisElement := #[]
   queue : PairQueue := {}
@@ -46,6 +49,7 @@ structure Checkpoint where
   cache : ReducerCache := .empty
   choices : Std.HashMap Nat Nat := {}
   priority : Nat := 0
+  exit : Nat := 0
 
 private def degree (limits : Limits) (p : Polynomial) : Computation Nat := do
   spend limits p.size
@@ -137,7 +141,8 @@ private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let mut queue := queue
   for pair in pairs do queue ← queue.resolve limits pair.left pair.right
   queue ← install context limits basis queue checkpoint.basis.size
-  return { basis, queue, phase := .pairs, cache, choices, priority := pairs[0]!.priority }
+  return { checkpoint with basis, queue, phase := .pairs, cache, choices,
+                           priority := pairs[0]!.priority }
 
 private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
@@ -147,6 +152,19 @@ private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint
     let new ← batch.matrix.eliminate context limits
     commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache
       batch.matrix.choices new
+
+/-- One `.pairs` step: the certified exit (`Exit.attempt`), when the flag is
+set, pairs remain and the basis has grown since the last attempt, then a
+round. A certified basis goes straight to interreduction and its remaining
+pairs are discarded. -/
+def pairs (context : Context) (limits : Limits) (raw : Array RawPolynomial)
+    (checkpoint : Checkpoint) : Computation Checkpoint := do
+  if limits.certifiedExit && !checkpoint.queue.heap.isEmpty &&
+      checkpoint.exit != checkpoint.basis.size then
+    if ← Exit.attempt context limits raw checkpoint.basis checkpoint.cache checkpoint.queue.heap.size then
+      return { checkpoint with phase := .interreduce, choices := {} }
+    round context limits { checkpoint with exit := checkpoint.basis.size }
+  else round context limits checkpoint
 
 private def interreduce (context : Context) (limits : Limits) (basis : Array BasisElement) (cache : ReducerCache) :
     Computation (Array BasisElement) := do
@@ -208,7 +226,7 @@ def step (context : Context) (limits : Limits) (raw : Array RawPolynomial)
   spend limits 1
   match checkpoint.phase with
   | .input => inputBasis context limits raw
-  | .pairs => round context limits checkpoint
+  | .pairs => pairs context limits raw checkpoint
   | .interreduce =>
     let basis ← interreduce context limits checkpoint.basis checkpoint.cache
     return { checkpoint with basis, phase := .complete }

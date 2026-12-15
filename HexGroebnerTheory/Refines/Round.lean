@@ -9,6 +9,7 @@ module
 public import HexGroebnerTheory.Refines.Round.Input
 public import HexGroebnerTheory.Refines.Round.Append
 public import HexGroebnerTheory.Refines.Preprocess
+public import HexGroebnerTheory.Refines.Exit
 import all HexGroebner.F4
 import all HexGroebnerTheory.Refines.Round.Basic
 import all HexGroebnerTheory.Refines.Round.Commit
@@ -216,15 +217,85 @@ theorem step_input {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Ch
   exact Final.holds_of_ok fun cp' s' hrun =>
     input_spec hraw (h1.1 ▸ hT) (h1.2 ▸ hS) hrun
 
+/-- **The certified exit.** An accepted exit witness turns the driver invariant
+into the hypotheses of final interreduction. -/
+theorem Inv.certify {raw : Array RawPolynomial} {s : Workspace} {cp : F4.Checkpoint}
+    (h : Inv context (raw.toList.map (denoteRaw context)) s cp) {w : Exit.Witness}
+    (hw : Exit.check context s.table (cp.basis.map (·.polynomial.monomial 0)) raw w = true) :
+    Ready context (raw.toList.map (denoteRaw context)) s cp.basis cp.cache where
+  table := h.table
+  support := h.support
+  cache := h.cache
+  elements g hg := ⟨h.basis.canonical g hg, h.basis.nonzero g hg⟩
+  groebner := by
+    refine Exit.groebner_of_check h.table.arity h.basis (fun x hx => ?_) hw
+    rw [← h.ideal]
+    exact Ideal.subset_span hx
+
+/-- **The `.pairs` body** `F4.pairs`: the certified exit attempt, then a round.
+A successful run from the driver invariant preserves it, or reaches
+`.interreduce` with the hypotheses of final interreduction, or exits with a
+unit. -/
+theorem pairs_spec {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Checkpoint}
+    {s s' : Workspace} (hphase : cp.phase = .pairs)
+    (hinv : Inv context (raw.toList.map (denoteRaw context)) s cp)
+    (h : (F4.pairs context limits raw cp).run s = (.ok cp', s')) :
+    let F := raw.toList.map (denoteRaw context)
+    (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
+      (cp'.phase = .interreduce ∧ Ready context F s' cp'.basis cp'.cache) ∨
+      (cp'.phase = .complete ∧ Unit context F s' cp'.basis) := by
+  intro F
+  refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' =>
+    (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
+      (cp'.phase = .interreduce ∧ Ready context F s' cp'.basis cp'.cache) ∨
+      (cp'.phase = .complete ∧ Unit context F s' cp'.basis)) ?_ h
+  unfold F4.pairs
+  rw [Solve.holds_ite]
+  split
+  · rw [holds_bind]
+    refine holds_mono Exit.attempt_spec (fun b s₁ hb => ?_) (fun _ _ _ => trivial)
+    obtain ⟨hf, hb⟩ := hb
+    cases b with
+    | true =>
+      obtain ⟨w, hw⟩ := hb rfl
+      exact .inr (.inl ⟨rfl, (hinv.frame hf.1 hf.2).certify (hf.1 ▸ hw)⟩)
+    | false =>
+      exact Final.holds_of_ok fun cp' s' hrun =>
+        round_spec (cp := { cp with exit := cp.basis.size }) hphase { hinv.frame hf.1 hf.2 with } hrun
+  · exact Final.holds_of_ok fun cp' s' hrun => round_spec hphase hinv hrun
+
+/-- A run of `F4.pairs` that stays in `.pairs` is a round of the checkpoint,
+up to its last-attempt marker, from a workspace with the same arena and
+support scratch. -/
+private theorem pairs_round {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Checkpoint}
+    {s s' : Workspace} (h : (F4.pairs context limits raw cp).run s = (.ok cp', s'))
+    (hp : cp'.phase = .pairs) :
+    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits { cp with exit := e }).run s₁ = (.ok cp', s') := by
+  refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' => cp'.phase = .pairs →
+    ∃ s₁ e, Frame s s₁ ∧ (F4.round context limits { cp with exit := e }).run s₁ = (.ok cp', s'))
+    ?_ h hp
+  unfold F4.pairs
+  rw [Solve.holds_ite]
+  split
+  · rw [holds_bind]
+    refine holds_mono Exit.attempt_spec (fun b s₁ hb => ?_) (fun _ _ _ => trivial)
+    cases b with
+    | true => intro h; cases h
+    | false => exact Final.holds_of_ok fun cp' s' hrun _ => ⟨s₁, _, hb.1, hrun⟩
+  · exact Final.holds_of_ok fun cp' s' hrun _ => ⟨s, cp.exit, Frame.refl s, hrun⟩
+
 /-- **`F4.step` at a `.pairs` checkpoint.** A successful step from the driver
 invariant preserves it, or reaches `.interreduce` with the hypotheses of final
 interreduction, or exits with a unit. -/
 theorem step_pairs {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Checkpoint}
-    {s s' : Workspace} (hphase : cp.phase = .pairs) (hinv : Inv context F s cp)
+    {s s' : Workspace} (hphase : cp.phase = .pairs)
+    (hinv : Inv context (raw.toList.map (denoteRaw context)) s cp)
     (h : (F4.step context limits raw cp).run s = (.ok cp', s')) :
+    let F := raw.toList.map (denoteRaw context)
     (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
       (cp'.phase = .interreduce ∧ Ready context F s' cp'.basis cp'.cache) ∨
       (cp'.phase = .complete ∧ Unit context F s' cp'.basis) := by
+  intro F
   refine Holds.ok (E := fun _ _ => True) (Q := fun cp' s' =>
     (cp'.phase = .pairs ∧ Inv context F s' cp') ∨
       (cp'.phase = .interreduce ∧ Ready context F s' cp'.basis cp'.cache) ∨
@@ -233,7 +304,7 @@ theorem step_pairs {limits : Limits} {raw : Array RawPolynomial} {cp cp' : F4.Ch
   refine holds_spend_bind _ _ _ _ (fun s1 h1 => ?_) (fun _ _ => trivial)
   rw [hphase]
   exact Final.holds_of_ok fun cp' s' hrun =>
-    round_spec hphase (hinv.frame h1.1 h1.2) hrun
+    pairs_spec hphase (hinv.frame h1.1 h1.2) hrun
 
 end HexGroebnerTheory.Refines.Round
 /--
@@ -248,3 +319,5 @@ info: '_private.HexGroebnerTheory.Refines.Round.0.HexGroebnerTheory.Refines.Roun
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.step_input
 /-- info: 'HexGroebnerTheory.Refines.Round.step_pairs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.step_pairs
+/-- info: 'HexGroebnerTheory.Refines.Round.pairs_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.pairs_spec

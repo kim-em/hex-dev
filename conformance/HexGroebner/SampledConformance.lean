@@ -267,7 +267,7 @@ def hybridBudgets (native : Bool) : Bool := Id.run do
   for _ in [:1000] do
     let .suspended state := result | break
     if state.checkpoint.phase == .pairs && state.pending.isNone then
-      let (prepared,workspace) := (Sampled.prepare context limits state.checkpoint
+      let (prepared,workspace) := (Sampled.prepare context limits state.generators state.checkpoint
         state.random state.config cutoff).run state.workspace
       let .ok (_,none) := prepared | return false
       let start := state.workspace.statistics.work
@@ -303,7 +303,7 @@ private def mixedResume (context : Context) (generators : Array RawPolynomial)
   for _ in [:10000] do
     let .suspended state := result | break
     if state.pending.isNone && state.checkpoint.phase == .pairs then
-      let (prepared,workspace) := (Sampled.prepare context limits state.checkpoint
+      let (prepared,workspace) := (Sampled.prepare context limits state.generators state.checkpoint
         state.random state.config cutoff).run state.workspace
       if let .ok (_,none) := prepared then
         if workspace.statistics.matrixCalls > state.workspace.statistics.matrixCalls then

@@ -290,8 +290,8 @@ This part has five components.
    groups, and validation of canonical rows.
 4. **Assembly.** Take the trajectory reached once the thresholds hold. `L₀`
    is the sum of its cost bounds. Take the maximum of that over the finitely
-   many value-relevant flag choices: scheduling, `gebauerMoller` and
-   `batchInterreduce`. `threads` is clamped to 255 and does not affect values.
+   many value-relevant flag choices: scheduling, `gebauerMoller`,
+   `batchInterreduce` and `certifiedExit`. `threads` is clamped to 255 and does not affect values.
    Native flags do not affect values by the agreement theorems.
 5. **Exits.** The only remaining exits are success and hard caps.
 

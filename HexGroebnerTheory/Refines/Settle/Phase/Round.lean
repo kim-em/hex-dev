@@ -13,6 +13,7 @@ public import HexGroebnerTheory.Refines.Settle.Close
 public import HexGroebnerTheory.Refines.Settle.Solve
 public import HexGroebnerTheory.Refines.Round
 import all HexGroebner.F4
+import all HexGroebner.ExitSearch
 import all HexGroebnerTheory.Refines.Settle.Queue.F4
 
 @[expose] public section
@@ -22,7 +23,10 @@ import all HexGroebnerTheory.Refines.Settle.Queue.F4
 `round_stable`: from a `.pairs` checkpoint satisfying the driver invariant,
 `F4.step` is `Stable` for every flag class, and a successful step
 re-establishes the driver invariant (`Round.step_pairs`). This is the `round`
-field of `StepStable`.
+field of `StepStable`. The step first runs the certified exit attempt
+(`attempt_stable`): its verdict and its charge are functions of the values and
+the flags, since the search runs on the values with allowances fixed by the
+flags (`searchLimits_flags`), and it changes only the work counter.
 
 The round is composed from the merged stable steps. Selection: the empty-heap
 exit; the round counter check, rewritten under a requirement of one round to
@@ -219,6 +223,55 @@ private theorem round_body_stable (F : List (Solve.Poly context)) (cp : F4.Check
         fun s s' ht _ h => ht ▸ h).weaken (fun _ h => h) fun _ _ h => h.1) fun new => ?_
     exact commit_stable cp b.queue b.pairs b.matrix.cache b.matrix.choices new
 
+/-- The allowances of the exit search depend only on the flags. -/
+theorem searchLimits_flags {L L' : Limits} (h : flags L = flags L') :
+    Exit.searchLimits L = Exit.searchLimits L' := by
+  cases L; cases L'
+  simp only [flags, Flags.mk.injEq] at h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
+  subst h1 h2 h3 h4 h5 h6 h7 h8 h9 h10
+  rfl
+
+/-- **The certified exit attempt is stable**: it charges and returns a function
+of the values and the flags, and changes only the work counter. -/
+theorem attempt_stable {P : Workspace → Prop}
+    (hP : ∀ s w, P s → P { s with statistics.work := w }) (raw : Array RawPolynomial)
+    (basis : Array BasisElement) (cache : ReducerCache) (pending : ℕ) :
+    Stable f P (fun L => Exit.attempt context L raw basis cache pending) (fun _ s => P s) := by
+  let L₀ : Limits := ample f { table := { arity := 0 } } {}
+  have ho : ∀ L, flags L = f → Exit.outcome context L raw basis cache pending =
+      Exit.outcome context L₀ raw basis cache pending := by
+    intro L hL
+    unfold Exit.outcome
+    rw [searchLimits_flags (hL.trans (flags_ample _ _ _).symm)]
+  unfold Exit.attempt
+  refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) (fun s₀ _ => ?_)
+  · have ht : { s.table with work := 0 } = { s'.table with work := 0 } := congrArg Values.table hv
+    have hs : s.support = s'.support := congrArg Values.support hv
+    rw [ht, hs]
+  · let o := Exit.outcome context L₀ raw basis cache pending
+      { table := { s₀.table with work := 0 }, support := s₀.support }
+    refine Stable.congr (y := fun L => Computation.spend L o.2 >>= fun _ => pure o.1) ?_
+      fun L hL => by rw [ho L hL]
+    exact Stable.bind (Stable.spend (Q := fun _ s => P s) _ fun s h => hP s _ h.1)
+      fun _ => Stable.pure _ fun _ h => h
+
+/-- **The `.pairs` body is stable** from the round invariant: the certified
+exit attempt, then a round. -/
+private theorem pairs_stable (F : List (Solve.Poly context)) (raw : Array RawPolynomial)
+    (cp : F4.Checkpoint) :
+    Stable f (fun s => Round.Inv context F s cp) (fun L => F4.pairs context L raw cp)
+      (fun _ _ => True) := by
+  unfold F4.pairs
+  refine Stable.ite_flags (f.certifiedExit && !cp.queue.heap.isEmpty && cp.exit != cp.basis.size)
+    (fun L hL => by rw [← hL]; rfl) (fun _ => ?_) fun _ => round_body_stable F cp
+  refine Stable.bind (attempt_stable (fun s _ h => h.frame rfl rfl) _ _ _ _) fun b => ?_
+  cases b with
+  | true => exact Stable.pure _ fun _ _ => trivial
+  | false =>
+    exact (round_body_stable F { cp with exit := cp.basis.size }).weaken (fun _ h => { h with })
+      fun _ _ h => h
+
 /-- **One F4 round is stable** (the `round` field of `StepStable`). From a
 `.pairs` checkpoint satisfying the driver invariant, `F4.step` is stable for
 every flag class, and a successful step re-establishes the driver invariant. -/
@@ -228,12 +281,13 @@ theorem round_stable (generators : Array RawPolynomial) (f : Flags) (cp : F4.Che
       (fun cp' s' => Inv context generators cp' s') := by
   have base : Stable f (Inv context generators cp) (fun L => F4.step context L generators cp)
       (fun _ _ => True) := by
-    refine Stable.congr (y := fun L => Computation.spend L 1 >>= fun _ => F4.round context L cp)
+    refine Stable.congr
+      (y := fun L => Computation.spend L 1 >>= fun _ => F4.pairs context L generators cp)
       ?_ fun L _ => by unfold F4.step; rw [hp]
     refine Stable.bind (Q := fun _ s =>
         Round.Inv context (generators.toList.map (denoteRaw context)) s cp)
       (Stable.spend _ fun s h => (Driver.Inv.to_at hp h).frame rfl rfl)
-      fun _ => round_body_stable _ cp
+      fun _ => pairs_stable _ generators cp
   refine (Stable.and_post base fun s L cp' s' hs _ hrun => ?_).weaken (fun _ h => h)
     fun _ _ h => h.2
   rcases Round.step_pairs hp (Driver.Inv.to_at hp hs) hrun with ⟨hp', hI⟩ | ⟨hp', hR⟩ | ⟨hp', hU⟩

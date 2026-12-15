@@ -389,10 +389,12 @@ instance : Finite Route :=
 
 instance : Finite Flags :=
   Finite.of_injective (fun f : Flags => (f.scheduling, f.route, f.nativeRows, f.densePivots,
-      f.binaryPivots, f.delayedReduction, f.nativeMonomials, f.gebauerMoller, f.batchInterreduce))
+      f.binaryPivots, f.delayedReduction, f.nativeMonomials, f.gebauerMoller, f.batchInterreduce,
+      f.certifiedExit))
     fun a b h => by
-      cases a; cases b; simp only [Prod.mk.injEq] at h; obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
-      subst h1 h2 h3 h4 h5 h6 h7 h8 h9; rfl
+      cases a; cases b; simp only [Prod.mk.injEq] at h
+      obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
+      subst h1 h2 h3 h4 h5 h6 h7 h8 h9 h10; rfl
 
 /-- The sum of the numeric allowances of `Limits`. -/
 private def total (L : Limits) : ℕ :=
