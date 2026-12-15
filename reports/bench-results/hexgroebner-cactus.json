@@ -733,6 +733,19 @@
       "previous_order": 5649,
       "capsule": "raw/f4-cactus-6f2305bc5-82ec01c750d0.tar.xz",
       "capsule_sha256": "fe9c9083c465e7643668f47451e94fc1ca275924d50b09a2e083ceac4ac338e0"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "ad44ca10d0a03d3852997da87aa8cbd420cbdb39",
+      "commit": "b050ef1ee67ce64a9392da107ef28f2f3419d7ab",
+      "pr": 11412,
+      "pr_commit": "b050ef1ee67ce64a9392da107ef28f2f3419d7ab",
+      "subject": "perf(groebner): take a whole degree class in one batch over GF(2) (Part of #10987) (#11412)",
+      "date": "2026-12-15",
+      "order": 5653,
+      "previous_order": 5652,
+      "capsule": "raw/f4-cactus-b050ef1ee-68dc32c22602.tar.xz",
+      "capsule_sha256": "ff28b138513f3b286de12ec1734a2319c6032c806daa681d8c91688dbe208032"
     }
   ],
   "comparators": {
