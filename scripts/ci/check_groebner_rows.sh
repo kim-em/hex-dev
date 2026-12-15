@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Check bounded monomial operations, pair-installation plans, modular reduction,
 # signature elimination bands, the interreduction lead scan, the decoded-row
-# column remap and exact optional SIMD.
+# column remap, signature exponent vectors and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -144,6 +144,15 @@ for variant in simd portable; do
   "$row_probe_cc" "${exit_flags[@]}" HexGroebner/ffi/exit_kernels_selftest.c HexGroebner/ffi/exit_kernels.c \
     -o "$row_probe_dir/exit-$variant" -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/exit-$variant"
+done
+# Signature exponent-vector kernels against an independent model, in native
+# and bytewise byte order, linked to the Lean runtime.
+for variant in native portable; do
+  vectors_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then vectors_flags+=(-U__BYTE_ORDER__); fi
+  "$row_probe_cc" "${vectors_flags[@]}" HexGroebner/ffi/vectors_selftest.c -o "$row_probe_dir/vectors-$variant" \
+    -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/vectors-$variant"
 done
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then

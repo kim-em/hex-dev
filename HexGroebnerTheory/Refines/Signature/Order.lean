@@ -214,7 +214,8 @@ theorem compareRatio_eq (hT : Coherent T context.variables) {a b : Sig}
     compareRatio T context.order a b la lb = compare (Term.shift db s) (Term.shift da s') := by
   obtain ⟨h1, h2⟩ := values_pair hT a.schreyer lb
   obtain ⟨h3, h4⟩ := values_pair hT b.schreyer la
-  rw [compare_term, compareRatio, compareValues_eq h1 h3, h2, h4, Term.schreyer_shift,
+  rw [compare_term, compareRatio, Native.Vectors.ratio, Native.Vectors.ratioPortable,
+    compareValues_eq h1 h3, h2, h4, Term.schreyer_shift,
     Term.schreyer_shift, ← ha.2, ← hb.2, hla, hlb, Term.shift_index, Term.shift_index, ha.1, hb.1,
     add_comm db, add_comm da]
 
