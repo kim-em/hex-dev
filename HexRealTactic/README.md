@@ -70,9 +70,8 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
     goal by refuting its negation with a covering of `ℝⁿ` by cells, an
     existential goal by an exact algebraic model;
   - `cad` decides first-order formulas over `ℝ` built from polynomial
-    equations and inequalities, with any alternation of quantifiers, within
-    its degree and cell budgets, and checks quantifier-elimination
-    statements `P ↔ R`.
+    equations and inequalities, with any alternation of quantifiers, and
+    checks quantifier-elimination statements `P ↔ R`.
 - A shape pass skips a method only when the goal is outside the inputs it
   accepts: for example a non-polynomial term such as `Real.sqrt x` rules out
   every method but the univariate one, and nested or mixed quantifiers rule
@@ -84,7 +83,7 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
   reports the goal undecided and names the hypothesis.
 - Options: `(method := .m)` is a pinned method (`.rcf`, `.virtualSubst`,
   `.nra`, `.cad`) reported with its own error; `(methods := [...])`
-  restricts dispatch; `(cells := n)` is the cells budget of `nra`;
+  restricts dispatch;
   `rcf [h₁, …]` hands hypotheses to `virtual_subst`.
   `set_option trace.rcf.dispatch true` logs each attempt and its wall time.
 - Importing `HexRealTactic` makes every `rcf` in the file the front-end. A

@@ -451,13 +451,7 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 #guard lzChecks quadraticRoot.formula 2
 #guard lzChecks disc.formula 0
 #guard lzChecks kahanCentre.formula 0
--- `certify` keeps Lazard's operator when its certificate checks, and falls back to Collins' when
--- the Lazard run fails: in full mode the Lazard evaluation `y` of `x y - a` over `x = a = 0`
--- adds two cells to Collins' 33.
-#guard match Cert.certify productValue.formula
-    { operator := .lazard, mode := .full, budget := { cells := 33 } } with
-  | .ok (_, S, c) => S.operator == .collins && Cert.checkQE S c
-  | .error _ => false
+-- `certify` keeps Lazard's operator when its certificate checks.
 #guard match Cert.certify productValue.formula { operator := .lazard } with
   | .ok (_, S, c) => S.operator == .lazard && Cert.checkQE S c
   | .error _ => false
