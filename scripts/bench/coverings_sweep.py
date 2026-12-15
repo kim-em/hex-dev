@@ -21,10 +21,10 @@ SMT-LIB input as the oracle.
 
 Usage:
   coverings_sweep.py run --smtlib DIR --work DIR --out results.jsonl
-      [--timeout 60] [--jobs 8] [--names FILE] [--mem-gb 16] [--max-chars 40000]
+      [--timeout 60] [--jobs 8] [--names FILE] [--mem-gb 20] [--max-chars 40000]
   coverings_sweep.py summarize results.jsonl
   coverings_sweep.py pairs --smtlib DIR --work DIR --out pairs.jsonl
-      --base TREE --cand TREE --names FILE [--trials 3] [--jobs 8] [--mem-gb 16]
+      --base TREE --cand TREE --names FILE [--trials 3] [--jobs 8] [--mem-gb 20]
 """
 from __future__ import annotations
 
@@ -50,8 +50,11 @@ MAX_CHARS = 40000
 # Address-space limit of each nra process, in GiB (0: none). The build's
 # .olean files are mapped into the address space, so the limit must leave
 # room for them; a run that exceeds it ends as `memory` instead of driving the
-# shared host into reclaim.
-MEM_GB = 16
+# shared host into reclaim (per process only: eight jobs can together hold
+# more). Importing the library takes about 5 GiB of address space, and
+# sphere-product, which `nra` proves, peaks at 17.3 GiB with 8.5 GiB
+# resident, so a 16 GiB limit would end it as `memory`.
+MEM_GB = 20
 # Instances with more Boolean variables are not case-split.
 MAX_BOOLS = 10
 # Size of the hycomp slice whose Boolean cases leave real arithmetic.
@@ -453,7 +456,7 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
     case has a counterexample. `rss_kb` is the process's peak resident set."""
     exe = tree / '.lake/build/bin/hexcoverings_sweep'
     rss = Path(f'{prop}.{cpu}.rss')
-    # Soft limit only, so a cap above an inherited hard limit is not refused.
+    # Soft limit only; prlimit refuses a cap above an inherited hard limit.
     limit = ['prlimit', f'--as={MEM_GB << 30}:', '--'] if MEM_GB else []
     cmd = ['/usr/bin/time', '-f', '%M', '-o', str(rss), *limit,
            'lake', 'env', 'taskset', '-c', str(cpu), str(exe), str(prop)]
