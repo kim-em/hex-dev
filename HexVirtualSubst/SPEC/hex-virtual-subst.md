@@ -130,6 +130,8 @@ quadratic bound for every atom of the step; without a pivot, `x³ = y` is
 still refused. The rule is proved separately from `elim_correct`
 (`Gauss.exists_iff`): any witness satisfies the equation, so it is the root.
 
+An atom free of `x` has `e = 0`, so its substitution only drops the last
+exponent of each term; that case is done directly, without the products.
 The power `(-c)^k` is formed by repeated squaring, and each atom's rows are
 merged in balanced rounds. A power `b^j` of a unit `b = ±1` is formed without
 `Nat.pow`, which the kernel declines at a large exponent. A pivot is tried only when a capped estimate of its
@@ -560,6 +562,25 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   leaves `(yz)³ = 1` in two binders. So when the ranked order does not finish,
   the tactic retries the prenex route in the reified order before declining,
   and reports the ranked order's decline.
+- **Kernel check.** The kernel does not repeat the search for successful
+  steps. The compiled
+  eliminator (`Kernel.qeM`) reports each step's coordinate and output, and
+  the proof checks the run step by step: for each step, one closed `rfl`
+  lemma for the exchange (`Formula.swapTo j m φₖ = σₖ`) and one for the
+  elimination (`Kernel.elimQuant q m σₖ B = .success φₖ₊₁`), composed by
+  `Kernel.traceStep` and closed by `traceDecide` (or `traceLit_correct` for
+  `eliminate`). The prenex split of the reified formula (`kernelParts`) is
+  its own lemma. Each lemma's inputs are literals; a single term would make
+  the kernel, which unfolds by name, rebuild earlier steps' outputs inside
+  later ones. With `set_option virtual_subst.trace false` (for the tactic) or
+  `trace := false` (for `Meta.eliminate`) the kernel instead reduces
+  `Kernel.decide?` (`Kernel.qe`) once, given the recorded order as a plan
+  (`plan : List (List Nat)`, per maximal block, outermost first), which
+  replaces each step's ranked candidates by the coordinate taken; a step with
+  no entry, or one outside the block, ranks as usual. `decideLit_correct` and
+  `qeLit_correct` transport it. The `rcf` residual route checks with a plan
+  the same way, so the kernel still ranks and attempts the candidates of the
+  step that left the residual.
 
 The dependent `qe` on `Prenex` keeps the reified order. Compositional rewriting of an innermost
 quantified frontend subformula uses the same exact theorem before global

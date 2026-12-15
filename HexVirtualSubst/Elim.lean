@@ -288,19 +288,30 @@ def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (b
     (Order.orderBy q n b slots ψ (degreeAt · ps)).filter (feasible q (n + b) ψ ps size budget)
   else [n + b]
 
+/-- The candidates for the step of a block starting at `n` that eliminates
+coordinate `n + b`, under the plan `order`: its head alone when that is a
+coordinate of the block, and otherwise `candidates`. Which coordinate a step
+eliminates affects only whether elimination succeeds, so a plan computed
+outside the kernel lets the kernel skip the ranking. -/
+def planned (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
+    List Nat → List Nat
+  | j :: _ => if n ≤ j && j ≤ n + b then [j] else candidates q n b slots φ budget
+  | [] => candidates q n b slots φ budget
+
 /-- Eliminate a block of `b` quantifiers `q` over the free arity `n`, the
-candidates of each step tried in turn. `slots[i]` is the source binder of
-coordinate `n + i`; an exchange moves the innermost binder to the slot of the
-one eliminated. A residual keeps the block's remaining quantifiers. -/
+candidates of each step (`planned` from the head of `order`) tried in turn.
+`slots[i]` is the source binder of coordinate `n + i`; an exchange moves the
+innermost binder to the slot of the one eliminated. A residual keeps the
+block's remaining quantifiers. -/
 def elimBlock (q : Quantifier) (n : Nat) (budget : Budget) :
-    Nat → List Nat → Formula → Outcome
-  | 0, _, φ => .success φ
-  | b + 1, slots, φ =>
+    Nat → List Nat → List Nat → Formula → Outcome
+  | 0, _, _, φ => .success φ
+  | b + 1, slots, order, φ =>
     if ¬ φ.Valid (n + b + 1) then .residual (List.replicate (b + 1) q) φ .malformed else
     match elimFirst q (n + b) φ budget (fun j => slots.getD (j - n) j)
-        (candidates q n b slots φ budget) with
+        (planned q n b slots φ budget order) with
     | .success (j, ψ) =>
-      elimBlock q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b) ψ
+      elimBlock q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b) order.tail ψ
     | .declined r => .residual (List.replicate (b + 1) q) φ r
 
 /-- The maximal blocks of like quantifiers of a prefix, outermost first. -/
@@ -311,24 +322,29 @@ def blocks : List Quantifier → List (Quantifier × Nat)
     | (q', b) :: bs => if q == q' then (q, b + 1) :: bs else (q, 1) :: (q', b) :: bs
     | [] => [(q, 1)]
 
-/-- Eliminate the blocks `bs` over the free arity `n`, innermost first. -/
-def qeBlocks (n : Nat) (budget : Budget) : List (Quantifier × Nat) → Formula → Outcome
-  | [], φ => .success φ
-  | (q, b) :: bs, φ =>
-    match qeBlocks (n + b) budget bs φ with
-    | .success ψ => elimBlock q n budget b ((List.range b).map (n + ·)) ψ
+/-- Eliminate the blocks `bs` over the free arity `n`, innermost first, under
+the plan `plan`, one elimination order per block of `bs`. -/
+def qeBlocks (n : Nat) (budget : Budget) :
+    List (Quantifier × Nat) → List (List Nat) → Formula → Outcome
+  | [], _, φ => .success φ
+  | (q, b) :: bs, plan, φ =>
+    match qeBlocks (n + b) budget bs plan.tail φ with
+    | .success ψ => elimBlock q n budget b ((List.range b).map (n + ·)) (plan.headD []) ψ
     | .residual qs' ψ r => .residual (List.replicate b q ++ qs') ψ r
 
 /-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
 without validating the matrix. -/
-def qeAux (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) : Outcome :=
-  qeBlocks n budget (blocks qs) φ
+def qeAux (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
+    (plan : List (List Nat) := []) : Outcome :=
+  qeBlocks n budget (blocks qs) plan φ
 
 /-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
-in the order `Order.order` within a block. The matrix must have arity
+in the order `Order.order` within a block, or that of `plan`, one elimination
+order per maximal block of `qs`, outermost first. The matrix must have arity
 `n + qs.length`. -/
-def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Outcome :=
-  if φ.Valid (n + qs.length) then qeAux n qs φ budget else .residual qs φ .malformed
+def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
+    (plan : List (List Nat) := []) : Outcome :=
+  if φ.Valid (n + qs.length) then qeAux n qs φ budget plan else .residual qs φ .malformed
 
 /-- Closed evaluation of a list-form formula with every atom constant. -/
 def evalClosed : Formula → Bool
@@ -340,8 +356,9 @@ def evalClosed : Formula → Bool
   | .or p q => evalClosed p || evalClosed q
 
 /-- Decide a sentence: eliminate every quantifier and evaluate. -/
-def decide? (qs : List Quantifier) (φ : Formula) (budget : Budget := {}) : Option Bool :=
-  match qe 0 qs φ budget with
+def decide? (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
+    (plan : List (List Nat) := []) : Option Bool :=
+  match qe 0 qs φ budget plan with
   | .success ψ => some (evalClosed ψ)
   | .residual .. => none
 
@@ -533,24 +550,29 @@ theorem elimFirstM_id (q : Quantifier) (k : Nat) (φ : Formula) (budget : Budget
       split <;> rfl
 
 /-- `Kernel.elimBlock`, running `tick` before each step's candidate ranking, each
-candidate and each test point. -/
-def elimBlockM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n : Nat)
-    (budget : Budget) : Nat → List Nat → Formula → m Kernel.Outcome
-  | 0, _, φ => pure (.success φ)
-  | b + 1, slots, φ =>
+candidate and each test point, and `note j ψ` after each step that eliminates
+coordinate `j`, leaving `ψ`. -/
+def elimBlockM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → Formula → m Unit)
+    (q : Quantifier) (n : Nat) (budget : Budget) :
+    Nat → List Nat → List Nat → Formula → m Kernel.Outcome
+  | 0, _, _, φ => pure (.success φ)
+  | b + 1, slots, order, φ =>
     if ¬ φ.Valid (n + b + 1) then pure (.residual (List.replicate (b + 1) q) φ .malformed)
     else do
       tick
       match ← elimFirstM tick q (n + b) φ budget (fun j => slots.getD (j - n) j)
-          (Kernel.candidates q n b slots φ budget) with
+          (Kernel.planned q n b slots φ budget order) with
       | .success (j, ψ) =>
-        elimBlockM tick q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b) ψ
+        note j ψ
+        elimBlockM tick note q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b)
+          order.tail ψ
       | .declined r => pure (.residual (List.replicate (b + 1) q) φ r)
 
 theorem elimBlockM_id (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat)
-    (slots : List Nat) (φ : Formula) :
-    Id.run (elimBlockM (pure ()) q n budget b slots φ) = Kernel.elimBlock q n budget b slots φ := by
-  induction b generalizing slots φ with
+    (slots order : List Nat) (φ : Formula) :
+    Id.run (elimBlockM (pure ()) (fun _ _ => pure ()) q n budget b slots order φ) =
+      Kernel.elimBlock q n budget b slots order φ := by
+  induction b generalizing slots order φ with
   | zero => rfl
   | succ b ih =>
     unfold elimBlockM Kernel.elimBlock
@@ -558,21 +580,26 @@ theorem elimBlockM_id (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat)
     · rfl
     · simp only [Id.run_bind, pure_bind, elimFirstM_id]
       split
-      · exact ih _ _
+      · exact ih _ _ _
       · rfl
 
-/-- `Kernel.qeBlocks`, running `tick` before each candidate and test point. -/
-def qeBlocksM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (budget : Budget) :
-    List (Quantifier × Nat) → Formula → m Kernel.Outcome
-  | [], φ => pure (.success φ)
-  | (q, b) :: bs, φ => do
-    match ← qeBlocksM tick (n + b) budget bs φ with
-    | .success ψ => elimBlockM tick q n budget b ((List.range b).map (n + ·)) ψ
+/-- `Kernel.qeBlocks`, running `tick` before each candidate and test point, and
+`note n j ψ` after each step of the block starting at `n` that eliminates
+coordinate `j`, leaving `ψ`. -/
+def qeBlocksM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → Nat → Formula → m Unit)
+    (n : Nat) (budget : Budget) :
+    List (Quantifier × Nat) → List (List Nat) → Formula → m Kernel.Outcome
+  | [], _, φ => pure (.success φ)
+  | (q, b) :: bs, plan, φ => do
+    match ← qeBlocksM tick note (n + b) budget bs plan.tail φ with
+    | .success ψ => elimBlockM tick (note n) q n budget b ((List.range b).map (n + ·)) (plan.headD []) ψ
     | .residual qs' ψ r => pure (.residual (List.replicate b q ++ qs') ψ r)
 
-theorem qeBlocksM_id (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat)) (φ : Formula) :
-    Id.run (qeBlocksM (pure ()) n budget bs φ) = Kernel.qeBlocks n budget bs φ := by
-  induction bs generalizing n with
+theorem qeBlocksM_id (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat))
+    (plan : List (List Nat)) (φ : Formula) :
+    Id.run (qeBlocksM (pure ()) (fun _ _ _ => pure ()) n budget bs plan φ) =
+      Kernel.qeBlocks n budget bs plan φ := by
+  induction bs generalizing n plan with
   | nil => rfl
   | cons qb bs ih =>
     obtain ⟨q, b⟩ := qb
@@ -581,26 +608,32 @@ theorem qeBlocksM_id (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat))
     · exact elimBlockM_id ..
     · rfl
 
-/-- `Kernel.qeAux`, running `tick` before each candidate and test point. -/
+/-- `Kernel.qeAux`, running `tick` before each candidate and test point, and
+`note` after each step as in `qeBlocksM`. -/
 def qeAuxM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
-    (φ : Formula) (budget : Budget) : m Kernel.Outcome :=
-  qeBlocksM tick n budget (Kernel.blocks qs) φ
+    (φ : Formula) (budget : Budget) (plan : List (List Nat) := [])
+    (note : Nat → Nat → Formula → m Unit := fun _ _ _ => pure ()) : m Kernel.Outcome :=
+  qeBlocksM tick note n budget (Kernel.blocks qs) plan φ
 
-theorem qeAuxM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) :
-    Id.run (qeAuxM (pure ()) n qs φ budget) = Kernel.qeAux n qs φ budget :=
+theorem qeAuxM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
+    (plan : List (List Nat)) :
+    Id.run (qeAuxM (pure ()) n qs φ budget plan) = Kernel.qeAux n qs φ budget plan :=
   qeBlocksM_id ..
 
-/-- `Kernel.qe`, running `tick` before each candidate and test point. -/
+/-- `Kernel.qe`, running `tick` before each candidate and test point, and `note`
+after each step as in `qeBlocksM`. -/
 def qeM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
-    (φ : Formula) (budget : Budget := {}) : m Kernel.Outcome :=
-  if φ.Valid (n + qs.length) then qeAuxM tick n qs φ budget
+    (φ : Formula) (budget : Budget := {}) (plan : List (List Nat) := [])
+    (note : Nat → Nat → Formula → m Unit := fun _ _ _ => pure ()) : m Kernel.Outcome :=
+  if φ.Valid (n + qs.length) then qeAuxM tick n qs φ budget plan note
   else pure (.residual qs φ .malformed)
 
-theorem qeM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget) :
-    Id.run (qeM (pure ()) n qs φ budget) = Kernel.qe n qs φ budget := by
+theorem qeM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
+    (plan : List (List Nat)) :
+    Id.run (qeM (pure ()) n qs φ budget plan) = Kernel.qe n qs φ budget plan := by
   unfold qeM Kernel.qe
   split
-  · exact qeAuxM_id n qs φ budget
+  · exact qeAuxM_id n qs φ budget plan
   · rfl
 
 /-- `Kernel.nested`, running `tick` before each elimination step and test point. -/

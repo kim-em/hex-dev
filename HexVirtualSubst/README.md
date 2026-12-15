@@ -82,6 +82,11 @@ quantifiers outermost first, after the free parameters.
   `qe` then returns a `residual` holding the remaining prefix and the
   partially eliminated matrix. Each `Budget` field limits one elimination
   step.
+- `Kernel.qe` and `Kernel.decide?` take an optional `plan`: for each maximal
+  block, outermost first, the coordinates to eliminate in turn. A step whose
+  entry is missing or outside the block ranks its candidates as usual.
+  `qeM` reports each step's coordinate and output (`note`), from which the
+  tactic builds the plan or a step-by-step proof.
 - `Kernel.checkElim`, `Kernel.checkPrefix` and `Kernel.decideCert` check
   certificates: a proposed output for each quantifier is accepted when it is
   the regenerated exact output, or equivalent to it by the sign truth table

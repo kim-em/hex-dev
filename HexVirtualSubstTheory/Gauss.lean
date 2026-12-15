@@ -117,9 +117,25 @@ theorem scale_even (n : Nat) (p : ListPoly) : Even (scale n p) := by
   · rw [Nat.even_iff.mp h, Nat.add_zero]; exact h
   · rw [Nat.odd_iff.mp h]; exact h.add_one
 
+theorem ev_truncate (ρ : List ℝ) (x : ℝ) (p : ListPoly)
+    (h : ∀ t ∈ p, lastExp ρ.length t.1 = 0) :
+    ev ρ (p.map fun t => (t.1.take ρ.length, t.2)) = ev (ρ ++ [x]) p := by
+  induction p with
+  | nil => rfl
+  | cons t ts ih =>
+    simp only [List.map_cons, ev_cons, evalMono_split, h t (List.mem_cons_self ..), pow_zero,
+      mul_one]
+    rw [ih fun u hu => h u (List.mem_cons_of_mem _ hu)]
+
 theorem ev_subst (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c p : ListPoly) :
-    ev ρ (subst ρ.length b c p) = (b : ℝ) ^ scale ρ.length p * ev (ρ ++ [-(ev ρ c) / b]) p :=
-  ev_substWith ρ hb c _ p fun _ ht => le_trans (lastExp_le ht) (Nat.le_add_right _ _)
+    ev ρ (subst ρ.length b c p) = (b : ℝ) ^ scale ρ.length p * ev (ρ ++ [-(ev ρ c) / b]) p := by
+  unfold subst
+  split
+  · rename_i h
+    have hs : scale ρ.length p = 0 := by simp [scale, h]
+    rw [hs, pow_zero, one_mul, ev_normalize]
+    exact ev_truncate ρ _ p fun t ht => Nat.le_zero.mp (h ▸ lastExp_le ht)
+  · exact ev_substWith ρ hb c _ p fun _ ht => le_trans (lastExp_le ht) (Nat.le_add_right _ _)
 
 theorem holds_substFormula (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPoly) (φ : Formula) :
     holds ρ (substFormula ρ.length b c φ) ↔ holds (ρ ++ [-(ev ρ c) / b]) φ := by

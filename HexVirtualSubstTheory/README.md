@@ -57,16 +57,20 @@ example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by
   arrangement. Real variables in the context become parameters and are
   universally closed; hypotheses are used only when listed. By default the
   kernel reduces `Kernel.decideTree`, which eliminates each quantified
-  subformula with only the variables in scope there, or else `Kernel.decide?`
-  on the prenex form. `(mode := .certificate)` replays produced simplified
+  subformula with only the variables in scope there. Failing that, it checks
+  the compiled run on the prenex form one step at a time: an exchange and an
+  elimination per step, each an equation between literals
+  (`Kernel.traceStep`, `traceDecide`). With
+  `set_option virtual_subst.trace false` it instead reduces `Kernel.decide?`
+  once, under the plan of the run's elimination order. `(mode := .certificate)` replays produced simplified
   outputs through `Kernel.decideCert`, and `(mode := .refute)` proves a
   universal sentence by a checked refutation of its negated matrix.
   `virtual_subst?` also reports the route taken and suggests the plain call.
 - When the prenex eliminator leaves one quantifier and no parameter, even of
   degree above two, the kernel checks an `rcf` certificate for it
-  (`RCF.check`). Any other residual, and a closed result of `false`, is
-  reported with its reason and leaves the goal open: a false verdict is a
-  diagnostic, not a proof of the negation.
+  (`RCF.check`, under the run's plan). Any other residual, and a closed
+  result of `false`, is reported with its reason and leaves the goal open: a
+  false verdict is a diagnostic, not a proof of the negation.
 - `Meta.eliminate` returns the eliminated formula, or the residual, with a
   kernel-checked equivalence to the source proposition, for tactics that need
   the formula rather than a closed goal.
@@ -77,7 +81,10 @@ example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by
 - `elim_sound`, `qe_correct`, `qe_residual`, `decide_correct`,
   `decide_false` and `decideScoped_correct` lift these to the list-form and
   public entry points; `Kernel.prenexToProp_swap` justifies reordering a block
-  of like quantifiers.
+  of like quantifiers. `Kernel.traceStep` is one checked step of a recorded
+  run, `traceDecide` and `traceLit_correct` close a chain of them, and
+  `decideLit_correct` and `qeLit_correct` cover a single reduction under a
+  plan.
 - `decideCert_correct`, `refuteSentence_correct` and `RCF.check_sound` cover
   the certificate route, the refutation route and the hand-off to `rcf`;
   `RCF.residue?` and `RCF.residue_correct` translate a one-quantifier

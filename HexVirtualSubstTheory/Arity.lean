@@ -280,10 +280,20 @@ theorem canon_substWith {p c : ListPoly} (hp : Lengths (n + 1) p) (hc : Canon n 
   have hlen : t.1.length = n + 1 := hp t ht
   exact canon_mul (canon_mono (by simp [hlen]) _) (canon_npow (canon_neg hc) _ _)
 
+theorem canon_subst {p c : ListPoly} (hp : Lengths (n + 1) p) (hc : Canon n c) (b : Int) :
+    Canon n (Gauss.subst n b c p) := by
+  unfold Gauss.subst
+  split
+  · apply normalize_canonical
+    intro t ht
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
+    simp [hp u hu]
+  · exact canon_substWith hp hc b _
+
 theorem valid_substFormula {φ : Formula} (hφ : φ.Valid (n + 1)) {c : ListPoly} (hc : Canon n c)
     (b : Int) : (Gauss.substFormula n b c φ).Valid n := by
   induction φ with
-  | atom p cmp => exact valid_mkAtom (canon_substWith hφ hc b _) cmp
+  | atom p cmp => exact valid_mkAtom (canon_subst hφ hc b) cmp
   | tt | ff => trivial
   | not p ih => exact valid_mkNot (ih hφ)
   | and p q ihp ihq => exact valid_mkAnd (ihp hφ.1) (ihq hφ.2)
