@@ -422,10 +422,17 @@ refinement, export size, proof size and replay work. Exhaustion returns
 The search runs in a caller's monad and calls the caller's `tick` before
 each sample; the pure `search` and `solve` use `Id` and do nothing. The `nra`
 tactic's tick is `Core.checkSystem "nra"`, so a long search stops at the
-heartbeat limit or on cancellation instead of after it returns. In paired
+heartbeat limit or on cancellation instead of after it returns. The tactic
+calls the compiled entry point `solveEIO` at `EIO`, not `solveM` at `MetaM`,
+which would be specialized into the tactic's module and interpreted
+([SPEC/benchmarking.md](../benchmarking.md#compiled-solvers-called-from-tactics)). In paired
 AB/BA trials the tick costs nothing measurable: the paired ratios are 0.89 to
 0.99 on a 75–250 s search and 0.92 to 1.04 on the tactic tests
-(`pairs-tick.jsonl`).
+(`pairs-tick.jsonl`). Those trials called `solveM` at `MetaM`. Across the 53-instance
+`rcf` scoreboard at default heartbeats, the `EIO` entry point keeps every
+`nra` verdict and changes paired wall time by a geometric mean of 0.97
+against the `MetaM` call; the kissing_2_5 and kissing_2_6 declines take
+17 s instead of 58–63 s.
 
 The search evaluates an atom's sign at a sample with a single irrational
 coordinate `γ` in `ℚ(γ)`, by the sign of the reduced value in `γ`'s real

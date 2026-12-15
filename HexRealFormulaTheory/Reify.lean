@@ -16,6 +16,13 @@ namespace Hex.RealFormula.Reify
 
 open Lean Meta Qq
 
+/-- `Core.checkSystem name` as an `EIO` action at the current context: the `tick` passed to a
+compiled solver's `EIO` entry point (see `SPEC/benchmarking.md`, "Compiled solvers called from
+tactics"). The action runs `checkSystem` directly at the captured context and state
+reference, as the `MetaM` tick did, without `CoreM.run`'s setup. -/
+def tickEIO (name : String) : CoreM (EIO Exception Unit) :=
+  fun ctx s => pure (Core.checkSystem name ctx s)
+
 /-- Source identities distinguish binders even when their user names coincide. -/
 structure Binder where
   id : Nat

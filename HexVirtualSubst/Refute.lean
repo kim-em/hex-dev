@@ -379,4 +379,43 @@ def produceRefute (budget : Budget := {}) (n : Nat) (cs : List Formula) (work : 
     Option Refutation :=
   (produceRefuteAux budget n cs work).map (·.1)
 
+/-! ## Entry points in `EIO`
+
+The monadic drivers at `EIO ε`, compiled in this library. A caller in a library that is not
+precompiled, such as the `virtual_subst` tactic, calls these rather than the drivers at its own
+monad: the compiler would specialize a driver to that monad in the caller's module, and the
+elimination would then run in the interpreter. -/
+
+/-- `qeM` in `EIO ε`. -/
+@[noinline] def qeEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (qs : List Quantifier)
+    (φ : Formula) (budget : Budget := {}) : EIO ε Kernel.Outcome :=
+  qeM tick n qs φ budget
+
+/-- `nestedM` in `EIO ε`. -/
+@[noinline] def nestedEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (t : Kernel.Tree)
+    (budget : Budget := {}) : EIO ε (ElimResult Formula) :=
+  nestedM tick n t budget
+
+/-- `produceM` in `EIO ε`. -/
+@[noinline] def produceEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (qs : List Quantifier)
+    (φ : Formula) (budget : Budget := {}) (maxRows : Nat := 100000) :
+    EIO ε (Option (List Proposal)) :=
+  produceM tick n qs φ budget maxRows
+
+/-- `decideCertM` in `EIO ε`. -/
+@[noinline] def decideCertEIO {ε : Type} (tick : EIO ε Unit) (qs : List Quantifier)
+    (φ : Formula) (cert : List Proposal) (budget : Budget := {}) (maxRows : Nat := 100000) :
+    EIO ε (Option Bool) :=
+  decideCertM tick qs φ cert budget maxRows
+
+/-- `produceRefuteM` in `EIO ε`. -/
+@[noinline] def produceRefuteEIO {ε : Type} (tick : EIO ε Unit) (budget : Budget := {})
+    (n : Nat) (cs : List Formula) (work : Nat := 100000) : EIO ε (Option Refutation) :=
+  produceRefuteM tick budget n cs work
+
+/-- `refuteSentenceM` in `EIO ε`. -/
+@[noinline] def refuteSentenceEIO {ε : Type} (tick : EIO ε Unit) (qs : List Quantifier)
+    (φ : Formula) (r : Refutation) (budget : Budget := {}) : EIO ε Bool :=
+  refuteSentenceM tick qs φ r budget
+
 end Hex.VirtualSubst

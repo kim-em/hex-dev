@@ -25,9 +25,10 @@ The `virtual_subst` tactic: exact reflection of a real-arithmetic goal.
 The goal, with its free real locals and the explicitly selected hypotheses
 universally closed, is reified by the shared `Hex.RealFormula` reifier. The
 compiled eliminator first runs at elaboration time to select a route and
-produce diagnostics, through the monadic drivers (`nestedM`, `qeM`, `produceM`,
-`decideCertM`, `produceRefuteM`, `refuteSentenceM`) with `Core.checkSystem`
-between elimination steps, so `maxHeartbeats` and cancellation interrupt it.
+produce diagnostics, through the compiled `EIO` entry points of the monadic drivers
+(`nestedEIO`, `qeEIO`, `produceEIO`, `decideCertEIO`, `produceRefuteEIO`,
+`refuteSentenceEIO`) with `Core.checkSystem` between elimination steps, so `maxHeartbeats`
+and cancellation interrupt it.
 The nested route asks the kernel to reduce
 `Kernel.decideTree` on the scoped formula, eliminating each quantified
 subformula over the variables in scope there; the prenex route reduces
@@ -185,13 +186,13 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     let φ ← mkAppM ``Prod.snd #[parts]
     let (qsV, φV) ← evalParts parts
     let rows := cfg.maxReplay
-    let some cert ← produceM tick 0 qsV φV budget rows
-      | match ← qeM tick 0 qsV φV { budget with reorder := false } with
+    let some cert ← produceEIO (← tickEIO) 0 qsV φV budget rows
+      | match ← qeEIO (← tickEIO) 0 qsV φV { budget with reorder := false } with
         | .residual _ _ reason =>
           throwError "virtual_subst: {describe r budget reason}; the certificate producer declined"
         | .success _ => throwError "virtual_subst: the certificate producer declined; \
             the default reflection route (omit `mode`) may succeed"
-    match ← decideCertM tick qsV φV cert budget rows with
+    match ← decideCertEIO (← tickEIO) qsV φV cert budget rows with
     | some false => return ← falseVerdict
     | none =>
       let why := match Kernel.failure 0 qsV φV cert budget rows with
@@ -215,10 +216,11 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     let (qsV, φV) ← evalParts parts
     unless qsV.all (· == .forallReal) do
       throwError "virtual_subst: the refutation route needs a universal sentence"
-    let some ref ← produceRefuteM tick budget qsV.length (expand [nnf false φV]) cfg.maxSearch
+    let some ref ← produceRefuteEIO (← tickEIO) budget qsV.length (expand [nnf false φV])
+        cfg.maxSearch
       | throwError "virtual_subst: no refutation found within maxSearch = {cfg.maxSearch} \
           nodes; the sentence may be false or an elimination declined"
-    unless ← refuteSentenceM tick qsV φV ref budget do
+    unless ← refuteSentenceEIO (← tickEIO) qsV φV ref budget do
       throwError "virtual_subst: certificateRejected: the produced refutation is not accepted \
         (implementation failure)"
     let refE := quoteRefutation ref
@@ -231,7 +233,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     return (mkAppN closed (params ++ hyps), ⟨"refute", params.size, r.binders.size, 0⟩)
   -- Nested route: eliminate each quantified subformula over the variables in scope.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
-  let nestedReason ← match ← nestedM tick 0 (← evalTree tree) budget with
+  let nestedReason ← match ← nestedEIO (← tickEIO) 0 (← evalTree tree) budget with
     | .success ψ =>
       unless Kernel.evalClosed ψ do return ← falseVerdict
       return ← finish "reflect (nested)" (mkApp2 (mkConst ``Kernel.decideTree) tree (quoteBudget budget))
@@ -246,7 +248,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
   -- A decline is returned, so that a ranked order can fall back to the reified one.
   let (qsV, φV) ← evalParts parts
   let prenex (budget : Budget) : MetaM (Except MessageData (Expr × Report)) := do
-    let outcome ← qeM tick 0 qsV φV budget
+    let outcome ← qeEIO (← tickEIO) 0 qsV φV budget
     match outcome with
     | .residual pre ψ reason =>
       let shown := String.intercalate " " (pre.map fun | .existsReal => "∃" | .forallReal => "∀")

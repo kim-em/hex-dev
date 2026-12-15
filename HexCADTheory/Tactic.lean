@@ -29,7 +29,7 @@ case changes what is asked. Other hypotheses are dropped, and a false verdict re
 them reports the goal undecided, naming each one. The answer's atoms must be
 products of projection factors; when they are not, export fails and the goal is refused.
 
-Elimination runs as compiled code (`Hex.CAD.qeRunM` under `Hex.CAD.Cert.certOptions`:
+Elimination runs as compiled code (`Hex.CAD.qeRunEIO` under `Hex.CAD.Cert.certOptions`:
 Collins' operator, refusing projection levels above the kernel's determinant budget before
 expanding them), with `Core.checkSystem` before every projection level, factorization,
 determinant minor and lifted cell, so `maxHeartbeats` and cancellation interrupt it. Its free
@@ -141,9 +141,11 @@ def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool)
     if let some msg ← Reify.undecided? "cad" m!"{verdict}" dropped then throwError msg
     throwError "cad: {verdict}"
   let v := φ.toView
-  let tick : MetaM Unit := Core.checkSystem "cad"
-  let run ← match ← (Hex.CAD.qeRunM tick n v.prefix.toArray v.matrix
-      (Hex.CAD.Cert.certOptions)).run with
+  -- The `EIO` entry points: at `MetaM` the solver would be specialized into this module,
+  -- which is not precompiled, and run in the interpreter.
+  let tick ← Reify.tickEIO "cad"
+  let run ← match ← (Hex.CAD.qeRunEIO tick n v.prefix.toArray v.matrix
+      (Hex.CAD.Cert.certOptions) : EIO Exception _) with
     | .ok run => pure run
     | .error e => throwError "cad: failed: {e}"
   let answer := run.result.formula
@@ -155,7 +157,7 @@ def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool)
     else refute "the stated answer disagrees with the elimination"
   let S : Hex.CAD.Cert.Statement :=
     { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody }
-  let some cert ← Hex.CAD.Cert.exportCertM tick run.problem ψ run.tree
+  let some cert ← (Hex.CAD.Cert.exportCertEIO tick run.problem ψ run.tree : EIO Exception _)
     | throwError "cad: certificate export failed: the answer's atoms must be products of \
         projection factors, within the export fuel and the degree and determinant budgets"
   unless Hex.CAD.Cert.checkQE S cert do

@@ -852,10 +852,58 @@ and the checked rules are documented in the module docstring of
 outside those families carry no freshness check; adopting one is a
 per-family judgement.
 
+## Compiled solvers called from tactics
+
+Tactic libraries import Mathlib, so they are not precompiled, and the
+code compiled into their modules runs in Lean's IR interpreter. A
+solver that takes a heartbeat tick is generic in its monad,
+`fooM {m} [Monad m] (tick : m Unit)`. If a tactic calls it at `MetaM`,
+the compiler specializes `fooM`, and every monadic function it reaches,
+to `MetaM` inside the tactic's module. The whole solver then runs
+interpreted, even though its library is precompiled.
+
+To avoid this, each precompiled solver library exports a fixed-monad
+entry point for every driver that a tactic calls:
+
+```lean
+/-- `fooM` in `EIO ε`, compiled in this library. -/
+@[noinline] def fooEIO {ε : Type} (tick : EIO ε Unit) (args…) : EIO ε R :=
+  fooM tick args…
+```
+
+The specialization to `EIO ε` is then compiled natively in the solver's
+library. `fooEIO` has no instance argument, so the caller does not
+specialize it, and `@[noinline]` keeps the call to `fooM` from being
+inlined into the caller. The tactic passes
+`← Hex.RealFormula.Reify.tickEIO "name"`, which is `Core.checkSystem
+"name"` applied to the current context and state reference, and runs the call at
+`EIO Exception`:
+`match ← (fooEIO (← Reify.tickEIO "name") args : EIO Exception _) with …`.
+Only the drivers a tactic calls directly need an entry point; the
+functions below them are specialized inside the solver's library.
+
+The check is the generated C: after `lake build`,
+`.lake/build/ir/<TacticLib>/<Module>.c` must contain no function named
+`Hex_…_fooM___at___00…`, a specialization of a solver driver compiled
+into the tactic's module. The `EIO` specializations are in the solver
+library's own C files.
+The current entry points are:
+
+- `Hex.CAD.qeRunEIO` and `Hex.CAD.Cert.exportCertEIO` (`cad`);
+- `Hex.Coverings.solveEIO` (`nra`);
+- `Hex.VirtualSubst.qeEIO`, `nestedEIO`, `produceEIO`,
+  `decideCertEIO`, `produceRefuteEIO` and `refuteSentenceEIO`
+  (`virtual_subst`).
+
 ## Anti-patterns
 
 These behaviours have surfaced in past benchmarking work and are
 explicitly forbidden:
+
+- **Calling a ticked solver at `MetaM` from a tactic.** The solver is
+  specialized into the tactic's module, which is not precompiled, and
+  runs in the interpreter. Call its `EIO` entry point; see
+  [§Compiled solvers called from tactics](#compiled-solvers-called-from-tactics).
 
 - **Importing `Mathlib.*` into a bench module.** See
   [§Mathlib-free benches](#mathlib-free-benches). Bench targets

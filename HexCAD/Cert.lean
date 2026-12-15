@@ -549,6 +549,13 @@ def exportCertM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : P
   if N = 0 then pure (some (.mk [] [] [] [] [] [] [0] [] {}))
   else (exportCoverM tick P ψ budget (N + 1) #[] none [] root).run
 
+/-- `exportCertM` in `EIO ε`, compiled in this library, for the reason given at
+`qeRunEIO`. -/
+@[noinline] def exportCertEIO {ε : Type} (tick : EIO ε Unit) {N n : Nat} (P : Problem N)
+    (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) :
+    EIO ε (Option QECert) :=
+  exportCertM tick P ψ root budget
+
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`. -/
 def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)

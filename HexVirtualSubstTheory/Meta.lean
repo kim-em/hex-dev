@@ -110,9 +110,9 @@ private unsafe def evalTreeUnsafe (e : Expr) : MetaM Kernel.Tree :=
 @[implemented_by evalTreeUnsafe]
 opaque evalTree (e : Expr) : MetaM Kernel.Tree
 
-/-- The interruption point of the compiled eliminators: heartbeats and
-cancellation are checked between elimination steps. -/
-def tick : MetaM Unit := Core.checkSystem "virtual_subst"
+/-- The interruption point of the compiled eliminators, passed to their `EIO` entry points:
+heartbeats and cancellation are checked between elimination steps. -/
+def tickEIO : CoreM (EIO Exception Unit) := Reify.tickEIO "virtual_subst"
 
 private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat := evalExpr Nat (mkConst ``Nat) e
 
@@ -171,7 +171,7 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
   -- Nested route.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
   let lhs := mkApp3 (mkConst ``Kernel.nested) n tree B
-  if let .success ψ ← nestedM tick params.size (← evalTree tree) budget then
+  if let .success ψ ← nestedEIO (← tickEIO) params.size (← evalTree tree) budget then
     let rhs ← mkAppM ``ElimResult.success #[quoteFormula ψ]
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let proof ← compose r (fun h ρ => mkAppM ``nestedScoped_correct #[h, ρ]) h
@@ -181,7 +181,7 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
   let lhs := mkApp4 (mkConst ``Kernel.qe) n (← mkAppM ``Prod.fst #[parts])
     (← mkAppM ``Prod.snd #[parts]) B
   let (qsV, φV) ← evalParts parts
-  match ← qeM tick params.size qsV φV budget with
+  match ← qeEIO (← tickEIO) params.size qsV φV budget with
   | .success ψ =>
     let rhs := mkApp (mkConst ``Kernel.Outcome.success) (quoteFormula ψ)
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
