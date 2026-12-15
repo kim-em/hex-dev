@@ -623,7 +623,7 @@ def proveM {m : Type → Type} [Monad m] (tick : m Unit) {n : Nat} (φ : Prenex 
     let S : Statement :=
       { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody
         operator := run.result.operator }
-    match ← (exportCertM tick run.problem ψ run.tree budget).run with
+    match ← ExceptT.lift (exportCertM tick run.problem ψ run.tree budget).run with
     | .error e => return (run, .unexported e)
     | .ok c =>
       tick
