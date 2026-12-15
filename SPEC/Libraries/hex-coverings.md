@@ -195,7 +195,13 @@ Irreducibility is not required, so `ℚ[t]/(m)` is not assumed to be a field. A
 Sturm certificate proves that `θ` exists and is unique. Substitution
 identities `D * f(a₁/d₁, …, aₖ/dₖ) = m * q + r` in `ℤ[t]`, with an explicit
 positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. A zero or
-nonzero constant `r` has its own sign; only a nonconstant `r` needs a Tarski
+nonzero constant `r` has its own sign. The checker signs a nonconstant `r`
+by bisecting `(l, u)` by the sign of `m` to `J = [lo/2^k, hi/2^k]`, across
+which `m` changes sign, so `θ ∈ J`. It expands `N^d r((C + Y)/N)` with
+`N = 2^(k+1)` and `C = lo + hi` and requires `|b₀| > Σ_{i≥1} |bᵢ| Pⁱ` with
+`P = hi - lo`, which makes the sign of `b₀` the sign of `r` on `J`. This
+runs in integer arithmetic within a fixed bisection budget and needs no
+certificate data. Only when the bisection fails does `r` need a Tarski
 certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
 substitutions distinguish conjugates.
 
@@ -723,6 +729,23 @@ times, median of 189 pairs), although the profile timed the 32 such checks on
 `gen-15` at 7 ms instead of about 75 ms each. A check timed in isolation
 overstates its share of the whole refutation check, so a candidate change is
 judged on the whole check, not on the profile.
+
+Signing nonconstant remainders by bisection and a Taylor bound, with the
+Tarski certificate as fallback and no certificate exported when the bisection
+succeeds, was measured in paired AB/BA trials:
+- **Whole kernel check:** fresh processes on one leased CPU, timed by CPU time.
+  `imo1964p2` took 0.75 times the baseline (4 pairs, 49–59 s down to 38–40 s)
+  and `vsd476` took 0.92 times.
+- **Coverings sweep:** 73 instances, 3 trials, 209 pairs that both arms proved.
+  Kernel time was 0.975 times the baseline (median; 0.935 as a ratio of
+  sums), elaboration time 0.984 times, and outcomes and peak memory were
+  unchanged.
+- **Replay-time suite:** its `KernelRefutations` certificates keep their Tarski
+  certificates, so this measures the bisection attempted before the fallback.
+  Its time was unchanged (1.005 times, median per case).
+
+In profiles of `imo1964p2` the Tarski query chains of the nonconstant
+remainders had cost about 7 s of the kernel check.
 
 The 27 reifier declines (21 at the proof-node budget, 6 at the recursion depth)
 were not limits of the goals. Each atom's proof was charged in full although

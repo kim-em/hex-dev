@@ -104,6 +104,9 @@ def valueWitness (s : LiteralSample) (F : ZPoly) : Option SignWitness := do
     return { scale, quotient := q, remainder := r, sign := 0, cert := s.count }
   if r.size == 1 then
     return { scale, quotient := q, remainder := r, sign := (r.coeff 0).sign, cert := s.count }
+  let e := Enclose.sign s.m r I
+  if e != 0 then
+    return { scale, quotient := q, remainder := r, sign := e, cert := s.count }
   let c ← IntTarskiCertificate.certify s.m r I
   return { scale, quotient := q, remainder := r, sign := c.value, cert := c }
 
