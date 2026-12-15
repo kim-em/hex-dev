@@ -1690,7 +1690,7 @@ def revise_frame(commit: str, cases: list[str] | None, jobs: int, work: Path, ke
     """Freeze a recorded frame's Hex (and, if any input runs its full
     schedule, its previous Hex) with the current harness, re-measure the
     frame's limit-stopped inputs and attach them as the frame's revision."""
-    frame = next((f for f in json.loads(RECORDS.read_text())["frames"] if f["commit"] == commit), None)
+    frame = next((f for f in load()["frames"] if f["commit"] == commit), None)
     if frame is None:
         raise SystemExit(f"{commit[:9]} has no frame")
     capsule = Capsule(RECORDS.parent / frame["capsule"])
