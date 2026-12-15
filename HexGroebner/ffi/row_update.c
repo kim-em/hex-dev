@@ -420,6 +420,61 @@ invalid:
     if(alias) lean_dec(alias);
     lean_dec(output);return lean_box(0);
 }
+/* SymbolicMatrix.RowBatch.remapPortable: every reducer support remapped through
+   borrowed packed positions in one call. A SymbolicReducer holds its basis
+   index, multiplier, polynomial and sugar as boxed fields 0..3; a Polynomial
+   holds its support and coefficients as fields 0 and 1. Rows share their
+   reducer's coefficients. The loop prefetches later reducers, polynomials and
+   supports, so their header misses overlap the current row. Any absent
+   identifier returns none and releases the partial result. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_batch_rows(b_lean_obj_arg positions,
+        b_lean_obj_arg reducers) {
+    size_t n=lean_array_size(reducers),pb=lean_sarray_size(positions);
+    const uint8_t *ps=lean_sarray_cptr(positions);
+    lean_object *const *src=lean_array_cptr(reducers);
+    lean_object *rows=lean_alloc_array(n,n),*sugars=lean_alloc_array(n,n);
+    size_t terms=0,bytes=0,entries=0,input=0,done=0;
+    for(size_t i=0;i<n;++i) {
+        if(i+8<n) __builtin_prefetch(src[i+8]);
+        if(i+4<n) __builtin_prefetch(lean_ctor_get(src[i+4],2));
+        if(i+2<n) __builtin_prefetch(lean_ctor_get(lean_ctor_get(src[i+2],2),0));
+        lean_object *p=lean_ctor_get(src[i],2);
+        lean_object *support=lean_ctor_get(p,0),*coefficients=lean_ctor_get(p,1);
+        size_t sb=lean_sarray_size(support),count=sb/4;
+        if(count && pb%4) goto invalid;
+        lean_object *columns=lean_alloc_sarray(1,count*4,count*4);
+        const uint8_t *ss=lean_sarray_cptr(support);
+        uint8_t *target=lean_sarray_cptr(columns);
+        for(size_t j=0;j<count;++j) {
+            uint64_t id=read_le(ss+j*4,4),value;
+            if(id>=pb/4) {lean_dec(columns);goto invalid;}
+            value=read_le(ps+(size_t)id*4,4);
+            if(!value) {lean_dec(columns);goto invalid;}
+            write_le(target+j*4,4,value-1);
+        }
+        lean_object *row=lean_alloc_ctor(0,2,0);
+        lean_ctor_set(row,0,columns);
+        lean_inc(coefficients);lean_ctor_set(row,1,coefficients);
+        lean_array_cptr(rows)[i]=row;
+        lean_object *sugar=lean_ctor_get(src[i],3);
+        lean_inc(sugar);lean_array_cptr(sugars)[i]=sugar;
+        done=i+1;
+        terms+=count;bytes+=sb;entries+=count;input+=count*4+lean_sarray_size(coefficients);
+    }
+    {
+        lean_object *batch=lean_alloc_ctor(0,6,0);
+        lean_ctor_set(batch,0,rows);lean_ctor_set(batch,1,sugars);
+        lean_ctor_set(batch,2,lean_usize_to_nat(terms));lean_ctor_set(batch,3,lean_usize_to_nat(bytes));
+        lean_ctor_set(batch,4,lean_usize_to_nat(entries));lean_ctor_set(batch,5,lean_usize_to_nat(input));
+        lean_object *result=lean_alloc_ctor(1,1,0);lean_ctor_set(result,0,batch);
+        return result;
+    }
+invalid:
+    lean_to_array(rows)->m_size=done;lean_to_array(sugars)->m_size=done;
+    lean_dec(rows);lean_dec(sugars);
+    return lean_box(0);
+}
+
 static uint64_t column_hash(uint64_t h) {
     h=(h^(h>>30))*UINT64_C(0xbf58476d1ce4e5b9);
     h=(h^(h>>27))*UINT64_C(0x94d049bb133111eb);

@@ -162,6 +162,7 @@ def run() -> None:
 #include RUNTIME_HEADER
 #define lean_hex_groebner_subtract_row hex_test_unused_subtract
 #define lean_hex_groebner_remap_columns hex_test_remap
+#define lean_hex_groebner_batch_rows hex_test_batch_rows
 #define lean_hex_groebner_remap_index hex_test_remap_index
 #define lean_hex_groebner_clear_support hex_test_clear_support
 #define lean_hex_groebner_queue_support hex_test_queue_support
@@ -188,6 +189,7 @@ def run() -> None:
 #undef lean_hex_groebner_lookup_trie
 #undef lean_hex_groebner_subtract_row
 #undef lean_hex_groebner_remap_columns
+#undef lean_hex_groebner_batch_rows
 #undef lean_hex_groebner_remap_index
 #undef lean_hex_groebner_clear_support
 #undef lean_hex_groebner_queue_support
@@ -317,6 +319,15 @@ LEAN_EXPORT lean_obj_res hex_test_zero_append_count(lean_obj_arg world) {
 }
 LEAN_EXPORT lean_obj_res hex_test_remap_count(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(remap_calls));
+}
+static uint64_t batch_rows_calls=0;
+__typeof__(hex_test_batch_rows) __wrap_lean_hex_groebner_batch_rows;
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_batch_rows(b_lean_obj_arg positions,
+ b_lean_obj_arg reducers) {
+ ++batch_rows_calls;return hex_test_batch_rows(positions,reducers);
+}
+LEAN_EXPORT lean_obj_res hex_test_batch_rows_count(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(batch_rows_calls));
 }
 LEAN_EXPORT lean_obj_res hex_test_remap_aliases(lean_obj_arg world) {
  (void)world;int ok=1;
@@ -1360,7 +1371,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                  "-DHEX_GROEBNER_GROUP_MIN_TARGETS=2"]
         if sanitize:
             flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer"]
-        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
+        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_groebner_batch_rows", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
                      "-Wl,--wrap=lean_hex_prepare_dense", "-Wl,--wrap=lean_hex_dense_transition",
                      "-Wl,--wrap=lean_hex_groebner_equal_bytes",
                      "-Wl,--wrap=lean_hex_groebner_equal_products",
@@ -1410,6 +1421,7 @@ import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_matrix_primitives"] opaque matrixPrimitives : IO (UInt64 × UInt64)
 @[extern "hex_test_primitive_admissions"] opaque primitiveAdmissions : IO ((UInt64 × UInt64) × (UInt64 × UInt64))
 @[extern "hex_test_remap_count"] opaque remapCount : IO UInt64
+@[extern "hex_test_batch_rows_count"] opaque remapRowsCount : IO UInt64
 @[extern "hex_test_continuation_count"] opaque continuationCount : IO UInt64
 @[extern "hex_test_continuation_successes"] opaque continuationSuccesses : IO UInt64
 @[extern "hex_test_continuation_arithmetic"] opaque continuationArithmetic : IO (UInt64 × UInt64 × UInt64)
@@ -2051,6 +2063,7 @@ def main : IO Unit := do
   let remapAfter ← remapCount
   if remapAfter ≤ remapBefore then throw (IO.userError "F4/cache checks did not exercise native column remapping")
   IO.println s!"native column remaps: total={remapAfter}, F4/cache={remapAfter-remapBefore}"
+  if (← remapRowsCount) == 0 then throw (IO.userError "F4 did not exercise native batch row remapping")
   let (scan,gather) ← counts
   let compared ← byteCount
   if scan == 0 || gather == 0 || compared == 0 then throw (IO.userError "test override was not called")
