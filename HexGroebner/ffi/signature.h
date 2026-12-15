@@ -13,7 +13,10 @@
 /* Ordered elimination of signature-based F4; implements
    Native.Signature.stepPortable and bandPortable. Rows to be reduced are taken
    in bands of up to SIG_BAND rows, scattered into one interleaved u64
-   accumulator (SIG_BAND words per column). Every pivot application adds (p-v)
+   accumulator (SIG_BAND words per column). Over an odd p < 2^16 bands have up
+   to SIG_NARROW rows, and those of more than SIG_BAND rows use UInt16 lanes
+   (sig_band16); both give bandPortable's results and counters for any band, so
+   the choice is only a matter of speed. Every pivot application adds (p-v)
    times the pivot's tail, subtracting big, the largest multiple of p below
    2^63, where the sum reaches it: entries stay below 2^63 and are reduced
    modulo p only when their column is read. Band rows are reduced by the
@@ -236,6 +239,182 @@ static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
             if(v) {oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=(uint32_t)v;}
         }
         for(unsigned b=nb;b<SIG_BAND;++b) x[b]=0;
+    }
+    *work+=last+1-from;
+}
+
+
+/* Bands over odd p < 2^16 (Native.Signature.bandRows p = 32): up to SIG_NARROW
+   rows in UInt16 lanes of canonical residues, a 64-byte column per cache line,
+   so one 512-bit operation updates every band row at a pivot entry. A pivot
+   application subtracts v[b] times the pivot's tail from lane b by
+   Montgomery's method with R = 2^16, as matrix_group.h's narrow lanes: with
+   pi = p^-1 mod R and m = v*R mod p, the product T = m*c of canonical m and c
+   is below p^2, u = (T*pi) mod R makes T - u*p divisible by R, and its
+   quotient hi(T) - hi(u*p), both halves below p, plus p when negative, is
+   v*c mod p. The UInt16 difference t - prod of canonical t and prod wraps
+   exactly when t < prod, and adding p then gives t - prod + p in (0,p). Every
+   cell therefore stays canonical; m itself is the Montgomery product of v and
+   R^2 mod p. Any odd p is invertible modulo R, so the arithmetic is exact for
+   composite odd p as well. */
+#define SIG_NARROW 32
+static inline uint32_t sig_mont(uint32_t a,uint32_t c,uint32_t p,uint32_t pi) {
+    uint32_t x=a*c,u=(uint16_t)((x&0xffffu)*pi);
+    uint32_t h=x>>16,b=(u*p)>>16;
+    return h>=b?h-b:h+p-b;
+}
+static void sig_sub16_scalar(uint16_t *restrict bd,const struct sig_pivot *pv,
+        const uint16_t *m,uint32_t p,uint32_t pi) {
+    unsigned lanes[SIG_NARROW],active=0;
+    for(unsigned r=0;r<SIG_NARROW;++r) if(m[r]) lanes[active++]=r;
+    const sig_u32 *c=pv->col,*v=pv->val;
+    for(uint32_t j=1;j<pv->n;++j) {
+        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;uint32_t cf=v[j];
+        for(unsigned k=0;k<active;++k) {
+            unsigned r=lanes[k];uint32_t prod=sig_mont(m[r],cf,p,pi);
+            t[r]=(uint16_t)(t[r]>=prod?t[r]-prod:t[r]+p-prod);
+        }
+    }
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+__attribute__((target("avx512f,avx512bw")))
+static void sig_sub16_avx512(uint16_t *restrict bd,const struct sig_pivot *pv,
+        const uint16_t *m,uint32_t p,uint32_t pi) {
+    const __m512i pv32=_mm512_set1_epi16((short)p),piv=_mm512_set1_epi16((short)pi);
+    const __m512i mv=_mm512_loadu_si512((const void *)m);
+    const sig_u32 *c=pv->col,*v=pv->val;
+    for(uint32_t j=1;j<pv->n;++j) {
+        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
+        __m512i cv=_mm512_set1_epi16((short)v[j]);
+        __m512i hv=_mm512_mulhi_epu16(mv,cv);
+        __m512i bv=_mm512_mulhi_epu16(_mm512_mullo_epi16(_mm512_mullo_epi16(mv,cv),piv),pv32);
+        __m512i prod=_mm512_sub_epi16(hv,bv);
+        prod=_mm512_mask_add_epi16(prod,_mm512_cmplt_epu16_mask(hv,bv),prod,pv32);
+        __m512i x=_mm512_load_si512((const void *)t);
+        __m512i y=_mm512_sub_epi16(x,prod);
+        y=_mm512_mask_add_epi16(y,_mm512_cmplt_epu16_mask(x,prod),y,pv32);
+        _mm512_store_si512((void *)t,y);
+    }
+}
+__attribute__((target("avx2")))
+/* The first 16*halves lanes; the others must have m[b] = 0. */
+static void sig_sub16_avx2(uint16_t *restrict bd,const struct sig_pivot *pv,
+        const uint16_t *m,uint32_t p,uint32_t pi,unsigned halves) {
+    const __m256i pv16=_mm256_set1_epi16((short)p),piv=_mm256_set1_epi16((short)pi);
+    __m256i mv[2];
+    for(unsigned h=0;h<2;++h) mv[h]=_mm256_loadu_si256((const __m256i_u *)(m+16*h));
+    const sig_u32 *c=pv->col,*v=pv->val;
+    for(uint32_t j=1;j<pv->n;++j) {
+        uint16_t *t=bd+(size_t)c[j]*SIG_NARROW;
+        __m256i cv=_mm256_set1_epi16((short)v[j]);
+        for(unsigned h=0;h<halves;++h) {
+            __m256i hv=_mm256_mulhi_epu16(mv[h],cv);
+            __m256i bv=_mm256_mulhi_epu16(_mm256_mullo_epi16(_mm256_mullo_epi16(mv[h],cv),piv),pv16);
+            /* hv < bv iff min(hv,bv) != bv */
+            __m256i prod=_mm256_sub_epi16(hv,bv);
+            prod=_mm256_add_epi16(prod,_mm256_andnot_si256(
+                _mm256_cmpeq_epi16(_mm256_min_epu16(hv,bv),bv),pv16));
+            __m256i x=_mm256_load_si256((const __m256i *)(t+16*h));
+            __m256i y=_mm256_sub_epi16(x,prod);
+            y=_mm256_add_epi16(y,_mm256_andnot_si256(
+                _mm256_cmpeq_epi16(_mm256_min_epu16(x,prod),prod),pv16));
+            _mm256_store_si256((__m256i *)(t+16*h),y);
+        }
+    }
+}
+/* The narrow kernel: 2 with AVX-512BW, 1 with AVX2, 0 for the scalar one;
+   HEX_GROEBNER_NO_AVX512 and HEX_GROEBNER_NO_AVX2 restrict it as for the
+   matrix kernels. */
+static int sig_narrow_simd(void) {
+#ifdef HEX_GROEBNER_NO_AVX2
+    return 0;
+#else
+#ifndef HEX_GROEBNER_NO_AVX512
+    if(__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw")) return 2;
+#endif
+    return __builtin_cpu_supports("avx2")?1:0;
+#endif
+}
+#else
+static int sig_narrow_simd(void) {return 0;}
+#define sig_sub16_avx512 sig_sub16_scalar
+#define sig_sub16_avx2(bd,pv,m,p,pi,halves) sig_sub16_scalar(bd,pv,m,p,pi)
+#endif
+
+/* sig_band on UInt16 lanes for odd p < 2^16 and nb <= SIG_NARROW: the same
+   reductions, outputs and counters as Native.Signature.bandPortable. pi is
+   p^-1 mod 2^16 and r2 = 2^32 mod p; simd selects the kernel
+   (sig_narrow_simd). The accumulator is zero again on return. */
+static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc,
+        const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
+        uint32_t *on,uint64_t *work,uint64_t *reductions,uint64_t *subs,int simd,uint32_t pi,uint32_t r2) {
+    const uint32_t p=(uint32_t)f->p;
+    uint64_t from=f->columns,last=0;
+    uint32_t rel[SIG_NARROW][SIG_NARROW],e[SIG_NARROW],inv[SIG_NARROW];
+    uint64_t lead[SIG_NARROW];
+    /* Multipliers of the current pivot column; rows nb.. stay zero. */
+    uint16_t m[SIG_NARROW] __attribute__((aligned(64)));
+    uint32_t rm[SIG_NARROW];
+    memset(rel,0,sizeof rel);memset(m,0,sizeof m);memset(rm,0,sizeof rm);
+    for(unsigned b=0;b<nb;++b) {
+        for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_NARROW+b]=(uint16_t)bv[b][i];
+        if(bc[b][0]<from) from=bc[b][0];
+        if(bc[b][bn[b]-1]>last) last=bc[b][bn[b]-1];
+        on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
+    }
+    for(uint64_t k=from;k<=last;++k) {
+        uint16_t *x=bd+(size_t)k*SIG_NARROW;
+        uint64_t w8[8];memcpy(w8,x,64);
+        if(!(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
+        uint32_t s=f->slot[k];
+        if(s) {
+            unsigned nz=0,one=0;
+            for(unsigned b=0;b<nb;++b) {
+                uint32_t v=x[b];x[b]=0;
+                m[b]=v?(uint16_t)sig_mont(v,r2,p,pi):0;
+                if(v) {++nz;one=b;}
+            }
+            const struct sig_pivot *pv=&f->piv[s-1];
+            if(nz==1) {
+                const sig_u32 *c=pv->col,*w=pv->val;uint32_t mm=m[one];
+                for(uint32_t j=1;j<pv->n;++j) {
+                    uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
+                    *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                }
+            }
+            /* Rows nb.. are zero; up to 16 rows fit one 256-bit half. */
+            else if(simd==2 && nb>16) sig_sub16_avx512(bd,pv,m,p,pi);
+            else if(simd) sig_sub16_avx2(bd,pv,m,p,pi,nb>16?2:1);
+            else sig_sub16_scalar(bd,pv,m,p,pi);
+            *work+=(uint64_t)pv->n*nz;*subs+=(uint64_t)pv->n*nz;*reductions+=nz;
+            if(pv->col[pv->n-1]>last) last=pv->col[pv->n-1];
+            continue;
+        }
+        /* The terms rel[b][a]*e[a] with both factors nonzero, for a in the
+           mask rm[b] of rows with rel[b][a] != 0 and em of the rows a < b
+           with e[a] != 0 at this column, each one unit of work. Residues
+           are below 2^16, so a product fits 32 bits. */
+        unsigned owner=SIG_NARROW;
+        uint32_t em=0;
+        for(unsigned b=0;b<nb;++b) {
+            uint32_t acc=x[b],q=rm[b]&em;
+            if(!acc && !q) continue;
+            x[b]=0;
+            for(;q;q&=q-1) {
+                unsigned a=(unsigned)__builtin_ctz(q);
+                uint32_t t=rel[b][a]*e[a]%p;
+                acc=acc>=t?acc-t:acc+p-t;++*work;
+            }
+            uint32_t v=acc;
+            if(v && owner<b) {
+                /* Zero only for a composite p, where the inverse is no inverse. */
+                rel[b][owner]=v*inv[owner]%p;v=0;++*reductions;
+                if(rel[b][owner]) rm[b]|=UINT32_C(1)<<owner;
+            }
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
+            e[b]=v;
+            if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
+        }
     }
     *work+=last+1-from;
 }
@@ -556,10 +735,21 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     const uint8_t *md=lean_sarray_cptr(modes);
     uint8_t *kinds=calloc(nr-start+1,1);
     uint64_t *bd=NULL,*dr=NULL;
-    uint32_t *oc[SIG_BAND],*ov[SIG_BAND];
+    uint16_t *bd16=NULL;
+    /* Native.Signature.bandRows p: SIG_NARROW rows over odd p < 2^16. */
+    const int narrow=p<65536 && (p&1);
+    const unsigned rows_max=narrow?SIG_NARROW:SIG_BAND;
+    uint32_t pi=0,r2=0;
+    if(narrow) {
+        uint32_t q=(uint32_t)p;
+        /* p is odd: Newton's iteration doubles the correct low bits of p^-1. */
+        for(unsigned k=0;k<4;++k) q=(uint32_t)(uint16_t)(q*(UINT32_C(0x10002)-(uint32_t)(uint16_t)(p*q)));
+        pi=q;r2=(uint32_t)((UINT64_C(1)<<32)%p);
+    }
+    uint32_t *oc[SIG_NARROW],*ov[SIG_NARROW];
     memset(oc,0,sizeof oc);memset(ov,0,sizeof ov);
     if(!kinds) lean_internal_panic_out_of_memory();
-    int avx=sig_has_avx512();
+    int avx=sig_has_avx512(),simd=narrow?sig_narrow_simd():0;
     /* New pivots in row order, as (row, pivot index) for the outputs. */
     uint64_t *made=malloc((nr-start+1)*8);
     if(!made) lean_internal_panic_out_of_memory();
@@ -585,12 +775,12 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         if(mode==2) {sig_drop(&x);work+=n+1;kinds[r-start]=3;++r;continue;}
         /* A band: this row and the next rows to be reduced, up to an empty
            row or a row that would set the pivot of its free leading column. */
-        struct sig_row bx[SIG_BAND];
-        const sig_u32 *bc[SIG_BAND],*bv[SIG_BAND];uint32_t bn[SIG_BAND];uint64_t br[SIG_BAND];
+        struct sig_row bx[SIG_NARROW];
+        const sig_u32 *bc[SIG_NARROW],*bv[SIG_NARROW];uint32_t bn[SIG_NARROW];uint64_t br[SIG_NARROW];
         unsigned nb=1;
         bx[0]=x;br[0]=r;work+=n+1;
         uint64_t l=r+1;
-        while(nb<SIG_BAND && l<nr) {
+        while(nb<rows_max && l<nr) {
             struct sig_row y;
             if(md[l]>2 || !sig_take(&f,rows,values,l,&y)) {rejected=1;break;}
             uint8_t m2=md[l];
@@ -600,17 +790,19 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         }
         if(rejected) {for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]); break;}
         for(unsigned b=0;b<nb;++b) {bc[b]=bx[b].col;bv[b]=bx[b].val;bn[b]=(uint32_t)bx[b].n;}
-        if(!bd) {
-            bd=sig_alloc_band(cols*SIG_BAND+8);
-            for(unsigned b=0;b<SIG_BAND;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
-                if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
-            if(!bd) lean_internal_panic_out_of_memory();
-        }
-        uint32_t on[SIG_BAND];
+        /* Bands of at most SIG_BAND rows use the u64 lanes for every p. */
+        int wide=nb<=SIG_BAND;
+        if(!oc[0]) for(unsigned b=0;b<rows_max;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
+            if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
+        if(nb>1 && wide && !bd && !(bd=sig_alloc_band(cols*SIG_BAND+8))) lean_internal_panic_out_of_memory();
+        if(!wide && !bd16 && !(bd16=(uint16_t *)sig_alloc_band(cols*SIG_NARROW/4+8)))
+            lean_internal_panic_out_of_memory();
+        uint32_t on[SIG_NARROW];
         if(nb==1) {
             if(!dr && !(dr=calloc(cols+1,8))) lean_internal_panic_out_of_memory();
             sig_single(&f,dr,bc[0],bv[0],bn[0],oc[0],ov[0],on,&work,&reductions,&subs);
-        } else sig_band(&f,bd,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,avx);
+        } else if(!wide) sig_band16(&f,bd16,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,simd,pi,r2);
+        else sig_band(&f,bd,bc,bv,bn,nb,oc,ov,on,&work,&reductions,&subs,avx);
         for(unsigned b=0;b<nb;++b) sig_drop(&bx[b]);
         for(unsigned b=0;b<nb;++b) {
             if(!on[b]) {kinds[br[b]-start]=0;continue;}
@@ -629,8 +821,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         if(subs>cap) {stop=r+1;next=l;break;}
         r=l;
     }
-    for(unsigned b=0;b<SIG_BAND;++b) {free(oc[b]);free(ov[b]);}
-    free(bd);free(dr);
+    for(unsigned b=0;b<SIG_NARROW;++b) {free(oc[b]);free(ov[b]);}
+    free(bd);free(bd16);free(dr);
     if(rejected) {free(kinds);free(made);sig_release(&f);return sig_reject();}
     /* Outputs in row order: band rows finish in row order, but skipped
        duplicates inside a band do not make pivots, so `made` is increasing. */

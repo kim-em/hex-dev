@@ -98,8 +98,10 @@ def pushValue (w : Nat) (bytes : ByteArray) (value : Nat) : ByteArray := Id.run 
   for b in [:w] do out := out.push (UInt8.ofNat (value / 256^b))
   return out
 
-/-- Rows reduced together in one band. -/
-abbrev bandRows : Nat := 8
+/-- Rows reduced together in one band: 32 over an odd `p < 2^16`, whose
+residues the native kernel keeps in 32 UInt16 lanes of one 64-byte column, and
+8 otherwise. -/
+abbrev bandRows (p : Nat) : Nat := if p < 65536 && p % 2 == 1 then 32 else 8
 
 /-- Reduce the band rows `band` together, each as if one after the other: by
 the pivots, and by the band rows before it. At a column with a pivot, every
@@ -188,7 +190,7 @@ pivots, those of earlier rows included, and becomes a monic pivot (kind
 `reduced`) or reduces to zero (kind `zero`). The result does not depend on how
 rows are grouped, since a remainder modulo pivots of distinct leading columns
 is unique; the counters do. A row to be reduced starts a band of at most
-`bandRows` rows reduced together by `bandPortable`: it and the next rows to be
+`bandRows p` rows reduced together by `bandPortable`: it and the next rows to be
 reduced, skipping duplicate rows whose leading column has a pivot, up to an
 empty row or a row whose leading column has no pivot and would be installed,
 so bands do not depend on how calls are bounded. Work is one unit per row plus
@@ -260,7 +262,7 @@ def stepCore (p : UInt64) (columns : Nat) (rows values : Array ByteArray)
     let mut band : Array Nat := #[r]
     let mut l := r + 1
     for _ in [:rows.size] do
-      if band.size ≥ bandRows || l ≥ rows.size then break
+      if band.size ≥ bandRows p || l ≥ rows.size then break
       let c2 := rows[l]!
       let v2 := values[l]!
       let m2 := modes[l]!
@@ -311,9 +313,11 @@ def stepPortable (p : UInt64) (columns : @& Nat) (rows values : @& Array ByteArr
   else {}
 
 /-- Native ordered elimination in `ffi/signature.h`, equal to `stepPortable`.
-All arguments are borrowed; the frame allocates a private `u64` accumulator of
-`8 * columns` bytes and its outputs, mutates no Lean object and retains no
-pointer. Residues accumulate lazily below `2^63` and are reduced on reading.
+All arguments are borrowed; the frame allocates a private band accumulator of
+`64 * columns` bytes and its outputs, mutates no Lean object and retains no
+pointer. Over an odd `p < 2^16` a column holds 32 canonical UInt16 residues,
+updated by Montgomery multiplication; otherwise it holds 8 `u64` residues that
+accumulate lazily below `2^63` and are reduced on reading.
 Its work is that of `stepPortable`: at most `budget` plus one band's work. -/
 @[extern "lean_hex_groebner_signature_step"]
 def step (p : UInt64) (columns : @& Nat) (rows values : @& Array ByteArray)

@@ -6,7 +6,8 @@
 #include "signature.h"
 #include <stdio.h>
 
-/* Compares sig_band, with and without AVX-512, and sig_single with row-by-row reduction of
+/* Compares sig_band, with and without AVX-512, sig_band16 with each of its
+   kernels, and sig_single with row-by-row reduction of
    the band rows by the pivots and by the remainders of earlier band rows, and
    the masked syzygy sets with a linear model without masks. */
 
@@ -41,7 +42,7 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
     struct sig_frame f;memset(&f,0,sizeof f);
     f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:p<=65536?2:4;
     f.slot=calloc(columns,4);
-    uint32_t *pc[64+SIG_BAND],*pv[64+SIG_BAND],pn[64+SIG_BAND];
+    uint32_t *pc[64+SIG_NARROW],*pv[64+SIG_NARROW],pn[64+SIG_NARROW];
     unsigned made=0;
     for(unsigned i=0;i<npivots;++i) {
         uint32_t lead=(uint32_t)below(columns);
@@ -56,7 +57,10 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
     /* Pivot tails may have entries at later pivots' leading columns; the
        remainder is unique either way, so the comparison holds for any pivots
        of distinct leading columns. */
-    uint32_t *bc[SIG_BAND],*bv[SIG_BAND],bn[SIG_BAND],*oc[2][SIG_BAND],*ov[2][SIG_BAND],on[2][SIG_BAND];
+    /* Results: 0 and 1 sig_band without and with AVX-512 (nb <= SIG_BAND),
+       2, 3 and 4 sig_band16 with its scalar, AVX2 and AVX-512BW kernels
+       (odd p < 2^16). Index `ref` is the first computed. */
+    uint32_t *bc[SIG_NARROW],*bv[SIG_NARROW],bn[SIG_NARROW],*oc[5][SIG_NARROW],*ov[5][SIG_NARROW],on[5][SIG_NARROW];
     for(unsigned b=0;b<nb;++b) {
         bc[b]=malloc(4*columns);bv[b]=malloc(4*columns);
         bn[b]=random_row(p,columns,(uint32_t)below(columns),density,bc[b],bv[b]);
@@ -70,24 +74,43 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
             require(!sig_canonical(&f,cs,4*bn[b],vs,f.w*bn[b],NULL,NULL),"unsorted row accepted");
         }
         free(cs);free(vs);free(c2);free(v2);
-        for(unsigned a=0;a<2;++a) {oc[a][b]=malloc(4*columns);ov[a][b]=malloc(4*columns);}
+        for(unsigned a=0;a<5;++a) {oc[a][b]=malloc(4*columns);ov[a][b]=malloc(4*columns);}
     }
-    uint64_t work[2]={0,0},reductions[2]={0,0},subs[2]={0,0};
-    int avx=sig_has_avx512();
-    for(int a=0;a<=avx;++a) {
-        uint64_t *bd=sig_alloc_band((size_t)columns*SIG_BAND+SIG_BAND);
-        require(bd!=NULL,"allocation");
-        sig_band(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[a],ov[a],on[a],
-                 &work[a],&reductions[a],&subs[a],a);
-        for(size_t i=0;i<(size_t)columns*SIG_BAND+SIG_BAND;++i) require(!bd[i],"accumulator not cleared");
-        free(bd);
+    uint64_t work[5]={0},reductions[5]={0},subs[5]={0};
+    int done[5]={0};
+    int avx=sig_has_avx512(),simd=sig_narrow_simd(),narrow=p<65536 && (p&1);
+    if(nb<=SIG_BAND)
+        for(int a=0;a<=avx;++a) {
+            uint64_t *bd=sig_alloc_band((size_t)columns*SIG_BAND+SIG_BAND);
+            require(bd!=NULL,"allocation");
+            sig_band(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[a],ov[a],on[a],
+                     &work[a],&reductions[a],&subs[a],a);
+            for(size_t i=0;i<(size_t)columns*SIG_BAND+SIG_BAND;++i) require(!bd[i],"accumulator not cleared");
+            free(bd);done[a]=1;
+        }
+    if(narrow) {
+        uint32_t q=(uint32_t)p;
+        for(unsigned k=0;k<4;++k) q=(uint32_t)(uint16_t)(q*(UINT32_C(0x10002)-(uint32_t)(uint16_t)(p*q)));
+        require((uint16_t)(q*p)==1,"Montgomery inverse");
+        uint32_t r2=(uint32_t)((UINT64_C(1)<<32)%p);
+        for(int k=0;k<=simd;++k) {
+            uint16_t *bd=(uint16_t *)sig_alloc_band((size_t)columns*SIG_NARROW/4+8);
+            require(bd!=NULL,"allocation");
+            sig_band16(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[2+k],ov[2+k],
+                       on[2+k],&work[2+k],&reductions[2+k],&subs[2+k],k,q,r2);
+            for(size_t i=0;i<(size_t)columns*SIG_NARROW+32;++i) require(!bd[i],"narrow accumulator not cleared");
+            free(bd);done[2+k]=1;
+        }
     }
-    if(avx) {
-        require(work[0]==work[1] && reductions[0]==reductions[1] && subs[0]==subs[1],"AVX-512 counters differ");
+    unsigned ref=0;
+    while(!done[ref]) ++ref;
+    for(unsigned a=ref+1;a<5;++a) {
+        if(!done[a]) continue;
+        require(work[a]==work[ref] && reductions[a]==reductions[ref] && subs[a]==subs[ref],"band counters differ");
         for(unsigned b=0;b<nb;++b) {
-            require(on[0][b]==on[1][b],"AVX-512 row lengths differ");
-            require(!memcmp(oc[0][b],oc[1][b],4*on[0][b]) && !memcmp(ov[0][b],ov[1][b],4*on[0][b]),
-                    "AVX-512 rows differ");
+            require(on[a][b]==on[ref][b],"band row lengths differ");
+            require(!memcmp(oc[a][b],oc[ref][b],4*on[a][b]) && !memcmp(ov[a][b],ov[ref][b],4*on[a][b]),
+                    "band rows differ");
         }
     }
     if(nb==1) {
@@ -96,27 +119,32 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
         uint32_t *c1=malloc(4*columns),*v1=malloc(4*columns);
         sig_single(&f,dr,bc[0],bv[0],bn[0],c1,v1,&n1,&w1,&r1,&s1);
         for(uint32_t k=0;k<=columns;++k) require(!dr[k],"single row not cleared");
-        require(w1==work[0] && r1==reductions[0] && s1==subs[0],"single row counters differ");
-        require(n1==on[0][0] && !memcmp(c1,oc[0][0],4*n1) && !memcmp(v1,ov[0][0],4*n1),
+        require(w1==work[ref] && r1==reductions[ref] && s1==subs[ref],"single row counters differ");
+        require(n1==on[ref][0] && !memcmp(c1,oc[ref][0],4*n1) && !memcmp(v1,ov[ref][0],4*n1),
                 "single row differs from band");
         free(dr);free(c1);free(v1);
     }
-    /* Row-by-row model: each remainder becomes a monic pivot for the rows after it. */
+    /* Row-by-row model: each remainder becomes a monic pivot for the rows after
+       it. Over a composite modulus a leading entry may not be a unit, where
+       the band's and the model's normalizations differ; the kernels are still
+       compared with each other above. */
+    int prime=1;
+    for(uint64_t q=2;q*q<=p;++q) if(p%q==0) prime=0;
     uint64_t *d=malloc(8*(size_t)columns);
-    for(unsigned b=0;b<nb;++b) {
+    for(unsigned b=0;b<nb && prime;++b) {
         memset(d,0,8*(size_t)columns);
         for(uint32_t i=0;i<bn[b];++i) d[bc[b][i]]=bv[b][i];
         reduce_dense(p,columns,d,f.slot,pc,pv,pn);
         uint32_t n=0;
         for(uint32_t k=0;k<columns;++k) if(d[k]) {
-            require(n<on[0][b] && oc[0][b][n]==k && ov[0][b][n]==d[k],"band row differs from model");
+            require(n<on[ref][b] && oc[ref][b][n]==k && ov[ref][b][n]==d[k],"band row differs from model");
             ++n;
         }
-        require(n==on[0][b],"band row length differs from model");
+        require(n==on[ref][b],"band row length differs from model");
         if(!n) continue;
-        uint64_t inv=sig_inverse(p,d[oc[0][b][0]]);
+        uint64_t inv=sig_inverse(p,d[oc[ref][b][0]]);
         uint32_t *c=malloc(4*n),*v=malloc(4*n);
-        for(uint32_t i=0;i<n;++i) {c[i]=oc[0][b][i];v[i]=(uint32_t)(ov[0][b][i]*inv%p);}
+        for(uint32_t i=0;i<n;++i) {c[i]=oc[ref][b][i];v[i]=(uint32_t)(ov[ref][b][i]*inv%p);}
         require(!f.slot[c[0]],"band row leads at a pivot column");
         require(sig_own(&f,c) && sig_own(&f,v),"allocation");
         pc[made]=c;pv[made]=v;pn[made]=n;++made;
@@ -125,7 +153,7 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
     free(d);
     for(unsigned b=0;b<nb;++b) {
         free(bc[b]);free(bv[b]);
-        for(unsigned a=0;a<2;++a) {free(oc[a][b]);free(ov[a][b]);}
+        for(unsigned a=0;a<5;++a) {free(oc[a][b]);free(ov[a][b]);}
     }
     sig_release(&f);
 }
@@ -200,14 +228,17 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
 }
 
 int main(void) {
-    const uint64_t primes[]={3,7,251,257,32003,65521,65537,2147483647};
-    for(unsigned i=0;i<sizeof primes/sizeof *primes;++i)
-        for(unsigned t=0;t<40;++t)
-            band_case(primes[i],8+(uint32_t)below(200),(unsigned)below(64),1+(unsigned)below(SIG_BAND),
+    const uint64_t primes[]={3,7,9,251,257,32003,65521,65535,65537,2147483647};
+    for(unsigned i=0;i<sizeof primes/sizeof *primes;++i) {
+        unsigned rows=primes[i]<65536 && (primes[i]&1)?SIG_NARROW:SIG_BAND;
+        for(unsigned t=0;t<80;++t)
+            band_case(primes[i],8+(uint32_t)below(200),(unsigned)below(64),1+(unsigned)below(t%2?SIG_BAND:rows),
                       5+(unsigned)below(80));
+    }
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));
-    printf("signature_selftest: ok (AVX-512 %s)\n",sig_has_avx512()?"checked":"unavailable");
+    printf("signature_selftest: ok (AVX-512 %s, narrow kernels %d)\n",sig_has_avx512()?"checked":"unavailable",
+           sig_narrow_simd()+1);
     return 0;
 }
