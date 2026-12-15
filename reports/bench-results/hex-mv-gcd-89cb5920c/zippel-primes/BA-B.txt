@@ -1,0 +1,47 @@
+Hex.MvGcdBench.ComparatorCases.runLeanSparse5d4    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=89cb592-dirty, 2026-12-15T00:14:47Z, host=dev-desktop
+  repeat 0  12.413 ms  (×2^5, total 397.206 ms)
+  repeat 1  12.444 ms  (×2^5, total 398.201 ms)
+  repeat 2  12.557 ms  (×2^5, total 401.829 ms)
+  median: 12.444 ms    min: 12.413 ms    max: 12.557 ms
+  hash: all repeats agree
+  observed hash: 0xf3af0d107878de6b
+  expected hash: matches
+  peak RSS: 76_664 kB..77_148 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runLeanSparse5d16    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=89cb592-dirty, 2026-12-15T00:14:51Z, host=dev-desktop
+  repeat 0  18.804 ms  (×2^4, total 300.858 ms)
+  repeat 1  18.981 ms  (×2^4, total 303.698 ms)
+  repeat 2  18.851 ms  (×2^4, total 301.613 ms)
+  median: 18.851 ms    min: 18.804 ms    max: 18.981 ms
+  hash: all repeats agree
+  observed hash: 0xf3af0d107878de6b
+  expected hash: matches
+  peak RSS: 76_324 kB..76_848 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runSparseStress5d16    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=89cb592-dirty, 2026-12-15T00:14:54Z, host=dev-desktop
+  repeat 0  19.103 ms
+  repeat 1  19.263 ms
+  repeat 2  19.177 ms
+  median: 19.177 ms    min: 19.103 ms    max: 19.263 ms
+  hash: all repeats agree
+  observed hash: 0xbd6798d21ee1b1e0
+  expected hash: matches
+  peak RSS: 76_556 kB..77_008 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runSparseFixed    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=89cb592-dirty, 2026-12-15T00:14:55Z, host=dev-desktop
+  repeat 0  14.887 ms
+  repeat 1  15.017 ms
+  repeat 2  15.086 ms
+  repeat 3  15.361 ms
+  repeat 4  14.917 ms
+  median: 15.017 ms    min: 14.887 ms    max: 15.361 ms
+  hash: all repeats agree
+  observed hash: 0xb45fffc66bacdc5f
+  expected hash: matches
+  peak RSS: 76_392 kB..76_920 kB (across 5 ok repeat(s))
+
+exported to reports/bench-results/hex-mv-gcd-89cb5920c/zippel-primes/BA-B.json
