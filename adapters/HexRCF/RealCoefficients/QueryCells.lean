@@ -62,8 +62,9 @@ theorem degrees (context : Ctx)
 
 include closed sound point_spec in
 /-- Checked identities, complete root counts and same-root atom queries
-determine signs throughout every real section and sector. -/
-theorem cells (context : Ctx)
+determine signs throughout every real section and sector, and each root lies
+strictly inside its isolating interval. -/
+theorem cells_bounded (context : Ctx)
     (query : RealFormula.Poly n → DensePoly E) (formula : QF n)
     (radical : RadicalCert E Ctx) (cert : IsolationReplay E Ctx)
     (rows : FieldRootSigns.Table E Ctx n cert.isolations.intervals.size)
@@ -73,7 +74,10 @@ theorem cells (context : Ctx)
         (Transport.polynomial read (query atom))).eval x = atom.eval (valuation x))
     (accepted : check lookup point context query formula radical cert rows = true) :
     ∃ roots : Fin cert.isolations.intervals.size → ℝ,
-      StrictMono roots ∧ ∀ cell x, Cell.Region roots cell x →
+      StrictMono roots ∧
+      (∀ i, HexRealRootsTheory.Dyadic.toReal cert.isolations.intervals[i].lower < roots i ∧
+        roots i < HexRealRootsTheory.Dyadic.toReal cert.isolations.intervals[i].upper) ∧
+      ∀ cell x, Cell.Region roots cell x →
         ∀ atom ∈ formula.polys, ∃ observed,
           Decision.cellSign (QueryReplay.cached lookup) point query cert
             (rows.value cert.total) cell atom = some observed ∧
@@ -98,7 +102,7 @@ theorem cells (context : Ctx)
       exact (radical.roots_transport read closed context _ radicalChecked x).mpr (roots x root)
   have queries := rows_checked lookup read closed sound point point_spec context radical.core
     cert.isolations.intervals.toVector query formula rows rowsChecked
-  have semantics := Decision.cellSign_spec (fun x : ℝ => x) (fun _ => Iff.rfl) rfl
+  have semantics := Decision.cellSign_bounded (fun x : ℝ => x) (fun _ => Iff.rfl) rfl
     (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
     (fun x : ℝ => (SignType.sign x : Int)) (fun _ => rfl)
     HexRealRootsTheory.Dyadic.toReal (fun _ => rfl) formula valuation
@@ -108,8 +112,8 @@ theorem cells (context : Ctx)
     coverage (rows.value cert.total)
     (fun i atom => Transport.query read id (rows.evidence cert.total i atom))
     (fun i atom member => queries i atom member cert.total)
-  obtain ⟨roots, ordered, semantics⟩ := semantics
-  refine ⟨roots, ordered, ?_⟩
+  obtain ⟨roots, ordered, bounded, semantics⟩ := semantics
+  refine ⟨roots, ordered, bounded, ?_⟩
   intro cell x region atom member
   obtain ⟨observed, observedEq, meaning⟩ := semantics cell x region atom member
   refine ⟨observed, ?_, meaning⟩
@@ -135,6 +139,28 @@ theorem cells (context : Ctx)
     rw [sign]
     change some (Sign.ofInt ((SignType.sign (read ((query atom).eval (point d))) : Int))) = _
     rw [evaluation]
+
+include closed sound point_spec in
+/-- Checked identities, complete root counts and same-root atom queries
+determine signs throughout every real section and sector. -/
+theorem cells (context : Ctx)
+    (query : RealFormula.Poly n → DensePoly E) (formula : QF n)
+    (radical : RadicalCert E Ctx) (cert : IsolationReplay E Ctx)
+    (rows : FieldRootSigns.Table E Ctx n cert.isolations.intervals.size)
+    (valuation : ℝ → Fin n → ℝ)
+    (atom_eval : ∀ atom x,
+      (interpret (fun x : ℝ => x) (fun _ => Iff.rfl)
+        (Transport.polynomial read (query atom))).eval x = atom.eval (valuation x))
+    (accepted : check lookup point context query formula radical cert rows = true) :
+    ∃ roots : Fin cert.isolations.intervals.size → ℝ,
+      StrictMono roots ∧ ∀ cell x, Cell.Region roots cell x →
+        ∀ atom ∈ formula.polys, ∃ observed,
+          Decision.cellSign (QueryReplay.cached lookup) point query cert
+            (rows.value cert.total) cell atom = some observed ∧
+          SignType.sign (((observed.toInt : Int) : ℝ)) = SignType.sign (atom.eval (valuation x)) := by
+  obtain ⟨roots, ordered, -, meanings⟩ := cells_bounded lookup read closed sound point point_spec
+    context query formula radical cert rows valuation atom_eval accepted
+  exact ⟨roots, ordered, meanings⟩
 
 include closed sound point_spec in
 /-- The strict universal fold covers the whole real line. -/

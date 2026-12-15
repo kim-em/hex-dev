@@ -558,6 +558,19 @@ checked root-preserving identities, and every atom sign at every root and
 sector sample is recorded and replayed from frozen evidence. The caller
 supplies no witness, convergence law or transcendence hypothesis.
 
+An atom whose specialized polynomial is `a * x + b` with rational `a ≠ 0` and
+`b`, such as `2 < x`, stays out of the carrier when the goal also has another
+atom. Its root `-b / a` is one of a sorted list of rational points, and its
+sign on each cell of those points follows from the root's position and the sign
+of `a`. The carrier of the remaining atoms is isolated as before, with each
+interval bisected until no rational point lies strictly inside it; the check
+also requires that every interval lies weakly on one side of every point. A
+real point lies in one cell of each decomposition, and the replay evaluates the
+formula on each pair of cells that meet, decided by comparing interval endpoints
+with the points. If bisection reaches a carrier root equal to a rational point,
+or any part of this certificate fails to build, the goal uses the carrier of
+all atoms.
+
 ```lean
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
 example : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by rcf

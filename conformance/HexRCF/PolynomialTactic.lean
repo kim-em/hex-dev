@@ -51,6 +51,18 @@ theorem mixed : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 3 :
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 21 / 10 := by rcf
 
+-- Atoms `a * x + b` with rational `a` and `b` are decided at their rational
+-- roots, outside the carrier of the other atoms (`LinearAtoms`). Here that
+-- carrier `x ^ 4 + π` has no real root, and `x - 1` and `x - 2` repeat.
+theorem linearNoRoot : ∀ x : ℝ, x ^ 4 + Real.pi > 0 ∨ x < 1 := by rcf
+theorem linearRepeated : ∀ x : ℝ, x ≤ 1 ∨ 2 < x ∨ x ^ 4 + Real.pi > 4 ∨ x < 1 := by rcf
+-- The carrier root `2` is a rational point, so bisection cannot separate them
+-- and the carrier of all atoms is used.
+theorem linearShared : ∃ x : ℝ, (x - 2) * (x ^ 2 - Real.pi) = 0 ∧ 3 / 2 < x ∧ x ≤ 2 := by rcf
+/-- error: rcf: real-coefficient statement is false -/
+#guard_msgs in
+example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 2 < x := by rcf
+
 /-- `π` under another name, with a provider that repeats a useless bound for
 the first two requests and improves only from the third, `2⁻¹⁶`. -/
 @[irreducible] noncomputable def late : ℝ := Real.pi
