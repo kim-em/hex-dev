@@ -300,7 +300,7 @@ coordinates. When these coordinates fail, the registered-constant handler (see
 *shared* registered subjects split, so every goal the maximal coordinates prove
 keeps that proof. A shared subject is an occurrence of a registered subject
 that is reachable, through `+`, `-`, `*`, negation and literal natural
-powers within the reifier's exponent budget, from two or more of those maximal
+powers within the uninterruptible-evaluation exponent guard (64), from two or more of those maximal
 subterms. Reachability stops at a whole registered subject and at every other
 operation, such as a root or an inverse; occurrences are compared
 syntactically, as coordinates are substituted. Every maximal subterm that
@@ -311,7 +311,7 @@ are polynomials in one coordinate and identities between them are exact. In
 `x ^ 2 = π + √2` the subject `π` is not shared and `π + √2` remains one
 coordinate; splitting it would only add a variable to the cell construction. A
 registered subject is matched whole and never split, so its own provider is
-used; in particular a registered power beyond the exponent budget, such as
+used; in particular a registered power beyond the exponent guard, such as
 `(Real.sin 1) ^ 65`, stays one coordinate. A maximal subterm that reaches no
 shared occurrence, such as a purely algebraic coefficient, is never split.
 Splitting loses the bounds of the whole subterms (`(late - 3) ^ 2 + 1` encloses
@@ -336,7 +336,16 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    each coordinate as a rational polynomial in it. Each coordinate is checked
    against its source value at the selected root.
    `rcf.algebraic.commonDegree` (default 64) bounds the product of the distinct
-   generator degrees before this search.
+   generator degrees before this search, and a decline names that option.
+   Coefficient interpretation keeps two *uninterruptible-evaluation guards*
+   (`Hex.RCF.RealCoefficients.EvalGuard`): a natural-power exponent or root
+   degree above 64, and a coefficient tree of more than 100000 nodes, decline
+   the coefficient, and the next method is tried, as for
+   `(2 : ℝ) ^ (1 / 1000000 : ℝ)`. They are not `Hex.Reflect` budget
+   dimensions: compiled `RealAlgebraicNumber` evaluation performs one `natPow`,
+   root or `mul` as a single pure step that neither heartbeats nor cancellation
+   can stop, so without them such a coefficient runs past `maxHeartbeats`.
+   Interruptible evaluation would remove them (issue #11407).
 3. **Specialize** each atom to a polynomial over the field, with a proved
    evaluation law (`RepresentationSpecialize.polynomial`).
 4. **Finite cell certificate.** Build a squarefree carrier over the field,

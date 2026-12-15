@@ -17,23 +17,18 @@ remaining amounts; a check happens before an operation whose cost can exceed
 the remaining amount, and exhaustion reports the dimension, limit, consumed
 amount, and requested increment.
 
-Every dimension bounds pure work inside Lean core (polynomial expansion, tree
-walks of reflected syntax, bignum arithmetic) that neither heartbeats nor
-cancellation can interrupt. Proof construction runs in `MetaM` loops that poll
-`Core.checkSystem`, and kernel checking is bounded by `maxHeartbeats` and the
-cancellation token, so neither has a budget dimension.
+Every dimension bounds pure polynomial expansion inside Lean core (`toPoly`,
+`toPolyC` and their bignum arithmetic), which neither heartbeats nor
+cancellation can interrupt. Everything else is bounded by `maxHeartbeats` and
+the cancellation token: the reifier's walk polls `Core.checkSystem` at every
+node it visits, proof construction runs in `MetaM` loops that poll it, and
+kernel checking receives both limits.
 -/
 
 namespace Hex.Reflect
 
 /-- The independently bounded dimensions of a reflection request. -/
 inductive BudgetDimension where
-  /-- Atoms allocated in the growing environment. -/
-  | atoms
-  /-- Reflected syntax nodes. -/
-  | reflectedNodes
-  /-- Literal exponent size. This dimension is a limit, not a running total. -/
-  | exponent
   /-- Converted monomials and polynomial terms. -/
   | terms
   /-- Coefficient size in bits. This dimension is a limit, not a running total. -/
@@ -42,16 +37,10 @@ inductive BudgetDimension where
 
 /-- Every budget dimension, in declaration order. -/
 def BudgetDimension.all : List BudgetDimension :=
-  [.atoms, .reflectedNodes, .exponent, .terms, .coefficientBits]
+  [.terms, .coefficientBits]
 
 /-- Per-dimension amounts, used both for limits and for consumed usage. -/
 structure Budget where
-  /-- Atoms in the growing environment. -/
-  atoms : Nat
-  /-- Reflected syntax nodes. -/
-  reflectedNodes : Nat
-  /-- Literal exponent size. -/
-  exponent : Nat
   /-- Converted monomials and polynomial terms. -/
   terms : Nat
   /-- Coefficient size in bits. -/
@@ -65,44 +54,30 @@ namespace Budget
 
 /-- The amount recorded for one dimension. -/
 def get (b : Budget) : BudgetDimension → Nat
-  | .atoms => b.atoms
-  | .reflectedNodes => b.reflectedNodes
-  | .exponent => b.exponent
   | .terms => b.terms
   | .coefficientBits => b.coefficientBits
 
 /-- Replace the amount recorded for one dimension. -/
 def set (b : Budget) : BudgetDimension → Nat → Budget
-  | .atoms, v => { b with atoms := v }
-  | .reflectedNodes, v => { b with reflectedNodes := v }
-  | .exponent, v => { b with exponent := v }
   | .terms, v => { b with terms := v }
   | .coefficientBits, v => { b with coefficientBits := v }
 
 /-- Nothing consumed. -/
 def zero : Budget :=
-  { atoms := 0, reflectedNodes := 0, exponent := 0, terms := 0,
-    coefficientBits := 0 }
+  { terms := 0, coefficientBits := 0 }
 
 /-- The default limits for an interactive request. -/
 @[expose] def default : Budget :=
-  { atoms := 4096, reflectedNodes := 100000, exponent := 64,
-    terms := 100000, coefficientBits := 4096 }
+  { terms := 100000, coefficientBits := 4096 }
 
 /-- Pointwise difference, saturating at zero. -/
 def sub (a b : Budget) : Budget :=
-  { atoms := a.atoms - b.atoms
-    reflectedNodes := a.reflectedNodes - b.reflectedNodes
-    exponent := a.exponent - b.exponent
-    terms := a.terms - b.terms
+  { terms := a.terms - b.terms
     coefficientBits := a.coefficientBits - b.coefficientBits }
 
 /-- Pointwise maximum. -/
 def max (a b : Budget) : Budget :=
-  { atoms := Nat.max a.atoms b.atoms
-    reflectedNodes := Nat.max a.reflectedNodes b.reflectedNodes
-    exponent := Nat.max a.exponent b.exponent
-    terms := Nat.max a.terms b.terms
+  { terms := Nat.max a.terms b.terms
     coefficientBits := Nat.max a.coefficientBits b.coefficientBits }
 
 @[simp] theorem get_set_same (b : Budget) (d : BudgetDimension) (v : Nat) :
@@ -150,8 +125,8 @@ def remaining (s : BudgetState) : Budget :=
 budget. Limit dimensions compare `amount` itself against the limit. -/
 def fits (s : BudgetState) (d : BudgetDimension) (amount : Nat) : Bool :=
   match d with
-  | .exponent | .coefficientBits => amount ≤ s.initial.get d
-  | _ => s.consumed.get d + amount ≤ s.initial.get d
+  | .coefficientBits => amount ≤ s.initial.get d
+  | .terms => s.consumed.get d + amount ≤ s.initial.get d
 
 /-- The exhaustion report for dimension `d` and increment `amount`. -/
 def exhausted (s : BudgetState) (d : BudgetDimension) (amount : Nat) :
@@ -169,9 +144,9 @@ def charge (s : BudgetState) (d : BudgetDimension) (amount : Nat) :
     Except BudgetExhausted BudgetState :=
   if s.fits d amount then
     match d with
-    | .exponent | .coefficientBits =>
+    | .coefficientBits =>
       .ok { s with consumed := s.consumed.set d (Nat.max (s.consumed.get d) amount) }
-    | _ => .ok { s with consumed := s.consumed.set d (s.consumed.get d + amount) }
+    | .terms => .ok { s with consumed := s.consumed.set d (s.consumed.get d + amount) }
   else
     .error (s.exhausted d amount)
 

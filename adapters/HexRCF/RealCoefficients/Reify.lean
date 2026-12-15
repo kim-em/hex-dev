@@ -241,7 +241,6 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
   let args := e.getAppArgs
   let op := e.getAppFn.constName?
   if e.isAppOfArity ``Real.sqrt 1 then
-    Hex.RealFormula.Reify.charge .exponent 2
     return ← scalar registered e.appArg!
   if e.isAppOfArity ``Real.rpow 2 then
     scalar registered args[0]!
@@ -284,7 +283,7 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
       reject e "coefficient exponent must be a natural literal or positive reciprocal root degree"
     let some exponent ← getNatValue? args[5]!
       | reject e "coefficient exponents must be natural literals"
-    Hex.RealFormula.Reify.charge .exponent exponent
+    EvalGuard.exponent exponent
     unless ← isReal args[4]! do reject e "coefficient base must have type Real"
     let a : Q(ℝ) := args[4]!
     let n : Q(ℕ) := args[5]!
@@ -442,8 +441,7 @@ private def normalize (registered : Array Expr) (source : Expr) : MetaM Expr := 
     return .continue) (skipInstances := true)
 
 /-- A closed ring operation the shared polynomial reifier interprets itself:
-`+`, `-`, `*`, negation and a literal natural power within the exponent
-budget. -/
+`+`, `-`, `*`, negation and a literal natural power within `exponent`. -/
 private def ringNode (exponent : Nat) (e : Expr) : MetaM Bool := do
   let e := e.consumeMData
   if e.isAppOfArity ``HAdd.hAdd 6 || e.isAppOfArity ``HSub.hSub 6 ||
@@ -577,7 +575,7 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
     return match e with
     | .mdata _ body => .visit body
     | _ => .continue)
-  let coefficients ← collect registered config.ring.budget.exponent split normalized
+  let coefficients ← collect registered EvalGuard.maxExponent split normalized
   let state ← get
   let outcome ← liftM <| withParameters coefficients 0 #[] fun parameters =>
     ((do
@@ -585,7 +583,6 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
         (fun m (e, p) => m.insert e p) ({} : ExprMap Expr)
       let abstracted := normalized.replace fun e => replacements[e]?
       let budget := { (← get).budget.remaining with
-        exponent := config.ring.budget.exponent
         coefficientBits := config.ring.budget.coefficientBits }
       let result ← Hex.RealFormula.Reify.reify abstracted parameters #[]
         { config with ring := { config.ring with budget } }
@@ -697,11 +694,12 @@ Coordinates are the maximal closed coefficient subterms. With `split`, maximal
 subterms that reach a shared registered subject through ring operations are
 split down to it (see `collect`).
 
-Additive budgets bound cumulative charged work: the shared reifier's reflected
-nodes are charged as it visits them. Proof construction is bounded by heartbeats
-and cancellation, not by a budget. Source scans cache by pointer, so their
-cost follows the size of the source as a DAG.
-Exponent and coefficient-bit limits retain the shared maximum-limit semantics.
+Additive budgets bound cumulative charged work: output terms are charged as
+they are produced. The shared reifier's walk and proof construction are bounded
+by heartbeats and cancellation, not by a budget. Source scans cache by pointer,
+so their cost follows the size of the source as a DAG. Coefficient-bit limits
+retain the shared maximum-limit semantics; exponents and root degrees of
+evaluated coefficients are bounded by `EvalGuard`.
 
 Unsupported syntax and
 budget limits return structured errors. A known zero original divisor exposed

@@ -59,6 +59,8 @@ def Error.toMessageData : Error → MessageData
   | .budget reason => reason.toMessageData
   | .formulaBudget limit requested =>
       m!"formula-node budget exceeded: {requested} nodes, limit {limit}"
+  | .exceeded name limit consumed requested =>
+      m!"{name} exceeded: limit {limit}, consumed {consumed}, requested {requested}"
   | .providerDeclined reason _ _ => reason.toMessageData
   | .providerFailure reason _ => reason.toMessageData
   | .providerConditions cs => m!"ring provider returned {cs.size} undischarged conditions"
@@ -109,7 +111,6 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
   let state ← get
   let allCoords := params ++ state.binders
   let budget := { state.budget.remaining with
-    exponent := state.budget.initial.exponent
     coefficientBits := state.budget.initial.coefficientBits }
   let ringConfig := { state.config.ring with budget }
   let (outcome, conditions) ← Reflect.run (do

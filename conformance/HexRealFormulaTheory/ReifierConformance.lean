@@ -117,9 +117,20 @@ private meta def expectBudget (source : Expr) (params : Array Expr) (cfg : Reify
   | .error d => throwError "unexpected decline: {d.reason.toMessageData}"
   | .ok _ => throwError "budget-exceeding input was accepted"
 
+/-- Whether `x` stops at `maxHeartbeats` (here 1000 units), rather than
+finishing or returning a structured decline. -/
+private meta def stopsAtHeartbeats (x : MetaM Unit) : MetaM Bool :=
+  tryCatchRuntimeEx
+    (do
+      withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
+        withCurrHeartbeats x
+      pure false)
+    fun ex => if ex.isMaxHeartbeat then pure true else throw ex
+
 -- Repeated squaring shares every square: 60 distinct products, an unshared
--- tree of `2 ^ 61 - 1` nodes. The arithmetic view is cached by pointer and the
--- shared reifier counts the nodes it visits, so this declines promptly.
+-- tree of `2 ^ 61 - 1` nodes. The arithmetic view is cached by pointer, and the
+-- ring reifier walks the unshared tree polling `Core.checkSystem`, so the
+-- request stops at `maxHeartbeats`.
 run_meta do
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
@@ -127,26 +138,32 @@ run_meta do
     for _ in [0:60] do
       s := q($s * $s)
     let e : Q(Prop) := q(0 < $s)
-    expectBudget e #[x] {} .reflectedNodes
+    unless ← stopsAtHeartbeats (discard <| Reify.reify e #[x]) do
+      throwError "the DAG source did not stop at maxHeartbeats"
     -- The same squares bound by a `let` chain stay shared once instantiated.
     let rec chain : Nat → Expr → MetaM Expr
       | 0, s => pure (mkApp4 (mkConst ``LT.lt [0]) q(ℝ) q(inferInstance : LT ℝ) q(0 : ℝ) s)
       | k + 1, s => do
         let s : Q(ℝ) := s
         withLetDecl `s q(ℝ) q($s * $s) fun v => do mkLetFVars #[v] (← chain k v)
-    expectBudget (← chain 60 q($x + 1)) #[x] {} .reflectedNodes
+    let chained ← chain 60 q($x + 1)
+    unless ← stopsAtHeartbeats (discard <| Reify.reify chained #[x]) do
+      throwError "the let-chain DAG did not stop at maxHeartbeats"
 
 run_meta do
   let _ ← Reify.reify! q(True) #[] #[]
   expectBudget q((12345 : ℝ) < 0) #[] { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
-    expectBudget q($x ^ 3 = 0) #[x] { ring := { budget := Hex.Reflect.Budget.default.set .exponent 2 } } .exponent
     expectBudget q(($x + 1) ^ 3 = 0) #[x] { ring := { budget := Hex.Reflect.Budget.default.set .terms 1 } } .terms
+  -- A literal power or scientific exponent is bounded by the coefficient size it produces.
   expectBudget q(((2 ^ 100 : ℚ) : ℝ) > 0) #[]
-    { ring := { budget := Hex.Reflect.Budget.default.set .exponent 10 } } .exponent
+    { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 64 } } .coefficientBits
   expectBudget q((1e100 : ℝ) > 0) #[]
-    { ring := { budget := Hex.Reflect.Budget.default.set .exponent 10 } } .exponent
+    { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 64 } } .coefficientBits
+  withLocalDeclD `x q(ℝ) fun x => do
+    let x : Q(ℝ) := x
+    expectBudget q($x ^ 5000 = 0) #[x] {} .coefficientBits
   let .error ⟨_, .formulaBudget 1 2⟩ ←
       Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 1 }
     | throwError "local definition expansion was not bounded during collection"

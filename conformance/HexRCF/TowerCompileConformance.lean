@@ -73,10 +73,10 @@ run_meta do
   before.restore
   let config : Hex.RealFormula.Reify.Config := {}
   let config := {config with ring := {config.ring with budget :=
-    {config.ring.budget with exponent := 2}}}
+    {config.ring.budget with coefficientBits := 0}}}
   let .error (.budget exhausted) ← RootQuote.runWith (action q((Real.sqrt 2 + 1)^3)) config
     | throwError "tower source quotation did not preserve budget refusal"
-  unless exhausted.dimension == .exponent do throwError "tower source exhausted another dimension"
+  unless exhausted.dimension == .coefficientBits do throwError "tower source exhausted another dimension"
   logInfo "wrong source identity rejected and aggregate budget refusal retained"
 
 run_meta do
@@ -158,16 +158,16 @@ run_meta do
 run_meta do
   let .ok source ← Reify.prepare q(∀ x : ℝ, x^2 + Real.sqrt 2 > 0)
     | throwError "transferred source-budget control failed to prepare"
-  unless source.usage.reflectedNodes > 0 do throwError "source-budget control recorded no work"
+  unless source.usage.terms > 0 do throwError "source-budget control recorded no work"
   let config : Hex.RealFormula.Reify.Config := {}
   let config := {config with ring := {config.ring with budget :=
-    {config.ring.budget with reflectedNodes := source.usage.reflectedNodes - 1}}}
+    {config.ring.budget with terms := source.usage.terms - 1}}}
   let .error (.budget exhausted) ← RootQuote.runWith (do
       let (coefficients,_) ← TowerCompile.prepareWith source (mkConst ``Data.original) leaf
       let some term := coefficients[0]? | throwError "source-budget control lost its coefficient"
       pure ⟨term.expression,term.proof,(← get).budget.consumed⟩) config source.usage
     | throwError "transferred source usage exceeded its new request's limit"
-  unless exhausted.dimension == .reflectedNodes do throwError "wrong transferred-budget refusal"
+  unless exhausted.dimension == .terms do throwError "wrong transferred-budget refusal"
   logInfo "transferred source usage is checked against every enclosing limit"
 
 run_meta do

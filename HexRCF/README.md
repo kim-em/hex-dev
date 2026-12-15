@@ -124,7 +124,7 @@ Authentication then proceeds in source order: a terminal failure or exhaustion
 stops before later coefficients are authenticated, including later negative bases.
 Before common-field search, `rcf.algebraic.commonDegree` bounds the product of
 the canonical degrees of distinct selected generators (default 64). This
-conservative admission uses the shared exponent budget diagnostic; different
+conservative admission declines under its own name; different
 aliases for the same selected generator are counted once. It does not bound
 every subsequent operation or prove certificate-search completeness.
 The admission also applies to a single generator. For algebraic-base roots,

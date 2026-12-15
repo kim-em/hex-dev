@@ -218,9 +218,12 @@ theorem mul {a b p q : ℝ} {d e : Nat} (ha : a * d = p) (hb : b * e = q) :
 theorem neg {a p : ℝ} {d : Nat} (ha : a * d = p) : (-a) * d = -p := by
   rw [← ha]; ring
 
-theorem pow {a p : ℝ} {d : Nat} (ha : a * d = p) (k : Nat) :
-    a ^ k * (d ^ k : Nat) = p ^ k := by
-  rw [← ha, Nat.cast_pow, mul_pow]
+/-- The power rule states the new denominator as the literal `n`, so no
+later elaboration step has to evaluate `d ^ k`: Lean's elaborator refuses to
+evaluate a literal power above `exponentiation.threshold`. -/
+theorem pow {a p : ℝ} {d : Nat} (ha : a * d = p) (k n : Nat) (hn : d ^ k = n) :
+    a ^ k * (n : Nat) = p ^ k := by
+  rw [← hn, ← ha, Nat.cast_pow, mul_pow]
 
 theorem div_pos {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
     (hb : b * e = k) (hk : 0 < k) :

@@ -172,7 +172,7 @@ theorem perfect_cube : ∀ x : ℝ,
 theorem shared_anchor : ∀ x : ℝ,
     x ^ 2 + Real.sqrt 2 - (4 : ℝ) ^ (1 / 4 : ℝ) = x ^ 2 := by rcf
 
-/-- error: rcf: budget exhausted in dimension literal exponent: limit 2, consumed 2, requested 4 (common-field degree; see rcf.algebraic.commonDegree) -/
+/-- error: rcf: common-field degree (rcf.algebraic.commonDegree) exceeded: limit 2, consumed 2, requested 4 -/
 #guard_msgs (whitespace := lax) in
 set_option rcf.algebraic.commonDegree 2 in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 + Real.sqrt 3 > 0 := by rcf
@@ -238,9 +238,9 @@ run_elab do
     throwError "negative real-power branch was admitted"
   let .error (.unsupported _ _) ← RationalRoot.parameters? q((2 : ℝ) ^ (2 / 3 : ℝ)) |
     throwError "nonreciprocal root exponent was admitted"
-  let .error (.budget _) ← RationalRoot.parameters? q((2 : ℝ) ^ (1 / 10000 : ℝ))
-      {ring := {budget := {Hex.Reflect.Budget.default with exponent := 8}}} |
-    throwError "shared root-degree budget was ignored"
+  let .error (.exceeded name ..) ← RationalRoot.parameters? q((2 : ℝ) ^ (1 / 10000 : ℝ)) |
+    throwError "the root-degree guard was ignored"
+  unless name == EvalGuard.exponentName do throwError "the root degree exceeded another limit"
   let .ok (some inverseParameters) ← RationalRoot.parameters? q(Real.sqrt ((2 : ℝ)⁻¹)) |
     throwError "inverse-base notation was not admitted"
   unless inverseParameters.base == 1 / 2 && inverseParameters.degree == 2 do
@@ -383,11 +383,12 @@ run_elab do
   let combined := q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 + Real.sqrt 3 > 0)
   let beforeCombined ← getMCtx
   let combinedNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
-  let .error (.budget exhausted) ← withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2)
-      (Coefficients.prepareField combined) |
+  let .error (.exceeded name limit consumed requested) ←
+      withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2)
+        (Coefficients.prepareField combined) |
     throwError "combined generator degree was not bounded"
-  unless exhausted.dimension == .exponent && exhausted.limit == 2 &&
-      exhausted.consumed == 2 && exhausted.requested == 4 do
+  unless name == AlgebraicRoot.commonDegreeName && limit == 2 &&
+      consumed == 2 && requested == 4 do
     throwError "combined generator degree report lost its exact admission bounds"
   unless (← getMCtx).mvarCounter == beforeCombined.mvarCounter &&
       (← (← getEnv).getLocalConstantInfos).map (·.name) == combinedNames do

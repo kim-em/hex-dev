@@ -417,22 +417,27 @@ h₁ : 0 < p ∧ p < 1 - t⁻¹
 #guard_msgs in
 example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0 := by rcf (purify := false)
 
--- Zulip: a literal exponent above the budget. The statement itself trips a core linter.
+-- Zulip: a literal exponent of 2025. No budget refuses it, so the methods that
+-- accept the degree run until `maxHeartbeats`. The statement itself trips a core
+-- linter.
 /--
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
 psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
-h : a ^ 2025 < 1
-  budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
-nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
-h : a ^ 2025 < 1
-  budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
-cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
-h : a ^ 2025 < 1
-  budget exhausted in dimension literal exponent: limit 64, consumed 0, requested 2025
+virtual_subst: failed: virtual_subst: degreeExceeded: `a` has degree 2025, above the quadratic bound 2; residual prefix `∀`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 2025, above the quadratic bound 2. The rcf fallback declined: the residual has degree 2025, above maxDegree = 1024.
+nra: failed: (deterministic) timeout at `nra`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+cad: failed: (deterministic) timeout at `cad`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 #guard_msgs in
+set_option maxHeartbeats 20000 in
 set_option linter.constructorNameAsVariable false in
 example (a : ℝ) (h : a ^ 2025 < 1) (g : a > 2) : (0 : ℝ) = 1 := by rcf (purify := false)
 

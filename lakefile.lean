@@ -1339,7 +1339,7 @@ lean_lib HexRCFRealCoefficients where
     `HexRCF.RealCoefficients.Specialize, `HexRCF.RealCoefficients.Coefficients,
     `HexRCF.RealCoefficients.RootAliases, `HexRCF.RealCoefficients.Conversion,
     `HexRCF.RealCoefficients.AlgebraicPreparation, `HexRCF.RealCoefficients.RealModel,
-    `HexRCF.RealCoefficients.Interpret,
+    `HexRCF.RealCoefficients.Interpret, `HexRCF.RealCoefficients.EvalGuard,
     `HexRCF.RealCoefficients.Formula, `HexRCF.RealCoefficients.Field,
     `HexRCF.RealCoefficients.SignData,
     `HexRCF.RealCoefficients.LiteralSign, `HexRCF.RealCoefficients.SignIndex,

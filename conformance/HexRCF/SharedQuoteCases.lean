@@ -93,11 +93,10 @@ run_meta do
       | throwError "shared callback charge failed"
     unless charged.usage.terms ≥ 13 && charged.usage.terms % 13 == 0 do
       throwError "nested callbacks did not retain their shared source charges"
-    let carried := {Hex.Reflect.Budget.zero with terms := 7,atoms := 11}
+    let carried := {Hex.Reflect.Budget.zero with terms := 7}
     let .ok continued ← RootQuote.run (mkConst ``callbackReader) marked {} carried
       | throwError "shared quotation rejected carried usage"
-    unless continued.usage.terms == charged.usage.terms+7 &&
-        continued.usage.atoms == charged.usage.atoms+11 do
+    unless continued.usage.terms == charged.usage.terms+7 do
       throwError "shared quotation reset a caller budget dimension"
     let declinedNames ← IO.mkRef (#[] : Array Name)
     let declining : RootQuote.DecoderM := fun expression => do

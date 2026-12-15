@@ -138,7 +138,9 @@ and preserves the first occurrence, so side-goal order is deterministic.
 
 {docstring Hex.Reflect.dischargeConditions}
 
-Budgets bound every dimension of a request independently. Exhaustion is a
+Budgets bound the pure polynomial expansion of a request, in output terms
+and coefficient bits; the reifier walk polls `Core.checkSystem` instead of
+counting nodes. Exhaustion is a
 decline that reports the dimension, limit, consumed amount, and requested
 increment.
 

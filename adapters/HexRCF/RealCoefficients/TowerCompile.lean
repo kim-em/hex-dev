@@ -164,7 +164,7 @@ private meta partial def compileCore (model : Expr) (leaf : Expr → ReifyM (Opt
         abort (.unsupported source "nonstandard real power instance")
       let some n ← getNatValue? k |
         abort (.unsupported source "coefficient power requires a natural literal")
-      charge .exponent n
+      EvalGuard.exponent n
       let a ← compileCore model leaf cache x
       let mapped ← mkAppM ``pow_value #[model,a.expression,toExpr n]
       let expression ← operand mapped

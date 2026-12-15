@@ -105,7 +105,7 @@ elab "#maximal_coefficient_sources" : command => liftTermElabM do
   check q(∀ x : ℝ, x^2 + (Real.pi + Real.sqrt 2) > 0)
     #[q(Real.pi + Real.sqrt 2)] #[] #[q(Real.pi)] true
   -- A registered subject is matched whole and keeps its own provider, so a
-  -- registered `π ^ 2`, like a registered power beyond the exponent budget,
+  -- registered `π ^ 2`, like a registered power beyond the exponent guard,
   -- stops reachability: `π` is then not shared.
   check q(∀ x : ℝ, x^2 - 2 * Real.pi * x + Real.pi ^ 2 ≥ 0)
     #[q(2 * Real.pi),q(Real.pi ^ 2)] #[] #[q(Real.pi),q(Real.pi ^ 2)] true

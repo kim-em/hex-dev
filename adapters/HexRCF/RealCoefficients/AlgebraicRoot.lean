@@ -43,13 +43,15 @@ structure Identity where
   /-- Degree of the field used to authenticate this source, before root production. -/
   fieldDegree : Nat
 
+/-- The name reported when a field degree exceeds `rcf.algebraic.commonDegree`. -/
+meta def commonDegreeName : String := "common-field degree (rcf.algebraic.commonDegree)"
+
 private meta def identifyBase (source : Expr)
     (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
     (degree degreeLimit : Nat) (cache : Option (IO.Ref (ExprMap Identity))) :
     ExceptT Hex.RealFormula.Reify.Error MetaM Identity := do
   if degree > degreeLimit then
-    throwThe Hex.RealFormula.Reify.Error (.budget
-      {dimension := .exponent, limit := degreeLimit, consumed := 0, requested := degree})
+    throwThe Hex.RealFormula.Reify.Error (.exceeded commonDegreeName degreeLimit 0 degree)
   if let some cache := cache then
     if let some authenticated := (← cache.get)[source]? then
       -- Entries retain ordinary proof auxiliaries. A failed recursive
@@ -59,9 +61,8 @@ private meta def identifyBase (source : Expr)
         throwThe Hex.RealFormula.Reify.Error (.internal "cached base proof is unavailable")
       let requested := degree * authenticated.fieldDegree
       if requested > degreeLimit then
-        throwThe Hex.RealFormula.Reify.Error (.budget
-          {dimension := .exponent, limit := degreeLimit,
-           consumed := authenticated.fieldDegree, requested})
+        throwThe Hex.RealFormula.Reify.Error
+          (.exceeded commonDegreeName degreeLimit authenticated.fieldDegree requested)
       return authenticated
   let x : Q(ℝ) ← pure source
   let target := q(∀ _ : ℝ, 0 ≤ $x)
@@ -75,9 +76,8 @@ private meta def identifyBase (source : Expr)
     | .error error => throwThe Hex.RealFormula.Reify.Error error
   let requested := degree * environment.polynomial.natDegree
   if requested > degreeLimit then
-    throwThe Hex.RealFormula.Reify.Error (.budget
-      {dimension := .exponent, limit := degreeLimit,
-       consumed := environment.polynomial.natDegree, requested := requested})
+    throwThe Hex.RealFormula.Reify.Error
+      (.exceeded commonDegreeName degreeLimit environment.polynomial.natDegree requested)
   let rootArgs := environment.rootExpr.getAppArgs
   let rep ← mkAppM ``Field.literalRep rootArgs
   let hrep ← mkAppM ``Field.literalRep_mk rootArgs
