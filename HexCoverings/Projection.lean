@@ -107,13 +107,14 @@ theorem pscsM_id (f g : DensePoly (Poly n)) :
     Poly.pscM_id f g _ _ j
   simp only [pscsM, DensePoly.Subresultant.pscsWith, pure_bind, List.idRun_mapM, h]
 
-/-- `DensePoly.pairPscsWith Poly.detSquare` in a monad, running `tick` as `pscsM`. -/
+/-- `DensePoly.pairPscsWith Poly.detSquare` in a monad, running `tick` as `pscsM` on
+each pair of distinct entries; the self pairs are in closed form and need no tick. -/
 def pairPscsM {m : Type → Type} [Monad m] (tick : m Unit) :
     List (DensePoly (Poly n)) → m (List (Poly n))
   | [] => pure []
   | r :: rest => do
-    let here ← (r :: rest).flatMapM (pscsM tick r)
-    return here ++ (← pairPscsM tick rest)
+    let here ← rest.flatMapM (pscsM tick r)
+    return DensePoly.selfPscs r ++ here ++ (← pairPscsM tick rest)
 
 theorem pairPscsM_id (T : List (DensePoly (Poly n))) :
     Id.run (pairPscsM (pure ()) T) = DensePoly.pairPscsWith Poly.detSquare T := by
