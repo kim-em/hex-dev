@@ -531,7 +531,13 @@ consecutive targets, one bit per target in each column's cell of one to eight
 UInt64 words (the fewest that hold every target of the frame). A known pivot
 whose head cell is nonzero applies to every target of the job with one XOR of
 that cell into each of its tail cells (AVX-512F, AVX2 or scalar), so each pivot
-is read once per job instead of once per target. The calling thread finishes
+is read once per job instead of once per target. With AVX-512F the job keeps
+each counter of its lane records in its own array and charges an applied pivot
+to every active lane with masked adds and maxima, in UInt32 lanes when the sum
+of the known pivot sizes and every sugar fit in 32 bits, otherwise in UInt64
+lanes. When the job's nonzero columns number at most `columns/64` blocks of 64,
+it transposes each block so that a target's remainder bits are contiguous, and
+the remainder pass visits only that target's set bits. The calling thread finishes
 every remainder on a bit vector over the frame's free columns, those without a
 known leading column: it applies the earlier target pivots, kept as bit vectors
 over the same columns, in column order, and gathers and installs the result.
