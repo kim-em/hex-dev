@@ -32,9 +32,7 @@ rev = "main"
 ```
 
 ```lean
-import HexCoveringsTheory.Tactic
-import HexCoveringsTheory.CoveringSound
-import HexCoveringsTheory.Model
+import HexCoveringsTheory
 
 -- A universal goal is proved by a covering of ℝ² that refutes its negation.
 example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
@@ -95,11 +93,6 @@ certificate. Every theorem `nra` proves depends only on `propext`,
 `Classical.choice` and `Quot.sound`. The search itself has no correctness
 or completeness theorem: it may answer `unknown` within its budget, and
 then `nra` fails and leaves the goal open.
-
-The umbrella `import HexCoveringsTheory` currently fails in a file that is
-not a module, because two of the Tau Ceti and Mathlib modules it brings in
-declare the same name; the imports above, or `public import
-HexCoveringsTheory` inside a `module`, work.
 
 # Contributing
 

@@ -30,7 +30,7 @@ rev = "main"
 ```
 
 ```lean
-import HexCADTheory.Tactic
+import HexCADTheory
 
 -- An alternating sentence, out of reach of `nra`: every nonnegative real has a square root.
 example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by cad
@@ -91,11 +91,6 @@ the `cad` tactic certifies under Collins' operator only. Full decompositions
 (`decompose` in `hex-cad`) have no certificate or theorem yet. Every theorem
 `cad` proves depends only on `propext`, `Classical.choice` and
 `Quot.sound`.
-
-The umbrella `import HexCADTheory` currently fails in a file that is not a
-module, because two of the Tau Ceti and Mathlib modules it brings in declare
-the same name; `import HexCADTheory.Tactic` as above, or `public import
-HexCADTheory` inside a `module`, work.
 
 # Contributing
 
