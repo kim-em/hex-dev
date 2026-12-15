@@ -283,7 +283,9 @@ bases over exactly two extension fields, GF(16) = `F_2[t]/(t^4+t+1)` and
 GF(256) = `F_2[t]/(t^8+t^4+t^3+t+1)`, which are the packed Hex fields
 `binary? 4 0b0011` and `binary? 8 0x1B`. `scripts/bench/groebner_extension_compare.py`
 runs adjacent AB/BA comparisons with the `hexgroebner_extension` driver and
-checks every timed result. On randomized-coefficient cyclic-5 (23 basis
+checks every timed result; `--cases wide` adds katsura-7 to -9, dense quadrics
+in up to nine variables, dense cubics in five and six, and noon-5 to -7, on
+which F4 and the certificate take very different shares of a checked run. On randomized-coefficient cyclic-5 (23 basis
 elements) a checked `basisWith` takes 5–7 ms on the shared development host,
 of which the unchecked F4 candidate is 1.3–1.5 ms, against about 1 ms for
 Singular's `std` with Zech tables and 7–55 ms with `minpoly`. Whole processes,

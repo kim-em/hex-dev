@@ -29,6 +29,7 @@ metadata are appended to the output as JSON Lines as soon as they complete.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import os
 from pathlib import Path
@@ -136,7 +137,43 @@ def dense(F, n, rng):
     return [[[m, rng.randrange(1, F.size)] for m in monomials] for _ in range(n)]
 
 
-FAMILIES = {"cyclic": cyclic, "katsura": katsura, "dense": dense}
+def cubic(F, n, rng):
+    """`n` dense cubics in `n` variables with random coefficients."""
+    monomials = [list(e) for e in itertools.product(range(4), repeat=n) if sum(e) <= 3]
+    return [[[m, rng.randrange(1, F.size)] for m in monomials] for _ in range(n)]
+
+
+def noon(F, n, rng):
+    """Noon-n: `x_i (sum_{j != i} x_j^2) - c x_i + 1` for each `i`, with every
+    term scaled by a random nonzero field element."""
+    gens = []
+    for i in range(n):
+        poly = []
+        for j in range(n):
+            if j != i:
+                powers = [0] * n
+                powers[i] += 1
+                powers[j] += 2
+                poly = add_term(F, poly, powers, rng.randrange(1, F.size))
+        powers = [0] * n
+        powers[i] = 1
+        poly = add_term(F, poly, powers, rng.randrange(1, F.size))
+        poly = add_term(F, poly, [0] * n, rng.randrange(1, F.size))
+        gens.append(poly)
+    return gens
+
+
+FAMILIES = {"cyclic": cyclic, "katsura": katsura, "dense": dense, "cubic": cubic, "noon": noon}
+
+# Named case sets for `--cases`. `wide` reaches inputs whose checked run is
+# dominated by different phases: cyclic-7 and noon-7, where F4 is a large
+# share, and dense quadrics and cubics and katsura-7 to -9, where the
+# certificate is.
+CASE_SETS = {
+    "small": "cyclic:4,cyclic:5,katsura:3,katsura:4,dense:4",
+    "wide": "cyclic:6,cyclic:7,katsura:6,katsura:7,katsura:8,katsura:9,dense:5,dense:6,dense:7,"
+            "dense:8,dense:9,cubic:5,cubic:6,noon:5,noon:6,noon:7",
+}
 
 
 def system(case, seed):
@@ -266,7 +303,8 @@ def main():
     parser.add_argument("--rounds", type=int, default=4, help="even: AB and BA alternate")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=600)
-    parser.add_argument("--cases", default="cyclic:4,cyclic:5,katsura:3,katsura:4,dense:4")
+    parser.add_argument("--cases", default="small",
+                        help="family:size,... or a name in CASE_SETS (small, wide)")
     parser.add_argument("--fields", default="gfq5^4,gfq7^3,gf2^4,gf2^8,gf2^16")
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="JSON Lines, one record per run")
@@ -286,7 +324,7 @@ def main():
           "loadavg": os.getloadavg(), "singular": version([args.singular, "--version"]),
           "msolve": version([args.msolve, "-V"]), "hex": str(args.hex),
           "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
-    for spec in args.cases.split(","):
+    for spec in CASE_SETS.get(args.cases, args.cases).split(","):
         family, size = spec.split(":")
         for field_name in args.fields.split(","):
             label = f"{family}-{size}/{field_name}"
