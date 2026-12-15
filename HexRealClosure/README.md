@@ -12,7 +12,7 @@ expressions can have the same value. `Expression.sign?` uses checked joint sign
 determination. `Expression.inverse?` computes a gcd/cofactor split and a scaled
 Bézout candidate, then checks its product at the selected root. A successful
 inverse has a proof of its real value in
-`adapters/HexRealClosureTheory/SelectedRoot.lean`.
+`HexRealClosureTheory/SelectedRoot.lean`.
 The companion also proves that the selected root lies in the computed cofactor
 for a nonzero value, that squarefreeness makes this cofactor coprime to the
 operand, and that the scaled Bézout candidate has product one. Once both sign queries
@@ -41,7 +41,7 @@ context changes and nested transport remain separate. The `Expression` API
 still exposes producer errors; `Element` below supplies a total rational-base
 path.
 
-Run `lake build HexRealClosure.Tests HexQuerySemantics` and
+Run `lake build HexRealClosure.Tests HexRealClosureTheory HexRealClosureTheoryTests` and
 `python3 HexRealClosure/verify.py` from the repository root. The test uses
 `(X²−2)(X−3)` with the root in `(1,2)`, plus a non-monic definition and a
 checked factor split. The Python oracle computes exact arithmetic in ℚ(√2)
@@ -50,7 +50,7 @@ the oracle.
 The companion proofs use the shared theorem
 `HexRealRootsTheory.Tarski.check_rootSum` and only Lean’s standard logical axioms.
 
-`adapters/HexRealClosureTheory/Canonical.lean` uses the existing integer
+`HexRealClosureTheory/Canonical.lean` uses the existing integer
 root-list completeness theorem to show that every checked rational selected
 root has a matching `RealAlgebraicNumber`, even when its defining polynomial
 is reducible. `Expression.canonicalValue` evaluates the stored polynomial
@@ -1431,7 +1431,7 @@ actual one-sided Bézout coefficient. `ofCoeff` explicitly includes a predecesso
 value. `equal` and `compare` use the selected value; structural equality compares
 stored forms. `inv?` rejects canonical zero.
 
-The companion `adapters/HexRealClosureTheory/Algebraic.lean` proves zero
+The companion `HexRealClosureTheory/Algebraic.lean` proves zero
 reflection, sign, comparison and arithmetic preservation for a zero-reflecting
 predecessor interpretation into an ordered real closed field that preserves
 the relevant ordinary operations. Injectivity is unnecessary. Producer success
@@ -1514,7 +1514,7 @@ proves clean packing at the next algebraic level from those preceding-operation
 closure theorems; `extend_closed` retains all five closure facts for further levels. They
 need no field laws on stored syntax and have no admitted dependencies.
 
-Run `lake build HexRealClosure.AlgebraicTests HexQuerySemantics` and
+Run `lake build HexRealClosure.AlgebraicTests HexRealClosureTheory HexRealClosureTheoryTests` and
 `python3 HexRealClosure/verify_algebraic.py`. Executable examples cover reducible
 monic and nonmonic definitions, noncanonical equal values, local splitting
 inversion and cancellation, square roots of infinitesimals, and two reducible
@@ -2396,11 +2396,11 @@ ordered real-closed references from provider histories, using the ordered
 real-closure existence theorem that the Tau Ceti pin proves. Enlargement keeps
 every context in staged-base-plus-suffix form, so they also cover infinitesimals
 added after selected roots. For one-variable samples `r±ε` and `±1/ε` over fixed
-real coefficients, `LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`)
+real coefficients, `LocalSign` (`HexRealClosureTheory/LocalSigns.lean`)
 gives the joint real witness. Its premises are signs of iterated derivatives at
 the selected real root `r` for `r±ε`, and leading coefficients and degrees for
 `±1/ε`. Run `lake build HexRealClosureTheory.LocalSignsTests` for its examples.
-`Sample.realizeReplay` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
+`Sample.realizeReplay` (`HexRealClosureTheory/ReplayRealization.lean`)
 realizes frozen tower replays. Its inputs are an actual native context, its
 provider history, finitely many checked descriptors and `Sample.Frozen`
 selected-sign replays, and packing records at every selected level
@@ -2414,7 +2414,7 @@ is a root of its descriptor with its Thom signs (`Suffix.Bound`), and at that
 generator each packing record's original polynomial equals its representative
 with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
 `Sample.realizeFrozen` are its projections. The interleaved exporter
-`Live.Collection.realizeReplay` (`adapters/HexRealClosureTheory/LiveReplay.lean`)
+`Live.Collection.realizeReplay` (`HexRealClosureTheory/LiveReplay.lean`)
 follows each owner's retained inclusion into a gathered collection's shared
 target. One reader there satisfies every owner law of the gather
 (`Shared.Realized`) and realizes every carried operand and every refreshed and
@@ -2427,8 +2427,8 @@ the same after any number of enlargements, adding the predecessor and
 parameter laws of `Enlargement.Realized`. Reconciled gathers use
 `Collection.realizeReconciledReplay` and
 `Enlargement.realizeReconciledReplay_model`
-(`adapters/HexRealClosureTheory/ReconciledReplay.lean`). The nested exporter/checker
-(`adapters/HexRealClosureTheory/SampleExport.lean`) records the obligations a
+(`HexRealClosureTheory/ReconciledReplay.lean`). The nested exporter/checker
+(`HexRealClosureTheory/SampleExport.lean`) records the obligations a
 run reached: `Sample.check?` checks sign and selected-sign claims natively.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
 accepted claim holds at one reader by construction; ordered, reconciled and
@@ -2445,7 +2445,7 @@ context or an owner; `Live.Collection.packed` reads a final-context record at
 a selected root's carried generator. Every level of an owner's own stored
 suffix is bound through its inclusion, each generator read as its level's
 root, with the owner-level packing records supplied in its `Live.Entry`
-(`adapters/HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
+(`HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
 `Algebraic.Packing` records into these claims goes through
 `Packing.ofAlgebraic`: `Sample.Native d` is the record retained at the native
 level adjoining `d`, `Native.claims` and `Origin.Packings.ofNative` route

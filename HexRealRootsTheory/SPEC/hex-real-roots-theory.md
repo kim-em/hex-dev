@@ -851,7 +851,7 @@ root set. `DyadicInterval.lt` already supplies endpoint ordering. Optimized
 integer content and dyadic Horner operations must correspond to the shared
 kernel. No generic field frontend is imported to prove these specializations.
 
-[hex-sturm-theory](../../SPEC/Libraries/hex-sturm-theory.md) consumes these
+[hex-sturm-theory](../../HexSturmTheory/SPEC/hex-sturm-theory.md) consumes these
 shared results for field guards, generic endpoint sign operations, coefficient-proof
 composition, positive rational denominator clearing and `rootCount_eq`.
 The pinned Tau Ceti also supplies ordered real-closure existence, consumed

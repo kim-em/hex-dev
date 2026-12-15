@@ -103,8 +103,8 @@ examples. Complete end-to-end constant → infinitesimal → algebraic extension
 remains open across these rows.
 
 The finite ordinary-real consumer boundary is concrete:
-[`Transport.Finite.DescriptorData`](../adapters/HexRealClosureTheory/TransportDescriptor.lean)
-and [`Transport.Finite.ReplayData`](../adapters/HexRealClosureTheory/TransportReplay.lean)
+[`Transport.Finite.DescriptorData`](../HexRealClosureTheory/TransportDescriptor.lean)
+and [`Transport.Finite.ReplayData`](../HexRealClosureTheory/TransportReplay.lean)
 carry reached derivative, arithmetic, moment and reduction relations.
 `Transport.Finite.selected` needs both descriptor data and the selected-sign
 replay data for the descriptor queries extended by the new queries.
@@ -124,11 +124,11 @@ distinct from these proved conditional laws and finite executable controls.
 The relative route automatically covers original-owner descriptor inventories.
 `Live.Collection.realize` and `Enlargement.realize`/`realize_model` provide their
 agreement, and
-[`Transport.Inventory.descriptor_data`](../adapters/HexRealClosureTheory/TransportInventory.lean)
+[`Transport.Inventory.descriptor_data`](../HexRealClosureTheory/TransportInventory.lean)
 produces closed `Transport.DescriptorData`. Refreshed target-side descriptors
 additionally require `Collection.inventory` as `extra`, or as `fresh` after an
 enlargement. The owner's
-[`collection_replay`, `enlargement_replay` and `target_replay`](../adapters/HexRealClosureTheory/SharedRealizationTests.lean)
+[`collection_replay`, `enlargement_replay` and `target_replay`](../HexRealClosureTheory/SharedRealizationTests.lean)
 exercise these closed-data cases; `target_replay` explicitly passes that extra
 inventory, and `enlargement_replay` covers original-owner descriptors.
 
@@ -137,12 +137,12 @@ Selected-sign replay machinery is also delivered: `Inventory.replay_data` and
 for `Inventory.replay raw.head raw.lower raw.upper (raw.queries ++ qs) signs.evidence`.
 That inventory must be requested through `extra`/`fresh`, or assembled by the
 exporter; a frame does not store selected-sign records.
-[`TransportFiniteTests.identity_point`](../adapters/HexRealClosureTheory/TransportFiniteTests.lean)
+[`TransportFiniteTests.identity_point`](../HexRealClosureTheory/TransportFiniteTests.lean)
 uses the identity reader on ℝ, derives both closed-data forms, and applies the
 finite conversions. Do not duplicate these delivered transport constructions.
 
 `Sample.realizeReplay` in
-[ReplayRealization](../adapters/HexRealClosureTheory/ReplayRealization.lean)
+[ReplayRealization](../HexRealClosureTheory/ReplayRealization.lean)
 supplies the direct theorem over an actual native context. Its inputs are
 provider history, finitely many checked descriptors and selected-sign replays,
 and packing records at every selected level of the stored suffix, with no
@@ -152,11 +152,11 @@ and their zero reflection and returns one ordinary reader with these properties:
 - it realizes every submitted root condition and recorded sign;
 - it reads every stored parameter as positive;
 - it binds each selected level's generator to a root of that level's
-  descriptor with its Thom signs ([LevelRealization](../adapters/HexRealClosureTheory/LevelRealization.lean));
+  descriptor with its Thom signs ([LevelRealization](../HexRealClosureTheory/LevelRealization.lean));
 - at that generator, each packing record's original polynomial equals its
   representative with the recorded sign.
 `Sample.realizeTower` and `Sample.realizeFrozen` are its projections.
-[`Live.Collection.realizeReplay`](../adapters/HexRealClosureTheory/LiveReplay.lean)
+[`Live.Collection.realizeReplay`](../HexRealClosureTheory/LiveReplay.lean)
 is the interleaved exporter for an actual gathered collection, and
 `Live.Enlargement.realizeReplay`/`realizeReplay_model` after any number of
 enlargements. Each follows every owner's retained inclusion into the shared
@@ -168,7 +168,7 @@ selected root's carried generator as a root of its refreshed descriptor. It
 also realizes each owner's selected-sign replays through that owner's
 inclusion, and the target's own replays and packing records. The nested
 exporter/checker in
-[SampleExport](../adapters/HexRealClosureTheory/SampleExport.lean) supplies the
+[SampleExport](../HexRealClosureTheory/SampleExport.lean) supplies the
 record of reached obligations. `Sample.check?` checks sign and selected-sign
 claims natively and returns the guards and replays it reached.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
@@ -184,7 +184,7 @@ representative proved to be the native reduction (`Native.reduced`). The
 levels of each owner's own stored suffix and their packing records are bound
 through its inclusion (`Origin.Bound`, `Origin.Packed`), with each level's
 generator read as its root
-([OwnerLevels](../adapters/HexRealClosureTheory/OwnerLevels.lean)).
+([OwnerLevels](../HexRealClosureTheory/OwnerLevels.lean)).
 Reached packing records are exported as `Sample.Claim.packing` claims, in the
 final context or at an owner's descriptor through its inclusion, and
 `Live.Collection.packed` reads a final-context record at a selected root's

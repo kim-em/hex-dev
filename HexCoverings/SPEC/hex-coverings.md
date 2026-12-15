@@ -21,7 +21,7 @@ This document also specifies `hex-coverings-theory`.
 export, literal certificates and their Boolean checkers. It consumes
 [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md), `HexMvPoly`, `HexMvGcd`,
 `HexMvFactor`, `HexResultant`, `HexRealRoots`, `HexRealAlgebraic`,
-`HexNumberField` and [HexSturm](../../SPEC/Libraries/hex-sturm.md). Projection uses
+`HexNumberField` and [HexSturm](../../HexSturm/SPEC/hex-sturm.md). Projection uses
 `toUnivariate` and subresultants over multivariate coefficients. Lifting can
 use `RealAlgebraicPoly.roots`. Factorization and canonical algebraic
 arithmetic run in the producer, never during replay.
@@ -235,7 +235,7 @@ sign-invariant, so its projection is neither stored nor checked. Factoring
 or removing content is allowed as storage only with checked product identities
 that give the sign of every original member. Root isolation of a specialized
 polynomial over `ℚ(θ)` replays Sturm sequences over the sample, using the
-selected-root coefficient representation of [hex-sturm](../../SPEC/Libraries/hex-sturm.md), with
+selected-root coefficient representation of [hex-sturm](../../HexSturm/SPEC/hex-sturm.md), with
 specialized degree, squarefree part and multiplicity witnesses and complete
 root counts. Interval arithmetic may certify a strict sign only after checked
 containment excludes zero. It never certifies zero.

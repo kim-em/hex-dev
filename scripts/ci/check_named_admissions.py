@@ -351,6 +351,8 @@ def check() -> None:
              "HexRCF.AlgebraicCellsStress"] + [
         ".".join(path.relative_to(ROOT / "adapters").with_suffix("").parts)
         for path in sorted((ROOT / "adapters").rglob("*.lean"))] + [
+        ".".join(path.relative_to(ROOT).with_suffix("").parts)
+        for path in sorted((ROOT / "HexRealClosureTheory").rglob("*.lean"))] + [
         ".".join(path.relative_to(ROOT / "conformance").with_suffix("").parts)
         for library in ("HexRCF/NestedTransport", "HexRCF/FiniteMatrix", "HexRCF/CellReplay", "HexSignDetTheory", "HexRealClosureTheory", "KernelReplay")
         for path in sorted((ROOT / "conformance" / library).rglob("*.lean"))] + [

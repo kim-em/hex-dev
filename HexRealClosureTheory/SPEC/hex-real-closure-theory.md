@@ -7,8 +7,8 @@ finite-sign realization for [hex-real-closure](../../HexRealClosure/SPEC/hex-rea
 
 This companion interprets the implemented tower arithmetic within the
 [real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
-Its semantic modules under `adapters/HexRealClosureTheory` are built in the
-development monorepo. The [implementation overview](../../HexRealClosure/README.md)
+Its semantic modules live in `HexRealClosureTheory/` and are imported by the
+umbrella. The [implementation overview](../../HexRealClosure/README.md)
 distinguishes proved operations from remaining integration obligations.
 New declaration names and formulas below are required mathematical/API
 contracts; they do not assert that all totality, native-union correspondence
@@ -72,9 +72,9 @@ The audit baseline is Mathlib revision
 | Owner | Input and availability |
 | --- | --- |
 | Mathlib `FieldTheory/IsRealClosed/Basic.lean` | Existing class and `IsRealClosed.of_linearOrderedField`: nonnegative elements are squares and odd-degree polynomials have roots. This pin does not supply ordered real-closure existence or an `IsRealClosed ℝ` instance. |
-| Tau Ceti through [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#shared-foundation-and-proof-ownership) and [hex-sturm-theory](../../SPEC/Libraries/hex-sturm-theory.md) | Proved polynomial IVT/Rolle, signed-remainder/Cauchy-index identity, and the shared Hex root-sum/query-replay bridge. Include common gcds, zero query, positive scaling, root-free finite endpoints and infinities. |
-| Tau Ceti through [hex-sign-det-theory](../../SPEC/Libraries/hex-sign-det-theory.md) | Required Thom injectivity/order and finite actual-count moment/count-recovery foundations. The sign-det companion applies count recovery at each node of the support-preserving recursion and owns complete-table, descriptor, comparison and re-encoding correspondence. |
-| [hex-ordered-fn-theory](../../SPEC/Libraries/hex-ordered-fn-theory.md) | Proved real evaluation under relative transcendence, sign soundness/progress conditional on caller-supplied approximation laws, rational-function/Hahn embedding and lowest-coefficient sign correspondence. |
+| Tau Ceti through [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#shared-foundation-and-proof-ownership) and [hex-sturm-theory](../../HexSturmTheory/SPEC/hex-sturm-theory.md) | Proved polynomial IVT/Rolle, signed-remainder/Cauchy-index identity, and the shared Hex root-sum/query-replay bridge. Include common gcds, zero query, positive scaling, root-free finite endpoints and infinities. |
+| Tau Ceti through [hex-sign-det-theory](../../HexSignDetTheory/SPEC/hex-sign-det-theory.md) | Required Thom injectivity/order and finite actual-count moment/count-recovery foundations. The sign-det companion applies count recovery at each node of the support-preserving recursion and owns complete-table, descriptor, comparison and re-encoding correspondence. |
+| [hex-ordered-fn-theory](../../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md) | Proved real evaluation under relative transcendence, sign soundness/progress conditional on caller-supplied approximation laws, rational-function/Hahn embedding and lowest-coefficient sign correspondence. |
 | hex-real-roots-theory | Implemented `Real.instIsRealClosed`, proved from existing real square roots and polynomial order/IVT lemmas. Use this shared instance for real transcendental bases. |
 | [hex-real-algebraic-theory](../../HexRealAlgebraicTheory/SPEC/hex-real-algebraic-theory.md) | Existing `RealAlgebraicNumber` ordered field and real-closed instance, comparison, root and Repr correspondence; use it for the rational base. |
 | Tau Ceti, consumed here | Implemented `TauCeti.RealClosure.exists_realClosure`, consumed by `Ambient.exists_ambient` and `Ambient.ofField`; supplies unconditional ordered algebraic infinitesimal ambient models. |
@@ -647,7 +647,7 @@ of a Hahn field. For `±1/ε`, use leading-coefficient signs and degree parity,
 a common real tail bound and finite boundary inequalities. Ordinary midpoint,
 ray and whole-line samples have direct membership proofs.
 
-`LocalSign` (`adapters/HexRealClosureTheory/LocalSigns.lean`) implements this
+`LocalSign` (`HexRealClosureTheory/LocalSigns.lean`) implements this
 rule for finite families of real polynomials. `right q r` is the sign of the
 lowest nonzero Taylor coefficient of `q` at `r`. `left`, `atTop` and `atBot`
 give the `r-ε` and `±1/ε` signs with their parity factors. The theorems
@@ -924,7 +924,7 @@ remaining suffix embedding, is a root of the level's descriptor at its
 coefficients read through the actual embedding, and every packing record at
 the level holds there (`Origin.Bound`, `Origin.Packed`). The proof,
 `OwnerReader.levels_packed` over `Model.levels_packed`
-(`adapters/HexRealClosureTheory/OwnerLevels.lean`), holds at any
+(`HexRealClosureTheory/OwnerLevels.lean`), holds at any
 interpretation of the reader's canonical owner model: each level generator's
 model value is the descriptor's root at the source model, and
 `Model.read_mapped_root` transfers its defining equation, endpoint
@@ -933,7 +933,7 @@ stay source polynomials, mapped coefficientwise into the owner (`mapPoly`) and
 evaluated at the generator there; the exporter agrees with native signs on
 those evaluations (`Suffix.levels`).
 
-The nested exporter/checker (`adapters/HexRealClosureTheory/SampleExport.lean`)
+The nested exporter/checker (`HexRealClosureTheory/SampleExport.lean`)
 supplies the record of reached obligations. A `Sample.Claim` is the sign of
 a value, the sign of an arithmetic expression, the signs of further queries at
 a checked descriptor's selected root, or a packing record at a checked

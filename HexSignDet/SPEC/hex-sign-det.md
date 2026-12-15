@@ -28,7 +28,7 @@ live here.
 `HexPolyTheory`, `HexMatrixTheory` and
 `HexRankTheory`, with Tau Ceti foundations imported only in companions. These dependencies are acyclic.
 
-[hex-sturm](../../SPEC/Libraries/hex-sturm.md) owns ordered-field Tarski queries, domain guards and
+[hex-sturm](../../HexSturm/SPEC/hex-sturm.md) owns ordered-field Tarski queries, domain guards and
 exact coefficient arithmetic over the one shared kernel in hex-real-roots.
 It has consumers needing no sign matrix, and must not import this library.
 Existing polynomial, rational-function and real-algebraic libraries

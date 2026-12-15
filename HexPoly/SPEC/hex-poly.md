@@ -166,7 +166,7 @@ on degree 256–1024 `Rat` and `Int` inputs, gcd, xgcd, divMod and compose took
 
 ## Ordered-domain pseudo-division
 
-The [ordered-field Sturm contract](../../SPEC/Libraries/hex-sturm.md) uses
+The [ordered-field Sturm contract](../../HexSturm/SPEC/hex-sturm.md) uses
 ordinary `DensePoly D` over a nontrivial ordered commutative domain with
 executable equality. Preserve the existing total polynomial operations and
 field algorithms. For representation coefficients follow the family
