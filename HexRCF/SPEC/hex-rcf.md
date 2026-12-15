@@ -93,7 +93,9 @@ and the `rcf_ring` identity tactic.
 
 The reifier caches its walks by expression pointer, so a term that shares
 subterms, as repeated squaring does, costs its DAG size rather than its tree
-size. It refuses, with an `rcf:` error, a polynomial of degree above 1024, a
+size. It refuses, with an `rcf:` error, a polynomial of degree above 1024 (an
+uninterruptible-evaluation guard: the certificate is built by one native call,
+`build?`, that heartbeats cannot stop; issue #11410), a
 reflected value whose unreduced kernel numerators or denominators exceed 16384
 bits, a parsed coefficient above 4096 bits, a closed coefficient or a
 `rcf_ring` comparison whose tree has more than 100000 nodes (`norm_num` and

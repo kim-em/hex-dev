@@ -77,8 +77,10 @@ structure Config where
   maxReplay : Nat := 243
   /-- Nodes the refutation producer may build. -/
   maxSearch : Nat := 100000
-  /-- Largest exponent of a residual handed to `rcf`; the translation to RCF's
-  dense polynomials allocates one coefficient per power. -/
+  /-- Largest exponent of a residual handed to `rcf`. This is the same
+  uninterruptible-evaluation guard as `rcf`'s polynomial degree limit: the
+  certificate is built by one native call, `Hex.RCF.build?`, that neither
+  heartbeats nor cancellation can stop (issue #11410). -/
   maxDegree : Nat := 1024
   /-- Eliminate a prefix block of like quantifiers in ranked order, falling
   back to the reified order when that does not finish. -/
@@ -271,7 +273,8 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
         | return decline m!"it needs exactly one remaining quantifier"
       unless RCF.maxExponent ψ ≤ cfg.maxDegree do
         return decline
-          m!"the residual has degree {RCF.maxExponent ψ}, above maxDegree = {cfg.maxDegree}"
+          m!"the residual has degree {RCF.maxExponent ψ}, above the polynomial degree \
+            (uninterruptible-evaluation guard) maxDegree = {cfg.maxDegree}"
       let some u := RealFormula.Kernel.Body.decode 1 ψ
         | return decline m!"the residual matrix is malformed"
       let s := RCF.sentence q u

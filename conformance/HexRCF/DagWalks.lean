@@ -88,7 +88,7 @@ elab "dag_and% " d:num : term => conjunctions d.getNat
 set_option maxHeartbeats 400000
 
 -- Squaring: the reflected and parsed polynomials stop at the degree cap.
-/-- error: rcf: polynomial degree exceeds the limit 1024 -/
+/-- error: rcf: polynomial degree (uninterruptible-evaluation guard) exceeded: limit 1024 -/
 #guard_msgs in
 example : dag_square% 50 := by rcf
 
