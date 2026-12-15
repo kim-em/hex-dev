@@ -116,7 +116,12 @@ def fieldCodes : Bool :=
   conwayAgree 2 1 64 && conwayAgree 2 4 64 && conwayAgree 3 2 64 && conwayAgree 7 3 0 &&
   conwayAgree 2 16 0 && conwayAgree 3 8 0 && conwayAgree 271 4 0 &&
   gf2nAgree 1 1 64 && gf2nAgree 3 0b011 64 && gf2nAgree 8 0x1B 0 && gf2nAgree 16 0x2D 0 &&
-  gf2nAgree 63 0b11 0
+  gf2nAgree 63 0b11 0 &&
+  -- Moduli `x^n + low` with `n ≤ 32` and `deg low < n / 2`, the folded
+  -- reduction of `ffi/field_codes.c`: every code pair of `GF(2^6)` and
+  -- `GF(2^7)`, and samples at the edge `n = 32`.
+  gf2nAgree 6 0b11 64 && gf2nAgree 7 0b11 128 && gf2nAgree 31 0b1001 0 &&
+  gf2nAgree 32 0x8D 0
 
 #guard fieldCodes
 

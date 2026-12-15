@@ -31,7 +31,9 @@ Native fast range (`HexGroebner/ffi/field_codes.c`):
   coefficient modulo the prime `p`.
 - packed fields: degree `1 ≤ n < 64` and codes that are scalar naturals. The
   word is the code modulo `2^n`, the product is a carry-less multiplication
-  reduced by `x^n + (irr mod 2^n)`.
+  reduced by `x^n + (irr mod 2^n)`: for `n ≤ 32` and `irr mod 2^n` of degree
+  below `n / 2` by replacing the part `h x^n` above degree `n - 1` with
+  `h (irr mod 2^n)` at most twice, otherwise one bit at a time.
 
 The native code reads the defining polynomial's coefficient array and retains
 no pointer; on the fast range it allocates only for a result beyond the
