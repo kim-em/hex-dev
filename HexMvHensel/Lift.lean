@@ -1520,6 +1520,7 @@ and never forms the product or the difference from the target; longer
 tuples recompute the error. FLINT's `fmpz_mpoly_hlift` updates its error the
 same way. `liftStageFast_eq_inc` makes it the compiled stage. -/
 
+/-- Integers congruent modulo `m` have the same symmetric residue. -/
 theorem symMod_congr {a b : Int} {m : Nat} (h : a % (m : Int) = b % (m : Int)) :
     Hex.Modular.symMod a m = Hex.Modular.symMod b m := by
   unfold Hex.Modular.symMod
@@ -1529,6 +1530,8 @@ theorem symMod_congr {a b : Int} {m : Nat} (h : a % (m : Int) = b % (m : Int)) :
     simpa using h
   · simp only [h]
 
+/-- Reducing and truncating `x` before subtracting `y` gives the same reduced,
+truncated difference as subtracting first. -/
 theorem reduceMod_truncate_sub (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (x y : MvPoly (n + 1) Int cmp) :
     reduceMod q (truncate i d (reduceMod q (truncate i d x) - y)) =
@@ -1558,6 +1561,8 @@ def errorUpdate (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
       reduceMod q (truncate i d (error - ((f' - f) * g + f' * (g' - g))))
   | _, _ => reduceMod q (truncate i d (target - mvProduct next))
 
+/-- Given the box error of `current`, `errorUpdate` returns the box error of
+`next`. -/
 theorem errorUpdate_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (target : MvPoly (n + 1) Int cmp) (current next : List (MvPoly (n + 1) Int cmp)) :
     errorUpdate q i d target current next
@@ -1571,10 +1576,8 @@ theorem errorUpdate_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     grind
   · rfl
 
-/-- Carrying an auxiliary value `g x` alongside the state of
-`Frame.foldlMUntil` commutes with the fold when the paired functions agree
-with the originals and recompute `g` after each step. This is how
-`liftStageInc` carries the running product. -/
+/-- A fold whose state also carries `g x`, with the same `pre`, stopping test and
+update on the first component, agrees with the plain fold. -/
 theorem foldlMUntil_map {α β γ δ : Type} (g : α → δ)
     (pre : α → γ) (stop : α → γ → Bool) (next : α → γ → β → Option α)
     (pre' : α × δ → γ) (stop' : α × δ → γ → Bool)

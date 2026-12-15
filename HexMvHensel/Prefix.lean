@@ -767,6 +767,8 @@ def diophantineAuxStop (q : Nat) (i : Fin (n + 1))
       stopFold (diophantineAuxStop q i cmp' d images witness ys lowerBs)
         selected (d y) bs c initial
 
+/-- The early-stopping recursion `diophantineAuxStop` computes the same result as
+`diophantineAux`. -/
 theorem diophantineAux_eq_stop (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (images witness : List ZPoly) :
     ∀ (l : List (Fin n)) (bs : List (MvPoly (n + 1) Int cmp))
@@ -810,6 +812,8 @@ updates its error the same way. The top level also hands its remaining
 right-hand side to `diophantinePrefixFast`, whose final check then needs no
 further products. -/
 
+/-- Adding the corrections `rs` to `xs` adds their combination to the
+combination of `xs`. -/
 theorem mvCombination_tupleAdd :
     ∀ {xs rs ys bs : List (MvPoly (n + 1) Int cmp)} {sum : MvPoly (n + 1) Int cmp},
       tupleAdd? xs rs = some ys → mvCombination? xs bs = some sum →
@@ -872,6 +876,8 @@ def carryFold (solve : MvPoly (n + 1) Int cmp → Option (List (MvPoly (n + 1) I
       pure (next, (mvCombination? raised bs).map (rem - ·)))
     (List.range D) (initial, remainder bs c initial)
 
+/-- `carryFold` returns the result of `stopFold` together with its remaining
+right-hand side. -/
 theorem carryFold_eq
     (solve : MvPoly (n + 1) Int cmp → Option (List (MvPoly (n + 1) Int cmp)))
     (selected : Fin (n + 1)) (D : Nat) (bs : List (MvPoly (n + 1) Int cmp))
@@ -927,6 +933,8 @@ def diophantineAuxFast (q : Nat) (i : Fin (n + 1))
         selected (d y) bs c initial
       pure final.1
 
+/-- Carrying the remaining right-hand side does not change the result of
+`diophantineAuxStop`. -/
 theorem diophantineAuxStop_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (images witness : List ZPoly) :
     ∀ (l : List (Fin n)) (bs : List (MvPoly (n + 1) Int cmp))
@@ -946,6 +954,7 @@ theorem diophantineAuxStop_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Na
       rw [carryFold_eq]
       cases stopFold _ _ _ _ _ initial <;> rfl
 
+/-- `diophantineAuxFast` computes the same result as `diophantineAux`. -/
 theorem diophantineAux_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (images witness : List ZPoly) (l : List (Fin n))
     (bs : List (MvPoly (n + 1) Int cmp)) (c : MvPoly (n + 1) Int cmp) :
@@ -973,6 +982,8 @@ def diophantineAuxRem (q : Nat) (i : Fin (n + 1))
       carryFold (diophantineAuxFast q i cmp' d images witness ys lowerBs)
         selected (d y) bs c initial
 
+/-- `diophantineAuxRem` returns the result of `diophantineAuxFast` together with
+the top level's remaining right-hand side. -/
 theorem diophantineAuxRem_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (images witness : List ZPoly) (l : List (Fin n))
     (bs : List (MvPoly (n + 1) Int cmp)) (c : MvPoly (n + 1) Int cmp) :
@@ -998,6 +1009,8 @@ def checkRemainder (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) :
   | some rem => reduceMod q (truncate i d (-rem)) == 0
   | none => false
 
+/-- `checkDiophantine` is `checkRemainder` applied to the remaining right-hand
+side. -/
 theorem checkDiophantine_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (bs answer : List (MvPoly (n + 1) Int cmp)) (c : MvPoly (n + 1) Int cmp) :
     checkDiophantine q i d bs answer c =
