@@ -250,7 +250,7 @@ jobs:
               # change to those libraries builds those chapters alone
               # (SPEC/CI.md § Tiers).
               case "$f" in
-                HexRealTactic*.lean|HexRealFormula*.lean|HexVirtualSubst*.lean|HexCoverings*.lean|HexCAD*.lean|HexRCF*.lean|adapters/HexRCF/*.lean)
+                HexRealTactic*.lean|HexRealFormula*.lean|HexVirtualSubst*.lean|HexCoverings*.lean|HexCAD*.lean|HexRCF*.lean|HexRealCoefficients*.lean|adapters/HexRCF/*.lean)
                   rcf_manual=true ;;
               esac
               # The ECM factor-policy replay (about 3 minutes) runs nightly,

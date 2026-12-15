@@ -231,7 +231,7 @@ required context stays `build` (§ Branch protection).
     `RealTacticLanguage`, `HexVirtualSubst`, `HexCoverings`, `HexCAD`), which
     pin the messages of the rcf tactics: a change to a `.lean` file of
     `HexRealTactic`, `HexRealFormula*`, `HexVirtualSubst*`, `HexCoverings*`,
-    `HexCAD*`, `HexRCF*` or `adapters/HexRCF` that does not build the manual
+    `HexCAD*`, `HexRCF*`, `HexRealCoefficients*` or `adapters/HexRCF` that does not build the manual
     builds those five chapter modules.
   - Bench verify in the owner scope, without the ECM factor-policy replay
     (`scripts/ci/check_primality_factor_replay.py`, about 3 minutes). The
