@@ -58,7 +58,7 @@ structure Config where
 
 namespace Config
 
-/-- Reproducible default search policy from the factorization SPEC. -/
+/-- The reproducible default search policy: seed `0` and fixed fuel limits. -/
 def default : Config :=
   { rand := Rand.ofSeed 0
     pointFuel := 256
@@ -88,9 +88,13 @@ structure Probe (n : Nat)
     (cmp' : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp'] where
+  /-- Values substituted for the non-main variables. -/
   point : Fin n → Int
+  /-- Univariate image factors, rescaled so their leading coefficients match `leading`. -/
   images : List ZPoly
+  /-- Multivariate leading coefficients assigned to the image factors by Wang's method. -/
   leading : List (MvPoly n Int cmp')
+  /-- The primitive univariate factors of the image before rescaling. -/
   uni : List ZPoly
 
 variable {n : Nat}
@@ -98,6 +102,8 @@ variable {n : Nat}
   {cmp' : Mono n → Mono n → Ordering}
   [IsMonomialOrder cmp] [IsMonomialOrder cmp']
 
+/-- The polynomial factors of a univariate factorization, provided each has multiplicity
+one and positive degree; `none` indicates a repeated or constant factor. -/
 def primitiveFactors : List (ZPoly × Nat) → Option (List ZPoly)
   | [] => some []
   | (h, multiplicity) :: hs => do
@@ -178,6 +184,8 @@ def pointNorm (a : Fin n → Int) : Nat :=
 def shellPoints (dimension radius : Nat) : List (Fin dimension → Int) :=
   (cubePoints dimension radius).filter fun a => pointNorm a = radius
 
+/-- Insert a keyed entry into a list sorted by increasing key, after entries with an equal
+key. -/
 def insertKey {alpha : Type} (entry : UInt64 × alpha) :
     List (UInt64 × alpha) → List (UInt64 × alpha)
   | [] => [entry]
@@ -185,6 +193,8 @@ def insertKey {alpha : Type} (entry : UInt64 × alpha) :
       if entry.1 < x.1 then entry :: x :: xs
       else x :: insertKey entry xs
 
+/-- Draw one random key per element and return the elements sorted by key, together with
+the advanced generator. -/
 def keyPoints {alpha : Type} :
     List alpha → Rand → List (UInt64 × alpha) × Rand
   | [], r => ([], r)
@@ -217,13 +227,18 @@ than the caller can try and its counters saturate at that budget, so a large
 arity cannot turn a small point fuel into a dense cube allocation.
 -/
 
+/-- Addition saturated at `cap`. -/
 def capAdd (cap a b : Nat) : Nat :=
   min cap (a + b)
 
+/-- Multiplication saturated at `cap`, decided by division so that no product larger
+than `cap` is formed. -/
 def capMul (cap a b : Nat) : Nat :=
   if a = 0 || b = 0 then 0
   else if cap / a < b then cap else min cap (a * b)
 
+/-- Number `(2 * radius + 1) ^ dimension` of points in the closed infinity-norm cube,
+saturated at `cap`. -/
 def cubeCountBound : Nat → Nat → Nat → Nat
   | 0, _, cap => min cap 1
   | dimension + 1, radius, cap =>
@@ -292,11 +307,14 @@ the ring's arity. -/
 def materialize (a : Fin n → Int) : Fin n → Int :=
   (Vector.ofFn a).get
 
+/-- Materializing a point does not change it. -/
 theorem materialize_eq (a : Fin n → Int) : materialize a = a := by
   funext i
   simp only [materialize, Vector.get, Vector.toArray_ofFn, Array.getElem_ofFn]
   exact congrArg a (Fin.ext rfl)
 
+/-- A cyclic rotation of the ranks `0, …, count - 1` determined by a random word: the word
+modulo `count` gives the starting rank and its low bit the direction. -/
 def rotatedRanks (count : Nat) (word : UInt64) : List Nat :=
   if count = 0 then []
   else
@@ -312,7 +330,11 @@ budget contributes a randomized, duplicate-free prefix.  One random word is
 consumed per nonempty visited shell and zero fuel is the identity on `Rand`. -/
 def boundedShellOrder (dimension maxShell fuel : Nat) (r : Rand) :
     List (Fin dimension → Int) × Rand :=
-  let rec go : Nat → Nat → Nat → List (Fin dimension → Int) →
+  let rec
+    /-- Visit shells from `radius` on, with arguments the number of shells left, the
+    current radius, the remaining point budget, the reversed points so far, and the
+    generator. -/
+    go : Nat → Nat → Nat → List (Fin dimension → Int) →
       Rand → List (Fin dimension → Int) × Rand
     | 0, _, _, acc, r => (acc.reverse, r)
     | shells + 1, radius, remaining, acc, r =>
@@ -362,7 +384,10 @@ so the smallest primes come first, and draws its signs from
 def primeOrder (dimension count : Nat) (r : Rand) :
     List (Fin dimension → Int) × Rand :=
   let primes := coordinatePrimes dimension
-  let rec go : Nat → Nat → List (Fin dimension → Int) → Rand →
+  let rec
+    /-- Emit the remaining points, with arguments the number of points left, the current
+    rotation offset, the reversed points so far, and the generator. -/
+    go : Nat → Nat → List (Fin dimension → Int) → Rand →
       List (Fin dimension → Int) × Rand
     | 0, _, acc, r => (acc.reverse, r)
     | k + 1, offset, acc, r =>
@@ -378,13 +403,19 @@ structure PointSearchResult (n : Nat)
     (cmp' : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp'] where
+  /-- An admissible probe with the fewest image factors, if any. -/
   best : Option (Probe n cmp cmp')
   /-- All admissible probes, ordered by increasing image-factor count. -/
   accepted : List (Probe n cmp cmp')
+  /-- Number of evaluation points examined. -/
   attempts : Nat
+  /-- Reason the most recently rejected point was rejected, if any was. -/
   lastReject : Option PointReject
+  /-- Generator state after the scouting pass. -/
   rand : Rand
 
+/-- Insert a probe into a list sorted by increasing number of image factors, after probes
+with equally many. -/
 def insertProbe (candidate : Probe n cmp cmp') :
     List (Probe n cmp cmp') → List (Probe n cmp cmp')
   | [] => [candidate]
@@ -401,7 +432,10 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (r : Rand) :
     PointSearchResult n cmp cmp' :=
-  let rec go (r : Rand) (fuel scouts attempts : Nat)
+  let rec
+    /-- Probe the listed points in order, keeping admissible probes until the point fuel or
+    the scout budget runs out, or a probe with an irreducible image is found. -/
+    go (r : Rand) (fuel scouts attempts : Nat)
       (last : Option PointReject)
       (best : Option (Probe n cmp cmp'))
       (accepted : List (Probe n cmp cmp')) :
@@ -428,11 +462,12 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
               else
                 go r (fuel - 1) (scouts + 1) (attempts + 1) last best
                   accepted points
-  -- After the shells, look for a prime-coordinate probe with fewer image
-  -- factors than `bound`, trying at most `fuel` points.  The probe found
-  -- leads the kept probes, and the worst is dropped to stay within
-  -- `pointScouts`.
-  let rec improve (bound fuel attempts : Nat) (last : Option PointReject)
+  let rec
+    /-- After the shells, look for a prime-coordinate probe with fewer image
+    factors than `bound`, trying at most `fuel` points.  The probe found
+    leads the kept probes, and the worst is dropped to stay within
+    `pointScouts`. -/
+    improve (bound fuel attempts : Nat) (last : Option PointReject)
       (base : PointSearchResult n cmp cmp') :
       List (Fin n → Int) → Option (PointSearchResult n cmp cmp')
     | [] => none

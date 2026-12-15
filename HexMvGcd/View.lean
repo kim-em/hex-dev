@@ -47,6 +47,7 @@ omit [BEq R] [LawfulBEq R] in
     toUnivariate i cmp' (constIn (cmp := cmp) i cmp' c) = DensePoly.C c := by
   exact toUnivariate_ofUnivariate i (DensePoly.C c)
 
+/-- The univariate view of the zero polynomial is the zero dense polynomial. -/
 @[simp] theorem toUnivariate_zero (i : Fin (n + 1)) :
     toUnivariate i cmp' (0 : MvPoly (n + 1) R cmp) = 0 := by
   apply DensePoly.ext_coeff
@@ -55,6 +56,7 @@ omit [BEq R] [LawfulBEq R] in
   intro m
   simp only [toUnivariate_coeff, coeff_zero, DensePoly.coeff_zero]
 
+/-- The univariate view in variable `i` is additive. -/
 theorem toUnivariate_add (i : Fin (n + 1))
     (p q : MvPoly (n + 1) R cmp) :
     toUnivariate i cmp' (p + q) =
@@ -67,7 +69,7 @@ theorem toUnivariate_add (i : Fin (n + 1))
 
 /-- The degree-`k` recursive coefficient of `constIn c` is `c` at zero and
 zero elsewhere. -/
-@[simp] theorem coeff_constIn (i : Fin (n + 1))
+theorem coeff_constIn (i : Fin (n + 1))
     (c : MvPoly n R cmp') (k : Nat) :
     (toUnivariate i cmp' (constIn (cmp := cmp) i cmp' c)).coeff k =
       if k = 0 then c else 0 := by
@@ -120,24 +122,6 @@ zero elsewhere. -/
         exact Mono.getElem_zero i)
     change coeff (removeVar i m) (0 : MvPoly n R cmp') = coeff m 1
     rw [coeff_zero, coeff_one, ite_eq_right hm]
-
-/-- Constant embedding preserves addition. -/
-theorem constIn_add (i : Fin (n + 1)) (a b : MvPoly n R cmp') :
-    constIn (cmp := cmp) i cmp' (a + b) =
-      constIn i cmp' a + constIn i cmp' b := by
-  apply MvPoly.ext
-  intro m
-  unfold constIn
-  rw [← insertVar_removeVar i m, ofUnivariate_coeff, coeff_add,
-    ofUnivariate_coeff, ofUnivariate_coeff, DensePoly.coeff_C,
-    DensePoly.coeff_C, DensePoly.coeff_C]
-  by_cases hdegree : Mono.degreeOf i m = 0
-  · simp only [hdegree, ite_eq_left, coeff_add]
-  · simp only [hdegree]
-    change coeff (removeVar i m) (0 : MvPoly n R cmp') =
-      coeff (removeVar i m) (0 : MvPoly n R cmp') +
-        coeff (removeVar i m) (0 : MvPoly n R cmp')
-    rw [coeff_zero, Lean.Grind.AddCommMonoid.zero_add]
 
 private theorem degreeOf_mul (i : Fin (n + 1))
     (a b : Mono (n + 1)) :
@@ -471,10 +455,6 @@ theorem constIn_mul (i : Fin (n + 1)) (a b : MvPoly n R cmp') :
           DensePoly.coeff_C, ite_eq_right hright]
         exact coeff_zero _
       rw [hz, Lean.Grind.Semiring.mul_zero]
-
-private theorem insertVar_zero_eq_prepend (e : Nat) (m : Mono n) :
-    insertVar (0 : Fin (n + 1)) e m = Mono.prepend e m := by
-  rfl
 
 private theorem coeff_foldl_add_term
     {cmp0 : Mono n → Mono n → Ordering}

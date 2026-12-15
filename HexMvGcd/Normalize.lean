@@ -212,6 +212,8 @@ theorem normalize_scalarContent [LawfulGcdOps R] (p : MvPoly n R cmp) :
       simp only
       exact LawfulGcdOps.normalize_idem _
 
+/-- If a product of monomials is the zero monomial (the constant monomial `1`), then the left factor
+is zero; exponents are natural numbers and cannot cancel. -/
 theorem eq_zero_of_mul_eq_zero {a b : Mono n}
     (h : Mono.mul a b = Mono.zero) : a = Mono.zero := by
   apply Vector.ext
@@ -227,6 +229,8 @@ theorem eq_zero_of_mul_eq_zero {a b : Mono n}
   rw [Mono.getElem_zero]
   exact (Nat.eq_zero_of_add_eq_zero hj').1
 
+/-- Under a monomial order, the only monomial below or equal to the zero monomial is the zero
+monomial itself, since the zero monomial is the least element. -/
 theorem eq_zero_of_isLE [IsMonomialOrder cmp] {m : Mono n}
     (h : (cmp m Mono.zero).isLE) : m = Mono.zero := by
   cases hcmp : cmp m Mono.zero with
@@ -378,7 +382,7 @@ theorem zero_product
           cases hnone
 
 /-- Unit recognition is sound and complete under the coefficient gcd laws. -/
-theorem polyIsUnit_iff [IsMonomialOrder cmp] [LawfulGcdOps R]
+theorem polyIsUnit_iff [LawfulGcdOps R]
     (p : MvPoly n R cmp) :
     polyIsUnit p = true ↔ ∃ q, p * q = 1 := by
   constructor

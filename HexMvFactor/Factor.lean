@@ -166,9 +166,11 @@ theorem coarse_checks (f : MvPoly n Int cmp) :
     refine ⟨⟨hproduct, ?_⟩, ⟨rfl, True.intro⟩⟩
     simpa only [List.all_cons, List.all_nil, Bool.and_true] using hfactor
 
+/-- The coarse fallback decomposition of `f`, bundled with its check. -/
 def coarseChecked (f : MvPoly n Int cmp) : CheckedDecomp f :=
   ⟨coarseDecomp f, coarse_checks f⟩
 
+/-- Stop with reason `reason`, reporting the checked coarse decomposition of `f`. -/
 def stopped (f : MvPoly n Int cmp) (reason : Failure n cmp)
     (r : Rand) : Except (Partial f) (CheckedDecomp f × Rand) :=
   .error ⟨coarseChecked f, reason, r⟩
@@ -193,6 +195,8 @@ def normalizeEntry (entry : Factor n cmp) : Int × Factor n cmp :=
   (inverse ^ entry.multiplicity,
     ⟨MvPoly.polyNormalize entry.factor, entry.multiplicity⟩)
 
+/-- Add `entry` to a factor list, summing multiplicities if its factor is already
+present and appending it otherwise. -/
 def mergeEntry (entry : Factor n cmp) :
     List (Factor n cmp) → List (Factor n cmp)
   | [] => [entry]
@@ -201,6 +205,8 @@ def mergeEntry (entry : Factor n cmp) :
         ⟨head.factor, head.multiplicity + entry.multiplicity⟩ :: tail
       else head :: mergeEntry entry tail
 
+/-- Insert `entry` into a list sorted by nondecreasing multiplicity, after every entry of
+equal multiplicity. -/
 def insertMultiplicity (entry : Factor n cmp) :
     List (Factor n cmp) → List (Factor n cmp)
   | [] => [entry]
@@ -208,6 +214,7 @@ def insertMultiplicity (entry : Factor n cmp) :
       if entry.multiplicity < head.multiplicity then entry :: head :: tail
       else head :: insertMultiplicity entry tail
 
+/-- Stable insertion sort of factor entries by nondecreasing multiplicity. -/
 def sortFactors (factors : List (Factor n cmp)) : List (Factor n cmp) :=
   factors.foldl (fun sorted entry => insertMultiplicity entry sorted) []
 
@@ -223,6 +230,8 @@ def normalizeDecomp (content : Int) (factors : List (Factor n cmp)) :
 
 /-! # Arity-indexed recursion -/
 
+/-- Translate a lower-arity public failure into the EEZ failure reported by the enclosing
+component search. -/
 def publicFailure {m : Nat}
     {order : Mono m → Mono m → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] :
@@ -234,6 +243,7 @@ def publicFailure {m : Nat}
   | .irreducible _ => .recombine 0
   | .random error => .random error
 
+/-- Report an EEZ component failure in the public failure taxonomy. -/
 def eezFailure (failure : EezFailure) : Failure n cmp :=
   match failure with
   | .point attempts last => .point attempts last
@@ -244,8 +254,11 @@ def eezFailure (failure : EezFailure) : Failure n cmp :=
 /-- Result accumulated while factoring the squarefree components. -/
 structure Components (n : Nat) (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- Accumulated integer scalar. -/
   content : Int
+  /-- Accumulated factor entries with multiplicities. -/
   factors : List (Factor n cmp)
+  /-- Generator state after the last component. -/
   rand : Rand
 
 /-- Exact progress after a squarefree component stops.  Completed factors
@@ -254,14 +267,20 @@ exact entries. -/
 structure ComponentsProgress (n : Nat)
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The component failure, with the generator state at that point. -/
   error : EezError
+  /-- Accumulated integer scalar. -/
   content : Int
+  /-- Completed, stopped, and pending factor entries with multiplicities. -/
   factors : List (Factor n cmp)
 
 variable {m : Nat}
   {outer : Mono (m + 1) → Mono (m + 1) → Ordering}
   [IsMonomialOrder outer]
 
+/-- Factor each squarefree component in turn with `factorSquarefree`, giving every
+resulting factor the component's multiplicity and accumulating the scalar.  On failure the
+completed, partially split, and untouched components are all retained. -/
 def factorComponents (lower : LowerFactor m) (cfg : Config) :
     List (MvPoly.SqfFactor (m + 1) Int outer) → Int →
       List (Factor (m + 1) outer) → Rand →
@@ -289,17 +308,23 @@ def factorComponents (lower : LowerFactor m) (cfg : Config) :
 /-- Package the comparator-polymorphic operation at one arity so recursive
 descent is visibly structural in `n`. -/
 structure FactorOpsAt (n : Nat) : Type 1 where
+  /-- Bounded factorization of `f` under monomial order `cmp`, returning a checked
+  decomposition or a checked partial answer. -/
   run : (cmp : Mono n → Mono n → Ordering) →
     [IsMonomialOrder cmp] → (cfg : Config) →
     (f : MvPoly n Int cmp) → (r : Rand) →
       Except (Partial f) (CheckedDecomp f × Rand)
 
+/-- Factorization in zero variables: every input is a constant, handled structurally. -/
 def factorBase : FactorOpsAt 0 where
   run := fun _ _ _cfg f r =>
     match h : structural? f with
     | some D => .ok (⟨D, structural_checks h⟩, r)
     | none => stopped f (.lift .arity) r
 
+/-- Factorization in `m + 1` variables from factorization in `m`: remove monomial content,
+take the squarefree decomposition, factor each component by EEZ with `lowerOps` for content
+and leading coefficients, then normalize and check the result. -/
 def factorStep {m : Nat} (lowerOps : FactorOpsAt m) :
     FactorOpsAt (m + 1) where
   run := fun outer _ cfg f r =>
@@ -372,6 +397,7 @@ def factorStepFast {m : Nat} (lowerOps : FactorOpsAt m) :
                 else
                   stopped f (.lift .imageProduct) result.rand
 
+/-- `factorStep` agrees with `factorStepFast`, so the compiler may run the faster form. -/
 @[csimp] theorem factorStep_eq_fast : @factorStep = @factorStepFast := by
   funext m lowerOps
   unfold factorStep factorStepFast
@@ -447,7 +473,9 @@ The public `irredCert?` projects the documented `Failure`; `completeWith`
 retains the state in its `Partial`. -/
 structure IrredError {n : Nat} {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] where
+  /-- Why no certificate was produced. -/
   reason : Failure n cmp
+  /-- Generator state reached when certificate search stopped. -/
   rand : Rand
 
 /-- Try every named variable for the obligation-free degree-one route. -/
@@ -521,10 +549,12 @@ def imageCert? {m : Nat}
 
 /-- Comparator-polymorphic certificate production at one arity. -/
 structure IrredOpsAt (n : Nat) : Type 1 where
+  /-- Search for a checked irreducibility certificate for a polynomial under `cmp`. -/
   run : (cmp : Mono n → Mono n → Ordering) →
     [_order : IsMonomialOrder cmp] → Config → MvPoly n Int cmp → Rand →
       Except (IrredError (cmp := cmp)) (IrredCert n cmp × Rand)
 
+/-- Certificate search in zero variables: constants are never certified irreducible. -/
 def irredBase : IrredOpsAt 0 where
   run := fun _order _ _cfg g r =>
     if g == 0 then .error ⟨.zero, r⟩
@@ -564,6 +594,9 @@ def kronCert? {k : Nat} {order : Mono k → Mono k → Ordering}
   if !cfg.kronecker then none
   else kronProduce? cfg.kroneckerDeg g
 
+/-- Certificate search in `m + 1` variables, trying in order the degree-one route, the
+image route at evaluation points, embedding from a missing variable via `lower`, and
+finally Kronecker substitution. -/
 def irredStep {m : Nat} (lower : IrredOpsAt m) : IrredOpsAt (m + 1) where
   run := fun _outer _ cfg g r =>
     if g == 0 then .error ⟨.zero, r⟩
@@ -587,6 +620,7 @@ def irredStep {m : Nat} (lower : IrredOpsAt m) : IrredOpsAt (m + 1) where
                       | none =>
                           .error ⟨.irreducible g, failure.rand⟩
 
+/-- The structurally recursive family of certificate-search operations. -/
 def irredOps : (n : Nat) → IrredOpsAt n
   | 0 => irredBase
   | n + 1 => irredStep (irredOps n)

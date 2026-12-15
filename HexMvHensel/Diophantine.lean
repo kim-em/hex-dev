@@ -219,10 +219,13 @@ theorem degreeOf_insertVar_ne {v w : Fin (n + 1)} (h : w ≠ v) (e e' : Nat)
 def setDeg (v : Fin (n + 1)) (e : Nat) (u : Mono (n + 1)) : Mono (n + 1) :=
   MvPoly.insertVar v e (MvPoly.removeVar v u)
 
+/-- After `setDeg v e u`, the exponent of `v` is `e`. -/
 @[simp] theorem degreeOf_setDeg (v : Fin (n + 1)) (e : Nat)
     (u : Mono (n + 1)) : Mono.degreeOf v (setDeg v e u) = e :=
   MvPoly.degreeOf_insertVar v e _
 
+/-- `setDeg v e` leaves the exponent of every variable other than `v`
+unchanged. -/
 theorem degreeOf_setDeg_ne {v w : Fin (n + 1)} (h : w ≠ v) (e : Nat)
     (u : Mono (n + 1)) :
     Mono.degreeOf w (setDeg v e u) = Mono.degreeOf w u := by
@@ -230,10 +233,13 @@ theorem degreeOf_setDeg_ne {v w : Fin (n + 1)} (h : w ≠ v) (e : Nat)
   rw [degreeOf_insertVar_ne h e (Mono.degreeOf v u),
     MvPoly.insertVar_removeVar]
 
+/-- Setting the exponent of `v` to its current value returns the monomial
+unchanged. -/
 @[simp] theorem setDeg_self (v : Fin (n + 1)) (u : Mono (n + 1)) :
     setDeg v (Mono.degreeOf v u) u = u :=
   MvPoly.insertVar_removeVar v u
 
+/-- Of two successive `setDeg v` updates, only the outer one is visible. -/
 @[simp] theorem setDeg_setDeg (v : Fin (n + 1)) (e e' : Nat)
     (u : Mono (n + 1)) : setDeg v e (setDeg v e' u) = setDeg v e u := by
   unfold setDeg
@@ -413,6 +419,9 @@ theorem coeff_mul_pow_X (p : MvPoly (n + 1) Int cmp) (v : Fin (n + 1))
       · rw [ite_eq_right h1,
           ite_eq_right (show ¬ k + 1 ≤ Mono.degreeOf v u by omega)]
 
+/-- The coefficient of `embedPower j e p = p * x_j ^ e` at `u` is the
+coefficient of `p` at `u` with its `x_j` exponent lowered by `e`, and zero
+when that exponent is below `e`. -/
 theorem coeff_embedPower (j : Fin (n + 1)) (e : Nat)
     (p : MvPoly (n + 1) Int cmp) (u : Mono (n + 1)) :
     MvPoly.coeff u (embedPower j e p) =
@@ -466,6 +475,8 @@ private theorem foldl_mul_eq_zero {α : Type} (xs : List α) (f : α → Int)
         · exact absurd hfy hx
         · exact ih _ ⟨y, hy, hfy⟩
 
+/-- Evaluating a monomial at the origin gives `1` for the constant monomial
+and `0` for every other monomial. -/
 theorem prod_zero_point {k : Nat} (m : Mono k) :
     Mono.prod (fun _ => (0 : Int)) m = if m = Mono.zero then 1 else 0 := by
   split
@@ -541,15 +552,18 @@ this says the polynomial does not involve `v`. -/
 def DegLe (v : Fin (n + 1)) (D : Nat) (p : MvPoly (n + 1) Int cmp) : Prop :=
   ∀ u, MvPoly.coeff u p ≠ 0 → Mono.degreeOf v u ≤ D
 
+/-- The zero polynomial satisfies every exponent bound. -/
 theorem degLe_zero (v : Fin (n + 1)) (D : Nat) :
     DegLe v D (0 : MvPoly (n + 1) Int cmp) :=
   fun u h => absurd (MvPoly.coeff_zero u) h
 
+/-- An exponent bound in `v` may be weakened to any larger bound. -/
 theorem DegLe.mono {v : Fin (n + 1)} {D D' : Nat}
     {p : MvPoly (n + 1) Int cmp} (h : D ≤ D') (hp : DegLe v D p) :
     DegLe v D' p :=
   fun u hu => Nat.le_trans (hp u hu) h
 
+/-- An exponent bound in `v` shared by `p` and `q` holds for `p + q`. -/
 theorem DegLe.add {v : Fin (n + 1)} {D : Nat} {p q : MvPoly (n + 1) Int cmp}
     (hp : DegLe v D p) (hq : DegLe v D q) : DegLe v D (p + q) := by
   intro u hu
@@ -559,6 +573,7 @@ theorem DegLe.add {v : Fin (n + 1)} {D : Nat} {p q : MvPoly (n + 1) Int cmp}
     exact hq u hu
   · exact hp u h
 
+/-- An exponent bound in `v` shared by `p` and `q` holds for `p - q`. -/
 theorem DegLe.sub {v : Fin (n + 1)} {D : Nat} {p q : MvPoly (n + 1) Int cmp}
     (hp : DegLe v D p) (hq : DegLe v D q) : DegLe v D (p - q) := by
   intro u hu
@@ -571,6 +586,9 @@ theorem DegLe.sub {v : Fin (n + 1)} {D : Nat} {p q : MvPoly (n + 1) Int cmp}
     rfl
   · exact hp u h
 
+/-- Exponent bounds in `v` add under multiplication: if `p` has exponent at
+most `A` and `q` at most `B` in `v`, then `p * q` has exponent at most `A +
+B`. -/
 theorem DegLe.mul {v : Fin (n + 1)} {A B : Nat} {p q : MvPoly (n + 1) Int cmp}
     (hp : DegLe v A p) (hq : DegLe v B q) : DegLe v (A + B) (p * q) := by
   intro u hu
@@ -609,11 +627,15 @@ theorem degreeOf_le {k : Nat} {order : Mono k → Mono k → Ordering} [IsMonomi
           exact hts s (List.mem_cons_of_mem t hs)
   exact fold_le p.termsList 0 (Nat.zero_le D) hterm
 
+/-- Every polynomial satisfies the exponent bound given by its own degree in
+`v`. -/
 theorem degLe_degreeOf (v : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     DegLe v (MvPoly.degreeOf v p) p :=
   fun _ hu => MvPoly.degreeOf_monomial_le v p
     ((MvPoly.mem_monomials_iff _ _).mpr hu)
 
+/-- Taking the coefficient slice at a power of `v` preserves an exponent bound
+in a different variable `w`. -/
 theorem DegLe.sliceVar {v w : Fin (n + 1)} {D : Nat} (e : Nat)
     {p : MvPoly (n + 1) Int cmp} (h : w ≠ v) (hp : DegLe w D p) :
     DegLe w D (Hex.MvHensel.sliceVar v e p) := by
@@ -624,6 +646,7 @@ theorem DegLe.sliceVar {v w : Fin (n + 1)} {D : Nat} (e : Nat)
     rwa [degreeOf_setDeg_ne h] at hle
   · exact absurd rfl hu
 
+/-- A coefficient slice `sliceVar v e p` does not involve `v`. -/
 theorem degLe_sliceVar (v : Fin (n + 1)) (e : Nat)
     (p : MvPoly (n + 1) Int cmp) : DegLe v 0 (sliceVar v e p) := by
   intro u hu
@@ -633,6 +656,8 @@ theorem degLe_sliceVar (v : Fin (n + 1)) (e : Nat)
     exact Nat.le_of_eq h
   · exact absurd rfl hu
 
+/-- Multiplying by a power of `v` preserves an exponent bound in a different
+variable `w`. -/
 theorem DegLe.embedPower {v w : Fin (n + 1)} {D : Nat} (k : Nat)
     {p : MvPoly (n + 1) Int cmp} (h : w ≠ v) (hp : DegLe w D p) :
     DegLe w D (Hex.MvHensel.embedPower v k p) := by
@@ -643,18 +668,8 @@ theorem DegLe.embedPower {v w : Fin (n + 1)} {D : Nat} (k : Nat)
     rwa [degreeOf_setDeg_ne h] at hle
   · exact absurd rfl hu
 
-theorem DegLe.embedPower_self {v : Fin (n + 1)} {D : Nat} (k : Nat)
-    {p : MvPoly (n + 1) Int cmp} (hp : DegLe v D p) :
-    DegLe v (D + k) (Hex.MvHensel.embedPower v k p) := by
-  intro u hu
-  rw [coeff_embedPower] at hu
-  split at hu
-  · rename_i hk
-    have hle := hp _ hu
-    rw [degreeOf_setDeg] at hle
-    omega
-  · exact absurd rfl hu
-
+/-- A univariate polynomial embedded in the main variable does not involve any
+remaining variable. -/
 theorem degLe_embedUni (i : Fin (n + 1)) (y : Fin n) (f : ZPoly) :
     DegLe (remainingVar i y) 0 (embedUni (cmp := cmp) i cmp' f) := by
   intro u hu
@@ -665,6 +680,8 @@ theorem degLe_embedUni (i : Fin (n + 1)) (y : Fin n) (f : ZPoly) :
     simp [Mono.degreeOf, Mono.zero]
   · exact absurd rfl hu
 
+/-- A univariate polynomial `f` embedded in the main variable `x_i` has
+exponent at most `f.natDegree` in `x_i`. -/
 theorem degLe_embedUni_main (i : Fin (n + 1)) (f : ZPoly) :
     DegLe i f.natDegree (embedUni (cmp := cmp) i cmp' f) := by
   intro u hu
@@ -686,6 +703,8 @@ def comb : List (MvPoly (n + 1) Int cmp) → List (MvPoly (n + 1) Int cmp) →
   | a :: as, b :: bs => a * b + comb as bs
   | _, _ => 0
 
+/-- On tuples of equal length the checked combination `mvCombination?`
+succeeds and returns `comb as bs`. -/
 theorem mvCombination_eq {as bs : List (MvPoly (n + 1) Int cmp)}
     (h : as.length = bs.length) : mvCombination? as bs = some (comb as bs) := by
   induction as generalizing bs with
@@ -700,6 +719,8 @@ theorem mvCombination_eq {as bs : List (MvPoly (n + 1) Int cmp)}
           simp only [List.length_cons, Nat.add_right_cancel_iff] at h
           simp [mvCombination?, ih h, comb]
 
+/-- On tuples of equal length the checked sum `tupleAdd?` succeeds and returns
+the pointwise sum. -/
 theorem tupleAdd_eq {as cs : List (MvPoly (n + 1) Int cmp)}
     (h : as.length = cs.length) :
     tupleAdd? as cs = some (List.zipWith (· + ·) as cs) := by
@@ -715,6 +736,8 @@ theorem tupleAdd_eq {as cs : List (MvPoly (n + 1) Int cmp)}
           simp only [List.length_cons, Nat.add_right_cancel_iff] at h
           simp [tupleAdd?, ih h]
 
+/-- The combination `Σ_j a_j b_j` is additive in the coefficient tuple, for
+tuples of the same length as the bases. -/
 theorem comb_zipWith_add {as cs bs : List (MvPoly (n + 1) Int cmp)}
     (h1 : as.length = bs.length) (h2 : cs.length = bs.length) :
     comb (List.zipWith (· + ·) as cs) bs = comb as bs + comb cs bs := by
@@ -732,6 +755,9 @@ theorem comb_zipWith_add {as cs bs : List (MvPoly (n + 1) Int cmp)}
               simp only [List.zipWith_cons_cons, comb, ih h1 h2]
               grind
 
+/-- Multiplying every coefficient by `x_v ^ k` multiplies the combination by
+`x_v ^ k`; this is how a correction computed for one power of `x_v` enters the
+running sum. -/
 theorem comb_embedPower (v : Fin (n + 1)) (k : Nat)
     (cs bs : List (MvPoly (n + 1) Int cmp)) :
     comb (cs.map (embedPower v k)) bs = embedPower v k (comb cs bs) := by
@@ -746,6 +772,8 @@ theorem comb_embedPower (v : Fin (n + 1)) (k : Nat)
           unfold embedPower
           grind
 
+/-- A coefficient of `comb (a :: as) (b :: bs)` is the coefficient of `a * b`
+plus that of the remaining combination. -/
 theorem coeff_comb_cons (a b : MvPoly (n + 1) Int cmp)
     (as bs : List (MvPoly (n + 1) Int cmp)) (u : Mono (n + 1)) :
     MvPoly.coeff u (comb (a :: as) (b :: bs)) =
@@ -766,6 +794,9 @@ theorem coeff_mul_slice (v : Fin (n + 1)) (a b : MvPoly (n + 1) Int cmp)
   have h2 : Mono.degreeOf v ab.2 = 0 := by omega
   rw [coeff_sliceVar, ite_eq_left h2, setDeg_eq_of_degreeOf h2]
 
+/-- At a monomial with exponent zero in `v`, the combination against `bs`
+agrees with the combination against the `v`-free slices `sliceVar v 0` of the
+bases, which are the bases of the lower recursive problem. -/
 theorem coeff_comb_slice (v : Fin (n + 1))
     (as bs : List (MvPoly (n + 1) Int cmp)) {u : Mono (n + 1)}
     (hu : Mono.degreeOf v u = 0) :
@@ -780,6 +811,8 @@ theorem coeff_comb_slice (v : Fin (n + 1))
           rw [List.map_cons, coeff_comb_cons, coeff_comb_cons,
             coeff_mul_slice v a b hu, ih]
 
+/-- If every product `as[j] * bs[j]` has exponent at most `D` in `v`, then so
+does the combination `comb as bs`. -/
 theorem DegLe.comb {v : Fin (n + 1)} {D : Nat}
     {as bs : List (MvPoly (n + 1) Int cmp)}
     (h : ∀ j, j < as.length → DegLe v D (as.getD j 0 * bs.getD j 0)) :
@@ -795,6 +828,8 @@ theorem DegLe.comb {v : Fin (n + 1)} {D : Nat}
           intro j hj
           exact h (j + 1) (by simp; omega)
 
+/-- For `f` with `f 0 = 0`, reading entry `j` with default `0` commutes with
+`List.map f`. -/
 theorem getD_map_zero {α β : Type} [Zero α] [Zero β] (f : α → β)
     (hf : f 0 = 0) (xs : List α) (j : Nat) : (xs.map f).getD j 0 = f (xs.getD j 0) := by
   induction xs generalizing j with
@@ -804,6 +839,8 @@ theorem getD_map_zero {α β : Type} [Zero α] [Zero β] (f : α → β)
       | zero => rfl
       | succ j => simpa using ih j
 
+/-- For tuples of equal length, entry `j` of the pointwise sum is the sum of
+the entries `j`, reading with default `0`. -/
 theorem getD_zipWith_add (as cs : List (MvPoly (n + 1) Int cmp)) (j : Nat)
     (h : as.length = cs.length) :
     (List.zipWith (· + ·) as cs).getD j 0 = as.getD j 0 + cs.getD j 0 := by
@@ -821,6 +858,7 @@ theorem getD_zipWith_add (as cs : List (MvPoly (n + 1) Int cmp)) (j : Nat)
           | zero => rfl
           | succ j => simpa using ih cs j h
 
+/-- Every coefficient slice of the zero polynomial is zero. -/
 theorem sliceVar_zero (v : Fin (n + 1)) (e : Nat) :
     sliceVar v e (0 : MvPoly (n + 1) Int cmp) = 0 := by
   apply MvPoly.ext
@@ -828,11 +866,14 @@ theorem sliceVar_zero (v : Fin (n + 1)) (e : Nat) :
   rw [coeff_sliceVar]
   split <;> simp
 
+/-- Multiplying zero by a variable power gives zero. -/
 theorem embedPower_zero (v : Fin (n + 1)) (e : Nat) :
     embedPower v e (0 : MvPoly (n + 1) Int cmp) = 0 := by
   unfold embedPower
   exact MvPoly.zero_mul _
 
+/-- The zero univariate polynomial embeds as the zero multivariate polynomial.
+-/
 theorem embedUni_zero (i : Fin (n + 1)) :
     embedUni (cmp := cmp) i cmp' 0 = 0 := by
   apply MvPoly.ext
@@ -842,6 +883,8 @@ theorem embedUni_zero (i : Fin (n + 1)) :
 
 /-! # The image at the origin -/
 
+/-- The constant coefficient of a product is the product of the constant
+coefficients. -/
 theorem coeff_zero_mul {k : Nat} {order : Mono k → Mono k → Ordering}
     [IsMonomialOrder order] (a b : MvPoly k Int order) :
     MvPoly.coeff Mono.zero (a * b) =
@@ -888,6 +931,7 @@ private theorem imageAt_zero_eq (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
   rw [coeff_imageAt_zero, MvPoly.coeff_denseMapCoeffs _ (MvPoly.coeff_zero _),
     MvPoly.toUnivariate_coeff]
 
+/-- The univariate image at the origin is multiplicative. -/
 theorem imageAt_zero_mul (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
     imageAt i cmp' (fun _ => 0) (p * q) =
       imageAt i cmp' (fun _ => 0) p * imageAt i cmp' (fun _ => 0) q := by
@@ -898,6 +942,7 @@ theorem imageAt_zero_mul (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
     (fun a b => MvPoly.coeff_add Mono.zero a b)
     (fun a b => coeff_zero_mul a b) _ _
 
+/-- The univariate image at the origin is additive. -/
 theorem imageAt_zero_add (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
     imageAt i cmp' (fun _ => 0) (p + q) =
       imageAt i cmp' (fun _ => 0) p + imageAt i cmp' (fun _ => 0) q := by
@@ -906,12 +951,15 @@ theorem imageAt_zero_add (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
   rw [DensePoly.coeff_add _ _ _ (Int.add_zero _), coeff_imageAt_zero,
     coeff_imageAt_zero, coeff_imageAt_zero, MvPoly.coeff_add]
 
+/-- The univariate image at the origin of the zero polynomial is zero. -/
 theorem imageAt_zero_zero (i : Fin (n + 1)) :
     imageAt i cmp' (fun _ => 0) (0 : MvPoly (n + 1) Int cmp) = 0 := by
   apply DensePoly.ext_coeff
   intro k
   rw [coeff_imageAt_zero, MvPoly.coeff_zero, DensePoly.coeff_zero]
 
+/-- The univariate image at the origin recovers a univariate polynomial
+embedded in the main variable. -/
 theorem imageAt_zero_embedUni (i : Fin (n + 1)) (f : ZPoly) :
     imageAt i cmp' (fun _ => 0) (embedUni (cmp := cmp) i cmp' f) = f := by
   apply DensePoly.ext_coeff
@@ -924,6 +972,9 @@ def combZ : List ZPoly → List ZPoly → ZPoly
   | a :: as, b :: bs => a * b + combZ as bs
   | _, _ => 0
 
+/-- The image at the origin of a combination with embedded univariate
+coefficients is the univariate combination `combZ` of those coefficients
+against the images of the bases. -/
 theorem imageAt_zero_comb (i : Fin (n + 1)) (ss : List ZPoly)
     (bs : List (MvPoly (n + 1) Int cmp)) :
     imageAt i cmp' (fun _ => 0) (comb (ss.map (embedUni (cmp := cmp) i cmp')) bs) =
@@ -955,6 +1006,8 @@ private theorem coeff_foldl_uni (ss bs : List ZPoly) (z : ZPoly) (k : Nat) :
           rw [DensePoly.coeff_add _ _ _ (Int.add_zero _),
             DensePoly.coeff_add _ _ _ (Int.add_zero _), Int.add_assoc]
 
+/-- The solver's univariate partial-fraction combination `uniCombination` has
+the same coefficients as the right fold `combZ`. -/
 theorem coeff_uniCombination (ss bs : List ZPoly) (k : Nat) :
     (uniCombination ss bs).coeff k = (combZ ss bs).coeff k := by
   unfold uniCombination
@@ -962,6 +1015,8 @@ theorem coeff_uniCombination (ss bs : List ZPoly) (k : Nat) :
 
 /-! # Lists and the univariate solve -/
 
+/-- Two lists of the same length are equal when they agree at every index,
+reading with default `0`. -/
 theorem list_ext_getD {α : Type} [Zero α] {xs ys : List α}
     (hlen : xs.length = ys.length)
     (h : ∀ j, j < xs.length → xs.getD j 0 = ys.getD j 0) : xs = ys := by
@@ -979,10 +1034,14 @@ theorem list_ext_getD {α : Type} [Zero α] {xs ys : List α}
           simp only [List.getD_cons_zero] at h0
           rw [h0, ih hlen (fun j hj => by simpa using h (j + 1) (by simp; omega))]
 
+/-- There is one complementary product `∏_{m ≠ j} F_m` for each image `F_j`.
+-/
 theorem complements_length (images : List ZPoly) :
     (complements images).length = images.length := by
   simp [complements, complementProducts]
 
+/-- With one witness component per image, `solveUni` returns one correction
+per image. -/
 theorem solveUni_length {q : Nat} {images witness : List ZPoly} {c : ZPoly}
     (h : witness.length = images.length) :
     (solveUni q images witness c).length = images.length := by
@@ -1000,6 +1059,8 @@ private theorem symMod_eq_zero {a : Int} {q : Nat} (hq : 0 < q)
     (h : a % (q : Int) = 0) : Modular.symMod a q = 0 :=
   Modular.symMod_unique (by simp; omega) (by rw [h]; rfl)
 
+/-- Each coefficient of `reduceUni q f` is the symmetric residue modulo `q` of
+the corresponding coefficient of `f`. -/
 theorem coeff_reduceUni (q : Nat) (f : ZPoly) (k : Nat) :
     (reduceUni q f).coeff k = Modular.symMod (f.coeff k) q := by
   unfold reduceUni
@@ -1050,6 +1111,13 @@ theorem axis_or_side (i : Fin (n + 1)) (u : Mono (n + 1)) :
     rw [← degreeOf_removeVar]
     simpa [Mono.degreeOf, Mono.zero] using hne
 
+/-- Correctness of the base case of the diophantine recursion. If the bases
+and the right-hand side `c` involve only the main variable, the bases have the
+complementary products of `images` as their images at the origin, and `c` has
+main-variable degree below that of the product of `images`, then
+`solveUniChecked?` succeeds. Its answer has one entry per image, satisfies
+`deg_i Δ_j < deg images[j]`, involves only the main variable, and solves `Σ_j
+Δ_j b_j ≡ c (mod q)` throughout the box `d`. -/
 theorem base_spec {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
     {images witness : List ZPoly}
     (huni : UniValid q images witness)
@@ -1145,6 +1213,11 @@ theorem base_spec {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
 
 /-! # The variable recursion -/
 
+/-- Invariant principle for an `Option`-valued `foldlM` over `List.range K`:
+if `P 0 init` holds and every step from a state satisfying `P k` succeeds with
+a state satisfying `P (k + 1)`, then the fold succeeds with a result
+satisfying `P K`. It drives the power-by-power correction loop of
+`diophantineAux`. -/
 theorem foldlM_range_inv {β : Type} (f : β → Nat → Option β)
     (P : Nat → β → Prop) (K : Nat) (init : β) (h0 : P 0 init)
     (hstep : ∀ k b, k < K → P k b → ∃ b', f b k = some b' ∧ P (k + 1) b') :
@@ -1158,6 +1231,8 @@ theorem foldlM_range_inv {β : Type} (f : β → Nat → Option β)
       rw [List.range_succ, List.foldlM_append, hb]
       simp [hb']
 
+/-- Setting a remaining variable to zero does not change the univariate image
+at the origin. -/
 theorem imageAt_zero_sliceVar (i : Fin (n + 1)) (y : Fin n)
     (p : MvPoly (n + 1) Int cmp) :
     imageAt i cmp' (fun _ => 0) (sliceVar (remainingVar i y) 0 p) =
@@ -1171,6 +1246,8 @@ theorem imageAt_zero_sliceVar (i : Fin (n + 1)) (y : Fin n)
     simp [Mono.degreeOf, Mono.zero]
   rw [ite_eq_left hzero, setDeg_eq_of_degreeOf hzero]
 
+/-- Taking the coefficient slice at a power of a remaining variable does not
+increase the degree in the main variable. -/
 theorem degreeOf_sliceVar_le (i : Fin (n + 1)) (y : Fin n) (e : Nat)
     (p : MvPoly (n + 1) Int cmp) :
     MvPoly.degreeOf i (sliceVar (remainingVar i y) e p) ≤

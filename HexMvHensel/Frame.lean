@@ -35,14 +35,18 @@ variable {k : Nat} {order : Mono k → Mono k → Ordering} [IsMonomialOrder ord
 def Supp (S : Mono k → Prop) (p : MvPoly k Int order) : Prop :=
   ∀ u, MvPoly.coeff u p ≠ 0 → S u
 
+/-- The zero polynomial has every support, since it has no nonzero coefficient. -/
 theorem supp_zero (S : Mono k → Prop) : Supp S (0 : MvPoly k Int order) := by
   intro u hu
   exact absurd (MvPoly.coeff_zero u) hu
 
+/-- Support is monotone in the monomial predicate: a polynomial supported on `S`
+is supported on any weaker predicate `T`. -/
 theorem supp_mono {S T : Mono k → Prop} {p : MvPoly k Int order}
     (h : Supp S p) (hST : ∀ u, S u → T u) : Supp T p :=
   fun u hu => hST u (h u hu)
 
+/-- Polynomials supported on `S` are closed under addition. -/
 theorem supp_add {S : Mono k → Prop} {p q : MvPoly k Int order}
     (hp : Supp S p) (hq : Supp S q) : Supp S (p + q) := by
   intro u hu
@@ -54,15 +58,7 @@ theorem supp_add {S : Mono k → Prop} {p q : MvPoly k Int order}
     exact hu rfl
   · exact hp u hpu
 
-theorem supp_neg {S : Mono k → Prop} {p : MvPoly k Int order}
-    (hp : Supp S p) : Supp S (-p) := by
-  intro u hu
-  rw [MvPoly.coeff_neg] at hu
-  apply hp u
-  intro h
-  rw [h] at hu
-  exact hu rfl
-
+/-- Polynomials supported on `S` are closed under subtraction. -/
 theorem supp_sub {S : Mono k → Prop} {p q : MvPoly k Int order}
     (hp : Supp S p) (hq : Supp S q) : Supp S (p - q) := by
   intro u hu
@@ -94,6 +90,8 @@ theorem exists_split_of_coeff_mul {p q : MvPoly k Int order} {u : Mono k}
       exact Lean.Grind.Semiring.mul_zero _
     · exact absurd ⟨ab.1, ab.2, hmul, ha, hb⟩ hno
 
+/-- If `p` is supported on `S`, `q` on `T`, and every product of an `S`-monomial
+with a `T`-monomial satisfies `U`, then `p * q` is supported on `U`. -/
 theorem supp_mul {S T U : Mono k → Prop} {p q : MvPoly k Int order}
     (hp : Supp S p) (hq : Supp T q)
     (h : ∀ a b, S a → T b → U (Mono.mul a b)) : Supp U (p * q) := by
@@ -102,15 +100,15 @@ theorem supp_mul {S T U : Mono k → Prop} {p q : MvPoly k Int order}
   rw [← hab]
   exact h a b (hp a ha) (hq b hb)
 
-theorem supp_univ (p : MvPoly k Int order) : Supp (fun _ => True) p :=
-  fun _ _ => trivial
-
 /-! # Monomial arithmetic -/
 
+/-- The constant monomial has exponent `0` in every variable. -/
 theorem degreeOf_zero (j : Fin k) : Mono.degreeOf j (Mono.zero : Mono k) = 0 := by
   unfold Mono.degreeOf
   exact Mono.getElem_zero j
 
+/-- Monomial multiplication is right cancellative: `a * v = a' * v` implies
+`a = a'`. -/
 theorem mul_right_cancel {a a' v : Mono k} (h : Mono.mul a v = Mono.mul a' v) :
     a = a' := by
   apply mono_ext
@@ -160,6 +158,8 @@ theorem restrictBy_mul (keep : Mono k → Bool)
             rw [ha, hb] at hboth
             exact absurd hboth hu
 
+/-- Restricting `1` to a set of monomials containing the constant monomial
+leaves it unchanged. -/
 theorem restrictBy_one (keep : Mono k → Bool) (hzero : keep Mono.zero = true) :
     MvPoly.restrictBy keep (1 : MvPoly k Int order) = 1 := by
   apply MvPoly.ext
@@ -170,6 +170,7 @@ theorem restrictBy_one (keep : Mono k → Bool) (hzero : keep Mono.zero = true) 
     simp [hzero]
   · simp [hu]
 
+/-- Restriction to a set of monomials is additive. -/
 theorem restrictBy_add (keep : Mono k → Bool) (p q : MvPoly k Int order) :
     MvPoly.restrictBy keep (p + q) =
       MvPoly.restrictBy keep p + MvPoly.restrictBy keep q := by
@@ -179,15 +180,8 @@ theorem restrictBy_add (keep : Mono k → Bool) (p q : MvPoly k Int order) :
     MvPoly.coeff_restrictBy, MvPoly.coeff_add]
   split <;> simp
 
-theorem restrictBy_sub (keep : Mono k → Bool) (p q : MvPoly k Int order) :
-    MvPoly.restrictBy keep (p - q) =
-      MvPoly.restrictBy keep p - MvPoly.restrictBy keep q := by
-  apply MvPoly.ext
-  intro u
-  rw [MvPoly.coeff_sub, MvPoly.coeff_restrictBy, MvPoly.coeff_restrictBy,
-    MvPoly.coeff_restrictBy, MvPoly.coeff_sub]
-  split <;> simp
-
+/-- Restriction to `keep` is the identity on a polynomial already supported on
+`keep`. -/
 theorem restrictBy_eq_self {keep : Mono k → Bool} {p : MvPoly k Int order}
     (h : Supp (fun u => keep u = true) p) : MvPoly.restrictBy keep p = p := by
   apply MvPoly.ext
@@ -201,6 +195,7 @@ theorem restrictBy_eq_self {keep : Mono k → Bool} {p : MvPoly k Int order}
     intro hne
     exact hu (h u hne)
 
+/-- The restriction of `p` to `keep` is supported on `keep`. -/
 theorem supp_restrictBy (keep : Mono k → Bool) (p : MvPoly k Int order) :
     Supp (fun u => keep u = true) (MvPoly.restrictBy keep p) := by
   intro u hu
@@ -210,6 +205,7 @@ theorem supp_restrictBy (keep : Mono k → Bool) (p : MvPoly k Int order) :
   · rw [ite_eq_right h] at hu
     exact absurd rfl hu
 
+/-- Restriction to any set of monomials preserves an existing support bound. -/
 theorem supp_of_restrictBy {S : Mono k → Prop} (keep : Mono k → Bool)
     {p : MvPoly k Int order} (h : Supp S p) : Supp S (MvPoly.restrictBy keep p) := by
   intro u hu
@@ -221,6 +217,8 @@ theorem supp_of_restrictBy {S : Mono k → Prop} (keep : Mono k → Bool)
 
 /-! # Monomial multiplication -/
 
+/-- The power `X j ^ e` is the monomial `x_j ^ e` with coefficient `1`, so
+multiplication by it can be computed coefficientwise. -/
 theorem X_pow (j : Fin k) (e : Nat) :
     (MvPoly.X j : MvPoly k Int order) ^ e =
       MvPoly.monomial (Mono.scale e (Mono.unit j)) 1 := by
@@ -238,6 +236,8 @@ theorem X_pow (j : Fin k) (e : Nat) :
       simp only [Mono.degreeOf, Mono.getElem_mul, Mono.getElem_scale]
       rw [Nat.succ_mul]
 
+/-- Multiplying by the monomial `v` with coefficient `1` shifts coefficients: the
+coefficient of `a * v` in `S * v` is the coefficient of `a` in `S`. -/
 theorem coeff_mul_monomial (S : MvPoly k Int order) (a v : Mono k) :
     MvPoly.coeff (Mono.mul a v) (S * MvPoly.monomial v 1) = MvPoly.coeff a S := by
   rw [MvPoly.coeff_mul]
@@ -266,6 +266,8 @@ theorem coeff_mul_monomial (S : MvPoly k Int order) (a v : Mono k) :
         simpa using this
     _ = MvPoly.coeff a S := Int.zero_add _
 
+/-- The coefficient of `u` in `S * v` vanishes when `u` is not a multiple of the
+monomial `v`. -/
 theorem coeff_mul_monomial_of_not (S : MvPoly k Int order) (v u : Mono k)
     (h : ∀ a, Mono.mul a v ≠ u) :
     MvPoly.coeff u (S * MvPoly.monomial v 1) = 0 := by
@@ -282,10 +284,13 @@ theorem coeff_mul_monomial_of_not (S : MvPoly k Int order) (v u : Mono k)
 
 /-! # Degrees -/
 
+/-- The exponent of `x_j` in any monomial with a nonzero coefficient is at most
+`degreeOf j p`. -/
 theorem le_degreeOf (j : Fin k) {p : MvPoly k Int order} {u : Mono k}
     (hu : MvPoly.coeff u p ≠ 0) : Mono.degreeOf j u ≤ MvPoly.degreeOf j p :=
   MvPoly.degreeOf_monomial_le j p ((MvPoly.mem_monomials_iff u p).mpr hu)
 
+/-- A nonzero polynomial has a monomial with nonzero coefficient. -/
 theorem exists_coeff_ne_zero {p : MvPoly k Int order} (hp : p ≠ 0) :
     ∃ u, MvPoly.coeff u p ≠ 0 := by
   apply Classical.byContradiction
@@ -298,6 +303,8 @@ theorem exists_coeff_ne_zero {p : MvPoly k Int order} (hp : p ≠ 0) :
   intro hu
   exact hno ⟨u, hu⟩
 
+/-- The degree in `x_j` of a product is at most the sum of the degrees of the
+factors. -/
 theorem degreeOf_mul_le (j : Fin k) (p q : MvPoly k Int order) :
     MvPoly.degreeOf j (p * q) ≤ MvPoly.degreeOf j p + MvPoly.degreeOf j q := by
   apply degreeOf_le
@@ -308,6 +315,8 @@ theorem degreeOf_mul_le (j : Fin k) (p q : MvPoly k Int order) :
 
 /-! # Evaluation at the origin -/
 
+/-- A left fold of products starting from any accumulator is `0` as soon as one
+factor `f x` vanishes for some `x` in the list. -/
 theorem foldl_mul_zero_of_mem {α : Type} (xs : List α) (f : α → Int) (z : Int)
     (h : ∃ x ∈ xs, f x = 0) : xs.foldl (fun acc x => acc * f x) z = 0 := by
   have hzero : ∀ (ys : List α), ys.foldl (fun acc x => acc * f x) 0 = 0 := by
@@ -335,6 +344,8 @@ theorem foldl_mul_zero_of_mem {α : Type} (xs : List α) (f : α → Int) (z : I
 
 /-! # Term folds -/
 
+/-- A monomial with nonzero coefficient appears in the term list, paired with
+that coefficient. -/
 theorem mem_termsList {p : MvPoly k Int order} {u : Mono k}
     (hu : MvPoly.coeff u p ≠ 0) : (u, MvPoly.coeff u p) ∈ p.termsList := by
   unfold MvPoly.termsList
@@ -344,6 +355,7 @@ theorem mem_termsList {p : MvPoly k Int order} {u : Mono k}
   | none => rw [h] at hu; exact absurd rfl hu
   | some c => rfl
 
+/-- The term list of a polynomial has no duplicate entries. -/
 theorem termsList_nodup (p : MvPoly k Int order) : p.termsList.Nodup := by
   have h := MvPoly.monomials_nodup p
   unfold MvPoly.monomials at h
@@ -351,88 +363,11 @@ theorem termsList_nodup (p : MvPoly k Int order) : p.termsList.Nodup := by
   rw [List.pairwise_map] at h
   exact h.imp fun hne heq => hne (by rw [heq])
 
-theorem termsList_sum (p : MvPoly k Int order) (M : Mono k) :
-    p.termsList.foldl (fun s t => s + if t.1 = M then t.2 else 0) 0 =
-      MvPoly.coeff M p := by
-  by_cases hM : MvPoly.coeff M p = 0
-  · rw [hM]
-    apply List.foldl_add_eq_self
-    intro t ht
-    by_cases htM : t.1 = M
-    · rw [ite_eq_left htM]
-      have hc := MvPoly.coeff_eq_of_mem_terms p (m := t.1) (c := t.2) ht
-      rw [htM] at hc
-      rw [← hc, hM]
-    · rw [ite_eq_right htM]
-  · have hmem := mem_termsList hM
-    calc
-      _ = p.termsList.foldl
-            (fun s t => s + if t = (M, MvPoly.coeff M p) then t.2 else 0) 0 := by
-          apply List.foldl_congr
-          intro acc t ht
-          congr 1
-          by_cases htM : t.1 = M
-          · have hc := MvPoly.coeff_eq_of_mem_terms p (m := t.1) (c := t.2) ht
-            have ht' : t = (M, MvPoly.coeff M p) := by
-              rcases t with ⟨a, b⟩
-              simp only at htM hc
-              subst a
-              rw [hc]
-            rw [ite_eq_left htM, ite_eq_left ht']
-          · have ht' : t ≠ (M, MvPoly.coeff M p) := fun h => htM (by rw [h])
-            rw [ite_eq_right htM, ite_eq_right ht']
-      _ = 0 + MvPoly.coeff M p :=
-          List.foldl_add_single p.termsList 0 (M, MvPoly.coeff M p) (fun t => t.2)
-            hmem (termsList_nodup p)
-      _ = MvPoly.coeff M p := Int.zero_add _
-
-theorem coeff_foldTerms_add (P : Mono k → Prop) [DecidablePred P]
-    (g : Mono k → Mono k) (p : MvPoly k Int order) (u : Mono k) :
-    MvPoly.coeff u
-        (p.foldTerms
-          (fun (acc : MvPoly k Int order) m c =>
-            if P m then acc.addMonomial (g m) c else acc) 0) =
-      p.termsList.foldl (fun s t => s + if P t.1 ∧ g t.1 = u then t.2 else 0) 0 := by
-  unfold MvPoly.foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
-  change MvPoly.coeff u (p.termsList.foldl
-      (fun acc t => if P t.1 then acc.addMonomial (g t.1) t.2 else acc) 0) = _
-  have hgen : ∀ (L : List (Mono k × Int)) (acc : MvPoly k Int order),
-      MvPoly.coeff u (L.foldl
-          (fun acc t => if P t.1 then acc.addMonomial (g t.1) t.2 else acc) acc) =
-        L.foldl (fun s t => s + if P t.1 ∧ g t.1 = u then t.2 else 0)
-          (MvPoly.coeff u acc) := by
-    intro L
-    induction L with
-    | nil => intro acc; rfl
-    | cons t L ih =>
-        intro acc
-        simp only [List.foldl_cons]
-        rw [ih]
-        congr 1
-        by_cases hP : P t.1
-        · simp only [hP, ite_true, true_and, MvPoly.coeff_addMonomial]
-          by_cases hg : g t.1 = u
-          · subst hg
-            simp
-          · have hu : ¬ u = g t.1 := fun h => hg h.symm
-            simp [hg, hu]
-        · simp [hP]
-  rw [hgen, MvPoly.coeff_zero]
-
-
-theorem mul_eq_zero_mono {a b : Mono k} (h : Mono.mul a b = Mono.zero) :
-    a = Mono.zero ∧ b = Mono.zero := by
-  constructor <;>
-  · apply mono_ext
-    intro j
-    have := congrArg (Mono.degreeOf j) h
-    rw [degreeOf_monoMul, degreeOf_zero] at this
-    rw [degreeOf_zero]
-    omega
 
 /-! # Lists -/
 
+/-- Keeping no variables leaves only the constant term of `L`, so `prefixVars 0 L`
+is the evaluation of `L` at the origin. -/
 theorem prefixVars_zero (L : MvPoly k Int order) :
     prefixVars 0 L = MvPoly.C (MvPoly.coeff Mono.zero L) := by
   apply MvPoly.ext
@@ -453,6 +388,8 @@ section Coordinates
 
 variable {n : Nat}
 
+/-- Replacing the exponent of `x_j` by `e` changes only that exponent of the
+monomial. -/
 theorem degreeOf_setVar (j l : Fin (n + 1)) (e : Nat) (u : Mono (n + 1)) :
     Mono.degreeOf l (MvPoly.insertVar j e (MvPoly.removeVar j u)) =
       if l = j then e else Mono.degreeOf l u := by
@@ -462,6 +399,8 @@ theorem degreeOf_setVar (j l : Fin (n + 1)) (e : Nat) (u : Mono (n + 1)) :
   · rw [ite_eq_right hl, degreeOf_insertVar_ne hl e (Mono.degreeOf j u),
       MvPoly.insertVar_removeVar]
 
+/-- Inserting an exponent for `x_i` does not change the exponents of the remaining
+variables, read through `remainingVar i`. -/
 theorem degreeOf_insertVar_remaining (i : Fin (n + 1)) (e : Nat) (m : Mono n)
     (y : Fin n) :
     Mono.degreeOf (remainingVar i y) (MvPoly.insertVar i e m) = Mono.degreeOf y m := by
@@ -480,11 +419,15 @@ variable {n : Nat}
   {cmp' : Mono n → Mono n → Ordering}
   [IsMonomialOrder cmp] [IsMonomialOrder cmp']
 
+/-- The coefficient of `x_i ^ e` in the univariate image at the origin is the
+coefficient in `p` of the pure power `x_i ^ e`. -/
 theorem imageAt0_coeff (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) (e : Nat) :
     (imageAt i cmp' (fun _ => 0) p).coeff e =
       MvPoly.coeff (MvPoly.insertVar i e Mono.zero) p := by
   rw [imageAt_coeff, MvPoly.evalHorner_eq, eval_zero_point, MvPoly.toUnivariate_coeff]
 
+/-- The coefficient of `m` in the leading coefficient in `x_i` is the coefficient
+of `x_i ^ d * m` in `p`, where `d` is the degree of `p` in `x_i`. -/
 theorem lcIn_coeff (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) (m : Mono n) :
     MvPoly.coeff m (lcIn i cmp' p) =
       MvPoly.coeff (MvPoly.insertVar i (MvPoly.degreeOf i p) m) p := by
@@ -492,6 +435,8 @@ theorem lcIn_coeff (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) (m : Mono n) :
   rw [← toUnivariate_coeff_degree, MvPoly.toUnivariate_coeff]
 
 
+/-- Coefficients of `setLc i cmp' L p`: monomials at the top `x_i`-degree of `p`
+take their coefficient from `L`, and all others keep their coefficient in `p`. -/
 theorem coeff_setLc (i : Fin (n + 1)) (L : MvPoly n Int cmp')
     (p : MvPoly (n + 1) Int cmp) (u : Mono (n + 1)) :
     MvPoly.coeff u (setLc i cmp' L p) =
@@ -517,6 +462,8 @@ theorem coeff_setLc (i : Fin (n + 1)) (L : MvPoly n Int cmp')
     have hD : Mono.degreeOf i u ≠ MvPoly.degreeOf i p := by omega
     rw [ite_eq_right hD, ← hcoeff, DensePoly.coeff_eq_zero_of_size_le q (by omega)]
 
+/-- A nonzero polynomial has a monomial with nonzero coefficient attaining its
+degree in `x_i`. -/
 theorem exists_degreeOf (i : Fin (n + 1)) {p : MvPoly (n + 1) Int cmp}
     (hp : p ≠ 0) :
     ∃ u, MvPoly.coeff u p ≠ 0 ∧ Mono.degreeOf i u = MvPoly.degreeOf i p := by
@@ -547,11 +494,14 @@ theorem exists_degreeOf (i : Fin (n + 1)) {p : MvPoly (n + 1) Int cmp}
   exact hm
 
 
+/-- Each coefficient of `reduceMod m p` is the symmetric residue modulo `m` of the
+corresponding coefficient of `p`. -/
 theorem coeff_reduceMod (m : Nat) (p : MvPoly (n + 1) Int cmp) (u : Mono (n + 1)) :
     MvPoly.coeff u (reduceMod m p) = Hex.Modular.symMod (MvPoly.coeff u p) m := by
   unfold reduceMod
   rw [MvPoly.coeff_mapCoeffs (symMod_zero m)]
 
+/-- Reduction modulo `m` preserves the support of a polynomial. -/
 theorem supp_reduceMod {S : Mono (n + 1) → Prop} (m : Nat)
     {p : MvPoly (n + 1) Int cmp} (h : Supp S p) : Supp S (reduceMod m p) := by
   intro u hu
@@ -561,15 +511,19 @@ theorem supp_reduceMod {S : Mono (n + 1) → Prop} (m : Nat)
   rw [hz, symMod_zero] at hu
   exact hu rfl
 
+/-- Truncation in the non-main variables preserves the support of a polynomial. -/
 theorem supp_truncate {S : Mono (n + 1) → Prop} (i : Fin (n + 1)) (d : Fin n → Nat)
     {p : MvPoly (n + 1) Int cmp} (h : Supp S p) : Supp S (truncate i d p) := by
   unfold truncate
   exact supp_of_restrictBy _ h
 
+/-- Every polynomial is supported on monomials whose `x_j`-exponent is at most its
+degree in `x_j`. -/
 theorem supp_degreeOf (j : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     Supp (fun u => Mono.degreeOf j u ≤ MvPoly.degreeOf j p) p :=
   fun _ hu => le_degreeOf j hu
 
+/-- The power `X j ^ e` is supported on the single monomial `x_j ^ e`. -/
 theorem supp_X_pow (j : Fin (n + 1)) (e : Nat) :
     Supp (fun u => u = Mono.scale e (Mono.unit j))
       ((MvPoly.X j : MvPoly (n + 1) Int cmp) ^ e) := by
@@ -580,6 +534,8 @@ theorem supp_X_pow (j : Fin (n + 1)) (e : Nat) :
   · rw [ite_eq_right h] at hu
     exact absurd rfl hu
 
+/-- The exponent of `x_l` in the monomial `x_j ^ e` is `e` if `l = j` and `0`
+otherwise. -/
 theorem degreeOf_scale_unit (l j : Fin (n + 1)) (e : Nat) :
     Mono.degreeOf l (Mono.scale e (Mono.unit j)) = if l = j then e else 0 := by
   unfold Mono.degreeOf
@@ -601,6 +557,8 @@ theorem supp_embedPower {S : Mono (n + 1) → Prop} (j : Fin (n + 1)) (e : Nat)
 def MainOnly (i : Fin (n + 1)) (u : Mono (n + 1)) : Prop :=
   ∀ y : Fin n, Mono.degreeOf (remainingVar i y) u = 0
 
+/-- A monomial involves only the main variable `x_i` exactly when removing `x_i`
+leaves the constant monomial. -/
 theorem mainOnly_iff (i : Fin (n + 1)) (u : Mono (n + 1)) :
     MainOnly i u ↔ MvPoly.removeVar i u = Mono.zero := by
   constructor
@@ -612,11 +570,13 @@ theorem mainOnly_iff (i : Fin (n + 1)) (u : Mono (n + 1)) :
   · intro h y
     rw [← degreeOf_removeVar, h, degreeOf_zero]
 
+/-- Monomials involving only the main variable are closed under multiplication. -/
 theorem mainOnly_mul {i : Fin (n + 1)} {a b : Mono (n + 1)}
     (ha : MainOnly i a) (hb : MainOnly i b) : MainOnly i (Mono.mul a b) := by
   intro y
   rw [degreeOf_monoMul, ha y, hb y]
 
+/-- An embedded univariate polynomial involves only the main variable. -/
 theorem supp_embedUni (i : Fin (n + 1)) (F : ZPoly) :
     Supp (MainOnly i) (embedUni (cmp := cmp) i cmp' F) := by
   intro u hu
@@ -626,6 +586,8 @@ theorem supp_embedUni (i : Fin (n + 1)) (F : ZPoly) :
   · rw [ite_eq_right h] at hu
     exact absurd rfl hu
 
+/-- The univariate image at the origin of an embedded univariate polynomial `F` is
+`F` itself. -/
 theorem imageAt0_embedUni (i : Fin (n + 1)) (F : ZPoly) :
     imageAt i cmp' (fun _ => 0) (embedUni (cmp := cmp) i cmp' F) = F := by
   apply DensePoly.ext_coeff
@@ -633,6 +595,9 @@ theorem imageAt0_embedUni (i : Fin (n + 1)) (F : ZPoly) :
   rw [imageAt0_coeff, coeff_embedUni, MvPoly.removeVar_insertVar, ite_eq_left rfl,
     MvPoly.degreeOf_insertVar]
 
+/-- Coefficients of `prefixNonMain i count p`: a coefficient is kept exactly when
+the monomial does not involve the remaining variables with index at least
+`count`. -/
 theorem coeff_prefixNonMain (i : Fin (n + 1)) (count : Nat)
     (p : MvPoly (n + 1) Int cmp) (u : Mono (n + 1)) :
     MvPoly.coeff u (prefixNonMain i count p) =
@@ -643,6 +608,8 @@ theorem coeff_prefixNonMain (i : Fin (n + 1)) (count : Nat)
   rw [MvPoly.coeff_restrictBy]
   simp only [decide_eq_true_eq]
 
+/-- Keeping none of the remaining variables gives the embedding of the univariate
+image at the origin. -/
 theorem prefixNonMain_zero (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     prefixNonMain i 0 p = embedUni (cmp := cmp) i cmp' (imageAt i cmp' (fun _ => 0) p) := by
   apply MvPoly.ext
@@ -657,6 +624,8 @@ theorem prefixNonMain_zero (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     intro hall
     exact hm (fun y => hall y (Nat.zero_le _))
 
+/-- A polynomial involving only the main variable is the embedding of its
+univariate image at the origin. -/
 theorem eq_embedUni {i : Fin (n + 1)} {p : MvPoly (n + 1) Int cmp}
     (h : Supp (MainOnly i) p) :
     p = embedUni (cmp := cmp) i cmp' (imageAt i cmp' (fun _ => 0) p) := by
@@ -669,6 +638,8 @@ theorem eq_embedUni {i : Fin (n + 1)} {p : MvPoly (n + 1) Int cmp}
     split <;> rfl
   · rw [ite_eq_left (fun y _ => h u hu y)]
 
+/-- The univariate image at the origin takes the constant term of every
+coefficient in the recursive view in `x_i`. -/
 theorem imageAt0_eq (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     imageAt i cmp' (fun _ => 0) p =
       MvPoly.denseMapCoeffs (MvPoly.coeff Mono.zero) (MvPoly.toUnivariate i cmp' p) := by
@@ -677,6 +648,7 @@ theorem imageAt0_eq (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
   rw [imageAt0_coeff, MvPoly.coeff_denseMapCoeffs _ (MvPoly.coeff_zero _),
     MvPoly.toUnivariate_coeff]
 
+/-- Taking the univariate image at the origin is multiplicative. -/
 theorem imageAt0_mul (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
     imageAt i cmp' (fun _ => 0) (p * q) =
       imageAt i cmp' (fun _ => 0) p * imageAt i cmp' (fun _ => 0) q := by
@@ -685,14 +657,7 @@ theorem imageAt0_mul (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
     (fun c => MvPoly.coeff Mono.zero c) (MvPoly.coeff_zero _)
     (fun a b => MvPoly.coeff_add Mono.zero a b) (fun a b => coeff_zero_mul a b) _ _
 
-theorem imageAt0_add (i : Fin (n + 1)) (p q : MvPoly (n + 1) Int cmp) :
-    imageAt i cmp' (fun _ => 0) (p + q) =
-      imageAt i cmp' (fun _ => 0) p + imageAt i cmp' (fun _ => 0) q := by
-  apply DensePoly.ext_coeff
-  intro e
-  rw [imageAt0_coeff, MvPoly.coeff_add, DensePoly.coeff_add (R := Int) (hzero := rfl),
-    imageAt0_coeff, imageAt0_coeff]
-
+/-- Inserting exponent `0` into the constant monomial gives the constant monomial. -/
 theorem insertVar_zero_zero {i : Fin (n + 1)} :
     MvPoly.insertVar i 0 (Mono.zero : Mono n) = Mono.zero := by
   apply mono_ext
@@ -705,6 +670,7 @@ theorem insertVar_zero_zero {i : Fin (n + 1)} :
     unfold Mono.degreeOf MvPoly.insertVar at *
     simp [Mono.zero]
 
+/-- The univariate image at the origin of `1` is `1`. -/
 theorem imageAt0_one (i : Fin (n + 1)) :
     imageAt i cmp' (fun _ => 0) (1 : MvPoly (n + 1) Int cmp) = 1 := by
   apply DensePoly.ext_coeff
@@ -724,6 +690,7 @@ theorem imageAt0_one (i : Fin (n + 1)) :
       exact Nat.succ_ne_zero e this
 
 
+/-- Embedding univariate polynomials in the main variable is multiplicative. -/
 theorem embedUni_mul (i : Fin (n + 1)) (F G : ZPoly) :
     embedUni (cmp := cmp) i cmp' (F * G) =
       embedUni (cmp := cmp) i cmp' F * embedUni (cmp := cmp) i cmp' G := by
@@ -732,6 +699,7 @@ theorem embedUni_mul (i : Fin (n + 1)) (F G : ZPoly) :
     supp_mul (supp_embedUni i F) (supp_embedUni i G) (fun _ _ ha hb => mainOnly_mul ha hb)
   rw [eq_embedUni (cmp' := cmp') hsupp, imageAt0_mul, imageAt0_embedUni, imageAt0_embedUni]
 
+/-- The embedding of the univariate polynomial `1` is `1`. -/
 theorem embedUni_one (i : Fin (n + 1)) :
     embedUni (cmp := cmp) i cmp' (1 : ZPoly) = 1 := by
   have hsupp : Supp (MainOnly i) (1 : MvPoly (n + 1) Int cmp) := by
@@ -745,6 +713,8 @@ theorem embedUni_one (i : Fin (n + 1)) :
       exact absurd rfl hu
   rw [eq_embedUni (cmp' := cmp') hsupp, imageAt0_one]
 
+/-- The product of embedded univariate factors is the embedding of their
+univariate product, so a univariate factorization lifts to the main variable. -/
 theorem mvProduct_map_embedUni (i : Fin (n + 1)) (Fs : List ZPoly) :
     mvProduct (Fs.map (embedUni (cmp := cmp) i cmp')) =
       embedUni (cmp := cmp) i cmp' (uniProduct Fs) := by
@@ -762,6 +732,8 @@ theorem mvProduct_map_embedUni (i : Fin (n + 1)) (Fs : List ZPoly) :
   rw [← hgen, embedUni_one]
 
 
+/-- Seeding a nonzero univariate factor with its own integer leading coefficient
+is the plain embedding of that factor. -/
 theorem seed_eq_embedUni (i : Fin (n + 1)) (F : ZPoly) (hF : F.size ≠ 0) :
     seed (cmp := cmp) i cmp' (MvPoly.C F.leadingCoeff) F =
       embedUni (cmp := cmp) i cmp' F := by

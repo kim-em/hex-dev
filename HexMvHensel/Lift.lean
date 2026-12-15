@@ -278,22 +278,41 @@ def IsStage (inp : Input n cmp cmp') (count : Nat)
 
 /-- The V1--V6 facts in the form consumed by the stage proofs. -/
 structure Valid (inp : Input n cmp cmp') : Prop where
+  /-- V1: there is one prescribed leading coefficient per image. -/
   leadLen : inp.images.length = inp.leading.length
+  /-- V1: there is one witness component per image. -/
   witLen : inp.images.length = inp.witness.length
+  /-- V1: there is at least one image. -/
   nonempty : inp.images.isEmpty = false
+  /-- V1: the exponent `l` of the working modulus `q = p ^ l` is positive. -/
   exponent : inp.setup.exponent ≠ 0
+  /-- V1: the target has positive degree in the main variable. -/
   mainDeg : MvPoly.degreeOf inp.setup.main inp.target ≠ 0
+  /-- V1: every image has positive degree. -/
   positive : imagesPositive inp.images = true
+  /-- V2: evaluation at the point does not lower the main-variable degree of
+  the target. -/
   degree : (imageAt inp.setup.main cmp' inp.setup.point inp.target).natDegree =
     MvPoly.degreeOf inp.setup.main inp.target
+  /-- V3: the images multiply to the univariate image of the target. -/
   product : uniProduct inp.images = imageAt inp.setup.main cmp' inp.setup.point inp.target
+  /-- V4: the prescribed leading coefficients multiply to the leading
+  coefficient of the target in the main variable. -/
   leadProduct : mvProduct inp.leading = lcIn inp.setup.main cmp' inp.target
+  /-- V4: each prescribed leading coefficient `L_j` evaluates at the point to
+  the leading coefficient of `F_j`. -/
   leadImage : firstLeadingImage? inp.setup.point 0 inp.images inp.leading = none
+  /-- V5: the prime divides no leading coefficient of an image, so each is a
+  unit modulo `q`. -/
   primeLc : firstPrimeDivisor? inp.setup.prime.m 0 inp.images = none
+  /-- V6: every coefficient of `Σ_j σ_j b_j - 1` is divisible by `q`. -/
   coprime : coeffsDivisible inp.setup.modulus
     (zSub (uniCombination inp.witness (complements inp.images)) 1) = true
+  /-- V6: each witness component satisfies `deg σ_j < deg F_j`. -/
   witDeg : firstWitnessDegree? 0 inp.images inp.witness = none
 
+/-- The Boolean check `valid` implies the propositional contract `Valid`,
+which is the form the stage proofs consume. -/
 theorem valid_spec {inp : Input n cmp cmp'} (h : valid inp = true) : Valid inp := by
   unfold valid failure? at h
   simp only at h
@@ -326,6 +345,8 @@ theorem valid_spec {inp : Input n cmp cmp'} (h : valid inp = true) : Valid inp :
   exact ⟨h1.1.1.1.1.1, h1.1.1.1.1.2, by simpa using h1.1.1.1.2, h1.1.1.2, h1.1.2,
     by simpa using h1.2, h2, h3, h4, h5, h6, by simpa using h7, h8⟩
 
+/-- If `firstLeadingImage?` reports no failing index, then every `L_j`
+evaluates at the point to the leading coefficient of `F_j`. -/
 theorem leadImage_spec (point : Fin n → Int) :
     ∀ (s : Nat) (Fs : List ZPoly) (Ls : List (MvPoly n Int cmp')),
       firstLeadingImage? point s Fs Ls = none →
@@ -347,6 +368,8 @@ theorem leadImage_spec (point : Fin n → Int) :
   | _, [], _ :: _, h => by simp [firstLeadingImage?] at h
   | _, _ :: _, [], h => by simp [firstLeadingImage?] at h
 
+/-- If `imagesPositive` holds, then every image is nonzero and has positive
+degree. -/
 theorem positive_spec :
     ∀ (Fs : List ZPoly), imagesPositive Fs = true →
       ∀ j, j < Fs.length → 0 < (Fs.getD j 0).natDegree ∧ (Fs.getD j 0).size ≠ 0
@@ -375,6 +398,8 @@ theorem positive_spec :
       | succ j =>
           simpa using positive_spec Fs h.2 j (by simpa using hj)
 
+/-- If `firstPrimeDivisor? p` reports no failing index, then `p` divides no
+leading coefficient of an image. -/
 theorem primeLc_spec (p : Nat) :
     ∀ (s : Nat) (Fs : List ZPoly), firstPrimeDivisor? p s Fs = none →
       ∀ j, j < Fs.length → (Fs.getD j 0).leadingCoeff % (p : Int) ≠ 0
@@ -389,6 +414,9 @@ theorem primeLc_spec (p : Nat) :
       | zero => simpa using hne
       | succ j => simpa using primeLc_spec p (s + 1) Fs h j (by simpa using hj)
 
+/-- If `firstWitnessDegree?` reports no failing index and every image has
+positive degree, then there is one witness component per image and `deg σ_j <
+deg F_j`. -/
 theorem witDeg_spec :
     ∀ (s : Nat) (Fs sigmas : List ZPoly), firstWitnessDegree? s Fs sigmas = none →
       (∀ j, j < Fs.length → 0 < (Fs.getD j 0).natDegree) →
@@ -434,6 +462,9 @@ theorem witDeg_spec :
   | _, [], _ :: _, h, _ => by simp [firstWitnessDegree?] at h
   | _, _ :: _, [], h, _ => by simp [firstWitnessDegree?] at h
 
+/-- On lists of equal length `seedTuple?` succeeds with one starting factor
+per image: the `j`-th is `F_j` embedded in the main variable with its leading
+coefficient replaced by the constant term `prefixVars 0 L_j`. -/
 theorem seedTuple_spec (i : Fin (n + 1)) :
     ∀ (Fs : List ZPoly) (Ls : List (MvPoly n Int cmp')), Fs.length = Ls.length →
       ∃ initial, seedTuple? (cmp := cmp) i cmp' Fs Ls = some initial ∧
@@ -510,6 +541,10 @@ section StageProof
 
 open Frame
 
+/-- Invariant principle for an `Option`-valued `foldlM` over `List.range N`:
+if `Inv 0 x` holds and every step from a state satisfying `Inv k` succeeds
+with a state satisfying `Inv (k + 1)`, then the fold succeeds with a result
+satisfying any `Q` implied by `Inv N`. -/
 theorem foldlM_range {α : Type} {f : α → Nat → Option α} (Inv : Nat → α → Prop)
     {Q : α → Prop} {N : Nat} {x : α} (h0 : Inv 0 x)
     (hstep : ∀ k x, k < N → Inv k x → ∃ x', f x k = some x' ∧ Inv (k + 1) x')
@@ -534,6 +569,9 @@ theorem foldlM_range {α : Type} {f : α → Nat → Option α} (Inv : Nat → �
   obtain ⟨x', hx', hinv⟩ := key N 0 x (by omega) h0
   exact ⟨x', by rw [List.range_eq_range']; exact hx', hQ x' hinv⟩
 
+/-- On lists of equal length `installLeading?` succeeds, replacing the
+main-variable leading coefficient of each factor by the prefix `prefixVars
+count L_j` of its prescribed leading coefficient. -/
 theorem installLeading_spec (i : Fin (n + 1)) (count : Nat) :
     ∀ (fs : List (MvPoly (n + 1) Int cmp)) (Ls : List (MvPoly n Int cmp')),
       fs.length = Ls.length →
@@ -552,6 +590,9 @@ theorem installLeading_spec (i : Fin (n + 1)) (count : Nat) :
   | [], _ :: _, hlen => by simp at hlen
   | _ :: _, [], hlen => by simp at hlen
 
+/-- On lists of equal length `applyCorrections?` succeeds and adds to each
+factor its symmetrically reduced, box-truncated correction times `x_selected ^
+power`. -/
 theorem applyCorrections_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (selected : Fin (n + 1)) (power : Nat) :
     ∀ (fs deltas : List (MvPoly (n + 1) Int cmp)), fs.length = deltas.length →
@@ -565,6 +606,8 @@ theorem applyCorrections_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
   | [], _ :: _, hlen => by simp at hlen
   | _ :: _, [], hlen => by simp at hlen
 
+/-- Within the bounds of both lists, entry `j` of `List.zipWith f as bs` is
+`f` applied to the entries `j` of `as` and `bs`. -/
 theorem getD_zipWith {α β γ : Type} [Zero α] [Zero β] [Zero γ] (f : α → β → γ) :
     ∀ (as : List α) (bs : List β) (j : Nat), j < as.length → j < bs.length →
       (List.zipWith f as bs).getD j 0 = f (as.getD j 0) (bs.getD j 0)
@@ -575,6 +618,8 @@ theorem getD_zipWith {α β γ : Type} [Zero α] [Zero β] [Zero γ] (f : α →
       simp only [List.zipWith_cons_cons, List.getD_cons_succ]
       exact getD_zipWith f as bs j (by simpa using hj) (by simpa using hj')
 
+/-- A predicate that holds at every index of a list, reading with default `0`,
+holds for every member. -/
 theorem forall_mem_of_getD {α : Type} [Zero α] {P : α → Prop} {xs : List α}
     (h : ∀ j, j < xs.length → P (xs.getD j 0)) : ∀ x ∈ xs, P x := by
   intro x hx
@@ -582,6 +627,8 @@ theorem forall_mem_of_getD {α : Type} [Zero α] {P : α → Prop} {xs : List α
   have := h j hj
   rwa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some] at this
 
+/-- A polynomial fixed by `prefixNonMain i c` involves no remaining variable
+of index at least `c`. -/
 theorem supp_of_prefixNonMain {i : Fin (n + 1)} {c : Nat} {p : MvPoly (n + 1) Int cmp}
     (h : prefixNonMain i c p = p) : Supp (FreeOf i (fun z => c ≤ z.val)) p := by
   intro u hu
@@ -591,6 +638,8 @@ theorem supp_of_prefixNonMain {i : Fin (n + 1)} {c : Nat} {p : MvPoly (n + 1) In
   · rw [ite_eq_right hc] at hu
     exact absurd rfl hu
 
+/-- `prefixNonMain i c p` involves no remaining variable of index at least
+`c`. -/
 theorem supp_prefixNonMain (i : Fin (n + 1)) (c : Nat) (p : MvPoly (n + 1) Int cmp) :
     Supp (FreeOf i (fun z => c ≤ z.val)) (prefixNonMain i c p) := by
   intro u hu
@@ -600,6 +649,8 @@ theorem supp_prefixNonMain (i : Fin (n + 1)) (c : Nat) (p : MvPoly (n + 1) Int c
   · rw [ite_eq_right hc] at hu
     exact absurd rfl hu
 
+/-- A polynomial involving no remaining variable of index at least `c` is
+fixed by `prefixNonMain i c`. -/
 theorem prefixNonMain_of_supp {i : Fin (n + 1)} {c : Nat} {p : MvPoly (n + 1) Int cmp}
     (h : Supp (FreeOf i (fun z => c ≤ z.val)) p) : prefixNonMain i c p = p := by
   unfold prefixNonMain
@@ -618,6 +669,8 @@ theorem prefix_succ_iff {y : Fin n} {m : Mono n} (hm : Mono.degreeOf y m = 0) :
   · intro h j hj
     exact h j (by omega)
 
+/-- At a monomial free of `x_y`, keeping the first `y + 1` variables gives the
+same coefficient as keeping the first `y`. -/
 theorem coeff_prefixVars_succ {y : Fin n} {L : MvPoly n Int cmp'} {m : Mono n}
     (hm : Mono.degreeOf y m = 0) :
     MvPoly.coeff m (prefixVars (y.val + 1) L) = MvPoly.coeff m (prefixVars y.val L) := by
@@ -629,6 +682,8 @@ theorem coeff_prefixVars_succ {y : Fin n} {L : MvPoly n Int cmp'} {m : Mono n}
   · rw [ite_eq_right (fun h => hc ((prefix_succ_iff hm).mp (of_decide_eq_true h))),
       ite_eq_right (fun h => hc (of_decide_eq_true h))]
 
+/-- At a monomial free of the remaining variable `y`, keeping the first `y +
+1` remaining variables gives the same coefficient as keeping the first `y`. -/
 theorem coeff_prefixNonMain_succ {i : Fin (n + 1)} {y : Fin n} {p : MvPoly (n + 1) Int cmp}
     {u : Mono (n + 1)} (hu : Mono.degreeOf (remainingVar i y) u = 0) :
     MvPoly.coeff u (prefixNonMain i (y.val + 1) p) =
@@ -641,6 +696,10 @@ theorem coeff_prefixNonMain_succ {i : Fin (n + 1)} {y : Fin n} {p : MvPoly (n + 
   · rw [ite_eq_left (hiff.mpr hc), ite_eq_left hc]
   · rw [ite_eq_right (fun h => hc (hiff.mp h)), ite_eq_right hc]
 
+/-- If `f` has leading coefficient `prefixVars y L`, then installing the
+longer prefix `prefixVars (y + 1) L` changes no coefficient free of the
+remaining variable `y`, so it does not disturb the congruence established by
+earlier stages. -/
 theorem coeff_setLc_prefix {i : Fin (n + 1)} {y : Fin n} {L : MvPoly n Int cmp'}
     {f : MvPoly (n + 1) Int cmp} (hlc : lcIn i cmp' f = prefixVars y.val L)
     {u : Mono (n + 1)} (hu : Mono.degreeOf (remainingVar i y) u = 0) :
@@ -651,6 +710,11 @@ theorem coeff_setLc_prefix {i : Fin (n + 1)} {y : Fin n} {L : MvPoly n Int cmp'}
       lcIn_coeff, ← hd, MvPoly.insertVar_removeVar]
   · rw [ite_eq_right hd]
 
+/-- Installing the leading-coefficient prefix `prefixVars (y + 1) L` at the
+start of stage `y` keeps the image at the origin and the main-variable degree,
+sets the leading coefficient to that prefix, keeps the factor free of later
+remaining variables, and changes no coefficient free of the remaining variable
+`y`. It needs the constant term of `L` to be nonzero. -/
 theorem installed_facts {i : Fin (n + 1)} {y : Fin n} {L : MvPoly n Int cmp'}
     {f : MvPoly (n + 1) Int cmp} {F : ZPoly}
     (himg : imageAt i cmp' (fun _ => 0) f = F) (hlc : lcIn i cmp' f = prefixVars y.val L)
@@ -705,10 +769,12 @@ theorem restrict_eq_of_agree {s : Fin (n + 1)} {f g : MvPoly (n + 1) Int cmp}
     · exact hc.symm
     · exact absurd (hf u hc) hu
 
+/-- Restriction to the monomials free of `x_s` commutes with list products. -/
 theorem restrictBy_prod (s : Fin (n + 1)) (xs : List (MvPoly (n + 1) Int cmp)) :
     MvPoly.restrictBy (keepZero s) (prod xs) = prod (xs.map (MvPoly.restrictBy (keepZero s))) :=
   prod_map _ (restrictBy_mul _ (keepZero_mul s)) (restrictBy_one _ (keepZero_zero s)) xs
 
+/-- Every restriction of the zero polynomial is zero. -/
 theorem restrictBy_zero' (keep : Mono (n + 1) → Bool) :
     MvPoly.restrictBy keep (0 : MvPoly (n + 1) Int cmp) = 0 := by
   apply MvPoly.ext
@@ -716,6 +782,8 @@ theorem restrictBy_zero' (keep : Mono (n + 1) → Bool) :
   rw [MvPoly.coeff_restrictBy, MvPoly.coeff_zero]
   split <;> rfl
 
+/-- When the box `d` has extent zero at `y`, agreement of `W` and `W'` on the
+monomials free of the remaining variable `y` gives `BoxCongr i d q W W'`. -/
 theorem boxCongr_of_restrict {i : Fin (n + 1)} {q : Nat} {d : Fin n → Nat} {y : Fin n}
     (hd : d y = 0) {W W' : MvPoly (n + 1) Int cmp}
     (h : MvPoly.restrictBy (keepZero (remainingVar i y)) W =
@@ -733,6 +801,7 @@ theorem boxCongr_of_restrict {i : Fin (n + 1)} {q : Nat} {d : Fin n → Nat} {y 
 def boxAt (d : Fin n → Nat) (y : Fin n) (k : Nat) : Fin n → Nat :=
   fun j => if j = y then k else d j
 
+/-- Replacing coordinate `y` of a box by its own value returns the box. -/
 theorem boxAt_self (d : Fin n → Nat) (y : Fin n) : boxAt d y (d y) = d := by
   funext j
   unfold boxAt
@@ -741,6 +810,12 @@ theorem boxAt_self (d : Fin n → Nat) (y : Fin n) : boxAt d y (d y) = d := by
     rw [ite_eq_left rfl]
   · rw [ite_eq_right h]
 
+/-- If the main-variable degrees of the current factors add up to `D = deg_i
+T0` and their leading coefficients are the prefixes `prefixVars c` of a
+distribution `Ls` of `lc_i T0`, then the stage target `prefixNonMain i c T0`
+and the product of the factors agree in main-variable degree `D`. The
+prescribed leading coefficients thus remove the top coefficient from every
+error. -/
 theorem coeff_top_eq {i : Fin (n + 1)} {c D : Nat} {T0 : MvPoly (n + 1) Int cmp}
     {Ls : List (MvPoly n Int cmp')} {cur : List (MvPoly (n + 1) Int cmp)}
     (hT0 : MvPoly.degreeOf i T0 = D) (hT0lc : lcIn i cmp' T0 = prod Ls)
@@ -758,6 +833,8 @@ theorem coeff_top_eq {i : Fin (n + 1)} {c D : Nat} {T0 : MvPoly (n + 1) Int cmp}
   · rw [ite_eq_left hc, ite_eq_left (decide_eq_true hc)]
   · rw [ite_eq_right hc, ite_eq_right (fun h => hc (of_decide_eq_true h))]
 
+/-- The multivariate contract `Valid` supplies the univariate hypotheses
+`UniValid` of the diophantine solver at the working modulus. -/
 theorem uniValid_of {inp : Input n cmp cmp'} (hv : Valid inp) :
     UniValid inp.setup.modulus inp.images inp.witness where
   modulus := Nat.one_lt_pow hv.exponent inp.setup.prime.prime.one_lt
@@ -801,9 +878,11 @@ theorem uniValid_of {inp : Input n cmp cmp'} (hv : Valid inp) :
 end StageProof
 
 open Frame in
+/-- `mvProduct` is by definition the ordered list product `Frame.prod`. -/
 theorem mvProduct_eq_prod {k : Nat} {order : Mono k → Mono k → Ordering} [IsMonomialOrder order]
     (xs : List (MvPoly k Int order)) : mvProduct xs = Frame.prod xs := rfl
 
+/-- Within bounds, `xs.getD j 0` is a member of `xs`. -/
 theorem getD_mem {α : Type} [Zero α] {xs : List α} {j : Nat} (hj : j < xs.length) :
     xs.getD j 0 ∈ xs := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some]
@@ -1360,6 +1439,8 @@ def stageSettled (q : Nat) (i : Fin (n + 1))
       deltas.all fun delta => reduceMod q (truncate i d delta) == 0
   | none => false
 
+/-- Adding `r * p` with every `r` zero leaves the factor tuple unchanged; this
+justifies stopping a stage early once the corrections vanish. -/
 theorem zipWith_add_zero (p : MvPoly (n + 1) Int cmp) :
     ∀ (cs rs : List (MvPoly (n + 1) Int cmp)), cs.length = rs.length →
       (∀ r ∈ rs, r = 0) → List.zipWith (fun c r => c + r * p) cs rs = cs
@@ -1395,6 +1476,9 @@ def liftStageFast (q : Nat) (i : Fin (n + 1))
       applyCorrections? q i d selected (k + 1) current deltas)
     (List.range (d y)) installed
 
+/-- `liftStage` agrees with the early-stopping `liftStageFast`: once the box
+error is zero and the zero right-hand side is settled, every remaining step
+adds zero corrections. -/
 theorem liftStage_eq_fast (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
     (images witness : List ZPoly) (shiftedTarget : MvPoly (n + 1) Int cmp)
     (shiftedLeading : List (MvPoly n Int cmp')) (y : Fin n)
@@ -1442,6 +1526,8 @@ def productUpdate {k : Nat} {order : Mono k → Mono k → Ordering}
   | [f, g], [f', g'] => p + (f' - f) * g + f' * (g' - g)
   | _, _ => mvProduct next
 
+/-- Given the product of `current`, `productUpdate` returns the product of
+`next`. -/
 theorem productUpdate_eq {k : Nat} {order : Mono k → Mono k → Ordering}
     [IsMonomialOrder order] (current next : List (MvPoly k Int order)) :
     productUpdate current next (mvProduct current) = mvProduct next := by
@@ -1451,6 +1537,10 @@ theorem productUpdate_eq {k : Nat} {order : Mono k → Mono k → Ordering}
     grind
   · rfl
 
+/-- Carrying an auxiliary value `g x` alongside the state of
+`Frame.foldlMUntil` commutes with the fold when the paired functions agree
+with the originals and recompute `g` after each step. This is how
+`liftStageInc` carries the running product. -/
 theorem foldlMUntil_map {α β γ δ : Type} (g : α → δ)
     (pre : α → γ) (stop : α → γ → Bool) (next : α → γ → β → Option α)
     (pre' : α × δ → γ) (stop' : α × δ → γ → Bool)
@@ -1473,6 +1563,8 @@ theorem foldlMUntil_map {α β γ δ : Type} (g : α → δ)
             simp only [Option.map_some, Option.bind_some]
             exact foldlMUntil_map g pre stop next pre' stop' next' hpre hstop hnext l y
 
+/-- Pairing the value of an option with `g` of it and projecting back to the
+first component returns the original option. -/
 theorem bind_map_fst {α δ : Type} (o : Option α) (g : α → δ) :
     ((o.map fun y => (y, g y)) >>= fun final => pure final.1) = o := by
   cases o <;> rfl
@@ -1503,6 +1595,9 @@ def liftStageInc (q : Nat) (i : Fin (n + 1))
     (List.range (d y)) (installed, mvProduct installed)
   pure final.1
 
+/-- `liftStageFast` equals `liftStageInc`, which carries the product of the
+current factors instead of recomputing it; the `csimp` attribute makes
+compiled code use `liftStageInc`. -/
 @[csimp] theorem liftStageFast_eq_inc :
     @liftStageFast = @liftStageInc := by
   funext n cmp _ q i cmp' _ d images witness shiftedTarget shiftedLeading y factors
@@ -1555,6 +1650,8 @@ def liftShiftedFast? (inp : Input n cmp cmp') :
         shiftedTarget shiftedLeading y factors)
     initial
 
+/-- `liftShifted?` equals `liftShiftedFast?`, which runs the early-stopping
+stages; the `csimp` attribute makes compiled code use `liftShiftedFast?`. -/
 @[csimp] theorem liftShifted_eq_fast :
     @liftShifted? = @liftShiftedFast? := by
   funext n cmp cmp' _ _ inp

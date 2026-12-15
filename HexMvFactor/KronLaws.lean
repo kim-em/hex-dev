@@ -40,6 +40,7 @@ private theorem foldl_mul_one (l : List Nat) (c : Nat) :
       simp only [List.foldl_cons]
       rw [ih (c * b), ih (1 * b), Nat.one_mul, Nat.mul_assoc]
 
+/-- The `i`-th mixed-radix weight is the product of the bases `d j + 1` for `j < i`. -/
 theorem radixWeights_get {n : Nat} (d : Fin n → Nat) (i : Fin n) :
     (radixWeights d)[i] =
       ((List.ofFn fun j => d j + 1).take i).foldl (· * ·) 1 := by
@@ -51,11 +52,14 @@ theorem radixWeights_get {n : Nat} (d : Fin n → Nat) (i : Fin n) :
   simp only [Vector.length_toList]
   omega
 
+/-- The first mixed-radix weight is `1`. -/
 theorem radixWeights_zero {n : Nat} (d : Fin (n + 1) → Nat) :
     (radixWeights d)[(0 : Fin (n + 1))] = 1 := by
   rw [radixWeights_get]
   simp
 
+/-- Mixed-radix weights after the first are `d 0 + 1` times the weights of the remaining
+coordinates, the recursion used for induction on the arity. -/
 theorem radixWeights_succ {n : Nat} (d : Fin (n + 1) → Nat) (i : Fin n) :
     (radixWeights d)[i.succ] =
       (d 0 + 1) * (radixWeights fun j : Fin n => d j.succ)[i] := by
@@ -63,6 +67,7 @@ theorem radixWeights_succ {n : Nat} (d : Fin (n + 1) → Nat) (i : Fin n) :
   simp only [Fin.val_succ, List.take_succ_cons, List.foldl_cons]
   rw [foldl_mul_one, Nat.one_mul]
 
+/-- The box size `∏ (d i + 1)` splits off the factor `d 0 + 1` of the first coordinate. -/
 theorem radixSize_succ {n : Nat} (d : Fin (n + 1) → Nat) :
     radixSize d = (d 0 + 1) * radixSize fun j : Fin n => d j.succ := by
   unfold radixSize
@@ -97,6 +102,8 @@ private theorem foldl_add_nat_mul {α : Type} (g : α → Nat) (l : List α) (c 
       rw [foldl_add_nat _ l (c * g t), foldl_add_nat _ l (g t), ih,
         Nat.mul_add]
 
+/-- The Kronecker exponent of `m` is its first coordinate plus `d 0 + 1` times the exponent
+of the remaining coordinates, the usual mixed-radix (Horner) recursion. -/
 theorem kronExponent_succ {n : Nat} (d : Fin (n + 1) → Nat) (m : Mono (n + 1)) :
     kronExponentWith (radixWeights d) m =
       m[(0 : Fin (n + 1))] + (d 0 + 1) *
@@ -112,6 +119,8 @@ theorem kronExponent_succ {n : Nat} (d : Fin (n + 1) → Nat) (m : Mono (n + 1))
     intro acc i _
     rw [Nat.mul_left_comm]
 
+/-- On the degree box, digit `i` of the Kronecker exponent in mixed radix `d + 1` recovers
+the exponent `m[i]`. -/
 theorem kronExponent_decode : ∀ {n : Nat} (d : Fin n → Nat) (m : Mono n),
     InBox d m → ∀ i : Fin n,
       kronExponentWith (radixWeights d) m / (radixWeights d)[i] % (d i + 1) = m[i]
@@ -133,6 +142,8 @@ theorem kronExponent_decode : ∀ {n : Nat} (d : Fin n → Nat) (m : Mono n),
         rw [Mono.getElem_dropHead] at this
         exact this
 
+/-- The Kronecker exponent of a monomial in the degree box is less than the box size, so
+the image of a box-supported polynomial has degree below `radixSize d`. -/
 theorem kronExponent_lt : ∀ {n : Nat} (d : Fin n → Nat) (m : Mono n),
     InBox d m → kronExponentWith (radixWeights d) m < radixSize d
   | 0, _, _, _ => by simp [kronExponentWith, radixSize]
@@ -150,6 +161,7 @@ theorem kronExponent_lt : ∀ {n : Nat} (d : Fin n → Nat) (m : Mono n),
       rw [Nat.mul_add] at this
       omega
 
+/-- Decoding the Kronecker exponent of a monomial in the degree box returns that monomial. -/
 theorem decode_kronExponent {n : Nat} (d : Fin n → Nat) (m : Mono n)
     (hm : InBox d m) :
     decodeExponentWith? d (radixWeights d) (radixSize d)
@@ -162,6 +174,8 @@ theorem decode_kronExponent {n : Nat} (d : Fin n → Nat) (m : Mono n)
   simp only [Hex.Vector.ofFn'_eq_ofFn, Vector.getElem_ofFn]
   exact kronExponent_decode d m hm ⟨i, hi⟩
 
+/-- The Kronecker exponent map is injective on the degree box, so distinct monomials of a
+box-supported polynomial do not collide in its image. -/
 theorem kronExponent_inj {n : Nat} (d : Fin n → Nat) {a b : Mono n}
     (ha : InBox d a) (hb : InBox d b)
     (h : kronExponentWith (radixWeights d) a = kronExponentWith (radixWeights d) b) :
@@ -169,18 +183,6 @@ theorem kronExponent_inj {n : Nat} (d : Fin n → Nat) {a b : Mono n}
   have := decode_kronExponent d a ha
   rw [h, decode_kronExponent d b hb] at this
   exact (Option.some.inj this).symm
-
-theorem inBox_of_decode {n : Nat} (d : Fin n → Nat) (w : Vector Nat n)
-    {size e : Nat} {m : Mono n} (h : decodeExponentWith? d w size e = some m) :
-    InBox d m := by
-  unfold decodeExponentWith? at h
-  split at h
-  · cases h
-    intro i
-    simp only [Hex.Vector.ofFn'_eq_ofFn]
-    simp
-    exact Nat.le_of_lt_succ (Nat.mod_lt _ (Nat.succ_pos (d i)))
-  · cases h
 
 /-! # Kronecker substitution as evaluation -/
 
@@ -192,19 +194,23 @@ variable {n : Nat} {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
 def kronPoint (w : Vector Nat n) : Fin n → ZPoly :=
   fun i => DensePoly.monomial w[i] 1
 
+/-- A constant dense polynomial is the degree-zero monomial with that coefficient. -/
 theorem denseC_eq_monomial (c : Int) : DensePoly.C c = DensePoly.monomial 0 c := by
   apply DensePoly.ext_coeff
   intro k
   rw [DensePoly.coeff_C, DensePoly.coeff_monomial]
 
+/-- Scaling the monic monomial `z ^ e` by `c` gives the monomial `c * z ^ e`. -/
 theorem denseC_mul_monomial (c : Int) (e : Nat) :
     DensePoly.C c * DensePoly.monomial e 1 = DensePoly.monomial e c := by
   rw [denseC_eq_monomial, DensePoly.monomial_mul_monomial, Nat.zero_add, Int.mul_one]
 
+/-- The constant embedding `Int → ZPoly` is multiplicative. -/
 theorem denseC_mul (a b : Int) :
     DensePoly.C (a * b) = DensePoly.C a * DensePoly.C b := by
   rw [denseC_eq_monomial, denseC_eq_monomial, denseC_eq_monomial, DensePoly.monomial_mul_monomial]
 
+/-- The constant embedding `Int → ZPoly` is additive. -/
 theorem denseC_add (a b : Int) :
     DensePoly.C (a + b) = DensePoly.C a + DensePoly.C b := by
   apply DensePoly.ext_coeff
@@ -216,12 +222,14 @@ theorem denseC_add (a b : Int) :
   · simp only [hk, ite_false]
     rfl
 
+/-- The constant embedding sends `0` to the zero polynomial. -/
 theorem denseC_zero : DensePoly.C (0 : Int) = 0 := by
   apply DensePoly.ext_coeff
   intro k
   rw [DensePoly.coeff_C, DensePoly.coeff_zero]
   by_cases hk : k = 0 <;> simp [hk] <;> rfl
 
+/-- The polynomial `1` is the degree-zero monomial with coefficient `1`. -/
 theorem one_eq_monomial : (1 : ZPoly) = DensePoly.monomial 0 1 := by
   rw [← denseC_eq_monomial]
   rfl
@@ -234,6 +242,8 @@ private theorem pow_monomial (e k : Nat) :
       rw [Lean.Grind.Semiring.pow_succ, ih, DensePoly.monomial_mul_monomial,
         Nat.succ_mul, Int.mul_one]
 
+/-- Evaluating a monomial at the substitution `x_i = z ^ w_i` gives `z` raised to its
+Kronecker exponent. -/
 theorem prod_kronPoint (w : Vector Nat n) (m : Mono n) :
     Mono.prod (kronPoint w) m = DensePoly.monomial (kronExponentWith w m) 1 := by
   unfold Mono.prod kronExponentWith
@@ -279,6 +289,8 @@ private theorem foldl_add_pairs {α β : Type} (xs : List α) (ys : List β)
         List.foldl_add_eq_add_foldl _ _ (0 + g x)]
       grind
 
+/-- Kronecker substitution is multiplicative, so factorizations of `p` map to
+factorizations of its image. -/
 theorem kronWith_mul (w : Vector Nat n) (p q : MvPoly n Int cmp) :
     kronWith w (p * q) = kronWith w p * kronWith w q := by
   rw [kronWith_eq_eval₂, kronWith_eq_eval₂, kronWith_eq_eval₂]
@@ -307,6 +319,7 @@ theorem kronWith_mul (w : Vector Nat n) (p q : MvPoly n Int cmp) :
     (fun pt => DensePoly.C pt.2 * Mono.prod (kronPoint w) pt.1)
     (fun qt => DensePoly.C qt.2 * Mono.prod (kronPoint w) qt.1)
 
+/-- Kronecker substitution sends a constant to the same constant. -/
 theorem kronWith_C (w : Vector Nat n) (c : Int) :
     kronWith w (MvPoly.C c : MvPoly n Int cmp) = DensePoly.C c := by
   rw [kronWith_eq_eval₂, MvPoly.eval₂_eq, MvPoly.termsList_C]
@@ -350,6 +363,8 @@ theorem coeff_kronWith (w : Vector Nat n) (p : MvPoly n Int cmp) (e : Nat) :
 def BoxSupp (d : Fin n → Nat) (p : MvPoly n Int cmp) : Prop :=
   ∀ m ∈ p.monomials, InBox d m
 
+/-- For a box-supported polynomial, the coefficient of the image at the Kronecker exponent
+of a box monomial `m` is the coefficient of `m`; no other monomial contributes. -/
 theorem coeff_kron_box (d : Fin n → Nat) {p : MvPoly n Int cmp}
     (hp : BoxSupp d p) {m : Mono n} (hm : InBox d m) :
     (kronWith (radixWeights d) p).coeff (kronExponentWith (radixWeights d) m) =
@@ -377,6 +392,8 @@ theorem coeff_kron_box (d : Fin n → Nat) {p : MvPoly n Int cmp}
     subst h
     exact hmem hm'
 
+/-- A coefficient of the Kronecker image vanishes at any exponent that is the Kronecker
+exponent of no supported monomial. -/
 theorem coeff_kron_off (w : Vector Nat n) (p : MvPoly n Int cmp) {e : Nat}
     (he : ∀ m ∈ p.monomials, kronExponentWith w m ≠ e) :
     (kronWith w p).coeff e = 0 := by
@@ -398,6 +415,7 @@ def shiftSum : Nat → List Int → ZPoly
   | _, [] => 0
   | e, c :: cs => DensePoly.monomial e c + shiftSum (e + 1) cs
 
+/-- Coefficient `j` of `shiftSum e cs` is `cs[j - e]` for `j ≥ e` and zero below `e`. -/
 theorem coeff_shiftSum : ∀ (e : Nat) (cs : List Int) (j : Nat),
     (shiftSum e cs).coeff j = if e ≤ j then cs.getD (j - e) 0 else 0
   | e, [], j => by
@@ -420,6 +438,7 @@ theorem coeff_shiftSum : ∀ (e : Nat) (cs : List Int) (j : Nat),
         · rw [ite_eq_right hej, ite_eq_right (by omega)]
           rfl
 
+/-- A dense polynomial is the shifted sum of its own coefficient list starting at `0`. -/
 theorem shiftSum_toList (P : ZPoly) : shiftSum 0 P.toArray.toList = P := by
   apply DensePoly.ext_coeff
   intro j
@@ -427,6 +446,8 @@ theorem shiftSum_toList (P : ZPoly) : shiftSum 0 P.toArray.toList = P := by
     ← DensePoly.toList_getD_eq_coeff]
   rfl
 
+/-- The Kronecker image of a polynomial built from a term list is the sum of the monomials
+`c * z ^ e`, where `e` is the Kronecker exponent of each term's monomial. -/
 theorem kronWith_ofTerms (w : Vector Nat n) (L : List (Mono n × Int)) :
     kronWith w (MvPoly.ofTerms L : MvPoly n Int cmp) =
       L.foldl (fun acc t => acc + DensePoly.monomial (kronExponentWith w t.1) t.2) 0 := by
@@ -441,6 +462,9 @@ private theorem foldl_monomial_init {n : Nat} (w : Vector Nat n)
       z + L.foldl (fun acc t => acc + DensePoly.monomial (kronExponentWith w t.1) t.2) 0 :=
   List.foldl_add_eq_add_foldl _ _ _
 
+/-- Correctness of the decoding loop: if every nonzero coefficient sits at the Kronecker
+exponent of some box monomial, decoding succeeds and the decoded terms lie in the box and
+re-encode to the shifted coefficient list. -/
 theorem unKronAux_spec (d : Fin n → Nat) :
     ∀ (cs : List Int) (e : Nat) (terms : List (Mono n × Int)),
       (∀ k (hk : k < cs.length), cs[k] ≠ 0 →
@@ -548,6 +572,8 @@ def kronProd : List (ZPoly × Nat) → List Nat → ZPoly
   | entry :: entries, k :: ks => zPow entry.1 k * kronProd entries ks
   | _, _ => 1
 
+/-- On exponent vectors of the right length, the executable `candidateProduct?` computes
+`kronProd`. -/
 theorem candidateProduct?_eq : ∀ (uni : List (ZPoly × Nat)) (ks : List Nat),
     ks.length = uni.length → candidateProduct? uni ks = some (kronProd uni ks)
   | [], [], _ => rfl
@@ -555,6 +581,7 @@ theorem candidateProduct?_eq : ∀ (uni : List (ZPoly × Nat)) (ks : List Nat),
       rw [candidateProduct?, candidateProduct?_eq entries ks (by simpa using h)]
       rfl
 
+/-- Every enumerated exponent vector has one entry per univariate factor. -/
 theorem length_of_mem_exponentVectors : ∀ {uni : List (ZPoly × Nat)}
     {ks : List Nat}, ks ∈ exponentVectors uni → ks.length = uni.length
   | [], ks, h => by
@@ -566,6 +593,8 @@ theorem length_of_mem_exponentVectors : ∀ {uni : List (ZPoly × Nat)}
       obtain ⟨_, _, rest, hrest, rfl⟩ := h
       simp [length_of_mem_exponentVectors hrest]
 
+/-- The product of a univariate factorization is its scalar times `kronProd` at the full
+multiplicities. -/
 theorem uniProduct_eq (scalar : Int) (uni : List (ZPoly × Nat)) :
     uniProduct scalar uni =
       DensePoly.C scalar * kronProd uni (uni.map Prod.snd) := by
@@ -587,6 +616,7 @@ private theorem zpoly_ne_zero_of_mul {A B : ZPoly} (h : A * B ≠ 0) : A ≠ 0 :
   apply h
   rw [hA, DensePoly.zero_mul]
 
+/-- Cancellation of a nonzero left factor in `ZPoly`, which has no zero divisors. -/
 theorem zpoly_cancel {F A B : ZPoly} (hF : F ≠ 0) (h : F * A = F * B) :
     A = B := by
   have h0 : F * (A - B) = 0 := by grind
@@ -594,6 +624,7 @@ theorem zpoly_cancel {F A B : ZPoly} (hF : F ≠ 0) (h : F * A = F * B) :
   · exact absurd h1 hF
   · grind
 
+/-- An irreducible integer polynomial is nonzero. -/
 theorem irred_ne_zero {F : ZPoly} (h : MvHensel.Irred F) : F ≠ 0 := by
   intro hF
   apply h.2 0 0 (by rw [hF, DensePoly.zero_mul]) |>.elim
@@ -661,6 +692,7 @@ theorem split_pow {F : ZPoly} (hF : MvHensel.Irred F) :
           show zPow F ((e - i) + 1) = zPow F (e - i) * F from rfl]
         grind
 
+/-- A factor of a nonzero constant integer polynomial is itself constant. -/
 theorem eq_C_of_mul_eq_C {X Y : ZPoly} {s : Int} (h : X * Y = DensePoly.C s)
     (hnz : X * Y ≠ 0) : X = DensePoly.C (X.coeff 0) := by
   apply MvHensel.eq_C_of_natDegree_zero

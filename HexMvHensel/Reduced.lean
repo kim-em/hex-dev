@@ -45,6 +45,9 @@ def Reduced (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) (images : List ZPoly
     Mono.degreeOf i u ≠ (images.getD j 0).natDegree →
       Residue q i d (images.getD j 0).natDegree u (MvPoly.coeff u (fs.getD j 0))
 
+/-- Invariant principle for a successful `Option`-valued fold over `List.range N`: an
+invariant that holds initially and is preserved by each successful step holds of the
+final result. -/
 theorem foldlM_range_some {α : Type} {f : α → Nat → Option α} (Inv : Nat → α → Prop)
     {N : Nat} {x r : α} (h : (List.range N).foldlM f x = some r) (h0 : Inv 0 x)
     (hstep : ∀ k x x', k < N → Inv k x → f x k = some x' → Inv (k + 1) x') :
@@ -70,6 +73,8 @@ theorem foldlM_range_some {α : Type} {f : α → Nat → Option α} (Inv : Nat 
             exact ih (a + 1) x' (by omega) (hstep a x x' (by omega) hx hfx) hr
   exact key N 0 x (by omega) h0 (by rw [← List.range_eq_range']; exact h)
 
+/-- A successful multivariate diophantine solve returns one correction per factor, each
+of main-variable degree strictly below the degree of the corresponding univariate image. -/
 theorem diophantinePrefix_bounded {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
     {bs : List (MvPoly (n + 1) Int cmp)} {images witness : List ZPoly}
     {c : MvPoly (n + 1) Int cmp} {y : Nat} {ans : List (MvPoly (n + 1) Int cmp)}
@@ -87,6 +92,7 @@ theorem diophantinePrefix_bounded {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat
         decide_eq_true_eq] at hb
       exact ⟨hb.1.symm, hb.2⟩
 
+/-- The zero coefficient is always a `Residue`. -/
 theorem residue_zero (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) (N : Nat)
     (u : Mono (n + 1)) : Residue q i d N u 0 := Or.inl rfl
 

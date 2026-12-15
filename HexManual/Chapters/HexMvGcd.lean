@@ -28,8 +28,11 @@ decomposition for `Hex.MvPoly`. The public gcd is canonical up to the
 coefficient-domain normalization convention, and every fast proposal is
 accepted only after replay by the common certificate checker.
 
-The implementation is Mathlib-free. Integer inputs use heuristic and Brown
-modular producers before a deterministic subresultant fallback; rational and
+The implementation is Mathlib-free. Integer inputs in one variable go to the
+dense integer gcd. At other arities they try structural shortcuts, a
+one-step remainder candidate, image coprimality probes, and the GCDHEU
+heuristic, then Zippel's sparse interpolation and Brown's dense modular
+method, before a deterministic subresultant fallback; rational and
 bounded prime-field inputs use the same checked boundary with the appropriate
 coefficient operations.
 

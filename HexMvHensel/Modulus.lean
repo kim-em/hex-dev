@@ -146,6 +146,8 @@ private theorem nonMainDegree_le_parts (i : Fin (n + 1))
     intro j _
     exact (hcoord j).2
 
+/-- The symmetric residue of `0` is `0` for every modulus, so `reduceMod` is a
+zero-preserving coefficient map. -/
 theorem symMod_zero (m : Nat) : Hex.Modular.symMod 0 m = 0 := by
   unfold Hex.Modular.symMod
   split <;> simp_all
@@ -160,23 +162,27 @@ private theorem symMod_modDiff (a : Int) (m : Nat) :
 
 /-! Ideal-adic congruence laws. -/
 
+/-- `CongrAt i k m` is reflexive. -/
 theorem congrAt_refl (i : Fin (n + 1)) (k m : Nat)
     (p : MvPoly (n + 1) Int cmp) : CongrAt i k m p p := by
   intro u _
   simp
 
+/-- `CongrAt i k m` is symmetric. -/
 theorem congrAt_symm {i : Fin (n + 1)} {k m : Nat}
     {p q : MvPoly (n + 1) Int cmp} :
     CongrAt i k m p q → CongrAt i k m q p := by
   intro hpq u hu
   exact modDiff_symm (hpq u hu)
 
+/-- `CongrAt i k m` is transitive. -/
 theorem congrAt_trans {i : Fin (n + 1)} {k m : Nat}
     {p q r : MvPoly (n + 1) Int cmp} :
     CongrAt i k m p q → CongrAt i k m q r → CongrAt i k m p r := by
   intro hpq hqr u hu
   exact modDiff_trans (hpq u hu) (hqr u hu)
 
+/-- `CongrAt i k m` is compatible with addition. -/
 theorem congrAt_add {i : Fin (n + 1)} {k m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : CongrAt i k m p p') (hq : CongrAt i k m q q') :
@@ -185,6 +191,9 @@ theorem congrAt_add {i : Fin (n + 1)} {k m : Nat}
   rw [MvPoly.coeff_add, MvPoly.coeff_add]
   exact modDiff_add (hp u hu) (hq u hu)
 
+/-- `CongrAt i k m` is compatible with multiplication: a coefficient of non-main total
+degree at most `k` in a product only involves factor coefficients of degree at most `k`.
+This is what makes it a congruence modulo `m` and a power of the evaluation ideal. -/
 theorem congrAt_mul {i : Fin (n + 1)} {k m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : CongrAt i k m p p') (hq : CongrAt i k m q q') :
@@ -198,6 +207,7 @@ theorem congrAt_mul {i : Fin (n + 1)} {k m : Nat}
   exact modDiff_mul (hp ab.1 (Nat.le_trans hparts.1 hu))
     (hq ab.2 (Nat.le_trans hparts.2 hu))
 
+/-- Symmetric coefficient reduction modulo `m` preserves the class under `CongrAt i k m`. -/
 theorem congrAt_reduceMod (i : Fin (n + 1)) (k m : Nat)
     (p : MvPoly (n + 1) Int cmp) :
     CongrAt i k m (reduceMod m p) p := by
@@ -206,6 +216,8 @@ theorem congrAt_reduceMod (i : Fin (n + 1)) (k m : Nat)
   rw [MvPoly.coeff_mapCoeffs (symMod_zero m)]
   exact symMod_modDiff _ _
 
+/-- A congruence through non-main degree `k` implies the congruence through any smaller
+degree `k' ≤ k`. -/
 theorem congrAt_mono {i : Fin (n + 1)} {k k' m : Nat}
     {p q : MvPoly (n + 1) Int cmp} (h : k' ≤ k)
     (hpq : CongrAt i k m p q) : CongrAt i k' m p q := by
@@ -214,23 +226,20 @@ theorem congrAt_mono {i : Fin (n + 1)} {k k' m : Nat}
 
 /-! Box congruence laws. -/
 
+/-- `BoxCongr i d m` is reflexive. -/
 theorem boxCongr_refl (i : Fin (n + 1)) (d : Fin n → Nat) (m : Nat)
     (p : MvPoly (n + 1) Int cmp) : BoxCongr i d m p p := by
   intro u _
   simp
 
-theorem boxCongr_symm {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
-    {p q : MvPoly (n + 1) Int cmp} :
-    BoxCongr i d m p q → BoxCongr i d m q p := by
-  intro hpq u hu
-  exact modDiff_symm (hpq u hu)
-
+/-- `BoxCongr i d m` is transitive. -/
 theorem boxCongr_trans {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     {p q r : MvPoly (n + 1) Int cmp} :
     BoxCongr i d m p q → BoxCongr i d m q r → BoxCongr i d m p r := by
   intro hpq hqr u hu
   exact modDiff_trans (hpq u hu) (hqr u hu)
 
+/-- `BoxCongr i d m` is compatible with addition. -/
 theorem boxCongr_add {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : BoxCongr i d m p p') (hq : BoxCongr i d m q q') :
@@ -239,6 +248,8 @@ theorem boxCongr_add {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
   rw [MvPoly.coeff_add, MvPoly.coeff_add]
   exact modDiff_add (hp u hu) (hq u hu)
 
+/-- `BoxCongr i d m` is compatible with multiplication: a coefficient inside the box `d`
+in a product only involves factor coefficients inside the box. -/
 theorem boxCongr_mul {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     {p p' q q' : MvPoly (n + 1) Int cmp}
     (hp : BoxCongr i d m p p') (hq : BoxCongr i d m q q') :
@@ -263,6 +274,8 @@ theorem boxCongr_mul {i : Fin (n + 1)} {d : Fin n → Nat} {m : Nat}
     (hp ab.1 (fun j => Nat.le_trans (hcoord j).1 (hu j)))
     (hq ab.2 (fun j => Nat.le_trans (hcoord j).2 (hu j)))
 
+/-- Symmetric coefficient reduction modulo `m` preserves the class under
+`BoxCongr i d m`. -/
 theorem boxCongr_reduceMod (i : Fin (n + 1)) (d : Fin n → Nat) (m : Nat)
     (p : MvPoly (n + 1) Int cmp) :
     BoxCongr i d m (reduceMod m p) p := by

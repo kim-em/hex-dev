@@ -29,8 +29,14 @@ open Hex
 
 /- These direct-array arithmetic wrappers keep the executable producer out of
 the noncomputable reference definitions used to state polynomial laws. -/
+/-- Executable addition of integer polynomials on the underlying coefficient
+arrays. -/
 def zAdd (f g : ZPoly) : ZPoly := DensePoly.addImpl f g
+/-- Executable subtraction of integer polynomials on the underlying coefficient
+arrays. -/
 def zSub (f g : ZPoly) : ZPoly := DensePoly.subImpl f g
+/-- Executable multiplication of integer polynomials on the underlying
+coefficient arrays. -/
 def zMul (f g : ZPoly) : ZPoly := DensePoly.mulImpl f g
 
 /-- Coefficientwise reduction into the bounded residue field. -/
@@ -134,10 +140,6 @@ def complementProducts {α : Type} (mul : α → α → α) (one : α)
     (xs.reverse.scanl (fun suffix x => mul x suffix) one).reverse.drop 1
   List.zipWith mul prefixes suffixes
 
-/-- The product of every image other than the one at position `j`. -/
-def productExcept (images : List ZPoly) (j : Nat) : ZPoly :=
-  (complementProducts zMul 1 images).getD j 1
-
 /-- Complementary products `b_j = ∏_{m ≠ j} F_m`, in image order. -/
 def complements (images : List ZPoly) : List ZPoly :=
   complementProducts zMul 1 images
@@ -178,6 +180,7 @@ theorem invMod_eq_impl : invMod? = invModImpl? := by
   simp only [invMod?, invModImpl?, HexArith.Int.extGcd]
   rfl
 
+/-- Compile `invMod?` through the extended-gcd implementation `invModImpl?`. -/
 @[csimp] theorem invMod_csimp : @invMod? = @invModImpl? := invMod_eq_impl
 
 /-- Fuelled long remainder in `(Z/qZ)[x]`.  The divisor is required to have a
@@ -425,6 +428,8 @@ private theorem zSub_eq (f g : ZPoly) : zSub f g = f - g := by
   simp [zSub, ← DensePoly.sub_eq_subImpl]
   rfl
 
+/-- The executable product `zMul` agrees with polynomial multiplication, so facts
+about `*` transfer to the executable solver. -/
 theorem zMul_eq (f g : ZPoly) : zMul f g = f * g := by
   simp [zMul, ← DensePoly.mul_eq_mulImpl]
   rfl
@@ -572,7 +577,7 @@ private theorem remUnit_spec {q : Nat} (hq : 1 < q) (f F : ZPoly)
 /-- Compute the inverse of the complementary product modulo image `j` over
 the residue prime. -/
 def baseWitnessAt? (p : Nat) [ZMod64.Bounds p]
-    [ZMod64.PrimeModulus p] (images bases : List ZPoly)
+    (images bases : List ZPoly)
     (j : Nat) : Option ZPoly :=
   let F := images.getD j 0
   let Fp := toFp p F
@@ -759,6 +764,8 @@ private theorem getD_map_mul (x : ZPoly) : ∀ (l : List ZPoly) (j : Nat),
       simp only [List.map_cons, List.getD_cons_succ]
       exact getD_map_mul x l j (by simpa using h)
 
+/-- Within range, reading the `j`-th entry of a mapped list with default `0` is
+the image of the `j`-th entry of the original list. -/
 theorem getD_map_of_lt {α β : Type} [Zero α] [Zero β] (f : α → β) : ∀ (l : List α) (j : Nat),
     j < l.length → (l.map f).getD j 0 = f (l.getD j 0)
   | [], _, h => absurd h (by simp)
@@ -952,6 +959,8 @@ private theorem comb_low {n : Nat} : ∀ (xs bs : List ZPoly),
 
 /-! # The univariate solver -/
 
+/-- For equal-length image and witness lists, the univariate solver returns one
+correction per image factor. -/
 theorem solveUniGo_length (q : Nat) (c : ZPoly) :
     ∀ (images witness : List ZPoly), witness.length = images.length →
       (solveUniGo q c images witness).length = images.length
@@ -976,8 +985,8 @@ private theorem solveUniGo_getD (q : Nat) (c : ZPoly) :
 
 /-! # The checked mathematical contract -/
 
-/-- The direct hypotheses on the univariate data extracted from V1, V5 and
-V6 of a valid multivariate lift input. -/
+/-- The hypotheses on the univariate images and partial-fraction witness that
+a valid multivariate lift input supplies. -/
 structure UniValid (q : Nat) (images witness : List ZPoly) : Prop where
   /-- A working prime power is nontrivial. -/
   modulus : 1 < q

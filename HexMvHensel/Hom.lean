@@ -38,16 +38,19 @@ def horner : List S → S → S
   | [], _ => 0
   | c :: cs, y => c + y * horner cs y
 
+/-- A dense constant is the degree-zero monomial with that coefficient. -/
 theorem C_eq_monomial (c : S) : DensePoly.C c = DensePoly.monomial 0 c := by
   apply DensePoly.ext_coeff
   intro k
   rw [DensePoly.coeff_C, DensePoly.coeff_monomial]
 
+/-- The dense constant embedding `c ↦ C c` is multiplicative. -/
 theorem C_mul (a b : S) :
     DensePoly.C (a * b) = DensePoly.C a * DensePoly.C b := by
   rw [C_eq_monomial, C_eq_monomial, C_eq_monomial,
     DensePoly.monomial_mul_monomial]
 
+/-- The dense constant embedding `c ↦ C c` is additive. -/
 theorem C_add (a b : S) :
     DensePoly.C (a + b) = DensePoly.C a + DensePoly.C b := by
   apply DensePoly.ext_coeff
@@ -59,21 +62,26 @@ theorem C_add (a b : S) :
   · simp only [hk, ite_false]
     exact (Lean.Grind.Semiring.add_zero (0 : S)).symm
 
+/-- The dense constant embedding sends `0` to the zero polynomial. -/
 theorem C_zero : DensePoly.C (0 : S) = 0 := by
   apply DensePoly.ext_coeff
   intro k
   rw [DensePoly.coeff_C, DensePoly.coeff_zero]
   by_cases hk : k = 0 <;> simp [hk] <;> rfl
 
+/-- The dense constant embedding sends `1` to the unit polynomial. -/
 theorem C_one : DensePoly.C (1 : S) = 1 := rfl
 
 /-- The dense variable `X`. -/
 abbrev dX : DensePoly S := DensePoly.monomial 1 1
 
+/-- Multiplying by the variable `X` shifts the coefficient array up by one place. -/
 theorem dX_mul (q : DensePoly S) :
     dX * q = DensePoly.shift 1 q :=
   DensePoly.monomial_one_mul_poly_eq_shift 1 q
 
+/-- Building a dense polynomial from `c :: cs` gives `C c + X * ofList cs`, the
+Horner recursion on coefficient lists. -/
 theorem ofList_cons (c : S) (cs : List S) :
     DensePoly.ofList (c :: cs) =
       DensePoly.C c + dX * DensePoly.ofList cs := by
@@ -90,6 +98,8 @@ theorem ofList_cons (c : S) (cs : List S) :
         Nat.add_sub_cancel]
       exact (by grind : ∀ x : S, x = 0 + x) _
 
+/-- A dense polynomial built from a coefficient list is the Horner evaluation of the
+constant coefficients at `X`. -/
 theorem ofList_eq_horner (L : List S) :
     DensePoly.ofList L = horner (L.map DensePoly.C) dX := by
   induction L with
@@ -97,6 +107,8 @@ theorem ofList_eq_horner (L : List S) :
   | cons c cs ih =>
       rw [ofList_cons, List.map_cons, horner, ih]
 
+/-- Evaluating the dense polynomial of a coefficient list `L` at `y` is the Horner
+evaluation of `L` at `y`. -/
 theorem eval_ofList (L : List S) (y : S) :
     DensePoly.eval (DensePoly.ofList L) y = horner L y := by
   induction L with
@@ -108,6 +120,8 @@ theorem eval_ofList (L : List S) (y : S) :
       grind
 
 omit [DecidableEq S] in
+/-- Horner evaluation of a concatenation splits as
+`horner (A ++ B) y = horner A y + y ^ A.length * horner B y`. -/
 theorem horner_append (A B : List S) (y : S) :
     horner (A ++ B) y = horner A y + y ^ A.length * horner B y := by
   induction A with
@@ -122,6 +136,8 @@ theorem horner_append (A B : List S) (y : S) :
 def liftC (q : DensePoly S) : DensePoly (DensePoly S) :=
   denseMapCoeffs DensePoly.C q
 
+/-- The coefficientwise constant embedding `liftC q` is the dense polynomial on the
+list of constants `C c` for the coefficients `c` of `q`. -/
 theorem liftC_eq (q : DensePoly S) :
     liftC q = DensePoly.ofList (q.toList.map DensePoly.C) := by
   apply DensePoly.ext_coeff
@@ -140,22 +156,28 @@ theorem liftC_eq (q : DensePoly S) :
 noncomputable def taylor (z : S) (q : DensePoly S) : DensePoly S :=
   DensePoly.eval (liftC q) (dX + DensePoly.C z)
 
+/-- The Taylor shift `taylor z q` is the Horner evaluation of the constant
+coefficients of `q` at `X + C z`; this is the form its ring laws are proved from. -/
 theorem taylor_eq_horner (z : S) (q : DensePoly S) :
     taylor z q = horner (q.toList.map DensePoly.C) (dX + DensePoly.C z) := by
   rw [taylor, liftC_eq, eval_ofList]
 
+/-- The Taylor shift `q ↦ q(X + z)` is additive. -/
 theorem taylor_add (z : S) (p q : DensePoly S) :
     taylor z (p + q) = taylor z p + taylor z q := by
   rw [taylor, liftC, denseMapCoeffs_add _ C_zero C_add,
     DensePoly.eval_add_semiring]
   rfl
 
+/-- The Taylor shift `q ↦ q(X + z)` is multiplicative, so factorizations survive
+translation of the main variable. -/
 theorem taylor_mul (z : S) (p q : DensePoly S) :
     taylor z (p * q) = taylor z p * taylor z q := by
   rw [taylor, liftC, denseMapCoeffs_mul _ C_zero C_add C_mul,
     DensePoly.eval_mul_commring]
   rfl
 
+/-- The coefficientwise constant embedding sends `C c` to `C (C c)`. -/
 theorem liftC_C (c : S) : liftC (DensePoly.C c) = DensePoly.C (DensePoly.C c) := by
   apply DensePoly.ext_coeff
   intro k
@@ -166,13 +188,16 @@ theorem liftC_C (c : S) : liftC (DensePoly.C c) = DensePoly.C (DensePoly.C c) :=
   · simp only [hk, ite_false]
     exact C_zero
 
+/-- The Taylor shift fixes constants. -/
 theorem taylor_C (z c : S) : taylor z (DensePoly.C c) = DensePoly.C c := by
   rw [taylor, liftC_C, DensePoly.eval_C_semiring]
 
+/-- The Taylor shift of the zero polynomial is zero. -/
 theorem taylor_zero (z : S) : taylor z (0 : DensePoly S) = 0 := by
   have h := taylor_C z 0
   rwa [C_zero] at h
 
+/-- The Taylor shift by `z` sends the variable `X` to `X + C z`. -/
 theorem taylor_dX (z : S) : taylor z dX = dX + DensePoly.C z := by
   have hlift : liftC (dX : DensePoly S) = DensePoly.monomial 1 1 := by
     apply DensePoly.ext_coeff
@@ -203,6 +228,7 @@ theorem size_le_of_coeff {q : DensePoly S} {m : Nat}
     have hpos : 0 < q.size := by omega
     exact DensePoly.coeff_last_ne_zero_of_pos_size q hpos (h _ (by omega))
 
+/-- The stored size of a dense sum is at most the larger of the two summands' sizes. -/
 theorem size_add_le (p q : DensePoly S) :
     (p + q).size ≤ max p.size q.size := by
   apply size_le_of_coeff
@@ -212,6 +238,8 @@ theorem size_add_le (p q : DensePoly S) :
     DensePoly.coeff_eq_zero_of_size_le q (by omega)]
   exact Lean.Grind.Semiring.add_zero 0
 
+/-- Horner evaluation of a list of constants at `X + C z` produces a dense polynomial
+with at most `L.length` stored coefficients. -/
 theorem size_horner_le (z : S) (L : List S) :
     (horner (L.map DensePoly.C) (dX + DensePoly.C z)).size ≤ L.length := by
   have hY : (dX + DensePoly.C z : DensePoly S).size ≤ 2 := by
@@ -234,6 +262,7 @@ theorem size_horner_le (z : S) (L : List S) :
       · refine Nat.le_trans (DensePoly.size_mul_le _ _) ?_
         omega
 
+/-- The Taylor shift does not increase the stored size, so it preserves degree bounds. -/
 theorem size_taylor_le (z : S) (q : DensePoly S) :
     (taylor z q).size ≤ q.size := by
   rw [taylor_eq_horner]
@@ -297,6 +326,7 @@ def remainingVar (i : Fin (n + 1)) (j : Fin n) : Fin (n + 1) :=
   · have hne : ¬ (k.val + 1 < i.val) := by omega
     simp [hk, hne]
 
+/-- An index produced by `remainingVar i` is never the distinguished index `i`. -/
 theorem remainingVar_ne (i : Fin (n + 1)) (k : Fin n) :
     remainingVar i k ≠ i := by
   intro h
@@ -304,6 +334,8 @@ theorem remainingVar_ne (i : Fin (n + 1)) (k : Fin n) :
   unfold remainingVar at hv
   split at hv <;> simp at hv <;> omega
 
+/-- Inserting exponent `e` at position `i` into `m` gives `u` exactly when `e` is the
+`i`-th exponent of `u` and `m` is `u` with position `i` removed. -/
 theorem insertVar_eq_iff (i : Fin (n + 1)) (e : Nat) (m : Mono n)
     (u : Mono (n + 1)) :
     insertVar i e m = u ↔ e = Mono.degreeOf i u ∧ m = removeVar i u := by
@@ -313,20 +345,25 @@ theorem insertVar_eq_iff (i : Fin (n + 1)) (e : Nat) (m : Mono n)
   · rintro ⟨rfl, rfl⟩
     exact insertVar_removeVar i u
 
+/-- The zero monomial has exponent `0` in every variable. -/
 @[simp] theorem degreeOf_monoZero (i : Fin (n + 1)) :
     Mono.degreeOf i (Mono.zero : Mono (n + 1)) = 0 :=
   Mono.getElem_zero i
 
+/-- Removing a variable from the zero monomial gives the zero monomial. -/
 @[simp] theorem removeVar_monoZero (i : Fin (n + 1)) :
     removeVar i (Mono.zero : Mono (n + 1)) = Mono.zero := by
   apply Vector.ext
   intro k hk
   simp [removeVar, Mono.zero]
 
+/-- The exponent of variable `i` in the unit monomial `X j` is `1` if `i = j` and `0`
+otherwise. -/
 theorem degreeOf_unit {k : Nat} (i j : Fin k) :
     Mono.degreeOf i (Mono.unit j : Mono k) = if i = j then 1 else 0 :=
   Mono.getElem_unit j i
 
+/-- Removing the variable `i` from the unit monomial `X i` gives the zero monomial. -/
 @[simp] theorem removeVar_unit_self (i : Fin (n + 1)) :
     removeVar i (Mono.unit i : Mono (n + 1)) = Mono.zero := by
   apply Vector.ext
@@ -337,6 +374,8 @@ theorem degreeOf_unit {k : Nat} (i j : Fin k) :
   · have hne : k + 1 ≠ i.val := by omega
     simp [removeVar, Mono.zero, Mono.unit, hlt, Fin.ext_iff, hne]
 
+/-- Removing the variable `i` from the unit monomial `X j` with `j ≠ i` gives the unit
+monomial of the corresponding remaining variable. -/
 theorem removeVar_unit_ne (i j : Fin (n + 1)) (h : j ≠ i) :
     removeVar i (Mono.unit j : Mono (n + 1)) =
       Mono.unit (remainingIndex i j h) := by
@@ -374,16 +413,20 @@ variable {n : Nat}
   {cmp' : Mono n → Mono n → Ordering}
   [IsMonomialOrder cmp] [IsMonomialOrder cmp']
 
+/-- The recursive univariate view `toUnivariate i` is injective, since `ofUnivariate`
+is a left inverse. -/
 theorem toU_inj (i : Fin (n + 1)) {p q : MvPoly (n + 1) Int cmp}
     (h : toUnivariate i cmp' p = toUnivariate i cmp' q) : p = q := by
   rw [← ofUnivariate_toUnivariate (cmp := cmp) i (cmp' := cmp') p, h,
     ofUnivariate_toUnivariate]
 
+/-- Reassembling the zero univariate polynomial gives the zero multivariate polynomial. -/
 theorem ofU_zero (i : Fin (n + 1)) :
     ofUnivariate (cmp := cmp) i cmp' (0 : DensePoly (MvPoly n Int cmp')) = 0 :=
   toU_inj (cmp' := cmp') i (by
     rw [toUnivariate_ofUnivariate, toUnivariate_zero])
 
+/-- Reassembly `ofUnivariate i` from the recursive view is additive. -/
 theorem ofU_add (i : Fin (n + 1)) (A B : DensePoly (MvPoly n Int cmp')) :
     ofUnivariate (cmp := cmp) i cmp' (A + B) =
       ofUnivariate i cmp' A + ofUnivariate i cmp' B :=
@@ -391,6 +434,7 @@ theorem ofU_add (i : Fin (n + 1)) (A B : DensePoly (MvPoly n Int cmp')) :
     rw [toUnivariate_add, toUnivariate_ofUnivariate,
       toUnivariate_ofUnivariate, toUnivariate_ofUnivariate])
 
+/-- Reassembly `ofUnivariate i` from the recursive view is multiplicative. -/
 theorem ofU_mul (i : Fin (n + 1)) (A B : DensePoly (MvPoly n Int cmp')) :
     ofUnivariate (cmp := cmp) i cmp' (A * B) =
       ofUnivariate i cmp' A * ofUnivariate i cmp' B :=
@@ -398,6 +442,8 @@ theorem ofU_mul (i : Fin (n + 1)) (A B : DensePoly (MvPoly n Int cmp')) :
     rw [toUnivariate_mul, toUnivariate_ofUnivariate,
       toUnivariate_ofUnivariate, toUnivariate_ofUnivariate])
 
+/-- The recursive view in variable `i` sends an integer constant `C c` to the dense
+constant `C (C c)`. -/
 theorem toU_C (i : Fin (n + 1)) (c : Int) :
     toUnivariate i cmp' (C c : MvPoly (n + 1) Int cmp) =
       DensePoly.C (C c) := by
@@ -412,6 +458,7 @@ theorem toU_C (i : Fin (n + 1)) (c : Int) :
   · simp only [he, false_and, ite_false]
     exact (coeff_zero m).symm
 
+/-- The recursive view in variable `i` sends `X i` to the dense variable `X`. -/
 theorem toU_X_self (i : Fin (n + 1)) :
     toUnivariate i cmp' (X i : MvPoly (n + 1) Int cmp) = dX := by
   apply DensePoly.ext_coeff
@@ -425,6 +472,8 @@ theorem toU_X_self (i : Fin (n + 1)) :
   · simp only [he, ite_true, false_and, ite_false]
     exact (coeff_zero m).symm
 
+/-- The recursive view in variable `i` sends `X j` with `j ≠ i` to the dense constant
+whose coefficient is the corresponding remaining variable. -/
 theorem toU_X_ne (i j : Fin (n + 1)) (h : j ≠ i) :
     toUnivariate i cmp' (X j : MvPoly (n + 1) Int cmp) =
       DensePoly.C (X (remainingIndex i j h)) := by
@@ -440,15 +489,19 @@ theorem toU_X_ne (i j : Fin (n + 1)) (h : j ≠ i) :
   · simp only [he, hij, ite_false, false_and]
     exact (coeff_zero m).symm
 
+/-- Reassembling the dense constant `C (C c)` gives the integer constant `C c`. -/
 theorem ofU_C (i : Fin (n + 1)) (c : Int) :
     ofUnivariate (cmp := cmp) i cmp' (DensePoly.C (C c)) = C c :=
   toU_inj (cmp' := cmp') i (by rw [toUnivariate_ofUnivariate, toU_C])
 
+/-- Reassembling the dense variable `X` in position `i` gives the variable `X i`. -/
 theorem ofU_dX (i : Fin (n + 1)) :
     ofUnivariate (cmp := cmp) i cmp' (dX : DensePoly (MvPoly n Int cmp')) =
       X i :=
   toU_inj (cmp' := cmp') i (by rw [toUnivariate_ofUnivariate, toU_X_self])
 
+/-- Reassembling the dense constant on a remaining variable gives the corresponding
+variable `X j` of the full ring. -/
 theorem ofU_C_X (i j : Fin (n + 1)) (h : j ≠ i) :
     ofUnivariate (cmp := cmp) i cmp'
         (DensePoly.C (X (remainingIndex i j h) : MvPoly n Int cmp')) =
@@ -460,6 +513,8 @@ end Views
 
 /-! # Generated arrays and the view degree -/
 
+/-- Reading index `k` of `Array.ofFn f` with default `0` gives `f k` in range and `0`
+beyond the size. -/
 theorem arrayOfFn_getD {R : Type} [Zero R] {size : Nat}
     (f : Fin size → R) (k : Nat) :
     (Array.ofFn f).getD k 0 = if h : k < size then f ⟨k, h⟩ else 0 := by
@@ -635,6 +690,9 @@ section Maps
 variable {A B : Type} [Lean.Grind.CommRing A] [DecidableEq A]
   [Lean.Grind.CommRing B] [DecidableEq B] [BEq B] [LawfulBEq B]
 
+omit [LawfulBEq B] [BEq B] in
+/-- Mapping a zero-preserving `f` over the coefficient list and rebuilding gives the
+coefficientwise map `denseMapCoeffs f q`. -/
 theorem ofList_map (f : A → B) (hzero : f 0 = 0) (q : DensePoly A) :
     DensePoly.ofList (q.toArray.toList.map f) = denseMapCoeffs f q := by
   apply DensePoly.ext_coeff
@@ -650,6 +708,8 @@ theorem ofList_map (f : A → B) (hzero : f 0 = 0) (q : DensePoly A) :
       | zero => rfl
       | succ k => exact ih k
 
+omit [LawfulBEq B] [BEq B] in
+/-- A zero-preserving coefficient map sends the constant `C c` to `C (f c)`. -/
 theorem denseMap_C (f : A → B) (hzero : f 0 = 0) (c : A) :
     denseMapCoeffs f (DensePoly.C c) = DensePoly.C (f c) := by
   apply DensePoly.ext_coeff
@@ -660,6 +720,8 @@ theorem denseMap_C (f : A → B) (hzero : f 0 = 0) (c : A) :
   · simp only [hk, ite_false]
     exact hzero
 
+omit [LawfulBEq B] [BEq B] in
+/-- A coefficient map preserving `0` and `1` fixes the variable `X`. -/
 theorem denseMap_dX (f : A → B) (hzero : f 0 = 0) (hone : f 1 = 1) :
     denseMapCoeffs f (dX : DensePoly A) = dX := by
   apply DensePoly.ext_coeff
@@ -671,11 +733,14 @@ theorem denseMap_dX (f : A → B) (hzero : f 0 = 0) (hone : f 1 = 1) :
   · simp only [hk, ite_false]
     exact hzero
 
+omit [LawfulBEq B] [BEq B] in
+/-- A coefficientwise map does not increase the stored size of a dense polynomial. -/
 theorem size_denseMap_le (f : A → B) (q : DensePoly A) :
     (denseMapCoeffs f q).size ≤ q.size := by
   unfold denseMapCoeffs
   exact Nat.le_trans (DensePoly.size_ofCoeffs_le _) (by simp)
 
+omit [LawfulBEq B] [BEq B] in
 /-- A coefficient map reflecting zero preserves the leading coefficient. -/
 theorem leadingCoeff_denseMap (f : A → B) (hzero : f 0 = 0)
     (hinj : ∀ x, f x = 0 → x = 0) (q : DensePoly A) :
@@ -735,14 +800,18 @@ theorem sum_induction {P : MvPoly k Int ord → Prop} (h0 : P 0)
     | cons t ts ih => intro acc h; exact ih _ (hadd _ _ h (hm _ _))
   exact hfold _ _ h0
 
+/-- Evaluating the zero polynomial at any point gives `0`. -/
 theorem eval_zero (x : Fin k → Int) :
     MvPoly.eval x (0 : MvPoly k Int ord) = 0 :=
   eval₂_zero id x rfl
 
+/-- Evaluation at a point `x : Fin k → Int` is additive. -/
 theorem eval_add (x : Fin k → Int) (p q : MvPoly k Int ord) :
     MvPoly.eval x (p + q) = MvPoly.eval x p + MvPoly.eval x q :=
   eval₂_add id x rfl (fun _ _ => rfl) p q
 
+/-- Evaluating the monomial `c * x^m` at `x` gives `c` times the product of the
+powers `x j ^ m j`. -/
 theorem eval_monomial (x : Fin k → Int) (m : Mono k) (c : Int) :
     MvPoly.eval x (monomial m c : MvPoly k Int ord) = c * Mono.prod x m := by
   rw [eval_eq, termsList_monomial]
@@ -750,6 +819,8 @@ theorem eval_monomial (x : Fin k → Int) (m : Mono k) (c : Int) :
   · simp [hc]
   · simp [hc]
 
+/-- Evaluation at a point `x : Fin k → Int` is multiplicative, so evaluation is a ring
+homomorphism; this is what lets a factorization specialize to the evaluation point. -/
 theorem eval_mul (x : Fin k → Int) (p q : MvPoly k Int ord) :
     MvPoly.eval x (p * q) = MvPoly.eval x p * MvPoly.eval x q := by
   have hmono : ∀ m c (q : MvPoly k Int ord),
@@ -771,10 +842,12 @@ theorem eval_mul (x : Fin k → Int) (p q : MvPoly k Int ord) :
   | hadd a b ha hb =>
       rw [MvPoly.add_mul, eval_add, eval_add, ha, hb, Int.add_mul]
 
+/-- Evaluating an integer constant gives the constant. -/
 theorem eval_C (x : Fin k → Int) (c : Int) :
     MvPoly.eval x (C c : MvPoly k Int ord) = c := by
   rw [C, eval_monomial, Mono.prod_zero, Int.mul_one]
 
+/-- Evaluating the variable `X j` at `x` gives the coordinate `x j`. -/
 theorem eval_X (x : Fin k → Int) (j : Fin k) :
     MvPoly.eval x (X j : MvPoly k Int ord) = x j := by
   have h := Mono.prod_scale_unit x 1 j
@@ -783,6 +856,7 @@ theorem eval_X (x : Fin k → Int) (j : Fin k) :
 
 end Eval
 
+/-- The multivariate constant embedding `c ↦ C c` is additive. -/
 theorem MvC_add {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x y : Int) :
     (C (x + y) : MvPoly k Int ord) = C x + C y := by

@@ -168,6 +168,7 @@ UMBRELLA_BUILD_TARGETS = {
     "HexConformance",
     "HexFactorizationModules",
     "HexMvFactorizationTests",
+    "HexMvLintTests",
     "HexReleaseTests",
     "HexSparsePolyTests",
     "HexTruncatedSeriesTests",

@@ -8,7 +8,11 @@ with spec-driven development.
 multivariate integer polynomials. It combines structural decomposition,
 square-free splitting, Kronecker substitution, evaluation-point search, and
 extended EEZ lifting. Complete answers additionally carry an independently
-replayed irreducibility certificate for every factor.
+replayed irreducibility certificate for every factor. It builds on
+[`hex-mv-hensel`](https://github.com/leanprover/hex-mv-hensel) and
+[`hex-berlekamp-zassenhaus`](https://github.com/leanprover/hex-berlekamp-zassenhaus).
+See [`hex-mv-factor-theory`](https://github.com/leanprover/hex-mv-factor-theory)
+for the correspondence with Mathlib's `MvPolynomial`.
 
 # Quickstart
 
@@ -30,10 +34,16 @@ abbrev P := MvPoly 2 Int Mono.lex
 
 def x : P := X 0
 def y : P := X 1
-def example : P := 1 + x + y + x * y
+def f : P := 6 * (x + 1) ^ 2 * (x * y - 3)
 
-#eval factor? example
-#eval complete? example
+#eval match factor? f with
+  | .ok d => (d.raw.content,
+      d.raw.factors.map fun (e : Factor 2 Mono.lex) =>
+        (e.factor.termsList, e.multiplicity))
+  | .error _ => (0, [])
+#eval match complete? f with
+  | .ok c => c.raw.certs.length
+  | .error _ => 0
 ```
 
 # Functionality
@@ -50,12 +60,22 @@ def example : P := 1 + x + y + x * y
 
 `checkDecomp` verifies reassembly and canonical factor shape independently of
 all producers. `checkComplete` additionally checks one irreducibility
-certificate per factor. The public result types retain the subject polynomial
+certificate per factor. A certificate reduces irreducibility to a list of
+univariate integer `obligations`; the `irreducibility` tactic in the theory
+companion discharges them with univariate certificates. The public result types retain the subject polynomial
 and the corresponding successful replay equation.
 
 ```lean
-theorem checkDecomp_sound {f : P} {D : Decomp 2 Mono.lex}
+theorem checkDecomp_sound {f : MvPoly n Int cmp} {D : Decomp n cmp}
     (h : checkDecomp f D = true) : IsDecompOf f D
+
+theorem checkComplete_sound {n : Nat}
+    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
+    {f : MvPoly n Int cmp} {complete : Complete n cmp}
+    (h : checkComplete f complete = true)
+    (ho : ∀ pair ∈ complete.decomp.factors.zip complete.certs,
+      ∀ F ∈ obligations pair.1.factor pair.2, MvHensel.Irred F) :
+    IsFactorizationOf f complete.decomp
 ```
 
 The executable factorizer is Mathlib-free. The theory companion transports

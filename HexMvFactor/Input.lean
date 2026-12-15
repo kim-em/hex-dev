@@ -32,7 +32,9 @@ variable {n : Nat}
   {cmp' : Mono n → Mono n → Ordering}
   [IsMonomialOrder cmp] [IsMonomialOrder cmp']
 
-/-- Distinguish the cheap V5 rejection from failure to produce V6. -/
+/-- Why a candidate Hensel input was rejected: the prime divides a leading
+coefficient, the images are not coprime modulo the prime, or the assembled
+input fails validation. -/
 inductive InputReject where
   | primeDividesLeading
   | notCoprime
@@ -60,6 +62,8 @@ steps, the exponent that base two would need. -/
 def startingExponent (p estimate : Nat) : Nat :=
   go ((2 * estimate).log2 + 1) 1 p
 where
+  /-- `go fuel k power` with `power = p ^ k` returns `k` once `power` exceeds
+  twice the estimate, and otherwise tries `k + 1`, for at most `fuel` steps. -/
   go : Nat → Nat → Nat → Nat
     | 0, k, _ => k
     | fuel + 1, k, power => if 2 * estimate < power then k else go fuel (k + 1) (power * p)
@@ -68,7 +72,8 @@ where
 def exponentSchedule (initial doublings : Nat) : List Nat :=
   (List.range (doublings + 1)).map fun k => initial * 2 ^ k
 
-/-- V5's allocation-free prime rejection. -/
+/-- Whether the prime divides no image leading coefficient, tested without
+building the Hensel input. -/
 def primeAvoidsLeading (prime : ZMod64.Prime) (images : List ZPoly) : Bool :=
   images.all fun F => F.leadingCoeff % (prime.m : Int) != 0
 

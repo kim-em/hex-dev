@@ -39,14 +39,19 @@ failure.  Point scouting consumes randomness even when no usable point is
 found, so storing this state outside `Failure` is essential for composable
 search. -/
 structure EezError where
+  /-- Why the component search stopped. -/
   reason : EezFailure
+  /-- Generator state reached when the search stopped. -/
   rand : Rand
 
 /-- Factors and scalar produced for one squarefree component. -/
 structure EezResult {n : Nat} (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- Integer scalar of the component's factorization. -/
   content : Int
+  /-- Factors found, listed with multiplicity, whose product times `content` is the component. -/
   factors : List (MvPoly n Int cmp)
+  /-- Generator state after the component search. -/
   rand : Rand
 
 /-- A stopped component with an exact, possibly coarse factor list for the
@@ -54,8 +59,11 @@ whole component.  `Factor` can combine this with completed squarefree
 components instead of forgetting successful work. -/
 structure EezProgress {n : Nat} (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The failure that stopped the search, with the generator state at that point. -/
   error : EezError
+  /-- Integer scalar of the partial factorization. -/
   content : Int
+  /-- Possibly reducible factors whose product times `content` is the component. -/
   factors : List (MvPoly n Int cmp)
 
 /-- Result of trying one point: either final image-certified pieces or a
@@ -112,9 +120,11 @@ def chooseMain (s : MvPoly (n + 1) Int cmp) : Option (Fin (n + 1)) :=
 
 /-! # Subset recombination -/
 
+/-- Number of `true` entries in a subset mask. -/
 def selectedCount (mask : List Bool) : Nat :=
   mask.foldl (fun count selected => if selected then count + 1 else count) 0
 
+/-- Size of the smaller block of the two-block partition described by `mask`. -/
 def maskLevel (mask : List Bool) : Nat :=
   min (selectedCount mask) (mask.length - selectedCount mask)
 
@@ -162,14 +172,22 @@ def recombinationMasks (length levels : Nat) : List (List Bool) :=
     (List.range (min levels (length / 2))).flatMap fun zeroLevel =>
       masksAtLevel length (zeroLevel + 1)
 
+/-- A two-block partition of a probe's univariate images and their assigned
+leading coefficients, as selected by a subset mask. -/
 structure Grouped {n : Nat}
     (cmp' : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp'] where
+  /-- Univariate images in the selected block. -/
   leftImages : List ZPoly
+  /-- Univariate images in the complementary block. -/
   rightImages : List ZPoly
+  /-- Leading-coefficient assignments for the selected block. -/
   leftLeading : List (MvPoly n Int cmp')
+  /-- Leading-coefficient assignments for the complementary block. -/
   rightLeading : List (MvPoly n Int cmp')
 
+/-- Partition parallel lists of images and leading coefficients by a mask, `true` entries
+going left.  Returns `none` when the three lists have different lengths. -/
 def groupEntries {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] :
     List Bool → List ZPoly → List (MvPoly n Int cmp') →
@@ -204,9 +222,15 @@ def groupProbe {cmp' : Mono n → Mono n → Ordering}
 
 /-! # Prime, lift, and recombination attempts -/
 
+/-- The multivariate Hensel-lifting configuration derived from the factorization
+configuration. -/
 def henselConfig (cfg : Config) : MvHensel.Config :=
   { doublings := cfg.doublings }
 
+/-- Try each subset mask in turn: merge the probe's images into two blocks and Hensel-lift
+the resulting two-factor problem.  Returns the first certified two-factor split, `none`
+when every mask fails reconstruction or runs out of primes, and an error on any other lift
+failure. -/
 def tryGrouped {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
@@ -253,6 +277,9 @@ def tryProbe {cmp' : Mono n → Mono n → Ordering}
             | .ok none => .ok (.declined .recombine)
         | .error failure => .error ⟨.lift failure, r⟩
 
+/-- Try accepted probes in order until one yields a split.  The Boolean records whether
+some earlier probe failed at recombination, so that an exhausted search reports the more
+specific decline. -/
 def tryProbes {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (r : Rand) : Bool →
@@ -279,7 +306,9 @@ structure LowerProgress {n : Nat}
     (cmp : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp]
     (p : MvPoly n Int cmp) where
+  /-- The failure that stopped the lower-arity factorization. -/
   error : EezError
+  /-- A checked, possibly coarse, decomposition of `p`, when one was built. -/
   found : Option (CheckedDecomp p)
 
 /-- The arity-lowering factorization operation supplied by `Factor`. -/
@@ -295,6 +324,9 @@ def embedFactors (i : Fin (n + 1)) (D : Decomp n Mono.lex) :
     List.replicate entry.multiplicity
       (MvPoly.constIn (cmp := cmp) i Mono.lex entry.factor)
 
+/-- One EEZ step in main variable `i`: factor the leading coefficient at lower arity,
+scout evaluation points, and try the accepted probes.  Returns either the final factors of
+`target` or a two-factor split that still needs further work. -/
 def splitAt (lower : LowerFactor n) (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (r : Rand) :
     Except EezError (SplitResult cmp × Rand) :=
@@ -315,6 +347,9 @@ def splitAt (lower : LowerFactor n) (cfg : Config) (i : Fin (n + 1))
         | .ok (.declined .recombine) =>
             .error ⟨.recombine cfg.recombLevels, scouting.rand⟩
 
+/-- Work queue of same-arity targets.  Each target is split with `splitAt`; atoms are
+finished and grouped splits are pushed back on the queue.  The `Nat` is fuel; on failure
+the partial factor list, whose product is still the original component, is returned. -/
 def factorQueue (lower : LowerFactor n) (cfg : Config) (i : Fin (n + 1)) :
     Nat → List (MvPoly (n + 1) Int cmp) →
       List (MvPoly (n + 1) Int cmp) → Rand →
@@ -425,6 +460,8 @@ def factorSquarefreeFast (lower : LowerFactor n) (cfg : Config)
                 .ok ⟨coefficientDecomp.raw.content,
                   embedded ++ mainFactors, r''⟩
 
+/-- `factorSquarefree` agrees with `factorSquarefreeFast`, so the compiler may run the
+faster form. -/
 @[csimp] theorem factorSquarefree_eq_fast :
     @factorSquarefree = @factorSquarefreeFast := by
   funext n cmp _ lower cfg s r

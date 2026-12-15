@@ -41,11 +41,14 @@ def fiber (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering) [IsMonomialO
     (m : Mono n) (p : MvPoly (n + 1) Int cmp) : ZPoly :=
   denseMapCoeffs (MvPoly.coeff m) (MvPoly.toUnivariate i cmp' p)
 
+/-- The `e`-th coefficient of the fibre of `p` over `m` is the coefficient of
+`x_i^e · m` in `p`. -/
 theorem coeff_fiber (i : Fin (n + 1)) (m : Mono n) (p : MvPoly (n + 1) Int cmp) (e : Nat) :
     (fiber i cmp' m p).coeff e = MvPoly.coeff (MvPoly.insertVar i e m) p := by
   unfold fiber
   rw [coeff_denseMapCoeffs _ (MvPoly.coeff_zero m), MvPoly.toUnivariate_coeff]
 
+/-- Taking the fibre over a non-main monomial is additive. -/
 theorem fiber_add (i : Fin (n + 1)) (m : Mono n) (A B : MvPoly (n + 1) Int cmp) :
     fiber i cmp' m (A + B) = fiber i cmp' m A + fiber i cmp' m B := by
   apply DensePoly.ext_coeff
@@ -53,6 +56,7 @@ theorem fiber_add (i : Fin (n + 1)) (m : Mono n) (A B : MvPoly (n + 1) Int cmp) 
   rw [coeff_fiber, DensePoly.coeff_add _ _ e (by rfl), coeff_fiber, coeff_fiber,
     MvPoly.coeff_add]
 
+/-- Every fibre of the zero polynomial is zero. -/
 theorem fiber_zero (i : Fin (n + 1)) (m : Mono n) :
     fiber i cmp' m (0 : MvPoly (n + 1) Int cmp) = 0 := by
   apply DensePoly.ext_coeff
@@ -97,6 +101,9 @@ theorem fiber_mul_emb (i : Fin (n + 1)) (m : Mono n) (A : MvPoly (n + 1) Int cmp
   rw [hz] at h
   exact h
 
+/-- The fibre over `m` of `Σ_j D_j · emb C_j` is `Σ_j fiber D_j · C_j`, so a
+multivariate combination with univariate cofactors reduces fibrewise to a univariate
+combination. -/
 theorem fiber_dot (i : Fin (n + 1)) (m : Mono n) :
     ∀ (Ds : List (MvPoly (n + 1) Int cmp)) (Cs : List ZPoly),
       fiber i cmp' m (Frame.dot Ds (Cs.map (emb i cmp'))) =
@@ -113,6 +120,8 @@ theorem fiber_dot (i : Fin (n + 1)) (m : Mono n) :
 
 /-! # Divisibility of product coefficients -/
 
+/-- If `q` divides the coefficient of `A` at every monomial `a` that pairs with a
+nonzero coefficient of `B` to give `w`, then `q` divides the coefficient of `A * B` at `w`. -/
 theorem dvd_coeff_mul {q : Nat} {A B : MvPoly (n + 1) Int cmp} {w : Mono (n + 1)}
     (h : ∀ a b, Mono.mul a b = w → MvPoly.coeff b B ≠ 0 → (q : Int) ∣ MvPoly.coeff a A) :
     (q : Int) ∣ MvPoly.coeff w (A * B) := by
@@ -141,6 +150,9 @@ def Below (i : Fin (n + 1)) (d : Fin n → Nat) (q K : Nat) (D : MvPoly (n + 1) 
   ∀ u, (∀ z, Mono.degreeOf (remainingVar i z) u ≤ d z) → nonMainDegree i u < K →
     (q : Int) ∣ MvPoly.coeff u D
 
+/-- If `D` is divisible by `q` below non-main level `K` in the box and `R` has no
+terms of non-main degree `0`, then `q` divides the coefficient of `D * R` at every box
+monomial of non-main degree at most `K`. -/
 theorem dvd_coeff_mul_vanish {i : Fin (n + 1)} {d : Fin n → Nat} {q K : Nat}
     {D R : MvPoly (n + 1) Int cmp} (hD : Below i d q K D) (hR : Vanish i 1 R)
     {w : Mono (n + 1)} (hw : ∀ z, Mono.degreeOf (remainingVar i z) w ≤ d z)
@@ -158,6 +170,8 @@ theorem dvd_coeff_mul_vanish {i : Fin (n + 1)} {d : Fin n → Nat} {q K : Nat}
   have := hw z
   omega
 
+/-- Two monomials with the same exponents in every non-main variable have the same
+non-main total degree. -/
 theorem nonMainDegree_congr (i : Fin (n + 1)) {a b : Mono (n + 1)}
     (h : ∀ z, Mono.degreeOf (remainingVar i z) a = Mono.degreeOf (remainingVar i z) b) :
     nonMainDegree i a = nonMainDegree i b := by
@@ -204,6 +218,8 @@ theorem dvd_dot_sub {i : Fin (n + 1)} {d : Fin n → Nat} {q K : Nat}
       rw [Int.sub_self]
       exact Int.dvd_zero _
 
+/-- The executable univariate combination `uniCombination` agrees with the pairing
+`Frame.dot`. -/
 theorem uniCombination_eq_dot (as bs : List ZPoly) :
     uniCombination as bs = Frame.dot as bs := by
   have key : ∀ (as bs : List ZPoly) (acc : ZPoly),

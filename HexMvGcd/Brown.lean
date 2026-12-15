@@ -41,7 +41,10 @@ deriving BEq, DecidableEq, Repr
 
 /-- Degree state for one dense interpolation layer. -/
 structure BrownPointState where
+  /-- The smallest image gcd degree in the main variable seen so far, or `none` before the first
+  good point. -/
   bestDegree? : Option Nat := none
+  /-- The number of accepted points whose image has the current minimal degree. -/
   accepted : Nat := 0
 deriving BEq, DecidableEq, Repr
 
@@ -81,8 +84,13 @@ deriving BEq, DecidableEq, Repr
 plain list equality is the exact support-stability test required before CRT
 reconstruction is trusted. -/
 structure BrownPrimeState (n : Nat) where
+  /-- The smallest modular gcd degree in the main variable seen so far, or `none` before the first
+  good prime. -/
   bestDegree? : Option Nat := none
+  /-- The monomial support of the most recent accepted image, in canonical monomial order. -/
   support : List (Mono n) := []
+  /-- The number of images, since the minimal degree and `support` were last set, that
+  repeated both. Bad and unlucky primes in between leave it unchanged. -/
   stableRounds : Nat := 0
 deriving BEq, DecidableEq, Repr
 
@@ -122,7 +130,7 @@ def BrownPrimeState.offer {n : Nat} (state : BrownPrimeState n)
 the evaluated Brown correction `gamma`.  Returning `none` for either zero is
 the zero-divisor/bad-point branch; callers must not interpolate that image. -/
 def brownCorrectImage? {R : Type u}
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [Inv R]
     (gamma : R) (image : DensePoly R) : Option (DensePoly R) :=
   if gamma == 0 || image.isZero then
     none
@@ -135,7 +143,7 @@ def brownCorrectImage? {R : Type u}
 member of `others`.  Duplicate points are rejected instead of relying on an
 inverse of zero. -/
 def brownBasis? {R : Type u}
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [Inv R]
     (point : R) (others : List R) : Option (DensePoly R) := do
   let (numerator, denominator) ← others.foldlM
     (fun (state : DensePoly R × R) other =>
@@ -166,7 +174,11 @@ def brownInterpolate? {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
     (samples : List (R × MvPoly n R cmp)) :
     Option (DensePoly (MvPoly n R cmp)) :=
-  let rec go (seen : List R) (remaining : List (R × MvPoly n R cmp))
+  let rec
+    /-- Adds the Lagrange term of each remaining sample to `result`; `seen` holds the points
+    already processed, which together with the rest form the other nodes of each basis
+    polynomial. -/
+    go (seen : List R) (remaining : List (R × MvPoly n R cmp))
       (result : DensePoly (MvPoly n R cmp)) :
       Option (DensePoly (MvPoly n R cmp)) := do
     match remaining with
@@ -193,7 +205,7 @@ variable. -/
 def brownMainLeadingCoeff {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Lean.Grind.CommRing R] [DecidableEq R]
     (p : MvPoly (n + 1) R cmp) : MvPoly n R Mono.lex :=
   (toUnivariate 0 Mono.lex p).leadingCoeff
 
@@ -214,6 +226,9 @@ def brownCheckedCandidate? {n : Nat} {R : Type u}
 kernel.  Inverses need not be trusted: every completed candidate is checked
 by `brownCheckedCandidate?`. -/
 structure BrownOpsAt (R : Type u) [Zero R] (n : Nat) : Type (u + 1) where
+  /-- Given a monomial order, point fuel, the evaluation points and two polynomials, proposes an
+  unverified gcd candidate by Brown's dense interpolation, or `none` when the points run out or a
+  lower layer declines. -/
   candidate? : (cmp : Mono n → Mono n → Ordering) →
     [IsMonomialOrder cmp] → Nat → List R →
     MvPoly n R cmp → MvPoly n R cmp → Option (MvPoly n R cmp)
@@ -287,7 +302,12 @@ def brownStepOps {n : Nat} {R : Type u}
         let primitive := quotient reconstructed
           (constIn main Mono.lex reconstructedContent)
         some (constIn main Mono.lex common * primitive)
-      let rec loop (remaining : List R) (fuel : Nat)
+      let rec
+        /-- Brown's point loop: evaluates the last variable at successive points, skips bad and
+        unlucky points, restarts on a smaller image degree, and reconstructs by interpolation
+        until enough points agree or the previous reconstruction already matches the new
+        image. -/
+        loop (remaining : List R) (fuel : Nat)
           (state : BrownPointState)
           (samples : List (R × MvPoly (n + 1) R Mono.lex))
           (previous? : Option (MvPoly (n + 2) R cmp)) :
@@ -479,7 +499,9 @@ def intBrownImage? {n : Nat}
 
 /-- Coefficientwise CRT state at one stabilized support. -/
 structure BrownCrtState (n : Nat) where
+  /-- The prime-layer degree and support state at which the CRT coordinates were accumulated. -/
   prime : BrownPrimeState n
+  /-- One CRT accumulator per monomial of the stable support, in the same order. -/
   coeffs : List Modular.Crt
 
 /-- Start a fresh CRT epoch from one image. -/
@@ -596,6 +618,8 @@ def intArityOneCert {cmp : Mono 1 → Mono 1 → Ordering}
   let z := ZPoly.gcdCert (brownToZPoly f) (brownToZPoly h)
   (brownCheckedCandidate? f h (brownOfZPoly z.gcd)).getD (prsCert f h)
 
+/-- The arity-one integer certificate always passes `checkGcd`, since a rejected `HexPolyZGcd`
+candidate falls back to the proved PRS certificate. -/
 theorem intArityOneCert_checks {cmp : Mono 1 → Mono 1 → Ordering}
     [IsMonomialOrder cmp] (f h : MvPoly 1 Int cmp) :
     checkGcd f h (intArityOneCert f h) = true := by
@@ -692,7 +716,10 @@ it back to the original polynomial. -/
 structure RatPrimitiveModel (n : Nat)
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- The rational scalar `c` such that `c * poly` recovers the original rational polynomial. -/
   scale : Rat
+  /-- The primitive integer polynomial obtained by clearing denominators and removing integer
+  content. -/
   poly : MvPoly n Int cmp
 
 /-- Clear all denominators and remove integer scalar content. -/
@@ -778,7 +805,6 @@ def ratConcreteProposal {n : Nat}
 
 /-- Dense Brown route over an already-prime coefficient field. -/
 def primeFieldBrownCert? {n p : Nat} [hp : ZMod64.Bounds p]
-    [ZMod64.PrimeModulus p]
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (cfg : GcdConfig) (f h : MvPoly n (@ZMod64 p hp) cmp) :
     Option (GcdCert n (@ZMod64 p hp) cmp) :=

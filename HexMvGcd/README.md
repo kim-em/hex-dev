@@ -5,9 +5,12 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-mv-gcd` provides checked exact division, content, greatest common
-divisors, and square-free decomposition for sparse multivariate polynomials.
-It supports integer, rational, and bounded prime-field coefficients. Its
-computational core is Mathlib-free.
+divisors, and square-free decomposition for sparse multivariate polynomials
+over the integers, the rationals, and word-sized prime fields. It builds on
+[`hex-mv-poly`](https://github.com/leanprover/hex-mv-poly) and
+[`hex-poly-z-gcd`](https://github.com/leanprover/hex-poly-z-gcd). See
+[`hex-mv-gcd-theory`](https://github.com/leanprover/hex-mv-gcd-theory) for
+the correspondence with Mathlib's `MvPolynomial`.
 
 # Quickstart
 
@@ -29,10 +32,13 @@ abbrev P := MvPoly 2 Int Mono.lex
 
 def x : P := X 0
 def y : P := X 1
+def f : P := (x + 1) * (y + 1)
+def g : P := (x + 1) * (y + 2)
 
-#eval gcd ((x + 1) * (y + 1)) ((x + 1) * (y + 2))
-#eval divExact? ((x + 1) * (y + 1)) (x + 1)
-#eval sqfDecomp ((x + 1) ^ 2 * (y + 1))
+#eval (gcd f g).termsList
+#eval (divExact? f (x + 1)).map termsList
+#eval (sqfDecomp ((x + 1) ^ 2 * (y + 1))).factors.map
+  fun e => (e.factor.termsList, e.multiplicity)
 ```
 
 # Functionality
@@ -40,7 +46,8 @@ def y : P := X 1
 - Sparse multivariate division with `MvPoly.divMod` and `MvPoly.divExact?`.
 - Canonical content and primitive parts over gcd domains.
 - Replayable `MvPoly.GcdCert` certificates and the small `checkGcd` checker.
-- Deterministic PRS fallback plus heuristic and Brown modular producers.
+- Candidate producers: the GCDHEU heuristic, Brown's dense modular method,
+  Zippel's sparse interpolation, and a deterministic subresultant PRS fallback.
 - Named-variable content through `contentIn` and `primPartIn`.
 - Square-free decomposition, radical, and square-freeness tests.
   Differentiation uses the coefficient ring's natural-number cast;
@@ -51,18 +58,24 @@ def y : P := X 1
 Candidate producers never establish correctness by themselves. Every public
 gcd is extracted from a certificate accepted by `checkGcd`. The checker
 soundness theorems specify the two exact cofactor identities and the
-greatest-common-divisor property; their remaining proof gaps are tracked in
-[#10082](https://github.com/kim-em/hex-dev/issues/10082).
+greatest-common-divisor property.
 
 Rational lifts carry ordinary integer certificates and replay them with
 canonical integer arithmetic. Certificates cannot replace those operations
 or nest another rational lift inside the integer evidence.
 
 ```lean
-theorem gcd_dvd_left (f g : P) : gcd f g ∣ f
+theorem gcd_dvd_left [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
+    [GcdProducer R]
+    (f h : MvPoly n R cmp) : gcd f h ∣ f
 
-theorem dvd_gcd (d f g : P) (hf : d ∣ f) (hg : d ∣ g) :
-    d ∣ gcd f g
+theorem dvd_gcd [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
+    [GcdProducer R]
+    (f h d : MvPoly n R cmp) (hf : d ∣ f) (hh : d ∣ h) : d ∣ gcd f h
 ```
 
 The executable library does not import Mathlib. Correspondence with

@@ -56,9 +56,13 @@ def shiftDense {R : Type} [Lean.Grind.Semiring R] [DecidableEq R]
 coefficient in the remaining variables, then applies the dense synthetic
 division loop in variable zero. -/
 structure ShiftOpsAt (n : Nat) where
+  /-- Translate every variable of a polynomial by the given vector. -/
   run : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
     (Fin n → Int) → MvPoly n Int cmp → MvPoly n Int cmp
 
+/-- The Taylor translation at each arity, defined by recursion on the number of variables:
+variable zero is translated by synthetic division after the coefficients have been
+translated in the remaining variables. -/
 def shiftOps : (n : Nat) → ShiftOpsAt n
   | 0 =>
       { run := fun _ _ _ p => p }
@@ -77,11 +81,6 @@ def shiftOps : (n : Nat) → ShiftOpsAt n
 def shiftAll [IsMonomialOrder cmp'] (a : Fin n → Int) (p : MvPoly n Int cmp') :
     MvPoly n Int cmp' :=
   (shiftOps n).run cmp' a p
-
-/-- Translate every variable by the negative of the corresponding component. -/
-def unshiftAll [IsMonomialOrder cmp'] (a : Fin n → Int) (p : MvPoly n Int cmp') :
-    MvPoly n Int cmp' :=
-  shiftAll (fun j => -a j) p
 
 /-- Replacement polynomial for one variable in the affine coordinate shift.
 The main variable is fixed; every other variable receives the matching entry
@@ -133,6 +132,7 @@ def truncateImpl (i : Fin (n + 1)) (d : Fin n → Nat)
   p.restrictBy fun m =>
     decide (∀ j : Fin n, Mono.degreeOf (remainingVar i j) m ≤ bounds[j])
 
+/-- Compile `truncate` to `truncateImpl`, which tabulates the degree box once per call. -/
 @[csimp] theorem truncate_eq_truncateImpl :
     @truncate = @truncateImpl := by
   funext n cmp _ i d p
@@ -169,6 +169,7 @@ theorem foldr_shiftStep (z s : S) (T : List S) :
         generalize (dX : DensePoly S) = D
         grind
 
+/-- A synthetic-division sweep preserves the number of coefficients. -/
 theorem length_foldr_shiftStep (z : S) (T : List S) :
     (T.foldr (shiftStep z) []).length = T.length := by
   induction T with
@@ -177,6 +178,7 @@ theorem length_foldr_shiftStep (z : S) (T : List S) :
       obtain ⟨b, hb, -⟩ := foldr_shiftStep z s T
       rw [hb, List.length_cons, ih, List.length_cons]
 
+/-- A synthetic-division pass preserves the number of coefficients. -/
 theorem length_shiftPass (z : S) (L : List S) (k : Nat) :
     (shiftPass z L k).length = L.length := by
   unfold shiftPass
@@ -286,12 +288,14 @@ theorem imageAt_coeff (i : Fin (n + 1))
 
 section Translate
 
+/-- With main variable `0`, the `k`-th remaining variable is `k.succ`. -/
 theorem remainingVar_zero {m : Nat} (k : Fin m) :
     remainingVar (0 : Fin (m + 1)) k = k.succ := by
   apply Fin.ext
   unfold remainingVar
   simp
 
+/-- Taylor translation sends `0` to `0`. -/
 @[simp] theorem shiftAll_zero : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
     [IsMonomialOrder ord] (a : Fin m → Int),
     shiftAll a (0 : MvPoly m Int ord) = 0
@@ -332,6 +336,7 @@ theorem shiftAll_succ {m : Nat} {ord : Mono (m + 1) → Mono (m + 1) → Orderin
     rw [ha, MvPoly.C_zero, taylor_origin]
   · rw [shiftDense_eq]
 
+/-- Taylor translation is additive. -/
 theorem shiftAll_add : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
     [IsMonomialOrder ord] (a : Fin m → Int) (p q : MvPoly m Int ord),
     shiftAll a (p + q) = shiftAll a p + shiftAll a q
@@ -341,6 +346,8 @@ theorem shiftAll_add : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
         denseMapCoeffs_add _ (shiftAll_zero _) (shiftAll_add _), taylor_add,
         ofU_add]
 
+/-- Taylor translation is multiplicative, so with `shiftAll_add` it is a ring
+homomorphism. -/
 theorem shiftAll_mul : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
     [IsMonomialOrder ord] (a : Fin m → Int) (p q : MvPoly m Int ord),
     shiftAll a (p * q) = shiftAll a p * shiftAll a q
@@ -351,6 +358,7 @@ theorem shiftAll_mul : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
           (shiftAll_mul _),
         taylor_mul, ofU_mul]
 
+/-- Taylor translation fixes constants. -/
 @[simp] theorem shiftAll_C : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
     [IsMonomialOrder ord] (a : Fin m → Int) (c : Int),
     shiftAll a (C c : MvPoly m Int ord) = C c
@@ -359,11 +367,13 @@ theorem shiftAll_mul : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
       rw [shiftAll_succ, toU_C, denseMap_C _ (shiftAll_zero _), shiftAll_C,
         taylor_C, ofU_C]
 
+/-- Taylor translation fixes `1`. -/
 theorem shiftAll_one {m : Nat} {ord : Mono m → Mono m → Ordering}
     [IsMonomialOrder ord] (a : Fin m → Int) :
     shiftAll a (1 : MvPoly m Int ord) = 1 :=
   shiftAll_C a 1
 
+/-- Taylor translation by `a` sends the variable `X j` to `X j + C (a j)`. -/
 theorem shiftAll_X : ∀ {m : Nat} {ord : Mono m → Mono m → Ordering}
     [IsMonomialOrder ord] (a : Fin m → Int) (j : Fin m),
     shiftAll a (X j : MvPoly m Int ord) = X j + C (a j)
@@ -463,6 +473,7 @@ theorem eval_shiftAll {m : Nat} {ord : Mono m → Mono m → Ordering}
     rw [shiftAll_X, Hex.MvHensel.eval_add, eval_X, eval_C, eval_X]
     omega
 
+/-- Taylor translation does not increase the degree in any variable. -/
 theorem degreeOf_shiftAll_le {m : Nat}
     {ord : Mono (m + 1) → Mono (m + 1) → Ordering} [IsMonomialOrder ord]
     (j : Fin (m + 1)) (b : Fin (m + 1) → Int) (p : MvPoly (m + 1) Int ord) :
@@ -484,10 +495,12 @@ theorem degreeOf_shiftAll_le {m : Nat}
 
 end Translate
 
+/-- The translation vector used by `shift i a` has component `0` at the main variable. -/
 theorem shiftVec_self (i : Fin (n + 1)) (a : Fin n → Int) :
     (if h : i = i then (0 : Int) else a (remainingIndex i i h)) = 0 := by
   simp
 
+/-- Restricted to the non-main variables, the translation vector used by `shift i a` is `a`. -/
 theorem shiftVec_remaining (i : Fin (n + 1)) (a : Fin n → Int) :
     (fun k => if h : remainingVar i k = i then (0 : Int)
       else a (remainingIndex i (remainingVar i k) h)) = a := by
@@ -496,6 +509,7 @@ theorem shiftVec_remaining (i : Fin (n + 1)) (a : Fin n → Int) :
 
 /-! The coordinate laws used by the lift. -/
 
+/-- `unshift i a` is a left inverse of `shift i a`. -/
 @[simp] theorem shift_unshift (i : Fin (n + 1)) (a : Fin n → Int)
     (p : MvPoly (n + 1) Int cmp) :
     unshift i a (shift i a p) = p := by
@@ -503,21 +517,27 @@ theorem shiftVec_remaining (i : Fin (n + 1)) (a : Fin n → Int) :
   refine shiftAll_cancel _ _ (fun j => ?_) p
   by_cases h : j = i <;> simp [h] <;> omega
 
+/-- `unshift i a` is a right inverse of `shift i a`. -/
 @[simp] theorem unshift_shift (i : Fin (n + 1)) (a : Fin n → Int)
     (p : MvPoly (n + 1) Int cmp) :
     shift i a (unshift i a p) = p := by
   simpa [unshift] using shift_unshift i (fun j => -a j) p
 
+/-- Shifting the non-main variables is additive. -/
 theorem shift_add (i : Fin (n + 1)) (a : Fin n → Int)
     (p q : MvPoly (n + 1) Int cmp) :
     shift i a (p + q) = shift i a p + shift i a q :=
   shiftAll_add _ p q
 
+/-- Shifting the non-main variables is multiplicative, so factorizations of the target
+transport to factorizations of the shifted target. -/
 theorem shift_mul (i : Fin (n + 1)) (a : Fin n → Int)
     (p q : MvPoly (n + 1) Int cmp) :
     shift i a (p * q) = shift i a p * shift i a q :=
   shiftAll_mul _ p q
 
+/-- Shifting the non-main variables preserves the degree in every variable, so degree
+bounds for the lift can be read off before or after the shift. -/
 theorem degreeOf_shift (i j : Fin (n + 1)) (a : Fin n → Int)
     (p : MvPoly (n + 1) Int cmp) :
     MvPoly.degreeOf j (shift i a p) = MvPoly.degreeOf j p := by
@@ -530,6 +550,8 @@ theorem degreeOf_shift (i j : Fin (n + 1)) (a : Fin n → Int)
       else a (remainingIndex i j h)) p)
   rwa [shiftAll_cancel _ _ (fun j => Int.add_right_neg _)] at h
 
+/-- The leading coefficient in the main variable of `shift i a p` is the Taylor translation
+by `a` of the leading coefficient of `p`. -/
 theorem lcIn_shift (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) :
@@ -541,6 +563,8 @@ theorem lcIn_shift (i : Fin (n + 1))
   rw [← shiftAll_cancel a (fun k => -a k) (fun j => Int.add_right_neg _) x,
     hx, shiftAll_zero]
 
+/-- Specializing the shifted polynomial at the origin gives the same univariate image as
+specializing the original polynomial at `a`. -/
 theorem imageAt_shift (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) :

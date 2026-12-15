@@ -70,7 +70,8 @@ variable {n : Nat} {cmp : Mono n → Mono n → Ordering}
       entries.all (fun other => decide (entry.factor ≠ other.factor)) &&
         distinctFactors entries
 
-/-- Replay all five decomposition conditions from the SPEC. -/
+/-- Replay a decomposition: its product is `f`, every factor has canonical
+shape, and the factors are pairwise distinct. -/
 @[reducible] def checkDecomp (f : MvPoly n Int cmp)
     (D : Decomp n cmp) : Bool :=
   (D.product == f) &&

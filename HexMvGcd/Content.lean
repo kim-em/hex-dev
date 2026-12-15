@@ -124,42 +124,6 @@ private theorem contentTrace_checks {R : Type u}
       rw [hproduce, Bool.true_and]
       exact ih (produce acc q).gcd
 
-/-- A producer-built fold has exactly one step per coefficient. -/
-theorem contentCertWith_length {R : Type u}
-    {cmp : Mono n → Mono n → Ordering}
-    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
-    (produce : MvPoly n R cmp → MvPoly n R cmp → GcdCert n R cmp)
-    (coeffs : List (MvPoly n R cmp)) :
-    (contentCertWith produce coeffs).steps.length = coeffs.length := by
-  have aux : ∀ (xs : List (MvPoly n R cmp))
-      (state : MvPoly n R cmp × List (GcdCert n R cmp)),
-      (xs.foldl
-          (fun state q =>
-            let step := produce state.1 q
-            (step.gcd, step :: state.2))
-          state).2.length = state.2.length + xs.length := by
-    intro xs
-    induction xs with
-    | nil =>
-        intro state
-        simp
-    | cons q qs ih =>
-        intro state
-        rw [List.foldl_cons, ih]
-        simp only [List.length_cons]
-        omega
-  have ofList_length : ∀ (steps : List (GcdCert n R cmp)),
-      (GcdCerts.ofList steps).toList.length = steps.length := by
-    intro steps
-    induction steps with
-    | nil => rfl
-    | cons step steps ih =>
-        simp only [GcdCerts.toList, List.length_cons, ih]
-  unfold contentCertWith ContentCert.steps ContentCert.ofSteps
-  rw [ofList_length, List.length_reverse]
-  rw [aux]
-  simp
-
 /-- A producer-built fold checks when every supplied gcd certificate checks. -/
 theorem contentCertWith_checks {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
@@ -264,13 +228,17 @@ theorem content_mul_primPart [LawfulGcdOps R] (p : MvPoly n R cmp) :
       Lean.Grind.CommSemiring.mul_comm]
 
 omit [Dvd R] in
+/-- The zero polynomial has content `0`. -/
 @[simp] theorem content_zero : content (0 : MvPoly n R cmp) = 0 := by
   rfl
 
 omit [Dvd R] in
+/-- The primitive part of the zero polynomial is `0`. -/
 @[simp] theorem primPart_zero : primPart (0 : MvPoly n R cmp) = 0 := by
   simp [primPart, content]
 
+/-- The primitive part of a nonzero polynomial has content `1`; this is what makes `primPart` a
+primitive representative of `p`. -/
 theorem content_primPart [LawfulGcdOps R] {p : MvPoly n R cmp} (hp : p ≠ 0) :
     content (primPart p) = 1 := by
   let c := content p
@@ -343,7 +311,8 @@ private theorem scalar_dvd_coeff_of_C_dvd [LawfulGcdOps R]
     _ = coeff m (C d * q) := by rw [MvPoly.mul_comm]
     _ = d * coeff m q := coeff_C_mul d q m
 
-private theorem dvd_polyNormalize [LawfulGcdOps R]
+omit [Dvd R] in
+private theorem dvd_polyNormalize
     [IsMonomialOrder cmp] (p : MvPoly n R cmp) : p ∣ polyNormalize p := by
   refine ⟨polyNormUnit p, ?_⟩
   unfold polyNormalize
@@ -430,8 +399,9 @@ private theorem vars_eq_nil
   | nil => rfl
   | cons i is => exact Fin.elim0 i
 
+omit [Dvd R] in
 /-- Content of a constant is its normalized coefficient. -/
-theorem content_C [LawfulGcdOps R] (a : R) :
+theorem content_C (a : R) :
     content (C a : MvPoly n R cmp) = normalize a := by
   unfold content scalarContent
   rw [termsList_C]
@@ -441,6 +411,8 @@ theorem content_C [LawfulGcdOps R] (a : R) :
   · rw [ite_eq_right ha]
     rfl
 
+/-- Gauss's lemma for scalar content: the content of a product is the product of the contents, so
+multiplying primitive polynomials stays primitive. -/
 theorem content_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
     content (p * q) = content p * content q := by
   induction n with
@@ -524,6 +496,8 @@ theorem content_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
       rw [LawfulGcdOps.normalize_mul, hpNorm, hqNorm] at hcanon
       exact hcanon
 
+/-- Primitive part is multiplicative, a consequence of Gauss's lemma `content_mul`; it lets gcd
+computations split off content and work with primitive parts. -/
 theorem primPart_mul [LawfulGcdOps R] (p q : MvPoly n R cmp) :
     primPart (p * q) = primPart p * primPart q := by
   by_cases hp : p = 0
