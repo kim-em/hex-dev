@@ -10,6 +10,7 @@ public import HexVirtualSubstTheory.Tactic
 public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
 public import HexRealTactic.Purify
+public import HexRealTactic.Separate
 
 /-!
 # One real-arithmetic tactic
@@ -73,6 +74,9 @@ structure Config where
   /-- When no method proves the goal, purify its non-polynomial terms and try the polynomial
   methods again; and try the univariate method on a closed goal under a dummy quantifier. -/
   purify : Bool := true
+  /-- Separate a closed comparison by a rational before giving it to the univariate method
+  (`Separate.prove?`). -/
+  separate : Bool := true
 
 declare_config_elab elabConfig Config
 
@@ -242,21 +246,34 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       let goal ← getMainGoal
       goal.withContext do
         let target ← instantiateMVars (← goal.getType)
-        let prove (t : Expr) : MetaM Expr :=
-          tryCatch (Hex.RCF.proveGoal t) fun e => do
+        -- A false verdict without the hypotheses is final only if there were none.
+        let falsity (msg : String) (e : Exception) : MetaM Expr := do
+          let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
+          let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
+            m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
+            | throw e
+          throwError undecided
+        let verdict (x : MetaM Expr) : MetaM Expr :=
+          tryCatch x fun e => do
             let msg ← (← addMessageContext e.toMessageData).toString
             unless univariateFalse.any (msg.startsWith ·) do throw e
-            let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
-            let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
-              m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
-              | throw e
-            throwError undecided
+            falsity msg e
+        -- A closed goal, under a dummy quantifier: the univariate method needs one.
+        let closed (t : Expr) : MetaM Expr := do
+          let proof ← Hex.RCF.proveGoal (.forallE `_x (mkConst ``Real) t .default)
+          return mkApp proof (← mkNumeral (mkConst ``Real) 0)
         let s ← shape target
         if cfg.purify && s.binders == 0 && s.params == 0 then
-          -- A closed goal, under a dummy quantifier: the univariate method needs one.
-          let proof ← prove (.forallE `_x (mkConst ``Real) target .default)
-          goal.assign (mkApp proof (← mkNumeral (mkConst ``Real) 0))
-        else goal.assign (← prove target)
+          -- Separated by a rational, each side is a single coordinate.
+          if cfg.separate then
+            if let some proof ← Separate.prove? closed target then return ← goal.assign proof
+            if let some fact ← Separate.refute? closed target then
+              let msg := s!"rcf: the closed comparison is false: it proves {← ppExpr fact}"
+              discard <| falsity msg (.error (← getRef) msg)
+          -- A separation that ran out of heartbeats leaves the comparison a fresh allowance.
+          let direct := verdict (closed target)
+          goal.assign (← if cfg.separate then withCurrHeartbeats direct else direct)
+        else goal.assign (← verdict (Hex.RCF.proveGoal target))
       replaceMainGoal []
   | .virtualSubst =>
       match hints with
@@ -301,7 +318,7 @@ def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Ex
 /-- How the methods' checked false verdicts begin. -/
 def falseVerdicts : List String :=
   ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
-    "virtual_subst: the closed computation is false", "nra: the goal is false",
+    "rcf: the closed comparison is false", "virtual_subst: the closed computation is false", "nra: the goal is false",
     "cad: the goal is false", "cad: the stated answer disagrees with the elimination"]
 
 /-- Whether the local context has a propositional hypothesis, including a local definition or an

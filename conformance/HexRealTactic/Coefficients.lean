@@ -56,6 +56,21 @@ example : (1 + √5) / 2 < 2 := by rcf
 example : ((1 + √5) / 2) ^ 2 = (1 + √5) / 2 + 1 := by rcf
 example : 3 < Real.pi := by rcf
 
+/-! A closed comparison of two coordinates is separated by a rational, here `3.151`, so that
+each side is decided alone instead of in their common field of degree 8. -/
+
+public theorem sqrt_sum_lt : √2 + √3 < √10 := by rcf
+example : √10 ≥ √2 + √3 := by rcf
+example : √10 ≠ √2 + √3 := by rcf
+
+/-- error: rcf: the goal is false, so no other method was tried.
+rcf: failed: rcf: the closed comparison is false: it proves √2 + √3 < √10 -/
+#guard_msgs in
+example : √10 < √2 + √3 := by rcf
+
+-- With a hypothesis the false verdict does not decide the goal, and the other methods run.
+example (h : (1 : ℝ) = 2) : √10 < √2 + √3 := by rcf
+
 /-! After purification `√2` is a variable `ρ` with `0 ≤ ρ` and `ρ ^ 2 = 2`. -/
 
 example (x : ℝ) (h : x = Real.sqrt 2) : x ^ 2 = 2 := by rcf
@@ -64,6 +79,10 @@ example (x : ℝ) (h : x ^ 2 = 2) (hx : 0 < x) : x = Real.sqrt 2 := by rcf
 /-- info: 'Hex.RealTactic.Coefficients.sqrt_two_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_two_lt
+
+/-- info: 'Hex.RealTactic.Coefficients.sqrt_sum_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sqrt_sum_lt
 
 /-- info: 'Hex.RealTactic.Coefficients.pi_square' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
