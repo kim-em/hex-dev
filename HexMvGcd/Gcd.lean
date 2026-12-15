@@ -60,13 +60,8 @@ private theorem gcdCertWith_checksCore [IsMonomialOrder cmp]
     · dsimp only
       split
       · split
-        · split
-          · apply restore_checks
-            assumption
-          · split
-            · apply restore_checks
-              assumption
-            · exact prsCert_checks f h
+        · apply restore_checks
+          assumption
         · split
           · apply restore_checks
             assumption

@@ -40,10 +40,12 @@ ceiling violation; expected hashes independently enforce the result.
 | `runSqfDecompFixed` | Yun decomposition, `prepPublic 2` | 1 s |
 | `runRadicalFixed` | derivative gcd fold, `prepPublic 2` | 1 s |
 | `runIsSquarefreeFixed` | derivative coprimality decision, `prepPublic 2` | 1 s |
-| `Matrix.runDenseCoprime8` | genuine route-1 dense arity-8 pair | 2 s |
-| `Matrix.runSparseCoprime8` | genuine route-1 sparse arity-8 degree-128 pair | 2 s |
+| `Matrix.runDenseCoprime8` | genuine route-1 dense arity-8 pair | 100 ms |
+| `Matrix.runSparseCoprime8` | genuine route-1 sparse arity-8 degree-128 pair | 100 ms |
 | `Matrix.runDenseGcd5d5` | Brown interpolation, arity 5 / degree 5 | 50 s |
 | `Matrix.runSparseStress5d16` | complete public sparse-gap gcd | 4 s |
+| `Matrix.runSparseStress8d16` | the same in arity 8 | 1 s |
+| `Matrix.runSparseStress12d16` | the same in arity 12 | 2 s |
 | `runSwell5` | degree-5 extended PRS | 10 ms |
 | `Matrix.runRationalGcd5d5` | rational lift, arity 5 / degree 5 | 10 s |
 | `Matrix.runSquarefree3m1to5` | Yun levels 1 through 5 in arity 3 | 8 s |
@@ -212,6 +214,59 @@ The table reports lean-bench's whole-runner medians. Input preparation occurs
 before the internal body stopwatch, so these values conservatively include
 small runner overhead while the named ceiling applies only to the operation.
 
+## Route-1 probe certificate
+
+Route 1 certifies coprimality with one image probe per variable and a scalar
+Bézout identity on the coefficients (see the SPEC's route-1 section). The
+paired run compares A = `749797ca5`, whose route 1 recursed through
+content-fold splits, with PRS certificates for fold steps its images could
+not settle, against B, the same tree with the probe certificate. A's proposal
+also replayed its certificate before the dispatcher's own replay; B replays
+once, in the dispatcher. Both binaries were built from the bench sources of
+this change with the earlier 2 s and 4 s body ceilings and no `8d16` or
+`12d16` expected hash; the 100 ms, 1 s and 2 s ceilings and those hashes were
+set from B's results here. Neither binary has the
+Zippel prime-supply change, so the sparse-stress rows include its prime
+generation. The arms ran
+adjacent, in `AB` then `BA` order, pinned to one automatically selected CPU of
+the shared host (load average 135 to 197 during the run). Data, scripts and
+host notes are in `bench-results/hex-mv-gcd-749797ca5/route1-probes/`. The
+FLINT arms in `run.sh` had no interpreter and recorded no result, which is
+why each runner exited `1`; every other row completed, and its result hash
+agrees between A and B. Medians in ms:
+
+| target | A (AB / BA) | B (AB / BA) | A / B |
+|---|---:|---:|---:|
+| `Matrix.runDenseCoprime8` | 206.2 / 340.6 | 15.4 / 15.7 | 17.6× |
+| `Matrix.runSparseCoprime8` | 61.8 / 96.9 | 9.14 / 8.88 | 8.8× |
+| `Matrix.runDenseCoprime8Proposal` | 187.1 / 326.9 | 3.07 / 3.17 | 82× |
+| `Matrix.runSparseCoprime8Proposal` | 36.3 / 56.4 | 1.57 / 1.58 | 29× |
+| `Matrix.runDenseCoprime8Check` | 4.80 / 15.1 | 10.9 / 11.2 | 0.90× |
+| `Matrix.runSparseCoprime8Check` | 11.9 / 21.9 | 7.44 / 7.53 | 2.3× |
+| `Matrix.runDenseCoprime8Eval` | 9.72 / 20.0 | 8.86 / 9.41 | 1.6× |
+| `Matrix.runSparseCoprime8Eval` | 2.89 / 3.03 | 2.99 / 2.92 | 1.0× |
+| `ComparatorCases.runLeanCoprimeRouteDense8` | 215.3 / 353.9 | 15.4 / 15.6 | 18× |
+| `ComparatorCases.runLeanCoprimeRouteSparse8` | 56.4 / 102.1 | 8.94 / 9.17 | 8.8× |
+| `Matrix.runSparseStress5d16` | 108.2 / 149.6 | 74.3 / 74.3 | 1.7× |
+| `Matrix.runSparseStress8d16` | 232.1 / 332.7 | 109.6 / 111.0 | 2.6× |
+| `Matrix.runSparseStress12d16` | 2018 / 3034 | 320.6 / 337.4 | 7.7× |
+| `Matrix.runSquarefree3m1to5` | 378.9 / 650.1 | 284.5 / 303.8 | 1.7× |
+| `runIsCoprimeFixed` | 1.50 / 1.66 | 0.787 / 0.792 | 2.0× |
+| `runSparseFixed` | 16.1 / 26.3 | 4.29 / 4.64 | 4.8× |
+
+The `Eval` arms run identical code in both binaries and set the SPEC's
+reference cost: one univariate image of each input per variable. B's route-1
+calls are 1.7× (dense) and 3.1× (sparse) that cost. The checker's replay
+dominates what remains: its `imageAt` builds the recursive view and evaluates
+it, where the producer evaluates term by term. The A arms ran slower in the
+`BA` slot throughout, including the unchanged `Eval` arms, so the A/B column
+uses the sum of both slots.
+
+FLINT's `fmpz_mpoly.gcd` on the same pairs (`flint.sh`, run once from B with
+python-flint 0.9.0) takes 2.056 ms dense and 0.144 ms sparse. B's matched
+`ComparatorCases` arms are 7.5× and 63× FLINT. The SPEC's FLINT target for the coprime family is therefore not yet
+met on the sparse pair.
+
 ## Comparator Ratios
 
 The matched run used the same clean commit and host, python-flint `0.9.0`
@@ -376,7 +431,8 @@ the other two are unchanged within 0.13 ms.
 
 ## Concerns
 
-None in HexMvGcd's own performance coverage. `libraries.yml` remains at phase
+The route-1 coprime pairs are 7.5× (dense) and 63× (sparse) FLINT; the
+SPEC's coprime-family target needs a small constant. `libraries.yml` remains at phase
 3 because phase-4 promotion is dependency-coupled: `HexMvPoly`, `HexPoly`, and
 `HexPolyFp` are still below phase 4. Re-promotion must wait for those upstream
 entries, as reported by `scripts/status.py`.

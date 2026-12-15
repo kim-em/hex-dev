@@ -84,40 +84,36 @@ private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}
   match run.1 with
   | some cert => checkGcd f h cert && cert.gcd == 1
   | none => false
+/-- Whether a coprimality witness is a route-1 probe certificate. -/
+private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
+  | @Cert.Coprime.probes _ _ _ _ _ _ _ _ _ _ _ _ _ _ => true
+  | _ => false
 #guard wordPrimes.length == 16 && wordPrimes.all fun P => 2 ^ 30 ≤ P.m
-/- A small prime can make coprime coefficients agree: modulo 2,
-   `A = y³ - y + 1` and `A + 4` coincide, which is a `content` miss. The
-   word-sized supply certifies the pair at its first prime. -/
+/- A non-unit scalar dividing every coefficient of both inputs is a `content`
+   miss, which ends the search at the first prime. -/
 #guard
-  let v : Fin 3 → MvPoly 3 Int Mono.lex := fun i => X i
-  let a := v 1 ^ 3 - v 1 + 1
-  let f := a * v 0 + (a + 4)
-  let h := v 0
-  let atTwo := match smallPrimeSupply 47 1 with
-    | [two] => match (coprimeRun two (intCoeffHom two) false (Rand.ofSeed 0) f h).1 with
-      | .error .content => true
-      | _ => false
-    | _ => false
-  atTwo && match (intCoprimeLoop false f h (wordPrimes.take 1) 1 (Rand.ofSeed 0)).1 with
-    | .ok cert => checkGcd f h cert && cert.gcd == 1
-    | .error _ => false
-/- A content step whose pair shares a factor (`y + z` divides both
-   coefficients of `f` in `x`) gives a `content` miss, which ends the first pass;
-   the exact pass then certifies the step by PRS. -/
+  let v : Fin 1 → MvPoly 1 Int Mono.lex := fun i => X i
+  let f := C 2 * (v 0 + 1)
+  let h := C 2 * (v 0 + 2)
+  let loop := intCoprimeLoop f h (wordPrimes.take 8) 8 (Rand.ofSeed 0)
+  let first := intCoprimeLoop f h (wordPrimes.take 1) 1 (Rand.ofSeed 0)
+  (match loop.1 with | .error .content => true | _ => false) &&
+    loop.2.state == first.2.state
+/- The coefficients of `f` in `x` share the factor `y + z`, so a content fold
+   in `x` meets a real common factor. One image probe per variable needs no
+   contents: route 1 certifies the pair at the first prime. -/
 #guard
   let v : Fin 4 → MvPoly 4 Int Mono.lex := fun i => X i
   let f := (v 1 + v 2) * (v 0 * v 1 + v 3 + 2)
   let h := v 0 + v 3 + 5
-  let loop := intCoprimeLoop false f h (wordPrimes.take 8) 8 (Rand.ofSeed 0)
-  let first := intCoprimeLoop false f h (wordPrimes.take 1) 1 (Rand.ofSeed 0)
-  (match loop.1 with | .error .content => true | _ => false) &&
-    loop.2.state == first.2.state &&
-    match (intTryCoprimeCert? 8 (Rand.ofSeed 0) f h).1 with
-    | some cert => checkGcd f h cert && cert.gcd == 1
-    | none => false
-/- The completed contents of a coprime pair can agree modulo one prime: with
-   `p` the first of `wordPrimes`, `y + 1` and `y + 1 + p` do. The exact pass
-   then moves on to the next prime and certifies. -/
+  match (intCoprimeLoop f h (wordPrimes.take 1) 1 (Rand.ofSeed 0)).1 with
+  | .ok cert =>
+      checkGcd f h cert && cert.gcd == 1 &&
+        isImage cert.coprime
+  | .error _ => false
+/- Modulo the first of `wordPrimes`, `p`, the factors `y + 1` and `y + 1 + p`
+   agree, so every probe in `y` meets a common factor; the search moves on to
+   the next prime and certifies. -/
 #guard
   let v : Fin 2 → MvPoly 2 Int Mono.lex := fun i => X i
   match wordPrimes.head? with
@@ -128,9 +124,56 @@ private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}
       | some cert => checkGcd f h cert && cert.gcd == 1
       | none => false
   | none => false
-/- In a small field a nested `common` miss is retried at fresh points: over
-`𝔽₅` the coefficients `y + 1` and `y + z + 2` of `f` agree at `z = 4`, and
-a later point certifies the coprime pair in the first pass. -/
+/- Over `𝔽₂`, `f = y + 1` and `h = y + 1 + x² + x` have equal images in `y`
+   at both values of `x`, so no probe certificate exists. Below `2 ^ 16` the
+   content-fold certificate is tried next, from the same random state, so
+   route 1 certifies the pair from exactly the seeds the content-fold
+   certificate alone does, such as `2`. -/
+#guard
+  letI : ZMod64.Bounds 2 := ⟨by decide, by decide⟩
+  letI : ZMod64.PrimeModulus 2 := ZMod64.primeModulusOfPrime (by decide)
+  let v : Fin 2 → MvPoly 2 (ZMod64 2) Mono.lex := fun i => X i
+  let f := v 1 + C 1
+  let h := v 1 + C 1 + v 0 ^ 2 + v 0
+  let P : ZMod64.Prime := { m := 2, bounds := inferInstance, prime := by decide }
+  (match (probeRun 2 P primeCoeffHom (Rand.ofSeed 0) f h).1 with
+    | .error _ => true
+    | .ok _ => false) &&
+  (List.range 16).all (fun seed =>
+    (tryCoprimeCert? P primeCoeffHom false (Rand.ofSeed seed) f h).1.isSome ==
+      ((coprimeOps (R := ZMod64 2) 2).tryAt Mono.lex P primeCoeffHom false
+        (Rand.ofSeed seed) f h).1.toOption.isSome) &&
+  match (tryCoprimeCert? P primeCoeffHom false (Rand.ofSeed 2) f h).1 with
+  | some cert => checkGcd f h cert && cert.gcd == 1
+  | none => false
+/- The checker's two obligations. With `f = 2(x + 1)` and `h = 2(x + 2)` the
+   probe in `x` replays, but no scalar weights reach `1`. With
+   `f = (y + 1)(x + 1)` and `h = (y + 1)(x + 2)` the probe in `x` and the
+   scalar weights replay, but neither input is constant in `y`. -/
+#guard
+  match wordPrimes.head? with
+  | none => false
+  | some P =>
+      let v : Fin 1 → MvPoly 1 Int Mono.lex := fun i => X i
+      let f := C 2 * (v 0 + 1)
+      let h := C 2 * (v 0 + 2)
+      match (probeVars P (intCoeffHom P) f h (List.finRange 1) (Rand.ofSeed 0)).1 with
+      | .ok probes =>
+          !checkCoprime f h (.probes Mono.lex P (intCoeffHom P) probes [] [])
+      | .error _ => false
+#guard
+  match wordPrimes.head? with
+  | none => false
+  | some P =>
+      let v : Fin 2 → MvPoly 2 Int Mono.lex := fun i => X i
+      let f := (v 1 + 1) * (v 0 + 1)
+      let h := (v 1 + 1) * (v 0 + 2)
+      match (probeVars P (intCoeffHom P) f h [0] (Rand.ofSeed 0)).1,
+          scalarBezout? f h with
+      | .ok [probe], some (u, w) =>
+          !checkCoprime f h (.probes Mono.lex P (intCoeffHom P) [probe, none] u w)
+      | _, _ => false
+/- Route 1 certifies a coprime pair over `𝔽₅` at its one prime. -/
 #guard
   letI : ZMod64.Bounds 5 := ⟨by decide, by decide⟩
   letI : ZMod64.PrimeModulus 5 := ZMod64.primeModulusOfPrime (by decide)
@@ -141,9 +184,7 @@ a later point certifies the coprime pair in the first pass. -/
   match (tryCoprimeCert? P primeCoeffHom false (Rand.ofSeed 0) f h).1 with
   | some cert => checkGcd f h cert && cert.gcd == 1
   | none => false
-/- At a word-sized prime one `common` miss is retried: over `𝔽₆₅₅₃₇` the
-   first nested point `z = 7066` makes the coefficients `y - 7066` and
-   `y + z - 14132` agree, and the next point certifies the coprime pair. -/
+/- The same at the word-sized prime `65537`. -/
 #guard
   letI : ZMod64.Bounds 65537 := ⟨by decide, by decide⟩
   letI : ZMod64.PrimeModulus 65537 := ZMod64.primeModulusOfPrime (by decide)
@@ -194,10 +235,6 @@ a later point certifies the coprime pair in the first pass. -/
   let f := common * (x + 2)
   let h := common * (y + 3)
   (checkedCandidate? f h (intHeuristicCandidateAt f h 101)).isSome
-/-- Whether a coprimality witness is a route-1 image certificate. -/
-private def isImage : CoprimeCert 2 Int Mono.lex → Bool
-  | @Cert.Coprime.split _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => true
-  | _ => false
 /- The integer candidate checker certifies dense coprime cofactors with a
    route-1 image witness, and still rejects a non-divisor. -/
 #guard

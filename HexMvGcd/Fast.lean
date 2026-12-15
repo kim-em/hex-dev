@@ -191,12 +191,9 @@ def gcdCertWith (cfg : GcdConfig)
           let proposal := GcdProducer.propose cmp cfg reduced.left reduced.right
           match proposal.cert? with
           | some candidate =>
-              if checkGcd reduced.left reduced.right candidate then
-                match restoreStructural? f h reduced candidate with
-                | some restored => ⟨restored, proposal.rand⟩
-                | none => fallback proposal.rand
-              else
-                fallback proposal.rand
+              match restoreStructural? f h reduced candidate with
+              | some restored => ⟨restored, proposal.rand⟩
+              | none => fallback proposal.rand
           | none => fallback proposal.rand
 
 /-- Direct coprimality witness when two cofactors differ by one. -/
@@ -483,6 +480,149 @@ def coprimeStep {n : Nat} {R : Type u}
             | .error miss, _ => (.error miss, rand')
             | _, .error miss => (.error miss, rand')
 
+/-! # Route 1: one image probe per variable -/
+
+/-- The univariate image `imageAt P φ a i` computed term by term: each term
+`c·xᵐ` adds `φ(c)·∏_{j≠i} a_jᵐʲ` to the coefficient of `x_i^{m_i}`. The
+producer uses it instead of the recursive views of `imageAt`, which the
+checker replays. -/
+def termImage {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
+    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1)) (size : Nat)
+    (terms : List (Mono (n + 1) × R)) : @FpPoly P.m P.bounds :=
+  letI : ZMod64.Bounds P.m := P.bounds
+  let ext : Fin (n + 1) → ZMod64 P.m := (Vector.ofFn fun (j : Fin (n + 1)) =>
+    if h : j.val < i.val then a ⟨j.val, by omega⟩
+    else if h' : j.val = i.val then 1
+    else a ⟨j.val - 1, by omega⟩).get
+  DensePoly.ofCoeffs <| terms.foldl (fun coeffs term =>
+      let k := term.1[i]
+      coeffs.modify k (· + φ.toField term.2 * Mono.prod ext term.1))
+    (Array.replicate size 0)
+
+/-- The size of the univariate view in `x_i`: one more than the largest
+exponent of `x_i`, or zero for no terms. -/
+def viewSize {n : Nat} {R : Type u} (i : Fin (n + 1))
+    (terms : List (Mono (n + 1) × R)) : Nat :=
+  terms.foldl (fun size term => max size (term.1[i] + 1)) 0
+
+/-- Probe one variable `x_i`, from the terms of both inputs and the sizes of
+their views in `x_i`, up to `fuel` fresh points. An input constant in the variable needs no image. At a word-sized
+prime a second `common` miss in a row ends the attempt: coprime images share
+a factor there only at a rare unlucky point. -/
+def probeVar {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (i : Fin (n + 1)) (fTerms hTerms : List (Mono (n + 1) × R)) (fSize hSize : Nat) :
+    Nat → Rand → CoprimeMiss →
+      Except CoprimeMiss (Option (Cert.Probe P n)) × Rand
+  | 0, rand, last => (.error last, rand)
+  | fuel + 1, rand, last =>
+      if fSize == 1 || hSize == 1 then (.ok none, rand) else
+      letI : ZMod64.Bounds P.m := P.bounds
+      letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+      match samplePoints 8 n rand with
+      | .error error => (.error .image, randErrorState rand error)
+      | .ok (point, rand') =>
+          let point := (Vector.ofFn point).get
+          let fImage := termImage P φ point i fSize fTerms
+          let hImage := termImage P φ point i hSize hTerms
+          if fImage.size != fSize || hImage.size != hSize then
+            probeVar P φ i fTerms hTerms fSize hSize fuel rand' .image
+          else
+            let xg := DensePoly.xgcd fImage hImage
+            let scalar := xg.gcd.coeff 0
+            if xg.gcd.size != 1 || scalar == 0 then
+              if last == .common && 2 ^ 16 ≤ P.m then (.error .common, rand')
+              else probeVar P φ i fTerms hTerms fSize hSize fuel rand' .common
+            else
+              (.ok (some ⟨point, DensePoly.scaleImpl scalar⁻¹ xg.left,
+                DensePoly.scaleImpl scalar⁻¹ xg.right⟩), rand')
+
+/-- Probes for the listed variables, in order; the first variable that fails
+ends the attempt. -/
+def probeVars {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (f h : MvPoly (n + 1) R cmp) :
+    List (Fin (n + 1)) → Rand →
+      Except CoprimeMiss (List (Option (Cert.Probe P n))) × Rand
+  | [], rand => (.ok [], rand)
+  | i :: is, rand =>
+      let fTerms := f.termsList
+      let hTerms := h.termsList
+      let run := probeVar P φ i fTerms hTerms (viewSize i fTerms) (viewSize i hTerms)
+        8 rand .image
+      match run.1 with
+      | .error miss => (.error miss, run.2)
+      | .ok probe =>
+          let rest := probeVars P φ f h is run.2
+          (rest.1.map (probe :: ·), rest.2)
+
+/-- Weights `w` with `Σ wₖ eₖ = 1` over a list of scalars, when an initial
+segment has a unit gcd. A unit entry is used alone. Otherwise the running
+gcd is extended one entry at a time with `BezoutOps.xgcd`, recording each
+step's multipliers, and the weights are recovered in one backward pass. -/
+def unitWeights {R : Type u} [Lean.Grind.CommRing R] [BezoutOps R]
+    (entries : List R) : Option (List R) :=
+  match entries.findIdx? GcdOps.isUnit with
+  | some k =>
+      some ((List.range entries.length).map fun j =>
+        if j = k then GcdOps.exactDiv 1 (entries.getD k 0) else 0)
+  | none =>
+      match entries with
+      | [] => none
+      | first :: rest => forward first [] rest
+where
+  /-- Extend the running gcd `g`; `steps` holds the multipliers, last first. -/
+  forward (g : R) (steps : List (R × R)) : List R → Option (List R)
+    | [] => none
+    | e :: es =>
+        let uv := BezoutOps.xgcd g e
+        let g' := uv.1 * g + uv.2 * e
+        if GcdOps.isUnit g' then
+          some (backward (GcdOps.exactDiv 1 g') (uv :: steps) [] ++
+            (es.map fun _ => 0))
+        else forward g' (uv :: steps) es
+  /-- Unfold `g_k = u_k g_{k-1} + v_k e_k` from the last step: entry `k`
+  gets `carry * v_k` and the carry picks up `u_k`. -/
+  backward (carry : R) : List (R × R) → List R → List R
+    | [], acc => carry :: acc
+    | (u, v) :: steps, acc => backward (carry * u) steps (carry * v :: acc)
+
+/-- Coefficient weights of `f` and `h` whose weighted sum is `1`, so that
+only units divide every coefficient of both. -/
+def scalarBezout? {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [BEq R] [BezoutOps R]
+    {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    (f h : MvPoly n R cmp) :
+    Option (List (Mono n × R) × List (Mono n × R)) := do
+  let fs := f.termsList
+  let hs := h.termsList
+  let weights ← unitWeights (fs.map (·.2) ++ hs.map (·.2))
+  let pick := fun (terms : List (Mono n × R)) (ws : List R) =>
+    (terms.zip ws).filterMap fun (t, w) => if w == 0 then none else some (t.1, w)
+  return (pick fs weights, pick hs (weights.drop fs.length))
+
+/-- The probe certificate of `f` and `h` at one prime: the scalar weights,
+then one probe per variable. Unchecked; `coprimeRun` replays it. -/
+def probeCert? {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [BezoutOps R]
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp]
+    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (rand : Rand) (f h : MvPoly (n + 1) R cmp) :
+    Except CoprimeMiss (CoprimeCert (n + 1) R cmp) × Rand :=
+  match scalarBezout? f h with
+  | none => (.error .content, rand)
+  | some (u, v) =>
+      let run := probeVars P φ f h (List.finRange (n + 1)) rand
+      (run.1.map fun probes => .probes Mono.lex P φ probes u v, run.2)
+
 /-- Construct the per-variable modular coprimality route. -/
 def coprimeOps {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
@@ -491,9 +631,21 @@ def coprimeOps {R : Type u}
   | 0 => coprimeBase
   | n + 1 => coprimeStep (coprimeOps n)
 
+/-- Route-1 probe certificate at any arity; at arity zero the scalar leaf. -/
+def probeRun {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R] :
+    (n : Nat) → {cmp : Mono n → Mono n → Ordering} → [IsMonomialOrder cmp] →
+    (P : ZMod64.Prime) → @CoeffHom R P.m _ _ _ _ P.bounds → Rand →
+    MvPoly n R cmp → MvPoly n R cmp →
+      Except CoprimeMiss (CoprimeCert n R cmp) × Rand
+  | 0, cmp, _, P, φ, rand, f, h => coprimeBase.tryAt cmp P φ false rand f h
+  | _ + 1, _, _, P, φ, rand, f, h => probeCert? P φ rand f h
+
 /-- Route 1 at one selected prime and coefficient homomorphism, with the
-reason when it produces no certificate. A returned certificate has passed
-the full recursive checker. -/
+reason when it produces no certificate. Below `2 ^ 16` a missed probe attempt
+falls back to the content-fold certificate, drawn from the same random state.
+A returned certificate has passed the full recursive checker. -/
 def coprimeRun {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
@@ -501,7 +653,12 @@ def coprimeRun {n : Nat} {R : Type u}
     (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
     (exact : Bool) (rand : Rand) (f h : MvPoly n R cmp) :
     Except CoprimeMiss (GcdCert n R cmp) × Rand :=
-  let run := (coprimeOps (R := R) n).tryAt cmp P φ exact rand f h
+  let first := probeRun n P φ rand f h
+  let run := match first.1 with
+    | .ok _ => first
+    | .error _ =>
+        if 2 ^ 16 ≤ P.m then first
+        else (coprimeOps (R := R) n).tryAt cmp P φ exact rand f h
   match run.1 with
   | .error miss => (.error miss, run.2)
   | .ok coprime =>
@@ -526,41 +683,32 @@ def tryCoprimeCert? {n : Nat} {R : Type u}
 def wordPrimes : List ZMod64.Prime :=
   (ZMod64.primesBelow (2 ^ 31 - 1) 16).toList
 
-/-- Search a finite prime supply, threading fresh points through every failed
-attempt. In the non-exact pass a `content` miss ends the search and is
-returned: at a word-sized prime the coefficients of a content step rarely
-agree by accident, so the pair usually has a real common factor, which only
-the exact pass's PRS fallback certifies. The exact pass goes on to the next
-prime, since the test on the two completed contents has no fallback. -/
+/-- Search a finite prime supply for a probe certificate, threading fresh
+points through every failed attempt. A `content` miss ends the search: a
+non-unit scalar divides every coefficient of both inputs, whatever the prime.
+The result is unchecked; the dispatcher's acceptance gate replays it. -/
 def intCoprimeLoop {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    (exact : Bool) (f h : MvPoly n Int cmp) :
+    (f h : MvPoly n Int cmp) :
     List ZMod64.Prime → Nat → Rand →
       Except CoprimeMiss (GcdCert n Int cmp) × Rand
   | _, 0, rand => (.error .image, rand)
   | [], _, rand => (.error .image, rand)
   | prime :: primes, fuel + 1, rand =>
-      let run := coprimeRun prime (intCoeffHom prime) exact rand f h
+      let run := probeRun n prime (intCoeffHom prime) rand f h
       match run.1 with
-      | .ok cert => (.ok cert, run.2)
-      | .error .content =>
-          if exact then intCoprimeLoop exact f h primes fuel run.2
-          else (.error .content, run.2)
-      | .error _ => intCoprimeLoop exact f h primes fuel run.2
+      | .ok coprime => (.ok (GcdCert.mk 1 f h coprime), run.2)
+      | .error .content => (.error .content, run.2)
+      | .error _ => intCoprimeLoop f h primes fuel run.2
 
-/-- Route 1 over integers: one image gcd per variable, with all image degree,
-Bezout, content, and recursive certificates replayed by `checkGcd`.  The
-non-exact pass runs first over `wordPrimes`, then the exact pass. -/
+/-- Route 1 over integers: one image probe per variable at one prime of
+`wordPrimes`. The certificate is unchecked. -/
 def intTryCoprimeCert? {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (primeFuel : Nat) (rand : Rand) (f h : MvPoly n Int cmp) :
     Option (GcdCert n Int cmp) × Rand :=
-  let supply := wordPrimes.take primeFuel
-  match intCoprimeLoop false f h supply primeFuel rand with
-  | (.ok cert, rand') => (some cert, rand')
-  | (.error _, rand') =>
-      let run := intCoprimeLoop true f h supply primeFuel rand'
-      (run.1.toOption, run.2)
+  let run := intCoprimeLoop f h (wordPrimes.take primeFuel) primeFuel rand
+  (run.1.toOption, run.2)
 
 /-- Integer route 1 on an already route-0-reduced problem. -/
 def intFastProposal {n : Nat}
@@ -580,8 +728,7 @@ def wordCoprime? {n : Nat} {cmp : Mono n → Mono n → Ordering}
     Option (CoprimeCert n Int cmp) :=
   match coprimePrime with
   | none => none
-  | some P => ((coprimeOps (R := Int) n).tryAt cmp P (intCoeffHom P) false
-      (Rand.ofSeed 0) f h).1.toOption
+  | some P => (probeRun n P (intCoeffHom P) (Rand.ofSeed 0) f h).1.toOption
 
 /-- Offer one coprimality witness for given cofactors to the checker. -/
 def gateCert {n : Nat} {cmp : Mono n → Mono n → Ordering}

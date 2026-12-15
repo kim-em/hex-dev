@@ -63,6 +63,36 @@ def runFlintCoprimeSparse8 (_ : Unit) : IO Flint.IntTerms := do
 def runSingularCoprimeSparse8 (_ : Unit) : IO Flint.IntTerms := do
   singularInt (← Matrix.sparseCoprime8.get) 1
 
+/-! Coprime pairs that reach route 1: the dense and sparse arity-8 inputs of
+`Matrix.runDenseCoprime8` and `Matrix.runSparseCoprime8`, which bypass the
+one-step-remainder prepass. -/
+
+def routeDense8 : IO (P 8 Int × P 8 Int) :=
+  Matrix.getCached Matrix.denseCoprime8 fun _ =>
+    Matrix.requireCoprimeRoute (denseRouteCoprime 8)
+
+def routeSparse8 : IO (P 8 Int × P 8 Int) :=
+  Matrix.getCached Matrix.routeSparse8 fun _ =>
+    Matrix.requireCoprimeRoute (sparseRouteCoprime 8 128)
+
+def runLeanCoprimeRouteDense8 (_ : Unit) : IO Flint.IntTerms := do
+  leanInt (← routeDense8)
+
+def runFlintCoprimeRouteDense8 (_ : Unit) : IO Flint.IntTerms := do
+  flintInt (← routeDense8)
+
+def runSingularCoprimeRouteDense8 (_ : Unit) : IO Flint.IntTerms := do
+  singularInt (← routeDense8) 1
+
+def runLeanCoprimeRouteSparse8 (_ : Unit) : IO Flint.IntTerms := do
+  leanInt (← routeSparse8)
+
+def runFlintCoprimeRouteSparse8 (_ : Unit) : IO Flint.IntTerms := do
+  flintInt (← routeSparse8)
+
+def runSingularCoprimeRouteSparse8 (_ : Unit) : IO Flint.IntTerms := do
+  singularInt (← routeSparse8) 1
+
 /-! Dense Brown interpolation: canonical `3d5` and `4d5` inputs. -/
 
 def dense4 : IO (P 4 Int × P 4 Int) :=
