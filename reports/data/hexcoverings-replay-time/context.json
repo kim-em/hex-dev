@@ -20,7 +20,9 @@
     "pairs-shared-scale.csv": "six paired trials, AB/BA alternating",
     "pairs-shared-scale-rerun.csv": "one unchanged rerun after the inconclusive first run",
     "smoke.csv": "baseline smoke run before the harness also rechecked decide +kernel auxiliary lemmas, retained",
-    "pairs-self.csv": "six paired trials of arms_self, AB/BA alternating, on one CPU chosen by scripts/bench/idle_core.py"
+    "pairs-self.csv": "six paired trials of arms_self, AB/BA alternating, on one CPU chosen by scripts/bench/idle_core.py",
+    "pairs-enclose.csv": "six paired trials of arms_enclose, AB/BA alternating, on one CPU leased by scripts/bench/cpu_lease.py",
+    "kernel-enclose.jsonl": "arms_enclose: CPU time of the whole Covering.checkRefutation kernel check of imo1964p2 (4 pairs) and vsd476 (4 pairs) by hexcoverings_replay_profile with ONLY=0 CPUTIME=1, one fresh process per run, AB/BA blocks, LEAN_NUM_THREADS=1, on one leased CPU; each arm elaborates and checks its own certificate"
   },
   "source_sha256": {
     "conformance/HexCoverings/ReplayTime.lean": "58ff5385170b1af21deca78cdb8a9ad54e3d6dae34136ccabd0dedfcb22bc1cd"
@@ -29,5 +31,9 @@
   "arms_self": {
     "A": "ab56f5971 (main)",
     "B": "tree A with each reductum's pairing with itself listed in closed form in the Collins projection"
+  },
+  "arms_enclose": {
+    "A": "ab56f5971 (main) with the replay profiler's measurement additions",
+    "B": "tree A with nonconstant remainders signed by bisection and a Taylor bound before the Tarski certificate, and no Tarski certificate exported when the bisection settles the sign"
   }
 }
