@@ -118,8 +118,11 @@ theorem Leaf.check_sound {cs : List Formula} {r : Leaf} (h : r.check cs = true) 
   intro hcs
   cases r with
   | absurd i =>
-    simp only [Leaf.check, decide_eq_true_eq] at h
-    exact hcs _ (List.mem_of_getElem? h)
+    simp only [Leaf.check] at h
+    split at h
+    · rename_i hi
+      exact hcs _ (List.mem_of_getElem? hi)
+    · cases h
   | constant i =>
     simp only [Leaf.check] at h
     split at h

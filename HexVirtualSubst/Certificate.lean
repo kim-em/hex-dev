@@ -128,7 +128,7 @@ def Step.apply : Step → Formula → Option Formula
   | .scale path a b q => modifyAt (scaleAtom a b q) path
   | .guarded path inner gs q => modifyAt (fun
       | .and g body =>
-        if gs.all fun h => (conjuncts g).any fun c => decide (c = .atom h.1 .eq) then
+        if gs.all fun h => (conjuncts g).any fun c => c == .atom h.1 .eq then
           (modifyAt (guardAtom gs q) inner body).map (.and g ·)
         else none
       | _ => none) path
@@ -177,7 +177,7 @@ def checkElim (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget :
     | some χ =>
       let ψ := p.output
       decide (ψ.Valid n) && fits budget ψ && decide (p.trace.length ≤ budget.maxSteps) &&
-        (decide (ψ = χ) ||
+        (ψ == χ ||
           signEquiv (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows)
     | none => false
   | .declined _ => false
@@ -262,7 +262,7 @@ def checkElimM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n
     | some χ =>
       let ψ := p.output
       if decide (ψ.Valid n) && fits budget ψ && decide (p.trace.length ≤ budget.maxSteps) then
-        if decide (ψ = χ) then pure true
+        if ψ == χ then pure true
         else signEquivM tick (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows
       else pure false
     | none => pure false

@@ -219,8 +219,7 @@ theorem Step.apply_holds (s : Step) {φ φ' : Formula} (h : s.apply φ = some φ
           have := List.all_eq_true.mp hall x hx
           obtain ⟨c, hc, he⟩ := List.any_eq_true.mp this
           have := (holds_conjuncts l g).mp hG c hc
-          simp only [decide_eq_true_eq] at he
-          subst he
+          rw [eq_of_beq he] at this
           simpa [holds, Cmp.toProp] using this
         exact (modifyAt_holds (fun _ _ h => guardAtom_holds hg h) inner body body' hb).mp hB
       · rintro ⟨hG, hB⟩
@@ -229,8 +228,7 @@ theorem Step.apply_holds (s : Step) {φ φ' : Formula} (h : s.apply φ = some φ
           have := List.all_eq_true.mp hall x hx
           obtain ⟨c, hc, he⟩ := List.any_eq_true.mp this
           have := (holds_conjuncts l g).mp hG c hc
-          simp only [decide_eq_true_eq] at he
-          subst he
+          rw [eq_of_beq he] at this
           simpa [holds, Cmp.toProp] using this
         exact (modifyAt_holds (fun _ _ h => guardAtom_holds hg h) inner body body' hb).mpr hB
     · cases hψ
@@ -265,7 +263,7 @@ theorem checkElim_sound {q : Quantifier} {n : Nat} {φ : Formula} {p : Proposal}
       rw [← elimQuant_correct hχ ρ, toProp_iff_holds, toProp_iff_holds,
         ← applyTrace_holds _ hχ']
       rcases h with h | h
-      · rw [h]
+      · rw [eq_of_beq h]
       rw [← holds_normalizeAtoms _ p.output, ← holds_normalizeAtoms _ χ']
       exact (signEquiv_sound h _).symm
     · cases h

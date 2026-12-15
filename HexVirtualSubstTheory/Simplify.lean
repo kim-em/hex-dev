@@ -368,28 +368,6 @@ theorem valid_parts {n : Nat} (conj : Bool) :
 
 /-! # Combining a chain -/
 
-theorem eq_of_same : ∀ {φ ψ : Formula}, same φ ψ = true → φ = ψ
-  | .atom p c, .atom q d, h => by
-    simp only [same, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-    rw [h.1, h.2]
-  | .tt, .tt, _ => rfl
-  | .ff, .ff, _ => rfl
-  | .not p, .not q, h => by rw [eq_of_same (φ := p) (ψ := q) h]
-  | .and p q, .and p' q', h => by
-    simp only [same, Bool.and_eq_true] at h
-    rw [eq_of_same h.1, eq_of_same h.2]
-  | .or p q, .or p' q', h => by
-    simp only [same, Bool.and_eq_true] at h
-    rw [eq_of_same h.1, eq_of_same h.2]
-  | .atom .., .tt, h | .atom .., .ff, h | .atom .., .not _, h | .atom .., .and .., h
-  | .atom .., .or .., h | .tt, .atom .., h | .tt, .ff, h | .tt, .not _, h | .tt, .and .., h
-  | .tt, .or .., h | .ff, .atom .., h | .ff, .tt, h | .ff, .not _, h | .ff, .and .., h
-  | .ff, .or .., h | .not _, .atom .., h | .not _, .tt, h | .not _, .ff, h
-  | .not _, .and .., h | .not _, .or .., h | .and .., .atom .., h | .and .., .tt, h
-  | .and .., .ff, h | .and .., .not _, h | .and .., .or .., h | .or .., .atom .., h
-  | .or .., .tt, h | .or .., .ff, h | .or .., .not _, h | .or .., .and .., h => by
-    simp [same] at h
-
 /-- The literal table's value. -/
 def LitSem (l : List ℝ) (conj : Bool) (lits : List (ListPoly × SignSet)) : Prop :=
   Sem conj (fun e => e.2.Holds (ev l e.1)) lits
@@ -432,12 +410,12 @@ theorem lengths_addLit {n : Nat} (conj : Bool) {p : ListPoly} (hp : ∀ t ∈ p,
       · exact lengths_addLit conj hp s (fun e' he' => h e' (List.mem_cons_of_mem _ he')) e he
 
 theorem sem_insert (l : List ℝ) (conj : Bool) (φ : Formula) (others : List Formula) :
-    Sem conj (holds l) (if others.any (same · φ) then others else φ :: others) ↔
+    Sem conj (holds l) (if others.any (· == φ) then others else φ :: others) ↔
       Op conj (holds l φ) (Sem conj (holds l) others) := by
   split
   · rename_i h
     obtain ⟨ψ, hψ, he⟩ := List.any_eq_true.mp h
-    have he : ψ = φ := eq_of_same he
+    have he : ψ = φ := eq_of_beq he
     subst he
     cases conj
     · simp only [Sem, Op, Bool.false_eq_true, ↓reduceIte]
@@ -448,7 +426,7 @@ theorem sem_insert (l : List ℝ) (conj : Bool) (φ : Formula) (others : List Fo
 
 theorem valid_insert {n : Nat} {φ : Formula} (hφ : φ.Valid n) {others : List Formula}
     (ho : ∀ c ∈ others, c.Valid n) :
-    ∀ c ∈ (if others.any (same · φ) then others else φ :: others), c.Valid n := by
+    ∀ c ∈ (if others.any (· == φ) then others else φ :: others), c.Valid n := by
   split
   · exact ho
   · intro c h

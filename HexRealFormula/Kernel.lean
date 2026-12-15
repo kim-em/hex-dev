@@ -24,7 +24,7 @@ inductive Body where
   | not (p : Body)
   | and (p q : Body)
   | or (p q : Body)
-  deriving DecidableEq, BEq, Repr
+  deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Repr
 
 /-- Every exponent vector has the declared length, including zero terms. -/
 def Body.Valid (n : Nat) : Body → Prop

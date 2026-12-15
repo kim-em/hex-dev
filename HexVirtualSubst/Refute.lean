@@ -117,7 +117,10 @@ def squareSum (ss : List ListPoly) : ListPoly :=
 
 /-- Check a leaf rule against a conjunct list. -/
 def Leaf.check (cs : List Formula) : Leaf → Bool
-  | .absurd i => decide (cs[i]? = some .ff)
+  | .absurd i =>
+    match cs[i]? with
+    | some .ff => true
+    | _ => false
   | .constant i =>
     match cs[i]? with
     | some (.atom p c) =>
@@ -240,7 +243,7 @@ def closedLeaf (cs : List Formula) : Option Leaf :=
   let rec go : Nat → List Formula → Option Leaf
     | _, [] => none
     | i, c :: rest =>
-      if decide (c = .ff) then some (.absurd i)
+      if c matches .ff then some (.absurd i)
       else if (Leaf.constant i).check cs then some (.constant i)
       else go (i + 1) rest
   go 0 cs

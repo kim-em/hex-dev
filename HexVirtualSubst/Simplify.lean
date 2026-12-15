@@ -128,19 +128,6 @@ def parts (conj : Bool) : Formula → List Formula → List Formula
   | .or p q, acc => if !conj then parts conj p (parts conj q acc) else .or p q :: acc
   | φ, acc => φ :: acc
 
-/-- Structural equality of formulas as a `Bool` function. Unlike the derived
-`DecidableEq`, whose `isTrue` branches transport along the proofs of equality,
-it reduces in the kernel without comparing its arguments by definitional
-equality. -/
-def same : Formula → Formula → Bool
-  | .atom p c, .atom q d => p == q && decide (c = d)
-  | .tt, .tt => true
-  | .ff, .ff => true
-  | .not p, .not q => same p q
-  | .and p q, .and p' q' => same p p' && same q q'
-  | .or p q, .or p' q' => same p p' && same q q'
-  | _, _ => false
-
 /-- Add the condition `s` on `p` to the literal table, combining with an
 existing entry for `p`. -/
 def addLit (conj : Bool) (p : ListPoly) (s : SignSet) :
@@ -158,7 +145,7 @@ def collect (conj : Bool) :
   | [], lits, others => (lits, others)
   | .atom p c :: cs, lits, others => collect conj cs (addLit conj p (SignSet.ofCmp c) lits) others
   | φ :: cs, lits, others =>
-    collect conj cs lits (if others.any (same · φ) then others else φ :: others)
+    collect conj cs lits (if others.any (· == φ) then others else φ :: others)
 
 /-- Conjunction or disjunction of a list, with constant folding. -/
 def join (conj : Bool) : List Formula → Formula
