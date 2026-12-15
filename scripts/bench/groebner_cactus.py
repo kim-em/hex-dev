@@ -1334,8 +1334,18 @@ def checkout(commit: str, tree: Path) -> Path:
 def freeze_at(tree: Path, freeze: Path, log: Path, env: dict) -> Path:
     """Build and freeze `hexgroebner_compute` in `tree`."""
     with log.open("w") as stream:
-        subprocess.run(["lake", "build", "hexgroebner_compute"], cwd=tree, env=env, check=True,
-                       stdout=stream, stderr=subprocess.STDOUT)  # fetch packages before the frozen build
+        # Fetch packages before the frozen build. Trees with the same manifest
+        # share one package store; the first build of a new store materializes
+        # it alone, since concurrent first fetches race on its git checkouts.
+        packages = (tree / ".lake/packages").resolve()
+        packages.mkdir(parents=True, exist_ok=True)
+        with (packages.parent / f"{packages.name}.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if (packages.parent / f"{packages.name}.materialized").exists():
+                fcntl.flock(lock, fcntl.LOCK_UN)
+            subprocess.run(["lake", "build", "hexgroebner_compute"], cwd=tree, env=env, check=True,
+                           stdout=stream, stderr=subprocess.STDOUT)
+            (packages.parent / f"{packages.name}.materialized").touch()
         subprocess.run([sys.executable, "scripts/bench/groebner_freeze.py", str(freeze),
                         "--compiler-input", str(Path(comparator_env()["HEX_CMP_CCWRAP"]) / "cc")],
                        cwd=tree, env=env, check=True, stdout=stream, stderr=subprocess.STDOUT)
