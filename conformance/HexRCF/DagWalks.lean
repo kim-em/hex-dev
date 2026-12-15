@@ -87,8 +87,8 @@ elab "dag_and% " d:num : term => conjunctions d.getNat
 
 set_option maxHeartbeats 400000
 
--- Squaring: the reflected and parsed polynomials stop at the degree cap.
-/-- error: rcf: polynomial degree (uninterruptible-evaluation guard) exceeded: limit 1024 -/
+-- Squaring: the reflected polynomial stops at the reflected coefficient-bit guard.
+/-- error: rcf: reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384 -/
 #guard_msgs in
 example : dag_square% 50 := by rcf
 
@@ -102,7 +102,7 @@ example : dag_double% 50 := by rcf
 
 -- Doubling `x * x + 1 / 2` keeps the polynomial small, but the unreduced
 -- kernel denominator squares at each step.
-/-- error: rcf: reflected coefficients exceed 16384 bits -/
+/-- error: rcf: reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384 -/
 #guard_msgs in
 example : dag_half% 50 := by rcf
 
@@ -111,6 +111,12 @@ example : dag_half% 50 := by rcf
 /-- error: rcf: a comparison outside the reflected syntax expands to more than 100000 syntax nodes -/
 #guard_msgs in
 example : dag_point% 50 := by rcf
+
+-- `1.5` sends the power to the parser, which declines a product past its
+-- coefficient-bit guard before computing it.
+/-- error: rcf: polynomial coefficient bits (uninterruptible-evaluation guard) exceeded: limit 4096 -/
+#guard_msgs in
+example : ∀ x : ℝ, 0 ≤ (1.5 * x) ^ 4000 := by rcf
 
 -- `√2` sends the parser's closed coefficient `c` to `norm_num`, which would
 -- walk it as a tree.

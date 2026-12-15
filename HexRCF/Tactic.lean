@@ -8,6 +8,7 @@ module
 
 public import HexRCF.Reify
 public meta import HexRCF.DecisionCheck
+public meta import HexRCF.Tick
 
 public section
 
@@ -259,7 +260,8 @@ private meta def proveRational (target : Expr) (reflected : Reify.SentenceResult
   let sentence ← Reify.sentenceExpr reflected.sentence
   unless ← isDefEq sentence reflected.expr do
     throwError "rcf: internal runtime/literal sentence mismatch"
-  let some result := build? reflected.sentence
+  let tick ← Reify.tickEIO
+  let some result ← (build?EIO tick reflected.sentence : EIO Exception _)
     | throwError "rcf: certificate construction failed"
   unless result.verdict do
     throwError (falseMessage reflected.sentence result.certificate)

@@ -115,17 +115,14 @@ private def cubeQs : List Quantifier := [.existsReal]
 private def cubeMatrix : Hex.VirtualSubst.Formula := .atom [([3], 1), ([0], -2)] .eq
 private def certifies (qs : List Quantifier) (φ : Hex.VirtualSubst.Formula) (s : Sentence) : Bool :=
   match Hex.RCF.build? s with
-  | some r => Hex.VirtualSubst.RCF.check qs φ {} 1024 r.certificate
+  | some r => Hex.VirtualSubst.RCF.check qs φ {} r.certificate
   | none => false
 #guard certifies cubeQs cubeMatrix (.existsReal (.atom ⟨DensePoly.ofCoeffs #[(-2 : Int), 0, 0, 1], .eq⟩))
 -- Two remaining quantifiers, a matrix of the wrong arity, and a mismatched certificate are refused.
 #guard !Hex.VirtualSubst.RCF.check [.forallReal, .existsReal]
-  (.atom [([0, 3], 1), ([1, 0], -1)] .eq) {} 1024 .constants
-#guard !Hex.VirtualSubst.RCF.check cubeQs (.atom [([3, 0], 1)] .eq) {} 1024 .constants
+  (.atom [([0, 3], 1), ([1, 0], -1)] .eq) {} .constants
+#guard !Hex.VirtualSubst.RCF.check cubeQs (.atom [([3, 0], 1)] .eq) {} .constants
 #guard !certifies cubeQs cubeMatrix (.forallReal .tt)
--- An exponent above the degree cap is refused before any dense allocation.
-#guard !Hex.VirtualSubst.RCF.check cubeQs (.atom [([1000000000], 1), ([0], -2)] .eq) {} 1024
-  .constants
 #guard Hex.VirtualSubst.RCF.maxExponent cubeMatrix == 3
 
 end Hex.RCF.RealFormulaConformance

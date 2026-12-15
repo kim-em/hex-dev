@@ -107,8 +107,8 @@ Two refinements extend the degree bound:
   elsewhere in `φ`.
 * *Hand-off to the univariate method.* When the elimination stops with a
   single quantified variable and no parameter left, the remaining sentence is
-  decided by {ref "hex-rcf"}[the univariate procedure], if its degree is at
-  most `maxDegree` (1024 by default).
+  decided by {ref "hex-rcf"}[the univariate procedure], which stops at
+  `maxHeartbeats`.
 
 ```lean
 example : ∀ x y : ℝ,

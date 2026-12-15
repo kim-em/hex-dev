@@ -12,17 +12,18 @@ import all HexPoly.Euclid.DivGcd
 public section
 
 /-!
-Interruptible forms of composition, long division, the remainder, the
-Euclidean gcd and the extended gcd. Each `fooM` runs in a caller's monad and calls the caller's
-`tick` once per Horner step, per elimination step of long division and per
-Euclidean step, and `fooM_id` states that at `Id` with the trivial tick it is
-the pure `foo`. A tactic passes `Core.checkSystem`, so one long polynomial
-operation stops at the heartbeat limit or on cancellation. Polling is
-cooperative: between two ticks there is one Horner step (a product with the
-inner polynomial), one elimination step with its degree scan, or one pair of
-Bézout products, and a run can exceed its budget by that much before it
-stops. The pure
-definitions, their compiled implementations and their proofs are unchanged.
+Interruptible forms of multiplication, composition, long division, the
+remainder, the Euclidean gcd and the extended gcd. Each `fooM` runs in a
+caller's monad and calls the caller's `tick` once per row of a product, per
+Horner step, per elimination step of long division and per Euclidean step
+(whose Bézout products go through `mulM`), and `fooM_id` states that at `Id`
+with the trivial tick it is the pure `foo`. A tactic passes `Core.checkSystem`,
+so one long polynomial operation stops at the heartbeat limit or on
+cancellation. Polling is cooperative: between two ticks there is one row of a
+product, one Horner step (a product with the inner polynomial) or one
+elimination step with its degree scan, and a run can exceed its budget by that
+much before it stops. The pure definitions, their compiled implementations and
+their proofs are unchanged.
 -/
 namespace Hex
 
@@ -30,6 +31,35 @@ namespace Hex
 namespace DensePoly
 
 variable {R : Type} [Zero R] [DecidableEq R] {m : Type → Type} [Monad m]
+
+/-- `p * q` by the schoolbook convolution of `mulImpl`, running `tick` before
+each row and once after the last, so the work between ticks is one row: a
+coefficient of `p` times all of `q`. -/
+@[expose] def mulM [Add R] [Mul R] (tick : m Unit) (p q : DensePoly R) :
+    m (DensePoly R) := do
+  if p.isZero || q.isZero then pure 0 else
+    let size := p.size + q.size - 1
+    let coeffs ← (List.range p.size).foldlM
+      (fun acc i => do
+        tick
+        let pi := p.coeff i
+        pure <| (List.range q.size).foldl
+          (fun acc j =>
+            let k := i + j
+            acc.set! k (acc.getD k (Zero.zero : R) + pi * q.coeff j))
+          acc)
+      (Array.replicate size (Zero.zero : R))
+    tick
+    pure (ofCoeffs coeffs)
+
+theorem mulM_id [Add R] [Mul R] (p q : DensePoly R) :
+    Id.run (mulM (pure ()) p q) = p * q := by
+  change _ = mul p q
+  rw [mul_eq_impl]
+  unfold mulM mulImpl
+  split
+  · rfl
+  · simp only [Id.run_pure, pure_bind, List.foldlM_pure]
 
 /-- `compose p q` by Horner's rule, running `tick` before each step and once
 after the last. Each step multiplies by `q`, so the work between ticks is one
@@ -225,7 +255,9 @@ fuel, follows the last pair of Bézout products. -/
         pure { gcd := r₀, left := s₀, right := t₀ }
       else
         let qr ← divModM tick r₀ r₁
-        xgcdAuxM tick r₁ s₁ t₁ qr.2 (s₀ - qr.1 * s₁) (t₀ - qr.1 * t₁) fuel
+        let qs ← mulM tick qr.1 s₁
+        let qt ← mulM tick qr.1 t₁
+        xgcdAuxM tick r₁ s₁ t₁ qr.2 (s₀ - qs) (t₀ - qt) fuel
 
 private theorem xgcdAuxM_id [One R] [Add R] [Sub R] [Mul R] [Div R]
     (r₀ s₀ t₀ r₁ s₁ t₁ : DensePoly R) (fuel : Nat) :
@@ -237,7 +269,7 @@ private theorem xgcdAuxM_id [One R] [Add R] [Sub R] [Mul R] [Div R]
       by_cases hzero : r₁.isZero
       · simp [xgcdAuxM, xgcdAux, hzero]
       · simp only [xgcdAuxM, xgcdAux, hzero, Bool.false_eq_true, ↓reduceIte]
-        rw [← divModM_id r₀ r₁, ← ih]
+        rw [← divModM_id r₀ r₁, ← ih, ← mulM_id, ← mulM_id]
         rfl
 
 /-- `xgcd p q`, running `tick` before each Euclidean step and each elimination

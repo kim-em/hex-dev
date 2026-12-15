@@ -10,6 +10,7 @@ public import HexVirtualSubstTheory.Meta
 public import HexVirtualSubstTheory.Residue
 public meta import HexVirtualSubstTheory.Residue
 public meta import HexRCF.DecisionCheck
+public meta import HexRCF.Tick
 public meta import HexRCF.Reify
 public meta import HexVirtualSubstTheory.Soundness
 public meta import HexVirtualSubstTheory.Certificate
@@ -78,11 +79,6 @@ structure Config where
   maxReplay : Nat := 243
   /-- Nodes the refutation producer may build. -/
   maxSearch : Nat := 100000
-  /-- Largest exponent of a residual handed to `rcf`. This is the same
-  uninterruptible-evaluation guard as `rcf`'s polynomial degree limit: the
-  certificate is built by one native call, `Hex.RCF.build?`, that neither
-  heartbeats nor cancellation can stop (issue #11410). -/
-  maxDegree : Nat := 1024
   /-- Eliminate a prefix block of like quantifiers in ranked order, falling
   back to the reified order when that does not finish. -/
   reorder : Bool := true
@@ -148,6 +144,25 @@ def realParameters (es : Array Expr) : MetaM (Array Expr) := do
     let x := d.toExpr
     if es.any (fun e => e.containsFVar d.fvarId) then out := out.push x
   return out
+
+/-- The dense coefficients the translation of a residual to RCF's polynomials
+allocates: one per power up to each term's exponent, for every term. -/
+def denseCount : Hex.VirtualSubst.Formula → Nat
+  | .atom p _ => p.foldl (fun n t => n + t.1.foldl max 0 + 1) 0
+  | .tt | .ff => 0
+  | .not p => denseCount p
+  | .and p q | .or p q => denseCount p + denseCount q
+
+/-- The limit on the dense coefficient count of a residual handed to `rcf` is an
+*uninterruptible-evaluation guard*: the translation allocates the dense
+coefficients in one step, which neither heartbeats nor cancellation can stop,
+and an out-of-memory allocation would end the Lean process. It is
+`maxHeartbeats * 1000`, which a certificate for a larger degree cannot be built
+within, or `2 ^ 26` coefficients when `maxHeartbeats` is `0`. A residual past it
+is declined by name, and the front end tries the other methods (issue #11435). -/
+def denseGuard : CoreM Nat := do
+  let max := (← read).maxHeartbeats
+  return if max == 0 then 2 ^ 26 else max
 
 /-- Prove `target` from the selected hypotheses by exact reflection. A false closed
 computation refutes the goal only when no hypothesis of the local context is left out; the
@@ -274,22 +289,24 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
       -- A one-quantifier residual without symbolic parameters goes to `rcf`.
       let [q] := pre
         | return decline m!"it needs exactly one remaining quantifier"
-      unless RCF.maxExponent ψ ≤ cfg.maxDegree do
+      -- The translation to dense polynomials allocates `e + 1` coefficients for an
+      -- exponent `e` in one step, which no heartbeat check interrupts.
+      let guard ← denseGuard
+      unless denseCount ψ ≤ guard do
         return decline
-          m!"the residual has degree {RCF.maxExponent ψ}, above the polynomial degree \
-            (uninterruptible-evaluation guard) maxDegree = {cfg.maxDegree}"
+          m!"dense residual coefficients (uninterruptible-evaluation guard) exceeded: \
+            limit {guard}, requested {denseCount ψ}"
       let some u := RealFormula.Kernel.Body.decode 1 ψ
         | return decline m!"the residual matrix is malformed"
       let s := RCF.sentence q u
-      let some built := Hex.RCF.build? s
+      let some built ← (Hex.RCF.build?EIO (← tickEIO) s : EIO Exception _)
         | return decline m!"rcf certificate construction failed"
       unless built.verdict do return .ok (← falseVerdict)
       unless built.certificate.check s do
         return decline m!"the rcf certificate is not accepted (implementation failure)"
       let cert ← Hex.RCF.Reify.certificateExpr built.certificate
       let plan ← planOf 0 qsV steps
-      let lhs := mkApp6 (mkConst ``RCF.check) qs φ (quoteBudget budget) (mkNatLit cfg.maxDegree)
-        cert plan
+      let lhs := mkApp5 (mkConst ``RCF.check) qs φ (quoteBudget budget) cert plan
       let rhs := mkConst ``Bool.true
       let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
       let sentence ← mkAppM ``RCF.checkLit_sound #[hp, hEq, ρ]

@@ -97,16 +97,21 @@ and the `rcf_ring` identity tactic.
 
 The reifier caches its walks by expression pointer, so a term that shares
 subterms, as repeated squaring does, costs its DAG size rather than its tree
-size. It refuses, with an `rcf:` error, a polynomial of degree above 1024 (an
-uninterruptible-evaluation guard: the certificate is built by one native call,
-`build?`, that heartbeats cannot stop; issue #11410), a
-reflected value whose unreduced kernel numerators or denominators exceed 16384
-bits, a parsed coefficient above 4096 bits, a closed coefficient or a
-`rcf_ring` comparison whose tree has more than 100000 nodes (`norm_num` and
-`rcf_ring` walk their input as a tree), and a formula whose expanded tree has
-more than 20000 atoms and connectives. These
-caps apply to intermediate values, so `x ^ 1025 = x ^ 1025` is refused even
-though it cancels.
+size. Products and powers of parsed polynomials poll `checkSystem` once per
+row (`mulEIO`), so no degree is refused: a large polynomial stops at
+`maxHeartbeats` or on cancellation. Two *uninterruptible-evaluation guards*
+remain, because a single big-integer multiply or gcd is a step that neither
+heartbeats nor cancellation can stop. A reflected value whose unreduced kernel
+numerators or denominators would exceed 16384 bits (`reflected coefficient
+bits`), and a parser product whose operands' cleared coefficients total more
+than 4096 bits (`polynomial coefficient bits`), are declined by name before
+they are computed. Removing them is issue #11435. The reifier also refuses a
+closed coefficient or a `rcf_ring` comparison whose tree has more than 100000
+nodes (`norm_num` and `rcf_ring` walk their input as a tree), and a formula
+whose expanded tree has more than 20000 atoms and connectives. Each refusal is
+an `rcf:` error, and the `rcf` front end goes on to its next method. The
+guards apply to intermediate values, so a cancelling identity such as
+`(2 * x) ^ 20000 = (2 * x) ^ 20000` is refused.
 
 ## Algorithm
 
@@ -288,7 +293,20 @@ import closure. In hex-dev the HexRCF modules of that closure form the
 precompiled Lake target `HexRCFNative`, so the tactic runs the certificate
 builder `build?` natively rather than in Lean's IR interpreter; `HexRCF`
 itself imports Mathlib and is not precompiled. The generated mirror Lake file
-does not yet declare `HexRCFNative`. `HexRCF/LintTests.lean` runs the Batteries environment linters
+does not yet declare `HexRCFNative`. `HexRCF/Tick.lean`, also in
+`HexRCFNative`, is the interruptible builder: `build?M tick` is `build?` in a
+caller's monad (`build?M_id`), calling `tick` once per atom product row,
+pseudo-division step of each Sturm replay, step of every rational gcd, extended
+gcd and long division, Horner step and visited interval of root isolation
+(`HexRealRoots/Tick.lean`), separation refinement step, and between the
+phases. The tactic calls the compiled entry point `build?EIO` with
+`Core.checkSystem` as `tick`, so a certificate build stops at `maxHeartbeats`
+or on cancellation, and the frontend's products and powers go through
+`mulEIO`, polled once per row. Between two ticks there remain the package
+checkers, endpoint classifications and the final `Certificate.replay?`, each
+a pass of products and Sturm-chain evaluations (under a second together for
+`x^2048 + 3x^2 - 5x + 7`, against the builder's minutes), and linear passes
+such as denominator clearing. `HexRCF/LintTests.lean` runs the Batteries environment linters
 over the library. Test modules are built by a separate non-public target and
 are not re-exported. `HexRealCoefficients/RealFormula.lean` relates `Sentence` to
 the shared `RealFormula` syntax (`toSentence_correct`, `check_sound`).

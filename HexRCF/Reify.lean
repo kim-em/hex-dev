@@ -11,6 +11,7 @@ public import HexRCF.RealExpr
 public meta import HexRCF.RealExpr
 public import HexRealRootsTheory.IsolateRoots
 public meta import HexRCF.Syntax
+public meta import HexRCF.Tick
 public meta import Mathlib.Tactic.NormNum
 public meta import Mathlib.Tactic.Ring
 public meta import Mathlib.Lean.Elab.Tactic.Meta
@@ -280,53 +281,6 @@ private meta def endpointRat (e : Expr) : MetaM Rat := do
   | .ok value => return value
   | .error reason => throwError reason.message
 
-/-- The degree limit is an *uninterruptible-evaluation guard*. The certificate
-for a parsed sentence is built by one native call, `Hex.RCF.build?`, which
-neither heartbeats nor cancellation can stop. Its cost grows roughly as the
-degree to the power 2.7: on one CPU, about 2.7 s at degree 1024, and 109 s at
-degree 4096, where its allocations reach about twice the default
-`maxHeartbeats` without being stopped. A parsed polynomial of higher degree is
-declined by name, and the front end tries the other methods. The guard bounds
-each polynomial, not the product of distinct atoms that the builder forms.
-Interruptible certificate construction would remove the guard (issue
-#11410). -/
-private meta def maxDegree : Nat := 1024
-
-/-- The name reported when `maxDegree` declines. -/
-private meta def degreeName : String := "polynomial degree (uninterruptible-evaluation guard)"
-
-/-- Cap on the coefficient size of the rational frontend's polynomial
-arithmetic. A product or power past it is declined before it is computed. -/
-private meta def maxCoefficientBits : Nat := 4096
-
-/-- The degree-guard diagnostic. -/
-private meta def degreeMessage : String := s!"rcf: {degreeName} exceeded: limit {maxDegree}"
-
-/-- The largest numerator-plus-denominator bit size of a coefficient. -/
-private meta def coefficientBits (p : DensePoly Rat) : Nat :=
-  p.toArray.foldl (fun bits q => max bits (q.num.natAbs.log2 + q.den.log2 + 2)) 0
-
-/-- A parsed polynomial within the degree and coefficient caps. -/
-private meta def checkCaps (p : DensePoly Rat) : Except String (DensePoly Rat) := do
-  if p.size > maxDegree + 1 then throw degreeMessage
-  if coefficientBits p > maxCoefficientBits then
-    throw s!"rcf: polynomial coefficients exceed {maxCoefficientBits} bits"
-  return p
-
-/-- Bits of `p` over a common denominator: of the denominator plus of the
-largest cleared numerator. Every partial sum of a product's coefficient has a
-denominator dividing the product of the operands' common denominators. -/
-private meta def clearedBits (p : DensePoly Rat) : Nat :=
-  let den := p.toArray.foldl (fun d q => Nat.lcm d q.den) 1
-  den.log2 + 1 + p.toArray.foldl (fun bits q => max bits (q.num.natAbs * (den / q.den)).log2) 0
-
-/-- Polynomial multiplication within the caps, checked on the operands first. -/
-private meta def mulCapped (a b : DensePoly Rat) : Except String (DensePoly Rat) := do
-  if a.size + b.size > maxDegree + 2 then throw degreeMessage
-  if clearedBits a + clearedBits b > maxCoefficientBits then
-    throw s!"rcf: polynomial coefficients exceed {maxCoefficientBits} bits"
-  checkCaps (a * b)
-
 /-- `base ^ power` when `base` is `0`, `1` or `-1`, at any exponent. -/
 private meta def unitPow? (base : DensePoly Rat) (power : Nat) : Option (DensePoly Rat) :=
   if base.size > 1 then none
@@ -337,27 +291,56 @@ private meta def unitPow? (base : DensePoly Rat) (power : Nat) : Option (DensePo
     else if c == -1 then some (DensePoly.C (if power % 2 = 0 then 1 else -1))
     else none
 
-/-- Natural exponentiation by repeated multiplication. -/
-private meta def powPoly (base : DensePoly Rat) (power : Nat) : DensePoly Rat :=
-  (unitPow? base power).getD <| Id.run do
-    let mut result := DensePoly.C (1 : Rat)
-    for _ in [0:power] do result := result * base
-    return result
+/-- `Core.checkSystem "rcf"` as an `EIO` action at the current context: the tick
+of the compiled `rcf` entry points (`build?EIO`, `mulEIO`), as
+`Hex.RealFormula.Reify.tickEIO` is for the methods that import it (see
+`SPEC/benchmarking.md`, "Compiled solvers called from tactics"). -/
+meta def tickEIO : CoreM (EIO Exception Unit) :=
+  fun ctx s => pure (Core.checkSystem "rcf" ctx s)
 
-/-- Natural exponentiation within the caps. Each factor raises the degree or a
-coefficient, so the loop stops at a cap unless the base is `0`, `1` or `-1`. -/
-private meta def powCapped (base : DensePoly Rat) (power : Nat) :
-    Except String (DensePoly Rat) := do
+/-- The coefficient-bit limit of the parser's products is an
+*uninterruptible-evaluation guard*. The parsed polynomial is the literal the
+kernel's certificate check and `rcf_ring` identity evaluate, each big-integer
+operation as one step that neither heartbeats nor cancellation can stop, so
+the limit follows kernel replay, as `maxRawBits` does for reflected values,
+rather than the parser's own cost. That cost is smaller: a product polls once
+per row, and one row of a degree-1 product with operands of `2^25` bits each
+takes about 0.9 s natively on one CPU. Repeated squaring of a constant
+doubles its size per step while allocating almost nothing, so heartbeats would
+not stop it. A product whose operands' cleared coefficients total more bits is
+declined by name before it is computed, and the front end tries the other
+methods (issue #11435). -/
+private meta def maxCoefficientBits : Nat := 4096
+
+/-- The name reported when `maxCoefficientBits` declines. -/
+private meta def coefficientName : String :=
+  "polynomial coefficient bits (uninterruptible-evaluation guard)"
+
+/-- Bits of `p` over a common denominator: of the denominator plus of the
+largest cleared numerator. Every partial sum of a product's coefficient has a
+denominator dividing the product of the operands' common denominators. -/
+private meta def clearedBits (p : DensePoly Rat) : Nat :=
+  let den := p.toArray.foldl (fun d q => Nat.lcm d q.den) 1
+  den.log2 + 1 + p.toArray.foldl (fun bits q => max bits (q.num.natAbs * (den / q.den)).log2) 0
+
+/-- A product of parsed polynomials, polled once per row of the convolution,
+so a large product stops at `maxHeartbeats` or on cancellation. With `guard`,
+operands past `maxCoefficientBits` are declined first; the reflected path
+bounds its values by `RawSize.check` instead. -/
+private meta def mulPoly (a b : DensePoly Rat) (guard := false) : CoreM (DensePoly Rat) := do
+  if guard && clearedBits a + clearedBits b > maxCoefficientBits then
+    throwError "rcf: {coefficientName} exceeded: limit {maxCoefficientBits}"
+  let tick ← tickEIO
+  (mulEIO tick a b : EIO Exception _)
+
+/-- Natural exponentiation by repeated multiplication through `mulPoly`. -/
+private meta def powPoly (base : DensePoly Rat) (power : Nat) (guard := false) :
+    CoreM (DensePoly Rat) := do
   if let some p := unitPow? base power then return p
   let mut result := DensePoly.C (1 : Rat)
-  for _ in [0:power] do result ← mulCapped result base
+  for _ in [0:power] do
+    result ← mulPoly result base guard
   return result
-
-/-- Report a capped arithmetic failure as a terminal `rcf` error. -/
-private meta def capped {α : Type} (result : Except String α) : RecognitionM α :=
-  match result with
-  | .ok value => pure value
-  | .error message => throwError message
 
 /-- Whether `e` mentions the variable `x`, with a pointer-cached scan. -/
 private meta def mentions (x e : Expr) : Bool := (e.find? (· == x)).isSome
@@ -373,7 +356,7 @@ variable. Closed subexpressions are normalized exactly by `norm_num`. -/
 private meta partial def parseCore (x : Expr) (fuel : Nat) (source : Expr) :
     ParseM (DensePoly Rat) := do
   if let some known := (← get)[(({ expr := source } : Sym.ExprPtr), fuel)]? then return known
-  let result ← capped (checkCaps (← parseStep x fuel source.consumeMData))
+  let result ← parseStep x fuel source.consumeMData
   modify (·.insert ({ expr := source }, fuel) result)
   return result
 
@@ -390,12 +373,12 @@ private meta partial def parseStep (x : Expr) (fuel : Nat) (input : Expr) :
   | (``HSub.hSub, #[_, _, _, _, left, right]) =>
       return (← parseCore x fuel left) - (← parseCore x fuel right)
   | (``HMul.hMul, #[_, _, _, _, left, right]) =>
-      capped (mulCapped (← parseCore x fuel left) (← parseCore x fuel right))
+      mulPoly (← parseCore x fuel left) (← parseCore x fuel right) (guard := true)
   | (``Neg.neg, #[_, _, value]) => return -(← parseCore x fuel value)
   | (``HPow.hPow, #[_, _, _, _, base, power]) =>
       let some n ← getNatValue? power
         | throwError "rcf: polynomial exponent is not a natural literal{indentExpr power}"
-      capped (powCapped (← parseCore x fuel base) n)
+      powPoly (← parseCore x fuel base) n (guard := true)
   | (``HDiv.hDiv, #[_, _, _, _, numerator, denominator]) =>
       if mentions x denominator then
         throwError "rcf: division by an expression containing the variable is not polynomial. \
@@ -425,7 +408,7 @@ end
 /-- Parse both sides of a comparison as their difference, sharing their parses. -/
 private meta def parsePoly (x : Expr) (fuel : Nat) (lhs rhs : Expr) :
     RecognitionM (DensePoly Rat) :=
-  (do capped (checkCaps ((← parseCore x fuel lhs) - (← parseCore x fuel rhs))) : ParseM _).run' {}
+  (do return (← parseCore x fuel lhs) - (← parseCore x fuel rhs) : ParseM _).run' {}
 
 /-- Clear one positive common denominator from a rational polynomial. -/
 private meta def clearPoly (p : DensePoly Rat) : Nat × ZPoly :=
@@ -625,18 +608,27 @@ private meta structure RawSize where
   num : Nat
   den : Nat
 
-/-- Bit cap for the unreduced numerators and denominators of kernel replay. -/
+/-- The bit limit on the unreduced numerators and denominators of kernel replay
+is an *uninterruptible-evaluation guard*. The kernel evaluates
+`RealExpr.toRaw` without reducing, each multiply or gcd as one big-integer
+operation that neither heartbeats nor cancellation can stop, and repeated
+squaring doubles the size per node. A reflected value past it is declined by
+name before its polynomial is computed, and the front end tries the other
+methods (issue #11435). -/
 private meta def maxRawBits : Nat := 16384
+
+/-- The name reported when `maxRawBits` declines. -/
+private meta def rawName : String := "reflected coefficient bits (uninterruptible-evaluation guard)"
 
 /-- The size of a raw sum or difference `(e·l ± d·m) / (d·e)`. -/
 private meta def RawSize.sum (a b : RawSize) : RawSize :=
   ⟨max a.length b.length, max (a.num + b.den) (b.num + a.den) + 1, a.den + b.den⟩
 
-/-- Decline a reflected value whose kernel replay is past the caps. -/
+/-- Decline a reflected value whose unreduced kernel numerators or denominators
+are past `maxRawBits`. -/
 private meta def RawSize.check (size : RawSize) : MetaM RawSize := do
-  if size.length > maxDegree + 1 then throwError degreeMessage
   if size.num > maxRawBits || size.den > maxRawBits then
-    throwError "rcf: reflected coefficients exceed {maxRawBits} bits"
+    throwError "rcf: {rawName} exceeded: limit {maxRawBits}"
   return size
 
 /-- A reflected expression, its literal, and, unless a divisor is not a nonzero
@@ -677,13 +669,13 @@ private meta partial def reflectStep (x : Option Expr) (input : Expr) :
     if p.size = 1 then some (p.coeff 0) else none
   let binary (ctor : RealExpr → RealExpr → RealExpr) (name : Name)
       (size : RawSize → RawSize → RawSize)
-      (poly : DensePoly Rat → DensePoly Rat → Option (DensePoly Rat)) (a b : Expr) := do
+      (poly : DensePoly Rat → DensePoly Rat → MetaM (Option (DensePoly Rat))) (a b : Expr) := do
     let some (ra, ea, va) ← reflectCore x a | return none
     let some (rb, eb, vb) ← reflectCore x b | return none
     let value ← match va, vb with
       | some (pa, sa), some (pb, sb) =>
           let sized ← (size sa sb).check
-          pure <| (poly pa pb).map (·, sized)
+          pure <| (← poly pa pb).map (·, sized)
       | _, _ => pure none
     return some (ctor ra rb, mkApp2 (mkConst name) ea eb, value)
   match input.getAppFnArgs with
@@ -703,20 +695,20 @@ private meta partial def reflectStep (x : Option Expr) (input : Expr) :
         some (DensePoly.C (n : Rat), size))
   | (``HAdd.hAdd, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) + 0) : Expr).getAppArgs[3]! do return none
-      binary .add ``RealExpr.add RawSize.sum (fun p q => some (p + q)) a b
+      binary .add ``RealExpr.add RawSize.sum (fun p q => pure (some (p + q))) a b
   | (``HSub.hSub, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) - 0) : Expr).getAppArgs[3]! do return none
-      binary .sub ``RealExpr.sub RawSize.sum (fun p q => some (p - q)) a b
+      binary .sub ``RealExpr.sub RawSize.sum (fun p q => pure (some (p - q))) a b
   | (``HMul.hMul, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) * 0) : Expr).getAppArgs[3]! do return none
       binary .mul ``RealExpr.mul
         (fun a b => ⟨if a.length = 0 then 0 else a.length + max b.length 1 - 1,
           a.num + b.num + clog2 (min a.length b.length), a.den + b.den⟩)
-        (fun p q => some (p * q)) a b
+        (fun p q => return some (← mulPoly p q)) a b
   | (``HDiv.hDiv, #[_, _, _, inst, a, b]) =>
       unless inst == (q((0 : ℝ) / 0) : Expr).getAppArgs[3]! && closed b do return none
       binary .div ``RealExpr.div (fun a b => ⟨a.length, a.num + b.den, a.den + b.num⟩)
-        (fun p q => do return DensePoly.scale (← constant q)⁻¹ p) a b
+        (fun p q => pure do return DensePoly.scale (← constant q)⁻¹ p) a b
   | (``Neg.neg, #[_, inst, a]) =>
       unless inst == (q(-(0 : ℝ)) : Expr).getAppArgs[1]! do return none
       let some (ra, ea, va) ← reflectCore x a | return none
@@ -741,7 +733,7 @@ private meta partial def reflectStep (x : Option Expr) (input : Expr) :
               else if s.length ≤ 1 then ⟨s.length, n * s.num, n * s.den⟩
               else ⟨n * (s.length - 1) + 1, n * (s.num + clog2 s.length), n * s.den⟩
             let sized ← size.check
-            pure (some (powPoly p n, sized))
+            pure (some (← powPoly p n, sized))
         | none => pure none
       return some (.pow ra n, mkApp2 (mkConst ``RealExpr.pow) ea (mkRawNatLit n), value)
   | _ => return none

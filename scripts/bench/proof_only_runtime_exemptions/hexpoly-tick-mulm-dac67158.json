@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Tick.lean",
+  "baseline_blob": null,
+  "current_blob": "dac671586143f39be6884295fb3a523da1046ca1",
+  "reason": "Adds the ticked product mulM (the mulImpl convolution in a caller-supplied monad, @[expose], with mulM_id equating it at Id to the pure product) and routes xgcdAuxM's two Bezout products through it. It changes no existing pure definition and adds no instance, csimp, implemented_by or other attribute on an existing declaration. The module's functions are called only by HexRealRoots.Tick, HexRCF.Tick and the rcf and virtual_subst tactics, none of them on the integer-factorization path, so the measured hex-factor code is unchanged."
+}

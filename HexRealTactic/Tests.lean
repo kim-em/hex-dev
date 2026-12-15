@@ -435,7 +435,11 @@ example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0
 error: rcf: no method proved the goal.
 rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
 psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: degreeExceeded: `a` has degree 2025, above the quadratic bound 2; residual prefix `∀`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 2025, above the quadratic bound 2. The rcf fallback declined: the residual has degree 2025, above the polynomial degree (uninterruptible-evaluation guard) maxDegree = 1024.
+virtual_subst: failed: (deterministic) timeout at `virtual_subst`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 nra: failed: (deterministic) timeout at `nra`, maximum number of heartbeats (20000) has been reached
 
 Note: Use `set_option maxHeartbeats <num>` to set the limit.
@@ -529,7 +533,11 @@ elab "dag_goal% " d:num : term => dagGoal false d.getNat
 -- budget after the methods have used theirs.
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: polynomial degree (uninterruptible-evaluation guard) exceeded: limit 1024
+rcf: failed: (deterministic) timeout at `rcf`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 psatz: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
 
 Note: Use `set_option maxHeartbeats <num>` to set the limit.
