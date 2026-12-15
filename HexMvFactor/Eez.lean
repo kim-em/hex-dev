@@ -330,6 +330,32 @@ def tryGrouped {cmp' : Mono n → Mono n → Ordering}
               | .error (.reconstruct _) => tryGrouped cfg i target probe r rest
               | .error failure => .error ⟨.lift failure, r⟩
 
+/-- Recombine at a probe whose full lift failed to reconstruct. -/
+def tryRecombine {cmp' : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
+    (r : Rand) : Except EezError (ProbeSearch cmp) :=
+  match tryGrouped cfg i target probe r
+      (recombinationMasks probe.images.length cfg.recombLevels) with
+  | .error failure => .error failure
+  | .ok (some result) => .ok (.found result)
+  | .ok none => .ok (.declined .recombine)
+
+/-- Lift at one accepted probe with at least two image factors; `none` when
+the lift fails to reconstruct, so the caller decides whether to recombine. -/
+def tryLift {cmp' : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
+    (r : Rand) : Except EezError (Option (ProbeSearch cmp)) :=
+  match inputForProbe? cfg i target probe with
+  | .error .primesExhausted => .ok (some (.declined .primes))
+  | .error (.invalid failure) => .error ⟨.lift failure, r⟩
+  | .ok inp =>
+      match liftAccepted cfg.doublings inp with
+      | .ok cert => .ok (some (.found (.atoms cert.factors)))
+      | .error (.reconstruct _) => .ok none
+      | .error failure => .error ⟨.lift failure, r⟩
+
 /-- Lift or recombine at one accepted probe. A probe with a single image
 factor returns `target` as irreducible; that is sound only because `target` is
 primitive in `x_i` and the probe preserved its degree in `x_i`. -/
@@ -340,19 +366,10 @@ def tryProbe {cmp' : Mono n → Mono n → Ordering}
   if probe.images.length = 1 then
     .ok (.found (.atoms [target]))
   else
-    match inputForProbe? cfg i target probe with
-    | .error .primesExhausted => .ok (.declined .primes)
-    | .error (.invalid failure) => .error ⟨.lift failure, r⟩
-    | .ok inp =>
-        match liftAccepted cfg.doublings inp with
-        | .ok cert => .ok (.found (.atoms cert.factors))
-        | .error (.reconstruct _) =>
-            match tryGrouped cfg i target probe r
-                (recombinationMasks probe.images.length cfg.recombLevels) with
-            | .error failure => .error failure
-            | .ok (some result) => .ok (.found result)
-            | .ok none => .ok (.declined .recombine)
-        | .error failure => .error ⟨.lift failure, r⟩
+    match tryLift cfg i target probe r with
+    | .error failure => .error failure
+    | .ok (some result) => .ok result
+    | .ok none => tryRecombine cfg i target probe r
 
 /-- Try accepted probes in order until one yields a split.  The Boolean records whether
 some earlier probe failed at recombination, so that an exhausted search reports the more
@@ -372,6 +389,59 @@ def tryProbes {cmp' : Mono n → Mono n → Ordering}
           tryProbes cfg i target r true probes
       | .ok (.declined .primes) =>
           tryProbes cfg i target r sawRecombine probes
+
+/-- Combine the declines of two probe searches, keeping a recombination
+failure as the more specific diagnosis. -/
+def ProbeSearch.orElse (first : ProbeSearch cmp)
+    (second : Unit → Except EezError (ProbeSearch cmp)) :
+    Except EezError (ProbeSearch cmp) :=
+  match first with
+  | .found result => .ok (.found result)
+  | .declined reason =>
+      match second () with
+      | .ok (.declined .primes) => .ok (.declined reason)
+      | other => other
+
+/-- Try the accepted probes, best first.  When the full lift at the best
+probe fails to reconstruct, prime-coordinate points are probed for an image
+with fewer factors before recombining there.  Small coordinates can split an
+irreducible target at every shell point, and each remaining probe or
+recombination grouping can then cost another failed lift; an irreducible
+prime image ends the search instead.  A target whose first lift succeeds pays no
+extra probes here, `primed` skips the prime points when the accepted probes
+come from the prime fallback of `scoutPoints`, and neither the points of the
+accepted probes nor the `tried` points are probed again. -/
+def tryAccepted (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (lc : Decomp n Mono.lex)
+    (primed : Bool) (tried : List (Fin n → Int)) (r : Rand) :
+    List (Probe n cmp Mono.lex) →
+      Except EezError (ProbeSearch cmp) × Rand
+  | [] => (.ok (.declined .primes), r)
+  | head :: rest =>
+      if head.images.length = 1 then (.ok (.found (.atoms [target])), r) else
+      match tryLift cfg i target head r with
+      | .error failure => (.error failure, r)
+      | .ok (some (.found result)) => (.ok (.found result), r)
+      | .ok (some (.declined reason)) =>
+          ((ProbeSearch.declined reason).orElse fun _ =>
+            tryProbes cfg i target r false rest, r)
+      | .ok none =>
+          let (better, r') :=
+            if primed then (none, r)
+            else scoutPrimes cfg i Mono.lex target lc head.images.length
+              (tried ++ (head :: rest).map (·.point)) r
+          let atHead (_ : Unit) :=
+            match tryRecombine cfg i target head r' with
+            | .error failure => .error failure
+            | .ok result => result.orElse fun _ =>
+                tryProbes cfg i target r' false rest
+          let result := match better with
+            | none => atHead ()
+            | some probe =>
+                match tryProbe cfg i target probe r' with
+                | .error failure => .error failure
+                | .ok result => result.orElse atHead
+          (result, r')
 
 /-! # Same-arity work queue -/
 
@@ -415,14 +485,14 @@ def splitAt (lower : LowerFactor n) (cfg : Config) (i : Fin (n + 1))
       if scouting.accepted.isEmpty then
         .error ⟨.point scouting.attempts scouting.lastReject, scouting.rand⟩
       else
-        match tryProbes cfg i target scouting.rand false scouting.accepted with
-        | .error failure => .error failure
-        | .ok (.found result) => .ok (result, scouting.rand)
-        | .ok (.declined .primes) =>
-            .error ⟨.point scouting.attempts scouting.lastReject,
-              scouting.rand⟩
-        | .ok (.declined .recombine) =>
-            .error ⟨.recombine cfg.recombLevels, scouting.rand⟩
+        match tryAccepted cfg i target leadingDecomp.raw scouting.primed
+            scouting.tried scouting.rand scouting.accepted with
+        | (.error failure, _) => .error failure
+        | (.ok (.found result), r'') => .ok (result, r'')
+        | (.ok (.declined .primes), r'') =>
+            .error ⟨.point scouting.attempts scouting.lastReject, r''⟩
+        | (.ok (.declined .recombine), r'') =>
+            .error ⟨.recombine cfg.recombLevels, r''⟩
 
 /-- Work queue of same-arity targets.  Each target is split with `splitAt`; atoms are
 finished and grouped splits are pushed back on the queue.  The `Nat` is fuel; on failure

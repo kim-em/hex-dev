@@ -220,4 +220,37 @@ private def recombinationThree : P2 :=
       answer.raw.factors.length == 3 && checkDecomp recombinationThree answer.raw
   | .error _ => false
 
+/- An irreducible target none of whose small-point images is irreducible:
+   the shell probes split into degrees `[4, 4]` and `[2, 1, 1, 4]` in `x₂`.
+   A prime-coordinate image is irreducible, which settles the target
+   without a recombination lift. -/
+private def twoSplit : MvPoly 4 Int Mono.lex := MvPoly.ofTerms [
+    (#v[0, 0, 0, 4], 16),
+    (#v[0, 0, 0, 6], -8),
+    (#v[0, 0, 0, 8], 1),
+    (#v[0, 0, 2, 4], -32),
+    (#v[0, 0, 2, 6], 4),
+    (#v[0, 0, 4, 2], -40),
+    (#v[0, 0, 4, 4], 6),
+    (#v[0, 0, 6, 0], -16),
+    (#v[0, 0, 6, 2], 4),
+    (#v[0, 0, 8, 0], 1),
+    (#v[0, 2, 2, 4], 16),
+    (#v[0, 2, 4, 2], 32),
+    (#v[0, 2, 6, 0], 16),
+    (#v[1, 0, 1, 4], 32),
+    (#v[1, 0, 1, 6], -8),
+    (#v[1, 0, 3, 2], 32),
+    (#v[1, 0, 3, 4], -24),
+    (#v[1, 0, 5, 2], -24),
+    (#v[1, 0, 7, 0], -8),
+    (#v[2, 0, 2, 4], 16),
+    (#v[2, 0, 4, 2], 32),
+    (#v[2, 0, 6, 0], 16)]
+
+#guard
+  match factor? twoSplit with
+  | .ok answer => answer.raw.factors.length == 1 && checkDecomp twoSplit answer.raw
+  | .error _ => false
+
 end Hex.MvFactor

@@ -219,8 +219,8 @@ private def productLeading : Decomp 2 Mono.lex :=
       (scoutPoints { cfg with primePoints := 0 } 0 Mono.lex target
         constantLeading (Rand.ofSeed 7)).rand).2
 
-/- A genuine three-factor target ties at the prime point: the shell result
-   is returned unchanged, generator state included. -/
+/- A genuine three-factor target ties at the prime point: the shell result,
+   generator state included, is returned with that point tried. -/
 #guard
   let target := (x + 1) * (x + y) * (x - y + 2)
   let seed := Rand.ofSeed 5
@@ -231,7 +231,8 @@ private def productLeading : Decomp 2 Mono.lex :=
   withPrimes.accepted.map (·.images.length) ==
       without.accepted.map (·.images.length) &&
     withPrimes.rand == without.rand &&
-    (withPrimes.best.map (·.images.length)) == some 3
+    (withPrimes.best.map (·.images.length)) == some 3 &&
+    withPrimes.tried.length == 1 && without.tried.isEmpty
 
 #guard
   let cfg := { Config.default with
@@ -240,6 +241,55 @@ private def productLeading : Decomp 2 Mono.lex :=
   let result := scoutPoints cfg 0 Mono.lex target constantLeading
     (Rand.ofSeed 7)
   (result.best.map (·.images.length)) == some 3
+
+/- `x³ - x + y` is irreducible, but its image at the origin, the only shell
+   point here, has three factors; `scoutPrimes` finds an irreducible image. -/
+#guard
+  let cfg := { Config.default with pointFuel := 1, pointShell := 0 }
+  let target := x ^ 3 - x + y
+  let shell := scoutPoints { cfg with primePoints := 0 } 0 Mono.lex target
+    constantLeading (Rand.ofSeed 7)
+  let primed := scoutPrimes cfg 0 Mono.lex target constantLeading 3 []
+    shell.rand
+  (shell.best.map (·.images.length)) == some 3 &&
+    (primed.1.map (·.images.length)) == some 1 &&
+    primed.2 == (primeOrder 1 scoutPrimePoints shell.rand).2
+
+/- `x³ - x + 90y` at `y = ±11` has two factors, so only a later prime
+   point, `y = ±13`, gives the irreducible image that is kept; once that
+   point is seen, none is. -/
+#guard
+  let target := x ^ 3 - x + 90 * y
+  let r := Rand.ofSeed 7
+  let primed := scoutPrimes Config.default 0 Mono.lex target constantLeading 3
+    [] r
+  let points := (primeOrder 1 scoutPrimePoints r).1
+  let skipped := scoutPrimes Config.default 0 Mono.lex target constantLeading 3
+    points r
+  (primed.1.map (·.images.length)) == some 1 && skipped.1.isNone &&
+    skipped.2 == primed.2
+
+/- A genuine three-factor target has no prime image with fewer factors. -/
+#guard
+  let target := (x + 1) * (x + y) * (x - y + 2)
+  let primed := scoutPrimes Config.default 0 Mono.lex target constantLeading 3
+    [] (Rand.ofSeed 5)
+  primed.1.isNone
+
+/- No prime point is probed when `pointScouts = 0` or `primePoints = 0`, or
+   with no variable besides the main one. -/
+#guard
+  let target := x ^ 3 - x + y
+  let r := Rand.ofSeed 7
+  let noScouts := scoutPrimes { Config.default with pointScouts := 0 } 0
+    Mono.lex target constantLeading 3 [] r
+  let noPrimes := scoutPrimes { Config.default with primePoints := 0 } 0
+    Mono.lex target constantLeading 3 [] r
+  let u : MvPoly 1 Int Mono.lex := X 0
+  let none0 : Decomp 0 Mono.lex := { content := 1, factors := [] }
+  let alone := scoutPrimes Config.default 0 Mono.lex (u ^ 3 - u) none0 3 [] r
+  noScouts.1.isNone && noScouts.2 == r && noPrimes.1.isNone &&
+    noPrimes.2 == r && alone.1.isNone && alone.2 == r
 
 /- Prime coordinates are distinct. -/
 #guard
