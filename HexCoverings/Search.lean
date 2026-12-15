@@ -463,9 +463,11 @@ structure Stats where
 /-- Covering search over the prefix `s`. It runs `tick` on entering each
 level, before each sample, and inside a sample before each root isolation,
 sign, factorization and projection determinant, so a caller can stop a long
-search, for example on a heartbeat limit or a cancellation. -/
+search, for example on a heartbeat limit or a cancellation. The inner state
+caches the factorizations of projected polynomials, since the search can
+project the same family again. -/
 def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
-    (budget : Budget) : Nat → Array RAN → StateT Stats m (SearchOutcome n)
+    (budget : Budget) : Nat → Array RAN → StateT Stats (StateT (FactorCache n) m) (SearchOutcome n)
   | 0, _ => return .unknown "depth fuel exhausted"
   | fuel + 1, s => do
     (tick : m Unit)
@@ -518,7 +520,7 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               members := st.members + bnd.length, pairs := st.pairs + pairs,
               determinants := st.determinants + work.1,
               maxDeterminant := max st.maxDeterminant work.2 }
-            let r := union low (← factorSetM (tick : m Unit) raw)
+            let r := union low (← factorSetCachedM (tick : m Unit) raw)
             if r.any (fun p => p.totalDegree > budget.degree) then
               return .unknown "projection degree budget exhausted"
             cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
@@ -536,7 +538,7 @@ def searchWithStatsM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (
     | .tt _ => pure (.sat #[], {})
     | _ => pure (.unsat [], {})
   else
-    (cover tick prep prep.conjuncts budget (n + 1) #[]).run {}
+    ((cover tick prep prep.conjuncts budget (n + 1) #[]).run {}).run' ∅
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, returning the
 search statistics alongside the outcome. -/

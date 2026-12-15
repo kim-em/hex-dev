@@ -9,6 +9,7 @@ module
 public import HexRealFormula.Syntax
 public import HexMvFactor.Factor
 public import Std.Data.HashSet.Lemmas
+public import Std.Data.HashMap.Lemmas
 
 @[expose] public section
 
@@ -236,5 +237,65 @@ theorem factorSetM_id (ps : List (Poly n)) :
     Id.run (factorSetM (pure ()) ps) = factorSet ps := by
   simp only [factorSetM, factorSet, Id.run_bind, idRun_flatMapM, pure_bind]
   rfl
+
+/-- Factorizations by the term list of the factored polynomial. -/
+abbrev FactorCache (n : Nat) := Std.HashMap (List (Mono n × Int)) (List (Poly n))
+
+/-- Every entry of the cache is the factor list of its key. -/
+def FactorCache.Valid (c : FactorCache n) : Prop :=
+  ∀ (p : Poly n) (f : List (Poly n)), c[p.termsList]? = some f → f = Poly.factors p
+
+theorem FactorCache.valid_empty : (∅ : FactorCache n).Valid := by
+  intro p f h
+  simp at h
+
+/-- `Poly.factors p` from the cache, or computed and added to it, running
+`tick` before a factorization. -/
+def factorsCachedM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+    StateT (FactorCache n) m (List (Poly n)) := fun c =>
+  match c[p.termsList]? with
+  | some f => pure (f, c)
+  | none => do
+    tick
+    let f := Poly.factors p
+    pure (f, c.insert p.termsList f)
+
+/-- `factorSetM` with a cache of factorizations. -/
+def factorSetCachedM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly n)) :
+    StateT (FactorCache n) m (List (Poly n)) := do
+  return eraseDupsOn MvPoly.termsList (← ps.flatMapM (factorsCachedM tick))
+
+theorem factorsCachedM_run (p : Poly n) (c : FactorCache n) (hc : c.Valid) :
+    (Id.run ((factorsCachedM (pure ()) p).run c)).1 = Poly.factors p ∧
+      (Id.run ((factorsCachedM (pure ()) p).run c)).2.Valid := by
+  simp only [StateT.run, factorsCachedM]
+  cases h : c[p.termsList]? with
+  | some f => exact ⟨hc p f h, hc⟩
+  | none =>
+    refine ⟨rfl, fun q f hq => ?_⟩
+    change (c.insert p.termsList (Poly.factors p))[q.termsList]? = some f at hq
+    rw [Std.HashMap.getElem?_insert] at hq
+    split at hq
+    · rename_i hk
+      rw [MvPoly.termsList_inj (eq_of_beq hk)] at hq
+      exact (Option.some.inj hq).symm
+    · exact hc q f hq
+
+theorem factorSetCachedM_run (ps : List (Poly n)) (c : FactorCache n) (hc : c.Valid) :
+    (Id.run ((factorSetCachedM (pure ()) ps).run c)).1 = factorSet ps ∧
+      (Id.run ((factorSetCachedM (pure ()) ps).run c)).2.Valid := by
+  suffices ∀ (c : FactorCache n), c.Valid →
+      (Id.run ((ps.flatMapM (factorsCachedM (pure ()))).run c)).1 = ps.flatMap Poly.factors ∧
+        (Id.run ((ps.flatMapM (factorsCachedM (pure ()))).run c)).2.Valid by
+    obtain ⟨h1, h2⟩ := this c hc
+    exact ⟨by simp only [factorSetCachedM, factorSet, ← h1]; rfl, h2⟩
+  induction ps with
+  | nil => intro c hc; exact ⟨rfl, hc⟩
+  | cons p ps ih =>
+    intro c hc
+    obtain ⟨h1, h2⟩ := factorsCachedM_run p c hc
+    obtain ⟨h3, h4⟩ := ih _ h2
+    rw [List.flatMapM_cons, List.flatMap_cons, ← h1, ← h3]
+    exact ⟨rfl, h4⟩
 
 end Hex.Coverings
