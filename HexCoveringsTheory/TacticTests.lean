@@ -146,8 +146,9 @@ public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x -
 #guard_msgs in
 #print axioms two_circles
 
--- `nra`'s search ticks `Core.checkSystem "nra"` on each level and sample, so it stops at the
--- heartbeat limit. Spending the budget first makes the test independent of the search's cost.
+-- `nra`'s search, through its `EIO` entry point, ticks `Core.checkSystem "nra"` on each level
+-- and sample, so it stops at the heartbeat limit. Spending the budget first makes the test
+-- independent of the search's cost.
 /--
 error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
 
@@ -160,5 +161,6 @@ set_option maxHeartbeats 100000 in
 run_meta do
   IO.addHeartbeats 1000000000000
   let x : Hex.RealFormula.Poly 1 := Hex.MvPoly.X 0
-  let _ ← Hex.Coverings.solveM (Lean.Core.checkSystem "nra" : Lean.Meta.MetaM Unit)
-    (.atom ⟨x * x + Hex.MvPoly.C 1, .gt⟩ : Hex.RealFormula.QF 1)
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.Coverings.solveEIO tick
+    (.atom ⟨x * x + Hex.MvPoly.C 1, .gt⟩ : Hex.RealFormula.QF 1) : EIO Lean.Exception _)

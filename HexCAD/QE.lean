@@ -152,6 +152,15 @@ def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
     (opts : Options := {}) : Except String (Run n) :=
   Id.run (qeRunM (pure ()) n qs matrix opts).run
 
+/-- `qeRunM` in `EIO ε`, compiled in this library. A caller in a library that is not
+precompiled, such as the `cad` tactic, calls this rather than `qeRunM` at its own monad: the
+compiler would specialize `qeRunM` to that monad in the caller's module, and the elimination
+would then run in the interpreter. -/
+@[noinline] def qeRunEIO {ε : Type} (tick : EIO ε Unit) {N : Nat} (n : Nat)
+    (qs : Array Quantifier) (matrix : QF N) (opts : Options := {}) :
+    EIO ε (Except String (Run n)) :=
+  (qeRunM tick n qs matrix opts).run
+
 /-- Quantifier elimination for the matrix `matrix` whose first `n`
 coordinates are free and whose remaining coordinates are bound by `qs`. -/
 def qeCore {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)

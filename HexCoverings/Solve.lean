@@ -51,6 +51,14 @@ the search and the refutation export. -/
 def solveM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) : m (Outcome n) := do
   certifyM tick φ budget (← searchWithStatsM tick φ budget).1
 
+/-- `solveM` in `EIO ε`, compiled in this library. A caller in a library that is not
+precompiled, such as the `nra` tactic, calls this rather than `solveM` at its own monad: the
+compiler would specialize `solveM` to that monad in the caller's module, and the search would
+then run in the interpreter. -/
+@[noinline] def solveEIO {ε : Type} (tick : EIO ε Unit) (φ : QF n) (budget : Budget := {}) :
+    EIO ε (Outcome n) :=
+  solveM tick φ budget
+
 /-- Search, then export and self-check the certificate. -/
 def solve (φ : QF n) (budget : Budget := {}) : Outcome n :=
   certify φ budget (search φ budget)
