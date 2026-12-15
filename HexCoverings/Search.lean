@@ -331,8 +331,8 @@ def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :
 its cells together with the Collins projection of their boundaries. Every
 member has level at most `k + 1`. -/
 def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
-  let bnd := cover.foldl (fun acc t => union acc t.info.boundary) []
-  let low := cover.foldl (fun acc t => union acc t.info.lower) []
+  let bnd := unionAll (cover.map (·.info.boundary))
+  let low := unionAll (cover.map (·.info.lower))
   union low (project (k + 1) bnd)
 
 /-- The defining polynomial of each chain point `e` of `chain`: the index of a
@@ -463,9 +463,11 @@ structure Stats where
 /-- Covering search over the prefix `s`. It runs `tick` on entering each
 level, before each sample, and inside a sample before each root isolation,
 sign, factorization and projection determinant, so a caller can stop a long
-search, for example on a heartbeat limit or a cancellation. -/
+search, for example on a heartbeat limit or a cancellation. The inner state
+caches the factorizations of projected polynomials, since the search can
+project the same family again. -/
 def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
-    (budget : Budget) : Nat → Array RAN → StateT Stats m (SearchOutcome n)
+    (budget : Budget) : Nat → Array RAN → StateT Stats (StateT (FactorCache n) m) (SearchOutcome n)
   | 0, _ => return .unknown "depth fuel exhausted"
   | fuel + 1, s => do
     (tick : m Unit)
@@ -491,11 +493,11 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
           | .unknown r => return .unknown r
           | .unsat children =>
             modify fun st => { st with projections := st.projections + 1 }
-            let bnd := children.foldl (fun acc t => union acc t.info.boundary) []
+            let bnd := unionAll (children.map (·.info.boundary))
             unless budget.detSizeOk (s.size + 1) bnd do
               return .unknown "projection determinant budget exhausted"
             let k := s.size + 1
-            let low := children.foldl (fun acc t => union acc t.info.lower) []
+            let low := unionAll (children.map (·.info.lower))
             let (raw, pairs, work) : List (Poly n) × Nat × (Nat × Nat) ←
               match budget.characterization with
               | .full => do
@@ -505,21 +507,20 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               | .covering => do
                 (tick : m Unit)
                 let ps := coveringPairs t bnd children
-                let single ← bnd.foldlM (fun acc q => do
-                  return union acc (← collinsRawM (tick : m Unit) k [q])) []
-                let cross ← ps.foldlM (fun acc (ij : Nat × Nat) => do
-                  return union acc (← crossRawM (tick : m Unit) k bnd[ij.1]! bnd[ij.2]!)) []
+                let single ← bnd.flatMapM fun q => collinsRawM (tick : m Unit) k [q]
+                let cross ← ps.flatMapM fun (ij : Nat × Nat) =>
+                  crossRawM (tick : m Unit) k bnd[ij.1]! bnd[ij.2]!
                 let work := if budget.countWork then
                   ((bnd.map (singleWork k)) ++ ps.map fun (ij : Nat × Nat) =>
                     crossWork k bnd[ij.1]! bnd[ij.2]!).foldl
                     (fun (acc w : Nat × Nat) => (acc.1 + w.1, max acc.2 w.2)) (0, 0)
                   else (0, 0)
-                pure (union single cross, ps.length, work)
+                pure (eraseDupsOn MvPoly.termsList (single ++ cross), ps.length, work)
             modify fun st => { st with
               members := st.members + bnd.length, pairs := st.pairs + pairs,
               determinants := st.determinants + work.1,
               maxDeterminant := max st.maxDeterminant work.2 }
-            let r := union low (← factorSetM (tick : m Unit) raw)
+            let r := union low (← factorSetCachedM (tick : m Unit) raw)
             if r.any (fun p => p.totalDegree > budget.degree) then
               return .unknown "projection degree budget exhausted"
             cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
@@ -537,7 +538,7 @@ def searchWithStatsM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (
     | .tt _ => pure (.sat #[], {})
     | _ => pure (.unsat [], {})
   else
-    (cover tick prep prep.conjuncts budget (n + 1) #[]).run {}
+    ((cover tick prep prep.conjuncts budget (n + 1) #[]).run {}).run' ∅
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, returning the
 search statistics alongside the outcome. -/

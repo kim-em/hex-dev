@@ -140,11 +140,6 @@ theorem beq_viewKey (r s : DensePoly (Poly n)) : (r == s) = (viewKey r == viewKe
     simp only [Array.toList_inj] at hc
     subst hc; rfl
 
-theorem Poly.beq_termsList (p q : Poly n) : (p == q) = (p.termsList == q.termsList) := by
-  apply Bool.eq_iff_iff.2
-  simp only [beq_iff_eq]
-  exact ⟨congrArg _, MvPoly.termsList_inj⟩
-
 /-- The normalized nonconstant members of `raw`, without duplicates, in order of first
 occurrence; runs `tick` before each nonconstant member it collects (the normalization
 and the filter before the collection do not tick). -/
