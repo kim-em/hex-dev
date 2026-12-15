@@ -66,12 +66,15 @@ or the absence of a model, refutes the goal only when no hypothesis was
 dropped. Otherwise `nra` reports the goal undecided and names each dropped
 hypothesis with why it was not used.
 
-The search runs within a `Budget` whose default allows 2,000 cells.
-`nra (cells := n)` sets the cell budget for one goal, and front ends pass a
-whole budget to the entry point `Hex.Coverings.Tactic.nra goal budget`, which
-leaves the goal unassigned when it fails. A larger default makes some
-undecided goals run much longer before they fail (see the coverage sweep), so
-a goal that needs a larger search asks for it.
+No budget makes `nra` decline a goal for its size: the search has no cell
+budget and no bound on projection determinants, and a long search stops at
+`maxHeartbeats` (see § Search, termination and fall-through). The `Budget`
+keeps the per-covering sample count `samplesPerLevel`, the total degree
+`degree` of a projection factor, and the export limits `exportDegree` and
+`exportFuel`; a run that stops at one of them says which, with its value.
+Front ends pass a `Budget` to the entry point
+`Hex.Coverings.Tactic.nra goal budget`, which leaves the goal unassigned when
+it fails.
 
 The combined front end is the `rcf` tactic of `HexRealTactic`. It reads the
 shape of the goal and tries the univariate `rcf`, virtual substitution, `nra`
@@ -380,10 +383,8 @@ of `[q]` or `[q, d]`), which `requiredMcProjection`
 passes to `mcProjection`. A missing or rejected certificate leaves that
 resultant to the Laplace determinant, so the certificates never change what is
 checked (`Covering.projOK_certs`). A Collins covering carries none, and
-exports as before. The exporter applies the determinant budget
-(`Budget.detSizeOk`) above `x₀` under either operator, as the search does, and
-not to the covering of `x₀`. There the Laplace determinant is unbounded, so
-`mcCerts` refuses (and the exporter falls back to Collins') when a resultant
+exports as before. The exporter applies no determinant budget. The Laplace
+determinant is unbounded, so under McCallum's operator `mcCerts` refuses (and the exporter falls back to Collins') when a resultant
 whose Sylvester matrix is larger than `replayDetSize` has no accepted chain
 certificate; neither export nor the replay of an exported certificate then
 expands a large Laplace determinant (the checker itself does not bound the
@@ -418,14 +419,19 @@ certificates are checked and when McCallum's export is refused.
 Compiled search assigns coordinates, selects conflicts, builds cells,
 backtracks and learns clauses. Single-cell, levelwise and covering
 construction are all admissible and do not change the checked semantics.
-Budgets cover visited cells, explanations, degrees, coefficient bits,
-refinement, export size, proof size and replay work. Exhaustion returns
-`unknown`, never `unsat`, and leaves the goal open with the reason.
+The remaining limits (`Budget`) cover samples per covering, projection
+degrees and export refinement. Exhaustion returns `unknown`, never `unsat`,
+and leaves the goal open with the reason, which names the limit and its
+value.
 
-The search runs in a caller's monad and calls the caller's `tick` before
-each sample; the pure `search` and `solve` use `Id` and do nothing. The `nra`
-tactic's tick is `Core.checkSystem "nra"`, so a long search stops at the
-heartbeat limit or on cancellation instead of after it returns. The tactic
+The search and the export run in a caller's monad and call the caller's
+`tick` before each sample, root isolation, sign, factorization, projection
+determinant, exported point, child, atom and required family, and before the
+model export and each compiled check of an exported certificate (the export
+of a model and the checks themselves run without a tick); the pure `search` and `solve`
+use `Id` and do nothing. The `nra` tactic's tick is
+`Core.checkSystem "nra"`, so a long search stops at the heartbeat limit or on
+cancellation instead of after it returns. The tactic
 calls the compiled entry point `solveEIO` at `EIO`, not `solveM` at `MetaM`,
 which would be specialized into the tactic's module and interpreted
 ([SPEC/benchmarking.md](../benchmarking.md#compiled-solvers-called-from-tactics)). In paired
@@ -447,7 +453,7 @@ an atom's own factor the sign is zero and is not evaluated. For
 paired AB/BA trials `nra` now proves it in 20–24 s of `lake lean` wall time,
 most of it startup, instead of exceeding the heartbeat limit after 110–116 s
 (`pairs-sign.jsonl`). The tactic tests of both libraries keep their times,
-`cad` still declines the goal at its degree budget, and `hexcad_bench`'s QE
+`cad` still declines the goal, and `hexcad_bench`'s QE
 benchmarks return the same answers at 0.85 to 1.00 times their medians
 (`cad-sign.jsonl`).
 
@@ -589,12 +595,14 @@ times in a further single trial; Bareiss is faster on most `2 × 2` families
 and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 `d`, Bareiss is 1.9 times Laplace at `d = 2` and 2.7 times at `d = 3`, about
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
-projection keeps Laplace, whose lawfulness is definitional, and the search
-refuses projections whose determinants exceed `Budget.detSize`; the family of
-`x₀`, which the search does not project, is not bounded, and McCallum's
-projection of it in a covering certificate is computed with chain
-certificates where one is available and accepted; only resultants within
-`replayDetSize` are left to Laplace there (`Covering.mcCerts`).
+projection keeps Laplace, whose lawfulness is definitional. Neither the
+search nor export bounds the determinant size; replay stops at
+`maxHeartbeats` like any kernel reduction. McCallum's projection in a
+covering certificate is computed with chain certificates where one is
+available and accepted; only resultants within `replayDetSize` are left to
+Laplace there (`Covering.mcCerts`), and a covering whose larger resultants
+have no accepted chain certificate is exported with Collins' projection
+instead (`Covering.refutationAuto`).
 
 Resultants also have a certificate that the kernel checks without a
 determinant (`HexCoverings.Chain`, soundness `Chain.check_sound`). The
@@ -875,20 +883,14 @@ instead of timing out. The remaining factorization cost is in the factorizer
 itself, for example 75 s for a multilinear cubic in 16 variables and 122 s for
 a dense quartic in 5 (`factor-timings.csv`).
 
-Of the 8 that decline, 7 exhaust the cell budget and one the determinant
-budget. A ladder of budgets (`budget-ladder.jsonl`) decides 3 of them with
-10,000 cells and 6 with 20,000, and none more with 50,000; a determinant size
-of 10 or 12 decides none and turns the determinant exit into a timeout. With
-20,000 cells for every goal, paired AB/BA trials (three per instance, 600 s,
-`pairs-cells.jsonl`) keep the outcomes and times of the 70 proved instances
-(medians 1.01 times elaboration, 1.00 times kernel), refute 4 of the 8 by a
-counterexample in 36–75 s and prove 2 in 115–190 s, but
-`zankl/matrix-1-all-29`, which declined after 116 s, runs past 600 s. The
-default therefore stays at 2,000 cells and the larger budget is the
-`nra (cells := n)` option.
+Of the 8 that decline, 7 exhausted the former 2,000-cell budget and one the
+former determinant budget. Without either budget, every one of the 53
+real-tactic sweep instances that `nra` decided at those budgets is still
+decided, and `zankl/matrix-1-all-01`, `-11`, `-33`, `-34` and
+`zankl/matrix-2-all-23` and `-25` are decided as well (SPEC `hex-real-tactic`).
 
 `zankl/matrix-1-all-50` was refuted by the search and declined in export: the
-search bounds the determinant size of the families it projects, and the
+search then bounded the determinant size of the families it projected, and the
 family of `x₀` is never projected, but export applied the bound to it too.
 That projection is now neither stored nor checked. In paired AB/BA trials
 (three per instance, 300 s) the instance is proved in 93–95 s, and the 70

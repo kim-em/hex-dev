@@ -115,6 +115,8 @@ def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .stepBudget => m!"stepBudget: more than maxSteps = {b.maxSteps} test points"
   | .nodeBudget => m!"nodeBudget: the eliminated formula built so far exceeds maxNodes = {b.maxNodes}"
   | .termBudget => m!"termBudget: the eliminated formula built so far exceeds maxTerms = {b.maxTerms}"
+  | .sizeEstimate => m!"sizeEstimate: every binder of the block is estimated to exceed \
+      maxNodes = {b.maxNodes} or maxTerms = {b.maxTerms} when eliminated"
   | .certificateRejected => m!"certificateRejected: a proposed output disagrees with the exact \
       elimination"
   | reason => m!"{repr reason}"

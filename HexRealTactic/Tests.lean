@@ -139,9 +139,16 @@ rcf: not applicable: it needs exactly one quantified real variable, and the goal
 psatz: not applicable: it needs one block of `∀` quantifiers
 virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 5, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 5, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
 nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
-cad: failed: cad: failed: projection exceeds the degree budget -/
+cad: failed: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf
+
+-- A pinned method's decline at one of its limits names the limit and its value.
+/--
+error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+-/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf (method := .cad)
 
 /-! ## Shapes and hypotheses -/
 
@@ -158,38 +165,30 @@ example (x y : ℝ) (_h : y ^ 3 = x) : x ^ 2 + 1 > 0 := by rcf (methods := [.vir
 /-- A local definition is unfolded before the shape is read. -/
 example : ∀ x : ℝ, let c := (2 : ℝ); x ^ 2 + c > 0 := by rcf
 
--- Dispatch bounds the determinant size of `nra`, so this hopeless search refuses at once
--- instead of running for over a minute, and `cad` still runs.
-/-- error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 4, above the quadratic bound 2; residual prefix `∀ ∀`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 4, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
-nra: failed: nra: failed: projection determinant budget exhausted (dispatch limits `nra` to determinant size 6; `(method := .nra)` runs it with the default determinant size)
-cad: failed: cad: failed: projection exceeds the degree budget -/
-#guard_msgs in
-example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
-
--- `cells` reaches the coverings search.
-/-- error: nra: failed: cell budget exhausted -/
-#guard_msgs in
-example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells := 1)
-
-example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (method := .nra) (cells := 20000)
-
--- A cells-budget decline of `nra` under dispatch is a failure, not a verdict: dispatch reports
--- it and goes on to `cad`, which proves the goal.
+-- A decline of `nra` under dispatch is a failure, not a verdict: dispatch reports it and goes
+-- on to the next allowed method. Here `nra` declines at run time at its projection-degree
+-- limit. The follow-up that removes `degree` (decision 21) replaces this test.
 /--
 error: rcf: no method proved the goal.
 rcf: not allowed by `methods`
 psatz: not allowed by `methods`
 virtual_subst: not allowed by `methods`
-nra: failed: nra: failed: cell budget exhausted
+nra: failed: nra: failed: limit degree = 48 reached: a projection factor has total degree 50
 cad: not allowed by `methods`
 -/
 #guard_msgs in
-example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (methods := [.nra]) (cells := 1)
+example : ∀ x y : ℝ, x ^ 50 + x + y ^ 2 + 2 > 0 := by rcf (methods := [.nra])
 
-example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by rcf (methods := [.nra, .cad]) (cells := 1)
+-- `virtual_subst` fails at run time on a quartic (`degreeExceeded`), and dispatch goes on to
+-- `nra`, which proves it.
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > 0 := by rcf (methods := [.virtualSubst, .nra])
+
+-- `nra` is not applicable to an existential over a local real variable; dispatch goes on to
+-- `cad`, which proves it.
+example (a : ℝ) : ∃ x : ℝ, x > a := by rcf (methods := [.nra, .cad])
+
+-- Dispatch proves the quartic that the former dispatch determinant limit refused.
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
 
 /-! ## Purification
 

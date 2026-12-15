@@ -9,7 +9,7 @@ import HexCoveringsTheory
 /-!
 Search-side measurement of the covering characterization.
 
-`hexcoverings_characterization <proposition file> <full|covering> [detSize]`
+`hexcoverings_characterization <proposition file> <full|covering>`
 elaborates one proposition over `ℝ`, reifies its negation as the `nra` tactic
 does, and runs `Hex.Coverings.searchWithStats` with the chosen
 `Budget.characterization`. It prints one JSON line: the search outcome, its
@@ -26,11 +26,10 @@ open Lean Meta Elab Hex Hex.RealFormula Hex.Coverings Hex.Coverings.Tactic
 namespace Hex.Coverings.CharacterizationProbe
 
 unsafe def run (args : List String) : IO UInt32 := do
-  let (path, mode, detSize) ← match args with
-    | [path, mode] => pure (path, mode, 8)
-    | [path, mode, d] => pure (path, mode, d.toNat!)
+  let (path, mode) ← match args with
+    | [path, mode] => pure (path, mode)
     | _ => throw <| IO.userError <|
-        "usage: hexcoverings_characterization <proposition file> <full|covering> [detSize]"
+        "usage: hexcoverings_characterization <proposition file> <full|covering>"
   let characterization ← match mode with
     | "full" => pure Characterization.full
     | "covering" => pure Characterization.covering
@@ -52,7 +51,7 @@ unsafe def run (args : List String) : IO UInt32 := do
         for x in fvars do
           if ← isProp (← inferType (.fvar x)) then hyps := hyps.push (.fvar x)
         let (_, _, φ) ← reifyQF (← instantiateMVars (← g.getType)) params hyps
-        let budget : Budget := { characterization, detSize, countWork := true }
+        let budget : Budget := { characterization, countWork := true }
         let t0 ← IO.monoNanosNow
         let (o, st) ← IO.lazyPure fun _ => searchWithStats (QF.not φ) budget
         let t1 ← IO.monoNanosNow

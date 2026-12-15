@@ -612,9 +612,10 @@ def run(args):
 
 CAUSES = [
     ('detSize budget', r'projection determinant budget'),
-    ('degree budget', r'projection degree budget'),
+    ('degree budget', r'projection degree budget|limit degree ='),
     ('cell budget', r'cell budget'),
-    ('sample budget', r'sample budget'),
+    ('sample budget', r'sample budget|limit samplesPerLevel ='),
+    ('heartbeats', r'maximum number of heartbeats'),
     ('depth fuel', r'depth fuel'),
     ('undetermined at full sample', r'undetermined formula'),
     ('certificate export', r'export failed|rejected'),

@@ -469,7 +469,7 @@ theorem cover_sound (L : LevelSound S.operator Good) {fuel : ℕ}
   replace hA := of_guard hA
   replace hB := of_guard hB
   simp only [Bool.and_eq_true, beq_iff_eq] at hA hB
-  obtain ⟨⟨⟨-, -⟩, hfamb⟩, hprojc⟩ := hA
+  obtain ⟨⟨-, hfamb⟩, hprojc⟩ := hA
   rw [projOK_certs] at hprojc
   obtain ⟨hptsc, hpairs⟩ := hB
   have hfam : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1 := by

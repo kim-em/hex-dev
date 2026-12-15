@@ -203,14 +203,14 @@ def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
 /-- Primitivity of `f` in `x_k`, certified one base variable at a time as the certificate
 checker does (`Hex.CAD.Cert.primIn`): for each `x_j` with `j < k`, some nonzero coefficient is
 free of `x_j`, or two have a nonzero resultant in `x_j`. Certified McCallum and Lazard levels
-require it. With `maxDegree = some d`, a coefficient of degree above `d` in `x_j` is refused
-before any resultant is computed, as the checker's replay bound does. `tick` runs before each
-resultant and determinant minor. -/
+require it. A coefficient of degree above `bound` in `x_j` is refused before any resultant is
+computed, as the checker's `primIn` refuses it. `tick` runs before each resultant and
+determinant minor. -/
 def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly N)
-    (maxDegree : Option Nat := none) : m Bool := do
+    (bound : Nat) : m Bool := do
   let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
   for j in List.range k do
-    unless maxDegree.all fun d => cs.all (Poly.degIn j · ≤ d) do return false
+    unless cs.all (Poly.degIn j · ≤ bound) do return false
     if cs.any (Poly.degIn j · == 0) then continue
     let mut found := false
     for (c, i) in cs.zipIdx do
@@ -225,21 +225,19 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
   return true
 
 /-- `primCertM` without interruption points. -/
-def primCert (k : Nat) (f : Poly N) (maxDegree : Option Nat := none) : Bool :=
-  Id.run (primCertM (pure ()) k f maxDegree)
+def primCert (k : Nat) (f : Poly N) (bound : Nat) : Bool :=
+  Id.run (primCertM (pure ()) k f bound)
 
 /-- The projection set of `ps` under `op`, running `tick` before each level,
 factorization and determinant. Under McCallum's or Lazard's operator it is
 `none` when a level is not a squarefree basis; Collins' operator always
-succeeds. With `certified`, a McCallum or Lazard level above the first is also
-`none` unless every member satisfies `primCert`, checked before its
-determinants are expanded. Levels below `augment` are closed under
-differentiation before they are projected. With `maxDegree = some d` it is
-also `none` as soon as a level has a member of degree above `d` in its main
-variable, before that level's determinants are expanded. -/
+succeeds. With `certified = some d`, a McCallum or Lazard level above the
+first is also `none` unless every member satisfies `primCert` with coefficient
+bound `d`, checked before its determinants are expanded. Levels below `augment`
+are closed under differentiation before they are projected. -/
 def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
-    (augment : Nat := 0) (op : Operator := .collins) (maxDegree : Option Nat := none)
-    (certified : Bool := false) : OptionT m (Projection N) := do
+    (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
+    OptionT m (Projection N) := do
   let mut levels : Array (List (Poly N)) :=
     file (Array.replicate N []) (← factorSetM tick ps)
   for i in [0:N] do
@@ -247,18 +245,17 @@ def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
     let k := N - 1 - i
     if k < augment then levels ← closeDerivM tick k levels
     let fam := levels.getD k []
-    if let some d := maxDegree then
-      if !(fam.all fun f => (Poly.coeffsIn k f).size ≤ d + 1) then failure
     if k = 0 then break
     if fam.isEmpty then continue
-    if certified && op != .collins then
-      for f in fam do
-        unless ← primCertM tick k f maxDegree do failure
+    if let some d := certified then
+      if op != .collins then
+        for f in fam do
+          unless ← primCertM tick k f d do failure
     let proj ← match op with
       | .collins => projectM tick k fam
       | .mcCallum | .lazard => do
         -- `primCertM` has certified primitivity, so the contents are not recomputed.
-        let dr ← if certified then resultantsM tick k fam else discResM tick k fam
+        let dr ← if certified.isSome then resultantsM tick k fam else discResM tick k fam
         let rest := if op = .lazard then lazardEnds k fam
           else fam.flatMap fun f => (Poly.coeffsIn k f).toList
         factorSetM tick (dr ++ rest)
@@ -267,8 +264,8 @@ def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
 
 /-- `buildM` without interruption points. -/
 def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
-    (maxDegree : Option Nat := none) (certified : Bool := false) : Option (Projection N) :=
-  Id.run (buildM (pure ()) ps augment op maxDegree certified).run
+    (certified : Option Nat := none) : Option (Projection N) :=
+  Id.run (buildM (pure ()) ps augment op certified).run
 
 end Projection
 

@@ -367,16 +367,11 @@ def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
     else proveForall goal budget
 
 /-- Prove a quantifier-free polynomial goal over `ℝ` under universal or existential real binders
-by a kernel-checked coverings certificate. `nra (cells := n)` sets the search's cell budget,
-which is 2,000 by default. -/
-syntax (name := nraTac) "nra" (" (" &"cells" " := " num ")")? : tactic
+by a kernel-checked coverings certificate. -/
+syntax (name := nraTac) "nra" : tactic
 
-@[tactic nraTac] def evalNra : Tactic := fun stx ↦ do
-  let budget : Budget ← match stx with
-    | `(tactic| nra (cells := $n)) => pure { cells := n.getNat }
-    | `(tactic| nra) => pure {}
-    | _ => throwUnsupportedSyntax
-  nra (← getMainGoal) budget
+@[tactic nraTac] def evalNra : Tactic := fun _ ↦ do
+  nra (← getMainGoal)
   replaceMainGoal []
 
 end Hex.Coverings.Tactic

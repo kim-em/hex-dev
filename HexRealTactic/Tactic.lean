@@ -74,8 +74,6 @@ structure Config where
   method : Method := .auto
   /-- The methods the front-end may try. -/
   methods : List Method := order
-  /-- Cells budget of the coverings search of `nra`. -/
-  cells : Nat := 2000
   /-- When no method proves the goal, purify its non-polynomial terms and try the polynomial
   methods again; and try the univariate method on a closed goal under a dummy quantifier. -/
   purify : Bool := true
@@ -213,16 +211,6 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
 
 /-! ## Running a method -/
 
-/-- The determinant budget of `nra` when dispatch tries it, below the coverings default of 8. A
-search that projects a boundary of main-variable degree 4 (determinant size 8) can run for minutes
-in compiled code, which neither heartbeats nor the cells budget interrupt, and then fail. With
-this budget the measured case refuses in under a second and `cad` gets its turn; it is a measured
-effect, not a wall-clock bound. Every goal of the
-dispatch measurements that `nra` proves at the default is still proved
-(HexRealTactic/SPEC/hex-real-tactic.md § Bounding `nra`). A pinned `(method := .nra)` keeps the
-default. -/
-def dispatchDetSize : Nat := 6
-
 /-- The hypotheses of the local context that reify quantifier-free over its real variables:
 those `nra` and `cad` use, and the dropped rest. -/
 def contextHyps : TacticM (Array Expr × Array Hex.RealFormula.Reify.Dropped) :=
@@ -249,8 +237,8 @@ def univariateFalse : List String :=
 /-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
 and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
 the degree of a goal it does not need. The error reported is that of the first run. -/
-def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
-    (pinned : Bool := false) : TacticM Unit := do
+def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Unit := do
   match m with
   | .psatz =>
       let goal ← getMainGoal
@@ -310,9 +298,7 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
               saved.restore (restoreInfo := true)
               throw e
   | .nra =>
-      let budget : Hex.Coverings.Budget :=
-        if pinned then { cells := cfg.cells } else { cells := cfg.cells, detSize := dispatchDetSize }
-      Hex.Coverings.Tactic.nra (← getMainGoal) budget
+      Hex.Coverings.Tactic.nra (← getMainGoal)
       replaceMainGoal []
   | .cad => Hex.CAD.Tactic.run
   | .auto => throwError "rcf: internal error: `auto` is not a method"
@@ -395,7 +381,7 @@ same sentence. -/
 def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : TacticM Unit := do
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
-    return ← run cfg.method cfg stx hints (pinned := true)
+    return ← run cfg.method cfg stx hints
   let s ← withMainContext do shape (← getMainTarget)
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
@@ -414,11 +400,7 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     | none => return
     | some e =>
         let msg ← (← addMessageContext e.toMessageData).toString
-        let note :=
-          if m == .nra && msg.startsWith "nra: failed: projection determinant budget exhausted" then
-            m!" (dispatch limits `nra` to determinant size {dispatchDetSize}; \
-              `(method := .nra)` runs it with the default determinant size)" else m!""
-        report := report.push m!"{m.name}: failed: {msg}{note}"
+        report := report.push m!"{m.name}: failed: {msg}"
         if decisive && falseVerdicts.any (fun v => msg.startsWith v) then
           throwError "rcf: the goal is false, so no other method was tried.\n\
             {MessageData.joinSep report.toList "\n"}"
@@ -433,8 +415,8 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
 /-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the
 univariate `rcf`, `psatz`, `virtual_subst`, `nra` or `cad`, falling through to the next when one
 fails. `(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
-tried; `(cells := n)` sets the cells budget of `nra`; `[h₁, …]` lists the hypotheses for
-`psatz` and `virtual_subst`, which otherwise receive those that `nra` and `cad` use.
+tried; `[h₁, …]` lists the hypotheses for `psatz` and `virtual_subst`, which otherwise receive
+those that `nra` and `cad` use.
 `set_option trace.rcf.dispatch true` shows the methods tried and their times.
 
 This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it takes over every

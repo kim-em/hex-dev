@@ -27,9 +27,8 @@ structurally recursive, so the kernel reduces it during certificate replay.
 A kernel-reducible fraction-free Bareiss elimination, with a fuel-bounded
 exact quotient, is within 10% of Laplace in the kernel on the corpus
 projections. On dense families it overtakes Laplace only from about `8 × 8`
-matrices, where both take tens of seconds or more per family, so the search
-bounds the determinant size by `Budget.detSize`. The comparison is the manual
-driver `hexcoverings_det_bench`.
+matrices, where both take tens of seconds or more per family. The comparison
+is the manual driver `hexcoverings_det_bench`.
 -/
 
 namespace Hex.Coverings

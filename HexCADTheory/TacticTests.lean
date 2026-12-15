@@ -29,11 +29,14 @@ example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a �
 /-- An equivalence with a quantified right-hand side is proved true, not eliminated. -/
 example : (∃ x : ℝ, x * x = 2) ↔ ∃ y : ℝ, y > 0 := by cad
 
-/-- error: cad: certificate export failed: the answer's atoms must be products of projection factors, within the export fuel and the degree and determinant budgets -/
+/-- error: cad: certificate export failed: the answer's atoms must be products of projection factors -/
 #guard_msgs in
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
 
-/-- error: cad: failed: projection exceeds the degree budget -/
+-- Export stops at its sample degree limit, which it names.
+/--
+error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+-/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
 

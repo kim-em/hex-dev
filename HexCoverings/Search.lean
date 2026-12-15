@@ -112,17 +112,10 @@ inductive Characterization where
 
 /-- Resource bounds. Exhaustion returns `unknown`, never `unsat`. -/
 structure Budget where
-  /-- Maximum number of classified cells over the whole search. -/
-  cells : Nat := 2000
   /-- Maximum number of samples tried per covering. -/
   samplesPerLevel : Nat := 200
   /-- Maximum total degree of a projection factor. -/
   degree : Nat := 48
-  /-- Maximum twice the main-variable degree of a projected boundary, an upper
-  bound on the size of its projection determinants. It is checked before the
-  projection is computed, because the Laplace determinant is factorial in this
-  size both in the search and in kernel replay of the refutation. -/
-  detSize : Nat := 8
   /-- Maximum product of coordinate degrees accepted by model export. -/
   exportDegree : Nat := 64
   /-- Maximum isolation refinements during model export. -/
@@ -134,11 +127,6 @@ structure Budget where
   tally walks the reducta a second time. -/
   countWork : Bool := false
   deriving Inhabited, Repr
-
-/-- Every member of a family to be projected in coordinate `k` is within the
-determinant budget. -/
-def Budget.detSizeOk (budget : Budget) (k : Nat) (family : List (Poly n)) : Bool :=
-  family.all fun p => 2 * Poly.degIn k p ≤ budget.detSize
 
 /-- Search outcome: an exact model, a covering tree of the first coordinate,
 or exhaustion. -/
@@ -306,8 +294,10 @@ def uncovered (cells : List Cell) : Option RAN :=
     else ratBetween (if i = 0 then none else es[i / 2 - 1]?) es[i / 2]?
 
 /-- Drop cells whose removal keeps the line covered, trying the cells with
-the most polynomials first. Coverage is decided on endpoint slots only. -/
-def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run do
+the most polynomials first, running `tick` before each trial. Coverage is
+decided on endpoint slots only. -/
+def pruneCoverM {m : Type → Type} [Monad m] (tick : m Unit) (ts : List (Tree n)) :
+    m (List (Tree n)) := do
   let arr := ts.toArray
   let es := sortedEndpoints (ts.map (·.info.cell))
   let slots := 2 * es.size + 1
@@ -316,11 +306,15 @@ def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run do
   let order := (List.range arr.size).mergeSort fun i j => cost arr[i]! ≥ cost arr[j]!
   let mut keep := Array.replicate arr.size true
   for i in order do
+    tick
     let trial := keep.set! i false
     let kept := (List.range arr.size).filterMap fun j =>
       if trial[j]! then some ranges[j]! else none
     if (freeSlot slots kept).isNone then keep := trial
   return (List.range arr.size).filterMap fun j => if keep[j]! then some arr[j]! else none
+
+/-- `pruneCoverM` without interruption points. -/
+def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run (pruneCoverM (pure ()) ts)
 
 /-- Split normalized polynomials into those with main variable `x_k` and
 those of lower level. -/
@@ -367,10 +361,9 @@ least degree in `x_{k+1}` and then fewest terms. The pairs are:
 
 The characterization is then the Collins projection of every member of `bnd`
 alone, the cross terms of these pairs, and the children's lower
-polynomials. -/
-def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (cover : List (Tree n)) :
-    List (Nat × Nat) :=
-  let roots : Array (Array RAN) := (bnd.map (rootsOver t)).toArray
+polynomials. `roots` are the real roots of the members of `bnd` over `t`. -/
+def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (roots : Array (Array RAN))
+    (cover : List (Tree n)) : List (Nat × Nat) :=
   let idx (p : Poly n) : Nat := bnd.idxOf p
   let rootsOf (p : Poly n) : Array RAN := roots.getD (idx p) #[]
   let chain := sortedEndpoints (cover.map (·.info.cell))
@@ -410,7 +403,7 @@ def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
   Id.run (explainM (pure ()) s ps x)
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
-`x_k` is false, running `tick` before each atom's root isolation and each
+`x_k` is false, running `tick` before each factor's root isolation and each
 sector's sign. Factors of lower level stay in the cell's lower set. The
 factors of each conjunct divide its atom, as `prepare` supplies them, so the
 atom vanishes on every section. -/
@@ -418,10 +411,9 @@ def atomConflictsM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
     (atoms : List (Conjunct n)) : m (List (Tree n)) :=
   atoms.flatMapM fun a => do
     if a.level != s.size + 1 then return [] else
-    tick
     let (bnd, low) := splitLevel s.size a.factors
-    let es := (bnd.foldl (fun acc p => acc ++ (rootsOver s p).toList) []).mergeSort
-      fun a b => decide (a ≤ b)
+    let roots ← bnd.foldlM (fun acc p => do tick; return acc ++ (rootsOver s p).toList) []
+    let es := roots.mergeSort fun a b => decide (a ≤ b)
     let es := es.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
     let sectors := (List.range (es.size + 1)).map fun i =>
       let lo := if i = 0 then none else es[i-1]?
@@ -471,15 +463,13 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
   | 0, _ => return .unknown "depth fuel exhausted"
   | fuel + 1, s => do
     (tick : m Unit)
-    if (← get).cells ≥ budget.cells then return .unknown "cell budget exhausted"
     let mut cells : List (Tree n) ← atomConflictsM (tick : m Unit) s atoms
     modify fun st => { st with cells := st.cells + cells.length }
     for _ in [0:budget.samplesPerLevel] do
       (tick : m Unit)
       let st ← get
-      if st.cells ≥ budget.cells then return .unknown "cell budget exhausted"
       match uncovered (cells.map (·.info.cell)) with
-      | none => return .unsat (pruneCover cells)
+      | none => return .unsat (← pruneCoverM (tick : m Unit) cells)
       | some x =>
         set { st with cells := st.cells + 1 }
         let t := s.push x
@@ -494,8 +484,6 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
           | .unsat children =>
             modify fun st => { st with projections := st.projections + 1 }
             let bnd := unionAll (children.map (·.info.boundary))
-            unless budget.detSizeOk (s.size + 1) bnd do
-              return .unknown "projection determinant budget exhausted"
             let k := s.size + 1
             let low := unionAll (children.map (·.info.lower))
             let (raw, pairs, work) : List (Poly n) × Nat × (Nat × Nat) ←
@@ -505,8 +493,10 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
                 pure (raw, bnd.length * (bnd.length - 1) / 2,
                   if budget.countWork then collinsWork k bnd else (0, 0))
               | .covering => do
-                (tick : m Unit)
-                let ps := coveringPairs t bnd children
+                let roots ← bnd.toArray.mapM fun q => do
+                  (tick : m Unit)
+                  return rootsOver t q
+                let ps := coveringPairs t bnd roots children
                 let single ← bnd.flatMapM fun q => collinsRawM (tick : m Unit) k [q]
                 let cross ← ps.flatMapM fun (ij : Nat × Nat) =>
                   crossRawM (tick : m Unit) k bnd[ij.1]! bnd[ij.2]!
@@ -521,10 +511,14 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               determinants := st.determinants + work.1,
               maxDeterminant := max st.maxDeterminant work.2 }
             let r := union low (← factorSetCachedM (tick : m Unit) raw)
-            if r.any (fun p => p.totalDegree > budget.degree) then
-              return .unknown "projection degree budget exhausted"
+            if let some p := r.find? (·.totalDegree > budget.degree) then
+              return .unknown s!"limit degree = {budget.degree} reached: a projection factor \
+                has total degree {p.totalDegree}"
             cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
-    return .unknown "sample budget exhausted"
+    match uncovered (cells.map (·.info.cell)) with
+    | none => return .unsat (← pruneCoverM (tick : m Unit) cells)
+    | some _ => return .unknown s!"limit samplesPerLevel = {budget.samplesPerLevel} reached: \
+        a covering was not complete after that many samples"
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, running `tick`
 through the search (see `cover`) and returning the search statistics alongside

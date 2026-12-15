@@ -29,14 +29,15 @@ case changes what is asked. Other hypotheses are dropped, and a false verdict re
 them reports the goal undecided, naming each one. The answer's atoms must be
 products of projection factors; when they are not, export fails and the goal is refused.
 
-Elimination runs as compiled code (`Hex.CAD.Cert.proveEIO` under `Hex.CAD.Cert.certOptions`,
-refusing projection levels above the kernel's determinant budget before expanding them), with
-`Core.checkSystem` before every projection level, factorization, determinant minor and lifted
-cell, so `maxHeartbeats` and cancellation interrupt it. The projection operator is Lazard's by
-default (`cad (operator := .mcCallum)` or `.collins` chooses another); a level that is not a
-certified squarefree basis, or a certificate that fails to export or check, falls back to Collins'.
-Its free cells decide whether the stated answer is right, so a goal that is false somewhere is
-reported, never proved. The exported certificate is vetted by the compiled
+Elimination runs as compiled code (`Hex.CAD.Cert.proveEIO` under `Hex.CAD.Cert.certOptions`),
+with `Core.checkSystem` before every projection level, factorization, determinant minor, stack
+member and lifted cell, so `maxHeartbeats` and cancellation interrupt it; no budget bounds its
+size. The projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins`
+chooses another); a level that is not a certified squarefree basis, or a certificate that fails to
+export or check, falls back to Collins'. Its free cells decide whether the stated answer is right,
+so a goal that is false somewhere is reported, never proved. Export checks the system before
+every sample point, root isolation, projection determinant and cell, and its error names an
+export limit that was hit. The exported certificate is vetted by the compiled
 checker, quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE` under the certificate's
 operator, and `HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the
 formulas and their equivalence with the goal; the certificate syntax shares `nra`'s quoting.
@@ -138,9 +139,7 @@ def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bo
     refute (if truth then "the goal is false for some value of the parameters"
       else "the stated answer disagrees with the elimination")
     throwError "cad: the stated answer disagrees with the elimination"
-  | .unexported => throwError "cad: certificate export failed: the answer's atoms must be \
-      products of projection factors, within the export fuel and the degree and determinant \
-      budgets"
+  | .unexported e => throwError "cad: certificate export failed: {e}"
   | .rejected => throwError "cad: internal error: the checker rejects the exported certificate"
   | .certified S cert =>
     trace[cad] "certified under {repr S.operator}"

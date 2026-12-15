@@ -115,23 +115,28 @@ def presentation (bs : Array AlgebraicNumber) : QAdjoin.Presentation :=
 
 /-- Export a canonical sample to a literal sample tuple. `degree` bounds the
 product of the coordinate degrees (the worst-case field degree) and
-`fuel` the isolation refinements; exhaustion returns `none`. -/
+`fuel` the isolation refinements; the error names the limit that was hit. -/
 def exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
-    Option LiteralSample := do
+    Except String LiteralSample := do
   match s.mapM RealAlgebraicNumber.toRat? with
   | some qs =>
     let m : ZPoly := DensePoly.ofList [0, 1]
     let I : DyadicInterval := ⟨Dyadic.ofIntWithPrec (-1) 0, Dyadic.ofIntWithPrec 1 0, by decide⟩
-    let c ← IntTarskiCertificate.certify m (LiteralSample.constZ 1) I
+    let some c := IntTarskiCertificate.certify m (LiteralSample.constZ 1) I
+      | throw "internal error: no root count for a rational sample"
     return { m, lo := I.lower, hi := I.upper, count := c,
              coords := qs.toList.map fun q => (LiteralSample.constZ q.num, q.den) }
   | none =>
     let field := s.foldl (fun acc a => acc * a.toAlgebraic.p.natDegree) 1
-    if field > degree then none
+    if field > degree then
+      throw s!"limit exportDegree = {degree} reached: a sample's coordinate degrees have \
+        product {field}"
     let pres := presentation (s.map RealAlgebraicNumber.toAlgebraic)
-    let γ ← RealAlgebraicNumber.ofAlgebraic? pres.generator
+    let some γ := RealAlgebraicNumber.ofAlgebraic? pres.generator
+      | throw "internal error: a sample's primitive element has no real root"
     let m := pres.generator.p
-    let (lo, hi, c) ← isolate m γ fuel 8
+    let some (lo, hi, c) := isolate m γ fuel 8
+      | throw s!"limit exportFuel = {fuel} reached: isolating a sample's primitive element"
     let coords := pres.entries.toList.map fun e =>
       clearRat (show PolyQuot pres.generator.p pres.generator.x from e).coeffs
     return { m, lo, hi, coords, count := c }
@@ -156,9 +161,10 @@ def signWitness (s : LiteralSample) (f : KPoly) : Option SignWitness := do
 
 /-- Produce a model certificate for a kernel formula at a search model. -/
 def modelCert (φ : Kernel.Body) (model : Array RAN) (budget : Budget := {}) :
-    Option ModelCert := do
+    Except String ModelCert := do
   let sample ← exportSample model budget.exportDegree budget.exportFuel
-  let signs ← (Kernel.atomPolys φ).mapM (signWitness sample)
+  let some signs := (Kernel.atomPolys φ).mapM (signWitness sample)
+    | throw "internal error: no sign witness for an atom"
   return { sample, signs }
 
 end Hex.Coverings
