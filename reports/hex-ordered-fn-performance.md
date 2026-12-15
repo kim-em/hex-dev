@@ -7,7 +7,7 @@ API review and conformance are recorded separately from these runtime results.
 The current library-local performance requirements are satisfied by the
 measurements below. Historical inconclusive runs remain recorded with their
 original verdicts. Algebraic tower integration measurements belong to
-[hex-real-closure](../SPEC/Libraries/hex-real-closure.md#conformance-and-phase-4-evidence)
+[hex-real-closure](../HexRealClosure/SPEC/hex-real-closure.md#conformance-and-phase-4-evidence)
 and [#10378](https://github.com/kim-em/hex-dev/issues/10378).
 
 ## Bench targets

@@ -1193,7 +1193,7 @@ and arithmetic, so they stay in `hex-ordered-fn`, in separate modules.
 | [hex-sturm](Libraries/hex-sturm.md) | Ordered-field query frontend, coefficient operations, generic endpoints and root counts | `hex-sturm-theory`: frontend correspondence and replay composition |
 | [hex-sign-det](Libraries/hex-sign-det.md) | BKR sign determination, complete sign tables, Thom root identity and comparison | [hex-sign-det-theory](Libraries/hex-sign-det-theory.md): sign-table correctness, Thom identity and order correspondence |
 | [hex-ordered-fn](Libraries/hex-ordered-fn.md) | Transcendental and infinitesimal orders on `RationalFn`, approximation protocol | [hex-ordered-fn-theory](Libraries/hex-ordered-fn-theory.md): order laws, real evaluation and infinitesimal model |
-| [hex-real-closure](Libraries/hex-real-closure.md) | Algebraic extension arithmetic, dynamic splitting, root isolation, staged towers and exploration | [hex-real-closure-theory](Libraries/hex-real-closure-theory.md): selected-root semantics, field laws, root completeness and trivial-tower agreement |
+| [hex-real-closure](../HexRealClosure/SPEC/hex-real-closure.md) | Algebraic extension arithmetic, dynamic splitting, root isolation, staged towers and exploration | [hex-real-closure-theory](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md): selected-root semantics, field laws, root completeness and trivial-tower agreement |
 
 Arrows point from dependencies to consumers. Additional direct imports must
 respect this graph, including the existing transitive dependencies of each
@@ -1447,11 +1447,11 @@ denominator nonvanishing obligations are certified.
 
 #### Algebraic towers, normalization and sampling
 
-The [hex-real-closure SPEC](Libraries/hex-real-closure.md) fixes the staged
+The [hex-real-closure SPEC](../HexRealClosure/SPEC/hex-real-closure.md) fixes the staged
 context and selected-root APIs, Yun decomposition, splitting/transport, complete
 root isolation, shared samples, failures and evidence requirements. The clauses
 below remain shared contracts for the companion and downstream directives.
-The [hex-real-closure-theory SPEC](Libraries/hex-real-closure-theory.md)
+The [hex-real-closure-theory SPEC](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md)
 fixes relative and ambient-existence semantics, live splitting/enlargement
 transport, compatible-union proofs, finite-sign specialization and replay bounds.
 
@@ -1510,7 +1510,7 @@ are separate obligations; see the [execution contract](real-closure-execution.md
 `hex-sign-det` owns single-polynomial root descriptors, their identity, order,
 sign evaluation and replay. `hex-real-closure` owns the tower-level sample
 interface built from these operations. The shared interface for CAD lifting
-and [coverings](Libraries/hex-coverings.md)
+and [coverings](../HexCoverings/SPEC/hex-coverings.md)
 exposes opaque contexts, coefficient embeddings, ordered roots with
 multiplicities, root equality/order, polynomial sign at a root, and
 section/sector sample construction with replay evidence. A sector request
@@ -1523,7 +1523,7 @@ infinitesimal base and transporting the selected algebraic roots into its real
 closure, preserving their order. It cannot simply append an out-of-stage
 extension. The simpler dyadic/midpoint backend remains available.
 [#10301](https://github.com/kim-em/hex-dev/issues/10301) measures these
-alternatives. The [coverings SPEC](Libraries/hex-coverings.md#literal-samples-and-checked-export)
+alternatives. The [coverings SPEC](../HexCoverings/SPEC/hex-coverings.md#literal-samples-and-checked-export)
 fixes a literal integer-polynomial and isolated-parameter replay format,
 with a selected-root coefficient adapter to the shared Sturm interface.
 This family can supply alternate sample producers and root/sign evidence
@@ -1666,7 +1666,7 @@ sequenced after these libraries but not optional.
 | [hex-sturm SPEC](Libraries/hex-sturm.md) ([#10311](https://github.com/kim-em/hex-dev/issues/10311)) | [hex-sturm-theory SPEC](Libraries/hex-sturm-theory.md) ([#10312](https://github.com/kim-em/hex-dev/issues/10312)) |
 | [hex-sign-det SPEC](Libraries/hex-sign-det.md) ([#10313](https://github.com/kim-em/hex-dev/issues/10313)) | [hex-sign-det-theory SPEC](Libraries/hex-sign-det-theory.md) ([#10314](https://github.com/kim-em/hex-dev/issues/10314)) |
 | [hex-ordered-fn #10315](https://github.com/kim-em/hex-dev/issues/10315) ([SPEC](Libraries/hex-ordered-fn.md)) | [hex-ordered-fn-theory #10316](https://github.com/kim-em/hex-dev/issues/10316) ([SPEC](Libraries/hex-ordered-fn-theory.md)) |
-| [hex-real-closure SPEC](Libraries/hex-real-closure.md) ([#10317](https://github.com/kim-em/hex-dev/issues/10317)) | [hex-real-closure-theory SPEC](Libraries/hex-real-closure-theory.md) ([#10318](https://github.com/kim-em/hex-dev/issues/10318)) |
+| [hex-real-closure SPEC](../HexRealClosure/SPEC/hex-real-closure.md) ([#10317](https://github.com/kim-em/hex-dev/issues/10317)) | [hex-real-closure-theory SPEC](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md) ([#10318](https://github.com/kim-em/hex-dev/issues/10318)) |
 
 ### Lattice applications beyond factor recombination
 
@@ -1733,14 +1733,14 @@ Extend the univariate decision procedure of `hex-rcf` to quantifier
 elimination over `ℝ` with arbitrary quantifier alternation, and to exploration
 of semialgebraic sets (cell counts, adjacency, sample points). This is the
 third multivariate procedure of the family, after
-[virtual substitution](Libraries/hex-virtual-subst.md) and
-[cylindrical coverings](Libraries/hex-coverings.md), which are implemented in
+[virtual substitution](../HexVirtualSubst/SPEC/hex-virtual-subst.md) and
+[cylindrical coverings](../HexCoverings/SPEC/hex-coverings.md), which are implemented in
 parallel. Coverings certify only the cells a search visits and handle
 universal goals and alternation-free existentials. Full decompositions are
 for alternations and exploration. The three share the formula language, the
 projection arithmetic, the lifting primitive and the certificate checkers.
 The library, its certificate design and theory plan are specified in
-[hex-cad](Libraries/hex-cad.md).
+[hex-cad](../HexCAD/SPEC/hex-cad.md).
 
 The compiled pipeline decomposes into components that largely exist:
 
@@ -1794,7 +1794,7 @@ has checked are the required projection members. The Hex-local glue that
 connects checked literals to the Tau Ceti statements (coordinate order, root
 indices, cell identification, fibre coverage and projection correspondence)
 is specified once in
-[hex-coverings](Libraries/hex-coverings.md#hex-local-glue-to-the-tau-ceti-theorems)
+[hex-coverings](../HexCoverings/SPEC/hex-coverings.md#hex-local-glue-to-the-tau-ceti-theorems)
 and reused here. Root isolation at each level over algebraic coefficients is
 a Sturm or Thom-encoding replay over `ℚ(α)`. Quantifier elimination adds a
 checked construction of the output formula from the cell signs (for example
@@ -1815,14 +1815,14 @@ theorem has the weakest hypotheses.
 
 **Performance.** Replay encodings are chosen by benchmarking a generous set of
 candidates, listed in
-[hex-coverings](Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
+[hex-coverings](../HexCoverings/SPEC/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
 Only measured numbers are reported. The standard small examples are Collins'
 circle and parabola pairs, Kahan's ellipse in the unit circle, and a
 Davenport–Heintz family for the doubly exponential growth.
 
 Dependencies: `hex-mv-poly`, `hex-mv-gcd`, `hex-mv-factor`, `hex-resultant`,
 `hex-real-roots`, `hex-real-algebraic`, `hex-number-field`, `hex-sign-det`,
-`hex-reflect`, the shared [real-arithmetic formula language](Libraries/hex-real-formula.md),
+`hex-reflect`, the shared [real-arithmetic formula language](../HexRealFormula/SPEC/hex-real-formula.md),
 and Tau Ceti.
 
 ## Cross-cutting infrastructure

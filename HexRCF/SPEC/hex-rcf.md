@@ -291,7 +291,7 @@ Lean's division is total. No inverse is silently cleared from an inequality.
 ### Frontend
 
 `Reify.prepare` uses the shared reifier of
-[hex-real-formula](../../SPEC/Libraries/hex-real-formula.md). Division by a
+[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md). Division by a
 closed coefficient is first rewritten to multiplication by its inverse. Each
 maximal closed subterm containing a non-rational constant becomes one
 parameter, so `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
@@ -611,7 +611,7 @@ not give this for ℚ(π, e)). Such hypotheses are not assumed.
 
 ### Infinitesimal samples
 
-The towers of [hex-real-closure](../../SPEC/Libraries/hex-real-closure.md)
+The towers of [hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md)
 produce samples with positive infinitesimals. `Realization.exists_real` turns
 an accepted one-infinitesimal replay into an ordinary real witness for the
 whole source formula. Using such samples inside `rcf` is planned under
@@ -713,7 +713,7 @@ Native production takes between-root rows from local signs
 (`Samples.row`).
 
 The base replay's kernel encoding was chosen by paired measurement of the
-candidates listed in [hex-coverings](../../SPEC/Libraries/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark)
+candidates listed in [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark)
 (`scripts/bench/rcf_kernel_replay.py`; `reports/hexrcf-kernel-replay.md`).
 Endpoint signs and Sturm sign variations (`signAt`, `varAt` in
 `HexRCF/SignAtCheck.lean`) are `List.rec`/`Int.rec`/`Nat.rec` folds over raw
@@ -752,13 +752,13 @@ quotation.
 - [hex-real-roots](../../HexRealRoots/SPEC/hex-real-roots.md) and its theory
   companion provide `squareFreeCore`, root isolation, `sepPrec` and the Sturm
   theorems used by the replay.
-- [hex-real-formula](../../SPEC/Libraries/hex-real-formula.md) owns the
+- [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) owns the
   multivariate formula syntax and shared reifier. `HexRCF.RealFormula` is the
   adapter for univariate sentences.
-- [hex-virtual-subst](../../SPEC/Libraries/hex-virtual-subst.md) eliminates
+- [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) eliminates
   low-degree quantifiers in several variables and may hand univariate residues
   to `rcf`.
-- [hex-coverings](../../SPEC/Libraries/hex-coverings.md) decides
+- [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md) decides
   quantifier-free multivariate nonlinear real arithmetic by cylindrical
   coverings. The planned `real_arith` tactic that combines it with virtual
   substitution tries RCF first on univariate residues without symbolic

@@ -8,7 +8,7 @@ nothing. An attempt is timed by the `rcf.dispatch` trace, which reports its
 wall time: search, certificate construction and kernel replay of the auxiliary
 theorems, whether it succeeds or fails. A call with no outcome, after a timeout
 or an early Lean failure, is recorded as `missing`. The dispatch order
-of `HexRealTactic` is chosen from these times (SPEC/Libraries/hex-real-tactic.md
+of `HexRealTactic` is chosen from these times (HexRealTactic/SPEC/hex-real-tactic.md
 § Dispatch order).
 
 The four methods of a goal run in one order in arm A and in the reverse order

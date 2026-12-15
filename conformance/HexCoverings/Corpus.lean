@@ -7,7 +7,7 @@ Authors: Kim Morrison
 import HexCoverings
 
 /-!
-Committed coverings inputs: the sample corpus of `SPEC/Libraries/hex-coverings.md`
+Committed coverings inputs: the sample corpus of `HexCoverings/SPEC/hex-coverings.md`
 and `reports/cad-sample-costs.md`, small classical instances, and a seeded
 family of random formulas. Shared by the conformance checks, the fixture
 emitter and the benchmarks.

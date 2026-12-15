@@ -3,7 +3,7 @@
 A Gauss pivot is an equation `b*x + c = 0` in the eliminated variable `x`, with
 `b` a nonzero integer, that is a top-level conjunct of the matrix. The pivot
 eliminates `x` at any degree by substituting `x := -c/b`
-([SPEC](../SPEC/Libraries/hex-virtual-subst.md#gauss-pivots)). This report
+([SPEC](../HexVirtualSubst/SPEC/hex-virtual-subst.md#gauss-pivots)). This report
 measures what the pivot adds on the real-arithmetic corpora and what it costs
 per goal.
 

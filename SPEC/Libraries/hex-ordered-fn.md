@@ -407,7 +407,7 @@ apply; algebraic tower consumers are not a prerequisite.
 The clean-versus-eager normalization comparison on identical
 expressions and outcomes, `tower8`, MetiTarski and other algebraic tower
 integration measurements belong to
-[hex-real-closure](hex-real-closure.md#conformance-and-phase-4-evidence), tracked
+[hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md#conformance-and-phase-4-evidence), tracked
 in [#10378](https://github.com/kim-em/hex-dev/issues/10378). That owner measures
 the coefficient operations it consumes as part of the full workloads; those
 integration measurements do not gate completion of this library. The

@@ -3,8 +3,8 @@
 Quantifier elimination over `ℝ` with arbitrary quantifier alternation, and
 exploration of semialgebraic sets, by cylindrical algebraic decomposition
 (CAD). The governing text is
-[future-work § Cylindrical algebraic decomposition](../future-work.md#cylindrical-algebraic-decomposition).
-[hex-coverings](hex-coverings.md) handles satisfiability and universal goals
+[future-work § Cylindrical algebraic decomposition](../../SPEC/future-work.md#cylindrical-algebraic-decomposition).
+[hex-coverings](../../HexCoverings/SPEC/hex-coverings.md) handles satisfiability and universal goals
 without alternation by certifying only the cells a search visits; hex-cad
 builds the decomposition the quantifier folds need. The two share the
 formula language, the Collins projection, the lifting primitive and the
@@ -99,7 +99,7 @@ step; the kernel replays it and nothing is recomputed by search.
    Collins delineability.
 2. **Cells.** Each child is a root-index cell (`root k a` or `sector lo hi`
    over family members) with a literal sample point in it
-   ([hex-coverings](hex-coverings.md#literal-samples-and-checked-export)).
+   ([hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#literal-samples-and-checked-export)).
    Root-count facts at the point and at the chain's boundary points, for the
    cover's own family only, certify that the cell is valid at the point.
    Below the root, each such point is **linked** to the parent's sample `P`:
@@ -240,7 +240,7 @@ checks in the kernel in several minutes, so it is the manual target
 `HexCADTheoryKahan`, outside CI.
 
 Encodings are chosen by measurement among the candidates of
-[hex-coverings](hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
+[hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#kernel-replay-candidate-encodings-to-benchmark).
 
 ## Theory plan (`hex-cad-theory`)
 

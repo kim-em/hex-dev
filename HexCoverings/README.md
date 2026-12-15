@@ -2,7 +2,7 @@
 
 Quantifier-free satisfiability over `ℝ` in several variables by
 model-constructing search with cylindrical cell explanations, specified in
-[SPEC/Libraries/hex-coverings.md](../SPEC/Libraries/hex-coverings.md). The
+[HexCoverings/SPEC/hex-coverings.md](SPEC/hex-coverings.md). The
 library is Mathlib-free and incubating in the
 [Hex monorepo](https://github.com/kim-em/hex-dev).
 

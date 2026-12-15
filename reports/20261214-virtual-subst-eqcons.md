@@ -2,7 +2,7 @@
 
 A top-level equation `p = 0` that cannot vanish identically in the eliminated
 variable restricts the elimination set to the guarded finite roots of `p`
-(`Kernel.elimSet`; [SPEC](../SPEC/Libraries/hex-virtual-subst.md#equational-constraints)).
+(`Kernel.elimSet`; [SPEC](../HexVirtualSubst/SPEC/hex-virtual-subst.md#equational-constraints)).
 The restricted set leaves out `−∞`, every `+ ε` point and the boundaries of the
 other atoms. This report measures what the restricted set changes end to end,
 against #11306 (`final`, its head 246ceb3da).

@@ -1,7 +1,7 @@
 # HexVirtualSubstTheory
 
 Real-number correctness of [`HexVirtualSubst`](../HexVirtualSubst/README.md),
-per the [SPEC](../SPEC/Libraries/hex-virtual-subst.md).
+per the [SPEC](../HexVirtualSubst/SPEC/hex-virtual-subst.md).
 
 - `Eval`: list evaluation `ev` is a ring homomorphism on arbitrary term lists,
   and splits off the last coordinate as `α*x² + β*x + γ`.

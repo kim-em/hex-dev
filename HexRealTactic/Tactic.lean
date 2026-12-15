@@ -209,7 +209,7 @@ in compiled code, which neither heartbeats nor the cells budget interrupt, and t
 this budget the measured case refuses in under a second and `cad` gets its turn; it is a measured
 effect, not a wall-clock bound. Every goal of the
 dispatch measurements that `nra` proves at the default is still proved
-(SPEC/Libraries/hex-real-tactic.md § Bounding `nra`). A pinned `(method := .nra)` keeps the
+(HexRealTactic/SPEC/hex-real-tactic.md § Bounding `nra`). A pinned `(method := .nra)` keeps the
 default. -/
 def dispatchDetSize : Nat := 6
 

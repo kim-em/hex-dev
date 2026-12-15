@@ -8,9 +8,9 @@ cost until one closes the goal:
 | Method | Tactic | Library | Goals |
 | --- | --- | --- | --- |
 | univariate | `rcf` | [hex-rcf](../../HexRCF/SPEC/hex-rcf.md) | one quantified real variable, ℤ/ℚ, algebraic and registered-constant coefficients |
-| virtual substitution | `virtual_subst` | [hex-virtual-subst](hex-virtual-subst.md) | any quantifier structure, low degree in the quantified variables |
-| coverings | `nra` | [hex-coverings](hex-coverings.md) | one block of `∀` or of `∃` over a quantifier-free polynomial body |
-| CAD | `cad` | [hex-cad](hex-cad.md) | any polynomial first-order goal, including quantifier elimination `P ↔ R` |
+| virtual substitution | `virtual_subst` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) | any quantifier structure, low degree in the quantified variables |
+| coverings | `nra` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md) | one block of `∀` or of `∃` over a quantifier-free polynomial body |
+| CAD | `cad` | [hex-cad](../../HexCAD/SPEC/hex-cad.md) | any polynomial first-order goal, including quantifier elimination `P ↔ R` |
 
 The front-end adds no trusted step. Each method closes the goal only through
 its own kernel-checked certificate and soundness theorem, so every theorem
