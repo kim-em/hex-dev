@@ -43,10 +43,9 @@ open Hex.VirtualSubst Hex.RealFormula
 #guard Kernel.decide? [.forallReal, .existsReal]
   (.atom [([0, 2], 1), ([1, 0], -1)] .eq) == some false
 
--- Eliminate x from ∃ x, a*x > 1 with a free: a < 0 ∨ (a ≠ 0 ∧ a > 0).
+-- Eliminate x from ∃ x, a*x > 1 with a free: the result is a ≠ 0.
 #guard match Kernel.elim 1 (.atom [([1, 1], 1), ([0, 0], -1)] .gt) with
-  | .success ψ => ψ == .or (.atom [([1], 1)] .lt)
-      (.and (.atom [([1], 1)] .ne) (.atom [([1], 1)] .gt))
+  | .success ψ => ψ == .atom [([1], 1)] .ne
   | _ => false
 
 -- A cubic is outside the quadratic fragment, so the decision declines.
