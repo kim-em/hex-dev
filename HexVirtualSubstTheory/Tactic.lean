@@ -295,7 +295,8 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     | .error _ => throwError why
 
 /-- Prove `target` from `hyps` by a Positivstellensatz refutation of its negated matrix
-(`Psatz.produce`), which the kernel checks by reducing `Kernel.refuteSentence`. The goal must
+(`Psatz.produceEIO`, with `Core.checkSystem` between steps), which the kernel checks by reducing
+`Kernel.refuteSentence`. The goal must
 be a universal sentence once its free real locals are closed. -/
 def provePsatz (stx : Syntax) (target : Expr) (hyps : Array Expr)
     (opts : Psatz.Options := {}) : MetaM Expr := do
@@ -319,9 +320,10 @@ def provePsatz (stx : Syntax) (target : Expr) (hyps : Array Expr)
   let (qsV, φV) ← evalParts parts
   unless qsV.all (· == .forallReal) do
     throwError "psatz: the goal is not a universal sentence"
-  let some ref := Psatz.produce qsV.length (expand [nnf false φV]) opts
+  let tick ← Reify.tickEIO "psatz"
+  let some ref ← Psatz.produceEIO tick qsV.length (expand [nnf false φV]) opts
     | throwError "psatz: no Positivstellensatz certificate within the search budget"
-  unless Kernel.refuteSentence qsV φV ref budget do
+  unless ← refuteSentenceEIO tick qsV φV ref budget do
     throwError "psatz: the produced refutation is not accepted (implementation failure)"
   let refE := quoteRefutation ref
   let lhs := mkApp4 (mkConst ``Kernel.refuteSentence) qs φ refE (quoteBudget budget)

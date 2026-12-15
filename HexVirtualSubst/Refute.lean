@@ -91,7 +91,8 @@ inductive Leaf where
 /-- A refutation of a conjunct list. -/
 inductive Refutation where
   | leaf (rule : Leaf)
-  /-- Conjunct `i` is a disjunction, or `p ≠ 0` read as `p < 0 ∨ p > 0`; refute each case. -/
+  /-- Conjunct `i` is a disjunction, `p ≠ 0` read as `p < 0 ∨ p > 0`, `p ≥ 0` read as
+  `p > 0 ∨ p = 0`, or `p ≤ 0` read as `p < 0 ∨ p = 0`; refute each case. -/
   | branch (i : Nat) (left right : Refutation)
   /-- Eliminate the last coordinate from the conjunction and refute the output. -/
   | elim (rest : Refutation)
@@ -221,6 +222,12 @@ def refute (budget : Budget) : (n : Nat) → List Formula → Refutation → Boo
     | some (.atom p .ne) =>
       refute budget n (cs.set i (.atom p .lt)) left &&
         refute budget n (cs.set i (.atom p .gt)) right
+    | some (.atom p .ge) =>
+      refute budget n (cs.set i (.atom p .gt)) left &&
+        refute budget n (cs.set i (.atom p .eq)) right
+    | some (.atom p .le) =>
+      refute budget n (cs.set i (.atom p .lt)) left &&
+        refute budget n (cs.set i (.atom p .eq)) right
     | _ => false
   | 0, _, .elim _ => false
   | n + 1, cs, .elim rest =>
@@ -261,6 +268,16 @@ def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
       if ← refuteM tick budget n (cs.set i (.atom p .lt)) left then
         refuteM tick budget n (cs.set i (.atom p .gt)) right
       else pure false
+    | some (.atom p .ge) => do
+      tick
+      if ← refuteM tick budget n (cs.set i (.atom p .gt)) left then
+        refuteM tick budget n (cs.set i (.atom p .eq)) right
+      else pure false
+    | some (.atom p .le) => do
+      tick
+      if ← refuteM tick budget n (cs.set i (.atom p .lt)) left then
+        refuteM tick budget n (cs.set i (.atom p .eq)) right
+      else pure false
     | _ => pure false
   | 0, _, .elim _ => pure false
   | n + 1, cs, .elim rest => do
@@ -276,6 +293,14 @@ theorem refuteM_id (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutati
   | branch i left right ihl ihr =>
     simp only [refuteM, Kernel.refute]
     split
+    · simp only [Id.run_bind, pure_bind, ihl]
+      cases Kernel.refute budget n _ left
+      · rfl
+      · exact ihr _ _
+    · simp only [Id.run_bind, pure_bind, ihl]
+      cases Kernel.refute budget n _ left
+      · rfl
+      · exact ihr _ _
     · simp only [Id.run_bind, pure_bind, ihl]
       cases Kernel.refute budget n _ left
       · rfl

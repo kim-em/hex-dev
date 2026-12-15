@@ -52,6 +52,11 @@ structure Options where
   exactSize : Nat := 60000
   /-- Variables up to which the centered squares `(xᵢ + xⱼ - 2xₖ)²` join the pool. -/
   centered : Nat := 4
+  /-- Degeneracy splits `p ≥ 0` into `p > 0` and `p = 0`, over the whole search, after the
+  search without them fails. -/
+  splits : Nat := 8
+  /-- Work units of the search with degeneracy splits. -/
+  splitWork : Nat := 40000000
   deriving Repr, Inhabited
 
 /-- Total degree of a polynomial. -/
@@ -87,14 +92,22 @@ def monomialCount (n d cap : Nat) : Nat := Id.run do
   return c
 
 /-- A pool item: a polynomial known to be nonnegative, its degree, whether it is strictly
-positive, and where it comes from: a conjunct index, or a square. -/
+positive, where it comes from (a conjunct index, or a square), and whether its strictness is
+only assumed (a non-strict linear conjunct, in the search with degeneracy splits). -/
 structure Item where
   poly : ListPoly
   deg : Nat
   strict : Bool
   source : Sum Nat ListPoly
+  assumed : Bool := false
 
-instance : Inhabited Item := ⟨⟨[], 0, false, .inl 0⟩⟩
+instance : Inhabited Item := ⟨⟨[], 0, false, .inl 0, false⟩⟩
+
+/-- What one linear program finds: a leaf, or a certificate that holds only if some non-strict
+conjuncts are strict, with the first of them, to split. -/
+inductive Found where
+  | leaf (l : Leaf)
+  | split (conjunct : Nat)
 
 /-- A column of the linear program. -/
 inductive Column where
@@ -223,8 +236,8 @@ structural columns basic at a feasible vertex, or why there is none, together wi
 remaining work. Entering columns follow
 Dantzig's rule, switching to Bland's rule after a run of degenerate pivots so that the exact
 search cannot cycle. -/
-def phaseOne (m : Nat) (cols : Array (List (Nat × α))) (b : Array α) (work : Nat) :
-    Phase × Nat := Id.run do
+def phaseOne {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat) (cols : Array (List (Nat × α)))
+    (b : Array α) (work : Nat) : M (Phase × Nat) := do
   let n := cols.size
   let w := n + m + 1
   let z : α := Scalar.zero
@@ -246,6 +259,7 @@ def phaseOne (m : Nat) (cols : Array (List (Nat × α))) (b : Array α) (work : 
   -- consecutive degenerate pivots; past 20, Bland's rule for the rest of the search
   let mut stalled := 0
   repeat
+    tick
     let mut q := n
     let mut best : α := -Scalar.eps
     for j in [0:n] do
@@ -281,8 +295,9 @@ def phaseOne (m : Nat) (cols : Array (List (Nat × α))) (b : Array α) (work : 
 rows those columns or `b` touch, within `work` units: `Scalar.entryCost` per entry allocated
 and per entry of each row update. Returns `none` if the system is inconsistent or the work runs
 out, with the work left. Free unknowns are zero. -/
-def solveExact (m : Nat) (cols : Array (List (Nat × Int))) (b : Array Int) (S : Array Nat)
-    (work : Nat) : Option (Array Rat) × Nat := Id.run do
+def solveExact {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat)
+    (cols : Array (List (Nat × Int))) (b : Array Int) (S : Array Nat) (work : Nat) :
+    M (Option (Array Rat) × Nat) := do
   let mut touched : Array Nat := #[]
   for i in [0:m] do
     if b[i]! != 0 then touched := touched.push i
@@ -305,6 +320,9 @@ def solveExact (m : Nat) (cols : Array (List (Nat × Int))) (b : Array Int) (S :
     match (List.range rows.size).find? fun i => r ≤ i && rows[i]![c]! != 0 with
     | none => pure ()
     | some p =>
+      tick
+      if work < rowCost then return (none, 0)
+      work := work - rowCost
       let tmp := rows[p]!
       rows := rows.set! p rows[r]!
       let pr := tmp.map (· / tmp[c]!)
@@ -331,8 +349,9 @@ def denominators (ys : Array Rat) : Nat := ys.foldl (fun l y => Nat.lcm l y.den)
 /-! # The leaf search -/
 
 /-- One linear program at rung `(k, D)` over the pool `items`. -/
-def attempt (n : Nat) (cs : List Formula) (items : Array Item) (eqs : Array (Nat × ListPoly))
-    (k D : Nat) (opts : Options) (work : Nat) : Option Leaf × Nat := Id.run do
+def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
+    (items : Array Item) (eqs : Array (Nat × ListPoly)) (k D : Nat) (opts : Options) (work : Nat) :
+    M (Option Found × Nat) := do
   let multiples := eqs.foldl (fun c (_, e) =>
     if degree e ≤ D then c + 2 * monomialCount n (D - degree e) opts.maxColumns else c) 0
   if opts.maxColumns < multiples + 1 then return (none, work)
@@ -375,14 +394,14 @@ def attempt (n : Nat) (cs : List Formula) (items : Array Item) (eqs : Array (Nat
     Float.ofInt b[i]! + 1e-7 * (1 + Float.ofNat (i * 7919 % 997) / 997)
   let size := m * (cols.size + m + 1)
   if work < size then return (none, 0)
-  let (phase, work) := phaseOne m floatCols floatB (work - size)
+  let (phase, work) ← phaseOne tick m floatCols floatB (work - size)
   -- the exact solution on the floating-point basis, dropping columns that come out negative
   let mut y? : Option (Array Nat × Array Rat) := none
   let mut work := work
   if let .feasible S := phase then
     let mut S := S
     for _ in [0:4] do
-      let (y?', w) := solveExact m cols b S work
+      let (y?', w) ← solveExact tick m cols b S work
       work := w
       match y?' with
       | some y =>
@@ -397,11 +416,11 @@ def attempt (n : Nat) (cs : List Formula) (items : Array Item) (eqs : Array (Nat
   let retry := match phase with | .infeasible => false | _ => size ≤ opts.exactSize
   let exactAlloc := Scalar.entryCost Rat * size
   if y?.isNone && retry && exactAlloc < work then
-    let (phase, w) := phaseOne m (cols.map fun c => c.map fun (i, v) => (i, ((v : Int) : Rat)))
+    let (phase, w) ← phaseOne tick m (cols.map fun c => c.map fun (i, v) => (i, ((v : Int) : Rat)))
       (b.map fun v => ((v : Int) : Rat)) (work - exactAlloc)
     work := w
     if let .feasible S := phase then
-      let (y?', w) := solveExact m cols b S work
+      let (y?', w) ← solveExact tick m cols b S work
       work := w
       if let some y := y?' then
         if y.all (0 ≤ ·) then y? := some (S, y)
@@ -410,11 +429,17 @@ def attempt (n : Nat) (cs : List Formula) (items : Array Item) (eqs : Array (Nat
   let scaled : Array Int := y.map fun v => (v * (L : Rat)).num
   let mut terms : Array Product := #[]
   let mut mults : Array (Nat × ListPoly) := #[]
+  -- the first assumed factor of the first strict product whose strictness is assumed
+  let mut assumed : Option Nat := none
   for h : s in [0:S.size] do
     let c := scaled[s]!
     if c == 0 then continue
     match kinds[S[s]]! with
-    | .product is _ =>
+    | .product is st =>
+      if st && assumed.isNone then
+        assumed := is.findSome? fun i => match items[i]! with
+          | { assumed := true, source := .inl c, .. } => some c
+          | _ => none
       let (fs, sqs) := is.foldr (fun i (fs, sqs) => match items[i]!.source with
         | .inl c => (c :: fs, sqs)
         | .inr s => (fs, s :: sqs)) ([], [])
@@ -427,18 +452,23 @@ def attempt (n : Nat) (cs : List Formula) (items : Array Item) (eqs : Array (Nat
     | .one => pure ()
   let leaf := Leaf.psatz terms.toList
     (mults.toList.map fun (j, μ) => (j, MvPoly.Kernel.normalize μ))
-  if leaf.check cs then return (some leaf, work) else return (none, work)
+  if leaf.check cs then return (some (.leaf leaf), work)
+  return (assumed.map .split, work)
 
-/-- The pool of a conjunct list: its factors, and the squares of the given rung. -/
-def pool (cs : List Formula) (squares : List ListPoly) : Array Item := Id.run do
+/-- The pool of a conjunct list: its factors, and the squares of the given rung. With `assume`,
+the non-strict linear factors count as strict, marked as assumed. -/
+def pool (cs : List Formula) (squares : List ListPoly) (assume : Bool) : Array Item := Id.run do
   let mut items := #[]
   for h : i in [0:cs.length] do
     if let some (p, st) := factor cs[i] then
       let p := MvPoly.Kernel.normalize p
-      items := items.push ⟨p, degree p, st, .inl i⟩
+      let a := assume && !st && degree p ≤ 1
+      let it : Item := ⟨p, degree p, st || a, .inl i, a⟩
+      items := items.push it
   for s in squares do
     let sq := ListPoly.mul s s
-    items := items.push ⟨sq, degree sq, false, .inr s⟩
+    let it : Item := ⟨sq, degree sq, false, .inr s, false⟩
+    items := items.push it
   return items
 
 /-- The square families of the ladder, by index: none, differences, and for at most
@@ -458,9 +488,12 @@ def squareFamily (n : Nat) (vars : List Nat) (opts : Options) : Nat → Option (
         if k = i || k = j then none else some (linear n [(i, 1), (j, 1), (k, -2)])
   | _ => none
 
-/-- Search for a `Leaf.psatz` refutation of `cs` over `n` coordinates. -/
-def leaf (n : Nat) (cs : List Formula) (opts : Options) (work : Nat) : Option Leaf × Nat :=
-  Id.run do
+/-- Search for a `Leaf.psatz` refutation of `cs` over `n` coordinates, through at most `upto`
+linear programs, with the non-strict linear factors assumed strict if `assume`. Returns what
+was found and the index of the program that found it. -/
+def leaf {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
+    (opts : Options) (work : Nat) (assume : Bool := false) (upto : Nat := 0) :
+    M (Option (Found × Nat) × Nat) := do
   let eqs := (cs.zipIdx.filterMap fun (c, i) => (equality c).map fun e =>
     (i, MvPoly.Kernel.normalize e)).toArray
   let vars := cs.foldl (fun acc c => match factor c, equality c with
@@ -468,14 +501,17 @@ def leaf (n : Nat) (cs : List Formula) (opts : Options) (work : Nat) : Option Le
         (fun a i => if a.contains i then a else a ++ [i]) acc
     | none, none => acc) []
   let mut work := work
+  let mut t := 0
   for f in [0:3] do
     let some squares := squareFamily n vars opts f | continue
-    let items := pool cs squares
+    let items := pool cs squares assume
     for (k, D) in opts.ladder do
-      if work = 0 then return (none, 0)
-      let (r, w) := attempt n cs items eqs k D opts work
+      if work = 0 || (0 < upto && upto ≤ t) then return (none, work)
+      tick
+      let (r, w) ← attempt tick n cs items eqs k D opts work
       work := w
-      if r.isSome then return (r, work)
+      if let some r := r then return (some (r, t), work)
+      t := t + 1
   return (none, work)
 
 /-- The first `p ≠ 0` conjunct with `p` of degree at least two, when there are at most three:
@@ -488,41 +524,75 @@ def splitNe (cs : List Formula) : Option Nat :=
   if splits.length ≤ 3 then splits.head? else none
 
 /-- Produce a refutation of `cs` over `n` coordinates: split disjunctive conjuncts and the
-`≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz leaf for each remaining
-branch. -/
-partial def produceAux (n : Nat) (cs : List Formula) (opts : Options) (work : Nat) :
-    Option (Refutation × Nat) :=
+`≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz
+leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
+linear conjuncts assumed strict; a certificate that needs an assumption `p ≥ 0` to be strict,
+and that no ordinary program up to the same one replaces, splits it into `p > 0` and `p = 0`.
+Returns the refutation, the work left and the splits left. -/
+partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
+    (opts : Options) (work splits : Nat) (skipRecheck : Bool := false) :
+    M (Option (Refutation × Nat × Nat)) := do
   -- every node costs one unit, so that splits are bounded by the work too
-  if work = 0 then none else
+  if work = 0 then return none
   let work := work - 1
-  match closedLeaf cs with
-  | some r => some (.leaf r, work)
-  | none =>
-    match firstOr cs with
-    | some i =>
-      match cs[i]? with
-      | some (.or p q) => do
-        let (l, work) ← produceAux n (expand (cs.set i p)) opts work
-        let (r, work) ← produceAux n (expand (cs.set i q)) opts work
-        return (.branch i l r, work)
-      | _ => none
-    | none =>
-      match splitNe cs with
-      | some i =>
-        match cs[i]? with
-        | some (.atom p .ne) => do
-          let (l, work) ← produceAux n (cs.set i (.atom p .lt)) opts work
-          let (r, work) ← produceAux n (cs.set i (.atom p .gt)) opts work
-          return (.branch i l r, work)
-        | _ => none
-      | none =>
-        match leaf n cs opts work with
-        | (some r, work) => some (.leaf r, work)
-        | (none, _) => none
+  tick
+  -- refute `cs` with conjunct `i` replaced by `a`, then by `b`
+  let both (i : Nat) (a b : List Formula) (work splits : Nat) :
+      M (Option (Refutation × Nat × Nat)) := do
+    let some (l, work, splits) ← produceAux tick n a opts work splits | return none
+    let some (r, work, splits) ← produceAux tick n b opts work splits | return none
+    return some (.branch i l r, work, splits)
+  if let some r := closedLeaf cs then return some (.leaf r, work, splits)
+  if let some i := firstOr cs then
+    let some (.or p q) := cs[i]? | return none
+    return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
+  if let some i := splitNe cs then
+    let some (.atom p .ne) := cs[i]? | return none
+    return ← both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .gt)) work splits
+  match ← leaf tick n cs opts work (assume := 0 < splits) with
+  | (some (.leaf r, _), work) => return some (.leaf r, work, splits)
+  | (some (.split i, t), work) =>
+    -- `skipRecheck`: the search without assumptions already failed on `cs`
+    let (g, work) ← if skipRecheck then pure (none, work) else
+      leaf tick n cs opts work (upto := t + 1)
+    if let some (.leaf r, _) := g then return some (.leaf r, work, splits)
+    match cs[i]? with
+    | some (.atom p .ge) =>
+      both i (cs.set i (.atom p .gt)) (cs.set i (.atom p .eq)) work (splits - 1)
+    | some (.atom p .le) =>
+      both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .eq)) work (splits - 1)
+    | _ => return none
+  | (none, _) => return none
+
+/-- Whether a formula in negation normal form has a non-strict linear atom, which the search
+with degeneracy splits may split, also after splitting a disjunction. -/
+def weak : Formula → Bool
+  | .atom p .ge | .atom p .le => degree (MvPoly.Kernel.normalize p) ≤ 1
+  | .and p q | .or p q => weak p || weak q
+  | _ => false
 
 /-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, if one is found
-within the options' budget. -/
+within the options' budget: first without degeneracy splits, then, if that fails and a
+conjunct has a non-strict linear atom, with up to `opts.splits` of them within
+`opts.splitWork`. `tick` runs at every node of the search, before every linear program and at
+every simplex and elimination pivot; a tactic passes `Core.checkSystem`, so heartbeat limits
+and cancellation stop the search. -/
+def produceM {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
+    (opts : Options := {}) : M (Option Refutation) := do
+  if let some (r, _) ← produceAux tick n cs opts opts.work 0 then return some r
+  -- without a non-strict linear atom, the second search would repeat the first
+  if opts.splits = 0 || !cs.any weak then return none
+  return (← produceAux tick n cs opts opts.splitWork opts.splits (skipRecheck := true)).map (·.1)
+
+/-- `produceM` without interruption. -/
 def produce (n : Nat) (cs : List Formula) (opts : Options := {}) : Option Refutation :=
-  (produceAux n cs opts opts.work).map (·.1)
+  Id.run (produceM (pure ()) n cs opts)
+
+/-- `produceM` in `EIO ε`, compiled in this library: a tactic calls this rather than
+`produceM` at its own monad, which would specialize the search into the tactic's module and run
+it in the interpreter (see `SPEC/benchmarking.md`, "Compiled solvers called from tactics"). -/
+@[noinline] def produceEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (cs : List Formula)
+    (opts : Options := {}) : EIO ε (Option Refutation) :=
+  produceM tick n cs opts
 
 end Hex.VirtualSubst.Psatz

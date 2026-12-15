@@ -62,6 +62,12 @@ example (x y z : ℝ) (h₀ : 0 ≤ x ∧ 0 ≤ y ∧ 0 ≤ z) (h₁ : x + y + z
     0 ≤ x * y + y * z + z * x - 2 * x * y * z ∧
       x * y + y * z + z * x - 2 * x * y * z ≤ (7 : ℝ) / 27 := by
   rcf (method := .psatz)
+/-- A product on a box is at least the least corner product: the bilinear interpolation needs a
+nondegenerate box, so the box is split on whether `u = a` and `v = d`. -/
+example (a b c d x u v : ℝ) (ab : a ≤ b) (cd : c ≤ d) (xac : x ≤ a * c) (xad : x ≤ a * d)
+    (xbc : x ≤ b * c) (xbd : x ≤ b * d) (au : a ≤ u) (ub : u ≤ b) (cv : c ≤ v) (vd : v ≤ d) :
+    x ≤ u * v := by
+  rcf (method := .psatz)
 /-- `≠` hypotheses are strictly positive squares (IMO 1961 P1). -/
 example (x y z a b : ℝ) (h₀ : 0 < x ∧ 0 < y ∧ 0 < z) (h₁ : x ≠ y) (h₂ : y ≠ z) (h₃ : z ≠ x)
     (h₄ : x + y + z = a) (h₅ : x ^ 2 + y ^ 2 + z ^ 2 = b ^ 2) (h₆ : x * y = z ^ 2) :
