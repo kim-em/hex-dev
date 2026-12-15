@@ -70,8 +70,52 @@ private def parseTerm (j : Json) : Except String (List Nat × Nat) := do
   let powers ← values[0]!.getArr? >>= fun a => a.mapM Json.getNat?
   return (powers.toList, ← values[1]!.getNat?)
 
-private def polynomial (f : Certificate.Polynomial) : Json :=
-  .arr (f.toArray.map fun t => .arr #[toJson t.1, toJson t.2])
+/-- The decimal digits of `n`. -/
+private def pushNat (out : ByteArray) (n : Nat) : ByteArray := Id.run do
+  if n < 10 then return out.push (48 + n).toUInt8
+  let mut digits : Array UInt8 := #[]
+  let mut m := n
+  while m > 0 do
+    digits := digits.push (48 + m % 10).toUInt8
+    m := m / 10
+  let mut out := out
+  for i in [:digits.size] do out := out.push digits[digits.size - 1 - i]!
+  return out
+
+/-- The basis as the JSON array of `[[exponents],code]` term lists, written
+directly as bytes: the same value as the `Json` tree of its terms, which
+`Json.compress` spends a noticeable share of a checked run printing. -/
+private def basisBytes (polynomials : Array Certificate.Polynomial) : ByteArray := Id.run do
+  let mut out := ByteArray.emptyWithCapacity 4096
+  out := out.push '['.toUInt8
+  for h : i in [:polynomials.size] do
+    if i > 0 then out := out.push ','.toUInt8
+    out := out.push '['.toUInt8
+    let mut first := true
+    for (exponents, code) in polynomials[i] do
+      if !first then out := out.push ','.toUInt8
+      first := false
+      out := (out.push '['.toUInt8).push '['.toUInt8
+      let mut head := true
+      for e in exponents do
+        if !head then out := out.push ','.toUInt8
+        head := false
+        out := pushNat out e
+      out := (out.push ']'.toUInt8).push ','.toUInt8
+      out := (pushNat out code).push ']'.toUInt8
+    out := out.push ']'.toUInt8
+  return out.push ']'.toUInt8
+
+/-- Print the JSON object `fields` with the basis as its `basis` field, and a
+newline. -/
+private def printWithBasis (fields : List (String × Json))
+    (polynomials : Array Certificate.Polynomial) : IO Unit := do
+  let rest := (Json.mkObj fields).compress
+  let out ← IO.getStdout
+  out.write "{\"basis\":".toUTF8
+  out.write (basisBytes polynomials)
+  out.write ("," ++ (rest.drop 1).toString ++ "\n").toUTF8
+  out.flush
 
 private def terms (polynomials : Array Certificate.Polynomial) : Nat :=
   polynomials.foldl (fun n f => n + f.length) 0
@@ -103,9 +147,7 @@ def run (checked candidateOnly : Bool) (route : Option Extension.Route) (path : 
       fun | .ok b => terms b + 1 | .error _ => 0
     match candidate with
     | .ok basis =>
-      IO.println <| Json.compress <| Json.mkObj [
-        ("field", toJson name), ("candidateNanos", toJson candidateNanos),
-        ("basis", .arr (basis.map polynomial))]
+      printWithBasis [("field", toJson name), ("candidateNanos", toJson candidateNanos)] basis
       return 0
     | .error e => IO.eprintln s!"candidate failed: {repr e}"; return 6
   let (result, basisNanos) ← time (fun _ => A.basisWith n order limits generators)
@@ -113,10 +155,8 @@ def run (checked candidateOnly : Bool) (route : Option Extension.Route) (path : 
   match result with
   | .success basis work =>
     if checked then
-      IO.println <| Json.compress <| Json.mkObj [
-        ("field", toJson name), ("route", toJson (reprStr basis.route)),
-        ("basisNanos", toJson basisNanos), ("work", toJson work),
-        ("basis", .arr (basis.polynomials.map polynomial))]
+      printWithBasis [("field", toJson name), ("route", toJson (reprStr basis.route)),
+        ("basisNanos", toJson basisNanos), ("work", toJson work)] basis.polynomials
       return 0
     let (candidate, candidateNanos) ← time (fun _ => A.computeWith n order limits generators)
       fun | .ok b => terms b + 1 | .error _ => 0
@@ -129,7 +169,7 @@ def run (checked candidateOnly : Bool) (route : Option Extension.Route) (path : 
     let quotientTerms := certificate.pairs.foldl (fun k p => match p with
       | .reduce _ _ qs => k + qs.foldl (fun m e => m + e.2.length) 0 | _ => k) 0
     let same := match candidate with | .ok b => b == basis.polynomials | .error _ => false
-    IO.println <| Json.compress <| Json.mkObj [
+    printWithBasis [
       ("field", toJson name), ("route", toJson (reprStr basis.route)),
       ("candidateNanos", toJson candidateNanos),
       ("basisNanos", toJson basisNanos), ("checkNanos", toJson checkNanos),
@@ -138,8 +178,7 @@ def run (checked candidateOnly : Bool) (route : Option Extension.Route) (path : 
       ("forwardNodes", toJson certificate.forward.nodes.length),
       ("backwardNodes", toJson certificate.backward.nodes.length),
       ("pairEntries", toJson certificate.pairs.length), ("reduceEntries", toJson reduces),
-      ("quotientTerms", toJson quotientTerms),
-      ("basis", .arr (basis.polynomials.map polynomial))]
+      ("quotientTerms", toJson quotientTerms)] basis.polynomials
     return 0
   | .invalid i => IO.eprintln s!"invalid input polynomial {i}"; return 2
   | .rejected _ => IO.eprintln "certificate rejected"; return 3
