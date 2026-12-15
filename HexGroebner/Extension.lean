@@ -302,8 +302,10 @@ row, and a bounded scan for each chain entry. -/
 def chargePairs (n : Nat) (basis : Array Certificate.Polynomial)
     (pairs : List Certificate.Pair) : M Unit := do
   let s := basis.size
-  let size := fun (k : Nat) => ((basis[k]?).map List.length).getD 0
-  let widest := basis.foldl (fun k f => max k f.length) 0
+  -- Term counts are read once: a basis element is addressed by many entries.
+  let sizes := basis.map List.length
+  let size := fun (k : Nat) => sizes.getD k 0
+  let widest := sizes.foldl max 0
   spend limits ((s * s + 1) * (widest + 1) * (n + 1))
   for pair in pairs do
     match pair with
@@ -316,11 +318,14 @@ def chargePairs (n : Nat) (basis : Array Certificate.Polynomial)
       -- The checker sums the product rows with a left fold, so each row is
       -- merged with the sum of the rows before it.
       let mut products := 0
+      let mut entries := 0
       for (k, q) in quotients do
-        cost := cost + canonicalCost n q + productCost q.length (size k)
-        products := products + q.length * size k
+        let terms := q.length
+        cost := cost + (terms + 1) * (n + 1) + productCost terms (size k)
+        products := products + terms * size k
         cost := cost + 1 + 2 * products
-      spend limits (cost + products * (quotients.length.log2 + 1))
+        entries := entries + 1
+      spend limits (cost + products * (entries.log2 + 1))
 
 /-- Charge the parts of `Setting.checkBasis` that are not node replay: the
 canonical checks and root comparisons of both containments and the pairs. -/
