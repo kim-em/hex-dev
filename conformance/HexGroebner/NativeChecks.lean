@@ -15,6 +15,7 @@ import HexGroebner.MonomialConformance
 import HexGroebner.MonomialCompareConformance
 import HexGroebner.SortConformance
 import HexGroebner.TrieConformance
+import HexGroebner.RewriteConformance
 import HexGroebner.VectorsConformance
 import HexGroebner.LeadsConformance
 import HexGroebner.DecodeConformance
@@ -95,6 +96,8 @@ def run : IO Unit := do
     throw (IO.userError "compiled packed-chain search mismatch")
   if !(TrieConformance.runtimeChecks seed && TrieConformance.boundaryChecks && TrieConformance.largeChecks && TrieConformance.cacheChecks seed && TrieConformance.policyChecks) then
     throw (IO.userError "validated trie lookup mismatch")
+  if !(RewriteConformance.runtimeChecks seed && RewriteConformance.malformedChecks seed) then
+    throw (IO.userError "signature rewriter scan mismatch")
   if !(VectorsConformance.runtimeChecks seed && VectorsConformance.malformedChecks seed) then
     throw (IO.userError "signature exponent-vector mismatch")
   if !(LeadsConformance.runtimeChecks seed && LeadsConformance.malformedChecks seed) then

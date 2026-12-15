@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Signature.Pairs
+public import HexGroebner.NativeRewrite
 
 public section
 
@@ -100,18 +101,8 @@ def rewriter (context : Context) (limits : Limits) (state : State) (s : Sig) : C
   let table := (← get).table
   let some members := state.members[s.index]? | throw (.matrix .dimensions)
   spend limits (members.size * (context.variables + 1) + 1)
-  let mut result : Option Nat := none
-  for k in members do
-    let sc := state.labels.schreyerAt k
-    if !table.divides sc s.schreyer then continue
-    match result with
-    | none => result := some k
-    | some old =>
-      let ro := state.rank[old]!
-      let rk := state.rank[k]!
-      if rk > ro || (rk == ro && table.compare context.order sc (state.labels.schreyerAt old) == .gt) then
-        result := some k
-  let some k := result | throw (.matrix .dimensions)
+  let some k := Native.Rewrite.scan table context.order members state.labels.schreyer state.rank
+      s.schreyer | throw (.matrix .dimensions)
   return k
 
 /-- The interned product `q·sc`, or `none` when an exponent or the degree of the
