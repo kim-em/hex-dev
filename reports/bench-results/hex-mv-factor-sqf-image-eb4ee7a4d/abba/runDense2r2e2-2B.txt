@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runDense2r2e2    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=226e292, 2026-12-14T22:26:41Z, host=dev-desktop
+  repeat 0  1.116 ms  (×2^6, total 71.400 ms)
+  repeat 1  1.123 ms  (×2^6, total 71.888 ms)
+  repeat 2  1.091 ms  (×2^6, total 69.839 ms)
+  repeat 3  1.123 ms  (×2^6, total 71.883 ms)
+  repeat 4  1.135 ms  (×2^6, total 72.610 ms)
+  median: 1.123 ms    min: 1.091 ms    max: 1.135 ms
+  hash: all repeats agree
+  observed hash: 0xf048e88739ed994e
+  expected hash: matches
+  peak RSS: 75_344 kB..75_424 kB (across 5 ok repeat(s))
+exported to /tmp/a358/ab1/runDense2r2e2-2B.json

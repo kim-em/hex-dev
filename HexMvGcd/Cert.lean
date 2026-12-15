@@ -1238,6 +1238,66 @@ private theorem coprime_of_split {n : Nat} {R : Type u}
     exact unit_of_constIn_common i hd ⟨qf, hqf⟩ ⟨qh, hqh⟩
       hleft hright hrest
 
+/-- A common divisor of `f` and `h` is a unit when the image of `f` keeps its
+degree, is coprime to the image of `h`, and `f` has no common factor of its
+coefficients in `i`. Unlike `coprime_of_split`, nothing about the
+coefficients of `h` is needed. -/
+theorem coprime_of_primitive_image {n : Nat} {R : Type u}
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    {cmp' : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [GcdOps R] [LawfulGcdOps R]
+    [IsMonomialOrder cmp] [IsMonomialOrder cmp']
+    (P : ZMod64.Prime)
+    (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (a : Fin n → @ZMod64 P.m P.bounds) (i : Fin (n + 1))
+    {f h : MvPoly (n + 1) R cmp} {α β : @FpPoly P.m P.bounds}
+    (hprimitive : ∀ c : MvPoly n R cmp',
+      (∀ k, c ∣ (toUnivariate i cmp' f).coeff k) → ∃ w, c * w = 1)
+    (hfDegree : (imageAt P φ a i cmp' f).degree? =
+      (toUnivariate i cmp' f).degree?)
+    (hfImage : imageAt P φ a i cmp' f ≠ 0)
+    (hbez : α * imageAt P φ a i cmp' f +
+      β * imageAt P φ a i cmp' h = 1) :
+    CoprimeCofactors f h := by
+  letI : ZMod64.Bounds P.m := P.bounds
+  letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+  intro d hdf hdh
+  rcases hdf with ⟨qf, hqf⟩
+  rcases hdh with ⟨qh, hqh⟩
+  let dImage := imageAt P φ a i cmp' d
+  let qfImage := imageAt P φ a i cmp' qf
+  let qhImage := imageAt P φ a i cmp' qh
+  have hfImageEq : imageAt P φ a i cmp' f = qfImage * dImage := by
+    dsimp only [qfImage, dImage]
+    rw [hqf, imageAt_mul]
+  have hhImageEq : imageAt P φ a i cmp' h = qhImage * dImage := by
+    dsimp only [qhImage, dImage]
+    rw [hqh, imageAt_mul]
+  have rotate (x y z : @FpPoly P.m P.bounds) : x * (y * z) = y * (z * x) := by
+    calc
+      x * (y * z) = (x * y) * z := (DensePoly.mul_assoc_poly x y z).symm
+      _ = (y * x) * z := congrArg (fun t => t * z) (DensePoly.mul_comm_poly x y)
+      _ = y * (x * z) := DensePoly.mul_assoc_poly y x z
+      _ = y * (z * x) := congrArg (fun t => y * t) (DensePoly.mul_comm_poly x z)
+  have hdUnit : ∃ w, dImage * w = 1 := by
+    refine ⟨α * qfImage + β * qhImage, ?_⟩
+    calc
+      dImage * (α * qfImage + β * qhImage) =
+          dImage * (α * qfImage) + dImage * (β * qhImage) :=
+        DensePoly.mul_add_right_poly _ _ _
+      _ = α * (qfImage * dImage) + β * (qhImage * dImage) := by
+        rw [rotate dImage α qfImage, rotate dImage β qhImage]
+      _ = α * imageAt P φ a i cmp' f + β * imageAt P φ a i cmp' h := by
+        rw [hfImageEq, hhImageEq]
+      _ = 1 := hbez
+  rcases constIn_of_image_unit P φ a i hqf hfDegree hfImage hdUnit with ⟨c, hd⟩
+  rcases hprimitive c (coeff_dvd_of_constIn_dvd i hd ⟨qf, hqf⟩) with ⟨w, hw⟩
+  refine ⟨constIn i cmp' w, ?_⟩
+  rw [hd, ← constIn_mul, hw, constIn_one]
+
 private theorem coprime_of_splitBezout {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}

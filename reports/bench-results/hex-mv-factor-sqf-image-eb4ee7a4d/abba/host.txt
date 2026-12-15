@@ -1,0 +1,4 @@
+host dev-desktop, cpu 96
+ 22:24:29 up 1 day, 18:51, 16 users,  load average: 148.83, 165.06, 163.81
+Model name:                              AMD EPYC 9R14
+ 22:35:39 up 1 day, 19:02, 16 users,  load average: 135.97, 139.82, 150.70
