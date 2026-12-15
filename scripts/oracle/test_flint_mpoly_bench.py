@@ -166,6 +166,32 @@ class FlintMpolyBenchTests(unittest.TestCase):
             {"content": -2, "factors": [[[[[0, 0], 1], [[1, 0], 1]], 2]]},
         )
 
+    def test_factor_prepare_then_cached_counts_factors(self) -> None:
+        request = {
+            "family": "fmpz_mpoly",
+            "op": "factor_prepare",
+            "key": "rung",
+            "nvars": 2,
+            "a": [[[2, 0], -2]],
+        }
+        with (
+            mock.patch.object(driver, "_require_flint"),
+            mock.patch.object(driver, "flint", _FakeFlint),
+        ):
+            answer = driver._dispatch(request)
+            count = driver._dispatch(
+                {"family": "fmpz_mpoly", "op": "factor_cached", "key": "rung"}
+            )
+            with self.assertRaises(ValueError):
+                driver._dispatch(
+                    {"family": "fmpz_mpoly", "op": "factor_cached", "key": "other"}
+                )
+        self.assertEqual(
+            answer,
+            {"content": -2, "factors": [[[[[0, 0], 1], [[1, 0], 1]], 2]]},
+        )
+        self.assertEqual(count, 1)
+
     def test_rational_gcd_round_trips_reduced_coefficients(self) -> None:
         request = {
             "family": "fmpq_mpoly",

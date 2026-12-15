@@ -52,42 +52,65 @@ Each extra variable costs about 3.2–4.1×, which is consistent with the
 
 **Performance target.** The SPEC requires every dense-EEZ and
 repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
-cap to finish in at most 25 times FLINT's time. At `180977736` (main, after
-#11181, #11208 and #11236) every such rung meets it. The largest ratio is 19.5×,
-on 2, 3, 4. The run was one binary on the shared host (`dev-desktop`), an
-AMD EPYC 9R14, pinned by `taskset` to CPU 16, chosen by
-`scripts/bench/idle_core.py`. The load average was 111–145 during the run. Each
-rung is one `compare` of the Hex and FLINT arms, with five repeats per arm and
-a 60 s cap per call. Every arm matched its expected hash, and the two arms
-agreed on every rung. Records are in
-`reports/bench-results/hex-mv-factor-target-180977736/`, and `run.sh` there is
-the exact schedule. The previous ratio comes from the tables below, measured
-at `2be53b8ff` for dense EEZ and at `21ab1c486` for repeated factors.
+cap to finish in at most 25 times FLINT's time. **The target is not met.**
+Four dense-EEZ rungs are above 25×: 2, 3, 4 (28×), 3, 2, 4 (37×),
+4, 2, 2 (42×) and 4, 2, 3 (56×). Every repeated-factor rung is within it.
 
-| rung | Hex | FLINT | ratio | previous ratio |
-|---|---:|---:|---:|---:|
-| dense 2, 2, 2 | 2.42 ms | 0.262 ms | 9.3× | 10× |
-| dense 2, 2, 4 | 8.43 ms | 0.464 ms | 18× | 20× |
-| dense 2, 2, 6 | 15.0 ms | 0.878 ms | 17× | 22× |
-| dense 2, 3, 4 | 16.6 ms | 0.851 ms | 19.5× | 25× |
-| dense 3, 2, 2 | 7.11 ms | 0.646 ms | 11× | 13× |
-| dense 3, 2, 3 | 18.7 ms | 1.67 ms | 11× | 18× |
-| dense 3, 2, 4 | 40.4 ms | 2.56 ms | 16× | 29× |
-| dense 4, 2, 2 | 32.6 ms | 1.99 ms | 16× | 27× |
-| dense 4, 2, 3 | 143 ms | 8.61 ms | 17× | 46× |
-| `2e2m21` | 2.29 ms | 0.210 ms | 11× | 12× |
-| `2e4m21` | 7.40 ms | 0.583 ms | 13× | 17× |
-| `3e2m21` | 8.93 ms | 1.63 ms | 5.5× | 7.7× |
-| `3e2m3` | 6.17 ms | 0.906 ms | 6.8× | 9.7× |
-| `3e1m123` | 4.78 ms | 0.855 ms | 5.6× | 7.6× |
-| `3e3m21` | 25.8 ms | 2.87 ms | 9.0× | 21× |
-| `4e1m21` | 3.66 ms | 0.797 ms | 4.6× | 5.7× |
-| `4e1m123` | 31.5 ms | 3.67 ms | 8.6× | 16× |
-| `4e2m21` | 58.4 ms | 7.28 ms | 8.0× | 19× |
+An earlier version of this section, from #11283 at `180977736`, reported the
+target as met, with a largest ratio of 19.5×. That comparison was wrong. The
+FLINT arm timed more than `fmpz_mpoly_factor`: every call also encoded the
+input as JSON, built the python-flint polynomial, and encoded and decoded
+every factor. Those conversions grow with the input and the answer, so the
+18.7 µs overhead measured on an empty request did not cover them. On the
+dense rungs they made FLINT look 2–4 times slower than its factor call.
 
-On dense EEZ the ratio still rises with arity, but more slowly than before.
-At per-factor degree 2 it is 9.3×, 11× and 16× at two, three and four
-variables, against 10×, 13× and 27× at `2be53b8ff`.
+The FLINT arm now prepares the polynomial in the driver during each
+benchmark child's warmup call (op `factor_prepare`, which also returns the
+answer that `compare` checks). Each timed call is then one constant-size
+request that factors the stored polynomial again and replies with the
+number of factors (op `factor_cached`). What remains outside
+`fmpz_mpoly_factor` is the request framing, 21.1 µs per call here
+(`Hex.MvFactorBench.Flint.runFlintOverhead`). The ratio column divides the
+Hex median by the FLINT median less that overhead. The raw column divides by
+the FLINT median as measured.
+
+Measured at `6a9d8c92f`, whose Hex arm is main's (`67d82b540`), on the shared
+host (`dev-desktop`), an AMD EPYC 9R14, pinned by `taskset` to CPU 36, chosen
+by `scripts/bench/idle_core.py`. The load average was 120–145 during the run.
+Each rung is one `compare` of the Hex and FLINT arms, with five repeats per
+arm and a 60 s cap per call. Every arm matched its expected hash, and the two
+arms agreed on every rung. Records are in
+`reports/bench-results/hex-mv-factor-flint-6a9d8c92f/`, and `run.sh` there is
+the exact schedule.
+
+| rung | Hex | FLINT | ratio | raw ratio | ratio reported at `180977736` |
+|---|---:|---:|---:|---:|---:|
+| dense 2, 2, 2 | 1.33 ms | 134 µs | 11.7× | 9.9× | 9.3× |
+| dense 2, 2, 4 | 4.36 ms | 219 µs | 22× | 20× | 18× |
+| dense 2, 2, 6 | 7.45 ms | 361 µs | 22× | 21× | 17× |
+| dense 2, 3, 4 | 11.1 ms | 415 µs | **28×** | 27× | 19.5× |
+| dense 3, 2, 2 | 4.49 ms | 365 µs | 13× | 12× | 11× |
+| dense 3, 2, 3 | 13.1 ms | 785 µs | 17× | 17× | 11× |
+| dense 3, 2, 4 | 32.8 ms | 901 µs | **37×** | 36× | 16× |
+| dense 4, 2, 2 | 26.9 ms | 658 µs | **42×** | 41× | 16× |
+| dense 4, 2, 3 | 125 ms | 2.27 ms | **56×** | 55× | 17× |
+| `2e2m21` | 1.24 ms | 84.5 µs | 20× | 15× | 11× |
+| `2e4m21` | 4.25 ms | 204 µs | 23× | 21× | 13× |
+| `3e2m21` | 6.24 ms | 962 µs | 6.6× | 6.5× | 5.5× |
+| `3e2m3` | 4.50 ms | 370 µs | 13× | 12× | 6.8× |
+| `3e1m123` | 3.92 ms | 446 µs | 9.2× | 8.8× | 5.6× |
+| `3e3m21` | 21.1 ms | 948 µs | 23× | 22× | 9.0× |
+| `4e1m21` | 3.06 ms | 448 µs | 7.2× | 6.8× | 4.6× |
+| `4e1m123` | 19.9 ms | 1.57 ms | 13× | 13× | 8.6× |
+| `4e2m21` | 41.0 ms | 2.78 ms | 15× | 15× | 8.0× |
+
+The ratio still grows with arity and degree on dense EEZ. At per-factor
+degree 2 it is 12×, 13× and 42× at two, three and four variables.
+
+The FLINT columns in the older tables below, and their Hex/FLINT ratios,
+come from the arm that timed the conversions. They are kept as measured.
+Read them as comparisons of Hex against FLINT plus python-flint conversion,
+not against `fmpz_mpoly_factor`.
 
 **Dense EEZ against FLINT** (`fmpz_mpoly_factor` through the persistent
 python-flint driver; the protocol overhead is 18.7 µs per call). Rungs are
