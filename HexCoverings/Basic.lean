@@ -8,6 +8,7 @@ module
 
 public import HexRealFormula.Syntax
 public import HexMvFactor.Factor
+public import Std.Data.HashSet.Lemmas
 
 @[expose] public section
 
@@ -119,6 +120,60 @@ theorem idRun_flatMapM {α β : Type} (f : α → Id (List β)) (l : List α) :
 /-- Insert `p` unless it is already present. -/
 def insertNew [BEq α] (xs : List α) (p : α) : List α :=
   if xs.contains p then xs else xs ++ [p]
+
+/-- Hash of an exponent vector, through its array. -/
+instance : Hashable (Mono n) := ⟨fun m => hash m.toArray⟩
+
+/-- `List.eraseDups` by a key computed once per element, keeping the first
+occurrence, with a hash set of the keys seen; runs `tick` before each element. -/
+def eraseDupsOnM {m : Type → Type} [Monad m] {α κ : Type} [BEq κ] [Hashable κ]
+    (tick : m Unit) (key : α → κ) (l : List α) : m (List α) :=
+  go ∅ l []
+where
+  go (seen : Std.HashSet κ) : List α → List α → m (List α)
+    | [], acc => pure acc.reverse
+    | a :: l, acc => do
+      tick
+      let k := key a
+      if seen.contains k then go seen l acc else go (seen.insert k) l (a :: acc)
+
+/-- `eraseDupsOnM` without ticks. -/
+def eraseDupsOn {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : List α) : List α :=
+  Id.run (eraseDupsOnM (pure ()) key l)
+
+theorem eraseDupsOnM_id {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : List α) :
+    Id.run (eraseDupsOnM (pure ()) key l) = eraseDupsOn key l := rfl
+
+/-- With a key that decides `==`, `eraseDupsOn` is `List.eraseDups`. -/
+theorem eraseDupsOn_eq {α κ : Type} [BEq α] [BEq κ] [Hashable κ] [EquivBEq κ]
+    [LawfulHashable κ] (key : α → κ) (h : ∀ a b : α, (a == b) = (key a == key b))
+    (l : List α) : eraseDupsOn key l = l.eraseDups := by
+  suffices ∀ (seen : Std.HashSet κ) (acc : List α),
+      (∀ a, seen.contains (key a) = acc.any (a == ·)) →
+      Id.run (eraseDupsOnM.go (pure ()) key seen l acc) = List.eraseDupsBy.loop (· == ·) l acc from
+    this ∅ [] (by simp)
+  induction l with
+  | nil => intro _ _ _; rfl
+  | cons a l ih =>
+    intro seen acc hs
+    simp only [eraseDupsOnM.go, List.eraseDupsBy.loop, pure_bind, hs a]
+    cases hc : acc.any (a == ·)
+    · refine ih _ _ fun b => ?_
+      rw [Std.HashSet.contains_insert, hs b, List.any_cons, h b a, BEq.comm]
+    · exact ih _ _ hs
+
+/-- Inserting each element unless present is `List.eraseDups`. -/
+theorem foldl_insertNew [BEq α] [LawfulBEq α] (l : List α) :
+    l.foldl insertNew [] = l.eraseDups := by
+  suffices ∀ acc : List α, l.foldl insertNew acc = List.eraseDupsBy.loop (· == ·) l acc.reverse by
+    simpa [List.eraseDups, List.eraseDupsBy] using this []
+  induction l with
+  | nil => intro acc; simp [List.eraseDupsBy.loop]
+  | cons a l ih =>
+    intro acc
+    simp only [List.foldl_cons, insertNew, List.eraseDupsBy.loop, List.any_reverse]
+    rw [List.contains_eq_any_beq]
+    cases acc.any (a == ·) <;> simp [ih]
 
 /-- Union preserving the first occurrence order. -/
 def union [BEq α] (xs ys : List α) : List α := ys.foldl insertNew xs
