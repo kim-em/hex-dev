@@ -516,6 +516,33 @@ private def bothSigns : Formula := .and split (.atom [([1], 1)] .eq)
 -- Malformed input is rejected before any rule applies.
 #guard !Kernel.checkRefute 0 (.and .ff (.atom [([1, 1], 1)] .gt)) (.leaf (.absurd 0))
 #guard Kernel.checkRefute 0 (.and .ff (.atom [([1], 1)] .gt)) (.leaf (.absurd 0))
+-- The Positivstellensatz leaf: `∄ x y, x > 0 ∧ y > 0 ∧ x*y < 0`, by the product of the first
+-- two conjuncts plus the third.
+private def posProduct : Formula :=
+  .and (.atom [([1, 0], 1)] .gt) (.and (.atom [([0, 1], 1)] .gt) (.atom [([1, 1], 1)] .lt))
+#guard Kernel.checkRefute 1 posProduct (.leaf (.psatz [⟨[0, 1], [], 1⟩, ⟨[2], [], 1⟩] []))
+-- Rejected: a product with only one factor, and a zero weight on the only strict products.
+#guard !Kernel.checkRefute 1 posProduct (.leaf (.psatz [⟨[0], [], 1⟩, ⟨[2], [], 1⟩] []))
+#guard !Kernel.checkRefute 1 posProduct (.leaf (.psatz [⟨[0, 1], [], 0⟩, ⟨[2], [], 0⟩] []))
+-- A `≠` factor counts as its strictly positive square: `x ≠ 0 ∧ x² ≤ 0`.
+private def neSquare : Formula := .and (.atom [([1], 1)] .ne) (.atom [([2], 1)] .le)
+#guard Kernel.checkRefute 0 neSquare (.leaf (.psatz [⟨[0], [], 1⟩, ⟨[1], [], 1⟩] []))
+-- A square is nonnegative but not strict: `2xy - x² - y² > 0` plus `(x - y)²` is `0`.
+private def amGmNeg : Formula := .atom [([2, 0], -1), ([1, 1], 2), ([0, 2], -1)] .gt
+#guard Kernel.checkRefute 1 amGmNeg
+  (.leaf (.psatz [⟨[0], [], 1⟩, ⟨[], [[([1, 0], 1), ([0, 1], -1)]], 1⟩] []))
+-- `≠` splits into its two strict cases: `x ≠ 0 ∧ x = 0`.
+#guard Kernel.checkRefute 0 (.and (.atom [([1], 1)] .ne) (.atom [([1], 1)] .eq))
+  (.branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1)))
+-- The producer finds these certificates, and none for a satisfiable conjunction.
+#guard (Psatz.produce 2 (expand [nnf true posProduct])).map (Kernel.checkRefute 1 posProduct)
+  == some true
+#guard (Psatz.produce 2 (expand [nnf true amGmNeg])).map (Kernel.checkRefute 1 amGmNeg)
+  == some true
+#guard (Psatz.produce 2 (expand [nnf true (.atom [([1, 1], 1)] .lt)])).isNone
+-- Equality multiples are counted, not enumerated: `(n + d choose d)`, capped.
+#guard Psatz.monomialCount 3 4 1000 == (Psatz.monomials 3 4).length
+#guard Psatz.monomialCount 200 4 3000 == 3001
 -- The producer's work is shared between split cases.
 private def splits (k : Nat) : Formula :=
   (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or .ff .ff)

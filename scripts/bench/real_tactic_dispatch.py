@@ -11,7 +11,7 @@ or an early Lean failure, is recorded as `missing`. The dispatch order
 of `HexRealTactic` is chosen from these times (HexRealTactic/SPEC/hex-real-tactic.md
 § Dispatch order).
 
-The four methods of a goal run in one order in arm A and in the reverse order
+The methods of a goal run in one order in arm A and in the reverse order
 in arm B. Runs alternate AB and BA (`--pairs` of each), each arm one
 `lake lean` process pinned to one automatically selected CPU
 (`scripts/bench/idle_core.py`). Every completed run is kept. Host activity is
@@ -39,8 +39,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "bench"))
 import idle_core  # noqa: E402
 
-METHODS = ["rcf", "virtualSubst", "nra", "cad"]
-TRACE_NAME = {"rcf": "rcf", "virtualSubst": "virtual_subst", "nra": "nra", "cad": "cad"}
+METHODS = ["rcf", "psatz", "virtualSubst", "nra", "cad"]
+TRACE_NAME = {"psatz": "psatz", "rcf": "rcf", "virtualSubst": "virtual_subst", "nra": "nra",
+              "cad": "cad"}
 
 # (id, class, statement): `example <statement> := by ...`.
 GOALS = [

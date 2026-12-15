@@ -113,6 +113,115 @@ theorem equalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs,
       rw [ev_add, ev_mul, he, equalitySum_spec hcs hr]; ring
     · cases h
 
+theorem factor_spec {c : Formula} {p : ListPoly} {strict : Bool}
+    (h : factor c = some (p, strict)) {l : List ℝ} (hc : holds l c) :
+    0 ≤ ev l p ∧ (strict = true → 0 < ev l p) := by
+  unfold factor at h
+  split at h
+  · rename_i q
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp only [holds, Cmp.toProp] at hc
+    rw [ev_mul]
+    exact ⟨mul_self_nonneg _, fun _ => mul_self_pos.mpr hc⟩
+  · exact inequality_spec h hc
+
+theorem ev_prodList (l : List ℝ) : ∀ ps : List ListPoly, ev l (prodList ps) = (ps.map (ev l)).prod
+  | [] => by cases l <;> simp [prodList, MvPoly.Kernel.evalMono]
+  | [p] => by simp [prodList]
+  | p :: q :: ps => by
+    rw [show prodList (p :: q :: ps) = ListPoly.mul p (prodList (q :: ps)) from rfl, ev_mul,
+      ev_prodList l (q :: ps)]
+    simp
+
+theorem factorList_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
+    ∀ {is : List Nat} {ps : List ListPoly} {st : Bool}, factorList cs is = some (ps, st) →
+      (∀ p ∈ ps, 0 ≤ ev l p) ∧ (st = true → ∀ p ∈ ps, 0 < ev l p)
+  | [], ps, st, h => by
+    simp only [factorList, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h; simp
+  | i :: rest, ps, st, h => by
+    simp only [factorList] at h
+    split at h
+    · rename_i p s ps' st' hp hr
+      simp only [Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨c, hc, hcp⟩ := Option.bind_eq_some_iff.mp hp
+      obtain ⟨h0, h1⟩ := factor_spec hcp (hcs c (List.mem_of_getElem? hc))
+      obtain ⟨r0, r1⟩ := factorList_spec hcs hr
+      refine ⟨fun q hq => ?_, fun hst q hq => ?_⟩
+      · rcases List.mem_cons.mp hq with rfl | hq
+        · exact h0
+        · exact r0 q hq
+      · simp only [Bool.and_eq_true] at hst
+        rcases List.mem_cons.mp hq with rfl | hq
+        · exact h1 hst.1
+        · exact r1 hst.2 q hq
+    · cases h
+
+theorem Product.value_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c)
+    {t : Product} {p : ListPoly} {st : Bool} (h : t.value cs = some (p, st)) :
+    0 ≤ ev l p ∧ (st = true → 0 < ev l p) := by
+  simp only [Product.value] at h
+  split at h
+  · rename_i ps st' hf
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨f0, f1⟩ := factorList_spec hcs hf
+    rw [ev_smul, ev_prodList, List.map_append, List.prod_append]
+    have hsq : 0 ≤ ((t.squares.map fun s => ListPoly.mul s s).map (ev l)).prod := by
+      apply List.prod_nonneg
+      intro x hx
+      simp only [List.map_map, List.mem_map, Function.comp_apply] at hx
+      obtain ⟨s, _, rfl⟩ := hx
+      rw [ev_mul]; exact mul_self_nonneg _
+    have hf0 : 0 ≤ (ps.map (ev l)).prod := List.prod_nonneg fun x hx => by
+      obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hx; exact f0 q hq
+    have hw : (0 : ℝ) ≤ ((t.weight : Int) : ℝ) := by exact_mod_cast Nat.zero_le _
+    refine ⟨by positivity, fun hst => ?_⟩
+    simp only [Bool.and_eq_true, List.isEmpty_iff, decide_eq_true_eq] at hst
+    obtain ⟨⟨hs, he⟩, hpos⟩ := hst
+    have hw' : (0 : ℝ) < ((t.weight : Int) : ℝ) := by exact_mod_cast hpos
+    have hp : 0 < (ps.map (ev l)).prod := List.prod_pos fun x hx => by
+      obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hx; exact f1 hs q hq
+    simp only [he, List.map_nil, List.prod_nil, mul_one]
+    positivity
+  · cases h
+
+theorem productValues_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
+    ∀ {terms : List Product} {vs : List (ListPoly × Bool)}, productValues cs terms = some vs →
+      ∀ v ∈ vs, 0 ≤ ev l v.1 ∧ (v.2 = true → 0 < ev l v.1)
+  | [], vs, h => by simp only [productValues, Option.some.injEq] at h; subst h; simp
+  | t :: ts, vs, h => by
+    simp only [productValues] at h
+    split at h
+    · rename_i v vs' hv hr
+      simp only [Option.some.injEq] at h
+      subst h
+      intro w hw
+      rcases List.mem_cons.mp hw with rfl | hw
+      · exact Product.value_spec hcs hv
+      · exact productValues_spec hcs hr w hw
+    · cases h
+
+theorem productSum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c)
+    {terms : List Product} {s : ListPoly} {st : Bool} (h : productSum cs terms = some (s, st)) :
+    0 ≤ ev l s ∧ (st = true → 0 < ev l s) := by
+  simp only [productSum] at h
+  split at h
+  · rename_i vs hvs
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    have hv := productValues_spec hcs hvs
+    rw [ev_mergeRows, List.map_map]
+    have h0 : ∀ x ∈ vs.map (ev l ∘ Prod.fst), 0 ≤ x := fun x hx => by
+      obtain ⟨v, hv', rfl⟩ := List.mem_map.mp hx; exact (hv v hv').1
+    refine ⟨List.sum_nonneg h0, fun hst => ?_⟩
+    obtain ⟨v, hv', hv2⟩ := List.any_eq_true.mp hst
+    exact lt_of_lt_of_le ((hv v hv').2 hv2)
+      (List.single_le_sum h0 _ (List.mem_map.mpr ⟨v, hv', rfl⟩))
+  · cases h
+
 theorem Leaf.check_sound {cs : List Formula} {r : Leaf} (h : r.check cs = true) (l : List ℝ) :
     ¬ ∀ c ∈ cs, holds l c := by
   intro hcs
@@ -171,6 +280,25 @@ theorem Leaf.check_sound {cs : List Formula} {r : Leaf} (h : r.check cs = true) 
           linarith
       · cases h
     · cases h
+  | psatz terms eqs =>
+    simp only [Leaf.check] at h
+    split at h
+    · rename_i s strict e hi he
+      split at h
+      · rename_i v hv
+        have hval := ev_constVal hv l
+        rw [ev_normalize, ev_add] at hval
+        obtain ⟨i0, i1⟩ := productSum_spec hcs hi
+        have e0 := equalitySum_spec hcs he
+        simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+        rcases h with h | ⟨hs, h⟩
+        · have : (v : ℝ) < 0 := by exact_mod_cast h
+          linarith
+        · have : (v : ℝ) ≤ 0 := by exact_mod_cast h
+          have := i1 hs
+          linarith
+      · cases h
+    · cases h
 
 theorem exists_append (ρ' : Fin (n + 1) → ℝ) : ∃ ρ x, ρ' = append ρ x := by
   refine ⟨fun i => ρ' i.castSucc, ρ' (Fin.last n), funext fun i => ?_⟩
@@ -201,6 +329,16 @@ theorem refute_sound {budget : Budget} :
       rcases hor with hp | hq
       · exact refute_sound h.1 ρ ((holds_expand _ _).mpr (hset p hp))
       · exact refute_sound h.2 ρ ((holds_expand _ _).mpr (hset q hq))
+    · rename_i p hi
+      simp only [Bool.and_eq_true] at h
+      intro hcs
+      have hne := hcs _ (List.mem_of_getElem? hi)
+      have hset : ∀ a, holds (List.ofFn ρ) a → ∀ c ∈ cs.set i a, holds (List.ofFn ρ) c :=
+        fun a ha c hc => (List.mem_or_eq_of_mem_set hc).elim (hcs c) (· ▸ ha)
+      simp only [holds, Cmp.toProp] at hne
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · exact refute_sound h.1 ρ (hset _ (by simpa [holds, Cmp.toProp] using hlt))
+      · exact refute_sound h.2 ρ (hset _ (by simpa [holds, Cmp.toProp] using hgt))
     · cases h
   | 0, cs, .elim rest, h, ρ => by simp [refute] at h
   | n + 1, cs, .elim rest, h, ρ' => by

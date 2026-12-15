@@ -29,6 +29,7 @@ example : ∀ x : ℝ, Real.pi * x ^ 2 - 2 * x + 1 > 0 := by rcf
 -- Here `π ^ 2 / 4 > 2`, so the goal is false at `x = π / 2`.
 /-- error: rcf: no method proved the goal.
 rcf: failed: rcf: real-coefficient statement is false
+psatz: not applicable: the goal is not polynomial: it contains Real.pi
 virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
 nra: not applicable: the goal is not polynomial: it contains Real.pi
 cad: not applicable: the goal is not polynomial: it contains Real.pi
@@ -46,6 +47,7 @@ example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf
 
 /-- error: rcf: no method proved the goal.
 rcf: failed: rcf: supplied bounds did not establish the goal
+psatz: not applicable: the goal is not polynomial: it contains Real.pi
 virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
 nra: not applicable: the goal is not polynomial: it contains Real.pi
 cad: not applicable: the goal is not polynomial: it contains Real.pi -/

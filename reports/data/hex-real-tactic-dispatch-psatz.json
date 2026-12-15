@@ -1,0 +1,1784 @@
+{
+ "goals": [
+  [
+   "u1",
+   "univariate",
+   ": \u2200 x : \u211d, x ^ 2 + 1 > 0"
+  ],
+  [
+   "u2",
+   "univariate",
+   ": \u2203 x : \u211d, x ^ 3 = 2"
+  ],
+  [
+   "u3",
+   "univariate",
+   ": \u2200 x : \u211d, x ^ 6 - 3 * x ^ 2 + 3 > 0"
+  ],
+  [
+   "u4",
+   "univariate",
+   ": \u2203 x : \u211d, x ^ 5 - x - 1 = 0"
+  ],
+  [
+   "u5",
+   "univariate false",
+   ": \u2200 x : \u211d, x ^ 2 > 0"
+  ],
+  [
+   "q1",
+   "quadratic",
+   ": \u2200 x y : \u211d, x ^ 2 + y ^ 2 \u2265 2 * x * y"
+  ],
+  [
+   "q2",
+   "quadratic",
+   ": \u2200 a b : \u211d, a < b \u2192 \u2203 x : \u211d, a < x \u2227 x < b"
+  ],
+  [
+   "q3",
+   "quadratic",
+   ": \u2200 b : \u211d, \u2203 x : \u211d, x ^ 2 + b * x - 1 = 0"
+  ],
+  [
+   "q4",
+   "quadratic",
+   "(x : \u211d) (hx : x > 0) : x * x * x > 0"
+  ],
+  [
+   "n1",
+   "block",
+   ": \u2203 x y : \u211d, x * x + y * y = 1 \u2227 (x - 1) * (x - 1) + y * y = 1 \u2227 y > 0"
+  ],
+  [
+   "n2",
+   "block",
+   ": \u2200 x y : \u211d, x * x + y * y = 1 \u2192 x < 2"
+  ],
+  [
+   "n3",
+   "block",
+   ": \u2200 x y z : \u211d, x ^ 2 + y ^ 2 + z ^ 2 \u2265 x * y + y * z + z * x"
+  ],
+  [
+   "n4",
+   "block",
+   ": \u2200 x y : \u211d, x ^ 4 + y ^ 4 + 1 > x * y"
+  ],
+  [
+   "n5",
+   "block",
+   ": \u2203 x y : \u211d, x ^ 3 - y ^ 2 = 1 \u2227 x + y > 3"
+  ],
+  [
+   "n6",
+   "block",
+   ": \u2200 x y : \u211d, x ^ 3 * y ^ 3 + 1 > 0 \u2228 x * y < 0"
+  ],
+  [
+   "c1",
+   "alternating",
+   ": \u2200 x : \u211d, \u2203 y : \u211d, y * y = x \u2228 x < 0"
+  ],
+  [
+   "c2",
+   "alternating",
+   ": \u2203 x : \u211d, \u2200 y : \u211d, x \u2264 y ^ 2"
+  ],
+  [
+   "c3",
+   "alternating",
+   "(a : \u211d) : (\u2203 x : \u211d, \u2200 y : \u211d, y ^ 2 - x * y + a \u2265 0) \u2194 a \u2265 0"
+  ],
+  [
+   "c4",
+   "alternating",
+   ": \u2200 x : \u211d, \u2203 y : \u211d, y ^ 3 + x * y + 1 = 0"
+  ],
+  [
+   "c5",
+   "alternating",
+   ": \u2200 x : \u211d, \u2203 y : \u211d, y ^ 5 + x * y + 1 = 0"
+  ]
+ ],
+ "tree": "rcf-timeouts at 9fb43e9ec on main ab56f5971, psatz second",
+ "note": "Four runs, ABBA: arm A runs each goal's methods in dispatch order rcf, psatz, virtualSubst, nra, cad, arm B in reverse. Load average is context.",
+ "runs": [
+  {
+   "arm": "A",
+   "cpu": 18,
+   "loadavg": [
+    107.67,
+    115.57,
+    115.07
+   ],
+   "wall_s": 85.34005383899785,
+   "rows": {
+    "u1": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 15.087964
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 112.92112
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 98.416049
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 182.560269
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 269.792901
+     }
+    },
+    "u2": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 6.530824
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 129.293771
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 180.939773
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 705.786259
+     }
+    },
+    "u3": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 5.268769
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 78.78914
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 163.252491
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 373.980691
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 93.213352
+     }
+    },
+    "u4": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 6.181651
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 168.760181
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 356.462817
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 77.957176
+     }
+    },
+    "u5": {
+     "rcf": {
+      "outcome": "failed",
+      "ms": 4.220085
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 64.867591
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 63.502187
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 81.40688
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 66.810208
+     }
+    },
+    "q1": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 142.256977
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 152.490254
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1270.522892
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 1204.155473
+     }
+    },
+    "q2": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 286.695039
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 3757.778146
+     }
+    },
+    "q3": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 184.192814
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 1742.233949
+     }
+    },
+    "q4": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 165.538228
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 187.625267
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 427.006626
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 413.86276
+     }
+    },
+    "n1": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 220.824584
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 303.732928
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 1809.612689
+     }
+    },
+    "n2": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 97.448236
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 223.519985
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1106.329559
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 2112.09314
+     }
+    },
+    "n3": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 236.411467
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 326.647322
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 9587.531952
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 7701.108621
+     }
+    },
+    "n4": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 105.366112
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 136.042831
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 170.598404
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 165.542095
+     }
+    },
+    "n5": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 562.155199
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 347.890751
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 5239.769875
+     }
+    },
+    "n6": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 110.629771
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 141.695351
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 2195.48071
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 3686.603457
+     }
+    },
+    "c1": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 219.889825
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 889.484991
+     }
+    },
+    "c2": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 181.70124
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 592.601616
+     }
+    },
+    "c3": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 691.975496
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 4151.361005
+     }
+    },
+    "c4": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 133.42352
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 5028.124361
+     }
+    },
+    "c5": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 136.712431
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 104.693369
+     }
+    }
+   }
+  },
+  {
+   "arm": "B",
+   "cpu": 26,
+   "loadavg": [
+    198.65,
+    140.56,
+    123.77
+   ],
+   "wall_s": 90.43676361299003,
+   "rows": {
+    "u1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 352.8645
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 206.632772
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 119.873908
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 83.158491
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 12.593037
+     }
+    },
+    "u2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 831.320059
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 169.880146
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 145.079881
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 6.544124
+     }
+    },
+    "u3": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 96.15538
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 391.187114
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 165.326418
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 89.537145
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 5.1252
+     }
+    },
+    "u4": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 89.179224
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 402.928417
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 220.701746
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 6.999957
+     }
+    },
+    "u5": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 78.760974
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 96.397159
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 77.267169
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 77.58862
+     },
+     "rcf": {
+      "outcome": "failed",
+      "ms": 4.547617
+     }
+    },
+    "q1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 1344.232476
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1436.560791
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 158.564812
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 133.237107
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "q2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 3900.436123
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 321.402091
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "q3": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 1856.957451
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 189.071289
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "q4": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 468.425455
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 395.019225
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 207.364133
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 153.861043
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 2054.69081
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 334.1882
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 233.009304
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 2266.406599
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1193.852598
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 229.22633
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 100.614366
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n3": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 7744.103283
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 10013.290899
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 428.99206
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 255.263841
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n4": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 157.692003
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 140.46391
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 139.487207
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 108.599687
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n5": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 5120.808602
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 353.59397
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 540.597709
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n6": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 3577.613114
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 2063.786264
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 146.375663
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 113.314836
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 886.743744
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 182.888252
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 526.884331
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 176.387269
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c3": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 4130.489776
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 742.117711
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c4": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 4980.204664
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 140.074851
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c5": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 108.516219
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 139.212768
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    }
+   }
+  },
+  {
+   "arm": "B",
+   "cpu": 10,
+   "loadavg": [
+    266.4,
+    178.74,
+    138.89
+   ],
+   "wall_s": 92.52544255601242,
+   "rows": {
+    "u1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 365.209721
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 263.125364
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 126.236957
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 79.926926
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 12.402686
+     }
+    },
+    "u2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 970.182711
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 175.72462
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 153.396218
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 6.083993
+     }
+    },
+    "u3": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 102.83703
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 453.851209
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 164.076819
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 89.006329
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 5.51432
+     }
+    },
+    "u4": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 98.460384
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 468.660464
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 171.263664
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "proved",
+      "ms": 7.665198
+     }
+    },
+    "u5": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 74.507146
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 103.439272
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 78.795782
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 77.419429
+     },
+     "rcf": {
+      "outcome": "failed",
+      "ms": 4.168915
+     }
+    },
+    "q1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 1478.055909
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1590.653124
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 161.872361
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 137.424328
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "q2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 4106.918702
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 321.004492
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "q3": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 1946.050135
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 192.889828
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "q4": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 513.664358
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 464.394053
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 218.080473
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 181.529315
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 2088.740234
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 316.113675
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 216.967418
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 2329.536298
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1262.00541
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 278.569782
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 109.816238
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n3": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 7779.41086
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 10171.825962
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 474.874106
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 288.805361
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n4": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 170.017022
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 158.846932
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 153.806775
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 117.569883
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n5": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 5845.315717
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 329.167526
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 582.676388
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "n6": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 3596.487172
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 2089.289593
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 133.128179
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 110.457795
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c1": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 816.493699
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 178.782166
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c2": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 488.561244
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 159.621518
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c3": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 5081.666124
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 701.636967
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c4": {
+     "cad": {
+      "outcome": "proved",
+      "ms": 5358.228173
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 134.22335
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    },
+    "c5": {
+     "cad": {
+      "outcome": "failed",
+      "ms": 104.946248
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 135.705436
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "rcf": {
+      "outcome": "skipped"
+     }
+    }
+   }
+  },
+  {
+   "arm": "A",
+   "cpu": 17,
+   "loadavg": [
+    246.84,
+    196.64,
+    149.2
+   ],
+   "wall_s": 155.56408823799575,
+   "rows": {
+    "u1": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 16.476343
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 108.490361
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 105.14756
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 202.276167
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 262.853127
+     }
+    },
+    "u2": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 6.685546
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 126.272129
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 167.006264
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 632.928942
+     }
+    },
+    "u3": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 5.554031
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 82.225292
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 165.512618
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 331.534229
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 84.011549
+     }
+    },
+    "u4": {
+     "rcf": {
+      "outcome": "proved",
+      "ms": 6.072623
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 166.580483
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 363.8007
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 85.657175
+     }
+    },
+    "u5": {
+     "rcf": {
+      "outcome": "failed",
+      "ms": 4.162966
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 75.542447
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 75.722038
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 89.6496
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 69.121962
+     }
+    },
+    "q1": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 137.612982
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 158.170639
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1345.447716
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 1248.429548
+     }
+    },
+    "q2": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 277.431902
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 3469.07868
+     }
+    },
+    "q3": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 176.3215
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 1758.388629
+     }
+    },
+    "q4": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 168.407767
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 212.181514
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 406.360066
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 416.315007
+     }
+    },
+    "n1": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 208.652649
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 306.888601
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 1885.107345
+     }
+    },
+    "n2": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 98.568522
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 238.523362
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 1229.503592
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 4033.763665
+     }
+    },
+    "n3": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "proved",
+      "ms": 531.455156
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 861.956668
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 24221.405255
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 19116.342265
+     }
+    },
+    "n4": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 223.5825
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 276.420291
+     },
+     "nra": {
+      "outcome": "failed",
+      "ms": 274.999815
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 316.921685
+     }
+    },
+    "n5": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 1293.185905
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 680.857626
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 11951.115616
+     }
+    },
+    "n6": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "failed",
+      "ms": 305.317275
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 300.017146
+     },
+     "nra": {
+      "outcome": "proved",
+      "ms": 5405.881385
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 9214.856987
+     }
+    },
+    "c1": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 514.455856
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 2829.827188
+     }
+    },
+    "c2": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 399.101175
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 1451.64664
+     }
+    },
+    "c3": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "proved",
+      "ms": 1559.614052
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 9925.583275
+     }
+    },
+    "c4": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 272.798364
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "proved",
+      "ms": 11720.837182
+     }
+    },
+    "c5": {
+     "rcf": {
+      "outcome": "skipped"
+     },
+     "psatz": {
+      "outcome": "skipped"
+     },
+     "virtualSubst": {
+      "outcome": "failed",
+      "ms": 322.728356
+     },
+     "nra": {
+      "outcome": "skipped"
+     },
+     "cad": {
+      "outcome": "failed",
+      "ms": 209.750985
+     }
+    }
+   }
+  }
+ ]
+}

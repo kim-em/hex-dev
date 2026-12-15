@@ -406,8 +406,9 @@ The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
 refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
 (`Kernel.checkRefute_sound`). A
 refutation node either eliminates the last coordinate exactly and refutes the
-NNF of the output (`elim`), splits a disjunctive conjunct into two refuted
-cases (`branch`), or closes with a leaf: a `false` conjunct, a failing
+NNF of the output (`elim`), splits a disjunctive conjunct, or a `p ≠ 0`
+conjunct as `p < 0` and `p > 0`, into two refuted cases (`branch`), or closes
+with a leaf: a `false` conjunct, a failing
 constant comparison, a clash of two
 comparisons of one normalized polynomial that no sign satisfies, or the
 linear rule above with nonnegative integer multipliers on inequality
@@ -422,6 +423,44 @@ coordinate and splits the constant branches, charging every node to one work
 budget shared by both cases of a split (the tactic's `maxReplay`), so it succeeds on a true universal sentence
 whenever prenex elimination does; certificates with squares come from
 outside producers.
+
+The Positivstellensatz leaf `psatz` extends the linear rule to products: it
+accepts `Σ wₜ·Πᵢ fᵢ·Πₖ sₖ² + Σ μⱼ·eⱼ` that normalizes to a contradictory
+constant, where each factor `fᵢ` is an inequality conjunct read as `p ≥ 0` or
+`p > 0`, or a `p ≠ 0` conjunct read as `p·p > 0`, the weights `wₜ` are natural
+numbers, and the `μⱼ` are polynomial multipliers of equality conjuncts. A
+product is strict when its weight is positive, every factor is strict, and it
+has no squares; the constant must be negative, or zero with a strict product.
+The products are summed by balanced merging, so the kernel replays one
+polynomial identity (`Leaf.check_sound`). Its replay cost is that of expanding
+the products, not the size of the certificate: a product of `k` factors is
+multiplied out, and a `≠` factor is squared at each use.
+
+`Psatz.produce` searches for such leaves in compiled code, splitting
+disjunctive conjuncts into branches, and also the first `p ≠ 0` conjunct with
+`p` of degree at least two when there are at most three such conjuncts. For
+each branch it solves a linear program over the weights of all products of at
+most `k` pool items of total degree at most `D`, the coefficients of the
+equality multipliers, and a constant, with the identity as equality rows and
+the constant plus the strict weights normalized to one. The `(k, D)` ladder
+runs from `(1, 2)` to `(4, 4)`; the pool is the factors alone, then with the
+squares `(xᵢ - xⱼ)²` of the variable differences, and for at most four
+variables also `(xᵢ + xⱼ - 2xₖ)²`; a family is built when the search reaches
+it, and skipped if it alone has more squares than the column cap. A
+floating-point phase-one simplex (Dantzig's rule, Bland's rule after a run of
+degenerate pivots, right-hand sides perturbed to break the degeneracy of the
+zero rows) finds a basis; the basis columns are solved exactly over `ℚ` and
+scaled to integers, and when that fails a small program is solved again by the
+exact simplex. The leaf is accepted only if `Leaf.check` accepts it, so
+rounding can make the producer decline but not produce a wrong leaf. One work
+budget bounds the whole search: each tableau entry allocated or updated by a
+pivot costs one unit (32 in the exact simplex and in exact reconstruction,
+which counts only the rows it updates), and each refutation node one. A rung
+whose equality multiples, counted without enumerating them, or whose products
+exceed the column cap is skipped as soon as they do. A program the
+floating-point simplex finds infeasible is not solved again exactly: the low
+rungs are mostly infeasible, and exact solves of them spend the work that the
+rung with the certificate needs.
 
 Dolzmann–Sturm equivalence-based simplification guides the **untrusted
 search only**. There is no trusted call to that simplifier. Even a
