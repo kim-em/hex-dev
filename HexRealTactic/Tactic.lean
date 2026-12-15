@@ -119,25 +119,33 @@ def realExists? (e : Expr) : MetaM (Option Expr) := do
   | (``Exists, #[ty, .lam _ _ body _]) => return if ← isReal ty then some body else none
   | _ => return none
 
+/-- The number of real quantifiers of `e`, counted in its unshared tree. Each distinct subterm
+is visited once, so a goal built with sharing is read in time linear in its distinct subterms. -/
+partial def nestedCount (e : Expr) : StateRefT (Std.HashMap Expr Nat) MetaM Nat := do
+  if let some n := (← get)[e]? then return n
+  Core.checkSystem "rcf"
+  let n ← match e with
+    | .forallE _ d b _ =>
+        return (if ← isReal d then 1 else 0) + (← nestedCount d) + (← nestedCount b)
+    | .lam _ d b _ => return (← nestedCount d) + (← nestedCount b)
+    | .mdata _ b => nestedCount b
+    | .letE _ t v b _ => return (← nestedCount t) + (← nestedCount v) + (← nestedCount b)
+    | .app .. => do
+        let own := if (← realExists? e).isSome then 1 else 0
+        e.withApp fun f args => do
+          args.foldlM (fun n a => return n + (← nestedCount a)) (own + (← nestedCount f))
+    | _ => pure 0
+  modify (·.insert e n)
+  return n
+
 /-- Count the real quantifiers of `e`, every one of which lies outside the leading block. -/
-partial def countNested (e : Expr) : StateT Shape MetaM Unit := do
-  match e with
-  | .forallE _ d b _ =>
-      if ← isReal d then
-        modify fun s => { s with binders := s.binders + 1, nested := true }
-      countNested d; countNested b
-  | .lam _ d b _ => countNested d; countNested b
-  | .mdata _ b => countNested b
-  | .letE _ t v b _ => countNested t; countNested v; countNested b
-  | .app .. =>
-      if (← realExists? e).isSome then
-        modify fun s => { s with binders := s.binders + 1, nested := true }
-      e.withApp fun f args => do countNested f; args.forM countNested
-  | _ => pure ()
+def countNested (e : Expr) : StateT Shape (StateRefT (Std.HashMap Expr Nat) MetaM) Unit := do
+  let n ← nestedCount e
+  if n != 0 then modify fun s => { s with binders := s.binders + n, nested := true }
 
 /-- Read the leading block of real quantifiers of `e`, then the rest. An arrow whose body does
 not use its proof is an antecedent and does not end the block. -/
-partial def scanBlock (e : Expr) : StateT Shape MetaM Unit := do
+partial def scanBlock (e : Expr) : StateT Shape (StateRefT (Std.HashMap Expr Nat) MetaM) Unit := do
   match e with
   | .mdata _ b => scanBlock b
   | .forallE _ d b _ =>
@@ -158,11 +166,12 @@ partial def scanBlock (e : Expr) : StateT Shape MetaM Unit := do
 as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
   let target ← zetaReduce (← instantiateMVars target)
-  let ((), s) ← (scanBlock target).run {}
+  let (((), s), _) ← ((scanBlock target).run {}).run {}
+  let fvars := (collectFVars {} target).fvarSet
   let mut params := 0
   for d in ← getLCtx do
     if d.isImplementationDetail || d.isLet || (← isProp d.type) then continue
-    if (← isReal d.type) && target.containsFVar d.fvarId then params := params + 1
+    if (← isReal d.type) && fvars.contains d.fvarId then params := params + 1
   return { s with params, atom := target.find? isOpaque }
 
 /-- Why `m` cannot prove a goal of shape `s`, if it cannot. With `closed`, the univariate method
