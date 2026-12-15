@@ -470,6 +470,11 @@ rank order, moving the candidate to the innermost coordinate by an exchange
     the test points themselves. Such an atom counts four quadratic points and
     two linear ones, the latter only when its quadratic coefficient is not a
     nonzero constant. An atom with constant coefficients counts its own points.
+    The compiled code deduplicates the matrix's atom polynomials once per
+    step. Each candidate's degree is read from them, and its bound from their
+    images and those of the ordered restricting equations under its exchange;
+    on a valid matrix the exchange is injective, so the decision is that of
+    the exchanged matrix.
 
   The prediction is a heuristic. Constant folding can shrink an output below
   it, so a skipped candidate might have fit; the reified-order retry still
