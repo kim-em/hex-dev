@@ -1,0 +1,10 @@
+result mismatches: []
+projectDense-3: A 0.3 ms  B 0.2 ms  B/A median 0.5856 range 0.5779-0.6739
+projectDense-4: A 1.2 ms  B 0.4 ms  B/A median 0.3359 range 0.3330-0.3424
+projectDense-5: A 22.2 ms  B 1.1 ms  B/A median 0.0509 range 0.0498-0.0528
+projectDense-6: A 1227.9 ms  B 2.8 ms  B/A median 0.0023 range 0.0022-0.0023
+qe collins: per-trial total B/A median 0.9987 range 0.9860-1.0073 n=6
+qe mcCallum: per-trial total B/A median 0.9944 range 0.9846-1.0004 n=6
+qe lazard: per-trial total B/A median 0.9953 range 0.9833-1.0055 n=6
+qe all: per-trial total B/A median 0.9973 range 0.9864-1.0022 n=6
+solve all: per-trial total B/A median 0.9905 range 0.9853-0.9993 n=6

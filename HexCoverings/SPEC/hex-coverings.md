@@ -462,13 +462,13 @@ so they do not exercise the long-span painting that the change removes, and
 the timings attribute no cost to coverage.
 
 The search and the export run in a caller's monad and call the caller's
-`tick` before each sample, root isolation, sign, factorization, principal
-subresultant coefficient evaluated through `pscsM` (and inside it as `Poly.pscM`
-does; see the checkpoints of the projection below: none inside Brown's sequence, so an
-eligible resultant is not interrupted while it runs), exported point, root-count fact,
-child, atom and required family, before the model export, before each atom's sign
-witness in it (`modelCertM`), and before the model check's sample check and each of its
-atom sign checks (`checkModelM`).
+`tick` before each sample, root isolation, sign, factorization, Brown step of
+`pscsM`, resultant evaluated through `Poly.pscM` (none inside Brown's sequence;
+its Laplace fallback ticks as `Poly.detSquareM` does; see the checkpoints of the
+projection below), exported point, root-count fact, child, atom and required
+family, before the model export, before each atom's sign witness in it
+(`modelCertM`), and before the model check's sample check and each of its atom
+sign checks (`checkModelM`).
 The refutation check is `Covering.checkRefutationWithM`, a copy of
 `checkRefutationWith` with a tick at every cover, node, chain point, projection
 member and resultant; it is not proved equal to `checkRefutationWith`, which the
@@ -692,28 +692,34 @@ and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. Kernel
 replay of the projection keeps Laplace, whose lawfulness is definitional.
 
-The compiled producers (`Poly.pscM`: the search's `collinsRawM`, export's
-`Cert.projectionM`, and HexCAD's `resultantsM` and `primCertM`) compute, among the
-coefficients they evaluate through `Poly.pscM`, the resultant of nonzero dense
-views at their degrees, the index-0 coefficient, by Brown's subresultant
-sequence (`DensePoly.resultantOrdered`). They are proved equal to the determinant (`Poly.resultant_eq`), so the exported certificates
-do not change. The other principal subresultant coefficients evaluated through
-`Poly.pscM` stay on Laplace expansion: on this path only the resultant is computed by a
-sequence proved equal to its coefficient minor (`Poly.resultant_eq`), and the other
-coefficients are not routed through Brown's sequence here (its scales are identified with the
-principal coefficients by `BrownInv.nextScale` and `coeff_poly`), so the compiled Collins projection remains superpolynomial in the main
-degree through those coefficients. In paired AB/BA runs on one leased CPU of this change at `4b08ad4a0` against
-main at `52114373f`, both before the indexed Laplace minors of `detSquareM` (data in
-`reports/data/hexcoverings-producer`), the raw projection of the dense family
-of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
-`d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
-corpus takes 0.99 times main's time (0.93–1.02) and `solve` on the HexCoverings
-corpus takes 0.98 times (0.93–1.01). `pscsM` ticks once before every
-coefficient; then Brown's sequence runs after one more tick with none inside it, and the
-Laplace branch (`Poly.detSquareM`) ticks before each minor of size at least three and before
-and through each entry–cofactor product (`mulM`). The closed-form self
-pairs of a Collins projection (`DensePoly.selfPscs`) evaluate no determinant and run no
-tick.
+The compiled Collins projection computes no determinants. `pscsM`, behind the
+search's `collinsRawM` and export's `Cert.projectionM`, lists every principal
+subresultant coefficient of a pair from one Brown subresultant run
+(`DensePoly.pscs`, SPEC `hex-resultant`): `O((m + 1) (n + 1))` coefficient
+operations for degrees `m` and `n`, excluding coefficient growth, so the
+compiled Collins projection is polynomial in the main degree. `Poly.pscM`,
+behind HexCAD's `resultantsM` and `primCertM` and `Chain.laplaceM`, computes the
+resultant of nonzero dense views at their degrees by Brown's sequence
+(`DensePoly.resultantOrdered`); every compiled caller asks for that index, and
+zero inputs, other degrees or other indices fall back to Laplace expansion.
+Both are proved equal to the determinants (`pscsM_id`, `Poly.resultant_eq`), so
+the exported certificates do not change; kernel replay still expands the
+Laplace determinants (below). `pscsM` runs `tick` before each Brown step, so
+one pseudo-division runs between two of its checkpoints (a zero input returns
+its closed form without one); `Poly.pscM` ticks once before its whole Brown
+sequence, and its Laplace fallback (`Poly.detSquareM`) ticks before each minor of
+size at least three and before and through each entry–cofactor product (`mulM`). The
+closed-form self pairs of a Collins projection (`DensePoly.selfPscs`) run neither
+and no tick. In paired
+AB/BA runs on one leased CPU (data in `reports/data/hexcoverings-producer`),
+the raw projection of the dense family of main degree `d` (`collinsRawM`) takes
+99 s at `d = 6` with Laplace for every coefficient, 1.2 s with Brown resultants
+and Laplace for the other coefficients (both before the indexed Laplace minors
+of `detSquareM`), and 2.8 ms with `pscsM` (0.0023 times,
+0.0022–0.0023 over six trials); with `pscsM` it takes 0.10 s at `d = 12` and
+4.8 s at `d = 24`. Compiled `qe` on the HexCAD corpus and `solve` on the
+HexCoverings corpus do not change: their per-trial totals are 1.00 times
+(0.986–1.002) and 0.99 times (0.985–0.999) the time with Brown resultants alone.
 Neither the
 search nor export bounds the determinant size; replay stops at
 `maxHeartbeats` like any kernel reduction. McCallum's projection in a

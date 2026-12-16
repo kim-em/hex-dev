@@ -256,9 +256,9 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
 def primCert (k : Nat) (f : Poly N) (bound : Nat) : Bool :=
   Id.run (primCertM (pure ()) k f bound)
 
-/-- The projection set of `ps` under `op`, running `tick` before each level, factorization and
-principal subresultant coefficient evaluated through `Poly.pscM`, and inside each as `Poly.pscM`
-does (Collins self pairs are in closed form and run no tick). Under McCallum's or Lazard's
+/-- The projection set of `ps` under `op`, running `tick` before each level and factorization,
+before every Brown step of a Collins pair (`pscsM`; self pairs are in closed form and run no
+tick), and before each resultant evaluated through `Poly.pscM`. Under McCallum's or Lazard's
 operator it is
 `none` when a level is not a squarefree basis; Collins' operator always
 succeeds. With `certified = some d`, a McCallum or Lazard level above the

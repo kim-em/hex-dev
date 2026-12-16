@@ -37,8 +37,7 @@ open Hex Hex.RealFormula
 open Cert (Point Prod Known LevelInfo need needM pointOfM prodOf prodOfM toK qfAtoms Counts Path
   memPath isRootOf aboveLo checkConflict kleene)
 
-/-- `cross`, running `tick` as `pscsM` (one unconditional tick per coefficient, then the
-branch's own checkpoints in `Poly.pscM`). -/
+/-- `cross`, running `tick` as `pscsM` (before every Brown step). -/
 def crossM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f g : KPoly) :
     m (List KPoly) := do
   let tf := eraseDupsOn viewKey (DensePoly.reducta (view k f))
