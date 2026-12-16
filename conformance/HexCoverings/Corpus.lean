@@ -44,6 +44,9 @@ private def at3 (p : RealFormula.Poly 3) (r : Cmp) : QF 3 := .atom ⟨p, r⟩
 /-- The unit circle `x² + y² - 1`. -/
 def circle : RealFormula.Poly 2 := x * x + y * y - 1
 
+/-- The unit circle centred at `(1, 0)`. -/
+def shiftedCircle : RealFormula.Poly 2 := (x - 1) * (x - 1) + y * y - 1
+
 /-- The forced covering of the SPEC: `(x - y)² < 0`. -/
 def squareNegative : QF 2 := at2 ((x - y) * (x - y)) .lt
 
@@ -56,7 +59,7 @@ def circleParabola : QF 2 :=
 
 /-- Unit circles centred at `(0,0)` and `(1,0)` with `y > 0`: the point `(1/2, √3/2)`. -/
 def twoCirclesModel : QF 2 :=
-  conj [at2 circle .eq, at2 ((x - 1) * (x - 1) + y * y - 1) .eq, at2 y .gt]
+  conj [at2 circle .eq, at2 shiftedCircle .eq, at2 y .gt]
 
 /-- Named instances with hand-checked verdicts. -/
 def named : List Case := [
@@ -71,7 +74,7 @@ def named : List Case := [
   ⟨"circle-parabola", 2, circleParabola⟩,
   ⟨"circle-parabola-model", 2, conj [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt]⟩,
   -- Unit circles centred at `(0,0)` and `(1,0)`, `y > 0`, `y ≤ x`.
-  ⟨"two-circles", 2, conj [at2 circle .eq, at2 ((x - 1) * (x - 1) + y * y - 1) .eq,
+  ⟨"two-circles", 2, conj [at2 circle .eq, at2 shiftedCircle .eq,
     at2 y .gt, at2 (y - x) .le]⟩,
   ⟨"two-circles-model", 2, twoCirclesModel⟩,
   -- Kahan's ellipse with fixed parameters, outside or on the unit circle.

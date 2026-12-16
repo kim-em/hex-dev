@@ -76,35 +76,45 @@ private def verdict {n : Nat} : SearchOutcome n → String
 
 /-! # Recursive views -/
 
-#guard Poly.level (c 3) == 0 && Poly.level x == 1 && Poly.level (x * y) == 2
+/-- `x y² + 2y - x`, quadratic in `y`. -/
+private def quad : RealFormula.Poly 2 := x * y * y + c 2 * y - x
+/-- `x y³ + y - 1`, with a gap in its degrees in `y`. -/
+private def gappy : RealFormula.Poly 2 := x * y * y * y + y - c 1
+/-- `x² - 1`, free of `y`. -/
+private def yFree : RealFormula.Poly 2 := x * x - c 1
+/-- `x y`, vanishing identically in `y` over `x = 0`. -/
+private def xy : RealFormula.Poly 2 := x * y
+/-- `x y - x`, squarefree and primitive. -/
+private def xyMinusX : RealFormula.Poly 2 := x * y - x
+
+#guard Poly.level (c 3) == 0 && Poly.level x == 1 && Poly.level xy == 2
 #guard Poly.level (y * y - 1) == 2
-#guard (Poly.coeffsIn 1 (x * y * y + c 2 * y - x)).toList == [-x, c 2, x]
-#guard Poly.reductaIn 1 (x * y * y + c 2 * y - x) == [x * y * y + c 2 * y - x, c 2 * y - x, -x]
+#guard (Poly.coeffsIn 1 quad).toList == [-x, c 2, x]
+#guard Poly.reductaIn 1 quad == [quad, c 2 * y - x, -x]
 #guard Poly.reductaIn 1 (0 : RealFormula.Poly 2) == []
 -- A gap in the degrees: the reductum of `x y³ + y - 1` drops straight to degree one.
-#guard Poly.reductaIn 1 (x * y * y * y + y - c 1) ==
-  [x * y * y * y + y - c 1, y - c 1, c (-1)]
+#guard Poly.reductaIn 1 gappy == [gappy, y - c 1, c (-1)]
 -- In a coordinate the polynomial does not use, it is its own only reductum.
-#guard Poly.reductaIn 1 (x * x - c 1) == [x * x - c 1]
-#guard (Poly.coeffsIn 0 (x * y * y + c 2 * y - x)).toList == [c 2 * y, y * y - c 1]
-#guard (Poly.coeffsIn 1 (x * x - c 1)).toList == [x * x - c 1]
-#guard Poly.derivIn 1 (x * y * y + c 2 * y - x) == c 2 * x * y + c 2
-#guard Poly.derivIn 0 (x * y * y + c 2 * y - x) == y * y - c 1
-#guard Poly.derivIn 1 (x * x - c 1) == 0
+#guard Poly.reductaIn 1 yFree == [yFree]
+#guard (Poly.coeffsIn 0 quad).toList == [c 2 * y, y * y - c 1]
+#guard (Poly.coeffsIn 1 yFree).toList == [yFree]
+#guard Poly.derivIn 1 quad == c 2 * x * y + c 2
+#guard Poly.derivIn 0 quad == y * y - c 1
+#guard Poly.derivIn 1 yFree == 0
 #guard Poly.normalize (c (-6) * x * y + c 4) == c 3 * x * y - c 2
 -- Zero stays zero, and a constant normalizes to `1` whatever its sign.
 #guard Poly.normalize (0 : RealFormula.Poly 2) == 0 && Poly.normalize (c (-7)) == 1
 -- The leading term is the lexicographically largest, `x` most significant: in `4x - 2y²`
 -- it is `4x`, not the term of higher degree, so the sign is kept.
 #guard Poly.normalize (c 4 * x - c 2 * y * y) == c 2 * x - y * y
-#guard Poly.factors ((x - y) * (x - y) * c 5) == [x - y] ||
-  Poly.factors ((x - y) * (x - y) * c 5) == [y - x]
+#guard let fs := Poly.factors ((x - y) * (x - y) * c 5)
+  fs == [x - y] || fs == [y - x]
 #guard Poly.factors (c 7) == []
 -- Only the product of the factors is checked, so they need not be irreducible: for the
 -- squarefree, primitive `x y - x` with positive leading coefficient their product is the
 -- input, and each is nonconstant and normalized.
-#guard let fs := Poly.factors (x * y - x)
-  fs.foldl (· * ·) 1 == x * y - x && fs.all fun f => !Poly.isConst f && Poly.normalize f == f
+#guard let fs := Poly.factors xyMinusX
+  fs.foldl (· * ·) 1 == xyMinusX && fs.all fun f => !Poly.isConst f && Poly.normalize f == f
 
 /-! # Projection -/
 
@@ -151,17 +161,40 @@ private def chainRejects (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
 
 private def b : RealFormula.Poly 1 := MvPoly.X 0
 
-#guard chainAgrees (DensePoly.ofList [b, 0, 1]) (DensePoly.ofList [-1, b, 1])
-#guard chainAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
-#guard chainAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [b, 0, 1])
-#guard chainAgrees (DensePoly.ofList [1, 2, 3, 4, 5]) (DensePoly.ofList [b, -1])
-#guard chainAgrees (DensePoly.ofList [b, 1, b, 1]) (DensePoly.ofList [1, b, 1])
-#guard chainAgrees (DensePoly.ofList [1, b + 1, b + 1, 1]) (DensePoly.ofList [1, b, 1])
+/-! Dense inputs over `ℤ[b]` in the main variable `X`, coefficients constant first. -/
+private def qb : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [-1, b, 1]
+private def qa : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [b, 0, 1]
+private def cubic : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [b * b - 1, 0, b, 1]
+private def constB : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [b]
+private def qc : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [1, b, 1]
+private def linX : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [0, 1]
+private def linB : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [b, -1]
+private def linC : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [b + 2, b * b - 3]
+private def linA : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [b, 1]
+private def cubicB : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [b, 1, b, 1]
+private def cubeTwo : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [2, 0, 0, 1]
+private def linHuge : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [1, b ^ 32768]
+private def palin : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [1, b + 1, b + 1, 1]
+private def cubicC : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [1, 2, b, 5]
+private def quart : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [1, 2, 3, 4, 5]
+private def linE : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [1, 2 * b]
+private def cube : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [0, 0, 0, 1]
+private def linD : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [-b, 1]
+private def sqDiff : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [-(b * b), 0, 1]
+/-- `1 - 16 b³`, the resultant of `X³ + 2` and `2b X + 1`, as a kernel list. -/
+private def cubeRes : KPoly := [([3], -16), ([0], 1)]
+
+#guard chainAgrees qa qb
+#guard chainAgrees cubic qb
+#guard chainAgrees cubic qa
+#guard chainAgrees quart linB
+#guard chainAgrees cubicB qc
+#guard chainAgrees palin qc
 -- Outside the packing bounds the certificate is rejected, not mis-checked: `Res(X³, y^32768 X + 1)`
 -- is `1`, but its first scale `y^65536` does not fit.
-#guard chainRejects (DensePoly.ofList [0, 0, 0, 1]) (DensePoly.ofList [1, b ^ 32768])
+#guard chainRejects cube linHuge
 -- A constant second argument is outside the checker's domain.
-#guard chainRejects (DensePoly.ofList [b, 1]) (DensePoly.ofList [b])
+#guard chainRejects linA constB
 
 -- The same certificates checked at an integer point (`Chain.Kron.check`), at the point
 -- `pointFor` chooses, and rejected at points too narrow for the identities.
@@ -178,23 +211,23 @@ private def kronAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
     MvPoly.Kernel.beq r (MvPoly.Kernel.toList (Poly.psc v w v.natDegree w.natDegree 0))
   | none => false
 
-#guard kronAgrees (DensePoly.ofList [b, 0, 1]) (DensePoly.ofList [-1, b, 1])
-#guard kronAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
-#guard kronAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [b, 0, 1])
-#guard kronAgrees (DensePoly.ofList [1, 2, 3, 4, 5]) (DensePoly.ofList [b, -1])
-#guard kronAgrees (DensePoly.ofList [b, 1, b, 1]) (DensePoly.ofList [1, b, 1])
-#guard kronAgrees (DensePoly.ofList [1, b + 1, b + 1, 1]) (DensePoly.ofList [1, b, 1])
+#guard kronAgrees qa qb
+#guard kronAgrees cubic qb
+#guard kronAgrees cubic qa
+#guard kronAgrees quart linB
+#guard kronAgrees cubicB qc
+#guard kronAgrees palin qc
 -- Degrees beyond the packing bounds only widen the point.
-#guard kronAgrees (DensePoly.ofList [0, 0, 0, 1]) (DensePoly.ofList [1, b ^ 32768])
-#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+#guard kronAgrees cube linHuge
+#guard (kronAt cubic qb
   fun pt => { pt with W := 2 }).isNone
-#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+#guard (kronAt cubic qb
   fun pt => { pt with vars := pt.vars.map fun vb => (vb.1, 2) }).isNone
-#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+#guard (kronAt cubic qb
   fun pt => { pt with vars := [] }).isNone
-#guard (kronAt (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [-1, b, 1])
+#guard (kronAt cubic qb
   fun pt => { pt with vars := pt.vars ++ pt.vars }).isNone
-#guard (kronAt (DensePoly.ofList [b, 1]) (DensePoly.ofList [b])).isNone
+#guard (kronAt linA constB).isNone
 
 -- Two base variables with unequal radices: both representations return the Laplace resultant,
 -- in either order of the listed variables, and halving one radix rejects.
@@ -239,7 +272,7 @@ private def resultantAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
   (Chain.certify v w).1.isSome && MvPoly.Kernel.beq (Chain.certify v w).2 r &&
     MvPoly.Kernel.beq (resL (Chain.certify v w).1 v w) r &&
     MvPoly.Kernel.beq (resL none v w) r &&
-    MvPoly.Kernel.beq (resL (Chain.certify w (DensePoly.ofList [b, 0, 1])).1 v w) r
+    MvPoly.Kernel.beq (resL (Chain.certify w qa).1 v w) r
 
 /-- The witness of `certify` with its first scale replaced, which `check` rejects although the
 inputs match. -/
@@ -247,55 +280,55 @@ private def corrupt (v w : DensePoly (RealFormula.Poly 1)) : Option Chain.Witnes
   (Chain.certify v w).1.map fun c => { c with cert := { c.cert with h₂ := [([0], 2)] } }
 
 -- `certify` checks small pairs at a point; the same certificate is accepted in packed monomials.
-#guard match (Chain.certify (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).1 with
+#guard match (Chain.certify qb qa).1 with
   | some c => c.point.isSome &&
-      (checkL c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).isSome &&
-      (checkL { c with point := none } (DensePoly.ofList [-1, b, 1])
-        (DensePoly.ofList [b, 0, 1])).isSome
+      (checkL c qb qa).isSome &&
+      (checkL { c with point := none } qb
+        qa).isSome
   | none => false
-#guard match corrupt (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1]) with
+#guard match corrupt qb qa with
   | some c =>
-    (checkL c (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).isNone &&
+    (checkL c qb qa).isNone &&
       MvPoly.Kernel.beq
-        (resL (some c) (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1]))
-        (Chain.laplace (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1]))
+        (resL (some c) qb qa)
+        (Chain.laplace qb qa)
   | none => false
-#guard resultantAgrees (DensePoly.ofList [b * b - 1, 0, b, 1])
+#guard resultantAgrees cubic
   (DensePoly.ofList [1, 2, b, 5, 0, 1])
-#guard resultantAgrees (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b * b - 1, 0, b, 1])
-#guard resultantAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [b, 0, 1])
+#guard resultantAgrees qb cubic
+#guard resultantAgrees cubic qa
 
 -- With a linear input the resultant is the substitution (`linearRes`), with no certificate,
 -- whatever witness is supplied: `g = x` (the constant coefficient up to sign), a nontrivial
 -- `a·x + b`, both orders (the sign `(-1)^(deg g)` when `f` is linear), and both linear.
 private def linearAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
   let r := Chain.laplace v w
-  let other := (Chain.certify (DensePoly.ofList [-1, b, 1]) (DensePoly.ofList [b, 0, 1])).1
+  let other := (Chain.certify qb qa).1
   (linearL v w).isSome && (Chain.certify v w).1.isNone && other.isSome &&
     MvPoly.Kernel.beq (Chain.certify v w).2 r &&
     MvPoly.Kernel.beq (resL none v w) r &&
     MvPoly.Kernel.beq (resL other v w) r
 
-#guard linearAgrees (DensePoly.ofList [b * b - 1, 0, b, 1]) (DensePoly.ofList [0, 1])
-#guard linearAgrees (DensePoly.ofList [0, 1]) (DensePoly.ofList [b * b - 1, 0, b, 1])
-#guard linearAgrees (DensePoly.ofList [1, 2, b, 5]) (DensePoly.ofList [b + 2, b * b - 3])
-#guard linearAgrees (DensePoly.ofList [b + 2, b * b - 3]) (DensePoly.ofList [1, 2, b, 5])
-#guard linearAgrees (DensePoly.ofList [b + 2, b * b - 3]) (DensePoly.ofList [b, 0, 1])
-#guard linearAgrees (DensePoly.ofList [b, -1]) (DensePoly.ofList [2, b + 1])
-#guard linearAgrees (DensePoly.ofList [-(b * b), 0, 1]) (DensePoly.ofList [-b, 1])
-#guard (resL none (DensePoly.ofList [-(b * b), 0, 1]) (DensePoly.ofList [-b, 1])).isEmpty
+#guard linearAgrees cubic linX
+#guard linearAgrees linX cubic
+#guard linearAgrees cubicC linC
+#guard linearAgrees linC cubicC
+#guard linearAgrees linC qa
+#guard linearAgrees linB (DensePoly.ofList [2, b + 1])
+#guard linearAgrees sqDiff linD
+#guard (resL none sqDiff linD).isEmpty
 -- The kernel reduces the substitution: `Res(x³ + 2, 2b·x + 1) = 1 - 16b³`, on coefficient lists
 -- and from the dense inputs.
 example : (Chain.subst 1 [([1], 2)] [([0], 1)] [[([0], 2)], [], [], [([0], 1)]]).1 =
-    [([3], -16), ([0], 1)] := by decide +kernel
-example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]) =
-    [([3], -16), ([0], 1)] := by decide +kernel
+    cubeRes := by decide +kernel
+example : resL none cubeTwo linE =
+    cubeRes := by decide +kernel
 #guard MvPoly.Kernel.beq
-  (Chain.laplace (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]))
-    [([3], -16), ([0], 1)]
+  (Chain.laplace cubeTwo linE)
+    cubeRes
 -- A constant input is left to the Laplace determinant.
-#guard (linearL (DensePoly.ofList [b]) (DensePoly.ofList [0, 1])).isNone
-#guard (linearL (DensePoly.ofList [0, 1]) (DensePoly.ofList [b])).isNone
+#guard (linearL constB linX).isNone
+#guard (linearL linX constB).isNone
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard
@@ -303,7 +336,7 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
   p.contains (x - c 1) && p.contains (x + c 1)
 
 -- Resultant of two circles: the common `x = 1/2` appears.
-#guard (project 1 [Corpus.circle, (x - c 1) * (x - c 1) + y * y - c 1]).contains
+#guard (project 1 [Corpus.circle, Corpus.shiftedCircle]).contains
   (c 2 * x - c 1)
 
 /-- `x y² + y - 1`, with the nonconstant leading coefficient `x`. -/
@@ -346,8 +379,8 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
 -- with `y - 1` the resultant, normalized to `x - 1`; a family with constant
 -- coefficients and discriminant projects to nothing.
 #guard (collinsRaw 1 [y * y - x]).contains x
-#guard (collinsRaw 1 [y * y - x, y - c 1]).contains x &&
-  (collinsRaw 1 [y * y - x, y - c 1]).contains (x - c 1)
+#guard let r := collinsRaw 1 [y * y - x, y - c 1]
+  r.contains x && r.contains (x - c 1)
 #guard collinsRaw 1 [y * y - c 2] == []
 
 /-! # Lifting -/
@@ -356,7 +389,6 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
 private def sqrt2Roots : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
 private def sqrt2 : RAN := sqrt2Roots[1]!
 private def half : RAN := RealAlgebraicNumber.ofRat (1 / 2)
-private def xy : RealFormula.Poly 2 := x * y
 
 -- `specialize` returns the coefficients in the next coordinate: at `x = 1/2` the circle is
 -- `y² - 3/4`; at `x = 0`, `x y` keeps both (zero) coefficients; at `x = √2`, `x² y - y + x²`
@@ -437,8 +469,11 @@ private def forced : QF 2 := Corpus.squareNegative
 -- The search runs its tick on every level and sample: a counting tick sees the
 -- covering of the forced `(x - y)² < 0` one call at a time, and a throwing tick
 -- stops the search at its first call.
+/-- A tick that counts its calls. -/
+private def count : StateM Nat Unit := modify (· + 1)
+
 private def ticks : Nat :=
-  ((searchWithStatsM (m := StateM Nat) (modify (· + 1))
+  ((searchWithStatsM (m := StateM Nat) count
     forced).run 0).2
 
 #guard ticks ≥ 3
@@ -453,7 +488,7 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 -- On `x > 0` the counting tick runs at least once, on entering the first level, and the
 -- search finds a model; a throwing tick stops that search too.
 #guard
-  let (r, k) := (searchWithStatsM (m := StateM Nat) (modify (· + 1)) positive).run 0
+  let (r, k) := (searchWithStatsM (m := StateM Nat) count positive).run 0
   k ≥ 1 && match r.1 with | .sat _ => true | _ => false
 #guard match searchWithStatsM (m := Except String) (throw "stop") positive with
   | .error "stop" => true
@@ -461,7 +496,7 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 -- With no sample allowed, `true` over one variable is `unknown`: nothing covers the line,
 -- and the counting tick still runs on entering the first level.
 #guard
-  let (r, k) := (searchWithStatsM (m := StateM Nat) (modify (· + 1)) (.tt : QF 1)
+  let (r, k) := (searchWithStatsM (m := StateM Nat) count (.tt : QF 1)
     { samplesPerLevel := 0 }).run 0
   k ≥ 1 && match r.1 with | .unknown _ => true | _ => false
 

@@ -102,8 +102,10 @@ private def derivative : QF 2 :=
 -- `y + x + x²` and `y² - x` share the root `y = 0` over `x = 0`.
 private def sharedRoot : QF 2 := .and (.atom ⟨y + x + x * x, .le⟩)
   (.and (.atom ⟨y * y - x, .ge⟩) (.and (.atom ⟨x, .eq⟩) (.atom ⟨y - c 1, .gt⟩)))
+/-- `x z + y`, vanishing identically in `z` over `x = y = 0`. -/
+private def plane : RealFormula.Poly 3 := x3 * z3 + y3
 -- `x z + y` vanishes identically over `x = y = 0`.
-private def nullified : QF 3 := .and (.atom ⟨x3 * z3 + y3, .gt⟩)
+private def nullified : QF 3 := .and (.atom ⟨plane, .gt⟩)
   (.and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩) (.atom ⟨z3 - c3 1, .lt⟩)))
 private def sphere : QF 3 := .and (.atom ⟨x3 * x3 + y3 * y3 + z3 * z3 - c3 1, .lt⟩)
     (.atom ⟨x3 + y3 + z3 - c3 2, .gt⟩)
@@ -259,8 +261,9 @@ private def k1 (p : RealFormula.Poly 1) : KPoly := MvPoly.Kernel.toList p
   let r := Covering.cross 1 (k2 (y - x)) (k2 (y + x))
   (r.contains (k1 (c1 2 * x1)) || r.contains (k1 (c1 (-2) * x1))) &&
     r.contains (k1 x1) && r.contains (k1 (-x1)) && r.contains (k1 (c1 1)) && r.length == 4
-#guard Covering.cross 1 (k2 x) (k2 (y * y - x)) == [k1 (c1 1), k1 (x1 * x1)]
-#guard Covering.cross 1 (k2 (y * y - x)) (k2 (y * y - x)) == [k1 (c1 1), k1 (x1 * x1)]
+#guard let p := k2 (y * y - x)
+  let expected := [k1 (c1 1), k1 (x1 * x1)]
+  Covering.cross 1 (k2 x) p == expected && Covering.cross 1 p p == expected
 
 /-! # McCallum's projection -/
 
@@ -585,13 +588,13 @@ private partial def knownAtoms : Covering.Cover → List Cert.Known
 -- (a zero count) to a chain point of such a covering of `z` keeps it accepted; stating that
 -- point as the root of index 0 of `x z + y` rejects.
 private def nullPlane : QF 3 := .and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩)
-  (.and (.or (.atom ⟨x3 * z3 + y3, .gt⟩) (.atom ⟨z3 * z3 - c3 1, .lt⟩))
+  (.and (.or (.atom ⟨plane, .gt⟩) (.atom ⟨z3 * z3 - c3 1, .lt⟩))
     (.atom ⟨z3 * z3 - c3 1, .ge⟩)))
-private def xzy : KPoly := MvPoly.Kernel.toList (x3 * z3 + y3)
+private def xzy : KPoly := MvPoly.Kernel.toList plane
 
 /-- The fact of `x z + y` at a chain point where it vanishes identically. -/
 private def zeroFact (b : Covering.Bound) : Option Fact :=
-  match Cert.factOf b.point.sample #[] 3 (x3 * z3 + y3) 64 with
+  match Cert.factOf b.point.sample #[] 3 plane 64 with
   | .ok fact => if (Fact.check b.point.sample 3 xzy fact).any (·.zero) then some fact else none
   | .error _ => none
 
