@@ -37,9 +37,14 @@ structure ResCerts where
   deriving Inhabited
 
 /-- Largest Sylvester matrix that the primitivity check `primIn` expands. A coefficient whose
-degree in a base variable is above half this size is refused before any dense view is built, so
-a McCallum or Lazard cover with such a member is not accepted, and a run that needs one falls
-back to Collins' operator (`Hex.CAD.Cert.certify`). -/
+degree in a base variable is above half this size is refused before it is read in that variable,
+so a McCallum or Lazard cover with such a member is not accepted, and a run that needs one falls
+back to Collins' operator (`Hex.CAD.Cert.certify`). The cap does not bound the main variable:
+the members' coefficient lists in it (`members`) are read first. For a canonical member with
+`T` terms in `k + 1` variables and main degree `D`, the compiled split (`bucketsImpl`) costs
+`O(T (k + 1) + D + 1)` list and array operations and materializes `D + 1` slots; the kernel's
+`buckets` additionally walks the bucket list to each term's degree, `O(T D)`. A non-canonical
+member goes through its dense view instead. -/
 def replayDetSize : Nat := 8
 
 /-- Degree of a kernel polynomial in coordinate `k`. -/
@@ -65,11 +70,29 @@ def bucket (k d : Nat) (f : KPoly) : KPoly :=
 
 /-- The coefficients of `f` in `x_k`, constant first: `buckets k f` has length `degIn k f + 1`,
 and its `d`-th entry is `bucket k d f`. One pass finds the degree and a second places each term,
-walking to its entry, so the cost is the number of terms times the degree, which the replay
-bound keeps small. -/
+walking to its entry, so the kernel's cost includes the number of terms times the degree.
+Compiled code uses `bucketsImpl` (`@[csimp]`), which places each term in an array slot: for `T`
+terms of arity `k + 1` and degree `D` it costs `O(T (k + 1) + D + 1)` operations (the exponent
+reads `getD` and `take` included), with no per-term walk. -/
 def buckets (k : Nat) (f : KPoly) : List KPoly :=
   f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
     (List.replicate (degIn k f + 1) [])
+
+/-- `buckets` with the coefficient lists in an array. -/
+def bucketsImpl (k : Nat) (f : KPoly) : List KPoly :=
+  (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
+    (Array.replicate (degIn k f + 1) [])).toList
+
+private theorem foldr_modify_toList (k : Nat) (f : KPoly) (a : Array KPoly) :
+    (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·)) a).toList =
+      f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·)) a.toList := by
+  induction f with
+  | nil => rfl
+  | cons t f ih => simp only [List.foldr_cons, Array.toList_modify, ih]
+
+@[csimp] theorem buckets_eq_impl : @buckets = @bucketsImpl := by
+  funext k f
+  simp only [buckets, bucketsImpl, foldr_modify_toList, Array.toList_replicate]
 
 /-- Drop the trailing empty lists. -/
 def trim : List KPoly → List KPoly
