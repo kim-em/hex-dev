@@ -835,6 +835,19 @@
       "previous_order": 5686,
       "capsule": "raw/f4-cactus-11e2319a9-3cd8d3b9cb0b.tar.xz",
       "capsule_sha256": "d2a916a2f705469c6339198bd7b4123965a02e3914a50b4689e5f7158121a931"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "0517c5bf6368e029f077d581bd75b992fed8c2b6",
+      "commit": "ae6a933e0ca2aed4a1c88f647b6a4486ec976cba",
+      "pr": 11439,
+      "pr_commit": "ae6a933e0ca2aed4a1c88f647b6a4486ec976cba",
+      "subject": "perf(groebner): native leading-monomial divisor scan in interreduction (Part of #10987) [skip ci] (#11439)",
+      "date": "2026-12-16",
+      "order": 5698,
+      "previous_order": 5697,
+      "capsule": "raw/f4-cactus-ae6a933e0-770bd693bc95.tar.xz",
+      "capsule_sha256": "377ac97f74a86500416e2f2856359d92fced12b4e3f3989aa4559fb1cce722ad"
     }
   ],
   "comparators": {
