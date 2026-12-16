@@ -11,6 +11,7 @@
 
 #include "matrix_runtime.h"
 #include "matrix_simd.h"
+#include "row_valid.h"
 
 #ifndef HEX_GROEBNER_MATRIX_ACCEPTED
 #define HEX_GROEBNER_MATRIX_ACCEPTED() ((void)0)
@@ -129,10 +130,13 @@ static uint64_t matrix_read(const uint8_t *p,unsigned w) {
 /* Whether a borrowed row is canonical for the frame: strictly increasing
    columns below `columns` and coefficients in [1,p). Strictly increasing
    columns are all below `columns` exactly when the last one is, so the loops
-   carry no early exit and the compiler can vectorize them. */
+   carry no early exit. With AVX-512BW, row_valid.h checks the row. */
 static int matrix_row_valid(const uint8_t *cs,const uint8_t *vs,size_t n,unsigned width,
         uint64_t columns,uint64_t p) {
     if(!n) return 1;
+#if HEX_GROEBNER_ROW_VALID_AVX512
+    if(row_valid_available()) return row_valid_avx512(cs,vs,n,width==1?1:width==2?2:4,columns,p);
+#endif
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
     unsigned bad=0;
     for(size_t j=1;j<n;++j) {

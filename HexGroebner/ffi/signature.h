@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "row_valid.h"
 
 /* Ordered elimination of signature-based F4; implements
    Native.Signature.stepPortable and bandPortable. Rows to be reduced are taken
@@ -112,11 +113,29 @@ static inline int sig_canonical_w(const struct sig_frame *f,const uint8_t *cs,si
     }
     return 1;
 }
+/* Out of line, as GCC already kept it, so its callers compile the same. */
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
 static int sig_canonical(const struct sig_frame *f,const uint8_t *cs,size_t cb,
         const uint8_t *vs,size_t vb,uint32_t *col,uint32_t *val) {
     if(cb%4) return 0;
     size_t n=cb/4;
     if(vb!=n*f->w || n>f->columns) return 0;
+#if HEX_GROEBNER_ROW_VALID_AVX512
+    /* The same check as sig_canonical_w, then the same copies. */
+    if(row_valid_available()) {
+        unsigned w=f->w==4?4:f->w==2?2:1;
+        if(!row_valid_avx512(cs,vs,n,w,f->columns,f->p)) return 0;
+        if(col) memcpy(col,cs,n*4);
+        if(val) {
+            if(w==4) memcpy(val,vs,n*4);
+            else if(w==2) for(size_t i=0;i<n;++i) {uint16_t v;memcpy(&v,vs+2*i,2);val[i]=v;}
+            else for(size_t i=0;i<n;++i) val[i]=vs[i];
+        }
+        return 1;
+    }
+#endif
     switch(f->w) {
         case 4: return sig_canonical_w(f,cs,n,vs,4,col,val);
         case 2: return sig_canonical_w(f,cs,n,vs,2,col,val);

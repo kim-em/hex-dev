@@ -2,7 +2,7 @@
 # Check bounded monomial operations, pair-installation plans, modular reduction,
 # signature elimination bands, the interreduction lead scan, the decoded-row
 # column remap, signature exponent vectors, the signature rewriter scan, the
-# reducer-index build and exact optional SIMD.
+# reducer-index build, canonical-row validation and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -71,6 +71,10 @@ fi
 "$row_probe_cc" "${trie_probe_flags[@]}" -U__BYTE_ORDER__ HexGroebner/ffi/signature_selftest.c \
   -o "$row_probe_dir/signature-portable"
 "$row_probe_dir/signature-portable"
+# AVX-512BW canonical-row validation against the scalar specification, with
+# guard pages after both arrays.
+"$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/row_valid_selftest.c -o "$row_probe_dir/row-valid"
+"$row_probe_dir/row-valid"
 
 # Multithreaded matrix frames against the sequential frame, linked to the Lean
 # runtime. HEX_GROEBNER_TSAN=1 adds a ThreadSanitizer build.
