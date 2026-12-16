@@ -15,6 +15,17 @@ public meta import HexArith.Nat.Prime
 
 public section
 
+/-!
+The positive-characteristic coefficient provider. For `[Hex.ZMod64.Bounds p]`,
+`residueHom p F` interprets `Hex.ZMod64 p` in any commutative ring `F` with
+`CharP F p`; it is injective and factors through the constant maps of polynomial
+rings. `residueCoefficients` registers the provider at priority 5. For a
+classified carrier of prime characteristic `p < 2^31` with Mathlib `CommRing`,
+`IsDomain` and `CharP` evidence, whose integer cast, zero and addition agree
+definitionally with the classified ring's operations, it quotes residue
+coefficients; otherwise it declines or leaves the integer provider to apply.
+-/
+
 namespace HexReflectTheory
 
 open Hex.Reflect
