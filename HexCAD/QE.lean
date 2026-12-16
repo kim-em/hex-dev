@@ -131,22 +131,26 @@ def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
               freeCells := cells.size, augmented := decide (augment > 0)
               operator := proj.operator }
           arity := N, problem := P, tree := root }
-  let attempt (op : Operator) (augment : Nat) : ExceptT String m (Option (Run n)) := do
-    tryCatch (attemptWith augment op) fun e =>
-      if e == operatorRefused then attemptWith augment .collins else throw e
-  let definable (op : Operator) : ExceptT String m (Option (Run n)) := do
-    match ← attempt op 0 with
-    | some r => return some r
-    | none => if !opts.augment || n = 0 then return none else attempt op n
-  match ← definable opts.operator with
-  | some r => return r
-  | none =>
-    -- Nullified factors at free levels can hide signatures that Collins'
-    -- larger projection separates.
-    match ← (if opts.operator = .collins then pure none else definable .collins) with
-    | some r => return r
-    | none => throw (if !opts.augment || n = 0 then "not projection-definable"
-        else "not projection-definable after augmentation")
+  -- An attempt under `op`, and the operator that ran: a refused McCallum or Lazard attempt is
+  -- rerun under Collins' at the same augmentation.
+  let attempt (op : Operator) (augment : Nat) :
+      ExceptT String m (Option (Run n) × Operator) := do
+    tryCatch (return (← attemptWith augment op, op)) fun e =>
+      if e == operatorRefused then return (← attemptWith augment .collins, .collins) else throw e
+  let augments := if !opts.augment || n = 0 then [0] else [0, n]
+  -- Augmentations at which Collins' operator has already run without a definable answer.
+  let mut tried : List Nat := []
+  for augment in augments do
+    let (r, op) ← attempt opts.operator augment
+    if let some r := r then return r
+    if op = .collins then tried := augment :: tried
+  -- Nullified factors at free levels can hide signatures that Collins'
+  -- larger projection separates.
+  for augment in augments do
+    unless tried.contains augment do
+      if let some r ← attemptWith augment .collins then return r
+  throw (if !opts.augment || n = 0 then "not projection-definable"
+    else "not projection-definable after augmentation")
 
 /-- `qeRunM` without interruption points. -/
 def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
