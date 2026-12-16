@@ -939,6 +939,19 @@
       "previous_order": 5730,
       "capsule": "raw/f4-cactus-b2d079149-dd98769d4dda.tar.xz",
       "capsule_sha256": "47ebdf3386fd016c4da53118e0c24ccbbd0d0cdafefef81eb08be4470d5877a8"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "54c2beb8ac802d8ec85b359046318e1a0e29f1e9",
+      "commit": "9d303fe9a8bb77bed564fedecc77d57dc7bbeca5",
+      "pr": 11483,
+      "pr_commit": "9d303fe9a8bb77bed564fedecc77d57dc7bbeca5",
+      "subject": "perf(groebner): huge pages for F4 driver runs past 50 ms (Part of #10987) (#11483)",
+      "date": "2026-12-16",
+      "order": 5733,
+      "previous_order": 5732,
+      "capsule": "raw/f4-cactus-9d303fe9a-144720b08494.tar.xz",
+      "capsule_sha256": "9fb7a86cdb9614e015ef6221c8bf0725182bfe018bf000799181cae9b848edd7"
     }
   ],
   "comparators": {
