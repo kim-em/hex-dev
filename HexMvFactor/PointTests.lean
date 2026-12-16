@@ -198,8 +198,10 @@ private def productLeading : Decomp 2 Mono.lex :=
     (Rand.ofSeed 8)
   result.accepted.isEmpty && result.attempts == 9
 
-/- When a shell point is admissible the prime phase does not run, so the
-   result, including the generator state, is the shell search's. -/
+/- A genuine two-factor target ties at the first prime point, which ends the
+   prime phase: the shell probes and generator state are kept, that point is
+   recorded as tried, and the degrees `[1, 1]` leave a proper factor
+   possible. -/
 #guard
   let target := (x + y + 1) * (x + 2)
   let seed := Rand.ofSeed 12
@@ -208,8 +210,9 @@ private def productLeading : Decomp 2 Mono.lex :=
   let without := scoutPoints { Config.default with primePoints := 0 } 0
     Mono.lex target constantLeading seed
   !withPrimes.accepted.isEmpty && withPrimes.rand == without.rand &&
-    withPrimes.attempts == without.attempts &&
-    withPrimes.accepted.length == without.accepted.length
+    withPrimes.attempts == without.attempts + 1 &&
+    withPrimes.accepted.length == without.accepted.length &&
+    withPrimes.tried.length == 1 && !withPrimes.irreducible
 
 /- With no variable besides the main one there is only the origin, and
    the prime phase is skipped. -/
@@ -233,12 +236,24 @@ private def productLeading : Decomp 2 Mono.lex :=
     (Rand.ofSeed 7)
   (result.best.map (·.images.length)) == some 1 &&
     result.accepted.map (·.images.length) == [1, 3] &&
-    result.rand == (primeOrder 1 1
+    result.irreducible &&
+    result.rand == (primeOrder 1 scoutWidenPoints
       (scoutPoints { cfg with primePoints := 0 } 0 Mono.lex target
         constantLeading (Rand.ofSeed 7)).rand).2
 
-/- A genuine three-factor target ties at the prime point: the shell result,
-   generator state included, is returned with that point tried. -/
+/- Degree intersection: `x⁴ - 3(y + 1)x² - 3(y + 1)x - 2y + 2` is irreducible,
+   and its images at `y = 0, 1` have factor degrees `[1, 3]` and at `y = -1`
+   (`x⁴ + 4`) `[2, 2]`.  No degree from `1` to `3` fits both, so the shells
+   alone show irreducibility. -/
+#guard
+  let cfg := { Config.default with pointShell := 1, primePoints := 0 }
+  let target := x ^ 4 - C 3 * (y + 1) * x ^ 2 - C 3 * (y + 1) * x - C 2 * y + 2
+  let result := scoutPoints cfg 0 Mono.lex target constantLeading (Rand.ofSeed 1)
+  result.irreducible && result.accepted.length == 3 &&
+    result.accepted.all (·.images.length ≥ 2)
+
+/- A genuine three-factor target ties at the first prime point: the shell
+   result, generator state included, is returned with that point tried. -/
 #guard
   let target := (x + 1) * (x + y) * (x - y + 2)
   let seed := Rand.ofSeed 5

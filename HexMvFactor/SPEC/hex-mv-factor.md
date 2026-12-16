@@ -800,31 +800,46 @@ larger, so they come only after the shells, in three ways:
 
 - when the shells yield no admissible point, up to `cfg.primePoints` prime
   points are scouted exactly as the shells are;
-- when every admissible shell image has three or more factors, the first
-  prime point is probed. If its image has fewer factors than the best shell
-  image, the probe is placed ahead of the shell probes and the worst shell
-  probe is dropped, so at most `cfg.pointScouts` probes are kept. Otherwise
-  the shell result, generator state included, is returned with that point
-  recorded as tried, so a genuinely reducible target pays one extra probe;
+- when every admissible shell image has two or more factors, up to
+  `min cfg.primePoints scoutWidenPoints` prime points are probed before any
+  lift, with `scoutWidenPoints = 6`. A probe with fewer image factors than
+  the best so far is placed ahead of the others and the worst is dropped, so
+  at most `cfg.pointScouts` probes are kept. The probing stops at an
+  irreducible image and at the first admissible prime probe with no fewer
+  factors than the best: at a generic point the image of a reducible target
+  splits as the target does, so a tie is evidence that the split is genuine.
+  Without a kept probe the shell result, generator state included, is
+  returned with the probed points recorded as tried, so a genuinely reducible
+  target usually pays one extra probe;
 - when the full lift at the best accepted probe fails to reconstruct and
   its image has at least two factors, `scoutPrimes` probes up to
   `min cfg.primePoints scoutPrimePoints` prime points, with
   `scoutPrimePoints = 4`, skipping the points of the accepted probes and the
-  tried point of the second case, and stopping at an irreducible image. The probe with the fewest image factors, if it has
-  fewer than the failed probe, is tried next; recombination at the failed
-  probe and the remaining probes follow. When the accepted probes come from
-  the first case, this pass is skipped.
+  tried points of the second case, and stopping at an irreducible image. The
+  probe with the fewest image factors, if it has fewer than the failed probe,
+  is tried next; recombination at the failed probe and the remaining probes
+  follow. When the accepted probes come from the first case, this pass is
+  skipped.
 
-The third case runs only after a failed lift. On an irreducible target
-whose small points all split, as two-factor images do too, each remaining
-shell probe and each recombination grouping up to `cfg.recombLevels` (none
-at two images) that finds enough Hensel primes is another lift, and each
-such lift fails only after the whole doubling schedule; an irreducible
-prime image ends that search. Running four probes ahead of the
-lift would charge every reducible target the extra univariate
-factorizations, which on small inputs cost as much as the whole
-factorization; a target whose first lift succeeds pays at most the single
-probe of the second case.
+Small coordinates are the non-generic case: a zero coordinate in particular
+can split the image of an irreducible target, while its image at a generic
+point is irreducible. Resultants met by the covering search are an example:
+every admissible shell point of a 514-term irreducible resultant in four
+variables had a zero coordinate and an image with two or four factors, and
+the lift at the two-factor image failed only after doubling its modulus to
+about 2400 bits. A univariate factorization at degree `d₁` costs far less
+than such a lift, so the prime points of the second case are probed before
+it.
+
+**Degree intersection.** A factor `u` of the primitive subject keeps its
+`x_i`-degree at an admissible point, since the leading coefficient does not
+vanish there, and its image is a product of some of the image factors,
+since the image is squarefree. Its degree is therefore a sum of a sublist of
+the image factor degrees at every admissible point. `scoutPoints` intersects
+these sets of sums over every admissible probe it examines, including probes
+it does not keep, and records `irreducible` when no degree strictly between
+`0` and `deg_{x_i} f` survives; `splitAt` then returns the subject as an
+irreducible atom without lifting, as for an irreducible image.
 
 An irreducible prime image ends EEZ lifting at once, as at a shell point; the
 checked decomposition is still certified by `checkDecomp`. None of the three
@@ -1493,9 +1508,9 @@ pieces in the decomposition of `lcIn i cmp' f`.
 | structural reductions | monomial gcd fold, scalar content fold | `O(v · t)` machine operations |
 | `sqfDecomp` | hex-mv-gcd, Yun with content recursion | `O(v · M)` multivariate gcds |
 | one point test | one evaluation and one `ZPoly` gcd | `O(t · v)` coefficient operations plus one univariate gcd |
-| point search | shells until admissible, then scouting, then prime coordinates if no shell point is admissible or every shell image has three or more factors | `≤ pointFuel + primePoints` point tests |
+| point search | shells until admissible, then scouting, then prime coordinates if no shell point is admissible or every shell image has two or more factors | `≤ pointFuel + primePoints` point tests |
 | prime points after a failed lift | `scoutPrimes` | `≤ min primePoints 4` point tests per failed first lift |
-| univariate factorization | `ZPoly.factorize` at degree `d₁` | one call per point whose image keeps its degree and is squarefree, so at most `pointFuel + primePoints` of them, plus four per failed first lift |
+| univariate factorization | `ZPoly.factorize` at degree `d₁` | one call per point whose image keeps its degree and is squarefree, so at most `pointFuel + primePoints` of them, plus up to six before the lift when the best shell image splits and four per failed first lift |
 | leading-coefficient decomposition | recursive entry at arity `n`, hoisted out of the point loop | one factorization in `v - 1` variables per main variable |
 | distribution | gcd-stripping non-divisor test, then division by the evaluated factors | `O(w²)` integer gcds plus `O(r · w)` exact divisions, and no integer factorization |
 | one lift attempt | hex-mv-hensel `liftWith` | `O(∏_{j ≠ i} (d_j + 1))` univariate solves per doubling |
