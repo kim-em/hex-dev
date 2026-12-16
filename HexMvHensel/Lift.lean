@@ -1791,7 +1791,8 @@ The lift with a caller-supplied `tick` run before each correction step and each
 variable stage, so a caller in `CoreM` can raise the heartbeat error inside one lift.
 The twins are not proved equal to their pure counterparts. `liftM` returns a
 certificate only after the same `check` as `lift`. `HexMvFactor` calls
-`liftShiftedFastM`, and its results reach users through `checkDecomp`. -/
+`liftShiftedFastM`; its checked factorization entry points replay the assembled
+decomposition with `checkDecomp`. -/
 
 /-- The correction loop of `liftStageIncM` from power `k + 1` on: the steps of
 `liftStageInc`'s early-stopping fold, running `tick` before each step and solving
