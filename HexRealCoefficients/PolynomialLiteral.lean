@@ -66,39 +66,55 @@ private meta def prove (target : Expr) (script : Syntax) : MetaM Expr := do
 /-- The diagnostic for a replayed false verdict. Finer bounds cannot change it. -/
 meta def falseVerdict : String := "rcf: real-coefficient statement is false"
 
+/-- Run the replay of a verdict. Replaying a false verdict that exhausts a
+resource limit is an ordinary failure, so the caller retries it as it retries a
+failed replay; an interruption propagates. -/
+private meta def guardReplay (value : Bool) (action : MetaM α) : MetaM α := do
+  if value then action else
+    tryCatchRuntimeEx action fun error => do
+      if error.isInterrupt || !error.isRuntime then throw error
+      throwError "rcf: replay of a false verdict exhausted a resource limit"
+
 private meta def checkCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : PolynomialBuild.Certificate n)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do
   unless PolynomialBuild.check bounds formula cert do
     throwError "rcf: polynomial certificate failed replay"
-  match PolynomialBuild.run formula quantifier cert with
-  | none => throwError "rcf: polynomial cell evaluation remains unresolved"
-  | some false => throwError falseVerdict
-  | some true => pure ()
-  let literal ← instantiateMVars (← certificateExpr formulaExpr formula cert)
-  if literal.hasMVar || literal.hasFVar then
-    throwError "rcf: polynomial certificate data is not closed"
-  let frozenName ← mkAuxDeclName `PolynomialData
-  let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
-  enableRealizationsForConst frozenName
-  setReducibilityStatus frozenName .reducible
-  let test ← mkAppM ``PolynomialBuild.check #[boundsExpr, formulaExpr, frozen]
-  let checkedTarget ← mkEq test (mkConst ``Bool.true)
-  let frozenId := mkIdent frozenName
-  let lemmas ← FieldLiteral.evidenceLemmas
-  let checked ← prove checkedTarget (← `(tactic|
-    (simp only [$frozenId:ident, PolynomialBuild.check, PolynomialSigns.check,
-      QueryCells.check, QueryCells.checkRows, IsolationTransport.check,
-      FieldRootSigns.Table.checkRows, $lemmas,*,Bool.and_eq_true];
-      repeat' (any_goals (apply And.intro)); all_goals decide +kernel)))
-  let quantifierExpr := mkConst (match quantifier with
-    | .forallReal => ``Quantifier.forallReal | .existsReal => ``Quantifier.existsReal)
-  let verdict ← mkAppM ``PolynomialBuild.run #[formulaExpr, quantifierExpr, frozen]
-  let trueValue ← mkAppOptM ``Option.some #[some (mkConst ``Bool), some (mkConst ``Bool.true)]
-  let folded ← prove (← mkEq verdict trueValue) (← `(tactic| decide +kernel))
-  let proof ← mkAppM ``PolynomialBuild.check_sound
-    #[boundsExpr, valuationExpr, containedExpr, formulaExpr, quantifierExpr, frozen, checked, folded]
-  Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral (← inferType proof) proof
+  let some value := PolynomialBuild.run formula quantifier cert
+    | throwError "rcf: polynomial cell evaluation remains unresolved"
+  guardReplay value do
+    let literal ← instantiateMVars (← certificateExpr formulaExpr formula cert)
+    if literal.hasMVar || literal.hasFVar then
+      throwError "rcf: polynomial certificate data is not closed"
+    let frozenName ← mkAuxDeclName `PolynomialData
+    let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
+    enableRealizationsForConst frozenName
+    setReducibilityStatus frozenName .reducible
+    let test ← mkAppM ``PolynomialBuild.check #[boundsExpr, formulaExpr, frozen]
+    let checkedTarget ← mkEq test (mkConst ``Bool.true)
+    let frozenId := mkIdent frozenName
+    let lemmas ← FieldLiteral.evidenceLemmas
+    let checked ← prove checkedTarget (← `(tactic|
+      (simp only [$frozenId:ident, PolynomialBuild.check, PolynomialSigns.check,
+        QueryCells.check, QueryCells.checkRows, IsolationTransport.check,
+        FieldRootSigns.Table.checkRows, $lemmas,*,Bool.and_eq_true];
+        repeat' (any_goals (apply And.intro)); all_goals decide +kernel)))
+    let quantifierExpr := mkConst (match quantifier with
+      | .forallReal => ``Quantifier.forallReal | .existsReal => ``Quantifier.existsReal)
+    let verdict ← mkAppM ``PolynomialBuild.run #[formulaExpr, quantifierExpr, frozen]
+    let valueExpr ← mkAppOptM ``Option.some
+      #[some (mkConst ``Bool), some (mkConst (if value then ``Bool.true else ``Bool.false))]
+    let folded ← prove (← mkEq verdict valueExpr) (← `(tactic| decide +kernel))
+    let arguments := #[boundsExpr, valuationExpr, containedExpr, formulaExpr, quantifierExpr, frozen,
+      checked, folded]
+    unless value do
+      -- A false verdict is reported only once its refutation has been checked.
+      let refutation ← mkAppM ``PolynomialBuild.check_refutes arguments
+      let _ ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral
+        (← inferType refutation) refutation
+      throwError falseVerdict
+    let proof ← mkAppM ``PolynomialBuild.check_sound arguments
+    Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral (← inferType proof) proof
 
 /-- Quote a split certificate. Linear atoms are copied from the reflected
 formula by position; the base rows are quoted against the symbolic formula. -/
@@ -126,34 +142,41 @@ private meta def checkLinearCore (bounds : Fin n → Bounds) (formula : QF (n + 
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do
   unless LinearAtoms.check bounds formula cert do
     throwError "rcf: linear-atom certificate failed replay"
-  match LinearAtoms.run formula quantifier cert with
-  | none => throwError "rcf: polynomial cell evaluation remains unresolved"
-  | some false => throwError falseVerdict
-  | some true => pure ()
-  let literal ← instantiateMVars (← linearExpr formulaExpr formula cert)
-  if literal.hasMVar || literal.hasFVar then
-    throwError "rcf: polynomial certificate data is not closed"
-  let frozenName := mkPrivateName (← getEnv) (← mkFreshUserName `LinearData)
-  let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
-  enableRealizationsForConst frozenName
-  setReducibilityStatus frozenName .reducible
-  let test ← mkAppM ``LinearAtoms.check #[boundsExpr, formulaExpr, frozen]
-  let checkedTarget ← mkEq test (mkConst ``Bool.true)
-  let frozenId := mkIdent frozenName
-  let lemmas ← FieldLiteral.evidenceLemmas
-  let checked ← prove checkedTarget (← `(tactic|
-    (simp only [$frozenId:ident, LinearAtoms.check, PolynomialBuild.check, PolynomialSigns.check,
-      QueryCells.check, QueryCells.checkRows, IsolationTransport.check,
-      FieldRootSigns.Table.checkRows, $lemmas,*,Bool.and_eq_true];
-      repeat' (any_goals (apply And.intro)); all_goals decide +kernel)))
-  let quantifierExpr := mkConst (match quantifier with
-    | .forallReal => ``Quantifier.forallReal | .existsReal => ``Quantifier.existsReal)
-  let verdict ← mkAppM ``LinearAtoms.run #[formulaExpr, quantifierExpr, frozen]
-  let trueValue ← mkAppOptM ``Option.some #[some (mkConst ``Bool), some (mkConst ``Bool.true)]
-  let folded ← prove (← mkEq verdict trueValue) (← `(tactic| decide +kernel))
-  let proof ← mkAppM ``LinearAtoms.check_sound
-    #[boundsExpr, valuationExpr, containedExpr, formulaExpr, quantifierExpr, frozen, checked, folded]
-  Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral (← inferType proof) proof
+  let some value := LinearAtoms.run formula quantifier cert
+    | throwError "rcf: polynomial cell evaluation remains unresolved"
+  guardReplay value do
+    let literal ← instantiateMVars (← linearExpr formulaExpr formula cert)
+    if literal.hasMVar || literal.hasFVar then
+      throwError "rcf: polynomial certificate data is not closed"
+    let frozenName := mkPrivateName (← getEnv) (← mkFreshUserName `LinearData)
+    let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
+    enableRealizationsForConst frozenName
+    setReducibilityStatus frozenName .reducible
+    let test ← mkAppM ``LinearAtoms.check #[boundsExpr, formulaExpr, frozen]
+    let checkedTarget ← mkEq test (mkConst ``Bool.true)
+    let frozenId := mkIdent frozenName
+    let lemmas ← FieldLiteral.evidenceLemmas
+    let checked ← prove checkedTarget (← `(tactic|
+      (simp only [$frozenId:ident, LinearAtoms.check, PolynomialBuild.check, PolynomialSigns.check,
+        QueryCells.check, QueryCells.checkRows, IsolationTransport.check,
+        FieldRootSigns.Table.checkRows, $lemmas,*,Bool.and_eq_true];
+        repeat' (any_goals (apply And.intro)); all_goals decide +kernel)))
+    let quantifierExpr := mkConst (match quantifier with
+      | .forallReal => ``Quantifier.forallReal | .existsReal => ``Quantifier.existsReal)
+    let verdict ← mkAppM ``LinearAtoms.run #[formulaExpr, quantifierExpr, frozen]
+    let valueExpr ← mkAppOptM ``Option.some
+      #[some (mkConst ``Bool), some (mkConst (if value then ``Bool.true else ``Bool.false))]
+    let folded ← prove (← mkEq verdict valueExpr) (← `(tactic| decide +kernel))
+    let arguments := #[boundsExpr, valuationExpr, containedExpr, formulaExpr, quantifierExpr, frozen,
+      checked, folded]
+    unless value do
+      -- A false verdict is reported only once its refutation has been checked.
+      let refutation ← mkAppM ``LinearAtoms.check_refutes arguments
+      let _ ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral
+        (← inferType refutation) refutation
+      throwError falseVerdict
+    let proof ← mkAppM ``LinearAtoms.check_sound arguments
+    Hex.RCF.checkProof `Hex.RCF.RealCoefficients.PolynomialLiteral (← inferType proof) proof
 
 /-- Run a replay with the kernel enabled. Failure restores the complete state;
 success restores caller metavariables. -/
@@ -170,13 +193,14 @@ private meta def isolated (action : MetaM Expr) : MetaM Expr := do
   return result
 
 /-- Check frozen evidence and emit an ordinary-kernel proof of the fixed shared
-formula. -/
+formula. A false verdict throws `falseVerdict` once its refutation is checked. -/
 meta def check (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : PolynomialBuild.Certificate n)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr :=
   isolated (checkCore bounds formula quantifier cert boundsExpr valuationExpr containedExpr formulaExpr)
 
-/-- Check a split certificate with exact linear atoms. -/
+/-- Check a split certificate with exact linear atoms. A false verdict throws
+`falseVerdict` once its refutation is checked. -/
 meta def checkLinear (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : LinearAtoms.Certificate n)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr :=

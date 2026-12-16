@@ -500,7 +500,7 @@ theorem refineFastAtom_ready {p : Hex.ZPoly}
     target ≤ iso'.square.prec := by
   rw [Hex.refineFastAtom?] at hrefine
   cases hloop : Hex.refineFastLoop p target strategy Hex.fastRefineFuel
-      #[⟨#[iso.square.doubled], 1⟩] with
+      #[⟨#[{ iso.square with prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩] with
   | none => simp [hloop] at hrefine
   | some rs =>
       simp only [hloop] at hrefine
@@ -620,7 +620,7 @@ theorem refineFastAtom_preserves {p : Hex.ZPoly}
     z ∈ Certified.region (.atom iso') := by
   rw [Hex.refineFastAtom?] at hrefine
   cases hloop : Hex.refineFastLoop p target strategy Hex.fastRefineFuel
-      #[⟨#[iso.square.doubled], 1⟩] with
+      #[⟨#[{ iso.square with prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩] with
   | none => simp [hloop] at hrefine
   | some rs =>
       simp only [hloop] at hrefine
@@ -635,10 +635,15 @@ theorem refineFastAtom_preserves {p : Hex.ZPoly}
                 simp only [hget, Option.some.injEq] at hrefine
                 subst tau
                 have hzstart : z ∈ Worklist.region
-                    #[⟨#[iso.square.doubled], 1⟩] := by
-                  refine ⟨⟨#[iso.square.doubled], 1⟩, by simp,
-                    iso.square.doubled, by simp, ?_⟩
-                  exact Certified.region_subset_doubled (.atom iso) hz
+                    #[⟨#[{ iso.square with
+                      prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩] := by
+                  refine ⟨⟨#[{ iso.square with
+                      prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩, by simp,
+                    { iso.square with prec := Hex.fastStart p strategy iso.square.prec target },
+                    by simp, ?_⟩
+                  exact DyadicSquare.closedSquare_subset_coarser iso.square.doubled
+                    (Hex.fastStart_le p strategy iso.square.prec target)
+                    (Certified.region_subset_doubled (.atom iso) hz)
                 have hzrs := refineFastLoop_covers hcert hloop hzroot hzstart
                 obtain ⟨r, hr, hzr⟩ := hzrs
                 obtain ⟨i, hi, hri⟩ :=

@@ -84,6 +84,32 @@ def below (P : Projection N) (k : Nat) : List (Poly N) :=
 /-- Number of factors at each level. -/
 def sizes (P : Projection N) : List Nat := P.levels.toList.map List.length
 
+/-- `factorSetM` that first divides each input by the factors this call has already found,
+factoring only the cofactor. A found irreducible factor that divides the input is one of its
+factors, so with irreducible factors the set is the same; each division is exact and fails
+fast. `tick` runs before each input and each division. A factorization that stops at a coarse
+factor can make the sets differ. Certificate export writes each raw projection polynomial as a
+product of the projection factors (`prodOfM`, by exact lookup of its `Poly.factorsM` factors),
+so a different grouping can make export fail; `certify` and `proveM` then retry with Collins'
+operator, and plain `qe`, which exports no certificate, is unaffected. This serves only
+McCallum's and Lazard's raw projection sets, not the input factors that atoms are looked up
+in. -/
+def factorSetDivM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N)) :
+    m (List (Poly N)) := do
+  let mut found : Array (Poly N) := #[]
+  for p in ps do
+    tick
+    if p = 0 then continue
+    let mut q := p
+    for f in found do
+      for _ in [0:p.totalDegree] do
+        tick
+        match MvPoly.divExact? q f with
+        | some q' => q := q'
+        | none => break
+    found := found ++ (← Poly.factorsM tick q)
+  return eraseDupsOn MvPoly.termsList found.toList
+
 /-- File each nonconstant normalized factor under its main variable. -/
 def file (levels : Array (List (Poly N))) (fs : List (Poly N)) : Array (List (Poly N)) :=
   fs.foldl (fun acc f =>
@@ -258,7 +284,7 @@ def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
         let dr ← if certified.isSome then resultantsM tick k fam else discResM tick k fam
         let rest := if op = .lazard then lazardEnds k fam
           else fam.flatMap fun f => (Poly.coeffsIn k f).toList
-        factorSetM tick (dr ++ rest)
+        factorSetDivM tick (dr ++ rest)
     levels := file levels proj
   return ⟨levels, op⟩
 

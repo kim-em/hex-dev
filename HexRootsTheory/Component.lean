@@ -51,6 +51,16 @@ theorem closedSquare_subset_doubled (s : Hex.DyadicSquare) :
       positivity
     linarith)
 
+/-- A square is contained in every concentric square of lower precision. -/
+theorem closedSquare_subset_coarser (s : Hex.DyadicSquare) {c : Int}
+    (hc : c ≤ s.prec) : closedSquare s ⊆ closedSquare { s with prec := c } := by
+  intro z hz
+  change supDist z (center s) ≤ halfWidth s at hz
+  change supDist z (center s) ≤ halfWidth { s with prec := c }
+  refine hz.trans ?_
+  rw [halfWidth_eq, halfWidth_eq]
+  exact zpow_le_zpow_right₀ (by norm_num) (by simpa using hc)
+
 /-- The circumscribed closed disc is contained in the concentric doubled
 square; this is the geometric reason certified re-entry must double. -/
 theorem closedDisc_subset_doubled (s : Hex.DyadicSquare) :

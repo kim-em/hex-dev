@@ -1279,6 +1279,18 @@ def henselLiftData (f : ZPoly) (B : Nat) (d : PrimeChoiceData) : LiftData :=
     k := B
     liftedFactors := ZPoly.multifactorLiftQuadratic d.p B f factors }
 
+/-- Ticked twin of `henselLiftData`, through `ZPoly.multifactorLiftQuadraticM`. -/
+def henselLiftDataM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : ZPoly) (B : Nat) (d : PrimeChoiceData) : m LiftData :=
+  letI := d.bounds
+  do
+  let factors := d.factorsModP.map (fun factor => FpPoly.liftToZ factor)
+  let liftedFactors ← ZPoly.multifactorLiftQuadraticM tick d.p B f factors
+  pure { p := d.p
+         p_pos := ZMod64.Bounds.pPos (p := d.p)
+         k := B
+         liftedFactors }
+
 /-- The lift data keeps the selected prime. -/
 @[simp, grind =] theorem henselLiftData_p (f : ZPoly) (B : Nat) (d : PrimeChoiceData) :
     (henselLiftData f B d).p = d.p := rfl

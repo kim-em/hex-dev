@@ -15,7 +15,8 @@ public import HexCoverings.Enclose
 /-!
 Literal sample tuples and checked signs of integer polynomials at them.
 
-A literal sample of length `k` is a nonzero squarefree `m ∈ ℤ[t]`, a dyadic
+A literal sample of length `k` is a nonzero `m ∈ ℤ[t]` (export makes it squarefree; the
+check does not require it, since the Sturm–Tarski count is of distinct roots), a dyadic
 open interval `(lo, hi)` containing exactly one root `θ` of `m`, and
 coordinates `xᵢ = aᵢ(θ) / dᵢ` with `aᵢ ∈ ℤ[t]` and positive integers `dᵢ`.
 Irreducibility is not required. The root count is a Sturm–Tarski query
@@ -49,7 +50,7 @@ abbrev KPoly := MvPoly.Kernel.PolyList Int
 
 /-- A literal sample tuple. -/
 structure LiteralSample where
-  /-- Nonzero squarefree defining polynomial of `θ`. -/
+  /-- Nonzero defining polynomial of `θ`; squarefree as exported, not required by `check`. -/
   m : ZPoly
   /-- Excluded dyadic endpoints; `θ` is the only root of `m` between them. -/
   lo : Dyadic

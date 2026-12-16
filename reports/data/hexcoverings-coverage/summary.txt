@@ -1,0 +1,13 @@
+rows: 756 trials: 6
+result mismatches: []
+searchAtoms-16: A 15.3 ms  B 15.6 ms  B/A median 1.0184 range 0.5400-1.0426
+searchAtoms-32: A 30.0 ms  B 30.3 ms  B/A median 1.0070 range 0.9415-1.0267
+searchAtoms-64: A 60.6 ms  B 60.5 ms  B/A median 1.0021 range 0.9747-1.0139
+searchAtoms-128: A 124.0 ms  B 122.0 ms  B/A median 0.9831 range 0.9315-1.0011
+searchAtoms-256: A 262.1 ms  B 249.5 ms  B/A median 0.9499 range 0.9454-0.9697
+solveAtoms-16: A 427.0 ms  B 435.2 ms  B/A median 1.0186 range 0.9432-1.0319
+solveAtoms-32: A 1589.0 ms  B 1612.0 ms  B/A median 1.0141 range 0.9792-1.1177
+solveAtoms-64: A 6164.0 ms  B 6236.6 ms  B/A median 1.0083 range 0.9737-1.0241
+solveAtoms-128: A 24409.9 ms  B 24690.0 ms  B/A median 1.0123 range 0.9779-1.0231
+solveAtoms-256: A 98405.0 ms  B 99509.7 ms  B/A median 1.0093 range 1.0017-1.0235
+solve corpus: per-trial total B/A median 1.0060 range 0.9854-1.0290 n=6

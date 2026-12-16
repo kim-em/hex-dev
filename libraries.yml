@@ -114,6 +114,7 @@ libraries:
     mathlib: true
     done_through: 1
     status: active
+    proof_probes: [bench/HexCoveringsTheory/ProofProbe]
   HexMvPoly:
     deps: [HexPoly, HexBasic, HexModArith]
     mathlib: false
@@ -701,6 +702,7 @@ libraries:
   HexCADTheory:
     deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]
     mathlib: true
+    proof_probes: [bench/HexCADTheory/ProofProbe]
     done_through: 1
     status: active
   HexRealTactic:

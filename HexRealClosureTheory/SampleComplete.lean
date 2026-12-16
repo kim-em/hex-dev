@@ -99,26 +99,26 @@ theorem Term.check?_defined (model : Model parent K) :
   | .add a b, ⟨da, db⟩ => by
     obtain ⟨ga, ha⟩ := a.check?_defined model da
     obtain ⟨gb, hb⟩ := b.check?_defined model db
-    exact ⟨ga ++ gb, by simp only [Term.check?, ha, hb]; rfl⟩
+    exact ⟨ga ++ gb, by simp only [Term.check?_add, ha, hb]; rfl⟩
   | .sub a b, ⟨da, db⟩ => by
     obtain ⟨ga, ha⟩ := a.check?_defined model da
     obtain ⟨gb, hb⟩ := b.check?_defined model db
-    exact ⟨ga ++ gb, by simp only [Term.check?, ha, hb]; rfl⟩
+    exact ⟨ga ++ gb, by simp only [Term.check?_sub, ha, hb]; rfl⟩
   | .mul a b, ⟨da, db⟩ => by
     obtain ⟨ga, ha⟩ := a.check?_defined model da
     obtain ⟨gb, hb⟩ := b.check?_defined model db
-    exact ⟨ga ++ gb, by simp only [Term.check?, ha, hb]; rfl⟩
+    exact ⟨ga ++ gb, by simp only [Term.check?_mul, ha, hb]; rfl⟩
   | .neg a, da => by
     obtain ⟨ga, ha⟩ := a.check?_defined model da
     have zero : -a.eval + a.eval = 0 :=
       (model.zero_iff _).mp (by rw [model.add, model.neg, neg_add_cancel])
-    exact ⟨ga ++ [-a.eval], by simp only [Term.check?, ha, zero, ↓reduceIte]; rfl⟩
+    exact ⟨ga ++ [-a.eval], by simp only [Term.check?_neg, ha, zero, ↓reduceIte]; rfl⟩
   | .inv a, ⟨da, nonzero⟩ => by
     obtain ⟨ga, ha⟩ := a.check?_defined model da
     have zero : a.eval⁻¹ * a.eval - 1 = 0 :=
       (model.zero_iff _).mp (by
         rw [model.sub, model.mul, model.inv, model.one, inv_mul_cancel₀ nonzero, sub_self])
-    exact ⟨ga ++ [a.eval⁻¹], by simp only [Term.check?, ha, zero, ↓reduceIte]; rfl⟩
+    exact ⟨ga ++ [a.eval⁻¹], by simp only [Term.check?_inv, ha, zero, ↓reduceIte]; rfl⟩
   | .div a b, ⟨da, db, nonzero⟩ => by
     obtain ⟨ga, ha⟩ := a.check?_defined model da
     obtain ⟨gb, hb⟩ := b.check?_defined model db
@@ -127,7 +127,7 @@ theorem Term.check?_defined (model : Model parent K) :
       (model.zero_iff _).mp (by
         rw [model.sub, model.mul, model.div, div_mul_cancel₀ _ nonzero, sub_self])
     exact ⟨ga ++ gb ++ [b.eval, a.eval / b.eval], by
-      simp only [Term.check?, ha, hb, divisor, zero, ↓reduceIte]; rfl⟩
+      simp only [Term.check?_div, ha, hb, divisor, zero, ↓reduceIte]; rfl⟩
 
 omit [DecidableEq K] [IsRealClosed K] in
 /-- An accepted expression is defined and returns its native value. -/
@@ -135,56 +135,56 @@ theorem Term.defined_of_check? (model : Model parent K) :
     ∀ (t : Term parent) {v : parent.Value} {gs : List parent.Value},
       t.check? = some (v, gs) → v = t.eval ∧ t.Defined model
   | .value _, _, _, accepted => by
-    simp only [Term.check?, Option.some.injEq, Prod.mk.injEq] at accepted
+    simp only [Term.check?_value, Option.some.injEq, Prod.mk.injEq] at accepted
     exact ⟨accepted.1.symm, trivial⟩
   | .nat _, _, _, accepted => by
-    simp only [Term.check?, Option.some.injEq, Prod.mk.injEq] at accepted
+    simp only [Term.check?_nat, Option.some.injEq, Prod.mk.injEq] at accepted
     exact ⟨accepted.1.symm, trivial⟩
   | .add a b, _, _, accepted => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_add, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_add, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        simp only [Term.check?_add, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
         obtain ⟨ex, da⟩ := a.defined_of_check? model ha
         obtain ⟨ey, db⟩ := b.defined_of_check? model hb
         exact ⟨by rw [← accepted.1, ex, ey]; rfl, da, db⟩
   | .sub a b, _, _, accepted => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_sub, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_sub, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        simp only [Term.check?_sub, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
         obtain ⟨ex, da⟩ := a.defined_of_check? model ha
         obtain ⟨ey, db⟩ := b.defined_of_check? model hb
         exact ⟨by rw [← accepted.1, ex, ey]; rfl, da, db⟩
   | .mul a b, _, _, accepted => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_mul, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_mul, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        simp only [Term.check?_mul, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
         obtain ⟨ex, da⟩ := a.defined_of_check? model ha
         obtain ⟨ey, db⟩ := b.defined_of_check? model hb
         exact ⟨by rw [← accepted.1, ex, ey]; rfl, da, db⟩
   | .neg a, _, _, accepted => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_neg, ha] at accepted
     | some first =>
       obtain ⟨x, gx⟩ := first
-      simp only [Term.check?, ha] at accepted
+      simp only [Term.check?_neg, ha] at accepted
       split at accepted
       · simp only [Option.some.injEq, Prod.mk.injEq] at accepted
         obtain ⟨ex, da⟩ := a.defined_of_check? model ha
@@ -192,10 +192,10 @@ theorem Term.defined_of_check? (model : Model parent K) :
       · cases accepted
   | .inv a, _, _, accepted => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_inv, ha] at accepted
     | some first =>
       obtain ⟨x, gx⟩ := first
-      simp only [Term.check?, ha] at accepted
+      simp only [Term.check?_inv, ha] at accepted
       split at accepted
       · next zero =>
         simp only [Option.some.injEq, Prod.mk.injEq] at accepted
@@ -207,14 +207,14 @@ theorem Term.defined_of_check? (model : Model parent K) :
       · cases accepted
   | .div a b, _, _, accepted => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_div, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_div, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb] at accepted
+        simp only [Term.check?_div, ha, hb] at accepted
         split at accepted
         · cases accepted
         next divisor =>
@@ -420,6 +420,49 @@ theorem Nested.check?_isSome : ∀ (nested : Nested registry)
         holds index.succ)
       simp only [hf, hl, Option.isSome_some]
 
+/-- For owners compatible with a realized target base, the nested exporter
+succeeds exactly when every owner's claims hold in that owner's
+interpretation. -/
+theorem Nested.export?_isSome {base : BaseContext.PackedContext registry}
+    (following : base.Realization) (reference : Model (Context.ofBase base) K)
+    (nested : Nested registry)
+    (compatible : ∀ source ∈ nested.request.owners,
+      source.origin.base.signature.constants.Sublist base.signature.constants ∧
+      source.origin.base.signature.infinitesimals ≤ base.signature.infinitesimals)
+    (models : ∀ index : Fin nested.length, Model (nested.get index).owner K) :
+    (Nested.export? base nested).isSome = true ↔
+      ∀ index : Fin nested.length, ∀ claim : Sample.Claim (nested.get index).owner,
+        claim ∈ (nested.get index).claims → claim.HoldsIn (models index) := by
+  rw [← Nested.check?_isSome nested models]
+  obtain ⟨collection, gathered, _⟩ :=
+    Request.gather?_models following reference nested.request compatible
+  unfold Nested.export?
+  cases nested.check? with
+  | none => rfl
+  | some owners => simp only [gathered, Option.isSome_some]
+
+/-- For owners whose provider keys embed, after permutation, in a realized
+target base, the reconciled exporter succeeds exactly when every owner's
+claims hold in that owner's interpretation. -/
+theorem Nested.exportReconciled?_isSome {base : BaseContext.PackedContext registry}
+    (following : base.Realization) (reference : Model (Context.ofBase base) K)
+    (nested : Nested registry)
+    (compatible : ∀ source ∈ nested.request.owners,
+      source.origin.base.signature.constants.Nodup ∧
+      source.origin.base.signature.constants ⊆ base.signature.constants ∧
+      source.origin.base.signature.infinitesimals ≤ base.signature.infinitesimals)
+    (models : ∀ index : Fin nested.length, Model (nested.get index).owner K) :
+    (Nested.exportReconciled? base nested).isSome = true ↔
+      ∀ index : Fin nested.length, ∀ claim : Sample.Claim (nested.get index).owner,
+        claim ∈ (nested.get index).claims → claim.HoldsIn (models index) := by
+  rw [← Nested.check?_isSome nested models]
+  obtain ⟨collection, gathered, _⟩ :=
+    Request.gatherReconciled?_models following reference nested.request compatible
+  unfold Nested.exportReconciled?
+  cases nested.check? with
+  | none => rfl
+  | some owners => simp only [gathered, Option.isSome_some]
+
 end Live
 
 end Hex.RealClosure.Tower
@@ -439,3 +482,11 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Live.Nested.check?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Tower.Live.Nested.check?_isSome
+
+/-- info: 'Hex.RealClosure.Tower.Live.Nested.export?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealClosure.Tower.Live.Nested.export?_isSome
+
+/-- info: 'Hex.RealClosure.Tower.Live.Nested.exportReconciled?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealClosure.Tower.Live.Nested.exportReconciled?_isSome

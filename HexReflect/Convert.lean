@@ -51,7 +51,7 @@ def varBound : RingExpr → Nat
 /-- `b ^ k` saturating at `cap`, without computing an intermediate value
 larger than `cap * b`. -/
 def satPow (cap b k : Nat) : Nat :=
-  if b ≤ 1 then Nat.min b cap else go k 1
+  if k = 0 then Nat.min 1 cap else if b ≤ 1 then Nat.min b cap else go k 1
 where
   go : Nat → Nat → Nat
     | 0, acc => acc
@@ -90,42 +90,13 @@ where
 
 end RingExpr
 
-/-- Add `k` to entry `x` (zero-based) of an exponent list; the list is unchanged
-when `x` is not below its length. -/
-def bumpExp (x k : Nat) : List Nat → List Nat
-  | [] => []
-  | e :: es => match x with
-    | 0 => (e + k) :: es
-    | x + 1 => e :: bumpExp x k es
-
-theorem length_bumpExp (x k : Nat) : ∀ l : List Nat, (bumpExp x k l).length = l.length
-  | [] => by simp [bumpExp]
-  | e :: es => by cases x <;> simp [bumpExp, length_bumpExp]
-
-theorem getElem_bumpExp (x k : Nat) : ∀ (l : List Nat) (i : Nat) (hi : i < l.length),
-    (bumpExp x k l)[i]'(by rw [length_bumpExp]; exact hi) = l[i] + if i = x then k else 0
-  | [], _, hi => absurd hi (Nat.not_lt_zero _)
-  | e :: es, i, hi => by
-    cases x with
-    | zero =>
-      cases i with
-      | zero => simp [bumpExp]
-      | succ i => simp [bumpExp]
-    | succ x =>
-      cases i with
-      | zero => simp [bumpExp]
-      | succ i =>
-        simp only [bumpExp, List.getElem_cons_succ]
-        rw [getElem_bumpExp x k es i (by simpa using hi)]
-        simp
-
 /-- The exponent list of an ordered Grind monomial over `n` variables, or
-`none` when a variable is out of range. It is built by adding each power to
-one entry of a list, which the kernel reduces cheaply, rather than by vector
-arithmetic. -/
+`none` when a variable is out of range: every power adds its exponent to one
+entry of the all-zero list. This is the specification of `expsFrom`, which
+builds the same list in one pass. -/
 def monoExps? (n : Nat) : Mon → Option (List Nat)
   | .unit => some (List.replicate n 0)
-  | .mult pw m => if pw.x < n then (monoExps? n m).map (bumpExp pw.x pw.k) else none
+  | .mult pw m => if pw.x < n then (monoExps? n m).map (·.modify pw.x (· + pw.k)) else none
 
 theorem length_monoExps {n : Nat} : ∀ {m : Mon} {l : List Nat}, monoExps? n m = some l → l.length = n
   | .unit, l, h => by simp only [monoExps?, Option.some.injEq] at h; subst h; simp
@@ -133,43 +104,99 @@ theorem length_monoExps {n : Nat} : ∀ {m : Mon} {l : List Nat}, monoExps? n m 
     simp only [monoExps?] at h
     split at h
     · obtain ⟨l', h', rfl⟩ := Option.map_eq_some_iff.mp h
-      rw [length_bumpExp, length_monoExps h']
+      rw [List.length_modify, length_monoExps h']
     · cases h
+
+/-- The exponents at positions `pos, …, n - 1` of a Grind monomial whose
+variables strictly increase from `pos` and stay below `n`, or `none`
+otherwise. Normalized Grind monomials list their variables in strictly
+increasing order, so one pass over the monomial and the exponent list
+suffices: `O(n + v)` for a monomial in `v` variables. -/
+def expsFrom (n : Nat) : Nat → Mon → Option (List Nat)
+  | pos, .unit => some (List.replicate (n - pos) 0)
+  | pos, .mult pw m =>
+    if Nat.ble pos pw.x && Nat.blt pw.x n then
+      (expsFrom n (pw.x + 1) m).map fun rest => List.replicate (pw.x - pos) 0 ++ pw.k :: rest
+    else none
+
+private theorem modify_replicate_append (k : Nat) (rest : List Nat) : ∀ x : Nat,
+    (List.replicate (x + 1) 0 ++ rest).modify x (· + k) = List.replicate x 0 ++ k :: rest
+  | 0 => by simp
+  | x + 1 => by
+    rw [List.replicate_succ, List.cons_append, List.modify_succ_cons,
+      modify_replicate_append k rest x]
+    simp [List.replicate_succ]
+
+/-- The one-pass exponent list agrees with its specification. -/
+theorem monoExps_of_expsFrom {n : Nat} : ∀ {m : Mon} {pos : Nat} {l : List Nat},
+    pos ≤ n → expsFrom n pos m = some l → monoExps? n m = some (List.replicate pos 0 ++ l)
+  | .unit, pos, l, hpos, h => by
+    simp only [expsFrom, Option.some.injEq] at h
+    subst h
+    simp only [monoExps?, Option.some.injEq, List.replicate_append_replicate]
+    congr 1
+    omega
+  | .mult pw m, pos, l, hpos, h => by
+    simp only [expsFrom] at h
+    split at h
+    · rename_i hc
+      simp only [Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at hc
+      obtain ⟨rest, hrest, rfl⟩ := Option.map_eq_some_iff.mp h
+      have ih := monoExps_of_expsFrom (by omega) hrest
+      simp only [monoExps?, hc.2, ite_true, ih, Option.map_some, Option.some.injEq]
+      rw [modify_replicate_append, ← List.append_assoc, List.replicate_append_replicate]
+      congr 2
+      omega
+    · cases h
+
+theorem length_expsFrom {n : Nat} {m : Mon} {l : List Nat} (h : expsFrom n 0 m = some l) :
+    l.length = n := by
+  simpa using length_monoExps (monoExps_of_expsFrom (Nat.zero_le n) h)
 
 /-- An exponent list of length `n` as a monomial (the zero monomial for any
 other length, which `monoExps?` never produces). -/
 def toMono (n : Nat) (l : List Nat) : Mono n :=
   if h : l.length = n then ⟨⟨l⟩, h⟩ else Mono.zero
 
-/-- Translate an ordered Grind monomial into an exponent vector, checking
-every variable against the sealed size `n`. -/
-def monoOfMon? (n : Nat) (m : Mon) : Option (Mono n) :=
-  match h : monoExps? n m with
-  | some l => some ⟨⟨l⟩, length_monoExps h⟩
-  | none => none
+/-- The monomial of the specification `monoExps?`. -/
+def monoSpec? (n : Nat) (m : Mon) : Option (Mono n) :=
+  (monoExps? n m).map (toMono n)
 
-theorem monoOfMon?_eq (n : Nat) (m : Mon) : monoOfMon? n m = (monoExps? n m).map (toMono n) := by
+/-- Translate a Grind monomial into an exponent vector, checking every
+variable against the sealed size `n`. A monomial with strictly increasing
+variables, the form Grind's normalizers produce, is translated in one pass;
+any other monomial falls back to the specification `monoSpec?`. -/
+def monoOfMon? (n : Nat) (m : Mon) : Option (Mono n) :=
+  match h : expsFrom n 0 m with
+  | some l => some ⟨⟨l⟩, length_expsFrom h⟩
+  | none => monoSpec? n m
+
+/-- The one-pass translation agrees with the specification on every monomial. -/
+theorem monoOfMon_eq (n : Nat) (m : Mon) : monoOfMon? n m = monoSpec? n m := by
   unfold monoOfMon?
   split
-  · next l h => simp [h, toMono, length_monoExps h]
-  · next h => simp [h]
+  · next l hl =>
+    have hs := monoExps_of_expsFrom (Nat.zero_le n) hl
+    simp only [List.replicate_zero, List.nil_append] at hs
+    simp [monoSpec?, hs, toMono, length_expsFrom hl]
+  · rfl
 
-theorem monoOfMon?_unit (n : Nat) : monoOfMon? n .unit = some Mono.zero := by
-  simp only [monoOfMon?_eq, monoExps?, Option.map_some, Option.some.injEq, toMono,
+theorem monoSpec?_unit (n : Nat) : monoSpec? n .unit = some Mono.zero := by
+  simp only [monoSpec?, monoExps?, Option.map_some, Option.some.injEq, toMono,
     List.length_replicate, dite_true]
   apply Vector.ext
   intro i hi
   change (List.replicate n 0)[i]'(by simpa using hi) = _
   simp [Mono.zero]
 
-theorem toMono_bumpExp {n : Nat} (x k : Nat) (hx : x < n) (l : List Nat) (hl : l.length = n) :
-    toMono n (bumpExp x k l) = Mono.mul (Mono.scale k (Mono.unit ⟨x, hx⟩)) (toMono n l) := by
-  have hb : (bumpExp x k l).length = n := by rw [length_bumpExp, hl]
+theorem toMono_modify {n : Nat} (x k : Nat) (hx : x < n) (l : List Nat) (hl : l.length = n) :
+    toMono n (l.modify x (· + k)) = Mono.mul (Mono.scale k (Mono.unit ⟨x, hx⟩)) (toMono n l) := by
+  have hb : (l.modify x (· + k)).length = n := by rw [List.length_modify, hl]
   simp only [toMono, hb, hl, dite_true]
   apply Vector.ext
   intro i hi
-  change (bumpExp x k l)[i]'(by rw [hb]; exact hi) = _
-  rw [getElem_bumpExp _ _ _ _ (by rw [hl]; exact hi)]
+  change (l.modify x (· + k))[i]'(by rw [hb]; exact hi) = _
+  rw [List.getElem_modify]
   have := Mono.getElem_mul (Mono.scale k (Mono.unit ⟨x, hx⟩)) ⟨⟨l⟩, hl⟩ ⟨i, hi⟩
   simp only [Fin.getElem_fin] at this
   rw [this]
@@ -179,25 +206,28 @@ theorem toMono_bumpExp {n : Nat} (x k : Nat) (hx : x < n) (l : List Nat) (hl : l
   rw [hs, hu]
   change _ = k * _ + l[i]
   simp only [Fin.mk.injEq]
-  split <;> omega
+  by_cases h : x = i
+  · subst h; simp; omega
+  · simp [h, Ne.symm h]
 
-theorem monoOfMon?_mult (n : Nat) (pw : Power) (m : Mon) :
-    monoOfMon? n (.mult pw m) =
+theorem monoSpec?_mult (n : Nat) (pw : Power) (m : Mon) :
+    monoSpec? n (.mult pw m) =
       if h : pw.x < n then
-        (monoOfMon? n m).map fun rest => Mono.mul (Mono.scale pw.k (Mono.unit ⟨pw.x, h⟩)) rest
+        (monoSpec? n m).map fun rest => Mono.mul (Mono.scale pw.k (Mono.unit ⟨pw.x, h⟩)) rest
       else none := by
-  rw [monoOfMon?_eq, monoOfMon?_eq]
+  unfold monoSpec?
   by_cases hx : pw.x < n
   · simp only [monoExps?, hx, ite_true, dite_true]
     cases hm : monoExps? n m with
     | none => rfl
     | some l =>
       simp only [Option.map_some, Option.some.injEq]
-      exact toMono_bumpExp _ _ hx l (length_monoExps hm)
+      exact toMono_modify _ _ hx l (length_monoExps hm)
   · simp [monoExps?, hx]
 
 /-- Translate a Grind polynomial into a term list over exponent vectors,
-checking every variable against the sealed size `n`. -/
+checking every variable against the sealed size `n`. Monomials in Grind's
+increasing variable order take the one-pass path of `monoOfMon?`. -/
 def polyTerms? (n : Nat) : Poly → Option (List (Mono n × Int))
   | .num k => some (if k = 0 then [] else [(Mono.zero, k)])
   | .add k m p => do
@@ -213,10 +243,19 @@ def normalize (char? : Option Nat) (e : RingExpr) : Poly :=
   | some c => e.toPolyC c
 
 /-- The term list of a reflected expression over a sealed environment of size
-`n`. -/
+`n`, or `none` when the syntax mentions a variable outside it, even one that
+normalization cancels. -/
 def convertTerms? (n : Nat) (char? : Option Nat) (e : RingExpr) :
     Option (List (Mono n × Int)) :=
-  polyTerms? n (normalize char? e)
+  if Nat.ble (RingExpr.varBound e) n then polyTerms? n (normalize char? e) else none
+
+theorem polyTerms_of_convertTerms {n : Nat} {char? : Option Nat} {e : RingExpr}
+    {ts : List (Mono n × Int)} (h : convertTerms? n char? e = some ts) :
+    polyTerms? n (normalize char? e) = some ts := by
+  unfold convertTerms? at h
+  split at h
+  · exact h
+  · cases h
 
 /-- Build the polynomial from integer-coefficient terms through a coefficient
 map, merging monomials that became equal and dropping coefficients mapped to

@@ -167,4 +167,35 @@ def modelCert (φ : Kernel.Body) (model : Array RAN) (budget : Budget := {}) :
     | throw "internal error: no sign witness for an atom"
   return { sample, signs }
 
+/-! # Ticked twins -/
+
+/-- `checkModel`, running `tick` before the sample check and before each atom's sign
+check. -/
+def checkModelM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
+    (cert : ModelCert) : m Bool := do
+  let s := cert.sample
+  let atoms := Kernel.atomPolys φ
+  unless decide (φ.Valid n) && s.coords.length == n && atoms.length == cert.signs.length do
+    return false
+  tick
+  unless s.check do return false
+  for (f, w) in atoms.zip cert.signs do
+    tick
+    unless s.checkSign f w do return false
+  return (Kernel.evalSigns φ (cert.signs.map (·.sign))).1
+
+/-- `modelCert`, running `tick` before each atom's sign witness. -/
+def modelCertM {m : Type → Type} [Monad m] (tick : m Unit) (φ : Kernel.Body)
+    (model : Array RAN) (budget : Budget := {}) : m (Except String ModelCert) := do
+  match exportSample model budget.exportDegree budget.exportFuel with
+  | .error e => return .error e
+  | .ok sample =>
+    let mut signs := #[]
+    for f in Kernel.atomPolys φ do
+      tick
+      match signWitness sample f with
+      | some w => signs := signs.push w
+      | none => return .error "internal error: no sign witness for an atom"
+    return .ok { sample, signs := signs.toList }
+
 end Hex.Coverings

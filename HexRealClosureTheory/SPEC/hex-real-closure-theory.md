@@ -10,14 +10,38 @@ This companion interprets the implemented tower arithmetic within the
 Its semantic modules live in `HexRealClosureTheory/` and are imported by the
 umbrella. The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/OVERVIEW.md)
 distinguishes proved operations from remaining integration obligations.
-New declaration names and formulas below are required mathematical/API
-contracts; they do not assert that all totality, native-union correspondence
-or nested realization proofs are complete. Publication into a split companion
+Declaration names below are the proved theorems, except where a paragraph
+says a requirement remains. Totality of the producers, under the premises each
+`_success` theorem states, and the native-union correspondence are proved.
+Nested realization is proved for the claims the nested checker accepts over
+an actual gather (`Tower.Live.Collection.realizeClaims`); extra packing records
+are optional and default to none. Over a compatible realized target base, the
+nested exporter succeeds exactly when every owner's claims hold
+(`Tower.Live.Nested.export?_isSome`, `exportReconciled?_isSome`). For a registered constant the caller supplies its real value,
+containment, relative transcendence and accessibility of its sign search.
+Transport of the full live dependency DAG, definitional agreement of order
+decisions and the ordinary-kernel replay route (`Replay.check_sound`,
+`Replay.checks` and the kernel-replay assembly paragraphs below) remain.
+Publication into a split companion
 requires target, dependency and managed-path integration separately.
+
+## Headline correctness theorem
+
+The headline theorem of this companion and of hex-real-closure is
+`Tower.Context.roots_correct`. For a native context with a lawful model in an
+ordered real closed field `K` and any polynomial `p` over it, the complete-root
+producer succeeds; it returns `all` exactly when `p` interprets to zero;
+otherwise its entries are strictly increasing and are exactly the roots of the
+interpreted polynomial in `K`, each with its multiplicity. The theorems named
+in the core headline table are its supporting clauses.
+
+## Scope and dependencies
 
 `HexRealClosureTheory`, namespace `Hex.RealClosure`, imports
 `HexRealClosure`, `HexPolyTheory`, `HexSturmTheory`, `HexSignDetTheory`,
-`HexOrderedFnTheory`, `HexRealAlgebraicTheory` and Mathlib, with the explicit
+`HexRealRootsTheory`, `HexOrderedFnTheory`, `HexRealAlgebraicTheory`,
+`HexNumberFieldTheory` (exact `QAdjoin` coordinates and the shared Yun theory)
+and Mathlib, with the explicit
 Tau Ceti foundation below. Shared real-roots correspondence comes through
 the preceding companions. Real-constant approximation procedures and their
 soundness/progress evidence are supplied by callers through hex-ordered-fn;
@@ -142,28 +166,34 @@ proofs do not enter the executable constructors or readers.
 Prove this by tower induction. Sign determination at the current root uses
 only predecessor operations and their established interpretation. Define
 `a ≈ b` by equal selected-root denotations and prove equivalence to the
-computational zero-sign-of-difference test (`Element.eq_iff`). A `Root.Laws`
+computational zero-sign-of-difference test (`Algebraic.Element.equal_spec`). A `Root.Laws`
 lemma may organize the proof but is not a core construction requirement.
 Construct `Value ctx` as the semantic quotient, then prove operation descent,
 executable equality and field/order laws. Do not assume a current-level field
 instance to justify the operations used to construct it.
 
-| Planned statement | Required conclusion |
+Names are in `Hex.RealClosure.Algebraic` (one level over an interpreted
+predecessor) and `Hex.RealClosure.Tower` (native towers).
+
+| Statement | Conclusion |
 | --- | --- |
-| `Element.eval_add`, `eval_neg`, `eval_mul` | Operations denote the corresponding ambient operations. |
-| `Element.sign_sound`, `compare_sound` | Total signs/orders equal ambient sign/order, including zero/equality. |
-| `Element.eq_iff` | The executable zero test on `a-b` is true iff `eval a=eval b`. |
-| `Value.eval_injective` | Evaluation from the quotient of polynomial representatives by `≈` is injective and its image at one algebraic level is exactly `K(α)`. |
-| `Value.field`, `Value.ordered` | Executable operations descend to the quotient, with field and linear ordered-ring laws; the evaluation field hom is strictly monotone. |
+| `Element.denote_add`, `denote_sub`, `denote_neg`, `denote_mul`, `denote_div`; the `Tower.Model` laws | Operations denote the corresponding ambient operations. |
+| `Element.sign_spec`, `Element.compare_spec`, `Tower.Model.compare_spec` | Total signs/orders equal ambient sign/order, including zero/equality. |
+| `Element.equal_spec`, `Element.toValue_equal`, `Tower.Model.equal_spec` | The executable zero test on `a-b` is true iff `eval a=eval b`. |
+| `Context.quotientEquiv`, `Context.quotient_eval`, `Context.field_eq_closure`, `Tower.Model.adjoin_field` | Evaluation from the quotient of polynomial representatives by `≈` is injective and its image at one algebraic level is exactly `K(α)`, the subfield generated by the predecessor's values and `α`. |
+| `Context.quotientField`, `quotientOrder`, `quotientOrdered`, `quotient_add`, `quotient_sub`, `quotient_mul`, `quotient_div`, `quotient_neg`, `quotient_inv`, `quotient_compare` | Executable operations descend to the quotient, with field and linear ordered-ring laws; the evaluation field hom is strictly monotone. |
 
 A reducible `K[X]/(p)` is not this field. At `p=(X-1)(X+1)`, `α=1`,
 `X-1` denotes zero despite its nonzero remainder. Prove executable quotient
 lifting, equality and the termination measures before installing total instances. Align the
 chosen Lean-core field/order dictionaries with Mathlib through evaluation.
-Build the Mathlib instances with the same executable operations and verify
-`Field.toGrindField` recovers the selected core instance definitionally, as
-`HexRealAlgebraicTheory.Instances` does; verify order decisions likewise.
-These instances are on the semantic quotient, not the raw representation.
+The raw representation has no core field instance, so the Mathlib instances
+on the semantic quotient are transferred through the proved bijection
+`Context.quotientEquiv`; the `quotient_*` lemmas prove that the executable
+operations and comparison agree with them propositionally. Order decisions on
+the quotient must also agree definitionally with executable comparison; that
+requirement remains. These instances are on the
+semantic quotient, not the raw representation.
 The total inverse has `0⁻¹=0`; the checked nonzero inverse returns `none` exactly on zero.
 Rational-base ambient existence is discharged by `RealAlgebraicNumber`;
 real-base existence uses the shared `IsRealClosed ℝ` instance. Infinitesimal
@@ -222,7 +252,8 @@ substitute for that foundation in the general tower theorems.
 
 ## Splitting, transport and enlargement
 
-`Element.inv_sound` follows the actual inversion algorithm. For selected
+`Algebraic.Element.denote_inv` (with `cofactor_spec`) follows the actual
+inversion algorithm. For selected
 `α`, squarefree `p`, and certified `q(α)≠0`, a checked `g=gcd(p,q)` gives
 `g(α)≠0`. With `h=p/g`, prove `h(α)=0`, squarefreeness of `h` and
 `gcd(h,q)=1`. A nonconstant gcd gives `1≤degree h<degree p`; constant gcd
@@ -522,7 +553,8 @@ factors. Product equality alone proves neither multiplicities nor completeness.
 Yun's remaining-multiplicity measure decreases even when an iteration emits
 nothing and the current polynomial's degree does not decrease.
 
-For `roots f = S`, `roots_sound` states:
+For `roots f = S`, `Tower.Context.roots_correct` (composing `roots_all`,
+`roots_spec`, `roots_sorted` and `roots?_success`) states:
 
 ```text
 S = all  iff  F = 0.
@@ -546,13 +578,24 @@ multiplicities, use the proved guarded root comparator, and prove no omitted
 roots or duplicates. Query/BKR correctness is consumed through the
 preceding companions, not reproved as a new analytic foundation here.
 
-`terminates` proves the actual recursive measures: tower induction for
+Every executable definition is total in Lean: by structural recursion, by an
+explicit fuel bound, or, for the sign and approximation search of a registered
+constant, by recursion on caller-supplied accessibility proofs. A fuel bound
+may be spent without error: capped bisection that exhausts its node budget
+(`traverse?_stopped`) hands the remaining frontier to complete isolation. The
+`_success` theorems state termination as a successful return, each under the
+premises it states (packing, for example, needs a retained scalar fact): `Context.roots?_success`, `Yun.decompose_sound`,
+`Algebraic.Packing.build?_success`, `Algebraic.Packing.Inverse.build?_success`,
+`Conversion.Model.adjoin_exists`, `Conversion.Model.extend_exists`,
+`Context.enlarge?_exists`, `Context.collect_success`,
+`Context.model?_isSome` and `Sample.Family.sectorBetween?_success`. Their
+fuel bounds follow the recursive measures: tower induction for
 coefficient decisions, degree for Euclidean loops, remaining multiplicity for
 Yun, fixed finite bounds for Cauchy attempts and bisection, finite BKR recursion
 and literal size for replay. Every valid polynomial has a complete output;
 there is no cofinal schedule of global resource limits and no user threshold.
-The only unbounded search is predecessor transcendental sign, whose
-accessibility proof comes from ordered-fn's caller approximation laws. Prove
+The only unbounded searches are the predecessor transcendental sign and
+approximation refinements, whose accessibility proofs come from ordered-fn's caller approximation laws. Prove
 termination of transport by predecessor DAG order and persistent splitting by
 the strict defining-degree decrease. A polynomial's root existence alone does
 not establish executable termination.

@@ -1,0 +1,4165 @@
+declTypeLinter took 0.0565ms
+tacticAnalysis took 0.0631ms
+linting took 8.59ms
+stateful linting took 0.0433ms
+attribute application took 0.013ms
+typeclass inference of OfNat took 0.383ms
+typeclass inference of OfNat took 0.0507ms
+typeclass inference of HAdd took 0.617ms
+typeclass inference of HMul took 0.383ms
+typeclass inference of HMul took 0.00793ms
+typeclass inference of HMul took 0.138ms
+typeclass inference of HMul took 0.0327ms
+typeclass inference of HAdd took 0.136ms
+typeclass inference of LT took 10.7ms
+typeclass inference of OfNat took 0.424ms
+typeclass inference of OfNat took 0.113ms
+typeclass inference of OfNat took 0.0469ms
+typeclass inference of HMul took 0.00727ms
+typeclass inference of HMul took 0.0417ms
+typeclass inference of LT took 0.00443ms
+typeclass inference of OfNat took 0.4ms
+instantiate metavars took 0.00622ms
+instantiate metavars took 0.00047ms
+let-to-have transformation took 0.00764ms
+attribute application took 0.0032ms
+attribute application took 0.00082ms
+elaboration took 2.32ms
+typeclass inference of AddMonoidWithOne took 0.597ms
+norm_num took 41ms
+typeclass inference of AddMonoidWithOne took 0.0077ms
+norm_num took 0.228ms
+sym typeclass inference of HSub took 0.169ms
+sym typeclass inference of HMul took 0.00914ms
+sym typeclass inference of HAdd took 0.00539ms
+sym typeclass inference of NatCast took 0.0326ms
+sym typeclass inference of OfNat took 0.00031ms
+sym typeclass inference of IntCast took 0.0266ms
+sym typeclass inference of OfNat took 0.00027ms
+sym canon took 0.146ms
+sym canon took 0.00054ms
+sym typeclass inference of Lean.Grind.CommRing took 0.135ms
+typeclass inference of Lean.Grind.Ring took 0.147ms
+typeclass inference of Preorder took 0.0261ms
+typeclass inference of Preorder took 0.00638ms
+typeclass inference of Semiring took 0.0337ms
+typeclass inference of PartialOrder took 0.0453ms
+sym typeclass inference of Lean.Grind.IsCharP took 1.92ms
+sym typeclass inference of Lean.Grind.NatModule took 0.1ms
+typeclass inference of AddGroup took 0.029ms
+typeclass inference of AddCommMonoid took 0.0246ms
+typeclass inference of AddCommMonoid took 0.00707ms
+typeclass inference of AddCommMonoid took 0.00613ms
+typeclass inference of AddCommMonoid took 0.00632ms
+typeclass inference of NonUnitalNonAssocRing took 0.279ms
+typeclass inference of Semifield took 0.0855ms
+typeclass inference of NonAssocSemiring took 0.0873ms
+typeclass inference of Semifield took 0.00746ms
+typeclass inference of Ring took 0.0322ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 3.65ms
+sym typeclass inference of Lean.Grind.Field took 0.0842ms
+typeclass inference of Lean.Grind.CommSemiring took 0.2ms
+sym typeclass inference of Lean.Grind.PowIdentity took 58.6ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00732ms
+sym typeclass inference of HSub took 0.00623ms
+sym canon took 0.00773ms
+sym typeclass inference of HMul took 0.00546ms
+sym canon took 0.00464ms
+sym typeclass inference of HAdd took 0.00558ms
+sym canon took 0.00409ms
+sym canon took 0.00026ms
+sym canon took 0.0002ms
+sym typeclass inference of NatCast took 0.00479ms
+sym canon took 0.00273ms
+sym canon took 0.00025ms
+sym canon took 0.00021ms
+sym typeclass inference of IntCast took 0.00474ms
+sym canon took 0.00289ms
+sym typeclass inference of OfNat took 0.00037ms
+sym canon took 0.0417ms
+sym canon took 0.00021ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00453ms
+sym canon took 0.00022ms
+sym canon took 0.0002ms
+interpretation of Hex.Reflect.intCoefficients took 0.0133ms
+sym typeclass inference of Zero took 0.15ms
+sym typeclass inference of Add took 0.0004ms
+sym typeclass inference of BEq took 0.17ms
+typeclass inference of DecidableLE took 0.181ms
+typeclass inference of Std.PreorderPackage took 0.133ms
+sym typeclass inference of LawfulBEq took 72.3ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.14ms
+typeclass inference of Decidable took 0.133ms
+typeclass inference of Decidable took 0.0142ms
+typeclass inference of Decidable took 0.0808ms
+typeclass inference of Decidable took 0.0124ms
+tactic execution of Lean.Parser.Tactic.apply took 0.221ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0467ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0326ms
+tactic execution of tacticFunext___ took 0.0263ms
+typeclass inference of Fintype took 14ms
+typeclass inference of Membership took 0.384ms
+tactic execution of Lean.Elab.Tactic.finCases took 93.4ms
+tactic execution of Lean.Parser.Tactic.skip took 0.0135ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0193ms
+congr simp thm took 0.0205ms
+congr simp thm took 0.0224ms
+congr simp thm took 0.0219ms
+congr simp thm took 0.0205ms
+congr simp thm took 0.014ms
+congr simp thm took 0.0109ms
+congr simp thm took 0.164ms
+congr simp thm took 0.00055ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.0122ms
+congr simp thm took 0.0529ms
+congr simp thm took 0.00065ms
+congr simp thm took 0.00041ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.0218ms
+congr simp thm took 0.00057ms
+congr simp thm took 0.0133ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.0215ms
+congr simp thm took 0.0169ms
+congr simp thm took 0.00882ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.00045ms
+congr simp thm took 0.00037ms
+congr simp thm took 0.0008ms
+simp took 1.86ms
+simp took 0.00758ms
+tactic execution of Lean.Parser.Tactic.simp took 3.51ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00956ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00739ms
+congr simp thm took 0.00248ms
+congr simp thm took 0.00126ms
+congr simp thm took 0.00087ms
+congr simp thm took 0.00208ms
+congr simp thm took 0.00119ms
+congr simp thm took 0.00099ms
+congr simp thm took 0.00313ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00046ms
+congr simp thm took 0.00096ms
+congr simp thm took 0.0028ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00142ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00079ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00122ms
+congr simp thm took 0.00197ms
+congr simp thm took 0.00075ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00076ms
+simp took 0.931ms
+simp took 0.006ms
+tactic execution of Lean.Parser.Tactic.simp took 0.116ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00837ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.015ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0234ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.031ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00798ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0116ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00731ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00419ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0112ms
+tactic execution of Lean.Parser.Tactic.exact took 0.173ms
+tactic execution of Lean.Parser.Tactic.exact took 0.101ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.947ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0721ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00652ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00495ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0801ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0616ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.468ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0448ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00713ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00859ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0807ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0183ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00668ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0143ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0459ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0162ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00581ms
+tactic execution of Lean.Parser.Tactic.paren took 0.0065ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00616ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00507ms
+tactic execution of Lean.Parser.Tactic.first took 0.015ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00987ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00831ms
+tactic execution of Lean.Parser.Tactic.paren took 0.867ms
+typeclass inference of Decidable took 0.157ms
+typeclass inference of Decidable took 0.0156ms
+typeclass inference of Decidable took 0.0219ms
+typeclass inference of Decidable took 0.0124ms
+typeclass inference of Decidable took 0.0307ms
+typeclass inference of Decidable took 0.0138ms
+typeclass inference of Decidable took 0.0176ms
+typeclass inference of Decidable took 0.0123ms
+tactic execution of Lean.Parser.Tactic.apply took 0.153ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0273ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0201ms
+tactic execution of tacticFunext___ took 0.0133ms
+typeclass inference of Fintype took 0.0923ms
+typeclass inference of Membership took 0.347ms
+tactic execution of Lean.Elab.Tactic.finCases took 3.54ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00531ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0131ms
+tactic execution of Lean.Parser.Tactic.exact took 0.139ms
+tactic execution of Lean.Parser.Tactic.exact took 0.065ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.2ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.059ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0064ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00472ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0673ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0551ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.117ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.035ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00576ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0066ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.091ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0235ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00527ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00845ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0178ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.194ms
+type checking took 0.84ms
+compilation (LCNF base) took 8.22ms
+compilation (LCNF mono) took 131ms
+compilation (LCNF mono) took 0.0231ms
+compilation (LCNF impure) took 0.0435ms
+compilation (IR) took 0.00955ms
+compilation (LCNF mono) took 0.0549ms
+compilation (LCNF impure) took 0.054ms
+compilation (IR) took 0.0126ms
+compilation (LCNF mono) took 0.298ms
+compilation (LCNF impure) took 0.287ms
+compilation (IR) took 0.05ms
+compilation (LCNF mono) took 0.166ms
+compilation (LCNF impure) took 0.148ms
+compilation (IR) took 0.0251ms
+compilation (LCNF mono) took 0.151ms
+compilation (LCNF impure) took 0.0827ms
+compilation (IR) took 0.0226ms
+compilation (LCNF mono) took 0.094ms
+compilation (LCNF impure) took 0.0497ms
+compilation (IR) took 0.0121ms
+compilation (LCNF mono) took 0.926ms
+compilation (LCNF impure) took 0.537ms
+compilation (IR) took 0.0765ms
+compilation (LCNF mono) took 0.0615ms
+compilation (LCNF impure) took 0.0382ms
+compilation (IR) took 0.00859ms
+compilation (LCNF mono) took 0.0536ms
+compilation (LCNF impure) took 0.0343ms
+compilation (IR) took 0.00817ms
+compilation (LCNF mono) took 0.0471ms
+compilation (LCNF impure) took 0.0638ms
+compilation (IR) took 0.0115ms
+interpretation of _private._unknown.0._tmp._@._unknown.1588806959._hygCtx._hyg.216 took 0.605ms
+typeclass inference of Decidable took 0.0523ms
+typeclass inference of Decidable took 0.019ms
+typeclass inference of Decidable took 0.0259ms
+typeclass inference of Decidable took 0.034ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 541ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.023ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0243ms
+instantiate metavars took 0.00249ms
+instantiate metavars took 0.00051ms
+instantiate metavars took 0.00025ms
+instantiate metavars took 0.00023ms
+instantiate metavars took 0.00016ms
+share common exprs took 0.937ms
+fix level params took 0.156ms
+let-to-have transformation took 0.00619ms
+attribute application took 0.00523ms
+attribute application took 0.00117ms
+process pre-definitions took 0.752ms
+elaboration took 0.721ms
+type checking took 218ms
+type checking took 29ms
+declTypeLinter took 1.67ms
+tacticAnalysis took 1.04ms
+linting took 4.48ms
+stateful linting took 0.0671ms
+attribute application took 0.0115ms
+typeclass inference of OfNat took 0.12ms
+typeclass inference of OfNat took 0.0478ms
+typeclass inference of HAdd took 0.0136ms
+typeclass inference of HMul took 0.00829ms
+typeclass inference of HMul took 0.00398ms
+typeclass inference of HMul took 0.164ms
+typeclass inference of HMul took 0.0334ms
+typeclass inference of HAdd took 0.147ms
+typeclass inference of LT took 0.00804ms
+typeclass inference of OfNat took 0.0075ms
+typeclass inference of OfNat took 0.0708ms
+typeclass inference of OfNat took 0.0446ms
+typeclass inference of HMul took 0.00657ms
+typeclass inference of HMul took 0.0369ms
+typeclass inference of LT took 0.00456ms
+typeclass inference of OfNat took 0.00902ms
+instantiate metavars took 0.00805ms
+instantiate metavars took 0.00034ms
+let-to-have transformation took 0.00394ms
+attribute application took 0.00269ms
+attribute application took 0.00094ms
+elaboration took 9.67ms
+typeclass inference of AddMonoidWithOne took 0.148ms
+norm_num took 0.994ms
+typeclass inference of AddMonoidWithOne took 0.00897ms
+norm_num took 0.353ms
+sym typeclass inference of HSub took 0.437ms
+sym typeclass inference of HMul took 0.00975ms
+sym typeclass inference of HAdd took 0.00699ms
+sym typeclass inference of NatCast took 0.087ms
+sym typeclass inference of OfNat took 0.00038ms
+sym typeclass inference of IntCast took 0.0769ms
+sym typeclass inference of OfNat took 0.0003ms
+sym canon took 0.499ms
+sym canon took 0.00055ms
+sym typeclass inference of Lean.Grind.CommRing took 0.324ms
+typeclass inference of Lean.Grind.Ring took 0.19ms
+typeclass inference of Preorder took 0.11ms
+typeclass inference of Preorder took 0.00666ms
+typeclass inference of Semiring took 0.131ms
+typeclass inference of PartialOrder took 0.402ms
+sym typeclass inference of Lean.Grind.IsCharP took 3.5ms
+sym typeclass inference of Lean.Grind.NatModule took 0.34ms
+typeclass inference of AddGroup took 0.109ms
+typeclass inference of AddCommMonoid took 0.0294ms
+typeclass inference of AddCommMonoid took 0.0073ms
+typeclass inference of AddCommMonoid took 0.0066ms
+typeclass inference of AddCommMonoid took 0.0071ms
+typeclass inference of NonUnitalNonAssocRing took 0.304ms
+typeclass inference of Semifield took 0.0889ms
+typeclass inference of NonAssocSemiring took 0.0839ms
+typeclass inference of Semifield took 0.00889ms
+typeclass inference of Ring took 0.0313ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 88.3ms
+sym typeclass inference of Lean.Grind.Field took 0.0844ms
+typeclass inference of Lean.Grind.CommSemiring took 0.137ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.459ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00664ms
+sym typeclass inference of HSub took 0.0053ms
+sym canon took 0.00778ms
+sym typeclass inference of HMul took 0.00561ms
+sym canon took 0.00419ms
+sym typeclass inference of HAdd took 0.00466ms
+sym canon took 0.00435ms
+sym canon took 0.00028ms
+sym canon took 0.00025ms
+sym typeclass inference of NatCast took 0.00498ms
+sym canon took 0.00232ms
+sym canon took 0.00023ms
+sym canon took 0.0002ms
+sym typeclass inference of IntCast took 0.0037ms
+sym canon took 0.00246ms
+sym typeclass inference of OfNat took 0.00036ms
+sym canon took 0.0423ms
+sym canon took 0.00024ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00444ms
+sym canon took 0.0002ms
+sym canon took 0.00019ms
+interpretation of Hex.Reflect.intCoefficients took 0.0157ms
+sym typeclass inference of Zero took 0.151ms
+sym typeclass inference of Add took 0.00037ms
+sym typeclass inference of BEq took 0.173ms
+typeclass inference of DecidableLE took 0.163ms
+typeclass inference of Std.PreorderPackage took 0.122ms
+sym typeclass inference of LawfulBEq took 88.8ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 22.8ms
+typeclass inference of Decidable took 0.131ms
+typeclass inference of Decidable took 0.0147ms
+typeclass inference of Decidable took 0.0837ms
+typeclass inference of Decidable took 0.0125ms
+tactic execution of Lean.Parser.Tactic.apply took 0.144ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0283ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0192ms
+tactic execution of tacticFunext___ took 0.0178ms
+typeclass inference of Fintype took 0.0935ms
+typeclass inference of Membership took 0.341ms
+tactic execution of Lean.Elab.Tactic.finCases took 85ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00551ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0138ms
+congr simp thm took 0.0053ms
+congr simp thm took 0.00223ms
+congr simp thm took 0.00206ms
+congr simp thm took 0.00386ms
+congr simp thm took 0.00209ms
+congr simp thm took 0.00165ms
+congr simp thm took 0.00656ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00195ms
+congr simp thm took 0.0119ms
+congr simp thm took 0.00052ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.0027ms
+congr simp thm took 0.00044ms
+congr simp thm took 0.00189ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00287ms
+congr simp thm took 0.00255ms
+congr simp thm took 0.00177ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00078ms
+simp took 1.15ms
+simp took 0.00666ms
+tactic execution of Lean.Parser.Tactic.simp took 0.159ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00815ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00675ms
+congr simp thm took 0.00215ms
+congr simp thm took 0.00112ms
+congr simp thm took 0.00081ms
+congr simp thm took 0.00189ms
+congr simp thm took 0.00109ms
+congr simp thm took 0.00091ms
+congr simp thm took 0.00257ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00021ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00083ms
+congr simp thm took 0.00259ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00135ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.00081ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00113ms
+congr simp thm took 0.00169ms
+congr simp thm took 0.00082ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00075ms
+simp took 0.878ms
+simp took 0.00587ms
+tactic execution of Lean.Parser.Tactic.simp took 0.113ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00824ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00857ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0145ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.03ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00808ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0111ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0059ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00329ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00841ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0779ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0572ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.472ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0448ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00512ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00475ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0685ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0553ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.421ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0341ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0062ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00679ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0678ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0152ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00621ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0105ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0332ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0183ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00594ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00543ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00578ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00548ms
+tactic execution of Lean.Parser.Tactic.first took 0.00882ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00722ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00682ms
+tactic execution of Lean.Parser.Tactic.paren took 0.873ms
+typeclass inference of Decidable took 0.142ms
+typeclass inference of Decidable took 0.0144ms
+typeclass inference of Decidable took 0.0215ms
+typeclass inference of Decidable took 0.012ms
+typeclass inference of Decidable took 0.0232ms
+typeclass inference of Decidable took 0.0119ms
+typeclass inference of Decidable took 0.0159ms
+typeclass inference of Decidable took 0.011ms
+tactic execution of Lean.Parser.Tactic.apply took 0.127ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0255ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0154ms
+tactic execution of tacticFunext___ took 0.0145ms
+typeclass inference of Fintype took 0.0817ms
+typeclass inference of Membership took 0.346ms
+tactic execution of Lean.Elab.Tactic.finCases took 85.3ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00379ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0122ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0874ms
+tactic execution of Lean.Parser.Tactic.exact took 0.075ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.193ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0485ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00788ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00592ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0848ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0635ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.122ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0354ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00609ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00683ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.155ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0228ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0055ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00881ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0208ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.182ms
+type checking took 0.759ms
+compilation (LCNF base) took 4.68ms
+compilation (LCNF mono) took 0.975ms
+compilation (LCNF mono) took 0.0684ms
+compilation (LCNF impure) took 0.123ms
+compilation (IR) took 0.0267ms
+compilation (LCNF mono) took 0.061ms
+compilation (LCNF impure) took 0.0606ms
+compilation (IR) took 0.0223ms
+compilation (LCNF mono) took 0.357ms
+compilation (LCNF impure) took 0.377ms
+compilation (IR) took 0.0698ms
+compilation (LCNF mono) took 0.181ms
+compilation (LCNF impure) took 0.15ms
+compilation (IR) took 0.0262ms
+compilation (LCNF mono) took 0.164ms
+compilation (LCNF impure) took 0.0911ms
+compilation (IR) took 0.0315ms
+compilation (LCNF mono) took 0.103ms
+compilation (LCNF impure) took 0.0484ms
+compilation (IR) took 0.0131ms
+compilation (LCNF mono) took 0.816ms
+compilation (LCNF impure) took 0.515ms
+compilation (IR) took 0.104ms
+compilation (LCNF mono) took 0.0636ms
+compilation (LCNF impure) took 160ms
+compilation (IR) took 0.0239ms
+compilation (LCNF mono) took 0.142ms
+compilation (LCNF impure) took 0.0668ms
+compilation (IR) took 0.0103ms
+compilation (LCNF mono) took 0.106ms
+compilation (LCNF impure) took 0.0771ms
+compilation (IR) took 0.0149ms
+interpretation of _private._unknown.0._tmp._@._unknown.1108980717._hygCtx._hyg.216 took 0.682ms
+typeclass inference of Decidable took 0.0637ms
+typeclass inference of Decidable took 116ms
+typeclass inference of Decidable took 0.0368ms
+typeclass inference of Decidable took 0.0212ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 337ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0198ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0158ms
+instantiate metavars took 0.00144ms
+instantiate metavars took 0.0005ms
+instantiate metavars took 0.00033ms
+instantiate metavars took 0.00018ms
+instantiate metavars took 0.00016ms
+share common exprs took 0.978ms
+fix level params took 0.15ms
+let-to-have transformation took 0.00328ms
+attribute application took 0.00297ms
+attribute application took 0.00127ms
+process pre-definitions took 0.746ms
+elaboration took 6.14ms
+type checking took 47.4ms
+type checking took 15.8ms
+declTypeLinter took 0.477ms
+tacticAnalysis took 0.373ms
+linting took 9.08ms
+stateful linting took 0.0648ms
+attribute application took 0.01ms
+typeclass inference of OfNat took 0.0885ms
+typeclass inference of OfNat took 0.0474ms
+typeclass inference of HAdd took 0.0121ms
+typeclass inference of HMul took 0.00715ms
+typeclass inference of HMul took 0.00358ms
+typeclass inference of HMul took 0.143ms
+typeclass inference of HMul took 0.032ms
+typeclass inference of HAdd took 0.141ms
+typeclass inference of LT took 0.00734ms
+typeclass inference of OfNat took 0.00706ms
+typeclass inference of OfNat took 0.112ms
+typeclass inference of OfNat took 0.0625ms
+typeclass inference of HMul took 0.00622ms
+typeclass inference of HMul took 0.0384ms
+typeclass inference of LT took 0.00458ms
+typeclass inference of OfNat took 0.00758ms
+instantiate metavars took 0.0055ms
+instantiate metavars took 0.0003ms
+let-to-have transformation took 0.0034ms
+attribute application took 0.0072ms
+attribute application took 0.00182ms
+elaboration took 23.3ms
+typeclass inference of AddMonoidWithOne took 0.15ms
+norm_num took 0.256ms
+typeclass inference of AddMonoidWithOne took 0.00687ms
+norm_num took 0.19ms
+sym typeclass inference of HSub took 0.16ms
+sym typeclass inference of HMul took 0.00874ms
+sym typeclass inference of HAdd took 0.00569ms
+sym typeclass inference of NatCast took 0.0319ms
+sym typeclass inference of OfNat took 0.00023ms
+sym typeclass inference of IntCast took 0.028ms
+sym typeclass inference of OfNat took 0.00025ms
+sym canon took 0.145ms
+sym canon took 0.00049ms
+sym typeclass inference of Lean.Grind.CommRing took 0.136ms
+typeclass inference of Lean.Grind.Ring took 0.148ms
+typeclass inference of Preorder took 0.0253ms
+typeclass inference of Preorder took 0.00795ms
+typeclass inference of Semiring took 0.0353ms
+typeclass inference of PartialOrder took 0.0442ms
+sym typeclass inference of Lean.Grind.IsCharP took 1.93ms
+sym typeclass inference of Lean.Grind.NatModule took 0.0959ms
+typeclass inference of AddGroup took 0.0286ms
+typeclass inference of AddCommMonoid took 0.0234ms
+typeclass inference of AddCommMonoid took 0.00629ms
+typeclass inference of AddCommMonoid took 0.00601ms
+typeclass inference of AddCommMonoid took 0.00627ms
+typeclass inference of NonUnitalNonAssocRing took 0.299ms
+typeclass inference of Semifield took 0.0828ms
+typeclass inference of NonAssocSemiring took 0.0834ms
+typeclass inference of Semifield took 0.00726ms
+typeclass inference of Ring took 0.0301ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 57.1ms
+sym typeclass inference of Lean.Grind.Field took 0.0855ms
+typeclass inference of Lean.Grind.CommSemiring took 0.241ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.75ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00799ms
+sym typeclass inference of HSub took 0.00921ms
+sym canon took 0.0104ms
+sym typeclass inference of HMul took 0.00938ms
+sym canon took 0.00725ms
+sym typeclass inference of HAdd took 0.00776ms
+sym canon took 0.00715ms
+sym canon took 0.00039ms
+sym canon took 0.0003ms
+sym typeclass inference of NatCast took 0.00776ms
+sym canon took 0.00494ms
+sym canon took 0.00031ms
+sym canon took 0.00024ms
+sym typeclass inference of IntCast took 0.00734ms
+sym canon took 0.00457ms
+sym typeclass inference of OfNat took 0.00044ms
+sym canon took 0.0453ms
+sym canon took 0.00026ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00632ms
+sym canon took 0.00036ms
+sym canon took 0.00022ms
+interpretation of Hex.Reflect.intCoefficients took 0.0363ms
+sym typeclass inference of Zero took 0.256ms
+sym typeclass inference of Add took 0.00042ms
+sym typeclass inference of BEq took 1.01ms
+typeclass inference of DecidableLE took 0.164ms
+typeclass inference of Std.PreorderPackage took 0.115ms
+sym typeclass inference of LawfulBEq took 108ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 19.3ms
+typeclass inference of Decidable took 0.141ms
+typeclass inference of Decidable took 0.0147ms
+typeclass inference of Decidable took 0.0819ms
+typeclass inference of Decidable took 0.0127ms
+tactic execution of Lean.Parser.Tactic.apply took 0.141ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0349ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0207ms
+tactic execution of tacticFunext___ took 0.0188ms
+typeclass inference of Fintype took 0.103ms
+typeclass inference of Membership took 0.361ms
+tactic execution of Lean.Elab.Tactic.finCases took 3.76ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00548ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0128ms
+congr simp thm took 0.00695ms
+congr simp thm took 0.00323ms
+congr simp thm took 0.00364ms
+congr simp thm took 0.00427ms
+congr simp thm took 0.00352ms
+congr simp thm took 0.0024ms
+congr simp thm took 0.0191ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00019ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00251ms
+congr simp thm took 0.0172ms
+congr simp thm took 0.00052ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00374ms
+congr simp thm took 0.00306ms
+congr simp thm took 0.00841ms
+congr simp thm took 0.00057ms
+congr simp thm took 0.00636ms
+congr simp thm took 0.00538ms
+congr simp thm took 0.00302ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00071ms
+simp took 186ms
+simp took 0.0101ms
+tactic execution of Lean.Parser.Tactic.simp took 0.205ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.012ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00891ms
+congr simp thm took 0.00246ms
+congr simp thm took 0.00149ms
+congr simp thm took 0.00123ms
+congr simp thm took 0.00242ms
+congr simp thm took 0.0015ms
+congr simp thm took 0.00116ms
+congr simp thm took 0.0063ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00093ms
+congr simp thm took 0.00489ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00149ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00096ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00124ms
+congr simp thm took 0.00194ms
+congr simp thm took 0.00071ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00055ms
+congr simp thm took 0.00071ms
+simp took 0.994ms
+simp took 0.00578ms
+tactic execution of Lean.Parser.Tactic.simp took 0.184ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00986ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0198ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.024ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0288ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00878ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0112ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00785ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00581ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0116ms
+tactic execution of Lean.Parser.Tactic.exact took 0.125ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0592ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.559ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0601ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0057ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00484ms
+tactic execution of Lean.Parser.Tactic.exact took 0.074ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0561ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.494ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0378ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00661ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00779ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0847ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0183ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00689ms
+tactic execution of Lean.Parser.Tactic.focus took 0.014ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0349ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0175ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00703ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00497ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00709ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00446ms
+tactic execution of Lean.Parser.Tactic.first took 0.011ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0076ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00669ms
+tactic execution of Lean.Parser.Tactic.paren took 0.982ms
+typeclass inference of Decidable took 0.202ms
+typeclass inference of Decidable took 0.018ms
+typeclass inference of Decidable took 0.0368ms
+typeclass inference of Decidable took 0.0144ms
+typeclass inference of Decidable took 0.0304ms
+typeclass inference of Decidable took 0.0223ms
+typeclass inference of Decidable took 0.0191ms
+typeclass inference of Decidable took 0.013ms
+tactic execution of Lean.Parser.Tactic.apply took 0.206ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0458ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0213ms
+tactic execution of tacticFunext___ took 0.0243ms
+typeclass inference of Fintype took 0.148ms
+typeclass inference of Membership took 0.431ms
+tactic execution of Lean.Elab.Tactic.finCases took 4ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00749ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0165ms
+tactic execution of Lean.Parser.Tactic.exact took 0.143ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0663ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.216ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0592ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0073ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00631ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0746ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0613ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.13ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0368ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00754ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00774ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.106ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0255ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00743ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0135ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0279ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.188ms
+type checking took 0.802ms
+compilation (LCNF base) took 125ms
+compilation (LCNF mono) took 1.12ms
+compilation (LCNF mono) took 0.0268ms
+compilation (LCNF impure) took 0.0436ms
+compilation (IR) took 0.0119ms
+compilation (LCNF mono) took 0.0473ms
+compilation (LCNF impure) took 0.0498ms
+compilation (IR) took 0.0163ms
+compilation (LCNF mono) took 0.305ms
+compilation (LCNF impure) took 0.338ms
+compilation (IR) took 0.0665ms
+compilation (LCNF mono) took 0.198ms
+compilation (LCNF impure) took 0.168ms
+compilation (IR) took 0.0254ms
+compilation (LCNF mono) took 0.136ms
+compilation (LCNF impure) took 0.0816ms
+compilation (IR) took 0.0235ms
+compilation (LCNF mono) took 0.0966ms
+compilation (LCNF impure) took 0.0458ms
+compilation (IR) took 0.0113ms
+compilation (LCNF mono) took 0.808ms
+compilation (LCNF impure) took 0.538ms
+compilation (IR) took 0.0981ms
+compilation (LCNF mono) took 0.0626ms
+compilation (LCNF impure) took 0.0418ms
+compilation (IR) took 0.00869ms
+compilation (LCNF mono) took 0.0508ms
+compilation (LCNF impure) took 0.035ms
+compilation (IR) took 0.00781ms
+compilation (LCNF mono) took 0.0566ms
+compilation (LCNF impure) took 0.0661ms
+compilation (IR) took 0.0126ms
+interpretation of _private._unknown.0._tmp._@._unknown.2272136960._hygCtx._hyg.216 took 0.544ms
+typeclass inference of Decidable took 0.0558ms
+typeclass inference of Decidable took 0.0174ms
+typeclass inference of Decidable took 0.0218ms
+typeclass inference of Decidable took 0.0147ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 619ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0219ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0174ms
+instantiate metavars took 0.002ms
+instantiate metavars took 0.00046ms
+instantiate metavars took 0.00025ms
+instantiate metavars took 0.00036ms
+instantiate metavars took 0.00018ms
+share common exprs took 0.95ms
+fix level params took 0.127ms
+let-to-have transformation took 0.00452ms
+attribute application took 0.0055ms
+attribute application took 0.00103ms
+process pre-definitions took 0.694ms
+elaboration took 0.625ms
+type checking took 40.2ms
+type checking took 17.3ms
+declTypeLinter took 0.488ms
+tacticAnalysis took 0.376ms
+linting took 2.83ms
+stateful linting took 0.052ms
+attribute application took 0.0111ms
+typeclass inference of OfNat took 0.131ms
+typeclass inference of OfNat took 0.0477ms
+typeclass inference of HAdd took 0.0116ms
+typeclass inference of HMul took 0.00871ms
+typeclass inference of HMul took 0.00448ms
+typeclass inference of HMul took 0.165ms
+typeclass inference of HMul took 0.0329ms
+typeclass inference of HAdd took 0.144ms
+typeclass inference of LT took 0.00728ms
+typeclass inference of OfNat took 0.00764ms
+typeclass inference of OfNat took 0.0698ms
+typeclass inference of OfNat took 0.0444ms
+typeclass inference of HMul took 0.00624ms
+typeclass inference of HMul took 0.0356ms
+typeclass inference of LT took 0.00451ms
+typeclass inference of OfNat took 0.00819ms
+instantiate metavars took 0.00607ms
+instantiate metavars took 0.00029ms
+let-to-have transformation took 0.0044ms
+attribute application took 0.00217ms
+attribute application took 0.0008ms
+elaboration took 1.21ms
+typeclass inference of AddMonoidWithOne took 0.159ms
+norm_num took 0.251ms
+typeclass inference of AddMonoidWithOne took 0.0072ms
+norm_num took 0.181ms
+sym typeclass inference of HSub took 0.161ms
+sym typeclass inference of HMul took 0.00838ms
+sym typeclass inference of HAdd took 0.0056ms
+sym typeclass inference of NatCast took 0.032ms
+sym typeclass inference of OfNat took 0.00027ms
+sym typeclass inference of IntCast took 0.028ms
+sym typeclass inference of OfNat took 0.00027ms
+sym canon took 0.137ms
+sym canon took 0.00052ms
+sym typeclass inference of Lean.Grind.CommRing took 0.133ms
+typeclass inference of Lean.Grind.Ring took 0.141ms
+typeclass inference of Preorder took 0.0259ms
+typeclass inference of Preorder took 0.00682ms
+typeclass inference of Semiring took 0.0355ms
+typeclass inference of PartialOrder took 0.045ms
+sym typeclass inference of Lean.Grind.IsCharP took 1.94ms
+sym typeclass inference of Lean.Grind.NatModule took 0.101ms
+typeclass inference of AddGroup took 0.0284ms
+typeclass inference of AddCommMonoid took 0.0238ms
+typeclass inference of AddCommMonoid took 0.00688ms
+typeclass inference of AddCommMonoid took 0.00615ms
+typeclass inference of AddCommMonoid took 0.0075ms
+typeclass inference of NonUnitalNonAssocRing took 0.699ms
+typeclass inference of Semifield took 0.126ms
+typeclass inference of NonAssocSemiring took 0.141ms
+typeclass inference of Semifield took 0.00744ms
+typeclass inference of Ring took 0.0316ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 64.6ms
+sym typeclass inference of Lean.Grind.Field took 0.0907ms
+typeclass inference of Lean.Grind.CommSemiring took 0.144ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.487ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00683ms
+sym typeclass inference of HSub took 0.00551ms
+sym canon took 0.00783ms
+sym typeclass inference of HMul took 0.00594ms
+sym canon took 0.00434ms
+sym typeclass inference of HAdd took 0.0044ms
+sym canon took 0.0048ms
+sym canon took 0.00027ms
+sym canon took 0.00023ms
+sym typeclass inference of NatCast took 0.00459ms
+sym canon took 0.00301ms
+sym canon took 0.00024ms
+sym canon took 0.00026ms
+sym typeclass inference of IntCast took 0.00394ms
+sym canon took 0.00256ms
+sym typeclass inference of OfNat took 0.00038ms
+sym canon took 0.0427ms
+sym canon took 0.00028ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00451ms
+sym canon took 0.00023ms
+sym canon took 0.00023ms
+interpretation of Hex.Reflect.intCoefficients took 0.0184ms
+sym typeclass inference of Zero took 0.167ms
+sym typeclass inference of Add took 0.00039ms
+sym typeclass inference of BEq took 0.195ms
+typeclass inference of DecidableLE took 0.174ms
+typeclass inference of Std.PreorderPackage took 0.133ms
+sym typeclass inference of LawfulBEq took 88.8ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 15.5ms
+typeclass inference of Decidable took 0.137ms
+typeclass inference of Decidable took 0.0145ms
+typeclass inference of Decidable took 0.0799ms
+typeclass inference of Decidable took 0.0124ms
+tactic execution of Lean.Parser.Tactic.apply took 0.14ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0342ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0201ms
+tactic execution of tacticFunext___ took 0.0207ms
+typeclass inference of Fintype took 0.12ms
+typeclass inference of Membership took 21.6ms
+tactic execution of Lean.Elab.Tactic.finCases took 109ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00487ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0128ms
+congr simp thm took 0.00472ms
+congr simp thm took 0.00269ms
+congr simp thm took 0.00198ms
+congr simp thm took 0.00429ms
+congr simp thm took 0.00254ms
+congr simp thm took 0.00167ms
+congr simp thm took 0.00627ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00197ms
+congr simp thm took 0.0124ms
+congr simp thm took 0.00052ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00238ms
+congr simp thm took 0.00041ms
+congr simp thm took 0.00187ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00306ms
+congr simp thm took 0.00278ms
+congr simp thm took 0.00178ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00072ms
+simp took 1.12ms
+simp took 0.00618ms
+tactic execution of Lean.Parser.Tactic.simp took 0.144ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00635ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00518ms
+congr simp thm took 0.00207ms
+congr simp thm took 0.00124ms
+congr simp thm took 0.00075ms
+congr simp thm took 0.00188ms
+congr simp thm took 0.00113ms
+congr simp thm took 0.00093ms
+congr simp thm took 0.00247ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00084ms
+congr simp thm took 0.00263ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00118ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00071ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00112ms
+congr simp thm took 0.00177ms
+congr simp thm took 0.00076ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00049ms
+congr simp thm took 0.00068ms
+simp took 0.862ms
+simp took 0.00581ms
+tactic execution of Lean.Parser.Tactic.simp took 0.0975ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00644ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00787ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0135ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0387ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00807ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0108ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00717ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00295ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00799ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0859ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0548ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.462ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0444ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00606ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0044ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0687ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0549ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.416ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0354ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00572ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00693ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0617ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0179ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00593ms
+tactic execution of Lean.Parser.Tactic.focus took 0.013ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0358ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0155ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00621ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00563ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00695ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00506ms
+tactic execution of Lean.Parser.Tactic.first took 0.01ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00844ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00695ms
+tactic execution of Lean.Parser.Tactic.paren took 0.864ms
+typeclass inference of Decidable took 0.144ms
+typeclass inference of Decidable took 0.015ms
+typeclass inference of Decidable took 0.0193ms
+typeclass inference of Decidable took 0.0121ms
+typeclass inference of Decidable took 0.0462ms
+typeclass inference of Decidable took 0.0194ms
+typeclass inference of Decidable took 0.0233ms
+typeclass inference of Decidable took 0.0135ms
+tactic execution of Lean.Parser.Tactic.apply took 0.159ms
+tactic execution of Lean.Parser.Tactic.intro took 0.032ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0174ms
+tactic execution of tacticFunext___ took 0.0167ms
+typeclass inference of Fintype took 0.111ms
+typeclass inference of Membership took 0.367ms
+tactic execution of Lean.Elab.Tactic.finCases took 3.65ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00572ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0144ms
+tactic execution of Lean.Parser.Tactic.exact took 0.106ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0633ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.185ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0498ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00667ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00539ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0687ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0565ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.116ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0322ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00606ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0068ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0875ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0218ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00551ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00859ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0179ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.163ms
+type checking took 0.972ms
+compilation (LCNF base) took 162ms
+compilation (LCNF mono) took 1.09ms
+compilation (LCNF mono) took 0.0289ms
+compilation (LCNF impure) took 0.06ms
+compilation (IR) took 0.0156ms
+compilation (LCNF mono) took 0.0511ms
+compilation (LCNF impure) took 0.0536ms
+compilation (IR) took 0.0174ms
+compilation (LCNF mono) took 0.371ms
+compilation (LCNF impure) took 111ms
+compilation (IR) took 0.0929ms
+compilation (LCNF mono) took 0.447ms
+compilation (LCNF impure) took 0.225ms
+compilation (IR) took 0.0288ms
+compilation (LCNF mono) took 0.183ms
+compilation (LCNF impure) took 0.102ms
+compilation (IR) took 0.0274ms
+compilation (LCNF mono) took 0.147ms
+compilation (LCNF impure) took 0.052ms
+compilation (IR) took 0.0155ms
+compilation (LCNF mono) took 1.05ms
+compilation (LCNF impure) took 0.529ms
+compilation (IR) took 0.0871ms
+compilation (LCNF mono) took 0.0708ms
+compilation (LCNF impure) took 0.0405ms
+compilation (IR) took 0.00854ms
+compilation (LCNF mono) took 0.0578ms
+compilation (LCNF impure) took 0.0336ms
+compilation (IR) took 0.00741ms
+compilation (LCNF mono) took 0.0722ms
+compilation (LCNF impure) took 0.0775ms
+compilation (IR) took 0.0127ms
+interpretation of _private._unknown.0._tmp._@._unknown.289375765._hygCtx._hyg.216 took 0.592ms
+typeclass inference of Decidable took 0.0546ms
+typeclass inference of Decidable took 0.0186ms
+typeclass inference of Decidable took 0.0224ms
+typeclass inference of Decidable took 0.0146ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 497ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0219ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0205ms
+instantiate metavars took 0.00151ms
+instantiate metavars took 0.00049ms
+instantiate metavars took 0.0002ms
+instantiate metavars took 0.00017ms
+instantiate metavars took 0.00016ms
+share common exprs took 0.96ms
+fix level params took 0.155ms
+let-to-have transformation took 0.0038ms
+attribute application took 0.00538ms
+attribute application took 0.00103ms
+process pre-definitions took 0.678ms
+elaboration took 15.3ms
+type checking took 41.3ms
+type checking took 15.9ms
+declTypeLinter took 0.475ms
+tacticAnalysis took 0.367ms
+linting took 2.96ms
+stateful linting took 0.995ms
+attribute application took 0.0138ms
+typeclass inference of OfNat took 0.142ms
+typeclass inference of OfNat took 0.0546ms
+typeclass inference of HAdd took 0.0118ms
+typeclass inference of HMul took 0.00798ms
+typeclass inference of HMul took 0.00393ms
+typeclass inference of HMul took 0.164ms
+typeclass inference of HMul took 0.034ms
+typeclass inference of HAdd took 0.156ms
+typeclass inference of LT took 0.00801ms
+typeclass inference of OfNat took 0.00825ms
+typeclass inference of OfNat took 0.0784ms
+typeclass inference of OfNat took 0.055ms
+typeclass inference of HMul took 0.00701ms
+typeclass inference of HMul took 0.0378ms
+typeclass inference of LT took 0.00456ms
+typeclass inference of OfNat took 0.00833ms
+instantiate metavars took 0.0107ms
+instantiate metavars took 0.00032ms
+let-to-have transformation took 0.0053ms
+attribute application took 0.00369ms
+attribute application took 0.00103ms
+elaboration took 21.8ms
+typeclass inference of AddMonoidWithOne took 0.162ms
+norm_num took 0.342ms
+typeclass inference of AddMonoidWithOne took 0.00717ms
+norm_num took 0.21ms
+sym typeclass inference of HSub took 0.161ms
+sym typeclass inference of HMul took 0.00864ms
+sym typeclass inference of HAdd took 0.00546ms
+sym typeclass inference of NatCast took 0.0341ms
+sym typeclass inference of OfNat took 0.00034ms
+sym typeclass inference of IntCast took 0.029ms
+sym typeclass inference of OfNat took 0.00027ms
+sym canon took 0.152ms
+sym canon took 0.00053ms
+sym typeclass inference of Lean.Grind.CommRing took 0.138ms
+typeclass inference of Lean.Grind.Ring took 0.147ms
+typeclass inference of Preorder took 0.0292ms
+typeclass inference of Preorder took 0.0143ms
+typeclass inference of Semiring took 0.0418ms
+typeclass inference of PartialOrder took 0.0507ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.25ms
+sym typeclass inference of Lean.Grind.NatModule took 0.105ms
+typeclass inference of AddGroup took 0.0326ms
+typeclass inference of AddCommMonoid took 0.0239ms
+typeclass inference of AddCommMonoid took 0.00688ms
+typeclass inference of AddCommMonoid took 0.00623ms
+typeclass inference of AddCommMonoid took 0.007ms
+typeclass inference of NonUnitalNonAssocRing took 0.287ms
+typeclass inference of Semifield took 0.0834ms
+typeclass inference of NonAssocSemiring took 0.0845ms
+typeclass inference of Semifield took 0.0072ms
+typeclass inference of Ring took 0.0324ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 47.2ms
+sym typeclass inference of Lean.Grind.Field took 26.5ms
+typeclass inference of Lean.Grind.CommSemiring took 0.163ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.527ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00715ms
+sym typeclass inference of HSub took 0.00683ms
+sym canon took 0.00922ms
+sym typeclass inference of HMul took 0.00672ms
+sym canon took 0.00476ms
+sym typeclass inference of HAdd took 0.00495ms
+sym canon took 0.00465ms
+sym canon took 0.00027ms
+sym canon took 0.00022ms
+sym typeclass inference of NatCast took 0.0051ms
+sym canon took 0.00315ms
+sym canon took 0.00022ms
+sym canon took 0.0002ms
+sym typeclass inference of IntCast took 0.00487ms
+sym canon took 0.00289ms
+sym typeclass inference of OfNat took 0.00038ms
+sym canon took 0.0433ms
+sym canon took 0.00022ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00452ms
+sym canon took 0.00037ms
+sym canon took 0.00021ms
+interpretation of Hex.Reflect.intCoefficients took 0.0151ms
+sym typeclass inference of Zero took 0.171ms
+sym typeclass inference of Add took 0.00043ms
+sym typeclass inference of BEq took 0.179ms
+typeclass inference of DecidableLE took 0.169ms
+typeclass inference of Std.PreorderPackage took 0.111ms
+sym typeclass inference of LawfulBEq took 1.46ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.117ms
+typeclass inference of Decidable took 0.324ms
+typeclass inference of Decidable took 0.0155ms
+typeclass inference of Decidable took 0.0887ms
+typeclass inference of Decidable took 0.0137ms
+tactic execution of Lean.Parser.Tactic.apply took 12.7ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0363ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0261ms
+tactic execution of tacticFunext___ took 0.0183ms
+typeclass inference of Fintype took 122ms
+typeclass inference of Membership took 0.368ms
+tactic execution of Lean.Elab.Tactic.finCases took 78.7ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00631ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0124ms
+congr simp thm took 0.00729ms
+congr simp thm took 0.00298ms
+congr simp thm took 0.00243ms
+congr simp thm took 0.00386ms
+congr simp thm took 0.00276ms
+congr simp thm took 0.002ms
+congr simp thm took 0.00925ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00228ms
+congr simp thm took 0.0186ms
+congr simp thm took 0.00051ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00345ms
+congr simp thm took 0.00045ms
+congr simp thm took 0.00222ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00325ms
+congr simp thm took 0.0039ms
+congr simp thm took 0.00201ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00049ms
+congr simp thm took 0.0007ms
+simp took 1.24ms
+simp took 0.00642ms
+tactic execution of Lean.Parser.Tactic.simp took 0.188ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00775ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00535ms
+congr simp thm took 0.00224ms
+congr simp thm took 0.00136ms
+congr simp thm took 0.00105ms
+congr simp thm took 0.00203ms
+congr simp thm took 0.00122ms
+congr simp thm took 0.00087ms
+congr simp thm took 0.00353ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00077ms
+congr simp thm took 0.00284ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00121ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00077ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.00125ms
+congr simp thm took 0.00185ms
+congr simp thm took 0.00076ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.0007ms
+simp took 0.87ms
+simp took 0.00534ms
+tactic execution of Lean.Parser.Tactic.simp took 0.106ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00656ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00753ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0141ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.028ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00815ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0127ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00697ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00299ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00767ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0796ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0551ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.507ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0448ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00565ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00487ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0684ms
+tactic execution of Lean.Parser.Tactic.exact took 0.277ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.463ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0384ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00658ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00769ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0751ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.017ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00675ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0121ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0321ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0176ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00722ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00758ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00722ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00689ms
+tactic execution of Lean.Parser.Tactic.first took 0.0101ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0104ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00821ms
+tactic execution of Lean.Parser.Tactic.paren took 0.926ms
+typeclass inference of Decidable took 0.146ms
+typeclass inference of Decidable took 0.0146ms
+typeclass inference of Decidable took 0.0204ms
+typeclass inference of Decidable took 0.0122ms
+typeclass inference of Decidable took 0.0235ms
+typeclass inference of Decidable took 0.0123ms
+typeclass inference of Decidable took 0.0161ms
+typeclass inference of Decidable took 0.0108ms
+tactic execution of Lean.Parser.Tactic.apply took 87.5ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0434ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.025ms
+tactic execution of tacticFunext___ took 0.0169ms
+typeclass inference of Fintype took 133ms
+typeclass inference of Membership took 0.487ms
+tactic execution of Lean.Elab.Tactic.finCases took 3.78ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00633ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0165ms
+tactic execution of Lean.Parser.Tactic.exact took 0.101ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0705ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.202ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.05ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00931ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00565ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0689ms
+tactic execution of Lean.Parser.Tactic.exact took 0.057ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.123ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0339ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00632ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00721ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0933ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0277ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00802ms
+tactic execution of Lean.Parser.Tactic.focus took 0.012ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0209ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.184ms
+type checking took 0.947ms
+compilation (LCNF base) took 4.72ms
+compilation (LCNF mono) took 0.965ms
+compilation (LCNF mono) took 0.028ms
+compilation (LCNF impure) took 0.0504ms
+compilation (IR) took 0.0136ms
+compilation (LCNF mono) took 0.0444ms
+compilation (LCNF impure) took 0.0529ms
+compilation (IR) took 0.0135ms
+compilation (LCNF mono) took 0.289ms
+compilation (LCNF impure) took 0.293ms
+compilation (IR) took 0.0567ms
+compilation (LCNF mono) took 120ms
+compilation (LCNF impure) took 0.314ms
+compilation (IR) took 0.0618ms
+compilation (LCNF mono) took 0.26ms
+compilation (LCNF impure) took 0.0933ms
+compilation (IR) took 0.0315ms
+compilation (LCNF mono) took 0.139ms
+compilation (LCNF impure) took 0.0482ms
+compilation (IR) took 0.0126ms
+compilation (LCNF mono) took 1.05ms
+compilation (LCNF impure) took 0.584ms
+compilation (IR) took 0.0928ms
+compilation (LCNF mono) took 0.0692ms
+compilation (LCNF impure) took 0.0412ms
+compilation (IR) took 0.0093ms
+compilation (LCNF mono) took 0.0575ms
+compilation (LCNF impure) took 0.0336ms
+compilation (IR) took 0.00742ms
+compilation (LCNF mono) took 0.0652ms
+compilation (LCNF impure) took 0.0817ms
+compilation (IR) took 0.0146ms
+interpretation of _private._unknown.0._tmp._@._unknown.2852334953._hygCtx._hyg.216 took 0.638ms
+typeclass inference of Decidable took 0.0509ms
+typeclass inference of Decidable took 0.018ms
+typeclass inference of Decidable took 0.022ms
+typeclass inference of Decidable took 0.0144ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 378ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0228ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0241ms
+instantiate metavars took 0.00209ms
+instantiate metavars took 0.00042ms
+instantiate metavars took 0.00023ms
+instantiate metavars took 0.00022ms
+instantiate metavars took 0.00015ms
+share common exprs took 1.28ms
+fix level params took 0.136ms
+let-to-have transformation took 0.00327ms
+attribute application took 0.00498ms
+attribute application took 0.00119ms
+process pre-definitions took 0.689ms
+elaboration took 12ms
+type checking took 41.1ms
+type checking took 16.3ms
+declTypeLinter took 0.483ms
+tacticAnalysis took 0.375ms
+linting took 2.83ms
+stateful linting took 0.0538ms
+attribute application took 0.012ms
+typeclass inference of OfNat took 0.107ms
+typeclass inference of OfNat took 0.0474ms
+typeclass inference of HAdd took 0.0116ms
+typeclass inference of HMul took 0.00758ms
+typeclass inference of HMul took 0.0037ms
+typeclass inference of HMul took 0.158ms
+typeclass inference of HMul took 0.0328ms
+typeclass inference of HAdd took 0.143ms
+typeclass inference of OfNat took 0.00941ms
+typeclass inference of OfNat took 0.071ms
+typeclass inference of OfNat took 0.0591ms
+typeclass inference of OfNat took 0.0484ms
+typeclass inference of OfNat took 0.0397ms
+typeclass inference of OfNat took 0.0472ms
+typeclass inference of OfNat took 0.0391ms
+typeclass inference of HAdd took 0.00657ms
+typeclass inference of HMul took 0.00363ms
+typeclass inference of HSub took 0.125ms
+typeclass inference of HSub took 0.00516ms
+typeclass inference of HMul took 0.00415ms
+typeclass inference of HSub took 0.13ms
+typeclass inference of HSub took 0.033ms
+typeclass inference of HMul took 0.0308ms
+typeclass inference of HMul took 0.028ms
+typeclass inference of HAdd took 0.0418ms
+typeclass inference of OfNat took 0.00496ms
+typeclass inference of OfNat took 0.00302ms
+typeclass inference of OfNat took 0.00238ms
+typeclass inference of OfNat took 0.069ms
+typeclass inference of OfNat took 0.0429ms
+typeclass inference of LT took 0.00761ms
+typeclass inference of OfNat took 0.00902ms
+instantiate metavars took 0.00919ms
+instantiate metavars took 0.0003ms
+let-to-have transformation took 0.00494ms
+attribute application took 0.00241ms
+attribute application took 0.00083ms
+elaboration took 1.74ms
+typeclass inference of AddMonoidWithOne took 0.157ms
+norm_num took 0.295ms
+typeclass inference of AddMonoidWithOne took 0.00712ms
+norm_num took 0.209ms
+sym typeclass inference of HSub took 0.0132ms
+sym typeclass inference of HMul took 0.00612ms
+sym typeclass inference of HAdd took 0.00536ms
+sym typeclass inference of NatCast took 0.0553ms
+sym typeclass inference of OfNat took 0.00032ms
+sym typeclass inference of IntCast took 0.0302ms
+sym typeclass inference of OfNat took 0.00022ms
+sym canon took 0.147ms
+sym canon took 0.00049ms
+sym typeclass inference of Lean.Grind.CommRing took 0.149ms
+typeclass inference of Lean.Grind.Ring took 0.156ms
+typeclass inference of Preorder took 0.0288ms
+typeclass inference of Preorder took 0.0066ms
+typeclass inference of Semiring took 0.0356ms
+typeclass inference of PartialOrder took 0.0474ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.02ms
+sym typeclass inference of Lean.Grind.NatModule took 0.105ms
+typeclass inference of AddGroup took 0.0316ms
+typeclass inference of AddCommMonoid took 0.025ms
+typeclass inference of AddCommMonoid took 0.0068ms
+typeclass inference of AddCommMonoid took 0.00638ms
+typeclass inference of AddCommMonoid took 0.00712ms
+typeclass inference of NonUnitalNonAssocRing took 0.291ms
+typeclass inference of Semifield took 0.0811ms
+typeclass inference of NonAssocSemiring took 0.0847ms
+typeclass inference of Semifield took 0.00761ms
+typeclass inference of Ring took 0.0319ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 41.4ms
+sym typeclass inference of Lean.Grind.Field took 0.105ms
+typeclass inference of Lean.Grind.CommSemiring took 0.152ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.503ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00738ms
+sym typeclass inference of HSub took 0.00727ms
+sym canon took 0.0103ms
+sym typeclass inference of HMul took 0.00494ms
+sym canon took 0.00426ms
+sym typeclass inference of HAdd took 0.00398ms
+sym canon took 0.00331ms
+sym canon took 0.00028ms
+sym canon took 0.00024ms
+sym typeclass inference of NatCast took 0.00476ms
+sym canon took 0.00269ms
+sym canon took 0.00021ms
+sym canon took 0.00023ms
+sym typeclass inference of IntCast took 0.00525ms
+sym canon took 0.0026ms
+sym canon took 0.0363ms
+sym canon took 0.00025ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00464ms
+sym canon took 0.00024ms
+sym canon took 0.0002ms
+sym canon took 0.00021ms
+sym canon took 0.0002ms
+sym typeclass inference of OfNat took 0.00048ms
+sym canon took 0.0299ms
+sym canon took 0.0002ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00381ms
+sym canon took 0.00022ms
+interpretation of Hex.Reflect.intCoefficients took 0.0147ms
+sym typeclass inference of Zero took 0.167ms
+sym typeclass inference of Add took 0.00036ms
+sym typeclass inference of BEq took 0.192ms
+typeclass inference of DecidableLE took 1.52ms
+typeclass inference of Std.PreorderPackage took 0.128ms
+sym typeclass inference of LawfulBEq took 2.45ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.167ms
+typeclass inference of Decidable took 0.146ms
+typeclass inference of Decidable took 0.0145ms
+typeclass inference of Decidable took 0.087ms
+typeclass inference of Decidable took 0.0126ms
+tactic execution of Lean.Parser.Tactic.apply took 0.131ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0289ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.019ms
+tactic execution of tacticFunext___ took 0.0188ms
+typeclass inference of Fintype took 0.0982ms
+typeclass inference of Membership took 0.353ms
+tactic execution of Lean.Elab.Tactic.finCases took 96.7ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00758ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0192ms
+congr simp thm took 0.00531ms
+congr simp thm took 0.00286ms
+congr simp thm took 0.00204ms
+congr simp thm took 0.00392ms
+congr simp thm took 0.00244ms
+congr simp thm took 0.00184ms
+congr simp thm took 0.0068ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00179ms
+congr simp thm took 0.0155ms
+congr simp thm took 0.00044ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00255ms
+congr simp thm took 0.00039ms
+congr simp thm took 0.00195ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00303ms
+congr simp thm took 0.00261ms
+congr simp thm took 0.00177ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00069ms
+simp took 1.21ms
+simp took 0.00695ms
+tactic execution of Lean.Parser.Tactic.simp took 0.18ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0112ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00844ms
+congr simp thm took 0.00231ms
+congr simp thm took 0.00118ms
+congr simp thm took 0.00086ms
+congr simp thm took 0.00193ms
+congr simp thm took 0.00116ms
+congr simp thm took 0.00095ms
+congr simp thm took 0.00267ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00074ms
+congr simp thm took 0.00272ms
+congr simp thm took 0.00037ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00125ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00071ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00108ms
+congr simp thm took 0.00167ms
+congr simp thm took 0.0007ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00073ms
+simp took 0.884ms
+simp took 0.00579ms
+tactic execution of Lean.Parser.Tactic.simp took 0.103ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00745ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00895ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0167ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0326ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00813ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0121ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00766ms
+tactic execution of Lean.Parser.Tactic.skip took 0.0035ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00974ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0925ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0589ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.492ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0553ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00611ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00461ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0704ms
+tactic execution of Lean.Parser.Tactic.exact took 0.057ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.433ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0364ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00641ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00739ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0822ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0161ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00658ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0104ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.035ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0119ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0062ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00627ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00795ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00449ms
+tactic execution of Lean.Parser.Tactic.first took 0.00888ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00806ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0067ms
+tactic execution of Lean.Parser.Tactic.paren took 0.849ms
+typeclass inference of Decidable took 0.145ms
+typeclass inference of Decidable took 0.0152ms
+typeclass inference of Decidable took 0.0206ms
+typeclass inference of Decidable took 0.0121ms
+typeclass inference of Decidable took 0.0161ms
+typeclass inference of Decidable took 0.0114ms
+typeclass inference of Decidable took 0.0237ms
+typeclass inference of Decidable took 0.0123ms
+typeclass inference of Decidable took 0.0183ms
+typeclass inference of Decidable took 0.0126ms
+tactic execution of Lean.Parser.Tactic.apply took 0.147ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0356ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0155ms
+tactic execution of tacticFunext___ took 0.0167ms
+typeclass inference of Fintype took 0.0897ms
+typeclass inference of Membership took 0.398ms
+tactic execution of Lean.Elab.Tactic.finCases took 90.7ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00542ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0125ms
+tactic execution of Lean.Parser.Tactic.exact took 0.09ms
+tactic execution of Lean.Parser.Tactic.exact took 0.086ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 5.76ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.05ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00879ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00554ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0874ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0693ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.141ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0383ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00834ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00939ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.144ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0229ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.01ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0102ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0221ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.178ms
+type checking took 0.986ms
+compilation (LCNF base) took 161ms
+compilation (LCNF mono) took 1.1ms
+compilation (LCNF mono) took 0.0349ms
+compilation (LCNF impure) took 0.0583ms
+compilation (IR) took 0.0166ms
+compilation (LCNF mono) took 0.05ms
+compilation (LCNF impure) took 0.053ms
+compilation (IR) took 0.0158ms
+compilation (LCNF mono) took 0.305ms
+compilation (LCNF impure) took 0.303ms
+compilation (IR) took 0.0587ms
+compilation (LCNF mono) took 0.162ms
+compilation (LCNF impure) took 0.147ms
+compilation (IR) took 0.0243ms
+compilation (LCNF mono) took 0.127ms
+compilation (LCNF impure) took 0.0814ms
+compilation (IR) took 0.0232ms
+compilation (LCNF mono) took 0.0898ms
+compilation (LCNF impure) took 0.045ms
+compilation (IR) took 0.0123ms
+compilation (LCNF mono) took 1.14ms
+compilation (LCNF impure) took 0.697ms
+compilation (IR) took 0.11ms
+compilation (LCNF mono) took 0.0634ms
+compilation (LCNF impure) took 0.0428ms
+compilation (IR) took 0.00894ms
+compilation (LCNF mono) took 0.0521ms
+compilation (LCNF impure) took 0.034ms
+compilation (IR) took 0.00878ms
+compilation (LCNF mono) took 0.0541ms
+compilation (LCNF impure) took 0.0666ms
+compilation (IR) took 0.0126ms
+interpretation of _private._unknown.0._tmp._@._unknown.3889453481._hygCtx._hyg.232 took 0.609ms
+typeclass inference of Decidable took 0.0616ms
+typeclass inference of Decidable took 0.0166ms
+typeclass inference of Decidable took 0.0216ms
+typeclass inference of Decidable took 0.0136ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 523ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0214ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0189ms
+instantiate metavars took 0.00179ms
+instantiate metavars took 0.00069ms
+instantiate metavars took 0.00017ms
+instantiate metavars took 0.00017ms
+instantiate metavars took 0.00017ms
+share common exprs took 1.25ms
+fix level params took 0.178ms
+let-to-have transformation took 0.00532ms
+attribute application took 0.00563ms
+attribute application took 0.00098ms
+process pre-definitions took 0.787ms
+elaboration took 0.674ms
+type checking took 71.4ms
+type checking took 22.8ms
+declTypeLinter took 0.499ms
+tacticAnalysis took 0.38ms
+linting took 3.12ms
+stateful linting took 0.048ms
+attribute application took 0.0125ms
+typeclass inference of OfNat took 0.0811ms
+typeclass inference of OfNat took 0.0447ms
+typeclass inference of HAdd took 0.0105ms
+typeclass inference of HMul took 0.00684ms
+typeclass inference of HMul took 0.0037ms
+typeclass inference of HMul took 0.146ms
+typeclass inference of HMul took 0.0321ms
+typeclass inference of HAdd took 0.178ms
+typeclass inference of OfNat took 0.00913ms
+typeclass inference of OfNat took 0.383ms
+typeclass inference of OfNat took 0.0579ms
+typeclass inference of OfNat took 0.0493ms
+typeclass inference of OfNat took 0.0387ms
+typeclass inference of OfNat took 0.0467ms
+typeclass inference of OfNat took 0.0382ms
+typeclass inference of HAdd took 0.00664ms
+typeclass inference of HMul took 0.00373ms
+typeclass inference of HSub took 0.00789ms
+typeclass inference of HSub took 0.00354ms
+typeclass inference of HMul took 0.00317ms
+typeclass inference of HSub took 0.148ms
+typeclass inference of HSub took 0.0366ms
+typeclass inference of HMul took 0.0423ms
+typeclass inference of HMul took 0.0299ms
+typeclass inference of HAdd took 0.0307ms
+typeclass inference of OfNat took 0.00502ms
+typeclass inference of OfNat took 0.00294ms
+typeclass inference of OfNat took 0.00236ms
+typeclass inference of OfNat took 0.0735ms
+typeclass inference of OfNat took 0.0435ms
+typeclass inference of LT took 0.00795ms
+typeclass inference of OfNat took 0.00766ms
+instantiate metavars took 0.00959ms
+instantiate metavars took 0.00034ms
+let-to-have transformation took 0.00448ms
+attribute application took 0.00805ms
+attribute application took 0.0013ms
+elaboration took 51.5ms
+typeclass inference of AddMonoidWithOne took 0.163ms
+norm_num took 0.331ms
+typeclass inference of AddMonoidWithOne took 0.00779ms
+norm_num took 0.217ms
+sym typeclass inference of HSub took 0.014ms
+sym typeclass inference of HMul took 0.00658ms
+sym typeclass inference of HAdd took 0.0063ms
+sym typeclass inference of NatCast took 0.109ms
+sym typeclass inference of OfNat took 0.00026ms
+sym typeclass inference of IntCast took 0.0321ms
+sym typeclass inference of OfNat took 0.00026ms
+sym canon took 0.147ms
+sym canon took 0.00048ms
+sym typeclass inference of Lean.Grind.CommRing took 0.142ms
+typeclass inference of Lean.Grind.Ring took 0.15ms
+typeclass inference of Preorder took 0.03ms
+typeclass inference of Preorder took 0.00616ms
+typeclass inference of Semiring took 0.0341ms
+typeclass inference of PartialOrder took 0.0508ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.01ms
+sym typeclass inference of Lean.Grind.NatModule took 0.109ms
+typeclass inference of AddGroup took 0.0327ms
+typeclass inference of AddCommMonoid took 0.0246ms
+typeclass inference of AddCommMonoid took 0.00644ms
+typeclass inference of AddCommMonoid took 0.00641ms
+typeclass inference of AddCommMonoid took 0.00634ms
+typeclass inference of NonUnitalNonAssocRing took 0.284ms
+typeclass inference of Semifield took 0.0849ms
+typeclass inference of NonAssocSemiring took 0.0828ms
+typeclass inference of Semifield took 0.00705ms
+typeclass inference of Ring took 0.0315ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 106ms
+sym typeclass inference of Lean.Grind.Field took 0.0935ms
+typeclass inference of Lean.Grind.CommSemiring took 0.149ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.497ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0151ms
+sym typeclass inference of HSub took 0.00967ms
+sym canon took 0.016ms
+sym typeclass inference of HMul took 0.00799ms
+sym canon took 0.00622ms
+sym typeclass inference of HAdd took 0.00626ms
+sym canon took 0.00602ms
+sym canon took 0.00035ms
+sym canon took 0.00036ms
+sym typeclass inference of NatCast took 0.00548ms
+sym canon took 0.00327ms
+sym canon took 0.00038ms
+sym canon took 0.00034ms
+sym typeclass inference of IntCast took 0.0055ms
+sym canon took 0.00318ms
+sym canon took 0.0591ms
+sym canon took 0.00033ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0118ms
+sym canon took 0.00147ms
+sym canon took 0.00056ms
+sym canon took 0.00037ms
+sym canon took 0.00038ms
+sym typeclass inference of OfNat took 0.00048ms
+sym canon took 0.0514ms
+sym canon took 0.00028ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00953ms
+sym canon took 0.00026ms
+interpretation of Hex.Reflect.intCoefficients took 0.0229ms
+sym typeclass inference of Zero took 0.194ms
+sym typeclass inference of Add took 0.00038ms
+sym typeclass inference of BEq took 0.218ms
+typeclass inference of DecidableLE took 0.183ms
+typeclass inference of Std.PreorderPackage took 0.129ms
+sym typeclass inference of LawfulBEq took 1.65ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.147ms
+typeclass inference of Decidable took 0.128ms
+typeclass inference of Decidable took 0.0144ms
+typeclass inference of Decidable took 0.084ms
+typeclass inference of Decidable took 0.0128ms
+tactic execution of Lean.Parser.Tactic.apply took 0.152ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0313ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0215ms
+tactic execution of tacticFunext___ took 0.0252ms
+typeclass inference of Fintype took 0.105ms
+typeclass inference of Membership took 80.5ms
+tactic execution of Lean.Elab.Tactic.finCases took 3.87ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00517ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.013ms
+congr simp thm took 0.00592ms
+congr simp thm took 0.00238ms
+congr simp thm took 0.00245ms
+congr simp thm took 0.00434ms
+congr simp thm took 0.00285ms
+congr simp thm took 0.00188ms
+congr simp thm took 0.00791ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00198ms
+congr simp thm took 0.0143ms
+congr simp thm took 0.00046ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00282ms
+congr simp thm took 0.00049ms
+congr simp thm took 0.00215ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00311ms
+congr simp thm took 0.00313ms
+congr simp thm took 0.00213ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00071ms
+simp took 1.15ms
+simp took 0.00556ms
+tactic execution of Lean.Parser.Tactic.simp took 0.161ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00678ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00547ms
+congr simp thm took 0.00214ms
+congr simp thm took 0.00118ms
+congr simp thm took 0.001ms
+congr simp thm took 0.00188ms
+congr simp thm took 0.00123ms
+congr simp thm took 0.00102ms
+congr simp thm took 0.00334ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00078ms
+congr simp thm took 0.00244ms
+congr simp thm took 0.00037ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00119ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00079ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0011ms
+congr simp thm took 0.00155ms
+congr simp thm took 0.00078ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00071ms
+simp took 0.852ms
+simp took 0.00577ms
+tactic execution of Lean.Parser.Tactic.simp took 0.102ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00701ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00784ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0151ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0282ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00843ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0113ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00568ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00339ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00848ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0972ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0573ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.478ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0489ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00548ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00464ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0693ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0533ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.433ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0349ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00633ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00766ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.067ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0154ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00643ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0122ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.036ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0115ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00542ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00526ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00687ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00512ms
+tactic execution of Lean.Parser.Tactic.first took 0.00922ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00889ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00651ms
+tactic execution of Lean.Parser.Tactic.paren took 0.866ms
+typeclass inference of Decidable took 0.137ms
+typeclass inference of Decidable took 0.0148ms
+typeclass inference of Decidable took 0.0206ms
+typeclass inference of Decidable took 0.012ms
+typeclass inference of Decidable took 0.0284ms
+typeclass inference of Decidable took 0.0163ms
+typeclass inference of Decidable took 0.0301ms
+typeclass inference of Decidable took 0.0152ms
+typeclass inference of Decidable took 0.0208ms
+typeclass inference of Decidable took 0.0116ms
+tactic execution of Lean.Parser.Tactic.apply took 0.136ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0242ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0171ms
+tactic execution of tacticFunext___ took 0.0122ms
+typeclass inference of Fintype took 0.0815ms
+typeclass inference of Membership took 0.308ms
+tactic execution of Lean.Elab.Tactic.finCases took 3.54ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00481ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0117ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0872ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0592ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.174ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0449ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00563ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00447ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0666ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0597ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.119ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0339ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00616ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00661ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0938ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0247ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0051ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00773ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0152ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.142ms
+type checking took 0.885ms
+compilation (LCNF base) took 215ms
+compilation (LCNF mono) took 1.01ms
+compilation (LCNF mono) took 0.0243ms
+compilation (LCNF impure) took 0.0417ms
+compilation (IR) took 0.0112ms
+compilation (LCNF mono) took 0.0419ms
+compilation (LCNF impure) took 0.0483ms
+compilation (IR) took 0.0137ms
+compilation (LCNF mono) took 0.274ms
+compilation (LCNF impure) took 0.328ms
+compilation (IR) took 0.0516ms
+compilation (LCNF mono) took 0.171ms
+compilation (LCNF impure) took 0.145ms
+compilation (IR) took 0.0236ms
+compilation (LCNF mono) took 0.121ms
+compilation (LCNF impure) took 0.0802ms
+compilation (IR) took 0.0221ms
+compilation (LCNF mono) took 0.0821ms
+compilation (LCNF impure) took 0.0439ms
+compilation (IR) took 0.0119ms
+compilation (LCNF mono) took 1.14ms
+compilation (LCNF impure) took 0.619ms
+compilation (IR) took 0.115ms
+compilation (LCNF mono) took 0.0721ms
+compilation (LCNF impure) took 0.05ms
+compilation (IR) took 0.00897ms
+compilation (LCNF mono) took 0.0637ms
+compilation (LCNF impure) took 0.0373ms
+compilation (IR) took 0.00841ms
+compilation (LCNF mono) took 0.061ms
+compilation (LCNF impure) took 0.0945ms
+compilation (IR) took 0.0155ms
+interpretation of _private._unknown.0._tmp._@._unknown.1262024224._hygCtx._hyg.232 took 14.3ms
+typeclass inference of Decidable took 0.0717ms
+typeclass inference of Decidable took 0.0176ms
+typeclass inference of Decidable took 0.0236ms
+typeclass inference of Decidable took 0.0156ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 549ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0218ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0229ms
+instantiate metavars took 0.00129ms
+instantiate metavars took 0.00049ms
+instantiate metavars took 0.00025ms
+instantiate metavars took 0.00021ms
+instantiate metavars took 0.00018ms
+share common exprs took 1.16ms
+fix level params took 0.14ms
+let-to-have transformation took 0.00624ms
+attribute application took 0.00601ms
+attribute application took 0.00113ms
+process pre-definitions took 0.725ms
+elaboration took 7.77ms
+type checking took 73.4ms
+type checking took 23.3ms
+declTypeLinter took 0.494ms
+tacticAnalysis took 0.387ms
+linting took 3.08ms
+stateful linting took 0.0507ms
+attribute application took 0.0156ms
+typeclass inference of OfNat took 0.167ms
+typeclass inference of OfNat took 0.0474ms
+typeclass inference of HAdd took 0.0122ms
+typeclass inference of HMul took 0.0122ms
+typeclass inference of HMul took 0.00382ms
+typeclass inference of HMul took 0.184ms
+typeclass inference of HMul took 0.0326ms
+typeclass inference of HAdd took 0.16ms
+typeclass inference of OfNat took 0.0118ms
+typeclass inference of OfNat took 0.0835ms
+typeclass inference of OfNat took 0.0641ms
+typeclass inference of OfNat took 0.0498ms
+typeclass inference of OfNat took 0.0406ms
+typeclass inference of OfNat took 0.0515ms
+typeclass inference of OfNat took 0.0412ms
+typeclass inference of HAdd took 0.00715ms
+typeclass inference of HMul took 0.0042ms
+typeclass inference of HSub took 0.0118ms
+typeclass inference of HSub took 0.00333ms
+typeclass inference of HMul took 0.00282ms
+typeclass inference of HSub took 0.162ms
+typeclass inference of HSub took 0.0337ms
+typeclass inference of HMul took 0.0389ms
+typeclass inference of HMul took 0.03ms
+typeclass inference of HAdd took 0.0304ms
+typeclass inference of OfNat took 0.00535ms
+typeclass inference of OfNat took 0.00286ms
+typeclass inference of OfNat took 0.00263ms
+typeclass inference of OfNat took 0.0721ms
+typeclass inference of OfNat took 0.0445ms
+typeclass inference of LT took 0.00913ms
+typeclass inference of OfNat took 0.01ms
+instantiate metavars took 0.01ms
+instantiate metavars took 0.00031ms
+let-to-have transformation took 0.00752ms
+attribute application took 0.00263ms
+attribute application took 0.00112ms
+elaboration took 2.34ms
+typeclass inference of AddMonoidWithOne took 0.183ms
+norm_num took 0.464ms
+typeclass inference of AddMonoidWithOne took 0.00815ms
+norm_num took 0.275ms
+sym typeclass inference of HSub took 0.0138ms
+sym typeclass inference of HMul took 0.00624ms
+sym typeclass inference of HAdd took 0.00538ms
+sym typeclass inference of NatCast took 0.0512ms
+sym typeclass inference of OfNat took 0.0003ms
+sym typeclass inference of IntCast took 0.0322ms
+sym typeclass inference of OfNat took 0.00024ms
+sym canon took 0.148ms
+sym canon took 0.00045ms
+sym typeclass inference of Lean.Grind.CommRing took 0.146ms
+typeclass inference of Lean.Grind.Ring took 0.153ms
+typeclass inference of Preorder took 0.0328ms
+typeclass inference of Preorder took 0.00659ms
+typeclass inference of Semiring took 0.0385ms
+typeclass inference of PartialOrder took 0.0559ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.16ms
+sym typeclass inference of Lean.Grind.NatModule took 0.12ms
+typeclass inference of AddGroup took 0.0361ms
+typeclass inference of AddCommMonoid took 0.0251ms
+typeclass inference of AddCommMonoid took 0.00686ms
+typeclass inference of AddCommMonoid took 0.00629ms
+typeclass inference of AddCommMonoid took 0.00702ms
+typeclass inference of NonUnitalNonAssocRing took 0.31ms
+typeclass inference of Semifield took 0.0884ms
+typeclass inference of NonAssocSemiring took 0.0873ms
+typeclass inference of Semifield took 0.00734ms
+typeclass inference of Ring took 0.0498ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 63.6ms
+sym typeclass inference of Lean.Grind.Field took 0.11ms
+typeclass inference of Lean.Grind.CommSemiring took 0.158ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.573ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0148ms
+sym typeclass inference of HSub took 0.00847ms
+sym canon took 0.0096ms
+sym typeclass inference of HMul took 0.00598ms
+sym canon took 0.00448ms
+sym typeclass inference of HAdd took 0.00525ms
+sym canon took 0.00458ms
+sym canon took 0.00036ms
+sym canon took 0.00033ms
+sym typeclass inference of NatCast took 0.00632ms
+sym canon took 0.00362ms
+sym canon took 0.00023ms
+sym canon took 0.00037ms
+sym typeclass inference of IntCast took 0.00573ms
+sym canon took 0.00357ms
+sym canon took 0.0642ms
+sym canon took 0.0003ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0109ms
+sym canon took 0.00153ms
+sym canon took 0.00041ms
+sym canon took 0.00042ms
+sym canon took 0.00031ms
+sym typeclass inference of OfNat took 0.00075ms
+sym canon took 0.0747ms
+sym canon took 0.00047ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0141ms
+sym canon took 0.00032ms
+interpretation of Hex.Reflect.intCoefficients took 0.0309ms
+sym typeclass inference of Zero took 11.7ms
+sym typeclass inference of Add took 0.0006ms
+sym typeclass inference of BEq took 0.213ms
+typeclass inference of DecidableLE took 0.194ms
+typeclass inference of Std.PreorderPackage took 0.13ms
+sym typeclass inference of LawfulBEq took 1.65ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.207ms
+typeclass inference of Decidable took 0.135ms
+typeclass inference of Decidable took 0.0155ms
+typeclass inference of Decidable took 0.0843ms
+typeclass inference of Decidable took 0.0129ms
+tactic execution of Lean.Parser.Tactic.apply took 0.142ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0316ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0201ms
+tactic execution of tacticFunext___ took 0.022ms
+typeclass inference of Fintype took 0.0921ms
+typeclass inference of Membership took 0.364ms
+tactic execution of Lean.Elab.Tactic.finCases took 93.9ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00566ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0144ms
+congr simp thm took 0.00838ms
+congr simp thm took 0.00351ms
+congr simp thm took 0.00265ms
+congr simp thm took 0.00456ms
+congr simp thm took 0.00375ms
+congr simp thm took 0.00254ms
+congr simp thm took 0.0104ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00249ms
+congr simp thm took 0.0181ms
+congr simp thm took 0.00048ms
+congr simp thm took 0.00047ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.0035ms
+congr simp thm took 0.00048ms
+congr simp thm took 0.00308ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00336ms
+congr simp thm took 0.00392ms
+congr simp thm took 0.00271ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00069ms
+simp took 1.29ms
+simp took 0.0083ms
+tactic execution of Lean.Parser.Tactic.simp took 0.221ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00789ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00517ms
+congr simp thm took 0.00212ms
+congr simp thm took 0.00151ms
+congr simp thm took 0.00105ms
+congr simp thm took 0.00211ms
+congr simp thm took 0.00129ms
+congr simp thm took 0.00111ms
+congr simp thm took 0.00345ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00099ms
+congr simp thm took 0.00338ms
+congr simp thm took 0.00053ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00122ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.00088ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00141ms
+congr simp thm took 0.00189ms
+congr simp thm took 0.00076ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.00033ms
+congr simp thm took 0.0014ms
+simp took 0.885ms
+simp took 0.00544ms
+tactic execution of Lean.Parser.Tactic.simp took 0.108ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00641ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00826ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.015ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0276ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00769ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00982ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00691ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00382ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00859ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0841ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0564ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.528ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0452ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0063ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00444ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0693ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0549ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.445ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0344ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00604ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00702ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0688ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0155ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00537ms
+tactic execution of Lean.Parser.Tactic.focus took 0.011ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0321ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0105ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0059ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00576ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00531ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0045ms
+tactic execution of Lean.Parser.Tactic.first took 0.0104ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00878ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00668ms
+tactic execution of Lean.Parser.Tactic.paren took 0.97ms
+typeclass inference of Decidable took 0.173ms
+typeclass inference of Decidable took 0.0164ms
+typeclass inference of Decidable took 0.0782ms
+typeclass inference of Decidable took 0.0192ms
+typeclass inference of Decidable took 0.0229ms
+typeclass inference of Decidable took 0.0147ms
+typeclass inference of Decidable took 0.0463ms
+typeclass inference of Decidable took 0.0143ms
+typeclass inference of Decidable took 0.0204ms
+typeclass inference of Decidable took 0.012ms
+tactic execution of Lean.Parser.Tactic.apply took 0.193ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0457ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0194ms
+tactic execution of tacticFunext___ took 0.0231ms
+typeclass inference of Fintype took 0.146ms
+typeclass inference of Membership took 0.431ms
+tactic execution of Lean.Elab.Tactic.finCases took 14.2ms
+tactic execution of Lean.Parser.Tactic.skip took 0.0076ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0198ms
+tactic execution of Lean.Parser.Tactic.exact took 0.15ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0677ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.215ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0623ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00664ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00563ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0691ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0554ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.119ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0339ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00617ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00732ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.104ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0276ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00704ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0143ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.027ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.2ms
+type checking took 0.983ms
+compilation (LCNF base) took 5.37ms
+compilation (LCNF mono) took 23.6ms
+compilation (LCNF mono) took 0.0519ms
+compilation (LCNF impure) took 0.086ms
+compilation (IR) took 0.024ms
+compilation (LCNF mono) took 0.0617ms
+compilation (LCNF impure) took 0.0624ms
+compilation (IR) took 0.0209ms
+compilation (LCNF mono) took 0.36ms
+compilation (LCNF impure) took 0.344ms
+compilation (IR) took 0.0635ms
+compilation (LCNF mono) took 0.198ms
+compilation (LCNF impure) took 0.166ms
+compilation (IR) took 0.0259ms
+compilation (LCNF mono) took 0.144ms
+compilation (LCNF impure) took 0.0806ms
+compilation (IR) took 0.0263ms
+compilation (LCNF mono) took 0.105ms
+compilation (LCNF impure) took 0.0454ms
+compilation (IR) took 0.0131ms
+compilation (LCNF mono) took 1.24ms
+compilation (LCNF impure) took 0.721ms
+compilation (IR) took 0.115ms
+compilation (LCNF mono) took 0.0672ms
+compilation (LCNF impure) took 0.0415ms
+compilation (IR) took 0.00952ms
+compilation (LCNF mono) took 0.057ms
+compilation (LCNF impure) took 0.0366ms
+compilation (IR) took 0.00893ms
+compilation (LCNF mono) took 0.0568ms
+compilation (LCNF impure) took 0.0795ms
+compilation (IR) took 0.0123ms
+interpretation of _private._unknown.0._tmp._@._unknown.329665361._hygCtx._hyg.232 took 0.657ms
+typeclass inference of Decidable took 0.0825ms
+typeclass inference of Decidable took 0.0173ms
+typeclass inference of Decidable took 0.0228ms
+typeclass inference of Decidable took 0.0147ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 847ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0257ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0276ms
+instantiate metavars took 0.00217ms
+instantiate metavars took 0.00079ms
+instantiate metavars took 0.00024ms
+instantiate metavars took 0.00022ms
+instantiate metavars took 0.00017ms
+share common exprs took 1.18ms
+fix level params took 0.139ms
+let-to-have transformation took 0.00604ms
+attribute application took 0.00664ms
+attribute application took 0.00124ms
+process pre-definitions took 6.16ms
+elaboration took 0.756ms
+type checking took 84.5ms
+type checking took 23ms
+declTypeLinter took 0.497ms
+tacticAnalysis took 0.377ms
+linting took 3.18ms
+stateful linting took 1.32ms
+attribute application took 0.00849ms
+typeclass inference of OfNat took 0.0906ms
+typeclass inference of OfNat took 0.0451ms
+typeclass inference of HAdd took 0.0108ms
+typeclass inference of HMul took 0.00696ms
+typeclass inference of HMul took 0.00357ms
+typeclass inference of HMul took 0.152ms
+typeclass inference of HMul took 0.0323ms
+typeclass inference of HAdd took 0.144ms
+typeclass inference of OfNat took 0.00969ms
+typeclass inference of OfNat took 0.0678ms
+typeclass inference of OfNat took 0.0611ms
+typeclass inference of OfNat took 0.0517ms
+typeclass inference of OfNat took 0.0387ms
+typeclass inference of OfNat took 0.0538ms
+typeclass inference of OfNat took 0.042ms
+typeclass inference of HAdd took 0.00632ms
+typeclass inference of HMul took 0.00356ms
+typeclass inference of HSub took 0.00861ms
+typeclass inference of HSub took 0.00311ms
+typeclass inference of HMul took 0.00312ms
+typeclass inference of HSub took 0.149ms
+typeclass inference of HSub took 0.0326ms
+typeclass inference of HMul took 0.0349ms
+typeclass inference of HMul took 0.0327ms
+typeclass inference of HAdd took 0.0346ms
+typeclass inference of OfNat took 0.00534ms
+typeclass inference of OfNat took 0.00327ms
+typeclass inference of OfNat took 0.00235ms
+typeclass inference of OfNat took 0.0722ms
+typeclass inference of OfNat took 0.0456ms
+typeclass inference of LT took 0.00795ms
+typeclass inference of OfNat took 0.00863ms
+instantiate metavars took 0.0123ms
+instantiate metavars took 0.00029ms
+let-to-have transformation took 0.00499ms
+attribute application took 0.00763ms
+attribute application took 0.00149ms
+elaboration took 34.7ms
+typeclass inference of AddMonoidWithOne took 0.18ms
+norm_num took 0.441ms
+typeclass inference of AddMonoidWithOne took 0.00752ms
+norm_num took 0.263ms
+sym typeclass inference of HSub took 0.0151ms
+sym typeclass inference of HMul took 0.00577ms
+sym typeclass inference of HAdd took 0.00522ms
+sym typeclass inference of NatCast took 0.0513ms
+sym typeclass inference of OfNat took 0.00026ms
+sym typeclass inference of IntCast took 0.0344ms
+sym typeclass inference of OfNat took 0.00025ms
+sym canon took 0.166ms
+sym canon took 0.00047ms
+sym typeclass inference of Lean.Grind.CommRing took 0.164ms
+typeclass inference of Lean.Grind.Ring took 0.154ms
+typeclass inference of Preorder took 0.0353ms
+typeclass inference of Preorder took 0.00645ms
+typeclass inference of Semiring took 0.0393ms
+typeclass inference of PartialOrder took 0.0576ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.18ms
+sym typeclass inference of Lean.Grind.NatModule took 0.114ms
+typeclass inference of AddGroup took 0.0382ms
+typeclass inference of AddCommMonoid took 0.025ms
+typeclass inference of AddCommMonoid took 0.00676ms
+typeclass inference of AddCommMonoid took 0.00622ms
+typeclass inference of AddCommMonoid took 0.0069ms
+typeclass inference of NonUnitalNonAssocRing took 0.306ms
+typeclass inference of Semifield took 0.0909ms
+typeclass inference of NonAssocSemiring took 0.0869ms
+typeclass inference of Semifield took 0.0124ms
+typeclass inference of Ring took 0.0413ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 37.7ms
+sym typeclass inference of Lean.Grind.Field took 0.0887ms
+typeclass inference of Lean.Grind.CommSemiring took 0.143ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.472ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0112ms
+sym typeclass inference of HSub took 0.00682ms
+sym canon took 0.00866ms
+sym typeclass inference of HMul took 0.00488ms
+sym canon took 0.00412ms
+sym typeclass inference of HAdd took 0.00402ms
+sym canon took 0.00406ms
+sym canon took 0.00031ms
+sym canon took 0.00035ms
+sym typeclass inference of NatCast took 0.00467ms
+sym canon took 0.00258ms
+sym canon took 0.00021ms
+sym canon took 0.0002ms
+sym typeclass inference of IntCast took 0.00395ms
+sym canon took 0.00268ms
+sym canon took 0.0489ms
+sym canon took 0.00033ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00815ms
+sym canon took 0.00172ms
+sym canon took 0.00049ms
+sym canon took 0.00047ms
+sym canon took 0.00039ms
+sym typeclass inference of OfNat took 0.00123ms
+sym canon took 0.0775ms
+sym canon took 0.00048ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0109ms
+sym canon took 0.00029ms
+interpretation of Hex.Reflect.intCoefficients took 0.032ms
+sym typeclass inference of Zero took 0.218ms
+sym typeclass inference of Add took 0.00038ms
+sym typeclass inference of BEq took 0.236ms
+typeclass inference of DecidableLE took 0.179ms
+typeclass inference of Std.PreorderPackage took 0.126ms
+sym typeclass inference of LawfulBEq took 1.63ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.179ms
+typeclass inference of Decidable took 0.129ms
+typeclass inference of Decidable took 0.0146ms
+typeclass inference of Decidable took 0.0826ms
+typeclass inference of Decidable took 0.0134ms
+tactic execution of Lean.Parser.Tactic.apply took 0.138ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0283ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0195ms
+tactic execution of tacticFunext___ took 0.0219ms
+typeclass inference of Fintype took 21.5ms
+typeclass inference of Membership took 0.283ms
+tactic execution of Lean.Elab.Tactic.finCases took 123ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00642ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0127ms
+congr simp thm took 0.00703ms
+congr simp thm took 0.00351ms
+congr simp thm took 0.00298ms
+congr simp thm took 0.00419ms
+congr simp thm took 0.00314ms
+congr simp thm took 0.00248ms
+congr simp thm took 0.00953ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00025ms
+congr simp thm took 0.00238ms
+congr simp thm took 0.0152ms
+congr simp thm took 0.00042ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00349ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.00284ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.00351ms
+congr simp thm took 0.00435ms
+congr simp thm took 0.00227ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00075ms
+simp took 1.2ms
+simp took 0.00676ms
+tactic execution of Lean.Parser.Tactic.simp took 0.193ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00745ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00501ms
+congr simp thm took 0.00264ms
+congr simp thm took 0.00126ms
+congr simp thm took 0.00093ms
+congr simp thm took 0.00187ms
+congr simp thm took 0.00117ms
+congr simp thm took 0.00108ms
+congr simp thm took 0.00286ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0002ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00073ms
+congr simp thm took 0.00269ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00122ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.0009ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00097ms
+congr simp thm took 0.00176ms
+congr simp thm took 0.00075ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00071ms
+simp took 0.86ms
+simp took 0.00566ms
+tactic execution of Lean.Parser.Tactic.simp took 0.101ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00656ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0078ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0153ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0274ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00698ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0103ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00689ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00347ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00805ms
+tactic execution of Lean.Parser.Tactic.exact took 0.116ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0575ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.528ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0524ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00522ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00464ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0695ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0586ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.457ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0377ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00587ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00675ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0666ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0147ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0055ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0109ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0329ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00959ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00532ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00531ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00561ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0041ms
+tactic execution of Lean.Parser.Tactic.first took 0.00891ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0081ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00638ms
+tactic execution of Lean.Parser.Tactic.paren took 0.885ms
+typeclass inference of Decidable took 0.145ms
+typeclass inference of Decidable took 0.016ms
+typeclass inference of Decidable took 0.0369ms
+typeclass inference of Decidable took 0.0151ms
+typeclass inference of Decidable took 0.0201ms
+typeclass inference of Decidable took 0.014ms
+typeclass inference of Decidable took 0.0254ms
+typeclass inference of Decidable took 0.0128ms
+typeclass inference of Decidable took 0.0185ms
+typeclass inference of Decidable took 0.0116ms
+tactic execution of Lean.Parser.Tactic.apply took 0.166ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0341ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0193ms
+tactic execution of tacticFunext___ took 0.0194ms
+typeclass inference of Fintype took 0.118ms
+typeclass inference of Membership took 0.38ms
+tactic execution of Lean.Elab.Tactic.finCases took 3.94ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00707ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.015ms
+tactic execution of Lean.Parser.Tactic.exact took 0.135ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0651ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.204ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.058ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0061ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00507ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0721ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0579ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.125ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0353ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00636ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.017ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0989ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0223ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00524ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0127ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0212ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.166ms
+type checking took 1.05ms
+compilation (LCNF base) took 5.16ms
+compilation (LCNF mono) took 122ms
+compilation (LCNF mono) took 0.0339ms
+compilation (LCNF impure) took 0.0496ms
+compilation (IR) took 0.0125ms
+compilation (LCNF mono) took 0.0639ms
+compilation (LCNF impure) took 0.0634ms
+compilation (IR) took 0.0178ms
+compilation (LCNF mono) took 0.419ms
+compilation (LCNF impure) took 0.329ms
+compilation (IR) took 0.0667ms
+compilation (LCNF mono) took 0.197ms
+compilation (LCNF impure) took 0.154ms
+compilation (IR) took 0.0237ms
+compilation (LCNF mono) took 0.156ms
+compilation (LCNF impure) took 0.0822ms
+compilation (IR) took 0.0229ms
+compilation (LCNF mono) took 0.111ms
+compilation (LCNF impure) took 0.045ms
+compilation (IR) took 0.0114ms
+compilation (LCNF mono) took 1.23ms
+compilation (LCNF impure) took 0.674ms
+compilation (IR) took 0.102ms
+compilation (LCNF mono) took 0.0666ms
+compilation (LCNF impure) took 0.0444ms
+compilation (IR) took 0.0112ms
+compilation (LCNF mono) took 0.0729ms
+compilation (LCNF impure) took 0.0504ms
+compilation (IR) took 0.0092ms
+compilation (LCNF mono) took 0.0682ms
+compilation (LCNF impure) took 0.0863ms
+compilation (IR) took 0.014ms
+interpretation of _private._unknown.0._tmp._@._unknown.1808740991._hygCtx._hyg.232 took 0.629ms
+typeclass inference of Decidable took 0.0459ms
+typeclass inference of Decidable took 0.0185ms
+typeclass inference of Decidable took 0.0216ms
+typeclass inference of Decidable took 0.0138ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 664ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0229ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0249ms
+instantiate metavars took 0.00131ms
+instantiate metavars took 0.00048ms
+instantiate metavars took 0.00022ms
+instantiate metavars took 0.0002ms
+instantiate metavars took 0.00015ms
+share common exprs took 11.7ms
+fix level params took 0.14ms
+let-to-have transformation took 0.00467ms
+attribute application took 0.00656ms
+attribute application took 0.00126ms
+process pre-definitions took 8.99ms
+elaboration took 0.859ms
+type checking took 73.5ms
+type checking took 22.4ms
+declTypeLinter took 0.496ms
+tacticAnalysis took 0.39ms
+linting took 3.1ms
+stateful linting took 0.0508ms
+attribute application took 0.00942ms
+typeclass inference of OfNat took 0.152ms
+typeclass inference of OfNat took 0.0486ms
+typeclass inference of HAdd took 0.0125ms
+typeclass inference of HMul took 0.00794ms
+typeclass inference of HMul took 0.00375ms
+typeclass inference of HMul took 0.181ms
+typeclass inference of HMul took 0.0341ms
+typeclass inference of HAdd took 0.158ms
+typeclass inference of OfNat took 0.0115ms
+typeclass inference of OfNat took 0.0814ms
+typeclass inference of OfNat took 0.0588ms
+typeclass inference of OfNat took 0.0499ms
+typeclass inference of OfNat took 0.0392ms
+typeclass inference of OfNat took 0.0468ms
+typeclass inference of OfNat took 0.0389ms
+typeclass inference of HAdd took 0.00669ms
+typeclass inference of HMul took 0.00381ms
+typeclass inference of HSub took 0.00932ms
+typeclass inference of HSub took 0.00314ms
+typeclass inference of HMul took 0.00285ms
+typeclass inference of HSub took 0.156ms
+typeclass inference of HSub took 0.0331ms
+typeclass inference of HMul took 0.0308ms
+typeclass inference of HMul took 0.0282ms
+typeclass inference of HAdd took 0.0305ms
+typeclass inference of OfNat took 0.00558ms
+typeclass inference of OfNat took 0.00297ms
+typeclass inference of OfNat took 0.00256ms
+typeclass inference of OfNat took 0.0722ms
+typeclass inference of OfNat took 0.0457ms
+typeclass inference of LT took 0.00933ms
+typeclass inference of OfNat took 0.00925ms
+instantiate metavars took 0.00964ms
+instantiate metavars took 0.00028ms
+let-to-have transformation took 0.00706ms
+attribute application took 0.00229ms
+attribute application took 0.00085ms
+elaboration took 1.88ms
+typeclass inference of AddMonoidWithOne took 0.167ms
+norm_num took 0.334ms
+typeclass inference of AddMonoidWithOne took 0.00794ms
+norm_num took 0.215ms
+sym typeclass inference of HSub took 0.0146ms
+sym typeclass inference of HMul took 0.00607ms
+sym typeclass inference of HAdd took 0.00585ms
+sym typeclass inference of NatCast took 0.0513ms
+sym typeclass inference of OfNat took 0.0003ms
+sym typeclass inference of IntCast took 0.0331ms
+sym typeclass inference of OfNat took 0.00023ms
+sym canon took 0.148ms
+sym canon took 0.0005ms
+sym typeclass inference of Lean.Grind.CommRing took 0.15ms
+typeclass inference of Lean.Grind.Ring took 0.149ms
+typeclass inference of Preorder took 0.0306ms
+typeclass inference of Preorder took 0.00646ms
+typeclass inference of Semiring took 0.0345ms
+typeclass inference of PartialOrder took 0.049ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.03ms
+sym typeclass inference of Lean.Grind.NatModule took 0.109ms
+typeclass inference of AddGroup took 0.0332ms
+typeclass inference of AddCommMonoid took 0.024ms
+typeclass inference of AddCommMonoid took 0.00661ms
+typeclass inference of AddCommMonoid took 0.00621ms
+typeclass inference of AddCommMonoid took 0.00651ms
+typeclass inference of NonUnitalNonAssocRing took 0.298ms
+typeclass inference of Semifield took 0.0884ms
+typeclass inference of NonAssocSemiring took 0.0816ms
+typeclass inference of Semifield took 0.00702ms
+typeclass inference of Ring took 0.0364ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 29.6ms
+sym typeclass inference of Lean.Grind.Field took 0.0891ms
+typeclass inference of Lean.Grind.CommSemiring took 0.142ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.446ms
+sym typeclass inference of Lean.Grind.CommRing took 0.011ms
+sym typeclass inference of HSub took 0.00705ms
+sym canon took 0.00915ms
+sym typeclass inference of HMul took 0.00601ms
+sym canon took 0.005ms
+sym typeclass inference of HAdd took 0.00569ms
+sym canon took 0.00459ms
+sym canon took 0.00032ms
+sym canon took 0.0004ms
+sym typeclass inference of NatCast took 0.00587ms
+sym canon took 0.00287ms
+sym canon took 0.0002ms
+sym canon took 0.00022ms
+sym typeclass inference of IntCast took 0.00551ms
+sym canon took 0.00261ms
+sym canon took 0.0503ms
+sym canon took 0.00036ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00999ms
+sym canon took 0.0011ms
+sym canon took 0.00037ms
+sym canon took 0.00034ms
+sym canon took 0.00033ms
+sym typeclass inference of OfNat took 0.00066ms
+sym canon took 0.0741ms
+sym canon took 0.00049ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0111ms
+sym canon took 0.00035ms
+interpretation of Hex.Reflect.intCoefficients took 0.0178ms
+sym typeclass inference of Zero took 0.203ms
+sym typeclass inference of Add took 0.00036ms
+sym typeclass inference of BEq took 0.191ms
+typeclass inference of DecidableLE took 0.17ms
+typeclass inference of Std.PreorderPackage took 0.114ms
+sym typeclass inference of LawfulBEq took 1.48ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.123ms
+typeclass inference of Decidable took 0.122ms
+typeclass inference of Decidable took 0.0149ms
+typeclass inference of Decidable took 0.0815ms
+typeclass inference of Decidable took 0.0127ms
+tactic execution of Lean.Parser.Tactic.apply took 0.129ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0275ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0188ms
+tactic execution of tacticFunext___ took 0.0226ms
+typeclass inference of Fintype took 0.096ms
+typeclass inference of Membership took 0.362ms
+tactic execution of Lean.Elab.Tactic.finCases took 113ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00537ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0113ms
+congr simp thm took 0.00318ms
+congr simp thm took 0.00312ms
+congr simp thm took 0.00255ms
+congr simp thm took 0.00424ms
+congr simp thm took 0.00287ms
+congr simp thm took 0.00204ms
+congr simp thm took 0.00511ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00022ms
+congr simp thm took 0.00024ms
+congr simp thm took 0.0019ms
+congr simp thm took 0.0119ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00299ms
+congr simp thm took 0.00041ms
+congr simp thm took 0.00224ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.003ms
+congr simp thm took 0.00292ms
+congr simp thm took 0.00219ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00073ms
+simp took 1.1ms
+simp took 0.00567ms
+tactic execution of Lean.Parser.Tactic.simp took 0.15ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00675ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00455ms
+congr simp thm took 0.00202ms
+congr simp thm took 0.00122ms
+congr simp thm took 0.00085ms
+congr simp thm took 0.0019ms
+congr simp thm took 0.00115ms
+congr simp thm took 0.00092ms
+congr simp thm took 0.00276ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00074ms
+congr simp thm took 0.00281ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00124ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.00076ms
+congr simp thm took 0.00027ms
+congr simp thm took 0.0011ms
+congr simp thm took 0.00159ms
+congr simp thm took 0.00074ms
+congr simp thm took 0.00023ms
+congr simp thm took 0.00026ms
+congr simp thm took 0.0003ms
+congr simp thm took 0.00063ms
+simp took 0.849ms
+simp took 0.00571ms
+tactic execution of Lean.Parser.Tactic.simp took 0.0985ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00682ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00778ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0143ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0267ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00833ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0104ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0053ms
+tactic execution of Lean.Parser.Tactic.skip took 0.0039ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00829ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0826ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0568ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.468ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0478ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00619ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00497ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0697ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0558ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.448ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0343ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00585ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00765ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0699ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0152ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00522ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0107ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0332ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0099ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00471ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00492ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00529ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00413ms
+tactic execution of Lean.Parser.Tactic.first took 0.00698ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0087ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00621ms
+tactic execution of Lean.Parser.Tactic.paren took 0.865ms
+typeclass inference of Decidable took 0.138ms
+typeclass inference of Decidable took 0.0148ms
+typeclass inference of Decidable took 0.02ms
+typeclass inference of Decidable took 0.0132ms
+typeclass inference of Decidable took 0.0163ms
+typeclass inference of Decidable took 0.0113ms
+typeclass inference of Decidable took 0.0224ms
+typeclass inference of Decidable took 0.0123ms
+typeclass inference of Decidable took 0.0164ms
+typeclass inference of Decidable took 0.011ms
+tactic execution of Lean.Parser.Tactic.apply took 0.131ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0241ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0153ms
+tactic execution of tacticFunext___ took 0.015ms
+typeclass inference of Fintype took 0.0805ms
+typeclass inference of Membership took 0.359ms
+tactic execution of Lean.Elab.Tactic.finCases took 83.8ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00497ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0139ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0987ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0609ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.18ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0454ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00623ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00478ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0676ms
+tactic execution of Lean.Parser.Tactic.exact took 0.058ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.119ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0319ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.007ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00657ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.109ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0241ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00772ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00993ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0203ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.158ms
+type checking took 1.07ms
+compilation (LCNF base) took 47.8ms
+compilation (LCNF mono) took 1.1ms
+compilation (LCNF mono) took 0.0259ms
+compilation (LCNF impure) took 0.0464ms
+compilation (IR) took 0.0134ms
+compilation (LCNF mono) took 0.0436ms
+compilation (LCNF impure) took 0.0501ms
+compilation (IR) took 0.0155ms
+compilation (LCNF mono) took 0.291ms
+compilation (LCNF impure) took 0.287ms
+compilation (IR) took 0.0557ms
+compilation (LCNF mono) took 0.164ms
+compilation (LCNF impure) took 0.146ms
+compilation (IR) took 0.0231ms
+compilation (LCNF mono) took 0.125ms
+compilation (LCNF impure) took 0.0808ms
+compilation (IR) took 0.0232ms
+compilation (LCNF mono) took 0.0918ms
+compilation (LCNF impure) took 0.045ms
+compilation (IR) took 0.012ms
+compilation (LCNF mono) took 162ms
+compilation (LCNF impure) took 0.685ms
+compilation (IR) took 0.127ms
+compilation (LCNF mono) took 0.0962ms
+compilation (LCNF impure) took 0.0471ms
+compilation (IR) took 0.0098ms
+compilation (LCNF mono) took 0.0785ms
+compilation (LCNF impure) took 0.0339ms
+compilation (IR) took 0.00952ms
+compilation (LCNF mono) took 0.0842ms
+compilation (LCNF impure) took 0.105ms
+compilation (IR) took 0.0128ms
+interpretation of _private._unknown.0._tmp._@._unknown.2984339003._hygCtx._hyg.232 took 0.677ms
+typeclass inference of Decidable took 0.0477ms
+typeclass inference of Decidable took 0.0183ms
+typeclass inference of Decidable took 0.0224ms
+typeclass inference of Decidable took 0.0148ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 407ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0217ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0201ms
+instantiate metavars took 0.00121ms
+instantiate metavars took 0.00044ms
+instantiate metavars took 0.00017ms
+instantiate metavars took 0.00018ms
+instantiate metavars took 0.00014ms
+share common exprs took 1.18ms
+fix level params took 0.136ms
+let-to-have transformation took 0.00406ms
+attribute application took 0.00439ms
+attribute application took 0.00096ms
+process pre-definitions took 0.702ms
+elaboration took 14.9ms
+type checking took 72.7ms
+type checking took 22.5ms
+declTypeLinter took 0.488ms
+tacticAnalysis took 0.381ms
+linting took 3.12ms
+stateful linting took 0.0741ms
+attribute application took 0.00935ms
+typeclass inference of OfNat took 0.0816ms
+typeclass inference of OfNat took 0.0439ms
+typeclass inference of OfNat took 0.0481ms
+typeclass inference of OfNat took 0.0378ms
+typeclass inference of HAdd took 0.0104ms
+typeclass inference of HMul took 0.00767ms
+typeclass inference of HMul took 0.00369ms
+typeclass inference of HMul took 0.00275ms
+typeclass inference of HMul took 0.0026ms
+typeclass inference of HMul took 0.00272ms
+typeclass inference of HMul took 0.149ms
+typeclass inference of HMul took 0.0328ms
+typeclass inference of HMul took 0.0276ms
+typeclass inference of HMul took 0.0271ms
+typeclass inference of HMul took 0.0274ms
+typeclass inference of HAdd took 0.147ms
+typeclass inference of LT took 0.00781ms
+typeclass inference of OfNat took 0.914ms
+typeclass inference of OfNat took 0.0106ms
+instantiate metavars took 0.00528ms
+instantiate metavars took 0.0003ms
+let-to-have transformation took 0.00419ms
+attribute application took 0.00263ms
+attribute application took 0.00083ms
+elaboration took 0.969ms
+typeclass inference of AddMonoidWithOne took 0.215ms
+norm_num took 13.3ms
+typeclass inference of AddMonoidWithOne took 0.00709ms
+norm_num took 0.249ms
+sym typeclass inference of HSub took 0.0147ms
+sym typeclass inference of HMul took 0.00644ms
+sym typeclass inference of HAdd took 0.00589ms
+sym typeclass inference of NatCast took 0.0464ms
+sym typeclass inference of OfNat took 0.00027ms
+sym typeclass inference of IntCast took 0.0345ms
+sym typeclass inference of OfNat took 0.00025ms
+sym typeclass inference of OfNat took 0.00018ms
+sym canon took 0.177ms
+sym canon took 0.00051ms
+sym typeclass inference of Lean.Grind.CommRing took 0.157ms
+typeclass inference of Lean.Grind.Ring took 0.158ms
+typeclass inference of Preorder took 0.0333ms
+typeclass inference of Preorder took 0.00624ms
+typeclass inference of Semiring took 0.0391ms
+typeclass inference of PartialOrder took 0.055ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.08ms
+sym typeclass inference of Lean.Grind.NatModule took 0.116ms
+typeclass inference of AddGroup took 0.038ms
+typeclass inference of AddCommMonoid took 0.0272ms
+typeclass inference of AddCommMonoid took 0.0072ms
+typeclass inference of AddCommMonoid took 0.00649ms
+typeclass inference of AddCommMonoid took 0.00641ms
+typeclass inference of NonUnitalNonAssocRing took 0.3ms
+typeclass inference of Semifield took 0.0897ms
+typeclass inference of NonAssocSemiring took 0.0879ms
+typeclass inference of Semifield took 0.00731ms
+typeclass inference of Ring took 0.0363ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 3.74ms
+sym typeclass inference of Lean.Grind.Field took 0.0843ms
+typeclass inference of Lean.Grind.CommSemiring took 0.152ms
+sym typeclass inference of Lean.Grind.PowIdentity took 96.9ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0181ms
+sym typeclass inference of HSub took 0.0123ms
+sym canon took 0.0168ms
+sym typeclass inference of HMul took 0.00813ms
+sym canon took 0.00619ms
+sym typeclass inference of HAdd took 0.0071ms
+sym canon took 0.00842ms
+sym canon took 0.0007ms
+sym canon took 0.00031ms
+sym canon took 0.00043ms
+sym canon took 0.00033ms
+sym canon took 0.00038ms
+sym canon took 0.00033ms
+sym typeclass inference of NatCast took 0.00744ms
+sym canon took 0.00361ms
+sym typeclass inference of IntCast took 0.00638ms
+sym canon took 0.00468ms
+interpretation of Hex.Reflect.intCoefficients took 0.0178ms
+sym typeclass inference of Zero took 70.7ms
+sym typeclass inference of Add took 0.00062ms
+sym typeclass inference of BEq took 0.226ms
+typeclass inference of DecidableLE took 0.186ms
+typeclass inference of Std.PreorderPackage took 0.124ms
+sym typeclass inference of LawfulBEq took 1.59ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.204ms
+typeclass inference of Decidable took 0.133ms
+typeclass inference of Decidable took 0.0148ms
+tactic execution of Lean.Parser.Tactic.apply took 0.13ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0285ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0259ms
+tactic execution of tacticFunext___ took 0.015ms
+typeclass inference of Fintype took 0.0949ms
+typeclass inference of Membership took 0.338ms
+tactic execution of Lean.Elab.Tactic.finCases took 143ms
+tactic execution of Lean.Parser.Tactic.skip took 0.0074ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0192ms
+congr simp thm took 0.0091ms
+congr simp thm took 0.00424ms
+congr simp thm took 0.00342ms
+congr simp thm took 0.00473ms
+congr simp thm took 0.00361ms
+congr simp thm took 0.00263ms
+congr simp thm took 0.00909ms
+congr simp thm took 0.00264ms
+congr simp thm took 0.0189ms
+congr simp thm took 0.00051ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00396ms
+congr simp thm took 0.00304ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00355ms
+congr simp thm took 0.00403ms
+congr simp thm took 0.00032ms
+congr simp thm took 0.00066ms
+simp took 1.1ms
+simp took 0.00655ms
+tactic execution of Lean.Parser.Tactic.simp took 0.241ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00978ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00728ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0116ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0309ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00724ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0102ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00717ms
+tactic execution of Lean.Parser.Tactic.skip took 0.0042ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0103ms
+tactic execution of Lean.Parser.Tactic.exact took 0.127ms
+tactic execution of Lean.Parser.Tactic.exact took 0.062ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.493ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0595ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.006ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00437ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.034ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0169ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00553ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0113ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0332ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0116ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00528ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00676ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00641ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00593ms
+tactic execution of Lean.Parser.Tactic.first took 0.00946ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00915ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00746ms
+tactic execution of Lean.Parser.Tactic.paren took 0.91ms
+typeclass inference of Decidable took 0.0482ms
+typeclass inference of Decidable took 0.0149ms
+typeclass inference of Decidable took 0.0226ms
+typeclass inference of Decidable took 0.0126ms
+tactic execution of Lean.Parser.Tactic.apply took 0.135ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0269ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0155ms
+tactic execution of tacticFunext___ took 0.0168ms
+typeclass inference of Fintype took 0.118ms
+typeclass inference of Membership took 0.396ms
+tactic execution of Lean.Elab.Tactic.finCases took 2.63ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00593ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0113ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0878ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0644ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.131ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0488ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00621ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00431ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0738ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0194ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00467ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00934ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0164ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0809ms
+type checking took 0.753ms
+compilation (LCNF base) took 4.41ms
+compilation (LCNF mono) took 0.909ms
+compilation (LCNF mono) took 0.0365ms
+compilation (LCNF impure) took 0.0733ms
+compilation (IR) took 0.0208ms
+compilation (LCNF mono) took 0.0513ms
+compilation (LCNF impure) took 0.0574ms
+compilation (IR) took 0.0169ms
+compilation (LCNF mono) took 0.311ms
+compilation (LCNF impure) took 0.321ms
+compilation (IR) took 0.0633ms
+compilation (LCNF mono) took 0.164ms
+compilation (LCNF impure) took 0.148ms
+compilation (IR) took 0.0251ms
+compilation (LCNF mono) took 0.129ms
+compilation (LCNF impure) took 0.0877ms
+compilation (IR) took 0.0237ms
+compilation (LCNF mono) took 0.0951ms
+compilation (LCNF impure) took 0.046ms
+compilation (IR) took 0.0125ms
+compilation (LCNF mono) took 221ms
+compilation (LCNF impure) took 0.373ms
+compilation (IR) took 0.0848ms
+compilation (LCNF mono) took 0.0814ms
+compilation (LCNF impure) took 0.051ms
+compilation (IR) took 0.0104ms
+compilation (LCNF mono) took 0.074ms
+compilation (LCNF impure) took 0.0372ms
+compilation (IR) took 0.00808ms
+compilation (LCNF mono) took 0.0726ms
+compilation (LCNF impure) took 0.0836ms
+compilation (IR) took 0.0141ms
+interpretation of _private._unknown.0._tmp._@._unknown.2741448932._hygCtx._hyg.143 took 0.459ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 297ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.023ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0238ms
+instantiate metavars took 0.014ms
+instantiate metavars took 0.00051ms
+instantiate metavars took 0.00032ms
+instantiate metavars took 0.00026ms
+instantiate metavars took 0.00019ms
+share common exprs took 23.5ms
+fix level params took 0.128ms
+let-to-have transformation took 0.00373ms
+attribute application took 0.00316ms
+attribute application took 0.00117ms
+process pre-definitions took 63.7ms
+elaboration took 0.712ms
+type checking took 137ms
+type checking took 17ms
+declTypeLinter took 0.506ms
+tacticAnalysis took 0.36ms
+linting took 2.87ms
+stateful linting took 0.0492ms
+attribute application took 0.0109ms
+typeclass inference of OfNat took 0.0931ms
+typeclass inference of OfNat took 0.0459ms
+typeclass inference of OfNat took 0.0549ms
+typeclass inference of OfNat took 0.0386ms
+typeclass inference of HAdd took 0.0109ms
+typeclass inference of HMul took 0.00798ms
+typeclass inference of HMul took 0.00465ms
+typeclass inference of HMul took 0.00353ms
+typeclass inference of HMul took 0.00292ms
+typeclass inference of HMul took 0.00323ms
+typeclass inference of HMul took 0.157ms
+typeclass inference of HMul took 0.033ms
+typeclass inference of HMul took 0.0277ms
+typeclass inference of HMul took 0.0298ms
+typeclass inference of HMul took 0.0275ms
+typeclass inference of HAdd took 0.146ms
+typeclass inference of LT took 0.00725ms
+typeclass inference of OfNat took 0.00951ms
+typeclass inference of OfNat took 0.00598ms
+instantiate metavars took 0.00466ms
+instantiate metavars took 0.00026ms
+let-to-have transformation took 0.0047ms
+attribute application took 0.00246ms
+attribute application took 0.00085ms
+elaboration took 0.914ms
+typeclass inference of AddMonoidWithOne took 0.19ms
+norm_num took 0.453ms
+typeclass inference of AddMonoidWithOne took 0.00714ms
+norm_num took 0.222ms
+sym typeclass inference of HSub took 0.0147ms
+sym typeclass inference of HMul took 0.00693ms
+sym typeclass inference of HAdd took 0.00564ms
+sym typeclass inference of NatCast took 0.0438ms
+sym typeclass inference of OfNat took 0.00026ms
+sym typeclass inference of IntCast took 0.0337ms
+sym typeclass inference of OfNat took 0.0003ms
+sym typeclass inference of OfNat took 0.00023ms
+sym canon took 0.17ms
+sym canon took 0.0005ms
+sym typeclass inference of Lean.Grind.CommRing took 0.152ms
+typeclass inference of Lean.Grind.Ring took 0.159ms
+typeclass inference of Preorder took 0.0316ms
+typeclass inference of Preorder took 0.00703ms
+typeclass inference of Semiring took 0.0367ms
+typeclass inference of PartialOrder took 0.0536ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.05ms
+sym typeclass inference of Lean.Grind.NatModule took 0.112ms
+typeclass inference of AddGroup took 0.0377ms
+typeclass inference of AddCommMonoid took 0.0253ms
+typeclass inference of AddCommMonoid took 0.00649ms
+typeclass inference of AddCommMonoid took 0.00631ms
+typeclass inference of AddCommMonoid took 0.00655ms
+typeclass inference of NonUnitalNonAssocRing took 0.299ms
+typeclass inference of Semifield took 0.0893ms
+typeclass inference of NonAssocSemiring took 0.0922ms
+typeclass inference of Semifield took 0.00775ms
+typeclass inference of Ring took 0.0367ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 3.73ms
+sym typeclass inference of Lean.Grind.Field took 0.0852ms
+typeclass inference of Lean.Grind.CommSemiring took 0.144ms
+sym typeclass inference of Lean.Grind.PowIdentity took 90.7ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00962ms
+sym typeclass inference of HSub took 0.00839ms
+sym canon took 0.0111ms
+sym typeclass inference of HMul took 0.00544ms
+sym canon took 0.00462ms
+sym typeclass inference of HAdd took 0.00645ms
+sym canon took 0.00634ms
+sym canon took 0.00028ms
+sym canon took 0.00019ms
+sym canon took 0.0003ms
+sym canon took 0.0002ms
+sym canon took 0.00034ms
+sym canon took 0.00019ms
+sym typeclass inference of NatCast took 0.00553ms
+sym canon took 0.00306ms
+sym typeclass inference of IntCast took 0.00502ms
+sym canon took 0.0028ms
+interpretation of Hex.Reflect.intCoefficients took 0.0157ms
+sym typeclass inference of Zero took 0.183ms
+sym typeclass inference of Add took 0.00037ms
+sym typeclass inference of BEq took 0.183ms
+typeclass inference of DecidableLE took 0.161ms
+typeclass inference of Std.PreorderPackage took 0.121ms
+sym typeclass inference of LawfulBEq took 1.4ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.124ms
+typeclass inference of Decidable took 0.116ms
+typeclass inference of Decidable took 0.0151ms
+tactic execution of Lean.Parser.Tactic.apply took 0.142ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0325ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0263ms
+tactic execution of tacticFunext___ took 0.0185ms
+typeclass inference of Fintype took 0.0974ms
+typeclass inference of Membership took 0.375ms
+tactic execution of Lean.Elab.Tactic.finCases took 82.8ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00557ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0137ms
+congr simp thm took 0.00327ms
+congr simp thm took 0.00301ms
+congr simp thm took 0.00241ms
+congr simp thm took 0.00412ms
+congr simp thm took 0.00267ms
+congr simp thm took 0.00223ms
+congr simp thm took 0.0062ms
+congr simp thm took 0.00168ms
+congr simp thm took 0.0123ms
+congr simp thm took 0.0004ms
+congr simp thm took 0.00031ms
+congr simp thm took 0.00051ms
+congr simp thm took 0.00311ms
+congr simp thm took 0.00246ms
+congr simp thm took 0.00037ms
+congr simp thm took 0.00363ms
+congr simp thm took 0.00304ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00078ms
+simp took 0.94ms
+simp took 0.00642ms
+tactic execution of Lean.Parser.Tactic.simp took 0.158ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00774ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00667ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.00833ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0296ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00693ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00995ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00564ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00315ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0079ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0899ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0576ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.451ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0467ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00598ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00427ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0367ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0157ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00549ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0112ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0355ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0122ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00576ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00509ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00572ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00486ms
+tactic execution of Lean.Parser.Tactic.first took 0.00886ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00844ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00727ms
+tactic execution of Lean.Parser.Tactic.paren took 0.833ms
+typeclass inference of Decidable took 0.0393ms
+typeclass inference of Decidable took 0.0149ms
+typeclass inference of Decidable took 0.0217ms
+typeclass inference of Decidable took 0.0122ms
+tactic execution of Lean.Parser.Tactic.apply took 0.121ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0235ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0148ms
+tactic execution of tacticFunext___ took 0.0111ms
+typeclass inference of Fintype took 0.0854ms
+typeclass inference of Membership took 0.329ms
+tactic execution of Lean.Elab.Tactic.finCases took 2.31ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00432ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0107ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0869ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0603ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.12ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0441ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00505ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00437ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0574ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0181ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00512ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00754ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0133ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0773ms
+type checking took 0.793ms
+compilation (LCNF base) took 293ms
+compilation (LCNF mono) took 0.923ms
+compilation (LCNF mono) took 0.0302ms
+compilation (LCNF impure) took 0.0621ms
+compilation (IR) took 0.0194ms
+compilation (LCNF mono) took 0.0509ms
+compilation (LCNF impure) took 0.053ms
+compilation (IR) took 0.0154ms
+compilation (LCNF mono) took 0.307ms
+compilation (LCNF impure) took 0.313ms
+compilation (IR) took 0.054ms
+compilation (LCNF mono) took 0.163ms
+compilation (LCNF impure) took 0.15ms
+compilation (IR) took 0.0241ms
+compilation (LCNF mono) took 0.127ms
+compilation (LCNF impure) took 0.0792ms
+compilation (IR) took 0.0222ms
+compilation (LCNF mono) took 0.09ms
+compilation (LCNF impure) took 0.0452ms
+compilation (IR) took 0.0117ms
+compilation (LCNF mono) took 0.552ms
+compilation (LCNF impure) took 0.288ms
+compilation (IR) took 0.0551ms
+compilation (LCNF mono) took 0.0655ms
+compilation (LCNF impure) took 0.0531ms
+compilation (IR) took 0.01ms
+compilation (LCNF mono) took 0.0631ms
+compilation (LCNF impure) took 0.0437ms
+compilation (IR) took 0.00841ms
+compilation (LCNF mono) took 0.0639ms
+compilation (LCNF impure) took 0.0744ms
+compilation (IR) took 0.0131ms
+interpretation of _private._unknown.0._tmp._@._unknown.2032795156._hygCtx._hyg.143 took 0.428ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 265ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0228ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0199ms
+instantiate metavars took 0.0131ms
+instantiate metavars took 0.00066ms
+instantiate metavars took 0.00021ms
+instantiate metavars took 0.00024ms
+instantiate metavars took 0.00015ms
+share common exprs took 1.58ms
+fix level params took 0.0954ms
+let-to-have transformation took 0.00581ms
+attribute application took 0.0056ms
+attribute application took 0.00101ms
+process pre-definitions took 0.778ms
+elaboration took 114ms
+type checking took 123ms
+type checking took 15.6ms
+declTypeLinter took 0.485ms
+tacticAnalysis took 0.37ms
+linting took 2.92ms
+stateful linting took 0.7ms
+attribute application took 0.00881ms
+typeclass inference of OfNat took 0.0774ms
+typeclass inference of OfNat took 0.0449ms
+typeclass inference of OfNat took 0.0565ms
+typeclass inference of OfNat took 0.0549ms
+typeclass inference of HAdd took 0.0104ms
+typeclass inference of HMul took 0.00627ms
+typeclass inference of HMul took 0.00346ms
+typeclass inference of HMul took 0.00288ms
+typeclass inference of HMul took 0.00259ms
+typeclass inference of HMul took 0.00253ms
+typeclass inference of HMul took 0.156ms
+typeclass inference of HMul took 0.0447ms
+typeclass inference of HMul took 0.0305ms
+typeclass inference of HMul took 0.0327ms
+typeclass inference of HMul took 0.0347ms
+typeclass inference of HAdd took 34ms
+typeclass inference of LT took 0.00978ms
+typeclass inference of OfNat took 0.0143ms
+typeclass inference of OfNat took 0.00782ms
+instantiate metavars took 0.00954ms
+instantiate metavars took 0.00032ms
+let-to-have transformation took 0.00895ms
+attribute application took 0.00366ms
+attribute application took 0.0008ms
+elaboration took 1.11ms
+typeclass inference of AddMonoidWithOne took 0.203ms
+norm_num took 0.7ms
+typeclass inference of AddMonoidWithOne took 0.00693ms
+norm_num took 0.29ms
+sym typeclass inference of HSub took 0.0141ms
+sym typeclass inference of HMul took 0.00657ms
+sym typeclass inference of HAdd took 0.00528ms
+sym typeclass inference of NatCast took 0.0456ms
+sym typeclass inference of OfNat took 0.00025ms
+sym typeclass inference of IntCast took 0.036ms
+sym typeclass inference of OfNat took 0.00025ms
+sym typeclass inference of OfNat took 0.00018ms
+sym canon took 0.179ms
+sym canon took 0.0005ms
+sym typeclass inference of Lean.Grind.CommRing took 0.176ms
+typeclass inference of Lean.Grind.Ring took 0.159ms
+typeclass inference of Preorder took 0.0338ms
+typeclass inference of Preorder took 0.00636ms
+typeclass inference of Semiring took 0.0431ms
+typeclass inference of PartialOrder took 0.0706ms
+sym typeclass inference of Lean.Grind.IsCharP took 12.5ms
+sym typeclass inference of Lean.Grind.NatModule took 0.143ms
+typeclass inference of AddGroup took 0.0405ms
+typeclass inference of AddCommMonoid took 0.0271ms
+typeclass inference of AddCommMonoid took 0.00662ms
+typeclass inference of AddCommMonoid took 0.0076ms
+typeclass inference of AddCommMonoid took 0.00669ms
+typeclass inference of NonUnitalNonAssocRing took 0.329ms
+typeclass inference of Semifield took 0.0928ms
+typeclass inference of NonAssocSemiring took 0.0928ms
+typeclass inference of Semifield took 0.00719ms
+typeclass inference of Ring took 0.0378ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 3.92ms
+sym typeclass inference of Lean.Grind.Field took 0.085ms
+typeclass inference of Lean.Grind.CommSemiring took 0.142ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.492ms
+sym typeclass inference of Lean.Grind.CommRing took 0.0181ms
+sym typeclass inference of HSub took 0.0111ms
+sym canon took 0.0142ms
+sym typeclass inference of HMul took 0.00683ms
+sym canon took 0.00599ms
+sym typeclass inference of HAdd took 0.00657ms
+sym canon took 0.00794ms
+sym canon took 0.00038ms
+sym canon took 0.00034ms
+sym canon took 0.00038ms
+sym canon took 0.00032ms
+sym canon took 0.00034ms
+sym canon took 0.00033ms
+sym typeclass inference of NatCast took 0.00672ms
+sym canon took 0.0035ms
+sym typeclass inference of IntCast took 0.0066ms
+sym canon took 0.0037ms
+interpretation of Hex.Reflect.intCoefficients took 0.021ms
+sym typeclass inference of Zero took 102ms
+sym typeclass inference of Add took 0.00058ms
+sym typeclass inference of BEq took 0.22ms
+typeclass inference of DecidableLE took 0.164ms
+typeclass inference of Std.PreorderPackage took 0.109ms
+sym typeclass inference of LawfulBEq took 1.37ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.139ms
+typeclass inference of Decidable took 0.113ms
+typeclass inference of Decidable took 0.0151ms
+tactic execution of Lean.Parser.Tactic.apply took 0.121ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0257ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0245ms
+tactic execution of tacticFunext___ took 0.014ms
+typeclass inference of Fintype took 0.0947ms
+typeclass inference of Membership took 0.351ms
+tactic execution of Lean.Elab.Tactic.finCases took 2.59ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00774ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0133ms
+congr simp thm took 0.00786ms
+congr simp thm took 0.00353ms
+congr simp thm took 0.00322ms
+congr simp thm took 0.00452ms
+congr simp thm took 0.00357ms
+congr simp thm took 0.00237ms
+congr simp thm took 0.0102ms
+congr simp thm took 0.00234ms
+congr simp thm took 0.0294ms
+congr simp thm took 0.00218ms
+congr simp thm took 0.00052ms
+congr simp thm took 0.00059ms
+congr simp thm took 0.00645ms
+congr simp thm took 0.00316ms
+congr simp thm took 0.00057ms
+congr simp thm took 0.00344ms
+congr simp thm took 0.00417ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.00072ms
+simp took 201ms
+simp took 0.00841ms
+tactic execution of Lean.Parser.Tactic.simp took 0.206ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00966ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00756ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0102ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0251ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00804ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0108ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0063ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00403ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0114ms
+tactic execution of Lean.Parser.Tactic.exact took 0.081ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0586ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.428ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0429ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00706ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00501ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0453ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0163ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00629ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0124ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0328ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0095ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.145ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00651ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00625ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00543ms
+tactic execution of Lean.Parser.Tactic.first took 0.00772ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00697ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00676ms
+tactic execution of Lean.Parser.Tactic.paren took 0.903ms
+typeclass inference of Decidable took 0.0434ms
+typeclass inference of Decidable took 0.0149ms
+typeclass inference of Decidable took 0.0211ms
+typeclass inference of Decidable took 0.0127ms
+tactic execution of Lean.Parser.Tactic.apply took 0.142ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0271ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0151ms
+tactic execution of tacticFunext___ took 0.016ms
+typeclass inference of Fintype took 0.101ms
+typeclass inference of Membership took 0.393ms
+tactic execution of Lean.Elab.Tactic.finCases took 2.43ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00531ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.011ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0869ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0577ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.111ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0428ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00627ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00429ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0583ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0191ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00474ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00867ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0169ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0761ms
+type checking took 0.671ms
+compilation (LCNF base) took 4.03ms
+compilation (LCNF mono) took 0.841ms
+compilation (LCNF mono) took 0.0249ms
+compilation (LCNF impure) took 0.044ms
+compilation (IR) took 0.0115ms
+compilation (LCNF mono) took 0.0455ms
+compilation (LCNF impure) took 0.0558ms
+compilation (IR) took 0.0147ms
+compilation (LCNF mono) took 0.304ms
+compilation (LCNF impure) took 0.299ms
+compilation (IR) took 0.0573ms
+compilation (LCNF mono) took 0.164ms
+compilation (LCNF impure) took 0.148ms
+compilation (IR) took 0.025ms
+compilation (LCNF mono) took 0.123ms
+compilation (LCNF impure) took 0.0807ms
+compilation (IR) took 0.023ms
+compilation (LCNF mono) took 0.0863ms
+compilation (LCNF impure) took 0.0446ms
+compilation (IR) took 0.0113ms
+compilation (LCNF mono) took 0.518ms
+compilation (LCNF impure) took 0.312ms
+compilation (IR) took 0.0791ms
+compilation (LCNF mono) took 0.0648ms
+compilation (LCNF impure) took 70.2ms
+compilation (IR) took 0.0169ms
+compilation (LCNF mono) took 0.118ms
+compilation (LCNF impure) took 0.0601ms
+compilation (IR) took 0.0113ms
+compilation (LCNF mono) took 0.0936ms
+compilation (LCNF impure) took 0.0925ms
+compilation (IR) took 0.0138ms
+interpretation of _private._unknown.0._tmp._@._unknown.1059365912._hygCtx._hyg.143 took 0.45ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 311ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0222ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0218ms
+instantiate metavars took 0.0131ms
+instantiate metavars took 0.00046ms
+instantiate metavars took 0.00024ms
+instantiate metavars took 0.00018ms
+instantiate metavars took 0.00016ms
+share common exprs took 1.82ms
+fix level params took 0.0997ms
+let-to-have transformation took 0.00716ms
+attribute application took 0.00559ms
+attribute application took 0.00091ms
+process pre-definitions took 0.562ms
+elaboration took 131ms
+type checking took 129ms
+type checking took 18.7ms
+declTypeLinter took 0.486ms
+tacticAnalysis took 0.371ms
+linting took 2.74ms
+stateful linting took 0.917ms
+attribute application took 0.0135ms
+typeclass inference of OfNat took 0.183ms
+typeclass inference of OfNat took 0.0604ms
+typeclass inference of OfNat took 0.0577ms
+typeclass inference of OfNat took 0.0403ms
+typeclass inference of HAdd took 0.0127ms
+typeclass inference of HMul took 0.00889ms
+typeclass inference of HMul took 0.00384ms
+typeclass inference of HMul took 0.0032ms
+typeclass inference of HMul took 0.00294ms
+typeclass inference of HMul took 0.00268ms
+typeclass inference of HMul took 0.173ms
+typeclass inference of HMul took 0.033ms
+typeclass inference of HMul took 0.0295ms
+typeclass inference of HMul took 0.0281ms
+typeclass inference of HMul took 0.0283ms
+typeclass inference of HAdd took 0.158ms
+typeclass inference of LT took 0.0098ms
+typeclass inference of OfNat took 0.0138ms
+typeclass inference of OfNat took 0.00949ms
+instantiate metavars took 0.00574ms
+instantiate metavars took 0.0003ms
+let-to-have transformation took 0.00886ms
+attribute application took 0.00368ms
+attribute application took 0.00083ms
+elaboration took 38ms
+typeclass inference of AddMonoidWithOne took 0.221ms
+norm_num took 0.733ms
+typeclass inference of AddMonoidWithOne took 0.00716ms
+norm_num took 0.307ms
+sym typeclass inference of HSub took 0.0148ms
+sym typeclass inference of HMul took 0.0073ms
+sym typeclass inference of HAdd took 0.0061ms
+sym typeclass inference of NatCast took 0.0477ms
+sym typeclass inference of OfNat took 0.00031ms
+sym typeclass inference of IntCast took 0.037ms
+sym typeclass inference of OfNat took 0.00023ms
+sym typeclass inference of OfNat took 0.00017ms
+sym canon took 0.187ms
+sym canon took 0.00049ms
+sym typeclass inference of Lean.Grind.CommRing took 0.181ms
+typeclass inference of Lean.Grind.Ring took 0.162ms
+typeclass inference of Preorder took 0.037ms
+typeclass inference of Preorder took 0.00681ms
+typeclass inference of Semiring took 0.0424ms
+typeclass inference of PartialOrder took 0.0612ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.22ms
+sym typeclass inference of Lean.Grind.NatModule took 0.128ms
+typeclass inference of AddGroup took 0.044ms
+typeclass inference of AddCommMonoid took 0.0261ms
+typeclass inference of AddCommMonoid took 0.00628ms
+typeclass inference of AddCommMonoid took 0.00611ms
+typeclass inference of AddCommMonoid took 0.00673ms
+typeclass inference of NonUnitalNonAssocRing took 0.336ms
+typeclass inference of Semifield took 0.0916ms
+typeclass inference of NonAssocSemiring took 0.0898ms
+typeclass inference of Semifield took 0.00694ms
+typeclass inference of Ring took 0.0379ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 225ms
+sym typeclass inference of Lean.Grind.Field took 0.145ms
+typeclass inference of Lean.Grind.CommSemiring took 0.178ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.651ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00858ms
+sym typeclass inference of HSub took 0.0102ms
+sym canon took 0.0157ms
+sym typeclass inference of HMul took 0.00587ms
+sym canon took 0.00555ms
+sym typeclass inference of HAdd took 0.006ms
+sym canon took 0.00715ms
+sym canon took 0.00026ms
+sym canon took 0.0002ms
+sym canon took 0.00025ms
+sym canon took 0.00019ms
+sym canon took 0.00019ms
+sym canon took 0.0002ms
+sym typeclass inference of NatCast took 0.00668ms
+sym canon took 0.00375ms
+sym typeclass inference of IntCast took 0.00595ms
+sym canon took 0.00322ms
+interpretation of Hex.Reflect.intCoefficients took 0.0303ms
+sym typeclass inference of Zero took 0.189ms
+sym typeclass inference of Add took 0.00036ms
+sym typeclass inference of BEq took 0.196ms
+typeclass inference of DecidableLE took 0.182ms
+typeclass inference of Std.PreorderPackage took 0.122ms
+sym typeclass inference of LawfulBEq took 1.55ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.174ms
+typeclass inference of Decidable took 0.132ms
+typeclass inference of Decidable took 0.0148ms
+tactic execution of Lean.Parser.Tactic.apply took 0.14ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0303ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0369ms
+tactic execution of tacticFunext___ took 0.0195ms
+typeclass inference of Fintype took 53ms
+typeclass inference of Membership took 0.418ms
+tactic execution of Lean.Elab.Tactic.finCases took 90.2ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00684ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0222ms
+congr simp thm took 0.00846ms
+congr simp thm took 0.00388ms
+congr simp thm took 0.0033ms
+congr simp thm took 0.00447ms
+congr simp thm took 0.0038ms
+congr simp thm took 0.00256ms
+congr simp thm took 0.00934ms
+congr simp thm took 0.00244ms
+congr simp thm took 0.0204ms
+congr simp thm took 0.0005ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00353ms
+congr simp thm took 0.00305ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00345ms
+congr simp thm took 0.00412ms
+congr simp thm took 0.00036ms
+congr simp thm took 0.00069ms
+simp took 1.12ms
+simp took 0.00603ms
+tactic execution of Lean.Parser.Tactic.simp took 0.232ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0104ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00689ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0101ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0291ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00701ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00992ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00836ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00332ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00963ms
+tactic execution of Lean.Parser.Tactic.exact took 0.12ms
+tactic execution of Lean.Parser.Tactic.exact took 0.057ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.498ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0566ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00618ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0044ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0331ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0156ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00548ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0129ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.036ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0227ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00511ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00485ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00577ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.005ms
+tactic execution of Lean.Parser.Tactic.first took 0.0109ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00988ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00708ms
+tactic execution of Lean.Parser.Tactic.paren took 0.935ms
+typeclass inference of Decidable took 0.0476ms
+typeclass inference of Decidable took 0.0149ms
+typeclass inference of Decidable took 0.0226ms
+typeclass inference of Decidable took 0.0121ms
+tactic execution of Lean.Parser.Tactic.apply took 0.141ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0273ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0153ms
+tactic execution of tacticFunext___ took 0.0164ms
+typeclass inference of Fintype took 0.0936ms
+typeclass inference of Membership took 0.352ms
+tactic execution of Lean.Elab.Tactic.finCases took 73.1ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00967ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0295ms
+tactic execution of Lean.Parser.Tactic.exact took 0.161ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0715ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.161ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0634ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0107ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00683ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.123ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0325ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00612ms
+tactic execution of Lean.Parser.Tactic.focus took 0.013ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0233ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.142ms
+type checking took 0.692ms
+compilation (LCNF base) took 5.11ms
+compilation (LCNF mono) took 1ms
+compilation (LCNF mono) took 0.0433ms
+compilation (LCNF impure) took 0.0884ms
+compilation (IR) took 0.0229ms
+compilation (LCNF mono) took 0.0581ms
+compilation (LCNF impure) took 0.064ms
+compilation (IR) took 0.0198ms
+compilation (LCNF mono) took 0.336ms
+compilation (LCNF impure) took 0.331ms
+compilation (IR) took 0.0706ms
+compilation (LCNF mono) took 0.177ms
+compilation (LCNF impure) took 0.154ms
+compilation (IR) took 0.026ms
+compilation (LCNF mono) took 0.134ms
+compilation (LCNF impure) took 0.0817ms
+compilation (IR) took 0.027ms
+compilation (LCNF mono) took 0.0967ms
+compilation (LCNF impure) took 0.0457ms
+compilation (IR) took 0.0133ms
+compilation (LCNF mono) took 0.523ms
+compilation (LCNF impure) took 0.311ms
+compilation (IR) took 0.0906ms
+compilation (LCNF mono) took 0.069ms
+compilation (LCNF impure) took 0.0555ms
+compilation (IR) took 0.0109ms
+compilation (LCNF mono) took 0.068ms
+compilation (LCNF impure) took 0.0428ms
+compilation (IR) took 0.00895ms
+compilation (LCNF mono) took 0.0655ms
+compilation (LCNF impure) took 0.0659ms
+compilation (IR) took 0.0123ms
+interpretation of _private._unknown.0._tmp._@._unknown.2488905897._hygCtx._hyg.143 took 0.643ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 482ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0218ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0216ms
+instantiate metavars took 0.014ms
+instantiate metavars took 0.00049ms
+instantiate metavars took 0.00023ms
+instantiate metavars took 0.00019ms
+instantiate metavars took 0.00017ms
+share common exprs took 1.89ms
+fix level params took 0.102ms
+let-to-have transformation took 0.00427ms
+attribute application took 0.00419ms
+attribute application took 0.00107ms
+process pre-definitions took 0.58ms
+elaboration took 5.01ms
+type checking took 129ms
+type checking took 16.7ms
+declTypeLinter took 0.484ms
+tacticAnalysis took 0.363ms
+linting took 9.24ms
+stateful linting took 0.0718ms
+attribute application took 0.00881ms
+typeclass inference of OfNat took 0.164ms
+typeclass inference of OfNat took 0.0465ms
+typeclass inference of OfNat took 0.0543ms
+typeclass inference of OfNat took 0.0527ms
+typeclass inference of HAdd took 0.015ms
+typeclass inference of HMul took 0.00931ms
+typeclass inference of HMul took 0.0038ms
+typeclass inference of HMul took 0.00297ms
+typeclass inference of HMul took 0.00264ms
+typeclass inference of HMul took 0.00261ms
+typeclass inference of HMul took 0.212ms
+typeclass inference of HMul took 0.0351ms
+typeclass inference of HMul took 0.03ms
+typeclass inference of HMul took 0.0272ms
+typeclass inference of HMul took 0.0328ms
+typeclass inference of HAdd took 0.166ms
+typeclass inference of LT took 0.00886ms
+typeclass inference of OfNat took 0.0108ms
+typeclass inference of OfNat took 0.00758ms
+instantiate metavars took 0.00606ms
+instantiate metavars took 0.00041ms
+let-to-have transformation took 0.00868ms
+attribute application took 0.00358ms
+attribute application took 0.00084ms
+elaboration took 26.3ms
+typeclass inference of AddMonoidWithOne took 0.176ms
+norm_num took 0.504ms
+typeclass inference of AddMonoidWithOne took 0.00762ms
+norm_num took 0.244ms
+sym typeclass inference of HSub took 0.0136ms
+sym typeclass inference of HMul took 0.00626ms
+sym typeclass inference of HAdd took 0.00513ms
+sym typeclass inference of NatCast took 0.0429ms
+sym typeclass inference of OfNat took 0.00026ms
+sym typeclass inference of IntCast took 0.0322ms
+sym typeclass inference of OfNat took 0.00024ms
+sym typeclass inference of OfNat took 0.00019ms
+sym canon took 0.175ms
+sym canon took 0.00053ms
+sym typeclass inference of Lean.Grind.CommRing took 0.148ms
+typeclass inference of Lean.Grind.Ring took 0.161ms
+typeclass inference of Preorder took 0.0343ms
+typeclass inference of Preorder took 0.00642ms
+typeclass inference of Semiring took 0.0366ms
+typeclass inference of PartialOrder took 0.0512ms
+sym typeclass inference of Lean.Grind.IsCharP took 2.1ms
+sym typeclass inference of Lean.Grind.NatModule took 0.108ms
+typeclass inference of AddGroup took 0.0369ms
+typeclass inference of AddCommMonoid took 0.0255ms
+typeclass inference of AddCommMonoid took 0.00689ms
+typeclass inference of AddCommMonoid took 0.00636ms
+typeclass inference of AddCommMonoid took 0.00653ms
+typeclass inference of NonUnitalNonAssocRing took 0.45ms
+typeclass inference of Semifield took 0.0893ms
+typeclass inference of NonAssocSemiring took 0.126ms
+typeclass inference of Semifield took 0.00793ms
+typeclass inference of Ring took 0.0474ms
+sym typeclass inference of Lean.Grind.NoNatZeroDivisors took 104ms
+sym typeclass inference of Lean.Grind.Field took 0.114ms
+typeclass inference of Lean.Grind.CommSemiring took 0.162ms
+sym typeclass inference of Lean.Grind.PowIdentity took 0.601ms
+sym typeclass inference of Lean.Grind.CommRing took 0.00745ms
+sym typeclass inference of HSub took 0.00811ms
+sym canon took 0.013ms
+sym typeclass inference of HMul took 0.00548ms
+sym canon took 0.00495ms
+sym typeclass inference of HAdd took 0.00481ms
+sym canon took 0.00672ms
+sym canon took 0.0006ms
+sym canon took 0.00019ms
+sym canon took 0.0002ms
+sym canon took 0.00022ms
+sym canon took 0.00019ms
+sym canon took 0.00021ms
+sym typeclass inference of NatCast took 0.00683ms
+sym canon took 0.00324ms
+sym typeclass inference of IntCast took 0.00513ms
+sym canon took 0.00373ms
+interpretation of Hex.Reflect.intCoefficients took 0.0235ms
+sym typeclass inference of Zero took 0.174ms
+sym typeclass inference of Add took 0.00037ms
+sym typeclass inference of BEq took 0.195ms
+typeclass inference of DecidableLE took 0.18ms
+typeclass inference of Std.PreorderPackage took 0.115ms
+sym typeclass inference of LawfulBEq took 1.49ms
+interpretation of Hex.Reflect.intCoefficients._lam_0._boxed took 0.154ms
+typeclass inference of Decidable took 0.12ms
+typeclass inference of Decidable took 0.0146ms
+tactic execution of Lean.Parser.Tactic.apply took 0.141ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0295ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0207ms
+tactic execution of tacticFunext___ took 0.0119ms
+typeclass inference of Fintype took 0.101ms
+typeclass inference of Membership took 0.331ms
+tactic execution of Lean.Elab.Tactic.finCases took 2.55ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00461ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.0136ms
+congr simp thm took 0.00361ms
+congr simp thm took 0.00287ms
+congr simp thm took 0.00254ms
+congr simp thm took 0.00404ms
+congr simp thm took 0.00386ms
+congr simp thm took 0.00223ms
+congr simp thm took 0.00565ms
+congr simp thm took 0.0019ms
+congr simp thm took 0.0143ms
+congr simp thm took 0.00054ms
+congr simp thm took 0.00029ms
+congr simp thm took 0.00028ms
+congr simp thm took 0.00319ms
+congr simp thm took 0.00251ms
+congr simp thm took 0.00034ms
+congr simp thm took 0.00343ms
+congr simp thm took 0.00357ms
+congr simp thm took 0.00035ms
+congr simp thm took 0.00068ms
+simp took 0.941ms
+simp took 0.00499ms
+tactic execution of Lean.Parser.Tactic.simp took 0.161ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00628ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00534ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.00594ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.024ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00826ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0144ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.00641ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00313ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.00859ms
+tactic execution of Lean.Parser.Tactic.exact took 0.118ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0664ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.467ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0507ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00637ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00506ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.0302ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0167ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00587ms
+tactic execution of Lean.Parser.Tactic.focus took 0.0106ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0268ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0118ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.205ms
+tactic execution of Lean.Parser.Tactic.paren took 0.00774ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00968ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00705ms
+tactic execution of Lean.Parser.Tactic.first took 0.0101ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00865ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00728ms
+tactic execution of Lean.Parser.Tactic.paren took 0.919ms
+typeclass inference of Decidable took 0.0427ms
+typeclass inference of Decidable took 0.0142ms
+typeclass inference of Decidable took 0.0218ms
+typeclass inference of Decidable took 0.0123ms
+tactic execution of Lean.Parser.Tactic.apply took 0.118ms
+tactic execution of Lean.Parser.Tactic.intro took 0.0229ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.0148ms
+tactic execution of tacticFunext___ took 0.0115ms
+typeclass inference of Fintype took 0.0837ms
+typeclass inference of Membership took 0.332ms
+tactic execution of Lean.Elab.Tactic.finCases took 183ms
+tactic execution of Lean.Parser.Tactic.skip took 0.00604ms
+tactic execution of Lean.Parser.Tactic.withAnnotateState took 0.015ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0936ms
+tactic execution of Lean.Parser.Tactic.exact took 0.0634ms
+tactic execution of Lean.Parser.Tactic.eqRefl took 0.121ms
+tactic execution of Lean.Parser.Tactic.tacticRfl took 0.0551ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.00816ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00618ms
+tactic execution of Lean.Parser.Tactic.allGoals took 0.13ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0244ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.00583ms
+tactic execution of Lean.Parser.Tactic.focus took 0.00863ms
+tactic execution of Lean.Parser.Tactic.tactic_<;>_ took 0.0203ms
+tactic execution of Lean.Parser.Tactic.seq1 took 0.123ms
+type checking took 0.644ms
+compilation (LCNF base) took 74.5ms
+compilation (LCNF mono) took 0.879ms
+compilation (LCNF mono) took 0.0239ms
+compilation (LCNF impure) took 0.0432ms
+compilation (IR) took 0.0106ms
+compilation (LCNF mono) took 0.0437ms
+compilation (LCNF impure) took 0.0508ms
+compilation (IR) took 0.0149ms
+compilation (LCNF mono) took 0.287ms
+compilation (LCNF impure) took 0.285ms
+compilation (IR) took 0.0529ms
+compilation (LCNF mono) took 0.172ms
+compilation (LCNF impure) took 0.146ms
+compilation (IR) took 0.0237ms
+compilation (LCNF mono) took 0.123ms
+compilation (LCNF impure) took 0.0819ms
+compilation (IR) took 0.0256ms
+compilation (LCNF mono) took 0.0844ms
+compilation (LCNF impure) took 0.0448ms
+compilation (IR) took 0.0122ms
+compilation (LCNF mono) took 0.469ms
+compilation (LCNF impure) took 0.372ms
+compilation (IR) took 0.0692ms
+compilation (LCNF mono) took 0.0629ms
+compilation (LCNF impure) took 0.0455ms
+compilation (IR) took 0.00918ms
+compilation (LCNF mono) took 0.0513ms
+compilation (LCNF impure) took 0.0362ms
+compilation (IR) took 0.00799ms
+compilation (LCNF mono) took 0.0693ms
+compilation (LCNF impure) took 0.0685ms
+compilation (IR) took 0.0115ms
+interpretation of _private._unknown.0._tmp._@._unknown.3118958337._hygCtx._hyg.143 took 22.3ms
+tactic execution of Hex.Coverings.Tactic.nraTac took 147ms
+tactic execution of Lean.Parser.Tactic.tacticSeq1Indented took 0.0204ms
+tactic execution of Lean.Parser.Tactic.tacticSeq took 0.0222ms
+instantiate metavars took 0.0129ms
+instantiate metavars took 0.00049ms
+instantiate metavars took 0.0002ms
+instantiate metavars took 0.0006ms
+instantiate metavars took 0.00016ms
+share common exprs took 1.71ms
+fix level params took 0.109ms
+let-to-have transformation took 0.00659ms
+attribute application took 0.00551ms
+attribute application took 0.00125ms
+process pre-definitions took 0.636ms
+elaboration took 54.6ms
+type checking took 131ms
+type checking took 19.3ms
+declTypeLinter took 0.497ms
+tacticAnalysis took 0.371ms
+linting took 2.85ms
+stateful linting took 0.754ms
+elaboration took 0.0661ms
+declTypeLinter took 0.0949ms
+tacticAnalysis took 0.1ms
+linting took 1.6ms
+stateful linting took 0.0312ms
+module linting took 0.403ms

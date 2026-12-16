@@ -90,12 +90,6 @@ partial def size (ts : List (Tree n)) : Nat :=
     | .conflict _ => acc + 1
     | .split _ cs => acc + 1 + size cs) 0
 
-/-- Maximum number of boundary polynomials in one cell. -/
-partial def maxBoundary (ts : List (Tree n)) : Nat :=
-  ts.foldl (fun acc t => match t with
-    | .conflict i => max acc i.boundary.length
-    | .split i cs => max acc (max i.boundary.length (maxBoundary cs))) 0
-
 end Tree
 
 /-- How the search generalizes a covering of `x_{k+1}` over a sample to a
@@ -253,34 +247,68 @@ def cellAroundM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (p
       | .gt => hi := some (match hi with | none => r | some h => if r < h then r else h)
   return .sector lo hi
 
-/-- The cell of the stack of `ps` over `s` containing `x`. -/
-def cellAround (s : Array RAN) (ps : List (Poly n)) (x : RAN) : Cell :=
-  Id.run (cellAroundM (pure ()) s ps x)
-
 /-- Sorted distinct finite endpoints of a set of cells. -/
 def sortedEndpoints (cells : List Cell) : Array RAN :=
   let all := cells.flatMap Cell.endpoints
   let sorted := all.mergeSort fun a b => decide (a ≤ b)
   sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
 
+/-- The index of `r` in the sorted distinct endpoints `es`, by binary search with exact
+comparison; `none` when `r` is not one of them. -/
+def endpointRank (es : Array RAN) (r : RAN) : Option Nat := go 0 es.size (es.size + 1)
+where
+  /-- Search `[lo, hi)`; the fuel exceeds the number of halvings. -/
+  go (lo hi : Nat) : Nat → Option Nat
+    | 0 => none
+    | fuel + 1 =>
+      if lo < hi then
+        let mid := (lo + hi) / 2
+        match compare r es[mid]! with
+        | .lt => go lo mid fuel
+        | .gt => go (mid + 1) hi fuel
+        | .eq => some mid
+      else none
+
 /-- Slots of the line cut at sorted endpoints `e₀ < … < e_{m-1}`: slot `2i`
 is the open gap below `eᵢ` (slot `2m` the gap above the last endpoint) and
-slot `2i + 1` is `eᵢ` itself. A cell covers an inclusive slot range. -/
-def cellSlots (es : Array RAN) (c : Cell) : Nat × Nat :=
-  let idx (r : RAN) := (es.findIdx? (· == r)).getD 0
+slot `2i + 1` is `eᵢ` itself. A cell covers an inclusive slot range; `none` when an endpoint
+of `c` is not in `es`. -/
+def cellSlots (es : Array RAN) (c : Cell) : Option (Nat × Nat) :=
   match c with
-  | .section r => (2 * idx r + 1, 2 * idx r + 1)
-  | .sector lo hi =>
-    (match lo with | none => 0 | some l => 2 * idx l + 2,
-     match hi with | none => 2 * es.size | some h => 2 * idx h)
+  | .section r => do let i ← endpointRank es r; pure (2 * i + 1, 2 * i + 1)
+  | .sector lo hi => do
+    let a ← match lo with | none => pure 0 | some l => do pure (2 * (← endpointRank es l) + 2)
+    let b ← match hi with | none => pure (2 * es.size) | some h => do pure (2 * (← endpointRank es h))
+    pure (a, b)
+
+/-- The sorted distinct endpoints of `cells` and each cell's slot range over them. Every
+endpoint of a cell is in the array by construction, so `cellSlots` is not expected to fail
+here; if it did, the cell would get the empty range `(1, 0)`, an audited emergency value
+(SPEC, "Fallbacks"): a cell without slots counts as covering nothing. -/
+def coverSlots (cells : List Cell) : Array RAN × Array (Nat × Nat) :=
+  let es := sortedEndpoints cells
+  (es, cells.toArray.map fun c => (cellSlots es c).getD (1, 0))
+
+/-- How many of `ranges` cover each of the first `slots` slots, by a difference array:
+`O(slots + |ranges|)`. -/
+def slotCounts (slots : Nat) (ranges : Array (Nat × Nat)) : Array Nat := Id.run do
+  let mut diff : Array Int := Array.replicate (slots + 1) 0
+  for (a, b) in ranges do
+    if a ≤ b && b < slots then
+      diff := diff.modify a (· + 1)
+      diff := diff.modify (b + 1) (· - 1)
+  let mut out : Array Nat := #[]
+  let mut run : Int := 0
+  for i in [0:slots] do
+    run := run + diff[i]!
+    out := out.push run.toNat
+  return out
 
 /-- The first slot covered by none of the ranges, trying gaps before
 endpoints. -/
-def freeSlot (slots : Nat) (ranges : List (Nat × Nat)) : Option Nat :=
-  let covered := ranges.foldl (fun acc (a, b) =>
-    (List.range (b + 1 - a)).foldl (fun acc i => acc.set! (a + i) true) acc)
-    (Array.replicate slots false)
-  let free := (List.range slots).filter fun i => !covered[i]!
+def freeSlot (slots : Nat) (ranges : Array (Nat × Nat)) : Option Nat :=
+  let counts := slotCounts slots ranges
+  let free := (List.range slots).filter fun i => counts[i]! == 0
   match free.find? (· % 2 == 0) with
   | some i => some i
   | none => free.head?
@@ -288,29 +316,32 @@ def freeSlot (slots : Nat) (ranges : List (Nat × Nat)) : Option Nat :=
 /-- A coordinate value covered by no cell: a rational in an open gap when
 one is free, otherwise a free endpoint. -/
 def uncovered (cells : List Cell) : Option RAN :=
-  let es := sortedEndpoints cells
-  (freeSlot (2 * es.size + 1) (cells.map (cellSlots es))).map fun i =>
+  let (es, ranges) := coverSlots cells
+  (freeSlot (2 * es.size + 1) ranges).map fun i =>
     if i % 2 == 1 then es[i / 2]!
     else ratBetween (if i = 0 then none else es[i / 2 - 1]?) es[i / 2]?
 
 /-- Drop cells whose removal keeps the line covered, trying the cells with
 the most polynomials first, running `tick` before each trial. Coverage is
-decided on endpoint slots only. -/
+decided on endpoint slots only. The slot counts are kept under deletions, so a trial reads
+only the slots of its cell; a line that is not covered to begin with is returned unchanged. -/
 def pruneCoverM {m : Type → Type} [Monad m] (tick : m Unit) (ts : List (Tree n)) :
     m (List (Tree n)) := do
   let arr := ts.toArray
-  let es := sortedEndpoints (ts.map (·.info.cell))
+  let (es, ranges) := coverSlots (ts.map (·.info.cell))
   let slots := 2 * es.size + 1
-  let ranges := arr.map fun t => cellSlots es t.info.cell
+  let mut counts := slotCounts slots ranges
+  if counts.any (· == 0) then return ts
   let cost (t : Tree n) := t.info.boundary.length + t.info.lower.length
   let order := (List.range arr.size).mergeSort fun i j => cost arr[i]! ≥ cost arr[j]!
   let mut keep := Array.replicate arr.size true
   for i in order do
     tick
-    let trial := keep.set! i false
-    let kept := (List.range arr.size).filterMap fun j =>
-      if trial[j]! then some ranges[j]! else none
-    if (freeSlot slots kept).isNone then keep := trial
+    let (a, b) := ranges[i]!
+    let span := List.range (b + 1 - a) |>.map (a + ·)
+    if span.all fun k => counts[k]! ≥ 2 then
+      keep := keep.set! i false
+      for k in span do counts := counts.modify k (· - 1)
   return (List.range arr.size).filterMap fun j => if keep[j]! then some arr[j]! else none
 
 /-- `pruneCoverM` without interruption points. -/
@@ -320,14 +351,6 @@ def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run (pruneCoverM (pure
 those of lower level. -/
 def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :=
   (ps.filter fun p => Poly.level p == k + 1, ps.filter fun p => Poly.level p ≤ k)
-
-/-- Characterization of a covering of `x_{k+1}`: the lower polynomials of
-its cells together with the Collins projection of their boundaries. Every
-member has level at most `k + 1`. -/
-def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
-  let bnd := unionAll (cover.map (·.info.boundary))
-  let low := unionAll (cover.map (·.info.lower))
-  union low (project (k + 1) bnd)
 
 /-- The defining polynomial of each chain point `e` of `chain`: the index of a
 member of `bnd` with a root at `e` (its roots over the prefix are `roots`), of
@@ -396,11 +419,6 @@ def explainM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps :
     (x : RAN) : m (CellInfo n) := do
   let (bnd, low) := splitLevel s.size ps
   return { cell := ← cellAroundM tick s bnd x, sample := x, boundary := bnd, lower := low }
-
-/-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
-`ps`, which all have level at most `k + 1`. -/
-def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
-  Id.run (explainM (pure ()) s ps x)
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
 `x_k` is false, running `tick` before each factor's root isolation and each

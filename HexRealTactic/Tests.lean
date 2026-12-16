@@ -563,18 +563,24 @@ Hint: Additional diagnostic information may be available using the `set_option d
 set_option maxHeartbeats 20000 in
 example : dag_goal% 60 := by rcf
 
--- Purification finds the shared `√1`; a shared closed product is in the polynomial grammar.
+-- Purification finds the shared `√1`. A shared closed product is evaluated once per distinct
+-- subterm: `1 * 1` squared 60 times is in the polynomial grammar with value `1`, while `2`
+-- squared 60 times has more than `Purify.maxBits` bits and is not read as a scalar.
 set_option maxHeartbeats 20000 in
 open Lean Meta in
 run_meta do
   let g ← mkFreshExprMVar (← dagGoal true 60)
-  let some t ← Purify.find g.mvarId! #[] (bound := true) | throwError "nothing to purify"
+  let some t ← Purify.find g.mvarId! (bound := true) | throwError "nothing to purify"
   unless t.isAppOfArity ``Real.sqrt 1 do throwError "found {t}"
   let one ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
-  let mut c ← mkAppM ``HAdd.hAdd #[one, one]
+  let two ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 2, none]
+  let mut c := one
+  let mut d := two
   for _ in [0:60] do
     c ← mkAppM ``HMul.hMul #[c, c]
-  unless ← (Purify.closedPoly c).run' {} do throwError "not polynomial"
+    d ← mkAppM ``HMul.hMul #[d, d]
+  unless (← (Purify.closedValue? c).run' {}) == some 1 do throwError "not the value 1"
+  if ← (Purify.closedPoly d).run' {} then throwError "read as a scalar"
 
 -- A shared quantifier counts once per occurrence: `∀ x, P ∧ P` with `P := ∃ y, y = x`.
 open Lean Meta in
@@ -586,5 +592,244 @@ run_meta do
     mkForallFVars #[x] (mkAnd p p)
   let s ← shape g
   unless s.binders == 3 && s.nested do throwError "binders {s.binders}, nested {s.nested}"
+
+
+open Lean Elab Term in
+elab "dag_sqrt_goal% " d:num : term => dagGoal true d.getNat
+
+-- Purification of a goal built with sharing stays within the budget, or keeps the report of the
+-- attempts before it.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 20000 in
+example : dag_sqrt_goal% 20 := by rcf
+
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 20000 in
+example : dag_sqrt_goal% 40 := by rcf
+
+/-! ## Shapes and contexts -/
+
+-- A local whose type mentions a variable constrains it, so `nra`'s counterexample over all `x`
+-- does not end dispatch.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+example (x : ℝ) (_h : PLift (0 < x)) : 0 < x := by rcf (methods := [.nra])
+
+/-- The domain of a real binder is not searched for non-polynomial terms. -/
+abbrev RealAt (_ : ℝ) := ℝ
+example : ∀ x : RealAt Real.pi, 0 ≤ x * x := by rcf (methods := [.nra])
+
+-- A binder whose domain mentions a variable is not vetoed either: `nra` runs, and refuses the
+-- literal whose instance mentions `x`.
+/-- error: rcf: no method proved the goal.
+rcf: not allowed by `methods`
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: failed: real-formula: a cast of a variable is unsupported -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, ∀ y : RealAt (Real.sqrt x), 0 ≤ y * y := by rcf (methods := [.nra])
+
+-- A binder over a function is read as an implication, and the goal reaches the methods.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+example : ∀ p : ℝ → Prop, p 0 → True := by rcf (purify := false)
+
+-- A variable beside a non-polynomial term is a parameter: the goal is not closed.
+example (x : ℝ) : Real.sqrt 2 ≤ x ^ 2 + 2 := by rcf
+
+-- A variable anywhere in a non-polynomial term is a parameter.
+open Lean Meta Elab Term in
+run_meta do
+  withLocalDeclD `x (mkConst ``Real) fun _ => do
+    let g ← TermElabM.run' do
+      let x := mkIdent `x
+      instantiateMVars (← elabTerm (← `(0 ≤ Real.sqrt (if 0 ≤ $x then $x else -$x))) none)
+    let s ← shape g
+    unless s.params == 1 do throwError "params {s.params}"
+
+-- A variable equal to a closed coefficient does not skip the univariate method.
+example (a : ℝ) (h : a = Real.sqrt 2 + 1) : ∀ x : ℝ, x ^ 2 + 1 / a > 0 := by rcf
+
+-- A variable equal to a closed coefficient through a local definition does not skip the
+-- univariate method.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclD `b real fun b => do
+    withLetDecl `a real (← mkAppM ``HAdd.hAdd #[b, ← mkNumeral real 1]) fun a => do
+      let root ← mkAppM ``Real.sqrt #[← mkNumeral real 2]
+      let c ← mkAppM ``HAdd.hAdd #[root, ← mkNumeral real 1]
+      withLocalDeclD `h (← mkEq a c) fun _ => do
+        let g ← withLocalDeclD `x real fun x => do
+          let sum ← mkAppM ``HAdd.hAdd #[x, a]
+          mkForallFVars #[x] (← mkAppM ``LT.lt #[← mkNumeral real 0, sum])
+        let s ← shape g
+        if let some m := notApplicable s false .rcf then throwError "skipped: {m}"
+
+-- A local definition of a function is unfolded and beta-reduced.
+example : let f := fun y : ℝ => y ^ 2; ∀ x : ℝ, 0 ≤ f x := by rcf
+
+-- The univariate method receives the goal with its own `let`s unfolded.
+example : let G : Prop := ∀ x : ℝ, x ^ 2 + 1 > 0; G := by rcf (methods := [.rcf])
+
+-- With no polynomial method allowed, the goal is not purified.
+/-- error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods` -/
+#guard_msgs in
+example (x : ℝ) (h : 1 / x > 2) : x > 0 := by rcf (methods := [.rcf])
+
+
+/-! ## Purification: grammar and graphs -/
+
+-- An explicit `Real.rpow` with a literal natural exponent is a natural power.
+example (x : ℝ) : Real.rpow x 2 = x ^ (2 : ℕ) := by rcf
+
+/-- A natural number the reifier cannot read as a scalar. -/
+opaque unknownNat : ℕ
+
+-- A cast that is not a numeral is purified, with its bound.
+example : (0 : ℝ) ≤ (unknownNat : ℝ) := by rcf
+
+-- Terms in an interval bound of a hypothesis are purified.
+example (x y : ℝ) (h : x ∈ Set.Ioo (Real.sqrt y) 1) : 0 < x := by rcf
+
+-- A division under another instance is purified as an opaque term, even by a literal.
+/-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x 1 = 7 := by rcf
+
+-- An interval of naturals is not read: its endpoint is not purified.
+example (x : ℝ) (n k : ℕ) (_ : k ∈ Set.Ici (Nat.succ n)) : 0 ≤ Real.sqrt x := by rcf
+
+-- A cast outside the reifier's scalar grammar is purified, with its bound.
+example (x : ℝ) : x ≤ x + ((3 % 2 : ℕ) : ℝ) := by rcf
+
+open Lean Meta Elab in
+/-- Elaborate a closed real term, with its instances. -/
+meta def elabReal (stx : Term) : MetaM Expr := Term.TermElabM.run' do
+  let e ← Term.elabTerm stx none
+  Term.synthesizeSyntheticMVarsNoPostponing
+  instantiateMVars e
+
+-- Scalars inside casts are evaluated in their own type, read up to reducible unfolding.
+example (x : ℝ) : |x| < |x| + ((5 - 2 : ℕ) : ℝ) := by rcf
+/-- A reducible name for `ℕ`. -/
+abbrev Count := ℕ
+example (x : ℝ) : |x| < |x| + (((5 : Count) - (2 : Count) : Count) : ℝ) := by rcf
+open Lean Meta Elab in
+run_meta do
+  let v ← Purify.closedValue? (← elabReal (← `((((2 : ℤ) - 5 : ℤ) : ℝ) * (1.5 : ℝ))))
+    |>.run' {}
+  unless v == some (-9 / 2) do throwError "v value {v}"
+  let w ← Purify.closedValue? (← elabReal (← `((((2 : ℕ) - 5 : ℕ) : ℝ)))) |>.run' {}
+  unless w == some 0 do throwError "w value {w}"
+  let d ← Purify.closedValue? (← elabReal (← `((((7 : ℤ) / (-2 : ℤ) : ℤ) : ℝ)))) |>.run' {}
+  unless d == some (((7 : ℤ) / (-2 : ℤ) : ℤ) : ℚ) do throwError "d value {d}"
+  let u ← Purify.closedValue? (← elabReal (← `((-1 : ℝ) ^ (4097 : ℕ)))) |>.run' {}
+  unless u == some (-1) do throwError "u value {u}"
+  let q ← Purify.closedValue? (← elabReal (← `((2 / 3 : ℝ) ^ (1025 : ℕ)))) |>.run' {}
+  unless q == some ((2 / 3) ^ 1025) do throwError "no value for (2 / 3) ^ 1025"
+  let n ← Purify.closedValue? (← elabReal (← `(((Int.negOfNat 1 : ℤ) : ℝ)))) |>.run' {}
+  unless n == some (-1) do throwError "n value {n}"
+  let ze ← elabReal (← `((((1 / 0 : ℚ)) : ℝ)))
+  let z ← Purify.closedValue? ze |>.run' {}
+  unless z == some 0 do throwError "z value {z}"
+  -- A divisor whose value is nonzero but which divides by zero inside is not polynomial.
+  let x ← elabReal (← `(fun x : ℝ => x / (1 + 1 / (2 - 2))))
+  let .lam _ _ body _ := x | throwError "not a lambda"
+  let poly ← withLocalDeclD `x (mkConst ``Real) fun y =>
+    (Purify.polyHead (body.instantiate1 y)).run' {}
+  if poly then throwError "a division with a zero divisor inside read as polynomial"
+
+-- A guard is found up to beta-reduction of a side: the square root's graph is shortened.
+example (x : ℝ) (_ : (0 ≤ (fun y : ℝ => y) x) ∧ True) : Real.sqrt x ^ 2 = x := by rcf
+example (x : ℝ) (_ : (0 ≤ (fun f : ℝ → ℝ => f x) (fun y : ℝ => y)) ∧ True) :
+    Real.sqrt x ^ 2 = x := by rcf
+
+-- A division under another instance is not the division of the graph: it is opaque.
+/-- purified: ρ₁ := x / x (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x x = 7 := by rcf
+
+open Lean Meta in
+/-- `∀ x : ℝ, x / d = x`, where `d` squares `1` `n` times, sharing each square. -/
+meta def dagDivGoal (n : Nat) : MetaM Expr :=
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let mut d ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
+    for _ in [0:n] do
+      d ← mkAppM ``HMul.hMul #[d, d]
+    mkForallFVars #[x] (← mkEq (← mkAppM ``HDiv.hDiv #[x, d]) x)
+
+open Lean Elab Term in
+elab "dag_div_goal% " n:num : term => dagDivGoal n.getNat
+
+-- The shared divisor is evaluated once per distinct subterm.
+set_option maxHeartbeats 20000 in
+example : dag_div_goal% 40 := by rcf
+
+
+/-! ## Separation of a closed comparison built with sharing -/
+
+open Lean Meta in
+/-- `√2 < s`, where `s` doubles `π` `n` times, sharing each sum. -/
+meta def dagPiGoal (n : Nat) : MetaM Expr := do
+  let two ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 2, none]
+  let mut s := mkConst ``Real.pi
+  for _ in [0:n] do
+    s ← mkAppM ``HAdd.hAdd #[s, s]
+  mkAppM ``LT.lt #[← mkAppM ``Real.sqrt #[two], s]
+
+open Lean Elab Term in
+elab "dag_pi_goal% " n:num : term => dagPiGoal n.getNat
+
+-- The floating-point estimates read each distinct subterm once.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 20000 in
+example : dag_pi_goal% 40 := by rcf
+
+-- A cast of natural arithmetic is a scalar in the estimates.
+example : Real.sqrt (2 + ((5 - 2 : ℕ) : ℝ)) + Real.sqrt 3 < Real.sqrt 17 := by rcf
+
+-- A scalar division by zero is the scalar `0` in the estimates too, and a scalar over a
+-- reducible name for `ℕ` is a scalar.
+open Lean Meta Elab in
+run_meta do
+  let read (stx : Term) : MetaM Expr := Term.TermElabM.run' do
+    let e ← Term.elabTerm stx none
+    Term.synthesizeSyntheticMVarsNoPostponing
+    instantiateMVars e
+  let a ← read (← `(Real.sqrt (2 + ((1 / 0 : ℚ) : ℝ)) + Real.sqrt 3))
+  let b ← read (← `(Real.sqrt 10))
+  if (← Separate.below a b).isNone then throwError "no rational between the sides"
+  let c ← read (← `(Real.sqrt (2 + (((5 : Count) - (2 : Count) : Count) : ℝ)) + Real.sqrt 3))
+  if (← Separate.below c (← read (← `(Real.sqrt 17)))).isNone then
+    throwError "no rational between the sides over `Count`"
+
+-- The rational side test and the estimates read a shared scalar once: `√2 < d + π`, where `d`
+-- squares `1` sixty times, sharing each product, and `π ^ e` with `e` the same in `ℕ`.
+open Lean Meta in
+set_option maxHeartbeats 20000 in
+run_meta do
+  let real := mkConst ``Real
+  let one ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 1, none]
+  let two ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 2, none]
+  let mut d := one
+  let mut e ← mkAppOptM ``OfNat.ofNat #[mkConst ``Nat, mkRawNatLit 1, none]
+  for _ in [0:60] do
+    d ← mkAppM ``HMul.hMul #[d, d]
+    e ← mkAppM ``HMul.hMul #[e, e]
+  let sqrt2 ← mkAppM ``Real.sqrt #[two]
+  let some _ ← Separate.below sqrt2 (← mkAppM ``HAdd.hAdd #[d, mkConst ``Real.pi])
+    | throwError "no rational below the sum"
+  let p ← mkAppM ``HPow.hPow #[mkConst ``Real.pi, e]
+  -- A non-literal natural exponent has no estimate.
+  if let some _ ← Separate.below sqrt2 p then throwError "estimated a non-literal power"
 
 end Hex.RealTactic.Tests

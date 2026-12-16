@@ -249,10 +249,26 @@ interpretation hypotheses. Neither a public unchecked validity flag nor a
 Use the [shared storage policy](../../SPEC/real-closure-execution.md#storage-policy-and-context-refinement).
 Retain the remainder already computed during zero testing for a monic clean
 definition, with a sufficient literal-monicity/cleanliness guard. Otherwise
-retain the raw representative without forced monicization. The general
-selected-root zero test remains gcd plus root selection even for a nonzero
-remainder; a reducible polynomial is not a minimal polynomial. Remainder-only
-zero testing requires separately verified irreducibility of that exact
+retain the raw representative without forced monicization.
+
+Over an algebraic context (`Algebraic.Element`), zero testing is sign
+determination. `Element.ofPoly` packs the representative, computes its
+`Context.signPoly` and stores canonical zero as `none` and every other value
+together with that checked sign. `equal` and `compare` pack the difference and
+read its cached sign, so no algebraic zero test runs a separate zero-only
+query. `Context.signPoly` keeps constants (predecessor sign) and queries
+already of lower degree, and otherwise takes the signed pseudo-remainder by the
+defining polynomial. It then tries endpoint signs for a linear query, one
+prepared Sturm query in a count-one interval, and finally the shared BKR
+producer (`Context.signPoly_spec`). A nonzero remainder does not show a nonzero
+value, since a reducible definition is not a minimal polynomial. When a query
+reaches the BKR fallback in an interval holding several roots of the defining
+polynomial, that table is the cost of the zero test; a gcd with the defining
+polynomial cannot replace it, because the stored sign is still needed. The
+rational selected-root API (`HexRealClosure.Element`, `isZero`) instead
+compares evaluation at the canonical root with zero.
+Remainder-only zero testing requires
+separately verified irreducibility of that exact
 definition in that exact predecessor context. Do not demand factorization to
 construct an ordinary squarefree extension.
 
@@ -363,7 +379,7 @@ For a checked inverse of `q(α)`:
    (or that its monic associate equals one under interpretation);
    core derivative/divisibility identities derive coprimality of `h` and `q`
    from it. A semantic squarefree assertion without this bridge is insufficient.
-   With constant gcd keep `h=p`.
+   With constant gcd keep `h=p`, without dividing by the gcd.
 3. Re-encode the same root for `h` using **derivatives of h** via
    `SignDet.reencode`. Retain the old descriptor and joint selection
    evidence; copying the old Thom vector is invalid. A root-free old interval
@@ -477,16 +493,23 @@ emitted once. For each remaining squarefree factor `p`:
 For two selected heads `X + c` and `X + d`, their roots are `-c` and `-d`,
 so comparison uses one coefficient-sign query on `d - c`. The executable
 checks literal size two and leading coefficient one on both heads. It retains
-the original descriptors and root payloads. Other pairs first use the shared
-Thom comparison when both have full derivative encodings of the same literal
-head. The applicability check retains head equality and every derivative slot.
+the original descriptors and root payloads. When only one selected head is
+`X + c`, its root is the exact point `0 - c`, and the pair is compared as that
+point against the other selected root by the mixed point/selected policy below.
+Other pairs first use the shared Thom comparison when both have full
+derivative encodings of the same literal head. The applicability check
+retains head equality and every derivative slot.
 Otherwise, finite endpoints determine strict order when the sign of one upper
 endpoint minus the other lower endpoint is -1 or 0. Descriptor intervals are
 open, so a shared endpoint also gives strict order. Invalid signs do not pass
 this shortcut. Pairs without such finite separating endpoints keep the
 common-product comparison.
-Mixed point/selected pairs keep the selected-sign producer. Invalid coefficient
-signs remain diagnostics.
+Mixed point/selected pairs first test the finite descriptor endpoints: when the
+sign of the point minus the lower endpoint is -1 or 0, the selected root is
+greater; otherwise, when the sign of the upper endpoint minus the point is -1
+or 0, it is smaller. An endpoint test with any other sign, including an invalid
+one, does not decide order. Pairs not decided by an endpoint keep the
+selected-sign producer, whose invalid coefficient signs remain diagnostics.
 
 These internal finite policies may be replaced with equivalent deterministic
 ones preserving coverage. They do not expose a user threshold and cannot
@@ -509,7 +532,7 @@ There is no global fuel search, `partial` or classical runtime choice.
 
 | Operation | Result |
 | --- | --- |
-| `Context.constant`, `Context.infinitesimal` | Staged extension from a lawful caller oracle registration or an infinitesimal, with predecessor embedding. Stage constraints are typed premises. |
+| `RealContext.constant`, `Context.infinitesimal` | Staged extension, with predecessor embedding: `RealContext.constant` adds the caller's registered real constant (an existing registry entry) over a predecessor that carries coefficient approximations, taking the search-progress proofs as typed premises; the companion `RealContext.register` derives those proofs from `Real.Valid`. `Context.infinitesimal` adds an infinitesimal. |
 | `Context.adjoin ctx d` | Algebraic context and generator from finite selected-root descriptor data; semantic validity preservation is a companion theorem. |
 | `Element ctx` | Executable representatives with canonical zero, structural equality, ordinary total operations and semantic sign/equality tests. The companion constructs the semantic quotient `Value ctx`. |
 | `Element.add`, `neg`, `mul`, `inv`, `sign`, `compare`, `equal` | Ordinary total operations in the fixed context; `inv 0=0`. |
@@ -541,6 +564,127 @@ operations or, at the tactic boundary, discharged by supplied kernel proofs
 from child queries and caller approximation evidence. No arithmetic operation
 must return a proof trace. Nested proof dependencies are child-before-parent;
 finite DAG checks reject cycles, stale references and malformed encodings.
+
+## Total forms and fallbacks
+
+Each total wrapper of a checked operation is classified under
+[design principle 8](../../SPEC/design-principles.md). All are
+`unreachable-by-pipeline-invariant`, except for the two companion readers
+classified at the end of this section. The
+invariant column states the inputs that the public pipeline passes to the
+total form. Several total forms are also public declarations that accept
+arbitrary input (`Tower.RootSet.ofOutput` and `Trivial.Rational.output` accept
+`.error` directly, and the `*Text!` readers accept any string). A direct call
+outside the stated invariant can reach the fallback. Its value carries no
+meaning, and the checked form (`Roots.Output` itself, `Context.roots?`, the
+`Except` readers) is the API for such input.
+
+The coefficient-law invariant: the coefficient sign agrees with a
+zero-reflecting interpretation into an ordered real closed field that preserves
+`1`, `+`, `-`, `*`, negation, inverse, division and `NatCast`. The generic
+root operations `Roots.roots` and `Roots.Policy.roots` accept any
+`sign : E → Int` and are not total forms: a producer failure is returned as
+`Roots.Output.error`, which `Roots.roots_success` and
+`Roots.Policy.roots_success` exclude under the coefficient laws. (Over `Rat`
+with `sign x = 2` for `x ≠ 0`, `X - 1` fails the endpoint-order check and
+returns `.error`.) The consumers that convert `Roots.Output` call them with a
+lawful sign:
+- `Tower.RootSet.ofOutput`, used by `Tower.Context.roots` and
+  `Tower.Context.rootsWith`, receives the context sign, lawful under a
+  `Tower.Model` of the context that the caller supplies. `Tower.Context.roots?`
+  and `Tower.Context.rootsWith?` apply it only to a successful checked result,
+  which `Roots.roots?_ne_error` and `Roots.Policy.roots?_ne_error` show is never
+  `.error`, with no model premise;
+- `Trivial.Rational.output` receives `Sturm.orderSign` over `Rat`;
+- `NumberField.roots` passes `signField` (`signField_spec`) and returns the
+  `Roots.Output` itself.
+
+The tower invariant: the context has a `Tower.Model`, supplied separately by
+the caller. Given a target base `Realization` and a `Tower.Model` of that base
+(a realization furnishes one through `Chain.Ordered.towerModel`),
+`Context.model?_isSome` gives a model for every context whose base constants
+are a subsequence of the target's and whose infinitesimal depth is at most the
+target's.
+
+| Total form | Fallback | Success theorem | Invariant |
+| --- | --- | --- | --- |
+| `Tower.RootSet.ofOutput` | `panic!`, `.all` on `.error` | `Roots.roots_success`, `Roots.Policy.roots_success` at the model's laws, with `roots?_ne_error` | the input is the output of `Roots.roots` or `Roots.Policy.roots` at the parent's sign, as in `Context.roots` and `Context.rootsWith`, and the parent has a `Tower.Model`; or a successful checked result, as in `Context.roots?` and `Context.rootsWith?` |
+| `Trivial.Rational.output` | `panic!`, `.all` on `.error` | `Roots.roots_success` at the rational interpretation, with `roots?_ne_error` | the input is the output of `Roots.roots` at `Sturm.orderSign`, as in `Trivial.Rational.roots` |
+| `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | predecessor sign agrees with a zero-reflecting interpretation into an ordered real closed field preserving `1`, `+`, `-`, `*`, `NatCast`, negation and inverse |
+| `Tower.Root.compare` | `panic!`, `.eq` | `Root.compare?_correct` | a `Tower.Model` of the parent |
+| `Tower.Context.collect` | `panic!`, empty collection | `Context.collect_success` | a `Tower.Model` of the parent |
+| `Region.sample` (`.between`) | `headD 0` for each endpoint | `Context.collect_success`, `Context.collect_sources`, `Collection.Model.values` | a `Tower.Model` of the parent |
+| `Root.toCanonical` (rational) | `panicWith 0` | `Root.canonical?_isSome` | a validated rational descriptor (the type's invariant) |
+| `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | `source.Model original` for an interpretation `original : Tower.Model parent ℝ`: the cached conversion agrees with that interpretation |
+| `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base element or polynomial, `.point 0`, `.all` | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` (indexed readers, original parent); `PackedElement.repr_roundtrip`, `PackedPolynomial.repr_roundtrip`, `PackedRoot.repr_roundtrip`, `PackedRootSet.repr_roundtrip` (`Catalog.ofBase catalog` with `catalog.read base.signature = some base`, where `base : BaseContext.PackedContext` is the packed object's `context.origin.base`, or `parent.origin.base` for roots and root sets) | text written by `writeText` and read under those premises |
+
+In `Region.sample`, collection success and `Context.collect_sources`
+give a collection whose two values are the endpoints in source order, so
+neither default is read. The `!` readers accept any string; restricting them
+to generated reconstruction expressions is the calling convention, and
+untrusted text uses the `Except` readers.
+
+The evidence-lookup operations `Element.pack`, `Element.replayPack`,
+`Element.replaySign` and `Element.replayInverse` take a reachable branch when a
+record is missing. (`Element.pack` reaches it only for a nonconstant retained
+remainder; a constant one uses the predecessor sign directly.
+`Element.replayInverse` returns `0` for canonical zero before looking up an
+inverse record.) That branch is not a fallback value: it returns the native
+result through an opaque wrapper (`Element.missing`, `Element.missingSign`,
+`Element.missingInverse`) whose value is proved equal to it, and
+`Element.pack_eq`, `Element.replayPack_eq`, `Element.replaySign_eq` and
+`Element.replayInverse_eq` show each operation equals the native one. In
+ordinary-kernel evaluation the opaque wrapper blocks reduction, and kernel
+assembly (`KernelReplay`) reads the stuck application as a request for the
+missing evidence.
+
+Two companion readers are `audited-emergency-value`; their default is an
+exact value on every audited path. `KernelReplay.NativeValues.restoreValue`
+returns `0` when `Element.restore?` fails. Its only call site, the native
+packet producer (`NativeValues.prepare`), passes the stored polynomial and sign
+of an existing element, so `restore?` fails exactly at canonical zero, and
+`restoreValue_eq` proves that the result is the original element.
+`CoefficientMap.map` reads a subring interpretation and returns `0` outside its
+domain. Preservation theorems take membership premises and use `map_mem`, so
+they never read the default. `comap_map` and `comp_map` rely on the shared
+zero default, which composes because every interpretation maps zero to zero.
+Its call sites without a membership guard are the coefficientwise and
+endpoint lifts: `CoefficientMap.polynomial`, `Endpoint.substitute` and the
+certificate substitutions built on them (`SignedRemainderChain.substitute`
+with its initial, step and terminal parts, and the Tarski certificate, replay
+node and raw descriptor substitutions). There a coefficient or finite endpoint
+outside the domain reads as `0`; `polynomial_coeff` states this
+coefficientwise. Results that interpret substituted data take
+domain-membership premises for its coefficients and endpoints, for example the
+`model.domain` premises in `AlgebraicEvaluation` and the endpoint premise of
+`Endpoint.signAt_map`.
+
+`Specialize.mapFraction` returns `0` when the substituted denominator
+vanishes. That branch is `unreachable-by-pipeline-invariant`:
+`Specialize.polynomial_den_ne_zero` excludes it for every input and parameter,
+because the stored denominator is monic.
+
+The classification covers total forms of checked operations. Three other
+kinds of defaulted read are not total forms.
+- An indexed read (`getD`, `headD`) whose index is bounded by the same
+  collection's size inside a quantifier or index range, as in the step premises
+  of `PackingQuery`, `TransportQuery` and `TransportClosedQuery` and in
+  `Transport.Inventory.chain`. The default is never read. The recurrence
+  premises of `PackingQuery` and `TransportQuery` bound `i` by
+  `cert.steps.size` and read `cert.chain` at `i`, `i + 1` and `i + 2`. These
+  reads stay in range because `SignedRemainderChain.check` requires
+  `cert.steps.size + 2 = cert.chain.size` for an accepted chain with more than
+  one entry, and an accepted singleton chain has no steps.
+- The `initial` premises of `PackingQuery` and `TransportQuery`, which read
+  `cert.chain.getD 1 0` without a size bound. For a singleton chain, which
+  `SignedRemainderChain.check` accepts, the read is `0`, and `0` is that
+  chain's initial remainder. `Transport.chain_entry` shows the read commutes
+  with interpretation whether or not the index is present.
+- Reads in the companion's metaprograms (`KernelReplay`, the `Native*` and
+  `Finite*` elaborators). An out-of-range `[i]!` there emits a panic
+  diagnostic and returns the `Inhabited` default. At worst a default read makes
+  a tactic fail or take another path; every proof it produces is still checked
+  by the elaborator and the kernel.
 
 ## Shared samples and base enlargement
 
@@ -713,31 +857,40 @@ real closed and algebraic over the base. A single finite tower need not be
 real closed. Enlarging the infinitesimal base changes this fixed-base union
 and requires the explicit embeddings above.
 
-Required theorem shapes, with the semantic parameters and coefficient laws above:
+Theorems, with the semantic parameters and coefficient laws above. Names are
+in `Hex.RealClosure`, except `SignedRemainderChain` and `SignDet.Replay`, which
+are in `Hex`; `Algebraic` is one level over an interpreted predecessor and
+`Tower` the native towers. The unprefixed `Context.*`, `Catalog.*` and
+`Serialized.*` serialization names are in `Hex.RealClosure.Tower`. The headline theorem, shared with the companion, is
+`Tower.Context.roots_correct`: for any polynomial over a native context with a
+lawful model, the producer succeeds, returns `all` exactly for the zero
+polynomial, and otherwise returns strictly increasing roots that are exactly
+the real roots in the ambient model, each with its multiplicity. The rows
+below are its supporting clauses.
 
-| Planned statement | Hypotheses and conclusion |
+| Statement | Hypotheses and conclusion |
 | --- | --- |
-| `Element.eval_add`, `eval_mul`, `sign_sound` | Executable arithmetic/sign agrees with selected-root interpretation for every valid operand. |
-| `Element.eq_iff` | Executable zero sign of `a-b` iff denotations agree; lifted equality iff equality in `Value ctx`. |
-| `Element.inv_sound` | Selected squarefree root and nonzero `q(α)` give `eval(inv q)*eval(q)=1`; total inversion maps zero to zero. |
+| `Algebraic.Element.denote_add`, `denote_mul`, `sign_spec`; the `Tower.Model` laws | Executable arithmetic/sign agrees with selected-root interpretation for every valid operand. |
+| `Algebraic.Element.equal_spec`, `Algebraic.Element.toValue_equal`, `Tower.Model.equal_spec` | Executable zero sign of `a-b` iff denotations agree; lifted equality iff equality in `Value ctx`. |
+| `Algebraic.Element.denote_inv`, `Algebraic.Element.cofactor_spec`, `Algebraic.Element.inv?_isNone` | Selected squarefree root and nonzero `q(α)` give `eval(inv q)*eval(q)=1`; total inversion maps zero to zero; the checked inverse is `none` exactly on zero. |
 | `Root.Handle.packQAdjoin_checked`, `packQAdjoin?_isSome_iff`, `packQAdjoin?_eq_some_iff` | Fixed-field coordinates at the selected rational root pack to the same canonical real value; checked external generators are accepted exactly when equal to the selected generator, returning the proof-carrying packed result. |
 | `NumberField.roots_success`, `roots_all`, `roots_spec`, `roots_sorted` | Complete roots over actual `QAdjoin` coordinates of a checked real generator succeed for every polynomial; the selected embedding reflects zero and gives exact root coverage, multiplicities and strict ordering. |
 | `NumberField.present?_success`, `Presentation.generator_value`, `pack_value`, `pack_zero`, `pack_add`, `pack_mul`, `pack_inv`, `pack_sign` | Every checked real algebraic generator has a native context at its original selected embedding. Packing its original coordinates preserves value, zero and sign; the native difference between packed arithmetic results is zero. |
 | `NumberField.Presentation.roots_success`, `roots_all`, `roots_spec`, `roots_sorted`, `family_coverage`, `family_sorted`, `cells_unique`, `region_signs`, `section_signs`, `sector_signs` | The shared tower producer succeeds for original number-field polynomials, with exact multiplicities and strict order. Its sample family has exactly the original nonzero polynomials' distinct real roots; each section and every point in a sector has the original complete sign vector. |
-| `Tower.Serialized.parse_write`, `readBytes_write`, `Context.readText_write`, `readPolyText_write`, `Catalog.restoreElementText_write`, `restorePolynomialText_write` | The shared actual JSON printer/parser retains the entire packet. Typed readers return the exact original native value or polynomial under the caller's lexical policy; catalog roundtrips retain an installed context. Full bindings retain provider versions, stages and selected-root frames, and stale bindings are rejected. |
+| `Tower.Serialized.parse_write`, `readBytes_write`, `Context.readText_write`, `readPolyText_write`, `Catalog.restoreElementText_write`, `restorePolynomialText_write`, `Context.readBytes_stale` | The shared actual JSON printer/parser retains the entire packet. Typed readers return the exact original native value or polynomial under the caller's lexical policy; catalog roundtrips retain an installed context. Full bindings retain provider versions, stages and selected-root frames, and stale bindings are rejected. |
 | `Context.readGraph_data`, `readDescriptor_data`, `readFrame_adjoin` | The actual shared graph codec and checked frame reader reconstruct every original descriptor and its canonical native extension without caller graph-shape or parser-success assumptions. |
 | `Catalog.reconstruct_origin`, `restoreElement_origin`, `restorePolynomial_origin` | Any native context and its values/polynomials reconstruct exactly from a base-only catalog containing the actual validated origin base, with no installed algebraic suffix. |
 | `Context.readRoot_data`, `readRootSet_data`, `Catalog.restoreRoot_origin`, `restoreRootSet_origin` | Complete structured packets preserve root kinds, canonical descriptors/children, predecessor identity, positive multiplicities, literal order and `all`, including freshly reconstructed predecessors. |
 | `Context.readRootBytes_write`, `readRootSetBytes_write`, `Catalog.restoreRootText_origin`, `restoreRootSetText_origin`, `restoreElementText_origin`, `restorePolynomialText_origin` | Shared byte/text readers return exact native roots, root sets, values and polynomials under the lexical policy and availability of the validated origin base. Stale predecessors are rejected by `Context.readRootBytes_stale` and `readRootSetBytes_stale`. |
-| `Context.transport_sound` | Refinement/enlargement preserves interpretations, selected roots, order and compositional transport for all live handles. |
+| `Tower.Model.refine_value`, `refine_compare`, `refine_root`; `Tower.Context.enlarge?_preserves`, `enlarge?_ordered`, `enlarge?_hom`; `Tower.Conversion.Model.comp_target`; `Tower.Inclusion.Model.value`, `Inclusion.Model.compare` | A checked refinement, a revalidated later descriptor, a rebuilt suffix and a supplied inclusion preserve interpretations, selected roots and order; a composite conversion targets the composite model. Discovering and transporting the full live dependency DAG remains (companion, "Splitting, transport and enlargement"). |
 | `Yun.decompose_sound` | Exact zero case or the stated product, unit, degree, squarefree and coprime properties. |
-| `roots_sound` | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity. |
-| `terminates` | The explicit recursive measures justify the total algorithms on lawful fields; no finite-bound or rational-separation hypothesis is needed. |
-| `Replay.check_sound`, `checks` | Accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
-| `Query.specialize`, `Sample.specialize` | Finite replay signs/guards specialize at small positive real parameters; joint tables realize recorded nested constraints. |
-| `Sample.realize` | Finite-sign evidence proves the ordinary-real existential, including parameter realization where needed. |
-| `Value.field`, `Value.ordered`, `Union.realClosed` | Companion interpretation and zero reflection prove operation descent and field/order laws for the semantic quotient, then real-closedness of the compatible algebraic union. These are not executable-constructor premises. |
-| `Trivial.compare_eq`, `Trivial.roots_eq` | Rational-base comparison, arithmetic, `all`, sorted roots and multiplicities agree with the independent real-algebraic path. |
+| `Tower.Context.roots_correct` (from `roots_all`, `roots_spec`, `roots_sorted`, `roots?_success`) | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity; the producer succeeds. |
+| `_success` theorems (see the companion's "Complete roots and termination") | Under the premises each theorem states, the producer returns successfully on lawful fields; a spent bisection budget hands over to complete isolation. No finite-bound or rational-separation hypothesis is needed. |
+| `Replay.check_sound`, `checks` (remaining; see the companion's kernel-replay paragraphs) | Required: accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
+| `SignedRemainderChain.specialize_near`, `SignDet.Replay.specialize_near`, `SignDet.Replay.table_near`, `Specialize.exists_near`, `Specialize.realizeReplay` | Given an ordered embedding of the coefficient field into ℝ, accepted replay and its guards are preserved at small positive real parameters, and joint sign rows of positive count are realized at one such parameter; for count one, at each sufficiently small positive parameter exactly one root of the specialized polynomial in the specialized interval has that sign row; the root may vary with the parameter (`Specialize.realizeReplay`). |
+| `Tower.Sample.Family.cell_signs`, `LocalSign.exists_right`, `exists_left`, `Tower.Sample.realizeReplay`, `Tower.Live.Collection.realizeClaims`, `Tower.Live.Nested.export?_isSome` | Each cell sample computes the family's signs at every original-model point of its cell; the `r±ε` signs of a finite family are realized jointly by one point of the adjacent cell; claims accepted by the nested checker over an actual gather hold at one ordinary reader, with optional extra packing records; over a compatible realized target base, the nested exporter succeeds exactly when every owner's claims hold. |
+| `Algebraic.Context.quotientField`, `quotientOrder`, `quotientOrdered`, `quotient_add`, `quotient_mul`, `quotient_inv`, `quotient_compare`; `Union.realClosed`, `Tower.Model.roots_iff_union` | Companion interpretation and zero reflection prove operation descent and field/order laws for the semantic quotient, then real-closedness of the compatible algebraic union. These are not executable-constructor premises. |
+| `Trivial.compare_eq`, `Trivial.roots_eq`, the `Trivial.Map.Model.value_*` laws | Rational-base comparison, arithmetic, `all`, sorted roots and multiplicities agree with the independent real-algebraic path. |
 
 ## Imported foundations and local correspondence
 
@@ -972,7 +1125,10 @@ child certificates, report the unshared recurrence
 Certificates are finite DAGs with earlier-node references only and strictly
 lower-level coefficient dependencies. Shared checking charges each distinct
 node plus every edge, binding exact contexts and literals; unshared checking
-charges every occurrence. Replay checks supplied result evidence without fresh root isolation or BKR
+charges every occurrence. Tower producers must obey the same recurrences: a
+level-`ℓ` producer charges the work of each of its `bℓ` child certificates.
+This producer accounting is an open obligation tracked in
+[#10378](https://github.com/kim-em/hex-dev/issues/10378). Replay checks supplied result evidence without fresh root isolation or BKR
 production. Tactic clients can provide coefficient-sign proofs to avoid fresh
 approximation search. Measure bytes, nodes, arithmetic and operand sizes, and
 reject cycles/forward references before expansion.

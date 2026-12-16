@@ -564,7 +564,10 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
       return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
       (roots.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
-    let es := (← (stackOfM tick s fam.toArray op : m _)).roots
+    -- The stack's roots (`stackOfM`), from the members' roots: a member's fibre
+    -- (its Lazard evaluation when nullified) has the roots it contributes to the stack.
+    let es := ((roots.foldl (· ++ ·) #[]).toList.mergeSort fun a b => decide (a ≤ b)).foldl
+      (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
     let full := ts.size = 2 * es.size + 1
     let ts := if full then ts else ts.extract (ts.size - 1) ts.size
     -- Chain positions of the roots that the exported cells need.

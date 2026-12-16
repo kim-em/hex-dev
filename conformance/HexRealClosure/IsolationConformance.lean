@@ -48,8 +48,18 @@ private def emit {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E]
             ("cells", .arr (frontier.cells.toArray.map fun cell => object [
               ("lower", encode cell.lower), ("upper", encode cell.upper),
               ("count", Json.of cell.count)]))]
-      object [("route", route), ("points", .arr (completion.roots.points.toArray.map encode)),
-        ("descriptors", .arr (completion.roots.descriptors.toArray.map fun d => object [
+      let points := completion.roots.roots.filterMap fun
+        | .point x => some x
+        | .selected _ => none
+      let descriptors := completion.roots.roots.filterMap fun
+        | .point _ => none
+        | .selected d => some d
+      let order := completion.roots.roots.map fun
+        | .point _ => (.string "point" : Json)
+        | .selected _ => (.string "selected" : Json)
+      object [("route", route), ("order", .arr order.toArray),
+        ("points", .arr (points.toArray.map encode)),
+        ("descriptors", .arr (descriptors.toArray.map fun d => object [
           ("context", Json.of d.raw.context),
           ("head", .arr (d.raw.head.toArray.map encode)),
           ("lower", SignDet.Codec.endpoint ⟨encode, fun _ => .error "encode only"⟩ d.raw.lower),

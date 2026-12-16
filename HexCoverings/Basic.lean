@@ -110,13 +110,6 @@ def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
     | .error part => part.found.raw.factors.map (·.factor)
   pure ((raw.map normalize).filter fun f => !isConst f)
 
-/-- `factorsM` at `EIO`, compiled here so that a caller outside this
-library does not specialize the factorizer into its own (interpreted)
-module; see SPEC/benchmarking.md §"Compiled solvers called from tactics". -/
-@[noinline] def factorsEIO {ε : Type} (tick : EIO ε Unit) (p : Poly n) :
-    EIO ε (List (Poly n)) :=
-  factorsM tick p
-
 /-- Nonconstant factors of `p`, normalized and without multiplicity:
 `factorsM` with no tick. -/
 def factors (p : Poly n) : List (Poly n) :=
@@ -152,6 +145,13 @@ where
       tick
       let k := key a
       if seen.contains k then go seen l acc else go (seen.insert k) l (a :: acc)
+
+/-- The index of the first occurrence of each polynomial of `fam`, keyed by its term list
+(`MvPoly.termsList`, which decides `==`): a hash-map replacement for `fam.findIdx? (· == p)`
+when many members are looked up in one family. -/
+def indexOf (fam : List (Poly n)) : Std.HashMap (List (Mono n × Int)) Nat :=
+  fam.zipIdx.foldl (fun m (p, i) => if m.contains p.termsList then m else m.insert p.termsList i)
+    {}
 
 /-- `eraseDupsOnM` without ticks. -/
 def eraseDupsOn {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : List α) : List α :=

@@ -21,7 +21,7 @@ equal the Laplace determinants (`nonzeroRes_eq`, `anyNonzero_eq`, from
 
 open Polynomial Hex Hex.Coverings Hex.RealFormula
 
-namespace HexCADTheory
+namespace HexCoveringsTheory
 
 theorem exists_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' → ∀ a ∈ l, ∃ b ∈ l', g a = some b
@@ -95,4 +95,4 @@ theorem mcProjection_certs (k : ℕ) (fam : List KPoly) (rc : Hex.CAD.Cert.ResCe
   simp only [Hex.CAD.Cert.mcProjection, Hex.CAD.Cert.basisOK, Hex.CAD.Cert.primIn, nonzeroRes_none,
     anyNonzero_none]
 
-end HexCADTheory
+end HexCoveringsTheory

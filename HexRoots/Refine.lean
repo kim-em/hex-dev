@@ -240,12 +240,58 @@ and re-merges components across the whole search. -/
       refineFastLoop p target strategy fuel <|
         IsolationLoop.nextLocal p target tried
 
+/-- Precision lost per refinement round under `strategy`. A Newton-Kantorovich
+atom certified on a component of precision `c` has precision `2c - 3`, and each
+later round maps `a` to `2a - 5`. The Pellet form doubles the enclosing square
+once more, giving `2c - 4` and `a ↦ 2a - 6`. With loss `l`, the first atom is
+`2c - (l - 2)` and each round maps `a` to `2a - l`. -/
+@[expose] def chainLoss : AtomStrategy → Int
+  | .pellet => 6
+  | _ => 5
+
+/-- Rounds the modelled chain from a component of precision `c` takes to reach
+`target`, or 65 when 64 rounds do not reach it. -/
+@[expose] def chainRounds (loss c target : Int) : Nat :=
+  go 64 (2 * c - (loss - 2)) 1
+where
+  go : Nat → Int → Nat → Nat
+    | 0, _, k => k
+    | fuel + 1, a, k => if target ≤ a then k else go fuel (2 * a - loss) (k + 1)
+
+/-- Precision of the square from which `refineFastAtom?` starts. Starting from
+the doubled stored square, `prec - 1`, the modelled chain takes `k` rounds to
+reach `target` and can overshoot it by nearly a factor of two. After `k` rounds
+the chain from `c` sits at `loss + 2^k (c - loss + 1)`, so this picks the
+coarsest start that still reaches `target` in `k` rounds, but no coarser than
+`mahlerPrec p` when that is at most `prec - 1`. It never adds a modelled round,
+and it lowers the modelled precision of every round. Any coarser concentric
+square still contains the atom's root. The model only steers the heuristic; the
+refinement loop checks every result. -/
+@[expose] def fastStart (p : ZPoly) (strategy : AtomStrategy) (prec target : Int) : Int :=
+  let loss := chainLoss strategy
+  let hi := prec - 1
+  if hi < loss then hi else
+  let k := chainRounds loss hi target
+  let c := loss - 1 - ((loss - target) / 2 ^ k)
+  min hi (max (mahlerPrec p : Int) c)
+
+/-- The fast-path start is at least as coarse as the doubled stored square. -/
+theorem fastStart_le (p : ZPoly) (strategy : AtomStrategy) (prec target : Int) :
+    fastStart p strategy prec target ≤ prec - 1 := by
+  unfold fastStart
+  dsimp only
+  split
+  · exact Int.le_refl _
+  · exact Int.min_le_left _ _
+
 /-- Bounded speculative refinement of one atom. A rejected or exhausted run
-returns `none`, so callers can fall back without trusting this optimization. -/
+returns `none`, so callers can fall back without trusting this optimization.
+The run starts from a concentric square at precision `fastStart`, which
+contains the atom's square. -/
 @[expose] def refineFastAtom? {p : ZPoly} (iso : DyadicRootIsolation p)
     (target : Int) (strategy : AtomStrategy) : Option (DyadicRootIsolation p) :=
   match refineFastLoop p target strategy fastRefineFuel
-      #[⟨#[iso.square.doubled], 1⟩] with
+      #[⟨#[{ iso.square with prec := fastStart p strategy iso.square.prec target }], 1⟩] with
   | some rs =>
     if rs.size = 1 then
       match rs[0]? with

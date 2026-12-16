@@ -9,6 +9,7 @@ module
 public import HexReflect.Budget
 public import Lean.Meta.Sym.ExprPtr
 public import Lean.Message
+public import Std.Data.HashSet
 
 public section
 
@@ -213,20 +214,43 @@ def sameCondition (a b : Condition) : Bool :=
 
 end Condition
 
+/-- The deduplication identity of a condition as a hashable key: provider,
+source and proposition pointers, operation, and reason. Two conditions have
+equal keys exactly when `Condition.sameCondition` holds. -/
+structure ConditionKey where
+  provider : Name
+  source : Meta.Sym.ExprPtr
+  operation : String
+  reason : String
+  proposition : Meta.Sym.ExprPtr
+  deriving BEq, Hashable
+
+/-- The deduplication key of a condition. -/
+def Condition.key (c : Condition) : ConditionKey :=
+  { provider := c.provider, source := { expr := c.source }, operation := c.operation,
+    reason := c.reason, proposition := { expr := c.proposition } }
+
+/-- A condition list in first-occurrence order together with the keys of its
+entries, so each insertion is an expected constant-time membership test. -/
+structure Conditions where
+  items : Array Condition := #[]
+  keys : Std.HashSet ConditionKey := {}
+
 /-- Append a condition unless an equal one is already present. The first
 occurrence is preserved so side-goal order stays deterministic. -/
-def addCondition (cs : Array Condition) (c : Condition) : Array Condition :=
-  if cs.any (fun c' => c'.sameCondition c) then cs else cs.push c
+def Conditions.add (cs : Conditions) (c : Condition) : Conditions :=
+  if cs.keys.contains c.key then cs else { items := cs.items.push c, keys := cs.keys.insert c.key }
 
-/-- Deduplicate a condition list, preserving first occurrences. -/
+/-- Deduplicate a condition list, preserving first occurrences, in expected
+linear time. -/
 def dedupConditions (cs : Array Condition) : Array Condition :=
-  cs.foldl addCondition #[]
+  (cs.foldl Conditions.add {}).items
 
 theorem dedupConditions_size_le (cs : Array Condition) :
     (dedupConditions cs).size ≤ cs.size := by
   unfold dedupConditions
-  have aux : ∀ (l : List Condition) (acc : Array Condition),
-      (l.foldl addCondition acc).size ≤ acc.size + l.length := by
+  have aux : ∀ (l : List Condition) (acc : Conditions),
+      (l.foldl Conditions.add acc).items.size ≤ acc.items.size + l.length := by
     intro l
     induction l with
     | nil => intro acc; simp
@@ -234,12 +258,12 @@ theorem dedupConditions_size_le (cs : Array Condition) :
       intro acc
       rw [List.foldl_cons]
       refine Nat.le_trans (ih _) ?_
-      unfold addCondition
+      unfold Conditions.add
       split
       · simp only [List.length_cons]; omega
       · simp only [Array.size_push, List.length_cons]; omega
   rw [← Array.foldl_toList]
-  simpa using aux cs.toList #[]
+  simpa using aux cs.toList {}
 
 /-! # Diagnostics -/
 

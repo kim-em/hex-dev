@@ -15,8 +15,8 @@ public section
 # Reflected real polynomial expressions
 
 `RealExpr` is the syntax of the real polynomial expressions that `rcf`
-accepts: one variable, numerals, `+`, `-`, `*`, negation, natural powers,
-and inversion and division by expressions that evaluate to nonzero constants.
+accepts: one variable, numerals, scientific literals such as `0.5`, `+`, `-`, `*`,
+negation, natural powers, and inversion and division by expressions that evaluate to nonzero constants.
 `RealExpr.denote x e` is built from the same operations and instances as the
 source syntax, so a source expression is definitionally equal to the
 denotation of its reflection.
@@ -56,6 +56,9 @@ inductive RealExpr where
   | inv (a : RealExpr)
   /-- Quotient by a nonzero constant. -/
   | div (a b : RealExpr)
+  /-- A scientific literal `OfScientific.ofScientific m s e`: `m / 10 ^ e` when
+  `s`, and `m * 10 ^ e` otherwise. -/
+  | sci (m : Nat) (s : Bool) (e : Nat)
 
 namespace RealExpr
 
@@ -64,7 +67,8 @@ namespace RealExpr
 noncomputable def denote (x : ℝ) (e : RealExpr) : ℝ :=
   RealExpr.rec (motive := fun _ => ℝ) x 0 1 (fun n => (n : ℝ))
     (fun _ _ a b => a + b) (fun _ _ a b => a - b) (fun _ _ a b => a * b)
-    (fun _ a => -a) (fun _ n a => a ^ n) (fun _ a => a⁻¹) (fun _ _ a b => a / b) e
+    (fun _ a => -a) (fun _ n a => a ^ n) (fun _ a => a⁻¹) (fun _ _ a b => a / b)
+    (fun m s e => (OfScientific.ofScientific m s e : ℝ)) e
 
 /-- Repeated product of a coefficient list. -/
 @[expose]
@@ -159,6 +163,13 @@ noncomputable def negRaw (l : List Int) (d : Nat) : Option (List Int × Nat) :=
 noncomputable def powRaw (n : Nat) (l : List Int) (d : Nat) : Option (List Int × Nat) :=
   some (powList l n, Nat.pow d n)
 
+/-- Raw value of a scientific literal: `[m] / 10 ^ e` when `s`, and
+`[m · 10 ^ e] / 1` otherwise. -/
+@[expose]
+noncomputable def sciRaw (m : Nat) (s : Bool) (e : Nat) : Option (List Int × Nat) :=
+  Bool.rec (motive := fun _ => Option (List Int × Nat))
+    (some ([Int.ofNat (Nat.mul m (Nat.pow 10 e))], 1)) (some ([Int.ofNat m], Nat.pow 10 e)) s
+
 /-- Raw integer numerator list and positive denominator of an expression, or
 `none` if a divisor is not a nonzero constant. -/
 @[expose]
@@ -175,6 +186,7 @@ noncomputable def toRaw (e : RealExpr) : Option (List Int × Nat) :=
     (fun _ n a => liftRaw (powRaw n) a)
     (fun _ a => liftRaw invRaw a)
     (fun _ _ a b => bind2 a b divRaw)
+    sciRaw
     e
 
 /-- Accept `p` and scale `s` for `e` when `d · p = s · l` for the raw value
@@ -452,6 +464,26 @@ theorem toRaw_spec (x : ℝ) (e : RealExpr) : Represents x (denote x e) (toRaw e
       push_cast
       rw [div_eq_mul_inv]
       ring
+  | sci m s e =>
+      cases s with
+      | false =>
+          refine some_spec Nat.one_pos ?_
+          rw [evalList_cons, evalList_nil]
+          show ((1 : Nat) : ℝ) * (OfScientific.ofScientific m false e : ℝ) = _
+          rw [NNRatCast.ofScientific_eq_ite, ite_eq_right Bool.false_ne_true]
+          simp only [Nat.mul_eq, Nat.pow_eq, Int.ofNat_eq_natCast, Int.cast_natCast]
+          push_cast
+          ring
+      | true =>
+          refine some_spec (Nat.pow_pos (by decide)) ?_
+          rw [evalList_cons, evalList_nil]
+          show ((Nat.pow 10 e : Nat) : ℝ) * (OfScientific.ofScientific m true e : ℝ) = _
+          rw [NNRatCast.ofScientific_eq_ite, ite_eq_left rfl, NNRat.cast_divNat]
+          have h : ((Nat.pow 10 e : Nat) : ℝ) ≠ 0 := by
+            exact_mod_cast (Nat.pow_pos (by decide : 0 < 10)).ne'
+          simp only [Nat.pow_eq, Int.ofNat_eq_natCast, Int.cast_natCast, mul_zero,
+            add_zero] at h ⊢
+          field_simp
 
 /-- An accepted reflection gives the scaled evaluation identity of an atom. -/
 theorem check_sound (x : ℝ) (e : RealExpr) (p : ZPoly) (s : Nat)

@@ -61,12 +61,13 @@ theorem factorEntries_success (context : Ctx) (factors : List (DensePoly E × Na
   | nil => exact ⟨[], rfl⟩
   | cons factor factors ih =>
     obtain ⟨positive, nonzero, squarefree⟩ := valid factor List.mem_cons_self
+    rcases factor with ⟨factor, label⟩
     obtain ⟨completion, completed⟩ := Isolation.Policy.complete?_success φ hz h1 ha hs hm sign hsign hn hi hnat policy
-      context factor.1 nonzero squarefree
+      context factor nonzero squarefree
     obtain ⟨entries, remaining⟩ := ih (fun other member =>
       valid other (List.mem_cons_of_mem _ member))
-    exact ⟨completion.entries.map (fun root => ⟨root, factor.2, positive⟩) ++ entries,
-      by simp [factorEntries, positive, completed, remaining]⟩
+    exact ⟨completion.entries.map (fun root => ⟨root, label, positive⟩) ++ entries,
+      by simp [factorEntries_cons_eq, positive, completed, remaining]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- The actual raw Yun result satisfies the premises needed to complete all
@@ -115,8 +116,8 @@ theorem factorEntries_perm (context : Ctx) (factors : List (DensePoly E × Nat))
       (original.map fun e => (e.value φ hz h1 ha hs hm hnat hsign, e.multiplicity)) := by
   induction factors generalizing out original with
   | nil =>
-    have first : out = [] := by simpa [factorEntries] using built.symm
-    have second : original = [] := by simpa [Roots.factorEntries] using standard.symm
+    have first : out = [] := by simpa [factorEntries_nil] using built.symm
+    have second : original = [] := by simpa [Roots.factorEntries_nil] using standard.symm
     simp [first, second]
   | cons factor factors ih =>
     obtain ⟨positive, completion, entries, completed, remaining, output⟩ := factorEntries_cons built
@@ -145,7 +146,7 @@ every other input completes its actual zero extraction and Yun factors. -/
 theorem assemble_success (context : Ctx) (p : DensePoly E) :
     ∃ output, assemble policy sign context p = .ok output := by
   by_cases zero : p.isZero = true
-  · exact ⟨.all, by simp [assemble, zero]⟩
+  · exact ⟨.all, by simp [assemble_eq, zero]⟩
   have nonzero : interpret φ hz p ≠ 0 := by
     intro interpreted
     exact zero (by rw [(interpret_eq_zero φ hz p).mp interpreted]; rfl)
@@ -168,8 +169,8 @@ theorem assemble_success (context : Ctx) (p : DensePoly E) :
       policy context (ZeroFactor.remove p).1 decomposed
     by_cases positive : 0 < (ZeroFactor.remove p).2
     · exact ⟨.finite (⟨.point 0, (ZeroFactor.remove p).2, positive⟩ :: entries),
-        by simp [assemble, zero, decomposed, completed, positive]⟩
-    · exact ⟨.finite entries, by simp [assemble, zero, decomposed, completed, positive]⟩
+        by simp [assemble_eq, zero, decomposed, completed, positive]⟩
+    · exact ⟨.finite entries, by simp [assemble_eq, zero, decomposed, completed, positive]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Policy changes preserve all original root values and multiplicities,
@@ -181,31 +182,97 @@ theorem assemble_perm (context : Ctx) (p : DensePoly E)
     (out.map fun e => (e.value φ hz h1 ha hs hm hnat hsign, e.multiplicity)).Perm
       (original.map fun e => (e.value φ hz h1 ha hs hm hnat hsign, e.multiplicity)) := by
   by_cases zero : p.isZero = true
-  · simp [assemble, zero] at built
+  · simp [assemble_eq, zero] at built
   cases decomposed : Yun.decomposeRaw (ZeroFactor.remove p).1 with
-  | zero => simp [assemble, zero, decomposed] at built
+  | zero => simp [assemble_eq, zero, decomposed] at built
   | factors unit factors =>
     cases completed : factorEntries policy sign context factors.toList with
-    | error error => simp [assemble, zero, decomposed, completed] at built
+    | error error => simp [assemble_eq, zero, decomposed, completed] at built
     | ok entries =>
       cases oldCompleted : Roots.factorEntries sign context factors.toList with
-      | error error => simp [Roots.assemble, zero, decomposed, oldCompleted] at standard
+      | error error => simp [Roots.assemble_eq, zero, decomposed, oldCompleted] at standard
       | ok oldEntries =>
         have preserved := factorEntries_perm φ hz h1 ha hs hm hnat hsign hn hi
           policy context factors.toList entries oldEntries completed oldCompleted
         by_cases positive : 0 < (ZeroFactor.remove p).2
         · have same : out = ⟨.point 0, (ZeroFactor.remove p).2, positive⟩ :: entries := by
-            simpa [assemble, zero, decomposed, completed, positive] using built.symm
+            simpa [assemble_eq, zero, decomposed, completed, positive] using built.symm
           have oldSame : original = ⟨.point 0, (ZeroFactor.remove p).2, positive⟩ :: oldEntries := by
-            simpa [Roots.assemble, zero, decomposed, oldCompleted, positive] using standard.symm
+            simpa [Roots.assemble_eq, zero, decomposed, oldCompleted, positive] using standard.symm
           rw [same, oldSame, List.map_cons, List.map_cons]
           exact preserved.cons _
         · have same : out = entries := by
-            simpa [assemble, zero, decomposed, completed, positive] using built.symm
+            simpa [assemble_eq, zero, decomposed, completed, positive] using built.symm
           have oldSame : original = oldEntries := by
-            simpa [Roots.assemble, zero, decomposed, oldCompleted, positive] using standard.symm
+            simpa [Roots.assemble_eq, zero, decomposed, oldCompleted, positive] using standard.symm
           rw [same, oldSame]
           exact preserved
+
+include hz h1 ha hs hm hnat hsign hn hi in
+/-- Every factor run lists its roots in strictly increasing order under every
+policy. -/
+theorem factorRuns_sorted (context : Ctx) (factors : List (DensePoly E × Nat))
+    {runs : List (List (Entry sign context))}
+    (accepted : factorRuns policy sign context factors = .ok runs) :
+    ∀ run ∈ runs,
+      (run.map (fun entry => entry.root.value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
+  induction factors generalizing runs with
+  | nil =>
+    have empty : runs = [] := by simpa [factorRuns] using accepted.symm
+    simp [empty]
+  | cons factor factors ih =>
+    rcases factor with ⟨factor, label⟩
+    by_cases positive : 0 < label
+    · cases produced : policy.complete? sign context factor with
+      | error error => simp [factorRuns, positive, produced] at accepted
+      | ok result =>
+        cases result with
+        | none => simp [factorRuns, positive, produced] at accepted
+        | some completion =>
+          cases remaining : factorRuns policy sign context factors with
+          | error error => simp [factorRuns, positive, produced, remaining] at accepted
+          | ok rest =>
+            have output : runs = completion.entries.map
+                (fun root => (⟨root, label, positive⟩ : Entry sign context)) :: rest := by
+              simpa [factorRuns, positive, produced, remaining] using accepted.symm
+            subst output
+            intro run member
+            rcases List.mem_cons.mp member with rfl | member
+            · have sorted := Isolation.Policy.complete?_sorted φ hz h1 ha hs hm sign hsign hn hi
+                hnat policy context factor completion produced
+              rw [← completion.entries_values φ hz h1 ha hs hm hnat hsign] at sorted
+              simpa only [List.map_map, Function.comp_def] using sorted
+            · exact ih remaining run member
+    · simp [factorRuns, positive] at accepted
+
+include hz h1 ha hs hm hnat hsign hn hi in
+/-- Every assembled run, including the extracted zero, is strictly increasing. -/
+theorem assembleRuns_sorted (context : Ctx) (p : DensePoly E)
+    {runs : List (List (Entry sign context))}
+    (accepted : assembleRuns policy sign context p = .ok (.finite runs)) :
+    ∀ run ∈ runs,
+      (run.map (fun entry => entry.root.value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
+  by_cases zero : p.isZero = true
+  · simp [assembleRuns, zero] at accepted
+  · cases decomposed : Yun.decomposeRaw (ZeroFactor.remove p).1 with
+    | zero => simp [assembleRuns, zero, decomposed] at accepted
+    | factors unit factors =>
+      cases completed : factorRuns policy sign context factors.toList with
+      | error error => simp [assembleRuns, zero, decomposed, completed] at accepted
+      | ok found =>
+        have sorted := factorRuns_sorted φ hz h1 ha hs hm hnat hsign hn hi policy context _ completed
+        by_cases positive : 0 < (ZeroFactor.remove p).2
+        · have output : runs = [⟨.point 0, (ZeroFactor.remove p).2, positive⟩] :: found := by
+            simpa [assembleRuns, zero, decomposed, completed, positive] using accepted.symm
+          subst output
+          intro run member
+          rcases List.mem_cons.mp member with rfl | member
+          · simp
+          · exact sorted run member
+        · have output : runs = found := by
+            simpa [assembleRuns, zero, decomposed, completed, positive] using accepted.symm
+          subst output
+          exact sorted
 
 omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- The separate all-roots case remains exactly semantic zero for every policy. -/
@@ -213,20 +280,20 @@ theorem assemble_all {sign : E → Int} (context : Ctx) (p : DensePoly E) :
     assemble policy sign context p = .ok .all ↔ interpret φ hz p = 0 := by
   have raw : assemble policy sign context p = .ok .all ↔ p.isZero = true := by
     by_cases zero : p.isZero = true
-    · simp [assemble, zero]
+    · simp [assemble_eq, zero]
     · cases decomposed : Yun.decomposeRaw (ZeroFactor.remove p).1 with
-      | zero => simp [assemble, zero, decomposed]
+      | zero => simp [assemble_eq, zero, decomposed]
       | factors unit factors =>
         cases completed : factorEntries policy sign context factors.toList with
-        | error error => simp [assemble, zero, decomposed, completed]
+        | error error => simp [assemble_eq, zero, decomposed, completed]
         | ok entries =>
           by_cases positive : 0 < (ZeroFactor.remove p).2 <;>
-            simp [assemble, zero, decomposed, completed, positive]
+            simp [assemble_eq, zero, decomposed, completed, positive]
   rw [raw, DensePoly.isZero_eq_true_iff, DensePoly.size_eq_zero_iff,
     interpret_eq_zero φ hz]
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
-/-- Every policy emits each original root once before global sorting. -/
+/-- Every policy emits each original root once before the global merge. -/
 theorem assemble_nodup (context : Ctx) (p : DensePoly E)
     (out : List (Entry sign context)) (built : assemble policy sign context p = .ok (.finite out)) :
     (out.map (Entry.value φ hz h1 ha hs hm hnat hsign)).Nodup := by
@@ -248,15 +315,18 @@ include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- Complete roots with the chosen policy succeed on every polynomial. -/
 theorem roots?_success (context : Ctx) (p : DensePoly E) :
     ∃ output, roots? policy sign context p = .ok output := by
-  obtain ⟨output, assembled⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
-  cases output with
-  | error error => exact absurd assembled (assemble_ne_error _ _ _ _ _)
-  | all => exact ⟨.all, by simp [roots?, assembled]⟩
-  | finite entries =>
-    have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi hd policy context p entries assembled
-    obtain ⟨out, sorted, _⟩ := Isolation.Root.sortBy_success φ hz h1 ha hs hm hnat hsign
-      hn hi hd Entry.root entries distinct
-    exact ⟨.finite out, by simp [roots?, assembled, sorted]⟩
+  obtain ⟨output, flattened⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
+  cases assembled : assembleRuns policy sign context p with
+  | error error => simp [assemble, assembled] at flattened
+  | ok result =>
+    cases result with
+    | all => exact ⟨.all, by simp [roots?, assembled]⟩
+    | finite runs =>
+      have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
+        runs.flatten (assemble_of_runs assembled)
+      obtain ⟨out, merged⟩ := Isolation.Root.mergeBy_success φ hz h1 ha hs hm hnat hsign
+        hn hi hd Entry.root runs distinct
+      exact ⟨.finite out, by simp [roots?, assembled, merged]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- Every policy retains the exact original multiplicity for every root. -/
@@ -279,15 +349,16 @@ theorem assemble_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign 
     exact membership.trans (Roots.assemble_spec φ hz h1 ha hs hm hnat hsign hn hi hd p standard x label)
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
-/-- Global sorting preserves every root and its original multiplicity under
+/-- The global merge preserves every root and its original multiplicity under
 all permitted finite isolation choices. -/
 theorem roots?_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign context))
     (built : roots? policy sign context p = .ok (.finite out)) (x : K) (label : Nat) :
     (∃ entry ∈ out, entry.value φ hz h1 ha hs hm hnat hsign = x ∧ entry.multiplicity = label) ↔
       (interpret φ hz p).IsRoot x ∧ label = (interpret φ hz p).rootMultiplicity x := by
-  obtain ⟨entries, assembled, sorted⟩ := roots?_finite built
-  have preserved := Isolation.Root.sortBy_perm Entry.root sorted
-  rw [← assemble_spec φ hz h1 ha hs hm hnat hsign hn hi hd policy context p entries assembled x label]
+  obtain ⟨runs, assembled, merged⟩ := roots?_finite built
+  have preserved := Isolation.Root.mergeBy_perm Entry.root merged
+  rw [← assemble_spec φ hz h1 ha hs hm hnat hsign hn hi hd policy context p runs.flatten
+    (assemble_of_runs assembled) x label]
   constructor
   · rintro ⟨entry, member, value, multiplicity⟩
     exact ⟨entry, preserved.mem_iff.mp member, value, multiplicity⟩
@@ -299,9 +370,10 @@ include hz h1 ha hs hm hnat hsign hn hi hd in
 theorem roots?_sorted (context : Ctx) (p : DensePoly E) (out : List (Entry sign context))
     (built : roots? policy sign context p = .ok (.finite out)) :
     out.Pairwise (fun a b => a.value φ hz h1 ha hs hm hnat hsign < b.value φ hz h1 ha hs hm hnat hsign) := by
-  obtain ⟨_, _, sorted⟩ := roots?_finite built
+  obtain ⟨_, assembled, merged⟩ := roots?_finite built
   simpa only [List.pairwise_map, Entry.value] using
-    Isolation.Root.sortBy_sorted φ hz h1 ha hs hm hnat hsign hn hi hd Entry.root sorted
+    Isolation.Root.mergeBy_sorted φ hz h1 ha hs hm hnat hsign hn hi hd Entry.root
+      (assembleRuns_sorted φ hz h1 ha hs hm hnat hsign hn hi policy context p assembled) merged
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- The ordinary operation returns its actual successful complete producer. -/

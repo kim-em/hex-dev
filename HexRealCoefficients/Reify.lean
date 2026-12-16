@@ -643,17 +643,19 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
       return result
 
 /-- Recover original divisor syntax in the caller's continued reflection budget.
-Charge the alias proof before checking it. This action
+Charge the alias proof before checking it. Divisions inside `registered`
+whole subjects are retained exactly as source preparation retains them. This action
 does not discharge guards or construct a formula; callers provide transactional
 state restoration around the complete proof operation. -/
-def guardSources (original : Expr) : Hex.RealFormula.Reify.ReifyM (Array Expr) := do
+def guardSources (original : Expr) (registered : Array Expr := #[]) :
+    Hex.RealFormula.Reify.ReifyM (Array Expr) := do
   Core.checkSystem "rcf original divisor inventory"
   checkDomains original
   let (source, proof) ← closeSource original
   let _ ← liftM (withoutModifyingEnv <| Hex.RCF.checkProof `Hex.RCF.RealCoefficients.Reify.guards
     (← mkEq original source) proof)
   Core.checkInterrupted
-  let divisors ← preflight #[] source
+  let divisors ← preflight registered source
   let divisors ← divisors.mapM instantiateMVars
   if divisors.any Expr.hasMVar then
     throwThe Hex.RealFormula.Reify.Error (.internal "original divisors contain unresolved metavariables")
@@ -664,11 +666,12 @@ This reuses source preflight without coefficient lowering, schema construction
 or root/sign production. The checked alias proof consumes
 `config.ring.budget`; exhaustion returns a structured budget error.
 Successful results preserve caller metavariables. -/
-def guards (original : Expr) (config : Hex.RealFormula.Reify.Config := {}) :
+def guards (original : Expr) (config : Hex.RealFormula.Reify.Config := {})
+    (registered : Array Expr := #[]) :
     MetaM (Except Hex.RealFormula.Reify.Error (Array Expr)) := do
   let saved ← saveState
   let (result, _) ← tryFinally' (withNewMCtxDepth do
-      let action := guardSources original
+      let action := guardSources original registered
       let outcome ← (action.run {config, budget := .ofBudget config.ring.budget}).run
       match outcome with
       | .error error => return .error error
