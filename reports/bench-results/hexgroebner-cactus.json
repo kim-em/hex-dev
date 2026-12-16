@@ -1030,6 +1030,19 @@
       "previous_order": 5763,
       "capsule": "raw/f4-cactus-558cad772-5383ab6eb4c3.tar.xz",
       "capsule_sha256": "bdb2e2be7e489d89d6551241ca7063efe35a44c7edc95479a0083a069e289132"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "5b4e41d98b41b5d6e3fc704810be665598c07bc7",
+      "commit": "5b4e41d98b41b5d6e3fc704810be665598c07bc7",
+      "pr": 11529,
+      "pr_commit": "5b4e41d98b41b5d6e3fc704810be665598c07bc7",
+      "subject": "perf(groebner): reduce bands across signature installs in one pass over p < 2^16 (Part of #10987) (#11529)",
+      "date": "2026-12-16",
+      "order": 5765,
+      "previous_order": 5764,
+      "capsule": "raw/f4-cactus-5b4e41d98-7fed9fb95b1d.tar.xz",
+      "capsule_sha256": "83139f38310780e11dcc663011fda1279c9b92754cd8b8d598688de3a3ff6e25"
     }
   ],
   "comparators": {
