@@ -244,6 +244,20 @@ def cross (k : Nat) (f g : KPoly) : List KPoly :=
   let qs := tf.flatMap fun r => tg.flatMap fun s => DensePoly.Subresultant.pscsWith Poly.detSquare r s
   ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty).eraseDups
 
+/-- `cross` with the principal subresultant coefficients of each pair read off one Brown
+subresultant run (`pscsM`), `O((m + 1) (n + 1))` coefficient operations for a pair of degrees
+`m` and `n`, in place of a Laplace expansion of every coefficient. The compiled `cross`
+(`cross_eq_impl`). -/
+def crossImpl (k : Nat) (f g : KPoly) : List KPoly :=
+  let tf := (DensePoly.reducta (view k f)).eraseDups
+  let tg := (DensePoly.reducta (view k g)).eraseDups
+  let qs := tf.flatMap fun r => tg.flatMap fun s => Id.run (pscsM (pure ()) r s)
+  ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty).eraseDups
+
+@[csimp] theorem cross_eq_impl : @cross = @crossImpl := by
+  funext k f g
+  simp only [cross, crossImpl, pscsM_id]
+
 /-- The distinct nonzero members of the projections of the required families,
 as kernel lists in `k` variables. -/
 def requiredProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : List KPoly :=

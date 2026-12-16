@@ -245,6 +245,21 @@ def projection (k : Nat) (family : List KPoly) : List KPoly :=
   let qs := (DensePoly.collinsProjectionWith Poly.detSquare views).map MvPoly.Kernel.toList
   (qs.filter fun q => !q.isEmpty).eraseDups
 
+/-- `projection` with the principal subresultant coefficients of each pair read off one Brown
+subresultant run (`collinsProjectionM`), `O((m + 1) (n + 1))` coefficient operations for a pair
+of degrees `m` and `n`, in place of a Laplace expansion of every coefficient. The compiled
+`projection` (`projection_eq_impl`). -/
+def projectionImpl (k : Nat) (family : List KPoly) : List KPoly :=
+  let views := family.map fun f =>
+    MvPoly.toUnivariate 0 Mono.lex
+      (MvPoly.rename Mono.lex (toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
+  let qs := (Id.run (collinsProjectionM (pure ()) views)).map MvPoly.Kernel.toList
+  (qs.filter fun q => !q.isEmpty).eraseDups
+
+@[csimp] theorem projection_eq_impl : @projection = @projectionImpl := by
+  funext k family
+  simp only [projection, projectionImpl, collinsProjectionM_id]
+
 /-- Kleene evaluation from optional atom signs in left-to-right order. -/
 def kleene : Kernel.Body → List (Option Int) → Option Bool × List (Option Int)
   | .atom _ c, s :: rest => (s.map c.holds, rest)
