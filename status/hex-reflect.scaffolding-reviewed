@@ -121,9 +121,10 @@ quotation and the per-entry sealed context cost `O(terms * atoms)`, as the
 SPEC states. The provider cache holds one entry per capability and
 classified carrier. `toMono`'s zero fallback is reached only by lists of the
 wrong length, which `monoExps?` never produces (`length_monoExps`).
-`RingExpr.satPow` multiplies one step at a time but stops once it reaches the
-cap, so it does at most `log₂ cap + 1` multiplications for any exponent (a
-conformance case raises 2 to `10 ^ 18` under a cap of `2 ^ 20`); square and
-multiply would save nothing at these sizes.
+`RingExpr.satPow` (over `Nat`) answers a base of 0 or 1 without looping
+(`HexReflect/Convert.lean:54`), and for a base of at least 2 multiplies one
+step at a time but stops once it reaches the cap, so it does at most
+`log₂ cap + 1` multiplications for any exponent; conformance raises 0, 1 and 2
+to `10 ^ 18` under a cap of `2 ^ 20`.
 
 The library contains no `sorry`.

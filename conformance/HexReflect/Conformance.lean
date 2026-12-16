@@ -120,6 +120,9 @@ private def e5 : RingExpr := .neg (.natCast 3)
 #guard RingExpr.satPow 10 1 5 == 1
 -- saturation stops the loop, so a huge exponent costs at most `log₂ cap + 1` products
 #guard RingExpr.satPow (2 ^ 20) 2 (10 ^ 18) == 2 ^ 20
+-- bases 0 and 1 never reach the cap and are answered without the loop
+#guard RingExpr.satPow (2 ^ 20) 0 (10 ^ 18) == 0
+#guard RingExpr.satPow (2 ^ 20) 1 (10 ^ 18) == 1
 #guard RingExpr.termBound 100 e2 == 4
 #guard RingExpr.termBound 100 (.pow e1 5) == 32
 #guard RingExpr.termBound 10 (.pow e1 5) == 10
