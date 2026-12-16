@@ -72,20 +72,30 @@ private def emitSplit {E : Type} [Zero E] [DecidableEq E] [One E]
 private def emitRatSplit := emitSplit (E := Rat) (depth := 0)
   (encode := fun a => .str (toString a)) (sign := Sturm.orderSign)
 
-private def emitFrontier {E : Type} [Zero E] [DecidableEq E] [One E]
+/-- The frontier's cells and emitted points, with `order` recording the
+position of each in the frontier's item list. -/
+private def frontierJson {E : Type} [Zero E] [DecidableEq E] [One E]
     [Add E] [Sub E] [Mul E] [Neg E] [NatCast E] [Inv E]
-    (name : String) (depth : Nat) (encode : E → Lean.Json) (sign : E → Int)
-    (p : DensePoly E) (lower upper : E) : IO Unit := do
-  let initial := Bisection.Frontier.prepare? sign p lower upper
-  let result := initial.bind fun frontier => frontier.refine?
-  let payload := result.map fun frontier => Lean.Json.mkObj [
+    {sign : E → Int} (encode : E → Lean.Json) (frontier : Bisection.Frontier sign) : Lean.Json :=
+  Lean.Json.mkObj [
     ("active", .arr (frontier.head.toArray.map encode)),
     ("removed", .arr (frontier.removed.toArray.map encode)),
     ("nodes", Lean.toJson frontier.nodes),
     ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
       ("head", .arr (cell.domain.head.toArray.map encode)),
       ("lower", endpoint encode cell.domain.lower), ("upper", endpoint encode cell.domain.upper),
-      ("count", Lean.toJson cell.count)]))]
+      ("count", Lean.toJson cell.count)])),
+    ("order", .arr (frontier.items.toArray.map fun
+      | .cell _ => .str "cell"
+      | .point _ => .str "point"))]
+
+private def emitFrontier {E : Type} [Zero E] [DecidableEq E] [One E]
+    [Add E] [Sub E] [Mul E] [Neg E] [NatCast E] [Inv E]
+    (name : String) (depth : Nat) (encode : E → Lean.Json) (sign : E → Int)
+    (p : DensePoly E) (lower upper : E) : IO Unit := do
+  let initial := Bisection.Frontier.prepare? sign p lower upper
+  let result := initial.bind fun frontier => frontier.refine?
+  let payload := result.map (frontierJson encode)
   IO.println (Lean.Json.mkObj [
     ("kind", .str "frontier"), ("name", .str name), ("depth", Lean.toJson depth),
     ("coefficients", .arr (p.toArray.map encode)), ("lower", encode lower), ("upper", encode upper),
@@ -107,14 +117,7 @@ private def emitSearch {E : Type} [Zero E] [DecidableEq E] [One E]
       ("count", Lean.toJson (Sturm.queryPrepared whole.domain 1))]
     | .bounded bound frontier => Lean.Json.mkObj [
       ("route", .str "bounded"), ("bound", encode bound.value),
-      ("frontier", Lean.Json.mkObj [
-        ("active", .arr (frontier.head.toArray.map encode)),
-        ("removed", .arr (frontier.removed.toArray.map encode)),
-        ("nodes", Lean.toJson frontier.nodes),
-        ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
-          ("head", .arr (cell.domain.head.toArray.map encode)),
-          ("lower", endpoint encode cell.domain.lower), ("upper", endpoint encode cell.domain.upper),
-          ("count", Lean.toJson cell.count)]))])]
+      ("frontier", frontierJson encode frontier)]
   IO.println (Lean.Json.mkObj [
     ("kind", .str "dispatch"), ("name", .str name), ("depth", Lean.toJson depth),
     ("coefficients", .arr (p.toArray.map encode)), ("result", payload.getD .null)]).compress
