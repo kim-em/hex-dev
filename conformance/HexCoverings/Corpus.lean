@@ -20,6 +20,9 @@ open Hex Hex.RealFormula
 /-- A named formula of fixed arity. -/
 structure Case where
   name : String
+  /-- The verdict derived by hand for a named case (`true` satisfiable, `false`
+  unsatisfiable); `none` for a random case. -/
+  sat : Option Bool
   arity : Nat
   formula : QF arity
 
@@ -99,49 +102,50 @@ private def quarticBase : List (QF 2) := [at2 (y * y * y * y - x) .eq, at2 (x - 
 
 /-- Named instances with hand-checked verdicts. -/
 def named : List Case := [
-  ⟨"square-negative", 2, squareNegative⟩,
-  ⟨"sum-squares-negative", 2, sumSquares⟩,
-  ⟨"hyperbola-quadrant", 2, conj [at2 (x * y - 1) .gt, at2 (x + y) .lt, at2 x .gt]⟩,
+  ⟨"square-negative", some false, 2, squareNegative⟩,
+  ⟨"sum-squares-negative", some false, 2, sumSquares⟩,
+  ⟨"hyperbola-quadrant", some false, 2, conj [at2 (x * y - 1) .gt, at2 (x + y) .lt, at2 x .gt]⟩,
   -- Jovanović–de Moura, Example 5.
-  ⟨"nlsat-example5", 2, conj [at2 circle .lt,
+  ⟨"nlsat-example5", some true, 2, conj [at2 circle .lt,
     at2 (c2 (-4) * x * y - c2 4 * x + y - 1) .gt,
     at2 (x * x * x + c2 2 * x * x + c2 3 * y * y - 5) .lt]⟩,
   -- Circle and parabola with `x > 0`, `y ≥ x`.
-  ⟨"circle-parabola", 2, circleParabola⟩,
-  ⟨"circle-parabola-model", 2, conj circleParabolaBase⟩,
+  ⟨"circle-parabola", some false, 2, circleParabola⟩,
+  ⟨"circle-parabola-model", some true, 2, conj circleParabolaBase⟩,
   -- Unit circles centred at `(0,0)` and `(1,0)`, `y > 0`, `y ≤ x`.
-  ⟨"two-circles", 2, conj (twoCirclesBase ++ [at2 (y - x) .le])⟩,
-  ⟨"two-circles-model", 2, twoCirclesModel⟩,
+  ⟨"two-circles", some false, 2, conj (twoCirclesBase ++ [at2 (y - x) .le])⟩,
+  ⟨"two-circles-model", some true, 2, twoCirclesModel⟩,
   -- Kahan's ellipse with fixed parameters, outside or on the unit circle.
-  ⟨"kahan-specialization", 2, conj [at2 kahanEllipse .eq, at2 circle .ge]⟩,
-  ⟨"kahan-specialization-model", 2, conj [at2 kahanEllipse .eq, at2 x .gt, at2 y .gt]⟩,
+  ⟨"kahan-specialization", some false, 2, conj [at2 kahanEllipse .eq, at2 circle .ge]⟩,
+  ⟨"kahan-specialization-model", some true, 2, conj [at2 kahanEllipse .eq, at2 x .gt, at2 y .gt]⟩,
   -- Towers `x² = 2`, `y² = x` and `x⁴ = 2`, `y² = x`, with `y ≥ x`.
-  ⟨"tower4", 2, conj (tower4Base ++ [at2 (y - x) .ge])⟩,
-  ⟨"tower4-model", 2, conj tower4Base⟩,
-  ⟨"tower8", 2, conj [at2 (x * x * x * x - 2) .eq, at2 (y * y - x) .eq, at2 x .gt,
+  ⟨"tower4", some false, 2, conj (tower4Base ++ [at2 (y - x) .ge])⟩,
+  ⟨"tower4-model", some true, 2, conj tower4Base⟩,
+  ⟨"tower8", some false, 2, conj [at2 (x * x * x * x - 2) .eq, at2 (y * y - x) .eq, at2 x .gt,
     at2 y .gt, at2 (y - x) .ge]⟩,
-  ⟨"disjunction", 2, .or (at2 (x * x + y * y + 1) .le)
+  ⟨"disjunction", some true, 2, .or (at2 (x * x + y * y + 1) .le)
     (conj [at2 (x * y - 2) .ge, at2 (x + y - 2) .le])⟩,
-  ⟨"negated-implication", 2, .not (.or (.not (at2 (x * x - y) .lt)) (at2 y .gt))⟩,
+  ⟨"negated-implication", some false, 2, .not (.or (.not (at2 (x * x - y) .lt)) (at2 y .gt))⟩,
   -- Sphere section of the sample corpus and an unsatisfiable sphere bound.
-  ⟨"sphere-section", 3, conj [at3 sphere .eq,
+  ⟨"sphere-section", some true, 3, conj [at3 sphere .eq,
     at3 (c3 2 * a * a - 1) .eq, at3 (c3 3 * b * b - 1) .eq, at3 c .gt]⟩,
-  ⟨"sphere-product", 3, conj [at3 sphere .lt,
+  ⟨"sphere-product", some false, 3, conj [at3 sphere .lt,
     at3 (a * b * c - 1) .gt]⟩,
-  ⟨"constant-false", 2, at2 (c2 3) .lt⟩,
-  ⟨"constant-true", 2, at2 (c2 0) .eq⟩,
+  ⟨"constant-false", some false, 2, at2 (c2 3) .lt⟩,
+  ⟨"constant-true", some true, 2, at2 (c2 0) .eq⟩,
   -- A conjunct whose factor `x - 1` has lower level than the atom.
-  ⟨"lower-factor", 2, conj [at2 ((x - 1) * y) .eq, at2 y .gt]⟩,
+  ⟨"lower-factor", some true, 2, conj [at2 ((x - 1) * y) .eq, at2 y .gt]⟩,
   -- A gap whose simplest rational needs a long continued fraction.
-  ⟨"narrow-gap", 1, .and (.atom ⟨MvPoly.C 17167680177565 * MvPoly.X 0 - MvPoly.C 27777890035288, .gt⟩)
+  ⟨"narrow-gap", some true, 1,
+    .and (.atom ⟨MvPoly.C 17167680177565 * MvPoly.X 0 - MvPoly.C 27777890035288, .gt⟩)
     (.atom ⟨MvPoly.C 27777890035288 * MvPoly.X 0 - MvPoly.C 44945570212853, .lt⟩)⟩,
   -- An atom of degree eight in `x`, whose family is never projected: `x⁸ = 2`, `y = x²`
   -- gives `y = 2^(1/4)`, so `y² = √2 < 2`.
-  ⟨"octic", 2, conj (octicBase ++ [at2 (y * y - 2) .gt])⟩,
-  ⟨"octic-model", 2, conj (octicBase ++ [at2 x .gt])⟩,
+  ⟨"octic", some false, 2, conj (octicBase ++ [at2 (y * y - 2) .gt])⟩,
+  ⟨"octic-model", some true, 2, conj (octicBase ++ [at2 x .gt])⟩,
   -- An atom of degree four in the projected `y`: `y⁴ = x = 2` gives `y = ±2^(1/4) < 2`.
-  ⟨"quartic", 2, conj (quarticBase ++ [at2 (y - 2) .gt])⟩,
-  ⟨"quartic-model", 2, conj (quarticBase ++ [at2 y .gt])⟩]
+  ⟨"quartic", some false, 2, conj (quarticBase ++ [at2 (y - 2) .gt])⟩,
+  ⟨"quartic-model", some true, 2, conj (quarticBase ++ [at2 y .gt])⟩]
 
 /-! # Seeded random formulas -/
 
@@ -204,11 +208,11 @@ def random : List Case := Id.run do
   for i in [0:24] do
     let (φ, s') := randFormula 2 2 3 s
     s := s'
-    out := ⟨s!"random2-{i}", 2, φ⟩ :: out
+    out := ⟨s!"random2-{i}", none, 2, φ⟩ :: out
   for i in [0:8] do
     let (φ, s') := randFormula 3 2 3 s
     s := s'
-    out := ⟨s!"random3-{i}", 3, φ⟩ :: out
+    out := ⟨s!"random3-{i}", none, 3, φ⟩ :: out
   return out.reverse
 
 /-- Every committed case. -/

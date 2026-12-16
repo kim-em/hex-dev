@@ -181,11 +181,14 @@ private def replayTicks (φ : QF n) (cert : Covering.Cover) : Bool × Nat :=
   (Covering.checkRefutationWithM (m := StateM Nat) (modify (· + 1)) .collins n φ.kernelBody
     cert).run 0
 
-/-- A tick that counts its calls and throws at call `stop`. -/
+/-- The error `tickUntil` raises. -/
+private def stopError : String := "stop"
+
+/-- A tick that counts its calls and throws `stopError` at call `stop`. -/
 private def tickUntil (stop : Nat) : StateT Nat (Except String) Unit := do
   let k ← get
   set (k + 1)
-  if k + 1 == stop then throw "stop"
+  if k + 1 == stop then throw stopError
 
 -- The replay ticks on entering each covering, at each chain point and at each child; the
 -- covering of `x₀` stores no projection, so a Collins replay over one variable ticks exactly
@@ -202,7 +205,7 @@ private def tickUntil (stop : Nat) : StateT Nat (Except String) Unit := do
     let run (s : Nat) := (Covering.checkRefutationWithM (tickUntil s) .collins 2
       circleParabola.kernelBody cert).run 0
     v && k > 1 + chain.length + children.length &&
-      (match run k with | .error "stop" => true | _ => false) &&
+      (match run k with | .error e => e == stopError | _ => false) &&
       (match run (k + 1) with | .ok (true, _) => true | _ => false)
   | none => false
 
@@ -224,6 +227,19 @@ private def tickUntil (stop : Nat) : StateT Nat (Except String) Unit := do
       rejects shared (addMember 1 cert) && rejects shared (addMember 2 cert)
   | none => false
 
+/-! # An empty chain -/
+
+-- `x² + 1` has no real root, so the covering of `x² + 1 < 0` is the one sector `(-∞, ∞)`
+-- over an empty chain, and its only required family is the singleton of its member.
+private def noRootPoly : RealFormula.Poly 1 := x1 * x1 + c1 1
+private def noRoot : QF 1 := .atom ⟨noRootPoly, .lt⟩
+#guard match certOf noRoot with
+  | some cert@(.mk fam _ chain children _ _) =>
+    ok noRoot cert && chain.isEmpty && fam == [MvPoly.Kernel.toList noRootPoly] &&
+      children.map (·.head.1) == [.sector none none] &&
+      Covering.required 0 fam [] children == [[0]]
+  | none => false
+
 /-! # A sector spanning several chain cells -/
 
 -- The chain is `0` (defined by `x`) and `1` (defined by `x - 1`). The sector
@@ -235,6 +251,11 @@ private def tickUntil (stop : Nat) : StateT Nat (Except String) Unit := do
       chain.map (fun b => (b.member, b.index)) == [(1, 0), (0, 0)] &&
       children.map (·.head.1) == [.sector none (some 1), .sector (some 0) none] &&
       children.map (·.head.2.1) == [[0], [1]] &&
+      -- The singletons, and the pair of the consecutive distinct defining members `x - 1`
+      -- (index 0) and `x` (index 1); each sector's member defines its own bound, so neither
+      -- adds a pair.
+      (chain.mapM fun (b : Covering.Bound) => b.point.counts.map (b, ·)).any
+        (fun pts => Covering.required 0 fam pts children == [[0], [1], [0, 1]]) &&
       assign == [0, 0, 0, 1, 1] &&
       rejects multi (addMember 1 cert) &&
       -- The chain point `0` is not in the second sector `(0, ∞)`.

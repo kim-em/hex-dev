@@ -79,9 +79,6 @@ private def x : RealFormula.Poly 2 := MvPoly.X 0
 private def y : RealFormula.Poly 2 := MvPoly.X 1
 private def c (k : Int) : RealFormula.Poly 2 := MvPoly.C k
 
-private def verdict {n : Nat} : SearchOutcome n → String
-  | .sat _ => "sat" | .unsat _ => "unsat" | .unknown _ => "unknown"
-
 /-! # Recursive views -/
 
 /-- `x y² + 2y - x`, quadratic in `y`. -/
@@ -98,6 +95,8 @@ private def xyMinusX : RealFormula.Poly 2 := x * y - x
 #guard Poly.level (c 3) == 0 && Poly.level x == 1 && Poly.level xy == 2
 #guard Poly.level (y * y - 1) == 2
 #guard (Poly.coeffsIn 1 quad).toList == [-x, c 2, x]
+-- The interior zero coefficient of `y²` in `x y³ + y - 1` is kept.
+#guard (Poly.coeffsIn 1 gappy).toList == [c (-1), c 1, 0, x]
 #guard Poly.reductaIn 1 quad == [quad, c 2 * y - x, -x]
 #guard Poly.reductaIn 1 (0 : RealFormula.Poly 2) == []
 -- A gap in the degrees: the reductum of `x y³ + y - 1` drops straight to degree one.
@@ -116,8 +115,12 @@ private def xyMinusX : RealFormula.Poly 2 := x * y - x
 -- it is `4x`, not the term of higher degree, so the sign is kept.
 #guard Poly.normalize (c 4 * x - c 2 * y * y) == c 2 * x - y * y
 -- `5 (x - y)²` has the one factor `x - y`, normalized: its lexicographically leading term
--- `x` has a positive coefficient.
-#guard Poly.factors ((x - y) * (x - y) * c 5) == [x - y]
+-- `x` has a positive coefficient. The coarse fallback, which need not split the square, may
+-- keep the normalized `(x - y)²` instead; either way the content `5` is dropped.
+#guard
+  let root := x - y
+  let fs := Poly.factors (root * root * c 5)
+  fs == [root] || fs == [root * root]
 #guard Poly.factors (c 7) == []
 -- Only the product of the factors is checked, so they need not be irreducible: for the
 -- squarefree, primitive `x y - x` with positive leading coefficient their product is the
@@ -466,28 +469,13 @@ private def sqrt3Half : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList 
 
 /-! # Search -/
 
--- Committed verdicts for the named corpus; every model satisfies its formula
--- exactly and every top-level covering covers the line.
-#guard
-  let checks := Corpus.named.map fun case =>
-    let r := search case.formula
-    let ok := match r with
-      | .sat m => m.size == case.arity && holdsAt m case.formula
-      | .unsat cover => case.arity == 0 || (uncovered (cover.map (·.info.cell))).isNone
-      | .unknown _ => false
-    (case.name, verdict r, ok)
-  checks.all (·.2.2) && checks.map (fun t => (t.1, t.2.1)) == [
-    ("square-negative", "unsat"), ("sum-squares-negative", "unsat"),
-    ("hyperbola-quadrant", "unsat"), ("nlsat-example5", "sat"),
-    ("circle-parabola", "unsat"), ("circle-parabola-model", "sat"),
-    ("two-circles", "unsat"), ("two-circles-model", "sat"),
-    ("kahan-specialization", "unsat"), ("kahan-specialization-model", "sat"),
-    ("tower4", "unsat"), ("tower4-model", "sat"), ("tower8", "unsat"),
-    ("disjunction", "sat"), ("negated-implication", "unsat"),
-    ("sphere-section", "sat"), ("sphere-product", "unsat"),
-    ("constant-false", "unsat"), ("constant-true", "sat"),
-    ("lower-factor", "sat"), ("narrow-gap", "sat"), ("octic", "unsat"), ("octic-model", "sat"),
-    ("quartic", "unsat"), ("quartic-model", "sat")]
+-- The named corpus has the verdicts its cases record (`Corpus.Case.sat`); every model
+-- satisfies its formula exactly and every top-level covering covers the line.
+#guard Corpus.named.all fun case =>
+  match case.sat, search case.formula with
+  | some true, .sat m => m.size == case.arity && holdsAt m case.formula
+  | some false, .unsat cover => case.arity == 0 || (uncovered (cover.map (·.info.cell))).isNone
+  | _, _ => false
 
 /-- The forced `(x - y)² < 0` (`square-negative`): unsatisfiable, since a square is never
 negative. -/
@@ -540,8 +528,11 @@ private def ticks : Nat :=
 
 #guard ticks ≥ 3
 
-#guard match searchWithStatsM (m := Except String) (throw "stop") forced with
-  | .error "stop" => true
+/-- The error a throwing tick raises, which must reach the caller unchanged. -/
+private def stopError : String := "stop"
+
+#guard match searchWithStatsM (m := Except String) (throw stopError) forced with
+  | .error e => e == stopError
   | _ => false
 
 /-- The satisfiable `x > 0`. -/
@@ -552,8 +543,8 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 #guard
   let (r, k) := (searchWithStatsM (m := StateM Nat) count positive).run 0
   k ≥ 1 && match r.1 with | .sat _ => true | _ => false
-#guard match searchWithStatsM (m := Except String) (throw "stop") positive with
-  | .error "stop" => true
+#guard match searchWithStatsM (m := Except String) (throw stopError) positive with
+  | .error e => e == stopError
   | _ => false
 -- With no sample allowed, `true` over one variable is `unknown`: nothing covers the line,
 -- and the counting tick still runs on entering the first level.
@@ -788,7 +779,7 @@ returns `unknown`, naming the limit, when no sample is allowed for the first coo
   let r ← solveEIO (ε := IO.Error) (ticks.modify (· + 1)) sumSquares
   let n ← ticks.get
   let m ← solveEIO (ε := IO.Error) (pure ()) twoCircles
-  let e ← (solveEIO (ε := String) (throw "stop") sumSquares).toBaseIO
+  let e ← (solveEIO (ε := String) (throw stopError) sumSquares).toBaseIO
   let u ← solveEIO (ε := IO.Error) (pure ()) forced
     { samplesPerLevel := 0 }
   return n > 0 &&
@@ -802,5 +793,5 @@ returns `unknown`, naming the limit, when no sample is allowed for the first coo
       | .sat cert => checkModel 2 twoCircles.kernelBody cert
       | _ => false) &&
     (match e with
-      | .error "stop" => true
+      | .error e => e == stopError
       | _ => false)
