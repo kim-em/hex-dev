@@ -371,10 +371,14 @@ points (`List.Pairwise`) is quadratic in `r`. For
 atom, `m = 16` and `m = 32` give 19 and 34 distinct points; pair evaluation took
 772 and 1 376 ms, the sortedness check 52 and 139 ms and the separation and
 linear-entry checks about 0.3 and 0.45 s, beside a carrier check of about
-11–13 s in both runs. The goals
-`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` do not reach this split:
-neither pass routes them to cells, direct containment fails on the disjunction,
-and the general tactic proves them by purification and `virtual_subst`.
+11–13 s in both runs.
+
+A universal statement whose body is a disjunction, with linear atoms beside
+other atoms, uses this split even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨
+x = 1/7 ∨ …`): direct containment has no disjunction case and cannot prove it.
+For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
+split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
+by purification and `virtual_subst` (medians of three paired runs on one core).
 
 ```lean
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
@@ -394,8 +398,9 @@ and a universal goal whose matrix is a single quadratic atom with a coefficient
 in the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
 with a rational leading coefficient, a constant term in the coordinates and a
 formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
-shared), the last two only in the extended pass; every other goal keeps direct
-containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
+shared), the last two only in the extended pass, and a universal goal whose
+body is a disjunction with linear atoms beside other atoms; every other goal
+keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
 containment proves a universal quadratic only when nonlinear arithmetic finds
 the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
