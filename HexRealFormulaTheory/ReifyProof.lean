@@ -38,13 +38,12 @@ def projectMono (σ : Fin m → Option (Fin n)) (e : Mono m) : Option (Mono n) :
 outside that scope are set to zero, rather than becoming new parameters: a term
 with a positive exponent at one of them is dropped, and every other term is
 renamed by `projectMono`. This is the substitution `x i := (σ i).elim 0 X`,
-computed term by term without polynomial multiplication, since the kernel
-evaluates it when it checks a reified formula. -/
+computed term by term without polynomial multiplication. The renamed terms are
+collected first and normalized once by `MvPoly.ofTerms`, which compiles to one
+sort and one combining pass, since a coordinate permutation can reverse the
+term order. -/
 def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
-  p.foldTerms (fun acc e c =>
-    match projectMono σ e with
-    | some e' => acc.addMonomial e' c
-    | none => acc) 0
+  MvPoly.ofTerms (p.termsList.filterMap fun t => (projectMono σ t.1).map (·, t.2))
 
 private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     ∀ L : List (Fin m × Nat), L.foldl (projectStep σ) none = none
@@ -124,13 +123,18 @@ theorem projectMono_spec [CommSemiring S] (σ : Fin m → Option (Fin n)) (x : F
     simp [HexMvPolyTheory.monoEquiv_apply, Function.comp_def]
   have h := foldl_projectStep σ x ((List.finRange m).zip e.toList) (Vector.replicate n 0)
   unfold projectMono
-  split at h
-  · rename_i e' he
+  cases he : ((List.finRange m).zip e.toList).foldl (projectStep σ)
+      (some (Vector.replicate n 0)) with
+  | some e' =>
+    rw [he] at h
+    simp only
     rw [h, key]
     have : Mono.prod x (Vector.replicate n 0) = 1 := by
       rw [HexMvPolyTheory.monoProd_eq_prod]; simp [HexMvPolyTheory.monoEquiv_apply]
     rw [this, one_mul]
-  · rename_i he
+  | none =>
+    rw [he] at h
+    simp only
     rw [key, h]
 
 /-- Projection evaluates as the substitution `x i := (σ i).elim 0 ρ`. -/
@@ -155,14 +159,26 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
       congr 1
       have hspec := projectMono_spec σ ρ t.1
       simp only [step]
-      split at hspec
-      · rename_i e' he
+      cases he : projectMono σ t.1 with
+      | some e' =>
+        rw [he] at hspec
+        simp only
         rw [MvPoly.eval₂_addMonomial _ _ (map_zero φ) (map_add φ), hspec]
-      · rename_i he
+      | none =>
+        rw [he] at hspec
+        simp only
         rw [hspec, mul_zero, add_zero]
-  unfold project eval
-  rw [MvPoly.eval₂_eq _ _ p]
-  rw [MvPoly.foldTerms_eq_foldl_termsList]
+  have hfold : ∀ (L : List (Mono m × Int)) (acc : Poly n),
+      (L.filterMap fun t => (projectMono σ t.1).map (·, t.2)).foldl
+        (fun p t => p.addMonomial t.1 t.2) acc = L.foldl step acc := by
+    intro L
+    induction L with
+    | nil => intro acc; rfl
+    | cons t L ih =>
+      intro acc
+      cases he : projectMono σ t.1 <;> simp [step, he, ih]
+  unfold project eval MvPoly.ofTerms
+  rw [hfold, MvPoly.eval₂_eq _ _ p]
   have := go p.termsList 0
   rw [MvPoly.eval₂_zero _ _ (map_zero φ)] at this
   exact this
@@ -202,13 +218,19 @@ theorem negative {a : ℝ} {n d : Nat} (h : a * d = (Int.negOfNat n : ℤ)) :
 theorem natural {a : ℝ} {n d : Nat} (h : a * d = (Int.ofNat n : ℤ)) :
     a * d = (n : ℝ) := by simpa using h
 
-theorem add {a b p q : ℝ} {d e : Nat} (ha : a * d = p) (hb : b * e = q) :
-    (a + b) * (d * e : Nat) = p * e + q * d := by
-  rw [← ha, ← hb, Nat.cast_mul]; ring
+/-- A sum cleared by a common multiple `l = d * u = e * v` of the two
+denominators; the reifier uses the least common multiple. -/
+theorem add {a b p q : ℝ} {d e l u v : Nat} (ha : a * d = p) (hb : b * e = q)
+    (hu : d * u = l) (hv : e * v = l) : (a + b) * (l : Nat) = p * u + q * v := by
+  rw [← ha, ← hb, add_mul]
+  nth_rewrite 1 [← hu]
+  rw [← hv, Nat.cast_mul, Nat.cast_mul]; ring
 
-theorem sub {a b p q : ℝ} {d e : Nat} (ha : a * d = p) (hb : b * e = q) :
-    (a - b) * (d * e : Nat) = p * e - q * d := by
-  rw [← ha, ← hb, Nat.cast_mul]; ring
+theorem sub {a b p q : ℝ} {d e l u v : Nat} (ha : a * d = p) (hb : b * e = q)
+    (hu : d * u = l) (hv : e * v = l) : (a - b) * (l : Nat) = p * u - q * v := by
+  rw [← ha, ← hb, sub_mul]
+  nth_rewrite 1 [← hu]
+  rw [← hv, Nat.cast_mul, Nat.cast_mul]; ring
 
 theorem mul {a b p q : ℝ} {d e : Nat} (ha : a * d = p) (hb : b * e = q) :
     (a * b) * (d * e : Nat) = p * q := by

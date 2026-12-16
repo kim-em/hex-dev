@@ -47,7 +47,8 @@ run_meta do
   checkView #[] q(((1 : ℝ) / 2 + 1 / 3) ^ 4) (6 ^ 4)
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
-    checkView #[x] q(($x / 2 - 3 / 4) * ($x + 1)) 8
+    -- The difference is cleared by `lcm 2 4 = 4`, not by `2 * 4`.
+    checkView #[x] q(($x / 2 - 3 / 4) * ($x + 1)) 4
     checkView #[x] q($x / (-2 / 3)) 2
     let .error (.unsupported _ _) ←
       ((arithmetic #[x] q(1 / $x)).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run

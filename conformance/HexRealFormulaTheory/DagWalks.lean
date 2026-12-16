@@ -57,4 +57,47 @@ run_meta do
   | .error d => throwError "unexpected decline: {d.reason.toMessageData}"
   | .ok _ => throwError "an exponential formula was accepted"
 
+/-- The denominator of the polynomial view of `e` over the coordinates `coords`. -/
+private meta def denominator (coords : Array Expr) (e : Expr) : MetaM Nat := do
+  let config : Reify.Config := {}
+  match ← ((Reify.arithmetic coords e).run
+      { config, budget := .ofBudget config.ring.budget }).run with
+  | .ok (r, _) => pure r.denominator
+  | .error _ => throwError "the polynomial view declined"
+
+-- `t + t` iterated 40 times from `x / 2`, sharing each step's operands. A sum is
+-- cleared by the least common multiple of its denominators, so the view keeps
+-- the denominator `2` rather than squaring it at each step, and the cached walk
+-- visits each distinct subterm once.
+run_meta do
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let two ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 2, none]
+    let mut t ← mkAppM ``HDiv.hDiv #[x, two]
+    for _ in [0:40] do t ← mkAppM ``HAdd.hAdd #[t, t]
+    let d ← withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
+      withCurrHeartbeats <| denominator #[x] t
+    unless d == 2 do throwError "the shared sum has denominator {d}, not 2"
+
+/-- `∀ x : ℝ, 0 < x / t` for the divisor `t = (s * s) ^ 0` iterated `depth` times
+from `s = 1`, sharing each step's operands. -/
+private meta def scalarTower (depth : Nat) : MetaM Expr :=
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let zero ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 0, none]
+    let mut t ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
+    for _ in [0:depth] do t ← mkAppM ``HPow.hPow #[← mkAppM ``HMul.hMul #[t, t], toExpr (0 : Nat)]
+    mkForallFVars #[x] (← mkAppM ``LT.lt #[zero, ← mkAppM ``HDiv.hDiv #[x, t]])
+
+-- A closed scalar is bounded and normalized as a tree: every power resets the size
+-- bound, so the shared divisor is not declined by size, and the scalar walk, which
+-- polls at every node it visits, stops at `maxHeartbeats`.
+/-- info: stopped at maxHeartbeats -/
+#guard_msgs in
+run_meta do
+  let goal ← scalarTower 60
+  let stopped ← withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
+    withCurrHeartbeats <| tryCatchRuntimeEx (do discard <| Reify.reify goal; pure false) fun ex =>
+      if ex.isMaxHeartbeat then pure true else throw ex
+  unless stopped do throwError "the scalar walk finished or declined instead of polling"
+  logInfo "stopped at maxHeartbeats"
+
 end Hex.RealFormula.DagWalksTests

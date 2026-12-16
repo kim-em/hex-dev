@@ -152,6 +152,10 @@ already supplied by hex-reflect:
   through proved views, then clear denominators by a **positive** common
   denominator per atom before integer-ring reification. A negative divisor
   is handled by its proved sign; zero or symbolic divisors are unsupported.
+  Polynomial views are cached by source pointer and cost the source's DAG
+  size. A closed scalar is bounded and evaluated as a tree, so it costs its
+  tree size; a shared scalar with exponentially many tree nodes stops at
+  `maxHeartbeats`.
   H0 currently treats division as opaque, so this view cannot be assumed.
 - Thread term, coefficient-bit and formula-node budgets through the
   consumer; preserve provider conditions and decline reasons. No undisclosed
