@@ -197,10 +197,115 @@ its proved bijection to selected values. -/
 @[instance_reducible] noncomputable def Context.quotientField (context : Context E Ctx coeffSign parent) :
     Field (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd).field
 
-@[instance_reducible] noncomputable def Context.quotientOrder (context : Context E Ctx coeffSign parent) :
-    LinearOrder (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := by
-  classical
-  exact (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd).linearOrder
+include hn hi in
+private theorem Element.compare_ne_gt {context : Context E Ctx coeffSign parent}
+    (a b : Element context) :
+    a.compare b ≠ .gt ↔ a.denote f hz h1 ha hs hm hnat hsign ≤ b.denote f hz h1 ha hs hm hnat hsign := by
+  rw [Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi]
+  split_ifs with hlt heq
+  · simp [hlt.le]
+  · simp [heq]
+  · simp only [ne_eq, not_true_eq_false, false_iff, not_le]
+    exact lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm heq)
+
+include hn hi in
+private theorem Element.compare_eq_lt {context : Context E Ctx coeffSign parent}
+    (a b : Element context) :
+    a.compare b = .lt ↔ a.denote f hz h1 ha hs hm hnat hsign < b.denote f hz h1 ha hs hm hnat hsign := by
+  rw [Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi]
+  split_ifs with hlt heq
+  · simp [hlt]
+  · simp [heq]
+  · simp [hlt]
+
+include hn hi hd in
+/-- Executable comparison decides the transferred non-strict order. -/
+theorem Context.compare_le_iff (context : Context E Ctx coeffSign parent)
+    (a b : Element context) :
+    a.compare b ≠ .gt ↔
+      (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) a) ≤ (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) b) :=
+  Element.compare_ne_gt f hz h1 ha hs hm hnat hsign hn hi a b
+
+include hn hi hd in
+/-- Executable comparison decides the transferred strict order. -/
+theorem Context.compare_lt_iff (context : Context E Ctx coeffSign parent)
+    (a b : Element context) :
+    a.compare b = .lt ↔
+      (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) a) < (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) b) :=
+  Element.compare_eq_lt f hz h1 ha hs hm hnat hsign hn hi a b
+
+/-- Executable equality decides equality of semantic classes. -/
+theorem Context.equal_iff (context : Context E Ctx coeffSign parent)
+    (a b : Element context) :
+    a.equal b = true ↔ Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) a = Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) b :=
+  ⟨fun h => Quotient.sound h, fun h => Quotient.exact h⟩
+
+/-- Executable order decision on the semantic quotient: `≤` on classes is
+decided by the executable comparison of representatives. -/
+@[expose, instance_reducible] noncomputable def Context.decideLE (context : Context E Ctx coeffSign parent) :
+    (x y : Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) →
+      Decidable ((context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) x ≤ (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) y) :=
+  fun x y => Quotient.recOnSubsingleton₂ x y fun a b =>
+    decidable_of_iff (a.compare b ≠ .gt) (context.compare_le_iff f hz h1 ha hs hm hnat hsign hn hi hd a b)
+
+/-- Executable strict order decision on the semantic quotient. -/
+@[expose, instance_reducible] noncomputable def Context.decideLT (context : Context E Ctx coeffSign parent) :
+    (x y : Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) →
+      Decidable ((context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) x < (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) y) :=
+  fun x y => Quotient.recOnSubsingleton₂ x y fun a b =>
+    decidable_of_iff (a.compare b = .lt) (context.compare_lt_iff f hz h1 ha hs hm hnat hsign hn hi hd a b)
+
+/-- Executable equality decision on the semantic quotient. -/
+@[expose, instance_reducible] noncomputable def Context.decideEq (context : Context E Ctx coeffSign parent) :
+    DecidableEq (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) :=
+  fun x y => Quotient.recOnSubsingleton₂ x y fun a b =>
+    decidable_of_iff (a.equal b = true) (context.equal_iff f hz h1 ha hs hm hnat hsign hn hi a b)
+
+/-- Executable comparison on the semantic quotient. -/
+@[expose] noncomputable def Context.quotientCompare (context : Context E Ctx coeffSign parent) :
+    Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi) → Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi) → Ordering :=
+  Quotient.lift₂ (fun a b => a.compare b) (fun a₁ b₁ a₂ b₂ p q => by
+    rw [Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi, Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi,
+      (Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi a₁ a₂).mp p, (Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi b₁ b₂).mp q])
+
+/-- Linear order on the semantic quotient, transferred from selected values,
+whose decisions, `min`, `max` and `compare` reduce, on representatives, to the executable comparison and
+equality on representatives. -/
+@[expose, instance_reducible] noncomputable def Context.quotientOrder (context : Context E Ctx coeffSign parent) :
+    LinearOrder (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) :=
+  let e := context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd
+  letI : LE (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := ⟨fun x y => e x ≤ e y⟩
+  letI : LT (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := ⟨fun x y => e x < e y⟩
+  letI : DecidableLE (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := context.decideLE f hz h1 ha hs hm hnat hsign hn hi hd
+  letI : DecidableLT (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := context.decideLT f hz h1 ha hs hm hnat hsign hn hi hd
+  letI : DecidableEq (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := context.decideEq f hz h1 ha hs hm hnat hsign hn hi
+  letI : Min (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := ⟨fun x y => if x ≤ y then x else y⟩
+  letI : Max (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := ⟨fun x y => if x ≤ y then y else x⟩
+  letI : Ord (Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi)) := ⟨context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi⟩
+  e.injective.linearOrder e Iff.rfl Iff.rfl
+    (fun x y => by
+      show e (if x ≤ y then x else y) = min (e x) (e y)
+      split_ifs with h
+      · exact (min_eq_left (show e x ≤ e y from h)).symm
+      · exact (min_eq_right ((le_total (e x) (e y)).resolve_left (show ¬ e x ≤ e y from h))).symm)
+    (fun x y => by
+      show e (if x ≤ y then y else x) = max (e x) (e y)
+      split_ifs with h
+      · exact (max_eq_right (show e x ≤ e y from h)).symm
+      · exact (max_eq_left ((le_total (e x) (e y)).resolve_left (show ¬ e x ≤ e y from h))).symm)
+    (fun x y => by
+      induction x using Quotient.inductionOn with
+      | _ a =>
+        induction y using Quotient.inductionOn with
+        | _ b =>
+          show compare (e (Quotient.mk _ a)) (e (Quotient.mk _ b)) = a.compare b
+          have hlt : e (Quotient.mk _ a) < e (Quotient.mk _ b) ↔
+              a.denote f hz h1 ha hs hm hnat hsign < b.denote f hz h1 ha hs hm hnat hsign := Iff.rfl
+          have heq : e (Quotient.mk _ a) = e (Quotient.mk _ b) ↔
+              a.denote f hz h1 ha hs hm hnat hsign = b.denote f hz h1 ha hs hm hnat hsign := Subtype.ext_iff
+          rw [Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi, LinearOrder.compare_eq_compareOfLessAndEq,
+            compareOfLessAndEq]
+          simp only [hlt, heq])
 
 theorem Context.quotientOrdered (context : Context E Ctx coeffSign parent) :
     letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
@@ -362,6 +467,42 @@ theorem Context.quotient_compare (context : Context E Ctx coeffSign parent)
   rw [Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi]
   simp only [heq, hlt]
 
+
+include hn hi hd in
+/-- Quotient order decisions are the executable comparison of representatives. -/
+theorem Context.quotient_decidableLT (context : Context E Ctx coeffSign parent)
+    (a b : Element context) :
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLT
+        (Quotient.mk _ a) (Quotient.mk _ b) =
+      decidable_of_iff (a.compare b = .lt) (context.compare_lt_iff f hz h1 ha hs hm hnat hsign hn hi hd a b) :=
+  rfl
+
+include hn hi hd in
+/-- Quotient non-strict order decisions are the executable comparison of representatives. -/
+theorem Context.quotient_decidableLE (context : Context E Ctx coeffSign parent)
+    (a b : Element context) :
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLE
+        (Quotient.mk _ a) (Quotient.mk _ b) =
+      decidable_of_iff (a.compare b ≠ .gt) (context.compare_le_iff f hz h1 ha hs hm hnat hsign hn hi hd a b) :=
+  rfl
+
+include hn hi hd in
+/-- Quotient equality decisions are the executable equality of representatives. -/
+theorem Context.quotient_decidableEq (context : Context E Ctx coeffSign parent)
+    (a b : Element context) :
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableEq
+        (Quotient.mk _ a) (Quotient.mk _ b) =
+      decidable_of_iff (a.equal b = true) (context.equal_iff f hz h1 ha hs hm hnat hsign hn hi a b) :=
+  rfl
+
+include hn hi hd in
+/-- Quotient `compare` is the executable comparison of representatives. -/
+theorem Context.quotient_compare_mk (context : Context E Ctx coeffSign parent)
+    (a b : Element context) :
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).compare
+        (Quotient.mk _ a) (Quotient.mk _ b) = a.compare b :=
+  rfl
+
 /-- info: 'Hex.RealClosure.Algebraic.Context.quotientEquiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Algebraic.Context.quotientEquiv
@@ -377,4 +518,7 @@ theorem Context.quotient_compare (context : Context E Ctx coeffSign parent)
 /-- info: 'Hex.RealClosure.Algebraic.Context.quotient_compare' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Algebraic.Context.quotient_compare
+/-- info: 'Hex.RealClosure.Algebraic.Context.quotient_decidableLT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealClosure.Algebraic.Context.quotient_decidableLT
 end Hex.RealClosure.Algebraic
