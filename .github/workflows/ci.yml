@@ -471,6 +471,8 @@ jobs:
         run: |
           python3 -m pip install --user -r scripts/conway/requirements.txt \
             python-flint==0.9.0 z3-solver==4.15.4.0 sympy==1.14.0 mpmath==1.3.0 gmpy2 cypari2 conway-polynomials matplotlib==3.11.1
+          # cvc5 is an `if_available` oracle: if its wheel is unavailable, its oracle skips.
+          python3 -m pip install --user cvc5==1.5.0 || echo "cvc5 unavailable; coverings_cvc5.py will skip"
           python3 -m unittest scripts/bench/test_sign_det_shared_root_work.py
           python3 -m unittest scripts/oracle/test_hermite_bench_drivers.py
           python3 -m unittest scripts/bench/test_check_sturm_fixtures.py

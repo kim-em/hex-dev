@@ -166,7 +166,7 @@ def check_record(z3, record):
     require(verdict in ("sat", "unsat", "unknown"), "malformed verdict")
     expected = solve(z3, [phi])
     if verdict != "unknown" and expected != "unknown":
-        require(verdict == expected, f"Lean {verdict}, Z3 {expected}")
+        require(verdict == expected, f"Lean {verdict}, oracle {expected}")
     if verdict == "sat":
         model = record["model"]
         require(isinstance(model, list) and len(model) == n, "missing model")

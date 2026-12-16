@@ -16,13 +16,17 @@ Satisfiability fixtures for the covering search.
 Each record carries the normalized formula, its variable order, the search
 verdict and, for `sat`, the exact model: every coordinate as its canonical
 minimal polynomial with a rational isolating interval (or an exact rational),
-and the literal sample of the `checkModel`-accepted model certificate. An
+and the literal sample of the `checkModel`-accepted model certificate with
+each atom's sign witness (scale, remainder modulo `m` and sign). An
 `unsat` record states whether the refutation certificate exported by
 `Covering.refutationAuto` passed `Covering.checkRefutationWith`, and with
 which projection operator.
 `scripts/oracle/coverings_z3.py` decides each formula independently with
 pinned Z3 and checks every model by asserting the formula at the unique
-root in each interval. `unknown` is not a disagreement.
+root in each interval; `scripts/oracle/coverings_cvc5.py` does the same with
+pinned cvc5. `scripts/oracle/coverings_flint.py` recomputes every atom's
+univariate residue modulo `m` with python-flint and checks the witness's
+remainder and sign at `θ`. `unknown` is not a disagreement.
 -/
 
 namespace Hex.Coverings.Emit
@@ -75,7 +79,10 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
       some (obj [("m", toJson sm.m.toArray.toList), ("lo", rat sm.lo.toRat),
         ("hi", rat sm.hi.toRat),
         ("coords", arr (sm.coords.map fun (a, d) =>
-          obj [("num", toJson a.toArray.toList), ("den", toJson d)]))])
+          obj [("num", toJson a.toArray.toList), ("den", toJson d)])),
+        ("signs", arr (cert.signs.map fun w =>
+          obj [("scale", toJson w.scale), ("remainder", toJson w.remainder.toArray.toList),
+            ("sign", toJson w.sign)]))])
     else none
   IO.println (obj [("schema", toJson "hex-coverings"), ("version", toJson (1 : Nat)),
     ("library", toJson "HexCoverings"), ("profile", toJson "ci"),
