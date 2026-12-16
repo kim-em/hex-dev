@@ -505,13 +505,4 @@ theorem check_sound (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
     (Prenex.quant quantifier (.matrix formula)).toProp valuation :=
   (check_spec bounds valuation contained formula quantifier cert true checked folded).mp rfl
 
-/-- A replayed false verdict refutes the source formula. -/
-theorem check_refutes (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
-    (contained : ∀ i, Contains (bounds i) (valuation i))
-    (formula : QF (n + 1)) (quantifier : Quantifier) (cert : Certificate n)
-    (checked : check bounds formula cert = true) (folded : run formula quantifier cert = some false) :
-    ¬ (Prenex.quant quantifier (.matrix formula)).toProp valuation := fun holds =>
-  Bool.false_ne_true
-    ((check_spec bounds valuation contained formula quantifier cert false checked folded).mpr holds)
-
 end Hex.RCF.RealCoefficients.LinearAtoms

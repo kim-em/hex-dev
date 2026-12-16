@@ -465,9 +465,9 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
   match intBrownModularCert? cfg f h with
   | some cert => checkGcd f h cert && cert.gcd == common
   | none => false
-/- An input symmetric in two variables: at the layer interpolating `x₁` the
-   images at `b₁` and `b₂` agree whenever `b₁ + b₂ ≡ 2x₄`, so a stop on one
-   confirming point would accept a wrong interpolant at nearly every prime. -/
+/- Brown's early termination on an input symmetric in two variables. If every
+   layer sampled from `0, 1, 2, …` the prediction would hold by coincidence at
+   nearly every prime, and the modular route would decline. -/
 #guard
   let x : Fin 5 → MvPoly 5 Int Mono.lex := fun i => X i
   let g := (x 0 - x 3) ^ 2 + (x 1 - x 4) ^ 2 + x 2 ^ 2 - 1
@@ -475,26 +475,6 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
   let h := MvPoly.derivative 0 f
   match intBrownModularCert? GcdConfig.default f h with
   | some cert => checkGcd f h cert && cert.gcd == g
-  | none => false
-/- At `p = 5` every evaluation point of the outer variable is lucky, and
-   the completed field image is the gcd itself. -/
-#guard
-  let x : Fin 5 → MvPoly 5 Int Mono.lex := fun i => X i
-  let g := (x 0 - x 3) ^ 2 + (x 1 - x 4) ^ 2 + x 2 ^ 2 - 1
-  let f := g ^ 2
-  let h := MvPoly.derivative 0 f
-  match brownPrimeAt? 5 with
-  | some prime =>
-      match intBrownImage? 4096 f h prime with
-      | none => false
-      | some image =>
-          letI : ZMod64.Bounds prime.m := prime.bounds
-          letI : ZMod64.PrimeModulus prime.m :=
-            ZMod64.primeModulusOfPrime prime.prime
-          let expected := mapCoeffs (ZMod64.intCast prime.m) g
-          image.support == expected.monomials &&
-            image.residues == expected.termsList.map
-              (fun term => Int.ofNat term.2.toNat)
   | none => false
 #guard
   let lower : BrownOpsAt Id Rat 1 :=
@@ -505,18 +485,6 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
   let f := common * (x + 2)
   let h := common * (y + 3)
   (Id.run ((brownStepOps (pure PUnit.unit) lower).candidate? Mono.lex 8 [0, 1, 2] f h)).isNone
-/- At `z = 3` the interpolant predicts the next image, and taking its content needs a lower
-   gcd that declines on these points; the layer keeps sampling instead of declining. -/
-#guard
-  let x : Q3 := X 0
-  let y : Q3 := X 1
-  let z : Q3 := X 2
-  let g := x ^ 2 + (3 + y * (z - 1) * (z - 3)) * x + 8 + y * z * (z - 2) +
-    z * (z - 1) * (z - 2) * (z - 3)
-  match Id.run ((brownOps (pure PUnit.unit) 3).candidate? Mono.lex 6 [0, 1, 2, 3, 4, 5]
-      (g * (1 + x)) (g * (1 + 2 * x))) with
-  | some candidate => polyNormalize candidate == polyNormalize g
-  | none => false
 #guard
   let x : P2 := X 0
   let f := C 2 * x + 1

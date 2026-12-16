@@ -74,8 +74,8 @@ def ψ : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
   together with the projection operator it was exported for, which
   `Covering.checkRefutationWith op` accepts. `solveM` runs a caller's `tick` before
   each sample, so a tactic can stop a long search.
-- `checkModel n φ cert` checks a literal sample (an integer polynomial,
-  squarefree as exported, with an isolating interval and the coordinates as polynomials in
+- `checkModel n φ cert` checks a literal sample (a squarefree integer
+  polynomial with an isolating interval and the coordinates as polynomials in
   its root) and one sign witness per atom, by integer arithmetic only.
 - `Covering.refutation` exports a covering tree, and
   `Covering.checkRefutationWith op` checks it against one projection

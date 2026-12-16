@@ -1,6 +1,0 @@
-{
-  "path": "HexBerlekampZassenhaus/Recombination.lean",
-  "baseline_blob": "f703a0f0aa1e1ed49b1fda04737213a26f0cebec",
-  "current_blob": "1bdf01a608ce34964320f69158f3d979dfada707",
-  "reason": "Appends `ZPoly.directLiftDataM`, a ticked twin of `directLiftData`. The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged."
-}

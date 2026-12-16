@@ -30,7 +30,7 @@ polynomials and transfers constant order through the checked product witnesses.
 
 open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set HexCoveringsTheory
 
-namespace HexCoveringsTheory
+namespace HexCADTheory
 
 variable {k : ℕ}
 
@@ -49,7 +49,7 @@ theorem toReal_injective : Function.Injective (toReal k) :=
   (MvPolynomial.map_injective _ (RingHom.injective_int _)).comp
     (HexMvPolyTheory.equiv (n := k) (R := ℤ) (cmp := Mono.lex)).injective
 
-theorem length_pad {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
+theorem arity_pad {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) :
     ∀ u ∈ Cert.pad k f, u.1.length = k := by
   intro u hu
   simp only [Cert.pad, List.mem_map] at hu
@@ -74,7 +74,7 @@ theorem eval_kpoly {f : KPoly} (hf : ∀ u ∈ f, u.1.length ≤ k) (z : Fin k �
     MvPolynomial.eval z (kpoly k f) = Kernel.evalPoly (List.ofFn z) f := by
   rw [kpoly, toReal_apply, MvPolynomial.eval_map, HexMvPolyTheory.eval₂_toMvPolynomial,
     ← evalPoly_pad (List.ofFn z) k f]
-  exact (evalPoly_ofFn (length_pad hf) z).symm
+  exact (evalPoly_ofFn (arity_pad hf) z).symm
 
 theorem kpoly_toList (p : RealFormula.Poly k) : kpoly k (MvPoly.Kernel.toList p) = toReal k p := by
   rw [kpoly, pad_of_arity (MvPoly.Kernel.toList_canonical p).1, MvPoly.Kernel.denote_toList]
@@ -214,4 +214,4 @@ theorem orderConst_of_check {path : Cert.Path} {q : KPoly} {pr : Cert.Prod}
   rw [e]
   exact (orderConst_C _).mul (orderConst_prod fun x hx ↦ hord x (hfs x hx))
 
-end HexCoveringsTheory
+end HexCADTheory

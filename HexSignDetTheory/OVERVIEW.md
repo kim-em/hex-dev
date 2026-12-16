@@ -369,7 +369,9 @@ include preservation of ordinary division and do not impose a field instance
 or injective interpretation on stored coefficients.
 
 Actual coefficient/context and graph byte roundtrips are proved by the
-computational codec laws. The downstream generic reader in `HexRealClosureTheory.FactReplay` and
+computational codec laws. `Dependencies.Graph` routes shared typed packet
+results across coefficient levels and proves full literal reference bindings.
+The downstream generic reader in `HexRealClosureTheory.FactReplay` and
 `Hex.RealClosure.Algebraic.KernelReplay.collectMany` in
 `HexRealClosureTheory.KernelReplay` check
 supplied intermediate facts against their exact typed contexts and polynomials.

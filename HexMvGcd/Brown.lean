@@ -320,98 +320,86 @@ def brownStepOps {m : Type u → Type v} [Monad m] (tick : m PUnit) {n : Nat} {R
       let hPrimitive := quotient h (constIn main Mono.lex hContent)
       let gamma ← lowerGcd? (brownMainLeadingCoeff fPrimitive)
         (brownMainLeadingCoeff hPrimitive)
-      -- Degree bound for the interpolated image `γ·G/lc(G)`, where `G` is the
-      -- gcd of the primitive parts and `γ` the gcd of their leading
-      -- coefficients in the main variable.  Writing `fPrimitive = G·a` and
-      -- `hPrimitive = G·b`, `γ = lc(G)·gcd(lc a, lc b)` up to a unit, so
-      -- `γ/lc(G)` divides `lc a` and the image has outer degree at most
-      -- `deg lc(a) + deg G ≤ deg a + deg G = deg fPrimitive`; likewise for
-      -- `hPrimitive`.
       let sampleTarget :=
-        min (degreeOf outer fPrimitive) (degreeOf outer hPrimitive) + 1
-      -- A layer returns only a primitive interpolant that divides both
-      -- primitive inputs.  Its main degree is that of every retained image,
-      -- which is at least `deg G`, so dividing `G` makes it `G` up to a unit.
-      -- Without that test, images of the minimal degree seen so far may all
-      -- come from unlucky points, and an interpolant that predicts the next
-      -- image can do so by coincidence, for example when the image is
-      -- quadratic and symmetric about the point sequence.
-      let certified? := fun (interpolation : DensePoly (MvPoly (n + 1) R Mono.lex)) => do
-        let reconstructed := ofUnivariate (cmp := cmp) outer Mono.lex interpolation
-        let content ←
-          (toUnivariate main Mono.lex reconstructed).toArray.toList.foldlM lowerGcd? 0
-        let primitive := quotient reconstructed (constIn main Mono.lex content)
-        if (divExact? fPrimitive primitive).isSome && (divExact? hPrimitive primitive).isSome then
-          pure (some (constIn main Mono.lex common * primitive))
-        else pure none
+        max (degreeOf outer fPrimitive) (degreeOf outer hPrimitive) + 1
+      let reconstruct := fun
+          (samples : List (R × MvPoly (n + 1) R Mono.lex)) => do
+        let interpolation ← OptionT.mk (pure (brownInterpolate? samples))
+        let reconstructed :=
+          ofUnivariate (cmp := cmp) outer Mono.lex interpolation
+        let reconstructedView := toUnivariate main Mono.lex reconstructed
+        let reconstructedContent ←
+          reconstructedView.toArray.toList.foldlM lowerGcd? 0
+        let primitive := quotient reconstructed
+          (constIn main Mono.lex reconstructedContent)
+        pure (constIn main Mono.lex common * primitive)
       let rec
-        /-- Brown's point loop: evaluates the last variable at successive points and skips bad
-        and unlucky points, restarting on a smaller image degree.  The interpolant is tested by
-        exact division once it predicts the next image and once the degree bound's number of
-        images has been collected; a failure at the bound shows that the current degree is too
-        large, so from then on only smaller degrees are collected. -/
+        /-- Brown's point loop: evaluates the last variable at successive points, skips bad and
+        unlucky points, restarts on a smaller image degree, and reconstructs by interpolation
+        until enough points agree or the previous reconstruction already matches the new
+        image. -/
         loop (remaining : List R) (fuel : Nat)
-          (state : BrownPointState) (ceiling : Option Nat)
+          (state : BrownPointState)
           (samples : List (R × MvPoly (n + 1) R Mono.lex))
-          (previous? : Option (DensePoly (MvPoly (n + 1) R Mono.lex))) :
+          (previous? : Option (MvPoly (n + 2) R cmp)) :
           OptionT m (MvPoly (n + 2) R cmp) := do
         if fuel = 0 then failure
         match remaining with
         | [] => failure
         | point :: rest =>
             tick
-            -- A thunk: over `m = Id` the loop is a strict value, and a shared
-            -- `let` would evaluate the skipping branch at every point.
-            let skip := fun (_ : Unit) => loop rest (fuel - 1) state ceiling samples previous?
             let fImage := brownEvalLast point fPrimitive
             let hImage := brownEvalLast point hPrimitive
             let gammaAt := brownEvalLast point gamma
-            if brownPointBad point gamma fPrimitive hPrimitive then skip ()
+            if brownPointBad point gamma fPrimitive hPrimitive then
+              loop rest (fuel - 1) state samples previous?
             else
               -- Each recursive variable has an independent interpolation
               -- axis; consuming an outer point must not shorten its supply.
               match ← OptionT.lift (lower.candidate? Mono.lex pointFuel points fImage hImage) with
-              | none => skip ()
+              | none => loop rest (fuel - 1) state samples previous?
               | some rawImage =>
                   let imageLeading := brownMainLeadingCoeff rawImage
                   match divExact? gammaAt imageLeading with
-                  | none => skip ()
+                  | none => loop rest (fuel - 1) state samples previous?
                   | some scale =>
                       let corrected := constIn (0 : Fin (n + 1)) Mono.lex scale * rawImage
-                      -- Only the main-variable degree classifies the point: a
-                      -- correct image can lose degree in another variable whose
-                      -- leading coefficient vanishes here.
-                      let imageDegree := degreeOf (0 : Fin (n + 1)) corrected
-                      if brownMainLeadingCoeff corrected != gammaAt ||
-                          ceiling.any (· ≤ imageDegree) then skip ()
+                      if brownMainLeadingCoeff corrected != gammaAt then
+                        loop rest (fuel - 1) state samples previous?
                       else
+                        let imageDegree := degreeOf (0 : Fin (n + 1)) corrected
                         let offered := state.offer true true imageDegree
                         match offered.1 with
-                        | .bad | .unlucky => loop rest (fuel - 1) offered.2 ceiling samples previous?
-                        | .restart | .accept =>
-                            let predicted :=
-                              offered.1 == .accept &&
-                                previous?.any fun previous =>
-                                  DensePoly.evalImpl previous (C point) == corrected
-                            let nextSamples :=
-                              if offered.1 == .restart then [(point, corrected)]
-                              else (point, corrected) :: samples
-                            let interpolation ← OptionT.mk (pure (brownInterpolate? nextSamples))
-                            let complete := sampleTarget ≤ offered.2.accepted
-                            let keep := fun (_ : Unit) =>
-                              loop rest (fuel - 1) offered.2 ceiling nextSamples (some interpolation)
-                            if predicted || complete then
-                              -- A lower-layer decline while taking the content is not a
-                              -- division failure: it ends the layer at the bound, and
-                              -- before the bound the layer keeps sampling.
-                              match ← OptionT.lift (certified? interpolation).run with
-                              | some (some result) => pure result
-                              | some none =>
-                                  if complete then loop rest (fuel - 1) {} (some imageDegree) [] none
-                                  else keep ()
-                              | none => if complete then failure else keep ()
-                            else keep ()
-      loop points pointFuel {} none [] none
+                        | .bad | .unlucky =>
+                            loop rest (fuel - 1) offered.2 samples previous?
+                        | .restart =>
+                            let nextSamples := [(point, corrected)]
+                            let next ← reconstruct nextSamples
+                            if sampleTarget ≤ 1 then pure next
+                            else loop rest (fuel - 1) offered.2 nextSamples (some next)
+                        | .accept =>
+                            let nextSamples := (point, corrected) :: samples
+                            match previous? with
+                            | some previous =>
+                                if brownEvalLast point previous == corrected then
+                                  pure previous
+                                else
+                                  let next ← reconstruct nextSamples
+                                  if sampleTarget ≤ offered.2.accepted then pure next
+                                  else loop rest (fuel - 1) offered.2 nextSamples (some next)
+                            | none =>
+                                let next ← reconstruct nextSamples
+                                if sampleTarget ≤ offered.2.accepted then pure next
+                                else loop rest (fuel - 1) offered.2 nextSamples (some next)
+      -- Over the small primes of the integer route each layer starts at its
+      -- own offset into the point list, which depends on the prime. With a
+      -- shared start at `0` the early-termination prediction can hold by
+      -- coincidence at every prime on inputs symmetric in two variables. Long
+      -- point lists (over `ℚ` and large fields) start at `0`, which keeps the
+      -- rational evaluations small.
+      let shift :=
+        if points.length ≤ 256 then ((n + 1) * points.length) / (2 * (n + 3)) else 0
+      loop (points.drop shift ++ points.take shift) pointFuel {} [] none
 
 /-- Construct all recursive point layers by arity. -/
 def brownOps {m : Type u → Type v} [Monad m] (tick : m PUnit) {R : Type u}
@@ -472,6 +460,16 @@ def brownCandidateM {m : Type u → Type v} [Monad m] (tick : m PUnit) {n : Nat}
       match ← (brownOps tick (R := R) n).candidate? cmp pointFuel points f' h' with
       | none => pure none
       | some candidate => pure (some (rename cmp swap candidate))
+
+/-- `brownCandidateM` with no tick. -/
+def brownCandidate? {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
+    [Dvd R] [BezoutOps R]
+    (pointFuel : Nat) (points : List R)
+    (f h : MvPoly n R cmp) : Option (MvPoly n R cmp) :=
+  Id.run (brownCandidateM (pure PUnit.unit) pointFuel points f h)
 
 /-- Run the recursive finite-field point layer and certify its result. -/
 def brownFieldCertM {m : Type u → Type v} [Monad m] (tick : m PUnit) {n : Nat} {R : Type u}

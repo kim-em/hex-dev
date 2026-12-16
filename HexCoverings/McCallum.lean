@@ -57,7 +57,7 @@ def viewK (k : Nat) (f : KPoly) : DensePoly (Poly k) :=
 The checker reads a member's coefficients in its main variable `x_k` off its kernel list, two
 passes over the terms, instead of building its dense view: the denotation, renaming and
 coefficient extraction of `viewK` dominate kernel replay. For a canonical member the lists are
-the kernel lists of the dense view's coefficients (`HexCoveringsTheory.split_eq`). -/
+the kernel lists of the dense view's coefficients (`HexCADTheory.split_eq`). -/
 
 /-- The coefficient of `x_k ^ d` of `f`, its exponents truncated to `x_0, …, x_{k-1}`. -/
 def bucket (k d : Nat) (f : KPoly) : KPoly :=
@@ -94,7 +94,7 @@ def splitIn (k j : Nat) (q : KPoly) : List KPoly :=
 
 /-- The coefficient lists of each member of a family in `k + 1` variables: `split` of a
 canonical member, and otherwise those of its dense view. Either way they are the kernel lists of
-the dense view's coefficients (`HexCoveringsTheory.members_eq`). -/
+the dense view's coefficients (`HexCADTheory.members_eq`). -/
 def members (k : Nat) (family : List KPoly) : List (List KPoly) :=
   family.map fun f =>
     if MvPoly.Kernel.isCanonical (k + 1) f then split k f

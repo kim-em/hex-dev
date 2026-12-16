@@ -87,7 +87,7 @@ theorem ofMembers_root (D : LazardDelineation F S) (G : ι' → MvPolynomial (Fi
 
 end TauCeti.LazardDelineation
 
-namespace HexCoveringsTheory
+namespace HexCADTheory
 
 variable {k : ℕ}
 
@@ -402,4 +402,4 @@ theorem LzSpec.nonempty_lazardDelineation (hs : LzSpec k fam qs)
     refine ⟨i, ?_⟩
     rw [hget i hi, rename_optionEquivLeft_rmember (hfam _ (List.getElem_mem hi))]
 
-end HexCoveringsTheory
+end HexCADTheory

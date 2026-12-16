@@ -13,15 +13,6 @@ public import HexMvPolyTheory.KernelResidue
 
 public section
 
-/-!
-Interpretation of `hex-reflect`'s residue kernel replay. `Hex.Reflect.Kernel.ringListMod p k e`
-replays a reflected expression with coefficients reduced modulo `p`. For
-`[Hex.ZMod64.Bounds p]`, a commutative ring of characteristic `p > 1` and `varBound e ≤ k`,
-`eval_ringListMod` proves that the residue denotation `denoteMod p` of that list evaluates
-to `e.denote ctx` through `residueHom p`, and `eval_checkedMod` transfers this, under the
-same hypotheses, to any list that passes the structural `Hex.MvPoly.Kernel.beq` check.
--/
-
 namespace HexReflectTheory.Kernel
 
 open Hex Hex.Reflect Hex.Reflect.Kernel Hex.MvPoly.Kernel
@@ -56,49 +47,14 @@ theorem denote_atomMod (hp : 1 < p) (k i : Nat) (hi : i < k) :
     CoeffMap.map, List.map_cons, List.map_nil, denote, mono_unitExp k i hi, MvPoly.add_zero]
   rfl
 
-theorem denote_powBySqMod (k : Nat) (a : PolyList Nat) (ha : CanonicalMod p k a)
-    (fuel n : Nat) (hn : n ≤ fuel) :
-    denoteMod p (cmp := Mono.grevlex) (powBySqMod p k a fuel n) =
-      (denoteMod p (cmp := Mono.grevlex) a : MvPoly k (Hex.ZMod64 p) Mono.grevlex) ^ n := by
-  induction fuel generalizing n with
-  | zero =>
-    obtain rfl : n = 0 := by omega
-    simpa only [powBySqMod, pow_zero] using
-      (denoteMod_oneMod p (n := k) (cmp := Mono.grevlex))
-  | succ fuel ih =>
-    simp only [powBySqMod]
-    split
-    · next h0 =>
-      obtain rfl : n = 0 := by simpa using h0
-      simpa only [pow_zero] using (denoteMod_oneMod p (n := k) (cmp := Mono.grevlex))
-    · next h0 =>
-      have hh := canonical_powBySqMod p k a fuel (n / 2) ha
-      have ih' := ih (n / 2) (by simp at h0; omega)
-      rw [pow_halves]
-      split
-      · next he =>
-        rw [ite_eq_left (by simpa using he), denoteMod_mulMod p hh hh, ih']
-      · next he =>
-        rw [ite_eq_right (by simpa using he), denoteMod_mulMod p (mulMod_canonical p hh hh) ha,
-          denoteMod_mulMod p hh hh, ih']
-
 theorem denote_powerMod (k : Nat) (a : PolyList Nat) (n : Nat) (ha : CanonicalMod p k a) :
     denoteMod p (cmp := Mono.grevlex) (powerMod p k a n) =
       (denoteMod p (cmp := Mono.grevlex) a : MvPoly k (Hex.ZMod64 p) Mono.grevlex) ^ n := by
-  unfold powerMod
-  split
-  · next h0 =>
-    obtain rfl : n = 0 := by simpa using h0
-    simpa only [pow_zero] using (denoteMod_oneMod p (n := k) (cmp := Mono.grevlex))
-  split
-  · split
-    · rename_i e c hc
-      have hc1 : c = 1 := by simpa using hc
-      subst hc1
-      simp only [denoteMod, toResidues, CoeffMap.map, List.map_cons, List.map_nil]
-      exact denote_scaleExp k n e
-    · exact denote_powBySqMod p k _ ha n n le_rfl
-  · exact denote_powBySqMod p k _ ha n n le_rfl
+  induction n with
+  | zero => simpa only [powerMod, pow_zero] using
+      (denoteMod_oneMod p (n := k) (cmp := Mono.grevlex))
+  | succ n ih =>
+    rw [powerMod, denoteMod_mulMod p (canonical_powerMod p k a n ha) ha, ih, pow_succ]
 
 variable {F : Type u} [CommRing F] [CharP F p]
 

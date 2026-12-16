@@ -22,7 +22,7 @@ private def bounded (scalar : Rat) : Option (Array Bool) := do
   | .bounded bound frontier =>
     return #[decide (bound.value = 8), decide (frontier.nodes = 3),
       decide (frontier.removed = [0, 2]), decide (frontier.head = DensePoly.scale scalar (linearFactor 1)),
-      decide ((Bisection.select frontier.items).isNone)]
+      decide ((Bisection.select frontier.cells).isNone)]
 
 /-- info: some #[true, true, true, true, true] -/
 #guard_msgs in

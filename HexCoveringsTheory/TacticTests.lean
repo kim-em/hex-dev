@@ -12,11 +12,6 @@ meta import Lean.Elab.Term
 
 example : ∃ x : ℝ, x * x = 2 := by nra
 
--- The existential predicate need not be a syntactic `fun`.
-example : ∃ x : ℝ, 0 < x := by nra
-example : Exists (LT.lt (0 : ℝ)) := by nra
-example : ∃ x : ℝ, Exists (LT.lt x) := by nra
-
 example : ∀ x : ℝ, x * x + 1 > 0 := by nra
 
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by nra

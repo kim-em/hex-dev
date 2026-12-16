@@ -708,12 +708,10 @@ theorem sign_eq_zero (a : Element context) : a.sign = 0 ↔ a = 0 := by
 
 /-- The local gcd and complementary factor for a defining polynomial and
 an operand. Coefficient operations are parameters of this computation; each
-division inverts the divisor's leading coefficient once (`Scaled`). A constant
-gcd leaves the defining polynomial as the complementary factor, without a
-division. -/
+division inverts the divisor's leading coefficient once (`Scaled`). -/
 @[expose] def inverseFactors (head p : DensePoly E) : DensePoly E × DensePoly E :=
   let g := DensePoly.monicize (Scaled.gcd head p)
-  if g.size = 1 then (g, head) else (g, (Scaled.divMod head g).1)
+  (g, (Scaled.divMod head g).1)
 
 /-- The actual local gcd and its complementary factor in the definition. -/
 @[expose] def inverseFactor (a : Element context) : DensePoly E × DensePoly E :=

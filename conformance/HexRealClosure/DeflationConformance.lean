@@ -72,32 +72,20 @@ private def emitSplit {E : Type} [Zero E] [DecidableEq E] [One E]
 private def emitRatSplit := emitSplit (E := Rat) (depth := 0)
   (encode := fun a => .str (toString a)) (sign := Sturm.orderSign)
 
-/-- The frontier's head, the head of its shared derivative chain, its cells
-and emitted points, with `order` recording the position of each in the
-frontier's item list. -/
-private def frontierJson {E : Type} [Zero E] [DecidableEq E] [One E]
-    [Add E] [Sub E] [Mul E] [Neg E] [NatCast E] [Inv E]
-    {sign : E → Int} (encode : E → Lean.Json) (frontier : Bisection.Frontier sign) : Lean.Json :=
-  Lean.Json.mkObj [
-    ("active", .arr (frontier.head.toArray.map encode)),
-    ("chain", .arr (frontier.chain.head.toArray.map encode)),
-    ("removed", .arr (frontier.removed.toArray.map encode)),
-    ("nodes", Lean.toJson frontier.nodes),
-    ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
-      ("lower", endpoint encode (.finite cell.lower)),
-      ("upper", endpoint encode (.finite cell.upper)),
-      ("count", Lean.toJson cell.count)])),
-    ("order", .arr (frontier.items.toArray.map fun
-      | .cell _ => .str "cell"
-      | .point _ => .str "point"))]
-
 private def emitFrontier {E : Type} [Zero E] [DecidableEq E] [One E]
     [Add E] [Sub E] [Mul E] [Neg E] [NatCast E] [Inv E]
     (name : String) (depth : Nat) (encode : E → Lean.Json) (sign : E → Int)
     (p : DensePoly E) (lower upper : E) : IO Unit := do
   let initial := Bisection.Frontier.prepare? sign p lower upper
   let result := initial.bind fun frontier => frontier.refine?
-  let payload := result.map (frontierJson encode)
+  let payload := result.map fun frontier => Lean.Json.mkObj [
+    ("active", .arr (frontier.head.toArray.map encode)),
+    ("removed", .arr (frontier.removed.toArray.map encode)),
+    ("nodes", Lean.toJson frontier.nodes),
+    ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
+      ("head", .arr (cell.domain.head.toArray.map encode)),
+      ("lower", endpoint encode cell.domain.lower), ("upper", endpoint encode cell.domain.upper),
+      ("count", Lean.toJson cell.count)]))]
   IO.println (Lean.Json.mkObj [
     ("kind", .str "frontier"), ("name", .str name), ("depth", Lean.toJson depth),
     ("coefficients", .arr (p.toArray.map encode)), ("lower", encode lower), ("upper", encode upper),
@@ -119,7 +107,14 @@ private def emitSearch {E : Type} [Zero E] [DecidableEq E] [One E]
       ("count", Lean.toJson (Sturm.queryPrepared whole.domain 1))]
     | .bounded bound frontier => Lean.Json.mkObj [
       ("route", .str "bounded"), ("bound", encode bound.value),
-      ("frontier", frontierJson encode frontier)]
+      ("frontier", Lean.Json.mkObj [
+        ("active", .arr (frontier.head.toArray.map encode)),
+        ("removed", .arr (frontier.removed.toArray.map encode)),
+        ("nodes", Lean.toJson frontier.nodes),
+        ("cells", .arr (frontier.cells.toArray.map fun cell => Lean.Json.mkObj [
+          ("head", .arr (cell.domain.head.toArray.map encode)),
+          ("lower", endpoint encode cell.domain.lower), ("upper", endpoint encode cell.domain.upper),
+          ("count", Lean.toJson cell.count)]))])]
   IO.println (Lean.Json.mkObj [
     ("kind", .str "dispatch"), ("name", .str name), ("depth", Lean.toJson depth),
     ("coefficients", .arr (p.toArray.map encode)), ("result", payload.getD .null)]).compress
@@ -191,7 +186,7 @@ def main : IO Unit := do
   emitSplit "split nested root endpoint" 2 nestedFraction sign₂ nested delta 1
 
   let pending := linearFactor (-3 : Rat) * linearFactor 1 * linearFactor 2 * linearFactor 3
-  emitRatFrontier "frontier transport count-one cell" (DensePoly.scale 3 pending) (-4) 4
+  emitRatFrontier "frontier reprepare count-one cell" (DensePoly.scale 3 pending) (-4) 4
   emitRatFrontier "frontier negative scalar" (DensePoly.scale (-3) pending) (-4) 4
   emitRatFrontier "frontier fractional scalar" (DensePoly.scale (1 / 2) pending) (-4) 4
   emitRatFrontier "frontier cubic both sides" cubic (-2) 4
@@ -209,7 +204,7 @@ def main : IO Unit := do
   emitFrontier "frontier root cut before exhausted fallback" 1 fraction sign₁
     (linearFactor (0 : RationalFn Rat) * close) (-1) 1
 
-  emitRatFrontier "frontier transport multi-root pending cell"
+  emitRatFrontier "frontier reprepare multi-root pending cell"
     (linearFactor (-3 : Rat) * linearFactor (-2) * linearFactor (-1) *
       linearFactor 1 * linearFactor 2 * linearFactor 3) (-4) 4
 

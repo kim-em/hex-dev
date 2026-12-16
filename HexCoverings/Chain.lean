@@ -57,10 +57,7 @@ abbrev Packed := List (Nat × Int)
 
 /-! # Packed arithmetic -/
 
-/-- Merge two packed polynomials, adding coefficients of equal exponents. With too little
-fuel the rest is appended unmerged: the result still denotes the sum (`den_mergeImpl`, for
-every fuel), possibly not in normal form; `add` passes `|p| + |q|`, which suffices for inputs
-already in normal form. -/
+/-- Merge two packed polynomials, adding coefficients of equal exponents. -/
 def mergeImpl : Nat → Packed → Packed → Packed
   | _, [], q => q
   | _, p@(_ :: _), [] => p

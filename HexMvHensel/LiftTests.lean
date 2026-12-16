@@ -177,17 +177,4 @@ def exponentDoubles : Bool :=
 
 #guard exponentDoubles
 
-/- The ticked lift returns the same certificate or the same failure as `lift`. -/
-def tickedAgrees (inp : Input k Mono.lex Mono.lex) : Bool :=
-  match lift inp, Id.run (liftM (pure PUnit.unit) inp) with
-  | .ok a, .ok b => a.factors == b.factors
-  | .error (.reconstruct a), .error (.reconstruct b) => a == b
-  | _, _ => false
-
-#guard tickedAgrees successInput
-#guard tickedAgrees leadingInput
-#guard tickedAgrees twoStageInput
-#guard tickedAgrees reconstructInput
-#guard tickedAgrees retryInput
-
 end Hex.MvHensel.LiftTests

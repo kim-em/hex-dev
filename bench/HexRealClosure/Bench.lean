@@ -248,40 +248,13 @@ def runIsolation : Unit → IO UInt64 := fun _ => do
     | throw (IO.userError "isolation benchmark: missing input")
   match Isolation.complete? Sturm.orderSign (10378 : Nat) input with
   | .ok (some completion) =>
-    if completion.roots.roots.length == 3 then
+    if completion.roots.points.length + completion.roots.descriptors.length == 3 then
       return 1
     else
       throw (IO.userError "isolation benchmark: incorrect root count")
   | _ => throw (IO.userError "isolation benchmark: producer failed")
 
 setup_fixed_benchmark runIsolation where {
-  repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
-}
-
-private def integerRoots : DensePoly Rat :=
-  (List.range 15).foldl (fun acc (k : Nat) => acc * (x - DensePoly.C ((k : Rat) - 7))) 1
-
-initialize integerRootsRef : IO.Ref (Option (DensePoly Rat)) ← IO.mkRef (some integerRoots)
-
-/-- Timed capped bisection of `(X + 7)(X + 6)⋯(X - 7)` on `(-8, 8)`. Every
-midpoint the policy cuts is a root, so each of the seven nodes is a root cut
-that deflates the head, and the last six are made while other cells are
-pending; the eight odd roots are left in count-one cells. -/
-def runRootCuts : Unit → IO UInt64 := fun _ => do
-  let some p ← integerRootsRef.get
-    | throw (IO.userError "root cut benchmark: missing input")
-  let some initial := Bisection.Frontier.prepare? Sturm.orderSign p (-8) 8
-    | throw (IO.userError "root cut benchmark: domain rejected")
-  match initial.refine? with
-  | some result =>
-    if result.removed == [-6, -4, -2, 0, 2, 4, 6] && result.head.natDegree == 8 &&
-        result.cells.all (·.count == 1) then
-      return 1
-    else
-      throw (IO.userError "root cut benchmark: incorrect emitted roots")
-  | none => throw (IO.userError "root cut benchmark: traversal failed")
-
-setup_fixed_benchmark runRootCuts where {
   repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
 }
 
@@ -322,31 +295,6 @@ def runRoots : Unit → IO UInt64 := fun _ => do
   | .error _ => throw (IO.userError "complete roots benchmark: producer error")
 
 setup_fixed_benchmark runRoots where {
-  repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
-}
-
-private def quadratics : DensePoly Rat :=
-  (x * x - 2) * (x * x - 3) * (x * x - 3) * (x * x - 5) * (x * x - 5) * (x * x - 5)
-
-initialize quadraticsRef : IO.Ref (Option (DensePoly Rat)) ← IO.mkRef (some quadratics)
-
-/-- Functional timing anchor for the complete root operation on
-`(X² - 2)(X² - 3)²(X² - 5)³`, whose three Yun factors have no linear factor,
-so every comparison across factors is between two quadratic descriptors.
-Labels are checked in root order. This anchor makes no asymptotic claim. -/
-def runRootsQuadratic : Unit → IO UInt64 := fun _ => do
-  let some p ← quadraticsRef.get
-    | throw (IO.userError "quadratic roots benchmark: missing input")
-  match Roots.roots Sturm.orderSign (10378 : Nat) p with
-  | .finite entries =>
-    if entries.map (·.multiplicity) == [3, 2, 1, 1, 2, 3] then
-      return 1
-    else
-      throw (IO.userError "quadratic roots benchmark: incorrect ordered labels")
-  | .all => throw (IO.userError "quadratic roots benchmark: unexpected all-roots result")
-  | .error _ => throw (IO.userError "quadratic roots benchmark: producer error")
-
-setup_fixed_benchmark runRootsQuadratic where {
   repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
 }
 

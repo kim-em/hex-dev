@@ -312,7 +312,7 @@ theorem mapFraction_mem (fraction : Hex.RationalFn (Hex.RationalFn ℝ)) (first 
     (nativeMap (evaluation (RingHom.id ℝ) first) N)
     (nativeMap (evaluation (RingHom.id ℝ) first) D)
   rw [targetNum, targetDen]
-  exact mapFraction_represents fraction first
+  exact mapFraction_spec fraction first den
 
 end Hex.RealClosure.Specialize
 

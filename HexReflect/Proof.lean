@@ -32,34 +32,28 @@ universe u
 
 variable {α : Type u} {n : Nat}
 
-/-- The specification monomial evaluates to the Grind monomial's denotation. -/
-theorem prod_monoSpec [Lean.Grind.CommSemiring α] (ctx : Lean.RArray α) (x : Fin n → α)
+/-- A translated monomial evaluates to the Grind monomial's denotation. -/
+theorem prod_monoOfMon [Lean.Grind.CommSemiring α] (ctx : Lean.RArray α) (x : Fin n → α)
     (hx : ∀ i : Fin n, x i = ctx.get i.val) :
-    ∀ (m : Mon) (mo : Mono n), monoSpec? n m = some mo →
+    ∀ (m : Mon) (mo : Mono n), monoOfMon? n m = some mo →
       Mono.prod x mo = m.denote ctx
   | .unit, mo, h => by
-    simp only [monoSpec?_unit, Option.some.injEq] at h
+    simp only [monoOfMon?_unit, Option.some.injEq] at h
     subst h
     simp [Mon.denote, Mono.prod_zero]
   | .mult pw m, mo, h => by
-    rw [monoSpec?_mult] at h
+    rw [monoOfMon?_mult] at h
     split at h
     · rename_i hlt
-      cases hrest : monoSpec? n m with
+      cases hrest : monoOfMon? n m with
       | none => simp [hrest] at h
       | some rest =>
         simp only [hrest, Option.map_some, Option.some.injEq] at h
         subst h
-        rw [Mono.prod_mul, Mono.prod_scale_unit, prod_monoSpec ctx x hx m rest hrest]
+        rw [Mono.prod_mul, Mono.prod_scale_unit, prod_monoOfMon ctx x hx m rest hrest]
         simp [Mon.denote, Power.denote_eq, hx]
         rfl
     · cases h
-
-/-- A translated monomial evaluates to the Grind monomial's denotation. -/
-theorem prod_monoOfMon [Lean.Grind.CommSemiring α] (ctx : Lean.RArray α) (x : Fin n → α)
-    (hx : ∀ i : Fin n, x i = ctx.get i.val) (m : Mon) (mo : Mono n)
-    (h : monoOfMon? n m = some mo) : Mono.prod x mo = m.denote ctx :=
-  prod_monoSpec ctx x hx m mo (monoOfMon_eq n m ▸ h)
 
 /-- A translated term list sums to the Grind polynomial's denotation. -/
 theorem foldl_polyTerms [Lean.Grind.CommRing α] (ctx : Lean.RArray α) (x : Fin n → α)
@@ -109,7 +103,7 @@ theorem eval₂_convertTerms [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt in
     (ctx : Lean.RArray α) (x : Fin n → α) (hx : ∀ i : Fin n, x i = ctx.get i.val)
     {e : RingExpr} {ts : List (Mono n × Int)} (h : convertTerms? n none e = some ts) :
     MvPoly.eval₂ interp x (ofIntTerms (cmp := cmp) ofInt ts) = e.denote ctx := by
-  rw [eval₂_ofIntTerms laws ctx x hx (polyTerms_of_convertTerms h)]
+  rw [eval₂_ofIntTerms laws ctx x hx h]
   exact Expr.denote_toPoly ctx e
 
 /-- Conversion modulo the characteristic commutes with interpretation. -/
@@ -118,7 +112,7 @@ theorem eval₂_convertTermsC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsC
     (ctx : Lean.RArray α) (x : Fin n → α) (hx : ∀ i : Fin n, x i = ctx.get i.val)
     {e : RingExpr} {ts : List (Mono n × Int)} (h : convertTerms? n (some c) e = some ts) :
     MvPoly.eval₂ interp x (ofIntTerms (cmp := cmp) ofInt ts) = e.denote ctx := by
-  rw [eval₂_ofIntTerms laws ctx x hx (polyTerms_of_convertTerms h)]
+  rw [eval₂_ofIntTerms laws ctx x hx h]
   exact Expr.denote_toPolyC ctx e
 
 /-- The `convert?` form of `eval₂_convertTerms`. -/

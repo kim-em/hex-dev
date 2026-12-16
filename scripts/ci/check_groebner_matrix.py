@@ -999,7 +999,7 @@ static int delayed_guard_test(void) {
 #endif
     delayed_update_wide_avx2(&ctx,&pivot,factor);
    }
-   else delayed_update_avx2(&ctx,&pivot,factor);
+   else delayed_update_narrow(&ctx,&pivot,factor);
    for(unsigned col=0;col<128;++col) if(delayed_read(&ctx,col)!=expected[col]) return 0;
    if(memcmp(cb,cols,n*4)||memcmp(vb,vals,n*width)) return 0;
    lean_dec(ctx.dense);munmap(cm,page*2);munmap(vm,page*2);

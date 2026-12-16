@@ -43,6 +43,8 @@ public import HexSignDet.DagEncode
 public import HexSignDet.DagReplay
 public import HexSignDet.DagExpand
 public import HexSignDet.DagBounds
+public import HexSignDet.Dependencies
+public import HexSignDet.DependenciesCodec
 public import HexSignDet.Codec
 public import HexSignDet.Codec.Descriptor
 public import HexSignDet.Codec.EvidenceLaws

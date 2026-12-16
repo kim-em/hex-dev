@@ -1,9 +1,0 @@
-Hex.RealClosure.Bench.runNativeRoots    [fixed] repeats=1
-  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=ff58c9f-dirty, 2026-12-16T11:03:42Z, host=shared-build-host
-  repeat 0  651.681 µs  (×2^9, total 333.661 ms)
-  median: 651.681 µs    min: 651.681 µs    max: 651.681 µs
-  hash: all repeats agree
-  observed hash: 0x1
-  expected hash: matches
-  peak RSS: 92_236 kB (across 1 ok repeat(s))
-exported to /work/w22n-frontier/frozen-pb/results2/runNativeRoots-3-After.json

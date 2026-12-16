@@ -243,47 +243,29 @@ def groupProbe {cmp' : Mono n → Mono n → Ordering}
 
 /-! # Prime, lift, and recombination attempts -/
 
-/-- The word prime `2 ^ 61 - 1` of the modular product test. -/
-def productTestPrime : Nat := 2305843009213693951
-
-/-- Coordinate `i` of the `k`-th evaluation point of the modular product test:
-`(k · 64 + i + 1) · 0x9E3779B97F4A7C15` modulo `productTestPrime`. -/
-def productTestPoint (k i : Nat) : Nat :=
-  (k * 64 + i + 1) * 0x9E3779B97F4A7C15 % productTestPrime
-
-/-- `p` evaluated at the `k`-th `productTestPoint` modulo `productTestPrime`. -/
-def evalModTest (k : Nat) (p : MvPoly (n + 1) Int cmp) : Nat :=
-  let q := productTestPrime
-  p.termsList.foldl (fun acc (m, c) =>
-    let mono := (List.finRange (n + 1)).foldl
-      (fun a i => a * HexArith.powMod (productTestPoint k i.val) m[i] q % q) 1
-    (acc + (c % (q : Int)).toNat * mono) % q) 0
-
-/-- Whether `∏ factors = target`. The degrees of the factors must add up to
-those of `target` in every variable, and both sides must take the same value at
-two fixed points modulo the word prime `productTestPrime`; a lift that fails
-either test is rejected without multiplying it out. One that passes both is
-multiplied out and compared exactly, so the answer is the identity itself.
-
-The exact comparison multiplies the factors sparsely. A Kronecker substitution
-would span `target`'s whole degree box, and its Horner evaluation costs the
-number of terms times the image size, far more than the lift for sparse
-targets in several variables. -/
+/-- Whether `∏ factors = target`, decided by Kronecker substitution. The
+degrees of the factors must add up to those of `target` in every variable,
+so both sides lie in `target`'s degree box. Their coefficients are below the
+larger of `target`'s one-norm and the product of the factors' one-norms, so
+the substitution at a base above twice that is injective on both sides, and
+comparing two integers decides the identity. -/
 def productIs (factors : List (MvPoly (n + 1) Int cmp))
     (target : MvPoly (n + 1) Int cmp) : Bool :=
+  let degrees := target.degrees
+  let oneNorm := fun (p : MvPoly (n + 1) Int cmp) =>
+    p.termsList.foldl (fun total term => total + term.2.natAbs) 0
+  let base := 2 * max (oneNorm target) (factors.foldl (fun acc g => acc * oneNorm g) 1) + 1
   (List.finRange (n + 1)).all (fun v =>
       factors.foldl (fun total g => total + MvPoly.degreeOf v g) 0 ==
         MvPoly.degreeOf v target) &&
-    [0, 1].all (fun k =>
-      evalModTest k target ==
-        factors.foldl (fun acc g => acc * evalModTest k g % productTestPrime) 1) &&
-    factors.foldl (· * ·) 1 == target
+    MvPoly.kroneckerEval degrees base target ==
+      factors.foldl (fun acc g => acc * MvPoly.kroneckerEval degrees base g) 1
 
 /-- `MvHensel.lift` on an input that `MvHensel.failure?` has already
 accepted, with the product identity of `MvHensel.check` decided by
 `productIs`, running `tick` before each lifting step and before the checks.
-The route is untrusted: the final `checkDecomp` multiplies the factors out
-again, so this check only has to decide which lifts the search accepts. -/
+The route is untrusted: the final `checkDecomp` multiplies the factors out,
+so the lift's own check need not do it a second time. -/
 def liftValidM {m : Type → Type} [Monad m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
     (inp : MvHensel.Input n cmp cmp') :

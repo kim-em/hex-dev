@@ -82,19 +82,16 @@ know about matrices.
 The Lake library is `HexReflect`, its public namespace is `Hex.Reflect`, and
 `HexReflect.lean` is its umbrella. The modules are
 `Budget.lean`, `Result.lean`, `Convert.lean`, `Provider.lean`, `Proof.lean`,
-`State.lean`, `Session.lean`, `Kernel.lean`, and `KernelResidue.lean`. This is
-a support library: it owns no tactic syntax and no user-facing algebraic
-algorithm.
+`State.lean`, and `Session.lean`. This is a support library: it owns no tactic
+syntax and no user-facing algebraic algorithm.
 
 Mathlib-free conformance belongs in
 `conformance/HexReflect/Conformance.lean`, with its test provider
 registrations in `conformance/HexReflect/TestProviders.lean`; the
 exact-instance scope check, which needs the `HexMvPolyTheory` scope, is
-`conformance/HexReflect/ScopeConformance.lean`; kernel replay is checked in
-`conformance/HexReflect/KernelConformance.lean`. Performance checks belong in
-`bench/HexReflect/Bench.lean`; the families exercise batch sharing through
-the real session, characteristic-aware normalization, and proof
-reconstruction. The companion
+`conformance/HexReflect/ScopeConformance.lean`. Performance checks belong in
+`bench/HexReflect/Bench.lean`; the initial families exercise batch sharing,
+characteristic-aware normalization, and proof reconstruction. The companion
 layout and ownership are specified in `hex-reflect-theory`.
 
 ## Session and monad
@@ -389,46 +386,6 @@ sides is neither an appropriate proof method nor a reliable reduction path.
 Only equality of the concrete reflected data is computed. The general
 soundness theorem carries the symbolic interpretation.
 
-### Kernel replay
-
-Certificate consumers that check an expanded polynomial by kernel reduction,
-rather than through `convert`, replay the reflected syntax directly in the
-canonical term-list arithmetic of `HexMvPoly.Kernel`. `Kernel.lean` defines
-`ringList k e : PolyList Int`, which maps numerals and casts to constants, a
-variable to its unit monomial over `k` variables, and sums, differences,
-products, negations and literal powers to the corresponding list operations.
-`KernelResidue.lean` defines `ringListMod p k e : PolyList Nat`, the same
-replay with every coefficient reduced modulo `p` through
-`HexMvPoly.KernelResidue`; exponents are never reduced, and in the trivial
-ring `p ≤ 1` a variable replays to the zero polynomial. Both are in the
-`Hex.Reflect.Kernel` namespace and use structural recursion only. A producer
-supplies the list `a` it computed, and the certificate's only computational
-premise is `Hex.MvPoly.Kernel.beq (ringList k e) a = true` (respectively
-`ringListMod p k e`), decided by kernel reduction of the concrete syntax. Both
-replays are proved canonical here; their interpretation theorems
-(`eval_ringList`, `eval_ringListMod`, and the `eval_checked` forms for a
-list that passes `beq`) belong to `hex-reflect-theory`.
-
-A zero exponent replays to the identity without evaluating the base. A
-literal power of a base that replays to a single term with coefficient one,
-such as a variable or a monomial, scales that term's exponent list in one
-step, so `x ^ n` costs `O(k)` list work rather than `n` multiplications. Any
-other base is powered by squaring on the bits of `n` (`powBySq`,
-`powBySqMod`), with structural recursion on fuel so the kernel recursion depth
-is the bit length of `n`. Repeated multiplication nests `n` products, which
-exceeds the kernel's recursion depth at a few thousand, and in positive
-characteristic it does `n` multiplications where squaring does `log n` on
-small intermediates (`(1 + x) ^ 1024` modulo 2). For a dense multivariate
-base with classical multiplication, repeated multiplication by the small base
-can cost less than squaring its large intermediate powers; the measured cost
-of `(x + y + 1) ^ 10` modulo 7 is about twice that of repeated multiplication.
-
-The interpretation theorems assume `RingExpr.varBound e ≤ k`; an
-out-of-range variable replays to the all-zero exponent, which is canonical but
-does not denote that variable. The residue theorems also assume `1 < p` and
-interpret into a commutative ring `F` with `[CharP F p]`, with
-`[Hex.ZMod64.Bounds p]` for the residue coefficients.
-
 ## Cache identity
 
 A view or conversion cache key contains every choice which can change its
@@ -448,14 +405,6 @@ The sealed size is required even when two environments currently share an
 atom prefix, because their variable types are `Fin n`. A type name alone is
 never a key. Cache hits must compare all semantic fields before relying on
 pointer identity for the canonical expression fields.
-
-Each view and conversion cache is indexed by canonical source identity, so a
-lookup compares only the entries for the same source expression. A batch of
-`E` inputs in which each source has a bounded number of entries with distinct
-semantic keys therefore performs `O(E)` expected cache operations, not a scan
-of every earlier entry per input. Condition deduplication is hashed on the
-condition's identity fields, so it is also expected linear in the number of
-conditions.
 
 Caches are invocation-local. They may retain local declarations and canonical
 expression pointers without imposing a lifetime discipline on callers.
@@ -723,8 +672,8 @@ No parser is deleted as part of this documentation issue or H0 itself.
 
 ## Pinned Lean declaration audit
 
-This audit is against `leanprover/lean4:v4.37.0-rc2`, commit
-`97c12b4b3a30da846df0acb6ea9bedffa21428ea`. All paths below are relative to
+This audit is against `leanprover/lean4:v4.34.0-rc2`, commit
+`6a10ac8c22beadecabdbb0919c2b50214762f91d`. All paths below are relative to
 `src/lean/Lean/Meta/Sym/Arith/` unless stated otherwise.
 
 The current API is available in the pinned toolchain but remains unstable.
@@ -735,8 +684,7 @@ Lean.
 | File | declarations checked for the H0 boundary | status in the pinned source |
 | --- | --- | --- |
 | `Types.lean` | `RingExpr`, `SemiringExpr`, `Ring`, `CommRing`, `Semiring`, `CommSemiring`, `ClassifyResult`, `getArithState`, `modifyArithState` | Public. The expression types are abbreviations for `Lean.Grind.CommRing.Expr`; all are unstable. |
-| `Classify.lean` | `classify?` | Public and cached in `Sym.Arith.State`; unstable. Every `try*` helper is private and must not be used. |
-| `Insts.lean` | no required declaration | `getIsCharInst?`, `getNoZeroDivInst?`, and the order-instance builders are public here, but Hex reads the characteristic evidence recorded by `classify?` (`Ring.charInst?`) rather than synthesizing it again. |
+| `Classify.lean` | `classify?` | Public and cached in `Sym.Arith.State`; unstable. `getIsCharInst?`, `getNoZeroDivInst?`, and every `try*` helper are private and must not be used. |
 | `MonadCanon.lean` | `MonadCanon`, `canonExpr`, `MonadCanon.synthInstance` | Public monad interface; unstable. H0 supplies the standalone implementation with `Sym.canon` and `Sym.synthInstance?`. |
 | `MonadRing.lean` | `MonadRing`, `MonadCommRing`, `getRing`, `modifyRing`, `getCommRing`, `modifyCommRing` | Public monad interfaces; unstable. Their generic lift instances are public. |
 | `MonadSemiring.lean` | `MonadSemiring`, `MonadCommSemiring`, `getSemiring`, `modifySemiring`, `getCommSemiring`, `modifyCommSemiring` | Public monad interfaces; unstable. Their generic lift instances are public. |
@@ -747,9 +695,6 @@ Lean.
 | `ToExpr.lean` | `ofRingExpr` and the `ToExpr Lean.Grind.CommRing.Expr` instance | Public; unstable. They quote the concrete reflected syntax used by proof reconstruction. |
 | `VarRename.lean` | no required declaration | Public `Lean.Grind.CommRing.Expr.renameVars` and `Expr.collectVars` were checked. They remain in the Grind namespace and are optional utilities, not substitutes for sealing checks. |
 | `Poly.lean` | no required declaration | Its public `Lean.Grind.CommRing.Mon` and `Poly` utilities were checked. The initial conversion instead uses the normalization functions and soundness theorems in `Init/Grind/Ring/CommSolver.lean`. |
-| `SafePoly.lean` | no required declaration | Public `toPoly?` and `PolyConfig` were checked. `toPoly?` is an interruptible `SymM` mirror of `Expr.toPoly`, `Expr.toPolyC`, and `Expr.toPolyS`, with optional term and degree limits; the conversion here calls the `Init` normalizers directly. |
-| `Norm.lean` | no required declaration | Public `normalize?` is Lean's own polynomial normalizer. It owns its traversal (`visit`), reifies each node itself and builds polynomials with the `SafePoly` mirrors; it does not call `reifyRing?`, and it is not part of the H0 boundary. |
-| `Kronecker.lean` | no required declaration | Public degree, coefficient and saturation estimates (`exprDegB`, `exprMajorant`, `satMul`, `satPow`) over reflected `RingExpr` syntax for the Kronecker certificates of `Init/Grind/Ring/Kronecker.lean`; not used by the conversion here. |
 
 `Lean.Meta.Sym.SymM`, `SymM.run`, and `Sym.canon` are checked in
 `Lean/Meta/Sym/SymM.lean` and `Lean/Meta/Sym/Canon.lean`. They are outside the
