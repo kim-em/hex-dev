@@ -185,35 +185,47 @@ inductive Matrix where
   | and (p q : Matrix)
   | or (p q : Matrix)
 
-/-- Express an atom over the factor table, or `none` if its factorization
-is not a constant times a product of table entries. -/
-def AtomInfo.ofAtom? (P : Projection N) (a : Atom N) : Option AtomInfo := do
+/-- Express an atom over the factor table, or fail if its factorization
+is not a constant times a product of table entries, running `tick` through the
+factorization. -/
+def AtomInfo.ofAtomM {m : Type → Type} [Monad m] (tick : m Unit) (P : Projection N)
+    (a : Atom N) : OptionT m AtomInfo := do
   if a.p = 0 then return ⟨a.cmp, 0, #[], 0⟩
   let mut q := a.p
   let mut fs : Array (Nat × Nat × Nat) := #[]
   let mut level := 0
-  for f in Poly.factors a.p do
+  for f in (← Poly.factorsM tick a.p) do
     let l := Poly.level f - 1
-    let j ← (P.level l).findIdx? (· == f)
+    let some j := (P.level l).findIdx? (· == f) | failure
     let mut e := 0
     for _ in [0:a.p.totalDegree] do
       match MvPoly.divExact? q f with
       | some q' => q := q'; e := e + 1
       | none => break
-    if e = 0 then none
+    if e = 0 then failure
     fs := fs.push (l, j, e)
     level := max level (l + 1)
-  let c ← constValue? q
-  if c = 0 then none
+  let some c := constValue? q | failure
+  if c = 0 then failure
   return ⟨a.cmp, if c < 0 then -1 else 1, fs, level⟩
 
-/-- Read every atom through the factor table, or `none`. -/
-def Matrix.ofQF? (P : Projection N) : QF N → Option Matrix
-  | .atom a => return .atom (← AtomInfo.ofAtom? P a)
-  | .tt => some .tt | .ff => some .ff
-  | .not p => return .not (← ofQF? P p)
-  | .and p q => return .and (← ofQF? P p) (← ofQF? P q)
-  | .or p q => return .or (← ofQF? P p) (← ofQF? P q)
+/-- `AtomInfo.ofAtomM` without a tick. -/
+def AtomInfo.ofAtom? (P : Projection N) (a : Atom N) : Option AtomInfo :=
+  Id.run (AtomInfo.ofAtomM (pure ()) P a).run
+
+/-- Read every atom through the factor table, or fail, running `tick` through the
+atom factorizations. -/
+def Matrix.ofQFM {m : Type → Type} [Monad m] (tick : m Unit) (P : Projection N) :
+    QF N → OptionT m Matrix
+  | .atom a => return .atom (← AtomInfo.ofAtomM tick P a)
+  | .tt => pure .tt | .ff => pure .ff
+  | .not p => return .not (← ofQFM tick P p)
+  | .and p q => return .and (← ofQFM tick P p) (← ofQFM tick P q)
+  | .or p q => return .or (← ofQFM tick P p) (← ofQFM tick P q)
+
+/-- `Matrix.ofQFM` without a tick. -/
+def Matrix.ofQF? (P : Projection N) (φ : QF N) : Option Matrix :=
+  Id.run (Matrix.ofQFM (pure ()) P φ).run
 
 /-- Sign of an atom from the factor signs of the levels below `rows.size`,
 or `none` if it depends on a later coordinate. -/

@@ -263,14 +263,18 @@ def productIs (factors : List (MvPoly (n + 1) Int cmp))
 
 /-- `MvHensel.lift` on an input that `MvHensel.failure?` has already
 accepted, with the product identity of `MvHensel.check` decided by
-`productIs`. The route is untrusted: the final `checkDecomp` multiplies the
-factors out, so the lift's own check need not do it a second time. -/
-def liftValid {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
-    (inp : MvHensel.Input n cmp cmp') : Except MvHensel.Failure (MvHensel.Cert n cmp) :=
-  match MvHensel.liftShifted? inp with
-  | none => .error (.reconstruct inp.setup.modulus)
+`productIs`, running `tick` before each lifting step and before the checks.
+The route is untrusted: the final `checkDecomp` multiplies the factors out,
+so the lift's own check need not do it a second time. -/
+def liftValidM {m : Type → Type} [Monad m] (tick : m PUnit)
+    {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
+    (inp : MvHensel.Input n cmp cmp') :
+    m (Except MvHensel.Failure (MvHensel.Cert n cmp)) := do
+  match ← (MvHensel.liftShiftedFastM tick inp).run with
+  | none => pure (.error (.reconstruct inp.setup.modulus))
   | some shifted =>
       let factors := MvHensel.reconstruct inp.setup.main inp.setup.point shifted
+      tick
       if factors.length == inp.images.length &&
           (List.range inp.images.length).all (fun j =>
             MvHensel.imageAt inp.setup.main cmp' inp.setup.point
@@ -279,130 +283,195 @@ def liftValid {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
             MvHensel.lcIn inp.setup.main cmp' (factors.getD j 0) ==
               inp.leading.getD j 0) &&
           productIs factors inp.target then
-        .ok { factors }
-      else .error (.reconstruct inp.setup.modulus)
+        pure (.ok { factors })
+      else pure (.error (.reconstruct inp.setup.modulus))
 
-/-- `MvHensel.liftWith` with `liftValid` on an already accepted input: a
+/-- `liftValidM` without a tick. -/
+def liftValid {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
+    (inp : MvHensel.Input n cmp cmp') : Except MvHensel.Failure (MvHensel.Cert n cmp) :=
+  Id.run (liftValidM (pure PUnit.unit) inp)
+
+/-- `MvHensel.liftWithM` with `liftValidM` on an already accepted input: a
 raised exponent is validated before it is lifted, as `MvHensel.lift` does. -/
-def liftAccepted {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp'] :
-    Nat → MvHensel.Input n cmp cmp' → Except MvHensel.Failure (MvHensel.Cert n cmp)
-  | 0, inp => liftValid inp
-  | fuel + 1, inp =>
-      match liftValid inp with
-      | .ok cert => .ok cert
+def liftAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
+    {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp'] :
+    Nat → MvHensel.Input n cmp cmp' → m (Except MvHensel.Failure (MvHensel.Cert n cmp))
+  | 0, inp => liftValidM tick inp
+  | fuel + 1, inp => do
+      match ← liftValidM tick inp with
+      | .ok cert => pure (.ok cert)
       | .error failure@(.reconstruct _) =>
           match MvHensel.raiseExponent? inp with
-          | none => .error failure
+          | none => pure (.error failure)
           | some next =>
               match MvHensel.failure? next with
-              | some failure => .error failure
-              | none => liftAccepted fuel next
-      | .error failure => .error failure
+              | some failure => pure (.error failure)
+              | none => liftAcceptedM tick fuel next
+      | .error failure => pure (.error failure)
+
+/-- `liftAcceptedM` without a tick. -/
+def liftAccepted {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
+    (fuel : Nat) (inp : MvHensel.Input n cmp cmp') :
+    Except MvHensel.Failure (MvHensel.Cert n cmp) :=
+  Id.run (liftAcceptedM (pure PUnit.unit) fuel inp)
 
 /-- The multivariate Hensel-lifting configuration derived from the factorization
 configuration. -/
 def henselConfig (cfg : Config) : MvHensel.Config :=
   { doublings := cfg.doublings }
 
-/-- Try each subset mask in turn: merge the probe's images into two blocks and Hensel-lift
-the resulting two-factor problem.  Returns the first certified two-factor split, `none`
-when every mask fails reconstruction or runs out of primes, and an error on any other lift
-failure. -/
-def tryGrouped {cmp' : Mono n → Mono n → Ordering}
+/-- Try each subset mask in turn, running `tick` before each: merge the probe's images
+into two blocks and Hensel-lift the resulting two-factor problem.  Returns the first
+certified two-factor split, `none` when every mask fails reconstruction or runs out of
+primes, and an error on any other lift failure. -/
+def tryGroupedM {m : Type → Type} [Monad m] (tick : m PUnit)
+    {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
     (r : Rand) :
-    List (List Bool) → Except EezError (Option (SplitResult cmp))
-  | [] => .ok none
-  | mask :: rest =>
+    List (List Bool) → m (Except EezError (Option (SplitResult cmp)))
+  | [] => pure (.ok none)
+  | mask :: rest => do
+      tick
       match groupProbe probe mask with
-      | none => tryGrouped cfg i target probe r rest
+      | none => tryGroupedM tick cfg i target probe r rest
       | some grouped =>
           match inputForProbe? cfg i target grouped with
-          | .error .primesExhausted => tryGrouped cfg i target probe r rest
-          | .error (.invalid failure) => .error ⟨.lift failure, r⟩
+          | .error .primesExhausted => tryGroupedM tick cfg i target probe r rest
+          | .error (.invalid failure) => pure (.error ⟨.lift failure, r⟩)
           | .ok inp =>
-              match liftAccepted cfg.doublings inp with
+              match ← liftAcceptedM tick cfg.doublings inp with
               | .ok cert =>
                   match cert.factors with
-                  | [left, right] => .ok (some (.grouped left right))
-                  | _ => .error ⟨.lift .arity, r⟩
-              | .error (.reconstruct _) => tryGrouped cfg i target probe r rest
-              | .error failure => .error ⟨.lift failure, r⟩
+                  | [left, right] => pure (.ok (some (.grouped left right)))
+                  | _ => pure (.error ⟨.lift .arity, r⟩)
+              | .error (.reconstruct _) => tryGroupedM tick cfg i target probe r rest
+              | .error failure => pure (.error ⟨.lift failure, r⟩)
 
-/-- Recombine at a probe whose full lift failed to reconstruct. -/
+/-- `tryGroupedM` without a tick. -/
+def tryGrouped {cmp' : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
+    (r : Rand) (masks : List (List Bool)) : Except EezError (Option (SplitResult cmp)) :=
+  Id.run (tryGroupedM (pure PUnit.unit) cfg i target probe r masks)
+
+/-- Recombine at a probe whose full lift failed to reconstruct, running `tick` before
+each mask. -/
+def tryRecombineM {m : Type → Type} [Monad m] (tick : m PUnit)
+    {cmp' : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
+    (r : Rand) : m (Except EezError (ProbeSearch cmp)) := do
+  match ← tryGroupedM tick cfg i target probe r
+      (recombinationMasks probe.images.length cfg.recombLevels) with
+  | .error failure => pure (.error failure)
+  | .ok (some result) => pure (.ok (.found result))
+  | .ok none => pure (.ok (.declined .recombine))
+
+/-- `tryRecombineM` without a tick. -/
 def tryRecombine {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
     (r : Rand) : Except EezError (ProbeSearch cmp) :=
-  match tryGrouped cfg i target probe r
-      (recombinationMasks probe.images.length cfg.recombLevels) with
-  | .error failure => .error failure
-  | .ok (some result) => .ok (.found result)
-  | .ok none => .ok (.declined .recombine)
+  Id.run (tryRecombineM (pure PUnit.unit) cfg i target probe r)
 
-/-- Lift at one accepted probe with at least two image factors; `none` when
-the lift fails to reconstruct, so the caller decides whether to recombine. -/
+/-- Lift at one accepted probe with at least two image factors, running `tick` before
+the lift; `none` when the lift fails to reconstruct, so the caller decides whether to
+recombine. -/
+def tryLiftM {m : Type → Type} [Monad m] (tick : m PUnit)
+    {cmp' : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
+    (r : Rand) : m (Except EezError (Option (ProbeSearch cmp))) := do
+  tick
+  match inputForProbe? cfg i target probe with
+  | .error .primesExhausted => pure (.ok (some (.declined .primes)))
+  | .error (.invalid failure) => pure (.error ⟨.lift failure, r⟩)
+  | .ok inp =>
+      match ← liftAcceptedM tick cfg.doublings inp with
+      | .ok cert => pure (.ok (some (.found (.atoms cert.factors))))
+      | .error (.reconstruct _) => pure (.ok none)
+      | .error failure => pure (.error ⟨.lift failure, r⟩)
+
+/-- `tryLiftM` without a tick. -/
 def tryLift {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
     (r : Rand) : Except EezError (Option (ProbeSearch cmp)) :=
-  match inputForProbe? cfg i target probe with
-  | .error .primesExhausted => .ok (some (.declined .primes))
-  | .error (.invalid failure) => .error ⟨.lift failure, r⟩
-  | .ok inp =>
-      match liftAccepted cfg.doublings inp with
-      | .ok cert => .ok (some (.found (.atoms cert.factors)))
-      | .error (.reconstruct _) => .ok none
-      | .error failure => .error ⟨.lift failure, r⟩
+  Id.run (tryLiftM (pure PUnit.unit) cfg i target probe r)
 
-/-- Lift or recombine at one accepted probe. A probe with a single image
-factor returns `target` as irreducible; that is sound only because `target` is
-primitive in `x_i` and the probe preserved its degree in `x_i`. -/
+/-- Lift or recombine at one accepted probe, running `tick` before the lift and before
+each recombination mask. A probe with a single image factor returns `target` as
+irreducible; that is sound only because `target` is primitive in `x_i` and the probe
+preserved its degree in `x_i`. -/
+def tryProbeM {m : Type → Type} [Monad m] (tick : m PUnit)
+    {cmp' : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
+    (r : Rand) : m (Except EezError (ProbeSearch cmp)) :=
+  if probe.images.length = 1 then
+    pure (.ok (.found (.atoms [target])))
+  else do
+    match ← tryLiftM tick cfg i target probe r with
+    | .error failure => pure (.error failure)
+    | .ok (some result) => pure (.ok result)
+    | .ok none => tryRecombineM tick cfg i target probe r
+
+/-- `tryProbeM` without a tick. -/
 def tryProbe {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
     (r : Rand) : Except EezError (ProbeSearch cmp) :=
-  if probe.images.length = 1 then
-    .ok (.found (.atoms [target]))
-  else
-    match tryLift cfg i target probe r with
-    | .error failure => .error failure
-    | .ok (some result) => .ok result
-    | .ok none => tryRecombine cfg i target probe r
+  Id.run (tryProbeM (pure PUnit.unit) cfg i target probe r)
 
-/-- Try accepted probes in order until one yields a split.  The Boolean records whether
-some earlier probe failed at recombination, so that an exhausted search reports the more
-specific decline. -/
-def tryProbes {cmp' : Mono n → Mono n → Ordering}
+/-- Try accepted probes in order until one yields a split, running `tick` through each.
+The Boolean records whether some earlier probe failed at recombination, so that an
+exhausted search reports the more specific decline. -/
+def tryProbesM {m : Type → Type} [Monad m] (tick : m PUnit)
+    {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (r : Rand) : Bool →
-    List (Probe n cmp cmp') → Except EezError (ProbeSearch cmp)
+    List (Probe n cmp cmp') → m (Except EezError (ProbeSearch cmp))
   | sawRecombine, [] =>
-      if sawRecombine then .ok (.declined .recombine)
-      else .ok (.declined .primes)
-  | sawRecombine, probe :: probes =>
-      match tryProbe cfg i target probe r with
-      | .error failure => .error failure
-      | .ok (.found result) => .ok (.found result)
+      if sawRecombine then pure (.ok (.declined .recombine))
+      else pure (.ok (.declined .primes))
+  | sawRecombine, probe :: probes => do
+      match ← tryProbeM tick cfg i target probe r with
+      | .error failure => pure (.error failure)
+      | .ok (.found result) => pure (.ok (.found result))
       | .ok (.declined .recombine) =>
-          tryProbes cfg i target r true probes
+          tryProbesM tick cfg i target r true probes
       | .ok (.declined .primes) =>
-          tryProbes cfg i target r sawRecombine probes
+          tryProbesM tick cfg i target r sawRecombine probes
+
+/-- `tryProbesM` without a tick. -/
+def tryProbes {cmp' : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (r : Rand) (sawRecombine : Bool)
+    (probes : List (Probe n cmp cmp')) : Except EezError (ProbeSearch cmp) :=
+  Id.run (tryProbesM (pure PUnit.unit) cfg i target r sawRecombine probes)
 
 /-- Combine the declines of two probe searches, keeping a recombination
-failure as the more specific diagnosis. -/
+failure as the more specific diagnosis; the second search runs only when the
+first declined. -/
+def ProbeSearch.orElseM {m : Type → Type} [Monad m] (first : ProbeSearch cmp)
+    (second : Unit → m (Except EezError (ProbeSearch cmp))) :
+    m (Except EezError (ProbeSearch cmp)) :=
+  match first with
+  | .found result => pure (.ok (.found result))
+  | .declined reason => do
+      match ← second () with
+      | .ok (.declined .primes) => pure (.ok (.declined reason))
+      | other => pure other
+
+/-- `ProbeSearch.orElseM` in `Id`. -/
 def ProbeSearch.orElse (first : ProbeSearch cmp)
     (second : Unit → Except EezError (ProbeSearch cmp)) :
     Except EezError (ProbeSearch cmp) :=
-  match first with
-  | .found result => .ok (.found result)
-  | .declined reason =>
-      match second () with
-      | .ok (.declined .primes) => .ok (.declined reason)
-      | other => other
+  Id.run (first.orElseM fun u => pure (second u))
 
-/-- Try the accepted probes, best first.  When the full lift at the best
+/-- Try the accepted probes, best first, running `tick` before each probe and each lift
+step.  When the full lift at the best
 probe fails to reconstruct, prime-coordinate points are probed for an image
 with fewer factors before recombining there.  Small coordinates can split an
 irreducible target at every shell point, and each remaining probe or
@@ -411,37 +480,45 @@ prime image ends the search instead.  A target whose first lift succeeds pays no
 extra probes here, `primed` skips the prime points when the accepted probes
 come from the prime fallback of `scoutPoints`, and neither the points of the
 accepted probes nor the `tried` points are probed again. -/
-def tryAccepted (cfg : Config) (i : Fin (n + 1))
+def tryAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (lc : Decomp n Mono.lex)
     (primed : Bool) (tried : List (Fin n → Int)) (r : Rand) :
     List (Probe n cmp Mono.lex) →
-      Except EezError (ProbeSearch cmp) × Rand
-  | [] => (.ok (.declined .primes), r)
+      m (Except EezError (ProbeSearch cmp) × Rand)
+  | [] => pure (.ok (.declined .primes), r)
   | head :: rest =>
-      if head.images.length = 1 then (.ok (.found (.atoms [target])), r) else
-      match tryLift cfg i target head r with
-      | .error failure => (.error failure, r)
-      | .ok (some (.found result)) => (.ok (.found result), r)
+      if head.images.length = 1 then pure (.ok (.found (.atoms [target])), r) else do
+      match ← tryLiftM tick cfg i target head r with
+      | .error failure => pure (.error failure, r)
+      | .ok (some (.found result)) => pure (.ok (.found result), r)
       | .ok (some (.declined reason)) =>
-          ((ProbeSearch.declined reason).orElse fun _ =>
-            tryProbes cfg i target r false rest, r)
+          pure ((← (ProbeSearch.declined reason).orElseM fun _ =>
+            tryProbesM tick cfg i target r false rest), r)
       | .ok none =>
-          let (better, r') :=
-            if primed then (none, r)
-            else scoutPrimes cfg i Mono.lex target lc head.images.length
-              (tried ++ (head :: rest).map (·.point)) r
-          let atHead (_ : Unit) :=
-            match tryRecombine cfg i target head r' with
-            | .error failure => .error failure
-            | .ok result => result.orElse fun _ =>
-                tryProbes cfg i target r' false rest
-          let result := match better with
+          let seen := tried ++ (head :: rest).map (·.point)
+          let (better, r') ← if primed then pure (none, r) else
+            scoutPrimesM tick cfg i Mono.lex target lc head.images.length seen r
+          let atHead : Unit → m (Except EezError (ProbeSearch cmp)) := fun _ =>
+            tryRecombineM tick cfg i target head r' >>= fun
+              | .error failure => pure (.error failure)
+              | .ok result => result.orElseM fun _ =>
+                  tryProbesM tick cfg i target r' false rest
+          let result ← match better with
             | none => atHead ()
-            | some probe =>
-                match tryProbe cfg i target probe r' with
-                | .error failure => .error failure
-                | .ok result => result.orElse atHead
-          (result, r')
+            | some probe => do
+                match ← tryProbeM tick cfg i target probe r' with
+                | .error failure => pure (.error failure)
+                | .ok result => result.orElseM atHead
+          pure (result, r')
+
+/-- `tryAcceptedM` without a tick. -/
+def tryAccepted (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (lc : Decomp n Mono.lex)
+    (primed : Bool) (tried : List (Fin n → Int)) (r : Rand)
+    (probes : List (Probe n cmp Mono.lex)) :
+      Except EezError (ProbeSearch cmp) × Rand :=
+  Id.run (tryAcceptedM (pure PUnit.unit) cfg i target lc primed tried r probes)
 
 /-! # Same-arity work queue -/
 
@@ -620,5 +697,103 @@ faster form. -/
       rw [MvPoly.intContentIn_eq]
       rw [MvPoly.intQuotient_eq]
       rfl
+
+/-! The ticked twins below repeat the same-arity EEZ queue with a monadic
+`tick` and a monadic lower-arity operation, so a caller in `CoreM` can raise
+the heartbeat error inside the content gcds and the lower-arity recursion.
+Each docstring names its pure twin. Their output is not proved equal to the
+pure one: `Factor` replays every decomposition built from it with
+`checkDecomp`. -/
+
+/-- Ticked twin of `LowerFactor`. -/
+abbrev LowerFactorM (m : Type → Type) (n : Nat) :=
+  (p : MvPoly n Int Mono.lex) → Rand →
+    m (Except (LowerProgress Mono.lex p) (CheckedDecomp p × Rand))
+
+/-- Ticked twin of `splitAt`. -/
+def splitAtM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (lower : LowerFactorM m n) (cfg : Config) (i : Fin (n + 1))
+    (target : MvPoly (n + 1) Int cmp) (r : Rand) :
+    m (Except EezError (SplitResult cmp × Rand)) := do
+  tick
+  let leadingCoeff := MvHensel.lcIn i Mono.lex target
+  match ← lower leadingCoeff r with
+  | .error progress => pure (.error progress.error)
+  | .ok (leadingDecomp, r') =>
+      let scouting ← scoutPointsM tick cfg i Mono.lex target leadingDecomp.raw r'
+      if scouting.accepted.isEmpty then
+        pure (.error ⟨.point scouting.attempts scouting.lastReject, scouting.rand⟩)
+      else
+        pure <| match ← tryAcceptedM tick cfg i target leadingDecomp.raw scouting.primed
+            scouting.tried scouting.rand scouting.accepted with
+        | (.error failure, _) => .error failure
+        | (.ok (.found result), r'') => .ok (result, r'')
+        | (.ok (.declined .primes), r'') =>
+            .error ⟨.point scouting.attempts scouting.lastReject, r''⟩
+        | (.ok (.declined .recombine), r'') =>
+            .error ⟨.recombine cfg.recombLevels, r''⟩
+
+/-- Ticked twin of `factorQueue`. -/
+def factorQueueM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (lower : LowerFactorM m n) (cfg : Config) (i : Fin (n + 1)) :
+    Nat → List (MvPoly (n + 1) Int cmp) →
+      List (MvPoly (n + 1) Int cmp) → Rand →
+        m (Except (EezProgress cmp)
+          (List (MvPoly (n + 1) Int cmp) × Rand))
+  | _, [], done, r => pure (.ok (done.reverse, r))
+  | 0, target :: pending, done, r =>
+      pure (.error ⟨⟨.recombine cfg.recombLevels, r⟩, 1,
+        done.reverse ++ (target :: pending)⟩)
+  | fuel + 1, target :: pending, done, r => do
+      match ← splitAtM tick lower cfg i target r with
+      | .error failure =>
+          pure (.error ⟨failure, 1, done.reverse ++ (target :: pending)⟩)
+      | .ok (.atoms factors, r') =>
+          factorQueueM tick lower cfg i fuel pending (factors.reverse ++ done) r'
+      | .ok (.grouped left right, r') =>
+          factorQueueM tick lower cfg i fuel (left :: right :: pending) done r'
+
+/-- Ticked twin of `factorSquarefreeFast`. -/
+def factorSquarefreeM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (lower : LowerFactorM m n) (cfg : Config)
+    (s : MvPoly (n + 1) Int cmp) (r : Rand) :
+    m (Except (EezProgress cmp) (EezResult cmp)) :=
+  match chooseMain s with
+  | none => pure (.error ⟨⟨.lift .arity, r⟩, 1, [s]⟩)
+  | some i => do
+      let coefficientPart ← MvPoly.intContentInM tick i Mono.lex s
+      let mainPart :=
+        MvPoly.intQuotient s (MvPoly.constIn i Mono.lex coefficientPart)
+      match ← lower coefficientPart r with
+      | .error progress =>
+          match progress.found with
+          | none => pure (.error ⟨progress.error, 1, [s]⟩)
+          | some coefficientDecomp =>
+              let embedded := embedFactors i coefficientDecomp.raw
+              if MvPoly.polyIsUnit mainPart then
+                pure (.error
+                  ⟨progress.error,
+                    coefficientDecomp.raw.content * mainPart.leadingCoeff,
+                    embedded⟩)
+              else
+                pure (.error
+                  ⟨progress.error, coefficientDecomp.raw.content,
+                    embedded ++ [mainPart]⟩)
+      | .ok (coefficientDecomp, r') =>
+          let embedded := embedFactors i coefficientDecomp.raw
+          if MvPoly.polyIsUnit mainPart then
+            pure (.ok
+              ⟨coefficientDecomp.raw.content * mainPart.leadingCoeff,
+                embedded, r'⟩)
+          else
+            match ← factorQueueM tick lower cfg i (2 * mainPart.totalDegree + 1)
+                [mainPart] [] r' with
+            | .error progress =>
+                pure (.error
+                  ⟨progress.error, coefficientDecomp.raw.content,
+                    embedded ++ progress.factors⟩)
+            | .ok (mainFactors, r'') =>
+                pure (.ok ⟨coefficientDecomp.raw.content,
+                  embedded ++ mainFactors, r''⟩)
 
 end Hex.MvFactor

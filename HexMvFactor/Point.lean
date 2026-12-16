@@ -330,31 +330,39 @@ def rotatedRanks (count : Nat) (word : UInt64) : List Nat :=
       if backwards then (offset + count - k % count) % count
       else (offset + k) % count
 
-/-- At most `fuel` points from increasing shells through `maxShell`.
+/-- At most `fuel` points from increasing shells through `maxShell`, running `tick`
+before each point is materialized.
 Small shells are visited completely; a shell larger than the remaining
 budget contributes a randomized, duplicate-free prefix.  One random word is
 consumed per nonempty visited shell and zero fuel is the identity on `Rand`. -/
-def boundedShellOrder (dimension maxShell fuel : Nat) (r : Rand) :
-    List (Fin dimension → Int) × Rand :=
+def boundedShellOrderM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (dimension maxShell fuel : Nat) (r : Rand) :
+    m (List (Fin dimension → Int) × Rand) :=
   let rec
     /-- Visit shells from `radius` on, with arguments the number of shells left, the
     current radius, the remaining point budget, the reversed points so far, and the
     generator. -/
     go : Nat → Nat → Nat → List (Fin dimension → Int) →
-      Rand → List (Fin dimension → Int) × Rand
-    | 0, _, _, acc, r => (acc.reverse, r)
+      Rand → m (List (Fin dimension → Int) × Rand)
+    | 0, _, _, acc, r => pure (acc.reverse, r)
     | shells + 1, radius, remaining, acc, r =>
-      if remaining = 0 then (acc.reverse, r)
+      if remaining = 0 then pure (acc.reverse, r)
       else
       let count := shellCountBound dimension radius remaining
       if count = 0 then go shells (radius + 1) remaining acc r
-      else
+      else do
         let next := r.next
-        let points := (rotatedRanks count next.1).map fun rank =>
-          materialize (shellPointAt dimension radius rank)
+        let points ← (rotatedRanks count next.1).mapM fun rank => do
+          tick
+          pure (materialize (shellPointAt dimension radius rank))
         go shells (radius + 1) (remaining - count)
           (points.reverse ++ acc) next.2
   go (maxShell + 1) 0 fuel [] r
+
+/-- `boundedShellOrderM` without a tick. -/
+def boundedShellOrder (dimension maxShell fuel : Nat) (r : Rand) :
+    List (Fin dimension → Int) × Rand :=
+  Id.run (boundedShellOrderM (pure PUnit.unit) dimension maxShell fuel r)
 
 /-! # Prime-coordinate points -/
 
@@ -435,14 +443,16 @@ def insertProbe (candidate : Probe n cmp cmp') :
         candidate :: probe :: probes
       else probe :: insertProbe candidate probes
 
-/-- Enumerate bounded evaluation-point shells and retain the best probes.
+/-- Enumerate bounded evaluation-point shells and retain the best probes, running `tick`
+before each point is built and before each probe.
 When no shell point is admissible, prime-coordinate points follow.  When
 every admissible shell image has three or more factors, one
 prime-coordinate point is tried for an image with fewer factors. -/
-def scoutPoints (cfg : Config) (i : Fin (n + 1))
+def scoutPointsM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (r : Rand) :
-    PointSearchResult n cmp cmp' :=
+    m (PointSearchResult n cmp cmp') := do
   let rec
     /-- Probe the listed points in order, keeping admissible probes until the point fuel or
     the scout budget runs out, or a probe with an irreducible image is found. -/
@@ -450,12 +460,13 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
       (last : Option PointReject)
       (best : Option (Probe n cmp cmp'))
       (accepted : List (Probe n cmp cmp')) :
-      List (Fin n → Int) → PointSearchResult n cmp cmp'
-    | [] => ⟨best, accepted, attempts, last, r, false, []⟩
+      List (Fin n → Int) → m (PointSearchResult n cmp cmp')
+    | [] => pure ⟨best, accepted, attempts, last, r, false, []⟩
     | a :: points =>
         if fuel = 0 || scouts = cfg.pointScouts then
-          ⟨best, accepted, attempts, last, r, false, []⟩
-        else
+          pure ⟨best, accepted, attempts, last, r, false, []⟩
+        else do
+          tick
           match probe cfg i cmp' a s lc r with
           | .error reject =>
               go r (fuel - 1) scouts (attempts + 1) (some reject) best
@@ -469,7 +480,7 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
                     else some incumbent
               let accepted := insertProbe candidate accepted
               if candidate.images.length = 1 then
-                ⟨some candidate, accepted, attempts + 1, last, r, false, []⟩
+                pure ⟨some candidate, accepted, attempts + 1, last, r, false, []⟩
               else
                 go r (fuel - 1) (scouts + 1) (attempts + 1) last best
                   accepted points
@@ -480,29 +491,30 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
     `pointScouts`. -/
     improve (bound fuel attempts : Nat) (last : Option PointReject)
       (base : PointSearchResult n cmp cmp') :
-      List (Fin n → Int) → Option (PointSearchResult n cmp cmp')
-    | [] => none
+      List (Fin n → Int) → m (Option (PointSearchResult n cmp cmp'))
+    | [] => pure none
     | a :: points =>
-        if fuel = 0 then none
-        else
+        if fuel = 0 then pure none
+        else do
+          tick
           match probe cfg i cmp' a s lc base.rand with
           | .ok (candidate, _) =>
               if candidate.images.length < bound then
-                some ⟨some candidate,
+                pure <| some ⟨some candidate,
                   (candidate :: base.accepted).take cfg.pointScouts,
                   attempts + 1, last, base.rand, false, []⟩
               else improve bound (fuel - 1) (attempts + 1) last base points
           | .error reject =>
               improve bound (fuel - 1) (attempts + 1) (some reject) base points
-  let shells := boundedShellOrder n cfg.pointShell cfg.pointFuel r
-  let first := go shells.2 cfg.pointFuel 0 0 none none [] shells.1
+  let shells ← boundedShellOrderM tick n cfg.pointShell cfg.pointFuel r
+  let first ← go shells.2 cfg.pointFuel 0 0 none none [] shells.1
   let bestCount := (first.best.map (·.images.length)).getD 0
-  if cfg.primePoints = 0 || cfg.pointScouts = 0 || n = 0 then first
+  if cfg.primePoints = 0 || cfg.pointScouts = 0 || n = 0 then pure first
   else if first.accepted.isEmpty then
     let primed := primeOrder n cfg.primePoints first.rand
-    { go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
-        first.accepted primed.1 with primed := true }
-  else if bestCount < 3 then first
+    pure { (← go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
+        first.accepted primed.1) with primed := true }
+  else if bestCount < 3 then pure first
   else
     -- Small coordinates can make an irreducible target split at every shell
     -- point; a prime-coordinate image with fewer factors is lifted first.
@@ -511,8 +523,15 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
     -- result, generator state included, is returned with that point tried.
     let primed := primeOrder n (min cfg.primePoints 1) first.rand
     let base := { first with rand := primed.2 }
-    (improve bestCount 1 first.attempts first.lastReject base
+    pure <| (← improve bestCount 1 first.attempts first.lastReject base
       primed.1).getD { first with tried := primed.1 }
+
+/-- `scoutPointsM` without a tick. -/
+def scoutPoints (cfg : Config) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (r : Rand) :
+    PointSearchResult n cmp cmp' :=
+  Id.run (scoutPointsM (pure PUnit.unit) cfg i cmp' s lc r)
 
 /-- Prime-coordinate points probed by `scoutPrimes`. -/
 def scoutPrimePoints : Nat := 4
@@ -522,11 +541,11 @@ points for an image with fewer than `bound` factors, stopping at an
 irreducible image and skipping the points in `seen`; none when `n = 0`,
 whose only point is the origin, or when `cfg.pointScouts = 0`.  Returns the
 probe with the fewest factors, if one beats `bound`, and the generator state
-after drawing the points. -/
-def scoutPrimes (cfg : Config) (i : Fin (n + 1))
+after drawing the points. `tick` runs before each probe. -/
+def scoutPrimesM {m : Type → Type} [Monad m] (tick : m PUnit) (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (bound : Nat)
-    (seen : List (Fin n → Int)) (r : Rand) : Option (Probe n cmp cmp') × Rand :=
+    (seen : List (Fin n → Int)) (r : Rand) : m (Option (Probe n cmp cmp') × Rand) := do
   let count := if n = 0 || cfg.pointScouts = 0 then 0
     else min cfg.primePoints scoutPrimePoints
   let primed := primeOrder n count r
@@ -535,16 +554,24 @@ def scoutPrimes (cfg : Config) (i : Fin (n + 1))
   let rec
     /-- Keep the probe with the fewest image factors below `bound`. -/
     go (found : Option (Probe n cmp cmp')) :
-      List (Fin n → Int) → Option (Probe n cmp cmp')
-    | [] => found
+      List (Fin n → Int) → m (Option (Probe n cmp cmp'))
+    | [] => pure found
     | a :: points =>
-        if isSeen a then go found points else
+        if isSeen a then go found points else do
+        tick
         match probe cfg i cmp' a s lc primed.2 with
         | .error _ => go found points
         | .ok (candidate, _) =>
             let least := (found.map (·.images.length)).getD bound
             let found := if candidate.images.length < least then some candidate else found
-            if candidate.images.length = 1 then found else go found points
-  (go none primed.1, primed.2)
+            if candidate.images.length = 1 then pure found else go found points
+  return (← go none primed.1, primed.2)
+
+/-- `scoutPrimesM` without a tick. -/
+def scoutPrimes (cfg : Config) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (bound : Nat)
+    (seen : List (Fin n → Int)) (r : Rand) : Option (Probe n cmp cmp') × Rand :=
+  Id.run (scoutPrimesM (pure PUnit.unit) cfg i cmp' s lc bound seen r)
 
 end Hex.MvFactor

@@ -1785,4 +1785,101 @@ theorem lift_progress {inp : Input n cmp cmp'} (h : valid inp = true) :
           · exact Or.inr ⟨inp.setup.modulus, by
               simp [lift, hfailure, hshift, cert, hc]⟩
 
+/-! # Ticked twins
+
+The lift with a caller-supplied `tick` run before each correction step, each variable
+stage and each exponent doubling, so a caller in `CoreM` can raise the heartbeat error
+inside one lift. The twins are not proved equal to their pure counterparts. `liftM`
+returns a certificate only after the same `check` as `lift`, and its callers in
+`HexMvFactor` reach users through `checkDecomp`. -/
+
+/-- Ticked twin of `Frame.foldlMUntil`, running `tick` before each step. -/
+def foldlMUntilM {m : Type → Type} [Monad m] (tick : m PUnit) {α β γ : Type}
+    (pre : α → γ) (halt : α → γ → Bool)
+    (next : α → γ → β → Option α) : List β → α → OptionT m α
+  | [], x => pure x
+  | b :: l, x => do
+      tick
+      let e := pre x
+      if halt x e then pure x
+      else
+        let some y := next x e b | failure
+        foldlMUntilM tick pre halt next l y
+
+/-- Ticked twin of `liftStageInc`, running `tick` before each correction step. -/
+def liftStageIncM {m : Type → Type} [Monad m] (tick : m PUnit) (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly)
+    (shiftedTarget : MvPoly (n + 1) Int cmp)
+    (shiftedLeading : List (MvPoly n Int cmp'))
+    (y : Fin n) (factors : List (MvPoly (n + 1) Int cmp)) :
+    OptionT m (List (MvPoly (n + 1) Int cmp)) := do
+  let some installed := installLeading? i cmp' (y.val + 1) factors shiftedLeading | failure
+  let selected := remainingVar i y
+  let bases := mvComplements (installed.map (sliceVar selected 0))
+  let stageTarget := prefixNonMain i (y.val + 1) shiftedTarget
+  let final ← foldlMUntilM tick
+    (fun (state : List (MvPoly (n + 1) Int cmp) × MvPoly (n + 1) Int cmp) => state.2)
+    (fun state error =>
+      error == 0 && stageSettled q i cmp' d images witness bases y state.1)
+    (fun state error k => do
+      let rhs := sliceVar selected (k + 1) error
+      let deltas ←
+        diophantinePrefix q i cmp' y.val d bases images witness rhs
+      let next ← applyCorrections? q i d selected (k + 1) state.1 deltas
+      pure (next, errorUpdate q i d stageTarget state.1 next state.2))
+    (List.range (d y))
+    (installed, reduceMod q (truncate i d (stageTarget - mvProduct installed)))
+  pure final.1
+
+/-- Ticked twin of `liftShiftedFast?`, running `tick` before each variable stage. -/
+def liftShiftedFastM {m : Type → Type} [Monad m] (tick : m PUnit) (inp : Input n cmp cmp') :
+    OptionT m (List (MvPoly (n + 1) Int cmp)) := do
+  let i := inp.setup.main
+  let point := inp.setup.point
+  let shiftedTarget := shift i point inp.target
+  let shiftedLeading := inp.leading.map (shiftAll point)
+  let some initial := seedTuple? i cmp' inp.images shiftedLeading | failure
+  let d : Fin n → Nat := fun j =>
+    MvPoly.degreeOf (remainingVar i j) shiftedTarget
+  (List.finRange n).foldlM
+    (fun factors y => do
+      tick
+      liftStageIncM tick inp.setup.modulus i cmp' d inp.images inp.witness
+        shiftedTarget shiftedLeading y factors)
+    initial
+
+/-- Ticked twin of `lift`: the same failure test and the same `check` gate. -/
+def liftM {m : Type → Type} [Monad m] (tick : m PUnit) (inp : Input n cmp cmp') :
+    m (Except Failure (Cert n cmp)) := do
+  match failure? inp with
+  | some failure => pure (.error failure)
+  | none =>
+      match ← (liftShiftedFastM tick inp).run with
+      | none => pure (.error (.reconstruct inp.setup.modulus))
+      | some shifted =>
+          let cert : Cert n cmp :=
+            { factors := reconstruct inp.setup.main inp.setup.point shifted }
+          tick
+          pure (if check inp cert then .ok cert
+            else .error (.reconstruct inp.setup.modulus))
+
+/-- Ticked twin of `liftWithAux`. -/
+def liftWithAuxM {m : Type → Type} [Monad m] (tick : m PUnit) :
+    Nat → Input n cmp cmp' → m (Except Failure (Cert n cmp))
+  | 0, inp => liftM tick inp
+  | fuel + 1, inp => do
+      match ← liftM tick inp with
+      | .ok cert => pure (.ok cert)
+      | .error failure@(.reconstruct _) =>
+          match raiseExponent? inp with
+          | none => pure (.error failure)
+          | some next => liftWithAuxM tick fuel next
+      | .error failure => pure (.error failure)
+
+/-- Ticked twin of `liftWith`. -/
+def liftWithM {m : Type → Type} [Monad m] (tick : m PUnit) (cfg : Config)
+    (inp : Input n cmp cmp') : m (Except Failure (Cert n cmp)) :=
+  liftWithAuxM tick cfg.doublings inp
+
 end Hex.MvHensel

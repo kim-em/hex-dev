@@ -305,6 +305,33 @@ def factorComponents (lower : LowerFactor m) (cfg : Config) :
             (content * result.content ^ entry.multiplicity)
             (lifted.reverse ++ factors) result.rand
 
+/-- Ticked twin of `factorComponents`, factoring each component with
+`factorSquarefreeM`. -/
+def factorComponentsM {mo : Type → Type} [Monad mo] (tick : mo PUnit)
+    (lower : LowerFactorM mo m) (cfg : Config) :
+    List (MvPoly.SqfFactor (m + 1) Int outer) → Int →
+      List (Factor (m + 1) outer) → Rand →
+        mo (Except (ComponentsProgress (m + 1) outer)
+          (Components (m + 1) outer))
+  | [], content, factors, r => pure (.ok ⟨content, factors.reverse, r⟩)
+  | entry :: entries, content, factors, r => do
+      match ← factorSquarefreeM tick lower cfg entry.factor r with
+      | .error progress =>
+          let current := progress.factors.map fun factor =>
+            ⟨factor, entry.multiplicity⟩
+          let pending := entries.map fun later =>
+            ⟨later.factor, later.multiplicity⟩
+          pure (.error
+            ⟨progress.error,
+              content * progress.content ^ entry.multiplicity,
+              factors.reverse ++ current ++ pending⟩)
+      | .ok result =>
+          let lifted := result.factors.map fun factor =>
+            ⟨factor, entry.multiplicity⟩
+          factorComponentsM tick lower cfg entries
+            (content * result.content ^ entry.multiplicity)
+            (lifted.reverse ++ factors) result.rand
+
 /-- Package the comparator-polymorphic operation at one arity so recursive
 descent is visibly structural in `n`. -/
 structure FactorOpsAt (n : Nat) : Type 1 where
@@ -409,6 +436,61 @@ def factorOps : (n : Nat) → FactorOpsAt n
   | 0 => factorBase
   | n + 1 => factorStep (factorOps n)
 
+/-! The ticked twins below repeat the arity recursion with a monadic `tick`
+reaching the squarefree decomposition, the EEZ queue and the gcd producers
+underneath. Each docstring names its pure twin; every decomposition they
+return has passed `checkDecomp`, exactly as in the pure functions. -/
+
+/-- Ticked twin of `FactorOpsAt`. -/
+structure FactorOpsAtM (mo : Type → Type) (n : Nat) where
+  /-- Bounded factorization of `f` under monomial order `cmp`, returning a checked
+  decomposition or a checked partial answer. -/
+  run : (cmp : Mono n → Mono n → Ordering) →
+    [IsMonomialOrder cmp] → (cfg : Config) →
+    (f : MvPoly n Int cmp) → (r : Rand) →
+      mo (Except (Partial f) (CheckedDecomp f × Rand))
+
+/-- Ticked twin of `factorStepFast`. -/
+def factorStepM {mo : Type → Type} [Monad mo] (tick : mo PUnit) {m : Nat}
+    (lowerOps : FactorOpsAtM mo m) : FactorOpsAtM mo (m + 1) where
+  run := fun outer _ cfg f r =>
+    match hstruct : structural? f with
+    | some D => pure (.ok (⟨D, structural_checks hstruct⟩, r))
+    | none =>
+        let common := MvPoly.monoContent f
+        let monomialPart : MvPoly (m + 1) Int outer :=
+          MvPoly.monomial common 1
+        match MvPoly.intDivExact? f monomialPart with
+        | none => pure (stopped f (.lift .imageProduct) r)
+        | some core => do
+            let squarefree ← MvPoly.intSqfDecompM tick core
+            let lower : LowerFactorM mo m := fun p r' => do
+              match ← lowerOps.run Mono.lex cfg p r' with
+              | .ok answer => pure (.ok answer)
+              | .error stoppedAnswer =>
+                  pure (.error
+                    ⟨⟨publicFailure stoppedAnswer.reason,
+                      stoppedAnswer.rand⟩,
+                    some stoppedAnswer.found⟩)
+            match ← factorComponentsM tick lower cfg squarefree.factors
+                squarefree.content (monomialFactors common) r with
+            | .error progress =>
+                let D := normalizeDecomp progress.content progress.factors
+                pure (stoppedWith f D (eezFailure progress.error.reason)
+                  progress.error.rand)
+            | .ok result =>
+                let D := normalizeDecomp result.content result.factors
+                if h : checkDecomp f D = true then
+                  pure (.ok (⟨D, h⟩, result.rand))
+                else
+                  pure (stopped f (.lift .imageProduct) result.rand)
+
+/-- Ticked twin of `factorOps`. -/
+def factorOpsM {mo : Type → Type} [Monad mo] (tick : mo PUnit) :
+    (n : Nat) → FactorOpsAtM mo n
+  | 0 => { run := fun cmp _ cfg f r => pure (factorBase.run cmp cfg f r) }
+  | n + 1 => factorStepM tick (factorOpsM tick n)
+
 /-! # Compression to the occurring variables -/
 
 /-- `f` over the variables `vars` only, in their order: variable `j` of the
@@ -465,6 +547,32 @@ def factor? (f : MvPoly n Int cmp) :
   match factorWith Config.default f with
   | .ok (answer, _) => .ok answer
   | .error failure => .error failure
+
+/-- Ticked twin of `factorWith`. -/
+def factorWithM {mo : Type → Type} [Monad mo] (tick : mo PUnit)
+    (cfg : Config) (f : MvPoly n Int cmp) :
+    mo (Except (Partial f) (CheckedDecomp f × Rand)) :=
+  let vars := f.vars
+  if vars.length = n || (structural? f).isSome then
+    (factorOpsM tick n).run cmp cfg f cfg.rand
+  else do
+    match ← (factorOpsM tick vars.length).run Mono.lex cfg (compress vars f) cfg.rand with
+    | .ok (D, r) =>
+        let E := expand vars D.raw
+        if h : checkDecomp f E = true then pure (.ok (⟨E, h⟩, r))
+        else pure (stopped f (.lift .imageProduct) r)
+    | .error stoppedAnswer =>
+        pure (stoppedWith f (expand vars stoppedAnswer.found.raw)
+          (stoppedAnswer.reason.expand vars) stoppedAnswer.rand)
+
+/-- Ticked twin of `factor?`: `tick` reaches every loop of the squarefree
+decomposition, the EEZ queue and the gcd producers, so a caller in `CoreM`
+can raise the heartbeat error inside a long factorization. -/
+def factorM {mo : Type → Type} [Monad mo] (tick : mo PUnit) (f : MvPoly n Int cmp) :
+    mo (Except (Partial f) (CheckedDecomp f)) := do
+  match ← factorWithM tick Config.default f with
+  | .ok (answer, _) => pure (.ok answer)
+  | .error failure => pure (.error failure)
 
 /-! # Irreducibility certificate production -/
 

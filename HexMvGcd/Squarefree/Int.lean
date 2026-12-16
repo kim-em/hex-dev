@@ -660,4 +660,176 @@ theorem intSqfDecomp_eq [IsMonomialOrder cmp] (p : MvPoly n Int cmp) :
   rw [intSqfDecomp, intSqfOps_eq]
   rfl
 
+
+/-! The ticked twins below repeat the integer squarefree decomposition with a
+monadic `tick` that reaches every loop of the gcd producers; each docstring
+names its pure twin. Their output is not proved equal to the pure one:
+callers replay what they build from it (MvFactor's `checkDecomp`). -/
+
+/-- Ticked twin of `gcdCert` over `Int`, through `gcdCertWithM` and
+`intConcreteProposalM`. The certificate has passed `checkGcd`. -/
+def intGcdCertM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (f h : MvPoly n Int cmp) : m (GcdCert n Int cmp) :=
+  return (← gcdCertWithM tick (fun cfg a b => intConcreteProposalM tick cmp cfg a b)
+    GcdConfig.default f h).cert
+
+/-- Ticked twin of `wordHeuristicLoop`, running `tick` before each candidate. Each
+candidate is still certified by `wordCandidate?`. -/
+def wordHeuristicLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (f h : MvPoly n Int cmp) : Nat → Nat → m (Option (GcdCert n Int cmp))
+  | 0, _ => pure none
+  | tries + 1, base => do
+      tick
+      if intHeuristicCost f h base > GcdConfig.default.heuristicBitBudget then pure none
+      else
+        let guess := kroneckerGuess f h base
+        match wordCandidate? f h guess.1 guess.2.1 guess.2.2 with
+        | some cert => pure (some cert)
+        | none => wordHeuristicLoopM tick f h tries (2 * base + 1)
+
+/-- Ticked twin of `wordGcdCert?`. -/
+def wordGcdCertM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (f h : MvPoly n Int cmp) : m (Option (GcdCert n Int cmp)) :=
+  wordHeuristicLoopM tick f h 4
+    (max 3 (2 * max (heuristicCoeffNorm f) (heuristicCoeffNorm h) + 1))
+
+/-- Ticked twin of `intGcd`. -/
+def intGcdM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (f h : MvPoly n Int cmp) : m (MvPoly n Int cmp) := do
+  if h == 0 then pure (polyNormalize f)
+  else if f == 0 then pure (polyNormalize h)
+  else if polyIsUnit f || polyIsUnit h then pure 1
+  else
+    match coprimePrime with
+    | none => return (← intGcdCertM tick f h).gcd
+    | some P =>
+        match (tryCoprimeCert? P (intCoeffHom P) false (Rand.ofSeed 0) f h).1 with
+        | some _ => pure 1
+        | none =>
+            match ← wordGcdCertM tick f h with
+            | some cert => pure cert.gcd
+            | none => return (← intGcdCertM tick f h).gcd
+
+/-- Ticked twin of `intGcdCof`. -/
+def intGcdCofM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (f h : MvPoly n Int cmp) :
+    m (MvPoly n Int cmp × MvPoly n Int cmp × MvPoly n Int cmp) := do
+  let divided := fun (g : MvPoly n Int cmp) => (g, intQuotient f g, intQuotient h g)
+  if h == 0 || f == 0 || polyIsUnit f || polyIsUnit h then
+    return divided (← intGcdM tick f h)
+  else
+    match coprimePrime with
+    | none => return divided (← intGcdCertM tick f h).gcd
+    | some P =>
+        match (tryCoprimeCert? P (intCoeffHom P) false (Rand.ofSeed 0) f h).1 with
+        | some _ => pure (1, f, h)
+        | none =>
+            match ← wordGcdCertM tick f h with
+            | some cert => pure (cert.gcd, cert.cofL, cert.cofR)
+            | none => return divided (← intGcdCertM tick f h).gcd
+
+/-- Ticked twin of `intGcdCofCommon`. -/
+def intGcdCofCommonM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (f h : MvPoly n Int cmp) :
+    m (MvPoly n Int cmp × MvPoly n Int cmp × MvPoly n Int cmp) := do
+  let divided := fun (g : MvPoly n Int cmp) => (g, intQuotient f g, intQuotient h g)
+  if h == 0 || f == 0 || polyIsUnit f || polyIsUnit h then
+    return divided (← intGcdM tick f h)
+  else
+    match ← wordGcdCertM tick f h with
+    | some cert => pure (cert.gcd, cert.cofL, cert.cofR)
+    | none => return divided (← intGcdCertM tick f h).gcd
+
+/-- Ticked twin of `sqfGcdCof`. -/
+def sqfGcdCofM {m : Type → Type v} [Monad m] (tick : m PUnit)
+    {k : Nat} {cmp : Mono (k + 1) → Mono (k + 1) → Ordering}
+    [IsMonomialOrder cmp] (i : Fin (k + 1)) (f h : MvPoly (k + 1) Int cmp) :
+    m (MvPoly (k + 1) Int cmp × MvPoly (k + 1) Int cmp × MvPoly (k + 1) Int cmp) :=
+  match imageCoprime i f h with
+  | some true => pure (1, f, h)
+  | some false => intGcdCofCommonM tick f h
+  | none => intGcdCofM tick f h
+
+/-- Ticked twin of `intContentIn`. -/
+def intContentInM {m : Type → Type v} [Monad m] (tick : m PUnit)
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) : m (MvPoly n Int cmp') :=
+  let view := toUnivariate i cmp' p
+  if (List.range view.size).any fun k => polyIsUnit (view.coeff k) then pure 1
+  else return (← contentCertWithM (intGcdCertM tick) view.toArray.toList).value
+
+/-- Ticked twin of `intYunLoop`: `tick` runs before each Yun step. -/
+def intYunLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (i : Fin n) (fuel k : Nat)
+    (b d : MvPoly n Int cmp) (acc : List (SqfFactor n Int cmp)) :
+    m (List (SqfFactor n Int cmp)) :=
+  match fuel with
+  | 0 => pure acc.reverse
+  | fuel + 1 =>
+      if polyIsUnit b then pure acc.reverse
+      else do
+        tick
+        let step ← intGcdCofM tick b d
+        let factor := step.1
+        let nextB := step.2.1
+        let nextC := step.2.2
+        let nextD := nextC - derivative i nextB
+        let acc := if polyIsUnit factor then acc else ⟨factor, k⟩ :: acc
+        intYunLoopM tick i fuel (k + 1) nextB nextD acc
+
+/-- Ticked twin of `SqfOpsAt`. -/
+structure SqfOpsAtM (m : Type → Type v) (n : Nat) where
+  /-- Computes the squarefree decomposition of a polynomial at this arity under any monomial
+  order. -/
+  decomp : (cmp : Mono n → Mono n → Ordering) →
+    [IsMonomialOrder cmp] → MvPoly n Int cmp → m (SqfDecomp n Int cmp)
+
+/-- Ticked twin of `intSqfStep`. -/
+def intSqfStepM {m : Type → Type v} [Monad m] (tick : m PUnit) {k : Nat}
+    (lower : SqfOpsAtM m k) : SqfOpsAtM m (k + 1) where
+  decomp := fun cmp _ p =>
+    let split := sqfPrimitiveSplit p
+    let scalar := split.1
+    let q := split.2
+    if q == 0 || polyIsUnit q then
+      pure ⟨scalar, []⟩
+    else
+      match q.vars with
+      | [] => pure ⟨scalar, []⟩
+      | i :: _ => do
+          let coefficientPart ← intContentInM tick i Mono.lex q
+          let coefficientDecomp ← lower.decomp Mono.lex coefficientPart
+          let rawMainPart := intQuotient q (constIn i Mono.lex coefficientPart)
+          let mainSplit := sqfPrimitiveSplit rawMainPart
+          let mainScalar := mainSplit.1
+          let mainPart := mainSplit.2
+          let deriv := derivative i mainPart
+          let step ← sqfGcdCofM tick i mainPart deriv
+          let b := step.2.1
+          let c := step.2.2
+          let d := c - derivative i b
+          let mainFactors ←
+            intYunLoopM tick i (mainPart.totalDegree + 1) 1 b d []
+          let liftedFactors := coefficientDecomp.factors.map fun factor =>
+            { factor := constIn (cmp := cmp) i Mono.lex factor.factor
+              multiplicity := factor.multiplicity }
+          let factors := liftedFactors.foldl
+            (fun acc factor => mergeSqfFactor factor acc) mainFactors
+          pure ⟨scalar * coefficientDecomp.content * mainScalar, factors⟩
+
+/-- Ticked twin of `intSqfOps`. -/
+def intSqfOpsM {m : Type → Type v} [Monad m] (tick : m PUnit) : (k : Nat) → SqfOpsAtM m k
+  | 0 => { decomp := fun _ _ p => pure (sqfBase.decomp _ p) }
+  | k + 1 => intSqfStepM tick (intSqfOpsM tick k)
+
+/-- Ticked twin of `intSqfDecomp`. Internal proposal: nothing here proves the
+result squarefree or its parts pairwise coprime. Its caller, `MvFactor.factorStepM`,
+reaches users through `checkDecomp`, which replays only the product and the canonical form;
+that suffices there because the factorization is checked again as a product. A caller that needs the `sqfDecomp_*` guarantees without such a
+replay must use the proved `intSqfDecomp`. -/
+def intSqfDecompM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+    (p : MvPoly n Int cmp) : m (SqfDecomp n Int cmp) :=
+  (intSqfOpsM tick n).decomp cmp p
+
 end Hex.MvPoly

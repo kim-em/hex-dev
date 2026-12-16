@@ -34,7 +34,7 @@ certificate.
 namespace Hex.Coverings.Covering
 
 open Hex Hex.RealFormula
-open Cert (Point Prod Known LevelInfo need pointOf prodOf toK qfAtoms)
+open Cert (Point Prod Known LevelInfo need needM pointOf prodOf prodOfM toK qfAtoms)
 
 /-- `cross`, running `tick` before every principal subresultant coefficient and inside its
 determinant. -/
@@ -106,13 +106,17 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
         let just := info.boundary ++ info.lower
         let known ← atoms.mapM fun a => do
           tick
-          if Poly.level a ≤ k + 1 && (Poly.factors a).all just.contains then
-            let f := MvPoly.Kernel.toList a
-            let sign ← need (signWitness point.sample f)
-              "internal error: no sign witness for an atom"
-            let factors ← if f.isEmpty then pure { c := 1, d := 1, factors := [] }
-              else need (prodOf path' n f) "internal error: an atom is not a product of factors"
-            pure (some { sign, factors : Known })
+          -- Factor `a` only once its level qualifies, as the short-circuit `&&` did.
+          if Poly.level a ≤ k + 1 then
+            if (← (Poly.factorsM tick a : m _)).all just.contains then
+              let f := MvPoly.Kernel.toList a
+              let sign ← need (signWitness point.sample f)
+                "internal error: no sign witness for an atom"
+              let factors ← if f.isEmpty then pure { c := 1, d := 1, factors := [] } else
+                needM (prodOfM tick path' n f)
+                  "internal error: an atom is not a product of factors"
+              pure (some { sign, factors : Known })
+            else pure none
           else pure none
         pure (Node.conflict cell members point known)
       | .split _ cs =>
@@ -137,12 +141,13 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           pure (qs, certs)
       let req ← if k == 0 then pure [] else qs.mapM fun q => do
         tick
-        need (prodOf path k q)
+        needM (prodOfM tick path k q)
           "internal error: a projection member is not a product of path factors"
       pure (req, certs)
-    let assign ← need ((List.range (2 * es.size + 1)).mapM fun i =>
-      children.findIdx? fun t => Cert.chainIn es i t.info.cell)
-      "internal error: a chain cell outside every child"
+    let assign ← (List.range (2 * es.size + 1)).mapM fun i => do
+      tick
+      need (children.findIdx? fun t => Cert.chainIn es i t.info.cell)
+        "internal error: a chain cell outside every child"
     return .mk famK req chain nodes assign certs
 
 /-- Export a refutation certificate from a covering of `x₀` with the projection of `op`,

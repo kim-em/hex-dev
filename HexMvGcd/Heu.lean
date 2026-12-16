@@ -116,32 +116,42 @@ def intHeuristicCost {n : Nat}
   coeffBits + heuristicSlots degrees * (Nat.log2 (max 2 base) + 1)
 
 /-- Retry GCDHEU while charging every growing evaluation against the caller's
-projected-bit budget. -/
-def intHeuristicLoop {n : Nat}
+projected-bit budget. `tick` runs before each evaluation, so a caller in
+`CoreM` can raise the heartbeat error between them; candidates are accepted
+only through `intCheckedCandidateM`. -/
+def intHeuristicLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    (f h : MvPoly n Int cmp) : Nat → Nat → Option (GcdCert n Int cmp)
-  | _, 0 => none
-  | base, remaining + 1 =>
+    (f h : MvPoly n Int cmp) : Nat → Nat → m (Option (GcdCert n Int cmp))
+  | _, 0 => pure none
+  | base, remaining + 1 => do
+      tick
       let cost := intHeuristicCost f h base
-      if cost > remaining + 1 then none
+      if cost > remaining + 1 then pure none
       else
-        match intCheckedCandidate? f h (intHeuristicCandidateAt f h base) with
-        | some cert => some cert
+        match ← intCheckedCandidateM tick f h (intHeuristicCandidateAt f h base) with
+        | some cert => pure (some cert)
         | none =>
-            intHeuristicLoop f h (2 * base + 1)
+            intHeuristicLoopM tick f h (2 * base + 1)
               (remaining + 1 - max 1 cost)
 termination_by _ remaining => remaining
 decreasing_by
   omega
 
-/-- Route 2 over integers. -/
+/-- Route 2 over integers, ticking once per evaluation. -/
+def intHeuristicCertM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
+    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
+    (cfg : GcdConfig) (f h : MvPoly n Int cmp) :
+    m (Option (GcdCert n Int cmp)) :=
+  let norm := max (heuristicCoeffNorm f) (heuristicCoeffNorm h)
+  let base := max 3 (2 * norm + 1)
+  intHeuristicLoopM tick f h base cfg.heuristicBitBudget
+
+/-- Route 2 over integers: `intHeuristicCertM` with no tick. -/
 def intHeuristicCert? {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (cfg : GcdConfig) (f h : MvPoly n Int cmp) :
     Option (GcdCert n Int cmp) :=
-  let norm := max (heuristicCoeffNorm f) (heuristicCoeffNorm h)
-  let base := max 3 (2 * norm + 1)
-  intHeuristicLoop f h base cfg.heuristicBitBudget
+  Id.run (intHeuristicCertM (pure PUnit.unit) cfg f h)
 
 instance fpPolyProducer {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] : GcdProducer (@FpPoly p hp) where

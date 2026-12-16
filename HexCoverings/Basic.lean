@@ -97,15 +97,30 @@ def normalize (p : Poly n) : Poly n :=
     let s : Int := if lc < 0 then -g else g
     MvPoly.ofTerms (p.termsList.map fun (m, c) => (m, c / s))
 
-/-- Nonconstant factors of `p`, normalized and without multiplicity. Uses the
-checked bounded factorizer and falls back to its checked coarse answer. Only
-the products of the factors are checked, so they need not be irreducible. -/
-def factors (p : Poly n) : List (Poly n) :=
-  if p = 0 || isConst p then [] else
-  let raw : List (Poly n) := match MvFactor.factor? p with
+/-- Nonconstant factors of `p`, normalized and without multiplicity, with
+`tick` reaching every loop of the factorization (`MvFactor.factorM`), so a
+caller in `CoreM` can raise the heartbeat error inside it. Uses the checked
+bounded factorizer and falls back to its checked coarse answer. Only the
+products of the factors are checked, so they need not be irreducible. -/
+def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+    m (List (Poly n)) :=
+  if p = 0 || isConst p then pure [] else do
+  let raw : List (Poly n) := match ← MvFactor.factorM tick p with
     | .ok d => d.raw.factors.map (·.factor)
     | .error part => part.found.raw.factors.map (·.factor)
-  (raw.map normalize).filter fun f => !isConst f
+  pure ((raw.map normalize).filter fun f => !isConst f)
+
+/-- `factorsM` at `EIO`, compiled here so that a caller outside this
+library does not specialize the factorizer into its own (interpreted)
+module; see SPEC/benchmarking.md §"Compiled solvers called from tactics". -/
+@[noinline] def factorsEIO {ε : Type} (tick : EIO ε Unit) (p : Poly n) :
+    EIO ε (List (Poly n)) :=
+  factorsM tick p
+
+/-- Nonconstant factors of `p`, normalized and without multiplicity:
+`factorsM` with no tick. -/
+def factors (p : Poly n) : List (Poly n) :=
+  Id.run (factorsM (pure ()) p)
 
 end Poly
 
@@ -228,10 +243,10 @@ theorem factorSet_eq (ps : List (Poly n)) :
   simp only [factorSet, eraseDupsOn_eq _ Poly.beq_termsList, ← foldl_insertNew, List.foldl_flatMap,
     union_eq]
 
-/-- `factorSet` in a monad, running `tick` before each factorization. -/
+/-- `factorSet` in a monad, running `tick` before and inside each factorization. -/
 def factorSetM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly n)) :
     m (List (Poly n)) := do
-  return eraseDupsOn MvPoly.termsList (← ps.flatMapM fun p => do tick; pure (Poly.factors p))
+  return eraseDupsOn MvPoly.termsList (← ps.flatMapM fun p => do tick; Poly.factorsM tick p)
 
 theorem factorSetM_id (ps : List (Poly n)) :
     Id.run (factorSetM (pure ()) ps) = factorSet ps := by
@@ -250,14 +265,14 @@ theorem FactorCache.valid_empty : (∅ : FactorCache n).Valid := by
   simp at h
 
 /-- `Poly.factors p` from the cache, or computed and added to it, running
-`tick` before a factorization. -/
+`tick` before and inside a factorization. -/
 def factorsCachedM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
     StateT (FactorCache n) m (List (Poly n)) := fun c =>
   match c[p.termsList]? with
   | some f => pure (f, c)
   | none => do
     tick
-    let f := Poly.factors p
+    let f ← Poly.factorsM tick p
     pure (f, c.insert p.termsList f)
 
 /-- `factorSetM` with a cache of factorizations. -/

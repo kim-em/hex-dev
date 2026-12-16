@@ -91,14 +91,14 @@ def file (levels : Array (List (Poly N))) (fs : List (Poly N)) : Array (List (Po
     if l = 0 then acc else acc.modify (l - 1) (insertNew · f)) levels
 
 /-- File the factors of every successive derivative of `f` in `x_k`, running
-`tick` before each factorization. -/
+`tick` before and inside each factorization. -/
 def fileDerivsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
     (levels : Array (List (Poly N))) (f : Poly N) : m (Array (List (Poly N))) := do
   let mut levels := levels
   let mut d := Poly.derivIn k f
   for _ in [0:Poly.degIn k f] do
     tick
-    levels := file levels (Poly.factors d)
+    levels := file levels (← Poly.factorsM tick d)
     d := Poly.derivIn k d
   return levels
 
