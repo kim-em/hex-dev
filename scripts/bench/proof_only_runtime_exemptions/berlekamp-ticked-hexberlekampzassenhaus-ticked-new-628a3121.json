@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Ticked.lean",
+  "baseline_blob": null,
+  "current_blob": "628a3121534d30257fe5115332fcf6ba5e6ee63a",
+  "reason": "New module of ticked twins (`ZPoly.factorizeM`, the recombination search and prime selection). The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged. Its #guards run during elaboration, not at service startup. Relative to the #11490 version, the edits to existing definitions (routeClassicalM, the removed ClassicalInput.beforeProposalM) are confined to the ticked route."
+}

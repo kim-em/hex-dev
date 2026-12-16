@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekamp/PackedKernel.lean",
+  "baseline_blob": "291fbe1cbcb094c8abd1ca705ae6e44757f441d0",
+  "current_blob": "a9c3c15f65eac56987cb5ce64be6ac2f3593200f",
+  "reason": "Appends ticked twins of the packed fixed-space reduction (`reduceLoopM`, `fixedSpaceM`, `kernelArrayM`, `fixedSpaceKernelM`). The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged."
+}
