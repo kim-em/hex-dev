@@ -50,8 +50,7 @@ also forms the product of the two current factors, each with `O(d₁)` terms
 per box cell, again `O(d₁²)` term products. The coefficients stay
 word-sized, so arithmetic has bounded cost and `d₁²` bounds wall time. Each
 stage step also shifts, slices, truncates and reduces every factor term by
-term, `O(d₁)` work per box cell, which still carries most of the time on these
-rungs, so the ratio to `d₁²` falls. The result hash walks `O(d₁)` terms,
+term, `O(d₁)` work per box cell, so on these rungs the ratio to `d₁²` falls. The result hash walks `O(d₁)` terms,
 below the bound. -/
 setup_benchmark runMainDegree n => n * n
   with prep := mainDegreeInput

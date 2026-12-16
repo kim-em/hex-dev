@@ -37,26 +37,29 @@ matched its expected hash.
 | `runMainDegree` | `d₁²` (derived upper bound: a fixed number of univariate solves of degree `d₁`, word-sized coefficients) | `d₁` = 5, 10, 20, 40, 80 at `v = 3` | 0.222, 0.423, 0.814, 1.84, 4.66 / 0.224, 0.424, 0.822, 1.86, 4.64 ms | inconclusive, β = -0.84 / -0.85 |
 | `runCoefficientSize` | `(l+1)²` (cited upper bound from the SPEC) | `k` = 7 … 255 | 1.14, 1.64, 3, 5.22, 7.74, 19.3 / 1.16, 1.62, 2.57, 4.36, 9.71, 15.3 ms | inconclusive, β = -1.13 / -1.14 |
 
-Both verdicts are inconclusive because time grows more slowly than the
-declared bound, not faster. For main degree the local exponents over
-successive doublings are 0.93, 0.94, 1.18 and 1.34. The lift's
-`O(d₁²)` work is the univariate solves (`solveUni`'s products and remainders
-of degree `d₁`) and the stage products; around it every stage step also
-shifts, slices, truncates and reduces each factor and the error term term by
-term, `O(d₁)` work per box cell with per-term allocation. A sum `a·d₁ + b·d₁²`
-predicts local exponents rising from 1 towards 2; read this way, the
-measured 1.34 between 40 and 80 puts the quadratic term at roughly 40% of the
-time at `d₁ = 80`. Flat leaf profiles at `d₁` = 5 and 80
-(`profile-main5.txt`, `profile-main80.txt`, summed by `categorize.py`) agree:
-samples in the univariate arithmetic (`DensePoly` products, `zMul`, `zSub`,
-`remUnitAux`, `reduceUni`, `symMod`) are 1.4% at `d₁ = 5` and 12.1% at
-`d₁ = 80`, while those in multivariate term handling fall from 10.4% to 5.2%;
-the remaining 72–74% is allocation and runtime support shared by both.
-The attribution is by leaf symbol because call-graph unwinding is unusable on
-this host: frame-pointer chains stop at the first frame and DWARF unwinding
-recovers few callers, so inclusive phase times are not available. The
-lower-order term therefore accounts for the falling ratio, and `d₁²` remains
-the bound. Coefficient size grows much more slowly than `l²`, so it satisfies
+Both registrations declare upper bounds, and both verdicts are inconclusive
+because time grows more slowly than the bound, not faster: the residual slopes
+are negative in both runs. For main degree the bound is derived from the
+source, not read from timings. With the non-main box fixed, the lift performs
+a fixed number of univariate solves, each `r` products and remainders of
+degree `d₁` (`solveUni`), and a fixed number of stage products of factors with
+`O(d₁)` terms per box cell, so every phase is `O(d₁²)`. Several phases are
+only `O(d₁)`: each stage step also shifts, slices, truncates and reduces every
+factor and the error term term by term, and each call has a constant setup.
+Linear and constant terms make the measured growth slower than `d₁²`, which
+is the direction observed: the local exponents over successive doublings are
+0.93, 0.94, 1.18 and 1.34, rising towards 2.
+
+Flat leaf profiles at `d₁` = 5 and 80 (`profile-main5.txt`,
+`profile-main80.txt`, summed by `categorize.py`) are consistent with this
+direction but do not resolve phase shares. Samples in the univariate
+arithmetic (`DensePoly` products, `zMul`, `zSub`, `remUnitAux`, `reduceUni`,
+`symMod`) are 1.4% at `d₁ = 5` and 12.1% at `d₁ = 80`, and those in
+multivariate term handling fall from 10.4% to 5.2%, but 72–74% of samples are
+allocation and runtime symbols that every phase shares. Inclusive phase times
+are not available because call-graph unwinding is unusable on this host:
+frame-pointer chains stop at the first frame and DWARF unwinding recovers few
+callers. Coefficient size grows much more slowly than `l²`, so it satisfies
 the SPEC's "grow with `l²` and not faster" bound.
 
 **Representative observations** (fixed registrations; no model claimed):
