@@ -423,7 +423,8 @@ characteristic it does `n` multiplications where squaring does `log n` on
 small intermediates (`(1 + x) ^ 1024` modulo 2). For a dense multivariate
 base with classical multiplication, repeated multiplication by the small base
 can cost less than squaring its large intermediate powers; the measured cost
-of `(x + y + 1) ^ 10` modulo 7 is about twice that of repeated multiplication.
+of `(x + y + 1) ^ 10` modulo 7 is about twice that of repeated multiplication
+([data](../../reports/hex-reflect-performance.md#kernel-replay-of-literal-powers)).
 
 The interpretation theorems assume `RingExpr.varBound e ≤ k`; an
 out-of-range variable replays to the all-zero exponent, which is canonical but

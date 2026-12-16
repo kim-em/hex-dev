@@ -1,0 +1,168 @@
+A 1 PROBE kernel:r:x^16 ms=1.693870 hb=6 ok
+A 1 PROBE kernel:r:x^256 ms=0.942900 hb=6 ok
+A 1 PROBE kernel:r:x^4096 ms=0.856640 hb=6 ok
+A 1 PROBE kernel:r:(xy)^256 ms=1.695831 hb=12 ok
+A 1 PROBE kernel:r:x^100*y^100+x ms=2.016050 hb=18 ok
+A 1 PROBE kernel:r:(x+1)^8 ms=31.334591 hb=358 ok
+A 1 PROBE kernel:r:(x+y)^6 ms=16.956464 hb=213 ok
+A 1 PROBE kernel:r:(x-y)(x+y)+x^2y ms=3.958511 hb=40 ok
+A 1 PROBE kernel:r:(2x)^20 ms=4.865342 hb=69 ok
+A 1 PROBE kernel:r:mod7 x^256 ms=0.848570 hb=6 ok
+A 1 PROBE kernel:r:mod7 x^4096 ms=1.190410 hb=6 ok
+A 1 PROBE kernel:r:mod3 x^3-x ms=1.240080 hb=10 ok
+A 1 PROBE kernel:r:mod5 (x+y)^5 ms=10.859423 hb=128 ok
+A 1 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=3.050941 hb=31 ok
+A 1 PROBE rank mod3 X^3-X ms=266.031475 hb=2448 ok
+A 1 PROBE rank mod5 X^200 ms=175.682966 hb=2140 ok
+A 1 PROBE rank mod5 X^2000 ms=169.830225 hb=2140 ok
+A 1 PROBE rank mod7 2x2 X^60,Y^60 ms=241.990898 hb=2941 ok
+A 1 PROBE rank mod7 2x2 ordinary ms=228.457733 hb=2853 ok
+A 1 PROBE rank mod5 (X+1)^4 ms=267.539336 hb=3123 ok
+A 1 PROBE rank mod2 3x3 audit ms=248.769641 hb=3037 ok
+B 1 PROBE kernel:r:x^16 ms=5.514221 hb=54 ok
+B 1 PROBE kernel:r:x^256 ms=60.013841 hb=760 ok
+B 1 PROBE kernel:r:x^4096 ms=78.361144 hb=310 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 1 PROBE kernel:r:(xy)^256 ms=76.127206 hb=767 ok
+B 1 PROBE kernel:r:x^100*y^100+x ms=85.022777 hb=586 ok
+B 1 PROBE kernel:r:(x+1)^8 ms=35.968861 hb=358 ok
+B 1 PROBE kernel:r:(x+y)^6 ms=20.436367 hb=213 ok
+B 1 PROBE kernel:r:(x-y)(x+y)+x^2y ms=4.458771 hb=45 ok
+B 1 PROBE kernel:r:(2x)^20 ms=4.960411 hb=67 ok
+B 1 PROBE kernel:r:mod7 x^256 ms=65.788071 hb=659 ok
+B 1 PROBE kernel:r:mod7 x^4096 ms=74.113744 hb=326 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 1 PROBE kernel:r:mod3 x^3-x ms=2.057091 hb=18 ok
+B 1 PROBE kernel:r:mod5 (x+y)^5 ms=10.644064 hb=127 ok
+B 1 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=3.632612 hb=41 ok
+B 1 PROBE rank mod3 X^3-X ms=247.299981 hb=2455 ok
+B 1 PROBE rank mod5 X^200 ms=232.110304 hb=2616 ok
+B 1 PROBE rank mod5 X^2000 ms=177.318148 hb=1385 ERR
+B 1 PROBE rank mod7 2x2 X^60,Y^60 ms=269.749467 hb=3249 ok
+B 1 PROBE rank mod7 2x2 ordinary ms=234.443536 hb=2852 ok
+B 1 PROBE rank mod5 (X+1)^4 ms=292.401514 hb=3124 ok
+B 1 PROBE rank mod2 3x3 audit ms=264.311724 hb=3038 ok
+B 2 PROBE kernel:r:x^16 ms=5.107992 hb=54 ok
+B 2 PROBE kernel:r:x^256 ms=62.339370 hb=760 ok
+B 2 PROBE kernel:r:x^4096 ms=77.289636 hb=310 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 2 PROBE kernel:r:(xy)^256 ms=68.639342 hb=767 ok
+B 2 PROBE kernel:r:x^100*y^100+x ms=74.997635 hb=586 ok
+B 2 PROBE kernel:r:(x+1)^8 ms=28.986729 hb=358 ok
+B 2 PROBE kernel:r:(x+y)^6 ms=16.367794 hb=213 ok
+B 2 PROBE kernel:r:(x-y)(x+y)+x^2y ms=4.243991 hb=45 ok
+B 2 PROBE kernel:r:(2x)^20 ms=5.030252 hb=67 ok
+B 2 PROBE kernel:r:mod7 x^256 ms=50.945427 hb=659 ok
+B 2 PROBE kernel:r:mod7 x^4096 ms=76.699885 hb=326 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 2 PROBE kernel:r:mod3 x^3-x ms=2.155261 hb=18 ok
+B 2 PROBE kernel:r:mod5 (x+y)^5 ms=9.902272 hb=127 ok
+B 2 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=3.639421 hb=41 ok
+B 2 PROBE rank mod3 X^3-X ms=247.673430 hb=2455 ok
+B 2 PROBE rank mod5 X^200 ms=219.769300 hb=2616 ok
+B 2 PROBE rank mod5 X^2000 ms=166.611615 hb=1385 ERR
+B 2 PROBE rank mod7 2x2 X^60,Y^60 ms=255.352712 hb=3249 ok
+B 2 PROBE rank mod7 2x2 ordinary ms=229.669414 hb=2852 ok
+B 2 PROBE rank mod5 (X+1)^4 ms=242.221435 hb=3124 ok
+B 2 PROBE rank mod2 3x3 audit ms=267.256984 hb=3038 ok
+A 2 PROBE kernel:r:x^16 ms=1.391571 hb=6 ok
+A 2 PROBE kernel:r:x^256 ms=0.830610 hb=6 ok
+A 2 PROBE kernel:r:x^4096 ms=0.814110 hb=6 ok
+A 2 PROBE kernel:r:(xy)^256 ms=1.465790 hb=12 ok
+A 2 PROBE kernel:r:x^100*y^100+x ms=1.919281 hb=18 ok
+A 2 PROBE kernel:r:(x+1)^8 ms=26.965230 hb=358 ok
+A 2 PROBE kernel:r:(x+y)^6 ms=15.163496 hb=213 ok
+A 2 PROBE kernel:r:(x-y)(x+y)+x^2y ms=3.567561 hb=40 ok
+A 2 PROBE kernel:r:(2x)^20 ms=4.792162 hb=69 ok
+A 2 PROBE kernel:r:mod7 x^256 ms=0.844651 hb=6 ok
+A 2 PROBE kernel:r:mod7 x^4096 ms=0.800840 hb=6 ok
+A 2 PROBE kernel:r:mod3 x^3-x ms=1.261471 hb=10 ok
+A 2 PROBE kernel:r:mod5 (x+y)^5 ms=9.255244 hb=128 ok
+A 2 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=2.775731 hb=31 ok
+A 2 PROBE rank mod3 X^3-X ms=253.338928 hb=2448 ok
+A 2 PROBE rank mod5 X^200 ms=162.475442 hb=2140 ok
+A 2 PROBE rank mod5 X^2000 ms=162.439315 hb=2140 ok
+A 2 PROBE rank mod7 2x2 X^60,Y^60 ms=229.930768 hb=2941 ok
+A 2 PROBE rank mod7 2x2 ordinary ms=216.958775 hb=2853 ok
+A 2 PROBE rank mod5 (X+1)^4 ms=239.829854 hb=3123 ok
+A 2 PROBE rank mod2 3x3 audit ms=227.721659 hb=3037 ok
+A 3 PROBE kernel:r:x^16 ms=1.465360 hb=6 ok
+A 3 PROBE kernel:r:x^256 ms=0.878660 hb=6 ok
+A 3 PROBE kernel:r:x^4096 ms=0.849041 hb=6 ok
+A 3 PROBE kernel:r:(xy)^256 ms=1.467080 hb=12 ok
+A 3 PROBE kernel:r:x^100*y^100+x ms=1.931471 hb=18 ok
+A 3 PROBE kernel:r:(x+1)^8 ms=28.630231 hb=358 ok
+A 3 PROBE kernel:r:(x+y)^6 ms=15.928546 hb=213 ok
+A 3 PROBE kernel:r:(x-y)(x+y)+x^2y ms=3.898582 hb=40 ok
+A 3 PROBE kernel:r:(2x)^20 ms=5.054822 hb=69 ok
+A 3 PROBE kernel:r:mod7 x^256 ms=0.857010 hb=6 ok
+A 3 PROBE kernel:r:mod7 x^4096 ms=0.768780 hb=6 ok
+A 3 PROBE kernel:r:mod3 x^3-x ms=1.297720 hb=10 ok
+A 3 PROBE kernel:r:mod5 (x+y)^5 ms=9.524443 hb=128 ok
+A 3 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=2.865221 hb=31 ok
+A 3 PROBE rank mod3 X^3-X ms=252.142398 hb=2448 ok
+A 3 PROBE rank mod5 X^200 ms=158.175773 hb=2140 ok
+A 3 PROBE rank mod5 X^2000 ms=172.135827 hb=2140 ok
+A 3 PROBE rank mod7 2x2 X^60,Y^60 ms=230.719160 hb=2941 ok
+A 3 PROBE rank mod7 2x2 ordinary ms=236.051961 hb=2853 ok
+A 3 PROBE rank mod5 (X+1)^4 ms=249.716239 hb=3123 ok
+A 3 PROBE rank mod2 3x3 audit ms=253.087330 hb=3037 ok
+B 3 PROBE kernel:r:x^16 ms=5.125681 hb=54 ok
+B 3 PROBE kernel:r:x^256 ms=70.399614 hb=760 ok
+B 3 PROBE kernel:r:x^4096 ms=76.289125 hb=310 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 3 PROBE kernel:r:(xy)^256 ms=67.149904 hb=767 ok
+B 3 PROBE kernel:r:x^100*y^100+x ms=46.906819 hb=586 ok
+B 3 PROBE kernel:r:(x+1)^8 ms=54.847301 hb=358 ok
+B 3 PROBE kernel:r:(x+y)^6 ms=17.781033 hb=213 ok
+B 3 PROBE kernel:r:(x-y)(x+y)+x^2y ms=4.699711 hb=45 ok
+B 3 PROBE kernel:r:(2x)^20 ms=5.546321 hb=67 ok
+B 3 PROBE kernel:r:mod7 x^256 ms=59.354061 hb=659 ok
+B 3 PROBE kernel:r:mod7 x^4096 ms=75.929875 hb=326 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 3 PROBE kernel:r:mod3 x^3-x ms=2.145480 hb=18 ok
+B 3 PROBE kernel:r:mod5 (x+y)^5 ms=9.528293 hb=127 ok
+B 3 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=3.519311 hb=41 ok
+B 3 PROBE rank mod3 X^3-X ms=225.349474 hb=2455 ok
+B 3 PROBE rank mod5 X^200 ms=212.825523 hb=2616 ok
+B 3 PROBE rank mod5 X^2000 ms=159.645271 hb=1385 ERR
+B 3 PROBE rank mod7 2x2 X^60,Y^60 ms=257.714800 hb=3249 ok
+B 3 PROBE rank mod7 2x2 ordinary ms=223.610574 hb=2852 ok
+B 3 PROBE rank mod5 (X+1)^4 ms=247.759598 hb=3124 ok
+B 3 PROBE rank mod2 3x3 audit ms=274.539924 hb=3038 ok
+B 4 PROBE kernel:r:x^16 ms=5.326351 hb=54 ok
+B 4 PROBE kernel:r:x^256 ms=63.711353 hb=760 ok
+B 4 PROBE kernel:r:x^4096 ms=77.338455 hb=310 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 4 PROBE kernel:r:(xy)^256 ms=93.074087 hb=767 ok
+B 4 PROBE kernel:r:x^100*y^100+x ms=51.640831 hb=586 ok
+B 4 PROBE kernel:r:(x+1)^8 ms=32.165277 hb=358 ok
+B 4 PROBE kernel:r:(x+y)^6 ms=18.806193 hb=213 ok
+B 4 PROBE kernel:r:(x-y)(x+y)+x^2y ms=4.695491 hb=45 ok
+B 4 PROBE kernel:r:(2x)^20 ms=5.180191 hb=67 ok
+B 4 PROBE kernel:r:mod7 x^256 ms=45.855309 hb=659 ok
+B 4 PROBE kernel:r:mod7 x^4096 ms=76.617425 hb=326 FAIL (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit
+B 4 PROBE kernel:r:mod3 x^3-x ms=2.283790 hb=18 ok
+B 4 PROBE kernel:r:mod5 (x+y)^5 ms=10.332172 hb=127 ok
+B 4 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=3.728360 hb=41 ok
+B 4 PROBE rank mod3 X^3-X ms=253.958539 hb=2455 ok
+B 4 PROBE rank mod5 X^200 ms=229.759785 hb=2616 ok
+B 4 PROBE rank mod5 X^2000 ms=164.485808 hb=1385 ERR
+B 4 PROBE rank mod7 2x2 X^60,Y^60 ms=268.668868 hb=3249 ok
+B 4 PROBE rank mod7 2x2 ordinary ms=234.621205 hb=2852 ok
+B 4 PROBE rank mod5 (X+1)^4 ms=305.331051 hb=3124 ok
+B 4 PROBE rank mod2 3x3 audit ms=271.110478 hb=3038 ok
+A 4 PROBE kernel:r:x^16 ms=1.641770 hb=6 ok
+A 4 PROBE kernel:r:x^256 ms=0.951170 hb=6 ok
+A 4 PROBE kernel:r:x^4096 ms=0.832590 hb=6 ok
+A 4 PROBE kernel:r:(xy)^256 ms=1.506000 hb=12 ok
+A 4 PROBE kernel:r:x^100*y^100+x ms=1.998650 hb=18 ok
+A 4 PROBE kernel:r:(x+1)^8 ms=30.034871 hb=358 ok
+A 4 PROBE kernel:r:(x+y)^6 ms=16.091021 hb=213 ok
+A 4 PROBE kernel:r:(x-y)(x+y)+x^2y ms=4.157891 hb=40 ok
+A 4 PROBE kernel:r:(2x)^20 ms=5.305160 hb=69 ok
+A 4 PROBE kernel:r:mod7 x^256 ms=0.962120 hb=6 ok
+A 4 PROBE kernel:r:mod7 x^4096 ms=0.844010 hb=6 ok
+A 4 PROBE kernel:r:mod3 x^3-x ms=1.401420 hb=10 ok
+A 4 PROBE kernel:r:mod5 (x+y)^5 ms=10.085540 hb=128 ok
+A 4 PROBE kernel:r:mod7 x^2y^3-3xy+1 ms=3.218110 hb=31 ok
+A 4 PROBE rank mod3 X^3-X ms=261.030107 hb=2448 ok
+A 4 PROBE rank mod5 X^200 ms=160.960461 hb=2140 ok
+A 4 PROBE rank mod5 X^2000 ms=163.640601 hb=2140 ok
+A 4 PROBE rank mod7 2x2 X^60,Y^60 ms=229.937314 hb=2941 ok
+A 4 PROBE rank mod7 2x2 ordinary ms=225.023245 hb=2853 ok
+A 4 PROBE rank mod5 (X+1)^4 ms=261.902877 hb=3123 ok
+A 4 PROBE rank mod2 3x3 audit ms=250.780146 hb=3037 ok
