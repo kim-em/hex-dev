@@ -342,4 +342,32 @@ example : ∀ a b c d : ℝ, ∃ x y z w : ℝ,
       x < y + 1 ∧ y < z + 1 ∧ z < w + 1 ∧ w < x + 1 := by
   virtual_subst
 
+-- Trace batching: the composed exchange agrees with the exchanges in turn, also on
+-- short exponent vectors, where it falls back to them.
+private def swapsRef (ps : List (Nat × Nat)) (φ : Formula) : Formula :=
+  ps.foldl (fun ψ (j, t) => Formula.swapTo j t ψ) φ
+private def swapsLong : Formula :=
+  .and (.atom [([1, 2, 3, 4], 1), ([0, 0, 5, 1], -2)] .gt) (.not (.atom [([7, 0, 0, 2], 3)] .eq))
+private def swapsShort : Formula := .and (.atom [([1, 2], 1)] .gt) (.atom [([1, 2, 3, 4], 1)] .lt)
+private def swapsPs : List (Nat × Nat) := [(0, 3), (1, 2), (3, 3), (0, 1)]
+#guard Meta.swapAll swapsPs swapsLong == swapsRef swapsPs swapsLong
+#guard Meta.swapAll swapsPs swapsShort == swapsRef swapsPs swapsShort
+#guard Meta.swapAll [] swapsLong == swapsLong
+#guard Meta.swapAll [(2, 2)] swapsLong == swapsRef [(2, 2)] swapsLong
+private def swapsWide : Formula := .or (.atom [([1, 2, 3, 4, 5, 6], 1)] .ge) swapsLong
+#guard Meta.swapAll swapsPs swapsWide == swapsRef swapsPs swapsWide
+#guard Meta.swapAll [(0, 1000000)] (.and .tt (.not .ff)) == swapsRef [(0, 1000000)] (.and .tt (.not .ff))
+#guard Meta.swapAll [(0, 1000000)] (.atom [] .gt) == swapsRef [(0, 1000000)] (.atom [] .gt)
+-- `placements` against its list form.
+private def placementsRef (m : Nat) (ps : List (Nat × Nat)) : List (Nat × Nat) :=
+  let k := ps.length
+  let labels := ps.foldl (fun l (j, t) => swapList 0 j t l) (List.range m)
+  let cs := labels.drop (m - k)
+  let outside := cs.filter (· < m - k)
+  let free := ((List.range k).map (m - k + ·)).filter fun p => !cs.contains p
+  outside.zip free
+#guard [(5, [(0, 4), (1, 3)]), (5, [(4, 4), (3, 3)]), (4, [(0, 3), (0, 2), (1, 1)]),
+    (2, [(0, 1), (1, 1), (0, 0)]), (3, [(7, 2)])].all fun (m, ps) =>
+  Meta.placements m ps == placementsRef m ps
+
 end Hex.VirtualSubst.Tests
