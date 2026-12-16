@@ -472,6 +472,22 @@ isolated by irreducible factor (`realRootsZ`): a factor whose Sturm count of
 real roots is zero is skipped, because canonical construction isolates and
 exactifies every complex root before the real ones are selected.
 
+At a sample whose coordinates are all rational, `Sample.sign` takes the sign of
+the rational value (`evalRat`) and `rootsOver` isolates the integer polynomial of
+the rational specialized coefficients directly, so neither builds a canonical
+number for the value or for the specialized coefficients (root isolation still
+constructs the roots themselves). In paired AB/BA runs on one leased CPU (data in
+`reports/data/hexcoverings-ratsample`), `search` on the coefficient family
+`B x - (B + 1) ≥ 0 ∧ (B + 1) x - (B + 2) ≤ 0`, `B = 2^b + 1`, takes 0.018, 0.010,
+0.008 and 0.013 times main's time at `b = 256, 1024, 4096, 16384` (16.5 s down
+to 0.21 s at `b = 16384`), `solve` on the same family 0.07 to 0.10 times (at
+`b = 16384` both arms' `solve` returns `unknown`, an export limit, so that ratio
+is the time to that outcome; the other sizes are `unsat` in both), and
+`solve` on the HexCoverings corpus 0.83 times (0.82–0.84). Export's `bracket`
+still compares the sample with `RealAlgebraicNumber.ofRat` of each dyadic
+endpoint; HexRealAlgebraic has no comparison of a canonical number with a
+rational.
+
 Compiled search, export and real-algebraic operations take no interruption
 point inside a single `RealAlgebraicNumber` operation or root isolation. A
 monadic tick seam in `HexRealAlgebraic` and `HexRoots` is deferred: it is a
