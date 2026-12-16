@@ -1875,6 +1875,11 @@ lean_lib HexSignDetTheoryDepthThree where
   globs := #[.submodules `HexSignDetTheory.DepthThree]
 
 -- ci: lib
+lean_lib HexCoveringsTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexCoveringsTheory.ProofProbe.Examples].map Glob.one
+
+-- ci: lib
 lean_lib HexVirtualSubstTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexVirtualSubstTheory.ProofProbe.Examples].map Glob.one
@@ -2052,7 +2057,7 @@ lean_lib HexConformance where
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
     ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.CoveringConformance, `HexCoverings.KernelModels,
-      `HexCoverings.KernelRefutations].map Glob.one
+      `HexCoverings.KernelRefutations, `HexCoveringsTheory.Conformance].map Glob.one
     ++ #[`HexCAD.Corpus, `HexCAD.Conformance].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
