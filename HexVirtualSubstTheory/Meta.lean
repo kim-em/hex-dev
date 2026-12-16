@@ -167,10 +167,11 @@ its steps eliminated. Under it `Kernel.qe` takes the same successful steps
 without ranking candidates. -/
 def planOf (n : Nat) (qs : List Quantifier) (steps : Array (Nat × Nat × Formula)) :
     MetaM Expr := do
-  let byStart := steps.foldl (fun (m : Std.HashMap Nat (Array Nat)) (s, j, _) =>
-    m.insert s ((m.getD s #[]).push j)) {}
+  -- each block's coordinates, consed in reverse and reversed once
+  let byStart := steps.foldl (fun (m : Std.HashMap Nat (List Nat)) (s, j, _) =>
+    m.insert s (j :: m.getD s [])) {}
   let plan := (Kernel.blocks qs).foldl (fun (acc : Nat × Array (List Nat)) (_, b) =>
-    (acc.1 + b, acc.2.push (byStart.getD acc.1 #[]).toList)) (n, #[]) |>.2.toList
+    (acc.1 + b, acc.2.push (byStart.getD acc.1 []).reverse)) (n, #[]) |>.2.toList
   let natList := mkApp (mkConst ``List [0]) (mkConst ``Nat)
   mkListLit natList (← plan.mapM fun o => mkListLit (mkConst ``Nat) (o.map mkNatLit))
 
@@ -182,6 +183,18 @@ inductive TraceItem where
   | step (s j : Nat) (χ : Formula)
   | batch (s : Nat) (ps : List (Nat × Nat)) (sel : List Nat) (χ : Formula)
 
+/-- The first of the equations `eqs` of `ψ`, numbered from `i`, that is a Gauss pivot for
+coordinate `m` within the work budget: its index and pivot data. -/
+def firstPivot (budget : Budget) (m : Nat) (ψ : Formula) (i : Nat) :
+    List ListPoly → Option (Nat × Int × ListPoly)
+  | [] => none
+  | p :: ps =>
+    match Gauss.linear? m p with
+    | some (b, c) =>
+      if Gauss.formulaWork m budget.maxTerms b c ψ ≤ budget.maxTerms then some (i, b, c)
+      else firstPivot budget m ψ (i + 1) ps
+    | none => firstPivot budget m ψ (i + 1) ps
+
 /-- The pivots of a batch that eliminates coordinates `m - 1, m - 2, …` of `ψ`
 in turn, at most `k` of them: at each, the first equation of the current formula
 that is a pivot within the work budget, with every intermediate formula within
@@ -189,31 +202,66 @@ the node and term budgets. -/
 def batchSel (budget : Budget) : Nat → Nat → Formula → List Nat
   | 0, _, _ | _, 0, _ => []
   | k + 1, m + 1, ψ =>
-    let eqs := Gauss.equations false ψ
-    let ok (p : ListPoly) : Bool := match Gauss.linear? m p with
-      | some (b, c) => Gauss.formulaWork m budget.maxTerms b c ψ ≤ budget.maxTerms
-      | none => false
-    match eqs.findIdx? ok with
+    match firstPivot budget m ψ 0 (Gauss.equations false ψ) with
     | none => []
-    | some i =>
-      match Gauss.linear? m (eqs.getD i []) with
-      | none => []
-      | some (b, c) =>
-        let ψ' := Gauss.substFormula m b c ψ
-        if Formula.nodeCount ψ' ≤ budget.maxNodes && Formula.termCount ψ' ≤ budget.maxTerms then
-          i :: batchSel budget k m ψ'
-        else []
+    | some (i, b, c) =>
+      let ψ' := Gauss.substFormula m b c ψ
+      if Formula.nodeCount ψ' ≤ budget.maxNodes && Formula.termCount ψ' ≤ budget.maxTerms then
+        i :: batchSel budget k m ψ'
+      else []
+
+/-- Exchange entries `j` and `k` of `a` as `swapList 0 j k` does on its list. -/
+def swapAt (a : Array Nat) (j k : Nat) : Array Nat :=
+  let x := a.getD k 0
+  let y := a.getD j 0
+  (a.setIfInBounds j x).setIfInBounds k y
 
 /-- Exchanges placing the coordinates that the moves `ps` take to the last
 `ps.length` positions there in fewer moves: each of them outside those
 positions is exchanged with a position there holding none of them. -/
 def placements (m : Nat) (ps : List (Nat × Nat)) : List (Nat × Nat) :=
   let k := ps.length
-  let labels := ps.foldl (fun l (j, t) => swapList 0 j t l) (List.range m)
-  let cs := labels.drop (m - k)
+  let labels := ps.foldl (fun a (j, t) => swapAt a j t) (Array.range m)
+  let cs := (labels.extract (m - k) m).toList
   let outside := cs.filter (· < m - k)
-  let free := ((List.range k).map (m - k + ·)).filter fun p => !cs.contains p
+  let held := cs.foldl (fun (a : Array Bool) c => a.setIfInBounds c true) (Array.replicate m false)
+  let free := ((List.range k).map (m - k + ·)).filter fun p => !held.getD p false
   outside.zip free
+
+/-- Whether every exponent vector of `φ` has at least `l` entries, and whether it has one. -/
+def coverage (l : Nat) : Formula → Bool × Bool
+  | .atom p _ => (p.all fun t => l ≤ t.1.length, !p.isEmpty)
+  | .tt | .ff => (true, false)
+  | .not p => coverage l p
+  | .and p q | .or p q =>
+    let (a, b) := coverage l p
+    let (c, d) := coverage l q
+    (a && c, b || d)
+
+/-- In every exponent vector, the entry at `labels[i]` moves to `i` for each
+`i < labels.size`; the entries past `labels.size` stay. -/
+def relabel (labels : Array Nat) : Formula → Formula
+  | .atom p c =>
+    .atom (p.map fun t =>
+      let e := t.1.toArray
+      ((List.range e.size).map fun i => if i < labels.size then e.getD (labels.getD i i) 0
+        else e.getD i 0, t.2)) c
+  | .tt => .tt
+  | .ff => .ff
+  | .not p => .not (relabel labels p)
+  | .and p q => .and (relabel labels p) (relabel labels q)
+  | .or p q => .or (relabel labels p) (relabel labels q)
+
+/-- The exchanges `Formula.swapTo j t` of `ps` applied in order to `φ`. When every
+exponent vector covers the coordinates moved, they are composed first and applied
+in one pass; an exchange within the vectors moves exponents, so the composite is
+the same relabelling. -/
+def swapAll (ps : List (Nat × Nat)) (φ : Formula) : Formula :=
+  let l := ps.foldl (fun l (j, t) => if j = t then l else max l (max j t + 1)) 0
+  if l = 0 then φ else
+  match coverage l φ with
+  | (true, true) => relabel (ps.foldl (fun a (j, t) => swapAt a j t) (Array.range l)) φ
+  | _ => ps.foldl (fun ψ (j, t) => Formula.swapTo j t ψ) φ
 
 /-- A batch for the steps `run` of `qeTraced`, all of the innermost block of
 the prefix `qs` over the free arity `n` and matrix `φ`: exchanges moving the
@@ -228,7 +276,7 @@ def batchOf (n : Nat) (qs : Array Quantifier) (φ : Formula) (budget : Budget)
   let m := n + qs.size
   let moves := run.zipIdx.map fun ((_, j, _), i) => (j, m - 1 - i)
   let attempt (ps : List (Nat × Nat)) (k : Nat) : List (Nat × Nat) × List Nat :=
-    let σ := Formula.normalizeAtoms (ps.foldl (fun ψ (j, t) => Formula.swapTo j t ψ) φ)
+    let σ := Formula.normalizeAtoms (swapAll ps φ)
     (ps, batchSel budget k m (if q == .forallReal then .not σ else σ))
   let (ps₂, sel₂) := attempt moves run.length
   let (ps₁, sel₁) := attempt (placements m (moves.take sel₂.length)) sel₂.length
@@ -236,7 +284,7 @@ def batchOf (n : Nat) (qs : Array Quantifier) (φ : Formula) (budget : Budget)
     if sel₂.length > sel₁.length then ((ps₂.take sel₂.length).filter fun (j, t) => j != t, sel₂)
     else (ps₁, sel₁)
   guard (2 ≤ sel.length)
-  let σ := ps.foldl (fun ψ (j, t) => Formula.swapTo j t ψ) φ
+  let σ := swapAll ps φ
   let χ ← Kernel.elimBatch q m sel σ
   guard (Formula.nodeCount χ ≤ budget.maxNodes && Formula.termCount χ ≤ budget.maxTerms)
   return (ps, sel, χ)
@@ -257,23 +305,25 @@ replayed step by step. Returns the final outcome, and the items appended to
 partial def traceItems (n : Nat) (budget : Budget) (qs : List Quantifier) (φ : Formula)
     (outcome : Kernel.Outcome) (steps : List (Nat × Nat × Formula))
     (acc : Array TraceItem := #[]) : MetaM (Kernel.Outcome × Array TraceItem) :=
-  go qs.toArray φ outcome steps acc
+  go qs.toArray φ outcome steps [] acc
 where
   /-- `traceItems` with the prefix as an array, so that each step drops its last
-  quantifier in `O(1)` (`Array.pop` on the uniquely owned array). -/
+  quantifier in `O(1)` (`Array.pop` on the uniquely owned array). `run` is the
+  current block's run of `steps` when nonempty, so a step in the middle of a run
+  takes the rest of it in `O(1)`. -/
   go (qs : Array Quantifier) (φ : Formula) (outcome : Kernel.Outcome)
-      (steps : List (Nat × Nat × Formula)) (acc : Array TraceItem) :
+      (steps run : List (Nat × Nat × Formula)) (acc : Array TraceItem) :
       MetaM (Kernel.Outcome × Array TraceItem) := do
     match steps with
     | [] => return (outcome, acc)
     | (s, j, χ) :: rest =>
-      let run := steps.takeWhile (·.1 == s)
+      let run := if run.isEmpty then steps.takeWhile (·.1 == s) else run
       if let some (ps, sel, ψ) := batchOf n qs φ budget run then
         let qs' := qs.extract 0 (qs.size - sel.length)
         let (outcome', steps') ← qeTraced n qs'.toList ψ budget
         if keeps outcome outcome' then
-          return ← go qs' ψ outcome' steps'.toList (acc.push (.batch s ps sel ψ))
-      go qs.pop χ outcome rest (acc.push (.step s j χ))
+          return ← go qs' ψ outcome' steps'.toList [] (acc.push (.batch s ps sel ψ))
+      go qs.pop χ outcome rest run.tail (acc.push (.step s j χ))
 
 /-- A proof of `∀ ρ, prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ` replaying
 the items `items` (`traceItems`) from the literal prefix `qs` and matrix `φ` over
