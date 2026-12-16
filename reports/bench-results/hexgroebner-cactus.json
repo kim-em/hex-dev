@@ -1004,6 +1004,19 @@
       "previous_order": 5737,
       "capsule": "raw/f4-cactus-784cbc213-525cfa512360.tar.xz",
       "capsule_sha256": "b9e6eb2c1eac4eb7f8349eac8bef86415b2eec4bf185e44da157ac3180607c2e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "commit": "feb4a516de10e134beae3d3c23e4a793b5d090c1",
+      "pr": 11511,
+      "pr_commit": "feb4a516de10e134beae3d3c23e4a793b5d090c1",
+      "subject": "perf(groebner): native stable Schreyer sort of signature rows (Part of #10987) (#11511)",
+      "date": "2026-12-16",
+      "order": 5763,
+      "previous_order": 5762,
+      "capsule": "raw/f4-cactus-feb4a516d-846136415714.tar.xz",
+      "capsule_sha256": "8bc689d5f9d8f712042e76f0afbf67da472bbee5786b2a3c4c016981c4ec09d6"
     }
   ],
   "comparators": {
