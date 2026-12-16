@@ -29,11 +29,13 @@ record the launch checkout rather than the binary sources.
 | `runNativeRoots` | 0.671 | 0.651 | 0.979 | 2 of 6 |
 | `runMetiFirst` | 27.319 | 27.056 | 0.986 | 2 of 6 |
 
-`runRootCuts` bisects `(X + 7)(X + 6)⋯(X - 7)` on `(-8, 8)`. Each of its
-seven nodes cuts at a root while other cells are pending, so it exercises the
-transport path directly; it is about three times faster. `runIsolation` is
-about 1% slower in every block. Its three count-one cells are now completed
-by evaluating the frontier chain at their endpoints, which the old cells had
-already done when they were recounted. The other registrations show no clear
+`runRootCuts` bisects `(X + 7)(X + 6)⋯(X - 7)` on `(-8, 8)`. All seven of
+its nodes cut at a root, and the last six do so while other cells are
+pending, so it exercises the transport path directly; it is about three
+times faster. `runIsolation` is about 1.2% slower in the median (0.15% to
+2.18% across the six blocks, slower in all of them). Completing a count-one
+cell now rechecks its endpoint guards on the frontier chain with
+`withEndpoints?`, evaluating the head at both endpoints, which the old cells
+had already done when they were recounted. The other registrations show no clear
 change. These are fixed inputs and make no scaling claim. No declared
 complexity model covers frontier root cuts, so none changes.

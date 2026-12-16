@@ -12,12 +12,13 @@ public section
 /-!
 # Bisection frontiers for real root isolation
 
-A `Cell` is a finite interval prepared for Sturm queries with its root count, and a `Frontier`
-holds the current polynomial, its pending cells, the exact roots removed at cut points and the
-number of bisection nodes used. `select` picks the first cell with more than one root
+A `Cell` is a finite open interval with its cached root count, and a `Frontier` holds the current
+polynomial, one prepared Sturm chain for it, its pending cells and cut points in position order,
+and the number of bisection nodes used. `select` picks the first cell with more than one root
 (`select_none`, `select_perm`, `select_count`). `Frontier.advance?` bisects it with
-`Cell.bisect?`, re-preparing the other cells against the deflated polynomial after a root cut
-(`Mode.reprepare?`). `traverse?` repeats this within a node budget (`traverse?_nodes`,
+`Bisection.splitOn?` on the frontier's chain and counts only the two new halves. After a root cut
+the frontier keeps the quotient's chain and transports the other cells to the quotient unchanged
+(`Mode.rebind`). `traverse?` repeats this within a node budget (`traverse?_nodes`,
 `traverse?_stopped`), and `Frontier.refine?` runs it with budget `2 * (degree + 1)`. The resulting
 cells, with at most one root each when selection is exhausted, are passed on for completion
 rather than reported as a root set.

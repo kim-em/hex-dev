@@ -265,8 +265,8 @@ initialize integerRootsRef : IO.Ref (Option (DensePoly Rat)) ← IO.mkRef (some 
 
 /-- Timed capped bisection of `(X + 7)(X + 6)⋯(X - 7)` on `(-8, 8)`. Every
 midpoint the policy cuts is a root, so each of the seven nodes is a root cut
-that deflates the head while other cells are pending; the eight odd roots are
-left in count-one cells. -/
+that deflates the head, and the last six are made while other cells are
+pending; the eight odd roots are left in count-one cells. -/
 def runRootCuts : Unit → IO UInt64 := fun _ => do
   let some p ← integerRootsRef.get
     | throw (IO.userError "root cut benchmark: missing input")

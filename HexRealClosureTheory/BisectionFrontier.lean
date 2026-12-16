@@ -15,10 +15,11 @@ public section
 
 `Frontier.Roots` is the set of points covered by a frontier: its emitted roots together with the
 roots of its head in its cells' open intervals, and `Frontier.Disjoint` says those intervals are
-pairwise disjoint. Under a lawful coefficient interpretation, `Cell.domain_valid` and
-`Cell.prepare?_success` relate cells to admissible domains, and `Cell.reprepare?_success`,
-`Mode.reprepare?_success`, `Frontier.advance?_success`, `traverse?_success` and
-`Frontier.refine?_success` show every step of the refinement succeeds.
+pairwise disjoint. `Frontier.Admissible` says every pending cell is a valid Sturm domain for the
+head. Under a lawful coefficient interpretation, `Frontier.prepare?_admissible`,
+`Frontier.advance?_admissible` and `traverse?_admissible` show it holds throughout, and under it
+`Frontier.advance?_success`, `traverse?_success` and `Frontier.refine?_success` show every step of
+the refinement succeeds.
 
 `Frontier.prepare?_roots` shows an initial frontier covers exactly the roots in its interval, and
 the `advance?` and `traverse?` lemmas show each step preserves the covered roots (`_roots`), keeps
