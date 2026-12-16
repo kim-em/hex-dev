@@ -316,7 +316,7 @@ theorem Kernel.elim_valid {φ ψ : Formula} {budget : Budget}
 theorem decode_isSome {φ : Formula} (hφ : φ.Valid n) : ∃ χ, φ.decode n = some χ := by
   induction φ with
   | atom p c =>
-    refine ⟨.atom ⟨MvPoly.Kernel.denote (MvPoly.Kernel.normalize p), c⟩, ?_⟩
+    refine ⟨.atom ⟨MvPoly.ofTerms (p.map fun t => (MvPoly.Kernel.mono n t.1, t.2)), c⟩, ?_⟩
     simp only [Kernel.Body.decode]
     have h : (p.all fun t => t.1.length == n) = true :=
       List.all_eq_true.mpr fun t ht => by simpa using hφ t ht

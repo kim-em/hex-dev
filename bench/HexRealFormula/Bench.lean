@@ -382,8 +382,8 @@ setup_benchmark renameTerms terms => terms * Nat.log2 (terms + 1) with prep := p
     maxSecondsPerCall := 4.0
   }
 
-/- The raw grid has bounded exponents (at most 127) and fixed coefficients. Ascending raw terms force insertion normalization to traverse every existing suffix. This is quadratic in n; subsequent balanced-tree reconstruction and output hashing cost O(n log n) and O(n). -/
-setup_benchmark decodeTerms terms => terms * terms with prep := prepRawTerms
+/- The raw grid has bounded exponents (at most 127) and fixed coefficients. Decoding checks every exponent-vector length, then `MvPoly.ofTerms` sorts the n distinct terms once (O(n log n) comparisons of bounded-length vectors) and combines them in one pass; output hashing is O(n). -/
+setup_benchmark decodeTerms terms => terms * Nat.log2 (terms + 1) with prep := prepRawTerms
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096, 8192]
     targetInnerNanos := 100000000
@@ -402,7 +402,7 @@ setup_benchmark evalArity arity => arity with prep := prepArity
     maxSecondsPerCall := 4.0
   }
 
-/- The single-term atom has every coordinate present. Each degree query reads one vector entry; producing and hashing the n-element support takes linear work. -/
+/- The single-term atom has every coordinate present. One pass marks the n exponents of its term, and reading off and hashing the n-element support takes linear work. -/
 setup_benchmark supportArity arity => arity with prep := prepArity
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]

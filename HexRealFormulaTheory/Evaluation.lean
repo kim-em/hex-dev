@@ -85,26 +85,27 @@ theorem evalPoly_denote (p : MvPoly.Kernel.PolyList Int) (ρ : List ℝ)
   | .and p q => p.toProp ρ ∧ q.toProp ρ
   | .or p q => p.toProp ρ ∨ q.toProp ρ
 
-private theorem pow_ratCast (x : ℚ) (e : Nat) :
-    ((MvPoly.Kernel.pow x e : ℚ) : ℝ) = MvPoly.Kernel.pow (x : ℝ) e := by
+private theorem pow_real (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
   induction e with
   | zero => simp [MvPoly.Kernel.pow]
-  | succ e ih => simp [MvPoly.Kernel.pow, ih]
+  | succ e ih => simp [MvPoly.Kernel.pow, ih, pow_succ]
 
 private theorem evalMono_ratCast (q : List ℚ) (m : List Nat) :
-    ((MvPoly.Kernel.evalMono q m : ℚ) : ℝ) =
-      MvPoly.Kernel.evalMono (q.map fun x => (x : ℝ)) m := by
+    ((evalMonoRat q m : ℚ) : ℝ) =
+      MvPoly.Kernel.evalMono (q.map fun x : ℚ => (x : ℝ)) m := by
   induction q generalizing m with
-  | nil => simp [MvPoly.Kernel.evalMono]
+  | nil => cases m <;> simp [evalMonoRat, MvPoly.Kernel.evalMono]
   | cons x xs ih =>
-    cases m <;> simp [MvPoly.Kernel.evalMono, pow_ratCast, ih]
+    have hpow (e : Nat) : ((Mono.powBySq x e : ℚ) : ℝ) = (x : ℝ) ^ e := by
+      rw [Mono.powBySq_eq_pow]
+      exact map_pow (Rat.castHom ℝ) x e
+    cases m <;> simp [evalMonoRat, MvPoly.Kernel.evalMono, pow_real, hpow, ih]
 
 private theorem evalPoly_ratCast (p : MvPoly.Kernel.PolyList Int) (q : List ℚ) :
-    ((MvPoly.Kernel.evalAt q (p.map fun t => (t.1, (t.2 : ℚ))) : ℚ) : ℝ) =
-      evalPoly (q.map fun x => (x : ℝ)) p := by
+    ((evalTermsRat q p : ℚ) : ℝ) = evalPoly (q.map fun x : ℚ => (x : ℝ)) p := by
   induction p with
-  | nil => simp [MvPoly.Kernel.evalAt, evalPoly]
-  | cons t ts ih => simp [MvPoly.Kernel.evalAt, evalPoly, evalMono_ratCast, ih]
+  | nil => simp [evalTermsRat, evalPoly]
+  | cons t ts ih => simp [evalTermsRat, evalPoly, evalMono_ratCast, ih]
 
 /-- Exact list evaluation agrees with real interpretation at rational points. -/
 theorem Body.evalRat_correct (p : Body) (q : Fin n → ℚ) :
@@ -112,7 +113,7 @@ theorem Body.evalRat_correct (p : Body) (q : Fin n → ℚ) :
   induction p with
   | atom p c =>
     simp only [evalRat, toProp, Cmp.evalRat_correct, evalPoly_ratCast]
-    simp [← List.map_eq_flatMap, List.map_ofFn, Function.comp_def]
+    simp [List.map_ofFn, Function.comp_def]
   | tt | ff => simp [evalRat, toProp]
   | not p ih => simp [evalRat, toProp, Bool.eq_false_iff, ih]
   | and p q ihp ihq | or p q ihp ihq => simp [evalRat, toProp, ihp, ihq]
@@ -134,7 +135,7 @@ theorem Body.decode_correct (p : Body) (φ : RealFormula.QF n) (ρ : Fin n → �
         simpa only [List.all_eq_true, beq_iff_eq] using hv
       cases h
       simp only [toProp, RealFormula.QF.toProp, Atom.toProp,
-        MvPoly.Kernel.denote_normalize]
+        ← MvPoly.Kernel.denote_eq_ofTerms]
       rw [evalPoly_denote p _ List.length_ofFn hp]
       have hval : (fun i : Fin n => (List.ofFn ρ).getD i.val 0) = ρ := by
         funext i

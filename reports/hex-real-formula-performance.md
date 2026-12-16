@@ -12,7 +12,8 @@ at Phase 1; in particular the reifier's HexReflect dependencies are at Phase 1.
 ## Bench targets
 
 Names below are in `Hex.RealFormula.Bench`. The model column copies each
-`setup_benchmark` expression. Scientific timing includes complete structural
+`setup_benchmark` expression; medians and slopes come from the first of the
+[current kernel runs](#current-kernel-runs). Scientific timing includes complete structural
 result consumption through `Hashable`; operation-only profiles exclude that
 consumption. Implication and biconditional can share their inputs in memory,
 but consumption visits the expanded result. The DAG ladder contains `n+1`
@@ -21,45 +22,45 @@ exponential expansion of arbitrary DAGs.
 
 | Target | Declared model | Parameter range | Median at largest parameter (µs) | Residual slope β |
 | --- | --- | --- | ---: | ---: |
-| `move` | `n` | 64–2048 | 1312.114 | 0.0220 |
-| `swap` | `n` | 64–2048 | 104.134 | -0.0074 |
-| `nnf` | `n` | 64–2048 | 346.622 | 0.0260 |
-| `evaluateKernel` | `n` | 64–2048 | 4806.623 | 0.0044 |
-| `view` | `n` | 64–2048 | 65.975 | 0.0065 |
-| `evalBits` | `n` | 65536–2097152 | 363.741 | -0.0184 |
-| `ofView` | `n` | 64–2048 | 47.403 | -0.0155 |
-| `lift` | `n` | 64–2048 | 1405.272 | 0.0102 |
-| `renameTerms` | `n * Nat.log2 (n + 1)` | 32–1024 | 663.855 | -0.0250 |
-| `validate` | `n` | 64–2048 | 77.153 | 0.0164 |
-| `drop` | `n` | 64–2048 | 1298.875 | 0.0133 |
-| `rename` | `n` | 64–2048 | 1261.663 | 0.0115 |
-| `renameArity` | `n` | 64–2048 | 31.356 | -0.0279 |
-| `evaluate` | `n` | 64–2048 | 6165.020 | -0.0042 |
-| `decodeTerms` | `n * n` | 256–8192 | 385484.378 | -0.0595 |
-| `decode` | `n` | 64–2048 | 1754.180 | -0.0131 |
-| `evalExponent` | `Nat.log2 (n + 1)` | 256–281474976710656 | 9.496 | -0.0019 |
-| `implication` | `n` | 64–2048 | 663.740 | -0.0145 |
-| `encode` | `n` | 64–2048 | 615.260 | 0.0156 |
-| `equality` | `n` | 64–2048 | 2.360 | -0.0798 |
-| `prefixDecode` | `n` | 64–2048 | 71.690 | -0.0283 |
-| `evalArity` | `n` | 64–2048 | 962.789 | -0.0036 |
-| `nodes` | `n` | 64–2048 | 42.673 | 0.0394 |
-| `polys` | `n` | 64–2048 | 217.797 | -0.0020 |
-| `evalTerms` | `n` | 32–1024 | 2588.299 | 0.1432 |
-| `prefixEquality` | `n` | 64–2048 | 2.440 | -0.0850 |
-| `biconditional` | `n` | 64–2048 | 1212.864 | 0.0055 |
-| `prefixNodes` | `n` | 64–2048 | 5.714 | -0.0033 |
-| `prefixRename` | `n` | 64–2048 | 92.450 | -0.0328 |
-| `prefixEncode` | `n` | 64–2048 | 53.694 | -0.0080 |
-| `support` | `n` | 64–2048 | 77.948 | 0.0381 |
-| `degree` | `n` | 64–2048 | 36.017 | 0.0179 |
-| `dag` | `n` | 64–2048 | 59.181 | 0.0076 |
-| `supportArity` | `n` | 64–2048 | 44.041 | -0.0022 |
+| `move` | `n` | 64–2048 | 1264.393 | 0.0081 |
+| `swap` | `n` | 64–2048 | 117.365 | -0.0151 |
+| `nnf` | `n` | 64–2048 | 279.362 | 0.0109 |
+| `evaluateKernel` | `n` | 64–2048 | 7657.872 | -0.0131 |
+| `view` | `n` | 64–2048 | 72.351 | 0.0124 |
+| `evalBits` | `n` | 65536–2097152 | 330.940 | -0.0314 |
+| `ofView` | `n` | 64–2048 | 53.866 | 0.0763 |
+| `lift` | `n` | 64–2048 | 730.689 | 0.0158 |
+| `renameTerms` | `n * Nat.log2 (n + 1)` | 32–1024 | 281.279 | -0.0858 |
+| `validate` | `n` | 64–2048 | 96.023 | -0.0135 |
+| `drop` | `n` | 64–2048 | 802.537 | 0.0052 |
+| `rename` | `n` | 64–2048 | 1208.227 | 0.0120 |
+| `renameArity` | `n` | 64–2048 | 32.440 | -0.0370 |
+| `evaluate` | `n` | 64–2048 | 7843.585 | -0.0149 |
+| `decodeTerms` | `n * Nat.log2 (n + 1)` | 256–8192 | 2222.112 | -0.0573 |
+| `decode` | `n` | 64–2048 | 1267.446 | 0.0159 |
+| `evalExponent` | `Nat.log2 (n + 1)` | 256–281474976710656 | 12.323 | -0.0166 |
+| `implication` | `n` | 64–2048 | 467.424 | -0.0058 |
+| `encode` | `n` | 64–2048 | 542.968 | 0.0136 |
+| `equality` | `n` | 64–2048 | 5.289 | -0.0300 |
+| `prefixDecode` | `n` | 64–2048 | 78.554 | 0.0126 |
+| `evalArity` | `n` | 64–2048 | 2904.331 | 0.1150 |
+| `nodes` | `n` | 64–2048 | 26.283 | 0.1462 |
+| `polys` | `n` | 64–2048 | 208.733 | 0.0061 |
+| `evalTerms` | `n` | 32–1024 | 6797.316 | 0.1905 |
+| `prefixEquality` | `n` | 64–2048 | 5.470 | 0.0210 |
+| `biconditional` | `n` | 64–2048 | 952.789 | -0.0192 |
+| `prefixNodes` | `n` | 64–2048 | 7.494 | 0.0493 |
+| `prefixRename` | `n` | 64–2048 | 117.919 | -0.0112 |
+| `prefixEncode` | `n` | 64–2048 | 59.313 | 0.0103 |
+| `support` | `n` | 64–2048 | 224.845 | 0.0182 |
+| `degree` | `n` | 64–2048 | 18.294 | 0.0184 |
+| `dag` | `n` | 64–2048 | 51.453 | -0.0098 |
+| `supportArity` | `n` | 64–2048 | 64.068 | -0.0207 |
 
 Fixed-size atoms isolate syntax/prefix traversal. The monomial evaluation grid
 has bounded exponents and uses valuation `(1,1)`; permutation renaming rebuilds
-a balanced tree. Ascending raw terms exercise quadratic list insertion in
-`Kernel.normalize` before tree reconstruction. Arity varies in a single monomial.
+a balanced tree. Ascending raw terms exercise the single sort and combine of
+`MvPoly.ofTerms` before tree reconstruction. Arity varies in a single monomial.
 The coefficient-bit ladder multiplies an odd growing integer by `3/2`; the
 exponent ladder uses valuation `1`, isolating binary powering without growing
 rational numerators. These are independent families, not a claim of unit-cost
@@ -67,7 +68,7 @@ rational arithmetic on unrestricted inputs.
 
 ## Verdicts
 
-All entries use mode 1 (two-sided parametric evidence):
+In the earlier final run, all entries used mode 1 (two-sided parametric evidence):
 `consistent_with_declared_complexity`, with no truncated budgets or failed rows.
 The [complete export](data/hex-real-formula/compiled-final.jsonl) retains four
 trial-major samples at each of six parameters, medians, ranges, result hashes,
@@ -97,6 +98,23 @@ and lower-order overhead from the declared model. The final run moves checksum
 work into harness consumption so attribution profiles can exclude it. These
 runs are not paired AB/BA comparisons; no before/after speedup is inferred.
 
+## Current kernel runs
+
+The current kernel has five changes:
+
+- bulk term decoding
+- `powBySq` evaluation of monomials
+- one-pass support
+- in-order `lift`/`drop`
+- lazy coordinate setup in prenex renaming and validated evaluation
+
+Two clean-checkout runs at `2657d7e604a0cec6018eded04e8b9750bb2baf9d` cover it. Each run leased one automatically selected CPU on the shared dev desktop, with Lean v4.37.0-rc2.
+
+- The [first export](data/hex-real-formula/compiled-p4.jsonl) gives 33 `consistent_with_declared_complexity` verdicts. The remaining one, `evalTerms`, is `inconclusive`, with a maximum per-rung spread of 0.84.
+- The [unchanged rerun](data/hex-real-formula/compiled-p4-rerun.jsonl) gives 32 consistent verdicts. Its two inconclusive registrations are `nodes` and `prefixNodes`, with spreads 0.42 and 0.49. `evalTerms` is consistent in the rerun, and `nodes` and `prefixNodes` are consistent in the first run.
+
+No registration fails in both runs. Both runs are retained, and no samples were removed. Commands, CPU, load and source SHA-256s are in the [first context](data/hex-real-formula/compiled-p4.context.json) and the [rerun context](data/hex-real-formula/compiled-p4-rerun.context.json). These are complexity-evidence runs, not paired AB/BA comparisons, so no before/after speedup is inferred.
+
 ## Comparator ratios
 
 The formula SPEC names no external performance comparator. There are no
@@ -105,6 +123,10 @@ Python `Fraction` oracle checks 26 versioned fixture cases for correctness;
 it is not used as a timing comparator.
 
 ## Profile
+
+The profiles below were captured on the earlier final run, before bulk
+decoding; the monomials attribution describes the insertion normalization that
+`Body.decode` no longer uses.
 
 Each family has one operation-only `cycles:u` profile at 999 Hz, captured by
 `perf` and imported into samply. `normalize_perf.py` verifies every imported
@@ -159,8 +181,7 @@ not selection for a quieter host.
 
 ## Concerns
 
-No unresolved mismatch remains on the declared ladders. Kernel list normalization
-is intentionally quadratic on ascending raw terms. The measurements do not bound
+No registration is inconsistent with its declared model in either current run. The measurements do not bound
 arbitrary biconditional/prenex or DAG expansion: those operations remain
 output-sensitive and the frontend enforces expansion and proof budgets.
 The compiled measurements carry dirty-checkout provenance with exact snapshots;

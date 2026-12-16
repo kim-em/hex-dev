@@ -78,6 +78,12 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard (f.lift.drop? 3) == some f
 #guard f.drop? 0 == none
 #guard a.drop? 2 == some (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩)
+-- The compiled in-order `lift` and `drop` agree with renaming and with
+-- re-sorting on multi-term atoms, including a removed middle coordinate.
+#guard f.lift == f.rename Fin.castSucc
+#guard (a.rename (fun i => (#[0, 2, 3] : Array (Fin 4))[i.val]!)).drop? 1 ==
+  some (a.rename (fun i => (#[0, 1, 2] : Array (Fin 3))[i.val]!))
+#guard (a.rename (fun i => (#[0, 2, 3] : Array (Fin 4))[i.val]!)).drop? 2 == none
 
 #guard QF.ofKernel? zero.toKernel == some zero
 #guard QF.ofKernel? f.toKernel == some f
@@ -89,6 +95,15 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard (QF.ofKernel? ⟨2, 0, .tt⟩ : Option (QF 0)) == none
 #guard (QF.ofKernel? ⟨1, 2, .ff⟩ : Option (QF 0)) == none
 #guard (f.toKernel.validate.map (fun p => p.evalRat sample)) == some true
+#guard (({ arity := 3, body := .tt } : Kernel.QF).validate.map (fun p => p.evalRat sample)) ==
+  some true
+-- List evaluation powers by repeated squaring, so 2^40-sized exponents are cheap:
+-- `x^(2^40) - 1 = 0` at `x = 1`, and `x^(2^40 + 1) + 1 = 0` at `x = -1`.
+#guard (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1]
+#guard (Kernel.Body.atom [([2 ^ 40 + 1], 1), ([0], 1)] .eq).evalRat [-1]
+-- The kernel also reduces these powers; `Nat.pow` would refuse exponents above `2^32`.
+example : (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1] = true := by
+  decide +kernel
 #guard (Kernel.Dag.decode ⟨1, 0, #[.input 0, .not 0, .or 0 1], 2⟩ #[zero]) ==
   some (.or zero (.not zero))
 #guard (Kernel.Dag.decode ⟨1, 0, #[.not 0], 0⟩ #[]) == none
@@ -110,6 +125,13 @@ private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f
 #guard (Prenex.matrix zero).nodeCount == 1
 #guard (Prenex.quant .existsReal (.matrix .tt) : Prenex 0).nodeCount == 2
 #guard (Prenex.matrix zero).rename (id : Fin 0 → Fin 0) == .matrix zero
+-- Prefix renaming past binders keeps each binder at its offset.
+#guard ((Prenex.quant .existsReal (.quant .forallReal (.matrix (QF.tt : QF 5)))) : Prenex 3).rename
+    (fun i => (#[2, 0, 1] : Array (Fin 3))[i.val]!) ==
+  .quant .existsReal (.quant .forallReal (.matrix .tt))
+#guard ((Prenex.quant .existsReal (.matrix f.lift) : Prenex 3).rename
+    (fun i => (#[2, 0, 1] : Array (Fin 3))[i.val]!)).toView.matrix ==
+  f.lift.rename (fun i => (#[2, 0, 1, 3] : Array (Fin 4))[i.val]!)
 #guard (quantified.rename (fun _ => (1 : Fin 2))).toView.matrix ==
   f.rename (fun i => (#[1, 2, 3] : Array (Fin 4))[i.val]!)
 #guard ((Prenex.quant .existsReal (.matrix cancel) : Prenex 2).rename

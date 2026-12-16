@@ -54,11 +54,6 @@ theorem Prenex.toView_ofPrefix (qs : List Quantifier) (p : QF (n + qs.length)) :
     simp only [ofPrefix, toView, ih]
     simp [View.cons]
 
-/-- Swap the final two coordinates, fixing all earlier parameters. -/
-def swapLast (i : Fin (n + 1 + 1)) : Fin (n + 1 + 1) :=
-  if i.val = n then ⟨n + 1, by omega⟩
-  else if i.val = n + 1 then ⟨n, by omega⟩ else i
-
 /-- Only two adjacent quantifiers of the same kind may be commuted.
 The remaining prefix renames the exchanged coordinates and fixes later binders. -/
 def Prenex.swap? (depth : Nat) : Prenex n → Option (Prenex n)
@@ -67,7 +62,8 @@ def Prenex.swap? (depth : Nat) : Prenex n → Option (Prenex n)
     | 0 => match p with
       | .matrix _ => none
       | .quant r p => if q == r then
-          some (.quant r (.quant q (p.rename swapLast))) else none
+          some (.quant r (.quant q (p.rename (QF.exchange ⟨n, by omega⟩ ⟨n + 1, by omega⟩))))
+          else none
     | k + 1 => return .quant q (← p.swap? k)
 
 /-- Serialized prenex data uses the matrix's explicit total arity. -/
