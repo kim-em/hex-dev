@@ -522,6 +522,48 @@ Its `runRationalRoots8` ratio was 1.06, which led to the round-preserving
 rule. Output hashes agree in every row except `runApprox`, whose balls are
 now nearer the requested radius.
 
+## Threading refined isolations through loops
+
+`PolyQuot.approx` returns the refined root isolation it evaluated on. A loop
+that asks for one number at increasing precisions could therefore pass that
+isolation to its next request instead of starting again from the stored atom.
+The variant was implemented in every such loop downstream of this library:
+- Coverings `ratBetween` and `fieldRoot?`, and `isolate` in the model exporter;
+- CAD `nonzeroSign`;
+- the `refine` loop of the real-coefficient front end's `isolateWithin`.
+
+On the CAD QE registrations the variant makes no measurable difference.
+Coverings and `isolateWithin` were not timed. Request traces log every
+approximation request that the loops above make while the CAD and Coverings
+fixture emitters and the real-coefficient production conformance modules
+run. They show that these loops
+rarely make a second request:
+- Coverings and CAD bounds calls (`ratBetween`, `nonzeroSign`, `fieldRoot?`)
+  occurred only at each loop's first precision. CAD made 817 calls at
+  precision 4 and 890 at precision 32; Coverings made 182 and 130. None of
+  these loops made a call at precision 8 or 64.
+- `isolate` always certified at its first precision, 8, so its single request
+  has no successor that could reuse the result.
+- `isolateWithin` is the only loop that repeated. Each of its two logged runs
+  took three rounds, at precisions 1, 2 and 4. The precisions held before
+  each round were 13 → 15 → 17, 13 → 17 → 19 and 13 → 15 → 15 for three
+  13-bit atoms. The 12- and 27-bit atoms held the same precision at the
+  start of all three rounds.
+
+A (this library's head) was paired against B (with threaded isolations) on
+one leased CPU, in four alternating AB/BA pairs. The geometric-mean B/A
+ratios lie between 0.999 and 1.009:
+
+| registration | B / A |
+|---|---:|
+| `circleParabolaQE` | 1.004 |
+| `kahanCentreQE` | 1.008 |
+| `kahanCentreMcCallumQE` | 1.005 |
+| `kahanCentreLazardQE` | 1.009 |
+| `davenportHeintzQE` | 1.005 |
+| `quadraticRootQE` | 0.999 |
+| `boundedAboveQE` | 1.004 |
+
 ## Bench Targets
 
 Mode-1 parametric registrations:
