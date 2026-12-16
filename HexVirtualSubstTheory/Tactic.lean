@@ -28,7 +28,7 @@ The goal, with its free real locals and the explicitly selected hypotheses
 universally closed, is reified by the shared `Hex.RealFormula` reifier. The
 compiled eliminator first runs at elaboration time to select a route and
 produce diagnostics, through the compiled `EIO` entry points of the monadic drivers
-(`nestedEIO`, `qeEIO`, `produceEIO`, `decideCertEIO`, `produceRefuteEIO`,
+(`nestedValEIO`, `qeEIO`, `produceEIO`, `decideCertEIO`, `produceRefuteEIO`,
 `refuteSentenceEIO`) with `Core.checkSystem` between elimination steps, so `maxHeartbeats`
 and cancellation interrupt it.
 The nested route asks the kernel to reduce
@@ -266,9 +266,9 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     return (mkAppN closed (params ++ hyps), ⟨"refute", params.size, r.binders.size, 0⟩)
   -- Nested route: eliminate each quantified subformula over the variables in scope.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
-  let nestedReason ← match ← nestedEIO (← tickEIO) 0 (← evalTree tree) budget with
-    | .success ψ =>
-      unless Kernel.evalClosed ψ do return ← falseVerdict
+  let nestedReason ← match ← nestedValEIO (← tickEIO) 0 (← evalTree tree) budget with
+    | .success (_, v) =>
+      unless v do return ← falseVerdict
       return ← finish "reflect (nested)" (mkApp2 (mkConst ``Kernel.decideTree) tree (quoteBudget budget))
         (fun h => mkApp4 (mkConst ``decideScoped_correct) r.scopedFormula
           (quoteBudget budget) h ρ)

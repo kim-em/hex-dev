@@ -541,11 +541,95 @@ def Tree.nodeCount : Tree → Nat
   | .not t | .quant _ t => t.nodeCount + 1
   | .and s t | .or s t | .iff s t => s.nodeCount + t.nodeCount + 1
 
-/-- Decide a closed tree by nested elimination. -/
-def decideTree (t : Tree) (budget : Budget := {}) : Option Bool :=
+/-- Decide a closed tree by nested elimination. Compiled code runs `decideTreeImpl`
+(`decideTree_eq_decideTreeImpl`). -/
+noncomputable def decideTree (t : Tree) (budget : Budget := {}) : Option Bool :=
   match nested 0 t budget with
   | .success ψ => some (evalClosed ψ)
   | .declined _ => none
+
+/-- An outcome of `nested` with the value of `evalClosed` on its formula. -/
+def withVal : ElimResult Formula → ElimResult (Formula × Bool)
+  | .success ψ => .success (ψ, evalClosed ψ)
+  | .declined r => .declined r
+
+theorem evalClosed_mkNot (φ : Formula) : evalClosed (mkNot φ) = !evalClosed φ := by
+  cases φ <;> rfl
+
+theorem evalClosed_mkAnd (φ ψ : Formula) :
+    evalClosed (mkAnd φ ψ) = (evalClosed φ && evalClosed ψ) := by
+  cases φ <;> cases ψ <;> simp [mkAnd, evalClosed]
+
+theorem evalClosed_mkOr (φ ψ : Formula) :
+    evalClosed (mkOr φ ψ) = (evalClosed φ || evalClosed ψ) := by
+  cases φ <;> cases ψ <;> simp [mkOr, evalClosed]
+
+/-- `nested` with the value of `evalClosed` on its output (`nestedVal_eq`), computed from
+the values of the subformulas. An `iff` uses each side's result twice, and those results
+are shared, so `evalClosed` on the output of an `iff` chain of depth `h` can take
+`Θ(2ʰ)` steps. Here each connective node of the tree takes constant time beyond its
+children; a leaf matrix, and each output of `elimQuant`, is evaluated by `evalClosed`.
+The values of both sides of a connective are computed, where `evalClosed` on the output
+could skip one. -/
+def nestedVal (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult (Formula × Bool) :=
+  match t with
+  | .body φ => if φ.Valid n then .success (φ, evalClosed φ) else .declined .malformed
+  | .not t =>
+    match nestedVal n t budget with
+    | .success (ψ, v) => .success (mkNot ψ, !v)
+    | .declined r => .declined r
+  | .and s t =>
+    match nestedVal n s budget with
+    | .success (ψ, v) =>
+      match nestedVal n t budget with
+      | .success (χ, w) => .success (mkAnd ψ χ, v && w)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .or s t =>
+    match nestedVal n s budget with
+    | .success (ψ, v) =>
+      match nestedVal n t budget with
+      | .success (χ, w) => .success (mkOr ψ χ, v || w)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .iff s t =>
+    match nestedVal n s budget with
+    | .success (ψ, v) =>
+      match nestedVal n t budget with
+      | .success (χ, w) =>
+        .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v))
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .quant q t =>
+    match nestedVal (n + 1) t budget with
+    | .success (ψ, _) => withVal (elimQuant q n ψ budget)
+    | .declined r => .declined r
+
+theorem nestedVal_eq (n : Nat) (t : Tree) (budget : Budget) :
+    nestedVal n t budget = withVal (nested n t budget) := by
+  induction t generalizing n with
+  | body φ => simp only [nestedVal, nested]; split <;> rfl
+  | not t ih =>
+    simp only [nestedVal, nested, ih]
+    cases nested n t budget <;> simp [withVal, evalClosed_mkNot]
+  | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
+    simp only [nestedVal, nested, ihs, iht]
+    cases nested n s budget <;> cases nested n t budget <;>
+      simp [withVal, evalClosed_mkNot, evalClosed_mkAnd, evalClosed_mkOr]
+  | quant q t ih =>
+    simp only [nestedVal, nested, ih]
+    cases nested (n + 1) t budget <;> rfl
+
+/-- `decideTree` by `nestedVal`. -/
+def decideTreeImpl (t : Tree) (budget : Budget := {}) : Option Bool :=
+  match nestedVal 0 t budget with
+  | .success (_, v) => some v
+  | .declined _ => none
+
+@[csimp] theorem decideTree_eq_decideTreeImpl : @decideTree = @decideTreeImpl := by
+  funext t budget
+  rw [decideTree, decideTreeImpl, nestedVal_eq]
+  cases nested 0 t budget <;> rfl
 
 end Kernel
 
@@ -817,6 +901,81 @@ theorem nestedM_id (n : Nat) (t : Kernel.Tree) (budget : Budget) :
     split
     · simp only [pure_bind, elimQuantM_id]
     · rfl
+
+/-- `Kernel.nestedVal`, running `tick` as `nestedM` does. -/
+def nestedValM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (t : Kernel.Tree)
+    (budget : Budget := {}) : m (ElimResult (Formula × Bool)) :=
+  match t with
+  | .body φ => pure (if φ.Valid n then .success (φ, Kernel.evalClosed φ) else .declined .malformed)
+  | .not t => do
+    match ← nestedValM tick n t budget with
+    | .success (ψ, v) => pure (.success (mkNot ψ, !v))
+    | .declined r => pure (.declined r)
+  | .and s t => do
+    match ← nestedValM tick n s budget with
+    | .success (ψ, v) =>
+      match ← nestedValM tick n t budget with
+      | .success (χ, w) => pure (.success (mkAnd ψ χ, v && w))
+      | .declined r => pure (.declined r)
+    | .declined r => pure (.declined r)
+  | .or s t => do
+    match ← nestedValM tick n s budget with
+    | .success (ψ, v) =>
+      match ← nestedValM tick n t budget with
+      | .success (χ, w) => pure (.success (mkOr ψ χ, v || w))
+      | .declined r => pure (.declined r)
+    | .declined r => pure (.declined r)
+  | .iff s t => do
+    match ← nestedValM tick n s budget with
+    | .success (ψ, v) =>
+      match ← nestedValM tick n t budget with
+      | .success (χ, w) =>
+        pure (.success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v)))
+      | .declined r => pure (.declined r)
+    | .declined r => pure (.declined r)
+  | .quant q t => do
+    match ← nestedValM tick (n + 1) t budget with
+    | .success (ψ, _) => do
+      tick
+      let r ← elimQuantM tick q n ψ budget
+      pure (Kernel.withVal r)
+    | .declined r => pure (.declined r)
+
+/-- `nestedValM` runs the same actions as `nestedM`, with the value of `evalClosed` on the
+formula of its outcome. -/
+theorem nestedValM_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit) (n : Nat)
+    (t : Kernel.Tree) (budget : Budget) :
+    nestedValM tick n t budget = Kernel.withVal <$> nestedM tick n t budget := by
+  induction t generalizing n with
+  | body φ => simp only [nestedValM, nestedM, map_pure]; split <;> rfl
+  | not t ih =>
+    simp only [nestedValM, nestedM, ih, bind_map_left, map_bind]
+    refine bind_congr (m := m) fun r => ?_
+    cases r <;> simp [Kernel.withVal, Kernel.evalClosed_mkNot]
+  | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
+    simp only [nestedValM, nestedM, ihs, iht, bind_map_left, map_bind]
+    refine bind_congr fun r => ?_
+    cases r with
+    | declined r => simp [Kernel.withVal]
+    | success ψ =>
+      simp only [Kernel.withVal, map_bind]
+      refine bind_congr fun r' => ?_
+      cases r' <;>
+        simp [Kernel.withVal, Kernel.evalClosed_mkNot, Kernel.evalClosed_mkAnd,
+          Kernel.evalClosed_mkOr]
+  | quant q t ih =>
+    simp only [nestedValM, nestedM, ih, bind_map_left, map_bind]
+    refine bind_congr fun r => ?_
+    cases r with
+    | declined r => simp [Kernel.withVal]
+    | success ψ =>
+      simp only [map_eq_pure_bind, bind_assoc]
+      rfl
+
+theorem nestedValM_id (n : Nat) (t : Kernel.Tree) (budget : Budget) :
+    Id.run (nestedValM (pure ()) n t budget) = Kernel.nestedVal n t budget := by
+  rw [nestedValM_eq, Kernel.nestedVal_eq, ← nestedM_id]
+  rfl
 
 /-- Eliminate `∃ x` from `φ : QF (n+1)`, `x` being the last coordinate. -/
 def elim (φ : QF (n + 1)) (budget : Budget := {}) : ElimResult (QF n) :=

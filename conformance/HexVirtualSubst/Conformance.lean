@@ -704,6 +704,97 @@ example : disjuncts (.or (.or a₀ (.or a₁ a₂)) (.and a₀ a₁)) = [a₀, a
 #guard conjuncts (.and (.and a₀ (.and a₁ a₂)) (.or a₀ a₁)) == [a₀, a₁, a₀, .not a₁, .or a₀ a₁]
 example : conjuncts (.and (.and a₀ (.and a₁ a₂)) (.or a₀ a₁)) =
     [a₀, a₁, a₀, .not a₁, .or a₀ a₁] := by decide
+-- Simplification passes a chain exposed below a unit up unmaterialized: growing at the
+-- back and at the front, two such chains merged, a merge absorbing to `⊤`, literals of one
+-- polynomial merged across chains, and a chain under the opposite connective and under `¬`.
+private def lit (i : Nat) (c : Cmp := .gt) : Formula := .atom (mono i) c
+private def growing (k : Nat) : Formula :=
+  (List.range k).foldl (fun c i => .or (.and c .tt) (lit (i + 1))) (lit 0)
+private def growingLeft (k : Nat) : Formula :=
+  (List.range k).foldl (fun c i => .or (lit (i + 1)) (.and c .tt)) (lit 0)
+private def pend (φ ψ : Formula) : Formula := .and (.or φ ψ) .tt
+#guard Formula.simplify (growing 12) == Simplify.join false ((List.range 13).map (lit ·))
+example : Formula.simplify (growing 12) = Simplify.join false ((List.range 13).map (lit ·)) := by
+  decide
+#guard Formula.simplify (growingLeft 12) ==
+  Simplify.join false ((List.range 13).reverse.map (lit ·))
+example : Formula.simplify (growingLeft 12) =
+    Simplify.join false ((List.range 13).reverse.map (lit ·)) := by decide
+#guard Formula.simplify (.or (pend (lit 0) (lit 1)) (pend (lit 2) (lit 3))) ==
+  .or (lit 0) (.or (lit 1) (.or (lit 2) (lit 3)))
+example : Formula.simplify (.or (pend (lit 0) (lit 1)) (pend (lit 2) (lit 3))) =
+    .or (lit 0) (.or (lit 1) (.or (lit 2) (lit 3))) := by decide
+#guard Formula.simplify (.or (pend (lit 0) (lit 1)) (lit 0 .le)) == .tt
+example : Formula.simplify (.or (pend (lit 0) (lit 1)) (lit 0 .le)) = .tt := by decide
+#guard Formula.simplify (.or (pend (lit 0) (lit 1)) (pend (lit 0 .eq) (lit 2))) ==
+  .or (lit 0 .ge) (.or (lit 1) (lit 2))
+example : Formula.simplify (.or (pend (lit 0) (lit 1)) (pend (lit 0 .eq) (lit 2))) =
+    .or (lit 0 .ge) (.or (lit 1) (lit 2)) := by decide
+#guard Formula.simplify (.and (.or (pend (lit 0) (lit 1)) (lit 2)) (lit 3)) ==
+  .and (lit 3) (.or (lit 0) (.or (lit 1) (lit 2)))
+example : Formula.simplify (.and (.or (pend (lit 0) (lit 1)) (lit 2)) (lit 3)) =
+    .and (lit 3) (.or (lit 0) (.or (lit 1) (lit 2))) := by decide
+#guard Formula.simplify (.not (.or (pend (lit 0) (lit 1)) (lit 2))) ==
+  .and (lit 0 .le) (.and (lit 1 .le) (lit 2 .le))
+example : Formula.simplify (.not (.or (pend (lit 0) (lit 1)) (lit 2))) =
+    .and (lit 0 .le) (.and (lit 1 .le) (lit 2 .le)) := by decide
+-- Merging into a larger pending chain from the front, with a shared polynomial; chains of
+-- alternating connectives, each materialized once under its parent; a repeated child.
+#guard Formula.simplify (.or (pend (lit 0) (lit 1)) (.and (.or (lit 1 .eq) (.or (lit 2) (lit 3))) .tt)) ==
+  .or (lit 0) (.or (lit 1 .ge) (.or (lit 2) (lit 3)))
+example : Formula.simplify
+    (.or (pend (lit 0) (lit 1)) (.and (.or (lit 1 .eq) (.or (lit 2) (lit 3))) .tt)) =
+    .or (lit 0) (.or (lit 1 .ge) (.or (lit 2) (lit 3))) := by decide
+#guard Formula.simplify (.or (pend (lit 3) (lit 1)) (.and (.or (lit 0) (.or (lit 1) (lit 2))) .tt)) ==
+  .or (lit 3) (.or (lit 1) (.or (lit 0) (lit 2)))
+example : Formula.simplify
+    (.or (pend (lit 3) (lit 1)) (.and (.or (lit 0) (.or (lit 1) (lit 2))) .tt)) =
+    .or (lit 3) (.or (lit 1) (.or (lit 0) (lit 2))) := by decide
+private def alternating (k : Nat) : Formula :=
+  (List.range k).foldl (fun c i => if i % 2 = 0 then .and c (lit (i + 1)) else .or c (lit (i + 1)))
+    (lit 0)
+private def alternatingOut : Nat → Formula
+  | 0 => lit 0
+  | 1 => .and (lit 0) (lit 1)
+  | k + 1 => if k % 2 = 0 then .and (lit (k + 1)) (alternatingOut k)
+    else .or (lit (k + 1)) (alternatingOut k)
+#guard Formula.simplify (alternating 12) == alternatingOut 12
+example : Formula.simplify (alternating 12) = alternatingOut 12 := by decide
+#guard Formula.simplify (.or (.and (lit 0) (lit 1)) (.or (.and (lit 1) (lit 0)) (.and (lit 0) (lit 1)))) ==
+  .or (.and (lit 0) (lit 1)) (.and (lit 1) (lit 0))
+example : Formula.simplify
+    (.or (.and (lit 0) (lit 1)) (.or (.and (lit 1) (lit 0)) (.and (lit 0) (lit 1)))) =
+    .or (.and (lit 0) (lit 1)) (.and (lit 1) (lit 0)) := by decide
+-- The same families above `Simplify.small` nodes, where chains are collected as states;
+-- a pending chain with a repeated written-out child, checked against `goShort`.
+#guard Formula.simplify (growing 20) == Simplify.join false ((List.range 21).map (lit ·))
+example : Formula.simplify (growing 20) = Simplify.join false ((List.range 21).map (lit ·)) := by
+  decide
+#guard Formula.simplify (growingLeft 20) ==
+  Simplify.join false ((List.range 21).reverse.map (lit ·))
+example : Formula.simplify (growingLeft 20) =
+    Simplify.join false ((List.range 21).reverse.map (lit ·)) := by decide
+#guard Formula.simplify (alternating 40) == alternatingOut 40
+example : Formula.simplify (alternating 40) = alternatingOut 40 := by decide
+private def repeated : Formula :=
+  .or (pend (alternating 33) (lit 50)) (.or (alternating 33) (.or (growing 8) (lit 50 .eq)))
+#guard Formula.simplify repeated == Simplify.goShort (Formula.nodeCount repeated) true repeated
+example : Formula.simplify repeated =
+    Simplify.goShort (Formula.nodeCount repeated) true repeated := by decide
+-- Closed decisions of `tₖ ↔ ±1 > 0` chains, evaluated once per node, and one with a
+-- quantified side.
+private def iffChain (k : Nat) : Kernel.Tree :=
+  (List.range k).foldl (fun t i => .iff t (.body (.atom [([], if i % 2 = 0 then -1 else 1)] .gt)))
+    (.body (.atom [([], 1)] .gt))
+#guard (List.range 8).map (fun k => Kernel.decideTree (iffChain k)) ==
+  [some true, some false, some false, some true, some true, some false, some false, some true]
+example : (List.range 8).map (fun k => Kernel.decideTree (iffChain k)) =
+    [some true, some false, some false, some true, some true, some false, some false,
+      some true] := by decide
+#guard Kernel.decideTree (.iff (iffChain 5) (.quant ex (.body (.atom [([1], 1)] .gt)))) ==
+  some false
+example : Kernel.decideTree (.iff (iffChain 5) (.quant ex (.body (.atom [([1], 1)] .gt)))) =
+    some false := by decide
 -- Equations in order, through negation and left-deep chains.
 #guard Gauss.equations false
     (.and (.and (.atom p₀ .eq) (.not (.atom p₁ .ne))) (.and (.atom p₂ .lt) (.atom p₂ .eq))) ==
