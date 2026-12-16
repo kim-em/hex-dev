@@ -119,7 +119,7 @@ def labels : List Nat :=
   match Hex.RealClosure.Roots.roots
       (Sturm.orderSign : Rat → Int) (7 : Nat)
       (x * x * (x - 1) * (x - 1) * (x - 1)) with
-  | .all => []
+  | .all | .error _ => []
   | .finite entries =>
     entries.map (·.multiplicity)
 
@@ -128,7 +128,7 @@ def labels : List Nat :=
     (Sturm.orderSign : Rat → Int)
     (7 : Nat) (0 : DensePoly Rat) with
   | .all => true
-  | .finite _ => false)
+  | _ => false)
 
 end CompleteRoots
 ```

@@ -144,6 +144,17 @@ then sort all emitted entries with their original multiplicities. -/
     | .error error => .error error
     | .ok sorted => .ok (.finite sorted)
 
+/-- The checked producer reports failures through `Except`, never as `Output.error`. -/
+theorem roots?_ne_error (policy : Isolation.Policy) (sign : E → Int) (context : Ctx)
+    (p : DensePoly E) (error : SignDet.BuildError) :
+    roots? policy sign context p ≠ .ok (.error error) := by
+  unfold roots?
+  split
+  · simp
+  · simp
+  · simp
+  · split <;> simp
+
 /-- The default diagnostic API is unchanged, including internal errors. -/
 theorem roots?_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :
     roots? .standard sign context p = Roots.roots? sign context p := by

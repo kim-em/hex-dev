@@ -232,6 +232,7 @@ theorem assemble_nodup (context : Ctx) (p : DensePoly E)
     (out.map (Entry.value φ hz h1 ha hs hm hnat hsign)).Nodup := by
   obtain ⟨original, standard⟩ := Roots.assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
   cases original with
+  | error error => exact absurd standard (Roots.assemble_ne_error _ _ _ _)
   | all =>
     have zero := (Roots.assemble_all φ hz context p).mp standard
     have all := (assemble_all φ hz policy (sign := sign) context p).mpr zero
@@ -249,6 +250,7 @@ theorem roots?_success (context : Ctx) (p : DensePoly E) :
     ∃ output, roots? policy sign context p = .ok output := by
   obtain ⟨output, assembled⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
   cases output with
+  | error error => exact absurd assembled (assemble_ne_error _ _ _ _ _)
   | all => exact ⟨.all, by simp [roots?, assembled]⟩
   | finite entries =>
     have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi hd policy context p entries assembled
@@ -264,6 +266,7 @@ theorem assemble_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign 
       (interpret φ hz p).IsRoot x ∧ label = (interpret φ hz p).rootMultiplicity x := by
   obtain ⟨original, standard⟩ := Roots.assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
   cases original with
+  | error error => exact absurd standard (Roots.assemble_ne_error _ _ _ _)
   | all =>
     have zero := (Roots.assemble_all φ hz context p).mp standard
     have all := (assemble_all φ hz policy (sign := sign) context p).mpr zero

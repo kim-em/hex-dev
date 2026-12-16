@@ -49,6 +49,17 @@ satisfies the coefficient interpretation laws (`roots_success`). -/
   | .ok output => output
   | .error error => .error error
 
+/-- The checked producer reports failures through `Except`, never as `Output.error`. -/
+theorem roots?_ne_error (sign : E → Int) (context : Ctx) (p : DensePoly E)
+    (error : SignDet.BuildError) :
+    roots? sign context p ≠ .ok (.error error) := by
+  unfold roots?
+  split
+  · simp
+  · simp
+  · simp
+  · split <;> simp
+
 /-- The total API returns its actual successful checked construction. -/
 theorem roots_of_success {sign : E → Int} {context : Ctx} {p : DensePoly E}
     {output : Output sign context} (built : roots? sign context p = .ok output) :
