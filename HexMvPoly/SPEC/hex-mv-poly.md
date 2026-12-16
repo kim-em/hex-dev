@@ -456,11 +456,14 @@ with fewer terms, from a binary max-heap in an array holding each row's next
 product (the root is replaced in place by the next product of its row), and sums
 the products at each monomial as they come out in decreasing order, so it
 never sorts the `s·t` products. The heap pops equal monomials in increasing
-order of the row of `p`, which is the reference order. The loop checks that
+order of the index into `p`, whichever factor the rows run over, which is the
+reference order. The loop checks that
 order, and that successive monomials strictly decrease, as it reads, and
 falls back to `ofTerms` if a check fails, so `mulHeap_eq` holds for every
 comparator and needs no ring laws. Under a monomial order the checks always
-pass. `mulHeapM` is its ticked twin. The term-count tests come first, because
+pass (other comparators may pass them too). `mulHeapM` is its ticked twin; it
+ticks before each batch of `1024` products, so it may tick once more after
+the last product is read. The term-count tests come first, because
 `B ≥ max s t` and computing the box costs a pass over both supports; `mulFast`
 is inlined so that a single-term product pays only those tests, and
 `mulBox` holds the box test.
@@ -489,7 +492,7 @@ constant number of comparisons.
 | `add` | linear merge of the sorted term arrays | `O(n · (s+t))` |
 | `neg` | map over values | `O(s)` |
 | `mul` | Gustavson-style: for each term of `p`, translate every term of `q`, then one stable sort and combine | `O(n · s · t · log (s·t))` |
-| `mul` (compiled, sparse) | heap merge of the `min s t` rows | `O(n · s · t · log (min s t))` |
+| `mul` (compiled, sparse, at least `32` products, no single-term factor) | heap merge of the `min s t` rows | `O(n · s · t · log (min s t))` when the order checks pass (always under a monomial order), plus the sort otherwise |
 | `mul` (compiled, box of `B` cells, `k` output terms) | dense accumulation over the exponent box | `O(n · (s + t + k) + s · t + B)` when the cells come out in order (always under `lex`), `O(n · (s + t) + s · t + B + n · k log k)` otherwise |
 | `leadingTerm` | last array entry (compiled); last term-list entry (kernel) | `O(1)` compiled, `O(s)` kernel |
 | `reorder` | rebuild under the new comparator | `O(n · s log s)` |
