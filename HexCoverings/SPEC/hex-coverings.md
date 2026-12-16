@@ -462,9 +462,13 @@ so they do not exercise the long-span painting that the change removes, and
 the timings attribute no cost to coverage.
 
 The search and the export run in a caller's monad and call the caller's
-`tick` before each sample, root isolation, sign, factorization, projection
-determinant, exported point, root-count fact, child, atom and required family,
-and before the model export and the model check (which run without a tick).
+`tick` before each sample, root isolation, sign, factorization, principal
+subresultant coefficient evaluated through `pscsM` (and inside it as `Poly.pscM`
+does; see the checkpoints of the projection below: none inside Brown's sequence, so an
+eligible resultant is not interrupted while it runs), exported point, root-count fact,
+child, atom and required family, before the model export, before each atom's sign
+witness in it (`modelCertM`), and before the model check's sample check and each of its
+atom sign checks (`checkModelM`).
 The refutation check is `Covering.checkRefutationWithM`, a copy of
 `checkRefutationWith` with a tick at every cover, node, chain point, projection
 member and resultant; it is not proved equal to `checkRefutationWith`, which the
@@ -685,8 +689,32 @@ are within 10%: Laplace is 0.92 times Bareiss over six paired trials and 1.03
 times in a further single trial; Bareiss is faster on most `2 × 2` families
 and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 `d`, Bareiss is 1.9 times Laplace at `d = 2` and 2.7 times at `d = 3`, about
-equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
-projection keeps Laplace, whose lawfulness is definitional. Neither the
+equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. Kernel
+replay of the projection keeps Laplace, whose lawfulness is definitional.
+
+The compiled producers (`Poly.pscM`: the search's `collinsRawM`, export's
+`Cert.projectionM`, and HexCAD's `resultantsM` and `primCertM`) compute, among the
+coefficients they evaluate through `Poly.pscM`, the resultant of nonzero dense
+views at their degrees, the index-0 coefficient, by Brown's subresultant
+sequence (`DensePoly.resultantOrdered`). They are proved equal to the determinant (`Poly.resultant_eq`), so the exported certificates
+do not change. The other principal subresultant coefficients evaluated through
+`Poly.pscM` stay on Laplace expansion: on this path only the resultant is computed by a
+sequence proved equal to its coefficient minor (`Poly.resultant_eq`), and the other
+coefficients are not routed through Brown's sequence here (its scales are identified with the
+principal coefficients by `BrownInv.nextScale` and `coeff_poly`), so the compiled Collins projection remains superpolynomial in the main
+degree through those coefficients. In paired AB/BA runs on one leased CPU of this change at `4b08ad4a0` against
+main at `52114373f`, both before the indexed Laplace minors of `detSquareM` (data in
+`reports/data/hexcoverings-producer`), the raw projection of the dense family
+of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
+`d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
+corpus takes 0.99 times main's time (0.93–1.02) and `solve` on the HexCoverings
+corpus takes 0.98 times (0.93–1.01). `pscsM` ticks once before every
+coefficient; then Brown's sequence runs after one more tick with none inside it, and the
+Laplace branch (`Poly.detSquareM`) ticks before each minor of size at least three and before
+and through each entry–cofactor product (`mulM`). The closed-form self
+pairs of a Collins projection (`DensePoly.selfPscs`) evaluate no determinant and run no
+tick.
+Neither the
 search nor export bounds the determinant size; replay stops at
 `maxHeartbeats` like any kernel reduction. McCallum's projection in a
 covering certificate is computed with chain certificates where one is
@@ -707,8 +735,13 @@ The arithmetic is on packed monomials. The Kronecker substitution
 comparison is one `Nat.blt` and multiplication is one `Nat.add`. Exponent
 entries below `2^16` and degree drops below `2^15` keep both sides of every
 identity inside the box where the substitution is injective. Outside these
-bounds, or when `deg g = 0`, `check` rejects, and a caller keeps the Laplace
-determinant.
+bounds, or when `deg g = 0`, the packed `check` rejects. A witness checked at an
+integer point instead (`Kron.check`) has its own bounds. When one input is linear and the
+other has positive degree, both the kernel's `Chain.resultant` and the compiled
+`Chain.certify` use the substitution `linearRes` and need no witness. Otherwise the kernel
+expands the Laplace determinant when its supplied witness is absent or rejected, and the
+compiled path calls `laplaceM` (Brown's sequence for nonzero inputs) when neither its point
+witness (tried when `preferPoint` holds) nor its packed one is accepted.
 
 Kernel replay by `addDecl`, one trial each, on resultants of the kissing-number
 instance's level-7 family (8 base variables):
@@ -732,7 +765,8 @@ identity is a polynomial identity. Both checkers establish the same `Start`, fro
 changes the value or makes a check fail: at a point when the integers have at most `2^32`
 bits (`Kron.maxBits`, also enforced by the checker) and at most `2048` bits per unit of
 `Σ t²` over the chain's coefficients (`t` their numbers of terms, a measure of the packed
-monomial products), otherwise packed, and packed or Laplace when the point rejects.
+monomial products), otherwise packed, and packed or no certificate (the kernel then expands the Laplace
+determinant) when the point rejects.
 
 Kernel replay of both representations on resultants from the same instance, pinned to one
 CPU of the shared host, each pair run point–packed then packed–point:

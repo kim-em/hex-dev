@@ -8,6 +8,9 @@ module
 
 public import HexCoverings.Basic
 public import HexResultant.Collins
+public import HexResultant.Subresultant
+public import HexResultant.BlockDeterminant
+public import HexMvGcd.Divide
 
 @[expose] public section
 
@@ -29,6 +32,13 @@ exact quotient, is within 10% of Laplace in the kernel on the corpus
 projections. On dense families it overtakes Laplace only from about `8 × 8`
 matrices, where both take tens of seconds or more per family. The comparison
 is the manual driver `hexcoverings_det_bench`.
+
+Of the coefficients the native producers evaluate through `Poly.pscM`, the
+resultant of nonzero dense views at their degrees (the `j = 0` coefficient) is
+computed by Brown's subresultant sequence (`DensePoly.resultantOrdered`), proved
+equal to the determinant (`Poly.resultant_eq`); the others use the ticked Laplace
+expansion. Self pairs of a Collins projection are in closed form
+(`DensePoly.selfPscs`) and reach neither.
 -/
 
 namespace Hex.Coverings
@@ -221,19 +231,57 @@ theorem detSquareM_id {size : Nat} (M : SubresultantMinor.Square (Poly n) size) 
     Id.run (detSquareM (pure ()) M) = detSquare M := by
   rw [detSquareM, detMinorM_id, minorView_finRange, detSquare]
 
-/-- `psc` with `detSquareM`. -/
+/-- The resultant `psc f g (deg f) (deg g) 0` of nonzero `f`, `g` by Brown's subresultant
+sequence (`DensePoly.resultantOrdered`), with the inputs ordered by degree and the swap sign
+`(-1)^{deg f · deg g}`. -/
+def resultant (f g : DensePoly (Poly n)) : Poly n :=
+  if g.size ≤ f.size then DensePoly.resultantOrdered f g
+  else SubresultantMinor.sign (f.natDegree * g.natDegree) * DensePoly.resultantOrdered g f
+
+/-- `psc` in a monad. The resultant of nonzero inputs at their degrees (through `pscsM`, every
+`j = 0` coefficient except those of a zero reductum or of a constant reductum with its zero
+derivative) is computed by Brown's subresultant sequence
+(`resultant`) after one `tick`, with no checkpoint inside it; every other coefficient by
+`detSquareM`, which ticks before expanding each minor of size at least three and before and through each entry–cofactor product (`mulM`) (minors of size at most two get no internal
+checkpoint). -/
 def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
     (df dg j : Nat) : m (Poly n) :=
-  detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+  if j = 0 ∧ df = f.natDegree ∧ dg = g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then do
+    tick
+    pure (resultant f g)
+  else detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+
+theorem resultant_eq (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
+    resultant f g = psc f g f.natDegree g.natDegree 0 := by
+  have hpsc : psc f g f.natDegree g.natDegree 0 =
+      DensePoly.Subresultant.coeffMinor 0 0 f g := by
+    simp only [psc, DensePoly.Subresultant.pscWith, DensePoly.Subresultant.coeffMinor,
+      DensePoly.Subresultant.coeffMinorAt, DensePoly.Subresultant.formalDegree, detSquare]
+    rw [DensePoly.natDegree_eq_size_sub_one f, DensePoly.natDegree_eq_size_sub_one g]
+  rw [hpsc, resultant]
+  split
+  · exact DensePoly.resultantOrdered_eq_coeffMinor f g hf hg (by assumption)
+  · rename_i hlt
+    rw [DensePoly.resultantOrdered_eq_coeffMinor g f hg hf (by omega),
+      DensePoly.Subresultant.coeffMinor_swap 0 0 f g]
+    simp only [DensePoly.Subresultant.formalDegree, DensePoly.natDegree_eq_size_sub_one,
+      Nat.sub_zero]
 
 theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
-    Id.run (pscM (pure ()) f g df dg j) = psc f g df dg j :=
-  detSquareM_id _
+    Id.run (pscM (pure ()) f g df dg j) = psc f g df dg j := by
+  unfold pscM
+  split
+  · rename_i h
+    obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
+    exact resultant_eq f g hf hg
+  · exact detSquareM_id _
 
 end Poly
 
-/-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and inside its determinant. -/
+/-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad. Checkpoints: one `tick` before each coefficient, unconditionally; then, in `Poly.pscM`, a
+Brown resultant runs after one more `tick` with none inside Brown's sequence, while a Laplace
+determinant (`Poly.detSquareM`) ticks before expanding each minor of size at least three and before and through each entry–cofactor product (`mulM`), so a determinant of size at most two gets just
+the outer tick. -/
 def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
     m (List (Poly n)) :=
   (List.range (min f.natDegree g.natDegree + 1)).mapM fun j => do
@@ -303,8 +351,9 @@ theorem normSetM_id (raw : List (Poly n)) :
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, List.foldl_cons,
         ↓reduceIte] <;> exact ih _
 
-/-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and inside its determinant. -/
+/-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick` as `pscsM` on
+every coefficient it evaluates (the discriminant pscs and those of distinct pairs); the self
+pairs are in closed form and run no tick. -/
 def collinsProjectionM {m : Type → Type} [Monad m] (tick : m Unit)
     (F : List (DensePoly (Poly n))) : m (List (Poly n)) := do
   let T ← eraseDupsOnM tick viewKey (F.flatMap DensePoly.reducta)
@@ -354,11 +403,14 @@ theorem crossRawM_id (k : Nat) (q d : Poly n) :
   simp only [crossRawM, crossRaw, Id.run_bind, idRun_flatMapM, pscsM_id, normSetM_id]
 
 /-- Determinant work of the principal subresultant coefficients of reducta
-pairs of degrees `(a, b)`: the number of determinants and the largest matrix
-size, where the `j`-th coefficient is a determinant of size `a + b - 2 j`.
+pairs of degrees `(a, b)`: the number of coefficient minors and the largest matrix
+size, where the `j`-th coefficient is a minor of size `a + b - 2 j`. The count is
+the same whether the executable evaluates a coefficient by its determinant or, for
+`j = 0`, by Brown's sequence.
 Pairs with a constant or zero reductum are not counted, although the
 executable still evaluates them: their coefficients are powers of a single
-coefficient, so the count is of the nontrivial determinants. -/
+coefficient. A counted pair contributes `min a b + 1` minors, including the
+size-`|a - b|` minor at `j = min a b` (size 0, determinant `1`, when `a = b`). -/
 def pscWork (pairs : List (Nat × Nat)) : Nat × Nat :=
   pairs.foldl (fun (count, size) (a, b) =>
     if a = 0 || b = 0 then (count, size) else (count + min a b + 1, max size (a + b))) (0, 0)

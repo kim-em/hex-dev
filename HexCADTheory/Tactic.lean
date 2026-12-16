@@ -30,15 +30,16 @@ them reports the goal undecided, naming each one. The answer's atoms must be
 products of projection factors; when they are not, export fails and the goal is refused.
 
 Elimination runs as compiled code (`Hex.CAD.Cert.proveEIO` under `Hex.CAD.Cert.certOptions`),
-with `Core.checkSystem` before every projection level, factorization, determinant minor, stack
-member and lifted cell, so `maxHeartbeats` and cancellation interrupt it; no budget bounds its
+with `Core.checkSystem` before every projection level, factorization, principal subresultant
+coefficient evaluated through `Hex.Coverings.Poly.pscM` and inside it as `pscM` does (none inside
+Brown's sequence for a resultant; Collins self pairs are in closed form and run none), stack member and lifted cell, so `maxHeartbeats` and cancellation interrupt it; no budget bounds its
 size. The projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins`
 chooses another); a level that is not a certified squarefree basis, or a certificate that fails to
 export or check, falls back to Collins'. Its free cells decide whether the stated answer is right,
 so a goal that is false somewhere is reported, never proved; the report waits until the compiled
 checker accepts a certificate of the run's own answer, which differs from the stated one at a free
-sample. Export checks the system before every sample point, root-count fact, root isolation,
-projection determinant, resultant certificate and cell, and its error names an export limit that
+sample. Export checks the system before every sample point, root-count fact, stack root isolation,
+projection member, resultant certificate and cell, and its error names an export limit that
 was hit. The exported certificate is vetted by the compiled checker (`Hex.CAD.Cert.checkQEM`,
 which checks the system at every cover, node and resultant), quoted as a literal, the kernel
 evaluates `Hex.CAD.Cert.checkQE` under the certificate's operator, and

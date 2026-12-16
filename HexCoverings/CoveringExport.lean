@@ -37,20 +37,20 @@ open Hex Hex.RealFormula
 open Cert (Point Prod Known LevelInfo need needM pointOfM prodOf prodOfM toK qfAtoms Counts Path
   memPath isRootOf aboveLo checkConflict kleene)
 
-/-- `cross`, running `tick` before every principal subresultant coefficient and inside its
-determinant. -/
+/-- `cross`, running `tick` as `pscsM` (one unconditional tick per coefficient, then the
+branch's own checkpoints in `Poly.pscM`). -/
 def crossM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f g : KPoly) :
     m (List KPoly) := do
-  let tf := (DensePoly.reducta (view k f)).eraseDups
-  let tg := (DensePoly.reducta (view k g)).eraseDups
+  let tf := eraseDupsOn viewKey (DensePoly.reducta (view k f))
+  let tg := eraseDupsOn viewKey (DensePoly.reducta (view k g))
   let qs ← tf.flatMapM fun r => tg.flatMapM fun s => pscsM tick r s
-  return ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty).eraseDups
+  return eraseDupsOn id ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty)
 
 /-- `requiredProjection`, running `tick` before each required family and through its
-determinants. -/
+projections (`Cert.projectionM` for a singleton, `crossM` for a pair). -/
 def requiredProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly)
     (fams : List (List Nat)) : m (List KPoly) := do
-  let mut out : List KPoly := []
+  let mut out : Array KPoly := #[]
   for q in fams do
     tick
     out := out ++ (← match q with
@@ -61,7 +61,7 @@ def requiredProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) 
         | some f, some g => crossM tick k f g
         | _, _ => pure []
       | _ => pure [])
-  return out.eraseDups
+  return eraseDupsOn id out.toList
 
 /-! # Native pre-check
 
@@ -91,7 +91,7 @@ def requiredMcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat
       | _ => pure (some [])
     let some qs := qs? | return none
     out := out ++ qs
-  return some out.toList.eraseDups
+  return some (eraseDupsOn id out.toList)
 
 /-- `projOK`, running `tick` through the required projection and before each product check.
 Native only (see the section header). -/

@@ -237,8 +237,8 @@ def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
 /-- The witness `Chain.certify` would choose for `Res(f, g)`: `some none` when an input is
 linear (`Chain.linearRes`, no witness needed), `some (some w)` for a chain certificate accepted
 at an integer point or packed, and `none` when neither is accepted, where `Chain.certify` would
-compute the Laplace resultant. Unlike `Chain.certify`, it never computes the Laplace
-resultant. -/
+compute the resultant without a certificate (`laplaceM`). Unlike `Chain.certify`, it never
+computes that fallback resultant. -/
 def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option (Option Chain.Witness) :=
   let cf := Chain.coeffLists f
   let cg := Chain.coeffLists g
