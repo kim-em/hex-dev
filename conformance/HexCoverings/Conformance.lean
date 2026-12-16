@@ -306,20 +306,23 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
 #guard (project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).contains
   (c 2 * x - c 1)
 
+/-- `x y² + y - 1`, with the nonconstant leading coefficient `x`. -/
+private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
+
 -- A nonconstant leading coefficient: `x y² + y - 1` projects to its leading coefficient
 -- `x` and its discriminant `1 + 4x`. Before factoring, the coefficient `x` is a member by
 -- itself, apart from `Res(f, ∂f) = -x (1 + 4x)`, normalized `4x² + x`.
 #guard
-  let p := project 1 [x * y * y + y - c 1]
+  let p := project 1 [lcPoly]
   p.contains x && p.contains (c 4 * x + c 1)
 #guard
-  let r := collinsRaw 1 [x * y * y + y - c 1]
+  let r := collinsRaw 1 [lcPoly]
   r.contains x && r.contains (c 4 * x * x + x)
 -- The coefficient slice of the unnormalized projection, ahead of the subresultant
 -- coefficients: the coefficients of each reductum `0, -1, y - 1, x y² + y - 1` in turn, the
 -- leading coefficient `x` last.
 #guard (DensePoly.collinsProjectionWith Poly.detSquare
-    [Poly.toDense 1 (x * y * y + y - c 1)]).take 7 ==
+    [Poly.toDense 1 lcPoly]).take 7 ==
   [c 0, c (-1), c (-1), c 1, c (-1), c 1, x]
 
 -- The fixed degree bound: at the formal degrees `(2, 1)` the principal subresultant
@@ -437,21 +440,23 @@ private def ticks : Nat :=
   | .error "stop" => true
   | _ => false
 
--- On a satisfiable `x > 0` the counting tick runs at least once, for the first sample of
--- `x`, and the search finds a model; a throwing tick stops that search too.
+/-- The satisfiable `x > 0`. -/
+private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
+
+-- On `x > 0` the counting tick runs at least once, on entering the first level, and the
+-- search finds a model; a throwing tick stops that search too.
 #guard
-  let (r, k) := (searchWithStatsM (m := StateM Nat) (modify (· + 1))
-    (.atom ⟨MvPoly.X 0, .gt⟩ : QF 1)).run 0
+  let (r, k) := (searchWithStatsM (m := StateM Nat) (modify (· + 1)) positive).run 0
   k ≥ 1 && match r.1 with | .sat _ => true | _ => false
-#guard match searchWithStatsM (m := Except String) (throw "stop")
-    (.atom ⟨MvPoly.X 0, .gt⟩ : QF 1) with
+#guard match searchWithStatsM (m := Except String) (throw "stop") positive with
   | .error "stop" => true
   | _ => false
--- With no sample allowed, a counting tick does not change the outcome: `unknown`.
-#guard match ((searchWithStatsM (m := StateM Nat) (modify (· + 1))
-    (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) { samplesPerLevel := 0 }).run 0).1.1 with
-  | .unknown _ => true
-  | _ => false
+-- With no sample allowed, `true` over one variable is `unknown`: nothing covers the line,
+-- and the counting tick still runs on entering the first level.
+#guard
+  let (r, k) := (searchWithStatsM (m := StateM Nat) (modify (· + 1)) (.tt : QF 1)
+    { samplesPerLevel := 0 }).run 0
+  k ≥ 1 && match r.1 with | .unknown _ => true | _ => false
 
 /-! # Model certificates -/
 
