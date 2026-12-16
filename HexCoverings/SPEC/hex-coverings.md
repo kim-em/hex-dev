@@ -702,7 +702,8 @@ of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
 `d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
 corpus takes 0.99 times main's time (0.93–1.02) and `solve` on the HexCoverings
 corpus takes 0.98 times (0.93–1.01). Only the Laplace branch polls `tick`
-inside the computation; Brown's sequence runs after a single checkpoint.
+inside the computation, before each minor of size at least three; Brown's sequence has no
+checkpoint inside it (through `pscsM` it follows two, one there and one in `pscM`).
 Neither the
 search nor export bounds the determinant size; replay stops at
 `maxHeartbeats` like any kernel reduction. McCallum's projection in a

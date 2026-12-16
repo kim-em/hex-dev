@@ -239,7 +239,8 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
 /-- `psc` in a monad. The resultant of nonzero inputs at their degrees, the case of every
 discriminant and resultant of a projection, is computed by Brown's subresultant sequence
 (`resultant`) after one `tick`, with no checkpoint inside it; every other coefficient by
-`detSquareM`, which polls inside the expansion. -/
+`detSquareM`, which polls before expanding each minor of size at least three (minors of size
+at most two get no internal checkpoint). -/
 def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
     (df dg j : Nat) : m (Poly n) :=
   if j = 0 ∧ df = f.natDegree ∧ dg = g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then do
@@ -275,8 +276,9 @@ theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
 end Poly
 
 /-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and inside its Laplace determinant (a
-resultant by Brown's sequence runs after that one tick, `Poly.pscM`). -/
+before every principal subresultant coefficient and as `Poly.pscM` inside it: a Brown
+resultant thus follows two checkpoints (this one and `Poly.pscM`'s) with none inside Brown's
+sequence, and a Laplace determinant polls before each minor of size at least three. -/
 def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
     m (List (Poly n)) :=
   (List.range (min f.natDegree g.natDegree + 1)).mapM fun j => do
@@ -347,8 +349,9 @@ theorem normSetM_id (raw : List (Poly n)) :
         ↓reduceIte] <;> exact ih _
 
 /-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and inside its Laplace determinant (a
-resultant by Brown's sequence runs after that one tick, `Poly.pscM`). -/
+before every principal subresultant coefficient and as `Poly.pscM` inside it: a Brown
+resultant thus follows two checkpoints (this one and `Poly.pscM`'s) with none inside Brown's
+sequence, and a Laplace determinant polls before each minor of size at least three. -/
 def collinsProjectionM {m : Type → Type} [Monad m] (tick : m Unit)
     (F : List (DensePoly (Poly n))) : m (List (Poly n)) := do
   let T ← eraseDupsOnM tick viewKey (F.flatMap DensePoly.reducta)

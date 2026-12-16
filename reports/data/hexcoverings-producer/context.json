@@ -1,7 +1,7 @@
 {
   "purpose": "Paired AB/BA timing of the producer-complexity change: Brown resultants in Poly.pscM, in-place divModK, hash-set deduplication and one-pass atom collection on the compiled export paths.",
   "arm_A": "52114373fdf187405628534a25ece1f422e871ea (main) plus harness-lakefile.patch and conformance/HexCoverings/ProducerTime.lean",
-  "arm_B": "4b08ad4a0, the PR's source before the review fixes (divModK's handling of unreduced dividends, docstrings); those fixes do not change the timed paths, whose inputs to divModK are reduced, so the timings stand",
+  "arm_B": "4b08ad4a0, the PR's source before the review fixes. The timings are those of 4b08ad4a0. The later fixes (divModK reduces its dividend once and returns main's result on empty divisors and short dividends; docstrings) were not re-timed; they add one reduction pass per division and leave every emitted output byte-identical",
   "harness": "hexcoverings_producer_time <trial> <order> <arm>: collinsRawM on the bench's dense d (d = 3..6), compiled qe on every HexCAD corpus case under Collins, McCallum and Lazard, and solve on every HexCoverings corpus case. One CSV line per case, wall-clock ns and a result summary that must agree between arms.",
   "schedule": "run_pairs.sh, 6 trials, AB on even trials and BA on odd, one leased CPU, shared host. Every completed run is retained; no reruns.",
   "outputs_identical": "result column equal across arms for every case (summary.txt); emitted search.jsonl, qe.jsonl and the KernelModels/KernelRefutations exports byte-identical, so kernel replay inputs are unchanged and kernel replay was not re-timed",

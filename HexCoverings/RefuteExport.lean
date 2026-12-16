@@ -67,7 +67,8 @@ coefficients. -/
 def divModK (mQ : DensePoly Rat) (a b : KX) : KX × KX := Id.run do
   if b.size == 0 || a.size < b.size then return (#[], a)
   let lb := inv mQ b.back!
-  let mut r := trim (a.map (red mQ))
+  -- Reduce but do not trim: like main, the first step runs on `a`'s raw top slot.
+  let mut r := a.map (red mQ)
   let mut q : KX := Array.replicate (a.size + 1 - b.size) 0
   for _ in [0:a.size + 1] do
     if r.size < b.size then break
