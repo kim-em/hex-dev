@@ -153,6 +153,7 @@ public import HexRealClosureTheory.LiveContext
 public import HexRealClosureTheory.LiveRequest
 public import HexRealClosureTheory.TowerYun
 public import HexRealClosureTheory.AlgebraicValue
+public import HexRealClosureTheory.ValueAdjoin
 public import HexRealClosureTheory.BaseClean
 public import HexRealClosureTheory.AlgebraicTower
 public import HexRealClosureTheory.SelectedRoot
