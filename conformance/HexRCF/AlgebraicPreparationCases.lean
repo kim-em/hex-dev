@@ -286,7 +286,7 @@ run_meta do
         divisors := divisorProposals
         formula := .not prepared.formula
         quantifier := .existsReal
-        usage := {usage with terms := usage.terms + 3} }
+        usage := {usage with coefficientBits := usage.coefficientBits + 3} }
       let .ok (unchangedProof, furtherUsage) ← edited.acceptanceIff target registry
         | throwError "runtime-only edits changed source equivalence"
       unless (← inferType unchangedProof) == type do

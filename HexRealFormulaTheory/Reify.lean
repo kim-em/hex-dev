@@ -110,8 +110,7 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
   formulaBudget tree.nodeCount
   let state ← get
   let allCoords := params ++ state.binders
-  let budget := { state.budget.remaining with
-    coefficientBits := state.budget.initial.coefficientBits }
+  let budget := state.budget.initial
   let ringConfig := { state.config.ring with budget }
   let (outcome, conditions) ← Reflect.run (do
     let outcome ← Reflect.ringBatch state.inputs .lex ringConfig

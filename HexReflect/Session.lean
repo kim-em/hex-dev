@@ -59,8 +59,7 @@ structure Config where
 
 /-- `polyTerms?`, polling `Core.checkSystem` at every term. Each term becomes a
 dense exponent vector of length `n`, so the translation costs about `n` times
-the term's variable count between polls, and is not bounded by the expansion
-budgets. -/
+the term's variable count between polls. -/
 def polyTermsM (n : Nat) (poly : Lean.Grind.CommRing.Poly) : MetaM (Option (List (Mono n × Int))) := do
   let mut out : Array (Mono n × Int) := #[]
   let mut p := poly
@@ -95,12 +94,16 @@ def failWith (f : Failure) : m α := do
   modifyThe State fun s => { s with pendingFailure := some f, failures := s.failures.push f }
   throwError "hex-reflect failure: {f.toMessageData}"
 
-/-- Consume `amount` in dimension `d`, declining on exhaustion. -/
-def charge (d : BudgetDimension) (amount : Nat) : m Unit := do
+/-- Record an operation of `amount` in dimension `d`, declining when it is
+above the limit. `step` names the operation and its operand sizes for the
+decline. -/
+def charge (d : BudgetDimension) (amount : Nat) (step : String := "") : m Unit := do
   let s ← getThe State
   match s.budget.charge d amount with
-  | .ok b => set { s with budget := b }
-  | .error e => declineWith (.budgetExhausted e)
+  | .ok b =>
+    set { s with budget := b
+                 requestUsage := s.requestUsage.set d (Nat.max (s.requestUsage.get d) amount) }
+  | .error e => declineWith (.budgetExhausted { e with step })
 
 /-- Check that `amount` fits dimension `d` without consuming it. -/
 def checkBudget (d : BudgetDimension) (amount : Nat) : m Unit := do
@@ -108,19 +111,35 @@ def checkBudget (d : BudgetDimension) (amount : Nat) : m Unit := do
   | .ok () => return ()
   | .error e => declineWith (.budgetExhausted e)
 
-/-- The budget consumed so far. -/
+/-- The largest amounts charged by the current entry point so far. -/
 def consumed : m BudgetUsage :=
-  return (← getThe State).budget.consumed
+  return (← getThe State).requestUsage
 
-/-- Run an entry point, turning a recorded decline or failure into the
-corresponding outcome and reporting the budget it consumed. Other exceptions
-propagate. -/
-def withOutcome (x : m α) : m (ProviderOutcome α) := do
-  let before ← consumed
-  modifyThe State fun s => { s with pendingDecline := none, pendingFailure := none }
+/-- Run `x` as its own entry point for usage: `consumed` inside it reports only
+what it charges, and afterwards the enclosing entry point's record also holds
+those amounts. The session's record `budget.consumed` is never reset. -/
+def withRequestUsage (x : m α) : m α := do
+  let outer := (← getThe State).requestUsage
+  let merge : m Unit := modifyThe State fun s =>
+    { s with requestUsage := outer.max s.requestUsage }
+  modifyThe State fun s => { s with requestUsage := Budget.zero }
   try
     let v ← x
-    return .success v ((← consumed).sub before)
+    merge
+    return v
+  catch ex =>
+    merge
+    throw ex
+
+/-- Run an entry point, turning a recorded decline or failure into the
+corresponding outcome and reporting the budget it consumed: the largest amounts
+the entry point itself charged. Other exceptions propagate. -/
+def withOutcome (x : m α) : m (ProviderOutcome α) := do
+  modifyThe State fun s => { s with pendingDecline := none, pendingFailure := none }
+  withRequestUsage do
+  try
+    let v ← x
+    return .success v (← consumed)
   catch ex =>
     let s ← getThe State
     if let some f := s.pendingFailure then
@@ -128,7 +147,7 @@ def withOutcome (x : m α) : m (ProviderOutcome α) := do
       return .failure f
     if let some d := s.pendingDecline then
       set { s with pendingDecline := none }
-      return .declined d (s.budget.consumed.sub before)
+      return .declined d s.requestUsage
     throw ex
 
 /-! # Atoms -/
@@ -526,21 +545,15 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
   let cache := (← getThe State).converted
   if let some c := cache.index.find? cache.entries r.key.source (·.key.agrees key) then
     return c
-  -- Every expansion bound is checked before normalization runs. A literal
-  -- power `a ^ k` with `k > 0` raises the coefficient bound to at least `k`
-  -- bits, so the coefficient bound also bounds the `k` multiplications of
-  -- `Poly.pow`; `toPoly` does not expand the base of a zero power.
-  let remainingTerms := (← getThe State).budget.remaining.terms
-  let termBound := RingExpr.termBound (remainingTerms + 1) r.expr
-  checkBudget .terms termBound
-  let bitLimit := (← getThe State).budget.initial.coefficientBits
-  checkBudget .coefficientBits (RingExpr.coeffBitBound (bitLimit + 1) r.expr)
   if RingExpr.varBound r.expr > s.n then
     failWith (.variableOutOfRange (RingExpr.varBound r.expr - 1) s.n)
-  let some ts ← (polyTermsM s.n (normalize key.char? r.expr) : MetaM _)
+  -- Normalization polls `Core.checkSystem` at every term of every product and
+  -- at every step of every power, and checks every power of a numeral literal
+  -- against the coefficient-bits guard before it runs.
+  let poly ← normalizeM (liftM (Core.checkSystem "hex-reflect normalization" : MetaM Unit))
+    (fun power => charge .coefficientBits power.bits power.describe) key.char? r.expr
+  let some ts ← (polyTermsM s.n poly : MetaM _)
     | failWith (.internal "conversion failed after the variable bound check")
-  charge .terms ts.length
-  charge .coefficientBits (coefficientBits ts)
   let usage := (← consumed)
   let c : Conversion := { key := key, reflected := r, sealed := s, provider := provider, order := order, terms := ts, usage := usage }
   modifyThe State fun st =>
@@ -803,9 +816,8 @@ same sealed environment, and reconstruct every proof. A decline reports the
 budget consumed by the whole batch so far. Every entry of a proof-producing
 batch must have the same carrier. -/
 def ringBatch (inputs : Array Expr) (order : MonoOrder := MonoOrder.grevlex)
-    (cfg : Config := {}) : ReflectM (ProviderOutcome RingBatch) := do
-  let before ← consumed
-  let usage : ReflectM BudgetUsage := return (← consumed).sub before
+    (cfg : Config := {}) : ReflectM (ProviderOutcome RingBatch) := withRequestUsage do
+  let usage : ReflectM BudgetUsage := consumed
   let withUsage : ProviderOutcome RingBatch → ReflectM (ProviderOutcome RingBatch)
     | .declined d _ => return .declined d (← usage)
     | o => return o

@@ -118,7 +118,7 @@ The Hex state stores:
 - reflected-view and converted-value caches;
 - provider selections and their exact instance expressions;
 - conditions and their provenance;
-- initial, remaining, and consumed budgets;
+- the guard limits, the largest amounts the session has charged, and the largest amounts the current entry point has charged;
 - structured declines and failures.
 
 Its public shape separates allocation from sealed results, so illegal
@@ -286,10 +286,11 @@ another `IsCharP` instance.
 ### Powers
 
 Only literal natural exponents recognized by `reifyRing?` are polynomial
-powers. A symbolic exponent makes the whole power application an atom. The
-output-term and coefficient-bit budgets are checked before an accepted literal
-power can cause excessive expansion; a power with positive exponent `k` has a
-coefficient bound of at least `k` bits.
+powers. A symbolic exponent makes the whole power application an atom. A power of a
+variable is one monomial at any exponent; a power of a numeral is one bignum
+power, checked against the coefficient-bit guard before it runs; any other
+power `a ^ k` is the `k - 1` products of core's `Poly.pow`, computed by a loop
+that polls `Core.checkSystem` at every step.
 
 ### Division and other operations
 
@@ -309,8 +310,9 @@ The conversion consumes the reflected value directly. It never denotes a
 
 For a sealed environment of size `n`, the initial conversion path is:
 
-1. normalize `RingExpr` with `Expr.toPolyC c` when characteristic evidence is
-   available, and with `Expr.toPoly` otherwise;
+1. normalize `RingExpr` as `Expr.toPolyC c` when characteristic evidence is
+   available, and as `Expr.toPoly` otherwise, computed by `normalizeM` (see
+   "Budgets and declines");
 2. traverse the resulting `Lean.Grind.CommRing.Poly`;
 3. translate each ordered `Nat` variable and exponent to a `Hex.Mono n`;
 4. map each integer coefficient through the selected coefficient provider;
@@ -487,7 +489,7 @@ types of information:
 
 ```lean
 structure Budget where
-  terms coefficientBits : Nat
+  coefficientBits : Nat
 
 structure Condition where
   proposition : Lean.Expr
@@ -584,23 +586,127 @@ Every successful or declined expensive request reports its consumed budget.
 
 ## Budgets and declines
 
-The common budget has two independently bounded dimensions. Each one bounds
-pure work inside Lean core that neither heartbeats nor the cancellation token
-can interrupt once it starts:
+Ring normalization is interruptible. `Conversion` normalizes with
+`Hex.Reflect.normalizeM`, which computes the same polynomial as core's
+`Expr.toPoly`, or `Expr.toPolyC c` with characteristic evidence, step by step:
+it runs core's own `Poly` operations (`combine`, `mulConst`, `mulMon` and their
+characteristic forms) in core's order, polls `Core.checkSystem` at every term
+of every product, at every step of every power and before every power of a
+numeral literal, and computes a power by a
+loop of products rather than by core's recursive descent, so neither its time
+nor its stack depth is unbounded between polls. With a pure tick and guard it
+is `normalize` (`normalizeM_pure`), and the kernel replays `normalize` on the
+quoted result in every proof, so the proof term is the one core's
+normalization would give. Lean's own interruptible mirror,
+`Lean.Meta.Sym.Arith.toPoly?`, is not usable here: it recurses with
+`withIncRecDepth` once per term and once per exponent step, so at the default
+`maxRecDepth` it throws on polynomials of a few hundred terms, and with the
+limit raised its power descent overflows the native stack on `(x + 0) ^ 10^7`
+before its first poll.
 
-- `terms`, the converted monomials and polynomial terms, which is the size of
-  the output of `toPoly`.
-- `coefficientBits`, the largest coefficient size in bits, which bounds bignum
-  growth inside `toPoly`. Every subterm's bound is at least one bit, and the
-  bound of a power with positive exponent `k` is at least `k` bits, so this
-  dimension also bounds the `k` multiplications that core's `Poly.pow`
-  performs. A zero power has a one-bit bound whatever its base, and `toPoly`
-  does not expand that base.
+Each remaining native call (one `combine`, `mulConst` or `mulMon`, or the
+final product of a power step) takes time proportional to its operands, which
+earlier polled steps built, so the polls bound it. The exception is a power of
+a numeral literal: `n ^ k` is one GMP call whose result is exponentially larger
+than the syntax that requests it, computed in full before `toPolyC` reduces it.
+The common budget has one dimension, `coefficientBits`, a named
+*uninterruptible-evaluation guard* (decision 21(d), issue #11435) on the size
+in bits of such a result, checked on its operands before it runs:
+
+- in normalization, every literal power `n ^ k`, at most `bits n * k` bits
+  (one bit when `|n| ≤ 1`);
+- in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
+  either), as the real-formula reifier charges before Lean's `Rat` arithmetic
+  runs.
+
+Products, sums and powers of sums are not guarded: their coefficients grow only
+through polled steps, and heartbeats and cancellation stop them. The guard is a
+limit on one operation, not a running total. Each entry point reports the
+largest operation it ran itself (`withRequestUsage`), not earlier requests of
+the session, so a reported usage is a limit under which the same request passes
+again; the session keeps the largest over all of them. A heartbeat timeout or
+cancellation skips the merge: if a caller recovers from one, the enclosing
+entry point's report can omit amounts it charged before the interrupted call,
+while the session's record keeps every amount. An operation past it is declined by name, with the limit,
+the requested size, and the power and its operand sizes, so a tactic front end
+goes on to its next method.
+
+The default limit is `coefficientBits := 2 ^ 18`. Producing one numeral is
+cheap well past that size: a power `3 ^ k` produces a `1.58 k`-bit numeral in
+about 3.4 ns per bit. The limit is set by what the methods do with a large
+numeral afterwards: interval refinement, sign evaluation and certificate
+arithmetic run GMP operations on it that heartbeats cannot stop.
+Running the full `rcf` front end under `maxHeartbeats 1000` on
+`x^2 + c > 0` (G1) and `x^2 + y^2 + c > 0` (G2), with `c` a power of 3 of the
+given size, pinned to one CPU, wall time of the whole file including about
+18-20 s of imports:
+
+| bits of `c` | G1 (s) | G2 (s) |
+|---|---:|---:|
+| 16 | 25.2 | 18.4 |
+| 2^12 | 17.8 | 18.8 |
+| 2^14 | 21.8 | 19.8 |
+| 2^16 | 20.9 | 19.2 |
+| 2^18 | 21.0 | 19.7 |
+| 2^20 | 49.8 | 49.9 |
+| 2^22 | over 900 | not run |
+
+Up to `2 ^ 18` bits every method stops within a few seconds; at `2 ^ 20` each
+method spends about 7 s in uninterruptible work before it stops, and at
+`2 ^ 22` the run did not finish. `coefficientBits := 2 ^ 18` declines the
+larger numerals by name.
+
+Measured on one pinned CPU of the shared host, with `normalizeM` run as the
+session runs it (interpreted, polling `Core.checkSystem`, recording powers),
+against core's native `normalize`, medians of five adjacent runs in alternating
+order:
+
+| input | `normalize` (ms) | `normalizeM` (ms) |
+|---|---:|---:|
+| `(x^2+1)^1000` | 128 | 132 |
+| `(x^2+1)^3000` | 1454 | 1471 |
+| `(2x+3)^1500` | 505 | 515 |
+| `(x+y+1)^200` | 1020 | 950 |
+| `(x+y+z+w+1)^30` | 505 | 402 |
+| `(x_1+1)⋯(x_12+1)` | 318 | 321 |
+| `x_1+⋯+x_10000` | 2.4 | 5.3 |
+| `(x+y+1)^200` mod 7 | 33 | 33 |
+| `(x^2+1)^1000` mod `2^61-1` | 233 | 236 |
+
+The interpreted walk over the syntax costs about 0.3 µs a node, visible only on
+large sums. A guard that scanned each operand's coefficients at every product
+would cost as much as the product itself, which is why products are not
+guarded. `(x^2+1)^6000` stops at `maxHeartbeats` 1000 after 50 ms and at 10000
+after 0.6 s; `(x+y+1)^400` after 51 ms, 0.8 s and 19.8 s at 1000, 10000 and
+100000. `(x+0)^(10^7)` normalizes in 11.9 s at constant stack depth, and a
+balanced sum of `10^6` variables in 1.2 s.
+
+A product of two large polynomials is not one native call: `normalizeM` polls
+at every term of the left factor, so the longest uninterrupted step is one
+`mulMon` and one `combine`, linear in the result so far. For factors that each
+take a few thousand to fifty thousand heartbeats to build, the longest gap
+between two polls of `p * q` (after the last poll only the final `combine` of
+the same size runs):
+
+| `p * q` | terms | `normalize` (s, one call) | `normalizeM` (s) | longest gap (ms) |
+|---|---:|---:|---:|---:|
+| `(x+1)^1000 (x+2)^1000` | 2000 | 0.8 | 0.8 | 1.4 |
+| `(x+1)^2000 (x+2)^2000` | 4000 | 5.3 | 5.2 | 4.1 |
+| `(x+1)^4000 (x+2)^4000` | 8000 | 48.3 | 46.7 | 24.9 |
+| `(x+y+z+1)^20 (x+y+z+2)^20` | 12340 | 2.2 | 2.2 | 1.7 |
+| `(x+y+z+1)^30 (x+y+z+2)^30` | 39710 | 29.0 | 26.7 | 14.6 |
+| `(x+y+z+1)^40 (x+y+z+2)^40` | 91880 | 324.3 | 323.5 | 72.0 |
+
+Core's single call runs each of these to the end; under `normalizeM` the
+largest stops at the default `maxHeartbeats` after 57 s, and cancellation stops
+it within 72 ms. The time to reach `maxHeartbeats` is long here because
+`combine` reuses its accumulator in place and so allocates little per unit of
+work; the poll gap, not a product of term counts, is what heartbeats and
+cancellation see, so the product needs no term-count guard.
 
 The reflected syntax is never larger than the reifier's walk, which polls
-`Core.checkSystem` (below), so every other pure pass over it, including core's
-`toPoly` walk and the bound computations, is linear in work that heartbeats
-already bound. The number of atoms has no dimension either. Monomials are
+`Core.checkSystem` (below), so every other pure pass over it is linear in
+work that heartbeats already bound. The number of atoms has no dimension either. Monomials are
 dense `Mono n` vectors, so translating the normalized polynomial into a term
 list and quoting that list cost O(terms · atoms); both passes poll
 `Core.checkSystem` at every term (`polyTermsM`, `quoteTermsM`), so heartbeats
@@ -646,20 +752,19 @@ session's `getCommRing` or `getCommSemiring`, or allocates an atom through
 `mkVar`; each of these calls `Core.checkSystem`, so such a walk stops at
 `maxHeartbeats` or on cancellation. The walk is not counted, and no source is
 declined for its size. A successful reification charges nothing for its
-syntax; its output is charged to `terms` and `coefficientBits`.
+syntax; its normalization checks every power of a numeral literal against
+`coefficientBits`.
 
-Consumers may extend it with dimensions such as matrix size, factor-search
-effort, or case splits. Nested operations debit the caller's budget rather than
-starting an unbounded child budget. A check occurs before an operation whose
-cost can exceed the remaining amount. Exhaustion returns a decline containing
-the dimension, limit, consumed amount, and requested increment.
+Nested operations check the caller's limits rather than starting an unbounded
+child budget. A check occurs before the operation it bounds. Exhaustion returns
+a decline containing the dimension, limit, largest amount seen, requested
+amount and, when the caller names it, the operation and its operand sizes.
 
 Lean's `Sym.Arith.State.exp` and `getExpThreshold`, `setExpThreshold`, and
 `withExpThreshold` govern numeral evaluation during classification and
 reification. Hex configures that threshold explicitly, but does not mistake it
-for a polynomial-expansion limit. Its own output-term and coefficient
-budgets guard `toPoly`, `toPolyC` and `MvPoly.ofTerms` before each potentially
-expanding step.
+for a polynomial-expansion limit. Normalization is bounded by heartbeats and by
+the coefficient-bit guard on each literal power.
 
 Shared decline reasons distinguish at least unsupported view, unsupported
 carrier, unresolved metavariable, missing capability, ambiguous provider,
@@ -800,6 +905,9 @@ An implementation is accepted only when all of the following hold:
   failure;
 - a DAG-shaped source (repeated squaring, 60 deep) stops at `maxHeartbeats`
   in the reifier walk rather than running without polling;
+- `normalizeM` with a pure tick and guard agrees with `normalize` in every
+  mode, reports every literal power and nothing else to its guard, and a large power of a sum
+  stops at `maxHeartbeats` during normalization;
 - importing a provider changes provider selection only, never the
   `Sym.Arith` view;
 - source imports show immediate Hex dependencies only on `HexMvPoly` and

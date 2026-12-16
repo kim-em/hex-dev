@@ -158,16 +158,16 @@ run_meta do
 run_meta do
   let .ok source ← Reify.prepare q(∀ x : ℝ, x^2 + Real.sqrt 2 > 0)
     | throwError "transferred source-budget control failed to prepare"
-  unless source.usage.terms > 0 do throwError "source-budget control recorded no work"
+  unless source.usage.coefficientBits > 0 do throwError "source-budget control recorded no work"
   let config : Hex.RealFormula.Reify.Config := {}
   let config := {config with ring := {config.ring with budget :=
-    {config.ring.budget with terms := source.usage.terms - 1}}}
+    {config.ring.budget with coefficientBits := source.usage.coefficientBits - 1}}}
   let .error (.budget exhausted) ← RootQuote.runWith (do
       let (coefficients,_) ← TowerCompile.prepareWith source (mkConst ``Data.original) leaf
       let some term := coefficients[0]? | throwError "source-budget control lost its coefficient"
       pure ⟨term.expression,term.proof,(← get).budget.consumed⟩) config source.usage
     | throwError "transferred source usage exceeded its new request's limit"
-  unless exhausted.dimension == .terms do throwError "wrong transferred-budget refusal"
+  unless exhausted.dimension == .coefficientBits do throwError "wrong transferred-budget refusal"
   logInfo "transferred source usage is checked against every enclosing limit"
 
 run_meta do
@@ -208,7 +208,7 @@ run_meta do
     let .ok result ← RootQuote.runWith (do
         let before ← get
         let decline := fun (_ : Expr) => do
-          Hex.RealFormula.Reify.charge .terms cost
+          Hex.RealFormula.Reify.charge .coefficientBits cost
           modify fun state => {state with
             inputs := #[q((17 : ℝ))]
             binders := #[q((19 : ℝ))]
@@ -221,10 +221,10 @@ run_meta do
           throwError "declining leaf changed frontend state"
         pure ⟨term.expression,term.proof,after.budget.consumed⟩)
       | throwError "frontend rollback control refused"
-    usage := usage.push result.usage.terms
-  unless usage[1]! == usage[0]! + 9 do
-    throwError "declining leaf did not retain exactly its nine-term charge: {usage}"
-  logInfo "declining leaf restores frontend state; charged/uncharged difference is exactly nine"
+    usage := usage.push result.usage.coefficientBits
+  unless usage[1]! == Nat.max usage[0]! 9 do
+    throwError "declining leaf did not retain its charge of nine: {usage}"
+  logInfo "declining leaf restores frontend state and retains its charge of nine"
 
 namespace Hex.RCF.TowerCompileConformance
 theorem runFinished : True := trivial

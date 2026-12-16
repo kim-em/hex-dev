@@ -56,28 +56,28 @@ run_meta do
     let finish (source : Reify.Source) (goal : Expr) (proof : Expr := accepted) := do
       sentinel.mvarId!.assign (mkNatLit 98)
       let result ← CellQuote.finishPacketWith source goal checker proof model identity
-      -- A late charge after finishing exercises budget exhaustion and rollback.
-      Hex.RealFormula.Reify.charge .terms 1
+      -- A late charge after finishing, larger than every normalization it
+      -- performs, exercises budget exhaustion and rollback.
+      Hex.RealFormula.Reify.charge .coefficientBits (source.usage.coefficientBits + 100000)
       return result
     let basic : Hex.RealFormula.Reify.Config := {}
     let .ok baseline ← RootQuote.runWith (finish source target) basic source.usage
       | throwError "continued finishing baseline refused"
     restored before sentinel
-    unless baseline.usage.terms == source.usage.terms+1 &&
-        baseline.usage.coefficientBits == source.usage.coefficientBits do
+    unless baseline.usage.coefficientBits == source.usage.coefficientBits + 100000 do
       throwError "finishing did not continue the source accounting"
     let exact := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with terms := baseline.usage.terms}}}
+      {basic.ring.budget with coefficientBits := baseline.usage.coefficientBits}}}
     let .ok repeated ← RootQuote.runWith (finish source target) exact source.usage
       | throwError "finishing rejected its exact continued budget"
     unless repeated.usage == baseline.usage do throwError "continued finishing usage changed"
     restored before sentinel
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let small := {exact with ring := {exact.ring with budget :=
-      {exact.ring.budget with terms := baseline.usage.terms-1}}}
+      {exact.ring.budget with coefficientBits := baseline.usage.coefficientBits-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith (finish source target) small source.usage
       | throwError "finishing accepted below its cumulative budget"
-    unless exhausted.dimension == .terms do throwError "wrong finishing resource exhausted"
+    unless exhausted.dimension == .coefficientBits do throwError "wrong finishing resource exhausted"
     restored before sentinel (some names)
     for (label,prepared,goal,proof) in [
         ("target",source,q(∀ _x : ℝ, (0 : ℝ) = 1),accepted),
@@ -125,7 +125,7 @@ run_meta do
       let strict ← mkAppM ``RootQuote.read_eq #[program,mkConst ``Bool.true,quoted.proof]
       let accepted ← mkEqTrans (← mkEqSymm same) strict
       let result ← CellQuote.finishPacketWith source target checker accepted model identity
-      Hex.RealFormula.Reify.charge .terms 1
+      Hex.RealFormula.Reify.charge .coefficientBits (source.usage.coefficientBits + 100000)
       return result
     let before ← getMCtx
     let .ok complete ← RootQuote.runWith joint basic source.usage
@@ -134,10 +134,10 @@ run_meta do
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     declarations.set 0
     let late := {basic with ring := {basic.ring with budget :=
-      {basic.ring.budget with terms := complete.usage.terms-1}}}
+      {basic.ring.budget with coefficientBits := complete.usage.coefficientBits-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith joint late source.usage
       | throwError "joint source attempt accepted below its complete budget"
-    unless exhausted.dimension == .terms && (← declarations.get) > names.size do
+    unless exhausted.dimension == .coefficientBits && (← declarations.get) > names.size do
       throwError "joint exhaustion did not follow successful quotation with new declarations"
     restored before sentinel (some names)
     logInfo m!"joint late finishing exhaustion restored quotation declarations: limit={exhausted.limit}; consumed={exhausted.consumed}; requested={exhausted.requested}"

@@ -889,4 +889,63 @@ run_meta do
   -- A non-literal natural exponent has no estimate.
   if let some _ ← Separate.below sqrt2 p then throwError "estimated a non-literal power"
 
+-- `(x ^ 2 + 1) ^ 3000` takes over a second to normalize. Normalization polls `maxHeartbeats` at
+-- every term of every product, so each polynomial method stops at the limit, and the front end
+-- goes on to the next method.
+/--
+error: rcf: no method proved the goal.
+rcf: not allowed by `methods`
+psatz: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+virtual_subst: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+nra: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+cad: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 20000 in
+example : ∀ x : ℝ, (x ^ 2 + 1) ^ 3000 > 0 := by
+  rcf (methods := [.psatz, .virtualSubst, .nra, .cad])
+
+-- A power of a variable is one monomial, so `x ^ 5000` reaches the method.
+-- These run psatz only: nra and cad do not yet stop at `maxHeartbeats` on `x ^ n + 1` for large
+-- `n` (#11435).
+/--
+error: rcf: no method proved the goal.
+rcf: not allowed by `methods`
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+set_option maxHeartbeats 20000 in
+example : ∀ x : ℝ, x ^ 5000 + 1 > 0 := by rcf (methods := [.psatz])
+
+/--
+error: rcf: no method proved the goal.
+rcf: not allowed by `methods`
+psatz: failed: psatz: no Positivstellensatz certificate within the search budget
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+set_option maxHeartbeats 20000 in
+example : ∀ x y : ℝ, x ^ 5000 + y ^ 2 + 1 > 0 := by rcf (methods := [.psatz])
+
 end Hex.RealTactic.Tests

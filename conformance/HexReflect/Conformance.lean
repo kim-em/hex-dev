@@ -19,7 +19,7 @@ import HexReflect.TestProviders
 * budgets: `BudgetState.charge`, `BudgetState.check`, and exhaustion reports;
 * conditions: `Conditions.add`, `dedupConditions`, and `dischargeConditions`;
 * pure conversion: `RingExpr.size`,
-  `RingExpr.varBound`, `RingExpr.termBound`, `RingExpr.satPow`, `monoOfMon?`, `polyTerms?`,
+  `RingExpr.varBound`, `RingExpr.termBound`, `RingExpr.satPow`, `normalizeM`, `monoOfMon?`, `polyTerms?`,
   `convertTerms?`, `convert?`, and `ofIntTerms`;
 * sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `sealAtoms`,
   `sealSemiring`, `selectProvider`, `convert`, `Conversion.mkProof`,
@@ -66,40 +66,26 @@ open Lean Meta Hex Hex.Reflect
 /-! # Budgets -/
 
 private def tight : BudgetState :=
-  BudgetState.ofBudget {
-    terms := 5
-    coefficientBits := 8 }
+  BudgetState.ofBudget { coefficientBits := 8 }
 
 -- `defaultMaxHeartbeats` copies Lean's default, so a toolchain change to it fails here.
 #guard Hex.Reflect.defaultMaxHeartbeats == Lean.maxHeartbeats.defValue
 #guard Hex.Reflect.effectiveMaxHeartbeats 0 == Lean.maxHeartbeats.defValue * 1000
 #guard Hex.Reflect.effectiveMaxHeartbeats 5 == 5
 
-#guard (tight.charge .terms 1).toOption.map (·.consumed.terms) == some 1
-#guard ((tight.charge .terms 1).toOption.bind (·.charge .terms 1 |>.toOption)).map
-  (·.consumed.terms) == some 2
-#guard match (tight.charge .terms 1).toOption.bind (fun s => s.charge .terms 5 |>.toOption) with
-  | none => true
-  | some _ => false
-#guard match tight.charge .terms 6 with
-  | .error e => e == { dimension := .terms, limit := 5, consumed := 0, requested := 6 }
-  | .ok _ => false
--- limit dimensions compare the requested value itself and record the maximum
+-- The guard is a limit on one operation: `charge` compares the operation
+-- itself with the limit and records the largest operation seen.
 #guard (tight.charge .coefficientBits 8).toOption.map (·.consumed.coefficientBits) == some 8
 #guard ((tight.charge .coefficientBits 8).toOption.bind
   (·.charge .coefficientBits 3 |>.toOption)).map (·.consumed.coefficientBits) == some 8
 #guard match tight.charge .coefficientBits 9 with
-  | .error e => e.dimension == .coefficientBits && e.requested == 9
+  | .error e => e == { dimension := .coefficientBits, limit := 8, consumed := 0, requested := 9 }
   | .ok _ => false
-#guard match tight.check .terms 5 with
+#guard match tight.check .coefficientBits 8 with
   | .ok () => true
   | .error _ => false
-#guard match tight.check .terms 6 with
-  | .error e => e.limit == 5
-  | .ok _ => false
-#guard tight.remaining.terms == 5
 #guard match tight.check .coefficientBits 9 with
-  | .error e => e.dimension == .coefficientBits
+  | .error e => e.limit == 8
   | .ok _ => false
 
 /-! # Pure conversion -/
@@ -126,6 +112,59 @@ private def e5 : RingExpr := .neg (.natCast 3)
 #guard RingExpr.termBound 100 e2 == 4
 #guard RingExpr.termBound 100 (.pow e1 5) == 32
 #guard RingExpr.termBound 10 (.pow e1 5) == 10
+
+/-- The literal powers `normalizeM` passes to its guard. -/
+private def steps (char? : Option Nat) (e : RingExpr) : List LiteralPower :=
+  ((normalizeM (pure ()) (fun st => modify (· ++ [st])) char? e : StateM _ _).run []).2
+
+/-- `normalizeM` with a guard that stops at the first power above `limit`. -/
+private def stopAt (limit : Nat) (char? : Option Nat) (e : RingExpr) :
+    Except LiteralPower Lean.Grind.CommRing.Poly :=
+  normalizeM (pure ()) (fun st => if st.bits ≤ limit then pure () else throw st) char? e
+
+private def big : RingExpr := .pow (.add (.mul (.num 3) (.var 0)) (.num 1)) 40
+
+-- With pure `tick` and `guard`, `normalizeM` is core's normalization, in every mode.
+#guard [e1, e2, e3, e4, e5, big, .pow (.num 3) 100, .pow (.intCast (-3)) 7,
+    .pow (.natCast 5) 4, .neg (.num 100), .pow e3 4].all fun e =>
+  [none, some 0, some 2, some 7, some 101].all fun c =>
+    Id.run (normalizeM (pure ()) (fun _ => pure ()) c e) == normalize c e
+-- A power of a variable is one monomial, whatever its exponent: no literal power.
+#guard steps none (.pow (.var 0) (10 ^ 9)) == []
+-- A power of a numeral is one bignum power of the product of the sizes; modulo 7
+-- it is reduced only after it is computed.
+#guard steps none (.pow (.num 3) 100) == [⟨2, 100⟩]
+#guard (steps none (.pow (.num 3) 100)).map (·.bits) == [200]
+#guard steps (some 7) (.pow (.num 3) 100) == [⟨2, 100⟩]
+-- A literal of at most one bit keeps one bit at any power.
+#guard (steps none (.pow (.intCast (-1)) (10 ^ 9))).map (·.bits) == [1]
+/-- The number of polls `normalizeM` makes. -/
+private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
+  ((normalizeM (modify (· + 1)) (fun _ => pure ()) char? e : StateM Nat _).run 0).2
+
+-- A product polls at every term of its left factor, a constant included, and a
+-- power at every step.
+#guard ticks none (.mul (.num 2) (.var 0)) == 1
+#guard ticks none (.mul (.add (.var 0) (.num 1)) (.var 1)) == 2
+#guard ticks (some 7) (.mul (.num 2) (.var 0)) == 1
+#guard ticks none (.pow (.add (.var 0) (.num 1)) 5) == 4 + 4 * 2
+-- A sum of literal powers polls before each power.
+#guard ticks none (.add (.pow (.num 3) 5) (.pow (.num 2) 7)) == 2
+#guard ticks (some 7) (.pow (.num 3) 5) == 1
+-- An exponent of `2 ^ 32` or more is above any 64-bit limit.
+#guard (LiteralPower.bits ⟨2, 2 ^ 32⟩) ≥ 2 ^ 64
+-- Products, negations and powers of sums cost time in their operands, and are
+-- interrupted between steps rather than guarded.
+#guard steps none big == []
+#guard steps (some 101) (.neg (.num 100)) == []
+-- The guard stops at the first power above the limit: `3 ^ 40` is bounded by
+-- 80 bits.
+#guard match stopAt 64 none (.add big (.pow (.num 3) 40)) with
+  | .error st => st == ⟨2, 40⟩ && st.bits == 80
+  | .ok _ => false
+#guard match stopAt 80 none (.add big (.pow (.num 3) 40)) with
+  | .ok p => p == normalize none (.add big (.pow (.num 3) 40))
+  | .error _ => false
 
 private def m2 (a b : Nat) : Mono 2 :=
   Mono.mul (Mono.scale a (Mono.unit 0)) (Mono.scale b (Mono.unit 1))
@@ -502,32 +541,22 @@ run_meta do
       expect (c1.key.interp != c2.key.interp) "the keys differ in the interpretation"
       logInfo m!"interpretation in the key: conversions {(← getThe Hex.Reflect.State).converted.size}"
 
--- Budget exhaustion is a decline carrying the dimension and the usage of the
--- whole batch so far. Bounds saturate one above the remaining budget, so a
--- report shows the smallest increment that already exceeds the limit. Each
--- expansion dimension is checked before the expanding operation runs.
+-- A guard is a decline carrying the dimension, the power that tripped it with
+-- its operand sizes, and the usage of the whole batch so far. The guard is
+-- checked on every power of a numeral literal before it runs.
 /--
-info: budget exhausted in dimension polynomial terms: limit 5, consumed 0, requested 6
----
-info: budget exhausted in dimension coefficient bits: limit 16, consumed 0, requested 17
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16, requested 24 by a power of a 2-bit literal to the exponent 12
 -/
 #guard_msgs in
 run_meta do
   withLocalDeclD `x intExpr fun x => do
-  withLocalDeclD `y intExpr fun y => do
-    let small ← pow (← add x y) (natLit 5)
-    let cfg : Hex.Reflect.Config := { budget := { Budget.default with terms := 5 } }
-    match ← reflectRingBatch #[small] .lex cfg with
+    -- `3 ^ 12` is bounded by 24 bits, above the limit of 16.
+    let cfg : Hex.Reflect.Config := { budget := { coefficientBits := 16 } }
+    let three ← intLit 3
+    match ← reflectRingBatch #[← add x (← pow three (natLit 12))] .lex cfg with
     | .declined d u =>
       logInfo d.toMessageData
-      expect (u == Budget.zero) "a conversion decline reports the usage of the batch"
-    | o => throwError (o.toMessageData fun _ => m!"?")
-    -- `(x + 3) ^ 12` has one monomial per degree but a coefficient of 3 ^ 12,
-    -- which exceeds 16 bits; the decline fires before normalization.
-    let cfg : Hex.Reflect.Config := { budget := { Budget.default with coefficientBits := 16 } }
-    let three ← intLit 3
-    match ← reflectRingBatch #[← pow (← add x three) (natLit 12)] .lex cfg with
-    | .declined d _ => logInfo d.toMessageData
+      expect (u.coefficientBits ≤ 16) "a conversion decline reports the usage of the batch"
     | o => throwError (o.toMessageData fun _ => m!"?")
 
 -- A batch mixing two carriers declines before sealing, and reports the

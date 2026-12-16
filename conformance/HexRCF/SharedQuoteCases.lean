@@ -34,8 +34,12 @@ private meta def quotePoly (decode : RootQuote.DecoderM)
   RootQuote.runWith
     (ScalarQuote.quotePolyWith expression (mkConst ``Records.facts) decode) config usage
 
+/-- A charge larger than every normalization these tests perform, so that the
+largest step recorded is the callback's own. -/
+private meta def marker : Nat := 30000
+
 private meta def config (limit : Nat) : Hex.RealFormula.Reify.Config :=
-  {ring := {budget := {Hex.Reflect.Budget.default with terms := limit}}}
+  {ring := {budget := {Hex.Reflect.Budget.default with coefficientBits := limit}}}
 
 private meta def unchanged (action : MetaM Unit) : MetaM Unit := do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
@@ -69,7 +73,7 @@ run_meta do
         name := `Hex.RCF.SharedQuoteTests.read_checked,levelParams := [],
         type := statement,value := mkExpectedPropHint result.proof statement})
     let marked : RootQuote.DecoderM := fun expression => do
-      charge .terms 13
+      charge .coefficientBits marker
       decoder expression
     -- A late charge after the polynomial quotation exercises an exact and a
     -- one-below limit, and rollback, through the shared transaction.
@@ -77,32 +81,32 @@ run_meta do
       | throwError "polynomial reader definition unavailable"
     let late : ReifyM RootQuote.Result := do
       let result ← ScalarQuote.quotePolyWith expression (mkConst ``Records.facts) decoder
-      charge .terms 1
+      charge .coefficientBits marker
       return result
     let .ok probe ← RootQuote.runWith late
       | throwError "late-charged shared quotation failed"
-    let .ok exact ← RootQuote.runWith late (config probe.usage.terms)
+    let .ok exact ← RootQuote.runWith late (config probe.usage.coefficientBits)
       | throwError "exact shared quotation budget failed"
     unless exact.usage == probe.usage do
       throwError "shared quotation usage changed at the exact limit"
     unchanged do
-      let .error (.budget exhausted) ← RootQuote.runWith late (config (probe.usage.terms-1))
+      let .error (.budget exhausted) ← RootQuote.runWith late (config (probe.usage.coefficientBits-1))
         | throwError "one-below shared quotation budget did not exhaust"
-      unless exhausted.dimension == .terms do throwError "wrong shared budget dimension"
+      unless exhausted.dimension == .coefficientBits do throwError "wrong shared budget dimension"
     let .ok charged ← RootQuote.run (mkConst ``callbackReader) marked
       | throwError "shared callback charge failed"
-    unless charged.usage.terms ≥ 13 && charged.usage.terms % 13 == 0 do
+    unless charged.usage.coefficientBits == marker do
       throwError "nested callbacks did not retain their shared source charges"
-    let carried := {Hex.Reflect.Budget.zero with terms := 7}
+    let carried := {Hex.Reflect.Budget.zero with coefficientBits := 2 * marker}
     let .ok continued ← RootQuote.run (mkConst ``callbackReader) marked {} carried
       | throwError "shared quotation rejected carried usage"
-    unless continued.usage.terms == charged.usage.terms+7 do
+    unless continued.usage.coefficientBits == 2 * marker do
       throwError "shared quotation reset a caller budget dimension"
     let declinedNames ← IO.mkRef (#[] : Array Name)
     let declining : RootQuote.DecoderM := fun expression => do
       let result ← decoder expression
       if result.isSome then return result
-      charge .terms 3
+      charge .coefficientBits marker
       let name ← mkFreshUserName `declinedShared
       addDecl (.defnDecl {
         name,levelParams := [],type := mkConst ``Nat,
@@ -112,7 +116,7 @@ run_meta do
     let .ok declined ← RootQuote.run (mkConst ``callbackReader) declining
       | throwError "a declined shared callback changed successful quotation"
     let names ← declinedNames.get
-    unless !names.isEmpty && declined.usage.terms == names.size*3 do
+    unless !names.isEmpty && declined.usage.coefficientBits == marker do
       throwError "declined callback work was not charged to the request"
     for name in names do
       if (← getEnv).contains name then throwError "a declined callback retained its declaration"
@@ -136,20 +140,21 @@ run_meta do
     let facts := mkConst ``Records.facts
     let stages : ReifyM RootQuote.Result := do
       let _ ← ScalarQuote.quoteWith codec facts (mkConst ``Hex.RCF.ScalarQuoteTests.literal) decoder
-      charge .terms 5
+      charge .coefficientBits (5 * marker)
       let final ← ScalarQuote.quotePolyWith original facts decoder
-      unless final.usage.terms == 5 do
+      unless final.usage.coefficientBits == 5 * marker do
         throwError "polynomial quotation reset the preceding scalar request"
-      charge .terms 7
+      charge .coefficientBits (7 * marker)
       return final
     let .ok combined ← RootQuote.runWith stages
       | throwError "composed scalar and polynomial quotation failed"
-    unless combined.usage.terms == 12 do
+    unless combined.usage.coefficientBits == 7 * marker do
       throwError "transaction runner returned stale usage after its final quote"
     unchanged do
-      let .error (.budget exhausted) ← RootQuote.runWith stages (config (combined.usage.terms-1))
+      let .error (.budget exhausted) ← RootQuote.runWith stages (config (combined.usage.coefficientBits-1))
         | throwError "composed quotation budget was reset"
-      unless exhausted.dimension == .terms && exhausted.consumed == 5 && exhausted.requested == 7 do
+      unless exhausted.dimension == .coefficientBits && exhausted.consumed == 5 * marker &&
+          exhausted.requested == 7 * marker do
         throwError "wrong composed budget exhaustion"
     unchanged do
       let .error (.providerFailure (.invalidProviderEvidence ..) _) ← RootQuote.runWith (do

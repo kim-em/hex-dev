@@ -42,24 +42,24 @@ run_meta do
     sentinel.mvarId!.assign (mkNatLit 41)
     let result ← RootQuote.quoteWith (mkConst ``leafTrue)
     -- A late charge after the quotation exercises budget exhaustion and rollback.
-    Hex.RealFormula.Reify.charge .terms 1
+    Hex.RealFormula.Reify.charge .coefficientBits 1
     return result
   let .ok result ← RootQuote.runWith action
     | throwError "leaf quotation baseline refused"
   restored before sentinel
   let basic : Hex.RealFormula.Reify.Config := {}
   let exactConfig := {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with terms := result.usage.terms}}}
+    {basic.ring.budget with coefficientBits := result.usage.coefficientBits}}}
   let .ok exactResult ← RootQuote.runWith action exactConfig
     | throwError "leaf quotation rejected exact budget"
   unless exactResult.usage == result.usage do throwError "leaf quotation accounting changed"
   restored before sentinel
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let small := {exactConfig with ring := {exactConfig.ring with budget :=
-    {exactConfig.ring.budget with terms := result.usage.terms-1}}}
+    {exactConfig.ring.budget with coefficientBits := result.usage.coefficientBits-1}}}
   let .error (.budget exhausted) ← RootQuote.runWith action small
     | throwError "leaf quotation accepted below budget"
-  unless exhausted.dimension == .terms do throwError "leaf quotation exhausted wrong resource"
+  unless exhausted.dimension == .coefficientBits do throwError "leaf quotation exhausted wrong resource"
   restored before sentinel (some names)
   logInfo "public replay leaf exact/below budget and caller rollback checked"
 run_meta do

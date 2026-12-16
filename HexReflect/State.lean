@@ -277,6 +277,9 @@ structure State where
   providers : ProviderCache := #[]
   conditions : Conditions := {}
   budget : BudgetState
+  /-- The largest amounts charged by the innermost running entry point; the
+  session's own record is `budget.consumed`. -/
+  requestUsage : BudgetUsage := Budget.zero
   declines : Array Decline := #[]
   failures : Array Failure := #[]
   /-- Number of seal operations so far; the next sealed identity. -/

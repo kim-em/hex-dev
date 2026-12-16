@@ -251,7 +251,8 @@ run_elab do
   let .ok (some wrappedParameters) ← RationalRoot.parameters? wrapped |
     throwError "metadata hid root parameters"
   let _ ← RationalRoot.identify wrapped wrappedParameters
-  let large : Q(ℝ) := q(Real.sqrt (1 / (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ))))
+  -- `2 ^ 262144` is one bit past the coefficient-bit guard.
+  let large : Q(ℝ) := q(Real.sqrt (1 / ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))))
   let budgetGoal := q(∀ x : ℝ, x ^ 2 + Real.sqrt 3 + $large > 0)
   let .ok _ ← Reify.prepare budgetGoal |
     throwError "coefficient-size control did not reach leaf classification"
@@ -283,7 +284,7 @@ run_elab do
       q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2) + $large + Real.sqrt 3 > 0)] do
     let .error (.budget _) ← Coefficients.prepareField target |
       throwError "supported nested-root sibling hid rational recognition exhaustion"
-  let largeBase : Q(ℝ) := q(1 / (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)))
+  let largeBase : Q(ℝ) := q(1 / ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)))
   let .error (.budget _) ← RationalRoot.parameters?
       q(Real.sqrt ($largeBase + 0 / (1 - 1))) |
     throwError "bounded arithmetic did not exhaust before an unevaluated zero divisor"
@@ -324,7 +325,7 @@ run_elab do
       throwError "base exhaustion preempted an unsupported root exponent"
   let .error (.unsupported _ _) ← RationalRoot.parameters? q($largeBase ^ (2 / 3 : ℝ)) |
     throwError "base exhaustion preempted a nonreciprocal root exponent"
-  let largeNatural : Q(ℝ) := q(Real.sqrt (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)))
+  let largeNatural : Q(ℝ) := q(Real.sqrt ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)))
   let naturalGoal := q(∀ x : ℝ, x ^ 2 + Real.sqrt 3 + $largeNatural > 0)
   let .ok _ ← Reify.prepare naturalGoal |
     throwError "natural-radicand control did not reach leaf classification"
@@ -338,14 +339,14 @@ run_elab do
       (← (← getEnv).getLocalConstantInfos).map (·.name) == naturalNames do
     throwError "natural-radicand exhaustion changed caller state"
   let inverseLarge := q(Real.sqrt ((2 : ℝ)⁻¹ * 2 *
-    (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ))))
+    ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))))
   let .error (.budget _) ← RationalRoot.parameters? inverseLarge |
     throwError "inverse-containing radicand bypassed bounded normalization"
   let wrappedLarge := Expr.mdata {} inverseLarge
   let .error (.budget _) ← RationalRoot.parameters? wrappedLarge |
     throwError "metadata hid inverse-containing radicand exhaustion"
   refuses (AlgebraicBounds.enclose wrappedLarge (1 / 4))
-  let powerLarge : Q(ℝ) := q((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
+  let powerLarge : Q(ℝ) := q(((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
   let powerArgs := powerLarge.getAppArgs
   let wrappedType := mkAppN powerLarge.getAppFn
     (powerArgs.set! 1 (.mdata {} powerArgs[1]!))

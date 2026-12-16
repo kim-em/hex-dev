@@ -275,7 +275,7 @@ run_meta do
       throwError "open DAG source did not stop at maxHeartbeats"
 
 run_meta do
-  for dimension in [Hex.Reflect.BudgetDimension.terms, .coefficientBits] do
+  for dimension in [Hex.Reflect.BudgetDimension.coefficientBits] do
     let result ← Reify.prepare q(∀ x : ℝ, x ^ 2 + Real.pi ^ 3 > 0)
       { ring := { budget := Hex.Reflect.Budget.default.set dimension 0 } }
     match result with

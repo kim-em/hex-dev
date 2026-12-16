@@ -37,25 +37,25 @@ run_meta do
       sentinel.mvarId!.assign (mkNatLit 37)
       let result ← RootPreparePacket.quoteWith 1
       -- A late charge after the quotation exercises budget exhaustion and rollback.
-      Hex.RealFormula.Reify.charge .terms 1
+      Hex.RealFormula.Reify.charge .coefficientBits 1
       return result
     let .ok baseline ← RootQuote.runWith action RootPreparePacket.config
       | throwError "retained packet baseline refused"
     restored before sentinel
-    let terms := baseline.usage.terms
+    let terms := baseline.usage.coefficientBits
     let exactConfig := {RootPreparePacket.config with ring :=
       {RootPreparePacket.config.ring with budget :=
-        {RootPreparePacket.config.ring.budget with terms}}}
+        {RootPreparePacket.config.ring.budget with coefficientBits := terms}}}
     let .ok repeated ← RootQuote.runWith action exactConfig
       | throwError "retained packet failed at its exact request budget"
     unless repeated.usage == baseline.usage do throwError "retained packet accounting changed"
     restored before sentinel
     let declarations := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let small := {exactConfig with ring := {exactConfig.ring with budget :=
-      {exactConfig.ring.budget with terms := terms-1}}}
+      {exactConfig.ring.budget with coefficientBits := terms-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith action small
       | throwError "retained packet accepted one term below its exact request budget"
-    unless exhausted.dimension == .terms do throwError "retained packet exhausted another dimension"
+    unless exhausted.dimension == .coefficientBits do throwError "retained packet exhausted another dimension"
     restored before sentinel (some declarations)
     logInfo m!"retained packet exact/one-below request budget; caller state restored"
 

@@ -173,7 +173,12 @@ run_meta do
   expectBudget q((12345 : ℝ) < 0) #[] { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
-    expectBudget q(($x + 1) ^ 3 = 0) #[x] { ring := { budget := Hex.Reflect.Budget.default.set .terms 1 } } .terms
+    -- Products and powers of a coefficient are normalized by polled steps, not
+    -- guarded: the coefficients of `(x + 3) ^ 4` and `x * 3 ^ 12` pass 4 bits.
+    for e in [q(($x + 3) ^ 4 = 0), q($x * 3 ^ 12 = 0)] do
+      let .ok _ ← Reify.reify e #[x] #[]
+          { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } }
+        | throwError "a product of coefficients was declined"
   -- A literal power or scientific exponent is bounded by the coefficient size it produces.
   expectBudget q(((2 ^ 100 : ℚ) : ℝ) > 0) #[]
     { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 64 } } .coefficientBits
@@ -181,7 +186,15 @@ run_meta do
     { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 64 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
-    expectBudget q($x ^ 5000 = 0) #[x] {} .coefficientBits
+    -- A power of a variable normalizes to one monomial at any exponent, and a
+    -- power of a sum is bounded by heartbeats, not by a guard: normalization
+    -- polls `maxHeartbeats` at every term of every product.
+    let .ok _ ← Reify.reify q($x ^ 5000 + 1 > 0) #[x] #[]
+      | throwError "a power of a variable was declined"
+    let .ok _ ← Reify.reify q(($x ^ 2 + 1) ^ 1000 > 0) #[x] #[]
+      | throwError "a power of a sum was declined"
+    unless ← stopsAtHeartbeats (discard <| Reify.reify q(($x ^ 2 + 1) ^ 6000 > 0) #[x] #[]) do
+      throwError "normalizing a large power of a sum did not stop at maxHeartbeats"
   let .error ⟨_, .formulaBudget 1 2⟩ ←
       Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 1 }
     | throwError "local definition expansion was not bounded during collection"

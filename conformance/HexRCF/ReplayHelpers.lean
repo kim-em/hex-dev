@@ -82,7 +82,7 @@ run_meta do
           sentinel.mvarId!.assign (mkNatLit 41)
           let result ← RootQuote.quoteWith reader
           -- A late charge after the quotation exercises budget exhaustion and rollback.
-          Hex.RealFormula.Reify.charge .terms 1
+          Hex.RealFormula.Reify.charge .coefficientBits 1
           return result
         let .ok baseline ← RootQuote.runWith action
           | throwError "typed replay helper baseline declined"
@@ -90,17 +90,17 @@ run_meta do
         unless baseline.value == quoted.value do throwError "typed helper quoted another value"
         let basic : Hex.RealFormula.Reify.Config := {}
         let exactConfig := {basic with ring := {basic.ring with budget :=
-          {basic.ring.budget with terms := baseline.usage.terms}}}
+          {basic.ring.budget with coefficientBits := baseline.usage.coefficientBits}}}
         let .ok exactResult ← RootQuote.runWith action exactConfig
           | throwError "typed replay helper exact budget declined"
         unless exactResult.usage == baseline.usage do throwError "typed helper exact usage changed"
         restored before sentinel
         let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
         let small := {exactConfig with ring := {exactConfig.ring with budget :=
-          {exactConfig.ring.budget with terms := baseline.usage.terms-1}}}
+          {exactConfig.ring.budget with coefficientBits := baseline.usage.coefficientBits-1}}}
         let .error (.budget exhausted) ← RootQuote.runWith action small
           | throwError "typed replay helper below-budget input accepted"
-        unless exhausted.dimension == .terms do throwError "wrong helper resource exhausted"
+        unless exhausted.dimension == .coefficientBits do throwError "wrong helper resource exhausted"
         restored before sentinel (some names)
         let touched ← IO.mkRef false
         let rejected ← try

@@ -31,23 +31,23 @@ run_meta do
     sentinel.mvarId!.assign (mkNatLit 37)
     let result ← RootQuote.quoteOptionWith (mkConst ``reader)
     -- A late charge after the quotation exercises budget exhaustion and rollback.
-    Hex.RealFormula.Reify.charge .terms 1
+    Hex.RealFormula.Reify.charge .coefficientBits 1
     return result
   let .ok result ← RootQuote.runWith action | throwError "quotient quotation baseline failed"
   restored before sentinel
   let basic : Hex.RealFormula.Reify.Config := {}
   let exactConfig := {basic with ring := {basic.ring with budget :=
-    {basic.ring.budget with terms := result.usage.terms}}}
+    {basic.ring.budget with coefficientBits := result.usage.coefficientBits}}}
   let .ok exactResult ← RootQuote.runWith action exactConfig
     | throwError "quotient quotation failed at its exact budget"
   unless exactResult.usage == result.usage do throwError "quotient quotation accounting changed"
   restored before sentinel
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let small := {exactConfig with ring := {exactConfig.ring with budget :=
-    {exactConfig.ring.budget with terms := result.usage.terms-1}}}
+    {exactConfig.ring.budget with coefficientBits := result.usage.coefficientBits-1}}}
   let .error (.budget exhausted) ← RootQuote.runWith action small
     | throwError "quotient quotation accepted one term below its budget"
-  unless exhausted.dimension == .terms do throwError "quotient quotation exhausted another resource"
+  unless exhausted.dimension == .coefficientBits do throwError "quotient quotation exhausted another resource"
   restored before sentinel (some names)
   let .error (.providerFailure (.invalidProviderEvidence _ _) _) ← RootQuote.runWith (do
       sentinel.mvarId!.assign (mkNatLit 41)

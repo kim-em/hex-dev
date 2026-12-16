@@ -159,10 +159,10 @@ run_meta do
 run_meta do
   withExporting (isExporting := false) do
     let reader := mkConst ``read
-    let carried := {Hex.Reflect.Budget.zero with terms := 11}
+    let carried := {Hex.Reflect.Budget.zero with coefficientBits := 11}
     let .ok continued ← RootQuote.quote reader scalarProof? {} carried
       | throwError "quotation rejected carried usage"
-    unless continued.usage.terms == 11 do
+    unless continued.usage.coefficientBits == 11 do
       throwError "quotation reset prior usage"
     let .ok _ ← RootQuote.quote (mkConst ``wrongNodeReader) scalarProof?
       | throwError "changed-count control is not syntactically valid node data"

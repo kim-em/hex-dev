@@ -57,24 +57,24 @@ run_meta do
       throwError "dependent major retained caller metavariable changes"
     -- One `terms` unit per decoder call gives exact and one-below limits.
     let charged : RootQuote.DecoderM := fun expression => do
-      Hex.RealFormula.Reify.charge .terms 1
+      Hex.RealFormula.Reify.charge .coefficientBits 1
       decoder expression
     let .ok probe ← RootQuote.runWith (RootQuote.quoteOptionWith (mkConst name) charged)
       | throwError "charged dependent major quotation declined"
     let config : Hex.RealFormula.Reify.Config := {}
     let exactBudget := {config with ring := {config.ring with budget :=
-      {config.ring.budget with terms := probe.usage.terms}}}
+      {config.ring.budget with coefficientBits := probe.usage.coefficientBits}}}
     let .ok exactResult ← RootQuote.runWith
         (RootQuote.quoteOptionWith (mkConst name) charged) exactBudget
       | throwError "dependent major failed its exact budget"
     unless exactResult.usage == probe.usage do
       throwError "dependent major has unstable resource accounting"
     let small := {config with ring := {config.ring with budget :=
-      {config.ring.budget with terms := probe.usage.terms-1}}}
+      {config.ring.budget with coefficientBits := probe.usage.coefficientBits-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith
         (RootQuote.quoteOptionWith (mkConst name) charged) small
       | throwError "dependent major did not exhaust one below its budget"
-    unless exhausted.dimension == .terms do
+    unless exhausted.dimension == .coefficientBits do
       throwError "dependent major exhausted a different resource"
     let statement ← mkEq (mkConst name) (← mkAppM ``Option.some #[result.value])
     let proof ← Hex.RCF.checkProof `majorProbe statement result.proof
@@ -132,11 +132,11 @@ run_meta do
         if !expression.isConstOf ``Hex.RCF.DependentQuote.gate && !(← declined.get) then
           declined.set true
           mutate
-          Hex.RealFormula.Reify.charge .terms 7
+          Hex.RealFormula.Reify.charge .coefficientBits 7
           return none
         decoder expression)
     | throwError "a declined boundary changed dependent quotation"
-  unless (← declined.get) && retry.usage.terms == plain.usage.terms+7 do
+  unless (← declined.get) && retry.usage.coefficientBits == plain.usage.coefficientBits+7 do
     throwError "dependent quotation discarded declined callback charges"
   unchanged
   refused "(kernel) application type mismatch" do
