@@ -669,5 +669,58 @@ roots are preserved under every atom strategy. -/
     | _, _ => false
   else false)
 
+/-! # Reflection equivariance of the soft Pellet check.
+
+`AtomCertificate.neg` and `.conj` transport a certificate to the reflected
+square without re-running a checker, so every atom check must give the same
+answer on a square and on its reflection. The soft Graeffe check rounds ball
+centres, and that rounding must be an odd function for this to hold. Each
+instance below sits within a few units of the soft check's acceptance threshold
+at the 256-bit tier: the exact Pellet check rejects it, and so does the
+Newton-Kantorovich check in the negation instance. With direction-dependent
+centre rounding, the reflected check rejects; the kernel checks the reflected
+side. -/
+
+/-- Monic cubic with roots `-3`, `-3 - β` and `-3 - β - 2^257 - 12345`, where
+the local root ratio `β·2^{-260}` lies just above the soft acceptance threshold
+for the square of half-width `2^{260}` centred at `-3`. -/
+private def negThreshold : ZPoly := DensePoly.ofCoeffs
+  #[338194883439624061979871656604449510102735571492596751245794891808320774911499951509784079974280167738825360916448104679081237397005931502076106203882056836254,
+    112731627813208020659957218868149836700911857164198917081931630602773591637166714212140508513312150788870250595021113037617765473807679216366813704189282933211,
+    21236293049507295142736420598985401692714863562113824122905224926100965087995934, 1]
+
+private def negSquare : DyadicSquare := ⟨Dyadic.ofInt (-3), 0, -260⟩
+
+#guard !nkWitnessCheck negThreshold negSquare
+#guard !TaylorShift.witnessCheck negSquare (TaylorShift.compute negThreshold negSquare.center) 1
+
+#guard witnessCheck negThreshold negSquare 1
+
+set_option maxRecDepth 100000 in
+theorem negThreshold_neg_atom :
+    atomWitness negThreshold.negRoots negSquare.neg := by decide +kernel
+
+/-- Quartic with roots `3 ± n·i` and `3 + β ± n·i`, `n = 40·2^{260} + 7`, where
+`β` puts the square of half-width `2^{260}` centred at `3 + n·i` just above the
+soft Pellet acceptance threshold. -/
+private def conjThreshold : ZPoly := DensePoly.ofCoeffs
+  #[30768018442023321690193988361694808282984135921588642878379751301099002111570547999461024724180857410309716166343345590863660886080532976000088550191854315361120826086455944354138872910225984726017554267964021059707707371633726941067373575466885573573414630246382289722537080986296629296946600327587635440759959598431524,
+    -115543378137115553850326665391785876691905870900736982306286259843852749464165465508881101795489405288457998529850173464579603913983702755479938341148150844297895550845904244965247569369879434855638644219864019894624436826632435926579200000,
+    11094337277627477688579354536900759694300438533204153753517669887272076416773939771970630361295965286740141168654401071520091041900989970262413006052695371704400,
+    -21039108480969638710478117042658656442085955411816596693854969186888404769536000, 1]
+
+private def conjSquare : DyadicSquare :=
+  ⟨Dyadic.ofInt 3,
+    Dyadic.ofInt 74106937111882365071085430405560261026092790186009960985252853765064402969559047,
+    -260⟩
+
+#guard !TaylorShift.witnessCheck conjSquare (TaylorShift.compute conjThreshold conjSquare.center) 1
+
+#guard witnessCheck conjThreshold conjSquare 1
+
+set_option maxRecDepth 100000 in
+theorem conjThreshold_conj_witness :
+    witness conjThreshold conjSquare.conj 1 := by decide +kernel
+
 end RootsConformance
 end Hex

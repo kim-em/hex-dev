@@ -75,11 +75,18 @@ significant binary digits. -/
 @[expose] def roundRadius (bits : Nat) (x : Dyadic) : Dyadic :=
   x.roundUp (sigPrec bits x)
 
-/-- Round a Gaussian centre and add the exact `L¹` displacement to an existing
-error bound. -/
+/-- Round toward zero on the `2^{−prec}` grid. Truncation is an odd function,
+so ball arithmetic commutes with negating either coordinate: the soft checks
+give identical answers for a square and its reflections, as atom-certificate
+transport requires. -/
+@[expose] def truncate (x : Dyadic) (prec : Int) : Dyadic :=
+  if x < 0 then x.roundUp prec else x.roundDown prec
+
+/-- Truncate a Gaussian centre and add the exact `L¹` displacement to an
+existing error bound. -/
 @[expose] def normalize (bits : Nat) (z : GaussDyadic) (error : Dyadic) : CoeffBall :=
-  let re := z.1.roundDown (sigPrec bits z.1)
-  let im := z.2.roundDown (sigPrec bits z.2)
+  let re := truncate z.1 (sigPrec bits z.1)
+  let im := truncate z.2 (sigPrec bits z.2)
   let displacement := Dyadic.abs (z.1 - re) + Dyadic.abs (z.2 - im)
   ⟨(re, im), roundRadius bits (error + displacement)⟩
 
