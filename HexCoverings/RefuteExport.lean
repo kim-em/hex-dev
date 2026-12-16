@@ -60,11 +60,13 @@ def subK (mQ : DensePoly Rat) (a b : KX) : KX :=
 def derivK (p : KX) : KX :=
   trim ((Array.range (p.size - 1)).map fun k => DensePoly.scale ((k + 1 : Nat) : Rat) p[k + 1]!)
 
-/-- Quotient and remainder over `ℚ[t]/(m)`. -/
+/-- Quotient and remainder over `ℚ[t]/(m)`, both trimmed with reduced coefficients. The
+dividend is reduced once; each step then updates only the `b.size` coefficients it changes. An
+empty divisor gives `(#[], a)`. -/
 def divModK (mQ : DensePoly Rat) (a b : KX) : KX × KX := Id.run do
   if b.size == 0 then return (#[], a)
   let lb := inv mQ b.back!
-  let mut r := a
+  let mut r := trim (a.map (red mQ))
   let mut q : KX := Array.replicate (a.size + 1 - b.size) 0
   for _ in [0:a.size + 1] do
     if r.size < b.size then break

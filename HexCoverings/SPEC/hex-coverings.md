@@ -701,8 +701,9 @@ degree through those coefficients. In paired AB/BA runs on one leased CPU (data 
 of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
 `d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
 corpus takes 0.99 times main's time (0.93–1.02) and `solve` on the HexCoverings
-corpus takes 0.98 times (0.93–1.01). Their resultants are of size at most
-`4 × 4`. Neither the
+corpus takes 0.98 times (0.93–1.01). Only the Laplace branch polls `tick`
+inside the computation; Brown's sequence runs after a single checkpoint.
+Neither the
 search nor export bounds the determinant size; replay stops at
 `maxHeartbeats` like any kernel reduction. McCallum's projection in a
 covering certificate is computed with chain certificates where one is

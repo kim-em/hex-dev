@@ -1,6 +1,9 @@
-import csv, sys, statistics as st
+import sys, statistics as st
 from collections import defaultdict
-rows = list(csv.DictReader(open(sys.argv[1])))
+# The result field (last) may contain commas: split the first five fields only.
+keys = ["trial", "order", "arm", "case", "ns", "result"]
+lines = open(sys.argv[1]).read().splitlines()[1:]
+rows = [dict(zip(keys, l.split(",", 5))) for l in lines if l]
 t = defaultdict(dict); res = defaultdict(set)
 for r in rows:
     t[(r['case'], r['trial'])][r['arm']] = int(r['ns']); res[r['case']].add(r['result'])

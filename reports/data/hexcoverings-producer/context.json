@@ -5,5 +5,6 @@
   "harness": "hexcoverings_producer_time <trial> <order> <arm>: collinsRawM on the bench's dense d (d = 3..6), compiled qe on every HexCAD corpus case under Collins, McCallum and Lazard, and solve on every HexCoverings corpus case. One CSV line per case, wall-clock ns and a result summary that must agree between arms.",
   "schedule": "run_pairs.sh, 6 trials, AB on even trials and BA on odd, one leased CPU, shared host. Every completed run is retained; no reruns.",
   "outputs_identical": "result column equal across arms for every case (summary.txt); emitted search.jsonl, qe.jsonl and the KernelModels/KernelRefutations exports byte-identical, so kernel replay inputs are unchanged and kernel replay was not re-timed",
-  "summary": "summary.txt (summ.py pairs-main-producer.csv)"
+  "summary": "summary.txt (summ.py pairs-main-producer.csv)",
+  "csv_note": "The result field is the last column and is unquoted; for qe cases it contains commas (cell counts). summ.py splits off the first five fields only."
 }

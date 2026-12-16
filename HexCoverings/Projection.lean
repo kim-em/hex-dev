@@ -238,7 +238,8 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
 
 /-- `psc` in a monad. The resultant of nonzero inputs at their degrees, the case of every
 discriminant and resultant of a projection, is computed by Brown's subresultant sequence
-(`resultant`) after one `tick`; every other coefficient by `detSquareM`. -/
+(`resultant`) after one `tick`, with no checkpoint inside it; every other coefficient by
+`detSquareM`, which polls inside the expansion. -/
 def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
     (df dg j : Nat) : m (Poly n) :=
   if j = 0 ∧ df = f.natDegree ∧ dg = g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then do
