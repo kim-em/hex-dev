@@ -384,7 +384,8 @@ pivot := fun i => if i < r then ↑(c.cols.get i) else ⊤
 entries the diagonal of `T` and `d`, all nonzero. The first `r` rows of
 `L * M.submatrix σ id` are `T * (M.submatrix c.rows.get id)`, pivoted at
 `c.cols` by `hTP`. The remaining rows are
-`d • M[i, :] − M[i, cols] * (e c.adj * P)`, which is `0` by identity 3.
+`d • M[σ i, :] − M[σ i, cols] * (e c.adj * P)` for `i ≥ r`, which is `0` by
+identity 3 at row `σ i`.
 Existence is then a statement about the producer's certificates, not about
 arbitrary checked ones:
 
