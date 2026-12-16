@@ -114,13 +114,11 @@ private def strippedReplay (cert : CoprimeCert 1 Int Mono.lex) : Bool :=
 
 /-- Extraction preserves modular replay, including both content folds. -/
 theorem stripModularValid : strippedReplay modularSplit = true := by
-  change checkCoprime x (x + 1) modularSplit = true
-  exact modularSplitValid
+  decide +kernel
 
 /-- Extraction preserves Bézout replay, including both content folds. -/
 theorem stripBezoutValid : strippedReplay bezoutSplit = true := by
-  change checkCoprime x (x + 1) bezoutSplit = true
-  exact bezoutSplitValid
+  decide +kernel
 
 private def directBezout : CoprimeCert 1 Int Mono.lex :=
   .bezout (-1) 1

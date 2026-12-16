@@ -15,7 +15,6 @@ public meta import HexMvPoly.Operations
 public meta import HexMvPoly.Query
 public meta import HexMvPoly.Recursive
 public meta import HexMvPoly.Ring
-public meta import HexBasic.ExtTreeMap
 
 section
 

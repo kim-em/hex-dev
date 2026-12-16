@@ -9,7 +9,6 @@ module
 import HexBasic.Fold
 import HexBasic.List
 public import HexBasic.ArrayDecEq
-public import HexBasic.ExtTreeMap
 public import HexBasic.OfFn
 
 @[expose] public section

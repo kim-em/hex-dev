@@ -8,7 +8,6 @@ module
 
 import all HexMvHensel.Complete
 public meta import HexMvHensel.Complete
-public meta import HexBasic.ExtTreeMap
 import all HexMvPoly.Mono
 import all HexMvPoly.Basic
 import all HexMvPoly.Operations
