@@ -10,9 +10,8 @@ coefficient interpretation of a reflected batch as a Mathlib ring
 homomorphism, translates Mathlib characteristic evidence into the Grind form
 used by characteristic-aware normalization, and states the `MvPolynomial`
 form of the conversion theorem through `HexMvPolyTheory.equiv`. It depends
-on Mathlib, `hex-reflect`,
-[`hex-mv-poly-theory`](https://github.com/leanprover/hex-mv-poly-theory), and
-[`hex-mod-arith-theory`](https://github.com/leanprover/hex-mod-arith-theory).
+on Mathlib, `hex-reflect`, and
+[`hex-mv-poly-theory`](https://github.com/leanprover/hex-mv-poly-theory).
 
 # Quickstart
 
@@ -41,8 +40,8 @@ example {R : Type} [CommRing R] {n : Nat} (ctx : Lean.RArray R)
 
 # Functionality
 
-- `coeffLaws_ofRingHom` supplies the `CoeffLaws` record of `hex-reflect`
-  from a Mathlib ring homomorphism.
+- `coeffLaws_ofRingHom` and `coeffLaws_intCastRingHom` supply the
+  `CoeffLaws` record of `hex-reflect` from a Mathlib ring homomorphism.
 - `isCharP_of_charP` turns Mathlib `CharP R p` evidence into
   `Lean.Grind.IsCharP R p`.
 - `eval₂_equiv_ofIntTerms`, `eval₂_equiv_ofIntTermsC`, and

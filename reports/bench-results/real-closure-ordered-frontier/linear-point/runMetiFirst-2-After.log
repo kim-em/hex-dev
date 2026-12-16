@@ -1,9 +1,0 @@
-Hex.RealClosure.Bench.runMetiFirst    [fixed] repeats=1
-  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=ff58c9f-dirty, 2026-12-16T11:03:28Z, host=shared-build-host
-  repeat 0  27.976 ms  (×2^3, total 223.805 ms)
-  median: 27.976 ms    min: 27.976 ms    max: 27.976 ms
-  hash: all repeats agree
-  observed hash: 0x1
-  expected hash: matches
-  peak RSS: 93_444 kB (across 1 ok repeat(s))
-exported to /work/w22n-frontier/frozen-pb/results2/runMetiFirst-2-After.json

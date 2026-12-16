@@ -696,20 +696,7 @@ all roots merely to select one.
 
 The one-atom `DyadicRootIsolation.refineTo?` wrapper first spends a fixed small
 budget on the lineage-local transition, preserving the logarithmic precision
-doubling of successful speculative Newton steps. Because each step roughly
-doubles the precision, starting from the doubled stored square at `prec − 1`
-can overshoot the target by nearly a factor of two. The pass therefore starts
-from the concentric square at precision `fastStart p strategy prec target`.
-Under the strategy's modelled chain, the first atom from a component of
-precision `c` has precision `2c − 3` and each later round maps `a ↦ 2a − 5`
-for the Newton-Kantorovich form; the Pellet form gives `2c − 4` and
-`a ↦ 2a − 6`. If the chain from `prec − 1` takes `k` rounds to reach the
-target, `fastStart` is the coarsest start, but no coarser than
-`mahlerPrec p` when that is at most `prec − 1`, that also reaches it in `k`
-rounds. It is `prec − 1` when
-`prec − 1` is below the per-round loss. The start never adds a modelled round, and a
-coarser concentric square still contains the atom's root, so the choice
-affects only cost. That result is accepted only
+doubling of successful speculative Newton steps. That result is accepted only
 when it is exactly one target-ready atom. If the pass exhausts its budget or
 splits into an unsuitable worklist, refinement restarts from the original atom
 under the globally reglued loop. Even a one-square start can subdivide into

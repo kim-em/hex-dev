@@ -183,7 +183,6 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let k := s.size
     let fam := unionAll (children.map (·.info.boundary))
     let famK := fam.map (toK (k + 1))
-    let famIdx := indexOf fam
     let roots ← fam.toArray.mapM fun p => do
       tick
       return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
@@ -202,7 +201,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let nodes ← children.mapM fun t => do
       tick
       let info := t.info
-      let members ← need (info.boundary.mapM fun p => famIdx[p.termsList]?)
+      let members ← need (info.boundary.mapM fun p => fam.findIdx? (· == p))
         "internal error: a boundary polynomial outside the family"
       let cell ← need (match info.cell with
         | .section r => (at? r).map Cell.section

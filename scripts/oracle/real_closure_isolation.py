@@ -103,17 +103,6 @@ def squarefree_factors(rcf, p):
     return factors
 
 
-def require_ordered(points, descriptor_roots, order):
-    """Interleave cut points and descriptor roots by the completion's recorded
-    order and check that the completion lists its roots in increasing order."""
-    require(isinstance(order, list) and all(tag in ("point", "selected") for tag in order) and
-            order.count("point") == len(points) and
-            order.count("selected") == len(descriptor_roots), "malformed root order")
-    point_values, selected_values = iter(points), iter(descriptor_roots)
-    listed = [next(point_values) if tag == "point" else next(selected_values) for tag in order]
-    require(all(a < b for a, b in zip(listed, listed[1:])), "completion roots out of order")
-
-
 def verify_factor_heads(rcf, p, points, heads):
     # Assembly extracts zero before Yun, then deflates coefficient cut points
     # from each factor before producing its selected descriptors.
@@ -301,7 +290,7 @@ def verify_nested(row, assembly_row):
     roots = list(rcf.api.MkRoots(p, rcf.context))
     require(len(roots) == 2, "wrong independent nested root count")
     output = row["output"]
-    require(isinstance(output, dict) and set(output) == {"route", "order", "points", "descriptors"},
+    require(isinstance(output, dict) and set(output) == {"route", "points", "descriptors"},
             "nested producer failed or malformed completion")
     require(output["points"] == [], "unexpected nested cut point")
     route = output["route"]
@@ -332,8 +321,6 @@ def verify_nested(row, assembly_row):
         intervals.append((lower, upper, count))
     require(all(hi <= lo2 or hi2 <= lo for i, (lo, hi, _) in enumerate(intervals)
                 for lo2, hi2, _ in intervals[i+1:]), "overlapping nested cells")
-    require(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])),
-            "nested cells out of order")
     selected = []
     for descriptor in output["descriptors"]:
         require(isinstance(descriptor, dict) and
@@ -352,7 +339,6 @@ def verify_nested(row, assembly_row):
         selected.append(candidates[0])
     require(len(selected) == 2 and selected[0] != selected[1] and
             sorted(selected) == sorted(roots), "nested roots missing or duplicated")
-    require_ordered([], selected, output["order"])
 
     require(set(assembly_row) == {"base", "case", "mode", "head", "output"} and
             assembly_row["mode"] == "assembly" and assembly_row["base"] == base_raw,
@@ -694,7 +680,7 @@ def verify(rows):
         if not p or not rcf.squarefree(p):
             require(output is None, "invalid domain accepted")
             continue
-        require(isinstance(output, dict) and set(output) == {"route", "order", "points", "descriptors"},
+        require(isinstance(output, dict) and set(output) == {"route", "points", "descriptors"},
                 "producer failed or malformed completion")
         points = [decode(c) for c in output["points"]]
         route = output["route"]
@@ -734,8 +720,6 @@ def verify(rows):
                 intervals.append((lo, hi))
             require(all(hi <= lo2 or hi2 <= lo for i, (lo, hi) in enumerate(intervals)
                         for lo2, hi2 in intervals[i+1:]), "overlapping retained cells")
-            require(all(a[1] <= b[0] for a, b in zip(intervals, intervals[1:])),
-                    "retained cells out of order")
             if index == 9:
                 require(route["nodes"] == 2 * len(p) and any(c["count"] > 1 for c in cells),
                         "close-root fixture did not exercise capped BKR completion")
@@ -781,7 +765,6 @@ def verify(rows):
         require(all(a != b for i, a in enumerate(selected) for b in selected[i+1:]),
                 "root emitted twice")
         require(sorted(selected) == sorted(roots(p)), "completion lost or added a root")
-        require_ordered(points, selected[len(points):], output["order"])
     for index, row in enumerate(rows[10:16], start=10):
         verify_assembly(row, index)
     verify_nested(rows[16], rows[17])

@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealClosure.TowerPresentation
-public import HexRealClosure.LiveTransport
+public import HexRealClosure.LiveRequest
 
 public section
 
@@ -69,7 +69,7 @@ failed re-encoding, reconstruction or descriptor revalidation. -/
       match (Conversion.refine first.context encoding).rebuild? later with
       | none => none
       | some rebuilt =>
-        match Context.transport? rebuilt.result frame with
+        match frame.transport? ⟨rebuilt.result, rfl⟩ with
         | none => none
         | some moved => some ⟨head, encoding, rebuilt, moved⟩
     | _ => none

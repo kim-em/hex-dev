@@ -911,12 +911,6 @@ lean_lib HexCADTheoryReplay where
   srcDir := "conformance"
   globs := #[.one `HexCADTheory.Replay]
 
--- `cad` proof-probe examples (`libraries.yml: proof_probes`).
--- ci: lib
-lean_lib HexCADTheoryProofProbe where
-  srcDir := "bench"
-  globs := #[`HexCADTheory.ProofProbe.Examples].map Glob.one
-
 -- ci: lib
 @[default_target]
 lean_lib HexSignDet where
@@ -1881,11 +1875,6 @@ lean_lib HexSignDetTheoryDepthThree where
   globs := #[.submodules `HexSignDetTheory.DepthThree]
 
 -- ci: lib
-lean_lib HexCoveringsTheoryProofProbe where
-  srcDir := "bench"
-  globs := #[`HexCoveringsTheory.ProofProbe.Examples].map Glob.one
-
--- ci: lib
 lean_lib HexVirtualSubstTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexVirtualSubstTheory.ProofProbe.Examples].map Glob.one
@@ -2042,8 +2031,7 @@ lean_lib HexConformance where
       `HexRealAlgebraic.FieldSignConformance, `HexNumberField.ComplexChecks,
       `HexRealAlgebraic.ReprChecks, `HexRealClosure.ReprChecks, `HexRealAlgebraicTheory.FieldSignConformance].map Glob.one
 
-    ++ #[`HexReflect.TestProviders, `HexReflect.Conformance, `HexReflect.ScopeConformance, `HexReflect.ResidueConformance,
-      `HexReflect.KernelConformance].map Glob.one
+    ++ #[`HexReflect.TestProviders, `HexReflect.Conformance, `HexReflect.ScopeConformance, `HexReflect.ResidueConformance].map Glob.one
 
     -- Kernel reduction of structured readers through ordinary public imports.
     ++ #[`HexSignDet.PublicCodec, `HexRCF.PublicGraphCodec].map Glob.one
@@ -2052,6 +2040,7 @@ lean_lib HexConformance where
 
     ++ #[`HexRealClosure.BisectionFrontierTests, `HexRealClosure.IsolationTests,
       `HexRealClosureTheory.CoefficientSignsConformance,
+      `HexRealClosureTheory.DependenciesConformance,
       `HexRealClosureTheory.PackingConformance,
       `HexRealClosureTheory.ContextOperationsConformance,
       `HexRealClosureTheory.ContextOperationsPublic,
@@ -2063,8 +2052,8 @@ lean_lib HexConformance where
 
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
     ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.CoveringConformance, `HexCoverings.KernelModels,
-      `HexCoverings.KernelRefutations, `HexCoveringsTheory.Conformance].map Glob.one
-    ++ #[`HexCAD.Corpus, `HexCAD.Conformance, `HexCADTheory.Conformance].map Glob.one
+      `HexCoverings.KernelRefutations].map Glob.one
+    ++ #[`HexCAD.Corpus, `HexCAD.Conformance].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 
@@ -3180,9 +3169,6 @@ lean_exe hexmvpoly_bench where
 lean_exe hexreflect_bench where
   srcDir := "bench"
   root := `HexReflect.Bench
-  -- The batch-sharing family imports the `HexReflect` environment and runs the
-  -- session in `MetaM`, which interprets imported initializers.
-  supportInterpreter := true
 
 -- ci: exe bench=HexMvGcd
 lean_exe hexmvgcd_bench where

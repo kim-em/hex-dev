@@ -82,9 +82,7 @@ def fuel : Nat := 128
 /-- A sign of `r` at a root of `m` in the open interval `I`, or `0` when the
 bisection does not settle it. The enclosing interval has a root of `m`, and `r`
 has this sign on all of it; when `θ` is the only root of `m` in `I` (as for a
-checked sample), it is the sign of `r(θ)`. The `0` is a failure value, not a sign: every
-caller treats it as unsettled (`LiteralSample.remainderOK` requires a nonzero sign before using it;
-`valueWitness` and `signWitness` fall back to a Tarski certificate). -/
+checked sample), it is the sign of `r(θ)`. -/
 def sign (m r : ZPoly) (I : DyadicInterval) : Int :=
   let (nl, el) := numExp I.lower
   let (nh, eh) := numExp I.upper

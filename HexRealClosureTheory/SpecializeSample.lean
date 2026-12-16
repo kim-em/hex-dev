@@ -80,10 +80,9 @@ theorem exists_near (embedding : F →+* ℝ) (ordered : StrictMono embedding)
   obtain ⟨x, member⟩ := Finset.card_pos.mp (lt_of_lt_of_eq nonzero cardinal.symm)
   exact ⟨x, Finset.mem_filter.mp member⟩
 
-/-- An accepted count-one infinitesimal replay is realized, at every parameter
-of one common positive neighborhood, by exactly one ordinary real root of the
-specialized polynomial in the specialized interval; that root may depend on the
-parameter. No embedding of the infinitesimal field into ℝ is used. -/
+/-- An accepted count-one infinitesimal replay has one ordinary real root
+realizing its entire ordered sign condition, throughout one common positive
+parameter neighborhood. No embedding of the infinitesimal field into ℝ is used. -/
 theorem realizeReplay (embedding : F →+* ℝ) (ordered : StrictMono embedding)
     (context : Ctx) (p : Hex.DensePoly (Hex.RationalFn F))
     (a b : Hex.Endpoint (Hex.RationalFn F)) (qs : List (Hex.DensePoly (Hex.RationalFn F)))

@@ -806,20 +806,6 @@ private meta partial def reflectStep (x : Option Expr) (input : Expr) :
             pure (some (← powPoly p n, sized))
         | none => pure none
       return some (.pow ra n, mkApp2 (mkConst ``RealExpr.pow) ea (mkRawNatLit n), value)
-  | (``OfScientific.ofScientific, #[ty, inst, .lit (.natVal m), sign, .lit (.natVal e)]) =>
-      unless ty == real && inst == (q((0.5 : ℝ)) : Expr).getAppArgs[1]! do return none
-      let neg ← match sign.constName? with
-        | some ``Bool.true => pure true
-        | some ``Bool.false => pure false
-        | _ => return none
-      -- `⌈log₂ 10⌉ · e` bounds the bits of `10 ^ e` before it is computed.
-      let tenBits := 4 * e
-      let size ← RawSize.check
-        (if neg then ⟨1, clog2 m, tenBits⟩ else ⟨1, clog2 m + tenBits, 0⟩)
-      let value : Rat := if neg then (m : Rat) / (10 ^ e : Nat) else ((m * 10 ^ e : Nat) : Rat)
-      return some (.sci m neg e,
-        mkApp3 (mkConst ``RealExpr.sci) (mkRawNatLit m) sign (mkRawNatLit e),
-        some (DensePoly.C value, size))
   | _ => return none
 end
 

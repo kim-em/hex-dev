@@ -1186,35 +1186,24 @@ Fix the main variable `i`. Recursion on the remaining variables:
   too: it must not start the complete multivariate PRS fallback inside a
   modular image, because the surrounding point or prime loop can cheaply try
   its next value.
-- Every layer draws its points from the list `0, 1, …, L − 1`
-  (`L = min(brownPointFuel, p)` over `𝔽_p`, `L = brownPointFuel` over `ℚ`).
-- A layer returns an interpolant only after the exact-division gate: its
-  primitive part in the main variable must divide both primitive inputs
-  `f′` and `h′`. A primitive divisor of both is then `G` up to a unit, so a
-  returned layer image is never wrong. The gate runs when the next image is
-  predicted by the current interpolant at the new point, and when the
-  degree bound below is reached. A gate failure at the bound shows the
-  current main degree is too high: the layer restarts and accepts only
-  images of strictly smaller main degree from then on.
-- The degree bound is `min(deg_y f′, deg_y h′) + 1` points, where `y` is the
-  interpolated variable and `f′`, `h′` are the primitive parts. The
-  interpolated image is `γ·G/lc(G)` for `G = gcd(f′, h′)`; writing
-  `f′ = G·a`, `γ = lc(G)·gcd(lc a, lc b)`, so `γ/lc(G)` divides `lc a` and
-  `deg_y(γ·G/lc(G)) ≤ deg_y a + deg_y G = deg_y f′`, and likewise for `h′`.
-  A prediction checked at one further point is not accepted on its own: it
-  can hold by coincidence, and the evaluation points are fixed, so a
-  coincidence can recur at every prime. On `g²` and `∂g²/∂x₀` with
-  `g = (x₀ − x₃)² + (x₁ − x₄)² + x₂² − 1`, once `x₄` is evaluated at `a`
-  the layer interpolating `x₁` sees equal images at `x₁ = b₁` and `x₁ = b₂`
-  whenever `b₁ + b₂ ≡ 2a`.
-- Points are classified by the image degree in the main variable only. At a
-  point where the leading coefficient in another variable vanishes, a
-  correct image legitimately has smaller degree in that variable, so
-  comparing those degrees would discard correct images. A common factor
-  that the evaluation introduces and that is free of the main variable is
-  absorbed by the `γ` correction: either `γ(a)` is not divisible by the
-  image's leading coefficient and the point is skipped, or the corrected
-  image is the true one. Field images are defined up to a
+- Every layer draws its points from the same list `0, 1, …, L − 1`
+  (`L = min(brownPointFuel, p)` over `𝔽_p`, `L = brownPointFuel` over `ℚ`),
+  but when `L ≤ 256`, as at every prime of the integer route, the layer for
+  polynomials in `a` variables starts at index `⌊(a − 1)L / (2(a + 1))⌋` and
+  wraps around. The starts then vary with the prime and the layer, though
+  some coincide (at `a = 2` the primes 103 and 107 both start at 17, and in
+  the smallest fields several layers start at 0). Longer lists start at `0`: over `ℚ` the offsets would
+  evaluate at large integers, and on the rational benchmarks
+  (`runRationalGcd5d5`, `runLeanRational4d5`) that cost 15–20% or more.
+- Reconstruction may stop before the dense degree bound when the current
+  interpolant predicts the next accepted image exactly. This is only an
+  untrusted early-termination heuristic; a wrong early stop makes that image
+  decline. The prime-dependent offsets keep a coincidence from recurring at
+  every prime: with every layer starting at `0`, on `g²` and
+  `∂g²/∂x₀` with `g = (x₀ − x₃)² + (x₁ − x₄)² + x₂² − 1` the evaluation
+  `x₁ = 1` makes the samples `x₄ = 0` and `x₄ = 2` agree, a wrong
+  interpolant is confirmed at nearly every prime, and the modular route
+  declines after its whole prime budget. Field images are defined up to a
   unit; the prime layer rescales them by `γ`. The completed field image must
   divide both field inputs before the prime layer uses it, with cofactors
   that the route-1 probes find coprime at that prime; only when the probes

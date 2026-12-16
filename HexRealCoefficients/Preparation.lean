@@ -275,11 +275,9 @@ meta def check (prepared : Coordinates)
     prepared.valuesExpr prepared.formulaExpr prepared.formula prepared.quantifier certificate.data
   authenticated.compose fixed
 
-/-- Validate the source and all original guards, as `authenticate` does
-without retaining its theorems, then produce a frozen certificate for the
-field-level input, bound to the guards' exact order and sentence. Both verdicts
-are valid outputs; checking a false certificate never produces a proof of the
-goal. -/
+/-- Authenticate the source and all original guards, then produce a frozen
+certificate bound to their exact order and sentence. Both verdicts are valid
+outputs; checking a false certificate never produces a proof of the goal. -/
 meta def build (prepared : Coordinates) : MetaM
     (Replay.Certificate prepared.polynomial prepared.square prepared.witness
       prepared.precision Unit prepared.arity) := restoreOnFailure do

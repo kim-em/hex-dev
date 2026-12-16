@@ -91,74 +91,8 @@ theorem Root.intervalOrder_sound {context : Ctx}
       exact (compare_gt_iff_gt.mpr greater).symm
     · cases accepted
 
-omit [Zero E] [DecidableEq E] [One E] [Add E] [Mul E] [NatCast E]
-  [DecidableEq K] [IsRealClosed K] in
-include hs hsign in
-private theorem endpointsLE_point_lower (x : E) (lower : Endpoint E) (y : K)
-    (lowerBound : match lower.map φ with
-      | .negInf => True | .finite value => value < y | .posInf => False)
-    (checked : endpointsLE sign (.finite x) lower = true) : φ x < y := by
-  cases lower with
-  | negInf => simp [endpointsLE] at checked
-  | posInf => simp [endpointsLE] at checked
-  | finite l =>
-    change φ l < y at lowerBound
-    have separated : φ x ≤ φ l := by
-      by_contra contrary
-      have positive : sign (x - l) = 1 := by
-        simp [hsign, hs, sign_eq_one_iff.mpr (sub_pos.mpr (lt_of_not_ge contrary))]
-      simp [endpointsLE, positive] at checked
-    exact lt_of_le_of_lt separated lowerBound
-
-omit [Zero E] [DecidableEq E] [One E] [Add E] [Mul E] [NatCast E]
-  [DecidableEq K] [IsRealClosed K] in
-include hs hsign in
-private theorem endpointsLE_upper_point (upper : Endpoint E) (x : E) (y : K)
-    (upperBound : match upper.map φ with
-      | .posInf => True | .finite value => y < value | .negInf => False)
-    (checked : endpointsLE sign upper (.finite x) = true) : y < φ x := by
-  cases upper with
-  | negInf => simp [endpointsLE] at checked
-  | posInf => simp [endpointsLE] at checked
-  | finite u =>
-    change y < φ u at upperBound
-    have separated : φ u ≤ φ x := by
-      by_contra contrary
-      have positive : sign (u - x) = 1 := by
-        simp [hsign, hs, sign_eq_one_iff.mpr (sub_pos.mpr (lt_of_not_ge contrary))]
-      simp [endpointsLE, positive] at checked
-    exact lt_of_lt_of_le upperBound separated
-
-include hz h1 ha hs hm hnat hsign in
-/-- A point shortcut orders the selected root against the point exactly as
-the existing interpretation does. -/
-theorem Root.pointOrder_sound {context : Ctx}
-    (d : SignDet.Descriptor E Ctx sign context) (x : E) {order : Ordering}
-    (accepted : Root.pointOrder? d x = some order) :
-    order = Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ x) := by
-  have inside := (Tarski.mem_rootsIn _ _ _ _).mp (d.root_spec φ hz h1 ha hs hm hnat hsign).1
-  have bounds := (Tarski.inInterval_iff _ _ _).mp inside.2
-  unfold Root.pointOrder? at accepted
-  split at accepted
-  · rename_i separated
-    cases Option.some.inj accepted
-    have greater := endpointsLE_point_lower φ hs hsign x d.raw.lower
-      (d.root φ hz h1 ha hs hm hnat hsign) bounds.1 separated
-    exact (compare_gt_iff_gt.mpr greater).symm
-  · split at accepted
-    · rename_i separated
-      cases Option.some.inj accepted
-      have less := endpointsLE_upper_point φ hs hsign d.raw.upper x
-        (d.root φ hz h1 ha hs hm hnat hsign) bounds.2 separated
-      exact (compare_lt_iff_lt.mpr less).symm
-    · cases accepted
-
 end Hex.RealClosure.Isolation
 
 /-- info: 'Hex.RealClosure.Isolation.Root.intervalOrder_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Isolation.Root.intervalOrder_sound
-
-/-- info: 'Hex.RealClosure.Isolation.Root.pointOrder_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Isolation.Root.pointOrder_sound

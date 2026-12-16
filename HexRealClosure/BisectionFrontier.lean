@@ -12,13 +12,12 @@ public section
 /-!
 # Bisection frontiers for real root isolation
 
-A `Cell` is a finite open interval with its cached root count, and a `Frontier` holds the current
-polynomial, one prepared Sturm chain for it, its pending cells and cut points in position order,
-and the number of bisection nodes used. `select` picks the first cell with more than one root
+A `Cell` is a finite interval prepared for Sturm queries with its root count, and a `Frontier`
+holds the current polynomial, its pending cells, the exact roots removed at cut points and the
+number of bisection nodes used. `select` picks the first cell with more than one root
 (`select_none`, `select_perm`, `select_count`). `Frontier.advance?` bisects it with
-`Bisection.splitOn?` on the frontier's chain and counts only the two new halves. After a root cut
-the frontier keeps the quotient's chain and transports the other cells to the quotient unchanged
-(`Mode.rebind`). `traverse?` repeats this within a node budget (`traverse?_nodes`,
+`Cell.bisect?`, re-preparing the other cells against the deflated polynomial after a root cut
+(`Mode.reprepare?`). `traverse?` repeats this within a node budget (`traverse?_nodes`,
 `traverse?_stopped`), and `Frontier.refine?` runs it with budget `2 * (degree + 1)`. The resulting
 cells, with at most one root each when selection is exhausted, are passed on for completion
 rather than reported as a root set.
@@ -26,478 +25,313 @@ rather than reported as a root set.
 
 namespace Hex.RealClosure.Bisection
 
-variable {E : Type u} [Zero E] [DecidableEq E]
+variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
+variable [NatCast E] [Neg E] [Inv E]
 
-/-- A finite open interval of the current head and its cached root count.
-It retains no prepared domain: the frontier owns one validated derivative
-chain for its head, and a root cut transports pending cells to the quotient
-unchanged. The companion proves the cached count for every cell of an actual
-frontier. -/
+/-- A finite interval checked against the exact current head and sign operation.
+Its root count is computed once for this actual domain and retained. -/
 structure Cell (sign : E → Int) (p : DensePoly E) where
+  private mk ::
   lower : E
   upper : E
+  domain : Sturm.PreparedDomain E
+  bound : domain.sign = sign ∧ domain.head = p ∧
+    domain.lower = .finite lower ∧ domain.upper = .finite upper
   count : Int
+  count_eq : count = Sturm.queryPrepared domain 1
 
-/-- Bind a pending cell to the deflated head after a root cut outside it. Its
-endpoints and count are retained, with no new preparation or count. -/
-@[expose] def Cell.transport {sign : E → Int} {p : DensePoly E} (cell : Cell sign p)
-    (head : DensePoly E) : Cell sign head :=
-  ⟨cell.lower, cell.upper, cell.count⟩
+/-- Prepare a finite cell using the shared domain producer. -/
+def Cell.prepare? (sign : E → Int) (p : DensePoly E) (lower upper : E) :
+    Option (Cell sign p) :=
+  match h : Sturm.prepare sign p (.finite lower) (.finite upper) with
+  | none => none
+  | some domain => some ⟨lower, upper, domain, Sturm.prepare_eq_some _ _ _ _ _ h,
+      Sturm.countPrepared domain, Sturm.countPrepared_eq domain⟩
 
-@[simp] theorem Cell.transport_lower {sign : E → Int} {p : DensePoly E} (cell : Cell sign p)
-    (head : DensePoly E) : (cell.transport head).lower = cell.lower := rfl
+/-- A successful cell retains the supplied finite endpoints literally. -/
+theorem Cell.prepare?_endpoints {sign : E → Int} {p : DensePoly E} {lower upper : E}
+    {cell : Cell sign p} (accepted : Cell.prepare? sign p lower upper = some cell) :
+    cell.lower = lower ∧ cell.upper = upper := by
+  unfold Cell.prepare? at accepted
+  split at accepted
+  · cases accepted
+  · cases Option.some.inj accepted
+    exact ⟨rfl, rfl⟩
 
-@[simp] theorem Cell.transport_upper {sign : E → Int} {p : DensePoly E} (cell : Cell sign p)
-    (head : DensePoly E) : (cell.transport head).upper = cell.upper := rfl
+/-- Cell construction has exactly the domain of the shared preparation. -/
+theorem Cell.prepare?_isSome (sign : E → Int) (p : DensePoly E) (lower upper : E) :
+    (Cell.prepare? sign p lower upper).isSome =
+      (Sturm.prepare sign p (.finite lower) (.finite upper)).isSome := by
+  unfold Cell.prepare?
+  split <;> simp_all
 
-@[simp] theorem Cell.transport_count {sign : E → Int} {p : DensePoly E} (cell : Cell sign p)
-    (head : DensePoly E) : (cell.transport head).count = cell.count := rfl
+/-- Bisect the actual stored domain, reusing its unchanged derivative chain. -/
+def Cell.bisect? {sign : E → Int} {p : DensePoly E} (cell : Cell sign p) :
+    Option (Split sign p (.finite cell.lower) (.finite cell.upper)
+      (midpoint cell.lower cell.upper)) := by
+  let output := splitPrepared? cell.domain (midpoint cell.lower cell.upper)
+  simpa only [cell.bound.1, cell.bound.2.1, cell.bound.2.2.1, cell.bound.2.2.2] using output
 
-/-- One position of an ordered frontier: a retained open cell or an emitted
-cut point. Items are kept in increasing order of their intervals and points. -/
-inductive Item (sign : E → Int) (p : DensePoly E) where
-  | cell (cell : Cell sign p)
-  | point (value : E)
+/-- Stored-domain bisection returns exactly the fresh split, including its data. -/
+@[simp] theorem Cell.bisect_eq {sign : E → Int} {p : DensePoly E} (cell : Cell sign p) :
+    cell.bisect? = Bisection.bisect? sign p cell.lower cell.upper := by
+  unfold Cell.bisect?
+  rw [splitPrepared?_eq]
+  rcases cell with ⟨lower, upper, domain, bound, count, count_eq⟩
+  rcases bound with ⟨hs, hp, hl, hu⟩
+  cases domain
+  cases hs
+  cases hp
+  cases hl
+  cases hu
+  rfl
 
-/-- The retained cell at this position, if any. -/
-@[expose] def Item.cell? {sign : E → Int} {p : DensePoly E} : Item sign p → Option (Cell sign p)
-  | .cell c => some c
-  | .point _ => none
+/-- Replace the head by preparing the same endpoints again. In particular,
+no count or endpoint certificate for an old head is retained after deflation. -/
+@[expose] def Cell.reprepare? {sign : E → Int} {p : DensePoly E}
+    (cell : Cell sign p) (head : DensePoly E) : Option (Cell sign head) :=
+  Cell.prepare? sign head cell.lower cell.upper
 
-/-- The emitted cut point at this position, if any. -/
-@[expose] def Item.point? {sign : E → Int} {p : DensePoly E} : Item sign p → Option E
-  | .cell _ => none
-  | .point v => some v
+/-- Rebind a collection only when the classified cut changes its head. -/
+@[expose] def Mode.reprepare? {sign : E → Int} {p : DensePoly E} {point : E}
+    (mode : Mode sign p point) (cells : List (Cell sign p)) :
+    Option (List (Cell sign mode.head)) :=
+  match mode with
+  | .regular _ => some cells
+  | .root d => cells.mapM fun cell => cell.reprepare? d.quotient
 
-/-- The retained cells of an item list, in order. -/
-@[expose] def cellsOf {sign : E → Int} {p : DensePoly E} (items : List (Item sign p)) :
-    List (Cell sign p) :=
-  items.filterMap Item.cell?
+/-- Recomputing pending domains changes no interval coordinates. -/
+theorem Cell.reprepare?_endpoints {sign : E → Int} {p head : DensePoly E}
+    (cells : List (Cell sign p)) {pending : List (Cell sign head)}
+    (accepted : cells.mapM (fun cell => cell.reprepare? head) = some pending) :
+    pending.map (fun cell => (cell.lower, cell.upper)) =
+      cells.map (fun cell => (cell.lower, cell.upper)) := by
+  induction cells generalizing pending with
+  | nil =>
+    simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at accepted
+    subst pending
+    rfl
+  | cons cell cells ih =>
+    simp only [List.mapM_cons] at accepted
+    cases hc : cell.reprepare? head with
+    | none => simp [hc] at accepted
+    | some output =>
+      cases hr : cells.mapM (fun cell => cell.reprepare? head) with
+      | none => simp [hc, hr] at accepted
+      | some rest =>
+        simp [hc, hr] at accepted
+        subst pending
+        have ends := Cell.prepare?_endpoints hc
+        simp only [List.map_cons, ends.1, ends.2, ih hr]
 
-/-- The emitted cut points of an item list, in order. -/
-@[expose] def pointsOf {sign : E → Int} {p : DensePoly E} (items : List (Item sign p)) : List E :=
-  items.filterMap Item.point?
+/-- Both cut modes retain all pending interval coordinates. -/
+theorem Mode.reprepare?_endpoints {sign : E → Int} {p : DensePoly E} {point : E}
+    (mode : Mode sign p point) (cells : List (Cell sign p))
+    {pending : List (Cell sign mode.head)} (accepted : mode.reprepare? cells = some pending) :
+    pending.map (fun cell => (cell.lower, cell.upper)) =
+      cells.map (fun cell => (cell.lower, cell.upper)) := by
+  cases mode with
+  | regular _ =>
+    have he : cells = pending := Option.some.inj accepted
+    rw [← he]
+    rfl
+  | root d => exact Cell.reprepare?_endpoints cells accepted
 
-/-- The coordinates an item occupies: the endpoints of an open cell, or an
-emitted point. -/
-@[expose] def Item.position {sign : E → Int} {p : DensePoly E} : Item sign p → (E × E) ⊕ E
-  | .cell c => .inl (c.lower, c.upper)
-  | .point v => .inr v
-
-/-- Transport one item to a new head; emitted points are unchanged. -/
-@[expose] def Item.transport {sign : E → Int} {p : DensePoly E} (head : DensePoly E) :
-    Item sign p → Item sign head
-  | .cell c => .cell (c.transport head)
-  | .point v => .point v
-
-/-- Transport keeps every position. -/
-@[simp] theorem Item.transport_position {sign : E → Int} {p : DensePoly E} (head : DensePoly E)
-    (item : Item sign p) : (item.transport head).position = item.position := by
-  cases item <;> rfl
-
-/-- Transport to the same head changes nothing. -/
-theorem Item.transport_self {sign : E → Int} {p : DensePoly E} (item : Item sign p) :
-    item.transport p = item := by
-  cases item <;> rfl
-
-/-- Transport maps exactly the cells of an item list, in order. -/
-theorem cellsOf_transport {sign : E → Int} {p : DensePoly E} (head : DensePoly E)
-    (items : List (Item sign p)) :
-    cellsOf (items.map (Item.transport head)) = (cellsOf items).map (·.transport head) := by
-  induction items with
-  | nil => rfl
-  | cons item items ih =>
-    cases item <;> simp [cellsOf, Item.cell?, Item.transport, List.filterMap_cons] at ih ⊢ <;>
-      exact ih
-
-/-- Transport keeps every emitted point, in order. -/
-theorem pointsOf_transport {sign : E → Int} {p : DensePoly E} (head : DensePoly E)
-    (items : List (Item sign p)) : pointsOf (items.map (Item.transport head)) = pointsOf items := by
-  induction items with
-  | nil => rfl
-  | cons item items ih =>
-    cases item <;> simp [pointsOf, Item.point?, Item.transport, List.filterMap_cons] at ih ⊢ <;>
-      exact ih
-
-/-- Choose the leftmost cell containing multiple roots, returning the items
-before and after it. Every earlier cell has at most one root, so this is
-the same cell that a depth-first stack of pending cells would select. -/
+/-- Choose the first cell containing multiple roots. Other cells retain their
+order; count-one cells remain available for descriptor construction. New
+halves precede pending cells, so refinement follows a depth-first policy. -/
 @[expose] def select {sign : E → Int} {p : DensePoly E} :
-    List (Item sign p) → Option (List (Item sign p) × Cell sign p × List (Item sign p))
+    List (Cell sign p) → Option (Cell sign p × List (Cell sign p))
   | [] => none
-  | .cell cell :: items =>
-    if cell.count > 1 then some ([], cell, items)
-    else (select items).map fun (before, selected, after) => (.cell cell :: before, selected, after)
-  | .point value :: items =>
-    (select items).map fun (before, selected, after) => (.point value :: before, selected, after)
+  | cell :: cells =>
+    if cell.count > 1 then some (cell, cells)
+    else (select cells).map fun (selected, rest) => (selected, cell :: rest)
 
-/-- Exhaustion means every retained cell has a cached count of at most one. -/
-theorem select_none {sign : E → Int} {p : DensePoly E} (items : List (Item sign p)) :
-    select items = none ↔ ∀ cell ∈ cellsOf items, cell.count ≤ 1 := by
-  induction items with
-  | nil => simp [select, cellsOf]
-  | cons item items ih =>
-    cases item with
-    | point value =>
-      simp only [select, Option.map_eq_none_iff, ih]
-      simp [cellsOf, Item.cell?]
-    | cell cell =>
-      simp only [select]
-      split
-      · rename_i h
-        simp only [reduceCtorEq, false_iff]
-        intro all
-        have hc := all cell (by simp [cellsOf, Item.cell?])
-        omega
-      · rename_i h
-        simp only [Option.map_eq_none_iff, ih]
-        simp only [cellsOf, Item.cell?, List.filterMap_cons, List.mem_cons, forall_eq_or_imp]
-        constructor
-        · intro rest
-          exact ⟨by omega, rest⟩
-        · exact fun all => all.2
-
-/-- A selection splits the item list around the selected cell. -/
-theorem select_eq {sign : E → Int} {p : DensePoly E}
-    {items : List (Item sign p)} {before after : List (Item sign p)} {selected : Cell sign p}
-    (chosen : select items = some (before, selected, after)) :
-    items = before ++ .cell selected :: after := by
-  induction items generalizing before after selected with
-  | nil => simp [select] at chosen
-  | cons item items ih =>
-    cases item with
-    | point value =>
-      simp only [select] at chosen
-      cases hc : select items with
-      | none => simp [hc] at chosen
+/-- Exhaustion means every retained cell has at most one root according to
+its actual shared prepared query. -/
+theorem select_none {sign : E → Int} {p : DensePoly E} (cells : List (Cell sign p)) :
+    select cells = none ↔ ∀ cell ∈ cells, cell.count ≤ 1 := by
+  induction cells with
+  | nil => simp [select]
+  | cons cell cells ih =>
+    simp only [select]
+    split
+    · rename_i h
+      simp only [Option.some_ne_none, false_iff]
+      intro all
+      have hc := all cell (by simp)
+      omega
+    · rename_i h
+      cases hc : select cells with
+      | none =>
+        simp only [Option.map_none, true_iff]
+        have ht := ih.mp hc
+        intro c hm
+        rcases List.mem_cons.mp hm with rfl | hm
+        · omega
+        · exact ht c hm
       | some result =>
-        obtain ⟨b, s, a⟩ := result
-        simp only [hc, Option.map_some, Option.some.injEq, Prod.mk.injEq] at chosen
-        obtain ⟨rfl, rfl, rfl⟩ := chosen
-        simp [ih hc]
-    | cell cell =>
-      simp only [select] at chosen
-      split at chosen
-      · simp only [Option.some.injEq, Prod.mk.injEq] at chosen
-        obtain ⟨rfl, rfl, rfl⟩ := chosen
-        rfl
-      · cases hc : select items with
-        | none => simp [hc] at chosen
-        | some result =>
-          obtain ⟨b, s, a⟩ := result
-          simp only [hc, Option.map_some, Option.some.injEq, Prod.mk.injEq] at chosen
-          obtain ⟨rfl, rfl, rfl⟩ := chosen
-          simp [ih hc]
+        rcases result with ⟨selected, rest⟩
+        simp only [Option.map_some, Option.some_ne_none, false_iff]
+        intro all
+        have ht := ih.mpr (fun c hm => all c (by simp [hm]))
+        simp [hc] at ht
 
 /-- Selecting a cell neither drops nor duplicates the other intervals. -/
 theorem select_perm {sign : E → Int} {p : DensePoly E}
-    {items : List (Item sign p)} {before after : List (Item sign p)} {selected : Cell sign p}
-    (chosen : select items = some (before, selected, after)) :
-    (cellsOf items).Perm (selected :: cellsOf (before ++ after)) := by
-  rw [select_eq chosen]
-  simp only [cellsOf, List.filterMap_append, List.filterMap_cons, Item.cell?]
-  exact List.perm_middle
+    {cells : List (Cell sign p)} {selected : Cell sign p} {rest : List (Cell sign p)}
+    (chosen : select cells = some (selected, rest)) : cells.Perm (selected :: rest) := by
+  induction cells generalizing selected rest with
+  | nil => simp [select] at chosen
+  | cons cell cells ih =>
+    simp only [select] at chosen
+    split at chosen
+    · cases Option.some.inj chosen
+      exact List.Perm.refl _
+    · cases hc : select cells with
+      | none => simp [hc] at chosen
+      | some result =>
+        rcases result with ⟨next, remaining⟩
+        simp only [hc, Option.map_some, Option.some.injEq, Prod.mk.injEq] at chosen
+        rcases chosen with ⟨rfl, rfl⟩
+        exact (List.Perm.cons cell (ih hc)).trans (List.Perm.swap _ _ _)
 
 /-- The selection policy never spends a node on a count-zero or count-one cell. -/
 theorem select_count {sign : E → Int} {p : DensePoly E}
-    {items : List (Item sign p)} {before after : List (Item sign p)} {selected : Cell sign p}
-    (chosen : select items = some (before, selected, after)) : selected.count > 1 := by
-  induction items generalizing before after selected with
+    {cells : List (Cell sign p)} {selected : Cell sign p} {rest : List (Cell sign p)}
+    (chosen : select cells = some (selected, rest)) : selected.count > 1 := by
+  induction cells generalizing selected rest with
   | nil => simp [select] at chosen
-  | cons item items ih =>
-    cases item with
-    | point value =>
-      simp only [select] at chosen
-      cases hc : select items with
+  | cons cell cells ih =>
+    simp only [select] at chosen
+    split at chosen
+    · rename_i hc
+      cases Option.some.inj chosen
+      exact hc
+    · cases hc : select cells with
       | none => simp [hc] at chosen
       | some result =>
-        obtain ⟨b, s, a⟩ := result
+        rcases result with ⟨next, remaining⟩
         simp only [hc, Option.map_some, Option.some.injEq, Prod.mk.injEq] at chosen
-        obtain ⟨rfl, rfl, rfl⟩ := chosen
+        rcases chosen with ⟨rfl, rfl⟩
         exact ih hc
-    | cell cell =>
-      simp only [select] at chosen
-      split at chosen
-      · rename_i h
-        simp only [Option.some.injEq, Prod.mk.injEq] at chosen
-        obtain ⟨rfl, rfl, rfl⟩ := chosen
-        exact h
-      · cases hc : select items with
-        | none => simp [hc] at chosen
-        | some result =>
-          obtain ⟨b, s, a⟩ := result
-          simp only [hc, Option.map_some, Option.some.injEq, Prod.mk.injEq] at chosen
-          obtain ⟨rfl, rfl, rfl⟩ := chosen
-          exact ih hc
 
-variable [One E] [Add E] [Sub E] [Mul E]
-
-/-- Bind the items on one side of a cut to the head after the cut. A regular
-cut keeps the list itself. A root cut transports every pending cell to the
-quotient with its endpoints and count, without preparing or counting it again. -/
-@[expose] def Mode.rebind {sign : E → Int} {p : DensePoly E} {point : E}
-    (mode : Mode sign p point) (items : List (Item sign p)) : List (Item sign mode.head) :=
-  match mode with
-  | .regular _ => items
-  | .root d => items.map (Item.transport d.quotient)
-
-/-- Rebinding is transport to the head after the cut. -/
-theorem Mode.rebind_eq {sign : E → Int} {p : DensePoly E} {point : E}
-    (mode : Mode sign p point) (items : List (Item sign p)) :
-    mode.rebind items = items.map (Item.transport mode.head) := by
-  cases mode with
-  | regular _ =>
-    show items = items.map (Item.transport p)
-    conv => lhs; rw [← List.map_id items]
-    exact List.map_congr_left (fun item _ => (Item.transport_self item).symm)
-  | root d => rfl
-
-/-- Rebinding keeps every item at its position. -/
-theorem Mode.rebind_position {sign : E → Int} {p : DensePoly E} {point : E}
-    (mode : Mode sign p point) (items : List (Item sign p)) :
-    (mode.rebind items).map Item.position = items.map Item.position := by
-  rw [Mode.rebind_eq, List.map_map]
-  exact List.map_congr_left (fun item _ => Item.transport_position mode.head item)
-
-/-- Rebinding keeps every emitted point. -/
-theorem Mode.rebind_points {sign : E → Int} {p : DensePoly E} {point : E}
-    (mode : Mode sign p point) (items : List (Item sign p)) :
-    pointsOf (mode.rebind items) = pointsOf items := by
-  rw [Mode.rebind_eq]
-  exact pointsOf_transport mode.head items
-
-/-- Rebinding keeps every cell's endpoints and count, in order. -/
-theorem Mode.rebind_cells {sign : E → Int} {p : DensePoly E} {point : E}
-    (mode : Mode sign p point) (items : List (Item sign p)) :
-    (cellsOf (mode.rebind items)).map (fun c => (c.lower, c.upper, c.count)) =
-      (cellsOf items).map (fun c => (c.lower, c.upper, c.count)) := by
-  rw [Mode.rebind_eq, cellsOf_transport, List.map_map]
-  rfl
-
-variable [NatCast E] [Neg E] [Inv E]
-
-/-- A frontier owns one current head, one validated derivative chain for it,
-and an ordered list of cells bound to that head and emitted coefficient roots.
-Every cell reuses the chain through `withEndpoints?`. -/
+/-- A frontier owns one current head and cells bound to that head. Removed
+coefficient roots are separate from the remaining open intervals. -/
 structure Frontier (sign : E → Int) where
   private mk ::
   head : DensePoly E
-  chain : Sturm.PreparedDomain E
-  bound : chain.sign = sign ∧ chain.head = head
-  items : List (Item sign head)
+  cells : List (Cell sign head)
+  removed : List E
   nodes : Nat
-  nonempty : cellsOf items ≠ []
+  nonempty : cells ≠ []
 
-/-- The retained open cells, in increasing order. -/
-@[expose] def Frontier.cells {sign : E → Int} (frontier : Frontier sign) : List (Cell sign frontier.head) :=
-  cellsOf frontier.items
-
-/-- The emitted coefficient roots, in increasing order. -/
-@[expose] def Frontier.removed {sign : E → Int} (frontier : Frontier sign) : List E :=
-  pointsOf frontier.items
-
-/-- The prepared domain of one cell, reusing the frontier's derivative chain
-and checking only the cell's endpoints. -/
-@[expose] def Frontier.domain? {sign : E → Int} (frontier : Frontier sign)
-    (cell : Cell sign frontier.head) : Option (Sturm.PreparedDomain E) :=
-  frontier.chain.withEndpoints? (.finite cell.lower) (.finite cell.upper)
-
-/-- A cell's domain is exactly the fresh preparation of its endpoints for the
-current head. -/
-theorem Frontier.domain?_eq {sign : E → Int} (frontier : Frontier sign)
-    (cell : Cell sign frontier.head) :
-    frontier.domain? cell = Sturm.prepare sign frontier.head (.finite cell.lower) (.finite cell.upper) := by
-  rw [Frontier.domain?, Sturm.PreparedDomain.withEndpoints_eq, frontier.bound.1, frontier.bound.2]
-
-/-- The initial finite frontier has no emitted roots and has used no nodes.
-Its one cell takes its count from the fresh preparation of the whole interval. -/
+/-- The initial finite frontier has no emitted roots and has used no nodes. -/
 def Frontier.prepare? (sign : E → Int) (p : DensePoly E) (lower upper : E) :
-    Option (Frontier sign) :=
-  match h : Sturm.prepare sign p (.finite lower) (.finite upper) with
-  | none => none
-  | some domain =>
-    have bound := Sturm.prepare_eq_some _ _ _ _ _ h
-    some ⟨p, domain, ⟨bound.1, bound.2.1⟩, [.cell ⟨lower, upper, Sturm.countPrepared domain⟩], 0,
-      by simp [cellsOf, Item.cell?]⟩
+    Option (Frontier sign) := do
+  let cell ← Cell.prepare? sign p lower upper
+  return ⟨p, [cell], [], 0, by simp⟩
 
-/-- Frontier preparation has exactly the domain of the shared preparation. -/
+/-- Frontier preparation has exactly the domain of its initial cell. -/
 theorem Frontier.prepare?_isSome (sign : E → Int) (p : DensePoly E) (lower upper : E) :
     (Frontier.prepare? sign p lower upper).isSome =
-      (Sturm.prepare sign p (.finite lower) (.finite upper)).isSome := by
-  unfold Frontier.prepare?
-  split <;> simp_all
+      (Cell.prepare? sign p lower upper).isSome := by
+  cases h : Cell.prepare? sign p lower upper <;> simp [Frontier.prepare?, h]
 
 /-- Initial construction retains exactly the supplied head and interval. -/
 theorem Frontier.prepare?_result {sign : E → Int} {p : DensePoly E} {lower upper : E}
     {frontier : Frontier sign} (accepted : Frontier.prepare? sign p lower upper = some frontier) :
     frontier.head = p ∧ frontier.removed = [] ∧ frontier.nodes = 0 ∧
       frontier.cells.map (fun cell => (cell.lower, cell.upper)) = [(lower, upper)] := by
-  unfold Frontier.prepare? at accepted
-  split at accepted
-  · cases accepted
-  · cases Option.some.inj accepted
-    exact ⟨rfl, rfl, rfl, rfl⟩
+  cases hc : Cell.prepare? sign p lower upper with
+  | none => simp [Frontier.prepare?, hc] at accepted
+  | some cell =>
+    simp [Frontier.prepare?, hc] at accepted
+    cases accepted
+    have ends := Cell.prepare?_endpoints hc
+    exact ⟨rfl, rfl, rfl, by simp [ends.1, ends.2]⟩
 
-/-- The initial cell's count is the shared count of the fresh preparation of
-the whole interval. -/
-theorem Frontier.prepare?_count {sign : E → Int} {p : DensePoly E} {lower upper : E}
-    {frontier : Frontier sign} (accepted : Frontier.prepare? sign p lower upper = some frontier) :
-    ∃ domain, Sturm.prepare sign p (.finite lower) (.finite upper) = some domain ∧
-      frontier.cells.map (fun cell => (cell.lower, cell.upper, cell.count)) =
-        [(lower, upper, Sturm.countPrepared domain)] := by
-  unfold Frontier.prepare? at accepted
-  split at accepted
-  · cases accepted
-  · rename_i domain h
-    cases Option.some.inj accepted
-    exact ⟨domain, h, rfl⟩
-
-/-- The initial frontier occupies exactly its one prepared interval. -/
-theorem Frontier.prepare?_position {sign : E → Int} {p : DensePoly E} {lower upper : E}
-    {frontier : Frontier sign} (accepted : Frontier.prepare? sign p lower upper = some frontier) :
-    frontier.items.map Item.position = [.inl (lower, upper)] := by
-  unfold Frontier.prepare? at accepted
-  split at accepted
-  · cases accepted
-  · cases Option.some.inj accepted
-    rfl
-
-/-- Bisect one cell over the frontier's chain. A regular cut reuses the chain
-for both halves; a root cut prepares the quotient's chain once. -/
-def Frontier.bisect? {sign : E → Int} (frontier : Frontier sign) (cell : Cell sign frontier.head) :
-    Option (Split sign frontier.head (.finite cell.lower) (.finite cell.upper)
-      (midpoint cell.lower cell.upper)) :=
-  splitOn? frontier.chain frontier.bound (.finite cell.lower) (.finite cell.upper)
-    (midpoint cell.lower cell.upper)
-
-/-- Bisection over the frontier's chain returns exactly the fresh split,
-including its data. -/
-@[simp] theorem Frontier.bisect_eq {sign : E → Int} (frontier : Frontier sign)
-    (cell : Cell sign frontier.head) :
-    frontier.bisect? cell = Bisection.bisect? sign frontier.head cell.lower cell.upper :=
-  splitOn?_eq _ _ _ _ _
-
-/-- Perform one selected bisection in place. A root cut emits its point
-between the two halves and transports every other cell to the quotient with
-its endpoints and count unchanged; the quotient chain of the left half becomes
-the frontier's chain. -/
+/-- Perform one selected bisection. A root cut re-prepares every pending cell
+against the quotient, including the cells whose previous count was one.
+Failure remains explicit if any shared preparation rejects the new head. -/
 def Frontier.advance? {sign : E → Int} (frontier : Frontier sign)
-    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
-    (after : List (Item sign frontier.head))
-    (_chosen : select frontier.items = some (before, selected, after)) :
+    (selected : Cell sign frontier.head) (rest : List (Cell sign frontier.head))
+    (_chosen : select frontier.cells = some (selected, rest)) :
     Option (Frontier sign) := do
-  let split ← frontier.bisect? selected
+  let split ← selected.bisect?
   let point := midpoint selected.lower selected.upper
-  let left : Cell sign split.mode.head := ⟨selected.lower, point, Sturm.countPrepared split.left⟩
-  let right : Cell sign split.mode.head := ⟨point, selected.upper, Sturm.countPrepared split.right⟩
-  return ⟨split.mode.head, split.left, ⟨split.left_bound.1, split.left_bound.2.1⟩,
-    split.mode.rebind before ++ .cell left ::
-      (split.mode.removed.toList.map .point ++ .cell right :: split.mode.rebind after),
-    frontier.nodes + 1, by simp [cellsOf, List.filterMap_append, Item.cell?]⟩
+  let left : Cell sign split.mode.head :=
+    ⟨selected.lower, point, split.left, split.left_bound, Sturm.countPrepared split.left, Sturm.countPrepared_eq split.left⟩
+  let right : Cell sign split.mode.head :=
+    ⟨point, selected.upper, split.right, split.right_bound, Sturm.countPrepared split.right, Sturm.countPrepared_eq split.right⟩
+  let pending ← split.mode.reprepare? rest
+  return ⟨split.mode.head, left :: right :: pending,
+    frontier.removed ++ split.mode.removed.toList, frontier.nodes + 1, by simp⟩
 
-/-- Advancement succeeds exactly when the actual split succeeds. -/
+/-- Advancement succeeds exactly when the actual split and pending-domain
+recomputation both succeed. -/
 theorem Frontier.advance?_isSome {sign : E → Int} (frontier : Frontier sign)
-    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
-    (after : List (Item sign frontier.head))
-    (chosen : select frontier.items = some (before, selected, after)) :
-    (frontier.advance? before selected after chosen).isSome = true ↔
-      (Bisection.bisect? sign frontier.head selected.lower selected.upper).isSome = true := by
-  cases hs : Bisection.bisect? sign frontier.head selected.lower selected.upper with
+    (selected : Cell sign frontier.head) (rest : List (Cell sign frontier.head))
+    (chosen : select frontier.cells = some (selected, rest)) :
+    (frontier.advance? selected rest chosen).isSome = true ↔
+      ∃ split, bisect? sign frontier.head selected.lower selected.upper = some split ∧
+        (split.mode.reprepare? rest).isSome = true := by
+  cases hs : bisect? sign frontier.head selected.lower selected.upper with
   | none => simp [Frontier.advance?, hs]
-  | some split => simp [Frontier.advance?, hs]
+  | some split =>
+    cases hp : split.mode.reprepare? rest with
+    | none => simp [Frontier.advance?, hs, hp]
+    | some pending => simp [Frontier.advance?, hs, hp]
 
 /-- Every successful advancement spends exactly one node. -/
 theorem Frontier.advance?_nodes {sign : E → Int} (frontier : Frontier sign)
-    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
-    (after : List (Item sign frontier.head))
-    (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
-    (accepted : frontier.advance? before selected after chosen = some next) :
+    (selected : Cell sign frontier.head) (rest : List (Cell sign frontier.head))
+    (chosen : select frontier.cells = some (selected, rest)) {next : Frontier sign}
+    (accepted : frontier.advance? selected rest chosen = some next) :
     next.nodes = frontier.nodes + 1 := by
-  cases hs : Bisection.bisect? sign frontier.head selected.lower selected.upper with
+  cases hs : bisect? sign frontier.head selected.lower selected.upper with
   | none => simp [Frontier.advance?, hs] at accepted
   | some split =>
-    simp [Frontier.advance?, hs] at accepted
-    cases accepted
-    rfl
+    cases hp : split.mode.reprepare? rest with
+    | none => simp [Frontier.advance?, hs, hp] at accepted
+    | some pending =>
+      simp [Frontier.advance?, hs, hp] at accepted
+      cases accepted
+      rfl
 
-/-- The returned frontier records the actual split. Its cells are the
-unselected cells with unchanged endpoints and counts, and the two halves
-counted on the split's prepared domains, in position order; its emitted points
-are the earlier ones and the cut point. -/
+/-- The returned frontier records the actual split, recomputed pending cells,
+and emitted point. Its interval coordinates are bound to those actual cells. -/
 theorem Frontier.advance?_result {sign : E → Int} (frontier : Frontier sign)
-    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
-    (after : List (Item sign frontier.head))
-    (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
-    (accepted : frontier.advance? before selected after chosen = some next) :
-    ∃ split, Bisection.bisect? sign frontier.head selected.lower selected.upper = some split ∧
-      next.head = split.mode.head ∧
-      next.removed.Perm (frontier.removed ++ split.mode.removed.toList) ∧
-      next.cells.map (fun cell => (cell.lower, cell.upper, cell.count)) =
-        (cellsOf before).map (fun cell => (cell.lower, cell.upper, cell.count)) ++
-          (selected.lower, midpoint selected.lower selected.upper, Sturm.countPrepared split.left) ::
-          (midpoint selected.lower selected.upper, selected.upper, Sturm.countPrepared split.right) ::
-          (cellsOf after).map (fun cell => (cell.lower, cell.upper, cell.count)) := by
-  cases hs : Bisection.bisect? sign frontier.head selected.lower selected.upper with
+    (selected : Cell sign frontier.head) (rest : List (Cell sign frontier.head))
+    (chosen : select frontier.cells = some (selected, rest)) {next : Frontier sign}
+    (accepted : frontier.advance? selected rest chosen = some next) :
+    ∃ split, bisect? sign frontier.head selected.lower selected.upper = some split ∧
+      ∃ pending, split.mode.reprepare? rest = some pending ∧
+        next.head = split.mode.head ∧
+        next.removed = frontier.removed ++ split.mode.removed.toList ∧
+        next.cells.map (fun cell => (cell.lower, cell.upper)) =
+          [(selected.lower, midpoint selected.lower selected.upper),
+            (midpoint selected.lower selected.upper, selected.upper)] ++
+              pending.map (fun cell => (cell.lower, cell.upper)) := by
+  cases hs : bisect? sign frontier.head selected.lower selected.upper with
   | none => simp [Frontier.advance?, hs] at accepted
   | some split =>
-    simp [Frontier.advance?, hs] at accepted
-    cases accepted
-    refine ⟨split, rfl, rfl, ?_, ?_⟩
-    · have pb := split.mode.rebind_points before
-      have pa := split.mode.rebind_points after
-      have frontierPoints : frontier.removed = pointsOf before ++ pointsOf after := by
-        simp only [Frontier.removed, select_eq chosen, pointsOf, List.filterMap_append,
-          List.filterMap_cons, Item.point?]
-      simp only [Frontier.removed, pointsOf, List.filterMap_append, List.filterMap_cons,
-        Item.point?, List.filterMap_map] at pb pa frontierPoints ⊢
-      rw [frontierPoints, pb, pa]
-      cases split.mode.removed with
-      | none => simp
-      | some v =>
-        simp only [Option.toList_some, List.filterMap_cons, List.filterMap_nil,
-          List.append_assoc]
-        exact List.Perm.append_left _ (List.perm_append_comm (l₁ := [v]))
-    · have cb := split.mode.rebind_cells before
-      have ca := split.mode.rebind_cells after
-      simp only [cellsOf] at cb ca
-      simp only [Frontier.cells, cellsOf, List.filterMap_append, List.filterMap_cons,
-        Item.cell?, List.map_append, List.map_cons, cb, ca]
-      cases split.mode.removed with
-      | none => simp
-      | some v => simp [Item.cell?]
-
-/-- The returned items keep every unselected position and replace the
-selected cell by its two halves around the emitted cut point, in order. -/
-theorem Frontier.advance?_position {sign : E → Int} (frontier : Frontier sign)
-    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
-    (after : List (Item sign frontier.head))
-    (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
-    (accepted : frontier.advance? before selected after chosen = some next) :
-    ∃ split, Bisection.bisect? sign frontier.head selected.lower selected.upper = some split ∧
-      next.items.map Item.position =
-        before.map Item.position ++
-          .inl (selected.lower, midpoint selected.lower selected.upper) ::
-            (split.mode.removed.toList.map .inr ++
-              .inl (midpoint selected.lower selected.upper, selected.upper) ::
-                after.map Item.position) := by
-  cases hs : Bisection.bisect? sign frontier.head selected.lower selected.upper with
-  | none => simp [Frontier.advance?, hs] at accepted
-  | some split =>
-    simp [Frontier.advance?, hs] at accepted
-    cases accepted
-    refine ⟨split, rfl, ?_⟩
-    simp only [List.map_append, List.map_cons, split.mode.rebind_position, List.map_map]
-    rfl
+    cases hp : split.mode.reprepare? rest with
+    | none => simp [Frontier.advance?, hs, hp] at accepted
+    | some pending =>
+      simp [Frontier.advance?, hs, hp] at accepted
+      cases accepted
+      exact ⟨split, rfl, pending, hp, rfl, rfl, rfl⟩
 
 /-- Internally bounded traversal. Each recursive call spends exactly one
 bisection node; exhaustion preserves all remaining cells for BKR completion. -/
 @[expose] def traverse? {sign : E → Int} : Nat → Frontier sign → Option (Frontier sign)
   | 0, frontier => some frontier
   | budget + 1, frontier =>
-    match chosen : select frontier.items with
+    match chosen : select frontier.cells with
     | none => some frontier
-    | some (before, selected, after) => do
-      let next ← frontier.advance? before selected after chosen
+    | some (selected, rest) => do
+      let next ← frontier.advance? selected rest chosen
       traverse? budget next
 
 /-- A successful traversal cannot exceed its internal node allowance. -/
@@ -515,19 +349,19 @@ theorem traverse?_nodes {sign : E → Int} (budget : Nat) (frontier : Frontier s
     · simp only [Option.some.injEq] at accepted
       subst result
       omega
-    · rename_i before cell after hc
-      cases hn : frontier.advance? before cell after hc with
+    · rename_i cell rest hc
+      cases hn : frontier.advance? cell rest hc with
       | none => simp [hn] at accepted
       | some next =>
         simp [hn] at accepted
         have bound := ih next accepted
-        have spent := frontier.advance?_nodes before cell after hc hn
+        have spent := frontier.advance?_nodes cell rest hc hn
         omega
 
 /-- Traversal stops only when selection is exhausted or its node budget is spent. -/
 theorem traverse?_stopped {sign : E → Int} (budget : Nat) (frontier : Frontier sign)
     {result : Frontier sign} (accepted : traverse? budget frontier = some result) :
-    select result.items = none ∨ result.nodes = frontier.nodes + budget := by
+    select result.cells = none ∨ result.nodes = frontier.nodes + budget := by
   induction budget generalizing frontier with
   | zero =>
     simp only [traverse?, Option.some.injEq] at accepted
@@ -540,14 +374,14 @@ theorem traverse?_stopped {sign : E → Int} (budget : Nat) (frontier : Frontier
       simp only [Option.some.injEq] at accepted
       subst result
       exact Or.inl hc
-    · rename_i before cell after hc
-      cases hnext : frontier.advance? before cell after hc with
+    · rename_i cell rest hc
+      cases hnext : frontier.advance? cell rest hc with
       | none => simp [hnext] at accepted
       | some next =>
         simp [hnext] at accepted
         rcases ih next accepted with done | spent
         · exact Or.inl done
-        · have nodes := frontier.advance?_nodes before cell after hc hnext
+        · have nodes := frontier.advance?_nodes cell rest hc hnext
           exact Or.inr (by omega)
 
 /-- The finite policy is fixed by the input degree, not a requested accuracy.
@@ -563,20 +397,20 @@ end Hex.RealClosure.Bisection
 /-- info: 'Hex.RealClosure.Bisection.select_none' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Bisection.select_none
-/-- info: 'Hex.RealClosure.Bisection.select_perm' depends on axioms: [propext] -/
+/-- info: 'Hex.RealClosure.Bisection.select_perm' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Bisection.select_perm
 /-- info: 'Hex.RealClosure.Bisection.traverse?_nodes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Bisection.traverse?_nodes
 
-/-- info: 'Hex.RealClosure.Bisection.select_count' depends on axioms: [propext] -/
+/-- info: 'Hex.RealClosure.Bisection.select_count' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Bisection.select_count
 /-- info: 'Hex.RealClosure.Bisection.traverse?_stopped' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Bisection.traverse?_stopped
 
-/-- info: 'Hex.RealClosure.Bisection.Frontier.bisect_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Bisection.Cell.bisect_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Bisection.Frontier.bisect_eq
+#print axioms Hex.RealClosure.Bisection.Cell.bisect_eq

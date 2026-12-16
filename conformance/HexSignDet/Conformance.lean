@@ -71,6 +71,7 @@ example := @Hex.SignDet.determinePrepared
 example := @Hex.SignDet.Descriptor.signAt
 example := @Hex.SignDet.Descriptor.buildRoots
 example := @Hex.SignDet.SelectedSigns.ofMemo?
+example := @Hex.SignDet.Dependencies.Graph.validate?
 
 def sign : Rat → Int := Sturm.orderSign
 

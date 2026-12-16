@@ -26,15 +26,16 @@ inductive Outcome (n : Nat) where
   | unknown (reason : String)
 
 /-- The certificate for a search outcome, exported and self-checked, running
-`tick` before the model export, through the model and refutation exports and their
-checks. -/
+`tick` before the model export, through the refutation export, and before each
+check. -/
 def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget : Budget) :
     SearchOutcome n → m (Outcome n)
   | .sat model => do
     tick
-    match ← modelCertM tick φ.kernelBody model budget with
+    match modelCert φ.kernelBody model budget with
     | .ok cert =>
-      return if ← checkModelM tick n φ.kernelBody cert then .sat cert
+      tick
+      return if checkModel n φ.kernelBody cert then .sat cert
         else .unknown "exported model rejected"
     | .error e => return .unknown s!"model export failed: {e}"
   | .unsat c => do

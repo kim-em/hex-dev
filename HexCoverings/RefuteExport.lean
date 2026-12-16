@@ -110,9 +110,7 @@ def valueWitness (s : LiteralSample) (F : ZPoly) : Option SignWitness := do
   let c ← IntTarskiCertificate.certify s.m r I
   return { scale, quotient := q, remainder := r, sign := c.value, cert := c }
 
-/-- The witness for fields the checker never reads: `Chain.headLead` and `Step.nextLead`
-when the polynomial is `[]`, and the side, sign and point witnesses of a fact whose member
-specializes to zero (`Fact.check` returns before reading them). -/
+/-- A placeholder for unused witness fields. -/
 def filler (s : LiteralSample) : SignWitness :=
   { scale := 1, quotient := 0, remainder := 0, sign := 0, cert := s.count }
 
@@ -320,7 +318,6 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let k := s.size
     let fam := unionAll (children.map (·.info.boundary))
     let famK := fam.map (toK (k + 1))
-    let famIdx := indexOf fam
     let roots ← fam.mapM fun p => do
       return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
@@ -340,7 +337,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let nodes ← children.mapM fun t => do
       tick
       let info := t.info
-      let members ← liftOption (info.boundary.mapM fun p => famIdx[p.termsList]?)
+      let members ← liftOption (info.boundary.mapM fun p => fam.findIdx? (· == p))
       let describe (b : RAN) : Option (Nat × Nat) := (aliasesAt b).find? (members.contains ·.1)
       let cell ← liftOption <| match info.cell with
         | .section r => do let (i, a) ← describe r; pure (Cell.root i a)

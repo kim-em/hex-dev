@@ -58,7 +58,7 @@ theorem factorEntries_spec {context : Ctx} (factors : List (DensePoly E × Nat))
     ∃ factor ∈ factors, (interpret φ hz factor.1).IsRoot x ∧ factor.2 = label := by
   induction factors generalizing out with
   | nil =>
-    have empty : out = [] := by simpa [factorEntries_nil] using accepted.symm
+    have empty : out = [] := by simpa [factorEntries] using accepted.symm
     simp [empty]
   | cons factor factors ih =>
     obtain ⟨positive, completion, entries, _, remaining, output⟩ := factorEntries_cons accepted
@@ -103,7 +103,7 @@ theorem factorEntries_multiplicity
       simp only [Yun.decomposeRaw, nonzero, Bool.false_eq_true, zeroDegree,
         ↓reduceIte, Yun.Decomposition.factors.injEq] at same
       exact same.2.symm
-    have output : out = [] := by simpa [empty, factorEntries_nil] using accepted.symm
+    have output : out = [] := by simpa [empty, factorEntries] using accepted.symm
     simp [output] at member
   have mapped := Yun.map_decomposeRaw φ hz hs hm hd hi hnat p
   rw [decomposed] at mapped
@@ -135,7 +135,7 @@ private theorem factorEntries_nodup
     (out.map (Entry.value φ hz h1 ha hs hm hnat hsign)).Nodup := by
   induction factors generalizing out with
   | nil =>
-    have empty : out = [] := by simpa [factorEntries_nil] using accepted.symm
+    have empty : out = [] := by simpa [factorEntries] using accepted.symm
     simp [empty]
   | cons factor rest ih =>
     obtain ⟨positive, completion, entries, _, remaining, output⟩ :=
@@ -248,20 +248,20 @@ private theorem assemble_result {context : Ctx} (p : DensePoly E)
       out = if positive : 0 < (ZeroFactor.remove p).2 then
         ⟨.point 0, (ZeroFactor.remove p).2, positive⟩ :: entries else entries := by
   by_cases zero : p.isZero = true
-  · simp [assemble_eq, zero] at accepted
+  · simp [assemble, zero] at accepted
   · have nonzero : p.isZero = false := Bool.eq_false_of_ne_true zero
     cases decomposed : Yun.decomposeRaw (ZeroFactor.remove p).1 with
-    | zero => simp [assemble_eq, nonzero, decomposed] at accepted
+    | zero => simp [assemble, nonzero, decomposed] at accepted
     | factors unit factors =>
       cases completed : factorEntries sign context factors.toList with
-      | error error => simp [assemble_eq, nonzero, decomposed, completed] at accepted
+      | error error => simp [assemble, nonzero, decomposed, completed] at accepted
       | ok entries =>
         refine ⟨nonzero, unit, factors, entries, rfl, completed, ?_⟩
         split
         · rename_i positive
-          simpa [assemble_eq, nonzero, decomposed, completed, positive] using accepted.symm
+          simpa [assemble, nonzero, decomposed, completed, positive] using accepted.symm
         · rename_i positive
-          simpa [assemble_eq, nonzero, decomposed, completed, positive] using accepted.symm
+          simpa [assemble, nonzero, decomposed, completed, positive] using accepted.symm
 
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Successful finite assembly covers exactly the original roots and their
@@ -360,86 +360,21 @@ theorem assemble_nodup (hd : ∀ a b, φ (a / b) = φ a / φ b)
     simpa [positive, zeroValue, noZero] using hfactorNo
   · simpa [positive] using hfactorNo
 
-include hz h1 ha hs hm hnat hsign hn hi in
-/-- Every factor run lists its roots in strictly increasing order, because
-each factor completion does. -/
-theorem factorRuns_sorted {context : Ctx} (factors : List (DensePoly E × Nat))
-    {runs : List (List (Entry sign context))}
-    (accepted : factorRuns sign context factors = .ok runs) :
-    ∀ run ∈ runs,
-      (run.map (fun entry => entry.root.value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
-  induction factors generalizing runs with
-  | nil =>
-    have empty : runs = [] := by simpa [factorRuns] using accepted.symm
-    simp [empty]
-  | cons factor factors ih =>
-    rcases factor with ⟨factor, label⟩
-    by_cases positive : 0 < label
-    · cases produced : Isolation.complete? sign context factor with
-      | error error => simp [factorRuns, positive, produced] at accepted
-      | ok result =>
-        cases result with
-        | none => simp [factorRuns, positive, produced] at accepted
-        | some completion =>
-          cases remaining : factorRuns sign context factors with
-          | error error => simp [factorRuns, positive, produced, remaining] at accepted
-          | ok rest =>
-            have output : runs = completion.roots.entries.map
-                (fun root => (⟨root, label, positive⟩ : Entry sign context)) :: rest := by
-              simpa [factorRuns, positive, produced, remaining] using accepted.symm
-            subst output
-            intro run member
-            rcases List.mem_cons.mp member with rfl | member
-            · have sorted := completion.sorted φ hz h1 ha hs hm hnat hsign hn hi
-              rw [← completion.roots.entries_values φ hz h1 ha hs hm hnat hsign] at sorted
-              simpa only [List.map_map, Function.comp_def] using sorted
-            · exact ih remaining run member
-    · simp [factorRuns, positive] at accepted
-
-include hz h1 ha hs hm hnat hsign hn hi in
-/-- Every assembled run, including the extracted zero, is strictly increasing. -/
-theorem assembleRuns_sorted {context : Ctx} (p : DensePoly E)
-    {runs : List (List (Entry sign context))}
-    (accepted : assembleRuns sign context p = .ok (.finite runs)) :
-    ∀ run ∈ runs,
-      (run.map (fun entry => entry.root.value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
-  by_cases zero : p.isZero = true
-  · simp [assembleRuns, zero] at accepted
-  · cases decomposed : Yun.decomposeRaw (ZeroFactor.remove p).1 with
-    | zero => simp [assembleRuns, zero, decomposed] at accepted
-    | factors unit factors =>
-      cases completed : factorRuns sign context factors.toList with
-      | error error => simp [assembleRuns, zero, decomposed, completed] at accepted
-      | ok found =>
-        have sorted := factorRuns_sorted φ hz h1 ha hs hm hnat hsign hn hi _ completed
-        by_cases positive : 0 < (ZeroFactor.remove p).2
-        · have output : runs = [⟨.point 0, (ZeroFactor.remove p).2, positive⟩] :: found := by
-            simpa [assembleRuns, zero, decomposed, completed, positive] using accepted.symm
-          subst output
-          intro run member
-          rcases List.mem_cons.mp member with rfl | member
-          · simp
-          · exact sorted run member
-        · have output : runs = found := by
-            simpa [assembleRuns, zero, decomposed, completed, positive] using accepted.symm
-          subst output
-          exact sorted
-
 omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
 /-- The separate all-roots result is returned exactly for semantic zero. -/
 theorem assemble_all {sign : E → Int} (context : Ctx) (p : DensePoly E) :
     assemble sign context p = .ok .all ↔ interpret φ hz p = 0 := by
   have raw : assemble sign context p = .ok .all ↔ p.isZero = true := by
     by_cases zero : p.isZero = true
-    · simp [assemble_eq, zero]
+    · simp [assemble, zero]
     · cases decomposed : Yun.decomposeRaw (ZeroFactor.remove p).1 with
-      | zero => simp [assemble_eq, zero, decomposed]
+      | zero => simp [assemble, zero, decomposed]
       | factors unit factors =>
         cases completed : factorEntries sign context factors.toList with
-        | error error => simp [assemble_eq, zero, decomposed, completed]
+        | error error => simp [assemble, zero, decomposed, completed]
         | ok entries =>
           by_cases positive : 0 < (ZeroFactor.remove p).2 <;>
-            simp [assemble_eq, zero, decomposed, completed, positive]
+            simp [assemble, zero, decomposed, completed, positive]
   rw [raw, DensePoly.isZero_eq_true_iff, DensePoly.size_eq_zero_iff,
     interpret_eq_zero φ hz]
 
@@ -462,10 +397,6 @@ end Hex.RealClosure.Roots
 /-- info: 'Hex.RealClosure.Roots.assemble_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Roots.assemble_spec
-
-/-- info: 'Hex.RealClosure.Roots.assembleRuns_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Roots.assembleRuns_sorted
 
 /-- info: 'Hex.RealClosure.Roots.assemble_all' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

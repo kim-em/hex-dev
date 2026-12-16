@@ -29,41 +29,21 @@ namespace Hex.RealTactic.Separate
 
 open Lean Meta
 
-/-- Estimates of the closed real terms read so far, and the values of the closed scalars. -/
-abbrev ApproxM := StateRefT (Std.HashMap Expr (Option Float) × Purify.Seen) MetaM
-
-/-- The value of the closed scalar `e`, by `Purify.closedValue?`, sharing its memo. -/
-def scalar (e : Expr) : ApproxM (Option ℚ) := do
-  let seen ← modifyGet fun (m, s) => (s, (m, {}))
-  let (v, seen) ← (Purify.closedValue? e).run seen
-  modify fun (m, _) => (m, seen)
-  return v
-
-mutual
 /-- A finite floating-point estimate of a closed real term, if every operation in it has one.
 A divisor near zero gives none, since rounding may have hidden which side of Lean's `x / 0 = 0`
-the exact value is on. Each distinct subterm is estimated once, so a term built with sharing is
-read in time linear in its distinct subterms. -/
-partial def approx (e : Expr) : ApproxM (Option Float) := do
+the exact value is on. -/
+partial def approx (e : Expr) : MetaM (Option Float) := do
   let e := e.consumeMData
-  if let some v := (← get).1[e]? then return v
-  Core.checkSystem "rcf separation"
-  let v ← estimate e
-  modify fun (m, s) => (m.insert e v, s)
-  return v
-
-/-- The estimate of `e` from the estimates of its operands, as `approx` describes. -/
-partial def estimate (e : Expr) : ApproxM (Option Float) := do
   if e.hasFVar || e.hasMVar || e.hasLooseBVars then return none
   let args := e.getAppArgs
   let real (i : Nat) : MetaM Bool :=
     if h : i < args.size then Purify.isRealTy args[i] else pure false
   let finite (x : Option Float) : Option Float := x.filter Float.isFinite
-  let two (f : Float → Float → Option Float) : ApproxM (Option Float) := do
+  let two (f : Float → Float → Option Float) : MetaM (Option Float) := do
     let some a ← approx args[args.size - 2]! | return none
     let some b ← approx args[args.size - 1]! | return none
     return finite (f a b)
-  let one (f : Float → Option Float) : ApproxM (Option Float) := do
+  let one (f : Float → Option Float) : MetaM (Option Float) := do
     let some a ← approx args.back! | return none
     return finite (f a)
   let recip (b : Float) : Option Float := if b.abs < 1.0e-9 then none else some (1 / b)
@@ -84,25 +64,19 @@ partial def estimate (e : Expr) : ApproxM (Option Float) := do
       if ← real 0 then
         let some x ← approx args[4]! | return none
         if args[1]!.isConstOf ``Nat then
-          let some n ← getNatValue? args[5]! | return none
+          let some n ← evalNat args[5]! | return none
           return finite (some (x ^ n.toFloat))
         if ← real 1 then
           -- Lean's real power of a base that is not positive is not the floating-point one.
           if x < 1.0e-9 then return none
           let some y ← approx args[5]! | return none
           return finite (some (x ^ y))
-  | some ``Real.rpow, 2 =>
-      let some x ← approx args[0]! | return none
-      if x < 1.0e-9 then return none
-      let some y ← approx args[1]! | return none
-      return finite (some (x ^ y))
   | _, _ => pure ()
-  let some v ← scalar e | return none
+  let some v ← Purify.literalValue? e | return none
   let num := Float.ofInt v.num
   let den := v.den.toFloat
   if !num.isFinite || !den.isFinite then return none
   return finite (some (num / den))
-end
 
 /-- The decimal with fewest digits in `[lo, hi]`, as far as rounding of the scaled endpoints
 allows, while its numerator is an exact float. -/
@@ -147,11 +121,9 @@ def speculate (x : MetaM (Option α)) : MetaM (Option α) := do
 /-- Whether the estimates order `a` below `b` with a rational between them. -/
 def below (a b : Expr) : MetaM (Option ℚ) := do
   -- With a rational side the comparison already has at most one coordinate.
-  let (va, seen) ← (Purify.closedValue? a).run {}
-  let (vb, seen) ← (Purify.closedValue? b).run seen
-  if va.isSome || vb.isSome then return none
-  let (some fa, cache) ← (approx a).run ({}, seen) | return none
-  let some fb ← (approx b).run' cache | return none
+  if (← Purify.literalValue? a).isSome || (← Purify.literalValue? b).isSome then return none
+  let some fa ← approx a | return none
+  let some fb ← approx b | return none
   return between fa fb
 
 /-- A proof of `a < b` from proofs of `a < q` and `q < b`. `prove` proves a closed goal or

@@ -89,11 +89,9 @@ def bpoly (p : BPoly) : Expr :=
   mkAppN (mkConst ``DensePoly.ofCoeffs [0])
     (Q.bArgs.push (arrayExpr q(ZPoly) (p.toArray.toList.map Q.zpoly)))
 
-/-- `n · 2^(-k)` as `Dyadic.ofIntWithPrec n k`, read off the representation without a detour
-through `Rat` and `2^k`. -/
-def dyadic : Dyadic → Expr
-  | .zero => mkApp2 (mkConst ``Dyadic.ofIntWithPrec) (toExpr (0 : Int)) (toExpr (0 : Int))
-  | .ofOdd n k _ => mkApp2 (mkConst ``Dyadic.ofIntWithPrec) (toExpr n) (toExpr k)
+def dyadic (d : Dyadic) : Expr :=
+  let q := d.toRat
+  mkApp2 (mkConst ``Dyadic.ofIntWithPrec) (toExpr q.num) (toExpr (q.den.log2 : Int))
 
 def endpoint : Endpoint Dyadic → Expr
   | .negInf => mkApp (mkConst ``Endpoint.negInf [0]) q(Dyadic)
@@ -346,14 +344,11 @@ model of the body found within `budget`. -/
 partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
     (budget : Budget := {}) : MetaM Unit := do
   match (← whnfR t).app2? ``Exists with
-  | some (ty, p) =>
+  | some (ty, .lam x _ body _) =>
     if ← isDefEq ty q(ℝ) then
-      -- The predicate need not be a syntactic `fun`: `∃ x, 0 < x` may arrive as
-      -- `Exists (LT.lt 0)`, whose body is the application to the new local.
-      let name := match p with | .lam x _ _ _ => x | _ => `x
-      withLocalDeclD name ty fun v ↦ proveExists goal (p.beta #[v]) (xs.push v) budget
+      withLocalDeclD x ty fun v ↦ proveExists goal (body.instantiate1 v) (xs.push v) budget
     else proveModel goal t xs budget
-  | none => proveModel goal t xs budget
+  | _ => proveModel goal t xs budget
 
 /-- Close `goal`, a quantifier-free polynomial goal over `ℝ` under universal or existential real
 binders, by a kernel-checked coverings certificate found within `budget`. This is the entry point

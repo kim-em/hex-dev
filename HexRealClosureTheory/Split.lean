@@ -8,7 +8,7 @@ module
 public import HexRealClosure.TowerSplit
 public import HexRealClosureTheory.Algebraic
 public import HexRealClosureTheory.Presentation
-public import HexRealClosureTheory.LiveTransport
+public import HexRealClosureTheory.LiveRequest
 public import HexSignDetTheory.ThomReencoding
 
 public section
@@ -49,8 +49,11 @@ theorem inverseFactors_spec (head p : DensePoly E) (x : K)
   let g := DensePoly.monicize (DensePoly.gcd P q)
   let h := (DensePoly.divMod P g).1
   have hmap : DensePoly.Interpret.map f hz (inverseFactors head p).2 = h := by
-    exact inverseFactors_map (f := f) (hz := hz) (h1 := h1) (hs := hs) (hm := hm) (hi := hi)
-      (hd := hd) head p
+    simp only [inverseFactors]
+    have e := congrArg Prod.fst (Scaled.map_divMod f hz h1 hs hm hd head
+      (DensePoly.monicize (Scaled.gcd head p)))
+    dsimp only at e
+    rw [e, DensePoly.Interpret.map_monicize f hz hm hi, Scaled.map_gcd f hz h1 hs hm hd]
   have hq : q ≠ 0 := by
     intro hzero
     apply nonzero
@@ -174,8 +177,10 @@ theorem build?_success (base : Model parent K) (p : DensePoly first.context.Valu
     descriptor.raw.lower descriptor.raw.upper hdom hmem
   obtain ⟨rebuilt, hrebuilt⟩ :=
     (Conversion.Model.refine m encoding).rebuild_exists later
-  obtain ⟨moved, hmoved⟩ := Context.transport?_success
-    ((Conversion.Model.refine m encoding).rebuild later rebuilt) frame
+  let target : Inclusion.Model (⟨rebuilt.result, rfl⟩ : Inclusion later.context rebuilt.result.context)
+      ((m.adjoin descriptor).extend later) :=
+    ⟨(Conversion.Model.refine m encoding).rebuild later rebuilt⟩
+  obtain ⟨moved, hmoved⟩ := Live.Frame.transport?_success frame ⟨rebuilt.result, rfl⟩ _ target
   refine ⟨⟨_, encoding, rebuilt, moved⟩, ?_⟩
   simp only [Split.build?, proper, ↓reduceIte, hencoding, hrebuilt, hmoved]
 

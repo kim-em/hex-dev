@@ -46,6 +46,11 @@ variable (hm : ∀ a b, φ (a * b) = φ a * φ b)
 variable (hnat : ∀ n : Nat, φ (n : E) = (n : K))
 variable {sign : E → Int} (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int))
 
+/-- Interpret both actual isolation output forms in the same ambient field. -/
+@[expose] noncomputable def Root.value {context : Ctx} : Root sign context → K
+  | .point x => φ x
+  | .selected d => d.root φ hz h1 ha hs hm hnat hsign
+
 include hz h1 hs in
 /-- The actual mixed-comparison query evaluates to root minus point. -/
 theorem pointQuery_eval (point : E) (x : K) :
@@ -115,67 +120,21 @@ theorem Root.compare_points {context : Ctx} (a b : E) :
   exact signOrder_sub (φ a) (φ b)
 
 include hz h1 ha hs hm hnat hsign in
-/-- A successful selected-root/point order is its mathematical order. -/
-theorem Root.comparePoint_sound {context : Ctx}
+/-- A successful selected-root/point comparison is its mathematical order. -/
+theorem Root.compare_selected_point {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context) (point : E) {order : Ordering}
-    (accepted : Root.comparePoint d point = .ok order) :
+    (accepted : (Root.selected d).compare (.point point) = .ok order) :
     order = Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point) := by
-  cases shortcut : Root.pointOrder? d point with
-  | some found =>
-    have same : found = order := by simpa [Root.comparePoint, shortcut] using accepted
-    subst same
-    exact Root.pointOrder_sound φ hz h1 ha hs hm hnat hsign d point shortcut
-  | none =>
   cases built : d.buildSigns [pointQuery point] with
-  | error error => simp [Root.comparePoint, shortcut, built] at accepted
+  | error error => simp [Root.compare, built] at accepted
   | ok signs =>
     have value := signs.value_at_root φ hz h1 ha hs hm hnat hsign
     rw [pointQuery_eval φ hz h1 hs] at value
     have same : (Except.ok (Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point)) :
         Except SignDet.BuildError Ordering) =
         Except.ok order := by
-      simpa only [Root.comparePoint, shortcut, built, value, signOrder_sub] using accepted
+      simpa only [Root.compare, built, value, signOrder_sub] using accepted
     exact (Except.ok.inj same).symm
-
-include hz h1 ha hs hm hnat hsign in
-/-- The upstream selected-sign success theorem discharges the fallback. -/
-theorem Root.comparePoint_success (hn : ∀ a, φ (-a) = -φ a)
-    (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}
-    (d : SignDet.Descriptor E Ctx sign context) (point : E) :
-    Root.comparePoint d point =
-      .ok (Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point)) := by
-  cases shortcut : Root.pointOrder? d point with
-  | some found =>
-    simp only [Root.comparePoint, shortcut,
-      Root.pointOrder_sound φ hz h1 ha hs hm hnat hsign d point shortcut]
-  | none =>
-  obtain ⟨signs, built⟩ := d.buildSigns_success φ hz h1 ha hs hm hnat hsign hn hi [pointQuery point]
-  have value := signs.value_at_root φ hz h1 ha hs hm hnat hsign
-  rw [pointQuery_eval φ hz h1 hs] at value
-  simp only [Root.comparePoint, shortcut, built, value, signOrder_sub]
-
-omit [Neg E] [Inv E] [Div E] in
-include hz h1 ha hs hm hnat hsign in
-/-- The exact point of a monic linear head is its selected root. -/
-theorem linearPoint_root {context : Ctx}
-    (d : SignDet.Descriptor E Ctx sign context) {point : E}
-    (found : linearPoint? d = some point) :
-    d.root φ hz h1 ha hs hm hnat hsign = φ point := by
-  unfold linearPoint? at found
-  split at found
-  · rename_i linear
-    cases found
-    rw [linear_root φ hz h1 ha hs hm hnat hsign d linear.1 linear.2, hs,
-      (hz 0).mpr rfl, zero_sub]
-  · cases found
-
-include hz h1 ha hs hm hnat hsign in
-/-- A successful selected-root/point comparison is its mathematical order. -/
-theorem Root.compare_selected_point {context : Ctx}
-    (d : SignDet.Descriptor E Ctx sign context) (point : E) {order : Ordering}
-    (accepted : (Root.selected d).compare (.point point) = .ok order) :
-    order = Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point) :=
-  Root.comparePoint_sound φ hz h1 ha hs hm hnat hsign d point accepted
 
 omit [Field K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K] in
 private theorem compare_swap (x y : K) : (Ord.compare x y).swap = Ord.compare y x := by
@@ -186,25 +145,20 @@ private theorem compare_swap (x y : K) : (Ord.compare x y).swap = Ord.compare y 
   · simp [compare_gt_iff_gt.mpr greater, compare_lt_iff_lt.mpr greater]
 
 include hz h1 ha hs hm hnat hsign in
-/-- The swapped selected-root/point order is the point/selected-root order. -/
-private theorem comparePoint_swap {context : Ctx}
-    (d : SignDet.Descriptor E Ctx sign context) (point : E) {order : Ordering}
-    (accepted : (Root.comparePoint d point).map Ordering.swap = .ok order) :
-    order = Ord.compare (φ point) (d.root φ hz h1 ha hs hm hnat hsign) := by
-  cases found : Root.comparePoint d point with
-  | error error => simp [found, Except.map] at accepted
-  | ok result =>
-    simp only [found, Except.map, Except.ok.injEq] at accepted
-    rw [← accepted, Root.comparePoint_sound φ hz h1 ha hs hm hnat hsign d point found,
-      compare_swap]
-
-include hz h1 ha hs hm hnat hsign in
 /-- The opposite mixed comparison also has its actual mathematical order. -/
 theorem Root.compare_point_selected {context : Ctx}
     (point : E) (d : SignDet.Descriptor E Ctx sign context) {order : Ordering}
     (accepted : (Root.point point).compare (.selected d) = .ok order) :
-    order = Ord.compare (φ point) (d.root φ hz h1 ha hs hm hnat hsign) :=
-  comparePoint_swap φ hz h1 ha hs hm hnat hsign d point accepted
+    order = Ord.compare (φ point) (d.root φ hz h1 ha hs hm hnat hsign) := by
+  cases built : d.buildSigns [pointQuery point] with
+  | error error => simp [Root.compare, built] at accepted
+  | ok signs =>
+    have value := signs.value_at_root φ hz h1 ha hs hm hnat hsign
+    rw [pointQuery_eval φ hz h1 hs] at value
+    have same : (Except.ok (Ord.compare (φ point) (d.root φ hz h1 ha hs hm hnat hsign)) :
+        Except SignDet.BuildError Ordering) = Except.ok order := by
+      simpa only [Root.compare, built, value, signOrder_sub, compare_swap] using accepted
+    exact (Except.ok.inj same).symm
 
 include hz h1 ha hs hm hnat hsign in
 /-- The upstream selected-sign success theorem discharges every mixed guard. -/
@@ -212,17 +166,11 @@ theorem Root.compare_selected (hn : ∀ a, φ (-a) = -φ a)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}
     (d : SignDet.Descriptor E Ctx sign context) (point : E) :
     (Root.selected d).compare (.point point) =
-      .ok (Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point)) :=
-  Root.comparePoint_success φ hz h1 ha hs hm hnat hsign hn hi d point
-
-include hz h1 ha hs hm hnat hsign in
-private theorem comparePoint_swap_success (hn : ∀ a, φ (-a) = -φ a)
-    (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}
-    (d : SignDet.Descriptor E Ctx sign context) (point : E) :
-    (Root.comparePoint d point).map Ordering.swap =
-      .ok (Ord.compare (φ point) (d.root φ hz h1 ha hs hm hnat hsign)) := by
-  rw [Root.comparePoint_success φ hz h1 ha hs hm hnat hsign hn hi d point]
-  simp only [Except.map, compare_swap]
+      .ok (Ord.compare (d.root φ hz h1 ha hs hm hnat hsign) (φ point)) := by
+  obtain ⟨signs, built⟩ := d.buildSigns_success φ hz h1 ha hs hm hnat hsign hn hi [pointQuery point]
+  have value := signs.value_at_root φ hz h1 ha hs hm hnat hsign
+  rw [pointQuery_eval φ hz h1 hs] at value
+  simp only [Root.compare, built, value, signOrder_sub]
 
 include hz h1 ha hs hm hnat hsign in
 /-- Point/selected-root comparison also succeeds unconditionally under the
@@ -231,8 +179,11 @@ theorem Root.compare_point (hn : ∀ a, φ (-a) = -φ a)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹) {context : Ctx}
     (point : E) (d : SignDet.Descriptor E Ctx sign context) :
     (Root.point point).compare (.selected d) =
-      .ok (Ord.compare (φ point) (d.root φ hz h1 ha hs hm hnat hsign)) :=
-  comparePoint_swap_success φ hz h1 ha hs hm hnat hsign hn hi d point
+      .ok (Ord.compare (φ point) (d.root φ hz h1 ha hs hm hnat hsign)) := by
+  obtain ⟨signs, built⟩ := d.buildSigns_success φ hz h1 ha hs hm hnat hsign hn hi [pointQuery point]
+  have value := signs.value_at_root φ hz h1 ha hs hm hnat hsign
+  rw [pointQuery_eval φ hz h1 hs] at value
+  simp only [Root.compare, built, value, signOrder_sub, compare_swap]
 
 omit [Neg E] [Inv E] [Div E] in
 include hz h1 ha hs hm hnat hsign in
@@ -274,37 +225,23 @@ theorem Root.compare_correct (hn : ∀ a, φ (-a) = -φ a)
           b.raw.head.size = 2 ∧ b.raw.head.leadingCoeff = 1
       · exact Root.compare_linear φ hz h1 ha hs hm hnat hsign a b
           linear.1 linear.2.1 linear.2.2.1 linear.2.2.2
-      · cases la : linearPoint? a with
-        | some x =>
-          simp only [Root.compare, ite_eq_right linear, la]
-          rw [comparePoint_swap_success φ hz h1 ha hs hm hnat hsign hn hi b x,
-            ← linearPoint_root φ hz h1 ha hs hm hnat hsign a la]
-          rfl
-        | none =>
-        cases lb : linearPoint? b with
-        | some y =>
-          simp only [Root.compare, ite_eq_right linear, la, lb]
-          rw [Root.comparePoint_success φ hz h1 ha hs hm hnat hsign hn hi a y,
-            ← linearPoint_root φ hz h1 ha hs hm hnat hsign b lb]
-          rfl
-        | none =>
-        cases ordered : a.fullOrder b with
+      · cases ordered : a.fullOrder b with
         | some order =>
-          simp only [Root.compare, ite_eq_right linear, la, lb, ordered]
+          simp only [Root.compare, ite_eq_right linear, ordered]
           simpa only [Root.value] using congrArg
             (Except.ok : Ordering → Except SignDet.BuildError Ordering)
             (full_order φ hz h1 ha hs hm hnat hsign a b ordered)
         | none =>
           cases separated : Root.intervalOrder? a b with
           | some order =>
-            simp only [Root.compare, ite_eq_right linear, la, lb, ordered, separated]
+            simp only [Root.compare, ite_eq_right linear, ordered, separated]
             simpa only [Root.value] using congrArg
               (Except.ok : Ordering → Except SignDet.BuildError Ordering)
               (Root.intervalOrder_sound φ hz h1 ha hs hm hnat hsign a b separated)
           | none =>
             obtain ⟨comparison, built⟩ :=
               a.buildComparison_success φ hz h1 ha hs hm hnat hsign hn hi hd b
-            simp only [Root.compare, ite_eq_right linear, la, lb, ordered, separated, built]
+            simp only [Root.compare, ite_eq_right linear, ordered, separated, built]
             rw [comparison.order_root φ hz h1 ha hs hm hnat hsign]
             change Except.ok _ = Except.ok (Ord.compare
               (a.root φ hz h1 ha hs hm hnat hsign) (b.root φ hz h1 ha hs hm hnat hsign))
@@ -343,46 +280,28 @@ theorem Root.compare_eq {context : Ctx} (left right : Root sign context) {order 
           linear.1 linear.2.1 linear.2.2.1 linear.2.2.2] at accepted
         rw [← Except.ok.inj accepted]
         exact compare_eq_iff_eq
-      · cases la : linearPoint? a with
-        | some x =>
-          simp only [Root.compare, ite_eq_right linear, la] at accepted
-          change order = .eq ↔ a.root φ hz h1 ha hs hm hnat hsign = b.root φ hz h1 ha hs hm hnat hsign
-          rw [comparePoint_swap φ hz h1 ha hs hm hnat hsign b x accepted,
-            linearPoint_root φ hz h1 ha hs hm hnat hsign a la]
-          exact compare_eq_iff_eq
-        | none =>
-        cases lb : linearPoint? b with
-        | some y =>
-          simp only [Root.compare, ite_eq_right linear, la, lb] at accepted
-          change order = .eq ↔ a.root φ hz h1 ha hs hm hnat hsign = b.root φ hz h1 ha hs hm hnat hsign
-          rw [Root.comparePoint_sound φ hz h1 ha hs hm hnat hsign a y accepted,
-            linearPoint_root φ hz h1 ha hs hm hnat hsign b lb]
-          exact compare_eq_iff_eq
-        | none =>
-        cases ordered : a.fullOrder b with
+      · cases ordered : a.fullOrder b with
         | some result =>
           have same : result = order := by
-            simpa only [Root.compare, ite_eq_right linear, la, lb, ordered,
-              Except.ok.injEq] using accepted
+            simpa only [Root.compare, ite_eq_right linear, ordered, Except.ok.injEq] using accepted
           rw [← same, full_order φ hz h1 ha hs hm hnat hsign a b ordered]
           exact compare_eq_iff_eq
         | none =>
           cases separated : Root.intervalOrder? a b with
           | some result =>
             have same : result = order := by
-              simpa only [Root.compare, ite_eq_right linear, la, lb, ordered, separated,
+              simpa only [Root.compare, ite_eq_right linear, ordered, separated,
                 Except.ok.injEq] using accepted
             rw [← same, Root.intervalOrder_sound φ hz h1 ha hs hm hnat hsign a b separated]
             exact compare_eq_iff_eq
           | none =>
             cases built : a.buildComparison b with
             | error error =>
-              simp only [Root.compare, ite_eq_right linear, la, lb, ordered, separated,
-                built] at accepted
+              simp only [Root.compare, ite_eq_right linear, ordered, separated, built] at accepted
               cases accepted
             | ok comparison =>
               have same : comparison.order = order := by
-                simpa only [Root.compare, ite_eq_right linear, la, lb, ordered, separated, built,
+                simpa only [Root.compare, ite_eq_right linear, ordered, separated, built,
                   Except.ok.injEq] using accepted
               rw [← same]
               exact comparison.eq_iff_root_eq φ hz h1 ha hs hm hnat hsign
@@ -447,36 +366,6 @@ theorem Root.sortBy_success {context : Ctx} {A : Type x} (key : A → Root sign 
     (fun a b => (key a).compare_correct φ hz h1 ha hs hm hnat hsign hn hi hd (key b))
     (by intro _ _ _ h; cases h) roots distinct
   exact ⟨out, sorted, Root.sortBy_sorted φ hz h1 ha hs hm hnat hsign hn hi hd key sorted⟩
-
-include hz h1 ha hs hm hnat hsign hn hi hd in
-/-- Merging runs that are each strictly increasing gives a strictly
-increasing list whenever it succeeds. -/
-theorem Root.mergeBy_sorted {context : Ctx} {A : Type x} (key : A → Root sign context)
-    {runs : List (List A)} {out : List A}
-    (ordered : ∀ run ∈ runs,
-      (run.map (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·))
-    (accepted : Root.mergeBy key runs = .ok out) :
-    (out.map (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
-  apply List.pairwise_map.mpr
-  refine Merge.mergeRuns_sorted (fun a => (key a).value φ hz h1 ha hs hm hnat hsign) ?_
-    (by intro _ _ _ h; cases h) runs (fun run member => List.pairwise_map.mp (ordered run member))
-    accepted
-  intro a b order compared
-  have exact := (key a).compare_correct φ hz h1 ha hs hm hnat hsign hn hi hd (key b)
-  rw [compared] at exact
-  exact Except.ok.inj exact
-
-include hz h1 ha hs hm hnat hsign hn hi hd in
-/-- Runs with distinct mathematical root values have a successful actual
-merge. -/
-theorem Root.mergeBy_success {context : Ctx} {A : Type x} (key : A → Root sign context)
-    (runs : List (List A))
-    (distinct : (runs.flatten.map (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)).Nodup) :
-    ∃ out, Root.mergeBy key runs = .ok out :=
-  Merge.mergeRuns_success (same := fun _ _ => .error SignDet.BuildError.system)
-    (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)
-    (fun a b => (key a).compare_correct φ hz h1 ha hs hm hnat hsign hn hi hd (key b))
-    (by intro _ _ _ h; cases h) runs distinct
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- The root-only specialization of successful strict sorting. -/

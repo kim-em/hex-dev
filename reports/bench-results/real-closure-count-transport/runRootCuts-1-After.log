@@ -1,9 +1,0 @@
-Hex.RealClosure.Bench.runRootCuts    [fixed] repeats=1
-  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=c9da900-dirty, 2026-12-16T12:19:36Z, host=shared-build-host
-  repeat 0  3.128 ms  (×2^6, total 200.176 ms)
-  median: 3.128 ms    min: 3.128 ms    max: 3.128 ms
-  hash: all repeats agree
-  observed hash: 0x1
-  expected hash: matches
-  peak RSS: 87_048 kB (across 1 ok repeat(s))
-exported to /work/w22n-transport/frozen-pc/results/runRootCuts-1-After.json

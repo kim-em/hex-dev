@@ -500,19 +500,30 @@ Expansion recovers every encoded tree literally, and graph checking preserves
 both acceptance and rejection of that tree. Encoding visits every input tree
 occurrence, which can exceed the number of shared entries exponentially.
 Graph transformations should retain entry sharing through an index remapping.
-This fixed-domain format is the same-level component. Coefficients in an
-ordered extension are themselves values whose signs need evidence; that
-cross-level evidence is owned by
-[hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md), whose
-packet readers supply coefficient-sign facts to the coefficient codecs and
-sign functions consumed here.
+This fixed-domain format is the same-level component; it does not discharge
+the separate cross-level coefficient-evidence requirement below.
 
-Hex-sign-det supplies no separate cross-level certificate envelope. The
-cross-level finite DAG, its rejection of cycles, forward references and stale
-contexts, the depth-dependent size and checking recurrences and the
-corresponding producer child-work accounting are stated and owned by
-hex-real-closure
-([conformance and Phase-4 evidence](../../HexRealClosure/SPEC/hex-real-closure.md#conformance-and-phase-4-evidence)).
+For nested coefficient levels, certificates form a finite DAG with references
+to earlier nodes only. A coefficient-sign dependency at level `ℓ` refers to
+strictly lower levels; same-level table recursion separately decreases query
+list length. Context identifiers include selected roots/embeddings and bind
+operands and results; stale evidence needs explicit transport. Decoding rejects
+cycles, forward references and mismatched contexts. Report nodes, edges,
+bytes, arithmetic calls and operand bit sizes; these are cost measurements,
+not an additional operation-result protocol.
+
+If a level-`ℓ` certificate requires at most `bℓ` lower-level subcertificates,
+its unshared size and checking cost satisfy
+`Sℓ ≤ Sℓ,local + bℓ*max Sℓ₋₁` and
+`Tℓ ≤ Tℓ,local + bℓ*max Tℓ₋₁`, respectively (local cost includes edge checks).
+Base coefficient facts are discharged by exact computation or supplied proofs.
+With deduplication, charge
+each distinct checked node once plus all reference validations; acceptance
+caches bind exact literals and context. Without sharing, charge every replay
+occurrence. State this potentially multiplicative depth dependence; a bound
+only on the top matrix is insufficient. Producers obey the corresponding
+child-work accounting as well. A truncated dependency graph is rejected;
+no theorem may rely on a missing child fact.
 
 ## Conformance and Phase-4 evidence
 

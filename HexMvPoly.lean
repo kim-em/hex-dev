@@ -16,8 +16,6 @@ public import HexMvPoly.Eval
 public import HexMvPoly.Structural
 public import HexMvPoly.Recursive
 public import HexMvPoly.Ring
-public import HexMvPoly.Heap
-public import HexMvPoly.HeapDiv
 public import HexMvPoly.Kernel
 public import HexMvPoly.KernelMap
 public import HexMvPoly.KernelResidue

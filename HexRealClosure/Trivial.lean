@@ -48,7 +48,7 @@ passes the output of `Roots.roots` at `Sturm.orderSign`, which is never
   | .finite entries => .finite ((entries.map entry).toArray)
   | .error error =>
     letI : Inhabited RealRootSet := ⟨.all⟩
-    panic! s!"Trivial.Rational.output: internal error {repr error}"
+    panic! s!"Trivial.output: internal error {repr error}"
 
 /-- The generic rational route after conversion to the existing canonical
 real-algebraic carrier, for the agreement theorem and differential tests.

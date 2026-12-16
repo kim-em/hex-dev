@@ -238,33 +238,13 @@ def ProviderKey.agrees (a b : ProviderKey) : Bool :=
     a.instances.size == b.instances.size && isSameExpr a.carrier b.carrier &&
     (a.instances.zip b.instances).all fun (x, y) => isSameExpr x y
 
-/-- Positions of cache entries, bucketed by canonical source identity, so a
-lookup compares only the entries for the same source expression. -/
-abbrev SourceIndex := Std.HashMap ExprPtr (Array Nat)
-
-/-- Record that the entry at `i` has canonical source `e`. -/
-def SourceIndex.record (ix : SourceIndex) (e : Expr) (i : Nat) : SourceIndex :=
-  ix.alter { expr := e } fun is? => some ((is?.getD #[]).push i)
-
-/-- The first entry of `xs` with canonical source `e` satisfying `p`. -/
-def SourceIndex.find? {α : Type} (ix : SourceIndex) (xs : Array α) (e : Expr) (p : α → Bool) :
-    Option α :=
-  (ix.getD { expr := e } #[]).findSome? fun i => xs[i]?.filter p
-
-/-- Reflected-view caches, one per requested view, in insertion order. -/
+/-- Reflected-view caches, one per requested view. -/
 structure ViewCache where
   ring : Array ReifiedRing := #[]
-  ringIndex : SourceIndex := {}
   semiring : Array ReifiedSemiring := #[]
-  semiringIndex : SourceIndex := {}
 
-/-- Converted-value cache, in insertion order. -/
-structure ConversionCache where
-  entries : Array Conversion := #[]
-  index : SourceIndex := {}
-
-/-- Number of cached conversions. -/
-def ConversionCache.size (c : ConversionCache) : Nat := c.entries.size
+/-- Converted-value cache. -/
+abbrev ConversionCache := Array Conversion
 
 /-- Provider-selection cache. -/
 abbrev ProviderCache := Array (ProviderKey × ProviderOutcome Evidence)
@@ -273,9 +253,9 @@ abbrev ProviderCache := Array (ProviderKey × ProviderOutcome Evidence)
 structure State where
   vars : Vars := .growing #[] {}
   views : ViewCache := {}
-  converted : ConversionCache := {}
+  converted : ConversionCache := #[]
   providers : ProviderCache := #[]
-  conditions : Conditions := {}
+  conditions : Array Condition := #[]
   budget : BudgetState
   declines : Array Decline := #[]
   failures : Array Failure := #[]

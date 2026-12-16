@@ -26,9 +26,7 @@ open Polynomial Hex Hex.Coverings TauCeti Set
 
 namespace HexCoveringsTheory
 
-/-- The first `k` coordinates of a list as a point of `ℝᵏ`. A missing coordinate reads `0`, a
-fallback that is unreachable by pipeline invariant: `PtOK` supplies `k ≤ y.length`, under
-which `ofFn_bx` reduces the read to the prefix, `List.ofFn (bx k y) = y.take k`. -/
+/-- The first `k` coordinates of a list as a point of `ℝᵏ`. -/
 def bx (k : ℕ) (y : List ℝ) : Fin k → ℝ := fun i ↦ y.getD i 0
 
 theorem ofFn_bx {k : ℕ} {y : List ℝ} (h : k ≤ y.length) : List.ofFn (bx k y) = y.take k :=

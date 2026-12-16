@@ -102,22 +102,6 @@ class IsolationTests(unittest.TestCase):
             rows[4]["output"]["descriptors"].clear()
         self.rejects(empty)
 
-    def test_point_moved_across_descriptor(self):
-        def move(rows):
-            row = next(row for row in rows[:10] if row["output"] and row["output"]["points"] and
-                       row["output"]["descriptors"])
-            order = row["output"]["order"]
-            i = next(i for i in range(len(order) - 1) if order[i] != order[i + 1])
-            order[i], order[i + 1] = order[i + 1], order[i]
-        self.rejects(move, "completion roots out of order")
-
-    def test_cells_out_of_order(self):
-        def reverse(rows):
-            cells = next(row for row in rows[:10] if row["output"] and
-                         len(row["output"]["route"].get("cells", [])) > 1)["output"]["route"]["cells"]
-            cells.reverse()
-        self.rejects(reverse, "out of order")
-
     def test_overlapping_cells(self):
         self.rejects(lambda rows: rows[4]["output"]["route"]["cells"].append(
             rows[4]["output"]["route"]["cells"][0]))

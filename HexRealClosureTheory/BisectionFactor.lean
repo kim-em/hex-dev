@@ -43,13 +43,6 @@ theorem rootProduct_append (roots more : List E) :
   simp only [rootProduct, List.map_append, List.prod_append]
 
 omit [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E] [DecidableEq K] in
-/-- The product of linear factors does not depend on the order of the roots. -/
-theorem rootProduct_perm {roots more : List E} (same : roots.Perm more) :
-    rootProduct φ roots = rootProduct φ more := by
-  unfold rootProduct
-  exact (same.map _).prod_eq
-
-omit [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E] [DecidableEq K] in
 /-- Emitted linear factors have product leading coefficient one. -/
 theorem rootProduct_monic (roots : List E) : (rootProduct φ roots).Monic := by
   induction roots with
@@ -88,16 +81,15 @@ variable [NatCast E] [Neg E] [Inv E]
 
 include hz h1 hs hm in
 /-- One actual advancement preserves the emitted-factor product times the
-actual returned head. Transporting pending cells introduces no extra factor. -/
+actual returned head. Re-preparing pending cells introduces no extra factor. -/
 theorem Frontier.advance?_factor {sign : E → Int} (frontier : Frontier sign)
-    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
-    (after : List (Item sign frontier.head))
-    (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
-    (accepted : frontier.advance? before selected after chosen = some next) :
+    (selected : Cell sign frontier.head) (rest : List (Cell sign frontier.head))
+    (chosen : select frontier.cells = some (selected, rest)) {next : Frontier sign}
+    (accepted : frontier.advance? selected rest chosen = some next) :
     next.product φ hz = frontier.product φ hz := by
-  obtain ⟨split, _, head, removed, _⟩ :=
-    frontier.advance?_result before selected after chosen accepted
-  simp only [Frontier.product, head, rootProduct_perm φ removed, rootProduct_append, mul_assoc]
+  obtain ⟨split, _, _, _, head, removed, _⟩ :=
+    frontier.advance?_result selected rest chosen accepted
+  simp only [Frontier.product, head, removed, rootProduct_append, mul_assoc]
   rw [← split.mode.factor φ hz h1 hs hm]
 
 include hz h1 hs hm in
@@ -117,13 +109,13 @@ theorem traverse?_factor {sign : E → Int} (budget : Nat) (frontier : Frontier 
     · simp only [Option.some.injEq] at accepted
       subst result
       rfl
-    · rename_i before cell after chosen
-      cases hnext : frontier.advance? before cell after chosen with
+    · rename_i cell rest chosen
+      cases hnext : frontier.advance? cell rest chosen with
       | none => simp [hnext] at accepted
       | some next =>
         simp [hnext] at accepted
         exact (ih next accepted).trans
-          (frontier.advance?_factor φ hz h1 hs hm before cell after chosen hnext)
+          (frontier.advance?_factor φ hz h1 hs hm cell rest chosen hnext)
 
 include hz h1 hs hm in
 /-- Preparing and refining returns the original polynomial as the emitted

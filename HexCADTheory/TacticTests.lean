@@ -1,0 +1,146 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexCADTheory.Tactic
+
+/-! Tests of the `cad` tactic. Kahan's ellipse problem is the manual target
+`HexCADTheoryKahan` (`conformance/HexCADTheory/Kahan.lean`): its kernel check takes several
+minutes. -/
+
+/-- An alternating sentence, out of reach of `nra`: every nonnegative real has a square root. -/
+public theorem sqrt_exists : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by cad
+
+/-- `∃ ∀`: the squares are bounded below. -/
+example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
+
+/-- A quantifier elimination with a free parameter. -/
+example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by cad
+
+/-- A hypothesis over the parameters is an antecedent. -/
+example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by cad
+
+/-- Hypotheses are used in an elimination too: under `a ≥ 0` the answer is `True`. -/
+example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ (0 : ℝ) ≤ 0 := by cad
+
+/-- An equivalence with a quantified right-hand side is proved true, not eliminated. -/
+example : (∃ x : ℝ, x * x = 2) ↔ ∃ y : ℝ, y > 0 := by cad
+
+/-- error: cad: certificate export failed: the answer's atoms must be products of projection factors -/
+#guard_msgs in
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
+
+-- Export stops at its sample degree limit, which it names.
+/--
+error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+-/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
+
+/-- error: cad: the goal is false -/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 := by cad
+
+-- The false verdict is reported once a certificate of the elimination's answer `False` checks;
+-- that certificate needs the chain point `-√2`.
+/-- error: cad: the goal is false -/
+#guard_msgs in
+example : ∀ x : ℝ, x * x > 2 := by cad
+
+-- Under McCallum's operator as well.
+/-- error: cad: the goal is false -/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y * y = x := by cad (operator := .mcCallum)
+
+/-- error: cad: the goal is false for some value of the parameters -/
+#guard_msgs in
+example (x : ℝ) : ∃ y : ℝ, x * y = 1 := by cad
+
+-- A false verdict reached without a dropped hypothesis leaves the goal undecided.
+/--
+error: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h : |x| < 1
+  unsupported polynomial expression: `abs` is not a polynomial operation
+    |x|
+-/
+#guard_msgs in
+example (x : ℝ) (h : |x| < 1) : ∃ y : ℝ, x * y = 1 := by cad
+
+/-- error: cad: the stated answer disagrees with the elimination -/
+#guard_msgs in
+example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a > 0 := by cad
+
+/-- info: 'sqrt_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sqrt_exists
+
+/-! The projection operator. Lazard's is the default and certifies these goals; McCallum's and
+Collins' can be chosen. In `∃ z, x * z + y = 0` the factor `x * z + y` vanishes identically over
+`x = y = 0`, a cell of the decomposition: McCallum's lifting refuses it and the run falls back
+to Collins', while Lazard's evaluates it there. -/
+
+/-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+set_option trace.cad true in
+public theorem sqrt_lazard (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
+  cad
+
+/-- trace: [cad] certified under Hex.CAD.Operator.mcCallum -/
+#guard_msgs in
+set_option trace.cad true in
+public theorem sqrt_mcCallum (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
+  cad (operator := .mcCallum)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
+  cad (operator := .collins)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
+  cad (operator := .mcCallum)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+set_option trace.cad true in
+example (x y : ℝ) : (∃ z : ℝ, x * z ^ 2 + y = 0) ↔ (x ≠ 0 ∧ x * y ≤ 0 ∨ y = 0) := by cad
+
+/-! A stated answer must be a combination of projection factors. Lazard's projection of
+`z ^ 2 + a * z + 1` is the discriminant `a ^ 2 - 4`, whose factors `a ± 2` do not include the `a`
+of the stated answer below, so its certificate does not export and the run falls back to
+Collins', whose projection also has the middle coefficient `a`. -/
+
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by cad
+
+/-- info: 'sqrt_lazard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sqrt_lazard
+
+/-- info: 'sqrt_mcCallum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms sqrt_mcCallum
+
+/-! The compiled elimination checks heartbeats and cancellation between projection steps and
+lifted cells. Run to completion, this goal takes about two minutes; with a small budget it
+stops inside `cad` within a second, rather than running the elimination to completion and
+timing out afterwards. -/
+
+/--
+error: (deterministic) timeout at `cad`, maximum number of heartbeats (10000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 10000 in
+example : ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 → x * y * z ≤ 1 := by cad

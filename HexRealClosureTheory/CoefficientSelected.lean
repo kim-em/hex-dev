@@ -168,7 +168,7 @@ theorem exists_nested_selected
     have interpreted := firstMap_value f first (ordinary.1 f hf).1 (ordinary.1 f hf).2
     refine ⟨interpreted.2, ?_⟩
     rw [interpreted.2]
-    exact mapFraction_eval f first second (conditions f hf).1
+    exact mapFraction_eval f first second (ordinary.1 f hf).2 (conditions f hf).1
   have head : target.raw = (d.raw.substitute (firstMap first)).specialize (RingHom.id ℝ) second := by
     simpa only [firstDescriptor, Descriptor.map_raw] using raw
   refine ⟨first, hfirst, below, second, hsecond, belowFirst, target, head, ?_, ?_, ?_, ?_, ?_, ?_⟩

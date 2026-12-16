@@ -155,12 +155,8 @@ def mkAtom (e : Expr) : m Nat := do
     if let some i := index[({ expr := e } : ExprPtr)]? then
       return i
     let i := atoms.size
-    -- Update the arrays held by the state itself, so they stay unshared and the
-    -- push and insert happen in place.
     modifyThe State fun s =>
-      { s with vars := match s.vars with
-        | .growing atoms index => .growing (atoms.push e) (index.insert { expr := e } i)
-        | vars => vars }
+      { s with vars := .growing (atoms.push e) (index.insert { expr := e } i) }
     return i
 
 /-- Read an atom by identifier; an invalid identifier is an internal failure. -/
@@ -297,8 +293,7 @@ def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcom
       view := .commRing
       structureId := id
       instances := #[ring.commRingInst, ring.ringInst, ring.semiringInst] }
-    let views := (← getThe State).views
-    if let some r := views.ringIndex.find? views.ring e (·.key.agrees key) then
+    if let some r := (← getThe State).views.ring.find? (·.key.agrees key) then
       return r
     let some re ← (reifyRing? e (skipVar := false) : ReaderT Nat m (Option RingExpr)).run id
       | failWith (.internal "ring reifier returned nothing with atoms enabled")
@@ -309,10 +304,7 @@ def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcom
       ringId := id
       charInst? := ring.charInst?
       expr := re }
-    modifyThe State fun s =>
-      let i := s.views.ring.size
-      { s with views := { s.views with
-        ring := s.views.ring.push r, ringIndex := s.views.ringIndex.record e i } }
+    modifyThe State fun s => { s with views := { s.views with ring := s.views.ring.push r } }
     return r
   | .none => declineWith (.unsupportedCarrier carrier)
   | other => declineWith (.unsupportedView .commRing (describeClassification other))
@@ -330,8 +322,7 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
       view := .commSemiring
       structureId := id
       instances := #[sr.commSemiringInst, sr.semiringInst] }
-    let views := (← getThe State).views
-    if let some r := views.semiringIndex.find? views.semiring e (·.key.agrees key) then
+    if let some r := (← getThe State).views.semiring.find? (·.key.agrees key) then
       return r
     -- The pinned semiring reifier returns `none` for a top-level power with a
     -- symbolic exponent; that whole application is one atom.
@@ -339,10 +330,7 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
       | some re => pure re
       | none => pure (.var (← mkAtom e))
     let r : ReifiedSemiring := { key := key, source := e, carrier := carrier, semiringId := id, expr := re }
-    modifyThe State fun s =>
-      let i := s.views.semiring.size
-      { s with views := { s.views with
-        semiring := s.views.semiring.push r, semiringIndex := s.views.semiringIndex.record e i } }
+    modifyThe State fun s => { s with views := { s.views with semiring := s.views.semiring.push r } }
     return r
   | .none => declineWith (.unsupportedCarrier carrier)
   | other => declineWith (.unsupportedView .commSemiring (describeClassification other))
@@ -350,8 +338,6 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
 /-- Bind a reified semiring input to the sealed environment. -/
 def sealSemiring (r : ReifiedSemiring) (s : Sealed) : m (ProviderOutcome SealedSemiring) :=
   withOutcome do
-    unless (← getThe State).owns s do
-      failWith (.internal "the sealed environment does not belong to this session")
     if RingExpr.varBound r.expr > s.n then
       failWith (.variableOutOfRange (RingExpr.varBound r.expr - 1) s.n)
     return { reflected := r, sealed := s }
@@ -394,42 +380,13 @@ def validateCoefficients (ring : Arith.CommRing) (p : CoeffProvider) : m Unit :=
       failWith (.invalidProviderEvidence p.id "auxiliary evidence is not a typeclass instance")
     checkField p.id "auxiliary instance" inst ty
 
-/-- Validate the evidence returned by a registration for `cap`, returning it
-with metavariables instantiated. Commutative-ring normalization needs
-coefficient evidence; every other capability is a theorem-level record whose
-value is a well-typed instance of the named structure, free of metavariables
-and loose bound variables. -/
-private def validateEvidence (cap : Capability) (ring : Arith.CommRing) (reg : Registration) :
-    Evidence → m Evidence
+/-- Validate the evidence returned by a registration. -/
+private def validateEvidence (ring : Arith.CommRing) (reg : Registration) : Evidence → m Unit
   | .coefficients p => do
-    unless cap == .commRingNormalize do
-      failWith (.invalidProviderEvidence reg.id "coefficient evidence for a record capability")
     unless p.id == reg.id do
       failWith (.invalidProviderEvidence reg.id "evidence names a different provider")
     validateCoefficients ring p
-    return .coefficients p
-  | .record declName value => do
-    if cap == .commRingNormalize then
-      failWith
-        (.invalidProviderEvidence reg.id "record evidence for commutative-ring normalization")
-    unless isStructure (← (getEnv : MetaM Environment)) declName do
-      failWith (.invalidProviderEvidence reg.id s!"{declName} is not a structure")
-    let checked ← (observing? (do
-        let value ← instantiateMVars value
-        if value.hasMVar || value.hasLooseBVars then return none
-        Meta.check value
-        let ty ← whnfR (← inferType value)
-        return if ty.getAppFn.isConstOf declName then some value else none) :
-      MetaM (Option (Option Expr)))
-    let some (some value) := checked
-      | failWith (.invalidProviderEvidence reg.id
-          s!"record evidence is not a well-typed value of {declName} without metavariables")
-    return .record declName value
-
-/-- Charge the budget a registration reports for recognizing a carrier. -/
-private def chargeUsage (u : BudgetUsage) : m Unit := do
-  for d in BudgetDimension.all do
-    if u.get d ≠ 0 then charge d (u.get d)
+  | .record .. => pure ()
 
 /-- Select a provider for a capability on a classified commutative ring.
 
@@ -448,34 +405,26 @@ def selectProvider (cap : Capability) (ring : Arith.CommRing) :
     structureId := ring.id
     instances := #[ring.commRingInst] }
   if let some (_, o) := (← getThe State).providers.find? (·.1.agrees key) then
-    -- A cache hit runs no recognizer, so it reports no usage.
-    return match o with
-      | .success v _ => .success v Budget.zero
-      | .declined d _ => .declined d Budget.zero
-      | o => o
+    return o
   let regs := (← (registrations : MetaM (Array Registration))).filter (·.capability == cap)
-  -- A stable sort keeps registration order within a priority; grouping equal
-  -- priorities gives each level once, so dispatch visits every registration once.
-  let levels := (regs.toList.mergeSort fun a b => decide (a.priority ≥ b.priority)).splitBy
-    fun a b => a.priority == b.priority
+  let levels := (regs.map (·.priority)).qsort (· > ·) |>.toList.eraseDups
   let outcome ← withOutcome do
     for level in levels do
       let mut successes : Array (Registration × Evidence) := #[]
       let mut decline? : Option (Decline × BudgetUsage) := none
-      for reg in level do
+      for reg in regs do
+        if reg.priority != level then continue
         let result ← try (reg.recognize ring : SymM (ProviderOutcome Evidence))
           catch ex => do
             let msg ← (ex.toMessageData.toString : MetaM String)
             pure (.failure (.invalidProviderEvidence reg.id s!"registration threw: {msg}"))
         match result with
         | .notApplicable => pure ()
-        | .declined d u =>
-          chargeUsage u
-          if decline?.isNone then decline? := some (d, u)
+        | .declined d u => if decline?.isNone then decline? := some (d, u)
         | .failure f => failWith f
-        | .success ev u =>
-          chargeUsage u
-          successes := successes.push (reg, ← validateEvidence cap ring reg ev)
+        | .success ev _ =>
+          validateEvidence ring reg ev
+          successes := successes.push (reg, ev)
       if successes.size > 1 then
         declineWith (.ambiguousProvider cap (successes.map (·.1.id)))
       if let some (_, ev) := successes[0]? then
@@ -523,8 +472,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     ofInt := provider.ofInt
     interp := provider.interp
     cmp := order.quoteCmp s.n }
-  let cache := (← getThe State).converted
-  if let some c := cache.index.find? cache.entries r.key.source (·.key.agrees key) then
+  if let some c := (← getThe State).converted.find? (·.key.agrees key) then
     return c
   -- Every expansion bound is checked before normalization runs. A literal
   -- power `a ^ k` with `k > 0` raises the coefficient bound to at least `k`
@@ -543,10 +491,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
   charge .coefficientBits (coefficientBits ts)
   let usage := (← consumed)
   let c : Conversion := { key := key, reflected := r, sealed := s, provider := provider, order := order, terms := ts, usage := usage }
-  modifyThe State fun st =>
-    let i := st.converted.entries.size
-    { st with converted := {
-      entries := st.converted.entries.push c, index := st.converted.index.record r.key.source i } }
+  modifyThe State fun st => { st with converted := st.converted.push c }
   return c
 
 /-! # Proof reconstruction -/
@@ -682,11 +627,11 @@ provenance and canonical proposition identity. -/
 def addConditionM (c : Condition) : m Unit := do
   let prop ← (Sym.canon (← (shareCommon c.proposition : SymM Expr)) : SymM Expr)
   modifyThe State fun s =>
-    { s with conditions := s.conditions.add { c with proposition := prop } }
+    { s with conditions := addCondition s.conditions { c with proposition := prop } }
 
 /-- The conditions recorded so far, in first-occurrence order. -/
 def conditions : m (Array Condition) :=
-  return (← getThe State).conditions.items
+  return (← getThe State).conditions
 
 /-- The declines recorded so far. -/
 def declines : m (Array Decline) :=
@@ -724,9 +669,7 @@ def kernelCheck (e : Expr) : MetaM Unit := do
       {ex.toMessageData}"
 
 /-- Count distinct nodes across emitted proofs, stopping at the supplied cap.
-Nodes are compared structurally, so structurally equal subexpressions, such as
-shared certificates and instances, are counted once whether or not they are
-pointer-shared. This is a
+Shared certificate and instance subexpressions are counted once. This is a
 measurement for traces and audits, not a budget. -/
 def proofNodeCount (expressions : Array Expr) (cap : Nat) : Nat :=
   ((expressions.forM visit).run {}).2.size

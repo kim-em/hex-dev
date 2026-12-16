@@ -50,7 +50,7 @@ private meta def value (source : Expr) : MetaM RealAlgebraicNumber := do
       -- selected value without imposing positivity or discarding original guards.
       let x : Q(ℝ) ← pure source
       let authenticated ← match ← (AlgebraicRoot.identifyCoordinates q($x ^ (1 / 1 : ℝ))
-          source 1 Coefficients.prepare
+          source 1 Coefficients.prepareCoordinates
           (CommonTactic.rcf.algebraic.commonDegree.get (← getOptions))).run with
         | .ok identity => pure identity
         | .error error => throwError "rcf: {error.toMessageData}"

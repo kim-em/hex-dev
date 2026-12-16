@@ -797,7 +797,8 @@ instance or a resource failure remains terminal. If those languages cannot
 certify a new common polynomial, this explicit API reports its exact instance
 target. The automatic finite handler does not have that extra requirement.
 `Coefficients.prepare` exposes authenticated source preparation for the finite
-interface.
+interface; `prepareCoordinates` retains the same operation under its earlier
+name.
 
 The [supplied-instance regression](../../conformance/HexRCF/SuppliedIrreducibleProofs.lean)
 checks scoped instance visibility and explicit certification, while requiring

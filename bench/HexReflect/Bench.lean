@@ -10,14 +10,12 @@ import LeanBench
 /-!
 Benchmark registrations for `hex-reflect`.
 
-The registrations cover the three SPEC families. The normalization and
-quotation families take pure inputs; the batch-sharing family imports the
-`HexReflect` environment once per process, outside the timed region, and runs
-the session in `MetaM`:
+The registrations cover the three SPEC families with pure inputs, so the
+executable stays independent of an elaboration environment:
 
-* batch sharing: reflecting a batch of `n` constant-size inputs over four
-  shared atoms through the real session (`reflectRingBatch`), with reification,
-  cache lookup, sealing, conversion and proof reconstruction, `O(n)`;
+* batch sharing: interning a batch of `n` canonical atoms, each repeated
+  across the batch, through the same pointer-keyed atom map the session uses,
+  `O(n)` expected hash-map operations;
 * characteristic-aware normalization: converting a product of `n` distinct
   linear factors both without characteristic evidence and modulo a small
   characteristic, `O(2^n)` output terms with the reference model at the
@@ -37,89 +35,38 @@ open Lean.Grind.CommRing (Expr)
 
 /-! # Batch sharing -/
 
-/-- A batch of `n` distinct commutative-ring inputs over four shared atoms,
-reflected through the real session (`reflectRingBatch`) in an imported
-environment. Entry `i` is `x_(i % 4) * x_((i + 1) % 4) + (i + 1)`, so every
-atom recurs across the batch and every input is a distinct canonical source. -/
-structure SessionInput where
+/-- A batch of expressions over `n` shared atoms. Every input is a distinct
+`Lean.Expr` object built from the shared atom objects, so pointer-keyed
+interning sees repeated atoms. -/
+structure SharingInput where
   n : Nat
-  /-- The imported environment, the local context declaring the atoms, and
-  the inputs; `none` only when setup failed, which is reported on stderr. -/
-  setup : Option (Lean.Environment × Lean.LocalContext × Array Lean.Expr)
-  deriving Inhabited
+  atoms : Array Lean.Expr
+  batch : Array (Array Lean.Expr)
 
-instance : Hashable SessionInput where
-  hash input := mixHash (hash input.n) (hash (input.setup.map (·.2.2.size)))
+instance : Hashable SharingInput where
+  hash input := mixHash (hash input.n) (hash input.atoms.size)
 
-/-- The environment of the `HexReflect` umbrella, imported once per process.
-The search path is the toolchain's library, `LEAN_PATH`, and this
-executable's own `lib/lean` build directory, which must hold the `HexReflect`
-oleans: with Lake's artifact cache enabled, build with
-`LAKE_RESTORE_ARTIFACTS=true` (as CI does) so they are materialized there. -/
-initialize sessionEnvRef : IO.Ref (Option Lean.Environment) ← IO.mkRef none
+def prepSharing (n : Nat) : SharingInput :=
+  let atoms := (Array.range n).map fun i => Lean.mkFVar ⟨Lean.Name.mkNum `atom i⟩
+  let batch := (Array.range n).map fun i =>
+    (Array.range n).map fun j => atoms[(i + j) % n]!
+  { n, atoms, batch }
 
-unsafe def sessionEnv : IO Lean.Environment := do
-  if let some env ← sessionEnvRef.get then return env
-  let appDir ← IO.appDir
-  Lean.initSearchPath (← Lean.findSysroot) [appDir / ".." / "lib" / "lean"]
-  Lean.enableInitializersExecution
-  let env ← Lean.importModules #[{ module := `HexReflect }] {} (loadExts := true)
-  sessionEnvRef.set (some env)
-  return env
-
-/-- Core context for a session run: no heartbeat limit, so the timing covers
-the whole batch. -/
-def sessionCore : Lean.Core.Context :=
-  { fileName := "<hexreflect_bench>", fileMap := default, maxHeartbeats := 0 }
-
-private def buildInputs (n : Nat) : Lean.MetaM (Lean.LocalContext × Array Lean.Expr) := do
-  let int := Lean.mkConst ``Int
-  let decls : Array (Lean.Name × Lean.Expr) :=
-    (Array.range 4).map fun i => (Lean.Name.mkNum `x i, int)
-  Lean.Meta.withLocalDeclsDND decls fun xs => do
-    let mut inputs := #[]
-    for i in [0:n] do
-      let p ← Lean.Meta.mkAppM ``HMul.hMul #[xs[i % 4]!, xs[(i + 1) % 4]!]
-      inputs := inputs.push (← Lean.Meta.mkAppM ``HAdd.hAdd #[p, Lean.toExpr (Int.ofNat (i + 1))])
-    return (← Lean.getLCtx, inputs)
-
-/-- Report a setup or run failure and stop the process, so `verify` fails. -/
-def die {α : Type} [Inhabited α] (msg : String) : BaseIO α := do
-  (IO.eprintln s!"hexreflect_bench: {msg}").catchExceptions fun _ => pure ()
-  (IO.Process.exit 1 : IO α).catchExceptions fun _ => pure default
-
-/-- Import the environment and build the inputs outside the timed region. -/
-unsafe def prepSessionImpl (n : Nat) : SessionInput := unsafeBaseIO do
-  match ← (do
-      let env ← sessionEnv
-      let ((lctx, inputs), _) ← (buildInputs n).toIO sessionCore { env }
-      return (env, lctx, inputs)).toBaseIO with
-  | .ok setup => return { n, setup := some setup }
-  | .error e => die s!"session setup failed: {e}; the HexReflect oleans must be in \
-    this build's lib/lean (set LAKE_RESTORE_ARTIFACTS=true with the Lake artifact cache)"
-
-@[implemented_by prepSessionImpl]
-opaque prepSession (n : Nat) : SessionInput
-
-/-- Reflect the batch: reify every input, seal once, convert every entry and
-reconstruct its interpretation proof. Returns a hash of the atom count and of
-every entry's term count and proof; the proof contains the quoted term list,
-so the hash depends on every entry's terms. -/
-unsafe def runSessionImpl (input : SessionInput) : UInt64 := unsafeBaseIO do
-  let some (env, lctx, inputs) := input.setup | die "no session input"
-  let run : Lean.MetaM UInt64 := do
-    match ← reflectRingBatch inputs .grevlex with
-    | .success batch _ =>
-      return batch.entries.foldl
-        (fun acc e => mixHash acc (mixHash (hash e.conversion.terms.length) (hash e.result.proof)))
-        (hash batch.sealed.n)
-    | o => throwError "the batch did not succeed: {o.toMessageData fun _ => m!""}"
-  match ← (run.toIO sessionCore { env } { lctx }).toBaseIO with
-  | .ok (h, _) => return h
-  | .error e => die s!"session run failed: {e}"
-
-@[implemented_by runSessionImpl]
-opaque runSession (input : SessionInput) : UInt64
+/-- Intern every atom occurrence of the batch, returning the number of
+distinct identifiers and a hash of the assignment. -/
+def runSharing (input : SharingInput) : UInt64 := Id.run do
+  let mut index : AtomMap := {}
+  let mut acc : UInt64 := 0
+  for row in input.batch do
+    for e in row do
+      let i ← match index[({ expr := e } : Lean.Meta.Sym.ExprPtr)]? with
+        | some i => pure i
+        | none =>
+          let i := index.size
+          index := index.insert { expr := e } i
+          pure i
+      acc := mixHash acc (hash i)
+  return mixHash acc (hash index.size)
 
 /-! # Characteristic-aware normalization -/
 
@@ -165,17 +112,15 @@ reconstruction, returning its hash. -/
 def runQuoteTerms (input : TermsInput) : UInt64 :=
   hash (quoteTerms 2 input.terms)
 
-/- Cost model: each of the `n` inputs has constant size over four shared
-atoms. Reification, cache lookup (indexed by canonical source), conversion and
-proof reconstruction cost a constant per input, the sealed context has four
-atoms, and the result hash reads each entry once, so the batch costs `O(n)`. -/
-setup_benchmark runSession n => n
-  with prep := prepSession
+/- Cost model: each atom occurrence is one pointer hash and one map lookup,
+so a batch of `n` rows of `n` occurrences costs `O(n²)` operations. -/
+setup_benchmark runSharing n => n ^ 2
+  with prep := prepSharing
   where {
-    paramFloor := 64
-    paramCeiling := 4096
-    paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048, 4096]
-    maxSecondsPerCall := 20.0
+    paramFloor := 8
+    paramCeiling := 256
+    paramSchedule := .custom #[8, 16, 32, 64, 128, 256]
+    maxSecondsPerCall := 6.0
     targetInnerNanos := 200000000
     signalFloorMultiplier := 1.0
   }

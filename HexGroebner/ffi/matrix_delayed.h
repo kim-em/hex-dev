@@ -5,39 +5,36 @@
 #define HEX_GROEBNER_DELAYED_H
 
 #if HEX_GROEBNER_AVX2
-__attribute__((target("avx2")))
-static void delayed_update_avx2(matrix_context *c,const delayed_pivot *pivot,uint64_t factor) {
-    __m256i factors=_mm256_set1_epi64x((long long)factor);
-    uint8_t *data=lean_sarray_cptr(c->dense);
+/* Width 1 and 2 pivot updates, four independent scalar read-modify-writes per
+   step. Canonical columns are distinct, so the four cells differ. On AMD Zen 4
+   this is faster than a four-lane gather followed by four scalar stores,
+   which is what an AVX2 version needs, since AVX2 has no scatter. The
+   accumulator is a private buffer, disjoint from the borrowed pivot payload. */
+__attribute__((noinline))
+static void delayed_update_narrow(matrix_context *c,const delayed_pivot *pivot,uint64_t factor) {
+    uint8_t *restrict data=lean_sarray_cptr(c->dense);
+    const uint8_t *restrict ids=pivot->columns,*restrict cfs=pivot->coefficients;
+    const uint64_t n=pivot->size;
     uint64_t j=1;
-    for(;j+4<=pivot->size;j+=4) {
-        HEX_GROEBNER_DELAYED_UPDATE(c->width);
-        uint32_t indices[4];memcpy(indices,pivot->columns+(size_t)j*4,16);
-        __m128i ids=_mm_loadu_si128((const __m128i_u*)indices);
-        __m256i coefficients;
-        if(c->width==2) {
-            __m128i packed=_mm_loadl_epi64((const __m128i*)(pivot->coefficients+(size_t)j*2));
-            coefficients=_mm256_cvtepu16_epi64(packed);
-        } else {
-            uint32_t packed;memcpy(&packed,pivot->coefficients+(size_t)j,4);
-            coefficients=_mm256_cvtepu8_epi64(_mm_cvtsi32_si128((int)packed));
+#define DELAYED_CELL(k,b) do { uint32_t col_;memcpy(&col_,ids+(size_t)(k)*4,4); \
+        uint64_t x_;memcpy(&x_,data+(size_t)col_*8,8);x_+=factor*(b); \
+        memcpy(data+(size_t)col_*8,&x_,8); } while(0)
+    if(c->width==2) {
+        for(;j+4<=n;j+=4) {
+            HEX_GROEBNER_DELAYED_UPDATE(2);
+            uint16_t b[4];memcpy(b,cfs+(size_t)j*2,8);
+            DELAYED_CELL(j,b[0]);DELAYED_CELL(j+1,b[1]);DELAYED_CELL(j+2,b[2]);DELAYED_CELL(j+3,b[3]);
         }
-        __m256i products=_mm256_mul_epu32(coefficients,factors);
-        int contiguous=indices[1]==indices[0]+1 && indices[2]==indices[0]+2 && indices[3]==indices[0]+3;
-        __m256i current=contiguous?_mm256_loadu_si256((const __m256i_u*)(data+(size_t)indices[0]*8)):
-            _mm256_i32gather_epi64((const long long int*)data,ids,8);
-        __m256i updated=_mm256_add_epi64(current,products);
-        if(contiguous) _mm256_storeu_si256((__m256i_u*)(data+(size_t)indices[0]*8),updated);
-        else {
-            uint64_t values[4];_mm256_storeu_si256((__m256i_u*)values,updated);
-            for(unsigned k=0;k<4;++k) memcpy(data+(size_t)indices[k]*8,&values[k],8);
+        for(;j<n;++j) {uint16_t b;memcpy(&b,cfs+(size_t)j*2,2);DELAYED_CELL(j,b);}
+    } else {
+        for(;j+4<=n;j+=4) {
+            HEX_GROEBNER_DELAYED_UPDATE(1);
+            const uint8_t *b=cfs+j;
+            DELAYED_CELL(j,b[0]);DELAYED_CELL(j+1,b[1]);DELAYED_CELL(j+2,b[2]);DELAYED_CELL(j+3,b[3]);
         }
+        for(;j<n;++j) DELAYED_CELL(j,cfs[j]);
     }
-    for(;j<pivot->size;++j) {
-        uint64_t k=matrix_read(pivot->columns+(size_t)j*4,4);
-        uint64_t b=matrix_read(pivot->coefficients+(size_t)j*c->width,c->width);
-        delayed_write(c,k,delayed_read(c,k)+factor*b);
-    }
+#undef DELAYED_CELL
 }
 #endif
 
@@ -218,7 +215,7 @@ static int delayed_scan(matrix_context *c,uint64_t first,uint64_t *last,
 #if HEX_GROEBNER_AVX2
         if(hex_avx2_available()) {
             if(c->width==4) delayed_update_wide_avx2(c,&pivot,factor);
-            else delayed_update_avx2(c,&pivot,factor);
+            else delayed_update_narrow(c,&pivot,factor);
         }
         else
 #endif

@@ -30,7 +30,7 @@ coordinates `consToSnoc`, which preserves analytic submanifolds.
 
 open Set TauCeti HexCoveringsTheory Hex Hex.Coverings
 
-namespace HexCoveringsTheory
+namespace HexCADTheory
 
 /-- Moving the first of `n + 1` coordinates to the last: `Fin.cons t x ↦ Fin.snoc x t`. -/
 noncomputable def consToSnoc (n : ℕ) : (Fin (n + 1) → ℝ) ≃L[ℝ] (Fin (n + 1) → ℝ) :=
@@ -77,4 +77,4 @@ theorem exists_stackCell_pathSet_append (hk : path.length = k)
   · exact ⟨_, mem_stackCells.2 (Or.inl ⟨i, rfl⟩), by rw [hE]⟩
   · exact ⟨_, mem_stackCells.2 (Or.inr ⟨j, rfl⟩), by rw [hE]⟩
 
-end HexCoveringsTheory
+end HexCADTheory

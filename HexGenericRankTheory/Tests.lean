@@ -130,14 +130,6 @@ example (x : ℚ) : True := by
   fail_if_success have : (!![x]).rank ≤ 1 := by rank (caseSplits := 1)
   trivial
 
-instance : Fact (Nat.Prime 5) := ⟨by decide⟩
-
--- A large power of a variable replays in one kernel step.
-open MvPolynomial in
-example :
-    (!![X (0 : Fin 1) ^ 2000] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 5))).rank = 1 := by
-  rank
-
 open MvPolynomial in
 public theorem residueGeneric :
     (!![X (0 : Fin 1) ^ 3 - X 0] : Matrix (Fin 1) (Fin 1) (MvPolynomial (Fin 1) (ZMod 3))).rank = 1 := by

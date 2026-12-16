@@ -120,13 +120,13 @@ unsafe def NativeAssembly.complete (data : NativeAssembly) (index : Nat)
   diagnostic s!"begin predecessor collection at depth {index}"
   if index == 0 then return ← build (← operations data 0 #[])
   let mut initial := #[]
-  let mut types := #[]
+  let mut types := []
   for i in [:index] do
     let current ← owner data i
     for kind in #[``Packing, ``ValueSign, ``InverseFact] do
       let type ← mkAppM kind #[current.context]
       initial := initial.push (⟨← mkListLit type []⟩ : Inventory)
-      types := types.push (← mkAppM ``List #[type])
+      types := types ++ [← mkAppM ``List #[type]]
   let rec bindInventories (remaining : List Expr) (arguments : Array Expr) : MetaM Expr := do
     match remaining with
     | [] =>
@@ -134,7 +134,7 @@ unsafe def NativeAssembly.complete (data : NativeAssembly) (index : Nat)
       mkLambdaFVars arguments (← mkAppM ``Option.isSome #[read])
     | type :: rest =>
       withLocalDeclD `inventory type fun value => bindInventories rest (arguments.push value)
-  let program ← bindInventories types.toList #[]
+  let program ← bindInventories types #[]
   diagnostic s!"reader program constructed at depth {index}"
   let mut rules : SimpTheorems := {}
   for name in #[``Dag.replay_eq, ``Dag.step_eq, ``Node.check_eq, ``checkMoment_eq,
@@ -175,9 +175,7 @@ unsafe def NativeAssembly.scalar (data : NativeAssembly) (index : Nat)
 
 /-- Decode a native-produced polynomial through independently checked child
 facts. Its literal representation can be used as a supplied key; agreement
-with any computation is checked by the original-owner reader that consumes the
-key, such as `NativeOperations.packingReader`, completed by
-`NativeAssembly.complete` and checked by `checkedRecord`. -/
+with any computation is checked by the eventual original operation reader. -/
 unsafe def NativeAssembly.polynomial (data : NativeAssembly) (index : Nat)
     (polynomial : Expr) : MetaM Expr := do
   let current ← owner data index

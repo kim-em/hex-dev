@@ -7,7 +7,6 @@ module
 
 public meta import HexRealClosureTheory.NativeFactory
 public import HexRealClosure.SignCodec
-public meta import Std.Data.HashSet
 
 public meta section
 
@@ -51,17 +50,14 @@ unsafe def NativeCodecs.values (data : NativeCodecs) (depth : Nat)
       throwError "native coefficient codec has no original owner at depth {depth}"
     let mut keys := #[]
     let mut lower := #[]
-    let mut seen : Std.HashSet Codec.Json := {}
-    for value in values do
-      if seen.contains value then continue
-      seen := seen.insert value
+    for value in values.toList.eraseDups do
       let pair ← fields value
       if pair.isEmpty then continue
       unless pair.size == 2 do throwError "stored coefficient has wrong field count"
       lower := lower ++ (← fields pair[0]!)
       keys := keys.push pair
     let coefficientCodec ← data.values depth lower
-    let mut facts := #[]
+    let mut facts := []
     for pair in keys do
       let polynomial ← checkedRecord (← mkAppM ``Except.toOption
         #[← mkAppM ``Codec.readPoly #[coefficientCodec, jsonExpr pair[0]!]])
@@ -82,14 +78,12 @@ unsafe def NativeCodecs.values (data : NativeCodecs) (depth : Nat)
           data.values (previous + 1) (← fields children)
       let reader ← data.read depth graphCodec polynomial (toExpr claimed) (jsonExpr packet)
       let fact ← data.factory.readScalar owner polynomial (toExpr claimed) reader
-      facts := facts.push fact
-    let factsExpr ← mkListLit (← mkAppM ``SignFact #[owner.context]) facts.toList
+      facts := facts ++ [fact]
+    let factsExpr ← mkListLit (← mkAppM ``SignFact #[owner.context]) facts
     mkAppM ``Element.signCodec #[coefficientCodec, factsExpr]
 
 /-- Build a strict coefficient codec for the entire literal graph at one
-retained owner. Original domain checks remain in the reader that consumes this
-codec (the scalar `read` or an operation reader such as
-`NativeOperations.packingReader`), checked by `checkedRecord`. -/
+retained owner. Original domain checks remain in the eventual graph reader. -/
 unsafe def NativeCodecs.graph (data : NativeCodecs) (index : Nat)
     (packet : Codec.Json) : MetaM Expr := do
   match index with

@@ -61,14 +61,6 @@ depend on Mathlib. Every example in this chapter is checked with
 `import HexRealCoefficients`. The libraries are still incubating
 in `hex-dev` and have not been released.
 
-Run files that use `rcf` through `lake build`, `lake lean <file>` or the
-editor. Plain `lean` and `lake env lean` do not load the native libraries
-that implement Hex's compiled code, and when `rcf` reaches the handler of a
-closed coefficient, such as `√2`, `π` or an algebraic number, the Lean
-process aborts with
-`libc++abi: terminating due to uncaught exception of type lean::exception`
-rather than reporting an error in the file.
-
 # A first look
 %%%
 tag := "hex-real-tactic-first-look"

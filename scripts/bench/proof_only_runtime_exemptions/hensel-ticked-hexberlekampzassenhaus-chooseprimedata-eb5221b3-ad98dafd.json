@@ -1,6 +1,0 @@
-{
-  "path": "HexBerlekampZassenhaus/ChoosePrimeData.lean",
-  "baseline_blob": "eb5221b322415afbf1244fb7d41e9f0724e810d8",
-  "current_blob": "ad98dafdefd8f65dcf95a4cad4c8fda35395e8bb",
-  "reason": "Appends `probePrimeDataM`, a ticked twin of `probePrimeData?`, and `henselLiftDataM`, a ticked twin of `henselLiftData`. The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged."
-}

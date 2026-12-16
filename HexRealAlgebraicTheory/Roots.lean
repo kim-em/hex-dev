@@ -86,22 +86,6 @@ theorem roots_all_iff (f : RealAlgebraicPoly) :
   unfold roots
   cases f.toAlgebraic.roots <;> simp [realRoots]
 
-/-- An array with a nonzero entry gives a polynomial with finitely many real roots. -/
-theorem ofArray_roots_finite (cs : Array RealAlgebraicNumber) (h : cs.all (· == 0) = false) :
-    ((ofArray cs).roots.finite?).isSome = true := by
-  obtain ⟨i, hi, hne⟩ : ∃ (i : Nat) (hi : i < cs.size), ¬ (cs[i] == 0) = true := by
-    simpa [Array.all_eq_false] using h
-  have hc : cs[i] ≠ 0 := fun e => hne ((RealAlgebraicNumber.beq_iff _ _).mpr e)
-  have hp : (ofArray cs).toPolynomial ≠ 0 := by
-    intro h0
-    have hcoeff := coeff_ofArray cs i
-    rw [h0, Polynomial.coeff_zero, Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem hi,
-      Option.getD_some] at hcoeff
-    exact hc (RealAlgebraicNumber.toReal_injective (by simpa using hcoeff.symm))
-  cases hr : (ofArray cs).roots with
-  | all => exact absurd ((roots_all_iff _).mp hr) hp
-  | finite rs => rfl
-
 /-- The real comparison sort puts all retained roots in nondecreasing order. -/
 theorem realRoots_sorted (roots : RootSet) :
     (realRoots roots).toArray.toList.Pairwise (fun a b => a.root ≤ b.root) := by

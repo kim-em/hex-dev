@@ -303,19 +303,6 @@ attempts in `closed-wrap-attempts.jsonl`. `rcf` proves the five true ones in
 `supplied bounds did not establish the goal`, where the closed goal itself
 gets a false verdict.
 
-## Method order
-
-`method-attempts.jsonl` runs each method alone on every goal, stage by stage
-(`run_corpus.py --arms m:rcf,m:psatz,m:virtual_subst,m:nra,m:cad,rcf`), and
-`dispatch_order.py` replays the front end from those runs under other method
-orders (`dispatch-order.txt`). The replay of the default orders and the
-measured `rcf` arm agree on whether the goal is proved on 485 of 486 goals; on
-`compfiles:imo1961_p2b`, near the timeout, `rcf` proves it in 48 s and the
-replay times out. On this corpus `cad` proves no goal first under the default
-order, and no goal that another method does not also prove on its own, so it
-adds no proofs here. What it contributes is coverage of goals outside this
-corpus, which this run does not measure.
-
 ## Verdict
 
 **Useful today.**

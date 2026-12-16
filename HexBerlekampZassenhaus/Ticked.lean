@@ -129,21 +129,21 @@ def searchDirectM {m : Type → Type} [Monad m] (tick : m PUnit)
   searchDirectAuxM tick coreLc basis (basis.liftedFactors.size + 1)
     target (List.finRange basis.liftedFactors.size) budget stats
 
-/-- Ticked twin of `factorDirectCoreOfPlan`, running `tick` through the Hensel lift
-(`directLiftDataM`) and the recombination search. -/
+/-- Ticked twin of `factorDirectCoreOfPlan`, running `tick` before the Hensel lift and
+through the recombination search. -/
 def factorDirectCoreOfPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
     (core : SquareFreeInput) (modular : DirectPrimePlan core)
     (budget : Nat := defaultSubsetBudget) :
     m ClassicalOutcome := do
   tick
   let liftPlan := directLiftPlan core modular
-  let basis ← ZPoly.directLiftDataM tick core.poly liftPlan.coeffBound modular.data
+  let basis := directLiftedBasis core modular liftPlan
   let initialStats : ClassicalStats :=
     { prime := modular.prime
       primeProbes := modular.probes.size
-      liftedFactorCount := basis.liftedFactors.size
+      liftedFactorCount := basis.data.liftedFactors.size
       henselLifts := 1 }
-  match ← searchDirectM tick (DensePoly.leadingCoeff core.poly) core.poly basis
+  match ← searchDirectM tick (DensePoly.leadingCoeff core.poly) core.poly basis.data
       budget initialStats with
   | .declined reason _ stats => pure (.declined reason stats)
   | .factored factors _ stats =>

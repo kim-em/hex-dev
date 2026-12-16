@@ -149,7 +149,6 @@ UMBRELLA_BUILD_TARGETS = {
     "HexVirtualSubstTests",
     "HexRealTacticTests",
     "HexVirtualSubstTheoryProofProbe",
-    "HexCoveringsTheoryProofProbe",
     "HexVirtualSubstRouteProbes",
     "HexIntervalTheoryExperiment",
     "HexIntervalPntFks2Local",
