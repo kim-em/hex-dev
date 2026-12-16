@@ -218,4 +218,16 @@ def random : List Case := Id.run do
 /-- Every committed case. -/
 def all : List Case := named ++ random
 
+/-- Unsatisfiable cases for which `Covering.refutationAuto` falls back to Collins'
+projection. Over `a = b = 0`, `a c + b` vanishes identically in `c`, so the McCallum
+certificate is rejected; McCallum's projection refuses a member with the coefficient `x⁵`
+in `y`, above the replay's degree bound. Kept out of `all`, which the CAD fixtures and
+benchmarks share; the coverings fixtures emit them after it. -/
+def fallback : List Case :=
+  let x5 := x * x * x * x * x
+  [⟨"nullified-plane", some false, 3,
+    conj [at3 (a * c + b) .gt, at3 a .eq, at3 b .eq, at3 (c - 1) .lt]⟩,
+  ⟨"quintic-shift", some false, 2, conj [at2 (y - x5) .eq, at2 (y - x5 - 1) .gt]⟩,
+  ⟨"quintic-squares", some false, 2, conj [at2 (y * y - x5 - 1) .eq, at2 (y * y - x5 - 2) .gt]⟩]
+
 end Hex.Coverings.Corpus

@@ -13,8 +13,8 @@ Oracle: none (core); pinned Z3 4.15.4.0 and cvc5 1.5.0 verdicts and model checks
 `scripts/oracle/coverings_z3.py` and `scripts/oracle/coverings_cvc5.py`, python-flint 0.9.0
 univariate residues and their signs at the model sample through
 `scripts/oracle/coverings_flint.py`, and python-flint 0.9.0 checks of the exported refutation
-certificates (root counts, cells, coverage, atom signs and factorizations, and McCallum's
-projection with its product identities) through `scripts/oracle/coverings_refutation_flint.py`
+certificates (root counts, cells, coverage, atom signs and factorizations, and McCallum's or
+Collins' projection with its product identities) through `scripts/oracle/coverings_refutation_flint.py`
 (CI).
 Mode: always (core); `if_available` (CI), with Z3 and python-flint required under
 `HEX_REQUIRE_ORACLES=1` and cvc5 `if_available` even then.
@@ -469,9 +469,9 @@ private def sqrt3Half : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList 
 
 /-! # Search -/
 
--- The named corpus has the verdicts its cases record (`Corpus.Case.sat`); every model
+-- The named and fallback cases have the verdicts they record (`Corpus.Case.sat`); every model
 -- satisfies its formula exactly and every top-level covering covers the line.
-#guard Corpus.named.all fun case =>
+#guard (Corpus.named ++ Corpus.fallback).all fun case =>
   match case.sat, search case.formula with
   | some true, .sat m => m.size == case.arity && holdsAt m case.formula
   | some false, .unsat cover => case.arity == 0 || (uncovered (cover.map (·.info.cell))).isNone

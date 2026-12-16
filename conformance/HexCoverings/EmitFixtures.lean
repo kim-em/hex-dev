@@ -32,12 +32,12 @@ remainder and sign at `θ`. `unknown` is not a disagreement.
 refutation certificate (`refutations.jsonl`), which
 `scripts/oracle/coverings_refutation_flint.py` checks independently with
 python-flint: root counts, cells, chain order, coverage, atom signs and
-factorizations, and McCallum's projection of the required families with its
-product identities. Its coverage is McCallum certificates, which every
-unsatisfiable corpus case exports (satisfiable cases export models); `Covering.refutationAuto` falls back to Collins' projection
-whenever the McCallum export fails or its replay rejects the certificate, that
-fallback is checked only by Lean (`CoveringConformance.lean`), and a Collins
-record fails the oracle.
+factorizations, and the projection of the required families under the record's
+operator with its product identities. Every unsatisfiable case of `Corpus.all`
+exports a McCallum certificate (satisfiable cases export models);
+`Covering.refutationAuto` falls back to Collins' projection whenever the McCallum
+export fails or its replay rejects the certificate, which the cases of
+`Corpus.fallback`, emitted after `Corpus.all` in both streams, do.
 -/
 
 namespace Hex.Coverings.Emit
@@ -108,7 +108,7 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
     ("refutationBytes", toJson (literalRefutation.map String.utf8ByteSize)),
     ("refutationHash", toJson (literalRefutation.map fun t => toString (hash t)))]).compress
 
-def run : IO Unit := Corpus.all.forM emitCase
+def run : IO Unit := (Corpus.all ++ Corpus.fallback).forM emitCase
 
 /-! # Refutation certificates
 
@@ -176,11 +176,11 @@ private def emitRefutation (case : Corpus.Case) : IO Unit := do
     ("arity", toJson case.arity), ("body", body φ.kernelBody), ("operator", operator),
     ("checked", checked), ("cover", cert)]).compress
 
-def refutations : IO Unit := Corpus.all.forM emitRefutation
+def refutations : IO Unit := (Corpus.all ++ Corpus.fallback).forM emitRefutation
 
 /-- Declarations checking one exported model certificate in the kernel. -/
 def leanModel (index : Nat) (name : String) : IO (Option String) := do
-  let some case := Corpus.all.find? (·.name == name)
+  let some case := (Corpus.all ++ Corpus.fallback).find? (·.name == name)
     | IO.eprintln s!"unknown case {name}"; return none
   let φ := case.formula
   let .sat m := search φ | IO.eprintln s!"{name} is not sat"; return none
@@ -199,7 +199,7 @@ theorem accepted{index} : checkModel {case.arity} formula{index} certificate{ind
 
 /-- Declarations checking one exported refutation certificate in the kernel. -/
 def leanRefutation (index : Nat) (name : String) : IO (Option String) := do
-  let some case := Corpus.all.find? (·.name == name)
+  let some case := (Corpus.all ++ Corpus.fallback).find? (·.name == name)
     | IO.eprintln s!"unknown case {name}"; return none
   let φ := case.formula
   let .unsat c := search φ | IO.eprintln s!"{name} is not unsat"; return none
