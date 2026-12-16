@@ -115,8 +115,6 @@ theorem valid_atom {n : Nat} (s : SignSet) {p : ListPoly} (hp : ∀ t ∈ p, t.1
 
 end SignSet
 
-namespace Simplify
-
 theorem valid_mkNot {n : Nat} {p : Formula} (hp : p.Valid n) : (mkNot p).Valid n := by
   unfold mkNot; split <;> trivial
 
@@ -127,6 +125,8 @@ theorem valid_mkAnd {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) 
 theorem valid_mkOr {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
     (mkOr p q).Valid n := by
   unfold mkOr; split <;> trivial
+
+namespace Simplify
 
 /-! # Atoms -/
 

@@ -19,6 +19,7 @@ The checker works on a list of conjuncts in negation normal form (negations
 absorbed into comparisons). A refutation either
 
 - eliminates the last coordinate exactly and refutes the output (`elim`),
+- exchanges a coordinate with the last one in every conjunct (`swap`),
 - splits a disjunctive conjunct and refutes both cases (`branch`), or
 - closes the branch with a leaf rule on a chosen subset of the conjuncts:
   a `false` conjunct, a failing constant comparison, two comparisons of the same normalized polynomial that
@@ -96,6 +97,9 @@ inductive Refutation where
   | branch (i : Nat) (left right : Refutation)
   /-- Eliminate the last coordinate from the conjunction and refute the output. -/
   | elim (rest : Refutation)
+  /-- Exchange coordinate `j` with the last coordinate in every conjunct, which must be valid at
+  the current arity, and refute the result. -/
+  | swap (j : Nat) (rest : Refutation)
   deriving Repr
 
 /-- An inequality premise `p ≥ 0` (`strict = false`) or `p > 0`. -/
@@ -175,6 +179,15 @@ def productSum (cs : List Formula) (terms : List Product) : Option (ListPoly × 
     some (MvPoly.Kernel.mergeRows vs.length (vs.map (·.1)), vs.any (·.2))
   | none => none
 
+/-- Whether `c` compares a constant polynomial and the comparison fails, the
+condition `Leaf.constant` checks and the producer searches for. -/
+def failsConstant : Formula → Bool
+  | .atom p c =>
+    match constVal? (MvPoly.Kernel.normalize p) with
+    | some v => !evalCmp c v
+    | none => false
+  | _ => false
+
 /-- Check a leaf rule against a conjunct list. -/
 def Leaf.check (cs : List Formula) : Leaf → Bool
   | .absurd i =>
@@ -183,11 +196,8 @@ def Leaf.check (cs : List Formula) : Leaf → Bool
     | _ => false
   | .constant i =>
     match cs[i]? with
-    | some (.atom p c) =>
-      match constVal? (MvPoly.Kernel.normalize p) with
-      | some v => !evalCmp c v
-      | none => false
-    | _ => false
+    | some c => failsConstant c
+    | none => false
   | .clash i j =>
     match cs[i]?, cs[j]? with
     | some (.atom p c), some (.atom q d) =>
@@ -234,6 +244,10 @@ def refute (budget : Budget) : (n : Nat) → List Formula → Refutation → Boo
     match elim n (conj cs) budget with
     | .success χ => refute budget n (expand [nnf true χ]) rest
     | .declined _ => false
+  | 0, _, .swap _ _ => false
+  | n + 1, cs, .swap j rest =>
+    decide (j < n + 1) && cs.all (fun c => decide (c.Valid (n + 1))) &&
+      refute budget (n + 1) (cs.map (Formula.swapTo j n)) rest
 
 /-- Accept `r` as a refutation of `∃ x, φ` (arity `n + 1`, `x` the last
 coordinate) at every valuation of the first `n` coordinates. -/
@@ -285,6 +299,11 @@ def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
     match ← elimQuantM tick .existsReal n (conj cs) budget with
     | .success χ => refuteM tick budget n (expand [nnf true χ]) rest
     | .declined _ => pure false
+  | 0, _, .swap _ _ => pure false
+  | n + 1, cs, .swap j rest =>
+    if decide (j < n + 1) && cs.all (fun c => decide (c.Valid (n + 1))) then
+      refuteM tick budget (n + 1) (cs.map (Formula.swapTo j n)) rest
+    else pure false
 
 theorem refuteM_id (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutation) :
     Id.run (refuteM (pure ()) budget n cs r) = Kernel.refute budget n cs r := by
@@ -318,6 +337,15 @@ theorem refuteM_id (budget : Budget) (n : Nat) (cs : List Formula) (r : Refutati
       simp only [Kernel.elimQuant] at h
       simp only [refuteM, Kernel.refute, pure_bind, Id.run_bind, h]
       split <;> simp [ih]
+  | swap j rest ih =>
+    cases n with
+    | zero => rfl
+    | succ n =>
+      simp only [refuteM, Kernel.refute]
+      split <;> rename_i hb
+      · simp only [hb, Bool.true_and, ih]
+      · simp only [Bool.not_eq_true] at hb
+        rw [hb]; rfl
 
 /-- `Kernel.refuteSentence`, running `tick` before each elimination. -/
 def refuteSentenceM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Quantifier)
@@ -347,7 +375,7 @@ def closedLeaf (cs : List Formula) : Option Leaf :=
     | _, [] => none
     | i, c :: rest =>
       if c matches .ff then some (.absurd i)
-      else if (Leaf.constant i).check cs then some (.constant i)
+      else if failsConstant c then some (.constant i)
       else go (i + 1) rest
   go 0 cs
 
@@ -355,11 +383,14 @@ def closedLeaf (cs : List Formula) : Option Leaf :=
 def firstOr (cs : List Formula) : Option Nat :=
   cs.findIdx? fun | .or .. => true | _ => false
 
-/-- Produce a refutation by eliminating every coordinate, innermost first, and
-then splitting disjunctions until each closed branch is contradictory, with the
-remaining work. Every node costs one unit of `work`, shared between the two
-cases of a split. Runs `tick` before each elimination. Returns `none` when an
-elimination declines, a closed branch is satisfiable, or the work runs out. -/
+/-- Produce a refutation by eliminating every coordinate and then splitting
+disjunctions until each closed branch is contradictory, with the remaining work.
+Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
+existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
+coordinate), then the last coordinate if it was not ranked, exchanging the first
+one whose elimination succeeds with the last (`swap`). Every node, an exchange
+included, costs one unit of `work`, shared between the two cases of a split. Runs `tick` before each elimination. Returns `none` when every candidate
+declines, a closed branch is satisfiable, or the work runs out. -/
 partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget)
     (n : Nat) (cs : List Formula) (work : Nat) : m (Option (Refutation × Nat)) :=
   if work = 0 then pure none else do
@@ -369,12 +400,24 @@ partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Unit) (bud
   | none =>
     match n with
     | k + 1 =>
-      tick
-      match ← elimQuantM tick .existsReal k (conj cs) budget with
-      | .success χ =>
+      let cands := Kernel.candidates .existsReal 0 k (List.range (k + 1)) (conj cs) budget
+      -- the first candidate whose elimination succeeds, and the output
+      let rec first : List Nat → m (Option (Nat × Formula))
+        | [] => pure none
+        | j :: js => do
+          tick
+          let cs := if j = k then cs else cs.map (Formula.swapTo j k)
+          match ← elimQuantM tick .existsReal k (conj cs) budget with
+          | .success χ => pure (some (j, χ))
+          | .declined _ => first js
+      match ← first (if cands.contains k then cands else cands ++ [k]) with
+      | some (j, χ) =>
+        -- an exchange is a second node
+        if j ≠ k && work = 0 then return none
+        let work := if j = k then work else work - 1
         return (← produceRefuteAuxM tick budget k (expand [nnf true χ]) work).map
-          fun (r, w) => (.elim r, w)
-      | .declined _ => pure none
+          fun (r, w) => (if j = k then .elim r else .swap j (.elim r), w)
+      | none => pure none
     | 0 =>
       match firstOr cs with
       | some i =>

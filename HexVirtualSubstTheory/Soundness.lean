@@ -836,9 +836,11 @@ theorem elimQuant_correct {q : Quantifier} {φ : QF (n + 1)} {ψ : QF n} {budget
   · simp only [elimQuant] at h
     split at h
     · rename_i ψ' h'
-      cases h
-      simp only [QF.toProp, elim_sound h' ρ, Prenex.toProp]
-      simp
+      split at h
+      · cases h
+        simp only [QF.toProp, elim_sound h' ρ, Prenex.toProp]
+        simp
+      · cases h
     · cases h
 
 theorem quant_congr (q : Quantifier) {p p' : Prenex (n + 1)}

@@ -362,6 +362,20 @@ private def posQuad : Formula := .atom [([0, 2], 1), ([1, 1], 1), ([0, 0], 1)] .
       .success (.atom [([2], 1), ([0], -4)] .lt)
   | .declined _ => false
 #guard Kernel.elimForall 1 posQuad { maxNodes := 0 } == .declined .nodeBudget
+-- Terms are counted before folding across disjuncts too: at `−∞`, `y*x + 1 > 0`
+-- becomes `y < 0 ∨ y = 0`, two terms, even where a false guard folds the
+-- disjunct away.
+private def yxPlusOne : Formula := .atom [([1, 1], 1), ([0, 0], 1)] .gt
+#guard Kernel.disjuncts 1 yxPlusOne { maxTerms := 3 } [⟨.ff, .negInf⟩, ⟨.ff, .negInf⟩] 0 0 ==
+  .declined .termBudget
+#guard Kernel.disjuncts 1 yxPlusOne { maxTerms := 4 } [⟨.ff, .negInf⟩, ⟨.ff, .negInf⟩] 0 0 ==
+  .success [.ff, .ff]
+-- A guard's terms are charged even when its disjunct folds to `false`.
+private def yPos : Formula := .atom [([1], 1)] .gt
+#guard Kernel.disjuncts 1 .ff { maxTerms := 1 } [⟨yPos, .negInf⟩, ⟨yPos, .negInf⟩] 0 0 ==
+  .declined .termBudget
+#guard Kernel.disjuncts 1 .ff { maxTerms := 2 } [⟨yPos, .negInf⟩, ⟨yPos, .negInf⟩] 0 0 ==
+  .success [.ff, .ff]
 -- The matrix arity is checked even under an empty prefix.
 #guard Kernel.qe 0 [] (.atom [([1], 1)] .gt) == .residual [] (.atom [([1], 1)] .gt) .malformed
 #guard Kernel.decide? [] (.atom [([1], 1)] .gt) == none
@@ -519,6 +533,31 @@ private def bothSigns : Formula := .and split (.atom [([1], 1)] .eq)
 -- A failing constant comparison closes a branch; a true one does not.
 #guard Kernel.proveForall 0 (.atom [] .eq) (.leaf (.constant 0))
 #guard !Kernel.proveForall 0 (.atom [([0], 1)] .eq) (.leaf (.constant 0))
+-- `∀ x y, x = 0 → x*y³ + y² ≥ 0`: the last coordinate `y` is cubic, so the producer ranks
+-- the coordinates as `Kernel.qe` does, eliminates `x` by its Gauss pivot first, and records
+-- the exchange.
+private def cubicImp : Formula :=
+  .or (.not (.atom [([1, 0], 1)] .eq)) (.atom [([1, 3], 1), ([0, 2], 1)] .ge)
+private def cubicRef : Option Refutation := produceRefute {} 2 (expand [nnf false cubicImp]) 100
+#guard cubicRef.map (Kernel.proveForall 2 cubicImp) == some true
+#guard (cubicRef.map fun | .swap 0 _ => true | _ => false) == some true
+-- An exchange index out of range rejects, as does an exchange at arity zero.
+#guard (cubicRef.map fun
+  | .swap 0 rest => !Kernel.proveForall 2 cubicImp (.swap 2 rest)
+  | _ => false) == some true
+#guard !Kernel.proveForall 0 .ff (.swap 0 (.leaf (.absurd 0)))
+-- The exchange needs valid conjuncts: swapping coordinates 0 and 1 of the short
+-- exponent vector in `x = 0` would read it as `1 = 0`, which a constant leaf closes.
+#guard Kernel.refute {} 2 [.atom [([1], 1)] .eq] (.leaf (.constant 0)) == false
+#guard Kernel.refute {} 2 [.atom [([1], 1)] .eq] (.swap 0 (.leaf (.constant 0))) == false
+-- The exchange is a node of the search: the cubic refutation has four.
+#guard (produceRefute {} 2 (expand [nnf false cubicImp]) 4).isSome
+#guard (produceRefute {} 2 (expand [nnf false cubicImp]) 3).isNone
+-- The last coordinate is tried when the ranking omits it: under `maxNodes := 1`
+-- the estimate keeps only the cubic `x`, while eliminating `y` folds every test
+-- point to `false`.
+#guard (produceRefute { maxNodes := 1 } 2
+  [.atom [([3, 0], 1)] .gt, .atom [([0, 1], 1)] .gt, .atom [([0, 1], 1)] .lt] 100).isSome
 -- Malformed input is rejected before any rule applies.
 #guard !Kernel.checkRefute 0 (.and .ff (.atom [([1, 1], 1)] .gt)) (.leaf (.absurd 0))
 #guard Kernel.checkRefute 0 (.and .ff (.atom [([1], 1)] .gt)) (.leaf (.absurd 0))
@@ -553,6 +592,11 @@ private def amGmNeg : Formula := .atom [([2, 0], -1), ([1, 1], 2), ([0, 2], -1)]
 -- Equality multiples are counted, not enumerated: `(n + d choose d)`, capped.
 #guard Psatz.monomialCount 3 4 1000 == (Psatz.monomials 3 4).length
 #guard Psatz.monomialCount 200 4 3000 == 3001
+-- A square family above the column cap is not built: four variables give 6
+-- differences and 12 centered differences.
+#guard (Psatz.squareFamily 4 [0, 1, 2, 3] {} 2).map List.length == some 18
+#guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 17 } 2 == none
+#guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 18 } 2 |>.isSome
 -- The producer's work is shared between split cases.
 private def splits (k : Nat) : Formula :=
   (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or .ff .ff)
@@ -570,6 +614,14 @@ private def xq : QF 1 := .atom ⟨MvPoly.X 0 * MvPoly.X 0 - MvPoly.C 2, .lt⟩
   | .residual .. => false
 private def cube : Prenex 0 :=
   .quant .forallReal (.quant .existsReal (.matrix (.atom ⟨MvPoly.X 1 ^ 3 - MvPoly.X 0, .eq⟩)))
+-- The public `∀` wrapper checks the size of its negated output: `∀ x, false` is
+-- `¬ true`, two nodes.
+#guard match elimQuant .forallReal (.ff : QF 1) { maxNodes := 1 } with
+  | .declined .nodeBudget => true
+  | _ => false
+#guard match elimQuant .forallReal (.ff : QF 1) { maxNodes := 2 } with
+  | .success ψ => !ψ.evalRat Fin.elim0
+  | _ => false
 #guard match qe cube {} with
   | .residual p (.degreeExceeded 1 3 2) => p == cube
   | _ => false

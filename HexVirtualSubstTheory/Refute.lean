@@ -235,13 +235,17 @@ theorem Leaf.check_sound {cs : List Formula} {r : Leaf} (h : r.check cs = true) 
   | constant i =>
     simp only [Leaf.check] at h
     split at h
-    · rename_i p c hi
-      split at h
-      · rename_i v hv
-        have hp := hcs _ (List.mem_of_getElem? hi)
-        simp only [holds, ← ev_normalize l p, ev_constVal hv, ← evalCmp_correct] at hp
-        simp [hp] at h
-      · cases h
+    · rename_i c hi
+      have hp := hcs _ (List.mem_of_getElem? hi)
+      cases c with
+      | atom p c =>
+        simp only [failsConstant] at h
+        split at h
+        · rename_i v hv
+          simp only [holds, ← ev_normalize l p, ev_constVal hv, ← evalCmp_correct] at hp
+          simp [hp] at h
+        · cases h
+      | _ => simp [failsConstant] at h
     · cases h
   | clash i j =>
     simp only [Leaf.check] at h
@@ -377,6 +381,22 @@ theorem refute_sound {budget : Budget} :
       rw [holds_nnf]; simp only [↓reduceIte]
       exact hx
     · cases h
+  | 0, cs, .swap _ _, h, ρ => by simp [refute] at h
+  | n + 1, cs, .swap j rest, h, ρ => by
+    simp only [refute, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+    obtain ⟨⟨hj, hv⟩, h⟩ := h
+    intro hcs
+    obtain ⟨L, hL, hlen⟩ : ∃ L, L = swapList 0 j n (List.ofFn ρ) ∧ L.length = n + 1 :=
+      ⟨_, rfl, by simp [length_swapList]⟩
+    have hof : List.ofFn (fun i : Fin (n + 1) => L[i.1]'(by rw [hlen]; exact i.isLt)) = L :=
+      List.ext_getElem (by rw [List.length_ofFn, hlen]) (fun i _ _ => by rw [List.getElem_ofFn])
+    refine refute_sound h (fun i : Fin (n + 1) => L[i.1]'(by rw [hlen]; exact i.isLt)) ?_
+    rw [hof]
+    intro d hd
+    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hd
+    rw [holds_swapTo (by rw [hlen]; exact hj) (by rw [hlen]; omega) (by rw [hlen]; exact hv c hc),
+      hL, swapList_swapList (by simpa using hj) (by simp)]
+    exact hcs c hc
 
 /-- `checkRefute_sound`: an accepted refutation of `∃ x, φ`. -/
 theorem checkRefute_sound {n : Nat} {φ : Formula} {r : Refutation} {budget : Budget}

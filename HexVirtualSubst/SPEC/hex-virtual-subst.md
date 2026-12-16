@@ -79,7 +79,7 @@ coverage theorem before replacing this generator.
 
 For a quantifier-free `φ : QF (n+1)`, let `E φ` be this complete list and
 `subst φ t : QF n` the Boolean extension of the atom rules below. The central
-companion theorem, `elim_correct`, is:
+companion theorem, `eliminate_correct`, is:
 
 ```text
 (∀ p ∈ φ.polys, degree p last ≤ 2) →
@@ -127,7 +127,7 @@ exact at every degree. Each atom `p ⋈ 0` becomes `b^e * p(-c/b) ⋈ 0`, where 
 is the degree of `p` in `x` rounded up to even. That makes the result an
 integer polynomial with the sign of `p(-c/b)`. The pivot therefore lifts the
 quadratic bound for every atom of the step; without a pivot, `x³ = y` is
-still refused. The rule is proved separately from `elim_correct`
+still refused. The rule is proved separately from `eliminate_correct`
 (`Gauss.exists_iff`): any witness satisfies the equation, so it is the root.
 
 An atom free of `x` has `e = 0`, so its substitution only drops the last
@@ -240,10 +240,11 @@ Nε := N₀ ∨ (Z₀ ∧ N₁) ∨ (Z₀ ∧ Z₁ ∧ N₂).
 The six rows of the finite-root table apply with `Zε,Pε,Nε`. In particular,
 equality just to the right of a root requires all derivatives to vanish;
 `q(r)=0` alone is insufficient. For the atom polynomial that generated `r`,
-whose guard excludes the identically zero case, `Zε` is `False`. Prove `eps_sign` by the exact Taylor identity
+whose guard excludes the identically zero case, `Zε` is `False`. Prove `eps_sameSign` by the exact Taylor identity
 `q(r+h)=q(r)+q'(r)*h+q''(r)*h²/2` and the sign of the first nonzero
 coefficient for sufficiently small **positive** `h`. Include the all-zero
-case and prove a common positive bound for a finite formula. `ε` is not a
+case and prove a common positive bound for a finite formula
+(`substitute_eventually`). `ε` is not a
 user-selectable small rational.
 
 ### Negative infinity
@@ -257,7 +258,7 @@ N∞ := α<0 ∨ (α=0 ∧ β>0) ∨ (α=0 ∧ β=0 ∧ γ<0).
 ```
 
 Again all six comparisons use the same table with `Z∞,P∞,N∞`. Prove
-`negInf_sign` by eventual dominance of the highest nonzero term. The odd
+`negInf_sameSign` by eventual dominance of the highest nonzero term. The odd
 linear term reverses sign at negative infinity. Constants and the zero
 polynomial require no limiting argument.
 
@@ -270,12 +271,15 @@ the original input. It substitutes the root of a Gauss pivot when one
 applies; otherwise it validates degree, generates the elimination set (the
 roots of an equational constraint when one applies, else the entire guarded
 set), and substitutes one test point at a time (`Kernel.disjuncts`). It declines once
-the terms of the atoms substituted so far exceed the term budget, or the nodes
-of the disjuncts completed so far exceed the node budget, so a size decline
-stops near the budget, past it by at most one atom or one disjunct, rather than
-building the whole output. The counts precede constant folding: a sibling that
-folds to `false`, or a later disjunct that folds to `true`, would have discarded
-what was counted, and the step declines all the same. A decline is a budget
+the terms of the atoms substituted so far and of the guards of the test points
+taken so far exceed the term budget, or the nodes of the disjuncts completed so
+far exceed the node budget, so a size decline stops near the budget, past it by
+at most one atom or one disjunct, rather than building the whole output. The
+term count precedes Boolean folding: each substituted atom is charged before
+its siblings fold, and each guard is charged even when its disjunct folds to
+`false`, so a sibling that folds to `false`, or a later disjunct that folds to
+`true`, would have discarded what was counted, and the step declines all the
+same. The node count is taken after each disjunct folds. A decline is a budget
 decision, not a verdict. It performs only proved exact local reductions.
 The completed disjunction is then simplified (`Formula.simplify`): every atom is
 made primitive with positive leading coefficient, constant atoms fold,
@@ -310,22 +314,21 @@ The compiled certificate route separates two types of claims:
 
 | Checker | Headline theorem |
 | --- | --- |
-| `checkElim φ ψ cert` | Acceptance implies `∀ρ, ψ.toProp ρ ↔ ∃x, φ.toProp (append ρ x)` (`checkElim_sound`). |
-| `checkRefute φ cert` | Acceptance implies `∀ρ, ¬∃x, φ.toProp (append ρ x)` (`checkRefute_sound`). |
+| `Kernel.checkElim q n φ p` | Acceptance implies `∀ρ, p.output.toProp ρ ↔ ∃x, φ.toProp (append ρ x)` for `q = ∃`, dually for `∀` (`Kernel.checkElim_sound`). |
+| `Kernel.checkRefute n φ r` | Acceptance implies `∀ρ, ¬∃x, φ.toProp (append ρ x)` (`Kernel.checkRefute_sound`). |
 
-The producer chooses order, proposed test points, polynomial identity data,
-and output. The checker regenerates the required canonical test-point keys,
-checks that every required point has a branch (or a checked impossible-guard
-proof), binds each branch to the actual input atom, checks the coefficient
-and radical identities, and applies the tables with their guards. A subset
-of test points can demonstrate existence but cannot certify elimination or
+The checker, not the producer, supplies everything coverage depends on: it
+regenerates the complete set of required test points, binds each branch to the
+actual input atom, and applies the tables with their guards. A subset of test
+points can demonstrate existence but cannot certify elimination or
 refutation. Missing branches, altered comparisons, stale inputs, forged
 coefficients, and unproved guards must be rejected. No hash, external CAS,
 or compiled Boolean enters a theorem hypothesis as trusted evidence.
-Certificates record point keys, per-atom coefficient/identity witnesses,
-guard derivations, proposed output nodes, and rewrite/refutation traces.
-Replay still enumerates the complete set; it replaces search for arithmetic
-expressions and simplifications with identity and rule checking. It makes no
+A certificate records only what the checker cannot cheaply rederive: the
+proposed output nodes and the rewrite or refutation trace with its identity
+witnesses.
+Replay still enumerates the complete set; it replaces search for
+simplifications with identity and rule checking. It makes no
 claim to avoid polynomial arithmetic or exhaustive coverage in the kernel.
 
 For `checkElim`, output is the exact disjunction reconstructed by these rules,
@@ -408,7 +411,9 @@ The implemented `Kernel.checkRefute n φ r` validates `φ` at arity `n + 1` and
 refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
 (`Kernel.checkRefute_sound`). A
 refutation node either eliminates the last coordinate exactly and refutes the
-NNF of the output (`elim`), splits a disjunctive conjunct, a `p ≠ 0`
+NNF of the output (`elim`), exchanges coordinate `j` of the current arity with
+the last one in every conjunct, after checking `j` is in range and every conjunct valid at
+that arity, and refutes the result (`swap`), splits a disjunctive conjunct, a `p ≠ 0`
 conjunct as `p < 0` and `p > 0`, or a `p ≥ 0` (`p ≤ 0`) conjunct as `p > 0`
 (`p < 0`) and `p = 0`, into two refuted cases (`branch`), or closes
 with a leaf: a `false` conjunct, a failing
@@ -423,9 +428,16 @@ negated matrix of a universal closure, and `refuteSentence_correct` proves a
 universal sentence. Checking costs one pass per certificate node, so the
 certificate's size bounds the replay. The reference producer eliminates every
 coordinate and splits the constant branches, charging every node to one work
-budget shared by both cases of a split (the tactic's `maxReplay`), so it succeeds on a true universal sentence
-whenever prenex elimination does; certificates with squares come from
-outside producers.
+budget shared by both cases of a split (the tactic's `maxSearch`). At each
+elimination it ranks and tries the coordinates as `Kernel.qe` does for one
+block of existential quantifiers (`Kernel.candidates`), from the conjunct list of
+the negated matrix rather than from the matrix itself, then tries the last
+coordinate if the ranking omitted it, and records an exchange, a node of its own,
+when the chosen coordinate is not the last. Ties are broken by the innermost
+current coordinate: unlike `Kernel.qe`, the producer does not carry source
+binders across exchanges. It makes no claim to succeed whenever prenex elimination of the
+sentence does: the two rank different formulas. Certificates with squares come
+from outside producers.
 
 The Positivstellensatz leaf `psatz` extends the linear rule to products: it
 accepts `Σ wₜ·Πᵢ fᵢ·Πₖ sₖ² + Σ μⱼ·eⱼ` that normalizes to a contradictory
@@ -711,6 +723,10 @@ rules, not claims of tactic support already present.
    checker (Boolean absorption), then universally close parameters.
    Test both signs of `a`, all three signs of the discriminant, and
    `a=b=c=0` separately.
+   The prenex form, which `(mode := certificate)` replays, copies the
+   existential into both polarities of the `↔`; after `x` is eliminated, the
+   output has degree five in `a`, so that route declines with
+   `degreeExceeded` under the degree-two bound.
 3. `∀ ε : ℝ, ε>0 → ∃ δ : ℝ, δ>0 ∧ 2*δ<ε`. In `δ`, boundaries are `0`
    and `ε/2`; at `0+ε'` the derivative signs give `δ>0` and `2*δ-ε<0`
    exactly when `ε>0`. Use the quantified-subformula route: the existential
