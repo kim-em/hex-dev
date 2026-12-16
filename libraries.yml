@@ -103,12 +103,12 @@ libraries:
   HexVirtualSubst:
     deps: [HexRealFormula, HexMvPoly]
     mathlib: false
-    done_through: 1
+    done_through: 2
     status: active
   HexVirtualSubstTheory:
     deps: [HexVirtualSubst, HexRealFormulaTheory, HexMvPolyTheory, HexRCF]
     mathlib: true
-    done_through: 1
+    done_through: 2
     status: active
     proof_probes: [bench/HexVirtualSubstTheory/ProofProbe]
   HexCoveringsTheory:
