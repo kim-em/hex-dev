@@ -288,13 +288,13 @@ def RequestedView.describe : RequestedView → String
 
 /-- Human-readable name of a budget dimension. -/
 def BudgetDimension.describe : BudgetDimension → String
-  | .terms => "polynomial terms"
   | .coefficientBits => "coefficient bits"
 
 /-- Diagnostic text for a budget report. -/
 def BudgetExhausted.toMessageData (b : BudgetExhausted) : MessageData :=
-  m!"budget exhausted in dimension {b.dimension.describe}: limit {b.limit}, \
-    consumed {b.consumed}, requested {b.requested}"
+  let step := if b.step.isEmpty then "" else s!" by {b.step}"
+  m!"{b.dimension.describe} (uninterruptible-evaluation guard) exceeded: \
+    limit {b.limit}, requested {b.requested}{step}"
 
 /-- Diagnostic text for a decline. -/
 def Decline.toMessageData : Decline → MessageData

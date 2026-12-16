@@ -74,6 +74,11 @@ abbrev ReifyM := StateRefT State (ExceptT Error MetaM)
 
 def abort (e : Error) : ReifyM α := throwThe Error e
 
+/-- Check one step against an uninterruptible-evaluation guard of the ring
+budget and record it. The reifier charges `coefficientBits` with the size of
+every rational it evaluates (a scalar, a denominator, or a power of either)
+before Lean's `Nat` and `Rat` arithmetic, `norm_num` or the kernel computes it
+in single bignum operations. -/
 def charge (dimension : Reflect.BudgetDimension) (amount : Nat) : ReifyM Unit := do
   match (← get).budget.charge dimension amount with
   | .error e => abort (.budget e)

@@ -138,11 +138,20 @@ and preserves the first occurrence, so side-goal order is deterministic.
 
 {docstring Hex.Reflect.dischargeConditions}
 
-Budgets bound the pure polynomial expansion of a request, in output terms
-and coefficient bits; the reifier walk polls `Core.checkSystem` instead of
-counting nodes. Exhaustion is a
-decline that reports the dimension, limit, consumed amount, and requested
-increment.
+Ring normalization runs step by step: `normalizeM` computes the same
+polynomial as core's `toPoly` or `toPolyC` with the same operations, and polls
+`Core.checkSystem` at every term of every product and at every step of every
+power, so `maxHeartbeats` and cancellation stop it. What remains
+uninterruptible is a power of a numeral literal, one bignum operation whose
+result is exponentially larger than its syntax. A budget holds the single
+uninterruptible-evaluation guard on it: the size in bits of the result,
+checked on its operands before it runs. Its limit is the
+largest numeral size for which the tactic front end still stops promptly under
+a small `maxHeartbeats`. An operation past the guard is a decline that reports
+the guard, its limit, the requested size, and the operation with its operand
+sizes.
+
+{docstring Hex.Reflect.normalizeM}
 
 {docstring Hex.Reflect.Budget}
 

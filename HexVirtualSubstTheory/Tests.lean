@@ -83,9 +83,11 @@ example : ∀ x : ℝ, (∃ y : ℝ, y ^ 2 = x) → x ^ 3 + x ≥ 0 := by virtua
 example : ∀ x : ℝ, (∃ y : ℝ, x * y ^ 2 + y + 1 = 0) ∨ x ^ 3 > 0 := by virtual_subst
 example : ∃ x : ℝ, (∀ y : ℝ, y ^ 2 + x * y + 1 > 0) ∧ x ^ 5 - x - 1 = 0 := by virtual_subst
 example (h : (2 : ℝ) > 1) : ∃ x : ℝ, x ^ 3 - 3 * x + 1 = 0 ∧ x > 1 := by virtual_subst [h]
--- A literal power past the reifier's coefficient-bit bound is declined before elimination.
+-- A power of a variable is one monomial for the reifier, so `x ^ 1000000000` reaches
+-- elimination, and the rcf fallback declines it at the dense-residual guard before the dense
+-- translation allocates its coefficients.
 /--
-error: real-formula: budget exhausted in dimension coefficient bits: limit 4096, consumed 0, requested 4097
+error: virtual_subst: degreeExceeded: `x` has degree 1000000000, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 1000000000, above the quadratic bound 2. The rcf fallback declined: dense residual coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 1000000002.
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 1000000000 = 2 := by virtual_subst

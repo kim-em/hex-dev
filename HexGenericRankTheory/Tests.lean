@@ -231,6 +231,15 @@ elab "inspect_generic " A:term : tactic => Tactic.withMainContext do
     conditions.normalizers := #[fun _ => throwError "normalizer ran before matching local hypothesis"] }
   unless (← HexGenericRankTheory.Provider.discharge r cfg).isSome do
     throwError "matching local hypothesis did not discharge the condition"
+  Tactic.closeMainGoal `inspect_generic (mkConst ``True.intro)
+
+-- Every guard declines at a zero limit once an operation it bounds runs: normalizing
+-- `2 ^ 3 * x` evaluates a literal power.
+open Lean Meta Elab Hex.Reflect in
+elab "zero_limits_decline " A:term : tactic => Tactic.withMainContext do
+  let A ← Term.elabTerm A none
+  Term.synthesizeSyntheticMVarsNoPostponing
+  let A ← instantiateMVars A
   for dim in BudgetDimension.all do
     let cfg : HexGenericRankTheory.Provider.Config := {
       reflection.budget := Budget.default.set dim 0 }
@@ -238,7 +247,10 @@ elab "inspect_generic " A:term : tactic => Tactic.withMainContext do
     | .declined (.budgetExhausted exhausted) _ =>
       unless exhausted.dimension == dim do throwError "wrong exhausted dimension"
     | _ => throwError "zero resource limit did not decline"
-  Tactic.closeMainGoal `inspect_generic (mkConst ``True.intro)
+  Tactic.closeMainGoal `zero_limits_decline (mkConst ``True.intro)
+
+example (x : ℚ) : True := by
+  zero_limits_decline !![2 ^ 3 * x]
 
 example (x : ℚ) (_hx : x ^ 2 ≠ 0) : True := by
   inspect_generic !![x ^ 2]

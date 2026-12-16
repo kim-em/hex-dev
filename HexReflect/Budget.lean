@@ -9,76 +9,78 @@ module
 public section
 
 /-!
-Resource accounting for symbolic reflection.
+The uninterruptible-evaluation guard of symbolic reflection.
 
-A budget bounds every dimension of a reflection request independently. The
-session records the initial budget, the consumed amounts, and derives the
-remaining amounts; a check happens before an operation whose cost can exceed
-the remaining amount, and exhaustion reports the dimension, limit, consumed
-amount, and requested increment.
+Ring normalization (`Hex.Reflect.normalizeM`) polls `Core.checkSystem` at every
+term of every product and at every step of every power, so `maxHeartbeats` and
+cancellation stop it promptly. Every native call between two polls costs time
+proportional to operands that polled steps built, except a single bignum
+operation whose result is far larger than its syntax: one GMP call, which
+nothing can stop once it starts. The one dimension of a `Budget`,
+`coefficientBits`, is a named *uninterruptible-evaluation guard* (decision
+21(d), issue #11435): it bounds the size in bits of the result of one such
+operation before it runs, whether it is a power of a numeral literal in
+normalization or a rational that a consumer such as the real-formula reifier
+evaluates.
 
-Every dimension bounds pure polynomial expansion inside Lean core (`toPoly`,
-`toPolyC` and their bignum arithmetic), which neither heartbeats nor
-cancellation can interrupt. Everything else is bounded by `maxHeartbeats` and
-the cancellation token: the reifier's walk polls `Core.checkSystem` at every
-node it visits, proof construction runs in `MetaM` loops that poll it, and
-kernel checking receives both limits.
+It is a limit on a single operation, not a running total: the session records
+the largest amount it has seen, and an operation above the limit is declined by
+name with the limit, the requested size and the operation that asked for it. A
+tactic front end that tries several methods goes on to the next one.
+
+Everything else is bounded by `maxHeartbeats` and the cancellation token: the
+reifier's walk polls `Core.checkSystem` at every node it visits, the translation
+of a normalized polynomial into terms polls it at every term, proof
+construction runs in `MetaM` loops that poll it, and kernel checking receives
+both limits.
 -/
 
 namespace Hex.Reflect
 
-/-- The independently bounded dimensions of a reflection request. -/
+/-- The uninterruptible-evaluation guards of a reflection request. -/
 inductive BudgetDimension where
-  /-- Converted monomials and polynomial terms. -/
-  | terms
-  /-- Coefficient size in bits. This dimension is a limit, not a running total. -/
+  /-- Bits of the result of one bignum operation. -/
   | coefficientBits
   deriving Repr, BEq, DecidableEq, Hashable, Inhabited
 
 /-- Every budget dimension, in declaration order. -/
 def BudgetDimension.all : List BudgetDimension :=
-  [.terms, .coefficientBits]
+  [.coefficientBits]
 
-/-- Per-dimension amounts, used both for limits and for consumed usage. -/
+/-- Per-dimension amounts, used both for limits and for the largest amounts
+seen. -/
 structure Budget where
-  /-- Converted monomials and polynomial terms. -/
-  terms : Nat
-  /-- Coefficient size in bits. -/
+  /-- Bits of the result of one bignum operation. -/
   coefficientBits : Nat
   deriving Repr, BEq, DecidableEq, Hashable, Inhabited
 
-/-- Consumed amounts, one per dimension. -/
+/-- The largest amounts seen, one per dimension. -/
 abbrev BudgetUsage := Budget
 
 namespace Budget
 
 /-- The amount recorded for one dimension. -/
 def get (b : Budget) : BudgetDimension → Nat
-  | .terms => b.terms
   | .coefficientBits => b.coefficientBits
 
 /-- Replace the amount recorded for one dimension. -/
 def set (b : Budget) : BudgetDimension → Nat → Budget
-  | .terms, v => { b with terms := v }
   | .coefficientBits, v => { b with coefficientBits := v }
 
-/-- Nothing consumed. -/
+/-- Nothing seen. -/
 def zero : Budget :=
-  { terms := 0, coefficientBits := 0 }
+  { coefficientBits := 0 }
 
-/-- The default limits for an interactive request. -/
+/-- The default limit: `coefficientBits` declines a bignum operation whose
+result is larger than the largest size whose end-to-end tactic run still stops
+promptly at a small `maxHeartbeats`. The measurements are in
+`SPEC/hex-reflect.md`, "Budgets and declines". -/
 @[expose] def default : Budget :=
-  { terms := 100000, coefficientBits := 4096 }
-
-/-- Pointwise difference, saturating at zero. -/
-def sub (a b : Budget) : Budget :=
-  { terms := a.terms - b.terms
-    coefficientBits := a.coefficientBits - b.coefficientBits }
+  { coefficientBits := 2 ^ 18 }
 
 /-- Pointwise maximum. -/
 def max (a b : Budget) : Budget :=
-  { terms := Nat.max a.terms b.terms
-    coefficientBits := Nat.max a.coefficientBits b.coefficientBits }
+  { coefficientBits := Nat.max a.coefficientBits b.coefficientBits }
 
 @[simp] theorem get_set_same (b : Budget) (d : BudgetDimension) (v : Nat) :
     (b.set d v).get d = v := by
@@ -87,25 +89,23 @@ def max (a b : Budget) : Budget :=
 @[simp] theorem get_zero (d : BudgetDimension) : zero.get d = 0 := by
   cases d <;> rfl
 
-theorem get_sub (a b : Budget) (d : BudgetDimension) :
-    (a.sub b).get d = a.get d - b.get d := by
-  cases d <;> rfl
-
 end Budget
 
-/-- The report returned when a request exceeds one budget dimension. -/
+/-- The report returned when an operation exceeds one guard. -/
 structure BudgetExhausted where
   /-- The exceeded dimension. -/
   dimension : BudgetDimension
   /-- The limit of that dimension. -/
   limit : Nat
-  /-- The amount consumed before the request. -/
+  /-- The largest amount seen before the operation. -/
   consumed : Nat
-  /-- The requested increment. -/
+  /-- The amount of the operation. -/
   requested : Nat
+  /-- The operation and its operand sizes, when the caller names them. -/
+  step : String := ""
   deriving Repr, BEq, DecidableEq, Inhabited
 
-/-- Initial limits together with the running usage. -/
+/-- Limits together with the largest amounts seen. -/
 structure BudgetState where
   initial : Budget
   consumed : BudgetUsage := Budget.zero
@@ -113,40 +113,31 @@ structure BudgetState where
 
 namespace BudgetState
 
-/-- Start accounting against `limits`. -/
+/-- Start checking against `limits`. -/
 def ofBudget (limits : Budget) : BudgetState :=
   { initial := limits }
 
-/-- Remaining amounts, pointwise. -/
-def remaining (s : BudgetState) : Budget :=
-  s.initial.sub s.consumed
-
-/-- Whether an increment of `amount` in dimension `d` fits the remaining
-budget. Limit dimensions compare `amount` itself against the limit. -/
+/-- Whether a step of `amount` in dimension `d` is within its limit. -/
 def fits (s : BudgetState) (d : BudgetDimension) (amount : Nat) : Bool :=
-  match d with
-  | .coefficientBits => amount ≤ s.initial.get d
-  | .terms => s.consumed.get d + amount ≤ s.initial.get d
+  amount ≤ s.initial.get d
 
-/-- The exhaustion report for dimension `d` and increment `amount`. -/
+/-- The exhaustion report for dimension `d` and a step of `amount`. -/
 def exhausted (s : BudgetState) (d : BudgetDimension) (amount : Nat) :
     BudgetExhausted :=
   { dimension := d, limit := s.initial.get d, consumed := s.consumed.get d,
     requested := amount }
 
-/-- Check an increment without consuming it. -/
+/-- Check a step without recording it. -/
 def check (s : BudgetState) (d : BudgetDimension) (amount : Nat) :
     Except BudgetExhausted Unit :=
   if s.fits d amount then .ok () else .error (s.exhausted d amount)
 
-/-- Consume an increment. Limit dimensions record the largest value seen. -/
+/-- Record a step of `amount` in dimension `d`, keeping the largest amount
+seen. -/
 def charge (s : BudgetState) (d : BudgetDimension) (amount : Nat) :
     Except BudgetExhausted BudgetState :=
   if s.fits d amount then
-    match d with
-    | .coefficientBits =>
-      .ok { s with consumed := s.consumed.set d (Nat.max (s.consumed.get d) amount) }
-    | .terms => .ok { s with consumed := s.consumed.set d (s.consumed.get d + amount) }
+    .ok { s with consumed := s.consumed.set d (Nat.max (s.consumed.get d) amount) }
   else
     .error (s.exhausted d amount)
 

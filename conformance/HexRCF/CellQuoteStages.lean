@@ -69,7 +69,7 @@ run_meta do
         sentinel.mvarId!.assign (mkNatLit 91)
         let result ← CellQuote.replayWith program decode
         -- A late charge after the quotation exercises budget exhaustion and rollback.
-        Hex.RealFormula.Reify.charge .terms 1
+        Hex.RealFormula.Reify.charge .coefficientBits 1
         return result
       let .ok quoted ← RootQuote.runWith action config
         | throwError "staged zero reader refused {positive}"
@@ -89,17 +89,17 @@ run_meta do
       logInfo m!"staged zero {positive}: axioms={axioms}"
       if positive then
         let exact := {config with ring := {config.ring with budget :=
-          {config.ring.budget with terms := quoted.usage.terms}}}
+          {config.ring.budget with coefficientBits := quoted.usage.coefficientBits}}}
         let .ok repeated ← RootQuote.runWith action exact
           | throwError "staged quotation failed at its exact budget"
         unless repeated.usage == quoted.usage do throwError "staged quotation usage changed"
         restored before sentinel
         let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
         let small := {exact with ring := {exact.ring with budget :=
-          {exact.ring.budget with terms := quoted.usage.terms-1}}}
+          {exact.ring.budget with coefficientBits := quoted.usage.coefficientBits-1}}}
         let .error (.budget exhausted) ← RootQuote.runWith action small
           | throwError "staged quotation accepted below its exact budget"
-        unless exhausted.dimension == .terms do throwError "wrong staged resource exhausted"
+        unless exhausted.dimension == .coefficientBits do throwError "wrong staged resource exhausted"
         restored before sentinel (some names)
         let touched ← IO.mkRef false
         let failed ← try

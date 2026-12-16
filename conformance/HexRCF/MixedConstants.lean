@@ -181,24 +181,24 @@ private meta def refuses (action : MetaM α) (expected : Option String := none) 
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "failed mixed finite API leaked proof auxiliaries"
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + Real.sqrt ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) > 0 := by rcf
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + Real.sqrt
       (Real.sqrt ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))) > 0 := by rcf
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + Real.pi +
-    Real.sqrt ((2 : ℝ)⁻¹ * 2 * (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ))) > 0 := by rcf
+    Real.sqrt ((2 : ℝ)⁻¹ * 2 * ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))) > 0 := by rcf
 
 private meta def enclosePower (typeArgument : Expr) (direct : Bool := false) : MetaM Unit := do
-  let power : Q(ℝ) := q((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
+  let power : Q(ℝ) := q(((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
   let source := mkAppN power.getAppFn (power.getAppArgs.set! 1 typeArgument)
   let _ ← Hex.RCF.checkProof `Hex.RCF.MixedConstants.powerType
     (← mkEq source source) (← mkEqRefl source)
@@ -209,15 +209,15 @@ private meta def enclosePower (typeArgument : Expr) (direct : Bool := false) : M
   let _ ← Finite.prepare q(∀ x : ℝ, x ^ 2 + Real.pi + $source > 0)
   throwError "expected real-power admission exhaustion"
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 run_elab enclosePower (.mdata {} q(ℝ))
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 run_elab enclosePower q(id ℝ)
 
-/-- error: rcf: budget exhausted in dimension coefficient bits: limit 4096, consumed 3, requested 4097 -/
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
 #guard_msgs (whitespace := lax) in
 run_elab enclosePower q(id ℝ) true
 

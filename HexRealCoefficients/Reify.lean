@@ -582,8 +582,7 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
       let replacements := (coefficients.zip parameters).foldl
         (fun m (e, p) => m.insert e p) ({} : ExprMap Expr)
       let abstracted := normalized.replace fun e => replacements[e]?
-      let budget := { (← get).budget.remaining with
-        coefficientBits := config.ring.budget.coefficientBits }
+      let budget := (← get).budget.initial
       let result ← Hex.RealFormula.Reify.reify abstracted parameters #[]
         { config with ring := { config.ring with budget } }
       let result ← match result with
@@ -697,12 +696,13 @@ Coordinates are the maximal closed coefficient subterms. With `split`, maximal
 subterms that reach a shared registered subject through ring operations are
 split down to it (see `collect`).
 
-Additive budgets bound cumulative charged work: output terms are charged as
-they are produced. The shared reifier's walk and proof construction are bounded
-by heartbeats and cancellation, not by a budget. Source scans cache by pointer,
-so their cost follows the size of the source as a DAG. Coefficient-bit limits
-retain the shared maximum-limit semantics; exponents and root degrees of
-evaluated coefficients are bounded by `EvalGuard`.
+The shared budget's one dimension is an uninterruptible-evaluation guard on
+the bits of the result of one bignum operation; usage records the largest
+operation seen, not a running total. The shared reifier's
+walk and proof construction are bounded by heartbeats and cancellation, not by
+a budget. Source scans cache by pointer, so their cost follows the size of the
+source as a DAG. Exponents and root degrees of evaluated coefficients are
+bounded by `EvalGuard`.
 
 Unsupported syntax and
 budget limits return structured errors. A known zero original divisor exposed

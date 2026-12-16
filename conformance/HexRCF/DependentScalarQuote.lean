@@ -57,22 +57,22 @@ run_meta do
         | throwError "dependent scalar quotation declined"
       -- One `terms` unit per decoder call gives exact and one-below limits.
       let charged : RootQuote.DecoderM := fun expression => do
-        Hex.RealFormula.Reify.charge .terms 1
+        Hex.RealFormula.Reify.charge .coefficientBits 1
         decoder expression
       let .ok probe ← RootQuote.runWith (RootQuote.quoteOptionWith input charged)
         | throwError "charged dependent scalar quotation declined"
       let config : Hex.RealFormula.Reify.Config := {}
       let exactConfig := {config with ring := {config.ring with budget :=
-        {config.ring.budget with terms := probe.usage.terms}}}
+        {config.ring.budget with coefficientBits := probe.usage.coefficientBits}}}
       let .ok exactResult ← RootQuote.runWith (RootQuote.quoteOptionWith input charged) exactConfig
         | throwError "dependent scalar quotation failed at its exact budget"
       unless exactResult.usage == probe.usage do
         throwError "dependent scalar quotation has unstable accounting"
       let small := {config with ring := {config.ring with budget :=
-        {config.ring.budget with terms := probe.usage.terms-1}}}
+        {config.ring.budget with coefficientBits := probe.usage.coefficientBits-1}}}
       let .error (.budget exhausted) ← RootQuote.runWith (RootQuote.quoteOptionWith input charged) small
         | throwError "dependent scalar quotation did not exhaust one term below its budget"
-      unless exhausted.dimension == .terms do
+      unless exhausted.dimension == .coefficientBits do
         throwError "dependent scalar quotation exhausted a different resource"
       let statement ← mkEq input (← mkAppM ``Option.some #[result.value])
       let proof ← Hex.RCF.checkProof `dependentScalar statement result.proof

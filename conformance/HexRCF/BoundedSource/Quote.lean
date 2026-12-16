@@ -57,22 +57,22 @@ private meta def retain (name : Name) (literal : Name) (anchor : SourceIdentity.
       sentinel.mvarId!.assign (mkNatLit 96)
       let result ← quote literal anchor equationValue enclosureValue
       -- A late charge after the quotation exercises budget exhaustion and rollback.
-      Hex.RealFormula.Reify.charge .terms 1
+      Hex.RealFormula.Reify.charge .coefficientBits 1
       return result
     let .ok baseline ← RootQuote.runWith action config
       | throwError "assembled source baseline refused"
     let exact := {config with ring := {config.ring with budget :=
-      {config.ring.budget with terms := baseline.usage.terms}}}
+      {config.ring.budget with coefficientBits := baseline.usage.coefficientBits}}}
     let .ok repeated ← RootQuote.runWith action exact
       | throwError "assembled source rejected its exact charged budget"
     unless repeated.usage == baseline.usage && !(← sentinel.mvarId!.isAssigned) do
       throwError "assembled source exact-budget usage or success restoration changed"
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let small := {config with ring := {config.ring with budget :=
-      {config.ring.budget with terms := baseline.usage.terms-1}}}
+      {config.ring.budget with coefficientBits := baseline.usage.coefficientBits-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith action small
       | throwError "bounded source accepted below its charged budget"
-    unless exhausted.dimension == .terms do throwError "wrong bounded source budget dimension"
+    unless exhausted.dimension == .coefficientBits do throwError "wrong bounded source budget dimension"
     let after ← getMCtx
     unless !(← sentinel.mvarId!.isAssigned) && before.mvarCounter == after.mvarCounter &&
         before.lmvarCounter == after.lmvarCounter && before.eAssignment.toList == after.eAssignment.toList &&

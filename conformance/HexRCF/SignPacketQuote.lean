@@ -97,13 +97,16 @@ run_meta do
   let same := mkConst ``context_eq
   let sentinel ← mkFreshExprMVar (mkConst ``Nat)
   let touched ← IO.mkRef false
+  let decodes ← IO.mkRef (0 : Nat)
   let decode : RootQuote.DecoderM := fun expression => do
     unless ← sentinel.mvarId!.isAssigned do
       sentinel.mvarId!.assign (mkNatLit 1)
       let _ ← mkFreshExprMVar (mkConst ``Nat)
     touched.set true
-    -- One `terms` unit per decoder call gives the exact and one-below limits below.
-    Hex.RealFormula.Reify.charge .terms 1
+    -- Each decoder call charges one more than the last, so the one-below limit
+    -- below fails on the last call, after the earlier ones have completed.
+    decodes.modify (· + 1)
+    Hex.RealFormula.Reify.charge .coefficientBits (100000 + (← decodes.get))
     liftM (RationalQuote.decoder (mkConst ``Data.registry) expression)
   let action := ScalarPacket.quoteWith reader prepared same decode
   let callerCount := (← getMCtx).decls.toList.length
@@ -112,29 +115,34 @@ run_meta do
   unless (← touched.get) && !(← sentinel.mvarId!.isAssigned) &&
       (← getMCtx).decls.toList.length == callerCount do
     throwError "successful packet quotation did not restore the mutated caller"
-  unless result.usage.terms > 0 do throwError "standalone sign packet never decoded"
+  unless result.usage.coefficientBits > 0 do throwError "standalone sign packet never decoded"
   let statement ← mkEq reader (← mkAppM ``Option.some #[mkConst ``fact])
   let proof ← Hex.RCF.checkProof `standalonePacket statement result.proof
   addDecl (.thmDecl {
     name := `Hex.RCF.SignPacketQuote.standalone_read,levelParams := [],
     type := statement,value := proof})
   let config : Nat → Hex.RealFormula.Reify.Config := fun limit =>
-    {ring := {budget := {Hex.Reflect.Budget.default with terms := limit}}}
+    {ring := {budget := {Hex.Reflect.Budget.default with coefficientBits := limit}}}
   touched.set false
+  let calls ← decodes.get
+  unless calls > 1 && result.usage.coefficientBits == 100000 + calls do
+    throwError "standalone sign packet decoded {calls} times"
+  decodes.set 0
   let callerCount := (← getMCtx).decls.toList.length
-  let .ok exact ← RootQuote.runWith action (config result.usage.terms)
+  let .ok exact ← RootQuote.runWith action (config result.usage.coefficientBits)
     | throwError "exact sign packet budget failed"
   unless exact.usage == result.usage do throwError "exact sign packet usage changed"
   unless (← touched.get) && !(← sentinel.mvarId!.isAssigned) &&
       (← getMCtx).decls.toList.length == callerCount do
     throwError "exact-budget packet quotation did not restore the mutated caller"
   touched.set false
+  decodes.set 0
   unchanged do
     let .error (.budget exhausted) ←
-        RootQuote.runWith action (config (result.usage.terms-1))
+        RootQuote.runWith action (config (result.usage.coefficientBits-1))
       | throwError "one-below sign packet budget did not exhaust"
-    unless exhausted.dimension == .terms && exhausted.consumed == result.usage.terms-1 &&
-        exhausted.requested == 1 do throwError "wrong sign packet budget boundary: {exhausted.consumed}+{exhausted.requested}"
+    unless exhausted.dimension == .coefficientBits && exhausted.consumed == result.usage.coefficientBits - 1 &&
+        exhausted.requested == result.usage.coefficientBits && (← decodes.get) == calls do throwError "wrong sign packet budget boundary: {exhausted.consumed}+{exhausted.requested}"
     logInfo m!"sign packet final exhaustion: {exhausted.consumed}+{exhausted.requested}"
   unless (← touched.get) && !(← sentinel.mvarId!.isAssigned) do
     throwError "exhausted packet quotation did not restore the mutated caller"

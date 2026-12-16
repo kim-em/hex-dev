@@ -106,10 +106,10 @@ run_meta do
       addDecl (.thmDecl {
         name := `Hex.RCF.ScalarQuoteTests.canonical_read,levelParams := [],
         type := statement,value := mkExpectedPropHint result.proof statement})
-    let carried := {Hex.Reflect.Budget.zero with terms := 7}
+    let carried := {Hex.Reflect.Budget.zero with coefficientBits := 7}
     let .ok continued ← ScalarQuote.quote codec facts (mkConst ``literal) decode {} carried
       | throwError "scalar quotation did not continue an existing budget"
-    unless continued.usage.terms == result.usage.terms+7 do
+    unless continued.usage.coefficientBits == result.usage.coefficientBits+7 do
       throwError "scalar quotation reset a carried resource dimension"
     let factType ← mkAppM ``Algebraic.SignFact #[mkConst ``Data.native]
     let noFacts ← mkAppOptM ``List.nil #[some factType]

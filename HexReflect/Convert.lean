@@ -57,36 +57,40 @@ where
     | 0, acc => acc
     | k + 1, acc => if acc ≥ cap then cap else go k (Nat.min (acc * b) cap)
 
-/-- An upper bound on the number of monomials produced by expansion,
-saturating at `cap`. Sums add term counts, products multiply them, and a
-literal power raises the count to that power. -/
-def termBound (cap : Nat) : RingExpr → Nat
-  | .num _ | .natCast _ | .intCast _ | .var _ => Nat.min 1 cap
-  | .neg a => termBound cap a
-  | .pow a k => satPow cap (termBound cap a) k
-  | .add a b | .sub a b => Nat.min (termBound cap a + termBound cap b) cap
-  | .mul a b => Nat.min (termBound cap a * termBound cap b) cap
+/-- Upper bounds on the number of monomials and on the bit size of any
+coefficient produced by expansion, in one pass, saturating at `cap`. Sums add
+term counts and products multiply them; a literal power raises the count to
+that power. Collecting `t` like products grows a coefficient by `⌈log2 t⌉`
+bits, nothing for a single term; the bit bound charges one bit per addition,
+sums bits across products, and multiplies bits by a literal exponent. -/
+def sizeBound (cap : Nat) : RingExpr → Nat × Nat
+  | .num k | .intCast k => (Nat.min 1 cap, Nat.min (Nat.log2 k.natAbs + 1) cap)
+  | .natCast k => (Nat.min 1 cap, Nat.min (Nat.log2 k + 1) cap)
+  | .var _ => (Nat.min 1 cap, Nat.min 1 cap)
+  | .neg a => sizeBound cap a
+  | .pow a k =>
+    let (t, b) := sizeBound cap a
+    if k = 0 then (Nat.min 1 cap, Nat.min 1 cap)
+    else (satPow cap t k, Nat.min ((b + growth t) * k) cap)
+  | .add a b | .sub a b =>
+    let (ta, ba) := sizeBound cap a
+    let (tb, bb) := sizeBound cap b
+    (Nat.min (ta + tb) cap, Nat.min (Nat.max ba bb + 1) cap)
+  | .mul a b =>
+    let (ta, ba) := sizeBound cap a
+    let (tb, bb) := sizeBound cap b
+    (Nat.min (ta * tb) cap, Nat.min (ba + bb + growth ta) cap)
+where
+  /-- Extra bits from collecting up to `t` like monomials: a sum of `t`
+  coefficients below `2 ^ b` is below `2 ^ (b + ⌈log2 t⌉)`. -/
+  growth (t : Nat) : Nat := if t ≤ 1 then 0 else Nat.log2 (t - 1) + 1
+
+/-- An upper bound on the number of monomials produced by expansion. -/
+def termBound (cap : Nat) (e : RingExpr) : Nat := (sizeBound cap e).1
 
 /-- An upper bound on the bit size of any coefficient produced by expansion,
-saturating at `cap`. Collecting `t` like products grows a coefficient by
-`⌈log2 t⌉` bits, nothing for a single term; this bound charges one bit per
-addition, sums bits across products, and multiplies bits by a literal
-exponent. -/
-def coeffBitBound (cap : Nat) : RingExpr → Nat
-  | .num k | .intCast k => Nat.min (Nat.log2 k.natAbs + 1) cap
-  | .natCast k => Nat.min (Nat.log2 k + 1) cap
-  | .var _ => Nat.min 1 cap
-  | .neg a => coeffBitBound cap a
-  | .pow a k => if k = 0 then Nat.min 1 cap
-      else Nat.min ((coeffBitBound cap a + termBitGrowth cap a) * k) cap
-  | .add a b | .sub a b => Nat.min (Nat.max (coeffBitBound cap a) (coeffBitBound cap b) + 1) cap
-  | .mul a b => Nat.min (coeffBitBound cap a + coeffBitBound cap b + termBitGrowth cap a) cap
-where
-  /-- Extra bits from collecting up to `t = termBound` like monomials: a sum of
-  `t` coefficients below `2 ^ b` is below `2 ^ (b + ⌈log2 t⌉)`. -/
-  termBitGrowth (cap : Nat) (a : RingExpr) : Nat :=
-    let t := termBound cap a
-    if t ≤ 1 then 0 else Nat.log2 (t - 1) + 1
+saturating at `cap`. -/
+def coeffBitBound (cap : Nat) (e : RingExpr) : Nat := (sizeBound cap e).2
 
 end RingExpr
 
@@ -242,6 +246,247 @@ def normalize (char? : Option Nat) (e : RingExpr) : Poly :=
   | none => e.toPoly
   | some c => e.toPolyC c
 
+/-! # Interruptible normalization
+
+`normalize` runs core's `Expr.toPoly` or `Expr.toPolyC` as one native call,
+which neither heartbeats nor cancellation can stop. `normalizeM` computes the
+same polynomial step by step: it runs the same `Poly` operations of core
+(`combine`, `mulConst`, `mulMon` and their characteristic forms) in the same
+order and calls `tick` at every term of every product and at every step of every
+power. A power is computed by a loop rather than by core's recursive descent, so
+its depth does not grow with the exponent. Each remaining native call costs time
+proportional to its operands, which earlier ticked steps built, except a power
+of a numeral literal: its result is exponentially larger than the syntax. Every
+such power is passed to `guard` before it runs. With `tick` and `guard` pure,
+`normalizeM` is `normalize` (`normalizeM_pure`), and the kernel replays
+`normalize` on the result in every proof. -/
+
+/-- Bits of an integer: `Nat.log2 |k| + 1`. -/
+def intBits (k : Int) : Nat := Nat.log2 k.natAbs + 1
+
+/-- A power of a numeral literal, which normalization evaluates as one native
+call. -/
+structure LiteralPower where
+  /-- Bits of the literal. -/
+  base : Nat
+  /-- The exponent. -/
+  exponent : Nat
+  deriving Repr, BEq, DecidableEq, Inhabited
+
+/-- An upper bound on the bits of the result. A literal of at most one bit
+(`0`, `1` or `-1`) keeps one bit at any power. -/
+def LiteralPower.bits (s : LiteralPower) : Nat :=
+  if s.base ≤ 1 then 1 else s.base * s.exponent
+
+/-- The power and its operand sizes, for a decline. -/
+def LiteralPower.describe (s : LiteralPower) : String :=
+  s!"a power of a {s.base}-bit literal to the exponent {s.exponent}"
+
+/-- The `Poly` operations of one normalization mode: core's integer operations,
+or their forms modulo a characteristic. `scalar` is the value a scalar takes
+before it multiplies coefficients. -/
+structure PolyOps where
+  combine : Poly → Poly → Poly
+  mulConst : Int → Poly → Poly
+  mulMon : Int → Mon → Poly → Poly
+  scalar : Int → Int
+
+/-- The operations of `Expr.toPoly`. -/
+def PolyOps.int : PolyOps where
+  combine := Poly.combine
+  mulConst := Poly.mulConst
+  mulMon := Poly.mulMon
+  scalar := id
+
+/-- The operations of `Expr.toPolyC c`. -/
+def PolyOps.mod (c : Nat) : PolyOps where
+  combine p q := p.combineC q c
+  mulConst k p := p.mulConstC k c
+  mulMon k m p := p.mulMonC k m c
+  scalar k := k % c
+
+section NormalizeM
+
+variable {m : Type → Type} [Monad m] (tick : m Unit) (guard : LiteralPower → m Unit)
+
+/-- `Poly.mul` (or `Poly.mulC`) of `p₁` and `p₂`, calling `tick` at every term
+of `p₁`. -/
+def mulM (o : PolyOps) (p₁ p₂ : Poly) : m Poly :=
+  go p₁ (.num 0)
+where
+  go : Poly → Poly → m Poly
+    | .num k, acc => do
+      tick
+      pure (o.combine acc (o.mulConst k p₂))
+    | .add k mo p, acc => do
+      tick
+      go p (o.combine acc (o.mulMon k mo p₂))
+
+/-- `Poly.pow` (or `Poly.powC`) by a loop of `k - 1` products, each `p` times
+the previous power, calling `tick` at every step. -/
+def powM (o : PolyOps) (p : Poly) : Nat → m Poly
+  | 0 => pure (.num 1)
+  | k + 1 => loop k p
+where
+  loop : Nat → Poly → m Poly
+    | 0, acc => pure acc
+    | j + 1, acc => do
+      tick
+      let acc ← mulM tick o p acc
+      loop j acc
+
+/-- `Expr.toPoly`, step by step. -/
+def toPolyM : RingExpr → m Poly
+  | .num k => pure (.num k)
+  | .intCast k => pure (.num k)
+  | .natCast k => pure (.num k)
+  | .var x => pure (Poly.ofVar x)
+  | .add a b => return (← toPolyM a).combine (← toPolyM b)
+  | .mul a b => do mulM tick .int (← toPolyM a) (← toPolyM b)
+  | .neg a => return (← toPolyM a).mulConst (-1)
+  | .sub a b => return (← toPolyM a).combine ((← toPolyM b).mulConst (-1))
+  | .pow a k =>
+    bif k == 0 then
+      pure (.num 1)
+    else match a with
+    | .num n => do guard ⟨intBits n, k⟩; pure (.num (n^k))
+    | .intCast n => do guard ⟨intBits n, k⟩; pure (.num (n^k))
+    | .natCast n => do guard ⟨intBits n, k⟩; pure (.num (n^k))
+    | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
+    | a => do powM tick .int (← toPolyM a) k
+
+/-- `Expr.toPolyC c`, step by step. -/
+def toPolyCM (c : Nat) : RingExpr → m Poly
+  | .num k => pure (.num (k % c))
+  | .natCast k => pure (.num (k % c))
+  | .intCast k => pure (.num (k % c))
+  | .var x => pure (Poly.ofVar x)
+  | .add a b => return (← toPolyCM c a).combineC (← toPolyCM c b) c
+  | .mul a b => do mulM tick (.mod c) (← toPolyCM c a) (← toPolyCM c b)
+  | .neg a => return (← toPolyCM c a).mulConstC (-1) c
+  | .sub a b => return (← toPolyCM c a).combineC ((← toPolyCM c b).mulConstC (-1) c) c
+  | .pow a k =>
+    bif k == 0 then
+      pure (.num 1)
+    else match a with
+    | .num n => do guard ⟨intBits n, k⟩; pure (.num ((n^k) % c))
+    | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
+    | a => do powM tick (.mod c) (← toPolyCM c a) k
+
+/-- `normalize`, step by step: core's `Expr.toPoly`, or `Expr.toPolyC c` when
+`char? = some c`, computed with the same `Poly` operations in the same order.
+`tick` runs at every term of every product and at every step of every power;
+`guard` receives every power of a numeral literal before it runs. With both pure
+it is `normalize` (`normalizeM_pure`). -/
+def normalizeM (char? : Option Nat) (e : RingExpr) : m Poly :=
+  match char? with
+  | none => toPolyM tick guard e
+  | some c => toPolyCM tick guard c e
+
+end NormalizeM
+
+theorem mulM_int (p₁ p₂ : Poly) :
+    mulM (m := Id) (pure ()) .int p₁ p₂ = p₁.mul p₂ := by
+  unfold mulM Poly.mul
+  generalize Poly.num 0 = acc
+  induction p₁ generalizing acc with
+  | num k => rfl
+  | add k mo p ih => exact ih _
+
+theorem mulM_mod (c : Nat) (p₁ p₂ : Poly) :
+    mulM (m := Id) (pure ()) (.mod c) p₁ p₂ = p₁.mulC p₂ c := by
+  unfold mulM Poly.mulC
+  generalize Poly.num 0 = acc
+  induction p₁ generalizing acc with
+  | num k => rfl
+  | add k mo p ih => exact ih _
+
+theorem powM_loop_int (p : Poly) :
+    ∀ j i, powM.loop (m := Id) (pure ()) .int p j (p.pow (i + 1)) =
+      p.pow (i + 1 + j)
+  | 0, _ => rfl
+  | j + 1, i => by
+    show powM.loop (m := Id) (pure ()) .int p j
+      (mulM (m := Id) (pure ()) .int p (p.pow (i + 1))) = _
+    rw [mulM_int, show p.mul (p.pow (i + 1)) = p.pow (i + 1 + 1) from rfl,
+      powM_loop_int p j (i + 1)]
+    congr 1
+    omega
+
+theorem powM_loop_mod (c : Nat) (p : Poly) :
+    ∀ j i, powM.loop (m := Id) (pure ()) (.mod c) p j (p.powC (i + 1) c) =
+      p.powC (i + 1 + j) c
+  | 0, _ => rfl
+  | j + 1, i => by
+    show powM.loop (m := Id) (pure ()) (.mod c) p j
+      (mulM (m := Id) (pure ()) (.mod c) p (p.powC (i + 1) c)) = _
+    rw [mulM_mod, show p.mulC (p.powC (i + 1) c) c = p.powC (i + 1 + 1) c from rfl,
+      powM_loop_mod c p j (i + 1)]
+    congr 1
+    omega
+
+theorem powM_int (p : Poly) (k : Nat) :
+    powM (m := Id) (pure ()) .int p k = p.pow k := by
+  cases k with
+  | zero => rfl
+  | succ k =>
+    have h := powM_loop_int p k 0
+    rw [show p.pow (0 + 1) = p from rfl, show 0 + 1 + k = k + 1 by omega] at h
+    exact h
+
+theorem powM_mod (c : Nat) (p : Poly) (k : Nat) :
+    powM (m := Id) (pure ()) (.mod c) p k = p.powC k c := by
+  cases k with
+  | zero => rfl
+  | succ k =>
+    have h := powM_loop_mod c p k 0
+    rw [show p.powC (0 + 1) c = p from rfl, show 0 + 1 + k = k + 1 by omega] at h
+    exact h
+
+theorem toPolyM_pure (e : RingExpr) :
+    toPolyM (m := Id) (pure ()) (fun _ => pure ()) e = e.toPoly := by
+  induction e with
+  | num | intCast | natCast | var => rfl
+  | add a b iha ihb => simp only [toPolyM, iha, ihb]; rfl
+  | mul a b iha ihb =>
+    simp only [toPolyM, iha, ihb]
+    exact mulM_int _ _
+  | neg a ih => simp only [toPolyM, ih]; rfl
+  | sub a b iha ihb => simp only [toPolyM, iha, ihb]; rfl
+  | pow a k ih =>
+    cases k with
+    | zero => rw [toPolyM.eq_def]; rfl
+    | succ k =>
+      cases a <;> first
+        | rfl
+        | (simp only [toPolyM] at ih ⊢; rw [ih]; simp only [powM_int]; rfl)
+
+theorem toPolyCM_pure (c : Nat) (e : RingExpr) :
+    toPolyCM (m := Id) (pure ()) (fun _ => pure ()) c e = e.toPolyC c := by
+  unfold Expr.toPolyC
+  induction e with
+  | num | intCast | natCast | var => rfl
+  | add a b iha ihb => simp only [toPolyCM, iha, ihb]; rfl
+  | mul a b iha ihb =>
+    simp only [toPolyCM, iha, ihb]
+    exact mulM_mod _ _ _
+  | neg a ih => simp only [toPolyCM, ih]; rfl
+  | sub a b iha ihb => simp only [toPolyCM, iha, ihb]; rfl
+  | pow a k ih =>
+    cases k with
+    | zero => rw [toPolyCM.eq_def]; rfl
+    | succ k =>
+      cases a <;> first
+        | rfl
+        | (simp only [toPolyCM] at ih ⊢; rw [ih]; simp only [powM_mod]; rfl)
+
+/-- With pure `tick` and `guard`, `normalizeM` is `normalize`. -/
+theorem normalizeM_pure (char? : Option Nat) (e : RingExpr) :
+    normalizeM (m := Id) (pure ()) (fun _ => pure ()) char? e = normalize char? e := by
+  cases char? with
+  | none => exact toPolyM_pure e
+  | some c => exact toPolyCM_pure c e
+
 /-- The term list of a reflected expression over a sealed environment of size
 `n`, or `none` when the syntax mentions a variable outside it, even one that
 normalization cancels. -/
@@ -272,10 +517,5 @@ def convert? {C : Type} [Zero C] [Add C] [BEq C] [LawfulBEq C]
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (ofInt : Int → C) (e : RingExpr) : Option (MvPoly n C cmp) :=
   (convertTerms? n char? e).map (ofIntTerms ofInt)
-
-/-- The largest absolute coefficient of a term list, in bits. -/
-def coefficientBits {n : Nat} (ts : List (Mono n × Int)) : Nat :=
-  ts.foldl (fun acc t => Nat.max acc (Nat.log2 t.2.natAbs + 1)) 0
-
 
 end Hex.Reflect

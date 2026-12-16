@@ -26,21 +26,21 @@ run_meta do
         throwError "packed context omitted construction charges"
       seen.set (some result)
       -- A late charge after packing exercises budget exhaustion.
-      Hex.RealFormula.Reify.charge .terms 1
+      Hex.RealFormula.Reify.charge .coefficientBits 1
       return ⟨result.context,result.checked,(← get).budget.consumed⟩
     let .ok quoted ← RootQuote.runWith action | throwError "native context packing declined"
     let some packed ← seen.get | throwError "native context result was not retained"
     let config : Hex.RealFormula.Reify.Config := {}
     let exactConfig := {config with ring := {config.ring with budget :=
-      {config.ring.budget with terms := quoted.usage.terms}}}
+      {config.ring.budget with coefficientBits := quoted.usage.coefficientBits}}}
     let .ok repeated ← RootQuote.runWith action exactConfig
       | throwError "native context packing failed at its exact budget"
     unless repeated.usage == quoted.usage do throwError "native context accounting changed"
     let small := {config with ring := {config.ring with budget :=
-      {config.ring.budget with terms := quoted.usage.terms-1}}}
+      {config.ring.budget with coefficientBits := quoted.usage.coefficientBits-1}}}
     let .error (.budget exhausted) ← RootQuote.runWith action small
       | throwError "native context packing did not exhaust one below its budget"
-    unless exhausted.dimension == .terms do throwError "native context exhausted another resource"
+    unless exhausted.dimension == .coefficientBits do throwError "native context exhausted another resource"
     let declaration := Declaration.defnDecl {
       name := `Hex.RCF.RootContextCases.child,levelParams := [],
       type := ← inferType packed.context,value := packed.context,hints := .regular 0,safety := .safe}
