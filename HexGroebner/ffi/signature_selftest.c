@@ -260,6 +260,12 @@ int main(void) {
             band_case(primes[i],8+(uint32_t)below(200),(unsigned)below(64),1+(unsigned)below(t%2?SIG_BAND:rows),
                       5+(unsigned)below(80));
     }
+    /* Single rows reduced by many dense pivots, so that entries take many
+       pivot applications: exact accumulation over p < 2^16, the subtraction
+       of big beyond. */
+    const uint64_t dense[]={3,32003,65521,65535,65537,2147483647};
+    for(unsigned i=0;i<sizeof dense/sizeof *dense;++i)
+        for(unsigned t=0;t<20;++t) band_case(dense[i],64+(uint32_t)below(200),64,1,90);
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));

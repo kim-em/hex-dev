@@ -696,7 +696,13 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
 }
 
 /* sig_band for one row, on a contiguous dense row dr: the same reductions,
-   outputs and counters, without the band's interleaving. */
+   outputs and counters, without the band's interleaving. Over p < 2^16 an
+   entry accumulates exactly: it starts below p and each pivot application
+   adds less than p^2 < 2^32, at most once per column of the frame (at most
+   2^20), so it stays below 2^53 and needs no subtraction of big. The function
+   is kept out of line, where its loop keeps dr and the multiplier in
+   registers. */
+__attribute__((noinline))
 static void sig_single(struct sig_frame *f,uint64_t *restrict dr,const sig_u32 *col,
         const sig_u32 *val,uint32_t n,uint32_t *oc,uint32_t *ov,uint32_t *on,
         uint64_t *work,uint64_t *reductions,uint64_t *subs) {
@@ -711,8 +717,9 @@ static void sig_single(struct sig_frame *f,uint64_t *restrict dr,const sig_u32 *
         uint32_t s=f->slot[k];
         if(s) {
             const struct sig_pivot *pv=&f->piv[s-1];
-            const sig_u32 *c=pv->col,*w=pv->val;const uint64_t m=p-v;
-            for(uint32_t j=1;j<pv->n;++j) {
+            const sig_u32 *c=pv->col,*w=pv->val;const uint64_t m=p-v;const uint32_t pn=pv->n;
+            if(p<65536) for(uint32_t j=1;j<pn;++j) dr[c[j]]+=m*w[j];
+            else for(uint32_t j=1;j<pn;++j) {
                 uint64_t *y=dr+c[j];uint64_t t=*y+m*w[j];*y=t>=big?t-big:t;
             }
             *work+=pv->n;*subs+=pv->n;++*reductions;
