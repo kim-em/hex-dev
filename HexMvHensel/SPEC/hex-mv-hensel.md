@@ -1610,6 +1610,28 @@ library against a whole factorizer. A required ratio therefore waits for
 SPEC assigns none. That is the same reasoning
 [hex-mv-gcd](../../HexMvGcd/SPEC/hex-mv-gcd.md) applies to FLINT's `fmpz_mpoly_gcd`.
 
+## Headline correctness theorem
+
+The headline correctness theorem is `HexMvHenselTheory.lift_spec`, in
+`HexMvHenselTheory/Bound.lean`:
+
+```lean
+theorem lift_spec (hv : valid inp = true)
+    (hq : 2 * coeffBound inp < inp.setup.modulus) (hF : IsLift inp Fs) :
+    ∃ cert, lift inp = .ok cert ∧ cert.factors.map e = Fs ∧
+      IsLift inp (cert.factors.map e) ∧
+      ∀ g ∈ cert.factors, ∀ u,
+        (coeff u (shift inp.setup.main inp.setup.point g)).natAbs ≤ coeffBound inp
+```
+
+For a valid input whose modulus exceeds twice `coeffBound`, whenever a
+lift `Fs` of the univariate images exists, `lift` returns it. The returned
+factors are the unique lift. They multiply to the target, agree with the
+images modulo the evaluation ideal, and carry the prescribed leading
+coefficients (`IsLift`). Every shifted factor's coefficients lie within
+`coeffBound`. The proof composes `lift_complete`, with the bound supplied by
+`boundsFactors_coeffBound`, and `lift_eq` and `lift_isLift`.
+
 ## The theory layer
 
 `hex-mv-hensel-theory` states in Mathlib's language the objects the
@@ -1779,19 +1801,16 @@ HexMvHenselTheory/
 HexMvHenselTheory.lean
 ```
 
-`libraries.yml` records the active core library and the planned companion:
+`libraries.yml` records the core library and its companion, with their
+current phase and status:
 
 ```yaml
   HexMvHensel:
     deps: [HexBasic, HexMvPoly, HexMvGcd, HexPoly, HexPolyZ, HexPolyFp, HexModArith, HexModular, HexArith]
     mathlib: false
-    done_through: 1
-    status: active
   HexMvHenselTheory:
     deps: [HexMvHensel, HexMvPolyTheory, HexPolyTheory, HexPolyZTheory]
     mathlib: true
-    done_through: 0
-    status: planned
 ```
 
 `HexMvGcd` supplies exact division, the `GcdOps` and `LawfulGcdOps`
@@ -1809,10 +1828,7 @@ the integer extended gcd underneath the `ZMod64` inverses.
 gives the reasons and "Open questions" records the amendment that would
 add it.
 
-All dependencies named above are active. `HexMvHensel` is registered as
-active at `done_through: 1`; the coordinates-and-modulus milestone is
-complete. `HexMvHenselTheory` remains a planned companion and is not yet
-registered in `libraries.yml`.
+All dependencies named above are active.
 
 ## Why the lift and the diophantine solver are one library
 

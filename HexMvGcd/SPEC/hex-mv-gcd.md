@@ -1931,6 +1931,26 @@ three sides should discharge the inputs without full interpolation. A large
 ratio there means the fast path is not firing. No advance ratio claim is made
 on the remaining families.
 
+## Headline correctness theorem
+
+The headline correctness theorem is `HexMvGcdTheory.gcd_spec`, in
+`HexMvGcdTheory/Gcd.lean`:
+
+```lean
+theorem gcd_spec (f h : MvPoly n Int cmp) :
+    e (gcd f h) ∣ e f ∧ e (gcd f h) ∣ e h ∧
+      (∀ d, d ∣ e f → d ∣ e h → d ∣ e (gcd f h)) ∧
+      e f = e (gcd f h) * e (cofactors f h).1 ∧
+      e h = e (gcd f h) * e (cofactors f h).2 ∧
+      ∀ d, d ∣ e (cofactors f h).1 → d ∣ e (cofactors f h).2 → IsUnit d
+```
+
+It is the end-to-end post-condition of the gcd API. `gcd f h` is a greatest
+common divisor in `MvPolynomial (Fin n) ℤ`, so by `gcd_associated` it is
+associated to every other one. The cofactors reconstruct both inputs and are
+coprime. The proof composes `gcd_dvd_left`, `gcd_dvd_right`, `dvd_gcd`,
+`cofactors_spec` and `cofactors_coprime`.
+
 ## The theory layer
 
 `hex-mv-gcd-theory` transports the Mathlib-free soundness and maximality
@@ -2088,19 +2108,16 @@ HexMvGcdTheory/
 HexMvGcdTheory.lean
 ```
 
-`libraries.yml` records the core library and its companion:
+`libraries.yml` records the core library and its companion, with their
+current phase and status:
 
 ```yaml
   HexMvGcd:
     deps: [HexBasic, HexMvPoly, HexPoly, HexPolyFp, HexResultant, HexArith, HexModArith, HexModular, HexPolyZGcd]
     mathlib: false
-    done_through: 1
-    status: active
   HexMvGcdTheory:
     deps: [HexMvGcd, HexMvPolyTheory]
     mathlib: true
-    done_through: 1
-    status: active
 ```
 
 `HexPolyZGcd` is the arity-one case, called rather than reimplemented;
