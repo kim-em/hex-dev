@@ -280,7 +280,8 @@ In dependency order:
 - **T2. Projection witnesses.** Product witnesses over the factor table give
   the hypothesis of `nonempty_delineation_of_signInvariant_collinsProjection`
   at each level; reuses glue P (`HexResultantTheory/CollinsMv.lean`).
-- **T3. Cells.** A checked child extends a good path (`child_good`), meets
+- **T3. Cells.** A checked child is a valid stack cell (`child_valid`) that extends a good
+  path (`PathGood.snoc`), meets
   the fibre over every base point (`child_nonempty`), and the assigned
   children cover the cylinder (`exists_assigned`).
 - **T4. Folds.** A leaf's Kleene value holds on its whole cell
@@ -469,8 +470,8 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   McCallum's constant order. The base cell is the set of the semantic path,
   whose levels carry the Lazard evaluations the cover's counts were read
   for, while the path factors stay the family members.
-- **Fibre evidence.** Every cover carries one `Fibre` per family member, in
-  family order. For a member that is not nullified at the parent sample
+- **Fibre evidence.** Every cover below the root carries one `Fibre` per
+  family member, in family order. For a member that is not nullified at the parent sample
   the entry has no exponents and witnesses one nonzero coefficient of the
   fibre. For a nullified member the cover replays its Lazard evaluation
   (`lazardOf`): for each base coordinate `x_j` in turn, the order `v_j` of
@@ -486,9 +487,9 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   power removed, and since every member has an entry no evidence can be
   omitted. The obligations have fewer coordinates than the sample, whose
   sign check reads only the coordinates they use. The Lazard delineation
-  fixes the removed exponents over the whole base cell, so the evaluation
-  replayed at the sample is the Lazard evaluation at every point of the
-  cell (`lazardOf_sound`, `lazardFibre_eq`). Cells
+  fixes the removed exponents over the whole base cell, so at every point of
+  the cell the specialization of the divided derivative replayed at the
+  sample is the Lazard evaluation there (`lazardOf_sound`, `lazardFibre_eq`). Cells
   valid for the Lazard evaluations at a sample are cells of the Lazard
   stack (`HexCADTheory/LazardStack.lean`, `LazardDelineation.isStackCell`):
   the real-root part `∏ (X - θᵢ)^{mᵢ}` of each evaluation has the same real

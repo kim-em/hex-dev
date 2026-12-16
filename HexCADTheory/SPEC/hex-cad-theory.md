@@ -12,7 +12,7 @@ runtime checker.
 `HexCAD`, `HexCoveringsTheory` and `HexRealFormulaTheory`, plus Mathlib and
 Tau Ceti. It reuses the per-level glue of
 [hex-coverings-theory](../../HexCoveringsTheory/SPEC/hex-coverings-theory.md)
-(`PathGood`, `child_good`, `child_nonempty`, `exists_assigned`, McCallum's
+(`PathGood`, `child_valid`, `child_nonempty`, `exists_assigned`, McCallum's
 lifting) rather than restating it. Emitted theorems may depend only on
 `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -43,13 +43,12 @@ theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true
 
 theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator}
     {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩
-      cert = true)
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩ cert = true)
     (ρ : Fin n → ℝ) : φ.toProp ρ ↔ ψ.toProp ρ
 
 theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩
-      cert = true) :
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩ cert =
+      true) :
     ψ.formula.IsQF ∧ ∀ v : Fin n → ℝ, φ.formula.Realize v ↔ ψ.formula.Realize v
 ```
 
@@ -79,11 +78,13 @@ operators instantiate it:
 - Collins' operator: `levelSound_collins` (`Cert.lean`, T2 to T5) with
   `PathGood`.
 - McCallum's: `levelSound_mcCallum` (`McCallum.lean`, T8) with `McGood`.
-- Lazard's: `levelSound_lazard` (`Lazard.lean`, T9) with `LzGood`. Its root
-  counts are read for the Lazard evaluations of nullified members; the
-  evaluation replayed at the parent sample is the Lazard evaluation over
-  the whole base (`lazardOf_sound`, `LazardEval.lean`; `lazardFibre_eq`),
-  and cells valid for those evaluations are cells of the Lazard stack
+- Lazard's: `levelSound_lazard` (`Lazard.lean`, T9) with `LzGood`. Below the
+  root its root counts are read for the Lazard evaluations of nullified
+  members. The exponents replayed at the parent sample are the removed
+  exponents at every point of the base, so at each base point the
+  specialization of the replayed divided derivative is the Lazard
+  evaluation there (`lazardOf_sound`, `LazardEval.lean`; `lazardFibre_eq`).
+  Cells valid for those evaluations are cells of the Lazard stack
   (`LazardDelineation.isStackCell`, `LazardStack.lean`).
 
 `sampleIn_of_linked` (`Link.lean`) places a point's literal sample in its

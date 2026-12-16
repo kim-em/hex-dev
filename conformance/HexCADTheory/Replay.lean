@@ -10,7 +10,7 @@ import HexCAD.Corpus
 projection operator. `#cad_replay c op` certifies the case `c` under `op`, requires that the
 run used `op`, quotes the certificate and has the kernel evaluate `Hex.CAD.Cert.checkQE`, whose
 soundness under every operator is `HexCADTheory.checkQE_sound`. The `cad` tactic tries Lazard's
-operator first and falls back to Collins', so the operator it certifies under depends on the goal;
+operator first by default and falls back to Collins', so the operator it certifies under depends on the goal;
 this fixes the operator per case and tests the checker and the exporter under each of them,
 not the tactic. -/
 
