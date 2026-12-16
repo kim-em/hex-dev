@@ -197,6 +197,14 @@ def main():
             run([snapshot, 'compare', f'{PREFIX}clean{stages}', f'{PREFIX}eager{stages}',
                  '--export-file', export], cpu=main_cpu, timeout=1800, name=f'compare-{stages}')
             results = json.loads(export.read_text())['results']
+            # Every repeat of both functions must have succeeded with one hash.
+            if len(results) != 2 or any(
+                    not r.get('hashes_agree') or r.get('budget_truncated')
+                    or len(r['points']) != r['config']['repeats']
+                    or any(pt['status'] != 'ok' or pt.get('error') is not None
+                           or pt['result_hash'] != r['observed_hash'] for pt in r['points'])
+                    for r in results):
+                raise RuntimeError(f'compare at prefix {stages} has a failed or partial point')
             hashes[stages] = {r['function'].rsplit('.', 1)[1][:5]: r['observed_hash'] for r in results}
             if len(set(hashes[stages].values())) != 1:
                 raise RuntimeError(f'compare diverged at prefix {stages}')
@@ -246,8 +254,12 @@ def main():
                 if now - began >= args.cap * 1_000_000_000:
                     # Past the cap is censored, even if the exit is first seen now;
                     # an arm that exited by itself must still have succeeded.
-                    item.update(exit_code=reap(process), censored=True, killed_at_cap=not done)
-                    if done and item['exit_code'] != 0:
+                    code = reap(process)
+                    # Killed by the cap only if SIGKILL ended it; any other exit
+                    # was the arm's own and must have succeeded.
+                    killed = code == -signal.SIGKILL
+                    item.update(exit_code=code, censored=True, killed_at_cap=killed)
+                    if not killed and code != 0:
                         raise RuntimeError(f'full-tower {arm} arm failed')
                 elif done:
                     item['exit_code'] = reap(process)

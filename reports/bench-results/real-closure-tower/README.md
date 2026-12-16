@@ -90,7 +90,10 @@ hashes in the retained exports. After capture the runner was also changed to
 kill children on interruption or SIGTERM (and have every child die with the
 runner), to require uncensored full-tower arms to succeed
 with five agreeing stages, and to give each full-tower arm its own cap measured
-from its own start. Neither change affects
+from its own start, and to reject a `compare` export with any failed or partial
+repeat. A `SIGKILL` of the runner itself still leaves any lean-bench `_child`
+worker of an active `compare` running; kill the runner's process groups in
+that case. Neither change affects
 measured code paths, and neither failure path occurred in this capture.
 The fingerprint covers root counts and multiplicities of every root but the
 interval and Thom signs of the selected root only; nonselected roots are not
