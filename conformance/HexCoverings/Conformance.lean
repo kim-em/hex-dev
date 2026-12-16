@@ -299,11 +299,11 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
 
 -- The projection of the unit circle contains `x² - 1` (discriminant factors).
 #guard
-  let p := project 1 [x * x + y * y - c 1]
+  let p := project 1 [Corpus.circle]
   p.contains (x - c 1) && p.contains (x + c 1)
 
 -- Resultant of two circles: the common `x = 1/2` appears.
-#guard (project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).contains
+#guard (project 1 [Corpus.circle, (x - c 1) * (x - c 1) + y * y - c 1]).contains
   (c 2 * x - c 1)
 
 /-- `x y² + y - 1`, with the nonconstant leading coefficient `x`. -/
@@ -352,35 +352,39 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
 
 /-! # Lifting -/
 
-private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1]))[1]!
+/-- The real roots `-√2, √2` of `t² - 2`. -/
+private def sqrt2Roots : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
+private def sqrt2 : RAN := sqrt2Roots[1]!
+private def half : RAN := RealAlgebraicNumber.ofRat (1 / 2)
+private def xy : RealFormula.Poly 2 := x * y
 
 -- `specialize` returns the coefficients in the next coordinate: at `x = 1/2` the circle is
 -- `y² - 3/4`; at `x = 0`, `x y` keeps both (zero) coefficients; at `x = √2`, `x² y - y + x²`
 -- is `y + 2`, rational from an irrational coordinate, and `x y + 1` is `√2 y + 1`.
-#guard (specialize #[RealAlgebraicNumber.ofRat (1 / 2)] (x * x + y * y - c 1)).toList.map
+#guard (specialize #[half] Corpus.circle).toList.map
   (·.toRat?) == [some (-3 / 4), some 0, some 1]
-#guard (specialize #[0] (x * y)).toList.map (·.toRat?) == [some 0, some 0]
+#guard (specialize #[0] xy).toList.map (·.toRat?) == [some 0, some 0]
 #guard (specialize #[sqrt2] (x * x * y - y + x * x)).toList.map (·.toRat?) == [some 2, some 1]
 #guard match (specialize #[sqrt2] (x * y + c 1)).toList with
   | [a, b] => a.toRat? == some 1 && b == sqrt2 && b.toRat?.isNone
   | _ => false
 
-#guard (rootsOver #[RealAlgebraicNumber.ofRat (1 / 2)] (x * x + y * y - c 1)).size == 2
-#guard (rootsOver #[RealAlgebraicNumber.ofRat 2] (x * x + y * y - c 1)).size == 0
-#guard nullified #[0] (x * y) && !nullified #[1] (x * y)
+#guard (rootsOver #[half] Corpus.circle).size == 2
+#guard (rootsOver #[RealAlgebraicNumber.ofRat 2] Corpus.circle).size == 0
+#guard nullified #[0] xy && !nullified #[1] xy
 -- Nullified at an irrational coordinate: `x² y - 2y` over `x = √2`.
 #guard nullified #[sqrt2] (x * x * y - c 2 * y) && !nullified #[sqrt2] (x * x * y - y)
-#guard (rootsOver #[0] (x * y)).size == 0
+#guard (rootsOver #[0] xy).size == 0
 #guard simplestBetween (some (1 / 3)) (some (1 / 2)) == 2 / 5
 #guard simplestBetween (some (-5 / 2)) (some (-2)) == -7 / 3
 #guard simplestBetween none (some (-7 / 2)) == -4
 #guard simplestBetween (some 0) none == 1
 #guard
-  let r := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
+  let r := sqrt2Roots
   let m := ratBetween (some r[0]!) (some r[1]!)
   m == 0 && r[0]! < m && m < r[1]!
 #guard
-  let r := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
+  let r := sqrt2Roots
   let m := ratBetween (some r[1]!) none
   r[1]! < m
 -- Both ends unbounded give `0`; close ends, one irrational, give a rational strictly between.
@@ -415,8 +419,9 @@ private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1
     ("lower-factor", "sat"), ("narrow-gap", "sat"), ("octic", "unsat"), ("octic-model", "sat"),
     ("quartic", "unsat"), ("quartic-model", "sat")]
 
-/-- The forced `(x - y)² < 0`: unsatisfiable, since a square is never negative. -/
-private def forced : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
+/-- The forced `(x - y)² < 0` (`square-negative`): unsatisfiable, since a square is never
+negative. -/
+private def forced : QF 2 := Corpus.squareNegative
 
 -- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
 #guard match search forced with
@@ -462,9 +467,7 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 
 /-! # Model certificates -/
 
-private def twoCircles : QF 2 :=
-  .and (.atom ⟨x * x + y * y - c 1, .eq⟩)
-    (.and (.atom ⟨(x - c 1) * (x - c 1) + y * y - c 1, .eq⟩) (.atom ⟨y, .gt⟩))
+private def twoCircles : QF 2 := Corpus.twoCirclesModel
 
 private def twoCirclesCert : Option ModelCert := match solve twoCircles with
   | .sat cert => some cert
@@ -526,7 +529,7 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
 
 /-! # Refutation certificates -/
 
-private def sumSquares : QF 2 := .atom ⟨x * x + y * y, .lt⟩
+private def sumSquares : QF 2 := Corpus.sumSquares
 
 /-- The refutation of `sumSquares` in the `Cert` format, which checks the
 Collins projection of each whole family. -/
@@ -534,8 +537,7 @@ private def sumSquaresCert : Option Cert.RefutationCert := match search sumSquar
   | .unsat c => Cert.refutation sumSquares c
   | _ => none
 
-private def circleParabola : QF 2 := .and (.atom ⟨x * x + y * y - c 1, .eq⟩)
-    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
+private def circleParabola : QF 2 := Corpus.circleParabola
 
 /-- The `Cert` refutation of a refuted formula, exported and checked. -/
 private def certRefutes (φ : QF n) : Bool := match search φ with

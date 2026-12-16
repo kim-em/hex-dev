@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexCoverings
+import HexCoverings.Corpus
 
 /-!
 Oracle: none (core).
@@ -94,9 +95,8 @@ private def certifies (φ : QF n) (ch : Characterization) : Bool :=
 private def shared : QF 1 := .and (.atom ⟨x1 * x1 - x1, .lt⟩) (.atom ⟨x1 * x1 + x1, .lt⟩)
 -- `x ≥ 1 ∧ x ≤ 0`: one sector `(-∞, 1)` spans the chain cells `(-∞, 0)`, `0`, `(0, 1)`.
 private def multi : QF 1 := .and (.atom ⟨x1 - c1 1, .ge⟩) (.atom ⟨-x1, .ge⟩)
-private def sumSquares : QF 2 := .atom ⟨x * x + y * y, .lt⟩
-private def circleParabola : QF 2 := .and (.atom ⟨x * x + y * y - c 1, .eq⟩)
-    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
+private def sumSquares : QF 2 := Corpus.sumSquares
+private def circleParabola : QF 2 := Corpus.circleParabola
 private def derivative : QF 2 :=
   .and (.atom ⟨c 2 * x * x - c 1, .eq⟩) (.atom ⟨(y + x * x) * (y + x * x), .lt⟩)
 -- `y + x + x²` and `y² - x` share the root `y = 0` over `x = 0`.
@@ -485,7 +485,7 @@ private def oneSample : Option LiteralSample :=
 -- Rotating it rejects, and so does checking the certificate against the same
 -- conjunction with its first two atoms exchanged, which has its own refutation.
 private def circleParabolaSwapped : QF 2 := .and (.atom ⟨y - x * x, .eq⟩)
-    (.and (.atom ⟨x * x + y * y - c 1, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
+    (.and (.atom ⟨Corpus.circle, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
 
 #guard match certOf circleParabola with
   | none => false

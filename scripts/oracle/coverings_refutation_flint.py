@@ -20,7 +20,9 @@ literal data, and never runs Lean code. With exact real algebraic numbers
 (FLINT `qqbar`) it
 
 * requires every sample's `m` to be squarefree with exactly one root `θ` in
-  `(lo, hi)`, and takes the point `(aᵢ(θ)/dᵢ)`;
+  `(lo, hi)`, both endpoints dyadic (a power-of-two denominator in lowest
+  terms), as the SPEC's literal sample requires, and takes the point
+  `(aᵢ(θ)/dᵢ)`;
 * recomputes the root counts of a polynomial of level `j` at a point (whether
   its specialization in `x_{j-1}` over the point's prefix is the zero
   polynomial, its distinct real roots, how many lie below the point's
@@ -73,7 +75,8 @@ certificates; a Collins certificate is reported as a failure, not skipped. One
 small certificate is also mutated (an atom sign, a root index, the scales of
 every product identity, the sign of one, a dropped product identity, an
 assignment, a chain point moved off its root, a chain point without its
-counts, and a count keyed by its terms in another order) and each mutation
+counts, a count keyed by its terms in another order, and an isolating
+interval with an endpoint that is not dyadic) and each mutation
 must reject; two primitive members that the basis check refuses (`basis_cases`)
 must reject too, so the oracle is not vacuous.
 
@@ -102,7 +105,7 @@ DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
 REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", "octic",
             "quartic", "sphere-product", "random3-6"}
 MUTATED = "sum-squares-negative"
-MUTATIONS = 9
+MUTATIONS = 10
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
 REPLAY_DEGREE = 4
@@ -266,6 +269,8 @@ class Oracle:
                     "defining polynomial is not squarefree")
             lo, hi = rat(s["lo"]), rat(s["hi"])
             require(lo < hi, "empty isolating interval")
+            require(all(e.denominator & (e.denominator - 1) == 0 for e in (lo, hi)),
+                    "an isolating interval with an endpoint that is not dyadic")
             qlo, qhi = q.number(lo), q.number(hi)
             inside = [r for r, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
                       if q.compare(qlo, r) < 0 and q.compare(r, qhi) < 0]
@@ -629,6 +634,9 @@ def mutations(record):
     key = next(c for c in nested(r)["chain"][0]["point"]["counts"] if len(c["poly"]) > 1)
     key["poly"].reverse()
     out.append(("count keyed by its terms in another order", r))
+    r = copy.deepcopy(record)
+    r["cover"]["chain"][0]["point"]["sample"]["lo"] = [-1, 3]
+    out.append(("non-dyadic interval endpoint", r))
     r = copy.deepcopy(record)
     sub = nested(r)
     sub["req"][0]["c"] = -sub["req"][0]["c"]

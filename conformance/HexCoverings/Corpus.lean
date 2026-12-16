@@ -41,27 +41,39 @@ private def conj {n : Nat} : List (QF n) → QF n
 private def at2 (p : RealFormula.Poly 2) (r : Cmp) : QF 2 := .atom ⟨p, r⟩
 private def at3 (p : RealFormula.Poly 3) (r : Cmp) : QF 3 := .atom ⟨p, r⟩
 
-private def circle : RealFormula.Poly 2 := x * x + y * y - 1
+/-- The unit circle `x² + y² - 1`. -/
+def circle : RealFormula.Poly 2 := x * x + y * y - 1
+
+/-- The forced covering of the SPEC: `(x - y)² < 0`. -/
+def squareNegative : QF 2 := at2 ((x - y) * (x - y)) .lt
+
+/-- `x² + y² < 0`. -/
+def sumSquares : QF 2 := at2 (x * x + y * y) .lt
+
+/-- Circle and parabola with `x > 0`, `y ≥ x`: unsatisfiable. -/
+def circleParabola : QF 2 :=
+  conj [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt, at2 (y - x) .ge]
+
+/-- Unit circles centred at `(0,0)` and `(1,0)` with `y > 0`: the point `(1/2, √3/2)`. -/
+def twoCirclesModel : QF 2 :=
+  conj [at2 circle .eq, at2 ((x - 1) * (x - 1) + y * y - 1) .eq, at2 y .gt]
 
 /-- Named instances with hand-checked verdicts. -/
 def named : List Case := [
-  -- The forced covering of the SPEC: `(x - y)² < 0`.
-  ⟨"square-negative", 2, at2 ((x - y) * (x - y)) .lt⟩,
-  ⟨"sum-squares-negative", 2, at2 (x * x + y * y) .lt⟩,
+  ⟨"square-negative", 2, squareNegative⟩,
+  ⟨"sum-squares-negative", 2, sumSquares⟩,
   ⟨"hyperbola-quadrant", 2, conj [at2 (x * y - 1) .gt, at2 (x + y) .lt, at2 x .gt]⟩,
   -- Jovanović–de Moura, Example 5.
   ⟨"nlsat-example5", 2, conj [at2 circle .lt,
     at2 (c2 (-4) * x * y - c2 4 * x + y - 1) .gt,
     at2 (x * x * x + c2 2 * x * x + c2 3 * y * y - 5) .lt]⟩,
   -- Circle and parabola with `x > 0`, `y ≥ x`.
-  ⟨"circle-parabola", 2, conj [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt,
-    at2 (y - x) .ge]⟩,
+  ⟨"circle-parabola", 2, circleParabola⟩,
   ⟨"circle-parabola-model", 2, conj [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt]⟩,
   -- Unit circles centred at `(0,0)` and `(1,0)`, `y > 0`, `y ≤ x`.
   ⟨"two-circles", 2, conj [at2 circle .eq, at2 ((x - 1) * (x - 1) + y * y - 1) .eq,
     at2 y .gt, at2 (y - x) .le]⟩,
-  ⟨"two-circles-model", 2, conj [at2 circle .eq,
-    at2 ((x - 1) * (x - 1) + y * y - 1) .eq, at2 y .gt]⟩,
+  ⟨"two-circles-model", 2, twoCirclesModel⟩,
   -- Kahan's ellipse with fixed parameters, outside or on the unit circle.
   ⟨"kahan-specialization", 2, conj [
     at2 (c2 16 * x * x - c2 8 * x + c2 64 * y * y - 3) .eq, at2 circle .ge]⟩,
