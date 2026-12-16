@@ -569,7 +569,20 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   lemma for the exchange (`Formula.swapTo j m φₖ = σₖ`) and one for the
   elimination (`Kernel.elimQuant q m σₖ B = .success φₖ₊₁`), composed by
   `Kernel.traceStep` and closed by `traceDecide` (or `traceLit_correct` for
-  `eliminate`). The prenex split of the reified formula (`kernelParts`) is
+  `eliminate`). When the run succeeds, a prefix of a block's steps may be
+  checked as one batch of at least two Gauss steps instead (`Meta.traceItems`),
+  falling back to the steps one by one: the exchanges moving the coordinates
+  those steps eliminate to the last positions, one lemma each
+  (`Kernel.traceSwap`, from one validity check of the input), and one lemma
+  `Kernel.elimBatch q m sel σ = some φ'` (`Kernel.traceBatch`), which
+  normalizes once, substitutes each pivot's root in turn without simplifying
+  in between (`Gauss.batch`, an equation index per coordinate into the current
+  formula's equations, searched afresh by the meta code), and simplifies
+  once. Pivots may mention coordinates
+  substituted later (`Gauss.batch_correct` needs no independence). The meta
+  code takes the batch only when each pivot passes the work estimate, every
+  intermediate formula and the output fit the node and term budgets, and
+  rerunning the compiled eliminator from the output still succeeds. The prenex split of the reified formula (`kernelParts`) is
   its own lemma. Each lemma's inputs are literals; a single term would make
   the kernel, which unfolds by name, rebuild earlier steps' outputs inside
   later ones. With `set_option virtual_subst.trace false` (for the tactic) or

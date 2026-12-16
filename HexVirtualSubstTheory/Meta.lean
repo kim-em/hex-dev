@@ -173,51 +173,186 @@ def planOf (n : Nat) (qs : List Quantifier) (steps : Array (Nat × Nat × Formul
   let natList := mkApp (mkConst ``List [0]) (mkConst ``Nat)
   mkListLit natList (← plan.mapM fun o => mkListLit (mkConst ``Nat) (o.map mkNatLit))
 
+/-- A step of a replayed trace: one elimination of `qeTraced`, at the block
+starting at `s`, of coordinate `j`, leaving `χ`; or a batch at that block, the
+exchanges `Formula.swapTo j t` of the pairs of `ps` in order, and then `Kernel.elimBatch` under `sel`,
+leaving `χ`. -/
+inductive TraceItem where
+  | step (s j : Nat) (χ : Formula)
+  | batch (s : Nat) (ps : List (Nat × Nat)) (sel : List Nat) (χ : Formula)
+
+/-- The pivots of a batch that eliminates coordinates `m - 1, m - 2, …` of `ψ`
+in turn, at most `k` of them: at each, the first equation of the current formula
+that is a pivot within the work budget, with every intermediate formula within
+the node and term budgets. -/
+def batchSel (budget : Budget) : Nat → Nat → Formula → List Nat
+  | 0, _, _ | _, 0, _ => []
+  | k + 1, m + 1, ψ =>
+    let eqs := Gauss.equations false ψ
+    let ok (p : ListPoly) : Bool := match Gauss.linear? m p with
+      | some (b, c) => Gauss.formulaWork m budget.maxTerms b c ψ ≤ budget.maxTerms
+      | none => false
+    match eqs.findIdx? ok with
+    | none => []
+    | some i =>
+      match Gauss.linear? m (eqs.getD i []) with
+      | none => []
+      | some (b, c) =>
+        let ψ' := Gauss.substFormula m b c ψ
+        if Formula.nodeCount ψ' ≤ budget.maxNodes && Formula.termCount ψ' ≤ budget.maxTerms then
+          i :: batchSel budget k m ψ'
+        else []
+
+/-- Exchanges placing the coordinates that the moves `ps` take to the last
+`ps.length` positions there in fewer moves: each of them outside those
+positions is exchanged with a position there holding none of them. -/
+def placements (m : Nat) (ps : List (Nat × Nat)) : List (Nat × Nat) :=
+  let k := ps.length
+  let labels := ps.foldl (fun l (j, t) => swapList 0 j t l) (List.range m)
+  let cs := labels.drop (m - k)
+  let outside := cs.filter (· < m - k)
+  let free := ((List.range k).map (m - k + ·)).filter fun p => !cs.contains p
+  outside.zip free
+
+/-- A batch for the steps `run` of `qeTraced`, all of the innermost block of
+the prefix `qs` over the free arity `n` and matrix `φ`: exchanges moving the
+coordinates the leading Gauss steps among them eliminate to the end, and their
+pivots, when there are at least two, with the output. The exchanges are the
+steps' own moves, or `placements` for the same coordinates when those give as
+many pivots. The pivots are searched afresh in the exchanged matrix, so the
+batch may take fewer steps than the trace's run. -/
+def batchOf (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
+    (run : List (Nat × Nat × Formula)) : Option (List (Nat × Nat) × List Nat × Formula) := do
+  let q ← qs.getLast?
+  let m := n + qs.length
+  let moves := run.zipIdx.map fun ((_, j, _), i) => (j, m - 1 - i)
+  let attempt (ps : List (Nat × Nat)) (k : Nat) : List (Nat × Nat) × List Nat :=
+    let σ := Formula.normalizeAtoms (ps.foldl (fun ψ (j, t) => Formula.swapTo j t ψ) φ)
+    (ps, batchSel budget k m (if q == .forallReal then .not σ else σ))
+  let (ps₂, sel₂) := attempt moves run.length
+  let (ps₁, sel₁) := attempt (placements m (moves.take sel₂.length)) sel₂.length
+  let (ps, sel) :=
+    if sel₂.length > sel₁.length then ((ps₂.take sel₂.length).filter fun (j, t) => j != t, sel₂)
+    else (ps₁, sel₁)
+  guard (2 ≤ sel.length)
+  let σ := ps.foldl (fun ψ (j, t) => Formula.swapTo j t ψ) φ
+  let χ ← Kernel.elimBatch q m sel σ
+  guard (Formula.nodeCount χ ≤ budget.maxNodes && Formula.termCount χ ≤ budget.maxTerms)
+  return (ps, sel, χ)
+
+/-- Whether a rerun outcome may replace `old`: only a success by a success. A
+residual's reason names source binders by the slots of its own run, which a
+rerun after a batch would number afresh. -/
+def keeps : Kernel.Outcome → Kernel.Outcome → Bool
+  | .success _, .success _ => true
+  | _, _ => false
+
+/-- The items replaying a run of `qeTraced` over the free arity `n` from the
+prefix `qs` and matrix `φ`, with its outcome `outcome` and steps `steps`: each
+run of steps in the innermost block is batched where `batchOf` applies and a
+rerun of `qeTraced` from the batch's output `keeps` the outcome, the rest
+replayed step by step. Returns the final outcome. -/
+partial def traceItems (n : Nat) (budget : Budget) (qs : List Quantifier) (φ : Formula)
+    (outcome : Kernel.Outcome) (steps : List (Nat × Nat × Formula)) :
+    MetaM (Kernel.Outcome × Array TraceItem) := do
+  match steps with
+  | [] => return (outcome, #[])
+  | (s, j, χ) :: rest =>
+    let run := steps.takeWhile (·.1 == s)
+    if let some (ps, sel, ψ) := batchOf n qs φ budget run then
+      let qs' := qs.take (qs.length - sel.length)
+      let (outcome', steps') ← qeTraced n qs' ψ budget
+      if keeps outcome outcome' then
+        let (o, items) ← traceItems n budget qs' ψ outcome' steps'.toList
+        return (o, #[.batch s ps sel ψ] ++ items)
+    let (o, items) ← traceItems n budget qs.dropLast χ outcome rest
+    return (o, #[.step s j χ] ++ items)
+
 /-- A proof of `∀ ρ, prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ` replaying
-the steps `steps` of `qeTraced` from the literal prefix `qs` and matrix `φ` over
+the items `items` (`traceItems`) from the literal prefix `qs` and matrix `φ` over
 the free arity `n`, returning it with the remaining prefix `qs'` and matrix
 `ψ`. Each step is closed by two kernel equations on literals, the exchange
 `Formula.swapTo j m φₖ = σₖ` and the elimination
-`Kernel.elimQuant q m σₖ budget = .success φₖ₊₁`, composed by `traceStep`. -/
+`Kernel.elimQuant q m σₖ budget = .success φₖ₊₁`, composed by `traceStep`; each
+batch by the validity of its input, its exchanges `Formula.swapTo j t` one
+equation each (`traceSwap`), and the elimination
+`Kernel.elimBatch q m sel σₖ = some φₖ₊₁` (`traceBatch`). -/
 def traceProof (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
-    (steps : Array (Nat × Nat × Formula)) : MetaM (Expr × List Quantifier × Formula) := do
+    (items : Array TraceItem) : MetaM (Expr × List Quantifier × Formula) := do
   let B := quoteBudget budget
   let qT := mkConst ``Quantifier
   let quoteQs (l : List Quantifier) : MetaM Expr := mkListLit qT (l.map quoteQuantifier)
   let ty ← mkArrow (mkApp (mkConst ``Fin) (mkNatLit n)) (mkConst ``Real)
   let prop (l : List Quantifier) (f : Formula) (ρ : Expr) : MetaM Expr := do
     return mkApp4 (mkConst ``Kernel.prenexToProp) (mkNatLit n) (← quoteQs l) (quoteFormula f) ρ
+  let boolTrue := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+  let le := fun (x y : Nat) => mkApp3 (mkConst ``Nat.le_of_ble_eq_true) (mkNatLit x) (mkNatLit y)
+    boolTrue
+  let natT := mkConst ``Nat
   -- The per-step kernel equations, which do not depend on the valuation.
   let mut cur := qs
   let mut φk := φ
   let mut eqs : Array (List Quantifier × Formula × List Quantifier × Formula × Expr) := #[]
-  for (s, j, χ) in steps do
+  for item in items do
     let some q := cur.getLast? | throwError "virtual_subst: trace step past the prefix (implementation failure)"
+    let s := match item with | .step s .. | .batch s .. => s
     let a := s - n
     let A := cur.take a
     let b := cur.length - a - 1
-    let m := n + cur.length - 1
-    let σ := Formula.swapTo j m φk
-    let next := cur.dropLast
-    let mE := mkNatLit m
-    let hs ← addClosedProof
-      (← mkEq (mkApp3 (mkConst ``Formula.swapTo) (mkNatLit j) mE (quoteFormula φk)) (quoteFormula σ))
-      (← mkEqRefl (quoteFormula σ))
-    let rhs := mkApp2 (mkConst ``ElimResult.success) (mkConst ``Formula) (quoteFormula χ)
-    let he ← addClosedProof
-      (← mkEq (mkApp4 (mkConst ``Kernel.elimQuant) (quoteQuantifier q) mE (quoteFormula σ) B) rhs)
-      (← mkEqRefl rhs)
     let curE ← quoteQs cur
-    let nextE ← quoteQs next
-    let le := fun (x y : Nat) => mkApp3 (mkConst ``Nat.le_of_ble_eq_true) (mkNatLit x) (mkNatLit y)
-      (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true))
-    let step := mkAppN (mkConst ``Kernel.traceStep)
-      #[mkNatLit n, curE, nextE, ← quoteQs A, quoteQuantifier q, mkNatLit b, mkNatLit j,
-        quoteFormula φk, quoteFormula σ, quoteFormula χ, B,
-        ← mkEqRefl curE, ← mkEqRefl nextE, le (n + a) j, le j (n + a + b), hs, he]
-    eqs := eqs.push (cur, φk, next, χ, step)
-    cur := next
-    φk := χ
+    let AE ← quoteQs A
+    match item with
+    | .step _ j χ =>
+      let m := n + cur.length - 1
+      let σ := Formula.swapTo j m φk
+      let next := cur.dropLast
+      let mE := mkNatLit m
+      let hs ← addClosedProof
+        (← mkEq (mkApp3 (mkConst ``Formula.swapTo) (mkNatLit j) mE (quoteFormula φk)) (quoteFormula σ))
+        (← mkEqRefl (quoteFormula σ))
+      let rhs := mkApp2 (mkConst ``ElimResult.success) (mkConst ``Formula) (quoteFormula χ)
+      let he ← addClosedProof
+        (← mkEq (mkApp4 (mkConst ``Kernel.elimQuant) (quoteQuantifier q) mE (quoteFormula σ) B) rhs)
+        (← mkEqRefl rhs)
+      let nextE ← quoteQs next
+      let step := mkAppN (mkConst ``Kernel.traceStep)
+        #[mkNatLit n, curE, nextE, AE, quoteQuantifier q, mkNatLit b, mkNatLit j,
+          quoteFormula φk, quoteFormula σ, quoteFormula χ, B,
+          ← mkEqRefl curE, ← mkEqRefl nextE, le (n + a) j, le j (n + a + b), hs, he]
+      eqs := eqs.push (cur, φk, next, χ, step)
+      cur := next
+      φk := χ
+    | .batch _ ps sel χ =>
+      let m := n + cur.length
+      let mut hv ← mkDecideProof (← mkAppM ``RealFormula.Kernel.Body.Valid #[mkNatLit m, quoteFormula φk])
+      let hq ← mkEqRefl curE
+      for (j, t) in ps do
+        let σ := Formula.swapTo j t φk
+        let φE := quoteFormula φk
+        let σE := quoteFormula σ
+        let hs ← addClosedProof
+          (← mkEq (mkApp3 (mkConst ``Formula.swapTo) (mkNatLit j) (mkNatLit t) φE) σE)
+          (← mkEqRefl σE)
+        let h := mkAppN (mkConst ``Kernel.traceSwap)
+          #[mkNatLit n, curE, AE, quoteQuantifier q, mkNatLit b, mkNatLit j, mkNatLit t, φE, σE,
+            hq, hv, boolTrue, hs]
+        eqs := eqs.push (cur, φk, cur, σ, ← mkAppM ``And.right #[h])
+        hv ← mkAppM ``And.left #[h]
+        φk := σ
+      let next := cur.take (cur.length - sel.length)
+      let σE := quoteFormula φk
+      let selE ← mkListLit natT (sel.map mkNatLit)
+      let rhs := mkApp2 (mkConst ``Option.some [0]) (mkConst ``Formula) (quoteFormula χ)
+      let he ← addClosedProof
+        (← mkEq (mkApp4 (mkConst ``Kernel.elimBatch) (quoteQuantifier q) (mkNatLit m) selE σE) rhs)
+        (← mkEqRefl rhs)
+      let nextE ← quoteQs next
+      let batchStep := mkAppN (mkConst ``Kernel.traceBatch)
+        #[mkNatLit n, curE, nextE, AE, quoteQuantifier q, mkNatLit b, selE, σE, quoteFormula χ,
+          hq, ← mkEqRefl nextE, le sel.length (b + 1), he]
+      eqs := eqs.push (cur, φk, next, χ, batchStep)
+      cur := next
+      φk := χ
   let p0 ← withLocalDeclD `ρ ty fun ρ => do
     let goal ← prop qs φ ρ
     let mut acc := mkApp (mkConst ``Iff.refl) goal
@@ -276,7 +411,8 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
   let (hp, qsE, φE, qsV, φV) ← literalParts r.formula
   let (outcome, steps) ← qeTraced params.size qsV φV budget
   if trace then
-    let (h, qs, ψ) ← traceProof params.size qsV φV budget steps
+    let (outcome, items) ← traceItems params.size budget qsV φV outcome steps.toList
+    let (h, qs, ψ) ← traceProof params.size qsV φV budget items
     let proof ← compose r (fun h ρ => mkAppM ``traceLit_correct #[hp, h, ρ]) h
     let reason := match outcome with | .residual _ _ reason => some reason | .success _ => none
     return { reified := r, formula := ψ, quantifiers := qs, reason, route := "prenex", proof }
