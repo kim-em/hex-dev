@@ -378,7 +378,9 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       #[predicate, ← mkAppM ``one_div #[x]], quotient.proof]
     return ← checked source quotient.bounds proof quotient.observations
   if op == ``HPow.hPow && args.size == 6 then
-    let some exponent ← getNatValue? args[5]! |
+    unless ← isNatExponent args[5]! do
+      throwError "rcf: supplied bounds support natural coefficient powers"
+    let some exponent ← natExponent? args[5]! |
       throwError "rcf: supplied bounds support natural coefficient powers"
     let base ← enclose cache entries request args[4]!
     let mul (x y : Enclosure) : MetaM Enclosure := do

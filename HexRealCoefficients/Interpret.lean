@@ -257,7 +257,7 @@ private partial def interpretStep (source : Expr)
     return ← checked source q($a⁻¹) q((RealAlgebraicNumber.inv_toReal $a).trans
       (congrArg (fun x : ℝ => x⁻¹) $ha))
   let isNatPower ← if e.isAppOfArity ``HPow.hPow 6 then
-      pure ((← inferType args[5]!).isConstOf ``Nat) else pure false
+      isNatExponent args[5]! else pure false
   if isNatPower then
     unless ← isDefEq (← inferType args[4]!) q(ℝ) do
       abort (.unsupported source "coefficient base must have type Real")
@@ -265,7 +265,7 @@ private partial def interpretStep (source : Expr)
     let exponent : Q(ℕ) ← pure args[5]!
     unless ← isDefEq e q($base ^ $exponent) do
       abort (.unsupported source "nonstandard real power instance")
-    let some n ← getNatValue? args[5]!
+    let some n ← natExponent? args[5]!
       | abort (.unsupported source "coefficient power requires a natural literal")
     EvalGuard.exponent n
     let ra ← interpretCore args[4]! nonnegative

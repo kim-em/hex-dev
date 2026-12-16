@@ -871,7 +871,7 @@ private meta partial def gatherStep (source : Expr) (leaves : Leaves)
   if [``Neg.neg, ``Inv.inv].any (op == some ·) && args.size == 3 then
     return ← gatherCore args[2]! leaves bounded
   if e.isAppOfArity ``HPow.hPow 6 then
-    if (← inferType args[5]!).isConstOf ``Nat then
+    if ← isNatExponent args[5]! then
       return ← gatherCore args[4]! leaves bounded
   if RationalRoot.isNotation e || (← RationalRoot.isRealPower e) then
     unless ← RationalRoot.hasSyntax e do return .ok none

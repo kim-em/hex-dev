@@ -200,9 +200,9 @@ private partial def exactSyntaxCore (source : Expr) : SyntaxM Bool := do
     else if e.isAppOfArity ``HPow.hPow 6 then
       if (← inferType args[5]!).isConstOf ``Real then
         pure ((← exactSyntaxCore args[4]!) && (← exactRoot args[5]!))
-      else if !(← inferType args[5]!).isConstOf ``Nat then pure false
+      else if !(← isNatExponent args[5]!) then pure false
       else
-        let some n ← getNatValue? args[5]! | pure false
+        let some n ← natExponent? args[5]! | pure false
         if n > EvalGuard.maxExponent then pure false
         else exactSyntaxCore args[4]!
     else if e.isAppOfArity ``OfNat.ofNat 3 then

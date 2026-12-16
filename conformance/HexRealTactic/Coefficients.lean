@@ -158,6 +158,99 @@ cad: not allowed by `methods`
 #guard_msgs in
 example (a : ℝ) (h : a = 2) : a > 3 := by rcf (methods := [.rcf])
 
+/-! A natural exponent is read when its type is `ℕ` up to reducible unfolding: `Count` is
+admitted, while `Exponent`, an ordinary `def` equal to `ℕ`, is not unfolded and its power is declined. -/
+
+private abbrev Count := ℕ
+
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (3 : Count) > 0 := by rcf (methods := [.rcf])
+example : Real.sqrt 2 ^ (3 : Count) < 3 := by rcf (methods := [.rcf])
+example : Real.sqrt 2 ^ (3 : Count) < Real.sqrt 10 := by rcf
+
+/--
+error: rcf: the goal is false, so no other method was tried.
+rcf: failed: rcf: the closed comparison is false: it proves √2 ^ 3 < √10
+-/
+#guard_msgs in
+example : Real.sqrt 10 < Real.sqrt 2 ^ (3 : Count) := by rcf
+
+private def Exponent := ℕ
+private instance : OfNat Exponent n := inferInstanceAs (OfNat ℕ n)
+private instance : HPow ℝ Exponent ℝ := inferInstanceAs (HPow ℝ ℕ ℝ)
+
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: symbolic or non-rational coefficient
+  √2 ^ 3
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (3 : Exponent) > 0 := by rcf (methods := [.rcf])
+
+open Lean Meta Elab in
+/-- Elaborate a term. -/
+private meta def elabRead (stx : Term) : MetaM Expr := Term.TermElabM.run' do
+  let e ← Term.elabTerm stx none
+  Term.synthesizeSyntheticMVarsNoPostponing
+  instantiateMVars e
+
+open Lean in
+run_meta do
+  unless (← natExponent? (← elabRead (← `((3 : Count))))) == some 3 do
+    throwError "`(3 : Count)` is not read as the exponent 3"
+
+section
+
+/-! `Wide`'s numeral `3` is `65`, so its index is not read as the exponent. The instance is
+local: under reducible unfolding it would also serve `(3 : ℕ)`. -/
+private abbrev Wide := ℕ
+private def wideThree : OfNat Wide 3 := ⟨(65 : ℕ)⟩
+attribute [local instance high] wideThree
+
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: symbolic or non-rational coefficient
+  √2 ^ 3
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (3 : Wide) > 0 := by rcf (methods := [.rcf])
+
+open Lean in
+run_meta do
+  unless (← natExponent? (← elabRead (← `((3 : Wide))))) == none do
+    throwError "`(3 : Wide)` is read as an exponent"
+
+end
+
+/-! Comparison collection expands a natural power only under the standard power instance:
+`√2 ^ 2 - 2` is zero over `Count`, but not under `oddPow`, whose power is `π`. -/
+
+/-- The polynomial `x - 2` of one coordinate. -/
+private meta def minusTwo : List (List Nat × Rat) := [([1], 1), ([0], -2)]
+
+open Lean in
+run_meta do
+  let count ← elabRead (← `(Real.sqrt 2 ^ (2 : Count)))
+  unless ← Relations.zero? #[] #[count] #[minusTwo] do
+    throwError "`√2 ^ (2 : Count) - 2` is not collected as zero"
+
+private abbrev Skew := ℕ
+/-- A power instance that is never registered, so the check cannot rebuild a power with it. -/
+private noncomputable def oddPow : HPow ℝ Skew ℝ := ⟨fun _ _ => Real.pi⟩
+
+open Lean in
+run_meta do
+  let odd ← elabRead (← `(@HPow.hPow ℝ Skew ℝ oddPow (Real.sqrt 2) (2 : Skew)))
+  if ← Relations.zero? #[] #[odd] #[minusTwo] then
+    throwError "a nonstandard power instance is expanded"
+
 /-- info: 'Hex.RealTactic.Coefficients.sqrt_two_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_two_lt

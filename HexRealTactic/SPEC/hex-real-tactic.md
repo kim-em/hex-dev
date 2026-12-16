@@ -290,11 +290,12 @@ the verdict is reported as `could not decide`. A comparison with a side in
 the scalar grammar of § Purification already has one coordinate and is not
 separated; a natural exponent is estimated only when it is a literal, its
 type read up to definitional unfolding as in § Purification. The univariate
-method, which proves each half, takes a natural exponent only at type `ℕ`
-itself, as the coefficient preflight of `HexRealCoefficients` checks
-(`HexRealCoefficients/Reify.lean`), so it decides no closed comparison with a
-power such as `√2 ^ (3 : Count)` under `abbrev Count := ℕ`. The
-floating-point
+method, which proves each half, takes a natural exponent whose type is `ℕ`
+up to reducible unfolding, as the coefficient grammar of `HexRealCoefficients`
+states, so it decides a closed comparison with a power such as
+`√2 ^ (3 : Count)` under `abbrev Count := ℕ`, while it declines a power of a
+non-rational coefficient such as `√2` whose exponent type is an ordinary, not
+reducible, `def` equal to `ℕ`. The floating-point
 estimates carry no error bound, so a divisor near zero or a non-finite value
 skips separation, and a wrong estimate only makes a half fail. When
 separation was tried, the comparison itself runs with a fresh heartbeat

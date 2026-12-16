@@ -51,3 +51,23 @@ def nodes (consumed requested : Nat) : ReifyM Unit := do
   if consumed + requested > maxNodes then abort (.exceeded nodesName maxNodes consumed requested)
 
 end Hex.RCF.RealCoefficients.EvalGuard
+
+namespace Hex.RCF.RealCoefficients
+
+open Lean Meta
+
+/-- Whether `exponent` is a natural-number exponent: its type is `ℕ` up to reducible
+unfolding, so an exponent typed by `abbrev Count := ℕ` counts and one typed by an
+ordinary `def` does not. Every natural-power test of this library uses it. -/
+def isNatExponent (exponent : Expr) : MetaM Bool := do
+  return (← whnfR (← inferType exponent)).isConstOf ``Nat
+
+/-- The value of a natural literal exponent, read only when the numeral reduces to it: a
+custom `OfNat` instance whose value differs from its index is not read, so the exponent
+guard checks the exponent that evaluation uses. -/
+def natExponent? (exponent : Expr) : MetaM (Option Nat) := do
+  let some n ← getNatValue? exponent | return none
+  unless ← withNewMCtxDepth (isDefEq exponent (mkRawNatLit n)) do return none
+  return some n
+
+end Hex.RCF.RealCoefficients
