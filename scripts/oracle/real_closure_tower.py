@@ -109,6 +109,10 @@ def selects_least(level, record, found, coefficients):
             return False
         bounds.append(value)
     lower, upper = bounds
+    if parts[4].strip() == '+inf' or parts[5].strip() == '-inf':
+        return False
+    if lower is not None and upper is not None and not lower < upper:
+        return False
 
     def inside(root):
         if lower is not None and not root * lower.denominator > 0 * root + lower.numerator:
@@ -139,6 +143,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('functional', nargs='*', type=Path,
                         help='functional JSONL outputs to check')
+    parser.add_argument('--stages', type=int, action='append', default=[],
+                        help='requested stage count, one per functional file')
     args = parser.parse_args()
     expected = []
     data = {}
@@ -148,7 +154,9 @@ def main():
     print(json.dumps(dict(oracle='z3rcf', stages=expected)))
     failures = 0
     names = [x['stage'] for x in expected]
-    for path in args.functional:
+    if len(args.stages) != len(args.functional):
+        parser.error('give one --stages per functional file')
+    for path, wanted in zip(args.functional, args.stages):
         seen, requested = [], None
         for line in path.read_text().splitlines():
             row = json.loads(line)
@@ -165,12 +173,13 @@ def main():
             want = next(x for x in expected if x['stage'] == o['stage'])
             level, found, coefficients = data[o['stage']]
             ok = (o['roots'] == want['roots'] and o['generatorSign'] == want['generatorSign']
-                  and o['equationSign'] == 0 and all(m == 1 for m in o['multiplicities'])
+                  and o['equationSign'] == 0 and len(o['multiplicities']) == o['roots']
+                  and all(m == 1 for m in o['multiplicities'])
                   and selects_least(level, o['record'], found, coefficients))
             failures += not ok
             print(json.dumps(dict(file=path.name, arm=row['arm'], stage=o['stage'], agrees=ok)))
         # The stages must be exactly r0, r1, ... in order, as many as requested.
-        if not seen or seen != names[:len(seen)] or (requested is not None and requested != len(seen)):
+        if seen != names[:wanted] or requested != wanted:
             failures += 1
             print(json.dumps(dict(file=path.name, agrees=False,
                                   error='stage sequence', seen=seen, requested=requested)))

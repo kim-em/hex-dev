@@ -45,7 +45,13 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def terminate(signum, _frame):
+    # Turn SIGTERM into an exception so the cleanup paths kill every child.
+    raise SystemExit(128 + signum)
+
+
 def main():
+    signal.signal(signal.SIGTERM, terminate)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--oracle-python', type=Path, required=True)
@@ -128,7 +134,8 @@ def main():
         if len(set(record['fingerprints'][f'functional-{a}-{s}.stdout'] for a in ('clean', 'eager')
                    for s in (2,))) != 1:
             raise RuntimeError('clean and eager prefix-2 outcomes differ')
-        run([args.oracle_python, 'scripts/oracle/real_closure_tower.py', *functional],
+        run([args.oracle_python, 'scripts/oracle/real_closure_tower.py', *functional,
+             '--stages', '1', '--stages', '1', '--stages', '2', '--stages', '2'],
             name='oracle-prefix')
         hashes = {}
         for stages in (1, 2):
@@ -179,12 +186,14 @@ def main():
             for entry in list(pending):
                 arm, item, process, began, o, e = entry
                 now = time.monotonic_ns()
-                if process.poll() is not None:
-                    item['exit_code'] = process.returncode
-                elif now - began >= args.cap * 1_000_000_000:
-                    os.killpg(process.pid, signal.SIGKILL)
+                if now - began >= args.cap * 1_000_000_000:
+                    # Past the cap is censored, even if the exit is first seen now.
+                    if process.poll() is None:
+                        os.killpg(process.pid, signal.SIGKILL)
                     process.wait()
                     item.update(exit_code=process.returncode, censored=True)
+                elif process.poll() is not None:
+                    item['exit_code'] = process.returncode
                 else:
                     continue
                 item['elapsed_ns'] = now - began
@@ -212,7 +221,8 @@ def main():
                                        for p in finished}) != 1:
             raise RuntimeError('clean and eager full-tower outcomes differ')
         if finished:
-            run([args.oracle_python, 'scripts/oracle/real_closure_tower.py', *finished],
+            run([args.oracle_python, 'scripts/oracle/real_closure_tower.py', *finished,
+                 *[a for _ in finished for a in ('--stages', '5')]],
                 name='oracle-full')
         if run(['git', 'rev-parse', 'HEAD']).read_text().strip() != record['commit'] or \
                 run(['git', 'status', '--porcelain']).read_text().strip():

@@ -34,8 +34,8 @@ actual stage polynomial over the previous carrier and adjoins its least root.
 
 The two arms differ only in the coefficient cleanliness predicate passed to
 `Algebraic.Context.adjoin`. The eager arm passes the predecessor's production
-predicate, so a level with a monic clean defining polynomial (`r₀`, `r₂`, `r₃`)
-reduces every stored value modulo it. The clean arm passes `fun _ => false`,
+predicate, so a level whose selected defining factor is monic with clean
+coefficients reduces every stored value modulo it. The clean arm passes `fun _ => false`,
 so no level reduces. Defining polynomials, isolation policy, sign queries and
 selected root indices are identical. The common semantic domain of the
 `compare` pair is this single tower; each arm returns a hash of the root
@@ -101,9 +101,10 @@ the least one. `cleanCoeff` is the only arm-dependent input. -/
   let x : Algebraic.Element context := Algebraic.Element.ofPoly (DensePoly.monomial 1 1)
   p.toArray.foldr (fun c acc => acc * x + Algebraic.Element.ofCoeff c) 0
 
-/-- Per-stage observations. `isolationNanos` covers the complete-root call
-and descriptor selection. The adjoined context's query preparation is forced
-afterwards by the equation and generator sign checks, outside that interval. -/
+/-- Per-stage observations. `isolationNanos` covers the complete-root call,
+descriptor selection and encoding, and `Context.adjoin`, including any query
+preparation it performs at construction. The equation and generator sign
+checks run after that interval. -/
 structure Observation where
   stage : String
   degree : Nat

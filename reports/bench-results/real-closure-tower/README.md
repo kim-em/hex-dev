@@ -67,14 +67,16 @@ oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdo
 checked root counts and least-root signs only. After the capture the oracle was
 strengthened to also check that the emitted isolating interval and Thom signs
 select exactly the least of Z3's exactly sorted roots, that the index and sign
-lists have equal length, and that each file's stages are exactly `r₀`, `r₁`, …
-in order and as many as requested. Rerun on the retained functional outputs it passes for every stage of
-both arms, and it rejects a copy whose `r₀` Thom signs are removed and a copy
-that repeats the `r₀` row ([oracle-recheck.stdout](oracle-recheck.stdout); command:
-`python3 scripts/oracle/real_closure_tower.py capture/functional-*.stdout`).
+lists have equal length, that the interval endpoints are ordered, that one
+multiplicity is reported per root, and that each file's stages are exactly
+`r₀`, `r₁`, … in order, as many as the runner requested (passed independently
+with `--stages`). Rerun on the retained functional outputs it passes for every stage of
+both arms, and it rejects copies with the `r₀` Thom signs removed, the `r₀` row
+repeated, a truncated prefix, swapped infinite endpoints, or no multiplicities ([oracle-recheck.stdout](oracle-recheck.stdout); command:
+`python3 scripts/oracle/real_closure_tower.py capture/functional-{clean,eager}-{1,2}.stdout --stages 1 --stages 2 --stages 1 --stages 2`).
 The fixed registrations' `expectedHash` values were pinned after capture to the
 hashes in the retained exports. After capture the runner was also changed to
-kill interrupted children, to require uncensored full-tower arms to succeed
+kill children on interruption or SIGTERM, to require uncensored full-tower arms to succeed
 with five agreeing stages, and to give each full-tower arm its own cap measured
 from its own start. Neither change affects
 measured code paths, and neither failure path occurred in this capture.
@@ -95,8 +97,9 @@ arm's own arithmetic, so these are end-to-end prefix costs rather than
 Full tower: both arms were killed at the 1800 s cap
 ([full-clean.stderr](capture/full-clean.stderr),
 [full-eager.stderr](capture/full-eager.stderr)). Each completed `r₀`
-(0.059 s) and printed the `r₁` isolation marker (clean 6.86 s, eager 3.56 s);
-no later marker appeared. The work after that marker includes the `r₁` checks,
+(0.059 s) and printed the `r₁` stage marker (clean 6.86 s, eager 3.56 s; a stage time
+covers the complete-root call, descriptor selection and encoding, and
+`Context.adjoin`); no later marker appeared. The work after that marker includes the `r₁` checks,
 construction of the `r₂` input and the `r₂` stage, so the capture does not
 show how much of the remaining time was spent in `r₂` isolation itself. These
 are censored observations; no stage after `r₁` has a Hex timing or outcome.
@@ -114,7 +117,7 @@ Z3 RCF builds all five stages in about 7 ms on the same host (context only,
   This is a finite descriptive observation on one tower, not a production
   normalization decision.
 - Deep tower: **open finding.** Neither arm completed the tower within 1800 s;
-  the last marker is the `r₁` isolation, after 3.6–6.9 s. Z3 builds all five
+  the last marker is the `r₁` stage, after 3.6–6.9 s. Z3 builds all five
   stages in milliseconds. This is an unexplained excessive cost; it blocks the
   Phase-4 tower requirement until it is explained or fixed. Work counters and
   phase attribution for `r₂` onwards remain open, as do stages `r₃` and `r₄`.
