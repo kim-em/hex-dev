@@ -6,7 +6,7 @@ set -u
 A=$1; B=$2; OUT=$3; TRIALS=$4; BENCH=$5; shift 5
 CPU=${HEXR_CPUS%%,*}
 mkdir "$OUT" || { echo "run_pairs.sh: $OUT exists" >&2; exit 1; }
-OUT=$(cd "$OUT" && pwd)
+OUT=$(CDPATH= cd -- "$OUT" && pwd) || { echo "run_pairs.sh: cannot resolve $OUT" >&2; exit 1; }
 FAILED=0
 runarm() { # trial order arm dir [flags]
   (cd "$4" && LEAN_BENCH_HOST=shared-build-host taskset -c "$CPU" .lake/build/bin/hexcoverings_bench run \

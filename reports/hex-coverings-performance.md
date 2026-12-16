@@ -441,6 +441,6 @@ The models count arithmetic operations at the operand sizes stated in each adjac
 comment. Families with growing integers (`interleaved*`) and the coefficient search and
 lifting are representative observations only. Timings describe one leased core of the
 shared build host. Kernel replay time, LRAT replay and cell checking in the kernel are the
-proof track and are not measured here. Phase 4 stays open: the findings above, in
+proof track and are not measured here, apart from the null check of (d). Phase 4 stays open: the findings above, in
 particular (a) and (b), block it, as does the unattributed `produceWitness` excess. No
 `done_through` is raised.
