@@ -709,11 +709,14 @@ compiled code runs the same Brown runs through `@[csimp]` twins proved equal
 on all inputs: `Cert.projection` (`collinsProjectionM`), `Covering.cross`
 (`pscsM`), `Poly.psc` (`DensePoly.pscs`, behind `Chain.laplace` and the
 lifting's `eliminant`), and `collinsRaw` and `crossRaw` (their monadic twins;
-`project` through `collinsRaw`). Compiled code expands a Laplace determinant
-only in `Poly.detSquare` and `Poly.detSquareM` themselves, which stay
-`O(n!)`, and in `Poly.psc` and `Poly.pscM` at formal degrees other than the
-inputs' degrees or at an index above the smaller degree. No compiled caller asks
-for those: each passes the degrees of its dense views, by
+`project` through `collinsRaw`). In `HexCoverings` and `HexCAD`, compiled
+code expands a Laplace determinant larger than `2 × 2` only in the public
+determinants `Poly.detSquare`, `Poly.detSquareM` and `Poly.detMinorM`
+themselves, which stay `O(n!)`, and in `Poly.psc` and `Poly.pscM` at formal
+degrees other than the inputs' degrees or at an index above the smaller degree.
+No compiled caller in those libraries asks for those (the theory layer's
+proof-only abbreviations and the conformance determinant checks call the
+determinants directly): each passes the degrees of its dense views, by
 `Poly.natDegree_toDense` for views built by `Poly.toDense` (the derivative in
 `resultantsM` has degree `df - 1` over `ℤ`), and index `0`. All of these are
 proved equal to the determinants (`pscsM_id`, `Poly.resultant_eq`,
