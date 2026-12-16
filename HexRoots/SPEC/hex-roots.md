@@ -46,8 +46,11 @@ operation.
 The exact Taylor array remains the fallback certificate kernel. The fast
 front end instead encloses coefficients of the locally scaled polynomial
 `p(c + hX)`, `h = 2^(−s.prec)`, in `CoeffBall`s: a Gaussian-dyadic centre
-and a nonnegative dyadic `L¹` error radius. Centres are rounded to a requested
-number of significant bits and every radius is rounded outward. Addition,
+and a nonnegative dyadic `L¹` error radius. Centres are truncated toward zero
+to a requested number of significant bits and every radius is rounded outward.
+Truncation is odd, so negating or conjugating the coefficients negates or
+conjugates every ball and leaves every soft verdict unchanged; certificate
+transport by reflection (`AtomCertificate.neg`, `.conj`) relies on this. Addition,
 subtraction, multiplication, and Taylor accumulation transport the error
 radius exactly, so coefficient magnitude is decoupled from the working
 mantissa length without introducing floating-point trust.
