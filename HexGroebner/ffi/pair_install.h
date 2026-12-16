@@ -111,18 +111,38 @@ static inline int install_key_less(const struct install_keys *k,uint32_t g,uint3
     return 0;
 }
 
+/* Branch-free x < y for one- or two-word keys (a missing second word is 0). */
+static inline int install_key2_less(const uint64_t *key,uint64_t words,uint32_t g,uint32_t h) {
+    const uint64_t *x=key+(size_t)g*words,*y=key+(size_t)h*words;
+    uint64_t x1=words==2?x[1]:0,y1=words==2?y[1]:0;
+    return (x[0]<y[0])|((x[0]==y[0])&(x1<y1));
+}
+
 /* Stable merge sort of group identifiers under the packed keys; the same
-   order as install_sort, since keys compare as install_less. */
+   order as install_sort, since keys compare as install_less. Keys of one or
+   two words merge without data-dependent branches. */
 __attribute__((noinline))
 static void install_sort_keys(const struct install_keys *k,uint32_t *ids,uint32_t *tmp,uint32_t m) {
     uint32_t *src=ids,*dst=tmp;
+    int narrow=k->words<=2;
     for(uint32_t width=1;width<m;width*=2) {
         for(uint32_t start=0;start<m;start+=2*width) {
             uint32_t mid=start+width<m?start+width:m,stop=start+2*width<m?start+2*width:m;
             uint32_t l=start,r=mid,o=start;
-            while(o<stop) {
-                if(l<mid && (r>=stop || !install_key_less(k,src[r],src[l]))) dst[o++]=src[l++];
-                else dst[o++]=src[r++];
+            if(narrow) {
+                while(l<mid && r<stop) {
+                    uint32_t x=src[l],y=src[r];
+                    uint32_t take=(uint32_t)install_key2_less(k->key,k->words,y,x);
+                    dst[o++]=take?y:x;
+                    r+=take;l+=1-take;
+                }
+                while(l<mid) dst[o++]=src[l++];
+                while(r<stop) dst[o++]=src[r++];
+            } else {
+                while(o<stop) {
+                    if(l<mid && (r>=stop || !install_key_less(k,src[r],src[l]))) dst[o++]=src[l++];
+                    else dst[o++]=src[r++];
+                }
             }
         }
         uint32_t *t=src;src=dst;dst=t;
