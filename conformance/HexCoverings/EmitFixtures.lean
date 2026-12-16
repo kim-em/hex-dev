@@ -34,8 +34,10 @@ refutation certificate (`refutations.jsonl`), which
 python-flint: root counts, cells, chain order, coverage, atom signs and
 factorizations, and McCallum's projection of the required families with its
 product identities. Its coverage is McCallum certificates, which every corpus
-case exports; the Collins fallback of `Covering.refutationAuto` is checked only
-by Lean (`CoveringConformance.lean`), and a Collins record fails the oracle.
+case exports; `Covering.refutationAuto` falls back to Collins' projection
+whenever the McCallum export fails or its replay rejects the certificate, that
+fallback is checked only by Lean (`CoveringConformance.lean`), and a Collins
+record fails the oracle.
 -/
 
 namespace Hex.Coverings.Emit

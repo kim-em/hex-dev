@@ -15,7 +15,9 @@ Lean checker, the oracle
 * requires both endpoints to be dyadic (a power-of-two denominator in lowest
   terms), as the SPEC's literal sample requires, and not roots of `m`, as the
   replay's Tarski query requires, and `m` of degree one when every coordinate
-  is a constant, as the SPEC's rational tuples are;
+  value is rational, as the SPEC's rational tuples are, which it decides
+  exactly: `aᵢ(θ)` is rational when `aᵢ` is a constant modulo the irreducible
+  factor of `m` with the isolated root;
 * finds the real roots of `m` exactly with FLINT `qqbar`, requires `m` to be
   squarefree and exactly one root `θ` in `(lo, hi)`;
 * computes the cleared substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)` in
@@ -27,12 +29,15 @@ Lean checker, the oracle
 * evaluates the formula from those signs and requires it to be true.
 
 Records with another verdict carry no residues and are only counted. The
-certificate of `constant-true` is also checked with four corruptions, each of
-which must reject, so none of these checks is vacuous: its lower endpoint moved
-to `-1/3`, which still isolates the root `0` and changes no residue or sign;
-`m = 2t` with the remainder `t`, congruent to `0` mod `m` over `ℚ[t]` but with
-no integer quotient; `m = t (t - 1)`, whose second root is the endpoint `1`;
-and `m = t (t - 2)`, of degree two for a rational tuple. The algebraic
+certificate of `constant-true` is also checked with five corruptions, each of
+which must be rejected by the check it targets (its message is matched), so
+none of these checks is vacuous: its lower endpoint moved to `-1/3`, which
+still isolates the root `0` and changes no residue or sign; `m = 2t` with the
+remainder `t`, congruent to `0` mod `m` over `ℚ[t]` but with no integer
+quotient; `m = t (t - 1)`, whose second root is the endpoint `1`; and
+`m = t (t - 2)`, of degree two for a rational tuple, once with constant
+coordinates and once with the first written `t/1`, whose value is still `0`.
+The algebraic
 coordinates of every canonical model must carry minimal polynomials (primitive
 and irreducible over `ℤ`), and `octic-model` with its first coordinate's
 polynomial multiplied by `t` must reject.
@@ -63,7 +68,7 @@ REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-
             "random2-2", "constant-true"}
 MUTATED = "constant-true"
 MODEL_MUTATED = "octic-model"
-MUTATIONS = 5
+MUTATIONS = 6
 
 
 def require(condition, message):
@@ -151,6 +156,23 @@ def identity(flint, r, scale, terms, coords, m):
     return rest == 0 and quotient.denom() == 1
 
 
+def isolated(q, m, qlo, qhi):
+    """The real roots of `m ∈ ℤ[t]` in `(lo, hi)`, exactly, in `qqbar`."""
+    return [root for root, _ in q.roots([q.number(int(c), q.integer) for c in m], integer=True)
+            if q.compare(qlo, root) < 0 and q.compare(root, qhi) < 0]
+
+
+def rational(flint, q, m, qlo, qhi, nums):
+    """Whether every coordinate `aᵢ(θ)/dᵢ` is rational, from the exact values: `θ` is a root
+    of exactly one irreducible factor `p` of the squarefree `m`, the factor with a root in
+    `(lo, hi)`, and `aᵢ(θ)` is rational exactly when `aᵢ mod p` is a constant."""
+    _, factors = flint.fmpz_poly(m).factor()
+    hits = [p for p, _ in factors if isolated(q, p.coeffs(), qlo, qhi)]
+    require(len(hits) == 1, f"{len(hits)} factors of m with a root in the interval, not one")
+    p = flint.fmpq_poly(hits[0])
+    return all((flint.fmpq_poly(num) % p).degree() <= 0 for num in nums)
+
+
 def check_record(flint, q, record):
     require(record.get("schema") == "hex-coverings" and record.get("version") == 1,
             "foreign schema")
@@ -170,18 +192,17 @@ def check_record(flint, q, record):
             "a certificate interval with an endpoint that is not dyadic")
     require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
             "a root of m at an endpoint of the certificate interval")
-    require(not all(len(c["num"]) <= 1 for c in cert["coords"]) or len(m) == 2,
-            "a rational tuple whose defining polynomial is not of degree one")
     require(lo < hi, "empty isolating interval")
     qlo, qhi = q.number(lo), q.number(hi)
-    inside = [root for root, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
-              if q.compare(qlo, root) < 0 and q.compare(root, qhi) < 0]
+    inside = isolated(q, m, qlo, qhi)
     require(len(inside) == 1, f"interval holds {len(inside)} roots of m, not one")
     theta = inside[0]
     coords = cert["coords"]
     require(isinstance(coords, list) and len(coords) == n, "certificate arity")
     coords = [(ints(c["num"], "coordinate"), c["den"]) for c in coords]
     require(all(type(d) is int and d > 0 for _, d in coords), "nonpositive denominator")
+    require(not rational(flint, q, m, qlo, qhi, [num for num, _ in coords]) or len(m) == 2,
+            "a rational tuple whose defining polynomial is not of degree one")
     zero = q.number(0)
 
     def at_theta(coeffs, den=1):
@@ -218,21 +239,26 @@ def check_record(flint, q, record):
 
 
 def mutations(line):
-    """Corruptions of the `constant-true` certificate, each of which must reject."""
+    """Corruptions of the `constant-true` certificate, each with the rejection it must meet
+    (a substring of the oracle's message), so that each check is exercised by its own
+    mutation."""
     out = []
     bad = json.loads(line)
     bad["certificate"]["lo"] = [-1, 3]
-    out.append(("a non-dyadic endpoint", bad))
+    out.append(("a non-dyadic endpoint", bad, "not dyadic"))
     bad = json.loads(line)
     bad["certificate"]["m"] = [0, 2]
     bad["certificate"]["signs"][0]["remainder"] = [0, 1]
-    out.append(("a remainder with no integer quotient", bad))
+    out.append(("a remainder with no integer quotient", bad, "no integer quotient"))
     bad = json.loads(line)
     bad["certificate"]["m"] = [0, -1, 1]
-    out.append(("a root of m at an endpoint", bad))
-    bad = json.loads(line)
-    bad["certificate"]["m"] = [0, -2, 1]
-    out.append(("a rational tuple with m of degree two", bad))
+    out.append(("a root of m at an endpoint", bad, "a root of m at an endpoint"))
+    for what, num in (("a rational tuple with m of degree two", []),
+                      ("a rational tuple written t/1 with m of degree two", [0, 1])):
+        bad = json.loads(line)
+        bad["certificate"]["m"] = [0, -2, 1]
+        bad["certificate"]["coords"][0]["num"] = num
+        out.append((what, bad, "not of degree one"))
     return out
 
 
@@ -302,10 +328,13 @@ def main():
                             raise OracleMismatch("the oracle accepts a model coordinate polynomial "
                                                  "that is not minimal")
                     if case == MUTATED:
-                        for what, bad in mutations(line):
+                        for what, bad, expect in mutations(line):
                             try:
                                 check_record(flint, q, bad)
-                            except OracleMismatch:
+                            except OracleMismatch as exc:
+                                if expect not in str(exc):
+                                    raise OracleMismatch(
+                                        f"{what} is rejected for another reason: {exc}") from exc
                                 mutated += 1
                             else:
                                 raise OracleMismatch(f"the oracle accepts {what}")

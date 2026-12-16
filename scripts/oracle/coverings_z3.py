@@ -14,9 +14,13 @@ The same checks apply to the literal sample of the model certificate
 (`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`), whose
 endpoints must also be dyadic, as the SPEC's literal sample requires, and not
 roots of `m`, as the replay's Tarski query requires, and whose `m` has degree one
-when every coordinate is a constant, as the SPEC's rational tuples do; the
-certificate of `constant-true` is also checked with two such corruptions
-(`literal_mutations`), each of which must reject. An
+when the tuple is rational, as the SPEC's rational tuples do. The tuple is
+rational when every coordinate of the canonical model it must denote is an
+exact rational: the model's algebraic coordinates carry minimal polynomials of
+degree at least two, which `coverings_flint.py` checks, so they are
+irrational. The certificate of `constant-true` is also checked with three
+such corruptions (`literal_mutations`), each of which must be rejected by the
+check it targets (its message is matched). An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
 Those fields are metadata; the certificate's content is checked independently by
@@ -49,19 +53,25 @@ REQUIRED = {
 }
 # The record whose certificate `literal_mutations` corrupts.
 MUTATED = "constant-true"
-MUTATIONS = 2
+MUTATIONS = 3
 
 
 def literal_mutations(line):
-    """Corruptions of the `constant-true` literal sample, each of which `check_literal` must
-    reject: `m = t (t - 1)`, whose second root is the endpoint `1`, and `m = t (t - 2)`, of
-    degree two for the rational tuple `(0, 0)`. Both keep the isolated root `0`."""
+    """Corruptions of the `constant-true` literal sample, each with the rejection
+    `check_literal` must give (a substring of its message): `m = t (t - 1)`, whose second root
+    is the endpoint `1`, and `m = t (t - 2)`, of degree two for the rational tuple `(0, 0)`,
+    once with constant coordinates and once with the first written `t/1`. All keep the
+    isolated root `0` and the point."""
     out = []
-    for what, m in (("a root of m at an endpoint", [0, -1, 1]),
-                    ("a rational tuple with m of degree two", [0, -2, 1])):
+    for what, m, num, expect in (
+            ("a root of m at an endpoint", [0, -1, 1], [], "a root of m at an endpoint"),
+            ("a rational tuple with m of degree two", [0, -2, 1], [], "not of degree one"),
+            ("a rational tuple written t/1 with m of degree two", [0, -2, 1], [0, 1],
+             "not of degree one")):
         bad = json.loads(line)
         bad["certificate"]["m"] = m
-        out.append((what, bad))
+        bad["certificate"]["coords"][0]["num"] = num
+        out.append((what, bad, expect))
     return out
 
 
@@ -145,7 +155,7 @@ def coordinate(z3, x, coord):
     return [value(x) == 0, inside(x)], unique
 
 
-def check_literal(z3, cert, xs, phi, canonical):
+def check_literal(z3, cert, xs, phi, canonical, rational):
     """The certificate sample: the unique root θ of m in (lo, hi) and
     coordinates aᵢ(θ)/dᵢ must satisfy the formula and denote the canonical
     search model (`canonical` pins each coordinate to a unique value)."""
@@ -173,7 +183,7 @@ def check_literal(z3, cert, xs, phi, canonical):
             "certificate interval is not isolating")
     coords = cert["coords"]
     require(isinstance(coords, list) and len(coords) == len(xs), "certificate arity")
-    require(not all(len(c["num"]) <= 1 for c in coords) or len(m) == 2,
+    require(not rational or len(m) == 2,
             "a rational tuple whose defining polynomial is not of degree one")
     point = list(root)
     for x, c in zip(xs, coords):
@@ -209,7 +219,8 @@ def check_record(z3, record):
             point += fixed
         require(solve(z3, point) == "sat", "an isolating interval contains no root")
         require(solve(z3, point + [z3.Not(phi)]) == "unsat", "model falsifies the formula")
-        check_literal(z3, record["certificate"], xs, phi, point)
+        check_literal(z3, record["certificate"], xs, phi, point,
+                      all("rat" in coord for coord in model))
     else:
         require(record["model"] is None, "model on a non-sat verdict")
     if verdict == "unsat":
@@ -255,10 +266,12 @@ def main():
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
                 if case == MUTATED:
-                    for what, bad in literal_mutations(line):
+                    for what, bad, expect in literal_mutations(line):
                         try:
                             check_record(z3, bad)
-                        except OracleMismatch:
+                        except OracleMismatch as exc:
+                            require(expect in str(exc),
+                                    f"{what} is rejected for another reason: {exc}")
                             mutated += 1
                         else:
                             raise OracleMismatch(f"the oracle accepts {what}")

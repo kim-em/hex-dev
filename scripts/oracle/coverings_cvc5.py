@@ -13,8 +13,9 @@ verdict must agree with a definite cvc5 verdict; Lean's `unknown` and cvc5's
 cvc5 checks that each isolating interval holds exactly one root and that the
 formula holds at the selected point, and likewise for the literal sample of
 the model certificate, whose endpoints must also be dyadic and not roots of
-`m`, and whose `m` has degree one for a rational tuple, with the same two
-corruptions of `constant-true` rejected. An `unsat` record must report that its refutation
+`m`, and whose `m` has degree one for a rational tuple (as `coverings_z3.py`
+decides it), with the same three corruptions of `constant-true` each rejected
+by the check it targets. An `unsat` record must report that its refutation
 certificate passed the Lean checker; its content is checked by
 `coverings_refutation_flint.py`.
 
@@ -174,10 +175,13 @@ def main():
                                      "duplicate or missing case")
                 seen.add(case)
                 if case == coverings_z3.MUTATED:
-                    for what, bad in coverings_z3.literal_mutations(line):
+                    for what, bad, expect in coverings_z3.literal_mutations(line):
                         try:
                             coverings_z3.check_record(Api(cvc5), bad)
-                        except OracleMismatch:
+                        except OracleMismatch as exc:
+                            coverings_z3.require(
+                                expect in str(exc),
+                                f"{what} is rejected for another reason: {exc}")
                             mutated += 1
                         else:
                             raise OracleMismatch(f"the oracle accepts {what}")

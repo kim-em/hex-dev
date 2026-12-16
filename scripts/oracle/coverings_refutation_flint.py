@@ -25,8 +25,10 @@ literal data, and never runs Lean code. With exact real algebraic numbers
 * requires every sample's `m` to be squarefree with exactly one root `θ` in
   `(lo, hi)`, no root at either endpoint (as the replay's Tarski query
   requires), both endpoints dyadic (a power-of-two denominator in lowest
-  terms), and `m` of degree one when every coordinate is a constant, as the
-  SPEC's literal sample requires, and takes the point `(aᵢ(θ)/dᵢ)`;
+  terms), and `m` of degree one when every coordinate value is rational, as the
+  SPEC's literal sample requires, decided exactly (`aᵢ(θ)` is rational when
+  `aᵢ` is a constant modulo the irreducible factor of `m` with the isolated
+  root), and takes the point `(aᵢ(θ)/dᵢ)`;
 * recomputes the root counts of a polynomial of level `j` at a point (whether
   its specialization in `x_{j-1}` over the point's prefix is the zero
   polynomial, its distinct real roots, how many lie below the point's
@@ -74,19 +76,22 @@ exactly, signs included, over subfamily members of the path.
 
 Every `unsat` record of the search stream (`search.jsonl`, `--search`) must have
 a refutation record with the same case, arity, formula and operator, and every
-refutation record an `unsat` search record, and no case may repeat, so a case
-cannot drop out of this stream while the search stream still reports its
-checked export; a missing, an extra, a different and a duplicate record must
+refutation record an `unsat` search record, and no case may repeat in either
+stream, whatever its verdict, so a case cannot drop out of this stream while
+the search stream still reports its checked export; a missing, an extra, a
+different and a duplicate record, and a duplicate with another verdict, must
 each be detected (`matcher_cases`).
 
 The internal witnesses of Lean's checker (remainder sequences, Tarski
 certificates and subresultant-chain certificates) are not emitted; the oracle
 recomputes the facts they establish. Coverage is scoped to McCallum
 certificates: the emitter calls `Covering.refutationAuto`, which falls back to
-Collins' projection when McCallum's projection refuses a required family, a
-product does not factor over the path, or the compiled McCallum replay rejects
-the export (as for a member nullified over a child's point); no corpus case
-falls back, and a Collins record is reported as a failure, not skipped. The
+Collins' projection whenever the McCallum export fails or its replay rejects
+the exported certificate (for example when McCallum's projection refuses a
+required family, a product does not factor over the path, a resultant larger
+than `replayDetSize` has no accepted chain certificate, or a member is
+nullified over a child's point); no corpus case falls back, and a Collins
+record is reported as a failure, not skipped. The
 Collins fallback itself is checked only by Lean (`autoOp nullified` in
 `CoveringConformance.lean`) and has no independent oracle here. One
 small certificate is also mutated (an atom sign, a root index, the scales of
@@ -94,9 +99,10 @@ every product identity, the sign of one, a dropped product identity, an
 assignment, a chain point moved off its root, a chain point without its
 counts, a count keyed by its terms in another order, an isolating interval
 with an endpoint that is not dyadic, a defining polynomial with a root at an
-endpoint, a rational tuple with a defining polynomial of degree two, and a
-formula atom with its terms in another order) and each mutation
-must reject; two primitive members that the basis check refuses (`basis_cases`)
+endpoint, a rational tuple with a defining polynomial of degree two, written
+once with constant coordinates and once with a coordinate `t/1` of value `0`,
+and a formula atom with its terms in another order) and each mutation
+must reject, the four aimed at a sample check with that check's message; two primitive members that the basis check refuses (`basis_cases`)
 must reject too, so the oracle is not vacuous.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
@@ -117,6 +123,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
+from scripts.oracle.coverings_flint import isolated, rational  # noqa: E402
 
 VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
@@ -127,12 +134,12 @@ REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", 
             "quartic", "sphere-product", "random3-6", "sum-squares-negative"}
 # The mutated certificate, required above, so the mutations always run.
 MUTATED = "sum-squares-negative"
-MUTATIONS = 13
+MUTATIONS = 14
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
 REPLAY_DEGREE = 4
 BASIS_CASES = 2
-MATCHER_CASES = 4
+MATCHER_CASES = 5
 
 
 def require(condition, message):
@@ -307,17 +314,17 @@ class Oracle:
                     "an isolating interval with an endpoint that is not dyadic")
             require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
                     "a root of m at an endpoint of the isolating interval")
-            require(not all(len(c["num"]) <= 1 for c in s["coords"]) or len(m) == 2,
-                    "a rational tuple whose defining polynomial is not of degree one")
             qlo, qhi = q.number(lo), q.number(hi)
-            inside = [r for r, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
-                      if q.compare(qlo, r) < 0 and q.compare(r, qhi) < 0]
+            inside = isolated(q, m, qlo, qhi)
             require(len(inside) == 1, f"interval holds {len(inside)} roots of m, not one")
-            coords = []
+            coords, nums = [], []
             for c in s["coords"]:
                 num, den = ints(c["num"], "coordinate"), c["den"]
                 require(type(den) is int and den > 0, "nonpositive denominator")
                 coords.append(flint.fmpq_poly(num) / den)
+                nums.append(num)
+            require(not rational(flint, q, m, qlo, qhi, nums) or len(m) == 2,
+                    "a rational tuple whose defining polynomial is not of degree one")
             self.points[key] = (inside[0], flint.fmpq_poly(m), coords)
         theta, m, coords = self.points[key]
         require(len(coords) == length, f"sample of length {len(coords)}, not {length}")
@@ -637,7 +644,8 @@ def check_record(flint, QQBar, record):
 
 
 def mutations(record):
-    """Corruptions of a certificate, each of which the oracle must reject."""
+    """Corruptions of a certificate, each of which the oracle must reject; a mutation aimed at
+    one sample check also names the rejection it must meet (a substring of the message)."""
     def first(cov, key):
         return next(c for c in cov["children"] if key in c)
 
@@ -649,49 +657,54 @@ def mutations(record):
     leaf = first(nested(r), "atoms")
     w = next(a for a in leaf["atoms"] if a is not None)
     w["sign"] = -w["sign"] if w["sign"] != 0 else 1
-    out.append(("flipped atom sign", r))
+    out.append(("flipped atom sign", r, None))
     r = copy.deepcopy(record)
     r["cover"]["chain"][0]["index"] += 1
-    out.append(("shifted root index", r))
+    out.append(("shifted root index", r, None))
     r = copy.deepcopy(record)
     sub = nested(r)
     sub["req"] = [dict(p, c=2 * p["c"]) for p in sub["req"]]
-    out.append(("scaled product identities", r))
+    out.append(("scaled product identities", r, None))
     r = copy.deepcopy(record)
     r["cover"]["assign"] = [0] * len(r["cover"]["assign"])
-    out.append(("one child assigned every chain cell", r))
+    out.append(("one child assigned every chain cell", r, None))
     r = copy.deepcopy(record)
     coords = r["cover"]["chain"][0]["point"]["sample"]["coords"]
     coords[-1]["num"] = [c + 1000 * coords[-1]["den"] if i == 0 else c
                          for i, c in enumerate(coords[-1]["num"] or [0])]
-    out.append(("chain point moved off its root", r))
+    out.append(("chain point moved off its root", r, None))
     r = copy.deepcopy(record)
     r["cover"]["chain"][0]["point"]["counts"] = []
-    out.append(("chain point without its counts", r))
+    out.append(("chain point without its counts", r, None))
     r = copy.deepcopy(record)
     key = next(c for c in nested(r)["chain"][0]["point"]["counts"] if len(c["poly"]) > 1)
     key["poly"].reverse()
-    out.append(("count keyed by its terms in another order", r))
+    out.append(("count keyed by its terms in another order", r, None))
     r = copy.deepcopy(record)
     r["cover"]["chain"][0]["point"]["sample"]["lo"] = [-1, 3]
-    out.append(("non-dyadic interval endpoint", r))
+    out.append(("non-dyadic interval endpoint", r, "not dyadic"))
     r = copy.deepcopy(record)
     r["cover"]["chain"][0]["point"]["sample"]["m"] = [0, -1, 1]
-    out.append(("defining polynomial with a root at an endpoint", r))
-    r = copy.deepcopy(record)
-    r["cover"]["chain"][0]["point"]["sample"]["m"] = [0, -2, 1]
-    out.append(("rational tuple with a defining polynomial of degree two", r))
+    out.append(("defining polynomial with a root at an endpoint", r, "a root of m at an endpoint"))
+    for what, num in (("rational tuple with a defining polynomial of degree two", []),
+                      ("rational tuple written t/1 with a defining polynomial of degree two",
+                       [0, 1])):
+        r = copy.deepcopy(record)
+        sample = r["cover"]["chain"][0]["point"]["sample"]
+        sample["m"] = [0, -2, 1]
+        sample["coords"][0]["num"] = num
+        out.append((what, r, "not of degree one"))
     r = copy.deepcopy(record)
     r["body"]["terms"].reverse()
-    out.append(("formula atom with its terms in another order", r))
+    out.append(("formula atom with its terms in another order", r, None))
     r = copy.deepcopy(record)
     sub = nested(r)
     sub["req"][0]["c"] = -sub["req"][0]["c"]
-    out.append(("negated product identity", r))
+    out.append(("negated product identity", r, None))
     r = copy.deepcopy(record)
     sub = nested(r)
     sub["req"] = sub["req"][:-1]
-    out.append(("dropped product identity", r))
+    out.append(("dropped product identity", r, None))
     return out
 
 
@@ -699,13 +712,13 @@ def match_streams(search, exported):
     """The disagreements between the `unsat` records of the search stream and the exported
     refutations, keyed by case: a duplicate case, a case in one stream only, or a different
     arity, formula or operator."""
-    problems, refuted = [], {}
+    problems, seen, refuted = [], set(), {}
     for r in search:
-        if r.get("verdict") != "unsat":
-            continue
-        if r["case"] in refuted:
-            problems.append(f"{r['case']}: duplicate unsat case in the search stream")
-        refuted[r["case"]] = (r["arity"], r["body"], r["refutationOperator"])
+        if r["case"] in seen:
+            problems.append(f"{r['case']}: duplicate case in the search stream")
+        seen.add(r["case"])
+        if r.get("verdict") == "unsat":
+            refuted[r["case"]] = (r["arity"], r["body"], r["refutationOperator"])
     for case in sorted(set(refuted) | set(exported)):
         if refuted.get(case) != exported.get(case):
             problems.append(f"{case}: the search stream's unsat record and the refutation "
@@ -715,7 +728,8 @@ def match_streams(search, exported):
 
 def matcher_cases():
     """Stream mismatches that `match_streams` must detect: a refutation missing, an extra
-    one, a different formula, and a duplicate search record."""
+    one, a different formula, a duplicate search record, and a duplicate with another
+    verdict."""
     body = {"op": "atom", "cmp": "lt", "terms": [[[2], 1]]}
     search = [{"case": "a", "verdict": "unsat", "arity": 1, "body": body,
                "refutationOperator": "mcCallum"}]
@@ -723,7 +737,8 @@ def matcher_cases():
     require(not match_streams(search, exported), "the stream matcher rejects matching streams")
     other = {"op": "atom", "cmp": "gt", "terms": [[[2], 1]]}
     cases = [(search, {}), (search, dict(exported, b=(1, body, "mcCallum"))),
-             (search, {"a": (1, other, "mcCallum")}), (search + search, exported)]
+             (search, {"a": (1, other, "mcCallum")}), (search + search, exported),
+             (search + [dict(search[0], verdict="sat")], exported)]
     return sum(1 for s, e in cases if match_streams(s, e))
 
 
@@ -784,10 +799,14 @@ def main():
                 check_record(flint, QQBar, record)
                 checked.add(case)
                 if case == MUTATED:
-                    for what, bad in mutations(record):
+                    for what, bad, expect in mutations(record):
                         try:
                             check_record(flint, QQBar, bad)
-                        except errors:
+                        except errors as exc:
+                            if expect is not None and expect not in str(exc):
+                                raise OracleMismatch(
+                                    f"a certificate with a {what} is rejected for another "
+                                    f"reason: {exc}") from exc
                             mutated += 1
                             continue
                         raise OracleMismatch(f"the oracle accepts a certificate with a {what}")
