@@ -90,8 +90,11 @@ def main():
         save()
         began = time.monotonic_ns()
         with out.open('w') as o, err.open('w') as e:
+            # SIGTERM stays blocked until the child is known to the cleanup path.
+            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
             process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True)
             try:
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
                 item['exit_code'] = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid, signal.SIGKILL)
@@ -176,8 +179,13 @@ def main():
                         started_utc=datetime.now(timezone.utc).isoformat())
             record['commands'].append(item)
             o, e = out.open('w'), err.open('w')
-            procs.append((arm, item, subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True),
-                          time.monotonic_ns(), o, e))
+            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+            try:
+                procs.append((arm, item, subprocess.Popen(argv, stdout=o, stderr=e,
+                                                          start_new_session=True),
+                              time.monotonic_ns(), o, e))
+            finally:
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
         save()
         # Each arm has its own cap from its own start; completion is recorded
         # when it is first observed.
@@ -185,14 +193,15 @@ def main():
         while pending:
             for entry in list(pending):
                 arm, item, process, began, o, e = entry
-                now = time.monotonic_ns()
+                exited = process.poll() is not None
+                now = time.monotonic_ns()  # read after poll: the exit was seen by now
                 if now - began >= args.cap * 1_000_000_000:
                     # Past the cap is censored, even if the exit is first seen now.
-                    if process.poll() is None:
+                    if not exited:
                         os.killpg(process.pid, signal.SIGKILL)
                     process.wait()
                     item.update(exit_code=process.returncode, censored=True)
-                elif process.poll() is not None:
+                elif exited:
                     item['exit_code'] = process.returncode
                 else:
                     continue

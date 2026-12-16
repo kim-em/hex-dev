@@ -97,7 +97,10 @@ def selects_least(level, record, found, coefficients):
     """The emitted interval and Thom signs isolate exactly Z3's least root."""
     parts = record.split('|')
     indices, signs = json.loads(parts[2]), json.loads(parts[3])
-    if len(indices) != len(signs):
+    if len(indices) != len(signs) or len(parts) != 6:
+        return False
+    if any(not isinstance(i, int) or i < 1 or i >= len(coefficients) for i in indices) or \
+            any(t not in (-1, 0, 1) for t in signs):
         return False
     bounds = []
     for text in (part.strip() for part in parts[4:6]):
@@ -156,6 +159,8 @@ def main():
     names = [x['stage'] for x in expected]
     if len(args.stages) != len(args.functional):
         parser.error('give one --stages per functional file')
+    if any(not 1 <= n <= len(names) for n in args.stages):
+        parser.error(f'--stages must be in 1..{len(names)}')
     for path, wanted in zip(args.functional, args.stages):
         seen, requested = [], None
         for line in path.read_text().splitlines():
@@ -175,6 +180,8 @@ def main():
             ok = (o['roots'] == want['roots'] and o['generatorSign'] == want['generatorSign']
                   and o['equationSign'] == 0 and len(o['multiplicities']) == o['roots']
                   and all(m == 1 for m in o['multiplicities'])
+                  and o['record'].split('|')[0] == str(o['roots'])
+                  and json.loads(o['record'].split('|')[1]) == o['multiplicities']
                   and selects_least(level, o['record'], found, coefficients))
             failures += not ok
             print(json.dumps(dict(file=path.name, arm=row['arm'], stage=o['stage'], agrees=ok)))
