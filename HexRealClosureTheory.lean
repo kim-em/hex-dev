@@ -181,6 +181,7 @@ public import HexRealClosureTheory.ZeroFactor
 public import HexRealClosureTheory.IsolationRoots
 public import HexRealClosureTheory.IsolationTotal
 public import HexRealClosureTheory.RootIntervals
+public import HexRealClosureTheory.RootMerge
 public import HexRealClosureTheory.RootOrder
 public import HexRealClosureTheory.RootFactors
 public import HexRealClosureTheory.Trivial

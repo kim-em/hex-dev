@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealClosure.TowerRoots
+public import HexRealClosure.RootMerge
 
 public section
 
@@ -20,19 +21,25 @@ insertion sort.
 namespace Hex.RealClosure.Tower.Root
 variable {registry : BaseContext.Registry} {parent : Context registry}
 
-/-- Insert one root using its existing compatible selected-root comparator,
-retaining one representative of roots equal by value. -/
-@[expose] def insert (root : Root parent) : List (Root parent) → List (Root parent)
-  | [] => [root]
-  | next :: rest => match root.compare next with
-    | .lt => root :: next :: rest
-    | .eq => next :: rest
-    | .gt => next :: insert root rest
-
-/-- Order and deduplicate root handles before constructing arithmetic contexts.
-Already ascending roots need a linear number of comparisons in reverse traversal;
-the worst case of insertion sorting remains quadratic. -/
+/-- Order and deduplicate root handles before constructing arithmetic contexts,
+using the existing compatible selected-root comparator. The first handle of
+each group of roots equal by value is retained. Concatenated sorted root lists
+cost `N - 1` run-detection comparisons plus at most `N ⌈log₂ k⌉` merge
+comparisons for `k` lists. -/
 @[expose] def sort (roots : List (Root parent)) : List (Root parent) :=
-  roots.reverse.foldl (fun ordered root => insert root ordered) []
+  match Merge.sort (ε := Empty) (fun a b => .ok (a.compare b)) (fun a _ => .ok a) roots with
+  | .ok out => out
+  | .error e => nomatch e
+
+/-- The total form is the actual merge result. -/
+theorem sort_eq (roots : List (Root parent)) :
+    Merge.sort (ε := Empty) (fun a b => .ok (a.compare b)) (fun a _ => .ok a) roots =
+      .ok (sort roots) := by
+  unfold sort
+  split
+  · rename_i out h
+    exact h
+  · rename_i e _
+    exact nomatch e
 
 end Hex.RealClosure.Tower.Root
