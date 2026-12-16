@@ -182,18 +182,8 @@ example (x y : ℝ) (_h : y ^ 3 = x) : x ^ 2 + 1 > 0 := by rcf (methods := [.vir
 /-- A local definition is unfolded before the shape is read. -/
 example : ∀ x : ℝ, let c := (2 : ℝ); x ^ 2 + c > 0 := by rcf
 
--- A decline of `nra` under dispatch is a failure, not a verdict: dispatch reports it and goes
--- on to the next allowed method. Here `nra` declines at run time at its projection-degree
--- limit. The follow-up that removes `degree` (decision 21) replaces this test.
-/--
-error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: failed: nra: failed: limit degree = 48 reached: a projection factor has total degree 50
-cad: not allowed by `methods`
--/
-#guard_msgs in
+-- `nra` has no projection-degree limit: it proves a goal whose projection factor
+-- `x ^ 50 + x + 2` has degree 50.
 example : ∀ x y : ℝ, x ^ 50 + x + y ^ 2 + 2 > 0 := by rcf (methods := [.nra])
 
 -- `virtual_subst` fails at run time on a quartic (`degreeExceeded`), and dispatch goes on to

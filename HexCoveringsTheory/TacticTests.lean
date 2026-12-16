@@ -92,13 +92,8 @@ h : 1 < 0
 #guard_msgs in
 example (h : (1 : ℝ) < 0) : ∃ x : ℝ, x * x < 0 := by nra
 
--- A search or export that stops at one of its limits names the limit and its value. Front ends
--- set the limits through the entry point.
-/-- error: nra: failed: limit degree = 1 reached: a projection factor has total degree 2 -/
-#guard_msgs in
-example : ∀ x y : ℝ, x * x + y * y = 2 → x < 2 := by
-  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { degree := 1 }
-
+-- An export that stops at one of its uninterruptible-evaluation guards names the guard and its
+-- value. Front ends set the guards through the entry point.
 /--
 error: nra: failed: model export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 1 exceeded: a sample's coordinate degrees have product 2
 -/

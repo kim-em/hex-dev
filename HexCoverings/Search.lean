@@ -106,8 +106,6 @@ inductive Characterization where
 
 /-- Resource bounds. Exhaustion returns `unknown`, never `unsat`. -/
 structure Budget where
-  /-- Maximum total degree of a projection factor. -/
-  degree : Nat := 48
   /-- The *uninterruptible-evaluation guard* on the product of an exported sample's coordinate
   degrees, an upper bound on the degree of the field they generate. See `exportDegreeName`. -/
   exportDegree : Nat := 64
@@ -563,9 +561,6 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               determinants := st.determinants + work.1,
               maxDeterminant := max st.maxDeterminant work.2 }
             let r := union low (← factorSetCachedM (tick : m Unit) raw)
-            if let some p := r.find? (·.totalDegree > budget.degree) then
-              return .unknown s!"limit degree = {budget.degree} reached: a projection factor \
-                has total degree {p.totalDegree}"
             cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
     return .unknown "internal error: the sample loop ended without a covering"
 

@@ -64,10 +64,9 @@ def ψ : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
 
 - `search φ budget` decides `∃ ρ : Fin n → ℝ, φ ρ` for a quantifier-free
   `φ : QF n`. It returns an exact model with `RealAlgebraicNumber`
-  coordinates, a covering tree, or `unknown` when a remaining `Budget` limit
-  (samples per level or projection-factor degree) is reached; it never
-  returns `unsat` on such a limit. There is no cell or determinant budget:
-  `searchM` runs a caller's `tick` in its long loops, so a tactic stops it at
+  coordinates, a covering tree, or `unknown` on an internal error; it never
+  returns `unsat` then. There is no cell, sample, degree or determinant budget:
+  `searchWithStatsM` runs a caller's `tick` in its long loops, so a tactic stops it at
   `maxHeartbeats`.
 - `solve φ budget` searches, exports and self-checks a certificate: a
   `ModelCert` that `checkModel` accepts, or a `Covering.RefutationCert`
