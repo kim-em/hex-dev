@@ -541,6 +541,20 @@ run_elab do
   let some observation := evidence.observations[0]? | throwError "missing inner observation"
   refuses (Finite.check prepared.source (corrupt #[{observation with version := 999}]))
     (some "rcf: enclosure has a stale provider version")
+  refuses (Finite.check prepared.source (corrupt #[observation, observation]))
+    (some "rcf: enclosure repeats a provider observation")
+  -- A subject shared through a DAG keeps one provider claim: doubling `π`
+  -- six times would otherwise freeze sixty-four copies.
+  let shared := q(Real.pi + Real.pi)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let doubled ← Finite.prepare q(∀ x : ℝ, x ^ 2 + $shared > 0)
+  unless doubled.coefficients.all (·.observations.size ≤ 1) do
+    throwError "shared registered subject froze repeated provider claims"
+  let _ ← Finite.check doubled.source (← Finite.build doubled)
 
 end Hex.RCF.MixedConstants
 

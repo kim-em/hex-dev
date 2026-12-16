@@ -225,6 +225,16 @@ private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM E
   checked source bounds
     (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
 
+/-- The observations of two subterms, each provider claim once. Two different
+claims for the same provider at one request are refused. -/
+private def union (left right : Array Observation) : MetaM (Array Observation) :=
+  right.foldlM (init := left) fun acc o => do
+    match acc.find? (·.declaration == o.declaration) with
+    | none => return acc.push o
+    | some p =>
+      unless p == o do throwError "rcf: conflicting provider observations"
+      return acc
+
 mutual
 private partial def enclose (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
@@ -240,7 +250,7 @@ private partial def observed (cache : Cache) (entries : Array (Name × Expr)) (r
   let mut observations := #[]
   for (_, subject) in ← Registration.used entries #[evidence.source] do
     let child ← enclose cache entries request subject
-    observations := observations ++ child.observations
+    observations ← union observations child.observations
   return {evidence with observations}
 
 private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
@@ -324,7 +334,7 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
           #[← withLocalDeclD `value q(ℝ) fun x => do
             mkLambdaFVars #[x] (← mkAppM ``Contains #[zero.literal, x]),
             ← mkEqSymm (← mkAppM ``sub_self #[left.source])], zero.proof]
-        return ← checked source zero.bounds proof (left.observations ++ right.observations)
+        return ← checked source zero.bounds proof (← union left.observations right.observations)
       let operand : Q(ℝ) := right.source
       let negative ← checked q(-$operand) right.bounds.neg
         (← mkAppM ``Contains.neg #[right.proof]) right.observations
@@ -340,14 +350,14 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
         mkLambdaFVars #[value] (← mkAppM ``Contains #[literal, value])
       let transported ← mkAppM ``Eq.mp
         #[← mkAppM ``congrArg #[predicate, equality], sum.proof]
-      return ← checked source (left.bounds.add negative.bounds) transported (left.observations ++ right.observations)
+      return ← checked source (left.bounds.add negative.bounds) transported (← union left.observations right.observations)
     if op == ``HAdd.hAdd then
       return ← checked source (left.bounds.add right.bounds)
-        (← mkAppM ``Contains.add #[left.proof, right.proof]) (left.observations ++ right.observations)
+        (← mkAppM ``Contains.add #[left.proof, right.proof]) (← union left.observations right.observations)
         (some (← mkAppM ``Bounds.add #[left.literal, right.literal]))
     if op == ``HMul.hMul then
       return ← checked source (left.bounds.mul right.bounds)
-        (← mkAppM ``Contains.mul #[left.proof, right.proof]) (left.observations ++ right.observations)
+        (← mkAppM ``Contains.mul #[left.proof, right.proof]) (← union left.observations right.observations)
         (some (← mkAppM ``Bounds.mul #[left.literal, right.literal]))
     let some bounds := left.bounds.div? right.bounds |
       throwError "rcf: supplied bounds do not separate a divisor from zero"
@@ -355,7 +365,7 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       #[left.proof, right.proof, ← mkDecideProof
         (← mkAppM ``Eq #[← mkAppM ``Bounds.div? #[left.literal, right.literal],
           ← mkAppM ``Option.some #[← boundsExpr bounds]])]
-    return ← checked source bounds (← mkAppM ``And.left #[divided]) (left.observations ++ right.observations)
+    return ← checked source bounds (← mkAppM ``And.left #[divided]) (← union left.observations right.observations)
   if op == ``Neg.neg && args.size == 3 then
     let child ← enclose cache entries request args[2]!
     return ← checked source child.bounds.neg (← mkAppM ``Contains.neg #[child.proof]) child.observations
@@ -813,6 +823,8 @@ private def checkEnclosure (entries : Array (Name × Expr)) (request : Rat)
   let observed := evidence.observations.map (·.declaration) |>.qsort Name.lt |>.eraseReps
   unless expected.map Prod.fst == observed do
     throwError "rcf: enclosure omits or transplants provider observations"
+  unless evidence.observations.size == observed.size do
+    throwError "rcf: enclosure repeats a provider observation"
   for observation in evidence.observations do
     unless observation.request == request do
       throwError "rcf: enclosure has a different provider precision request"
