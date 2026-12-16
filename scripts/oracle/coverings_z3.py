@@ -40,6 +40,7 @@ DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
 REQUIRED = {
     "square-negative", "nlsat-example5", "circle-parabola", "two-circles",
     "kahan-specialization", "sphere-section", "tower4", "tower8", "octic", "octic-model",
+    "quartic", "quartic-model",
 }
 
 

@@ -21,39 +21,52 @@ literal data, and never runs Lean code. With exact real algebraic numbers
 
 * requires every sample's `m` to be squarefree with exactly one root `θ` in
   `(lo, hi)`, and takes the point `(aᵢ(θ)/dᵢ)`;
-* recomputes the root counts of every member at every point it reads
-  (whether the specialization in `x_{j-1}` over the point's prefix vanishes,
-  its distinct real roots, how many lie below the point's coordinate, and
-  whether the coordinate is one), by `qqbar` roots of the specialized
-  polynomial, and requires each count Lean emitted to equal its own;
-* checks with its own counts that every point lies in each ancestor cell, that
+* recomputes the root counts of a polynomial of level `j` at a point (whether
+  its specialization in `x_{j-1}` over the point's prefix is the zero
+  polynomial, its distinct real roots, how many lie below the point's
+  coordinate, and whether the coordinate is one) by `qqbar` roots of the
+  specialized polynomial. Every count Lean emitted must equal the oracle's, and
+  every count a check below reads must be among those Lean emitted, so a point
+  without the evidence for a claim rejects; the required families alone treat
+  a missing count as a root, which only adds requirements, as the SPEC's rule
+  does;
+* checks with those counts that every point lies in each ancestor cell, that
   each chain point is the stated root of its defining polynomial and lies
   strictly above the previous one's root, that every child point lies in its
-  cell, that no nonzero member of a sector's subfamily has a root inside it (by
-  the counts at the bounding chain points), that every member of a child is
-  nonzero at its point (McCallum's operator), and that the assignment covers
-  every chain cell by a child containing it;
-* at each conflict, evaluates every atom exactly at the point and requires the
-  stated sign, requires each stated factorization `c · f = d · ∏ gᵢ^{eᵢ}`
-  over subfamily members of the path to hold exactly in `ℤ[x]`, and requires
-  the formula to be false under the stated signs.
+  cell, that no member of a sector's subfamily nonzero over it has a root
+  inside it (by the counts at the bounding chain points), that every member of
+  a child specializes to a nonzero polynomial in the last coordinate over the
+  child's point (McCallum's operator), and that the assignment covers every
+  chain cell by a child containing it;
+* at each conflict, evaluates exactly at the point every atom that has
+  evidence and requires the stated sign, requires each stated factorization
+  `c · f = d · ∏ gᵢ^{eᵢ}` of a nonzero atom over subfamily members of the path
+  to hold exactly in `ℤ[x]`, and requires the formula to be false under those
+  signs, the other atoms unknown.
 
-With `fmpz_mpoly` it recomputes the required families of each covering from
-the SPEC's rule and its own counts, and McCallum's projection of each: the
-members must have positive degree in the main variable and constant content,
-`Res(f, ∂f)` for each member of degree at least two and `Res(f, g)` for the
-pair must be nonzero, and above `x₀` every nonzero coefficient and resultant
-must be, up to sign, `d/c · ∏ gᵢ^{eᵢ}` for one of the covering's product
-identities over subfamily members of the path. The sign is left open because
-the resultant's sign convention is the implementation's; it does not affect
-sign-invariance.
+With `fmpz_mpoly` it recomputes the required families of each covering by the
+SPEC's rule, in the rule's order (singletons of child members, then of
+defining polynomials, then the pairs at bounds and of consecutive chain
+points), and McCallum's projection of each: the members must have positive
+degree in the main variable and constant content, and `Res(f, ∂f)` for each
+member of degree at least two and `Res(f, g)` for the pair must be nonzero.
+The projection's members are, per family, the nonzero coefficients of each
+member (constant first) and then those resultants, the distinct ones over all
+families in that order. Resultants are FLINT's, the Sylvester determinant
+with the rows of `f` first, which is the convention of Hex's principal
+subresultant coefficient at index 0 (`coeffMatrixAt` is the transpose of the
+Sylvester matrix). Above `x₀` the covering's product identities must match
+those members one to one and in order, each `c · q = d · ∏ gᵢ^{eᵢ}` holding
+exactly, signs included, over subfamily members of the path.
 
 The internal witnesses of Lean's checker (remainder sequences, Tarski
 certificates and subresultant-chain certificates) are not emitted; the oracle
 recomputes the facts they establish. The corpus exports McCallum
 certificates; a Collins certificate is reported as a failure, not skipped. One
-small certificate is also mutated (a sign, a root index, a product identity,
-an assignment) and each mutation must reject, so the oracle is not vacuous.
+small certificate is also mutated (an atom sign, a root index, the scales of
+every product identity, the sign of one, a dropped product identity, an
+assignment, a chain point moved off its root, and a chain point without its
+counts) and each mutation must reject, so the oracle is not vacuous.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -78,9 +91,9 @@ VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
 # Refutations over two and three variables, with algebraic chain points.
 REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", "octic",
-            "sphere-product", "random3-6"}
+            "quartic", "sphere-product", "random3-6"}
 MUTATED = "sum-squares-negative"
-MUTATIONS = 5
+MUTATIONS = 8
 
 
 def require(condition, message):
@@ -108,6 +121,15 @@ def terms_of(value, nvars, what):
                 f"malformed term in {what}")
         require(len(t[0]) == nvars, f"{what}: term in {len(t[0])} variables, not {nvars}")
         out.append((tuple(t[0]), t[1]))
+    return out
+
+
+def distinct(xs):
+    """The distinct entries in order of first occurrence (`List.eraseDups`)."""
+    out = []
+    for x in xs:
+        if x not in out:
+            out.append(x)
     return out
 
 
@@ -254,8 +276,20 @@ class Oracle:
             out[d] = (out.get(d, flint.fmpq_poly([0])) + t) % m
         return out
 
-    def count(self, p, j, terms):
-        """`(zero, total, below, isRoot)` of a level-`j` polynomial at a point."""
+    def count(self, p, j, terms, need=True):
+        """`(zero, total, below, isRoot)` of a level-`j` polynomial at a point. With `need`,
+        the count must be among those Lean emitted for the point; without, a count Lean did
+        not emit is `None`."""
+        emitted = p.get("counts")
+        require(isinstance(emitted, list), "a point whose facts Lean rejected")
+        if not any(c["level"] == j and sorted(terms_of(c["poly"], j, "counted polynomial")) ==
+                   sorted(terms) for c in emitted):
+            require(not need, f"no root-count evidence for a level-{j} polynomial at a point")
+            return None
+        return self.exact_count(p, j, terms)
+
+    def exact_count(self, p, j, terms):
+        """`(zero, total, below, isRoot)` of a level-`j` polynomial at a point, by FLINT."""
         key, theta, m, coords = self.point(p, len(p["sample"]["coords"]))
         require(1 <= j <= len(coords), f"count of level {j} at a sample of length {len(coords)}")
         ck = (key, j, json.dumps(sorted(terms)))
@@ -293,7 +327,7 @@ class Oracle:
         for c in counts:
             j = c["level"]
             terms = terms_of(c["poly"], j, "counted polynomial")
-            ours = self.count(p, j, terms)
+            ours = self.exact_count(p, j, terms)
             theirs = (c["zero"], c["total"], c["below"], c["isRoot"])
             require(ours == theirs, f"counts of {c['poly']} at level {j}: Lean {theirs}, "
                     f"FLINT {ours}")
@@ -353,9 +387,10 @@ class Checker:
     # McCallum's projection of a required family.
 
     def mc_projection(self, k, fs):
-        """Coefficients and resultants of McCallum's projection of `fs ⊆ ℤ[x₀, …, x_k]`, in `k`
-        variables, after its basis checks."""
-        members = []
+        """McCallum's projection of `fs ⊆ ℤ[x₀, …, x_k]`, in `k` variables, after its basis
+        checks: the nonzero coefficients of each member, constant first, then `Res(f, ∂f)` for
+        each member of degree at least two and `Res(f, g)` for the pair."""
+        coefficients, resultants = [], []
         for f in fs:
             cs = self.o.coefficients(f, k)
             require(len(cs) >= 2, "a McCallum member of degree zero in its main variable")
@@ -365,52 +400,49 @@ class Checker:
                 for c in nonzero[1:]:
                     g = g.gcd(c)
                 require(g.total_degree() == 0, f"a McCallum member with content {g}")
-            members.extend(nonzero)
-            if len(cs) >= 3:
+            coefficients.extend(nonzero)
+        for f in fs:
+            if len(self.o.coefficients(f, k)) >= 3:
                 r = f.resultant(f.derivative(k), k)
                 require(not r.is_zero(), f"a McCallum member {f} that is not squarefree")
-                members.append(self.o.drop_last(r, k))
+                resultants.append(self.o.drop_last(r, k))
         if len(fs) == 2:
             r = fs[0].resultant(fs[1], k)
             require(not r.is_zero(), "a McCallum pair with a common factor")
-            members.append(self.o.drop_last(r, k))
-        return members
+            resultants.append(self.o.drop_last(r, k))
+        return distinct(coefficients + resultants)
 
     # The covering.
 
     def required(self, k, fam, chain, children):
-        """The required families: singletons and pairs `(q, d)`, `q < d`, by the SPEC's rule."""
+        """The required families, singletons `(q,)` and pairs `(q, d)` with `q < d`, by the
+        SPEC's rule and in its order. A count Lean did not emit counts as a root."""
         defs = [b["member"] for b in chain]
 
         def has_below(q, i):
-            zero, _, below, is_root = self.o.count(chain[i]["point"], k + 1, fam[q])
-            return not zero and below + int(is_root) > 0
+            c = self.o.count(chain[i]["point"], k + 1, fam[q], need=False)
+            return c is None or (not c[0] and c[2] + int(c[3]) > 0)
 
         def has_above(q, i):
-            zero, total, below, _ = self.o.count(chain[i]["point"], k + 1, fam[q])
-            return not zero and below < total
+            c = self.o.count(chain[i]["point"], k + 1, fam[q], need=False)
+            return c is None or (not c[0] and c[2] < c[1])
 
-        fams = {(q,) for c in children for q in c["members"]} | {(d,) for d in defs}
+        singles = distinct([q for c in children for q in c["members"]] + defs)
+        within = []
         for c in children:
             cell = c["cell"]
             for q in c["members"]:
-                bounds = []
                 if "section" in cell:
                     i = cell["section"]
-                    if has_below(q, i) or has_above(q, i):
-                        bounds.append(i)
+                    bounds = [i] if has_below(q, i) or has_above(q, i) else []
                 else:
-                    if cell["lo"] is not None and has_below(q, cell["lo"]):
-                        bounds.append(cell["lo"])
-                    if cell["hi"] is not None and has_above(q, cell["hi"]):
-                        bounds.append(cell["hi"])
-                for i in bounds:
-                    if defs[i] != q:
-                        fams.add(tuple(sorted((q, defs[i]))))
-        for a, b in zip(defs, defs[1:]):
-            if a != b:
-                fams.add(tuple(sorted((a, b))))
-        return fams
+                    bounds = ([cell["lo"]] if cell["lo"] is not None and has_below(q, cell["lo"])
+                              else []) + \
+                             ([cell["hi"]] if cell["hi"] is not None and has_above(q, cell["hi"])
+                              else [])
+                within += [tuple(sorted((q, defs[i]))) for i in bounds if defs[i] != q]
+        chained = [tuple(sorted((a, b))) for a, b in zip(defs, defs[1:]) if a != b]
+        return [(q,) for q in singles] + distinct(within + chained)
 
     def cover(self, path, k, cov):
         require(len(path) == k, "path length")
@@ -490,14 +522,17 @@ class Checker:
                 ok = ((cell["lo"] is None or 2 * cell["lo"] + 1 < i) and
                       (cell["hi"] is None or i < 2 * cell["hi"] + 1))
             require(ok, f"chain cell {i} is not in its assigned child")
-        # McCallum's projection of the required families, with product identities above x₀.
-        req = [self.product(path, k, pr) for pr in cov["req"]] if k > 0 else []
-        for F in sorted(self.required(k, fam, chain, children)):
-            for r in self.mc_projection(k, [polys[i] for i in F]):
-                if k == 0:
-                    continue
-                require(any(c * r == P or c * r == -P for c, P in req),
-                        f"projection member {r} of {list(F)} has no product identity")
+        # McCallum's projection of the required families, with product identities above x₀,
+        # one to one and in order.
+        members = distinct([r for F in self.required(k, fam, chain, children)
+                            for r in self.mc_projection(k, [polys[i] for i in F])])
+        if k > 0:
+            req = cov["req"]
+            require(len(req) == len(members),
+                    f"{len(req)} product identities for {len(members)} projection members")
+            for r, pr in zip(members, req):
+                c, P = self.product(path, k, pr)
+                require(c * r == P, f"projection member {r} does not satisfy its product identity")
 
     def conflict(self, path, v, p, known):
         require(isinstance(known, list) and len(known) == len(self.atoms),
@@ -560,6 +595,17 @@ def mutations(record):
     coords[-1]["num"] = [c + 1000 * coords[-1]["den"] if i == 0 else c
                          for i, c in enumerate(coords[-1]["num"] or [0])]
     out.append(("chain point moved off its root", r))
+    r = copy.deepcopy(record)
+    r["cover"]["chain"][0]["point"]["counts"] = []
+    out.append(("chain point without its counts", r))
+    r = copy.deepcopy(record)
+    sub = nested(r)
+    sub["req"][0]["c"] = -sub["req"][0]["c"]
+    out.append(("negated product identity", r))
+    r = copy.deepcopy(record)
+    sub = nested(r)
+    sub["req"] = sub["req"][:-1]
+    out.append(("dropped product identity", r))
     return out
 
 

@@ -28,15 +28,16 @@ Covered operations:
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`, and the compiled
   entry point `solveEIO` with its tick.
 - Refutations: `solve` certifies with `Covering.checkRefutationWith`; `Cert.refutation` and
-  `Cert.checkRefutation`, with mutations.
+  `Cert.checkRefutation`, over one and two variables, with mutations.
 Covered properties:
 - `psc 0` agrees with `HexResultant` resultants after specialization to integers.
 - Produced chain certificates are accepted, in packed monomials and at an integer point, and
   return the Laplace `psc 0`; narrowed points reject; `Chain.resultant`
   returns it with or without a certificate, in either argument order; with a linear input it
   is the substitution, with no certificate.
-- Projection contains the leading coefficient (also a nonconstant one), discriminant and
-  resultant factors; the Laplace determinant of an equal pair is the closed form
+- Projection contains the leading coefficient (also a nonconstant one, as a member by itself
+  before factoring), discriminant and resultant factors; `psc` reads the fixed degree bounds,
+  not the specialized degrees; the Laplace determinant of an equal pair is the closed form
   `selfPscs`, so an equal pair adds no projection factor.
 - Determinants are the product of the diagonal of a triangular matrix and the sign of a
   permutation, up to size 8, `Hex.CAD.Cert.replayDetSize`.
@@ -50,14 +51,16 @@ Covered properties:
   nonzero value; the enclosure never certifies a zero sign.
 Covered edge cases:
 - Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
-  algebraic samples of degree four and eight, an atom of degree eight, equal
+  algebraic samples of degree four and eight, atoms of degree four and eight, equal
   pairs, a nonconstant leading coefficient, gaps in the reducta, a constant and
   an absent coordinate under normalization and reducta, and three-variable
   instances.
 
-Sizes: determinants reach size 8, the top of the `core` range. Atoms reach degree 8
-in `x₀`, whose family is never projected; in projected coordinates they stay at degree
-at most 4, because the search projects with the Laplace determinant, and the
+Sizes: determinants reach size 8, the top of the `core` range. The seeded formulas of
+`Corpus.random` keep total degree 2 and coefficients in `[-3, 3]`, for the reason given
+there; larger degrees and coefficients are in the named cases. Atoms reach degree 8
+in `x₀`, whose family is never projected; in projected coordinates they reach degree 4
+(`quartic`) and no more, because the search projects with the Laplace determinant, and the
 discriminant of a member of degree `d` is a determinant of size `2d - 1` (`7! = 5040`
 terms at `d = 4`, about `1.3 · 10¹²` at `d = 8`).
 -/
@@ -97,8 +100,11 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard Poly.factors ((x - y) * (x - y) * c 5) == [x - y] ||
   Poly.factors ((x - y) * (x - y) * c 5) == [y - x]
 #guard Poly.factors (c 7) == []
+-- Only the product of the factors is checked, so they need not be irreducible: for the
+-- squarefree, primitive `x y - x` with positive leading coefficient their product is the
+-- input, and each is nonconstant and normalized.
 #guard let fs := Poly.factors (x * y - x)
-  fs.length == 2 && fs.contains x && fs.contains (y - c 1)
+  fs.foldl (· * ·) 1 == x * y - x && fs.all fun f => !Poly.isConst f && Poly.normalize f == f
 
 /-! # Projection -/
 
@@ -301,12 +307,28 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
   (c 2 * x - c 1)
 
 -- A nonconstant leading coefficient: `x y² + y - 1` projects to its leading coefficient
--- `x` and its discriminant `1 + 4x`.
+-- `x` and its discriminant `1 + 4x`. Before factoring, the coefficient `x` is a member by
+-- itself, apart from `Res(f, ∂f) = -x (1 + 4x)`, normalized `4x² + x`.
 #guard
   let p := project 1 [x * y * y + y - c 1]
   p.contains x && p.contains (c 4 * x + c 1)
+#guard
+  let r := collinsRaw 1 [x * y * y + y - c 1]
+  r.contains x && r.contains (c 4 * x * x + x)
 
--- `(x - y)²` projects to constants only (its coefficients `1, -2x, x²`).
+-- The fixed degree bound: at the formal degrees `(2, 1)` the principal subresultant
+-- coefficient `psc₀` of `x y² + y - 2` and its derivative is `Res = -x (1 + 8x)`, zero at
+-- `x = 0`, where the degree drops; at the specialized degrees `(1, 0)` that of `y - 2` and
+-- `1` is the unit `1`.
+#guard
+  let v := Poly.toDense 1 (x * y * y + y - c 2)
+  let w := Poly.toDense 1 (y - c 2)
+  let formal := Poly.psc v v.derivative 2 1 0
+  (formal == c 8 * x * x + x || formal == -(c 8 * x * x + x)) &&
+    Poly.psc w w.derivative 1 0 0 == 1
+
+-- `(x - y)²` projects to `x` alone: its coefficients `1, -2x, x²` factor into `x`, and its
+-- discriminant vanishes.
 #guard project 1 [(x - y) * (x - y)] == [x]
 
 -- The raw Collins projection, before factoring: for `y² - x` it contains `x`
@@ -380,7 +402,8 @@ private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1
     ("disjunction", "sat"), ("negated-implication", "unsat"),
     ("sphere-section", "sat"), ("sphere-product", "unsat"),
     ("constant-false", "unsat"), ("constant-true", "sat"),
-    ("lower-factor", "sat"), ("narrow-gap", "sat"), ("octic", "unsat"), ("octic-model", "sat")]
+    ("lower-factor", "sat"), ("narrow-gap", "sat"), ("octic", "unsat"), ("octic-model", "sat"),
+    ("quartic", "unsat"), ("quartic-model", "sat")]
 
 -- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
 #guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
@@ -481,6 +504,20 @@ private def sumSquaresCert : Option Cert.RefutationCert := match search sumSquar
   | .unsat c => Cert.refutation sumSquares c
   | _ => none
 
+private def circleParabola : QF 2 := .and (.atom ⟨x * x + y * y - c 1, .eq⟩)
+    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
+
+/-- The `Cert` refutation of a refuted formula, exported and checked. -/
+private def certRefutes (φ : QF n) : Bool := match search φ with
+  | .unsat c => (Cert.refutation φ c).any (Cert.checkRefutation n φ.kernelBody)
+  | _ => false
+
+-- `Cert.refutation` exports refutations that `Cert.checkRefutation` accepts: over two
+-- variables, with algebraic boundary points (circle–parabola), and over one variable with
+-- no chain point at all (`x² + 1 < 0`).
+#guard certRefutes sumSquares && certRefutes circleParabola &&
+  certRefutes (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.C 1, .lt⟩ : QF 1)
+
 -- `solve` exports and self-checks refutations; the circle–parabola system
 -- needs algebraic boundary points.
 #guard sumSquaresCert.isSome
@@ -570,7 +607,9 @@ private def rootOne : Option LiteralSample :=
 /-! # The compiled entry point
 
 `solveEIO` at `IO`: it refutes `x² + y² < 0` with a certificate that checks, after calling
-its tick, finds a model of the two circles that checks, and stops when its tick throws. -/
+its tick, finds a model of the two circles that checks, stops when its tick throws, and
+returns `unknown`, naming the limit, when no sample is allowed for the first coordinate of
+`(x - y)² < 0`, whose atom says nothing about `x` alone. -/
 
 /-- info: true -/
 #guard_msgs in
@@ -580,7 +619,12 @@ its tick, finds a model of the two circles that checks, and stops when its tick 
   let n ← ticks.get
   let m ← solveEIO (ε := IO.Error) (pure ()) twoCircles
   let e ← (solveEIO (ε := String) (throw "stop") sumSquares).toBaseIO
+  let u ← solveEIO (ε := IO.Error) (pure ()) (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2)
+    { samplesPerLevel := 0 }
   return n > 0 &&
+    (match u with
+      | .unknown reason => (reason.splitOn "samplesPerLevel = 0").length > 1
+      | _ => false) &&
     (match r with
       | .unsat op cert => Covering.checkRefutationWith op 2 sumSquares.kernelBody cert
       | _ => false) &&
