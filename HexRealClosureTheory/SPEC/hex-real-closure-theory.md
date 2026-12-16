@@ -11,12 +11,17 @@ Its semantic modules live in `HexRealClosureTheory/` and are imported by the
 umbrella. The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/OVERVIEW.md)
 distinguishes proved operations from remaining integration obligations.
 Declaration names below are the proved theorems, except where a paragraph
-says a requirement remains. Totality, the native-union correspondence and
-nested realization of the obligations returned by the nested checker are
-proved; for a registered constant the caller supplies its real value,
-containment and relative transcendence. The ordinary-kernel replay route
-(`Replay.check_sound`, `Replay.checks` and the kernel-replay assembly
-paragraphs below) remains. Publication into a split companion
+says a requirement remains. Totality of the producers, under the premises each
+`_success` theorem states, and the native-union correspondence are proved.
+Nested realization is proved for the obligations the nested checker returns,
+given supplied owner packings, final-context packings and provider history;
+collecting those premises automatically from an arbitrary live context
+remains. For a registered constant the caller supplies its real value,
+containment, relative transcendence and accessibility of its sign search.
+Transport of the full live dependency DAG, definitional agreement of order
+decisions and the ordinary-kernel replay route (`Replay.check_sound`,
+`Replay.checks` and the kernel-replay assembly paragraphs below) remain.
+Publication into a split companion
 requires target, dependency and managed-path integration separately.
 
 `HexRealClosureTheory`, namespace `Hex.RealClosure`, imports
@@ -170,7 +175,9 @@ chosen Lean-core field/order dictionaries with Mathlib through evaluation.
 The raw representation has no core field instance, so the Mathlib instances
 on the semantic quotient are transferred through the proved bijection
 `Context.quotientEquiv`; the `quotient_*` lemmas prove that the executable
-operations and comparison agree with them. These instances are on the
+operations and comparison agree with them propositionally. Order decisions on
+the quotient must also agree definitionally with executable comparison; that
+requirement remains. These instances are on the
 semantic quotient, not the raw representation.
 The total inverse has `0⁻¹=0`; the checked nonzero inverse returns `none` exactly on zero.
 Rational-base ambient existence is discharged by `RealAlgebraicNumber`;
@@ -556,10 +563,14 @@ multiplicities, use the proved guarded root comparator, and prove no omitted
 roots or duplicates. Query/BKR correctness is consumed through the
 preceding companions, not reproved as a new analytic foundation here.
 
-Every executable definition is total in Lean, by structural recursion or an
-explicit fuel bound; the content of termination is that no fuel bound or
-internal error branch is reached on valid input. The `_success` theorems
-prove this: `Context.roots?_success`, `Yun.decompose_sound`,
+Every executable definition is total in Lean: by structural recursion, by an
+explicit fuel bound, or, for the sign and approximation search of a registered
+constant, by recursion on caller-supplied accessibility proofs. A fuel bound
+may be spent without error: capped bisection that exhausts its node budget
+(`traverse?_stopped`) hands the remaining frontier to complete isolation. The
+content of termination is that no internal error branch is reached on valid
+input. The `_success` theorems prove this, each under the premises it states
+(packing, for example, needs a retained scalar fact): `Context.roots?_success`, `Yun.decompose_sound`,
 `Algebraic.Packing.build?_success`, `Algebraic.Packing.Inverse.build?_success`,
 `Conversion.Model.adjoin_exists`, `Conversion.Model.extend_exists`,
 `Context.enlarge?_exists`, `Context.collect_success`,

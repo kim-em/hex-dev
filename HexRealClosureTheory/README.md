@@ -107,10 +107,13 @@ is proved for an actual context given a realization of its base
 interleaved stages, with its provider history (`Collection.realizeReplay`).
 The base realization is constructed for rational and
 infinitesimal bases; for a registered constant the caller supplies its real
-value, the containment proof and its transcendence over the preceding field.
-The finite obligations to realize are those the nested checker `Sample.check?`
-returns; it accepts exactly the claims that hold
-(`Sample.check?_isSome`). See the
+value, the containment proof, its transcendence over the preceding field and
+accessibility proofs for its sign and approximation search.
+The nested checker `Sample.check?` accepts exactly the claims that hold in the
+model (`Sample.check?_isSome`) and returns the finite obligations to realize.
+Collecting the owner packings, final-context packings and provider history
+those obligations need automatically from an arbitrary live context remains
+open. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
 
 # Contributing
