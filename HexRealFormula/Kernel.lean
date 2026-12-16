@@ -96,6 +96,40 @@ def QF.validate (p : QF) : Option (Validated p.arity) :=
 def Validated.evalRat (p : Validated n) (ρ : Fin n → Rat) : Bool :=
   p.body.evalRat (List.ofFn ρ)
 
+/-- `evalTermsRat` at a point built on demand, forced at the first term. -/
+def evalTermsOn (ρ : Thunk (List Rat)) : MvPoly.Kernel.PolyList Int → Rat
+  | [] => 0
+  | (m, c) :: ts => (c : Rat) * evalMonoRat ρ.get m + evalTermsOn ρ ts
+
+theorem evalTermsOn_eq (ρ : Thunk (List Rat)) (p : MvPoly.Kernel.PolyList Int) :
+    evalTermsOn ρ p = evalTermsRat ρ.get p := by
+  induction p with
+  | nil => rfl
+  | cons t ts ih => simp [evalTermsOn, evalTermsRat, ih]
+
+/-- `Body.evalRat` at a point built on demand: the list is forced at the first
+term reached and shared by every later term. -/
+def Body.evalRatOn (ρ : Thunk (List Rat)) : Body → Bool
+  | .atom p c => c.evalRat (evalTermsOn ρ p)
+  | .tt => true | .ff => false
+  | .not p => !p.evalRatOn ρ
+  | .and p q => p.evalRatOn ρ && q.evalRatOn ρ
+  | .or p q => p.evalRatOn ρ || q.evalRatOn ρ
+
+theorem Body.evalRatOn_eq (ρ : Thunk (List Rat)) (p : Body) :
+    p.evalRatOn ρ = p.evalRat ρ.get := by
+  induction p <;> simp [evalRatOn, evalRat, evalTermsOn_eq, *]
+
+/-- Compiled `Validated.evalRat`: the valuation list is built only if a term
+is reached, and then once. -/
+def Validated.evalRatFast (p : Validated n) (ρ : Fin n → Rat) : Bool :=
+  p.body.evalRatOn (Thunk.mk fun _ => List.ofFn ρ)
+
+@[csimp] theorem Validated.evalRat_eq_fast : @Validated.evalRat = @Validated.evalRatFast := by
+  funext n p ρ
+  rw [Validated.evalRatFast, Body.evalRatOn_eq]
+  rfl
+
 /-- References address earlier nodes or explicit supplied input formulas. -/
 inductive Node where
   | atom (p : MvPoly.Kernel.PolyList Int) (cmp : Cmp)
