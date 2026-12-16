@@ -222,10 +222,10 @@ pivots, when there are at least two, with the output. The exchanges are the
 steps' own moves, or `placements` for the same coordinates when those give as
 many pivots. The pivots are searched afresh in the exchanged matrix, so the
 batch may take fewer steps than the trace's run. -/
-def batchOf (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
+def batchOf (n : Nat) (qs : Array Quantifier) (φ : Formula) (budget : Budget)
     (run : List (Nat × Nat × Formula)) : Option (List (Nat × Nat) × List Nat × Formula) := do
-  let q ← qs.getLast?
-  let m := n + qs.length
+  let q ← qs.back?
+  let m := n + qs.size
   let moves := run.zipIdx.map fun ((_, j, _), i) => (j, m - 1 - i)
   let attempt (ps : List (Nat × Nat)) (k : Nat) : List (Nat × Nat) × List Nat :=
     let σ := Formula.normalizeAtoms (ps.foldl (fun ψ (j, t) => Formula.swapTo j t ψ) φ)
@@ -256,17 +256,24 @@ replayed step by step. Returns the final outcome, and the items appended to
 `acc`. -/
 partial def traceItems (n : Nat) (budget : Budget) (qs : List Quantifier) (φ : Formula)
     (outcome : Kernel.Outcome) (steps : List (Nat × Nat × Formula))
-    (acc : Array TraceItem := #[]) : MetaM (Kernel.Outcome × Array TraceItem) := do
-  match steps with
-  | [] => return (outcome, acc)
-  | (s, j, χ) :: rest =>
-    let run := steps.takeWhile (·.1 == s)
-    if let some (ps, sel, ψ) := batchOf n qs φ budget run then
-      let qs' := qs.take (qs.length - sel.length)
-      let (outcome', steps') ← qeTraced n qs' ψ budget
-      if keeps outcome outcome' then
-        return ← traceItems n budget qs' ψ outcome' steps'.toList (acc.push (.batch s ps sel ψ))
-    traceItems n budget qs.dropLast χ outcome rest (acc.push (.step s j χ))
+    (acc : Array TraceItem := #[]) : MetaM (Kernel.Outcome × Array TraceItem) :=
+  go qs.toArray φ outcome steps acc
+where
+  /-- `traceItems` with the prefix as an array, so that each step drops its last
+  quantifier in `O(1)` (`Array.pop` on the uniquely owned array). -/
+  go (qs : Array Quantifier) (φ : Formula) (outcome : Kernel.Outcome)
+      (steps : List (Nat × Nat × Formula)) (acc : Array TraceItem) :
+      MetaM (Kernel.Outcome × Array TraceItem) := do
+    match steps with
+    | [] => return (outcome, acc)
+    | (s, j, χ) :: rest =>
+      let run := steps.takeWhile (·.1 == s)
+      if let some (ps, sel, ψ) := batchOf n qs φ budget run then
+        let qs' := qs.extract 0 (qs.size - sel.length)
+        let (outcome', steps') ← qeTraced n qs'.toList ψ budget
+        if keeps outcome outcome' then
+          return ← go qs' ψ outcome' steps'.toList (acc.push (.batch s ps sel ψ))
+      go qs.pop χ outcome rest (acc.push (.step s j χ))
 
 /-- A proof of `∀ ρ, prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ` replaying
 the items `items` (`traceItems`) from the literal prefix `qs` and matrix `φ` over

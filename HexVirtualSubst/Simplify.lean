@@ -161,9 +161,34 @@ def insertAt (e : Nat × ListPoly × SignSet) :
   | f :: fs => if e.1 ≤ f.1 then e :: f :: fs else f :: insertAt e fs
 
 /-- The entries in order of first occurrence. -/
-def byPosition : List (Nat × ListPoly × SignSet) → List (Nat × ListPoly × SignSet)
+noncomputable def byPosition : List (Nat × ListPoly × SignSet) → List (Nat × ListPoly × SignSet)
   | [] => []
   | e :: es => insertAt e (byPosition es)
+
+theorem insertAt_eq_insertLE (e : Nat × ListPoly × SignSet) :
+    ∀ fs, insertAt e fs = insertLE (fun a b => decide (a.1 ≤ b.1)) e fs
+  | [] => rfl
+  | f :: fs => by
+    simp only [insertAt, insertLE, decide_eq_true_eq]
+    split
+    · rfl
+    · rw [insertAt_eq_insertLE e fs]
+
+theorem byPosition_eq_foldr :
+    ∀ es : List (Nat × ListPoly × SignSet),
+      byPosition es = es.foldr (insertLE fun a b => decide (a.1 ≤ b.1)) []
+  | [] => rfl
+  | e :: es => by rw [byPosition, insertAt_eq_insertLE, byPosition_eq_foldr es, List.foldr_cons]
+
+/-- `byPosition` by the `O(m log m)` stable merge sort (`byPosition_eq_byPositionImpl`). -/
+def byPositionImpl (es : List (Nat × ListPoly × SignSet)) : List (Nat × ListPoly × SignSet) :=
+  es.mergeSort fun a b => decide (a.1 ≤ b.1)
+
+@[csimp] theorem byPosition_eq_byPositionImpl : @byPosition = @byPositionImpl := by
+  funext es
+  rw [byPosition_eq_foldr, byPositionImpl, foldr_insertLE]
+  · intro a b c h₁ h₂; simp only [decide_eq_true_eq] at *; omega
+  · intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; omega
 
 /-- Sort simplified children into the literal table and the other children,
 dropping repeated ones. `i` is the position of the next child. -/

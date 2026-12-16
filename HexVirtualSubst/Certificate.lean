@@ -66,14 +66,51 @@ def signEquiv (φ ψ : Formula) (maxRows : Nat) : Bool :=
     (signVectors ps.length).all fun v => signEval (signOf ps v) φ == signEval (signOf ps v) ψ
 
 /-- Disjuncts of a formula. -/
-def disjuncts : Formula → List Formula
+noncomputable def disjuncts : Formula → List Formula
   | .or p q => disjuncts p ++ disjuncts q
   | p => [p]
 
 /-- Conjuncts of a formula. -/
-def conjuncts : Formula → List Formula
+noncomputable def conjuncts : Formula → List Formula
   | .and p q => conjuncts p ++ conjuncts q
   | p => [p]
+
+/-- `disjuncts φ` prepended to `acc`, visiting each node once. -/
+def disjunctsOnto : Formula → List Formula → List Formula
+  | .or p q, acc => disjunctsOnto p (disjunctsOnto q acc)
+  | p, acc => p :: acc
+
+/-- `conjuncts φ` prepended to `acc`, visiting each node once. -/
+def conjunctsOnto : Formula → List Formula → List Formula
+  | .and p q, acc => conjunctsOnto p (conjunctsOnto q acc)
+  | p, acc => p :: acc
+
+theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
+    disjunctsOnto φ acc = disjuncts φ ++ acc
+  | .or p q, acc => by
+    simp only [disjunctsOnto, disjuncts, disjunctsOnto_eq p, disjunctsOnto_eq q,
+      List.append_assoc]
+  | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .and .., _ => rfl
+
+theorem conjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
+    conjunctsOnto φ acc = conjuncts φ ++ acc
+  | .and p q, acc => by
+    simp only [conjunctsOnto, conjuncts, conjunctsOnto_eq p, conjunctsOnto_eq q,
+      List.append_assoc]
+  | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .or .., _ => rfl
+
+/-- `disjuncts` in time linear in the formula (`disjuncts_eq_disjunctsImpl`); the
+append-based form is quadratic on a left-deep chain. -/
+def disjunctsImpl (φ : Formula) : List Formula := disjunctsOnto φ []
+
+/-- `conjuncts` in time linear in the formula (`conjuncts_eq_conjunctsImpl`). -/
+def conjunctsImpl (φ : Formula) : List Formula := conjunctsOnto φ []
+
+@[csimp] theorem disjuncts_eq_disjunctsImpl : @disjuncts = @disjunctsImpl := by
+  funext φ; simp [disjunctsImpl, disjunctsOnto_eq]
+
+@[csimp] theorem conjuncts_eq_conjunctsImpl : @conjuncts = @conjunctsImpl := by
+  funext φ; simp [conjunctsImpl, conjunctsOnto_eq]
 
 /-! # Rewrite traces -/
 

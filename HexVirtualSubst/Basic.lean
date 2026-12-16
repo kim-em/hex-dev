@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealFormula
+public import Std.Data.HashSet.Lemmas
 
 @[expose] public section
 
@@ -208,16 +209,15 @@ def offending? (n bound : Nat) (p : Formula) : Option (ListPoly × Nat) :=
 
 end Formula
 
-/-- Remove repeated entries, keeping last occurrences. Each entry is compared with the
-distinct entries after it, `O(m²)` comparisons for `m` entries. Replacing this, together
-with `ListPoly.distinct`, the literal grouping and `Order.orderBy` insertion, by merge-sort
-forms measured slower under `decide +kernel` on the replay probes, so the kernel paths keep
-the quadratic forms. -/
-def dedup [DecidableEq α] : List α → List α
+/-- Remove repeated polynomials, keeping last occurrences. This is the kernel-reduced form:
+each entry is compared with the distinct entries after it, `O(m²)` comparisons for `m`
+entries, which replays faster under `decide +kernel` than sorting. Compiled code runs
+`dedupImpl` instead (`dedup_eq_dedupImpl`). -/
+noncomputable def dedup : List ListPoly → List ListPoly
   | [] => []
   | a :: as => let r := dedup as; if a ∈ r then r else a :: r
 
-theorem mem_dedup [DecidableEq α] {a : α} {l : List α} : a ∈ dedup l ↔ a ∈ l := by
+theorem mem_dedup {a : ListPoly} {l : List ListPoly} : a ∈ dedup l ↔ a ∈ l := by
   induction l with
   | nil => simp [dedup]
   | cons b bs ih =>
@@ -231,6 +231,87 @@ theorem mem_dedup [DecidableEq α] {a : α} {l : List α} : a ∈ dedup l ↔ a 
         · exact h
         · exact ih.mpr ha
     · simp [ih]
+
+/-- `dedup` with the entries already kept in a hash set beside the list. -/
+def dedupAux : List ListPoly → List ListPoly × Std.HashSet ListPoly
+  | [] => ([], ∅)
+  | a :: as =>
+    let rs := dedupAux as
+    if rs.2.contains a then rs else (a :: rs.1, rs.2.insert a)
+
+/-- A copy of `dedup` for `dedupImpl`'s short lists: compiled code calling `dedup` itself
+would run `dedupImpl` (`dedup_eq_dedupImpl`). -/
+def dedupShort : List ListPoly → List ListPoly
+  | [] => []
+  | a :: as => let r := dedupShort as; if a ∈ r then r else a :: r
+
+theorem dedupShort_eq : ∀ l : List ListPoly, dedupShort l = dedup l
+  | [] => rfl
+  | a :: as => by simp only [dedupShort, dedup, dedupShort_eq as]
+
+/-- `dedup` by hash-set membership: each entry is hashed and looked up, and inserted when
+new. For keys of bounded size and well-distributed hashes this is expected amortized
+constant time per entry (resizing rehashes the kept entries), against `dedup`'s
+comparisons with every kept entry. Lists of at most two entries skip
+the hash set, whose allocation costs more than their one comparison. -/
+def dedupImpl (ps : List ListPoly) : List ListPoly :=
+  match ps with
+  | [] | [_] | [_, _] => dedupShort ps
+  | _ => (dedupAux ps).1
+
+theorem dedupAux_spec : ∀ l : List ListPoly,
+    (dedupAux l).1 = dedup l ∧ ∀ x, (dedupAux l).2.contains x = decide (x ∈ dedup l)
+  | [] => by simp [dedupAux, dedup]
+  | a :: as => by
+    obtain ⟨h1, h2⟩ := dedupAux_spec as
+    have e : dedupAux (a :: as) = if (dedupAux as).2.contains a then dedupAux as
+        else (a :: (dedupAux as).1, (dedupAux as).2.insert a) := rfl
+    have d : dedup (a :: as) = if a ∈ dedup as then dedup as else a :: dedup as := rfl
+    rw [e, d, h2 a]
+    by_cases ha : a ∈ dedup as
+    · simp only [ha, decide_true, ite_true]
+      exact ⟨h1, h2⟩
+    · simp only [ha, decide_false, Bool.false_eq_true, ite_false]
+      refine ⟨by rw [h1], fun x => ?_⟩
+      rw [Std.HashSet.contains_insert, h2 x]
+      by_cases hx : x = a
+      · subst hx; simp
+      · simp [List.mem_cons, hx, Ne.symm hx]
+
+@[csimp] theorem dedup_eq_dedupImpl : @dedup = @dedupImpl := by
+  funext l
+  match l with
+  | [] | [_] | [_, _] => exact (dedupShort_eq _).symm
+  | _ :: _ :: _ :: _ => exact (dedupAux_spec _).1.symm
+
+/-- Insert `a` before the first entry `b` with `le a b`. -/
+def insertLE {α : Type _} (le : α → α → Bool) (a : α) : List α → List α
+  | [] => [a]
+  | b :: bs => if le a b then a :: b :: bs else b :: insertLE le a bs
+
+theorem insertLE_append {α : Type _} (le : α → α → Bool) (a : α) :
+    ∀ (l₁ l₂ : List α), (∀ b ∈ l₁, le a b = false) → (∀ c ∈ l₂, le a c = true) →
+      insertLE le a (l₁ ++ l₂) = l₁ ++ a :: l₂
+  | [], [], _, _ => rfl
+  | [], c :: cs, _, h₂ => by simp [insertLE, h₂ c (List.mem_cons_self)]
+  | b :: bs, l₂, h₁, h₂ => by
+    simp only [List.cons_append, insertLE, h₁ b List.mem_cons_self, Bool.false_eq_true, ite_false]
+    rw [insertLE_append le a bs l₂ (fun x hx => h₁ x (List.mem_cons_of_mem _ hx)) h₂]
+
+/-- Insertion sort by a total preorder `le` is the stable `List.mergeSort`, so code may run
+the `O(m log m)` merge sort where the kernel reduces the insertion sort. -/
+theorem foldr_insertLE {α : Type _} (le : α → α → Bool)
+    (trans : ∀ a b c : α, le a b → le b c → le a c) (total : ∀ a b : α, le a b || le b a) :
+    ∀ l : List α, l.foldr (insertLE le) [] = l.mergeSort le
+  | [] => by simp
+  | a :: l => by
+    obtain ⟨l₁, l₂, h1, h2, h3⟩ := List.mergeSort_cons trans total a l
+    have s := List.pairwise_mergeSort trans total (a :: l)
+    rw [h1, List.pairwise_append] at s
+    rw [List.foldr_cons, foldr_insertLE le trans total l, h2, h1]
+    apply insertLE_append
+    · intro b hb; simpa using h3 b hb
+    · intro c hc; exact (List.pairwise_cons.mp s.2.1).1 c hc
 
 namespace ListPoly
 
@@ -308,7 +389,8 @@ def cmp : Formula → Formula → Ordering
 /-- Remove repeated formulas, keeping last occurrences in their order, in `O(m log m)`
 comparisons: a stable sort by `cmp`, the first entry of each run of equal formulas, and a
 sort back by position. `cmp` is a lexicographic total order whose `.eq` is equality, so
-this agrees with `VirtualSubst.dedup`. Compiled code only; kernel paths use `dedup`. -/
+this keeps the same entries in the same order as the quadratic keep-last deduplication.
+Compiled code only, in the reference certificate producer. -/
 def dedup (φs : List Formula) : List Formula :=
   let tagged := φs.reverse.zipIdx
   let sorted := tagged.mergeSort fun a b => cmp a.1 b.1 != .gt
