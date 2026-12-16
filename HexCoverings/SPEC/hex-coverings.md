@@ -734,8 +734,8 @@ comparison is one `Nat.blt` and multiplication is one `Nat.add`. Exponent
 entries below `2^16` and degree drops below `2^15` keep both sides of every
 identity inside the box where the substitution is injective. Outside these
 bounds, or when `deg g = 0`, `check` rejects, and a caller keeps the
-determinant's value: the kernel's `Chain.resultant` by Laplace expansion. The
-compiled `Chain.certify` also tries the point checker (`Kron.check`, which has its own
+determinant's value: the kernel's `Chain.resultant` by Laplace expansion unless the
+linear shortcut (`linearRes`) applies. The compiled `Chain.certify` also tries the point checker (`Kron.check`, which has its own
 bounds) and the linear shortcut, and falls back to `laplaceM` (Brown's sequence for nonzero
 inputs) only when neither certificate check succeeds and the shortcut does not apply.
 
