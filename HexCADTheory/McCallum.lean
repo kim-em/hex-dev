@@ -103,7 +103,7 @@ theorem levelSound_mcCallum : LevelSound .mcCallum fun path σ k ↦ σ = path �
         obtain ⟨pr, hpr⟩ := exists_prod_of_check hproj q hq
         exact orderConst_of_check hpr hgood.arity (hs.arity q hq) hgood.order
       obtain ⟨D, hD⟩ := hgood.exists_delineation hfam hs hord
-        (hs.exists_fibre_ne_zero hfam hgood.length hP hff hne)
+        (McSpec.exists_fibre_ne_zero hs hfam hgood.length hP hff hne)
       refine ⟨⟨D.rootStack⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
       obtain ⟨E, hE, heq⟩ := exists_stackCell_pathSet_append hgood.length hbounds D.rootStack hvalid
       obtain ⟨⟨e, he⟩, hEord⟩ := hD E hE

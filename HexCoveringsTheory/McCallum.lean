@@ -44,7 +44,7 @@ projection members have constant order.
 
 open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set HexCoveringsTheory
 
-namespace HexCADTheory
+namespace HexCoveringsTheory
 
 variable {k : ℕ}
 
@@ -651,4 +651,4 @@ theorem McGood.exists_delineation (hgood : McGood path k)
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hf
     exact (hE2 _ (mem_mcBasis.2 ⟨i, hi, rfl⟩)).1
 
-end HexCADTheory
+end HexCoveringsTheory

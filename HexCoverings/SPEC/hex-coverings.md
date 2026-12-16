@@ -712,7 +712,7 @@ lists in another variable through a coordinate swap and a sort of each coefficie
 (`Cert.splitIn`), and the derivative's from the member's (`Cert.deriv`). `Chain.resultant`,
 `checkFor` and `linearRes` take coefficient lists, and the Laplace fallback alone builds a
 dense polynomial from them (`Chain.Fp`). A noncanonical member's lists are those of its dense
-view. The lists are the dense views' coefficient lists (`HexCADTheory.split_eq`,
+view. The lists are the dense views' coefficient lists (`HexCoveringsTheory.split_eq`,
 `splitIn_eq`, `deriv_eq`), so the soundness statements are unchanged. Kernel replay by
 `addDecl`, the dense-view checker against the list checker, same host and protocol, AB then
 BA; the projection row checks the whole of `mcProjection` with the exporter's certificates.
@@ -740,10 +740,10 @@ of their resultants, `ResCerts`) are in `HexCoverings.McCallum`, and McCallum's
 lifting over a path on which the checked projection members have constant order
 (`McSpec`, `McGood`, `McGood.exists_delineation`) in
 `HexCoveringsTheory.McCallum`, with `OrderConst` in `HexCoveringsTheory.Order`
-and the analytic path cells in `HexCoveringsTheory.Analytic`. They keep the
-`Hex.CAD.Cert` and `HexCADTheory` namespaces of the CAD certificates that use
-them (hex-cad), and sit below both libraries so that covering certificates can
-use them too.
+and the analytic path cells in `HexCoveringsTheory.Analytic`. The executable
+definitions keep the `Hex.CAD.Cert` namespace of the CAD certificates that use
+them (hex-cad), the theorems are in `HexCoveringsTheory`, and both sit below
+the CAD libraries so that covering certificates can use them too.
 
 Measured on the univariate `rcf` replay
 ([report](../../reports/hexrcf-kernel-replay.md), harness

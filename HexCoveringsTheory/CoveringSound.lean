@@ -984,11 +984,11 @@ theorem mcProjections_eq (k : ℕ) (fam : List KPoly) :
   | F :: fams, certs => by
     have : mcProjectionOf k fam F (certs.headD {}) = mcProjectionOf k fam F := by
       unfold mcProjectionOf
-      split <;> (try split) <;> simp only [HexCADTheory.mcProjection_certs]
+      split <;> (try split) <;> simp only [HexCoveringsTheory.mcProjection_certs]
     simp only [mcProjections, this, mcProjections_eq k fam fams, List.mapM_cons]
 
 /-- The chain certificates of a covering do not change its projection check: each resultant is
-the Laplace determinant whatever certificate is supplied (`HexCADTheory.mcProjection_certs`). -/
+the Laplace determinant whatever certificate is supplied (`HexCoveringsTheory.mcProjection_certs`). -/
 theorem projOK_certs (op : Operator) (path : Cert.Path) (k : ℕ) (fam : List KPoly)
     (fams : List (List ℕ)) (req : List Cert.Prod) (certs : List Hex.CAD.Cert.ResCerts) :
     projOK op path k fam fams req certs = projOK op path k fam fams req := by
