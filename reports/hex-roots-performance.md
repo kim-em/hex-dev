@@ -464,6 +464,64 @@ code, and the rerun gave 1.50/1.02 and 1.00/1.01. HexRealRoots and HexRCF do
 not depend on HexRoots and are unaffected. All samples are in
 `bench-results/hex-roots-float-seed/paired.json`.
 
+## Local refinement start
+
+Refining a stored atom to a target runs speculative Newton steps, and each
+step roughly doubles the precision. Starting from the doubled stored square,
+refinement could therefore overshoot the target by nearly a factor of two. A
+√2 atom stored at precision 17, refined for `approx 100` (target 119), landed
+at precision 197. `fastStart` keeps the modelled round count but starts from
+the coarsest concentric square that still reaches the target in that many
+rounds, so the same request now lands at 133.
+
+The approximation sweep times 1500 calls of `AlgebraicNumber.approx k`, each
+made from the stored atom. It ran on one leased CPU in six rounds, with the
+arm order rotated each round. Arms: before floating-point seeding (`pre`), the
+seeded driver (`main`), and this change (`seed`). Geometric means of per-round
+ratios over √2, ∛2 and `X⁵ − X − 1` at
+`k ∈ {16, 32, 48, 64, 83, 100, 119, 150, 200}`:
+
+| ratio | value |
+|---|---:|
+| `main / pre` | 1.47 |
+| `seed / pre` | 1.43 |
+| `seed / main` | 0.97 |
+
+Per-round ratios vary by about ±20%. The `main / pre` gap comes mostly from
+the coarser stored atoms that seeding produces (√2 21 → 17, ∛2 37 → 23,
+`X⁵ − X − 1` 37 → 31). Every call re-refines from the stored atom, and a
+better start cannot recover that. At `k = 100` the returned radii are
+`2^-133`, `2^-197` and `2^-133` for √2, and `2^-133`, `2^-149` and `2^-125`
+for ∛2, in the arm order above.
+
+Fixed registrations, paired A (seeded driver) against B (this change) on one
+leased CPU, four alternating AB/BA pairs, medians:
+
+| registration | A | B / A | pairs |
+|---|---:|---:|---|
+| `RootsBench.runSameRoot` | 73.1 µs | 0.52 | 0.50–0.54 |
+| `RealAlgebraicBench.runApprox` | 115 µs | 0.89 | 0.86–0.91 |
+| `RootsBench.runIsolate` | 4.42 ms | 0.97 | 0.95–0.99 |
+| `RootsBench.runIsolatePellet` | 6.81 ms | 1.01 | 0.98–1.04 |
+| `NumberFieldBench.runAlgebraicAdd` | 0.478 ms | 1.02 | 0.96–1.10 |
+| `NumberFieldBench.runCommonExtend` | 4.70 ms | 1.00 | 0.96–1.04 |
+| `RealAlgebraicScaling.runAdd8` | 4.83 ms | 1.01 | 0.99–1.03 |
+| `RealAlgebraicScaling.runSqrt8` | 98.5 ms | 0.99 | 0.99 |
+| `RealAlgebraicBench.runRationalRoots8` | 3.44 ms | 0.99 | 0.97–1.01 |
+| `RealAlgebraicBench.runFieldSign` | 3.18 µs | 0.93 | 0.78–1.00 |
+| `RealAlgebraicBench.runEquality` | 175 ns | 1.06 | 1.03–1.12 |
+| `RealClosure.Bench.runPoly` | 68.7 ms | 0.99 | 0.98–0.99 |
+| `RealClosure.Bench.runTransport` | 22.3 ms | 1.00 | 0.99–1.01 |
+| `CAD.Bench.kahanCentreQE` | 202 ms | 0.99 | 0.97–1.00 |
+| `CAD.Bench.davenportHeintzQE` | 165 ms | 1.00 | 0.99–1.02 |
+
+`runEquality` read 0.99 (0.97–1.01) in the run of an earlier build that
+changed only the start search, so that row is inconclusive. That earlier
+build chose the start with the least overshoot even when it added rounds.
+Its `runRationalRoots8` ratio was 1.06, which led to the round-preserving
+rule. Output hashes agree in every row except `runApprox`, whose balls are
+now nearer the requested radius.
+
 ## Bench Targets
 
 Mode-1 parametric registrations:
