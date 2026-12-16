@@ -3,27 +3,55 @@
    Authors: Kim Morrison */
 /* Process memory policy for the standalone F4 driver executables only.
 
-   The Lean runtime's allocator reserves its arena with MADV_HUGEPAGE. Under
-   the common `transparent_hugepage/defrag=madvise` kernel setting, a first
-   touch in such a region may synchronously compact memory and zero a whole
-   2 MiB page. On a busy host this dominated short runs and added tens of
-   percent to medium ones. Disabling transparent huge pages for this process
-   gives ordinary 4 KiB faults, the same treatment glibc-malloc comparators
-   receive under the `madvise` policy.
+   The Lean runtime's allocator reserves its arena with MADV_HUGEPAGE, so
+   under the `transparent_hugepage/enabled=madvise` kernel setting nearly all
+   of the driver's memory is huge-page eligible. A 2 MiB fault zeroes the
+   whole page and, under `defrag=madvise`, may compact memory synchronously.
+   For runs of a few milliseconds that fixed cost is a large share of the
+   process time. For long runs, huge pages save the 4 KiB faults and TLB
+   misses on the multi-GiB working set.
 
-   The constructor runs before `main` and Lean module initialization. The
-   kernel consults the flag at each page fault, so it also covers memory
-   reserved earlier by shared-library initializers. `HEX_GROEBNER_THP=1` keeps the inherited policy for
-   comparisons. Library code never changes process state; only the driver
-   executables link this object. Other platforms are unaffected. */
+   The driver therefore starts with transparent huge pages disabled and lets
+   a detached thread clear the flag after `HUGE_PAGE_DELAY_NS` of wall time.
+   The kernel consults the flag at each page fault, so a process that is
+   still running then takes huge pages for every later fault in the arena.
+   Pages touched before then stay 4 KiB pages.
+
+   The constructor runs before `main` and Lean module initialization.
+   `HEX_GROEBNER_THP=1` keeps the inherited policy from the start, and
+   `HEX_GROEBNER_THP=0` keeps huge pages disabled throughout, for comparisons.
+   Library code never changes process state; only the driver executables link
+   this object. Other platforms are unaffected. */
 #if defined(__linux__)
+#include <pthread.h>
 #include <stdlib.h>
 #include <sys/prctl.h>
+#include <time.h>
+
+#define HUGE_PAGE_DELAY_NS 50000000L
+
+static void *hex_groebner_enable_huge_pages(void *unused) {
+    (void)unused;
+    struct timespec delay = {0, HUGE_PAGE_DELAY_NS};
+    while (nanosleep(&delay, &delay) != 0) {
+    }
+    (void)prctl(PR_SET_THP_DISABLE, 0L, 0L, 0L, 0L);
+    return NULL;
+}
 
 __attribute__((constructor)) static void hex_groebner_driver_memory(void) {
-    const char *keep = getenv("HEX_GROEBNER_THP");
-    if (keep && keep[0] == '1' && keep[1] == 0) return;
-    (void)prctl(PR_SET_THP_DISABLE, 1L, 0L, 0L, 0L);
+    const char *mode = getenv("HEX_GROEBNER_THP");
+    int keep = mode && mode[0] == '1' && mode[1] == 0;
+    int never = mode && mode[0] == '0' && mode[1] == 0;
+    if (keep) return;
+    if (prctl(PR_SET_THP_DISABLE, 1L, 0L, 0L, 0L) != 0 || never) return;
+    pthread_attr_t attr;
+    pthread_t thread;
+    if (pthread_attr_init(&attr) != 0) return;
+    (void)pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    (void)pthread_attr_setstacksize(&attr, 65536);
+    (void)pthread_create(&thread, &attr, hex_groebner_enable_huge_pages, NULL);
+    (void)pthread_attr_destroy(&attr);
 }
 #endif
 
