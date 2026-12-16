@@ -65,7 +65,7 @@ def compare (trials : Nat) : MetaM Unit :=
       let order := if t % 2 == 0 then ["A", "B"] else ["B", "A"]
       for arm in order do
         let (time, terms) ← timeArm arm c e
-        emit [("kind", "compare"), ("input", name), ("trial", t + 1),
+        emit [("kind", "compare"), ("input", name), ("trial", toJson (t + 1)),
           ("order", String.join order), ("arm", if arm == "A" then "normalize" else "normalizeM"),
           ("terms", terms), ("ms", toJson time)]
 
