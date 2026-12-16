@@ -194,7 +194,7 @@ def certOptions (opts : Options := {}) : Options :=
 def divDerivK (j u : Nat) (g : KPoly) : KPoly :=
   g.filterMap fun (e, c) =>
     let ej := e.getD j 0
-    if ej < u then none else some (e.set j (ej - u), c * (Nat.choose ej u : Int))
+    if ej < u then none else some (e.set j (ej - u), c * (Hex.Nat.binom ej u : Int))
 
 /-- The coefficients of `g` as a polynomial in the coordinates after `x_j`, each a kernel list
 in `x_0, …, x_j`. -/
@@ -343,20 +343,16 @@ end
 /-- A quantifier-elimination certificate: a covering of `x₀` over `ℝ⁰`. -/
 abbrev QECert := Cover
 
-/-- Replay a certificate for `Q y. φ (x, y) ↔ ψ x` under any operator. A closed matrix is
-evaluated from its constant atoms and the certificate is ignored. -/
-def replay (S : Statement) (cert : QECert) : Bool :=
+/-- Check a certificate for `Q y. φ (x, y) ↔ ψ x` under any operator, by replaying it; its
+soundness is `HexCADTheory.checkQE_sound`. A matrix of arity zero is evaluated from its
+constant atoms and the certificate is ignored. -/
+def checkQE (S : Statement) (cert : QECert) : Bool :=
   decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n) &&
   if S.arity == 0 then
     closedValue S.φ == closedValue S.ψ && (closedValue S.φ).isSome
   else match checkCover S (2 * S.arity + 2) [] 0 none cert with
     | some v => S.n != 0 || closedValue S.ψ == some v
     | none => false
-
-/-- Check a certificate for `Q y. φ (x, y) ↔ ψ x` under any operator: the replayed certificate
-(`replay`), whose soundness is `HexCADTheory.checkQE_sound`. -/
-def checkQE (S : Statement) (cert : QECert) : Bool :=
-  replay S cert
 
 /-! # Native pre-check
 

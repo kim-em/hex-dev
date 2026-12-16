@@ -91,7 +91,7 @@ coefficients `binom(e, v)`. -/
 def divDerivIn (j v : Nat) (p : Poly N) : Poly N :=
   MvPoly.ofTerms (p.termsList.filterMap fun (m, c) =>
     let e := m.toArray.getD j 0
-    if e < v then none else some (Poly.setExp j (e - v) m, c * (Nat.choose e v : Int)))
+    if e < v then none else some (Poly.setExp j (e - v) m, c * (Hex.Nat.binom e v : Int)))
 
 /-- Lazard's evaluation of `p` over the prefix `s` (McCallum, Parusiński and
 Paunescu 2019), as an integer polynomial whose specialization at `s` is not
