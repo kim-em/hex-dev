@@ -255,9 +255,10 @@ def main():
                     # Past the cap is censored, even if the exit is first seen now;
                     # an arm that exited by itself must still have succeeded.
                     code = reap(process)
-                    # Killed by the cap only if SIGKILL ended it; any other exit
-                    # was the arm's own and must have succeeded.
-                    killed = code == -signal.SIGKILL
+                    # Killed by the cap only if it was still running at the check
+                    # and SIGKILL ended it; any other exit was the arm's own (a
+                    # crash or an out-of-memory kill) and must have succeeded.
+                    killed = not done and code == -signal.SIGKILL
                     item.update(exit_code=code, censored=True, killed_at_cap=killed)
                     if not killed and code != 0:
                         raise RuntimeError(f'full-tower {arm} arm failed')
