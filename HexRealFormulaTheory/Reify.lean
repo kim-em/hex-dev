@@ -124,13 +124,14 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
   unless conditions.isEmpty do abort (.providerConditions conditions)
   for dimension in Reflect.BudgetDimension.all do
     charge dimension (batch.usage.get dimension)
+  let coordIndex := indexMap allCoords
   let sealedMap ← batch.sealed.atoms.mapM fun atom => do
     unless atom.isFVar do
       abort (.unsupported atom "opaque ring atoms are not declared real coordinates")
-    match allCoords.toList.idxOf? atom with
+    match coordIndex[atom]? with
     | some i => pure i
     | none => abort (.unsupported atom "ring atom belongs to a different binder scope")
-  let r ← assemble batch tree
+  let r ← assemble batch params tree
   if r.expr.hasFVar || r.expr.hasMVar then
     abort (.internal "reified syntax contains an escaped local constant or metavariable")
   let u ← universal params source r
@@ -158,10 +159,11 @@ def reify (source : Expr) (parameters : Array Expr := #[]) (assumptions : Array 
     let source ← instantiateMVars source
     if source.hasMVar then abort (.unsupported source "unresolved source metavariable")
     unless ← isProp source do abort (.unsupported source "expected a proposition")
-    for i in [:parameters.size] do
-      let p := parameters[i]!
-      unless p.isFVar && !(parameters.extract 0 i).contains p do
+    let mut seen : Std.HashSet Expr := {}
+    for p in parameters do
+      unless p.isFVar && !seen.contains p do
         abort (.unsupported p "parameters must be distinct declared real local constants")
+      seen := seen.insert p
       if (← p.fvarId!.getDecl).isLet then
         abort (.unsupported p "parameters must be local constants, not local definitions")
       unless ← isDefEq (← inferType p) (mkConst ``Real) do

@@ -38,13 +38,21 @@ def valuation (scope : Array Expr) : MetaM Expr := do
   for x in scope do ρ ← mkAppM ``append #[ρ, x]
   return ρ
 
-private def projection (atoms scope : Array Expr) : MetaM Expr := do
-  let ty := mkApp (mkConst ``Fin) (mkNatLit scope.size)
+/-- The coordinate of each element of `scope`, the first one for a repeated element. -/
+def indexMap (scope : Array Expr) : Std.HashMap Expr Nat := Id.run do
+  let mut m : Std.HashMap Expr Nat := {}
+  for h : i in [:scope.size] do
+    unless m.contains scope[i] do m := m.insert scope[i] i
+  return m
+
+private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap Expr Nat) :
+    MetaM Expr := do
+  let ty := mkApp (mkConst ``Fin) (mkNatLit width)
   let optionTy := mkApp (mkConst ``Option [.zero]) ty
   let entries ← atoms.toList.mapM fun x => do
-    match scope.toList.idxOf? x with
+    match index[x]? with
     | none => pure (mkApp (mkConst ``Option.none [.zero]) ty)
-    | some i => pure (mkApp2 (mkConst ``Option.some [.zero]) ty (← quoteFin scope.size i))
+    | some i => pure (mkApp2 (mkConst ``Option.some [.zero]) ty (← quoteFin width i))
   let arr ← mkArrayLit optionTy entries
   let vector := mkApp4 (mkConst ``Vector.mk [.zero]) optionTy (mkNatLit atoms.size)
     arr (← mkEqRefl (mkNatLit atoms.size))
@@ -57,12 +65,15 @@ def scopeValuation (scope : Array Expr) : ReifyM Expr := do
   modify fun s => { s with valuations := s.valuations.insert scope ρ }
   return ρ
 
-/-- The projection of the sealed `atoms` into `scope`, built once per pair. -/
-def scopeProjection (atoms scope : Array Expr) : ReifyM Expr := do
-  if let some σ := (← get).projections[(atoms, scope)]? then return σ
-  let σ ← projection atoms scope
-  modify fun s => { s with projections := s.projections.insert (atoms, scope) σ }
-  return σ
+/-- The projection of the sealed `atoms` into `scope`, and the atoms with each
+coordinate outside `scope` replaced by zero, built once per pair. -/
+def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Array Expr) := do
+  if let some r := (← get).projections[(atoms, scope)]? then return r
+  let index := indexMap scope
+  let σ ← projection atoms scope.size index
+  let values := atoms.map fun x => if index.contains x then x else realNat 0
+  modify fun s => { s with projections := s.projections.insert (atoms, scope) (σ, values) }
+  return (σ, values)
 
 def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let goal ← mkFreshExprMVar target
@@ -74,11 +85,10 @@ def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
 /-- The valuation equality `F = V` between the projected valuation `F` and the
 ring batch's valuation `V`, proved once per pair and then reused. -/
 def valuationEq (F V : Expr) : ReifyM Expr := do
-  for (F', V', h) in (← get).coordinates do
-    if F' == F && V' == V then return h
+  if let some h := (← get).coordinates[(F, V)]? then return h
   let h ← prove (← mkEq F V)
     (← `(tactic| (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl)))
-  modify fun s => { s with coordinates := s.coordinates.push (F, V, h) }
+  modify fun s => { s with coordinates := s.coordinates.insert (F, V) h }
   return h
 
 /-- A proof of `rhs = lhs`, where `rhs` is `Poly.eval p F` and `lhs` is the ring
@@ -104,14 +114,12 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let poly := entry.result.value
   unless ← isDefEq (← inferType poly) (mkApp (mkConst ``Poly) (mkNatLit batch.sealed.n)) do
     abort (.unsupported source "ring provider must return integer coefficients")
-  let σ ← scopeProjection batch.sealed.atoms scope
+  let (σ, values) ← scopeProjection batch.sealed.atoms scope
   let ρ ← scopeValuation scope
   let m := mkNatLit batch.sealed.n
   let n := mkNatLit scope.size
   let p := mkAppN (mkConst ``Poly.project) #[m, n, σ, poly]
   let hp := mkAppN (mkConst ``Poly.project_correct) #[m, n, σ, poly, ρ]
-  let zero := realNat 0
-  let values := batch.sealed.atoms.map fun x => if scope.contains x then x else zero
   let ringProof := entry.result.proof.replaceFVars batch.sealed.atoms values
   let some (_, _, rhs) := (← inferType hp).eq?
     | abort (.internal "projection proof is not an equality")
@@ -132,7 +140,9 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
     abort (.unsupported source "comparison or arithmetic instances differ from real arithmetic")
   return ⟨expr, ← mkExpectedTypeHint proof target, some qf⟩
 
-def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
+/-- Assemble `tree`, whose binder scope is `scope`. The scope is carried down
+rather than recomputed from the left subtree at each binary node. -/
+def assemble (batch : Reflect.RingBatch) (scope : Array Expr) : Tree → ReifyM ScopedResult
   | .atom source scope cmp view id => atom batch source scope cmp view id
   | .truth value scope => do
     let qf := mkApp (mkConst (if value then ``QF.tt else ``QF.ff)) (mkNatLit scope.size)
@@ -140,13 +150,12 @@ def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
     let proposition := mkConst (if value then ``True else ``False)
     return ⟨expr, mkApp (mkConst ``Iff.rfl) proposition, some qf⟩
   | .not _ p => do
-    let p ← assemble batch p
+    let p ← assemble batch scope p
     let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
     return ⟨← mkAppM ``Scoped.not #[p.expr], ← mkAppM ``not_congr #[p.proof], qf?⟩
   | .binary _ op p q => do
-    let scope := p.scope
-    let p ← assemble batch p
-    let q ← assemble batch q
+    let p ← assemble batch scope p
+    let q ← assemble batch scope q
     let (ctor, qctor, congruence) := match op with
       | .and => (``Scoped.and, ``QF.and, ``and_congr)
       | .or => (``Scoped.or, ``QF.or, ``or_congr)
@@ -167,7 +176,7 @@ def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
       | _, _ => pure none
     return ⟨expr, proof, qf?⟩
   | .quant _ kind x _ p => do
-    let p ← assemble batch p
+    let p ← assemble batch (scope.push x) p
     let predicateProof ← mkLambdaFVars #[x] p.proof
     let proof ← mkAppM (if kind == .existsReal then ``exists_congr else ``forall_congr')
       #[predicateProof]

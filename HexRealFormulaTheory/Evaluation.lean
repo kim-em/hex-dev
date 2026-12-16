@@ -107,7 +107,9 @@ private theorem evalPoly_ratCast (p : MvPoly.Kernel.PolyList Int) (q : List ℚ)
   | nil => simp [evalTermsRat, evalPoly]
   | cons t ts ih => simp [evalTermsRat, evalPoly, evalMono_ratCast, ih]
 
-/-- Exact list evaluation agrees with real interpretation at rational points. -/
+/-- Exact list evaluation agrees with real interpretation at rational points.
+`Validated.evalRat` unfolds to this evaluation of its body, so it covers a
+validated formula without decoding tree-backed polynomials. -/
 theorem Body.evalRat_correct (p : Body) (q : Fin n → ℚ) :
     p.evalRat (List.ofFn q) = true ↔ p.toProp (fun i => (q i : ℝ)) := by
   induction p with
@@ -117,11 +119,6 @@ theorem Body.evalRat_correct (p : Body) (q : Fin n → ℚ) :
   | tt | ff => simp [evalRat, toProp]
   | not p ih => simp [evalRat, toProp, Bool.eq_false_iff, ih]
   | and p q ihp ihq | or p q ihp ihq => simp [evalRat, toProp, ihp, ihq]
-
-/-- A validated formula can be evaluated without decoding tree-backed polynomials. -/
-theorem Validated.evalRat_correct (p : Validated n) (q : Fin n → ℚ) :
-    p.evalRat q = true ↔ p.body.toProp (fun i => (q i : ℝ)) :=
-  p.body.evalRat_correct q
 
 /-- Successful decoding preserves raw list semantics. -/
 theorem Body.decode_correct (p : Body) (φ : RealFormula.QF n) (ρ : Fin n → ℝ)

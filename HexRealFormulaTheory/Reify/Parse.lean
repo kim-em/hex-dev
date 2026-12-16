@@ -30,11 +30,6 @@ inductive Tree where
   | binary (source : Expr) (op : BooleanOp) (p q : Tree)
   | quant (source : Expr) (q : Quantifier) (binder : Expr) (id : Nat) (body : Tree)
 
-def Tree.scope : Tree → Array Expr
-  | .atom _ scope _ _ _ | .truth _ scope => scope
-  | .not _ p | .binary _ _ p _ => p.scope
-  | .quant _ _ _ _ body => body.scope.pop
-
 def Tree.source : Tree → Expr
   | .atom e _ _ _ _ | .not e _ | .binary e _ _ _ | .quant e _ _ _ _ => e
   | .truth true _ => mkConst ``True
@@ -50,14 +45,17 @@ def Tree.nodeCount : Tree → Nat
 
 /-- Source binder identifiers in normalized prefix order; repetitions are
 distinct output binders created by biconditional expansion. -/
-def Tree.prefix (neg : Bool) : Tree → Array (Nat × Quantifier)
-  | .atom .. | .truth .. => #[]
-  | .not _ p => p.prefix (!neg)
-  | .quant _ q _ id p => #[(id, if neg then q.dual else q)] ++ p.prefix neg
-  | .binary _ .imp p q => p.prefix (!neg) ++ q.prefix neg
-  | .binary _ .iff p q =>
-      p.prefix (!neg) ++ q.prefix neg ++ q.prefix (!neg) ++ p.prefix neg
-  | .binary _ _ p q => p.prefix neg ++ q.prefix neg
+def Tree.prefix (neg : Bool) (t : Tree) : Array (Nat × Quantifier) :=
+  go neg t #[]
+where
+  /-- Push the prefix of `t` under polarity `neg` onto `acc`. -/
+  go (neg : Bool) : Tree → Array (Nat × Quantifier) → Array (Nat × Quantifier)
+  | .atom .., acc | .truth .., acc => acc
+  | .not _ p, acc => go (!neg) p acc
+  | .quant _ q _ id p, acc => go neg p (acc.push (id, if neg then q.dual else q))
+  | .binary _ .imp p q, acc => go neg q (go (!neg) p acc)
+  | .binary _ .iff p q, acc => go neg p (go (!neg) q (go neg q (go (!neg) p acc)))
+  | .binary _ _ p q, acc => go neg q (go neg p acc)
 
 /-- Run `k` on a fresh real local constant named `name`. A decline whose source mentions the
 local constant names it by `name` instead, since it is reported outside the binder. -/

@@ -56,13 +56,14 @@ structure State where
   inputIds : Std.HashMap Expr Nat := {}
   binders : Array Expr := #[]
   /-- Proved valuation equalities `F = V`, shared by every atom of a scope. -/
-  coordinates : Array (Expr × Expr × Expr) := #[]
+  coordinates : Std.HashMap (Expr × Expr) Expr := {}
   /-- The valuation of each binder scope, built once and shared by every atom
   of the scope. -/
   valuations : Std.HashMap (Array Expr) Expr := {}
   /-- The projection of sealed ring atoms into a binder scope, by atoms and
-  scope, built once and shared by every atom of the scope. -/
-  projections : Std.HashMap (Array Expr × Array Expr) Expr := {}
+  scope, built once and shared by every atom of the scope, together with the
+  sealed atoms with each coordinate outside the scope replaced by zero. -/
+  projections : Std.HashMap (Array Expr × Array Expr) (Expr × Array Expr) := {}
   /-- Polynomial views already computed, by source pointer, with the coordinates
   they were computed against. A shared source subterm is viewed once, so the
   walk follows the size of the source as a DAG, and equal subterms get the
@@ -158,6 +159,10 @@ private partial def scalarSize (source : Expr) : ReifyM (Nat × Nat) := do
     return ← bounded (n + 4 * k + 1) (4 * k + 1)
   abort (.unsupported source "expected rational literal arithmetic")
 
+/-- Evaluate a closed scalar to a rational literal with `norm_num`. Like
+`scalarSize`, this walks the scalar as a tree, so its cost is the scalar's tree
+size, not its DAG size; a scalar with exponentially many tree nodes stops at
+`maxHeartbeats` with a heartbeat error rather than being declined. -/
 private def scalar (e : Expr) : ReifyM (Rat × Arithmetic) := do
   let _ ← scalarSize e
   let eQ : Q(ℝ) := e
@@ -181,6 +186,23 @@ private def powProof (h k : Expr) (n : Nat) : ReifyM Expr := do
   let .forallE _ hn _ _ ← inferType f
     | abort (.internal "unexpected type of the power rule")
   return mkApp f (← mkExpectedTypeHint (← mkEqRefl (toExpr n)) hn)
+
+/-- `Denominator.add` or `Denominator.sub` at the common denominator `l`, with
+`d * u = l` and `e * v = l` closed by `rfl` and assembled without unification,
+as in `powProof`. -/
+private def lcmProof (rule : Name) (ha hb : Expr) (u v l : Nat) : ReifyM Expr := do
+  let some (_, la, p) := (← instantiateMVars (← inferType ha)).eq?
+    | abort (.internal "denominator proof is not an equality")
+  let some (_, lb, q) := (← instantiateMVars (← inferType hb)).eq?
+    | abort (.internal "denominator proof is not an equality")
+  let a := la.appFn!.appArg!
+  let d := la.appArg!.appArg!
+  let b := lb.appFn!.appArg!
+  let e := lb.appArg!.appArg!
+  let lQ := toExpr l
+  let hu ← mkExpectedTypeHint (← mkEqRefl lQ) (← mkEq (mkNatMul d (toExpr u)) lQ)
+  let hv ← mkExpectedTypeHint (← mkEqRefl lQ) (← mkEq (mkNatMul e (toExpr v)) lQ)
+  return mkAppN (mkConst rule) #[a, b, p, q, d, e, lQ, toExpr u, toExpr v, ha, hb, hu, hv]
 
 private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
@@ -215,16 +237,20 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     let a ← arithmetic coords args[4]!
     let b ← arithmetic coords args[5]!
     charge .coefficientBits (a.denominator.log2 + b.denominator.log2 + 2)
-    let (num, rule) := if op == some ``HMul.hMul then
-        (realMul a.numerator b.numerator, ``Denominator.mul)
-      else if op == some ``HSub.hSub then
-        (realSub (realMul a.numerator (realNat b.denominator))
-          (realMul b.numerator (realNat a.denominator)), ``Denominator.sub)
-      else
-        let l : Q(ℝ) := realMul a.numerator (realNat b.denominator)
-        let r : Q(ℝ) := realMul b.numerator (realNat a.denominator)
-        (q($l + $r), ``Denominator.add)
-    return ⟨num, a.denominator * b.denominator, ← mkAppM rule #[a.proof, b.proof]⟩
+    if op == some ``HMul.hMul then
+      return ⟨realMul a.numerator b.numerator, a.denominator * b.denominator,
+        ← mkAppM ``Denominator.mul #[a.proof, b.proof]⟩
+    -- A sum or difference is cleared by the least common multiple of the two
+    -- denominators, so that repeatedly adding terms with a common denominator
+    -- does not square it.
+    let l := Nat.lcm a.denominator b.denominator
+    let u := l / a.denominator
+    let v := l / b.denominator
+    let lhs : Q(ℝ) := realMul a.numerator (realNat u)
+    let rhs : Q(ℝ) := realMul b.numerator (realNat v)
+    let (num, rule) := if op == some ``HSub.hSub then (q($lhs - $rhs), ``Denominator.sub)
+      else (q($lhs + $rhs), ``Denominator.add)
+    return ⟨num, l, ← lcmProof rule a.proof b.proof u v l⟩
   if op == some ``Neg.neg then
     unless args.size == 3 do abort (.unsupported source "malformed negation")
     let a ← arithmetic coords args[2]!
