@@ -280,11 +280,15 @@ def capMul (cap a b : Nat) : Nat :=
 
 /-- Number `(2 * radius + 1) ^ dimension` of points in the closed infinity-norm cube,
 saturated at `cap`. -/
-def cubeCountBound : Nat → Nat → Nat → Nat
-  | 0, _, cap => min cap 1
-  | dimension + 1, radius, cap =>
-      capMul cap (2 * radius + 1)
-        (cubeCountBound dimension radius cap)
+def cubeCountBound (dimension radius cap : Nat) : Nat :=
+  go dimension (min cap 1)
+where
+  /-- Multiply the running count by `2 * radius + 1` for each remaining coordinate, stopping
+  once it is saturated at `cap`, which further factors leave unchanged. -/
+  go : Nat → Nat → Nat
+    | 0, count => count
+    | dimension + 1, count =>
+        if cap ≤ count then count else go dimension (capMul cap (2 * radius + 1) count)
 
 /-- Number of exact-shell points, saturated at `cap`. -/
 def shellCountBound : Nat → Nat → Nat → Nat
@@ -338,19 +342,36 @@ def shellPointAt : (dimension radius rank : Nat) → Fin dimension → Int
           fun i => Fin.cases (Int.ofNat actualRadius)
             (cubePointAt dimension actualRadius tailRank) i
 
-/-- The point read back through a vector of its coordinates.  The compiler
-eta-expands this definition, so each read rebuilds the vector; `probe` and
-the image-certificate point loop read a point's coordinates once into a
-vector themselves.  `shellPointAt` and `cubePointAt` build a chain of
-closures that unranks a coordinate on every read. -/
-def materialize (a : Fin n → Int) : Fin n → Int :=
-  (Vector.ofFn a).get
+/-- `cubePointAt dimension radius rank`, coordinates appended to `acc`, unranked once. -/
+def cubePointInto (radius : Nat) : (dimension rank : Nat) → Array Int → Array Int
+  | 0, _, acc => acc
+  | dimension + 1, rank, acc =>
+      let tailCount := cubeCountBound dimension radius (rank + 1)
+      let headIndex := if tailCount = 0 then 0 else rank / tailCount
+      let tailRank := if tailCount = 0 then 0 else rank % tailCount
+      cubePointInto radius dimension tailRank (acc.push (Int.ofNat headIndex - Int.ofNat radius))
 
-/-- Materializing a point does not change it. -/
-theorem materialize_eq (a : Fin n → Int) : materialize a = a := by
-  funext i
-  simp only [materialize, Vector.get, Vector.toArray_ofFn, Array.getElem_ofFn]
-  exact congrArg a (Fin.ext rfl)
+/-- `shellPointAt dimension radius rank`, coordinates appended to `acc`, unranked once. -/
+def shellPointInto : (dimension radius rank : Nat) → Array Int → Array Int
+  | 0, _, _, acc => acc
+  | dimension + 1, 0, _, acc =>
+      if acc.isEmpty then Array.replicate (dimension + 1) 0
+      else acc ++ Array.replicate (dimension + 1) 0
+  | dimension + 1, radius + 1, rank, acc =>
+      let actualRadius := radius + 1
+      let cubeTail := cubeCountBound dimension actualRadius (rank + 1)
+      if rank < cubeTail then
+        cubePointInto actualRadius dimension rank (acc.push (-Int.ofNat actualRadius))
+      else
+        let afterLeft := rank - cubeTail
+        let shellTail := shellCountBound dimension actualRadius (afterLeft + 1)
+        let interiorCount := capMul (afterLeft + 1) (2 * radius + 1) shellTail
+        if afterLeft < interiorCount && shellTail != 0 then
+          shellPointInto dimension actualRadius (afterLeft % shellTail)
+            (acc.push (Int.ofNat (afterLeft / shellTail + 1) - Int.ofNat actualRadius))
+        else
+          cubePointInto actualRadius dimension (afterLeft - interiorCount)
+            (acc.push (Int.ofNat actualRadius))
 
 /-- A cyclic rotation of the ranks `0, …, count - 1` determined by a random word: the word
 modulo `count` gives the starting rank and its low bit the direction. -/
@@ -364,7 +385,8 @@ def rotatedRanks (count : Nat) (word : UInt64) : List Nat :=
       else (offset + k) % count
 
 /-- At most `fuel` points from increasing shells through `maxShell`, running `tick`
-before each point is materialized.
+before each point is selected; a point's coordinates are unranked (`shellPointInto`) once,
+when it is first read.
 Small shells are visited completely; a shell larger than the remaining
 budget contributes a randomized, duplicate-free prefix.  One random word is
 consumed per nonempty visited shell and zero fuel is the identity on `Rand`. -/
@@ -387,7 +409,9 @@ def boundedShellOrderM {m : Type → Type} [Monad m] (tick : m PUnit)
         let next := r.next
         let points ← (rotatedRanks count next.1).mapM fun rank => do
           tick
-          pure (materialize (shellPointAt dimension radius rank))
+          -- The coordinates are unranked once, when the point is first read.
+          let values := Thunk.mk fun _ => shellPointInto dimension radius rank #[]
+          pure fun (i : Fin dimension) => values.get.getD i 0
         go shells (radius + 1) (remaining - count)
           (points.reverse ++ acc) next.2
   go (maxShell + 1) 0 fuel [] r
