@@ -1,0 +1,9 @@
+Hex.RealClosure.Bench.runPartitionSector    [fixed] repeats=1
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=930e435-dirty, 2026-12-16T14:01:48Z, host=shared-build-host
+  repeat 0  70.840 ms  (×2^2, total 283.361 ms)
+  median: 70.840 ms    min: 70.840 ms    max: 70.840 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 90_808 kB (across 1 ok repeat(s))
+exported to /work/w22n-sector/frozen-pd/results2/runPartitionSector-4-After.json
