@@ -686,7 +686,22 @@ times in a further single trial; Bareiss is faster on most `2 × 2` families
 and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 `d`, Bareiss is 1.9 times Laplace at `d = 2` and 2.7 times at `d = 3`, about
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
-projection keeps Laplace, whose lawfulness is definitional. Neither the
+projection keeps Laplace, whose lawfulness is definitional.
+
+The compiled producers (`Poly.pscM`: the search's `collinsRawM`, export's
+`Cert.projectionM`, and HexCAD's `resultantsM` and `primCertM`) compute the
+resultant of nonzero dense views at their degrees, the index-0 coefficient, by
+Brown's subresultant sequence (`DensePoly.resultantOrdered`). They are proved
+equal to the determinant (`Poly.resultant_eq`), so the exported certificates
+do not change. The other principal subresultant coefficients stay on Laplace
+expansion, because only the resultant has a proved link to its coefficient
+minor. In paired AB/BA runs on one leased CPU (data in
+`reports/data/hexcoverings-producer`), the raw projection of the dense family
+of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
+`d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
+corpus takes 0.99 times main's time (0.93–1.02) and `solve` on the HexCoverings
+corpus takes 0.98 times (0.93–1.01). Their resultants are of size at most
+`4 × 4`. Neither the
 search nor export bounds the determinant size; replay stops at
 `maxHeartbeats` like any kernel reduction. McCallum's projection in a
 covering certificate is computed with chain certificates where one is
