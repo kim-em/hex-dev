@@ -5,8 +5,7 @@ Authors: Kim Morrison
 -/
 
 import VersoManual
-import HexRealTactic
-import HexRealCoefficients.Pi
+import HexRealCoefficients
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
@@ -49,16 +48,16 @@ tag := "hex-real-tactic-imports"
 %%%
 
 ```
-import HexRealTactic
-import HexRealCoefficients.Pi
+import HexRealCoefficients
 ```
 
-`import HexRealTactic` provides `rcf` with rational coefficients; it depends
-on Mathlib. The second import adds closed real constants as coefficients:
-square roots and other real roots of rationals, such as `√2`, and `π`, with
-Mathlib's twenty-digit bounds (see
-{ref "hex-real-tactic-constants"}[constants]). Every example in this chapter
-is checked with both imports. The libraries are still incubating
+`import HexRealCoefficients` provides `rcf` with rational coefficients and with
+closed real constants as coefficients, among them square roots and other real
+roots of rationals, such as `√2`, and `π`, read with Mathlib's twenty-digit
+bounds on `π` (see {ref "hex-real-tactic-constants"}[constants]).
+`import HexRealTactic` alone provides `rcf` with rational coefficients. Both
+depend on Mathlib. Every example in this chapter is checked with
+`import HexRealCoefficients`. The libraries are still incubating
 in `hex-dev` and have not been released.
 
 # A first look

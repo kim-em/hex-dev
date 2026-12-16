@@ -288,7 +288,7 @@ proof of a real sentence.
 boundary-request API. `Cut.adjacent` establishes the requested endpoints for every sector index,
 including both rays and an empty table's whole line. `CellAlignment.sector_vector`
 retains the request equation and transports those endpoint inequalities to the independently checked radical
-table. The adapter proves this index correspondence using public cell-membership
+table. `HexRealCoefficients` proves this index correspondence using public cell-membership
 laws and list identities; no new owner index theorem is needed.
 
 `CellProgress` obtains each selected-sign row and each ordinary-point descriptor
