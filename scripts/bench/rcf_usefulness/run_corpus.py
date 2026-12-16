@@ -22,7 +22,9 @@ after a further grace period. Each result records the monorepo revision and a
 hash of the attempt's source. A result already present in the output with the
 same revision and source is skipped, so the script resumes; any other
 recorded result is rerun, and the analysis keeps the last result per goal and
-arm. A signal stops the run: running attempts are killed and not recorded,
+arm. An arm `m:<method>` (`m:rcf`, `m:psatz`, `m:virtual_subst`, `m:nra`,
+`m:cad`) runs one method stage by stage (`RcfUse.Steps`) and records each
+stage's outcome and time under `steps`. A signal stops the run: running attempts are killed and not recorded,
 and the script exits nonzero, as it does when an attempt raises.
 """
 from __future__ import annotations
@@ -111,13 +113,17 @@ def tactic(row: dict, arm: str) -> str | None:
         return "nlinarith"
     if arm == "std":
         return STD
+    if arm.startswith("m:"):
+        return f'rcfuse_method "{arm[2:]}"'
     return row.get("orig")
 
 
 def source(row: dict, arm: str, tac: str) -> str:
     opens = "".join(f"open {o}\n" for o in row.get("opens", []))
     st = row["statement"]
-    extra = "import HexRealCoefficients.Pi\n" if arm == "rcf+pi" else ""
+    extra = {"rcf+pi": "import HexRealCoefficients.Pi\n"}.get(arm, "")
+    if arm.startswith("m:"):
+        extra = "import RcfUse.Steps\n"
     return (extra + HEADER + opens + f'#rcfuse_run "{row["id"]}" "{arm}"\n'
             f"theorem rcfuse_goal {st} := by\n  {tac}\n")
 
@@ -258,13 +264,29 @@ def run(base: dict, f: Path, cpu: int, env: dict) -> dict:
     th.join(timeout=5)
     res_file = Path(str(mark) + ".result")
     if not result and res_file.exists():
-        result.append(json.loads(res_file.read_text()))
+        try:
+            result.append(json.loads(res_file.read_text()))
+        except ValueError:
+            pass  # cut off when the attempt was killed
+    steps_file = Path(str(mark) + ".steps")
+    steps = None
+    if steps_file.exists():
+        steps = []
+        for ln in steps_file.read_text().splitlines():
+            try:
+                steps.append(json.loads(ln))
+            except ValueError:
+                # A line cut off when the attempt was killed.
+                steps.append({"stage": "?", "status": "partial"})
     mark.unlink(missing_ok=True)
     res_file.unlink(missing_ok=True)
+    steps_file.unlink(missing_ok=True)
     if killed == "stopped" or stopping.is_set():
         raise Stopped
     out = {**base, "cpu": cpu, "load1": load,
            "import_s": round(started[0] - t_spawn, 2) if started else None}
+    if steps is not None:
+        out["steps"] = steps
     if result:
         r = result[0]
         status = "proved" if r["proved"] else "failed"
