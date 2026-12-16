@@ -15,8 +15,8 @@
    private buffer; no monomial-table state is read beyond the borrowed arena or
    written at all. Equal LCMs are grouped through a private open-addressing
    table (its hash is internal and unobservable), the distinct LCMs are sorted
-   in increasing term order and tested against the earlier minimal LCMs in
-   insertion order.
+   in increasing term order (on packed sort keys when their lanes fit 16 bits)
+   and tested against the earlier minimal LCMs in insertion order.
 
    Admission (status 3 otherwise, mirrored by the portable model): width 1/2/4,
    1 <= arity <= 4096, count <= 2^32-1, at most 16384 positions and at most
@@ -79,14 +79,83 @@ static void install_sort(const struct install_context *c,uint32_t *ids,uint32_t 
     if(src!=ids) memcpy(ids,src,(size_t)m*4);
 }
 
-static inline uint64_t install_hash(const uint32_t *v,uint64_t arity) {
-    uint64_t h=UINT64_C(0x9e3779b97f4a7c15);
-    for(uint64_t i=0;i<arity;++i) {
-        h^=v[i];
-        h*=UINT64_C(0xbf58476d1ce4e5b9);
-        h^=h>>29;
-    }
+/* Per-variable multipliers of the grouping hash (splitmix64 of the index). The
+   hash is the sum of exponent times multiplier, finalized once: the terms are
+   independent, so no multiply chain runs through the exponents. */
+static inline uint64_t install_multiplier(uint64_t i) {
+    uint64_t z=(i+1)*UINT64_C(0x9e3779b97f4a7c15);
+    z=(z^(z>>30))*UINT64_C(0xbf58476d1ce4e5b9);
+    z=(z^(z>>27))*UINT64_C(0x94d049bb133111eb);
+    return (z^(z>>31))|1;
+}
+
+static inline uint64_t install_finish(uint64_t h) {
+    h^=h>>32;h*=UINT64_C(0xbf58476d1ce4e5b9);h^=h>>29;
     return h;
+}
+
+/* Packed sort keys. When every LCM exponent (and, for graded orders, every
+   degree) fits a lane of `bits` = 8 or 16 bits, each LCM is written as `words`
+   u64 words whose unsigned lexicographic order is the term order of
+   `install_less`: lanes most significant first, the degree lane first for
+   graded orders, then the exponents in increasing index (lex, grlex) or, for
+   grevlex, the complements of the exponents in decreasing index. */
+struct install_keys {
+    uint64_t *key;
+    uint64_t words;
+};
+
+static inline int install_key_less(const struct install_keys *k,uint32_t g,uint32_t h) {
+    const uint64_t *x=k->key+(size_t)g*k->words,*y=k->key+(size_t)h*k->words;
+    for(uint64_t w=0;w<k->words;++w) if(x[w]!=y[w]) return x[w]<y[w];
+    return 0;
+}
+
+/* Stable merge sort of group identifiers under the packed keys; the same
+   order as install_sort, since keys compare as install_less. */
+__attribute__((noinline))
+static void install_sort_keys(const struct install_keys *k,uint32_t *ids,uint32_t *tmp,uint32_t m) {
+    uint32_t *src=ids,*dst=tmp;
+    for(uint32_t width=1;width<m;width*=2) {
+        for(uint32_t start=0;start<m;start+=2*width) {
+            uint32_t mid=start+width<m?start+width:m,stop=start+2*width<m?start+2*width:m;
+            uint32_t l=start,r=mid,o=start;
+            while(o<stop) {
+                if(l<mid && (r>=stop || !install_key_less(k,src[r],src[l]))) dst[o++]=src[l++];
+                else dst[o++]=src[r++];
+            }
+        }
+        uint32_t *t=src;src=dst;dst=t;
+    }
+    if(src!=ids) memcpy(ids,src,(size_t)m*4);
+}
+
+/* Writes the packed keys of the m groups into `key` (m*words words for the
+   returned lane width); returns 0, writing nothing, when some lane value
+   exceeds 16 bits. `top` bounds every exponent and `dtop` every degree. */
+static unsigned install_pack(uint8_t order,const uint32_t *lcm,const uint64_t *degree,uint64_t arity,
+        uint32_t m,uint32_t top,uint64_t dtop,uint64_t **key,uint64_t *words) {
+    uint64_t need=top;
+    if(order!=0 && dtop>need) need=dtop;
+    unsigned bits=need<256?8:need<65536?16:0;
+    if(!bits) return 0;
+    uint64_t lanes=arity+(order!=0),per=64/bits,w=(lanes+per-1)/per;  /* per is 8 or 4 */
+    uint64_t *out=calloc((size_t)(m?m:1)*w,8);
+    if(!out) return 0;
+    uint64_t lane_max=(UINT64_C(1)<<bits)-1;
+    for(uint32_t g=0;g<m;++g) {
+        uint64_t *o=out+(size_t)g*w;
+        const uint32_t *v=lcm+(size_t)g*arity;
+        unsigned shift=64-bits;
+#define INSTALL_LANE(value) do { *o|=(uint64_t)(value)<<shift; \
+        if(shift) shift-=bits; else {++o;shift=64-bits;} } while(0)
+        if(order!=0) INSTALL_LANE(degree[g]);
+        if(order==2) for(uint64_t k=arity;k-->0;) INSTALL_LANE(lane_max-v[k]);
+        else for(uint64_t k=0;k<arity;++k) INSTALL_LANE(v[k]);
+#undef INSTALL_LANE
+    }
+    *key=out;*words=w;
+    return bits;
 }
 
 static void install_release(struct install_plan *p) {
@@ -96,6 +165,7 @@ static void install_release(struct install_plan *p) {
 
 /* `leads` holds n identifiers already checked below count. On status 1 the
    caller owns the three plan buffers and releases them with install_release. */
+__attribute__((noinline))
 static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t arity,uint64_t count,
         uint64_t b,const uint8_t *arena,size_t arena_bytes,const uint32_t *leads,uint64_t n) {
     struct install_plan plan;memset(&plan,0,sizeof plan);
@@ -110,6 +180,7 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
     while(slots<2*n) slots*=2;
     size_t vector_bytes=(size_t)(n*arity)*4;
     uint32_t *lcm=malloc(vector_bytes?vector_bytes:1),*bvec=malloc((size_t)arity*4);
+    uint64_t *mult=malloc((size_t)arity*8);
     uint64_t *degree=malloc((size_t)(n?n:1)*8),*mask=malloc((size_t)(n?n:1)*8);
     uint32_t *table=calloc((size_t)slots,4),*rep=malloc((size_t)(n?n:1)*4);
     uint8_t *rep_product=malloc((size_t)(n?n:1));
@@ -117,22 +188,28 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
     plan.flags=malloc((size_t)(n?n:1));
     plan.groups=malloc((size_t)(n?n:1)*12);
     plan.products=malloc((size_t)(n?n:1)*4);
-    if(!lcm || !bvec || !degree || !mask || !table || !rep || !rep_product || !sorted || !tmp ||
+    if(!lcm || !bvec || !mult || !degree || !mask || !table || !rep || !rep_product || !sorted || !tmp ||
        !minimal || !plan.flags || !plan.groups || !plan.products) {
         install_release(&plan);goto done;
     }
-    for(uint64_t i=0;i<arity;++i) bvec[i]=install_read(arena+((size_t)b*arity+i)*width,width);
+    uint32_t top=0;
+    uint64_t dtop=0;
+    for(uint64_t i=0;i<arity;++i) {
+        bvec[i]=install_read(arena+((size_t)b*arity+i)*width,width);
+        mult[i]=install_multiplier(i);
+    }
     uint32_t m=0;
     plan.retire=(uint32_t)n;
     for(uint64_t p=0;p<n;++p) {
         const uint8_t *a=arena+(size_t)leads[p]*arity*width;
         uint32_t *v=lcm+(size_t)m*arity;   /* candidate slot for a new group */
-        uint64_t d=0,bits=0;
+        uint64_t d=0,bits=0,hash=0;
+        uint32_t high=0;
         int product=1,divided=1;
         for(uint64_t i=0;i<arity;++i) {
             uint32_t x=install_read(a+i*width,width),y=bvec[i];
             uint32_t z=x>y?x:y;
-            v[i]=z;d+=z;
+            v[i]=z;d+=z;hash+=(uint64_t)z*mult[i];high|=z;
             if(z) bits|=UINT64_C(1)<<(i%64);
             if(x && y) product=0;
             if(y>x) divided=0;
@@ -140,7 +217,7 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
         uint8_t flag=(uint8_t)((product?1:0)|(divided?4:0));
         if(divided && plan.retire==n) plan.retire=(uint32_t)p;
         if(product) plan.products[plan.product_count++]=(uint32_t)p;
-        uint64_t s=install_hash(v,arity)&(slots-1);
+        uint64_t s=install_finish(hash)&(slots-1);
         uint32_t g=UINT32_MAX;
         for(;;) {
             uint32_t entry=table[s];
@@ -150,6 +227,8 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
             s=(s+1)&(slots-1);
         }
         if(g==UINT32_MAX) {
+            if(high>top) top=high;
+            if(d>dtop) dtop=d;
             table[s]=m+1;degree[m]=d;mask[m]=bits;rep[m]=(uint32_t)p;rep_product[m]=(uint8_t)product;
             ++m;
         } else {
@@ -158,9 +237,19 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
         }
         plan.flags[p]=flag;
     }
-    struct install_context c={lcm,degree,arity,order};
     for(uint32_t g=0;g<m;++g) sorted[g]=g;
-    install_sort(&c,sorted,tmp,m);
+    {
+        /* `high` ORs the exponents, so `top` is at least the largest one and
+           below twice it: the lane test is conservative, never wrong. */
+        struct install_keys k={NULL,0};
+        if(install_pack(order,lcm,degree,arity,m,top,dtop,&k.key,&k.words)) {
+            install_sort_keys(&k,sorted,tmp,m);
+            free(k.key);
+        } else {
+            struct install_context c={lcm,degree,arity,order};
+            install_sort(&c,sorted,tmp,m);
+        }
+    }
     uint32_t kept=0;
     for(uint32_t k=0;k<m;++k) {
         uint32_t g=sorted[k],tested=kept;
@@ -181,7 +270,7 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
     plan.group_count=m;
     plan.status=1;
 done:
-    free(lcm);free(bvec);free(degree);free(mask);free(table);free(rep);free(rep_product);
+    free(lcm);free(bvec);free(mult);free(degree);free(mask);free(table);free(rep);free(rep_product);
     free(sorted);free(tmp);free(minimal);
     return plan;
 }
