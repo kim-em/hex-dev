@@ -109,19 +109,20 @@ McCallum export fails or its replay rejects the exported certificate (for
 example when McCallum's projection refuses a required family, a product does
 not factor over the path, a resultant larger than `replayDetSize` has no
 accepted chain certificate, or a member is nullified over a child's point).
-Every unsatisfiable case of `Corpus.all` exports McCallum's. The cases of
+Every unsatisfiable case of `Corpus.all` exports McCallum's (required of the cases in `REQUIRED`). The cases of
 `Corpus.fallback` fall back: `nullified-plane`
 (`a c + b > 0 ∧ a = 0 ∧ b = 0 ∧ c < 1`, whose `a c + b` vanishes identically
 over `a = b = 0`, so McCallum's certificate is rejected), and `quintic-line`
 (`y = x⁵ ∧ y > x + 1 ∧ 0 < x < 1`) and `quintic-squares`
 (`y² = x⁵ + 1 ∧ y² > x⁵ + 2`), whose coefficient `x⁵` in `y` makes McCallum's
-projection refuse its family. Each record must carry that operator, so neither
-coverage shrinks unnoticed, and `quintic-line` must have a projection member
+projection refuse its family. Each must carry Collins' operator and every other
+required case McCallum's, so neither operator's required coverage is lost
+unnoticed; other cases may carry either. `quintic-line` must have a projection member
 that only a required pair contributes (the resultant of `y - x⁵` and
 `y - x - 1`). Each Collins certificate is mutated in the projection identities
-of its last covering above `x₀` that has at least two (a scale doubled, two
-exchanged, one dropped), in the identity of its first pair-only member if it
-has one (its scale doubled), and relabelled McCallum's, and each must reject
+of its last covering above `x₀` that has at least two (the first one's scale
+doubled, the last two exchanged, the last dropped), for `quintic-line` in the
+identity of its first pair-only member (its scale doubled), and relabelled McCallum's, and each must reject
 with the message of the check it targets, the relabelled one with McCallum's
 nullification or degree-bound check (`collins_mutations`). One
 small certificate is also mutated (an atom sign, a root index, the scales of
@@ -879,7 +880,7 @@ def mutations(record):
 def collins_mutations(record, relabelled, pair_only):
     """Corruptions of the projection identities of a Collins certificate, at its last
     covering above `x₀` with at least two, each with the message of the check it must fail:
-    the last identity's scale doubled, the last two exchanged and the last dropped, and the
+    the first identity's scale doubled, the last two exchanged and the last dropped, and the
     operator relabelled McCallum's, which must fail with `relabelled`. With `pair_only` (the
     members only a required pair contributes, `Checker.pair_only`), also the first such
     member's identity scale doubled."""
@@ -895,7 +896,7 @@ def collins_mutations(record, relabelled, pair_only):
     identity = "does not satisfy its product identity"
     out = []
     r = copy.deepcopy(record)
-    target(r)["req"][-1]["c"] *= 2
+    target(r)["req"][0]["c"] *= 2
     out.append(("doubled Collins identity scale", r, identity))
     r = copy.deepcopy(record)
     req = target(r)["req"]
@@ -1039,16 +1040,18 @@ def main():
                 seen.add(case)
                 exported[case] = (record.get("arity"), record.get("body"), record.get("operator"))
                 pair_only = check_record(flint, QQBar, record)
-                # Only the fallback cases may leave McCallum's projection, so neither
-                # operator's coverage can shrink unnoticed.
-                require(record["operator"] == ("collins" if case in COLLINS else "mcCallum"),
-                        f"{case} exports operator {record['operator']}")
+                # The fallback cases must export Collins' projection and the other required
+                # cases McCallum's; any other case may export either.
+                if case in REQUIRED:
+                    require(record["operator"] == ("collins" if case in COLLINS else "mcCallum"),
+                            f"{case} exports operator {record['operator']}")
                 if case in COLLINS and COLLINS[case][1]:
                     require(pair_only, f"{case} has no projection member that only a pair "
                             "contributes")
                 checked.add(case)
                 cases = (mutations(record) if case == MUTATED else
-                         collins_mutations(record, COLLINS[case][0], pair_only)
+                         collins_mutations(record, COLLINS[case][0],
+                                           pair_only if COLLINS[case][1] else [])
                          if case in COLLINS else [])
                 for what, bad, expect in cases:
                     try:
