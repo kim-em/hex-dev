@@ -106,6 +106,24 @@ private def splitLeading : Decomp 1 Mono.lex :=
   let actual := (boundedShellOrder 2 2 25 (Rand.ofSeed 37)).1
   samePointSet (actual.filter fun a => pointNorm a == 2) (shellPoints 2 2)
 
+/- The unranked coordinates agree with the reference closures `cubePointAt` and
+   `shellPointAt` on every rank of small cubes and shells, and on ranks past the end; the
+   saturated count agrees with `min cap ((2 * radius + 1) ^ dimension)`. -/
+#guard (List.range 5).all fun d => (List.range 4).all fun r => (List.range 40).all fun cap =>
+  cubeCountBound d r cap == min cap ((2 * r + 1) ^ d)
+
+#guard (List.range 5).all fun d => (List.range 3).all fun r => (List.range 630).all fun k =>
+  cubePointInto r d k #[] == Array.ofFn (cubePointAt d r k)
+
+#guard (List.range 5).all fun d => (List.range 4).all fun r => (List.range 1780).all fun k =>
+  shellPointInto d r k #[] == Array.ofFn (shellPointAt d r k)
+
+#guard (List.range 4).all fun d => (List.range 3).all fun r => (List.range 40).all fun k =>
+  shellPointInto d r k #[7] == #[7] ++ Array.ofFn (shellPointAt d r k)
+
+#guard (shellPointInto 23 2 1000 #[]).size == 23 &&
+  shellPointInto 23 2 1000 #[] == Array.ofFn (shellPointAt 23 2 1000)
+
 /- Ordering consumes one generator word per point and remains replayable. -/
 #guard
   (orderShell (shellPoints 1 1) (Rand.ofSeed 17)).2 =
