@@ -120,7 +120,13 @@ current import graph), copy `audit.lean.txt` to
 `conformance/HexSignDetTheory/Diagnostics/CoreUseAudit.lean`, and set
 `HEX_SIGNDET_AUDIT_OUTPUT` to an empty directory. Run
 `lake build +HexSignDetTheory.Diagnostics.CoreUseAudit`, then remove the temporary
-source. The raw outputs are `declaration-use.json`, `structure-fields.json` and
+source. The producer is an ordinary, non-`module` file that imports every
+production consumer, every evidence module and `HexManual` together, and its
+peak memory was not recorded. On a shared host, run it under a memory cap so
+that an overrun fails rather than exhausting the machine. With `hexr`, set
+`HEXR_MEMMAX=64G` on the local `hexr run` command itself; set inside the remote
+command it does not reach the cap. A job over its cap exits with status 137.
+Do not substitute `ulimit -v`. The raw outputs are `declaration-use.json`, `structure-fields.json` and
 `audit-imports.json`. Compare constant/field rows after sorting by name/module;
 retain the imported-module sequence in its original order. `generate.py --bind
 DIR` then writes `inputs.json` and `additional-constants.json`, and `derive.py
