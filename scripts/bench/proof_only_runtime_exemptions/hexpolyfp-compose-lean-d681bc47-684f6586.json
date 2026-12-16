@@ -1,0 +1,6 @@
+{
+  "path": "HexPolyFp/Compose.lean",
+  "baseline_blob": "d681bc47f06b65c45651f73e30af5593b5b5ccae",
+  "current_blob": "684f65866a535a4e470b96eb8ccb7a34c676326a",
+  "reason": "Proof-only: `composeScalarCoeffList_trim` uses `trimTrailingZerosList_nil`/`_cons` instead of unfolding `trimTrailingZerosList`. No definition or compiled code changes."
+}

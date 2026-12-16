@@ -1057,12 +1057,12 @@ private theorem evalCoeffList_trimTrailingZerosList [Add R] [Mul R] (coeffs : Li
           rw [← ih, htrim.1]
           rfl
         rw [show trimTrailingZerosList (c :: cs) = [] by
-          simp [trimTrailingZerosList, htrim.1, htrim.2]]
+          simp [trimTrailingZerosList_cons, htrim.1, htrim.2]]
         change (Zero.zero : R) = evalCoeffList cs x * x + c
         rw [htail, htrim.2]
         exact hzero.symm
       · rw [show trimTrailingZerosList (c :: cs) = c :: trimTrailingZerosList cs by
-          simp [trimTrailingZerosList, htrim]]
+          simp [trimTrailingZerosList_cons, htrim]]
         change evalCoeffList (trimTrailingZerosList cs) x * x + c = evalCoeffList cs x * x + c
         rw [ih]
 

@@ -745,7 +745,7 @@ private theorem genericN16Mod_modByMonic_X :
 /-- `polyP2 #[0, 1]` is the polynomial `FpPoly.X`. -/
 private theorem polyP2_zero_one_eq_X : (polyP2 #[0, 1] : FpPoly 2) = FpPoly.X := by
   simp [polyP2, FpPoly.ofCoeffs, DensePoly.ofCoeffs, FpPoly.X, DensePoly.monomial,
-        DensePoly.trimTrailingZeros, DensePoly.trimTrailingZerosList]
+        DensePoly.trimTrailingZeros, DensePoly.trimTrailingZerosList_nil, DensePoly.trimTrailingZerosList_cons]
   decide
 
 /-- The final power-chain entry `polyP2 #[0, 1]` equals `FpPoly.X` reduced modulo
@@ -1816,7 +1816,7 @@ private theorem genericMod_modByMonic_X :
 /-- `polyP2 #[0, 1]` is the polynomial `FpPoly.X`. -/
 private theorem polyP2_zero_one_eq_X : (polyP2 #[0, 1] : FpPoly 2) = FpPoly.X := by
   simp [polyP2, FpPoly.ofCoeffs, DensePoly.ofCoeffs, FpPoly.X, DensePoly.monomial,
-        DensePoly.trimTrailingZeros, DensePoly.trimTrailingZerosList]
+        DensePoly.trimTrailingZeros, DensePoly.trimTrailingZerosList_nil, DensePoly.trimTrailingZerosList_cons]
   decide
 
 /-- `genericN32Quotients` supplies valid incremental quotient witnesses for every

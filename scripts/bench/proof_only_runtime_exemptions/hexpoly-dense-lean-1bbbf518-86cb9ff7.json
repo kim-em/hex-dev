@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Dense.lean",
+  "baseline_blob": "1bbbf518bd5dcb280077749329fc402c45fa72f2",
+  "current_blob": "86cb9ff7f40f7e69b56bbb93006f3aabbcaaa1ed",
+  "reason": "Redefines `DensePoly.trimTrailingZerosList` as reverse, drop the zero prefix, reverse (same value, proved by `trimTrailingZerosList_eq`/`_cons`) and adds proof-only lemmas `trimTrailingZerosList_eq`, `_nil`, `_cons` and `ofCoeffs_coeffs`, with proofs moved to them. No compiled definition calls `trimTrailingZerosList`: `trimTrailingZeros` is noncomputable and compiled code runs `trimTrailingZerosImpl` through the existing `@[csimp]`, so no executable's compiled code path changes."
+}
