@@ -99,8 +99,9 @@ the least one. `cleanCoeff` is the only arm-dependent input. -/
   let x : Algebraic.Element context := Algebraic.Element.ofPoly (DensePoly.monomial 1 1)
   p.toArray.foldr (fun c acc => acc * x + Algebraic.Element.ofCoeff c) 0
 
-/-- Per-stage observations. Times are nanoseconds of the stage's isolation
-call, including the adjoined context's query preparation. -/
+/-- Per-stage observations. `isolationNanos` covers the complete-root call
+and descriptor selection. The adjoined context's query preparation is forced
+afterwards by the equation and generator sign checks, outside that interval. -/
 structure Observation where
   stage : String
   degree : Nat
