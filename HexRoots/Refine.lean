@@ -250,7 +250,7 @@ once more, giving `2c - 4` and `a ↦ 2a - 6`. With loss `l`, the first atom is
   | _ => 5
 
 /-- Rounds the modelled chain from a component of precision `c` takes to reach
-`target`, at most 64. -/
+`target`, or 65 when 64 rounds do not reach it. -/
 @[expose] def chainRounds (loss c target : Int) : Nat :=
   go 64 (2 * c - (loss - 2)) 1
 where
@@ -262,10 +262,11 @@ where
 the doubled stored square, `prec - 1`, the modelled chain takes `k` rounds to
 reach `target` and can overshoot it by nearly a factor of two. After `k` rounds
 the chain from `c` sits at `loss + 2^k (c - loss + 1)`, so this picks the
-coarsest start, but no coarser than `mahlerPrec p`, that still reaches
-`target` in `k` rounds. It never adds a modelled round, and it lowers the
-modelled precision of every round. Any coarser concentric square still contains the atom's root. The
-model only steers the heuristic; the refinement loop checks every result. -/
+coarsest start that still reaches `target` in `k` rounds, but no coarser than
+`mahlerPrec p` when that is at most `prec - 1`. It never adds a modelled round,
+and it lowers the modelled precision of every round. Any coarser concentric
+square still contains the atom's root. The model only steers the heuristic; the
+refinement loop checks every result. -/
 @[expose] def fastStart (p : ZPoly) (strategy : AtomStrategy) (prec target : Int) : Int :=
   let loss := chainLoss strategy
   let hi := prec - 1

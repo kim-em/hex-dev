@@ -705,7 +705,8 @@ precision `c` has precision `2c − 3` and each later round maps `a ↦ 2a − 5
 for the Newton-Kantorovich form; the Pellet form gives `2c − 4` and
 `a ↦ 2a − 6`. If the chain from `prec − 1` takes `k` rounds to reach the
 target, `fastStart` is the coarsest start, but no coarser than
-`mahlerPrec p`, that also reaches it in `k` rounds. It is `prec − 1` when
+`mahlerPrec p` when that is at most `prec − 1`, that also reaches it in `k`
+rounds. It is `prec − 1` when
 `prec − 1` is below the per-round loss. The start never adds a modelled round, and a
 coarser concentric square still contains the atom's root, so the choice
 affects only cost. That result is accepted only

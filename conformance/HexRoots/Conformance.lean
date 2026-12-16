@@ -428,7 +428,7 @@ private def atom2_20 : DyadicRootIsolation rat1 := rootAtom 2 20 (Or.inl (by dec
     | none => false)
 -- Local atom refinement takes its first successful Newton jump. In particular,
 -- it does not first subdivide to the full driver's `completenessDepth rat1 24 =
--- 31`, which would make the same jump overshoot to precision 61. From the
+-- 31`, which would make the same jump overshoot to precision 59. From the
 -- doubled stored square, precision 19, one round reaches 35. The coarsest start
 -- that also needs one round is `mahlerPrec rat1 = 16`, which lands at
 -- `2·16 − 3 = 29`.
@@ -441,8 +441,8 @@ private def atom2_20 : DyadicRootIsolation rat1 := rootAtom 2 20 (Or.inl (by dec
 #guard fastStart rat1 .nk 40 119 == 33
 #guard fastStart rat1 .pellet 40 119 == 34
 -- From precision 20 the doubled square already lands at 125 after three rounds,
--- and no coarser start does so in three; the start is never coarser than
--- `mahlerPrec`.
+-- and no coarser start does so in three. The start is never coarser than
+-- `mahlerPrec` unless the doubled stored square already is.
 #guard fastStart rat1 .nk 20 119 == 19
 #guard (atom1_20.refineTo? 119 .nk).map (·.square.prec) == some 125
 #guard fastStart rat1 .nk 17 119 == 16
