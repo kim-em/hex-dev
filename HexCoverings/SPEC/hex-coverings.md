@@ -698,8 +698,10 @@ coefficients they evaluate through `Poly.pscM`, the resultant of nonzero dense
 views at their degrees, the index-0 coefficient, by Brown's subresultant
 sequence (`DensePoly.resultantOrdered`). They are proved equal to the determinant (`Poly.resultant_eq`), so the exported certificates
 do not change. The other principal subresultant coefficients evaluated through
-`Poly.pscM` stay on Laplace expansion, because only the resultant has a proved link to its coefficient
-minor, so the compiled Collins projection remains superpolynomial in the main
+`Poly.pscM` stay on Laplace expansion: on this path only the resultant is computed by a
+sequence proved equal to its coefficient minor (`Poly.resultant_eq`), and the other
+coefficients are not routed through Brown's sequence here (its scales are identified with the
+principal coefficients by `BrownInv.nextScale` and `coeff_poly`), so the compiled Collins projection remains superpolynomial in the main
 degree through those coefficients. In paired AB/BA runs on one leased CPU of this change at `4b08ad4a0` against
 main at `52114373f`, both before the indexed Laplace minors of `detSquareM` (data in
 `reports/data/hexcoverings-producer`), the raw projection of the dense family
@@ -733,11 +735,13 @@ The arithmetic is on packed monomials. The Kronecker substitution
 comparison is one `Nat.blt` and multiplication is one `Nat.add`. Exponent
 entries below `2^16` and degree drops below `2^15` keep both sides of every
 identity inside the box where the substitution is injective. Outside these
-bounds, or when `deg g = 0`, `check` rejects, and a caller keeps the
-determinant's value: the kernel's `Chain.resultant` by Laplace expansion unless the
-linear shortcut (`linearRes`) applies. The compiled `Chain.certify` also tries the point checker (`Kron.check`, which has its own
-bounds) and the linear shortcut, and falls back to `laplaceM` (Brown's sequence for nonzero
-inputs) only when neither certificate check succeeds and the shortcut does not apply.
+bounds, or when `deg g = 0`, the packed `check` rejects. A witness checked at an
+integer point instead (`Kron.check`) has its own bounds. When one input is linear and the
+other has positive degree, both the kernel's `Chain.resultant` and the compiled
+`Chain.certify` use the substitution `linearRes` and need no witness. Otherwise the kernel
+expands the Laplace determinant when its supplied witness is absent or rejected, and the
+compiled path calls `laplaceM` (Brown's sequence for nonzero inputs) when neither its point
+witness (tried when `preferPoint` holds) nor its packed one is accepted.
 
 Kernel replay by `addDecl`, one trial each, on resultants of the kissing-number
 instance's level-7 family (8 base variables):
