@@ -13,6 +13,17 @@ import all HexRealClosure.ValueSigns
 
 public section
 
+/-!
+# JSON sign-evidence packets for algebraic extension values
+
+`Context.buildSignPacket`, `Context.buildPackingPacket` and `ValueSign.buildPacket` run native sign
+determination and export the evidence DAG as `Codec.Json`. `Packing.readPacket?` and
+`ValueSign.readPacket?` decode such a packet with `Codec.readGraph`, validate it with
+`Dag.validate?`, and bind the checked signs to the requested packing or stored value.
+`Packing.readPacket_bindings` and `ValueSign.readPacket_value` show an accepted packet answers the
+original request.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

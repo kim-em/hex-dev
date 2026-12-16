@@ -12,6 +12,36 @@ public meta import HexRealClosure.TowerTransport
 public meta import HexRealClosure.TowerCatalog
 public meta import HexRealClosure.TowerOrder
 
+/-!
+# Tower conversion conformance checks
+
+Checks building, composing and rebuilding `Conversion`s that change a defining polynomial in a
+two-level tower over `ℚ`: the first level is the root `√2` of `3(X² - 2)(X - 3)` and the second is
+a linear root over it.
+
+- **Oracle:** none (expected values are hand-determined root equations and order, and hand-counted
+  root levels)
+- **Mode:** always
+- **Covered operations:**
+  - `Conversion.refine`
+  - `Conversion.comp`
+  - `Conversion.cast`
+  - `Conversion.rebuild?`
+  - `Conversion.extend?`
+  - `Conversion.identity`
+  - `buildReencoding`
+- **Covered properties:**
+  - refinement by the factor `X² - 2` and its composition with a second re-encoding keep two root
+    levels, change the signature, and preserve `x² = 2` and `x > 1` for the rebuilt later root
+  - a noncanonical representative of one maps to one, and an element zero at the root maps to zero
+  - a value written in the converted context is read by it and rejected by the original context
+  - the identity conversion preserves values
+  - a conversion whose transport proof does not certify its value map does not typecheck
+- **Covered edge cases:**
+  - a non-monic reducible defining polynomial
+  - a linear later root selected by a Thom encoding
+-/
+
 namespace Hex.RealClosure.Tower.ConversionTests
 open SignDet
 

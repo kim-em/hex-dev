@@ -10,6 +10,42 @@ public meta import HexRealClosure.TowerCatalog
 
 public section
 
+/-!
+# Tower context and catalog serialization conformance checks
+
+Checks a three-level tower `ℚ(√2, √√2, √√√2)` built with `Context.adjoin?`, and reading its
+elements, polynomials and signatures back through a `Catalog` and the context codecs.
+
+- **Oracle:** none (expected values are hand-determined root equations and signs, round-trips of
+  values written by the code under test, and rejection of hand-tampered payloads)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.adjoin?`
+  - `Catalog.insert`
+  - `Catalog.readElement`
+  - `Catalog.readPolynomial`
+  - `Catalog.lookup`
+  - `Context.read`
+  - `Context.write`
+  - `Signature.codec`
+  - `contextCodec`
+- **Covered properties:**
+  - each generator is positive and satisfies its quadratic over the previous level
+  - catalog reads return the written payload and the original signature
+  - an unreduced representative of `1` reads back with its payload unchanged, and arithmetic on it
+    writes the reduced payload of `1`
+  - signatures, context references and element values round-trip through JSON and bytes
+  - a context reference duplicating its parent literal is rejected as noncanonical
+  - elements of unrelated contexts cannot be added, and `Extension.mk` is not accessible
+- **Covered edge cases:**
+  - a noncanonical representative of one
+  - a payload with a wrong or zero sign, a wrong nested sign, a trailing or nested zero
+    coefficient, or missing, extra or ill-typed fields
+  - a value of a context not in the catalog, or bound to a different context
+  - re-inserting an existing context, including the same root adjoined again
+  - rational payloads with a zero or negative denominator, a string numerator, `null` or an object
+-/
+
 namespace Hex.RealClosure.Tower.Tests
 open SignDet
 open SignDet.Codec (Json)

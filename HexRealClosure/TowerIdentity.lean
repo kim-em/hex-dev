@@ -9,6 +9,15 @@ public import HexRealClosure.TowerContext
 
 public section
 
+/-!
+# Decidable equality of tower contexts
+
+`Chain.same?` and `Context.same?` compare two tower contexts level by level, checking the base and
+every root descriptor (including its replay evidence) for equality, and return a proof of
+equality on success. `Context.same?_self` shows every context is recognized as equal to itself,
+which gives the `DecidableEq (Context registry)` instance.
+-/
+
 namespace Hex.RealClosure.Tower
 
 private def replayDecEq {E : Type} [Zero E] [DecidableEq E]

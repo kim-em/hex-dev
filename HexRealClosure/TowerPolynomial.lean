@@ -10,6 +10,15 @@ public import HexRealRoots.Map
 
 public section
 
+/-!
+# Polynomial representatives of tower extension values
+
+For an extension `parent.adjoin descriptor`, `Context.polynomial` reads the stored polynomial
+representative of a value over `parent.Value`, and `Context.ofPoly` packs a polynomial through the
+extension's `pack`. `Context.mapDescriptor` transports a root descriptor's head polynomial,
+endpoints and signs along a coefficient map into another tower context.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} (parent : Context registry)

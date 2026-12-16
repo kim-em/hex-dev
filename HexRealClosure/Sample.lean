@@ -12,6 +12,21 @@ public import HexRealClosure.TowerOrder
 
 public section
 
+/-!
+# Section and sector samples for polynomial families over a tower
+
+A `Cell` is a section (a point) or an open sector between two endpoints, and a `Sample` is a value
+in a context reached by a `Conversion` of `parent`, together with its cell; `Sample.signs`
+evaluates polynomial signs at it. For a list of polynomials, `Sample.roots` collects their real
+roots. `Sample.partition` gathers all roots into one shared context with `Context.collect`, sorts
+and deduplicates them (`Sample.boundaries`), and builds a `Partition` whose `sections`, `sectors`,
+`sector?` and `sectorBetween?` sample every section, every sector (midpoints and offsets on the two
+rays) or a requested one. `Sample.family` instead sorts root handles with `Root.sort` into a
+`Family`, whose `Region`s are sampled one at a time in their own contexts by `Region.sample`.
+The accompanying theorems count the sections and sectors and show the exterior rays, whole line
+and bounded sectors are present.
+-/
+
 namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {parent : Context registry}
 

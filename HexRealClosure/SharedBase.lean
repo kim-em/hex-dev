@@ -8,6 +8,19 @@ module
 public import HexRealClosure.LiveRequest
 
 public section
+
+/-!
+# Choosing a common base for gathering tower contexts
+
+A `SharedBase sources` is a staged base into which every source base includes by
+`Inclusion.base?`; `SharedBase.inclusion` retrieves each inclusion. `SharedBase.choose?` selects
+the first catalog prefix admitting all sources, extended to the largest requested infinitesimal
+depth `SharedBase.depth`. `Shared.gatherFrom?` and `Live.Request.gatherFrom?` choose this base and
+then run `Shared.gather?` or `Live.Request.gather?` over it. The accompanying theorems
+characterize when selection succeeds, give the ordered key and depth conditions
+(`SharedBase.compatible`), and recover the gathered result and the chosen prefix.
+-/
+
 namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry}
 

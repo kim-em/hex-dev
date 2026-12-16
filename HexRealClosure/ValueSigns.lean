@@ -9,6 +9,17 @@ public import HexRealClosure.SignFacts
 
 public section
 
+/-!
+# Checked signs of stored extension values
+
+A `ValueSign context` is a stored `Element` together with `SelectedSigns` evidence that its
+polynomial has the element's cached sign. `ValueSign.make?` binds evidence to a value,
+`ValueSign.readMemo?` reads it from a checked sign-query memo, and `ValueSign.build?` produces it
+by native sign determination. `ValueSign.find` looks records up by exact stored element, and
+`Element.replaySign` reads a sign from a record list, falling back to the opaque
+`Element.missingSign`; `Element.replaySign_eq` shows the result is always `Element.sign`.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open Hex.SignDet
 

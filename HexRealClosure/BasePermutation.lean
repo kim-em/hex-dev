@@ -10,6 +10,18 @@ public import Init.Data.List.FinRange
 
 public section
 
+/-!
+# Key-checked reordering inclusions of real-constant fields
+
+`BaseTower.Inclusion source target` is a field embedding between the positional towers of two
+lists of `ConstantKey`s, together with the check `BaseTower.bindings` that each source variable
+maps to a target variable with the same key (`Inclusion.binding`). For duplicate-free key lists,
+`Inclusion.make?` builds it from `BaseTower.extend` and a sequence of adjacent exchanges
+(`BaseTower.exchange?`) computed from the key orders, accepting only if the binding check passes.
+`RealChain.reorder?` transfers such an inclusion to the native carriers of two real chains through
+`RealChain.encode` and `RealChain.decode`.
+-/
+
 namespace Hex.RealClosure.BaseContext.BaseTower
 
 private def word (source : List ConstantKey) : List ConstantKey → Nat → Option (List Nat)

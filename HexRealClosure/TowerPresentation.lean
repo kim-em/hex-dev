@@ -10,6 +10,16 @@ public import HexRealClosure.TowerRoots
 
 public section
 
+/-!
+# Presentations of values in finite algebraic towers
+
+A `Presentation parent` is a validated `Suffix` of root adjunctions over `parent` together with a
+value of the suffix's top context. `Root.presentation` presents a value of a root context,
+`Presentation.prepend` prefixes an earlier suffix, and `Presentation.refine` / `refine?` replace a
+selected root at one level by a re-encoded descriptor (`SignDet.Reencoding`) and rebuild the later
+levels, with `refine?` reporting a failed rebuild as `none`.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent : Context registry}

@@ -11,6 +11,18 @@ public import HexRealClosure.TowerTransport
 
 public section
 
+/-!
+# Real roots over tower contexts
+
+A tower `Root parent` is either a point of `parent` or a selected root given by a descriptor and
+the extension `parent.adjoin descriptor`. `Root.context`, `Root.value`, `Root.embed`,
+`Root.conversion` and `Root.embedPoly` give its owning context, its value there and the embedding
+of `parent`; `Root.signAt` evaluates polynomial signs at the root, and `Root.compare?` /
+`Root.compare` order roots through their isolating descriptors. `Context.roots` and
+`Context.roots?` run `Roots.roots` over a tower context and materialize the output as a `RootSet`
+of `RootEntry`s with multiplicities.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

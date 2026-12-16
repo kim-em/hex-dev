@@ -10,6 +10,24 @@ public import HexRealClosure.TowerRoots
 
 public section
 
+/-!
+# Live requests: moving operands from several tower contexts into one
+
+A `Frame` holds values, polynomials and root descriptors owned by one tower `Context`, and a
+`Request` is a list of frames with their owners (`rootRequest` builds one for a `Root`).
+`Frame.transport?` maps a frame along a checked `Inclusion`, revalidating each descriptor in the
+target, and `Request.transport?` does this position by position; `Frame.transport?_comp` and
+`Request.transport?_comp` show that transporting twice is transporting along the composed
+inclusion.
+
+`Request.gather?` builds a common context for all owners with `Shared.gather?` and transports the
+request into it, producing a `Collection` indexed by request position (`Collection.frame`).
+`Collection.enlarge?` extends the common base by one infinitesimal, giving an `Enlargement` with
+the map from the previous context (`Enlargement.previous`), the added infinitesimal
+(`Enlargement.parameter`) and frames obtained from the old ones by that single map
+(`Enlargement.frames_oneHop`, `Enlargement.transport`).
+-/
+
 namespace Hex.RealClosure.Tower.Live
 
 variable {registry : BaseContext.Registry}

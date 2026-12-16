@@ -9,6 +9,18 @@ public import HexRealClosure.TowerContext
 
 public section
 
+/-!
+# Serialized tower values and the context catalog
+
+`Serialized` pairs a context `Signature` with a JSON payload. `Context.write` / `Context.read` and
+`Context.writePoly` / `Context.readPoly` serialize values and polynomials of a tower context,
+rejecting a payload whose signature does not match (`Context.read_stale`). `PackedElement` and
+`PackedPolynomial` bundle a value or polynomial with its context. A `Catalog` holds a base catalog
+and installed tower contexts keyed by signature; `Catalog.lookup` and `Catalog.insert` manage it,
+and `Catalog.readElement` / `readPolynomial` resolve a serialized value's context before decoding
+it, with roundtrip theorems `Catalog.read_write` and `Catalog.readPolynomial_write`.
+-/
+
 namespace Hex.RealClosure.Tower
 open SignDet
 open SignDet.Codec (Json)

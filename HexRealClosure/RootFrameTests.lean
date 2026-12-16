@@ -10,6 +10,36 @@ public meta import HexRealClosure.RootFrame
 
 public section
 
+/-!
+# Root-frame serialization conformance checks
+
+Checks reading serialized root frames with `readFrame` and `readDescriptor`, and rebuilding tower
+contexts from signatures with `Catalog.reconstruct`, for the tower `ℚ(√2, √√2)`.
+
+- **Oracle:** none (expected values are round-trips of frames written by the code under test, and
+  rejection of hand-tampered frames)
+- **Mode:** always
+- **Covered operations:**
+  - `readFrame`
+  - `readDescriptor`
+  - `Catalog.reconstruct`
+  - `Catalog.insert`
+  - `Catalog.restoreElement`
+  - `Catalog.restorePolynomial`
+- **Covered properties:**
+  - a restored frame has the original signature and a positive generator with the same encoding
+  - reconstruction from an empty catalog and from one holding the first level gives the original
+    signature, and reads back values and polynomials
+  - frames with a stale context binding, an unsupported version or a false certificate entry are
+    rejected
+  - a frame with a duplicated certificate entry passes `readDescriptor` but is rejected by
+    `readFrame`
+- **Covered edge cases:**
+  - an empty frame
+  - signatures with missing, reordered or duplicated root frames
+  - a signature with an unknown base constant
+-/
+
 namespace Hex.RealClosure.Tower.FrameTests
 open SignDet
 open SignDet.Codec (Json)

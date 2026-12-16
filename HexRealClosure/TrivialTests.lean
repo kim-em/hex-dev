@@ -7,6 +7,33 @@ module
 
 public import HexRealClosure.Trivial
 
+/-!
+# Rational trivial-tower conformance checks
+
+Checks that `Roots.roots?` over `ℚ`, converted by `output`, agrees with the roots of the canonical
+real algebraic number backend, and that root comparison agrees with the backend's `compare`.
+
+- **Oracle:** none (expected values are cross-checks against the backend roots of `polynomial p`)
+- **Mode:** always
+- **Covered operations:**
+  - `Roots.roots?`
+  - `output`
+  - `polynomial`
+  - `Root.validate`
+  - `Isolation.Root.compare`
+- **Covered properties:**
+  - converted roots and multiplicities equal the backend roots
+  - pairwise root comparisons agree with the backend comparison
+  - `√2` selected from `X² - 2` and from `X⁴ - 4` compare equal, and `√2 < ∛3`
+  - the point `1/3` equals the root of `(3X - 1)(X² - 2)` on `(0, 1)`
+- **Covered edge cases:**
+  - the zero polynomial and a nonzero constant
+  - `X⁴`, a root of multiplicity four at zero
+  - a polynomial without real roots (`X² + 1`)
+  - a negative non-monic scale
+  - repeated rational and irrational roots, and a non-dyadic rational root
+-/
+
 namespace Hex.RealClosure.Trivial.Rational.Tests
 
 private def require (test : Bool) (message : String) : IO Unit :=

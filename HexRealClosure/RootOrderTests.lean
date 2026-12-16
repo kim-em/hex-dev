@@ -9,6 +9,41 @@ public import HexRealClosure.RootOrder
 
 public section
 
+/-!
+# Real-root comparison and sorting conformance checks
+
+Checks comparison and sorting of rational points and selected roots over `ℚ` with `Root.compare`,
+`Root.sort` and their shortcuts `fullOrder` and `Root.intervalOrder?`.
+
+- **Oracle:** none (expected values are the hand-determined order of `±√2`, `√3`, rational points
+  and linear roots)
+- **Mode:** always
+- **Covered operations:**
+  - `Root.compare`
+  - `Root.sort`
+  - `Root.intervalOrder?`
+  - `fullOrder`
+  - `buildComparison`
+  - `endpointsLE`
+  - `signOrder`
+  - `complete?`
+  - `SignDet.Descriptor.buildRoots`
+- **Covered properties:**
+  - points and selected roots compare correctly in both directions and equal themselves
+  - `fullOrder` applies only to full Thom encodings over the same defining polynomial and agrees
+    with `buildComparison`
+  - `Root.intervalOrder?` orders disjoint or adjacent isolating intervals, agrees with
+    `buildComparison`, and declines overlapping intervals
+  - linear roots compare by value regardless of leading coefficient
+  - sorting returns strictly increasing roots, and `complete?` on `2X - X³` gives `-√2, 0, √2`
+- **Covered edge cases:**
+  - open intervals sharing the endpoint `0`, and half-line intervals
+  - whole-line intervals of linear roots
+  - a partial Thom encoding equal to a root given by interval only
+  - negative and non-unit leading coefficients
+  - duplicate roots, an invalid sign value and a failing sign function, all rejected
+-/
+
 open Hex
 
 namespace Hex.RealClosure.Isolation

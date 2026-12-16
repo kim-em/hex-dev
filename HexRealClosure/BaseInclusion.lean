@@ -10,6 +10,18 @@ public import HexRealClosure.BaseSubsequence
 
 public section
 
+/-!
+# Cached inclusions between staged base fields
+
+`BaseInclusion source target` stores the field embedding returned by
+`PackedContext.subsequence?`, together with the proof that it was produced there.
+`BaseInclusion.make?` succeeds exactly when the source constant keys form a sublist of the target's
+and the source has no more infinitesimals (`BaseInclusion.make?_isSome`). `BaseInclusion.value`
+transports base values of `Context.ofBase` through the stored embedding, and the lemmas
+`BaseInclusion.zero`, `one`, `sub`, `mul` and `inv` show it preserves and reflects zero and
+preserves the field operations.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

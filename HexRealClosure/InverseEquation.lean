@@ -9,6 +9,17 @@ public import HexRealClosure.InversePacking
 
 public section
 
+/-!
+# Inverse equations at the selected root
+
+`Packing.Inverse.Equation entry` certifies only that a supplied output is an inverse of a nonzero
+operand at the selected root, through checked signs of the operand and of
+`operand * value - 1`, without requiring the output to be the native `inverseCandidate`.
+`Equation.make?` checks it from supplied signs and `Equation.readMemo?` from a checked graph memo;
+`Equation.make?_argument` and `Equation.make?_self` describe accepted records, and
+`Inverse.toEquation` forgets a native `Packing.Inverse` to an equation.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet
 

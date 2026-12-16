@@ -10,6 +10,19 @@ public import HexSignDet.DagSelectedSigns
 
 public section
 
+/-!
+# Sign facts and fact-driven packing for algebraic extensions
+
+A `SignFact context` is a polynomial with a proof of its sign at the context's root.
+`Context.readSigns?` selects evidence for a scalar sign query from a checked memo, and
+`SignFact.find` / `SignFact.read` look facts up by exact polynomial. `Element.pack` packs a
+polynomial using the supplied fact for its reduced representative, reaching the opaque
+`Element.missing` when a nonconstant fact is absent; `Element.pack_eq` shows it agrees with native
+packing. `Element.cachedAdd`, `cachedSub`, `cachedMul`, `cachedNeg`, `cachedOne`,
+`cachedNatCast`, `cachedInv` and `cachedDiv` are the field operations built on `Element.pack`,
+each with an `_eq` theorem identifying it with the ordinary instance.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]

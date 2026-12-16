@@ -10,6 +10,28 @@ public meta import HexRealClosure.TowerRootPolicy
 
 public section
 
+/-!
+# Root-isolation policy conformance checks
+
+Checks that `rootsWith?` and `rootsWith` give the same roots and multiplicities under the
+isolation policies `standard`, `bounded` and `whole`, over `ℚ` and over `ℚ(√2)`.
+
+- **Oracle:** none (expected values are hand-factored multiplicities, cross-checked across policies)
+- **Mode:** always
+- **Covered operations:**
+  - `rootsWith?`
+  - `rootsWith`
+- **Covered properties:**
+  - `-3 X² (X² - 2)³` has multiplicities `3, 2, 3`, and `Y² - √2` over `ℚ(√2)` has two simple
+    roots
+  - each root vanishes on the input, keeps the base, and is owned by a context of the expected depth
+  - roots are strictly increasing and equal, with equal multiplicities, across all policies
+  - the positive root of `X² - 2` lives in a one-level context
+- **Covered edge cases:**
+  - the zero polynomial, whose root set is everything
+  - repeated roots
+-/
+
 open Hex Hex.RealClosure
 
 private def check {registry : BaseContext.Registry} (base : Tower.Context registry)

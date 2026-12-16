@@ -12,6 +12,25 @@ public meta import HexRealClosure.FrameFormat
 public meta import HexRealClosure.TowerOrder
 public meta import HexRealClosure.Yun
 
+/-!
+# Tower Yun decomposition conformance checks
+
+Checks `Yun.decomposeRaw` on polynomials whose coefficients lie in the two-level tower
+`ℚ(√2, ⁴√2)`, where the leading coefficient is a noncanonical representative of one.
+
+- **Oracle:** none (expected values are hand-factored square-free decompositions)
+- **Mode:** always
+- **Covered operations:**
+  - `Yun.decomposeRaw`
+- **Covered properties:**
+  - `2(Y - b)³` decomposes to unit `2` and the monic factor `Y - b` with multiplicity `3`
+  - `(Y - b)³ (Y - a)` decomposes to unit `1` and the coprime linear factors `Y - a` with
+    multiplicity `1` and `Y - b` with multiplicity `3`
+- **Covered edge cases:**
+  - a noncanonical representative of one as leading coefficient
+  - a non-monic second-level defining polynomial `2(Y² - √2)`
+-/
+
 namespace Hex.RealClosure.Tower.YunTests
 open SignDet
 

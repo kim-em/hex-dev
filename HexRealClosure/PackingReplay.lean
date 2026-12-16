@@ -13,6 +13,18 @@ import all HexSignDet.Descriptor
 
 public section
 
+/-!
+# Validating evidence graphs with recorded packings and signs
+
+`Replay.readDescriptor?` binds a descriptor to an already checked replay without rechecking the
+tree (`readDescriptor_eq`). Over an algebraic extension, `Dag.validatePacking?` validates an
+evidence DAG using the `Element.replay*` operations driven by `Packing` records and
+`Element.replaySign` driven by `ValueSign` records, and `Descriptor.readOperations?` /
+`Descriptor.readPacking?` reconstruct a descriptor the same way. `Dag.restoreSigns` and
+`Descriptor.restoreSigns` move acceptance proofs back to `Element.sign`. The `_eq` theorems show
+each agrees with native validation for every record list, including rejection.
+-/
+
 namespace Hex.RealClosure.Replay
 open SignDet
 

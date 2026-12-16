@@ -10,6 +10,33 @@ public meta import HexRealClosure.Packing
 
 public section
 
+/-!
+# Sign-packing conformance checks
+
+Checks building and reading `Packing` entries at the root `√2` of `(X² - 2)(X - 3)` on `(1, 2)`.
+
+- **Oracle:** none (expected values are hand-determined: `X² - 2` and the defining polynomial vanish
+  at the root)
+- **Mode:** always
+- **Covered operations:**
+  - `Packing.build?`
+  - `Packing.make?`
+  - `Packing.readMemo?`
+  - `Packing.readPacket?`
+  - `Context.reduce`
+- **Covered properties:**
+  - an entry keeps its original polynomial and reduced representative and equals `Element.ofPoly`
+  - memo and packet reads agree with the built entry
+  - readers reject missing facts, a changed input, a malformed packet, a wrong sign vector and an
+    out-of-range memo index
+  - a polynomial vanishing at the root packs to the zero element
+  - `Packing.mk` is not accessible
+- **Covered edge cases:**
+  - the zero polynomial and a nonzero constant
+  - a polynomial vanishing at the root but not identically zero
+  - a non-monic defining polynomial (scale `2`)
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing.Tests
 
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]

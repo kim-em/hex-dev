@@ -10,6 +10,28 @@ public import HexRealClosure.TowerOrder
 public meta import HexRealClosure.FrameFormat
 public meta import HexRealClosure.TowerOrder
 
+/-!
+# Tower equality and order conformance checks
+
+Checks `Context.equal` and `Context.compare` on a two-level tower over `ℚ` whose levels are `√2`,
+from the non-monic reducible polynomial `3(X² - 2)(X - 3)`, and `√√2`.
+
+- **Oracle:** none (expected values are hand-determined: `√2 < 2` and `(√√2)² = √2`)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.equal`
+  - `Context.compare`
+  - `embed`
+- **Covered properties:**
+  - `compare` returns `.lt`, `.eq` and `.gt` correctly in both levels, and agrees with `equal`
+  - a noncanonical representative of one equals one semantically but not structurally
+  - embedding into the second level preserves equality and order
+  - values of different contexts cannot be compared or tested for equality
+- **Covered edge cases:**
+  - `b - b = 0` and the sign of `-b`
+  - a defining polynomial with noncanonical coefficients
+-/
+
 namespace Hex.RealClosure.Tower.OrderTests
 open SignDet
 

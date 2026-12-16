@@ -10,6 +10,17 @@ public import HexRealClosure.Canonical
 
 public section
 
+/-!
+# Generic rational root isolation converted to `RealAlgebraicNumber`
+
+Over the trivial base field `Rat`, `Trivial.Rational.roots` runs the generic `Roots.roots` and
+converts its output to the real-algebraic backend's `RealRootSet` through `canonical`, `entry` and
+`output`, preserving order, multiplicities and the `all` case. `Trivial.Rational.compare` compares
+converted roots with `RealAlgebraicNumber.compare`. These conversions support the theory-side
+agreement theorem with the backend and differential tests; `polynomial` converts a rational
+polynomial to a `RealAlgebraicPoly`.
+-/
+
 namespace Hex.RealClosure.Trivial.Rational
 
 /-- The existing real-algebraic backend's coefficient representation for a

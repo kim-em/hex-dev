@@ -10,6 +10,27 @@ public meta import HexRealClosure.BaseEvaluate
 
 public section
 
+/-!
+# Variable-exchange conformance checks
+
+Checks `FieldEmbedding.swap` and its lift `rationalFunctions` on rational functions in two and
+three variables over `ℚ`.
+
+- **Oracle:** none (expected values are the hand-computed images under exchanging the two
+  variables)
+- **Mode:** always
+- **Covered operations:**
+  - `FieldEmbedding.swap`
+  - `FieldEmbedding.rationalFunctions`
+- **Covered properties:**
+  - the exchange commutes with field arithmetic on a concrete fraction
+  - exchanging twice is the identity
+  - the lifted exchange fixes the newest variable
+- **Covered edge cases:**
+  - the totalized inverse `0⁻¹ = 0`
+  - `x - x` cancels to the canonical zero
+-/
+
 namespace Hex.RealClosure.BaseContext.FieldEmbedding.Tests
 
 private abbrev Two := RationalFn (RationalFn Rat)

@@ -8,6 +8,42 @@ module
 public import HexRealClosure.AlgebraicContext
 public meta import HexRealClosure.AlgebraicContext
 
+/-!
+# Query reduction and sign conformance checks
+
+Checks the sign queries of `Context.adjoin` contexts at selected real roots: `queryPoly`,
+`signPoly`, `signQuery`, `intervalSign?`, `singleSign?` and `rootCount`.
+
+- **Oracle:** none (expected values are hand-computed signs at `√2`, `∛2` and `3/2`, and degrees of
+  reduced polynomials)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.queryPoly`
+  - `Context.signPoly`
+  - `Context.signQuery`
+  - `Context.intervalSign?`
+  - `Context.singleSign?`
+  - `Context.rootCount`
+  - `Context.canReduce`
+  - `Element.ofPoly`
+- **Covered properties:**
+  - `queryPoly` returns a polynomial of degree below the defining polynomial and sends its multiples
+    to zero
+  - `signPoly` agrees with `signQuery` after `queryPoly`
+  - stored elements are reduced only when the defining polynomial is monic with integral
+    coefficients
+  - `intervalSign?` decides queries without a root in the isolating interval from endpoint signs
+  - `singleSign?` decides a linear query crossing a one-root interval from the sign of the defining
+    polynomial at the query's root
+  - a Thom-encoded root in a two-root interval falls back to the general sign determination
+- **Covered edge cases:**
+  - negative and fractional leading coefficients and a fractional cofactor root
+  - constant queries
+  - queries vanishing at an interval endpoint or at the selected root
+  - the defining polynomial as query
+  - a defining polynomial with a root outside the interval
+-/
+
 namespace Hex.RealClosure.Algebraic.QueryReductionTests
 
 private def sample (scale cofactor : Rat) (odd : Bool := true) : Option (Array Bool) := do

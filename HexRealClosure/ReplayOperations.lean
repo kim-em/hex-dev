@@ -9,6 +9,17 @@ public import HexRealClosure.Packing
 
 public section
 
+/-!
+# Extension field operations replayed from packing records
+
+`Element.replayAdd`, `replaySub`, `replayMul`, `replayNeg`, `replayOne`, `replayNatCast`,
+`replayInv` and `replayDiv` implement the field operations of an algebraic extension with
+supplied predecessor operations, packing each result through `Element.replayPack` from a list of
+`Packing` records rather than by native packing. `replayInv` uses the same gcd/Bézout inversion
+as native inversion. Each `_eq` theorem shows the operation equals the ordinary instance when the
+supplied predecessor operations equal the ordinary ones.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {Ctx : Type v} [zero : Zero E] [dec : DecidableEq E]

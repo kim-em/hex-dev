@@ -8,6 +8,19 @@ module
 public import HexRealClosure.BaseContext
 
 public section
+
+/-!
+# Building real prefixes from registered constant providers
+
+`RealContext.Step` packages, for one registered `ConstantKey` over a given real prefix, the
+termination proofs that `RealContext.constant` requires; `RealPrefix.Step` is the same at a packed
+prefix. `RealPrefix.append` adds one constant, and `RealPrefix.extend?` adds a list of keys in
+order, skipping keys already present and asking a supplied reader for each added step.
+`RealPrefix.extend?_isSome` characterizes success by `RealPrefix.Ready`, and
+`RealPrefix.extend?_prefix` and `RealPrefix.extend?_mem` show the result extends the original
+path and contains exactly the original and requested keys.
+-/
+
 namespace Hex.RealClosure.BaseContext
 open OrderedFn OrderedFn.Oracle
 

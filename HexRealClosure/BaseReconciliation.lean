@@ -10,6 +10,20 @@ public import HexRealClosure.BaseStagedReorder
 
 public section
 
+/-!
+# Cached reconciliation maps between staged base fields
+
+`BaseReconciliation source target` stores the field embedding returned by
+`PackedContext.reconcile?`, so at most one exists for fixed contexts (its `Subsingleton`
+instance). `BaseReconciliation.make?` builds it, succeeding for duplicate-free contained constant
+keys with enough infinitesimals (`BaseReconciliation.make?_success`). `BaseReconciliation.value`
+transports base values, and the lemmas `zero`, `one`, `sub`, `mul` and `inv` show it preserves and
+reflects zero and preserves the field operations. `BaseReconciliation.ofOrdered` wraps an ordered
+`BaseInclusion`, and `BaseReconciliation.value_eq_ordered` shows any reconciliation agrees with an
+available ordered inclusion; `self_value` and `next_value` give the identity and
+next-infinitesimal cases.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

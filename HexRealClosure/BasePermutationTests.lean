@@ -10,6 +10,27 @@ public meta import HexRealClosure.BasePermutation
 
 public section
 
+/-!
+# Provider-permutation inclusion conformance checks
+
+Checks `BaseTower.Inclusion.make?` and its embedding for keyed transcendental providers `a`,
+`b`, `c`.
+
+- **Oracle:** none (expected values are the hand-computed variable images of each permutation)
+- **Mode:** always
+- **Covered operations:**
+  - `BaseTower.Inclusion.make?`
+  - `BaseTower.Inclusion.embedding`
+  - `BaseTower.exchange?`
+- **Covered properties:**
+  - all six orderings of three providers are accepted
+  - enlargement and cyclic reordering move each variable to its key's target position
+  - rational coefficients are fixed
+- **Covered edge cases:**
+  - the empty source (rational inclusion)
+  - missing, dropped or duplicated keys and an out-of-range exchange position are rejected
+-/
+
 namespace Hex.RealClosure.BaseContext.BaseTower
 
 private def a : ConstantKey := ⟨"a", 1⟩

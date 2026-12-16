@@ -9,6 +9,17 @@ public import HexRealClosure.TowerTransport
 
 public section
 
+/-!
+# Reusing an existing value as a converted root
+
+`RootConstraints.prepare` computes a descriptor's constraint polynomials and signs once, and
+`RootConstraints.match?` checks a candidate value against them with the short-circuit
+`Context.checkSigns` (`Context.checkSigns_iff`), returning a `RootMatch`. `Context.lastRoot?`
+reads the last algebraic generator of a tower context. `Conversion.reuseRoot` extends a conversion
+through a root adjunction by sending the generator to a target value that satisfies the converted
+constraints, so the target context gains no new level (`Conversion.reuseRoot_context`).
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

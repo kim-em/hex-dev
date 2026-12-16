@@ -10,6 +10,30 @@ public import HexRealClosure.TowerOrder
 public meta import HexRealClosure.SharedBase
 
 public section
+
+/-!
+# Automatic shared-base selection conformance checks
+
+Checks `SharedBase.choose?` and `Request.gatherFrom?` over a catalog, for sources `ℚ`, `ℚ(ε)` and
+`ℚ(ε, δ, η)` and for a live request containing the root `√2`.
+
+- **Oracle:** none (expected values are hand-determined infinitesimal signs and order, the selected
+  depth, and the root equation of `√2`)
+- **Mode:** always
+- **Covered operations:**
+  - `SharedBase.choose?`
+  - `inclusion`
+  - `Request.gatherFrom?`
+  - `Live.rootRequest`
+- **Covered properties:**
+  - selection uses the rational prefix with the maximum infinitesimal depth, and its inclusions
+    keep `ε` positive
+  - gathering keeps owner order, the order `η < ε` and polynomial coefficients
+  - gathering a root request keeps one root level and a positive generator with square `2`
+- **Covered edge cases:**
+  - none
+-/
+
 namespace Hex.RealClosure.Tower.SharedBaseTests
 private def registry : BaseContext.Registry := fun _ => none
 private abbrev rational := BaseContext.rational registry

@@ -11,6 +11,18 @@ import all HexRealClosure.RootBytes
 
 public section
 
+/-!
+# `Repr` instances for tower objects
+
+`Repr` instances for `Root`, `RootSet`, `PackedElement`, `PackedPolynomial`, `PackedRoot` and
+`PackedRootSet` print a Lean expression that reconstructs the object from its printed packet,
+using `ReprFormat.write`. The readers `Context.readRootText!` and `Context.readRootSetText!` take
+the original predecessor context, and `Catalog.restoreElementText!`,
+`restorePolynomialText!`, `restoreRootText!` and `restoreRootSetText!` take a validated catalog;
+`ReprFormat.unwrap` supplies a fallback on parse failure. The `repr_roundtrip` theorems show each
+printed expression reconstructs the original object.
+-/
+
 namespace Hex.RealClosure.Tower
 open SignDet
 variable {registry : BaseContext.Registry}

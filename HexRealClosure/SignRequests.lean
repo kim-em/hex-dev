@@ -11,6 +11,17 @@ public import HexSignDet.Codec.Descriptor
 
 public section
 
+/-!
+# Sign requests referring to a checked evidence graph
+
+A `SignRequest` is a stored polynomial, a claimed sign and the index of a graph entry, with JSON
+`SignRequest.encode` / `decode` (`decode_encode`). `SignRequest.signs?` binds a request to a
+checked sign-query memo at the context's selected root: it reads the table row matching the
+root's derivative signs and returns a `SignRequest.Checked` slot whose query and sign equal the
+request. `SignRequests.codec` is the versioned JSON format for an array of requests together with
+the root descriptor binding, with `codec_roundtrip` and `codec_bytes_roundtrip`.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

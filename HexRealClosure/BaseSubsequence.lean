@@ -9,6 +9,20 @@ public import HexRealClosure.BaseContext
 
 public section
 
+/-!
+# Ordered inclusions between staged base fields
+
+`RealChain.subsequence?` embeds one real-constant chain into another when the source keys occur
+in order in the target: matching keys keep their variable and omitted target keys are added by
+constant inclusion (`RealChain.subsequence?_isSome`). `Chain.lift?` extends any such real-prefix
+`RealChain.Factory` through infinitesimal levels, keeping each source infinitesimal and including
+the field as constants under extra target infinitesimals. `Chain.subsequence?` and
+`PackedContext.subsequence?` are the resulting staged inclusions; they succeed exactly when the
+source constant keys are a sublist of the target's and the target has at least as many
+infinitesimals (`PackedContext.subsequence?_isSome`). `PackedContext.subsequence?_self` and
+`PackedContext.subsequence?_next` give the identity and next-infinitesimal cases.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

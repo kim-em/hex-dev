@@ -10,6 +10,16 @@ public import HexRealClosure.AlgebraicCodec
 public import HexSignDet.Codec.Coefficients
 
 public section
+
+/-!
+# Child coefficient keys of a serialized algebraic level
+
+`Context.childPackets` reads a coefficient graph for a context over an algebraic level with
+`Codec.readGraph` and returns, without duplicates, the nonzero coefficients that graph contains,
+as polynomial JSON with cached signs. The output is unverified producer data: each key must still
+be checked by a scalar reader before a strict graph reader restores coefficients.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

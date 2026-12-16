@@ -8,6 +8,16 @@ module
 public import HexSignDet.DagOperations
 
 public section
+
+/-!
+# Validating replay records with equal arithmetic operations
+
+`Replay.validateOperations?` runs `Dag.validate?` on a sign-query DAG under supplied `One`, `Add`,
+`Sub`, `Mul` and `NatCast` operations and sign function proved equal to the ordinary ones, and
+transports the checked entries back to the ordinary operations. `validateOperations_eq` shows the
+result equals ordinary `Dag.validate?`, including rejection.
+-/
+
 namespace Hex.RealClosure.Replay
 open Hex.SignDet
 

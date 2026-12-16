@@ -9,6 +9,17 @@ public import HexRealClosure.BaseEvaluate
 
 public section
 
+/-!
+# Positional rational function fields over the rationals
+
+`BaseTower n` is the iterated rational function field over `Rat` in `n` variables, carried by
+`towerData`; it gives real-constant chains a common positional form so that variable orders can
+be compared and exchanged. `BaseTower.generator` names the variable at a position counted from the
+outside, `BaseTower.adjacent` exchanges two adjacent variables using `FieldEmbedding.swap`
+(`BaseTower.adjacent_involution`), and `BaseTower.extend` includes a tower as constants of a
+larger one.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- A field carrier with its native arithmetic and equality dictionaries. -/

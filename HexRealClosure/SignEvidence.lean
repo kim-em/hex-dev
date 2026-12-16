@@ -13,6 +13,18 @@ public import HexSignDet.DagBounds
 
 public section
 
+/-!
+# Joint sign evidence packets for extension elements
+
+A `SignEvidence` is an ordered list of polynomial queries, claimed signs and a shared evidence
+`Dag`, untrusted until checked. `SignEvidence.codec` is its versioned JSON format with the root
+binding, with roundtrip theorems `codec_roundtrip`, `codec_covered` and `codec_bytes` under
+lawful or covering predecessor codecs. `SignEvidence.check?` validates the graph at the selected
+root and requires the exact requested queries (`check_evidence`). `SignEvidence.ofSigns` encodes
+checked `SelectedSigns`, which `check_ofSigns` and the `_ofSigns` codec theorems show are accepted
+and roundtrip, and `Context.buildEvidence` produces a packet by running sign determination.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

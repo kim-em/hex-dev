@@ -12,6 +12,18 @@ import all HexRealClosure.BaseReconciliation
 
 public section
 
+/-!
+# Gathering tower contexts with base reconciliation
+
+`Shared.registerReconciledOrigin?`, `Shared.registerReconciled?`, `Shared.addReconciled?`,
+`Shared.collectReconciled?` and `Shared.gatherReconciled?` gather owner contexts into a `Shared`
+target over a given base, as the ordinary registration does, but first include each owner's base
+with `Inclusion.reconcileBase?`, which accepts a reordering of the base's constants.
+`Shared.registerReconciledOrigin?_ordered` shows this agrees with `Shared.registerOrigin?` at an
+ordered base inclusion, and the `_compatible` theorems extract the constant-inclusion and
+infinitesimal-depth conditions from an accepted gather.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

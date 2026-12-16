@@ -12,6 +12,40 @@ public meta import HexRealClosure.TowerRefinement
 public meta import HexRealClosure.TowerCatalog
 public meta import HexRealClosure.TowerOrder
 
+/-!
+# Tower refinement conformance checks
+
+Checks `Context.refine`, which replaces a reducible non-monic defining polynomial by a factor, over
+the algebraic predecessor `ℚ(√2)` and over `ℚ`, together with transport of values, polynomials and
+a later root.
+
+- **Oracle:** none (expected values are hand-determined root equations, inverses and order, and
+  round-trips of values written by the code under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.refine`
+  - `buildReencoding`
+  - `transport`
+  - `mapPoly`
+  - `mapRaw`
+  - `later?`
+  - `polynomial`
+  - `pack`
+- **Covered properties:**
+  - refinement changes the signature and transports the root `β = √√2` to the refined generator,
+    preserving `β² = √2`, inverses, a noncanonical one, zero and `β < 3`
+  - polynomial transport keeps degree and roots
+  - the refined context reads its own values and rejects values of the original context
+  - a later root over the refined context is rebound to the refined signature, keeps its equation
+    and inverse, and its stale descriptor is rejected
+  - over `ℚ`, refinement to the fractional factor `(X² - 2)/2` keeps an unreduced `x⁷`
+  - `Refinement.mk` and `Later.mk` are not accessible
+- **Covered edge cases:**
+  - a non-monic reducible defining polynomial `3(Y² - √2)(Y - 3)`
+  - a fractional non-monic factor
+  - an element that is zero at the root but not as a polynomial
+-/
+
 namespace Hex.RealClosure.Tower.RefinementTests
 open SignDet
 

@@ -10,6 +10,17 @@ public import HexRealClosure.BisectionFrontier
 
 public section
 
+/-!
+# Root-bound and bisection dispatch for real root isolation
+
+`Whole` is a Sturm-prepared domain on the whole real line. `Route` is either a bounded
+bisection frontier on `(-bound, bound)` for a root bound found by `Bounds.find?`, or a whole-line
+domain. `dispatch?` tries the bound search, preparing and refining a `Bisection.Frontier` with
+`Frontier.refine?` when a bound is found and falling back to the whole line otherwise
+(`dispatch?_bounded`, `dispatch?_whole`). `Search` and `search?` keep the dispatch result together
+with the proof that it was computed by `dispatch?`.
+-/
+
 namespace Hex.RealClosure.Isolation
 
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]

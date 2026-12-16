@@ -11,6 +11,17 @@ public import HexRealClosure.Yun
 
 public section
 
+/-!
+# Assembling roots from Yun factors
+
+`Roots.Entry` is an isolated root with a positive multiplicity, and `Roots.Output` is either `all`
+(for the zero polynomial) or a finite list of entries. `Roots.assemble` removes the power of `X`
+with `ZeroFactor.remove`, runs the square-free decomposition `Yun.decomposeRaw`, and completes each
+factor with `Isolation.complete?` through `factorEntries`, labelling its roots with the factor's
+multiplicity and restoring the root at zero. The result is not yet ordered; `factorEntries_cons`
+unfolds one successful step.
+-/
+
 namespace Hex.RealClosure.Roots
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]

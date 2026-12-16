@@ -12,6 +12,28 @@ public meta import HexRealClosure.TowerPresentation
 public meta import HexRealClosure.TowerOrder
 public meta import HexRealClosure.TowerCatalog
 
+/-!
+# Tower presentation refinement conformance checks
+
+Checks `Presentation.refine?`, which refines the middle root of a three-level tower and rebuilds the
+dependent later root.
+
+- **Oracle:** none (expected values are hand-determined: the later root equals the middle root
+  `√2`)
+- **Mode:** always
+- **Covered operations:**
+  - `Presentation.refine?`
+  - `buildReencoding`
+- **Covered properties:**
+  - the refined middle level has the quadratic defining polynomial `X² - 2`
+  - the result keeps three root levels and the first-level prefix and changes the signature
+  - the transported later root satisfies `v² = 2`, `1 < v < 2`, and `v · v⁻¹ = 1`
+  - the refined context rejects a value written in the original context
+- **Covered edge cases:**
+  - a non-monic reducible middle defining polynomial `3(X² - 2)(X - (√3 + 3))`
+  - a linear later root selected by a Thom encoding
+-/
+
 namespace Hex.RealClosure.Tower.PresentationTests
 open SignDet
 

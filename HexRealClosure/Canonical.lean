@@ -10,6 +10,17 @@ public import HexRealAlgebraic.Roots
 
 public section
 
+/-!
+# Canonical real algebraic numbers for rational root descriptors
+
+For a rational-coefficient `Root` descriptor, `Root.canonical?` searches the real roots of the
+cleared-denominator defining polynomial, computed as `RealAlgebraicNumber`s, for the one in the
+descriptor's open interval with the descriptor's query signs (`Root.matches`, using
+`evalCanonical`, `lowerMatches` and `upperMatches`). `Root.toCanonical` returns that root, and the
+companion proves the search succeeds; `Root.handle` caches it. `Expression.toCanonical` evaluates
+a stored expression at the selected root with canonical real algebraic arithmetic.
+-/
+
 namespace Hex.RealClosure
 
 /-- Evaluate a rational polynomial with canonical real-algebraic arithmetic. -/

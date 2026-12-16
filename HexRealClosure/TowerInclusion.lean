@@ -10,6 +10,19 @@ public import HexRealClosure.TowerTransport
 
 public section
 
+/-!
+# Inclusions between tower contexts
+
+An `Inclusion source target` is a checked `Conversion` of `source` whose result is `target`.
+`Inclusion.value`, `Inclusion.native` and `Inclusion.polynomial` apply it to values and
+polynomials, and `Inclusion.identity` and `Inclusion.comp` form a category (`id_comp`, `comp_id`,
+`comp_assoc`). `Conversion.extendBase` and `Inclusion.extendBase` include a base into its
+extension by further infinitesimals. `Inclusion.base?` includes one staged base into another when
+its constants form an ordered subsequence and its infinitesimal depth is no larger, and
+`Inclusion.reconcileBase?` also accepts reordered constants, agreeing with `Inclusion.base?` on
+ordered inputs (`reconcileBase?_ordered`).
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

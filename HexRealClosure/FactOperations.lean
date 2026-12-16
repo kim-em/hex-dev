@@ -9,6 +9,18 @@ public import HexRealClosure.SignFacts
 
 public section
 
+/-!
+# Algebraic element operations from supplied sign facts
+
+These operations compute in an `Algebraic.Element` carrier with predecessor operation instances
+supplied separately (and proved equal to the carrier's own), and pack results with
+`Element.pack` from a list of proved `SignFact`s rather than fresh sign queries.
+`Context.factReduce` is the context's reduction policy, and `Element.factAdd`, `factSub`,
+`factMul`, `factNeg`, `factOne`, `factNatCast`, `factInv` and `factDiv` are the arithmetic
+instances, with inversion by the same gcd and Bézout computation as `Element.inv`. Each
+`_eq` lemma shows the operation equals the carrier's native one.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {Ctx : Type v} [zero : Zero E] [dec : DecidableEq E]

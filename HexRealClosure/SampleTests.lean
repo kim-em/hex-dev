@@ -7,6 +7,36 @@ module
 
 public import HexRealClosure.Sample
 
+/-!
+# Section and sector sample conformance checks
+
+Checks the cell decomposition `partition` of polynomial families over `ℚ`, over `ℚ(ε)` and over a
+selected-root extension, together with sample points from `sectorBetween?` and `Sample.section`.
+
+- **Oracle:** none (expected values are hand-computed cell counts and sign vectors of each family
+  on its sections and sectors)
+- **Mode:** always
+- **Covered operations:**
+  - `partition`
+  - `Family.sections`
+  - `Family.sectors`
+  - `Family.sector?`
+  - `Family.sectorBetween?`
+  - `Tower.Sample.section`
+- **Covered properties:**
+  - cell counts and sample sign vectors match the expected values, and each sample lies in its cell
+  - `sectorBetween?` accepts adjacent boundaries and the outer rays, and rejects non-adjacent,
+    reversed or non-boundary endpoints and the whole line when boundaries exist
+  - a section sample at `√2` has the expected signs on its input polynomials
+- **Covered edge cases:**
+  - the zero polynomial in a family
+  - equal and repeated roots across a family, merged into shared boundaries
+  - a family without roots, with the whole line as one sector
+  - roots `ε` and `2ε` in `ℚ(ε)`
+  - roots `1` and `√(1 + ε)` in an extension of `ℚ(ε)`
+  - an out-of-range sector index
+-/
+
 namespace Hex.RealClosure.Tower.Sample.Tests
 
 private def registry : BaseContext.Registry := fun _ => none

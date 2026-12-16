@@ -10,6 +10,18 @@ import all HexRealClosure.RecordPackets
 import all HexRealClosure.InversePackets
 
 public section
+
+/-!
+# Packet readers with supplied validation operations
+
+`Replay.Operations` bundles coefficient arithmetic and a sign function together with proofs that
+they equal the ordinary instances and the original sign. `Packing.readPacketOperations?`,
+`ValueSign.readPacketOperations?` and `InverseFact.readPacketOperations?` decode and validate a JSON
+sign-evidence packet with these operations through `Replay.readPacketMemoOperations?`, then bind
+it to the original packing request, stored value or inverse candidate. Each has an `_eq` theorem
+showing it returns the same result as the ordinary reader, including rejection.
+-/
+
 namespace Hex.RealClosure.Replay
 
 variable {E : Type} [ordinaryOne : One E] [ordinaryAdd : Add E]

@@ -10,6 +10,37 @@ public meta import HexRealClosure.BasePolynomial
 
 public section
 
+/-!
+# Base-context polynomial conformance checks
+
+Checks `Polynomial` over the infinitesimal bases `ℚ(ε)` and `ℚ(ε, δ)`: coefficients, embedding,
+evaluation, normalization and serialization.
+
+- **Oracle:** none (expected values are hand-computed signs and degrees, and round-trips of values
+  written by the code under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Polynomial.ofCoeffs`
+  - `Polynomial.coeff`
+  - `Polynomial.embed`
+  - `Polynomial.eval`
+  - `Polynomial.read`
+  - `Polynomial.write`
+- **Covered properties:**
+  - embedding commutes with evaluation and multiplication
+  - evaluation at `δ` has the sign of the lowest nonzero coefficient
+  - embedding preserves size and degree (`Polynomial.embed_size`, `Polynomial.embed_degree`)
+  - `read` after `write` is the identity (`Polynomial.read_write`)
+  - subtraction cancels semantically equal coefficients and normalizes the result
+  - polynomials over different contexts or registries cannot be mixed implicitly
+- **Covered edge cases:**
+  - a coefficient index past the degree
+  - the zero polynomial
+  - reading at the wrong context
+  - a coefficient with zero denominator, or a body of the wrong shape
+  - trailing zero coefficients in serialized input
+-/
+
 namespace Hex.RealClosure.BaseContext.PolynomialTests
 
 private def registry : Registry := fun _ => none

@@ -10,6 +10,35 @@ public meta import HexRealClosure.BaseCatalog
 
 public section
 
+/-!
+# Base-context catalog conformance checks
+
+Checks reading contexts, elements and polynomials over `ℚ(ε, δ)` from serialized form through
+`Catalog.empty`.
+
+- **Oracle:** none (expected values are round-trips of values written by the code under test, and
+  rejection of hand-built malformed inputs)
+- **Mode:** always
+- **Covered operations:**
+  - `Catalog.read`
+  - `Catalog.readElement`
+  - `Catalog.readPolynomial`
+  - `Catalog.insert`
+  - `Catalog.lookup`
+- **Covered properties:**
+  - a written element or polynomial reads back to the same packed value (`Catalog.read_write`,
+    `Catalog.readPolynomial_write`)
+  - reading a context's signature returns that context, with the requested signature
+    (`Catalog.read_self`, `Catalog.read_signature`)
+  - element signs survive a write/read round-trip
+- **Covered edge cases:**
+  - the zero element
+  - an unknown signature
+  - an element bound to a different context's signature
+  - a value or polynomial body of the wrong shape
+  - re-inserting the rational context
+-/
+
 namespace Hex.RealClosure.BaseContext.CatalogTests
 
 private def registry : Registry := fun _ => none

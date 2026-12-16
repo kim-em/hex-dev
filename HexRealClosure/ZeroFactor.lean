@@ -9,6 +9,14 @@ public import HexPoly.Interpret
 
 public section
 
+/-!
+# Removing a power of `X` from a dense polynomial
+
+`ZeroFactor.order` counts the leading zero coefficients of a `DensePoly`, and `ZeroFactor.remove`
+splits off that power of `X` by slicing the coefficient array, without coefficient arithmetic.
+`remove_zero`, `remove_coeff` and `coeff_zero` describe the result.
+-/
+
 namespace Hex.RealClosure.ZeroFactor
 
 variable {E : Type u} [Zero E] [DecidableEq E]

@@ -8,6 +8,28 @@ module
 public import HexRealClosure.TowerContext
 
 public section
+
+/-!
+# Tower signature codec conformance checks
+
+Checks the JSON codec `Signature.codec` on the empty signature and on arbitrary signatures, and
+audits the axioms of the codec theorems.
+
+- **Oracle:** none (expected values are the hand-written encoding `[[], 0, []]` of the empty
+  signature, stated as theorems)
+- **Mode:** always
+- **Covered operations:**
+  - `Signature.codec.encode`
+  - `Signature.codec.decode`
+- **Covered properties:**
+  - the empty signature encodes to `[[], 0, []]` and decodes back (`encode`, `decode`)
+  - any signature decodes from its literal (`frozen`)
+  - `Signature.codec_encode`, `Signature.codec_literal` and these theorems depend only on
+    `propext`, `Classical.choice` and `Quot.sound`
+- **Covered edge cases:**
+  - the empty signature
+-/
+
 namespace Hex.RealClosure.Tower.SignatureCodecTests
 open Hex.SignDet
 
