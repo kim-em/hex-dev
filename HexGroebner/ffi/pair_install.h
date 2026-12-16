@@ -15,7 +15,7 @@
    private buffer; no monomial-table state is read beyond the borrowed arena or
    written at all. Equal LCMs are grouped through a private open-addressing
    table (its hash is internal and unobservable), the distinct LCMs are sorted
-   in increasing term order (on packed sort keys when their lanes fit 16 bits)
+   in increasing term order (on packed sort keys when exponents fit 16 bits)
    and tested against the earlier minimal LCMs in insertion order.
 
    Admission (status 3 otherwise, mirrored by the portable model): width 1/2/4,
@@ -94,12 +94,13 @@ static inline uint64_t install_finish(uint64_t h) {
     return h;
 }
 
-/* Packed sort keys. When every LCM exponent (and, for graded orders, every
-   degree) fits a lane of `bits` = 8 or 16 bits, each LCM is written as `words`
-   u64 words whose unsigned lexicographic order is the term order of
-   `install_less`: lanes most significant first, the degree lane first for
-   graded orders, then the exponents in increasing index (lex, grlex) or, for
-   grevlex, the complements of the exponents in decreasing index. */
+/* Packed sort keys. Each LCM is written as `words` u64 words whose unsigned
+   lexicographic order is the term order of `install_less`: lanes most
+   significant first, never straddling a word, the degree lane first for graded
+   orders, then the exponents in increasing index (lex, grlex) or, for grevlex,
+   the complements of the exponents in decreasing index. A lane is as wide as
+   the bit length of the largest value it holds; exponent lanes are at most 16
+   bits wide, otherwise the generic comparison sorts. */
 struct install_keys {
     uint64_t *key;
     uint64_t words;
@@ -150,32 +151,71 @@ static void install_sort_keys(const struct install_keys *k,uint32_t *ids,uint32_
     if(src!=ids) memcpy(ids,src,(size_t)m*4);
 }
 
-/* Writes the packed keys of the m groups into `key` (m*words words for the
-   returned lane width); returns 0, writing nothing, when some lane value
-   exceeds 16 bits. `top` bounds every exponent and `dtop` every degree. */
-static unsigned install_pack(uint8_t order,const uint32_t *lcm,const uint64_t *degree,uint64_t arity,
-        uint32_t m,uint32_t top,uint64_t dtop,uint64_t **key,uint64_t *words) {
-    uint64_t need=top;
-    if(order!=0 && dtop>need) need=dtop;
-    unsigned bits=need<256?8:need<65536?16:0;
-    if(!bits) return 0;
-    uint64_t lanes=arity+(order!=0),per=64/bits,w=(lanes+per-1)/per;  /* per is 8 or 4 */
-    uint64_t *out=calloc((size_t)(m?m:1)*w,8);
+static inline unsigned install_bit_length(uint64_t x) {
+    unsigned b=0;
+    while(x) {++b;x>>=1;}
+    return b;
+}
+
+/* Writes the packed keys of the m groups into a fresh `key` buffer of m*words
+   words (2*m words when words is 1, the second half scratch for
+   install_sort_flat) and the unused low bits of the last word into `spare`;
+   returns 0, writing nothing, when an exponent lane would exceed 16 bits or
+   allocation fails. `top` is the bitwise OR of every exponent and `dtop` the
+   largest degree. */
+static int install_pack(uint8_t order,const uint32_t *lcm,const uint64_t *degree,uint64_t arity,
+        uint32_t m,uint32_t top,uint64_t dtop,uint64_t **key,uint64_t *words,unsigned *spare) {
+    unsigned eb=install_bit_length(top),db=install_bit_length(dtop);
+    if(eb>16) return 0;
+    if(!eb) eb=1;
+    if(!db) db=1;
+    /* Dry walk of the layout: word count and spare bits of the last word. */
+    uint64_t w=1;
+    unsigned pos=64;
+    if(order!=0) pos-=db;
+    for(uint64_t k=0;k<arity;++k) {
+        if(eb>pos) {++w;pos=64;}
+        pos-=eb;
+    }
+    uint64_t *out=calloc((size_t)(m?m:1)*w*(w==1?2:1),8);
     if(!out) return 0;
-    uint64_t lane_max=(UINT64_C(1)<<bits)-1;
+    uint64_t lane_max=(UINT64_C(1)<<eb)-1;
     for(uint32_t g=0;g<m;++g) {
         uint64_t *o=out+(size_t)g*w;
         const uint32_t *v=lcm+(size_t)g*arity;
-        unsigned shift=64-bits;
-#define INSTALL_LANE(value) do { *o|=(uint64_t)(value)<<shift; \
-        if(shift) shift-=bits; else {++o;shift=64-bits;} } while(0)
-        if(order!=0) INSTALL_LANE(degree[g]);
-        if(order==2) for(uint64_t k=arity;k-->0;) INSTALL_LANE(lane_max-v[k]);
-        else for(uint64_t k=0;k<arity;++k) INSTALL_LANE(v[k]);
+        unsigned at=64;
+#define INSTALL_LANE(value,width) do { if((width)>at) {++o;at=64;} at-=(width); \
+        *o|=(uint64_t)(value)<<at; } while(0)
+        if(order!=0) INSTALL_LANE(degree[g],db);
+        if(order==2) for(uint64_t k=arity;k-->0;) INSTALL_LANE(lane_max-v[k],eb);
+        else for(uint64_t k=0;k<arity;++k) INSTALL_LANE(v[k],eb);
 #undef INSTALL_LANE
     }
-    *key=out;*words=w;
-    return bits;
+    *key=out;*words=w;*spare=pos;
+    return 1;
+}
+
+/* Stable merge sort of one-word keys by value, with a branch-free merge;
+   `tmp` holds m words. Callers embed distinct identifiers in the spare low
+   bits, so the keys are distinct and the order is that of the key prefixes. */
+__attribute__((noinline))
+static void install_sort_flat(uint64_t *keys,uint64_t *tmp,uint32_t m) {
+    uint64_t *src=keys,*dst=tmp;
+    for(uint32_t width=1;width<m;width*=2) {
+        for(uint32_t start=0;start<m;start+=2*width) {
+            uint32_t mid=start+width<m?start+width:m,stop=start+2*width<m?start+2*width:m;
+            uint32_t l=start,r=mid,o=start;
+            while(l<mid && r<stop) {
+                uint64_t x=src[l],y=src[r],take=y<x;
+                dst[o++]=x^((x^y)&(0-take));
+                r+=(uint32_t)take;l+=1-(uint32_t)take;
+            }
+            while(l<mid) dst[o++]=src[l++];
+            while(r<stop) dst[o++]=src[r++];
+        }
+        uint64_t *t=src;src=dst;dst=t;
+    }
+    if(src!=keys) memcpy(keys,src,(size_t)m*8);
 }
 
 static void install_release(struct install_plan *p) {
@@ -247,7 +287,7 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
             s=(s+1)&(slots-1);
         }
         if(g==UINT32_MAX) {
-            if(high>top) top=high;
+            top|=high;
             if(d>dtop) dtop=d;
             table[s]=m+1;degree[m]=d;mask[m]=bits;rep[m]=(uint32_t)p;rep_product[m]=(uint8_t)product;
             ++m;
@@ -259,11 +299,17 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
     }
     for(uint32_t g=0;g<m;++g) sorted[g]=g;
     {
-        /* `high` ORs the exponents, so `top` is at least the largest one and
-           below twice it: the lane test is conservative, never wrong. */
+        /* `top` ORs the exponents: its bit length is that of the largest. */
         struct install_keys k={NULL,0};
-        if(install_pack(order,lcm,degree,arity,m,top,dtop,&k.key,&k.words)) {
-            install_sort_keys(&k,sorted,tmp,m);
+        unsigned spare=0;
+        if(install_pack(order,lcm,degree,arity,m,top,dtop,&k.key,&k.words,&spare)) {
+            unsigned id_bits=install_bit_length(m?m-1:0);
+            if(k.words==1 && id_bits<=spare) {
+                uint64_t id_mask=(UINT64_C(1)<<id_bits)-1;
+                for(uint32_t g=0;g<m;++g) k.key[g]|=g;
+                install_sort_flat(k.key,k.key+m,m);
+                for(uint32_t g=0;g<m;++g) sorted[g]=(uint32_t)(k.key[g]&id_mask);
+            } else install_sort_keys(&k,sorted,tmp,m);
             free(k.key);
         } else {
             struct install_context c={lcm,degree,arity,order};
