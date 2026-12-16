@@ -89,7 +89,7 @@ All of this is untrusted producer code. No budget bounds a run: the
 compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
 projection level, factorization, principal subresultant coefficient evaluated
 through `Poly.pscM` (and inside it as `Poly.pscM` does: none inside Brown's
-sequence, before each Laplace minor of size at least three; Collins self pairs
+sequence, in Laplace as `Poly.detSquareM` does; Collins self pairs
 are in closed form and run none), lifted stack member and cell,
 re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
 sample, root-count fact, root isolation, resultant certificate, member and

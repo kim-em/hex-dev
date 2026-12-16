@@ -155,7 +155,7 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
 `none` if one is zero, running `tick` before each resultant and inside it
 (`Poly.pscM`: Brown's sequence after one more tick for nonzero inputs at their degrees, none
-inside it; otherwise Laplace, polling before each minor of size at least three). Unlike
+inside it; otherwise Laplace, ticking as `Poly.detSquareM`). Unlike
 `discResM` it does not check that the factors are primitive: it is the projection of a
 squarefree basis only for factors whose primitivity is established separately, as `buildM`'s
 certified levels do with `primCertM`. -/

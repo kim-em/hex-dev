@@ -705,7 +705,8 @@ of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
 corpus takes 0.99 times main's time (0.93–1.02) and `solve` on the HexCoverings
 corpus takes 0.98 times (0.93–1.01). `pscsM` ticks once before every
 coefficient; then Brown's sequence runs after one more tick with none inside it, and the
-Laplace branch polls only before each minor of size at least three. The closed-form self
+Laplace branch (`Poly.detSquareM`) ticks before each minor of size at least three and before
+and through each entry–cofactor product (`mulM`). The closed-form self
 pairs of a Collins projection (`DensePoly.selfPscs`) evaluate no determinant and run no
 tick.
 Neither the

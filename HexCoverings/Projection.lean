@@ -242,8 +242,8 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
 `j = 0` coefficient except those of a zero reductum or of a constant reductum with its zero
 derivative) is computed by Brown's subresultant sequence
 (`resultant`) after one `tick`, with no checkpoint inside it; every other coefficient by
-`detSquareM`, which polls before expanding each minor of size at least three (minors of size
-at most two get no internal checkpoint). -/
+`detSquareM`, which ticks before expanding each minor of size at least three and before and through each entry–cofactor product (`mulM`) (minors of size at most two get no internal
+checkpoint). -/
 def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
     (df dg j : Nat) : m (Poly n) :=
   if j = 0 ∧ df = f.natDegree ∧ dg = g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then do
@@ -280,8 +280,8 @@ end Poly
 
 /-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad. Checkpoints: one `tick` before each coefficient, unconditionally; then, in `Poly.pscM`, a
 Brown resultant runs after one more `tick` with none inside Brown's sequence, while a Laplace
-determinant polls only before expanding each minor of size at least three, so a determinant
-of size at most two gets just the outer tick. -/
+determinant (`Poly.detSquareM`) ticks before expanding each minor of size at least three and before and through each entry–cofactor product (`mulM`), so a determinant of size at most two gets just
+the outer tick. -/
 def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
     m (List (Poly n)) :=
   (List.range (min f.natDegree g.natDegree + 1)).mapM fun j => do
