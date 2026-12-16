@@ -801,25 +801,24 @@ theorem compare_spec (a b : Element context) :
 
 variable (hd : ∀ a b, f (a / b) = f a / f b)
 
-omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+omit [Neg E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
 include h1 hs hm hi hd in
 /-- The computed complementary factor transfers through a zero-reflecting
 coefficient interpretation, without injectivity or field laws on storage. -/
-theorem cofactor_map (a : Element context) :
-    DensePoly.Interpret.map f hz a.inverseFactor.2 =
-      (DensePoly.divMod (DensePoly.Interpret.map f hz context.root.raw.head)
-        (DensePoly.monicize (DensePoly.gcd
-          (DensePoly.Interpret.map f hz context.root.raw.head)
-          (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
-  simp only [inverseFactor, inverseFactors]
+theorem inverseFactors_map (head p : DensePoly E) :
+    DensePoly.Interpret.map f hz (inverseFactors head p).2 =
+      (DensePoly.divMod (DensePoly.Interpret.map f hz head)
+        (DensePoly.monicize (DensePoly.gcd (DensePoly.Interpret.map f hz head)
+          (DensePoly.Interpret.map f hz p)))).1 := by
+  simp only [inverseFactors]
   split
   · next hsize =>
     rw [← Scaled.map_gcd f hz h1 hs hm hd, ← DensePoly.Interpret.map_monicize f hz hm hi]
     let G := DensePoly.Interpret.map f hz
-      (DensePoly.monicize (Scaled.gcd context.root.raw.head a.polynomial))
+      (DensePoly.monicize (Scaled.gcd head p))
     have hG : G.size = 1 := by simpa only [G, DensePoly.Interpret.map_size] using hsize
-    have hraw : DensePoly.gcd (DensePoly.Interpret.map f hz context.root.raw.head)
-        (DensePoly.Interpret.map f hz a.polynomial) ≠ 0 := by
+    have hraw : DensePoly.gcd (DensePoly.Interpret.map f hz head)
+        (DensePoly.Interpret.map f hz p) ≠ 0 := by
       intro hzero
       have h0 : G = 0 := by
         simp only [G, DensePoly.Interpret.map_monicize f hz hm hi,
@@ -841,15 +840,27 @@ theorem cofactor_map (a : Element context) :
       rw [h0] at hG
       exact absurd hG (by simp [DensePoly.size_zero])
     have h := DensePoly.divMod_mul_field
-      (DensePoly.Interpret.map f hz context.root.raw.head) 1 hne
+      (DensePoly.Interpret.map f hz head) 1 hne
     rw [DensePoly.mul_one_right_poly] at h
     exact h.symm
   · have h := congrArg Prod.fst (Scaled.map_divMod f hz h1 hs hm hd
-      context.root.raw.head (DensePoly.monicize
-        (Scaled.gcd context.root.raw.head a.polynomial)))
+      head (DensePoly.monicize
+        (Scaled.gcd head p)))
     dsimp only at h
     rw [h, DensePoly.Interpret.map_monicize f hz hm hi,
       Scaled.map_gcd f hz h1 hs hm hd]
+
+omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include h1 hs hm hi hd in
+/-- The complementary factor of an element, through the interpretation. -/
+theorem cofactor_map (a : Element context) :
+    DensePoly.Interpret.map f hz a.inverseFactor.2 =
+      (DensePoly.divMod (DensePoly.Interpret.map f hz context.root.raw.head)
+        (DensePoly.monicize (DensePoly.gcd
+          (DensePoly.Interpret.map f hz context.root.raw.head)
+          (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
+  exact inverseFactors_map (f := f) (hz := hz) (h1 := h1) (hs := hs) (hm := hm) (hi := hi)
+    (hd := hd) _ _
 
 set_option maxHeartbeats 800000 in
 include hi hd in
