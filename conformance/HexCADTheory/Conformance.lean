@@ -54,6 +54,8 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   the `trace.cad` line `certified under …` of each `by cad` proof in the operator section)
 - with a small `maxHeartbeats`, `cad` reports the timeout at `cad` (`#guard_msgs` on the
   deterministic-timeout error)
+- with `maxHeartbeats` 0 (no heartbeat limit), `cad` still decides a goal (the `by cad` proof of
+  `x ^ 2 + y ^ 2 ≥ 2 * x * y` under `set_option maxHeartbeats 0`)
 
 Covered edge cases:
 - sentences (no parameters), true and false, and a sentence eliminated to a quantifier-free
@@ -257,3 +259,8 @@ Hint: Additional diagnostic information may be available using the `set_option d
 #guard_msgs in
 set_option maxHeartbeats 10000 in
 example : ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 → x * y * z ≤ 1 := by cad
+
+/-! `cad` derives no limit from `maxHeartbeats`; `0` means no heartbeat limit, and `cad` still
+decides the goal. -/
+set_option maxHeartbeats 0 in
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by cad
