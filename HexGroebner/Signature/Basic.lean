@@ -29,12 +29,6 @@ namespace Hex.Groebner
 namespace Signature
 open Computation
 
-/-- A signature `t·eᵢ`, identified by its index `i` and Schreyer monomial `t·lm(fᵢ)`. -/
-structure Sig where
-  index : Nat
-  schreyer : Nat
-  deriving BEq, Inhabited
-
 /-- Labels of the labelled basis, as parallel packed `UInt32` buffers: element
 `k` has signature `multiplier[k]·e_{index[k]}` with Schreyer monomial
 `schreyer[k]`. -/
@@ -112,10 +106,6 @@ def coprime (table : MonomialTable) (a b : Nat) : Bool := Id.run do
   for i in [:table.arity] do
     if table.exponent a i != 0 && table.exponent b i != 0 then return false
   return true
-
-/-- The Schreyer order on signatures. -/
-def compareSig (table : MonomialTable) (order : TermOrder) (a b : Sig) : Ordering :=
-  (table.compare order a.schreyer b.schreyer).then (Ord.compare a.index b.index)
 
 /-- The Schreyer order between an exponent-vector signature and a stored one. -/
 def compareSigValues (table : MonomialTable) (order : TermOrder) (index : Nat)

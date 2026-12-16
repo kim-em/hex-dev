@@ -58,9 +58,37 @@ def malformedChecks (seed : Nat) : Bool := Id.run do
     if query input ids != queryPortable input ids then return false
   return true
 
+/-- Signatures over the identifiers of `t`, with few indices so that equal
+signatures and equal Schreyer monomials recur. -/
+private def sigs (t : MonomialTable) (size seed : Nat) : Array Signature.Sig :=
+  (Array.range size).map fun j =>
+    ⟨if (j + seed) % 7 == 0 then 4294967295 else (j * 5 + seed) % 3, (j * 13 + seed * 3) % t.count⟩
+
+/-- The native signature sorts agree with their portable references at every
+width and order, on empty and repeated inputs, and on inputs outside the fast
+range: indices from `2^32`, block orders and malformed metadata. -/
+def sortChecks (seed : Nat) : Bool := Id.run do
+  for arity in [0,1,3,9] do
+    for large in ([0,300,70000,4294967292] : List UInt64) do
+      for count in [1,6,17] do
+        let some t := table arity count seed large | return false
+        for size in [0,1,2,5,40] do
+          let ss := sigs t size seed
+          let wide := ss.push ⟨4294967296, 0⟩
+          -- A longer metadata buffer leaves the fast range; every portable read stays in bounds.
+          let longer := { t with metadata := t.metadata ++ ByteArray.mk (Array.replicate 24 0) }
+          for order in orders do
+            for (input, xs) in [(t, ss), (t, wide), (longer, ss)] do
+              if sortSigs input order xs != sortSigsPortable input order xs then return false
+              if sortPositions input order xs != sortPositionsPortable input order xs then
+                return false
+  return true
+
 #guard runtimeChecks 0
 #guard runtimeChecks 17
 #guard malformedChecks 0
 #guard malformedChecks 5
+#guard sortChecks 0
+#guard sortChecks 11
 
 end Hex.Groebner.VectorsConformance

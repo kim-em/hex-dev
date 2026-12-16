@@ -215,8 +215,7 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
   let columns ← sortSupport context limits
   spend limits (rows.size * (rows.size.log2 + 1) * (context.variables + 1))
   let table := (← get).table
-  let order := (Array.range rows.size).toList.mergeSort fun a b =>
-    compareSig table context.order rows[a]!.sig rows[b]!.sig != .gt
+  let order := Native.Vectors.sortPositions table context.order (rows.map (·.sig))
   let mut sorted : Array Row := #[]
   for i in order do
     let r := rows[i]!
