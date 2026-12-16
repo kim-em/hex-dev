@@ -2058,7 +2058,7 @@ lean_lib HexConformance where
     ++ #[`HexSturm.Fixtures, `HexSturm.Conformance].map Glob.one
     ++ #[`HexCoverings.Corpus, `HexCoverings.Literal, `HexCoverings.Conformance, `HexCoverings.CoveringConformance, `HexCoverings.KernelModels,
       `HexCoverings.KernelRefutations, `HexCoveringsTheory.Conformance].map Glob.one
-    ++ #[`HexCAD.Corpus, `HexCAD.Conformance].map Glob.one
+    ++ #[`HexCAD.Corpus, `HexCAD.Conformance, `HexCADTheory.Conformance].map Glob.one
 
     ++ #[`HexKronecker.Conformance].map Glob.one
 

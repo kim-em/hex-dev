@@ -7,9 +7,49 @@ module
 
 public import HexCADTheory.Tactic
 
-/-! Tests of the `cad` tactic. Kahan's ellipse problem is the manual target
-`HexCADTheoryKahan` (`conformance/HexCADTheory/Kahan.lean`): its kernel check takes several
-minutes. -/
+/-!
+Conformance checks for the `HexCADTheory` runtime contract: the `cad` tactic, which runs the
+compiled elimination and export of `HexCAD`, vets the certificate with the compiled checker,
+has the kernel evaluate `Hex.CAD.Cert.checkQE` and concludes with
+`HexCADTheory.checkQE_sound_prenex`.
+
+Oracle: none. Every accepted goal is certified by the kernel (the `#print axioms` checks pin
+the foundations), so the checked artifact is the kernel-verified proof term itself. The
+compiled elimination that `cad` uses as untrusted search is oracle-checked against Z3 in the
+computational sibling's profile (`conformance/HexCAD/`, `scripts/oracle/cad_z3.py`); the
+expected answers and verdicts here are hand-derived. Kernel replay of exported certificates
+under each operator independently of the tactic is `HexCADTheory.Replay` (`HexCADTheoryReplay`).
+Mode: `always`.
+
+Covered operations:
+- `cad` on a goal `P ↔ R` with `R` quantifier-free: quantifier elimination of `P` with the
+  stated answer `R`, with and without free parameters
+- `cad` on any other goal: proved true at every value of the parameters
+- hypotheses of the local context that reify quantifier-free, used as antecedents in both
+  modes; hypotheses that do not reify, dropped and named
+- `cad (operator := op)` for `op` in Collins', McCallum's and Lazard's operators, with the
+  fallback to Collins'
+
+Covered properties:
+- every named emitted proof depends on exactly `[propext, Classical.choice, Quot.sound]`
+- a false goal, a goal false for some value of the parameters, and a wrong stated answer are
+  reported by name, never proved
+- a false verdict reached without a dropped hypothesis reports the goal undecided and names
+  the hypothesis with the reifier's reason
+- an answer whose atoms are not products of projection factors is refused at export, and an
+  export limit that is hit is named
+- the operator that certifies is the requested one when it applies (Lazard's on a nullified
+  factor, McCallum's on a well-oriented family) and Collins' when the requested one is
+  refused (McCallum's on a nullified factor) or its certificate does not export (Lazard's on
+  a stated answer outside its projection factors)
+- the compiled elimination stops at `maxHeartbeats` inside `cad`
+
+Covered edge cases:
+- sentences (no parameters), true and false
+- an equivalence whose right-hand side is quantified, proved true rather than eliminated
+- a hypothesis under which the answer is `True`
+- a false goal whose refuting certificate needs an irrational chain point (`-√2`)
+-/
 
 /-- An alternating sentence, out of reach of `nra`: every nonnegative real has a square root. -/
 public theorem sqrt_exists : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by cad
