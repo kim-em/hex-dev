@@ -1071,6 +1071,19 @@
       "capsule": "raw/f4-cactus-e9d542495-494f55623656.tar.xz",
       "capsule_sha256": "98fb6ccf5e48d458e2cdba31a957e4a11f1d05f2350ef56abaeac0d72b9e2937",
       "note": "Host context: a concurrent build on the measuring host reached about 584 GB RSS over about 40 minutes before 11:04Z, under high load; no OOM kills. Every completed run is retained."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "8237aa5259dfb05eaa6e9dc639a041fefea80964",
+      "commit": "8237aa5259dfb05eaa6e9dc639a041fefea80964",
+      "pr": 11543,
+      "pr_commit": "8237aa5259dfb05eaa6e9dc639a041fefea80964",
+      "subject": "perf(groebner): native packed intern of selected signatures (Part of #10987) (#11543)",
+      "date": "2026-12-16",
+      "order": 5777,
+      "previous_order": 5776,
+      "capsule": "raw/f4-cactus-8237aa525-8c6fdabb5bbe.tar.xz",
+      "capsule_sha256": "4018e5175023e38911aa8fc4ac4f0c08bd44aba9a2385ff0c77c65b9335dee76"
     }
   ],
   "comparators": {
