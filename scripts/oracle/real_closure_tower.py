@@ -169,14 +169,16 @@ def selects_least(level, record, found, coefficients):
     # The record's signs refer to the descriptor's defining polynomial, which
     # is not emitted. A sign at the stage degree forces that polynomial to
     # have the stage degree, so it is the monic stage polynomial and the signs
-    # are checked against it. Otherwise they cannot be checked, which is only
-    # accepted when the interval alone selects one root.
+    # are checked against it. Otherwise they do not determine the root, which
+    # is only accepted when the interval alone selects one root.
+    # Signs are always checked against the monic stage polynomial; for a
+    # proper factor this can only reject correct output, never accept a
+    # wrong root.
     determined = bool(indices) and max(indices) == len(coefficients) - 1
     candidates = [i for i, root in enumerate(found) if bracketed(root)]
-    if determined:
-        candidates = [i for i in candidates if thom(found[i])]
-    elif len(candidates) > 1:
+    if len(candidates) > 1 and not determined:
         return False
+    candidates = [i for i in candidates if thom(found[i])]
     return candidates == [0]
 
 
@@ -209,12 +211,15 @@ def main():
         parser.error(f'--stages must be in 1..{len(names)}')
     for path, wanted in zip(args.functional, args.stages):
         seen, requested = [], None
-        for line in path.read_text().splitlines():
+        lines = path.read_text().splitlines()
+        # Exactly one footer, on the last line, after every observation.
+        footers = [i for i, line in enumerate(lines) if 'fingerprint' in json.loads(line)]
+        if footers == [len(lines) - 1]:
+            requested = json.loads(lines[-1]).get('stages')
+            if type(requested) is not int:
+                requested = None
+        for line in lines:
             row = json.loads(line)
-            if 'fingerprint' in row:
-                requested = row.get('stages')
-                if type(requested) is not int:
-                    requested = None
             if 'observation' not in row:
                 continue
             o = row['observation']
@@ -227,7 +232,8 @@ def main():
             level, found, coefficients = data[o['stage']]
             ints = [o['roots'], o['equationSign'], o['generatorSign'], *o['multiplicities']]
             ok = (all(type(v) is int for v in ints) and o['roots'] == want['roots']
-                  and o['degree'] == len(coefficients) - 1 and type(o['degree']) is int and o['generatorSign'] == want['generatorSign']
+                  and type(o['degree']) is int and o['degree'] == len(coefficients) - 1
+                  and o['generatorSign'] == want['generatorSign']
                   and o['equationSign'] == 0 and len(o['multiplicities']) == o['roots']
                   and all(m == 1 for m in o['multiplicities'])
                   and o['record'].split('|')[0] == str(o['roots'])

@@ -67,15 +67,16 @@ oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdo
 checked root counts and least-root signs only. After the capture the oracle was
 strengthened to also check that the emitted isolating interval and Thom signs
 select exactly the least of Z3's exactly sorted roots. The record omits the
-descriptor's defining polynomial. Signs that include the stage degree force
-that polynomial to be the monic stage polynomial, and the oracle then checks
-them against it; other signs cannot be checked and are accepted only when the
-interval alone brackets one root. It validates the
+descriptor's defining polynomial. The oracle checks every sign against the
+monic stage polynomial, which for a proper factor could only reject correct
+output. Signs that do not include the stage degree do not determine the
+defining polynomial, so they are accepted only when the interval alone
+brackets one root. It validates the
 descriptor record and observation: typed integer fields, the stage degree,
 distinct derivative indices in range
 with one sign each, well-formed ordered endpoints with correct cached signs,
 and a root count and multiplicities matching the observation. It also requires
-each file's stages to be exactly `r₀`, `r₁`, … in order, as many as the runner
+each file to end in a single footer and its stages to be exactly `r₀`, `r₁`, … in order, as many as the runner
 requested (passed independently with `--stages`). Rerun on the retained
 functional outputs it passes for every stage of both arms
 ([oracle-recheck.stdout](oracle-recheck.stdout); command:

@@ -150,6 +150,7 @@ def main():
                 item['exit_code'] = reap(process)
                 if censored:
                     item['censored'] = True
+                pause(0)  # a stop request during a fast command still stops the run
             except BaseException:
                 item['interrupted'] = True
                 raise
@@ -278,6 +279,7 @@ def main():
         if run(['git', 'rev-parse', 'HEAD']).read_text().strip() != record['commit'] or \
                 run(['git', 'status', '--porcelain']).read_text().strip():
             raise RuntimeError('source changed during measurement')
+        pause(0)
         record['status'] = 'completed'
     except BaseException as error:
         record.update(status='failed', error=str(error))
