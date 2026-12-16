@@ -166,12 +166,12 @@ private def elimination : Bool := Id.run do
 #guard elimination
 
 /-- Mostly selected rows over few columns, so bands reach `bandRows p`: 32
-rows in UInt16 lanes over the odd primes below `2^16`, 8 otherwise. Native and
-portable agree on single and chunked calls, and the rows and kinds equal
-row-by-row reduction. -/
+rows in UInt16 lanes over the odd primes below `2^16`, 16 in u32 lanes
+otherwise. Native and portable agree on single and chunked calls, and the rows
+and kinds equal row-by-row reduction. -/
 private def wideBands : Bool := Id.run do
   let mut seed := 271828
-  for p in [3, 7, 32003, 65521, 65537, 2147483647] do
+  for p in [3, 7, 32003, 65521, 65537, 1000003, 2147483647] do
     for trial in [:3] do
       let columns := 30 + trial * 10
       let nrows := 70

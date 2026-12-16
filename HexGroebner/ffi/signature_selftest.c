@@ -6,8 +6,8 @@
 #include "signature.h"
 #include <stdio.h>
 
-/* Compares sig_band, with and without AVX-512, sig_band16 with each of its
-   kernels, and sig_single with row-by-row reduction of
+/* Compares sig_band, with and without AVX-512, sig_band16 and sig_band32 with each
+   of their kernels, and sig_single with row-by-row reduction of
    the band rows by the pivots and by the remainders of earlier band rows, and
    the masked syzygy sets with a linear model without masks. */
 
@@ -59,8 +59,9 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
        of distinct leading columns. */
     /* Results: 0 and 1 sig_band without and with AVX-512 (nb <= SIG_BAND),
        2, 3 and 4 sig_band16 with its scalar, AVX2 and AVX-512BW kernels
-       (odd p < 2^16). Index `ref` is the first computed. */
-    uint32_t *bc[SIG_NARROW],*bv[SIG_NARROW],bn[SIG_NARROW],*oc[5][SIG_NARROW],*ov[5][SIG_NARROW],on[5][SIG_NARROW];
+       (odd p < 2^16), 5, 6 and 7 sig_band32 with its scalar, AVX2 and
+       AVX-512 kernels (other p). Index `ref` is the first computed. */
+    uint32_t *bc[SIG_NARROW],*bv[SIG_NARROW],bn[SIG_NARROW],*oc[8][SIG_NARROW],*ov[8][SIG_NARROW],on[8][SIG_NARROW];
     for(unsigned b=0;b<nb;++b) {
         bc[b]=malloc(4*columns);bv[b]=malloc(4*columns);
         bn[b]=random_row(p,columns,(uint32_t)below(columns),density,bc[b],bv[b]);
@@ -74,11 +75,11 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
             require(!sig_canonical(&f,cs,4*bn[b],vs,f.w*bn[b],NULL,NULL),"unsorted row accepted");
         }
         free(cs);free(vs);free(c2);free(v2);
-        for(unsigned a=0;a<5;++a) {oc[a][b]=malloc(4*columns);ov[a][b]=malloc(4*columns);}
+        for(unsigned a=0;a<8;++a) {oc[a][b]=malloc(4*columns);ov[a][b]=malloc(4*columns);}
     }
-    uint64_t work[5]={0},reductions[5]={0},subs[5]={0};
-    int done[5]={0};
-    int avx=sig_has_avx512(),simd=sig_narrow_simd(),narrow=p<65536 && (p&1);
+    uint64_t work[8]={0},reductions[8]={0},subs[8]={0};
+    int done[8]={0};
+    int avx=sig_has_avx512(),simd=sig_narrow_simd(),wsimd=sig_wide_simd(),narrow=p<65536 && (p&1);
     if(nb<=SIG_BAND)
         for(int a=0;a<=avx;++a) {
             uint64_t *bd=sig_alloc_band((size_t)columns*SIG_BAND+SIG_BAND);
@@ -102,9 +103,18 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
             free(bd);done[2+k]=1;
         }
     }
+    if(!narrow)
+        for(int k=0;k<=wsimd;++k) {
+            uint32_t *bd=(uint32_t *)sig_alloc_band((size_t)columns*SIG_WIDE/2+8);
+            require(bd!=NULL,"allocation");
+            sig_band32(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[5+k],ov[5+k],
+                       on[5+k],&work[5+k],&reductions[5+k],&subs[5+k],k,UINT64_MAX/p);
+            for(size_t i=0;i<(size_t)columns*SIG_WIDE+16;++i) require(!bd[i],"wide accumulator not cleared");
+            free(bd);done[5+k]=1;
+        }
     unsigned ref=0;
     while(!done[ref]) ++ref;
-    for(unsigned a=ref+1;a<5;++a) {
+    for(unsigned a=ref+1;a<8;++a) {
         if(!done[a]) continue;
         require(work[a]==work[ref] && reductions[a]==reductions[ref] && subs[a]==subs[ref],"band counters differ");
         for(unsigned b=0;b<nb;++b) {
@@ -153,7 +163,7 @@ static void band_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,u
     free(d);
     for(unsigned b=0;b<nb;++b) {
         free(bc[b]);free(bv[b]);
-        for(unsigned a=0;a<5;++a) {free(oc[a][b]);free(ov[a][b]);}
+        for(unsigned a=0;a<8;++a) {free(oc[a][b]);free(ov[a][b]);}
     }
     sig_release(&f);
 }
@@ -227,10 +237,25 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
     free(s.oe);free(s.om);free(model);free(wide);free(q);free(packed);
 }
 
+/* Shoup multipliers equal floor(a*2^32/p), and the lazy update keeps a cell
+   in [0,2p) congruent to t - a*c, at random and extreme residues. */
+static void shoup_case(uint64_t p) {
+    const uint64_t pinv=UINT64_MAX/p;
+    for(unsigned t=0;t<2000;++t) {
+        uint64_t a=t<2?(t?p-1:1):1+below(p-1),c=t%3?below(p):p-1,cell=t%5?below(2*p):2*p-1;
+        uint32_t m=sig_shoup32(a,p,pinv);
+        require(m==(uint32_t)((a<<32)/p),"Shoup multiplier");
+        uint32_t y=sig_lazy32((uint32_t)cell,(uint32_t)a,m,(uint32_t)c,(uint32_t)p);
+        require(y<2*p && (y+p*4-(cell%p)+a*c%p)%p==0,"lazy update");
+    }
+}
+
 int main(void) {
-    const uint64_t primes[]={3,7,9,251,257,32003,65521,65535,65537,2147483647};
+    const uint64_t wide[]={3,256,65536,65537,1000003,2147483629,2147483646,2147483647};
+    for(unsigned i=0;i<sizeof wide/sizeof *wide;++i) shoup_case(wide[i]);
+    const uint64_t primes[]={3,7,9,251,256,257,32003,65521,65535,65536,65537,1000003,2147483629,2147483646,2147483647};
     for(unsigned i=0;i<sizeof primes/sizeof *primes;++i) {
-        unsigned rows=primes[i]<65536 && (primes[i]&1)?SIG_NARROW:SIG_BAND;
+        unsigned rows=primes[i]<65536 && (primes[i]&1)?SIG_NARROW:SIG_WIDE;
         for(unsigned t=0;t<80;++t)
             band_case(primes[i],8+(uint32_t)below(200),(unsigned)below(64),1+(unsigned)below(t%2?SIG_BAND:rows),
                       5+(unsigned)below(80));
@@ -238,7 +263,7 @@ int main(void) {
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));
-    printf("signature_selftest: ok (AVX-512 %s, narrow kernels %d)\n",sig_has_avx512()?"checked":"unavailable",
-           sig_narrow_simd()+1);
+    printf("signature_selftest: ok (AVX-512 %s, narrow kernels %d, wide kernels %d)\n",
+           sig_has_avx512()?"checked":"unavailable",sig_narrow_simd()+1,sig_wide_simd()+1);
     return 0;
 }
