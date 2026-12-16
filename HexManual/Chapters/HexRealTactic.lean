@@ -31,7 +31,8 @@ variables and hypotheses of the local context. On such a goal `rcf` either
 proves it, reports that it is false, or explains why it could not decide it.
 The methods run until they decide the goal or reach `maxHeartbeats`; a few
 remaining limits, on degrees and certificate size, can still leave a goal in
-the fragment undecided, and the message then names the limit.
+the fragment undecided, and the message then names the limit (see
+{ref "hex-real-tactic-hard-goals"}[hard goals]).
 Every proof is checked by the Lean kernel and uses only the axioms
 `propext`, `Classical.choice` and `Quot.sound`.
 
@@ -168,7 +169,11 @@ the goal:
 2. *Positivstellensatz* (`rcf (method := .psatz)`): a universal polynomial
    goal. The negated goal and the hypotheses are refuted by a nonnegative
    combination of their products and of squares, found by linear
-   programming and checked by the kernel as one polynomial identity.
+   programming and checked by the kernel as one polynomial identity. When
+   that search fails, a second search, with its own work budget, may assume
+   non-strict linear atoms `p ≥ 0` strict; a certificate that needs such an
+   assumption splits the atom into the cases `p > 0` and `p = 0`, and each
+   case is searched afresh, with at most eight splits.
 3. *Virtual substitution* (`virtual_subst`, see
    {ref "hex-virtual-subst"}[virtual substitution]): quantifier elimination for
    goals of degree at most two in each quantified variable, with any
@@ -297,7 +302,10 @@ The common reasons are:
 * `limit L = v reached: …` (`nra`, `cad`): the search or the certificate
   export reached the named limit `L` at its value `v`.
 * `maximum number of heartbeats`: the method ran out of time; raise
-  `maxHeartbeats`.
+  `maxHeartbeats` (see {ref "hex-real-tactic-hard-goals"}[hard goals]).
+* `(uninterruptible-evaluation guard) exceeded`: a single step that
+  heartbeats cannot interrupt would be too large, so the method declined
+  before starting it.
 * `real-formula: …`: the goal contains something outside the formula
   language, such as `p / q` with `q` a variable.
 
@@ -326,6 +334,82 @@ example (x : ℝ) (h : |x| < 1) : ∃ y : ℝ, x * y = 1 := by
 
 So a false verdict from `rcf` always concerns the goal with all of its
 hypotheses.
+
+# Hard goals and `maxHeartbeats`
+%%%
+tag := "hex-real-tactic-hard-goals"
+%%%
+
+No method declines a goal because of a cell count or a determinant size.
+Each attempt runs with a fresh `maxHeartbeats` budget, and the compiled
+loops of `nra` and `cad` (search, projection, lifting, certificate export
+and the compiled self-check of the certificate) check the budget and
+cancellation at every sample, factorization, determinant and cell. On a
+hard goal an attempt therefore usually runs until the heartbeat limit, its
+line in the error reads
+`(deterministic) timeout at …, maximum number of heartbeats (N) has been
+reached`, and dispatch goes on to the next method. A goal that defeats
+every method can so take one budget per method tried before `rcf` reports.
+Pinning the method avoids spending the others' budgets, and
+`set_option maxHeartbeats N in` raises the limit for one declaration
+(`0` removes it). A single call between two checks can still run past the
+limit: one root isolation, or `cad`'s collection of the free cells.
+
+A few limits remain, and a method that reaches one names it and its value:
+the samples per level (`samplesPerLevel`) and the factor degree (`degree`)
+of the `nra` search, the certificate size of the `nra` and `cad` exporters
+(`exportDegree` and `exportFuel`), and the step and term budgets of
+virtual substitution (`maxSteps`, `maxNodes` and `maxTerms`). The
+univariate method has no degree limit: its certificate builder and the
+products and powers of its parser check the heartbeat budget as they go.
+Its reader refuses a closed coefficient or a `rcf_ring` comparison whose
+tree has more than 100000 nodes, and a formula whose expanded tree has more
+than 20000 atoms and connectives.
+
+Some steps cannot be interrupted at all: once they start, neither
+`maxHeartbeats` nor cancellation stops them. They are bounded in advance by
+*uninterruptible-evaluation guards*, which decline by name, so dispatch goes
+on to the next method:
+
+* in the univariate method, a reflected value whose unreduced numerators or
+  denominators would exceed 16384 bits (`reflected coefficient bits`), and
+  a product of parsed polynomials whose cleared coefficients total more than
+  4096 bits (`polynomial coefficient bits`), since one big-integer multiply
+  or gcd is a single step;
+* in virtual substitution, a residual handed to the univariate method that
+  needs more dense coefficients than `maxHeartbeats × 1000` (`2^26` when
+  `maxHeartbeats` is `0`), since the translation allocates them in one step
+  (`dense residual coefficients`);
+* for a closed coefficient (`HexRealCoefficients`), a natural-power exponent
+  or root degree above 64, and a coefficient tree of more than 100000 nodes,
+  since each power, root or product of its value is one compiled step.
+
+```lean
+/--
+error: rcf: reflected coefficient bits
+  (uninterruptible-evaluation guard) exceeded:
+  limit 16384
+-/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ,
+    (2 * x) ^ 20000 = (2 * x) ^ 20000 := by
+  rcf (method := .rcf)
+```
+
+The kernel's check of a certificate has its own count. The elaborator
+allows `maxHeartbeats × 1000` small allocations; the kernel receives the
+same number but counts kernel steps, so the default allows 200 million
+steps. On three large `nra` and `cad` replays measured, a kernel step cost
+about 3.6 to 6 allocation heartbeats. A check that exceeds the limit stops
+with `(kernel) deterministic timeout`. With `Elab.async`, the default on the
+command line and in the editor, each check runs in its own task and is not
+charged to the elaborator's budget for the goal; with `Elab.async false` it
+continues the calling thread's kernel count, and its allocations count
+against the elaborator's budget. Before its first counted
+step the kernel prepares the term, and neither heartbeats nor cancellation
+stop that part; on the three certificates measured it took 0.7 to 1.8 µs
+per object of the checked term, 4.7 to 17.6 s in all
+([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#kernel-replay-and-maxheartbeats)).
 
 # Hypotheses
 %%%
@@ -543,9 +627,14 @@ budgets.
   These figures do not include the `psatz` method. With it, `rcf` proves
   within 60 s ten goals of the study that it did not prove without it, all
   ten by `psatz`; one goal proved before in 46 s times out in both
-  configurations when rerun. On the SMT-LIB set it decides 27 instances
-  with and without `psatz`
+  configurations when rerun. The degeneracy case splits of `psatz` add one
+  more goal, a product bounded on a box, and lose none. On the SMT-LIB set
+  it decides 27 instances with and without `psatz`
   ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order)).
+  In a later paired measurement at the default `maxHeartbeats` with a
+  900 s timeout, `rcf` decides 34 of these 53 instances without the cell
+  and determinant budgets the methods used to have, and 30 with them
+  ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#no-size-budgets)).
 
 # `rcf`, `positivity`, `nlinarith` and `linear_combination`
 %%%

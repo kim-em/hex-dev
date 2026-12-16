@@ -101,8 +101,13 @@ regions between them (*sectors*), a *stack*.
   of these have constant sign, each polynomial in `xₖ` either vanishes
   identically over the whole cell or has a constant number of distinct real
   roots, given by continuous ordered functions that do not cross
-  (delineability). `cad` uses Collins' operator; the library also implements
-  McCallum's and Lazard's smaller operators.
+  (delineability). McCallum's and Lazard's operators are smaller: both keep
+  the discriminant of each factor and the resultants of pairs of factors.
+  McCallum's adds the coefficients in the main variable and needs a
+  squarefree, well-oriented basis; the implementation is stricter and
+  refuses any factor that vanishes identically over a sample. Lazard's adds
+  the leading and trailing coefficients, needs only a squarefree basis, and
+  handles such a factor by its Lazard evaluation.
 * *Lifting* builds the cells from the bottom up. Over each cell it isolates
   the real roots of the polynomials at a sample point of the cell, giving the
   stack's sections and sectors, each with an exact sample point.
@@ -119,12 +124,28 @@ regions between them (*sectors*), a *stack*.
   is enlarged with derivatives (Hong's augmented projection) and the
   construction retried; it can still decline.
 
-The kernel checks a certificate built from the decomposition, not the search
-that found it: projection identities by polynomial multiplication, each
+`cad` tries Lazard's operator first. A level whose factors are not a
+certified squarefree basis, a run whose answer cannot be stated in the
+projection factors even after augmentation, or a certificate that fails to
+export or check, falls back to Collins' operator. `cad (operator := .mcCallum)` or
+`cad (operator := .collins)` chooses the operator tried first:
+
+```lean
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by
+  cad (operator := .mcCallum)
+
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by
+  cad (operator := .collins)
+```
+
+The certificate records its operator. The kernel checks a certificate built
+from the decomposition, not the search that found it: projection identities by polynomial multiplication, each
 sample point and its cell by root counts, coverage of each stack where a
 quantifier needs it, the signs of the atoms at the samples, and the
-quantifier folds. Soundness rests on Collins' delineability theorem,
-through the Tau Ceti library, as for {ref "hex-coverings"}[`nra`].
+quantifier folds. Soundness rests on the delineability theorem of the
+operator used: Collins', McCallum's, or Lazard's as proved by McCallum,
+Parusiński and Paunescu, through the Tau Ceti library, as for
+{ref "hex-coverings"}[`nra`].
 
 # Limits and failures
 %%%
@@ -133,8 +154,10 @@ tag := "hex-cad-limits"
 
 The number of cells of a CAD is in the worst case doubly exponential in the
 number of variables (Davenport and Heintz), and the degrees of the projection
-polynomials grow with each elimination. `cad` has no cell or degree budget:
-a long decomposition runs until it finishes or reaches `maxHeartbeats`. The
+polynomials grow with each elimination. `cad` has no cell budget and no
+projection degree bound:
+a long decomposition runs until it finishes or reaches `maxHeartbeats`
+(see {ref "hex-real-tactic-hard-goals"}[hard goals]). The
 exporter keeps a limit on the size of the certificate, the product of a
 sample's coordinate degrees (`exportDegree`, default 64), and a decline at it
 names the limit and its value:
