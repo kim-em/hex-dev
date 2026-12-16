@@ -150,6 +150,38 @@ theorem holds_substFormula (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPol
   | and p q ihp ihq => simp [substFormula, holds, ihp, ihq]
   | or p q ihp ihq => simp [substFormula, holds, ihp, ihq]
 
+theorem evalMono_take : ∀ (ρ : List ℝ) (e : List Nat), evalMono ρ (e.take ρ.length) = evalMono ρ e
+  | [], e => by cases e <;> rfl
+  | _ :: _, [] => rfl
+  | _ :: ys, _ :: ks => by simp [evalMono, evalMono_take ys ks]
+
+theorem ev_take (ρ : List ℝ) (p : ListPoly) :
+    ev ρ (p.map fun t => (t.1.take ρ.length, t.2)) = ev ρ p := by
+  induction p with
+  | nil => rfl
+  | cons t ts ih => simp only [List.map_cons, ev_cons, evalMono_take, ih]
+
+theorem holds_truncate (ρ : List ℝ) (φ : Formula) : holds ρ (truncate ρ.length φ) ↔ holds ρ φ := by
+  induction φ with
+  | atom p cmp => simp only [truncate, holds, ev_take]
+  | tt | ff => rfl
+  | not p ih => simp [truncate, holds, ih]
+  | and p q ihp ihq => simp [truncate, holds, ihp, ihq]
+  | or p q ihp ihq => simp [truncate, holds, ihp, ihq]
+
+theorem holds_substKeep (ρ : List ℝ) (b : Int) (c : ListPoly) (φ : Formula) :
+    holds ρ (substKeep ρ.length b c φ) ↔ holds ρ (substFormula ρ.length b c φ) := by
+  induction φ with
+  | atom p cmp =>
+    simp only [substKeep, substFormula, subst, holds_mkAtom]
+    split
+    · rw [ev_normalize, ev_take]
+    · rfl
+  | tt | ff => rfl
+  | not p ih => simp [substKeep, substFormula, ih]
+  | and p q ihp ihq => simp [substKeep, substFormula, ihp, ihq]
+  | or p q ihp ihq => simp [substKeep, substFormula, ihp, ihq]
+
 /-- A top-level equation vanishes wherever its formula holds (or, for
 `neg`, fails). -/
 theorem ev_of_mem_equations (l : List ℝ) :
@@ -316,7 +348,7 @@ theorem batch_correct :
         rw [List.length_append, hu]; rwa [show ρ.length + is.length = m by omega]
       have := exists_iff (ρ ++ u) (mem_of_getD_linear? hl) hl'
       simp only [List.append_assoc] at this
-      rw [this, List.length_append, hu, show ρ.length + is.length = m by omega]
+      rw [this, ← holds_substKeep, List.length_append, hu, show ρ.length + is.length = m by omega]
     · cases h
 
 end Gauss

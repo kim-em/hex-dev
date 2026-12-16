@@ -206,12 +206,14 @@ def elimQuant (q : Quantifier) (n : Nat) (φ : Formula) (budget : Budget := {}) 
 
 /-- Eliminate the innermost `sel.length` quantifiers `q`, of the coordinates
 `m - 1, m - 2, …`, by `Gauss.batch` on the normalized matrix (its negation for
-`∀`), simplifying once. -/
+`∀`), dropping the eliminated coordinates and simplifying once. -/
 def elimBatch (q : Quantifier) (m : Nat) (sel : List Nat) (φ : Formula) : Option Formula :=
   let φ := Formula.normalizeAtoms φ
+  let k := m - sel.length
   match q with
-  | .existsReal => (Gauss.batch m sel φ).map Formula.simplify
-  | .forallReal => (Gauss.batch m sel (.not φ)).map fun ψ => Formula.simplify (mkNot ψ)
+  | .existsReal => (Gauss.batch m sel φ).map fun ψ => Formula.simplify (Gauss.truncate k ψ)
+  | .forallReal =>
+    (Gauss.batch m sel (.not φ)).map fun ψ => Formula.simplify (mkNot (Gauss.truncate k ψ))
 
 /-- Outcome of quantifier elimination on a prefix. A residual retains the
 remaining prefix, outermost first, over the partially eliminated matrix. -/

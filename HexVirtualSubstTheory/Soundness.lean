@@ -701,15 +701,17 @@ theorem elimBatch_correct {q : Quantifier} {r m : Nat} {sel : List Nat} {φ ψ :
     (h : Kernel.elimBatch q m sel φ = some ψ) (hr : r + sel.length = m) (ρ : Fin r → ℝ) :
     RealFormula.Kernel.Body.toProp ψ ρ ↔ prenexToProp r (List.replicate sel.length q) φ ρ := by
   have hl : (List.ofFn ρ).length + sel.length = m := by simpa using hr
+  have hk : m - sel.length = (List.ofFn ρ).length := by omega
   cases q
   · simp only [Kernel.elimBatch, Option.map_eq_some_iff] at h
     obtain ⟨ψ', h, rfl⟩ := h
-    rw [toProp_iff_holds, holds_simplify, prenexToProp_replicate_exists, ← Gauss.batch_correct h _ hl]
+    rw [toProp_iff_holds, holds_simplify, hk, Gauss.holds_truncate, prenexToProp_replicate_exists,
+      ← Gauss.batch_correct h _ hl]
     simp only [holds_normalizeAtoms]
   · simp only [Kernel.elimBatch, Option.map_eq_some_iff] at h
     obtain ⟨ψ', h, rfl⟩ := h
-    rw [toProp_iff_holds, holds_simplify, holds_mkNot, prenexToProp_replicate_forall,
-      ← Gauss.batch_correct h _ hl]
+    rw [toProp_iff_holds, holds_simplify, holds_mkNot, hk, Gauss.holds_truncate,
+      prenexToProp_replicate_forall, ← Gauss.batch_correct h _ hl]
     simp [holds, holds_normalizeAtoms]
 
 /-- A batch of a trace: eliminating the innermost `sel.length` coordinates of

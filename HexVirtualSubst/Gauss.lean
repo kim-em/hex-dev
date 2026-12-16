@@ -88,6 +88,27 @@ def substFormula (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula
   | .and p q => mkAnd (substFormula n b c p) (substFormula n b c q)
   | .or p q => mkOr (substFormula n b c p) (substFormula n b c q)
 
+/-- `substFormula`, except that an atom free of `x` keeps its exponent vectors,
+whose entry for `x` is zero, rather than dropping that entry: evaluation stops
+at the last coordinate, so entries past it do not matter. `batch` substitutes
+this way and `truncate` drops the eliminated coordinates once, at the end. -/
+def substKeep (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula
+  | .atom p cmp => mkAtom (if lastDegree n p = 0 then p else substWith n b c (scale n p) p) cmp
+  | .tt => .tt
+  | .ff => .ff
+  | .not p => mkNot (substKeep n b c p)
+  | .and p q => mkAnd (substKeep n b c p) (substKeep n b c q)
+  | .or p q => mkOr (substKeep n b c p) (substKeep n b c q)
+
+/-- Drop the exponent entries past the first `n` coordinates. -/
+def truncate (n : Nat) : Formula → Formula
+  | .atom p cmp => .atom (p.map fun t => (t.1.take n, t.2)) cmp
+  | .tt => .tt
+  | .ff => .ff
+  | .not p => .not (truncate n p)
+  | .and p q => .and (truncate n p) (truncate n q)
+  | .or p q => .or (truncate n p) (truncate n q)
+
 /-! # Work estimate
 
 The estimate is a guard, not a proof obligation; it only has to be cheap in
@@ -178,13 +199,15 @@ def eliminate? (n cap : Nat) (fits : Formula → Bool) (φ : Formula) : Option F
 /-- Eliminate `∃` of the coordinates `m - 1, m - 2, …, m - sel.length` of `φ`,
 innermost first. Step `i` substitutes the root of the pivot at index `sel[i]`
 among the equations of the formula left by the steps before it, which need not
-be simplified in between. There is no work guard: the caller computes the
+be simplified in between. Each step substitutes by `substKeep`, so the
+eliminated coordinates remain in the exponent vectors of atoms free of them,
+for the caller to `truncate`. There is no work guard: the caller computes the
 result outside the kernel first. -/
 def batch : Nat → List Nat → Formula → Option Formula
   | _, [], φ => some φ
   | m + 1, i :: is, φ =>
     match linear? m ((equations false φ).getD i []) with
-    | some (b, c) => batch m is (substFormula m b c φ)
+    | some (b, c) => batch m is (substKeep m b c φ)
     | none => none
   | 0, _ :: _, _ => none
 
