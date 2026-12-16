@@ -913,6 +913,19 @@
       "previous_order": 5728,
       "capsule": "raw/f4-cactus-8a7d95f22-7baa3c94f73e.tar.xz",
       "capsule_sha256": "4540d9cbb2f270a859bfa4748e816ae21920e9da44a994fe3f3f921c240d4114"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "53b45682b679bc10705f9a3b6af470754fe02d5a",
+      "commit": "7d13678373323944487d959d3738195ab25492a8",
+      "pr": 11464,
+      "pr_commit": "7d13678373323944487d959d3738195ab25492a8",
+      "subject": "perf(groebner): batch native reducer-row translation (Part of #10987) (#11464)",
+      "date": "2026-12-16",
+      "order": 5730,
+      "previous_order": 5729,
+      "capsule": "raw/f4-cactus-7d1367837-cece6163f0a6.tar.xz",
+      "capsule_sha256": "255980af59a58b423f99dfa7984e40526afd5e684aa114de178ff8e32982e093"
     }
   ],
   "comparators": {
