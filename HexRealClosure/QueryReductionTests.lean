@@ -32,7 +32,8 @@ Checks the sign queries of `Context.adjoin` contexts at selected real roots: `qu
   - `signPoly` agrees with `signQuery` after `queryPoly`
   - stored elements are reduced only when the defining polynomial is monic with integral
     coefficients
-  - `intervalSign?` decides queries without a root in the isolating interval from endpoint signs
+  - `intervalSign?` decides a linear query with no root in a finite isolating interval from its
+    endpoint signs
   - `intervalSign?` decides a linear query crossing a one-root interval through `rootSide`: zero
     when the defining polynomial vanishes at the query's root, and otherwise by comparing its signs
     at that root and at the upper endpoint

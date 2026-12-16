@@ -19,7 +19,8 @@ public section
 A `SignEvidence` is an ordered list of polynomial queries, claimed signs and a shared evidence
 `Dag`, untrusted until checked. `SignEvidence.codec` is its versioned JSON format with the root
 binding, with roundtrip theorems `codec_roundtrip` and `codec_bytes` for lawful predecessor codecs
-and `codec_covered` for a codec covering the packet's coefficients and contexts, each for
+and `codec_covered` for coefficient and context codecs that cover the packet's coefficients and
+contexts respectively, each for
 well-formed graphs (a valid root index, node shapes, matching bindings and backward child indices;
 `codec_bytes` also needs the encoded bytes within the supplied lexical limits).
 `SignEvidence.check?` validates the graph at the selected root and requires the exact requested
