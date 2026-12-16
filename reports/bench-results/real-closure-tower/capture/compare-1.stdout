@@ -1,0 +1,28 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=6d9d3ce, 2026-12-16T09:30:47Z, host=leased-build-host
+Hex.RealClosure.TowerMeasurements.clean1    [fixed] repeats=5
+  repeat 0  398.420 ms  (×2^1, total 796.840 ms)
+  repeat 1  394.076 ms  (×2^1, total 788.152 ms)
+  repeat 2  394.205 ms  (×2^1, total 788.410 ms)
+  repeat 3  404.237 ms  (×2^1, total 808.474 ms)
+  repeat 4  399.774 ms  (×2^1, total 799.549 ms)
+  median: 398.420 ms    min: 394.076 ms    max: 404.237 ms
+  hash: all repeats agree
+  observed hash: 0x512172fdf52148c0
+  peak RSS: 82_560 kB..82_908 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.TowerMeasurements.eager1    [fixed] repeats=5
+  repeat 0  385.671 ms  (×2^1, total 771.341 ms)
+  repeat 1  433.929 ms  (×2^1, total 867.858 ms)
+  repeat 2  376.335 ms  (×2^1, total 752.670 ms)
+  repeat 3  381.396 ms  (×2^1, total 762.792 ms)
+  repeat 4  373.677 ms  (×2^1, total 747.355 ms)
+  median: 381.396 ms    min: 373.677 ms    max: 433.929 ms
+  hash: all repeats agree
+  observed hash: 0x512172fdf52148c0
+  peak RSS: 82_528 kB..83_240 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.TowerMeasurements.clean1, the first CLI argument):
+  Hex.RealClosure.TowerMeasurements.clean1: 1.000× (398.420 ms)
+  Hex.RealClosure.TowerMeasurements.eager1: 0.957× (381.396 ms)
+agreement: all functions agree on output
+exported to /var/tmp/w22i-p4-tower-2/compare-1.json

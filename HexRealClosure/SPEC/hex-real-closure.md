@@ -1020,8 +1020,8 @@ This SPEC implements neither a tactic nor multivariate CAD/coverings.
 ## Conformance and Phase-4 evidence
 
 Core conformance owns closed algebraic-tower execution, including nested
-root isolation, checked context reading, exploration and `tower8` over
-infinitesimals. All run on the same ordinary total representation kernels,
+root isolation, checked context reading, exploration and algebraic towers
+over infinitesimals. All run on the same ordinary total representation kernels,
 without Mathlib. Companion tests establish their semantic correctness once
 actual Tau Ceti existence and sign-determination theorems are available.
 Computational differential agreement does not discharge those proof gates.
@@ -1095,19 +1095,20 @@ and compiled fixture campaigns. Evaluation checks are not kernel proofs;
 registration extends the existing single CI job, not new workflows.
 
 This library owns the algebraic tower integration measurements, including
-`tower8`, MetiTarski workloads and clean-versus-eager normalization,
+the five-stage tower, MetiTarski workloads and clean-versus-eager normalization,
 tracked in [#10378](https://github.com/kim-em/hex-dev/issues/10378). These
 measurements include the ordered-function coefficient operations consumed by
 the workloads; they are not completion gates for `hex-ordered-fn` or its
 companion. Their own conformance, proofs, Liouville fixture and library-local
 runtime measurements remain required by their respective contracts.
 
-Phase 4 must report `tower8` isolation and an adjacent clean-versus-eager
+Phase 4 must report deep tower isolation and an adjacent clean-versus-eager
 normalization ablation with identical inputs and semantic outcomes. The
-archived `tower8.py` registers `π` and `e` as total-mode tower constants, and a
-validated registration of both needs `e` transcendental over `ℚ(π)`, an open
-problem; without such a caller-supplied registration (§Exploration), archived
-`tower8` execution and its clean/eager pair are reported as unsupported. Record
+archived `tower8.py` registers both `π` and `e`, which would need `e`
+transcendental over `ℚ(π)`; per decision D-D, the Phase-4 tower instead keeps
+its five stage polynomials over one positive infinitesimal, with the integers 3 and 2 in place of `π` and `e`, and selects
+the least real root at every stage. Its arms differ only in whether a monic clean defining
+polynomial reduces stored values. Record
 coefficient bit sizes and stored degrees, scalar inversions, gcd/xgcd work,
 splits/transports, bound attempts, bisection nodes, BKR query/matrix work,
 coefficient-sign calls and evidence size. Separate Yun, query production,

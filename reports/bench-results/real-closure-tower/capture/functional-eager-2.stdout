@@ -1,0 +1,3 @@
+{"arm":"eager","observation":{"definitionReduces":true,"degree":4,"equationSign":0,"generatorSign":-1,"isolationNanos":67088145,"multiplicities":[1,1,1,1],"record":"4|[1, 1, 1, 1]|[1, 2, 3, 4]|[-1, 1, -1, 1]|[ 1 , [ [ 0 , -91 , 64 ] ] , [ [ 0 , 1 , 1 ] ] ] |[ 1 , [ [ 0 , -45 , 32 ] ] , [ [ 0 , 1 , 1 ] ] ] ","roots":4,"stage":"r0"}}
+{"arm":"eager","observation":{"definitionReduces":false,"degree":2,"equationSign":0,"generatorSign":-1,"isolationNanos":3930884141,"multiplicities":[1,1],"record":"2|[1, 1]|[]|[]|[ [ [ 1 , [ [ 0 , -4 , 1 ] ] , [ [ 0 , 1 , 1 ] ] ] ] , -1 ] |[ ] ","roots":2,"stage":"r1"}}
+{"arm":"eager","fingerprint":17002924921154145203,"stages":2}
