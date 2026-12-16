@@ -429,3 +429,16 @@ compares `89cb5920c` (A) with the same tree taking the supply from
 
 The two targets on the arity-5, degree-16 sparse input drop by 4.2x to 4.3x;
 the other two are unchanged within 0.13 ms.
+
+## Regression check
+
+No benchmark baseline has been tagged, so the regression check runs against
+the most recent committed baseline: the whole-suite paired run of
+`hex-mv-poly-heap-division/abba`, merged as `cc57ccd61`. The paired run in
+[`hex-mv-gcd-hensel-regression-6a4ccdccc`](bench-results/hex-mv-gcd-hensel-regression-6a4ccdccc/run.sh) compares A = `cc57ccd61` with
+B = `6a4ccdccc`, every registration of `hexmvgcd_bench` and
+`hexmvhensel_bench`, adjacent arms in `ABBA` order on one leased CPU (load
+average 30 to 57). Over the 123 registrations the geometric mean of B/A is
+1.000; every registration is within 5% except
+`Matrix.runSparseCoprime8Prepass`, a 16.8 µs call at 0.89×, and every result
+hash agrees between the arms (`table.md`).

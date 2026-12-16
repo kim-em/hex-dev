@@ -51,7 +51,10 @@ time at `d₁ = 80`. Flat leaf profiles at `d₁` = 5 and 80
 samples in the univariate arithmetic (`DensePoly` products, `zMul`, `zSub`,
 `remUnitAux`, `reduceUni`, `symMod`) are 1.4% at `d₁ = 5` and 12.1% at
 `d₁ = 80`, while those in multivariate term handling fall from 10.4% to 5.2%;
-the remaining 72–74% is allocation and runtime support shared by both. The
+the remaining 72–74% is allocation and runtime support shared by both.
+The attribution is by leaf symbol because call-graph unwinding is unusable on
+this host: frame-pointer chains stop at the first frame and DWARF unwinding
+recovers few callers, so inclusive phase times are not available. The
 lower-order term therefore accounts for the falling ratio, and `d₁²` remains
 the bound. Coefficient size grows much more slowly than `l²`, so it satisfies
 the SPEC's "grow with `l²` and not faster" bound.
@@ -67,6 +70,14 @@ the SPEC's "grow with `l²` and not faster" bound.
 
 Each extra variable costs about 2.8–2.9×, which is consistent with the
 `∏(d_j + 1)` recursion at degree about 2 in each variable.
+
+**Regression check.** No benchmark baseline has been tagged, so the Hensel
+registrations are checked against the most recent committed baseline, the
+paired run merged as `cc57ccd61`: the `ABBA` run in
+[`hex-mv-gcd-hensel-regression-6a4ccdccc`](bench-results/hex-mv-gcd-hensel-regression-6a4ccdccc/run.sh)
+compares `cc57ccd61` with `6a4ccdccc` on every `hexmvhensel_bench`
+registration. All are within 5% (the largest, `runCoefficientSize`, is 1.05×
+with a 1.27× spread between its two A runs), and every result hash agrees.
 
 ## hex-mv-factor
 
