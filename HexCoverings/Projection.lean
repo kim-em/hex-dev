@@ -404,7 +404,8 @@ theorem collinsRawM_id (k : Nat) (family : List (Poly n)) :
     eraseDupsOn_eq _ Poly.beq_termsList, normSetM_id, collinsProjectionM_id]
 
 /-- Collins projection of a family with respect to coordinate `k`, stored as
-normalized irreducible factors without duplicates. -/
+normalized factors without duplicates (`factorSet`); the factors need not be irreducible,
+since only their products are checked. -/
 def project (k : Nat) (family : List (Poly n)) : List (Poly n) :=
   factorSet (collinsRaw k family)
 

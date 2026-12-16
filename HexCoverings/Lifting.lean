@@ -154,7 +154,9 @@ def realRootsZM {m : Type → Type} [Monad m] (tick : m PUnit) (p : ZPoly) :
   pure (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
 
 /-- Distinct real roots, increasing, of a specialized polynomial. The
-nullified polynomial has no boundary and returns no roots. -/
+nullified polynomial has no boundary and returns no roots. The `finite? = none` branch is
+unreachable (SPEC, "Fallbacks"): after the guard the root set is finite
+(`RealAlgebraicPoly.ofArray_roots_finite`, `HexRealAlgebraicTheory`). -/
 def realRoots (cs : Array RAN) : Array RAN :=
   if cs.all (· == 0) then #[] else
   match cs.mapM RealAlgebraicNumber.toRat? with

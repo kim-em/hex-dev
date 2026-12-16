@@ -110,7 +110,9 @@ def valueWitness (s : LiteralSample) (F : ZPoly) : Option SignWitness := do
   let c ← IntTarskiCertificate.certify s.m r I
   return { scale, quotient := q, remainder := r, sign := c.value, cert := c }
 
-/-- A placeholder for unused witness fields. -/
+/-- The witness for fields the checker never reads: `Chain.headLead` and `Step.nextLead`
+when the polynomial is `[]`, and the side, sign and point witnesses of a fact whose member
+specializes to zero (`Fact.check` returns before reading them). -/
 def filler (s : LiteralSample) : SignWitness :=
   { scale := 1, quotient := 0, remainder := 0, sign := 0, cert := s.count }
 

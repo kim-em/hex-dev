@@ -110,13 +110,6 @@ def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
     | .error part => part.found.raw.factors.map (·.factor)
   pure ((raw.map normalize).filter fun f => !isConst f)
 
-/-- `factorsM` at `EIO`, compiled here so that a caller outside this
-library does not specialize the factorizer into its own (interpreted)
-module; see SPEC/benchmarking.md §"Compiled solvers called from tactics". -/
-@[noinline] def factorsEIO {ε : Type} (tick : EIO ε Unit) (p : Poly n) :
-    EIO ε (List (Poly n)) :=
-  factorsM tick p
-
 /-- Nonconstant factors of `p`, normalized and without multiplicity:
 `factorsM` with no tick. -/
 def factors (p : Poly n) : List (Poly n) :=
