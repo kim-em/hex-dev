@@ -22,7 +22,7 @@ Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
 - Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
 - Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.Kron.check`, `Chain.certify`,
-  `Chain.resultant`, `Chain.linearRes`.
+  `Chain.resultant`, `Chain.checkFor`, `Chain.linearRes`, `Chain.subst`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
 - Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`, and the compiled
@@ -30,9 +30,11 @@ Covered operations:
 - Refutations: `solve` certifies with `Covering.checkRefutationWith`; `Cert.refutation` and
   `Cert.checkRefutation`, over one and two variables, with mutations.
 Covered properties:
-- `psc 0` agrees with `HexResultant` resultants after specialization to integers.
+- `psc 0` is the hand-derived resultant of two univariate polynomials, with its sign.
 - Produced chain certificates are accepted, in packed monomials and at an integer point, and
-  return the Laplace `psc 0`; narrowed points reject; `Chain.resultant`
+  return the Laplace `psc 0`; `Chain.checkFor` returns hand-derived signed resultants,
+  also when it reads its certificate for the reversed pair; narrowed points reject;
+  `Chain.subst` returns both components, also for an empty list and `b = 0`; `Chain.resultant`
   returns it with or without a certificate, in either argument order; with a linear input it
   is the substitution, with no certificate.
 - Projection contains the leading coefficient (also a nonconstant one, as a member by itself
@@ -41,14 +43,20 @@ Covered properties:
   `selfPscs`, so an equal pair adds no projection factor.
 - Determinants are the product of the diagonal of a triangular matrix and the sign of a
   permutation, up to size 8, `Hex.CAD.Cert.replayDetSize`.
-- `specialize` evaluates every coefficient in the next coordinate exactly.
-- Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
+- `specialize` evaluates every coefficient in the next coordinate exactly; `rootsOver`
+  returns the distinct roots in increasing order, over rational and irrational prefixes.
+- Every `sat` model satisfies the formula exactly; committed verdicts are fixed; `holdsAt`
+  is false at hand-chosen points, including one where a strict comparison fails by equality.
+- The forced covering of `(x - y)² < 0` is the section `x = 0` and its two sectors, each
+  split into the section `y = x` and its two sectors.
 - Rational sample points lie strictly inside their gaps.
 - Every `unsat` covering's top-level cells cover the real line.
 - Exported model certificates check; mutated signs, scales, coordinates,
   denominators, intervals, formulas and arities reject, and so do a
   well-formed sample of the wrong conjugate and a zero sign claimed for a
-  nonzero value; the enclosure never certifies a zero sign.
+  nonzero value; the enclosure never certifies a zero sign. `exportSample` and
+  `modelCert` on hand-chosen rational and algebraic tuples denote their coordinates, and
+  a coordinate degree above `exportDegree` is refused with the limit named.
 Covered edge cases:
 - Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
   algebraic samples of degree four and eight, atoms of degree four and eight, equal
@@ -119,15 +127,11 @@ private def xyMinusX : RealFormula.Poly 2 := x * y - x
 
 /-! # Projection -/
 
--- `psc₀` of two univariate polynomials is their resultant (up to sign).
-#guard
-  let f : RealFormula.Poly 2 := y * y - c 2
-  let g : RealFormula.Poly 2 := y * y * y - y + c 1
-  let r := (Poly.psc (Poly.toDense 1 f) (Poly.toDense 1 g) 2 3 0)
-  let rf : DensePoly Int := DensePoly.ofList [-2, 0, 1]
-  let rg : DensePoly Int := DensePoly.ofList [1, -1, 0, 1]
-  let res := DensePoly.resultant rf rg
-  r == c res || r == c (-res)
+-- `psc₀` of two univariate polynomials is their resultant `Res(f, g) = ∏_{f(α) = 0} g(α)` for
+-- monic `f`: with `f = y² - 2`, `g = y³ - y + 1 ≡ y + 1 (mod f)`, so
+-- `Res(f, g) = (√2 + 1)(1 - √2) = -1`.
+#guard Poly.psc (Poly.toDense 1 (y * y - c 2)) (Poly.toDense 1 (y * y * y - y + c 1)) 2 3 0 ==
+  c (-1)
 
 -- A determinant needing a pivot swap, a polynomial determinant, and the empty one.
 #guard Poly.detSquare (n := 2) (size := 2) (fun i j => if i = j then 0 else c 1) == c (-1)
@@ -287,6 +291,20 @@ private def corrupt (v w : DensePoly (RealFormula.Poly 1)) : Option Chain.Witnes
       (checkL { c with point := none } qb
         qa).isSome
   | none => false
+-- `checkFor` returns the signed resultant. `Res(X² + bX - 1, X² + b) = (b + 1)² + b³`: the
+-- product of `X² + bX - 1` over the roots `±√(-b)` of the monic `X² + b`, with the sign
+-- `(-1)^(2·2) = 1` of exchanging them. `Res(X³ - b, X⁵ + 1) = b⁵ + 1`: at a root `α` of
+-- `X³ - b`, `α⁵ + 1 = b α² + 1`, and the `α²` are the roots of `X³ - b²`; the certificate is
+-- read for the reversed pair, with the sign `(-1)^(3·5) = -1`.
+private def cubeB : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [-b, 0, 0, 1]
+private def quintic : DensePoly (RealFormula.Poly 1) := DensePoly.ofList [1, 0, 0, 0, 0, 1]
+#guard match (Chain.certify qb qa).1 with
+  | some c => (checkL c qb qa).any
+      (MvPoly.Kernel.beq · (MvPoly.Kernel.toList (b * b * b + b * b + MvPoly.C 2 * b + 1)))
+  | none => false
+#guard match (Chain.certify cubeB quintic).1 with
+  | some c => (checkL c cubeB quintic).any (MvPoly.Kernel.beq · (MvPoly.Kernel.toList (b ^ 5 + 1)))
+  | none => false
 #guard match corrupt qb qa with
   | some c =>
     (checkL c qb qa).isNone &&
@@ -322,6 +340,16 @@ private def linearAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
 -- and from the dense inputs.
 example : (Chain.subst 1 (Chain.coeffLists linE)[1]! (Chain.coeffLists linE)[0]!
     (Chain.coeffLists cubeTwo)).1 = cubeRes := by decide +kernel
+-- Its power component is `(-a)^(n + 1) = (-2b)⁴ = 16 b⁴`; the empty list gives `(0, 1)`; with
+-- `b = 0` only the constant coefficient survives, `2 · (-2b)³ = -16 b³`.
+#guard
+  let l := Chain.coeffLists linE
+  let a := l[1]!
+  let p := MvPoly.Kernel.toList (MvPoly.C 16 * b ^ 4)
+  (Chain.subst 1 a l[0]! (Chain.coeffLists cubeTwo)).2 == p &&
+    Chain.subst 1 a l[0]! [] == ([], MvPoly.Kernel.toList (1 : RealFormula.Poly 1)) &&
+    Chain.subst 1 a [] (Chain.coeffLists cubeTwo) ==
+      (MvPoly.Kernel.toList (MvPoly.C (-16) * b ^ 3), p)
 example : resL none cubeTwo linE =
     cubeRes := by decide +kernel
 #guard MvPoly.Kernel.beq
@@ -402,7 +430,15 @@ private def half : RAN := RealAlgebraicNumber.ofRat (1 / 2)
   | [a, b] => a.toRat? == some 1 && b == sqrt2 && b.toRat?.isNone
   | _ => false
 
-#guard (rootsOver #[half] Corpus.circle).size == 2
+/-- The real roots `-√3/2, √3/2` of `4t² - 3`. -/
+private def sqrt3Half : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList [-3, 0, 4])
+
+-- `rootsOver` returns the distinct real roots in increasing order: `±√3/2` for the circle over
+-- `x = 1/2`, `±√2` for `y² - x²` over the irrational `x = √2`, and the double root `1` of
+-- `(y - x - 1)²` over `x = 0` once.
+#guard rootsOver #[half] Corpus.circle == sqrt3Half
+#guard rootsOver #[sqrt2] (y * y - x * x) == sqrt2Roots
+#guard rootsOver #[0] ((y - x - c 1) * (y - x - c 1)) == #[1]
 #guard (rootsOver #[RealAlgebraicNumber.ofRat 2] Corpus.circle).size == 0
 #guard nullified #[0] xy && !nullified #[1] xy
 -- Nullified at an irrational coordinate: `x² y - 2y` over `x = √2`.
@@ -456,9 +492,24 @@ private def half : RAN := RealAlgebraicNumber.ofRat (1 / 2)
 negative. -/
 private def forced : QF 2 := Corpus.squareNegative
 
--- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
+/-- A fibre covering of `(x - y)² < 0` over `x = r`: three conflicts, the section `y = r` and
+the two sectors it bounds, each sample in its cell. -/
+private def fibre (r : RAN) (cells : List (Tree 2)) : Bool :=
+  cells.length == 3 && cells.all (fun t => match t with
+    | .conflict i => i.cell.contains i.sample && i.cell.endpoints == [r]
+    | .split _ _ => false) &&
+  (cells.filter fun t => match t.info.cell with | .section _ => true | _ => false).length == 1
+
+-- The forced `(x - y)² < 0`: its projection is `x` (see § Projection), so the covering of
+-- `x` is the section `x = 0` and the two sectors it bounds, each split and its sample in its
+-- cell, and over each sample `r` the fibre is covered by `y = r` and the sectors around it.
 #guard match search forced with
-  | .unsat cover => cover.length ≥ 1 && Tree.size cover ≥ 3
+  | .unsat cover =>
+    cover.length == 3 && cover.all (fun t => match t with
+      | .split i children => i.cell.contains i.sample && i.cell.endpoints == [0] &&
+          fibre i.sample children
+      | .conflict _ => false) &&
+    (cover.filter fun t => match t.info.cell with | .section _ => true | _ => false).length == 1
   | _ => false
 
 -- A covering completed by the last sample a level allows is a refutation:
@@ -512,8 +563,7 @@ private def aboveRoot : QF 2 := .and (.atom ⟨x * x - c 2, .eq⟩) (.atom ⟨y 
 -- circles, and only the upper one has `y > 0`; at `(√2, √2)` the equation holds and the
 -- strict `y > x` fails by equality, while `(√2, 2)` satisfies both.
 #guard
-  let h := ZPoly.realAlgebraicRoots (DensePoly.ofList [-3, 0, 4])
-  holdsAt #[half, h[1]!] twoCircles && !holdsAt #[half, h[0]!] twoCircles
+  holdsAt #[half, sqrt3Half[1]!] twoCircles && !holdsAt #[half, sqrt3Half[0]!] twoCircles
 #guard !holdsAt #[sqrt2, sqrt2] aboveRoot &&
   holdsAt #[sqrt2, RealAlgebraicNumber.ofRat 2] aboveRoot
 
@@ -555,6 +605,28 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
     !checkModel 2 φ flip && !checkModel 2 φ drop && !checkModel 2 φ negScale &&
       !checkModel 2 φ coord && !checkModel 2 φ wide && !checkModel 2 φ zeroDen &&
       !checkModel 2 (QF.not twoCircles).kernelBody cert && !checkModel 3 φ cert
+
+/-- `x² = 2 ∧ x > 0 ∧ 2y = 1`, holding at `(√2, 1/2)` only. -/
+private def rootHalf : QF 2 :=
+  .and (.atom ⟨x * x - c 2, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨c 2 * y - c 1, .eq⟩))
+
+-- `exportSample` and `modelCert` on hand-chosen tuples. A rational tuple has a degree-one `m`
+-- and the coordinates `num / den` as constants. The algebraic tuple `(√2, 1/2)` denotes its
+-- coordinates, as the sign witnesses of `rootHalf` show, and `(-√2, 1/2)` does not satisfy it.
+-- A coordinate degree above `exportDegree` is refused, naming the limit.
+#guard match exportSample #[half, RealAlgebraicNumber.ofRat (-3)] with
+  | .ok s => s.m.natDegree == 1 &&
+      s.coords.map (fun (a, d) => (a.natDegree, a.coeff 0, d)) == [(0, 1, 2), (0, -3, 1)]
+  | .error _ => false
+#guard match modelCert rootHalf.kernelBody #[sqrt2, half] with
+  | .ok cert => checkModel 2 rootHalf.kernelBody cert
+  | .error _ => false
+#guard match modelCert rootHalf.kernelBody #[sqrt2Roots[0]!, half] with
+  | .ok cert => !checkModel 2 rootHalf.kernelBody cert
+  | .error _ => false
+#guard match exportSample #[sqrt2] (degree := 1) with
+  | .error e => (e.splitOn "exportDegree = 1").length > 1
+  | .ok _ => false
 
 -- Wrong conjugate: the model's `m` is even, so `(-hi, -lo)` with its own root
 -- count is a well-formed sample of the conjugate point `(1/2, -√3/2)`. The

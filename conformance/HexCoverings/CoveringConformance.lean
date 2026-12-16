@@ -14,14 +14,19 @@ Covered operations:
 - `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`, the native pre-check
   `Covering.checkRefutationWithM`, `Covering.refutationAuto`,
   `Covering.refutation`, `Covering.required`,
-  `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`.
+  `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`,
+  `Hex.CAD.Cert.mcProjection`, `Hex.CAD.Cert.lzProjection`.
 
 Covered properties:
 - refutations exported from searches under both `Budget.characterization`s
   check, over one, two and three variables; `refutationAuto` exports them with
   McCallum's projection, with product identities below `x₀`, and falls back to
   Collins' when a member is nullified over a child's point;
-- the native pre-check agrees with the checker on exported and mutated certificates;
+- the native pre-check agrees with the checker on exported and mutated certificates, and
+  runs its tick at every cover and chain point;
+- McCallum's and Lazard's projections of a basis are, by hand, its nonzero (respectively
+  trailing and leading) coefficients and its resultant, and a basis with a common factor
+  in its coefficients is refused;
 - mutated certificates reject: a dropped requirement, child or chain point, a
   shifted root index or chain index, a wrong defining polynomial, a wrong
   assignment, and a member with a root inside its sector;
@@ -40,8 +45,9 @@ Covered properties:
   moved under another cell).
 
 Covered edge cases:
-- a shared endpoint of `x(x - 1)` and `x(x + 1)` whose defining polynomial
-  `x` is not added to the other members;
+- a shared endpoint `0` of the rays of `x(x - 1) < 0` and `x(x + 1) < 0`,
+  defined by `x`, with the required pairs `{x, x - 1}` and `{x, x + 1}` only:
+  adding `x + 1` to the left ray or `x - 1` to the right one rejects;
 - a sector spanning several chain cells, without the defining polynomial of
   an interior chain point among its members;
 - the degree-drop crossing `u x² + x - 2`, `u x² + x - v` over `u = 0`,
@@ -167,6 +173,28 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
       rejects circleParabola (.mk fam req chain children (assign.map fun _ => 0) certs) &&
       rejects circleParabola (shiftIndex cert)
 
+/-! # Replay tick -/
+
+/-- The covers and chain points of a certificate, at each of which the replay ticks. -/
+private partial def visits : Covering.Cover → Nat
+  | .mk _ _ chain children _ _ => 1 + chain.length + (children.map fun
+    | .split _ _ _ sub => visits sub
+    | _ => 0).sum
+
+-- `checkRefutationWithM` runs its tick at every cover and chain point: a counting tick sees
+-- at least that many calls on the circle–parabola certificate, whose children include nested
+-- covers, and a throwing tick stops the replay.
+#guard match certOf circleParabola with
+  | some cert@(.mk _ _ _ children _ _) =>
+    let (v, k) := (Covering.checkRefutationWithM (m := StateM Nat) (modify (· + 1)) .collins 2
+      circleParabola.kernelBody cert).run 0
+    v && k ≥ visits cert && children.any (fun | .split .. => true | _ => false) &&
+      match Covering.checkRefutationWithM (m := Except String) (throw "stop") .collins 2
+          circleParabola.kernelBody cert with
+      | .error "stop" => true
+      | _ => false
+  | none => false
+
 /-! # Shared endpoint -/
 
 -- The family is `[x, x - 1, x + 1]`; the chain point 0 is defined by `x`.
@@ -243,8 +271,8 @@ private def dropD : KPoly := MvPoly.Kernel.toList dropDPoly
 private def vMinus2 : KPoly := [([0, 1], 1), ([0, 0], -2)]
 private def twoMinusV : KPoly := [([0, 1], -1), ([0, 0], 2)]
 
-#guard let r := Covering.cross 2 dropQ dropD
-  r.contains vMinus2 || r.contains twoMinusV
+-- `Res(x - 2, x - v)` is the determinant of `[[1, -2], [1, -v]]`, that is `2 - v`.
+#guard (Covering.cross 2 dropQ dropD).contains twoMinusV
 #guard !((Cert.projection 2 [dropQ] ++ Cert.projection 2 [dropD]).any fun p =>
   p == vMinus2 || p == twoMinusV)
 #guard Covering.requiredProjection 2 [dropQ, dropD] [[0], [1], [0, 1]] |>.any fun p =>
@@ -254,7 +282,7 @@ private def twoMinusV : KPoly := [([0, 1], -1), ([0, 0], 2)]
 -- the zero polynomial first, and a pair with a zero reductum of positive formal degree on
 -- the other side vanishes. `y - x` and `y + x` (reducta `0, ∓x, y ∓ x`): the empty
 -- determinant `1`, `x` and `-x` from a linear reductum with a constant one, and the
--- resultant `±2x`. A member constant in `y`, `x` with `y² - x`: `1`, then `x²` from `x` with
+-- resultant `2x`, the determinant of `[[1, -x], [1, x]]`. A member constant in `y`, `x` with `y² - x`: `1`, then `x²` from `x` with
 -- `y² - x`. The equal pair `y² - x` with itself: `1`, and `x²` from its constant reductum
 -- `-x` with `y² - x`; its pairs of equal reducta vanish below the degree.
 private def k2 (p : RealFormula.Poly 2) : KPoly := MvPoly.Kernel.toList p
@@ -262,13 +290,26 @@ private def k1 (p : RealFormula.Poly 1) : KPoly := MvPoly.Kernel.toList p
 
 #guard
   let r := Covering.cross 1 (k2 (y - x)) (k2 (y + x))
-  (r.contains (k1 (c1 2 * x1)) || r.contains (k1 (c1 (-2) * x1))) &&
+  r.contains (k1 (c1 2 * x1)) &&
     r.contains (k1 x1) && r.contains (k1 (-x1)) && r.contains (k1 (c1 1)) && r.length == 4
 #guard let p := k2 (y * y - x)
   let expected := [k1 (c1 1), k1 (x1 * x1)]
   Covering.cross 1 (k2 x) p == expected && Covering.cross 1 p p == expected
 
 /-! # McCallum's projection -/
+
+-- McCallum's and Lazard's projections of `y² + x y + x - 1` over `x`, by hand: its
+-- coefficients are `x - 1, x, 1`, constant first, and `Res(f, ∂f)` is the determinant of
+-- `[[1, x, x - 1], [2, x, 0], [0, 2, x]]`, `-x² + 4x - 4`. McCallum keeps every nonzero
+-- coefficient, Lazard only the trailing and leading ones, so the interior `x` is McCallum's
+-- alone. The coefficients `x, x` of `x y + x` share the factor `x`, so its basis is refused.
+private def lzBasis : KPoly := k2 (y * y + x * y + x - c 1)
+private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
+#guard Hex.CAD.Cert.mcProjection 1 [lzBasis] ==
+  some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), lzRes]
+#guard Hex.CAD.Cert.lzProjection 1 [lzBasis] == some [k1 (x1 - c1 1), k1 (c1 1), lzRes]
+#guard Hex.CAD.Cert.mcProjection 1 [k2 (x * y + x)] == none &&
+  Hex.CAD.Cert.lzProjection 1 [k2 (x * y + x)] == none
 
 -- Over one variable an exported certificate carries no products, so it checks with McCallum's
 -- projection when every required family is a McCallum basis, as the exported families of
@@ -490,8 +531,7 @@ private def oneSample : Option LiteralSample :=
 -- Stale atom ID: atom evidence is positional in the formula's atom order.
 -- Rotating it rejects, and so does checking the certificate against the same
 -- conjunction with its first two atoms exchanged, which has its own refutation.
-private def circleParabolaSwapped : QF 2 := .and (.atom ⟨y - x * x, .eq⟩)
-    (.and (.atom ⟨Corpus.circle, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
+private def circleParabolaSwapped : QF 2 := Corpus.circleParabolaSwapped
 
 #guard match certOf circleParabola with
   | none => false
