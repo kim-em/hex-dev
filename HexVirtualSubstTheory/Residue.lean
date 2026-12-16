@@ -134,8 +134,7 @@ theorem sentence_correct (q : Quantifier) (p : QF 1) (ρ : Fin 0 → ℝ) :
     (sentence q p).toProp ↔ (Prenex.quant q (.matrix p)).toProp ρ :=
   residue_correct (n := 0) rfl ρ
 
-/-- The largest exponent in a list-form formula; it bounds the dense
-coefficient arrays the RCF translation allocates. -/
+/-- The largest exponent in a list-form formula. -/
 @[expose] def maxExponent : Hex.VirtualSubst.Formula → Nat
   | .atom p _ => p.foldl (fun m t => max m (t.1.foldl max 0)) 0
   | .tt | .ff => 0
@@ -144,29 +143,25 @@ coefficient arrays the RCF translation allocates. -/
 
 /-- Check an `rcf` certificate for the residual of prenex elimination on a
 sentence: the eliminator must stop with exactly one quantifier left (so the
-residual has no symbolic parameter), the residual matrix must decode with no
-exponent above `maxDegree`, and the certificate must prove the resulting
-univariate sentence. -/
+residual has no symbolic parameter), the residual matrix must decode, and the
+certificate must prove the resulting univariate sentence. -/
 @[expose] def check (qs : List Quantifier) (φ : Hex.VirtualSubst.Formula) (budget : Budget)
-    (maxDegree : Nat) (cert : Hex.RCF.Certificate) (plan : List (List Nat) := []) : Bool :=
+    (cert : Hex.RCF.Certificate) (plan : List (List Nat) := []) : Bool :=
   match Kernel.qe 0 qs φ budget plan with
   | .residual [q] ψ _ =>
-    if maxExponent ψ ≤ maxDegree then
-      match RealFormula.Kernel.Body.decode 1 ψ with
-      | some p => cert.check (sentence q p)
-      | none => false
-    else false
+    match RealFormula.Kernel.Body.decode 1 ψ with
+    | some p => cert.check (sentence q p)
+    | none => false
   | _ => false
 
 /-- An accepted residual certificate proves the sentence. -/
-theorem check_sound {p : Sentence} {budget : Budget} {maxDegree : Nat}
+theorem check_sound {p : Sentence} {budget : Budget}
     {cert : Hex.RCF.Certificate} {plan : List (List Nat)}
-    (h : check (kernelParts p).1 (kernelParts p).2 budget maxDegree cert plan = true)
+    (h : check (kernelParts p).1 (kernelParts p).2 budget cert plan = true)
     (ρ : Fin 0 → ℝ) : p.toProp ρ := by
   unfold check at h
   split at h
   · rename_i q ψ r hqe
-    split_ifs at h
     split at h
     · rename_i u hdec
       have h1 := (sentence_correct q u ρ).mp (Hex.RCF.check_sound _ cert h)
@@ -182,8 +177,8 @@ theorem check_sound {p : Sentence} {budget : Budget} {maxDegree : Nat}
 
 /-- `check_sound` for parts `hp` computes once. -/
 theorem checkLit_sound {p : Sentence} {qs : List Quantifier} {φ : Hex.VirtualSubst.Formula}
-    {budget : Budget} {maxDegree : Nat} {cert : Hex.RCF.Certificate} {plan : List (List Nat)}
-    (hp : kernelParts p = (qs, φ)) (h : check qs φ budget maxDegree cert plan = true)
+    {budget : Budget} {cert : Hex.RCF.Certificate} {plan : List (List Nat)}
+    (hp : kernelParts p = (qs, φ)) (h : check qs φ budget cert plan = true)
     (ρ : Fin 0 → ℝ) : p.toProp ρ :=
   check_sound (by rw [hp]; exact h) ρ
 

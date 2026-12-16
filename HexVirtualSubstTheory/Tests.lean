@@ -83,12 +83,18 @@ example : ∀ x : ℝ, (∃ y : ℝ, y ^ 2 = x) → x ^ 3 + x ≥ 0 := by virtua
 example : ∀ x : ℝ, (∃ y : ℝ, x * y ^ 2 + y + 1 = 0) ∨ x ^ 3 > 0 := by virtual_subst
 example : ∃ x : ℝ, (∀ y : ℝ, y ^ 2 + x * y + 1 > 0) ∧ x ^ 5 - x - 1 = 0 := by virtual_subst
 example (h : (2 : ℝ) > 1) : ∃ x : ℝ, x ^ 3 - 3 * x + 1 = 0 ∧ x > 1 := by virtual_subst [h]
--- A residual above `maxDegree` is not translated.
+-- A literal power past the reifier's coefficient-bit bound is declined before elimination.
 /--
-error: virtual_subst: degreeExceeded: `x` has degree 3, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 3, above the quadratic bound 2. The rcf fallback declined: the residual has degree 3, above the polynomial degree (uninterruptible-evaluation guard) maxDegree = 2.
+error: real-formula: budget exhausted in dimension coefficient bits: limit 4096, consumed 0, requested 4097
 -/
 #guard_msgs in
-example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst (maxDegree := 2)
+example : ∃ x : ℝ, x ^ 1000000000 = 2 := by virtual_subst
+-- The dense-residual guard counts `e + 1` coefficients per term of exponent `e`.
+run_meta do
+  let n := Hex.VirtualSubst.Tactic.denseCount (.atom [([1000000000], 1), ([], -2)] .eq)
+  unless n == 1000000002 do throwError "denseCount {n}"
+  let guard ← Hex.VirtualSubst.Tactic.denseGuard
+  unless guard == 200000000 do throwError "denseGuard {guard}"
 -- A false residual is reported by `rcf`'s verdict, not proved.
 /--
 error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)

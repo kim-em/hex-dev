@@ -646,9 +646,9 @@ theorem descartesVar_eq_signVariations (q : Hex.ZPoly) :
 /-! # The executable bridge: `Hex.mobiusTransform` is `mobiusPoly` up to `2^{s·n}`
 
 The executable pipeline works over `ℤ` after clearing the dyadic endpoint
-denominators by `2^s`. The private `Hex.mobiusEndpoints`/`Hex.dyadicNumExp`
-cannot be named cross-module, so `numExp`/`endpoints`/`mobiusSteps` below are
-public verbatim mirrors, identified with the executable transform by `rfl`
+denominators by `2^s`. The private `Hex.dyadicNumExp`, which `Hex.mobiusEndpoints`
+unfolds to, cannot be named cross-module, so `numExp`/`endpoints`/`mobiusSteps`
+below are public verbatim mirrors, identified with the executable transform by `rfl`
 after case-splitting the endpoint constructors. -/
 
 /-- Public mirror of the private `Hex.dyadicNumExp`: the
@@ -657,7 +657,7 @@ def numExp : Dyadic → Int × Int
   | .zero => (0, 0)
   | .ofOdd n k _ => (n, k)
 
-/-- Public mirror of the private `Hex.mobiusEndpoints`: the integer endpoint
+/-- Public mirror of `Hex.mobiusEndpoints`, through `numExp`: the integer endpoint
 numerators over the common power-of-two denominator `2^s`. -/
 def endpoints (I : Hex.DyadicInterval) : Int × Int × Nat :=
   let na := (numExp I.lower).1
