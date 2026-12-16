@@ -86,7 +86,8 @@ run_elab withLocalDeclD `a (mkConst ``Real) fun a => do
 - Terms such as `sin x`, `1/x`, `x ^ k` with symbolic `k`, opaque functions,
   undeclared parameters and non-real binders are declined with a structured
   `Error`, never silently treated as new variables. `Config` bounds the
-  expression, coefficient, term and proof sizes and the expanded formula size.
+  coefficient and term sizes, and guards the formula's size after
+  biconditional expansion (`formulaNodes`); the walks poll `Core.checkSystem`.
 
 # Verification
 

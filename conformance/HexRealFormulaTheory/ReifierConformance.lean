@@ -195,11 +195,14 @@ run_meta do
       | throwError "a power of a sum was declined"
     unless ← stopsAtHeartbeats (discard <| Reify.reify q(($x ^ 2 + 1) ^ 6000 > 0) #[x] #[]) do
       throwError "normalizing a large power of a sum did not stop at maxHeartbeats"
-  let .error ⟨_, .formulaBudget 1 2⟩ ←
+  let .error ⟨_, .exceeded _ 1 0 7⟩ ←
       Reify.reify q(let p : Prop := True ∧ True; p ∧ p) #[] #[] { formulaNodes := 1 }
-    | throwError "local definition expansion was not bounded during collection"
-  let .error ⟨_, .formulaBudget _ _⟩ ← Reify.reify q(True ∧ False) #[] #[] { formulaNodes := 2 }
-    | throwError "formula expansion budget was ignored"
+    | throwError "the formula-node guard did not count the expanded local definition"
+  let .error ⟨_, .exceeded _ 2 0 3⟩ ← Reify.reify q(True ∧ False) #[] #[] { formulaNodes := 2 }
+    | throwError "the formula-node guard was ignored"
+  let .error ⟨_, .exceeded _ 20 0 25⟩ ←
+      Reify.reify q((True ↔ False) ↔ True) #[] #[] { formulaNodes := 20 }
+    | throwError "the formula-node guard did not count biconditional expansion"
   pure ()
 
 /-! Proof construction has no budget dimension: it is bounded by heartbeats. Under

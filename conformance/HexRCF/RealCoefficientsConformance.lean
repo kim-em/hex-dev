@@ -287,10 +287,10 @@ run_meta do
     | .ok _ => throwError "budget ignored"
 
 run_meta do
-  let .error (.formulaBudget _ _) ← Reify.prepare
+  let .error (.exceeded name _ _ _) ← Reify.prepare
       q(∀ x : ℝ, x > Real.pi ∨ x ≤ Real.pi) { formulaNodes := 1 }
-    | throwError "formula expansion budget ignored"
-  pure ()
+    | throwError "formula-node guard ignored"
+  unless name == Reify.formulaNodesName do throwError "wrong limit: {name}"
 
 /-- Quote an actual ordinary-kernel witness to the generated schema. -/
 local elab "source_schema% " proposition:term : term => do

@@ -57,7 +57,9 @@ Selected hypotheses are passed in the `assumptions` argument and become
 explicit antecedents. Unselected hypotheses are not used as hidden premises.
 `Config.reference` supplies the source syntax for diagnostics. `Config.ring`
 sets expression, exponent, coefficient, term and proof limits, and
-`formulaNodes` limits expanded formula size. Provider conditions and decline
+`formulaNodes` is an uninterruptible-evaluation guard on the formula's size
+after biconditional expansion; the collection walk itself polls
+`Core.checkSystem` at every node and has no budget. Provider conditions and decline
 reasons remain available in the structured error. `reify!` reports the error
 at the supplied syntax location.
 

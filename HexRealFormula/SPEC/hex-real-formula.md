@@ -157,8 +157,9 @@ already supplied by hex-reflect:
   tree size; a shared scalar with exponentially many tree nodes stops at
   `maxHeartbeats`.
   H0 currently treats division as opaque, so this view cannot be assumed.
-- Thread term, coefficient-bit and formula-node budgets through the
-  consumer; preserve provider conditions and decline reasons. No undisclosed
+- Thread the term and coefficient-bit budgets through the consumer, and
+  guard the formula's size after biconditional expansion (`formulaNodes`,
+  below); preserve provider conditions and decline reasons. No undisclosed
   assumption or native evaluation result is a proof. Proof construction has
   no budget: the reifier's loops call `Core.checkSystem` once per step, and
   kernel checking is bounded by `maxHeartbeats` and cancellation (see
@@ -174,6 +175,21 @@ that an algorithm can eliminate an innermost quantified subformula and
 rewrite by its checked equivalence. This is needed to avoid duplicating
 quantifiers unnecessarily in biconditionals. The public algorithm input and
 output remain `Prenex n` and `QF n`; the tree is frontend bookkeeping.
+
+The collection walk calls `Core.checkSystem` at every node it visits, so
+`maxHeartbeats` bounds the tree, including copies made by instantiating a
+local definition. A biconditional is one node of the tree, but `Tree.prefix`,
+`Scoped.toPrenex` and the compiled passes over the evaluated `QF` (`QF.nnf`,
+`QF.kernelBody`, the atom lists of the search and its certificates) expand
+it, so their work is at least linear in `Tree.nodeCount`, which doubles with each
+nested biconditional while the walk grows by a constant. Those passes neither
+poll nor can be cancelled. `Config.formulaNodes` (20000) is therefore an
+*uninterruptible-evaluation guard*: a formula whose expanded size exceeds it
+is declined by name, after the walk and before any expansion. On nested
+biconditionals `((x > 0 ↔ x > 1) ↔ …) ↔ x > k`, one pinned CPU, the
+`QF.nnf`, `QF.kernelBody` and atom-list passes take 1.1 ms at 16377 expanded
+nodes, 9.6 ms at 131065 and 53 ms at 524281, while reification takes 48 to
+95 ms and evaluating the shared `QF` 32 to 40 ms throughout.
 
 ## Relation to hex-rcf
 

@@ -211,13 +211,11 @@ run_meta do
           Hex.RealFormula.Reify.charge .coefficientBits cost
           modify fun state => {state with
             inputs := #[q((17 : ℝ))]
-            binders := #[q((19 : ℝ))]
-            formulaSize := 37}
+            binders := #[q((19 : ℝ))]}
           pure (none : Option TowerCompile.Term)
         let term ← TowerCompile.compile (mkConst ``Data.original) decline q((3 : ℝ))
         let after ← get
-        unless after.inputs == before.inputs && after.binders == before.binders &&
-            after.formulaSize == before.formulaSize do
+        unless after.inputs == before.inputs && after.binders == before.binders do
           throwError "declining leaf changed frontend state"
         pure ⟨term.expression,term.proof,after.budget.consumed⟩)
       | throwError "frontend rollback control refused"

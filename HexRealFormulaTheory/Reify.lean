@@ -54,11 +54,10 @@ structure Diagnostic where
   reference : Syntax
   reason : Error
 
+/-- The diagnostic text of a decline. -/
 def Error.toMessageData : Error → MessageData
   | .unsupported source reason => m!"{reason}{indentExpr source}"
   | .budget reason => reason.toMessageData
-  | .formulaBudget limit requested =>
-      m!"formula-node budget exceeded: {requested} nodes, limit {limit}"
   | .exceeded name limit consumed requested =>
       m!"{name} exceeded: limit {limit}, consumed {consumed}, requested {requested}"
   | .providerDeclined reason _ _ => reason.toMessageData
@@ -106,8 +105,10 @@ private def universal (params : Array Expr) (source : Expr) (r : ScopedResult) :
   | .error e => abort e
   | .ok (u, state) => set state; return u
 
+/-- Reflect the collected tree: check the formula-node guard, reify every atom in one ring
+batch, and assemble the formula and its equivalence with the source. -/
 private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM Result := do
-  formulaBudget tree.nodeCount
+  checkNodes tree.nodeCount
   let state ← get
   let allCoords := params ++ state.binders
   let budget := state.budget.initial

@@ -19,17 +19,31 @@ namespace Hex.RealFormula.Reify
 
 open Lean Meta Qq
 
-/-- Consumer limits include the expanded formula tree as well as ring budgets. -/
+/-- The reifier's limits: the ring budgets and the formula-node guard. -/
 structure Config where
   ring : Reflect.Config := {}
+  /-- The *uninterruptible-evaluation guard* on the size of the collected formula after
+  biconditional expansion (`Tree.nodeCount`). See `formulaNodesName`. -/
   formulaNodes : Nat := 20000
   reference : Syntax := .missing
+
+/-- The name reported when `Config.formulaNodes` declines.
+
+The collection walk polls `Core.checkSystem` at every node it visits, so `maxHeartbeats`
+bounds the collected tree. A biconditional is a single node of that tree, but each of its
+consumers expands it, copying both sides: `Tree.prefix`, `Scoped.toPrenex` and the
+compiled passes over the evaluated `QF` (`QF.nnf`, `QF.kernelBody`, the atom and sign
+lists of the search and its certificates) take time at least linear in `Tree.nodeCount`,
+which doubles with each nested biconditional while the walk grows by a constant. Those passes
+are pure compiled code that neither heartbeats nor cancellation can stop, so the expanded
+size is guarded before any of them runs. -/
+def formulaNodesName : String := "formula nodes after biconditional expansion \
+  (uninterruptible-evaluation guard)"
 
 /-- Provider diagnostics retain their original structured reason and usage. -/
 inductive Error where
   | unsupported (source : Expr) (reason : String)
   | budget (reason : Reflect.BudgetExhausted)
-  | formulaBudget (limit requested : Nat)
   /-- A consumer's own named limit, outside the ring budget: `consumed` of it
   was already in use when `requested` more would exceed `limit`. -/
   | exceeded (name : String) (limit consumed requested : Nat)
@@ -48,8 +62,6 @@ structure Arithmetic where
 structure State where
   config : Config
   budget : Reflect.BudgetState
-  /-- Formula nodes already constructed, including expansion of local definitions. -/
-  formulaSize : Nat := 0
   inputs : Array Expr := #[]
   /-- The index in `inputs` of each numerator, so that equal atom numerators
   share one ring batch entry. -/
@@ -84,9 +96,11 @@ def charge (dimension : Reflect.BudgetDimension) (amount : Nat) : ReifyM Unit :=
   | .error e => abort (.budget e)
   | .ok b => modify fun s => { s with budget := b }
 
-def formulaBudget (nodes : Nat) : ReifyM Unit := do
+/-- Decline a formula whose size after biconditional expansion is above
+`Config.formulaNodes`: the guard named `formulaNodesName`. -/
+def checkNodes (nodes : Nat) : ReifyM Unit := do
   let limit := (← get).config.formulaNodes
-  if nodes > limit then abort (.formulaBudget limit nodes)
+  if nodes > limit then abort (.exceeded formulaNodesName limit 0 nodes)
 
 /-- A cooperative heartbeat and cancellation point in a quoting or reification
 loop. Proof construction is bounded by `maxHeartbeats` and the cancellation
