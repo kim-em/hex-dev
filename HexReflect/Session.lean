@@ -303,6 +303,21 @@ private def describeClassification : ClassifyResult → String
   | .nonCommSemiring _ => "non-commutative semiring"
   | .none => "unclassified"
 
+/-- The session's name, drawn fresh from the name generator the first time it
+is needed. A reified value records it, so a value from another session is
+never resolved against this session's atoms. -/
+def sessionName : m Name := do
+  let s ← getThe State
+  if !s.session.isAnonymous then return s.session
+  let n ← (mkFreshId : MetaM Name)
+  modifyThe State fun s => { s with session := n }
+  return n
+
+/-- Fail unless a reified value was produced by this session. -/
+private def checkSession (session : Name) : m Unit := do
+  unless session == (← getThe State).session do
+    failWith (.internal "the reified value does not belong to this session")
+
 /-- Reify one commutative-ring input, allocating atoms in the growing
 environment. -/
 def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcome do
@@ -327,7 +342,8 @@ def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcom
       carrier := carrier
       ringId := id
       charInst? := ring.charInst?
-      expr := re }
+      expr := re
+      session := ← sessionName }
     modifyThe State fun s =>
       let i := s.views.ring.size
       { s with views := { s.views with
@@ -357,7 +373,8 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
     let re ← match ← (reifySemiring? e : ReaderT Nat m (Option SemiringExpr)).run id with
       | some re => pure re
       | none => pure (.var (← mkAtom e))
-    let r : ReifiedSemiring := { key := key, source := e, carrier := carrier, semiringId := id, expr := re }
+    let r : ReifiedSemiring :=
+      { key, source := e, carrier, semiringId := id, expr := re, session := ← sessionName }
     modifyThe State fun s =>
       let i := s.views.semiring.size
       { s with views := { s.views with
@@ -369,6 +386,7 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
 /-- Bind a reified semiring input to the sealed environment. -/
 def sealSemiring (r : ReifiedSemiring) (s : Sealed) : m (ProviderOutcome SealedSemiring) :=
   withOutcome do
+    checkSession r.session
     unless (← getThe State).owns s do
       failWith (.internal "the sealed environment does not belong to this session")
     if RingExpr.varBound r.expr > s.n then
@@ -527,6 +545,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
       | .notApplicable => declineWith (.missingCapability .commRingNormalize ring.type)
       | .declined d _ => declineWith d
       | .failure f => failWith f
+  checkSession r.session
   unless (← getThe State).owns s do
     failWith (.internal "the sealed environment does not belong to this session")
   let key : ConversionKey := {

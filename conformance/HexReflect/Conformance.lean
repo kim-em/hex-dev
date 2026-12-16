@@ -150,8 +150,7 @@ private def big : RingExpr := .pow (.add (.mul (.num 3) (.var 0)) (.num 1)) 40
 #guard steps none (.pow (.var 0) (10 ^ 9)) == []
 -- A power of a numeral is one bignum power of the product of the sizes; modulo 7
 -- it is reduced only after it is computed.
-#guard steps none (.pow (.num 3) 100) == [⟨2, 100⟩]
-#guard (steps none (.pow (.num 3) 100)).map (·.bits) == [200]
+#guard (steps none (.pow (.num 3) 100)).map (fun st => (st, st.bits)) == [(⟨2, 100⟩, 200)]
 #guard steps (some 7) (.pow (.num 3) 100) == [⟨2, 100⟩]
 -- A literal of at most one bit keeps one bit at any power.
 #guard (steps none (.pow (.intCast (-1)) (10 ^ 9))).map (·.bits) == [1]
@@ -593,12 +592,36 @@ run_meta do
     logInfo m!"empty foreign seal: semiring rejected {semi.isFailure}, conversion rejected \
       {conv.isFailure}, own accepted {mine.isSuccess}"
 
+-- A reified value belongs to the session that reified it: one session's view
+-- of `n`, whose variable indexes its own atoms, is rejected by another session
+-- that reified `m` at the same index, with that session's own seal.
+/-- info: foreign reified value: semiring rejected true, conversion rejected true -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `n (mkConst ``Nat) fun n => do
+  withLocalDeclD `m (mkConst ``Nat) fun m => do
+  withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
+    let (sn, rx) ← Hex.Reflect.run do
+      let .success sn _ ← reifyCommSemiring n | throwError "declined"
+      let .success rx _ ← reifyCommRing x | throwError "declined"
+      return (sn, rx)
+    Hex.Reflect.run do
+      let .success _ _ ← reifyCommSemiring m | throwError "declined"
+      let .success _ _ ← reifyCommRing y | throwError "declined"
+      let s ← sealAtoms
+      let semi ← sealSemiring sn s
+      let conv ← convert rx s .lex
+      logInfo m!"foreign reified value: semiring rejected {semi.isFailure}, conversion rejected \
+        {conv.isFailure}"
+
 -- Every field of a conversion key takes part in cache identity: a key agrees
 -- with itself, and changing any one field, including the exact characteristic
 -- evidence to a definitionally equal term, gives a key that does not agree.
 /--
 info: conversion key: self true; differing in source false, carrier false, view false,
-classification false, structure instances false, epoch false, size false,
+classification false, structure instances false, one structure instance false, epoch false,
+size false,
 characteristic false, evidence false, provider false, coefficient type false,
 coefficient instances false, cast false, interpretation false,
 auxiliary instances false, comparator false
@@ -623,6 +646,8 @@ run_meta do
          ("view", { k with reflected := { v with view := .commSemiring } }),
          ("classification", { k with reflected := { v with structureId := v.structureId + 1 } }),
          ("structure instances", { k with reflected := { v with instances := v.instances.pop } }),
+         ("one structure instance",
+           { k with reflected := { v with instances := v.instances.set! 0 (← wrap v.instances[0]!) } }),
          ("epoch", { k with epoch := k.epoch + 1 }),
          ("size", { k with n := k.n + 1 }),
          ("characteristic", { k with char? := some 7 }),
@@ -671,6 +696,23 @@ run_meta do
     | .declined d u =>
       logInfo d.toMessageData
       logInfo m!"batch usage: coefficient bits {u.coefficientBits}"
+    | o => throwError (o.toMessageData fun _ => m!"?")
+
+-- After an earlier entry has charged the guard, a later decline reports that
+-- charge as the usage of the batch.
+/--
+info: batch usage after a charged entry: coefficient bits 10
+-/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    let cfg : Hex.Reflect.Config := { budget := { coefficientBits := 16 } }
+    let three ← intLit 3
+    let ok ← add x (← pow three (natLit 5))
+    let bad ← add x (← pow three (natLit 12))
+    match ← reflectRingBatch #[ok, bad] .lex cfg with
+    | .declined _ u =>
+      logInfo m!"batch usage after a charged entry: coefficient bits {u.coefficientBits}"
     | o => throwError (o.toMessageData fun _ => m!"?")
 
 -- A batch mixing two carriers declines before sealing, and reports the

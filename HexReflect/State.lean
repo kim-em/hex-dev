@@ -104,6 +104,8 @@ structure ReifiedRing where
   /-- The exact `IsCharP` evidence and characteristic, when Lean found them. -/
   charInst? : Option (Expr × Nat)
   expr : RingExpr
+  /-- The name of the session that reified it, whose atoms its variables index. -/
+  session : Name
 
 /-- A reified commutative-semiring input. It retains its reflected expression
 for future consumers and claims no polynomial conversion. -/
@@ -113,6 +115,8 @@ structure ReifiedSemiring where
   carrier : Expr
   semiringId : Nat
   expr : Lean.Meta.Sym.Arith.SemiringExpr
+  /-- The name of the session that reified it, whose atoms its variables index. -/
+  session : Name
 
 /-- A sealed semiring input: the reflected expression against a sealed atom
 array. -/
@@ -292,6 +296,9 @@ structure State where
   sealEpoch : Nat := 0
   /-- The fresh name of the current seal. -/
   sealId : Name := .anonymous
+  /-- The session's name, drawn from the name generator at its first
+  reification. -/
+  session : Name := .anonymous
   /-- The decline that caused the exception currently propagating. -/
   pendingDecline : Option Decline := none
   /-- The failure that caused the exception currently propagating. -/

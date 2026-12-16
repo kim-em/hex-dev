@@ -84,7 +84,9 @@ Findings and their fixes:
   definition per kernel case between its `#guard` and its kernel decision.
   It also varies every field of a conversion key, including each field of the
   view key, checks atom lookup at the first, last and first missing
-  identifier, rejects an empty foreign seal, checks `kernelCheck` on a closed,
+  identifier, rejects an empty foreign seal and a reified value from another
+  session, reports a batch's earlier charge on a later decline, checks
+  `kernelCheck` on a closed,
   an open and an ill-typed term, and checks that powers replay to the same
   list as repeated multiplication in both replays.
 - `RingExpr.satPow` multiplied one step at a time until it reached the cap,
@@ -96,6 +98,11 @@ Findings and their fixes:
   of two empty sessions coincided and a constant reified in one session
   accepted the other's seal. A seal now carries a name drawn from the name
   generator when the session seals, and `State.owns` compares it.
+- A reified value did not record its session, so another session's view of
+  `n` could be sealed or converted against a session whose atom at the same
+  index is `m`. Reified values now carry the session's name, drawn from the
+  name generator at its first reification, and `sealSemiring` and `convert`
+  reject a value from another session.
 - A conversion cache hit could return an earlier provider's auxiliary
   instances: two providers differing only in `auxInstances` had the same
   key. The conversion key now includes them.
