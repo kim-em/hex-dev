@@ -1312,7 +1312,7 @@ back into a polynomial with the main variable first.
   Rational gcds reach this route through their primitive integer models. The main variable is the one of smallest larger degree
   among those of positive degree in both inputs at which at least one
   of the two leading coefficients is a single term. With no such
-  variable the route declines.
+  variable the route makes the monic attempt below.
 - *Normalisation.* `γ` is that single term, or the monomial gcd times
   the integer gcd when both leading coefficients are single terms. Then
   `lc(gcd)` divides `γ`, so `γ · gcd / lc(gcd)` differs from the gcd by
@@ -1335,6 +1335,23 @@ back into a polynomial with the main variable first.
   prime, and it finally declines to Brown. Each interpolation attempt
   draws from a generator seeded by a fresh word, so a failed attempt
   never passes its draws on.
+- *The monic attempt.* With no single-term leading coefficient, the route
+  tries the constant `γ` that is the integer gcd of the contents of the two
+  leading coefficients. When the gcd's leading coefficient in the main
+  variable is a constant, that constant divides `γ`, so the images scaled
+  to leading coefficient `γ` are the images of one integer multiple of the
+  gcd. The candidate main variables are those of positive degree in both
+  inputs whose bounds fit the budget above, ordered as above. The first
+  three whose monic image at one random point modulo the first word prime
+  has positive degree are tried, since a gcd of degree zero in the main
+  variable has a constant image at almost every point. Each is tried on one
+  prime, so the multiple of the gcd lifts only while its coefficients stay
+  below half the prime, and a variable is abandoned at its first
+  inconsistent image or rejected candidate. The attempt is opportunistic
+  and changes no result: only the candidate check below decides. The
+  general case, a gcd whose leading coefficient in every variable has
+  several terms, needs leading-coefficient reconstruction (LINZIP) and is
+  not specified.
 - *Acceptance.* The candidate goes through `intCheckedCandidate?` on the
   original inputs: exact division by the candidate, a coprimality
   certificate for the two cofactors, and `checkGcd`. This route adds no
@@ -1391,7 +1408,8 @@ the architecture.
 
 Sparse Hensel lifting is not specified as a route. The Zippel route
 covers sparse integer gcds whose inputs have a single-term leading
-coefficient in some variable, and rational gcds through their integer
+coefficient in some variable or whose gcd is monic in a low-degree
+variable, and rational gcds through their integer
 models; sparse prime-field gcds still go to Brown. The performance claim against FLINT is therefore
 "competitive on the dense and coprime families", not "approaching FLINT
 in general", and the benchmark section says so.
@@ -1904,7 +1922,7 @@ is not a performance comparator.
 Both performance comparators are recorded for orientation. FLINT selects among Brown,
 Zippel, a sparse Hensel route, and subresultants with tuned crossovers, while
 this library specifies Brown, a Zippel route for sparse integer inputs with a
-single-term leading coefficient, and the subresultant fallback; Singular
+single-term leading coefficient or a monic gcd, and the subresultant fallback; Singular
 likewise has sparse routes outside this SPEC. A required broad ratio would therefore
 check routes that do not exist. Performance target: on
 the **coprime** family the ratio should be within a small constant, since all

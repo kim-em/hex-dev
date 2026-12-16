@@ -1655,7 +1655,7 @@ lean_lib HexMvGcdBenchSupport where
   srcDir := "bench"
   globs := #[`HexMvGcd.Families, `HexMvGcd.Matrix,
     `HexMvGcd.ComparatorCases, `HexMvGcd.Comparators,
-    `HexMvGcd.Profile, `HexMvGcdFlint, `HexMvGcdSingular]
+    `HexMvGcd.Profile, `HexMvGcd.MonicCase, `HexMvGcdFlint, `HexMvGcdSingular]
 
 -- ci: none
 lean_lib HexMvFactorBenchSupport where
