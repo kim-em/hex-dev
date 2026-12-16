@@ -9,6 +9,7 @@ import HexRank
 import HexRankTheory
 import HexRankTheory.CarrierTests
 import HexMatrix.Notation
+import HexTruncatedSeries
 
 /-! Build-only examples: a hand-written certificate discharged in the kernel,
 the integer producer, the `Decidable` instance, and the scalar-extension
@@ -43,6 +44,107 @@ example [CommRing R] [IsDomain R] [DecidableEq R] (A : Hex.Matrix R 2 2) :
     ∃ c : RankCert R 2 2, checkRank A c = true :=
   exists_rankCert A
 
+
+/-! # Echelon decompositions -/
+
+section Echelon
+
+/-- The pivot-block transform for `rankTestCert`: it clears column `0` of the
+second pivot row. -/
+def rankTestTransform : Matrix (Fin 2) (Fin 2) ℤ := !![1, 0; -1, 1]
+
+example : Echelon.Decomposition (matrixEquiv rankTestMatrix)
+    (RankCert.transform (A := rankTestMatrix) (c := rankTestCert) (by decide +kernel)
+      rankTestTransform)
+    (RankCert.perm (A := rankTestMatrix) (c := rankTestCert) (by decide +kernel))
+    (Decomposition.pivot rankTestCert.cols.get) :=
+  RankCert.decomposition (A := rankTestMatrix) (c := rankTestCert) (by decide +kernel)
+    rankTestTransform
+    (fun i j h => by fin_cases i <;> fin_cases j <;> revert h <;> decide)
+    (by decide +kernel) (by decide +kernel)
+
+example : Finset.card ({i : Fin 3 | Decomposition.pivot rankTestCert.cols.get i ≠ ⊤} :
+    Finset (Fin 3)) = 2 :=
+  RankCert.decomposition_pivot_card (A := rankTestMatrix) (by decide +kernel)
+
+example [CommRing R] [IsDomain R] [DecidableEq R] {A : Hex.Matrix R 2 3}
+    {L : Matrix (Fin 2) (Fin 2) R} {σ : Equiv.Perm (Fin 2)} {pivot : Fin 2 → WithTop (Fin 3)}
+    (hD : Echelon.Decomposition (matrixEquiv A) L σ pivot) :
+    ∃ c : RankCert R 2 3, checkRank A c = true ∧
+      c.rank = Finset.card ({i : Fin 2 | pivot i ≠ ⊤} : Finset (Fin 2)) :=
+  exists_rankCert_of_decomposition hD
+
+/-- `[[1, 1]]`. -/
+def rankRowMatrix : Hex.Matrix Int 1 2 := #m[1, 1]
+
+/-- A certificate for `[[1, 1]]` at column `1`. -/
+def rankRowCert : RankCert Int 1 2 := ⟨1, #v[0], #v[1], 1, #m[1]⟩
+
+-- The certificate checks, but no echelon decomposition of `[[1, 1]]` has its
+-- pivot in column `1`.
+example : checkRank rankRowMatrix rankRowCert = true := by decide +kernel
+
+example {L : Matrix (Fin 1) (Fin 1) ℤ} {σ : Equiv.Perm (Fin 1)}
+    {pivot : Fin 1 → WithTop (Fin 2)}
+    (hD : Echelon.Decomposition (matrixEquiv rankRowMatrix) L σ pivot) : pivot 0 ≠ 1 := by
+  intro h
+  have hz := (hD.isPivotedBy.isPivotEntry 0).1 0 (by rw [h]; decide)
+  have hσ : σ 0 = 0 := Subsingleton.elim _ _
+  have h00 : (matrixEquiv rankRowMatrix).submatrix σ id 0 0 = 1 := by
+    rw [Matrix.submatrix_apply, hσ]
+    decide +kernel
+  rw [Matrix.mul_apply, Fin.sum_univ_one, h00, mul_one] at hz
+  exact hD.L_diag_ne_zero 0 hz
+
+/-- `[[0, 1], [1, 0]]`. -/
+def rankSwapMatrix : Hex.Matrix Int 2 2 := #m[0, 1; 1, 0]
+
+-- Its canonical certificate takes the rows in elimination order `[1, 0]`.
+example : (rankCert rankSwapMatrix).rows.toList = [1, 0] := by decide +kernel
+
+-- No lower triangular `T` with nonzero diagonal makes `T * B` upper triangular
+-- with nonzero diagonal: the `(1, 0)` entry of `T * B` is `T 1 1`.
+example (T : Matrix (Fin 2) (Fin 2) ℤ) (hTd : ∀ i, T.diag i ≠ 0) :
+    (T * matrixEquiv rankSwapMatrix) 1 0 ≠ 0 := by
+  have h00 : matrixEquiv rankSwapMatrix 0 0 = 0 := by decide +kernel
+  have h10 : matrixEquiv rankSwapMatrix 1 0 = 1 := by decide +kernel
+  rw [Matrix.mul_apply, Fin.sum_univ_two, h00, h10, mul_zero, zero_add, mul_one]
+  exact hTd 1
+
+/-- `ℤ[x, y]/(x², y²)`, as truncated series in `y` over truncated series in `x`. -/
+abbrev DualSq := Hex.TSeries (Hex.TSeries Int 2) 2
+
+/-- `x`. -/
+def dualX : DualSq := Hex.TSeries.C Hex.TSeries.X
+
+/-- `y`. -/
+def dualY : DualSq := Hex.TSeries.X
+
+/-- `[[x, x], [y, y]]`. -/
+def dualMatrix : Hex.Matrix DualSq 2 2 := #m[dualX, dualX; dualY, dualY]
+
+/-- The non-domain certificate of hex-rank §Checking: `rows = [0, 1]`,
+`cols = [0, 0]`, `adj = [[y, x], [0, 0]]`, `denom = xy`. -/
+def dualCert : RankCert DualSq 2 2 := ⟨2, #v[0, 1], #v[0, 0], dualX * dualY, #m[dualY, dualX; 0, 0]⟩
+
+-- `checkRank` accepts it over this non-domain, with a repeated column index.
+example : checkRank dualMatrix dualCert = true := by decide +kernel
+
+example : ¬ Function.Injective dualCert.cols.get := fun h =>
+  absurd (h (a₁ := ⟨0, by decide⟩) (a₂ := ⟨1, by decide⟩) rfl) (by decide)
+
+-- Its rows are distinct, as for every checked certificate.
+example : Function.Injective dualCert.rows.get := by decide
+
+/-- info: 'HexMatrixTheory.RankCert.decomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms RankCert.decomposition
+
+/-- info: 'HexMatrixTheory.exists_rankCert_of_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms exists_rankCert_of_decomposition
+
+end Echelon
 
 /-! # The `rank` tactic -/
 

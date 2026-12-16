@@ -36,8 +36,9 @@ variable {R : Type u} {n m : Nat}
 `adjugate B` and `det B` up to the sign of its second pass's row order; the
 checker requires only the identities. The
 index vectors are selections, not sets: the checker imposes no ordering or
-distinctness condition on them. Over a domain a repeated index fails the
-nonsingularity test; over a ring with zero divisors it need not. -/
+distinctness condition on them. A repeated row index fails
+`B * adj = denom • 1` over every commutative ring; a repeated column index
+fails it over a domain, but over a ring with zero divisors it need not. -/
 structure RankCert (R : Type u) (n m : Nat) where
   /-- The certified rank. -/
   rank : Nat

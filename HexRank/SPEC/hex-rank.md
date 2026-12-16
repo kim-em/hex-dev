@@ -240,11 +240,13 @@ the checker, and the field names are chosen for the producer's values.
 
 The vectors `rows` and `cols` are index selections, not sets: they may be
 in any order, and the checker imposes no ordering or distinctness
-condition on them. None is needed over a domain. A repeated row or column
-index makes `B` have two equal rows or columns, hence `det B = 0`, hence
-identity 2 fails (`det B · det adj = d ^ rank ≠ 0`). Distinctness is then a
-consequence of a passing check, not a precondition of it. Without
-`DomainLaws` it is not: over `ℚ[x, y]/(x², y²)`, `A = [[x, x], [y, y]]`
+condition on them. A repeated row index fails identity 2 over every
+commutative ring: two equal rows of `B` give two equal rows of
+`B * adj = d • 1`, so `d = 0`. Over a domain a repeated column index fails
+too, since `B` then has two equal columns, hence `det B = 0`, while
+`det B · det adj = d ^ rank ≠ 0`. Distinctness is then a consequence of a
+passing check, not a precondition of it. Without `DomainLaws` column
+distinctness is not: over `ℚ[x, y]/(x², y²)`, `A = [[x, x], [y, y]]`
 with `rows = [0, 1]`, `cols = [0, 0]`, `adj = [[y, x], [0, 0]]` and
 `denom = xy` passes all three identities. This is one difference from
 the certificate in hex-modular-matrix, whose complement-of-`cols`
