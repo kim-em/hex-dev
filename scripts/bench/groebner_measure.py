@@ -27,7 +27,7 @@ from scripts.bench.sweep_freshness import Family, fingerprint, index_listing
 
 FAMILY = Family(
     name="hexgroebner-f4",
-    include=("HexGroebner/", "HexGroebner.lean", "HexGroebnerNative.lean", "HexGroebnerMatrixNative.lean", "HexGroebnerTrieNative.lean", "HexGroebnerInstallNative.lean", "HexGroebnerMonomialNative.lean", "HexGroebnerEliminationNative.lean", "HexGroebnerStateNative.lean", "HexGroebnerCombinationNative.lean", "HexGroebnerFieldNative.lean", "HexGroebnerContainmentNative.lean", "HexGroebnerExtensionNative.lean", "HexGroebnerPairsNative.lean", "HexGroebnerSignatureNative.lean", "HexGroebnerDecodeNative.lean", "HexGroebnerLeadsNative.lean", "HexGroebnerRawNative.lean", "HexGroebnerDivideNative.lean", "HexGroebnerExitNative.lean", "HexArith/", "HexArith.lean",
+    include=("HexGroebner/", "HexGroebner.lean", "HexGroebnerNative.lean", "HexGroebnerMatrixNative.lean", "HexGroebnerTrieNative.lean", "HexGroebnerInstallNative.lean", "HexGroebnerMonomialNative.lean", "HexGroebnerEliminationNative.lean", "HexGroebnerStateNative.lean", "HexGroebnerCombinationNative.lean", "HexGroebnerFieldNative.lean", "HexGroebnerContainmentNative.lean", "HexGroebnerExtensionNative.lean", "HexGroebnerPairsNative.lean", "HexGroebnerSignatureNative.lean", "HexGroebnerVectorsNative.lean", "HexGroebnerDecodeNative.lean", "HexGroebnerLeadsNative.lean", "HexGroebnerRawNative.lean", "HexGroebnerDivideNative.lean", "HexGroebnerExitNative.lean", "HexArith/", "HexArith.lean",
              "HexArithNative.lean", "HexModArith/", "HexModArith.lean",
              "HexModArithNative.lean", "HexBasic/", "HexBasic.lean", "HexMvPoly/",
              "HexMvPoly.lean", "bench/HexGroebner/", "lakefile.lean",

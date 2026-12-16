@@ -126,71 +126,96 @@ private theorem foldl_sum (ids : Array Nat) (g : Nat → Nat) :
   | nil => simp
   | cons x l ih => intro c; simp [ih]; omega
 
+open Native.Vectors in
+/-- `queryFrom` appends the query words of coordinates `i, …, i + n - 1`. -/
+private theorem queryFrom_spec {table : MonomialTable} {ids : Array Nat} :
+    ∀ (n i : Nat) (out q : ByteArray), queryFrom table ids n i out = some q →
+      out.size = 8 * i → (∀ v < i, Native.read out 8 (8 * v) =
+        (ids.toList.map fun a => (table.exponent a v).toNat).sum) →
+      q.size = 8 * (i + n) ∧ ∀ v < i + n, Native.read q 8 (8 * v) =
+        (ids.toList.map fun a => (table.exponent a v).toNat).sum := by
+  intro n
+  induction n with
+  | zero =>
+    intro i out q h hsize hread
+    simp only [queryFrom, Option.some.injEq] at h
+    subst h
+    exact ⟨hsize, hread⟩
+  | succ n ih =>
+    intro i out q h hsize hread
+    simp only [queryFrom] at h
+    split at h
+    · simp at h
+    · rename_i hlt
+      have hsum : sum table ids i = (ids.toList.map fun a => (table.exponent a i).toNat).sum :=
+        foldl_sum ids fun a => (table.exponent a i).toNat
+      rw [hsum] at hlt h
+      have hb : (out ++ { data := Array.replicate 8 0 }).size = out.size + 8 := by
+        rw [ByteArray.size_append]; rfl
+      have := ih (i + 1) _ q h (by rw [Native.size_write, hb, hsize]; omega) (fun v hv => ?_)
+      · exact ⟨by rw [this.1]; omega, fun v hv => this.2 v (by omega)⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hv with hv | rfl
+      · rw [MatrixBytes.read_write_disjoint _ _ _ _ _ _ (by omega),
+          Buffer.read_append_left (by omega), hread v hv]
+      · rw [← hsize, MatrixBytes.read_write_self _ _ _ _ (by omega),
+          Nat.mod_eq_of_lt (by norm_num; omega)]
+
 /-- A successful `query` leaves the workspace unchanged and returns the query vector. -/
 theorem query_spec {table : MonomialTable} {ids : Array Nat} {s s' : Workspace} {q : ByteArray}
     (h : (query table ids).run.run s = (.ok q, s')) : s' = s ∧ QueryOf table ids q := by
   unfold query at h
-  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size,
-    Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one, bind_ok, pure_ok] at h
-  obtain ⟨out, t, hloop, rfl, rfl⟩ := h
-  simp only [Array.forIn_pure_yield_eq_foldl, pure_bind] at hloop
-  have inv := forIn_inv (fun pref (b : ByteArray) t => t = s ∧ b.size = 8 * pref.length ∧
-      ∀ v < pref.length, Native.read b 8 (8 * v) =
-        (ids.toList.map fun a => (table.exponent a v).toNat).sum) ?_
-    ⟨rfl, rfl, by simp⟩ hloop
-  · obtain ⟨rfl, hsize, hread⟩ := inv
-    simp only [List.length_range'] at hsize hread
-    exact ⟨rfl, hsize, hread⟩
-  · rintro pref x suff hxs b t r t' ⟨rfl, hsize, hread⟩ hbody
-    obtain ⟨rfl, -⟩ := range_split hxs
-    have hsum := foldl_sum ids fun a => (table.exponent a pref.length).toNat
-    split at hbody
-    · simp only [bind_ok, throw_ok, false_and, exists_false] at hbody
+  split at h
+  · rename_i out hout
+    simp only [pure_ok] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp only [Native.Vectors.query, Native.Vectors.queryPortable] at hout
+    have := queryFrom_spec _ _ _ _ hout rfl (by simp)
+    exact ⟨rfl, by simpa using this.1, by simpa using this.2⟩
+  · simp only [throw_ok] at h
+
+open Native.Vectors in
+/-- `packFrom` appends the packed words of coordinates `i, …, i + n - 1`. -/
+private theorem packFrom_spec {table : MonomialTable} {ids : Array Nat} :
+    ∀ (n i : Nat) (out b : ByteArray), packFrom table ids n i out = some b →
+      out.size = 4 * i → (∀ v < i, Native.read out 4 (4 * v) =
+        (ids.toList.map fun a => (table.exponent a v).toNat).sum) →
+      b.size = 4 * (i + n) ∧ ∀ v < i + n, Native.read b 4 (4 * v) =
+        (ids.toList.map fun a => (table.exponent a v).toNat).sum := by
+  intro n
+  induction n with
+  | zero =>
+    intro i out b h hsize hread
+    simp only [packFrom, Option.some.injEq] at h
+    subst h
+    exact ⟨hsize, hread⟩
+  | succ n ih =>
+    intro i out b h hsize hread
+    simp only [packFrom] at h
+    split at h
+    · simp at h
     · rename_i hlt
-      simp only [pure_ok] at hbody
-      obtain ⟨rfl, rfl⟩ := hbody
-      rw [hsum] at hlt
-      have hb : (b ++ { data := Array.replicate 8 0 }).size = b.size + 8 := by
-        rw [ByteArray.size_append]; rfl
-      refine ⟨rfl, by rw [Native.size_write, hb, hsize]; simp; omega, fun v hv => ?_⟩
-      simp only [List.length_append, List.length_singleton] at hv
+      have hsum : sum table ids i = (ids.toList.map fun a => (table.exponent a i).toNat).sum :=
+        foldl_sum ids fun a => (table.exponent a i).toNat
+      rw [hsum] at hlt h
+      rw [Buffer.push32_eq] at h
+      have := ih (i + 1) _ b h (by rw [MatrixBytes.size_push, hsize]; omega) (fun v hv => ?_)
+      · exact ⟨by rw [this.1]; omega, fun v hv => this.2 v (by omega)⟩
       rcases Nat.lt_succ_iff_lt_or_eq.mp hv with hv | rfl
-      · rw [MatrixBytes.read_write_disjoint _ _ _ _ _ _ (by omega),
-          Buffer.read_append_left (by omega), hread v hv]
-      · rw [← hsize, MatrixBytes.read_write_self _ _ _ _ (by omega), ← hsum,
-          Nat.mod_eq_of_lt (by rw [hsum]; norm_num; omega)]
+      · rw [MatrixBytes.read_push_lt _ _ _ _ _ (by omega), hread v hv]
+      · rw [← hsize, MatrixBytes.read_push_self, Nat.mod_eq_of_lt (by norm_num; omega)]
 
 /-- A successful `pack` leaves the workspace unchanged and returns the packed vector. -/
 theorem pack_spec {table : MonomialTable} {ids : Array Nat} {s s' : Workspace} {b : ByteArray}
     (h : (pack table ids).run.run s = (.ok b, s')) : s' = s ∧ PackOf table ids b := by
   unfold pack at h
-  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size,
-    Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one, bind_ok, pure_ok] at h
-  obtain ⟨out, t, hloop, rfl, rfl⟩ := h
-  simp only [Array.forIn_pure_yield_eq_foldl, pure_bind] at hloop
-  have inv := forIn_inv (fun pref (b : ByteArray) t => t = s ∧ b.size = 4 * pref.length ∧
-      ∀ v < pref.length, Native.read b 4 (4 * v) =
-        (ids.toList.map fun a => (table.exponent a v).toNat).sum) ?_
-    ⟨rfl, rfl, by simp⟩ hloop
-  · obtain ⟨rfl, hsize, hread⟩ := inv
-    simp only [List.length_range'] at hsize hread
-    exact ⟨rfl, hsize, hread⟩
-  · rintro pref x suff hxs b t r t' ⟨rfl, hsize, hread⟩ hbody
-    obtain ⟨rfl, -⟩ := range_split hxs
-    have hsum := foldl_sum ids fun a => (table.exponent a pref.length).toNat
-    split at hbody
-    · simp only [bind_ok, throw_ok, false_and, exists_false] at hbody
-    · rename_i hlt
-      simp only [pure_ok] at hbody
-      obtain ⟨rfl, rfl⟩ := hbody
-      rw [hsum] at hlt
-      rw [Buffer.push32_eq]
-      refine ⟨rfl, by rw [MatrixBytes.size_push, hsize]; simp; omega, fun v hv => ?_⟩
-      simp only [List.length_append, List.length_singleton] at hv
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hv with hv | rfl
-      · rw [MatrixBytes.read_push_lt _ _ _ _ _ (by omega), hread v hv]
-      · rw [← hsize, MatrixBytes.read_push_self, ← hsum,
-          Nat.mod_eq_of_lt (by rw [hsum]; norm_num; omega)]
+  split at h
+  · rename_i out hout
+    simp only [pure_ok] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp only [Native.Vectors.pack, Native.Vectors.packPortable] at hout
+    have := packFrom_spec _ _ _ _ hout rfl (by simp)
+    exact ⟨rfl, by simpa using this.1, by simpa using this.2⟩
+  · simp only [throw_ok] at h
 
 /-- `State.addSyzygy` changes only the syzygy sets of the state, and keeps the arena. -/
 theorem addSyzygy_frame {context : Context} {limits : Limits} {state state' : State}

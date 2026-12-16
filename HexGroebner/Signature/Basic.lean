@@ -8,6 +8,7 @@ module
 
 public import HexGroebner.Symbolic
 public import HexGroebner.NativeSignature
+public import HexGroebner.NativeVectors
 public import Std.Data.TreeMap
 
 public section
@@ -65,16 +66,6 @@ def push (limits : Limits) (labels : Labels) (index multiplier schreyer : Nat) :
 
 end Labels
 
-/-- Exponent vector `Σ plus − Σ minus`; callers guarantee every coordinate is nonnegative. -/
-def values (table : MonomialTable) (plus minus : Array Nat) : Array UInt64 := Id.run do
-  let mut out := Array.emptyWithCapacity table.arity
-  for i in [:table.arity] do
-    let mut e : Nat := 0
-    for a in plus do e := e + (table.exponent a i).toNat
-    for a in minus do e := e - (table.exponent a i).toNat
-    out := out.push e.toUInt64
-  return out
-
 /-- Exponent vector of `lcm(a, b)·c / a`. -/
 def lcmShift (table : MonomialTable) (a b c : Nat) : Array UInt64 := Id.run do
   let mut out := Array.emptyWithCapacity table.arity
@@ -82,16 +73,6 @@ def lcmShift (table : MonomialTable) (a b c : Nat) : Array UInt64 := Id.run do
     let x := table.exponent a i
     out := out.push (table.exponent c i + max x (table.exponent b i) - x)
   return out
-
-/-- Compare two exponent vectors of equal length in a term order, as
-`TermOrder.compareExponents` does. -/
-def compareValues (order : TermOrder) (a b : Array UInt64) : Ordering :=
-  let get := fun (v : Array UInt64) i => v[i]!.toNat
-  match order with
-  | .lex => BaseOrder.lex.compareOn (get a) (get b) 0 a.size
-  | .grlex => BaseOrder.grlex.compareOn (get a) (get b) 0 a.size
-  | .grevlex => BaseOrder.grevlex.compareOn (get a) (get b) 0 a.size
-  | .block blocks rest _ => TermOrder.compareBlocksOn blocks rest a.size (get a) (get b)
 
 /-- Compare an exponent vector with an arena monomial. -/
 def compareWith (table : MonomialTable) (order : TermOrder) (a : Array UInt64) (b : Nat) : Ordering :=
@@ -145,32 +126,23 @@ def compareSigValues (table : MonomialTable) (order : TermOrder) (index : Nat)
 `ratio(g) < ratio(h)` iff `lm(h)·sig(u) < lm(g)·sig(v)`. In Schreyer form this
 compares `lm(h)·sc(u)` with `lm(g)·sc(v)`, then the indices. -/
 def compareRatio (table : MonomialTable) (order : TermOrder) (a b : Sig) (la lb : Nat) : Ordering :=
-  (compareValues order (values table #[a.schreyer, lb] #[]) (values table #[b.schreyer, la] #[])).then
-    (Ord.compare a.index b.index)
+  (Native.Vectors.ratio table order a.schreyer lb b.schreyer la).then (Ord.compare a.index b.index)
 
 /-- The minimal syzygy sets use packed exponent vectors (`Native.Signature.Syzygies`). -/
 abbrev Syzygies := Native.Signature.Syzygies
 
 /-- Packed u32 exponent vector of the product of arena monomials. -/
-def pack (table : MonomialTable) (ids : Array Nat) : Computation ByteArray := do
-  let mut out := ByteArray.emptyWithCapacity (4 * table.arity)
-  for i in [:table.arity] do
-    let mut e : Nat := 0
-    for a in ids do e := e + (table.exponent a i).toNat
-    if e > 4294967295 then throw (.representation .exponent)
-    out := Native.Signature.push32 out e
-  return out
+def pack (table : MonomialTable) (ids : Array Nat) : Computation ByteArray :=
+  match Native.Vectors.pack table ids with
+  | some out => pure out
+  | none => throw (.representation .exponent)
 
 /-- The exponent vector of the product of `ids` as `u64` words, the syzygy
 query format: a product above `2^32 - 1` is tested before it is represented. -/
-def query (table : MonomialTable) (ids : Array Nat) : Computation ByteArray := do
-  let mut out := ByteArray.emptyWithCapacity (8 * table.arity)
-  for i in [:table.arity] do
-    let mut e : Nat := 0
-    for a in ids do e := e + (table.exponent a i).toNat
-    if e ≥ 2^64 then throw (.representation .exponent)
-    out := Native.write (out ++ ByteArray.mk (Array.replicate 8 0)) 8 out.size e
-  return out
+def query (table : MonomialTable) (ids : Array Nat) : Computation ByteArray :=
+  match Native.Vectors.query table ids with
+  | some out => pure out
+  | none => throw (.representation .exponent)
 
 /-- The pending signatures of one selection degree. A pair's signature stays
 as its packed u32 Schreyer exponent vector (`exps`, `arity` words per copy) with

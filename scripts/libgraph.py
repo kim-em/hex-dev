@@ -20,7 +20,7 @@ KNOWN_EXCEPTIONS = {"Hex", "HexManual", "HexAggregateCheck", "HexGraph"}
 # of the library named by their prefix and are published inside its repository.
 # `HexRCFNative` instead takes the Mathlib-free builder modules of the Mathlib
 # library `HexRCF`, so that its tactic runs them natively.
-NATIVE_CARRIER_LIBS = {"HexArithNative", "HexModArithNative", "HexGroebnerNative", "HexGroebnerMonomialNative", "HexGroebnerEliminationNative", "HexGroebnerStateNative", "HexGroebnerMatrixNative", "HexGroebnerTrieNative", "HexGroebnerCombinationNative", "HexGroebnerInstallNative", "HexGroebnerFieldNative", "HexGroebnerContainmentNative", "HexGroebnerExtensionNative", "HexGroebnerPairsNative", "HexGroebnerSignatureNative", "HexGroebnerDecodeNative", "HexGroebnerLeadsNative", "HexGroebnerRawNative", "HexGroebnerDivideNative", "HexGroebnerExitNative", "HexRCFNative"}
+NATIVE_CARRIER_LIBS = {"HexArithNative", "HexModArithNative", "HexGroebnerNative", "HexGroebnerMonomialNative", "HexGroebnerEliminationNative", "HexGroebnerStateNative", "HexGroebnerMatrixNative", "HexGroebnerTrieNative", "HexGroebnerCombinationNative", "HexGroebnerInstallNative", "HexGroebnerFieldNative", "HexGroebnerContainmentNative", "HexGroebnerExtensionNative", "HexGroebnerPairsNative", "HexGroebnerSignatureNative", "HexGroebnerVectorsNative", "HexGroebnerDecodeNative", "HexGroebnerLeadsNative", "HexGroebnerRawNative", "HexGroebnerDivideNative", "HexGroebnerExitNative", "HexRCFNative"}
 # Build-only lean_libs for drivers, proof probes and examples under
 # `bench/`, `conformance/` and `examples/`. They are not project libraries (no libraries.yml
 # entry, no repo-root file); exempt them from the Lake-config alignment check only.
