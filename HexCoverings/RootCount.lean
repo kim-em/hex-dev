@@ -63,10 +63,16 @@ def deriv (p : BPoly) : BPoly :=
   DensePoly.ofCoeffs ((List.range (p.size - 1)).map fun k =>
     LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1)).toArray
 
-/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`. -/
+/-- Homogenized Horner: `horner a d cs = (v, d^|cs|)` with `v = Σ_k c_k · a^k · d^{|cs| - 1 - k}`
+for the coefficients `cs`, constant first. -/
+def horner (a d : ZPoly) : List ZPoly → ZPoly × ZPoly
+  | [] => (0, LiteralSample.constZ 1)
+  | c :: cs => let r := horner a d cs; (c * r.2 + a * r.1, r.2 * d)
+
+/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`, by homogenized
+Horner. -/
 def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
-  (List.range p.size).foldl (fun acc k =>
-    acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) 0
+  (horner a d p.toArray.toList).1
 
 /-- Leading coefficient. -/
 def lead (p : BPoly) : ZPoly := p.coeff (p.size - 1)
@@ -81,15 +87,20 @@ def checkValue (s : LiteralSample) (F : ZPoly) (w : SignWitness) : Bool :=
   DensePoly.beqCoeffs (DensePoly.scale w.scale F) (s.m * w.quotient + w.remainder) &&
   s.remainderOK w.remainder w.sign w.cert
 
+/-- Add `v` to entry `e` of a coefficient list, padding with zeros. -/
+def addAt : Nat → ZPoly → List ZPoly → List ZPoly
+  | 0, v, [] => [v]
+  | 0, v, c :: cs => (c + v) :: cs
+  | e + 1, v, [] => 0 :: addAt e v []
+  | e + 1, v, c :: cs => c :: addAt e v cs
+
 /-- Specialize a member of level `j` (exponent lists of length `j`) in its
-first `j - 1` coordinates, keeping the last as `x`. -/
+first `j - 1` coordinates, keeping the last as `x`. Each term's value is added to the
+coefficient of its power of `x`. -/
 def specialize (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly :=
-  let base := coords.take (j - 1)
-  let degs := (degrees f).take (j - 1)
-  f.foldl (fun acc t =>
-    let e := t.1.getD (j - 1) 0
-    let v := constZ t.2 * termValue base degs (t.1.take (j - 1))
-    acc + DensePoly.ofCoeffs ((Array.replicate e 0).push v)) 0
+  let tables := powerTables (coords.take (j - 1)) ((degrees f).take (j - 1))
+  DensePoly.ofCoeffs (f.foldl (fun acc t =>
+    addAt (t.1.getD (j - 1) 0) (constZ t.2 * termValue tables (t.1.take (j - 1))) acc) []).toArray
 
 end LiteralSample
 

@@ -162,34 +162,78 @@ theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivat
       List.getElem?_eq_none (by simp; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
     simp
 
+/-- Homogenized Horner: the scale is `d^|cs|`, and `d` times the value is `d^|cs|` times the
+polynomial with coefficients `cs` at `a / d`. -/
+theorem eval_horner (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) : ∀ cs : List ZPoly,
+    (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).2).eval θ = (toPolyℝ d).eval θ ^ cs.length ∧
+    (toPolyℝ d).eval θ * (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).1).eval θ =
+      (toPolyℝ d).eval θ ^ cs.length * ∑ i ∈ Finset.range cs.length,
+        (toPolyℝ (cs.getD i 0)).eval θ * ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ) ^ i
+  | [] => by simp [Hex.Coverings.BPoly.horner, toPolyℝ_constZ]
+  | c :: cs => by
+    obtain ⟨h2, h1⟩ := eval_horner a d hd cs
+    simp only [Hex.Coverings.BPoly.horner, toPolyℝ_add, toPolyℝ_mul, eval_add, eval_mul, h2,
+      List.length_cons, Finset.sum_range_succ', List.getD_cons_succ, List.getD_cons_zero,
+      pow_zero, mul_one]
+    refine ⟨pow_succ _ _, ?_⟩
+    set D := (toPolyℝ d).eval θ
+    set A := (toPolyℝ a).eval θ
+    have hA : D * (A * (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).1).eval θ) =
+        A * (D ^ cs.length * ∑ i ∈ Finset.range cs.length,
+          (toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ i) := by
+      rw [← h1]; ring
+    rw [mul_add, hA, Finset.mul_sum, Finset.mul_sum]
+    have : ∀ i ∈ Finset.range cs.length,
+        A * (D ^ cs.length * ((toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ i)) =
+        D ^ (cs.length + 1) * ((toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ (i + 1)) := by
+      intro i _
+      rw [pow_succ (A / D), pow_succ D]
+      field_simp
+    rw [Finset.sum_congr rfl this, ← Finset.mul_sum]
+    ring
+
 /-- The cleared evaluation `Σ_k p_k a^k d^{deg - k}` at `θ` is `D^deg · p(A / D)`. -/
 theorem eval_evalAt (p : BPoly) (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) :
     (toPolyℝ (Hex.Coverings.BPoly.evalAt p a d)).eval θ =
       (toPolyℝ d).eval θ ^ (p.size - 1) *
         (spec θ p).eval ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ) := by
-  set A := (toPolyℝ a).eval θ
-  set D := (toPolyℝ d).eval θ
-  have key : ∀ (l : List ℕ) (acc : ZPoly), (toPolyℝ (l.foldl (fun acc k =>
-      acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) acc)).eval θ =
-      (toPolyℝ acc).eval θ + (l.map fun k ↦
-        (toPolyℝ (p.coeff k)).eval θ * A ^ k * D ^ (p.size - 1 - k)).sum := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons k l ih =>
-      intro acc
-      rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, toPolyℝ_mul, toPolyℝ_mul, eval_mul,
-        eval_mul, toPolyℝ_powZ, toPolyℝ_powZ, eval_pow, eval_pow, List.map_cons, List.sum_cons]
-      ring
-  rw [Hex.Coverings.BPoly.evalAt, key, toPolyℝ_zero, eval_zero, zero_add, eval_spec, Finset.mul_sum,
-    ← List.sum_toFinset _ (List.nodup_range), List.toFinset_range]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk' : k ≤ p.size - 1 := by have := Finset.mem_range.1 hk; omega
-  rw [div_pow]
-  have : D ^ (p.size - 1) = D ^ (p.size - 1 - k) * D ^ k := by
-    rw [← pow_add, Nat.sub_add_cancel hk']
-  rw [this]
-  field_simp
+  have hlen : p.toArray.toList.length = p.size := by simp [DensePoly.toArray, DensePoly.size]
+  have hget : ∀ i, p.toArray.toList.getD i 0 = p.coeff i := by
+    intro i
+    simp [DensePoly.toArray, DensePoly.coeff, Array.getD_eq_getD_getElem?,
+      List.getD_eq_getElem?_getD]
+  obtain ⟨-, h1⟩ := eval_horner a d hd p.toArray.toList
+  rw [hlen] at h1
+  simp only [hget] at h1
+  rw [Hex.Coverings.BPoly.evalAt, eval_spec]
+  rcases Nat.eq_zero_or_pos p.size with h0 | hpos
+  · have : p.toArray.toList = [] := List.eq_nil_of_length_eq_zero (hlen.trans h0)
+    rw [this, h0]
+    simp [Hex.Coverings.BPoly.horner]
+  · apply mul_left_cancel₀ hd
+    rw [h1, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos]
+
+theorem eval_getD_addAt : ∀ (e : ℕ) (v : ZPoly) (L : List ZPoly) (n : ℕ),
+    (toPolyℝ ((LiteralSample.addAt e v L).getD n 0)).eval θ =
+      (toPolyℝ (L.getD n 0)).eval θ + if n = e then (toPolyℝ v).eval θ else 0
+  | 0, v, [], n => by cases n <;> simp [LiteralSample.addAt]
+  | 0, v, c :: cs, n => by cases n <;> simp [LiteralSample.addAt, toPolyℝ_add]
+  | e + 1, v, [], n => by
+    cases n with
+    | zero => simp [LiteralSample.addAt]
+    | succ n => simpa [LiteralSample.addAt] using eval_getD_addAt e v [] n
+  | e + 1, v, c :: cs, n => by
+    cases n with
+    | zero => simp [LiteralSample.addAt]
+    | succ n => simpa [LiteralSample.addAt] using eval_getD_addAt e v cs n
+
+theorem spec_addAt (e : ℕ) (v : ZPoly) (L : List ZPoly) :
+    spec θ (DensePoly.ofCoeffs (LiteralSample.addAt e v L).toArray) =
+      spec θ (DensePoly.ofCoeffs L.toArray) + C ((toPolyℝ v).eval θ) * X ^ e := by
+  ext n
+  rw [coeff_add, coeff_ofCoeffs, coeff_ofCoeffs, coeff_C_mul_X_pow, Array.getD_eq_getD_getElem?,
+    Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_toArray,
+    ← List.getD_eq_getElem?_getD, ← List.getD_eq_getElem?_getD, eval_getD_addAt]
 
 theorem spec_monomial (e : ℕ) (v : ZPoly) :
     spec θ (DensePoly.ofCoeffs ((Array.replicate e 0).push v)) =
@@ -233,13 +277,13 @@ theorem eval_specialize (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ c
     simp [base, samplePoint, List.map_take]
   have hylen : ((samplePoint cs θ).take (j - 1)).length = j - 1 := by
     simp [samplePoint]; omega
-  have key : ∀ (l : KPoly) (acc : BPoly), (∀ u ∈ l, List.Forall₂ (· ≤ ·) (u.1.take (j - 1)) degs ∧
-      (u.1.take (j - 1)).length = base.length) →
-      (BPoly.spec θ (l.foldl (fun acc u =>
-        acc + DensePoly.ofCoeffs ((Array.replicate (u.1.getD (j - 1) 0) 0).push
-          (LiteralSample.constZ u.2 * LiteralSample.termValue base degs (u.1.take (j - 1)))))
-        acc)).eval t =
-      (BPoly.spec θ acc).eval t + clearing base degs *
+  have key : ∀ (l : KPoly) (acc : List ZPoly), (∀ u ∈ l,
+      List.Forall₂ (· ≤ ·) (u.1.take (j - 1)) degs ∧ (u.1.take (j - 1)).length = base.length) →
+      (BPoly.spec θ (DensePoly.ofCoeffs (l.foldl (fun acc u =>
+        LiteralSample.addAt (u.1.getD (j - 1) 0) (LiteralSample.constZ u.2 *
+          LiteralSample.termValue (LiteralSample.powerTables base degs) (u.1.take (j - 1))) acc)
+        acc).toArray)).eval t =
+      (BPoly.spec θ (DensePoly.ofCoeffs acc.toArray)).eval t + clearing base degs *
         Kernel.evalPoly ((samplePoint cs θ).take (j - 1) ++ [t]) l := by
     intro l
     induction l with
@@ -247,9 +291,10 @@ theorem eval_specialize (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ c
     | cons u l ih =>
       intro acc hl
       obtain ⟨h1, h2⟩ := hl u (List.mem_cons_self ..)
-      rw [List.foldl_cons, ih _ (fun v hv ↦ hl v (List.mem_cons_of_mem _ hv)), BPoly.spec_add,
-        BPoly.spec_monomial, eval_add, eval_mul, eval_C, eval_pow, eval_X, toPolyℝ_mul, eval_mul,
-        toPolyℝ_constZ, eval_C, eval_termValue θ hbase h1 h2, hy]
+      rw [List.foldl_cons, ih _ (fun v hv ↦ hl v (List.mem_cons_of_mem _ hv)), BPoly.spec_addAt,
+        eval_add, eval_mul, eval_C, eval_pow, eval_X, toPolyℝ_mul, eval_mul,
+        toPolyℝ_constZ, eval_C,
+        eval_termValue θ hbase h1 h2.ge (by rw [← h2, List.drop_length]; simp), hy]
       obtain ⟨m, c⟩ := u
       simp only [Kernel.evalPoly, evalMono_append, hylen]
       ring

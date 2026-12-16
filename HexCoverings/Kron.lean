@@ -80,10 +80,13 @@ merging of its terms. -/
 def ev (pt : Point) (c : KPoly) : Int :=
   (mergeAll pt.W 64 (places pt c)).foldl (fun a t => Int.add a (shiftI t.2 (pt.W * t.1))) 0
 
-/-- `c ^ n`. -/
-def powI (c : Int) : Nat → Int
-  | 0 => 1
-  | n + 1 => Int.mul c (powI c n)
+/-- `c ^ n`, through `Nat.pow` on the absolute value, which the kernel and compiled code
+evaluate by GMP. -/
+def powI (c : Int) (n : Nat) : Int :=
+  match c with
+  | .ofNat m => .ofNat (Nat.pow m n)
+  | .negSucc m =>
+    if Nat.beq (n % 2) 0 then .ofNat (Nat.pow (m + 1) n) else Int.neg (.ofNat (Nat.pow (m + 1) n))
 
 /-- `(-1)^n`. -/
 def sgnI (n : Nat) : Int := if n % 2 == 0 then 1 else -1

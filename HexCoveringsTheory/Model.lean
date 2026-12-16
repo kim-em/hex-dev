@@ -70,43 +70,80 @@ theorem toPolyℝ_constZ (c : Int) : toPolyℝ (LiteralSample.constZ c) = C (c :
   rw [HexPolyTheory.toPolynomial_C, Polynomial.map_C]
   rfl
 
+theorem toPolyℝ_powZ_go (p : ZPoly) :
+    ∀ fuel k, k ≤ fuel → toPolyℝ (LiteralSample.powZ.go p fuel k) = toPolyℝ p ^ k
+  | 0, k, hk => by
+    obtain rfl : k = 0 := by omega
+    simp [LiteralSample.powZ.go, toPolyℝ_constZ]
+  | fuel + 1, k, hk => by
+    by_cases h0 : k = 0
+    · subst h0; simp [LiteralSample.powZ.go, toPolyℝ_constZ]
+    by_cases h1 : k = 1
+    · subst h1; simp [LiteralSample.powZ.go]
+    have e0 : Nat.beq k 0 = false := Bool.of_not_eq_true fun h ↦ h0 (Nat.eq_of_beq_eq_true h)
+    have e1 : Nat.beq k 1 = false := Bool.of_not_eq_true fun h ↦ h1 (Nat.eq_of_beq_eq_true h)
+    have ih := toPolyℝ_powZ_go p fuel (k / 2) (by omega)
+    simp only [LiteralSample.powZ.go, e0, e1, Bool.false_eq_true, ↓reduceIte]
+    rcases Nat.mod_two_eq_zero_or_one k with hm | hm
+    · have e2 : Nat.beq (k % 2) 1 = false := by rw [hm]; rfl
+      simp only [e2, Bool.false_eq_true, ↓reduceIte]
+      rw [toPolyℝ_mul, ih, ← pow_add]
+      congr 1; omega
+    · have e2 : Nat.beq (k % 2) 1 = true := by rw [hm]; rfl
+      simp only [e2, ↓reduceIte]
+      rw [toPolyℝ_mul, toPolyℝ_mul, ih, ← pow_add, ← pow_succ]
+      congr 1; omega
+
 theorem toPolyℝ_powZ (p : ZPoly) (e : Nat) :
-    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e := by
-  induction e with
-  | zero => simp [LiteralSample.powZ, toPolyℝ_constZ]
-  | succ e ih =>
-    cases e with
-    | zero => simp [LiteralSample.powZ]
-    | succ e =>
-      show toPolyℝ (LiteralSample.powZ p (e + 1) * p) = _
-      rw [toPolyℝ_mul, ih, pow_succ _ (e + 1)]
+    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e :=
+  toPolyℝ_powZ_go p e e le_rfl
 
 theorem kernel_pow_eq (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
   induction e with
   | zero => rfl
   | succ e ih => rw [MvPoly.Kernel.pow, ih, pow_succ]
 
-/-- The cleared value of one monomial. -/
+/-- Entry `i ≤ n` of `clearedPowers.go a d n x` is `x · a^i · d^{n-i}`. -/
+theorem eval_clearedPowers_go (θ : ℝ) (a : ZPoly) (d : Nat) :
+    ∀ (n : Nat) (x : ZPoly) (i : Nat), i ≤ n →
+      (toPolyℝ ((LiteralSample.clearedPowers.go a d n x).getD i 0)).eval θ =
+        (toPolyℝ x).eval θ * (toPolyℝ a).eval θ ^ i * (d : ℝ) ^ (n - i)
+  | 0, x, i, hi => by
+    obtain rfl : i = 0 := by omega
+    simp [LiteralSample.clearedPowers.go]
+  | n + 1, x, 0, _ => by
+    simp [LiteralSample.clearedPowers.go, toPolyℝ_mul, toPolyℝ_constZ]
+    ring
+  | n + 1, x, i + 1, hi => by
+    simp only [LiteralSample.clearedPowers.go, List.getD_cons_succ]
+    rw [eval_clearedPowers_go θ a d n (x * a) i (by omega), toPolyℝ_mul, eval_mul,
+      show n + 1 - (i + 1) = n - i by omega, pow_succ]
+    ring
+
+/-- The cleared value of one monomial whose exponents beyond the coordinates vanish. -/
 theorem eval_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
-    {Es e : List Nat} (hE : List.Forall₂ (· ≤ ·) e Es) (hlen : e.length = cs.length) :
-    (toPolyℝ (LiteralSample.termValue cs Es e)).eval θ =
+    {Es e : List Nat} (hE : List.Forall₂ (· ≤ ·) e Es) (hlen : cs.length ≤ e.length)
+    (hz : ∀ x ∈ e.drop cs.length, x = 0) :
+    (toPolyℝ (LiteralSample.termValue (LiteralSample.powerTables cs Es) e)).eval θ =
       clearing cs Es * MvPoly.Kernel.evalMono (samplePoint cs θ) e := by
-  induction hE generalizing cs with
+  induction cs generalizing e Es with
   | nil =>
-    cases cs with
-    | nil => simp [LiteralSample.termValue, clearing, samplePoint, MvPoly.Kernel.evalMono,
-        toPolyℝ_constZ]
-    | cons c cs => simp at hlen
-  | @cons ei E e Es hle _ ih =>
-    cases cs with
+    have hall : (e.all fun x ↦ x == 0) = true := by
+      simpa only [List.all_eq_true, beq_iff_eq, List.length_nil, List.drop_zero] using hz
+    cases Es <;> simp [LiteralSample.powerTables, LiteralSample.termValue, hall, clearing,
+      samplePoint, toPolyℝ_constZ] <;> cases e <;> rfl
+  | cons c cs ih =>
+    cases hE with
     | nil => simp at hlen
-    | cons c cs =>
+    | @cons ei E e Es hle hE =>
       obtain ⟨a, d⟩ := c
       have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_cons_self ..)
-      simp only [LiteralSample.termValue, List.headD_cons, List.tail_cons, toPolyℝ_mul,
-        toPolyℝ_powZ, toPolyℝ_constZ, eval_mul, eval_pow, eval_C, clearing, samplePoint,
+      simp only [LiteralSample.powerTables, LiteralSample.termValue, LiteralSample.clearedPowers,
+        List.headD_cons, List.tail_cons, toPolyℝ_mul, eval_mul,
+        eval_clearedPowers_go θ a d E _ ei hle, toPolyℝ_constZ, eval_C, clearing, samplePoint,
         List.map_cons, MvPoly.Kernel.evalMono, kernel_pow_eq]
-      rw [ih (fun c hc ↦ hcs c (List.mem_cons_of_mem _ hc)) (by simpa using hlen)]
+      rw [ih (fun c hc ↦ hcs c (List.mem_cons_of_mem _ hc)) hE (by simpa using hlen)
+        (by simpa using hz)]
       simp only [samplePoint]
       have hpow : (d : ℝ) ^ E = (d : ℝ) ^ ei * (d : ℝ) ^ (E - ei) := by
         rw [← pow_add, Nat.add_sub_cancel' hle]
@@ -176,14 +213,15 @@ theorem eval_foldl_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c 
     {Es : List Nat} (l : KPoly)
     (hl : ∀ t ∈ l, List.Forall₂ (· ≤ ·) t.1 Es ∧ t.1.length = cs.length) (acc : ZPoly) :
     (toPolyℝ (l.foldl (fun acc t ↦ acc + LiteralSample.constZ t.2 *
-        LiteralSample.termValue cs Es t.1) acc)).eval θ =
+        LiteralSample.termValue (LiteralSample.powerTables cs Es) t.1) acc)).eval θ =
       (toPolyℝ acc).eval θ + clearing cs Es * Kernel.evalPoly (samplePoint cs θ) l := by
   induction l generalizing acc with
   | nil => simp [Kernel.evalPoly]
   | cons t l ih =>
     obtain ⟨h1, h2⟩ := hl t (List.mem_cons_self ..)
     rw [List.foldl_cons, ih (fun u hu ↦ hl u (List.mem_cons_of_mem _ hu)), toPolyℝ_add,
-      toPolyℝ_mul, eval_add, eval_mul, toPolyℝ_constZ, eval_C, eval_termValue θ hcs h1 h2]
+      toPolyℝ_mul, eval_add, eval_mul, toPolyℝ_constZ, eval_C,
+      eval_termValue θ hcs h1 h2.ge (by rw [← h2]; simp)]
     obtain ⟨m, c⟩ := t
     simp only [Kernel.evalPoly]
     ring

@@ -1,0 +1,696 @@
+diff --git a/HexCAD/Cert.lean b/HexCAD/Cert.lean
+index 376609585..783246d12 100644
+--- a/HexCAD/Cert.lean
++++ b/HexCAD/Cert.lean
+@@ -79,10 +79,14 @@ structure Link where
+   coords : List SignWitness
+ 
+ open Hex.Coverings in
+-/-- `e ^ deg p · p(r / e)`. -/
++/-- `e ^ deg p · p(r / e)`, by homogenized Horner. -/
+ def homEval (p r : ZPoly) (e : Int) : ZPoly :=
+-  (List.range p.size).foldl (fun acc j =>
+-    acc + LiteralSample.constZ (p.coeff j * e ^ (p.size - 1 - j)) * LiteralSample.powZ r j) 0
++  (go p.toArray.toList).1
++where
++  /-- `go cs = (v, e^|cs|)` with `v = Σ_j c_j · r^j · e^{|cs| - 1 - j}`. -/
++  go : List Int → ZPoly × Int
++    | [] => (0, 1)
++    | c :: cs => let q := go cs; (LiteralSample.constZ (c * q.2) + r * q.1, q.2 * e)
+ 
+ open Hex.Coverings in
+ /-- Check a link from the parent sample `P` to the child sample `C`. -/
+diff --git a/HexCADTheory/LazardEval.lean b/HexCADTheory/LazardEval.lean
+index 1eebd2a6e..ead035841 100644
+--- a/HexCADTheory/LazardEval.lean
++++ b/HexCADTheory/LazardEval.lean
+@@ -46,15 +46,15 @@ variable {k : ℕ}
+ 
+ /-! ## Signs of polynomials in fewer variables -/
+ 
+-theorem termValue_take {n : ℕ} :
+-    ∀ (cs : List (ZPoly × Nat)) (Es : List Nat) (e : List Nat), Es.length ≤ n →
+-      LiteralSample.termValue cs Es e = LiteralSample.termValue (cs.take n) Es e
+-  | [], _, _, _ => by simp
+-  | _ :: _, [], e, _ => by cases n <;> simp [LiteralSample.termValue]
+-  | c :: cs, E :: Es, e, h => by
++theorem powerTables_take {n : ℕ} :
++    ∀ (cs : List (ZPoly × Nat)) (Es : List Nat), Es.length ≤ n →
++      LiteralSample.powerTables cs Es = LiteralSample.powerTables (cs.take n) Es
++  | [], _, _ => by simp
++  | _ :: _, [], _ => by cases n <;> simp [LiteralSample.powerTables]
++  | c :: cs, E :: Es, h => by
+     obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at h; omega⟩
+-    simp only [List.take_succ_cons, LiteralSample.termValue]
+-    rw [termValue_take cs Es e.tail (by simp at h; omega)]
++    simp only [List.take_succ_cons, LiteralSample.powerTables]
++    rw [powerTables_take cs Es (by simp at h; omega)]
+ 
+ theorem length_degrees_le {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
+     (LiteralSample.degrees f).length ≤ n := by
+@@ -76,9 +76,9 @@ theorem LiteralSample.checkSign_sound_le {s : LiteralSample} {I : DyadicInterval
+     w.sign = sgn (Kernel.evalPoly (samplePoint s.coords θ) f) := by
+   set s' : LiteralSample := { s with coords := s.coords.take n }
+   have hsub : LiteralSample.clearedSubst s.coords f = LiteralSample.clearedSubst s'.coords f := by
+-    have key : ∀ e, LiteralSample.termValue s.coords (LiteralSample.degrees f) e =
+-        LiteralSample.termValue s'.coords (LiteralSample.degrees f) e :=
+-      fun e ↦ termValue_take _ _ e (length_degrees_le hf)
++    have key : LiteralSample.powerTables s.coords (LiteralSample.degrees f) =
++        LiteralSample.powerTables s'.coords (LiteralSample.degrees f) :=
++      powerTables_take _ _ (length_degrees_le hf)
+     simp only [LiteralSample.clearedSubst, key]
+   have h' : s'.checkSign f w = true := by
+     unfold LiteralSample.checkSign at h ⊢
+diff --git a/HexCADTheory/Link.lean b/HexCADTheory/Link.lean
+index 89d418947..96c7462d6 100644
+--- a/HexCADTheory/Link.lean
++++ b/HexCADTheory/Link.lean
+@@ -33,25 +33,54 @@ theorem eval_foldl_add {α : Type} (l : List α) (g : α → ZPoly) (acc : ZPoly
+   | cons j l ih => rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, List.map_cons,
+       List.sum_cons]; ring
+ 
++theorem eval_homEval_go (r : ZPoly) {e : Int} (he : (e : ℝ) ≠ 0) (t : ℝ) : ∀ cs : List Int,
++    ((Hex.CAD.Cert.homEval.go r e cs).2 : ℝ) = (e : ℝ) ^ cs.length ∧
++    (e : ℝ) * (toPolyℝ (Hex.CAD.Cert.homEval.go r e cs).1).eval t =
++      (e : ℝ) ^ cs.length * ∑ i ∈ Finset.range cs.length,
++        (cs.getD i 0 : ℝ) * ((toPolyℝ r).eval t / e) ^ i
++  | [] => by simp [Hex.CAD.Cert.homEval.go]
++  | c :: cs => by
++    obtain ⟨h2, h1⟩ := eval_homEval_go r he t cs
++    simp only [Hex.CAD.Cert.homEval.go, toPolyℝ_add, toPolyℝ_mul, eval_add, eval_mul,
++      toPolyℝ_constZ, eval_C, Int.cast_mul, h2, List.length_cons, Finset.sum_range_succ',
++      List.getD_cons_succ, List.getD_cons_zero, pow_zero, mul_one]
++    refine ⟨pow_succ _ _, ?_⟩
++    set R := (toPolyℝ r).eval t
++    have hR : (e : ℝ) * (R * (toPolyℝ (Hex.CAD.Cert.homEval.go r e cs).1).eval t) =
++        R * ((e : ℝ) ^ cs.length * ∑ i ∈ Finset.range cs.length,
++          (cs.getD i 0 : ℝ) * (R / e) ^ i) := by
++      rw [← h1]; ring
++    rw [mul_add, hR, Finset.mul_sum, Finset.mul_sum]
++    have : ∀ i ∈ Finset.range cs.length,
++        R * ((e : ℝ) ^ cs.length * ((cs.getD i 0 : ℝ) * (R / e) ^ i)) =
++        (e : ℝ) ^ (cs.length + 1) * ((cs.getD i 0 : ℝ) * (R / e) ^ (i + 1)) := by
++      intro i _
++      rw [pow_succ (R / e), pow_succ (e : ℝ)]
++      field_simp
++    rw [Finset.sum_congr rfl this, ← Finset.mul_sum]
++    ring
++
+ /-- `homEval p r e` evaluates to `e ^ deg p · p(r / e)`. -/
+ theorem eval_homEval (p r : ZPoly) {e : Int} (he : e ≠ 0) (t : ℝ) :
+     (toPolyℝ (Hex.CAD.Cert.homEval p r e)).eval t =
+       (e : ℝ) ^ (p.size - 1) * (toPolyℝ p).eval ((toPolyℝ r).eval t / e) := by
+   have he' : (e : ℝ) ≠ 0 := by exact_mod_cast he
+-  rw [Hex.CAD.Cert.homEval, eval_foldl_add]
+-  have h0 : (toPolyℝ (0 : ZPoly)).eval t = 0 := by
+-    simp
+-  rw [h0, zero_add]
+-  conv_rhs => rw [eval_toPolyℝ, Finset.mul_sum]
+-  rw [← List.sum_toFinset _ List.nodup_range, List.toFinset_range]
+-  refine Finset.sum_congr rfl fun j hj => ?_
+-  have hj' : j ≤ p.size - 1 := by simp at hj; omega
+-  rw [toPolyℝ_mul, eval_mul, toPolyℝ_constZ, eval_C, toPolyℝ_powZ, eval_pow]
+-  push_cast
+-  rw [div_pow, show p.size - 1 = (p.size - 1 - j) + j by omega, pow_add]
+-  field_simp
+-  rw [show p.size - 1 - j + j - j = p.size - 1 - j by omega]
+-  ring
++  have hlen : p.toArray.toList.length = p.size := by simp [DensePoly.toArray, DensePoly.size]
++  have hget : ∀ i, p.toArray.toList.getD i 0 = p.coeff i := by
++    intro i
++    simp [DensePoly.toArray, DensePoly.coeff, Array.getD_eq_getD_getElem?,
++      List.getD_eq_getElem?_getD]; rfl
++  obtain ⟨-, h1⟩ := eval_homEval_go r he' t p.toArray.toList
++  rw [hlen] at h1
++  simp only [hget] at h1
++  rw [Hex.CAD.Cert.homEval]
++  conv_rhs => rw [eval_toPolyℝ]
++  rcases Nat.eq_zero_or_pos p.size with h0 | hpos
++  · have : p.toArray.toList = [] := List.eq_nil_of_length_eq_zero (hlen.trans h0)
++    rw [this, h0]
++    simp [Hex.CAD.Cert.homEval.go]
++  · apply mul_left_cancel₀ he'
++    rw [h1, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos]
+ 
+ theorem pos_of_sgn {x : ℝ} (h : (1 : Int) = sgn x) : 0 < x := by
+   rcases lt_trichotomy x 0 with hn | hn | hn
+diff --git a/HexCoverings/Chain.lean b/HexCoverings/Chain.lean
+index 31f2a10af..19bd1dfd0 100644
+--- a/HexCoverings/Chain.lean
++++ b/HexCoverings/Chain.lean
+@@ -207,9 +207,12 @@ def mul (p q : Packed) : Packed := mergeRows p.length (rows q p)
+ /-- The constant `1`. -/
+ def one : Packed := [(0, 1)]
+ 
+-/-- Power by repeated multiplication. -/
++/-- `p ^ n` by repeated multiplication, returning `p` itself at `n = 1`. Packed products are
++schoolbook, so repeated squaring does not lower the cost; measured in the kernel it is slower
++from `n = 3` (`reports/data/hexcoverings-horner`). -/
+ def pow (p : Packed) : Nat → Packed
+   | 0 => one
++  | 1 => p
+   | n + 1 => mul p (pow p n)
+ 
+ /-- Structural equality. -/
+diff --git a/HexCoverings/Kron.lean b/HexCoverings/Kron.lean
+index e5e6808e7..82b872ae5 100644
+--- a/HexCoverings/Kron.lean
++++ b/HexCoverings/Kron.lean
+@@ -80,10 +80,13 @@ merging of its terms. -/
+ def ev (pt : Point) (c : KPoly) : Int :=
+   (mergeAll pt.W 64 (places pt c)).foldl (fun a t => Int.add a (shiftI t.2 (pt.W * t.1))) 0
+ 
+-/-- `c ^ n`. -/
+-def powI (c : Int) : Nat → Int
+-  | 0 => 1
+-  | n + 1 => Int.mul c (powI c n)
++/-- `c ^ n`, through `Nat.pow` on the absolute value, which the kernel and compiled code
++evaluate by GMP. -/
++def powI (c : Int) (n : Nat) : Int :=
++  match c with
++  | .ofNat m => .ofNat (Nat.pow m n)
++  | .negSucc m =>
++    if Nat.beq (n % 2) 0 then .ofNat (Nat.pow (m + 1) n) else Int.neg (.ofNat (Nat.pow (m + 1) n))
+ 
+ /-- `(-1)^n`. -/
+ def sgnI (n : Nat) : Int := if n % 2 == 0 then 1 else -1
+diff --git a/HexCoverings/RootCount.lean b/HexCoverings/RootCount.lean
+index 5673d64b2..b058fd982 100644
+--- a/HexCoverings/RootCount.lean
++++ b/HexCoverings/RootCount.lean
+@@ -63,10 +63,16 @@ def deriv (p : BPoly) : BPoly :=
+   DensePoly.ofCoeffs ((List.range (p.size - 1)).map fun k =>
+     LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1)).toArray
+ 
+-/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`. -/
++/-- Homogenized Horner: `horner a d cs = (v, d^|cs|)` with `v = Σ_k c_k · a^k · d^{|cs| - 1 - k}`
++for the coefficients `cs`, constant first. -/
++def horner (a d : ZPoly) : List ZPoly → ZPoly × ZPoly
++  | [] => (0, LiteralSample.constZ 1)
++  | c :: cs => let r := horner a d cs; (c * r.2 + a * r.1, r.2 * d)
++
++/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`, by homogenized
++Horner. -/
+ def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
+-  (List.range p.size).foldl (fun acc k =>
+-    acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) 0
++  (horner a d p.toArray.toList).1
+ 
+ /-- Leading coefficient. -/
+ def lead (p : BPoly) : ZPoly := p.coeff (p.size - 1)
+@@ -81,15 +87,20 @@ def checkValue (s : LiteralSample) (F : ZPoly) (w : SignWitness) : Bool :=
+   DensePoly.beqCoeffs (DensePoly.scale w.scale F) (s.m * w.quotient + w.remainder) &&
+   s.remainderOK w.remainder w.sign w.cert
+ 
++/-- Add `v` to entry `e` of a coefficient list, padding with zeros. -/
++def addAt : Nat → ZPoly → List ZPoly → List ZPoly
++  | 0, v, [] => [v]
++  | 0, v, c :: cs => (c + v) :: cs
++  | e + 1, v, [] => 0 :: addAt e v []
++  | e + 1, v, c :: cs => c :: addAt e v cs
++
+ /-- Specialize a member of level `j` (exponent lists of length `j`) in its
+-first `j - 1` coordinates, keeping the last as `x`. -/
++first `j - 1` coordinates, keeping the last as `x`. Each term's value is added to the
++coefficient of its power of `x`. -/
+ def specialize (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly :=
+-  let base := coords.take (j - 1)
+-  let degs := (degrees f).take (j - 1)
+-  f.foldl (fun acc t =>
+-    let e := t.1.getD (j - 1) 0
+-    let v := constZ t.2 * termValue base degs (t.1.take (j - 1))
+-    acc + DensePoly.ofCoeffs ((Array.replicate e 0).push v)) 0
++  let tables := powerTables (coords.take (j - 1)) ((degrees f).take (j - 1))
++  DensePoly.ofCoeffs (f.foldl (fun acc t =>
++    addAt (t.1.getD (j - 1) 0) (constZ t.2 * termValue tables (t.1.take (j - 1))) acc) []).toArray
+ 
+ end LiteralSample
+ 
+diff --git a/HexCoverings/Sample.lean b/HexCoverings/Sample.lean
+index 9a1ee621f..65547fe6d 100644
+--- a/HexCoverings/Sample.lean
++++ b/HexCoverings/Sample.lean
+@@ -80,12 +80,18 @@ def interval? (s : LiteralSample) : Option DyadicInterval :=
+ /-- The constant integer polynomial. -/
+ def constZ (c : Int) : ZPoly := DensePoly.C c
+ 
+-/-- Repeated multiplication, by structural recursion. Sample exponents are
+-formula degrees, so the linear recursion is short. -/
+-def powZ (p : ZPoly) : Nat → ZPoly
+-  | 0 => constZ 1
+-  | 1 => p
+-  | k + 1 => powZ p k * p
++/-- `p ^ k` by repeated squaring, structural in the fuel `k`; each step halves the
++exponent. -/
++def powZ (p : ZPoly) (k : Nat) : ZPoly :=
++  go k k
++where
++  /-- `go fuel k = p ^ k` when `k ≤ fuel`. -/
++  go : Nat → Nat → ZPoly
++    | 0, _ => constZ 1
++    | fuel + 1, k =>
++      if Nat.beq k 0 then constZ 1 else if Nat.beq k 1 then p else
++      let h := go fuel (k / 2)
++      if Nat.beq (k % 2) 1 then h * h * p else h * h
+ 
+ /-- Componentwise maximum of two exponent lists. -/
+ def maxExps : List Nat → List Nat → List Nat
+@@ -97,18 +103,34 @@ def maxExps : List Nat → List Nat → List Nat
+ def degrees (f : KPoly) : List Nat :=
+   f.foldl (fun d t => maxExps d t.1) []
+ 
+-/-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`. Exponents beyond
+-the coordinates must be zero, otherwise the value is zero. -/
+-def termValue : List (ZPoly × Nat) → List Nat → List Nat → ZPoly
+-  | (a, d) :: cs, E :: Es, e =>
+-    let ei := e.headD 0
+-    powZ a ei * constZ ((d : Int) ^ (E - ei)) * termValue cs Es e.tail
+-  | _, _, e => if e.all (· == 0) then constZ 1 else 0
+-
+-/-- The cleared substitution `F` of `f` at the coordinates. -/
++/-- The cleared powers `[a⁰ d^E, a¹ d^{E-1}, …, a^E d⁰]` of one coordinate `a / d` up to
++degree `E`, with `E` multiplications by `a`. -/
++def clearedPowers (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly :=
++  go E (constZ 1)
++where
++  /-- `go n x = [x d^n, x a d^{n-1}, …, x a^n]`. -/
++  go : Nat → ZPoly → List ZPoly
++    | 0, x => [x]
++    | n + 1, x => constZ ((d ^ (n + 1) : Nat) : Int) * x :: go n (x * a)
++
++/-- One table of cleared powers per coordinate, up to its degree `Eᵢ`. -/
++def powerTables : List (ZPoly × Nat) → List Nat → List (List ZPoly)
++  | c :: cs, E :: Es => clearedPowers c.1 c.2 E :: powerTables cs Es
++  | [], _ => []
++  | _ :: _, [] => []
++
++/-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`, read off the tables (`powerTables`).
++Exponents beyond the tables must be zero, otherwise the value is zero; each `eᵢ` must be at
++most `Eᵢ`. -/
++def termValue : List (List ZPoly) → List Nat → ZPoly
++  | t :: ts, e => t.getD (e.headD 0) 0 * termValue ts e.tail
++  | [], e => if e.all (· == 0) then constZ 1 else 0
++
++/-- The cleared substitution `F` of `f` at the coordinates. The powers of each coordinate are
++computed once, in `powerTables`, and shared by the terms. -/
+ def clearedSubst (coords : List (ZPoly × Nat)) (f : KPoly) : ZPoly :=
+-  let degs := degrees f
+-  f.foldl (fun acc t => acc + constZ t.2 * termValue coords degs t.1) 0
++  let tables := powerTables coords (degrees f)
++  f.foldl (fun acc t => acc + constZ t.2 * termValue tables t.1) 0
+ 
+ /-- The sample is well formed and `θ` is the only root of `m` in the
+ interval. -/
+diff --git a/HexCoveringsTheory/Chain.lean b/HexCoveringsTheory/Chain.lean
+index 88ad351cf..dc174ffef 100644
+--- a/HexCoveringsTheory/Chain.lean
++++ b/HexCoveringsTheory/Chain.lean
+@@ -166,10 +166,12 @@ theorem den_mul (p q : Packed) : den (mul p q) = den p * den q := by
+ 
+ theorem den_one : den one = 1 := by simp [one]
+ 
+-theorem den_pow (p : Packed) (n : Nat) : den (pow p n) = den p ^ n := by
+-  induction n with
+-  | zero => simp [pow, den_one]
+-  | succ n ih => rw [pow, den_mul, ih, pow_succ, mul_comm]
++theorem den_pow (p : Packed) : ∀ n, den (pow p n) = den p ^ n
++  | 0 => by simp [pow, den_one]
++  | 1 => by simp [pow]
++  | n + 2 => by
++    show den (mul p (pow p (n + 1))) = _
++    rw [den_mul, den_pow p (n + 1), pow_succ _ (n + 1), mul_comm]
+ 
+ theorem eq_of_beq {p q : Packed} (h : beq p q = true) : p = q := by
+   rw [beq_eq_impl] at h
+diff --git a/HexCoveringsTheory/Conflict.lean b/HexCoveringsTheory/Conflict.lean
+index 34c14b392..5d67daf62 100644
+--- a/HexCoveringsTheory/Conflict.lean
++++ b/HexCoveringsTheory/Conflict.lean
+@@ -390,36 +390,6 @@ theorem Prod.check_sound {path : Cert.Path} {v : Nat} {q : KPoly} {pr : Cert.Pro
+ 
+ /-! ## Signs at samples with fewer coordinates -/
+ 
+-/-- The cleared value of one monomial whose exponents beyond the coordinates vanish. -/
+-theorem eval_termValue' (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+-    {Es e : List Nat} (hE : List.Forall₂ (· ≤ ·) e Es) (hlen : cs.length ≤ e.length)
+-    (hz : ∀ x ∈ e.drop cs.length, x = 0) :
+-    (toPolyℝ (LiteralSample.termValue cs Es e)).eval θ =
+-      clearing cs Es * MvPoly.Kernel.evalMono (samplePoint cs θ) e := by
+-  induction cs generalizing e Es with
+-  | nil =>
+-    have hall : (e.all fun x ↦ x == 0) = true := by
+-      simpa only [List.all_eq_true, beq_iff_eq, List.length_nil, List.drop_zero] using hz
+-    cases Es <;> simp [LiteralSample.termValue, hall, clearing, samplePoint, toPolyℝ_constZ] <;>
+-      cases e <;> rfl
+-  | cons c cs ih =>
+-    cases hE with
+-    | nil => simp at hlen
+-    | @cons ei E e Es hle hE =>
+-      obtain ⟨a, d⟩ := c
+-      have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_cons_self ..)
+-      simp only [LiteralSample.termValue, List.headD_cons, List.tail_cons, toPolyℝ_mul,
+-        toPolyℝ_powZ, toPolyℝ_constZ, eval_mul, eval_pow, eval_C, clearing, samplePoint,
+-        List.map_cons, MvPoly.Kernel.evalMono, kernel_pow_eq]
+-      rw [ih (fun c hc ↦ hcs c (List.mem_cons_of_mem _ hc)) hE (by simpa using hlen)
+-        (by simpa using hz)]
+-      simp only [samplePoint]
+-      have hpow : (d : ℝ) ^ E = (d : ℝ) ^ ei * (d : ℝ) ^ (E - ei) := by
+-        rw [← pow_add, Nat.add_sub_cancel' hle]
+-      push_cast
+-      rw [hpow, div_pow]
+-      field_simp
+-
+ theorem eval_clearedSubst' (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+     {n : Nat} (hn : cs.length ≤ n) {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n)
+     (hlev : Cert.levelLE cs.length f = true) :
+@@ -429,7 +399,8 @@ theorem eval_clearedSubst' (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c 
+   have hdeg := le_degrees hf
+   suffices ∀ (l : KPoly), (∀ t ∈ l, t ∈ f) → ∀ acc : ZPoly,
+       (toPolyℝ (l.foldl (fun acc t ↦ acc + LiteralSample.constZ t.2 *
+-        LiteralSample.termValue cs (LiteralSample.degrees f) t.1) acc)).eval θ =
++        LiteralSample.termValue (LiteralSample.powerTables cs (LiteralSample.degrees f)) t.1)
++        acc)).eval θ =
+       (toPolyℝ acc).eval θ + clearing cs (LiteralSample.degrees f) *
+         Kernel.evalPoly (samplePoint cs θ) l by
+     simpa [LiteralSample.clearedSubst] using this f (fun _ h ↦ h) 0
+@@ -441,7 +412,7 @@ theorem eval_clearedSubst' (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c 
+     have ht := hl t (List.mem_cons_self ..)
+     rw [List.foldl_cons, ih (fun u hu ↦ hl u (List.mem_cons_of_mem _ hu)), toPolyℝ_add,
+       toPolyℝ_mul, eval_add, eval_mul, toPolyℝ_constZ, eval_C,
+-      eval_termValue' θ hcs (hdeg t ht) (by rw [hf t ht]; exact hn) (hlev t ht)]
++      eval_termValue θ hcs (hdeg t ht) (by rw [hf t ht]; exact hn) (hlev t ht)]
+     obtain ⟨m, c⟩ := t
+     simp only [Kernel.evalPoly]
+     ring
+diff --git a/HexCoveringsTheory/Kron.lean b/HexCoveringsTheory/Kron.lean
+index 322bc3a22..350ee2579 100644
+--- a/HexCoveringsTheory/Kron.lean
++++ b/HexCoveringsTheory/Kron.lean
+@@ -636,9 +636,28 @@ theorem eqI_getD : ∀ {a b : List Int}, eqI a b = true → ∀ n, a.getD n 0 =
+     | zero => simpa using h.1
+     | succ n => simpa using eqI_getD h.2 n
+ 
+-theorem powI_eq (c : Int) : ∀ n, powI c n = c ^ n
+-  | 0 => by rw [powI, pow_zero]
+-  | n + 1 => by rw [powI, powI_eq c n, imul, pow_succ, mul_comm]
++theorem powI_eq (c : Int) (n : Nat) : powI c n = c ^ n := by
++  cases c with
++  | ofNat m =>
++    show ((m ^ n : Nat) : Int) = (m : Int) ^ n
++    rw [Int.natCast_pow]
++  | negSucc m =>
++    show _ = (-((m + 1 : Nat) : Int)) ^ n
++    simp only [powI]
++    split
++    · next h =>
++      have he : Even n := Nat.even_iff.mpr (Nat.eq_of_beq_eq_true h)
++      rw [he.neg_pow]
++      show ((Nat.pow (m + 1) n : Nat) : Int) = _
++      rw [Nat.pow_eq, Int.natCast_pow]
++    · next h =>
++      have ho : Odd n := Nat.odd_iff.mpr (by
++        have := Nat.mod_two_eq_zero_or_one n
++        have : n % 2 ≠ 0 := fun h' ↦ h (by rw [h']; rfl)
++        omega)
++      rw [ho.neg_pow]
++      show -((Nat.pow (m + 1) n : Nat) : Int) = _
++      rw [Nat.pow_eq, Int.natCast_pow]
+ 
+ theorem inBox_spec {pt : Point} {d : Nat → Nat} (h : inBox pt d = true) :
+     ∀ vb ∈ pt.vars, d vb.1 < vb.2 := by
+diff --git a/HexCoveringsTheory/Model.lean b/HexCoveringsTheory/Model.lean
+index 4a9cbf662..b06b44568 100644
+--- a/HexCoveringsTheory/Model.lean
++++ b/HexCoveringsTheory/Model.lean
+@@ -70,43 +70,80 @@ theorem toPolyℝ_constZ (c : Int) : toPolyℝ (LiteralSample.constZ c) = C (c :
+   rw [HexPolyTheory.toPolynomial_C, Polynomial.map_C]
+   rfl
+ 
++theorem toPolyℝ_powZ_go (p : ZPoly) :
++    ∀ fuel k, k ≤ fuel → toPolyℝ (LiteralSample.powZ.go p fuel k) = toPolyℝ p ^ k
++  | 0, k, hk => by
++    obtain rfl : k = 0 := by omega
++    simp [LiteralSample.powZ.go, toPolyℝ_constZ]
++  | fuel + 1, k, hk => by
++    by_cases h0 : k = 0
++    · subst h0; simp [LiteralSample.powZ.go, toPolyℝ_constZ]
++    by_cases h1 : k = 1
++    · subst h1; simp [LiteralSample.powZ.go]
++    have e0 : Nat.beq k 0 = false := Bool.of_not_eq_true fun h ↦ h0 (Nat.eq_of_beq_eq_true h)
++    have e1 : Nat.beq k 1 = false := Bool.of_not_eq_true fun h ↦ h1 (Nat.eq_of_beq_eq_true h)
++    have ih := toPolyℝ_powZ_go p fuel (k / 2) (by omega)
++    simp only [LiteralSample.powZ.go, e0, e1, Bool.false_eq_true, ↓reduceIte]
++    rcases Nat.mod_two_eq_zero_or_one k with hm | hm
++    · have e2 : Nat.beq (k % 2) 1 = false := by rw [hm]; rfl
++      simp only [e2, Bool.false_eq_true, ↓reduceIte]
++      rw [toPolyℝ_mul, ih, ← pow_add]
++      congr 1; omega
++    · have e2 : Nat.beq (k % 2) 1 = true := by rw [hm]; rfl
++      simp only [e2, ↓reduceIte]
++      rw [toPolyℝ_mul, toPolyℝ_mul, ih, ← pow_add, ← pow_succ]
++      congr 1; omega
++
+ theorem toPolyℝ_powZ (p : ZPoly) (e : Nat) :
+-    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e := by
+-  induction e with
+-  | zero => simp [LiteralSample.powZ, toPolyℝ_constZ]
+-  | succ e ih =>
+-    cases e with
+-    | zero => simp [LiteralSample.powZ]
+-    | succ e =>
+-      show toPolyℝ (LiteralSample.powZ p (e + 1) * p) = _
+-      rw [toPolyℝ_mul, ih, pow_succ _ (e + 1)]
++    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e :=
++  toPolyℝ_powZ_go p e e le_rfl
+ 
+ theorem kernel_pow_eq (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
+   induction e with
+   | zero => rfl
+   | succ e ih => rw [MvPoly.Kernel.pow, ih, pow_succ]
+ 
+-/-- The cleared value of one monomial. -/
++/-- Entry `i ≤ n` of `clearedPowers.go a d n x` is `x · a^i · d^{n-i}`. -/
++theorem eval_clearedPowers_go (θ : ℝ) (a : ZPoly) (d : Nat) :
++    ∀ (n : Nat) (x : ZPoly) (i : Nat), i ≤ n →
++      (toPolyℝ ((LiteralSample.clearedPowers.go a d n x).getD i 0)).eval θ =
++        (toPolyℝ x).eval θ * (toPolyℝ a).eval θ ^ i * (d : ℝ) ^ (n - i)
++  | 0, x, i, hi => by
++    obtain rfl : i = 0 := by omega
++    simp [LiteralSample.clearedPowers.go]
++  | n + 1, x, 0, _ => by
++    simp [LiteralSample.clearedPowers.go, toPolyℝ_mul, toPolyℝ_constZ]
++    ring
++  | n + 1, x, i + 1, hi => by
++    simp only [LiteralSample.clearedPowers.go, List.getD_cons_succ]
++    rw [eval_clearedPowers_go θ a d n (x * a) i (by omega), toPolyℝ_mul, eval_mul,
++      show n + 1 - (i + 1) = n - i by omega, pow_succ]
++    ring
++
++/-- The cleared value of one monomial whose exponents beyond the coordinates vanish. -/
+ theorem eval_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2)
+-    {Es e : List Nat} (hE : List.Forall₂ (· ≤ ·) e Es) (hlen : e.length = cs.length) :
+-    (toPolyℝ (LiteralSample.termValue cs Es e)).eval θ =
++    {Es e : List Nat} (hE : List.Forall₂ (· ≤ ·) e Es) (hlen : cs.length ≤ e.length)
++    (hz : ∀ x ∈ e.drop cs.length, x = 0) :
++    (toPolyℝ (LiteralSample.termValue (LiteralSample.powerTables cs Es) e)).eval θ =
+       clearing cs Es * MvPoly.Kernel.evalMono (samplePoint cs θ) e := by
+-  induction hE generalizing cs with
++  induction cs generalizing e Es with
+   | nil =>
+-    cases cs with
+-    | nil => simp [LiteralSample.termValue, clearing, samplePoint, MvPoly.Kernel.evalMono,
+-        toPolyℝ_constZ]
+-    | cons c cs => simp at hlen
+-  | @cons ei E e Es hle _ ih =>
+-    cases cs with
++    have hall : (e.all fun x ↦ x == 0) = true := by
++      simpa only [List.all_eq_true, beq_iff_eq, List.length_nil, List.drop_zero] using hz
++    cases Es <;> simp [LiteralSample.powerTables, LiteralSample.termValue, hall, clearing,
++      samplePoint, toPolyℝ_constZ] <;> cases e <;> rfl
++  | cons c cs ih =>
++    cases hE with
+     | nil => simp at hlen
+-    | cons c cs =>
++    | @cons ei E e Es hle hE =>
+       obtain ⟨a, d⟩ := c
+       have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_cons_self ..)
+-      simp only [LiteralSample.termValue, List.headD_cons, List.tail_cons, toPolyℝ_mul,
+-        toPolyℝ_powZ, toPolyℝ_constZ, eval_mul, eval_pow, eval_C, clearing, samplePoint,
++      simp only [LiteralSample.powerTables, LiteralSample.termValue, LiteralSample.clearedPowers,
++        List.headD_cons, List.tail_cons, toPolyℝ_mul, eval_mul,
++        eval_clearedPowers_go θ a d E _ ei hle, toPolyℝ_constZ, eval_C, clearing, samplePoint,
+         List.map_cons, MvPoly.Kernel.evalMono, kernel_pow_eq]
+-      rw [ih (fun c hc ↦ hcs c (List.mem_cons_of_mem _ hc)) (by simpa using hlen)]
++      rw [ih (fun c hc ↦ hcs c (List.mem_cons_of_mem _ hc)) hE (by simpa using hlen)
++        (by simpa using hz)]
+       simp only [samplePoint]
+       have hpow : (d : ℝ) ^ E = (d : ℝ) ^ ei * (d : ℝ) ^ (E - ei) := by
+         rw [← pow_add, Nat.add_sub_cancel' hle]
+@@ -176,14 +213,15 @@ theorem eval_foldl_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c
+     {Es : List Nat} (l : KPoly)
+     (hl : ∀ t ∈ l, List.Forall₂ (· ≤ ·) t.1 Es ∧ t.1.length = cs.length) (acc : ZPoly) :
+     (toPolyℝ (l.foldl (fun acc t ↦ acc + LiteralSample.constZ t.2 *
+-        LiteralSample.termValue cs Es t.1) acc)).eval θ =
++        LiteralSample.termValue (LiteralSample.powerTables cs Es) t.1) acc)).eval θ =
+       (toPolyℝ acc).eval θ + clearing cs Es * Kernel.evalPoly (samplePoint cs θ) l := by
+   induction l generalizing acc with
+   | nil => simp [Kernel.evalPoly]
+   | cons t l ih =>
+     obtain ⟨h1, h2⟩ := hl t (List.mem_cons_self ..)
+     rw [List.foldl_cons, ih (fun u hu ↦ hl u (List.mem_cons_of_mem _ hu)), toPolyℝ_add,
+-      toPolyℝ_mul, eval_add, eval_mul, toPolyℝ_constZ, eval_C, eval_termValue θ hcs h1 h2]
++      toPolyℝ_mul, eval_add, eval_mul, toPolyℝ_constZ, eval_C,
++      eval_termValue θ hcs h1 h2.ge (by rw [← h2]; simp)]
+     obtain ⟨m, c⟩ := t
+     simp only [Kernel.evalPoly]
+     ring
+diff --git a/HexCoveringsTheory/RootCount.lean b/HexCoveringsTheory/RootCount.lean
+index 66db336ee..ba3975abf 100644
+--- a/HexCoveringsTheory/RootCount.lean
++++ b/HexCoveringsTheory/RootCount.lean
+@@ -162,44 +162,78 @@ theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivat
+       List.getElem?_eq_none (by simp; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
+     simp
+ 
++/-- Homogenized Horner: the scale is `d^|cs|`, and `d` times the value is `d^|cs|` times the
++polynomial with coefficients `cs` at `a / d`. -/
++theorem eval_horner (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) : ∀ cs : List ZPoly,
++    (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).2).eval θ = (toPolyℝ d).eval θ ^ cs.length ∧
++    (toPolyℝ d).eval θ * (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).1).eval θ =
++      (toPolyℝ d).eval θ ^ cs.length * ∑ i ∈ Finset.range cs.length,
++        (toPolyℝ (cs.getD i 0)).eval θ * ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ) ^ i
++  | [] => by simp [Hex.Coverings.BPoly.horner, toPolyℝ_constZ]
++  | c :: cs => by
++    obtain ⟨h2, h1⟩ := eval_horner a d hd cs
++    simp only [Hex.Coverings.BPoly.horner, toPolyℝ_add, toPolyℝ_mul, eval_add, eval_mul, h2,
++      List.length_cons, Finset.sum_range_succ', List.getD_cons_succ, List.getD_cons_zero,
++      pow_zero, mul_one]
++    refine ⟨pow_succ _ _, ?_⟩
++    set D := (toPolyℝ d).eval θ
++    set A := (toPolyℝ a).eval θ
++    have hA : D * (A * (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).1).eval θ) =
++        A * (D ^ cs.length * ∑ i ∈ Finset.range cs.length,
++          (toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ i) := by
++      rw [← h1]; ring
++    rw [mul_add, hA, Finset.mul_sum, Finset.mul_sum]
++    have : ∀ i ∈ Finset.range cs.length,
++        A * (D ^ cs.length * ((toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ i)) =
++        D ^ (cs.length + 1) * ((toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ (i + 1)) := by
++      intro i _
++      rw [pow_succ (A / D), pow_succ D]
++      field_simp
++    rw [Finset.sum_congr rfl this, ← Finset.mul_sum]
++    ring
++
+ /-- The cleared evaluation `Σ_k p_k a^k d^{deg - k}` at `θ` is `D^deg · p(A / D)`. -/
+ theorem eval_evalAt (p : BPoly) (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) :
+     (toPolyℝ (Hex.Coverings.BPoly.evalAt p a d)).eval θ =
+       (toPolyℝ d).eval θ ^ (p.size - 1) *
+         (spec θ p).eval ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ) := by
+-  set A := (toPolyℝ a).eval θ
+-  set D := (toPolyℝ d).eval θ
+-  have key : ∀ (l : List ℕ) (acc : ZPoly), (toPolyℝ (l.foldl (fun acc k =>
+-      acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) acc)).eval θ =
+-      (toPolyℝ acc).eval θ + (l.map fun k ↦
+-        (toPolyℝ (p.coeff k)).eval θ * A ^ k * D ^ (p.size - 1 - k)).sum := by
+-    intro l
+-    induction l with
+-    | nil => simp
+-    | cons k l ih =>
+-      intro acc
+-      rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, toPolyℝ_mul, toPolyℝ_mul, eval_mul,
+-        eval_mul, toPolyℝ_powZ, toPolyℝ_powZ, eval_pow, eval_pow, List.map_cons, List.sum_cons]
+-      ring
+-  rw [Hex.Coverings.BPoly.evalAt, key, toPolyℝ_zero, eval_zero, zero_add, eval_spec, Finset.mul_sum,
+-    ← List.sum_toFinset _ (List.nodup_range), List.toFinset_range]
+-  refine Finset.sum_congr rfl fun k hk ↦ ?_
+-  have hk' : k ≤ p.size - 1 := by have := Finset.mem_range.1 hk; omega
+-  rw [div_pow]
+-  have : D ^ (p.size - 1) = D ^ (p.size - 1 - k) * D ^ k := by
+-    rw [← pow_add, Nat.sub_add_cancel hk']
+-  rw [this]
+-  field_simp
+-
+-theorem spec_monomial (e : ℕ) (v : ZPoly) :
+-    spec θ (DensePoly.ofCoeffs ((Array.replicate e 0).push v)) =
+-      C ((toPolyℝ v).eval θ) * X ^ e := by
++  have hlen : p.toArray.toList.length = p.size := by simp [DensePoly.toArray, DensePoly.size]
++  have hget : ∀ i, p.toArray.toList.getD i 0 = p.coeff i := by
++    intro i
++    simp [DensePoly.toArray, DensePoly.coeff, Array.getD_eq_getD_getElem?,
++      List.getD_eq_getElem?_getD]
++  obtain ⟨-, h1⟩ := eval_horner a d hd p.toArray.toList
++  rw [hlen] at h1
++  simp only [hget] at h1
++  rw [Hex.Coverings.BPoly.evalAt, eval_spec]
++  rcases Nat.eq_zero_or_pos p.size with h0 | hpos
++  · have : p.toArray.toList = [] := List.eq_nil_of_length_eq_zero (hlen.trans h0)
++    rw [this, h0]
++    simp [Hex.Coverings.BPoly.horner]
++  · apply mul_left_cancel₀ hd
++    rw [h1, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos]
++
++theorem eval_getD_addAt : ∀ (e : ℕ) (v : ZPoly) (L : List ZPoly) (n : ℕ),
++    (toPolyℝ ((LiteralSample.addAt e v L).getD n 0)).eval θ =
++      (toPolyℝ (L.getD n 0)).eval θ + if n = e then (toPolyℝ v).eval θ else 0
++  | 0, v, [], n => by cases n <;> simp [LiteralSample.addAt]
++  | 0, v, c :: cs, n => by cases n <;> simp [LiteralSample.addAt, toPolyℝ_add]
++  | e + 1, v, [], n => by
++    cases n with
++    | zero => simp [LiteralSample.addAt]
++    | succ n => simpa [LiteralSample.addAt] using eval_getD_addAt e v [] n
++  | e + 1, v, c :: cs, n => by
++    cases n with
++    | zero => simp [LiteralSample.addAt]
++    | succ n => simpa [LiteralSample.addAt] using eval_getD_addAt e v cs n
++
++theorem spec_addAt (e : ℕ) (v : ZPoly) (L : List ZPoly) :
++    spec θ (DensePoly.ofCoeffs (LiteralSample.addAt e v L).toArray) =
++      spec θ (DensePoly.ofCoeffs L.toArray) + C ((toPolyℝ v).eval θ) * X ^ e := by
+   ext n
+-  rw [coeff_ofCoeffs, coeff_C_mul_X_pow, Array.getD_eq_getD_getElem?, Array.getElem?_push]
+-  rcases lt_trichotomy n e with h | rfl | h
+-  · simp [h.ne, h]
+-  · simp
+-  · simp [h.ne', show ¬ n < e by omega]
++  rw [coeff_add, coeff_ofCoeffs, coeff_ofCoeffs, coeff_C_mul_X_pow, Array.getD_eq_getD_getElem?,
++    Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_toArray,
++    ← List.getD_eq_getElem?_getD, ← List.getD_eq_getElem?_getD, eval_getD_addAt]
+ 
+ end BPoly
+ 
+@@ -233,13 +267,13 @@ theorem eval_specialize (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ c
+     simp [base, samplePoint, List.map_take]
+   have hylen : ((samplePoint cs θ).take (j - 1)).length = j - 1 := by
+     simp [samplePoint]; omega
+-  have key : ∀ (l : KPoly) (acc : BPoly), (∀ u ∈ l, List.Forall₂ (· ≤ ·) (u.1.take (j - 1)) degs ∧
+-      (u.1.take (j - 1)).length = base.length) →
+-      (BPoly.spec θ (l.foldl (fun acc u =>
+-        acc + DensePoly.ofCoeffs ((Array.replicate (u.1.getD (j - 1) 0) 0).push
+-          (LiteralSample.constZ u.2 * LiteralSample.termValue base degs (u.1.take (j - 1)))))
+-        acc)).eval t =
+-      (BPoly.spec θ acc).eval t + clearing base degs *
++  have key : ∀ (l : KPoly) (acc : List ZPoly), (∀ u ∈ l,
++      List.Forall₂ (· ≤ ·) (u.1.take (j - 1)) degs ∧ (u.1.take (j - 1)).length = base.length) →
++      (BPoly.spec θ (DensePoly.ofCoeffs (l.foldl (fun acc u =>
++        LiteralSample.addAt (u.1.getD (j - 1) 0) (LiteralSample.constZ u.2 *
++          LiteralSample.termValue (LiteralSample.powerTables base degs) (u.1.take (j - 1))) acc)
++        acc).toArray)).eval t =
++      (BPoly.spec θ (DensePoly.ofCoeffs acc.toArray)).eval t + clearing base degs *
+         Kernel.evalPoly ((samplePoint cs θ).take (j - 1) ++ [t]) l := by
+     intro l
+     induction l with
+@@ -247,9 +281,10 @@ theorem eval_specialize (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ c
+     | cons u l ih =>
+       intro acc hl
+       obtain ⟨h1, h2⟩ := hl u (List.mem_cons_self ..)
+-      rw [List.foldl_cons, ih _ (fun v hv ↦ hl v (List.mem_cons_of_mem _ hv)), BPoly.spec_add,
+-        BPoly.spec_monomial, eval_add, eval_mul, eval_C, eval_pow, eval_X, toPolyℝ_mul, eval_mul,
+-        toPolyℝ_constZ, eval_C, eval_termValue θ hbase h1 h2, hy]
++      rw [List.foldl_cons, ih _ (fun v hv ↦ hl v (List.mem_cons_of_mem _ hv)), BPoly.spec_addAt,
++        eval_add, eval_mul, eval_C, eval_pow, eval_X, toPolyℝ_mul, eval_mul,
++        toPolyℝ_constZ, eval_C,
++        eval_termValue θ hbase h1 h2.ge (by rw [← h2, List.drop_length]; simp), hy]
+       obtain ⟨m, c⟩ := u
+       simp only [Kernel.evalPoly, evalMono_append, hylen]
+       ring

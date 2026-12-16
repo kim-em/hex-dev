@@ -207,9 +207,12 @@ def mul (p q : Packed) : Packed := mergeRows p.length (rows q p)
 /-- The constant `1`. -/
 def one : Packed := [(0, 1)]
 
-/-- Power by repeated multiplication. -/
+/-- `p ^ n` by repeated multiplication, returning `p` itself at `n = 1`. On the measured
+inputs and exponents `2` to `16` (`reports/data/hexcoverings-horner/PowKernel.lean`), repeated
+squaring was slower in the kernel from `n = 3`. -/
 def pow (p : Packed) : Nat → Packed
   | 0 => one
+  | 1 => p
   | n + 1 => mul p (pow p n)
 
 /-- Structural equality. -/

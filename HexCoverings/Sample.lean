@@ -80,12 +80,18 @@ def interval? (s : LiteralSample) : Option DyadicInterval :=
 /-- The constant integer polynomial. -/
 def constZ (c : Int) : ZPoly := DensePoly.C c
 
-/-- Repeated multiplication, by structural recursion. Sample exponents are
-formula degrees, so the linear recursion is short. -/
-def powZ (p : ZPoly) : Nat → ZPoly
-  | 0 => constZ 1
-  | 1 => p
-  | k + 1 => powZ p k * p
+/-- `p ^ k` by repeated squaring, structural in the fuel `k`; each step halves the
+exponent. -/
+def powZ (p : ZPoly) (k : Nat) : ZPoly :=
+  go k k
+where
+  /-- `go fuel k = p ^ k` when `k ≤ fuel`. -/
+  go : Nat → Nat → ZPoly
+    | 0, _ => constZ 1
+    | fuel + 1, k =>
+      if Nat.beq k 0 then constZ 1 else if Nat.beq k 1 then p else
+      let h := go fuel (k / 2)
+      if Nat.beq (k % 2) 1 then h * h * p else h * h
 
 /-- Componentwise maximum of two exponent lists. -/
 def maxExps : List Nat → List Nat → List Nat
@@ -97,18 +103,34 @@ def maxExps : List Nat → List Nat → List Nat
 def degrees (f : KPoly) : List Nat :=
   f.foldl (fun d t => maxExps d t.1) []
 
-/-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`. Exponents beyond
-the coordinates must be zero, otherwise the value is zero. -/
-def termValue : List (ZPoly × Nat) → List Nat → List Nat → ZPoly
-  | (a, d) :: cs, E :: Es, e =>
-    let ei := e.headD 0
-    powZ a ei * constZ ((d : Int) ^ (E - ei)) * termValue cs Es e.tail
-  | _, _, e => if e.all (· == 0) then constZ 1 else 0
+/-- The cleared powers `[a⁰ d^E, a¹ d^{E-1}, …, a^E d⁰]` of one coordinate `a / d` up to
+degree `E`, with `E` multiplications by `a`. -/
+def clearedPowers (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly :=
+  go E (constZ 1)
+where
+  /-- `go n x = [x d^n, x a d^{n-1}, …, x a^n]`. -/
+  go : Nat → ZPoly → List ZPoly
+    | 0, x => [x]
+    | n + 1, x => constZ ((d ^ (n + 1) : Nat) : Int) * x :: go n (x * a)
 
-/-- The cleared substitution `F` of `f` at the coordinates. -/
+/-- One table of cleared powers per coordinate, up to its degree `Eᵢ`. -/
+def powerTables : List (ZPoly × Nat) → List Nat → List (List ZPoly)
+  | c :: cs, E :: Es => clearedPowers c.1 c.2 E :: powerTables cs Es
+  | [], _ => []
+  | _ :: _, [] => []
+
+/-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`, read off the tables (`powerTables`).
+Exponents beyond the tables must be zero, otherwise the value is zero; each `eᵢ` must be at
+most `Eᵢ`. -/
+def termValue : List (List ZPoly) → List Nat → ZPoly
+  | t :: ts, e => t.getD (e.headD 0) 0 * termValue ts e.tail
+  | [], e => if e.all (· == 0) then constZ 1 else 0
+
+/-- The cleared substitution `F` of `f` at the coordinates. The powers of each coordinate are
+computed once, in `powerTables`, and shared by the terms. -/
 def clearedSubst (coords : List (ZPoly × Nat)) (f : KPoly) : ZPoly :=
-  let degs := degrees f
-  f.foldl (fun acc t => acc + constZ t.2 * termValue coords degs t.1) 0
+  let tables := powerTables coords (degrees f)
+  f.foldl (fun acc t => acc + constZ t.2 * termValue tables t.1) 0
 
 /-- The sample is well formed and `θ` is the only root of `m` in the
 interval. -/
