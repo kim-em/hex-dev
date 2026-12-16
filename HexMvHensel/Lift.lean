@@ -1579,18 +1579,18 @@ theorem errorUpdate_eq (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat)
 /-- A fold whose state also carries `g x`, with the same `pre`, stopping test and
 update on the first component, agrees with the plain fold. -/
 theorem foldlMUntil_map {α β γ δ : Type} (g : α → δ)
-    (pre : α → γ) (stop : α → γ → Bool) (next : α → γ → β → Option α)
-    (pre' : α × δ → γ) (stop' : α × δ → γ → Bool)
+    (pre : α → γ) (halt : α → γ → Bool) (next : α → γ → β → Option α)
+    (pre' : α × δ → γ) (halt' : α × δ → γ → Bool)
     (next' : α × δ → γ → β → Option (α × δ))
     (hpre : ∀ x, pre' (x, g x) = pre x)
-    (hstop : ∀ x e, stop' (x, g x) e = stop x e)
+    (hhalt : ∀ x e, halt' (x, g x) e = halt x e)
     (hnext : ∀ x e b, next' (x, g x) e b = (next x e b).map fun y => (y, g y)) :
     ∀ (l : List β) (x : α),
-      Frame.foldlMUntil pre' stop' next' l (x, g x) =
-        (Frame.foldlMUntil pre stop next l x).map fun y => (y, g y)
+      Frame.foldlMUntil pre' halt' next' l (x, g x) =
+        (Frame.foldlMUntil pre halt next l x).map fun y => (y, g y)
   | [], _ => rfl
   | b :: l, x => by
-      simp only [Frame.foldlMUntil, hpre, hstop]
+      simp only [Frame.foldlMUntil, hpre, hhalt]
       split
       · rfl
       · rw [hnext]
@@ -1598,7 +1598,7 @@ theorem foldlMUntil_map {α β γ δ : Type} (g : α → δ)
         | none => rfl
         | some y =>
             simp only [Option.map_some, Option.bind_some]
-            exact foldlMUntil_map g pre stop next pre' stop' next' hpre hstop hnext l y
+            exact foldlMUntil_map g pre halt next pre' halt' next' hpre hhalt hnext l y
 
 /-- Pairing the value of an option with `g` of it and projecting back to the
 first component returns the original option. -/

@@ -399,28 +399,28 @@ theorem foldlM_const {α β : Type} (f : α → β → Option α) (x : α)
       exact foldlM_const f x hf l
 
 /-- `foldlM` of `fun x b => next x (pre x) b`, stopping as soon as
-`stop x (pre x)` holds.  The value `pre x` is computed once per step and
+`halt x (pre x)` holds.  The value `pre x` is computed once per step and
 shared by the test and the step. -/
-def foldlMUntil {α β γ : Type} (pre : α → γ) (stop : α → γ → Bool)
+def foldlMUntil {α β γ : Type} (pre : α → γ) (halt : α → γ → Bool)
     (next : α → γ → β → Option α) : List β → α → Option α
   | [], x => some x
   | b :: l, x =>
       let e := pre x
-      if stop x e then some x
-      else (next x e b).bind (foldlMUntil pre stop next l)
+      if halt x e then some x
+      else (next x e b).bind (foldlMUntil pre halt next l)
 
 /-- Stopping early changes nothing when every stopped state is a fixed point
 of the remaining steps. -/
-theorem foldlMUntil_eq {α β γ : Type} (pre : α → γ) (stop : α → γ → Bool)
+theorem foldlMUntil_eq {α β γ : Type} (pre : α → γ) (halt : α → γ → Bool)
     (next : α → γ → β → Option α)
-    (hfix : ∀ x, stop x (pre x) = true → ∀ b, next x (pre x) b = some x) :
+    (hfix : ∀ x, halt x (pre x) = true → ∀ b, next x (pre x) b = some x) :
     ∀ (l : List β) (x : α),
-      foldlMUntil pre stop next l x = l.foldlM (fun x b => next x (pre x) b) x
+      foldlMUntil pre halt next l x = l.foldlM (fun x b => next x (pre x) b) x
   | [], _ => rfl
   | b :: l, x => by
       unfold foldlMUntil
       rw [List.foldlM_cons]
-      by_cases hs : stop x (pre x) = true
+      by_cases hs : halt x (pre x) = true
       · rw [ite_eq_left hs, hfix x hs b]
         simp only [Option.bind_eq_bind, Option.bind_some]
         exact (foldlM_const _ x (hfix x hs) l).symm
@@ -429,25 +429,25 @@ theorem foldlMUntil_eq {α β γ : Type} (pre : α → γ) (stop : α → γ →
         | none => rfl
         | some y =>
             simp only [Option.bind_eq_bind, Option.bind_some]
-            exact foldlMUntil_eq pre stop next hfix l y
+            exact foldlMUntil_eq pre halt next hfix l y
 
 /-- A fold whose state also carries `g x`, read through `pre'` in place of
 `pre x`, agrees with the plain fold. -/
 theorem foldlMUntil_carry {α β γ γ' δ : Type} (g : α → δ)
-    (pre : α → γ) (stop : α → γ → Bool) (next : α → γ → β → Option α)
-    (pre' : α × δ → γ') (stop' : α × δ → γ' → Bool)
+    (pre : α → γ) (halt : α → γ → Bool) (next : α → γ → β → Option α)
+    (pre' : α × δ → γ') (halt' : α × δ → γ' → Bool)
     (next' : α × δ → γ' → β → Option (α × δ))
-    (hstop : ∀ x, stop' (x, g x) (pre' (x, g x)) = stop x (pre x))
+    (hhalt : ∀ x, halt' (x, g x) (pre' (x, g x)) = halt x (pre x))
     (hnext : ∀ x b, next' (x, g x) (pre' (x, g x)) b =
       (next x (pre x) b).map fun y => (y, g y)) :
     ∀ (l : List β) (x : α),
-      foldlMUntil pre' stop' next' l (x, g x) =
-        (foldlMUntil pre stop next l x).map fun y => (y, g y)
+      foldlMUntil pre' halt' next' l (x, g x) =
+        (foldlMUntil pre halt next l x).map fun y => (y, g y)
   | [], _ => rfl
   | b :: l, x => by
       unfold foldlMUntil
       dsimp only
-      rw [hstop]
+      rw [hhalt]
       split
       · rfl
       · rw [hnext]
@@ -455,7 +455,7 @@ theorem foldlMUntil_carry {α β γ γ' δ : Type} (g : α → δ)
         | none => rfl
         | some y =>
             simp only [Option.map_some, Option.bind_some]
-            exact foldlMUntil_carry g pre stop next pre' stop' next' hstop hnext l y
+            exact foldlMUntil_carry g pre halt next pre' halt' next' hhalt hnext l y
 
 /-! # The recursion only introduces the variables it visits -/
 

@@ -239,7 +239,7 @@ structure Elimination where
   /-- The quantifiers remaining over `formula`; empty on success. -/
   quantifiers : List Quantifier
   /-- Why elimination stopped, for a residual. -/
-  stop : Option Reason
+  reason : Option Reason
   /-- `"nested"` or `"prenex"`. -/
   route : String
   /-- A proof of `∀ ρ, Kernel.prenexToProp n quantifiers formula ρ ↔ reified.source ρ`
@@ -271,28 +271,27 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
     let rhs ← mkAppM ``ElimResult.success #[quoteFormula ψ]
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let proof ← compose r (fun h ρ => mkAppM ``nestedScoped_correct #[h, ρ]) h
-    return { reified := r, formula := ψ, quantifiers := [], stop := none, route := "nested", proof }
+    return { reified := r, formula := ψ, quantifiers := [], reason := none, route := "nested", proof }
   -- Prenex route.
   let (hp, qsE, φE, qsV, φV) ← literalParts r.formula
   let (outcome, steps) ← qeTraced params.size qsV φV budget
   if trace then
     let (h, qs, ψ) ← traceProof params.size qsV φV budget steps
     let proof ← compose r (fun h ρ => mkAppM ``traceLit_correct #[hp, h, ρ]) h
-    let stop := match outcome with | .residual _ _ reason => some reason | .success _ => none
-    return { reified := r, formula := ψ, quantifiers := qs, stop, route := "prenex", proof }
+    let reason := match outcome with | .residual _ _ reason => some reason | .success _ => none
+    return { reified := r, formula := ψ, quantifiers := qs, reason, route := "prenex", proof }
   let lhs := mkApp5 (mkConst ``Kernel.qe) n qsE φE B (← planOf params.size qsV steps)
   match outcome with
   | .success ψ =>
     let rhs := mkApp (mkConst ``Kernel.Outcome.success) (quoteFormula ψ)
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let proof ← compose r (fun h ρ => mkAppM ``qeLit_correct #[hp, h, ρ]) h
-    return { reified := r, formula := ψ, quantifiers := [], stop := none, route := "prenex", proof }
+    return { reified := r, formula := ψ, quantifiers := [], reason := none, route := "prenex", proof }
   | .residual qs ψ reason =>
     let qsE ← mkListLit (mkConst ``Quantifier) (qs.map quoteQuantifier)
     let rhs := mkApp3 (mkConst ``Kernel.Outcome.residual) qsE (quoteFormula ψ) (quoteReason reason)
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let proof ← compose r (fun h ρ => mkAppM ``qeLit_residual #[hp, h, ρ]) h
-    let stop := some reason
-    return { reified := r, formula := ψ, quantifiers := qs, stop, route := "prenex", proof }
+    return { reified := r, formula := ψ, quantifiers := qs, reason := some reason, route := "prenex", proof }
 
 end Hex.VirtualSubst.Meta

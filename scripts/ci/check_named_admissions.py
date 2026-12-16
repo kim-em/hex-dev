@@ -13,8 +13,16 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = Path("HexRealRootsTheory/TarskiSoundness.lean")
+# A keyword followed by one of these characters is part of a longer Lean
+# identifier (`stop'`, `admit?`, `axiom₁`), which Lean lexes as that identifier,
+# never as the keyword. This is a subset of Lean's identifier characters, so
+# the check errs towards reporting.
+CONTINUES = r"(?![A-Za-z0-9_'!?₀-₉])"
 ADMISSION = re.compile(
-    r"\b[A-Za-z_]*[sS]orry[A-Za-z_]*\b|\b(?:admit|admitGoal|axiom|native_decide|ofReduceBool)\b|^\s*(?:(?:private|protected|noncomputable|unsafe)\s+)*constant\b(?=\s+(?:[A-Za-z_]|[^\x00-\x7f]))|(?<!\.)\bstop\b(?!\s*:=)",
+    r"\b[A-Za-z_]*[sS]orry[A-Za-z_]*\b"
+    rf"|\b(?:admit|admitGoal|axiom|native_decide|ofReduceBool){CONTINUES}"
+    r"|^\s*(?:(?:private|protected|noncomputable|unsafe)\s+)*constant\b(?=\s+(?:[A-Za-z_]|[^\x00-\x7f]))"
+    rf"|(?<!\.)\bstop{CONTINUES}(?!\s*:=)",
     re.MULTILINE,
 )
 IMPORT = re.compile(r"\bimport\s+(?:all\s+)?(\S+)")
@@ -205,6 +213,7 @@ def check() -> None:
              "KernelReplay.FiniteData", "KernelReplay.FiniteWitness", "KernelReplay.FiniteJoint",
              "RealClosureConsumer.Query", "RealClosureConsumer.Sign",
              "RealClosureConsumer.Ordered", "RealClosureConsumer.Tower",
+             "HexRealCoefficients", "HexRealTactic",
              "HexRealCoefficients.Basic", "HexRCF.SignDetFieldProofs",
              "HexRCF.PublicGraphCodec", "HexSignDet.PublicCodec",
              "HexSignDet.FieldChecks", "HexSignDetTheory", "HexRealClosure.BaseTests",
