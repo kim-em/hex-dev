@@ -25,7 +25,9 @@ The runs used the patch in stages:
 
 In a size entry `nA/dB/bC/g1`:
 - `A` and `B` are the `ε`-degrees of the numerator and denominator of one `ℚ(ε)` coefficient.
-- `C` is the largest bit length of any of their rational coefficients.
+- `C` is the largest bit length of any of their rational coefficients, where
+  the bit length of a rational is the larger of the bit lengths of its
+  numerator and denominator (also in [gcdcheck.py](gcdcheck.py)).
 - `g1` records that the numerator and denominator were checked coprime at run time.
 
 **Where the clean arm stalls.** [stack.stderr](stack.stderr) is a separate
@@ -61,7 +63,7 @@ denominator:
 - rational coefficients of up to 119 bits.
 
 Degree 10 is permitted:
-- `HexRealClosure/SPEC/hex-real-closure.md` imposes no bound `degree q < degree p` on
+- `HexRealClosure/SPEC/hex-real-closure.md` imposes no unconditional bound `degree q < degree p` (only the monic clean retention path has it) on
   stored representatives.
 - `SPEC/real-closure-execution.md` excludes a global degree bound.
 - The ablation's clean arm is the arm in which no monic clean defining
@@ -104,7 +106,7 @@ For the 11×11 square that is 21 normalizations. Results:
     [run12.log](run12.log)) gives two separate measurements: `prod`, the
     cleared convolution using the operands' common denominator directly
     (without the lcm setup of `clearMul`), and `gcd0`, the first output
-    normalization. The cleared products and sums take 0.1 s and give 21
+    normalization. The cleared products and sums take 106 ms in `prod` and 105 ms again inside `gcd0`, and give 21
     numerators of `ε`-degree 40–60 over a denominator of `ε`-degree 60. The
     first full normalization, `RationalFn.ofFraction?` on the degree-56
     numerator and that denominator (gcd, exact divisions and monic scaling),
