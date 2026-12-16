@@ -19,6 +19,7 @@ Every completed or failed command is retained. There is no rerun.
 from __future__ import annotations
 
 import argparse
+import ctypes
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -43,6 +44,19 @@ TARGET_INNER_NANOS = 500_000_000
 def digest(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+
+RUNNER = os.getpid()
+
+
+def die_with_parent():
+    # Linux PR_SET_PDEATHSIG = 1: the child gets SIGKILL if the runner dies,
+    # so no signal race in the runner can leave it running. The child also
+    # drops the runner's launch-time signal mask.
+    ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGKILL)
+    if os.getppid() != RUNNER:
+        os._exit(1)
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
 
 
 def terminate(signum, _frame):
@@ -92,7 +106,8 @@ def main():
         with out.open('w') as o, err.open('w') as e:
             # SIGTERM and SIGINT stay blocked until the child is known to the cleanup path.
             signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
-            process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True)
+            process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True,
+                                       preexec_fn=die_with_parent)
             try:
                 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
                 item['exit_code'] = process.wait(timeout=timeout)
@@ -184,7 +199,8 @@ def main():
             signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
             try:
                 procs.append((arm, item, subprocess.Popen(argv, stdout=o, stderr=e,
-                                                          start_new_session=True),
+                                                          start_new_session=True,
+                                                          preexec_fn=die_with_parent),
                               time.monotonic_ns(), o, e))
             finally:
                 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})

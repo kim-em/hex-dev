@@ -64,19 +64,27 @@ def stages():
 def constant(level, data):
     """Rational value of a Hex encoding that is a constant, else None.
 
-    Level 0 is a base `Q(eps)` element `[tag, numerator, denominator]` whose
-    terms are `[degree, num, den]`; level k is `[]` (zero) or
+    Level 0 is a base `Q(eps)` fraction `[1, numerator, denominator]` whose
+    parts list rational literals `[0, n, d]` by degree; level k is `[]` (zero) or
     `[coefficients, sign]` over level k-1.
     """
     if level == 0:
         # Only the fraction syntax `[1, numerator, denominator]` occurs over Q(eps).
         if type(data) is not list or len(data) != 3 or data[0] != 1 or type(data[0]) is not int:
             return None
+        # Numerator and denominator list coefficients by degree in eps; each
+        # coefficient is a rational literal `[0, n, d]`. A constant has one each.
         _, num, den = data
-        if any(term[0] != 0 for term in num + den):
+        if type(num) is not list or type(den) is not list or len(num) != 1 or len(den) != 1:
             return None
-        value = lambda terms: sum((Fraction(n, d) for _, n, d in terms), Fraction(0))
-        return value(num) / value(den)
+        terms = num + den
+        if any(type(t) is not list or len(t) != 3 or t[0] != 0
+               or any(type(x) is not int for x in t) or t[2] <= 0 for t in terms):
+            return None
+        (_, n, d), (_, m, e) = terms
+        if m == 0:
+            return None
+        return Fraction(n, d) / Fraction(m, e)
     if data == []:
         return Fraction(0)
     if type(data) is not list or len(data) != 2:
@@ -190,7 +198,8 @@ def main():
             want = next(x for x in expected if x['stage'] == o['stage'])
             level, found, coefficients = data[o['stage']]
             ints = [o['roots'], o['equationSign'], o['generatorSign'], *o['multiplicities']]
-            ok = (all(type(v) is int for v in ints) and o['roots'] == want['roots'] and o['generatorSign'] == want['generatorSign']
+            ok = (all(type(v) is int for v in ints) and o['roots'] == want['roots']
+                  and o['degree'] == len(coefficients) - 1 and type(o['degree']) is int and o['generatorSign'] == want['generatorSign']
                   and o['equationSign'] == 0 and len(o['multiplicities']) == o['roots']
                   and all(m == 1 for m in o['multiplicities'])
                   and o['record'].split('|')[0] == str(o['roots'])

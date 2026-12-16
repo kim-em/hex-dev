@@ -67,7 +67,8 @@ oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdo
 checked root counts and least-root signs only. After the capture the oracle was
 strengthened to also check that the emitted isolating interval and Thom signs
 select exactly the least of Z3's exactly sorted roots. It validates the
-descriptor record: typed integer fields, distinct derivative indices in range
+descriptor record and observation: typed integer fields, the stage degree,
+distinct derivative indices in range
 with one sign each, well-formed ordered endpoints with correct cached signs,
 and a root count and multiplicities matching the observation. It also requires
 each file's stages to be exactly `r₀`, `r₁`, … in order, as many as the runner
@@ -76,11 +77,12 @@ functional outputs it passes for every stage of both arms
 ([oracle-recheck.stdout](oracle-recheck.stdout); command:
 `python3 scripts/oracle/real_closure_tower.py capture/functional-{clean,eager}-{1,2}.stdout --stages 1 --stages 2 --stages 1 --stages 2`),
 and it rejects mutated copies (Thom signs removed, rows repeated or truncated,
-swapped or mistagged endpoints, flipped cached signs, missing, repeated or
-boolean fields).
+swapped, mistagged or non-constant endpoints, flipped cached signs, a wrong
+degree, missing, repeated or boolean fields).
 The fixed registrations' `expectedHash` values were pinned after capture to the
 hashes in the retained exports. After capture the runner was also changed to
-kill children on interruption or SIGTERM, to require uncensored full-tower arms to succeed
+kill children on interruption or SIGTERM (and have every child die with the
+runner), to require uncensored full-tower arms to succeed
 with five agreeing stages, and to give each full-tower arm its own cap measured
 from its own start. Neither change affects
 measured code paths, and neither failure path occurred in this capture.
