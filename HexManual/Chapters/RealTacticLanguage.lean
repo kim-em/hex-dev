@@ -38,7 +38,8 @@ A term is a polynomial with rational coefficients in the real variables:
 * `a + b`, `a - b`, `-a`, `a * b`;
 * `a / c` with `c` a nonzero rational constant, such as `x / 2`,
   `x / (-3)` or `x / (1 / 2)`;
-* `a ^ k` with `k` a natural-number literal, at most 64 by default.
+* `a ^ k` with `k` a natural-number literal; there is no fixed bound on
+  `k`, and the reader's budgets bound the arithmetic the power causes.
 
 `let` definitions in the goal are unfolded. Rational coefficients are cleared by a
 positive common denominator in each atom, so the atoms the methods see have

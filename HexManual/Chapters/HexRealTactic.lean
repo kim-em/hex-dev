@@ -200,7 +200,8 @@ heartbeat budget; if it fails, its partial work is discarded and the next
 method runs on the original goal.
 
 When no method proves the goal and it contains terms outside the language,
-`rcf` purifies it and runs the four polynomial methods again (see
+`rcf` purifies it and runs those of virtual substitution, `nra` and `cad`
+that `methods` allows again (see
 {ref "hex-real-tactic-nonpolynomial"}[non-polynomial terms]). A goal with no
 real variable at all, such as `√2 < 1.4143`, is given to the univariate
 method as `∀ _x : ℝ, …`.
@@ -231,6 +232,10 @@ tag := "hex-real-tactic-options"
   The order stays the dispatch order.
 * `rcf (purify := false)` turns off purification and the treatment of goals
   without real variables.
+* `rcf (separate := false)` keeps the treatment of goals without real
+  variables but does not first separate a closed comparison (`<`, `≤`, `>`,
+  `≥` or `≠`) by a rational `q`, proving each side's comparison with `q` on
+  its own.
 * `rcf [h₁, …]` lists the hypotheses that virtual substitution uses. See
   {ref "hex-real-tactic-hypotheses"}[hypotheses].
 
