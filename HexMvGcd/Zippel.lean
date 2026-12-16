@@ -471,15 +471,18 @@ def zippelPrimeFuel : Nat := 8
 def zippelMonicTries : Nat := 3
 
 /-- The candidate main variables of the monic attempt: those of positive
-degree in both inputs whose degree bounds under a constant `γ` fit the
-sparse budget of `intZippelAtMainM`, lowest larger degree first. -/
+degree in both inputs whose degree bounds under a constant `γ`, and whose own
+larger degree, fit the sparse budget of `intZippelAtMainM`, lowest larger
+degree first. The second condition bounds the dense images the probes
+build. -/
 def zippelMonicMains {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (f h : MvPoly (n + 1) Int cmp) : List (Fin (n + 1)) :=
   let small := fun (i : Fin (n + 1)) => min (degreeOf i f) (degreeOf i h)
   let total := (List.finRange (n + 1)).foldl (fun s i => s + small i) 0
   let budget := 4 * (f.termsList.length + h.termsList.length) + 64
-  let fits := fun (i : Fin (n + 1)) => small i != 0 && total - small i ≤ budget
   let key := fun (i : Fin (n + 1)) => max (degreeOf i f) (degreeOf i h)
+  let fits := fun (i : Fin (n + 1)) =>
+    small i != 0 && total - small i ≤ budget && key i ≤ budget
   ((List.finRange (n + 1)).filter fits).mergeSort fun i j => key i ≤ key j
 
 /-- Whether the monic gcd image at `a`, with `main` as the main variable,
