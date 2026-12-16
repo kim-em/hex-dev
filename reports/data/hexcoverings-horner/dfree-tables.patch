@@ -1,0 +1,89 @@
+diff --git a/HexCoverings/Sample.lean b/HexCoverings/Sample.lean
+index 65547fe6d..bea4e2cd3 100644
+--- a/HexCoverings/Sample.lean
++++ b/HexCoverings/Sample.lean
+@@ -103,27 +103,30 @@ def maxExps : List Nat → List Nat → List Nat
+ def degrees (f : KPoly) : List Nat :=
+   f.foldl (fun d t => maxExps d t.1) []
+ 
+-/-- The cleared powers `[a⁰ d^E, a¹ d^{E-1}, …, a^E d⁰]` of one coordinate `a / d` up to
+-degree `E`, with `E` multiplications by `a`. -/
+-def clearedPowers (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly :=
+-  go E (constZ 1)
++/-- The table of one coordinate `a / d` up to degree `E`: the powers `[a⁰, a¹, …, a^E]`, with
++`E` multiplications by `a`, together with `d` and `E`. The denominator power `d^{E - e}` of a
++term is computed when the term reads the table (`termValue`), so the table holds no power of
++`d`: a sparse member such as `x^E` at `1 / 2` costs `d⁰`, not every `d^k`. -/
++def clearedPowers (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly × Nat × Nat :=
++  (go E (constZ 1), d, E)
+ where
+-  /-- `go n x = [x d^n, x a d^{n-1}, …, x a^n]`. -/
++  /-- `go n x = [x, x a, …, x aⁿ]`. -/
+   go : Nat → ZPoly → List ZPoly
+     | 0, x => [x]
+-    | n + 1, x => constZ ((d ^ (n + 1) : Nat) : Int) * x :: go n (x * a)
++    | n + 1, x => x :: go n (x * a)
+ 
+-/-- One table of cleared powers per coordinate, up to its degree `Eᵢ`. -/
+-def powerTables : List (ZPoly × Nat) → List Nat → List (List ZPoly)
++/-- One table per coordinate, up to its degree `Eᵢ`. -/
++def powerTables : List (ZPoly × Nat) → List Nat → List (List ZPoly × Nat × Nat)
+   | c :: cs, E :: Es => clearedPowers c.1 c.2 E :: powerTables cs Es
+   | [], _ => []
+   | _ :: _, [] => []
+ 
+-/-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`, read off the tables (`powerTables`).
+-Exponents beyond the tables must be zero, otherwise the value is zero; each `eᵢ` must be at
+-most `Eᵢ`. -/
+-def termValue : List (List ZPoly) → List Nat → ZPoly
+-  | t :: ts, e => t.getD (e.headD 0) 0 * termValue ts e.tail
++/-- `∏ᵢ aᵢ^{eᵢ} dᵢ^{Eᵢ - eᵢ}` for one exponent list `e`, reading `aᵢ^{eᵢ}` off the tables
++(`powerTables`). Exponents beyond the tables must be zero, otherwise the value is zero; each
++`eᵢ` must be at most `Eᵢ`. -/
++def termValue : List (List ZPoly × Nat × Nat) → List Nat → ZPoly
++  | (ps, d, E) :: ts, e =>
++    constZ ((d ^ (E - e.headD 0) : Nat) : Int) * ps.getD (e.headD 0) 0 * termValue ts e.tail
+   | [], e => if e.all (· == 0) then constZ 1 else 0
+ 
+ /-- The cleared substitution `F` of `f` at the coordinates. The powers of each coordinate are
+diff --git a/HexCoveringsTheory/Model.lean b/HexCoveringsTheory/Model.lean
+index b06b44568..27320165d 100644
+--- a/HexCoveringsTheory/Model.lean
++++ b/HexCoveringsTheory/Model.lean
+@@ -103,21 +103,19 @@ theorem kernel_pow_eq (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
+   | zero => rfl
+   | succ e ih => rw [MvPoly.Kernel.pow, ih, pow_succ]
+ 
+-/-- Entry `i ≤ n` of `clearedPowers.go a d n x` is `x · a^i · d^{n-i}`. -/
+-theorem eval_clearedPowers_go (θ : ℝ) (a : ZPoly) (d : Nat) :
++/-- Entry `i ≤ n` of `clearedPowers.go a n x` is `x · a^i`. -/
++theorem eval_clearedPowers_go (θ : ℝ) (a : ZPoly) :
+     ∀ (n : Nat) (x : ZPoly) (i : Nat), i ≤ n →
+-      (toPolyℝ ((LiteralSample.clearedPowers.go a d n x).getD i 0)).eval θ =
+-        (toPolyℝ x).eval θ * (toPolyℝ a).eval θ ^ i * (d : ℝ) ^ (n - i)
++      (toPolyℝ ((LiteralSample.clearedPowers.go a n x).getD i 0)).eval θ =
++        (toPolyℝ x).eval θ * (toPolyℝ a).eval θ ^ i
+   | 0, x, i, hi => by
+     obtain rfl : i = 0 := by omega
+     simp [LiteralSample.clearedPowers.go]
+   | n + 1, x, 0, _ => by
+-    simp [LiteralSample.clearedPowers.go, toPolyℝ_mul, toPolyℝ_constZ]
+-    ring
++    simp [LiteralSample.clearedPowers.go]
+   | n + 1, x, i + 1, hi => by
+     simp only [LiteralSample.clearedPowers.go, List.getD_cons_succ]
+-    rw [eval_clearedPowers_go θ a d n (x * a) i (by omega), toPolyℝ_mul, eval_mul,
+-      show n + 1 - (i + 1) = n - i by omega, pow_succ]
++    rw [eval_clearedPowers_go θ a n (x * a) i (by omega), toPolyℝ_mul, eval_mul, pow_succ]
+     ring
+ 
+ /-- The cleared value of one monomial whose exponents beyond the coordinates vanish. -/
+@@ -140,7 +138,7 @@ theorem eval_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs
+       have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_cons_self ..)
+       simp only [LiteralSample.powerTables, LiteralSample.termValue, LiteralSample.clearedPowers,
+         List.headD_cons, List.tail_cons, toPolyℝ_mul, eval_mul,
+-        eval_clearedPowers_go θ a d E _ ei hle, toPolyℝ_constZ, eval_C, clearing, samplePoint,
++        eval_clearedPowers_go θ a E _ ei hle, toPolyℝ_constZ, eval_C, clearing, samplePoint,
+         List.map_cons, MvPoly.Kernel.evalMono, kernel_pow_eq]
+       rw [ih (fun c hc ↦ hcs c (List.mem_cons_of_mem _ hc)) hE (by simpa using hlen)
+         (by simpa using hz)]

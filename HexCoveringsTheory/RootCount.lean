@@ -235,6 +235,16 @@ theorem spec_addAt (e : ℕ) (v : ZPoly) (L : List ZPoly) :
     Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_toArray,
     ← List.getD_eq_getElem?_getD, ← List.getD_eq_getElem?_getD, eval_getD_addAt]
 
+theorem spec_monomial (e : ℕ) (v : ZPoly) :
+    spec θ (DensePoly.ofCoeffs ((Array.replicate e 0).push v)) =
+      C ((toPolyℝ v).eval θ) * X ^ e := by
+  ext n
+  rw [coeff_ofCoeffs, coeff_C_mul_X_pow, Array.getD_eq_getD_getElem?, Array.getElem?_push]
+  rcases lt_trichotomy n e with h | rfl | h
+  · simp [h.ne, h]
+  · simp
+  · simp [h.ne', show ¬ n < e by omega]
+
 end BPoly
 
 theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
