@@ -202,6 +202,7 @@ public import HexRealClosureTheory.SampleComplete
 public import HexRealClosureTheory.LevelRealization
 public import HexRealClosureTheory.TowerCoverage
 public import HexRealClosureTheory.Presentation
+public import HexRealClosureTheory.Split
 public import HexRealClosureTheory.TowerNaturality
 public import HexRealClosureTheory.Ambient
 public import HexRealClosureTheory.BaseAlgebraicity
