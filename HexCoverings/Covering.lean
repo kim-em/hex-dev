@@ -177,6 +177,57 @@ def required (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
   let chained := (defs.zip defs.tail).filterMap fun (a, b) => if a == b then none else some (mk a b)
   singles ++ (within ++ chained).eraseDups
 
+/-- `required` with the count of member `q` at chain point `i` given by `count`, and
+hash-set deduplication (`eraseDupsOn`). -/
+def requiredWith (count : Nat → Nat → Option Count) (defAt : Nat → Option Nat)
+    (pts : List (Bound × Counts)) (children : List Node) : List (List Nat) :=
+  let defs := pts.map (·.1.member)
+  let mk (a b : Nat) : List Nat := if a ≤ b then [a, b] else [b, a]
+  let singles := (eraseDupsOn id ((children.flatMap fun c => c.head.2.1) ++ defs)).map ([·])
+  let within := children.flatMap fun c =>
+    let (cell, members, _) := c.head
+    members.flatMap fun q =>
+      let bounds : List Nat := match cell with
+        | .section i => if rootAtOrBelow (count q i) || rootAtOrAbove (count q i) then [i] else []
+        | .sector lo hi =>
+          (lo.filter fun i => rootAtOrBelow (count q i)).toList ++
+            (hi.filter fun i => rootAtOrAbove (count q i)).toList
+      bounds.filterMap fun i => (defAt i).bind fun d => if d == q then none else some (mk q d)
+  let chained := (defs.zip defs.tail).filterMap fun (a, b) => if a == b then none else some (mk a b)
+  singles ++ eraseDupsOn id (within ++ chained)
+
+/-- `required` with the family and the defining members of the `L` chain points as arrays, the
+counts at each chain point in a hash map (`Cert.countTable`), and hash-set deduplication. With
+`r` count reads, `F` family members, `c` facts in all at the chain points and `s` listed
+singletons and pairs with `D` distinct, `required` costs `O(r (F + c + L))` list steps and
+polynomial comparisons and `O(s D)` comparisons to deduplicate; this costs `O(F + c + L + r + s)`
+expected hash operations. Counts are unit cost: hashing or comparing a polynomial costs its
+size. Both versions also visit every child. -/
+def requiredImpl (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
+    (children : List Node) : List (List Nat) :=
+  let arr := fam.toArray
+  let tables := (pts.map fun e => Cert.countTable e.2 (k + 1)).toArray
+  let defs := (pts.map (·.1.member)).toArray
+  requiredWith (fun q i => tables[i]? >>= fun t => arr[q]? >>= fun f => t[f]?) (fun i => defs[i]?) pts
+    children
+
+@[csimp] theorem required_eq_impl : @required = @requiredImpl := by
+  funext k fam pts children
+  have h : required k fam pts children = requiredWith
+      (fun q i => pts[i]? >>= fun e => fam[q]? >>= lookup e.2 (k + 1))
+      (fun i => (pts.map (·.1.member))[i]?) pts children := by
+    simp only [requiredWith, eraseDupsOn_eq id (fun _ _ => rfl)]
+    rfl
+  rw [h, requiredImpl]
+  have hd : (fun i : Nat => (pts.map (·.1.member)).toArray[i]?) =
+      fun i : Nat => (pts.map (·.1.member))[i]? := by
+    funext i; simp
+  simp only [hd]
+  congr 1
+  funext q i
+  simp only [List.getElem?_toArray, List.getElem?_map]
+  cases pts[i]? <;> cases fam[q]? <;> simp [Cert.countTable_getElem?]
+
 /-- A family member in `k + 1` variables as a polynomial in its main variable
 over `k` variables. -/
 def view (k : Nat) (f : KPoly) : DensePoly (RealFormula.Poly k) :=
@@ -233,6 +284,57 @@ resultants are computed. -/
 def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
+
+/-- `mcProjectionOf` with the family as an array. -/
+def mcProjectionOfArr (k : Nat) (fam : Array KPoly) (F : List Nat)
+    (rc : Hex.CAD.Cert.ResCerts := {}) : Option (List KPoly) :=
+  match F with
+  | [q] => match fam[q]? with
+    | some f => Hex.CAD.Cert.mcProjection k [f] rc
+    | none => some []
+  | [q, d] => match fam[q]?, fam[d]? with
+    | some f, some g => Hex.CAD.Cert.mcProjection k [f, g] rc
+    | _, _ => some []
+  | _ => some []
+
+theorem mcProjectionOfArr_toArray (k : Nat) (fam : List KPoly) (F : List Nat)
+    (rc : Hex.CAD.Cert.ResCerts) :
+    mcProjectionOfArr k fam.toArray F rc = mcProjectionOf k fam F rc := by
+  match F with
+  | [] => rfl
+  | [q] => simp [mcProjectionOfArr, mcProjectionOf]
+  | [q, d] => simp [mcProjectionOfArr, mcProjectionOf]
+  | _ :: _ :: _ :: _ => rfl
+
+/-- `mcProjections` with the family as an array (`mcProjectionOfArr`). -/
+def mcProjectionsArr (k : Nat) (fam : Array KPoly) :
+    List (List Nat) → List Hex.CAD.Cert.ResCerts → Option (List (List KPoly))
+  | [], _ => some []
+  | F :: fams, certs => do
+    let qs ← mcProjectionOfArr k fam F (certs.headD {})
+    return qs :: (← mcProjectionsArr k fam fams certs.tail)
+
+theorem mcProjectionsArr_toArray (k : Nat) (fam : List KPoly) :
+    ∀ (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts),
+      mcProjectionsArr k fam.toArray fams certs = mcProjections k fam fams certs
+  | [], _ => rfl
+  | F :: fams, certs => by
+    simp only [mcProjectionsArr, mcProjections, mcProjectionOfArr_toArray,
+      mcProjectionsArr_toArray k fam fams certs.tail]
+
+/-- `requiredMcProjection` with the family as an array (`mcProjectionsArr`), so that `n`
+required families read their members in `O(n)` steps rather than `O(n F)` list steps for an
+`F`-member family after an `O(F)` conversion, deduplicating with a hash set (`eraseDupsOn`):
+`O(P)` expected hash operations for `P` projected entries, against `O(P D)` comparisons for `List.eraseDups` with
+`D` distinct entries. The projections themselves are computed as before. -/
+def requiredMcProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
+  (mcProjectionsArr k fam.toArray fams certs).map fun qss => eraseDupsOn id qss.flatten
+
+@[csimp] theorem requiredMcProjection_eq_impl : @requiredMcProjection = @requiredMcProjectionImpl := by
+  funext k fam fams certs
+  simp [requiredMcProjection, requiredMcProjectionImpl, eraseDupsOn_eq id (fun _ _ => rfl),
+    mcProjectionsArr_toArray]
 
 /-- The witness `Chain.certify` would choose for `Res(f, g)`: `some none` when an input is
 linear (`Chain.linearRes`, no witness needed), `some (some w)` for a chain certificate accepted
@@ -328,6 +430,26 @@ def childOK : Operator → List KPoly → List Nat → Counts → Nat → Bool
       | some c => !c.zero
       | none => false
     | none => false
+
+/-- `childOK` with the family as an array and the counts in a hash map (`Cert.countTable`), so
+that a child with many members reads each in constant expected time. For `m` members, a family
+of `F` polynomials and `c` facts at the child's point, McCallum's `childOK` costs `O(m (F + c))`
+list steps and polynomial comparisons; this costs `O(F + c + m)` expected hash operations, each
+polynomial hash or comparison costing its size. -/
+def childOKImpl : Operator → List KPoly → List Nat → Counts → Nat → Bool
+  | .collins, _, _, _, _ => true
+  | .mcCallum, fam, members, cs, k =>
+    let arr := fam.toArray
+    let t := Cert.countTable cs k
+    members.all fun m => match arr[m]? with
+      | some f => match t[f]? with
+        | some c => !c.zero
+        | none => false
+      | none => false
+
+@[csimp] theorem childOK_eq_impl : @childOK = @childOKImpl := by
+  funext op fam members cs k
+  cases op <;> simp [childOK, childOKImpl, Cert.countTable_getElem?]
 
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam`, chain

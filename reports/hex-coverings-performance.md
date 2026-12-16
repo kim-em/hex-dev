@@ -5,10 +5,12 @@ Compiled-track evidence for `HexCoverings`: 27 parametric registrations in
 covering search, lifting, export, projection, projection-witness production and the
 compiled replay checkers (`Covering.checkRefutationWith`, `checkModel`), plus
 deterministic certificate sizes. Kernel replay is the theory library's proof track and is
-not measured here. Eight registrations remain open (§Open findings): two source defects
-whose fixes are pending, a rational-construction cost that dominates the coefficient
-ladder, list-based lookups in the replay checker (with analogous scans in export), and an
-unattributed excess over the witness producer's unit-cost model.
+not measured here, apart from the null check of (d). Seven registrations remain open
+(§Open findings): two source defects whose fixes are pending, a rational-construction cost
+that dominates the coefficient ladder, and an unattributed excess over the witness
+producer's unit-cost model. The list-based lookups of the replay checker (d) are reduced,
+and `checkDegreeDrop` passes lean-bench's `Θ(k²)` verdict on the measured revision; its residual scans are listed
+there.
 
 ## Families
 
@@ -109,7 +111,7 @@ exponents between adjacent rungs' medians. Times are medians at the largest comp
 | `projectDense` | operation count `d⁶` | 2–5, cap at 6 (4) | 957 ms | — | 6.19 11.94 18.46 | **open: superpolynomial, defect (b)** |
 | `searchCoefficient` | representative | 256–16384, cap at 65536 (4) | 17.6 s | −0.84 | 1.00 1.08 1.41 | **open: rational construction (c)** |
 | `liftCoefficient` | representative | 256–16384, cap at 65536 (4) | 16.7 s | −0.86 | 0.99 1.05 1.40 | **open: rational construction (c)** |
-| `checkDegreeDrop` | model `k²` | 4–32 (4) | 554 ms | +0.55 | 1.92 2.51 3.22 | **open: list lookups (d)** |
+| `checkDegreeDrop` | model `k²` | 4–32 (4) | 554 ms | +0.55 | 1.92 2.51 3.22 | reduced (d): 172 ms, β +0.02 to +0.05, local 1.74 2.14 2.19 |
 | `exportAtoms` | model `k²` | 16–256 (2) | 98.5 s | −0.01 | 1.93 1.95 2.00 2.04 | consistent |
 | `checkAtoms` | model `k²` | 16–256 (2) | 1.32 s | +0.01 | 1.92 2.02 2.07 1.94 | consistent |
 | `liftAtomsRational` | model `k` | 64–1024 (4) | 429 ms | +0.00 | 0.98 1.00 1.04 0.95 | consistent |
@@ -212,7 +214,7 @@ export's `bracket`, which builds `ofRat` of both dyadic endpoints at every preci
 tries. Open as a source defect; not changed here.
 
 **(d) List lookups in the replay checker (`checkDegreeDrop`).** Declared `Θ(k²)` for the
-`Θ(k²)` bounded facts (exactly 15k² to within 4%, `sizes.jsonl`). Observed local exponents
+`Θ(k²)` bounded facts (308, 1068, 4032 and 15616 at `k = 4, 8, 16, 32`, approaching `15k²`: 28%, 11%, 5% and 1.7% above it, `sizes.jsonl`). Observed local exponents
 rise to 3.22. The level-1 family of this certificate is the `Θ(k²)` factors of the
 projection, and the checker addresses it positionally and searches it linearly:
 `countOf` reads `fam[k]?` (list indexing), `lookup` scans a point's counts with `find?`,
@@ -227,6 +229,45 @@ compiler specialization of `List.eraseDups` that carries the name `Covering.cros
 symbol is a specialization shared by name. The flat profile does not identify its caller;
 McCallum's path deduplicates the same type in `requiredMcProjection`.
 
+Reduced. The compiled checker now runs `childOK`, `required` and `requiredMcProjection`
+through `@[csimp]` replacements (`childOKImpl`, `requiredImpl`, `requiredMcProjectionImpl` in
+`HexCoverings/Covering.lean`), proved equal to the definitions, so the kernel definitions and
+the accepted certificates do not change. `childOKImpl` reads the family as an array and a
+point's counts through a hash map of its facts (`Cert.countTable`, equal to `lookup` by
+`countTable_getElem?`). `requiredImpl` does the same at every chain point and also reads the
+chain's defining members from an array. `requiredMcProjectionImpl` reads the members of each
+required family from an array (`mcProjectionsArr`). The last two deduplicate with the hash-set
+`eraseDupsOn`. Costs count a polynomial hash or comparison as one step; each really costs the
+polynomial's size. The bounds are of the replaced reads and deduplication; both versions also
+visit every child, and the replacements first convert the family (`O(F)`).
+- `childOK`, for a child with `m` members of an `F`-member family and `c` facts at its point:
+  from `O(m (F + c))` list steps and comparisons to `O(F + c + m)` expected hash operations.
+- `required`, with `r` count reads, `L` chain points, and `s` listed singletons and pairs of
+  which `D` are distinct: from `O(r (F + c + L) + s D)` to `O(F + c + L + r + s)`, with `c` now
+  the facts at all chain points.
+- `requiredMcProjection`, for `n` required families and `P` projected entries with `D'`
+  distinct: from `O(n F + P D')` to `O(F + n + P)`, besides the projections themselves.
+
+At the level-1 section child of this certificate, `m`, `F`, `c`, `r`, `s` and `n` are all
+`Θ(k²)`, so these terms fall from `Θ(k⁴)` to `Θ(k²)`. In paired AB/BA runs on one leased CPU
+(`reports/data/hexcoverings-replay-lookups`), `checkDegreeDrop` takes 0.967, 0.843, 0.647
+and 0.303 times the previous time at `k = 4, 8, 16, 32` (566 ms to 172 ms at `k = 32`). The
+local exponents move from 1.93 2.54 3.27 to 1.74 2.14 2.19. lean-bench's verdict moves from
+inconclusive in every run (β +0.57 to +0.59) to consistent with `Θ(k²)` in every run on these
+rungs (β +0.02 to +0.05). Both arms were measured on #11609's base, before #11614's
+compiled coefficient split (`McCallum.bucketsImpl`), which the replay also calls. Some per-member reads of the checker
+still scan lists:
+- `members.all (· < fam.length)` in `checkNode`, which is `Θ(k⁴)` list steps at the level-1
+  section child if the length is recomputed for each member;
+- `lookup` in `checkSector`;
+- `countOf` in `Cell.mem` and the chain-point checks;
+- the projection-member checks (`Prod.check`).
+Those are kernel-facing definitions and are not changed here. `checkAtoms`, whose children
+have few members, is unchanged (0.985–1.014). Kernel replay of the `KernelRefutations`
+theorems and the `nra` goals gives per-case medians of four paired ratios of 0.76–1.08
+(median 1.011), against 0.895–1.035 in an A/A control on the same schedule. The kernel checks
+identical definitions in both arms; the widest case is `refutation0` (pairs 0.54–1.04).
+
 Export of the same family has the analogous linear scans. Each node maps its boundary
 members to family indices with `fam.findIdx?` (`exportCoverM`,
 `HexCoverings/CoveringExport.lean`). For the level-1 section child, whose boundary is the
@@ -235,8 +276,8 @@ each usually decided at the first term. `exportDegreeDrop` keeps the quadratic m
 the intended work. Its observed exponents (up to 2.06) are consistent with that model on
 this schedule, but the total time alone does not say which of the scan and the per-fact
 `bracket` cost dominates, and the model does not cover the scan. `searchDegreeDrop`
-agrees with `Θ(k²)`. Open: indexing the families by arrays and the counts by member would
-remove these terms from both the replay and the export.
+agrees with `Θ(k²)`. The replay terms are reduced above. On main, the export's `fam.findIdx?`
+scans are replaced by `indexOf` hash maps (#11595), which neither measured arm contains.
 
 **(e) Unattributed excess in `produceWitness`.** Declared `Θ(d⁴)` integer operations
 (derivation in the bench module: `mulDense` products and leading-term exact division, no sorting), accepted as a
@@ -315,7 +356,7 @@ their factors (literal diff at `k = 2`), so its byte counts equal those of `atom
 rendered rung. `searchDegreeDrop` and `exportDegreeDrop` agree with `Θ(k²)` on this
 schedule. The export path also contains `Θ(k²)` linear scans (`fam.findIdx?`) making
 `Θ(k⁴)` comparisons, and the
-replay's list lookups exceed the model. Both are under finding (d).
+replay's list lookups exceeded the model. Both are under finding (d).
 
 **Representative families (`*Interleaved*`).** Their formulas are operation counts with
 descriptive verdicts and no timing-scaling claim; the bench module derives the source
@@ -401,6 +442,6 @@ The models count arithmetic operations at the operand sizes stated in each adjac
 comment. Families with growing integers (`interleaved*`) and the coefficient search and
 lifting are representative observations only. Timings describe one leased core of the
 shared build host. Kernel replay time, LRAT replay and cell checking in the kernel are the
-proof track and are not measured here. Phase 4 stays open: the findings above, in
+proof track and are not measured here, apart from the null check of (d). Phase 4 stays open: the findings above, in
 particular (a) and (b), block it, as does the unattributed `produceWitness` excess. No
 `done_through` is raised.

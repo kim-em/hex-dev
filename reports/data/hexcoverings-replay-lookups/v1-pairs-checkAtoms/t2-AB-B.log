@@ -1,0 +1,35 @@
+note: --param-ceiling ignored for Hex.Coverings.Bench.checkAtoms: effective `paramSchedule` is `.custom`, which walks the declared params verbatim; pass `--param-schedule doubling` (or `linear`) to switch the shape, or edit the `.custom` array.
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=80bfb18, 2026-12-16T17:21:54Z, host=shared-build-host
+  param  per-call    repeats  C
+     16    5.352 ms  ×2^4     C=20958.401 [trial 1/4] †
+     32   19.853 ms  ×2^2     C=19533.989 [trial 1/4]
+     64   78.307 ms  ×2^0     C=19228.141 [trial 1/4]
+    128  317.575 ms  ×2^0     C=19433.986 [trial 1/4]
+    256    1.275 s   ×2^0     C=19345.881 [trial 1/4]
+     16    5.339 ms  ×2^4     C=20958.401 [trial 2/4] †
+     32   19.996 ms  ×2^2     C=19533.989 [trial 2/4]
+     64   79.020 ms  ×2^0     C=19228.141 [trial 2/4]
+    128  323.117 ms  ×2^0     C=19433.986 [trial 2/4]
+    256    1.267 s   ×2^0     C=19345.881 [trial 2/4]
+     16    5.379 ms  ×2^4     C=20958.401 [trial 3/4] †
+     32   20.124 ms  ×2^2     C=19533.989 [trial 3/4]
+     64   78.497 ms  ×2^0     C=19228.141 [trial 3/4]
+    128  319.238 ms  ×2^0     C=19433.986 [trial 3/4]
+    256    1.263 s   ×2^0     C=19345.881 [trial 3/4]
+     16    5.388 ms  ×2^4     C=20958.401 [trial 4/4] †
+     32   20.010 ms  ×2^2     C=19533.989 [trial 4/4]
+     64   79.454 ms  ×2^0     C=19228.141 [trial 4/4]
+    128  316.225 ms  ×2^0     C=19433.986 [trial 4/4]
+    256    1.269 s   ×2^0     C=19345.881 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19228.141, cMax=19533.989, β=-0.003)
+  per-spawn floor (harness self-measurement): 39.420 ms
+  peak RSS: 80_152 kB..385_140 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4       5.365 ms    5.339 ms    5.388 ms  0.915%
+       32  4/4      20.003 ms   19.853 ms   20.124 ms  1.354%
+       64  4/4      78.758 ms   78.307 ms   79.454 ms  1.457%
+      128  4/4     318.406 ms  316.225 ms  323.117 ms  2.164%
+      256  4/4       1.268 s     1.263 s     1.275 s   0.903%
+exported to /var/tmp/w22e-d-pairs-atoms/t2-AB-B.jsonl
