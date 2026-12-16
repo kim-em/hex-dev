@@ -156,6 +156,14 @@ example : Function.Injective dualCert.rows.get := by decide
 #guard_msgs in
 #print axioms RankCert.decomposition
 
+example : ∃ L σ pivot, Echelon.Decomposition (matrixEquiv rankRowMatrix) L σ pivot ∧
+    Finset.card ({i : Fin 1 | pivot i ≠ ⊤} : Finset (Fin 1)) = 1 :=
+  exists_decomposition_of_checkRank (c := rankRowCert) (by decide +kernel)
+
+/-- info: 'HexMatrixTheory.exists_decomposition_of_checkRank' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms exists_decomposition_of_checkRank
+
 /-- info: 'HexMatrixTheory.exists_rankCert_of_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms exists_rankCert_of_decomposition

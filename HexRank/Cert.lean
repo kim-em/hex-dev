@@ -32,9 +32,9 @@ variable {R : Type u} {n m : Nat}
 
 /-- A two-sided rank certificate: a `rank × rank` submatrix `B` of `A` at
 `rows × cols`, and a matrix `adj` and scalar `denom ≠ 0` with
-`B * adj = denom • 1`. With an exact quotient, the producer fills them with
-`adjugate B` and `det B` up to the sign of its second pass's row order; the
-checker requires only the identities. The
+`B * adj = denom • 1`. With an exact quotient over a nontrivial ring, the
+producer fills them with exactly `adjugate B` and `det B`; the checker
+requires only the identities. The
 index vectors are selections, not sets: the checker imposes no ordering or
 distinctness condition on them. A repeated row index fails
 `B * adj = denom • 1` over every commutative ring; a repeated column index
@@ -47,7 +47,7 @@ structure RankCert (R : Type u) (n m : Nat) where
   /-- Column indices of the block `B`, in any order. -/
   cols : Vector (Fin m) rank
   /-- The nonzero scalar `d` of `B * adj = d • 1`. With an exact quotient,
-  the producer's value is `det B` up to sign. -/
+  the producer's value is `det B`. -/
   denom : R
   /-- The matrix `adj` of `B * adj = denom • 1`. With an exact quotient, the
   producer's value is `adjugate B`, with the same sign as `denom`. -/

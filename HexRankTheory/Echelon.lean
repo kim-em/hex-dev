@@ -7,11 +7,14 @@ Authors: Kim Morrison
 module
 
 public import HexRankTheory.RowProfile
+public import HexRankTheory.Sound
 public import Mathlib.LinearAlgebra.Matrix.Echelon.Decomposition
 
 public section
 
 /-!
+# Echelon decompositions from the producer
+
 Echelon decompositions from the producer, and the producer's normalisation.
 
 Let `ρ` and `γ` be the pivot rows and columns of `rowReduceWith`, and `S_k`
@@ -528,6 +531,16 @@ theorem exists_decomposition [IsDomain R] (A : Hex.Matrix R n m) :
     simp only [quot, dite_eq_left h]
     exact mul_right_cancel₀ hb h.choose_spec.symm
   exact RowReduce.exists_decomposition hquot one_ne_zero A
+
+/-- A checked certificate over a domain has an echelon decomposition with
+`c.rank` pivots. The decomposition comes from the producer, not from the
+certificate's own index sets, which need not be those of any echelon form. -/
+theorem exists_decomposition_of_checkRank [IsDomain R] {A : Hex.Matrix R n m}
+    {c : Hex.Matrix.RankCert R n m} (h : Hex.Matrix.checkRank A c = true) :
+    ∃ L σ pivot, Echelon.Decomposition (matrixEquiv A) L σ pivot ∧
+      Finset.card ({i : Fin n | pivot i ≠ ⊤} : Finset (Fin n)) = c.rank := by
+  obtain ⟨L, σ, pivot, hD⟩ := exists_decomposition A
+  exact ⟨L, σ, pivot, hD, hD.rank_eq.symm.trans (checkRank_sound h)⟩
 
 /-- With an exact quotient, the certificate's denominator is exactly the
 determinant of its block `B`. -/

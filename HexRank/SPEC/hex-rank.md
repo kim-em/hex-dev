@@ -4,8 +4,8 @@ The rank of a matrix over any nontrivial integral domain, with a certificate
 that bounds the rank from both sides and a checker that needs only ring
 arithmetic and equality tests. The certificate names an `r × r` submatrix `B`
 of `A` and carries a matrix and a scalar `d` with `B * adj = d • 1` (for the
-producer with an exact quotient, the adjugate and determinant of `B` up to
-sign). From those
+producer with an exact quotient, the adjugate and determinant of `B`).
+From those
 the checker verifies that `B` is nonsingular (so the rank is at least `r`)
 and that `d • A` is a combination of the `r` selected columns of `A` (so the
 rank is at most `r`). The producer is rectangular fraction-free Gauss-Jordan
@@ -201,9 +201,9 @@ namespace Hex.Matrix
 
 /-- A two-sided rank certificate: a `rank × rank` submatrix `B` of `A` at
 `rows × cols`, and a matrix `adj` and scalar `denom ≠ 0` with
-`B * adj = denom • 1`. With an exact quotient, the producer fills them with
-`adjugate B` and `det B` up to a common sign; the checker requires only the
-identities. -/
+`B * adj = denom • 1`. With an exact quotient over a nontrivial ring, the
+producer fills them with exactly `adjugate B` and `det B`; the checker
+requires only the identities. -/
 structure RankCert (R : Type u) (n m : Nat) where
   rank : Nat
   rows : Vector (Fin n) rank
@@ -233,9 +233,10 @@ establish that `denom` is `det B` or that `adj` is `adjugate B`: for
 all three tests, while `det B = 4` and `adjugate B = 2 • identity 2`. What
 a checked certificate carries is, over a domain, a denominator and
 numerator for `B⁻¹` over the fraction field, and that is all soundness
-needs. With an exact quotient, the producer's fields are `det B` and
-`adjugate B` up to the common sign of the second pass's row order (see
-[Entry points](#entry-points)); that is a property of the producer, not of
+needs. With an exact quotient over a nontrivial ring, the producer's fields
+are exactly `det B` and `adjugate B`, because the second pass picks its pivot
+rows in the order `0, 1, …` (see [Entry points](#entry-points)); that is a
+property of the producer, not of
 the checker, and the field names are chosen for the producer's values.
 
 The vectors `rows` and `cols` are index selections, not sets: they may be
@@ -700,7 +701,7 @@ def rankProfileWith (quot : R → R → R) (A : Matrix R n m) : RankProfile n m 
 
 /-- The certificate: the profile of one pass over `A`, and the denominator
 and right block of one pass over `[B | identity]`, which with an exact
-quotient are `det B` and `adjugate B` up to a common sign. -/
+quotient over a nontrivial ring are exactly `det B` and `adjugate B`. -/
 def rankCertWith (quot : R → R → R) (A : Matrix R n m) : RankCert R n m
 
 /-- The certificate, checked. -/
@@ -726,10 +727,12 @@ forms `[B | identity rank]` (`rank × 2·rank`, by `ofFn`), runs
 `rowReduceWith` on it, and reads `adj` off the right block of the pivot
 rows. With an exact quotient over a nontrivial commutative ring, the
 second pass finds every column of `B` a pivot column and every
-row a pivot row, in some order `π`; its pivot rows, restricted to the
-right block and taken in the order of `π`, are `sign π · adjugate B`, and
-its `denom` is `sign π · det B`. The certificate takes both from the
-second pass, so the pair is consistent whatever `π` is. (`rankCertWith`
+row a pivot row, in the order `0, 1, …, rank - 1`: before column `k` its
+pivot rows are `0, …, k - 1`, and the eliminated entry of row `k` is the
+leading `(k + 1) × (k + 1)` minor of `B`, which is nonzero because `B`'s
+rows are in the first pass's elimination order. So its pivot rows,
+restricted to the right block, are `adjugate B`, and its `denom` is
+`det B` (`rankCertWith_denom`, `rankCertWith_adj` in hex-rank-theory). (`rankCertWith`
 does not use the first pass's `denom`; it is reported by `rowReduceWith`
 for consumers that want `det B` without the adjugate.)
 

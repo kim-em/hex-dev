@@ -386,22 +386,41 @@ Existence is then a statement about the producer's certificates, not about
 arbitrary checked ones:
 
 ```lean
-theorem nonempty_decomposition [CommRing R] [IsDomain R] (A : Hex.Matrix R n m) :
+theorem exists_decomposition [CommRing R] [IsDomain R] (A : Hex.Matrix R n m) :
     ∃ L σ pivot, Echelon.Decomposition (e A) L σ pivot
 theorem exists_decomposition_of_checkRank [IsDomain R]
     (h : Hex.Matrix.checkRank A c = true) :
     ∃ L σ pivot, Echelon.Decomposition (e A) L σ pivot ∧ #{i | pivot i ≠ ⊤} = c.rank
 ```
 
-The first is proved on `rankCertWith quot A` for the classical quotient:
-its `rows` are in elimination order and its `cols` strictly increasing,
-every leading principal minor of its `B` is a pivot of the run and so
-nonzero, and the below-only fraction-free elimination of `B` in that
-order (Bareiss 1968) supplies `T` over `R` with `T * P` in echelon form
-at `cols`, the columns between pivot columns being zero in every
-non-pivot row at the moment they were skipped. The second is the first
-together with `Decomposition.rank_eq` and `checkRank_sound`, and does
-not go through the given certificate's index sets.
+Both are in `HexRankTheory/Echelon.lean`. The first is proved on
+`rowReduceWith quot A` for the classical quotient. Let `ρ` and `γ` be its
+pivot rows and columns and `S_k` the state just before column `γ k` is
+scanned. By the loop invariant, row `ρ k` of `S_k` is
+`d_k • A[ρ k] - A[ρ k, γ<k] * adjugate B_k * P_k` with `d_k = det B_k ≠ 0`:
+zero before column `γ k` and nonzero at it. A non-pivot row of the final
+state is zero. Ordering the rows as `ρ 0, …, ρ (r - 1)` and then the
+non-pivot rows, these combinations are the rows of a lower triangular `L`
+with nonzero diagonal and `L * A.submatrix σ id` is pivoted at `γ`. The
+second is the first together with `Decomposition.rank_eq` and
+`checkRank_sound`, and does not go through the given certificate's index
+sets.
+
+The same invariant fixes the producer's normalisation: with an exact
+quotient, the second pass over `[B | 1]` picks its pivot rows in the order
+`0, 1, …, r - 1`, since the eliminated entry of row `k` before column `k` is
+the leading `(k + 1) × (k + 1)` minor of `B`, nonzero because `B`'s rows are
+in elimination order. So
+
+```lean
+theorem rankCertWith_denom (hquot : ∀ a b : R, b ≠ 0 → quot (a * b) b = a)
+    (h1 : (1 : R) ≠ 0) (A : Hex.Matrix R n m) :
+    (rankCertWith quot A).denom = (e (selectedSubmatrix A (rankCertWith quot A).rows
+      (rankCertWith quot A).cols)).det
+theorem rankCertWith_adj (hquot) (h1) (A : Hex.Matrix R n m) :
+    e (rankCertWith quot A).adj = (e (selectedSubmatrix A (rankCertWith quot A).rows
+      (rankCertWith quot A).cols)).adjugate
+```
 
 `T` is an input because this library does not compute it: it is the
 transform of a below-only fraction-free pass over `B`, which
@@ -703,9 +722,18 @@ An implementer must re-run these searches when the Mathlib pin moves.
 - `rank_map_eq` instantiated at `IsFractionRing ℤ ℚ` and at
   `IsFractionRing ℚ[X] (RatFunc ℚ)`, to check the instances resolve
   without going through `FractionRing`;
-- `exists_decomposition_of_checkRank` and
-  `exists_rankCert_of_decomposition` on a `2 × 2` matrix of rank `1`, to
-  check that the hypotheses are stated in the form a consumer has;
+- `RankCert.decomposition` and `RankCert.decomposition_pivot_card` on the
+  `3 × 4` example with `T = [[1, 0], [-1, 1]]`,
+  `exists_decomposition_of_checkRank` on `[[1, 1]]` with its column-`1`
+  certificate, and `exists_rankCert_of_decomposition` on a symbolic
+  `2 × 3` matrix, to check that the hypotheses are stated in the form a
+  consumer has;
+- the examples of §Relation to `Echelon.Decomposition`: on `[[1, 1]]` the
+  column-`1` certificate checks while every decomposition has its pivot
+  elsewhere; on `[[0, 1], [1, 0]]` the canonical rows are `[1, 0]` and the
+  `(1, 0)` entry of `T * B` is `T 1 1`; and over `ℤ[x, y]/(x², y²)` (as
+  `TSeries (TSeries ℤ 2) 2`) the certificate with `cols = [0, 0]` checks,
+  its columns are not injective and its rows are;
 - the `rank` tactic in every orientation on the `3 × 4` example, on
   `!![…]` with a compound entry, on `Matrix.of ![…]`, `fun i j => …` and
   `Matrix.ofArray` literals, on the empty shapes,
