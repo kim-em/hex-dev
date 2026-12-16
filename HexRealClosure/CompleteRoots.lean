@@ -12,12 +12,13 @@ public section
 /-!
 # Complete real roots with multiplicities
 
-`Roots.roots?` runs `assemble` (zero extraction, Yun's square-free decomposition and isolation of
-each factor) and sorts the resulting entries by root with `Isolation.Root.sortBy`, keeping each
-multiplicity; the zero polynomial gives the separate `Output.all` case. `Roots.roots` is the total
-operation, with a panic on the internal-error branch, which the companion proves unreachable
-under the coefficient interpretation laws. `roots_of_success`, `roots?_finite` and `roots?_all`
-relate the two to `assemble`.
+`Roots.roots?` runs `assembleRuns` (zero extraction, Yun's square-free decomposition and isolation
+of each factor into ordered runs) and merges the runs by root with `Isolation.Root.mergeBy`, keeping
+each multiplicity; the zero polynomial gives the separate `Output.all` case. `Roots.roots` is the total
+operation; it returns an internal producer failure as `Output.error`, which the companion
+proves does not occur under the coefficient interpretation laws (`roots_success`).
+`roots_of_success` identifies `roots` with a successful `roots?`; `roots?_finite` describes the
+merge and `roots?_all` relates the zero case to `assemble`.
 -/
 
 namespace Hex.RealClosure.Roots
