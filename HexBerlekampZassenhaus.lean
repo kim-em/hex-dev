@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexBerlekampZassenhaus.Factorization
+public import HexBerlekampZassenhaus.Ticked
 public import HexBerlekampZassenhaus.FactorProduct
 public import HexBerlekampZassenhaus.IrreducibleDecide
 public import HexBerlekampZassenhaus.Factored
