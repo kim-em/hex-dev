@@ -153,12 +153,36 @@ def termCount : Formula → Nat
   | .not p => termCount p
   | .and p q | .or p q => termCount p + termCount q
 
-/-- Atom polynomials in left-to-right order, with repetitions. -/
-def polys : Formula → List ListPoly
-  | .atom p _ => [p]
-  | .tt | .ff => []
-  | .not p => polys p
-  | .and p q | .or p q => polys p ++ polys q
+/-- Atom polynomials in left-to-right order, with repetitions, prepended to `acc`. -/
+def polysOnto : Formula → List ListPoly → List ListPoly
+  | .atom p _, acc => p :: acc
+  | .tt, acc | .ff, acc => acc
+  | .not p, acc => polysOnto p acc
+  | .and p q, acc | .or p q, acc => polysOnto p (polysOnto q acc)
+
+/-- Atom polynomials in left-to-right order, with repetitions, in time linear in the
+formula. -/
+def polys (φ : Formula) : List ListPoly := polysOnto φ []
+
+theorem polysOnto_eq (φ : Formula) (acc : List ListPoly) : polysOnto φ acc = polys φ ++ acc := by
+  induction φ generalizing acc with
+  | atom p c => rfl
+  | tt | ff => rfl
+  | not p ih => exact ih acc
+  | and p q ihp ihq | or p q ihp ihq =>
+    show polysOnto p (polysOnto q acc) = polysOnto p (polysOnto q []) ++ acc
+    simp only [ihp, ihq, List.append_nil, List.append_assoc]
+
+@[simp] theorem polys_atom (p : ListPoly) (c : Cmp) : polys (.atom p c) = [p] := rfl
+@[simp] theorem polys_tt : polys .tt = [] := rfl
+@[simp] theorem polys_ff : polys .ff = [] := rfl
+@[simp] theorem polys_not (p : Formula) : polys (.not p) = polys p := rfl
+@[simp] theorem polys_and (p q : Formula) : polys (.and p q) = polys p ++ polys q := by
+  show polysOnto p (polysOnto q []) = _
+  rw [polysOnto_eq, polysOnto_eq, List.append_nil]
+@[simp] theorem polys_or (p q : Formula) : polys (.or p q) = polys p ++ polys q := by
+  show polysOnto p (polysOnto q []) = _
+  rw [polysOnto_eq, polysOnto_eq, List.append_nil]
 
 /-- Maximum exponent of coordinate `n` over all atoms. -/
 def lastDegree (n : Nat) : Formula → Nat
@@ -184,7 +208,11 @@ def offending? (n bound : Nat) (p : Formula) : Option (ListPoly × Nat) :=
 
 end Formula
 
-/-- Remove repeated entries, keeping last occurrences. -/
+/-- Remove repeated entries, keeping last occurrences. Each entry is compared with the
+distinct entries after it, `O(m²)` comparisons for `m` entries. Replacing this, together
+with `ListPoly.distinct`, the literal grouping and `Order.orderBy` insertion, by merge-sort
+forms measured slower under `decide +kernel` on the replay probes, so the kernel paths keep
+the quadratic forms. -/
 def dedup [DecidableEq α] : List α → List α
   | [] => []
   | a :: as => let r := dedup as; if a ∈ r then r else a :: r
@@ -258,5 +286,37 @@ def distinct (ps : List ListPoly) : List ListPoly :=
   (ps.foldl (fun (t : Tree) p => t.insert p) .leaf).toList []
 
 end ListPoly
+
+namespace Formula
+
+/-- The position of a comparison in a fixed order. -/
+def cmpRank : Cmp → Nat
+  | .eq => 0 | .ne => 1 | .lt => 2 | .le => 3 | .gt => 4 | .ge => 5
+
+/-- The position of a formula's constructor in a fixed order. -/
+def ctorRank : Formula → Nat
+  | .atom .. => 0 | .tt => 1 | .ff => 2 | .not _ => 3 | .and .. => 4 | .or .. => 5
+
+/-- A lexicographic total order on formulas: constructors, then their fields. -/
+def cmp : Formula → Formula → Ordering
+  | .atom p c, .atom q d => (ListPoly.cmp p q).then (compare (cmpRank c) (cmpRank d))
+  | .not p, .not q => cmp p q
+  | .and p q, .and r s => (cmp p r).then (cmp q s)
+  | .or p q, .or r s => (cmp p r).then (cmp q s)
+  | φ, ψ => compare (ctorRank φ) (ctorRank ψ)
+
+/-- Remove repeated formulas, keeping last occurrences in their order, in `O(m log m)`
+comparisons: a stable sort by `cmp`, the first entry of each run of equal formulas, and a
+sort back by position. `cmp` is a lexicographic total order whose `.eq` is equality, so
+this agrees with `VirtualSubst.dedup`. Compiled code only; kernel paths use `dedup`. -/
+def dedup (φs : List Formula) : List Formula :=
+  let tagged := φs.reverse.zipIdx
+  let sorted := tagged.mergeSort fun a b => cmp a.1 b.1 != .gt
+  let firsts := sorted.foldr (init := []) fun a acc => match acc with
+    | b :: rest => if cmp a.1 b.1 == .eq then a :: rest else a :: b :: rest
+    | [] => [a]
+  ((firsts.mergeSort fun a b => a.2 ≤ b.2).map (·.1)).reverse
+
+end Formula
 
 end Hex.VirtualSubst

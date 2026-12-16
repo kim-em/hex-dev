@@ -217,13 +217,13 @@ theorem ev_of_mem_equations (l : List ℝ) :
 theorem mem_polys_of_mem_equations :
     ∀ (neg : Bool) (φ : Formula) {p : ListPoly}, p ∈ equations neg φ → p ∈ Formula.polys φ
   | false, .atom q .eq, p, hp | true, .atom q .ne, p, hp => by
-    simp only [equations, List.mem_singleton] at hp; simp [Formula.polys, hp]
+    simp only [equations, List.mem_singleton] at hp; simp [hp]
   | b, .not φ, p, hp => by
     simp only [equations] at hp
     exact mem_polys_of_mem_equations (!b) φ hp
   | false, .and φ ψ, p, hp | true, .or φ ψ, p, hp => by
     simp only [equations, List.mem_append] at hp
-    simp only [Formula.polys, List.mem_append]
+    simp only [Formula.polys_and, Formula.polys_or, List.mem_append]
     rcases hp with hp | hp
     · exact .inl (mem_polys_of_mem_equations _ φ hp)
     · exact .inr (mem_polys_of_mem_equations _ ψ hp)

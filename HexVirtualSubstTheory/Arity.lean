@@ -208,12 +208,12 @@ theorem lengths_of_mem_polys {φ : Formula} (hφ : φ.Valid m) {p : ListPoly}
     (hp : p ∈ Formula.polys φ) : Lengths m p := by
   induction φ with
   | atom q c =>
-    simp only [Formula.polys, List.mem_singleton] at hp
+    simp only [Formula.polys_atom, List.mem_singleton] at hp
     subst hp; exact hφ
-  | tt | ff => simp [Formula.polys] at hp
+  | tt | ff => simp at hp
   | not q ih => exact ih hφ hp
   | and q r ihq ihr | or q r ihq ihr =>
-    rcases List.mem_append.mp hp with h | h
+    rcases List.mem_append.mp (by simpa using hp) with h | h
     · exact ihq hφ.1 h
     · exact ihr hφ.2 h
 
