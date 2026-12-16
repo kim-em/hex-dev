@@ -25,6 +25,8 @@ namespace Hex.RCF.RealCoefficients.Finite
 
 open Lean Meta Qq Hex.OrderedFn.Oracle
 
+initialize registerTraceClass `Hex.RCF.Finite
+
 /-- A frozen callback result and its checked identity/containment. Replay binds
 it to the exact declaration, subject, version and positive request. -/
 structure Observation where
@@ -784,18 +786,46 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   withLCtx lctx instances do
     let extra := prepared.witness.toArray.filter fun witness =>
       !prepared.coefficients.contains witness
-    let facts ← (prepared.coefficients ++ extra).flatMapM fun e => do
+    let enclosures := prepared.coefficients ++ extra
+    let facts ← enclosures.flatMapM fun e => do
       return #[← mkAppM ``And.left #[e.proof], ← mkAppM ``And.right #[e.proof]]
-    let rec withFacts (i : Nat) (parameters : Array Expr) : MetaM Expr := do
-      if h : i < facts.size then
-        withLocalDeclD (Name.mkSimple s!"bound{i}") (← inferType facts[i]) fun p =>
-          withFacts (i + 1) (parameters.push p)
-      else
-        let witness := prepared.witness.map (·.source) |>.getD q((0 : ℝ))
-        let proof ← prove prepared.source.original witness
-        return mkAppN (← mkLambdaFVars parameters proof) facts
-    termination_by facts.size - i
-    let originalProof ← withFacts 0 #[]
+    let witness := prepared.witness.map (·.source) |>.getD q((0 : ℝ))
+    -- Prove the statement with `sources` replaced by variables, then apply the
+    -- proof to the sources and their bound facts.
+    let close (sources : Array Expr) : MetaM Expr := do
+      let types ← sources.mapM inferType
+      withLocalDeclsDND (types.mapIdx fun j t => (Name.mkSimple s!"coefficient{j}", t))
+        fun values => do
+          let abstract := fun (e : Expr) => if sources.isEmpty then e else
+            e.replace fun s => (sources.idxOf? s).map (values[·]!)
+          let target := abstract prepared.source.original
+          let witness := abstract witness
+          let factTypes ← facts.mapM fun f => return abstract (← inferType f)
+          -- Replacement also reaches dependent arguments, which can leave an
+          -- ill-typed statement; it fails here, inside the attempt. A well-typed
+          -- one gives back the original syntax when the sources are applied.
+          unless sources.isEmpty do
+            for e in factTypes ++ #[target, witness] do Meta.check e
+          withLocalDeclsDND (factTypes.mapIdx fun i t => (Name.mkSimple s!"bound{i}", t))
+            fun parameters => do
+              let proof ← prove target witness
+              return mkAppN (← mkLambdaFVars (values ++ parameters) proof) (sources ++ facts)
+    -- `ring` inside `nlinarith` normalises a coefficient source as a tree, so a
+    -- source with shared subterms costs its unshared size. Try the statement
+    -- over coefficient variables first; their bounds are the only facts the
+    -- search receives. Relations between coefficients, such as `π` and `π ^ 2`,
+    -- are visible only in the original statement, which is tried next, as
+    -- before, after any failure of the first attempt, resource exhaustion
+    -- included. Both attempts share the caller's heartbeat budget.
+    let sources := enclosures.foldl (init := #[]) fun acc e =>
+      if acc.contains e.source then acc else acc.push e.source
+    let saved ← saveState
+    let originalProof ← if sources.isEmpty then close #[] else
+      tryCatchRuntimeEx (close sources) fun error => do
+        if error.isInterrupt then throw error
+        saved.restore
+        trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
+        close #[]
     return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
 
 /-- Construct a finite proof transactionally from checked preparation data. -/
