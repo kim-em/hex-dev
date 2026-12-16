@@ -1,0 +1,71 @@
+PROF r0-pre
+HEAD r0 degree=4 coeffBytes=[79, 62, 79, 63, 46]
+STAGE r0 isolated in 64445820 ns: 4|[1, 1, 1, 1]|[1, 2, 3, 4]|[-1, 1, -1, 1]|[ 1 , [ [ 0 , -91 , 64 ] ] , [ [ 0 , 1 , 1 ] ] ] |[ 1 , [ [ 0 , -45 , 32 ] ] , [ [ 0 , 1 , 1 ] ] ] 
+PROF r0
+PROF r0 assemble@0 calls=1 ms=63 extraSum=5 extraMax=5
+PROF r0 factorRoots@0 calls=1 ms=62 extraSum=5 extraMax=5
+PROF r0 descriptors@0 calls=1 ms=59 extraSum=5 extraMax=5
+PROF r0 refine@0 calls=1 ms=2 extraSum=5 extraMax=5
+PROF r0 yun@0 calls=1 ms=1 extraSum=5 extraMax=5
+PROF r0 frontierPrepare@0 calls=1 ms=0 extraSum=5 extraMax=5
+PROF r0 baseSign@0 calls=1698 ms=0 extraSum=140540 extraMax=403
+PROF r0 bound@0 calls=1 ms=0 extraSum=5 extraMax=5
+PROF r0 signPoly@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 intervalSign@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 sort@0 calls=1 ms=0 extraSum=4 extraMax=4
+PROF r0 reduce@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 queryPoly@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 baseSign@1 calls=2 ms=0 extraSum=98 extraMax=49
+CTX r0 rootCount=(some 2) handle=true canReduce=true headDegree=4 headCoeffBytes=[79, 62, 79, 63, 46]
+PROF r1-pre
+PROF r1-pre signPoly@0 calls=23 ms=760 extraSum=37 extraMax=4
+PROF r1-pre bkrSign@1 calls=4 ms=760 extraSum=14 extraMax=4
+PROF r1-pre bkrOriginal@1 calls=4 ms=309 extraSum=148 extraMax=37
+PROF r1-pre bkrCheck@1 calls=4 ms=159 extraSum=20 extraMax=5
+PROF r1-pre bkrBuildTree@1 calls=4 ms=147 extraSum=20 extraMax=5
+PROF r1-pre bkrProbeWalk@1 calls=4 ms=143 extraSum=20 extraMax=5
+PROF r1-pre momSpineQ@1 calls=8 ms=87 extraSum=8 extraMax=1
+PROF r1-pre momCacheableNode@1 calls=56 ms=46 extraSum=64 extraMax=2
+PROF r1-pre momSpineQZero@1 calls=20 ms=9 extraSum=64 extraMax=5
+PROF r1-pre baseSign@1 calls=7971 ms=0 extraSum=769795 extraMax=948
+PROF r1-pre bkrQueryReduction@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF r1-pre intervalSign@1 calls=10 ms=0 extraSum=26 extraMax=4
+PROF r1-pre reduce@0 calls=23 ms=0 extraSum=41 extraMax=5
+PROF r1-pre polyMul@0 calls=6 ms=0 extraSum=23 extraMax=6
+PROF r1-pre queryPoly@1 calls=23 ms=0 extraSum=37 extraMax=4
+PROF r1-pre singleSign@1 calls=4 ms=0 extraSum=14 extraMax=4
+HEAD r1 degree=2 coeffBytes=[291, 4, 123]
+STAGE r1 isolated in 8706762681 ns: 2|[1, 1]|[]|[]|[ [ [ 1 , [ [ 0 , -4 , 1 ] ] , [ [ 0 , 1 , 1 ] ] ] ] , -1 ] |[ ] 
+PROF r1
+PROF r1 signPoly@0 calls=943 ms=8639 extraSum=624 extraMax=4
+PROF r1 bkrSign@1 calls=7 ms=8635 extraSum=28 extraMax=4
+PROF r1 assemble@0 calls=1 ms=7455 extraSum=3 extraMax=3
+PROF r1 inv@0 calls=18 ms=7449 extraSum=24 extraMax=2
+PROF r1 yun@0 calls=1 ms=3740 extraSum=3 extraMax=3
+PROF r1 factorRoots@0 calls=1 ms=3715 extraSum=3 extraMax=3
+PROF r1 bkrOriginal@1 calls=7 ms=3487 extraSum=259 extraMax=37
+PROF r1 descriptors@0 calls=1 ms=2475 extraSum=3 extraMax=3
+PROF r1 bkrCheck@1 calls=7 ms=1768 extraSum=35 extraMax=5
+PROF r1 bkrBuildTree@1 calls=7 ms=1718 extraSum=35 extraMax=5
+PROF r1 bkrProbeWalk@1 calls=7 ms=1653 extraSum=35 extraMax=5
+PROF r1 momSpineQ@1 calls=14 ms=1555 extraSum=14 extraMax=1
+PROF r1 frontierPrepare@0 calls=1 ms=1238 extraSum=3 extraMax=3
+PROF r1 momCacheableNode@1 calls=98 ms=81 extraSum=112 extraMax=2
+PROF r1 invCandidate@0 calls=18 ms=47 extraSum=24 extraMax=2
+PROF r1 momSpineQZero@1 calls=35 ms=16 extraSum=112 extraMax=5
+PROF r1 polyMul@0 calls=473 ms=14 extraSum=688 extraMax=6
+PROF r1 bkrQueryReduction@1 calls=7 ms=6 extraSum=35 extraMax=5
+PROF r1 reduce@0 calls=943 ms=2 extraSum=648 extraMax=5
+PROF r1 baseSign@1 calls=14931 ms=1 extraSum=1583790 extraMax=1331
+PROF r1 intervalSign@1 calls=88 ms=1 extraSum=190 extraMax=4
+PROF r1 refine@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1 bound@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1 queryPoly@1 calls=943 ms=0 extraSum=624 extraMax=4
+PROF r1 signPoly@1 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 sort@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 singleSign@1 calls=7 ms=0 extraSum=28 extraMax=4
+PROF r1 polyMul@1 calls=4 ms=0 extraSum=4 extraMax=2
+PROF r1 reduce@1 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 baseSign@2 calls=8 ms=0 extraSum=314 extraMax=47
+PROF r1 queryPoly@2 calls=8 ms=0 extraSum=4 extraMax=1
+CTX r1 rootCount=(some 1) handle=true canReduce=false headDegree=2 headCoeffBytes=[157, 4, 58]

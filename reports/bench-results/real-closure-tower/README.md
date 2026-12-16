@@ -131,8 +131,13 @@ Z3 RCF builds all five stages in about 7 ms on the same host (context only,
   end-to-end prefix cost is about 0.56 of the clean arm's.
   This is a finite descriptive observation on one tower, not a production
   normalization decision.
-- Deep tower: **open finding.** Neither arm completed the tower within 1800 s;
-  the last marker is the `r₁` stage, after 3.6–6.9 s. Z3 builds all five
-  stages in milliseconds. This is an unexplained excessive cost; it blocks the
-  Phase-4 tower requirement until it is explained or fixed. Work counters and
-  phase attribution for `r₂` onwards remain open, as do stages `r₃` and `r₄`.
+- Deep tower: **open finding.** Neither arm completed within 1800 s; the last
+  marker is the `r₁` stage, with printed stage durations of 3.6–6.9 s. Z3
+  builds all five stages in milliseconds. At the final snapshot of an
+  1800 s instrumented eager run, 142 completed `r₀` BKR calls during the `r₂`
+  Yun decomposition totaled 1504.5 s. In the sampled probe windows, the `q` and `q²` moments dominated
+  re-timed certificate construction ([attribution](attribution/README.md)).
+  The higher mean BKR time per call and the cost to finish `r₂` remain
+  unexplained. Completed clean and eager timings and semantic agreement cover
+  `r₀` and `r₁` only, and stages `r₂`, `r₃` and `r₄` remain open. The Phase-4
+  deep-tower requirement remains open.
