@@ -101,9 +101,11 @@ from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
 
 VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
-# Refutations over two and three variables, with algebraic chain points.
+# Refutations over two and three variables, with algebraic chain points, and the certificate
+# the mutations corrupt.
 REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", "octic",
-            "quartic", "sphere-product", "random3-6"}
+            "quartic", "sphere-product", "random3-6", "sum-squares-negative"}
+# The mutated certificate, required above, so the mutations always run.
 MUTATED = "sum-squares-negative"
 MUTATIONS = 10
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
@@ -735,7 +737,7 @@ def main():
     if missing:
         failures += 1
         print(f"FAIL missing refutation cases: {sorted(missing)}", file=sys.stderr)
-    if MUTATED in checked and mutated != MUTATIONS:
+    if mutated != MUTATIONS:
         failures += 1
         print(f"FAIL {mutated} of {MUTATIONS} mutations rejected", file=sys.stderr)
     print(f"HexCoverings: {len(seen)} refutations, {len(checked)} checked, {mutated} mutations "

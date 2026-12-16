@@ -5,13 +5,15 @@ Pin: python-flint 0.9.0 (FLINT's exact `qqbar` through
 `scripts/oracle/real_algebraic_qqbar.py`).
 
 Every `sat` record carries the literal sample of its model certificate: a
-squarefree `m ∈ ℤ[t]`, an open rational interval `(lo, hi)` and coordinates
+squarefree `m ∈ ℤ[t]`, an open dyadic interval `(lo, hi)` and coordinates
 `aᵢ(t)/dᵢ`, with one sign witness per atom of the formula, in left-to-right
 atom order. A witness states `scale · F = m · q + r` for the cleared
 substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)`, where `Eᵢ` is the degree of `f`
 in coordinate `i`, and the sign of `f` at the sample. Independently of the
 Lean checker, the oracle
 
+* requires both endpoints to be dyadic (a power-of-two denominator in lowest
+  terms), as the SPEC's literal sample requires;
 * finds the real roots of `m` exactly with FLINT `qqbar`, requires `m` to be
   squarefree and exactly one root `θ` in `(lo, hi)`;
 * computes the residue `R = f(a₁(t)/d₁, …) mod m` over `ℚ[t]` with
@@ -21,7 +23,10 @@ Lean checker, the oracle
   its sign to be the witness's sign;
 * evaluates the formula from those signs and requires it to be true.
 
-Records with another verdict carry no residues and are only counted.
+Records with another verdict carry no residues and are only counted. The
+certificate of `constant-true` is also checked with its lower endpoint moved to
+`-1/3`, which still isolates the root `0` and changes no residue or sign, and
+must reject, so the dyadic check is not vacuous.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -46,7 +51,8 @@ DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
 # Models with algebraic samples (degree 2, 4 and 8), each with residues to check.
 REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-model",
             "sphere-section", "tower4-model", "octic-model", "quartic-model",
-            "random2-2"}
+            "random2-2", "constant-true"}
+MUTATED = "constant-true"
 
 
 def require(condition, message):
@@ -144,6 +150,8 @@ def check_record(flint, q, record):
     require(flint.fmpz_poly.gcd(mz, mz.derivative()).degree() == 0,
             "defining polynomial is not squarefree")
     lo, hi = rat(cert["lo"]), rat(cert["hi"])
+    require(all(e.denominator & (e.denominator - 1) == 0 for e in (lo, hi)),
+            "a certificate interval with an endpoint that is not dyadic")
     require(lo < hi, "empty isolating interval")
     qlo, qhi = q.number(lo), q.number(hi)
     inside = [root for root, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
@@ -213,7 +221,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, checked, failures = set(), set(), 0
+    seen, checked, failures, mutated = set(), set(), 0, False
     try:
         with QQBar() as q:
             for line in stream:
@@ -225,6 +233,15 @@ def main():
                     seen.add(case)
                     if check_record(flint, q, record):
                         checked.add(case)
+                    if case == MUTATED:
+                        bad = json.loads(line)
+                        bad["certificate"]["lo"] = [-1, 3]
+                        try:
+                            check_record(flint, q, bad)
+                        except OracleMismatch:
+                            mutated = True
+                        else:
+                            raise OracleMismatch("the oracle accepts a non-dyadic endpoint")
                 except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
                     failures += 1
                     write_failure(args.failure_dir, library="HexCoverings", profile=args.profile,
@@ -246,8 +263,11 @@ def main():
     if missing:
         failures += 1
         print(f"FAIL missing residue cases: {sorted(missing)}", file=sys.stderr)
+    if not mutated:
+        failures += 1
+        print("FAIL the non-dyadic endpoint mutation did not reject", file=sys.stderr)
     print(f"HexCoverings: {len(seen)} cases, residues of {len(checked)} models, "
-          f"{failures} failures ({VERSION})")
+          f"{int(mutated)} mutation rejected, {failures} failures ({VERSION})")
     return int(failures != 0)
 
 

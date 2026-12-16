@@ -12,7 +12,7 @@ verdict must agree with a definite cvc5 verdict; Lean's `unknown` and cvc5's
 `unknown` are not disagreements. A `sat` record must carry an exact model:
 cvc5 checks that each isolating interval holds exactly one root and that the
 formula holds at the selected point, and likewise for the literal sample of
-the model certificate. An `unsat` record must report that its refutation
+the model certificate, whose endpoints must also be dyadic. An `unsat` record must report that its refutation
 certificate passed the Lean checker; its content is checked by
 `coverings_refutation_flint.py`.
 
