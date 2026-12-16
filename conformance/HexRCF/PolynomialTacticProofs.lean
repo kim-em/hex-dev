@@ -25,6 +25,7 @@ run_meta withoutExporting do
     (``Hex.RCF.PolynomialTactic.mixed, some true),
     (``Hex.RCF.PolynomialTactic.linearNoRoot, some true),
     (``Hex.RCF.PolynomialTactic.linearRepeated, some true),
+    (``Hex.RCF.PolynomialTactic.linearDisjunction, some true),
     (``Hex.RCF.PolynomialTactic.linearShared, some false)]
   let roots := routes.map (·.1)
   let dependencies ← Hex.RCF.ProofEvidence.projectDependencies (laws ++ roots)

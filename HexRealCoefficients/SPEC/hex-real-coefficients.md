@@ -377,9 +377,10 @@ A universal statement whose body is a disjunction, with linear atoms beside
 other atoms and no retained caller hypotheses, is sent to cells, which try this
 split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
 Direct containment has no disjunction case, and with consistent bound facts its
-`nlinarith` cannot close one; if the cells fail for a reason other than a
-replayed false verdict, a zero divisor or a repeated root, direct containment
-is tried as before.
+`nlinarith` cannot close one. If the cells fail for any reason other than a
+replayed false verdict or a zero divisor, resource exhaustion and a repeated
+root included, direct containment is tried as before, within the same
+heartbeat budget.
 For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
 split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
 by purification and `virtual_subst` (medians of three paired runs on one core).
@@ -409,7 +410,8 @@ containment proves a universal quadratic only when nonlinear arithmetic finds
 the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
-not refuted, since direct bounds may still prove it. Neither method retries the
+not refuted, since direct bounds may still prove it. Apart from that disjunction
+route, neither method retries the
 other after a false verdict, replay failure or exhausted isolation depth.
 
 Direct containment first proves the statement with every enclosed coefficient

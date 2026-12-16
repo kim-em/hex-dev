@@ -796,19 +796,20 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   let used ← (roots.foldl (fun used e => Lean.collectFVars used e) {}).addDependencies
   -- Without retained hypotheses the bound facts are consistent, so direct
   -- containment can prove a disjunction only if `norm_num` removes it. Cells
-  -- come first; any failure other than a final verdict, a zero divisor or a
-  -- tagged repeated root falls back to direct containment.
+  -- come first; every failure other than an interruption, a replayed false
+  -- verdict or a zero divisor, resource exhaustion and a repeated root
+  -- included, falls back to direct containment, as before.
   let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
   if quantifier == .forallReal && !assumes && disjunctive prepared.source.original formula then
     let saved ← saveState
-    try
-      return ← buildPolynomial prepared formula quantifier
-    catch error =>
-      if error.isInterrupt || error.isRuntime then throw error
-      if let .error _ (.tagged _ _) := error then throw error
-      let message ← error.toMessageData.toString
-      if message == PolynomialLiteral.falseVerdict || message == zeroDivisor then throw error
-      saved.restore
+    let proved ← tryCatchRuntimeEx (some <$> buildPolynomial prepared formula quantifier)
+      fun error => do
+        if error.isInterrupt then throw error
+        let message ← error.toMessageData.toString
+        if message == PolynomialLiteral.falseVerdict || message == zeroDivisor then throw error
+        saved.restore
+        pure none
+    if let some certificate := proved then return certificate
   let vars := (← getLCtx).getFVarIds.map mkFVar
   let (lctx, instances, _) ← removeUnused vars used
   withLCtx lctx instances do
