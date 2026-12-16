@@ -63,22 +63,32 @@ def disjoint (a b : Array (Array Int)) : Bool :=
   let bs : Std.HashSet (Array Int) := Std.HashSet.ofArray b
   a.all fun x => !bs.contains x
 
-/-- Drop factors, last first, while the restricted signatures stay distinct. -/
-def selectFactors (width : Nat) (yes no : Array (Array Int)) : Array Bool := Id.run do
+/-- Drop factors, last first, while the restricted signatures stay distinct, running `tick`
+before each trial. -/
+def selectFactorsM {m : Type → Type} [Monad m] (tick : m Unit) (width : Nat)
+    (yes no : Array (Array Int)) : m (Array Bool) := do
   let mut keep := Array.replicate width true
   for j in [0:width] do
+    tick
     let i := width - 1 - j
     let trial := keep.set! i false
     if disjoint (yes.map (restrict trial)) (no.map (restrict trial)) then keep := trial
   return keep
 
-/-- Widen each position of a term while it admits no signature of `no`. -/
-def widen (no : Array (Array Int)) (t : Term) : Term := Id.run do
+/-- `selectFactorsM` without a tick. -/
+def selectFactors (width : Nat) (yes no : Array (Array Int)) : Array Bool :=
+  Id.run (selectFactorsM (pure ()) width yes no)
+
+/-- Widen each position of a term while it admits no signature of `no`, running `tick` before
+each position. -/
+def widenM {m : Type → Type} [Monad m] (tick : m Unit) (no : Array (Array Int)) (t : Term) :
+    m Term := do
   let mut t := t
   for i in [0:t.size] do
-    let m := t[i]!
-    if m == 7 then continue
-    let candidates := [7] ++ ([1, 2, 4].filter (· &&& m == 0)).map (· ||| m)
+    tick
+    let mask := t[i]!
+    if mask == 7 then continue
+    let candidates := [7] ++ ([1, 2, 4].filter (· &&& mask == 0)).map (· ||| mask)
     for c in candidates do
       let trial := t.set! i c
       if no.all fun s => !Term.admits trial s then
@@ -86,23 +96,35 @@ def widen (no : Array (Array Int)) (t : Term) : Term := Id.run do
         break
   return t
 
+/-- `widenM` without a tick. -/
+def widen (no : Array (Array Int)) (t : Term) : Term :=
+  Id.run (widenM (pure ()) no t)
+
 /-- Remove terms whose admitted signatures of `yes` are admitted by the
-remaining terms, keeping a count of the kept terms admitting each signature. -/
-def prune (yes : Array (Array Int)) (ts : Array Term) : Array Term := Id.run do
-  let cover : Array (Array Nat) := ts.map fun t =>
-    ((List.range yes.size).filter fun j => Term.admits t yes[j]!).toArray
+remaining terms, keeping a count of the kept terms admitting each signature, running `tick`
+before each term's cover and each removal trial. -/
+def pruneM {m : Type → Type} [Monad m] (tick : m Unit) (yes : Array (Array Int))
+    (ts : Array Term) : m (Array Term) := do
+  let cover : Array (Array Nat) ← ts.mapM fun t => do
+    tick
+    return ((List.range yes.size).filter fun j => Term.admits t yes[j]!).toArray
   let mut count : Array Nat := Array.replicate yes.size 0
   for c in cover do
     for j in c do count := count.modify j (· + 1)
   let mut keep := Array.replicate ts.size true
   -- Try to remove the most specific terms first.
-  let width (t : Term) := t.foldl (fun acc m => acc + (if m == 7 then 0 else 1)) 0
+  let width (t : Term) := t.foldl (fun acc b => acc + (if b == 7 then 0 else 1)) 0
   let order := (List.range ts.size).mergeSort fun i j => width ts[i]! ≥ width ts[j]!
   for i in order do
+    tick
     if cover[i]!.all fun j => count[j]! > 1 then
       keep := keep.set! i false
       for j in cover[i]! do count := count.modify j (· - 1)
   return ((List.range ts.size).filterMap fun j => if keep[j]! then some ts[j]! else none).toArray
+
+/-- `pruneM` without a tick. -/
+def prune (yes : Array (Array Int)) (ts : Array Term) : Array Term :=
+  Id.run (pruneM (pure ()) yes ts)
 
 /-- Comparison of a nonempty proper sign mask. -/
 def maskCmp : Nat → Cmp
@@ -121,29 +143,42 @@ def termsFormula (factors : Array (Poly n)) (ts : Array Term) : QF n :=
       let m := t[i]!
       if m == 7 then none else some (.atom ⟨factors[i]!, maskCmp m⟩)
 
-/-- Terms describing `yes` and excluding `no`, over the kept factors. -/
-def describe (keep : Array Bool) (yes no : Array (Array Int)) : Array Term :=
+/-- Terms describing `yes` and excluding `no`, over the kept factors, running `tick` through
+the widening and pruning. -/
+def describeM {m : Type → Type} [Monad m] (tick : m Unit) (keep : Array Bool)
+    (yes no : Array (Array Int)) : m (Array Term) := do
   let yes := dedup (yes.map (restrict keep))
   let no := dedup (no.map (restrict keep))
-  let ts := dedup (yes.map fun s => widen no (s.map signBit))
-  prune yes ts
+  let ts := dedup (← yes.mapM fun s => widenM tick no (s.map signBit))
+  pruneM tick yes ts
+
+/-- `describeM` without a tick. -/
+def describe (keep : Array Bool) (yes no : Array (Array Int)) : Array Term :=
+  Id.run (describeM (pure ()) keep yes no)
+
+/-- The factors that `keep` marks. -/
+def keepFactors (keep : Array Bool) (xs : Array (Poly n)) : Array (Poly n) :=
+  (List.range xs.size).foldl (fun acc i => if keep[i]! then acc.push xs[i]! else acc) #[]
 
 /-- A solution formula in the free coordinates from the free cells, or
-`none` when some true and false cells share a signature. -/
-def solution (factors : Array (Poly n)) (cells : Array (Array Int × Bool)) : Option (QF n) :=
+`none` when some true and false cells share a signature, running `tick` through the factor
+selection, widening and pruning. -/
+def solutionM {m : Type → Type} [Monad m] (tick : m Unit) (factors : Array (Poly n))
+    (cells : Array (Array Int × Bool)) : m (Option (QF n)) := do
   let yes := dedup (cells.filterMap fun (s, b) => if b then some s else none)
   let no := dedup (cells.filterMap fun (s, b) => if b then none else some s)
-  if yes.isEmpty then some .ff
-  else if no.isEmpty then some .tt
-  else if !disjoint yes no then none
-  else
-    let keep := selectFactors factors.size yes no
-    let kept := restrict' keep factors
-    let pos := termsFormula kept (describe keep yes no)
-    let neg := (QF.not (termsFormula kept (describe keep no yes))).nnf
-    some (if neg.nodeCount < pos.nodeCount then neg else pos)
-where
-  restrict' (keep : Array Bool) (xs : Array (Poly n)) : Array (Poly n) :=
-    (List.range xs.size).foldl (fun acc i => if keep[i]! then acc.push xs[i]! else acc) #[]
+  if yes.isEmpty then return some .ff
+  if no.isEmpty then return some .tt
+  if !disjoint yes no then return none
+  let keep ← selectFactorsM tick factors.size yes no
+  let kept := keepFactors keep factors
+  let pos := termsFormula kept (← describeM tick keep yes no)
+  let neg := (QF.not (termsFormula kept (← describeM tick keep no yes))).nnf
+  return some (if neg.nodeCount < pos.nodeCount then neg else pos)
+
+/-- A solution formula in the free coordinates from the free cells, or
+`none` when some true and false cells share a signature: `solutionM` without a tick. -/
+def solution (factors : Array (Poly n)) (cells : Array (Array Int × Bool)) : Option (QF n) :=
+  Id.run (solutionM (pure ()) factors cells)
 
 end Hex.CAD

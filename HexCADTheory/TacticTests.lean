@@ -44,6 +44,17 @@ example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 := by cad
 
+-- The false verdict is reported once a certificate of the elimination's answer `False` checks;
+-- that certificate needs the chain point `-√2`.
+/-- error: cad: the goal is false -/
+#guard_msgs in
+example : ∀ x : ℝ, x * x > 2 := by cad
+
+-- Under McCallum's operator as well.
+/-- error: cad: the goal is false -/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y * y = x := by cad (operator := .mcCallum)
+
 /-- error: cad: the goal is false for some value of the parameters -/
 #guard_msgs in
 example (x : ℝ) : ∃ y : ℝ, x * y = 1 := by cad

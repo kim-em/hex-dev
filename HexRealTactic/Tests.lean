@@ -105,6 +105,18 @@ example : ∃ x : ℝ, x * x < 0 := by rcf (method := .nra)
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf (method := .cad)
 
+-- `cad`'s false verdict, checked by a certificate of its answer, stops dispatch.
+/--
+error: rcf: the goal is false, so no other method was tried.
+rcf: not allowed by `methods`
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: failed: cad: the goal is false
+-/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 ∧ x * x > 2 := by rcf (methods := [.cad])
+
 -- Each method proves a univariate goal when pinned.
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .rcf)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .virtualSubst)

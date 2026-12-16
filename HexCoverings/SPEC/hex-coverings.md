@@ -426,10 +426,13 @@ value.
 
 The search and the export run in a caller's monad and call the caller's
 `tick` before each sample, root isolation, sign, factorization, projection
-determinant, exported point, child, atom and required family, and before the
-model export and each compiled check of an exported certificate (the export
-of a model and the checks themselves run without a tick); the pure `search` and `solve`
-use `Id` and do nothing. The `nra` tactic's tick is
+determinant, exported point, root-count fact, child, atom and required family,
+and before the model export and the model check (which run without a tick).
+The refutation check is `Covering.checkRefutationWithM`, a copy of
+`checkRefutationWith` with a tick at every cover, node, chain point, projection
+member and resultant; it is not proved equal to `checkRefutationWith`, which the
+kernel evaluates independently, so it only decides whether a certificate is
+rejected early. The pure `search` and `solve` use `Id` and do nothing. The `nra` tactic's tick is
 `Core.checkSystem "nra"`, so a long search stops at the heartbeat limit or on
 cancellation instead of after it returns. The tactic
 calls the compiled entry point `solveEIO` at `EIO`, not `solveM` at `MetaM`,

@@ -117,7 +117,7 @@ def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
     let cells := freeCells n root truth
     let factors := (proj.below n).toArray
     let rows := cells.map fun c => (c.signature, c.truth)
-    match solution (factors.map (lower n)) rows with
+    match ← (solutionM tick (factors.map (lower n)) rows : m _) with
     | none => return none
     | some ψ =>
       -- Re-evaluate the answer at every free sample.
