@@ -162,34 +162,56 @@ theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivat
       List.getElem?_eq_none (by simp; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
     simp
 
+/-- Homogenized Horner: the scale is `d^|cs|`, and `d` times the value is `d^|cs|` times the
+polynomial with coefficients `cs` at `a / d`. -/
+theorem eval_horner (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) : ∀ cs : List ZPoly,
+    (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).2).eval θ = (toPolyℝ d).eval θ ^ cs.length ∧
+    (toPolyℝ d).eval θ * (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).1).eval θ =
+      (toPolyℝ d).eval θ ^ cs.length * ∑ i ∈ Finset.range cs.length,
+        (toPolyℝ (cs.getD i 0)).eval θ * ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ) ^ i
+  | [] => by simp [Hex.Coverings.BPoly.horner, toPolyℝ_constZ]
+  | c :: cs => by
+    obtain ⟨h2, h1⟩ := eval_horner a d hd cs
+    simp only [Hex.Coverings.BPoly.horner, toPolyℝ_add, toPolyℝ_mul, eval_add, eval_mul, h2,
+      List.length_cons, Finset.sum_range_succ', List.getD_cons_succ, List.getD_cons_zero,
+      pow_zero, mul_one]
+    refine ⟨pow_succ _ _, ?_⟩
+    set D := (toPolyℝ d).eval θ
+    set A := (toPolyℝ a).eval θ
+    have hA : D * (A * (toPolyℝ (Hex.Coverings.BPoly.horner a d cs).1).eval θ) =
+        A * (D ^ cs.length * ∑ i ∈ Finset.range cs.length,
+          (toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ i) := by
+      rw [← h1]; ring
+    rw [mul_add, hA, Finset.mul_sum, Finset.mul_sum]
+    have : ∀ i ∈ Finset.range cs.length,
+        A * (D ^ cs.length * ((toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ i)) =
+        D ^ (cs.length + 1) * ((toPolyℝ (cs.getD i 0)).eval θ * (A / D) ^ (i + 1)) := by
+      intro i _
+      rw [pow_succ (A / D), pow_succ D]
+      field_simp
+    rw [Finset.sum_congr rfl this, ← Finset.mul_sum]
+    ring
+
 /-- The cleared evaluation `Σ_k p_k a^k d^{deg - k}` at `θ` is `D^deg · p(A / D)`. -/
 theorem eval_evalAt (p : BPoly) (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0) :
     (toPolyℝ (Hex.Coverings.BPoly.evalAt p a d)).eval θ =
       (toPolyℝ d).eval θ ^ (p.size - 1) *
         (spec θ p).eval ((toPolyℝ a).eval θ / (toPolyℝ d).eval θ) := by
-  set A := (toPolyℝ a).eval θ
-  set D := (toPolyℝ d).eval θ
-  have key : ∀ (l : List ℕ) (acc : ZPoly), (toPolyℝ (l.foldl (fun acc k =>
-      acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) acc)).eval θ =
-      (toPolyℝ acc).eval θ + (l.map fun k ↦
-        (toPolyℝ (p.coeff k)).eval θ * A ^ k * D ^ (p.size - 1 - k)).sum := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons k l ih =>
-      intro acc
-      rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, toPolyℝ_mul, toPolyℝ_mul, eval_mul,
-        eval_mul, toPolyℝ_powZ, toPolyℝ_powZ, eval_pow, eval_pow, List.map_cons, List.sum_cons]
-      ring
-  rw [Hex.Coverings.BPoly.evalAt, key, toPolyℝ_zero, eval_zero, zero_add, eval_spec, Finset.mul_sum,
-    ← List.sum_toFinset _ (List.nodup_range), List.toFinset_range]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk' : k ≤ p.size - 1 := by have := Finset.mem_range.1 hk; omega
-  rw [div_pow]
-  have : D ^ (p.size - 1) = D ^ (p.size - 1 - k) * D ^ k := by
-    rw [← pow_add, Nat.sub_add_cancel hk']
-  rw [this]
-  field_simp
+  have hlen : p.toArray.toList.length = p.size := by simp [DensePoly.toArray, DensePoly.size]
+  have hget : ∀ i, p.toArray.toList.getD i 0 = p.coeff i := by
+    intro i
+    simp [DensePoly.toArray, DensePoly.coeff, Array.getD_eq_getD_getElem?,
+      List.getD_eq_getElem?_getD]
+  obtain ⟨-, h1⟩ := eval_horner a d hd p.toArray.toList
+  rw [hlen] at h1
+  simp only [hget] at h1
+  rw [Hex.Coverings.BPoly.evalAt, eval_spec]
+  rcases Nat.eq_zero_or_pos p.size with h0 | hpos
+  · have : p.toArray.toList = [] := List.eq_nil_of_length_eq_zero (hlen.trans h0)
+    rw [this, h0]
+    simp [Hex.Coverings.BPoly.horner]
+  · apply mul_left_cancel₀ hd
+    rw [h1, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos]
 
 theorem spec_monomial (e : ℕ) (v : ZPoly) :
     spec θ (DensePoly.ofCoeffs ((Array.replicate e 0).push v)) =

@@ -63,10 +63,16 @@ def deriv (p : BPoly) : BPoly :=
   DensePoly.ofCoeffs ((List.range (p.size - 1)).map fun k =>
     LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1)).toArray
 
-/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`. -/
+/-- Homogenized Horner: `horner a d cs = (v, d^|cs|)` with `v = Σ_k c_k · a^k · d^{|cs| - 1 - k}`
+for the coefficients `cs`, constant first. -/
+def horner (a d : ZPoly) : List ZPoly → ZPoly × ZPoly
+  | [] => (0, LiteralSample.constZ 1)
+  | c :: cs => let r := horner a d cs; (c * r.2 + a * r.1, r.2 * d)
+
+/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`, by homogenized
+Horner. -/
 def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
-  (List.range p.size).foldl (fun acc k =>
-    acc + p.coeff k * LiteralSample.powZ a k * LiteralSample.powZ d (p.size - 1 - k)) 0
+  (horner a d p.toArray.toList).1
 
 /-- Leading coefficient. -/
 def lead (p : BPoly) : ZPoly := p.coeff (p.size - 1)
