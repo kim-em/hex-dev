@@ -452,7 +452,8 @@ costs more than it saves, and a scaling's products are already in order. The
 remaining sparse products go through heap multiplication,
 `HeapMul.mulHeap` (`HexMvPoly/HeapMul.lean`, Johnson's algorithm in the form
 of Monagan and Pearce). It reads the term products in rows over the factor
-with fewer terms, from a max-heap holding each row's next product, and sums
+with fewer terms, from a binary max-heap in an array holding each row's next
+product (the root is replaced in place by the next product of its row), and sums
 the products at each monomial as they come out in decreasing order, so it
 never sorts the `s·t` products. The heap pops equal monomials in increasing
 order of the row of `p`, which is the reference order. The loop checks that
@@ -505,10 +506,8 @@ constant number of comparisons.
 Multiplication is the one to fix now rather than defer, per design
 principle 7. The reference is the sort-and-combine form above rather than
 repeated pairwise `add`, because the latter rebuilds intermediate arrays `s`
-times. Compiled sparse multiplication is the heap merge over translated rows:
-on the subresultant cofactor products of `rcf`'s projection, sorting all
-`s · t` products made the whole run about four times slower than the
-earlier tree-map carrier.
+times. Compiled sparse multiplication is the heap merge over translated rows,
+which holds `min s t` entries rather than sorting all `s · t` products.
 
 ## API
 
@@ -1294,8 +1293,11 @@ Each step is one PR that builds the whole graph.
    running remainder at every step (`f - q*g` in exact division, and
    `f - q*g - s` in division with remainder, where `s` is the output
    remainder so far), so both loops see the same sequence of leading
-   terms, and the `@[csimp]` equalities follow. Heap multiplication is not
-   yet in place.
+   terms, and the `@[csimp]` equalities follow. Heap multiplication
+   (`HexMvPoly/HeapMul.lean`) is in place: the products read so far,
+   grouped by monomial, plus the heap's pending products are all `s · t`
+   index pairs, so the output is the reference sum whenever the loop's
+   order checks pass.
 4. Add packed exponents as `@[csimp]` forms of comparison-heavy
    operations: multiplication, exact division, `toUnivariate`, merges.
 5. Add the `Int64` accumulator paths.
