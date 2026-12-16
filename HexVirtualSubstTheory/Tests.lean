@@ -247,6 +247,8 @@ example : ∃ x : ℝ, x ^ 3 = 2 := by virtual_subst (mode := .certificate)
 -- The refutation route: the kernel checks a refutation of the negated matrix.
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (mode := .refute)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by virtual_subst (mode := .refute)
+-- The innermost coordinate is cubic; the producer eliminates `x` by its pivot first.
+example : ∀ x y : ℝ, x = 0 → x * y ^ 3 + y ^ 2 ≥ 0 := by virtual_subst (mode := .refute)
 example : (0 : ℝ) = 0 := by virtual_subst (mode := .refute)
 example : ∀ x : ℝ, x = x := by virtual_subst (mode := .refute) (maxSteps := 1)
 example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by

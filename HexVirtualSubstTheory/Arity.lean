@@ -85,17 +85,6 @@ theorem valid_mkAtom {p : ListPoly} (hp : Canon n p) (c : Cmp) : (mkAtom p c).Va
   · split <;> trivial
   · exact hp.1
 
-theorem valid_mkNot {p : Formula} (hp : p.Valid n) : (mkNot p).Valid n := by
-  unfold mkNot; split <;> trivial
-
-theorem valid_mkAnd {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
-    (mkAnd p q).Valid n := by
-  unfold mkAnd; split <;> trivial
-
-theorem valid_mkOr {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
-    (mkOr p q).Valid n := by
-  unfold mkOr; split <;> trivial
-
 theorem valid_mkOrList {ps : List Formula} (h : ∀ p ∈ ps, p.Valid n) :
     (mkOrList ps).Valid n := by
   induction ps with

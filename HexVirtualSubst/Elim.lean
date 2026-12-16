@@ -131,18 +131,20 @@ def substituteWithin (n : Nat) (t : Point) (cap : Nat) :
     | none => none
 
 /-- The disjuncts `guard ∧ φ[t/x]` of the elimination at the points `pts`,
-built in order, atom by atom. The step declines as soon as those built so far,
-with `nodes` and `terms` already counted, exceed the node or term budget. -/
+built in order, atom by atom. `nodes` counts the nodes of the disjuncts built
+so far, after folding, and `terms` the terms of their guards and of every atom
+substituted so far, before folding. The step declines as soon as either
+exceeds its budget. -/
 def disjuncts (n : Nat) (φ : Formula) (budget : Budget) :
     List TestPoint → Nat → Nat → ElimResult (List Formula)
   | [], _, _ => .success []
   | t :: ts, nodes, terms =>
     match substituteWithin n t.point budget.maxTerms φ terms with
     | none => .declined .termBudget
-    | some (s, _) =>
+    | some (s, subst) =>
     let d := mkAnd t.guard s
     let nodes := nodes + addedNodes d
-    let terms := terms + Formula.termCount d
+    let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then .declined .nodeBudget
     else if budget.maxTerms < terms then .declined .termBudget
     else match disjuncts n φ budget ts nodes terms with
@@ -450,10 +452,10 @@ def disjunctsM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : For
     tick
     match Kernel.substituteWithin n t.point budget.maxTerms φ terms with
     | none => pure (.declined .termBudget)
-    | some (s, _) =>
+    | some (s, subst) =>
     let d := mkAnd t.guard s
     let nodes := nodes + Kernel.addedNodes d
-    let terms := terms + Formula.termCount d
+    let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then pure (.declined .nodeBudget)
     else if budget.maxTerms < terms then pure (.declined .termBudget)
     else match ← disjunctsM tick n φ budget ts nodes terms with
@@ -722,13 +724,17 @@ inductive QeOutcome (n : Nat) where
   | success (ψ : QF n)
   | residual (p : Prenex n) (reason : Reason)
 
-/-- Eliminate one quantifier from `QF (n+1)`; `∀` is eliminated as `¬ ∃ ¬`. -/
+/-- Eliminate one quantifier from `QF (n+1)`; `∀` is eliminated as `¬ ∃ ¬`, and
+the negated output must fit the node and term budgets. -/
 def elimQuant (q : Quantifier) (φ : QF (n + 1)) (budget : Budget := {}) : ElimResult (QF n) :=
   match q with
   | .existsReal => elim φ budget
   | .forallReal =>
     match elim (.not φ) budget with
-    | .success ψ => .success (.not ψ)
+    | .success ψ =>
+      match Kernel.checkSize budget (.not ψ.kernelBody) with
+      | .success _ => .success (.not ψ)
+      | .declined r => .declined r
     | .declined r => .declined r
 
 /-- Quantifier elimination on a prenex formula, innermost quantifier first.

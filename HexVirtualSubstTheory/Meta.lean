@@ -83,6 +83,7 @@ def quoteRefutation : Refutation → Expr
   | .branch i l r =>
     mkApp3 (mkConst ``Refutation.branch) (mkNatLit i) (quoteRefutation l) (quoteRefutation r)
   | .elim r => mkApp (mkConst ``Refutation.elim) (quoteRefutation r)
+  | .swap j r => mkApp2 (mkConst ``Refutation.swap) (mkNatLit j) (quoteRefutation r)
 
 def quoteQuantifier : Quantifier → Expr
   | .existsReal => mkConst ``Quantifier.existsReal
@@ -251,22 +252,21 @@ def keeps : Kernel.Outcome → Kernel.Outcome → Bool
 prefix `qs` and matrix `φ`, with its outcome `outcome` and steps `steps`: each
 run of steps in the innermost block is batched where `batchOf` applies and a
 rerun of `qeTraced` from the batch's output `keeps` the outcome, the rest
-replayed step by step. Returns the final outcome. -/
+replayed step by step. Returns the final outcome, and the items appended to
+`acc`. -/
 partial def traceItems (n : Nat) (budget : Budget) (qs : List Quantifier) (φ : Formula)
-    (outcome : Kernel.Outcome) (steps : List (Nat × Nat × Formula)) :
-    MetaM (Kernel.Outcome × Array TraceItem) := do
+    (outcome : Kernel.Outcome) (steps : List (Nat × Nat × Formula))
+    (acc : Array TraceItem := #[]) : MetaM (Kernel.Outcome × Array TraceItem) := do
   match steps with
-  | [] => return (outcome, #[])
+  | [] => return (outcome, acc)
   | (s, j, χ) :: rest =>
     let run := steps.takeWhile (·.1 == s)
     if let some (ps, sel, ψ) := batchOf n qs φ budget run then
       let qs' := qs.take (qs.length - sel.length)
       let (outcome', steps') ← qeTraced n qs' ψ budget
       if keeps outcome outcome' then
-        let (o, items) ← traceItems n budget qs' ψ outcome' steps'.toList
-        return (o, #[.batch s ps sel ψ] ++ items)
-    let (o, items) ← traceItems n budget qs.dropLast χ outcome rest
-    return (o, #[.step s j χ] ++ items)
+        return ← traceItems n budget qs' ψ outcome' steps'.toList (acc.push (.batch s ps sel ψ))
+    traceItems n budget qs.dropLast χ outcome rest (acc.push (.step s j χ))
 
 /-- A proof of `∀ ρ, prenexToProp n qs' ψ ρ ↔ prenexToProp n qs φ ρ` replaying
 the items `items` (`traceItems`) from the literal prefix `qs` and matrix `φ` over

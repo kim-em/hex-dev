@@ -481,7 +481,9 @@ def squareFamily (n : Nat) (vars : List Nat) (opts : Options) : Nat → Option (
     if v < 2 || opts.maxColumns < v * (v - 1) / 2 then none else
     some <| vars.flatMap fun i => (vars.filter (i < ·)).map fun j => linear n [(i, 1), (j, -1)]
   | 2 =>
-    if vars.length < 3 || opts.centered < vars.length then none else
+    let v := vars.length
+    if v < 3 || opts.centered < v ||
+        opts.maxColumns < v * (v - 1) / 2 + v * ((v - 1) * (v - 2) / 2) then none else
     let pairs := vars.flatMap fun i => (vars.filter (i < ·)).map fun j => (i, j)
     some <| pairs.map (fun (i, j) => linear n [(i, 1), (j, -1)]) ++
       vars.flatMap fun k => pairs.filterMap fun (i, j) =>
