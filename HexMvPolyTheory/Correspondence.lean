@@ -74,12 +74,8 @@ private theorem foldl_max_eq_sup {α : Type*} [DecidableEq α]
     (i : Fin n) (p : MvPoly n R cmp) :
     degreeOf i p = MvPolynomial.degreeOf i (toMvPolynomial p) := by
   rw [degreeOf_eq]
-  unfold foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [foldTerms_eq_foldl_termsList]
   rw [← List.foldl_map]
-  change
-    (p.termsList.map fun t => Mono.degreeOf i t.1).foldl max 0 =
-      MvPolynomial.degreeOf i (toMvPolynomial p)
   have hmap :
       p.termsList.map (fun t => Mono.degreeOf i t.1) =
         p.monomials.map (Mono.degreeOf i) := by
@@ -131,12 +127,8 @@ theorem monoDegree_eq_sum (m : Mono n) :
     (p : MvPoly n R cmp) :
     totalDegree p = MvPolynomial.totalDegree (toMvPolynomial p) := by
   rw [totalDegree_eq]
-  unfold foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [foldTerms_eq_foldl_termsList]
   rw [← List.foldl_map]
-  change
-    (p.termsList.map fun t => Mono.degree t.1).foldl max 0 =
-      MvPolynomial.totalDegree (toMvPolynomial p)
   have hmap :
       p.termsList.map (fun t => Mono.degree t.1) =
         p.monomials.map Mono.degree := by

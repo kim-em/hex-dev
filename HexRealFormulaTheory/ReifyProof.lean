@@ -162,8 +162,7 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
         rw [hspec, mul_zero, add_zero]
   unfold project eval
   rw [MvPoly.eval₂_eq _ _ p]
-  unfold MvPoly.foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [MvPoly.foldTerms_eq_foldl_termsList]
   have := go p.termsList 0
   rw [MvPoly.eval₂_zero _ _ (map_zero φ)] at this
   exact this

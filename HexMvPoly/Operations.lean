@@ -117,6 +117,12 @@ theorem mul_eq_foldl_products [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
   funext acc a
   rw [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map]
 
+omit [BEq R] [LawfulBEq R] in
+/-- A product is the canonical form of its term products. -/
+theorem mul_eq_ofTerms [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
+    (p q : MvPoly n R cmp) : mul p q = ofTerms (DenseMul.products p q) :=
+  mul_eq_foldl_products p q
+
 /-- The dense branch of compiled multiplication: when the exponent box of the
 product has fewer cells than there are term products (and at most `2^22`), at
 least `s·t - cells` products land on a monomial already present, so the

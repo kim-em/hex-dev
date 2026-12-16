@@ -348,10 +348,9 @@ theorem foldl_mul_zero_of_mem {α : Type} (xs : List α) (f : α → Int) (z : I
 that coefficient. -/
 theorem mem_termsList {p : MvPoly k Int order} {u : Mono k}
     (hu : MvPoly.coeff u p ≠ 0) : (u, MvPoly.coeff u p) ∈ p.termsList := by
-  unfold MvPoly.termsList
-  apply Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some.mpr
-  unfold MvPoly.coeff MvPoly.coeff? at *
-  cases h : p.termsInternal[u]? with
+  apply MvPoly.mem_termsList_iff.mpr
+  unfold MvPoly.coeff at *
+  cases h : MvPoly.coeff? u p with
   | none => rw [h] at hu; exact absurd rfl hu
   | some c => rfl
 

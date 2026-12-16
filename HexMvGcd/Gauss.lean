@@ -1340,9 +1340,7 @@ theorem clearFractionMvPoly (p : MvPoly n (Hex.Fraction R) cmp) :
     rcases term with ⟨m, c⟩
     simp only at hcoeff
     subst c
-    have hget :=
-      (Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some).mp hterm
-    exact p.nonzeroInternal m hget
+    exact coeff?_ne_zero p m (mem_termsList_iff.mp hterm)
   let liftCoeff (x : Hex.Fraction R) : R :=
     if hx : x ∈ coefficientList p then Classical.choose (hex x hx) else 0
   have hliftZero : liftCoeff 0 = 0 := by

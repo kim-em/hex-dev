@@ -293,8 +293,8 @@ theorem coeff_sliceVar (j : Fin (n + 1)) (e : Nat)
     MvPoly.coeff u (sliceVar j e p) =
       if Mono.degreeOf j u = 0 then MvPoly.coeff (setDeg j e u) p
       else 0 := by
-  unfold sliceVar MvPoly.foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  unfold sliceVar
+  rw [MvPoly.foldTerms_eq_foldl_termsList]
   change MvPoly.coeff u (p.termsList.foldl
       (fun acc t => if Mono.degreeOf j t.1 = e then
         acc.addMonomial (setDeg j 0 t.1) t.2 else acc) 0) = _
@@ -604,8 +604,7 @@ theorem degreeOf_le {k : Nat} {order : Mono k → Mono k → Ordering} [IsMonomi
     {v : Fin k} {D : Nat} {p : MvPoly k Int order}
     (hp : ∀ u, MvPoly.coeff u p ≠ 0 → Mono.degreeOf v u ≤ D) : MvPoly.degreeOf v p ≤ D := by
   rw [MvPoly.degreeOf_eq]
-  unfold MvPoly.foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [MvPoly.foldTerms_eq_foldl_termsList]
   change p.termsList.foldl (fun d t => max d (Mono.degreeOf v t.1)) 0 ≤ D
   have hterm : ∀ t ∈ p.termsList, Mono.degreeOf v t.1 ≤ D := by
     intro t ht

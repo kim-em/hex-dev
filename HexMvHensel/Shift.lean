@@ -330,9 +330,8 @@ def imageAtFast (i : Fin (n + 1))
 theorem foldTerms_eq {α R : Type} {k : Nat} {order : Mono k → Mono k → Ordering}
     [Zero R] [Std.TransCmp order] [Std.LawfulEqCmp order]
     (f : α → Mono k → R → α) (init : α) (p : MvPoly k R order) :
-    p.foldTerms f init = p.termsList.foldl (fun acc t => f acc t.1 t.2) init := by
-  unfold MvPoly.foldTerms MvPoly.termsList
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+    p.foldTerms f init = p.termsList.foldl (fun acc t => f acc t.1 t.2) init :=
+  MvPoly.foldTerms_eq_foldl_termsList f init p
 
 /-- After `set! e v`, `getD` reads `v` at an in-bounds `e` and the old entry
 everywhere else. -/
