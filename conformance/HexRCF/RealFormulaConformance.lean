@@ -95,6 +95,24 @@ example (ρ : Fin 0 → ℝ) :
     (ofSentence (.forallReal .tt)).toProp ρ :=
   RealFormula.check_sound (t := .forallReal .tt) (by decide) .constants (by decide) ρ
 
+private def cubicSentence : Hex.RCF.Sentence := .existsReal (.atom ⟨cubic, .eq⟩)
+private def positive : Hex.RCF.Sentence :=
+  .forallReal (.atom ⟨DensePoly.ofCoeffs #[(1 : Int), 0, 1], .gt⟩)
+private def certificate (t : Hex.RCF.Sentence) : Certificate :=
+  match Hex.RCF.build? t with
+  | some r => r.certificate
+  | none => .constants
+
+#guard toSentence? (ofSentence cubicSentence) == some cubicSentence
+
+example (ρ : Fin 0 → ℝ) : (ofSentence cubicSentence).toProp ρ :=
+  RealFormula.check_sound (t := cubicSentence) (by decide +kernel)
+    (certificate cubicSentence) (by decide +kernel) ρ
+
+example (ρ : Fin 0 → ℝ) : (ofSentence positive).toProp ρ :=
+  RealFormula.check_sound (t := positive) (by decide +kernel)
+    (certificate positive) (by decide +kernel) ρ
+
 /-- Exercise the emitted syntax all the way through checked RCF decision. -/
 example : ∃ x : ℝ, x / 2 = 1 := by
   run_tac
