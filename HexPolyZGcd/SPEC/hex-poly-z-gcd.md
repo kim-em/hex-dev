@@ -351,7 +351,10 @@ and should be reused rather than duplicated.
 
 `ratGcd` returns the monic associate, which is the convention every
 consumer of a gcd over a field expects, and it is what
-`primitiveSquareFreeDecomposition` would call.
+`primitiveSquareFreeDecomposition` would call. The Mathlib-free theorem
+`ratGcd_eq : ratGcd f h = DensePoly.monicize (DensePoly.gcd f h)` identifies it
+with the monic field gcd, so a compiled `ℚ[x]` consumer can replace the field
+Euclidean algorithm by it.
 
 ## The algorithms
 
