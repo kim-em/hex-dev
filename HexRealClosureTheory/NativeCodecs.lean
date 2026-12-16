@@ -9,6 +9,17 @@ public meta import HexRealClosureTheory.NativeFactory
 public import HexRealClosure.SignCodec
 
 public meta section
+
+/-!
+# Strict coefficient codecs for native evidence graphs
+
+`NativeCodecs` holds the original owners and their coefficient codecs. `NativeCodecs.values`
+recursively proves every nonzero coefficient key occurring in a requested polynomial or its
+produced graph: it discovers child keys with `NativePackets.children` and checks each scalar fact
+with `NativeFactory.readScalar`. `NativeCodecs.graph` applies this to a whole graph at one
+retained owner, giving a strict codec for decoding it.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta Hex.SignDet
 

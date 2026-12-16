@@ -10,6 +10,20 @@ public import HexRealClosureTheory.BaseStagedRealization
 
 public section
 
+/-!
+# Staged lifts of real-prefix inclusions preserve signs and real values
+
+`RealChain.Factory.Valid` states that a real-prefix inclusion factory preserves the interpretations
+of both realized chains. For such a factory, the staged lift `Chain.lift?` preserves native signs
+(`Chain.Realization.lift_sign`) and fixed real values (`Chain.Realization.lift_realValue`) through
+retained and additional infinitesimals, and two valid factories that both accept give the same map
+(`Chain.Realization.lift_eq`).
+
+`RealChain.subsequence_valid` shows the ordered factory is valid, giving
+`Chain.Realization.subsequence_sign` and `Chain.Realization.subsequence_realValue`, and
+`BaseInclusion.sign` shows a checked base inclusion preserves signs.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

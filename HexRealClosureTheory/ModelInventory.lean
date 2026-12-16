@@ -10,6 +10,16 @@ public import HexRealClosureTheory.TransportInventory
 
 public section
 
+/-!
+# Sign agreement for transport inventories of tower models
+
+`inventory_agreement` shows that a finite list of tower values satisfies
+`Transport.Inventory.Agreement` for `Model.read` and `Model.domain` as soon as every value lies in
+the interpretation domain and its interpreted sign equals its sign in the tower context. The
+zero-reflection condition then follows from the model's own sign law, with no injectivity
+assumption on the coefficient interpretation.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 variable {registry : BaseContext.Registry} {context : Context registry}

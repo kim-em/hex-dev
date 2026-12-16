@@ -13,6 +13,30 @@ public import HexRealClosureTheory.LiveRequest
 
 public section
 
+/-!
+# Shared-base gathering conformance checks
+
+Checks that the shared-base gathering operations of `Tower.Shared` and `Tower.Live.Request` produce
+owners that have semantic models, stated as theorems and checked for standard axioms.
+
+- **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `Tower.Shared.gather?`
+  - `Tower.Shared.gatherFrom?`
+  - `Tower.Live.Request.gatherFrom?`
+  - `Catalog.insert`
+- **Covered properties:**
+  - a suffix over the base `[β]` is gathered into the registered base `[α, β]` with at least as
+    many infinitesimals, and the result has a `Tower.Shared.Model`
+  - a gather from a catalog with one installed provider model yields a base realization whose
+    reference model interprets every gathered owner
+  - the same holds for the collection of a gathered live request
+  - these theorems and `Catalog.mem_prefixes_of_insert` depend only on the standard axioms
+- **Covered edge cases:**
+  - a catalog built from the empty catalog by one insertion
+-/
+
 namespace Hex.RealClosure.BaseContext.SubsequenceTests
 
 open OrderedFn OrderedFn.Oracle

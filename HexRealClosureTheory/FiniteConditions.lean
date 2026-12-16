@@ -8,6 +8,18 @@ module
 public import HexRealClosureTheory.FiniteBase
 
 public section
+
+/-!
+# Retained conditions at a selected finite point
+
+`Packing.Inventory.Conditions` states, at one coordinate `x` of an algebraic level read with one
+predecessor interpretation, every retained condition: `x` is the selected root in the isolating
+interval with the full stored derivative-sign word, the packing equations and signs hold, cached
+value signs hold, and the inverse equations and operand signs hold. `Data.conditions` derives the
+whole conjunction at the level's selected point `finitePoint` from verified
+`Packing.Inventory.Data`.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing.Inventory
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret
 

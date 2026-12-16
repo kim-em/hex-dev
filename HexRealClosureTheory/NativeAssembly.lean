@@ -9,6 +9,20 @@ public meta import HexRealClosureTheory.NativeCodecs
 public meta import HexRealClosureTheory.NativeReaders
 
 public meta section
+
+/-!
+# Recursive assembly of evidence records for a native tower chain
+
+A `NativeAssembly` holds a `NativeFactory` of original owners in predecessor order, a discovery
+fuel bound and a scalar reader. Its mutually recursive operations produce checked records:
+`NativeAssembly.scalar`, `polynomial`, `packing`, `valueSign` and `inverse` produce native packet
+data, and `NativeAssembly.complete` collects the predecessor records the reader demands before
+rebuilding it and checking the final record with `checkedRecord`. `NativeAssembly.codecs` builds
+the strict coefficient codecs, and `NativeAssembly.supply` answers requests only at strictly
+earlier owners. Closed checked records are cached per environment and shared as checked
+definitions.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta Hex.SignDet
 

@@ -10,6 +10,23 @@ public import HexRealClosureTheory.SpecializeDescriptor
 
 public section
 
+/-!
+# Specializing selected roots over two infinitesimals
+
+`SignDet.SelectedSigns.substitute` transports a selected-sign certificate along a `CoefficientMap`,
+keeping its integer sign values literally (`SelectedSigns.substitute_values`), when the inventory
+`SelectedSigns.coefficients` of the descriptor and selected-sign replays lies in the domain,
+reflects zero and keeps its sign.
+
+`Specialize.exists_nested_selected` is the realization theorem for two successive infinitesimals:
+for a checked selected-root descriptor over `RationalFn (RationalFn ℝ)`, its selected signs and a
+finite family of further coefficients, it finds real parameters `0 < second < first < cap` at
+which the specialized descriptor is accepted by `Descriptor.ofReplay?`, its real root realizes the
+recorded signs, and the coefficients keep their infinitesimal signs and zero pattern. It combines
+`firstMap_near` with the one-parameter `selected_root_near`. `CoefficientEmbedding` reduces ordered
+coefficient fields to this case.
+-/
+
 namespace Hex.SignDet.SelectedSigns
 open RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField

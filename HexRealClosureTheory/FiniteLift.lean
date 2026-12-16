@@ -9,6 +9,19 @@ public import HexRealClosureTheory.FiniteSupport
 public meta import HexRealClosureTheory.FiniteSupport
 
 public section
+
+/-!
+# Verified finite-data prefixes
+
+`Packing.Inventory.Data.equations` shows that every retained packing equation holds at a level's
+selected point. The metaprogram structure `Prefix` records one verified level: its native owner,
+its three inventories, the predecessor reader, its proved `Packing.Inventory.Data` and the
+selected point and reader derived from it (`Prefix.ofData`). `Prefix.supply` proves reached
+arithmetic operations, literal replays and leading guards at that level from the retained
+records, and passes every other obligation to the predecessor supplier. `FiniteScalars` adds the
+scalar cases and the step to the successor level.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing.Inventory
 
 variable {E : Type u} {Ctx : Type v} {K : Type w} [Zero E] [DecidableEq E]

@@ -13,6 +13,23 @@ import all HexRealClosureTheory.Packing
 
 public section
 
+/-!
+# The common selected point of an algebraic level
+
+For an algebraic context whose coefficients are read by a predecessor interpretation `read` into
+a real closed field, `Context.finitePoint` is the root selected by the transported, checked
+descriptor. `Context.finitePoint_spec` shows that it lies in the isolating interval with the
+descriptor's full Thom signs, and `Context.finitePoint_signs` that every reached joint replay holds
+there.
+
+All finite evidence inventories are evaluated at this one point: `Packing.atPoint` for packing
+equations and signs, `ValueSign.atPoint` and `ValueSign.lookup_sign` for cached input signs, and
+`Packing.Inverse.atPoint` and `InverseFact.atPoint` for inverse equations, each from its finite
+data (`Packing.Data`, `InverseFact.Data`). `ValueSign.lift_leading` keeps a leading coefficient
+nonzero from its cached sign, and `Packing.lift_endpoint` transports endpoint evaluations and
+signs.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret
 

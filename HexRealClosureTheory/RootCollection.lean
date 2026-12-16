@@ -11,6 +11,23 @@ public import HexRealClosureTheory.TowerNaturality
 
 public section
 
+/-!
+# Correctness of root collection into one shared context
+
+Interprets the executable root collection of `HexRealClosure.RootCollection` in a real closed
+field `K`. `RootMap.Model` and `Collection.Model` record that the conversion of each complete
+root context, and of the coefficient context, agree with one model of the shared target
+context (`RootMap.Model.value`, `RootMap.Model.root`).
+
+`Collection.gather?_success` and `Context.collect?_success` show that collection succeeds for
+every finite list of roots, `Context.collect_success` identifies it with `Context.collect`, and
+`Collection.Model.values` shows the collected values denote the original roots in order.
+`Context.roots_collected_sorted` and `Context.roots_collected_ordered` combine this with the
+root producer: the roots returned by `Context.roots` stay strictly increasing, and are
+strictly ordered by native sign comparisons, in the collected context. `Sample` builds on
+these results.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent target : Context registry} {K : Type u}

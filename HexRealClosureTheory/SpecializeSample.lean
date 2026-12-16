@@ -11,6 +11,18 @@ public import HexRealRootsTheory.RealClosed
 
 public section
 
+/-!
+# Real roots realizing specialized sign conditions
+
+Combines `Replay.table_near` with the correctness of the sign table over `ℝ`. For a
+sign-determination replay accepted with infinitesimal signs, `counts_near` shows that for every
+parameter in a neighbourhood of `0⁺`, the number of real roots of the specialized polynomial in
+the specialized interval realizing each sign condition equals the table count, and `exists_near`
+gives a realizing root for each condition of positive count. When the count is one,
+`realizeReplay` gives a unique such root throughout the neighbourhood and `realizeBelow` gives a
+parameter below any positive cap with a unique such root.
+-/
+
 namespace Hex.RealClosure.Specialize
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret
 attribute [local instance 2000] Field.toGrindField

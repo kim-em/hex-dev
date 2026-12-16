@@ -10,6 +10,23 @@ public import HexRealClosureTheory.TowerNaturality
 
 public section
 
+/-!
+# Correctness of tower enlargement by an infinitesimal
+
+`Context.enlarge?` from `HexRealClosure.TowerEnlarge` rebuilds a tower over its base enlarged by
+an additional infinitesimal. This file proves that it succeeds and preserves interpretations.
+`Context.enlarge?_exists` and `Context.enlarge?_suffix` show success whenever the staged base has
+a sign-compatible map into an ordered field. `Context.enlarge?_model`,
+`Context.enlarge?_preserves` and `Context.enlarge?_mapped` show that a compatible model of the
+enlarged base extends to a `Conversion.Model` of the result, so every old value keeps its
+interpretation; `Context.enlarge?_aligned` and `Context.enlarge?_interpreted` also identify the
+rebuilt descriptors.
+
+`Context.enlarge?_ambient`, `Context.enlarge?_constructed` and `Context.enlarge?_hom` lift an
+arbitrary old model into an ordered algebraic ambient over its rational-function field, using
+`Tower.Model.liftInfinitesimal`, without a caller-supplied model of the enlarged base.
+-/
+
 namespace Hex.RealClosure.Tower
 
 universe u

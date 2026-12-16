@@ -10,6 +10,19 @@ public import HexRealClosure.BaseInclusion
 
 public section
 
+/-!
+# Realizations of staged base chains
+
+`Chain.Realization` records the provider-derived `RealChain.Realization` of a staged chain's real
+prefix and the infinitesimal steps above it, which add no premises. `Chain.Realization.RealValue`
+relates a coefficient inherited from the real prefix to its fixed real value, with
+`Chain.Realization.realValue_real`, `Chain.Realization.realValue_infinitesimal` and
+`Chain.Realization.realValue_cast` computing it. `Chain.Realization.sign_zero` and
+`Chain.Realization.sign_one` give the signs of `0` and `1` at every depth, and
+`Chain.Realization.embedding_sign` shows the checked base map `Chain.embedding?` preserves native
+signs.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

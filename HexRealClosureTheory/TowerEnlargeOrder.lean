@@ -14,6 +14,22 @@ import all HexRealClosure.TowerEnlargement
 
 public section
 
+/-!
+# Order of the adjoined infinitesimal in an enlarged tower
+
+This file shows that the parameter added by tower enlargement is a positive infinitesimal
+relative to the old tower. `Context.enlarge?_ordered` and `Context.enlargeWithParameter?_ordered`
+prove that the native sign of the parameter is `1` and that it lies below every positive old
+value. `Context.enlargeWithParameter?_model` also identifies its interpretation with the ambient
+indeterminate `Hex.RationalFn.X`.
+
+`Model.suffixRestrict` restricts an old tower model to the relative algebraic closure of its base
+coefficient field, and `suffix_infinitesimal` bounds every positive old value below by positive
+base values, so infinitesimality over the base suffices. `suffixRestrict_algebraic` and
+`Context.enlargeWithParameter?_algebraic` show that the enlarged ambient over the restricted
+model is algebraic over the enlarged infinitesimal base.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 open scoped Hex.OrderedFn.Infinitesimal

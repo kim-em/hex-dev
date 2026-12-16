@@ -10,6 +10,18 @@ public meta import Lean.Meta.Transform
 import all HexRealClosure.Algebraic
 
 public section
+
+/-!
+# Restoring native algebraic values before packet production
+
+`NativeValues.restoreValue` rebuilds an `Element` from its stored polynomial and cached sign, and
+`restoreValue_eq` shows this returns the original value with its exact stored representation,
+including canonical zero and noncanonical representatives. The metaprogram `prepare` uses it to
+replace open, proof-carrying coefficient data in an expression by such reconstructions, so that
+native evaluation in `NativePackets` can run on it; closed inputs are returned unchanged, and
+opaque local values are left for packet production to reject.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.NativeValues
 
 variable {E Ctx : Type} [Zero E] [DecidableEq E]

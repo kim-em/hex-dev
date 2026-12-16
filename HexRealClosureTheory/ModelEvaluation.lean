@@ -12,6 +12,19 @@ public import HexRealClosureTheory.TransportClosed
 
 public section
 
+/-!
+# Reading tower values through a coefficient interpretation
+
+For a `Model` of a tower context and a `CoefficientMap` on a subring of its value field,
+`Model.read` interprets a tower value through that map and `Model.domain` says the value lies in
+the map's domain. `polynomial_surjective` shows that every polynomial over the value field is the
+image of a tower polynomial, `polynomial_lift` lifts a tower polynomial with coefficients in the
+domain to a polynomial over the domain, and `polynomial_specialize` identifies the coefficientwise
+`Transport.polynomial` of `Model.read` with the image of that lift. `closed` shows that
+`Model.read` and `Model.domain` satisfy `Transport.Closed`, as required by the certificate
+transport of `TransportClosed`.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 variable {registry : BaseContext.Registry} {context : Context registry}

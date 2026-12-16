@@ -10,6 +10,23 @@ public import HexRealRoots.Tarski
 
 public section
 
+/-!
+# Specializing signed remainder sequence certificates
+
+Substitutes a real parameter into the literal data of signed remainder sequence certificates
+over rational functions, without recomputing any division. `polynomial_size` and
+`polynomial_isZero` show the stored size and zero test survive when the stored coefficients keep
+their zero pattern. `RemainderStep.specialize` and `SignedRemainderChain.specialize` substitute
+one remainder step and a whole chain (entries, quotients and scales), and `RemainderStep.fractions`
+and `SignedRemainderChain.fractions` collect the finitely many rational functions involved.
+
+`RemainderStep.check_specialize` and `SignedRemainderChain.check_specialize` show an accepted
+certificate is still accepted after substitution when those rational functions are regular,
+keep their zero pattern and keep the recorded signs, and `SignedRemainderChain.specialize_near`
+shows this holds on a whole neighbourhood of `0⁺` for an ordered coefficient embedding.
+`SpecializeTarski` uses these results for Tarski query certificates.
+-/
+
 namespace Hex.RealClosure.Specialize
 attribute [local instance 2000] Field.toGrindField
 

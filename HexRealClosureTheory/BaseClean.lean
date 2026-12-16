@@ -9,6 +9,17 @@ public import HexRealClosureTheory.AlgebraicClean
 public import Mathlib.Data.Rat.Lemmas
 public section
 
+/-!
+# Clean storage in staged base fields
+
+`rational_clean` shows integral rationals are closed under zero, one, addition, subtraction and
+multiplication, and the private chain lemmas extend this to the recursive `isClean` predicate of a
+base `Context`, giving `Context.clean_zero` through `Context.clean_mul` and the corresponding
+`Element.clean_zero` through `Element.clean_mul`. `Context.pack_clean` feeds these to
+`Algebraic.Element.ofPoly_clean`, so packing over `context.adjoin root` preserves clean inputs with
+no closure premises supplied by the caller.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 private def Closed {K : Type} [Zero K] [One K] [Add K] [Sub K] [Mul K]

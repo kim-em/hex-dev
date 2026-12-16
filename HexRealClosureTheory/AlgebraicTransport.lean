@@ -10,6 +10,23 @@ public import HexRealClosureTheory.TransportSelected
 
 public section
 
+/-!
+# Transporting sign-determination replays over an algebraic level
+
+Supplies the finite interpretation facts that the `Transport` layer needs to replay sign
+determination certificates whose coefficients are `Element`s of a simple algebraic extension,
+interpreted by `Element.denote` in the ambient real closed field. `Context.closed`,
+`Context.leading`, `Element.readSign` and the domain and sign lemmas for chains, endpoints and
+reduction steps lead to `Context.queryData`, `Context.nodeData`, `Context.replayData` and
+`Context.descriptorData`, which hold for every literal certificate with no further premises.
+
+From these, `Context.count_roots` shows an accepted native replay counts the ambient roots realizing
+each sign condition, and `Context.exists_root` and `Context.unique_root` give the positive-count and
+count-one consequences. `Context.interpretDescriptor` rechecks a next-level descriptor over the
+ambient field, and `Context.selectedSigns` shows its selected root realizes every additional query
+sign in order.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {K : Type v} {Ctx : Type w} [Zero E] [DecidableEq E]

@@ -10,6 +10,29 @@ public import HexRealClosureTheory.Union
 
 public section
 
+/-!
+# Infinitesimal enlargement conformance checks
+
+Checks, as `example`s, the algebraicity and infinitesimal-bound lemmas of `Ambient`, `Union` and
+`BaseBound` used when a real closed ambient field is enlarged by a further infinitesimal.
+
+- **Oracle:** none (each statement is proved from the general lemmas it instantiates)
+- **Mode:** always
+- **Covered operations:**
+  - `Ambient.mapped_algebraic`
+  - `Ambient.mappedNative_algebraic`
+  - `Ambient.nativeHom_algebraic`
+  - `infinitesimal_lt_algebraic`
+- **Covered properties:**
+  - the enlarged ambient field is algebraic over the mapped rational-function field
+  - the native rational infinitesimal base stays algebraic through its field-instance cast and the
+    next infinitesimal extension
+  - the adjoined infinitesimal is below every positive element of the relative algebraic closure of
+    the base in the ambient field
+- **Covered edge cases:**
+  - none
+-/
+
 namespace Hex.RealClosure
 
 open scoped Hex.OrderedFn.Infinitesimal

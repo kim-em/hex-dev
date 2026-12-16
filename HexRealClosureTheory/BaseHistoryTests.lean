@@ -9,6 +9,30 @@ public import HexRealClosure.BaseHistoryTests
 public import HexRealClosureTheory.ConstructedCatalog
 
 public section
+
+/-!
+# Real-prefix history model conformance checks
+
+Checks the path-local premises of `HexRealClosureTheory.BaseHistory` on a reader that answers at
+exactly two native predecessors, stated as theorems.
+
+- **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `RealPrefix.Model.append`
+  - `RealPrefix.Model.progress`
+  - `RealPrefix.Model.extend?_success`
+  - `Catalog.construct?`
+- **Covered properties:**
+  - the reader returns the first step at the seed and the second at the appended model
+  - two fresh keys give `RealPrefix.Ready` and `RealPrefix.Model.Valid` for the two-step path
+  - construction and installation in a catalog succeed and the result has a realization at any
+    infinitesimal depth
+  - containment, width and relative transcendence of two providers derive all of the above
+- **Covered edge cases:**
+  - none
+-/
+
 namespace Hex.RealClosure.BaseContext.HistoryModelTests
 open OrderedFn OrderedFn.Oracle
 

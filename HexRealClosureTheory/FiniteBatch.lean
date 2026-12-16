@@ -8,6 +8,18 @@ module
 public meta import HexRealClosureTheory.FiniteSupport
 
 public meta section
+
+/-!
+# Batched kernel checking of finite lookup obligations
+
+Metaprograms that check many native lookup predicates at once. `batchCandidates` collects the
+distinct closed lookup predicates among discovered leaves without reducing readers or keys.
+`checkLookupBatch` takes Boolean suggestions for them, in groups of `lookupBatchSize`, proves each
+group's selected predicates as one balanced conjunction checked by the kernel as a single theorem,
+and returns a proof of each selected predicate by projection. Native bits only choose which
+predicates to try; false bits yield no evidence and kernel failures propagate.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

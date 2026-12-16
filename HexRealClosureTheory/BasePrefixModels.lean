@@ -9,6 +9,15 @@ public import HexRealClosureTheory.BaseProvider
 
 public section
 
+/-!
+# Predecessor models of a real prefix
+
+`RealPrefix.Model.prefix?` retrieves the provider model of a predecessor path stored in a model's
+realization history. `RealPrefix.Model.prefix?_isSome` shows it succeeds exactly for prefixes of the
+model's constant keys, `RealPrefix.Model.prefix?_keys` that the result has the requested keys, and
+`RealPrefix.Model.prefix?_context` that it owns exactly the requested prefix.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry}

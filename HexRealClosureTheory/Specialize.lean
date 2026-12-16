@@ -13,6 +13,27 @@ public import Mathlib.Topology.Instances.Sign
 
 public section
 
+/-!
+# Specializing an infinitesimal at a small positive real
+
+An infinitesimal `ε` is replaced by a real parameter `t > 0` close to zero. For a real
+polynomial, `polynomial_sign` shows its sign near `0⁺` is the sign of its lowest nonzero
+coefficient (`Polynomial.trailingCoeff`); `finite_signs` and `exists_parameter` find one `t`
+below any positive cap that realizes these signs for a finite family, and `polynomial_sign_map`
+allows coefficients from an ordered field embedded in `ℝ`.
+
+For rational functions in `ε`, `evalFraction` and `evalMapped` evaluate the stored numerator and
+denominator at `t`. `native_polynomial_sign`, `fraction_sign` and `fraction_sign_map` show the
+denominator is nonzero and the value has the infinitesimal sign
+`OrderedFn.Infinitesimal.sign` near `0⁺`, and `finite_fractions`, `exists_fraction_parameter`,
+`finite_fractions_map`, `exists_mapped_parameter`, `fraction_sign_with`,
+`finite_fractions_with` and `exists_parameter_with` give one parameter for a finite set of
+fractions, the last three for a supplied coefficient sign function. `evalMapped_eq_eval` relates
+`evalMapped` to `RatFunc.eval`, and the `evalMapped_*` lemmas show it commutes with the
+arithmetic operations, under nonzero denominators where needed; inversion and powers commute at
+every `t`.
+-/
+
 namespace Hex.RealClosure.Specialize
 open Polynomial Filter Topology
 

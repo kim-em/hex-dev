@@ -11,6 +11,33 @@ public import HexRealClosureTheory.TransportInventory
 
 public section
 
+/-!
+# Finite transport conformance checks
+
+These checks exercise the finite-premise transport theorems of the `Transport.Finite`
+namespace, from `HexRealClosureTheory.TransportSelected` and its imports, with readers into `ℚ`
+and `ℝ`.
+
+- **Oracle:** none (each check is a theorem proved against the transport theorems; the axiom
+  dependencies of the main theorems are pinned by `#print axioms`)
+- **Mode:** always
+- **Covered operations:**
+  - `moment`
+  - `checkedDescriptor`
+  - `descriptor_queries`
+  - `Inventory.descriptor_data`
+  - `Inventory.replay_data`
+- **Covered properties:**
+  - the reader `changedTwo`, which fails `1 + 1 = 2`, admits no `Closed` domain but still
+    satisfies the finite `MomentData` and transports a moment computation
+  - under finite descriptor and replay premises, the interpreted descriptor has a real root
+    realizing the recorded query signs (`real_point`)
+  - the identity interpretation of `ℝ` supplies those premises from its inventory
+    (`identity_point`)
+- **Covered edge cases:**
+  - a coefficient reader that is not additive
+-/
+
 namespace Hex.RealClosure.Transport.Finite.Tests
 
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret

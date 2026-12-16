@@ -9,6 +9,17 @@ public import HexRealClosureTheory.FiniteData
 public meta import HexRealClosureTheory.FiniteData
 
 public meta section
+
+/-!
+# Arithmetic inputs of reached finite obligations
+
+`Leaf.coefficients?` returns the original source coefficients and scalar operands of a reached
+sum, product, difference, scaling, evaluation, differentiation, power or leading-coefficient
+obligation, which may be absent from the result after cancellation. `inputs` runs the structural
+discovery of `FiniteData` and returns the reached leaves that have such inputs, with their local
+contexts and without producing any proof.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

@@ -10,6 +10,28 @@ public import HexSignDetTheory.SelectedRoot
 
 public section
 
+/-!
+# Specializing selected-root descriptors
+
+Substitutes a real parameter into a sign-determination descriptor over rational functions.
+`derivativesFrom_specialize` and `derivatives_specialize` show the derivative sequence of the
+head specializes to that of the specialized head, given regular coefficients and a preserved
+zero pattern. `RawDescriptor.specialize` substitutes the head and endpoints, keeping the
+derivative indices and signs, and recomputes the queries from the specialized head;
+`RawDescriptor.wellFormed_specialize`, `RawDescriptor.queries_specialize` and
+`RawDescriptor.check_specialize` show it stays well formed, its queries are the substituted
+queries, and an accepted descriptor check stays accepted with the substituted count-one replay.
+
+`Descriptor.specialize` builds the checked real descriptor from this data
+(`Descriptor.specialize_raw`, `Descriptor.specialize_checked`, `Descriptor.specialize_evidence`)
+without running sign determination again, and `Descriptor.specialize_near` provides it for every
+parameter in a neighbourhood of `0⁺`. `selected_root_near` combines this with `selected_near`:
+the root of the specialized descriptor has the recorded signs of the requested queries.
+`Native.evidence` and its lemmas transport descriptor, queries and `SelectedSigns` along an
+equality of field-operation instances, and `Native.selected_root_near` gives the same result for
+the transported evidence.
+-/
+
 namespace Hex.RealClosure.Specialize
 attribute [local instance 2000] Field.toGrindField
 variable {F : Type} [Field F] [DecidableEq F]

@@ -9,6 +9,26 @@ public import HexRealClosureTheory.BaseSubsequence
 
 public section
 
+/-!
+# Real-prefix subsequence conformance checks
+
+Checks the ordered inclusion of `HexRealClosureTheory.BaseSubsequence` from a prefix with key `[β]`
+into a registered prefix with keys `[α, β]`, stated as a theorem.
+
+- **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `RealPrefix.embedding?`
+  - `RealPrefix.subsequence?`
+  - `RealPrefix.Model.register`
+- **Covered properties:**
+  - the prefix-only embedding rejects the inclusion
+  - the ordered subsequence inclusion succeeds and preserves real values
+  - the theorem depends only on the standard axioms
+- **Covered edge cases:**
+  - a source key that is not a prefix of the target keys
+-/
+
 namespace Hex.RealClosure.BaseContext.SubsequenceTests
 
 open OrderedFn OrderedFn.Oracle

@@ -10,6 +10,20 @@ public import HexRealClosureTheory.TransportPolynomial
 
 public section
 
+/-!
+# Uniqueness and naturality of tower models
+
+A model of a root extension is determined by its predecessor: `adjoin_unique` shows that any
+child model compatible with a predecessor model is `Model.adjoin`, using `child_generator` to
+pin down the generator, and `extend_unique` extends this to a finite root `Suffix`. `map_adjoin`
+and `map_extend` show that adjunction and suffix extension commute with an order-preserving
+embedding of real closed fields.
+
+`Suffix.restrict` restricts a model of a suffix's final context to its initial context through
+`Model.comap`, and `Model.baseHom` extracts the coefficient field map of a base model, which
+`base_baseHom` shows rebuilds the model.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 variable {registry : BaseContext.Registry} {context : Context registry}

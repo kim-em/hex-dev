@@ -7,6 +7,21 @@ module
 public import HexPolyTheory.Interpret
 public import HexRealClosure.AlgebraicContext
 public section
+
+/-!
+# Clean coefficients are preserved by algebraic-extension arithmetic
+
+A predecessor's clean-coefficient predicate is preserved by the operations of a simple algebraic
+extension whenever it is closed under zero, one, addition, subtraction and multiplication. In
+`Clean`, `array_iff` relates the stored-array check to all coefficients, and `remainder`, `add`,
+`sub` and `mul` show monic division and polynomial arithmetic preserve clean coefficients.
+
+On contexts, `Context.reduce_clean` and `Element.ofPoly_clean` cover reduction and packing, and
+`Element.add_clean`, `Element.sub_clean`, `Element.mul_clean` and `Element.neg_clean` cover element
+arithmetic. `Context.extend_closed` derives the same closure facts for the next level's predicate,
+so `Context.extend_clean` holds at every level of a tower without further premises.
+-/
+
 namespace Hex.RealClosure.Algebraic.Clean
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
 private abbrev Coeff (clean : E → Bool) := {a : E // clean a = true}

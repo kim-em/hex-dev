@@ -12,6 +12,25 @@ public import HexRealRootsTheory.RealClosed
 
 public section
 
+/-!
+# Real interpretation of rational selected roots
+
+Interprets the rational real-algebraic numbers of `HexRealClosure.Basic` in `ℝ`. `ratCast` is the
+coefficient embedding, with its ring and sign laws (`ratZero` through `ratSign`), and `realPoly`
+maps a rational `DensePoly` to `Polynomial ℝ`. `Root.real` is the real root selected by a
+checked descriptor: it satisfies the descriptor's interval and sign conditions (`Root.real_spec`),
+is the only such root (`Root.real_unique`), has a square-free defining polynomial
+(`Root.real_squarefree`), and is unchanged by rebinding (`Rebinding.real_eq_source`).
+
+`Expression.denote` evaluates a polynomial expression at that root and commutes with the ring
+operations. The remaining theorems show the expression operations are sound: `sign?_sound` and
+`sign?_zero` for signs; `inverse?_sound`, `inverse?_of_signs` and `inverse?_none_denote` for
+inversion, through the Bézout candidate and its cofactor (`candidate_mul_eq_one_of_nonzero`,
+`cofactor_laws`, `cofactor_xgcd_constant`); and `denote_transport`, `denote_rebind`,
+`denote_refine`, `inverse_refine`, `candidate_refine` and `sign_refine` for re-encoding,
+rebinding and refinement of the defining polynomial.
+-/
+
 namespace Hex.RealClosure
 
 open HexPolyTheory.Interpret

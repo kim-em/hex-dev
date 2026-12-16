@@ -11,6 +11,21 @@ public import Mathlib.Algebra.Order.Field.Subfield
 
 public section
 
+/-!
+# Relative algebraic closures
+
+For a field `B` with an algebra map into `R`, `Union.field B R` is the intermediate field of
+elements of `R` algebraic over `B`, with carrier `Union.Carrier B R`; `mem_iff` and
+`mem_iff_exists` characterize membership directly and through finite extensions built by
+`Union.adjoin`. When `R` is ordered, the carrier inherits its order, and when `R` is real closed,
+`square`, `odd_root` and `realClosed` show that the carrier is real closed.
+
+`Ambient.ofUnion` packages this relative algebraic closure as an `Ambient` for `B`, an ordered
+real closed field algebraic over `B`, with `ofUnion.val` and `ofUnion.lift` moving between it
+and `R`. `Ambient.union_eq_top` shows that an algebraic ambient is its own relative algebraic
+closure.
+-/
+
 namespace Hex.RealClosure.Union
 open Polynomial IntermediateField
 

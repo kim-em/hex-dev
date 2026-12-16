@@ -11,6 +11,31 @@ public import HexRealRootsTheory.RealClosed
 
 public section
 
+/-!
+# Relative algebraic closure conformance checks
+
+These examples check the relative algebraic closure `Union.field` and the ambient
+`Ambient.ofUnion` from `HexRealClosureTheory.Union`, together with `Tower.Model.restrictUnion`,
+for the rationals in `ℝ` and for rational-function bases with infinitesimal ambients.
+
+- **Oracle:** none (each check is an `example` proved by the theorems under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Ambient.ofUnion`
+  - `Union.adjoin`
+  - `Tower.Model.restrictUnion`
+- **Covered properties:**
+  - the relative algebraic closure of `ℚ` in `ℝ` is real closed and gives an `Ambient Rat`
+  - tower models over the rational base restrict to it with unchanged values
+  - `√2` and `√3` lie in one finite extension of `ℚ`
+  - an algebraic ambient is its own relative algebraic closure (`Ambient.union_eq_top`)
+  - restriction keeps the base inclusion of a rational-function base
+  - the restricted closure over `ℚ(ε)` contains a positive square root of `ε`
+- **Covered edge cases:**
+  - an ambient `ℝ` that is not algebraic over the base
+  - a base that is itself a rational-function field
+-/
+
 noncomputable section
 namespace Hex.RealClosure.Union.Tests
 

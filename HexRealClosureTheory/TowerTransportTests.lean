@@ -10,6 +10,37 @@ public import HexRealClosureTheory.SelectedRoot
 public import HexRealClosureTheory.TowerRestriction
 public import HexRealClosureTheory.TowerEnlarge
 
+/-!
+# Tower conversion conformance checks
+
+These examples check enlargement, restriction and suffix rebuilding from
+`HexRealClosureTheory.TowerTransport`, `HexRealClosureTheory.TowerRestriction` and
+`HexRealClosureTheory.TowerEnlarge` on root towers over the rational base.
+
+- **Oracle:** none (each check is an `example` proved by the theorems under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.enlarge?`
+  - `Conversion.refine`
+  - `Conversion.identity`
+  - `extend?`
+  - `rebuild?`
+  - `Tower.Model.baseRestrict`
+  - `Tower.Model.liftInfinitesimal`
+  - `Conversion.Model.rebuildComp`
+- **Covered properties:**
+  - enlargement succeeds for every rational root suffix and preserves an arbitrary old model,
+    including one valued in `ℚ` rather than a real closed field
+  - restriction to the relative algebraic closure keeps the rational embedding at every level
+  - rebuilding a suffix after a refinement or the identity conversion succeeds and keeps the
+    interpretation, and the rebuilt suffix composes with a later conversion or refinement
+  - conversion models preserve the zero test, comparison, the value field and polynomial degree,
+    and compose with cast and composition
+- **Covered edge cases:**
+  - a base that is itself an infinitesimal rational-function level
+  - two successive refinements of the same root
+-/
+
 namespace Hex.RealClosure.Tower.Conversion.Tests
 
 private def registry : BaseContext.Registry := fun _ => none

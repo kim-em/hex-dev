@@ -10,6 +10,24 @@ public import Mathlib.Algebra.Field.TransferInstance
 public import Mathlib.Order.Lattice
 public import Mathlib.Algebra.Order.Ring.InjSurj
 public section
+
+/-!
+# The field of selected values of a simple algebraic extension
+
+`Context.field` is the subfield of the ambient real closed field consisting of the values
+`Element.denote` of stored elements, and `Value` is its type with the inherited field and linear
+order. `Element.toValue` maps storage onto it surjectively; `Element.toValue_equal` identifies its
+kernel with `Element.equal`, and `Element.toValue_add`, `Element.toValue_mul`, `Element.toValue_inv`
+and the related lemmas show it commutes with the executable operations and `Element.sign_toValue`
+with the cached sign.
+
+`Context.setoid` is semantic equality on stored elements, and `Context.quotientEquiv` identifies its
+quotient with `Context.field`. Transferring through this bijection gives `Context.quotientField` and
+`Context.quotientOrder`, an ordered field (`Context.quotientOrdered`) whose operations descend from
+the packed operations (`Context.quotient_add` through `Context.quotient_nat`) and whose order agrees
+with executable comparison (`Context.quotient_compare`).
+-/
+
 namespace Hex.RealClosure.Algebraic
 variable {E : Type u} {K : Type v} {Ctx : Type w} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Neg E] [Sub E] [Mul E] [Inv E] [Div E] [NatCast E]

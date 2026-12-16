@@ -10,6 +10,21 @@ public import HexRealClosureTheory.CoefficientMap
 
 public section
 
+/-!
+# Regular fractions of a coefficient interpretation
+
+For a ring map `value` from a subring of `F` to a field `G`, `Specialize.Regular.denominators`
+is the submonoid of elements whose image is nonzero. The localization at it embeds in `F`
+(`source`, injective by `source_injective`) and maps to `G` (`target`), so `evaluation` is a
+well-defined ring map on the image in `F`, sending a fraction to numerator over denominator
+(`evaluation_fraction`) and closed under inverses of values with nonzero image (`inv_mem`).
+
+`CoefficientMap.regular` enlarges a `CoefficientMap` by these fractions. It keeps every
+existing coefficient and its value (`regular_mem`, `regular_map`) and supports division by
+represented values with nonzero image (`regular_inv`, also after `comap` along a field
+inclusion by `regular_comap_inv`). `AlgebraicEvaluation` builds on this enlargement.
+-/
+
 namespace Hex.RealClosure.Specialize.Regular
 
 variable {F G : Type*} [Field F] [Field G]

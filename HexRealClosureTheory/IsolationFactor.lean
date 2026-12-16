@@ -10,6 +10,17 @@ public import HexRealClosureTheory.BisectionFactor
 
 public section
 
+/-!
+# Deflation provenance of bounded root isolation
+
+For a bounded `Isolation.Search` route, the interpreted input factors as the product of linear
+factors for the roots removed by deflation times the interpreted active head of the returned
+frontier (`Search.bounded_factor`). Consequently the head keeps the input's leading coefficient
+(`Search.bounded_leadingCoeff`), and the input degree is the head degree plus the number of
+removed roots (`Search.bounded_degree`). The proofs go through `Frontier.refine?_factor` and
+`Frontier.refine?_degree` from `BisectionFactor`.
+-/
+
 namespace Hex.RealClosure.Isolation
 open HexPolyTheory.Interpret Bisection
 

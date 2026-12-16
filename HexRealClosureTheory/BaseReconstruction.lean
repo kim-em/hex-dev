@@ -11,6 +11,29 @@ import all HexRealClosureTheory.BasePermutation
 
 public section
 
+/-!
+# Reconstructing source realizations from a target's provider history
+
+`hom_transcendence` shows a real field homomorphism from a native rational-function field sends `X`
+to a value transcendental over the image of the coefficients, and `RealChain.realize` uses it to
+rebuild a chain's `Realization` from any real homomorphism that places each generator in its
+provider's bounds. `RealChain.Realization.reconstruct` applies this to a source chain reordered into
+a realized target.
+
+`RealPrefix.Model.reconstruct?` builds a source provider model from a target's, succeeding exactly
+when both key lists are duplicate-free and the source keys are contained in the target's
+(`RealPrefix.Model.reconstruct?_isSome`). `PackedContext.Realization.reconstruct?` does the same for
+packed bases, succeeding exactly when the source keys are duplicate-free and contained in the
+target's and the source has at most as many infinitesimals
+(`PackedContext.Realization.reconstruct?_isSome`), and succeeds for every accepted reconciliation
+(`PackedContext.Realization.reconstruct?_accepted`).
+
+`BaseReconciliation.Model.deriveCanonical` derives a reconciliation model from the target alone;
+`Model.derive_source` and `Model.deriveCanonical_ordered` show it agrees with the model from a
+supplied source realization and with the ordered inclusion's model, and `Model.next_value` and
+`Model.next` show it commutes with the next infinitesimal base.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- A real field hom from the native rational-function field sends its formal

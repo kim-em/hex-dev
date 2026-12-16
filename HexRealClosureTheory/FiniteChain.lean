@@ -10,6 +10,22 @@ public import HexRealClosureTheory.FiniteReconstruction
 public meta import HexRealClosureTheory.FiniteReconstruction
 
 public meta section
+
+/-!
+# Extraction of native tower chains for finite reconstruction
+
+Metaprograms that read a packed `Tower.Context` expression as the input of finite-data
+reconstruction. `NativeChain.ofContext` unfolds the staged constructors into a `NativeChain`: the
+base, the algebraic owners in predecessor order, and kernel-checked `bindings` equating the
+caller's context and each retained owner with the extracted constructor data. Extraction does not
+rebuild roots from a context's origin; opaque chains and exhausted depth fail.
+
+`NativeChain.withLevels` creates empty typed inventories and unchosen local readers for every
+owner, each reading its coefficients with the preceding reader. `NativeChain.reconstruct`
+discovers all descriptor data, requested guards and scalar units on the chain and then runs the
+staged reconstruction of `FiniteReconstruction` from the validated base history.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

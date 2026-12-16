@@ -11,6 +11,22 @@ import all HexRealClosure.Algebraic
 
 public section
 
+/-!
+# Arithmetic of algebraic elements through packing equations
+
+At a point `x` where every packing record evaluates like its original polynomial (as given by
+`Packing.realize`), the evaluation `a ↦ eval read x a.polynomial` of extension elements respects
+the operations they are built with. `eval_pack`, `eval_add`, `eval_sub`, `eval_mul`, `eval_neg`,
+`eval_nat` and `eval_one` treat single elements, using only the predecessor coefficient
+operations actually executed. For polynomials over the extension, the structures `SumData`,
+`DifferenceData`, `ProductData`, `ScalingData`, `DifferentiationData` and `EvaluationData` list
+the packing keys and predecessor operations reached by addition, subtraction, multiplication,
+scaling, differentiation and Horner evaluation, and `lift_sum`, `lift_difference`,
+`lift_product`, `lift_scaling`, `lift_differentiation` and `lift_evaluation` build the
+corresponding transport data for the next level. `find_mem` shows that `Packing.find` returns a
+member of the inventory.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet HexPolyTheory.Interpret
 

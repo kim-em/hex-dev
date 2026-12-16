@@ -10,6 +10,15 @@ public import HexRealClosureTheory.TowerModel
 
 public section
 
+/-!
+# Restricting a tower model to the relative algebraic closure
+
+`Tower.Model.restrictUnion` reinterprets a tower model in `Union.Carrier B K`, the relative
+algebraic closure of `B` in the ambient field, when every interpreted value is algebraic over
+`B`. `restrictUnion_value` shows that the inclusion back into the ambient field recovers each
+value.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 variable {registry : BaseContext.Registry} {context : Tower.Context registry}

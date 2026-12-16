@@ -12,6 +12,18 @@ public import HexRealClosureTheory.TowerModel
 public import HexRealClosureTheory.SignFacts
 
 public meta section
+
+/-!
+# Reference models of retained tower prefixes
+
+`NativeModels` holds models of every retained prefix of a native chain in one ordered real
+closed reference field. `NativeChain.models` builds them from the validated base history and
+propagates the model through each root constructor, kernel-checking every model and owner
+binding. `NativeModels.withInstances` scopes the reference field instances while a term is
+built, and `NativeModels.signReader` instantiates the scalar packet reader with a predecessor
+model's sign and arithmetic laws. No ordinary-real specialization point is chosen here.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

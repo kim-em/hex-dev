@@ -13,6 +13,23 @@ import all HexRealClosure.TowerCache
 
 public section
 
+/-!
+# Models of inclusion-cache entries
+
+Interprets the entries of an `InclusionCache` in a fixed target model over a real closed field.
+`EntryModel` records, for one cached inclusion, the original owner's model as read from the
+`OwnerReader` and the agreement of the target with it on every value; `Models` asks this for every
+entry of a cache.
+
+Entry models are built for the identity (`EntryModel.identity`), checked base inclusions
+(`EntryModel.ofBase`), freshly adjoined roots (`EntryModel.adjoin`) and reused roots
+(`EntryModel.reuseRoot`), and are carried through further inclusions (`comp`, `transport`,
+`extend`), reader morphisms (`withReader`) and field embeddings into the next infinitesimal base
+(`mapBase`, `nextBase`). `Models.parent_agree` shows that a cache hit agrees with the incoming
+parent inclusion on every parent value, and `Suffix.prefixes_models` models the predecessor cache
+of a suffix of root adjunctions. `CacheRebuild` and `CacheGather` build on these.
+-/
+
 namespace Hex.RealClosure.Tower.InclusionCache
 
 variable {registry : BaseContext.Registry} {base : BaseContext.PackedContext registry}

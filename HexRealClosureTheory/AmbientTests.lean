@@ -10,6 +10,31 @@ public import HexRealClosureTheory.Deflation
 
 public section
 
+/-!
+# Ambient real closure conformance checks
+
+Checks the infinitesimal interpretations of `HexRealClosureTheory.Ambient` on `ℚ(δ)` and on the
+nested field `ℚ(δ)(ε)` by stating and proving `example`s.
+
+- **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `Ambient.mappedHom`
+  - `Ambient.coefficientHom`
+  - `Ambient.nativeHom`
+  - `Ambient.infinitesimal`
+  - `interpret_linearFactor`
+- **Covered properties:**
+  - `mappedHom` maps constants to `coefficientHom`, maps `X` to the ambient `X`, preserves signs
+    and is strictly monotone
+  - the mapped first infinitesimal lies below every power of it embedded as a coefficient
+  - `nativeHom` maps `X` to a positive element with a square root strictly between it and `1`
+  - `nativeHom` preserves signs, constants, addition, inverse, division and reflects zero
+  - the native interpretation of `linearFactor root` is `X - C root`
+- **Covered edge cases:**
+  - zero, through `nativeHom_zero`
+-/
+
 open Hex.RealClosure
 open scoped Hex.OrderedFn.Infinitesimal
 

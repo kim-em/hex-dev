@@ -14,6 +14,20 @@ import all HexRealClosureTheory.CacheGather
 
 public section
 
+/-!
+# Models of reconciled gathers
+
+These results give a `Shared.Model` for the reconciled gathering operations of
+`HexRealClosure.ReconciledGather`, with every owner and inclusion-cache entry interpreted by
+`Context.reconciledModel?` (`InclusionCache.EntryModel.ofReconciledBase`).
+`Shared.Model.emptyReconciled` starts from the target model, and
+`Shared.Model.registerReconciledOrigin?_models`, `registerReconciled?`, `addReconciled?` and
+`collectReconciled?` show that each registration step succeeds on compatible owners and gives a
+model of its result. `Shared.gatherReconciled?_models` and `Shared.Model.ofReconciledGather`
+interpret a whole gather, and `Shared.Model.enlargeReconciled` carries the model through
+`Shared.enlarge?`, interpreting the added infinitesimal in the given ambient field.
+-/
+
 namespace Hex.RealClosure.Tower
 
 open scoped Hex.OrderedFn.Infinitesimal

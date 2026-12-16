@@ -12,6 +12,22 @@ public import Mathlib.Algebra.Squarefree.Basic
 
 public section
 
+/-!
+# Soundness of exact root deflation
+
+Interprets the executable deflation of `HexRealClosure.Deflation`, which divides a polynomial by
+the monic linear factor `linearFactor root`, in a field `K` through a coefficient map that may be
+noninjective. `deflate?_success` shows that deflation succeeds exactly when the input is nonzero
+and `root` is a root. For an accepted `Deflation`, `Deflation.factor` gives the exact factorization
+`p = (X - root) * quotient`, and `Deflation.quotient_nonzero`, `Deflation.degree`,
+`Deflation.roots` and `Deflation.squarefree` describe the quotient.
+
+For a squarefree input, `Deflation.root_free` shows that the removed root is not a root of the
+quotient, and `Deflation.domains` uses this, with `Deflation.nonvanishing`, to split a
+`HexSturmTheory.Domain` at a root found during bisection into two Sturm domains for the quotient
+with that root as their shared open endpoint.
+-/
+
 namespace Hex.RealClosure
 
 open HexPolyTheory.Interpret

@@ -9,6 +9,17 @@ public import HexRealClosureTheory.PackingMoment
 
 public section
 
+/-!
+# Transporting query reductions through packing equations
+
+`ReductionStepData` and `lift_reductionStep` treat one positive-scaled reduction step of a
+sign-determination query, including its product identity and the cached signs of its scales.
+`ReductionData` and `lift_reduction` follow the indexed sequence of such steps and its final
+difference, and `PreparationData` and `lift_preparation` the shared reductions applied to the
+queries before a node's moments are formed. All results hold at the point `finitePoint` selected
+by the descriptor.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet
 

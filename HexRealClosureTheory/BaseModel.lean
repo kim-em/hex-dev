@@ -11,6 +11,15 @@ public import HexRealClosure.BaseInclusion
 
 public section
 
+/-!
+# Tower models of real prefixes
+
+`RealContext.Interpretation.towerModel` and `RealPrefix.Model.towerModel` use a real prefix's
+interpretation into `ℝ` as the `Tower.Model` of its finished base, and
+`RealPrefix.Model.towerModel_value` shows the tower model reads each base value through that
+interpretation.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry} {K : Type} [Lean.Grind.Field K] [DecidableEq K]

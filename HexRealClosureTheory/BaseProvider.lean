@@ -10,6 +10,19 @@ public import HexRealClosureTheory.BaseRealization
 
 public section
 
+/-!
+# Provider-derived models of real prefixes
+
+`RealPrefix.Model` packs a native real chain with its interpretation into `ℝ` and the realization of
+all its predecessors; `RealPrefix.Model.context` and `RealPrefix.Model.interpretation` project the
+prefix and its interpretation. `RealPrefix.Model.rational` is the model of the rationals and
+`RealPrefix.Model.register` extends a model by a registered constant `τ` from its containment, width
+and relative transcendence premises, appending its key (`RealPrefix.Model.register_keys`).
+`RealPrefix.Model.embedding` shows the native inclusion between two modelled prefixes preserves real
+values, and `RealPrefix.Model.register_map` that the inclusion into a registered extension exists
+and preserves them.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

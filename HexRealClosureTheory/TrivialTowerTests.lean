@@ -7,6 +7,29 @@ module
 
 public import HexRealClosureTheory.TrivialTower
 
+/-!
+# Trivial rational tower conformance checks
+
+These examples check the agreement theorems of `HexRealClosureTheory.TrivialTower` for the
+conversion `Map.ofSuffix` of an arbitrary root suffix over the rationals.
+
+- **Oracle:** none (each check is an `example` proved by the theorems under test; the axiom
+  dependencies of the main theorems are pinned by `#print axioms`)
+- **Mode:** always
+- **Covered operations:**
+  - `Map.ofSuffix`
+  - `Map.roots`
+  - `Map.compare`
+  - `Map.compareRoots`
+- **Covered properties:**
+  - tower root isolation equals real-algebraic root isolation of the converted polynomial
+  - native equality is equality of converted values
+  - value and root comparison agree with native comparison
+  - conversion preserves division and signs
+- **Covered edge cases:**
+  - the inverse of zero converts to zero
+-/
+
 namespace Hex.RealClosure.Trivial.Tests
 
 variable {registry : BaseContext.Registry}

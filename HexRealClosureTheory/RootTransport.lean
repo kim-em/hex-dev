@@ -10,6 +10,17 @@ public import HexRealClosureTheory.TowerRoots
 
 public section
 
+/-!
+# Correctness of moving tower roots along a conversion
+
+`Moved.Model` records that a `Moved` root over a converted context is interpreted correctly:
+both of its conversions (from the converted coefficient context and from the original root
+context) agree with the model of the moved root's context, and the moved root has the same value as
+the original. `Moved.Model.point` and `Moved.Model.selected` build this for the two root forms,
+and `Root.move?_success` shows `Root.move?` succeeds on every root with such a model.
+`RootCollection` uses this to collect several roots into one context.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}

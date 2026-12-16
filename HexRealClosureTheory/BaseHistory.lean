@@ -9,6 +9,23 @@ public import HexRealClosure.BaseHistory
 public import HexRealClosureTheory.BaseProvider
 
 public section
+
+/-!
+# Models of successively extended real prefixes
+
+Interprets real prefixes built step by step by `RealPrefix.extend?` from a reader that supplies a
+native `Step` for each requested constant. `RealPrefix.Model.append` extends a prefix model by one
+registered constant `τ` from its containment and relative transcendence premises
+(`RealPrefix.Model.StepCorrect`), and `RealPrefix.Model.progress` derives a step's search progress
+from the provider's analytic premises.
+
+`RealPrefix.Model.Valid` states these premises along the actual path of constructed predecessors.
+Under it, `RealPrefix.Model.extend?_model` gives every accepted result a provider model and
+`RealPrefix.Model.extend?_embedding` shows the native inclusion of the predecessor preserves old
+values. `RealPrefix.Model.extend?_success` shows `RealPrefix.Ready` suffices for construction to
+succeed.
+-/
+
 namespace Hex.RealClosure.BaseContext
 open OrderedFn OrderedFn.Oracle
 

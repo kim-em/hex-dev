@@ -10,6 +10,21 @@ public import HexSignDetTheory.SelectedRoot
 
 public section
 
+/-!
+# Transporting selected-sign evidence
+
+Selected-sign evidence records the signs of additional query polynomials at the root selected by
+a descriptor, checked by a joint replay over the head's derivatives and the additional queries.
+`selected_check` shows that this check is still accepted after coefficient interpretation, and
+`selected` transports the evidence to the checked target descriptor `checkedDescriptor`, with
+`selected_values` and `selected_evidence` identifying its sign vector and replay.
+`selected_signs` shows that, in a real closed field, every recorded sign holds at the root of
+the target descriptor.
+
+The `Finite` versions assume only the reached arithmetic obligations; the others assume a
+`Closed` domain.
+-/
+
 namespace Hex.RealClosure.Transport
 
 open Hex.SignDet

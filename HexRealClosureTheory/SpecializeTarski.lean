@@ -9,6 +9,24 @@ public import HexRealClosureTheory.SpecializeQuery
 
 public section
 
+/-!
+# Specializing Tarski query certificates
+
+`Endpoint.specialize` substitutes a real parameter into a finite endpoint, keeping `±∞`, and
+`Endpoint.fractions` and `Endpoint.orderFractions` collect the rational functions that decide an
+endpoint sign and endpoint order. `Endpoint.signAt_specialize`, `Endpoint.lt_specialize` and
+`Endpoint.nonvanishing_specialize` show these checks survive substitution when those rational
+functions keep their signs.
+
+`TarskiCertificate.specialize` substitutes all literal data of a Tarski query certificate,
+keeping its sign arrays, sign variations and query value, and `TarskiCertificate.fractions`
+collects the finite data of its two signed remainder chains and endpoint checks.
+`TarskiCertificate.check_specialize` shows an accepted certificate stays accepted, with the same
+query value, under these guards, using `SignedRemainderChain.check_specialize`, and
+`TarskiCertificate.specialize_near` shows this holds on a neighbourhood of `0⁺` for an ordered
+coefficient embedding.
+-/
+
 namespace Hex.Endpoint
 open RealClosure.Specialize
 attribute [local instance 2000] Field.toGrindField

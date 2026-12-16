@@ -11,6 +11,18 @@ public import Mathlib.RingTheory.Algebraic.Integral
 
 public section
 
+/-!
+# Algebraicity of tower values
+
+For a `Tower.Model` interpreting a native tower context in a real closed field, this file shows
+that adjoining a selected root produces algebraic values. `Model.polynomial` interprets a native
+polynomial over the predecessor's value field. `generator_algebraic`, `adjoin_algebraic` and
+`field_algebraic` show that the adjoined generator, every child value and the whole child value
+field are algebraic over the predecessor's field, and `adjoin_algebraic_over` and
+`field_algebraic_over` carry algebraicity over a fixed base field through one adjunction.
+`base_algebraic` covers the base model.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 open HexPolyTheory.Interpret

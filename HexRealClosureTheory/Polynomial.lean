@@ -10,6 +10,21 @@ public import HexPolyTheory.Interpret
 
 public section
 
+/-!
+# Interpreting polynomials over a selected-root extension
+
+For a `Root` `d`, `polyValue` maps a dense polynomial over `Element d` coefficientwise to a
+Mathlib polynomial over the value field `Value d`, and `polyDenote` maps it into polynomials over
+`Hex.RealAlgebraicNumber`, giving polynomials from different contexts a common target
+(`polyDenote_eq_map` relates the two). `polyStored` forgets cached handles, and `polyCachedValue`
+interprets polynomials with cached coefficients. The `polyValue_*` lemmas show that `polyValue`
+preserves degree, leading coefficient, ring operations, scaling, evaluation, derivative and
+division with remainder, sends gcds to associates of the gcd, and preserves Bézout identities.
+The `Element.transportPoly_*`, `Element.rebindPoly_*` and `Element.refinePoly_*` lemmas and
+`polyDenote_transport`, `polyDenote_rebind` and `polyDenote_refine` show that moving a polynomial
+along a re-encoding, rebinding or refinement of the root preserves its coefficients' values.
+-/
+
 namespace Hex.RealClosure
 
 /-- Coefficientwise interpretation into the lawful selected-root value field.

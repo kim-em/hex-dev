@@ -10,6 +10,38 @@ public import HexRealClosureTheory.SharedRealization
 public import HexRealClosure.TowerEnlarge
 public import HexOrderedFnTheory.LiouvilleTests
 
+/-!
+# Ordinary-real realization conformance checks
+
+These theorems and `example`s check the real-number readers of `NativeRealization` and
+`SharedRealization` on suffixes of two root adjunctions and on a concrete base: the rationals
+extended by the registered Liouville constant `liouvilleNumber 2` and one infinitesimal.
+
+- **Oracle:** none (each property is a theorem or `example`, checked by the kernel;
+  `#print axioms` checks that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.realize_values`
+  - `Suffix.realize_packed`
+  - `Shared.gather?`
+  - `Live.Request.gather?`
+  - `Live.Collection.enlarge?`
+  - `Live.Enlargement.realize`
+  - `SignDet.Descriptor.buildRoots`
+- **Covered properties:**
+  - after two root adjunctions over an arbitrary base, the reader preserves the signs of two
+    values, their sum and their product, and the value of an inherited real coefficient
+  - after adjoining the root of `X` over the Liouville base, the reader sends the registered
+    coefficient to `liouvilleNumber 2` and the infinitesimal to a positive real
+  - the registered coefficient keeps its value through gathering and through one, two and three
+    enlargements, with each added parameter read as positive
+  - gathering a nonempty request into a deeper base and enlarging preserves the requested signs
+    and constants
+- **Covered edge cases:**
+  - empty live request
+  - a constant polynomial `DensePoly.C` in a request
+-/
+
 namespace Hex.RealClosure.Tower.NativeRealizationTests
 
 variable {registry : BaseContext.Registry} {B : Type}

@@ -11,6 +11,22 @@ import all Init.Data.Array.BasicAux
 
 public section
 
+/-!
+# Sign facts from sign requests against a checked graph
+
+`Context.readRequest?` turns one `SignRequest` into a `SignFact` by selecting its row from an
+already checked sign-determination memo with `SignRequest.signs?`; the coefficient
+interpretation laws occur only in the erased proof. `Context.readRequest_fields` shows the fact
+carries the request's polynomial and sign, and `Context.readRequest_accept` shows acceptance is
+exactly that of `SignRequest.signs?`.
+
+`Context.readRequests?` resolves an array of requests against one memo, rejecting the whole
+array if any request fails, and `Context.readRequests_fields` shows each returned slot matches
+its request. `Context.decodeRequests` first decodes the requests with `SignRequests.codec`, and
+`Context.decodeRequests_evidence` shows a success comes from the decoded bytes and covers every
+request.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 private theorem mapM_slots {α β : Type} (f : α → Option β) (xs : Array α)

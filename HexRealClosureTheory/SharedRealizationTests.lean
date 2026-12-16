@@ -9,6 +9,36 @@ public import HexRealClosureTheory.SharedRealization
 
 public section
 
+/-!
+# Real specialization conformance checks
+
+These theorems check that the specialization results of `SharedRealization` give usable real
+readers for gathered live collections and their infinitesimal enlargements.
+
+- **Oracle:** none (each property is a theorem, checked by the kernel; `#print axioms` checks
+  that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `Live.Collection.realize`
+  - `Live.Enlargement.realize`, `Live.Enlargement.realize_model`
+  - `Shared.realize_values`
+  - `Suffix.realValue_owner`
+- **Covered properties:**
+  - after enlargement, one reader gives a positive parameter and the native signs of old
+    operands, their sum and product, and an old operand minus the parameter
+    (`enlarge_arithmetic`)
+  - descriptor replay premises (`Transport.DescriptorData`) hold for every descriptor retained
+    by an owner frame (`collection_replay`), after enlargement (`enlargement_replay`), and for
+    the refreshed target-side frames (`target_replay`)
+  - a second enlargement starting from the first returned model keeps the old parameter's sign
+    and orders it against the second positive parameter (`enlarge_twice`)
+  - an owner over a single provider constant, gathered into a two-constant base with a different
+    preceding constant, keeps its provider value (`separate_providers`)
+- **Covered edge cases:**
+  - two successive enlargements
+  - provider constants that do not form a prefix of the target's constants
+-/
+
 open scoped List
 open scoped Hex.OrderedFn.Infinitesimal
 

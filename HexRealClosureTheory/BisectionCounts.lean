@@ -10,6 +10,18 @@ public import HexSturmTheory.Soundness
 
 public section
 
+/-!
+# Root counts are preserved by frontier refinement
+
+`Frontier.rootSet` is the finite set of interpreted roots covered by a frontier, its emitted roots
+and the roots in its cells, and `Frontier.mem_rootSet` matches it with `Frontier.Roots`. Over a real
+closed field, `Cell.count_card` shows a cell's cached count is the number of roots in its interval,
+using Sturm query soundness. `Frontier.rootSet_card` shows that for disjoint cells and distinct
+emitted roots that are not roots of the head, the cached counts plus the number of emitted roots
+equal the size of the root set, and `Frontier.refine?_count` concludes that refinement preserves the
+number of roots in the original interval.
+-/
+
 namespace Hex.RealClosure.Bisection
 open HexPolyTheory.Interpret HexSturmTheory HexRealRootsTheory.Tarski
 

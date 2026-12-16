@@ -12,6 +12,21 @@ public import HexRealClosure.TowerEnlarge
 
 public section
 
+/-!
+# Sample tower values over a registered real provider
+
+Test data for the `Repr` reconstruction checks in `ReprProviderTests`. `registry` registers
+the Liouville-number approximation provider of `OrderedFn.LiouvilleTests` under `key`, and
+`catalog`, `baseCatalog` and `emptyCatalog` give catalogs with the validated real prefix
+installed at a chosen version or with no prefix at all.
+
+`samples` builds a context over that real and an infinitesimal, selects the positive root of
+`x ^ 2 - (c + ε)`, enlarges the context with `enlarge?` (adding a second infinitesimal), and
+selects a root of a linear polynomial over the result. It returns one packed element,
+polynomial, root and root set (`Samples`), checking the expected root counts, signs and
+signature along the way.
+-/
+
 namespace Hex.RealClosure.Tower.ReprProviderData
 
 local instance (priority := 2000) : Lean.Grind.Field Rat := Lean.Grind.instFieldRat

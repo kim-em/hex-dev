@@ -9,6 +9,18 @@ public meta import HexRealClosureTheory.KernelReplay
 public import HexRealClosureTheory.TransportInventory
 
 public meta section
+
+/-!
+# Shared coefficient-support lists
+
+Metaprograms that build the coefficient-support lists retained before an interpretation is
+chosen. `appendSupport` appends support blocks in their original order, keeping duplicates; for
+closed blocks it shares them through kernel-checked auxiliary definitions arranged as a balanced
+tree, rolling back the environment on failure, and for open blocks it returns the balanced append
+expression. `supportHead` exposes the list structure of such support without enumerating
+polynomial coefficients.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

@@ -9,6 +9,16 @@ public import HexRealClosureTheory.TransportPolynomial
 
 public section
 
+/-!
+# Transporting polynomial multiplication and evaluation
+
+`foldl_read` transports a fold from identities at the accumulators it actually reaches. Using it,
+`Guarded.product_coeff` and `Guarded.polynomial_mul` transport schoolbook polynomial
+multiplication from the scalar products and additions at the accumulators `productPrefix`, and
+`Guarded.polynomial_eval` transports Horner evaluation from those at the accumulators
+`hornerPrefix`.
+-/
+
 namespace Hex.RealClosure.Transport
 
 /-- A fold transports from identities at its actual finite sequence of

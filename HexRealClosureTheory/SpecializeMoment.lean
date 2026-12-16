@@ -10,6 +10,20 @@ public import HexSignDet.MomentReplay
 
 public section
 
+/-!
+# Specializing moment checks
+
+`polynomial_natPow` and `moment_specialize` show that substituting a real parameter commutes with
+polynomial powers and with the product of query powers `SignDet.moment`, given regular input
+coefficients. `SignDet.queryPoly_specialize` shows the chosen query operand, direct or reduced,
+is substituted in place, and `SignDet.momentFractions` collects the finitely many rational
+functions of a moment check together with its optional reduction and Tarski query certificate.
+`SignDet.checkMoment_specialize` shows an accepted `checkMoment` stays accepted with the same
+integer value when those rational functions are regular, keep their zero pattern and keep their
+signs, and `SignDet.moment_specialize_near` gives a neighbourhood of `0⁺` on which this holds
+for an ordered coefficient embedding.
+-/
+
 namespace Hex.RealClosure.Specialize
 attribute [local instance 2000] Field.toGrindField
 variable {F : Type} [Field F] [DecidableEq F]

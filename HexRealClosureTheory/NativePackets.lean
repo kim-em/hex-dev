@@ -18,6 +18,19 @@ public meta import HexRealClosureTheory.NativeValues
 
 public meta section
 
+/-!
+# Native producers of evidence packets for algebraic numbers
+
+Each metaprogram in `NativePackets` evaluates an executable packet producer by native code and
+returns only integer and JSON data, never proof objects: `sign` for a scalar sign query,
+`packing` for an original packing request, `storedSign` for the cached sign of a stored operand,
+`polynomial` for a literal polynomial, `inverse` for an operand's inverse equation, and
+`children` for the child polynomial keys and tags appearing in a graph. Except in `children`,
+the inputs are first passed through `NativeValues.prepare`. The returned data carries no trust:
+callers decode it with independent readers and check the result with the kernel
+(`NativeRecords`, `NativeFactory`).
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.NativePackets
 open Lean Meta Hex.SignDet
 

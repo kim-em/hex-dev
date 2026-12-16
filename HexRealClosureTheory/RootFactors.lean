@@ -12,6 +12,22 @@ public import HexRealClosureTheory.ZeroFactor
 
 public section
 
+/-!
+# Correctness of root assembly from Yun factors
+
+Interprets `Roots.factorEntries` and `Roots.assemble` through a coefficient map `φ` into a real
+closed field `K` that preserves the field operations and zero test. `Entry.value` is the value
+of an emitted root. `factorEntries_spec` shows the completed entries are exactly the roots of the
+input factors with their labels, and for the factors produced by `Yun.decomposeRaw`,
+`factorEntries_multiplicity`, `factorEntries_complete` and `factorEntries_roots` show each label
+is the root multiplicity in the input and every root is listed.
+
+`assemble_spec` lifts this through the removal of the power of `X`: a successful finite result
+lists exactly the roots of the input with their multiplicities, each once (`assemble_nodup`),
+and `assemble_all` shows the `all` output occurs exactly for the zero polynomial. `RootTotal`
+combines these with sorting.
+-/
+
 namespace Hex.RealClosure.Roots
 open HexPolyTheory.Interpret
 

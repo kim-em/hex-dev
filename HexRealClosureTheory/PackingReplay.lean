@@ -9,6 +9,17 @@ public import HexRealClosureTheory.PackingReduction
 
 public section
 
+/-!
+# Transporting BKR replay and root descriptors through packing equations
+
+`NodeData` and `lift_node` treat one node of a BKR sign-determination replay: its leading sign,
+query preparation, and the moments and reductions of its rows. `ReplayData` and `lift_replay`
+follow the whole replay tree. `DerivativeData` and `lift_derivatives` treat the iterated
+derivatives of a polynomial, and `DescriptorData` and `lift_descriptor` combine these for a
+root descriptor of the next level, giving its `Transport.Finite.DescriptorData` at the point
+`finitePoint` selected by the current descriptor.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet
 

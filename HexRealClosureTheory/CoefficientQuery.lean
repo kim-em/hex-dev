@@ -10,6 +10,24 @@ public import HexRealRoots.Tarski
 
 public section
 
+/-!
+# Coefficient maps on signed remainder chains
+
+Transports signed remainder chain certificates along a `CoefficientMap`, replaying their stored
+recurrence data rather than recomputing division. `RemainderStep.substitute` maps the scales and
+quotient of one recurrence step, and `RemainderStep.check_map` shows that an accepted step stays
+accepted when its input polynomials, quotient and scales lie in the domain and its two scale signs
+are preserved.
+`SignedRemainderChain.substitute` maps every chain entry and step and keeps the stored degrees;
+`SignedRemainderChain.check_map` shows that the whole chain check is preserved when the finite
+inventory `SignedRemainderChain.coefficients` together with the input coefficients lies in the
+domain, reflects zero and keeps its sign.
+
+`RemainderStep.firstMap_near` and `SignedRemainderChain.firstMap_near` apply these to the
+first-parameter specialization `Specialize.firstMap` for all sufficiently small positive
+parameters.
+-/
+
 namespace Hex.RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField
 

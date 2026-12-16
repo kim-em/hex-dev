@@ -11,6 +11,22 @@ public import HexSignDetTheory.RootProducer
 
 public section
 
+/-!
+# Correctness of root re-encoding in a tower
+
+`Context.refine` from `HexRealClosure.TowerRefinement` replaces the descriptor of a root level by
+a checked `SignDet.Reencoding` of the same root and transports stored values into the refined
+context. `Model.refine` interprets the result, and `refine_value`, `refine_zero`, `refine_equal`
+and `refine_compare` show that transport preserves interpreted values, the zero test, equality
+and comparison; `refine_field` shows that the value field is unchanged and `refine_poly` and
+`refine_degree` cover polynomial transport.
+
+For a later root level, `refine_descriptor` shows that its descriptor is rebuilt successfully
+over the refined predecessor, `refine_root` that it selects the same root, and
+`refine_later_exists` and `refine_later` that its values transport with unchanged
+interpretation.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 open HexRealRootsTheory Hex.SignDet

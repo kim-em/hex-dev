@@ -10,6 +10,16 @@ public import HexSignDet.SelectedSigns
 
 public section
 
+/-!
+# Specializing selected-root sign evidence
+
+`selected_near` shows that for a sign-determination descriptor over rational functions with
+infinitesimal signs, and checked `SelectedSigns` for a list of queries, every parameter in a
+neighbourhood of `0⁺` has a real root of the specialized head in the specialized interval that
+realizes the descriptor's query signs, is the only such root, and realizes the recorded signs of
+the requested queries. It uses `counts_near` and `realizeReplay` from `SpecializeSample`.
+-/
+
 namespace Hex.RealClosure.Specialize
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret
 

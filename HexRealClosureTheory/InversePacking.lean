@@ -14,6 +14,22 @@ import all HexRealClosure.InversePacking
 
 public section
 
+/-!
+# Soundness and success of inverse packing records
+
+`Inverse.eval_inv` transfers `Inverse.Equation.eval_inv` to an `Inverse` record: under a
+predecessor reader preserving zero, one and the reached product and subtraction, the packed value
+is the field inverse of the recorded operand at the selected point. `Inverse.Data` collects the
+finite replay and arithmetic premises of one packing and its inverse equation, and
+`Inverse.realize_many` realizes every packing equation, inverse equation and cached sign of a list
+of records at one selected point in the isolating interval with the descriptor's full Thom signs.
+
+Under a lawful predecessor interpretation, `Inverse.build?_success` shows that the inverse replay
+producer succeeds for a nonzero operand and its native inverse candidate, and
+`Inverse.produce_success` that the packing and inverse producers succeed together once the scalar
+fact for the reduced inverse candidate is retained.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret
 

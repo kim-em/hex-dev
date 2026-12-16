@@ -10,6 +10,19 @@ public import HexRealClosureTheory.TowerNaturality
 
 public section
 
+/-!
+# Interpretations of checked tower inclusions
+
+`Inclusion.Model` interprets a checked `Inclusion` between two tower contexts: it fixes a model
+of the source and gives the model `Model.target` of the destination, built from the underlying
+conversion. `Model.ofValues` packages a value-preserving inclusion, `Model.map` carries it into a
+larger ordered field, and `Model.comp` composes two inclusions.
+
+`Model.value`, `Model.zero`, `Model.sign`, `Model.polynomial`, `Model.equal` and `Model.compare`
+show that an inclusion preserves interpreted values, zero, signs, polynomials, equality and
+comparison results.
+-/
+
 namespace Hex.RealClosure.Tower.Inclusion
 
 variable {registry : BaseContext.Registry} {K : Type u}

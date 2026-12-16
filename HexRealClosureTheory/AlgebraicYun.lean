@@ -10,6 +10,17 @@ public import HexRealClosureTheory.YunInvariant
 
 public section
 
+/-!
+# Yun's algorithm over a simple algebraic extension
+
+Specializes the Yun replay theorems to polynomials with coefficients in `Element context`,
+interpreted by `Element.denote` in the ambient real closed field. `Context.mapYun` shows the raw Yun
+recurrence commutes with coefficient interpretation and `Context.checkYun` that the interpreted
+decomposition passes `Yun.check`. Consequently `Context.yun_roots_iff` shows the emitted factors
+have exactly the ambient roots of the input, and `Context.yun_rootMultiplicity` that each root's
+multiplicity is its factor's label.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {K : Type v} {Ctx : Type w} [Zero E] [DecidableEq E]

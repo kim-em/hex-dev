@@ -10,6 +10,19 @@ public import HexRealClosureTheory.TransportInventory
 
 public section
 
+/-!
+# Finite predecessor inventories for one algebraic level
+
+Each evidence record of an algebraic extension needs only finitely many predecessor
+coefficients to be read correctly. `Inventory.packing`, `Inventory.inputSign` and
+`Inventory.inverse` list them for a `Packing`, a `ValueSign` and an `InverseFact` record, and
+`Inventory.level` collects the descriptor's list and those of all records of one level.
+`packing_data`, `inputSign_data` and `inverse_data` show that sign agreement of a reader on such
+a list (`Transport.Inventory.Agreement`), together with an arithmetic-closed domain
+(`Transport.Closed`), supplies the transport premises of the record. `level_data` assembles
+them into `Inventory.Data` for a whole level from one reader.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing.Inventory
 
 variable {E : Type u} {Ctx : Type v} {K : Type w} [Zero E] [DecidableEq E]

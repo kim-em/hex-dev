@@ -15,6 +15,19 @@ public import HexRealClosureTheory.TowerTransport
 
 public section
 
+/-!
+# Correctness of policy-parametrized root isolation in a tower
+
+For each isolation policy, `Context.rootsWith` from `HexRealClosure.TowerRootPolicy` returns the
+real roots of a native polynomial over a tower context. Under any `Tower.Model`,
+`Context.rootsWith_all` shows that it returns `.all` exactly for the zero polynomial,
+`Context.rootsWith_spec` that a finite output lists exactly the roots with their multiplicities,
+and `Context.rootsWith_sorted` that the roots appear in strictly increasing order.
+`Context.rootsWith_agreement` and `Context.rootsWith_equal` show that any two policies give the
+same interpreted roots and multiplicities, and `Context.rootsWith?_success` that the diagnostic
+variant succeeds with the same result.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}

@@ -9,6 +9,32 @@ public import HexRealClosureTheory.Sample
 
 public section
 
+/-!
+# Section and sector sample conformance checks
+
+These `example`s check that the correctness theorems of `Sample` apply to partition results
+through ordinary imports, without unfolding private definitions.
+
+- **Oracle:** none (each property is an `example`, checked by the kernel)
+- **Mode:** always
+- **Covered operations:**
+  - `Partition.sector?`
+  - `Partition.sectorBetween?`
+  - `Partition.sections`, `Partition.sectors`, `Partition.cells`
+  - `Sample.section`
+  - `Sample.signs`
+- **Covered properties:**
+  - an indexed sector sample has a compatible model and passes native membership
+  - every point lies in the cell of some returned section or sector sample
+  - a section built from a descriptor passes native membership
+  - every adjacent cell can be requested with `sectorBetween?`
+  - a requested sector gives the sign vector of the family at every point of its interval
+- **Covered edge cases:**
+  - root-free family (whole-line request)
+  - left and right rays, with any representative of the boundary value
+  - bounded sector between consecutive boundaries
+-/
+
 namespace Hex.RealClosure.Tower.Sample.Tests
 
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}

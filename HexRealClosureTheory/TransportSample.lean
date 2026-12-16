@@ -10,6 +10,20 @@ public import HexSignDetTheory.RootModel
 
 public section
 
+/-!
+# Root counts and sample points from transported sign tables
+
+`roots read p a b qs condition` is the set of roots in a real closed field of the interpreted
+polynomial `p` in the interpreted interval from `a` to `b` at which the interpreted queries `qs`
+have the sign vector `condition`. `count_roots` shows that an accepted sign-determination table,
+after transport, gives the exact cardinality of each such set, including conditions the table
+omits. `exists_root` gives a root realizing a condition with positive count, and `unique_root`
+identifies the single root of a count-one condition.
+
+The `Finite` versions assume only the reached arithmetic obligations; the others assume a
+`Closed` domain.
+-/
+
 namespace Hex.RealClosure.Transport
 
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret

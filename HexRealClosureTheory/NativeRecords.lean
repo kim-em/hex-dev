@@ -37,6 +37,17 @@ import all HexMatrix.MatrixAlgebra
 import all HexRealClosure.Algebraic
 
 public meta section
+
+/-!
+# Kernel-checked reconstruction of evidence records
+
+`jsonExpr`, `valuesExpr` and `fieldsExpr` quote untrusted `Codec.Json` data as constructor
+expressions. `checkedRecordProof` reduces a reader expression applied to such literal data to
+`some record`, kernel-checks the equation between the two, and returns the record with its proof;
+`checkedRecord` returns only the record. A reader that rejects or does not reduce to `some` is an
+error. The file imports the bodies of the readers and decoders it reduces.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay
 open Lean Meta Hex.SignDet
 

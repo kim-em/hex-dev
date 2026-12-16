@@ -13,6 +13,22 @@ import all HexRealClosureTheory.BaseRealization
 
 public section
 
+/-!
+# Ordered inclusions of real prefixes preserve real values
+
+`RealModel.eval_interpret`, `RealModel.evalHom_interpret` and `RealModel.eval_X` compute the real
+evaluation of a native fraction from its stored numerator and denominator, and
+`RealModel.evalHom_map` shows evaluation commutes with a value-preserving coefficient map.
+`RealContext.provider_unique` shows the stored approximation progress forces a registered provider's
+bounds to contain a single real value.
+
+From these, `RealChain.Realization.subsequence` shows the ordered inclusion `RealChain.subsequence?`
+between two realized chains preserves real values, and `RealChain.Realization.subsequence_sign` that
+it preserves native signs. `RealPrefix.Model.subsequence` and `RealPrefix.Model.subsequence_map`
+restate this for provider models, the latter producing the map whenever the source keys are a
+sublist of the target's.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

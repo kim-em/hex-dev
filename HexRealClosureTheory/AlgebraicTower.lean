@@ -7,6 +7,17 @@ module
 public import HexRealClosureTheory.Algebraic
 public import HexRealClosure.AlgebraicContext
 public section
+
+/-!
+# Interpretation of a second algebraic level
+
+For a context `first` and a descriptor `root` over its elements, `Context.nextDenote` interprets
+elements of `first.extend root` using `Element.denote` on the first level as the coefficient
+interpretation. `Context.next_inv`, `Context.next_zero` and `Context.next_sign` show that the first
+level's proved arithmetic, zero reflection and signs are enough for the second level's inversion,
+canonical zero and cached signs, with no field laws assumed on either stored carrier.
+-/
+
 namespace Hex.RealClosure.Algebraic
 variable {E : Type u} {K : Type v} {Ctx : Type w} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Neg E] [Sub E] [Mul E] [Inv E] [Div E] [NatCast E]

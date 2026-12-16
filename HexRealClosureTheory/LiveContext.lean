@@ -11,6 +11,24 @@ public import HexRealClosureTheory.TowerEnlargeOrder
 
 public section
 
+/-!
+# Ordered-field models of shared tower contexts
+
+`Inclusions.Models target maps` interprets every owner of a `Shared` tower context through its
+checked inclusion, all compatibly with one model `target` of the shared context. The operations
+`Inclusions.Models.extend`, `snoc`, `map` and `get` follow `Inclusions.extend`, `Inclusions.snoc`
+and `Inclusions.get`, and `extend_original`, `map_original`, `value` and `polynomial` show that
+each owner keeps its original interpretation.
+
+For `Shared.enlarge?`, given a model of the declared base in a real closed field,
+`Shared.enlarge?_model` shows that the enlargement succeeds and that a model of the old shared
+context lifts through `liftInfinitesimal` along the map `SharedEnlargement.previous`.
+`Shared.enlarge?_parameter` adds that `SharedEnlargement.parameter` is interpreted as the image of
+`Hex.RationalFn.X` in the ambient field, and `Shared.enlarge?_models` that all owner models lift
+into the same target model. `Shared.enlarge?_ordered` shows that the parameter is positive and
+smaller than every positive value of the old shared context.
+-/
+
 namespace Hex.RealClosure.Tower
 
 open scoped Hex.OrderedFn.Infinitesimal

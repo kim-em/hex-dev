@@ -15,6 +15,29 @@ public import Mathlib.Algebra.Order.Ring.InjSurj
 
 public section
 
+/-!
+# The real closure as a quotient of tower presentations
+
+For a model of `parent` in a real closed field `K`, `Presentation.denote` interprets a
+`Presentation` in `K`; the value is algebraic over the input field (`Presentation.algebraic`), so
+`Presentation.toUnion` lands in the relative algebraic closure `Union.Carrier`, and
+`Presentation.toUnion_surjective` shows every element of it is reached. `Presentation.Quotient`
+identifies presentations with equal denotations. `Presentation.equiv`, `ringEquiv` and `algEquiv`
+identify the quotient with the relative algebraic closure, which transfers a field structure and
+an order to it, and `Presentation.realClosed` shows the quotient is real closed. When `K` is
+algebraic over the input field, `Presentation.ambientEquiv` identifies the quotient with `K`
+itself (`Presentation.denote_surjective`).
+
+`Presentation.toValue` maps a presentation to its class. The `Presentation.toValue_*` lemmas
+show that arithmetic in a common suffix (including total inversion), order and signs descend
+to the quotient, and `Presentation.equal_spec` that executable equality is equality of
+classes. `Presentation.embed_value`, `converted_value`, `refined_value`, `refined_suffix`,
+`refined_at` and `prepend_embed` show that inclusion, conversion and refinement of roots keep the
+class, and `Presentation.refine?_success` that refinement succeeds at every level.
+`Presentation.algebraic_values`, `common_suffix` and `common_values` place finitely many values
+or presentations in one common suffix or collection.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent : Context registry}

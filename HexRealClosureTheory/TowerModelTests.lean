@@ -11,6 +11,36 @@ public import HexRealClosureTheory.TowerYun
 public import HexRealClosureTheory.TowerRefinement
 public import HexRealClosureTheory.SelectedRoot
 
+/-!
+# Tower model conformance checks
+
+These examples check the tower model theorems of `HexRealClosureTheory.TowerModel` and its
+companions on three successive root extensions of the rational base, interpreted in `ℝ`.
+
+- **Oracle:** none (each check is an `example` proved by the theorems under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Model.base`
+  - `Model.adjoin`
+  - `Model.restrictUnion`
+  - `Yun.decomposeRaw`
+  - `Context.refine`
+  - `mapDescriptor?`
+  - `later?`
+- **Covered properties:**
+  - the three embeddings preserve rational base values, equality and comparison
+  - interpretation preserves inverses, signs and the zero test, and sends the generator to the
+    selected root
+  - value fields increase along the tower and each level is algebraic over the previous one;
+    algebraicity over `ℚ` carries through all three levels
+  - Yun decomposition at the top level passes `Yun.check`, has squarefree factors and records
+    every real root with its multiplicity
+  - refining a root encoding preserves values, the value field and polynomial degrees, and
+    later levels convert through the refinement
+- **Covered edge cases:**
+  - none
+-/
+
 namespace Hex.RealClosure.Tower.Model.Tests
 
 private def registry : BaseContext.Registry := fun _ => none

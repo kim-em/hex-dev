@@ -13,6 +13,35 @@ import all HexRealClosureTheory.ContextModel
 
 public section
 
+/-!
+# Real specialization of gathered tower contexts
+
+Specializes a `Shared` gathering, whose canonical model lives in a real closed field `K`, at one
+real-valued reader: a partial map from the shared target to `ℝ`, built from a `CoefficientMap`
+into `ℝ`, that respects arithmetic on its domain, gives the native signs on a finite inventory of
+requested values, and fixes the prescribed real values of the base provider constants.
+`Inclusion.Model.fieldHom` and `Shared.Model.ownerHom` include each owner's value field in the
+target, so every owner reads its values through the same interpretation
+(`Shared.Model.ownerRead_apply`, `Shared.Model.owner_closed`). `Origin.read_base`,
+`Origin.realValue_model`, `BaseInclusion.realValue` and `Suffix.realValue_owner` show the provider
+values are fixed whichever native value represents them.
+
+`Shared.inventory` collects the requested operands of every owner. `Shared.Model.Realized` and
+`Shared.Realized` state the laws of a simultaneous specialization; `Shared.Model.realized_of`,
+`Shared.Model.realized`, `Shared.Model.realize` and `Shared.Model.lawful` produce them for the
+canonical model, and `Shared.realize_values` does so for any result of `Shared.gather?` without a
+supplied model.
+
+For live requests, `Live.Frame.inventory`, `Live.Request.inventory` and
+`Live.Collection.inventory` add the coefficients reached by descriptor replay, and
+`Live.Collection.realize` specializes a gathered collection. After infinitesimal enlargement,
+`Live.Enlargement.model_previous_value`, `Live.Enlargement.model_constant` and
+`Live.Enlargement.realValue_step` relate the models before and after, and
+`Live.Enlargement.realized`, `Live.Enlargement.realize_model` and `Live.Enlargement.realize` give
+a specialization in which the added infinitesimal parameter is positive
+(`Live.Enlargement.Realized`) and that composes across successive enlargements.
+-/
+
 open scoped List
 open scoped Hex.OrderedFn.Infinitesimal
 

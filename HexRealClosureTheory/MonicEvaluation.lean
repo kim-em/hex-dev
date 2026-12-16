@@ -11,6 +11,22 @@ public import HexRealClosureTheory.CoefficientMap
 
 public section
 
+/-!
+# Specializing an algebraic generator at a root of its minimal polynomial
+
+Let `root` be algebraic over `F` and suppose the minimal polynomial of `root` has a monic lift
+`minimal` to a subring `domain` of `F`. `Specialize.Algebraic.source` evaluates polynomials over
+`domain` at `root`. `kernel` shows that any polynomial vanishing at `root` also vanishes at a zero
+`selected` of the image of `minimal` under a ring map `value`, so `Specialize.Algebraic.evaluation`
+is a well-defined ring map from the image of `source` sending `root` to `selected`
+(`evaluation_apply`, `evaluation_root`, `evaluation_coefficient`).
+
+`CoefficientMap.algebraic` uses this to extend a `CoefficientMap` to the polynomial image of the
+generator. `algebraic_mem`, `algebraic_root`, `algebraic_polynomial` and `algebraic_map` show that
+the extension contains `root`, sends it to `selected`, is defined on every polynomial in `root`,
+and agrees with the original interpretation on old coefficients.
+-/
+
 namespace Hex.RealClosure.Specialize.Algebraic
 
 variable {F K G : Type*} [Field F] [Field K] [CommRing G] [Algebra F K]

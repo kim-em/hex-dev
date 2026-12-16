@@ -10,6 +10,20 @@ public import HexSignDet.QueryReduction
 
 public section
 
+/-!
+# Coefficient maps on moment-product and query reductions
+
+Transports the positive-scaled reduction certificates of `Hex.SignDet` along a `CoefficientMap`.
+`ReductionStep.substitute` maps the stored remainder and witness of one indexed reduction step, and
+`ReductionStep.check_map` preserves its check from the input coefficients and witness scales.
+`Reduction.substitute` and `Reduction.check_map` do the same for a full reduced moment product,
+using `Reduction.factors_map` to keep factor order and exponent repetitions;
+`QueryReduction.substitute`, `QueryReduction.check_map`, `QueryReduction.queries_map` and
+`QueryReduction.operands_map` cover the shared reduction of a query list. Each check is preserved
+when the corresponding finite inventory (`coefficients`) lies in the domain, reflects zero and
+keeps its sign. `CoefficientMoment` uses these for optional moment reductions.
+-/
+
 namespace Hex.SignDet.ReductionStep
 open RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField

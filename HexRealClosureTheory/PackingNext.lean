@@ -10,6 +10,16 @@ public import HexRealClosureTheory.FiniteRead
 
 public section
 
+/-!
+# Passing finite transport data to the next algebraic level
+
+`NextData` lists what the evidence of the next level `next` needs from the current one: the data
+of its root descriptor and, for each of its packing, value-sign and inverse records, the replays,
+differences and products those records check. `advance` turns the current level's
+`Inventory.Data` and a `NextData` into `Inventory.Data` for `next`, read through `finiteRead` at
+the point selected by the current descriptor.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing.Inventory
 
 variable {E : Type u} {Ctx : Type v} {K : Type w} [Zero E] [DecidableEq E]

@@ -13,6 +13,23 @@ public import Mathlib.Algebra.Order.Field.Subfield
 
 public section
 
+/-!
+# Ordered-field models of native tower contexts
+
+`Tower.Model` interprets a native tower `Context` in an ordered field `K`, assigning each stored
+value an element of `K` compatibly with the native arithmetic, signs and zero test.
+`Model.field` is the subfield of interpreted values and `Model.toValue` maps a stored value into
+it. `Model.equal_spec` and `Model.compare_spec` show that native equality and comparison decide
+equality and order of the interpreted values.
+
+`Model.base` interprets a base context through a sign-compatible field map, `Model.root`
+interprets one native root level by the root selected by its descriptor, and `Model.adjoin`
+interprets the child returned by `Context.adjoin`. The `adjoin_*` lemmas show that adjunction
+preserves old values, equality and comparison, sends the generator to the selected root, and
+evaluates each child value as a polynomial at the generator; `Model.map` carries a model along
+an order-preserving field embedding.
+-/
+
 namespace Hex.RealClosure.Tower
 
 /-- Interpretation of one immutable native context in an ordered field.

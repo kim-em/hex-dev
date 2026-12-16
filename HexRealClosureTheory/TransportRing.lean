@@ -9,6 +9,18 @@ public import HexRealClosureTheory.TransportProduct
 
 public section
 
+/-!
+# Transporting polynomial operations without leading-coefficient guards
+
+The `Transport.Ring` lemmas transport the native polynomial operations along a coefficient map
+into a commutative ring, using the target ring laws to absorb coefficients that interpretation
+sends to zero. Unlike the `Guarded` lemmas of `HexRealClosureTheory.TransportPolynomial` and
+`HexRealClosureTheory.TransportProduct`, `polynomial_add`, `polynomial_sub`, `polynomial_scale`,
+`polynomial_derivative`, `polynomial_mul` and `polynomial_eval` need no hypothesis that leading
+coefficients survive, only the scalar equations at the stored coefficients and reached
+accumulators.
+-/
+
 namespace Hex.RealClosure.Transport.Ring
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [Add E] [Mul E]

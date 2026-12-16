@@ -9,6 +9,22 @@ public import HexRealClosureTheory.CoefficientQuery
 
 public section
 
+/-!
+# Coefficient maps on Tarski-query certificates
+
+Transports a `TarskiCertificate` along a `CoefficientMap`. `Endpoint.substitute` maps finite
+endpoints and keeps both infinities; `Endpoint.signAt_map`, `Endpoint.lt_map` and
+`Endpoint.nonvanishing_map` preserve endpoint signs, order and nonroot guards from the finite data
+`Endpoint.coefficients` and `Endpoint.orderCoefficients`. `TarskiCertificate.substitute` maps all
+literal polynomial and endpoint data and keeps the stored sign arrays, sign variations and query
+value.
+
+`TarskiCertificate.check_map` shows that an accepted certificate, with both signed remainder chain
+replays, stays accepted when its inventory `TarskiCertificate.coefficients` lies in the domain,
+reflects zero and keeps its sign. `TarskiCertificate.firstMap_near` applies this to the
+first-parameter specialization for all sufficiently small positive parameters.
+-/
+
 namespace Hex.Endpoint
 open RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField

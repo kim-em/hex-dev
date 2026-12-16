@@ -10,6 +10,19 @@ public import HexSignDet.MomentReplay
 
 public section
 
+/-!
+# Coefficient maps on moment checks
+
+Transports the moment checks of `Hex.SignDet` sign determination along a `CoefficientMap`.
+`CoefficientMap.polynomial_natPow` and `CoefficientMap.moment_map` show that polynomial powers and
+the moment product of a query list with an exponent vector commute with substitution, using only
+the stored-coefficient guards of the inputs. `SignDet.queryPoly_map` covers the chosen query
+operand, direct or reduced, and `SignDet.momentCoefficients` collects the finite coefficient
+inventory of one moment. `SignDet.checkMoment_map` shows that an accepted moment check, including
+its optional product reduction and its Tarski-query certificate, stays accepted after substitution
+when that inventory lies in the domain, reflects zero and keeps its sign.
+-/
+
 namespace Hex.RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField
 variable {F G : Type} [Field F] [DecidableEq F] [Field G] [DecidableEq G]

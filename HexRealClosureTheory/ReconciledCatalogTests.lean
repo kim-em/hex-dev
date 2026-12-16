@@ -10,6 +10,32 @@ public import HexOrderedFnTheory.LiouvilleTests
 
 public section
 
+/-!
+# Catalog-driven reconciled gathering conformance checks
+
+These theorems check `Catalog.Models` and `Shared.gatherReconciledFrom?` on a catalog holding the
+prefix that adjoins the Liouville constant `liouvilleNumber 2` to the rationals, and on an
+arbitrary catalog with one inserted provider model.
+
+- **Oracle:** none (each property is a theorem, checked by the kernel; `#print axioms` checks
+  that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `Catalog.insert`
+  - `Catalog.Models.empty`
+  - `Catalog.Models.insert`
+  - `Shared.gatherReconciledFrom?`
+- **Covered properties:**
+  - the catalog obtained by inserting the Liouville prefix into the empty catalog satisfies
+    `Catalog.Models` (`catalog_models`)
+  - gathering succeeds for any algebraic suffix over the Liouville base with one infinitesimal
+    (`automatic_provider`)
+  - gathering succeeds when the owner's two base constants occur in the reverse order of the
+    catalog prefix's (`reverse_catalog`)
+- **Covered edge cases:**
+  - base constants in reversed order
+-/
+
 namespace Hex.RealClosure.BaseContext.CatalogTests
 
 open OrderedFn OrderedFn.Oracle

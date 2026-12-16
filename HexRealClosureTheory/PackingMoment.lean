@@ -9,6 +9,15 @@ public import HexRealClosureTheory.PackingQuery
 
 public section
 
+/-!
+# Transporting moment products through packing equations
+
+`PowerData` and `lift_power` follow the polynomial products reached by binary exponentiation
+(`natPow`), and `FoldData` and `lift_fold` those of a left-associated product fold. `MomentData`
+combines them for one row of a moment of a BKR sign-determination system, and `lift_moment`
+gives the corresponding `Transport.MomentData` at a point where the packing equations hold.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet
 

@@ -9,6 +9,33 @@ public import HexRealClosureTheory.Presentation
 
 public section
 
+/-!
+# Tower presentation conformance checks
+
+These `example`s check that the public results of `Presentation` apply for an arbitrary model of
+the parent context in a real closed field.
+
+- **Oracle:** none (each property is an `example`, checked by the kernel)
+- **Mode:** always
+- **Covered operations:**
+  - `Presentation.toValue`
+  - `Presentation.denote`
+  - `Presentation.prepend`
+  - `Presentation.refine`
+  - `Presentation.refine?`
+  - `Presentation.ambientEquiv`
+- **Covered properties:**
+  - `Presentation.Quotient` is real closed and algebraic over the input field
+  - embedded base values and values included through later roots keep their class
+  - `a * a⁻¹` has class `1` when the tower sign of `a` is nonzero
+  - two presentations have representatives in one suffix where addition and executable equality
+    agree with the quotient
+  - `refine` and `refine?` preserve the class of a value
+  - over an algebraic ambient field, `denote` is surjective and `ambientEquiv` respects the base map
+- **Covered edge cases:**
+  - inverse of zero is zero
+-/
+
 namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}
 variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]

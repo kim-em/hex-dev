@@ -10,6 +10,18 @@ public import HexSignDetTheory.ThomRoots
 
 public section
 
+/-!
+# Totality of finite real-root isolation
+
+Over a real closed field, every step of `Isolation.complete?` succeeds on lawful input.
+`completeCell_success` completes a single bisection cell, reusing its prepared Sturm domain
+directly when the cell holds exactly one root and calling `SignDet.Descriptor.buildRoots`
+otherwise; `completeCells_success` extends this to a list of cells. `Route.complete_success`
+covers both the bounded route and the whole-line route, and `complete?_success` shows that every
+nonzero square-free polynomial has a successful isolation result, combining these with
+`search?_success`.
+-/
+
 namespace Hex.RealClosure.Isolation
 open HexPolyTheory.Interpret HexRealRootsTheory
 

@@ -10,6 +10,23 @@ public import HexSignDet.Descriptor
 
 public section
 
+/-!
+# Transporting root descriptors
+
+A root descriptor selects a real root of its head polynomial by the Thom signs of the head's
+derivatives. This file transports an accepted descriptor along a coefficient interpretation
+`read`. `descriptor` interprets the raw descriptor, reconstructing the derivative queries from
+the interpreted head; `derivatives_polynomial` and `descriptor_queries` show that these equal the
+interpreted original derivatives, and `descriptor_check` that the descriptor check still accepts.
+`checkedDescriptor` builds the resulting checked target descriptor from the same replay, and
+`checkedDescriptor_raw`, `checkedDescriptor_checked` and `checkedDescriptor_evidence` identify its
+raw input, check result and evidence.
+
+Each statement comes in two forms: one assuming a `Closed` domain with premises collected in
+`DescriptorData`, and one in the `Finite` namespace with only the finite obligations actually
+reached, such as `Finite.DerivativeData`; `Finite.DescriptorData.of_closed` relates them.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} {C : Type w} {D : Type z}

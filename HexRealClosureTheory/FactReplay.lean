@@ -11,6 +11,17 @@ public import HexRealClosure.ContextOperations
 
 public section
 
+/-!
+# Sign-evidence readers with supplied coefficient operations
+
+`Context.readEvidenceWith?` checks a joint sign-evidence packet for a child of an algebraic
+context using supplied predecessor coefficient operations, returning its proved `SignFact`s, and
+`Context.decodeEvidenceWith` first decodes the packet from bytes with a supplied codec. When the
+supplied operations equal the context's own, `Context.readEvidenceWith_eq` and
+`Context.decodeEvidenceWith_eq` show that both readers return exactly the result of
+`Context.readEvidence?` and `Context.decodeEvidence`, including rejection.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

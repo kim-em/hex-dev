@@ -18,6 +18,36 @@ public meta import HexRealClosureTheory.TransportProduct
 
 public section
 
+/-!
+# Coefficient transport conformance checks
+
+These examples check coefficient interpretation from `HexRealClosureTheory.TransportPolynomial`,
+`HexRealClosureTheory.TransportClosed` and `HexRealClosureTheory.TransportRegular`, reading
+polynomials over `ℚ` by evaluation at `2`, so that nonzero coefficients such as `X - 2` are
+read as zero.
+
+- **Oracle:** none (expected values are hand calculations of evaluation at `2`, checked by
+  `decide +kernel`, or theorems proved against the transport lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `polynomial`
+  - `Ring.polynomial_eval`
+  - `chain_check`
+  - `reduction_check`
+  - `regular_closed`
+- **Covered properties:**
+  - normalized size transports when only the leading coefficient survives
+  - the interpreted polynomial has the hand-computed coefficients
+  - Horner evaluation transports without zero reflection on interior coefficients
+  - an accepted signed remainder chain and an accepted product reduction remain accepted after
+    interpretation, using `ChainData.of_closed` and `ReductionData.of_closed`
+  - evaluation of regular fractions at a fixed real parameter transports Horner evaluation
+- **Covered edge cases:**
+  - an interior coefficient that is structurally nonzero but read as zero
+  - a query and an initial quotient whose leading coefficients are read as zero
+  - a reduced representative whose interpreted degree drops from 1 to 0
+-/
+
 namespace Hex.RealClosure.Transport.Tests
 
 

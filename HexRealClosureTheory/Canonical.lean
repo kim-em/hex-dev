@@ -13,6 +13,24 @@ public import HexSturmTheory.Rational
 
 public section
 
+/-!
+# Canonical real algebraic numbers for rational selected roots
+
+Connects a checked rational selected-root descriptor `Root` to the canonical
+`Hex.RealAlgebraicNumber` representation. `evalCanonical_real` and `Root.matches_iff` show that the
+executable Horner evaluation and root-selection filter check exactly the semantic isolating
+interval and sign conditions. `Root.exists_canonical` finds the selected real root among the real
+roots of the denominator-cleared defining polynomial, which may be reducible;
+`Root.canonical?_sound`, `Root.canonical?_isSome` and `Root.toCanonical_eq_canonical` show that the
+executable conversion `Root.toCanonical` returns it.
+
+For expressions at a selected root, `Expression.canonicalValue` evaluates the polynomial at the
+canonical root, `Expression.toCanonical_eq_canonicalValue` identifies it with the executable
+conversion, and the `canonicalValue_*` and `toCanonical_*` lemmas show that addition,
+multiplication, negation, subtraction, `inverse?`, `sign?` and `refine` agree with canonical
+algebraic arithmetic.
+-/
+
 namespace Hex.RealClosure
 
 /-- The executable Horner loop agrees with the existing polynomial

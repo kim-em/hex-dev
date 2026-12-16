@@ -9,6 +9,19 @@ public import HexRealClosureTheory.TransportRing
 
 public section
 
+/-!
+# Finite arithmetic obligations for transported polynomial identities
+
+When source coefficients of type `E` are read into a commutative ring `K` by a map `read` that
+need not be a ring homomorphism, these structures list the scalar equations needed at each
+actual intermediate of one native polynomial operation: `Difference`, `Sum`, `Scaling`,
+`Product` and `Differentiation`. `Recurrence`, `Initial` and `Terminal` collect the obligations
+for the three kinds of zero identity accepted by the checker: the scaled signed remainder
+recurrence, the initial reduction of `f * p'`, and the terminal divisibility identity.
+`Recurrence.zero`, `Initial.zero` and `Terminal.zero` show that an accepted identity still holds
+after interpretation, and `Difference.zero` does the same for a zero difference.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [CommRing K] [DecidableEq K]

@@ -11,6 +11,18 @@ public import HexRealRootsTheory.RealClosed
 
 public section
 
+/-!
+# A real point realizing the first algebraic level's finite records
+
+Over a staged base with a provider `Realization`, interprets the finite records of a first-level
+`Algebraic.Context` at an ordinary real point. `Context.finite_data` chooses one real reader from
+`Context.partial_exists` that satisfies `Algebraic.Packing.Inventory.Data` for the given packing,
+sign and inverse records, agrees with an extra list of base elements, and fixes provider constants.
+`Context.finite_point` then selects a real root `x` of the interpreted defining polynomial in its
+isolating interval with the recorded query signs, at which every packing equation, inverse equation
+and cached sign holds.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry} {B : Type} [Lean.Grind.Field B] [DecidableEq B]

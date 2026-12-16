@@ -9,6 +9,15 @@ public import HexRealClosureTheory.TransportArithmetic
 
 public section
 
+/-!
+# Transporting polynomial powers
+
+`polynomial_C` and `polynomial_one` show that coefficient interpretation sends constants and the
+unit polynomial to their images. `PowerData` lists the scalar obligations along the native
+binary-power recursion, its squares and odd-exponent products, and `polynomial_natPow` shows
+that under them interpretation commutes with natural powers.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [CommRing K] [DecidableEq K]

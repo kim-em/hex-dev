@@ -10,6 +10,21 @@ public import HexRealClosureTheory.BaseFactory
 
 public section
 
+/-!
+# Realizing finitely many tower values by ordinary real numbers
+
+A tower context over a base with a real-number realization (`following`) can be specialized to
+`ℝ` on any finite set of values. `Origin.RealValue` relates a tower value inherited from the base
+to its real value. `Origin.realize` and `Context.realize` give, for a model of the context in a
+real closed field, a partial `CoefficientMap` into `ℝ` that is defined on the given values, gives
+them their tower signs, and sends every inherited value to its real value.
+`Origin.realize_values`, `Context.realize_values`, `Suffix.realize_values` and
+`Suffix.realize_packed` restate this as a reader into `ℝ` whose domain is closed under arithmetic
+(`Transport.Closed`), with no model supplied by the caller.
+`BaseContext.PackedContext.Realization.parameter_sign` shows that the infinitesimal adjoined to a
+realized packed base is positive.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {context : Context registry}

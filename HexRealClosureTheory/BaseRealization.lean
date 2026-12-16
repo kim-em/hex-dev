@@ -9,6 +9,21 @@ public import HexRealClosureTheory.BaseInterpretation
 
 public section
 
+/-!
+# Realizations of real-constant chains
+
+`RealChain.Realization` records how a chain's interpretation into `ℝ` was built: from the rationals
+(`RealChain.interpretBase`) and then one registered constant at a time (`RealChain.interpretStep`),
+each step needing only the added provider's containment and relative transcendence premises.
+`RealChain.interpretStep_embed` shows a step keeps the predecessor's values and
+`RealChain.interpretStep_X` that the added generator denotes the provider's real value.
+
+`RealPrefix.Interpretation` and `RealPrefix.Interpretation.hom` give the same notion for packed
+prefixes. `RealChain.Realization.embedding` shows the checked prefix map `RealChain.embedding?` from
+any interpreted prefix into a realized chain preserves real values, using uniqueness of the value in
+the provider bounds, and `RealChain.Realization.embedding_sign` that it preserves native signs.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

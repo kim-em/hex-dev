@@ -8,6 +8,28 @@ module
 public import HexRealClosureTheory.TowerEnlargeOrder
 public import HexRealClosureTheory.SelectedRoot
 
+/-!
+# Tower enlargement order conformance checks
+
+These examples check the restriction, algebraicity and parameter-order theorems of
+`HexRealClosureTheory.TowerEnlargeOrder` on towers over the rationals and over `ℚ(ε)`.
+
+- **Oracle:** none (each check is an `example` proved by the theorems under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Model.suffixRestrict`
+  - `Context.enlargeWithParameter?`
+- **Covered properties:**
+  - the restricted model keeps every old value (`Model.suffixRestrict_value`)
+  - the enlarged ambient is algebraic over the native rational-function base
+  - bounds on positive base values extend to every old tower value
+    (`Model.suffix_infinitesimal`)
+  - the returned parameter is positive and below every positive old value
+- **Covered edge cases:**
+  - a single selected root over the rationals
+  - a non-Archimedean base `ℚ(ε)`, with a root adjoined over it
+-/
+
 namespace Hex.RealClosure.Tower.EnlargeOrder.Tests
 
 open scoped Hex.OrderedFn.Infinitesimal

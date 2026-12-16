@@ -11,6 +11,23 @@ public import HexRealClosureTheory.BaseSubsequenceModels
 
 public section
 
+/-!
+# Realizations of packed staged bases
+
+`PackedContext.Realization` is the provider-derived realization of a packed base, and
+`PackedContext.Realization.RealValue` records the fixed real value of a base element.
+`RealPrefix.Model.realization` finishes a provider model (with `RealPrefix.Model.realValue`
+identifying the fixed values), `PackedContext.Realization.infinitesimal` and
+`PackedContext.Realization.extend` add infinitesimals while keeping those values
+(`PackedContext.Realization.realValue_infinitesimal`), and `RealPrefix.Model.staged` combines them.
+`PackedContext.Realization.provider` recovers the provider model with the base's constant keys
+(`PackedContext.Realization.provider_keys`).
+
+`PackedContext.Realization.restrict?` derives the realization of an earlier base from a target's
+provider history, and `PackedContext.Realization.restrict?_isSome` shows it succeeds exactly when
+the source's constant keys are a sublist of the target's and it has no more infinitesimals.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry}

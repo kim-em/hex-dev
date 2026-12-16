@@ -11,6 +11,20 @@ public import HexRealClosureTheory.LiveRequest
 
 public section
 
+/-!
+# Ordered-field semantics of reconciled live requests
+
+The analogues of `LiveRequest` for `Request.gatherReconciled?`. `Request.gatherReconciled?_models`
+shows that reconciled gathering of a live request succeeds when every owner fits the target base,
+and `Collection.reconciledModel` interprets the resulting collection.
+`Collection.enlargeReconciled?_models` and `Enlargement.reconciledModel` carry the model through
+`Collection.enlarge?`; `Enlargement.reconciled_parameter`, `Enlargement.reconciled_previous`,
+`Enlargement.preserveReconciled` and `Enlargement.reconciled_root` show that the added parameter is
+interpreted as the image of `Hex.RationalFn.X` in the ambient field and that frames keep their
+values, coefficients and selected roots.
+`Collection.preserveReconciled_twice` follows a request through two enlargements.
+-/
+
 namespace Hex.RealClosure.Tower.Live
 
 open scoped Hex.OrderedFn.Infinitesimal

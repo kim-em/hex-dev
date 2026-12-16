@@ -12,6 +12,27 @@ import all HexRealClosure.Sample
 
 public section
 
+/-!
+# Correctness of section and sector samples
+
+Interprets the cells and samples of `HexRealClosure.Sample` in a model of the tower context over
+a real closed field `K`. `Cell.Mem` is membership in the interpreted section or open sector,
+`Cell.contains_correct` shows the native check decides it, and `Cell.sign_eq` shows a polynomial
+without roots in a cell has constant sign there, by the intermediate value property of
+polynomials over real closed fields (so `K` may be non-Archimedean).
+
+For a family of polynomials, `Sample.roots_mem` shows `Sample.roots` collects exactly the roots
+of its nonzero members, and `Sample.boundaries_mem` and `Sample.boundaries_sorted` show the
+boundaries are those roots in strictly increasing order. For a `Partition`,
+`Partition.coverage` and `Partition.sorted` describe its boundary values in the shared model from
+`RootCollection`, `Partition.cells_unique` shows every point lies in exactly one returned cell,
+`Partition.sectors_correct` and `Partition.sections_correct` show each sample lies in its cell,
+with sectors root-free and sections at roots, and `Partition.sector_signs` shows
+`Sample.signs` gives the sign vector at every point of a sector. `Partition.sectorBetween?_success`
+and `Partition.sectorBetween?_correct` cover requests for one sector by its endpoints, and
+`Sample.ofRoot_correct` and `Sample.section_correct` cover single sections.
+-/
+
 namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {context parent : Context registry} {K : Type u}
 variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K]

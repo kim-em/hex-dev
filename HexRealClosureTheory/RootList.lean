@@ -10,6 +10,15 @@ public import HexRealClosureTheory.TowerRoots
 
 public section
 
+/-!
+# Correctness of sorted tower root lists
+
+Interprets `Root.insert` and `Root.sort` of `HexRealClosure.RootList` in a model of the parent
+context, using `Root.compare_correct`. `insert_mem` and `sort_mem` show that insertion and
+sorting keep exactly the same set of root values, and `insert_sorted` and `sort_sorted` show the
+result is strictly increasing, so equal roots appear once.
+-/
+
 namespace Hex.RealClosure.Tower.Root
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}
 variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]

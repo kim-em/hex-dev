@@ -11,6 +11,16 @@ import all HexRealClosureTheory.Packing
 
 public section
 
+/-!
+# Stored sign records of algebraic values
+
+A `ValueSign` record carries selected-sign evidence for the sign of a stored algebraic value.
+`ValueSign.eval_sign` shows that, when the interpreted sign of the value's polynomial at a point
+is the recorded one, the evaluation `Packing.eval` at that point has the recorded sign.
+`ValueSign.Data` collects the finite transport obligations of the joint replay over the root
+descriptor's queries and the value's polynomial.
+-/
+
 namespace Hex.RealClosure.Algebraic.ValueSign
 open Hex.SignDet HexPolyTheory.Interpret
 
