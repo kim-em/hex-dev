@@ -18,9 +18,10 @@ over the ambient field, preserving coefficients and degree. `decompose_map` show
 native run of Yun's square-free decomposition `Yun.decomposeRaw` maps to the same computation
 over the ambient field, so the results of `YunInvariant` apply. `decompose_sound` shows that
 the interpreted output passes `Yun.check`, for an input of positive degree with a `.factors` result
-`decompose_factor` shows that each factor in it has its recorded root multiplicity, and, for a
-`.factors` result, `decompose_complete` and `decompose_root` show that every root of a nonzero
-input appears with its multiplicity. For an input of positive degree with a `.factors` result,
+`decompose_factor` shows that each factor in it has its recorded root multiplicity.
+`decompose_complete` shows that, for a `.factors` result, every root of a nonzero input appears
+with its multiplicity, and `decompose_root` derives the `.factors` result together with the factor
+containing a given root. For an input of positive degree with a `.factors` result,
 `decompose_squarefree` transfers square-freeness of each factor, and `decompose_coprime`
 coprimality of factors with different multiplicity labels, back to the native gcd computation.
 -/

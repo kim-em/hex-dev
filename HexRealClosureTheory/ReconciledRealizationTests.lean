@@ -30,8 +30,9 @@ relative to the target still yields a realization of the requested tower values.
     ordered subsequence inclusion is
     rejected, while reconciled gathering realizes any list of requested values over one reader
     (`reverse_realize`)
-  - a complete root request, including its selected child, is gathered and realized over the
-    reversed keys (`reverse_request`)
+  - a complete root request is gathered and realized over the reversed keys: for a selected root
+    this includes its selected child, for a point root the single value frame
+    (`reverse_request`)
   - for a root of a reconciled gather, two gathers with opposite owner order send it to the same
     union value, and the union map respects the product `root.value * root.value⁻¹`, inversion of
     the carried root and embedded parent values

@@ -14,8 +14,9 @@ public section
 # Yun's algorithm over a simple algebraic extension
 
 Specializes the Yun replay theorems to polynomials with coefficients in `Element context`,
-interpreted by `Element.denote` in the ambient real closed field under a coefficient interpretation
-that agrees with signs and preserves inverse and division. `Context.mapYun` shows the raw Yun
+interpreted by `Element.denote` in the ambient real closed field under a lawful coefficient
+interpretation: it reflects zero, preserves the ring operations, negation, casts, inverse and
+division, and agrees with signs. `Context.mapYun` shows the raw Yun
 recurrence commutes with coefficient interpretation and `Context.checkYun` that the interpreted
 decomposition passes `Yun.check`. For a `.factors` result, `Context.yun_roots_iff` shows the
 emitted factors have exactly the ambient roots of the input, and `Context.yun_rootMultiplicity`

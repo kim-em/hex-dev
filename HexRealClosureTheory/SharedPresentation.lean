@@ -25,7 +25,7 @@ context the same image, whatever its position.
 
 Both maps preserve the field operations, including total inversion, and equality, comparison and
 signs (the `Shared.Model.targetToUnion_*` and `Shared.Model.toUnion_*` lemmas);
-`Shared.Model.targetToUnion_base` shows they extend the base embedding and
+`Shared.Model.targetToUnion_base` shows the shared target map extends the base embedding and
 `Shared.Model.toUnion_embed` that coefficient embeddings into child roots keep the image. Given an
 incoming `Shared.Model` and a compatible added context, `Shared.Model.add?_union` and
 `Shared.Model.register?_union` show registration keeps existing images. `Shared.union_coverage` and

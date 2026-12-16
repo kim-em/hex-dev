@@ -21,8 +21,9 @@ of the inclusion succeeds and keeps
 the meaning of its values, polynomials and selected roots (`Frame.transport?_success`,
 `Frame.transport?_value`, `Frame.transport?_polynomial`, `Frame.transport?_root`), and the same
 holds for a whole `Request` (`Request.transport?_success`, `Request.transport?_semantics`).
-`selectedValue` is the root selected by a descriptor in a model, and Given a target model aligned
-with the source and the refreshed descriptor binding, `Frame.selected_agreement` and
+`selectedValue` is the root selected by a descriptor in a model. When the parent and child
+inclusion models have the same target model and the refreshed descriptor binding holds,
+`Frame.selected_agreement` and
 `rootRequest_semantics` identify a transported child generator with the root selected by the
 refreshed predecessor descriptor.
 

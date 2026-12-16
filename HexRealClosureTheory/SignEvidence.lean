@@ -18,8 +18,9 @@ public section
 `SelectedSigns`, keeping zero and repeated queries in their slots (`Context.signFacts_fields`,
 `Context.signFacts_key`); `Context.signFacts_coversKeys` and `Context.signFacts_covers` show the
 resulting facts give a covering sign codec for the algebraic literals collected by
-`Element.signKeys`, when the predecessor codec covers the collected literals (and, for
-`signFacts_coversKeys`, the requested keys include them). `Context.readEvidence?` checks a
+`Element.signKeys`, when the predecessor codec covers `Element.predecessors` of the coefficients
+(the coefficients stored inside those literals) and, for `signFacts_coversKeys`, the requested
+keys include the literals. `Context.readEvidence?` checks a
 `SignEvidence` packet with `SignEvidence.check?` and derives its facts
 (`Context.readEvidence_accept`, `Context.readEvidence_evidence`, `Context.readEvidence_ofSigns`),
 and `Context.decodeEvidence` first decodes the packet from bytes

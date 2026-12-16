@@ -18,11 +18,12 @@ Arithmetic claims record the expressions producing their values, including
 `α⁻¹ · 2 = α`, `2 / α = α` and `1/ε > 1`, and reject inverses of zero.
 The native packing records `y² ≡ α` behind `β · β`, `z² ≡ α` at the refreshed
 descriptor of `β`'s root and the generator squares at each level of `β`'s
-suffix are routed through `Packing.ofAlgebraic` into the same claims;
-`Live.Collection.packed` reads the final-context record at the carried `β`.
+suffix are routed through `Packing.ofAlgebraic` into the same claims, and the
+executable fixture checks the final-context packing claim with `Sample.check?`.
 The executable fixture checks the exports and claims; `export_holds` proves separately that a
 successful export with a base realization and accepted final-context claims has one ordinary
-reader, via `Live.Collection.realizeClaims`, for the obligations reached.
+reader, via `Live.Collection.realizeClaims`, for the obligations reached, and the proof of
+`packed_holds` uses `Live.Collection.packed` to read the final-context record at a carried root.
 
 - **Oracle:** none (expected signs and identities are hand-derived from `α = √2`, `β = √α` and
   `0 < ε < 1`; `export_holds` and `packed_holds` are theorems checked by the kernel, with
@@ -39,11 +40,12 @@ reader, via `Live.Collection.realizeClaims`, for the obligations reached.
 - **Covered properties:**
   - nested export accepts the owners' true sign and selected-sign claims, also through a reconciled
     base, and the final context accepts its own claims about the carried `β`, `α` and `ε`
-  - any successful nested export has one ordinary reader satisfying every owner and final-context
-    claim and binding each stored level's generator to a root of its descriptor (`export_holds`)
-  - when the request contains a selected root's request, packing records checked at its refreshed
-    descriptor hold at its carried generator, under a reader supplied by the theorem
-    (`packed_holds`)
+  - a successful nested export, with a base realization and final-context claims accepted by
+    `Sample.check?`, has one ordinary reader satisfying every owner and final-context claim and
+    binding each stored level's generator to a root of its descriptor (`export_holds`)
+  - under the same premises, when the request splits as `pre ++ rootRequest root ++ post` for a
+    selected root, packing records checked at its refreshed descriptor hold at its carried
+    generator, under a reader supplied by the theorem (`packed_holds`)
 - **Covered edge cases:**
   - a false selected-sign claim, the claim that `β² - α` is positive (it is zero), and the inverse
     and quotient of zero are rejected
