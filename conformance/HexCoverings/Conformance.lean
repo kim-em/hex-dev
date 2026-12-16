@@ -107,8 +107,9 @@ private def xyMinusX : RealFormula.Poly 2 := x * y - x
 -- The leading term is the lexicographically largest, `x` most significant: in `4x - 2y²`
 -- it is `4x`, not the term of higher degree, so the sign is kept.
 #guard Poly.normalize (c 4 * x - c 2 * y * y) == c 2 * x - y * y
-#guard let fs := Poly.factors ((x - y) * (x - y) * c 5)
-  fs == [x - y] || fs == [y - x]
+-- `5 (x - y)²` has the one factor `x - y`, normalized: its lexicographically leading term
+-- `x` has a positive coefficient.
+#guard Poly.factors ((x - y) * (x - y) * c 5) == [x - y]
 #guard Poly.factors (c 7) == []
 -- Only the product of the factors is checked, so they need not be irreducible: for the
 -- squarefree, primitive `x y - x` with positive leading coefficient their product is the
@@ -636,8 +637,7 @@ private def certRefutes (φ : QF n) : Bool := match search φ with
 
 -- Regressions: a derivative at the head's scale (`2x² = 1`, `(y + x²)² < 0`),
 -- a zero atom, and a closed formula.
-#guard match solve (.and (.atom ⟨c 2 * x * x - c 1, .eq⟩)
-    (.atom ⟨(y + x * x) * (y + x * x), .lt⟩) : QF 2) with
+#guard match solve Corpus.derivativeScale with
   | .unsat _ _ => true | _ => false
 #guard match solve (.atom ⟨0, .gt⟩ : QF 1) with | .unsat _ _ => true | _ => false
 #guard match solve (.ff : QF 0) with | .unsat _ _ => true | _ => false

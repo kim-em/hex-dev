@@ -44,11 +44,18 @@ private def at3 (p : RealFormula.Poly 3) (r : Cmp) : QF 3 := .atom ⟨p, r⟩
 /-- The unit circle `x² + y² - 1`. -/
 def circle : RealFormula.Poly 2 := x * x + y * y - 1
 
+/-- The unit sphere `x² + y² + z² - 1`. -/
+def sphere : RealFormula.Poly 3 := a * a + b * b + c * c - 1
+
 /-- The unit circle centred at `(1, 0)`. -/
 def shiftedCircle : RealFormula.Poly 2 := (x - 1) * (x - 1) + y * y - 1
 
 /-- The forced covering of the SPEC: `(x - y)² < 0`. -/
 def squareNegative : QF 2 := at2 ((x - y) * (x - y)) .lt
+
+/-- A derivative at the head's scale: `2x² = 1 ∧ (y + x²)² < 0`, unsatisfiable. -/
+def derivativeScale : QF 2 :=
+  conj [at2 (c2 2 * x * x - 1) .eq, at2 ((y + x * x) * (y + x * x)) .lt]
 
 /-- `x² + y² < 0`. -/
 def sumSquares : QF 2 := at2 (x * x + y * y) .lt
@@ -93,9 +100,9 @@ def named : List Case := [
     (conj [at2 (x * y - 2) .ge, at2 (x + y - 2) .le])⟩,
   ⟨"negated-implication", 2, .not (.or (.not (at2 (x * x - y) .lt)) (at2 y .gt))⟩,
   -- Sphere section of the sample corpus and an unsatisfiable sphere bound.
-  ⟨"sphere-section", 3, conj [at3 (a * a + b * b + c * c - 1) .eq,
+  ⟨"sphere-section", 3, conj [at3 sphere .eq,
     at3 (c3 2 * a * a - 1) .eq, at3 (c3 3 * b * b - 1) .eq, at3 c .gt]⟩,
-  ⟨"sphere-product", 3, conj [at3 (a * a + b * b + c * c - 1) .lt,
+  ⟨"sphere-product", 3, conj [at3 sphere .lt,
     at3 (a * b * c - 1) .gt]⟩,
   ⟨"constant-false", 2, at2 (c2 3) .lt⟩,
   ⟨"constant-true", 2, at2 (c2 0) .eq⟩,

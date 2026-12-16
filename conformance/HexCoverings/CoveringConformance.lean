@@ -97,8 +97,7 @@ private def shared : QF 1 := .and (.atom ⟨x1 * x1 - x1, .lt⟩) (.atom ⟨x1 *
 private def multi : QF 1 := .and (.atom ⟨x1 - c1 1, .ge⟩) (.atom ⟨-x1, .ge⟩)
 private def sumSquares : QF 2 := Corpus.sumSquares
 private def circleParabola : QF 2 := Corpus.circleParabola
-private def derivative : QF 2 :=
-  .and (.atom ⟨c 2 * x * x - c 1, .eq⟩) (.atom ⟨(y + x * x) * (y + x * x), .lt⟩)
+private def derivative : QF 2 := Corpus.derivativeScale
 -- `y + x + x²` and `y² - x` share the root `y = 0` over `x = 0`.
 private def sharedRoot : QF 2 := .and (.atom ⟨y + x + x * x, .le⟩)
   (.and (.atom ⟨y * y - x, .ge⟩) (.and (.atom ⟨x, .eq⟩) (.atom ⟨y - c 1, .gt⟩)))
@@ -107,7 +106,7 @@ private def plane : RealFormula.Poly 3 := x3 * z3 + y3
 -- `x z + y` vanishes identically over `x = y = 0`.
 private def nullified : QF 3 := .and (.atom ⟨plane, .gt⟩)
   (.and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩) (.atom ⟨z3 - c3 1, .lt⟩)))
-private def sphere : QF 3 := .and (.atom ⟨x3 * x3 + y3 * y3 + z3 * z3 - c3 1, .lt⟩)
+private def sphere : QF 3 := .and (.atom ⟨Corpus.sphere, .lt⟩)
     (.atom ⟨x3 + y3 + z3 - c3 2, .gt⟩)
 
 #guard [Characterization.full, .covering].all fun ch =>
@@ -235,13 +234,17 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
 private def u3 : RealFormula.Poly 3 := MvPoly.X 0
 private def v3 : RealFormula.Poly 3 := MvPoly.X 1
 private def w3 : RealFormula.Poly 3 := MvPoly.X 2
-private def dropQ : KPoly := MvPoly.Kernel.toList (u3 * w3 * w3 + w3 - c3 2)
-private def dropD : KPoly := MvPoly.Kernel.toList (u3 * w3 * w3 + w3 - v3)
+/-- `q = u x² + x - 2`. -/
+private def dropQPoly : RealFormula.Poly 3 := u3 * w3 * w3 + w3 - c3 2
+/-- `d = u x² + x - v`. -/
+private def dropDPoly : RealFormula.Poly 3 := u3 * w3 * w3 + w3 - v3
+private def dropQ : KPoly := MvPoly.Kernel.toList dropQPoly
+private def dropD : KPoly := MvPoly.Kernel.toList dropDPoly
 private def vMinus2 : KPoly := [([0, 1], 1), ([0, 0], -2)]
 private def twoMinusV : KPoly := [([0, 1], -1), ([0, 0], 2)]
 
-#guard (Covering.cross 2 dropQ dropD).contains vMinus2 ||
-  (Covering.cross 2 dropQ dropD).contains twoMinusV
+#guard let r := Covering.cross 2 dropQ dropD
+  r.contains vMinus2 || r.contains twoMinusV
 #guard !((Cert.projection 2 [dropQ] ++ Cert.projection 2 [dropD]).any fun p =>
   p == vMinus2 || p == twoMinusV)
 #guard Covering.requiredProjection 2 [dropQ, dropD] [[0], [1], [0, 1]] |>.any fun p =>
@@ -426,7 +429,7 @@ private def swapReq (i j : Nat) (req : List Cert.Prod) : List Cert.Prod :=
 
 -- Wrong multiplicity in a factorization: the atom `(x - y)²` is factored as
 -- `(x - y)^2`; exponent `1` or `3` rejects.
-private def square : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
+private def square : QF 2 := Corpus.squareNegative
 
 #guard match certOf square with
   | none => false
@@ -514,8 +517,8 @@ private def circleParabolaSwapped : QF 2 := .and (.atom ⟨y - x * x, .eq⟩)
 -- Omitted reductum: `u x² + x - 2 = 0 ∧ u x² + x - v = 0 ∧ v > 3` is refuted,
 -- and its covering of `x` needs `v - 2`, the cross term of the linear reducta
 -- (see § Degree drop). Omitting that identity rejects.
-private def dropDegree : QF 3 := .and (.atom ⟨u3 * w3 * w3 + w3 - c3 2, .eq⟩)
-  (.and (.atom ⟨u3 * w3 * w3 + w3 - v3, .eq⟩) (.atom ⟨v3 - c3 3, .gt⟩))
+private def dropDegree : QF 3 := .and (.atom ⟨dropQPoly, .eq⟩)
+  (.and (.atom ⟨dropDPoly, .eq⟩) (.atom ⟨v3 - c3 3, .gt⟩))
 
 /-- Apply `f` to every covering of level `k + 1` at depth `k`, with its required
 projection. -/

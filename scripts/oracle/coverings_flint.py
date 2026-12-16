@@ -16,17 +16,20 @@ Lean checker, the oracle
   terms), as the SPEC's literal sample requires;
 * finds the real roots of `m` exactly with FLINT `qqbar`, requires `m` to be
   squarefree and exactly one root `θ` in `(lo, hi)`;
-* computes the residue `R = f(a₁(t)/d₁, …) mod m` over `ℚ[t]` with
-  `fmpq_poly`, and requires `r ≡ scale · ∏ dᵢ^{Eᵢ} · R (mod m)`, the witness
-  identity reduced mod `m`;
+* computes the cleared substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)` in
+  `ℤ[t]` and requires the witness identity `scale · F = m · q + r` with
+  `q ∈ ℤ[t]`: `m` divides `scale · F - r` exactly, with integer quotient, which
+  is stronger than the congruence mod `m` over `ℚ[t]`;
 * evaluates `f` exactly at the point `(a₁(θ)/d₁, …)` in `qqbar` and requires
   its sign to be the witness's sign;
 * evaluates the formula from those signs and requires it to be true.
 
 Records with another verdict carry no residues and are only counted. The
-certificate of `constant-true` is also checked with its lower endpoint moved to
-`-1/3`, which still isolates the root `0` and changes no residue or sign, and
-must reject, so the dyadic check is not vacuous.
+certificate of `constant-true` is also checked with two corruptions, each of
+which must reject, so neither check is vacuous: its lower endpoint moved to
+`-1/3`, which still isolates the root `0` and changes no residue or sign; and
+`m = 2t` with the remainder `t`, congruent to `0` mod `m` over `ℚ[t]` but with
+no integer quotient.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -53,6 +56,7 @@ REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-
             "sphere-section", "tower4-model", "octic-model", "quartic-model",
             "random2-2", "constant-true"}
 MUTATED = "constant-true"
+MUTATIONS = 2
 
 
 def require(condition, message):
@@ -124,15 +128,20 @@ def residue(flint, terms, coords, m):
     return total
 
 
-def congruent(flint, r, R, scale, terms, coords, m):
-    """`r ≡ scale · ∏ dᵢ^{Eᵢ} · R (mod m)`, with `Eᵢ` the degree of the atom in
-    coordinate `i`: the witness identity `scale · F = m · q + r` reduced mod `m`,
-    where `F` is the substitution cleared by `∏ dᵢ^{Eᵢ}`."""
-    clear = 1
-    for i, (_, den) in enumerate(coords):
-        clear *= den ** max((mono[i] for mono, _ in terms), default=0)
-    mq = flint.fmpq_poly(m)
-    return flint.fmpq_poly(r) % mq == (R * (scale * clear)) % mq
+def identity(flint, r, scale, terms, coords, m):
+    """The witness identity `scale · F = m · q + r` holds for some `q ∈ ℤ[t]`, where
+    `F = ∏ dᵢ^{Eᵢ} · f(a₁/d₁, …) ∈ ℤ[t]` is the substitution cleared by the
+    denominators, `Eᵢ` the degree of the atom in coordinate `i`: `m` divides
+    `scale · F - r` exactly, with an integer quotient."""
+    degrees = [max((mono[i] for mono, _ in terms), default=0) for i in range(len(coords))]
+    F = flint.fmpz_poly([0])
+    for mono, coeff in terms:
+        t = flint.fmpz_poly([coeff])
+        for (num, den), e, E in zip(coords, mono, degrees):
+            t = t * flint.fmpz_poly(num) ** e * den ** (E - e)
+        F = F + t
+    quotient, rest = divmod(flint.fmpq_poly(scale * F - flint.fmpz_poly(r)), flint.fmpq_poly(m))
+    return rest == 0 and quotient.denom() == 1
 
 
 def check_record(flint, q, record):
@@ -180,9 +189,8 @@ def check_record(flint, q, record):
         require(type(w["scale"]) is int and w["scale"] > 0, "nonpositive scale")
         require(w["sign"] in (-1, 0, 1), "malformed sign")
         R = residue(flint, terms, coords, m)
-        require(congruent(flint, ints(w["remainder"], "remainder"), R, w["scale"], terms,
-                          coords, m),
-                f"remainder {w['remainder']} is not scale · denominators · residue {R} mod m")
+        require(identity(flint, ints(w["remainder"], "remainder"), w["scale"], terms, coords, m),
+                f"no integer quotient for the remainder {w['remainder']} (residue {R} mod m)")
         value = zero
         for mono, coeff in terms:
             t = q.number(coeff)
@@ -196,6 +204,19 @@ def check_record(flint, q, record):
         signs.append(sign)
     require(holds(record["body"], signs), "the atom signs falsify the formula")
     return True
+
+
+def mutations(line):
+    """Corruptions of the `constant-true` certificate, each of which must reject."""
+    out = []
+    bad = json.loads(line)
+    bad["certificate"]["lo"] = [-1, 3]
+    out.append(("a non-dyadic endpoint", bad))
+    bad = json.loads(line)
+    bad["certificate"]["m"] = [0, 2]
+    bad["certificate"]["signs"][0]["remainder"] = [0, 1]
+    out.append(("a remainder with no integer quotient", bad))
+    return out
 
 
 def main():
@@ -221,7 +242,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, checked, failures, mutated = set(), set(), 0, False
+    seen, checked, failures, mutated = set(), set(), 0, 0
     try:
         with QQBar() as q:
             for line in stream:
@@ -234,14 +255,13 @@ def main():
                     if check_record(flint, q, record):
                         checked.add(case)
                     if case == MUTATED:
-                        bad = json.loads(line)
-                        bad["certificate"]["lo"] = [-1, 3]
-                        try:
-                            check_record(flint, q, bad)
-                        except OracleMismatch:
-                            mutated = True
-                        else:
-                            raise OracleMismatch("the oracle accepts a non-dyadic endpoint")
+                        for what, bad in mutations(line):
+                            try:
+                                check_record(flint, q, bad)
+                            except OracleMismatch:
+                                mutated += 1
+                            else:
+                                raise OracleMismatch(f"the oracle accepts {what}")
                 except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
                     failures += 1
                     write_failure(args.failure_dir, library="HexCoverings", profile=args.profile,
@@ -263,11 +283,11 @@ def main():
     if missing:
         failures += 1
         print(f"FAIL missing residue cases: {sorted(missing)}", file=sys.stderr)
-    if not mutated:
+    if mutated != MUTATIONS:
         failures += 1
-        print("FAIL the non-dyadic endpoint mutation did not reject", file=sys.stderr)
+        print(f"FAIL {mutated} of {MUTATIONS} mutations rejected", file=sys.stderr)
     print(f"HexCoverings: {len(seen)} cases, residues of {len(checked)} models, "
-          f"{int(mutated)} mutation rejected, {failures} failures ({VERSION})")
+          f"{mutated} mutations rejected, {failures} failures ({VERSION})")
     return int(failures != 0)
 
 
