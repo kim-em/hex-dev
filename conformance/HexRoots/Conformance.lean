@@ -428,9 +428,26 @@ private def atom2_20 : DyadicRootIsolation rat1 := rootAtom 2 20 (Or.inl (by dec
     | none => false)
 -- Local atom refinement takes its first successful Newton jump. In particular,
 -- it does not first subdivide to the full driver's `completenessDepth rat1 24 =
--- 31`, which would make the same jump overshoot to precision 61.
-#guard (atom1_20.refineTo? 24 .nk).map (·.square.prec) == some 35
+-- 31`, which would make the same jump overshoot to precision 61. It starts from
+-- the coarser concentric square at `fastStart rat1 20 24 = 16`, whose first
+-- jump lands at `2·16 − 3 = 29`; the doubled stored square would land at 35.
+#guard fastStart rat1 20 24 == 16
+#guard (atom1_20.refineTo? 24 .nk).map (·.square.prec) == some 29
 #guard (atom1_20.refineTo? 20 .nkThenPellet).map (·.square.prec) == some 20
+-- The start search never goes finer than the doubled stored square or coarser
+-- than `mahlerPrec rat1 = 16`, and chooses the least modelled overshoot: for
+-- target 119 from precision 40, `c = 33` lands at `2·33 − 3 = 63`, then
+-- `2·63 − 5 = 121`; from precision 20, `c = 19` lands at 125, where the doubled
+-- stored square would land at 197.
+#guard fastStart rat1 40 119 == 33
+#guard fastStart rat1 17 119 == 16
+#guard (atom1_20.refineTo? 119 .nk).map (·.square.prec) == some 125
+-- The complete driver that `refineTo?` falls back to when the local pass fails
+-- still refines the same atom from its doubled stored square.
+#guard
+  (match refineAtom? atom1_20 64 .nkThenPellet with
+    | some r => 64 ≤ r.square.prec && DyadicSquare.discsMeet atom1_20.square r.square
+    | none => false)
 
 private def repeatedAwayAtom : DyadicRootIsolation repeatedAway :=
   ⟨⟨1, 0, 32⟩, .nk (by decide)⟩
