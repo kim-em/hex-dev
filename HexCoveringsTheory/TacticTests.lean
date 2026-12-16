@@ -94,13 +94,6 @@ example (h : (1 : ℝ) < 0) : ∃ x : ℝ, x * x < 0 := by nra
 
 -- A search or export that stops at one of its limits names the limit and its value. Front ends
 -- set the limits through the entry point.
-/--
-error: nra: failed: limit samplesPerLevel = 1 reached: a covering was not complete after that many samples
--/
-#guard_msgs in
-example : ∀ x y : ℝ, x * y = 1 → x * x + y * y ≥ 2 := by
-  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { samplesPerLevel := 1 }
-
 /-- error: nra: failed: limit degree = 1 reached: a projection factor has total degree 2 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y = 2 → x < 2 := by
@@ -127,11 +120,22 @@ error: nra: failed: refutation export failed: limit exportFuel = 0 reached: brac
 example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportFuel := 0 }
 
--- A front end may retry a goal the entry point failed on.
+-- A front end may retry a goal from a saved state after the entry point failed on it: here the
+-- first attempt stops at its first heartbeat check.
 example : ∀ x y : ℝ, x * y = 1 → x * x + y * y ≥ 2 := by
   run_tac do
     let goal ← Lean.Elab.Tactic.getMainGoal
-    try Hex.Coverings.Tactic.nra goal { samplesPerLevel := 1 } catch _ => pure ()
+    let saved ← Lean.Elab.Tactic.saveState
+    let stopped ← Lean.tryCatchRuntimeEx
+      (do
+        withTheReader Lean.Core.Context (fun ctx => { ctx with maxHeartbeats := 1 })
+          (Hex.Coverings.Tactic.nra goal)
+        pure false)
+      fun ex => do
+        unless ex.isMaxHeartbeat do throw ex
+        saved.restore
+        pure true
+    unless stopped do throwError "the first attempt did not stop at the heartbeat limit"
     Hex.Coverings.Tactic.nra goal
 
 -- The model is the irrational root of a quintic; the atom's sign there is computed in the

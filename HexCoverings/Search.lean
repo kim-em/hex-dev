@@ -106,8 +106,6 @@ inductive Characterization where
 
 /-- Resource bounds. Exhaustion returns `unknown`, never `unsat`. -/
 structure Budget where
-  /-- Maximum number of samples tried per covering. -/
-  samplesPerLevel : Nat := 200
   /-- Maximum total degree of a projection factor. -/
   degree : Nat := 48
   /-- Maximum product of coordinate degrees accepted by model export. -/
@@ -479,15 +477,26 @@ level, before each sample, and inside a sample before each root isolation,
 sign, factorization and Brown step of `pscsM`, so a caller can stop a long
 search, for example on a heartbeat limit or a cancellation. The inner state
 caches the factorizations of projected polynomials, since the search can
-project the same family again. -/
+project the same family again.
+
+The sample loop of a level has no bound. Each sample is a point covered by no
+cell so far, and the cell added for it contains it. Every polynomial that labels
+a cell lies in the finite closure of the atoms' factors under Collins projection
+and factorization, so every added cell is a union of cells of the stack of that
+closure over `s`, and contains one that no earlier cell does: the loop ends
+after at most that many samples.
+
+At a prefix of length `k` the fuel is `n + 1 - k`. A recursive call is made
+only when the extended prefix is shorter than `n`, so every call has fuel at
+least two and the search entered with `n + 1` never reaches `0`. -/
 def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
     (budget : Budget) : Nat → Array RAN → StateT Stats (StateT (FactorCache n) m) (SearchOutcome n)
-  | 0, _ => return .unknown "depth fuel exhausted"
+  | 0, _ => return .unknown "internal error: covering search below a full sample"
   | fuel + 1, s => do
     (tick : m Unit)
     let mut cells : List (Tree n) ← atomConflictsM (tick : m Unit) s atoms
     modify fun st => { st with cells := st.cells + cells.length }
-    for _ in [0:budget.samplesPerLevel] do
+    repeat
       (tick : m Unit)
       let st ← get
       match uncovered (cells.map (·.info.cell)) with
@@ -537,10 +546,7 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               return .unknown s!"limit degree = {budget.degree} reached: a projection factor \
                 has total degree {p.totalDegree}"
             cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
-    match uncovered (cells.map (·.info.cell)) with
-    | none => return .unsat (← pruneCoverM (tick : m Unit) cells)
-    | some _ => return .unknown s!"limit samplesPerLevel = {budget.samplesPerLevel} reached: \
-        a covering was not complete after that many samples"
+    return .unknown "internal error: the sample loop ended without a covering"
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, running `tick`
 through the search (see `cover`) and returning the search statistics alongside

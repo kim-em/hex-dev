@@ -514,9 +514,8 @@ private def fibre (r : RAN) (cells : List (Tree 2)) : Bool :=
       | .conflict _ => false)
   | _ => false
 
--- A covering completed by the last sample a level allows is a refutation:
--- one conflict sample covers the line for `false ∨ false`.
-#guard match search (.or .ff .ff : QF 1) { samplesPerLevel := 1 } with
+-- One conflict sample covers the line for `false ∨ false`.
+#guard match search (.or .ff .ff : QF 1) with
   | .unsat _ => true
   | _ => false
 
