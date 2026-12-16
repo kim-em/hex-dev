@@ -10,6 +10,32 @@ public import HexRealRootsTheory.RealClosed
 
 public section
 
+/-!
+# Gathered presentation conformance checks
+
+These `example`s and theorems check the union maps and registration results of
+`SharedPresentation` on gatherings over the rational base provider, and on shared enlargement.
+
+- **Oracle:** none (each property is an `example` or theorem, checked by the kernel;
+  `#print axioms` checks that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `Shared.gather?`
+  - `Shared.Model.toUnion`, `Shared.targetToUnion`
+  - `Shared.register?`
+  - `Shared.enlarge?`
+- **Covered properties:**
+  - parent-first and child-first gathering of nested roots give the child generator the same
+    union value, and the child's embedding of the parent generator keeps its image
+  - registering a later root keeps the union image of target values such as `a + a⁻¹`
+  - registration keeps the image of a combination of a selected root with values from two
+    infinitesimal stages
+  - after enlarging, registering and enlarging again, the first infinitesimal parameter keeps
+    its value in the final model (`retain_parameter`)
+- **Covered edge cases:**
+  - values from successively enlarged bases (`base.extend 1`, `base.extend 2`)
+-/
+
 open scoped List
 
 namespace Hex.RealClosure.Tower.SharedPresentationTests

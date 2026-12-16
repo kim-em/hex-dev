@@ -11,6 +11,29 @@ public import HexRealClosureTheory.Presentation
 
 public section
 
+/-!
+# Gathered tower values in the relative algebraic closure
+
+Maps the values of a `Shared` gathering into `Union.Carrier`, the relative algebraic closure of
+the declared base field in the real closed field `R`, through the presentations of
+`HexRealClosure.SharedPresentation`. `Shared.targetToUnion` maps values of the shared target and
+`Shared.Model.toUnion` maps an owner's values. `Shared.Model.targetPresentation_denote`,
+`Shared.Model.presentation_denote` and `Shared.Model.toUnion_value` show these presentations
+denote the modelled values, and `Shared.Model.toUnion_coherent` shows that two successful gathers
+with the same base realization, reference model and agreeing reader give a value of the same owner
+context the same image, whatever its position.
+
+Both maps preserve the field operations, including total inversion, and equality, comparison and
+signs (the `Shared.Model.targetToUnion_*` and `Shared.Model.toUnion_*` lemmas);
+`Shared.Model.targetToUnion_base` shows the shared target map extends the base embedding and
+`Shared.Model.toUnion_embed` that coefficient embeddings into child roots keep the image. Given an
+incoming `Shared.Model` and a compatible added context, `Shared.Model.add?_union` and
+`Shared.Model.register?_union` show registration keeps existing images. `Shared.union_coverage` and
+`Shared.Model.union_extend` show every element of the relative algebraic closure is the image of a
+root returned by `Context.roots` over the base, so it can be added to any gathering that has a
+model.
+-/
+
 open scoped List
 
 namespace Hex.RealClosure.Tower

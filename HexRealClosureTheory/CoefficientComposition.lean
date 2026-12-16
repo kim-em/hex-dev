@@ -9,6 +9,22 @@ public import HexRealClosureTheory.CoefficientMap
 
 public section
 
+/-!
+# Composition and parameter specialization of coefficient maps
+
+Builds `CoefficientMap`s from existing ones. `comp` composes two partial interpretations on the
+coefficients lying in both successive domains (`comp_domain`, `comp_map`). `fractions` substitutes
+a coefficient map into rational functions with a surviving denominator, `pointMap` evaluates a real
+rational function at a point, and `parameterMap` combines the two to specialize one infinitesimal
+parameter to a real number after a partial interpretation of the preceding field
+(`parameterMap_map`, `parameterMap_C`, `parameterMap_X`).
+
+`fractions_sign` shows that sign agreement on the stored numerator and denominator coefficients
+preserves the infinitesimal sign after substitution. `exists_parameter` and
+`exists_signs_parameter` choose one small positive parameter at which a finite family of rational
+functions, with coefficient inventory `coefficients`, keeps its infinitesimal signs.
+-/
+
 namespace Hex.RealClosure.CoefficientMap
 
 attribute [local instance 2000] Field.toGrindField

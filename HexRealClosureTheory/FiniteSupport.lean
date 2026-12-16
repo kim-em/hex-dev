@@ -9,6 +9,23 @@ public import HexRealClosureTheory.FiniteData
 public meta import HexRealClosureTheory.FiniteData
 
 public meta section
+
+/-!
+# Lookup support collection for finite transport
+
+Metaprograms that find and fill the packing, stored-sign and inverse lookups reached by finite
+transport premises. `Leaf.lookup?` recognizes such a lookup as a `Lookup` with its inventory, key
+and request, without reducing it. `KnownLookup` retains closed lookup proofs, `KnownLookup.find?`
+lifts them through syntactic additions to the inventory, and `lookupSupplier` consults them before
+a caller's decision procedure.
+
+`Lookup.insert` and `Lookup.insertKnown` add a record to its inventory only after checking its
+kind, owner and exact key, with the key binding kernel-checked. `collectSupport` repeatedly
+discovers the lookups reached by the finite premises, inserts the supplied records and rebuilds
+the premises, returning a `Support` whose `SupportResult` is either a closed kernel-checked theorem
+or the remaining leaves.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

@@ -10,6 +10,24 @@ public import HexPolyTheory.GrindTransport
 
 public section
 
+/-!
+# Substitution on rational functions with surviving denominators
+
+For a subring `domain` of `F` and a ring map `value : domain →+* G`, a `FractionPresentation`
+of a rational function over `F` is a numerator and denominator with coefficients in `domain`
+whose substituted denominator is nonzero; `nativeMap` maps such polynomials to `DensePoly`.
+`FractionPresentation.eval` substitutes a presentation, and `FractionPresentation.eval_eq` shows
+the result does not depend on the presentation. Presentations are closed under the ring
+operations (`FractionPresentation.add`, `mul`, `neg`, with their `eval_*` lemmas).
+
+The fractions with such a presentation form the subring `fractionRing`, and
+`FractionRing.evaluation` is a ring homomorphism from it to rational functions over `G`
+(`FractionRing.evaluation_eq`). `mapFraction_mem` shows that a two-level fraction whose stored
+coefficients satisfy `CoefficientData` at `first` lies in this ring for the regular-fraction
+substitution of `SpecializeRegular`, with value `mapFraction fraction first` from
+`SpecializeNested`.
+-/
+
 namespace Hex.RealClosure.Specialize
 
 attribute [local instance 2000] Field.toGrindField

@@ -11,6 +11,20 @@ public import HexRealClosureTheory.BaseOrder
 
 public section
 
+/-!
+# Ordinary real interpretations of staged infinitesimal bases
+
+For a base context built as a chain of real and infinitesimal stages,
+`Chain.Realization.exists_interpretation` gives, for every finite family of native values, a
+partial `CoefficientMap` into `ℝ` that preserves their native signs and every value inherited
+from the real prefix. The proof specializes the infinitesimals in stage order using
+`CoefficientMap.native_parameter`, which interprets the indeterminate of one rational-function
+stage while keeping the coefficient dictionary.
+
+`Chain.Realization.Parameter` names the stored infinitesimal parameters of a chain, and
+`Chain.Realization.exists_parameters` additionally reads each of them as a positive real.
+-/
+
 namespace Hex.RealClosure.CoefficientMap
 
 /-- `native_parameter`, additionally interpreting the new indeterminate by a

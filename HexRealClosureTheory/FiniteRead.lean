@@ -10,6 +10,16 @@ import all HexRealClosureTheory.Packing
 
 public section
 
+/-!
+# The coefficient reader of an algebraic level
+
+`Context.finiteRead` interprets each stored element of an algebraic context by evaluating its
+polynomial at the level's selected point `Context.finitePoint`; it is the predecessor reader of the
+next level. `Context.finiteRead_zero` holds without any lookup, while `Context.finiteRead_one` and
+`Context.finiteRead_natCast` are derived from retained constant-polynomial packing keys, the
+latter also using the predecessor's cast law.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open Hex.SignDet HexPolyTheory.Interpret
 

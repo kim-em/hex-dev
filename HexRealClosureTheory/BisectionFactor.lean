@@ -9,6 +9,19 @@ public import HexRealClosureTheory.BisectionFrontier
 
 public section
 
+/-!
+# Bisection preserves the factorization of the input polynomial
+
+`rootProduct` is the product of the linear factors `X - φ r` of emitted roots; it is monic
+(`rootProduct_monic`), multiplicative under append (`rootProduct_append`) and has degree the number
+of roots (`rootProduct_degree`). `Mode.factor` shows a classified cut writes the polynomial as these
+factors times its head. `Frontier.product` is the emitted-root product times the head, and
+`Frontier.advance?_factor` and `traverse?_factor` show advancing and traversing preserve it. Hence
+`Frontier.refine?_factor` shows refinement factors the original polynomial as the emitted linear
+factors times the final head, with the same leading coefficient (`Frontier.refine?_leadingCoeff`)
+and degree (`Frontier.refine?_degree`).
+-/
+
 namespace Hex.RealClosure.Bisection
 open HexPolyTheory.Interpret
 

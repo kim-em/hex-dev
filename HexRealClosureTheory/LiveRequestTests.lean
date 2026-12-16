@@ -9,6 +9,28 @@ public import HexRealClosureTheory.LiveRequest
 
 public section
 
+/-!
+# Live request conformance checks
+
+These declarations check that the public statements of `LiveRequest` can be applied by an
+importing module.
+
+- **Oracle:** none (each property is a theorem or `example`, checked by the kernel;
+  `#print axioms` checks that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `selectedValue`
+  - `Request.gather?`
+  - `Collection.enlarge?`
+  - `Collection.preserve_twice`
+- **Covered properties:**
+  - the `selectedValue` of a descriptor is a root of its head polynomial in its interval
+  - after two enlargements, every frame's values, polynomials and descriptor roots are the images
+    of the original ones under the composed coefficient inclusion (`preserve_frames`)
+- **Covered edge cases:**
+  - two successive enlargements
+-/
+
 namespace Hex.RealClosure.Tower.Live
 
 open scoped Hex.OrderedFn.Infinitesimal

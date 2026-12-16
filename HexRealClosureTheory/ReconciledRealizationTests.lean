@@ -10,6 +10,39 @@ public import HexRealClosureTheory.ReconciledGatherTests
 
 public section
 
+/-!
+# Reconciled realization conformance checks
+
+These theorems check that reconciled gathering over a base whose provider keys are reversed
+relative to the target still yields a realization of the requested tower values.
+
+- **Oracle:** none (each property is a theorem, checked by the kernel; `#print axioms` checks
+  that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `Shared.gatherReconciled?`
+  - `Shared.realizeReconciledValues`
+  - `Live.Request.gatherReconciled?` on `Live.rootRequest`
+  - `Live.Collection.realizeReconciled`
+  - `Shared.Model.toUnion`, `Shared.targetToUnion`
+- **Covered properties:**
+  - with base constants `[α, β]` and one infinitesimal against a target `[β, α]` with two, the
+    ordered subsequence inclusion is
+    rejected, while reconciled gathering realizes any list of requested values over one reader
+    (`reverse_realize`)
+  - a complete root request is gathered and realized over the reversed keys: for a selected root
+    this includes its selected child, for a point root the single value frame
+    (`reverse_request`)
+  - for a root of a reconciled gather, two gathers with opposite owner order send it to the same
+    union value, and the union map respects the product `root.value * root.value⁻¹`, inversion of
+    the carried root and embedded parent values
+    (`reverse_union`)
+- **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
+  - provider keys in reversed order
+  - point roots and selected roots
+-/
+
 namespace Hex.RealClosure.Tower.ReconciledTests
 
 /-- Two reversed provider keys with any actual algebraic suffix admit one

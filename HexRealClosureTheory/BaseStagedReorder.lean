@@ -12,6 +12,22 @@ public import HexRealClosureTheory.BaseStagedSubsequence
 
 public section
 
+/-!
+# Signs and real values under staged reconciliation
+
+`RealChain.Realization.keys_nodup` and `Chain.Realization.keys_nodup` show a realized chain never
+registers a key twice, so `Chain.Realization.reconcile_success` and
+`PackedContext.Realization.reconcile_success` show reconciliation of realized bases succeeds under
+key containment and sufficient infinitesimal depth alone. `RealChain.reorder_valid` shows the
+reordering factory preserves both realizations.
+
+The reordering map preserves native signs and fixed real values (`Chain.Realization.reorder_sign`,
+`Chain.Realization.reorder_realValue`), equals the ordered inclusion whenever both are accepted
+(`Chain.Realization.reorder_eq_subsequence`), and so the reconciliation map preserves them too
+(`Chain.Realization.reconcile_sign`, `Chain.Realization.reconcile_realValue` and their
+`PackedContext.Realization` counterparts).
+-/
+
 namespace Hex.RealClosure.BaseContext
 open OrderedFn OrderedFn.Oracle
 variable {registry : Registry}

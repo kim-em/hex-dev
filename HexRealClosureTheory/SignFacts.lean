@@ -12,6 +12,22 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+# Sign facts read from checked sign-determination graphs
+
+`Context.readSignFact?` restores one `SignFact` (a polynomial with its proved sign at the
+context's root) from a row of a checked sign-determination graph memo, using the coefficient
+interpretation laws only in the erased proof; it is inlined so those arguments do not reach
+compiled code. `Context.readSignFact_fields` shows a returned fact carries the requested
+polynomial and claimed sign, and `Context.readSignFact_accept` shows it succeeds exactly when
+`SignDet.SelectedSigns.readMemo?` accepts the row.
+
+`Context.readSignPacket?` first decodes and validates a JSON graph packet with the supplied
+coefficient and context codecs; `Context.readSignPacket_evidence` and
+`Context.readSignPacket_fields` show a success comes from that decoded, validated graph and has
+the requested fields.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {K : Type v} {Ctx : Type w} [Zero E] [DecidableEq E]

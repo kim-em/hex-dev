@@ -9,6 +9,20 @@ public import HexRealClosureTheory.Specialize
 
 public section
 
+/-!
+# Specializing polynomials over rational functions
+
+`polynomial` substitutes a real parameter `t` into each stored rational-function coefficient of a
+`DensePoly` over `RationalFn F`, through an embedding `F →+* ℝ`, giving a real polynomial whose
+coefficients are given by `evalMapped` (`polynomial_coeff`). When evaluation keeps the zero
+pattern of the finitely many stored coefficients, `polynomial_zero`, `polynomial_degree` and
+`polynomial_leading` show specialization keeps zero status, degree and leading coefficient;
+`fraction_zero` derives this zero pattern from agreement with the infinitesimal sign.
+`polynomial_signs` gives a neighbourhood of `0⁺` on which every stored coefficient keeps a
+nonzero denominator and its infinitesimal sign, and the polynomial keeps its zero status and
+degree. `SpecializeRegular` builds on this.
+-/
+
 namespace Hex.RealClosure.Specialize
 
 attribute [local instance 2000] Field.toGrindField

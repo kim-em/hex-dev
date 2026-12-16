@@ -9,6 +9,20 @@ public import HexRealClosureTheory.FinitePoint
 
 public section
 
+/-!
+# Transporting Tarski-query certificates through packing equations
+
+These results lift the stored identities of a `Hex.TarskiCertificate` over an algebraic
+extension to transport data for its evaluation at a point, using the packing equations and the
+predecessor operations actually reached (`PackingArithmetic`). `RecurrenceData`, `InitialData`,
+`TerminalData` and `ProductIdentityData` list what each kind of identity of a signed remainder
+sequence needs, with `lift_recurrence`, `lift_initial`, `lift_terminal` and
+`lift_productIdentity`. `ChainData` and `lift_chain` treat a whole `SignedRemainderChain` with its
+cached scale and leading-coefficient signs, `OrderData` and `lift_order` the comparison of
+interval endpoints, and `QueryData` and `lift_query` a complete Tarski query at the point
+`finitePoint` selected by the descriptor.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet
 

@@ -14,6 +14,22 @@ public import HexRealClosure.CompleteRoots
 
 public section
 
+/-!
+# Correctness of complete real roots under an isolation policy
+
+Repeats the results of `RootTotal` for `Roots.Policy.roots?` and `Roots.Policy.roots` with an
+arbitrary `Isolation.Policy`: completion of Yun factors and assembly succeed on every input
+(`factorEntries_yun`, `assemble_success`, `roots?_success`, `roots_success`), finite outputs list
+exactly the roots with their multiplicities (`assemble_spec`, `roots?_spec`, `roots_spec`) in
+strictly increasing order (`roots?_sorted`, `roots_sorted`), and `all` occurs exactly for the
+zero polynomial (`assemble_all`, `roots_all`).
+
+`factorEntries_perm` and `assemble_perm` compare with the standard pipeline: a policy may change
+the retained descriptors but not the root values or multiplicities. `roots?_agreement`,
+`roots?_equal` and `roots_equal` conclude that any two policies return the same ordered list of
+root values and multiplicities.
+-/
+
 namespace Hex.RealClosure.Roots.Policy
 open HexPolyTheory.Interpret
 

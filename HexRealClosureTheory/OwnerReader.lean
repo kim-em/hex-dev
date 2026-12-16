@@ -10,6 +10,20 @@ public import HexRealClosureTheory.TowerRoots
 
 public section
 
+/-!
+# Readers of canonical models for tower contexts
+
+An `OwnerReader registry R` assigns to some tower contexts a model in the real closed field `R`,
+compatibly with adjoining a root. `OwnerReader.ordered` is the reader given by `Context.model?`
+for a base realization and reference model, and `OwnerReader.Agrees` says a reader coincides with
+it on contexts over that base. `OwnerReader.Morphism` says an ordered field embedding carries every
+model of one reader to the model of another; `OwnerReader.morphism_identity` and
+`OwnerReader.morphism_ordered` give the identity case and the passage to the next base after
+adjoining an infinitesimal. `OwnerReader.embed` and `OwnerReader.root_model` show that child
+models restrict to parent models and that a retained `Root` is read through its selected
+extension.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {R : Type u}

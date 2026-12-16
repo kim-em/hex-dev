@@ -12,6 +12,17 @@ import all HexRealClosure.BaseContext
 
 public section
 
+/-!
+# Finite real readers for staged base elements
+
+Reads base `Element`s through a `CoefficientMap B ℝ` on their stored coefficients, without
+constructing an ordered real closed ambient or a tower model. `Context.partialRead` and
+`Context.partialDomain` are the reader and its domain guard, and `Context.partialClosed` shows they
+form a `Transport.Closed` interpretation. `Context.partial_exists` builds, from a base's provider
+`Realization`, one such reader that agrees in domain and sign with any finite list of elements and
+keeps every provider constant at its prescribed real value.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry} {B : Type} [Lean.Grind.Field B] [DecidableEq B]

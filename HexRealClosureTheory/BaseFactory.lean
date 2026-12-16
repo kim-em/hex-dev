@@ -12,6 +12,23 @@ public import HexRealClosure.TowerEnlarge
 
 public section
 
+/-!
+# Constructing tower models for staged bases
+
+Builds semantic models of staged bases from their realizations, so callers need not supply them.
+`PackedContext.Reference` is an ordered real closed reference field with an interpretation of a
+packed base, and `PackedContext.Realization.reference` constructs one from the base's staged
+realization. `BaseInclusion.Model.derive` builds a source model for a checked `BaseInclusion` from a
+target model and the target's provider history; `Model.derive_target`, `Model.derive_next_value` and
+`Model.derive_next` show it keeps the target model and commutes with the inclusion into the next
+infinitesimal base.
+
+`Tower.Model.nextBase` and `Tower.Model.next` build the model of `base.infinitesimal` in an ambient
+real closure of `R(δ)` from a model of `base`. `nextBase_embed` shows it preserves the old values,
+`nextBase_parameter` that the adjoined generator denotes the ambient infinitesimal, and
+`nextBase_target` that it is the target of the infinitesimal conversion.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- An ordered real-closed reference field and interpretation for one packed

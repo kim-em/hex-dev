@@ -10,6 +10,18 @@ public import HexSignDet.Reduction
 
 public section
 
+/-!
+# Transporting product reductions of moments
+
+Sign determination may replace a moment by a reduced remainder, certified by a `Reduction`: a
+list of `ReductionStep`s, each reducing the running product by one query factor. `reductionStep`
+and `reduction` interpret these records along a coefficient map. `ProductIdentity` and
+`ReductionStepData` collect the obligations of one step, and `ProductIdentity.zero` and
+`reduction_step_check` transport its check. `ReductionData`, `reduction_from_check` and
+`reduction_check` do the same for the whole reduction. `polynomial_size_le` and
+`polynomial_degree_le` show that interpretation cannot increase size or degree.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [CommRing K] [DecidableEq K]

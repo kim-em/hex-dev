@@ -11,6 +11,24 @@ public import HexRealAlgebraicTheory.Laws
 
 public section
 
+/-!
+# Semantics of packed selected-root elements
+
+Interprets `Element d`, a packed rational polynomial at a checked rational selected root `d`, by
+its canonical real algebraic value `Element.value`. Packing, which reduces modulo the defining
+polynomial when that is monic with integer coefficients, preserves the value
+(`Element.packedPoly_value`) and integer coefficients (`Element.clean_mod_monic`,
+`Element.packedPoly_clean`). `Element.eq_zero_iff`, the `value_*`
+lemmas and `Element.inverse?_sound` show that zero tests, ring operations, inversion, division,
+signs (`Element.sign_sound`) and equality tests (`Element.equal_iff`) are exact, and that
+`transport`, `rebind` and `refine` preserve values.
+
+`valueField d` is the subfield of `Hex.RealAlgebraicNumber` of these values, and `Value d` is the
+resulting ordered field; `Element.toValue` is a surjection onto it compatible with all operations.
+`Root.Handle.Value.toValue` and its lemmas give the same interpretation for cached coefficients of a
+`Root.Handle`.
+-/
+
 namespace Hex.RealClosure
 
 theorem isZero_iff {context : Nat} (d : Root context) (p : DensePoly Rat) :

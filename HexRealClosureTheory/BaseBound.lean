@@ -10,6 +10,17 @@ public import Mathlib.Algebra.Order.Ring.InjSurj
 
 public section
 
+/-!
+# Base-field bounds for algebraic elements of ordered fields
+
+For a strictly monotone ring homomorphism `f : B →+* R` of ordered fields and an element of `R`
+algebraic over `B`, `exists_base_upper` gives an element of `B` above it, using a Cauchy-style root
+bound that needs no Archimedean hypothesis. `exists_base_lower` and `exists_mapped_lower` give a
+positive base element below a positive algebraic element, and `infinitesimal_lt_algebraic` concludes
+that an element below every positive base element stays below every positive element algebraic over
+the base.
+-/
+
 namespace Hex.RealClosure
 
 open Polynomial Finset

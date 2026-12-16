@@ -13,6 +13,22 @@ public import HexSignDetTheory.SelectedProducer
 
 public section
 
+/-!
+# Evaluating a native algebraic step at a transported root
+
+For a `Tower.Model` of a native context, this file interprets one algebraic step `context.adjoin`
+under a `CoefficientMap` into a real closed field `G`. `minimal_query` and `minimal_lift` choose a
+native representative of the generator's minimal polynomial accepted by the joint sign producer and
+lift it to the guarded coefficient subring. `adjoin_evaluation` and `adjoin_checked` evaluate child
+values at the root selected by the transported descriptor, independently of the chosen polynomial
+representatives, and `adjoin_signs` shows their signs are retained.
+
+`adjoin_realization` packages this as one step that returns an extended `CoefficientMap` on the
+child's semantic field, closed under inverses of nonzero values, so it composes with further
+algebraic steps. `adjoin_inventory` restates it with all premises reduced to membership and sign
+conditions on the finite list `adjoinCoefficients` of old native values.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 variable {registry : BaseContext.Registry} {context : Context registry}

@@ -15,6 +15,28 @@ import all HexRealClosure.ReconciledGather
 
 public section
 
+/-!
+# Union images and real-number realization of reconciled gathers
+
+For a reconciled `Shared.Model`, `Shared.Model.target_ordered` shows that the shared target is
+interpreted as by `Context.model?`. `Shared.Model.registerReconciled?_union`,
+`Shared.Model.addReconciled?_union` and `Shared.Model.toUnion_ordered_reconciled` show that
+registering owners keeps every image in the relative algebraic closure and agrees with ordered
+gathering. `Shared.union_coverage_reconciled` and `Shared.Model.union_extend_reconciled` show that
+every element of that closure is the value of a root-producer entry and can be added to an
+existing gather.
+
+`Origin.realValue_reconciled` relates inherited real values to the reconciled model, and
+`Shared.Model.realizeReconciled`, `Shared.Model.lawfulReconciled`,
+`Shared.realizeReconciledValues` and `Live.Collection.realizeReconciled` give one partial
+real-number reader for all requested values of a reconciled gather. For an enlargement,
+`Live.Enlargement.reconciled_value` and `Live.Enlargement.reconciled_coefficient` follow old
+values and inherited coefficients along the predecessor map, and
+`Live.Enlargement.realizeReconciled_model` and `Live.Enlargement.realizeReconciled` realize the
+values before and after the enlargement, the inherited coefficients and a positive added
+parameter by one reader.
+-/
+
 namespace Hex.RealClosure.Tower
 
 open scoped Hex.OrderedFn.Infinitesimal

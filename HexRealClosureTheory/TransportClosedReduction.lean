@@ -10,6 +10,16 @@ public import HexRealClosureTheory.TransportReduction
 
 public section
 
+/-!
+# Closed domains for product reductions
+
+This file derives the transport premises of the sign-determination product reduction from a
+`Closed` interpretation domain. `ProductIdentity.of_closed` handles one reduction identity,
+`ReductionDomain` and `ReductionSigns` record the membership and sign agreement needed for one
+`ReductionStep`, and `ReductionData.of_closed` assembles a whole reduction. `factors_closed`
+shows that repeating query factors keeps their coefficients in the domain.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E]

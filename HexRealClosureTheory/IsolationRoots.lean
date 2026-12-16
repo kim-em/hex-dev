@@ -12,6 +12,17 @@ public import HexSignDetTheory.RootList
 
 public section
 
+/-!
+# Root coverage of finite real-root isolation
+
+Over a real closed field, the points and root descriptors emitted by `Isolation.complete?` are
+exactly the real roots of the input, each once. `Output.values` gives the real values of an
+output. `completeCell_spec`, `completeCells_coverage` and `completeCells_nodup` treat the
+bisection cells, `Route.complete_coverage` a whole route, and `Completion.coverage` and
+`Completion.nodup` a successful isolation result. `complete?_none_invalid` shows that an absent
+result only occurs for a zero or non-square-free input.
+-/
+
 namespace Hex.RealClosure.Isolation
 open HexPolyTheory.Interpret HexRealRootsTheory.Tarski
 

@@ -10,6 +10,29 @@ public import HexRealClosureTheory.SpecializeRegular
 
 public section
 
+/-!
+# Specializing two successive infinitesimals
+
+Extends `Specialize` to two infinitesimal levels `ε₁ ≫ ε₂ > 0`, represented by rational functions
+over rational functions over `ℝ`, replaced by real parameters `0 < second < first`.
+`mapCoefficients` substitutes into coefficients with `mapCoefficients_trailing` for the lowest
+term, and `CoefficientData` records that the stored coefficients of a polynomial keep nonzero
+denominators and their infinitesimal signs at `first` (`coefficients_near`,
+`exists_coefficients_parameter`, `CoefficientData.zero_iff`).
+
+`evalNestedPolynomial` and `evalNestedFraction` evaluate at the pair. `nested_polynomials_near` and
+`nested_fractions_near` show that on nested neighbourhoods of `0⁺` a finite family keeps its
+successive-infinitesimal signs (`nested_sign_zero_iff`), and, given `0 < cap`,
+`exists_nested_parameters` and `exists_nested_fraction_parameters` return such a pair below `cap`.
+`mapFraction` substitutes only `first`, leaving a rational function in the second indeterminate;
+`mapFraction_sign`, `mapFraction_zero_iff`, `mapFraction_eval` and the `mapFraction_*` arithmetic
+lemmas show it keeps signs and the field operations on guarded inputs, and the `nested_polynomial_*`
+and `nested_fraction_*` lemmas do the same for evaluation at the pair. `mapArithmetic_near`,
+`nested_arithmetic_near` and `exists_nested_arithmetic` combine these: one parameter pair below a
+positive cap preserves every recorded sign and arithmetic step of a finite family.
+`SpecializeFractionRing` builds on these results.
+-/
+
 namespace Hex.RealClosure.Specialize
 
 open Polynomial Filter Topology

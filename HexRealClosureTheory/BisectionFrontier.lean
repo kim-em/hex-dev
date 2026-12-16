@@ -10,6 +10,24 @@ public import HexRealClosureTheory.BisectionRoots
 
 public section
 
+/-!
+# Correctness of bisection frontiers
+
+`Frontier.Roots` is the set of points covered by a frontier: its emitted roots together with the
+roots of its head in its cells' open intervals, and `Frontier.Disjoint` says those intervals are
+pairwise disjoint. Under a lawful coefficient interpretation, `Cell.domain_valid` and
+`Cell.prepare?_success` relate cells to admissible domains, and `Cell.reprepare?_success`,
+`Mode.reprepare?_success`, `Frontier.advance?_success`, `traverse?_success` and
+`Frontier.refine?_success` show every step of the refinement succeeds.
+
+`Frontier.prepare?_roots` shows an initial frontier covers exactly the roots in its interval, and
+the `advance?` and `traverse?` lemmas show each step preserves the covered roots (`_roots`), keeps
+emitted roots off the head (`_nonvanishing`) and distinct (`_distinct`), and keeps the intervals
+disjoint (`_disjoint`); `Frontier.head_nonzero` shows the head stays nonzero.
+`Frontier.refine?_spec` collects these for a prepared and refined interval, together with the node
+bound `2 * (p.natDegree + 1)`.
+-/
+
 namespace Hex.RealClosure.Bisection
 open HexPolyTheory.Interpret HexSturmTheory HexRealRootsTheory.Tarski
 

@@ -9,6 +9,18 @@ public import HexRealClosureTheory.TransportClosed
 
 public section
 
+/-!
+# Closed domains for Tarski query certificates
+
+This file derives the transport premises of a Tarski query replay from a `Closed`
+interpretation domain. `ChainDomain` and `ChainSigns` ask only for membership and sign agreement
+of the stored data of a `SignedRemainderChain`; `ChainData.of_closed` turns these into the full
+chain obligations. `EndpointDomain` and `EndpointAgreement` do the same for an interval endpoint
+in `EndpointData.of_closed`, and `QueryData.of_closed` combines both chains of a
+`TarskiCertificate` with its endpoints. Leading-coefficient guards and the queried signs remain
+explicit premises.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E]

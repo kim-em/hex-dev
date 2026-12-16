@@ -10,6 +10,20 @@ public meta import HexRealClosureTheory.NativeRecords
 public meta import HexRealClosureTheory.NativeModels
 
 public meta section
+
+/-!
+# Supplying checked evidence records for native owners
+
+A `NativeOwner` is one tower context with its value and context codecs, its reduction and
+reduction equation, and a scalar reader callback; `NativeModels.owner` takes that callback from
+the predecessor model's `NativeModels.signReader`. A `NativeFactory` lists such owners. Its
+operations `NativeFactory.scalar`, `packing`, `valueSign` and `inverse` produce packet data with
+`NativePackets`, rebuild the record with an independent reader, and check it with the kernel at
+the original owner and request (`NativeFactory.readScalar`, `NativeRecords.checkedRecord`).
+`NativeFactory.supply` answers a `KernelReplay.Request` this way, as a supplier for
+`collectMany`.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta Hex.SignDet
 

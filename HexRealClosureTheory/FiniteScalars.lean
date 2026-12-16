@@ -9,6 +9,19 @@ public import HexRealClosureTheory.FiniteLift
 public meta import HexRealClosureTheory.FiniteLift
 
 public meta section
+
+/-!
+# Scalar suppliers for verified finite-data prefixes
+
+Metaprograms extending a verified `Prefix` level of the finite-data assembly. `Prefix.scalar`
+proves the reader equations for zero, one and reached natural casts at the level's point, the
+latter from their retained constant-polynomial key and the predecessor cast proof.
+`Prefix.supplyAll` combines these with the level's arithmetic and replay suppliers, and
+`Prefix.supplyFrom` first tries earlier readers' suppliers. `Prefix.extend` builds the successor
+level's `Packing.Inventory.Data` with this supplier and retains its selected point and reader; it
+adds no records after the predecessor point was chosen.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

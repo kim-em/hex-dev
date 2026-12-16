@@ -13,6 +13,24 @@ public import HexSignDetTheory.ComparisonProducer
 
 public section
 
+/-!
+# Correctness of the isolated-root comparison and sort
+
+Interprets `Isolation.Root` in a real closed field `K` through a coefficient map `φ` with the
+field and sign laws (`Root.value`). `Root.compare_correct` shows `Root.compare` always succeeds
+and returns the order of the root values, covering every branch: points
+(`Root.compare_points`), a point against a selected root through `pointQuery`
+(`Root.compare_selected`, `Root.compare_point`), monic linear heads (`Root.compare_linear`), the
+Thom-encoding comparison `fullOrder`, and disjoint isolating intervals (via
+`Root.intervalOrder_sound`). `Root.compare_eq` shows an `.eq` result means equal values, even for
+different defining polynomials.
+
+For sorting, `Root.sort_values` and `Completion.sort_values` show a successful sort keeps exactly
+the roots of the input; `Root.insertBy_success`, `Root.sortBy_success` and `Root.sort_success`
+show sorting distinct roots succeeds, and `Root.insertBy_sorted`, `Root.sortBy_sorted` and
+`Root.sort_sorted` show its output is strictly increasing.
+-/
+
 namespace Hex.RealClosure.Isolation
 open HexPolyTheory.Interpret HexRealRootsTheory
 

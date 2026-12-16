@@ -9,6 +9,21 @@ public import HexRealClosureTheory.TransportDescriptor
 
 public section
 
+/-!
+# Finite inventories of transported certificate data
+
+A transported descriptor or replay reads only finitely many source values. The definitions in
+`Transport.Inventory` list them: `coefficients` for a polynomial, `reduction` for a reduction
+step, `chain` for a `SignedRemainderChain`, `query` for a Tarski certificate with its endpoint
+values, `node` and `replay` for a sign-determination replay, and `descriptor` for a raw
+descriptor with its whole retained replay.
+
+`Agreement` says that a list of values lies in a domain `S` and keeps its signs under `read`.
+`chain_data`, `query_data`, `node_data`, `replay_data` and `descriptor_data` show that
+agreement on the corresponding inventory, for a `Closed` domain, supplies the closed-domain
+transport premises such as `ReplayData` and `DescriptorData`.
+-/
+
 namespace Hex.RealClosure.Transport.Inventory
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E]

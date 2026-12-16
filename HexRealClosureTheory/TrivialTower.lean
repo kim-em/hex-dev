@@ -15,6 +15,24 @@ public import HexRealAlgebraicTheory.Roots
 
 public section
 
+/-!
+# Trivial towers over the rationals agree with real algebraic numbers
+
+A `Trivial.Map` from `HexRealClosure.TrivialTower` converts the values of a root tower over the
+rationals to real algebraic numbers, selecting each generator among the real roots of its
+defining polynomial with `Map.canonical?`. `Map.Model` says that the conversion agrees with a
+given real `Tower.Model`. `Map.rational_model`, `Map.Model.adjoin`, `Map.Model.extend` and
+`Map.ofSuffix_model` establish it for the rational base and every root suffix, using
+`Map.Model.canonical?_sound` and `Map.Model.canonical?_isSome` to show that the selected
+generator is the root chosen by the descriptor.
+
+Under `Map.Model`, the conversion preserves zero, the field operations, signs, equality and
+comparison (`Map.Model.value_add`, `Map.Model.sign`, `Map.Model.compare` and related lemmas),
+and `Map.Model.roots_eq` shows that tower root isolation agrees with real-algebraic root
+isolation of the converted polynomial. `compare_eq` and `roots_eq` state these results for
+`Map.ofSuffix`.
+-/
+
 namespace Hex.RealClosure.Trivial
 open HexPolyTheory.Interpret
 

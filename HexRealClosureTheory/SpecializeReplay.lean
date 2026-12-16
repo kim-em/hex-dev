@@ -10,6 +10,23 @@ public import HexSignDet.Table
 
 public section
 
+/-!
+# Specializing sign-determination replays
+
+Substitutes a real parameter into the recursive Ben-Or–Kozen–Reif sign-determination replay of
+`HexSignDet`. `Node.specialize` substitutes one node's coefficient data while keeping its integer
+matrix system, rank certificate, rows and query values, and `Replay.specialize` does so for every
+node of the tree (`Replay.node_specialize`); `Node.fractions` and `Replay.fractions` collect the
+finitely many rational functions involved.
+
+`Node.check_specialize` and `Replay.check_specialize` show an accepted replay is still accepted
+when those rational functions are regular, keep their zero pattern and keep their signs, and
+`Replay.table_rows_specialize` and `Replay.table_count_specialize` show the resulting sign table
+has the same rows and counts. `Replay.specialize_near` and `Replay.table_near` show that for a
+replay accepted with infinitesimal signs and an ordered coefficient embedding, this holds for
+every parameter in a neighbourhood of `0⁺`.
+-/
+
 namespace Hex.SignDet.Node
 open RealClosure.Specialize
 attribute [local instance 2000] Field.toGrindField

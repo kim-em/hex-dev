@@ -11,6 +11,33 @@ public import Mathlib.Analysis.Real.Sqrt
 
 public section
 
+/-!
+# Infinitesimal specialization conformance checks
+
+These examples check the specialization of infinitesimal rational functions and sign
+descriptors to ordinary real parameters from `HexRealClosureTheory.SpecializeDescriptor`.
+
+- **Oracle:** none (each check is an `example` proved against the specialization theorems)
+- **Mode:** always
+- **Covered operations:**
+  - `evalFraction`
+  - `evalMapped`
+  - `Hex.OrderedFn.Infinitesimal.sign`
+  - `Hex.RealClosure.Specialize.Native.evidence`
+  - `Hex.SignDet.Descriptor.ofReplay?`
+- **Covered properties:**
+  - a small positive parameter realizes the infinitesimal signs of a finite family of rational
+    functions, with nonvanishing denominators, together with a square root of it
+  - for suitable small positive parameters (separate witnesses per example), evaluation commutes
+    with addition and multiplication, with negation through division, and with powers
+  - values stored by the native rational infinitesimal context specialize with their stored sign
+  - a native descriptor and its selected query signs specialize to a real descriptor that
+    passes replay and has the same query signs at its root
+- **Covered edge cases:**
+  - the zero polynomial keeps sign zero
+  - the inverse of zero evaluates to zero
+-/
+
 namespace Hex.RealClosure.Specialize.Tests
 attribute [local instance 2000] Field.toGrindField
 

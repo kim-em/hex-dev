@@ -11,6 +11,16 @@ public import HexSignDetTheory.SelectedRoot
 
 public section
 
+/-!
+# Reusing an existing root during tower conversion
+
+When a root to be adjoined is already present as a value `candidate` of the conversion target,
+`Conversion.reuseRoot` from `HexRealClosure.TowerReuse` keeps the target context instead of
+adjoining another root. `Conversion.Model.reuseRoot_value` shows that a candidate satisfying the
+converted descriptor's sign constraints is interpreted as the selected root, and
+`Conversion.Model.reuseRoot` gives the resulting conversion model over `original.adjoin`.
+-/
+
 namespace Hex.RealClosure.Tower.Conversion.Model
 
 variable {registry : BaseContext.Registry} {K : Type u}

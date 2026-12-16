@@ -14,6 +14,36 @@ import all HexSignDet.Table
 
 public section
 
+/-!
+# Coefficient embedding conformance checks
+
+Checks `Specialize.nested_embedding` and `Specialize.Native.nested_selected` of
+`CoefficientEmbedding` on a concrete selected-root descriptor over two successive infinitesimals
+above `Rat`.
+
+- **Oracle:** none (the descriptor for the root of `X² - (2 + ε + δ)` in `(1, 2)` and its signed
+  remainder chains and Tarski-query certificates are hand-constructed and checked by the kernel
+  with `decide +kernel`; the recorded sign of the query `X - 1` is `1`)
+- **Mode:** always
+- **Covered operations:**
+  - `Descriptor.ofTable`
+  - `Native.nestedEvidence`
+  - `Native.nestedFractions`
+  - `nested_embedding`
+  - `exists_nested_selected`
+  - `Native.nested_selected`
+- **Covered properties:**
+  - the count-one replay and the selected-sign replay are accepted (`countAccepted`,
+    `signsAccepted`)
+  - dictionary transport retains the descriptor, query list and selected signs
+  - one real parameter pair `0 < second < first < 1` gives an accepted real descriptor whose root
+    realizes the recorded sign of `X - 1` (`embedded_selected`, `ordinary_selected`)
+  - the specialized constant coefficient keeps its infinitesimal sign and zero pattern
+  - all head and query coefficient signs are preserved (`ordinary_selected`)
+- **Covered edge cases:**
+  - none
+-/
+
 namespace Hex.RealClosure.Specialize.EmbeddingTests
 open Hex Hex.SignDet
 section NativeData

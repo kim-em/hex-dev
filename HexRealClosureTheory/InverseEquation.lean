@@ -12,6 +12,18 @@ import all HexRealClosureTheory.Packing
 
 public section
 
+/-!
+# Soundness of checked inverse equations
+
+An `Inverse.Equation` for a packed value records an operand `a` with nonzero cached sign and
+selected signs at the root showing that `a` is nonzero and `a * v - 1` vanishes, where `v` is the
+packed value. `Inverse.Equation.eval_inv` shows that `v` is the field inverse of `a` at a point `x`
+where the interpreted sign row holds, under any predecessor reader preserving zero, one and the
+reached products and subtractions, without a whole-field embedding. `Inverse.Equation.denote_inv`
+gives the same conclusion for the denotations under a lawful interpretation into a real closed
+field. Neither needs equality with a native inverse candidate.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret
 

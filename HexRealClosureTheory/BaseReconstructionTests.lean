@@ -9,6 +9,31 @@ public import HexRealClosureTheory.BaseReconstruction
 
 public section
 
+/-!
+# Base reconstruction conformance checks
+
+Checks reconciliation and source reconstruction of `HexRealClosureTheory.BaseReconstruction` for a
+source base with constants `[α, β]` and one infinitesimal inside a target with constants `[β, α]`
+and two infinitesimals, stated as a theorem.
+
+- **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `PackedContext.subsequence?`
+  - `Tower.BaseReconciliation.make?`
+  - `PackedContext.Realization.reconstruct?`
+  - `Tower.BaseReconciliation.Model.deriveCanonical`
+- **Covered properties:**
+  - the ordered inclusion rejects reversed keys while reconciliation succeeds
+  - the reconciliation map preserves signs and fixed real values of the reconstructed realization
+  - the canonical model keeps the target model and its source values are the target values of
+    mapped elements
+  - the theorem depends only on the standard axioms
+- **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
+  - reversed constant keys
+-/
+
 namespace Hex.RealClosure.BaseContext.ReconstructionTests
 
 /-- Reverse two providers and retain the source infinitesimal using only the

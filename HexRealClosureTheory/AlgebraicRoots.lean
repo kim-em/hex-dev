@@ -10,6 +10,16 @@ public import HexRealClosureTheory.RootFactors
 
 public section
 
+/-!
+# Root assembly over a simple algebraic extension
+
+Specializes the root-assembly correctness theorems to coefficients in `Element context`, interpreted
+by `Element.denote`. `Context.assemble_spec` shows a successful finite result of `Roots.assemble`
+lists exactly the roots of the interpreted polynomial with their multiplicities,
+`Context.assemble_nodup` shows each root appears once, and `Context.assemble_all` shows the
+all-roots result is returned exactly for a polynomial whose interpretation is zero.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 open HexPolyTheory.Interpret

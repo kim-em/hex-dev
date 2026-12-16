@@ -13,6 +13,18 @@ public import HexRealRootsTheory.RealClosed
 
 public section
 
+/-!
+# Real evaluation of finite families over a staged base
+
+For a `Tower.Model` of a base context, `baseField` and `baseEquiv` identify the semantic field with
+the native coefficient field, and `baseInterpretation` pulls a native `CoefficientMap` into `ℝ` back
+to it, preserving membership and reading (`baseInterpretation_domain`, `baseInterpretation_read`).
+`base_inventory` gives, for any finite list of base values, a real interpretation with the correct
+signs that agrees with the fixed real values of a chain `Realization`. `realize_suffix` extends this
+through any `Suffix` of selected-root extensions, giving a sign-correct real interpretation of a
+finite family on the final semantic field.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 variable {registry : BaseContext.Registry} {B K : Type}

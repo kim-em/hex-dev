@@ -10,6 +10,18 @@ public import HexSignDet.QueryReduction
 
 public section
 
+/-!
+# Transporting query preprocessing
+
+Before computing Tarski queries, sign determination may replace each query polynomial by a
+reduced representative recorded in a `QueryReduction`. `preparation` interprets these records in
+place, and `preparation_queries` and `preparation_operands` show that the reduced operands keep
+their order and positions. `PreparationData` lists the arithmetic and scale-sign obligations of
+the recorded witnesses; `preparation_from_check` and `preparation_check` show that an accepted
+preprocessing check is still accepted after interpretation, and `PreparationData.of_closed`
+derives the obligations from a `Closed` domain.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [CommRing K] [DecidableEq K]

@@ -10,6 +10,21 @@ public import HexRealClosureTheory.BaseHistory
 public import HexRealClosureTheory.ReconciledCatalog
 
 public section
+
+/-!
+# Models of constructed base histories and gathering
+
+Interprets catalog construction of base-context histories and the gathering of live tower frames
+over them. `Catalog.Construction.models` shows that installing a constructed history preserves
+`Catalog.Models`, and `Catalog.Construction.realization` gives the constructed history a staged
+realization at every depth, from predecessor-relative validity of the read steps alone.
+
+`Live.Request.gatherConstructed?_success` shows that `Live.Request.gatherConstructed?` succeeds
+when the requested provider path is ready and valid and every owner has distinct constants, and
+`Live.Request.gatherConstructed?_model` gives an accepted gather a canonical `Shared.Model` of its
+constructed history.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- Installing the newly constructed model preserves every catalog model.

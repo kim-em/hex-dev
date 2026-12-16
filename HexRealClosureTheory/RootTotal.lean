@@ -11,6 +11,20 @@ public import HexRealClosure.CompleteRoots
 
 public section
 
+/-!
+# Totality and correctness of complete real roots
+
+Shows that `Roots.roots?` never fails under a coefficient map `φ` into a real closed field with
+the field and sign laws. `factorEntries_success` and `factorEntries_yun` complete every nonzero
+square-free factor, in particular every factor of `Yun.decomposeRaw`, so `assemble_success`,
+`roots?_success` and `roots_success` hold for every input polynomial.
+
+For the result, `roots?_spec` and `roots_spec` show the finite output lists exactly the roots of
+the input with their multiplicities, `roots?_sorted` and `roots_sorted` show it is strictly
+increasing, and `roots_all` shows the `all` output occurs exactly for the zero polynomial. The
+proofs combine `RootFactors` with the sorting results of `RootOrder`.
+-/
+
 namespace Hex.RealClosure.Roots
 open HexPolyTheory.Interpret
 

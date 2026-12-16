@@ -12,6 +12,23 @@ import all HexRealClosureTheory.Sample
 
 public section
 
+/-!
+# Correctness of per-region samples for a sorted root family
+
+Over a real closed field, `Region.Mem` interprets a `Region` (a section at a root, the whole line,
+a left or right ray, or a bounded sector between two roots) through a model of the parent context,
+and `Region.Ordered` says a bounded sector has strictly ordered boundaries. For a `Family` built by
+`Sample.family`, `Family.sorted` and `Family.coverage` show that its root handles are strictly
+ordered and are exactly the roots of the nonzero input polynomials. `Region.sample_correct` shows
+that each `Region.sample` lies in its region, `Family.regions_correct` that every sector is ordered
+and contains no root, and `Family.sections_correct`, `Family.sector_signs` and `Family.cell_signs`
+that the samples compute the signs of the input polynomials at every point of their cell.
+`Family.cells_unique` shows that every point lies in exactly one cell. `Requested` interprets an
+interval between two root endpoints, and `Family.sectorBetween?_correct`,
+`Family.sectorBetween?_signs` and `Family.sectorBetween?_success` treat a sample requested by its
+endpoints.
+-/
+
 namespace Hex.RealClosure.Tower.Sample
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}
 variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]

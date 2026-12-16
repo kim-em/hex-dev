@@ -9,6 +9,19 @@ public import HexRealClosureTheory.TransportTarski
 
 public section
 
+/-!
+# Closed interpretation domains
+
+`Closed read S` says that the interpretation `read` preserves the arithmetic operations on a
+domain `S` of source expressions that is closed under them. This file shows that a closed domain
+discharges the finite obligations of `HexRealClosureTheory.TransportArithmetic` and
+`Evaluation`: the `Closed.coeff_*` lemmas keep the coefficients of products, scalings, sums,
+differences and derivatives in `S`, and `Product.of_closed`, `Evaluation.of_closed`,
+`Difference.of_closed`, `Sum.of_closed`, `Scaling.of_closed`, `Differentiation.of_closed`,
+`Recurrence.of_closed`, `Initial.of_closed` and `Terminal.of_closed` derive each obligation from
+membership of the stored operands.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [Add E] [Mul E] [Sub E] [One E] [NatCast E]

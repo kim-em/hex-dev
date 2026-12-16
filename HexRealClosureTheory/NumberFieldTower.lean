@@ -13,6 +13,23 @@ public import HexRealClosureTheory.Canonical
 
 public section
 
+/-!
+# Real number fields as tower contexts: correctness
+
+`rationalModel` is the model of the rational tower base in `ℝ`, `defining_value` shows that the
+native minimal polynomial has the original integer coefficients, and `present?_success` shows
+that `present?` finds a `Presentation` for every real algebraic generator. For a presentation,
+`Presentation.model` is the resulting real model of the tower context, `generator_value` shows
+that the adjoined root is the generator, and `pack_value`, `pack_zero`, `pack_add`, `pack_mul`,
+`pack_inv`, `pack_sign` and `polynomial_value` show that packing `QAdjoin` coordinates and
+polynomials into the tower preserves their real values, arithmetic and signs.
+
+The remaining theorems transfer tower results to the number field: `roots_success`,
+`roots_all`, `roots_sorted` and `roots_spec` for root isolation, and `family_coverage`,
+`family_sorted`, `cells_unique`, `region_signs`, `section_signs` and `sector_signs` for the
+section and sector samples of `Presentation.family`, built on `LocalSample`.
+-/
+
 namespace Hex.RealClosure.NumberField
 
 open HexPolyTheory.Interpret

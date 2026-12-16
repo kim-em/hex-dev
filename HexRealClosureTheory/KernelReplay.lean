@@ -18,6 +18,23 @@ public import HexRealClosure.InverseReplay
 
 public meta section
 
+/-!
+# Kernel-checked evaluation of algebraic-number computations
+
+Metaprograms that evaluate a Boolean computation over `Element` values by kernel reduction,
+discovering and supplying the facts it needs. `assemble` reduces an expression and returns either a
+kernel-checked Boolean equation or the stuck `Element.missing`, `Element.missingSign` or
+`Element.missingInverse` application that blocks it (`Outcome`), and throws on incomplete input or
+any other reduction result; `missingRedex` and `kernelMissing?` locate that application, and
+`request` turns it into a `Request` naming the context, polynomial and `EvidenceKind`. `collect` and
+`collectMany` repeat this, asking a supplier for each requested fact (`collectMany` first records a
+request whose context matches no inventory and stops with a missing outcome); `collect` returns a
+`Collection` holding the facts used, and `collectMany` returns `Collections`, holding the typed
+`Inventory` array, the outcome and the requests. Both stop with a missing outcome when fuel runs out
+or the supplier returns `none`. Every proof is audited for `sorry` and axioms (`auditProof`) and
+checked by the kernel (`kernelCheck`, `registerFact`) before use.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay
 open Lean Meta
 

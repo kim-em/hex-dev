@@ -13,6 +13,22 @@ public import HexRealClosureTheory.TowerInclusion
 
 public section
 
+/-!
+# Models of base reconciliations
+
+For realized packed bases, `PackedContext.Realization.keys_nodup` shows the constant keys are
+duplicate-free, so `BaseReconciliation.make?_realized` shows reconciliation succeeds whenever the
+source keys are contained in the target's and the target has at least as many infinitesimals.
+`BaseReconciliation.sign` and `BaseReconciliation.realValue` show the reconciliation map preserves
+native signs and fixed real values.
+
+`BaseReconciliation.Model` interprets source and target in one ordered field with the reconciliation
+preserving values. As for base inclusions, `Model.ofMap`, `Model.ofTarget`, `Model.ofRealizations`
+and `Model.derive` construct it from a target model and the realizations, keeping the target model
+(`Model.ofMap_target`, `Model.derive_target`), and `Model.conversion` and `Model.inclusion` produce
+the certificates used by base conversion and shared-context gathering.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {registry : Registry}

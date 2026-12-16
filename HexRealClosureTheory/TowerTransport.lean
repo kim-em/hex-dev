@@ -12,6 +12,28 @@ public import HexRealClosureTheory.Ambient
 
 public section
 
+/-!
+# Interpreting tower conversions and suffix rebuilding
+
+`Tower.Model.extend` interprets a finite root `Suffix` from a model of its initial context;
+`extend_embed` and `extend_append` show that it preserves old values and composes along
+concatenation, and `extend_base_algebraic` and `extend_base_field_algebraic` show that every
+value over a base model is algebraic over the base. `Tower.Model.liftInfinitesimal` interprets
+an old tower in an ordered real closed field containing an additional infinitesimal, and
+`liftInfinitesimal_X_lt` shows that the infinitesimal lies below every positive old value.
+
+`Conversion.Model` interprets a native `Conversion` of a tower context into another context,
+preserving every interpreted value. It is built by `Conversion.Model.identity`,
+`Conversion.Model.infinitesimal`, `Conversion.Model.includeRoot`, `Conversion.Model.refine`,
+`Conversion.Model.cast`, `Conversion.Model.comp` and `Conversion.Model.adjoin`; `zero`,
+`degree`, `polynomial`, `equal` and `compare` record what conversion preserves. Over a
+conversion model, `descriptor_exists` and `adjoin_exists` show that every later descriptor
+converts successfully and `root` that it selects the same root. `extend_exists`,
+`rebuild_exists` and `Conversion.Model.rebuild` extend this to rebuilding a whole suffix, and
+`rebuild_infinitesimal`, `rebuild_rational` and `rebuild_mapped` show that rebuilding succeeds
+after adjoining an infinitesimal to the base.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 open scoped Hex.OrderedFn.Infinitesimal

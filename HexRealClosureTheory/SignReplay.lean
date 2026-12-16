@@ -10,6 +10,22 @@ public import HexRealClosure.ContextOperations
 public import HexRealClosure.RecordOperations
 
 public section
+
+/-!
+# Sign-fact reading with supplied coefficient operations
+
+Variants of the sign-fact readers of `SignFacts` that take the predecessor's arithmetic as
+explicit instances, together with proofs that they equal the ordinary ones, so that cached
+implementations can be used. `Context.queryOperations` computes the reduced scalar query,
+`Context.readQuerySigns?` and `Context.readSignQuery?` select a sign fact from a checked memo
+given that query and the descriptor's query prefix, and `Context.readSignOperations?` also
+decodes and validates the graph packet with `Replay.validateOperations?`. The theorems
+`Context.queryOperations_eq`, `Context.readQuerySigns_eq`, `Context.readSignQuery_eq` and
+`Context.readSignOperations_eq` show each agrees with the ordinary reader (`Context.queryPoly`,
+`Context.readSigns?`, `Context.readSignFact?`, `Context.readSignPacket?`), including on
+rejection.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E Ctx : Type} {K : Type v} [zero : Zero E] [dec : DecidableEq E]

@@ -9,6 +9,19 @@ public import HexPolyTheory.Interpret
 
 public section
 
+/-!
+# Coefficient interpretation of dense polynomials
+
+`Transport.polynomial read p` applies a coefficient map `read : E → K` to the stored coefficient
+array of a dense polynomial and normalizes the result. The map need preserve only zero, so
+nonzero source coefficients may become zero. When the interpreted leading coefficient is
+nonzero, `polynomial_size`, `polynomial_degree`, `polynomial_leading`, `polynomial_zero` and
+`polynomial_isZero` show that size, degree, leading coefficient and the zero test are preserved.
+The `Guarded` lemmas `polynomial_add`, `polynomial_sub`, `polynomial_scale` and
+`polynomial_derivative` transport the native operations from the scalar equations at their
+actual coefficient positions.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [Zero K] [DecidableEq K]

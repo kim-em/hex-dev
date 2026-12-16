@@ -10,6 +10,23 @@ public import HexSignDetTheory.SelectedRoot
 
 public section
 
+/-!
+# Coefficient maps on selected-root descriptors
+
+Transports `Hex.SignDet` selected-root descriptors along a `CoefficientMap`.
+`CoefficientMap.derivativesFrom_map` and `CoefficientMap.derivatives_map` show that the derivative
+sequence of the head commutes with substitution under the stored-coefficient guards.
+`RawDescriptor.substitute` maps the head and endpoints and rebuilds the derivative queries from the
+mapped head (`RawDescriptor.queries_map`, `RawDescriptor.wellFormed_map`).
+
+`RawDescriptor.check_map` shows that the full descriptor check, with its count-one sign replay,
+stays accepted when every element of the finite inventory `RawDescriptor.coefficients` lies in the
+domain, reflects zero and keeps its sign; `Descriptor.substitute` packages the result as a checked
+target descriptor (`map_raw`, `map_checked`, `map_evidence`). `RawDescriptor.firstMap_near`
+applies this to the first-parameter specialization `Specialize.firstMap` for all sufficiently small
+positive parameters.
+-/
+
 namespace Hex.RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField
 variable {F G : Type} [Field F] [DecidableEq F] [Field G] [DecidableEq G]

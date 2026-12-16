@@ -11,6 +11,17 @@ public import HexRealClosureTheory.TowerUnion
 
 public section
 
+/-!
+# Native root presentations cover the algebraic closure
+
+`Tower.Model.roots_iff_union` shows that the elements of the ambient real closed field with a
+native presentation as a root entry returned by `Context.roots` are exactly the elements of
+`Union.field`, the relative algebraic closure of the model's value field. The forward direction
+uses `Root.values_algebraic`; the reverse direction, `algebraic_root` and `union_coverage`, lifts
+a minimal polynomial to native coefficients with `Model.nativePoly` and `Model.representative`.
+`Root.unionModel` interprets a root context inside that algebraic closure.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {context : Context registry} {K : Type u}

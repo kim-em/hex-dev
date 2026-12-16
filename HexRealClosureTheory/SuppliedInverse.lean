@@ -11,6 +11,16 @@ import all HexRealClosureTheory.Packing
 
 public section
 
+/-!
+# Supplied inverse equations at a finite selected point
+
+`Packing.Inverse.Equation.Data` collects the finite replay and arithmetic premises for a
+supplied inverse equation of an algebraic packing record. `Inverse.Equation.atPoint` shows
+that at the finite selected point `context.finitePoint` the packed value equals the original
+polynomial and the inverse of the operand, and both carry their recorded signs.
+`Inverse.Data.toEquation` derives these premises from the stronger native inverse record.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet HexRealRootsTheory
 

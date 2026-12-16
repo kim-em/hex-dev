@@ -10,7 +10,30 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 public section
 
-/-! Examples of infinitesimal samples realized at ordinary real points. -/
+/-!
+# Local sign conformance checks
+
+Examples of infinitesimal samples of `HexRealClosureTheory.LocalSigns` realized at ordinary real
+points.
+
+- **Oracle:** none (each property is a theorem or `example`, checked by the kernel; the expected
+  signs are hand-derived from the first nonvanishing derivative, and for the ray sample from the
+  leading coefficient)
+- **Mode:** always
+- **Covered operations:**
+  - `LocalSign.right`
+  - `LocalSign.left`
+  - `LocalSign.exists_right`
+  - `LocalSign.exists_atTop`
+- **Covered properties:**
+  - `X² - 2` is positive just right of `√2` and negative just left of it (`right_sqrt_two`,
+    `left_sqrt_two`)
+  - the sample `√2 + ε` below the boundary `2` is realized by a real `x ∈ (√2, 2)` with
+    `x² - 2 > 0` and `x - 2 < 0`
+  - the ray sample `1/ε` is realized by a real `x > 5` with `x³ - 7x > 0`
+- **Covered edge cases:**
+  - an unbounded ray sample
+-/
 
 namespace Hex.RealClosure.LocalSign.Tests
 

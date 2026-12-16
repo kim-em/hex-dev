@@ -11,6 +11,18 @@ public import HexNumberFieldTheory.Exact
 
 public section
 
+/-!
+# Correctness of packing number-field coordinates at a selected root
+
+`packQAdjoin_complex` and `packQAdjoinOf_complex` show that packing `Hex.QAdjoin` coordinates over
+a handle's canonical generator gives an `Element` with the same complex value as the coordinates,
+and `packQAdjoin_checked` that the checked real conversion of the coordinates returns the same
+real algebraic number. `packQAdjoin?_isSome_iff` and `packQAdjoin?_eq_some_iff` show that
+`packQAdjoin?` accepts exactly coordinates over the canonical generator, and `packQAdjoin?_sound`
+and `packQAdjoin?_checked` that accepted results keep their value. `packQAdjoin_add` and
+`packQAdjoin_mul` show that packing commutes with addition and multiplication.
+-/
+
 namespace Hex.RealClosure.Root.Handle
 
 /-- Packing exact fixed-field coordinates preserves the chosen generator's

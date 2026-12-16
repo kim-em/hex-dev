@@ -10,6 +10,16 @@ public import HexRealRoots.Tarski
 
 public section
 
+/-!
+# Transporting signed remainder chains
+
+A `SignedRemainderChain` records a signed remainder sequence with the quotients and scales of each
+step, so that it can be checked without division. `step` and `chain` interpret this data along a
+coefficient map `read`, and `chain_entry` and `chain_step` show that indexed reads commute with
+interpretation. `step_check` transports one accepted recurrence step, and `chain_check` shows
+that the whole chain check is still accepted under the obligations collected in `ChainData`.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [CommRing K] [DecidableEq K]

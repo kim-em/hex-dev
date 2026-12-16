@@ -10,6 +10,17 @@ public import HexRealClosureTheory.SpecializeRegular
 
 public section
 
+/-!
+# Transport at a regular real parameter
+
+For rational functions over a field `F` with an embedding into `ℝ`, evaluation at a real
+parameter `t` interprets the fractions that are regular at `t`. `regular_closed` shows that these
+fractions form a `Closed` interpretation domain. `chain_check_regular` and
+`reduction_check_regular` use it to transport an accepted signed remainder chain and an accepted
+product reduction to `t`, given only regularity of their stored data, leading-coefficient guards
+and scale signs.
+-/
+
 namespace Hex.RealClosure.Transport
 
 attribute [local instance 2000] Field.toGrindField

@@ -11,6 +11,17 @@ public import HexRealClosureTheory.TowerUnion
 
 public section
 
+/-!
+# Restricting tower models to the relative algebraic closure
+
+`suffix_algebraic` shows that every value of a model of a finite root `Suffix` over a base
+context is algebraic over the base, through the coefficient map of the model's restriction to
+the base. `baseRestrict` uses this to interpret the whole suffix in `Union.Carrier`, the relative
+algebraic closure of the base inside the ambient real closed field; `baseRestrict_value` and
+`baseRestrict_embed` show that it agrees with `Model.extend` after inclusion and sends base
+values through the base algebra map.
+-/
+
 namespace Hex.RealClosure.Tower.Model
 
 variable {registry : BaseContext.Registry} {K : Type u}

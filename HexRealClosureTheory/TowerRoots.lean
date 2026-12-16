@@ -13,6 +13,22 @@ public import HexRealClosureTheory.TowerTransport
 
 public section
 
+/-!
+# Correctness of root isolation over a tower context
+
+`Context.roots` from `HexRealClosure.TowerRoots` returns the real roots of a native polynomial
+over a tower context, each as a `RootEntry` in its own extension. Under a `Tower.Model`,
+`Root.model` interprets the extension of a root, `Root.denote` and `RootEntry.denote` give the
+selected root, and `Root.conversionModel` interprets the coefficient conversion.
+`Root.signAt_value` shows that native sign queries are signs of evaluation at the root, and
+`Root.compare_correct` that root comparison is the ambient order.
+
+`Context.roots_all`, `Context.roots_spec` and `Context.roots_sorted` show that the output is
+`.all` exactly for the zero polynomial and otherwise lists exactly the roots, in strictly
+increasing order, with their multiplicities. `Model.root_exists` states that every root of a
+nonzero polynomial is returned.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}

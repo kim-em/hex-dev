@@ -12,6 +12,21 @@ import all HexRealClosure.Packing
 
 public section
 
+/-!
+# Interpreting packing records at a selected root
+
+For a reader `read : E → K` of the predecessor coefficients into a real closed field,
+`Packing.eval` evaluates a coefficient polynomial at a point. `eval_sign` and `eval_original`
+show that the replayed sign evidence of a `Packing` record determines the sign of its packed
+value and makes the packed value evaluate like the original polynomial. `realize` gives one root
+of the transported defining polynomial, in its transported interval and with its Thom signs, at
+which this holds, and `realize_many` does the same for a list of records at one common root. The
+hypotheses are finite transport data (`Transport.Finite.DescriptorData`,
+`Transport.Finite.ReplayData`, `Transport.Difference`) rather than a field embedding of the
+predecessor. `build?_success` shows that `Packing.build?` succeeds under a lawful predecessor
+interpretation whenever the scalar sign fact of the reduced polynomial is available.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret

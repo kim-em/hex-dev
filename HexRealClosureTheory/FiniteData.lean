@@ -15,6 +15,22 @@ public meta import Lean.Meta.Tactic.Simp.Main
 public meta import Lean.Meta.Transform
 
 public section
+
+/-!
+# Structural assembly of finite replay data
+
+The `Transport.Finite` lemmas (`bounded`, `empty`, `indices`, `members`, `arrayMembers`, `pair`,
+`option`, `optionPair` and their empty cases) split a universally quantified finite premise over
+bounded natural indices, `Fin` indices, literal list and array members and stored optional values.
+
+The `KernelReplay.FiniteData` metaprograms use them to prove finite replay premises: the traversal
+follows structures, literal members and bounded indices, and hands each primitive arithmetic,
+lookup or sign obligation to a `Supplier`. `leaves` and `frontier` return the discovered
+obligations as `Leaf`s with their local context, without producing a proof; `build` and `solve`
+require every leaf to be supplied and audit the resulting term, and `buildClosed` also
+kernel-checks it. The suppliers live in `FiniteSupport`, `FiniteBase` and `FiniteScalars`.
+-/
+
 namespace Hex.RealClosure.Transport.Finite
 
 /-- Assemble one bounded index range from its actual preceding range and last

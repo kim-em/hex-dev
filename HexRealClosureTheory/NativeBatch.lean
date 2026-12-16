@@ -10,6 +10,16 @@ public meta import Lean.Meta.Eval
 
 public meta section
 
+/-!
+# Batched native lookups for dependency discovery
+
+`NativeBatch.prepare` evaluates the closed Boolean lookups of a discovery frontier natively, in
+batches of `lookupBatchSize`, and checks every suggested success with the kernel
+(`checkLookupBatch`); native results are only hints. Lookups whose code is not compiled are
+skipped and remain for the ordinary decider and record supplier. The option
+`Hex.RealClosure.batchLookups` (default `true`) enables this preparation.
+-/
+
 register_option Hex.RealClosure.batchLookups : Bool := {
   defValue := true
   descr := "prepare checked native lookups in bounded batches before dependency discovery"

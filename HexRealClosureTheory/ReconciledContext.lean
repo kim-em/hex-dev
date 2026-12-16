@@ -13,6 +13,24 @@ import all HexRealClosureTheory.ContextModel
 
 public section
 
+/-!
+# Canonical models of tower contexts under base reconciliation
+
+Given a realization of a target base and a model of it in a real closed field,
+`Origin.reconciledModel?` and `Context.reconciledModel?` interpret a tower context whose base
+constants may be a reordering of the target's: they include the context's base with
+`BaseReconciliation.make?` and extend the derived base model along the stored suffix.
+`Context.reconciledModel?_isSome` characterizes acceptance (distinct base constants contained in
+the target's, with enough infinitesimals), `Context.reconciledModel?_ordered` shows agreement with
+`Context.model?` where that succeeds, and `Context.reconciledModel?_adjoin` and
+`Context.reconciledModel?_extend` show compatibility with adjoining roots.
+
+`OwnerReader.reconciled` packages this as an `OwnerReader`. `OwnerReader.agrees_reconciled`,
+`OwnerReader.ordered_reconciled` and `OwnerReader.morphism_reconciled` relate it to
+`OwnerReader.ordered` and to the reader over the next base after adjoining an infinitesimal,
+using `Context.reconciledModel?_next` and `Context.reconciledModel?_next_eq`.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {base : BaseContext.PackedContext registry}

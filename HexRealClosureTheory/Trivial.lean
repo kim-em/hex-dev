@@ -13,6 +13,18 @@ public import Mathlib.Data.List.Sort
 
 public section
 
+/-!
+# The trivial rational tower agrees with the real-algebraic backend
+
+For the trivial tower over the rationals, `HexRealClosure.Trivial` routes root operations through
+the generic isolation code and converts the results with `canonical` and `entry` into the
+existing real-algebraic number type. `polynomial_real` shows that the coefficient conversion
+denotes the original rational polynomial, and `canonical_real` and `entry_real` that converted
+roots keep their real values. `compare_eq` shows that generic root comparison succeeds and
+agrees with the backend comparison, and `roots_eq` that `roots` equals the backend root
+isolation `(polynomial p).roots`.
+-/
+
 namespace Hex.RealClosure.Trivial.Rational
 
 private theorem ratNeg (q : Rat) : ratCast (-q) = -ratCast q := by simp [ratCast]

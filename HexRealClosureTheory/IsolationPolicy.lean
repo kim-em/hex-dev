@@ -10,6 +10,18 @@ public import HexRealClosureTheory.IsolationTotal
 
 public section
 
+/-!
+# Correctness of the selectable isolation policies
+
+For each `Isolation.Policy` (`standard`, `bounded`, `whole`), over a real closed field:
+`dispatch?_success` shows that `Policy.dispatch?` returns a route for every nonzero square-free
+input, and `dispatch?_roots` that the route covers exactly the roots of the input.
+`complete?_success`, `complete?_coverage` and `complete?_nodup` show that `Policy.complete?`
+succeeds, emits exactly the roots of the input, and emits each root once.
+`complete?_agreement` concludes that any two policies return the same root set. The proofs build
+on `IsolationTotal` and the coverage results for `Route.complete`.
+-/
+
 namespace Hex.RealClosure.Isolation.Policy
 open HexPolyTheory.Interpret HexRealRootsTheory HexRealRootsTheory.Tarski
 

@@ -11,6 +11,23 @@ public import Mathlib.Algebra.Polynomial.Lifts
 
 public section
 
+/-!
+# Fractions regular at a specialization parameter
+
+`Regular embedding t fraction` says the canonical denominator of a rational function stays
+nonzero after substituting `t`; `evalMapped_fraction` evaluates any numerator-denominator
+presentation whose denominator survives. Regular fractions are closed under the ring operations
+(`regular_add`, `regular_mul`, `regular_neg`) and form the subring `regularRing`, on which
+`evaluation` is a ring homomorphism to `ℝ` (that need not reflect zero).
+
+`polynomial_lift` and `polynomial_map` lift a polynomial with regular coefficients to this ring and
+identify `polynomial` (from `SpecializePolynomial`) with the induced map. Hence specialization
+commutes with polynomial addition, subtraction, multiplication, differentiation, scaling and
+evaluation at a regular point (`polynomial_add`, `polynomial_sub`, `polynomial_mul`,
+`polynomial_derivative`, `polynomial_scale`, `polynomial_eval`), needing only regularity of the
+input coefficients (and of the scalar in `polynomial_scale`).
+-/
+
 namespace Hex.RealClosure.Specialize
 
 attribute [local instance 2000] Field.toGrindField

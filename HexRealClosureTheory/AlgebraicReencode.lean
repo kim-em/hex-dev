@@ -11,6 +11,17 @@ public import HexSignDetTheory.SelectedRoot
 
 public section
 
+/-!
+# Checked re-encoding preserves algebraic values
+
+A `SignDet.Reencoding` replaces a context's defining polynomial and isolating interval by another
+description of the same root. `Context.rootValue_reencode` and `Context.evalPoly_reencode` show the
+selected root and every polynomial evaluation are unchanged. For elements,
+`Element.denote_reencode`, `Element.sign_reencode` and `Element.reencode_zero_iff` show repacking
+preserves value, cached sign and zero, and `Element.reencodePoly_coeff_value` and
+`Element.reencodePoly_interpret` extend this coefficientwise to polynomials over the extension.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 open HexPolyTheory.Interpret

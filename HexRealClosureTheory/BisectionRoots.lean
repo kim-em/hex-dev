@@ -11,6 +11,16 @@ public import HexRealRootsTheory.TarskiSum
 
 public section
 
+/-!
+# Roots across a bisection cut
+
+`Mode.leadingCoeff_head` shows deflation at a root cut keeps the interpreted leading coefficient,
+and `Mode.roots` that the roots of the original polynomial are the removed point together with the
+roots of the head. `Split.partition` shows the roots of the input in its interval are partitioned
+into the removed point and the roots of the head in the two open intervals on either side of the
+cut.
+-/
+
 namespace Hex.RealClosure.Bisection
 open HexPolyTheory.Interpret HexSturmTheory HexRealRootsTheory.Tarski
 

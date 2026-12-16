@@ -14,6 +14,23 @@ public import HexRealClosureTheory.ModelInventory
 
 public section
 
+/-!
+# Interpreting values at the end of an algebraic tower suffix
+
+`Tower.Model.extend_inventory` shows that every finite family of values at the end of a validated
+algebraic suffix has a finite inventory in the source context: any sign-correct interpretation
+of that inventory extends through the selected roots of the suffix, preserving signs and the
+previously interpreted coefficients. `Tower.Model.extend_packed` strengthens this with
+`Suffix.Bound`, saying each level's generator is a root of its interpreted descriptor with the
+recorded Thom signs, and `Suffix.Packed`, saying each packing record keeps its original equation
+and sign at that generator.
+
+The supporting lemmas `Transport.polynomial_congr`, `Transport.endpoint_congr` and
+`Transport.roots_congr` show that interpretation reads only the listed coefficients and finite
+endpoints, and `Transport.checkedDescriptor_root` places the root of a checked target
+descriptor among the roots of the interpreted source descriptor.
+-/
+
 namespace Hex.RealClosure.Transport
 
 open Hex.SignDet HexRealRootsTheory HexPolyTheory.Interpret

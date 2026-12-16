@@ -9,6 +9,23 @@ public import HexRealClosureTheory.SpecializeFractionRing
 
 public section
 
+/-!
+# Partial coefficient interpretations
+
+`CoefficientMap F G` is a ring homomorphism defined on a subring `domain` of `F`, read totally by
+`CoefficientMap.map` with zero outside the domain. It specializes certificates whose finitely many
+stored coefficients lie in the domain, without a homomorphism on all of `F`. `comap` restricts it
+along a field inclusion, and `polynomial` substitutes it into the stored coefficient array of a
+`DensePoly`.
+
+The `polynomial_*` lemmas show that, under membership and zero-reflection guards on the stored
+coefficients only, substitution preserves the zero polynomial, degree, leading coefficient, size,
+addition, multiplication, subtraction, derivative, scaling and Horner evaluation.
+`Specialize.firstMap` evaluates the first parameter of a two-parameter rational function, and
+`Specialize.firstMap_near` shows that for all sufficiently small positive parameters it is defined
+on a given finite family, reflects zero and preserves infinitesimal signs.
+-/
+
 namespace Hex.RealClosure
 
 attribute [local instance 2000] Field.toGrindField

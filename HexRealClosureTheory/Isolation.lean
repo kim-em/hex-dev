@@ -13,6 +13,22 @@ public import HexRealClosureTheory.BisectionFrontier
 
 public section
 
+/-!
+# Soundness of real root isolation search
+
+Interprets the executable isolation search of `HexRealClosure.Isolation` in an ordered field.
+`Whole.prepare?_success` shows that whole-line preparation, with infinite endpoints, succeeds
+exactly on nonzero squarefree input, and `dispatch?_success` and `search?_success` that the
+dispatch between a bounded interval from `Bounds` and the whole line, and the checked search
+built on it, succeed on every nonzero squarefree polynomial.
+
+`Search.roots` shows that the roots retained by a returned route (`Route.Roots`) are exactly the
+roots of the original polynomial, also when the coefficient bound search fails.
+`Search.bounded_spec` exposes the chosen bound and the invariants of the refined bisection
+frontier, and `Whole.domain_valid` shows that a stored whole-line domain is admissible. These feed
+descriptor completion.
+-/
+
 namespace Hex.RealClosure.Isolation
 open HexPolyTheory.Interpret HexSturmTheory HexRealRootsTheory.Tarski
 

@@ -10,6 +10,18 @@ public import HexRealClosureTheory.Deflation
 
 public section
 
+/-!
+# Correctness of bisection cuts
+
+Under a lawful coefficient interpretation `φ` into an ordered field, `Mode.read?_success` shows a
+cut can be classified at every point of a nonzero polynomial, and `Mode.domains` that the resulting
+head gives admissible `Domain`s on both sides of the cut, with a root at the cut removed by
+deflation. `split?_success` shows `split?` succeeds at every strictly interior point of an
+admissible interval and `Split.domains` that every returned split carries two admissible domains.
+`midpoint_value` shows `midpoint` denotes the arithmetic mean, so `bisect?_success` shows every
+finite admissible interval can be bisected.
+-/
+
 namespace Hex.RealClosure.Bisection
 open HexPolyTheory.Interpret HexSturmTheory
 

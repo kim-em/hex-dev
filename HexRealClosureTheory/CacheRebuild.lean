@@ -9,6 +9,18 @@ public import HexRealClosureTheory.CacheModels
 
 public section
 
+/-!
+# Models of inclusion-cache rebuilding
+
+Interprets `InclusionCache.rebuild?`, which replays a suffix of root adjunctions against a cache of
+predecessor inclusions, in a real closed field. `CacheResult.Model` interprets a rebuilt target
+together with its predecessor inclusion, original owner and updated cache.
+`InclusionCache.rebuild?_models` proves that rebuilding from a canonical target model always
+succeeds and is modelled: a cache hit or a reused root keeps the existing interpretation, and an
+unmatched root extends the target by `Tower.Model.adjoin` while transporting all prior cache
+entries. `CacheGather` uses it for registration of gathered contexts.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {base : BaseContext.PackedContext registry}

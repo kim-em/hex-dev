@@ -13,6 +13,21 @@ public import Mathlib.Tactic.NormNum
 
 public section
 
+/-!
+# Ordered algebraic real closures
+
+`Ambient K` is an ordered real closed field together with a strictly monotone inclusion of the
+ordered field `K` over which it is algebraic. It is a semantic object for proofs, not an executable
+carrier. `exists_ambient` obtains one from the Tau Ceti real closure, `ofField` chooses it, and
+`inclusion_lt`, `inclusion_zero`, `inclusion_sign` and `exists_sqrt` record its basic order facts.
+
+The `Infinitesimal` section specializes to the rational-function field `Hex.RationalFn L` with its
+infinitesimal order. `infinitesimal` is its ambient closure, `coefficientHom`, `mappedHom`,
+`mappedNativeHom` and `nativeHom` interpret old coefficients and native fractions there with
+matching signs, and `X_pos`, `X_lt_coefficient`, `exists_sqrt_X`, `inv_X_gt_int` and `sqrt_X_lt_C`
+show the indeterminate is a positive infinitesimal with a square root that is also infinitesimal.
+-/
+
 namespace Hex.RealClosure
 
 attribute [local instance 2000] Field.toGrindField

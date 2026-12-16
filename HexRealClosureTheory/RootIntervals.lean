@@ -10,6 +10,17 @@ public import HexRealClosureTheory.IsolationRoots
 public import HexSignDetTheory.SelectedProducer
 
 public section
+
+/-!
+# Soundness of the isolating-interval root comparison
+
+`Root.intervalOrder_sound` shows that when `Root.intervalOrder?` orders two selected roots by
+disjoint isolating intervals (checked with `endpointsLE`), the returned ordering is the order of
+their values in a real closed field `K` under the coefficient interpretation `φ`. It needs only
+the ring and sign laws of `φ`, not preservation of inverses or division. `RootOrder` uses it for
+the interval branch of `Root.compare`.
+-/
+
 namespace Hex.RealClosure.Isolation
 open HexPolyTheory.Interpret HexRealRootsTheory
 

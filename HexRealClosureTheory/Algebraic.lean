@@ -13,6 +13,27 @@ public import HexPolyTheory.Pseudo
 
 public section
 
+/-!
+# Interpretation of simple algebraic extensions
+
+Given a lawful coefficient interpretation `f` into a real closed field `K`, this file interprets a
+selected-root `Context` and its `Element`s: `Context.rootValue` is the root chosen by the
+descriptor, `Context.evalPoly` evaluates a stored polynomial there, and `Element.denote` evaluates a
+stored representative.
+
+The sign layer is proved correct: `Context.signQuery_spec`, `Context.intervalSign?_spec`,
+`Context.singleSign?_spec` and `Context.signPoly_spec` show that the full sign computation, and each
+shortcut whenever it returns `some sign`, gives the sign of the interpreted value, and
+`Context.queryPoly_sign` and `Context.evalPoly_reduce` show query reduction and reduction by the
+defining polynomial preserve it. The `Scaled` lemmas relate the polynomial gcd and extended gcd
+computed by long division with a precomputed reciprocal of the divisor's leading coefficient to
+Mathlib's gcd and a Bézout identity when the interpretation also preserves coefficient division. On
+elements, `Element.denote_add`, `Element.denote_mul`, `Element.denote_inv`, `Element.denote_div` and
+the related `denote` lemmas show the field operations are homomorphic (inversion and division also
+need preservation of coefficient division), while `Element.equal_spec` and `Element.compare_spec`
+show equality and comparison agree with the interpreted values.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 open HexPolyTheory HexPolyTheory.Interpret HexRealRootsTheory

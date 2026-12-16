@@ -9,6 +9,18 @@ public meta import HexRealClosureTheory.NativeReplay
 public import HexRealClosure.QueryOperations
 
 public meta section
+
+/-!
+# Reader expressions over cached predecessor operations
+
+Given the `NativeOperations` of a predecessor carrier, `NativeOperations.core` builds the typed
+operation record used by the core readers, and `NativeOperations.reduction` computes an owner's
+reduction with those operations. `NativeOperations.packingReader`,
+`NativeOperations.valueSignReader` and `NativeOperations.inverseReader` assemble the reader
+expressions for packing requests, stored-operand signs and inverse equations at the original
+owner, using the operation readers of `HexRealClosure.QueryOperations`.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta Hex.SignDet
 

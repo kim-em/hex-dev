@@ -9,6 +9,17 @@ public meta import HexRealClosureTheory.NativeAssembly
 public meta import HexRealClosureTheory.NativeBatch
 
 public meta section
+
+/-!
+# Native record assembly from retained prefix models
+
+`NativeModels.assembly` builds a `NativeAssembly` from a retained `NativeChain` and its prefix
+models, giving each owner its predecessor's codecs and a scalar reader from
+`NativeModels.replaySignReader`. `NativeChain.reconstructModels` uses this assembly to supply the
+demanded records during staged dependency discovery in `NativeChain.reconstruct`, with
+`NativeBatch.prepare` when `Hex.RealClosure.batchLookups` is set.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

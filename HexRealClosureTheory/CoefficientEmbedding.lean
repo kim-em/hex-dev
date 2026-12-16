@@ -9,6 +9,23 @@ public import HexRealClosureTheory.CoefficientSelected
 
 public section
 
+/-!
+# Embedding ordered coefficient fields before specialization
+
+`CoefficientMap.ofHom` views a field homomorphism as a coefficient map defined on the whole field.
+`Specialize.nestedHom_sign` shows that a strictly monotone embedding `F →+* ℝ` preserves the sign
+of a rational function in successive infinitesimals, and `Specialize.nested_embedding` uses it to
+transport a checked selected-root descriptor and its selected signs over two infinitesimals from
+`F` to `ℝ`.
+
+`Specialize.Native.nested_selected` combines this embedding with the first- and second-parameter
+specializations: for any positive cap it finds real parameters `0 < second < first < cap` at which
+the transported descriptor is accepted by `Descriptor.ofReplay?`, realizes the recorded selected
+signs, and preserves the signs and zero pattern of a requested finite set of coefficients. These
+results take an explicit equality between the native and Mathlib field-operation instances, along
+which the `nestedEvidence` and `nestedFractions` transports align the evidence.
+-/
+
 namespace Hex.RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField
 variable {F G : Type} [Field F] [DecidableEq F] [Field G] [DecidableEq G]

@@ -10,6 +10,20 @@ public import HexRealClosureTheory.SignReplay
 public import HexRealClosure.InverseReplay
 
 public meta section
+
+/-!
+# Cached operation dictionaries for native carriers
+
+`NativeOperations` holds operation dictionaries (one, addition, negation, subtraction,
+multiplication, inverse, division and natural-number cast) on a native carrier, each with its
+kernel-checked equality to the ordinary instance, together with a sign callback.
+`NativeOperations.native` gives them for the base carrier, and `NativeOperations.extend` builds
+those of an algebraic extension from its packing, stored-sign and inverse inventories, so that
+inversion uses a checked inverse equation rather than running the extended Euclidean algorithm.
+`NativeModels.replaySignReader` instantiates the scalar sign reader with a predecessor model and
+these operations.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

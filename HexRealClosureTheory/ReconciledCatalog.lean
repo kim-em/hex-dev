@@ -10,6 +10,23 @@ public import HexRealClosureTheory.ReconciledRealization
 
 public section
 
+/-!
+# Catalog-driven reconciled gathering: correctness
+
+`Catalog.Models` says every real-constant prefix installed in a `Catalog` comes from a
+`RealPrefix.Model`. It holds for `Catalog.empty` (`Catalog.Models.empty`) and is preserved by
+installing a modeled prefix (`Catalog.Models.insert`); `Catalog.Models.model`,
+`Catalog.Models.history` and `Catalog.Models.realization` recover the model and the base
+realization at a chosen depth.
+
+Under `Catalog.Models`, `Shared.gatherReconciledFrom?_success` and
+`Live.Request.gatherReconciledFrom?_success` show that catalog-driven gathering succeeds when one
+installed prefix contains the base constants of every owner, in any order. The `_history` and
+`_models` theorems recover the chosen prefix, its realization and a canonical model of the
+result, and `Live.Request.gatherReconciledFrom?_realize` gives one real-number reader for all
+original and transported inventories of a gathered live request.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- Semantic premises for each actual prefix retained by the immutable native

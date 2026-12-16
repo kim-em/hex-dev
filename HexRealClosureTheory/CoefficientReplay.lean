@@ -10,6 +10,20 @@ public import HexSignDet.Table
 
 public section
 
+/-!
+# Coefficient maps on sign-determination replays
+
+Transports the recursive Ben-Or–Kozen–Reif (BKR) sign-determination replay of `Hex.SignDet` along
+a `CoefficientMap`. `Node.substitute` maps a node's polynomial and certificate data and keeps its
+integer system, rank certificate, row positions and query values; `Node.check_map` preserves every
+local node check, including shared query reductions and all moment replays.
+`Replay.substitute` maps each node of a replay tree, and `Replay.check_map` preserves the whole
+accepted tree when the inventory `Replay.coefficients` lies in the domain, reflects zero and keeps
+its sign. `Replay.table_rows_map` and `Replay.table_count_map` show that the extracted sign table is
+unchanged, and `Replay.firstMap_near` applies this to the first-parameter specialization for all
+sufficiently small positive parameters. `CoefficientDescriptor` builds on it.
+-/
+
 namespace Hex.SignDet.Node
 open RealClosure.CoefficientMap
 attribute [local instance 2000] Field.toGrindField

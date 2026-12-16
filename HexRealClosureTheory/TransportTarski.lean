@@ -10,6 +10,18 @@ public import HexRealClosureTheory.TransportPower
 
 public section
 
+/-!
+# Transporting Tarski query certificates
+
+A Tarski query certificate records the signed remainder chains, endpoint signs and sign
+variations that determine a Tarski query value on an interval. `endpoint` and `query`
+interpret an interval endpoint and a whole certificate along a coefficient map. `Evaluation`,
+`EndpointData` and `OrderData` collect the finite obligations of Horner evaluation, endpoint
+signs and endpoint comparison, and `endpoint_sign`, `endpoint_nonvanishing` and `endpoint_lt`
+transport them. `query_check` shows that an accepted certificate is still accepted after
+interpretation, under the obligations collected in `QueryData`.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E] [CommRing K] [DecidableEq K]

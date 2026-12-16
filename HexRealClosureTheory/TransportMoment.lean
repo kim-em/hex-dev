@@ -10,6 +10,19 @@ public import HexSignDet.MomentReplay
 
 public section
 
+/-!
+# Transporting sign-determination moments
+
+A moment `Hex.SignDet.moment qs es` is the product of the query polynomials `qs` raised to the
+exponents `es`, computed by binary powering and a left-associated product fold. `PowerData`,
+`FoldData` and `MomentData` list the finite arithmetic obligations of that computation, and
+`moment_polynomial` shows that interpretation commutes with the moment. `moment_check` transports
+the moment checker, including its optional product reduction and Tarski query.
+
+The `Finite` versions assume only the reached obligations; the others assume a `Closed` domain,
+from which `PowerData.of_closed`, `FoldData.of_closed` and `MomentData.of_closed` derive them.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} [Zero E] [DecidableEq E]

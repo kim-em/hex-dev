@@ -11,6 +11,34 @@ public import HexOrderedFnTheory.LiouvilleTests
 
 public section
 
+/-!
+# Staged base model factory conformance checks
+
+Checks the model factories of `HexRealClosureTheory.BaseFactory` and their consumers on a base built
+from the rationals, one Liouville-number constant and up to two infinitesimals.
+
+- **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
+- **Mode:** always
+- **Covered operations:**
+  - `RealPrefix.Model.register`
+  - `PackedContext.Realization.restrict?`
+  - `Tower.Context.model?`
+  - `Tower.BaseInclusion.make?`
+  - `Tower.BaseInclusion.Model.derive`
+  - `PackedContext.Realization.reference`
+  - `Tower.Shared.gather?`
+- **Covered properties:**
+  - restricting the staged realization to a base without the constant succeeds
+  - owner lookup succeeds across a proper real prefix and a smaller infinitesimal depth, and the
+    child model of an adjoined descriptor preserves its parent's values
+  - the derived source model of a checked inclusion agrees with the reference model
+  - the constructed packed reference is accepted by owner lookup
+  - gathering four owners succeeds and both copies of a repeated owner give the same values
+- **Covered edge cases:**
+  - an empty real-constant prefix (`rationalModel.context.keys = []`)
+  - a repeated owner in the gathered list
+-/
+
 open scoped List
 
 namespace Hex.RealClosure.BaseContext.FactoryTests

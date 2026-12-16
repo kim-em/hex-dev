@@ -13,6 +13,20 @@ public import Mathlib.Algebra.Order.Hom.Monoid
 
 public section
 
+/-!
+# Ordered models of staged base fields
+
+`Chain.Ordered` equips a staged base chain's native carrier with a field structure from its native
+dictionary and a strict order whose sign is the native sign. `RealContext.Interpretation.ordered`
+takes the order of a real prefix from its injective embedding into `ℝ`,
+`Chain.Ordered.infinitesimal` gives the next rational-function field the order of a positive
+infinitesimal, and `Chain.Realization.ordered` builds the order for any realized chain.
+
+`FieldEmbedding.strictMono` and `Chain.Realization.embedding_mono` show a sign-preserving checked
+embedding is strictly monotone. `Chain.Ordered.ambient` builds an `Ambient` real closure of the
+ordered carrier, and `Chain.Ordered.towerModel` the base's `Tower.Model` in it.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

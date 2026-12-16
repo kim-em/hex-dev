@@ -11,6 +11,30 @@ public import HexRealClosureTheory.BaseReconstructionTests
 
 public section
 
+/-!
+# Reconciled gathering conformance checks
+
+These theorems check reconciled gathering of a tower context whose base constants are reversed
+relative to the target, and root agreement for a reconciled live collection.
+
+- **Oracle:** none (each property is a theorem, checked by the kernel; `#print axioms` checks
+  that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `Shared.gatherReconciled?`
+  - `Live.Request.gatherReconciled?`
+  - `Live.Collection.reconciledModel`
+- **Covered properties:**
+  - with base constants `[α, β]` against a target `[β, α]` with more infinitesimals, the ordered
+    base inclusion is rejected, while reconciled gathering succeeds with a model and preserves
+    the signs of all suffix values (`reverse_keys`)
+  - in a reconciled collection, the transported child generator of a selected root is the root of
+    the refreshed descriptor and equals the original selected root (`Live.root_agreement`)
+- **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
+  - base constants in reversed order
+-/
+
 namespace Hex.RealClosure.Tower.ReconciledTests
 
 /-- A full algebraic suffix over two reversed providers enters the shared

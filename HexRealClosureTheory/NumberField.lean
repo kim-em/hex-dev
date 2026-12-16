@@ -11,6 +11,20 @@ public import HexRealAlgebraicTheory.FieldSign
 
 public section
 
+/-!
+# Real roots over a real number field: correctness
+
+For a `RealAlgebraicNumber` generator, `NumberField.value` interprets `QAdjoin` coordinates as
+real numbers at the generator's selected real embedding. The `value_*` lemmas show it is a ring
+homomorphism compatible with division and inverse, `value_complex` recovers the complex value,
+`value_eq_zero` reflects zero, and `sign_spec` identifies the coordinate sign with the sign of the
+real value; `common_value` treats coordinates produced by `QAdjoin.common`. `rootValue` and
+`polynomial` interpret root entries and polynomials. The theorems `roots_success`, `roots_all`,
+`roots_spec` and `roots_sorted` show that `NumberField.roots` succeeds on every input, returns
+`.all` exactly for the zero polynomial, and otherwise lists every real root once, with its
+multiplicity, in increasing order. They specialize the general results for `Roots.roots`.
+-/
+
 namespace Hex.RealClosure.NumberField
 
 open HexPolyTheory.Interpret

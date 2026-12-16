@@ -10,6 +10,20 @@ public import HexSignDet.Replay
 
 public section
 
+/-!
+# Transporting Ben-Or–Kozen–Reif replays
+
+A sign-determination `Replay` is the recursion tree of the Ben-Or–Kozen–Reif algorithm, with a
+`Node` at each step holding its preprocessing, moments, integer linear system and rank
+certificate. `node` and `replay` interpret the coefficients and context of each node, keeping
+the integer data and the tree's shape. `node_check` and `replay_check` show that an accepted
+replay is still accepted after interpretation, under the obligations collected in `NodeData` and
+`ReplayData`.
+
+The `Finite` versions assume only the reached arithmetic obligations; `Finite.NodeData.of_closed`
+and `Finite.ReplayData.of_closed` derive them from a `Closed` domain.
+-/
+
 namespace Hex.RealClosure.Transport
 
 variable {E : Type u} {K : Type v} {C : Type w} {D : Type z}

@@ -11,6 +11,40 @@ public import HexRealClosureTheory.ReconciledGatherTests
 
 public section
 
+/-!
+# Reconciled enlargement conformance checks
+
+These theorems and `example`s check that the public results of `ReconciledLive` and
+`ReconciledRealization` compose through one and two enlargements, on arbitrary inputs and on the
+Liouville base of `ReconciledCatalogTests` with one infinitesimal.
+
+- **Oracle:** none (each property is a theorem or `example`, checked by the kernel;
+  `#print axioms` checks that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `selectedValue`
+  - `Live.Request.gatherReconciled?`
+  - `Live.Collection.enlarge?`
+  - `Shared.gatherReconciled?`
+  - `Shared.enlarge?`
+  - `Live.Enlargement.realizeReconciled_model`
+- **Covered properties:**
+  - the `selectedValue` of a descriptor is a root of its head polynomial in its interval
+  - after two enlargements, every frame's values, polynomials and selected roots are the images of
+    the original ones under the composed inclusion (`preserve_frames`)
+  - for any root over the Liouville base, gathering and two enlargements succeed, and each added
+    parameter is positive and smaller than every positive value of its predecessor
+    (`provider_twice`)
+  - with reversed base constants, the ordered base inclusion is rejected while reconciled
+    gathering and enlargement succeed with a model (`reverse_enlarge`)
+  - after two enlargements, one real-number reader fixes every inherited coefficient and reads the
+    last parameter as positive (`provider_twice_realized`)
+- **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
+  - base constants in reversed order
+  - two successive enlargements
+-/
+
 namespace Hex.RealClosure.Tower.ReconciledEnlargementTests
 
 open Live

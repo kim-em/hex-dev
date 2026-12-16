@@ -15,6 +15,20 @@ public import Mathlib.Basic.Sign.Basic
 
 public section
 
+/-!
+# Soundness of Cauchy-type root bounds
+
+Interprets the executable root bounds of `HexRealClosure.Bounds` in an ordered field. `root_abs_lt`
+is the strict Cauchy bound over any ordered field, with no Archimedean hypothesis. `check_sound` and
+`Bound.roots` show that an accepted `Bound` strictly encloses every root of the interpreted
+polynomial, and `Bound.domain` turns it into root-free endpoints of a `HexSturmTheory.Domain` for a
+squarefree polynomial.
+
+`find?_dyadic` describes the value found by `find?` as a dyadic power or the coefficient-height
+candidate. `height_check`, `find?_isSome` and `find?_isSome_monic` show that the search succeeds
+whenever the leading coefficient has absolute value at least one, in particular for monic factors.
+-/
+
 namespace Hex.RealClosure.Bounds
 
 open Finset

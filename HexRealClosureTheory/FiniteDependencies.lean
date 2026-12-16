@@ -11,6 +11,22 @@ public import HexRealClosureTheory.FiniteSupport
 public meta import HexRealClosureTheory.FiniteSupport
 
 public meta section
+
+/-!
+# Predecessor dependency discovery for finite replay
+
+Metaprograms that collect, before any interpretation or point is chosen, the native records needed
+by the finite premises of a chain of algebraic levels. A `Level` holds one owner's packing, sign
+and inverse inventories and local reader variables. `Level.lower` maps a reached operation,
+literal replay, leading guard or scalar cast to its exact predecessor premises, stopping at
+`dependencyBoundary`, and `descend` follows these dependencies through all levels.
+
+`collectDependencies` repeatedly discovers missing lookups, inserts the corresponding checked
+records and rebuilds discovery, returning a `Discovery` of updated levels, remaining base
+operations and guards, and known closed lookups. Saturation means only that no lookup is missing;
+it proves no theorem, and the remaining obligations go to the base and prefix suppliers.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

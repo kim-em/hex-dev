@@ -11,6 +11,24 @@ public import HexRealClosureTheory.BaseFactory
 
 public section
 
+/-!
+# Canonical models of tower contexts
+
+Defines the canonical interpretation of a tower context in a real closed field over a fixed target
+base. `Origin.model?` interprets a context from its stored origin: the base inclusion supplies the
+coefficient interpretation and the stored suffix of selected-root descriptors supplies the
+algebraic roots. `Context.model?` applies it to a context's own origin.
+
+`Context.model?_isSome` shows that the factory succeeds exactly when the context's base constants
+form a sublist of the target's and it has at most as many infinitesimals.
+`Context.model?_base`, `Context.model?_baseMap` and `Context.model?_value` describe it at base
+contexts. `Context.model?_adjoin`, `Context.model?_embed` and `Suffix.model?_extend` show that it
+is compatible with root adjunction and preserves parent values. `Origin.model?_next`,
+`Context.model?_next_eq` and `Context.model?_next` show that passing to the next infinitesimal
+base maps canonical models to their ordered images. `OwnerReader`, `CacheModels` and
+`CacheGather` read owner models through this factory.
+-/
+
 open scoped List
 
 namespace Hex.RealClosure.Tower

@@ -10,6 +10,24 @@ public import HexSignDet.QueryReduction
 
 public section
 
+/-!
+# Specializing positive-scaled moment reductions
+
+Substitutes a real parameter into the reduction certificates of `HexSignDet.Reduction` and
+`HexSignDet.QueryReduction`, in which each step replaces a product by its remainder with a
+positive scale. `ReductionStep.specialize`, `Reduction.specialize` and
+`QueryReduction.specialize` substitute the stored polynomials and witnesses, keeping factor
+indices and slot order, and the `fractions` and `fractionsFrom` definitions collect the finitely
+many rational functions involved.
+
+The `check_specialize` and `checkFrom_specialize` theorems show an accepted reduction is still
+accepted after substitution when those rational functions are regular, keep their zero pattern
+and keep their signs; `Reduction.factors_specialize`, `QueryReduction.queries_specialize` and
+`QueryReduction.operands_specialize` show factors and reduced operands are substituted in place.
+The `specialize_near` theorems give a neighbourhood of `0⁺` on which this holds for an ordered
+coefficient embedding. `polynomial_one` is the specialization of the constant polynomial `1`.
+-/
+
 namespace Hex.SignDet.ReductionStep
 open RealClosure.Specialize
 attribute [local instance 2000] Field.toGrindField

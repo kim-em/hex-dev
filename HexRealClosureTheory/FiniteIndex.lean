@@ -10,6 +10,19 @@ public import HexRealClosureTheory.TransportInventory
 public meta import HexRealClosureTheory.FiniteData
 
 public meta section
+
+/-!
+# Indexed coefficient lookup in finite agreements
+
+Metaprograms that prove the domain membership of one coefficient `p.coeff i` with a literal index
+from a finite agreement `Transport.Inventory.Agreement` over a closed coefficient inventory.
+`lookupCoefficient` finds the coefficient's position in the inventory, proves list membership
+through a kernel-checked suffix equation, and transports the retained membership along the index
+equality to the complete requested predicate. `lookupCoefficientCached` reuses the inventory walk
+(`CoefficientWalk`, `CoefficientCache`) across requests but checks each result in full. Open
+inventories and missing coefficients give no proof.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

@@ -11,6 +11,31 @@ public import HexOrderedFnTheory.LiouvilleTests
 
 public section
 
+/-!
+# Tower gathering conformance checks
+
+Checks, as `example`s, the gathering and shared-enlargement models of `CacheGather` and
+`SharedPresentation` over a real-prefix history registered with a Liouville-number provider.
+
+- **Oracle:** none (each statement is proved from the general model theorems it instantiates)
+- **Mode:** always
+- **Covered operations:**
+  - `Tower.Shared.gather?_models`
+  - `Tower.Shared.Model.enlarge`
+  - `Tower.Shared.Model.add?`
+  - `Tower.Shared.Model.targetToUnion_add`
+  - `Tower.Shared.Model.toUnion_embed`
+- **Covered properties:**
+  - gathering a nested two-root tower with a repeated owner succeeds and has a model
+  - the shared union embedding is additive on gathered values and agrees with the parent's
+    generator under root adjunction
+  - enlargement, registration of the previous shared context and a second enlargement each
+    succeed with models, and the second enlargement embeds the registered values through
+    `Ambient.coefficientHom`
+- **Covered edge cases:**
+  - a repeated owner in the gathered list
+-/
+
 open scoped List
 
 namespace Hex.RealClosure.BaseContext.GatherTests

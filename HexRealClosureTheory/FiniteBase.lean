@@ -12,6 +12,23 @@ public meta import HexRealClosureTheory.FiniteIndex
 public meta import HexRealClosureTheory.FiniteLists
 
 public meta section
+
+/-!
+# Finite-data suppliers for the guarded base interpretation
+
+Metaprograms that discharge finite transport obligations at the first level, the guarded base
+interpretation built by the staged bootstrap. A `Base` (`Base.ofClosed`) retains its reader,
+guarded domain and closure proof. `Base.bindAgreement` retargets the bootstrap's finite agreement
+to that named reader and domain, adding closed agreements as kernel-checked theorems.
+
+`Base.domains` supplies domain memberships from the closure proof for zero, one and reached
+natural casts, `Base.supply` derives the reached sum, product, difference, scaling,
+differentiation, evaluation and power premises from coefficient memberships, and
+`agreementSupplier` supplies retained domain, sign, zero-reflection and leading-coefficient guards
+from the finite agreement, projecting whole coefficient blocks where possible. Unretained
+coefficients give no proof, and callers kernel-check the assembled term.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 

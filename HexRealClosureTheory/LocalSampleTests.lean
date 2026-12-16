@@ -9,6 +9,33 @@ public import HexRealClosureTheory.LocalSample
 
 public section
 
+/-!
+# Per-region sample conformance checks
+
+These `example`s check that the correctness theorems of `LocalSample` compose for an arbitrary
+`Family` and model of the parent context.
+
+- **Oracle:** none (each property is an `example`, checked by the kernel)
+- **Mode:** always
+- **Covered operations:**
+  - `Family.cells`
+  - `Family.sections`
+  - `Family.sectors`
+  - `Family.sector?`
+  - `Family.sectorBetween?`
+  - `Region.sample`
+- **Covered properties:**
+  - every point lies in exactly one cell, whose sample computes the input signs at that point
+  - a sector sample computes the input signs at every point of its sector
+  - each root gives a section cell sampled by `Tower.Sample.ofRoot`
+  - the cell containing a point between two adjacent roots is the bounded sector between them
+  - `Family.sectorBetween?` succeeds on the endpoints of every sector
+- **Covered edge cases:**
+  - empty root family (whole-line sector)
+  - left and right exterior rays
+  - sections, whose `Region.Ordered` holds trivially
+-/
+
 namespace Hex.RealClosure.Tower.Sample
 variable {registry : BaseContext.Registry} {parent : Context registry} {K : Type u}
 variable [Field K] [LinearOrder K] [DecidableEq K] [IsStrictOrderedRing K] [IsRealClosed K]

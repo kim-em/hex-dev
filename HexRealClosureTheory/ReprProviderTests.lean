@@ -14,6 +14,33 @@ public meta import Lean
 
 public meta section
 
+/-!
+# Registered-provider `Repr` reconstruction conformance checks
+
+Checks that the `Repr` output of packed and indexed tower values over the registered provider
+of `ReprProviderData` parses and elaborates back to the same values, and that catalogs
+without the matching validated prefix reject them.
+
+- **Oracle:** none (expected values are cross-checks of each reconstructed value's
+  `writeText` against the original's, plus the signs of the sampled values)
+- **Mode:** always
+- **Covered operations:**
+  - `reprStr` on `PackedElement`, `PackedPolynomial`, `PackedRoot`, `PackedRootSet`
+  - `reprStr` on `Root` and `RootSet` over a restored parent context
+  - `ReprFormat.readPacket`
+  - `Catalog.restoreElement`, `Catalog.restorePolynomial`, `Catalog.restoreRoot`,
+    `Catalog.restoreRootSet`, `Catalog.restoreRootText!`, `Catalog.restoreRootSetText!`
+- **Covered properties:**
+  - emitted expressions elaborate to values with the same `writeText` wire form
+  - reconstructed element and polynomial coefficients keep their signs
+  - restoring with a changed provider version or a missing provider fails with
+    `"unknown validated base"`
+  - the version-2 base catalog reads only the version-2 prefix
+- **Covered edge cases:**
+  - roots whose parent context has an algebraic predecessor
+  - empty catalog
+-/
+
 namespace Hex.RealClosure.Tower.ReprProviderTests
 
 open Lean Meta Elab Command

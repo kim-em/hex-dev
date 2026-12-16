@@ -9,6 +9,30 @@ public import HexRealClosureTheory.LiveReplay
 
 public section
 
+/-!
+# Live replay conformance checks
+
+These theorems check that the real-valued readers of `LiveReplay` can be used by an importing
+module on gathered and enlarged live collections.
+
+- **Oracle:** none (each property is a theorem, checked by the kernel; `#print axioms` checks
+  that only the standard axioms are used)
+- **Mode:** always
+- **Covered operations:**
+  - `Request.gather?`
+  - `Collection.realizeReplay`
+  - `Collection.enlarge?`
+  - `Enlargement.realizeReplay_model`
+- **Covered properties:**
+  - for a selected root in a gathered request, there are a descriptor and a value such that the
+    reader's value is the unique real root satisfying the descriptor's interval and sign row
+    (`selected_unique`)
+  - after two enlargements, one reader satisfies the exporter laws of the second target and reads
+    both infinitesimal parameters as positive (`enlarge_twice`)
+- **Covered edge cases:**
+  - two successive enlargements
+-/
+
 open scoped Hex.OrderedFn.Infinitesimal
 
 namespace Hex.RealClosure.Tower.Live.ReplayTests

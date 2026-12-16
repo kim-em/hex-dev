@@ -10,6 +10,18 @@ public import HexRealClosureTheory.BaseMap
 
 public section
 
+/-!
+# Restricting provider models to real subsequences
+
+`FieldEmbedding.transcendence` shows relative transcendence restricts along an injective coefficient
+embedding that preserves real values. Using it, `RealChain.Realization.restrict_subsequence` gives
+every source chain accepted by `RealChain.subsequence?` into a realized target its own realization,
+with the target's fixed provider values. `RealPrefix.Model.submodel?` packages this as a provider
+model, `RealPrefix.Model.submodel?_keys` shows it has the requested keys, and
+`RealPrefix.Model.submodel?_isSome` that it succeeds exactly when the source keys are a sublist of
+the target's.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 open OrderedFn OrderedFn.Oracle

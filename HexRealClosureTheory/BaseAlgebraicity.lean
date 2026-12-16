@@ -10,6 +10,16 @@ public import Mathlib.RingTheory.Algebraic.Integral
 
 public section
 
+/-!
+# Algebraicity of infinitesimal ambient closures over the mapped base
+
+If a coefficient field `R` is algebraic over `B`, then the ambient real closure of `R(δ)` is
+algebraic over `B(δ)` through `Ambient.mappedHom`; this is `Ambient.mapped_algebraic`.
+`Ambient.mappedNative_algebraic` and `Ambient.nativeHom_algebraic` restate it for the native
+rational-function field dictionaries used by checked tower conversion. The proof transfers
+algebraicity of rational function fields from Mathlib's `RatFunc` to `Hex.RationalFn`.
+-/
+
 namespace Hex.RealClosure
 
 attribute [local instance] Polynomial.algebra

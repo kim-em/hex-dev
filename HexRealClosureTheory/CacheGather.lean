@@ -12,6 +12,24 @@ import all HexRealClosure.TowerTransport
 
 public section
 
+/-!
+# Models of gathered tower contexts
+
+Interprets `Shared`, the executable gathering of several tower contexts into one shared target
+over a common base, in a real closed field `R`. `Shared.Model` packages a canonical model of the
+shared target, models of every original owner with their inclusions, and a model of the
+predecessor `InclusionCache`, all read from one `OwnerReader`.
+
+`Shared.Model.empty` models the empty gathering. Registration (`Shared.Model.add?`,
+`Shared.Model.add?_transport`, `Shared.Model.register?`) and `Shared.Model.collect?` extend the
+model using the cache-rebuild results of `CacheRebuild`; `Shared.gather?_models` and
+`Shared.Model.ofGather` then interpret every result of `Shared.gather?`. Gathered values,
+polynomials, signs and comparisons agree with the original owners (`Shared.Model.value`,
+`Shared.Model.value_of_model`, `Shared.Model.polynomial`, `Shared.Model.sign`,
+`Shared.Model.compare`). `Shared.Model.enlarge?` and `Shared.Model.enlarge` interpret shared
+infinitesimal enlargement, the latter returning a complete model of the enlarged gathering.
+-/
+
 open scoped List
 
 namespace Hex.RealClosure.Tower

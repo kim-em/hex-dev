@@ -12,6 +12,21 @@ public meta import HexRealClosureTheory.FiniteDependencies
 public meta import HexRealClosureTheory.FiniteLists
 
 public meta section
+
+/-!
+# Joint finite reconstruction of algebraic coordinates
+
+Metaprograms that turn a saturated dependency `Discovery` for a predecessor-ordered native chain
+into one kernel-checked existential over real coordinates. `reconstruct` collects the first
+level's replay support, the original arithmetic inputs and extra caller support before choosing
+the base interpretation from the validated staged base history. It then builds each level's
+finite data with the base and `Prefix` suppliers, proves every remaining discovered guard and
+requested premise, and returns a `Reconstruction` whose statement asserts the coefficient
+interpretation and all algebraic coordinates, each level read at the preceding coordinate, with
+their `Packing.Inventory.Conditions`. `Prefix.joint` exports the analogous joint existential for
+an already verified chain of prefixes with a fixed first reader.
+-/
+
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
