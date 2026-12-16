@@ -146,6 +146,13 @@ where
       let k := key a
       if seen.contains k then go seen l acc else go (seen.insert k) l (a :: acc)
 
+/-- The index of the first occurrence of each polynomial of `fam`, keyed by its term list
+(`MvPoly.termsList`, which decides `==`): a hash-map replacement for `fam.findIdx? (· == p)`
+when many members are looked up in one family. -/
+def indexOf (fam : List (Poly n)) : Std.HashMap (List (Mono n × Int)) Nat :=
+  fam.zipIdx.foldl (fun m (p, i) => if m.contains p.termsList then m else m.insert p.termsList i)
+    {}
+
 /-- `eraseDupsOnM` without ticks. -/
 def eraseDupsOn {α κ : Type} [BEq κ] [Hashable κ] (key : α → κ) (l : List α) : List α :=
   Id.run (eraseDupsOnM (pure ()) key l)
