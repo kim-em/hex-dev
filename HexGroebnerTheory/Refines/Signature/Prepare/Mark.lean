@@ -14,7 +14,8 @@ public import Mathlib.Order.Basic
 
 /-! Sorting the rows of a signature round and marking repeated signatures.
 
-`prepare` sorts the row indices by `mergeSort` under a comparison that is the
+`prepare` sorts the row indices by `mergeSort` (natively, `sortPositions_toList`)
+under a comparison that is the
 order of a key (the decoded label), then marks a row `duplicate` when its key
 equals that of the row before it (`mark_spec`). `mergeSort` is stable
 (`sort_spec`): indices of equal key keep their increasing order. With the
@@ -195,6 +196,16 @@ theorem mark_spec {cmp : Sig → Sig → Ordering} {g : Workspace → Workspace}
 /-- The row order of `prepare`, by `mergeSort` of the indices under `cmp`. -/
 abbrev order (cmp : Sig → Sig → Ordering) (rows : Array Row) : List ℕ :=
   (Array.range rows.size).toList.mergeSort fun a b => cmp rows[a]!.sig rows[b]!.sig != .gt
+
+/-- The native position sort of the row signatures is the row order. -/
+theorem sortPositions_toList (T : MonomialTable) (o : TermOrder) (rows : Array Row) :
+    (Native.Vectors.sortPositions T o (rows.map (·.sig))).toList = order (compareSig T o) rows := by
+  have hget : ∀ a : ℕ, (rows.map (·.sig))[a]! = (rows[a]! : Row).sig := fun a => by
+    by_cases h : a < rows.size
+    · rw [getElem!_pos _ a (by simpa using h), getElem!_pos rows a h, Array.getElem_map]
+    · rw [getElem!_neg _ a (by simpa using h), getElem!_neg rows a h]; rfl
+  simp only [Native.Vectors.sortPositions, Native.Vectors.sortPositionsPortable, Array.size_map,
+    hget, List.toList_toArray, order]
 
 theorem getElem!_eq {L : List ℕ} {p : ℕ} (hp : p < L.length) : L[p]! = L[p] := getElem!_pos L p hp
 

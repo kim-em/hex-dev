@@ -24,7 +24,12 @@
    coordinate (lex, grlex) or the last one with the comparison reversed
    (grevlex). `pack` returns `none` when a coordinate exceeds 2^32 - 1 and
    otherwise writes each coordinate as a little-endian u32 word; `query` writes
-   little-endian u64 words. No pointer is retained and nothing is mutated. */
+   little-endian u64 words.
+
+   `lean_hex_groebner_sort_sigs` and `lean_hex_groebner_sort_positions`
+   compute `Native.Vectors.sortSigsPortable` and `sortPositionsPortable`, the
+   stable increasing sort of signatures by `compareSig` (see
+   `vectors_sig_order`). No pointer is retained and nothing is mutated. */
 #include <lean/lean.h>
 #include <stdint.h>
 #include <string.h>
@@ -33,6 +38,11 @@ extern uint8_t lean_hex_groebner_ratio_portable(lean_obj_arg table, lean_obj_arg
     lean_obj_arg x, lean_obj_arg y, lean_obj_arg z, lean_obj_arg w);
 extern lean_object *lean_hex_groebner_pack_portable(lean_obj_arg table, lean_obj_arg ids);
 extern lean_object *lean_hex_groebner_query_portable(lean_obj_arg table, lean_obj_arg ids);
+extern lean_object *lean_hex_groebner_sort_sigs_portable(lean_obj_arg table, lean_obj_arg order,
+    lean_obj_arg sigs);
+extern lean_object *lean_hex_groebner_sort_positions_portable(lean_obj_arg table,
+    lean_obj_arg order, lean_obj_arg sigs);
+#include <stdlib.h>
 
 typedef struct {
     const uint8_t *exponents;
@@ -158,4 +168,124 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_query(b_lean_obj_arg table, b_lean_ob
     if(!fallback) return out;
     lean_inc(table); lean_inc(ids);
     return lean_hex_groebner_query_portable(table,ids);
+}
+
+/* Stable increasing Schreyer sort of borrowed signatures. A signature is a
+   constructor of two naturals, its index and its Schreyer monomial.
+   `MonomialTable.compare` compares the cached total degrees (grlex, grevlex),
+   then the first differing coordinate (lex, grlex) or the last one reversed
+   (grevlex); `compareSig` then compares the indices. So each signature gets a
+   big-endian key of `words` u64 words: the degree, the exponents in that
+   coordinate order (grevlex: complemented) and the u32 index, and the keys
+   compare as `compareSig` does. A stable sort by a total preorder is unique,
+   so the bottom-up stable merge of positions by key is the portable
+   `mergeSort`. Returns the malloc'd positions, or NULL outside the fast
+   range: an unchanged table layout with 24 metadata bytes per monomial, at
+   most 4096 variables, a scalar lex, grlex or grevlex order, fewer than 2^31
+   signatures, indices below 2^32 and Schreyer identifiers below the count. */
+static uint32_t *vectors_sig_order(b_lean_obj_arg table, b_lean_obj_arg order,
+        b_lean_obj_arg sigs, size_t *size) {
+    vectors_table t;
+    if(!vectors_layout(table,&t) || !lean_is_scalar(order) || lean_unbox(order)>2) return NULL;
+    lean_object *metadata=lean_ctor_get(table,2);
+    size_t meta_bytes;
+    if(lean_is_scalar(metadata) || !lean_is_sarray(metadata) ||
+       lean_sarray_elem_size(metadata)!=1 ||
+       __builtin_mul_overflow((size_t)t.count,(size_t)24,&meta_bytes) ||
+       lean_sarray_size(metadata)!=meta_bytes) return NULL;
+    const uint8_t *meta=lean_sarray_cptr(metadata);
+    size_t n=lean_array_size(sigs);
+    if(n>=((size_t)1<<31) || t.arity>4096) return NULL;
+    lean_object **data=lean_array_cptr(sigs);
+    for(size_t j=0;j<n;++j) {
+        lean_object *s=data[j];
+        if(lean_is_scalar(s) || lean_ctor_num_objs(s)!=2) return NULL;
+        lean_object *index=lean_ctor_get(s,0),*schreyer=lean_ctor_get(s,1);
+        if(!lean_is_scalar(index) || lean_unbox(index)>UINT32_MAX || !vectors_id(schreyer,&t))
+            return NULL;
+    }
+    unsigned o=(unsigned)lean_unbox(order);
+    size_t bytes=(o?8:0)+(size_t)t.arity*t.width+4,words=(bytes+7)/8;
+    uint32_t *perm=malloc(2*n*sizeof(uint32_t)+1);
+    uint64_t *keys=malloc(n*words*sizeof(uint64_t)+1);
+    uint8_t *raw=malloc(words*8);
+    if(!perm || !keys || !raw) lean_internal_panic_out_of_memory();
+    uint64_t top=t.width==4?UINT32_MAX:(UINT64_C(1)<<(8*t.width))-1;
+    for(size_t j=0;j<n;++j) {
+        lean_object *s=data[j];
+        size_t id=lean_unbox(lean_ctor_get(s,1)),at=0;
+        uint64_t index=lean_unbox(lean_ctor_get(s,0));
+        memset(raw,0,words*8);
+        if(o) {
+            uint64_t d=0;
+            for(unsigned b=0;b<8;++b) d|=(uint64_t)meta[id*24+b]<<(8*b);
+            for(unsigned b=8;b-->0;) raw[at++]=(uint8_t)(d>>(8*b));
+        }
+        const uint8_t *row=t.exponents+id*(size_t)t.arity*t.width;
+        for(size_t k=0;k<t.arity;++k) {
+            uint64_t v=vectors_read(row+(o==2?t.arity-1-k:k)*t.width,t.width);
+            if(o==2) v=top-v;
+            for(unsigned b=t.width;b-->0;) raw[at++]=(uint8_t)(v>>(8*b));
+        }
+        for(unsigned b=4;b-->0;) raw[at++]=(uint8_t)(index>>(8*b));
+        for(size_t w=0;w<words;++w) {
+            uint64_t x=0;
+            for(unsigned b=0;b<8;++b) x=x<<8|raw[w*8+b];
+            keys[j*words+w]=x;
+        }
+        perm[j]=(uint32_t)j;
+    }
+    free(raw);
+    uint32_t *a=perm,*tmp=perm+n;
+    for(size_t width=1;width<n;width*=2) {
+        for(size_t start=0;start<n;start+=2*width) {
+            size_t middle=start+width<n?start+width:n,stop=start+2*width<n?start+2*width:n;
+            size_t l=start,r=middle,out=start;
+            while(out<stop) {
+                int left=l<middle;
+                if(left && r<stop) {
+                    const uint64_t *x=keys+(size_t)a[l]*words,*y=keys+(size_t)a[r]*words;
+                    size_t w=0;
+                    while(w<words && x[w]==y[w]) ++w;
+                    left=w==words || x[w]<y[w];
+                }
+                tmp[out++]=left?a[l++]:a[r++];
+            }
+        }
+        uint32_t *swap=a;a=tmp;tmp=swap;
+    }
+    free(keys);
+    if(a!=perm) memcpy(perm,a,n*sizeof(uint32_t));
+    *size=n;
+    return perm;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_sort_sigs(b_lean_obj_arg table, b_lean_obj_arg order,
+        b_lean_obj_arg sigs) {
+    size_t n;
+    uint32_t *perm=vectors_sig_order(table,order,sigs,&n);
+    if(!perm) {
+        lean_inc(table); lean_inc(order); lean_inc(sigs);
+        return lean_hex_groebner_sort_sigs_portable(table,order,sigs);
+    }
+    lean_object *out=lean_alloc_array(n,n);
+    lean_object **source=lean_array_cptr(sigs),**target=lean_array_cptr(out);
+    for(size_t j=0;j<n;++j) {target[j]=source[perm[j]]; lean_inc(target[j]);}
+    free(perm);
+    return out;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_sort_positions(b_lean_obj_arg table,
+        b_lean_obj_arg order, b_lean_obj_arg sigs) {
+    size_t n;
+    uint32_t *perm=vectors_sig_order(table,order,sigs,&n);
+    if(!perm) {
+        lean_inc(table); lean_inc(order); lean_inc(sigs);
+        return lean_hex_groebner_sort_positions_portable(table,order,sigs);
+    }
+    lean_object *out=lean_alloc_array(n,n);
+    lean_object **target=lean_array_cptr(out);
+    for(size_t j=0;j<n;++j) target[j]=lean_box(perm[j]);
+    free(perm);
+    return out;
 }

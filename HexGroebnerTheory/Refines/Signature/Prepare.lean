@@ -627,6 +627,7 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
   · simp only [bind_ok, throw_ok, false_and, exists_false] at h
   simp only [bind_ok, get_ok, pure_ok] at h
   obtain ⟨cols, s6, hsort, _, s7, hsp, _, _, ⟨rfl, rfl⟩, sorted, s8, hmark, rfl, rfl⟩ := h
+  rw [← Array.forIn_toList, Mark.sortPositions_toList] at hmark
   obtain ⟨hcmem, -, hdec, hsv6, -, ht6⟩ :=
     Support.sortSupport_columns hQ.table.coherent hQ.support hQ.lt hsort
   have hw7 := (Queue.spend_workOnly hsp).1

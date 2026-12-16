@@ -11,18 +11,22 @@ public import HexGroebner.NativeSignature
 
 @[expose] public section
 
-/-! Exponent vectors of products of arena monomials, for signature F4.
+/-! Exponent vectors of products of arena monomials, and the Schreyer sort of
+signatures, for signature F4.
 
 Each portable definition is the reference: the proofs about
-`Signature.compareRatio`, `Signature.query` and `Signature.pack` are about it.
-The `@[extern]` versions compute the same function natively
-(`HexGroebner/ffi/vectors.c`) on a bounded fast range and pass all of their
-arguments to the exported portable definition everywhere else.
+`Signature.compareRatio`, `Signature.query`, `Signature.pack` and the sorted
+rows and selections are about it. The `@[extern]` versions compute the same
+function natively (`HexGroebner/ffi/vectors.c`) on a bounded fast range and
+pass all of their arguments to the exported portable definition everywhere
+else.
 
 Native fast range: a table whose packed exponents have exactly the `count`
 rows its geometry implies, scalar arity and count, and identifiers that are
 scalar naturals below `count`; `query` and `pack` also take fewer than `2^31`
-identifiers, and `ratio` one of the orders `lex`, `grlex` and `grevlex`. -/
+identifiers, and `ratio` one of the orders `lex`, `grlex` and `grevlex`. The
+sorts take one of those orders, at most 4096 variables, exactly 24 metadata
+bytes per monomial, fewer than `2^31` signatures and indices below `2^32`. -/
 
 namespace Hex.Groebner.Signature
 
@@ -45,6 +49,16 @@ def compareValues (order : TermOrder) (a b : Array UInt64) : Ordering :=
   | .grlex => BaseOrder.grlex.compareOn (get a) (get b) 0 a.size
   | .grevlex => BaseOrder.grevlex.compareOn (get a) (get b) 0 a.size
   | .block blocks rest _ => TermOrder.compareBlocksOn blocks rest a.size (get a) (get b)
+
+/-- A signature `t·eᵢ`, identified by its index `i` and Schreyer monomial `t·lm(fᵢ)`. -/
+structure Sig where
+  index : Nat
+  schreyer : Nat
+  deriving BEq, Inhabited
+
+/-- The Schreyer order on signatures. -/
+def compareSig (table : MonomialTable) (order : TermOrder) (a b : Sig) : Ordering :=
+  (table.compare order a.schreyer b.schreyer).then (Ord.compare a.index b.index)
 
 end Hex.Groebner.Signature
 
@@ -103,5 +117,30 @@ def queryPortable (table : MonomialTable) (ids : Array Nat) : Option ByteArray :
 @[extern "lean_hex_groebner_query"]
 def query (table : @& MonomialTable) (ids : @& Array Nat) : Option ByteArray :=
   queryPortable table ids
+
+/-- Signatures in increasing Schreyer order, ties in input order: the
+reference for `sortSigs`. -/
+@[export lean_hex_groebner_sort_sigs_portable]
+def sortSigsPortable (table : MonomialTable) (order : TermOrder) (sigs : Array Sig) : Array Sig :=
+  (sigs.toList.mergeSort fun a b => compareSig table order a b != .gt).toArray
+
+/-- Native `sortSigsPortable`. Borrows every argument and allocates only the result. -/
+@[extern "lean_hex_groebner_sort_sigs"]
+def sortSigs (table : @& MonomialTable) (order : @& TermOrder) (sigs : @& Array Sig) : Array Sig :=
+  sortSigsPortable table order sigs
+
+/-- Positions of `sigs` in increasing Schreyer order, ties in input order: the
+reference for `sortPositions`. -/
+@[export lean_hex_groebner_sort_positions_portable]
+def sortPositionsPortable (table : MonomialTable) (order : TermOrder) (sigs : Array Sig) :
+    Array Nat :=
+  ((Array.range sigs.size).toList.mergeSort fun a b =>
+    compareSig table order sigs[a]! sigs[b]! != .gt).toArray
+
+/-- Native `sortPositionsPortable`. Borrows every argument and allocates only the result. -/
+@[extern "lean_hex_groebner_sort_positions"]
+def sortPositions (table : @& MonomialTable) (order : @& TermOrder) (sigs : @& Array Sig) :
+    Array Nat :=
+  sortPositionsPortable table order sigs
 
 end Hex.Groebner.Native.Vectors
