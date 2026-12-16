@@ -11,7 +11,15 @@
    disagree with the exponents, and every input outside the fast range, which
    must reach the portable definition (stubbed here) with all of its arguments.
    The exported `buildInputs` and `buildCommit` are stubbed too: the first
-   returns the case's inputs, the second records what the build returns. */
+   returns the case's inputs, the second records what the build returns.
+
+   The divisor enumeration `lean_hex_groebner_collect_divisors` is checked
+   against an independent model of `collect` over random node arrays: random
+   depths, labels, children (including out-of-range and repeated ones, so
+   fuel matters), reducers (including big naturals), widths, arenas (including
+   short ones) and work allowances on both sides of the exact charge. Every
+   input outside its fast range, every exhaustion and every out-of-range read
+   must reach the stubbed `collectPortable` with all of its arguments. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -455,12 +463,197 @@ static void format_limits(void) {
     }
 }
 
+/* ---- Divisor enumeration. ---- */
+static lean_object *the_shape,*the_collect_args[6];
+static unsigned shape_calls,collect_portable_calls;
+
+lean_object *lean_hex_groebner_collect_table(lean_obj_arg table) {
+    require(table==the_collect_args[2],"table argument");
+    ++shape_calls;
+    lean_dec(table);
+    lean_inc(the_shape);
+    return the_shape;
+}
+
+lean_object *lean_hex_groebner_collect_portable(lean_obj_arg variables, lean_obj_arg index,
+        lean_obj_arg table, lean_obj_arg monomial, lean_obj_arg max_work, lean_obj_arg work) {
+    lean_object *args[6]={variables,index,table,monomial,max_work,work};
+    for(int i=0;i<6;++i) {
+        require(args[i]==the_collect_args[i],"collect portable arguments");
+        lean_dec(args[i]);
+    }
+    ++collect_portable_calls;
+    return lean_box(11);
+}
+
+struct cnode {uint64_t depth; int big_depth; uint32_t *label,*child; size_t count; int has; uint64_t reducer; int big_reducer;};
+
+/* The model: 1 and the result on completion, 0 where `collectPortable` must run. */
+static int model_collect(const struct cnode *node, size_t n, uint64_t variables, uint64_t arity,
+        unsigned width, const uint8_t *arena, size_t arena_bytes, uint64_t monomial,
+        uint64_t max_work, uint64_t *work, size_t **result, size_t *k) {
+    size_t cap=1,sp=1,rcap=1;
+    uint64_t *stack=malloc(sizeof(uint64_t)),w=*work;
+    *result=malloc(sizeof(size_t)); *k=0;
+    require(stack && *result,"model allocation");
+    stack[0]=0;
+    int ok=1;
+    for(size_t visit=0;visit<n;++visit) {
+        if(!sp) break;
+        uint64_t id=stack[--sp];
+        if(w+1>max_work || id>=n || node[id].big_depth) {ok=0; break;}
+        w+=1;
+        const struct cnode *x=&node[id];
+        if(x->depth==variables) {
+            if(x->has) {
+                if(*k==rcap) {rcap*=2; *result=realloc(*result,rcap*sizeof(size_t)); require(*result!=NULL,"model");}
+                (*result)[(*k)++]=(size_t)id;
+            }
+            continue;
+        }
+        unsigned __int128 offset=((unsigned __int128)monomial*arity+x->depth)*width;
+        if(offset+width>arena_bytes) {ok=0; break;}
+        uint64_t exponent=get_le(arena+(size_t)offset,width);
+        if(w+x->count>max_work) {ok=0; break;}
+        w+=x->count;
+        for(size_t i=0;i<x->count;++i) if(x->label[i]<=exponent) {
+            if(sp==cap) {cap*=2; stack=realloc(stack,cap*sizeof(uint64_t)); require(stack!=NULL,"model");}
+            stack[sp++]=x->child[i];
+        }
+    }
+    free(stack);
+    *work=w;
+    return ok;
+}
+
+static unsigned collect_complete,collect_fallback,collect_found;
+
+static void collect_case(void) {
+    size_t n=1+below(below(4)?40:300);
+    uint64_t variables=below(6),arity=variables+below(3);
+    unsigned width=1u<<below(3);
+    uint64_t count=1+below(8);
+    struct cnode *node=calloc(n,sizeof(struct cnode));
+    require(node!=NULL,"case allocation");
+    int malformed=below(6)==0;
+    /* A trie: node i>0 hangs below a random earlier branch, one level deeper.
+       Malformed cases then perturb depths, edge counts and children. */
+    for(size_t i=0;i<n;++i) {
+        node[i].label=malloc(n*4); node[i].child=malloc(n*4);
+        require(node[i].label && node[i].child,"case allocation");
+    }
+    for(size_t i=1;i<n;++i) {
+        size_t parent=below(i);
+        for(int tries=0;tries<8 && node[parent].depth>=variables;++tries) parent=below(i);
+        struct cnode *p=&node[parent];
+        node[i].depth=p->depth+1;
+        p->label[p->count]=(uint32_t)(below(5)?below(4):below(UINT64_C(1)<<(8*width)));
+        p->child[p->count++]=(uint32_t)i;
+    }
+    for(size_t i=0;i<n;++i) {
+        struct cnode *x=&node[i];
+        if(malformed && below(30)==0) x->depth=below(arity+3);
+        x->big_depth=malformed && below(60)==0;
+        if(malformed && below(10)==0) {
+            x->label[x->count]=(uint32_t)below(3);
+            x->child[x->count++]=(uint32_t)(below(3)?below(n):n+below(2));
+        }
+        if(below(300)==0 && x->count) x->child[below(x->count)]=UINT32_MAX-(uint32_t)below(2);
+        x->has=x->depth==variables && below(4)!=0;
+        x->reducer=below(1000); x->big_reducer=below(25)==0;
+    }
+    size_t arena_bytes=(size_t)(count*arity*width);
+    if(below(10)==0 && arena_bytes) arena_bytes-=1+below(arena_bytes);
+    uint8_t *arena=malloc(arena_bytes?arena_bytes:1);
+    require(arena!=NULL,"case allocation");
+    for(size_t i=0;i<arena_bytes;++i) arena[i]=(uint8_t)(below(3)?below(5):below(256));
+    uint64_t monomial=below(4)?below(count):below(count+3);
+    uint64_t work=below(3)?below(100):below(UINT64_C(1)<<40);
+    /* The exact charge of a complete run, to place allowances around it. */
+    size_t *expected,k;
+    uint64_t probe=work;
+    model_collect(node,n,variables,arity,width,arena,arena_bytes,monomial,UINT64_C(1)<<62,&probe,&expected,&k);
+    free(expected);
+    uint64_t charge=probe-work,max_work;
+    switch(below(6)) {
+    case 0: max_work=work+charge; break;
+    case 1: max_work=work+charge-(charge?1:0); break;
+    case 2: max_work=work+below(charge+1); break;
+    case 3: max_work=work; break;
+    default: max_work=work+charge+below(1000); break;
+    }
+    int big=below(30)==0?(int)below(4)+1:0;   /* which scalar argument is big */
+    /* The objects. */
+    lean_object *nodes=lean_alloc_array(n,n);
+    lean_object **reducers=malloc(n*sizeof(lean_object*));
+    require(reducers!=NULL,"case allocation");
+    for(size_t i=0;i<n;++i) {
+        const struct cnode *x=&node[i];
+        lean_object *edges=lean_alloc_sarray(1,x->count*8,x->count*8);
+        for(size_t j=0;j<x->count;++j) {
+            put_le(lean_sarray_cptr(edges)+8*j,4,x->label[j]);
+            put_le(lean_sarray_cptr(edges)+8*j+4,4,x->child[j]);
+        }
+        lean_object *reducer=lean_box(0);
+        reducers[i]=NULL;
+        if(x->has) {
+            reducers[i]=nat_of(x->reducer,x->big_reducer);
+            reducer=lean_alloc_ctor(1,1,0); lean_ctor_set(reducer,0,reducers[i]);
+        }
+        lean_object *o=lean_alloc_ctor(0,3,0);
+        lean_ctor_set(o,0,edges); lean_ctor_set(o,1,reducer); lean_ctor_set(o,2,nat_of(x->depth,x->big_depth));
+        lean_array_cptr(nodes)[i]=o;
+    }
+    lean_object *index=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(index,0,nodes); lean_ctor_set(index,1,lean_box(0));
+    lean_object *table=lean_alloc_ctor(0,1,0);
+    lean_ctor_set(table,0,lean_box(0));
+    int big_arity=below(40)==0,big_width=below(40)==0;
+    lean_object *rest=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(rest,0,nat_of(width,big_width)); lean_ctor_set(rest,1,bytes_of(arena,arena_bytes));
+    the_shape=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(the_shape,0,nat_of(arity,big_arity)); lean_ctor_set(the_shape,1,rest);
+    the_collect_args[0]=nat_of(variables,big==1); the_collect_args[1]=index; the_collect_args[2]=table;
+    the_collect_args[3]=nat_of(monomial,big==2); the_collect_args[4]=nat_of(max_work,big==3);
+    the_collect_args[5]=nat_of(work,big==4);
+    unsigned before=collect_portable_calls,shapes=shape_calls;
+    lean_object *out=lean_hex_groebner_collect_divisors(the_collect_args[0],the_collect_args[1],
+        the_collect_args[2],the_collect_args[3],the_collect_args[4],the_collect_args[5]);
+    require(shape_calls==shapes+1,"one table read");
+    uint64_t model_work=work;
+    int complete=!big && !big_arity && !big_width &&
+        model_collect(node,n,variables,arity,width,arena,arena_bytes,monomial,max_work,&model_work,&expected,&k);
+    if(big || big_arity || big_width) {expected=NULL; k=0;}
+    if(!complete) {
+        require(collect_portable_calls==before+1 && out==lean_box(11),"collect fallback");
+        ++collect_fallback;
+    } else {
+        require(collect_portable_calls==before,"collect completes natively");
+        require(!lean_is_scalar(out) && lean_obj_tag(out)==0,"collect pair");
+        lean_object *ok=lean_ctor_get(out,0),*w=lean_ctor_get(out,1);
+        require(lean_obj_tag(ok)==1 && lean_is_scalar(w) && lean_unbox(w)==model_work,"collect work");
+        lean_object *array=lean_ctor_get(ok,0);
+        require(lean_array_size(array)==k,"collect size");
+        for(size_t i=0;i<k;++i) require(lean_array_get_core(array,i)==reducers[expected[i]],"collect order");
+        ++collect_complete; collect_found+=(unsigned)k;
+        lean_dec(out);
+    }
+    free(expected);
+    for(int i=0;i<6;++i) lean_dec(the_collect_args[i]);
+    lean_dec(the_shape);
+    for(size_t i=0;i<n;++i) {free(node[i].label); free(node[i].child);}
+    free(node); free(arena); free(reducers);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     random_cases();
     format_limits();
     require(total_portable>500 && total_views>500 && total_plain>500,"outcome coverage");
-    printf("trie_build_selftest: ok (%u portable, %u views, %u without a view)\n",
-        total_portable,total_views,total_plain);
+    for(int i=0;i<40000;++i) collect_case();
+    require(collect_complete>10000 && collect_fallback>5000 && collect_found>10000,"collect coverage");
+    printf("trie_build_selftest: ok (%u portable, %u views, %u without a view; "
+        "collect %u complete, %u fallback)\n",
+        total_portable,total_views,total_plain,collect_complete,collect_fallback);
     return 0;
 }

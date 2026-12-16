@@ -248,6 +248,55 @@ def policyChecks : Bool := Id.run do
     | _ => return false
   return true
 
+/-- Native divisor enumeration agrees with its portable traversal on built
+indices: every query, initial work and allowance, including exhausted ones
+and big naturals, and through `divisors`. Out-of-range reads are covered by
+the C selftest, since the portable traversal panics on them. -/
+def collectChecks (seed : Nat) : Bool := Id.run do
+  let same (a b : Except ComputeError (Array Nat) × Nat) : Bool :=
+    a.2 == b.2 && match a.1, b.1 with
+      | .ok x, .ok y => x == y
+      | .error x, .error y => x == y
+      | _, _ => false
+  for n in [0,1,3,7,65] do
+    for base in [1,257,65537] do
+      let context : Context := ⟨field,n,.grevlex⟩
+      let trial : Computation Bool := do
+        let mut basis : Array BasisElement := #[]
+        for k in [:12] do
+          let exponents := (Array.range n).map fun i => base*((k+i+seed)%3)+(k*i)%2
+          let p ← Polynomial.normalize context limits k #[⟨exponents,1⟩]
+          basis := basis.push ⟨p,0⟩
+        let index ← ReducerIndex.build context limits basis
+        let mut found := 0
+        for k in [:6] do
+          let values := (Array.range n).map fun i => (base*((k+2*i+seed)%4)+i%2).toUInt64
+          let monomial ← intern limits values
+          let state ← get
+          let t := state.table
+          for start in [0,5,2^70] do
+            for allowance in [0,1,2,3,5,9,17,33,65,1000,2^90] do
+              for query in [0,monomial] do
+                let a := ReducerIndex.collectNative n index t query (start+allowance) start
+                let b := ReducerIndex.collectPortable n index t query (start+allowance) start
+                if !same a b then return false
+                if let .ok ks := a.1 then found := found+ks.size
+            let budget := { limits with work := state.statistics.work+start }
+            let (a, s) := (index.divisors context budget monomial).run state
+            let (b, s') := (ReducerIndex.divisorsImpl context budget index monomial).run state
+            if !same (a, s.statistics.work) (b, s'.statistics.work) then return false
+          for variables in [0] do
+            let a := ReducerIndex.collectNative variables index t monomial 100000 0
+            let b := ReducerIndex.collectPortable variables index t monomial 100000 0
+            if !same a b then return false
+        return n == 0 || found > 0
+      match trial.run { table := { arity := n }, statistics := {} } with
+      | (.ok true,_) => pure ()
+      | _ => return false
+  return true
+
+#guard collectChecks 0
+
 #guard cacheChecks 0
 
 #guard largeChecks

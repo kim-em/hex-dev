@@ -385,5 +385,42 @@ def divisors (context : Context) (limits : Limits) (index : ReducerIndex)
       index.nodes.size #[0] #[] state.statistics.work
     (result, { state with statistics.work := work })
 
+/-! `divisors` is the reference. Its `@[csimp]` twin `divisorsImpl` calls
+`collectNative`, whose body is `collectPortable`, the traversal of `divisors`.
+`ffi/trie_build.c` walks the same nodes when every input is a scalar, every
+visited node and arena read is in range and no charge exhausts `maxWork`, and
+passes all of its arguments to `collectPortable` everywhere else. -/
+
+/-- The traversal of `divisors` from the root with initial work `work`,
+exported for the native fallback. -/
+@[export lean_hex_groebner_collect_portable]
+def collectPortable (variables : Nat) (index : ReducerIndex) (table : MonomialTable)
+    (monomial maxWork work : Nat) : Except ComputeError (Array Nat) × Nat :=
+  collect variables index table monomial maxWork index.nodes.size #[0] #[] work
+
+/-- The arity, exponent width in bytes and exponent arena that `collectNative`
+reads from `table`. -/
+@[export lean_hex_groebner_collect_table]
+def collectTable (table : MonomialTable) : Nat × Nat × ByteArray :=
+  (table.arity, table.width.bytes, table.exponents)
+
+/-- Native `collectPortable` (`ffi/trie_build.c`). Borrows every argument. -/
+@[expose, extern "lean_hex_groebner_collect_divisors"]
+def collectNative (variables : @& Nat) (index : @& ReducerIndex) (table : @& MonomialTable)
+    (monomial maxWork work : @& Nat) : Except ComputeError (Array Nat) × Nat :=
+  collectPortable variables index table monomial maxWork work
+
+/-- `divisors` through one native call. -/
+@[expose] def divisorsImpl (context : Context) (limits : Limits) (index : ReducerIndex)
+    (monomial : Nat) : Computation (Array Nat) :=
+  ExceptT.mk fun state =>
+    let (result, work) := collectNative context.variables index state.table monomial limits.work
+      state.statistics.work
+    (result, { state with statistics.work := work })
+
+@[csimp] theorem divisors_eq_impl : @divisors = @divisorsImpl := by
+  funext context limits index monomial
+  rfl
+
 end ReducerIndex
 end Hex.Groebner
