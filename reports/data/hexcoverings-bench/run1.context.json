@@ -1,0 +1,44 @@
+{
+  "command": [
+    "taskset",
+    "-c",
+    "<cpu>",
+    ".lake/build/bin/hexcoverings_bench",
+    "run",
+    "--filter",
+    "Hex.Coverings.Bench",
+    "--export-file",
+    "reports/data/hexcoverings-bench/run1.jsonl"
+  ],
+  "cpu": 96,
+  "host": "shared-build-host",
+  "platform": "Linux-6.18.65-133.195.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "cpu_model": "AMD EPYC 9R14",
+  "load": [
+    127.23,
+    115.1,
+    63.53
+  ],
+  "commit": "44eddaadf6e4248010c6a5d481967c7f5b874408",
+  "toolchain": "leanprover/lean4:v4.37.0-rc2",
+  "source_sha256": {
+    "bench/HexCoverings/Bench.lean": "444707113a4eeb4d4ca7acedc8194d1fead1193df610e2f3b316f120e25018fb",
+    "HexCoverings/Basic.lean": "d863e33ecbd87bfa5c5948c5affce5965cab6ad976299527d4d18778622c54ee",
+    "HexCoverings/Chain.lean": "27223c22ddb726db5e06bba912763786d2c8d41a4ecf7bf5e7729065205e25a0",
+    "HexCoverings/Covering.lean": "05ecc23e7cac19a16f407904b0b7910e9a44ed0a98f1f9dd9da42160bad5a1bb",
+    "HexCoverings/CoveringExport.lean": "135497f46c4cfb1ce3a1cd72cddd8ffa1587cba8dcfd7870ac0ee8a3619f0b64",
+    "HexCoverings/Enclose.lean": "efb5123c27d05244b793541442e1fe02072930350889a2d21edb0a35f9989413",
+    "HexCoverings/Kron.lean": "1a5b9f3e77b73be054e778dfe6d6910857bb7ef97844bb4fd0a5d37811ee8f81",
+    "HexCoverings/Lifting.lean": "cce59b305cf87f535d03fd4c03b7968c6b8f6f47f58ed5c6e189069ed8c1a013",
+    "HexCoverings/McCallum.lean": "b5538c3e6fe50b67becb00e6834a9c77bdc5eb9325c441422f402db18318b8f5",
+    "HexCoverings/Model.lean": "d57751679070860b7fceae350b386a92f31fe060314a1f6c6cde996ce739625e",
+    "HexCoverings/Projection.lean": "ff7fa8d8d2f3f1073393141370ee32226acad973c97115762bdf23e2ae2a3b74",
+    "HexCoverings/Refute.lean": "b08f2758a31eadfe059d3f71707c79ec86b00d04d82226d3ba684ae827054fe6",
+    "HexCoverings/RefuteExport.lean": "9d488074feb42ae911c13a62d16081a20917997593dc02b3367f7d6e8cb53a94",
+    "HexCoverings/Resultant.lean": "a0b60516d5abe0d039f4c261308dcd1e272c809ec5a2e93ea274617aef90b086",
+    "HexCoverings/RootCount.lean": "7158c2804b9fb371458f2bdf8c92c1567e65374e4313373dfc721e055a5246e3",
+    "HexCoverings/Sample.lean": "5ba8e4c6cc9dc4e5dd323e332b380f35a015f3aee20ab939b131217b04c9a749",
+    "HexCoverings/Search.lean": "7c8e33ed88c49b0b139c79b755f7608e450224f1b3d148f2baf752397a123ee3",
+    "HexCoverings/Solve.lean": "ade5fc214583ab94b31b08da04b6cafba8c11251fc647f3e5c0437c88d615686"
+  }
+}

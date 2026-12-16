@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.exportAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=b2c2a22-dirty, 2026-12-16T08:41:31Z, host=shared-build-host
+  param  per-call    repeats  C
+     16  409.787 ms  ×2^0     C=1604516.357 [trial 1/4] †
+     32    1.562 s   ×2^0     C=1523620.239 [trial 1/4]
+     64    5.990 s   ×2^0     C=1469890.048 [trial 1/4]
+    128   24.028 s   ×2^0     C=1466222.012 [trial 1/4]
+    256   99.290 s   ×2^0     C=1503183.338 [trial 1/4]
+     16  414.572 ms  ×2^0     C=1604516.357 [trial 2/4] †
+     32    1.630 s   ×2^0     C=1523620.239 [trial 2/4]
+     64    6.302 s   ×2^0     C=1469890.048 [trial 2/4]
+    128   23.819 s   ×2^0     C=1466222.012 [trial 2/4]
+    256   98.147 s   ×2^0     C=1503183.338 [trial 2/4]
+     16  410.598 ms  ×2^0     C=1604516.357 [trial 3/4] †
+     32    1.559 s   ×2^0     C=1523620.239 [trial 3/4]
+     64    6.051 s   ×2^0     C=1469890.048 [trial 3/4]
+    128   24.152 s   ×2^0     C=1466222.012 [trial 3/4]
+    256   97.866 s   ×2^0     C=1503183.338 [trial 3/4]
+     16  410.915 ms  ×2^0     C=1604516.357 [trial 4/4] †
+     32    1.539 s   ×2^0     C=1523620.239 [trial 4/4]
+     64    5.987 s   ×2^0     C=1469890.048 [trial 4/4]
+    128   24.018 s   ×2^0     C=1466222.012 [trial 4/4]
+    256   98.878 s   ×2^0     C=1503183.338 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=1466222.012, cMax=1523620.239, β=-0.006)
+  per-spawn floor (harness self-measurement): 35.616 ms
+  peak RSS: 81_108 kB..383_008 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4     410.756 ms  409.787 ms  414.572 ms  1.165%
+       32  4/4       1.560 s     1.539 s     1.630 s   5.869%
+       64  4/4       6.021 s     5.987 s     6.302 s   5.229%
+      128  4/4      24.023 s    23.819 s    24.152 s   1.387%
+      256  4/4      98.513 s    97.866 s    99.290 s   1.445%
+exported to reports/data/hexcoverings-bench/run2-exportAtoms.jsonl

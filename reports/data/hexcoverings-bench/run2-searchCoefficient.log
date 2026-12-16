@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.searchCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=b2c2a22-dirty, 2026-12-16T08:21:33Z, host=shared-build-host
+   param  per-call    repeats  C
+     256  165.480 ms  ×2^0     C=2441.065 [trial 1/4]
+   1_024  664.831 ms  ×2^0     C= 619.823 [trial 1/4]
+   4_096    2.813 s   ×2^0     C= 164.217 [trial 1/4]
+  16_384   20.267 s   ×2^0     C=  74.013 [trial 1/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 1/4]
+     256  153.731 ms  ×2^0     C=2441.065 [trial 2/4]
+   1_024  627.786 ms  ×2^0     C= 619.823 [trial 2/4]
+   4_096    2.718 s   ×2^0     C= 164.217 [trial 2/4]
+  16_384   19.800 s   ×2^0     C=  74.013 [trial 2/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 2/4]
+     256  162.974 ms  ×2^0     C=2441.065 [trial 3/4]
+   1_024  652.440 ms  ×2^0     C= 619.823 [trial 3/4]
+   4_096    2.724 s   ×2^0     C= 164.217 [trial 3/4]
+  16_384   19.104 s   ×2^0     C=  74.013 [trial 3/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 3/4]
+     256  156.981 ms  ×2^0     C=2441.065 [trial 4/4]
+   1_024  647.424 ms  ×2^0     C= 619.823 [trial 4/4]
+   4_096    2.786 s   ×2^0     C= 164.217 [trial 4/4]
+  16_384   19.935 s   ×2^0     C=  74.013 [trial 4/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=74.013, cMax=2441.065, β=-0.852, looks faster than declared by ~n^0.852)
+  per-spawn floor (harness self-measurement): 41.085 ms
+  peak RSS: 78_320 kB..82_440 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+     param  trials  median      min         max         spread
+       256  4/4     159.978 ms  153.731 ms  165.480 ms  7.345%
+     1_024  4/4     649.932 ms  627.786 ms  664.831 ms  5.700%
+     4_096  4/4       2.755 s     2.718 s     2.813 s   3.444%
+    16_384  4/4      19.868 s    19.104 s    20.267 s   5.855%
+  ‼ ladder stopped at param=65536 after hitting the wallclock cap (`maxSecondsPerCall = 120.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+exported to reports/data/hexcoverings-bench/run2-searchCoefficient.jsonl

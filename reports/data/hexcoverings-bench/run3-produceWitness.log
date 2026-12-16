@@ -1,0 +1,29 @@
+Hex.Coverings.Bench.produceWitness    expected complexity: d * d * d * d * (Nat.log2 d + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=43e8c33-dirty, 2026-12-16T09:26:17Z, host=shared-build-host
+  param  per-call    repeats  C
+      4  118.169 µs  ×2^9     C=158.406 [trial 1/4]
+      8    3.158 ms  ×2^5     C=193.025 [trial 1/4]
+     16   52.283 ms  ×2^0     C=160.897 [trial 1/4]
+     32  874.777 ms  ×2^0     C=141.426 [trial 1/4]
+      4  120.271 µs  ×2^9     C=158.406 [trial 2/4]
+      8    3.140 ms  ×2^5     C=193.025 [trial 2/4]
+     16   52.138 ms  ×2^0     C=160.897 [trial 2/4]
+     32  893.162 ms  ×2^0     C=141.426 [trial 2/4]
+      4  123.040 µs  ×2^9     C=158.406 [trial 3/4]
+      8    3.219 ms  ×2^5     C=193.025 [trial 3/4]
+     16   53.373 ms  ×2^0     C=160.897 [trial 3/4]
+     32  886.393 ms  ×2^0     C=141.426 [trial 3/4]
+      4  123.186 µs  ×2^9     C=158.406 [trial 4/4]
+      8    3.167 ms  ×2^5     C=193.025 [trial 4/4]
+     16   53.163 ms  ×2^0     C=160.897 [trial 4/4]
+     32  930.962 ms  ×2^0     C=141.426 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=141.426, cMax=193.025, β=-0.075)
+  per-spawn floor (harness self-measurement): 40.340 ms
+  peak RSS: 78_156 kB..81_960 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4     121.656 µs  118.169 µs  123.186 µs  4.124%
+        8  4/4       3.163 ms    3.140 ms    3.219 ms  2.516%
+       16  4/4      52.723 ms   52.138 ms   53.373 ms  2.341%
+       32  4/4     889.777 ms  874.777 ms  930.962 ms  6.314%
+exported to reports/data/hexcoverings-bench/run3-produceWitness.jsonl

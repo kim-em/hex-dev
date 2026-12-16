@@ -1,0 +1,1 @@
+{"commit": "b2c2a226663b36206636c469fa29746f6c685ce1", "cpu": 177, "host": "shared-build-host", "toolchain": "leanprover/lean4:v4.37.0-rc2", "load": "137.62 130.52 113.78", "command": "LEAN_BENCH_HOST=shared-build-host taskset -c <cpu> .lake/build/bin/hexcoverings_bench run Hex.Coverings.Bench.<name> --export-file reports/data/hexcoverings-bench/run2-<name>.jsonl"}
