@@ -77,6 +77,7 @@ public import HexRealClosure.ReconciledLive
 public import HexRealClosure.ReconciledBase
 public import HexRealClosure.LiveRequest
 public import HexRealClosure.TowerSplit
+public import HexRealClosure.LiveTransport
 public import HexRealClosure.LiveFrame
 public import HexRealClosure.SharedPresentation
 public import HexRealClosure.TowerRoots
