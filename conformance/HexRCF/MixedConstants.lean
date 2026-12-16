@@ -197,6 +197,39 @@ example : ∀ x : ℝ,
 example : ∀ x : ℝ, x ^ 2 + Real.pi +
     Real.sqrt ((2 : ℝ)⁻¹ * 2 * ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ))) > 0 := by rcf
 
+-- Nested powers of an algebraic base: each exponent passes the exponent guard,
+-- but the coefficient is `2 ^ (2 ^ 29)`. Fixed-field compilation bounds the
+-- coordinates of every operand before native arithmetic uses it.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262146 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + ((((Real.sqrt 2 ^ 64) ^ 64) ^ 64) ^ 64) ^ 64 > 0 := by rcf
+
+-- A zero power still compiles its base, so the base is bounded too.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262146 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ,
+    x ^ 2 + (((((Real.sqrt 2 ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 > 0 := by rcf
+
+-- An inverse is bounded by its computed coordinates before a product uses it.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 655360 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ,
+    x ^ 2 + 1 / (Real.sqrt 2 - (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (32 : ℕ)) > 0 := by rcf
+
+-- In a field of higher degree, the worst-case bound declines the extended gcd before it
+-- runs.
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 16778240 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + 1 / ((2 : ℝ) ^ (1 / 8 : ℝ) -
+    (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (32 : ℕ)) > 0 := by rcf
+
+-- Two levels stay below the guard.
+example : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 ^ 64) ^ 64 > 0 := by rcf
+
+-- The bound is on the computed coordinates, so a nest of powers of `1` passes.
+example : ∀ x : ℝ,
+    x ^ 2 + ((((Real.sqrt 2 - Real.sqrt 2 + 1) ^ 64) ^ 64) ^ 64) ^ 64 > 0 := by rcf
+
 private meta def enclosePower (typeArgument : Expr) (direct : Bool := false) : MetaM Unit := do
   let power : Q(ℝ) := q(((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
   let source := mkAppN power.getAppFn (power.getAppArgs.set! 1 typeArgument)
