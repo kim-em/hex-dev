@@ -662,7 +662,12 @@ kinds of defaulted read are not total forms.
 - An indexed read (`getD`, `headD`) whose index is bounded by the same
   collection's size inside a quantifier or index range, as in the step premises
   of `PackingQuery`, `TransportQuery` and `TransportClosedQuery` and in
-  `Transport.Inventory.chain`. The default is never read.
+  `Transport.Inventory.chain`. The default is never read. The recurrence
+  premises of `PackingQuery` and `TransportQuery` bound `i` by
+  `cert.steps.size` and read `cert.chain` at `i`, `i + 1` and `i + 2`. These
+  reads stay in range because `SignedRemainderChain.check` requires
+  `cert.steps.size + 2 = cert.chain.size` for an accepted chain with more than
+  one entry, and an accepted singleton chain has no steps.
 - The `initial` premises of `PackingQuery` and `TransportQuery`, which read
   `cert.chain.getD 1 0` without a size bound. For a singleton chain, which
   `SignedRemainderChain.check` accepts, the read is `0`, and `0` is that
