@@ -833,8 +833,9 @@ private def checkEnclosure (entries : Array (Name × Expr)) (request : Rat)
   let _ ← ordinary evidence.proof
     (← mkAppM ``Contains #[literal, evidence.source])
 
-/-- Check exact source/registry/guard bindings and every proof. Frozen enclosure
-proofs suffice: replay does not evaluate any approximation procedure. -/
+/-- Check exact source/registry/guard bindings and every proof. The divisor
+inventory is recovered from the original sentence by source preflight. Frozen
+enclosure proofs suffice: replay does not evaluate any approximation procedure. -/
 private def checkCore (source : Reify.Source) (certificate : Certificate)
     (request : Rat) : MetaM Expr := do
   let prepared := certificate.prepared
@@ -844,8 +845,16 @@ private def checkCore (source : Reify.Source) (certificate : Certificate)
       source.valuation == prepared.source.valuation && source.coefficients == prepared.source.coefficients &&
       source.divisors == prepared.source.divisors do
     throwError "rcf: finite certificate has a different source binding"
-  let entries ← Registration.used (← Registration.candidates)
-    (source.coefficients ++ source.divisors)
+  let candidates ← Registration.candidates
+  -- Recover the divisor inventory from the original sentence rather than
+  -- trusting the one the source records. The scan's cache follows expression
+  -- sharing, so compare the inventories as sets of divisor expressions.
+  match ← Reify.guards source.original {} (candidates.map Prod.snd) with
+  | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
+  | .ok original =>
+    unless original.all source.divisors.contains && source.divisors.all original.contains do
+      throwError "rcf: finite certificate source differs from the original divisor inventory"
+  let entries ← Registration.used candidates (source.coefficients ++ source.divisors)
   unless entries.map Prod.fst == prepared.registry.map Prod.fst do
     throwError "rcf: finite certificate has a stale registry"
   for (name, version) in prepared.registry do
