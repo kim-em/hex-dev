@@ -297,8 +297,9 @@ theorem Presentation.refined_at (model : Model parent K) (first : Suffix parent)
   exact (Presentation.toValue_eq (model.extend first) _ _).mp
     (Presentation.refined_suffix (model.extend first) encoding later rebuilt a)
 
-/-- Valid native refinement succeeds at every position and retains the original
-class; no target-alignment or reconstruction witness is supplied by the caller. -/
+/-- Refinement from a checked `SignDet.Reencoding` succeeds at every position
+and retains the original class; no target-alignment or reconstruction witness
+is supplied by the caller. -/
 theorem Presentation.refine?_success (model : Model parent K) (first : Suffix parent)
     {descriptor : SignDet.Descriptor first.context.Value Signature
       first.context.sign first.context.signature}

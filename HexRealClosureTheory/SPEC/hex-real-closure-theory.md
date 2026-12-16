@@ -39,7 +39,9 @@ in the core headline table are its supporting clauses.
 
 `HexRealClosureTheory`, namespace `Hex.RealClosure`, imports
 `HexRealClosure`, `HexPolyTheory`, `HexSturmTheory`, `HexSignDetTheory`,
-`HexOrderedFnTheory`, `HexRealAlgebraicTheory` and Mathlib, with the explicit
+`HexRealRootsTheory`, `HexOrderedFnTheory`, `HexRealAlgebraicTheory`,
+`HexNumberFieldTheory` (exact `QAdjoin` coordinates and the shared Yun theory)
+and Mathlib, with the explicit
 Tau Ceti foundation below. Shared real-roots correspondence comes through
 the preceding companions. Real-constant approximation procedures and their
 soundness/progress evidence are supplied by callers through hex-ordered-fn;
