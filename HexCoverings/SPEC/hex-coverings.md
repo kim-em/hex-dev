@@ -442,6 +442,25 @@ degrees and export refinement. Exhaustion returns `unknown`, never `unsat`,
 and leaves the goal open with the reason, which names the limit and its
 value.
 
+Coverage of a level by its cells is decided on endpoint slots: the cells'
+endpoint occurrences (at most `2c` for `c` cells) are merge-sorted and
+deduplicated once, each endpoint's rank among the `e` distinct ones is found
+by binary search (`endpointRank`), and a difference array counts the cells
+over each slot (`slotCounts`). A check therefore makes `O(c log(c + 1))`
+comparisons and `O(c + e + 1)` slot work. Pruning (`pruneCoverM`) builds the
+counts once, keeps them under deletions and reads only the slots of the cell
+it tries to delete, so its trial loop does at most the sum of the tried cells'
+spans, `O(c (e + 1))`, of slot work, besides sorting the cells by cost and
+collecting the survivors; main rebuilt the coverage for every trial. Both
+exporters find a member's index in the projected family through a hash map of
+term lists (`indexOf`). In paired AB/BA runs on one leased CPU (data in
+`reports/data/hexcoverings-coverage`), `search` and `solve` on the bench's
+atoms family and `solve` on the corpus take 0.95 to 1.02 times main's time
+in median paired ratio (individual pairs 0.54 to 1.12; corpus median 1.006); at `k = 256`, `search` was faster in all six pairs
+(0.95) and `solve` slower in all six (1.01). These inputs have short cells,
+so they do not exercise the long-span painting that the change removes, and
+the timings attribute no cost to coverage.
+
 The search and the export run in a caller's monad and call the caller's
 `tick` before each sample, root isolation, sign, factorization, projection
 determinant, exported point, root-count fact, child, atom and required family,
@@ -541,6 +560,13 @@ principle 8 (SPEC `design-principles`):
   the result denotes the sum for every fuel (`den_mergeImpl`, `den_merge`), and
   `Chain.add`'s fuel `|p| + |q|` suffices to merge inputs already in normal
   form.
+- `coverSlots` gives a cell the empty slot range `(1, 0)` when `cellSlots` does
+  not find one of its endpoints, which it collects from the same cells.
+  *Audited emergency value*: a cell without slots counts as covering nothing,
+  so `uncovered` can only report more of the line uncovered (the search then
+  samples again), and `pruneCoverM` only deletes such a cell when the counted
+  cells already cover every slot; neither can claim coverage that the cells do
+  not have.
 - `filler` fills witness fields the checker never reads: `Chain.headLead` and
   `Step.nextLead` of an empty polynomial, and the side, sign and point
   witnesses of a fact whose member specializes to zero.

@@ -1,0 +1,19 @@
+{
+  "purpose": "Paired AB/BA timing of the coverage change: endpoint ranks by binary search, slot ranges by difference counts, pruning that keeps the counts under deletions, and hash-map member indices in both exporters.",
+  "arm_A": "8237aa525 (main) plus harness-lakefile.patch and conformance/HexCoverings/CoverTime.lean",
+  "arm_B": "98966501e (this change on 8237aa525, before the docstring and SPEC edits and the rebase onto the docs/SPEC branch) plus the same harness",
+  "harness": "hexcoverings_cover_time <trial> <order> <arm>: search and solve on the bench's atoms k family (k = 16 .. 256), then solve on every HexCoverings corpus case. One CSV line per case, wall-clock ns and a result summary that must agree between arms.",
+  "schedule": "run_pairs.sh, 6 trials, AB on even trials and BA on odd, one leased CPU, shared host. Every completed run is retained; no reruns.",
+  "outputs_identical": "result column equal across arms for every case (summary.txt); emitted search.jsonl, qe.jsonl and the KernelModels/KernelRefutations exports byte-identical",
+  "summary": "summary.txt (summ.py pairs-main-coverage.csv)",
+  "finding": "No change measurable on these inputs (searchAtoms 0.95-1.02, solveAtoms 1.01-1.02, corpus 1.006): their cells are short, so coverage was not the cost. The change removes the worst-case quadratic slot work identified from source (Theta(c) long overlapping cells), which this family does not exercise.",
+  "environment": {
+    "host": "shared remote build host (192 cores, 2 NUMA nodes, one thread per core)",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu": "core 128 (NUMA node 1), leased exclusively for the run; both arms pinned to it with taskset",
+    "start": "2026-12-16T12:10:01Z",
+    "toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "build": "lake build of each arm on the same host (release executables)",
+    "load": "not recorded; other jobs ran on the remaining cores (shared host)"
+  }
+}
