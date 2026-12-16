@@ -46,21 +46,9 @@ theorem coeffLaws_ofRingHom {C : Type} [Ring C] (f : C →+* R) (ofInt : Int →
   interp_zero := map_zero f
   interp_add a b := map_add f a b
 
-/-- The integer cast ring homomorphism is the coefficient interpretation of
-the universal integer provider on a Mathlib ring. -/
-theorem coeffLaws_intCastRingHom :
-    CoeffLaws (C := Int) (α := R) id (Int.castRingHom R) :=
-  coeffLaws_ofRingHom (Int.castRingHom R) id fun _ => rfl
-
-/-- The universal integer provider's interpretation is the integer cast ring
-homomorphism, as a function. -/
-theorem intCast_eq_intCastRingHom :
-    (Int.cast : Int → R) = ⇑(Int.castRingHom R) :=
-  rfl
-
 /-- Mathlib characteristic evidence gives the Grind form used by
 `Expr.toPolyC`. This helper is a theorem, not a global instance. Importing
-`Mathlib.Algebra.CharP.Basic` separately supplies a global bridge for
+`Mathlib.Algebra.CharP.Basic` separately supplies a global instance for
 cancellative semirings, so frontends may already obtain characteristic
 evidence through instance search. This theorem also permits supplying the
 Mathlib ring's exact characteristic instance explicitly. -/

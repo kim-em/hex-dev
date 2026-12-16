@@ -47,7 +47,10 @@ theorem PairOK.of_signInvariant [Nonempty S] (hS : IsPreconnected S)
     PairOK k fam S q d :=
   nonempty_delineation_of hS harity _ h
 
-/-- The root of index `a` of member `d` over `x`, when there is one. -/
+/-- The root of index `a` of member `d` over `x`, when there is one. Otherwise the value is `0`,
+a fallback that is unreachable by pipeline invariant on the checked uses: the section
+sign-invariance proof reads it with the indexed-root fact of `chain_bound` (`CoveringSound.lean`),
+and McCallum's `bound_eq_root` applies `bound_eq` at a root that delineation supplies. -/
 noncomputable def bound (fam : List KPoly) (S : Set (Fin k → ℝ)) (d a : ℕ) (x : S) : ℝ :=
   open Classical in
   if h : ∃ t, IsIndexedRoot (onBase fam S d x) a t then h.choose else 0

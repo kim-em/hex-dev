@@ -1,0 +1,6 @@
+{
+  "path": "HexHensel/QuadraticMultifactor.lean",
+  "baseline_blob": "dcd27097db2e3dcb729204ad768c46f928982b2c",
+  "current_blob": "6576d3704f4ead8cac7e4ff59bf86e62c2d805bb",
+  "reason": "Appends a section of ticked twins (`liftExactM`, `henselLiftFactorsM`, `multifactorLiftQuadraticListM`, `multifactorLiftQuadraticM`) and a private `ZMod64.Bounds 5` instance used by one #guard. The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged. The existing definitions and their csimp implementations are untouched; the #guard runs during elaboration, not at service startup."
+}

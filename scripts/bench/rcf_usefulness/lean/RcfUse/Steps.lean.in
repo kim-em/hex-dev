@@ -1,0 +1,83 @@
+module
+
+public meta import HexRealTactic
+
+/-!
+# One `rcf` method, stage by stage
+
+`rcfuse_method "nra"` runs one method the way the `rcf` front end runs it: the
+method on the goal, unless the dispatcher finds it not applicable, and then, for
+`virtual_subst`, `nra` and `cad`, the method on the purified goal. Each stage
+appends one JSON line to the file `RCFUSE_MARK.steps` when it starts and one when
+it ends, so that a caller that kills a run at its timeout still sees which stage
+was running.
+-/
+
+public meta section
+
+open Lean Meta Elab Tactic Hex.RealTactic
+
+namespace RcfUse
+
+def stepLine (j : Json) : IO Unit := do
+  if let some m ← IO.getEnv "RCFUSE_MARK" then
+    let h ← IO.FS.Handle.mk (m ++ ".steps") .append
+    h.putStrLn j.compress
+    h.flush
+
+def method? : String → Option Hex.RealTactic.Method
+  | "rcf" => some .rcf
+  | "psatz" => some .psatz
+  | "virtual_subst" => some .virtualSubst
+  | "nra" => some .nra
+  | "cad" => some .cad
+  | _ => none
+
+def msSince (t0 : Nat) : IO Float := do
+  return ((← IO.monoNanosNow) - t0).toFloat / 1.0e6
+
+syntax (name := rcfuseMethod) "rcfuse_method " str : tactic
+
+@[tactic rcfuseMethod] def evalMethod : Tactic := fun stx => withMainContext do
+  let name := stx[1].isStrLit?.getD ""
+  let some m := method? name | throwError "rcfuse_method: unknown method {name}"
+  let cfg : Hex.RealTactic.Config := { methods := [m] }
+  let s ← withMainContext do shape (← getMainTarget)
+  let decisive := !(← hasPropHyp)
+  if let some why := notApplicable s cfg.purify m then
+    stepLine <| .mkObj [("stage", "main"), ("status", "n/a"),
+      ("why", toJson (← why.toString))]
+  else
+    stepLine <| .mkObj [("stage", "main"), ("status", "start")]
+    let t0 ← IO.monoNanosNow
+    let r ← attempt m cfg stx none
+    let ms ← msSince t0
+    match r with
+    | none =>
+        stepLine <| .mkObj [("stage", "main"), ("status", "proved"), ("ms", toJson ms)]
+        return
+    | some e =>
+        let msg ← (← addMessageContext e.toMessageData).toString
+        let false_ := falseVerdicts.any (msg.startsWith ·)
+        stepLine <| .mkObj [("stage", "main"), ("status", "failed"), ("ms", toJson ms),
+          ("false", toJson false_), ("decisive", toJson decisive), ("msg", toJson msg)]
+        if decisive && false_ then throwError "rcfuse_method: false verdict"
+  unless [Hex.RealTactic.Method.virtualSubst, .nra, .cad].contains m do
+    throwError "rcfuse_method: not proved"
+  stepLine <| .mkObj [("stage", "purified"), ("status", "start")]
+  let t0 ← IO.monoNanosNow
+  let r ← withCurrHeartbeats (purified cfg stx none)
+  let ms ← msSince t0
+  match r with
+  | none =>
+      stepLine <| .mkObj [("stage", "purified"), ("status", "proved"), ("ms", toJson ms)]
+  | some lines =>
+      let lines ← lines.mapM (·.toString)
+      stepLine <| .mkObj [("stage", "purified"),
+        ("status", if lines.isEmpty then "n/a" else "failed"), ("ms", toJson ms),
+        ("lines", toJson lines)]
+      throwError "rcfuse_method: not proved"
+
+end RcfUse
+
+end

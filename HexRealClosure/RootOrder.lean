@@ -31,12 +31,6 @@ variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Sub E] [Mul E] [NatCast E] [Neg E] [Inv E]
 variable [DecidableEq Ctx]
 
-/-- An emitted coefficient value or a root selected by an actual descriptor.
-Both forms retain the coefficient carrier and immutable context. -/
-inductive Root (sign : E → Int) (context : Ctx) where
-  | point (value : E)
-  | selected (descriptor : SignDet.Descriptor E Ctx sign context)
-
 /-- Convert a checked ternary sign to an order. Invalid coefficient signs
 remain an internal diagnostic. -/
 @[expose] def signOrder (s : Int) : Except SignDet.BuildError Ordering :=
@@ -65,43 +59,69 @@ intervals sharing one finite endpoint. Overlap retains general comparison. -/
   else if endpointsLE sign right.raw.upper left.raw.lower then some .gt
   else none
 
+/-- A finite descriptor endpoint on the far side of a point orders the
+selected root against it, because the selected root lies strictly inside the
+open descriptor interval. It tests `x - lower` and then `upper - x`, one
+coefficient-sign evaluation per finite endpoint tested and at most two in total,
+instead of the selected-sign query that `Root.comparePoint` keeps as the
+fallback. An invalid sign fails that endpoint test rather than deciding order.
+Adjacent cut points and cells of one factor are always decided this way. -/
+@[expose] def Root.pointOrder? {sign : E → Int} {context : Ctx}
+    (d : SignDet.Descriptor E Ctx sign context) (x : E) : Option Ordering :=
+  if endpointsLE sign (.finite x) d.raw.lower then some .gt
+  else if endpointsLE sign d.raw.upper (.finite x) then some .lt
+  else none
+
 variable [Div E]
 
-/-- Compare the actual output forms. Point comparisons use one difference;
-mixed comparisons use the shared selected-sign producer. Two monic linear
-heads use the difference of their constant coefficients. Full encodings of
-the same head use the shared Thom comparison. Disjoint open intervals use
-their endpoint order; remaining descriptors use the common-product comparison.
+/-- The monic linear head `X + c` selects the exact point `0 - c`. -/
+@[expose] def linearPoint? {sign : E → Int} {context : Ctx}
+    (d : SignDet.Descriptor E Ctx sign context) : Option E :=
+  if d.raw.head.size = 2 ∧ d.raw.head.leadingCoeff = 1 then some (0 - d.raw.head.coeff 0)
+  else none
+
+/-- Order a selected root against a point: a separating descriptor endpoint
+when one exists, otherwise the shared selected-sign producer. -/
+@[expose] def Root.comparePoint {sign : E → Int} {context : Ctx}
+    (d : SignDet.Descriptor E Ctx sign context) (x : E) : Except SignDet.BuildError Ordering :=
+  match Root.pointOrder? d x with
+  | some order => .ok order
+  | none =>
+    match d.buildSigns [pointQuery x] with
+    | .error error => .error error
+    | .ok signs => signOrder signs.value
+
+/-- Compare the actual output forms. Point comparisons use one difference.
+Mixed comparisons use `Root.comparePoint`. Two monic linear heads use the
+difference of their constant coefficients; one monic linear head is compared
+as its exact point against the other root. Full encodings of the same head use
+the shared Thom comparison. Disjoint open intervals use their endpoint order;
+remaining descriptors use the common-product comparison.
 No failure is interpreted as equality.
 The companion proves producer success and mathematical order in all cases. -/
 @[expose] def Root.compare {sign : E → Int} {context : Ctx} :
     Root sign context → Root sign context → Except SignDet.BuildError Ordering
   | .point a, .point b => signOrder (sign (a - b))
-  | .selected d, .point x =>
-      match d.buildSigns [pointQuery x] with
-      | .error error => .error error
-      | .ok signs => signOrder signs.value
-  | .point x, .selected d =>
-      match d.buildSigns [pointQuery x] with
-      | .error error => .error error
-      | .ok signs =>
-        match signOrder signs.value with
-        | .error error => .error error
-        | .ok order => .ok order.swap
+  | .selected d, .point x => Root.comparePoint d x
+  | .point x, .selected d => (Root.comparePoint d x).map Ordering.swap
   | .selected a, .selected b =>
       if a.raw.head.size = 2 ∧ a.raw.head.leadingCoeff = 1 ∧
           b.raw.head.size = 2 ∧ b.raw.head.leadingCoeff = 1 then
         signOrder (sign (b.raw.head.coeff 0 - a.raw.head.coeff 0))
       else
-        match a.fullOrder b with
-        | some order => .ok order
-        | none =>
-          match Root.intervalOrder? a b with
+        match linearPoint? a, linearPoint? b with
+        | some x, _ => (Root.comparePoint b x).map Ordering.swap
+        | none, some y => Root.comparePoint a y
+        | none, none =>
+          match a.fullOrder b with
           | some order => .ok order
           | none =>
-            match a.buildComparison b with
-            | .error error => .error error
-            | .ok comparison => .ok comparison.order
+            match Root.intervalOrder? a b with
+            | some order => .ok order
+            | none =>
+              match a.buildComparison b with
+              | .error error => .error error
+              | .ok comparison => .ok comparison.order
 
 /-- Sort entries by their selected roots, retaining whole entries and
 comparison diagnostics. Equal roots are an internal duplicate diagnostic.
@@ -119,6 +139,22 @@ theorem Root.sortBy_perm {sign : E → Int} {context : Ctx} {A : Type x}
     out.Perm roots :=
   Merge.sort_perm (by intro _ _ _ h; cases h) roots accepted
 
+/-- Merge runs that are each already in increasing root order, retaining
+whole entries and comparison diagnostics. Equal roots are an internal
+duplicate diagnostic. Merging `r` runs of `N` entries makes at most
+`N ⌈log₂ r⌉` calls to `Root.compare` and none for a single run; one call may
+evaluate several coefficient signs. -/
+@[expose] def Root.mergeBy {sign : E → Int} {context : Ctx} {A : Type x}
+    (key : A → Root sign context) (runs : List (List A)) : Except SignDet.BuildError (List A) :=
+  Merge.mergeRuns (fun a b => (key a).compare (key b)) (fun _ _ => .error .system) runs
+
+/-- A successful merge is a permutation of the concatenated runs. -/
+theorem Root.mergeBy_perm {sign : E → Int} {context : Ctx} {A : Type x}
+    (key : A → Root sign context)
+    {runs : List (List A)} {out : List A} (accepted : Root.mergeBy key runs = .ok out) :
+    out.Perm runs.flatten :=
+  Merge.mergeRuns_perm (by intro _ _ _ h; cases h) runs accepted
+
 /-- Sort roots with the actual comparator, retaining diagnostic failures. -/
 @[expose] def Root.sort {sign : E → Int} {context : Ctx}
     (roots : List (Root sign context)) : Except SignDet.BuildError (List (Root sign context)) :=
@@ -128,10 +164,10 @@ theorem Root.sort_perm {sign : E → Int} {context : Ctx}
     {roots out : List (Root sign context)} (accepted : Root.sort roots = .ok out) :
     out.Perm roots := Root.sortBy_perm id accepted
 
-/-- Collect the actual point and descriptor output before ordering. -/
+/-- The actual completed roots, in frontier order. -/
 @[expose] def Output.entries {sign : E → Int} {context : Ctx}
     (output : Output sign context) : List (Root sign context) :=
-  output.points.map Root.point ++ output.descriptors.map Root.selected
+  output.roots
 
 /-- Sort the actual completed output, retaining comparison diagnostics. -/
 @[expose] def Completion.sort {sign : E → Int} {context : Ctx} {p : DensePoly E}

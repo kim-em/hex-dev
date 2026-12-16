@@ -288,7 +288,10 @@ a certificate at each, one transaction per request. A request whose frozen
 enclosures all equal the previous attempt's is not rebuilt, but refinement
 continues, since a provider may improve only at a later request. Unresolved
 signs, guards and failed proof searches are retried at the next request. A
-replayed false verdict and an exactly zero original divisor are final, since
+false verdict is reported only after the kernel has checked its refutation
+(`PolynomialBuild.check_refutes`, `LinearAtoms.check_refutes`) from the frozen
+certificate; a verdict whose replay fails, including by exhausting a resource limit, is an ordinary failure and is retried.
+A replayed false verdict and an exactly zero original divisor are final, since
 finer bounds cannot change them. A failed cell construction ends the pass when
 the radical of the non-linear atoms has a repeated root at the source
 valuation: replay needs a nonzero leading coefficient on every element of the

@@ -1,0 +1,74 @@
+goals with all five method runs: 486 (0 without)
+replayed default vs measured rcf, (replay proves, rcf proves): (False, False): 168, (False, True): 1, (True, True): 317
+measured / replayed time on goals both prove: median 0.98, quartiles 0.87 and 1.07
+
+default order: method that proves the goal (* on the purified goal), goals, median and total ms spent before it
+  psatz             165  median       0.0  total       23.2
+  virtual_subst*     58  median     406.3  total    32836.7
+  rcf                47  median       0.0  total        0.0
+  virtual_subst      36  median     117.4  total     5817.1
+  nra*                8  median     795.6  total    33153.0
+  nra                 3  median     403.8  total     1366.4
+default order, goals not proved, by outcome and stage: failed/- 103, timeout/nra* 24, false/virtual_subst 20, timeout/cad* 11, timeout/cad 4, timeout/nra 3, false/rcf 2, false/nra 1, timeout/rcf 1
+
+proved by the method alone (only by it): rcf 47 (8), psatz 175 (4), virtual_subst 288 (10), nra 285 (8), cad 233 (0)
+
+main order (purified order virtual_subst nra cad unless stated): goals proved, median ms over proofs, total s over proofs, total s over all goals
+  default                                       317     301.8     387.1    3387.2
+  swap virtual_subst/nra in the main order      317     324.6     421.2    3421.4
+  swap virtual_subst/nra in both orders         307     318.2     673.0    4273.3
+  psatz at position 1                           317     307.6     389.4    3389.5
+  psatz at position 3                           317     346.8     415.9    3414.3
+  psatz at position 4                           313     343.0     503.3    3741.5
+  psatz at position 5                           313     343.0     503.3    3741.5
+  the five main orders with most proofs, then least total time over proofs:
+  rcf psatz virtual_subst nra cad               317     301.8     387.1    3387.2
+  psatz rcf virtual_subst nra cad               317     307.6     389.4    3389.5
+  psatz virtual_subst rcf nra cad               317     307.6     389.4    3389.5
+  psatz virtual_subst nra rcf cad               317     307.6     389.4    3389.5
+  psatz virtual_subst nra cad rcf               317     307.6     389.4    3389.5
+  the five main orders with least total time over all goals:
+  rcf psatz virtual_subst nra cad               317     301.8     387.1    3387.2
+  psatz rcf virtual_subst nra cad               317     307.6     389.4    3389.5
+  psatz virtual_subst rcf nra cad               317     307.6     389.4    3389.5
+  psatz virtual_subst nra rcf cad               317     307.6     389.4    3389.5
+  psatz virtual_subst nra cad rcf               317     307.6     389.4    3389.5
+  purified orders under the default main order:
+  purified virtual_subst nra cad                317     301.8     387.1    3387.2
+  purified virtual_subst cad nra                309     296.0     216.7    3696.8
+  purified nra virtual_subst cad                307     296.0     638.9    4239.0
+  purified nra cad virtual_subst                307     296.0     638.9    4239.0
+  purified cad virtual_subst nra                275     268.3     458.6    5978.6
+  purified cad nra virtual_subst                275     268.3     458.6    5978.6
+
+per source, default | swap in the main order | swap in both: goals proved, median ms over proofs, total s over all goals
+  archive      0      0.0   120.3 |   0      0.0   120.3 |   0      0.0   120.3
+  compfiles    1    442.0   848.7 |   1    442.0   848.7 |   1    442.0   848.7
+  const       31    816.5    28.7 |  31    816.5    28.7 |  31    823.7    30.9
+  mathlib    161    265.6   980.1 | 161    273.4   991.5 | 160    270.9  1059.6
+  minif2f     86    307.4  1098.5 |  86    410.4  1108.0 |  79    368.8  1733.9
+  zulip       38    334.2   310.8 |  38    503.8   324.2 |  36    735.7   479.8
+
+largest changes under the swap in the main order, ms default -> swapped:
+      -589.4  mathlib:Mathlib/Topology/VectorBundle/Riemannian.lean:327:6  proved/virtual_subst 2454 -> proved/nra 1864
+      -436.1  mathlib:Archive/Imo/Imo2008Q4.lean:54:6  proved/nra 3291 -> proved/nra 2855
+      -226.8  mathlib:Mathlib/NumberTheory/Modular.lean:462:61  proved/nra 4911 -> proved/nra 4684
+      -157.0  mathlib:Mathlib/Combinatorics/SimpleGraph/Regularity/Increment.lean:176:8#2  proved/virtual_subst 1781 -> proved/nra 1624
+      -143.4  zulip:z07  false/nra 321 -> false/nra 178
+     +2099.9  mathlib:Archive/Imo/Imo2026Q5.lean:202:52  proved/virtual_subst 758 -> proved/nra 2858
+     +2311.4  mathlib:Archive/Imo/Imo2026Q5.lean:201:38  proved/virtual_subst 757 -> proved/nra 3068
+     +3408.6  minif2f:Test/algebra_sqineq_unitcircatbpamblt1  proved/virtual_subst 611 -> proved/nra 4020
+     +3429.5  mathlib:Mathlib/Analysis/Complex/UpperHalfPlane/MoebiusAction.lean:228:63  proved/virtual_subst 288 -> proved/nra 3717
+    +11191.9  zulip:z39  proved/virtual_subst 993 -> proved/nra 12185
+
+largest changes under the swap in both orders, ms default -> swapped:
+    -19234.9  zulip:z02  proved/nra* 41033 -> proved/nra* 21798
+     -4998.6  mathlib:Mathlib/Analysis/Complex/ValueDistribution/SecondMainTheorem.lean:139:50  proved/nra* 10425 -> proved/nra* 5426
+     -3031.2  mathlib:Mathlib/NumberTheory/DiophantineApproximation/Hurwitz.lean:347:4  proved/nra* 10298 -> proved/nra* 7267
+     -1876.4  mathlib:Mathlib/Analysis/Complex/ValueDistribution/SecondMainTheorem.lean:104:8#2  proved/virtual_subst* 6014 -> proved/nra* 4138
+      -589.4  mathlib:Mathlib/Topology/VectorBundle/Riemannian.lean:327:6  proved/virtual_subst 2454 -> proved/nra 1864
+    +57218.7  minif2f:Valid/amc12a_2013_p8  proved/virtual_subst* 2781 -> timeout/nra* 60000
+    +57805.2  minif2f:Test/aime_1990_p4  proved/virtual_subst* 2195 -> timeout/nra* 60000
+    +58506.3  minif2f:Test/imo_1960_p2  proved/virtual_subst* 1494 -> timeout/nra* 60000
+    +58585.7  zulip:z41  proved/virtual_subst* 1414 -> timeout/nra* 60000
+    +59411.9  zulip:z29  proved/virtual_subst* 588 -> timeout/nra* 60000

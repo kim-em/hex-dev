@@ -8,6 +8,8 @@ module
 
 import all HexMvHensel.Diophantine
 public meta import HexMvHensel.Diophantine
+import all HexMvHensel.Prefix
+public meta import HexMvHensel.Prefix
 public meta import HexMvHensel.Shift
 import all HexMvPoly.Mono
 import all HexMvPoly.Basic
@@ -88,6 +90,20 @@ right-hand side contain only the declared active prefix. -/
     [x2 + 1, x2] images witness (1 + y2 * x2) ==
   diophantine 5 (0 : Fin 3) Mono.lex d2
     [x2 + 1, x2] images witness (1 + y2 * x2)
+
+/- The ticked twin returns the same answer at recursion depths zero, one and two. -/
+#guard (Id.run (Frame.diophantinePrefixM (pure PUnit.unit) 5 (0 : Fin 3) Mono.lex 2 d2
+    [x2 + 1, x2] images witness (1 + y2 * x2 + z2 * (x2 + 1) + y2 * z2)).run) ==
+  diophantine 5 (0 : Fin 3) Mono.lex d2
+    [x2 + 1, x2] images witness (1 + y2 * x2 + z2 * (x2 + 1) + y2 * z2)
+
+#guard (Id.run (Frame.diophantinePrefixM (pure PUnit.unit) 5 (0 : Fin 2) Mono.lex 1 d1
+    [x1 + 1, x1] images witness (1 + y1 * x1)).run) ==
+  diophantine 5 (0 : Fin 2) Mono.lex d1 [x1 + 1, x1] images witness (1 + y1 * x1)
+
+#guard (Id.run (Frame.diophantinePrefixM (pure PUnit.unit) 5 (0 : Fin 1) Mono.lex 0 d0
+    [x0 + 1, x0] images witness (1 : P0)).run) ==
+  diophantine 5 (0 : Fin 1) Mono.lex d0 [x0 + 1, x0] images witness (1 : P0)
 
 /-! # Required failures -/
 

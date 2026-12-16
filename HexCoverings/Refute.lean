@@ -40,7 +40,7 @@ subfamily has no root strictly between its bounds: the counts at the two
 bounding chain points agree. Comparisons between boundaries also read counts
 at chain points.
 
-The soundness theorem, to be proved in the theory companion, is
+The soundness theorem (`checkRefutation_sound` in `HexCoveringsTheory.Cover`) is
 `checkRefutation n φ cert = true → ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
 -/
 

@@ -30,7 +30,7 @@ list (`Hex.CAD.Cert.split`) instead of building its dense view. This file identi
 
 open Polynomial Hex Hex.Coverings Hex.RealFormula HexCoveringsTheory
 
-namespace HexCADTheory
+namespace HexCoveringsTheory
 
 variable {k : ℕ}
 
@@ -476,4 +476,4 @@ theorem mcArgs_eq (vs : List (DensePoly (RealFormula.Poly k))) :
   simp only [Function.comp_apply, this]
   split <;> simp [deriv_eq]
 
-end HexCADTheory
+end HexCoveringsTheory

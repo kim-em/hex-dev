@@ -91,7 +91,7 @@ operators instantiate it:
 - Collins' operator: `levelSound_collins` (`Cert.lean`, T2 to T5) with
   `σ = path` and `PathGood`.
 - McCallum's: `levelSound_mcCallum` (`McCallum.lean`, T8) with `σ = path`
-  and `McGood`.
+  and `HexCoveringsTheory.McGood`.
 - Lazard's: `levelSound_lazard` (`Lazard.lean`, T9) with `LzGood`. Below the
   root its root counts are read for the Lazard evaluations of nullified
   members. The exponents replayed at the parent sample are the removed
@@ -116,12 +116,16 @@ quantifier elimination. It runs `Hex.CAD.Cert.proveEIO` under Lazard's
 operator by default (`cad (operator := .mcCallum)` or `.collins` chooses
 another), falling back to Collins', has the kernel evaluate `checkQE` under
 the certificate's operator, and concludes with `checkQE_sound_prenex`, so
-`Tactic.lean` imports `Lazard.lean`. `TacticTests.lean` holds its examples.
+`Tactic.lean` imports `Lazard.lean`. Its contract conformance module is
+`conformance/HexCADTheory/Conformance.lean` (in `HexConformance`).
 
 `conformance/HexCADTheory/Replay.lean` (lean_lib `HexCADTheoryReplay`, in
 CI) replays exported certificates of corpus cases in the kernel under each
 operator, independently of the tactic's operator choice. Kahan's ellipse
-problem is the manual target `HexCADTheoryKahan`, outside CI.
+problem is the manual target `HexCADTheoryKahan`, outside CI. The
+proof-probe root `bench/HexCADTheory/ProofProbe` (lean_lib
+`HexCADTheoryProofProbe`, built in CI) runs `cad` on representative goals
+under each operator.
 
 ## Deferred
 

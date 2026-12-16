@@ -53,7 +53,7 @@ The certificate is checked against one projection operator throughout
 `Hex.CAD.Cert.mcProjection` of `[f]` or `[f, g]`, which must accept it at every
 level (`requiredMcProjection`), and every member of a child must have a nonzero
 specialization at the child's point (`childOK`). Its resultants are computed with
-the subresultant-chain certificates the covering carries (`Cover.certs`), which
+the subresultant-chain certificates the covering carries (the `certs` argument of `Cover.mk`), which
 do not change what is checked.
 
 `HexCoveringsTheory.Covering.checkRefutation_sound` proves the checker sound, and

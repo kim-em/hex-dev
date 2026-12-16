@@ -520,6 +520,9 @@ set_option maxHeartbeats 2400000
 theorem pi_registered_base : ∀ x : ℝ,
     x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0 := by rcf
 
+/-- A reducible alias of `π`, matched by the same registration. -/
+private noncomputable abbrev piAlias : ℝ := Real.pi
+
 run_elab do
   let target := q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0)
   let prepared ← Finite.prepare target
@@ -541,6 +544,27 @@ run_elab do
   let some observation := evidence.observations[0]? | throwError "missing inner observation"
   refuses (Finite.check prepared.source (corrupt #[{observation with version := 999}]))
     (some "rcf: enclosure has a stale provider version")
+  refuses (Finite.check prepared.source (corrupt #[observation, observation]))
+    (some "rcf: enclosure repeats a provider observation")
+  -- A subject shared through a DAG keeps one provider claim: doubling `π`
+  -- six times would otherwise freeze sixty-four copies.
+  let shared := q(Real.pi + Real.pi)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let shared := q($shared + $shared)
+  let doubled ← Finite.prepare q(∀ x : ℝ, x ^ 2 + $shared > 0)
+  unless doubled.coefficients.map (·.observations.map (·.declaration)) ==
+      #[#[``NamedConstants.piRegistration]] do
+    throwError "shared registered subject froze repeated provider claims"
+  let _ ← Finite.check doubled.source (← Finite.build doubled)
+  -- An alias occurrence is another claim of the same registration.
+  let aliased ← Finite.prepare q(∀ x : ℝ, x ^ 2 + (Real.pi + piAlias) > 0)
+  unless aliased.coefficients.map (·.observations.map (·.declaration)) ==
+      #[#[``NamedConstants.piRegistration]] do
+    throwError "aliased registered subject froze repeated provider claims"
+  let _ ← Finite.check aliased.source (← Finite.build aliased)
 
 end Hex.RCF.MixedConstants
 

@@ -1,0 +1,9 @@
+Hex.RealClosure.Bench.runRootsQuadratic    [fixed] repeats=1
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=ff58c9f-dirty, 2026-12-16T11:02:44Z, host=shared-build-host
+  repeat 0  93.130 ms  (×2^2, total 372.519 ms)
+  median: 93.130 ms    min: 93.130 ms    max: 93.130 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 92_020 kB (across 1 ok repeat(s))
+exported to /work/w22n-frontier/frozen-pb/results2/runRootsQuadratic-0-Before.json

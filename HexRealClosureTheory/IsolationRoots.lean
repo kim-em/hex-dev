@@ -9,6 +9,7 @@ public import HexRealClosure.IsolationRoots
 public import HexRealClosureTheory.Isolation
 public import HexRealClosureTheory.BisectionCounts
 public import HexSignDetTheory.RootList
+public import HexSignDetTheory.ThomRoots
 
 public section
 
@@ -58,10 +59,14 @@ theorem complete?_none_invalid {context : Ctx} (p : DensePoly E)
 
 variable [IsRealClosed K]
 
-/-- Mathematical values of the actual emitted points and root descriptors. -/
+/-- Interpret both actual isolation output forms in the same ambient field. -/
+@[expose] noncomputable def Root.value {context : Ctx} : Root sign context → K
+  | .point x => φ x
+  | .selected d => d.root φ hz h1 ha hs hm hnat hsign
+
+/-- Mathematical values of the actual emitted roots, in output order. -/
 @[expose] noncomputable def Output.values {context : Ctx} (roots : Output sign context) : List K :=
-  roots.points.map φ ++ roots.descriptors.map
-    (fun d => d.root φ hz h1 ha hs hm hnat hsign)
+  roots.roots.map (Root.value φ hz h1 ha hs hm hnat hsign)
 
 include hz h1 ha hs hm hnat hsign hn hi in
 private theorem enumeration_coverage {context : Ctx} {head : DensePoly E}
@@ -76,13 +81,12 @@ private theorem enumeration_coverage {context : Ctx} {head : DensePoly E}
   rfl
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Retained-domain validity eliminates the absent enumeration result. -/
+omit [IsRealClosed K] in
+/-- An admissible retained domain eliminates the absent enumeration result. -/
 theorem cell_enumeration_present (context : Ctx) {head : DensePoly E}
-    (cell : Bisection.Cell sign head) :
+    (cell : Bisection.Cell sign head)
+    (valid : HexSturmTheory.Domain φ hz head (.finite cell.lower) (.finite cell.upper)) :
     SignDet.Descriptor.buildRoots sign context head (.finite cell.lower) (.finite cell.upper) ≠ .ok none := by
-  have hsg := HexSturmTheory.sign_spec φ sign hsign
-  have valid := cell.domain_valid φ hz h1 ha hs hm sign (fun a => (hsg a).2.2.1)
-    hn hi hnat (fun a => (hsg a).1) (fun a => (hsg a).2.1)
   intro absent
   exact (SignDet.Descriptor.buildRoots_none_iff φ hz h1 ha hs hm hnat hsign hn hi
     context head (.finite cell.lower) (.finite cell.upper)).mp absent valid
@@ -99,23 +103,23 @@ theorem Whole.enumeration_present (context : Ctx) {p : DensePoly E} (whole : Who
   simpa only [whole.bound.2.1, whole.bound.2.2.1, whole.bound.2.2.2] using valid
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Count-zero cells are empty, count-one descriptors select their unique
-root without derivatives, and unresolved enumeration covers every root once. -/
+/-- Count-zero cells of a valid cell are empty, count-one descriptors select
+their unique root without derivatives, and unresolved enumeration covers every
+root once. -/
 theorem completeCell_spec (context : Ctx) {head : DensePoly E}
-    (cell : Bisection.Cell sign head)
+    (chain : Sturm.PreparedDomain E) (cell : Bisection.Cell sign head)
+    (valid : cell.Valid φ hz sign)
     {out : List (SignDet.Descriptor E Ctx sign context)}
-    (accepted : completeCell context cell = .ok out) :
+    (accepted : completeCell context chain cell = .ok out) :
     (∀ x : K, x ∈ out.map (fun d => d.root φ hz h1 ha hs hm hnat hsign) ↔
       (interpret φ hz head).IsRoot x ∧
         InInterval (.finite (φ cell.lower)) (.finite (φ cell.upper)) x) ∧
       (out.map fun d => d.root φ hz h1 ha hs hm hnat hsign).Nodup := by
-  have hsg := HexSturmTheory.sign_spec φ sign hsign
-  have nonzero := (cell.domain_valid φ hz h1 ha hs hm sign (fun a => (hsg a).2.2.1)
-    hn hi hnat (fun a => (hsg a).1) (fun a => (hsg a).2.1)).1
+  have nonzero := valid.1.1
   by_cases empty : cell.count = 0
   · have output : out = [] := by simpa only [completeCell, empty, ↓reduceIte, Except.ok.injEq] using accepted.symm
     subst out
-    have card := cell.count_card φ hz h1 ha hs hm sign hn hi hnat hsign
+    have card := valid.2
     have hcard : (rootsIn (interpret φ hz head) (.finite (φ cell.lower))
         (.finite (φ cell.upper))).card = 0 := by
       exact_mod_cast card.symm.trans empty
@@ -126,18 +130,21 @@ theorem completeCell_spec (context : Ctx) {head : DensePoly E}
     · simp
     · intro root
       have member := (mem_rootsIn_iff _ nonzero _ _ x).mpr root
-      simpa [noRoots] using member
+      simp [noRoots] at member
   · by_cases single : cell.count = 1
     · let raw : SignDet.RawDescriptor E Ctx :=
         ⟨context, head, .finite cell.lower, .finite cell.upper, [], []⟩
-      cases built : SignDet.buildPrepared context cell.domain [] with
-      | error error => simp [completeCell, single, built] at accepted
+      cases prepared : chain.withEndpoints? (.finite cell.lower) (.finite cell.upper) with
+      | none => simp [completeCell, single, prepared] at accepted
+      | some domain =>
+      cases built : SignDet.buildPrepared context domain [] with
+      | error error => simp [completeCell, single, prepared, built] at accepted
       | ok replay =>
         cases restored : SignDet.Descriptor.ofReplay? sign context raw replay.val with
-        | none => simp [completeCell, single, built, raw, restored] at accepted
+        | none => simp [completeCell, single, prepared, built, raw, restored] at accepted
         | some descriptor =>
           have output : out = [descriptor] := by
-            simpa [completeCell, single, built, raw, restored] using accepted.symm
+            simpa [completeCell, single, prepared, built, raw, restored] using accepted.symm
           subst out
           have binding := SignDet.Descriptor.ofReplay_raw restored
           refine ⟨?_, by simp⟩
@@ -170,78 +177,325 @@ theorem completeCell_spec (context : Ctx) {head : DensePoly E}
             (SignDet.Descriptor.buildRoots_coverage φ hz h1 ha hs hm hnat hsign produced).2⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Completion covers the union of every actual retained open cell. -/
-theorem completeCells_coverage (context : Ctx) {head : DensePoly E}
-    (cells : List (Bisection.Cell sign head))
+/-- Completion of valid cells covers every emitted point and the union of every
+actual retained open cell. -/
+theorem completeItems_coverage (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (items : List (Bisection.Item sign head))
+    (valid : ∀ cell ∈ Bisection.cellsOf items, cell.Valid φ hz sign)
+    {out : List (Root sign context)}
+    (accepted : completeItems context chain items = .ok out) (x : K) :
+    x ∈ out.map (Root.value φ hz h1 ha hs hm hnat hsign) ↔
+      (∃ r ∈ Bisection.pointsOf items, x = φ r) ∨
+        ∃ cell ∈ Bisection.cellsOf items, (interpret φ hz head).IsRoot x ∧
+          InInterval (.finite (φ cell.lower)) (.finite (φ cell.upper)) x := by
+  induction items generalizing out with
+  | nil =>
+    have empty : out = [] := by simpa only [completeItems, Except.ok.injEq] using accepted.symm
+    simp [empty, Bisection.pointsOf, Bisection.cellsOf]
+  | cons item items ih =>
+    cases item with
+    | point v =>
+      cases rest : completeItems context chain items with
+      | error error => simp [completeItems, rest] at accepted
+      | ok tail =>
+        have output : out = .point v :: tail := by
+          simpa only [completeItems, rest, Except.ok.injEq] using accepted.symm
+        subst output
+        rw [List.map_cons, List.mem_cons, ih (by simpa [Bisection.cellsOf, Bisection.Item.cell?]
+          using valid) rest]
+        simp only [Bisection.pointsOf, Bisection.cellsOf, List.filterMap_cons,
+          Bisection.Item.point?, Bisection.Item.cell?, List.mem_cons, Root.value]
+        constructor
+        · rintro (rfl | ⟨r, hr, rfl⟩ | other)
+          · exact Or.inl ⟨v, Or.inl rfl, rfl⟩
+          · exact Or.inl ⟨r, Or.inr hr, rfl⟩
+          · exact Or.inr other
+        · rintro (⟨r, rfl | hr, rfl⟩ | other)
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inl ⟨r, hr, rfl⟩)
+          · exact Or.inr (Or.inr other)
+    | cell cell =>
+      have valid : cell.Valid φ hz sign ∧ ∀ c ∈ Bisection.cellsOf items, c.Valid φ hz sign := by
+        simpa [Bisection.cellsOf, Bisection.Item.cell?] using valid
+      cases produced : completeCell context chain cell with
+      | error error => simp [completeItems, produced] at accepted
+      | ok roots =>
+        cases rest : completeItems context chain items with
+        | error error => simp [completeItems, produced, rest] at accepted
+        | ok tail =>
+          have output : out = roots.map .selected ++ tail := by
+            simpa only [completeItems, produced, rest, Except.ok.injEq] using accepted.symm
+          subst output
+          have cellRoots := (completeCell_spec φ hz h1 ha hs hm hnat hsign hn hi context chain cell
+            valid.1 produced).1 x
+          rw [List.map_append, List.mem_append, List.map_map, ih valid.2 rest]
+          simp only [Function.comp_def, Root.value] at cellRoots ⊢
+          rw [cellRoots]
+          simp only [Bisection.pointsOf, Bisection.cellsOf, List.filterMap_cons,
+            Bisection.Item.point?, Bisection.Item.cell?, List.mem_cons]
+          constructor
+          · rintro (root | points | ⟨other, member, root⟩)
+            · exact Or.inr ⟨cell, Or.inl rfl, root⟩
+            · exact Or.inl points
+            · exact Or.inr ⟨other, Or.inr member, root⟩
+          · rintro (points | ⟨other, rfl | member, root⟩)
+            · exact Or.inr (Or.inl points)
+            · exact Or.inl root
+            · exact Or.inr (Or.inr ⟨other, member, root⟩)
+
+include hz h1 ha hs hm hnat hsign in
+/-- Every completed cell lists its roots in strictly increasing order. -/
+theorem completeCell_sorted (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (cell : Bisection.Cell sign head)
     {out : List (SignDet.Descriptor E Ctx sign context)}
-    (accepted : completeCells context cells = .ok out) (x : K) :
-    x ∈ out.map (fun d => d.root φ hz h1 ha hs hm hnat hsign) ↔
-      ∃ cell ∈ cells, (interpret φ hz head).IsRoot x ∧
+    (accepted : completeCell context chain cell = .ok out) :
+    (out.map fun d => d.root φ hz h1 ha hs hm hnat hsign).Pairwise (· < ·) := by
+  by_cases empty : cell.count = 0
+  · have output : out = [] := by
+      simpa only [completeCell, empty, ↓reduceIte, Except.ok.injEq] using accepted.symm
+    simp [output]
+  · by_cases single : cell.count = 1
+    · let raw : SignDet.RawDescriptor E Ctx :=
+        ⟨context, head, .finite cell.lower, .finite cell.upper, [], []⟩
+      cases prepared : chain.withEndpoints? (.finite cell.lower) (.finite cell.upper) with
+      | none => simp [completeCell, single, prepared] at accepted
+      | some domain =>
+      cases built : SignDet.buildPrepared context domain [] with
+      | error error => simp [completeCell, single, prepared, built] at accepted
+      | ok replay =>
+        cases restored : SignDet.Descriptor.ofReplay? sign context raw replay.val with
+        | none => simp [completeCell, single, prepared, built, raw, restored] at accepted
+        | some descriptor =>
+          have output : out = [descriptor] := by
+            simpa [completeCell, single, prepared, built, raw, restored] using accepted.symm
+          simp [output]
+    · cases produced : SignDet.Descriptor.buildRoots sign context head
+        (.finite cell.lower) (.finite cell.upper) with
+      | error error => simp [completeCell, empty, single, produced] at accepted
+      | ok result =>
+        cases result with
+        | none => simp [completeCell, empty, single, produced] at accepted
+        | some roots =>
+          have output : out = roots := by
+            simpa only [completeCell, empty, single, ↓reduceIte, produced, Except.ok.injEq] using
+              accepted.symm
+          subst out
+          exact SignDet.Descriptor.buildRoots_ordered φ hz h1 ha hs hm hnat hsign produced
+
+include hz h1 ha hs hm hnat hsign hn hi in
+/-- Every completed root of a cell lies in its open interval. -/
+private theorem completeCell_inside (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (cell : Bisection.Cell sign head)
+    {out : List (SignDet.Descriptor E Ctx sign context)}
+    (accepted : completeCell context chain cell = .ok out) {x : K}
+    (member : x ∈ out.map (fun d => d.root φ hz h1 ha hs hm hnat hsign)) :
+    InInterval (.finite (φ cell.lower)) (.finite (φ cell.upper)) x := by
+  by_cases empty : cell.count = 0
+  · have output : out = [] := by
+      simpa only [completeCell, empty, ↓reduceIte, Except.ok.injEq] using accepted.symm
+    simp [output] at member
+  · by_cases single : cell.count = 1
+    · let raw : SignDet.RawDescriptor E Ctx :=
+        ⟨context, head, .finite cell.lower, .finite cell.upper, [], []⟩
+      cases prepared : chain.withEndpoints? (.finite cell.lower) (.finite cell.upper) with
+      | none => simp [completeCell, single, prepared] at accepted
+      | some domain =>
+      cases built : SignDet.buildPrepared context domain [] with
+      | error error => simp [completeCell, single, prepared, built] at accepted
+      | ok replay =>
+        cases restored : SignDet.Descriptor.ofReplay? sign context raw replay.val with
+        | none => simp [completeCell, single, prepared, built, raw, restored] at accepted
+        | some descriptor =>
+          have output : out = [descriptor] := by
+            simpa [completeCell, single, prepared, built, raw, restored] using accepted.symm
+          subst out
+          have binding := SignDet.Descriptor.ofReplay_raw restored
+          simp only [List.map_cons, List.map_nil, List.mem_singleton] at member
+          subst x
+          have root := (descriptor.root_spec φ hz h1 ha hs hm hnat hsign).1
+          rw [binding] at root
+          exact ((mem_rootsIn _ _ _ _).mp root).2
+    · cases produced : SignDet.Descriptor.buildRoots sign context head
+        (.finite cell.lower) (.finite cell.upper) with
+      | error error => simp [completeCell, empty, single, produced] at accepted
+      | ok result =>
+        cases result with
+        | none => simp [completeCell, empty, single, produced] at accepted
+        | some roots =>
+          have output : out = roots := by
+            simpa only [completeCell, empty, single, ↓reduceIte, produced, Except.ok.injEq] using
+              accepted.symm
+          subst out
+          simpa only [Endpoint.map] using
+            ((enumeration_coverage φ hz h1 ha hs hm hnat hsign hn hi produced x).mp member).2
+
+include hz h1 ha hs hm hnat hsign hn hi in
+/-- Every completed value is an emitted point or lies in a retained cell. -/
+private theorem completeItems_inside (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (items : List (Bisection.Item sign head))
+    {out : List (Root sign context)}
+    (accepted : completeItems context chain items = .ok out) {x : K}
+    (member : x ∈ out.map (Root.value φ hz h1 ha hs hm hnat hsign)) :
+    (∃ r ∈ Bisection.pointsOf items, x = φ r) ∨
+      ∃ cell ∈ Bisection.cellsOf items,
         InInterval (.finite (φ cell.lower)) (.finite (φ cell.upper)) x := by
-  induction cells generalizing out with
+  induction items generalizing out with
   | nil =>
-    have empty : out = [] := by simpa only [completeCells, Except.ok.injEq] using accepted.symm
-    simp [empty]
-  | cons cell cells ih =>
-    obtain ⟨roots, rest, produced, remaining, output⟩ := completeCells_cons accepted
-    rw [output, List.map_append, List.mem_append,
-      (completeCell_spec φ hz h1 ha hs hm hnat hsign hn hi context cell produced).1 x,
-      ih remaining]
-    simp only [List.mem_cons]
-    constructor
-    · rintro (root | ⟨other, member, root⟩)
-      · exact ⟨cell, Or.inl rfl, root⟩
-      · exact ⟨other, Or.inr member, root⟩
-    · rintro ⟨other, rfl | member, root⟩
-      · exact Or.inl root
-      · exact Or.inr ⟨other, member, root⟩
+    have empty : out = [] := by simpa only [completeItems, Except.ok.injEq] using accepted.symm
+    simp [empty] at member
+  | cons item items ih =>
+    cases item with
+    | point v =>
+      cases rest : completeItems context chain items with
+      | error error => simp [completeItems, rest] at accepted
+      | ok tail =>
+        have output : out = .point v :: tail := by
+          simpa only [completeItems, rest, Except.ok.injEq] using accepted.symm
+        subst output
+        simp only [List.map_cons, List.mem_cons, Root.value] at member
+        simp only [Bisection.pointsOf, Bisection.cellsOf, List.filterMap_cons,
+          Bisection.Item.point?, Bisection.Item.cell?, List.mem_cons]
+        rcases member with rfl | member
+        · exact Or.inl ⟨v, Or.inl rfl, rfl⟩
+        · rcases ih rest member with ⟨r, hr, rfl⟩ | other
+          · exact Or.inl ⟨r, Or.inr hr, rfl⟩
+          · exact Or.inr other
+    | cell cell =>
+      cases produced : completeCell context chain cell with
+      | error error => simp [completeItems, produced] at accepted
+      | ok roots =>
+        cases rest : completeItems context chain items with
+        | error error => simp [completeItems, produced, rest] at accepted
+        | ok tail =>
+          have output : out = roots.map .selected ++ tail := by
+            simpa only [completeItems, produced, rest, Except.ok.injEq] using accepted.symm
+          subst output
+          rw [List.map_append, List.mem_append, List.map_map] at member
+          simp only [Bisection.pointsOf, Bisection.cellsOf, List.filterMap_cons,
+            Bisection.Item.point?, Bisection.Item.cell?, List.mem_cons]
+          rcases member with member | member
+          · exact Or.inr ⟨cell, Or.inl rfl, completeCell_inside φ hz h1 ha hs hm hnat hsign hn hi
+              context chain cell produced (by simpa only [Function.comp_def, Root.value] using member)⟩
+          · rcases ih rest member with points | ⟨other, present, inside⟩
+            · exact Or.inl points
+            · exact Or.inr ⟨other, Or.inr present, inside⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Shared enumeration of disjoint cells cannot emit one mathematical root
-more than once, even when the original polynomial has several real roots. -/
-theorem completeCells_nodup (context : Ctx) {head : DensePoly E}
-    (cells : List (Bisection.Cell sign head))
-    {out : List (SignDet.Descriptor E Ctx sign context)}
-    (accepted : completeCells context cells = .ok out)
-    (disjoint : cells.Pairwise fun a b => ∀ x : K,
-      InInterval (.finite (φ a.lower)) (.finite (φ a.upper)) x →
-        ¬ InInterval (.finite (φ b.lower)) (.finite (φ b.upper)) x) :
-    (out.map fun d => d.root φ hz h1 ha hs hm hnat hsign).Nodup := by
-  induction cells generalizing out with
-  | nil =>
-    have empty : out = [] := by simpa only [completeCells, Except.ok.injEq] using accepted.symm
-    simp [empty]
-  | cons cell cells ih =>
-    obtain ⟨roots, rest, produced, remaining, output⟩ := completeCells_cons accepted
-    obtain ⟨separate, disjoint⟩ := List.pairwise_cons.mp disjoint
-    rw [output, List.map_append, List.nodup_append]
-    refine ⟨(completeCell_spec φ hz h1 ha hs hm hnat hsign hn hi context cell produced).2,
-      ih remaining disjoint, ?_⟩
-    intro x member y later same
-    subst y
-    have inside := ((completeCell_spec φ hz h1 ha hs hm hnat hsign hn hi context cell produced).1 x).mp member
-    obtain ⟨other, present, _, insideOther⟩ :=
-      (completeCells_coverage φ hz h1 ha hs hm hnat hsign hn hi context _ remaining x).mp later
-    exact separate other present x inside.2 insideOther
+/-- Every completed value occupies one of the completed positions. -/
+private theorem completeItems_occupied (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (items : List (Bisection.Item sign head))
+    {out : List (Root sign context)}
+    (accepted : completeItems context chain items = .ok out) {x : K}
+    (member : x ∈ out.map (Root.value φ hz h1 ha hs hm hnat hsign)) :
+    ∃ q ∈ items.map Bisection.Item.position, Bisection.Occupies φ q x := by
+  rcases completeItems_inside φ hz h1 ha hs hm hnat hsign hn hi context chain items accepted
+    member with ⟨r, hr, rfl⟩ | ⟨cell, present, inside⟩
+  · obtain ⟨item, hitem, hpoint⟩ := List.mem_filterMap.mp hr
+    cases item with
+    | cell _ => simp [Bisection.Item.point?] at hpoint
+    | point v =>
+      simp only [Bisection.Item.point?, Option.some.injEq] at hpoint
+      subst hpoint
+      exact ⟨.inr v, List.mem_map_of_mem hitem, rfl⟩
+  · obtain ⟨item, hitem, hcell⟩ := List.mem_filterMap.mp present
+    cases item with
+    | point _ => simp [Bisection.Item.cell?] at hcell
+    | cell c =>
+      simp only [Bisection.Item.cell?, Option.some.injEq] at hcell
+      subst hcell
+      exact ⟨.inl (c.lower, c.upper), List.mem_map_of_mem hitem, inside⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Successful descriptor completion preserves exactly the root values of
-its actual capped route, including all previously emitted cut points. -/
+/-- Completion of a frontier whose positions are in increasing order lists
+every value in strictly increasing order. -/
+theorem completeItems_sorted (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (items : List (Bisection.Item sign head))
+    {out : List (Root sign context)}
+    (accepted : completeItems context chain items = .ok out)
+    (ordered : (items.map Bisection.Item.position).Pairwise
+      (fun a b => ∀ x y, Bisection.Occupies φ a x → Bisection.Occupies φ b y → x < y)) :
+    (out.map (Root.value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
+  induction items generalizing out with
+  | nil =>
+    have empty : out = [] := by simpa only [completeItems, Except.ok.injEq] using accepted.symm
+    simp [empty]
+  | cons item items ih =>
+    rw [List.map_cons, List.pairwise_cons] at ordered
+    obtain ⟨first, ordered⟩ := ordered
+    cases item with
+    | point v =>
+      cases rest : completeItems context chain items with
+      | error error => simp [completeItems, rest] at accepted
+      | ok tail =>
+        have output : out = .point v :: tail := by
+          simpa only [completeItems, rest, Except.ok.injEq] using accepted.symm
+        subst output
+        rw [List.map_cons, List.pairwise_cons]
+        refine ⟨?_, ih rest ordered⟩
+        intro y later
+        obtain ⟨q, hq, hy⟩ := completeItems_occupied φ hz h1 ha hs hm hnat hsign hn hi context
+          chain items rest later
+        exact first q hq _ y rfl hy
+    | cell cell =>
+      cases produced : completeCell context chain cell with
+      | error error => simp [completeItems, produced] at accepted
+      | ok roots =>
+        cases rest : completeItems context chain items with
+        | error error => simp [completeItems, produced, rest] at accepted
+        | ok tail =>
+          have output : out = roots.map .selected ++ tail := by
+            simpa only [completeItems, produced, rest, Except.ok.injEq] using accepted.symm
+          subst output
+          rw [List.map_append, List.map_map, List.pairwise_append]
+          refine ⟨by simpa only [Function.comp_def, Root.value] using
+              completeCell_sorted φ hz h1 ha hs hm hnat hsign context chain cell produced,
+            ih rest ordered, ?_⟩
+          intro x member y later
+          have inside := completeCell_inside φ hz h1 ha hs hm hnat hsign hn hi context chain cell
+            produced (by simpa only [Function.comp_def, Root.value] using member)
+          obtain ⟨q, hq, hy⟩ := completeItems_occupied φ hz h1 ha hs hm hnat hsign hn hi context
+            chain items rest later
+          exact first q hq x y inside hy
+
+/-- A bounded route's frontier is valid; the whole-line route keeps no cell
+counts. -/
+@[expose] def Route.Valid {p : DensePoly E} : Route sign p → Prop
+  | .bounded _ frontier => frontier.Valid φ hz sign
+  | .whole _ => True
+
+include hz h1 ha hs hm hnat hsign hn hi in
+/-- Every checked search route is valid: a bounded route is the refinement of
+its prepared bound interval. -/
+theorem Search.valid {p : DensePoly E} (result : Search sign p) : result.route.Valid φ hz := by
+  cases route : result.route with
+  | whole _ => trivial
+  | bounded bound frontier =>
+    have computed := result.computed
+    rw [route] at computed
+    obtain ⟨_, initial, prepared, refined⟩ := dispatch?_bounded computed
+    exact Bisection.Frontier.refine?_valid φ hz h1 ha hs hm sign hn hi hnat hsign prepared refined
+
+include hz h1 ha hs hm hnat hsign hn hi in
+/-- Successful descriptor completion of a valid route preserves exactly the
+root values of its actual capped route, including all previously emitted cut
+points. -/
 theorem Route.complete_coverage {context : Ctx} {p : DensePoly E}
-    (route : Route sign p) {out : Output sign context}
+    (route : Route sign p) (valid : route.Valid φ hz) {out : Output sign context}
     (accepted : route.complete context = .ok out) (x : K) :
     x ∈ out.values φ hz h1 ha hs hm hnat hsign ↔ route.Roots φ hz sign x := by
   cases route with
   | bounded bound frontier =>
-    cases produced : completeCells context frontier.cells with
+    cases produced : completeItems context frontier.chain frontier.items with
     | error error => simp [Route.complete, produced] at accepted
     | ok roots =>
-      have output : out = ⟨frontier.removed, roots⟩ := by
+      have output : out = ⟨roots⟩ := by
         simpa only [Route.complete, produced, Except.ok.injEq] using accepted.symm
       rw [output]
-      simp only [Output.values, List.mem_append]
-      rw [completeCells_coverage φ hz h1 ha hs hm hnat hsign hn hi context _ produced x]
-      simp only [Route.Roots, Bisection.Frontier.Roots, List.mem_map]
+      simp only [Output.values]
+      rw [completeItems_coverage φ hz h1 ha hs hm hnat hsign hn hi context _ _
+        (fun _ member => Bisection.Frontier.Valid.cell φ hz sign valid member) produced x]
+      simp only [Route.Roots, Bisection.Frontier.Roots, Bisection.Frontier.removed,
+        Bisection.Frontier.cells, List.mem_map]
       aesop
   | whole stored =>
     cases produced : SignDet.Descriptor.buildRoots sign context stored.domain.head
@@ -251,10 +505,10 @@ theorem Route.complete_coverage {context : Ctx} {p : DensePoly E}
       cases result with
       | none => simp [Route.complete, produced] at accepted
       | some roots =>
-        have output : out = ⟨[], roots⟩ := by
+        have output : out = ⟨roots.map .selected⟩ := by
           simpa only [Route.complete, produced, Except.ok.injEq] using accepted.symm
         rw [output]
-        simpa only [Output.values, List.map_nil, List.nil_append, Route.Roots] using
+        simpa only [Output.values, List.map_map, Function.comp_def, Root.value, Route.Roots] using
           enumeration_coverage φ hz h1 ha hs hm hnat hsign hn hi produced x
 
 include hz h1 ha hs hm hnat hsign hn hi in
@@ -266,40 +520,28 @@ theorem Completion.coverage {context : Ctx} {p : DensePoly E}
     x ∈ completion.roots.values φ hz h1 ha hs hm hnat hsign ↔
       (interpret φ hz p).IsRoot x :=
   (completion.search.route.complete_coverage φ hz h1 ha hs hm hnat hsign hn hi
-    completion.computed x).trans
+    (completion.search.valid φ hz h1 ha hs hm hnat hsign hn hi) completion.computed x).trans
       (completion.search.roots φ hz h1 ha hs hm sign hsign hn hi hnat x)
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Actual completion emits each mathematical root exactly once. Bisection
-points are excluded from the remaining head and its cells are disjoint. -/
-theorem Completion.nodup {context : Ctx} {p : DensePoly E}
+/-- Actual completion lists its roots in strictly increasing order: bisection
+keeps its positions ordered and each unresolved cell is enumerated in order. -/
+theorem Completion.sorted {context : Ctx} {p : DensePoly E}
     (completion : Completion sign context p) :
-    (completion.roots.values φ hz h1 ha hs hm hnat hsign).Nodup := by
+    (completion.roots.values φ hz h1 ha hs hm hnat hsign).Pairwise (· < ·) := by
   have accepted := completion.computed
   cases route : completion.search.route with
   | bounded bound frontier =>
     rw [route] at accepted
-    obtain ⟨_, _, distinct, excluded, disjoint, _⟩ :=
+    obtain ⟨_, _, _, _, _, ordered, _⟩ :=
       completion.search.bounded_spec φ hz h1 ha hs hm sign hsign hn hi hnat route
-    cases produced : completeCells context frontier.cells with
+    cases produced : completeItems context frontier.chain frontier.items with
     | error error => simp [Route.complete, produced] at accepted
     | ok roots =>
-      have output : completion.roots = ⟨frontier.removed, roots⟩ := by
+      have output : completion.roots = ⟨roots⟩ := by
         simpa only [Route.complete, produced, Except.ok.injEq] using accepted.symm
-      rw [output, Output.values, List.nodup_append]
-      refine ⟨?_, ?_, ?_⟩
-      · have pairwise : (frontier.removed.map φ).Pairwise (fun a b => a ≠ b) :=
-          List.pairwise_map.mpr distinct
-        exact pairwise.nodup
-      · apply completeCells_nodup φ hz h1 ha hs hm hnat hsign hn hi context _ produced
-        simpa only [Bisection.Frontier.Disjoint, List.pairwise_map] using disjoint
-      · intro x member y later same
-        subst y
-        obtain ⟨point, present, rfl⟩ := List.mem_map.mp member
-        obtain ⟨cell, _, root, _⟩ :=
-          (completeCells_coverage φ hz h1 ha hs hm hnat hsign hn hi context _ produced
-            (φ point)).mp later
-        exact excluded point present root
+      rw [output, Output.values]
+      exact completeItems_sorted φ hz h1 ha hs hm hnat hsign hn hi context _ _ produced ordered
   | whole stored =>
     rw [route] at accepted
     cases produced : SignDet.Descriptor.buildRoots sign context stored.domain.head
@@ -309,21 +551,32 @@ theorem Completion.nodup {context : Ctx} {p : DensePoly E}
       cases result with
       | none => simp [Route.complete, produced] at accepted
       | some roots =>
-        have output : completion.roots = ⟨[], roots⟩ := by
+        have output : completion.roots = ⟨roots.map .selected⟩ := by
           simpa only [Route.complete, produced, Except.ok.injEq] using accepted.symm
         rw [output]
-        simpa only [Output.values, List.map_nil, List.nil_append] using
-          (SignDet.Descriptor.buildRoots_coverage φ hz h1 ha hs hm hnat hsign produced).2
+        simpa only [Output.values, List.map_map, Function.comp_def, Root.value] using
+          SignDet.Descriptor.buildRoots_ordered φ hz h1 ha hs hm hnat hsign produced
+
+include hz h1 ha hs hm hnat hsign hn hi in
+/-- Actual completion emits each mathematical root exactly once. -/
+theorem Completion.nodup {context : Ctx} {p : DensePoly E}
+    (completion : Completion sign context p) :
+    (completion.roots.values φ hz h1 ha hs hm hnat hsign).Nodup :=
+  (completion.sorted φ hz h1 ha hs hm hnat hsign hn hi).imp ne_of_lt
 
 end Hex.RealClosure.Isolation
+
+/-- info: 'Hex.RealClosure.Isolation.Search.valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Isolation.Search.valid
 
 /-- info: 'Hex.RealClosure.Isolation.complete?_none_invalid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Isolation.complete?_none_invalid
 
-/-- info: 'Hex.RealClosure.Isolation.completeCells_coverage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Isolation.completeItems_coverage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Isolation.completeCells_coverage
+#print axioms Hex.RealClosure.Isolation.completeItems_coverage
 /-- info: 'Hex.RealClosure.Isolation.Route.complete_coverage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Isolation.Route.complete_coverage
@@ -331,9 +584,12 @@ end Hex.RealClosure.Isolation
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Isolation.Completion.coverage
 
-/-- info: 'Hex.RealClosure.Isolation.completeCells_nodup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Isolation.completeItems_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Isolation.completeCells_nodup
+#print axioms Hex.RealClosure.Isolation.completeItems_sorted
+/-- info: 'Hex.RealClosure.Isolation.Completion.sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Isolation.Completion.sorted
 /-- info: 'Hex.RealClosure.Isolation.Completion.nodup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Isolation.Completion.nodup

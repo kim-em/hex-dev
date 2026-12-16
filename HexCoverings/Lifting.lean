@@ -99,13 +99,20 @@ def eval (s : Array RAN) (p : Poly n) : RAN :=
       -- Group the rational part of each term before canonical arithmetic.
       p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
 
-/-- Sign of a polynomial of level at most `s.size` at the sample. With a single
-irrational coordinate `γ` it is the sign of the value in `ℚ(γ)`, which avoids
-canonical arithmetic on the terms; otherwise it is the sign of `eval`. -/
+/-- The sign of a rational, valued in minus one, zero and one. -/
+def ratSign (q : Rat) : Int := if 0 < q then 1 else if q < 0 then -1 else 0
+
+/-- Sign of a polynomial of level at most `s.size` at the sample. At a rational sample it is
+the sign of the rational value, with no canonical number built. With a single irrational
+coordinate `γ` it is the sign of the value in `ℚ(γ)`, which avoids canonical arithmetic on the
+terms; otherwise it is the sign of `eval`. -/
 def sign (s : Array RAN) (p : Poly n) : Int :=
-  match irrational s with
-  | [i] => s[i]!.signField (fieldValue s i p)
-  | _ => (eval s p).sign
+  match toRats? s with
+  | some q => ratSign (evalRat q p)
+  | none =>
+    match irrational s with
+    | [i] => s[i]!.signField (fieldValue s i p)
+    | _ => (eval s p).sign
 
 end Sample
 
@@ -147,7 +154,9 @@ def realRootsZM {m : Type → Type} [Monad m] (tick : m PUnit) (p : ZPoly) :
   pure (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
 
 /-- Distinct real roots, increasing, of a specialized polynomial. The
-nullified polynomial has no boundary and returns no roots. -/
+nullified polynomial has no boundary and returns no roots. The `finite? = none` branch is
+unreachable (SPEC, "Fallbacks"): after the guard the root set is finite
+(`RealAlgebraicPoly.ofArray_roots_finite`, `HexRealAlgebraicTheory`). -/
 def realRoots (cs : Array RAN) : Array RAN :=
   if cs.all (· == 0) then #[] else
   match cs.mapM RealAlgebraicNumber.toRat? with
@@ -247,8 +256,11 @@ times the degrees of the prefix coordinates) for which `rootsOver` isolates
 the eliminant's roots. Its real roots include those of every conjugate
 specialization, so the candidate count grows with the product of the prefix
 degrees; above the cap `rootsOver` isolates the specialization's roots
-directly. -/
-def eliminantCap : Nat := 256
+directly: it builds a common field of the specialized coefficients, isolates
+the complex roots of the norms of the specialization's factors over it, and
+selects the roots of the chosen embedding. Rational specializations take
+neither route. -/
+def eliminantCap : Nat := 1024
 
 /-- An integer polynomial in `x_k`, `k = s.size`, vanishing at every root of
 `p` over the prefix `s`: the iterated resultant of `p` with the minimal
@@ -361,8 +373,15 @@ def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
 
 /-- Stack boundaries of polynomial `p` over the prefix `s`. -/
 def rootsOver (s : Array RAN) (p : Poly n) : Array RAN :=
-  rootsWith s p (specialize s p)
+  match Sample.toRats? s with
+  | some q => rootsRat q p
+  | none => rootsWith s p (specialize s p)
 where
+  /-- Stack boundaries over a rational prefix `q`: the real roots of the specialization's
+  rational coefficients, cleared of denominators, with no canonical number built for them. -/
+  rootsRat (q : Array Rat) (p : Poly n) : Array RAN :=
+    let qs := (Poly.coeffsIn q.size p).map (Sample.evalRat q)
+    if qs.all (· == 0) then #[] else realRootsZ (ratToZPoly qs)
   /-- Stack boundaries from the already computed specialization `cs`. -/
   rootsWith (s : Array RAN) (p : Poly n) (cs : Array RAN) : Array RAN :=
     if cs.all (· == 0) then #[] else
@@ -381,6 +400,10 @@ def rootsWithM {m : Type → Type} [Monad m] (tick : m PUnit)
 /-- Ticked twin of `rootsOver`. -/
 def rootsOverM {m : Type → Type} [Monad m] (tick : m PUnit)
     (s : Array RAN) (p : Poly n) : m (Array RAN) :=
-  rootsWithM tick s p (specialize s p)
+  match Sample.toRats? s with
+  | some q =>
+    let qs := (Poly.coeffsIn q.size p).map (Sample.evalRat q)
+    if qs.all (· == 0) then pure #[] else realRootsZM tick (ratToZPoly qs)
+  | none => rootsWithM tick s p (specialize s p)
 
 end Hex.Coverings

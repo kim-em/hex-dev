@@ -14,6 +14,15 @@ public meta import Mathlib.Tactic.NormNum
 
 public section
 
+/-!
+Display and normalization of reflected side conditions, shared by the rank and
+determinantal-ideal frontends. `displayPolynomial` rewrites a quoted polynomial's
+evaluation into source-level syntax over the original atoms, with residue coefficients
+shown as signed representatives. `closedNormNum` attempts closed numeral conditions,
+equalities included, with a `one_ne_zero` shortcut and otherwise `norm_num`; it returns
+`none` on metavariables, on source value variables, or when `norm_num` fails.
+-/
+
 namespace HexReflectTheory
 
 open Hex
@@ -24,13 +33,27 @@ universe u
 variable {C : Type} [CommRing C] [DecidableEq C] [BEq C] [LawfulBEq C]
   {k : Nat} {F : Type u} [CommRing F]
 
-/-- Evaluate one displayed term directly in the source atoms. -/
+/-- A monomial over `Fin k` read off its exponent list in order: missing
+exponents contribute one and extra exponents are ignored. -/
+theorem prod_pow_getD {M : Type*} [CommMonoid M] :
+    ∀ {k : Nat} (v : Fin k → M) (es : List Nat),
+      ∏ i : Fin k, v i ^ es.getD i.val 0 =
+        (List.zipWith (fun x e => x ^ e) (List.ofFn v) es).prod
+  | 0, _, es => by simp
+  | k + 1, v, [] => by simp
+  | k + 1, v, e :: es => by
+    rw [Fin.prod_univ_succ, List.ofFn_succ, List.zipWith_cons_cons, List.prod_cons]
+    simp only [Fin.val_zero, List.getD_cons_zero, Fin.val_succ, List.getD_cons_succ]
+    rw [prod_pow_getD (fun i => v i.succ) es]
+
+/-- Evaluate one displayed term directly in the source atoms, consuming its
+exponent list cell by cell. -/
 theorem eval_cons (ι : C →+* F) (v : Fin k → F)
     (t : List Nat × C) (ts : MvPoly.Kernel.PolyList C) :
     HexMvPolyTheory.eval₂MathlibHom ι v (MvPoly.Kernel.denote (cmp := Mono.grevlex) (t :: ts)) =
-      ι t.2 * (∏ i : Fin k, v i ^ t.1.getD i.val 0) +
+      ι t.2 * (List.zipWith (fun x e => x ^ e) (List.ofFn v) t.1).prod +
         HexMvPolyTheory.eval₂MathlibHom ι v (MvPoly.Kernel.denote (cmp := Mono.grevlex) ts) := by
-  rw [MvPoly.Kernel.denote, map_add]
+  rw [MvPoly.Kernel.denote, map_add, ← prod_pow_getD]
   congr 1
   change MvPolynomial.eval₂ ι v
     (HexMvPolyTheory.equiv (cmp := Mono.grevlex)
@@ -64,11 +87,12 @@ open Lean Meta
 hypothesis or field-specific identity changes the polynomial denominator. -/
 def displayPolynomial (d : Expr) (extraUnfold : Array Name := #[]) : MetaM Simp.Result := do
   let mut thms : SimpTheorems := {}
-  for name in #[``residue_signed, ``eval_cons, ``eval_nil, ``Fin.prod_univ_succ,
-      ``Fin.prod_univ_zero, ``Int.cast_zero, ``Int.cast_one, ``Int.cast_neg,
+  for name in #[``residue_signed, ``eval_cons, ``eval_nil, ``List.ofFn_succ,
+      ``List.ofFn_zero, ``List.zipWith_cons_cons, ``List.zipWith_nil_left,
+      ``List.zipWith_nil_right, ``List.prod_cons, ``List.prod_nil, ``Int.cast_zero, ``Int.cast_one, ``Int.cast_neg,
       ``Int.cast_ofNat, ``one_mul, ``mul_one, ``zero_mul, ``mul_zero,
       ``zero_add, ``add_zero, ``pow_zero, ``pow_one,
-      ``neg_add_eq_sub, ``map_intCast, ``map_natCast, ``map_zero, ``map_one, ``map_neg, ``neg_mul, ``neg_one_mul, ``Fin.val_zero, ``Fin.val_succ, ``List.getD_cons_zero, ``List.getD_cons_succ,
+      ``neg_add_eq_sub, ``map_intCast, ``map_natCast, ``map_zero, ``map_one, ``map_neg, ``neg_mul, ``neg_one_mul, ``Fin.val_zero, ``Fin.val_succ,
       ``Int.coe_castRingHom] do
     thms ← thms.addConst name
   for decl in extraUnfold do thms ← thms.addDeclToUnfold decl

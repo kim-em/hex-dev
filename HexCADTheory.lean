@@ -13,7 +13,6 @@ public import HexCADTheory.LazardStack
 public import HexCADTheory.Link
 public import HexCADTheory.McCallum
 public import HexCADTheory.Tactic
-public import HexCADTheory.TacticTests
 
 public section
 

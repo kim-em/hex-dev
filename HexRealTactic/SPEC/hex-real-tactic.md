@@ -66,23 +66,47 @@ skipped and why, and the outcome and wall time of each attempt.
 ## Shape pass
 
 The front-end reads off the goal without reifying it, after unfolding
-local definitions as the methods do. A binder is real when its type is closed
-and definitionally `ℝ`. The pass reads:
+local definitions as the methods do. It reads the goal as the reifiers do:
+through the connectives, implications, real quantifiers and real
+comparisons. A binder is real when its type is closed
+and definitionally `ℝ`; a binder of any other type is read as an
+implication. The pass reads:
 
 - the leading block of real quantifiers, `∀ x : ℝ` and `∃ x : ℝ`, through
-  antecedents such as `x > 0 →` or `x ∈ Set.Ioc a b →`, that is, arrows
-  whose body does not use the proof;
+  antecedents such as `x > 0 →` or `x ∈ Set.Ioc a b →`, that is, binders
+  whose type is not `ℝ`;
 - whether a real quantifier occurs anywhere else (nested);
 - the number of real quantifiers;
-- the real variables of the local context that occur in the goal;
-- a non-polynomial real term: `Real.pi`, `Real.sqrt`, `NNReal.sqrt`,
-  `Real.exp`, `Real.log`, `Real.sin`, `Real.cos`, `Real.tan`,
-  `Real.arctan`, `Real.rpow`, or a power with a real exponent.
+- the real variables of the local context that occur as operands in the
+  arithmetic of a real comparison, or anywhere in a non-polynomial term
+  there;
+- a non-polynomial real term in the arithmetic of a real comparison, read
+  through the polynomial operations and those that purification interprets
+  (division, inverse, `|·|`, `max`, `min`):
+  `Real.pi`, `Real.sqrt`, `NNReal.sqrt`, `Real.exp`, `Real.log`,
+  `Real.sin`, `Real.cos`, `Real.tan`, `Real.arctan`, `Real.rpow`, or a power
+  with a real exponent.
+
+The pass visits each subterm once, identifying subterms by pointer, so a
+subterm shared in memory counts once; it reads a head through at most six
+arguments and infers no type. Local definitions are unfolded first,
+visiting each distinct subterm once per enclosing `let` and binder depth at
+which it occurs below one; a local definition of a function is beta-reduced
+at its applications, which instantiates its body once per distinct argument.
+A goal built with sharing and without `let`s is read in time linear in the
+number of its subterms in memory.
+The univariate method itself receives the goal with only its own `let`s
+unfolded: it keeps the local definitions of the context, so that a
+hypothesis about one still gives a coefficient alias. Reading a binder of another type as an
+implication, and searching only that arithmetic, can only let more methods
+through.
 
 A method is skipped only when the goal is outside the inputs it accepts:
 
 - univariate: unless the goal has exactly one real quantifier, at its head,
-  and no real variable of the local context;
+  and no real variable of the local context, unless a hypothesis `y = c` or
+  `c = y` with `y` a local and `c` closed may let the method read `y`, or a
+  local definition, as the coefficient `c`;
 - `psatz`, `virtual_subst`, `nra`, `cad`: when the goal has a non-polynomial
   term. The shared reifier refuses every non-variable atom.
 - `psatz`: when a real quantifier is nested or the block has an `∃`; it
@@ -104,10 +128,12 @@ including a runtime exception such as heartbeat exhaustion, restores the
 state and moves to the next method. Interrupts propagate.
 
 A checked false verdict ends dispatch when there are no hints and the local
-context has no propositional hypothesis, local definitions included. A method decides the goal under the hypotheses it
+context does not constrain the goal's variables: it has no propositional
+hypothesis, local definitions included, and no local whose type mentions
+another local, such as `h : PLift (0 < x)`. A method decides the goal under the hypotheses it
 used, and the methods use different ones. The univariate method uses none.
 Existential `nra` uses none. `nra`, `cad` and `virtual_subst` drop
-hypotheses that do not reify. With no hypotheses in the context every method
+hypotheses that do not reify. With an unconstrained context every method
 decides the same sentence, so no later method can prove a goal one of them
 found false. With hypotheses, a false verdict falls through like any other
 failure.
@@ -141,16 +167,43 @@ cad: failed: <the method's error>
 
 When no method proves the goal, dispatch *purifies* it
 (`HexRealTactic/Purify.lean`) and tries `virtual_subst`, `nra` and `cad`
-again on the result. `(purify := false)` turns this off, together with the
-closed-goal rule below.
+again on the result, those of them that `methods` allows; with none allowed,
+it does not purify. `(purify := false)` turns this off, together with the
+closed-goal rule below. Purification runs with a fresh heartbeat budget. If
+it fails, heartbeat exhaustion included, the report of the attempts before
+it is kept and gains the line `purification: failed: <the error>`.
 
 Each real term outside the grammar of the shared reifier becomes a fresh real
-variable `ρᵢ`, with a hypothesis stating its defining constraint. Terms are
-replaced innermost first, with `MVarId.generalizeHyp`, in the target and in
-every propositional hypothesis, after unfolding local definitions in the
-target. A term is in the grammar when its head is a polynomial operation of
-the reifier and, for a division, the divisor is a closed term of the grammar
-with a nonzero rational value; `ℝ` is read up to reducible unfolding. Hints
+variable `ρᵢ`, with a hypothesis stating its defining constraint. The terms
+are read in the target, after unfolding local definitions, and in every
+propositional hypothesis other than local definitions and implementation
+details, which the methods do not use: through the connectives, the real
+quantifiers, the real comparisons and the endpoints and element of a
+membership `x ∈ Set.Ioo a b` of a real `x` and the other intervals the
+reifier reads. They
+are numbered innermost first; an opaque term's arguments are not read, so it
+is replaced as a whole. All of them are then replaced at once: the
+hypotheses that mention one are reverted, each occurrence of a term is
+replaced by its variable, and the variables and hypotheses are introduced
+again. Each traversal reads each subterm once, so a goal built with sharing
+is never expanded into its tree; the report of the replaced terms is
+rendered once per term, in the purified context. If the
+replaced goal does not type-check, as when a term occurs inside a dependent
+type, the goal is not purified.
+
+A term is in the grammar when its head is a polynomial operation of the
+reifier and, for a division, the divisor is a closed term of the grammar
+with a nonzero rational value and no division by zero inside. A scalar is a term of the reifier's scalar
+grammar: numerals, decimal literals, casts from `ℕ`, `ℤ` and `ℚ`, and
+arithmetic with literal natural exponents, each operation evaluated as in its
+own type (truncated subtraction in `ℕ`, rounded division in `ℕ` and `ℤ`). Its
+value is computed directly, not by `norm_num`, once per distinct
+subterm, and
+a value of more than 4096 bits is not computed: such a scalar is read as an
+opaque term to purify. Lean's `q / 0 = 0` gives a scalar division by zero the
+value `0`, as `norm_num` does. `ℝ` and the scalar types `ℕ`, `ℤ` and `ℚ` are
+read up to reducible unfolding and the natural exponent type up to
+definitional unfolding. Hints
 are first added as hypotheses, so they are purified too, and `virtual_subst`
 then receives them together with the constraints and the antecedents
 introduced below.
@@ -162,20 +215,24 @@ introduced below.
 | `√e` | `0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0))`; `0 ≤ e ∧ 0 ≤ t ∧ t ^ 2 = e` when `0 ≤ e` is proved |
 | `\|e\|` | `(0 ≤ e ∧ t = e) ∨ (e < 0 ∧ t = -e)` |
 | `max a b`, `min a b` | `(b ≤ a ∧ t = a) ∨ (a < b ∧ t = b)`, `(a ≤ b ∧ t = a) ∨ (b < a ∧ t = b)` |
-| `x ^ y`, `y` a closed literal equal to a natural `k` | `t = x ^ k` |
-| `x ^ y` with real `y`, `x ^ n` with non-literal `n : ℕ` | `(x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t)` |
+| `x ^ y` or `Real.rpow x y`, `y` a numeral `k` | `t = x ^ k` |
+| `x ^ y` or `Real.rpow x y` with real `y`, `x ^ n` with non-literal `n : ℕ` | `(x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t)` |
 | `↑n` for `n : ℕ` | `0 ≤ t` |
 | `Real.exp x` | `0 < t` |
-| `Real.pi` | `3.14 < t ∧ t < 3.15` when `Real.pi_gt_d2` is in the environment |
+| `Real.pi` | `3.14 < t ∧ t < 3.15` when `Real.pi_gt_d2` is in the environment, else `3 < t ∧ t < 4` when `Real.pi_gt_three` is, else `0 < t` |
 | any other term, such as `f x`, `‖v‖`, `Real.log x`, `↑z` | none |
 
 The first six rows are *interpreted*: their constraint has exactly one
 solution, the term's value, including Lean's `a / 0 = 0`, `0⁻¹ = 0` and
 `√e = 0` for `e < 0`. The proved guard of a shortened constraint is part of
 the constraint, so it does not depend on a hypothesis a method might drop.
-The guard is found among the hypotheses and their conjuncts, or by
-`positivity`, or by `norm_num` when the term is closed. The other rows are
-*opaque*: a weakening.
+The guard is found among the hypotheses, the constraints of the terms before
+it and their conjuncts, looked up by their comparison up to its orientation,
+metadata and beta-reduction at the head of a side, or by `positivity`, or by `norm_num` when the term
+is closed. The other rows are *opaque*: a weakening. A constraint is stated
+on the term exactly as it occurs, once the term is checked to be
+definitionally the operation of its row; an operation under another
+instance, such as a division by a non-standard `HDiv ℝ ℝ ℝ`, is opaque.
 
 The leading block of `∀ x : ℝ` binders of the target, with the antecedents
 between them, is introduced first when the target has a term to purify, so
@@ -207,7 +264,8 @@ and decides a comparison of two coordinates in a common field, whose degree
 is the product of theirs: `√2 + √3 < √10` needs degree 8 and does not finish
 in minutes. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
 `a ≠ b` is therefore first separated by a rational (`HexRealTactic/Separate.lean`).
-Both sides are estimated in floating point. When the gap is above a
+Both sides are estimated in floating point, each distinct subterm once for
+each orientation tried. When the gap is above a
 relative threshold of `10⁻⁹`, `q` is a decimal with few digits in its middle
 half, chosen from the rounded endpoints,
 and the method proves `a < q` and `q < b`, one coordinate each; `lt_trans`
@@ -217,11 +275,13 @@ estimates order the sides the other way and the method proves `b < a`, the
 goal is reported false with that proposition (`rcf: the closed comparison
 is false: it proves …`), after checking that it refutes the goal, so a
 comparison under another order instance on `ℝ` is not refuted. Like the
-method's other false verdicts it does not read the hypotheses. With no
-hints and no propositional hypothesis dispatch stops there. Otherwise the
-other methods run, and with propositional hypotheses the verdict is reported
-as `could not decide`. A comparison with a rational literal side already has
-one coordinate and is not separated. The floating-point
+method's other false verdicts it does not read the hypotheses, and it ends
+dispatch by the same rule (§ Dispatch): with no hints and an unconstrained
+context. Otherwise the other methods run, and with propositional hypotheses
+the verdict is reported as `could not decide`. A comparison with a side in
+the scalar grammar of § Purification already has one coordinate and is not
+separated; a natural exponent is estimated only when it is a literal. The
+floating-point
 estimates carry no error bound, so a divisor near zero or a non-finite value
 skips separation, and a wrong estimate only makes a half fail. When
 separation was tried, the comparison itself runs with a fresh heartbeat

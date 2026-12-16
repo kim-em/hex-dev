@@ -1093,8 +1093,4 @@ meta def prepare (target : Expr) :
     MetaM (Except Hex.RealFormula.Reify.Error Coordinates) :=
   CommonTactic.prepareCoordinates target
 
-/-- Compatibility spelling for authenticated finite source preparation. -/
-meta def prepareCoordinates (target : Expr) :
-    MetaM (Except Hex.RealFormula.Reify.Error Coordinates) := prepare target
-
 end Hex.RCF.RealCoefficients.Coefficients

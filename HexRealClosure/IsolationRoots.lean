@@ -29,79 +29,80 @@ variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Sub E] [Mul E] [NatCast E] [Neg E] [Inv E]
 variable [DecidableEq Ctx]
 
+/-- An emitted coefficient value or a root selected by an actual descriptor.
+Both forms retain the coefficient carrier and immutable context. -/
+inductive Root (sign : E → Int) (context : Ctx) where
+  | point (value : E)
+  | selected (descriptor : SignDet.Descriptor E Ctx sign context)
+
 /-- Root values emitted by capped bisection and descriptors completing its
-remaining cells. This intermediate output does not assert global ordering. -/
+remaining cells, in the order of the frontier positions. The companion proves
+coverage and distinctness; increasing order is certified when factor lists are
+merged. -/
 structure Output (sign : E → Int) (context : Ctx) where
-  points : List E
-  descriptors : List (SignDet.Descriptor E Ctx sign context)
+  roots : List (Root sign context)
 
 /-- Complete one actual cell according to its retained root count. Empty
-cells emit nothing; singleton cells query no derivatives using their stored
-prepared domain. Only unresolved cells use all-derivative enumeration. -/
+cells emit nothing; singleton cells query no derivatives, preparing their
+domain from the frontier's chain with only the endpoint guards checked. Only
+unresolved cells use all-derivative enumeration. -/
 @[expose] def completeCell {sign : E → Int} (context : Ctx) {head : DensePoly E}
-    (cell : Bisection.Cell sign head) :
+    (chain : Sturm.PreparedDomain E) (cell : Bisection.Cell sign head) :
     Except SignDet.BuildError (List (SignDet.Descriptor E Ctx sign context)) :=
   if cell.count = 0 then .ok []
   else if cell.count = 1 then
     let raw : SignDet.RawDescriptor E Ctx :=
       ⟨context, head, .finite cell.lower, .finite cell.upper, [], []⟩
-    match SignDet.buildPrepared context cell.domain [] with
-    | .error error => .error error
-    | .ok replay =>
-      match SignDet.Descriptor.ofReplay? sign context raw replay.val with
-      | none => .error .replay
-      | some descriptor => .ok [descriptor]
+    match chain.withEndpoints? (.finite cell.lower) (.finite cell.upper) with
+    | none => .error .system
+    | some domain =>
+      match SignDet.buildPrepared context domain [] with
+      | .error error => .error error
+      | .ok replay =>
+        match SignDet.Descriptor.ofReplay? sign context raw replay.val with
+        | none => .error .replay
+        | some descriptor => .ok [descriptor]
   else
     match SignDet.Descriptor.buildRoots sign context head (.finite cell.lower) (.finite cell.upper) with
     | .error error => .error error
     | .ok none => .error .system
     | .ok (some roots) => .ok roots
 
-/-- Complete every actual retained cell; producer failures stay diagnostic. -/
-@[expose] def completeCells {sign : E → Int} (context : Ctx) {head : DensePoly E} :
-    List (Bisection.Cell sign head) →
-      Except SignDet.BuildError (List (SignDet.Descriptor E Ctx sign context))
+/-- Complete every position of an ordered frontier: emitted points stay in
+place and each cell is replaced by its descriptors in Thom order. Producer
+failures stay diagnostic. -/
+@[expose] def completeItems {sign : E → Int} (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) :
+    List (Bisection.Item sign head) → Except SignDet.BuildError (List (Root sign context))
   | [] => .ok []
-  | cell :: cells =>
-    match completeCell context cell with
+  | .point value :: items =>
+    match completeItems context chain items with
+    | .error error => .error error
+    | .ok rest => .ok (.point value :: rest)
+  | .cell cell :: items =>
+    match completeCell context chain cell with
     | .error error => .error error
     | .ok roots =>
-      match completeCells context cells with
+      match completeItems context chain items with
       | .error error => .error error
-      | .ok rest => .ok (roots ++ rest)
-
-/-- Successful cell completion retains both actual producer results. -/
-theorem completeCells_cons {sign : E → Int} {context : Ctx} {head : DensePoly E}
-    {cell : Bisection.Cell sign head} {cells : List (Bisection.Cell sign head)}
-    {out : List (SignDet.Descriptor E Ctx sign context)}
-    (accepted : completeCells context (cell :: cells) = .ok out) :
-    ∃ roots rest, completeCell context cell = .ok roots ∧
-      completeCells context cells = .ok rest ∧ out = roots ++ rest := by
-  cases produced : completeCell context cell with
-  | error error => simp [completeCells, produced] at accepted
-  | ok roots =>
-    cases remaining : completeCells context cells with
-    | error error => simp [completeCells, produced, remaining] at accepted
-    | ok rest =>
-      exact ⟨roots, rest, rfl, rfl, by
-        simpa only [completeCells, produced, remaining, Except.ok.injEq] using accepted.symm⟩
+      | .ok rest => .ok (roots.map .selected ++ rest)
 
 /-- Complete the actual search route. Bounded completion retains every emitted
-point and enumerates every remaining cell; whole-line completion uses its
-stored head and endpoints. Unresolved and whole-line enumeration currently
+point in place and enumerates every remaining cell; whole-line completion
+uses its stored head and endpoints. Unresolved and whole-line enumeration
 prepares these domains again. -/
 @[expose] def Route.complete {sign : E → Int} {p : DensePoly E} (context : Ctx) :
     Route sign p → Except SignDet.BuildError (Output sign context)
   | .bounded _ frontier =>
-    match completeCells context frontier.cells with
+    match completeItems context frontier.chain frontier.items with
     | .error error => .error error
-    | .ok roots => .ok ⟨frontier.removed, roots⟩
+    | .ok roots => .ok ⟨roots⟩
   | .whole stored =>
     match SignDet.Descriptor.buildRoots sign context stored.domain.head
         stored.domain.lower stored.domain.upper with
     | .error error => .error error
     | .ok none => .error .system
-    | .ok (some roots) => .ok ⟨[], roots⟩
+    | .ok (some roots) => .ok ⟨roots.map .selected⟩
 
 /-- Successful completion tied to the actual capped search and enumeration.
 All constructor evidence is erased from native execution. -/
