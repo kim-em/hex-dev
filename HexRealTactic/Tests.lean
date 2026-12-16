@@ -773,4 +773,63 @@ elab "dag_div_goal% " n:num : term => dagDivGoal n.getNat
 set_option maxHeartbeats 20000 in
 example : dag_div_goal% 40 := by rcf
 
+
+/-! ## Separation of a closed comparison built with sharing -/
+
+open Lean Meta in
+/-- `√2 < s`, where `s` doubles `π` `n` times, sharing each sum. -/
+meta def dagPiGoal (n : Nat) : MetaM Expr := do
+  let two ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 2, none]
+  let mut s := mkConst ``Real.pi
+  for _ in [0:n] do
+    s ← mkAppM ``HAdd.hAdd #[s, s]
+  mkAppM ``LT.lt #[← mkAppM ``Real.sqrt #[two], s]
+
+open Lean Elab Term in
+elab "dag_pi_goal% " n:num : term => dagPiGoal n.getNat
+
+-- The floating-point estimates read each distinct subterm once.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 20000 in
+example : dag_pi_goal% 40 := by rcf
+
+-- A cast of natural arithmetic is a scalar in the estimates.
+example : Real.sqrt (2 + ((5 - 2 : ℕ) : ℝ)) + Real.sqrt 3 < Real.sqrt 17 := by rcf
+
+-- A scalar division by zero is the scalar `0` in the estimates too, and a scalar over a
+-- reducible name for `ℕ` is a scalar.
+open Lean Meta Elab in
+run_meta do
+  let read (stx : Term) : MetaM Expr := Term.TermElabM.run' do
+    let e ← Term.elabTerm stx none
+    Term.synthesizeSyntheticMVarsNoPostponing
+    instantiateMVars e
+  let a ← read (← `(Real.sqrt (2 + ((1 / 0 : ℚ) : ℝ)) + Real.sqrt 3))
+  let b ← read (← `(Real.sqrt 10))
+  if (← Separate.below a b).isNone then throwError "no rational between the sides"
+  let c ← read (← `(Real.sqrt (2 + (((5 : Count) - (2 : Count) : Count) : ℝ)) + Real.sqrt 3))
+  if (← Separate.below c (← read (← `(Real.sqrt 17)))).isNone then
+    throwError "no rational between the sides over `Count`"
+
+-- The rational side test and the estimates read a shared scalar once: `√2 < d + π`, where `d`
+-- squares `1` sixty times, sharing each product, and `π ^ e` with `e` the same in `ℕ`.
+open Lean Meta in
+set_option maxHeartbeats 20000 in
+run_meta do
+  let real := mkConst ``Real
+  let one ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 1, none]
+  let two ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 2, none]
+  let mut d := one
+  let mut e ← mkAppOptM ``OfNat.ofNat #[mkConst ``Nat, mkRawNatLit 1, none]
+  for _ in [0:60] do
+    d ← mkAppM ``HMul.hMul #[d, d]
+    e ← mkAppM ``HMul.hMul #[e, e]
+  let sqrt2 ← mkAppM ``Real.sqrt #[two]
+  let some _ ← Separate.below sqrt2 (← mkAppM ``HAdd.hAdd #[d, mkConst ``Real.pi])
+    | throwError "no rational below the sum"
+  let p ← mkAppM ``HPow.hPow #[mkConst ``Real.pi, e]
+  -- A non-literal natural exponent has no estimate.
+  if let some _ ← Separate.below sqrt2 p then throwError "estimated a non-literal power"
+
 end Hex.RealTactic.Tests

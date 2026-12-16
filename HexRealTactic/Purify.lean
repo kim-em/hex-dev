@@ -129,15 +129,6 @@ open Lean Meta Elab Tactic Qq
 These mirror the arithmetic accepted by the shared reifier of `virtual_subst`, `nra` and `cad`
 (`Hex.RealFormula.Reify.arithmetic`), head by head. -/
 
-/-- The rational value of a closed literal expression, by `norm_num`. -/
-def literalValue? (e : Expr) : MetaM (Option ℚ) := do
-  if e.hasFVar || e.hasMVar || e.hasLooseBVars then return none
-  let eQ : Q(ℝ) := e
-  try
-    let ⟨value, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat eQ (_inst := q(inferInstance))
-    return some value
-  catch _ => return none
-
 /-- The real arguments of a polynomial operation that are read as real terms. -/
 def polyArgs (e : Expr) : Array Expr :=
   let e := e.consumeMData

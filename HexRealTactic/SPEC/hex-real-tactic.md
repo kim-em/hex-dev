@@ -264,7 +264,8 @@ and decides a comparison of two coordinates in a common field, whose degree
 is the product of theirs: `√2 + √3 < √10` needs degree 8 and does not finish
 in minutes. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
 `a ≠ b` is therefore first separated by a rational (`HexRealTactic/Separate.lean`).
-Both sides are estimated in floating point. When the gap is above a
+Both sides are estimated in floating point, each distinct subterm once for
+each orientation tried. When the gap is above a
 relative threshold of `10⁻⁹`, `q` is a decimal with few digits in its middle
 half, chosen from the rounded endpoints,
 and the method proves `a < q` and `q < b`, one coordinate each; `lt_trans`
@@ -277,8 +278,10 @@ comparison under another order instance on `ℝ` is not refuted. Like the
 method's other false verdicts it does not read the hypotheses, and it ends
 dispatch by the same rule (§ Dispatch): with no hints and an unconstrained
 context. Otherwise the other methods run, and with propositional hypotheses
-the verdict is reported as `could not decide`. A comparison with a rational literal side already has
-one coordinate and is not separated. The floating-point
+the verdict is reported as `could not decide`. A comparison with a side in
+the scalar grammar of § Purification already has one coordinate and is not
+separated; a natural exponent is estimated only when it is a literal. The
+floating-point
 estimates carry no error bound, so a divisor near zero or a non-finite value
 skips separation, and a wrong estimate only makes a half fail. When
 separation was tried, the comparison itself runs with a fresh heartbeat
