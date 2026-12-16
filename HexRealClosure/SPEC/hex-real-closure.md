@@ -30,6 +30,13 @@ live there. Keep the family's four computational libraries and four companions;
 no existing input gains an import of this family. CAD, coverings and `rcf`
 are downstream clients, never dependencies.
 
+`HexRealClosure` sets `precompileModules`. The `HexRealClosureTests` modules
+import its modules and evaluate its contexts and towers with `#guard` and `#eval` across the library
+boundary, and without the flag 17 of them fail to build: the interpreter finds
+no native implementation of declarations such as
+`Hex.RealClosure.Tower.Context.equal`
+([measurement](../../reports/20261216-real-arith-precompile.md)).
+
 The division of responsibility is:
 
 | Input/owner | Contract used here |
