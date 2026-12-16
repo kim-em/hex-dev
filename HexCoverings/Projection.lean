@@ -403,8 +403,10 @@ theorem crossRawM_id (k : Nat) (q d : Poly n) :
   simp only [crossRawM, crossRaw, Id.run_bind, idRun_flatMapM, pscsM_id, normSetM_id]
 
 /-- Determinant work of the principal subresultant coefficients of reducta
-pairs of degrees `(a, b)`: the number of determinants and the largest matrix
-size, where the `j`-th coefficient is a determinant of size `a + b - 2 j`.
+pairs of degrees `(a, b)`: the number of coefficient minors and the largest matrix
+size, where the `j`-th coefficient is a minor of size `a + b - 2 j`. The count is
+the same whether the executable evaluates a coefficient by its determinant or, for
+`j = 0`, by Brown's sequence.
 Pairs with a constant or zero reductum are not counted, although the
 executable still evaluates them: their coefficients are powers of a single
 coefficient, so the count is of the nontrivial determinants. -/

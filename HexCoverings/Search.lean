@@ -116,7 +116,8 @@ structure Budget where
   exportFuel : Nat := 12
   /-- The characterization used to generalize coverings. -/
   characterization : Characterization := .full
-  /-- Whether the search tallies the projection determinant work in
+  /-- Whether the search tallies the projection's coefficient-minor sizes (`pscWork`, counted
+  whether the executable evaluates a coefficient by Brown's sequence or by its determinant) in
   `Stats.determinants` and `Stats.maxDeterminant`. Off by default, since the
   tally walks the reducta a second time. -/
   countWork : Bool := false
@@ -465,17 +466,18 @@ structure Stats where
   projections: every unordered pair for `.full`, the pairs of `coveringPairs`
   for `.covering`. -/
   pairs : Nat := 0
-  /-- Principal subresultant coefficient determinants of reducta pairs of
-  positive degrees, summed over projections (see `pscWork`); tallied only when
-  `Budget.countWork` is set. -/
+  /-- Principal subresultant coefficients of reducta pairs of positive degrees, counted as
+  coefficient minors whether evaluated by Brown's sequence or by the determinant, summed over
+  projections (see `pscWork`); tallied only when `Budget.countWork` is set. -/
   determinants : Nat := 0
-  /-- Largest such determinant size. -/
+  /-- Largest such coefficient-minor size. -/
   maxDeterminant : Nat := 0
   deriving Inhabited, Repr
 
 /-- Covering search over the prefix `s`. It runs `tick` on entering each
 level, before each sample, and inside a sample before each root isolation,
-sign, factorization and projection determinant, so a caller can stop a long
+sign, factorization and principal subresultant coefficient evaluated through `pscsM` (and
+inside it as `Poly.pscM` does), so a caller can stop a long
 search, for example on a heartbeat limit or a cancellation. The inner state
 caches the factorizations of projected polynomials, since the search can
 project the same family again. -/

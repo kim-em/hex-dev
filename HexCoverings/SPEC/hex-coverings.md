@@ -462,9 +462,10 @@ so they do not exercise the long-span painting that the change removes, and
 the timings attribute no cost to coverage.
 
 The search and the export run in a caller's monad and call the caller's
-`tick` before each sample, root isolation, sign, factorization, projection
-coefficient (and inside it as `Poly.pscM` does: none inside Brown's sequence,
-before each Laplace minor of size at least three), exported point, root-count fact, child, atom and required family,
+`tick` before each sample, root isolation, sign, factorization, principal
+subresultant coefficient evaluated through `pscsM` (and inside it as `Poly.pscM`
+does: none inside Brown's sequence, before each Laplace minor of size at least
+three), exported point, root-count fact, child, atom and required family,
 and before the model export and the model check (which run without a tick).
 The refutation check is `Covering.checkRefutationWithM`, a copy of
 `checkRefutationWith` with a tick at every cover, node, chain point, projection

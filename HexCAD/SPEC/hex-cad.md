@@ -87,9 +87,10 @@ levels. Output is a `QF n`.
 
 All of this is untrusted producer code. No budget bounds a run: the
 compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
-projection level, factorization, principal subresultant coefficient (and
-inside it as `Poly.pscM` does: none inside Brown's sequence, before each
-Laplace minor of size at least three), lifted stack member and cell,
+projection level, factorization, principal subresultant coefficient evaluated
+through `Poly.pscM` (and inside it as `Poly.pscM` does: none inside Brown's
+sequence, before each Laplace minor of size at least three; Collins self pairs
+are in closed form and run none), lifted stack member and cell,
 re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
 sample, root-count fact, root isolation, resultant certificate, member and
 cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
@@ -239,7 +240,8 @@ it at an integer point or in packed monomials (SPEC `hex-coverings`); the
 choice only changes how long the kernel takes. Collins' projection uses principal subresultant coefficients of
 every index, which the certificate does not give; kernel replay stays on the
 Laplace determinant, while the compiled producers compute the index-0
-coefficients of nonzero inputs by Brown's sequence (SPEC `hex-coverings`).
+coefficients that reach `Poly.pscM` with nonzero inputs by Brown's sequence
+(SPEC `hex-coverings`).
 
 **Tactic** (`HexCADTheory/Tactic.lean`). `cad` proves a first-order goal
 over `ℝ` with alternating quantifiers; the real variables of the local
@@ -387,8 +389,8 @@ argument is unchanged.
   the run, so the certificate carries one operator tag and every level of a
   McCallum certificate is a McCallum level. `Projection.build` with
   `certified` checks primitivity one base variable at a time (`primCert`,
-  the producer's form of the checker's `primIn`) before computing any
-  determinant, and the certification entry point (`certify`)
+  the producer's form of the checker's `primIn`) before computing the
+  level's resultants, and the certification entry point (`certify`)
   reruns with Collins' operator if export or
   replay of the McCallum certificate is refused (`qeCore` returns before
   export, so it cannot see that refusal).

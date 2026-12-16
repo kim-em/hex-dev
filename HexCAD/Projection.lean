@@ -256,12 +256,14 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
 def primCert (k : Nat) (f : Poly N) (bound : Nat) : Bool :=
   Id.run (primCertM (pure ()) k f bound)
 
-/-- The projection set of `ps` under `op`, running `tick` before each level,
-factorization and principal subresultant coefficient, and inside each as `Poly.pscM` does. Under McCallum's or Lazard's operator it is
+/-- The projection set of `ps` under `op`, running `tick` before each level, factorization and
+principal subresultant coefficient evaluated through `Poly.pscM`, and inside each as `Poly.pscM`
+does (Collins self pairs are in closed form and run no tick). Under McCallum's or Lazard's
+operator it is
 `none` when a level is not a squarefree basis; Collins' operator always
 succeeds. With `certified = some d`, a McCallum or Lazard level above the
 first is also `none` unless every member satisfies `primCert` with coefficient
-bound `d`, checked before its determinants are expanded. Levels below `augment`
+bound `d`, checked before the level's resultants are computed. Levels below `augment`
 are closed under differentiation before they are projected. -/
 def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
     (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
