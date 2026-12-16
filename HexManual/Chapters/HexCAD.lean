@@ -158,14 +158,17 @@ polynomials grow with each elimination. `cad` has no cell budget and no
 projection degree bound:
 a long decomposition runs until it finishes or reaches `maxHeartbeats`
 (see {ref "hex-real-tactic-hard-goals"}[hard goals]). The
-exporter keeps a limit on the size of the certificate, the product of a
-sample's coordinate degrees (`exportDegree`, default 64), and a decline at it
-names the limit and its value:
+exporter keeps two uninterruptible-evaluation guards, on the product of a
+sample's coordinate degrees (`exportDegree`, default 64), which bounds the
+compiled search for one number field containing them, and on the precision of
+its isolating interval (`exportFuel`). A decline at one names the guard and its
+value:
 
 ```lean
 /--
-error: cad: certificate export failed: limit
-  exportDegree = 64 reached: a sample's coordinate
+error: cad: certificate export failed: sample field
+  degree (uninterruptible-evaluation guard)
+  exportDegree = 64 exceeded: a sample's coordinate
   degrees have product 75
 -/
 #guard_msgs (whitespace := lax) in

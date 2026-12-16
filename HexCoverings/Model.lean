@@ -115,7 +115,8 @@ def presentation (bs : Array AlgebraicNumber) : QAdjoin.Presentation :=
 
 /-- Export a canonical sample to a literal sample tuple. `degree` bounds the
 product of the coordinate degrees (the worst-case field degree) and
-`fuel` the isolation refinements; the error names the limit that was hit. -/
+`fuel` the isolation refinements. Both are uninterruptible-evaluation guards
+(`exportDegreeName`, `exportFuelName`); the error names the guard that declined. -/
 def exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
     Except String LiteralSample := do
   match s.mapM RealAlgebraicNumber.toRat? with
@@ -129,14 +130,15 @@ def exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
   | none =>
     let field := s.foldl (fun acc a => acc * a.toAlgebraic.p.natDegree) 1
     if field > degree then
-      throw s!"limit exportDegree = {degree} reached: a sample's coordinate degrees have \
-        product {field}"
+      throw s!"{exportDegreeName} exportDegree = {degree} exceeded: a sample's coordinate \
+        degrees have product {field}"
     let pres := presentation (s.map RealAlgebraicNumber.toAlgebraic)
     let some γ := RealAlgebraicNumber.ofAlgebraic? pres.generator
       | throw "internal error: a sample's primitive element has no real root"
     let m := pres.generator.p
     let some (lo, hi, c) := isolate m γ fuel 8
-      | throw s!"limit exportFuel = {fuel} reached: isolating a sample's primitive element"
+      | throw s!"{exportFuelName} exportFuel = {fuel} exhausted: isolating a sample's \
+          primitive element"
     let coords := pres.entries.toList.map fun e =>
       clearRat (show PolyQuot pres.generator.p pres.generator.x from e).coeffs
     return { m, lo, hi, coords, count := c }

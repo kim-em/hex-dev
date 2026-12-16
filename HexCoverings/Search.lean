@@ -108,9 +108,11 @@ inductive Characterization where
 structure Budget where
   /-- Maximum total degree of a projection factor. -/
   degree : Nat := 48
-  /-- Maximum product of coordinate degrees accepted by model export. -/
+  /-- The *uninterruptible-evaluation guard* on the product of an exported sample's coordinate
+  degrees, an upper bound on the degree of the field they generate. See `exportDegreeName`. -/
   exportDegree : Nat := 64
-  /-- Maximum isolation refinements during model export. -/
+  /-- The *uninterruptible-evaluation guard* on the precision of an exported isolating
+  interval: at most this many doublings from 8 bits. See `exportFuelName`. -/
   exportFuel : Nat := 12
   /-- The characterization used to generalize coverings. -/
   characterization : Characterization := .full
@@ -120,6 +122,25 @@ structure Budget where
   tally walks the reducta a second time. -/
   countWork : Bool := false
   deriving Inhabited, Repr
+
+/-- The name reported when `Budget.exportDegree` declines. Export finds one number field for a
+sample's coordinates by a primitive-element search (`presentation`, through
+`QAdjoin.common`), a single compiled call that neither heartbeats nor cancellation stops. Unless
+one coordinate's field contains the others, its cost grows steeply with the field degree: on
+one CPU, for real roots of `x ^ a - 2` and `x ^ b - 3`, 34 ms at degree 16, 1.2 s at 36,
+49 s at 64 and 116 s at 75. -/
+def exportDegreeName : String := "sample field degree (uninterruptible-evaluation guard)"
+
+/-- The name reported when `Budget.exportFuel` declines. Export refines an isolating interval
+by doubling its precision from 8 bits until it isolates the root. One refinement, an
+approximation of a real algebraic number and a root count on the box, is a single compiled
+call that neither heartbeats nor cancellation stops, and its cost grows about threefold per
+doubling: on one CPU, for the primitive generator of degree 64 above, 0.3 s at 4096 bits,
+2.9 s at 16384 (the twelfth refinement) and 20 s at 65536. The intervals of every sample
+measured there were isolating after the first refinement. Bracketing a coordinate among the
+other roots of a polynomial over the prefix (`bracket`) refines its approximation at the same
+precisions, so the same guard bounds it. -/
+def exportFuelName : String := "isolation precision (uninterruptible-evaluation guard)"
 
 /-- Search outcome: an exact model, a covering tree of the first coordinate,
 or exhaustion. -/

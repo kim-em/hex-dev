@@ -570,5 +570,6 @@ private def quintic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 * X 1 + X 0 * 
 #guard match Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq))
     (budget := { exportDegree := 1 }) with
   | .ok _ => false
-  | .error e => e == "certificate export failed: limit exportDegree = 1 reached: \
+  | .error e => e == "certificate export failed: sample field degree \
+      (uninterruptible-evaluation guard) exportDegree = 1 exceeded: \
       a sample's coordinate degrees have product 5"

@@ -156,13 +156,13 @@ rcf: not applicable: it needs exactly one quantified real variable, and the goal
 psatz: not applicable: it needs one block of `∀` quantifiers
 virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 5, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 5, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
 nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
-cad: failed: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75 -/
+cad: failed: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf
 
 -- A pinned method's decline at one of its limits names the limit and its value.
 /--
-error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf (method := .cad)

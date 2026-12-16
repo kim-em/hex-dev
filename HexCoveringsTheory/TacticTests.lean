@@ -100,21 +100,21 @@ example : ∀ x y : ℝ, x * x + y * y = 2 → x < 2 := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { degree := 1 }
 
 /--
-error: nra: failed: model export failed: limit exportDegree = 1 reached: a sample's coordinate degrees have product 2
+error: nra: failed: model export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 1 exceeded: a sample's coordinate degrees have product 2
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x * x = 2 := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportDegree := 1 }
 
 /--
-error: nra: failed: model export failed: limit exportFuel = 0 reached: isolating a sample's primitive element
+error: nra: failed: model export failed: isolation precision (uninterruptible-evaluation guard) exportFuel = 0 exhausted: isolating a sample's primitive element
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x * x = 2 := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportFuel := 0 }
 
 /--
-error: nra: failed: refutation export failed: limit exportFuel = 0 reached: bracketing a sample coordinate
+error: nra: failed: refutation export failed: isolation precision (uninterruptible-evaluation guard) exportFuel = 0 exhausted: bracketing a sample coordinate
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
