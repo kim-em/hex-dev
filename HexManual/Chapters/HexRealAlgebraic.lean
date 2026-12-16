@@ -141,3 +141,59 @@ and multiplicativity.
 See {ref "hex-number-field-complex-api"}[complex conjugation and radicals] for
 branch conventions, and {ref "hex-number-field-common-field"}[common fields]
 for converting several algebraic values to one rational power basis.
+
+# The Mathlib correspondence
+%%%
+tag := "hex-real-algebraic-theory"
+%%%
+
+Everything above runs without Mathlib. `HexRealAlgebraicTheory` interprets a
+real algebraic number as a real number and proves that every executable
+operation agrees with its Mathlib counterpart. The interpretation is
+injective, and its range is exactly the real numbers algebraic over `ℚ`.
+
+{docstring Hex.RealAlgebraicNumber.toReal}
+
+{docstring Hex.RealAlgebraicNumber.toReal_injective}
+
+{docstring Hex.RealAlgebraicNumber.range_toReal}
+
+The executable order is the real order, and `compare` is the real
+comparison. The companion's `LinearOrder` instance keeps the executable
+data fields, so instance paths through Mathlib compute with the native
+comparison.
+
+{docstring Hex.RealAlgebraicNumber.le_iff}
+
+{docstring Hex.RealAlgebraicNumber.lt_iff}
+
+{docstring Hex.RealAlgebraicNumber.compare_eq}
+
+{docstring Hex.RealAlgebraicNumber.instLinearOrder}
+
+Rounding, rational recognition, approximation and square roots agree with
+their real definitions.
+
+{docstring Hex.RealAlgebraicNumber.floor_toReal}
+
+{docstring Hex.RealAlgebraicNumber.ceil_toReal}
+
+{docstring Hex.RealAlgebraicNumber.toRat?_eq_some}
+
+{docstring Hex.RealAlgebraicNumber.approx_bound}
+
+{docstring Hex.RealAlgebraicNumber.sqrt_toReal}
+
+The headline theorem is the end-to-end contract of the real root driver.
+
+{docstring Hex.RealAlgebraicPoly.roots_spec}
+
+Real-closedness follows from the executable operations: the total square
+root supplies square closure, and the root driver supplies a root of every
+odd-degree polynomial.
+
+{docstring Hex.RealAlgebraicNumber.isSquare_of_nonneg}
+
+{docstring Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree}
+
+{docstring Hex.RealAlgebraicNumber.instIsRealClosed}

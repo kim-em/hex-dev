@@ -1,0 +1,207 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import VersoManual
+
+import HexRank
+import HexRankTheory
+import HexMatrix.Notation
+
+open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
+
+set_option pp.rawOnError true
+
+#doc (Manual) "HexRank: certified matrix rank" =>
+%%%
+tag := "hex-rank"
+%%%
+
+# Introduction
+%%%
+tag := "hex-rank-intro"
+%%%
+
+`HexRank` computes the rank of a matrix over a nontrivial integral domain
+together with a certificate that bounds the rank from both sides. The
+certificate names an `r × r` submatrix `B` of `A`, a matrix `adj` and a
+nonzero scalar `d` with `B * adj = d • 1`, so `B` is nonsingular and the
+rank is at least `r`. The checker also verifies `d • A = C * (adj * P)`,
+where `C` and `P` are the selected columns and rows of `A`, so every column
+of `A` is a combination of the `r` selected columns and the rank is at most
+`r`. Checking needs only ring arithmetic and equality tests: no division, no
+determinant and no search.
+
+The producer is rectangular fraction-free Gauss-Jordan elimination with
+column pivoting and skipped columns, run with a caller-supplied exact
+quotient. It builds on {ref "hex-matrix"}[HexMatrix],
+{ref "hex-determinant"}[HexDeterminant] and the array layer of
+{ref "hex-bareiss"}[HexBareiss]. `HexRank` is Mathlib-free; the theorem that
+a checked certificate determines Mathlib's {name _root_.Matrix.rank}`Matrix.rank`
+is in the {ref "hex-rank-theory"}[last section].
+
+# Certificates and the checker
+%%%
+tag := "hex-rank-cert"
+%%%
+
+{docstring Hex.Matrix.RankCert}
+
+{docstring Hex.Matrix.checkRank}
+
+The three identities are the whole contract. A passing check does not
+establish that `denom` is `det B` or that `adj` is the adjugate of `B`: for
+`A = B = 2 • 1`, the fields `denom = 2` and `adj = 1` pass all three tests.
+Over a domain a repeated row or column index makes `B` singular and fails the
+check. Without a domain it need not: over `ℚ[x, y]/(x², y²)`, the matrix
+`[[x, x], [y, y]]` with rows `[0, 1]`, columns `[0, 0]`,
+`adj = [[y, x], [0, 0]]` and `denom = xy` passes.
+
+# Producing a certificate
+%%%
+tag := "hex-rank-produce"
+%%%
+
+One elimination pass over `A` returns the rank profile: the pivot rows in
+elimination order and the pivot columns in increasing order.
+
+{docstring Hex.Matrix.RankProfile}
+
+{docstring Hex.Matrix.rankProfileWith}
+
+{docstring Hex.Matrix.rankWith}
+
+The certificate takes `rows` and `cols` from that pass. A second pass over
+`[B | 1]` supplies `denom` and `adj` together, so the two fields are
+consistent whatever row order the second pass chooses.
+
+{docstring Hex.Matrix.rankCertWith}
+
+{docstring Hex.Matrix.certifyRankWith}
+
+The integer entry points specialize the generic ones to the GMP-backed exact
+quotient `HexArith.Int.exactDiv`.
+
+{docstring Hex.Matrix.rank}
+
+{docstring Hex.Matrix.rankCert}
+
+{docstring Hex.Matrix.certifyRank}
+
+{docstring Hex.Matrix.rankProfile}
+
+# Worked example
+%%%
+tag := "hex-rank-worked"
+%%%
+
+The matrix below has rank `2`: its second row is twice its first. The
+producer finds pivots in rows `0` and `2` and columns `0` and `1`, and the
+certificate it emits checks. A hand-written certificate for the same block
+also checks, with different `denom` and `adj`.
+
+```lean
+open Hex Hex.Matrix
+
+namespace HexRankChapterExample
+
+-- Rank 2: the second row is twice the first.
+private def A : Hex.Matrix Int 3 4 :=
+  #m[1, 2, 3, 4; 2, 4, 6, 8; 1, 0, 1, 0]
+
+#guard rank A = 2
+#guard (rankProfile A).rows.toList.map (·.val)
+  = [0, 2]
+#guard (rankProfile A).cols.toList.map (·.val)
+  = [0, 1]
+
+-- The produced certificate checks.
+#guard checkRank A (rankCert A)
+#guard (certifyRank A).isSome
+
+-- A hand-written certificate for the same block.
+private def c : RankCert Int 3 4 :=
+  ⟨2, #v[0, 2], #v[0, 1], -2, #m[0, -2; -1, 1]⟩
+
+#guard checkRank A c
+
+-- Claiming rank 3 fails.
+private def bad : RankCert Int 3 4 :=
+  ⟨3, #v[0, 1, 2], #v[0, 1, 2], 1,
+    #m[1, 0, 0; 0, 1, 0; 0, 0, 1]⟩
+
+#guard !checkRank A bad
+
+end HexRankChapterExample
+```
+
+# The Mathlib correspondence
+%%%
+tag := "hex-rank-theory"
+%%%
+
+Everything above is executable and Mathlib-free. `HexRankTheory` connects
+it to Mathlib's {name _root_.Matrix.rank}`Matrix.rank` through the matrix
+equivalence `matrixEquiv`. The headline theorem is soundness of the checker
+over a domain.
+
+{docstring HexMatrixTheory.checkRank_sound}
+
+The same certificate determines the rank after a ring homomorphism into a
+domain, wherever its denominator stays nonzero, so the source ring need not
+be a domain. This is how a certificate over a polynomial or modular ring
+transfers to a specialization.
+
+{docstring HexMatrixTheory.checkRank_sound_at}
+
+{docstring HexMatrixTheory.checkRank_sound_map}
+
+The producer is correct and complete. With an exact quotient over a
+nontrivial commutative ring, every certificate `rankCertWith` emits checks,
+and the unchecked rank is Mathlib's rank. Over any domain a checking
+certificate exists.
+
+{docstring HexMatrixTheory.rankCertWith_check}
+
+{docstring HexMatrixTheory.rankWith_eq}
+
+{docstring HexMatrixTheory.exists_rankCert}
+
+{docstring HexMatrixTheory.Rank.rank_eq}
+
+The pivot rows and columns of the first pass are the row and column rank
+profiles: an index belongs to the profile exactly when it raises the rank of
+the rows, or columns, before it.
+
+{docstring HexMatrixTheory.IsRowRankProfile}
+
+{docstring HexMatrixTheory.IsColRankProfile}
+
+{docstring HexMatrixTheory.rowReduceWith_rows_eq_rowProfile}
+
+{docstring HexMatrixTheory.rowReduceWith_cols_eq_colProfile}
+
+The `rank` tactic closes `M.rank = r`, `M.rank ≤ r` and `r ≤ M.rank` for a
+closed integer or rational matrix literal. It produces a certificate at
+elaboration time and the kernel checks it.
+
+```lean
+example :
+    (!![1, 2, 3, 4; 2, 4, 6, 8; 1, 0, 1, 0] :
+      Matrix (Fin 3) (Fin 4) ℤ).rank = 2 := by
+  rank
+```
+
+# Cross-references
+%%%
+tag := "hex-rank-cross-references"
+%%%
+
+* {ref "hex-bareiss"}[HexBareiss] computes the determinant by the same
+  fraction-free elimination on square matrices; `HexRank` reuses its array
+  layer.
+* {ref "hex-row-reduce"}[HexRowReduce] row-reduces over a field. The two are
+  independent algorithms.
