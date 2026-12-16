@@ -62,19 +62,15 @@ theorem DyadicRootIsolation.root_mem_disc {p : Hex.ZPoly}
 /-- The selected root of a refined isolation lies in the open circumscribed disc
 of its stored square. -/
 theorem RefinedIsolation.root_mem_disc {p : Hex.ZPoly} (i : Hex.RefinedIsolation p) :
-    RefinedIsolation.root i ∈ DyadicSquare.disc i.1.square := by
-  have h := (RefinedIsolation.root_spec i).2.1
-  rw [DyadicRootIsolation.openRegion] at h
-  split at h
-  · exact DyadicSquare.openSquare_subset_disc i.1.square h
-  · exact h
+    RefinedIsolation.root i ∈ DyadicSquare.disc i.1.square :=
+  DyadicRootIsolation.root_mem_disc i.1
 
 end HexRootsTheory
 
 namespace Hex.RCF.RealCoefficients.CommonPresentation
 
 /-- A real point of a square's open circumscribed disc has a strictly positive
-squared-radius margin. This is the converse of `mem_disc` for the open disc. -/
+squared-radius margin. -/
 theorem slack_pos (sourceSquare : DyadicSquare) (x : ℝ)
     (hx : (x : ℂ) ∈ HexRootsTheory.DyadicSquare.disc sourceSquare) :
     0 < 2 * (sourceSquare.halfWidth.toRat : ℝ) ^ 2 -
