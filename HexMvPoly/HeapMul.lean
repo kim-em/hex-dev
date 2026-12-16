@@ -6,7 +6,6 @@ Authors: Kim Morrison
 
 module
 
-public import HexMvPoly.Heap
 public import HexMvPoly.DenseMul
 
 @[expose] public section
@@ -39,6 +38,114 @@ namespace Hex.MvPoly
 
 universe u v
 
+/-! # A binary max-heap in an array
+
+Only the heap's contents up to permutation matter for correctness, so each
+operation is stated as a permutation of its array; the heap order only makes
+the reads come out in order. -/
+
+namespace ArrayHeap
+
+variable {α : Type _} [Inhabited α] (le : α → α → Bool)
+
+/-- Swap the entry at `i` down while a child is greater, at most `fuel` times. -/
+def siftDown : Nat → Array α → Nat → Array α
+  | 0, a, _ => a
+  | fuel + 1, a, i =>
+      let l := 2 * i + 1
+      let m := if l < a.size && le a[i]! a[l]! then l else i
+      let m := if l + 1 < a.size && le a[m]! a[l + 1]! then l + 1 else m
+      if m == i then a else siftDown fuel (a.swapIfInBounds i m) m
+
+/-- Replace the greatest entry by `x`. -/
+@[inline] def replaceTop (a : Array α) (x : α) : Array α :=
+  siftDown le a.size (a.setIfInBounds 0 x) 0
+
+/-- Remove the greatest entry. -/
+@[inline] def popTop (a : Array α) : Array α :=
+  match a.back? with
+  | none => a
+  | some b =>
+      let a := a.pop
+      if a.size = 0 then a else siftDown le a.size (a.setIfInBounds 0 b) 0
+
+/-- Arrange an array as a heap. -/
+def heapify (a : Array α) : Array α :=
+  (List.range (a.size / 2)).foldl (fun a k => siftDown le a.size a (a.size / 2 - 1 - k)) a
+
+omit [Inhabited α] in
+theorem perm_swapIfInBounds (a : Array α) (i j : Nat) :
+    (a.swapIfInBounds i j).toList.Perm a.toList := by
+  rw [Array.swapIfInBounds_def]
+  split
+  · split
+    · exact Array.perm_iff_toList_perm.mp (Array.swap_perm _ _)
+    · exact List.Perm.refl _
+  · exact List.Perm.refl _
+
+theorem siftDown_perm : ∀ (fuel : Nat) (a : Array α) (i : Nat),
+    (siftDown le fuel a i).toList.Perm a.toList
+  | 0, _, _ => List.Perm.refl _
+  | fuel + 1, a, i => by
+    unfold siftDown
+    dsimp only
+    repeat' split
+    all_goals first
+      | exact List.Perm.refl _
+      | exact (siftDown_perm fuel _ _).trans (perm_swapIfInBounds _ _ _)
+
+theorem replaceTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t) (x : α) :
+    (replaceTop le a x).toList.Perm (x :: t) := by
+  unfold replaceTop
+  refine (siftDown_perm le _ _ _).trans ?_
+  rw [Array.toList_setIfInBounds, h]
+  exact List.Perm.refl _
+
+theorem popTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t) :
+    (popTop le a).toList.Perm t := by
+  unfold popTop
+  have hb : a.back? = (e :: t).getLast? := by rw [← h, Array.getLast?_toList]
+  rw [hb]
+  split
+  · rename_i hn; simp at hn
+  · rename_i b hb'
+    dsimp only
+    have hpop : a.pop.toList = (e :: t).dropLast := by rw [Array.toList_pop, h]
+    split
+    · rename_i h0
+      have : a.pop.toList = [] := by rw [← Array.length_toList, List.length_eq_zero_iff] at h0; exact h0
+      rw [this]
+      rw [hpop] at this
+      cases t with
+      | nil => exact List.Perm.refl _
+      | cons _ _ => simp at this
+    · rename_i h0
+      refine (siftDown_perm le _ _ _).trans ?_
+      rw [Array.toList_setIfInBounds, hpop]
+      cases t with
+      | nil =>
+          exfalso; apply h0
+          rw [Array.size_pop, ← Array.length_toList, h]; rfl
+      | cons u t =>
+          have hl : (e :: u :: t).getLast? = (u :: t).getLast? := rfl
+          rw [hl, List.getLast?_eq_some_iff] at hb'
+          obtain ⟨ys, hys⟩ := hb'
+          rw [hys]
+          simp only [List.dropLast_cons_of_ne_nil (by simp : ys ++ [b] ≠ []),
+            List.dropLast_concat, List.set_cons_zero]
+          exact List.perm_append_singleton b ys |>.symm
+
+theorem heapify_perm (a : Array α) : (heapify le a).toList.Perm a.toList := by
+  unfold heapify
+  generalize List.range (a.size / 2) = l
+  induction l generalizing a with
+  | nil => exact List.Perm.refl _
+  | cons k l ih =>
+      simp only [List.foldl_cons]
+      exact (ih _).trans (siftDown_perm le _ _ _)
+
+end ArrayHeap
+
 namespace HeapMul
 
 variable {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
@@ -49,6 +156,7 @@ structure Entry (n : Nat) where
   key : Mono n
   i : Nat
   j : Nat
+  deriving Inhabited
 
 variable (cmp) in
 /-- Heap order on entries: by key, and among equal keys the entry with the
@@ -91,29 +199,30 @@ def prod (p q : MvPoly n R cmp) (x : Nat × Nat) : Mono n × R :=
 
 /-- The next entry in `e`'s row: rows run over `p` when `byP`, otherwise
 over `q`, each from the greatest index down. -/
-def next (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n) : Option (Entry n) :=
+@[inline] def next (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n) : Option (Entry n) :=
   if byP then (if e.j = 0 then none else some (entry p q e.i (e.j - 1)))
   else (if e.i = 0 then none else some (entry p q (e.i - 1) e.j))
 
 variable (cmp) in
-/-- Put the next entry of `e`'s row on the heap. -/
-def advance (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n)
-    (H : Heap (Entry n)) : Heap (Entry n) :=
+/-- Replace the greatest entry `e` of the heap by the next entry of its row, or
+remove it at the end of the row. -/
+@[inline] def advance (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n)
+    (H : Array (Entry n)) : Array (Entry n) :=
   match next p q byP e with
-  | none => H
-  | some e' => H.insert (Entry.le cmp) e'
+  | none => ArrayHeap.popTop (Entry.le cmp) H
+  | some e' => ArrayHeap.replaceTop (Entry.le cmp) H e'
+
+/-- The first entry of every row. -/
+def initList (p q : MvPoly n R cmp) (byP : Bool) : List (Entry n) :=
+  if byP then (List.range p.terms.size).map fun i => entry p q i (q.terms.size - 1)
+  else (List.range q.terms.size).map fun j => entry p q (p.terms.size - 1) j
 
 /-- The heap of the first entry of every row. -/
-def init (p q : MvPoly n R cmp) (byP : Bool) : Heap (Entry n) :=
-  if byP then
-    (List.range p.terms.size).foldl
-      (fun H i => H.insert (Entry.le cmp) (entry p q i (q.terms.size - 1))) .leaf
-  else
-    (List.range q.terms.size).foldl
-      (fun H j => H.insert (Entry.le cmp) (entry p q (p.terms.size - 1) j)) .leaf
+def init (p q : MvPoly n R cmp) (byP : Bool) : Array (Entry n) :=
+  ArrayHeap.heapify (Entry.le cmp) (initList p q byP).toArray
 
 /-- Close a group, keeping its sum when it is nonzero. -/
-def flush (out : Array (Mono n × R)) (g : Group n R) : Array (Mono n × R) :=
+@[inline] def flush (out : Array (Mono n × R)) (g : Group n R) : Array (Mono n × R) :=
   if g.sum == 0 then out else out.push (g.key, g.sum)
 
 /-- Close the open group, if any. -/
@@ -125,7 +234,7 @@ variable (cmp) in
 /-- Add the product with monomial `m`, row `i` and coefficient `c`. It joins
 the open group when its monomial is the group's and its row is later, and
 opens a new group when its monomial is smaller. Otherwise the check fails. -/
-def step (out : Array (Mono n × R)) (g : Option (Group n R)) (m : Mono n) (i : Nat)
+@[inline] def step (out : Array (Mono n × R)) (g : Option (Group n R)) (m : Mono n) (i : Nat)
     (c : R) : Option (Array (Mono n × R) × Option (Group n R)) :=
   match g with
   | none => some (out, some ⟨m, i, 0 + c⟩)
@@ -139,39 +248,39 @@ def step (out : Array (Mono n × R)) (g : Option (Group n R)) (m : Mono n) (i : 
 groups in decreasing order of monomial, or `none` when a check fails or the
 fuel runs out. -/
 def loop (p q : MvPoly n R cmp) (byP : Bool) :
-    Nat → Heap (Entry n) → Array (Mono n × R) → Option (Group n R) →
+    Nat → Array (Entry n) → Array (Mono n × R) → Option (Group n R) →
       Option (Array (Mono n × R))
   | fuel, H, out, g =>
-      match H.pop? (Entry.le cmp) with
+      match H[0]? with
       | none => some (finish out g)
-      | some (e, H') =>
+      | some e =>
           match fuel with
           | 0 => none
           | fuel + 1 =>
               match step cmp out g e.key e.i (coefAt p q e.i e.j) with
               | none => none
-              | some (out', g') => loop p q byP fuel (advance cmp p q byP e H') out' g'
+              | some (out', g') => loop p q byP fuel (advance cmp p q byP e H) out' g'
 
 /-- At most `k` steps of `loop`: `.inl r` when the loop ends with `r` within
 them, otherwise `.inr` of the state after `k` steps. -/
 def loopFor (p q : MvPoly n R cmp) (byP : Bool) :
-    Nat → Nat → Heap (Entry n) → Array (Mono n × R) → Option (Group n R) →
+    Nat → Nat → Array (Entry n) → Array (Mono n × R) → Option (Group n R) →
       Option (Array (Mono n × R)) ⊕
-        (Nat × Heap (Entry n) × Array (Mono n × R) × Option (Group n R))
+        (Nat × Array (Entry n) × Array (Mono n × R) × Option (Group n R))
   | 0, fuel, H, out, g => .inr (fuel, H, out, g)
   | k + 1, fuel, H, out, g =>
-      match H.pop? (Entry.le cmp) with
+      match H[0]? with
       | none => .inl (some (finish out g))
-      | some (e, H') =>
+      | some e =>
           match fuel with
           | 0 => .inl none
           | fuel + 1 =>
               match step cmp out g e.key e.i (coefAt p q e.i e.j) with
               | none => .inl none
-              | some (out', g') => loopFor p q byP k fuel (advance cmp p q byP e H') out' g'
+              | some (out', g') => loopFor p q byP k fuel (advance cmp p q byP e H) out' g'
 
 theorem loopFor_eq (p q : MvPoly n R cmp) (byP : Bool) :
-    ∀ (k fuel : Nat) (H : Heap (Entry n)) (out : Array (Mono n × R)) (g : Option (Group n R)),
+    ∀ (k fuel : Nat) (H : Array (Entry n)) (out : Array (Mono n × R)) (g : Option (Group n R)),
       loop p q byP fuel H out g =
         match loopFor p q byP k fuel H out g with
         | .inl r => r
@@ -192,7 +301,7 @@ theorem loopFor_eq (p q : MvPoly n R cmp) (byP : Bool) :
 `rounds` bound only makes the recursion structural; with fewer rounds than
 batches the rest runs as `loop`, without ticks. -/
 def loopM {m : Type u → Type v} [Monad m] (tick : m PUnit) (p q : MvPoly n R cmp) (byP : Bool) :
-    Nat → Nat → Heap (Entry n) → Array (Mono n × R) → Option (Group n R) →
+    Nat → Nat → Array (Entry n) → Array (Mono n × R) → Option (Group n R) →
       m (Option (Array (Mono n × R)))
   | 0, fuel, H, out, g => pure (loop p q byP fuel H out g)
   | rounds + 1, fuel, H, out, g => do
@@ -202,7 +311,7 @@ def loopM {m : Type u → Type v} [Monad m] (tick : m PUnit) (p q : MvPoly n R c
       | .inr (fuel', H', out', g') => loopM tick p q byP rounds fuel' H' out' g'
 
 theorem loopM_id (p q : MvPoly n R cmp) (byP : Bool) :
-    ∀ (rounds fuel : Nat) (H : Heap (Entry n)) (out : Array (Mono n × R))
+    ∀ (rounds fuel : Nat) (H : Array (Entry n)) (out : Array (Mono n × R))
       (g : Option (Group n R)),
       Id.run (loopM (pure PUnit.unit) p q byP rounds fuel H out g) = loop p q byP fuel H out g
   | 0, fuel, H, out, g => rfl
@@ -254,54 +363,50 @@ def pending (byP : Bool) (e : Entry n) : List (Nat × Nat) :=
   else (List.range (e.i + 1)).map fun i => (i, e.j)
 
 /-- The products still to be read from a heap. -/
-def pendingH (byP : Bool) (H : Heap (Entry n)) : List (Nat × Nat) :=
+def pendingH (byP : Bool) (H : Array (Entry n)) : List (Nat × Nat) :=
   H.toList.flatMap (pending byP)
 
-theorem toList_pop? {α : Type _} {le : α → α → Bool} {H H' : Heap α} {e : α}
-    (hp : H.pop? le = some (e, H')) : H.toList.Perm (e :: H'.toList) := by
-  cases H with
-  | leaf => simp [Heap.pop?] at hp
-  | node r x a b =>
-      simp only [Heap.pop?, Option.some.injEq, Prod.mk.injEq] at hp
-      obtain ⟨rfl, rfl⟩ := hp
-      exact List.Perm.cons _ (Heap.toList_merge _ a b).symm
+theorem toList_of_getElem? {H : Array (Entry n)} {e : Entry n} (h : H[0]? = some e) :
+    H.toList = e :: H.toList.tail := by
+  rw [← Array.getElem?_toList] at h
+  cases ht : H.toList with
+  | nil => rw [ht] at h; simp at h
+  | cons x t => rw [ht] at h; simp at h; rw [h]; rfl
 
-theorem toList_pop?_none {α : Type _} {le : α → α → Bool} {H : Heap α}
-    (hp : H.pop? le = none) : H.toList = [] := by
-  cases H with
-  | leaf => rfl
-  | node r x a b => simp [Heap.pop?] at hp
-
-theorem toList_foldl_insert {α β : Type _} (le : α → α → Bool) (f : β → α) :
-    ∀ (l : List β) (H : Heap α),
-      (l.foldl (fun H b => H.insert le (f b)) H).toList.Perm (l.map f ++ H.toList)
-  | [], H => by simp
-  | b :: l, H => by
-    simp only [List.foldl_cons, List.map_cons]
-    refine (toList_foldl_insert le f l _).trans ?_
-    refine (List.Perm.append_left _ (Heap.toList_insert le _ _)).trans ?_
-    exact List.perm_middle
-
-theorem pendingH_perm {byP : Bool} {H H' : Heap (Entry n)} (h : H.toList.Perm H'.toList) :
-    (pendingH byP H).Perm (pendingH byP H') :=
-  List.Perm.flatMap_right _ h
+theorem toList_of_getElem?_none {H : Array (Entry n)} (h : H[0]? = none) : H.toList = [] := by
+  rw [← Array.getElem?_toList] at h
+  cases ht : H.toList with
+  | nil => rfl
+  | cons x t => rw [ht] at h; simp at h
 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
-theorem pending_advance (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n)
-    (H : Heap (Entry n)) :
+theorem advance_perm (p q : MvPoly n R cmp) (byP : Bool) {e : Entry n} {H : Array (Entry n)}
+    {t : List (Entry n)} (h : H.toList = e :: t) :
+    (advance cmp p q byP e H).toList.Perm ((next p q byP e).toList ++ t) := by
+  unfold advance
+  split
+  · rename_i hn; rw [hn]; exact ArrayHeap.popTop_perm _ h
+  · rename_i e' hn; rw [hn]; exact ArrayHeap.replaceTop_perm _ h e'
+
+omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
+theorem pending_advance (p q : MvPoly n R cmp) (byP : Bool) {e : Entry n}
+    {H : Array (Entry n)} {t : List (Entry n)} (h : H.toList = e :: t) :
     ((e.i, e.j) :: pendingH byP (advance cmp p q byP e H)).Perm
-      (pending byP e ++ pendingH byP H) := by
-  unfold advance next pendingH
+      (pending byP e ++ t.flatMap (pending byP)) := by
+  unfold pendingH
+  refine (List.Perm.cons _ (List.Perm.flatMap_right _ (advance_perm p q byP h))).trans ?_
+  rw [List.flatMap_append]
+  unfold next
   cases byP with
   | true =>
       simp only [↓reduceIte]
       by_cases hj : e.j = 0
       · simp only [hj, ↓reduceIte, pending, Nat.zero_add, List.range_one, List.map_cons,
-          List.map_nil, List.cons_append, List.nil_append]
+          List.map_nil, Option.toList_none, List.flatMap_nil, List.nil_append,
+          List.cons_append]
         exact List.Perm.refl _
-      · simp only [hj, ↓reduceIte]
-        refine (List.Perm.cons _ (List.Perm.flatMap_right _ (Heap.toList_insert _ _ _))).trans ?_
-        simp only [List.flatMap_cons, pending, ↓reduceIte, entry]
+      · simp only [hj, ↓reduceIte, Option.toList_some, List.flatMap_cons, List.flatMap_nil,
+          List.append_nil, pending, entry]
         rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero hj), List.range_succ, List.map_append,
           List.append_assoc]
         exact List.perm_middle.symm
@@ -309,46 +414,45 @@ theorem pending_advance (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n)
       simp only [Bool.false_eq_true, ↓reduceIte]
       by_cases hi : e.i = 0
       · simp only [hi, ↓reduceIte, pending, Bool.false_eq_true, Nat.zero_add, List.range_one,
-          List.map_cons, List.map_nil, List.cons_append, List.nil_append]
+          List.map_cons, List.map_nil, Option.toList_none, List.flatMap_nil, List.nil_append,
+          List.cons_append]
         exact List.Perm.refl _
-      · simp only [hi, ↓reduceIte]
-        refine (List.Perm.cons _ (List.Perm.flatMap_right _ (Heap.toList_insert _ _ _))).trans ?_
-        simp only [List.flatMap_cons, pending, Bool.false_eq_true, ↓reduceIte, entry]
+      · simp only [hi, ↓reduceIte, Option.toList_some, List.flatMap_cons, List.flatMap_nil,
+          List.append_nil, pending, Bool.false_eq_true, entry]
         rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero hi), List.range_succ, List.map_append,
           List.append_assoc]
         exact List.perm_middle.symm
 
 /-- Every entry's key is its product's monomial. -/
-def WF (p q : MvPoly n R cmp) (H : Heap (Entry n)) : Prop :=
+def WF (p q : MvPoly n R cmp) (H : Array (Entry n)) : Prop :=
   ∀ e ∈ H.toList, e.key = keyAt p q e.i e.j
 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
-theorem wf_advance {p q : MvPoly n R cmp} {byP : Bool} {e : Entry n} {H : Heap (Entry n)}
+theorem wf_advance {p q : MvPoly n R cmp} {byP : Bool} {e : Entry n} {H : Array (Entry n)}
+    {t : List (Entry n)} (h : H.toList = e :: t)
     (hH : WF p q H) : WF p q (advance cmp p q byP e H) := by
-  unfold advance
-  split
-  · exact hH
-  · rename_i e' he'
-    have hk : e'.key = keyAt p q e'.i e'.j := by
-      unfold next at he'
-      split at he' <;> split at he' <;> simp only [Option.some.injEq, reduceCtorEq] at he' <;>
-        (subst he'; rfl)
-    intro x hx
-    rcases List.mem_cons.mp ((Heap.toList_insert _ _ _).mem_iff.mp hx) with rfl | hx
-    · exact hk
-    · exact hH x hx
+  intro x hx
+  rcases List.mem_append.mp ((advance_perm p q byP h).mem_iff.mp hx) with hx | hx
+  · cases hn : next p q byP e with
+    | none => rw [hn] at hx; simp at hx
+    | some e' =>
+        rw [hn] at hx
+        simp only [Option.toList_some, List.mem_singleton] at hx
+        subst hx
+        unfold next at hn
+        split at hn <;> split at hn <;> simp only [Option.some.injEq, reduceCtorEq] at hn <;>
+          (subst hn; rfl)
+  · exact hH x (by rw [h]; exact List.mem_cons_of_mem _ hx)
 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
 theorem wf_init (p q : MvPoly n R cmp) (byP : Bool) : WF p q (init p q byP) := by
-  unfold init
   intro e he
+  have he := (ArrayHeap.heapify_perm _ _).mem_iff.mp he
+  rw [List.toList_toArray] at he
+  unfold initList at he
   split at he
-  · rcases List.mem_append.mp ((toList_foldl_insert _ _ _ _).mem_iff.mp he) with he | he
-    · obtain ⟨i, -, rfl⟩ := List.mem_map.mp he; rfl
-    · simp [Heap.toList] at he
-  · rcases List.mem_append.mp ((toList_foldl_insert _ _ _ _).mem_iff.mp he) with he | he
-    · obtain ⟨i, -, rfl⟩ := List.mem_map.mp he; rfl
-    · simp [Heap.toList] at he
+  · obtain ⟨i, -, rfl⟩ := List.mem_map.mp he; rfl
+  · obtain ⟨i, -, rfl⟩ := List.mem_map.mp he; rfl
 
 theorem nodup_rows {s t : Nat} :
     ((List.range s).flatMap fun i => (List.range t).map fun j => (i, j)).Nodup := by
@@ -378,21 +482,20 @@ omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
 theorem pendingH_init (p q : MvPoly n R cmp) (byP : Bool) (hp : p.terms.size ≠ 0)
     (hq : q.terms.size ≠ 0) :
     (pendingH byP (init p q byP)).Perm (idx p.terms.size q.terms.size) := by
-  unfold init
+  unfold pendingH init
+  refine (List.Perm.flatMap_right _ (ArrayHeap.heapify_perm _ _)).trans ?_
+  rw [List.toList_toArray]
+  unfold initList
   cases byP with
   | true =>
-      simp only [↓reduceIte]
-      refine (List.Perm.flatMap_right _ (toList_foldl_insert _ _ _ _)).trans ?_
-      simp only [Heap.toList, List.append_nil, List.flatMap_map, idx]
+      simp only [↓reduceIte, List.flatMap_map, idx]
       apply List.Perm.of_eq
       congr 1
       funext i
       simp only [pending, ↓reduceIte, entry]
       rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero hq)]
   | false =>
-      simp only [Bool.false_eq_true, ↓reduceIte]
-      refine (List.Perm.flatMap_right _ (toList_foldl_insert _ _ _ _)).trans ?_
-      simp only [Heap.toList, List.append_nil, List.flatMap_map]
+      simp only [Bool.false_eq_true, ↓reduceIte, List.flatMap_map]
       have : (List.range q.terms.size).flatMap
           (fun j => pending false (entry p q (p.terms.size - 1) j)) =
           (List.range q.terms.size).flatMap fun j =>
@@ -424,7 +527,7 @@ def foldL (p q : MvPoly n R cmp) :
 
 omit [LawfulBEq R] in
 theorem loop_spec (p q : MvPoly n R cmp) (byP : Bool) :
-    ∀ (fuel : Nat) (H : Heap (Entry n)) (out : Array (Mono n × R)) (g : Option (Group n R))
+    ∀ (fuel : Nat) (H : Array (Entry n)) (out : Array (Mono n × R)) (g : Option (Group n R))
       (res : Array (Mono n × R)), WF p q H → loop p q byP fuel H out g = some res →
       ∃ L, L.Perm (pendingH byP H) ∧ ∃ out' g', foldL cmp p q L out g = some (out', g') ∧
         res = finish out' g'
@@ -433,12 +536,10 @@ theorem loop_spec (p q : MvPoly n R cmp) (byP : Bool) :
     split at h
     · rename_i hp
       refine ⟨[], ?_, out, g, rfl, (Option.some.inj h).symm⟩
-      simp [pendingH, toList_pop?_none hp]
-    · rename_i e H' hp
-      have hperm := toList_pop? hp
-      have he : e.key = keyAt p q e.i e.j := hwf e (hperm.mem_iff.mpr (List.mem_cons_self))
-      have hwf' : WF p q H' := fun x hx =>
-        hwf x (hperm.mem_iff.mpr (List.mem_cons_of_mem _ hx))
+      simp [pendingH, toList_of_getElem?_none hp]
+    · rename_i e hp
+      have hH := toList_of_getElem? hp
+      have he : e.key = keyAt p q e.i e.j := hwf e (by rw [hH]; exact List.mem_cons_self)
       split at h
       · cases h
       · rename_i fuel
@@ -446,11 +547,12 @@ theorem loop_spec (p q : MvPoly n R cmp) (byP : Bool) :
         · cases h
         · rename_i out' g' hs
           obtain ⟨L, hL, o, g'', hf, hres⟩ :=
-            loop_spec p q byP fuel _ out' g' res (wf_advance hwf') h
+            loop_spec p q byP fuel _ out' g' res (wf_advance hH hwf) h
           refine ⟨(e.i, e.j) :: L, ?_, o, g'', ?_, hres⟩
-          · refine (List.Perm.cons _ hL).trans ((pending_advance p q byP e H').trans ?_)
-            exact ((List.Perm.flatMap_right (pending byP) hperm).trans
-              (List.Perm.of_eq List.flatMap_cons)).symm
+          · refine (List.Perm.cons _ hL).trans ((pending_advance p q byP hH).trans ?_)
+            unfold pendingH
+            rw [hH, List.flatMap_cons]
+            exact List.Perm.refl _
           · simp only [foldL]
             rw [← he, hs]
             exact hf
