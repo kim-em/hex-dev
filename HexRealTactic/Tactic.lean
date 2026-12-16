@@ -390,6 +390,24 @@ def univariateFalse : List String :=
   ["rcf: the existential sentence is false", "rcf: the universal sentence is false",
     "rcf: real-coefficient statement is false", "rcf: the prepared finite sentence is false"]
 
+/-- Run `x` with a fresh, finite heartbeat allowance when `maxHeartbeats` is `0`
+(`Hex.Reflect.effectiveMaxHeartbeats`), for a stage that another stage follows; otherwise run
+it unchanged. Both the elaborator's limit and the `maxHeartbeats` option, which the kernel
+reads, are set. Under `0` only the last stage runs without a limit, so that no stage keeps a
+later one from running, and the tactic still never gives up for lack of heartbeats. -/
+def bounded {m : Type → Type} {α : Type} [Monad m] [MonadLiftT BaseIO m] [MonadControlT CoreM m]
+    [MonadReaderOf Core.Context m] [MonadWithReaderOf Core.Context m] [MonadWithOptions m]
+    (x : m α) : m α := do
+  if (← readThe Core.Context).maxHeartbeats != 0 then return ← x
+  withOptions (maxHeartbeats.set · Hex.Reflect.defaultMaxHeartbeats) <|
+    withTheReader Core.Context
+      (fun ctx => { ctx with maxHeartbeats := Hex.Reflect.effectiveMaxHeartbeats 0 }) <|
+      withCurrHeartbeats x
+
+/-- Run `x` without a limit as the final stage, and otherwise `bounded`. -/
+def allowance {α : Type} (final : Bool) (x : TacticM α) : TacticM α :=
+  if final then x else bounded x
+
 /-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
 and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
 the degree of a goal it does not need. The error reported is that of the first run. -/
@@ -432,12 +450,13 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         let closed (t : Expr) : MetaM Expr := do
           let proof ← Hex.RCF.proveGoal (.forallE `_x (mkConst ``Real) t .default)
           return mkApp proof (← mkNumeral (mkConst ``Real) 0)
-        let s ← shape target
+        let s ← bounded (shape target)
         if cfg.purify && s.binders == 0 && (s.params == 0 || s.aliased) then
           -- Separated by a rational, each side is a single coordinate.
           if cfg.separate then
-            if let some proof ← Separate.prove? closed target then return ← goal.assign proof
-            if let some fact ← Separate.refute? closed target then
+            if let some proof ← bounded (Separate.prove? closed target) then
+              return ← goal.assign proof
+            if let some fact ← bounded (Separate.refute? closed target) then
               let msg := s!"rcf: the closed comparison is false: it proves {← ppExpr fact}"
               -- The separated comparison is closed, so it read no alias.
               discard <| falsity msg (.error (← getRef) msg) (aliases := false)
@@ -453,7 +472,7 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           let (hyps, dropped) ← contextHyps
           if hyps.isEmpty then return ← runVirtualSubst stx #[] dropped
           let saved ← saveState
-          tryCatchRuntimeEx (runVirtualSubst stx hyps dropped) fun e => do
+          tryCatchRuntimeEx (bounded (runVirtualSubst stx hyps dropped)) fun e => do
             if e.isInterrupt then throw e
             saved.restore (restoreInfo := true)
             tryCatchRuntimeEx (withCurrHeartbeats (runVirtualSubst stx #[])) fun e' => do
@@ -467,12 +486,15 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   | .auto => throwError "rcf: internal error: `auto` is not a method"
 
 /-- Run `m` with a fresh heartbeat budget, rolling back and returning its error if it fails,
-including a runtime error such as heartbeat exhaustion. Interrupts propagate. -/
-def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
-    TacticM (Option Exception) := do
+including a runtime error such as heartbeat exhaustion. Interrupts propagate. Unless `final`,
+the budget is finite even under `maxHeartbeats 0` (`bounded`). -/
+def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
+    (final : Bool) : TacticM (Option Exception) := do
   let saved ← saveState
   let start ← IO.monoNanosNow
-  let result ← tryCatchRuntimeEx (withCurrHeartbeats (run m cfg stx hints) *> pure none)
+  let body := run m cfg stx hints
+  let result ← tryCatchRuntimeEx
+      (withCurrHeartbeats (allowance final body) *> pure none)
     fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
@@ -508,26 +530,33 @@ one proved it, and otherwise the report lines of the attempts, none when nothing
 failure on the purified goal never decides the original goal: the purified goal can generalize
 opaque terms, and the methods may drop hypotheses, so a false verdict there is reported as
 undecided. Hints are purified with the goal, and `virtual_subst` receives them together with the
-constraints. -/
-def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
-    TacticM (Option (Array MessageData)) := do
+constraints. Under `maxHeartbeats 0` its last attempt runs without a limit only if
+`finalAllowed`, that is, when no method applied to the original goal. -/
+def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
+    (finalAllowed : Bool) : TacticM (Option (Array MessageData)) := do
   let saved ← saveState
-  let some r ← Purify.purify (← getMainGoal) hints | return some #[]
+  -- Purification and its shape scan come before the purified attempts, so they are bounded.
+  -- A failure here propagates to `dispatch`, which reports it.
+  let purifiedShape ← bounded do
+    let some r ← Purify.purify (← getMainGoal) hints | return none
+    return some (r, ← r.goal.withContext do shape (← r.goal.getType))
+  let some (r, s) := purifiedShape | return some #[]
   replaceMainGoal [r.goal]
   let hints := r.hints.map (· ++ r.hyps.map Expr.fvar)
   let lines ← r.goal.withContext do
-    let s ← shape (← r.goal.getType)
     let head := s!"purified: {", ".intercalate (r.entries.toList.map (·.shown))}\
       {if r.exact then "" else " (opaque terms generalized)"}"
     trace[rcf.dispatch] head
     let mut lines := #[m!"{head}"]
+    let last := (purifiedMethods.filter fun m =>
+      cfg.methods.contains m && (notApplicable s false m).isNone).getLast?
     for m in purifiedMethods do
       unless cfg.methods.contains m do continue
       if let some why := notApplicable s false m then
         trace[rcf.dispatch] "{m.name} after purification: not applicable: {why}"
         lines := lines.push m!"{m.name} after purification: not applicable: {why}"
         continue
-      match ← attempt m cfg stx hints with
+      match ← attempt m cfg stx hints (final := finalAllowed && last == some m) with
       | none => return none
       | some e =>
           let msg ← (← addMessageContext e.toMessageData).toString
@@ -549,12 +578,16 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
     return ← run cfg.method cfg stx hints
-  let s ← withMainContext do shape (← getMainTarget)
+  let s ← withMainContext do bounded (shape (← getMainTarget))
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
   let decisive := hints.isNone && !(← constrained)
   let mut report : Array MessageData := #[]
+  -- Under `maxHeartbeats 0` only the last attempt runs without a limit: the last applicable
+  -- method below, or, when none applies, the last on the purified goal.
+  let tried := order.filter fun m => cfg.methods.contains m && (notApplicable s cfg.purify m).isNone
+  let last := tried.getLast?
   for m in order do
     unless cfg.methods.contains m do
       trace[rcf.dispatch] "{m.name}: not allowed by `methods`"
@@ -564,7 +597,7 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
       trace[rcf.dispatch] "{m.name}: not applicable: {why}"
       report := report.push m!"{m.name}: not applicable: {why}"
       continue
-    match ← attempt m cfg stx hints with
+    match ← attempt m cfg stx hints (final := last == some m) with
     | none => return
     | some e =>
         let msg ← (← addMessageContext e.toMessageData).toString
@@ -577,7 +610,8 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     -- tactic's whole budget before timing out. A failure of purification itself, heartbeat
     -- exhaustion included, keeps the report of the attempts above.
     let saved ← saveState
-    let lines ← tryCatchRuntimeEx (withCurrHeartbeats (purified cfg stx hints)) fun e => do
+    let lines ← tryCatchRuntimeEx
+        (withCurrHeartbeats (purified cfg stx hints (finalAllowed := tried.isEmpty))) fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
       let msg ← (← addMessageContext e.toMessageData).toString

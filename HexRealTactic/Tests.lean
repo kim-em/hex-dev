@@ -953,4 +953,38 @@ cad: not allowed by `methods`
 set_option maxHeartbeats 20000 in
 example : ∀ x y : ℝ, x ^ 5000 + y ^ 2 + 1 > 0 := by rcf (methods := [.psatz])
 
+/-! Under `maxHeartbeats 0`, a stage that another follows runs with a fresh, finite allowance for
+both the elaborator and the kernel; the final stage keeps the unlimited one, and a nonzero limit
+is left alone. -/
+
+open Lean Elab Tactic in
+/-- The elaborator's limit, the `maxHeartbeats` option, and whether the counter starts afresh. -/
+meta def limitsIn (final : Bool) : TacticM (Nat × Nat × Bool) := do
+  let before ← IO.getNumHeartbeats
+  allowance final do
+    let ctx ← readThe Core.Context
+    return (ctx.maxHeartbeats, maxHeartbeats.get (← getOptions), ctx.initHeartbeats ≥ before)
+
+open Lean Elab Tactic in
+set_option maxHeartbeats 0 in
+example : True := by
+  run_tac do
+    let bounded ← limitsIn false
+    unless bounded == (Hex.Reflect.effectiveMaxHeartbeats 0,
+        Hex.Reflect.defaultMaxHeartbeats, true) do
+      throwError "non-final stage under 0: {bounded}"
+    let (max, option, _) ← limitsIn true
+    unless (max, option) == (0, 0) do throwError "final stage under 0: {(max, option)}"
+  trivial
+
+open Lean Elab Tactic in
+set_option maxHeartbeats 1234 in
+example : True := by
+  run_tac do
+    for final in [false, true] do
+      let (max, option, _) ← limitsIn final
+      unless (max, option) == (1234000, 1234) do
+        throwError "stage under 1234 (final {final}): {(max, option)}"
+  trivial
+
 end Hex.RealTactic.Tests
