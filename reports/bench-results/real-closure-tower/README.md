@@ -67,7 +67,7 @@ oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdo
 checked root counts and least-root signs only. After the capture the oracle was
 strengthened to also check that the emitted isolating interval and Thom signs
 select exactly the least of Z3's exactly sorted roots, that the index and sign
-lists have equal length with valid derivative indices and signs, that the
+lists have equal length with distinct valid derivative indices and signs, that the
 interval endpoints are ordered, that the record's root count and multiplicities
 match the observation with one multiplicity per root, and that each file's stages are exactly
 `r₀`, `r₁`, … in order, as many as the runner requested (passed independently

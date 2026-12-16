@@ -96,11 +96,14 @@ def derivative(coefficients):
 def selects_least(level, record, found, coefficients):
     """The emitted interval and Thom signs isolate exactly Z3's least root."""
     parts = record.split('|')
-    indices, signs = json.loads(parts[2]), json.loads(parts[3])
-    if len(indices) != len(signs) or len(parts) != 6:
+    if len(parts) != 6:
         return False
-    if any(not isinstance(i, int) or i < 1 or i >= len(coefficients) for i in indices) or \
-            any(t not in (-1, 0, 1) for t in signs):
+    indices, signs = json.loads(parts[2]), json.loads(parts[3])
+    if type(indices) is not list or type(signs) is not list or len(indices) != len(signs):
+        return False
+    if any(type(i) is not int or i < 1 or i >= len(coefficients) for i in indices) or \
+            any(type(t) is not int or t not in (-1, 0, 1) for t in signs) or \
+            len(set(indices)) != len(indices):
         return False
     bounds = []
     for text in (part.strip() for part in parts[4:6]):

@@ -90,11 +90,11 @@ def main():
         save()
         began = time.monotonic_ns()
         with out.open('w') as o, err.open('w') as e:
-            # SIGTERM stays blocked until the child is known to the cleanup path.
-            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+            # SIGTERM and SIGINT stay blocked until the child is known to the cleanup path.
+            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
             process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True)
             try:
-                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
                 item['exit_code'] = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 os.killpg(process.pid, signal.SIGKILL)
@@ -179,13 +179,13 @@ def main():
                         started_utc=datetime.now(timezone.utc).isoformat())
             record['commands'].append(item)
             o, e = out.open('w'), err.open('w')
-            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
             try:
                 procs.append((arm, item, subprocess.Popen(argv, stdout=o, stderr=e,
                                                           start_new_session=True),
                               time.monotonic_ns(), o, e))
             finally:
-                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
+                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
         save()
         # Each arm has its own cap from its own start; completion is recorded
         # when it is first observed.
