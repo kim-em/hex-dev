@@ -33,6 +33,7 @@ arbitrary catalog with one inserted provider model.
   - gathering succeeds when the owner's two base constants occur in the reverse order of the
     catalog prefix's (`reverse_catalog`)
 - **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
   - base constants in reversed order
 -/
 

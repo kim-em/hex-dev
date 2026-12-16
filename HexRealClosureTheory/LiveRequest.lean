@@ -16,7 +16,8 @@ public section
 /-!
 # Ordered-field semantics of live requests
 
-Over a real closed field, transporting a `Frame` along a checked `Inclusion` succeeds and keeps
+Over a real closed field, transporting a `Frame` along a checked `Inclusion` with semantic models
+of the inclusion succeeds and keeps
 the meaning of its values, polynomials and selected roots (`Frame.transport?_success`,
 `Frame.transport?_value`, `Frame.transport?_polynomial`, `Frame.transport?_root`), and the same
 holds for a whole `Request` (`Request.transport?_success`, `Request.transport?_semantics`).

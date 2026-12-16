@@ -28,13 +28,15 @@ companions on three successive root extensions of the rational base, interpreted
   - `mapDescriptor?`
   - `later?`
 - **Covered properties:**
-  - the three embeddings preserve rational base values, equality and comparison
+  - the final embedding preserves equality and the composite from the rational base preserves
+    comparison and rational base values
   - interpretation preserves inverses, signs and the zero test, and sends the generator to the
     selected root
   - value fields increase along the tower and each level is algebraic over the previous one;
     algebraicity over `ℚ` carries through all three levels
-  - Yun decomposition at the top level passes `Yun.check`, has squarefree factors and records
-    every real root with its multiplicity
+  - Yun decomposition at the top level passes `Yun.check`, has squarefree factors for a
+    positive-degree `.factors` result, and records every real root of a nonzero input with its
+    multiplicity
   - refining a root encoding preserves values, the value field and polynomial degrees, and
     later levels convert through the refinement
 - **Covered edge cases:**

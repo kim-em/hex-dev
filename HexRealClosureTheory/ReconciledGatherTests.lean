@@ -31,6 +31,7 @@ relative to the target, and root agreement for a reconciled live collection.
   - in a reconciled collection, the transported child generator of a selected root is the root of
     the refreshed descriptor and equals the original selected root (`Live.root_agreement`)
 - **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
   - base constants in reversed order
 -/
 

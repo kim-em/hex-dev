@@ -40,6 +40,7 @@ Liouville base of `ReconciledCatalogTests` with one infinitesimal.
   - after two enlargements, one real-number reader fixes every inherited coefficient and reads the
     last parameter as positive (`provider_twice_realized`)
 - **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
   - base constants in reversed order
   - two successive enlargements
 -/

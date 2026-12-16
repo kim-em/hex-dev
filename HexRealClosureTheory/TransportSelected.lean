@@ -21,8 +21,9 @@ a descriptor, checked by a joint replay over the head's derivatives and the addi
 `selected_signs` shows that, in a real closed field, every recorded sign holds at the root of
 the target descriptor.
 
-The `Finite` versions assume only the reached arithmetic obligations; the others assume a
-`Closed` domain.
+The `Finite` versions assume the reached arithmetic obligations, survival of the leading
+coefficient and replay data relating source and target signs; the others assume a `Closed` domain
+and take the replay data separately.
 -/
 
 namespace Hex.RealClosure.Transport

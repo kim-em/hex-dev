@@ -36,7 +36,7 @@ read as zero.
   - `reduction_check`
   - `regular_closed`
 - **Covered properties:**
-  - normalized size transports when only the leading coefficient survives
+  - normalized size transports when the leading coefficient survives interpretation
   - the interpreted polynomial has the hand-computed coefficients
   - Horner evaluation transports without zero reflection on interior coefficients
   - an accepted signed remainder chain and an accepted product reduction remain accepted after

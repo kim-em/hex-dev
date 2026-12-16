@@ -23,11 +23,12 @@ resulting facts give a covering sign codec for the algebraic literals collected 
 `Context.readEvidence_evidence`, `Context.readEvidence_ofSigns`), and `Context.decodeEvidence`
 first decodes the packet from bytes (`Context.decodeEvidence_evidence`).
 
-`Context.decodeEvidence_ofSigns` and `Context.decodeEvidence_covered` show that printing,
-parsing and checking a packet built from `SelectedSigns` returns exactly its facts, under lawful
-or covering codecs, and `Context.decodeEvidence_nested` composes this across two extension levels
-using a lower-level joint table. `Context.buildEvidence_success` shows `Context.buildEvidence`
-always produces a packet that passes the check.
+`Context.decodeEvidence_ofSigns` and `Context.decodeEvidence_covered` show that printing, parsing
+and checking a packet built from `SelectedSigns` returns exactly its facts, under lawful or covering
+codecs, and `Context.decodeEvidence_nested` composes this across two extension levels using a
+lower-level joint table. `Context.buildEvidence_success` shows that, under a lawful coefficient
+interpretation (agreeing with signs and preserving inverses), `Context.buildEvidence` produces a
+packet that passes the check.
 -/
 
 namespace Hex.RealClosure.Algebraic

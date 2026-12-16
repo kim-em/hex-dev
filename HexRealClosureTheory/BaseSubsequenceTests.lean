@@ -13,7 +13,7 @@ public section
 # Real-prefix subsequence conformance checks
 
 Checks the ordered inclusion of `HexRealClosureTheory.BaseSubsequence` from a prefix with key `[β]`
-into a registered prefix with keys `[α, β]`, stated as a theorem.
+into a registered prefix with keys `[α, β]` for distinct keys `α ≠ β`, stated as a theorem.
 
 - **Oracle:** none (expected facts are theorem statements proved from the library lemmas)
 - **Mode:** always

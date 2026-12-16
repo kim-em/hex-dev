@@ -19,9 +19,9 @@ transport a checked selected-root descriptor and its selected signs over two inf
 `F` to `ℝ`.
 
 `Specialize.Native.nested_selected` combines this embedding with the first- and second-parameter
-specializations: for any cap it finds real parameters `0 < second < first < cap` at which the
-transported descriptor is accepted by `Descriptor.ofReplay?`, realizes the recorded selected signs,
-and preserves the signs and zero pattern of a requested finite set of coefficients. The
+specializations: for any positive cap it finds real parameters `0 < second < first < cap` at which
+the transported descriptor is accepted by `Descriptor.ofReplay?`, realizes the recorded selected
+signs, and preserves the signs and zero pattern of a requested finite set of coefficients. The
 `nestedEvidence` and `nestedFractions` transports align the native field instance with the Mathlib
 one.
 -/

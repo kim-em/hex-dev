@@ -25,9 +25,10 @@ exactly two native predecessors, stated as theorems.
   - `Catalog.construct?`
 - **Covered properties:**
   - the reader returns the first step at the seed and the second at the appended model
-  - two fresh keys give `RealPrefix.Ready` and `RealPrefix.Model.Valid` for the two-step path
-  - construction and installation in a catalog succeed and the result has a realization at any
-    infinitesimal depth
+  - two fresh keys give `RealPrefix.Ready` for the two-step path, and `RealPrefix.Model.Valid`
+    also needs the second provider's containment and relative transcendence at the appended model
+  - for fresh keys present in the registry, construction and installation in a catalog succeed and
+    the result has a realization at any infinitesimal depth
   - containment, width and relative transcendence of two providers derive all of the above
 - **Covered edge cases:**
   - none

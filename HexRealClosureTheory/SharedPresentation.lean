@@ -19,8 +19,9 @@ the declared base field in the real closed field `R`, through the presentations 
 `HexRealClosure.SharedPresentation`. `Shared.targetToUnion` maps values of the shared target and
 `Shared.Model.toUnion` maps an owner's values. `Shared.Model.targetPresentation_denote`,
 `Shared.Model.presentation_denote` and `Shared.Model.toUnion_value` show these presentations
-denote the modelled values, and `Shared.Model.toUnion_coherent` shows a value has the same image
-in any two successful gathers, whatever its position.
+denote the modelled values, and `Shared.Model.toUnion_coherent` shows that two successful gathers
+with the same base realization, reference model and agreeing reader give a value of the same owner
+context the same image, whatever its position.
 
 Both maps preserve the field operations, including total inversion, and equality, comparison
 and signs (the `Shared.Model.targetToUnion_*` and `Shared.Model.toUnion_*` lemmas);

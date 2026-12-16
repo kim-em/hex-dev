@@ -24,8 +24,9 @@ module on gathered and enlarged live collections.
   - `Collection.enlarge?`
   - `Enlargement.realizeReplay_model`
 - **Covered properties:**
-  - for a selected root in a gathered request, the reader reads the carried generator as the unique
-    real root of the refreshed descriptor (`selected_unique`)
+  - for a selected root in a gathered request, there are a descriptor and a value such that the
+    reader's value is the unique real root satisfying the descriptor's interval and sign row
+    (`selected_unique`)
   - after two enlargements, one reader satisfies the exporter laws of the second target and reads
     both infinitesimal parameters as positive (`enlarge_twice`)
 - **Covered edge cases:**

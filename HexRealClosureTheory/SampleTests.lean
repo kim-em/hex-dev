@@ -27,7 +27,8 @@ through ordinary imports, without unfolding private definitions.
   - an indexed sector sample has a compatible model and passes native membership
   - every point lies in the cell of some returned section or sector sample
   - a section built from a descriptor passes native membership
-  - every adjacent cell can be requested with `sectorBetween?`
+  - every sector between adjacent boundaries, including the exterior rays, can be requested with
+    `sectorBetween?`
   - a requested sector gives the sign vector of the family at every point of its interval
 - **Covered edge cases:**
   - root-free family (whole-line request)

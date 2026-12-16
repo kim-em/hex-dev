@@ -14,7 +14,9 @@ public section
 
 `RealChain.Realization` records how a chain's interpretation into `ℝ` was built: from the rationals
 (`RealChain.interpretBase`) and then one registered constant at a time (`RealChain.interpretStep`),
-each step needing only the added provider's containment and relative transcendence premises.
+each step using the predecessor interpretation, the registry binding and the stored sign and
+approximation progress proofs, plus the added provider's containment and relative transcendence
+as the further semantic premises.
 `RealChain.interpretStep_embed` shows a step keeps the predecessor's values and
 `RealChain.interpretStep_X` that the added generator denotes the provider's real value.
 

@@ -22,6 +22,32 @@ suffix are routed through `Packing.ofAlgebraic` into the same claims;
 `Live.Collection.packed` reads the final-context record at the carried `β`.
 `Live.Collection.realizeClaims` then gives one ordinary reader for exactly the
 obligations this run reached.
+
+- **Oracle:** none (expected signs and identities are hand-derived from `α = √2`, `β = √α` and
+  `0 < ε < 1`; `export_holds` and `packed_holds` are theorems checked by the kernel, with
+  `#print axioms` guards)
+- **Mode:** always (`#eval run` at elaboration)
+- **Covered operations:**
+  - `Nested.export?`
+  - `Nested.exportReconciled?`
+  - `Sample.check?`
+  - `Sample.Packing.build?`
+  - `Sample.Packing.ofAlgebraic`
+  - `Live.Collection.packed`
+  - `Live.Collection.realizeClaims`
+- **Covered properties:**
+  - nested export accepts the owners' true sign and selected-sign claims, also through a reconciled
+    base, and the final context accepts its own claims about the carried `β`, `α` and `ε`
+  - any successful nested export has one ordinary reader satisfying every owner and final-context
+    claim and binding each stored level's generator to a root of its descriptor (`export_holds`)
+  - packing records checked at a carried root's refreshed descriptor hold at its generator under
+    the same reader (`packed_holds`)
+- **Covered edge cases:**
+  - a false selected-sign claim, a false arithmetic identity, and the inverse and quotient of zero
+    are rejected
+  - a packing record with a non-equivalent representative is rejected
+  - nested inputs with a false owner sign claim or a false selected-sign claim are rejected by
+    `Nested.export?`
 -/
 
 public section

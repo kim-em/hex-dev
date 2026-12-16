@@ -30,6 +30,7 @@ and two infinitesimals, stated as a theorem.
     mapped elements
   - the theorem depends only on the standard axioms
 - **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
   - reversed constant keys
 -/
 

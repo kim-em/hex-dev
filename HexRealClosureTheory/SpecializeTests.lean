@@ -26,10 +26,10 @@ descriptors to ordinary real parameters from `HexRealClosureTheory.SpecializeDes
   - `Hex.RealClosure.Specialize.Native.evidence`
   - `Hex.SignDet.Descriptor.ofReplay?`
 - **Covered properties:**
-  - one small positive parameter realizes the infinitesimal signs of a finite family of
-    rational functions, with nonvanishing denominators, together with a square root of it
-  - evaluation at that parameter commutes with addition, multiplication, negation,
-    subtraction, inversion, division and powers
+  - a small positive parameter realizes the infinitesimal signs of a finite family of rational
+    functions, with nonvanishing denominators, together with a square root of it
+  - for suitable small positive parameters (separate witnesses per example), evaluation commutes
+    with addition and multiplication, with negation through division, and with powers
   - values stored by the native rational infinitesimal context specialize with their stored sign
   - a native descriptor and its selected query signs specialize to a real descriptor that
     passes replay and has the same query signs at its root

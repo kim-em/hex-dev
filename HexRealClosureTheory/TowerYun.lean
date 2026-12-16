@@ -19,8 +19,9 @@ native run of Yun's square-free decomposition `Yun.decomposeRaw` maps to the sam
 over the ambient field, so the results of `YunInvariant` apply. `decompose_sound` shows that
 the interpreted output passes `Yun.check`, `decompose_factor` that each factor has its recorded
 root multiplicity, and `decompose_complete` and `decompose_root` that every root of a nonzero
-input appears with its multiplicity. `decompose_squarefree` and `decompose_coprime` transfer
-square-freeness and pairwise coprimality back to the native gcd computation.
+input appears with its multiplicity. For an input of positive degree with a `.factors` result,
+`decompose_squarefree` transfers square-freeness of each factor, and `decompose_coprime`
+coprimality of factors with different multiplicity labels, back to the native gcd computation.
 -/
 
 namespace Hex.RealClosure.Tower.Model

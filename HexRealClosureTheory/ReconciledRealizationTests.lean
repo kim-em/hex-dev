@@ -35,6 +35,7 @@ relative to the target still yields a realization of the requested tower values.
     value, and the union map respects products, inverses and embedded parent values
     (`reverse_union`)
 - **Covered edge cases:**
+  - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)
   - provider keys in reversed order
   - point roots and selected roots
 -/
