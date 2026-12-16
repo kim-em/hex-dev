@@ -14,6 +14,7 @@ public import HexRealClosure.IsolationPolicy
 public import HexRealClosure.RootPolicy
 public import HexRealClosure.TowerRootPolicy
 public import HexRealClosure.IsolationRoots
+public import HexRealClosure.RootMerge
 public import HexRealClosure.RootOrder
 public import HexRealClosure.ZeroFactor
 public import HexRealClosure.RootFactors

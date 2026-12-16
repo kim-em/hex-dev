@@ -91,18 +91,23 @@ multiplicities in `Context.roots`; cell boundaries need each distinct value once
     | .all => []
     | .finite entries => entries.map (·.root)
 
-/-- Insert by native value comparison, retaining one representative of equal roots. -/
-@[expose] def insert (context : Context registry) (value : context.Value) :
-    List context.Value → List context.Value
-  | [] => [value]
-  | next :: rest => match context.compare value next with
-    | .lt => value :: next :: rest
-    | .eq => next :: rest
-    | .gt => next :: insert context value rest
-
-/-- Sort the collected boundaries and remove semantic duplicate roots. -/
+/-- Sort the collected boundaries by native value comparison and remove
+semantic duplicate roots, retaining the first value of each group. -/
 @[expose] def boundaries (context : Context registry) (values : List context.Value) : List context.Value :=
-  values.reverse.foldl (fun sorted value => insert context value sorted) []
+  match Merge.sort (ε := Empty) (fun a b => .ok (context.compare a b)) (fun a _ => .ok a) values with
+  | .ok out => out
+  | .error e => nomatch e
+
+/-- The total form is the actual merge result. -/
+theorem boundaries_eq (context : Context registry) (values : List context.Value) :
+    Merge.sort (ε := Empty) (fun a b => .ok (context.compare a b)) (fun a _ => .ok a) values =
+      .ok (boundaries context values) := by
+  unfold boundaries
+  split
+  · rename_i out h
+    exact h
+  · rename_i e _
+    exact nomatch e
 
 /-- A complete polynomial family in one native arithmetic context. The erased
 bindings retain the actual root producer, collection and boundary sorting. -/

@@ -7,6 +7,7 @@ module
 
 public import HexRealClosure.RootOrder
 public import HexRealClosureTheory.RootIntervals
+public import HexRealClosureTheory.RootMerge
 public import HexRealClosureTheory.IsolationRoots
 public import HexSignDetTheory.SelectedProducer
 public import HexSignDetTheory.ComparisonProducer
@@ -340,90 +341,18 @@ variable (hn : ∀ a, φ (-a) = -φ a) (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
 variable (hd : ∀ a b, φ (a / b) = φ a / φ b)
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
-/-- Inserting a mathematically distinct root cannot reach a comparison
-diagnostic or the duplicate-root branch. -/
-theorem Root.insertBy_success {context : Ctx} {A : Type x} (key : A → Root sign context) (root : A)
-    (roots : List A)
-    (distinct : (key root).value φ hz h1 ha hs hm hnat hsign ∉
-      roots.map (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)) :
-    ∃ out, Root.insertBy key root roots = .ok out := by
-  induction roots with
-  | nil => exact ⟨[root], rfl⟩
-  | cons first rest ih =>
-    have different : (key root).value φ hz h1 ha hs hm hnat hsign ≠
-        (key first).value φ hz h1 ha hs hm hnat hsign := by
-      intro same
-      exact distinct (by simp [same])
-    have compared := (key root).compare_correct φ hz h1 ha hs hm hnat hsign hn hi hd (key first)
-    rcases lt_or_gt_of_ne different with less | greater
-    · rw [compare_lt_iff_lt.mpr less] at compared
-      exact ⟨root :: first :: rest, by simp [Root.insertBy, compared]⟩
-    · rw [compare_gt_iff_gt.mpr greater] at compared
-      obtain ⟨out, inserted⟩ := ih (fun member => distinct (by simp [member]))
-      exact ⟨first :: out, by simp [Root.insertBy, compared, inserted]⟩
-
-include hz h1 ha hs hm hnat hsign hn hi hd in
-/-- Successful insertion preserves strict mathematical order. -/
-theorem Root.insertBy_sorted {context : Ctx} {A : Type x} (key : A → Root sign context) (root : A)
-    {roots out : List A}
-    (sorted : roots.Pairwise fun a b =>
-      (key a).value φ hz h1 ha hs hm hnat hsign < (key b).value φ hz h1 ha hs hm hnat hsign)
-    (accepted : Root.insertBy key root roots = .ok out) :
-    out.Pairwise fun a b =>
-      (key a).value φ hz h1 ha hs hm hnat hsign < (key b).value φ hz h1 ha hs hm hnat hsign := by
-  induction roots generalizing out with
-  | nil =>
-    have same : out = [root] := by simpa [Root.insertBy] using accepted.symm
-    simp [same]
-  | cons first rest ih =>
-    obtain ⟨before, ordered⟩ := List.pairwise_cons.mp sorted
-    have compared := (key root).compare_correct φ hz h1 ha hs hm hnat hsign hn hi hd (key first)
-    rcases lt_trichotomy ((key root).value φ hz h1 ha hs hm hnat hsign)
-      ((key first).value φ hz h1 ha hs hm hnat hsign) with less | same | greater
-    · rw [compare_lt_iff_lt.mpr less] at compared
-      have output : out = root :: first :: rest := by
-        simpa [Root.insertBy, compared] using accepted.symm
-      rw [output, List.pairwise_cons]
-      refine ⟨?_, sorted⟩
-      intro other member
-      rcases List.mem_cons.mp member with rfl | member
-      · exact less
-      · exact less.trans (before other member)
-    · rw [compare_eq_iff_eq.mpr same] at compared
-      simp [Root.insertBy, compared] at accepted
-    · rw [compare_gt_iff_gt.mpr greater] at compared
-      cases inserted : Root.insertBy key root rest with
-      | error error => simp [Root.insertBy, compared, inserted] at accepted
-      | ok result =>
-        have output : out = first :: result := by
-          simpa [Root.insertBy, compared, inserted] using accepted.symm
-        rw [output, List.pairwise_cons]
-        refine ⟨?_, ih ordered inserted⟩
-        intro other member
-        have present := (Root.insertBy_perm key root inserted).mem_iff.mp member
-        rcases List.mem_cons.mp present with rfl | present
-        · exact greater
-        · exact before other present
-
-include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- The actual diagnostic-preserving sort is strictly ordered whenever it
 succeeds, rather than merely permuting the input roots. -/
 theorem Root.sortBy_sorted {context : Ctx} {A : Type x} (key : A → Root sign context) {roots out : List A}
     (accepted : Root.sortBy key roots = .ok out) :
     (out.map (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
   apply List.pairwise_map.mpr
-  induction roots generalizing out with
-  | nil =>
-    have same : out = [] := by simpa [Root.sortBy] using accepted.symm
-    simp [same]
-  | cons root rest ih =>
-    cases sorted : Root.sortBy key rest with
-    | error error => simp [Root.sortBy, sorted] at accepted
-    | ok result =>
-      have inserted : Root.insertBy key root result = .ok out := by
-        simpa [Root.sortBy, sorted] using accepted
-      exact Root.insertBy_sorted φ hz h1 ha hs hm hnat hsign hn hi hd key root
-        (ih sorted) inserted
+  refine Merge.sort_sorted (fun a => (key a).value φ hz h1 ha hs hm hnat hsign) ?_
+    (by intro _ _ _ h; cases h) roots accepted
+  intro a b order compared
+  have exact := (key a).compare_correct φ hz h1 ha hs hm hnat hsign hn hi hd (key b)
+  rw [compared] at exact
+  exact Except.ok.inj exact
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- A list of distinct mathematical root values has a successful actual
@@ -432,18 +361,10 @@ theorem Root.sortBy_success {context : Ctx} {A : Type x} (key : A → Root sign 
     (distinct : (roots.map (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)).Nodup) :
     ∃ out, Root.sortBy key roots = .ok out ∧
       (out.map (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)).Pairwise (· < ·) := by
-  have success : ∃ out, Root.sortBy key roots = .ok out := by
-    induction roots with
-    | nil => exact ⟨[], rfl⟩
-    | cons root rest ih =>
-      obtain ⟨absent, distinct⟩ := List.nodup_cons.mp distinct
-      obtain ⟨result, sorted⟩ := ih distinct
-      have preserved := (Root.sortBy_perm key sorted).map
-        (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)
-      obtain ⟨out, inserted⟩ := Root.insertBy_success φ hz h1 ha hs hm hnat hsign hn hi hd
-        key root result (fun member => absent (preserved.mem_iff.mp member))
-      exact ⟨out, by simp [Root.sortBy, sorted, inserted]⟩
-  obtain ⟨out, sorted⟩ := success
+  obtain ⟨out, sorted⟩ := Merge.sort_success (same := fun _ _ => .error SignDet.BuildError.system)
+    (fun a => (key a).value φ hz h1 ha hs hm hnat hsign)
+    (fun a b => (key a).compare_correct φ hz h1 ha hs hm hnat hsign hn hi hd (key b))
+    (by intro _ _ _ h; cases h) roots distinct
   exact ⟨out, sorted, Root.sortBy_sorted φ hz h1 ha hs hm hnat hsign hn hi hd key sorted⟩
 
 include hz h1 ha hs hm hnat hsign hn hi hd in

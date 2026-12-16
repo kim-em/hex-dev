@@ -7,6 +7,7 @@ module
 
 public import HexRealClosure.Sample
 public import HexRealClosureTheory.RootCollection
+public import HexRealClosureTheory.RootMerge
 public import TauCeti.FieldTheory.RealClosure.IVT
 import all HexRealClosure.Sample
 
@@ -106,76 +107,29 @@ theorem Cell.sign_eq [IsRealClosed K] (model : Model context K) (cell : Cell con
 
 namespace Sample
 
-/-- Removing equal boundaries loses no interpreted root value. -/
-theorem insert_mem (model : Model context K) (a : context.Value) (values : List context.Value) (x : K) :
-    x ∈ (insert context a values).map model.value ↔
-      x = model.value a ∨ x ∈ values.map model.value := by
-  induction values with
-  | nil => simp [insert]
-  | cons b rest ih =>
-    cases order : context.compare a b with
-    | lt => simp [insert, order, eq_comm]
-    | eq =>
-      have equal := (compare_eq model a b).mp order
-      simp [insert, order, equal, eq_comm]
-    | gt => simp only [insert, order, List.map_cons, List.mem_cons, ih]; tauto
+private theorem exact (model : Model context K) (a b : context.Value) (order : Ordering)
+    (compared : (Except.ok (context.compare a b) : Except Empty Ordering) = .ok order) :
+    order = Ord.compare (model.value a) (model.value b) := by
+  rw [← Except.ok.inj compared]
+  rcases lt_trichotomy (model.value a) (model.value b) with less | equal | greater
+  · rw [(compare_lt model a b).mpr less, compare_lt_iff_lt.mpr less]
+  · rw [(compare_eq model a b).mpr equal, compare_eq_iff_eq.mpr equal]
+  · rw [(compare_gt model a b).mpr greater, compare_gt_iff_gt.mpr greater]
 
-/-- Native insertion preserves strict order of interpreted, distinct boundaries. -/
-theorem insert_sorted (model : Model context K) (a : context.Value) (values : List context.Value)
-    (ordered : values.Pairwise (fun a b => model.value a < model.value b)) :
-    (insert context a values).Pairwise (fun a b => model.value a < model.value b) := by
-  induction values with
-  | nil => simp [insert]
-  | cons b rest ih =>
-    obtain ⟨before, tail⟩ := List.pairwise_cons.mp ordered
-    cases order : context.compare a b with
-    | lt =>
-      have less := (compare_lt model a b).mp order
-      simp only [insert, order, List.pairwise_cons]
-      exact ⟨fun x hx => by
-        rcases List.mem_cons.mp hx with rfl | present
-        · exact less
-        · exact less.trans (before x present), before, tail⟩
-    | eq => simpa [insert, order] using ordered
-    | gt =>
-      have greater := (compare_gt model a b).mp order
-      simp only [insert, order, List.pairwise_cons]
-      refine ⟨?_, ih tail⟩
-      intro x present
-      have hx : model.value x ∈ (insert context a rest).map model.value := List.mem_map.mpr ⟨x, present, rfl⟩
-      rcases (insert_mem model a rest _).mp hx with equal | old
-      · exact equal ▸ greater
-      · obtain ⟨y, member, same⟩ := List.mem_map.mp old
-        exact same ▸ before y member
-
-private theorem fold_mem (model : Model context K) (values sorted : List context.Value) (x : K) :
-    x ∈ (values.foldl (fun acc a => insert context a acc) sorted).map model.value ↔
-      x ∈ sorted.map model.value ∨ x ∈ values.map model.value := by
-  induction values generalizing sorted with
-  | nil => simp
-  | cons a rest ih =>
-    simp only [List.foldl_cons, ih, List.map_cons, List.mem_cons]
-    rw [insert_mem model]
-    tauto
+private theorem keeps (model : Model context K) (a _b c : context.Value)
+    (kept : (Except.ok a : Except Empty context.Value) = .ok c) :
+    model.value c = model.value a := by
+  rw [Except.ok.inj kept]
 
 /-- Boundary sorting retains precisely the same interpreted root values. -/
 theorem boundaries_mem (model : Model context K) (values : List context.Value) (x : K) :
-    x ∈ (boundaries context values).map model.value ↔ x ∈ values.map model.value := by
-  simpa only [boundaries, List.map_nil, List.not_mem_nil, false_or, List.map_reverse,
-    List.mem_reverse] using fold_mem model values.reverse [] x
-
-private theorem fold_sorted (model : Model context K) (values sorted : List context.Value)
-    (ordered : sorted.Pairwise (fun a b => model.value a < model.value b)) :
-    (values.foldl (fun acc a => insert context a acc) sorted).Pairwise
-      (fun a b => model.value a < model.value b) := by
-  induction values generalizing sorted with
-  | nil => exact ordered
-  | cons a rest ih => exact ih _ (insert_sorted model a sorted ordered)
+    x ∈ (boundaries context values).map model.value ↔ x ∈ values.map model.value :=
+  Merge.sort_mem model.value (exact model) (keeps model) values (boundaries_eq context values) x
 
 /-- Every boundary occurs once in strict interpreted order. -/
 theorem boundaries_sorted (model : Model context K) (values : List context.Value) :
     (boundaries context values).Pairwise (fun a b => model.value a < model.value b) :=
-  fold_sorted model values.reverse [] (by simp)
+  Merge.sort_sorted model.value (exact model) (keeps model) values (boundaries_eq context values)
 
 omit [DecidableEq K] in
 private theorem bounded_mem (model : Model context K) (a b : context.Value)

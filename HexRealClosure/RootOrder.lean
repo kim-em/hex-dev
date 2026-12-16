@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealClosure.IsolationRoots
+public import HexRealClosure.RootMerge
 public import HexSignDet.Compare
 public import HexSignDet.SelectedSigns
 
@@ -102,81 +103,21 @@ The companion proves producer success and mathematical order in all cases. -/
             | .error error => .error error
             | .ok comparison => .ok comparison.order
 
-/-- Insert an entry by its selected root, retaining the entire entry.
-Equal roots remain an internal duplicate diagnostic. -/
-@[expose] def Root.insertBy {sign : E → Int} {context : Ctx} {A : Type x}
-    (key : A → Root sign context) (root : A) :
-    List A → Except SignDet.BuildError (List A)
-  | [] => .ok [root]
-  | first :: rest =>
-      match (key root).compare (key first) with
-      | .error error => .error error
-      | .ok .lt => .ok (root :: first :: rest)
-      | .ok .eq => .error .system
-      | .ok .gt =>
-        match Root.insertBy key root rest with
-        | .error error => .error error
-        | .ok result => .ok (first :: result)
-
-/-- Successful insertion preserves every supplied root exactly once. -/
-theorem Root.insertBy_perm {sign : E → Int} {context : Ctx} {A : Type x}
-    (key : A → Root sign context) (root : A)
-    {roots out : List A} (accepted : Root.insertBy key root roots = .ok out) :
-    out.Perm (root :: roots) := by
-  induction roots generalizing out with
-  | nil => simpa [Root.insertBy] using accepted.symm
-  | cons first rest ih =>
-    cases compared : (key root).compare (key first) with
-    | error error => simp [Root.insertBy, compared] at accepted
-    | ok order =>
-      cases order with
-      | eq => simp [Root.insertBy, compared] at accepted
-      | lt =>
-        have same : out = root :: first :: rest := by
-          simpa [Root.insertBy, compared] using accepted.symm
-        rw [same]
-      | gt =>
-        cases inserted : Root.insertBy key root rest with
-        | error error => simp [Root.insertBy, compared, inserted] at accepted
-        | ok result =>
-          have same : out = first :: result := by
-            simpa [Root.insertBy, compared, inserted] using accepted.symm
-          rw [same]
-          exact (List.Perm.cons first (ih inserted)).trans (List.Perm.swap _ _ _)
-
-/-- Finite sorting by selected roots retains payloads and comparison diagnostics. -/
+/-- Sort entries by their selected roots, retaining whole entries and
+comparison diagnostics. Equal roots are an internal duplicate diagnostic.
+Natural merging makes concatenated sorted factor lists cost `N - 1` adjacent
+comparisons plus `O(N log k)` comparisons for `k` lists. -/
 @[expose] def Root.sortBy {sign : E → Int} {context : Ctx} {A : Type x}
-    (key : A → Root sign context) : List A → Except SignDet.BuildError (List A)
-  | [] => .ok []
-  | root :: rest =>
-      match Root.sortBy key rest with
-      | .error error => .error error
-      | .ok result => Root.insertBy key root result
+    (key : A → Root sign context) (roots : List A) : Except SignDet.BuildError (List A) :=
+  Merge.sort (fun a b => (key a).compare (key b)) (fun _ _ => .error .system) roots
 
 /-- Successful sorting is a permutation of the actual input. Mathematical
 strict sortedness is separate from this computational preservation theorem. -/
 theorem Root.sortBy_perm {sign : E → Int} {context : Ctx} {A : Type x}
     (key : A → Root sign context)
     {roots out : List A} (accepted : Root.sortBy key roots = .ok out) :
-    out.Perm roots := by
-  induction roots generalizing out with
-  | nil => simpa [Root.sortBy] using accepted.symm
-  | cons root rest ih =>
-    cases sorted : Root.sortBy key rest with
-    | error error => simp [Root.sortBy, sorted] at accepted
-    | ok result =>
-      have inserted : Root.insertBy key root result = .ok out := by
-        simpa [Root.sortBy, sorted] using accepted
-      exact (Root.insertBy_perm key root inserted).trans (List.Perm.cons root (ih sorted))
-
-/-- Insert one root using the same sorter as multiplicity entries. -/
-@[expose] def Root.insert {sign : E → Int} {context : Ctx} (root : Root sign context)
-    (roots : List (Root sign context)) : Except SignDet.BuildError (List (Root sign context)) :=
-  Root.insertBy id root roots
-
-theorem Root.insert_perm {sign : E → Int} {context : Ctx} (root : Root sign context)
-    {roots out : List (Root sign context)} (accepted : root.insert roots = .ok out) :
-    out.Perm (root :: roots) := Root.insertBy_perm id root accepted
+    out.Perm roots :=
+  Merge.sort_perm (by intro _ _ _ h; cases h) roots accepted
 
 /-- Sort roots with the actual comparator, retaining diagnostic failures. -/
 @[expose] def Root.sort {sign : E → Int} {context : Ctx}
