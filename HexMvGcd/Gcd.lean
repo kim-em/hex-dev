@@ -1066,20 +1066,6 @@ theorem gcd_reorder
       unfold polyNormalize polyNormUnit
       rw [hlead]
 
-/-- Convert an arity-one integer polynomial to the actual `ZPoly` kernel. -/
-def toZPoly {cmp : Mono 1 → Mono 1 → Ordering}
-    [IsMonomialOrder cmp] (f : MvPoly 1 Int cmp) : ZPoly :=
-  let i : Fin 1 := ⟨0, by omega⟩
-  let q := toUnivariate i Mono.lex f
-  DensePoly.ofList <| (List.range q.size).map fun k => coeff Mono.zero (q.coeff k)
-
-/-- Convert an integer univariate kernel value back to arity one. -/
-def ofZPoly {cmp : Mono 1 → Mono 1 → Ordering}
-    [IsMonomialOrder cmp] (f : ZPoly) : MvPoly 1 Int cmp :=
-  let i : Fin 1 := ⟨0, by omega⟩
-  ofUnivariate (cmp := cmp) i Mono.lex <|
-    DensePoly.ofList <| (List.range f.size).map fun k => C (f.coeff k)
-
 /-- The multivariate `GcdOps` instance satisfies the gcd-domain laws, so multivariate polynomials
 can themselves be coefficients of a gcd computation. -/
 instance instLawfulGcdOpsMvPoly [IsMonomialOrder cmp]

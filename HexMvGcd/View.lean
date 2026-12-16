@@ -529,13 +529,6 @@ theorem constIn_injective (i : Fin (n + 1)) :
   have hcoeff := congrArg (fun p : DensePoly (MvPoly n R cmp') => p.coeff 0) hview
   simpa using hcoeff
 
-/-- The degree in the selected variable, with `none` distinguishing zero from
-a constant polynomial. -/
-def degreeIn? (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
-    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
-    (p : MvPoly (n + 1) R cmp) : Option Nat :=
-  (toUnivariate i cmp' p).degree?
-
 /-- Coefficient slice at a named degree in the selected variable. -/
 def coeffIn (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
