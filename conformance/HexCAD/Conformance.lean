@@ -451,13 +451,7 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 #guard lzChecks quadraticRoot.formula 2
 #guard lzChecks disc.formula 0
 #guard lzChecks kahanCentre.formula 0
--- `certify` keeps Lazard's operator when its certificate checks, and falls back to Collins' when
--- the Lazard run fails: in full mode the Lazard evaluation `y` of `x y - a` over `x = a = 0`
--- adds two cells to Collins' 33.
-#guard match Cert.certify productValue.formula
-    { operator := .lazard, mode := .full, budget := { cells := 33 } } with
-  | .ok (_, S, c) => S.operator == .collins && Cert.checkQE S c
-  | .error _ => false
+-- `certify` keeps Lazard's operator when its certificate checks.
 #guard match Cert.certify productValue.formula { operator := .lazard } with
   | .ok (_, S, c) => S.operator == .lazard && Cert.checkQE S c
   | .error _ => false
@@ -531,21 +525,18 @@ private def checksBelowRoot {n : Nat} (f : Cert.Cover → Cert.Cover) (φ : Pren
 #guard checksWithoutCoverage inverseExists.formula == some true
 
 
--- Certificate runs refuse a family whose projection replay would exceed the determinant
--- budget: degree 4 in the main variable is within it, degree 5 is not. The projection is
--- refused before its determinants are expanded, and export refuses it even under a raised
--- exporter budget.
-private def quartic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 + X 0 * X 1 + K 1
+-- Certificate runs bound no degree: a family of degree 5 in the main variable is eliminated,
+-- and its certificate exports and checks.
 private def quintic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 * X 1 + X 0 * X 1 + K 1
 
-#guard Cert.detBounded 0 [[([4], 1)]] && !Cert.detBounded 0 [[([5], 1)]]
-#guard (Projection.build [quintic] (maxDegree := some 4)).isNone
-#guard (Projection.build [quartic] (maxDegree := some 4)).isSome
 #guard match qeRun 1 #[E] (at' quintic .eq) Cert.certOptions with
-  | .error e => e == "projection exceeds the degree budget"
-  | .ok _ => false
-#guard (Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 - K 2) .eq))).toOption.isSome
-#guard match qeRun 0 #[E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq : QF 1) with
-  | .ok run => (Cert.exportCert run.problem run.result.formula run.tree
-      { detSize := 100, exportDegree := 1000 }).isNone
+  | .ok _ => true
   | .error _ => false
+#guard match Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq)) with
+  | .ok (_, S, c) => Cert.checkQE S c
+  | .error _ => false
+#guard match Cert.certify (pre 0 [E] (at' (X 0 * X 0 * X 0 * X 0 * X 0 - K 2) .eq))
+    (budget := { exportDegree := 1 }) with
+  | .ok _ => false
+  | .error e => e == "certificate export failed: limit exportDegree = 1 reached: \
+      a sample's coordinate degrees have product 5"

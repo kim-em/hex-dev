@@ -48,6 +48,8 @@ inductive Reason where
   | stepBudget
   | nodeBudget
   | termBudget
+  /-- No binder of a block is estimated to fit the node and term budgets (`feasible`). -/
+  | sizeEstimate
   | nonPolynomial
   | unsupportedBinder
   | symbolicDenominator
@@ -212,10 +214,10 @@ inductive Outcome where
 /-- Eliminate `q` of coordinate `m` after moving to it the first candidate `j`
 of `cands` for which that succeeds, returning `j`. A decline carries the
 first candidate's reason, naming its source binder `name j`; with no
-candidate, `nodeBudget`. -/
+candidate, `sizeEstimate`. -/
 def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) :
     List Nat → ElimResult (Nat × Formula)
-  | [] => .declined .nodeBudget
+  | [] => .declined .sizeEstimate
   | j :: js =>
     match elimQuant q m (Formula.swapTo j m φ) budget with
     | .success ψ => .success (j, ψ)
@@ -526,7 +528,7 @@ theorem elimQuantM_id (q : Quantifier) (n : Nat) (φ : Formula) (budget : Budget
 def elimFirstM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (k : Nat)
     (φ : Formula) (budget : Budget) (name : Nat → Nat) :
     List Nat → m (ElimResult (Nat × Formula))
-  | [] => pure (.declined .nodeBudget)
+  | [] => pure (.declined .sizeEstimate)
   | j :: js => do
     tick
     match ← elimQuantM tick q k (Formula.swapTo j k φ) budget with

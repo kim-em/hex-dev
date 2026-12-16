@@ -87,10 +87,9 @@ def prepLineProjection (n : Nat) : Projection 2 :=
 instance : Hashable (Projection 2) where
   hash P := hash P.levels.toList
 
-/-- Lift the full decomposition; any failure, including budget exhaustion,
-panics instead of returning a hash. -/
+/-- Lift the full decomposition; any failure panics instead of returning a hash. -/
 def liftLines (P : Projection 2) : UInt64 :=
-  match decomposeWith P { cells := 1 <<< 40 } with
+  match decomposeWith P with
   | .ok D => hash D.stats.cells.toList
   | .error e => panic! s!"decomposition failed: {e}"
 

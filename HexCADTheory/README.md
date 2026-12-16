@@ -10,8 +10,8 @@ accepted quantifier-elimination certificate of `hex-cad` gives an
 equivalence over `ℝ`, states that result as a quantifier-free formula of
 ordered rings in Mathlib's model theory, and provides the `cad` tactic. `cad`
 decides first-order formulas over `ℝ` built from polynomial equations and
-inequalities, with any alternation of quantifiers, within its degree and
-cell budgets, and checks quantifier-elimination statements `P ↔ R`. It
+inequalities, with any alternation of quantifiers, and checks
+quantifier-elimination statements `P ↔ R`. It
 depends on [`hex-cad`](https://github.com/leanprover/hex-cad),
 [`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory),
 [`hex-real-formula-theory`](https://github.com/leanprover/hex-real-formula-theory),

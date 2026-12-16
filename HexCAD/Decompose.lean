@@ -120,17 +120,19 @@ def lazardEval (s : Array RAN) (p : Poly N) : Poly N := (lazardExps s p).2
 
 /-- Build the stack of `ps` over `s`. Under Lazard's operator a nullified
 factor contributes the roots of its Lazard evaluation; its sign is still
-zero throughout the cylinder. -/
-def stackOf (s : Array RAN) (ps : Array (Poly N)) (op : Operator := .collins) : Stack :=
-  let per : Array (Option (Array RAN) × Array RAN) := ps.map fun p =>
+zero throughout the cylinder. `tick` runs before each factor's root isolation. -/
+def stackOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps : Array (Poly N))
+    (op : Operator := .collins) : m Stack := do
+  let per : Array (Option (Array RAN) × Array RAN) ← ps.mapM fun p => do
+    tick
     let cs := specialize s p
-    if cs.all (· == 0) then
+    return if cs.all (· == 0) then
       (none, if op = .lazard then rootsOver s (lazardEval s p) else #[])
     else let rs := rootsOver.rootsWith s p cs; (some rs, rs)
   let all := per.foldl (fun acc o => acc ++ o.2) #[]
   let sorted := all.toList.mergeSort fun a b => decide (a ≤ b)
   let es := sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
-  ⟨es, per.map (·.1.map (·.map (indexIn es)))⟩
+  return ⟨es, per.map (·.1.map (·.map (indexIn es)))⟩
 where
   /-- Index of `r` in the sorted array `es`, by binary search. -/
   indexIn (es : Array RAN) (r : RAN) : Nat := Id.run do
@@ -141,6 +143,10 @@ where
       let mid := (lo + hi) / 2
       if decide (r < es[mid]!) then hi := mid else lo := mid
     return lo
+
+/-- `stackOfM` without interruption points. -/
+def stackOf (s : Array RAN) (ps : Array (Poly N)) (op : Operator := .collins) : Stack :=
+  Id.run (stackOfM (pure ()) s ps op)
 
 /-- Signs of the stack's factors at the sample `t` of cell `i`. -/
 def Stack.signs (st : Stack) (ps : Array (Poly N)) (i : Nat) (t : Array RAN) : Array Int :=
@@ -264,13 +270,6 @@ inductive Mode where
   | full | «partial»
   deriving DecidableEq, Repr, Inhabited
 
-/-- Resource bounds. Exhaustion is reported, never a wrong answer. -/
-structure Budget where
-  /-- Maximum number of cells constructed by one lifting run. `qe` makes at
-  most six runs (operator fallback, augmentation). -/
-  cells : Nat := 200000
-  deriving Inhabited, Repr
-
 /-- Decomposition counters. -/
 structure Stats where
   /-- Cells constructed at each level (`cells[k]` in coordinate `x_k`). -/
@@ -297,7 +296,6 @@ structure Problem (N : Nat) where
   prepared : Thunk (Prepared N)
   projection : Projection N
   mode : Mode
-  budget : Budget
 
 /-- Truth value at a full sample. -/
 def Problem.holds (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Bool :=
@@ -340,7 +338,7 @@ def liftStack {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N) :
     tick
     let k := s.size
     let ps := (P.projection.level k).toArray
-    let st := stackOf s ps P.projection.operator
+    let st ← stackOfM (tick : m Unit) s ps P.projection.operator
     if P.projection.operator = .mcCallum && st.zeros.any (·.isNone) then
       throw operatorRefused
     let bound := k ≥ P.free
@@ -350,7 +348,6 @@ def liftStack {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N) :
     for i in [0:2 * st.roots.size + 1] do
       tick
       countCell k
-      if (← get).total > P.budget.cells then throw "cell budget exhausted"
       let x := cellSample st.roots i
       let t := s.push x
       let signs := st.signs ps i t

@@ -176,26 +176,30 @@ def bracket (b : RAN) (roots : Array RAN) : Nat → Int → Option (Dyadic × Dy
 
 /-- The fact for member `p` of level `j` at a point with coordinates `vals`. -/
 def factOf (s : LiteralSample) (vals : Array RAN) (j : Nat) (p : Poly n) (fuel : Nat) :
-    Option Fact := do
+    Except String Fact := do
   let f := toK j p
   let F := LiteralSample.specialize s.coords j f
-  let (chain, ps) ← chainOf s F
   let fill := filler s
+  let some (chain, ps) := chainOf s F | throw "internal error: no root-count chain"
   if ps.isEmpty then
     return { chain, lo := 0, hi := 0, loSide := fill, hiSide := fill, loSigns := [],
              hiSigns := [], atPoint := fill }
-  let b ← vals[j - 1]?
-  let (lo, hi) ← bracket b (rootsOver (vals.extract 0 (j - 1)) p) fuel 8
-  let (a, d) ← s.coords[j - 1]?
-  let d := LiteralSample.constZ d
-  let (la, ld) := dyadicFrac lo
-  let (ha, hd) := dyadicFrac hi
-  let loSide ← valueWitness s (a * ld - la * d)
-  let hiSide ← valueWitness s (ha * d - a * hd)
-  let loSigns ← ps.mapM fun q => valueWitness s (BPoly.evalAt q la ld)
-  let hiSigns ← ps.mapM fun q => valueWitness s (BPoly.evalAt q ha hd)
-  let atPoint ← valueWitness s (BPoly.evalAt (ps.headD 0) a d)
-  return { chain, lo, hi, loSide, hiSide, loSigns, hiSigns, atPoint }
+  let some b := vals[j - 1]? | throw "internal error: a fact above the sample"
+  let some (lo, hi) := bracket b (rootsOver (vals.extract 0 (j - 1)) p) fuel 8
+    | throw s!"limit exportFuel = {fuel} reached: bracketing a sample coordinate"
+  let some fact := (do
+      let (a, d) ← s.coords[j - 1]?
+      let d := LiteralSample.constZ d
+      let (la, ld) := dyadicFrac lo
+      let (ha, hd) := dyadicFrac hi
+      let loSide ← valueWitness s (a * ld - la * d)
+      let hiSide ← valueWitness s (ha * d - a * hd)
+      let loSigns ← ps.mapM fun q => valueWitness s (BPoly.evalAt q la ld)
+      let hiSigns ← ps.mapM fun q => valueWitness s (BPoly.evalAt q ha hd)
+      let atPoint ← valueWitness s (BPoly.evalAt (ps.headD 0) a d)
+      return { chain, lo, hi, loSide, hiSide, loSigns, hiSigns, atPoint : Fact })
+    | throw "internal error: no sign witness at a bracket"
+  return fact
 where
   /-- Kernel list of `p` in its first `j` variables. -/
   toK (j : Nat) (p : Poly n) : KPoly := (MvPoly.Kernel.toList p).map fun (e, c) => (e.take j, c)
@@ -204,11 +208,33 @@ where
 abbrev toK (j : Nat) (p : Poly n) : KPoly := factOf.toK j p
 
 /-- A point with facts for the requested `(level, member)` pairs. -/
-def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) : Option Point := do
+def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) :
+    Except String Point := do
   let sample ← exportSample vals budget.exportDegree budget.exportFuel
   let facts ← reqs.mapM fun (j, p) => do
     return (j, toK j p, ← factOf sample vals j p budget.exportFuel)
   return { sample, facts }
+
+/-- `projection` in a monad, running `tick` before every principal subresultant coefficient
+and inside its determinant (`collinsProjectionM`). -/
+def projectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
+    m (List KPoly) := do
+  let views := family.map fun f =>
+    MvPoly.toUnivariate 0 Mono.lex
+      (MvPoly.rename Mono.lex (toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
+  let qs := (← collinsProjectionM tick views).map MvPoly.Kernel.toList
+  return (qs.filter fun q => !q.isEmpty).eraseDups
+
+theorem projectionM_id (k : Nat) (family : List KPoly) :
+    Id.run (projectionM (pure ()) k family) = projection k family := by
+  simp only [projectionM, projection, Id.run_bind, Id.run_pure, collinsProjectionM_id]
+
+/-- The value of `o`, or the error `why`. -/
+def need {m : Type → Type} [Monad m] {α : Type} (o : Option α) (why : String) :
+    ExceptT String m α :=
+  match o with
+  | some a => pure a
+  | none => throw why
 
 /-! # Tree export -/
 
@@ -269,10 +295,6 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     tick
     let k := s.size
     let fam := unionAll (children.map (·.info.boundary))
-    -- Replay recomputes this projection with the Laplace determinant, except
-    -- over the single point of level 0, where every projection member is
-    -- sign-invariant and none is stored.
-    if !(k == 0 || budget.detSizeOk k fam) then failure
     let famK := fam.map (toK (k + 1))
     let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
@@ -283,8 +305,10 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let es := sortedEndpoints (children.map (·.info.cell))
     let chain ← es.toList.mapM fun b => do
       tick
-      return { aliases := aliasesAt b, point := ← liftOption (pointOf (s.push b) reqs budget) }
-    let proj ← if k == 0 then pure [] else (projection k famK).mapM fun q => do
+      return { aliases := aliasesAt b,
+               point := ← liftOption (pointOf (s.push b) reqs budget).toOption }
+    let proj ← if k == 0 then pure [] else
+      (← (projectionM tick k famK : m _)).mapM fun q => do
       tick
       liftOption (prodOf path k q)
     let nodes ← children.mapM fun t => do
@@ -298,7 +322,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           let lo' ← lo.mapM describe
           let hi' ← hi.mapM describe
           pure (Cell.sector lo' hi')
-      let point ← liftOption (pointOf (s.push info.sample) reqs budget)
+      let point ← liftOption (pointOf (s.push info.sample) reqs budget).toOption
       let level : LevelInfo n := { cell, family := fam, members }
       let path' := path ++ [level]
       match t with

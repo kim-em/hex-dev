@@ -48,9 +48,6 @@ remain available as the entry points of their methods.
   error is reported verbatim. The default `.auto` dispatches.
 - `(methods := [.m₁, …])` restricts the methods dispatch may try. The order
   stays the dispatch order.
-- `(cells := n)` is the cells budget of the coverings search of `nra`,
-  passed to the entry point `Hex.Coverings.Tactic.nra goal budget`. The
-  default 2,000 is the coverings default.
 - `(purify := false)` turns off purification and the closed-goal rule
   (§ Purification); `(separate := false)` keeps the closed-goal rule but
   turns off its rational separation.
@@ -349,9 +346,8 @@ trace times on two trees:
   of the four `hycomp/simple_ballistics_reach.01` instances that plain `nra`
   proves. The
   cases are the goals the SMT-LIB translation produces by splitting Boolean
-  variables, three per instance. Dispatch proves every one through `nra`,
-  under the dispatch determinant size 6 of § Bounding `nra`; the `nra`
-  attempt takes 2.8 to 44 s. Before it, `virtual_subst` declines in 1.7 to
+  variables, three per instance. Dispatch proves every one through `nra`;
+  the `nra` attempt takes 2.8 to 44 s. Before it, `virtual_subst` declines in 1.7 to
   40 s on nine cases, but on the three cases of `seq_lazy_lemmas_global_0`
   it runs 25 to 29 minutes first.
 - The tree that adds ranked `virtual_subst` elimination with early size
@@ -367,43 +363,40 @@ Dispatch keeps its fixed method order for these goals. The slow declines are
 a cost of `virtual_subst` that #11306 removes, and running `nra` first on
 large goals was not measured.
 
-## Bounding `nra`
+## No size budgets
 
-At the coverings default budget, a failed `nra` attempt can cost more than
-a minute. On `n4` it runs 72 s before it fails, and on `u4` 95 s, while
-`cad` refuses them in 0.19 s and 0.11 s. On `n4`, where the univariate method does not
-apply, `cad` would only get its turn after that wait. The probes are in
-`reports/data/hex-real-tactic-nra-budget.json`:
+No method declines a goal because of a cell count or a determinant size:
+`nra` has no cell budget and no determinant bound, and `cad` has no cell
+budget and no projection degree bound. Each attempt runs under a fresh
+`maxHeartbeats` budget. The compiled search, projection, lifting and export
+loops of `nra` and `cad` call `Core.checkSystem` before each sample, root
+isolation, factorization, determinant, stack member, cell and exported
+member, so an attempt that runs long usually ends at the heartbeat limit and
+dispatch goes on to the next method. A single call between two polls can
+still run past the limit: one multivariate factorization or root isolation,
+`cad`'s free-cell collection and answer synthesis, and the compiled
+self-checks `Covering.checkRefutation` and `Cert.checkQE`, which replay the
+exported certificate once before the kernel does.
 
-- The cells budget does not bound the time. With 50 to 1,000 cells, `n4`
-  still fails after 65 to 70 s and `u4` after 90 to 96 s.
-- A heartbeat cap does not bound it either. With `maxHeartbeats 30000` and
-  50 cells, `n4` fails after 118 s. The time is spent in compiled search code, which does
-  not count heartbeats; the heartbeat error comes only after it returns.
-- The determinant budget does bound it. `n4` projects a boundary of
-  main-variable degree 4, determinant size 8, the coverings default
-  `detSize`. With `detSize` 4 to 7, `n4` refuses in under a second
-  ("projection determinant budget exhausted"), and the degree budget 8 does
-  the same. This is a measurement on `n4`, not a wall-clock bound: the
-  determinant check runs inside the recursive search.
+The limits that remain are named, with their values, in the error of an
+attempt that stops at one: `samplesPerLevel` and `degree` of the `nra`
+search, `exportDegree` and `exportFuel` of the `nra` and `cad` exporters,
+and `maxNodes` and `maxTerms` of `virtual_subst` (a block whose every binder
+is estimated to exceed them declines with `sizeEstimate`).
 
-When dispatch tries `nra`, it therefore passes `detSize := 6`
-(`dispatchDetSize`), so the projected boundaries have main-variable degree at
-most 3. Every goal of the measurement set that `nra` proves at the default
-budget is still proved: `u1`–`u3`, `q1`, `q4`, `n1`–`n3`, `n5` and `n6`,
-in 0.2 to 4.0 s with `detSize` 6, and also with 4, 5 and 7. With this
-budget, `nra` on `n4` fails in 180 ms (table above) and `cad` runs next.
-Through the front-end, dispatch reaches `nra` on `n4` and `n6` only: it
-refuses `n4` in 180 ms and proves `n6` in 2.0 s. A pinned `(method := .nra)`
-uses the default determinant size, with the given `cells`. The error of a
-dispatched `nra` that runs out of determinant budget says so.
-
-None of the budget settings probed bounds `u4`. Its time goes to model
-search and export. It runs 90 to 96 s with 50 to 1,000 cells, and 100 to
-114 s with `exportDegree` 4, `exportFuel` 2 or both. With `detSize` 4 to 7 it
-still ends in a heartbeat timeout. It is a
-univariate goal, so dispatch reaches `nra` on it only when the univariate
-method and `virtual_subst` have failed. Bounding that case is coverings work.
+On the 53 real-tactic sweep instances at the default `maxHeartbeats`
+(paired AB/BA trials, one pinned CPU each, 900 s), removing the budgets
+raised the decided count from 30 to 34 for both `rcf` and `nra`
+(`zankl/matrix-1-all-11`, `-33`, `zankl/matrix-2-all-23` and `-25`) and
+lost none; `cad` decided 2 in both. Each attempt that the budgets used to
+end in a decline after 8 to 42 s now ends at the heartbeat limit after 28
+to 180 s. The goals that ran to the wall clock before the change still do,
+in both trees: `zankl/matrix-1-all-9` and `-21` (`rcf`, `nra`),
+`zankl/matrix-2-all-9` (`rcf`, `cad`) and `zankl/matrix-1-all-7`, `-15`
+and `-20` (`cad`). At `maxHeartbeats 0`, `rcf` and `nra` decide
+`zankl/matrix-1-all-01`, `-11`, `-33`, `-34` and `zankl/matrix-2-all-23`
+and `-25` in 18 to 244 s, where the budgets declined them or `rcf` ran to
+900 s.
 
 ## Tests
 

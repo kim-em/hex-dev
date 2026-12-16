@@ -50,7 +50,7 @@ private def c3 (k : Int) : RealFormula.Poly 3 := MvPoly.C k
 /-- The exported covering-characterization refutation of a search. -/
 private def certOf (φ : QF n) (ch : Characterization := .full) : Option Covering.Cover :=
   match search φ { characterization := ch } with
-  | .unsat t => Covering.refutation φ t
+  | .unsat t => (Covering.refutation φ t).toOption
   | _ => none
 
 private def ok (φ : QF n) (cert : Covering.Cover) : Bool :=
@@ -247,11 +247,11 @@ private partial def hasReq : Covering.Cover → Bool
   [autoOp sumSquares ch, autoOp circleParabola ch, autoOp derivative ch, autoOp sharedRoot ch,
     autoOp sphere ch].all (· == some .mcCallum) && autoOp nullified ch == some .collins
 #guard match search sphere with
-  | .unsat t => (Covering.refutation sphere t {} .mcCallum).any fun cert =>
+  | .unsat t => (Covering.refutation sphere t {} .mcCallum).toOption.any fun cert =>
     Covering.checkRefutationWith .mcCallum 3 sphere.kernelBody cert && hasReq cert
   | _ => false
 #guard match search nullified with
-  | .unsat t => (Covering.refutation nullified t {} .mcCallum).any fun cert =>
+  | .unsat t => (Covering.refutation nullified t {} .mcCallum).toOption.any fun cert =>
     !Covering.checkRefutationWith .mcCallum 3 nullified.kernelBody cert
   | _ => false
 
@@ -274,8 +274,8 @@ private partial def certified (carried : Bool) : Covering.Cover → Bool
 -- McCallum's coverings carry the chain certificates of their required families, which do not
 -- change what is checked; Collins' carry none.
 #guard match search sphere with
-  | .unsat t => (Covering.refutation sphere t {} .mcCallum).any (fun cert =>
+  | .unsat t => (Covering.refutation sphere t {} .mcCallum).toOption.any (fun cert =>
       certified true cert &&
         Covering.checkRefutationWith .mcCallum 3 sphere.kernelBody (dropCerts cert)) &&
-    (Covering.refutation sphere t).any (certified false)
+    (Covering.refutation sphere t).toOption.any (certified false)
   | _ => false

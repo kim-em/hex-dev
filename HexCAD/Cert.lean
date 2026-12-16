@@ -184,17 +184,10 @@ structure Statement where
   /-- The projection operator of the certificate's covers. -/
   operator : Operator := .collins
 
-/-- The family's Sylvester matrices fit the replay bound. -/
-def detBounded (k : Nat) (fam : List KPoly) : Bool :=
-  fam.all fun f => 2 * degIn k f ≤ replayDetSize
-
-/-- The options of a run whose decomposition is exported, with projection levels refused above
-the replay bound before their determinants are expanded, and McCallum levels refused unless
-`mcProjection` accepts them. -/
+/-- The options of a run whose decomposition is exported, with McCallum and Lazard levels refused
+unless `primIn` accepts their members, whose coefficients it bounds by `replayDetSize`. -/
 def certOptions (opts : Options := {}) : Options :=
-  { opts with
-    maxDegree := some (replayDetSize / 2)
-    certified := true }
+  { opts with certified := some (replayDetSize / 2) }
 
 /-- The divided derivative `(1 / u!) ∂^u g / ∂x_j^u`, with integer coefficients
 `binom(e, u)`. -/
@@ -317,7 +310,7 @@ def checkCover (S : Statement) : Nat → Path → Nat → Option Hex.Coverings.L
       .mk fam proj chain chainLinks children childLinks assign fibres rc => do
     let cl ← linksFor parent chain.length chainLinks
     let nl ← linksFor parent children.length childLinks
-    guard (path.length == k && detBounded k fam &&
+    guard (path.length == k &&
       fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
       projOK S.operator path k fam proj rc)
     let famL ← fibreFamily S.operator parent k fam fibres
@@ -407,7 +400,7 @@ open Hex.Coverings in
 /-- A point at `vals` with root-count facts for the polynomials of `reqs`, each recorded under
 its kernel list. -/
 def pointWith {N : Nat} (vals : Array RAN) (reqs : List (Nat × Poly N × KPoly))
-    (budget : Coverings.Budget) : Option Point := do
+    (budget : Coverings.Budget) : Except String Point := do
   let sample ← exportSample vals budget.exportDegree budget.exportFuel
   let facts ← reqs.mapM fun (j, p, f) => do
     return (j, f, ← factOf sample vals j p budget.exportFuel)
@@ -431,24 +424,23 @@ open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
 decomposition are `ts`, running `tick` before each sample point, projection
 member and cell. A partial-mode stack that stopped at a deciding cell exports
-only that cell, with the chain points that bound it and no assignment. -/
+only that cell, with the chain points that bound it and no assignment. The error says why
+export failed, naming the export limit when one was hit. -/
 def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (budget : Coverings.Budget) :
-    Nat → Array RAN → Option LiteralSample → List (LevelInfo N) → Array Tree → OptionT m Cover
-  | 0, _, _, _, _ => failure
+    Nat → Array RAN → Option LiteralSample → List (LevelInfo N) → Array Tree →
+    ExceptT String m Cover
+  | 0, _, _, _, _ => throw "internal error: export fuel exhausted"
   | fuel + 1, s, parent, path, ts => do
     tick
     let k := s.size
     let op := P.projection.operator
     let fam := P.projection.level k
-    -- Replay recomputes this projection with the Laplace determinant.
-    if !budget.detSizeOk k fam then failure
     let famK := fam.map (toK (k + 1))
-    if !detBounded k famK then failure
     let members := List.range fam.length
     -- Below the root, McCallum and Lazard covers show that every member's fibre is nonzero;
     -- Lazard covers replace a nullified member by its Lazard evaluation.
-    let fibres : List (Fibre × Poly N × KPoly) ← liftOption <| match parent, op with
+    let fibres : List (Fibre × Poly N × KPoly) ← Cert.need (match parent, op with
       | some Ps, .mcCallum | some Ps, .lazard =>
         (fam.zip famK).mapM fun (p, f) => do
           if (specialize s p).all (· == 0) then
@@ -459,15 +451,17 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
           else
             let (e, g) ← fibreOf Ps k f []
             return (e, p, g)
-      | _, _ => some []
+      | _, _ => some [])
+      "no fibre evidence for a member over the parent sample"
     let famL : List (Poly N × KPoly) :=
       if fibres.isEmpty then fam.zip famK else fibres.map (·.2)
     let fibres := fibres.map (·.1)
-    let roots := famL.map fun (p, _) =>
-      ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
+    let roots ← famL.mapM fun (p, _) => do
+      tick
+      return ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
       (roots.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
-    let es := (stackOf s fam.toArray op).roots
+    let es := (← (stackOfM tick s fam.toArray op : m _)).roots
     let full := ts.size = 2 * es.size + 1
     let ts := if full then ts else ts.extract (ts.size - 1) ts.size
     -- Chain positions of the roots that the exported cells need.
@@ -484,34 +478,36 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
     let chainPts ← used.mapM fun i => do
       tick
       let b := es[i]!
-      let point ← liftOption (pointWith (s.push b) reqs budget)
+      let point ← pointWith (s.push b) reqs budget
       return ({ aliases := aliasesAt b, point : Boundary },
-        ← liftOption (link (s.push b) point.sample))
+        ← Cert.need (link (s.push b) point.sample) "internal error: no link to the parent sample")
     let chain := chainPts.map (·.1)
     let chainLinks := chainPts.flatMap (·.2)
     let rc := if op == .collins then {} else resCerts k famK
-    let qs ← liftOption <| match op with
-      | .mcCallum => mcProjection k famK rc
-      | .lazard => lzProjection k famK rc
-      | .collins => some (projection k famK)
+    let refused := "the family is not a basis that the operator's certificate accepts"
+    let qs ← match op with
+      | .mcCallum => Cert.need (mcProjection k famK rc) refused
+      | .lazard => Cert.need (lzProjection k famK rc) refused
+      | .collins => (projectionM tick k famK : m _)
     let proj ← qs.mapM fun q => do
       tick
-      liftOption (prodOf path k q)
+      Cert.need (prodOf path k q) "a projection member is not a product of path factors"
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
       if i < es.size then (aliasesAt es[i]!).head?.map some else some none
     let nodesL ← ts.toList.mapM fun t => do
       tick
       let i := t.index
-      let cell ← liftOption <| if i % 2 = 1 then do
+      let cell ← Cert.need (if i % 2 = 1 then do
           let (member, a) ← (aliasesAt es[i / 2]!).head?
           pure (Cell.root member a)
         else do
           let lo ← if i = 0 then pure none else alias? (i / 2 - 1)
           let hi ← alias? (i / 2)
-          pure (Cell.sector lo hi)
+          pure (Cell.sector lo hi))
+        "internal error: a cell endpoint outside the chain"
       let t' := s.push t.sample
-      let point ← liftOption (pointWith t' reqs budget)
-      let l ← liftOption (link t' point.sample)
+      let point ← pointWith t' reqs budget
+      let l ← Cert.need (link t' point.sample) "internal error: no link to the parent sample"
       let path' := path ++ [{ cell, family := fam, members : LevelInfo N }]
       let known (l : Nat) (v : Nat) (a : KPoly) : Option (Option Known) :=
         if levelLE l a then do
@@ -521,13 +517,15 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
           pure (some { sign, factors : Known })
         else pure none
       tick
-      let answer ← liftOption <| if k + 1 = n then
+      let answer ← Cert.need (if k + 1 = n then
           (Hex.Coverings.Kernel.atomPolys ψ.kernelBody).mapM fun a => do (← known n n a)
-        else pure []
+        else pure [])
+        "the answer's atoms must be products of projection factors"
       if t.children.isEmpty && t'.size ≥ n then
         tick
-        let atoms ← liftOption <|
-          (Hex.Coverings.Kernel.atomPolys P.matrix.kernelBody).mapM (known (k + 1) N)
+        let atoms ← Cert.need
+          ((Hex.Coverings.Kernel.atomPolys P.matrix.kernelBody).mapM (known (k + 1) N))
+          "internal error: a matrix atom is not a product of path factors"
         pure (Node.leaf cell members point atoms t.truth answer, l)
       else
         let sub ← exportCoverM tick P ψ budget fuel t' (some point.sample) path' t.children
@@ -541,62 +539,66 @@ open Hex.Coverings in
 def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budget)
     (fuel : Nat) (s : Array RAN) (parent : Option LiteralSample) (path : List (LevelInfo N))
     (ts : Array Tree) : Option Cover :=
-  Id.run (exportCoverM (pure ()) P ψ budget fuel s parent path ts).run
+  (Id.run (exportCoverM (pure ()) P ψ budget fuel s parent path ts).run).toOption
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`, running `tick` before each sample point, projection member and cell. -/
 def exportCertM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : Problem N)
-    (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) : m (Option QECert) :=
-  if N = 0 then pure (some (.mk [] [] [] [] [] [] [0] [] {}))
-  else (exportCoverM tick P ψ budget (N + 1) #[] none [] root).run
+    (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) :
+    ExceptT String m QECert :=
+  if N = 0 then pure (.mk [] [] [] [] [] [] [0] [] {})
+  else exportCoverM tick P ψ budget (N + 1) #[] none [] root
 
 /-- `exportCertM` in `EIO ε`, compiled in this library, for the reason given at
 `qeRunEIO`. -/
 @[noinline] def exportCertEIO {ε : Type} (tick : EIO ε Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) :
-    EIO ε (Option QECert) :=
-  exportCertM tick P ψ root budget
+    EIO ε (Except String QECert) :=
+  (exportCertM tick P ψ root budget).run
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`. -/
 def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
-  Id.run (exportCertM (pure ()) P ψ root budget)
+  (Id.run (exportCertM (pure ()) P ψ root budget).run).toOption
 
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
-operator of `opts`. A McCallum or Lazard run that fails, or whose certificate fails to export or
-to check, is rerun with Collins' operator. -/
+operator of `opts`. A McCallum or Lazard run whose certificate fails to export or to check is
+rerun with Collins' operator; operator refusals are retried under Collins' inside the run
+(`qeRunM`). -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
   let v := φ.toView
-  -- The operator of the run, and its certificate if it exported and checked.
+  -- The operator of the run, and its certificate or the reason it failed to export or check.
   let attempt (opts : Options) :
-      Except String (Operator × Option (Result n × Statement × QECert)) := do
+      Except String (Operator × Except String (Result n × Statement × QECert)) := do
     let run ← qeRun n v.prefix.toArray v.matrix (certOptions opts)
     let r := run.result
     let S : Statement :=
       { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := r.formula.kernelBody
         operator := r.operator }
-    return (r.operator, match exportCert run.problem r.formula run.tree budget with
-      | some c => if r.operator = .collins || checkQE S c then some (r, S, c) else none
-      | none => none)
-  let fail := "certificate export failed (export fuel, degree or determinant budget)"
+    return (r.operator, match Id.run (exportCertM (pure ()) run.problem r.formula run.tree
+        budget).run with
+      | .ok c => if r.operator = .collins || checkQE S c then .ok (r, S, c)
+        else .error "the checker rejects the exported certificate"
+      | .error e => .error e)
+  let fail (e : String) := s!"certificate export failed: {e}"
   let collins : Except String (Result n × Statement × QECert) := do
     match ← attempt { opts with operator := .collins } with
-    | (_, some x) => return x
-    | (_, none) => throw fail
+    | (_, .ok x) => return x
+    | (_, .error e) => throw (fail e)
   match attempt opts with
-  | .ok (_, some x) => return x
-  | .ok (.collins, none) => throw fail
-  | .ok (_, none) => collins
-  | .error e => if opts.operator = .collins then throw e else collins
+  | .ok (_, .ok x) => return x
+  | .ok (.collins, .error e) => throw (fail e)
+  | .ok (_, .error _) => collins
+  | .error e => throw e
 
 /-- The outcome of certifying a stated answer. -/
 inductive Outcome where
   /-- The run's free cells disagree with the stated answer. -/
   | wrong
-  /-- No certificate exports within the export fuel and the degree and determinant budgets. -/
-  | unexported
+  /-- No certificate exports; `reason` says why, naming the export limit that was hit. -/
+  | unexported (reason : String)
   /-- The compiled checker rejects the exported certificate. -/
   | rejected
   /-- A certificate that the checker accepts for the statement. -/
@@ -615,17 +617,21 @@ def proveM {m : Type → Type} [Monad m] (tick : m Unit) {n : Nat} (φ : Prenex 
     let run ← qeRunM tick n v.prefix.toArray v.matrix (certOptions opts)
     -- The run's free cells decide whether `ψ` is the answer, independently of the certificate.
     let cells := freeCells n run.tree (Coverings.holdsAt #[] run.result.formula)
-    unless cells.all fun c => Coverings.holdsAt c.sample ψ == c.truth do return (run, .wrong)
+    for c in cells do
+      tick
+      unless Coverings.holdsAt c.sample ψ == c.truth do return (run, .wrong)
     let S : Statement :=
       { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody
         operator := run.result.operator }
-    match ← exportCertM tick run.problem ψ run.tree budget with
-    | none => return (run, .unexported)
-    | some c => return (run, if checkQE S c then .certified S c else .rejected)
+    match ← ExceptT.lift (exportCertM tick run.problem ψ run.tree budget).run with
+    | .error e => return (run, .unexported e)
+    | .ok c =>
+      tick
+      return (run, if checkQE S c then .certified S c else .rejected)
   if opts.operator = .collins then return ← attempt opts
   let (run, r) ← attempt opts
   match r with
-  | .unexported | .rejected =>
+  | .unexported _ | .rejected =>
     if run.result.operator = .collins then return (run, r)
     else attempt { opts with operator := .collins }
   | _ => return (run, r)

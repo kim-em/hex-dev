@@ -72,9 +72,10 @@ example (x : ℝ) (hx : x > 0) : x * x * x > 0 := by nra
   the certificate, which is quoted as a literal and checked by kernel
   reduction. For a universal goal the real variables of the local context
   are parameters and its hypotheses that reify are antecedents; an
-  existential goal uses no hypotheses. `nra (cells := n)` sets the cells
-  budget, and `Hex.Coverings.Tactic.nra goal budget` is the entry point for
-  other front-ends. A counterexample is reported as a false verdict, never
+  existential goal uses no hypotheses. The search runs until it decides the
+  goal or reaches `maxHeartbeats`, and `Hex.Coverings.Tactic.nra goal budget`
+  is the entry point for other front-ends, which set its remaining named
+  limits. A counterexample is reported as a false verdict, never
   used as a proof; a goal decided without some hypothesis is reported
   undecided, naming the hypothesis.
 

@@ -296,6 +296,12 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
   | .unsat cover => cover.length ≥ 1 && Tree.size cover ≥ 3
   | _ => false
 
+-- A covering completed by the last sample a level allows is a refutation:
+-- one conflict sample covers the line for `false ∨ false`.
+#guard match search (.or .ff .ff : QF 1) { samplesPerLevel := 1 } with
+  | .unsat _ => true
+  | _ => false
+
 -- The search runs its tick on every level and sample: a counting tick sees the
 -- covering of the forced `(x - y)² < 0` one call at a time, and a throwing tick
 -- stops the search at its first call.

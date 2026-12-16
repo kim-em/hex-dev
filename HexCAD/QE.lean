@@ -24,8 +24,7 @@ McCallum's or Lazard's operator, an attempt whose projection levels are not
 squarefree bases, or (McCallum) that meets a nullified factor, is rerun with
 Collins', and so is a run that is not projection-definable even after
 augmentation: factors nullified over a free cell can hide signatures that
-Collins' larger projection separates. Each attempt has the full cell budget.
-`decompose` uses Collins' operator.
+Collins' larger projection separates. `decompose` uses Collins' operator.
 
 `decompose ps` builds the full sign-invariant decomposition of `ℝᴺ` for a
 family, for exploration of semialgebraic sets.
@@ -40,18 +39,15 @@ open Hex Hex.RealFormula Hex.Coverings
 /-- Options of a run. -/
 structure Options where
   mode : Mode := .partial
-  budget : Budget := {}
   /-- Retry with the augmented projection when the plain projection is not
   projection-definable. -/
   augment : Bool := true
   /-- Projection operator. When McCallum's or Lazard's operator does not
   apply, the run falls back to Collins'. -/
   operator : Operator := .collins
-  /-- Refuse the run when a projection level has a member of degree above
-  this in its main variable (`Projection.build`). -/
-  maxDegree : Option Nat := none
-  /-- Refuse McCallum and Lazard levels that a certificate cannot check (`Projection.build`). -/
-  certified : Bool := false
+  /-- Refuse McCallum and Lazard levels that a certificate cannot check, with this bound on
+  the coefficient degrees that primitivity certification expands (`Projection.build`). -/
+  certified : Option Nat := none
   deriving Inhabited
 
 /-- A quantifier-free equivalent with the data of the run that produced it. -/
@@ -104,15 +100,12 @@ def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
     ExceptT String m (Run n) := do
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
   let attemptWith (augment : Nat) (op : Operator) : ExceptT String m (Option (Run n)) := do
-    let some proj ← (Projection.buildM tick matrix.polys augment op opts.maxDegree
-        opts.certified).run
-      | throw (if op ≠ .collins then operatorRefused
-          else if opts.maxDegree.isSome then "projection exceeds the degree budget"
-          else "projection failed")
+    let some proj ← (Projection.buildM tick matrix.polys augment op opts.certified).run
+      | throw (if op ≠ .collins then operatorRefused else "projection failed")
     let P : Problem N :=
       { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
         prepared := Thunk.mk fun _ => prepare matrix
-        projection := proj, mode := opts.mode, budget := opts.budget }
+        projection := proj, mode := opts.mode }
     let (root, truth, st) ← runLiftM tick P
     tick
     let cells := freeCells n root truth
@@ -122,8 +115,10 @@ def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
     | none => return none
     | some ψ =>
       -- Re-evaluate the answer at every free sample.
-      unless cells.all (fun c => holdsAt c.sample ψ == c.truth) do
-        throw "internal error: solution formula disagrees at a free sample"
+      for c in cells do
+        tick
+        unless holdsAt c.sample ψ == c.truth do
+          throw "internal error: solution formula disagrees at a free sample"
       return some
         { result :=
             { formula := ψ, projection := proj.sizes, stats := st
@@ -186,19 +181,17 @@ structure Decomposition (N : Nat) where
   stats : Stats
 
 /-- Lift the full decomposition of `ℝᴺ` for a projection set. -/
-def decomposeWith {N : Nat} (proj : Projection N) (budget : Budget := {}) :
-    Except String (Decomposition N) := do
+def decomposeWith {N : Nat} (proj : Projection N) : Except String (Decomposition N) := do
   let P : Problem N :=
     { free := N, quantifiers := #[], matrix := .tt, factored := some .tt, prepared := .pure .tt
-      projection := proj, mode := .full, budget := budget }
+      projection := proj, mode := .full }
   let (cells, _, stats) ← runLift P
   return { projection := proj, cells, stats }
 
 /-- Build the full Collins decomposition of `ℝᴺ` sign-invariant for `ps`. -/
-def decompose {N : Nat} (ps : List (Poly N)) (budget : Budget := {}) :
-    Except String (Decomposition N) := do
+def decompose {N : Nat} (ps : List (Poly N)) : Except String (Decomposition N) := do
   let some proj := Projection.build ps | throw "projection failed"
-  decomposeWith proj budget
+  decomposeWith proj
 
 /-- Full samples of the top-dimensional and lower-dimensional cells of `ℝᴺ`. -/
 def Decomposition.samples {N : Nat} (D : Decomposition N) : Array (Array RAN) :=

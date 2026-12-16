@@ -199,6 +199,19 @@ error: virtual_subst: stepBudget: more than maxSteps = 1 test points; residual p
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (maxSteps := 1)
 
+-- The node and term limits are named with their values when they end an elimination.
+/--
+error: virtual_subst: sizeEstimate: every binder of the block is estimated to exceed maxNodes = 1 or maxTerms = 1000000 when eliminated; residual prefix `∀ ∀`. The nested route also declined: nodeBudget: the eliminated formula built so far exceeds maxNodes = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxNodes := 1)
+
+/--
+error: virtual_subst: sizeEstimate: every binder of the block is estimated to exceed maxNodes = 1000000 or maxTerms = 1 when eliminated; residual prefix `∀ ∀`. The nested route also declined: termBudget: the eliminated formula built so far exceeds maxTerms = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxTerms := 1)
+
 -- The certificate route: the kernel replays each elimination against a
 -- simplified proposal.
 example : ∀ x : ℝ, x ^ 2 ≥ 0 := by virtual_subst (mode := .certificate)

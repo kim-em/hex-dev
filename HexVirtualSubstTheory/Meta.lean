@@ -95,6 +95,7 @@ def quoteReason : Reason → Expr
   | .stepBudget => mkConst ``Reason.stepBudget
   | .nodeBudget => mkConst ``Reason.nodeBudget
   | .termBudget => mkConst ``Reason.termBudget
+  | .sizeEstimate => mkConst ``Reason.sizeEstimate
   | .nonPolynomial => mkConst ``Reason.nonPolynomial
   | .unsupportedBinder => mkConst ``Reason.unsupportedBinder
   | .symbolicDenominator => mkConst ``Reason.symbolicDenominator

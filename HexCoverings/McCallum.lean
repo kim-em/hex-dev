@@ -36,10 +36,10 @@ structure ResCerts where
   prim : List (List (List (Option Hex.Coverings.Chain.Witness))) := []
   deriving Inhabited
 
-/-- Largest determinant replayed by the checker. A level's projection is computed with the
-Laplace determinant of Sylvester matrices of size at most twice the family's degree in the main
-variable, so a family above this bound is refused before any determinant is expanded. The
-default `Budget.detSize` of the exporter is the same bound. -/
+/-- Largest Sylvester matrix that the primitivity check `primIn` expands. A coefficient whose
+degree in a base variable is above half this size is refused before any dense view is built, so
+a McCallum or Lazard cover with such a member is not accepted, and a run that needs one falls
+back to Collins' operator (`Hex.CAD.Cert.certify`). -/
 def replayDetSize : Nat := 8
 
 /-- Degree of a kernel polynomial in coordinate `k`. -/

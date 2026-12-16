@@ -550,8 +550,8 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   The prediction is a heuristic. Constant folding can shrink an output below
   it, so a skipped candidate might have fit; the reified-order retry still
   attempts the innermost coordinate. A step with no feasible candidate
-  declines with `nodeBudget` before any attempt, whichever of the two
-  estimates exceeded its budget.
+  declines with `sizeEstimate` before any attempt, and its message names
+  both budgets.
 - **Cost.** Each attempted candidate gets the full step budget.
 - **Proof.** Exchanging two coordinates of a block is an equivalence
   (`prenexToProp_swap`): it is evaluation at the point with those entries
@@ -648,7 +648,7 @@ The companion exposes:
 Diagnostics name the stage, variable, offending atom and degree, remaining
 prefix, and consumed budget. Stable reasons include `degreeExceeded`,
 `nonPolynomial`, `unsupportedBinder`, `symbolicDenominator`,
-`symbolicResidue`, `nodeBudget`, `termBudget`, `replayBudget`,
+`symbolicResidue`, `nodeBudget`, `termBudget`, `sizeEstimate`, `replayBudget`,
 `certificateRejected`, and `backendUnavailable`. As a **tactic surface
 policy**, a closed computation of `false` is diagnostic only, following
 [hex-rcf](../../HexRCF/SPEC/hex-rcf.md): neither tactic closes the goal or emits

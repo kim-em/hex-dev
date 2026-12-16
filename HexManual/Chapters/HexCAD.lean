@@ -18,8 +18,8 @@ tag := "hex-cad"
 %%%
 
 `cad` decides first-order formulas over `ℝ` built from polynomial equations
-and inequalities, with any alternation of quantifiers, within its degree and
-cell budgets, and checks quantifier elimination statements. It is the last method of
+and inequalities, with any alternation of quantifiers, and checks quantifier
+elimination statements. It is the last method of
 {ref "hex-real-tactic"}[`rcf`], the most general and usually the most
 expensive. It lives in `HexCADTheory`.
 
@@ -133,14 +133,19 @@ tag := "hex-cad-limits"
 
 The number of cells of a CAD is in the worst case doubly exponential in the
 number of variables (Davenport and Heintz), and the degrees of the projection
-polynomials grow with each elimination. `cad` therefore runs within degree,
-determinant and cell budgets and declines with the budget it exceeded:
+polynomials grow with each elimination. `cad` has no cell or degree budget:
+a long decomposition runs until it finishes or reaches `maxHeartbeats`. The
+exporter keeps a limit on the size of the certificate, the product of a
+sample's coordinate degrees (`exportDegree`, default 64), and a decline at it
+names the limit and its value:
 
 ```lean
 /--
-error: cad: failed: projection exceeds the degree budget
+error: cad: certificate export failed: limit
+  exportDegree = 64 reached: a sample's coordinate
+  degrees have product 75
 -/
-#guard_msgs in
+#guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by
   cad
 ```

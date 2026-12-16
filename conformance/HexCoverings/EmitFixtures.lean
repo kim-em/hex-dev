@@ -69,7 +69,7 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
   let literalRefutation := refutation.join.map fun (_, cert) => Literal.Covering.cover cert
   let checked := model.map fun m => holdsAt m φ
   -- The literal sample of the model certificate, checked by `checkModel`.
-  let literal := model.bind fun m => (modelCert φ.kernelBody m).bind fun cert =>
+  let literal := model.bind fun m => (modelCert φ.kernelBody m).toOption.bind fun cert =>
     if checkModel case.arity φ.kernelBody cert then
       let sm := cert.sample
       some (obj [("m", toJson sm.m.toArray.toList), ("lo", rat sm.lo.toRat),
@@ -97,7 +97,7 @@ def leanModel (index : Nat) (name : String) : IO (Option String) := do
     | IO.eprintln s!"unknown case {name}"; return none
   let φ := case.formula
   let .sat m := search φ | IO.eprintln s!"{name} is not sat"; return none
-  let some cert := modelCert φ.kernelBody m | IO.eprintln "export failed"; return none
+  let .ok cert := modelCert φ.kernelBody m | IO.eprintln "export failed"; return none
   unless checkModel case.arity φ.kernelBody cert do
     IO.eprintln "compiled check failed"; return none
   let certText := Literal.model cert

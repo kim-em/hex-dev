@@ -48,8 +48,7 @@ example (x : ℝ) : ∃ y : ℝ, y > x := by nra
 #guard_msgs in
 example : ∀ x : ℝ, x * x > 0 := by nra
 
--- The covering of `x₀` has no stored projection, so its family is not bounded by the
--- determinant budget.
+-- The covering of `x₀` has no stored projection.
 example : ∀ x : ℝ, x * x * x * x * x * x + 2 > 0 := by nra
 
 /-- error: nra: the goal is false; the formula has no real solution -/
@@ -88,24 +87,47 @@ h : 1 < 0
 #guard_msgs in
 example (h : (1 : ℝ) < 0) : ∃ x : ℝ, x * x < 0 := by nra
 
--- The cell budget is an option: too small a budget declines, a larger one proves.
-/-- error: nra: failed: cell budget exhausted -/
+-- A search or export that stops at one of its limits names the limit and its value. Front ends
+-- set the limits through the entry point.
+/--
+error: nra: failed: limit samplesPerLevel = 1 reached: a covering was not complete after that many samples
+-/
 #guard_msgs in
-example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra (cells := 1)
+example : ∀ x y : ℝ, x * y = 1 → x * x + y * y ≥ 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { samplesPerLevel := 1 }
 
-/-- error: nra: failed: cell budget exhausted -/
+/-- error: nra: failed: limit degree = 1 reached: a projection factor has total degree 2 -/
 #guard_msgs in
-example : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 ∧ y > 0 := by
-  nra (cells := 1)
+example : ∀ x y : ℝ, x * x + y * y = 2 → x < 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { degree := 1 }
 
-example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra (cells := 20000)
+/--
+error: nra: failed: model export failed: limit exportDegree = 1 reached: a sample's coordinate degrees have product 2
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x * x = 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportDegree := 1 }
 
--- Front ends call the entry point with their own budget, and may retry a goal it failed on.
+/--
+error: nra: failed: model export failed: limit exportFuel = 0 reached: isolating a sample's primitive element
+-/
+#guard_msgs in
+example : ∃ x : ℝ, x * x = 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportFuel := 0 }
+
+/--
+error: nra: failed: refutation export failed: limit exportFuel = 0 reached: bracketing a sample coordinate
+-/
+#guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by
+  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { exportFuel := 0 }
+
+-- A front end may retry a goal the entry point failed on.
+example : ∀ x y : ℝ, x * y = 1 → x * x + y * y ≥ 2 := by
   run_tac do
     let goal ← Lean.Elab.Tactic.getMainGoal
-    try Hex.Coverings.Tactic.nra goal { cells := 1 } catch _ => pure ()
-    Hex.Coverings.Tactic.nra goal { cells := 20000 }
+    try Hex.Coverings.Tactic.nra goal { samplesPerLevel := 1 } catch _ => pure ()
+    Hex.Coverings.Tactic.nra goal
 
 -- The model is the irrational root of a quintic; the atom's sign there is computed in the
 -- root's number field.

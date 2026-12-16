@@ -80,8 +80,13 @@ levels. Output is a `QF n`.
 - **Exploration** (`decompose`). The full sign-invariant decomposition of
   `ℝᴺ` for a family, with its samples and per-level cell counts.
 
-All of this is untrusted producer code. `Budget.cells` bounds the number of
-cells of each lifting run; exhaustion is an error, never an answer.
+All of this is untrusted producer code. No budget bounds a run: the
+compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
+projection level, factorization, determinant, lifted stack member and cell,
+re-evaluated free cell, and exported root isolation, member and cell, so
+`maxHeartbeats` and cancellation stop a long run. Free-cell collection,
+answer synthesis (`solution`) and a single factorization or root isolation
+run between two ticks.
 
 ## Certificates for quantifier elimination
 
@@ -188,14 +193,15 @@ coincide except under Lazard's operator. Collins' operator is sound with
 `PathGood` (`levelSound_collins`), McCallum's with `McGood`
 (`levelSound_mcCallum`), Lazard's with `LzGood` (`levelSound_lazard`).
 
-**Determinant budget.** The kernel replays each level's Collins projection
+**Determinant size.** The kernel replays each level's Collins projection
 through Laplace determinants of Sylvester matrices, whose cost grows
-factorially in the size. Export and the checker both refuse a family with a
-member of degree above 4 in the lifted coordinate (`detBounded`, matrices of
-size at most `replayDetSize = 8`). Certificate runs (`certOptions`, through
-`Options.maxDegree`) refuse such a projection level before expanding its
-determinants, since the producer computes the projection with the same
-Laplace determinant. A refused goal is reported, never proved.
+factorially in the size. Neither export nor the checker bounds that size:
+replay is ordinary kernel reduction and stops at `maxHeartbeats`. Soundness
+does not depend on a bound. The one bound left is in `primIn`, which refuses
+a coefficient of degree above 4 in a base variable (`replayDetSize = 8`)
+before expanding its determinants; a McCallum or Lazard cover with such a
+member is not accepted, so certificate runs (`certOptions`) refuse that level
+before projecting it and fall back to Collins' operator.
 
 **Resultant certificates.** The resultants of McCallum's and Lazard's
 projections, and those of `primIn`, are computed by
@@ -222,7 +228,7 @@ only if the compiled check accepts it, and chooses whether the kernel checks
 it at an integer point or in packed monomials (SPEC `hex-coverings`); the
 choice only changes how long the kernel takes. Collins' projection uses principal subresultant coefficients of
 every index, which the certificate does not give; it stays on the Laplace
-determinant. The determinant budget applies to every operator.
+determinant.
 
 **Tactic** (`HexCADTheory/Tactic.lean`). `cad` proves a first-order goal
 over `ℝ` with alternating quantifiers; the real variables of the local
