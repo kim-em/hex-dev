@@ -435,8 +435,10 @@ in turn to one accumulator, and `mul_eq_fast` compiles it as `mulFast`. Its dens
 (`HexMvPoly/DenseMul.lean`), works over the product's exponent box, of side
 `maxᵢ p + maxᵢ q + 1` in variable `i`, with `B` cells. It indexes the box in
 mixed radix, so a monomial product is an addition of indices, accumulates
-every term product into one coefficient array, and then sorts the nonzero
-cells once into the term array. This is the dense and array multiplication of
+every term product into one coefficient array, and then writes the nonzero
+cells into the term array. The index has the first variable most
+significant, so under `lex` the cells are already in order; under another
+order they are sorted once. This is the dense and array multiplication of
 FLINT's `fmpz_mpoly_mul`. Each cell receives its products in the reference
 order, starting from `0`, so `mulDense_eq` needs no ring laws.
 
@@ -475,10 +477,10 @@ constant number of comparisons.
 | `add` | linear merge of the sorted term arrays | `O(n · (s+t))` |
 | `neg` | map over values | `O(s)` |
 | `mul` | Gustavson-style: for each term of `p`, translate every term of `q`, then one stable sort and combine | `O(n · s · t · log (s·t))` |
-| `mul` (compiled, box of `B` cells, `k` output terms) | dense accumulation over the exponent box | `O(n · (s + t) + s · t + B + n · k log k)` |
+| `mul` (compiled, box of `B` cells, `k` output terms) | dense accumulation over the exponent box | `O(n · (s + t + k) + s · t + B)` when the cells come out in order (always under `lex`), `O(n · (s + t) + s · t + B + n · k log k)` otherwise |
 | `leadingTerm` | last array entry (compiled); last term-list entry (kernel) | `O(1)` compiled, `O(s)` kernel |
 | `reorder` | rebuild under the new comparator | `O(n · s log s)` |
-| `rename`, `derivative`, `partialEval`, `ofUnivariate` | map the terms, then one stable sort and combine | `O(n · s log s)` |
+| `rename`, `derivative`, `partialEval`, `ofUnivariate` | map the terms, then one combining pass, sorting first only when the mapped terms are out of order | `O(n · s)` when the map keeps the order, `O(n · s log s)` otherwise |
 | `eval` | Horner over the recursive view, or direct term sum with repeated-squaring powers | `O(s · n · log d)` coefficient operations in the direct form |
 | `toUnivariate` | insert each term into its exponent bucket in place | `O(n · s log s)` comparisons; `O(s)` term moves per insertion when the projection reorders a bucket |
 | `Kernel.add` | linear merge of descending term lists | `O(n · (s+t))` |
@@ -1268,7 +1270,12 @@ Each step is one PR that builds the whole graph.
 3. Give each operation the algorithm of the table above as an
    `@[csimp]` form proved equal to its step-2 definition: merges, maps,
    ordered writes from dense multiplication, heap multiplication and
-   division, binary-search `coeff`.
+   division, binary-search `coeff`. Merges, maps, ordered dense writes and
+   binary-search `coeff` are in place. Heap multiplication and heap exact
+   division are not: their `@[csimp]` equalities must reproduce the
+   reference loop's exact sequence of leading terms over an arbitrary
+   commutative ring, which takes a verified heap and a remainder
+   invariant, and is open.
 4. Add packed exponents as `@[csimp]` forms of comparison-heavy
    operations: multiplication, exact division, `toUnivariate`, merges.
 5. Add the `Int64` accumulator paths.

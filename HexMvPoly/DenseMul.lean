@@ -19,8 +19,10 @@ Each monomial of the product lies in the box whose side in variable `i` is
 `maxᵢ p + maxᵢ q + 1`. Indexing that box in mixed radix turns monomial
 multiplication into addition of indices, so the product accumulates into one
 coefficient array, as in FLINT's dense and array multiplication, without a
-monomial comparison per term product. The nonzero cells are then sorted once
-into the term array.
+monomial comparison per term product. The index has the first variable most
+significant, so under `Mono.lex` the nonzero cells are already in increasing
+order and become the term array without a sort (`ofDistinct_eq_impl`); under
+another order they are sorted once.
 
 Every cell receives its products in the order the reference multiplication
 adds them, starting from `0`, so `mulDense_eq` holds for any coefficient
@@ -239,13 +241,48 @@ theorem le_maxExps (p : MvPoly n R cmp) {m : Mono n} {c : R} (h : (m, c) ∈ p.t
 def box (p q : MvPoly n R cmp) : Vector Nat n :=
   Vector.zipWith (fun x y => x + y + 1) (maxExps p) (maxExps q)
 
+/-- The exponents of a monomial, last variable first, so that the
+mixed-radix index has the first variable most significant and increasing
+indices are increasing in `Mono.lex`. -/
+def digits (m : Mono n) : List Nat := m.toList.reverse
+
+/-- The box side lengths, last variable first, matching `digits`. -/
+def radices (ds : Vector Nat n) : List Nat := ds.toList.reverse
+
+theorem digits_inj {a b : Mono n} (h : digits a = digits b) : a = b :=
+  Vector.toList_inj.mp (List.reverse_inj.mp h)
+
+theorem digits_mul (a b : Mono n) :
+    digits (Mono.mul a b) = List.zipWith (· + ·) (digits a) (digits b) := by
+  unfold digits
+  rw [Mono.toList_mul, List.reverse_zipWith (by simp)]
+
+theorem fits_digits {m : Mono n} {ds : Vector Nat n} :
+    Fits (digits m) (radices ds) ↔ Fits m.toList ds.toList := by
+  unfold digits radices
+  rw [fits_iff, fits_iff]
+  simp only [List.length_reverse, Vector.length_toList, List.getElem_reverse, true_and]
+  constructor
+  · intro h i h₁ h₂
+    have := h (n - 1 - i) (by omega) (by omega)
+    have hi : n - 1 - (n - 1 - i) = i := by omega
+    simpa only [hi] using this
+  · intro h i h₁ h₂
+    exact h _ (by omega) (by omega)
+
 /-- The monomial at a cell of the box. -/
-def decodeMono (ds : Vector Nat n) (x : Nat) : Mono n :=
-  ⟨(decode ds.toList x).toArray, by simp [length_decode]⟩
+def decodeMono (ds : Vector Nat n) : Nat → Mono n :=
+  let rs := radices ds
+  fun x => ⟨(decode rs x).reverse.toArray, by simp [rs, length_decode, radices]⟩
+
+theorem digits_decodeMono (ds : Vector Nat n) (x : Nat) :
+    digits (decodeMono ds x) = decode (radices ds) x := by
+  simp [digits, decodeMono]
 
 /-- Encoded terms of `p`. -/
 def encodeTerms (ds : Vector Nat n) (p : MvPoly n R cmp) : Array (Nat × R) :=
-  p.foldTerms (fun acc m c => acc.push (encode ds.toList m.toList, c)) #[]
+  let rs := radices ds
+  p.foldTerms (fun acc m c => acc.push (encode rs (digits m), c)) #[]
 
 /-- Accumulate every product of encoded terms into its cell. -/
 def accumulate (B : Nat) (pe qe : Array (Nat × R)) : Array R :=
@@ -272,17 +309,17 @@ theorem size_accumulate (B : Nat) (pe qe : Array (Nat × R)) :
       | nil => rfl
       | cons b M ihM => rw [List.foldl_cons, ihM, Array.size_modify]
 
-theorem decodeMono_inj {ds : Vector Nat n} {x y : Nat} (hx : x < size ds.toList)
-    (hy : y < size ds.toList) (h : decodeMono ds x = decodeMono ds y) : x = y := by
-  have := congrArg (fun m : Mono n => encode ds.toList m.toList) h
-  simp only [decodeMono, Vector.toList_mk] at this
+theorem decodeMono_inj {ds : Vector Nat n} {x y : Nat} (hx : x < size (radices ds))
+    (hy : y < size (radices ds)) (h : decodeMono ds x = decodeMono ds y) : x = y := by
+  have := congrArg (fun m : Mono n => encode (radices ds) (digits m)) h
+  simp only [digits_decodeMono] at this
   rwa [encode_decode hx, encode_decode hy] at this
 
 /-- Product of `p` and `q` through a dense coefficient array over the box `ds`.
 It equals `mul p q` when every product monomial lies in the box, which holds
 for `ds = box p q` (`mulDense_eq`). -/
 def mulDense (ds : Vector Nat n) (p q : MvPoly n R cmp) : MvPoly n R cmp :=
-  let acc := accumulate (size ds.toList) (encodeTerms ds p) (encodeTerms ds q)
+  let acc := accumulate (size (radices ds)) (encodeTerms ds p) (encodeTerms ds q)
   ofDistinct (cells (decodeMono ds) acc.toList)
     (nodup_cells fun x y hx hy h => by
       rw [Array.length_toList, size_accumulate] at hx hy
@@ -310,16 +347,16 @@ theorem toList_foldl_push {α β : Type _} (g : α → β) (L : List α) (arr : 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
 theorem toList_encodeTerms (ds : Vector Nat n) (p : MvPoly n R cmp) :
     (encodeTerms ds p).toList =
-      p.termsList.map fun t => (encode ds.toList t.1.toList, t.2) := by
+      p.termsList.map fun t => (encode (radices ds) (digits t.1), t.2) := by
   unfold encodeTerms
   rw [foldTerms_eq_foldl_termsList]
-  exact toList_foldl_push (fun t : Mono n × R => (encode ds.toList t.1.toList, t.2)) _ #[]
+  exact toList_foldl_push (fun t : Mono n × R => (encode (radices ds) (digits t.1), t.2)) _ #[]
 
 omit [BEq R] [LawfulBEq R] in
 theorem accumulate_eq (ds : Vector Nat n) (p q : MvPoly n R cmp) :
-    accumulate (size ds.toList) (encodeTerms ds p) (encodeTerms ds q) =
-      ((products p q).map fun t => (encode ds.toList t.1.toList, t.2)).foldl
-        (fun acc t => acc.modify t.1 (· + t.2)) (Array.replicate (size ds.toList) 0) := by
+    accumulate (size (radices ds)) (encodeTerms ds p) (encodeTerms ds q) =
+      ((products p q).map fun t => (encode (radices ds) (digits t.1), t.2)).foldl
+        (fun acc t => acc.modify t.1 (· + t.2)) (Array.replicate (size (radices ds)) 0) := by
   unfold accumulate products
   rw [← Array.foldl_toList, toList_encodeTerms, List.map_flatMap, List.foldl_flatMap,
     List.foldl_map]
@@ -329,7 +366,7 @@ theorem accumulate_eq (ds : Vector Nat n) (p q : MvPoly n R cmp) :
   congr 1
   funext acc b
   simp only [Function.comp_apply]
-  rw [Mono.toList_mul, encode_add _ _ _ (by simp)]
+  rw [digits_mul, encode_add _ _ _ (by simp [digits])]
 
 omit [Add R] [BEq R] [LawfulBEq R] in
 theorem fits_of_mem_products (p q : MvPoly n R cmp) {t : Mono n × R}
@@ -352,10 +389,9 @@ theorem fits_of_mem_products (p q : MvPoly n R cmp) {t : Mono n × R}
   simp only [Fin.getElem_fin] at hpa hqb
   omega
 
-theorem decodeMono_encode {ds : Vector Nat n} {m : Mono n} (h : Fits m.toList ds.toList) :
-    decodeMono ds (encode ds.toList m.toList) = m := by
-  apply Vector.toList_inj.mp
-  simp [decodeMono, decode_encode h]
+theorem decodeMono_encode {ds : Vector Nat n} {m : Mono n} (h : Fits (digits m) (radices ds)) :
+    decodeMono ds (encode (radices ds) (digits m)) = m :=
+  digits_inj (by rw [digits_decodeMono, decode_encode h])
 
 /-- The dense product over the box of `p` and `q` stores the reference sum of
 products at each monomial. -/
@@ -363,21 +399,22 @@ theorem mulDense_eq (p q : MvPoly n R cmp) :
     mulDense (box p q) p q =
       (products p q).foldl (fun p t => addMonomial p t.1 t.2) (0 : MvPoly n R cmp) := by
   let ds := box p q
-  let enc : Mono n → Nat := fun m => encode ds.toList m.toList
+  let enc : Mono n → Nat := fun m => encode (radices ds) (digits m)
   let L := products p q
-  have hfits : ∀ t ∈ L, Fits t.1.toList ds.toList := fun t ht => fits_of_mem_products p q ht
-  let acc := accumulate (size ds.toList) (encodeTerms ds p) (encodeTerms ds q)
+  have hfits : ∀ t ∈ L, Fits (digits t.1) (radices ds) :=
+    fun t ht => fits_digits.mpr (fits_of_mem_products p q ht)
+  let acc := accumulate (size (radices ds)) (encodeTerms ds p) (encodeTerms ds q)
   -- a cell's value is the reference sum over the products encoded there
-  have hcell : ∀ x, x < size ds.toList →
+  have hcell : ∀ x, x < size (radices ds) →
       acc[x]? = some ((L.filter fun t => enc t.1 == x).foldl (fun s t => s + t.2) 0) := by
     intro x hx
     simp only [acc]
     rw [accumulate_eq, getElem?_foldl_modify, Array.getElem?_replicate, ite_eq_left hx,
       Option.map_some, List.filter_map, List.foldl_map]
     rfl
-  have hsize : acc.size = size ds.toList := size_accumulate _ _ _
+  have hsize : acc.size = size (radices ds) := size_accumulate _ _ _
   -- product monomials have distinct cells
-  have hfilter : ∀ k, Fits k.toList ds.toList →
+  have hfilter : ∀ k, Fits (digits k) (radices ds) →
       L.filter (fun t => enc t.1 == enc k) = L.filter (fun t => t.1 == k) := by
     intro k hk
     apply List.filter_congr
@@ -409,7 +446,7 @@ theorem mulDense_eq (p q : MvPoly n R cmp) :
     apply List.filter_congr
     intro t _
     by_cases h : t.1 = k <;> simp [h]
-  by_cases hk : Fits k.toList ds.toList
+  by_cases hk : Fits (digits k) (radices ds)
   · have hx := encode_lt hk
     have hacc : acc.toList[enc k]? = some (Terms.sumAt k L) := by
       rw [Array.getElem?_toList, hcell _ hx, hfilter k hk, hsum]
@@ -418,12 +455,13 @@ theorem mulDense_eq (p q : MvPoly n R cmp) :
       apply (Terms.get?_eq_none_iff (mulDense ds p q).sorted).mpr
       intro c hc
       obtain ⟨y, hy, hc0, hdy⟩ := (hmem c).mp hc
-      have hylt : y < size ds.toList := by
+      have hylt : y < size (radices ds) := by
         rw [← hsize, ← Array.length_toList]
         exact (List.getElem?_eq_some_iff.mp hy).1
       have hye : y = enc k := by
         rw [← hdy]
-        exact (encode_decode hylt).symm
+        show y = encode (radices ds) (digits (decodeMono ds y))
+        rw [digits_decodeMono, encode_decode hylt]
       rw [hye, hacc, hs0] at hy
       exact hc0 (Option.some.inj hy).symm
     · rw [ite_eq_right hs0]
@@ -444,12 +482,11 @@ theorem mulDense_eq (p q : MvPoly n R cmp) :
     apply (Terms.get?_eq_none_iff (mulDense ds p q).sorted).mpr
     intro c hc
     obtain ⟨y, hy, _, hdy⟩ := (hmem c).mp hc
-    have hylt : y < size ds.toList := by
+    have hylt : y < size (radices ds) := by
       rw [← hsize, ← Array.length_toList]
       exact (List.getElem?_eq_some_iff.mp hy).1
     apply hk
-    rw [← hdy]
-    simp only [decodeMono, Vector.toList_mk]
+    rw [← hdy, digits_decodeMono]
     exact fits_decode hylt
 
 end Mul

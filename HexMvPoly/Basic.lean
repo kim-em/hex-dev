@@ -379,6 +379,31 @@ def ofDistinct (l : List (Mono n × R)) (hd : (l.map Prod.fst).Nodup)
     rw [List.toList_toArray]
     exact fun t ht => hz t (List.mem_mergeSort.mp ht)
 
+/-- Compiled `ofDistinct`: the sort is skipped when the terms already
+increase, as the cells of a dense product do under `Mono.lex`. -/
+def ofDistinctImpl (l : List (Mono n × R)) (hd : (l.map Prod.fst).Nodup)
+    (hz : ∀ t ∈ l, t.2 ≠ 0) : MvPoly n R cmp :=
+  if hc : Terms.chainLE cmp l then
+    { terms := l.toArray
+      sorted := by
+        rw [List.toList_toArray]
+        exact Terms.sorted_of_weaklySorted (Terms.weaklySorted_of_chainLE hc) hd
+      nonzero := by
+        rw [List.toList_toArray]
+        exact hz }
+  else ofDistinct l hd hz
+
+/-- Compile `ofDistinct` with the sortedness check. -/
+@[csimp] theorem ofDistinct_eq_impl : @ofDistinct = @ofDistinctImpl := by
+  funext n R cmp _ _ _ l hd hz
+  unfold ofDistinctImpl
+  split
+  · rename_i hc
+    apply termsList_inj
+    unfold ofDistinct termsList
+    exact List.mergeSort_of_pairwise (le := Terms.le cmp) (Terms.weaklySorted_of_chainLE hc)
+  · rfl
+
 theorem mem_termsList_ofDistinct {l : List (Mono n × R)} {hd hz} {t : Mono n × R} :
     t ∈ (ofDistinct l hd hz : MvPoly n R cmp).termsList ↔ t ∈ l := by
   unfold ofDistinct termsList
@@ -392,17 +417,24 @@ def ofTerms [Zero R] [Add R] [BEq R] [LawfulBEq R]
     (ts : List (Mono n × R)) : MvPoly n R cmp :=
   ts.foldl (fun p t => addMonomial p t.1 t.2) 0
 
-/-- Compiled `ofTerms`: one stable sort and one combining pass. -/
+/-- Compiled `ofTerms`: one stable sort and one combining pass. The sort is
+skipped when the terms already increase weakly, as the images of an
+order-preserving map do. -/
 def ofTermsImpl [Zero R] [Add R] [BEq R] [LawfulBEq R]
     (ts : List (Mono n × R)) : MvPoly n R cmp :=
   letI : DecidableEq R := instDecidableEqOfLawfulBEq
-  { terms := (Terms.sortCombine cmp ts).toArray
+  { terms := Terms.combineArr cmp
+      (if Terms.chainLE cmp ts then ts else ts.mergeSort (Terms.le cmp))
     sorted := by
-      rw [List.toList_toArray]
-      exact Terms.sorted_combine (Terms.weaklySorted_mergeSort ts)
+      rw [Terms.toList_combineArr]
+      split
+      · exact Terms.sorted_combine (Terms.weaklySorted_of_chainLE ‹_›)
+      · exact Terms.sorted_combine (Terms.weaklySorted_mergeSort ts)
     nonzero := by
-      rw [List.toList_toArray]
-      exact Terms.nonzero_combine (Terms.weaklySorted_mergeSort ts) }
+      rw [Terms.toList_combineArr]
+      split
+      · exact Terms.nonzero_combine (Terms.weaklySorted_of_chainLE ‹_›)
+      · exact Terms.nonzero_combine (Terms.weaklySorted_mergeSort ts) }
 
 /-- The term list of `ofTerms` is the insertion fold over the terms. -/
 theorem termsList_ofTerms [Zero R] [Add R] [BEq R] [LawfulBEq R]
@@ -430,9 +462,13 @@ theorem ofTerms_eq_impl' [Zero R] [Add R] [BEq R] [LawfulBEq R]
   apply termsList_inj
   rw [termsList_ofTerms]
   unfold ofTermsImpl termsList
-  rw [List.toList_toArray, Terms.sortCombine_eq_ofList]
+  rw [Terms.toList_combineArr, ← Terms.sortCombine_eq_ofList]
+  split
+  · exact Terms.sortCombine_of_chainLE ‹_›
+  · rfl
 
-/-- Compile `ofTerms` as one sort and one combining pass. -/
+/-- Compile `ofTerms` as one combining pass, after a sort only when the terms
+are out of order. -/
 @[csimp] theorem ofTerms_eq_impl : @ofTerms = @ofTermsImpl := by
   funext n R cmp _ _ _ _ _ _ ts
   exact ofTerms_eq_impl' ts

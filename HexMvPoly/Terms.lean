@@ -142,6 +142,16 @@ def combineRunImpl [Zero R] [Add R] [DecidableEq R] (e : Mono n) (acc : R)
   funext n R cmp _ _ _ e acc ts
   simp [combineRunImpl, toList_combineRunTR]
 
+/-- `combine`, building the output array directly. -/
+def combineArr [Zero R] [Add R] [DecidableEq R] :
+    List (Mono n × R) → Array (Mono n × R)
+  | [] => #[]
+  | t :: ts => combineRunTR cmp t.1 (0 + t.2) ts #[]
+
+theorem toList_combineArr [Zero R] [Add R] [DecidableEq R] (l : List (Mono n × R)) :
+    (combineArr cmp l).toList = combine cmp l := by
+  cases l <;> simp [combineArr, combine, toList_combineRunTR]
+
 /-- The weak order used by the stable sort. -/
 def le (a b : Mono n × R) : Bool :=
   (cmp a.1 b.1).isLE
@@ -1061,6 +1071,61 @@ theorem get?_merge {l₁ l₂ : List (Mono n × R)} (h₁ : Sorted cmp l₁)
         simp [mergeOpt, hz]
       · rw [ite_eq_right hk, ite_eq_right hk, ite_eq_right (hxy ▸ hk)]
 
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem merge_nil_right (l : List (Mono n × R)) : merge cmp f l [] = l := by
+  cases l <;> simp [merge]
+
+variable (cmp) in
+/-- Linear merge of two term arrays from positions `i` and `j`, pushing onto
+`out`: the compiled form of `merge`. -/
+def mergeArr (f : R → R → R) (a b : Array (Mono n × R)) (i j : Nat)
+    (out : Array (Mono n × R)) : Array (Mono n × R) :=
+  if hi : i < a.size then
+    if hj : j < b.size then
+      match cmp a[i].1 b[j].1 with
+      | .lt => mergeArr f a b (i + 1) j (out.push a[i])
+      | .gt => mergeArr f a b i (j + 1) (out.push b[j])
+      | .eq =>
+          if f a[i].2 b[j].2 = 0 then mergeArr f a b (i + 1) (j + 1) out
+          else mergeArr f a b (i + 1) (j + 1) (out.push (a[i].1, f a[i].2 b[j].2))
+    else out ++ a.extract i a.size
+  else out ++ b.extract j b.size
+termination_by (a.size - i) + (b.size - j)
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem drop_toList_cons {α : Type _} (a : Array α) {i : Nat} (h : i < a.size) :
+    a.toList.drop i = a[i] :: a.toList.drop (i + 1) := by
+  rw [List.drop_eq_getElem_cons (h := by simpa using h)]
+  simp
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem toList_mergeArr (f : R → R → R) (a b : Array (Mono n × R)) (i j : Nat)
+    (out : Array (Mono n × R)) :
+    (mergeArr cmp f a b i j out).toList =
+      out.toList ++ merge cmp f (a.toList.drop i) (b.toList.drop j) := by
+  fun_induction mergeArr cmp f a b i j out with
+  | case1 i j out hi hj h ih =>
+      rw [drop_toList_cons b hj] at ih
+      rw [ih, drop_toList_cons a hi, drop_toList_cons b hj]
+      simp [merge, h]
+  | case2 i j out hi hj h ih =>
+      rw [drop_toList_cons a hi] at ih
+      rw [ih, drop_toList_cons a hi, drop_toList_cons b hj]
+      simp [merge, h]
+  | case3 i j out hi hj h hz ih =>
+      rw [ih, drop_toList_cons a hi, drop_toList_cons b hj]
+      simp [merge, h, hz]
+  | case4 i j out hi hj h hz ih =>
+      rw [ih, drop_toList_cons a hi, drop_toList_cons b hj]
+      simp [merge, h, hz]
+  | case5 i j out hi hj =>
+      rw [List.drop_eq_nil_of_le (as := b.toList) (by simpa using Nat.le_of_not_lt hj),
+        merge_nil_right]
+      simp [List.take_of_length_le]
+  | case6 i j out hi =>
+      rw [List.drop_eq_nil_of_le (as := a.toList) (by simpa using Nat.le_of_not_lt hi)]
+      simp [merge, List.take_of_length_le]
+
 end Merge
 
 /-! # Sort and combine -/
@@ -1280,6 +1345,33 @@ theorem sortCombine_eq_ofList (ts : List (Mono n × R)) :
   rw [get?_combine (weaklySorted_mergeSort ts), get?_ofList, sumAt, sumAt,
     filter_mergeSort]
   rfl
+
+variable (cmp) in
+/-- Linear check that adjacent terms increase weakly. -/
+def chainLE : List (Mono n × R) → Bool
+  | a :: b :: l => le cmp a b && chainLE (b :: l)
+  | _ => true
+
+omit [Std.LawfulEqCmp cmp] [Zero R] [Add R] [DecidableEq R] in
+theorem weaklySorted_of_chainLE :
+    ∀ {l : List (Mono n × R)}, chainLE cmp l = true → WeaklySorted cmp l
+  | [], _ => List.Pairwise.nil
+  | [_], _ => List.pairwise_singleton _ _
+  | a :: b :: l, h => by
+      simp only [chainLE, Bool.and_eq_true] at h
+      have ih := weaklySorted_of_chainLE h.2
+      refine List.Pairwise.cons ?_ ih
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact h.1
+      · exact le_trans' a b x h.1 (List.rel_of_pairwise_cons ih hx)
+
+omit [Std.LawfulEqCmp cmp] in
+/-- Combining a weakly increasing list needs no sort. -/
+theorem sortCombine_of_chainLE {ts : List (Mono n × R)} (h : chainLE cmp ts = true) :
+    sortCombine cmp ts = combine cmp ts := by
+  unfold sortCombine
+  rw [List.mergeSort_of_pairwise (le := le cmp) (weaklySorted_of_chainLE h)]
 
 end Combine
 

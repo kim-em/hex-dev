@@ -43,14 +43,15 @@ def rename (cmp' : Mono k → Mono k → Ordering)
     (fun acc m c => acc.addMonomial (Mono.rename f m) c)
     0
 
-/-- Compiled `rename`: one sort and combine of the renamed terms. -/
+/-- Compiled `rename`: the renamed terms go through `ofTerms`, so one
+combining pass, after a sort only when they are out of order. -/
 def renameImpl (cmp' : Mono k → Mono k → Ordering)
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
     [Lean.Grind.Semiring R] [DecidableEq R]
     (f : Fin n → Fin k) (p : MvPoly n R cmp) : MvPoly k R cmp' :=
   ofTerms (p.termsList.map fun t => (Mono.rename f t.1, t.2))
 
-/-- Compile `rename` as one sort and combine. -/
+/-- Compile `rename` through `ofTerms`. -/
 @[csimp] theorem rename_eq_impl : @rename = @renameImpl := by
   funext n k R cmp _ _ cmp' _ _ _ _ f p
   unfold rename renameImpl ofTerms
@@ -169,15 +170,16 @@ def derivative [Zero R] [NatCast R] [Add R] [Mul R] [DecidableEq R]
       else acc.addMonomial (predAt i m) ((e : R) * c))
     0
 
-/-- Compiled `derivative`: one sort and combine of the differentiated terms,
-since a lawful comparator need not keep them in order. -/
+/-- Compiled `derivative`: the differentiated terms go through `ofTerms`.
+Under a monomial order they stay in order and are combined without a sort;
+under another lawful comparator they may be sorted first. -/
 def derivativeImpl [Zero R] [NatCast R] [Add R] [Mul R] [DecidableEq R]
     (i : Fin n) (p : MvPoly n R cmp) : MvPoly n R cmp :=
   ofTerms (p.termsList.filterMap fun t =>
     let e := Mono.degreeOf i t.1
     if e = 0 then none else some (predAt i t.1, (e : R) * t.2))
 
-/-- Compile `derivative` as one sort and combine. -/
+/-- Compile `derivative` through `ofTerms`. -/
 @[csimp] theorem derivative_eq_impl : @derivative = @derivativeImpl := by
   funext n R cmp _ _ _ _ _ _ _ i p
   unfold derivative derivativeImpl ofTerms
