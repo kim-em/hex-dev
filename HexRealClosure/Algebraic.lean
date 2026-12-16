@@ -27,8 +27,9 @@ and, if that is nonzero, at the upper endpoint), one Sturm query in a count-one 
 (`Context.singleSign?`), or the shared BKR sign determination (`Context.signQuery`).
 `Element.ofPoly` reduces by a monic clean defining polynomial (`Context.reduce`) and packs the
 result by its sign. The field operations are polynomial arithmetic followed by `ofPoly`; inversion
-uses an extended gcd against the defining polynomial (`Element.inverseFactors`,
-`Element.inversePolynomial`) computed with the reciprocal-once division of `Scaled`. Interpretation
+divides out the gcd of the operand and the defining polynomial (`Element.inverseFactors`) and runs
+an extended gcd against the resulting cofactor (`Element.inversePolynomial`), using the
+reciprocal-once division of `Scaled`. Interpretation
 and field/order laws are proved in the companion theory.
 -/
 

@@ -13,8 +13,8 @@ public section
 /-!
 # Tower root-finding conformance checks
 
-Checks `Context.roots?` and `Context.roots` over `ℚ` and over `ℚ(√2)`: root values,
-multiplicities, coefficient embeddings, root inclusions and ordering.
+Checks `Context.roots?` over `ℚ` and over `ℚ(√2)`, and `Context.roots` on the zero polynomial: root
+values, multiplicities, coefficient embeddings, root inclusions and ordering.
 
 - **Oracle:** none (expected values are hand-factored multiplicities of each input)
 - **Mode:** always

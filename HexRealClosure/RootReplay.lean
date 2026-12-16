@@ -20,7 +20,9 @@ public section
 checks that the graph certifies a descriptor; `decodeDescriptor` does the same from byte records
 through the bounded byte parser. `readDescriptor_covered`, `readDescriptor_tree` and
 `decodeDescriptor_covered` show restoration of an encoded descriptor when the predecessor codec
-covers the literals listed by `coefficients`, `contexts`, `treeCoefficients` and `treeContexts`,
+covers the literals listed by `coefficients`, `contexts`, `treeCoefficients` and `treeContexts`
+(`decodeDescriptor_covered` also needs the encoded subject and evidence to pass
+`Codec.checkBytes`),
 and the `_subject` theorems show an accepted descriptor keeps the decoded subject.
 `RootReplay.readContext` builds the extension `Context.adjoin` of a decoded root with supplied
 predecessor operations, and `readContext_eq` identifies it with the ordinary construction.

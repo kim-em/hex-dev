@@ -12,7 +12,8 @@ public section
 /-!
 # Moving tower roots along a coefficient conversion
 
-`Root.move?` revalidates a tower root after mapping its coefficients through a `Conversion`,
+`Root.move?` carries a tower root along a `Conversion`: a coefficient point is mapped directly,
+and a selected root's descriptor is mapped and revalidated over the converted context,
 producing a `Moved` record: the root over the converted context together with conversions from the
 converted coefficient context and from the original root context into the moved root's context.
 A coefficient point keeps the converted context with its identity conversion; only a selected root

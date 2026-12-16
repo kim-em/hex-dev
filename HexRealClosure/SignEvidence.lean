@@ -18,13 +18,14 @@ public section
 
 A `SignEvidence` is an ordered list of polynomial queries, claimed signs and a shared evidence
 `Dag`, untrusted until checked. `SignEvidence.codec` is its versioned JSON format with the root
-binding, with roundtrip theorems `codec_roundtrip`, `codec_covered` and `codec_bytes` under
-lawful or covering predecessor codecs and well-formed graphs (a valid root index, node shapes,
-matching bindings and backward child indices; `codec_bytes` also needs the encoded bytes within the
-supplied lexical limits). `SignEvidence.check?` validates the graph at the selected
-root and requires the exact requested queries (`check_evidence`). `SignEvidence.ofSigns` encodes
-checked `SelectedSigns`, which `check_ofSigns` and the `_ofSigns` codec theorems show are accepted
-and roundtrip, and `Context.buildEvidence` produces a packet by running sign determination.
+binding, with roundtrip theorems `codec_roundtrip` and `codec_bytes` for lawful predecessor codecs
+and `codec_covered` for a codec covering the packet's coefficients and contexts, each for
+well-formed graphs (a valid root index, node shapes, matching bindings and backward child indices;
+`codec_bytes` also needs the encoded bytes within the supplied lexical limits).
+`SignEvidence.check?` validates the graph at the selected root and requires the exact requested
+queries (`check_evidence`). `SignEvidence.ofSigns` encodes checked `SelectedSigns`, which
+`check_ofSigns` and the `_ofSigns` codec theorems show are accepted and roundtrip, and
+`Context.buildEvidence` produces a packet by running sign determination.
 -/
 
 namespace Hex.RealClosure.Algebraic
