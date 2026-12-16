@@ -558,6 +558,47 @@ from child queries and caller approximation evidence. No arithmetic operation
 must return a proof trace. Nested proof dependencies are child-before-parent;
 finite DAG checks reject cycles, stale references and malformed encodings.
 
+## Total forms and fallbacks
+
+Each total wrapper of a checked operation is classified under
+[design principle 8](../../SPEC/design-principles.md). All are
+`unreachable-by-pipeline-invariant`; none is an emergency value.
+
+The coefficient-law invariant: the coefficient sign agrees with a
+zero-reflecting interpretation into an ordered real closed field that preserves
+`1`, `+`, `-`, `*`, negation, inverse, division and `NatCast`. Every root
+producer in this library calls the raw root operations with such a sign:
+- `Tower.Context.roots` passes the context sign, lawful under any
+  `Tower.Model` of the context;
+- `Trivial` passes `Sturm.orderSign` over `Rat`;
+- `NumberField.roots` passes `signField` (`signField_spec`).
+
+The tower invariant: the context has a `Tower.Model`. `Context.model?_isSome`
+supplies one for every context whose base signature extends to a realized
+base, including its own when that base has a `Realization`.
+
+| Total form | Fallback | Success theorem | Invariant |
+| --- | --- | --- | --- |
+| `Roots.roots` | `panic!`, `.all` | `roots?_success`, `roots_success` (RootTotal) | coefficient laws for `sign` |
+| `Roots.Policy.roots` | `panic!`, `.all` | `roots?_success`, `roots_success` (RootPolicy) | coefficient laws for `sign` |
+| `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | coefficient laws for the predecessor |
+| `Tower.Root.compare` | `panic!`, `.eq` | `Root.compare?_correct` | a `Tower.Model` of the parent |
+| `Tower.Context.collect` | `panic!`, empty collection | `Context.collect_success` | a `Tower.Model` of the parent |
+| `Region.sample` (`.between`) | `headD 0` for each endpoint | `Context.collect_success`, `Context.collect_sources`, `Collection.Model.values` | a `Tower.Model` of the parent |
+| `Root.toCanonical` (rational) | `panicWith 0` | `Root.canonical?_isSome` | a validated rational descriptor (the type's invariant) |
+| `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | a `Map.Model` of the source |
+| `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base value | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` and the `Packed*.repr_roundtrip` theorems | text written by `writeText`, read with the original parent or a catalog holding the origin base |
+
+The raw root operations accept an arbitrary `sign : E → Int`. Without the
+coefficient laws the result is unspecified and the call may panic: over `Rat`
+with `sign x = 2` for `x ≠ 0`, `X - 1` fails the endpoint-order check and
+reaches the fallback. Callers outside the producers above use `roots?`, or
+establish the laws, as the docstrings of `Roots.roots` and `Roots.Policy.roots`
+state. In `Region.sample`, collection success and `Context.collect_sources`
+give a collection whose two values are the endpoints in source order, so
+neither default is read. Untrusted text uses the `Except` readers; the `!`
+readers are for generated reconstruction expressions only.
+
 ## Shared samples and base enlargement
 
 The shared interface for [#10301](https://github.com/kim-em/hex-dev/issues/10301)
