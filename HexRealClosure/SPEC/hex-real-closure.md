@@ -590,8 +590,8 @@ target's.
 
 | Total form | Fallback | Success theorem | Invariant |
 | --- | --- | --- | --- |
-| `Tower.RootSet.ofOutput` (`Context.roots`, `Context.rootsWith`) | `panic!`, `.all` on `.error` | `Roots.roots_success`, `Roots.Policy.roots_success` at the model's laws (`Context.roots?_success`) | a `Tower.Model` of the parent |
-| `Trivial.output` | `panic!`, `.all` on `.error` | `Roots.roots_success` at the rational interpretation (`Trivial.Rational.roots_eq`) | none: `Sturm.orderSign` is lawful |
+| `Tower.RootSet.ofOutput` | `panic!`, `.all` on `.error` | `Roots.roots_success`, `Roots.Policy.roots_success` at the model's laws, with `roots?_ne_error` | the input is the output of `Roots.roots` or `Roots.Policy.roots` at the parent's sign, as in `Context.roots` and `Context.rootsWith`, and the parent has a `Tower.Model` |
+| `Trivial.output` | `panic!`, `.all` on `.error` | `Roots.roots_success` at the rational interpretation, with `roots?_ne_error` | the input is the output of `Roots.roots` at `Sturm.orderSign`, as in `Trivial.Rational.roots` |
 | `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | predecessor sign agrees with a zero-reflecting interpretation preserving `1`, `+`, `-`, `*`, `NatCast`, negation and inverse |
 | `Tower.Root.compare` | `panic!`, `.eq` | `Root.compare?_correct` | a `Tower.Model` of the parent |
 | `Tower.Context.collect` | `panic!`, empty collection | `Context.collect_success` | a `Tower.Model` of the parent |
