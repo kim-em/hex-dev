@@ -796,26 +796,36 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
       let types ← sources.mapM inferType
       withLocalDeclsDND (types.mapIdx fun j t => (Name.mkSimple s!"coefficient{j}", t))
         fun values => do
-          let abstract := fun (e : Expr) =>
+          let abstract := fun (e : Expr) => if sources.isEmpty then e else
             e.replace fun s => (sources.idxOf? s).map (values[·]!)
+          let target := abstract prepared.source.original
+          let witness := abstract witness
           let factTypes ← facts.mapM fun f => return abstract (← inferType f)
+          -- Replacement also reaches dependent arguments, which can leave an
+          -- ill-typed statement; it fails here, inside the attempt. A well-typed
+          -- one gives back the original syntax when the sources are applied.
+          unless sources.isEmpty do
+            for e in factTypes ++ #[target, witness] do Meta.check e
           withLocalDeclsDND (factTypes.mapIdx fun i t => (Name.mkSimple s!"bound{i}", t))
             fun parameters => do
-              let proof ← prove (abstract prepared.source.original) (abstract witness)
+              let proof ← prove target witness
               return mkAppN (← mkLambdaFVars (values ++ parameters) proof) (sources ++ facts)
     -- `ring` inside `nlinarith` normalises a coefficient source as a tree, so a
     -- source with shared subterms costs its unshared size. Try the statement
     -- over coefficient variables first; their bounds are the only facts the
     -- search receives. Relations between coefficients, such as `π` and `π ^ 2`,
-    -- are visible only in the original statement, which is tried next.
+    -- are visible only in the original statement, which is tried next, as
+    -- before, with a fresh heartbeat budget after any failure of the first
+    -- attempt, resource exhaustion included.
     let sources := enclosures.foldl (init := #[]) fun acc e =>
       if acc.contains e.source then acc else acc.push e.source
     let saved ← saveState
-    let originalProof ← try close sources catch error =>
-      if error.isInterrupt || error.isRuntime then throw error
-      saved.restore
-      trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
-      close #[]
+    let originalProof ← if sources.isEmpty then close #[] else
+      tryCatchRuntimeEx (close sources) fun error => do
+        if error.isInterrupt then throw error
+        saved.restore
+        trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
+        withCurrHeartbeats (close #[])
     return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
 
 /-- Construct a finite proof transactionally from checked preparation data. -/

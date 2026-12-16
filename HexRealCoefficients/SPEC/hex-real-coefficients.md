@@ -362,18 +362,18 @@ with the points. If bisection reaches a carrier root equal to a rational point,
 or any part of this certificate fails to build, the goal uses the carrier of
 all atoms.
 
-With `k` carrier roots and `r` rational points the replay evaluates
-`O(k · r)` meeting pairs, so for fixed `k` its kernel cost is linear in `r`;
-the sortedness check of the points (`List.Pairwise`) is quadratic in `r`. For
-`∀ x, (x ^ 2 - π) · (x ^ 2 - 4π) > 0 ∨ (1 < x ∧ x < 4) ∨ (x < -1 ∧ -4 < x) ∨
-x = 1/7 ∨ … ∨ x = r/7` (`k = 4`), going from `r = 16` to `r = 32` the pair
-evaluation took 772 and 1 376 ms, the sortedness check 52 and 139 ms, and the
-separation and linear-entry checks about 0.3 and 0.45 s, beside a carrier check
-of about 11–13 s that does not depend on `r`. A universal disjunction that
-mixes linear atoms with a quadratic atom, such as `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨
-x = 1/7 ∨ …`, does not reach this split: direct containment is selected and
-fails on the disjunction, and the goal is proved by the general tactic's
-purification and `virtual_subst` instead.
+With `k` carrier roots and `r` rational points the replay evaluates the formula
+on `O(k · r)` meeting pairs of the `(2k + 1)(2r + 1)` candidates, reading every
+atom on each, and the sortedness check of the points (`List.Pairwise`) is
+quadratic in `r`. For `∀ x, (x ^ 2 - π) · (x ^ 2 - 4π) > 0 ∨ (1 < x ∧ x < 4) ∨
+(x < -1 ∧ -4 < x) ∨ x = 1/7 ∨ … ∨ x = m/7` (`k = 4`), where each point adds an
+atom, `m = 16` and `m = 32` give 19 and 34 distinct points; pair evaluation took
+772 and 1 376 ms, the sortedness check 52 and 139 ms and the separation and
+linear-entry checks about 0.3 and 0.45 s, beside a carrier check of about
+11–13 s in both runs. The goals
+`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` do not reach this split:
+neither pass routes them to cells, direct containment fails on the disjunction,
+and the general tactic proves them by purification and `virtual_subst`.
 
 ```lean
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
@@ -414,9 +414,14 @@ over coefficient variables it has about 10 800 objects at every depth and takes
 156, 118 and 111 ms (medians of three paired runs on one core). When the
 variables lose a relation the proof needs, such as `π ^ 2 = π · π` between the
 coefficients `π` and `π ^ 2`, the statement over the sources is tried next, as
-before, so direct containment proves every goal it proved without the first
-attempt. That retry keeps `ring`'s unshared cost, and a goal that needs it, or
-fails, pays for both attempts.
+before, after any failure of the first attempt, resource exhaustion included,
+and with a fresh heartbeat budget, so the first attempt cannot take the budget
+the original statement had. An abstraction that is not type-correct, which
+replacement inside a dependent argument can produce, fails inside the first
+attempt. The retry keeps `ring`'s unshared cost; a goal that needs it, or
+fails, pays for the first attempt as well. On the conformance suites and the
+real-coefficient goals of the `rcf` usefulness corpus the retry ran 23 times in
+94 direct searches and proved none of them.
 
 With finite enclosures the procedure is incomplete: it cannot decide a
 relation that needs an exact identity between constants, beyond the polynomial
