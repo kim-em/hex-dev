@@ -1,0 +1,589 @@
+Hex.Coverings.Bench.checkAlgebraicModel    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:04:04Z, host=shared-build-host
+  param  per-call    repeats  C
+     32  305.186 µs  ×2^8     C= 294.001 [trial 1/4] †
+     64    1.838 ms  ×2^5     C= 452.134 [trial 1/4]
+    128   12.724 ms  ×2^3     C= 782.173 [trial 1/4]
+    256   96.359 ms  ×2^0     C=1454.954 [trial 1/4]
+    512  736.208 ms  ×2^0     C=2804.465 [trial 1/4]
+     32  309.681 µs  ×2^8     C= 294.001 [trial 2/4] †
+     64    1.870 ms  ×2^5     C= 452.134 [trial 2/4]
+    128   12.969 ms  ×2^3     C= 782.173 [trial 2/4]
+    256   95.434 ms  ×2^0     C=1454.954 [trial 2/4]
+    512  735.528 ms  ×2^0     C=2804.465 [trial 2/4]
+     32  296.926 µs  ×2^8     C= 294.001 [trial 3/4] †
+     64    1.861 ms  ×2^5     C= 452.134 [trial 3/4]
+    128   12.800 ms  ×2^3     C= 782.173 [trial 3/4]
+    256   94.918 ms  ×2^0     C=1454.954 [trial 3/4]
+    512  729.248 ms  ×2^0     C=2804.465 [trial 3/4]
+     32  296.456 µs  ×2^8     C= 294.001 [trial 4/4] †
+     64    1.842 ms  ×2^5     C= 452.134 [trial 4/4]
+    128   12.831 ms  ×2^3     C= 782.173 [trial 4/4]
+    256   95.270 ms  ×2^0     C=1454.954 [trial 4/4]
+    512  734.819 ms  ×2^0     C=2804.465 [trial 4/4]
+  verdict: inconclusive (cMin=452.134, cMax=2804.465, β=+0.879, looks slower than declared by ~n^0.879)
+  per-spawn floor (harness self-measurement): 34.119 ms
+  peak RSS: 77_828 kB..81_004 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       32  4/4     301.056 µs  296.456 µs  309.681 µs  4.393%
+       64  4/4       1.852 ms    1.838 ms    1.870 ms  1.688%
+      128  4/4      12.815 ms   12.724 ms   12.969 ms  1.913%
+      256  4/4      95.352 ms   94.918 ms   96.359 ms  1.511%
+      512  4/4     735.174 ms  729.248 ms  736.208 ms  0.947%
+
+Hex.Coverings.Bench.searchChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:04:13Z, host=shared-build-host
+  param  per-call    repeats  C
+      4    4.229 ms  ×2^4     C=64420.396 [trial 1/4] †
+      8   13.079 ms  ×2^3     C=25533.189 [trial 1/4]
+     16   49.111 ms  ×2^1     C=11954.921 [trial 1/4]
+     32  232.036 ms  ×2^0     C= 7032.996 [trial 1/4]
+     64    1.493 s   ×2^0     C= 5683.720 [trial 1/4]
+      4    4.134 ms  ×2^4     C=64420.396 [trial 2/4] †
+      8   13.067 ms  ×2^3     C=25533.189 [trial 2/4]
+     16   48.824 ms  ×2^1     C=11954.921 [trial 2/4]
+     32  227.573 ms  ×2^0     C= 7032.996 [trial 2/4]
+     64    1.478 s   ×2^0     C= 5683.720 [trial 2/4]
+      4    4.112 ms  ×2^4     C=64420.396 [trial 3/4] †
+      8   13.127 ms  ×2^3     C=25533.189 [trial 3/4]
+     16   48.710 ms  ×2^1     C=11954.921 [trial 3/4]
+     32  229.537 ms  ×2^0     C= 7032.996 [trial 3/4]
+     64    1.487 s   ×2^0     C= 5683.720 [trial 3/4]
+      4    4.095 ms  ×2^4     C=64420.396 [trial 4/4] †
+      8   13.061 ms  ×2^3     C=25533.189 [trial 4/4]
+     16   49.465 ms  ×2^1     C=11954.921 [trial 4/4]
+     32  231.378 ms  ×2^0     C= 7032.996 [trial 4/4]
+     64    1.493 s   ×2^0     C= 5683.720 [trial 4/4]
+  verdict: inconclusive (cMin=5683.720, cMax=25533.189, β=-0.727, looks faster than declared by ~n^0.727)
+  per-spawn floor (harness self-measurement): 34.350 ms
+  peak RSS: 78_436 kB..93_560 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4       4.123 ms    4.095 ms    4.229 ms  3.265%
+        8  4/4      13.073 ms   13.061 ms   13.127 ms  0.502%
+       16  4/4      48.967 ms   48.710 ms   49.465 ms  1.541%
+       32  4/4     230.457 ms  227.573 ms  232.036 ms  1.937%
+       64  4/4       1.490 s     1.478 s     1.493 s   1.050%
+
+Hex.Coverings.Bench.checkInterleavedAlgebraic    expected complexity: d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:04:22Z, host=shared-build-host
+  param  per-call   repeats  C
+      4   5.469 ms  ×2^4     C=85622.096 [trial 1/4]
+      8  23.084 ms  ×2^2     C=44499.069 [trial 1/4]
+     16   —         —        C=    —     [killed at cap] [trial 1/4]
+     32   —         —        C=    —     [killed at cap] [trial 1/4]
+      4   5.464 ms  ×2^4     C=85622.096 [trial 2/4]
+      8  22.866 ms  ×2^2     C=44499.069 [trial 2/4]
+     16   —         —        C=    —     [killed at cap] [trial 2/4]
+     32   —         —        C=    —     [killed at cap] [trial 2/4]
+      4   5.491 ms  ×2^4     C=85622.096 [trial 3/4]
+      8  22.701 ms  ×2^2     C=44499.069 [trial 3/4]
+     16   —         —        C=    —     [killed at cap] [trial 3/4]
+     32   —         —        C=    —     [killed at cap] [trial 3/4]
+      4   5.597 ms  ×2^4     C=85622.096 [trial 4/4]
+      8  22.454 ms  ×2^2     C=44499.069 [trial 4/4]
+     16   —         —        C=    —     [killed at cap] [trial 4/4]
+     32   —         —        C=    —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 34.094 ms
+  peak RSS: 80_452 kB..84_112 kB (across 8 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+        4  4/4      5.480 ms   5.464 ms   5.597 ms  2.426%
+        8  4/4     22.784 ms  22.454 ms  23.084 ms  2.763%
+  ‼ ladder stopped at param=16 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+  ‼ only 2 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, extend the declared `paramSchedule := .custom #[...]` array with larger params.
+
+Hex.Coverings.Bench.searchChainReversed    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:05:55Z, host=shared-build-host
+  param  per-call    repeats  C
+      4    4.521 ms  ×2^4     C=69041.388 [trial 1/4] †
+      8   14.409 ms  ×2^2     C=26959.720 [trial 1/4]
+     16   49.959 ms  ×2^1     C=12309.094 [trial 1/4]
+     32  232.662 ms  ×2^0     C= 7115.556 [trial 1/4]
+     64    1.534 s   ×2^0     C= 5860.973 [trial 1/4]
+      4    4.418 ms  ×2^4     C=69041.388 [trial 2/4] †
+      8   13.792 ms  ×2^2     C=26959.720 [trial 2/4]
+     16   50.231 ms  ×2^0     C=12309.094 [trial 2/4]
+     32  236.209 ms  ×2^0     C= 7115.556 [trial 2/4]
+     64    1.538 s   ×2^0     C= 5860.973 [trial 2/4]
+      4    4.394 ms  ×2^4     C=69041.388 [trial 3/4] †
+      8   13.815 ms  ×2^2     C=26959.720 [trial 3/4]
+     16   51.471 ms  ×2^0     C=12309.094 [trial 3/4]
+     32  233.016 ms  ×2^0     C= 7115.556 [trial 3/4]
+     64    1.547 s   ×2^0     C= 5860.973 [trial 3/4]
+      4    4.419 ms  ×2^4     C=69041.388 [trial 4/4] †
+      8   13.711 ms  ×2^2     C=26959.720 [trial 4/4]
+     16   50.605 ms  ×2^0     C=12309.094 [trial 4/4]
+     32  233.309 ms  ×2^0     C= 7115.556 [trial 4/4]
+     64    1.529 s   ×2^0     C= 5860.973 [trial 4/4]
+  verdict: inconclusive (cMin=5860.973, cMax=26959.720, β=-0.740, looks faster than declared by ~n^0.740)
+  per-spawn floor (harness self-measurement): 34.128 ms
+  peak RSS: 79_532 kB..93_280 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4       4.419 ms    4.394 ms    4.521 ms  2.891%
+        8  4/4      13.803 ms   13.711 ms   14.409 ms  5.060%
+       16  4/4      50.418 ms   49.959 ms   51.471 ms  2.998%
+       32  4/4     233.163 ms  232.662 ms  236.209 ms  1.521%
+       64  4/4       1.536 s     1.529 s     1.547 s   1.152%
+
+Hex.Coverings.Bench.searchInterleaved    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:06:04Z, host=shared-build-host
+  param  per-call    repeats  C
+      4    3.627 ms  ×2^4     C=222713.387 [trial 1/4]
+      8    8.056 ms  ×2^3     C=125774.849 [trial 1/4]
+     16   53.474 ms  ×2^0     C=207295.566 [trial 1/4]
+     32  616.532 ms  ×2^0     C=600722.129 [trial 1/4]
+      4    3.568 ms  ×2^4     C=222713.387 [trial 2/4]
+      8    8.160 ms  ×2^3     C=125774.849 [trial 2/4]
+     16   53.177 ms  ×2^0     C=207295.566 [trial 2/4]
+     32  621.399 ms  ×2^0     C=600722.129 [trial 2/4]
+      4    3.559 ms  ×2^4     C=222713.387 [trial 3/4]
+      8    8.017 ms  ×2^3     C=125774.849 [trial 3/4]
+     16   52.959 ms  ×2^0     C=207295.566 [trial 3/4]
+     32  613.731 ms  ×2^0     C=600722.129 [trial 3/4]
+      4    3.549 ms  ×2^4     C=222713.387 [trial 4/4]
+      8    8.043 ms  ×2^3     C=125774.849 [trial 4/4]
+     16   52.767 ms  ×2^0     C=207295.566 [trial 4/4]
+     32  613.747 ms  ×2^0     C=600722.129 [trial 4/4]
+  verdict: inconclusive (cMin=125774.849, cMax=600722.129, β=+0.502, looks slower than declared by ~n^0.502)
+  per-spawn floor (harness self-measurement): 33.878 ms
+  peak RSS: 78_468 kB..81_272 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4       3.563 ms    3.549 ms    3.627 ms  2.173%
+        8  4/4       8.050 ms    8.017 ms    8.160 ms  1.772%
+       16  4/4      53.068 ms   52.767 ms   53.474 ms  1.333%
+       32  4/4     615.139 ms  613.731 ms  621.399 ms  1.247%
+
+Hex.Coverings.Bench.produceWitness    expected complexity: d * d * d * d * (Nat.log2 d + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:06:08Z, host=shared-build-host
+  param  per-call   repeats  C
+      4  64.071 µs  ×2^10    C=82.777 [trial 1/4]
+      8   1.338 ms  ×2^6     C=81.587 [trial 1/4]
+     16   7.510 ms  ×2^3     C=22.770 [trial 1/4]
+     32  49.249 ms  ×2^1     C= 7.902 [trial 1/4]
+      4  63.523 µs  ×2^10    C=82.777 [trial 2/4]
+      8   1.335 ms  ×2^6     C=81.587 [trial 2/4]
+     16   7.403 ms  ×2^3     C=22.770 [trial 2/4]
+     32  50.183 ms  ×2^0     C= 7.902 [trial 2/4]
+      4  63.455 µs  ×2^10    C=82.777 [trial 3/4]
+      8   1.335 ms  ×2^6     C=81.587 [trial 3/4]
+     16   7.412 ms  ×2^3     C=22.770 [trial 3/4]
+     32  49.210 ms  ×2^1     C= 7.902 [trial 3/4]
+      4  63.622 µs  ×2^10    C=82.777 [trial 4/4]
+      8   1.346 ms  ×2^6     C=81.587 [trial 4/4]
+     16   7.565 ms  ×2^3     C=22.770 [trial 4/4]
+     32  50.924 ms  ×2^0     C= 7.902 [trial 4/4]
+  verdict: inconclusive (cMin=7.902, cMax=82.777, β=-1.201, looks faster than declared by ~n^1.201)
+  per-spawn floor (harness self-measurement): 33.748 ms
+  peak RSS: 78_940 kB..81_140 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread
+        4  4/4     63.572 µs  63.455 µs  64.071 µs  0.968%
+        8  4/4      1.337 ms   1.335 ms   1.346 ms  0.846%
+       16  4/4      7.461 ms   7.403 ms   7.565 ms  2.166%
+       32  4/4     49.716 ms  49.210 ms  50.924 ms  3.449%
+
+Hex.Coverings.Bench.searchAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:06:10Z, host=shared-build-host
+  param  per-call    repeats  C
+     16   15.059 ms  ×2^2     C=58822.654 [trial 1/4] †
+     32   29.783 ms  ×2^1     C=29221.664 [trial 1/4]
+     64   60.941 ms  ×2^0     C=14891.824 [trial 1/4]
+    128  124.410 ms  ×2^0     C= 7629.680 [trial 1/4]
+    256  259.931 ms  ×2^0     C= 3998.840 [trial 1/4]
+     16   15.058 ms  ×2^2     C=58822.654 [trial 2/4] †
+     32   30.063 ms  ×2^1     C=29221.664 [trial 2/4]
+     64   61.053 ms  ×2^0     C=14891.824 [trial 2/4]
+    128  125.717 ms  ×2^0     C= 7629.680 [trial 2/4]
+    256  264.659 ms  ×2^0     C= 3998.840 [trial 2/4]
+     16   15.139 ms  ×2^2     C=58822.654 [trial 3/4] †
+     32   31.026 ms  ×2^1     C=29221.664 [trial 3/4]
+     64   61.081 ms  ×2^0     C=14891.824 [trial 3/4]
+    128  124.786 ms  ×2^0     C= 7629.680 [trial 3/4]
+    256  261.782 ms  ×2^0     C= 3998.840 [trial 3/4]
+     16   14.924 ms  ×2^2     C=58822.654 [trial 4/4] †
+     32   29.745 ms  ×2^1     C=29221.664 [trial 4/4]
+     64   60.354 ms  ×2^0     C=14891.824 [trial 4/4]
+    128  125.223 ms  ×2^0     C= 7629.680 [trial 4/4]
+    256  262.354 ms  ×2^0     C= 3998.840 [trial 4/4]
+  verdict: inconclusive (cMin=3998.840, cMax=29221.664, β=-0.957, looks faster than declared by ~n^0.957)
+  per-spawn floor (harness self-measurement): 33.943 ms
+  peak RSS: 79_452 kB..81_380 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4      15.059 ms   14.924 ms   15.139 ms  1.426%
+       32  4/4      29.923 ms   29.745 ms   31.026 ms  4.281%
+       64  4/4      60.997 ms   60.354 ms   61.081 ms  1.192%
+      128  4/4     125.005 ms  124.410 ms  125.717 ms  1.045%
+      256  4/4     262.068 ms  259.931 ms  264.659 ms  1.804%
+
+Hex.Coverings.Bench.exportChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:06:14Z, host=shared-build-host
+  param  per-call    repeats  C
+      4   29.342 ms  ×2^1     C=455196.188 [trial 1/4]
+      8  113.554 ms  ×2^0     C=221778.457 [trial 1/4]
+     16  451.390 ms  ×2^0     C=110982.695 [trial 1/4]
+     32    1.871 s   ×2^0     C= 56935.872 [trial 1/4]
+     64    —         —        C=     —     [killed at cap] [trial 1/4]
+      4   28.739 ms  ×2^1     C=455196.188 [trial 2/4]
+      8  114.926 ms  ×2^0     C=221778.457 [trial 2/4]
+     16  457.464 ms  ×2^0     C=110982.695 [trial 2/4]
+     32    1.864 s   ×2^0     C= 56935.872 [trial 2/4]
+     64    —         —        C=     —     [killed at cap] [trial 2/4]
+      4   28.923 ms  ×2^1     C=455196.188 [trial 3/4]
+      8  112.923 ms  ×2^0     C=221778.457 [trial 3/4]
+     16  453.402 ms  ×2^0     C=110982.695 [trial 3/4]
+     32    1.855 s   ×2^0     C= 56935.872 [trial 3/4]
+     64    —         —        C=     —     [killed at cap] [trial 3/4]
+      4   29.686 ms  ×2^1     C=455196.188 [trial 4/4]
+      8  113.547 ms  ×2^0     C=221778.457 [trial 4/4]
+     16  455.769 ms  ×2^0     C=110982.695 [trial 4/4]
+     32    1.867 s   ×2^0     C= 56935.872 [trial 4/4]
+     64    —         —        C=     —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=56935.872, cMax=455196.188, β=-1.000, looks faster than declared by ~n^1.000)
+  per-spawn floor (harness self-measurement): 33.858 ms
+  peak RSS: 80_420 kB..91_824 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4      29.133 ms   28.739 ms   29.686 ms  3.250%
+        8  4/4     113.551 ms  112.923 ms  114.926 ms  1.764%
+       16  4/4     454.585 ms  451.390 ms  457.464 ms  1.336%
+       32  4/4       1.866 s     1.855 s     1.871 s   0.857%
+  ‼ ladder stopped at param=64 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+
+Hex.Coverings.Bench.checkChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:07:16Z, host=shared-build-host
+  param  per-call    repeats  C
+      4  553.433 µs  ×2^7     C=8776.380 [trial 1/4]
+      8    2.419 ms  ×2^5     C=4713.240 [trial 1/4]
+     16   13.032 ms  ×2^3     C=3181.670 [trial 1/4]
+     32   82.607 ms  ×2^0     C=2518.926 [trial 1/4]
+     64    —         —        C=   —     [killed at cap] [trial 1/4]
+      4  569.943 µs  ×2^7     C=8776.380 [trial 2/4]
+      8    2.407 ms  ×2^5     C=4713.240 [trial 2/4]
+     16   13.138 ms  ×2^3     C=3181.670 [trial 2/4]
+     32   81.770 ms  ×2^0     C=2518.926 [trial 2/4]
+     64    —         —        C=   —     [killed at cap] [trial 2/4]
+      4  571.415 µs  ×2^7     C=8776.380 [trial 3/4]
+      8    2.486 ms  ×2^5     C=4713.240 [trial 3/4]
+     16   12.987 ms  ×2^3     C=3181.670 [trial 3/4]
+     32   83.100 ms  ×2^0     C=2518.926 [trial 3/4]
+     64    —         —        C=   —     [killed at cap] [trial 3/4]
+      4  548.423 µs  ×2^7     C=8776.380 [trial 4/4]
+      8    2.370 ms  ×2^5     C=4713.240 [trial 4/4]
+     16   13.032 ms  ×2^3     C=3181.670 [trial 4/4]
+     32   82.473 ms  ×2^0     C=2518.926 [trial 4/4]
+     64    —         —        C=   —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=2518.926, cMax=8776.380, β=-0.597, looks faster than declared by ~n^0.597)
+  per-spawn floor (harness self-measurement): 34.716 ms
+  peak RSS: 80_588 kB..91_324 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4     561.688 µs  548.423 µs  571.415 µs  4.093%
+        8  4/4       2.413 ms    2.370 ms    2.486 ms  4.779%
+       16  4/4      13.032 ms   12.987 ms   13.138 ms  1.157%
+       32  4/4      82.540 ms   81.770 ms   83.100 ms  1.612%
+  ‼ ladder stopped at param=64 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+
+Hex.Coverings.Bench.searchCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:08:21Z, host=shared-build-host
+   param  per-call    repeats  C
+     256  140.217 ms  ×2^0     C=2136.512 [trial 1/4]
+   1_024  559.441 ms  ×2^0     C= 534.167 [trial 1/4]
+   4_096    2.424 s   ×2^0     C= 144.181 [trial 1/4]
+  16_384    —         —        C=   —     [killed at cap] [trial 1/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 1/4]
+     256  139.217 ms  ×2^0     C=2136.512 [trial 2/4]
+   1_024  558.993 ms  ×2^0     C= 534.167 [trial 2/4]
+   4_096    2.414 s   ×2^0     C= 144.181 [trial 2/4]
+  16_384    —         —        C=   —     [killed at cap] [trial 2/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 2/4]
+     256  140.340 ms  ×2^0     C=2136.512 [trial 3/4]
+   1_024  576.695 ms  ×2^0     C= 534.167 [trial 3/4]
+   4_096    2.485 s   ×2^0     C= 144.181 [trial 3/4]
+  16_384    —         —        C=   —     [killed at cap] [trial 3/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 3/4]
+     256  139.820 ms  ×2^0     C=2136.512 [trial 4/4]
+   1_024  560.788 ms  ×2^0     C= 534.167 [trial 4/4]
+   4_096    2.406 s   ×2^0     C= 144.181 [trial 4/4]
+  16_384    —         —        C=   —     [killed at cap] [trial 4/4]
+  65_536    —         —        C=   —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=144.181, cMax=2136.512, β=-0.972, looks faster than declared by ~n^0.972)
+  per-spawn floor (harness self-measurement): 34.372 ms
+  peak RSS: 79_664 kB..81_528 kB (across 12 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+      256  4/4     140.018 ms  139.217 ms  140.340 ms  0.802%
+    1_024  4/4     560.115 ms  558.993 ms  576.695 ms  3.160%
+    4_096  4/4       2.419 s     2.406 s     2.485 s   3.268%
+  ‼ ladder stopped at param=16384 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+
+Hex.Coverings.Bench.checkRationalModel    expected complexity: d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:09:55Z, host=shared-build-host
+  param  per-call    repeats  C
+     64  164.765 µs  ×2^9     C= 2507.270 [trial 1/4] †
+    128  571.556 µs  ×2^7     C= 4518.500 [trial 1/4]
+    256    2.246 ms  ×2^5     C= 8760.423 [trial 1/4]
+    512    8.683 ms  ×2^3     C=16972.682 [trial 1/4]
+  1_024   33.634 ms  ×2^1     C=33765.363 [trial 1/4]
+     64  157.902 µs  ×2^9     C= 2507.270 [trial 2/4] †
+    128  581.822 µs  ×2^7     C= 4518.500 [trial 2/4]
+    256    2.187 ms  ×2^5     C= 8760.423 [trial 2/4]
+    512    8.941 ms  ×2^3     C=16972.682 [trial 2/4]
+  1_024   34.703 ms  ×2^1     C=33765.363 [trial 2/4]
+     64  163.028 µs  ×2^9     C= 2507.270 [trial 3/4] †
+    128  575.883 µs  ×2^7     C= 4518.500 [trial 3/4]
+    256    2.248 ms  ×2^5     C= 8760.423 [trial 3/4]
+    512    8.599 ms  ×2^3     C=16972.682 [trial 3/4]
+  1_024   34.639 ms  ×2^1     C=33765.363 [trial 3/4]
+     64  156.927 µs  ×2^9     C= 2507.270 [trial 4/4] †
+    128  580.852 µs  ×2^7     C= 4518.500 [trial 4/4]
+    256    2.240 ms  ×2^5     C= 8760.423 [trial 4/4]
+    512    8.697 ms  ×2^3     C=16972.682 [trial 4/4]
+  1_024   34.513 ms  ×2^1     C=33765.363 [trial 4/4]
+  verdict: inconclusive (cMin=4518.500, cMax=33765.363, β=+0.966, looks slower than declared by ~n^0.966)
+  per-spawn floor (harness self-measurement): 34.967 ms
+  peak RSS: 77_832 kB..81_052 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4     160.465 µs  156.927 µs  164.765 µs  4.885%
+      128  4/4     578.368 µs  571.556 µs  581.822 µs  1.775%
+      256  4/4       2.243 ms    2.187 ms    2.248 ms  2.692%
+      512  4/4       8.690 ms    8.599 ms    8.941 ms  3.940%
+    1_024  4/4      34.576 ms   33.634 ms   34.703 ms  3.092%
+
+Hex.Coverings.Bench.checkCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:09:58Z, host=shared-build-host
+  param  per-call    repeats  C
+    128  126.329 µs  ×2^9     C=7.849 [trial 1/4] †
+    256  128.995 µs  ×2^9     C=2.023 [trial 1/4]
+    512  137.725 µs  ×2^9     C=0.537 [trial 1/4]
+  1_024  166.630 µs  ×2^9     C=0.160 [trial 1/4]
+  2_048  234.258 µs  ×2^8     C=0.056 [trial 1/4]
+  4_096    —         —        C=—     [killed at cap] [trial 1/4]
+    128  128.069 µs  ×2^9     C=7.849 [trial 2/4] †
+    256  131.021 µs  ×2^9     C=2.023 [trial 2/4]
+    512  138.964 µs  ×2^8     C=0.537 [trial 2/4]
+  1_024  167.439 µs  ×2^9     C=0.160 [trial 2/4]
+  2_048  231.973 µs  ×2^8     C=0.056 [trial 2/4]
+  4_096    —         —        C=—     [killed at cap] [trial 2/4]
+    128  129.142 µs  ×2^9     C=7.849 [trial 3/4] †
+    256  134.134 µs  ×2^9     C=2.023 [trial 3/4]
+    512  142.645 µs  ×2^9     C=0.537 [trial 3/4]
+  1_024  168.554 µs  ×2^9     C=0.160 [trial 3/4]
+  2_048  234.951 µs  ×2^8     C=0.056 [trial 3/4]
+  4_096    —         —        C=—     [killed at cap] [trial 3/4]
+    128  137.213 µs  ×2^9     C=7.849 [trial 4/4] †
+    256  144.885 µs  ×2^9     C=2.023 [trial 4/4]
+    512  155.697 µs  ×2^9     C=0.537 [trial 4/4]
+  1_024  177.201 µs  ×2^8     C=0.160 [trial 4/4]
+  2_048  255.286 µs  ×2^8     C=0.056 [trial 4/4]
+  4_096    —         —        C=—     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=0.056, cMax=2.023, β=-1.728, looks faster than declared by ~n^1.728)
+  per-spawn floor (harness self-measurement): 35.359 ms
+  peak RSS: 79_392 kB..82_476 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+      128  4/4     128.605 µs  126.329 µs  137.213 µs  8.463% 
+      256  4/4     132.577 µs  128.995 µs  144.885 µs  11.985%
+      512  4/4     140.805 µs  137.725 µs  155.697 µs  12.764%
+    1_024  4/4     167.997 µs  166.630 µs  177.201 µs  6.292% 
+    2_048  4/4     234.605 µs  231.973 µs  255.286 µs  9.937% 
+  ‼ ladder stopped at param=4096 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+
+Hex.Coverings.Bench.searchInterleavedAlgebraic    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:11:40Z, host=shared-build-host
+  param  per-call    repeats  C
+      4    8.411 ms  ×2^3     C= 552042.785 [trial 1/4]
+      8   23.123 ms  ×2^2     C= 368514.178 [trial 1/4]
+     16  187.643 ms  ×2^0     C= 756788.986 [trial 1/4]
+     32    1.877 s   ×2^0     C=1819676.629 [trial 1/4]
+      4    8.859 ms  ×2^3     C= 552042.785 [trial 2/4]
+      8   23.309 ms  ×2^2     C= 368514.178 [trial 2/4]
+     16  192.549 ms  ×2^0     C= 756788.986 [trial 2/4]
+     32    1.850 s   ×2^0     C=1819676.629 [trial 2/4]
+      4    8.807 ms  ×2^3     C= 552042.785 [trial 3/4]
+      8   23.861 ms  ×2^2     C= 368514.178 [trial 3/4]
+     16  198.889 ms  ×2^0     C= 756788.986 [trial 3/4]
+     32    1.922 s   ×2^0     C=1819676.629 [trial 3/4]
+      4    8.967 ms  ×2^3     C= 552042.785 [trial 4/4]
+      8   24.242 ms  ×2^2     C= 368514.178 [trial 4/4]
+     16  194.927 ms  ×2^0     C= 756788.986 [trial 4/4]
+     32    1.824 s   ×2^0     C=1819676.629 [trial 4/4]
+  verdict: inconclusive (cMin=368514.178, cMax=1819676.629, β=+0.620, looks slower than declared by ~n^0.620)
+  per-spawn floor (harness self-measurement): 37.721 ms
+  peak RSS: 78_544 kB..81_324 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4       8.833 ms    8.411 ms    8.967 ms  6.291%
+        8  4/4      23.585 ms   23.123 ms   24.242 ms  4.746%
+       16  4/4     193.738 ms  187.643 ms  198.889 ms  5.805%
+       32  4/4       1.863 s     1.824 s     1.922 s   5.269%
+
+Hex.Coverings.Bench.evalAt    expected complexity: d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:11:50Z, host=shared-build-host
+  param  per-call    repeats  C
+     64  280.635 µs  ×2^8     C= 4334.517 [trial 1/4] †
+    128    1.135 ms  ×2^6     C= 8826.149 [trial 1/4]
+    256    4.564 ms  ×2^4     C=17532.888 [trial 1/4]
+    512   17.688 ms  ×2^2     C=34338.837 [trial 1/4]
+  1_024   71.814 ms  ×2^0     C=70648.183 [trial 1/4]
+     64  274.182 µs  ×2^8     C= 4334.517 [trial 2/4] †
+    128    1.124 ms  ×2^6     C= 8826.149 [trial 2/4]
+    256    4.494 ms  ×2^4     C=17532.888 [trial 2/4]
+    512   17.475 ms  ×2^2     C=34338.837 [trial 2/4]
+  1_024   73.349 ms  ×2^0     C=70648.183 [trial 2/4]
+     64  269.716 µs  ×2^8     C= 4334.517 [trial 3/4] †
+    128    1.067 ms  ×2^6     C= 8826.149 [trial 3/4]
+    256    4.199 ms  ×2^4     C=17532.888 [trial 3/4]
+    512   17.940 ms  ×2^2     C=34338.837 [trial 3/4]
+  1_024   72.874 ms  ×2^0     C=70648.183 [trial 3/4]
+     64  283.223 µs  ×2^8     C= 4334.517 [trial 4/4] †
+    128    1.137 ms  ×2^6     C= 8826.149 [trial 4/4]
+    256    4.482 ms  ×2^4     C=17532.888 [trial 4/4]
+    512   16.718 ms  ×2^2     C=34338.837 [trial 4/4]
+  1_024   67.279 ms  ×2^0     C=70648.183 [trial 4/4]
+  verdict: inconclusive (cMin=8826.149, cMax=70648.183, β=+0.997, looks slower than declared by ~n^0.997)
+  per-spawn floor (harness self-measurement): 36.757 ms
+  peak RSS: 77_860 kB..80_900 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       64  4/4     277.409 µs  269.716 µs  283.223 µs  4.869%
+      128  4/4       1.130 ms    1.067 ms    1.137 ms  6.131%
+      256  4/4       4.488 ms    4.199 ms    4.564 ms  8.150%
+      512  4/4      17.581 ms   16.718 ms   17.940 ms  6.951%
+    1_024  4/4      72.344 ms   67.279 ms   73.349 ms  8.391%
+
+Hex.Coverings.Bench.exportAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:11:52Z, host=shared-build-host
+  param  per-call    repeats  C
+     16  447.493 ms  ×2^0     C=1815260.457 [trial 1/4]
+     32    1.639 s   ×2^0     C=1658937.899 [trial 1/4]
+     64    —         —        C=      —     [killed at cap] [trial 1/4]
+    128    —         —        C=      —     [killed at cap] [trial 1/4]
+    256    —         —        C=      —     [killed at cap] [trial 1/4]
+     16  465.284 ms  ×2^0     C=1815260.457 [trial 2/4]
+     32    1.782 s   ×2^0     C=1658937.899 [trial 2/4]
+     64    —         —        C=      —     [killed at cap] [trial 2/4]
+    128    —         —        C=      —     [killed at cap] [trial 2/4]
+    256    —         —        C=      —     [killed at cap] [trial 2/4]
+     16  469.352 ms  ×2^0     C=1815260.457 [trial 3/4]
+     32    1.700 s   ×2^0     C=1658937.899 [trial 3/4]
+     64    —         —        C=      —     [killed at cap] [trial 3/4]
+    128    —         —        C=      —     [killed at cap] [trial 3/4]
+    256    —         —        C=      —     [killed at cap] [trial 3/4]
+     16  464.129 ms  ×2^0     C=1815260.457 [trial 4/4]
+     32    1.697 s   ×2^0     C=1658937.899 [trial 4/4]
+     64    —         —        C=      —     [killed at cap] [trial 4/4]
+    128    —         —        C=      —     [killed at cap] [trial 4/4]
+    256    —         —        C=      —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 37.210 ms
+  peak RSS: 81_328 kB..85_928 kB (across 8 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4     464.707 ms  447.493 ms  469.352 ms  4.704%
+       32  4/4       1.699 s     1.639 s     1.782 s   8.416%
+  ‼ ladder stopped at param=64 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+  ‼ only 2 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, extend the declared `paramSchedule := .custom #[...]` array with larger params.
+
+Hex.Coverings.Bench.checkInterleaved    expected complexity: d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:14:12Z, host=shared-build-host
+  param  per-call    repeats  C
+      4  941.956 µs  ×2^6     C=14917.259 [trial 1/4]
+      8    3.820 ms  ×2^4     C= 7421.839 [trial 1/4]
+     16   19.106 ms  ×2^2     C= 4558.501 [trial 1/4]
+     32    —         —        C=    —     [killed at cap] [trial 1/4]
+      4  961.156 µs  ×2^6     C=14917.259 [trial 2/4]
+      8    3.691 ms  ×2^4     C= 7421.839 [trial 2/4]
+     16   18.679 ms  ×2^2     C= 4558.501 [trial 2/4]
+     32    —         —        C=    —     [killed at cap] [trial 2/4]
+      4  949.395 µs  ×2^6     C=14917.259 [trial 3/4]
+      8    3.780 ms  ×2^4     C= 7421.839 [trial 3/4]
+     16   18.300 ms  ×2^2     C= 4558.501 [trial 3/4]
+     32    —         —        C=    —     [killed at cap] [trial 3/4]
+      4  960.013 µs  ×2^6     C=14917.259 [trial 4/4]
+      8    4.000 ms  ×2^4     C= 7421.839 [trial 4/4]
+     16   18.664 ms  ×2^2     C= 4558.501 [trial 4/4]
+     32    —         —        C=    —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=4558.501, cMax=14917.259, β=-0.855, looks faster than declared by ~n^0.855)
+  per-spawn floor (harness self-measurement): 39.193 ms
+  peak RSS: 80_344 kB..85_096 kB (across 12 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4     954.704 µs  941.956 µs  961.156 µs  2.011%
+        8  4/4       3.800 ms    3.691 ms    4.000 ms  8.124%
+       16  4/4      18.672 ms   18.300 ms   19.106 ms  4.315%
+  ‼ ladder stopped at param=32 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+
+Hex.Coverings.Bench.projectDense    expected complexity: d * d * d * d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:15:11Z, host=shared-build-host
+  param  per-call    repeats  C
+      2   51.818 µs  ×2^10    C=  811.626 [trial 1/4]
+      3  662.225 µs  ×2^7     C=  922.786 [trial 1/4]
+      4   20.347 ms  ×2^2     C= 4927.044 [trial 1/4]
+      5    1.239 s   ×2^0     C=80561.693 [trial 1/4]
+      6    —         —        C=    —     [killed at cap] [trial 1/4]
+      2   49.723 µs  ×2^11    C=  811.626 [trial 2/4]
+      3  676.227 µs  ×2^7     C=  922.786 [trial 2/4]
+      4   20.015 ms  ×2^2     C= 4927.044 [trial 2/4]
+      5    1.258 s   ×2^0     C=80561.693 [trial 2/4]
+      6    —         —        C=    —     [killed at cap] [trial 2/4]
+      2   57.804 µs  ×2^10    C=  811.626 [trial 3/4]
+      3  672.696 µs  ×2^7     C=  922.786 [trial 3/4]
+      4   19.861 ms  ×2^2     C= 4927.044 [trial 3/4]
+      5    1.284 s   ×2^0     C=80561.693 [trial 3/4]
+      6    —         —        C=    —     [killed at cap] [trial 3/4]
+      2   52.069 µs  ×2^10    C=  811.626 [trial 4/4]
+      3  672.725 µs  ×2^7     C=  922.786 [trial 4/4]
+      4   20.734 ms  ×2^2     C= 4927.044 [trial 4/4]
+      5    1.260 s   ×2^0     C=80561.693 [trial 4/4]
+      6    —         —        C=    —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=811.626, cMax=80561.693, β=—)
+  per-spawn floor (harness self-measurement): 38.989 ms
+  peak RSS: 77_728 kB..80_796 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+        2  4/4      51.944 µs   49.723 µs   57.804 µs  15.557%
+        3  4/4     672.710 µs  662.225 µs  676.227 µs  2.081% 
+        4  4/4      20.181 ms   19.861 ms   20.734 ms  4.324% 
+        5  4/4       1.259 s     1.239 s     1.284 s   3.523% 
+  ‼ ladder stopped at param=6 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=44eddaa-dirty, 2026-12-16T08:15:59Z, host=shared-build-host
+  param  per-call   repeats  C
+     16   6.589 ms  ×2^3     C=24230.563 [trial 1/4]
+     32  25.255 ms  ×2^2     C=23599.733 [trial 1/4]
+     64   —         —        C=    —     [killed at cap] [trial 1/4]
+    128   —         —        C=    —     [killed at cap] [trial 1/4]
+    256   —         —        C=    —     [killed at cap] [trial 1/4]
+     16   6.441 ms  ×2^4     C=24230.563 [trial 2/4]
+     32  23.985 ms  ×2^2     C=23599.733 [trial 2/4]
+     64   —         —        C=    —     [killed at cap] [trial 2/4]
+    128   —         —        C=    —     [killed at cap] [trial 2/4]
+    256   —         —        C=    —     [killed at cap] [trial 2/4]
+     16   5.965 ms  ×2^4     C=24230.563 [trial 3/4]
+     32  24.347 ms  ×2^2     C=23599.733 [trial 3/4]
+     64   —         —        C=    —     [killed at cap] [trial 3/4]
+    128   —         —        C=    —     [killed at cap] [trial 3/4]
+    256   —         —        C=    —     [killed at cap] [trial 3/4]
+     16   5.854 ms  ×2^4     C=24230.563 [trial 4/4]
+     32  23.803 ms  ×2^2     C=23599.733 [trial 4/4]
+     64   —         —        C=    —     [killed at cap] [trial 4/4]
+    128   —         —        C=    —     [killed at cap] [trial 4/4]
+    256   —         —        C=    —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 45.220 ms
+  peak RSS: 80_148 kB..85_628 kB (across 8 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median     min        max        spread 
+       16  4/4      6.203 ms   5.854 ms   6.589 ms  11.843%
+       32  4/4     24.166 ms  23.803 ms  25.255 ms  6.007% 
+  ‼ ladder stopped at param=64 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+  ‼ only 2 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, extend the declared `paramSchedule := .custom #[...]` array with larger params.
+exported to reports/data/hexcoverings-bench/run1.jsonl

@@ -3647,3 +3647,8 @@ lean_exe hexgroebner_emit_division where
 lean_exe hexcad_bench where
   srcDir := "bench"
   root := `HexCAD.Bench
+
+-- ci: exe bench=HexCoverings
+lean_exe hexcoverings_bench where
+  srcDir := "bench"
+  root := `HexCoverings.Bench

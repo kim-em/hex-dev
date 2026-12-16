@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=b2c2a22-dirty, 2026-12-16T08:59:06Z, host=shared-build-host
+  param  per-call    repeats  C
+     16    5.441 ms  ×2^4     C=20986.126 [trial 1/4] †
+     32   20.327 ms  ×2^2     C=19856.803 [trial 1/4]
+     64   82.008 ms  ×2^0     C=20069.504 [trial 1/4]
+    128  336.026 ms  ×2^0     C=21035.388 [trial 1/4]
+    256    1.330 s   ×2^0     C=20180.827 [trial 1/4]
+     16    5.357 ms  ×2^4     C=20986.126 [trial 2/4] †
+     32   19.884 ms  ×2^2     C=19856.803 [trial 2/4]
+     64   81.299 ms  ×2^0     C=20069.504 [trial 2/4]
+    128  347.851 ms  ×2^0     C=21035.388 [trial 2/4]
+    256    1.309 s   ×2^0     C=20180.827 [trial 2/4]
+     16    5.383 ms  ×2^4     C=20986.126 [trial 3/4] †
+     32   20.340 ms  ×2^2     C=19856.803 [trial 3/4]
+     64   82.999 ms  ×2^0     C=20069.504 [trial 3/4]
+    128  346.583 ms  ×2^0     C=21035.388 [trial 3/4]
+    256    1.315 s   ×2^0     C=20180.827 [trial 3/4]
+     16    5.362 ms  ×2^4     C=20986.126 [trial 4/4] †
+     32   20.590 ms  ×2^2     C=19856.803 [trial 4/4]
+     64   82.401 ms  ×2^0     C=20069.504 [trial 4/4]
+    128  342.705 ms  ×2^0     C=21035.388 [trial 4/4]
+    256    1.408 s   ×2^0     C=20180.827 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19856.803, cMax=21035.388, β=+0.014)
+  per-spawn floor (harness self-measurement): 35.114 ms
+  peak RSS: 81_116 kB..381_968 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       16  4/4       5.372 ms    5.357 ms    5.441 ms  1.567%
+       32  4/4      20.333 ms   19.884 ms   20.590 ms  3.471%
+       64  4/4      82.205 ms   81.299 ms   82.999 ms  2.068%
+      128  4/4     344.644 ms  336.026 ms  347.851 ms  3.431%
+      256  4/4       1.323 s     1.309 s     1.408 s   7.454%
+exported to reports/data/hexcoverings-bench/run2-checkAtoms.jsonl

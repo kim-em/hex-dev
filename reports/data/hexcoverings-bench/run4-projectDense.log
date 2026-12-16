@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.projectDense    expected complexity: d * d * d * d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0d0f8ec-dirty, 2026-12-16T09:59:49Z, host=shared-build-host
+  param  per-call    repeats  C
+      2   41.614 µs  ×2^11    C=  638.222 [trial 1/4]
+      3  502.266 µs  ×2^7     C=  688.062 [trial 1/4]
+      4   15.688 ms  ×2^2     C= 3802.385 [trial 1/4]
+      5  940.436 ms  ×2^0     C=61267.403 [trial 1/4]
+      6    —         —        C=    —     [killed at cap] [trial 1/4]
+      2   40.077 µs  ×2^11    C=  638.222 [trial 2/4]
+      3  500.928 µs  ×2^7     C=  688.062 [trial 2/4]
+      4   15.592 ms  ×2^2     C= 3802.385 [trial 2/4]
+      5  956.808 ms  ×2^0     C=61267.403 [trial 2/4]
+      6    —         —        C=    —     [killed at cap] [trial 2/4]
+      2   39.983 µs  ×2^11    C=  638.222 [trial 3/4]
+      3  503.944 µs  ×2^7     C=  688.062 [trial 3/4]
+      4   15.557 ms  ×2^2     C= 3802.385 [trial 3/4]
+      5    1.011 s   ×2^0     C=61267.403 [trial 3/4]
+      6    —         —        C=    —     [killed at cap] [trial 3/4]
+      2   43.057 µs  ×2^11    C=  638.222 [trial 4/4]
+      3  492.047 µs  ×2^7     C=  688.062 [trial 4/4]
+      4   15.557 ms  ×2^2     C= 3802.385 [trial 4/4]
+      5  957.799 ms  ×2^0     C=61267.403 [trial 4/4]
+      6    —         —        C=    —     [killed at cap] [trial 4/4]
+  verdict: inconclusive (cMin=638.222, cMax=61267.403, β=—)
+  per-spawn floor (harness self-measurement): 43.389 ms
+  peak RSS: 76_036 kB..79_704 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        2  4/4      40.846 µs   39.983 µs   43.057 µs  7.527%
+        3  4/4     501.597 µs  492.047 µs  503.944 µs  2.372%
+        4  4/4      15.575 ms   15.557 ms   15.688 ms  0.843%
+        5  4/4     957.303 ms  940.436 ms    1.011 s   7.364%
+  ‼ ladder stopped at param=6 after hitting the wallclock cap (`maxSecondsPerCall = 10.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further.
+exported to reports/data/hexcoverings-bench/run4-projectDense.jsonl
