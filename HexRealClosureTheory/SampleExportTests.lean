@@ -15,7 +15,7 @@ and selected-sign claims, the request is gathered over the infinitesimal base,
 and the final context checks its own sign and selected-sign claims about the
 carried `β`, `α` and `ε`: `β` is the selected root of `z² - α` on `(0, 2)`, above `ε`.
 Arithmetic claims record the expressions producing their values, including
-`α⁻¹ · 2 = α`, `2 / α = α` and `1/ε > 1`, and reject inverses of zero.
+`α⁻¹ · 2 = α`, `2 / α = α` and `1/ε > 1`, and reject the inverse of zero and division by zero.
 The native packing record `y² ≡ α` behind `β · β` becomes an owner claim, the
 record `z² ≡ α` at the refreshed descriptor of `β`'s root becomes a
 final-context packing claim (both converted by `Sample.Native.toPacking`), and
@@ -49,8 +49,8 @@ reader, via `Live.Collection.realizeClaims`, for the obligations reached, and th
     selected root, packing records checked at its refreshed descriptor hold at its carried
     generator, under a reader supplied by the theorem (`packed_holds`)
 - **Covered edge cases:**
-  - a false selected-sign claim, the claim that `β² - α` is positive (it is zero), and the inverse
-    and quotient of zero are rejected
+  - a false selected-sign claim, the claim that `β² - α` is positive (it is zero), the inverse of
+    zero and division by zero (`1 / 0`) are rejected
   - a packing record with a non-equivalent representative is rejected
   - nested inputs with a false owner sign claim or a false selected-sign claim are rejected by
     `Nested.export?`
