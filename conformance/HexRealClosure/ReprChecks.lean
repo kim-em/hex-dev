@@ -11,7 +11,9 @@ public meta import HexRealClosure.RootBytes
 public meta import HexRealClosure.ReprFormat
 public meta import HexRealClosure.TowerRepr
 
-/-! Generated from hexrealclosure_repr_conformance by real_closure_repr.py --lean-checks. -/
+/-! Checks that the printed text of packed elements, polynomials, roots and root sets read back
+through the catalog is reproduced exactly by `writeText`. Generated from
+`hexrealclosure_repr_conformance` by `real_closure_repr.py --lean-checks`. -/
 
 public section
 

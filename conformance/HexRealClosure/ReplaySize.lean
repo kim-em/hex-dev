@@ -10,6 +10,11 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+Emitter for the `real_closure_replay_size` oracle (`hexrealclosure_replay_size`): graph and
+operand sizes of selected-sign replay for repeated and distinct linear queries.
+-/
+
 namespace Hex.RealClosure.ReplaySize
 open SignDet Tower
 open SignDet.Codec (Json)

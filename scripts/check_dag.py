@@ -97,7 +97,6 @@ UMBRELLA_BUILD_TARGETS = {
     "HexPosDefTheoryTests",
     "HexPosDefTheoryProofProbe",
     "HexOrderedFnTests",
-    "HexRealClosureTests",
     "HexRealClosureConformanceSupport",
     "HexRealClosureTheoryTests",
     "HexLLLBenchSupport",

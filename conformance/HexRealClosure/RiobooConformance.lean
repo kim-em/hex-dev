@@ -11,6 +11,11 @@ public import HexRealClosure.SignCodec
 
 public section
 
+/-!
+Emitter for the `real_closure_rioboo` oracle (`hexrealclosure_rioboo_conformance`): the Rioboo
+scripts, with complete roots and selected-root replay.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

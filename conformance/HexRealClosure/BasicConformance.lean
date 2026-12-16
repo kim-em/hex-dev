@@ -11,6 +11,12 @@ public import HexRealClosure.SignCodec
 
 public section
 
+/-!
+Emitter for the `real_closure_basic` oracle (`hexrealclosure_basic_conformance`): the
+introductory examples of de Moura and Passmore (CADE 2013, section 4), with selected roots,
+arithmetic, signs and a later enlargement, each replayed natively before it is printed.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

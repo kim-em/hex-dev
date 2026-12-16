@@ -6,6 +6,11 @@ Authors: Kim Morrison
 import HexRealClosure.CodecTests
 import HexSignDet.JsonBytes
 
+/-!
+Driver for `hexrealclosure_codec_bytes`, the native capacity probes of the certificate and
+context codecs run by `scripts/ci/run_oracles.sh`.
+-/
+
 /-- The harness configures and verifies the native stack before these probes. -/
 def main (args : List String) : IO UInt32 := do
   if args == ["--stack-canary"] then

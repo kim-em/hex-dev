@@ -9,6 +9,11 @@ public import HexRealClosure.TowerRepr
 
 public section
 
+/-!
+Emitter for the `real_closure_repr` oracle (`hexrealclosure_repr_conformance`): `Repr` output of
+elements, polynomials, roots and root sets, read back through the catalog.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

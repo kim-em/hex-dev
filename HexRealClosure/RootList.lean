@@ -15,7 +15,7 @@ public section
 
 `Root.insert` inserts a tower root into an ascending list using `Root.compare`, keeping one
 representative of equal roots, and `Root.sort` orders and deduplicates a list of root handles by
-insertion sort.
+natural merge sort.
 -/
 
 namespace Hex.RealClosure.Tower.Root

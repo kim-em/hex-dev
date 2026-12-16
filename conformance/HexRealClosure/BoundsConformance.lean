@@ -12,6 +12,11 @@ public import Lean.Data.Json.FromToJson.Basic
 
 public section
 
+/-!
+Emitter for the `real_closure_bounds` oracle (`hexrealclosure_bounds_conformance`): root bounds
+over the rationals and over one and two infinitesimal stages.
+-/
+
 open Hex Hex.RealClosure
 
 private def emit (name : String) (p : DensePoly Rat) : IO Unit := do

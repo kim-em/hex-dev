@@ -11,6 +11,11 @@ public import HexOrderedFn.Infinitesimal
 
 public section
 
+/-!
+Emitter for the `real_closure_policies` oracle (`hexrealclosure_policy_conformance`): complete
+roots under isolation policies.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Isolation
 open Hex.SignDet.Codec (Json)
 

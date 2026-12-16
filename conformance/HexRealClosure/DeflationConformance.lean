@@ -16,6 +16,12 @@ public import Lean.Data.Json.FromToJson.Basic
 
 public section
 
+/-!
+Emitter for the `real_closure_deflation` oracle (`hexrealclosure_deflation_conformance`):
+deflation, splitting, frontier and bound-search results over the rationals and infinitesimal
+stages.
+-/
+
 open Hex Hex.RealClosure
 
 private def fraction (f : RationalFn Rat) : Lean.Json :=

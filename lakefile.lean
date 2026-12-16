@@ -937,23 +937,6 @@ lean_lib HexRealClosure where
   -- The runnable selected-root tests use `#eval` across the library boundary.
   precompileModules := true
 
--- ci: lib
-@[default_target]
-lean_lib HexRealClosureTests where
-  globs := #[.one `HexRealClosure.Tests, .one `HexRealClosure.BaseJsonTests, .one `HexRealClosure.BaseHistoryTests, .one `HexRealClosure.PackingTests, .one `HexRealClosure.InversePackingTests, .one `HexRealClosure.ValueSignsTests, .one `HexRealClosure.RootOrderTests,
-    .one `HexRealClosure.RootPolicyTests, .one `HexRealClosure.RootFactorsTests, .one `HexRealClosure.TowerRootsTests,
-    .one `HexRealClosure.RootCollectionTests, .one `HexRealClosure.TowerPresentationTests,
-    .one `HexRealClosure.LocalSampleTests, .one `HexRealClosure.ExplorationTests,
-    .one `HexRealClosure.LiveContextTests,
-    .one `HexRealClosure.ReconciledGatherTests, .one `HexRealClosure.ReconciledBaseTests,
-    .one `HexRealClosure.LiveRequestTests,
-    .one `HexRealClosure.SignatureCodecTests,
-    .one `HexRealClosure.TrivialTests, .one `HexRealClosure.TrivialTowerTests,
-    .one `HexRealClosure.TowerEnlargeOrderTests,
-    .one `HexRealClosure.BaseEvaluateTests, .one `HexRealClosure.BasePermutationTests,
-    .one `HexRealClosure.TowerTransportTests, .one `HexRealClosure.BaseInclusionTests,
-    .one `HexRealClosure.SharedBaseTests, .one `HexRealClosure.BaseReconciliationTests]
-
 -- Native CI capacity probes for the actual certificate/context codecs.
 -- ci: exe
 lean_exe hexrealclosure_codec_bytes where
@@ -963,6 +946,7 @@ lean_exe hexrealclosure_codec_bytes where
 -- The deep fixture is type-checked above; only its execution is outside routine CI.
 -- ci: none
 lean_exe hexrealclosure_transport_tests where
+  srcDir := "conformance"
   root := `HexRealClosure.TowerTransportTests
 
 -- ci: lib
@@ -1440,6 +1424,7 @@ lean_lib HexQuerySemantics where
 
 -- ci: none
 lean_exe hexrealclosure_root_order_tests where
+  srcDir := "conformance"
   root := `HexRealClosure.RootOrderTests
 
 -- Ordinary-import consumers of merged family APIs.
@@ -2056,7 +2041,28 @@ lean_lib HexConformance where
 
     ++ #[`HexSignDet.CommonField, `HexSignDet.Conformance, `HexSignDet.CrossCheck, `HexSignDet.FastCheck, `HexSignDet.JsonBytes, `HexSignDet.DescriptorCodec, `HexSignDet.Infinitesimal].map Glob.one
 
-    ++ #[`HexRealClosure.BisectionFrontierTests, `HexRealClosure.IsolationTests,
+    ++ #[`HexRealClosure.Conformance, `HexRealClosure.BisectionFrontierTests,
+      `HexRealClosure.AlgebraicReencodeTests, `HexRealClosure.AlgebraicTests,
+      `HexRealClosure.BaseCatalogTests, `HexRealClosure.BaseEvaluateTests,
+      `HexRealClosure.BaseHistoryTests, `HexRealClosure.BaseInclusionTests,
+      `HexRealClosure.BaseJsonTests, `HexRealClosure.BasePermutationTests,
+      `HexRealClosure.BasePolynomialTests, `HexRealClosure.BaseReconciliationTests,
+      `HexRealClosure.BaseTests, `HexRealClosure.BisectionTests, `HexRealClosure.CodecTests,
+      `HexRealClosure.ExplorationTests, `HexRealClosure.FrameFormatTests,
+      `HexRealClosure.InversePackingTests, `HexRealClosure.LiveContextTests,
+      `HexRealClosure.LiveRequestTests, `HexRealClosure.LocalSampleTests,
+      `HexRealClosure.PackingTests, `HexRealClosure.QAdjoinTests,
+      `HexRealClosure.QueryReductionTests, `HexRealClosure.ReconciledBaseTests,
+      `HexRealClosure.ReconciledGatherTests, `HexRealClosure.RootCollectionTests,
+      `HexRealClosure.RootFactorsTests, `HexRealClosure.RootFrameTests,
+      `HexRealClosure.RootOrderTests, `HexRealClosure.RootPolicyTests, `HexRealClosure.SampleTests,
+      `HexRealClosure.SharedBaseTests, `HexRealClosure.SignatureCodecTests, `HexRealClosure.Tests,
+      `HexRealClosure.TowerConversionTests, `HexRealClosure.TowerEnlargeOrderTests,
+      `HexRealClosure.TowerOrderTests, `HexRealClosure.TowerPresentationTests,
+      `HexRealClosure.TowerRefinementTests, `HexRealClosure.TowerRootsTests,
+      `HexRealClosure.TowerTests, `HexRealClosure.TowerTransportTests,
+      `HexRealClosure.TowerYunTests, `HexRealClosure.TrivialChecks, `HexRealClosure.TrivialTests,
+      `HexRealClosure.TrivialTowerTests, `HexRealClosure.ValueSignsTests, `HexRealClosure.IsolationTests,
       `HexRealClosureTheory.CoefficientSignsConformance,
       `HexRealClosureTheory.PackingConformance,
       `HexRealClosureTheory.ContextOperationsConformance,
@@ -2854,6 +2860,7 @@ lean_exe hexrealclosure_replay_size where
 
 -- ci: none
 lean_exe hexrealclosure_trivial_tests where
+  srcDir := "conformance"
   root := `HexRealClosure.TrivialTowerTests
 
 -- ci: none

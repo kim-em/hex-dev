@@ -29,7 +29,6 @@ BUILD_ONLY_LIBS = {
     "HexPosDefTheoryProofProbe",
     "RealClosureConsumer",
     "HexOrderedFnTests",
-    "HexRealClosureTests",
     "HexRealClosureConformanceSupport",
     "HexRealClosureTheoryTests",
     "HexGraphIsoProofProbe",
