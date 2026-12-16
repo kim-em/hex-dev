@@ -539,7 +539,7 @@ There is no global fuel search, `partial` or classical runtime choice.
 | `Element.inv?` | Convenience `Option` inverse, `none` exactly when the input is zero. |
 | `Context.transport?`, `Context.enlarge`, `Context.enlargeFrame?` | `Context.transport? conversion frame` carries a submitted live frame of values, polynomials and root descriptors into the target of a returned conversion, revalidating each descriptor there. `Context.enlarge context (h : context.enlarge?.isSome = true)` returns the checked enlargement; `Context.enlarge?_exists` and `Context.enlarge?_isSome` discharge the precondition for every staged base with a sign-compatible ordered-field interpretation. `Context.enlargeFrame?` enlarges and transports one submitted frame and succeeds under the same hypothesis (`Context.enlargeFrame?_exists`); given also a model of the old tower, `Context.enlarge_spec` and `Context.enlargeFrame?_success` preserve its values in the infinitesimal extension. Discovery of the live DAG beyond the submitted frame is not provided. |
 | `Yun.decompose`, `roots` | Total decomposition or complete ordered root set, with correctness and validity preservation under interpretation. |
-| `Sample.section`, `sector` | Validated section/sector samples with the finite-sign contract below. |
+| `Sample.section`, `Sample.sector` | Validated section samples, and checked sector samples (`none` for a non-adjacent request), with the finite-sign contract below. |
 | `certify`, `Replay.check` | Result certificates for queries, BKR tables, selected roots, splitting, root lists or samples; Boolean validation of supplied finite data. |
 
 Raw syntax readers and mathematical domain validators may return `Option`:
