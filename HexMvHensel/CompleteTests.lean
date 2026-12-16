@@ -39,7 +39,6 @@ def prime5 : ZMod64.Prime where
   prime := Hex.Nat.isPrimeTrial_isPrime (by decide)
 
 abbrev P := MvPoly 2 Int Mono.lex
-abbrev L := MvPoly 1 Int Mono.lex
 
 def x : P := X 0
 def y : P := X 1

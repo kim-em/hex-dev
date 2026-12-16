@@ -1998,8 +1998,10 @@ for `p = 0` any factor list with `c = 0` reconstructs `p`.
 
 `normalize (e (gcd f h)) = e (gcd f h)` is not stated: Mathlib has no
 `NormalizationMonoid` on `MvPolynomial`, so the expression does not
-typecheck. The normalization fact stays the Mathlib-free `gcd_normalized`,
-and `gcd_associated` is its Mathlib-facing content.
+typecheck. The normalization fact stays the Mathlib-free `gcd_normalized`.
+`gcd_associated` states that `e (gcd f h)` is associated to every greatest
+common divisor in Mathlib's sense; it follows from divisibility and
+maximality alone.
 
 Mathlib has `Polynomial.content` for `R[X]` over a `NormalizedGCDMonoid`
 and no multivariate counterpart, so the content correspondence is the two
