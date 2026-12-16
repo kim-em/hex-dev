@@ -15,7 +15,7 @@ public section
 
 /-! Restore literal algebraic coefficients from supplied lower-level evidence.
 The child certificate is checked in the ordinary kernel; no producer runs in
-these examples. Cross-level graph serialization is a separate interface. -/
+these examples. -/
 namespace Hex.RealClosure.Algebraic.CoefficientSignsConformance
 
 open Hex.SignDet Hex.SignDet.Conformance

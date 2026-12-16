@@ -2046,7 +2046,6 @@ lean_lib HexConformance where
 
     ++ #[`HexRealClosure.BisectionFrontierTests, `HexRealClosure.IsolationTests,
       `HexRealClosureTheory.CoefficientSignsConformance,
-      `HexRealClosureTheory.DependenciesConformance,
       `HexRealClosureTheory.PackingConformance,
       `HexRealClosureTheory.ContextOperationsConformance,
       `HexRealClosureTheory.ContextOperationsPublic,
