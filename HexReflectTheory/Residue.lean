@@ -42,6 +42,19 @@ theorem residueHom_injective (p : Nat) [Hex.ZMod64.Bounds p]
     (F : Type u) [CommRing F] [CharP F p] : Function.Injective (residueHom p F) :=
   (ZMod.castHom_injective F (n := p)).comp HexModArithTheory.ZMod64.equiv.injective
 
+/-- Residue interpretation agrees with the cast of the canonical representative. -/
+theorem residueHom_apply {p : Nat} [Hex.ZMod64.Bounds p]
+    {F : Type u} [CommRing F] [CharP F p] (a : Hex.ZMod64 p) :
+    residueHom p F a = ((a.toNat : Int) : F) := by
+  have ha : (a.toNat : Hex.ZMod64 p) = a := by
+    apply HexModArithTheory.ZMod64.equiv.injective
+    change HexModArithTheory.ZMod64.toZMod (a.toNat : Hex.ZMod64 p) = _
+    rw [HexModArithTheory.ZMod64.toZMod_natCast]
+    rfl
+  calc
+    residueHom p F a = residueHom p F (a.toNat : Hex.ZMod64 p) := congrArg _ ha.symm
+    _ = ((a.toNat : Int) : F) := by rw [map_natCast]; simp
+
 /-- Residue interpretation commutes with ring homomorphisms. -/
 theorem residueHom_comp (p : Nat) [Hex.ZMod64.Bounds p]
     {D : Type u} {F : Type v} [CommRing D] [CommRing F] [CharP D p] [CharP F p]
