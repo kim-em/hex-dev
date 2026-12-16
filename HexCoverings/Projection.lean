@@ -34,14 +34,23 @@ projections. On dense families it overtakes Laplace only from about `8 × 8`
 matrices, where both take tens of seconds or more per family. The comparison
 is the manual driver `hexcoverings_det_bench`.
 
-The native producers avoid determinants. `pscsM` lists the principal
+Compiled code avoids determinants. `pscsM` lists the principal
 subresultant coefficients of a pair, all from one Brown subresultant run
 (`DensePoly.pscs`, equal to the determinants by `DensePoly.pscsWith_det`), in
 `O((m + 1) (n + 1))` coefficient operations for degrees `m` and `n`.
 `Poly.pscM` computes a single coefficient: the resultant of nonzero dense views
 at their degrees by Brown's sequence (`DensePoly.resultantOrdered`,
-`Poly.resultant_eq`), any other by the ticked Laplace expansion. Self pairs of a
-Collins projection are in closed form (`DensePoly.selfPscs`) and reach neither.
+`Poly.resultant_eq`), and any other coefficient at their degrees, zero inputs
+included, from `DensePoly.pscsM`. Self pairs of a Collins projection are in
+closed form (`DensePoly.selfPscs`) and reach neither. The Laplace-bodied
+definitions `psc`, `collinsRaw` and `crossRaw` are compiled through the same runs
+(`psc_eq_impl`, `collinsRaw_eq_impl`, `crossRaw_eq_impl`; `project` through
+`collinsRaw`), as are `Cert.projection` and `Covering.cross`. Their kernel
+bodies are unchanged. Compiled code expands a Laplace determinant only in
+`detSquare` and `detSquareM` themselves, and in `psc` and `pscM` at formal
+degrees other than the inputs' degrees or at an index above the smaller one.
+No compiled caller asks for these: every caller passes the degrees of its dense
+views (`natDegree_toDense` for views built by `toDense`) and index `0`.
 -/
 
 namespace Hex.Coverings

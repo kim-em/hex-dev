@@ -41,13 +41,14 @@ open Hex Hex.RealFormula
 
 variable {k : Nat}
 
-/-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix. -/
+/-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix. Compiled,
+`Poly.psc` reads it off one Brown run (`Poly.psc_eq_impl`). -/
 def laplace (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
 
 /-- `laplace` in a monad (`Poly.pscM`): the same value, computed by Brown's subresultant
-sequence after one `tick` (no checkpoint inside it) for nonzero inputs, and otherwise by the
-determinant (`Poly.detSquareM`), which ticks before expanding each minor of size at least three and before and through each entry–cofactor product (`mulM`). -/
+sequence after one `tick` (no checkpoint inside it) for nonzero inputs, and for a zero input
+by `DensePoly.pscsM` in closed form. -/
 def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
   return MvPoly.Kernel.toList (← Poly.pscM tick f g f.natDegree g.natDegree 0)
 
