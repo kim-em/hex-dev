@@ -91,6 +91,11 @@ def main():
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
                 item.update(exit_code=process.returncode, censored=True)
+            except BaseException:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+                item.update(exit_code=process.returncode, interrupted=True)
+                raise
             finally:
                 item['elapsed_ns'] = time.monotonic_ns() - began
                 save()
@@ -167,20 +172,31 @@ def main():
             procs.append((arm, item, subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True),
                           time.monotonic_ns(), o, e))
         save()
-        deadline = time.monotonic() + args.cap
-        for arm, item, process, began, o, e in procs:
-            try:
-                item['exit_code'] = process.wait(timeout=max(1, deadline - time.monotonic()))
-            except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                process.wait()
-                item.update(exit_code=process.returncode, censored=True)
-            item['elapsed_ns'] = time.monotonic_ns() - began
-            full[arm] = dict(censored=item.get('censored', False),
-                             completed_stages=[line.split()[1] for line in
-                                               (destination / item['stderr']).read_text().splitlines()
-                                               if line.startswith('STAGE ')])
-            save()
+        # Each arm has its own cap from its own start; completion is recorded
+        # when it is first observed.
+        pending = list(procs)
+        while pending:
+            for entry in list(pending):
+                arm, item, process, began, o, e = entry
+                now = time.monotonic_ns()
+                if process.poll() is not None:
+                    item['exit_code'] = process.returncode
+                elif now - began >= args.cap * 1_000_000_000:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+                    item.update(exit_code=process.returncode, censored=True)
+                else:
+                    continue
+                item['elapsed_ns'] = now - began
+                pending.remove(entry)
+                o.flush(); e.flush()
+                full[arm] = dict(censored=item.get('censored', False),
+                                 completed_stages=[line.split()[1] for line in
+                                                   (destination / item['stderr']).read_text().splitlines()
+                                                   if line.startswith('STAGE ')])
+                save()
+            if pending:
+                time.sleep(0.05)
         record['full_tower'] = full
         finished = []
         for arm, item, *_ in procs:

@@ -28,10 +28,11 @@ transcendental over `ℚ(π)`, which is open. This is therefore a different
 workload, not an execution of `tower8`.
 
 The arms differ only in the coefficient cleanliness predicate passed to
-`Algebraic.Context.adjoin`. Eager passes the production predicate, so `r₀`,
-`r₂` and `r₃` (monic, clean coefficients) reduce stored values modulo their
-defining polynomials; `r₁` and `r₄` are not monic and never reduce. Clean
-passes `fun _ => false`, so no level reduces. Polynomials, isolation policy,
+`Algebraic.Context.adjoin`. Eager passes the production predicate, which lets
+a level reduce stored values when the defining factor of the selected root is
+monic with clean coefficients; clean passes `fun _ => false`, so no level
+reduces. The recorded `definitionReduces` flags in the eager arm are `true` at
+`r₀` and `false` at `r₁` (the only levels reached). Polynomials, isolation policy,
 sign queries and selected indices are identical.
 
 **Command.**
@@ -65,14 +66,17 @@ output, and the six-trial children all return the arm-independent hash. The
 oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdout))
 checked root counts and least-root signs only. After the capture the oracle was
 strengthened to also check that the emitted isolating interval and Thom signs
-select exactly the least of Z3's exactly sorted roots, and it rejects files with
-no stages. Rerun on the retained functional outputs it passes for every stage of
-both arms, and it rejects a copy whose `r₀` Thom signs are removed
-([oracle-recheck.stdout](oracle-recheck.stdout); command:
+select exactly the least of Z3's exactly sorted roots, that the index and sign
+lists have equal length, and that each file's stages are exactly `r₀`, `r₁`, …
+in order and as many as requested. Rerun on the retained functional outputs it passes for every stage of
+both arms, and it rejects a copy whose `r₀` Thom signs are removed and a copy
+that repeats the `r₀` row ([oracle-recheck.stdout](oracle-recheck.stdout); command:
 `python3 scripts/oracle/real_closure_tower.py capture/functional-*.stdout`).
 The fixed registrations' `expectedHash` values were pinned after capture to the
-hashes in the retained exports, and the runner's handling of failed or
-interrupted full-tower arms was hardened after capture. Neither change affects
+hashes in the retained exports. After capture the runner was also changed to
+kill interrupted children, to require uncensored full-tower arms to succeed
+with five agreeing stages, and to give each full-tower arm its own cap measured
+from its own start. Neither change affects
 measured code paths, and neither failure path occurred in this capture.
 The fingerprint covers root counts and multiplicities of every root but the
 interval and Thom signs of the selected root only; nonselected roots are not

@@ -97,6 +97,8 @@ def selects_least(level, record, found, coefficients):
     """The emitted interval and Thom signs isolate exactly Z3's least root."""
     parts = record.split('|')
     indices, signs = json.loads(parts[2]), json.loads(parts[3])
+    if len(indices) != len(signs):
+        return False
     bounds = []
     for text in (part.strip() for part in parts[4:6]):
         if text in ('-inf', '+inf'):
@@ -145,24 +147,33 @@ def main():
         data[name] = (level, found, coefficients)
     print(json.dumps(dict(oracle='z3rcf', stages=expected)))
     failures = 0
+    names = [x['stage'] for x in expected]
     for path in args.functional:
-        seen = 0
+        seen, requested = [], None
         for line in path.read_text().splitlines():
             row = json.loads(line)
+            if 'fingerprint' in row:
+                requested = row.get('stages')
             if 'observation' not in row:
                 continue
             o = row['observation']
+            seen.append(o['stage'])
+            if o['stage'] not in data:
+                failures += 1
+                print(json.dumps(dict(file=path.name, stage=o['stage'], agrees=False)))
+                continue
             want = next(x for x in expected if x['stage'] == o['stage'])
             level, found, coefficients = data[o['stage']]
-            seen += 1
             ok = (o['roots'] == want['roots'] and o['generatorSign'] == want['generatorSign']
                   and o['equationSign'] == 0 and all(m == 1 for m in o['multiplicities'])
                   and selects_least(level, o['record'], found, coefficients))
             failures += not ok
             print(json.dumps(dict(file=path.name, arm=row['arm'], stage=o['stage'], agrees=ok)))
-        if seen == 0:
+        # The stages must be exactly r0, r1, ... in order, as many as requested.
+        if not seen or seen != names[:len(seen)] or (requested is not None and requested != len(seen)):
             failures += 1
-            print(json.dumps(dict(file=path.name, agrees=False, error='no stages')))
+            print(json.dumps(dict(file=path.name, agrees=False,
+                                  error='stage sequence', seen=seen, requested=requested)))
     return 1 if failures else 0
 
 
