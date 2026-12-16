@@ -12,6 +12,19 @@ import all HexSignDet.Codec.Bytes
 
 public section
 
+/-!
+# Byte and text formats for tower values and polynomials
+
+`Serialized.codec` is the JSON codec of a context signature with its payload (`codec_lawful`),
+printed by `Serialized.writeBytes` / `writeText` and parsed under lexical limits by
+`Serialized.readBytes`. On top of it, `Context.writeBytes`, `readBytes`, `writeText`, `readText`
+and their polynomial forms serialize values of a given context, rejecting a different context
+binding (`Context.readBytes_stale`); `Catalog.restoreElementBytes` and `restorePolynomialBytes`
+(with text forms) reconstruct the context from a catalog first; and `Root.writeValueBytes` /
+`readValueBytes` serialize a root's value in its own context. Each reader has a `_write`
+roundtrip theorem.
+-/
+
 namespace Hex.RealClosure.Tower
 
 open SignDet

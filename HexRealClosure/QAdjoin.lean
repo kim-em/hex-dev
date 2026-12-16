@@ -10,6 +10,15 @@ public import HexNumberField.Convert
 
 public section
 
+/-!
+# Packing number-field coordinates at a selected root
+
+`Root.Handle.packQAdjoin` packs `Hex.QAdjoin` coordinates over a handle's canonical generator as an
+`Element` of that root's extension. `packQAdjoinOf` accepts coordinates over a generator proved
+equal to the canonical root, and `packQAdjoin?` checks that equality at run time and returns
+`none` otherwise.
+-/
+
 namespace Hex.RealClosure.Root.Handle
 
 /-- Pack fixed-field coordinates at this handle's selected real generator.

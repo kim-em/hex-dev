@@ -8,6 +8,35 @@ module
 public import HexRealClosure.Bisection
 public meta import HexRealClosure.Bisection
 
+/-!
+# Isolating-interval bisection conformance checks
+
+Checks `bisect?` and `split?` on `X² - 2` and `(X² - 2)(X - 1)` over `[0, 2]`, under several
+leading-coefficient scalings.
+
+- **Oracle:** none (expected values are hand-determined: `√2` lies in `(1, 2)` and the midpoint `1`
+  is a root of `X - 1` only)
+- **Mode:** always
+- **Covered operations:**
+  - `bisect?`
+  - `split?`
+  - `midpoint`
+  - `Sturm.prepare`
+  - `Sturm.queryPrepared`
+- **Covered properties:**
+  - bisection at the midpoint `1` gives two halves meeting at `1` and sharing one head
+  - a root at the midpoint is removed and recorded, and the head keeps the remaining factor with its
+    leading coefficient
+  - the left half has no root of the head and the right half has one
+  - `split?` rejects a cut at an endpoint
+  - `Split.mk` is not accessible
+- **Covered edge cases:**
+  - negative and fractional leading coefficients
+  - the zero polynomial
+  - a repeated root (`(X - 1)²`)
+  - a reversed interval
+-/
+
 namespace Hex.RealClosure.Bisection.Tests
 
 private def sample (scale : Rat) (rootCut : Bool) : Option (Array Bool) := do

@@ -8,6 +8,36 @@ module
 public import HexRealClosure.Sample
 public import HexRealClosure.SampleSigns
 
+/-!
+# Local section and sector sample conformance checks
+
+Checks section and sector samples of `family` for polynomial families over `ℚ` with irrational
+roots, and over `ℚ(ε)` with infinitesimally close roots.
+
+- **Oracle:** none (expected values are hand-computed sign vectors of each family on its sections
+  and sectors)
+- **Mode:** always
+- **Covered operations:**
+  - `family`
+  - `Family.sections`
+  - `Family.sectors`
+  - `Family.sector?`
+  - `Family.sectorBetween?`
+  - `Family.cells`
+  - `Family.boundaries`
+- **Covered properties:**
+  - sample sign vectors match the expected section and sector signs and the ordinary cell signs
+  - each sample lies in its cell, and its context adds at most two root levels
+  - `sectorBetween?` accepts adjacent boundaries and the outer rays, and rejects reversed,
+    non-adjacent or non-boundary endpoints
+  - an irreducible cubic yields three boundaries, and `X² - 2` and `(X² - 2)(X² - 3)` yield four
+- **Covered edge cases:**
+  - repeated roots (`q` and `q²`), which merge into shared boundaries
+  - a family of a nonzero constant and the zero polynomial, with the whole line as one sector
+  - roots `ε` and `2ε` in `ℚ(ε)`
+  - an out-of-range sector index
+-/
+
 namespace Hex.RealClosure.Tower.Sample.LocalTests
 
 private def registry : BaseContext.Registry := fun _ => none

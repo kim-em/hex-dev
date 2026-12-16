@@ -12,6 +12,16 @@ import all HexSignDet.Codec.Json
 
 public section
 
+/-!
+# JSON codec for algebraic extension elements
+
+`Element.codec` encodes an `Element` literally: the zero as `[]` and a nonzero as its stored
+polynomial with its cached sign. Decoding validates every predecessor coefficient and recomputes
+the sign through `Element.restore?`. `Element.codec_lawful` proves the roundtrip, and
+`Element.codec_refines` shows a refining predecessor reader gives a refining element reader. The
+file also provides a `Hashable` instance on stored literals.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

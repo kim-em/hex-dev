@@ -9,6 +9,33 @@ public import HexRealClosure.CompleteRoots
 
 public section
 
+/-!
+# Complete real-root assembly conformance checks
+
+Checks `Roots.roots` and `Roots.assemble` over `ℚ` and over a selected-root coefficient field,
+including multiplicities recovered from square-free decomposition and extraction of the root zero.
+
+- **Oracle:** none (expected values are the hand-factored real roots and multiplicities of each
+  input)
+- **Mode:** always
+- **Covered operations:**
+  - `Roots.roots`
+  - `Roots.assemble`
+- **Covered properties:**
+  - `-3 X² (X² - 2)³ (X - 3)⁵` has the roots `-√2, 0, √2, 3` with multiplicities `3, 2, 3, 5`, in
+    strictly increasing order
+  - the roots `0` and the cut point `1` are returned as coefficient points
+  - factors without real roots contribute nothing and do not change other multiplicities
+  - over `ℚ(√2)`, `Y - √2` has the simple root `√2`
+- **Covered edge cases:**
+  - the zero polynomial, whose root set is everything
+  - nonzero constants
+  - a pure power `-5X⁶`
+  - a polynomial without real roots (`X² + 1`)
+  - repeated rational roots away from zero (`(2X² - 5X + 3)²`)
+  - a simple zero beside a repeated nonzero root
+-/
+
 open Hex Hex.RealClosure
 
 private def require (test : Bool) (message : String) : IO Unit :=

@@ -9,6 +9,14 @@ public import HexRealClosure.TowerRoots
 
 public section
 
+/-!
+# Sorted, deduplicated lists of tower roots
+
+`Root.insert` inserts a tower root into an ascending list using `Root.compare`, keeping one
+representative of equal roots, and `Root.sort` orders and deduplicates a list of root handles by
+insertion sort.
+-/
+
 namespace Hex.RealClosure.Tower.Root
 variable {registry : BaseContext.Registry} {parent : Context registry}
 

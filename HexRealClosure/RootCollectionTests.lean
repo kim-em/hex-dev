@@ -10,6 +10,35 @@ public import HexRealClosure.TowerCatalog
 
 public section
 
+/-!
+# Root collection conformance checks
+
+Checks collecting selected roots into one shared context with `Context.collect?` and
+`Context.collect`, for `√2`, `√3`, a rational point and the conjugates `±√2`.
+
+- **Oracle:** none (expected values are hand-determined root equations, signs and the identity
+  `s⁴ - 10s² + 1 = 0` for `s = √2 + √3`)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.collect?`
+  - `Context.collect`
+  - `Context.roots`
+  - `Root.ofSelection`
+  - `entry.apply`
+- **Covered properties:**
+  - collected roots keep their equations, signs and order
+  - arithmetic and inversion mixing roots from different sources holds in the shared context
+  - `apply` transports products and inverses from each source context
+  - source contexts and their readers remain valid, and the shared context rejects serialized
+    values of a source context
+  - collected conjugates are increasing and sum to zero, with inversion over the reducible
+    defining polynomial
+- **Covered edge cases:**
+  - a non-monic defining polynomial (`3(X² - 3)`)
+  - a rational point `0`
+  - the same root collected twice
+-/
+
 namespace Hex.RealClosure.Tower.Collection.Tests
 
 private def registry : BaseContext.Registry := fun _ => none

@@ -9,6 +9,19 @@ public import HexRealClosure.SignFacts
 
 public section
 
+/-!
+# Checked packing records for algebraic extension elements
+
+A `Packing context` records an original polynomial, its reduced representative, the packed
+`Element` and joint sign evidence for the representative and for the zero difference between the
+original and the representative. `Packing.make?` binds supplied evidence and `SignFact`s to a
+request, `Packing.readMemo?` reads it from checked graph entries, and `Packing.build?` produces it
+by native sign determination; `make?_bindings` and `build?_bindings` show the result answers the
+original request. `Packing.find` looks records up by original polynomial, and
+`Element.replayPack` packs from a record list with `Element.missing` as fallback;
+`Element.replayPack_eq` shows it always agrees with `Element.ofPoly`.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]

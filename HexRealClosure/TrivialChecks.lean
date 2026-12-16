@@ -11,6 +11,39 @@ public import HexRealClosure.TowerCatalog
 
 public section
 
+/-!
+# Trivial-tower cross-check conformance checks
+
+Defines `check` and `runWith`, which compare roots, values and root comparisons of native tower
+contexts over `ℚ` against the canonical real algebraic number backend through `Map`. The
+`hexrealclosure_trivial_tests` executable (`TrivialTowerTests`) runs them natively.
+
+- **Oracle:** none (expected values are cross-checks against the canonical backend's
+  `RealAlgebraicNumber` roots and arithmetic)
+- **Mode:** always (`scripts/ci/run_oracles.sh` runs the `hexrealclosure_trivial_tests` executable)
+- **Covered operations:**
+  - `Map.rational`
+  - `Map.adjoin`
+  - `Map.ofSuffix`
+  - `Map.value`
+  - `Map.compareRoots`
+  - `Map.output`
+  - `Context.roots`
+- **Covered properties:**
+  - native roots of each fixture, converted through `Map.output`, equal the backend roots with
+    multiplicities
+  - `compareRoots` agrees with native root comparison, including equality of `∛2` selected from
+    the non-monic reducible `3(X³ - 2)(X - 3)` and from `X³ - 2`
+  - conversion preserves `a³ = 2`, inverses, totalized `0⁻¹ = 0`, comparison, and the nested root
+    `b² = a` selected by a Thom encoding
+  - a value written in the nested context reads back, and a predecessor value is rejected
+- **Covered edge cases:**
+  - the zero polynomial and a constant
+  - repeated roots with algebraic coefficients
+  - a cubic with non-real conjugates
+  - a root at zero
+-/
+
 namespace Hex.RealClosure.Trivial.Checks
 
 def registry : BaseContext.Registry := fun _ => none

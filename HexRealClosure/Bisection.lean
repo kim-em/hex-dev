@@ -10,6 +10,18 @@ public import HexSturm
 
 public section
 
+/-!
+# Bisection cuts of Sturm-prepared intervals
+
+A cut at a point classifies as `Mode.regular` when the polynomial is nonzero there and as
+`Mode.root` when it vanishes there, in which case the linear factor is removed by `deflate?`
+(`Mode.read?`); `Mode.head` is the polynomial used afterwards. `Split` holds the two
+`Sturm.PreparedDomain`s on either side of the cut, both prepared for that head. `split?` cuts
+only at a strictly interior point, and `splitPrepared?` cuts an existing prepared domain, reusing
+its Sturm sequence for a regular cut (`splitPrepared?_eq` shows the results agree).
+`split?_isSome` characterizes success, and `bisect?` cuts a finite interval at its `midpoint`.
+-/
+
 namespace Hex.RealClosure.Bisection
 
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]

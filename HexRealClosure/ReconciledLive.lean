@@ -11,6 +11,16 @@ import all HexRealClosure.LiveRequest
 
 public section
 
+/-!
+# Gathering live requests with base reconciliation
+
+`Live.Request.gatherReconciled?` gathers a request's owner contexts into one target with
+`Shared.gatherReconciled?`, then transports every requested frame along the resulting maps,
+returning a `Collection`. `Request.gatherReconciled?_of_success` shows that a successful gather and
+transport yield a collection with that shared target, and `Request.gatherReconciled?_shared`
+recovers the underlying gather from an accepted collection.
+-/
+
 namespace Hex.RealClosure.Tower.Live
 
 variable {registry : BaseContext.Registry}

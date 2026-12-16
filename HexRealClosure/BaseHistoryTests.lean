@@ -8,6 +8,35 @@ module
 public import HexRealClosure.ConstructedGather
 
 public section
+
+/-!
+# Real-prefix construction history conformance checks
+
+Checks staged construction of real prefixes with `RealPrefix.extend?` and its catalog installation
+with `Catalog.construct?`, using the two-stage test readers `offer` and `reader`.
+
+- **Oracle:** none (expected values are theorems about the code under test and compiled controls)
+- **Mode:** always
+- **Covered operations:**
+  - `RealPrefix.extend?`
+  - `RealPrefix.Ready`
+  - `Catalog.construct?`
+  - `Tower.Live.Request.gatherConstructed?`
+- **Covered properties:**
+  - two missing stages are built in order, each at its exact predecessor (`construct_two`)
+  - repeated keys reuse constructed stages (`duplicate_keys`)
+  - existing keys need no provider (`reuse_existing`)
+  - the two-stage reader satisfies readiness (`ready_two`)
+  - construction installs its target in the catalog (`install_two`), and rebuilding the same path
+    reuses the installed catalog (`installed_reused`, `reinstall_two`)
+  - `rationalControls` runs construction, catalog reads and gathering over the rational prefix
+- **Covered edge cases:**
+  - a missing second-stage step rejects without modifying the catalog (`missing_second`,
+    `install_missing`)
+  - an empty key list
+  - an empty gather request
+-/
+
 namespace Hex.RealClosure.BaseContext.HistoryTests
 
 /-- A test reader offers progress only at its exact requested predecessor. -/

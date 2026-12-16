@@ -10,6 +10,31 @@ public meta import HexRealClosure.ValueSigns
 
 public section
 
+/-!
+# Value-sign record conformance checks
+
+Checks building and reading `ValueSign` records at the root `√2` of `(X² - 2)(X - 3)` on `(1, 2)`.
+
+- **Oracle:** none (expected values are cross-checks of each reader against the built record)
+- **Mode:** always
+- **Covered operations:**
+  - `ValueSign.build?`
+  - `ValueSign.readMemo?`
+  - `ValueSign.readPacket?`
+  - `ValueSign.find`
+  - `Element.restore?`
+- **Covered properties:**
+  - memo and packet reads return the restored value with its literal polynomial `x + head`, at
+    the defining degree
+  - readers reject an unrelated value, a different root domain, an out-of-range memo index and a
+    malformed packet
+  - `find` returns no record for an unrelated value
+  - `ValueSign.mk` is not accessible
+- **Covered edge cases:**
+  - the zero element
+  - a non-monic defining polynomial (scale `2`)
+-/
+
 namespace Hex.RealClosure.Algebraic.ValueSign.Tests
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]
 private def head : DensePoly Rat := (x * x - DensePoly.C 2) * (x - DensePoly.C 3)

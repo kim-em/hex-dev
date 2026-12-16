@@ -10,6 +10,34 @@ public meta import HexRealClosure.BaseCodec
 
 public section
 
+/-!
+# Base-context element conformance checks
+
+Checks `Element` arithmetic, sign and serialization over `ℚ`, `ℚ(ε)` and `ℚ(ε, δ)`.
+
+- **Oracle:** none (expected values are hand-determined signs under the order `0 < δ < ε` with
+  both infinitesimal, and round-trips of values written by the code under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Element.isClean`
+  - `Element.sign`
+  - `Element.embed`
+  - `Element.read`
+  - `Element.write`
+- **Covered properties:**
+  - `0 < ε < 1`, `1/ε` exceeds `10⁶`, and `δ` is below `ε`
+  - polynomial values are clean and values with a nontrivial denominator are not
+  - `read` after `write` is the identity (`Element.read_write`)
+  - noncanonical serialized fractions are normalized on read
+  - elements of different contexts or registries cannot be mixed implicitly, and the context
+    constructors are not accessible
+- **Covered edge cases:**
+  - zero
+  - reading at the wrong context
+  - an empty denominator, a zero denominator or a nested malformed coefficient
+  - a fraction at the rational base and an unknown signature
+-/
+
 namespace Hex.RealClosure.BaseContext.Tests
 
 private def registry : Registry := fun _ => none

@@ -11,6 +11,17 @@ public import HexSignDet.Codec.Laws
 
 public section
 
+/-!
+# JSON codec for staged base-field values
+
+`Syntax.literal` and `Syntax.ofLiteral` convert the recursive base `Syntax` to and from the
+structured `Literal` form, tagging rationals (as canonical numerator and denominator) and
+fractions; `Syntax.ofLiteral_literal` is the roundtrip. `Element.codec` is the resulting
+`ValueCodec` for one staged base context: decoding checks the literal shape, canonical rationals
+and then the context's own `read`, and `Element.codec_lawful` proves the roundtrip.
+`Element.codec_encode_rational` and `Element.codec_decode_rational` give the rational-base case.
+-/
+
 namespace Hex.RealClosure.BaseContext
 open Tower SignDet
 

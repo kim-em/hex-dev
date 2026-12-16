@@ -13,6 +13,19 @@ import all HexRealClosure.ValueSigns
 import all HexRealClosure.InversePacking
 
 public section
+
+/-!
+# Reading sign records with supplied query computations
+
+`SelectedSigns.readQueries?` selects signs at a root from a checked memo, taking the query list
+and derivative prefix as arguments proved equal to the ordinary ones. On top of it,
+`Packing.readMemoQueries?`, `ValueSign.readMemoQueries?`, `Packing.Inverse.readMemoQueries?` and
+`Packing.Inverse.readMemoCandidate?` read packing, value-sign and inverse records.
+`Replay.readPacketMemo?` decodes and validates a JSON evidence graph, and
+`Replay.readPacketMemoOperations?` does so with supplied arithmetic operations. Each reader has an
+`_eq` theorem identifying it with the ordinary computation, including rejection.
+-/
+
 namespace Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Sub E] [Mul E] [NatCast E] [DecidableEq Ctx]

@@ -9,6 +9,20 @@ public import HexRealClosure.BaseHistory
 public import HexRealClosure.BaseCatalog
 
 public section
+
+/-!
+# Constructing and installing real prefixes in a catalog
+
+`Catalog.construct?` builds a real prefix with `RealPrefix.extend?` and then inserts it into the
+catalog, or keeps the catalog unchanged if that path is already installed. The result is a
+`Catalog.Construction` recording the target prefix, the returned catalog and the lookup of the
+target there. `Catalog.construct?_success`, `Catalog.construct?_reuse` and
+`Catalog.construct?_missing` cover success, reuse of an installed path and failure of the
+construction; `Construction.installed`, `Construction.preserved` and `Construction.covers` show the
+target is in the returned catalog, every old entry remains, and the target contains every original
+and requested key.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- A constructed native provider history and its retained catalog.

@@ -11,6 +11,28 @@ public import HexRealClosure.BaseJson
 
 public section
 
+/-!
+# Rational base JSON codec conformance checks
+
+Checks the JSON codec of the rational number-field base `NumberField.base` and audits the axioms
+used by the base codec theorems.
+
+- **Oracle:** none (expected values are the `[0, num, den]` encoding of a rational, stated as
+  theorems)
+- **Mode:** always
+- **Covered operations:**
+  - `NumberField.base` codec `encode`
+  - `NumberField.base` codec `decode`
+- **Covered properties:**
+  - a rational encodes as `[0, q.num, q.den]` and decodes back (`encode_rational`,
+    `decode_rational`)
+  - decoding composes in `Except` to recover the stored rational (`decode_bind`, `bind_three`)
+  - the base codec theorems and these checks depend only on `propext`, `Classical.choice` and
+    `Quot.sound`
+- **Covered edge cases:**
+  - a negative non-integer rational (`-3/2`, `decode_negative`)
+-/
+
 namespace Hex.RealClosure.BaseJsonTests
 
 theorem encode_rational (registry : BaseContext.Registry) (q : Rat) :

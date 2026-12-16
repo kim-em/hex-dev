@@ -14,6 +14,20 @@ import all HexSignDet.Codec.Json
 
 public section
 
+/-!
+# Tower contexts: staged base followed by algebraic root extensions
+
+A `Signature` is the full identity of a tower context: its base signature and the literal frame of
+each root descriptor, with `Signature.literal`, `Signature.ofLiteral` and the lawful
+`Signature.codec`; `contextCodec` encodes a reference to the enclosing signature as `[0]`.
+`rootData` serializes a descriptor with its evidence graph. A `Chain` builds a tower from a
+`BaseContext.Context` by successive `Algebraic.Context.adjoin` extensions, and `Context` packs a
+chain with its value type, field operations, `Context.sign`, `Context.signature` and
+`Context.codec`. `Context.base` packs a base context, and `Context.adjoin?` adds a root, returning
+an `Extension` with the extended context, the embedding of the predecessor, the generator and the
+packing map; `Context.adjoin_spec` and `Context.pack_spec` characterize it.
+-/
+
 namespace Hex.RealClosure.Tower
 open SignDet
 

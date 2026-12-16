@@ -13,6 +13,33 @@ public meta import HexRealClosure.ReconciledLive
 
 public section
 
+/-!
+# Reconciled gathering conformance checks
+
+Checks `Shared.gatherReconciled?`, `Shared.registerReconciled?`, `Shared.addReconciled?` and
+`Request.gatherReconciled?` on owners built from `α = √2`, `β = √α` and `ε`, with target `ℚ(ε, δ)`.
+
+- **Oracle:** none (expected values are hand-determined root equations, signs and infinitesimal
+  order, and hand-counted root levels)
+- **Mode:** always
+- **Covered operations:**
+  - `Shared.gatherReconciled?`
+  - `Shared.registerReconciled?`
+  - `Shared.addReconciled?`
+  - `Shared.value`
+  - `Shared.polynomial`
+  - `Request.gatherReconciled?`
+- **Covered properties:**
+  - child and parent owners share their common root level and keep `β² = α` and `α² = 2`
+  - `ε` stays below the positive root `β`, and polynomial coefficients are transported
+  - re-registering an owner adds no root level and preserves values computed in the previous target
+  - the shared target rejects serialized values of the original owner
+  - a reconciled live root request keeps frame order, and its refreshed descriptor vanishes at the
+    positive generator
+- **Covered edge cases:**
+  - an owner with more infinitesimals than the target is rejected
+-/
+
 namespace Hex.RealClosure.Tower.ReconciledTests
 
 private def registry : BaseContext.Registry := fun _ => none

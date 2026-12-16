@@ -11,6 +11,48 @@ public meta import HexRealClosure.LiveContext
 
 public section
 
+/-!
+# Shared live-context conformance checks
+
+Checks assembly of a shared target context from several owner contexts with `Shared.gather?`,
+`Shared.add?` and `Shared.register?`, and its enlargement by a fresh infinitesimal with
+`Shared.enlarge?`, over owners built from `√2`, `√3`, `ε` and `δ`.
+
+- **Oracle:** none (expected values are hand-determined root equations, signs and the strict order
+  of infinitesimals, and hand-counted root levels of each shared signature)
+- **Mode:** always
+- **Covered operations:**
+  - `Shared.gather?`
+  - `Shared.add?`
+  - `Shared.register?`
+  - `Shared.enlarge?`
+  - `Shared.value`
+  - `Shared.polynomial`
+  - `Context.enlarge?`
+  - `Inclusion.base?`
+- **Covered properties:**
+  - owner maps preserve root equations, signs and the order `δ < ε < √2`, and transport
+    polynomial coefficients together
+  - enlargement adds a positive parameter below every earlier infinitesimal and commutes with the
+    owner maps
+  - registration reuses a root already present in the target: the same owner again, an owner and
+    its enlargement in either order, alternative isolating intervals, an equivalent non-monic
+    reducible defining polynomial, and independent roots adjoined in the opposite order
+  - a conjugate root selected by a different interval or by a derivative sign is identified with
+    the negation of the existing root
+  - a linear root and a cached rational value stay in the coefficient field and add no root level,
+    while an uncached rational root selected by a reducible polynomial adds one
+  - parent/child and sibling owners share their common ancestor and keep coefficient dependencies
+  - a reducible defining polynomial sharing the factor `X² - 2` but selecting `√3` appends a root
+    level
+  - serialized values and polynomials of the previous target are rejected by the enlarged target
+- **Covered edge cases:**
+  - decreasing infinitesimal depth is rejected
+  - an owner base deeper than the declared target is rejected
+  - a non-monic linear defining polynomial
+  - a reducible defining polynomial whose selected root is rational
+-/
+
 namespace Hex.RealClosure.Tower.LiveTests
 
 private def registry : BaseContext.Registry := fun _ => none

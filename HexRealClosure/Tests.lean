@@ -33,6 +33,66 @@ public meta import HexRealClosure.ZeroFactor
 
 public section
 
+/-!
+# Real-closure core conformance checks
+
+Checks selected-root expressions and packed elements at `√2`, the root of `(X² - 2)(X - 3)` on
+`(1, 2)`, together with Yun's square-free decomposition, root bounds, deflation and zero-factor
+extraction. It also imports several of the other `HexRealClosure` test modules.
+
+- **Oracle:** none (expected values are hand-computed signs, closed-form inverses such as
+  `(x - 3)⁻¹ = -(x + 3)/7`, hand-factored square-free decompositions and hand-computed bounds,
+  cross-checked against `RealAlgebraicNumber` where noted)
+- **Mode:** always
+- **Covered operations:**
+  - `Root.validate`
+  - `Expression.sign?`
+  - `Expression.inverse?`
+  - `Expression.split?`
+  - `Expression.refine`
+  - `Expression.transport`
+  - `toCanonical`
+  - `Element.ofPoly`
+  - `Element.refine`
+  - `Element.packedPoly`
+  - `Element.transportPoly`
+  - `Element.rebindPoly`
+  - `Element.refinePoly`
+  - `Root.handle`
+  - `Yun.decompose`
+  - `Yun.decomposeRaw`
+  - `Yun.reconstruct`
+  - `Yun.check`
+  - `Bounds.check`
+  - `Bounds.find?`
+  - `deflate?`
+  - `ZeroFactor.remove`
+- **Covered properties:**
+  - signs, zero tests and inverses at the selected root, including the gcd split of the reducible
+    defining polynomial
+  - a descriptor bound to a different context is rejected (`Root.validate_context`)
+  - refinement by the factor `X² - 2` preserves signs and values, and keeps a non-monic scalar
+  - the canonical real algebraic number agrees with the selected root, also when selected by a Thom
+    encoding on a wide interval or by an unbounded interval
+  - semantic `equal` holds where structural `==` fails, and division, gcd, xgcd and derivatives
+    over packed coefficients use semantic zero
+  - stored representatives are reduced only for monic defining polynomials with integral
+    coefficients
+  - Yun decomposition reconstructs its input with matching degree sum, and `Yun.check` rejects
+    a wrong multiplicity and out-of-order, overlapping, powered or non-monic factor lists
+  - `Bounds.check` rejects equality at the strict threshold, and `Bounds.find?` returns `4` for
+    `X² - 2`
+  - deflation and zero extraction remove exact roots over `ℚ` and over packed coefficients
+- **Covered edge cases:**
+  - zero and constant polynomials for Yun and deflation, and the zero polynomial for bounds
+  - inverting a literal zero and an element zero at the selected root
+  - non-monic and fractional defining polynomials
+  - a cofactor with no root in the interval, for which splitting yields no refinement
+  - a pure fifth power, a repeated irreducible quadratic, and repeated roots at zero
+  - a root beyond every dyadic bound candidate, and a rational root that the finite bound search
+    misses
+-/
+
 namespace Hex.RealClosure.Tests
 
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]

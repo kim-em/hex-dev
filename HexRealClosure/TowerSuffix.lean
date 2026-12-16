@@ -9,6 +9,17 @@ public import HexRealClosure.TowerTransport
 
 public section
 
+/-!
+# Root suffixes and origins of tower contexts
+
+`Suffix.snoc`, `Suffix.append` and `Suffix.length` extend, concatenate and measure validated
+suffixes of root adjunctions, with lemmas on their final contexts. An `Origin target` records a
+staged base and a suffix of root extensions whose final context is `target`; `Origin.base`,
+`Origin.length` and `Origin.snoc` access and extend it. `Context.origin` recovers the origin of any
+tower context by following its predecessor chain (`Chain.origin`), and `Context.castDescriptor` /
+`Context.adjoin_cast` transport descriptors along context equalities.
+-/
+
 namespace Hex.RealClosure.Tower
 
 open SignDet

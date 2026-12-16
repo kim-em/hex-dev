@@ -10,6 +10,29 @@ public meta import HexRealClosure.TowerInclusion
 
 public section
 
+/-!
+# Base reconciliation conformance checks
+
+Checks `BaseReconciliation.make?` and the tower wrappers `Conversion.reconcileBase` and
+`Inclusion.reconcileBase?` on the ordered path from `ℚ(ε)` to `ℚ(ε, δ, η)`.
+
+- **Oracle:** none (expected values are the hand-computed embedding of `ε`, cross-checked against
+  `BaseInclusion.make?`)
+- **Mode:** always
+- **Covered operations:**
+  - `BaseReconciliation.make?`
+  - `Conversion.reconcileBase`
+  - `Inclusion.reconcileBase?`
+  - `Inclusion.polynomial`
+- **Covered properties:**
+  - reconciliation sends `ε` to its embedding and agrees with the ordered `BaseInclusion`
+  - reconciliation commutes with field arithmetic, including totalized inversion
+  - polynomial transport maps each coefficient
+- **Covered edge cases:**
+  - `0⁻¹`
+  - reconciliation of decreasing infinitesimal depth is rejected
+-/
+
 namespace Hex.RealClosure.Tower.BaseReconciliationTests
 
 private def registry : BaseContext.Registry := fun _ => none

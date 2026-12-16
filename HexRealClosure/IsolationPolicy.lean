@@ -9,6 +9,16 @@ public import HexRealClosure.IsolationRoots
 
 public section
 
+/-!
+# Selectable root isolation policies
+
+`Isolation.Policy` chooses how finite real-root isolation prepares its intervals: `standard` uses
+the root-bound search and bisection of `Isolation.dispatch?`, `bounded` uses the root bound
+without bisection, and `whole` uses one whole-line domain. `Policy.dispatch?` prepares the chosen
+`Route`, and `Policy.complete?` completes every remaining interval with the descriptor producer;
+`complete?_standard` shows the standard policy is `Isolation.complete?`.
+-/
+
 namespace Hex.RealClosure.Isolation
 
 /-- Finite isolation choices. The standard policy uses the prescribed bound

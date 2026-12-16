@@ -11,6 +11,37 @@ public meta import HexRealClosure.LiveRequest
 
 public section
 
+/-!
+# Live request gathering conformance checks
+
+Checks `Request.gather?` and `Collection.enlarge?` on dependency-closed requests built from the
+roots `α = √2` and `β = √α` together with a computed value and a polynomial over `ℚ(α, β)`.
+
+- **Oracle:** none (expected values are hand-determined root equations and signs, and hand-counted
+  frame, value, polynomial and descriptor list lengths)
+- **Mode:** always
+- **Covered operations:**
+  - `Request.gather?`
+  - `Collection.enlarge?`
+  - `Collection.frame`
+  - `rootRequest`
+  - `Root.ofSelection`
+  - `Root.point`
+- **Covered properties:**
+  - gathering keeps frame order and list lengths and shares the common root ancestry
+  - transported values satisfy `α² = 2` and `β² = α` with both roots positive
+  - each transported descriptor vanishes at its generator, brackets it strictly, is rebound to the
+    target signature and revalidates
+  - computed values and polynomial coefficients are transported together
+  - enlargement, applied twice, preserves zero and all checked facts and orders the added parameter
+    below the previous one
+  - the enlarged target rejects stale descriptors, serialized values and serialized polynomials
+- **Covered edge cases:**
+  - the empty request, gathered and enlarged
+  - a rational point root, which carries no descriptor
+  - an owner with an infinitesimal not in the target is rejected
+-/
+
 namespace Hex.RealClosure.Tower.Live.Tests
 
 private def registry : BaseContext.Registry := fun _ => none

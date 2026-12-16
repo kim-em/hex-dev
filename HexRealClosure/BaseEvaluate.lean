@@ -12,6 +12,22 @@ import all HexPoly.Operations
 
 public section
 
+/-!
+# Substitution embeddings of rational function fields
+
+`FieldEmbedding.evaluate` extends a field embedding `K → L` to `RationalFn K → L` by sending the
+variable to a value `x` that is transcendental over the image of `K` (no nonzero polynomial over
+`K` maps to one vanishing at `x`); `evaluateValue` is its underlying map. Transcendence is supplied
+for formal variables by `formal_independent` and carried up a rational-function level by
+`rationalFunctions_independent`, which clears denominators (`clear_denominators`) and uses
+`combine_eq_zero`. `rationalFunctions_ext` shows an embedding of a rational function field is
+determined by its values on coefficients and the variable.
+
+`FieldEmbedding.swap` exchanges the two variables of `RationalFn (RationalFn K)`; `swap_outer`,
+`swap_inner`, `swap_coefficient` and `swap_involution` describe it; `BaseTower.adjacent` builds
+its variable exchanges from `swap`.
+-/
+
 namespace Hex.RealClosure.BaseContext.FieldEmbedding
 
 variable {K L : Type} [Lean.Grind.Field K] [DecidableEq K]

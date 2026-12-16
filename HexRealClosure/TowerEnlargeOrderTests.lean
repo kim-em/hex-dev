@@ -10,6 +10,31 @@ public import HexRealClosure.TowerCatalog
 
 public section
 
+/-!
+# Tower enlargement order conformance checks
+
+Checks `Context.enlargeWithParameter?` over `ℚ`, over an infinitesimal extension, and over towers
+with algebraic roots: the added parameter is positive and below each positive value in a fixed list
+of old values.
+
+- **Oracle:** none (each old value's sign in the original context is the reference for its sign
+  after enlargement; the order claims compare the parameter with values such as
+  `√2 - 1414213/10⁶` and `ε⁵`)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.enlargeWithParameter?`
+- **Covered properties:**
+  - the enlargement preserves the sign of every listed old value
+  - the added parameter is positive and below each positive old value, including `10⁻⁴⁰`, `ε⁵`, and
+    differences of nested roots
+  - the enlargement adds one infinitesimal and keeps the number of root levels
+  - the original context remains valid
+- **Covered edge cases:**
+  - zero and negative values
+  - a root of `Z² - (1 + ε)` adjoined over an infinitesimal
+  - a nested root `√√2` whose isolating interval ends at `√2`
+-/
+
 namespace Hex.RealClosure.Tower.EnlargeOrder.Tests
 
 private def registry : BaseContext.Registry := fun _ => none

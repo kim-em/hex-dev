@@ -12,6 +12,26 @@ public meta import HexSignDet.Codec.Bytes
 
 public section
 
+/-!
+# Wide-literal signature and payload codec conformance checks
+
+Checks that `Signature.codec` and `BaseContext.Syntax.ofLiteral` decode wide JSON literals exactly:
+the decoded literals, their lengths and the signature literal's hash match the written values.
+
+- **Oracle:** none (expected values are the literals written by `Json.writeBytes`, compared after
+  decoding)
+- **Mode:** always
+- **Covered operations:**
+  - `Signature.codec.decodeBytes`
+  - `Codec.parse`
+  - `BaseContext.Syntax.ofLiteral`
+- **Covered properties:**
+  - decoding recovers the root and key counts and the original literal and its hash
+  - a parsed fraction literal keeps its numerator and denominator lengths and its literal
+- **Covered edge cases:**
+  - wide literals: 1000 root entries, 250 context keys and a 500-term fraction numerator
+-/
+
 namespace Hex.RealClosure.Tower.CodecTests
 open SignDet
 open SignDet.Codec (Json)

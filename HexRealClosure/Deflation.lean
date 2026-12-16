@@ -9,6 +9,16 @@ public import HexPoly.Interpret
 
 public section
 
+/-!
+# Exact deflation by a linear factor
+
+`linearFactor root` is the polynomial `X - root` (monic by `linearFactor_monic`), and
+`Deflation p root` records the quotient of a nonzero `p` by it when the monic division
+(`DensePoly.divModMonic`) has zero remainder. `deflate?` performs this division and fails rather
+than discard a nonzero remainder; `deflate?_isSome` and `deflate?_quotient` describe its result.
+Bisection uses it to remove a root found exactly at a cut point.
+-/
+
 namespace Hex.RealClosure
 
 variable {E : Type u} [Zero E] [DecidableEq E] [One E]

@@ -12,6 +12,17 @@ public import HexRealClosure.Yun
 
 public section
 
+/-!
+# Complete real roots under an isolation policy
+
+`Roots.Policy.assemble` and `Roots.Policy.factorEntries` follow `Roots.assemble` (removal of the
+power of `X`, Yun's square-free decomposition, completion of each factor) but complete each factor
+with the given `Isolation.Policy`. `Roots.Policy.roots?` sorts the resulting entries with
+`Isolation.Root.sortBy`, and `Roots.Policy.roots` is the total form, using `Roots.roots` directly
+for the standard policy. The `_standard` theorems show the standard policy agrees with the
+default pipeline, and `roots_of_success`, `roots?_finite` and `roots?_all` describe the results.
+-/
+
 namespace Hex.RealClosure.Roots.Policy
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]

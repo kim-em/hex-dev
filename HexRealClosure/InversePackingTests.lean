@@ -12,6 +12,39 @@ public meta import HexRealClosure.InversePackets
 
 public section
 
+/-!
+# Inverse packing conformance checks
+
+Checks the inverse factories and readers of `InverseEquation` and `InversePackets` for `x - 3` at
+`√2`, the root of `(X² - 2)(X - 3)` on `(1, 2)`.
+
+- **Oracle:** none (expected values are cross-checks of each reader and factory against the
+  inverse `argument⁻¹` computed by the code under test)
+- **Mode:** always
+- **Covered operations:**
+  - `Inverse.build?`
+  - `Inverse.make?`
+  - `Inverse.readMemo?`
+  - `Equation.make?`
+  - `Equation.readMemo?`
+  - `Context.buildInversePacket`
+  - `InverseFact.readPacket?`
+  - `Packing.build?`
+- **Covered properties:**
+  - the packed inverse candidate is the field inverse, and readers return the original argument
+  - an inverse candidate differing by the defining polynomial is a valid supplied equation but is
+    rejected by `Inverse.make?`
+  - readers reject an unrelated argument, a changed candidate, a different root domain and an
+    out-of-range memo index
+  - an incorrect inverse is rejected by the equation readers although its sign vector is readable
+  - `Inverse.mk` and `Equation.mk` are not accessible
+- **Covered edge cases:**
+  - the zero operand, with `0⁻¹ = 0`
+  - a malformed (empty) packet
+  - a non-monic defining polynomial (scale `2`)
+  - a defining polynomial with a repeated root, rejected by `Descriptor.validate`
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing.Inverse.Tests
 
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]

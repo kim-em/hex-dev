@@ -10,6 +10,19 @@ public import HexSignDet.RootList
 
 public section
 
+/-!
+# Root descriptors from isolation routes
+
+`Isolation.Output` collects the exact roots removed at bisection cut points together with root
+descriptors for the remaining roots, in no particular order. `completeCell` handles one
+bisection cell by its Sturm root count: none for an empty cell, one descriptor with no derivative
+queries for a single-root cell, and `SignDet.Descriptor.buildRoots` otherwise. `Route.complete`
+applies this to every cell of a bounded route, or `buildRoots` to a whole-line route.
+`complete?` runs `search?` followed by `Route.complete`, returning a `Completion` and keeping a
+failed search (`none`) separate from internal errors (`complete?_none_search`,
+`complete?_none_unprepared`).
+-/
+
 namespace Hex.RealClosure.Isolation
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]

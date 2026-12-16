@@ -11,6 +11,16 @@ public import HexPoly.Interpret
 
 public section
 
+/-!
+# Re-encoding the defining polynomial of an algebraic extension
+
+`Context.reencode` replaces a context's root descriptor by the target of a checked
+`SignDet.Reencoding` of the same selected root, keeping the predecessor and its cleanliness
+predicate. `Element.reencode` and `Element.reencodePoly` move values and dependent polynomials to
+the re-encoded context by repacking their stored polynomials; `Element.reencodePoly_coeff` shows
+coefficientwise conversion when the element map reflects zero.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]

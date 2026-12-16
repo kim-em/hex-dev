@@ -10,6 +10,29 @@ public meta import HexRealClosure.FrameFormat
 
 public section
 
+/-!
+# Tower frame-format conformance checks
+
+Checks `Context.adjoin` and `Context.adjoin?` for a non-monic reducible defining polynomial
+`3(X² - 2)(X - 3)` over `ℚ`, followed by an extension whose head has noncanonical coefficients.
+
+- **Oracle:** none (expected values are hand-determined: the generators are `√2` and `√√2`)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.adjoin`
+  - `Context.adjoin?`
+  - `generator`
+  - `embed`
+  - `Signature.extend`
+- **Covered properties:**
+  - each generator is positive and satisfies its quadratic (`a² = 2`, `b² = a`)
+  - each extended signature is the predecessor signature extended by the adjoined frame
+  - a noncanonical representative of one is semantically one
+- **Covered edge cases:**
+  - a non-monic reducible defining polynomial
+  - a defining polynomial whose coefficients are noncanonical representatives
+-/
+
 namespace Hex.RealClosure.Tower.FormatTests
 open SignDet
 

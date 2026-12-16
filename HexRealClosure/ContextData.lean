@@ -9,6 +9,15 @@ public import HexSignDet.Codec.Json
 
 public section
 
+/-!
+# Literal JSON data for tower contexts
+
+`Literal` and `Literals` are the certificate JSON value types of `SignDet.Codec.Json`, used as
+the literal identity data of tower contexts. This file provides list and array conversions for
+`Literals` with their roundtrip lemmas, and the identity conversions `Literal.toJson` and
+`Literal.ofJson`.
+-/
+
 namespace Hex.RealClosure.Tower
 
 /-- Context identity uses the same literal JSON tree as certificates. Integer

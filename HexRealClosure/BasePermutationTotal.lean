@@ -11,6 +11,20 @@ import all HexRealClosure.BaseTower
 import all HexRealClosure.BaseMap
 
 public section
+
+/-!
+# Completeness of key-checked reordering inclusions
+
+This file proves that `BaseTower.Inclusion.make?` succeeds exactly when both key lists are
+duplicate-free and every source key occurs in the target (`Inclusion.make?_isSome`), for any
+change of variable order. The proof tracks each generator through the adjacent exchanges
+(`adjacent_generator`, `exchange?_generator`, `image`) and shows the exchange sequence built from
+the key orders satisfies the binding check (`Inclusion.make?_success`); `Inclusion.subset` gives
+the converse. `RealChain.reorder?_success` and `RealChain.reorder?_isSome` transfer the result to
+real-constant chains, and `Inclusion.make?_self` and `Inclusion.make?_rational` cover the identity
+and rational-source cases.
+-/
+
 namespace Hex.RealClosure.BaseContext.BaseTower
 
 private theorem word_self (keys : List ConstantKey) (offset : Nat) :

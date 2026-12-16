@@ -11,6 +11,19 @@ import all HexSignDet.Codec.Basic
 
 public section
 
+/-!
+# JSON format for tower roots and root sets
+
+`Root.data` encodes a point by its coefficient and a selected root by its descriptor frame, and
+`RootEntry.data` and `RootSet.data` add multiplicities and the `all` case, with root and root-set
+tags kept disjoint (`Context.readRoot_asSet`, `Context.readRootSet_asRoot`). `Context.readRoot`,
+`readRootEntry`, `readRootEntries` and `readRootSet` decode them over the predecessor context
+(with `_data` roundtrips), and `Root.write`, `RootSet.write`, `Context.readRootPacket` and
+`readRootSetPacket` wrap them in `Serialized` with the predecessor signature. `PackedRoot` and
+`PackedRootSet` bundle a predecessor with a root or root set, restored from a catalog by
+`Catalog.restoreRoot` and `Catalog.restoreRootSet`.
+-/
+
 namespace Hex.RealClosure.Tower
 open SignDet
 open SignDet.Codec (Json)

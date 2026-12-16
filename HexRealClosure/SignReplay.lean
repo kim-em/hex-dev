@@ -10,6 +10,16 @@ public import HexSignDet.DagOperations
 
 public section
 
+/-!
+# DAG validation with supplied sign facts
+
+`Dag.validateCached?` validates a sign-query DAG over an algebraic extension `Element context`
+using the cached arithmetic operations `Element.cachedOne`, `cachedAdd`, `cachedSub`, `cachedMul`
+and `cachedNatCast` driven by a list of `SignFact`s, then transports the checked entries to the
+ordinary operations. `Dag.validateCached_eq` proves the result equals ordinary `Dag.validate?`
+for every fact list.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

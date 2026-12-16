@@ -11,6 +11,28 @@ public import HexPoly.PseudoGcd
 
 public section
 
+/-!
+# Simple algebraic extensions by a selected real root
+
+This file defines `Context`, a simple extension of a predecessor field by one real root of a
+defining polynomial, selected by a `SignDet.Descriptor`, and `Element`, its values stored as
+predecessor-coefficient polynomials with a cached sign and a unique stored zero. Contexts are built
+by `Context.adjoin` or restored by `Context.ofChecked`.
+
+Signs of representatives are computed by `Context.signPoly`: queries are first reduced by
+`Context.queryPoly`; a constant query takes its coefficient sign, and otherwise the sign comes from
+the linear endpoint test of `Context.intervalSign?` (when the endpoint signs are strictly opposite
+in a count-one interval, `Context.rootSide` evaluates the defining polynomial at the query's root
+and, if that is nonzero, at the upper endpoint), one Sturm query in a count-one interval
+(`Context.singleSign?`), or the shared BKR sign determination (`Context.signQuery`).
+`Element.ofPoly` reduces by a monic clean defining polynomial (`Context.reduce`) and packs the
+result by its sign. The field operations are polynomial arithmetic followed by `ofPoly`; inversion
+divides out the gcd of the operand and the defining polynomial (`Element.inverseFactors`) and runs
+an extended gcd against the resulting cofactor (`Element.inversePolynomial`), using the
+reciprocal-once division of `Scaled`. Interpretation
+and field/order laws are proved in the companion theory.
+-/
+
 namespace Hex.RealClosure.Algebraic
 
 /-- A selected-root extension bound to the predecessor's actual operations,

@@ -12,6 +12,19 @@ public import HexSignDet.Codec.Coefficients
 
 public section
 
+/-!
+# Decoding extension elements from proved sign facts
+
+`Element.signCodec` uses the wire format of `Element.codec` but decodes a nonzero literal only when
+a supplied `SignFact` proves the sign of its exact polynomial, so no sign determination runs at this
+extension level during decoding (the supplied predecessor decoder may compute lower-level signs).
+`Element.signCodec_encode`, `signCodec_sound` and `signCodec_refines` relate it to the native codec,
+and `signCodec_roundtrip`, `signCodec_covers` and `signCodec_bytes` give roundtrips for values
+covered by the facts and whose predecessor coefficients the predecessor codec covers
+(`signCodec_bytes` also needs the lexical check). `Element.signKeys` and `Element.predecessors` list
+the sign requests and predecessor coefficients of a list of literals.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

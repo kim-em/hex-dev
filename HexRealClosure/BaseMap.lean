@@ -10,6 +10,18 @@ public import HexOrderedFn.Infinitesimal
 
 public section
 
+/-!
+# Coefficient-field embeddings
+
+`FieldEmbedding K L` is a map `K → L` that reflects zero and preserves one, subtraction,
+multiplication and the totalized inverse (with `FieldEmbedding.add` and `FieldEmbedding.div`
+derived). The constructors are `identity`, `comp`, `constants` (inclusion as constant rational
+functions) and `rationalFunctions` (coefficientwise transport on `RationalFn`, keeping the
+variable). `rationalFunctions_sign` shows `rationalFunctions` preserves the `Infinitesimal.sign` of
+a positive infinitesimal level when the coefficient embedding preserves signs, and `constants_sign`
+shows `constants` does when the base sign sends `0` to `0` and `1` to `1`.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 variable {K L M : Type}

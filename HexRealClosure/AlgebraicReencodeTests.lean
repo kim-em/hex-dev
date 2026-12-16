@@ -10,6 +10,32 @@ public meta import HexRealClosure.AlgebraicReencode
 
 public section
 
+/-!
+# Algebraic re-encoding conformance checks
+
+Checks that re-encoding the root of `(X² - 2)(X - 3)` on `(1, 2)` by its factor `X² - 2`
+preserves element signs and repacks elements and polynomials in the re-encoded context.
+
+- **Oracle:** none (expected values are hand-computed signs and reductions modulo `X² - 2` at
+  `√2`)
+- **Mode:** always
+- **Covered operations:**
+  - `buildReencoding`
+  - `Context.reencode`
+  - `Element.reencode`
+  - `Element.reencodePoly`
+  - `Element.restore?`
+- **Covered properties:**
+  - re-encoding preserves the sign of `x` and `x - 3`
+  - the re-encoded `x` satisfies `x² - 2 = 0` and the re-encoded `x - 3` is invertible
+  - the re-encoded context's defining polynomial is the selected factor
+  - `x²`, `x³` and `x⁴` reduce to `2`, `2x` and `4` after re-encoding
+  - re-encoding a polynomial maps each coefficient and sends the zero element to zero
+- **Covered edge cases:**
+  - an element equal to zero in the source context (`x² - 2`)
+  - a non-monic factor (`2(X² - 2)`), under which a restored `x⁴` is left unreduced
+-/
+
 namespace Hex.RealClosure.Algebraic.ReencodeTests
 
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]

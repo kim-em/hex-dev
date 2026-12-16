@@ -9,9 +9,30 @@ public import HexRealClosure.TowerRoots
 public import HexRealClosure.TowerEnlargement
 
 /-!
+# Exploration examples over an infinitesimal base
+
 Native exploration examples over `ℚ(ε)`: the selected square root of `ε`,
 integer reciprocal bounds, a second infinitesimal adjoined after the square
 root, and the corrected paper Example 3.
+
+- **Oracle:** none (expected values are hand-derived signs and root orders)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.base`
+  - `Context.sign`
+  - `Context.roots`
+  - `Root.compare`
+  - `Root.signAt`
+  - `Context.enlargeWithParameter?`
+- **Covered properties:**
+  - `0 < ε < 1`, and `1/ε` exceeds each integer from `-10⁴⁰` to `10⁴⁰` in a fixed list
+  - `X² - ε` has two simple roots in increasing order, and the positive one lies in `(ε, 1)`
+  - enlarging after `√ε` adds one infinitesimal `δ`, keeps the root level and `√ε`, and puts `δ`
+    below `ε^k` and `(√ε)^k` for `k = 1, 2, 10, 50`
+  - `(εX² - 1)(εX³ - 1)` has the three simple roots `-v < u < v` with `u = ε^(-1/3)`,
+    `v = ε^(-1/2)`, and the third derivative `60ε²X² - 6ε` separates `u` from `v`
+- **Covered edge cases:**
+  - a coefficient field that is itself an infinitesimal extension
 -/
 
 namespace Hex.RealClosure.Tower.ExplorationTests

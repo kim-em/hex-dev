@@ -9,6 +9,17 @@ public import HexRealClosure.TowerEnlarge
 
 public section
 
+/-!
+# Infinitesimal enlargement with its added parameter
+
+An `Enlargement source` pairs the checked conversion of a tower context into its enlargement by
+`Conversion.infinitesimal` with the added parameter in the target context. `Rebuilt.enlargement`
+builds it from one rebuilt suffix, and `Context.enlargeWithParameter?` (via
+`Origin.enlargeWithParameter?`) produces it from a context's origin.
+`Context.enlargeWithParameter?_conversion` shows that forgetting the parameter gives exactly
+`Context.enlarge?`.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

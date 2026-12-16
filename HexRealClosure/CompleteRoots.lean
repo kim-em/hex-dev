@@ -9,6 +9,17 @@ public import HexRealClosure.RootFactors
 
 public section
 
+/-!
+# Complete real roots with multiplicities
+
+`Roots.roots?` runs `assemble` (zero extraction, Yun's square-free decomposition and isolation of
+each factor) and sorts the resulting entries by root with `Isolation.Root.sortBy`, keeping each
+multiplicity; the zero polynomial gives the separate `Output.all` case. `Roots.roots` is the total
+operation, with a panic on the internal-error branch, which the companion proves unreachable
+under the coefficient interpretation laws. `roots_of_success`, `roots?_finite` and `roots?_all`
+relate the two to `assemble`.
+-/
+
 namespace Hex.RealClosure.Roots
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]

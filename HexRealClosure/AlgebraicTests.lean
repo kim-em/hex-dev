@@ -10,6 +10,44 @@ public meta import HexRealClosure.AlgebraicContext
 
 public section
 
+/-!
+# Algebraic-context conformance checks
+
+Checks field arithmetic, signs, comparison and reduction of `Element` values over contexts built by
+`Context.adjoin` and `Context.extend`, over `ℚ`, over `ℚ(ε)`, and in a two-level tower.
+
+- **Oracle:** none (expected values are hand-computed signs of expressions in `√2`, `√ε` and
+  `√√2`, and the degrees of reduced powers)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.adjoin`
+  - `Context.extend`
+  - `Context.buildSigns`
+  - `Context.reduce`
+  - `Element.ofPoly`
+  - `Element.ofCoeff`
+  - `Element.sign`
+  - `Element.inv?`
+  - `Element.equal`
+  - `Element.compare`
+  - `Element.isClean`
+- **Covered properties:**
+  - the selected root of a reducible defining polynomial satisfies its true factor (`x² = 2`)
+  - inversion of `x - 3` agrees with the closed form `-(x + 3)/7` and gives `b * b⁻¹ = 1`
+  - `inv?` rejects an element that is zero at the selected root
+  - semantic `equal` holds where structural `==` fails
+  - built sign vectors pass `checkSigns` against their evidence
+  - powers are reduced only when the defining polynomial is monic with clean coefficients
+  - the positive square root of `ε` exceeds `ε`
+  - elements of contexts with different cleanliness predicates cannot be mixed, and `Element.mk`
+    and `Context.mk` are not accessible
+- **Covered edge cases:**
+  - an element that is zero at the selected root but not as a polynomial
+  - a scaled (non-monic) defining polynomial
+  - a fractional defining polynomial (`X² - 1/2`)
+  - a second-level defining polynomial scaled by a noncanonical representative of one
+-/
+
 namespace Hex.RealClosure.Algebraic.Tests
 
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]

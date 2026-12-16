@@ -8,6 +8,15 @@ public import HexRealClosure.Algebraic
 public import HexRealClosure.BaseContext
 public section
 
+/-!
+# Adjoining a selected root to a staged base or an algebraic level
+
+`BaseContext.Context.adjoin` builds an `Algebraic.Context` directly over a staged base
+`BaseContext.Context`, and `Algebraic.Context.extend` adjoins a further root over the elements of
+an existing algebraic level. In both, the coefficient cleanliness predicate is the predecessor's
+`Element.isClean`, so callers supply none.
+-/
+
 namespace Hex.RealClosure.BaseContext
 
 /-- Adjoin a selected root over this exact staged base. Its storage predicate

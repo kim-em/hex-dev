@@ -10,6 +10,38 @@ public import HexRealClosure.TowerOrder
 
 public section
 
+/-!
+# Tower root-finding conformance checks
+
+Checks `Context.roots?` over `ℚ` and over `ℚ(√2)`, and `Context.roots` on the zero polynomial: root
+values, multiplicities, coefficient embeddings, root inclusions and ordering.
+
+- **Oracle:** none (expected values are hand-factored multiplicities of each input)
+- **Mode:** always
+- **Covered operations:**
+  - `Context.roots?`
+  - `Context.roots`
+  - `Root.signAt`
+  - `Root.embed`
+  - `Root.conversion`
+  - `Root.compare`
+  - `Conversion.includeRoot`
+  - `Conversion.comp`
+- **Covered properties:**
+  - `-3 X² (X² - 2)³ (X - 3)⁵` has multiplicities `3, 2, 3, 5`, and `(Y² - √2)² (Y - 1)` over
+    `ℚ(√2)` has multiplicities `2, 1, 2`
+  - each root vanishes on the input, embeds `0` and `1` correctly, and has an inverse when nonzero
+  - root inclusions, composed with the identity and with a later linear root, send `1` to `1`, and
+    transport into a later root context preserves the sign of the selected value
+  - point roots keep the parent signature, and selected roots extend it by one frame
+  - roots are strictly increasing, and `compare` is correct in both directions and on the diagonal
+- **Covered edge cases:**
+  - the zero polynomial, whose root set is everything
+  - a nonzero constant
+  - repeated roots, including at zero
+  - a reducible defining polynomial `(X² - 2)(X - 3)` for the coefficient field
+-/
+
 namespace Hex.RealClosure.Tower.RootTests
 
 private def registry : BaseContext.Registry := fun _ => none

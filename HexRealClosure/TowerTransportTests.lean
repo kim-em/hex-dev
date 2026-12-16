@@ -16,6 +16,37 @@ public meta import HexRealClosure.TowerEnlarge
 public meta import HexRealClosure.TowerCatalog
 public meta import HexRealClosure.TowerOrder
 
+/-!
+# Tower transport conformance checks
+
+Checks transport of tower contexts along `Conversion.infinitesimal`, which adds an infinitesimal to
+the base, and along `Conversion.refine` extended over later roots with `Conversion.extend?`.
+
+- **Oracle:** none (expected values are hand-determined root equations, signs and infinitesimal
+  order, and round-trips of values written by the code under test)
+- **Mode:** always, except the four-level fixture `sample`, which runs only through `main`
+- **Covered operations:**
+  - `Conversion.infinitesimal`
+  - `Conversion.rebuild?`
+  - `Conversion.refine`
+  - `Conversion.extend?`
+  - `Context.enlarge?`
+  - `Context.origin`
+  - `Suffix.embed`
+- **Covered properties:**
+  - adding an infinitesimal preserves base values, orders `0 < ε < 1`, and gives a different
+    signature whose values the old context rejects
+  - rebuilding the root `√2` over `ℚ(ε)` keeps `r² = 2` and `1 < r < 2`, agrees with
+    `Context.enlarge?`, and orders `r - ε > 1` and `r + ε > r`
+  - the origin of a context records its root levels and can be rebuilt
+  - refining the first level of a four-level tower of square roots preserves the later roots'
+    equations, a noncanonical one and an inverse (`main`)
+  - an identity transport proof cannot certify a conversion into another base
+- **Covered edge cases:**
+  - the rational base, with an empty origin
+  - a non-monic reducible first defining polynomial `3(X² - 2)(X - 3)` (`main`)
+-/
+
 namespace Hex.RealClosure.Tower.TransportTests
 open SignDet
 

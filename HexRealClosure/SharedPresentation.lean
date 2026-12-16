@@ -10,6 +10,16 @@ public import HexRealClosure.LiveContext
 
 public section
 
+/-!
+# Presentations over the base of a shared tower
+
+`Context.ofBase_origin_base` and `Root.origin_base` show that declared bases and root
+materialization keep the original base in a context's `Origin`. `Origin.presentation` turns a value
+into a `Presentation` over `Context.ofBase` of that base, using the validated suffix stored in the
+origin. `Shared.targetPresentation` presents a value of a `Shared` target over its declared base,
+and `Shared.presentation` presents an owner's value through its inclusion into that target.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry}

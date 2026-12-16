@@ -9,6 +9,17 @@ public import HexRealClosure.RootTransport
 
 public section
 
+/-!
+# Collecting tower roots into one shared context
+
+A `Collection parent` is a conversion of `parent` into a shared context together with `RootMap`s
+including each collected root's context into it. `Collection.add` adds one root moved by
+`Root.move?`, extending the earlier maps through the added conversion, and `Collection.gather?` /
+`Context.collect?` fold this over a list of roots. `Context.collect` is the unchecked form, which
+panics on a revalidation failure. `Collection.gather?_sources` and `Context.collect?_sources`
+show the collected roots are exactly the inputs, in order.
+-/
+
 namespace Hex.RealClosure.Tower
 
 variable {registry : BaseContext.Registry} {parent : Context registry}

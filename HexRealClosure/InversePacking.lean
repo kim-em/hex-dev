@@ -10,6 +10,19 @@ import all HexRealClosure.Algebraic
 
 public section
 
+/-!
+# Checked inverse records for algebraic elements
+
+`Packing.Inverse entry` certifies that a packing record holds the inverse of a nonzero operand: it
+stores the operand, the fact that the record's original polynomial is the operand's
+`inverseCandidate`, and selected-root signs showing the operand is nonzero and
+`operand * value - 1` vanishes. `Inverse.make?` checks such a record from supplied signs without
+fresh queries, `Inverse.makeCandidate?` accepts a candidate proved equal to the native one,
+`Inverse.readMemo?` reads the signs from a checked graph memo, and `Inverse.build?` computes them
+with `Context.buildSigns`. `Inverse.native` shows the record's value is the native inverse
+`argument⁻¹`, and `Element.inv_zero` records that zero inverts to zero without a candidate.
+-/
+
 namespace Hex.RealClosure.Algebraic.Packing
 open Hex.SignDet
 

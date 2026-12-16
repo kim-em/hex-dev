@@ -10,6 +10,18 @@ public import HexSignDet.HandleOperations
 
 public section
 
+/-!
+# Transporting algebraic extension contexts along equal coefficient operations
+
+`Context.changeOps` moves an `Algebraic.Context` to coefficient operation instances proved equal to
+the original ones, transporting its root descriptor and prepared query handle with
+`SignDet.Descriptor.changeOps` and `SignDet.QueryHandle.changeOps` and keeping the root count,
+cleanliness predicate and reduction policy, without rerunning preparation. `changeOps_root`,
+`changeOps_data` and `changeOps_domains` describe the transported fields, `changeOps_self` is the
+identity case, and `changeOps_reduce` and `changeOps_signPoly` show reduction and selected-root
+signs are unchanged.
+-/
+
 namespace Hex.RealClosure.Algebraic.Context
 
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E] [DecidableEq Ctx]

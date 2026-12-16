@@ -9,6 +9,20 @@ public import HexRealClosure.Bisection
 
 public section
 
+/-!
+# Bisection frontiers for real root isolation
+
+A `Cell` is a finite interval prepared for Sturm queries with its root count, and a `Frontier`
+holds the current polynomial, its pending cells, the exact roots removed at cut points and the
+number of bisection nodes used. `select` picks the first cell with more than one root
+(`select_none`, `select_perm`, `select_count`). `Frontier.advance?` bisects it with
+`Cell.bisect?`, re-preparing the other cells against the deflated polynomial after a root cut
+(`Mode.reprepare?`). `traverse?` repeats this within a node budget (`traverse?_nodes`,
+`traverse?_stopped`), and `Frontier.refine?` runs it with budget `2 * (degree + 1)`. The resulting
+cells, with at most one root each when selection is exhausted, are passed on for completion
+rather than reported as a root set.
+-/
+
 namespace Hex.RealClosure.Bisection
 
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]

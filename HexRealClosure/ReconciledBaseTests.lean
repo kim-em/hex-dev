@@ -11,6 +11,31 @@ public meta import HexRealClosure.ReconciledBase
 
 public section
 
+/-!
+# Automatically reconciled base conformance checks
+
+Checks shared-base selection by `SharedBase.acceptsKeys`, and automatic gathering of owners and live
+requests over a catalog with `Shared.gatherReconciledFrom?` and `Request.gatherReconciledFrom?`.
+
+- **Oracle:** none (expected values are hand-determined key-list acceptance, the selected base
+  depth, and the sign and equation of the root `√(2 + ε)`)
+- **Mode:** always
+- **Covered operations:**
+  - `SharedBase.acceptsKeys`
+  - `Shared.gatherReconciledFrom?`
+  - `Request.gatherReconciledFrom?`
+- **Covered properties:**
+  - `acceptsKeys` accepts constant-key requests in either order and split across owners, and
+    rejects missing or repeated keys
+  - automatic selection uses the rational prefix with the maximum infinitesimal depth of the owners
+  - gathering keeps one root level, the root equation `r² = 2 + ε`, and the order `δ < ε`
+  - live gathering keeps request order, and its refreshed descriptor vanishes at the positive
+    generator
+  - the original owner context remains usable
+- **Covered edge cases:**
+  - a repeated key in the request or in the accepted list
+-/
+
 namespace Hex.RealClosure.Tower.ReconciledBaseTests
 
 

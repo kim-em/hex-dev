@@ -10,6 +10,18 @@ public import HexRealClosure.ContextOperations
 import all HexRealClosure.Algebraic
 
 public section
+
+/-!
+# Extension queries computed with supplied coefficient operations
+
+Given `Replay.Operations` (coefficient arithmetic proved equal to the ordinary instances), this file
+recomputes the polynomials that algebraic-extension operations send to sign determination:
+`Context.reduceOperations` (reduction modulo the defining polynomial), `Context.prefixOperations`
+(the descriptor's derivative queries), `Packing.queriesOperations`,
+`Packing.Inverse.queriesOperations` and `Element.inverseOperations`. Each has an `_eq` theorem
+identifying it with the ordinary computation.
+-/
+
 namespace Hex.RealClosure.Algebraic
 open SignDet
 

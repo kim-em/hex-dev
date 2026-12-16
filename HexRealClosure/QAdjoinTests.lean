@@ -10,6 +10,36 @@ public meta import HexRealClosure.QAdjoin
 
 public section
 
+/-!
+# `ℚ(α)` packing conformance checks
+
+Checks packing elements of the fixed number field `ℚ(α)` into a selected-root handle with
+`packQAdjoin` and `packQAdjoin?`, for `√2`, the rational root `3`, and `∛2`.
+
+- **Oracle:** none (expected values are hand-determined signs and equations, cross-checked against
+  `RealAlgebraicNumber.ofAlgebraic?` on the field value)
+- **Mode:** always
+- **Covered operations:**
+  - `Root.validate`
+  - `packQAdjoin`
+  - `packQAdjoin?`
+  - `mul`
+  - `sub`
+  - `sign`
+  - `equal`
+  - `value`
+- **Covered properties:**
+  - field multiplication and packed multiplication agree semantically although their stored
+    polynomials differ
+  - the packed value agrees with the real algebraic number of the field element
+  - `packQAdjoin?` rejects a generator with a different selected embedding (`-√2`, `√2 + 1`)
+  - an independently constructed `∛2` packs at the same root and satisfies `α³ = 2`
+- **Covered edge cases:**
+  - a reducible defining polynomial `(X² - 2)(X - 3)`
+  - a degree-one generator at the rational root `3`
+  - the zero field element `α² - 2`
+-/
+
 namespace Hex.RealClosure.QAdjoinTests
 
 private def x : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]

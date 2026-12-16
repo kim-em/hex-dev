@@ -10,6 +10,26 @@ public meta import HexRealClosure.BaseInclusion
 
 public section
 
+/-!
+# Staged base-inclusion conformance checks
+
+Checks `BaseInclusion.make?` and `value` between the infinitesimal bases `ℚ(ε)`, `ℚ(ε, δ)` and
+`ℚ(ε, δ, η)`.
+
+- **Oracle:** none (expected values are the hand-computed embeddings of each formal variable)
+- **Mode:** always
+- **Covered operations:**
+  - `BaseInclusion.make?`
+  - `BaseInclusion.value`
+- **Covered properties:**
+  - each infinitesimal keeps its own variable slot under inclusion
+  - inclusion preserves the strict order `η < δ < ε`
+  - inclusion commutes with field arithmetic, including totalized inversion
+- **Covered edge cases:**
+  - `0⁻¹`
+  - an inclusion of decreasing infinitesimal depth is rejected
+-/
+
 namespace Hex.RealClosure.Tower.BaseInclusionTests
 
 private def registry : BaseContext.Registry := fun _ => none
