@@ -36,6 +36,7 @@ pair remains canonical, so transport does not run polynomial gcd. -/
         ← DensePoly.Interpret.map_monicize f hz hm hi]
       rw [q.coprime, DensePoly.Interpret.map_one f hz h1]⟩
 
+/-- Transport maps the stored numerator coefficientwise. -/
 @[simp] theorem mapCoeffs_num (f : K → L) (hz : ∀ a, f a = 0 ↔ a = 0)
     (h1 : f 1 = 1) (hs : ∀ a b, f (a - b) = f a - f b)
     (hm : ∀ a b, f (a * b) = f a * f b)
@@ -43,6 +44,7 @@ pair remains canonical, so transport does not run polynomial gcd. -/
     (hi : ∀ a, f a⁻¹ = (f a)⁻¹) (q : RationalFn K) :
     (mapCoeffs f hz h1 hs hm hd hi q).num = DensePoly.Interpret.map f hz q.num := rfl
 
+/-- Transport maps the stored denominator coefficientwise. -/
 @[simp] theorem mapCoeffs_den (f : K → L) (hz : ∀ a, f a = 0 ↔ a = 0)
     (h1 : f 1 = 1) (hs : ∀ a b, f (a - b) = f a - f b)
     (hm : ∀ a b, f (a * b) = f a * f b)
@@ -57,7 +59,9 @@ variable (h1 : f 1 = 1) (hs : ∀ a b, f (a - b) = f a - f b)
 variable (hm : ∀ a b, f (a * b) = f a * f b)
 variable (hd : ∀ a b, f (a / b) = f a / f b) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
 
+omit [DecidableEq K] [DecidableEq L] in
 include hs in
+/-- Subtraction compatibility gives addition compatibility. -/
 private theorem coeff_add (a b : K) : f (a + b) = f a + f b := by
   have subtract := hs (a + b) b
   have cancel : a + b - b = a := by grind
@@ -69,9 +73,11 @@ theorem mapCoeffs_eq_zero (q : RationalFn K) :
     mapCoeffs f hz h1 hs hm hd hi q = 0 ↔ q = 0 := by
   rw [← num_eq_zero, mapCoeffs_num, DensePoly.Interpret.map_eq_zero, num_eq_zero]
 
+/-- Transport preserves zero. -/
 @[simp] theorem mapCoeffs_zero : mapCoeffs f hz h1 hs hm hd hi 0 = 0 :=
   (mapCoeffs_eq_zero f hz h1 hs hm hd hi 0).mpr rfl
 
+/-- Transport preserves one. -/
 @[simp] theorem mapCoeffs_one : mapCoeffs f hz h1 hs hm hd hi 1 = 1 := by
   apply ext
   · change DensePoly.Interpret.map f hz (1 : DensePoly K) = 1

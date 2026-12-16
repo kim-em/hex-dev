@@ -108,9 +108,13 @@ noncomputable section
 @[expose] def embed (p : DensePoly K) : RatFunc K :=
   algebraMap (Polynomial K) (RatFunc K) (HexPolyTheory.toPolynomial p)
 
+/-- Embedding preserves zero. -/
 @[simp] theorem embed_zero : embed (0 : DensePoly K) = 0 := by simp [embed]
+/-- Embedding preserves one. -/
 @[simp] theorem embed_one : embed (1 : DensePoly K) = 1 := by simp [embed]
+/-- Embedding preserves addition. -/
 @[simp] theorem embed_add (p q : DensePoly K) : embed (p + q) = embed p + embed q := by simp [embed]
+/-- Embedding preserves multiplication. -/
 @[simp] theorem embed_mul (p q : DensePoly K) : embed (p * q) = embed p * embed q := by simp [embed]
 
 /-- Dense polynomial embedding into the fraction field is injective. -/

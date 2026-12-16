@@ -38,6 +38,10 @@ theorem ext {f g : RationalFn K} (hn : f.num = g.num) (hd : f.den = g.den) : f =
   cases hd
   rfl
 
+/-- Rational functions are equal exactly when their stored numerators and
+denominators are. -/
+add_decl_doc Hex.RationalFn.ext_iff
+
 instance : DecidableEq (RationalFn K) := fun f g =>
   if hn : f.num = g.num then
     if hd : f.den = g.den then isTrue (ext hn hd)
@@ -47,6 +51,7 @@ instance : DecidableEq (RationalFn K) := fun f g =>
 /-- Equality compares canonical coefficient arrays without polynomial products. -/
 instance : BEq (RationalFn K) := ⟨fun f g => decide (f = g)⟩
 
+/-- Boolean equality is propositional equality. -/
 instance : LawfulBEq (RationalFn K) where
   eq_of_beq := by simp [BEq.beq]
   rfl := by simp [BEq.beq]
