@@ -231,12 +231,21 @@ squarefreeness of gcd divisors before using it for zero testing. Interval
 refinement gives general rational-algebraic sign here; generic infinitesimal
 semantics requires the abstract-field sign-determination development.
 
-Required packing statements are `pack_sound` (evaluation is unchanged),
-`pack_zero` (stored zero iff selected-root evaluation is zero), and
-`pack_clean` (clean inputs remain clean under the specified policy). Prove
-monic-clean remainder retention satisfies these statements and its degree
-bound; general non-monic storage has no such bound. Prove the checked
-irreducibility fast path agrees with general selected-root zero testing.
+The packing statements are `Element.ofPoly_value` (evaluation is unchanged),
+`Element.ofPoly_eq_zero_iff` (stored zero iff selected-root evaluation is zero)
+and `Element.ofPoly_clean` (clean inputs remain clean under the specified
+policy). Monic-clean remainder retention satisfies them, with the degree bound
+`Element.packedPoly_degree`; general non-monic storage has no such bound. Over a
+tower, `Tower.Model.adjoin_ofPoly` gives the evaluation of packing through the
+public child. `Algebraic.Element.ofPoly_clean` gives cleanliness given closure of
+the predecessor's clean coefficients under zero, one, addition, subtraction and
+multiplication. For a staged base that closure is
+`BaseContext.Element.clean_zero`, `clean_one`, `clean_add`, `clean_sub` and
+`clean_mul` (`BaseContext.Context.pack_clean` applies it to the first algebraic
+level), and `Algebraic.Context.extend_closed` propagates it through each further
+algebraic level. A checked irreducibility fast path is optional and is not
+implemented; if it is added, it must be proved to agree with general
+selected-root zero testing.
 Do not turn an optimization's precondition into a restriction on all valid
 squarefree descriptors. Any batched ring-operation implementation proves the
 same interpreted result as the ordinary scalar-packing implementation.
@@ -539,10 +548,19 @@ Prove `R'/B(δ)` algebraic using algebraicity of `R/B` and transitivity.
 Rebuild computational stages as `B(δ)` followed by transported algebraic
 levels; never append an infinitesimal after an algebraic level.
 
-`Context.enlarge_sound` also proves agreement with the staged order: every
-positive element algebraic over an ordered base has a smaller positive base
-element, so an infinitesimal over that base is smaller than all positives in
-its ordered algebraic extension. Prove this algebraic bound locally, along
+Enlargement agrees with the staged order. `exists_base_lower` proves that
+every positive element algebraic over an ordered base has a smaller positive
+base element, so an infinitesimal over that base is smaller than all positives
+in its ordered algebraic extension. Given a stored suffix whose endpoint is the
+context being enlarged, a reference model of the staged base in a real closed
+field, an old tower model and a rational-function ambient,
+`Tower.Context.enlarge?_ordered` gives the returned parameter's positive native
+sign below every positive old value; `Tower.Shared.enlarge?_ordered` gives the
+same for a shared packet from a real closed base reference model. Given the
+same suffix endpoint, an initial base model and an old tower model in one real
+closed field that agree along the suffix embedding, and a model of the
+infinitesimal base conversion, `Tower.Context.enlarge?_preserves` preserves the
+old model through the returned conversion. Prove this algebraic bound locally, along
 with descriptor preservation under the embeddings; do not silently assume a
 uniqueness-of-real-closure theorem. Enlargement changes the fixed base for
 the union construction below.
@@ -672,7 +690,9 @@ There is no embedding of its full non-Archimedean field into `ℝ`.
 A sector certificate includes boundary order and completeness/adjacency:
 no nonzero member of `Q` has a root in the open cell. Zero polynomials retain
 zero sign. It records the sample's strict cell membership and all requested
-signs. `Sample.realize` concludes
+signs. `Sample.realize` (remaining; no declaration has this name; the cases
+delivered for `Sample.specialize` below cover samples over a native tower with a
+base realization, and the symbolic-parameter clause is open) concludes
 
 ```text
 ∃ x : ℝ, a < x ∧ x < b ∧
@@ -725,10 +745,21 @@ check.
 Nested algebraic samples require the following **local** specialization
 lemmas, not an unlisted model-completeness or transfer theorem.
 
-`Query.transport`: a real interpretation of the finite guarded coefficient
+Query transport, `Transport.query_check` (with `Transport.Finite.replay_check`
+for BKR replays): a real interpretation of the finite guarded coefficient
 and endpoint data which preserves the recorded arithmetic identities,
 equalities, signs and nonzero guards transports an accepted query replay to
-a valid real query with its claimed integer `Γ.count`. This is a finite-data
+a valid real query with its claimed integer `Γ.count`; `Tarski.check_rootSum`
+identifies that integer with the real query count. `Transport.query_check`
+takes a source check with `EndpointSigns.ofSign`, a reader preserving `0` and `1`
+and `QueryData` for the reached arithmetic, including finite-endpoint Horner
+evaluations; `Transport.Finite.replay_check` takes `Transport.Finite.ReplayData`: head
+preservation, `QueryData` for every stored moment at every node, and the BKR
+preparation, product and reduction data. For a guarded ring
+homomorphism on a coefficient subring (`CoefficientMap`) with domain membership,
+zero reflection and sign agreement on the finite inventory,
+`TarskiCertificate.check_map` and `SignDet.Replay.check_map`/`table_rows_map` give
+the same conclusion. This is a finite-data
 lemma; no field hom on all raw expressions is required. Include every leading
 coefficient, positive scale, endpoint order/nonroot and squarefreeness witness.
 It applies both to small-parameter specialization and to evaluation of
@@ -736,7 +767,8 @@ polynomial representatives at an already realized selected algebraic root.
 In the latter case zero identities hold at that root, not necessarily as
 literal identities over a rational-function field.
 
-`Query.specialize`: for a finite accepted Tarski replay `Γ` over `F(ε)`,
+Query specialization, `TarskiCertificate.specialize_near`: for a finite
+accepted Tarski replay `Γ` over `F(ε)`,
 with `F` ordered-embedded in `ℝ` and signs certified by the lowest-coefficient
 rule, there exists `η>0` such that every real `0<t<η` preserves its guards and
 
@@ -746,14 +778,29 @@ TaQ(f_t,p_t;I_t) = Γ.count.
 
 Collect every nonzero rational-function sign used in the replay. Their lowest
 nonzero coefficients give one finite real neighborhood. Polynomial identities
-specialize identically after denominator guards; apply `Query.transport`.
+specialize identically after denominator guards; apply query transport.
 This specialization is only on the finite guarded data, not a field hom
 `F(ε) → ℝ`. In a supplied symbolic ambient model, query soundness also gives
 `Γ.count=TaQ(f,p;I)`, recovering the computational SPEC's relative
-`Query.specialize` contract. Applying transport to every query in a BKR replay
-preserves its full table and support, not merely an invertible submatrix.
+query-specialization contract. `specialize_near` takes a certificate accepted
+with rational-function coefficients and endpoints under the native
+infinitesimal sign and `EndpointSigns.ofSign`, and concludes acceptance of the
+specialized certificate with the same integer on one positive neighborhood;
+`Specialize.finite_fractions_map` supplies denominator survival for the finite
+inventory, and `Tarski.check_rootSum` over `ℝ` gives the displayed equation.
+`SignDet.Replay.table_near` preserves acceptance and every count lookup of a BKR
+replay, not merely an invertible submatrix.
 
-`Sample.specialize`: for a finite acyclic tower replay, collect lower-level
+`Sample.specialize` (remaining; no declaration has this name, and the relative
+theorem below is not proved for arbitrary finite acyclic tower replays). The
+delivered cases are the count-one single-level `Specialize.realizeReplay`,
+`Specialize.exists_nested_selected` for a checked selected root with
+`SelectedSigns` over `RationalFn (RationalFn ℝ)` (two successive infinitesimals),
+`Tower.Sample.realizeModel` for finite inventories and selected replays over a
+native tower with a base realization and a supplied real closed model of the
+parent, and
+`Tower.Live.Collection.realizeClaims` for the checked nested claims of an actual
+gather. For a finite acyclic tower replay, collect lower-level
 coefficient obligations recursively. At each algebraic adjunction preserve
 the joint selected condition: the defining polynomial, descriptor and every
 consumer constraint must hold at **one** real root. A single joint table
@@ -770,7 +817,7 @@ boundaries belong to that same finite evidence. For multiple infinitesimals,
 specialize earlier levels first, then choose the next sufficiently small
 positive parameter; its neighborhood may depend on all earlier choices.
 For algebraic levels evaluate representatives at the selected real root and
-apply `Query.transport` to the next level's query identities and zero/sign
+apply query transport to the next level's query identities and zero/sign
 certificates. This yields the relative contract from the computational SPEC:
 
 ```text
@@ -791,7 +838,7 @@ real existential **without** a supplied `Realizes model Γ`. The proof derives
 whatever model, inventories and correspondence it needs from that evidence. It
 may construct symbolic references with `Ambient.ofField`, because ordered
 real-closure existence is proved in the Tau Ceti pin. It may equally interpret
-the replay directly in `ℝ` through `Query.transport`, small-parameter
+the replay directly in `ℝ` through query transport, small-parameter
 specialization and count-one table correspondence. The relative corollary
 additionally identifies the realized signs with the symbolic denotations. This
 theorem is required for consumers of frozen tower replays with infinitesimal
@@ -1732,7 +1779,10 @@ integer polynomials. Prove conversion round trips and arithmetic agreement;
 both the delegated backend and generic backend obey these statements.
 Do not copy the zero-polynomial empty-array convention of a convenience API.
 
-`Repr.roundtrip` uses the same caller-supplied validated base catalog for
+The `repr_roundtrip` theorems (`Tower.Root`, `RootSet`, `PackedElement`,
+`PackedPolynomial`, `PackedRoot`, `PackedRootSet`) use the same caller-supplied
+validated base catalog, with an exact lookup `catalog.read base.signature = some
+base` of the object's origin base, for
 packed values, or the original indexed parent for roots and root sets. The
 printed direct-value reconstruction expression retains the context DAG,
 stage order, coefficients, intervals and derivative signs. The computational

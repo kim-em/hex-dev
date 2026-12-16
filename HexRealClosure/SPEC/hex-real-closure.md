@@ -763,7 +763,8 @@ and preservation of order are hypotheses; the stage tag alone is no proof.
 To export a sample as evidence about ordinary reals, require a separate
 finite-sign realization contract. For a real-embedded coefficient field `K`,
 real boundaries `a<b`, finite `Q ⊂ K[X]`, and a sample `s` in an ordered
-extension preserving these data, `Realization.check` must establish
+extension preserving these data, `Realization.check` (remaining; no declaration
+has this name) must establish
 
 ```text
 ∃ x : ℝ, a < x ∧ x < b ∧ ∀ q ∈ Q, sign(q.map(ι).eval(x)) = sign(q(s)).
@@ -776,7 +777,14 @@ coefficient for each polynomial at `r` and obtain a common positive real
 neighborhood; handle identically zero polynomials separately. For `±1/ε`,
 leading signs and a common real root bound yield a real tail. Include the
 finite boundary inequalities among the obligations. A real midpoint/ray sample
-has direct membership evidence.
+has direct membership evidence. For a region of a checked family over a parent
+with a model in a real closed field, `Tower.Sample.Family.cell_signs` (in the
+companion) gives the sample's recorded signs at every point of the region in
+that model, and `Tower.Sample.Region.sample_correct` gives membership and
+agreement of cell interpretations for an ordered region. For a checked sector
+over a parent with a model in `ℝ`, `Tower.Sample.Family.region_signs` and
+`Cell.contains_correct` give an actual real witness by interpreting the sample in
+the returned conversion model. The general contract above remains.
 
 Nested algebraic infinitesimal samples require simultaneous realization of
 all parameter equations, selected-root conditions, nonzero guards and signs
@@ -785,7 +793,10 @@ specialization lemmas, consuming ordered-fn's lowest-coefficient sign rule
 and sturm/sign-det correspondence; no abstract transfer or model-completeness
 theorem is silently imported.
 
-`Query.specialize`: let `F` embed as an ordered subfield of `ℝ`, let `ε` be
+Query specialization (in the companion, `TarskiCertificate.specialize_near` for
+acceptance with the same integer and `Tarski.check_rootSum` for the equation, the
+right-hand side under a compatible real closed interpretation of `F(ε)`): let
+`F` embed as an ordered subfield of `ℝ`, let `ε` be
 positive infinitesimal over `F`, and let `p,f,I` over `F(ε)` have a valid
 finite Tarski replay `Γ`. Then there exists `η>0` such that, for every real
 `0<t<η`, all denominators and domain guards in `Γ` remain valid on replacing
@@ -801,9 +812,13 @@ finitely many nonzero rational functions in the replay, using their lowest
 nonzero coefficients, and then applying shared query soundness. Exact zero
 identities specialize identically; coefficient representation domains are
 retained. The same argument on every query in a finite BKR replay preserves
-its complete table, selected-root counts and Thom conditions.
+its complete table, selected-root counts and Thom conditions
+(`SignDet.Replay.table_near` for table acceptance and counts,
+`SignDet.Descriptor.specialize_near` for descriptor evidence, and
+`Specialize.selected_root_near` for selected roots with checked `SelectedSigns`).
 
-`Sample.specialize` extends this to a finite selected-root tower and replay
+`Sample.specialize` (remaining; no declaration has this name) extends this to a
+finite selected-root tower and replay
 DAG: after specializing its coefficient obligations, the next algebraic level
 has a real root satisfying the prescribed descriptor and **all** required
 signs, by the preserved joint table's positive count. Choose that root and
@@ -907,7 +922,7 @@ has a name in a SPEC.
 | hex-ordered-fn-theory | Real evaluation under relative transcendence, sign soundness/progress conditional on caller approximation laws, Hahn-series infinitesimal embedding and ordered-field laws. An integer-exponent Hahn field is not real closed. |
 | hex-real-roots-theory | Reuse the implemented `Real.instIsRealClosed` from `HexRealRootsTheory.RealClosed`; the shared companion supplies the instance missing from the pinned Mathlib. |
 | hex-real-algebraic-theory | Existing rational-base real closed carrier; compose its arithmetic/order/root correspondence for the trivial path. |
-| hex-real-closure-theory | Prove Yun correspondence, selected-root quotient and executable descent/equality, splitting and context transport, termination laws, ordered complete root lists, `Query.specialize`/`Sample.specialize` and finite-sign realization, and compatible-union real-closedness relative to the supplied ambient model. |
+| hex-real-closure-theory | Prove Yun correspondence, selected-root quotient and executable descent/equality, splitting and context transport, termination laws, ordered complete root lists, query specialization, `Sample.specialize` and finite-sign realization, and compatible-union real-closedness relative to the supplied ambient model. |
 
 Computational proofs cover literal identities, finite control flow and
 degree invariants, checker composition and conditional laws. Companion proofs
