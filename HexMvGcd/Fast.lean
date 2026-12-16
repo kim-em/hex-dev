@@ -795,6 +795,23 @@ def wordCoprime? {n : Nat} {cmp : Mono n → Mono n → Ordering}
   | none => none
   | some P => (probeRun n P (intCoeffHom P) (Rand.ofSeed 0) f h).1.toOption
 
+/-- Screen an untrusted gcd image: `none` when `candidate` does not divide
+both `f` and `h`, `some true` when route 1 finds the cofactors coprime at
+`P`, and `some false` when those probes are inconclusive.  The route-1
+witness is built but never replayed, and no certificate is returned. -/
+def probedCandidate {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)
+    (f h candidate : MvPoly n R cmp) : Option Bool :=
+  match divExact? f candidate, divExact? h candidate with
+  | some cofL, some cofR =>
+      match (probeRun n P φ (Rand.ofSeed 0) cofL cofR).1 with
+      | .ok _ => some true
+      | .error _ => some false
+  | _, _ => none
+
 /-- Offer one coprimality witness for given cofactors to the checker. -/
 def gateCert {n : Nat} {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] (f h g cofL cofR : MvPoly n Int cmp)

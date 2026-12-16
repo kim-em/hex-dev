@@ -240,13 +240,39 @@ def brownBaseOps {m : Type u → Type v} [Monad m] (tick : m PUnit) {R : Type u}
     [Dvd R] [BezoutOps R] : BrownOpsAt m R 0 where
   candidate? := fun _ _ _ _ f h => return some (← prsCertM tick f h).gcd
 
-/-- Exact univariate image.  This is the leaf reached after evaluating all
-outer variables and is intentionally the existing checked PRS kernel rather
-than a second polynomial Euclidean implementation. -/
+/-- The coefficients of an arity-one polynomial, as a dense polynomial. -/
+def brownDense {R : Type u} [Lean.Grind.CommRing R] [DecidableEq R]
+    {cmp : Mono 1 → Mono 1 → Ordering} [IsMonomialOrder cmp]
+    (f : MvPoly 1 R cmp) : DensePoly R :=
+  let view := toUnivariate (0 : Fin 1) Mono.lex f
+  DensePoly.ofList <|
+    (List.range view.size).map fun degree => coeff Mono.zero (view.coeff degree)
+
+/-- The Euclidean remainder loop of `DensePoly.gcd`, running `tick` before
+each division. -/
+def brownEuclid {m : Type u → Type v} [Monad m] (tick : m PUnit) {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [Div R] :
+    DensePoly R → DensePoly R → Nat → m (DensePoly R)
+  | r₀, _, 0 => pure r₀
+  | r₀, r₁, fuel + 1 => do
+      tick
+      if r₁.isZero then pure r₀
+      else brownEuclid tick r₁ (DensePoly.modImpl r₀ r₁) fuel
+
+/-- Univariate image by the Euclidean algorithm over the field.  This is the
+leaf reached after evaluating all outer variables; like every Brown image it
+is a candidate defined up to a unit, so it needs no certificate. -/
 def brownUnaryOps {m : Type u → Type v} [Monad m] (tick : m PUnit) {R : Type u}
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] : BrownOpsAt m R 1 where
-  candidate? := fun _ _ _ _ f h => return some (← prsCertM tick f h).gcd
+    [Lean.Grind.CommRing R] [DecidableEq R] [Inv R] : BrownOpsAt m R 1 where
+  candidate? := fun _ _ _ _ f h =>
+    letI : Div R := ⟨fun a b => a * b⁻¹⟩
+    do
+      let fDense := brownDense f
+      let hDense := brownDense h
+      let g ← brownEuclid tick fDense hDense (fDense.size + hDense.size + 1)
+      pure <| some <| ofUnivariate (0 : Fin 1) Mono.lex <|
+        DensePoly.ofList <| (List.range g.size).map fun degree => C (g.coeff degree)
+
 /-- Exact bad-point predicate used by the interpolation loop and by
 route-level tests. -/
 def brownPointBad {n : Nat} {R : Type u}
@@ -267,11 +293,14 @@ variable; the last variable is evaluated and reconstructed.  `tick` runs once
 per evaluation point. -/
 def brownStepOps {m : Type u → Type v} [Monad m] (tick : m PUnit) {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
-    [Dvd R] [BezoutOps R]
+    [BezoutOps R]
     (lower : BrownOpsAt m R (n + 1)) : BrownOpsAt m R (n + 2) where
   candidate? := fun cmp _ pointFuel points f h => OptionT.run do
-    if f == 0 || h == 0 || polyIsUnit f || polyIsUnit h then
-      return (← prsCertM tick f h).gcd
+    -- Content folds start from `0`, and gcd(0, h) = h needs no remainder
+    -- sequence.
+    if f == 0 then return h
+    else if h == 0 then return f
+    else if polyIsUnit f || polyIsUnit h then return 1
     else
       let main : Fin (n + 2) := ⟨0, by omega⟩
       let outer : Fin (n + 2) := Fin.last (n + 1)
@@ -507,9 +536,18 @@ def intBrownImageM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
         else
           let corrected :=
             C (gammaImage * candidate.leadingCoeff⁻¹) * candidate
-          match ← checkedCandidateM tick fImage hImage corrected with
-          | none => pure none
-          | some _ =>
+          -- The image is untrusted: only the integer candidate built from
+          -- it is certified.  It must divide both field images; cofactors
+          -- the probes find coprime accept it without a certificate, and
+          -- the field certificate is built only when they are inconclusive.
+          let accepted ←
+            match probedCandidate prime primeCoeffHom fImage hImage corrected with
+            | some true => pure true
+            | none => pure false
+            | some false =>
+                Option.isSome <$> checkedCandidateM tick fImage hImage corrected
+          if !accepted then pure none
+          else
             -- Keep the gamma-scaled candidate, not the field-normalized
             -- certificate gcd: monic normalization is correct for checking
             -- but would destroy the cross-prime normalization needed by CRT.

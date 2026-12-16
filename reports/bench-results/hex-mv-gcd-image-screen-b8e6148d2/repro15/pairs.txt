@@ -1,0 +1,11 @@
+ 04:13:29 up  3:12,  0 users,  load average: 46.94, 57.66, 53.87
+== arm A rc 124 wall_ms 300075 cpu 97
+ 04:18:38 up  3:17,  0 users,  load average: 48.91, 52.76, 52.85
+factors: 5 in 0 ms
+== arm B rc 0 wall_ms 130419 cpu 97
+ 04:21:02 up  3:20,  0 users,  load average: 60.92, 56.53, 54.28
+factors: 5 in 0 ms
+== arm B rc 0 wall_ms 131281 cpu 96
+ 04:23:26 up  3:22,  0 users,  load average: 60.91, 57.28, 54.81
+== arm A rc 124 wall_ms 300072 cpu 96
+done
