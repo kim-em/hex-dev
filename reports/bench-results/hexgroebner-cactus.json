@@ -926,6 +926,19 @@
       "previous_order": 5729,
       "capsule": "raw/f4-cactus-7d1367837-cece6163f0a6.tar.xz",
       "capsule_sha256": "255980af59a58b423f99dfa7984e40526afd5e684aa114de178ff8e32982e093"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "329d59f2b9023792d6efa366850110262acacd91",
+      "commit": "b2d0791490994135e4d206d6619782fb2087c872",
+      "pr": 11477,
+      "pr_commit": "b2d0791490994135e4d206d6619782fb2087c872",
+      "subject": "perf(arith): compiled odd-divisor loop for isPrimeTrial via @[csimp] (Part of #10987) (#11477)",
+      "date": "2026-12-16",
+      "order": 5731,
+      "previous_order": 5730,
+      "capsule": "raw/f4-cactus-b2d079149-dd98769d4dda.tar.xz",
+      "capsule_sha256": "47ebdf3386fd016c4da53118e0c24ccbbd0d0cdafefef81eb08be4470d5877a8"
     }
   ],
   "comparators": {
