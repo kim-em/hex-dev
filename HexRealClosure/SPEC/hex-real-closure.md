@@ -562,12 +562,13 @@ finite DAG checks reject cycles, stale references and malformed encodings.
 
 Each total wrapper of a checked operation is classified under
 [design principle 8](../../SPEC/design-principles.md). All are
-`unreachable-by-pipeline-invariant`; none is an emergency value. The
+`unreachable-by-pipeline-invariant`, except for the two companion readers
+classified at the end of this section. The
 invariant column states the inputs that the public pipeline passes to the
 total form. Several total forms are also public declarations that accept
 arbitrary input (`Tower.RootSet.ofOutput` and `Trivial.Rational.output` accept
 `.error` directly, and the `*Text!` readers accept any string). A direct call
-outside the stated invariant reaches the fallback. Its value carries no
+outside the stated invariant can reach the fallback. Its value carries no
 meaning, and the checked form (`Roots.Output` itself, `Context.roots?`, the
 `Except` readers) is the API for such input.
 
@@ -629,6 +630,17 @@ result through an opaque wrapper (`Element.missing`, `Element.missingSign`,
 ordinary-kernel evaluation the opaque wrapper blocks reduction, and kernel
 assembly (`KernelReplay`) reads the stuck application as a request for the
 missing evidence.
+
+Two companion readers are `audited-emergency-value`; their default is an
+exact value on every audited path. `KernelReplay.NativeValues.restoreValue`
+returns `0` when `Element.restore?` fails. Its only call site, the native
+packet producer (`NativeValues.prepare`), passes the stored polynomial and sign
+of an existing element, so `restore?` fails exactly at canonical zero, and
+`restoreValue_eq` proves that the result is the original element.
+`CoefficientMap.map` reads a subring interpretation and returns `0` outside its
+domain. Preservation theorems take membership premises and use `map_mem`, so
+they never read the default. `comap_map` and `comp_map` rely on the shared
+zero default, which composes because every interpretation maps zero to zero.
 
 ## Shared samples and base enlargement
 
