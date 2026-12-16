@@ -60,6 +60,31 @@ def contentCertWith {R : Type u} {cmp : Mono n → Mono n → Ordering}
     (0, [])
   .ofSteps pair.1 pair.2.reverse
 
+/-- Ticked twin of `contentCertWith`: the lower-arity producer runs in `m`,
+so its ticks reach the caller. -/
+def contentCertWithM {m : Type u → Type v} [Monad m] {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
+    (produce : MvPoly n R cmp → MvPoly n R cmp → m (GcdCert n R cmp))
+    (coeffs : List (MvPoly n R cmp)) : m (ContentCert n R cmp) := do
+  let pair ← coeffs.foldlM
+    (fun state q => do
+      let step ← produce state.1 q
+      pure (step.gcd, step :: state.2))
+    (0, [])
+  pure (.ofSteps pair.1 pair.2.reverse)
+
+/-- In `Id`, `contentCertWithM` is `contentCertWith`. -/
+theorem contentCertWithM_id {R : Type u} {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
+    (produce : MvPoly n R cmp → MvPoly n R cmp → GcdCert n R cmp)
+    (coeffs : List (MvPoly n R cmp)) :
+    contentCertWithM (m := Id) (fun f h => pure (produce f h)) coeffs =
+      contentCertWith produce coeffs := by
+  simp only [contentCertWithM, contentCertWith, List.foldl_eq_foldlM, bind_pure_comp,
+    Id.run]
+  rfl
+
 /-- Forward-order specification of the reverse-accumulator content fold. -/
 private def contentTrace {R : Type u} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]

@@ -2107,4 +2107,186 @@ theorem prsCert_checks {n : Nat} {R : Type u}
     checkGcd f h (prsCert f h) = true := by
   exact (prsOps_checks (R := R) n).1 cmp f h
 
+/-! The ticked twins below repeat route 4 with a monadic `tick` run once per
+subresultant-chain step and once per arity-zero gcd, so a caller in `CoreM`
+can raise the heartbeat error inside a long run. Each docstring names its
+pure twin; with `tick := pure ()` in `Id` they are the pure definitions
+(`prsCertM_id`), so `prsCert_checks` covers their output. -/
+
+/-- Ticked twin of `PrsOpsAt`. -/
+structure PrsOpsAtM (m : Type u → Type v) (R : Type u) [Lean.Grind.CommRing R]
+    (n : Nat) where
+  /-- Builds a gcd certificate at this arity by the subresultant PRS route, in `m`. -/
+  gcdCert : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
+    MvPoly n R cmp → MvPoly n R cmp → m (GcdCert n R cmp)
+  /-- Builds a coprimality certificate at this arity by the subresultant PRS route, in `m`. -/
+  coprimeCert : (cmp : Mono n → Mono n → Ordering) → [IsMonomialOrder cmp] →
+    MvPoly n R cmp → MvPoly n R cmp → m (CoprimeCert n R cmp)
+
+/-- Ticked twin of `terminal`. -/
+def terminalM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {S : Type u} [Lean.Grind.CommRing S] [DecidableEq S]
+    [Div S] (f h : DensePoly S) :
+    m (DensePoly S × DensePoly S × DensePoly S) := do
+  let chain ← DensePoly.subresultantChainExtM tick f h
+  pure (chain.getD (chain.size - 1) (0, 0, 0))
+
+/-- Ticked twin of `succCoprime`. -/
+def succCoprimeM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [BezoutOps R]
+    (lower : PrsOpsAtM m R n)
+    (cmp : Mono (n + 1) → Mono (n + 1) → Ordering)
+    [IsMonomialOrder cmp]
+    (f h : MvPoly (n + 1) R cmp) : m (CoprimeCert (n + 1) R cmp) :=
+  if polyIsUnit f || polyIsUnit h then
+    pure .unit
+  else do
+    let i : Fin (n + 1) := ⟨0, Nat.zero_lt_succ n⟩
+    let fView := toUnivariate i Mono.lex f
+    let hView := toUnivariate i Mono.lex h
+    let e ← terminalM tick fView hView
+    let u := ofUnivariate (cmp := cmp) i Mono.lex e.1
+    let v := ofUnivariate (cmp := cmp) i Mono.lex e.2.1
+    let r := e.2.2.coeff 0
+    let left ← contentCertWithM (lower.gcdCert Mono.lex) fView.toArray.toList
+    let right ← contentCertWithM (lower.gcdCert Mono.lex) hView.toArray.toList
+    let rest ← lower.coprimeCert Mono.lex left.value right.value
+    pure (.splitBezout i Mono.lex u v r left right rest)
+
+/-- Ticked twin of `succRaw`. -/
+def succRawM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [BezoutOps R]
+    (lower : PrsOpsAtM m R n)
+    (cmp : Mono (n + 1) → Mono (n + 1) → Ordering)
+    [IsMonomialOrder cmp]
+    (f h : MvPoly (n + 1) R cmp) : m (MvPoly (n + 1) R cmp) := do
+  let i : Fin (n + 1) := ⟨0, Nat.zero_lt_succ n⟩
+  let fView := toUnivariate i Mono.lex f
+  let hView := toUnivariate i Mono.lex h
+  let fContent ← contentCertWithM (lower.gcdCert Mono.lex) fView.toArray.toList
+  let hContent ← contentCertWithM (lower.gcdCert Mono.lex) hView.toArray.toList
+  let common ← lower.gcdCert Mono.lex fContent.value hContent.value
+  let fPrimitive := quotient f (constIn i Mono.lex fContent.value)
+  let hPrimitive := quotient h (constIn i Mono.lex hContent.value)
+  let e ← terminalM tick (toUnivariate i Mono.lex fPrimitive)
+    (toUnivariate i Mono.lex hPrimitive)
+  let terminalPoly := ofUnivariate (cmp := cmp) i Mono.lex e.2.2
+  let terminalContent ← contentCertWithM (lower.gcdCert Mono.lex)
+    e.2.2.toArray.toList
+  let primitiveGcd := quotient terminalPoly
+    (constIn i Mono.lex terminalContent.value)
+  pure (constIn i Mono.lex common.gcd * primitiveGcd)
+
+/-- Ticked twin of `succGcd`. -/
+def succGcdM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [BezoutOps R]
+    (lower : PrsOpsAtM m R n)
+    (cmp : Mono (n + 1) → Mono (n + 1) → Ordering)
+    [IsMonomialOrder cmp]
+    (f h : MvPoly (n + 1) R cmp) : m (GcdCert (n + 1) R cmp) :=
+  if f == 0 && h == 0 then
+    pure (.mk 0 1 1 .unit)
+  else if f == 0 then
+    let g := polyNormalize h
+    let cofR := quotient h g
+    pure (.mk g 0 cofR .unit)
+  else if h == 0 then
+    let g := polyNormalize f
+    let cofL := quotient f g
+    pure (.mk g cofL 0 .unit)
+  else do
+    let raw ← succRawM tick lower cmp f h
+    let g := polyNormalize raw
+    let cofL := quotient f g
+    let cofR := quotient h g
+    let coprime ← succCoprimeM tick lower cmp cofL cofR
+    pure (.mk g cofL cofR coprime)
+
+/-- Ticked twin of `prsOps`. -/
+def prsOpsM {m : Type u → Type v} [Monad m] (tick : m PUnit) {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R] :
+    (n : Nat) → PrsOpsAtM m R n
+  | 0 =>
+      { gcdCert := fun cmp _ f h => do tick; pure (baseGcd cmp f h)
+        coprimeCert := fun cmp _ f h => pure (baseCoprime cmp f h) }
+  | n + 1 =>
+      let lower := prsOpsM tick n
+      { gcdCert := succGcdM tick lower
+        coprimeCert := succCoprimeM tick lower }
+
+/-- Ticked twin of `prsCert`. -/
+def prsCertM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (f h : MvPoly n R cmp) : m (GcdCert n R cmp) :=
+  (prsOpsM tick (R := R) n).gcdCert cmp f h
+
+private theorem terminalM_id {S : Type u} [Lean.Grind.CommRing S] [DecidableEq S]
+    [Div S] (f h : DensePoly S) :
+    terminalM (m := Id) (pure PUnit.unit) f h = terminal f h := by
+  simp only [terminalM, terminal, DensePoly.subresultantChainExtM_id]
+  rfl
+
+private theorem prsOpsM_id {R : Type u}
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R] (n : Nat) :
+    (∀ (cmp : Mono n → Mono n → Ordering) [IsMonomialOrder cmp] (f h : MvPoly n R cmp),
+      (prsOpsM (m := Id) (pure PUnit.unit) (R := R) n).gcdCert cmp f h =
+        (prsOps (R := R) n).gcdCert cmp f h) ∧
+    (∀ (cmp : Mono n → Mono n → Ordering) [IsMonomialOrder cmp] (f h : MvPoly n R cmp),
+      (prsOpsM (m := Id) (pure PUnit.unit) (R := R) n).coprimeCert cmp f h =
+        (prsOps (R := R) n).coprimeCert cmp f h) := by
+  induction n with
+  | zero => exact ⟨fun _ _ _ _ => rfl, fun _ _ _ _ => rfl⟩
+  | succ n ih =>
+      obtain ⟨ihG, ihC⟩ := ih
+      have hG : (prsOpsM (m := Id) (pure PUnit.unit) (R := R) n).gcdCert Mono.lex =
+          fun f h => pure ((prsOps (R := R) n).gcdCert Mono.lex f h) := by
+        funext f h; exact ihG _ f h
+      have hcop : ∀ (cmp : Mono (n + 1) → Mono (n + 1) → Ordering) [IsMonomialOrder cmp]
+          (f h : MvPoly (n + 1) R cmp),
+          succCoprimeM (m := Id) (pure PUnit.unit) (prsOpsM (pure PUnit.unit) n) cmp f h =
+            succCoprime (prsOps n) cmp f h := by
+        intro cmp _ f h
+        unfold succCoprimeM succCoprime
+        split
+        · rfl
+        · simp only [terminalM_id, hG, contentCertWithM_id, ihC, bind_pure_comp]
+          rfl
+      refine ⟨?_, ?_⟩
+      · intro cmp _ f h
+        simp only [prsOpsM, prsOps]
+        unfold succGcdM succGcd
+        split
+        · rfl
+        · split
+          · rfl
+          · split
+            · rfl
+            · simp only [succRawM, succRaw, terminalM_id, hG, contentCertWithM_id, ihG,
+                hcop, bind_pure_comp]
+              rfl
+      · intro cmp _ f h
+        exact hcop cmp f h
+
+/-- With a no-op tick in `Id`, the ticked route-4 certificate is `prsCert`. -/
+theorem prsCertM_id {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (f h : MvPoly n R cmp) :
+    prsCertM (m := Id) (pure PUnit.unit) f h = prsCert f h :=
+  (prsOpsM_id n).1 cmp f h
+
 end Hex.MvPoly
