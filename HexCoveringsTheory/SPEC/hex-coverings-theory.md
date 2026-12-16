@@ -48,6 +48,23 @@ subresultant-chain certificate returns a kernel polynomial that denotes the
 resultant `Poly.psc v w v.natDegree w.natDegree 0`. `ResCerts.lean` shows that the chain certificates
 of McCallum's and Lazard's projections do not change what is checked.
 
+Three total helpers of the soundness proof have fallback values, each
+`unreachable-by-pipeline-invariant` (design principle 8):
+
+- `bound` (`CoveringCell.lean`), the indexed root of a member over a base
+  point, is `0` when there is no such root. The section sign-invariance
+  proof reads it with the indexed-root fact of `chain_bound`
+  (`CoveringSound.lean`), which holds at every base point for each chain
+  point of an accepted certificate, and McCallum's `bound_eq_root` applies
+  `bound_eq` at a root that delineation supplies.
+- `chainBound` (`CoveringSound.lean`) is the zero function past the end of
+  the chain. `resolve_section` and `resolve_sector` supply the index bounds
+  under which the cell bounds read it, and there `chainBound_eq` reduces it
+  to `bound`.
+- `bx` (`Children.lean`) reads a missing coordinate as `0`. `PtOK` supplies
+  `k ≤ y.length`, under which `ofFn_bx` reduces the read to the prefix,
+  `List.ofFn (bx k y) = y.take k`.
+
 The per-level results that the CAD soundness proof reuses are public and
 keep their names. They are `PathGood`, `projection_signInvariant`,
 `PathGood.snoc`, `child_valid`, `child_good`, `child_nonempty` and

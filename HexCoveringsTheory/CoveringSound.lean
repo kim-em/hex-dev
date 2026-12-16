@@ -349,7 +349,10 @@ theorem resolve_sector (hch : pts.map Prod.fst = chain) {lo hi : Option ℕ} {rc
 
 end Resolve
 
-/-- The bound function of chain point `i`. -/
+/-- The bound function of chain point `i`. For an index past the chain the value is the zero
+function, a fallback that is unreachable by pipeline invariant: `resolve_section` and
+`resolve_sector` supply the index bounds `i < pts.length` under which the cell bounds read it,
+and there `chainBound_eq` gives `bound` of that chain point. -/
 noncomputable def chainBound (fam : List KPoly) (S : Set (Fin k → ℝ))
     (pts : List (Covering.Bound × Cert.Counts)) (i : ℕ) : S → ℝ :=
   match boundAt pts i with
