@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexGroebner.ColumnMap
+import HexGroebner.NativeRows
 
 namespace Hex.Groebner.ColumnMapConformance
 
@@ -151,9 +152,40 @@ def collisionChecks : Bool := Id.run do
       if positions[colliders[i]!]? != some i then return false
   return true
 
+private def sameBatch : Option SymbolicMatrix.RowBatch → Option SymbolicMatrix.RowBatch → Bool
+  | none, none => true
+  | some a, some b =>
+    a.rows.map (·.columns) == b.rows.map (·.columns) &&
+      a.rows.map (·.coefficients) == b.rows.map (·.coefficients) &&
+      a.sugars == b.sugars && a.terms == b.terms && a.bytes == b.bytes &&
+      a.entries == b.entries && a.inputBytes == b.inputBytes
+  | _, _ => false
+
+/-- Native batch row encoding agrees with its reference on full and partial
+chunks, empty and unaligned supports, absent and out-of-range identifiers and
+malformed positions, and a failing row after successful ones. -/
+def rowChecks (seed : Nat) : Bool := Id.run do
+  let mut successes := 0
+  let reducer (support : ByteArray) (sugar : Nat) : SymbolicReducer :=
+    ⟨0, 0, ⟨support, ByteArray.mk (Array.replicate (2 * (support.size / 4)) (sugar % 251).toUInt8)⟩, sugar⟩
+  for n in [0, 1, 7, 4096, 4097, 9000] do
+    let positions := buffer n (fun i => ((i * 7 + seed) % n.succ + 1).toUInt64)
+    let supports := [buffer 0 (fun _ => 0), buffer (min n 5) (fun i => i.toUInt64),
+      buffer n (fun i => (n - 1 - i).toUInt64), (buffer (min n 3) (fun i => i.toUInt64)).push 9]
+    let good := supports.toArray.mapIdx fun i s => reducer s (i + seed)
+    for positions in [positions, positions.push 0, Packed.set .u32 positions 0 0] do
+      for reducers in [good, good.push (reducer (buffer 1 (fun _ => n.toUInt64)) 3),
+          good.push (reducer (buffer 1 (fun _ => (2^32 - 1 : Nat).toUInt64)) 4), #[]] do
+        let expected := SymbolicMatrix.RowBatch.remapPortable (copy positions) reducers
+        if !sameBatch (SymbolicMatrix.RowBatch.remap positions reducers) expected then return false
+        if expected.isSome then successes := successes + 1
+  return successes ≥ 12
+
 #guard checks 0
 #guard remapChecks 0
 #guard indexChecks 0
 #guard collisionChecks
+#guard rowChecks 0
+#guard rowChecks 5
 
 end Hex.Groebner.ColumnMapConformance

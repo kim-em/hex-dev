@@ -622,6 +622,13 @@ lean_lib HexGroebnerTrieNative where
   globs := #[.one `HexGroebnerTrieNative, .one `HexGroebner.NativeTrie]
   precompileModules := true
 
+-- Batch reducer-row encoding takes its C symbol from the row carrier.
+-- ci: none
+lean_lib HexGroebnerRowBatchNative where
+  roots := #[`HexGroebnerRowBatchNative]
+  globs := #[.one `HexGroebnerRowBatchNative, .one `HexGroebner.NativeRows]
+  precompileModules := true
+
 -- Installation-plan bindings also take their C symbols from the row carrier.
 -- ci: none
 lean_lib HexGroebnerInstallNative where

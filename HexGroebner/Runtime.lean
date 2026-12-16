@@ -8,6 +8,7 @@ module
 
 public import HexGroebner.Monomial
 public import HexGroebner.NativeRaw
+public import HexGroebner.NativeRows
 public import HexGroebner.Elimination
 
 public section
@@ -26,15 +27,6 @@ structure Context where
   /-- The monomial order used for leading terms, division and the output. -/
   order : TermOrder := .grevlex
   deriving DecidableEq
-
-/-- Internal packed polynomials require canonical coefficients and identifiers
-from their associated workspace; raw construction does not enforce this invariant.
-Supports use stable monomial identifiers in decreasing
-mathematical order. Unlike matrix columns, identifiers need not be increasing. -/
-structure Polynomial where
-  support : ByteArray := {}
-  coefficients : ByteArray := {}
-  deriving Inhabited
 
 /-- Number of terms in a canonical packed polynomial. -/
 @[inline] def Polynomial.size (p : Polynomial) : Nat := p.support.size / 4

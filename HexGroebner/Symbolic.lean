@@ -8,9 +8,12 @@ module
 
 public import HexGroebner.Reducer
 public import HexGroebner.ColumnMap
+public import HexGroebner.NativeRows
 public import HexGroebner.ReducerCache
 public import HexGroebner.NativeSignature
 public import HexGroebner.NativeDecode
+import all HexGroebner.Runtime
+import all HexGroebner.ColumnMap
 
 public section
 
@@ -20,14 +23,6 @@ Macaulay kernel. Reducer search uses a basis-specific divisibility trie. -/
 
 namespace Hex.Groebner
 open Computation
-
-/-- One symbolic reducer, with the basis row and quotient monomial retained for
-derivation recording and future validated trace reuse. -/
-structure SymbolicReducer where
-  basis : Nat
-  multiplier : Nat
-  polynomial : Polynomial
-  sugar : Nat
 
 /-- Exact monomial column map and symbolic rows of one Macaulay matrix. -/
 structure SymbolicMatrix where
@@ -109,14 +104,50 @@ private def row (_context : Context) (limits : Limits) (positions : ColumnMap)
     throw (.representation .index)
   return ⟨columns, p.coefficients⟩
 
-private structure Input where
+/-- The reducer loop of `translate`: one `row` per reducer, in order, with the
+entry count, input payload bytes and sugars it accumulates. -/
+private def reducerLoop (context : Context) (limits : Limits) (positions : ColumnMap)
+    (reducers : Array SymbolicReducer) : Computation (Array SparseRow × Nat × Nat × Array Nat) := do
+  let mut rows := #[]
+  let mut entries := 0
+  let mut inputBytes := 0
+  let mut sugars := #[]
+  for r in reducers do
+    sugars := sugars.push r.sugar
+    let r ← row context limits positions r.polynomial
+    entries := entries + r.size
+    inputBytes := inputBytes + r.columns.size + r.coefficients.size
+    rows := rows.push r
+  return (rows, entries, inputBytes, sugars)
+
+/-- `reducerLoop` with one native call for a packed column map: when every
+support encodes and the summed charges fit, they are made at once; otherwise
+the loop runs. -/
+private def reducerRows (context : Context) (limits : Limits) (positions : ColumnMap)
+    (reducers : Array SymbolicReducer) : Computation (Array SparseRow × Nat × Nat × Array Nat) :=
+  match limits.nativeRows, positions with
+  | true, .packed ps =>
+    match RowBatch.remap ps reducers with
+    | some b => do
+      let s ← get
+      if s.statistics.work + b.terms ≤ limits.work ∧
+          s.statistics.allocatedBytes + b.bytes + s.table.bytes ≤ limits.packedBytes ∧
+          b.bytes < USize.size then
+        set { s with statistics.work := s.statistics.work + b.terms,
+                     statistics.allocatedBytes := s.statistics.allocatedBytes + b.bytes }
+        return (b.rows, b.entries, b.inputBytes, b.sugars)
+      else reducerLoop context limits positions reducers
+    | none => reducerLoop context limits positions reducers
+  | _, _ => reducerLoop context limits positions reducers
+
+structure Input where
   reducers : Array SparseRow
   targets : Array SparseRow
   sugars : Array Nat
   entries : Nat
   inputBytes : Nat
 
-private def translate (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
+def translate (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     (independent : Bool := false) : Computation Input := do
   if matrix.columns.size > 4294967295 then throw (.representation .index)
   let positions ← ColumnMap.build limits matrix.columns
@@ -155,6 +186,176 @@ private def translate (context : Context) (limits : Limits) (matrix : SymbolicMa
   if s.statistics.matrixEntries + entries > limits.matrixEntries then
     throw (.exhausted .matrixEntries)
   return ⟨reducers,targets,sugars,entries,inputBytes⟩
+
+/-- `translate` with its reducer rows from `rowsOf`. -/
+private def translateWith (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
+    (independent : Bool)
+    (rowsOf : ColumnMap → Computation (Array SparseRow × Nat × Nat × Array Nat)) :
+    Computation Input := do
+  if matrix.columns.size > 4294967295 then throw (.representation .index)
+  let positions ← ColumnMap.build limits matrix.columns
+  let (reducers, entries₀, inputBytes₀, sugars₀) ← rowsOf positions
+  let mut targets := #[]
+  let mut entries := entries₀
+  let mut inputBytes := inputBytes₀
+  let mut sugars := sugars₀
+  let orderedTargets ← if independent || matrix.targets.size ≤ 1 then pure matrix.targets else do
+    spend limits (2 * matrix.targets.size * (matrix.targets.size + 1).log2 * positions.lookupCost)
+    pure ((matrix.targets.toList.mergeSort
+      (fun a b =>
+        let x := a.polynomial
+        let y := b.polynomial
+        let left := if x.size == 0 then matrix.columns.size else positions.getD (x.monomial 0) matrix.columns.size
+        let right := if y.size == 0 then matrix.columns.size else positions.getD (y.monomial 0) matrix.columns.size
+        left > right || (left == right && x.size ≤ y.size))).toArray)
+  for p in orderedTargets do
+    sugars := sugars.push p.sugar
+    let r ← row context limits positions p.polynomial
+    entries := entries + r.size
+    inputBytes := inputBytes + r.columns.size + r.coefficients.size
+    targets := targets.push r
+  let s ← get
+  let rows := reducers.size + targets.size
+  if rows > 4294967295 then throw (.representation .index)
+  if matrix.columns.size * (context.field.width.bytes + 4) ≥ USize.size then
+    throw (.representation .address)
+  if s.statistics.matrixRows + rows > limits.matrixRows then throw (.exhausted .matrixRows)
+  if s.statistics.matrixEntries + entries > limits.matrixEntries then
+    throw (.exhausted .matrixEntries)
+  return ⟨reducers,targets,sugars,entries,inputBytes⟩
+
+/-- `translate` with the batched reducer rows of `reducerRows`. -/
+def translateImpl (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
+    (independent : Bool := false) : Computation Input :=
+  translateWith context limits matrix independent (reducerRows context limits · matrix.reducers)
+
+private theorem step_mono {ps : ByteArray} {xs : List SymbolicReducer} {b b' : RowBatch}
+    (h : xs.foldlM (RowBatch.step ps) b = some b') : b.terms ≤ b'.terms ∧ b.bytes ≤ b'.bytes := by
+  induction xs generalizing b with
+  | nil => cases h; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+  | cons x xs ih =>
+    simp only [List.foldlM_cons] at h
+    cases hs : RowBatch.step ps b x with
+    | none => simp [hs] at h
+    | some b1 =>
+      simp only [hs, Option.bind_eq_bind, Option.bind_some] at h
+      have := ih h
+      unfold RowBatch.step at hs
+      split at hs
+      · cases hs
+      · cases hs; simp only at this; omega
+
+private theorem run_bind_ok {α β : Type} {x : Computation α} {f : α → Computation β}
+    {s s₁ : Workspace} {a : α} (h : x.run s = (.ok a, s₁)) : (x >>= f).run s = (f a).run s₁ := by
+  show (ExceptT.bind x f).run s = _
+  simp only [ExceptT.bind, ExceptT.run, ExceptT.mk, ExceptT.bindCont, bind, StateT.bind]
+  simp only [ExceptT.run] at h
+  rw [h]
+
+private theorem encode_packed (ps support : ByteArray) :
+    (ColumnMap.packed ps).encode support true = RowBatch.encode ps support := by
+  rfl
+
+private theorem row_packed {context : Context} {limits : Limits} {ps : ByteArray}
+    {p : Polynomial} {columns : ByteArray} {s : Workspace} (hn : limits.nativeRows = true)
+    (he : (ColumnMap.packed ps).encode p.support true = some columns)
+    (hw : s.statistics.work + p.size ≤ limits.work)
+    (ha : s.statistics.allocatedBytes + p.support.size + s.table.bytes ≤ limits.packedBytes)
+    (hu : p.support.size < USize.size) :
+    (row context limits (.packed ps) p).run s =
+      (.ok ⟨columns, p.coefficients⟩,
+        { s with statistics.work := s.statistics.work + p.size,
+                 statistics.allocatedBytes := s.statistics.allocatedBytes + p.support.size }) := by
+  have h1 : ¬ limits.work < s.statistics.work + p.size := by omega
+  have h2 : ¬ limits.packedBytes < s.statistics.allocatedBytes + p.support.size + s.table.bytes := by omega
+  have h3 : ¬ USize.size ≤ p.support.size := by omega
+  simp [row, spend, allocate, ColumnMap.lookupCost, hn, he, ExceptT.run, bind, ExceptT.bind,
+    ExceptT.bindCont, ExceptT.mk, StateT.bind, get, set, getThe, MonadStateOf.get, MonadStateOf.set,
+    StateT.get, StateT.set, ExceptT.lift, liftM, monadLift, MonadLift.monadLift, pure, ExceptT.pure,
+    StateT.pure, Functor.map, StateT.map, h1, h2, h3]
+
+private theorem loop_list (context : Context) (limits : Limits) (ps : ByteArray)
+    (hn : limits.nativeRows = true) (xs : List SymbolicReducer) (b b' : RowBatch)
+    (h : xs.foldlM (RowBatch.step ps) b = some b') (s : Workspace)
+    (hw : s.statistics.work + b'.terms ≤ limits.work + b.terms)
+    (ha : s.statistics.allocatedBytes + b'.bytes + s.table.bytes ≤ limits.packedBytes + b.bytes)
+    (hu : b'.bytes < USize.size) :
+    (forIn xs (b.rows, b.entries, b.inputBytes, b.sugars) fun (r : SymbolicReducer) acc => do
+        let row ← row context limits (.packed ps) r.polynomial
+        pure (ForInStep.yield (acc.1.push row, acc.2.1 + row.size,
+          acc.2.2.1 + row.columns.size + row.coefficients.size, acc.2.2.2.push r.sugar))).run s =
+      (.ok (b'.rows, b'.entries, b'.inputBytes, b'.sugars),
+        { s with statistics.work := s.statistics.work + (b'.terms - b.terms),
+                 statistics.allocatedBytes := s.statistics.allocatedBytes + (b'.bytes - b.bytes) }) := by
+  induction xs generalizing b s with
+  | nil =>
+    cases h
+    simp
+    rfl
+  | cons x xs ih =>
+    simp only [List.foldlM_cons] at h
+    cases hs : RowBatch.step ps b x with
+    | none => simp [hs] at h
+    | some b1 =>
+      simp only [hs, Option.bind_eq_bind, Option.bind_some] at h
+      have hm := step_mono h
+      unfold RowBatch.step at hs
+      split at hs
+      · cases hs
+      rename_i columns he
+      cases hs
+      simp only at hm
+      have hsz : x.polynomial.size = x.polynomial.support.size / 4 := rfl
+      rw [List.forIn_cons]
+      have hx : (row context limits (.packed ps) x.polynomial).run s =
+          (.ok ⟨columns, x.polynomial.coefficients⟩,
+            { s with statistics.work := s.statistics.work + x.polynomial.size,
+                     statistics.allocatedBytes :=
+                       s.statistics.allocatedBytes + x.polynomial.support.size }) :=
+        row_packed hn ((encode_packed _ _).trans he) (by omega) (by omega) (by omega)
+      refine (run_bind_ok ((run_bind_ok hx).trans rfl)).trans ?_
+      have hi := ih _ h
+        { s with statistics.work := s.statistics.work + x.polynomial.size,
+                 statistics.allocatedBytes :=
+                   s.statistics.allocatedBytes + x.polynomial.support.size }
+        (by simp only; omega) (by simp only; omega)
+      dsimp only at hi ⊢
+      refine Eq.trans hi ?_
+      congr 3 <;> omega
+
+private theorem reducerLoop_eq_rows : @reducerLoop = @reducerRows := by
+  funext context limits positions reducers
+  unfold reducerRows
+  cases hn : limits.nativeRows <;> cases positions <;> dsimp only
+  all_goals try rfl
+  rename_i ps
+  split
+  · rename_i b hb
+    apply ExceptT.ext
+    funext s
+    rw [run_bind_ok (x := (get : Computation Workspace)) (s₁ := s) (a := s) rfl]
+    split
+    · rename_i hf
+      obtain ⟨hw, ha, hu⟩ := hf
+      have hl := loop_list context limits ps hn reducers.toList {} b
+        (by rw [Array.foldlM_toList]; exact hb) s (by simpa using hw) (by simpa using ha) hu
+      unfold reducerLoop
+      dsimp only
+      refine (run_bind_ok (by rw [← Array.forIn_toList]; exact hl)).trans ?_
+      simp only [Nat.sub_zero]
+      rfl
+    · rfl
+  · rfl
+
+private theorem translate_eq_with (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
+    (independent : Bool) : translate context limits matrix independent =
+      translateWith context limits matrix independent (reducerLoop context limits · matrix.reducers) := by
+  unfold translate translateWith reducerLoop
+  simp only [bind_assoc, pure_bind]
+
+@[csimp] theorem translate_eq_impl : @translate = @translateImpl := by
+  funext context limits matrix independent
+  rw [translate_eq_with, translateImpl, reducerLoop_eq_rows]
 
 private def decode (context : Context) (limits : Limits) (columns : Array Nat)
     (row : SparseRow) (multiplier : UInt64) (sugar : Nat) (monic := true) :
