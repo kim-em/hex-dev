@@ -1,7 +1,7 @@
 # RationalFn Theory declaration acceptance
 
 This records the Phase-6 "no dead or unreferenced declarations" assessment of
-`HexRationalFnTheory` at the source commit in [manifest.json](manifest.json).
+`HexRationalFnTheory` with the module hashes in [manifest.json](manifest.json).
 It covers the two production modules; `HexRationalFnTheory/Tests.lean` is a
 test module. The assessment changes no executable operation, theorem
 statement or package requirement.
@@ -15,15 +15,19 @@ private helper `toPolynomial_map`. Reference counts come from the compiled
 
 | Module | Handwritten declarations | Zero named users | Individual assessment |
 | --- | ---: | ---: | --- |
-| `Correspondence` | 65 | 24 | [Assessment](companion.md#correspondence) |
+| `Correspondence` | 58 | 20 | [Assessment](companion.md#correspondence) |
 | `Eval` | 5 | 3 | [Assessment](companion.md#eval) |
 
-All 27 zero-reference declarations are retained with the dispositions in
+All 23 zero-reference declarations are retained with the dispositions in
 [zero-references.md](zero-references.md): SPEC-named or SPEC-required theorems
 (`algEquiv`, `normalize_spec`, `split_spec`, `eval?_eq_some`, the derivative,
-injectivity, identity and composition laws), existing anonymous compiled
-examples (`coreField_eq`, `toRatFunc_pow`, `eval_eq_zero_of_none`), and
-public simp or characterizing API on the executed operations.
+injectivity, identity and composition laws, `coeffMap_eq_mapHom`), existing
+anonymous compiled examples (`coreField_eq`, `toRatFunc_pow`,
+`eval_eq_zero_of_none`), and public simp or characterizing API on the
+executed operations. Seven declarations were removed (`monic_den`,
+`coeff_zero_iff`, `coeffMap_injective`, `coeffMap_add`, `coeffMap_mul`,
+`coeffMap_C`, `coeffMap_X`), which left `mapHom_injective` and
+`coeffMap_eq_mapHom` without named users; see [Removed](companion.md#removed).
 
 ## Acceptance points
 
@@ -53,21 +57,22 @@ public simp or characterizing API on the executed operations.
 - **Private helper used.** `toPolynomial_map` is used by
   `toRatFunc_coeffMap`.
 
-## Generality and naming observations
+## Placement
 
-- `coeff_zero_iff` (`f a = 0 ↔ a = 0` for a ring homomorphism of fields) is
-  Mathlib's `map_eq_zero f`. It is used by name in `HexOrderedFnTheory`, so
-  replacing it is an API change across two libraries rather than a dead
-  declaration.
+- Zero reflection for coefficient maps uses Mathlib's `map_eq_zero f`
+  directly, including in `HexOrderedFnTheory`.
 - `map_nonzero` is the non-zero-divisor side condition of
   `RatFunc.mapRingHom` and is also consumed by `HexRealClosureTheory`.
-- The umbrella `HexRationalFnTheory.lean` publicly imports
-  `HexRationalFnTheory.Tests`, so an ordinary `import HexRationalFnTheory`
-  also loads the test examples and the `Tests.pole`/`Tests.cert` definitions.
+- The umbrella `HexRationalFnTheory.lean` exports only `Correspondence` and
+  `Eval`. `HexRationalFnTheory.Tests` and `LintTests` form the
+  `HexRationalFnTests` library.
+- Injectivity, constants, the indeterminate, addition and multiplication of
+  coefficient transport are stated once, on `mapHom`; `coeffMap_eq_mapHom`
+  (rfl) transfers them to the executable `coeffMap`.
 
 ## Axioms
 
-Every one of the 138 compiled constants attributed to the two companion
+Every one of the 132 compiled constants attributed to the two companion
 modules, including generated declarations, depends on a subset of `propext`,
 `Classical.choice`, `Quot.sound`. No constant depends on `sorryAx` or any
 other axiom.

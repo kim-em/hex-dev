@@ -2,80 +2,90 @@
   {
     "name": "Hex.RationalFn.powWith_eq",
     "source": "HexRationalFn/Arithmetic.lean",
-    "line": 314,
+    "line": 315,
     "disposition": "retain: public characterizing API (plan independence)",
+    "reason": "Gives the plan-independence rewrite that the arithmetic SPEC requires for `powWith`.",
     "evidence": "HexRationalFn/Arithmetic.lean",
-    "evidence_line": 314
+    "evidence_line": 315
   },
   {
     "name": "Hex.RationalFn.subWith_eq",
     "source": "HexRationalFn/Arithmetic.lean",
-    "line": 320,
+    "line": 321,
     "disposition": "retain: public characterizing API (plan independence)",
+    "reason": "Gives the required rewrite from planned subtraction to ordinary subtraction.",
     "evidence": "HexRationalFn/Arithmetic.lean",
-    "evidence_line": 320
+    "evidence_line": 321
   },
   {
     "name": "Hex.RationalFn.divWith_eq",
     "source": "HexRationalFn/Arithmetic.lean",
-    "line": 324,
+    "line": 325,
     "disposition": "retain: public characterizing API (plan independence)",
+    "reason": "Gives the required rewrite from planned division to ordinary division.",
     "evidence": "HexRationalFn/Arithmetic.lean",
-    "evidence_line": 324
+    "evidence_line": 325
   },
   {
     "name": "Hex.RationalFn.instLawfulBEq",
     "source": "HexRationalFn/Basic.lean",
-    "line": 50,
+    "line": 55,
     "disposition": "retain: instance",
+    "reason": "Supplies the `LawfulBEq` instance required by the SPEC\u2019s Boolean equality contract.",
     "evidence": "HexRationalFn/Basic.lean",
-    "evidence_line": 50
+    "evidence_line": 55
   },
   {
     "name": "Hex.RationalFn.ofPoly_eq",
     "source": "HexRationalFn/Basic.lean",
-    "line": 89,
+    "line": 94,
     "disposition": "retain: csimp compiler replacement",
+    "reason": "`@[csimp]` selects the direct unit-denominator implementation for compiled `ofPoly` calls.",
     "evidence": "HexRationalFn/Basic.lean",
-    "evidence_line": 89
+    "evidence_line": 94
   },
   {
     "name": "Hex.RationalFn.instZero_eq",
     "source": "HexRationalFn/Basic.lean",
-    "line": 120,
+    "line": 125,
     "disposition": "retain: csimp compiler replacement",
+    "reason": "`@[csimp]` selects the compiled zero constructor with an empty numerator and direct unit denominator.",
     "evidence": "HexRationalFn/Basic.lean",
-    "evidence_line": 120
+    "evidence_line": 125
   },
   {
     "name": "Hex.RationalFn.instOne_eq",
     "source": "HexRationalFn/Basic.lean",
-    "line": 126,
+    "line": 131,
     "disposition": "retain: csimp compiler replacement",
+    "reason": "`@[csimp]` selects the compiled one constructor that shares the unit polynomial.",
     "evidence": "HexRationalFn/Basic.lean",
-    "evidence_line": 126
+    "evidence_line": 131
   },
   {
     "name": "Hex.RationalFn.den_eq_one",
     "source": "HexRationalFn/Basic.lean",
-    "line": 174,
+    "line": 179,
     "disposition": "retain: public characterizing API",
+    "reason": "Exposes the SPEC\u2019s canonical-zero invariant directly on the stored numerator and denominator.",
     "evidence": "HexRationalFn/Basic.lean",
-    "evidence_line": 174
+    "evidence_line": 179
   },
   {
     "name": "Hex.RationalFn.check_sound",
     "source": "HexRationalFn/Cert.lean",
     "line": 49,
     "disposition": "retain: existing anonymous compiled example",
+    "reason": "Named by the SPEC and used in the anonymous cancelled-denominator proof.",
     "evidence": "HexRationalFnTheory/Tests.lean",
-    "evidence_line": 70
+    "evidence_line": 71
   },
   {
     "name": "Hex.RationalFn.ofCert?_eq_none",
     "source": "HexRationalFn/Cert.lean",
     "line": 60,
     "disposition": "retain: public characterizing API",
+    "reason": "Gives the exact failure condition for the public certificate constructor in terms of its checker.",
     "evidence": "HexRationalFn/Cert.lean",
     "evidence_line": 60
   },
@@ -84,6 +94,7 @@
     "source": "HexRationalFn/Cert.lean",
     "line": 74,
     "disposition": "retain: SPEC-named characterizing API",
+    "reason": "The SPEC names this guarantee that every generated certificate passes the checker.",
     "evidence": "HexRationalFn/Cert.lean",
     "evidence_line": 74
   },
@@ -92,6 +103,7 @@
     "source": "HexRationalFn/Derivative.lean",
     "line": 50,
     "disposition": "retain: public characterizing API (plan independence)",
+    "reason": "Identifies the result of differentiation under any lawful plan with the default derivative.",
     "evidence": "HexRationalFn/Derivative.lean",
     "evidence_line": 50
   },
@@ -100,6 +112,7 @@
     "source": "HexRationalFn/Derivative.lean",
     "line": 116,
     "disposition": "retain: public characterizing API",
+    "reason": "States the SPEC-required constant rule directly for the public derivative.",
     "evidence": "HexRationalFn/Derivative.lean",
     "evidence_line": 116
   },
@@ -108,302 +121,295 @@
     "source": "HexRationalFn/Derivative.lean",
     "line": 121,
     "disposition": "retain: public characterizing API",
+    "reason": "States the SPEC-required indeterminate rule directly for the public derivative.",
     "evidence": "HexRationalFn/Derivative.lean",
     "evidence_line": 121
   },
   {
     "name": "Hex.RationalFn.regular_neg",
     "source": "HexRationalFn/Eval.lean",
-    "line": 100,
+    "line": 95,
     "disposition": "retain: rfl characterization",
+    "reason": "Gives a direct `Iff.rfl` law for regularity under negation, in the same spirit as the precedent\u2019s representation equations.",
     "evidence": "HexRationalFn/Eval.lean",
-    "evidence_line": 100
+    "evidence_line": 95
   },
   {
     "name": "Hex.RationalFn.regular_sub",
     "source": "HexRationalFn/Eval.lean",
-    "line": 103,
+    "line": 98,
     "disposition": "retain: public characterizing API",
+    "reason": "States the required closure of regularity under subtraction without exposing the implementation of subtraction.",
     "evidence": "HexRationalFn/Eval.lean",
-    "evidence_line": 103
+    "evidence_line": 98
   },
   {
     "name": "Hex.RationalFn.eval?_div",
     "source": "HexRationalFn/Eval.lean",
-    "line": 180,
+    "line": 175,
     "disposition": "retain: public characterizing API",
+    "reason": "States the required quotient evaluation rule with the divisor\u2019s nonzero-value hypothesis.",
     "evidence": "HexRationalFn/Eval.lean",
-    "evidence_line": 180
+    "evidence_line": 175
   },
   {
     "name": "Hex.RationalFn.mapCoeffs_div",
     "source": "HexRationalFn/Map.lean",
-    "line": 149,
+    "line": 155,
     "disposition": "retain: public characterizing API",
+    "reason": "Gives the division law for the public Mathlib-free map, whose interface has no bundled homomorphism.",
     "evidence": "HexRationalFn/Map.lean",
-    "evidence_line": 149
+    "evidence_line": 155
   },
   {
     "name": "Hex.RationalFn.liftConstants",
     "source": "HexRationalFn/Map.lean",
-    "line": 166,
+    "line": 172,
     "disposition": "retain: SPEC-named executable API (conformance #guard, bench workload)",
+    "reason": "Named by the SPEC and exercised by conformance guards and a benchmark workload.",
     "evidence": "conformance/HexRationalFn/Conformance.lean",
     "evidence_line": 53
   },
   {
-    "name": "Hex.RationalFn.exact_remainder",
-    "source": "HexRationalFn/Normalize.lean",
-    "line": 52,
-    "disposition": "retain: SPEC-required characterizing API",
-    "evidence": "HexRationalFn/Normalize.lean",
-    "evidence_line": 52
-  },
-  {
     "name": "Hex.RationalFn.normalizeWith_one",
     "source": "HexRationalFn/Normalize.lean",
-    "line": 108,
+    "line": 95,
     "disposition": "retain: SPEC-named characterizing API",
+    "reason": "The SPEC names this equation for normalization\u2019s denominator-one branch.",
     "evidence": "HexRationalFn/Normalize.lean",
-    "evidence_line": 108
+    "evidence_line": 95
   },
   {
     "name": "Hex.RationalFn.normalizeWith_eq",
     "source": "HexRationalFn/Normalize.lean",
-    "line": 145,
+    "line": 132,
     "disposition": "retain: public characterizing API (plan independence)",
+    "reason": "States the SPEC-required independence of the normalization result from the lawful plan.",
     "evidence": "HexRationalFn/Normalize.lean",
-    "evidence_line": 145
+    "evidence_line": 132
   },
   {
     "name": "Hex.RationalFn.ofFraction?_eq_none",
     "source": "HexRationalFn/Normalize.lean",
-    "line": 159,
+    "line": 146,
     "disposition": "retain: public characterizing API",
+    "reason": "Gives the exact denominator-zero failure condition promised by the constructor\u2019s contract.",
     "evidence": "HexRationalFn/Normalize.lean",
-    "evidence_line": 159
+    "evidence_line": 146
   },
   {
     "name": "Hex.RationalFn.normalize_mul",
     "source": "HexRationalFn/Normalize.lean",
-    "line": 164,
+    "line": 151,
     "disposition": "retain: public characterizing API",
+    "reason": "States the SPEC-required invariance under multiplying both inputs by a common nonzero factor.",
     "evidence": "HexRationalFn/Normalize.lean",
-    "evidence_line": 164
+    "evidence_line": 151
   },
   {
     "name": "Hex.RationalFn.cancelWith_one",
     "source": "HexRationalFn/Normalize.lean",
-    "line": 215,
+    "line": 202,
     "disposition": "retain: SPEC-named characterizing API",
+    "reason": "The SPEC names this equation exposing all three values returned by the denominator-one shortcut.",
     "evidence": "HexRationalFn/Normalize.lean",
-    "evidence_line": 215
+    "evidence_line": 202
   },
   {
     "name": "Hex.RationalFn.splitWith_eq",
     "source": "HexRationalFn/Split.lean",
-    "line": 131,
+    "line": 127,
     "disposition": "retain: public characterizing API (plan independence)",
+    "reason": "Identifies the whole planned split with the default split, including both returned components.",
     "evidence": "HexRationalFn/Split.lean",
-    "evidence_line": 131
+    "evidence_line": 127
   },
   {
     "name": "HexRationalFnTheory.coreField_eq",
     "source": "HexRationalFnTheory/Correspondence.lean",
     "line": 102,
     "disposition": "retain: existing anonymous compiled example",
+    "reason": "Used in anonymous examples for two tower levels and in the OrderedFn test that rewrites between instance paths.",
     "evidence": "HexRealClosureTheory/SpecializeNested.lean",
     "evidence_line": 1184
   },
   {
-    "name": "HexRationalFnTheory.monic_den",
-    "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 146,
-    "disposition": "retain: public characterizing API",
-    "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 146
-  },
-  {
     "name": "HexRationalFnTheory.algEquiv",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 271,
+    "line": 269,
     "disposition": "retain: SPEC-named characterizing API",
+    "reason": "The theory SPEC explicitly requires the bundled algebra equivalence, and the tests inspect its axioms.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 271
+    "evidence_line": 269
   },
   {
     "name": "HexRationalFnTheory.toRatFunc_neg",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 275,
+    "line": 273,
     "disposition": "retain: simp characterization API",
+    "reason": "Gives the theory SPEC\u2019s negation law directly on `toRatFunc`, without unfolding the bundled `equiv`.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 275
+    "evidence_line": 273
   },
   {
     "name": "HexRationalFnTheory.toRatFunc_sub",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 278,
+    "line": 276,
     "disposition": "retain: simp characterization API",
+    "reason": "Gives the theory SPEC\u2019s subtraction law directly on `toRatFunc`, without unfolding the bundled `equiv`.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 278
+    "evidence_line": 276
   },
   {
     "name": "HexRationalFnTheory.inv?_eq_none",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 289,
+    "line": 287,
     "disposition": "retain: public characterizing API",
+    "reason": "Characterizes checked-inverse failure by zero in the Mathlib fraction field, as required by the theory SPEC.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 289
+    "evidence_line": 287
   },
   {
     "name": "HexRationalFnTheory.div?_eq_none",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 297,
+    "line": 295,
     "disposition": "retain: public characterizing API",
+    "reason": "Characterizes checked-division failure by zero of the interpreted divisor, as required by the theory SPEC.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 297
+    "evidence_line": 295
   },
   {
     "name": "HexRationalFnTheory.inv?_eq_some",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 305,
+    "line": 303,
     "disposition": "retain: public characterizing API",
+    "reason": "Characterizes the interpreted success value of the checked inverse.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 305
+    "evidence_line": 303
   },
   {
     "name": "HexRationalFnTheory.div?_eq_some",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 310,
+    "line": 308,
     "disposition": "retain: public characterizing API",
+    "reason": "Characterizes the interpreted success value of the checked quotient.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 310
+    "evidence_line": 308
   },
   {
     "name": "HexRationalFnTheory.toRatFunc_pow",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 315,
+    "line": 313,
     "disposition": "retain: existing anonymous compiled example",
+    "reason": "The cited anonymous example calls it directly for natural powers.",
     "evidence": "HexRationalFnTheory/Tests.lean",
-    "evidence_line": 25
+    "evidence_line": 26
   },
   {
     "name": "HexRationalFnTheory.derivative_spec",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 319,
+    "line": 317,
     "disposition": "retain: SPEC-required characterizing API",
+    "reason": "States the explicit quotient rule in the Mathlib fraction field required by the theory SPEC.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 319
+    "evidence_line": 317
   },
   {
     "name": "HexRationalFnTheory.derivative_add",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 329,
+    "line": 327,
     "disposition": "retain: SPEC-required characterizing API",
+    "reason": "States the required additivity law after interpretation.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 329
+    "evidence_line": 327
   },
   {
     "name": "HexRationalFnTheory.derivative_mul",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 335,
+    "line": 333,
     "disposition": "retain: SPEC-required characterizing API",
+    "reason": "States the required Leibniz rule after interpretation.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 335
+    "evidence_line": 333
   },
   {
     "name": "HexRationalFnTheory.split_spec",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 342,
-    "disposition": "retain: SPEC-named characterizing API",
+    "line": 340,
+    "disposition": "retain: SPEC-required characterizing API",
+    "reason": "Characterizes the computed split as the sum of a polynomial and a proper fraction under interpretation.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 342
+    "evidence_line": 340
   },
   {
     "name": "HexRationalFnTheory.toPoly?_eq_some",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 350,
+    "line": 348,
     "disposition": "retain: public characterizing API",
+    "reason": "Characterizes successful polynomial recognition by equality with the embedded polynomial.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 350
+    "evidence_line": 348
   },
   {
     "name": "HexRationalFnTheory.normalize_spec",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 356,
+    "line": 354,
     "disposition": "retain: SPEC-named characterizing API",
+    "reason": "The theory SPEC names it as the headline theorem for the quotient and its canonical components.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 356
+    "evidence_line": 354
   },
   {
     "name": "HexRationalFnTheory.normalizeWith_spec",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 364,
+    "line": 362,
     "disposition": "retain: public characterizing API",
+    "reason": "Gives the same headline guarantee for arbitrary lawful plans, as the theory SPEC requires.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 364
+    "evidence_line": 362
   },
   {
-    "name": "HexRationalFnTheory.coeffMap_injective",
+    "name": "HexRationalFnTheory.coeffMap_eq_mapHom",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 466,
+    "line": 441,
+    "disposition": "retain: SPEC-named characterizing API; existing anonymous compiled example",
+    "reason": "The theory SPEC names this identification of the executable map with the bundled homomorphism; a test example applies it. Its named users were removed with coeffMap_C and coeffMap_X.",
+    "evidence": "HexRationalFnTheory/Tests.lean",
+    "evidence_line": 79
+  },
+  {
+    "name": "HexRationalFnTheory.mapHom_injective",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 445,
     "disposition": "retain: SPEC-required characterizing API",
+    "reason": "The theory SPEC requires injectivity of coefficient transport; it is the only injectivity statement, covering coeffMap through coeffMap_eq_mapHom, and its named user coeffMap_injective was removed.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 466
+    "evidence_line": 445
   },
   {
     "name": "HexRationalFnTheory.mapHom_id",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 473,
+    "line": 454,
     "disposition": "retain: SPEC-required characterizing API",
+    "reason": "Proves the theory SPEC\u2019s identity law for coefficient transport.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 473
+    "evidence_line": 454
   },
   {
     "name": "HexRationalFnTheory.mapHom_comp",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 489,
+    "line": 470,
     "disposition": "retain: SPEC-required characterizing API",
+    "reason": "Proves the theory SPEC\u2019s composition law for successive coefficient embeddings.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 489
-  },
-  {
-    "name": "HexRationalFnTheory.coeffMap_add",
-    "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 509,
-    "disposition": "retain: simp characterization API",
-    "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 509
-  },
-  {
-    "name": "HexRationalFnTheory.coeffMap_mul",
-    "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 514,
-    "disposition": "retain: simp characterization API",
-    "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 514
-  },
-  {
-    "name": "HexRationalFnTheory.coeffMap_C",
-    "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 545,
-    "disposition": "retain: simp characterization API",
-    "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 535
-  },
-  {
-    "name": "HexRationalFnTheory.coeffMap_X",
-    "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 551,
-    "disposition": "retain: simp characterization API",
-    "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 551
+    "evidence_line": 470
   },
   {
     "name": "HexRationalFnTheory.eval?_eq_some",
     "source": "HexRationalFnTheory/Eval.lean",
     "line": 27,
     "disposition": "retain: SPEC-named characterizing API",
+    "reason": "The theory SPEC names the exact success condition, including canonical-denominator nonvanishing.",
     "evidence": "HexRationalFnTheory/Eval.lean",
     "evidence_line": 27
   },
@@ -412,14 +418,16 @@
     "source": "HexRationalFnTheory/Eval.lean",
     "line": 40,
     "disposition": "retain: existing anonymous compiled example",
+    "reason": "The pole example uses it to prove that Mathlib\u2019s total evaluation returns zero.",
     "evidence": "HexRationalFnTheory/Tests.lean",
-    "evidence_line": 46
+    "evidence_line": 47
   },
   {
     "name": "HexRationalFnTheory.eval?_normalize",
     "source": "HexRationalFnTheory/Eval.lean",
     "line": 47,
     "disposition": "retain: public characterizing API",
+    "reason": "Gives the theory SPEC\u2019s raw-presentation evaluation rule with the original denominator\u2019s nonvanishing hypothesis.",
     "evidence": "HexRationalFnTheory/Eval.lean",
     "evidence_line": 47
   }

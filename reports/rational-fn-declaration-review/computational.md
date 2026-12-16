@@ -1,9 +1,9 @@
 # RationalFn computational declaration review
 
-Scope: the nine production modules of `HexRationalFn` at the source commit in
-[manifest.json](manifest.json). The rows cover all 206 handwritten
-declarations (Basic 26, Normalize 29, Arithmetic 39, Field 41, Map 16, Eval 19,
-Cert 9, Derivative 13, Split 14), including the 20 named and anonymous
+Scope: the nine production modules of `HexRationalFn` with the module hashes in
+[manifest.json](manifest.json). The rows cover all 202 handwritten
+declarations (Basic 26, Normalize 27, Arithmetic 39, Field 41, Map 16, Eval 18,
+Cert 9, Derivative 13, Split 13), including the 20 named and anonymous
 instances and the three private helpers. Generated structure projections,
 constructors, recursors, equation lemmas and `_proof_`/`match_` auxiliaries
 are covered by the declaration that produces them.
@@ -11,9 +11,12 @@ are covered by the declaration that produces them.
 All declarations are stated over an arbitrary `[Lean.Grind.Field K]
 [DecidableEq K]` (with `[Lean.Grind.Field L] [DecidableEq L]` for coefficient
 maps). No row assumes characteristic zero, a finite field, a specific
-multiplication plan or Mathlib. Every `*With plan` operation has a `*With_eq`
-theorem identifying it with the default-plan operation, so plan choice never
-changes a value. Every specification-level constant replaced at runtime
+multiplication plan or Mathlib. The plan-taking operations `addWith`, `subWith`,
+`mulWith`, `divWith`, `powWith`, `polyPowWith`, `derivativeWith`, `splitWith`
+and `normalizeWith` each have a `*With_eq` theorem identifying them with the
+default-plan operation, so plan choice never changes their values. The
+plan-taking helpers `exactWith`, `commonWith`, `cancelWith`, `addCoreWith` and
+`certifyWith` have no such theorem. Every specification-level constant replaced at runtime
 (`ofPoly`, `0`, `1`) has a `@[csimp]` equation whose axioms are pinned by
 `#guard_msgs`.
 
@@ -46,11 +49,9 @@ changes a value. Every specification-level constant replaced at runtime
 
 | Declaration | API and proof assessment |
 | --- | --- |
-| `inv_ne_zero` | Coefficient-field fact `a ≠ 0 → a⁻¹ ≠ 0`. General and correct, but it is a statement about `K`, not about rational functions, under the name `Hex.RationalFn.inv_ne_zero`; see the README findings. |
 | `defaultCutoff`, `defaultPlan` | Karatsuba plan with schoolbook base case 8, used by every default operation. |
 | `exactWith` | Quotient of planned division; the divisibility proof is erased. |
 | `exact_spec` | Exact division reconstructs the dividend; the essential correctness law. |
-| `exact_remainder` | The discarded remainder is zero; characterizes what `exactWith` discards. |
 | `exact_ne_zero` | Nonzero dividend gives a nonzero quotient; supplies the denominator premise. |
 | `commonWith` | Monicized planned gcd. |
 | `common_eq` | Plan-independence of the common factor. |
@@ -136,7 +137,6 @@ changes a value. Every specification-level constant replaced at runtime
 | `eval?` | Partial evaluation, `none` exactly at canonical poles. |
 | `eval?_eq_some`, `eval?_eq_none` | Complete characterization; `eval?_eq_some` is SPEC-named. |
 | `Represents.den_dvd` | Canonical denominator divides any presentation denominator. |
-| `eval_ne_zero_of_dvd` | Polynomial fact (a divisor of a nonvanishing value is nonvanishing) stated in the `RationalFn` namespace; see the README findings. |
 | `Represents.regular`, `Represents.eval` | Evaluation through an arbitrary presentation where its denominator is nonzero. |
 | `eval?_normalize` | Normalization evaluates as the input fraction wherever the input denominator is nonzero. |
 | `regular_add`, `regular_mul`, `regular_neg`, `regular_sub` | Regularity closure. |
@@ -173,7 +173,6 @@ changes a value. Every specification-level constant replaced at runtime
 | --- | --- |
 | `Proper` | Numerator degree below denominator degree, zero included. |
 | `proper_iff` | Uniform size characterization. |
-| `remainder_bound` | Restates `divModWith_size_lt`; see the README findings. |
 | `remainder_coprime` | The remainder stays coprime to the denominator, so `splitWith` needs no gcd. |
 | `splitWith`, `split` | One division; the proper part reuses the stored denominator. |
 | `splitWith_spec`, `split_spec` | Reconstruction plus properness. |
@@ -182,3 +181,15 @@ changes a value. Every specification-level constant replaced at runtime
 | `split_unique` | Uniqueness of the decomposition; SPEC-named. |
 | `splitWith_eq` | Plan-independence. |
 | `toPoly?`, `toPoly?_eq_some` | Polynomial recognition by denominator one, characterized exactly. |
+
+## Removed
+
+These four declarations were deleted; each former call site now uses the
+replacement shown.
+
+| Declaration | Replacement at former call sites |
+| --- | --- |
+| `inv_ne_zero` (Normalize) | `fun hz => leadingCoeff_ne_zero h (Lean.Grind.Field.inv_eq_zero_iff.mp hz)` in `inv` and, bound once as `hc`, in `normalizeWith`. |
+| `exact_remainder` (Normalize) | No call site. `exact_spec` already proves reconstruction from `mod_eq_zero_of_dvd`. |
+| `eval_ne_zero_of_dvd` (Eval) | Inlined into its only caller, `Represents.regular`, using `eval_mul_commring`. |
+| `remainder_bound` (Split) | `DensePoly.divModWith_size_lt` in `splitWith_spec` and `split_unique`. |

@@ -1,13 +1,15 @@
 # Zero-reference declaration dispositions
 
-The compiled inventory ([declaration-use.json](declaration-use.json)) has 276
-handwritten declarations in the eleven production modules; 53 have no named
-constant-body user in the imported environment. Each has a disposition below.
-No removal candidate was identified.
+The compiled inventory ([declaration-use.json](declaration-use.json)) has 265
+handwritten declarations in the eleven production modules; 48 have no named
+constant-body user in the imported environment. Each is retained with the
+disposition and reason below. The eleven declarations deleted by this review
+are listed under [Removed](#removed) with their replacements.
 
 The inventory scans every named constant in the import closure listed in the
-[README](README.md): both libraries with the companion tests and manual
-chapter, and the full downstream closure in `libraries.yml` (`HexOrderedFn`,
+[README](README.md): both libraries with `HexRationalFnTheory.Tests` (imported
+explicitly, since the umbrella no longer does) and the manual chapter, and the
+full downstream closure in `libraries.yml` (`HexOrderedFn`,
 `HexOrderedFnTheory`, `HexRealClosure`, `HexRealClosureTheory`,
 `HexRealCoefficients`) with the OrderedFn test modules and
 `HexRealClosureTheory.CoefficientEmbeddingTests`. It does not include the
@@ -22,71 +24,84 @@ Disposition meanings:
 
 - *SPEC-named* / *SPEC-required*: the declaration is named in, or is the
   theorem demanded by, `HexRationalFn/SPEC/hex-rational-fn.md` or
-  `HexRationalFnTheory/SPEC/hex-rational-fn-theory.md` (for example the
-  SPEC's "both divisions have zero remainder", "additivity and the Leibniz
-  rule", "injectivity ... identity and composition").
-- *Plan independence*: each `*With plan` operation has a `*With_eq` theorem
-  identifying it with the default operation; callers supplying their own
-  `MulPlan` rewrite with it. The five without a current named user complete
-  that uniform API.
+  `HexRationalFnTheory/SPEC/hex-rational-fn-theory.md`.
+- *Plan independence*: a `*With_eq` theorem identifying a plan-taking
+  operation with the default operation; callers supplying their own `MulPlan`
+  rewrite with it. The plan-taking helpers `exactWith`, `commonWith`,
+  `cancelWith`, `addCoreWith` and `certifyWith` have no such theorem.
 - *Public characterizing API*: characterizes the executed operation (failure
   conditions of checked operations, generator values, closure laws) for
   downstream users; it does not assert a discovered caller.
 - *csimp compiler replacement*: consumed by the compiler through
   `@[csimp]`, never by a named constant.
 
-| Declaration | Disposition | Evidence |
-| --- | --- | --- |
-| `powWith_eq` | retain: public characterizing API (plan independence) | [HexRationalFn/Arithmetic.lean:314](../../HexRationalFn/Arithmetic.lean#L314) |
-| `subWith_eq` | retain: public characterizing API (plan independence) | [HexRationalFn/Arithmetic.lean:320](../../HexRationalFn/Arithmetic.lean#L320) |
-| `divWith_eq` | retain: public characterizing API (plan independence) | [HexRationalFn/Arithmetic.lean:324](../../HexRationalFn/Arithmetic.lean#L324) |
-| `instLawfulBEq` | retain: instance | [HexRationalFn/Basic.lean:50](../../HexRationalFn/Basic.lean#L50) |
-| `ofPoly_eq` | retain: csimp compiler replacement | [HexRationalFn/Basic.lean:89](../../HexRationalFn/Basic.lean#L89) |
-| `instZero_eq` | retain: csimp compiler replacement | [HexRationalFn/Basic.lean:120](../../HexRationalFn/Basic.lean#L120) |
-| `instOne_eq` | retain: csimp compiler replacement | [HexRationalFn/Basic.lean:126](../../HexRationalFn/Basic.lean#L126) |
-| `den_eq_one` | retain: public characterizing API | [HexRationalFn/Basic.lean:174](../../HexRationalFn/Basic.lean#L174) |
-| `check_sound` | retain: existing anonymous compiled example | [HexRationalFnTheory/Tests.lean:70](../../HexRationalFnTheory/Tests.lean#L70) |
-| `ofCert?_eq_none` | retain: public characterizing API | [HexRationalFn/Cert.lean:60](../../HexRationalFn/Cert.lean#L60) |
-| `certify_checks` | retain: SPEC-named characterizing API | [HexRationalFn/Cert.lean:74](../../HexRationalFn/Cert.lean#L74) |
-| `derivativeWith_eq` | retain: public characterizing API (plan independence) | [HexRationalFn/Derivative.lean:50](../../HexRationalFn/Derivative.lean#L50) |
-| `derivative_C` | retain: public characterizing API | [HexRationalFn/Derivative.lean:116](../../HexRationalFn/Derivative.lean#L116) |
-| `derivative_X` | retain: public characterizing API | [HexRationalFn/Derivative.lean:121](../../HexRationalFn/Derivative.lean#L121) |
-| `regular_neg` | retain: rfl characterization | [HexRationalFn/Eval.lean:100](../../HexRationalFn/Eval.lean#L100) |
-| `regular_sub` | retain: public characterizing API | [HexRationalFn/Eval.lean:103](../../HexRationalFn/Eval.lean#L103) |
-| `eval?_div` | retain: public characterizing API | [HexRationalFn/Eval.lean:180](../../HexRationalFn/Eval.lean#L180) |
-| `mapCoeffs_div` | retain: public characterizing API | [HexRationalFn/Map.lean:149](../../HexRationalFn/Map.lean#L149) |
-| `liftConstants` | retain: SPEC-named executable API (conformance #guard, bench workload) | [conformance/HexRationalFn/Conformance.lean:53](../../conformance/HexRationalFn/Conformance.lean#L53) |
-| `exact_remainder` | retain: SPEC-required characterizing API | [HexRationalFn/Normalize.lean:52](../../HexRationalFn/Normalize.lean#L52) |
-| `normalizeWith_one` | retain: SPEC-named characterizing API | [HexRationalFn/Normalize.lean:108](../../HexRationalFn/Normalize.lean#L108) |
-| `normalizeWith_eq` | retain: public characterizing API (plan independence) | [HexRationalFn/Normalize.lean:145](../../HexRationalFn/Normalize.lean#L145) |
-| `ofFraction?_eq_none` | retain: public characterizing API | [HexRationalFn/Normalize.lean:159](../../HexRationalFn/Normalize.lean#L159) |
-| `normalize_mul` | retain: public characterizing API | [HexRationalFn/Normalize.lean:164](../../HexRationalFn/Normalize.lean#L164) |
-| `cancelWith_one` | retain: SPEC-named characterizing API | [HexRationalFn/Normalize.lean:215](../../HexRationalFn/Normalize.lean#L215) |
-| `splitWith_eq` | retain: public characterizing API (plan independence) | [HexRationalFn/Split.lean:131](../../HexRationalFn/Split.lean#L131) |
-| `Theory.coreField_eq` | retain: existing anonymous compiled example | [HexRealClosureTheory/SpecializeNested.lean:1184](../../HexRealClosureTheory/SpecializeNested.lean#L1184) |
-| `Theory.monic_den` | retain: public characterizing API | [HexRationalFnTheory/Correspondence.lean:146](../../HexRationalFnTheory/Correspondence.lean#L146) |
-| `Theory.algEquiv` | retain: SPEC-named characterizing API | [HexRationalFnTheory/Correspondence.lean:271](../../HexRationalFnTheory/Correspondence.lean#L271) |
-| `Theory.toRatFunc_neg` | retain: simp characterization API | [HexRationalFnTheory/Correspondence.lean:275](../../HexRationalFnTheory/Correspondence.lean#L275) |
-| `Theory.toRatFunc_sub` | retain: simp characterization API | [HexRationalFnTheory/Correspondence.lean:278](../../HexRationalFnTheory/Correspondence.lean#L278) |
-| `Theory.inv?_eq_none` | retain: public characterizing API | [HexRationalFnTheory/Correspondence.lean:289](../../HexRationalFnTheory/Correspondence.lean#L289) |
-| `Theory.div?_eq_none` | retain: public characterizing API | [HexRationalFnTheory/Correspondence.lean:297](../../HexRationalFnTheory/Correspondence.lean#L297) |
-| `Theory.inv?_eq_some` | retain: public characterizing API | [HexRationalFnTheory/Correspondence.lean:305](../../HexRationalFnTheory/Correspondence.lean#L305) |
-| `Theory.div?_eq_some` | retain: public characterizing API | [HexRationalFnTheory/Correspondence.lean:310](../../HexRationalFnTheory/Correspondence.lean#L310) |
-| `Theory.toRatFunc_pow` | retain: existing anonymous compiled example | [HexRationalFnTheory/Tests.lean:25](../../HexRationalFnTheory/Tests.lean#L25) |
-| `Theory.derivative_spec` | retain: SPEC-required characterizing API | [HexRationalFnTheory/Correspondence.lean:319](../../HexRationalFnTheory/Correspondence.lean#L319) |
-| `Theory.derivative_add` | retain: SPEC-required characterizing API | [HexRationalFnTheory/Correspondence.lean:329](../../HexRationalFnTheory/Correspondence.lean#L329) |
-| `Theory.derivative_mul` | retain: SPEC-required characterizing API | [HexRationalFnTheory/Correspondence.lean:335](../../HexRationalFnTheory/Correspondence.lean#L335) |
-| `Theory.split_spec` | retain: SPEC-named characterizing API | [HexRationalFnTheory/Correspondence.lean:342](../../HexRationalFnTheory/Correspondence.lean#L342) |
-| `Theory.toPoly?_eq_some` | retain: public characterizing API | [HexRationalFnTheory/Correspondence.lean:350](../../HexRationalFnTheory/Correspondence.lean#L350) |
-| `Theory.normalize_spec` | retain: SPEC-named characterizing API | [HexRationalFnTheory/Correspondence.lean:356](../../HexRationalFnTheory/Correspondence.lean#L356) |
-| `Theory.normalizeWith_spec` | retain: public characterizing API | [HexRationalFnTheory/Correspondence.lean:364](../../HexRationalFnTheory/Correspondence.lean#L364) |
-| `Theory.coeffMap_injective` | retain: SPEC-required characterizing API | [HexRationalFnTheory/Correspondence.lean:466](../../HexRationalFnTheory/Correspondence.lean#L466) |
-| `Theory.mapHom_id` | retain: SPEC-required characterizing API | [HexRationalFnTheory/Correspondence.lean:473](../../HexRationalFnTheory/Correspondence.lean#L473) |
-| `Theory.mapHom_comp` | retain: SPEC-required characterizing API | [HexRationalFnTheory/Correspondence.lean:489](../../HexRationalFnTheory/Correspondence.lean#L489) |
-| `Theory.coeffMap_add` | retain: simp characterization API | [HexRationalFnTheory/Correspondence.lean:509](../../HexRationalFnTheory/Correspondence.lean#L509) |
-| `Theory.coeffMap_mul` | retain: simp characterization API | [HexRationalFnTheory/Correspondence.lean:514](../../HexRationalFnTheory/Correspondence.lean#L514) |
-| `Theory.coeffMap_C` | retain: simp characterization API | [HexRationalFnTheory/Correspondence.lean:545](../../HexRationalFnTheory/Correspondence.lean#L545) |
-| `Theory.coeffMap_X` | retain: simp characterization API | [HexRationalFnTheory/Correspondence.lean:551](../../HexRationalFnTheory/Correspondence.lean#L551) |
-| `Theory.eval?_eq_some` | retain: SPEC-named characterizing API | [HexRationalFnTheory/Eval.lean:27](../../HexRationalFnTheory/Eval.lean#L27) |
-| `Theory.eval_eq_zero_of_none` | retain: existing anonymous compiled example | [HexRationalFnTheory/Tests.lean:46](../../HexRationalFnTheory/Tests.lean#L46) |
-| `Theory.eval?_normalize` | retain: public characterizing API | [HexRationalFnTheory/Eval.lean:47](../../HexRationalFnTheory/Eval.lean#L47) |
+| Declaration | Disposition | Reason | Evidence |
+| --- | --- | --- | --- |
+| `powWith_eq` | retain: public characterizing API (plan independence) | Gives the plan-independence rewrite that the arithmetic SPEC requires for `powWith`. | [HexRationalFn/Arithmetic.lean:315](../../HexRationalFn/Arithmetic.lean#L315) |
+| `subWith_eq` | retain: public characterizing API (plan independence) | Gives the required rewrite from planned subtraction to ordinary subtraction. | [HexRationalFn/Arithmetic.lean:321](../../HexRationalFn/Arithmetic.lean#L321) |
+| `divWith_eq` | retain: public characterizing API (plan independence) | Gives the required rewrite from planned division to ordinary division. | [HexRationalFn/Arithmetic.lean:325](../../HexRationalFn/Arithmetic.lean#L325) |
+| `instLawfulBEq` | retain: instance | Supplies the `LawfulBEq` instance required by the SPEC’s Boolean equality contract. | [HexRationalFn/Basic.lean:55](../../HexRationalFn/Basic.lean#L55) |
+| `ofPoly_eq` | retain: csimp compiler replacement | `@[csimp]` selects the direct unit-denominator implementation for compiled `ofPoly` calls. | [HexRationalFn/Basic.lean:94](../../HexRationalFn/Basic.lean#L94) |
+| `instZero_eq` | retain: csimp compiler replacement | `@[csimp]` selects the compiled zero constructor with an empty numerator and direct unit denominator. | [HexRationalFn/Basic.lean:125](../../HexRationalFn/Basic.lean#L125) |
+| `instOne_eq` | retain: csimp compiler replacement | `@[csimp]` selects the compiled one constructor that shares the unit polynomial. | [HexRationalFn/Basic.lean:131](../../HexRationalFn/Basic.lean#L131) |
+| `den_eq_one` | retain: public characterizing API | Exposes the SPEC’s canonical-zero invariant directly on the stored numerator and denominator. | [HexRationalFn/Basic.lean:179](../../HexRationalFn/Basic.lean#L179) |
+| `check_sound` | retain: existing anonymous compiled example | Named by the SPEC and used in the anonymous cancelled-denominator proof. | [HexRationalFnTheory/Tests.lean:71](../../HexRationalFnTheory/Tests.lean#L71) |
+| `ofCert?_eq_none` | retain: public characterizing API | Gives the exact failure condition for the public certificate constructor in terms of its checker. | [HexRationalFn/Cert.lean:60](../../HexRationalFn/Cert.lean#L60) |
+| `certify_checks` | retain: SPEC-named characterizing API | The SPEC names this guarantee that every generated certificate passes the checker. | [HexRationalFn/Cert.lean:74](../../HexRationalFn/Cert.lean#L74) |
+| `derivativeWith_eq` | retain: public characterizing API (plan independence) | Identifies the result of differentiation under any lawful plan with the default derivative. | [HexRationalFn/Derivative.lean:50](../../HexRationalFn/Derivative.lean#L50) |
+| `derivative_C` | retain: public characterizing API | States the SPEC-required constant rule directly for the public derivative. | [HexRationalFn/Derivative.lean:116](../../HexRationalFn/Derivative.lean#L116) |
+| `derivative_X` | retain: public characterizing API | States the SPEC-required indeterminate rule directly for the public derivative. | [HexRationalFn/Derivative.lean:121](../../HexRationalFn/Derivative.lean#L121) |
+| `regular_neg` | retain: rfl characterization | Gives a direct `Iff.rfl` law for regularity under negation, in the same spirit as the precedent’s representation equations. | [HexRationalFn/Eval.lean:95](../../HexRationalFn/Eval.lean#L95) |
+| `regular_sub` | retain: public characterizing API | States the required closure of regularity under subtraction without exposing the implementation of subtraction. | [HexRationalFn/Eval.lean:98](../../HexRationalFn/Eval.lean#L98) |
+| `eval?_div` | retain: public characterizing API | States the required quotient evaluation rule with the divisor’s nonzero-value hypothesis. | [HexRationalFn/Eval.lean:175](../../HexRationalFn/Eval.lean#L175) |
+| `mapCoeffs_div` | retain: public characterizing API | Gives the division law for the public Mathlib-free map, whose interface has no bundled homomorphism. | [HexRationalFn/Map.lean:155](../../HexRationalFn/Map.lean#L155) |
+| `liftConstants` | retain: SPEC-named executable API (conformance #guard, bench workload) | Named by the SPEC and exercised by conformance guards and a benchmark workload. | [conformance/HexRationalFn/Conformance.lean:53](../../conformance/HexRationalFn/Conformance.lean#L53) |
+| `normalizeWith_one` | retain: SPEC-named characterizing API | The SPEC names this equation for normalization’s denominator-one branch. | [HexRationalFn/Normalize.lean:95](../../HexRationalFn/Normalize.lean#L95) |
+| `normalizeWith_eq` | retain: public characterizing API (plan independence) | States the SPEC-required independence of the normalization result from the lawful plan. | [HexRationalFn/Normalize.lean:132](../../HexRationalFn/Normalize.lean#L132) |
+| `ofFraction?_eq_none` | retain: public characterizing API | Gives the exact denominator-zero failure condition promised by the constructor’s contract. | [HexRationalFn/Normalize.lean:146](../../HexRationalFn/Normalize.lean#L146) |
+| `normalize_mul` | retain: public characterizing API | States the SPEC-required invariance under multiplying both inputs by a common nonzero factor. | [HexRationalFn/Normalize.lean:151](../../HexRationalFn/Normalize.lean#L151) |
+| `cancelWith_one` | retain: SPEC-named characterizing API | The SPEC names this equation exposing all three values returned by the denominator-one shortcut. | [HexRationalFn/Normalize.lean:202](../../HexRationalFn/Normalize.lean#L202) |
+| `splitWith_eq` | retain: public characterizing API (plan independence) | Identifies the whole planned split with the default split, including both returned components. | [HexRationalFn/Split.lean:127](../../HexRationalFn/Split.lean#L127) |
+| `Theory.coreField_eq` | retain: existing anonymous compiled example | Used in anonymous examples for two tower levels and in the OrderedFn test that rewrites between instance paths. | [HexRealClosureTheory/SpecializeNested.lean:1184](../../HexRealClosureTheory/SpecializeNested.lean#L1184) |
+| `Theory.algEquiv` | retain: SPEC-named characterizing API | The theory SPEC explicitly requires the bundled algebra equivalence, and the tests inspect its axioms. | [HexRationalFnTheory/Correspondence.lean:269](../../HexRationalFnTheory/Correspondence.lean#L269) |
+| `Theory.toRatFunc_neg` | retain: simp characterization API | Gives the theory SPEC’s negation law directly on `toRatFunc`, without unfolding the bundled `equiv`. | [HexRationalFnTheory/Correspondence.lean:273](../../HexRationalFnTheory/Correspondence.lean#L273) |
+| `Theory.toRatFunc_sub` | retain: simp characterization API | Gives the theory SPEC’s subtraction law directly on `toRatFunc`, without unfolding the bundled `equiv`. | [HexRationalFnTheory/Correspondence.lean:276](../../HexRationalFnTheory/Correspondence.lean#L276) |
+| `Theory.inv?_eq_none` | retain: public characterizing API | Characterizes checked-inverse failure by zero in the Mathlib fraction field, as required by the theory SPEC. | [HexRationalFnTheory/Correspondence.lean:287](../../HexRationalFnTheory/Correspondence.lean#L287) |
+| `Theory.div?_eq_none` | retain: public characterizing API | Characterizes checked-division failure by zero of the interpreted divisor, as required by the theory SPEC. | [HexRationalFnTheory/Correspondence.lean:295](../../HexRationalFnTheory/Correspondence.lean#L295) |
+| `Theory.inv?_eq_some` | retain: public characterizing API | Characterizes the interpreted success value of the checked inverse. | [HexRationalFnTheory/Correspondence.lean:303](../../HexRationalFnTheory/Correspondence.lean#L303) |
+| `Theory.div?_eq_some` | retain: public characterizing API | Characterizes the interpreted success value of the checked quotient. | [HexRationalFnTheory/Correspondence.lean:308](../../HexRationalFnTheory/Correspondence.lean#L308) |
+| `Theory.toRatFunc_pow` | retain: existing anonymous compiled example | The cited anonymous example calls it directly for natural powers. | [HexRationalFnTheory/Tests.lean:26](../../HexRationalFnTheory/Tests.lean#L26) |
+| `Theory.derivative_spec` | retain: SPEC-required characterizing API | States the explicit quotient rule in the Mathlib fraction field required by the theory SPEC. | [HexRationalFnTheory/Correspondence.lean:317](../../HexRationalFnTheory/Correspondence.lean#L317) |
+| `Theory.derivative_add` | retain: SPEC-required characterizing API | States the required additivity law after interpretation. | [HexRationalFnTheory/Correspondence.lean:327](../../HexRationalFnTheory/Correspondence.lean#L327) |
+| `Theory.derivative_mul` | retain: SPEC-required characterizing API | States the required Leibniz rule after interpretation. | [HexRationalFnTheory/Correspondence.lean:333](../../HexRationalFnTheory/Correspondence.lean#L333) |
+| `Theory.split_spec` | retain: SPEC-required characterizing API | Characterizes the computed split as the sum of a polynomial and a proper fraction under interpretation. | [HexRationalFnTheory/Correspondence.lean:340](../../HexRationalFnTheory/Correspondence.lean#L340) |
+| `Theory.toPoly?_eq_some` | retain: public characterizing API | Characterizes successful polynomial recognition by equality with the embedded polynomial. | [HexRationalFnTheory/Correspondence.lean:348](../../HexRationalFnTheory/Correspondence.lean#L348) |
+| `Theory.normalize_spec` | retain: SPEC-named characterizing API | The theory SPEC names it as the headline theorem for the quotient and its canonical components. | [HexRationalFnTheory/Correspondence.lean:354](../../HexRationalFnTheory/Correspondence.lean#L354) |
+| `Theory.normalizeWith_spec` | retain: public characterizing API | Gives the same headline guarantee for arbitrary lawful plans, as the theory SPEC requires. | [HexRationalFnTheory/Correspondence.lean:362](../../HexRationalFnTheory/Correspondence.lean#L362) |
+| `Theory.coeffMap_eq_mapHom` | retain: SPEC-named characterizing API; existing anonymous compiled example | The theory SPEC names this identification of the executable map with the bundled homomorphism; a test example applies it. | [HexRationalFnTheory/Tests.lean:79](../../HexRationalFnTheory/Tests.lean#L79) |
+| `Theory.mapHom_injective` | retain: SPEC-required characterizing API | The theory SPEC requires injectivity of coefficient transport; it is the only injectivity statement, covering coeffMap through coeffMap_eq_mapHom. | [HexRationalFnTheory/Correspondence.lean:445](../../HexRationalFnTheory/Correspondence.lean#L445) |
+| `Theory.mapHom_id` | retain: SPEC-required characterizing API | Proves the theory SPEC’s identity law for coefficient transport. | [HexRationalFnTheory/Correspondence.lean:454](../../HexRationalFnTheory/Correspondence.lean#L454) |
+| `Theory.mapHom_comp` | retain: SPEC-required characterizing API | Proves the theory SPEC’s composition law for successive coefficient embeddings. | [HexRationalFnTheory/Correspondence.lean:470](../../HexRationalFnTheory/Correspondence.lean#L470) |
+| `Theory.eval?_eq_some` | retain: SPEC-named characterizing API | The theory SPEC names the exact success condition, including canonical-denominator nonvanishing. | [HexRationalFnTheory/Eval.lean:27](../../HexRationalFnTheory/Eval.lean#L27) |
+| `Theory.eval_eq_zero_of_none` | retain: existing anonymous compiled example | The pole example uses it to prove that Mathlib’s total evaluation returns zero. | [HexRationalFnTheory/Tests.lean:47](../../HexRationalFnTheory/Tests.lean#L47) |
+| `Theory.eval?_normalize` | retain: public characterizing API | Gives the theory SPEC’s raw-presentation evaluation rule with the original denominator’s nonvanishing hypothesis. | [HexRationalFnTheory/Eval.lean:47](../../HexRationalFnTheory/Eval.lean#L47) |
+
+## Removed
+
+Removing `coeffMap_injective`, `coeffMap_C` and `coeffMap_X` left
+`mapHom_injective` and `coeffMap_eq_mapHom` without named users; both are
+retained above as SPEC-required.
+
+| Declaration | Replacement at former call sites |
+| --- | --- |
+| `inv_ne_zero` (HexRationalFn/Normalize) | `fun hz => leadingCoeff_ne_zero h (Lean.Grind.Field.inv_eq_zero_iff.mp hz)` in `inv` and, bound once, in `normalizeWith`. |
+| `exact_remainder` (HexRationalFn/Normalize) | No call site; `exact_spec` already proves reconstruction from `mod_eq_zero_of_dvd`. |
+| `eval_ne_zero_of_dvd` (HexRationalFn/Eval) | Inlined into its only caller, `Represents.regular`. |
+| `remainder_bound` (HexRationalFn/Split) | `DensePoly.divModWith_size_lt` in `splitWith_spec` and `split_unique`. |
+| `Theory.monic_den` | No call site; follows from `den_toRatFunc` and `RatFunc.monic_denom`. |
+| `Theory.coeff_zero_iff` | `fun _ => _root_.map_eq_zero f` in `toPolynomial_map`, `coeffMap`, and three uses in `HexOrderedFnTheory/Infinitesimal.lean`. |
+| `Theory.coeffMap_injective` | No call site; `mapHom_injective` with `coeffMap_eq_mapHom`. |
+| `Theory.coeffMap_add` | No call site; `coeffMap_eq_mapHom` with `map_add`. |
+| `Theory.coeffMap_mul` | No call site; `coeffMap_eq_mapHom` with `map_mul`. |
+| `Theory.coeffMap_C` | No call site; `coeffMap_eq_mapHom` with `mapHom_C`. |
+| `Theory.coeffMap_X` | No call site; `coeffMap_eq_mapHom` with `mapHom_X`. |
