@@ -479,10 +479,10 @@ private def coeffMembers (k : Nat) (fam : List KPoly) : List KPoly :=
   fam.flatMap fun f => (Covering.view k f).toArray.toList.map MvPoly.Kernel.toList
 
 /-- The principal subresultant coefficients of each reductum of a family member
-with its derivative. -/
+with its derivative, from one Brown run each (`pscsM_id`). -/
 private def pscMembers (k : Nat) (fam : List KPoly) : List KPoly :=
   fam.flatMap fun f => (DensePoly.reducta (Covering.view k f)).flatMap fun r =>
-    (DensePoly.Subresultant.pscsWith Poly.detSquare r r.derivative).map MvPoly.Kernel.toList
+    (Id.run (pscsM (pure ()) r r.derivative)).map MvPoly.Kernel.toList
 
 /-- Replace the `i`-th product identity by the `j`-th. -/
 private def swapReq (i j : Nat) (req : List Cert.Prod) : List Cert.Prod :=

@@ -210,6 +210,24 @@ def singlePart (k : Nat) (f : KPoly) (part : Nat) : List KPoly :=
         DensePoly.Subresultant.pscsWith Poly.detSquare r s
   qs.map MvPoly.Kernel.toList
 
+/-- The compiled `singlePart`, with the principal subresultant coefficients of each pair from
+one Brown run (`pscsM_id`), so that the expected values quoted for the kernel are computed
+without Laplace expansion. -/
+def singlePartImpl (k : Nat) (f : KPoly) (part : Nat) : List KPoly :=
+  let T : List (DensePoly (RealFormula.Poly k)) := (DensePoly.reducta (Covering.view k f)).eraseDups
+  let pairs : List (DensePoly (RealFormula.Poly k) × DensePoly (RealFormula.Poly k)) :=
+    (T.zipIdx.flatMap fun (r, i) => (T.drop i).map fun s => (r, s))
+  let qs : List (RealFormula.Poly k) := match part with
+    | 0 => T.flatMap fun (r : DensePoly (RealFormula.Poly k)) => (List.range (r.natDegree + 1)).map r.coeff
+    | 1 => T.flatMap fun (r : DensePoly (RealFormula.Poly k)) => Id.run (pscsM (pure ()) r r.derivative)
+    | _ => (pairs.filter fun (r, s) => !(r == s)).flatMap fun (r, s) =>
+        Id.run (pscsM (pure ()) r s)
+  qs.map MvPoly.Kernel.toList
+
+@[csimp] theorem singlePart_eq_impl : @singlePart = @singlePartImpl := by
+  funext k f part
+  simp only [singlePart, singlePartImpl, pscsM_id]
+
 mutual
 partial def nodeItems (Q : Quote) (op : Covering.Operator) (polys : List KPoly) (k : Nat) :
     Covering.Node → MetaM (List Item)

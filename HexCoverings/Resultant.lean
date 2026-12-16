@@ -42,7 +42,8 @@ open Hex Hex.RealFormula
 variable {k : Nat}
 
 /-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix. Compiled,
-`Poly.psc` reads it off one Brown run (`Poly.psc_eq_impl`). -/
+`Poly.psc` reads it off one Brown run (`Poly.psc_eq_impl`), or the closed form for a zero
+input. -/
 def laplace (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
 

@@ -400,7 +400,9 @@ family (the `certs` argument of `Cover.mk`, aligned with the required families, 
 of `[q]` or `[q, d]`), which `requiredMcProjection`
 passes to `mcProjection`. A missing or rejected certificate leaves that
 resultant to the Laplace determinant, so the certificates never change what is
-checked (`Covering.projOK_certs`). A Collins covering carries none, and
+checked (`Covering.projOK_certs`); compiled, that fallback runs Brown's
+sequence (`Poly.psc_eq_impl`), and only the kernel expands the determinant. A
+Collins covering carries none, and
 exports as before. The exporter applies no determinant budget. The Laplace
 determinant is unbounded, so under McCallum's operator `mcCerts` refuses (and the exporter falls back to Collins') when a resultant
 whose Sylvester matrix is larger than `replayDetSize` has no accepted chain
@@ -700,15 +702,28 @@ operations for degrees `m` and `n`, excluding coefficient growth, so the
 compiled Collins projection is polynomial in the main degree. `Poly.pscM`,
 behind HexCAD's `resultantsM` and `primCertM` and `Chain.laplaceM`, computes the
 resultant of nonzero dense views at their degrees by Brown's sequence
-(`DensePoly.resultantOrdered`); every compiled caller asks for that index, and
-zero inputs, other degrees or other indices fall back to Laplace expansion.
-Both are proved equal to the determinants (`pscsM_id`, `Poly.resultant_eq`), so
-the exported certificates do not change; kernel replay still expands the
-Laplace determinants (below). `pscsM` runs `tick` before each Brown step, so
-one pseudo-division runs between two of its checkpoints (a zero input returns
-its closed form without one); `Poly.pscM` ticks once before its whole Brown
-sequence, and its Laplace fallback (`Poly.detSquareM`) ticks before each minor of
-size at least three and before and through each entry–cofactor product (`mulM`). The
+(`DensePoly.resultantOrdered`), and any other coefficient at their degrees with
+index at most the smaller degree, zero inputs included, from `DensePoly.pscsM`.
+The checker's definitions keep their Laplace bodies for the kernel, and their
+compiled code runs the same Brown runs through `@[csimp]` twins proved equal
+on all inputs: `Cert.projection` (`collinsProjectionM`), `Covering.cross`
+(`pscsM`), `Poly.psc` (`DensePoly.pscs`, behind `Chain.laplace` and the
+lifting's `eliminant`), and `collinsRaw` and `crossRaw` (their monadic twins;
+`project` through `collinsRaw`). Compiled code expands a Laplace determinant
+only in `Poly.detSquare` and `Poly.detSquareM` themselves, which stay
+`O(n!)`, and in `Poly.psc` and `Poly.pscM` at formal degrees other than the
+inputs' degrees or at an index above the smaller degree. No compiled caller asks
+for those: each passes the degrees of its dense views, by
+`Poly.natDegree_toDense` for views built by `Poly.toDense` (the derivative in
+`resultantsM` has degree `df - 1` over `ℤ`), and index `0`. All of these are
+proved equal to the determinants (`pscsM_id`, `Poly.resultant_eq`,
+`Poly.psc_eq_impl`), so the exported certificates do not change; kernel replay
+still expands the Laplace determinants (below). `pscsM` runs `tick` before
+each Brown step, so one pseudo-division runs between two of its checkpoints (a
+zero input returns its closed form without one); `Poly.pscM` ticks once before
+its whole Brown resultant sequence, and its Laplace fallback
+(`Poly.detSquareM`) ticks before each minor of size at least three and before
+and through each entry–cofactor product (`mulM`). The
 closed-form self pairs of a Collins projection (`DensePoly.selfPscs`) run neither
 and no tick. In paired
 AB/BA runs on one leased CPU (data in `reports/data/hexcoverings-producer`),
