@@ -1270,12 +1270,19 @@ Each step is one PR that builds the whole graph.
 3. Give each operation the algorithm of the table above as an
    `@[csimp]` form proved equal to its step-2 definition: merges, maps,
    ordered writes from dense multiplication, heap multiplication and
-   division, binary-search `coeff`. Merges, maps, ordered dense writes and
-   binary-search `coeff` are in place. Heap multiplication and heap exact
-   division are not: their `@[csimp]` equalities must reproduce the
-   reference loop's exact sequence of leading terms over an arbitrary
-   commutative ring, which takes a verified heap and a remainder
-   invariant, and is open.
+   division, binary-search `coeff`. Merges, maps, ordered dense writes,
+   binary-search `coeff` and heap division are in place. Heap division
+   (`HexMvPoly/HeapDiv.lean`, with the loops of `divExact?` and `divMod`
+   in hex-mv-gcd's `Divide.lean`) keeps a leftist heap holding the next
+   unread product `q_i * g_j` of each non-leading divisor row, at most one
+   entry per row; a row waiting for a quotient term not yet found is
+   suspended and reinserted when that term arrives. The unread dividend
+   terms minus the heap's pending products equal the reference loop's
+   running remainder at every step (`f - q*g` in exact division, and
+   `f - q*g - s` in division with remainder, where `s` is the output
+   remainder so far), so both loops see the same sequence of leading
+   terms, and the `@[csimp]` equalities follow. Heap multiplication is not
+   yet in place.
 4. Add packed exponents as `@[csimp]` forms of comparison-heavy
    operations: multiplication, exact division, `toUnivariate`, merges.
 5. Add the `Int64` accumulator paths.
