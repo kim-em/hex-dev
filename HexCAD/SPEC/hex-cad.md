@@ -501,6 +501,16 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   the real-root part `∏ (X - θᵢ)^{mᵢ}` of each evaluation has the same real
   roots and a constant degree, so it is delineated by the stack's root
   functions.
+- **Replay cost.** The checker groups the coefficients of each lower
+  derivative by filtering once per distinct exponent in the later coordinates
+  (`coeffsAfter`). For a nullified member of `t` terms in `n` coordinates with
+  orders `v`, grouping costs `O(|v|₁ · t · g · n)` kernel list operations,
+  where `g ≤ t` is the largest number of those exponents in any lower
+  derivative; that is `Θ(t²)` for a dense member whose first order is
+  proportional to its degree. Forming the lower derivatives adds
+  `O(t · Σ_j v_j²)` binomial steps. Each zero obligation also costs a sign
+  check at the parent sample, which substitutes the sample into every term of
+  the obligation and depends on the sample and the witness.
 - **Valuation order.** Lazard valuations are taken in the producer's order
   `x₀, x₁, …` of Hex coordinates. Tau Ceti's lifting theorem takes each
   member with the lifted coordinate last (`finSuccEquivLast`), and states
@@ -534,7 +544,10 @@ quadratic, and sentences and eliminations with `∀∃` and `∃∀` alternation
 
 `hexcad_bench` registers the standard examples as fixed benchmarks and the
 full decomposition of `n` lines in general position as a parametric family
-(`Θ(n³ log n)`: `Θ(n²)` base cells with stacks of `2n + 1` cells).
+(`Θ(n⁴)`: each cell records one sign per factor of its level, so the
+`Θ(n²)` base cells over `Θ(n²)` base factors and the `Θ(n³)` stack cells
+over `n` lines each give `Θ(n⁴)`; isolating and sorting each stack's roots is
+`O(n log n)`, counting rational operations as unit cost).
 Kahan's ellipse with free centre and free axis (four coordinates, two
 bound) and the Davenport–Heintz family `Φ_k` beyond `k = 1` are the
 doubly exponential stress cases.

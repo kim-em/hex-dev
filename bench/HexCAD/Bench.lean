@@ -7,6 +7,7 @@ Authors: Kim Morrison
 import HexCAD
 import HexCAD.Corpus
 import LeanBench
+import Std.Data.HashSet
 
 /-!
 Compiled quantifier elimination and full decomposition.
@@ -70,14 +71,35 @@ setup_fixed_benchmark boundedAboveQE where { expectedHash := some 0x5cea962d6a9b
 
 private def lcg (s : Nat) : Nat := (s * 6364136223846793005 + 1442695040888963407) % 2 ^ 64
 
-/-- `n` lines `y = a x + b` with distinct seeded slopes and intercepts. -/
+/-- The reduced fraction `p / q` for `q ≠ 0`, with positive denominator. -/
+private def frac (p q : Int) : Int × Int :=
+  let g : Int := (Int.gcd p q : Nat)
+  let s : Int := if q < 0 then -1 else 1
+  (s * p / g, s * q / g)
+
+/-- `n` lines `y = a x + b` in general position: slopes `2 i + 1` and seeded 31-bit intercepts,
+an intercept redrawn until the line's crossings with the earlier lines and the root `-b / a` of
+its coefficient free of `y` avoid every earlier such abscissa. Two new abscissae that agree
+would mean three concurrent lines, or a root on a crossing, already recorded, so the
+`n (n - 1) / 2 + n` abscissae are distinct. Two lines with one intercept cross at `x = 0`, so
+the redraw terminates only for `n ≤ 2 ^ 31 + 1`; the swept sizes are far below that. -/
 def prepLines (n : Nat) : List (RealFormula.Poly 2) := Id.run do
   let mut s := 20261211
   let mut out := []
+  let mut prev : Array (Int × Int) := #[]
+  let mut seen : Std.HashSet (Int × Int) := {}
   for i in [0:n] do
-    s := lcg s
-    let b : Int := ((s / 2 ^ 33) % 2001 : Nat) - 1000
-    out := (X 1 - K (2 * i + 1) * X 0 - K b) :: out
+    let a : Int := 2 * i + 1
+    let mut b : Int := 0
+    let mut new : List (Int × Int) := []
+    repeat
+      s := lcg s
+      b := (s / 2 ^ 33 : Nat) - 2 ^ 30
+      new := frac (-b) a :: prev.toList.map fun (a', b') => frac (b' - b) (a - a')
+      if new.all (!seen.contains ·) then break
+    seen := seen.insertMany new
+    prev := prev.push (a, b)
+    out := (X 1 - K a * X 0 - K b) :: out
   return out
 
 /-- The projection set of `n` lines, built outside the timed region. -/
@@ -95,11 +117,12 @@ def liftLines (P : Projection 2) : UInt64 :=
 
 -- `n` lines in general position meet in `n (n - 1) / 2` points, so the
 -- prepared projection has `Θ(n²)` linear factors and the base phase `Θ(n²)`
--- cells. Each base cell carries a stack of `2 n + 1` cells, found by
--- isolating the root of each line over a rational sample and sorting the `n`
--- roots, so lifting does `Θ(n³ log n)` work. The hash reads the per-level
--- cell counts only.
-setup_benchmark liftLines n => n * n * n * (Nat.log2 n + 1) with prep := prepLineProjection
+-- cells. Each cell records one sign per factor of its level: `Θ(n²)` base
+-- cells times `Θ(n²)` base factors, and `Θ(n³)` cells of the stacks times
+-- `n` lines. Isolating and sorting the roots of a stack costs `O(n log n)`,
+-- below that. Counting rational operations as unit cost (the coefficients have
+-- `O(log n)` bits), lifting does `Θ(n⁴)` work. The hash reads the per-level cell counts only.
+setup_benchmark liftLines n => n * n * n * n with prep := prepLineProjection
 
 end Hex.CAD.Bench
 
