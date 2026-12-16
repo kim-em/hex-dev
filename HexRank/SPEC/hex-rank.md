@@ -12,7 +12,9 @@ row and column rank profiles. Mathlib-free. The companion
 [hex-rank-theory](../../HexRankTheory/SPEC/hex-rank-theory.md) proves that a checked certificate
 determines `Matrix.rank` over the domain itself and over any fraction field,
 proves that the producer's certificate checks, and relates the certificate
-to Mathlib's `Echelon.Decomposition`.
+to Mathlib's `Echelon.Decomposition`. Its
+[headline theorem](../../HexRankTheory/SPEC/hex-rank-theory.md#headline-correctness-theorem)
+is `checkRank_sound`.
 
 This is the shared foundation for certified integer rank in
 [hex-modular-matrix](../../HexModularMatrix/SPEC/hex-modular-matrix.md), for the generic rank of

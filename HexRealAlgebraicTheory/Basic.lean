@@ -288,13 +288,13 @@ theorem beq_iff (a b : RealAlgebraicNumber) : (a == b) = true ↔ a = b := by
     (q • a).toReal = (q : ℝ) * a.toReal := smul_toReal q a
 
 /-- The real interpretation preserves natural scalar notation. -/
-@[simp] theorem nsmul_toReal (n : Nat) (a : RealAlgebraicNumber) :
+theorem nsmul_toReal (n : Nat) (a : RealAlgebraicNumber) :
     (n • a).toReal = (n : ℝ) * a.toReal := by
   change (smul (n : Rat) a).toReal = _
   simpa only [Rat.cast_natCast] using smul_toReal (n : Rat) a
 
 /-- The real interpretation preserves integer scalar notation. -/
-@[simp] theorem zsmul_toReal (n : Int) (a : RealAlgebraicNumber) :
+theorem zsmul_toReal (n : Int) (a : RealAlgebraicNumber) :
     (n • a).toReal = (n : ℝ) * a.toReal := by
   change (smul (n : Rat) a).toReal = _
   simpa only [Rat.cast_intCast] using smul_toReal (n : Rat) a

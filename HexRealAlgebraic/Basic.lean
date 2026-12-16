@@ -59,8 +59,12 @@ canonical exactification. The companion proves equality with exactify-then-check
       exact False.elim (by exact ‹¬ b.toAlgebraic.isReal = true› b.property)
 
 /-- Structural equality is equality of the underlying canonical values. -/
-@[ext] theorem ext {a b : RealAlgebraicNumber} (h : a.toAlgebraic = b.toAlgebraic) :
-    a = b := Subtype.ext h
+@[ext (iff := false)] theorem ext {a b : RealAlgebraicNumber}
+    (h : a.toAlgebraic = b.toAlgebraic) : a = b := Subtype.ext h
+
+/-- Two real algebraic numbers are equal exactly when their canonical values are. -/
+protected theorem ext_iff {a b : RealAlgebraicNumber} : a = b ↔ a.toAlgebraic = b.toAlgebraic :=
+  Subtype.ext_iff
 
 /-- Zero uses the explicit stored zero isolation, without any root search. -/
 @[expose] def zero : RealAlgebraicNumber := ⟨0, by

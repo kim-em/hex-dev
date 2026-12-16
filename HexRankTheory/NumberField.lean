@@ -24,6 +24,7 @@ variable {p : ZPoly} {x : SimpleRoot p} [ZPoly.CheckedIrreducible p]
 @[expose] def generator (p : ZPoly) (x : SimpleRoot p) : PolyQuot p x :=
   PolyQuot.reduce p x (DensePoly.monomial 1 1)
 
+/-- Evaluating the coefficient list of `p` at `X` recovers `p` as a Mathlib polynomial. -/
 theorem polynomial_coeffs (p : ZPoly) :
     eval (X : Polynomial Int) p.coeffs.toList = HexPolyZTheory.toPolynomial p := by
   ext n
@@ -33,6 +34,7 @@ theorem polynomial_coeffs (p : ZPoly) :
   rfl
 
 omit [ZPoly.CheckedIrreducible p] in
+/-- The generator maps to the selected root under the complex embedding of that root. -/
 theorem generator_value (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = x) :
     PolyQuot.toComplex (generator p x) rep hrep = rep.root := by
   unfold PolyQuot.toComplex generator
@@ -40,6 +42,7 @@ theorem generator_value (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = x
     (HexPolyTheory.toPolynomial (PolyQuot.reduceCoeffs p (DensePoly.monomial 1 1))) = rep.root
   rw [PolyQuot.eval_reduceCoeffs, HexPolyTheory.toPolynomial_monomial, Polynomial.eval₂_monomial, _root_.map_one, pow_one, one_mul]
 
+/-- The generator is a root of the defining polynomial. -/
 theorem generator_relation : eval (generator p x) p.coeffs.toList = 0 := by
   let rep : RefinedIsolation p := Quot.out x
   have hrep : SimpleRoot.mk rep = x := Quot.out_eq x

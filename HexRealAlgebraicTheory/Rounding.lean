@@ -113,7 +113,8 @@ theorem ceil_toReal (a : RealAlgebraicNumber) : a.ceil = ⌈a.toReal⌉ := by
 theorem ceil_eq (a : RealAlgebraicNumber) : a.ceil = -(-a).floor := by
   rw [ceil_toReal, floor_toReal, neg_toReal, Int.floor_neg, neg_neg]
 
-instance : FloorRing RealAlgebraicNumber where
+/-- The executable floor and ceiling form a Mathlib `FloorRing`. -/
+instance instFloorRing : FloorRing RealAlgebraicNumber where
   floor := floor
   ceil := ceil
   gc_coe_floor n a := by

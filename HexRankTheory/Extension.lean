@@ -53,7 +53,7 @@ theorem rank_eq_ratFunc_rank' {F : Type u} [Field F]
   rank_map_eq M
 
 /-- Rank equations over `ℤ` are decided by the integer producer. -/
-instance (A : Matrix (Fin n) (Fin m) ℤ) (r : Nat) : Decidable (A.rank = r) :=
+instance instDecidableRankEq (A : Matrix (Fin n) (Fin m) ℤ) (r : Nat) : Decidable (A.rank = r) :=
   decidable_of_iff (Hex.Matrix.rank (matrixEquiv.symm A) = r)
     (by rw [Rank.rank_eq, Equiv.apply_symm_apply])
 

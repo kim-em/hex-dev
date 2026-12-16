@@ -29,11 +29,14 @@ private theorem intSub (a b : Int) : Int.sub a b = a - b := rfl
   | [] => 0
   | a :: as => (a : R) + x * eval x as
 
+/-- The empty coefficient list evaluates to `0`. -/
 @[simp] theorem eval_nil (x : R) : eval x [] = 0 := rfl
 
+/-- Horner step: `a :: as` evaluates to `a + x * eval x as`. -/
 @[simp] theorem eval_cons (x : R) (a : Int) (as : List Int) :
     eval x (a :: as) = (a : R) + x * eval x as := rfl
 
+/-- Evaluation sends coefficient-list addition to addition. -/
 theorem eval_add (x : R) (a b : List Int) :
     eval x (add a b) = eval x a + eval x b := by
   induction a generalizing b with
@@ -43,12 +46,14 @@ theorem eval_add (x : R) (a b : List Int) :
     | nil => simp [add]
     | cons b bs => simp only [add, eval_cons, ih, intAdd]; push_cast; ring
 
+/-- Evaluation sends scaling by an integer to multiplication by its image. -/
 theorem eval_scale (x : R) (a : Int) (b : List Int) :
     eval x (scale a b) = (a : R) * eval x b := by
   induction b with
   | nil => simp [scale]
   | cons b bs ih => simp only [scale, eval_cons, ih, intMul]; push_cast; ring
 
+/-- Evaluation sends coefficient-list multiplication to multiplication. -/
 theorem eval_mul (x : R) (a b : List Int) :
     eval x (mul a b) = eval x a * eval x b := by
   induction a with
@@ -57,6 +62,7 @@ theorem eval_mul (x : R) (a b : List Int) :
     simp only [mul, eval_add, eval_scale, eval_cons, Int.cast_zero, zero_add, ih]
     ring
 
+/-- Evaluation commutes with ring homomorphisms. -/
 theorem map_eval {S : Type*} [CommRing S] (φ : R →+* S) (x : R) (a : List Int) :
     φ (eval x a) = eval (φ x) a := by
   induction a with
@@ -69,6 +75,7 @@ private theorem cast_zero (M : Nat) (hM : (M : R) = 0) (a : Int)
   have h := congrArg (Int.cast : Int → R) (Int.emod_add_mul_ediv a (Int.ofNat M))
   simpa [ha', hM] using h.symm
 
+/-- A coefficient list that vanishes modulo `M` evaluates to `0` where `M = 0`. -/
 theorem zeroMod_sound (x : R) (M : Nat) (hM : (M : R) = 0) (a : List Int)
     (h : zeroMod M a = true) : eval x a = 0 := by
   induction a with
@@ -94,12 +101,14 @@ theorem eqMod_sound (x : R) (M : Nat) (hM : (M : R) = 0) (a b : List Int)
         exact sub_eq_zero.mp (by simpa only [intSub, Int.cast_sub] using this)
       simp [hab, ih bs h.2]
 
+/-- `nth` is `List.getD`. -/
 theorem nth_eq_getD {α : Type} (zero : α) (a : List α) (i : Nat) :
     nth zero a i = a.getD i zero := by
   induction a generalizing i with
   | nil => simp [nth]
   | cons a as ih => cases i <;> simp [nth, ih]
 
+/-- A dot product of polynomial rows evaluates to the sum of products of the evaluations. -/
 theorem eval_dot (x : R) (a b : List (List Int)) :
     eval x (dot a b) = ∑ i : Fin a.length, eval x a[i] * eval x (b.getD i []) := by
   induction a generalizing b with
@@ -109,18 +118,21 @@ theorem eval_dot (x : R) (a b : List (List Int)) :
     | nil => simp [dot]
     | cons b bs => simp [dot, eval_add, eval_mul, Fin.sum_univ_succ, ih]
 
+/-- `eval_dot` for a left factor of known length `r`, indexed by `Fin r`. -/
 theorem eval_dot_sum (x : R) (a b : List (List Int)) (r : Nat) (ha : a.length = r) :
     eval x (dot a b) = ∑ i : Fin r, eval x (a.getD i []) * eval x (b.getD i []) := by
   subst ha
   rw [eval_dot]
   exact Finset.sum_congr rfl fun i _ => by rw [getD_eq_getElem' _ _ _ i.isLt]; rfl
 
+/-- A passing dot-product check gives the claimed value at any root of `f`, where `M = 0`. -/
 theorem checkDot_sound (x : R) (M : Nat) (hM : (M : R) = 0)
     (f v : List Int) (hf : eval x f = 0) (a b : List (List Int)) (q : List Int)
     (h : checkDot M f v a b q = true) : eval x (dot a b) = eval x v := by
   have := eqMod_sound x M hM _ _ h
   simpa [eval_add, eval_mul, hf] using this
 
+/-- A passing zero check makes every listed dot product vanish at any root of `f`, where `M = 0`. -/
 theorem zeroDots_sound (x : R) (M : Nat) (hM : (M : R) = 0)
     (f : List Int) (hf : eval x f = 0) (a : List (List Int))
     (bs : List (List (List Int))) (qs : List (List Int))
@@ -138,6 +150,7 @@ theorem zeroDots_sound (x : R) (M : Nat) (hM : (M : R) = 0)
       | zero => simpa using checkDot_sound x M hM f [] hf a b q h.1
       | succ j => simpa using ih qs h.2 j
 
+/-- A passing lower-block check gives a unit diagonal and zeros above it at any root of `f`, where `M = 0`. -/
 theorem lowerCheck_sound (x : R) (M : Nat) (hM : (M : R) = 0)
     (f : List Int) (hf : eval x f = 0)
     (as bs qs : List (List (List Int))) (h : lowerCheck M f as bs qs = true) :
@@ -172,6 +185,7 @@ theorem lowerCheck_sound (x : R) (M : Nat) (hM : (M : R) = 0)
             obtain ⟨j, rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
             simpa using h2 j (by omega)
 
+/-- Evaluated dot products are symmetric. -/
 theorem eval_dot_comm (x : R) (a b : List (List Int)) :
     eval x (dot a b) = eval x (dot b a) := by
   induction a generalizing b with
@@ -181,6 +195,7 @@ theorem eval_dot_comm (x : R) (a b : List (List Int)) :
     | nil => simp [dot]
     | cons b bs => simp [dot, eval_add, eval_mul, mul_comm, ih]
 
+/-- A passing row check writes `d` times each entry of `a` as the claimed combination at any root of `f`. -/
 theorem rowCheck_sound (x : R) (f : List Int) (hf : eval x f = 0)
     (d : Int) (z a : List (List Int)) (pt : List (List (List Int))) (q : List (List Int))
     (h : rowCheck f d z a pt q = true) :
@@ -202,6 +217,7 @@ theorem rowCheck_sound (x : R) (f : List Int) (hf : eval x f = 0)
           simpa [eval_scale, eval_add, eval_mul, hf] using this
         | succ j => simpa using ih pt qs h.2 j
 
+/-- A passing rows check places each scanned row among the pivot rows or gives it a passing row check. -/
 theorem rowsCheck_sound (f : List Int) (d : Int) (rows : List Nat)
     (pt : List (List (List Int))) (i : Nat) (A z q : List (List (List Int)))
     (h : rowsCheck f d rows pt i A z q = true) (t : Nat) (ht : t < A.length) :
@@ -237,6 +253,7 @@ theorem rowsCheck_sound (f : List Int) (d : Int) (rows : List Nat)
 @[expose] def ofPolys (x : R) (n m : Nat) (A : List (List (List Int))) :
     Matrix (Fin n) (Fin m) R := ofLists n m (A.map (List.map (eval x)))
 
+/-- Entries of `ofPolys x n m A` are the evaluations at `x` of the stored coefficient lists. -/
 theorem ofPolys_apply (x : R) (n m : Nat) (A : List (List (List Int)))
     (i : Fin n) (j : Fin m) :
     ofPolys x n m A i j = eval x ((A.getD i []).getD j []) := by

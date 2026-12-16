@@ -18,6 +18,10 @@ open Lean Meta
 
 deriving instance ToExpr for Hex.Matrix.PolyWitness
 
+-- The derived instance's name carries the module suffix that `deriving` adds.
+attribute [nolint defsWithUnderscore] instToExprPolyWitness_hexRankTheory
+  instToExprPolyWitness_hexRankTheory.toExpr
+
 /-- Quote polynomial rows at a selected generator for the shared literal
 identification path. Only entry identification evaluates the carrier. -/
 def polynomialRows (carrier root : Expr) (values : Array (Array (List Int))) : MetaM Expr := do

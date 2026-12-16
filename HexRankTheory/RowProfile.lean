@@ -88,11 +88,12 @@ theorem rank_rowsTo_succ_le [IsDomain R] (A : Matrix (Fin n) (Fin m) R) {t : Nat
 
 omit [DecidableEq R] in
 /-- The rank of the first `t` rows, as a total function of `t`. -/
-noncomputable def prefixRank [IsDomain R] (A : Matrix (Fin n) (Fin m) R) (t : Nat) : Nat :=
+noncomputable def prefixRank (A : Matrix (Fin n) (Fin m) R) (t : Nat) : Nat :=
   if ht : t ≤ n then (rowsTo A ht).rank else 0
 
 omit [DecidableEq R] in
-theorem prefixRank_eq [IsDomain R] (A : Matrix (Fin n) (Fin m) R) {t : Nat} (ht : t ≤ n) :
+/-- For `t ≤ n`, `prefixRank A t` is the rank of the first `t` rows. -/
+theorem prefixRank_eq (A : Matrix (Fin n) (Fin m) R) {t : Nat} (ht : t ≤ n) :
     prefixRank A t = (rowsTo A ht).rank := by
   simp [prefixRank, ht]
 
@@ -123,7 +124,7 @@ theorem prefixRank_eq_sum [IsDomain R] (A : Matrix (Fin n) (Fin m) R) :
 
 omit [DecidableEq R] in
 /-- The prefix rank of all the rows is the rank. -/
-theorem prefixRank_top [IsDomain R] (A : Matrix (Fin n) (Fin m) R) :
+theorem prefixRank_top (A : Matrix (Fin n) (Fin m) R) :
     prefixRank A n = A.rank := by
   rw [prefixRank_eq A (le_refl n)]
   have : rowsTo A (le_refl n) = A := by

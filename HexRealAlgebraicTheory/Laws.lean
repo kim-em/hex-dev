@@ -15,6 +15,7 @@ public section
 
 namespace Hex.RealAlgebraicNumber
 
+/-- The executable operations satisfy the Mathlib-free law package. -/
 instance instLaws : Laws where
   beq_iff := beq_iff
   add_zero := add_zero

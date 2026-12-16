@@ -196,10 +196,13 @@ the kernel instead of `r` multiply-adds.  Exactness needs entries below
 @[expose] noncomputable def scaleRow (d : Int) : List Int → List Int :=
   List.rec (motive := fun _ => List Int) [] (fun a _ ih => Int.mul d a :: ih)
 
+/-- Scaling the empty row gives the empty row. -/
 @[simp] theorem scaleRow_nil (d : Int) : scaleRow d [] = [] := rfl
+/-- Scaling a row scales its head and then its tail. -/
 @[simp] theorem scaleRow_cons (d a : Int) (as : List Int) :
     scaleRow d (a :: as) = Int.mul d a :: scaleRow d as := rfl
 
+/-- The compiler replaces the kernel-reducible row scaling by its tail-recursive implementation. -/
 @[csimp] theorem scaleRow_eq_impl : @scaleRow = @scaleRowImpl := by
   funext d a
   induction a with
@@ -219,11 +222,15 @@ the kernel instead of `r` multiply-adds.  Exactness needs entries below
       | a :: as => Int.add (Int.mul z p) a :: ih as
       | [] => []) l₁
 
+/-- Adding a multiple of the empty row gives the empty row. -/
 @[simp] theorem addScaled_nil (z : Int) (l : List Int) : addScaled z [] l = [] := rfl
+/-- Adding a multiple of a row to the empty row gives the empty row. -/
 @[simp] theorem addScaled_cons_nil (z p : Int) (ps : List Int) : addScaled z (p :: ps) [] = [] := rfl
+/-- `addScaled z p a` computes `z * p + a` entrywise on the common prefix. -/
 @[simp] theorem addScaled_cons_cons (z p a : Int) (ps as : List Int) :
     addScaled z (p :: ps) (a :: as) = Int.add (Int.mul z p) a :: addScaled z ps as := rfl
 
+/-- The compiler replaces the kernel-reducible row update by its tail-recursive implementation. -/
 @[csimp] theorem addScaled_eq_impl : @addScaled = @addScaledImpl := by
   funext z a b
   induction a generalizing b with
