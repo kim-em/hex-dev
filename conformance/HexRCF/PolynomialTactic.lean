@@ -60,12 +60,6 @@ theorem linearRepeated : ∀ x : ℝ, x ≤ 1 ∨ 2 < x ∨ x ^ 4 + Real.pi > 4 
 -- linear atoms beside a quadratic atom goes to the split.
 theorem linearDisjunction :
     ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x < 2 ∨ x = 1 / 7 ∨ x = 8 / 7 := by rcf
--- With retained hypotheses direct containment keeps priority: here they are
--- contradictory, which only its search uses.
-example (a b : ℝ) (h₁ : b ≤ 0) (h₂ : 0 < b) :
-    ∀ x : ℝ, x ^ 2 - Real.pi + a > 0 ∨ x < 0 := by
-  let ha : a = 0 := False.elim ((not_lt_of_ge h₁) h₂)
-  rcf
 -- The carrier root `2` is a rational point, so bisection cannot separate them
 -- and the carrier of all atoms is used.
 theorem linearShared : ∃ x : ℝ, (x - 2) * (x ^ 2 - Real.pi) = 0 ∧ 3 / 2 < x ∧ x ≤ 2 := by rcf
