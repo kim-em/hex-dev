@@ -19,8 +19,12 @@ The oracle decides the certificate's claims itself, from the formula and the
 literal data, and never runs Lean code. With exact real algebraic numbers
 (FLINT `qqbar`) it
 
+* requires every formula atom in Lean's canonical term order (nonzero
+  coefficients, exponents strictly decreasing lexicographically), since Lean
+  compares atom term lists themselves;
 * requires every sample's `m` to be squarefree with exactly one root `θ` in
-  `(lo, hi)`, both endpoints dyadic (a power-of-two denominator in lowest
+  `(lo, hi)`, no root at either endpoint (as the replay's Tarski query
+  requires), both endpoints dyadic (a power-of-two denominator in lowest
   terms), as the SPEC's literal sample requires, and takes the point
   `(aᵢ(θ)/dᵢ)`;
 * recomputes the root counts of a polynomial of level `j` at a point (whether
@@ -68,15 +72,25 @@ Sylvester matrix). Above `x₀` the covering's product identities must match
 those members one to one and in order, each `c · q = d · ∏ gᵢ^{eᵢ}` holding
 exactly, signs included, over subfamily members of the path.
 
+Every `unsat` record of the search stream (`search.jsonl`, `--search`) must have
+a refutation record with the same case, arity, formula and operator, and every
+refutation record an `unsat` search record, so a case cannot drop out of this
+stream while the search stream still reports its checked export.
+
 The internal witnesses of Lean's checker (remainder sequences, Tarski
 certificates and subresultant-chain certificates) are not emitted; the oracle
-recomputes the facts they establish. The corpus exports McCallum
-certificates; a Collins certificate is reported as a failure, not skipped. One
+recomputes the facts they establish. Coverage is scoped to McCallum
+certificates: the emitter calls `Covering.refutationAuto`, which falls back to
+Collins' projection only when a McCallum basis check fails, as it does for no
+corpus case; a Collins record is reported as a failure, not skipped. The
+Collins fallback itself is checked only by Lean (`autoOp nullified` in
+`CoveringConformance.lean`) and has no independent oracle here. One
 small certificate is also mutated (an atom sign, a root index, the scales of
 every product identity, the sign of one, a dropped product identity, an
 assignment, a chain point moved off its root, a chain point without its
-counts, a count keyed by its terms in another order, and an isolating
-interval with an endpoint that is not dyadic) and each mutation
+counts, a count keyed by its terms in another order, an isolating interval
+with an endpoint that is not dyadic, a defining polynomial with a root at an
+endpoint, and a formula atom with its terms in another order) and each mutation
 must reject; two primitive members that the basis check refuses (`basis_cases`)
 must reject too, so the oracle is not vacuous.
 
@@ -101,13 +115,14 @@ from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
 
 VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
+SEARCH = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
 # Refutations over two and three variables, with algebraic chain points, and the certificate
 # the mutations corrupt.
 REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", "octic",
             "quartic", "sphere-product", "random3-6", "sum-squares-negative"}
 # The mutated certificate, required above, so the mutations always run.
 MUTATED = "sum-squares-negative"
-MUTATIONS = 10
+MUTATIONS = 12
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
 REPLAY_DEGREE = 4
@@ -140,6 +155,17 @@ def terms_of(value, nvars, what):
         require(len(t[0]) == nvars, f"{what}: term in {len(t[0])} variables, not {nvars}")
         out.append((tuple(t[0]), t[1]))
     return out
+
+
+def canonical(terms, what):
+    """A term list in Lean's canonical kernel form (`MvPoly.Kernel.isCanonical`): nonzero
+    coefficients and exponent tuples strictly decreasing lexicographically, the first variable
+    most significant. Lean compares such lists themselves, so another order of the same terms
+    is a different polynomial to it."""
+    require(all(c != 0 for _, c in terms), f"a zero coefficient in {what}")
+    require(all(a[0] > b[0] for a, b in zip(terms, terms[1:])),
+            f"{what} is not in canonical term order")
+    return terms
 
 
 def distinct(xs):
@@ -273,6 +299,8 @@ class Oracle:
             require(lo < hi, "empty isolating interval")
             require(all(e.denominator & (e.denominator - 1) == 0 for e in (lo, hi)),
                     "an isolating interval with an endpoint that is not dyadic")
+            require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
+                    "a root of m at an endpoint of the isolating interval")
             qlo, qhi = q.number(lo), q.number(hi)
             inside = [r for r, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
                       if q.compare(qlo, r) < 0 and q.compare(r, qhi) < 0]
@@ -378,7 +406,7 @@ class Checker:
         self.o = oracle
         self.n = n
         self.body = body
-        self.atoms = [terms_of(a, n, "atom") for a in atoms(body)]
+        self.atoms = [canonical(terms_of(a, n, "atom"), "atom") for a in atoms(body)]
         require(operator == "mcCallum", f"operator {operator} is not covered by this oracle")
 
     # Cells over root indices of a level's family, at a point.
@@ -640,6 +668,12 @@ def mutations(record):
     r["cover"]["chain"][0]["point"]["sample"]["lo"] = [-1, 3]
     out.append(("non-dyadic interval endpoint", r))
     r = copy.deepcopy(record)
+    r["cover"]["chain"][0]["point"]["sample"]["m"] = [0, -1, 1]
+    out.append(("defining polynomial with a root at an endpoint", r))
+    r = copy.deepcopy(record)
+    r["body"]["terms"].reverse()
+    out.append(("formula atom with its terms in another order", r))
+    r = copy.deepcopy(record)
     sub = nested(r)
     sub["req"][0]["c"] = -sub["req"][0]["c"]
     out.append(("negated product identity", r))
@@ -674,6 +708,8 @@ def main():
     parser.add_argument("--profile", default="ci")
     parser.add_argument("--seed", type=int, default=20261211)
     parser.add_argument("--failure-dir", type=Path, default=ROOT / "conformance-failures")
+    parser.add_argument("--search", type=Path, default=SEARCH,
+                        help="the search stream whose unsat records the refutations must match")
     args = parser.parse_args()
     required = os.environ.get("HEX_REQUIRE_ORACLES") == "1"
     try:
@@ -691,6 +727,7 @@ def main():
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
     seen, checked, failures, mutated = set(), set(), 0, 0
+    exported = {}
     errors = (OracleMismatch, KeyError, TypeError, ValueError, IndexError, ArithmeticError,
               StopIteration)
     try:
@@ -700,6 +737,7 @@ def main():
             try:
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
+                exported[case] = (record.get("arity"), record.get("body"), record.get("operator"))
                 check_record(flint, QQBar, record)
                 checked.add(case)
                 if case == MUTATED:
@@ -729,6 +767,14 @@ def main():
     finally:
         if source:
             stream.close()
+    with args.search.open() as search:
+        refuted = {r["case"]: (r["arity"], r["body"], r["refutationOperator"])
+                   for r in map(json.loads, search) if r.get("verdict") == "unsat"}
+    for case in sorted(set(refuted) | set(exported)):
+        if refuted.get(case) != exported.get(case):
+            failures += 1
+            print(f"FAIL {case}: the search stream's unsat record and the refutation stream "
+                  f"disagree (case, arity, formula or operator)", file=sys.stderr)
     basis = basis_cases(flint)
     if basis != BASIS_CASES:
         failures += 1

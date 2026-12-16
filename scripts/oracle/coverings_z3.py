@@ -12,7 +12,8 @@ of its integer polynomial in an open rational interval. Z3 checks existence
 and uniqueness of that root and that the formula holds at the selected point.
 The same checks apply to the literal sample of the model certificate
 (`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`), whose
-endpoints must also be dyadic, as the SPEC's literal sample requires. An
+endpoints must also be dyadic, as the SPEC's literal sample requires, and not
+roots of `m`, as the replay's Tarski query requires. An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
 Those fields are metadata; the certificate's content is checked independently by
@@ -136,6 +137,8 @@ def check_literal(z3, cert, xs, phi, canonical):
     lo, hi = rat(cert["lo"]), rat(cert["hi"])
     require(all(e.denominator & (e.denominator - 1) == 0 for e in (lo, hi)),
             "a certificate interval with an endpoint that is not dyadic")
+    require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
+            "a root of m at an endpoint of the certificate interval")
     theta, other = z3.Real("theta"), z3.Real("theta_other")
 
     def ev(coeffs, v):

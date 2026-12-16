@@ -13,7 +13,8 @@ in coordinate `i`, and the sign of `f` at the sample. Independently of the
 Lean checker, the oracle
 
 * requires both endpoints to be dyadic (a power-of-two denominator in lowest
-  terms), as the SPEC's literal sample requires;
+  terms), as the SPEC's literal sample requires, and not roots of `m`, as the
+  replay's Tarski query requires;
 * finds the real roots of `m` exactly with FLINT `qqbar`, requires `m` to be
   squarefree and exactly one root `θ` in `(lo, hi)`;
 * computes the cleared substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)` in
@@ -25,11 +26,11 @@ Lean checker, the oracle
 * evaluates the formula from those signs and requires it to be true.
 
 Records with another verdict carry no residues and are only counted. The
-certificate of `constant-true` is also checked with two corruptions, each of
-which must reject, so neither check is vacuous: its lower endpoint moved to
-`-1/3`, which still isolates the root `0` and changes no residue or sign; and
+certificate of `constant-true` is also checked with three corruptions, each of
+which must reject, so none of these checks is vacuous: its lower endpoint moved
+to `-1/3`, which still isolates the root `0` and changes no residue or sign;
 `m = 2t` with the remainder `t`, congruent to `0` mod `m` over `ℚ[t]` but with
-no integer quotient.
+no integer quotient; and `m = t (t - 1)`, whose second root is the endpoint `1`.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -56,7 +57,7 @@ REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-
             "sphere-section", "tower4-model", "octic-model", "quartic-model",
             "random2-2", "constant-true"}
 MUTATED = "constant-true"
-MUTATIONS = 2
+MUTATIONS = 3
 
 
 def require(condition, message):
@@ -161,6 +162,8 @@ def check_record(flint, q, record):
     lo, hi = rat(cert["lo"]), rat(cert["hi"])
     require(all(e.denominator & (e.denominator - 1) == 0 for e in (lo, hi)),
             "a certificate interval with an endpoint that is not dyadic")
+    require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
+            "a root of m at an endpoint of the certificate interval")
     require(lo < hi, "empty isolating interval")
     qlo, qhi = q.number(lo), q.number(hi)
     inside = [root for root, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
@@ -216,6 +219,9 @@ def mutations(line):
     bad["certificate"]["m"] = [0, 2]
     bad["certificate"]["signs"][0]["remainder"] = [0, 1]
     out.append(("a remainder with no integer quotient", bad))
+    bad = json.loads(line)
+    bad["certificate"]["m"] = [0, -1, 1]
+    out.append(("a root of m at an endpoint", bad))
     return out
 
 
