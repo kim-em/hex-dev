@@ -96,6 +96,9 @@ structure Shape where
   binders : Nat := 0
   /-- Real variables of the local context that occur in the goal. -/
   params : Nat := 0
+  /-- A hypothesis `t = c` or `c = t` with `c` closed, through which the univariate method may
+  read a variable or local definition `t` as the coefficient `c`. -/
+  aliased : Bool := false
   /-- A real term that is not a polynomial in the variables, such as `Real.pi` or `Real.sqrt x`. -/
   atom : Option Expr := none
 
@@ -105,14 +108,6 @@ def opaqueHeads : List Name :=
   [``Real.pi, ``Real.sqrt, ``NNReal.sqrt, ``Real.exp, ``Real.log, ``Real.sin, ``Real.cos,
     ``Real.tan, ``Real.arctan, ``Real.rpow]
 
-/-- A non-polynomial real term: a head in `opaqueHeads`, or a power with a real exponent. -/
-def isOpaque (e : Expr) : Bool :=
-  match e.getAppFn with
-  | .const n _ =>
-      opaqueHeads.contains n ||
-        (n == ``HPow.hPow && e.getAppNumArgs == 6 && (e.getArg! 1).isConstOf ``Real)
-  | _ => false
-
 /-- `ℝ`, up to definitional unfolding of a closed type, as the methods' reifiers check it. A
 type that mentions an enclosing binder is not read as `ℝ`. -/
 def isReal (ty : Expr) : MetaM Bool := do
@@ -120,66 +115,247 @@ def isReal (ty : Expr) : MetaM Bool := do
   if ty.hasLooseBVars || ty.hasMVar then return false
   withNewMCtxDepth <| isDefEq ty (mkConst ``Real)
 
+/-- The constant head of `e` and its arguments, when `e` applies a constant to at most `max`
+arguments. Every head the shape pass reads takes at most six, so a longer application is read
+in constant time. -/
+def head? (e : Expr) (max : Nat := 6) : Option (Name × Array Expr) := go e max []
+where
+  go : Expr → Nat → List Expr → Option (Name × Array Expr)
+    | .const n _, _, acc => some (n, acc.toArray)
+    | .app f a, k + 1, acc => go f k (a :: acc)
+    | _, _, _ => none
+
+/-- The arity of an arithmetic operation on real terms and the positions of its real operands,
+which the shape pass searches for non-polynomial terms: the reifier's polynomial operations and
+the operations that purification interprets. -/
+def operands : List (Name × Nat × List Nat) :=
+  [(``HAdd.hAdd, 6, [4, 5]), (``HSub.hSub, 6, [4, 5]), (``HMul.hMul, 6, [4, 5]),
+    (``HDiv.hDiv, 6, [4, 5]), (``HPow.hPow, 6, [4]), (``Neg.neg, 3, [2]), (``Inv.inv, 3, [2]),
+    (``abs, 4, [3]), (``Max.max, 4, [2, 3]), (``Min.min, 4, [2, 3])]
+
+/-- What a scan of a subterm finds: its real quantifiers, counted in its unshared tree, and its
+first non-polynomial real term. -/
+structure Scan where
+  /-- Real quantifiers. -/
+  binders : Nat := 0
+  /-- The first non-polynomial real term. -/
+  atom : Option Expr := none
+
+/-- Quantifier counts saturate here, so that a count costs constant space. -/
+def maxBinders : Nat := 2 ^ 32
+
+/-- One more real quantifier. -/
+def Scan.bind (a : Scan) : Scan := { a with binders := min maxBinders (a.binders + 1) }
+
+/-- Combine the scans of two subterms. -/
+def Scan.add (a b : Scan) : Scan :=
+  { binders := min maxBinders (a.binders + b.binders), atom := a.atom.or b.atom }
+
+/-- The scans of the subterms read so far, terms and propositions apart, and the free
+variables met as operands. -/
+structure ScanCache where
+  terms : Std.HashMap Sym.ExprPtr (Option Expr) := {}
+  props : Std.HashMap Sym.ExprPtr Scan := {}
+  vars : Std.HashSet FVarId := {}
+  /-- The subterms of non-polynomial terms whose free variables are recorded. -/
+  visited : Std.HashSet Sym.ExprPtr := {}
+  /-- Whether each type read is `ℝ`. -/
+  reals : Std.HashMap Sym.ExprPtr Bool := {}
+
+/-- A scan that remembers the subterms it has read. -/
+abbrev ScanM := StateRefT ScanCache MetaM
+
+/-- `isReal`, remembered for each type read and read through metadata one node at a time, so a
+shared chain of metadata is read once. -/
+partial def realType (ty : Expr) : ScanM Bool := do
+  if let some b := (← get).reals[(⟨ty⟩ : Sym.ExprPtr)]? then return b
+  let b ← if let .mdata _ t := ty then realType t else isReal ty
+  modify fun c => { c with reals := c.reals.insert ⟨ty⟩ b }
+  return b
+
+/-- A non-polynomial real term: a head in `opaqueHeads`, or a power with a real exponent. -/
+def isOpaque (e : Expr) : ScanM Bool := do
+  match head? e with
+  | some (n, args) =>
+      if opaqueHeads.contains n then return true
+      if n == ``HPow.hPow && args.size == 6 then realType args[1]! else return false
+  | none => return false
+
 /-- A real existential `∃ x : ℝ, p x`, with its body under the bound variable. -/
-def realExists? (e : Expr) : MetaM (Option Expr) := do
-  match e.getAppFnArgs with
-  | (``Exists, #[ty, .lam _ _ body _]) => return if ← isReal ty then some body else none
+def realExists? (e : Expr) : ScanM (Option Expr) := do
+  match head? e with
+  | some (``Exists, #[ty, .lam _ _ body _]) => return if ← realType ty then some body else none
   | _ => return none
 
-/-- The number of real quantifiers of `e`, counted in its unshared tree. Each distinct subterm
-is visited once, so a goal built with sharing is read in time linear in its distinct subterms. -/
-partial def nestedCount (e : Expr) : StateRefT (Std.HashMap Expr Nat) MetaM Nat := do
-  if let some n := (← get)[e]? then return n
+/-- Record every free variable of `e`. Each distinct subterm is read once. -/
+partial def recordVars (e : Expr) : ScanM Unit := do
+  unless e.hasFVar do return
+  if (← get).visited.contains ⟨e⟩ then return
+  modify fun c => { c with visited := c.visited.insert ⟨e⟩ }
   Core.checkSystem "rcf"
-  let n ← match e with
-    | .forallE _ d b _ =>
-        return (if ← isReal d then 1 else 0) + (← nestedCount d) + (← nestedCount b)
-    | .lam _ d b _ => return (← nestedCount d) + (← nestedCount b)
-    | .mdata _ b => nestedCount b
-    | .letE _ t v b _ => return (← nestedCount t) + (← nestedCount v) + (← nestedCount b)
-    | .app .. => do
-        let own := if (← realExists? e).isSome then 1 else 0
-        e.withApp fun f args => do
-          args.foldlM (fun n a => return n + (← nestedCount a)) (own + (← nestedCount f))
-    | _ => pure 0
-  modify (·.insert e n)
-  return n
+  match e with
+  | .fvar x => modify fun c => { c with vars := c.vars.insert x }
+  | .app f a => recordVars f; recordVars a
+  | .lam _ d b _ | .forallE _ d b _ => recordVars d; recordVars b
+  | .letE _ t v b _ => recordVars t; recordVars v; recordVars b
+  | .mdata _ b | .proj _ _ b => recordVars b
+  | _ => pure ()
 
-/-- Count the real quantifiers of `e`, every one of which lies outside the leading block. -/
-def countNested (e : Expr) : StateT Shape (StateRefT (Std.HashMap Expr Nat) MetaM) Unit := do
-  let n ← nestedCount e
-  if n != 0 then modify fun s => { s with binders := s.binders + n, nested := true }
+/-- The first non-polynomial real term in the arithmetic of the real term `e`, read through the
+operations in `operands`, recording the free variables met as operands and every free variable
+of a non-polynomial term. Each distinct subterm is read once. -/
+partial def termAtom (e : Expr) : ScanM (Option Expr) := do
+  if let some r := (← get).terms[(⟨e⟩ : Sym.ExprPtr)]? then return r
+  Core.checkSystem "rcf"
+  let r ← do
+    if let .mdata _ b := e then termAtom b
+    else if let .fvar x := e then
+      modify fun c => { c with vars := c.vars.insert x }
+      pure none
+    else if ← isOpaque e then
+      recordVars e
+      pure (some e)
+    else
+      match head? e with
+      | some (n, args) =>
+          match operands.find? (·.1 == n) with
+          | some (_, arity, positions) =>
+              if args.size != arity then pure none
+              else positions.foldlM (fun r i => return r.or (← termAtom args[i]!)) none
+          | none => pure none
+      | none => pure none
+  modify fun c => { c with terms := c.terms.insert ⟨e⟩ r }
+  return r
 
-/-- Read the leading block of real quantifiers of `e`, then the rest. An arrow whose body does
-not use its proof is an antecedent and does not end the block. -/
-partial def scanBlock (e : Expr) : StateT Shape (StateRefT (Std.HashMap Expr Nat) MetaM) Unit := do
+/-- Scan the proposition `p` as the reifiers read it: through the connectives, implications, the
+real quantifiers and the real comparisons. A binder whose domain is not `ℝ` is read as an
+implication. Each distinct subterm is read once, and no type is inferred, so a goal built with
+sharing is read in time linear in its distinct subterms. -/
+partial def propScan (p : Expr) : ScanM Scan := do
+  if let some r := (← get).props[(⟨p⟩ : Sym.ExprPtr)]? then return r
+  Core.checkSystem "rcf"
+  let atom (es : List Expr) : ScanM Scan := do
+    return { atom := ← es.foldlM (fun r e => return r.or (← termAtom e)) none }
+  let r ← match p with
+    | .mdata _ b => propScan b
+    | .forallE _ d b _ => do
+        let body ← propScan b
+        if ← realType d then pure body.bind
+        else pure ((← propScan d).add body)
+    | .letE _ _ _ b _ => propScan b
+    | _ =>
+        match (head? p).getD (.anonymous, #[]) with
+        | (``Exists, #[ty, .lam _ _ body _]) => do
+            let r ← propScan body
+            pure (if ← realType ty then r.bind else r)
+        | (``Not, #[a]) => propScan a
+        | (``And, #[a, b]) | (``Or, #[a, b]) | (``Iff, #[a, b]) => do
+            pure ((← propScan a).add (← propScan b))
+        | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
+        | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
+        | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) => do
+            if ← realType ty then atom [a, b] else pure {}
+        | _ => pure {}
+  modify fun c => { c with props := c.props.insert ⟨p⟩ r }
+  return r
+
+/-- Scan `e`, every real quantifier of which lies outside the leading block. -/
+def scanRest (e : Expr) : StateT Shape ScanM Unit := do
+  let r ← propScan e
+  let nested := r.binders != 0
+  modify fun s =>
+    { s with binders := min maxBinders (s.binders + r.binders), nested := s.nested || nested,
+             atom := s.atom.or r.atom }
+
+/-- Read the leading block of real quantifiers of `e`, then the rest. A binder whose domain is
+not `ℝ`, such as an antecedent `x > 0 →`, does not end the block. -/
+partial def scanBlock (e : Expr) : StateT Shape ScanM Unit := do
+  Core.checkSystem "rcf"
   match e with
   | .mdata _ b => scanBlock b
   | .forallE _ d b _ =>
-      if ← isReal d then
-        modify fun s => { s with block := s.block.push true, binders := s.binders + 1 }
-        scanBlock b
-      else if !b.hasLooseBVar 0 then
-        countNested d; scanBlock b
-      else countNested e
+      if ← realType d then
+        modify fun s =>
+          { s with block := s.block.push true, binders := min maxBinders (s.binders + 1) }
+      else scanRest d
+      scanBlock b
   | _ =>
       match ← realExists? e with
       | some body =>
-          modify fun s => { s with block := s.block.push false, binders := s.binders + 1 }
+          modify fun s =>
+            { s with block := s.block.push false, binders := min maxBinders (s.binders + 1) }
           scanBlock body
-      | none => countNested e
+      | none => scanRest e
+
+/-- `e` with its loose bound variables `0, …, n - 1` replaced by `values` in reverse, as
+`instantiateRev` does, and an application beta-reduced where its function becomes a `fun`. Each
+distinct subterm is visited once per binder depth, and an application is read one argument at a
+time, so a shared application spine is not walked again for each of its applications. A
+beta-reduction instantiates the body of the `fun`, a part of the result. -/
+partial def instantiateBeta (values : Array Expr) (e : Expr) : Expr :=
+  if values.isEmpty then e else (go e 0).run' {}
+where
+  go (e : Expr) (offset : Nat) : StateM (Std.HashMap (Sym.ExprPtr × Nat) Expr) Expr := do
+    if offset ≥ e.looseBVarRange then return e
+    if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r
+    let n := values.size
+    let r ← match e with
+      | .bvar i =>
+          pure <| if i < offset + n then values[n - 1 - (i - offset)]!.liftLooseBVars 0 offset
+            else .bvar (i - n)
+      | .app f a => do
+          let f ← go f offset
+          let a ← go a offset
+          pure <| if let .lam _ _ b _ := f then b.instantiate1 a else mkApp f a
+      | .lam _ d b _ => pure (e.updateLambdaE! (← go d offset) (← go b (offset + 1)))
+      | .forallE _ d b _ => pure (e.updateForallE! (← go d offset) (← go b (offset + 1)))
+      | .letE _ t v b _ =>
+          pure (e.updateLetE! (← go t offset) (← go v offset) (← go b (offset + 1)))
+      | .mdata _ b => pure (e.updateMData! (← go b offset))
+      | .proj _ _ b => pure (e.updateProj! (← go b offset))
+      | _ => pure e
+    modify (·.insert ((⟨e⟩ : Sym.ExprPtr), offset) r)
+    return r
+
+/-- `e` with its `let`s unfolded, each bound variable replaced by its value. Each distinct
+subterm is visited once per enclosing `let`. -/
+partial def elimLets (e : Expr) : Expr :=
+  e.replace fun
+    | .letE _ _ v b _ => some (instantiateBeta #[elimLets v] (elimLets b))
+    | _ => none
+
+/-- `e` with its local definitions unfolded, those of the local context and its own `let`s, and
+an unfolded function beta-reduced at its applications, as `zetaReduce` does. Each distinct
+subterm is visited once per enclosing `let` and binder depth below it; a goal without `let`s is
+returned after one search. -/
+def unfoldLets (e : Expr) : MetaM Expr := do
+  let lets := (← getLCtx).foldl (init := #[]) fun acc d =>
+    if d.value?.isSome then acc.push d else acc
+  let ids : Std.HashSet FVarId := lets.foldl (·.insert ·.fvarId) {}
+  if (e.find? fun t => t.isLet || (t.isFVar && ids.contains t.fvarId!)).isNone then return e
+  let mut fvars := #[]
+  let mut values := #[]
+  for d in lets do
+    let v ← instantiateMVars d.value
+    values := values.push (instantiateBeta values (elimLets (v.abstract fvars)))
+    fvars := fvars.push d.toExpr
+  return instantiateBeta values (elimLets (e.abstract fvars))
 
 /-- The shape of `target` in the current local context. Local definitions are unfolded first,
 as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
-  let target ← zetaReduce (← instantiateMVars target)
-  let (((), s), _) ← ((scanBlock target).run {}).run {}
-  let fvars := (collectFVars {} target).fvarSet
+  let target ← unfoldLets (← instantiateMVars target)
+  let (((), s), cache) ← ((scanBlock target).run {}).run {}
+  let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
+  let mut aliased := false
   let mut params := 0
   for d in ← getLCtx do
+    if let some (ty, a, b) := d.type.consumeMData.eq? then
+      if (a.consumeMData.isFVar && closed b) || (b.consumeMData.isFVar && closed a) then
+        aliased := aliased || (← isReal ty)
     if d.isImplementationDetail || d.isLet || (← isProp d.type) then continue
-    if (← isReal d.type) && fvars.contains d.fvarId then params := params + 1
-  return { s with params, atom := target.find? isOpaque }
+    if (← isReal d.type) && cache.vars.contains d.fvarId then params := params + 1
+  return { s with params, aliased }
 
 /-- Why `m` cannot prove a goal of shape `s`, if it cannot. With `closed`, the univariate method
 accepts a goal without real variables, which it proves under a dummy quantifier. -/
@@ -189,7 +365,7 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
       else if s.binders != 1 then
         some m!"it needs exactly one quantified real variable, and the goal has {s.binders}"
       else if s.nested then some m!"the quantifier is not at the head of the goal"
-      else if s.params != 0 then
+      else if s.params != 0 && !s.aliased then
         some m!"the goal mentions {s.params} real variable(s) of the local context"
       else none
   | .nra =>
@@ -253,7 +429,9 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   | .rcf =>
       let goal ← getMainGoal
       goal.withContext do
-        let target ← instantiateMVars (← goal.getType)
+        -- The goal's own `let`s are unfolded; local definitions of the context are kept, so that
+        -- the method's coefficient aliases still see them.
+        let target := elimLets (← instantiateMVars (← goal.getType))
         -- A false verdict without the hypotheses is final only if there were none.
         let falsity (msg : String) (e : Exception) : MetaM Expr := do
           let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
@@ -328,13 +506,17 @@ def falseVerdicts : List String :=
       "nra: the goal is false", "cad: the goal is false",
       "cad: the stated answer disagrees with the elimination"]
 
-/-- Whether the local context has a propositional hypothesis, including a local definition or an
-implementation detail. -/
-def hasPropHyp : TacticM Bool := withMainContext do
+/-- Whether the local context may constrain the goal's variables: it has a propositional
+hypothesis, including a local definition or an implementation detail, or a local whose type
+mentions another local, such as `h : PLift (0 < x)`. -/
+def constrained : TacticM Bool := withMainContext do
   for d in ← getLCtx do
     if d.isAuxDecl then continue
-    if ← isProp d.type then return true
+    if (← isProp d.type) || (← instantiateMVars d.type).hasFVar then return true
   return false
+
+/-- The methods tried again on a purified goal, in this order. -/
+def purifiedMethods : List Method := [.virtualSubst, .nra, .cad]
 
 /-- Try the polynomial methods on the purified main goal (`Purify.purify`). Returns `none` when
 one proved it, and otherwise the report lines of the attempts, none when nothing was purified. A
@@ -354,7 +536,7 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
       {if r.exact then "" else " (opaque terms generalized)"}"
     trace[rcf.dispatch] head
     let mut lines := #[m!"{head}"]
-    for m in [Method.virtualSubst, .nra, .cad] do
+    for m in purifiedMethods do
       unless cfg.methods.contains m do continue
       if let some why := notApplicable s false m then
         trace[rcf.dispatch] "{m.name} after purification: not applicable: {why}"
@@ -376,8 +558,8 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
 
 A method's false verdict decides the goal under the hypotheses that method used, and the methods
 use different hypotheses. Dispatch therefore stops at a false verdict only when there are no
-hints and the local context has no propositional hypothesis, so that every method decides the
-same sentence. -/
+hints and the local context does not constrain the goal's variables (`constrained`), so that
+every method decides the same sentence. -/
 def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : TacticM Unit := do
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
@@ -386,10 +568,11 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
-  let decisive := hints.isNone && !(← hasPropHyp)
+  let decisive := hints.isNone && !(← constrained)
   let mut report : Array MessageData := #[]
   for m in order do
     unless cfg.methods.contains m do
+      trace[rcf.dispatch] "{m.name}: not allowed by `methods`"
       report := report.push m!"{m.name}: not allowed by `methods`"
       continue
     if let some why := notApplicable s cfg.purify m then
@@ -404,10 +587,18 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
         if decisive && falseVerdicts.any (fun v => msg.startsWith v) then
           throwError "rcf: the goal is false, so no other method was tried.\n\
             {MessageData.joinSep report.toList "\n"}"
-  if cfg.purify then
+  if cfg.purify && purifiedMethods.any cfg.methods.contains then
     -- A fresh heartbeat budget, as for each attempt: the methods above may have used the
-    -- tactic's whole budget before timing out.
-    match ← withCurrHeartbeats (purified cfg stx hints) with
+    -- tactic's whole budget before timing out. A failure of purification itself, heartbeat
+    -- exhaustion included, keeps the report of the attempts above.
+    let saved ← saveState
+    let lines ← tryCatchRuntimeEx (withCurrHeartbeats (purified cfg stx hints)) fun e => do
+      if e.isInterrupt then throw e
+      saved.restore (restoreInfo := true)
+      let msg ← (← addMessageContext e.toMessageData).toString
+      trace[rcf.dispatch] "purification: failed: {msg}"
+      pure (some #[m!"purification: failed: {msg}"])
+    match lines with
     | none => return
     | some lines => report := report ++ lines
   throwError "rcf: no method proved the goal.\n{MessageData.joinSep report.toList "\n"}"
