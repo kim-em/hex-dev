@@ -679,13 +679,18 @@ def main():
         libc.pidfd_open.argtypes = [ctypes.c_int, ctypes.c_uint]
         libc.pidfd_open.restype = ctypes.c_int
     except AttributeError:
-        # glibc before 2.36 lacks the wrapper; Python's os.pidfd_open uses the syscall.
+        # glibc before 2.36 lacks the wrapper. Python's os.pidfd_open uses the
+        # syscall, but only in a Python built against headers that declare it;
+        # otherwise call the syscall (434 on x86-64 and arm64) directly.
         def raw_pidfd_open(pid, flags):
+            if not hasattr(os, "pidfd_open"):
+                return libc_raw.syscall(434, ctypes.c_int(pid), ctypes.c_uint(flags))
             try:
                 return os.pidfd_open(pid, flags)
             except OSError as error:
                 ctypes.set_errno(error.errno)
                 return -1
+        libc_raw = libc
         libc = type("Libc", (), {"pidfd_open": staticmethod(raw_pidfd_open)})()
 
     output_bytes = args.output_bytes or plan["protocol"].get("output_bytes_per_file", 64 * 1024**2)
