@@ -52,21 +52,17 @@ private def projection (atoms scope : Array Expr) : MetaM Expr := do
 
 /-- The valuation of `scope`, built once per scope. -/
 def scopeValuation (scope : Array Expr) : ReifyM Expr := do
-  if let some (_, ρ, _) := (← get).scopes.find? (·.1 == scope) then return ρ
+  if let some ρ := (← get).valuations[scope]? then return ρ
   let ρ ← valuation scope
-  modify fun s => { s with scopes := s.scopes.push (scope, ρ, none) }
+  modify fun s => { s with valuations := s.valuations.insert scope ρ }
   return ρ
 
-/-- The valuation of `scope` and the projection of the sealed `atoms` into it,
-both built once per scope. -/
-def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Expr) := do
-  let ρ ← scopeValuation scope
-  let some i := (← get).scopes.findIdx? (·.1 == scope)
-    | abort (.internal "scope valuation was not recorded")
-  if let some σ := (← get).scopes[i]!.2.2 then return (σ, ρ)
+/-- The projection of the sealed `atoms` into `scope`, built once per pair. -/
+def scopeProjection (atoms scope : Array Expr) : ReifyM Expr := do
+  if let some σ := (← get).projections[(atoms, scope)]? then return σ
   let σ ← projection atoms scope
-  modify fun s => { s with scopes := s.scopes.set! i (scope, ρ, some σ) }
-  return (σ, ρ)
+  modify fun s => { s with projections := s.projections.insert (atoms, scope) σ }
+  return σ
 
 def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let goal ← mkFreshExprMVar target
@@ -108,7 +104,8 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let poly := entry.result.value
   unless ← isDefEq (← inferType poly) (mkApp (mkConst ``Poly) (mkNatLit batch.sealed.n)) do
     abort (.unsupported source "ring provider must return integer coefficients")
-  let (σ, ρ) ← scopeProjection batch.sealed.atoms scope
+  let σ ← scopeProjection batch.sealed.atoms scope
+  let ρ ← scopeValuation scope
   let m := mkNatLit batch.sealed.n
   let n := mkNatLit scope.size
   let p := mkAppN (mkConst ``Poly.project) #[m, n, σ, poly]
@@ -147,7 +144,7 @@ def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
     let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
     return ⟨← mkAppM ``Scoped.not #[p.expr], ← mkAppM ``not_congr #[p.proof], qf?⟩
   | .binary _ op p q => do
-    let ρ ← scopeValuation p.scope
+    let scope := p.scope
     let p ← assemble batch p
     let q ← assemble batch q
     let (ctor, qctor, congruence) := match op with
@@ -158,8 +155,12 @@ def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
     let expr ← mkAppM ctor #[p.expr, q.expr]
     let proof ← mkAppM congruence #[p.proof, q.proof]
     let proof ← match op with
-      | .imp => mkAppM ``Iff.trans #[← mkAppM ``Scoped.imp_correct #[p.expr, q.expr, ρ], proof]
-      | .iff => mkAppM ``Iff.trans #[← mkAppM ``Scoped.iff_correct #[p.expr, q.expr, ρ], proof]
+      | .imp => do
+        let ρ ← scopeValuation scope
+        mkAppM ``Iff.trans #[← mkAppM ``Scoped.imp_correct #[p.expr, q.expr, ρ], proof]
+      | .iff => do
+        let ρ ← scopeValuation scope
+        mkAppM ``Iff.trans #[← mkAppM ``Scoped.iff_correct #[p.expr, q.expr, ρ], proof]
       | _ => pure proof
     let qf? ← match p.qf?, q.qf? with
       | some a, some b => pure (some (← mkAppM qctor #[a, b]))

@@ -57,9 +57,12 @@ structure State where
   binders : Array Expr := #[]
   /-- Proved valuation equalities `F = V`, shared by every atom of a scope. -/
   coordinates : Array (Expr × Expr × Expr) := #[]
-  /-- Per binder scope, its valuation and its projection from the sealed atoms,
-  built once and shared by every atom of the scope. -/
-  scopes : Array (Array Expr × Expr × Option Expr) := #[]
+  /-- The valuation of each binder scope, built once and shared by every atom
+  of the scope. -/
+  valuations : Std.HashMap (Array Expr) Expr := {}
+  /-- The projection of sealed ring atoms into a binder scope, by atoms and
+  scope, built once and shared by every atom of the scope. -/
+  projections : Std.HashMap (Array Expr × Array Expr) Expr := {}
   /-- Polynomial views already computed, by source pointer, with the coordinates
   they were computed against. A shared source subterm is viewed once, so the
   walk follows the size of the source as a DAG, and equal subterms get the
