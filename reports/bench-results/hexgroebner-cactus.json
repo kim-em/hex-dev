@@ -1043,6 +1043,20 @@
       "previous_order": 5764,
       "capsule": "raw/f4-cactus-5b4e41d98-7fed9fb95b1d.tar.xz",
       "capsule_sha256": "83139f38310780e11dcc663011fda1279c9b92754cd8b8d598688de3a3ff6e25"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "52114373fdf187405628534a25ece1f422e871ea",
+      "commit": "52114373fdf187405628534a25ece1f422e871ea",
+      "pr": 11539,
+      "pr_commit": "52114373fdf187405628534a25ece1f422e871ea",
+      "subject": "perf(groebner): native Schreyer sort in signature selection (Part of #10987) (#11539)",
+      "date": "2026-12-16",
+      "order": 5775,
+      "previous_order": 5774,
+      "capsule": "raw/f4-cactus-52114373f-1f6d9cd1d4dd.tar.xz",
+      "capsule_sha256": "753c0ccfcec6389d34a8faf2f498f76aa9c4326c052ab6f96d204b35b7a47b1f",
+      "note": "Host context: a concurrent build on the measuring host reached about 584 GB RSS over about 40 minutes before 11:04Z, under high load; no OOM kills. Every completed run is retained."
     }
   ],
   "comparators": {
