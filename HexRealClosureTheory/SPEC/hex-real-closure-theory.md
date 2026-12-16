@@ -12,10 +12,11 @@ umbrella. The [implementation overview](https://github.com/kim-em/hex-dev/blob/m
 distinguishes proved operations from remaining integration obligations.
 Declaration names below are the proved theorems, except where a paragraph
 says a requirement remains. Totality, the native-union correspondence and
-nested realization of supplied finite evidence are proved. Two requirements
-remain: the ordinary-kernel replay route (`Replay.check_sound`,
-`Replay.checks` and the kernel-replay assembly paragraphs below), and
-collecting every reached premise from arbitrary live input. Publication into a split companion
+nested realization of the obligations returned by the nested checker are
+proved; for a registered constant the caller supplies its real value,
+containment and relative transcendence. The ordinary-kernel replay route
+(`Replay.check_sound`, `Replay.checks` and the kernel-replay assembly
+paragraphs below) remains. Publication into a split companion
 requires target, dependency and managed-path integration separately.
 
 `HexRealClosureTheory`, namespace `Hex.RealClosure`, imports
