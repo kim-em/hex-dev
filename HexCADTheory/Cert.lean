@@ -649,7 +649,7 @@ free coordinates. -/
 theorem checkQE_sound_of {S : Statement} {Good : Cert.Path → Cert.Path → ℕ → Prop}
     (L : LevelSound S.operator Good) {cert : QECert} (h : checkQE S cert = true) (x : Fin S.n → ℝ) :
     Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x := by
-  simp only [checkQE, replay, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [checkQE, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨hφ, hψ⟩, h⟩ := h
   have hN : S.arity = S.n + S.qs.length := rfl
   have hbx : bx S.n (List.ofFn x) = x := by

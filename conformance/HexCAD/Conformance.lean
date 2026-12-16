@@ -473,9 +473,9 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
     let bump := mapNulls (·.map fun e => { e with exps := e.exps.map (· + 1) })
     let drop := mapNulls (·.map fun e => { e with zeros := e.zeros.drop 1 })
     nullCount c == nulls && Cert.checkQE S c &&
-      !Cert.replay { S with ψ := (QF.not ψ).kernelBody } c &&
-      !Cert.replay S (flipCover c) && !Cert.replay S (mapNulls (fun _ => []) c) &&
-      (nulls == 0 || !Cert.replay S (bump c) && !Cert.replay S (drop c))
+      !Cert.checkQE { S with ψ := (QF.not ψ).kernelBody } c &&
+      !Cert.checkQE S (flipCover c) && !Cert.checkQE S (mapNulls (fun _ => []) c) &&
+      (nulls == 0 || !Cert.checkQE S (bump c) && !Cert.checkQE S (drop c))
   | none => false
 
 -- `x y - a` is nullified over `x = 0, a = 0`; its Lazard evaluation `y` cuts the stack.
@@ -494,17 +494,17 @@ private def lzChecks {n : Nat} (φ : Prenex n) (nulls : Nat) : Bool :=
 -- be dropped or claimed as that of a member that is not nullified.
 #guard match lzCert productValue.formula with
   | some (_, S, c) =>
-    !Cert.replay S (mapNulls (·.map fun e => { e with exps := [], zeros := [] }) c)
+    !Cert.checkQE S (mapNulls (·.map fun e => { e with exps := [], zeros := [] }) c)
   | none => false
 #guard match lzCert productValue.formula with
-  | some (_, S, c) => !Cert.replay S (mapNulls (fun nu => nu ++ nu) c)
+  | some (_, S, c) => !Cert.checkQE S (mapNulls (fun nu => nu ++ nu) c)
   | none => false
 -- Lazard certificates whose projections differ from McCallum's are refused as McCallum ones.
 #guard match lzCert productValue.formula with
-  | some (_, S, c) => !Cert.replay { S with operator := .mcCallum } c
+  | some (_, S, c) => !Cert.checkQE { S with operator := .mcCallum } c
   | none => false
 #guard match lzCert kahanCentre.formula with
-  | some (_, S, c) => !Cert.replay { S with operator := .mcCallum } c
+  | some (_, S, c) => !Cert.checkQE { S with operator := .mcCallum } c
   | none => false
 
 /-- Drop the root cover's assignment of chain cells to children. -/

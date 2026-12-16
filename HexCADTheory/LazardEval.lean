@@ -241,7 +241,7 @@ theorem kpoly_divDerivK {n : ℕ} {g : KPoly} (hg : ∀ t ∈ g, t.1.length = n)
         Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero, zero_mul, MvPolynomial.monomial_zero,
         zero_add]
     · have : Hex.CAD.Cert.divDerivK j u ((e, c) :: g) =
-          (e.set j (e.getD j 0 - u), c * ((Hex.Nat.choose (e.getD j 0) u : ℕ) : ℤ)) ::
+          (e.set j (e.getD j 0 - u), c * ((Hex.Nat.binom (e.getD j 0) u : ℕ) : ℤ)) ::
             Hex.CAD.Cert.divDerivK j u g := by
         simp only [Hex.CAD.Cert.divDerivK, List.filterMap_cons, hlt, ite_false]
       rw [this, List.map_cons, List.sum_cons, ih, List.map_cons, List.sum_cons,
@@ -256,9 +256,9 @@ theorem kpoly_divDerivK {n : ℕ} {g : KPoly} (hg : ∀ t ∈ g, t.1.length = n)
           simp [List.getD_eq_getElem?_getD, hj]
         · have : (j : ℕ) ≠ i := fun h ↦ hij (Fin.ext h)
           simp [List.getD_eq_getElem?_getD, this, hij]
-      have h2 : (((c * ((Hex.Nat.choose (e.getD j 0) u : ℕ) : ℤ) : ℤ) : ℝ)) =
+      have h2 : (((c * ((Hex.Nat.binom (e.getD j 0) u : ℕ) : ℤ) : ℤ) : ℝ)) =
           ((Nat.choose (e.getD j 0) u : ℕ) : ℝ) * (c : ℝ) := by
-        push_cast [choose_eq]
+        push_cast [Hex.Nat.binom_eq_choose, choose_eq]
         ring
       congr 1
       exact congr_arg₂ (fun m x ↦ MvPolynomial.monomial m x) h1 h2

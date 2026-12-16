@@ -175,7 +175,7 @@ run whose operator is refused, or that is not projection-definable, is
 rerun under Collins' inside `qeRun`; one whose certificate fails to export
 or to pass the compiled check is rerun under Collins' by `certify`. Other
 elimination errors are not retried.
-`checkQE` is `replay`, under every operator.
+`checkQE` replays the certificate under every operator.
 
 **Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`,
 `HexCADTheory/Lazard.lean`; the lifting steps in `HexCoveringsTheory/McCallum.lean`
