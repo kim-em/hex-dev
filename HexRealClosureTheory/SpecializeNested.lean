@@ -413,7 +413,6 @@ theorem mapFractions_near (fractions : Finset (Hex.RationalFn (Hex.RationalFn �
 /-- Evaluating the remaining indeterminate after first substitution equals
 actual simultaneous evaluation of the original stored fraction at that pair. -/
 theorem mapFraction_eval (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first second : ℝ)
-    (denominator : CoefficientData (HexPolyTheory.toPolynomial f.den) first)
     (guard : evalNestedPolynomial (HexPolyTheory.toPolynomial f.den) first second ≠ 0) :
     evalMapped (RingHom.id ℝ) (mapFraction f first) second =
       evalNestedFraction f first second := by
