@@ -112,19 +112,18 @@ and the factorizations of the committed polynomials.
     different root
   - `Family.sector?` is `none` for an out-of-range index, including on a root-free input
 
-Covered by sibling modules in this directory rather than here: lexical limits,
+Covered by sibling modules rather than here: lexical limits,
 noncanonical vectors and context reconstruction in `BytesConformance.lean` (checked by
 its executable in the oracle step); `Sample.sector` in `LocalSampleTests.lean`;
 `Algebraic.Element.compare` in `AlgebraicTests.lean`; and the finite live-request API
-(`Request.gather?`, `Collection.enlarge?`) in `LiveRequestTests.lean`.
+(`Request.gather?`, `Collection.enlarge?`) in `LiveRequestTests.lean`, all in this directory.
+`RealContext.constant` takes search-progress proofs for a registered provider, which are
+proved with the theory library, so it is checked on a validated Liouville provider in
+`conformance/HexRealClosureTheory/ConstantConformance.lean`.
 
 Not covered here:
-- `certify` and `Replay.check` have no declaration yet; they are tracked on the
-  HexRealClosure implementation issue (#10378).
-- `RealContext.constant` takes search-progress proofs for a registered provider.
-  Those propositions are stated in the Mathlib-free API, but proving them for a
-  concrete provider uses the theory library. The constructor is executed on a
-  validated Liouville provider in `HexRealClosureTheory/BaseTests.lean`.
+- `certify` and `Replay.check` have no declaration yet; they are listed in
+  `reports/deferrals/HexRealClosure.md`.
 
 Sizes follow the `core` profile: root isolation and Yun reach degree 10, and towers
 reach two algebraic and three infinitesimal levels. The module elaborates in a few
