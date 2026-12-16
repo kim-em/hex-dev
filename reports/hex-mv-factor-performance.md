@@ -27,7 +27,8 @@ The current records are from commit `1cb1d88f8` on `hex-build`, one leased
 CPU, load average 56 to 81, in
 [`hex-mv-hensel-1cb1d88f8/phase4`](bench-results/hex-mv-hensel-1cb1d88f8/phase4/):
 `hensel-parametric.json` runs the two parametric targets with three outer
-trials, and `hensel-all.json` reruns every registration unchanged. Every row
+trials, and `hensel-all.json` reruns every registration unchanged; both come
+from [`hex-mv-gcd-1cb1d88f8/phase4/run.sh`](bench-results/hex-mv-gcd-1cb1d88f8/phase4/run.sh). Every row
 matched its expected hash.
 
 **Parametric registrations.**

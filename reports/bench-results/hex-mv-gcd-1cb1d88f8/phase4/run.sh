@@ -1,13 +1,13 @@
 #!/bin/bash
-# Phase-4 scientific runs for hex-mv-gcd and hex-mv-hensel on one leased core.
+# Phase-4 scientific runs for hex-mv-gcd and hex-mv-hensel on one leased CPU.
 set -u
-cd .
-out=./out/p4; rm -rf $out; mkdir -p $out/bin
+# Usage: run.sh OUT_DIR from a tree with both bench executables built; HEXR_CPUS names the leased CPU.
+out=$(realpath -m "$1"); mkdir -p $out/bin
 cp .lake/build/bin/hexmvgcd_bench .lake/build/bin/hexmvhensel_bench $out/bin/
 G=$out/bin/hexmvgcd_bench; H=$out/bin/hexmvhensel_bench
 T="taskset -c $HEXR_CPUS"
 log() { echo "$1 exit $2 $(date -u +%FT%TZ) load=$(cut -d' ' -f1-3 /proc/loadavg)" >> $out/meta.txt; }
-echo "head=$(git rev-parse HEAD) cpus=$HEXR_CPUS start=$(date -u +%FT%TZ) load=$(cut -d' ' -f1-3 /proc/loadavg) flint=$(python3 -c 'import flint;print(flint.__version__)' 2>&1) singular=$(command -v Singular)" > $out/meta.txt
+echo "head=$(git rev-parse HEAD) cpus=$HEXR_CPUS start=$(date -u +%FT%TZ) load=$(cut -d' ' -f1-3 /proc/loadavg) flint=$(python3 -c 'import flint;print(flint.__version__)' 2>&1) singular=$(command -v Singular >/dev/null && echo found)" > $out/meta.txt
 p=Hex.MvGcdBench
 $T $G run $p.runMonoContent $p.runContent $p.runPrimPart $p.runScalarContent $p.runPolyNormalize \
   $p.runPolyIsUnit $p.runToUnivariate $p.runCofactor --outer-trials 3 \
@@ -33,3 +33,4 @@ q=Hex.MvHenselBench
 $T $H run $q.runMainDegree $q.runCoefficientSize --outer-trials 3 --export-file $out/hensel-parametric.json > $out/hensel-parametric.txt 2>&1; log hensel-parametric $?
 $T $H run --filter $q --export-file $out/hensel-all.json > $out/hensel-all.txt 2>&1; log hensel-all $?
 echo "end $(date -u +%FT%TZ)" >> $out/meta.txt
+rm -rf $out/bin
