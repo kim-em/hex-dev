@@ -327,10 +327,11 @@ private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
 -- projections keep it.
 #guard Hex.CAD.Cert.mcProjection 1 [] == some [] && Hex.CAD.Cert.lzProjection 1 [] == some []
 #guard
+  let pair := [lzBasis, k2 (y - x)]
   let pairRes := k1 (c1 2 * x1 * x1 + x1 - c1 1)
-  Hex.CAD.Cert.mcProjection 1 [lzBasis, k2 (y - x)] ==
+  Hex.CAD.Cert.mcProjection 1 pair ==
       some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), k1 (-x1), lzRes, pairRes] &&
-    Hex.CAD.Cert.lzProjection 1 [lzBasis, k2 (y - x)] ==
+    Hex.CAD.Cert.lzProjection 1 pair ==
       some [k1 (x1 - c1 1), k1 (c1 1), k1 (-x1), lzRes, pairRes]
 
 -- Over one variable an exported certificate carries no products, so it checks with McCallum's

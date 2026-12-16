@@ -629,7 +629,9 @@ private def rootHalfNeg : QF 2 := rootHalfWith .lt
 -- A coordinate degree above `exportDegree` is refused, naming the limit. The rational model
 -- `(1/2, -3)` of `2x = 1 ∧ y + 3 = 0` certifies directly. The certificate at `(-√2, 1/2)`
 -- denotes that point: it checks for `x² = 2 ∧ x < 0 ∧ 2y = 1`.
-#guard match exportSample #[half, RealAlgebraicNumber.ofRat (-3)] with
+/-- The rational tuple `(1/2, -3)`. -/
+private def halfMinusThree : Array RAN := #[half, RealAlgebraicNumber.ofRat (-3)]
+#guard match exportSample halfMinusThree with
   | .ok s => s.m.natDegree == 1 &&
       s.coords.map (fun (a, d) => (a.natDegree, a.coeff 0, d)) == [(0, 1, 2), (0, -3, 1)]
   | .error _ => false
@@ -641,7 +643,7 @@ private def rootHalfNeg : QF 2 := rootHalfWith .lt
   | .error _ => false
 #guard
   let φ : QF 2 := .and (.atom ⟨c 2 * x - c 1, .eq⟩) (.atom ⟨y + c 3, .eq⟩)
-  match modelCert φ.kernelBody #[half, RealAlgebraicNumber.ofRat (-3)] with
+  match modelCert φ.kernelBody halfMinusThree with
   | .ok cert => checkModel 2 φ.kernelBody cert
   | .error _ => false
 #guard match exportSample #[sqrt2] (degree := 1) with
