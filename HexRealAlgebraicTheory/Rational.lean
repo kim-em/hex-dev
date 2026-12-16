@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealAlgebraicTheory.Algebraic
+public import HexNumberFieldTheory.Interval
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 
 public section
@@ -80,5 +81,88 @@ theorem toRat?_eq_some (a : RealAlgebraicNumber) (q : Rat) :
     rw [toRat?_formula]
     rw [ite_eq_left hd]
     exact congrArg some hq.symm
+
+/-- An excluding real interval certifies the order of the isolated root
+against `q`. -/
+theorem squareOrder?_sound {p : ZPoly} (a : RefinedIsolation p) {q : Rat} {o : Ordering}
+    (h : squareOrder? a.1.square q = some o) : Ord.compare a.root.re (q : ℝ) = o := by
+  have hb := (Interval.bounds a).1
+  simp only [HexRootsTheory.Dyadic.toReal] at hb
+  unfold squareOrder? at h
+  split at h
+  · rename_i hlt
+    have : a.root.re < q := lt_of_le_of_lt hb.2 (by exact_mod_cast hlt)
+    exact (compare_lt_iff_lt.mpr this).trans (Option.some.inj h)
+  · split at h
+    · rename_i hgt
+      have : (q : ℝ) < a.root.re := lt_of_lt_of_le (by exact_mod_cast hgt) hb.1
+      exact (compare_gt_iff_gt.mpr this).trans (Option.some.inj h)
+    · contradiction
+
+/-- Refinement along any schedule keeps the isolated root, so a decided
+search certifies its order against `q`. -/
+theorem searchRat_sound {p : ZPoly} (q : Rat) (targets : List Int) (a : RefinedIsolation p)
+    {o : Ordering} (h : searchRat q targets a = some o) : Ord.compare a.root.re (q : ℝ) = o := by
+  induction targets generalizing a with
+  | nil =>
+    cases hp : squareOrder? a.1.square q with
+    | none => simp [searchRat, hp] at h
+    | some w =>
+      have hw : w = o := by simpa [searchRat, hp] using h
+      subst hw
+      exact squareOrder?_sound a hp
+  | cons t ts ih =>
+    rw [searchRat] at h
+    cases hp : squareOrder? a.1.square q with
+    | some w =>
+      have hw : w = o := by simpa [hp] using h
+      subst hw
+      exact squareOrder?_sound a hp
+    | none =>
+      simp only [hp] at h
+      obtain ⟨ar, har, h⟩ := Option.bind_eq_some_iff.mp h
+      have hra : ar.1.root = a.root :=
+        HexRootsTheory.RefinedIsolation.refineTo_root a t .nkThenPellet har
+      have hout := ih ar.1 h
+      rwa [hra] at hout
+
+/-- Comparison with a rational is comparison with its canonical embedding. -/
+theorem compareRat_eq (a : RealAlgebraicNumber) (q : Rat) :
+    a.compareRat q = compare a (ofRat q) := by
+  rw [compare_eq, ofRat_toReal]
+  have hre : a.toReal = a.toAlgebraic.rep.root.re := rfl
+  unfold compareRat
+  split
+  · rename_i r hr
+    rw [(toRat?_eq_some a r).mp hr, ofRat_toReal]
+    split
+    · rename_i h
+      exact (compare_lt_iff_lt.mpr (by exact_mod_cast h)).symm
+    · split
+      · rename_i h
+        subst h
+        exact (compare_eq_iff_eq.mpr rfl).symm
+      · rename_i h1 h2
+        have : q < r := lt_of_le_of_ne (not_lt.mp h1) (Ne.symm h2)
+        exact (compare_gt_iff_gt.mpr (by exact_mod_cast this)).symm
+  · dsimp only
+    split
+    · rename_i o ho
+      rw [hre]
+      exact (squareOrder?_sound _ ho).symm
+    · split
+      · rename_i o ho
+        rw [hre]
+        exact (searchRat_sound q _ _ ho).symm
+      · rw [compare_eq, ofRat_toReal]
+
+/-- `ltRat` is strict order against the canonical embedding of `q`. -/
+theorem ltRat_iff (a : RealAlgebraicNumber) (q : Rat) : a.ltRat q = true ↔ a < ofRat q := by
+  simp only [ltRat, beq_iff_eq, compareRat_eq]
+  rfl
+
+/-- `gtRat` is strict order of the canonical embedding of `q` against `a`. -/
+theorem gtRat_iff (a : RealAlgebraicNumber) (q : Rat) : a.gtRat q = true ↔ ofRat q < a := by
+  simp only [gtRat, beq_iff_eq, compareRat_eq, compare_eq, lt_iff, compare_gt_iff_gt]
 
 end Hex.RealAlgebraicNumber

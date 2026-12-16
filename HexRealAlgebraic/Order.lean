@@ -154,4 +154,51 @@ ceiling inequalities and the unchanged negation relation `ceil_eq`. -/
   | some q => q.ceil
   | none => a.floor + 1
 
+/-- The order of the certified real interval of `s` against `q`, when the
+interval excludes `q`. -/
+@[expose] def squareOrder? (s : DyadicSquare) (q : Rat) : Option Ordering :=
+  if (s.re + s.radiusHi).toRat < q then some .lt
+  else if q < (s.re - s.radiusHi).toRat then some .gt
+  else none
+
+/-- Refine an isolation along `targets` until its real interval excludes `q`.
+`none` means the schedule ran out or a refinement failed. -/
+@[expose] def searchRat {p : ZPoly} (q : Rat) : List Int → RefinedIsolation p → Option Ordering
+  | targets, a =>
+    match squareOrder? a.1.square q with
+    | some o => some o
+    | none =>
+      match targets with
+      | [] => none
+      | t :: rest => do
+        let a' ← a.refineTo? t
+        searchRat q rest a'.1
+
+/-- Comparison with a rational, equal to `compare a (ofRat q)` without
+constructing `ofRat q`. A rational `a` compares as a rational. Otherwise the
+stored isolation of `a` is refined until its real interval excludes `q`, up to
+the separation precision of the product of the two minimal polynomials, the
+cap that `compare` uses. -/
+@[expose] def compareRat (a : RealAlgebraicNumber) (q : Rat) : Ordering :=
+  match a.toRat? with
+  | some r => if r < q then .lt else if r = q then .eq else .gt
+  | none =>
+    let rep := a.toAlgebraic.rep
+    match squareOrder? rep.1.square q with
+    | some o => o
+    | none =>
+      let lin := ZPoly.ratPolyPrimitivePart (DensePoly.ofList [-q, 1])
+      let cap := AlgebraicNumber.separationPrec (a.toAlgebraic.p * lin) + 1
+      let start : Int := Max.max 1 rep.1.square.prec
+      let schedule := (Interval.targets cap ((cap - start).toNat + 1) start).map Prod.fst
+      match searchRat q schedule rep with
+      | some o => o
+      | none => compare a (ofRat q)
+
+/-- `a < q`, without constructing `ofRat q`. -/
+@[expose] def ltRat (a : RealAlgebraicNumber) (q : Rat) : Bool := a.compareRat q == .lt
+
+/-- `q < a`, without constructing `ofRat q`. -/
+@[expose] def gtRat (a : RealAlgebraicNumber) (q : Rat) : Bool := a.compareRat q == .gt
+
 end Hex.RealAlgebraicNumber

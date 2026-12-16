@@ -81,6 +81,19 @@ private def integerRounding (_ : Unit) : Bool :=
     let a : RealAlgebraicNumber := n
     a.floor == n && a.ceil == n && a.toRat? == some (n : Rat))
 
+/-- `compareRat` agrees with comparison against `ofRat`, including rationals
+that lie within `2^-35` of an irrational root. -/
+private def compareRatAgrees (_ : Unit) : Bool :=
+  let close := ZPoly.realAlgebraicRoots #p[-2, 1024, -131072, 0, 0, 0, 0, 0, 1]
+  let sqrt2 := ZPoly.realAlgebraicRoots #p[-2, 0, 1]
+  let values := close ++ sqrt2 ++ #[0, ofRat (7 / 3), ofRat (-1 / 256)]
+  let eps : Rat := 1 / (2 ^ (35 : Nat) : Rat)
+  let qs : Array Rat := #[0, 1 / 256, 1 / 256 - eps, 1 / 256 + eps, 7071 / 5000,
+    14143 / 10000, -7071 / 5000, -14143 / 10000, 7 / 3, -1 / 256, 2]
+  values.all (fun a => qs.all (fun q =>
+    a.compareRat q == compare a (ofRat q) &&
+      a.ltRat q == decide (a < ofRat q) && a.gtRat q == decide (ofRat q < a)))
+
 /-- Run the larger root fixtures as compiled executable checks. -/
 def run (verbose : Bool := false) : IO Unit := do
   if verbose then IO.eprintln "checking sqrtApprox"
@@ -97,5 +110,7 @@ def run (verbose : Bool := false) : IO Unit := do
   if !repeatedRoots () then throw (IO.userError "real algebraic conformance: repeatedRoots")
   if verbose then IO.eprintln "checking integerRounding"
   if !integerRounding () then throw (IO.userError "real algebraic conformance: integerRounding")
+  if verbose then IO.eprintln "checking compareRatAgrees"
+  if !compareRatAgrees () then throw (IO.userError "real algebraic conformance: compareRatAgrees")
 
 end Hex.RealAlgebraicChecks
