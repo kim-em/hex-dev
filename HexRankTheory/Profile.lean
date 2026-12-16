@@ -29,8 +29,8 @@ universe u
 variable {R : Type u} [CommRing R] [DecidableEq R] {n m : Nat}
 
 /-- `J` is the column rank profile of `M`: column `j` lies in `J` exactly when
-it raises the rank of the columns before it, that is, when it is not in their
-span over the fraction field. -/
+it raises the rank of the columns before it. Over a domain, that is when it
+is not in their span over the fraction field. -/
 @[expose]
 def IsColRankProfile (M : Matrix (Fin n) (Fin m) R) (J : List (Fin m)) : Prop :=
   ∀ j : Fin m, j ∈ J ↔
@@ -38,8 +38,8 @@ def IsColRankProfile (M : Matrix (Fin n) (Fin m) R) (J : List (Fin m)) : Prop :=
       (M.submatrix id (Fin.castLE j.isLt.le)).rank + 1
 
 /-- `I` is the row rank profile of `M`: row `i` lies in `I` exactly when it
-raises the rank of the rows before it, that is, when it is not in their span
-over the fraction field. -/
+raises the rank of the rows before it. Over a domain, that is when it is not
+in their span over the fraction field. -/
 @[expose]
 def IsRowRankProfile (M : Matrix (Fin n) (Fin m) R) (I : List (Fin n)) : Prop :=
   ∀ i : Fin n, i ∈ I ↔

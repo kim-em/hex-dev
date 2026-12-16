@@ -36,10 +36,7 @@ namespace Hex.RealAlgebraicPoly
 /-- Retaining a root preserves its exact value and multiplicity. -/
 theorem realRoot?_sound (r : RootCount) (s : RealRootCount) (h : realRoot? r = some s) :
     s.root.toAlgebraic = r.root.exact ∧ s.multiplicity = r.multiplicity := by
-  change (RealAlgebraicNumber.ofRoot? r.root).bind (fun a =>
-    some (RealRootCount.mk a r.multiplicity r.multiplicity_pos)) = some s at h
-  rw [RealAlgebraicNumber.ofRoot?_eq] at h
-  simp only [Option.bind_eq_some_iff, Option.some.injEq] at h
+  rw [realRoot?_eq, RealAlgebraicNumber.ofRoot?_eq, Option.map_eq_some_iff] at h
   obtain ⟨a, ha, rfl⟩ := h
   exact ⟨((RealAlgebraicNumber.ofAlgebraic?_eq_some _ _).mp ha).symm, rfl⟩
 
@@ -51,8 +48,9 @@ theorem realRoot?_complete (r : RootCount) (x : ℝ) (h : r.root.toComplex = (x 
     rfl
   let a := RealAlgebraicNumber.ofAlgebraic r.root.exact hr
   refine ⟨⟨a, r.multiplicity, r.multiplicity_pos⟩, ?_, ?_⟩
-  · simp only [realRoot?, RealAlgebraicNumber.ofRoot?_eq, RealAlgebraicNumber.ofAlgebraic?,
-      dite_eq_left hr]
+  · rw [realRoot?_eq, RealAlgebraicNumber.ofRoot?_eq,
+      (RealAlgebraicNumber.ofAlgebraic?_eq_some _ a).mpr
+        (RealAlgebraicNumber.toAlgebraic_ofAlgebraic _ _).symm]
     rfl
   · change r.root.exact.toComplex.re = x
     rw [AlgebraicRoot.exact_toComplex, h]
@@ -124,6 +122,9 @@ theorem roots_sorted (f : RealAlgebraicPoly) :
     (realRoots_noDuplicates f.toAlgebraic.roots (AlgebraicPoly.roots_noDuplicates _))).imp
       (fun h => lt_of_le_of_ne h.1 h.2)
 
+/-- In a list with pairwise distinct complex values, looking up an entry's
+value finds that entry's multiplicity. Distinctness is what makes the first
+match the entry itself. -/
 private theorem findMultiplicity_mem (entries : List RootCount)
     (hn : entries.Pairwise (fun a b => a.root.toComplex ≠ b.root.toComplex))
     (r : RootCount) (hr : r ∈ entries) :

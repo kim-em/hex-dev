@@ -92,7 +92,7 @@ Structural recursion over lists, `Nat.mul`/`Nat.add`/`Nat.mod` and
 Nothing here touches `Array`, `Vector`, `Fin` or an instance chain, so the
 kernel reduces each step in a bounded number of unfoldings.  The pivot
 block is read in one walk of each pivot row against the increasing pivot
-columns (`pickCols`), never by an indexed read per entry: `nthInt` is
+columns (`pickCols`), never by an indexed read per entry: such a read is
 `O(index)`, and reading `r²` entries that way cost as many list steps as
 the arithmetic. -/
 
@@ -102,12 +102,6 @@ per element walked; `List.getD` is specified in terms of it. -/
   | [], _ => []
   | a :: _, 0 => a
   | _ :: as, i + 1 => nthRow as i
-
-/-- Entry `j` of a row, `0` past the end. -/
-@[expose] def nthInt : List Int → Nat → Int
-  | [], _ => 0
-  | a :: _, 0 => a
-  | _ :: as, j + 1 => nthInt as j
 
 /-- The residue of `a` modulo `M`, as a natural number. -/
 @[expose] def residue (M : Nat) (a : Int) : Nat := (Int.emod a (Int.ofNat M)).toNat

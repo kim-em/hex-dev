@@ -19,6 +19,10 @@ private instance : Inhabited QPoly := ⟨0⟩
 
 private def mulMod (f a b : QPoly) : QPoly := (a * b) % f
 
+/-- Inverse of `a` modulo `f`, or `0` when `a` is zero or not a unit
+modulo `f`. The zero result is not checked here: a bad pivot breaks an exact
+row relation, and `prepare` rejects it when the relation leaves a nonzero
+remainder. -/
 private def inverse (f a : QPoly) : QPoly :=
   if a.isZero then 0 else
     let t := DensePoly.xgcdLeftMonic a f
@@ -58,6 +62,10 @@ private def eliminate (f : QPoly) (input : Array (Array QPoly)) (width : Nat) : 
       r := r + 1
   return ⟨A, rows.extract 0 r, cols⟩
 
+/-- Inverse of a square block modulo `f` by elimination on `[B | I]`. The
+input must be square and nonsingular modulo `f`, with each pivot a unit;
+otherwise the result need not be an inverse, and `prepare` or the final
+`checkRankPoly` in `finish` rejects the identities built from it. -/
 private def inverseMatrix (f : QPoly) (B : Array (Array QPoly)) : Array (Array QPoly) :=
   let n := B.size
   let augmented := B.mapIdx fun i row => row ++ (Array.range n).map (fun j => if i = j then 1 else 0)
@@ -76,6 +84,11 @@ private def quotient (f a : QPoly) : Except String QPoly :=
 private def dotPoly (a b : List QPoly) : QPoly :=
   (a.zip b).foldl (fun s (a, b) => s + a * b) 0
 
+/-- The modulus-independent output of `prepare`. `vt` and `lowerQuot` are
+exact rational polynomial values, reduced modulo each candidate `M` by
+`finish`; `denom`, `z` and `upperQuot` are already integral: `z` holds the
+non-pivot weights scaled by the common denominator `denom`, and `upperQuot`
+their integral division witnesses. -/
 private structure Data where
   rank : Nat
   rows : List Nat
@@ -132,6 +145,9 @@ private def reduceRat (M : Nat) (q : Rat) : Except String Int := do
 private def reducePoly (M : Nat) (p : QPoly) : Except String (List Int) :=
   p.coeffs.toList.mapM (reduceRat M)
 
+/-- One finishing attempt at modulus `M`. It fails when the leading
+coefficient of `f` or a denominator of a rational coordinate is not a unit
+modulo `M`, and returns the witness only when `checkRankPoly` accepts it. -/
 private def finish (n m : Nat) (f : List Int) (L : List (List (List Int)))
     (d : Data) (M : Nat) : Except String Hex.Matrix.PolyWitness := do
   let some inv := invMod? (RankWitness.residue M (f.getLastD 0)) M |
@@ -143,9 +159,12 @@ private def finish (n m : Nat) (f : List Int) (L : List (List (List Int)))
   if checkRankPoly n m f L w then return w
   throw s!"the polynomial witness fails its own check modulo {M}"
 
-/-- Produce a list certificate over an integer polynomial quotient. The
-defining polynomial should be primitive and irreducible; a violated producer
-precondition results in a failed self-check, never an unchecked certificate. -/
+/-- Produce a list certificate over an integer polynomial quotient. Every
+returned witness has passed `checkRankPoly`. The defining polynomial is
+meant to be primitive and irreducible, and irreducibility is not tested.
+For a reducible polynomial the producer may report an error or may return a
+witness; a returned witness still passes the checker, while the companion's
+semantic theorem keeps its own hypotheses on the quotient. -/
 def produce (n m : Nat) (f : List Int) (L : List (List (List Int)))
     (moduli : List Nat := witnessModuli) :
     Except String Hex.Matrix.PolyWitness := do

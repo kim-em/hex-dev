@@ -1,0 +1,60 @@
+{
+ "source_commit": "f765ec884b1fe98a2866866224c6ebb31a431748",
+ "modules": {
+  "HexRank.lean": "a1ea342a01567b4e72db2ae242097c99ea6f23593c7bf3979c6d474c479f3e51",
+  "HexRank/Cert.lean": "9810273574f512845bad26b53817e98b9db27226682c2843c291b78afed5080e",
+  "HexRank/Check.lean": "75d79e7302df3329a91b7196041d7ca5825da04c0bca331330414b0f99d65d90",
+  "HexRank/Int.lean": "a6e7b24f8606e60cf3770f146ec4a3e5558d0fc7b6d098e237c1c7b129b0def9",
+  "HexRank/Kernel.lean": "0d34fcfa176eff92f01aacee6818d34ea1778b05b8ce2a1cd669d3aaf1216312",
+  "HexRank/PolyProduce.lean": "defed76c2b64dc0c61df20401bd3ee54e751f2fbf6189708647e048a101acc98",
+  "HexRank/Polynomial.lean": "20c95e90bde95294281cb6bb78876aeaa9b845f5acd892bd5c4778092a90d22a",
+  "HexRank/Produce.lean": "5c949153243c6fe305354f45156e578baf758b4822cbd3a86946a5e3aa9e1adc",
+  "HexRank/Reduce.lean": "20e318ac7af2a34225e00a12de4046a9b8a2e74ceab49d86d01497a1fc380e92",
+  "HexRank/ReduceImpl.lean": "ad6ed78e3e82c3d79934519ac4a40b5314224724a55f36862269e0db82c2430e",
+  "HexRankTheory.lean": "e31c2de24e4d9115736fccd61da3ee1c8913a1c04ba1400c87188a813d8c79fc",
+  "HexRankTheory/Bordered.lean": "06d186b2cd0edecb55914cce442eb930673e2d3cd27b0b4d011ec1142f9e89a3",
+  "HexRankTheory/Cert.lean": "5a8e18876e2de79ba2021ab8a5aa76adf672f8098e0e4926e58cdf56e309ee5b",
+  "HexRankTheory/Extension.lean": "cb20b7e2c23131b756ae0d15caade6788fb044c6a56aa5c801d8ee6fc42ac99f",
+  "HexRankTheory/Invariant.lean": "05ae4f0c7ff30c1092e61ae6e7de71ea428759ec390b86886c701424e005b522",
+  "HexRankTheory/Kernel.lean": "1bbb2b28d0c445419ae2901887ec96ee344e74065954c47e3f6cf91afc8af6c4",
+  "HexRankTheory/Modular.lean": "c6408ddd1bd3170bb25a53fa4351985e6975cb701a6adf698c13ed260d22eb32",
+  "HexRankTheory/NumberField.lean": "be6f1c050796bbdcbaf2a11ef5c0fbaf476116d1ff93a8d5a51bde6619bc0715",
+  "HexRankTheory/NumberFieldTactic.lean": "f7846bdd720424878071b36b835c423970e50ffa02899c793517487061aaffc1",
+  "HexRankTheory/PolyExpr.lean": "3a5479792e83f95c1ff9cc8b17329f3b54634a6c9a1ce1c5e2bb93f8fbd66eb3",
+  "HexRankTheory/Polynomial.lean": "efbe49487348359ab69d3ef4ae133bdd31a6568981d196ac0389695f509df541",
+  "HexRankTheory/Produce.lean": "36353380576a6b784a42c271bb2798022f9f04817d81620310b6770fd68391b5",
+  "HexRankTheory/Profile.lean": "213d402286ab7dd6d1032bba36248fc03fef19c6193232a85401d2982a8ff3fa",
+  "HexRankTheory/Quadratic.lean": "ce9a8ee8c72d18cb7f99cec43bf108fc5686e8cfb3f94bd1c9a659e30866f97f",
+  "HexRankTheory/QuadraticTactic.lean": "f9f62171cd833ba3e79ac4f185f4b34d4b927343bb8bd700627ccedad0e88a69",
+  "HexRankTheory/Quotient.lean": "112888d78f232bc0605dcadfd45129bb78b17e2d6ff910ba6d9ad158bdcec010",
+  "HexRankTheory/Rational.lean": "0d6cc22afd18de859245c551f30f1decc34161ba775810d9a81768c4d44d00b2",
+  "HexRankTheory/RowProfile.lean": "4e7791949f846c0a8b421ca8e69a88feed6b84538c73a46739c60b28f4b740a0",
+  "HexRankTheory/Sound.lean": "400f167463a10597be488bd78d82dc7c7062b63a9f8f3b7a10afde7f22470ca9",
+  "HexRankTheory/Tactic.lean": "91d1b917f6081aa184dd03daf73bb0098abc83a5047715f7739453e981904fcc"
+ },
+ "producer": "audit.lean.txt (compiled as HexRankTheory.UsageAudit)",
+ "producer_sha256": "8742adfb7f96232e8766ee41adbb893c18dbd980aee38fa8d9ae137a1c9cded8",
+ "shared_capture": {
+  "constants": 2011,
+  "handwritten": 702,
+  "zero_reference_handwritten": 108,
+  "sha256": "573b64db65e7b63f48d49f19441493c2e5f4ffa8c4f4503287678cc69793802b"
+ },
+ "declaration_use": {
+  "constants": 1412,
+  "handwritten": 366,
+  "zero_reference_handwritten": 40,
+  "sha256": "befe58bd85c862f8c68802fbe1be20cf703ec0d153cfc9bff78bf8089d0b214d"
+ },
+ "axioms": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "build_result": "Lake built HexRankTheory.UsageAudit (24010 jobs) at the source commit",
+ "limitations": [
+  "Named imported proof-body references count non-rfl simp/ext/instance uses; anonymous examples, rfl/dsimp reductions, elaborator registration and csimp replacement may leave no named reference.",
+  "The capture imports the four libraries, their test modules and HexGenericRank(Theory), HexSignDet(Theory), HexDeterminantalIdealTheory, HexCoverings, HexRealClosure(Theory) and HexRealCoefficients; it is not the bench, conformance or examples trees, and HexModularMatrix(Theory) is checked by source search.",
+  "declaration-use.json is the subset of the shared capture owned by this library pair; users include test and generated declarations."
+ ]
+}

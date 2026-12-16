@@ -70,6 +70,8 @@ private theorem linear_coprime (a : RealAlgebraicNumber)
   rw [a.toAlgebraic.prim] at divides
   exact Nat.dvd_one.mp (Int.ofNat_dvd.mp divides)
 
+/-- A linear canonical minimal polynomial has positive leading coefficient,
+so its coefficient `1` is a valid rational denominator. -/
 private theorem linear_pos (a : RealAlgebraicNumber)
     (degree : a.toAlgebraic.p.natDegree = 1) : 0 < a.toAlgebraic.p.coeff 1 := by
   have size := DensePoly.natDegree_eq_size_sub_one a.toAlgebraic.p
@@ -106,27 +108,42 @@ theorem toRat?_formula (a : RealAlgebraicNumber) :
       Rat.divInt_eq_div, Rat.intCast_neg]
   · rfl
 
+/-- The floor of the lower real endpoint `re - radius` of a ball. -/
+@[expose] def floorLowerOf (b : DyadicComplexBall) : Int :=
+  (b.re.toRat - b.radius.toRat).floor
+
+/-- The floor of the upper real endpoint `re + radius` of a ball. -/
+@[expose] def floorUpperOf (b : DyadicComplexBall) : Int :=
+  (b.re.toRat + b.radius.toRat).floor
+
 /-- The floor of the lower endpoint of the precision-two enclosure. -/
 @[expose] def floorLower (a : RealAlgebraicNumber) : Int :=
-  let b := a.approxBall 2
-  (b.re.toRat - b.radius.toRat).floor
+  floorLowerOf (a.approxBall 2)
 
 /-- The floor of the upper endpoint of the precision-two enclosure. -/
 @[expose] def floorUpper (a : RealAlgebraicNumber) : Int :=
-  let b := a.approxBall 2
-  (b.re.toRat + b.radius.toRat).floor
+  floorUpperOf (a.approxBall 2)
 
 /-- Exact floor: the enclosure supplies at most two consecutive candidates,
-with one comparison at the intervening integer when necessary. -/
+with one comparison at the intervening integer when necessary. The
+enclosure is computed once for both candidates. -/
 @[expose] def floor (a : RealAlgebraicNumber) : Int :=
   match a.toRat? with
   | some q => q.floor
   | none =>
     let b := a.approxBall 2
-    let lo := (b.re.toRat - b.radius.toRat).floor
-    let hi := (b.re.toRat + b.radius.toRat).floor
+    let lo := floorLowerOf b
+    let hi := floorUpperOf b
     if lo = hi then lo
     else if a < (hi : RealAlgebraicNumber) then lo else hi
+
+/-- On a nonrational value, `floor` chooses between the two endpoint
+candidates `floorLower` and `floorUpper`. -/
+theorem floor_of_toRat?_none (a : RealAlgebraicNumber) (h : a.toRat? = none) :
+    a.floor = if a.floorLower = a.floorUpper then a.floorLower
+      else if a < (a.floorUpper : RealAlgebraicNumber) then a.floorLower else a.floorUpper := by
+  simp only [floor, h]
+  rfl
 
 /-- Exact ceiling. Rational values use rational ceiling; a nonrational value
 is never an integer, so its ceiling is one more than its floor. This avoids
