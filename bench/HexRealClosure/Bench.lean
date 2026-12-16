@@ -9,6 +9,7 @@ import HexRealClosure.AlgebraicContext
 import HexRealClosure.CompleteRoots
 import HexRealClosure.TowerRoots
 import HexRealClosure.LiveContext
+import HexRealClosure.Sample
 import LeanBench
 import Lean.Data.Json
 
@@ -564,6 +565,38 @@ initialize do
   LeanBench.register
     { name := ``measureMetiSecond, complexityFormula := "n ^ 3", hashable := true,
       config := metiConfig } metiRunner (fun n => n^3)
+
+private def partitionInput : List nativeBase.Poly :=
+  let y : nativeBase.Poly := DensePoly.ofCoeffs #[0, 1]
+  let two : nativeBase.Value := 1 + 1
+  let q := y * y - DensePoly.C two
+  [q, q * q]
+
+initialize partitionRef : IO.Ref (Option (List nativeBase.Poly)) ← IO.mkRef (some partitionInput)
+
+/-- Timed shared partition of `X² - 2` and `(X² - 2)²`, whose two distinct
+roots `±√2` each occur in both members, followed by an indexed request for
+the sector `(-√2, √2)` and a boundary request for the left ray. The call checks the boundary count and both sign
+vectors. Fixed input; it makes no complexity claim. -/
+def runPartitionSector : Unit → IO UInt64 := fun _ => do
+  let some qs ← partitionRef.get
+    | throw (IO.userError "partition benchmark: missing input")
+  let family := Tower.Sample.partition nativeBase qs
+  let some first := family.values[0]?
+    | throw (IO.userError "partition benchmark: no boundaries")
+  let some middle := family.sector? 1
+    | throw (IO.userError "partition benchmark: indexed sector rejected")
+  let some ray := family.sectorBetween? .negInf (.finite first)
+    | throw (IO.userError "partition benchmark: left ray rejected")
+  if family.values.length == 2 && middle.signs qs == [-1, 1] &&
+      ray.signs qs == [1, 1] then
+    return 1
+  else
+    throw (IO.userError "partition benchmark: incorrect boundaries or signs")
+
+setup_fixed_benchmark runPartitionSector where {
+  repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
+}
 
 end Hex.RealClosure.Bench
 
