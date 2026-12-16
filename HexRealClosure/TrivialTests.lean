@@ -54,6 +54,7 @@ private def check (name : String) (p : DensePoly Rat) : IO Unit := do
   require (same converted backend) s!"generic/backend roots differ: {name}"
   match generic with
   | .all => require p.isZero s!"unexpected all-roots output: {name}"
+  | .error _ => throw (IO.userError s!"generic root producer failed: {name}")
   | .finite entries =>
     for a in entries do
       for b in entries do

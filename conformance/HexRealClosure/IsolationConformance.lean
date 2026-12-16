@@ -71,6 +71,7 @@ private def emitAssembly {E : Type} [Zero E] [DecidableEq E] [One E] [Add E]
   let output := match Roots.roots? sign context p with
     | .error error => object [("error", .string (reprStr error))]
     | .ok .all => object [("kind", .string "all")]
+    | .ok (.error error) => object [("error", .string (reprStr error))]
     | .ok (.finite entries) => object [("kind", .string "finite"),
         ("entries", .arr (entries.toArray.map fun entry =>
           let root := match entry.root with

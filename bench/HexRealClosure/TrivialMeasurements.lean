@@ -233,7 +233,7 @@ def emit (start count : Nat) : IO Unit := do
     let input ← getInput index
     let sourceCounts := if index < 6 then (0, 0) else
       match Roots.roots Sturm.orderSign (10378 : Nat) input.polynomial with
-      | .all => (0, 0)
+      | .all | .error _ => (0, 0)
       | .finite entries => entries.foldl (fun (points, selected) entry =>
         match entry.root with
         | .point _ => (points + 1, selected)
