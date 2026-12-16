@@ -32,28 +32,28 @@ Covered operations:
   fallback to Collins'
 
 Covered properties (each an elaboration outcome, so each is checked by a kernel-checked
-`by cad` proof or a `#guard_msgs` block, named in brackets; none is a Bool value for `#guard`):
+`by cad` proof or a `#guard_msgs` block, named in parentheses; none is a Bool value for `#guard`):
 - every named emitted proof depends on exactly `[propext, Classical.choice, Quot.sound]`
-  [`#guard_msgs` on `#print axioms` of `sqrt_exists`, `sqrt_lazard`, `sqrt_mcCallum`]
+  (`#guard_msgs` on `#print axioms` of `sqrt_exists`, `sqrt_lazard`, `sqrt_mcCallum`)
 - a false goal, a goal false for some value of the parameters, and a wrong stated answer are
-  reported by name, never proved [`#guard_msgs` on the errors `the goal is false`, `the goal
+  reported by name, never proved (`#guard_msgs` on the errors `the goal is false`, `the goal
   is false for some value of the parameters`, `the stated answer disagrees with the
-  elimination`]
+  elimination`)
 - a false verdict reached after dropping a hypothesis reports the goal undecided and names
-  the hypothesis with the reifier's reason [`#guard_msgs` on `could not decide the goal`, for
-  `h : |x| < 1` and `h : |x| > 0`]; a goal that holds without the dropped hypothesis is proved
-  [the `by cad` proofs with `_h : |x| < 1` and with `h : 0 < x`, `_h' : |x| < 1`]
+  the hypothesis with the reifier's reason (`#guard_msgs` on `could not decide the goal`, for
+  `h : |x| < 1` and `h : |x| > 0`); a goal that holds without the dropped hypothesis is proved
+  (the `by cad` proofs with `_h : |x| < 1` and with `h : 0 < x`, `_h' : |x| < 1`)
 - an answer whose atoms are not products of projection factors is refused at export, and an
-  export limit that is hit is named [`#guard_msgs` on `certificate export failed`, for the
-  answer `a * (a ^ 2 + 1) ≥ 0` and for `exportDegree` under the default and Collins' operator]
+  export limit that is hit is named (`#guard_msgs` on `certificate export failed`, for the
+  answer `a * (a ^ 2 + 1) ≥ 0` and for `exportDegree` under the default and Collins' operator)
 - the final operator, as traced, is the requested one on inputs where it applies (Lazard's
   and Collins' on a nullified factor, McCallum's on a well-oriented family and on a leading
   coefficient that vanishes) and Collins' on inputs where McCallum's lifting refuses a
   nullified factor or Lazard's certificate cannot state an answer outside its projection
-  factors; the cause of a fallback is inferred from the input, not traced [`#guard_msgs` on
-  the `trace.cad` line `certified under …` of each `by cad` proof in the operator section]
-- with a small `maxHeartbeats`, `cad` reports the timeout at `cad` [`#guard_msgs` on the
-  deterministic-timeout error]
+  factors; the cause of a fallback is inferred from the input, not traced (`#guard_msgs` on
+  the `trace.cad` line `certified under …` of each `by cad` proof in the operator section)
+- with a small `maxHeartbeats`, `cad` reports the timeout at `cad` (`#guard_msgs` on the
+  deterministic-timeout error)
 
 Covered edge cases:
 - sentences (no parameters), true and false, and a sentence eliminated to a quantifier-free
