@@ -1621,9 +1621,15 @@ substitutions, each proved equal to the operation it replaces:
   the dispatcher runs; see below.
 - `intQuotient` skips the division loop when the divisor is `1` or the
   dividend itself.
-- `intContentIn` returns `1` without the coefficient fold when some
-  coefficient is a unit. The dense subjects have a constant leading
-  coefficient.
+- `intContentIn` folds `intGcd` over the nonzero coefficients, fewest
+  terms first (`sparseFirst`), and returns `1` once the running gcd is a
+  unit (`gcdFold`). A unit coefficient therefore ends the fold after one
+  step. Dense subjects have a constant leading coefficient. The order
+  matters for speed: if two large coefficients share a small factor, a
+  low-to-high fold first computes that non-coprime gcd, which can fall
+  through to dense Brown, whereas starting from a sparse coefficient that
+  is coprime to the rest gives `1` from route 1. `intContentIn_eq` proves the result is
+  `contentIn`: both are normalized and each divides the other.
 - `intGcdCof` is `intGcd` together with the quotients of both arguments by
   it (`intGcdCof_eq`). When a certificate decides the gcd, the quotients are
   its cofactors. `intYunLoop` is `yunLoop` with `intGcdCof`, and the first
