@@ -147,9 +147,10 @@ for converting several algebraic values to one rational power basis.
 tag := "hex-real-algebraic-theory"
 %%%
 
-Everything above runs without Mathlib. `HexRealAlgebraicTheory` interprets a
-real algebraic number as a real number and proves that every executable
-operation agrees with its Mathlib counterpart. The interpretation is
+`HexRealAlgebraic` itself is Mathlib-free; the `LinearOrder` and
+`IsRealClosed` instances used above come from `HexRealAlgebraicTheory`. The
+companion interprets a real algebraic number as a real number and proves the
+results below about the executable operations. The interpretation is
 injective, and its range is exactly the real numbers algebraic over `ℚ`.
 
 {docstring Hex.RealAlgebraicNumber.toReal}
@@ -171,8 +172,9 @@ comparison.
 
 {docstring Hex.RealAlgebraicNumber.instLinearOrder}
 
-Rounding, rational recognition, approximation and square roots agree with
-their real definitions.
+Floor and ceiling are the real floor and ceiling, rational recognition
+succeeds exactly on rational values, approximation meets its error bound, and
+the square root of a nonnegative argument is the real square root.
 
 {docstring Hex.RealAlgebraicNumber.floor_toReal}
 
@@ -188,9 +190,10 @@ The headline theorem is the end-to-end contract of the real root driver.
 
 {docstring Hex.RealAlgebraicPoly.roots_spec}
 
-Real-closedness follows from the executable operations: the total square
-root supplies square closure, and the root driver supplies a root of every
-odd-degree polynomial.
+Real-closedness follows from the executable operations: the square root
+shows every nonnegative element is a square, and the root driver, with root
+completeness and the real-closedness of `ℝ`, supplies a root of every
+odd-degree polynomial over the real algebraic numbers.
 
 {docstring Hex.RealAlgebraicNumber.isSquare_of_nonneg}
 

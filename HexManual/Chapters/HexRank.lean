@@ -30,14 +30,15 @@ together with a certificate that bounds the rank from both sides. The
 certificate names an `r × r` submatrix `B` of `A`, a matrix `adj` and a
 nonzero scalar `d` with `B * adj = d • 1`, so `B` is nonsingular and the
 rank is at least `r`. The checker also verifies `d • A = C * (adj * P)`,
-where `C` and `P` are the selected columns and rows of `A`, so every column
-of `A` is a combination of the `r` selected columns and the rank is at most
-`r`. Checking needs only ring arithmetic and equality tests: no division, no
-determinant and no search.
+where `C` and `P` are the selected columns and rows of `A`. Dividing by `d`
+in the fraction field, every column of `A` is a combination of the `r`
+selected columns, so the rank is at most `r`. Checking needs only ring
+arithmetic and equality tests: no division, no determinant and no search.
 
-The producer is rectangular fraction-free Gauss-Jordan elimination with
-column pivoting and skipped columns, run with a caller-supplied exact
-quotient. It builds on {ref "hex-matrix"}[HexMatrix],
+The producer is rectangular fraction-free Gauss-Jordan elimination, run with
+a caller-supplied exact quotient. It scans the columns in order, takes as
+pivot the first unused row with a nonzero entry in the column, skips a column
+with none, and eliminates the column in every other row. It builds on {ref "hex-matrix"}[HexMatrix],
 {ref "hex-determinant"}[HexDeterminant] and the array layer of
 {ref "hex-bareiss"}[HexBareiss]. `HexRank` is Mathlib-free; the theorem that
 a checked certificate determines Mathlib's {name _root_.Matrix.rank}`Matrix.rank`
@@ -54,7 +55,8 @@ tag := "hex-rank-cert"
 
 The three identities are the whole contract. A passing check does not
 establish that `denom` is `det B` or that `adj` is the adjugate of `B`: for
-`A = B = 2 • 1`, the fields `denom = 2` and `adj = 1` pass all three tests.
+the `2 × 2` integer matrix `A = B = 2 • 1`, the fields `denom = 2` and
+`adj = 1` pass all three tests.
 A repeated row index fails the check over every commutative ring: two equal
 rows of `B` give two equal rows of `d • 1`, so `d = 0`. Over a domain a
 repeated column index makes `B` singular and fails too. Without a domain it
@@ -77,8 +79,10 @@ elimination order and the pivot columns in increasing order.
 {docstring Hex.Matrix.rankWith}
 
 The certificate takes `rows` and `cols` from that pass. A second pass over
-`[B | 1]` supplies `denom` and `adj` together, so the two fields are
-consistent whatever row order the second pass chooses.
+`[B | 1]` supplies `denom` and `adj` together. With an exact quotient over a
+nontrivial ring every leading minor of `B` is nonzero, so the second pass
+picks its pivot rows in the order `0, 1, …` and the fields are `det B` and
+`adjugate B`.
 
 {docstring Hex.Matrix.rankCertWith}
 
@@ -102,8 +106,9 @@ tag := "hex-rank-worked"
 
 The matrix below has rank `2`: its second row is twice its first. The
 producer finds pivots in rows `0` and `2` and columns `0` and `1`, and the
-certificate it emits checks. A hand-written certificate for the same block
-also checks, with different `denom` and `adj`.
+certificate it emits checks, with `denom = det B = -2`. A hand-written
+certificate for the same block with both fields doubled also checks: the
+check does not pin down `denom` and `adj`.
 
 ```lean
 open Hex Hex.Matrix
@@ -123,10 +128,11 @@ private def A : Hex.Matrix Int 3 4 :=
 -- The produced certificate checks.
 #guard checkRank A (rankCert A)
 #guard (certifyRank A).isSome
+#guard (rankCert A).denom = -2
 
--- A hand-written certificate for the same block.
+-- Both fields doubled.
 private def c : RankCert Int 3 4 :=
-  ⟨2, #v[0, 2], #v[0, 1], -2, #m[0, -2; -1, 1]⟩
+  ⟨2, #v[0, 2], #v[0, 1], -4, #m[0, -4; -2, 2]⟩
 
 #guard checkRank A c
 
@@ -174,15 +180,16 @@ certificate exists.
 
 {docstring HexMatrixTheory.Rank.rank_eq}
 
-With an exact quotient over a nontrivial ring, the producer's `denom` and
-`adj` are exactly `det B` and `adjugate B`.
+With an exact quotient over a nontrivial commutative ring (which forces a
+domain), the producer's `denom` and `adj` are exactly `det B` and
+`adjugate B`.
 
 {docstring HexMatrixTheory.rankCertWith_denom}
 
 {docstring HexMatrixTheory.rankCertWith_adj}
 
-The pivot rows and columns of the first pass are the row and column rank
-profiles: an index belongs to the profile exactly when it raises the rank of
+With the same hypotheses, the pivot rows and columns of the first pass are
+the row and column rank profiles: an index belongs to the profile exactly when it raises the rank of
 the rows, or columns, before it.
 
 {docstring HexMatrixTheory.IsRowRankProfile}
@@ -194,15 +201,17 @@ the rows, or columns, before it.
 {docstring HexMatrixTheory.rowReduceWith_cols_eq_colProfile}
 
 Checked certificates and Mathlib's echelon decompositions
-({name _root_.Echelon.Decomposition}`Echelon.Decomposition`) determine each
-other's rank. A checked certificate together with a lower triangular
-transform `T` of its pivot rows, with nonzero diagonal and putting them in
-echelon form at the certificate's columns, is a decomposition over any
-commutative ring. A certificate alone is not: on `[[1, 1]]` the certificate
+({name _root_.Echelon.Decomposition}`Echelon.Decomposition`) are related in
+both directions. Over any commutative ring, a checked certificate together
+with a lower triangular transform `T` of its pivot rows, with nonzero diagonal
+and putting them in echelon form at the certificate's columns, is a
+decomposition with `c.rank` pivots. A certificate alone is not: on `[[1, 1]]` the certificate
 at column `1` checks, but every echelon form has its pivot in column `0`.
 Over a domain every matrix has a decomposition, built from the producer's
 elimination states, and every decomposition's pivot count has a checking
-certificate.
+certificate. Without a domain the pivot counts need not agree with a checked
+rank: over `ℤ/4ℤ` the matrix `[2]` has checked certificates of rank `0` and
+of rank `1`.
 
 {docstring HexMatrixTheory.RankCert.decomposition}
 
@@ -215,7 +224,8 @@ certificate.
 {docstring HexMatrixTheory.exists_rankCert_of_decomposition}
 
 The `rank` tactic closes `M.rank = r`, `M.rank ≤ r` and `r ≤ M.rank` for a
-closed integer or rational matrix literal. It produces a certificate at
+closed numeral `r` and a closed integer or rational matrix literal whose
+entries reduce to numerals in the kernel. It produces a certificate at
 elaboration time and the kernel checks it.
 
 ```lean
@@ -230,8 +240,8 @@ example :
 tag := "hex-rank-cross-references"
 %%%
 
-* {ref "hex-bareiss"}[HexBareiss] computes the determinant by the same
-  fraction-free elimination on square matrices; `HexRank` reuses its array
-  layer.
+* {ref "hex-bareiss"}[HexBareiss] computes the determinant with the same
+  fraction-free recurrence, updating only the trailing submatrix below each
+  pivot; `HexRank` eliminates in every other row and reuses its array layer.
 * {ref "hex-row-reduce"}[HexRowReduce] row-reduces over a field. The two are
   independent algorithms.
