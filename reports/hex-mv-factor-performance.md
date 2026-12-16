@@ -76,11 +76,17 @@ Each extra variable costs about 2.8–2.9×, which is consistent with the
 
 **Regression check.** No benchmark baseline has been tagged, so the Hensel
 registrations are checked against the most recent committed baseline, the
-paired run merged as `cc57ccd61`: the `ABBA` run in
-[`hex-mv-gcd-hensel-regression-6a4ccdccc`](bench-results/hex-mv-gcd-hensel-regression-6a4ccdccc/run.sh)
-compares `cc57ccd61` with `6a4ccdccc` on every `hexmvhensel_bench`
-registration. All are within 5% (the largest, `runCoefficientSize`, is 1.05×
-with a 1.27× spread between its two A runs), and every result hash agrees.
+paired run whose B arm measured `420e084ba`: the `ABBA` run in
+[`hex-mv-gcd-hensel-regression-420e084ba`](bench-results/hex-mv-gcd-hensel-regression-420e084ba/run.sh)
+compares `420e084ba` with `86f2c4c87` on every `hexmvhensel_bench`
+registration, and every result hash agrees. All are within 2% except
+`runCoefficientSize` at 1.057×. Its rungs take one of two levels per run in
+both arms alike: at `k = 31` the four runs give 2.570 (A), 2.613 (B), 3.001 (B)
+and 3.007 (A) ms, at `k = 127` 7.842 (A), 9.767 (B), 9.800 (B) and 7.833 (A)
+ms, at `k = 255` 19.28 (A), 19.30 (B), 15.41 (B) and 15.31 (A) ms. Unchanged
+runs of one binary in the Phase 4 records show the same split (`k = 31`: 2.999
+and 2.566 ms), so the ratio reflects which level each run landed on, not a
+change in the code.
 
 ## hex-mv-factor
 

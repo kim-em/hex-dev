@@ -333,8 +333,8 @@ inputs' evaluation arm and the two halves of route 1 (B medians):
 
 | pair | `gcd` | evaluation | proposal | check | `gcd` / evaluation |
 |---|---:|---:|---:|---:|---:|
-| dense 8 | 4.340 ms | 1.184 ms | 2.498 ms | 1.355 ms | 3.7× |
-| sparse 8 | 0.551 ms | 0.0504 ms | 0.331 ms | 0.200 ms | 10.9× |
+| dense 8 | 4.321 ms | 1.191 ms | 2.491 ms | 1.371 ms | 3.6× |
+| sparse 8 | 0.548 ms | 0.0516 ms | 0.329 ms | 0.204 ms | 10.6× |
 
 No interpolation runs in either: the proposal evaluates once per variable,
 takes one univariate image gcd per variable and a scalar Bézout identity,
@@ -344,7 +344,7 @@ with few terms, evaluation is `O(t · n)` and cheap, while each of the eight
 image gcds is a degree-128 univariate gcd, `O(d²)`, done once by the proposal
 and once by the check; that accounts for the larger multiple. On the dense
 pair the inputs have many terms, evaluation dominates, and the multiple is
-3.7×. Neither multiple indicates an interpolation running when it should not.
+3.6×. Neither multiple indicates an interpolation running when it should not.
 
 The coprime-pairs endpoints take Hex's one-step-remainder prepass on
 `(f, f + 1)` and do not measure the modular route; the route-1 rows do. The
@@ -457,12 +457,19 @@ the other two are unchanged within 0.13 ms.
 ## Regression check
 
 No benchmark baseline has been tagged, so the regression check runs against
-the most recent committed baseline: the whole-suite paired run of
-`hex-mv-poly-heap-division/abba`, merged as `cc57ccd61`. The paired run in
-[`hex-mv-gcd-hensel-regression-6a4ccdccc`](bench-results/hex-mv-gcd-hensel-regression-6a4ccdccc/run.sh) compares A = `cc57ccd61` with
-B = `6a4ccdccc`, every registration of `hexmvgcd_bench` and
-`hexmvhensel_bench`, adjacent arms in `ABBA` order on one leased CPU (load
-average 30 to 57). Over the 123 registrations the geometric mean of B/A is
-1.000; every registration is within 5% except
-`Matrix.runSparseCoprime8Prepass`, a 16.8 µs call at 0.89×, and every result
-hash agrees between the arms (`table.md`).
+the most recent committed baseline: the whole-suite paired run in
+`hex-mv-poly-heap-division/abba`, whose B arm measured `420e084ba`. The
+paired run in
+[`hex-mv-gcd-hensel-regression-420e084ba`](bench-results/hex-mv-gcd-hensel-regression-420e084ba/run.sh)
+compares A = `420e084ba`, that baseline revision rebuilt, with B = `86f2c4c87`,
+every registration of `hexmvgcd_bench` and `hexmvhensel_bench`, adjacent arms
+in `ABBA` order on one leased CPU (load average 33 to 129). `table.md` lists
+the 123 registrations with timing summaries; the seven `Profile` handles have
+a constant model, so lean-bench reports no verdict-eligible rows for them and
+exits `2` on every GCD arm, and their per-point medians are 0.90× to 0.97×.
+Every result hash agrees between the arms. The geometric mean of B/A is 0.98.
+No GCD registration is slower than 1.04×; the faster rows (`runDenseGcd5d5`
+0.76×, the sparse-stress rows 0.87× to 0.92×) come from changes merged
+between the two revisions. An earlier run against the merge commit
+`cc57ccd61` ([`hex-mv-gcd-hensel-regression-6a4ccdccc`](bench-results/hex-mv-gcd-hensel-regression-6a4ccdccc/run.sh))
+gave a geometric mean of 1.000.
