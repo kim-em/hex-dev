@@ -80,7 +80,10 @@ def constant(level, data):
             return None
         if num == []:
             # Zero: `[1, [], [[0, 1, 1]]]`.
-            return Fraction(0) if den == [[0, 1, 1]] else None
+            one = den[0]
+            ok = type(one) is list and len(one) == 3 and all(type(x) is int for x in one) \
+                and one == [0, 1, 1]
+            return Fraction(0) if ok else None
         if len(num) != 1:
             return None
         terms = num + den
@@ -127,6 +130,7 @@ def selects_least(level, record, found, coefficients):
         return False
     if any(type(i) is not int or i < 1 or i >= len(coefficients) for i in indices) or \
             any(type(t) is not int or t not in (-1, 0, 1) for t in signs) or \
+            any(i == 1 and t == 0 for i, t in zip(indices, signs)) or \
             len(set(indices)) != len(indices):
         return False
     bounds = []
@@ -209,6 +213,8 @@ def main():
             row = json.loads(line)
             if 'fingerprint' in row:
                 requested = row.get('stages')
+                if type(requested) is not int:
+                    requested = None
             if 'observation' not in row:
                 continue
             o = row['observation']

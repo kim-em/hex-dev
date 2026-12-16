@@ -51,25 +51,27 @@ RUNNER = os.getpid()
 
 def die_with_parent():
     # Linux PR_SET_PDEATHSIG = 1: the child gets SIGKILL if the runner dies,
-    # so no signal race in the runner can leave it running. The child also
-    # drops the runner's launch-time signal mask.
+    # whatever happens to the runner. The child also drops the runner's
+    # blocked-signal mask.
     ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGKILL)
     if os.getppid() != RUNNER:
         os._exit(1)
-    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, STOP)
 
 
-TERMINATING = []
 LIVE = []  # unreaped children; a child's PID (its process group) stays reserved until reaped
+STOP = {signal.SIGTERM, signal.SIGINT}
 
 
-def terminate(signum, _frame):
-    # Turn the first SIGTERM or SIGINT into an exception so the cleanup paths
-    # kill every child; later signals are ignored so they cannot interrupt it.
-    if TERMINATING:
-        return
-    TERMINATING.append(signum)
-    raise SystemExit(128 + signum)
+def pause(seconds):
+    """Sleep, ending the run if SIGTERM or SIGINT arrived.
+
+    The runner keeps both signals blocked and accepts them only here, so no
+    signal can interrupt launching, reaping or the final cleanup.
+    """
+    info = signal.sigtimedwait(STOP, seconds)
+    if info is not None:
+        raise SystemExit(128 + info.si_signo)
 
 
 def exited(process):
@@ -98,8 +100,7 @@ def kill_live():
 
 
 def main():
-    signal.signal(signal.SIGTERM, terminate)
-    signal.signal(signal.SIGINT, terminate)
+    signal.pthread_sigmask(signal.SIG_BLOCK, STOP)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--oracle-python', type=Path, required=True)
@@ -138,16 +139,13 @@ def main():
         save()
         began = time.monotonic_ns()
         with out.open('w') as o, err.open('w') as e:
-            # SIGTERM and SIGINT stay blocked until the child is known to the cleanup path.
-            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
             process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True,
                                        preexec_fn=die_with_parent)
             LIVE.append(process)
             try:
-                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
                 deadline = began + timeout * 1_000_000_000
                 while not exited(process) and time.monotonic_ns() < deadline:
-                    time.sleep(0.02)
+                    pause(0.02)
                 censored = not exited(process)
                 item['exit_code'] = reap(process)
                 if censored:
@@ -229,14 +227,10 @@ def main():
                         started_utc=datetime.now(timezone.utc).isoformat())
             record['commands'].append(item)
             o, e = out.open('w'), err.open('w')
-            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
-            try:
-                process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True,
-                                           preexec_fn=die_with_parent)
-                LIVE.append(process)
-                procs.append((arm, item, process, time.monotonic_ns(), o, e))
-            finally:
-                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
+            process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True,
+                                       preexec_fn=die_with_parent)
+            LIVE.append(process)
+            procs.append((arm, item, process, time.monotonic_ns(), o, e))
         save()
         # Each arm has its own cap from its own start; completion is recorded
         # when it is first observed.
@@ -262,7 +256,7 @@ def main():
                                                    if line.startswith('STAGE ')])
                 save()
             if pending:
-                time.sleep(0.05)
+                pause(0.05)
         record['full_tower'] = full
         finished = []
         for arm, item, *_ in procs:
@@ -289,15 +283,7 @@ def main():
         record.update(status='failed', error=str(error))
         raise
     finally:
-        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
-        # A signal queued as this block began raises at most once (see
-        # `terminate`); retry so the children are always killed.
-        while True:
-            try:
-                kill_live()
-                break
-            except SystemExit:
-                continue
+        kill_live()
         for *_, o, e in procs:
             o.close(); e.close()
         record['finished_utc'] = datetime.now(timezone.utc).isoformat()
