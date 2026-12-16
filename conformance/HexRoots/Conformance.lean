@@ -428,22 +428,26 @@ private def atom2_20 : DyadicRootIsolation rat1 := rootAtom 2 20 (Or.inl (by dec
     | none => false)
 -- Local atom refinement takes its first successful Newton jump. In particular,
 -- it does not first subdivide to the full driver's `completenessDepth rat1 24 =
--- 31`, which would make the same jump overshoot to precision 61. It starts from
--- the coarser concentric square at `fastStart rat1 20 24 = 16`, whose first
--- jump lands at `2·16 − 3 = 29`; the doubled stored square would land at 35.
-#guard fastStart rat1 20 24 == 16
+-- 31`, which would make the same jump overshoot to precision 61. From the
+-- doubled stored square, precision 19, one round reaches 35. The coarsest start
+-- that also needs one round is `mahlerPrec rat1 = 16`, which lands at
+-- `2·16 − 3 = 29`.
+#guard fastStart rat1 .nk 20 24 == 16
 #guard (atom1_20.refineTo? 24 .nk).map (·.square.prec) == some 29
 #guard (atom1_20.refineTo? 20 .nkThenPellet).map (·.square.prec) == some 20
--- The start search never goes finer than the doubled stored square or coarser
--- than `mahlerPrec rat1 = 16`, and chooses the least modelled overshoot: for
--- target 119 from precision 40, `c = 33` lands at `2·33 − 3 = 63`, then
--- `2·63 − 5 = 121`; from precision 20, `c = 19` lands at 125, where the doubled
--- stored square would land at 197.
-#guard fastStart rat1 40 119 == 33
-#guard fastStart rat1 17 119 == 16
+-- For target 119 from precision 40, the doubled square needs two rounds
+-- (75, 145). Start 33 also needs two (63, 121). The Pellet chain, `2c − 4` then
+-- `a ↦ 2a − 6`, needs two from 39 (74, 142) and from 34 (64, 122).
+#guard fastStart rat1 .nk 40 119 == 33
+#guard fastStart rat1 .pellet 40 119 == 34
+-- From precision 20 the doubled square already lands at 125 after three rounds,
+-- and no coarser start does so in three; the start is never coarser than
+-- `mahlerPrec`.
+#guard fastStart rat1 .nk 20 119 == 19
 #guard (atom1_20.refineTo? 119 .nk).map (·.square.prec) == some 125
--- The complete driver that `refineTo?` falls back to when the local pass fails
--- still refines the same atom from its doubled stored square.
+#guard fastStart rat1 .nk 17 119 == 16
+-- The complete driver, which `refineTo?` runs when the local pass fails, still
+-- refines the atom from its doubled stored square.
 #guard
   (match refineAtom? atom1_20 64 .nkThenPellet with
     | some r => 64 ≤ r.square.prec && DyadicSquare.discsMeet atom1_20.square r.square

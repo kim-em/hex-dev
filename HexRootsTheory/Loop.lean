@@ -500,7 +500,7 @@ theorem refineFastAtom_ready {p : Hex.ZPoly}
     target ≤ iso'.square.prec := by
   rw [Hex.refineFastAtom?] at hrefine
   cases hloop : Hex.refineFastLoop p target strategy Hex.fastRefineFuel
-      #[⟨#[{ iso.square with prec := Hex.fastStart p iso.square.prec target }], 1⟩] with
+      #[⟨#[{ iso.square with prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩] with
   | none => simp [hloop] at hrefine
   | some rs =>
       simp only [hloop] at hrefine
@@ -620,7 +620,7 @@ theorem refineFastAtom_preserves {p : Hex.ZPoly}
     z ∈ Certified.region (.atom iso') := by
   rw [Hex.refineFastAtom?] at hrefine
   cases hloop : Hex.refineFastLoop p target strategy Hex.fastRefineFuel
-      #[⟨#[{ iso.square with prec := Hex.fastStart p iso.square.prec target }], 1⟩] with
+      #[⟨#[{ iso.square with prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩] with
   | none => simp [hloop] at hrefine
   | some rs =>
       simp only [hloop] at hrefine
@@ -636,13 +636,13 @@ theorem refineFastAtom_preserves {p : Hex.ZPoly}
                 subst tau
                 have hzstart : z ∈ Worklist.region
                     #[⟨#[{ iso.square with
-                      prec := Hex.fastStart p iso.square.prec target }], 1⟩] := by
+                      prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩] := by
                   refine ⟨⟨#[{ iso.square with
-                      prec := Hex.fastStart p iso.square.prec target }], 1⟩, by simp,
-                    { iso.square with prec := Hex.fastStart p iso.square.prec target },
+                      prec := Hex.fastStart p strategy iso.square.prec target }], 1⟩, by simp,
+                    { iso.square with prec := Hex.fastStart p strategy iso.square.prec target },
                     by simp, ?_⟩
                   exact DyadicSquare.closedSquare_subset_coarser iso.square.doubled
-                    (Hex.fastStart_le p iso.square.prec target)
+                    (Hex.fastStart_le p strategy iso.square.prec target)
                     (Certified.region_subset_doubled (.atom iso) hz)
                 have hzrs := refineFastLoop_covers hcert hloop hzroot hzstart
                 obtain ⟨r, hr, hzr⟩ := hzrs
