@@ -216,16 +216,33 @@ theorem prepare_eq_some [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E)
     · simp at h
   · simp at h
 
+/-- The query chain of a validated domain. Query one reuses the retained
+squarefree chain, which is the same producer chain. -/
+@[expose] def PreparedDomain.chain [Neg E] [Inv E] (domain : PreparedDomain E)
+    (f : DensePoly E) : SignedRemainderChain E :=
+  if f = 1 then domain.squarefree
+  else SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f
+
+/-- The query chain is the producer chain for every query polynomial. -/
+theorem PreparedDomain.chain_eq [Neg E] [Inv E] (domain : PreparedDomain E) (f : DensePoly E) :
+    domain.chain f = SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f := by
+  unfold PreparedDomain.chain
+  split
+  · rename_i h
+    rw [h]
+    exact domain.produced
+  · rfl
+
 /-- Query a validated domain without repeating its squarefreeness computation. -/
 @[expose] def queryPrepared [Neg E] [Inv E] (domain : PreparedDomain E) (f : DensePoly E) : Int :=
   (TarskiCertificate.fromChains domain.sign (EndpointSigns.ofSign domain.sign) () domain.head f domain.lower domain.upper
-    domain.squarefree (SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f)).value
+    domain.squarefree (domain.chain f)).value
 
 /-- Produce a literal query certificate with the caller's full context binding. -/
 @[expose] def certifyPrepared [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
     (domain : PreparedDomain E) (f : DensePoly E) : TarskiCertificate E E Ctx :=
   TarskiCertificate.fromChains domain.sign (EndpointSigns.ofSign domain.sign) context domain.head f domain.lower domain.upper
-    domain.squarefree (SignedRemainderChain.build domain.sign (normalize domain.sign) domain.head f)
+    domain.squarefree (domain.chain f)
 
 /-- A query-one certificate with fresh literal context and endpoint bindings,
 using the existing squarefree chain rather than building it a second time. -/
@@ -244,13 +261,13 @@ do not clamp an unexpected negative result. -/
 /-- Chain reuse preserves the ordinary prepared query-one result. -/
 theorem countPrepared_eq [Neg E] [Inv E] (domain : PreparedDomain E) :
     countPrepared domain = queryPrepared domain 1 := by
-  simp only [countPrepared, certifyCountPrepared, queryPrepared, ← domain.produced]
+  simp only [countPrepared, certifyCountPrepared, queryPrepared, PreparedDomain.chain, ↓reduceIte]
 
 /-- Chain reuse preserves the full literal query-one certificate. -/
 theorem certifyCountPrepared_eq [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
     (domain : PreparedDomain E) :
     certifyCountPrepared context domain = certifyPrepared context domain 1 := by
-  simp only [certifyCountPrepared, certifyPrepared, ← domain.produced]
+  simp only [certifyCountPrepared, certifyPrepared, PreparedDomain.chain, ↓reduceIte]
 
 /-- The literal context does not affect a prepared certificate's query value. -/
 theorem certifyPrepared_value [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
@@ -289,7 +306,7 @@ theorem query_prepared [Neg E] [Inv E] (domain : PreparedDomain E) (f : DensePol
     query domain.sign domain.head f domain.lower domain.upper = some (queryPrepared domain f) := by
   simp only [query, TarskiCertificate.query, TarskiCertificate.certify, domain.endpoints_valid, Bool.not_true,
     Bool.false_eq_true, ↓reduceIte, ← domain.produced, domain.last_constant, Option.map_some,
-    queryPrepared]
+    queryPrepared, PreparedDomain.chain_eq]
 
 /-- Prepared certification preserves the exact context and input bindings of
 ordinary certification. No semantic equality substitutes for those bindings. -/
@@ -298,7 +315,8 @@ theorem certify_prepared [Neg E] [Inv E] {Ctx : Type v} (context : Ctx)
     certify domain.sign context domain.head f domain.lower domain.upper =
       some (certifyPrepared context domain f) := by
   simp only [certify, TarskiCertificate.certify, domain.endpoints_valid, Bool.not_true,
-    Bool.false_eq_true, ↓reduceIte, ← domain.produced, domain.last_constant, certifyPrepared]
+    Bool.false_eq_true, ↓reduceIte, ← domain.produced, domain.last_constant, certifyPrepared,
+    PreparedDomain.chain_eq]
 
 /-- Preparation and querying have the same domain, independent of the query
 polynomial. Preparation's private constructor is never needed by a consumer. -/
