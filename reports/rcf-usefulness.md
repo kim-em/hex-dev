@@ -321,16 +321,14 @@ gets a false verdict.
   3 times slower on the `nlinarith` sites, and `std` also proves most of its
   near-polynomial wins.
 - On the harder compfiles and Archive statements it proves 1 of 19.
-- On hard goals it does not fail fast: 35 counted goals run for the whole
-  60 s.
+- On hard goals it does not stop within 60 s: 35 counted goals time out.
 
-**The single change that would most increase usefulness**, judged by the
-largest failure group, is making hard near-polynomial goals fail fast. This
-run measures that group, not the effect of a change. Timeouts are 35 of the
-54 counted failures, and 30 of them are near-polynomial goals. `nlinarith` fails each of the 34
-timeouts it does not prove in under 0.3 s. These runs set `maxHeartbeats 0`;
-with Lean's default limit the search would stop sooner, but each method and
-each purified target starts with its own budget, so the data do not show how
-soon. A fixed cap is not free: a 10 s cap would turn the 35 one-minute
-failures into 10 s ones and lose 8 proofs that take longer (4 from miniF2F,
-2 from Zulip and 2 from Mathlib).
+**The largest observed cost among counted failures** is time spent searching
+on hard near-polynomial goals. Hard near-polynomial goals are 30 of the 35
+timeouts, which are 35 of the 54 counted failures. Of the 35 goals on which
+`rcf` timed out, `nlinarith` fails 34 in under 0.3 s. These runs set
+`maxHeartbeats 0` and a 60 s wall-clock timeout. Under the default limit the
+cost is the time to `maxHeartbeats`, and each method and each purified
+target has its own budget, so the data do not show how long `rcf` would run
+before stopping. **By deadline** gives proof counts at 1, 10 and 60 s for
+each source.
