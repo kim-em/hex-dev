@@ -70,6 +70,11 @@ private def tight : BudgetState :=
     terms := 5
     coefficientBits := 8 }
 
+-- `defaultMaxHeartbeats` copies Lean's default, so a toolchain change to it fails here.
+#guard Hex.Reflect.defaultMaxHeartbeats == Lean.maxHeartbeats.defValue
+#guard Hex.Reflect.effectiveMaxHeartbeats 0 == Lean.maxHeartbeats.defValue * 1000
+#guard Hex.Reflect.effectiveMaxHeartbeats 5 == 5
+
 #guard (tight.charge .terms 1).toOption.map (·.consumed.terms) == some 1
 #guard ((tight.charge .terms 1).toOption.bind (·.charge .terms 1 |>.toOption)).map
   (·.consumed.terms) == some 2
