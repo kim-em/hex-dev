@@ -73,13 +73,14 @@ def terminate(signum, _frame):
 
 
 def kill_live():
+    # Kill each child's whole process group, even when its leader has already
+    # exited, so workers it started do not survive the runner.
     for process in LIVE:
-        if process.poll() is None:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.wait()
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
 
 
 def main():
@@ -281,13 +282,7 @@ def main():
     finally:
         signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
         kill_live()
-        for _arm, _item, process, _began, o, e in procs:
-            if process.poll() is None:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.wait()
+        for *_, o, e in procs:
             o.close(); e.close()
         record['finished_utc'] = datetime.now(timezone.utc).isoformat()
         for path in destination.iterdir():
