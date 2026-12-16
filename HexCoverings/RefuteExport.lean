@@ -62,16 +62,19 @@ def derivK (p : KX) : KX :=
 
 /-- Quotient and remainder over `ℚ[t]/(m)`. -/
 def divModK (mQ : DensePoly Rat) (a b : KX) : KX × KX := Id.run do
+  if b.size == 0 then return (#[], a)
   let lb := inv mQ b.back!
   let mut r := a
   let mut q : KX := Array.replicate (a.size + 1 - b.size) 0
   for _ in [0:a.size + 1] do
-    if r.size < b.size || b.size == 0 then break
+    if r.size < b.size then break
     let c := red mQ (r.back! * lb)
     let sh := r.size - b.size
     q := q.set! sh (red mQ (q[sh]! + c))
-    let shifted : KX := Array.replicate sh 0 ++ b.map fun x => red mQ (c * x)
-    r := subK mQ r shifted
+    -- Only the top `b.size` coefficients of `r` change.
+    for k in [0:b.size] do
+      r := r.set! (sh + k) (red mQ (r[sh + k]! - c * b[k]!))
+    r := trim r
   return (trim q, r)
 
 /-- Clear denominators: `(D · p, D)` with `D > 0`. -/
@@ -226,18 +229,20 @@ def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) :
   Id.run (pointOfM (pure ()) vals reqs budget).run
 
 /-- `projection` in a monad, running `tick` before every principal subresultant coefficient
-and inside its determinant (`collinsProjectionM`). -/
+and inside its determinant (`collinsProjectionM`), deduplicating with a hash set
+(`eraseDupsOn`, equal to `List.eraseDups`). -/
 def projectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
     m (List KPoly) := do
   let views := family.map fun f =>
     MvPoly.toUnivariate 0 Mono.lex
       (MvPoly.rename Mono.lex (toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))
   let qs := (← collinsProjectionM tick views).map MvPoly.Kernel.toList
-  return (qs.filter fun q => !q.isEmpty).eraseDups
+  return eraseDupsOn id (qs.filter fun q => !q.isEmpty)
 
 theorem projectionM_id (k : Nat) (family : List KPoly) :
     Id.run (projectionM (pure ()) k family) = projection k family := by
-  simp only [projectionM, projection, Id.run_bind, Id.run_pure, collinsProjectionM_id]
+  simp only [projectionM, projection, Id.run_bind, Id.run_pure, collinsProjectionM_id,
+    eraseDupsOn_eq id (fun _ _ => rfl)]
 
 /-- The value of `o`, or the error `why`. -/
 def need {m : Type → Type} [Monad m] {α : Type} (o : Option α) (why : String) :
@@ -290,12 +295,14 @@ def prodOf (path : List (LevelInfo n)) (v : Nat) (q : KPoly) : Option Prod :=
   Id.run (prodOfM (pure ()) path v q).run
 
 /-- Atom polynomials of a formula, left to right (the order of
-`Kernel.atomPolys` on `kernelBody`). -/
-def qfAtoms : QF n → List (Poly n)
-  | .atom a => [a.p]
-  | .tt | .ff => []
-  | .not p => qfAtoms p
-  | .and p q | .or p q => qfAtoms p ++ qfAtoms q
+`Kernel.atomPolys` on `kernelBody`), in one pass that prepends to `acc`. -/
+def qfAtoms (φ : QF n) : List (Poly n) := go φ []
+where
+  go : QF n → List (Poly n) → List (Poly n)
+    | .atom a, acc => a.p :: acc
+    | .tt, acc | .ff, acc => acc
+    | .not p, acc => go p acc
+    | .and p q, acc | .or p q, acc => go p (go q acc)
 
 /-- Chain cell `i` of sorted endpoints lies in a search cell. -/
 def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool

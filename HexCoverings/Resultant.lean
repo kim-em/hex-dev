@@ -45,7 +45,8 @@ variable {k : Nat}
 def laplace (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
 
-/-- `laplace` in a monad, running `tick` inside the determinant (`Poly.pscM`). -/
+/-- `laplace` in a monad (`Poly.pscM`): the same value, computed by Brown's subresultant
+sequence after one `tick` for nonzero inputs and by the ticked determinant otherwise. -/
 def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
   return MvPoly.Kernel.toList (← Poly.pscM tick f g f.natDegree g.natDegree 0)
 

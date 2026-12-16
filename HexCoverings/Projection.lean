@@ -8,6 +8,9 @@ module
 
 public import HexCoverings.Basic
 public import HexResultant.Collins
+public import HexResultant.Subresultant
+public import HexResultant.BlockDeterminant
+public import HexMvGcd.Divide
 
 @[expose] public section
 
@@ -29,6 +32,11 @@ exact quotient, is within 10% of Laplace in the kernel on the corpus
 projections. On dense families it overtakes Laplace only from about `8 × 8`
 matrices, where both take tens of seconds or more per family. The comparison
 is the manual driver `hexcoverings_det_bench`.
+
+Native producers (`Poly.pscM`) compute the resultant of nonzero dense views at
+their degrees, the `j = 0` coefficient, by Brown's subresultant sequence
+(`DensePoly.resultantOrdered`), proved equal to the determinant
+(`Poly.resultant_eq`); the other coefficients use the ticked Laplace expansion.
 -/
 
 namespace Hex.Coverings
@@ -221,14 +229,47 @@ theorem detSquareM_id {size : Nat} (M : SubresultantMinor.Square (Poly n) size) 
     Id.run (detSquareM (pure ()) M) = detSquare M := by
   rw [detSquareM, detMinorM_id, minorView_finRange, detSquare]
 
-/-- `psc` with `detSquareM`. -/
+/-- The resultant `psc f g (deg f) (deg g) 0` of nonzero `f`, `g` by Brown's subresultant
+sequence (`DensePoly.resultantOrdered`), with the inputs ordered by degree and the swap sign
+`(-1)^{deg f · deg g}`. -/
+def resultant (f g : DensePoly (Poly n)) : Poly n :=
+  if g.size ≤ f.size then DensePoly.resultantOrdered f g
+  else SubresultantMinor.sign (f.natDegree * g.natDegree) * DensePoly.resultantOrdered g f
+
+/-- `psc` in a monad. The resultant of nonzero inputs at their degrees, the case of every
+discriminant and resultant of a projection, is computed by Brown's subresultant sequence
+(`resultant`) after one `tick`; every other coefficient by `detSquareM`. -/
 def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
     (df dg j : Nat) : m (Poly n) :=
-  detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+  if j = 0 ∧ df = f.natDegree ∧ dg = g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then do
+    tick
+    pure (resultant f g)
+  else detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+
+theorem resultant_eq (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
+    resultant f g = psc f g f.natDegree g.natDegree 0 := by
+  have hpsc : psc f g f.natDegree g.natDegree 0 =
+      DensePoly.Subresultant.coeffMinor 0 0 f g := by
+    simp only [psc, DensePoly.Subresultant.pscWith, DensePoly.Subresultant.coeffMinor,
+      DensePoly.Subresultant.coeffMinorAt, DensePoly.Subresultant.formalDegree, detSquare]
+    rw [DensePoly.natDegree_eq_size_sub_one f, DensePoly.natDegree_eq_size_sub_one g]
+  rw [hpsc, resultant]
+  split
+  · exact DensePoly.resultantOrdered_eq_coeffMinor f g hf hg (by assumption)
+  · rename_i hlt
+    rw [DensePoly.resultantOrdered_eq_coeffMinor g f hg hf (by omega),
+      DensePoly.Subresultant.coeffMinor_swap 0 0 f g]
+    simp only [DensePoly.Subresultant.formalDegree, DensePoly.natDegree_eq_size_sub_one,
+      Nat.sub_zero]
 
 theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
-    Id.run (pscM (pure ()) f g df dg j) = psc f g df dg j :=
-  detSquareM_id _
+    Id.run (pscM (pure ()) f g df dg j) = psc f g df dg j := by
+  unfold pscM
+  split
+  · rename_i h
+    obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
+    exact resultant_eq f g hf hg
+  · exact detSquareM_id _
 
 end Poly
 

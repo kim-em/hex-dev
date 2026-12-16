@@ -224,11 +224,14 @@ structure Conjunct (n : Nat) where
   level : Nat
   factors : List (Poly n)
 
-/-- Top-level conjunct atoms of a prepared formula in negation normal form. -/
-def Prepared.conjuncts : Prepared n → List (Conjunct n)
-  | .atom p c l fs => [⟨p, c, l, fs⟩]
-  | .and p q => p.conjuncts ++ q.conjuncts
-  | _ => []
+/-- Top-level conjunct atoms of a prepared formula in negation normal form, left to right, in
+one pass that prepends to `acc`. -/
+def Prepared.conjuncts (φ : Prepared n) : List (Conjunct n) := go φ []
+where
+  go : Prepared n → List (Conjunct n) → List (Conjunct n)
+    | .atom p c l fs, acc => ⟨p, c, l, fs⟩ :: acc
+    | .and p q, acc => go p (go q acc)
+    | _, acc => acc
 
 /-! # Cells and coverage -/
 
