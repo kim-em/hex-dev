@@ -7,20 +7,22 @@ For every record the oracle rebuilds the formula from its normalized integer
 terms and decides it with Z3's nonlinear real arithmetic (`qfnra`, nlsat).
 A Lean `sat` or `unsat` verdict must agree with a definite Z3 verdict; Lean's
 `unknown` and Z3's `unknown` are not disagreements. A `sat` record must also
-carry an exact model: each coordinate is an exact rational or the unique root
-of its integer polynomial, of degree at least two, in an open rational interval. Z3 checks existence
-and uniqueness of that root and that the formula holds at the selected point.
+carry an exact model: each coordinate has exactly one encoding, an exact
+rational or the unique root of its integer polynomial, of degree at least two
+(its leading coefficient nonzero), in an open rational interval. Z3 checks
+existence and uniqueness of that root, that the root is irrational (the exact
+value of Z3's model, which is unique, is not a rational constant), and that
+the formula holds at the selected point.
 The same checks apply to the literal sample of the model certificate
 (`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`), whose
 endpoints must also be dyadic, as the SPEC's literal sample requires, and not
 roots of `m`, as the replay's Tarski query requires, and whose `m` has degree one
-when the tuple is rational, as the SPEC's rational tuples do. The tuple is
-rational when every coordinate of the canonical model it must denote is an
-exact rational: the model's algebraic coordinates must carry polynomials of
-degree at least two, which `coverings_flint.py` also requires to be
-irreducible, so they are irrational. The certificate of `constant-true` is
-also checked with four such corruptions (`literal_mutations`), each of which must be rejected by the
-check it targets (its message is matched). An
+when the tuple is rational, as the SPEC's rational tuples do. The sample must
+denote the canonical model, whose algebraic coordinates are checked
+irrational, so the tuple is rational exactly when every model coordinate is an
+exact rational. The record of `constant-true` is also checked with seven
+corruptions (`literal_mutations`), each of which must be rejected by the check
+it targets (its message is matched). An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
 Those fields are metadata; the certificate's content is checked independently by
@@ -53,7 +55,7 @@ REQUIRED = {
 }
 # The record whose certificate `literal_mutations` corrupts.
 MUTATED = "constant-true"
-MUTATIONS = 4
+MUTATIONS = 7
 
 
 def literal_mutations(line):
@@ -61,8 +63,9 @@ def literal_mutations(line):
     `check_literal` must give (a substring of its message): `m = t (t - 1)`, whose second root
     is the endpoint `1`, and `m = t (t - 2)`, of degree two for the rational tuple `(0, 0)`,
     once with constant coordinates and once with the first written `t/1`. All keep the
-    isolated root `0` and the point. A fourth writes the model coordinate `0` as the root of
-    `t` in `(-1, 1)`, a rational coordinate in the algebraic encoding."""
+    isolated root `0` and the point. The others corrupt the first model coordinate `0`: as
+    the root of `t`, or of `t + 0 t²` (degree one, three coefficients), in `(-1, 1)`; as the
+    rational root `0` of `t (t - 2)` there; and with both a `rat` and a `poly` encoding."""
     out = []
     for what, m, num, expect in (
             ("a root of m at an endpoint", [0, -1, 1], [], "a root of m at an endpoint"),
@@ -73,9 +76,17 @@ def literal_mutations(line):
         bad["certificate"]["m"] = m
         bad["certificate"]["coords"][0]["num"] = num
         out.append((what, bad, expect))
-    bad = json.loads(line)
-    bad["model"][0] = {"poly": [0, 1], "lo": [-1, 1], "hi": [1, 1]}
-    out.append(("a rational model coordinate as the root of t", bad, "degree below two"))
+    for what, coord, expect in (
+            ("a model coordinate as the root of t", {"poly": [0, 1], "lo": [-1, 1], "hi": [1, 1]},
+             "degree below two"),
+            ("a model coordinate as the root of t + 0 t²",
+             {"poly": [0, 1, 0], "lo": [-1, 1], "hi": [1, 1]}, "degree below two"),
+            ("a model coordinate as the rational root of t (t - 2)",
+             {"poly": [0, -2, 1], "lo": [-1, 1], "hi": [1, 1]}, "rational root"),
+            ("a model coordinate with two encodings", {"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]}, "exactly one encoding")):
+        bad = json.loads(line)
+        bad["model"][0] = coord
+        out.append((what, bad, expect))
     return out
 
 
@@ -137,14 +148,30 @@ def solve(z3, constraints):
     return str(s.check())
 
 
+def rational_root(z3, constraints, x):
+    """Whether `x` is rational in a model of `constraints`, which determine it: the exact model
+    value is a rational constant rather than an algebraic number. The cvc5 adapter supplies its
+    own."""
+    if hasattr(z3, "rational_root"):
+        return z3.rational_root(constraints, x)
+    s = z3.SolverFor("QF_NRA")
+    s.set("timeout", 20000)
+    s.add(*constraints)
+    require(str(s.check()) == "sat", "an isolating interval contains no root")
+    return z3.is_rational_value(s.model().eval(x, model_completion=True))
+
+
 def coordinate(z3, x, coord):
+    require(isinstance(coord, dict) and set(coord) in ({"rat"}, {"poly", "lo", "hi"}),
+            "a model coordinate without exactly one encoding")
     if "rat" in coord:
         q = rat(coord["rat"])
         return [x == z3.RealVal(f"{q.numerator}/{q.denominator}")], None
     coeffs = coord["poly"]
     require(isinstance(coeffs, list) and all(type(c) is int for c in coeffs),
             "malformed minimal polynomial")
-    require(len(coeffs) >= 3, "a model coordinate polynomial of degree below two")
+    require(len(coeffs) >= 3 and coeffs[-1] != 0,
+            "a model coordinate polynomial of degree below two")
     lo, hi = rat(coord["lo"]), rat(coord["hi"])
     require(lo < hi, "empty isolating interval")
 
@@ -221,6 +248,8 @@ def check_record(z3, record):
             fixed, unique = coordinate(z3, x, coord)
             if unique is not None:
                 require(solve(z3, unique) == "unsat", f"interval for {x} is not isolating")
+                require(not rational_root(z3, fixed, x),
+                        f"{x} is a rational root in the algebraic encoding")
             point += fixed
         require(solve(z3, point) == "sat", "an isolating interval contains no root")
         require(solve(z3, point + [z3.Not(phi)]) == "unsat", "model falsifies the formula")
