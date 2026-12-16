@@ -294,8 +294,9 @@ certificate; a verdict whose replay fails, including by exhausting a resource
 limit, is an ordinary failure and is retried at the next request (on the
 disjunction fallback below, after direct containment at the same request).
 A replayed false verdict and an exactly zero original divisor are final, since
-finer bounds cannot change them. A failed cell construction (outside the
-disjunction fallback below, where direct containment is tried next) ends the pass when
+finer bounds cannot change them. A cell construction that fails before any
+verdict replay (outside the disjunction fallback below, where direct containment
+is tried next) ends the pass when
 the radical of the non-linear atoms has a repeated root at the source
 valuation: replay needs a nonzero leading coefficient on every element of the
 radical's squarefree chain, so no request can certify those cells, singleton
@@ -362,8 +363,8 @@ also requires that every interval lies weakly on one side of every point. A
 real point lies in one cell of each decomposition, and the replay evaluates the
 formula on each pair of cells that meet, decided by comparing interval endpoints
 with the points. If bisection reaches a carrier root equal to a rational point,
-or any part of this certificate fails to build, the goal uses the carrier of
-all atoms.
+or a true verdict fails to build or replay, the goal uses the carrier of all
+atoms; a false verdict whose replay fails is an ordinary failure, as above.
 
 With `k` carrier roots and `r` rational points the replay tests the
 `(2k + 1)(2r + 1)` candidate pairs of cells and evaluates the formula, reading
@@ -413,9 +414,9 @@ in the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic at
 with a rational leading coefficient, a constant term in the coordinates and a
 formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
 shared), the last two only in the extended pass. After those rules and before
-direct containment, a universal goal whose body is a disjunction with linear
-atoms beside other atoms tries cells with a direct-containment fallback
-(below); every
+direct containment, a universal goal with no retained caller hypothesis whose
+body is a disjunction with linear atoms beside other atoms tries cells with a
+direct-containment fallback (described above); every
 other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
 containment proves a universal quadratic only when nonlinear arithmetic finds
 the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
