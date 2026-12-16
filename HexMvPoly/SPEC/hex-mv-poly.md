@@ -262,7 +262,8 @@ fallbacks with unconditional denotation laws; the public budgets suffice to
 reach the empty or singleton cases without using those fallbacks.
 
 `denote` reads exact-length exponent lists as `Mono n` and sums their
-monomials in the Mathlib-free reference type. The public laws are
+monomials in the Mathlib-free reference type; compiled code builds the sum in
+bulk through `MvPoly.ofTerms` (`denote_eq_ofTerms`). The public laws are
 `denote_one`, `denote_add`, `denote_sub`, `denote_mul`, `denote_neg`, `denote_smul`, and
 `evalAt_denote`. Every arithmetic operation preserves `Canonical`; on
 canonical inputs:
@@ -502,8 +503,9 @@ constant number of comparisons.
 | `Kernel.add` | linear merge of descending term lists | `O(n · (s+t))` |
 | `Kernel.mul` | translate rows, then balanced merge rounds | `O(n · s · t · log(s+1))` |
 | `Kernel.neg`, `Kernel.smul` | map coefficients and drop zeros | `O(s)` coefficient operations |
-| `Kernel.normalize` | insert arbitrary terms into descending order | `O(n · s²)` |
-| `Kernel.toList` | check reversed stream, otherwise normalize | `O(n · s)` for `Mono.lex`, `O(n · s²)` worst case |
+| `Kernel.normalize` | insert arbitrary terms into descending order (kernel); return strictly descending input unchanged, otherwise stably sort the reversed input and combine each run of equal exponents (compiled) | `O(n · s²)` kernel, `O(n · s log s)` compiled, `O(n · s)` compiled on strictly descending input |
+| `Kernel.toList` | check reversed stream, otherwise normalize | `O(n · s)` for `Mono.lex`; otherwise `O(n · s²)` kernel, `O(n · s log s)` compiled |
+| `Kernel.denote` | sum of monomials (definition); bulk `MvPoly.ofTerms` (compiled) | `O(n · s log s)` compiled |
 | `Kernel.evalAt` | structural linear powers and term sum | `O(s · n · (d+1))` coefficient operations |
 
 Multiplication is the one to fix now rather than defer, per design
