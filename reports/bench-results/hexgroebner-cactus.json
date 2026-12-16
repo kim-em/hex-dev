@@ -900,6 +900,19 @@
       "previous_order": 5723,
       "capsule": "raw/f4-cactus-c42d404fe-b9e827357c32.tar.xz",
       "capsule_sha256": "200491c7a8133764ee230c144bab6155504fe0d84bc1778344113cbb113d36cb"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "c69ac8d623e1f110c9531d16b0359192ec1281a0",
+      "commit": "8a7d95f2279644585257d1df88af63d69300d9cb",
+      "pr": 11452,
+      "pr_commit": "8a7d95f2279644585257d1df88af63d69300d9cb",
+      "subject": "perf(groebner): native rewriter scan for the signature rewrite criterion (Part of #10987) (#11452)",
+      "date": "2026-12-16",
+      "order": 5729,
+      "previous_order": 5728,
+      "capsule": "raw/f4-cactus-8a7d95f22-7baa3c94f73e.tar.xz",
+      "capsule_sha256": "4540d9cbb2f270a859bfa4748e816ae21920e9da44a994fe3f3f921c240d4114"
     }
   ],
   "comparators": {
