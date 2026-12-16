@@ -92,7 +92,7 @@ through `Poly.pscM` (and inside it as `Poly.pscM` does: none inside Brown's
 sequence, in Laplace as `Poly.detSquareM` does; Collins self pairs
 are in closed form and run none), lifted stack member and cell,
 re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
-sample, root-count fact, root isolation, resultant certificate, member and
+sample, root-count fact, stack root isolation, resultant certificate, member and
 cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
 collection and a single root isolation run between two ticks.
 

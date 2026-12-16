@@ -38,7 +38,7 @@ chooses another); a level that is not a certified squarefree basis, or a certifi
 export or check, falls back to Collins'. Its free cells decide whether the stated answer is right,
 so a goal that is false somewhere is reported, never proved; the report waits until the compiled
 checker accepts a certificate of the run's own answer, which differs from the stated one at a free
-sample. Export checks the system before every sample point, root-count fact, root isolation,
+sample. Export checks the system before every sample point, root-count fact, stack root isolation,
 projection member, resultant certificate and cell, and its error names an export limit that
 was hit. The exported certificate is vetted by the compiled checker (`Hex.CAD.Cert.checkQEM`,
 which checks the system at every cover, node and resultant), quoted as a literal, the kernel
