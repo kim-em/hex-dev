@@ -51,9 +51,18 @@ structure State where
   /-- Formula nodes already constructed, including expansion of local definitions. -/
   formulaSize : Nat := 0
   inputs : Array Expr := #[]
+  /-- The index in `inputs` of each numerator, so that equal atom numerators
+  share one ring batch entry. -/
+  inputIds : Std.HashMap Expr Nat := {}
   binders : Array Expr := #[]
   /-- Proved valuation equalities `F = V`, shared by every atom of a scope. -/
   coordinates : Array (Expr × Expr × Expr) := #[]
+  /-- The valuation of each binder scope, built once and shared by every atom
+  of the scope. -/
+  valuations : Std.HashMap (Array Expr) Expr := {}
+  /-- The projection of sealed ring atoms into a binder scope, by atoms and
+  scope, built once and shared by every atom of the scope. -/
+  projections : Std.HashMap (Array Expr × Array Expr) Expr := {}
   /-- Polynomial views already computed, by source pointer, with the coordinates
   they were computed against. A shared source subterm is viewed once, so the
   walk follows the size of the source as a DAG, and equal subterms get the
