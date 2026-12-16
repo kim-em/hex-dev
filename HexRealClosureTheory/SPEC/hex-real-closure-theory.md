@@ -277,6 +277,14 @@ invalid even for an operand whose serialization did not change. Old handles cann
 new contexts without transport. Pure local inversion and a persisted split
 must give equal quotient values.
 
+For a submitted live frame, `Context.transport?_success` and
+`Context.transport?_sound` give this for a `Conversion.Model` into a real
+closed ordered field: transport succeeds, the interpreted values,
+interpreted polynomials and selected roots of the transported frame equal
+those of the submitted frame in order, and the conversion preserves native
+comparison of every pair of source values. Discovery and transport of the
+full live DAG, with identity and composition of that transport, remain.
+
 `Tower.Inclusion.Model` interprets the actual native inclusion; its target is
 the conversion model with the checked target ownership. It preserves original
 values, complete polynomial interpretations, equality and comparison. Semantic
