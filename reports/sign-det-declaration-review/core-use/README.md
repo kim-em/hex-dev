@@ -65,8 +65,9 @@ ordered results for cross-level coefficient evidence, but no production module
 uses it; its only clients are a conformance fixture, one example and a manual
 section. Hex-real-closure carries child coefficient packets through the graph
 codec's element codec and owns the cross-level requirement in its SPEC. The
-deletion of the envelope, its fixture, example and manual section is a separate
-source change.
+envelope, its fixture, example and manual section were deleted in
+[#11576](https://github.com/kim-em/hex-dev/pull/11576), after this capture; the
+captured revision and its derived rows are unchanged.
 
 Anonymous instances and field meaning retain the dispositions in the owning
 source-review groups. Counts, paths and lints do not replace those judgments.

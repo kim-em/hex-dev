@@ -279,7 +279,11 @@ covers 34 named declarations, sixteen fields and literal equality/Repr instances
 used by both selection-bound proofs. Versioned byte parsing, ordered result
 bindings and structural dependencies remain separate from the supplied local
 reader's mathematical contract. The existing nested dependency fixture is reused;
-this assessment does not establish whole-pair acceptance.
+this assessment does not establish whole-pair acceptance. The core-use review
+later decided the 30 dependency-envelope declarations `remove`; `Dependencies`,
+`DependenciesCodec` and that fixture were deleted in
+[#11576](https://github.com/kim-em/hex-dev/pull/11576). The assessment remains as
+the record of the removed source.
 
 The conversion/dependency modules and their individual assessments are archived
 at `audit/issue-10575-sign-det-dependencies-input-v3`. Its module/assessment
