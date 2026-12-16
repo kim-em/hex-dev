@@ -44,14 +44,15 @@ The call chain, read from the source:
    of that function's `r₀` multiplications. The function evaluates
    polynomials at `r₀`-field points by Horner's rule: the linear query at
    the descriptor endpoints, and in `Context.rootSide` the defining polynomial
-   at the query's zero, which `Context.rootSide` forms with one more
-   multiplication.
+   at the query's zero (which `Context.rootSide` forms with one more
+   multiplication) and, when that value is nonzero, at the upper endpoint.
 3. Each Horner step includes an `r₀` `Element.mul`, which is a `DensePoly ℚ(ε)`
    product of the two stored `r₀` representatives followed by `Element.ofPoly`.
 
-In [sizes.stderr](sizes.stderr) (600 s cap) the open product at the cap has
-the following operand sizes, with all 11 + 11 coefficients reduced. The capture
-below shows that both operands are the same stored `r₀` value and share one
+In [sizes.stderr](sizes.stderr) (600 s cap) the product open at the last
+stack sample has the following operand sizes, with all 11 + 11 coefficients
+reduced; the 900 s stack run recorded no sizes. The separate capture below
+shows that both operands are the same stored `r₀` value and share one
 denominator:
 - 11 coefficients in `r₀`'s variable, so degree 10 against a defining
   polynomial of degree 4;
@@ -91,10 +92,12 @@ For the 11×11 square that is 21 normalizations. Results:
   that product's operands to [operands.txt](operands.txt) before multiplying.
   - [micro-full.stderr](micro-full.stderr): all 22 operand coefficients share
     one denominator of `ε`-degree 30. Neither the production product (`old`)
-    nor `clearMul` (`new`) finished this one product within its 1200 s cap:
-    each mode logged its start line and wrote no result line (the run's
-    standard output was empty).
-  - [micro-parts.stdout](micro-parts.stdout) ([run12.sh](run12.sh)) splits
+    nor `clearMul` (`new`) finished this one product within its 1200 s cap.
+    Each mode logged its start line. The standard output
+    [micro-full.stdout](micro-full.stdout) is empty, and the job log
+    [run11.log](run11.log) records exit status 124 (timeout) for both modes.
+  - [micro-parts.stdout](micro-parts.stdout) ([run12.sh](run12.sh),
+    [run12.log](run12.log)) splits
     `clearMul`. The cleared products and sums take 0.1 s and give 21
     numerators of `ε`-degree 40–60 over a denominator of `ε`-degree 60. The
     first full normalization, `RationalFn.ofFraction?` on the degree-56
@@ -109,7 +112,9 @@ For the 11×11 square that is 21 normalizations. Results:
 
 **Disposition.** Diagnostic only.
 - Reduction of the `ℚ(ε)` coefficients is not missing: every operand is coprime by construction and by the run-time check.
-- Removing the per-term gcds does not let `r₂` finish.
+- The 900 s clean run with the product with cleared denominators
+  ([run10.log](run10.log)) logged no `r₂` completion and still had a
+  `clearMul` call open at its final stack sample.
 - In the product with cleared denominators on the captured operands, the
   cleared products and sums take 0.1 s and one full normalization takes
   167 s.

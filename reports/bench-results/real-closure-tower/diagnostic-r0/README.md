@@ -74,7 +74,8 @@ identify the work after that snapshot.
 **Clean-arm follow-up.** [stall/README.md](stall/README.md) adds an open-timer
 stack in separate clean reruns; the work after this run's final snapshot
 remains unidentified. In a 900 s rerun a single `r₀` product inside an `r₁`
-interval-sign test is still open 401 s after it started. A capture shows that both operands are the same stored value, of
+interval-sign test is still open at the last stack sample, 401 s after it
+started. A separate capture shows that both operands are the same stored value, of
 degree 10 in `r₀`'s variable; the clean arm permits this degree. Its `ℚ(ε)`
 coefficients are reduced, share a denominator of `ε`-degree 30 and reach
 119 bits.

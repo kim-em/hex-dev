@@ -112,7 +112,7 @@ completed calls. Multiplied out, 7 × 0.44 s = 3.1 s against 3.52 s at `r₁`, a
 probe run's depth-1 calls and `N` from the run without the probe, 18 of whose
 49 calls are at depth 2, so the agreement does not validate `t` across runs
 or depths. From `r₁` to the `r₂` window
-the mean certificate construction time grows 11.8×. Within `r₂` the cumulative mean
+the mean re-timed construction time `t` of the `q` and `q²` certificates grows 11.8×. Within `r₂` the cumulative mean
 time per BKR call is 5.2 s at the final snapshot of the 300 s run and 10.6 s
 at that of the 1800 s run. At depth 1, the mean serialized base-sign argument was
 about 122–123 B, while the maximum rose from 5198 B to 9772 B. These arguments are

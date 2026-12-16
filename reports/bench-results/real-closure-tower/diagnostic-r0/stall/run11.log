@@ -1,0 +1,12 @@
+== hexr job w22i-p4 head a3631743541c4e289ffb20101001c12322d4b755 cpus 1 start 2026-12-16T19:18:10Z
+== cmd: bash prof/run11.sh
+hexr-lease: holding cores 97
+cpu 97
+== clean start 19:18:10
+== clean exit 124 end 19:28:10
+== micro new start 19:28:10
+== micro new exit 124 end 19:48:10
+== micro old start 19:48:10
+== micro old exit 124 end 20:08:10
+== done
+== exit 0 end 2026-12-16T20:08:10Z
