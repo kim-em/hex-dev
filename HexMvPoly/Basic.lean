@@ -8,6 +8,7 @@ module
 
 public import HexBasic.ListShim
 public import HexMvPoly.Mono
+public import HexMvPoly.Terms
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -21,18 +22,20 @@ namespace Hex
 
 open scoped Hex
 
-universe u
+universe u v
 
-/-- A canonical distributed multivariate polynomial. The backing tree map
-stores only nonzero coefficients and uses the explicit comparator `cmp`. -/
+/-- A canonical distributed multivariate polynomial: its terms in strictly
+increasing `cmp` order, with no zero coefficient. -/
 structure MvPoly (n : Nat) (R : Type u) [Zero R]
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
-  /-- Internal backing map. Consumers should use `termsList`, `foldTerms`,
-  `monomials`, and `termCount` so the representation can change. -/
-  termsInternal : Std.ExtTreeMap (Mono n) R cmp
-  /-- Canonical-form invariant: zero coefficients are absent. -/
-  nonzeroInternal : ∀ m : Mono n, termsInternal[m]? ≠ some 0
+  /-- The terms. Consumers should use `termsList`, `foldTerms`, `monomials`,
+  and `termCount` so the representation can change. -/
+  terms : Array (Mono n × R)
+  /-- The monomials strictly increase. -/
+  sorted : MvPoly.Terms.Sorted cmp terms.toList
+  /-- No stored coefficient is zero. -/
+  nonzero : ∀ t ∈ terms.toList, t.2 ≠ 0
 
 namespace MvPoly
 
@@ -45,7 +48,16 @@ variable [Zero R]
 
 /-- The absent coefficient of a monomial. -/
 @[inline] def coeff? (m : Mono n) (p : MvPoly n R cmp) : Option R :=
-  p.termsInternal[m]?
+  Terms.get? cmp m p.terms.toList
+
+/-- Compiled `coeff?`: binary search in the term array. -/
+@[inline] def coeff?Impl (m : Mono n) (p : MvPoly n R cmp) : Option R :=
+  Terms.find? cmp p.terms m
+
+/-- Compile `coeff?` as a binary search. -/
+@[csimp] theorem coeff?_eq_impl : @coeff? = @coeff?Impl := by
+  funext n R cmp _ _ _ m p
+  exact (Terms.find?_eq p.sorted m).symm
 
 /-- Coefficient of a monomial, returning zero outside the support. -/
 @[inline] def coeff (m : Mono n) (p : MvPoly n R cmp) : R :=
@@ -53,20 +65,27 @@ variable [Zero R]
 
 /-- Ordered term list, in increasing `cmp` order. -/
 def termsList (p : MvPoly n R cmp) : List (Mono n × R) :=
-  p.termsInternal.toList
+  p.terms.toList
 
 /-- The canonical term list determines a polynomial. -/
 theorem termsList_inj {p q : MvPoly n R cmp}
     (h : p.termsList = q.termsList) : p = q := by
-  have ht : p.termsInternal = q.termsInternal :=
-    Std.ExtTreeMap.toList_inj.mp h
   cases p with
-  | mk pt hp =>
+  | mk pt hp hpz =>
       cases q with
-      | mk qt hq =>
-          simp only at ht
-          subst qt
+      | mk qt hq hqz =>
+          have ht : pt = qt := Array.toList_inj.mp h
+          subst ht
           rfl
+
+/-- The term list is strictly increasing. -/
+theorem sorted_termsList (p : MvPoly n R cmp) : Terms.Sorted cmp p.termsList :=
+  p.sorted
+
+/-- No coefficient in the term list is zero. -/
+theorem ne_zero_of_mem_termsList (p : MvPoly n R cmp) {t : Mono n × R}
+    (h : t ∈ p.termsList) : t.2 ≠ 0 :=
+  p.nonzero t h
 
 /-- Compatibility spelling for consumers that iterate over all terms. -/
 def toList (p : MvPoly n R cmp) : List (Mono n × R) :=
@@ -75,20 +94,20 @@ def toList (p : MvPoly n R cmp) : List (Mono n × R) :=
 /-- Fold over terms in increasing `cmp` order. -/
 @[inline] def foldTerms (f : α → Mono n → R → α) (init : α)
     (p : MvPoly n R cmp) : α :=
-  p.termsInternal.foldl f init
+  p.terms.foldl (fun acc t => f acc t.1 t.2) init
 
 /-- `foldTerms` folds over `termsList` in order. -/
 theorem foldTerms_eq_foldl_termsList (f : α → Mono n → R → α) (init : α)
     (p : MvPoly n R cmp) :
     p.foldTerms f init = p.termsList.foldl (fun acc t => f acc t.1 t.2) init := by
   unfold foldTerms termsList
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [Array.foldl_toList]
 
 /-- A term occurs in `termsList` exactly when lookup returns its
 coefficient. -/
 theorem mem_termsList_iff {p : MvPoly n R cmp} {m : Mono n} {c : R} :
     (m, c) ∈ p.termsList ↔ p.coeff? m = some c :=
-  Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some
+  (Terms.get?_eq_some_iff p.sorted).symm
 
 /-- Monomials in the support, in increasing `cmp` order. -/
 def monomials (p : MvPoly n R cmp) : List (Mono n) :=
@@ -99,18 +118,23 @@ def support (p : MvPoly n R cmp) : List (Mono n) :=
   monomials p
 
 /-- The canonical support enumeration contains no duplicate monomials. -/
-theorem monomials_nodup (p : MvPoly n R cmp) : p.monomials.Nodup := by
-  unfold monomials termsList
-  rw [Std.ExtTreeMap.map_fst_toList_eq_keys]
-  exact p.termsInternal.nodup_keys
+theorem monomials_nodup (p : MvPoly n R cmp) : p.monomials.Nodup :=
+  Terms.nodup_map_fst p.sorted
 
 /-- A monomial occurs in the ordered monomial list exactly when coefficient
 lookup succeeds. -/
 theorem mem_monomials_iff_isSome (m : Mono n) (p : MvPoly n R cmp) :
     m ∈ p.monomials ↔ (p.coeff? m).isSome := by
-  unfold monomials termsList coeff?
-  rw [Std.ExtTreeMap.map_fst_toList_eq_keys, Std.ExtTreeMap.mem_keys,
-    Std.ExtTreeMap.mem_iff_isSome_getElem?]
+  unfold monomials
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨⟨k, c⟩, hmem, rfl⟩
+    rw [mem_termsList_iff.mp hmem]
+    rfl
+  · intro h
+    cases hc : p.coeff? m with
+    | none => rw [hc] at h; cases h
+    | some c => exact ⟨(m, c), mem_termsList_iff.mpr hc, rfl⟩
 
 /-- A monomial occurs in the ordered monomial list exactly when its
 coefficient is nonzero. -/
@@ -121,11 +145,7 @@ coefficient is nonzero. -/
   cases hcoeff : coeff? m p with
   | none => simp
   | some c =>
-      have hc : c ≠ 0 := by
-        intro hzero
-        apply p.nonzeroInternal m
-        unfold coeff? at hcoeff
-        simpa [hzero] using hcoeff
+      have hc : c ≠ 0 := p.nonzero _ (mem_termsList_iff.mpr hcoeff)
       simp [hc]
 
 /-- Membership in the support is equivalent to having a nonzero
@@ -150,25 +170,17 @@ theorem coeff_eq_zero_of_not_mem (m : Mono n) (p : MvPoly n R cmp)
 theorem coeff_eq_of_mem_terms (p : MvPoly n R cmp) {m : Mono n} {c : R}
     (h : (m, c) ∈ p.termsList) :
     coeff m p = c := by
-  unfold termsList at h
-  have hcoeff := Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some.mp h
-  unfold coeff coeff?
-  rw [hcoeff]
+  unfold coeff
+  rw [mem_termsList_iff.mp h]
   rfl
 
 /-- Number of nonzero terms. -/
 @[inline] def termCount (p : MvPoly n R cmp) : Nat :=
-  p.termsInternal.size
+  p.terms.size
 
-/-- Greatest term in `cmp` order.
-
-This uses the tree's logarithmic maximum-key query followed by one logarithmic
-lookup. Keeping the definition in terms of the public key and lookup API gives
-downstream proofs access to the complete maximum-entry specification even
-though `Std.ExtTreeMap.maxEntry?` currently lacks corresponding lemmas. -/
+/-- Greatest term in `cmp` order: the last entry. -/
 @[inline] def maxTerm? (p : MvPoly n R cmp) : Option (Mono n × R) :=
-  p.termsInternal.maxKey?.bind fun m =>
-    p.termsInternal[m]?.map fun c => (m, c)
+  p.terms.back?
 
 /-- A maximum term is exactly a stored coefficient whose monomial bounds
 every supported monomial in `cmp` order. -/
@@ -177,51 +189,46 @@ theorem maxTerm?_eq_some_iff (p : MvPoly n R cmp)
     p.maxTerm? = some (m, c) ↔
       p.coeff? m = some c ∧
         ∀ k ∈ p.monomials, (cmp k m).isLE := by
+  have hback : p.maxTerm? = p.termsList.getLast? := by
+    unfold maxTerm? termsList
+    rcases p.terms with ⟨l⟩
+    simp [Array.back?_eq_getElem?, List.getLast?_eq_getElem?]
+  rw [hback, ← mem_termsList_iff]
+  have hs := p.sorted_termsList
+  unfold monomials
+  generalize p.termsList = l at hs
   constructor
-  · intro hterm
-    unfold maxTerm? at hterm
-    cases hmax : p.termsInternal.maxKey? with
-    | none =>
-        simp [hmax] at hterm
-    | some k =>
-        cases hcoeff : p.termsInternal[k]? with
-        | none =>
-            simp [hmax, hcoeff] at hterm
-        | some value =>
-            simp only [hmax, Option.bind_some, hcoeff, Option.map_some,
-              Option.some.injEq, Prod.mk.injEq] at hterm
-            rcases hterm with ⟨rfl, rfl⟩
-            constructor
-            · exact hcoeff
-            · intro k hk
-              have hbound :=
-                (Std.ExtTreeMap.maxKey?_eq_some_iff_mem_and_forall.mp hmax).2
-                  k
-              apply hbound
-              rw [Std.ExtTreeMap.mem_iff_isSome_getElem?]
-              exact (mem_monomials_iff_isSome k p).mp hk
-  · rintro ⟨hcoeff, hbound⟩
-    change p.termsInternal[m]? = some c at hcoeff
-    have hmem : m ∈ p.termsInternal := by
-      rw [Std.ExtTreeMap.mem_iff_isSome_getElem?]
-      simp [hcoeff]
-    have hmax : p.termsInternal.maxKey? = some m := by
-      apply Std.ExtTreeMap.maxKey?_eq_some_iff_mem_and_forall.mpr
-      refine ⟨hmem, ?_⟩
-      intro k hk
-      apply hbound k
-      rw [mem_monomials_iff_isSome]
-      unfold coeff?
-      rw [← Std.ExtTreeMap.mem_iff_isSome_getElem?]
-      exact hk
-    unfold maxTerm?
-    rw [hmax]
-    simp [hcoeff]
+  · intro h
+    have hmem : (m, c) ∈ l := List.mem_of_getLast? h
+    refine ⟨hmem, ?_⟩
+    intro k hk
+    rcases List.mem_map.mp hk with ⟨t, ht, rfl⟩
+    obtain ⟨front, hfront⟩ := List.getLast?_eq_some_iff.mp h
+    subst hfront
+    rcases List.mem_append.mp ht with ht | ht
+    · have := (List.pairwise_append.mp hs).2.2 t ht (m, c) List.mem_cons_self
+      rw [this]
+      rfl
+    · rw [List.mem_singleton.mp ht]
+      exact Std.ReflCmp.isLE_rfl
+  · rintro ⟨hmem, hbound⟩
+    obtain ⟨front, back, rfl⟩ := List.append_of_mem hmem
+    cases back with
+    | nil => simp
+    | cons b bs =>
+        exfalso
+        have hlt : cmp m b.1 = .lt :=
+          (List.pairwise_cons.mp (List.pairwise_append.mp hs).2.1).1 b
+            List.mem_cons_self
+        have hle := hbound b.1 (List.mem_map.mpr ⟨b, by simp, rfl⟩)
+        rw [Std.OrientedCmp.gt_of_lt hlt] at hle
+        cases hle
 
 /-- The zero polynomial. -/
 def zero : MvPoly n R cmp where
-  termsInternal := ∅
-  nonzeroInternal := by simp
+  terms := #[]
+  sorted := List.Pairwise.nil
+  nonzero := by simp
 
 instance : Zero (MvPoly n R cmp) where
   zero := zero
@@ -231,43 +238,32 @@ instance : Inhabited (MvPoly n R cmp) :=
 
 /-- The stored representation contains no explicit zero coefficient. -/
 theorem coeff?_ne_zero (p : MvPoly n R cmp) (m : Mono n) :
-    coeff? m p ≠ some 0 :=
-  p.nonzeroInternal m
+    coeff? m p ≠ some 0 := fun h =>
+  p.nonzero _ (mem_termsList_iff.mpr h) rfl
+
+/-- Lookup is determined by the coefficient. -/
+theorem coeff?_eq (p : MvPoly n R cmp) (m : Mono n) [DecidableEq R] :
+    coeff? m p = if coeff m p = 0 then none else some (coeff m p) := by
+  unfold coeff
+  cases h : coeff? m p with
+  | none => simp
+  | some c =>
+      have hc : c ≠ 0 := fun hz => coeff?_ne_zero p m (hz ▸ h)
+      simp [hc]
 
 /-- Coefficients determine a canonical multivariate polynomial. -/
 @[ext] theorem ext {p q : MvPoly n R cmp}
     (h : ∀ m, coeff m p = coeff m q) : p = q := by
-  cases p with
-  | mk pt hp =>
-    cases q with
-    | mk qt hq =>
-      have ht : pt = qt := Std.ExtTreeMap.ext_getElem? fun m => by
-        have hm := h m
-        change pt[m]?.getD 0 = qt[m]?.getD 0 at hm
-        cases hpt : pt[m]? with
-        | none =>
-          cases hqt : qt[m]? with
-          | none => rfl
-          | some c =>
-            simp [hpt, hqt] at hm
-            exfalso
-            apply hq m
-            simp [hqt, ← hm]
-        | some c =>
-          cases hqt : qt[m]? with
-          | none =>
-            simp [hpt, hqt] at hm
-            exfalso
-            apply hp m
-            simp [hpt, hm]
-          | some d =>
-            simp [hpt, hqt] at hm
-            simp [hm]
-      cases ht
-      rfl
+  classical
+  apply termsList_inj
+  apply Terms.ext p.sorted q.sorted
+  intro m
+  have hp := coeff?_eq p m
+  have hq := coeff?_eq q m
+  unfold coeff? at hp hq
+  rw [hp, hq, h m]
 
-/-- Boolean equality compares ordered term lists, avoiding the tree map's
-derived equality implementation in the kernel replay path. -/
+/-- Boolean equality compares ordered term lists. -/
 instance [DecidableEq R] : BEq (MvPoly n R cmp) where
   beq p q := decide (p.termsList = q.termsList)
 
@@ -275,16 +271,7 @@ instance [DecidableEq R] : LawfulBEq (MvPoly n R cmp) where
   eq_of_beq := by
     intro p q h
     change decide (p.termsList = q.termsList) = true at h
-    have hl : p.termsList = q.termsList := of_decide_eq_true h
-    have ht : p.termsInternal = q.termsInternal :=
-      Std.ExtTreeMap.toList_inj.mp hl
-    cases p with
-    | mk pt hp =>
-      cases q with
-      | mk qt hq =>
-        simp only at ht
-        subst ht
-        rfl
+    exact termsList_inj (of_decide_eq_true h)
   rfl := by
     intro p
     change decide (p.termsList = p.termsList) = true
@@ -292,19 +279,8 @@ instance [DecidableEq R] : LawfulBEq (MvPoly n R cmp) where
 
 instance [DecidableEq R] : DecidableEq (MvPoly n R cmp) := fun p q =>
   match decEq p.termsList q.termsList with
-  | isTrue hl =>
-      isTrue <| by
-        have ht : p.termsInternal = q.termsInternal :=
-          Std.ExtTreeMap.toList_inj.mp hl
-        cases p with
-        | mk pt hp =>
-          cases q with
-          | mk qt hq =>
-            simp only at ht
-            subst ht
-            rfl
-  | isFalse hl =>
-      isFalse fun hpq => hl (congrArg termsList hpq)
+  | isTrue hl => isTrue (termsList_inj hl)
+  | isFalse hl => isFalse fun hpq => hl (congrArg termsList hpq)
 
 /-- A single term, dropping it when its coefficient is zero. -/
 def monomial [BEq R] [LawfulBEq R] (m : Mono n) (c : R) : MvPoly n R cmp :=
@@ -312,13 +288,9 @@ def monomial [BEq R] [LawfulBEq R] (m : Mono n) (c : R) : MvPoly n R cmp :=
   if hc : c = 0 then
     0
   else
-    { termsInternal := (∅ : Std.ExtTreeMap (Mono n) R cmp).insert m c
-      nonzeroInternal := by
-        intro k
-        rw [Std.ExtTreeMap.getElem?_insert]
-        split
-        · simpa using hc
-        · simp }
+    { terms := #[(m, c)]
+      sorted := by simp
+      nonzero := by simpa using hc }
 
 /-- A constant polynomial. -/
 def C [BEq R] [LawfulBEq R] (c : R) : MvPoly n R cmp :=
@@ -333,16 +305,84 @@ coefficient is zero. -/
 def addMonomial [Add R] [BEq R] [LawfulBEq R]
     (p : MvPoly n R cmp) (m : Mono n) (c : R) : MvPoly n R cmp :=
   letI : DecidableEq R := instDecidableEqOfLawfulBEq
-  { termsInternal := p.termsInternal.alter m fun old =>
-      let c' := old.getD 0 + c
-      if c' = 0 then none else some c'
-    nonzeroInternal := by
-      intro k
-      rw [Std.ExtTreeMap.getElem?_alter]
-      split
-      · simp only
-        split <;> simp_all
-      · exact p.nonzeroInternal k }
+  { terms := (Terms.insert cmp m c p.terms.toList).toArray
+    sorted := by
+      rw [List.toList_toArray]
+      exact Terms.sorted_insert p.sorted m c
+    nonzero := by
+      rw [List.toList_toArray]
+      exact Terms.nonzero_insert p.nonzero m c }
+
+/-- Compiled `addMonomial`: one binary search and one in-place splice, and a
+single comparison when `m` exceeds every monomial. -/
+def addMonomialImpl [Add R] [BEq R] [LawfulBEq R]
+    (p : MvPoly n R cmp) (m : Mono n) (c : R) : MvPoly n R cmp :=
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  { terms := Terms.insertArray cmp p.terms m c
+    sorted := by
+      rw [Terms.insertArray_eq p.sorted, List.toList_toArray]
+      exact Terms.sorted_insert p.sorted m c
+    nonzero := by
+      rw [Terms.insertArray_eq p.sorted, List.toList_toArray]
+      exact Terms.nonzero_insert p.nonzero m c }
+
+/-- Compile `addMonomial` as an in-place splice. -/
+@[csimp] theorem addMonomial_eq_impl : @addMonomial = @addMonomialImpl := by
+  funext n R cmp _ _ _ _ _ _ p m c
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  unfold addMonomial addMonomialImpl
+  simp only [Terms.insertArray_eq p.sorted]
+
+/-- The term list after adding a monomial. -/
+theorem termsList_addMonomial [Add R] [BEq R] [LawfulBEq R]
+    (p : MvPoly n R cmp) (m : Mono n) (c : R) :
+    (p.addMonomial m c).termsList =
+      letI : DecidableEq R := instDecidableEqOfLawfulBEq
+      Terms.insert cmp m c p.termsList := by
+  unfold addMonomial termsList
+  rw [List.toList_toArray]
+
+/-- Map the coefficients, keeping the monomials, hence their order, and
+dropping zero results. -/
+def mapNZ {S : Type v} [Zero S] [BEq S] [LawfulBEq S] (g : Mono n → R → S)
+    (p : MvPoly n R cmp) : MvPoly n S cmp :=
+  letI : DecidableEq S := instDecidableEqOfLawfulBEq
+  { terms := p.terms.filterMap fun t =>
+      if g t.1 t.2 = 0 then none else some (t.1, g t.1 t.2)
+    sorted := by
+      rw [Array.toList_filterMap]
+      exact Terms.sorted_mapNZ p.sorted g
+    nonzero := by
+      rw [Array.toList_filterMap]
+      exact Terms.nonzero_mapNZ _ g }
+
+/-- Lookup after a coefficient map. -/
+theorem coeff?_mapNZ {S : Type v} [Zero S] [BEq S] [LawfulBEq S]
+    (g : Mono n → R → S) (p : MvPoly n R cmp) (m : Mono n) :
+    coeff? m (mapNZ g p) =
+      letI : DecidableEq S := instDecidableEqOfLawfulBEq
+      (coeff? m p).bind fun c => if g m c = 0 then none else some (g m c) := by
+  letI : DecidableEq S := instDecidableEqOfLawfulBEq
+  unfold coeff? mapNZ
+  simp only [Array.toList_filterMap]
+  exact Terms.get?_mapNZ p.sorted g m
+
+/-- The polynomial with the given terms, which have distinct monomials and
+nonzero coefficients: one sort, no combining. -/
+def ofDistinct (l : List (Mono n × R)) (hd : (l.map Prod.fst).Nodup)
+    (hz : ∀ t ∈ l, t.2 ≠ 0) : MvPoly n R cmp where
+  terms := (l.mergeSort (Terms.le cmp)).toArray
+  sorted := by
+    rw [List.toList_toArray]
+    exact Terms.sorted_mergeSort hd
+  nonzero := by
+    rw [List.toList_toArray]
+    exact fun t ht => hz t (List.mem_mergeSort.mp ht)
+
+theorem mem_termsList_ofDistinct {l : List (Mono n × R)} {hd hz} {t : Mono n × R} :
+    t ∈ (ofDistinct l hd hz : MvPoly n R cmp).termsList ↔ t ∈ l := by
+  unfold ofDistinct termsList
+  rw [List.toList_toArray, List.mem_mergeSort]
 
 end Representation
 
@@ -352,11 +392,54 @@ def ofTerms [Zero R] [Add R] [BEq R] [LawfulBEq R]
     (ts : List (Mono n × R)) : MvPoly n R cmp :=
   ts.foldl (fun p t => addMonomial p t.1 t.2) 0
 
+/-- Compiled `ofTerms`: one stable sort and one combining pass. -/
+def ofTermsImpl [Zero R] [Add R] [BEq R] [LawfulBEq R]
+    (ts : List (Mono n × R)) : MvPoly n R cmp :=
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  { terms := (Terms.sortCombine cmp ts).toArray
+    sorted := by
+      rw [List.toList_toArray]
+      exact Terms.sorted_combine (Terms.weaklySorted_mergeSort ts)
+    nonzero := by
+      rw [List.toList_toArray]
+      exact Terms.nonzero_combine (Terms.weaklySorted_mergeSort ts) }
+
+/-- The term list of `ofTerms` is the insertion fold over the terms. -/
+theorem termsList_ofTerms [Zero R] [Add R] [BEq R] [LawfulBEq R]
+    (ts : List (Mono n × R)) :
+    (ofTerms ts : MvPoly n R cmp).termsList =
+      letI : DecidableEq R := instDecidableEqOfLawfulBEq
+      Terms.ofList cmp ts := by
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  unfold ofTerms Terms.ofList
+  suffices ∀ p : MvPoly n R cmp,
+      (ts.foldl (fun p t => addMonomial p t.1 t.2) p).termsList =
+        ts.foldl (fun acc t => Terms.insert cmp t.1 t.2 acc) p.termsList from
+    this 0
+  induction ts with
+  | nil => intro p; rfl
+  | cons t ts ih =>
+      intro p
+      rw [List.foldl_cons, ih, termsList_addMonomial]
+      rfl
+
+theorem ofTerms_eq_impl' [Zero R] [Add R] [BEq R] [LawfulBEq R]
+    (ts : List (Mono n × R)) :
+    (ofTerms ts : MvPoly n R cmp) = ofTermsImpl ts := by
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  apply termsList_inj
+  rw [termsList_ofTerms]
+  unfold ofTermsImpl termsList
+  rw [List.toList_toArray, Terms.sortCombine_eq_ofList]
+
+/-- Compile `ofTerms` as one sort and one combining pass. -/
+@[csimp] theorem ofTerms_eq_impl : @ofTerms = @ofTermsImpl := by
+  funext n R cmp _ _ _ _ _ _ ts
+  exact ofTerms_eq_impl' ts
+
 /-- Every coefficient of the zero polynomial is zero. -/
 @[simp] theorem coeff_zero [Zero R] (m : Mono n) :
-    coeff m (0 : MvPoly n R cmp) = 0 := by
-  change ((∅ : Std.ExtTreeMap (Mono n) R cmp)[m]?).getD 0 = 0
-  simp
+    coeff m (0 : MvPoly n R cmp) = 0 := rfl
 
 /-- A monomial polynomial has its supplied coefficient at the selected
 monomial and zero elsewhere. -/
@@ -366,16 +449,13 @@ theorem coeff_monomial [Zero R] [BEq R] [LawfulBEq R] [DecidableEq R]
       if m = m' then c else 0 := by
   by_cases hc : c = 0
   · rw [monomial, dite_eq_left hc]
-    change ((∅ : Std.ExtTreeMap (Mono n) R cmp)[m]?).getD 0 = _
     simp [hc]
   · rw [monomial, dite_eq_right hc]
     unfold coeff coeff?
-    rw [Std.ExtTreeMap.getElem?_insert]
+    simp only [Terms.get?]
     by_cases hm : m = m'
-    · subst m
-      simp
-    · have hm' : m' ≠ m := fun h => hm h.symm
-      simp [hm, hm']
+    · simp [hm]
+    · simp [hm]
 
 /-- A constant polynomial is supported at the zero monomial. -/
 theorem coeff_C [Zero R] [BEq R] [LawfulBEq R] [DecidableEq R]
@@ -401,35 +481,7 @@ theorem termsList_monomial [Zero R] [BEq R] [LawfulBEq R] [DecidableEq R]
   · rw [ite_eq_left hc, monomial, dite_eq_left hc]
     rfl
   · rw [ite_eq_right hc, monomial, dite_eq_right hc]
-    change ((∅ : Std.ExtTreeMap (Mono n) R cmp).insert m c).toList = [(m, c)]
-    apply List.Perm.eq_singleton
-    have hnodup :
-        ((∅ : Std.ExtTreeMap (Mono n) R cmp).insert m c).toList.Nodup := by
-      have hkeys := Std.ExtTreeMap.distinct_keys_toList
-        (t := (∅ : Std.ExtTreeMap (Mono n) R cmp).insert m c)
-      exact hkeys.imp fun hcmp hab => by
-        cases hab
-        simp at hcmp
-    rw [List.perm_ext_iff_of_nodup hnodup (by simp)]
-    intro term
-    rcases term with ⟨k, v⟩
-    rw [Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some]
-    constructor
-    · intro hget
-      rw [Std.ExtTreeMap.getElem?_insert,
-        Std.ExtTreeMap.getElem?_empty] at hget
-      split at hget
-      · rename_i hcmp
-        have hmk : m = k := Std.LawfulEqCmp.eq_of_compare hcmp
-        subst k
-        simp at hget
-        subst v
-        simp
-      · contradiction
-    · intro hmem
-      simp only [List.mem_singleton] at hmem
-      cases hmem
-      exact Std.ExtTreeMap.getElem?_insert_self
+    rfl
 
 /-- A nonzero constant polynomial has one stored term at the zero monomial. -/
 theorem termsList_C [Zero R] [BEq R] [LawfulBEq R] [DecidableEq R] (c : R) :
@@ -450,14 +502,16 @@ theorem coeff_addMonomial [Zero R] [Add R] [BEq R] [LawfulBEq R]
     (p : MvPoly n R cmp) (m k : Mono n) (c : R) :
     coeff k (addMonomial p m c) =
       if k = m then coeff k p + c else coeff k p := by
-  unfold addMonomial coeff coeff?
-  rw [Std.ExtTreeMap.getElem?_alter]
+  unfold coeff coeff?
+  change (Terms.get? cmp k (addMonomial p m c).termsList).getD 0 = _
+  rw [termsList_addMonomial]
+  unfold termsList
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  rw [Terms.getD_get?_insert p.sorted]
   by_cases hkm : k = m
   · subst k
-    simp
-    split <;> simp_all
-  · have hmk : m ≠ k := fun h => hkm h.symm
-    simp [hkm, hmk]
+    simp only [ite_true]
+  · simp only [hkm, ite_false]
 
 /-- `ofTerms` sums the coefficients of duplicate monomials. -/
 theorem coeff_ofTerms [Lean.Grind.Semiring R] [BEq R] [LawfulBEq R]
@@ -491,24 +545,18 @@ theorem coeff_terms [Lean.Grind.Semiring R] [BEq R] [LawfulBEq R]
     (p.termsList.filter (fun t => t.1 = m)).foldl
         (fun acc t => acc + t.2) 0 =
       coeff m p := by
-  have hnodup : p.termsList.Nodup := by
-    have hkeys :=
-      Std.ExtTreeMap.distinct_keys_toList (t := p.termsInternal)
-    exact hkeys.imp fun hcmp hab => by
-      cases hab
-      simp at hcmp
-  cases hcoeff : p.termsInternal[m]? with
+  have hnodup : p.termsList.Nodup := Terms.nodup_of_sorted p.sorted
+  cases hcoeff : p.coeff? m with
   | none =>
     have hfilter : p.termsList.filter (fun t => t.1 = m) = [] := by
       rw [List.eq_nil_iff_forall_not_mem]
       intro t ht
       rcases List.mem_filter.mp ht with ⟨ht, htm⟩
-      have htcoeff :=
-        (Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some).mp ht
+      have htcoeff := mem_termsList_iff.mp ht
       have htm' := of_decide_eq_true htm
       subst m
       simp_all
-    simp [hfilter, coeff, coeff?, hcoeff]
+    simp [hfilter, coeff, hcoeff]
   | some c =>
     have hfilter : p.termsList.filter (fun t => t.1 = m) = [(m, c)] := by
       apply List.Perm.eq_singleton
@@ -517,8 +565,7 @@ theorem coeff_terms [Lean.Grind.Semiring R] [BEq R] [LawfulBEq R]
       constructor
       · intro ht
         rcases List.mem_filter.mp ht with ⟨ht, htm⟩
-        have htcoeff :=
-          (Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some).mp ht
+        have htcoeff := mem_termsList_iff.mp ht
         have htm' := of_decide_eq_true htm
         subst m
         simp_all
@@ -526,10 +573,10 @@ theorem coeff_terms [Lean.Grind.Semiring R] [BEq R] [LawfulBEq R]
         simp only [List.mem_singleton] at ht
         subst t
         exact List.mem_filter.mpr
-          ⟨(Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some).mpr hcoeff, by simp⟩
+          ⟨mem_termsList_iff.mpr hcoeff, by simp⟩
     rw [hfilter]
     simp only [List.foldl_cons, List.foldl_nil]
-    unfold coeff coeff?
+    unfold coeff
     rw [hcoeff]
     change 0 + c = c
     exact Lean.Grind.AddCommMonoid.zero_add c

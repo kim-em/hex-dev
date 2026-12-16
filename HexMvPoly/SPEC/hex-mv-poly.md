@@ -56,18 +56,17 @@ namespace Hex
 /-- Exponent vector for `n` variables. -/
 abbrev Mono (n : Nat) := Vector Nat n
 
-/-- A multivariate polynomial in `n` variables over `R`, as a map from
-exponent vectors to nonzero coefficients, ordered by `cmp`. -/
+/-- A multivariate polynomial in `n` variables over `R`, as an array of
+terms with nonzero coefficients, strictly increasing under `cmp`. -/
 structure MvPoly (n : Nat) (R : Type u) [Zero R]
     (cmp : Mono n → Mono n → Ordering)
     [TransCmp cmp] [LawfulEqCmp cmp] where
-  terms : Std.ExtTreeMap (Mono n) R cmp
-  nonzero : ∀ (m : Mono n) (c : R), terms.get? m = some c → c ≠ 0
+  terms : Array (Mono n × R)
+  sorted : MvPoly.Terms.Sorted cmp terms.toList
+  nonzero : ∀ t ∈ terms.toList, t.2 ≠ 0
 ```
 
-The binder types on `nonzero` are load-bearing: written as `∀ m c,
-terms[m]? = ...` the `GetElem?` instance is stuck on a metavariable and
-the declaration does not elaborate. `Vector Nat n` has a `TransCmp`
+`Vector Nat n` has a `TransCmp`
 instance for `compare`, so that comparator remains available for
 ordinary compiled use. The named `lex` order below deliberately uses
 the exposed list route instead, because direct `Vector.compare` does not
@@ -79,43 +78,31 @@ every identified consumer uses. The Mathlib equivalence is therefore
 have to carry an ordered finite encoding of itself through every
 algorithm, and no consumer wants it.
 
-`Std.ExtTreeMap` rather than a sorted array or list, for three reasons.
-Ordered iteration gives the leading term in the monomial order, which
-every algorithm above the ring operations needs. Extensionality comes
-with the type, so two polynomials with equal key-value sets are
-propositionally equal and the canonical form condition reduces to "no
-zero values". The reference representation remains the
-compiled-computation interface. Kernel certificate replay uses the canonical
-list form specified below, exercised directly by the closed certificate in
-`KernelTests.lean`. The Phase 4 reference/proxy probes are separate benchmarks.
+A sorted term array rather than a search tree, because the tree's
+per-term cost dominated the multivariate factorizer; see "Flat term
+arrays" below. Ordered iteration gives the leading term in the monomial
+order (the last entry), which every algorithm above the ring operations
+needs. Strict sortedness and nonzero coefficients make the representation
+canonical: every polynomial has exactly one, so two polynomials with equal
+coefficient functions are equal (`ext`). The reference representation
+remains the compiled-computation interface. Kernel certificate replay uses
+the canonical list form specified below, exercised directly by the closed
+certificate in `KernelTests.lean`. The Phase 4 reference/proxy probes are
+separate benchmarks.
 
-The tree's per-term cost dominates the multivariate factorizer, so the
-compiled carrier is to become a sorted term array, as specified under
-"Flat term arrays" below. The canonical form and the public laws do not
-change.
-
-Reusable map algorithms belong in `HexBasic/ExtTreeMap.lean`, in the
-`Std.ExtTreeMap` namespace, with no Hex-specific types or polynomial
-policy. That file is the designated upstream candidate. In particular,
-joint ordered traversal and deletion-capable merge are map operations;
-the coefficient-combination and zero-deletion policy passed to them
-belongs in `HexMvPoly`.
-
-The `nonzero` field makes the representation canonical: every
-polynomial has exactly one representation. Operations restore it by
-construction, using `ExtTreeMap.alter` to delete a key whose
-coefficient cancels rather than storing an explicit zero. The
-equivalent and slightly simpler invariant `∀ m, terms.get? m ≠ some 0`
-is worth preferring.
+The strictly sorted term-list algorithms (lookup, insertion, merge,
+sort-and-combine, binary search) and their laws live in
+`HexMvPoly/Terms.lean`, in the `Hex.MvPoly.Terms` namespace, stated on
+lists so that every law is proved once. Operations restore the canonical
+form by construction, deleting a term whose coefficient cancels rather
+than storing an explicit zero.
 
 Equality does not come for free. `deriving DecidableEq` fails on a
-structure with a proof field, so the instance compares `terms` only and
-recovers structure equality by proof irrelevance. It compares the
-ordered term lists under `[DecidableEq R]`, then uses
-`Std.ExtTreeMap.toList_inj` to recover map equality. Do not delegate to
-the map's derived `BEq`: that routes through a different implementation
-whose module-boundary reduction must not become part of the certificate
-path.
+structure with a proof field, so the instance compares `termsList`
+under `[DecidableEq R]` and recovers structure equality by proof
+irrelevance. Do not delegate to the derived `Array` equality: it routes
+through an implementation whose module-boundary reduction must not
+become part of the certificate path.
 
 This matters because `HexPoly/Dense.lean` already documents that
 `Array.instDecidableEq` delegates its nonempty case to a
@@ -136,7 +123,7 @@ have to be kept local to stop callers losing track of which order is in
 scope. Algorithms need to change order on the same underlying type
 anyway: grevlex for Gröbner-basis computation, lex for elimination.
 
-`Std.ExtTreeMap` already takes its comparator as an explicit argument,
+The comparator is an explicit argument of every term-list algorithm,
 so this costs nothing at the container level. It does mean that `+`,
 `*`, and the ring instances are stated for a fixed `cmp`, and that a
 change of order is a function `reorder : MvPoly n R cmp → MvPoly n R
@@ -145,10 +132,10 @@ cmp'` with a proof that it preserves `coeff`.
 **Comparator laws come in three strengths, and the SPEC needs all
 three.**
 
-`TransCmp cmp` is what `ExtTreeMap` requires to be a map at all.
+`TransCmp cmp` is what strict sortedness needs to determine a map at all.
 
-`LawfulEqCmp cmp` is what makes it the *right* map. `ExtTreeMap` treats
-`cmp a b = .eq` as key identity, so a merely transitive comparator may
+`LawfulEqCmp cmp` is what makes it the *right* map. The term-list
+algorithms treat `cmp a b = .eq` as key identity, so a merely transitive comparator may
 identify distinct exponent vectors, silently merging `coeff a p` and
 `coeff b p` and falsifying the equivalence with
 `MvPolynomial (Fin n) R`. Every comparator appearing anywhere in this
@@ -231,7 +218,7 @@ laws, all of which the S-polynomial construction uses.
 Certificate-producing tactics use the reference `MvPoly` for compiled
 computation and quote their results into `Hex.MvPoly.Kernel.PolyList` for
 `decide +kernel` replay. The two representations have deliberately separate
-jobs: the `Std.ExtTreeMap` representation remains the fast executable source
+jobs: the sorted-array representation remains the fast executable source
 of truth, while the list form keeps `Vector`, `Fin`, arrays, dependent
 conditionals, and well-founded recursion off the certificate path.
 
@@ -428,7 +415,7 @@ evaluation. The enclosing public section exposes each of these definitions,
 and a downstream module carries `decide +kernel` tests that fail if any stops
 reducing. The reference `Mono` comparators and `MvPoly` operations remain
 exposed for their smaller direct users, but symbolic matrix certificates do
-not place `ExtTreeMap`, `Vector`, or `Fin` in the replay closure. Storage-order
+not place the term array, `Vector`, or `Fin` in the replay closure. Storage-order
 and reporting queries such as `totalDegree`, `vars`, and pretty-printing stay
 outside that closure and expose their behavior through characterizing lemmas.
 
@@ -440,35 +427,34 @@ The named comparators are such pairs. `lex` and `revlex` compare
 comparison, so `lex_eq_fast` and `revlex_eq_fast` compile them as in-place
 array scans (`lexFast`, `revlexFast`), and `degree_eq_fast` compiles
 `degree` as one array fold. Each fast form sits directly after its
-reference definition, so `grlex`, `grevlex` and every later tree operation
+reference definition, so `grlex`, `grevlex` and every later term-array operation
 compile against it.
 
-Multiplication is such a pair. The reference `mul` is the
-accumulate-into-one-map fold described below, and `mul_eq_fast` compiles it
-as `mulFast`. Its dense branch, `DenseMul.mulDense`
+Multiplication is such a pair. The reference `mul` adds every term product
+in turn to one accumulator, and `mul_eq_fast` compiles it as `mulFast`. Its dense branch, `DenseMul.mulDense`
 (`HexMvPoly/DenseMul.lean`), works over the product's exponent box, of side
 `maxᵢ p + maxᵢ q + 1` in variable `i`, with `B` cells. It indexes the box in
 mixed radix, so a monomial product is an addition of indices, accumulates
-every term product into one coefficient array, and then inserts each nonzero
-cell into the term map once. This is the dense and array multiplication of
+every term product into one coefficient array, and then sorts the nonzero
+cells once into the term array. This is the dense and array multiplication of
 FLINT's `fmpz_mpoly_mul`. Each cell receives its products in the reference
 order, starting from `0`, so `mulDense_eq` needs no ring laws.
 
 `mulFast` takes the dense branch when there are at least `32` term products,
 neither factor is a single term, `B < s·t` and `B ≤ 2^22`. Then at least
-`s·t - B` products land on a monomial already present, and each of those
-costs the reference a tree update. Otherwise the reference runs: on small
+`s·t - B` products land on a monomial already present. Otherwise the term
+products are sorted and combined once (`ofTerms`, compiled as
+`ofTermsImpl`): on small
 sparse products such as `(x + y)(x + z)`, and on scalings `C c * p`, the
 encoding costs more than it saves. The term-count tests come first, because
 `B ≥ max s t` and computing the box costs a pass over both supports; `mulFast`
-is inlined so that a single-term product pays only those tests before the
-reference, and `mulBox` holds the box test.
+is inlined so that a single-term product pays only those tests, and
+`mulBox` holds the box test.
 
-`leadingTerm` is such a pair. Std's maximum-key query on the term map is
-defined by well-founded recursion on the tree, which the kernel does not
-unfold, so `leadingTerm` is the last entry of the increasing term list and
-`leadingTerm_eq_leadingTermTree` swaps in the maximum-key query
-(`leadingTermTree`) for compiled code. Certificate checkers that normalize
+`leadingTerm` is such a pair. `leadingTerm` is the last entry of the
+increasing term list, which the kernel reduces structurally, and
+`leadingTerm_eq_impl` swaps in the constant-time last-array-entry read
+(`leadingTermImpl`) for compiled code. Certificate checkers that normalize
 by the leading coefficient, such as `polyNormalize` in hex-mv-gcd, therefore
 replay by `decide +kernel` without rewriting.
 
@@ -477,24 +463,24 @@ replay by `decide +kernel` without rewriting.
 Complexity is in terms of the term counts `s = p.termCount` and
 `t = q.termCount`, arity `n`, the maximum exponent `d`, and the cost of
 one coefficient operation. Monomial comparison is `O(n)`, which is not
-constant and shows up in every tree operation.
+constant and shows up in every comparison-based operation.
 The `Kernel` arithmetic bounds below assume canonical input lists; in
 particular translating a canonical product row makes each insertion a
 constant number of comparisons.
 
 | operation | algorithm | cost |
 |---|---|---|
-| `coeff` | `ExtTreeMap.get?` | `O(n log s)` |
+| `coeff` | binary search of the term array (compiled); linear scan (kernel) | `O(n log s)` compiled, `O(n · s)` kernel |
 | `monomial`, `C`, `X` | single insert | `O(n)` |
-| `add` | fold `alter` of the smaller into the larger | `O(n · t log (s+t))` |
+| `add` | linear merge of the sorted term arrays | `O(n · (s+t))` |
 | `neg` | map over values | `O(s)` |
-| `mul` | Gustavson-style: for each term of `p`, translate every term of `q` and accumulate into one output map | `O(n · s · t · log (s·t))` |
+| `mul` | Gustavson-style: for each term of `p`, translate every term of `q`, then one stable sort and combine | `O(n · s · t · log (s·t))` |
 | `mul` (compiled, box of `B` cells, `k` output terms) | dense accumulation over the exponent box | `O(n · (s + t) + s · t + B + n · k log k)` |
-| `leadingTerm` | max entry in `cmp` order (compiled); last term-list entry (kernel) | `O(log s)` compiled, `O(s)` kernel |
+| `leadingTerm` | last array entry (compiled); last term-list entry (kernel) | `O(1)` compiled, `O(s)` kernel |
 | `reorder` | rebuild under the new comparator | `O(n · s log s)` |
-| `rename` | rebuild, combining collisions | `O(n · s log s)` |
+| `rename`, `derivative`, `partialEval`, `ofUnivariate` | map the terms, then one stable sort and combine | `O(n · s log s)` |
 | `eval` | Horner over the recursive view, or direct term sum with repeated-squaring powers | `O(s · n · log d)` coefficient operations in the direct form |
-| `toUnivariate` | partition by the main variable's exponent | `O(n · s log s)` |
+| `toUnivariate` | insert each term into its exponent bucket in place | `O(n · s log s)` comparisons; `O(s)` term moves per insertion when the projection reorders a bucket |
 | `Kernel.add` | linear merge of descending term lists | `O(n · (s+t))` |
 | `Kernel.mul` | translate rows, then balanced merge rounds | `O(n · s · t · log(s+1))` |
 | `Kernel.neg`, `Kernel.smul` | map coefficients and drop zeros | `O(s)` coefficient operations |
@@ -503,9 +489,9 @@ constant number of comparisons.
 | `Kernel.evalAt` | structural linear powers and term sum | `O(s · n · (d+1))` coefficient operations |
 
 Multiplication is the one to fix now rather than defer, per design
-principle 7. The chosen algorithm is the accumulate-into-one-map form
+principle 7. The chosen algorithm is the sort-and-combine form
 above rather than repeated pairwise `add`, because the latter rebuilds
-intermediate maps `s` times. The threshold that would justify revisiting
+intermediate arrays `s` times. The threshold that would justify revisiting
 it is a bench showing sparse inputs where the output support is much
 smaller than `s · t`, in which case a heap-merge over translated rows
 becomes competitive.
@@ -579,7 +565,7 @@ subtraction, and powers) carries `[BEq R] [LawfulBEq R]` alongside only
 the operational classes it needs. It derives a local `DecidableEq` for
 proof-relevant branches, so the executable operation does not depend on
 which larger algebraic law bundle happened to supply equality. Negation
-uses one deletion-capable `ExtTreeMap.filterMap` pass rather than assuming
+uses one deletion-capable `filterMap` pass rather than assuming
 that an arbitrary `Neg` operation preserves nonzero coefficients.
 The polynomial equality instance remains the explicit
 `[DecidableEq R]` ordered-term-list path described above.

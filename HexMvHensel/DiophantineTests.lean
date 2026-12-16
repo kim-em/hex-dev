@@ -9,7 +9,6 @@ module
 import all HexMvHensel.Diophantine
 public meta import HexMvHensel.Diophantine
 public meta import HexMvHensel.Shift
-public meta import HexBasic.ExtTreeMap
 import all HexMvPoly.Mono
 import all HexMvPoly.Basic
 import all HexMvPoly.Operations

@@ -16,8 +16,8 @@ public import HexMvPoly.DenseMul
 /-!
 Canonical sparse arithmetic for `Hex.MvPoly`.
 
-Addition folds the smaller operation stream into one tree, and multiplication
-uses a Gustavson-style double traversal with a single output accumulator.
+Addition is a linear merge of the sorted term arrays, and multiplication
+collects every term product and sorts and combines them once.
 -/
 
 namespace Hex.MvPoly
@@ -34,52 +34,27 @@ theorem negCoeff_ne_zero [Lean.Grind.Ring R] (c : R) (hc : c ≠ 0) :
 
 variable [BEq R] [LawfulBEq R]
 
-/-- Polynomial addition, combining equal monomials and deleting cancellations. -/
+/-- Polynomial addition: one linear merge of the term arrays, combining equal
+monomials and deleting cancellations. -/
 def add [Add R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
   letI : DecidableEq R := instDecidableEqOfLawfulBEq
-  { termsInternal :=
-      p.termsInternal.mergeWith?
-        (fun _ a b =>
-          let c := a + b
-          if c = 0 then none else some c)
-        q.termsInternal
-    nonzeroInternal := by
-      intro m
-      rw [Std.ExtTreeMap.getElem?_mergeWith?]
-      cases hp : p.termsInternal[m]? with
-      | none =>
-          cases hq : q.termsInternal[m]? with
-          | none => simp [Std.ExtTreeMap.mergeValue?]
-          | some b =>
-              simpa [Std.ExtTreeMap.mergeValue?, hq] using q.nonzeroInternal m
-      | some a =>
-          cases hq : q.termsInternal[m]? with
-          | none =>
-              simpa [Std.ExtTreeMap.mergeValue?, hp] using p.nonzeroInternal m
-          | some b =>
-              simp only [Std.ExtTreeMap.mergeValue?]
-              split <;> simp_all }
+  { terms := (Terms.merge cmp (· + ·) p.terms.toList q.terms.toList).toArray
+    sorted := by
+      rw [List.toList_toArray]
+      exact Terms.sorted_merge p.sorted q.sorted
+    nonzero := by
+      rw [List.toList_toArray]
+      exact Terms.nonzero_merge p.nonzero q.nonzero }
 
 instance [Add R] [Zero R] [BEq R] [LawfulBEq R] :
     Add (MvPoly n R cmp) where
   add := add
 
-/-- Coefficientwise negation, filtering any zero result in one tree pass. -/
+/-- Coefficientwise negation, filtering any zero result in one pass. -/
 def neg [Neg R] [Zero R] [BEq R] [LawfulBEq R]
     (p : MvPoly n R cmp) : MvPoly n R cmp :=
-  letI : DecidableEq R := instDecidableEqOfLawfulBEq
-  { termsInternal := p.termsInternal.filterMap fun _ c =>
-      let c' := -c
-      if c' = 0 then none else some c'
-    nonzeroInternal := by
-      intro m
-      rw [Std.ExtTreeMap.getElem?_filterMap']
-      cases hcoeff : p.termsInternal[m]? with
-      | none => simp
-      | some c =>
-          simp only [Option.bind_some]
-          split <;> simp_all }
+  mapNZ (fun _ c => -c) p
 
 instance [Neg R] [Zero R] [BEq R] [LawfulBEq R] :
     Neg (MvPoly n R cmp) where
@@ -94,9 +69,10 @@ instance [Add R] [Neg R] [Zero R] [BEq R] [LawfulBEq R] :
     Sub (MvPoly n R cmp) where
   sub := sub
 
-/-- Polynomial multiplication. Every translated product term is accumulated
-directly into one output map, so collisions and cancellations are normalized
-as they arise. -/
+/-- Polynomial multiplication. Every translated product term is added in turn
+to one accumulator, so collisions and cancellations are normalized as they
+arise. Compiled code sorts and combines the term products once, or
+accumulates them over a dense exponent box (`mulFast`). -/
 def mul [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
   p.foldTerms
@@ -111,11 +87,11 @@ omit [BEq R] [LawfulBEq R] in
 theorem mul_eq_foldl_products [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) :
     mul p q = (DenseMul.products p q).foldl (fun p t => addMonomial p t.1 t.2) 0 := by
-  unfold mul DenseMul.products foldTerms termsList
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_flatMap]
+  unfold mul DenseMul.products
+  rw [foldTerms_eq_foldl_termsList, List.foldl_flatMap]
   congr 1
   funext acc a
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map]
+  rw [foldTerms_eq_foldl_termsList, List.foldl_map]
 
 omit [BEq R] [LawfulBEq R] in
 /-- A product is the canonical form of its term products. -/
@@ -127,8 +103,8 @@ theorem mul_eq_ofTerms [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
 product has fewer cells than there are term products (and at most `2^22`), at
 least `s·t - cells` products land on a monomial already present, so the
 product accumulates into a dense coefficient array over the box
-(`DenseMul.mulDense`) instead of updating the term map once per product.
-Otherwise it runs the reference `mul`. -/
+(`DenseMul.mulDense`) instead of sorting and combining every term product.
+Otherwise it sorts and combines the term products once. -/
 def mulBox [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
   let ds := DenseMul.box p q
@@ -136,16 +112,16 @@ def mulBox [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
   if cells < p.termCount * q.termCount ∧ cells ≤ 2 ^ 22 then
     DenseMul.mulDense ds p q
   else
-    mul p q
+    ofTerms (DenseMul.products p q)
 
 /-- Compiled multiplication. The box has at least `max s t` cells, so a
-product with fewer than `32` term products or a single-term factor runs the
-reference `mul` without computing it; the others go through `mulBox`. The
-test is inlined at each call site. -/
+product with fewer than `32` term products or a single-term factor sorts and
+combines its term products without computing the box; the others go through
+`mulBox`. The test is inlined at each call site. -/
 @[inline] def mulFast [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
   if p.termCount * q.termCount < 32 || p.termCount == 1 || q.termCount == 1 then
-    mul p q
+    ofTerms (DenseMul.products p q)
   else
     mulBox p q
 
@@ -153,10 +129,10 @@ test is inlined at each call site. -/
   funext n R cmp _ _ _ _ _ _ _ p q
   simp only [mulFast, mulBox]
   split
-  · rfl
+  · exact mul_eq_ofTerms p q
   · split
     · rw [DenseMul.mulDense_eq, mul_eq_foldl_products]
-    · rfl
+    · exact mul_eq_ofTerms p q
 
 instance [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R] :
     Mul (MvPoly n R cmp) where
@@ -197,12 +173,12 @@ instance [Add R] [Mul R] [Zero R] [One R] [BEq R] [LawfulBEq R] :
 theorem coeff_add [Lean.Grind.Semiring R] [DecidableEq R]
     (m : Mono n) (p q : MvPoly n R cmp) :
     coeff m (p + q) = coeff m p + coeff m q := by
-  change ((add p q).termsInternal[m]?).getD 0 =
-    p.termsInternal[m]?.getD 0 + q.termsInternal[m]?.getD 0
-  unfold add
-  rw [Std.ExtTreeMap.getElem?_mergeWith?]
-  cases p.termsInternal[m]? <;> cases q.termsInternal[m]? <;>
-    simp [Std.ExtTreeMap.mergeValue?, Lean.Grind.AddCommMonoid.zero_add,
+  change ((add p q).coeff? m).getD 0 = (p.coeff? m).getD 0 + (q.coeff? m).getD 0
+  unfold add coeff?
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  rw [Terms.get?_merge p.sorted q.sorted]
+  cases Terms.get? cmp m p.terms.toList <;> cases Terms.get? cmp m q.terms.toList <;>
+    simp [Terms.mergeOpt, Lean.Grind.AddCommMonoid.zero_add,
       Lean.Grind.AddCommMonoid.add_zero] <;>
     split <;> simp_all
 
@@ -251,15 +227,12 @@ theorem coeff_neg [Lean.Grind.Ring R] [DecidableEq R]
     (m : Mono n) (p : MvPoly n R cmp) :
     coeff m (-p) = -coeff m p := by
   change coeff m (neg p) = -coeff m p
-  unfold neg coeff coeff?
-  rw [Std.ExtTreeMap.getElem?_filterMap']
-  cases hcoeff : p.termsInternal[m]? with
+  unfold neg coeff
+  rw [coeff?_mapNZ]
+  cases hcoeff : p.coeff? m with
   | none => exact Lean.Grind.AddCommGroup.neg_zero.symm
   | some c =>
-      have hc : c ≠ 0 := by
-        intro hzero
-        apply p.nonzeroInternal m
-        simpa [hzero] using hcoeff
+      have hc : c ≠ 0 := fun hzero => coeff?_ne_zero p m (hzero ▸ hcoeff)
       simp [negCoeff_ne_zero c hc]
 
 /-- Coefficients distribute over polynomial subtraction. -/
@@ -281,8 +254,8 @@ theorem coeff_mul [Lean.Grind.Semiring R] [DecidableEq R]
       mul p q =
         ofTerms (pairs.map fun t =>
           (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)) := by
-    unfold mul ofTerms foldTerms pairs termsList
-    simp only [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map,
+    unfold mul ofTerms pairs
+    simp only [foldTerms_eq_foldl_termsList, List.foldl_map,
       List.foldl_flatMap]
   have hpairsCoeff :
       coeff m (mul p q) =

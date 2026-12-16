@@ -988,7 +988,7 @@ private theorem foldTerms_eq_add_sum {S : Type u} [Lean.Grind.CommRing S]
     terms.foldl (fun p term => addMonomial p term.1 term.2) acc =
       acc + termSum terms := by
   induction terms generalizing acc with
-  | nil => exact rfl
+  | nil => exact (add_zero acc).symm
   | cons term rest ih =>
       rw [List.foldl_cons, ih, addMonomial_eq, termSum, add_assoc]
 

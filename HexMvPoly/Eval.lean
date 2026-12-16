@@ -745,14 +745,26 @@ def partialEval [Lean.Grind.Semiring R] [DecidableEq R]
       acc.addMonomial (eraseAssigned s m) (c * assigned))
     0
 
+/-- Compiled `partialEval`: one sort and combine of the evaluated terms. -/
+def partialEvalImpl [Lean.Grind.Semiring R] [DecidableEq R]
+    (s : Fin n → Option R) (p : MvPoly n R cmp) : MvPoly n R cmp :=
+  ofTerms (p.termsList.map fun t =>
+    (eraseAssigned s t.1, t.2 * Mono.prod (fun i => (s i).getD 1) t.1))
+
+/-- Compile `partialEval` as one sort and combine. -/
+@[csimp] theorem partialEval_eq_impl : @partialEval = @partialEvalImpl := by
+  funext n R cmp _ _ _ _ s p
+  unfold partialEval partialEvalImpl ofTerms
+  rw [foldTerms_eq_foldl_termsList, List.foldl_map]
+
 /-- Evaluation is the ordered term fold of mapped coefficients times
 monomial values. -/
 theorem eval₂_eq [Zero R] [Lean.Grind.Semiring S]
     (f : R → S) (x : Fin n → S) (p : MvPoly n R cmp) :
     eval₂ f x p =
       p.termsList.foldl (fun acc term => acc + f term.2 * Mono.prod x term.1) 0 := by
-  unfold eval₂ foldTerms termsList
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  unfold eval₂
+  rw [foldTerms_eq_foldl_termsList]
 
 /-- Same-ring evaluation is the ordered term fold with unchanged
 coefficients. -/

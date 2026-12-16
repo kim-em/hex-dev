@@ -220,9 +220,9 @@ def runSumOfSquaresArithmetic (input : SumOfSquaresInput) : UInt64 :=
         input.third * input.third) =
     3 * 32 * 33 / 2
 
-/- `mergeWith?` folds the smaller `n`-term lex tree into the larger one; each
-`alter` is logarithmic. Structural hashing is linear in the output support. -/
-setup_benchmark runSparseAdditionLex n => n * Nat.log2 (n + 1)
+/- Addition is one linear merge of the two sorted `n`-term lex arrays.
+Structural hashing is linear in the output support. -/
+setup_benchmark runSparseAdditionLex n => n
   with prep := prepSparseAddition
   where {
     paramSchedule := .custom #[128, 256, 512, 1024, 2048, 4096]
@@ -233,7 +233,7 @@ setup_benchmark runSparseAdditionLex n => n * Nat.log2 (n + 1)
   }
 
 /- The same disjoint/interleaved addition under graded lexicographic order. -/
-setup_benchmark runSparseAdditionGrlex n => n * Nat.log2 (n + 1)
+setup_benchmark runSparseAdditionGrlex n => n
   with prep := prepSparseAddition
   where {
     paramSchedule := .custom #[128, 256, 512, 1024, 2048, 4096]
@@ -243,10 +243,9 @@ setup_benchmark runSparseAdditionGrlex n => n * Nat.log2 (n + 1)
     outerTrials := 3
   }
 
-/- Cost model: graded reverse lexicographic addition performs the same `n`
-logarithmic tree updates as the other orders, now on genuinely multivariate
-monomials. -/
-setup_benchmark runSparseAdditionGrevlex n => n * Nat.log2 (n + 1)
+/- Cost model: graded reverse lexicographic addition is the same linear merge
+as the other orders, now on genuinely multivariate monomials. -/
+setup_benchmark runSparseAdditionGrevlex n => n
   with prep := prepSparseAddition
   where {
     paramSchedule := .custom #[128, 256, 512, 1024, 2048, 4096]
@@ -256,8 +255,8 @@ setup_benchmark runSparseAdditionGrevlex n => n * Nat.log2 (n + 1)
     outerTrials := 3
   }
 
-/- The low-collision output has `n²` terms and every Gustavson accumulator
-update performs a logarithmic tree operation. -/
+/- The low-collision output has `n²` terms, and the `n²` term products are
+sorted and combined once. -/
 setup_benchmark runSparseMultiplicationLow n => n * n * Nat.log2 (n * n + 1)
   with prep := prepSparseMultiplication
   where {
@@ -269,7 +268,8 @@ setup_benchmark runSparseMultiplicationLow n => n * n * Nat.log2 (n * n + 1)
   }
 
 /- Cost model: the high-collision rational product visits `n²` source pairs but
-accumulates into `2n-1` keys, so each accumulator update is logarithmic in `n`.
+accumulates into `2n-1` keys; the `n²` term products are sorted and combined
+once.
 Bounded non-unit denominators exercise Rat normalization without changing the
 sparse structural parameter. -/
 setup_benchmark runSparseMultiplicationHigh n => n * n * Nat.log2 (n + 1)
@@ -298,8 +298,7 @@ setup_benchmark runDenseMultiplication n => (n + 1) ^ 8
 
 /- Expanding the integer identity `(a + b)² - (a² + b²)` performs three
 sparse products and cancels both square components while retaining the `n²`
-nonzero cross terms. Each accumulator update is logarithmic in an output of at
-most `O(n²)` terms. -/
+nonzero cross terms. Each product sorts and combines `O(n²)` term products. -/
 setup_benchmark runCancellationInt n => n * n * Nat.log2 (n * n + 1)
   with prep := prepCancellationArithmetic
   where {
@@ -325,9 +324,8 @@ setup_benchmark runCancellationRat n => n * n * Nat.log2 (n * n + 1)
   }
 
 /- Cost model: rename maps `n` fixed-arity source monomials into eight
-destination keys. Both monomial mapping and bounded-size tree updates are
-constant per term, giving linear work. -/
-setup_benchmark runRenameCollisions n => n
+destination keys, then sorts and combines the `n` renamed terms once. -/
+setup_benchmark runRenameCollisions n => n * Nat.log2 (n + 1)
   with prep := prepStructuralCollisions
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 768, 1024]
@@ -339,9 +337,9 @@ setup_benchmark runRenameCollisions n => n
 
 /- Cost model: partial evaluation also combines `n` source terms into eight
 keys. The evaluated exponents are bounded below 32, so non-unit coefficient
-powers and destination-tree updates take constant work per source term, giving
-linear work. -/
-setup_benchmark runPartialEvalCollisions n => n
+powers take constant work per source term, and the `n` evaluated terms are
+sorted and combined once. -/
+setup_benchmark runPartialEvalCollisions n => n * Nat.log2 (n + 1)
   with prep := prepStructuralCollisions
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 768, 1024]
@@ -365,8 +363,8 @@ setup_benchmark runSubstCollisions n => n * Nat.log2 (n + 1)
   }
 
 /- The target sums three squares of genuinely multivariate `n`-term
-polynomials. It visits `3n²` source pairs and performs logarithmic updates into
-the canonical output tree. -/
+polynomials. It visits `3n²` source pairs and sorts and combines each
+product's term products once. -/
 setup_benchmark runSumOfSquaresArithmetic n => n * n * Nat.log2 (n * n + 1)
   with prep := prepSumOfSquares
   where {

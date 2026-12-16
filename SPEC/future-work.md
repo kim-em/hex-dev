@@ -270,7 +270,7 @@ algebra, and the Eder–Faugère survey of signature-based algorithms.
 That engine needs its own substrate: packed-exponent sparse polynomials over
 word-size prime fields, Macaulay-matrix construction with hybrid sparse and
 dense row reduction over `𝔽ₚ`, and a tracer-driven multi-modular lift.
-`hex-mv-poly`'s tree-map representation remains the certificate and kernel
+`hex-mv-poly`'s sorted term-array representation remains the certificate and kernel
 form, not the engine. Applications include ideal membership, intersection,
 quotient, elimination, implicitization, and radical membership through the
 Rabinowitsch trick.

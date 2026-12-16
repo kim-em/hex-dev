@@ -108,6 +108,30 @@ def toUnivariateStep [Lean.Grind.Semiring R] [DecidableEq R]
   let c := (coeffs.getD e 0).addMonomial (removeVar i term.1) term.2
   coeffs.set! e c
 
+/-- Compiled `toUnivariateStep`, in place: `Array.modify` takes the bucket out
+of the array before updating it, so the bucket is not shared. -/
+def toUnivariateStepImpl [Lean.Grind.Semiring R] [DecidableEq R]
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (i : Fin (n + 1)) (coeffs : Array (MvPoly n R cmp'))
+    (term : Mono (n + 1) × R) : Array (MvPoly n R cmp') :=
+  coeffs.modify (Mono.degreeOf i term.1)
+    (·.addMonomial (removeVar i term.1) term.2)
+
+/-- Compile `toUnivariateStep` as an in-place bucket update. -/
+@[csimp] theorem toUnivariateStep_eq_impl :
+    @toUnivariateStep = @toUnivariateStepImpl := by
+  funext n R cmp' _ _ _ _ i coeffs term
+  unfold toUnivariateStep toUnivariateStepImpl
+  apply Array.ext
+  · simp
+  · intro j h₁ h₂
+    have hj' : j < coeffs.size := by simpa using h₂
+    simp only [Array.set!_eq_setIfInBounds, Array.getElem_modify]
+    by_cases hj : Mono.degreeOf i term.1 = j
+    · subst hj
+      simp [Array.getD, hj']
+    · simp [hj, Array.getElem_setIfInBounds_ne hj' hj]
+
 /-- Dense coefficient array obtained by two linear passes over sparse terms:
 one to determine the array size and one to populate its buckets. -/
 def toUnivariateCoeffs [Lean.Grind.Semiring R] [DecidableEq R]
@@ -219,6 +243,23 @@ def ofUnivariate [Lean.Grind.Semiring R] [DecidableEq R]
         acc)
     0
 
+/-- Compiled `ofUnivariate`: one sort and combine of every reinserted term. -/
+def ofUnivariateImpl [Lean.Grind.Semiring R] [DecidableEq R]
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
+    [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
+    (q : DensePoly (MvPoly n R cmp')) : MvPoly (n + 1) R cmp :=
+  ofTerms ((List.range q.size).flatMap fun e =>
+    (q.coeff e).termsList.map fun t => (insertVar i e t.1, t.2))
+
+/-- Compile `ofUnivariate` as one sort and combine. -/
+@[csimp] theorem ofUnivariate_eq_impl : @ofUnivariate = @ofUnivariateImpl := by
+  funext n R cmp _ _ _ _ i cmp' _ _ q
+  unfold ofUnivariate ofUnivariateImpl ofTerms
+  rw [List.foldl_flatMap]
+  congr 1
+  funext acc e
+  rw [foldTerms_eq_foldl_termsList, List.foldl_map]
+
 /-- A recursive-view coefficient is the source coefficient indexed by the
 inserted main-variable exponent. -/
 theorem toUnivariate_coeff [Lean.Grind.Semiring R] [DecidableEq R]
@@ -302,8 +343,7 @@ private theorem coeff_foldInsert [Lean.Grind.Semiring R] [DecidableEq R]
         intro init
         simp only [List.foldl_cons]
         rw [ih, coeff_addMonomial]
-  unfold foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList, aux]
+  rw [foldTerms_eq_foldl_termsList, aux]
   change
     p.termsList.foldl
         (fun acc term =>
