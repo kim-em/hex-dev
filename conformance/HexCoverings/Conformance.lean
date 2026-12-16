@@ -139,11 +139,12 @@ private def xyMinusX : RealFormula.Poly 2 := x * y - x
 #guard Poly.detSquare (n := 2) (size := 0) (fun _ _ => 0) == 1
 -- Size 8: an upper-triangular matrix is the product of its diagonal, whatever lies above it;
 -- size 6: the matrix of the cycle `i ↦ i + 1 mod 6`, an odd permutation, scaled by `y`.
-#guard Poly.detSquare (n := 2) (size := 8) (fun i j =>
+#guard
+  let diag := #[x, y, x, y, x + c 1, y - c 1, c 2, c (-1)]
+  Poly.detSquare (n := 2) (size := 8) (fun i j =>
     if j.val < i.val then 0
-    else if i = j then #[x, y, x, y, x + c 1, y - c 1, c 2, c (-1)][i.val]!
-    else x * y + c ((i.val + j.val : Nat) : Int)) ==
-  x * y * x * y * (x + c 1) * (y - c 1) * c 2 * c (-1)
+    else if i = j then diag[i.val]!
+    else x * y + c ((i.val + j.val : Nat) : Int)) == diag.foldl (· * ·) (c 1)
 #guard Poly.detSquare (n := 2) (size := 6) (fun i j =>
     if j.val = (i.val + 1) % 6 then y else 0) == -(y * y * y * y * y * y)
 
@@ -751,13 +752,13 @@ private def certRefutes (φ : QF n) : Bool := match search φ with
 
 /-! # Zero signs from an enclosure
 
-The enclosure never certifies a zero sign. At the root `1` of `t² - 1` in `(0, 2)` the
+The enclosure never certifies a zero sign. At the root `1` of `t - 1` in `(0, 2)` the
 remainder `t - 1` vanishes; the bisection gives up, since its first midpoint is that root,
 so a zero sign needs a Tarski certificate. The sample's own certificate, of `TaQ(m, 1) = 1`,
 does not certify it, and one of `TaQ(m, t - 1) = 0` does. -/
 
 private def rootOne : Option LiteralSample :=
-  let m : ZPoly := DensePoly.ofList [-1, 0, 1]
+  let m : ZPoly := DensePoly.ofList [-1, 1]
   let lo := Dyadic.ofIntWithPrec 0 0
   let hi := Dyadic.ofIntWithPrec 2 0
   if h : lo < hi then

@@ -316,9 +316,9 @@ private def k1 (p : RealFormula.Poly 1) : KPoly := MvPoly.Kernel.toList p
 -- alone. The coefficients `x, x` of `x y + x` share the factor `x`, so its basis is refused.
 private def lzBasis : KPoly := k2 (y * y + x * y + x - c 1)
 private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
-#guard Hex.CAD.Cert.mcProjection 1 [lzBasis] ==
-  some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), lzRes]
-#guard Hex.CAD.Cert.lzProjection 1 [lzBasis] == some [k1 (x1 - c1 1), k1 (c1 1), lzRes]
+#guard let single := [lzBasis]
+  Hex.CAD.Cert.mcProjection 1 single == some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), lzRes] &&
+    Hex.CAD.Cert.lzProjection 1 single == some [k1 (x1 - c1 1), k1 (c1 1), lzRes]
 #guard let common := k2 (x * y + x)
   Hex.CAD.Cert.mcProjection 1 [common] == none && Hex.CAD.Cert.lzProjection 1 [common] == none
 -- The empty family projects to nothing. With `y - x`, coefficients `-x, 1`, the pair's
