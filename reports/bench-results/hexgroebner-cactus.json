@@ -965,6 +965,19 @@
       "previous_order": 5734,
       "capsule": "raw/f4-cactus-e2e5bd420-64c56808d9ee.tar.xz",
       "capsule_sha256": "aab96e44e84ec8a99f96e6a473057437f3490f46c3377f72846a623478148a92"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "c8703a57bbb83742e6c816c6cd304206503104fe",
+      "commit": "a75e850a904f06787a96d6b8e77e4696b8b569bf",
+      "pr": 11486,
+      "pr_commit": "a75e850a904f06787a96d6b8e77e4696b8b569bf",
+      "subject": "perf(groebner): 16-row u32 signature bands for p >= 2^16 (Part of #10987) (#11486)",
+      "date": "2026-12-16",
+      "order": 5736,
+      "previous_order": 5735,
+      "capsule": "raw/f4-cactus-a75e850a9-258becacfae4.tar.xz",
+      "capsule_sha256": "c8ff8a37fa51d51b3d85131141c4a16df2643172ec9b007df56100f39da872b5"
     }
   ],
   "comparators": {
