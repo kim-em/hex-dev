@@ -43,7 +43,7 @@ mutual
 /-- A finite floating-point estimate of a closed real term, if every operation in it has one.
 A divisor near zero gives none, since rounding may have hidden which side of Lean's `x / 0 = 0`
 the exact value is on. Each distinct subterm is estimated once, so a term built with sharing is
-read in time linear in its distinct subterms. -/
+read with one visit per distinct subterm. -/
 partial def approx (e : Expr) : ApproxM (Option Float) := do
   let e := e.consumeMData
   if let some v := (← get).1[e]? then return v
@@ -55,7 +55,7 @@ partial def approx (e : Expr) : ApproxM (Option Float) := do
 /-- The estimate of `e` from the estimates of its operands, as `approx` describes. -/
 partial def estimate (e : Expr) : ApproxM (Option Float) := do
   if e.hasFVar || e.hasMVar || e.hasLooseBVars then return none
-  let args := e.getAppArgs
+  let (op, args) := Purify.headArgs e
   let real (i : Nat) : MetaM Bool :=
     if h : i < args.size then Purify.isRealTy args[i] else pure false
   let finite (x : Option Float) : Option Float := x.filter Float.isFinite
@@ -67,7 +67,7 @@ partial def estimate (e : Expr) : ApproxM (Option Float) := do
     let some a ← approx args.back! | return none
     return finite (f a)
   let recip (b : Float) : Option Float := if b.abs < 1.0e-9 then none else some (1 / b)
-  match e.getAppFn.constName?, args.size with
+  match op, args.size with
   | some ``HAdd.hAdd, 6 => if ← real 0 then return ← two fun a b => some (a + b)
   | some ``HSub.hSub, 6 => if ← real 0 then return ← two fun a b => some (a - b)
   | some ``HMul.hMul, 6 => if ← real 0 then return ← two fun a b => some (a * b)

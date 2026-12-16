@@ -58,7 +58,8 @@ remain available as the entry points of their methods.
   runs again with none, since a hypothesis the goal does not need can raise
   its degree. The error reported is that of the first run. The hints are
   also the hypotheses of `psatz`, which otherwise uses those that `nra` and
-  `cad` use, once. The univariate method uses no hypotheses.
+  `cad` use, once. The univariate method uses no hypotheses other than the
+  coefficient aliases of its variables (§ Dispatch).
 
 `set_option trace.rcf.dispatch true` logs the shape, each method that was
 skipped and why, and the outcome and wall time of each attempt.
@@ -89,12 +90,16 @@ implication. The pass reads:
 
 The pass visits each subterm once, identifying subterms by pointer, so a
 subterm shared in memory counts once; it reads a head through at most six
-arguments and infers no type. Local definitions are unfolded first,
+arguments and infers no type. It checks each distinct quantifier, local and
+comparison type against `ℝ` by definitional unfolding, a Lean operation that
+may walk the type's application arguments, so types sharing a long
+application prefix can cost time quadratic in its length. Local definitions
+are unfolded first,
 visiting each distinct subterm once per enclosing `let` and binder depth at
 which it occurs below one; a local definition of a function is beta-reduced
 at its applications, which instantiates its body once per distinct argument.
-A goal built with sharing and without `let`s is read in time linear in the
-number of its subterms in memory.
+A goal built with sharing and without `let`s is read with one visit per
+subterm in memory.
 The univariate method itself receives the goal with only its own `let`s
 unfolded: it keeps the local definitions of the context, so that a
 hypothesis about one still gives a coefficient alias. Reading a binder of another type as an
@@ -190,9 +195,15 @@ are numbered innermost first; an opaque term's arguments are not read, so it
 is replaced as a whole. All of them are then replaced at once: the
 hypotheses that mention one are reverted, each occurrence of a term is
 replaced by its variable, and the variables and hypotheses are introduced
-again. Each traversal reads each subterm once, so a goal built with sharing
-is never expanded into its tree; the report of the replaced terms is
-rendered once per term, in the purified context. If the
+again. Each traversal reads each subterm once, and the head of an
+application from at most its last six arguments and metadata nodes, so a goal
+built with sharing is never expanded into its tree. The Lean operations it
+calls are not bounded this way: classifying a hypothesis as a proposition,
+reducing a comparison's type, and comparing two separately built copies of a
+term each walk an application's arguments, so propositions or terms that
+share a long application prefix can cost time quadratic in its length. The
+report of the replaced terms is rendered once per term, in the purified
+context, whose names are made printable once for all the terms. If the
 replaced goal does not type-check, as when a term occurs inside a dependent
 type, the goal is not purified.
 
