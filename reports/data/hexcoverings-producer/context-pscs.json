@@ -1,0 +1,9 @@
+{
+  "purpose": "Paired AB/BA timing of the one-run principal subresultant coefficient list (DensePoly.pscs behind Coverings.pscsM) against Brown resultants with Laplace for the other coefficients.",
+  "arm_A": "78cbf0802 (Brown resultants in Poly.pscM, Laplace for j > 0) plus harness-lakefile.patch and ProducerTime.lean",
+  "arm_B": "the same base with DensePoly.pscs behind pscsM, plus the same harness",
+  "producer": "run_pairs.sh, 6 trials, AB on even trials and BA on odd, one leased CPU, shared host; pairs-pscs.csv, summary-pscs.txt (summ.py pairs-pscs.csv). Every completed run is retained.",
+  "scaling": "scale-pscs.csv: arm B only, `hexcoverings_producer_time <trial> S B 6,8,10,12,16,20,24`, two trials; arm A is not run above d = 6, where it already takes 1.2 s per projection with factorial growth.",
+  "tactics": "tactic_ab.py on tactic-goals (x^D + a > 0 for D = 64, 256, 1024 under nra and cad; kissing_3_3 under cad), each goal on one leased CPU with both arms back to back, AB on even and BA on odd instances, two trials, default maxHeartbeats, 700 s wall cap; tactic-pscs.jsonl.",
+  "outputs_identical": "result column equal across arms for every producer case (summary-pscs.txt)"
+}

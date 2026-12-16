@@ -87,10 +87,10 @@ levels. Output is a `QF n`.
 
 All of this is untrusted producer code. No budget bounds a run: the
 compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
-projection level, factorization, principal subresultant coefficient evaluated
-through `Poly.pscM` (and inside it as `Poly.pscM` does: none inside Brown's
-sequence, in Laplace as `Poly.detSquareM` does; Collins self pairs
-are in closed form and run none), lifted stack member and cell,
+projection level, factorization, Brown step of a Collins pair's coefficient
+list (`pscsM`; self pairs are in closed form and run none), resultant evaluated
+through `Poly.pscM` (none inside Brown's sequence; its Laplace fallback ticks as
+`Poly.detSquareM` does), lifted stack member and cell,
 re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
 sample, root-count fact, stack root isolation, resultant certificate, member and
 cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
@@ -206,8 +206,11 @@ coincide except under Lazard's operator. Collins' operator is sound with
 
 **Determinant size.** The kernel replays each level's Collins projection
 through Laplace determinants of Sylvester matrices, whose cost grows
-factorially in the size. Neither export nor the checker bounds that size:
-replay is ordinary kernel reduction and stops at `maxHeartbeats`. Soundness
+factorially in the size. The compiled projection computes the same
+coefficients without determinants (`pscsM` and `Poly.pscM`, SPEC
+`hex-coverings`), in `O((m + 1) (n + 1))` coefficient operations per pair of
+degrees `m` and `n`, so only replay pays that cost. Neither export nor the
+checker bounds the determinant size: replay is ordinary kernel reduction and stops at `maxHeartbeats`. Soundness
 does not depend on a bound. The one bound left is in `primIn`, which refuses
 a coefficient of degree above 4 in a base variable (`replayDetSize = 8`)
 before expanding its determinants; a McCallum or Lazard cover with such a
@@ -238,10 +241,9 @@ wrong certificate never makes a check fail. The exporter produces them with
 only if the compiled check accepts it, and chooses whether the kernel checks
 it at an integer point or in packed monomials (SPEC `hex-coverings`); the
 choice only changes how long the kernel takes. Collins' projection uses principal subresultant coefficients of
-every index, which the certificate does not give; kernel replay stays on the
-Laplace determinant, while the compiled producers compute the index-0
-coefficients that reach `Poly.pscM` with nonzero inputs by Brown's sequence
-(SPEC `hex-coverings`).
+every index, which the certificate does not give; in the kernel it stays on the
+Laplace determinant, while the compiled projection reads them all off one Brown
+run (`DensePoly.pscs`).
 
 **Tactic** (`HexCADTheory/Tactic.lean`). `cad` proves a first-order goal
 over `ℝ` with alternating quantifiers; the real variables of the local

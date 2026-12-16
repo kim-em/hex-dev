@@ -527,6 +527,14 @@ constructor. It does not alter the resultant or discriminant contracts.
   a caller may pass any lawful one. `HexResultantTheory/Collins.lean` and `CollinsMv.lean` prove the
   correspondence, including the multivariate `MvPoly (n + 1) ℤ` form in
   Tau Ceti's first-variable (`finSuccEquiv`) convention.
+- `HexResultant/Pscs.lean`: `pscs f g` (and `pscsM`, which runs a caller's
+  `tick` before every step), the list of principal subresultant coefficients
+  `coeffMinor j j f g` for `j ≤ min(deg f, deg g)`, read off one Brown run
+  of `subresultantAux`'s recursion: the scale at each chain degree, `lc(g)^{m−n}`
+  at `n = deg g`, zero elsewhere, with the swap sign when `deg g > deg f` and
+  the closed form for zero inputs. `pscsWith_det` proves it equal to
+  `Subresultant.pscsWith SubresultantMinor.det` for all inputs, so a caller
+  needing the Laplace list may compute this one instead.
 - `HexResultantTheory/Discriminant.lean`: discriminant correspondence and
   the algebraic identities needed downstream. In characteristic zero, for
   positive-degree `f` and `g`, this includes
@@ -613,6 +621,9 @@ External oracles: python-flint (`fmpz_poly.resultant`) and cypari2
   Sylvester matrix (the subresultant theorem) and Hadamard's bound
   applies.
 - `resultant`, `disc`: dominated by the chain construction.
+- `pscs f g`: one Brown run, so `O((m + 1)(n + 1))` coefficient
+  operations, against the factorial Laplace expansion of each of the
+  `min(m, n) + 1` coefficient minors in `pscsWith SubresultantMinor.det`.
 
 Sylvester+Bareiss costs `O((n+m)³)` coefficient operations on
 intermediate values of the same bit-length, so the subresultant chain

@@ -77,10 +77,8 @@ def sqrt : Prenex 0 := .quant .forallReal (.quant .existsReal
   identities, root counts and sign evidence at literal samples.
 - `qeRunM`, `Projection.buildM` and `liftStack` take an explicit
   `tick : m Unit`, run before every projection level, factorization,
-  principal subresultant coefficient evaluated through `Poly.pscM` (and inside
-  it as `Poly.pscM` does: none inside Brown's sequence, in Laplace as
-  `Poly.detSquareM` does; Collins self pairs run none),
-  primitivity resultant and lifted cell. `Cert.proveM`
+  Brown step of a Collins pair (`pscsM`; self pairs run none), resultant
+  evaluated through `Poly.pscM`, primitivity resultant and lifted cell. `Cert.proveM`
   eliminates under a chosen operator and certifies a stated answer, rerunning
   with Collins' operator when the certificate does not export or check. The `cad` tactic passes
   `Core.checkSystem`; the pure functions are the `Id` instances at `pure ()`.

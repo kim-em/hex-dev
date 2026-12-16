@@ -19,7 +19,8 @@ Covered operations:
 - `DensePoly.subresultantChain` and the scale-bearing `subresultantRun`;
 - `DensePoly.resultant`;
 - `DensePoly.disc`;
-- `DensePoly.pairPscsWith`, the pair part of `collinsProjectionWith`.
+- `DensePoly.pairPscsWith`, the pair part of `collinsProjectionWith`;
+- `DensePoly.pscs`, all principal subresultant coefficients from one Brown run.
 
 Covered properties:
 - exact quotients, binary powers, and coefficientwise quotients obey their
@@ -641,5 +642,18 @@ private instance : Div F5 where
       Subresultant.pscsWith SubresultantMinor.det g f with
   | [r, u], [r', u'] => r ≠ 0 && r' = -r && u = u'
   | _, _ => false
+
+/-! # Principal subresultant coefficients from one Brown run -/
+
+-- A defective drop (`x^5 + x^2 + x` against `x^3 + 1`) and the swap sign.
+#guard pscs (poly [0, 1, 1, 0, 0, 1]) (poly [1, 0, 0, 1]) = [1, 1, 0, 1]
+#guard pscs (poly [1, 0, 0, 1]) (poly [0, 1, 1, 0, 0, 1]) = [-1, 1, 0, 1]
+
+-- `pscs` agrees with one Laplace determinant per index, zero inputs included.
+#guard
+  let ps := [poly [], poly [3], poly [-2, 1], poly [1, 0, -1], poly [0, 1, 1, 0, 0, 1],
+    poly [1, 0, 0, 1], poly [2, -3, 0, 1], poly [-1, 0, 2, 0, 1], poly [4, 4, 1],
+    poly [1, 2, 3, 4, 5, 6]]
+  ps.all fun f => ps.all fun g => pscs f g == Subresultant.pscsWith SubresultantMinor.det f g
 
 end Hex.ResultantConformance

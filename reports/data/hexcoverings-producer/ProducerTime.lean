@@ -35,13 +35,20 @@ def outcomeTag {n : Nat} : Outcome n → String
   | .unknown r => s!"unknown:{r.length}"
 
 def main (args : List String) : IO UInt32 := do
-  let [trial, order, arm] := args | IO.eprintln "usage: <trial> <order> <arm>"; return 2
+  let (trial, order, arm, scale) ← match args with
+    | [t, o, a] => pure (t, o, a, none)
+    | [t, o, a, ds] => pure (t, o, a, some (ds.splitOn "," |>.map String.toNat!))
+    | _ => IO.eprintln "usage: <trial> <order> <arm> [d,d,...]"; return 2
   let line (case : String) (f : Unit → IO String) : IO Unit := do
     let t0 ← IO.monoNanosNow
     let r ← f ()
     let t1 ← IO.monoNanosNow
     IO.println s!"{trial},{order},{arm},{case},{t1 - t0},{r}"
     (← IO.getStdout).flush
+  if let some ds := scale then
+    for d in ds do
+      line s!"projectDense-{d}" fun _ => pure s!"{(Id.run (collinsRawM (pure ()) 1 [dense d])).length}"
+    return 0
   for d in [3, 4, 5, 6] do
     let fs := [dense d]
     line s!"projectDense-{d}" fun _ => pure s!"{(Id.run (collinsRawM (pure ()) 1 fs)).length}"
