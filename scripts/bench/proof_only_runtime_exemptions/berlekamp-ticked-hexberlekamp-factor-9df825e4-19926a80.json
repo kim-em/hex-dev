@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekamp/Factor.lean",
+  "baseline_blob": "9df825e44201a7e606a268d5c04a0614abe21cd7",
+  "current_blob": "19926a80044a30de38743801cd354115de171f0c",
+  "reason": "Appends ticked twins of the Berlekamp split sweep and `berlekampFactor` (`berlekampFactorM`). The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged."
+}

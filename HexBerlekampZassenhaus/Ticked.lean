@@ -14,8 +14,9 @@ public section
 /-! # Ticked twins of the factorization route
 
 `ZPoly.factorizeM tick` repeats `ZPoly.factorize` with a caller-supplied `tick` run
-before each leaf of the classical subset recombination and before each stage of the
-route, so a caller in `CoreM` can raise the heartbeat error inside a recombination
+before each leaf of the classical subset recombination, before each Frobenius power,
+column, pivot and split of the modular factorizations of prime selection, and before
+each stage of the route, so a caller in `CoreM` can raise the heartbeat error inside a recombination
 search that would otherwise run uninterrupted (`x ^ 1000 + 1`, whose modular
 factorization has many more factors than the integer one, is one). Each docstring
 names its pure twin. The twins are not proved equal to their pure counterparts, so
@@ -172,36 +173,136 @@ def runClassicalPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
                  classical := stats }
              modular := some modular }
 
-/-- Ticked twin of `ClassicalInput.beforeProposal`. -/
-def ClassicalInput.beforeProposalM {m : Type → Type} [Monad m] (tick : m PUnit)
-    {f : ZPoly} : ClassicalInput f → m (ClassicalRun f)
-  | .answered factors trace => pure { factors := some factors, trace }
-  | .noGoodPrime =>
-      pure { factors := none
-             trace :=
-               { method := .classical
-                 classicalDecline := some .noGoodPrime } }
-  | .planned modular _ =>
-      if proposalEligible (normalizeForFactor f).squareFreeCore
-          modular.data.factorsModP.size ∧
-          (normalizeForFactor f).squareFreeCore = f then
-        pure { factors := none
-               trace :=
-                 { method := .classical
-                   classicalDecline := some .largeSupport
-                   classical :=
-                     { prime := modular.prime
-                       primeProbes := modular.probes.size
-                       liftedFactorCount := modular.data.factorsModP.size } }
-               modular := some modular }
-      else
-        runClassicalPlanM tick f modular
+/-- Ticked twin of `probeDegreePattern?`, through `Berlekamp.scoutDegreePatternM`. -/
+def probeDegreePatternM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : ZPoly) (c : SmallPrimeCandidate) (target : Nat) :
+    m (Option Berlekamp.DegreePattern) :=
+  letI := c.bounds
+  if isGoodPrime f c.m then
+    let fModP := ZPoly.modP c.m f
+    if hzero : fModP.isZero = false then
+      some <$> Berlekamp.scoutDegreePatternM tick (monicModularImage fModP)
+        (monicModularImage_monic c.prime fModP hzero) target
+    else
+      pure none
+  else
+    pure none
 
-/-- Ticked twin of `routeClassical`, running `tick` before prime selection. -/
+/-- Ticked twin of `scoutBetterPattern`, running `tick` before each scouted candidate. -/
+def scoutBetterPatternM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (core : SquareFreeInput) :
+    Nat → List SmallPrimeCandidate → ScoutIncumbent →
+      Option PrimeDegreePattern → m (Option PrimeDegreePattern)
+  | 0, _, _, best => pure best
+  | _, [], _, best => pure best
+  | fuel + 1, candidate :: candidates, inc, best =>
+      if scoutPays core inc candidate.m (fuel + 1) then do
+        tick
+        match ← probeDegreePatternM tick core.poly candidate inc.degrees.size with
+        | none => scoutBetterPatternM tick core (fuel + 1) candidates inc best
+        | some pattern =>
+            if pattern.complete then
+              let candidateScore :=
+                directDegreeScore core candidate.m pattern.separated
+              if scoreBetter inc.score candidateScore then
+                scoutBetterPatternM tick core fuel candidates
+                  ⟨candidate.m, pattern.separated, candidateScore⟩
+                  (some ⟨candidate, pattern.separated⟩)
+              else
+                scoutBetterPatternM tick core fuel candidates inc best
+            else
+              scoutBetterPatternM tick core fuel candidates inc best
+      else
+        pure best
+
+/-- Ticked twin of `planOfScout`. -/
+def planOfScoutM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (core : SquareFreeInput) (first : DirectPrimeProbe core) :
+    Option PrimeDegreePattern → m (DirectPrimePlan core)
+  | none => pure (DirectPrimePlan.ofSelection first #[])
+  | some scouted => do
+      match ← probePrimeDataM tick core.poly scouted.candidate with
+      | none => pure (DirectPrimePlan.ofSelection first #[])
+      | some data =>
+          pure (DirectPrimePlan.ofSelection
+            (DirectPrimeProbe.ofData core scouted.candidate data) #[first])
+
+/-- Ticked twin of `firstDirectPlan?`, running `tick` before each candidate. -/
+def firstDirectPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (core : SquareFreeInput) :
+    List SmallPrimeCandidate → m (Option (DirectPrimePlan core))
+  | [] => pure none
+  | candidate :: candidates => do
+      tick
+      match ← probePrimeDataM tick core.poly candidate with
+      | none => firstDirectPlanM tick core candidates
+      | some data =>
+          let first := DirectPrimeProbe.ofData core candidate data
+          let scouted ← scoutBetterPatternM tick core scoutFuel candidates
+            ⟨candidate.m, first.factorDegrees, directProbeScore core first⟩ none
+          some <$> planOfScoutM tick core first scouted
+
+/-- Ticked twin of `directPrimePlan?`. -/
+def directPrimePlanM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (core : SquareFreeInput) : m (Option (DirectPrimePlan core)) :=
+  firstDirectPlanM tick core (smallPrimeCandidates ++ extendedSmallPrimeCandidates)
+
+/-- Ticked twin of the `planned` branch of `ClassicalInput.beforeProposal`. -/
+def runPlannedM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly)
+    (modular : DirectPrimePlan
+      (SquareFreeInput.ofNormalized (normalizeForFactor f))) : m (ClassicalRun f) :=
+  if proposalEligible (normalizeForFactor f).squareFreeCore
+      modular.data.factorsModP.size ∧
+      (normalizeForFactor f).squareFreeCore = f then
+    pure { factors := none
+           trace :=
+             { method := .classical
+               classicalDecline := some .largeSupport
+               classical :=
+                 { prime := modular.prime
+                   primeProbes := modular.probes.size
+                   liftedFactorCount := modular.data.factorsModP.size } }
+           modular := some modular }
+  else
+    runClassicalPlanM tick f modular
+
+/-- Ticked twin of `routeClassical`: `classicalInput` followed by
+`ClassicalInput.beforeProposal`, with prime selection through `directPrimePlanM`. -/
 def routeClassicalM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) :
     m (ClassicalRun f) := do
   tick
-  (classicalInput f).beforeProposalM tick
+  let normalized := normalizeForFactor f
+  if normalized.squareFreeCore.natDegree = 0 then
+    pure { factors := some
+             (reassemblePolynomialFactors normalized #[normalized.squareFreeCore])
+           trace := { method := .constant } }
+  else
+    match quadraticIntegerRootFactors? normalized.squareFreeCore with
+    | some coreFactors =>
+        pure { factors := some (reassemblePolynomialFactors normalized coreFactors)
+               trace := { method := .quadratic } }
+    | none =>
+        match ← directPrimePlanM tick (SquareFreeInput.ofNormalized normalized) with
+        | none =>
+            pure { factors := none
+                   trace :=
+                     { method := .classical
+                       classicalDecline := some .noGoodPrime } }
+        | some modular =>
+            tick
+            if quadraticNormCertified normalized.squareFreeCore
+                modular.data.factorsModP.size then
+              pure { factors := some
+                       (reassemblePolynomialFactors normalized
+                         #[normalized.squareFreeCore])
+                     trace :=
+                       { method := .quadraticNorm
+                         classical :=
+                           { prime := modular.prime
+                             primeProbes := modular.probes.size
+                             liftedFactorCount := modular.data.factorsModP.size } } }
+            else
+              runPlannedM tick f modular
 
 /-- Ticked twin of `runFactor`: the classical route is ticked, and `tick` runs before
 the product check and before each fallback (proposal replay, lattice recombination,
@@ -257,6 +358,9 @@ def ZPoly.factorizeM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) 
   (Id.run (ZPoly.factorizeM (pure ()) f)).factors == (ZPoly.factorize f).factors
 #guard
   let f : ZPoly := DensePoly.ofCoeffs #[-6, 11, -6, 1] * DensePoly.ofCoeffs #[1, 0, 1]
+  (Id.run (ZPoly.factorizeM (pure ()) f)).factors == (ZPoly.factorize f).factors
+#guard
+  let f : ZPoly := DensePoly.ofCoeffs ((Array.replicate 65 (0 : Int)).set! 0 1 |>.set! 64 1)
   (Id.run (ZPoly.factorizeM (pure ()) f)).factors == (ZPoly.factorize f).factors
 
 end Hex

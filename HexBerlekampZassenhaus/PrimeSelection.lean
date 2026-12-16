@@ -592,6 +592,20 @@ private def berlekampFactorsModP (f : ZPoly) (c : SmallPrimeCandidate) :
   else
     #[]
 
+/-- Ticked twin of `berlekampFactorsModP`, through `Berlekamp.berlekampFactorM`. -/
+def berlekampFactorsModPM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : ZPoly) (c : SmallPrimeCandidate) : m (Array (@FpPoly c.m c.bounds)) :=
+  letI := c.bounds
+  letI := ZMod64.primeModulusOfPrime c.prime
+  let fModP := ZPoly.modP c.m f
+  if hzero : fModP.isZero = false then do
+    let result ← Berlekamp.berlekampFactorM tick
+      (monicModularImage fModP)
+      (monicModularImage_monic c.prime fModP hzero)
+    pure (result.factors.map monicModularImage).toArray
+  else
+    pure #[]
+
 /--
 Defining equation for `berlekampFactorsModP` on a candidate whose modular image
 is nonzero: the factor array is the executable Berlekamp factor list applied to

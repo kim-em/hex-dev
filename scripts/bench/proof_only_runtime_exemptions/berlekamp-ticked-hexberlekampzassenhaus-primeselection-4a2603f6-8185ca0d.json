@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/PrimeSelection.lean",
+  "baseline_blob": "4a2603f6159831225f88a70dfdee8dbd8f2b97b7",
+  "current_blob": "8185ca0d3c77080983b29e422ccc21c876565a48",
+  "reason": "Appends `berlekampFactorsModPM`, a ticked twin of `berlekampFactorsModP`. The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged."
+}
