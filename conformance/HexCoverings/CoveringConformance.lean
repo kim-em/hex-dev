@@ -259,8 +259,9 @@ private def tickUntil (stop : Nat) : StateT Nat (Except String) Unit := do
 
 -- A zero specialization has no root on either side, so its pairs are omitted;
 -- an unknown count keeps them.
-#guard !Covering.rootAtOrBelow (some { zero := true, total := 0, below := 0, isRoot := false }) &&
-  !Covering.rootAtOrAbove (some { zero := true, total := 0, below := 0, isRoot := false }) &&
+#guard
+  let zero : Option Count := some { zero := true, total := 0, below := 0, isRoot := false }
+  !Covering.rootAtOrBelow zero && !Covering.rootAtOrAbove zero &&
   Covering.rootAtOrBelow none && Covering.rootAtOrAbove none &&
   Covering.rootAtOrBelow (some { zero := false, total := 1, below := 0, isRoot := true }) &&
   !Covering.rootAtOrBelow (some { zero := false, total := 1, below := 0, isRoot := false })
@@ -320,8 +321,10 @@ private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
 private def lzTrail : KPoly := k1 (x1 - c1 1)
 /-- The leading coefficient `1` of `lzBasis`, which both projections keep. -/
 private def lzLead : KPoly := k1 (c1 1)
+/-- The middle coefficient `x` of `lzBasis`, which McCallum's projection alone keeps. -/
+private def lzMid : KPoly := k1 x1
 #guard let single := [lzBasis]
-  Hex.CAD.Cert.mcProjection 1 single == some [lzTrail, k1 x1, lzLead, lzRes] &&
+  Hex.CAD.Cert.mcProjection 1 single == some [lzTrail, lzMid, lzLead, lzRes] &&
     Hex.CAD.Cert.lzProjection 1 single == some [lzTrail, lzLead, lzRes]
 #guard let common := [k2 (x * y + x)]
   Hex.CAD.Cert.mcProjection 1 common == none && Hex.CAD.Cert.lzProjection 1 common == none
@@ -335,7 +338,7 @@ private def lzLead : KPoly := k1 (c1 1)
   let pairTrail := k1 (-x1)
   let pairRes := k1 (c1 2 * x1 * x1 + x1 - c1 1)
   Hex.CAD.Cert.mcProjection 1 pair ==
-      some [lzTrail, k1 x1, lzLead, pairTrail, lzRes, pairRes] &&
+      some [lzTrail, lzMid, lzLead, pairTrail, lzRes, pairRes] &&
     Hex.CAD.Cert.lzProjection 1 pair == some [lzTrail, lzLead, pairTrail, lzRes, pairRes]
 
 -- Over one variable an exported certificate carries no products, so it checks with McCallum's
@@ -657,9 +660,10 @@ private partial def knownAtoms : Covering.Cover → List Cert.Known
 -- `x = 0 ∧ y = 0 ∧ (x z + y > 0 ∨ z² < 1) ∧ z² ≥ 1` is refuted. Adding the fact of `x z + y`
 -- (a zero count) to a chain point of such a covering of `z` keeps it accepted; stating that
 -- point as the root of index 0 of `x z + y` rejects.
-private def nullPlane : QF 3 := .and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩)
-  (.and (.or (.atom ⟨plane, .gt⟩) (.atom ⟨z3 * z3 - c3 1, .lt⟩))
-    (.atom ⟨z3 * z3 - c3 1, .ge⟩)))
+private def nullPlane : QF 3 :=
+  let unit := z3 * z3 - c3 1
+  .and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩)
+    (.and (.or (.atom ⟨plane, .gt⟩) (.atom ⟨unit, .lt⟩)) (.atom ⟨unit, .ge⟩)))
 private def xzy : KPoly := MvPoly.Kernel.toList plane
 
 /-- The fact of `x z + y` at a chain point where it vanishes identically. -/
