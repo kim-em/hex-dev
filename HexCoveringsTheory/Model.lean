@@ -138,7 +138,7 @@ theorem eval_termValue (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs
     | @cons ei E e Es hle hE =>
       obtain ⟨a, d⟩ := c
       have hd : (0 : ℝ) < d := by exact_mod_cast hcs (a, d) (List.mem_cons_self ..)
-      simp only [LiteralSample.powerTables, LiteralSample.termValue, LiteralSample.clearedPowers,
+      simp only [LiteralSample.powerTables, LiteralSample.termValue, LiteralSample.clearedPowers_eq,
         List.headD_cons, List.tail_cons, toPolyℝ_mul, eval_mul,
         eval_clearedPowers_go θ a d E _ ei hle, toPolyℝ_constZ, eval_C, clearing, samplePoint,
         List.map_cons, MvPoly.Kernel.evalMono, kernel_pow_eq]

@@ -189,7 +189,7 @@ theorem length_bucket {f : KPoly} (hf : ∀ u ∈ f, k ≤ u.1.length) {d : ℕ}
 theorem trim_cons (x : KPoly) (xs : List KPoly) :
     Hex.CAD.Cert.trim (x :: xs) = match Hex.CAD.Cert.trim xs with
       | [] => if x.isEmpty then [] else [x]
-      | ys => x :: ys := rfl
+      | ys => x :: ys := Hex.CAD.Cert.trim_cons x xs
 
 theorem getD_trim (L : List KPoly) (d : ℕ) :
     (Hex.CAD.Cert.trim L).getD d [] = L.getD d [] := by

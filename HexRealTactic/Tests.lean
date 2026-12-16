@@ -166,6 +166,14 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .virtualSubst)
 -- used to need recursion depth half its coefficient count.
 example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1024 + a > 0 := by rcf (method := .virtualSubst)
 example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1536 + a > 0 := by rcf (method := .virtualSubst)
+
+-- The covering and CAD checkers evaluate, specialize and trim polynomials of degree 1024 in
+-- the kernel; each of those used to need recursion depth proportional to the degree.
+set_option maxHeartbeats 1000000 in
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1024 + a > 0 := by rcf (method := .nra)
+set_option maxHeartbeats 1000000 in
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1024 + a > 0 := by rcf (method := .cad)
+
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .nra)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .cad)
 

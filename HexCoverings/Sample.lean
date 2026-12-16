@@ -72,6 +72,35 @@ structure SignWitness where
   remainder. -/
   cert : IntTarskiCertificate
 
+/-- `k v`, with `v` first reduced to a literal. The kernel evaluates its argument here, so a
+fold that passes its accumulator through `force` keeps no chain of pending operations. -/
+noncomputable def force {β : Sort _} (v : Int) (k : Int → β) : β :=
+  Int.rec (motive := fun _ => β)
+    (fun m => Nat.rec (motive := fun _ => β) (k (Int.ofNat 0))
+      (fun m _ => k (Int.ofNat (Nat.succ m))) m)
+    (fun m => Nat.rec (motive := fun _ => β) (k (Int.negSucc 0))
+      (fun m _ => k (Int.negSucc (Nat.succ m))) m) v
+
+/-- `force` on every coefficient of a list. -/
+noncomputable def forceList {β : Sort _} (l : List Int) : (List Int → β) → β :=
+  List.rec (motive := fun _ => (List Int → β) → β) (fun k => k [])
+    (fun c _ ih k => force c fun c' => ih fun l => k (c' :: l)) l
+
+/-- `k p`, with the coefficients of `p` first reduced to literals. -/
+noncomputable def forcePoly {β : Sort _} (p : ZPoly) (k : ZPoly → β) : β :=
+  forceList p.toArray.toList fun l => k (DensePoly.ofCoeffs l.toArray)
+
+theorem force_eq {β : Sort _} (v : Int) (k : Int → β) : force v k = k v := by
+  rcases v with (_ | m) | (_ | m) <;> rfl
+
+theorem forceList_eq {β : Sort _} (l : List Int) (k : List Int → β) : forceList l k = k l := by
+  induction l generalizing k with
+  | nil => rfl
+  | cons c l ih => simp only [forceList, force_eq] at ih ⊢; rw [ih]
+
+theorem forcePoly_eq {β : Sort _} (p : ZPoly) (k : ZPoly → β) : forcePoly p k = k p := by
+  rw [forcePoly, forceList_eq, Array.toArray_toList, DensePoly.ofCoeffs_toArray]
+
 namespace LiteralSample
 
 /-- The interval, when its endpoints are ordered. -/
@@ -104,15 +133,41 @@ def maxExps : List Nat → List Nat → List Nat
 def degrees (f : KPoly) : List Nat :=
   f.foldl (fun d t => maxExps d t.1) []
 
+/-- `clearedPowers.go a d n x = [x d^n, x a d^{n-1}, …, x a^n]`. -/
+def clearedPowers.go (a : ZPoly) (d : Nat) : Nat → ZPoly → List ZPoly
+  | 0, x => [x]
+  | n + 1, x => constZ ((d ^ (n + 1) : Nat) : Int) * x :: go a d n (x * a)
+
+/-- `clearedPowers.go` with each power `x a` forced before it is passed on. Without it the
+entry `x a^n` is a chain of `n` pending products, which the kernel evaluates in recursion depth
+`n`. Only the tail waits for the force; the head is exposed as in `go`. -/
+noncomputable def clearedPowers.loop (a : ZPoly) (d : Nat) : Nat → ZPoly → List ZPoly
+  | 0, x => [x]
+  | n + 1, x => constZ ((d ^ (n + 1) : Nat) : Int) * x :: forcePoly (x * a) (loop a d n)
+
+/-- `clearedPowers` for compiled code, by `clearedPowers.go`. -/
+def clearedPowersImpl (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly :=
+  clearedPowers.go a d E (constZ 1)
+
 /-- The cleared powers `[a⁰ d^E, a¹ d^{E-1}, …, a^E d⁰]` of one coordinate `a / d` up to
-degree `E`, with `E` multiplications by `a`. -/
-def clearedPowers (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly :=
-  go E (constZ 1)
-where
-  /-- `go n x = [x d^n, x a d^{n-1}, …, x a^n]`. -/
-  go : Nat → ZPoly → List ZPoly
-    | 0, x => [x]
-    | n + 1, x => constZ ((d ^ (n + 1) : Nat) : Int) * x :: go n (x * a)
+degree `E`, with `E` multiplications by `a` (`clearedPowers_eq`). The kernel runs
+`clearedPowers.loop`, whose recursion depth does not grow with `E` (it still grows with the
+sizes of the powers); compiled code runs `clearedPowersImpl` (`clearedPowers_eq_impl`). -/
+noncomputable def clearedPowers (a : ZPoly) (d : Nat) (E : Nat) : List ZPoly :=
+  clearedPowers.loop a d E (constZ 1)
+
+theorem clearedPowers.loop_eq (a : ZPoly) (d : Nat) :
+    ∀ (n : Nat) (x : ZPoly), loop a d n x = go a d n x
+  | 0, _ => rfl
+  | n + 1, x => by rw [loop, forcePoly_eq, go, loop_eq a d n]
+
+theorem clearedPowers_eq (a : ZPoly) (d : Nat) (E : Nat) :
+    clearedPowers a d E = clearedPowers.go a d E (constZ 1) :=
+  clearedPowers.loop_eq a d E _
+
+@[csimp]
+theorem clearedPowers_eq_impl : @clearedPowers = @clearedPowersImpl := by
+  funext a d E; exact clearedPowers_eq a d E
 
 /-- One table of cleared powers per coordinate, up to its degree `Eᵢ`. -/
 def powerTables : List (ZPoly × Nat) → List Nat → List (List ZPoly)
