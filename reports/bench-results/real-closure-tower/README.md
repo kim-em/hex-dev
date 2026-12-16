@@ -18,8 +18,11 @@ stage polynomial (ascending coefficients as in the driver):
 | `r₄` | `8X⁵ + r₃X⁴ + 2X² + X − 7` | `… (r₃)` |
 
 These are the five executed stage polynomials of the archived `tower8.py`
-([source inventory](../real-closure-cade24-inputs/README.md)) with root index
-zero at every stage. The archived script's `π` in `r₃` and `e` in `r₄` are
+([source inventory](../real-closure-cade24-inputs/README.md)); the driver
+selects the least real root at every stage. The archived script takes Z3's
+root index zero, which at `r₀` is `ε − √2`, not the least root `−√2`: Z3's
+`MkRoots` does not list these infinitesimally close roots in increasing order
+([oracle-recheck.stdout](oracle-recheck.stdout) sorts them exactly). The archived script's `π` in `r₃` and `e` in `r₄` are
 replaced by 3 and 2: registering both `π` and `e` would need `e`
 transcendental over `ℚ(π)`, which is open. This is therefore a different
 workload, not an execution of `tower8`.
@@ -58,38 +61,56 @@ executable SHA-256
 **Result.**
 
 Semantic agreement: both `compare` runs report that all functions agree on
-output, the six-trial children all return the arm-independent hash, and the
-Z3 oracle agrees on every emitted stage's root count and least-root sign
-([oracle-prefix.stdout](capture/oracle-prefix.stdout)).
+output, and the six-trial children all return the arm-independent hash. The
+oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdout))
+checked root counts and least-root signs only. After the capture the oracle was
+strengthened to also check that the emitted isolating interval and Thom signs
+select exactly the least of Z3's exactly sorted roots, and it rejects files with
+no stages. Rerun on the retained functional outputs it passes for every stage of
+both arms, and it rejects a copy whose `r₀` Thom signs are removed
+([oracle-recheck.stdout](oracle-recheck.stdout); command:
+`python3 scripts/oracle/real_closure_tower.py capture/functional-*.stdout`).
+The fixed registrations' `expectedHash` values were pinned after capture to the
+hashes in the retained exports, and the runner's handling of failed or
+interrupted full-tower arms was hardened after capture. Neither change affects
+measured code paths, and neither failure path occurred in this capture.
+The fingerprint covers root counts and multiplicities of every root but the
+interval and Thom signs of the selected root only; nonselected roots are not
+otherwise checked.
 
-Per-call milliseconds, six trials each (median is the mean of the middle two):
+Per-call milliseconds, six trials each (median is the mean of the middle two).
+Each call builds the prefix, including the equation and sign checks in the
+arm's own arithmetic, so these are end-to-end prefix costs rather than
+`Roots.roots?` alone:
 
 | Prefix | Clean median (range) | Eager median (range) | Eager/clean median (range) | Direction |
 | --- | --- | --- | --- | --- |
-| `r₀` | 354.0 (340.4–381.4) | 354.2 (341.0–369.3) | 1.000 (0.941–1.028) | mixed |
-| `r₀..r₁` | 7236.8 (7157.0–7670.4) | 4002.6 (3889.5–4310.8) | 0.556 (0.529–0.562) | eager lower in all six |
+| `r₀` | 354.0 (340.4–381.4) | 354.2 (341.0–369.3) | 1.000 (0.941–1.027) | mixed |
+| `r₀..r₁` | 7236.8 (7157.0–7670.4) | 4002.6 (3889.5–4310.8) | 0.555 (0.529–0.562) | eager lower in all six |
 
 Full tower: both arms were killed at the 1800 s cap
 ([full-clean.stderr](capture/full-clean.stderr),
 [full-eager.stderr](capture/full-eager.stderr)). Each completed `r₀`
-(0.059 s) and `r₁` (clean 6.86 s, eager 3.56 s) and did not finish isolating
-`r₂`, the quartic over the two-level algebraic tower. These are censored
-observations; no stage after `r₁` has a Hex timing or outcome.
+(0.059 s) and printed the `r₁` isolation marker (clean 6.86 s, eager 3.56 s);
+no later marker appeared. The work after that marker includes the `r₁` checks,
+construction of the `r₂` input and the `r₂` stage, so the capture does not
+show how much of the remaining time was spent in `r₂` isolation itself. These
+are censored observations; no stage after `r₁` has a Hex timing or outcome.
 
 Z3 RCF builds all five stages in about 7 ms on the same host (context only,
 [oracle-prefix.stdout](capture/oracle-prefix.stdout)).
 
 **Disposition.**
 
-- `r₀` prefix: no direction, as expected. Isolation at `r₀` runs over `ℚ(ε)`
-  and does not read reduced `r₀` values; both arms do identical work.
-- `r₀..r₁` prefix: eager reduction modulo the monic quartic `r₀` roughly halves
-  the cost of isolating `r₁`, whose sign queries evaluate `r₀`-level values.
+- `r₀` prefix: no direction. Isolation at `r₀` runs over `ℚ(ε)` with
+  identical input in both arms; only the post-isolation checks use the arms'
+  different `r₀` arithmetic.
+- `r₀..r₁` prefix: with eager reduction modulo the monic quartic `r₀` the
+  end-to-end prefix cost is about 0.56 of the clean arm's.
   This is a finite descriptive observation on one tower, not a production
   normalization decision.
-- Deep isolation: **open finding.** Isolating `r₂` (degree 4 over
-  `ℚ(ε)(r₀)(r₁)`) takes more than 1800 s in both arms, against about 60 µs
-  for Z3 on the same stage, while `r₁` (degree 2 over one algebraic level)
-  takes 4–7 s. This is an unexplained excessive cost; it blocks the Phase-4
-  tower requirement until it is explained or fixed. Stages `r₃` and `r₄` remain
-  unmeasured.
+- Deep tower: **open finding.** Neither arm completed the tower within 1800 s;
+  the last marker is the `r₁` isolation, after 3.6–6.9 s. Z3 builds all five
+  stages in milliseconds. This is an unexplained excessive cost; it blocks the
+  Phase-4 tower requirement until it is explained or fixed. Work counters and
+  phase attribution for `r₂` onwards remain open, as do stages `r₃` and `r₄`.
