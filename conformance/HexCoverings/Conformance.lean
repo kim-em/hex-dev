@@ -320,8 +320,8 @@ private def linearAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
 #guard (resL none sqDiff linD).isEmpty
 -- The kernel reduces the substitution: `Res(x³ + 2, 2b·x + 1) = 1 - 16b³`, on coefficient lists
 -- and from the dense inputs.
-example : (Chain.subst 1 [([1], 2)] [([0], 1)] [[([0], 2)], [], [], [([0], 1)]]).1 =
-    cubeRes := by decide +kernel
+example : (Chain.subst 1 (Chain.coeffLists linE)[1]! (Chain.coeffLists linE)[0]!
+    (Chain.coeffLists cubeTwo)).1 = cubeRes := by decide +kernel
 example : resL none cubeTwo linE =
     cubeRes := by decide +kernel
 #guard MvPoly.Kernel.beq
@@ -368,7 +368,7 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
   let v := Poly.toDense 1 (x * y * y + y - c 2)
   let w := Poly.toDense 1 (y - c 2)
   let formal := Poly.psc v v.derivative 2 1 0
-  (formal == c 8 * x * x + x || formal == -(c 8 * x * x + x)) &&
+  formal == -(c 8 * x * x + x) &&
     Poly.psc w w.derivative 1 0 0 == 1 && Poly.psc w w.derivative 2 1 0 == 0
 
 -- `(x - y)²` projects to `x` alone: its coefficients `1, -2x, x²` factor into `x`, and its
@@ -504,6 +504,18 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 /-! # Model certificates -/
 
 private def twoCircles : QF 2 := Corpus.twoCirclesModel
+
+/-- `x² = 2 ∧ y > x`. -/
+private def aboveRoot : QF 2 := .and (.atom ⟨x * x - c 2, .eq⟩) (.atom ⟨y - x, .gt⟩)
+
+-- `holdsAt` at points chosen by hand, false as well as true: `(1/2, ±√3/2)` lie on both
+-- circles, and only the upper one has `y > 0`; at `(√2, √2)` the equation holds and the
+-- strict `y > x` fails by equality, while `(√2, 2)` satisfies both.
+#guard
+  let h := ZPoly.realAlgebraicRoots (DensePoly.ofList [-3, 0, 4])
+  holdsAt #[half, h[1]!] twoCircles && !holdsAt #[half, h[0]!] twoCircles
+#guard !holdsAt #[sqrt2, sqrt2] aboveRoot &&
+  holdsAt #[sqrt2, RealAlgebraicNumber.ofRat 2] aboveRoot
 
 private def twoCirclesCert : Option ModelCert := match solve twoCircles with
   | .sat cert => some cert

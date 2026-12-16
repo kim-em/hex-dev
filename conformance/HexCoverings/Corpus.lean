@@ -60,13 +60,33 @@ def derivativeScale : QF 2 :=
 /-- `x² + y² < 0`. -/
 def sumSquares : QF 2 := at2 (x * x + y * y) .lt
 
+/-! Each satisfiable variant below shares the constraints of its unsatisfiable twin. -/
+
+/-- Circle and parabola with `x > 0`. -/
+private def circleParabolaBase : List (QF 2) := [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt]
+
 /-- Circle and parabola with `x > 0`, `y ≥ x`: unsatisfiable. -/
-def circleParabola : QF 2 :=
-  conj [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt, at2 (y - x) .ge]
+def circleParabola : QF 2 := conj (circleParabolaBase ++ [at2 (y - x) .ge])
+
+/-- Unit circles centred at `(0,0)` and `(1,0)` with `y > 0`. -/
+private def twoCirclesBase : List (QF 2) := [at2 circle .eq, at2 shiftedCircle .eq, at2 y .gt]
 
 /-- Unit circles centred at `(0,0)` and `(1,0)` with `y > 0`: the point `(1/2, √3/2)`. -/
-def twoCirclesModel : QF 2 :=
-  conj [at2 circle .eq, at2 shiftedCircle .eq, at2 y .gt]
+def twoCirclesModel : QF 2 := conj twoCirclesBase
+
+/-- Kahan's ellipse with fixed parameters. -/
+private def kahanEllipse : RealFormula.Poly 2 := c2 16 * x * x - c2 8 * x + c2 64 * y * y - 3
+
+/-- The tower `x² = 2`, `y² = x` with `x, y > 0`. -/
+private def tower4Base : List (QF 2) :=
+  [at2 (x * x - 2) .eq, at2 (y * y - x) .eq, at2 x .gt, at2 y .gt]
+
+/-- `x⁸ = 2`, `y = x²`. -/
+private def octicBase : List (QF 2) :=
+  [at2 (x * x * x * x * x * x * x * x - 2) .eq, at2 (y - x * x) .eq]
+
+/-- `y⁴ = x`, `x = 2`. -/
+private def quarticBase : List (QF 2) := [at2 (y * y * y * y - x) .eq, at2 (x - 2) .eq]
 
 /-- Named instances with hand-checked verdicts. -/
 def named : List Case := [
@@ -79,21 +99,16 @@ def named : List Case := [
     at2 (x * x * x + c2 2 * x * x + c2 3 * y * y - 5) .lt]⟩,
   -- Circle and parabola with `x > 0`, `y ≥ x`.
   ⟨"circle-parabola", 2, circleParabola⟩,
-  ⟨"circle-parabola-model", 2, conj [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt]⟩,
+  ⟨"circle-parabola-model", 2, conj circleParabolaBase⟩,
   -- Unit circles centred at `(0,0)` and `(1,0)`, `y > 0`, `y ≤ x`.
-  ⟨"two-circles", 2, conj [at2 circle .eq, at2 shiftedCircle .eq,
-    at2 y .gt, at2 (y - x) .le]⟩,
+  ⟨"two-circles", 2, conj (twoCirclesBase ++ [at2 (y - x) .le])⟩,
   ⟨"two-circles-model", 2, twoCirclesModel⟩,
   -- Kahan's ellipse with fixed parameters, outside or on the unit circle.
-  ⟨"kahan-specialization", 2, conj [
-    at2 (c2 16 * x * x - c2 8 * x + c2 64 * y * y - 3) .eq, at2 circle .ge]⟩,
-  ⟨"kahan-specialization-model", 2, conj [
-    at2 (c2 16 * x * x - c2 8 * x + c2 64 * y * y - 3) .eq, at2 x .gt, at2 y .gt]⟩,
+  ⟨"kahan-specialization", 2, conj [at2 kahanEllipse .eq, at2 circle .ge]⟩,
+  ⟨"kahan-specialization-model", 2, conj [at2 kahanEllipse .eq, at2 x .gt, at2 y .gt]⟩,
   -- Towers `x² = 2`, `y² = x` and `x⁴ = 2`, `y² = x`, with `y ≥ x`.
-  ⟨"tower4", 2, conj [at2 (x * x - 2) .eq, at2 (y * y - x) .eq, at2 x .gt, at2 y .gt,
-    at2 (y - x) .ge]⟩,
-  ⟨"tower4-model", 2, conj [at2 (x * x - 2) .eq, at2 (y * y - x) .eq, at2 x .gt,
-    at2 y .gt]⟩,
+  ⟨"tower4", 2, conj (tower4Base ++ [at2 (y - x) .ge])⟩,
+  ⟨"tower4-model", 2, conj tower4Base⟩,
   ⟨"tower8", 2, conj [at2 (x * x * x * x - 2) .eq, at2 (y * y - x) .eq, at2 x .gt,
     at2 y .gt, at2 (y - x) .ge]⟩,
   ⟨"disjunction", 2, .or (at2 (x * x + y * y + 1) .le)
@@ -113,13 +128,11 @@ def named : List Case := [
     (.atom ⟨MvPoly.C 27777890035288 * MvPoly.X 0 - MvPoly.C 44945570212853, .lt⟩)⟩,
   -- An atom of degree eight in `x`, whose family is never projected: `x⁸ = 2`, `y = x²`
   -- gives `y = 2^(1/4)`, so `y² = √2 < 2`.
-  ⟨"octic", 2, conj [at2 (x * x * x * x * x * x * x * x - 2) .eq, at2 (y - x * x) .eq,
-    at2 (y * y - 2) .gt]⟩,
-  ⟨"octic-model", 2, conj [at2 (x * x * x * x * x * x * x * x - 2) .eq, at2 (y - x * x) .eq,
-    at2 x .gt]⟩,
+  ⟨"octic", 2, conj (octicBase ++ [at2 (y * y - 2) .gt])⟩,
+  ⟨"octic-model", 2, conj (octicBase ++ [at2 x .gt])⟩,
   -- An atom of degree four in the projected `y`: `y⁴ = x = 2` gives `y = ±2^(1/4) < 2`.
-  ⟨"quartic", 2, conj [at2 (y * y * y * y - x) .eq, at2 (x - 2) .eq, at2 (y - 2) .gt]⟩,
-  ⟨"quartic-model", 2, conj [at2 (y * y * y * y - x) .eq, at2 (x - 2) .eq, at2 y .gt]⟩]
+  ⟨"quartic", 2, conj (quarticBase ++ [at2 (y - 2) .gt])⟩,
+  ⟨"quartic-model", 2, conj (quarticBase ++ [at2 y .gt])⟩]
 
 /-! # Seeded random formulas -/
 
