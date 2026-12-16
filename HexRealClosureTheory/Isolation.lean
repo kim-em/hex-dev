@@ -143,16 +143,16 @@ theorem Search.bounded_spec {p : DensePoly E} (result : Search sign p)
     frontier.nodes ≤ 2 * (p.natDegree + 1) ∧
     frontier.removed.Pairwise (fun a b => φ a ≠ φ b) ∧
     (∀ r ∈ frontier.removed, ¬ (interpret φ hz frontier.head).IsRoot (φ r)) ∧
-    frontier.Disjoint φ sign ∧
-    (Bisection.select frontier.cells = none ∨ frontier.nodes = 2 * (p.natDegree + 1)) := by
+    frontier.Disjoint φ sign ∧ frontier.Ordered φ sign ∧
+    (Bisection.select frontier.items = none ∨ frontier.nodes = 2 * (p.natDegree + 1)) := by
   have hsg := sign_spec φ sign hsign
   have computed := result.computed
   rw [route] at computed
   obtain ⟨found, initial, prepared, refined⟩ := dispatch?_bounded computed
-  obtain ⟨nodes, _, distinct, excluded, disjoint, stopped⟩ := Bisection.Frontier.refine?_spec
-    φ hz h1 ha hs hm sign (fun a => (hsg a).2.2.1) hn hi hnat
-    (fun a => (hsg a).1) (fun a => (hsg a).2.1) prepared refined
-  exact ⟨found, nodes, distinct, excluded, disjoint, stopped⟩
+  obtain ⟨nodes, _, distinct, excluded, disjoint, ordered, stopped⟩ :=
+    Bisection.Frontier.refine?_spec φ hz h1 ha hs hm sign (fun a => (hsg a).2.2.1) hn hi hnat
+      (fun a => (hsg a).1) (fun a => (hsg a).2.1) prepared refined
+  exact ⟨found, nodes, distinct, excluded, disjoint, ordered, stopped⟩
 
 include hz h1 ha hs hm hn hi hnat hsign in
 /-- The stored whole-line domain is admissible for its exact input. -/

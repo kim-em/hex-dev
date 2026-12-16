@@ -179,12 +179,30 @@ def run : IO Unit := do
   -- Misclassifying X² - 2 as linear would put its negative root above zero.
   expectOrder negative middle .lt
   expectOrder middle negative .gt
+  -- A monic linear head is compared as its exact point against a nonlinear
+  -- root: by a separating endpoint, or else by the selected-sign producer.
+  expectOrder right root .gt
+  expectOrder root right .lt
+  expectOrder left larger .lt
+  expectOrder larger left .gt
+  let straddling ← selected 2 (-1) 2
+  expectOrder middle straddling .lt
+  expectOrder straddling middle .gt
+  expectOrder right straddling .gt
+  match middle, straddling with
+  | .selected a, .selected b =>
+    require (linearPoint? a == some 0 && linearPoint? b == none &&
+      Root.pointOrder? b 0 == none) "linear-point fallback is not exercised"
+  | _, _ => throw (IO.userError "linear-point fixtures lost their descriptors")
   let scaled ← linear 3 2
   expectOrder right scaled .eq
   expectOrder scaled right .eq
   let negativeScale ← linear (-2) (-3)
   expectOrder negativeScale right .lt
   expectOrder right negativeScale .gt
+  -- A non-monic linear head keeps the general comparison.
+  expectOrder scaled root .gt
+  expectOrder root scaled .lt
   let .ok linears := Root.sort [right, middle, left]
     | throw (IO.userError "linear root sorting failed")
   require (linears.length == 3) "linear sorting lost a root"
@@ -218,8 +236,9 @@ def run : IO Unit := do
   let polynomial : DensePoly Rat := DensePoly.ofCoeffs #[0, 2, 0, -1]
   let .ok (some completion) := complete? Sturm.orderSign (10378 : Nat) polynomial
     | throw (IO.userError "actual isolation failed")
-  require (completion.roots.points == [0] && completion.roots.descriptors.length == 2)
-    "isolation did not emit a point and two descriptors"
+  match completion.roots.roots with
+  | [.selected _, .point 0, .selected _] => pure ()
+  | _ => throw (IO.userError "isolation did not emit its point between two descriptors in order")
   let .ok ordered := completion.sort | throw (IO.userError "actual completion sort failed")
   match ordered with
   | [.selected left, .point middle, .selected right] =>

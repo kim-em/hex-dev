@@ -128,6 +128,12 @@ def verify_bisection(row, decode, coefficient_field):
             f"{name}: lost or duplicated root")
 
 
+def intervals_given(cells, depth, decode):
+    """The finite cell endpoints, in the order the frontier lists them."""
+    return [(decode(cell["lower"]["finite"], depth), decode(cell["upper"]["finite"], depth))
+            for cell in cells]
+
+
 def verify_frontier(row, decode, coefficient_field):
     from functools import cmp_to_key
 
@@ -143,7 +149,7 @@ def verify_frontier(row, decode, coefficient_field):
     if not valid:
         require(row["original_count"] is None, f"{name}: count on invalid domain")
         return
-    require(set(payload) == {"active", "removed", "nodes", "cells"}, f"{name}: invalid frontier fields")
+    require(set(payload) == {"active", "removed", "nodes", "cells", "order"}, f"{name}: invalid frontier fields")
     require(type(row["original_count"]) is int and row["original_count"] == count(coefficients, lower, upper),
             f"{name}: wrong original count")
     removed = [decode(a, depth) for a in payload["removed"]]
@@ -181,27 +187,42 @@ def verify_frontier(row, decode, coefficient_field):
             all(a[1] == b[0] for a, b in zip(intervals, intervals[1:])),
             f"{name}: interval gap or overlap")
     require(nodes == cap or all(cell["count"] <= 1 for cell in cells), f"{name}: premature traversal stop")
+    # Rebuild the frontier's item list from its recorded order and check that
+    # consecutive items abut, so cells and cut points appear in increasing order.
+    order = payload["order"]
+    require(isinstance(order, list) and all(tag in ("cell", "point") for tag in order) and
+            order.count("cell") == len(cells) and order.count("point") == len(removed),
+            f"{name}: invalid item order")
+    cell_ends, root_values = iter(intervals_given(cells, depth, decode)), iter(removed)
+    actual_items = [("cell", *next(cell_ends)) if tag == "cell" else ("point", next(root_values))
+                    for tag in order]
+    ends = [(item[1], item[2]) if item[0] == "cell" else (item[1], item[1]) for item in actual_items]
+    require(ends[0][0] == lower and ends[-1][1] == upper and
+            all(a[1] == b[0] for a, b in zip(ends, ends[1:])), f"{name}: items out of order")
     # Independently evaluate the deterministic policy with exact root counts.
-    # This also distinguishes a cap-spending split of a root-free cell from
-    # the prescribed first cell whose count exceeds one.
-    policy_head, policy_removed, policy_cells = coefficients, [], [(lower, upper)]
+    # The frontier is one ordered list of open cells and emitted cut points;
+    # a step replaces the leftmost cell whose count exceeds one by its left
+    # half, the cut point if it is a root, and its right half. This also
+    # distinguishes a cap-spending split of a root-free cell from the
+    # prescribed cell.
+    policy_head, policy_items = coefficients, [("cell", lower, upper)]
     policy_nodes = 0
     for _ in range(cap):
-        selected = next((i for i, (a, b) in enumerate(policy_cells) if count(policy_head, a, b) > 1), None)
+        selected = next((i for i, item in enumerate(policy_items)
+                         if item[0] == "cell" and count(policy_head, item[1], item[2]) > 1), None)
         if selected is None:
             break
-        a, b = policy_cells[selected]
+        _, a, b = policy_items[selected]
         point = (a + b) / 2
+        middle = [("cell", a, point)]
         if not evaluate(policy_head, point):
             policy_head = divide_linear(policy_head, point, coefficient_field.zero)[0]
-            policy_removed.append(point)
-        remaining = policy_cells[:selected] + policy_cells[selected + 1:]
-        policy_cells = [(a, point), (point, b)] + remaining
+            middle.append(("point", point))
+        middle.append(("cell", point, b))
+        policy_items = policy_items[:selected] + middle + policy_items[selected + 1:]
         policy_nodes += 1
-    actual_cells = [(decode(cell["lower"]["finite"], depth), decode(cell["upper"]["finite"], depth))
-                    for cell in cells]
-    require(nodes == policy_nodes and removed == policy_removed and active == policy_head and
-            actual_cells == policy_cells, f"{name}: wrong selection policy")
+    require(nodes == policy_nodes and active == policy_head and actual_items == policy_items,
+            f"{name}: wrong selection policy")
     require(sum(cell["count"] for cell in cells) + len(removed) == row["original_count"],
             f"{name}: inconsistent root coverage")
 

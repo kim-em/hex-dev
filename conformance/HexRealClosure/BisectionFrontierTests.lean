@@ -24,7 +24,7 @@ private def pending (scalar : Rat) : Option (Array Bool) := do
     decide (result.cells.all fun cell => cell.domain.head == quotient),
     decide (result.cells.all fun cell => cell.count == 1),
     decide (result.cells.any fun cell => cell.lower == -4 && cell.upper == 0),
-    decide ((select result.cells).isNone)]
+    decide ((select result.items).isNone)]
 
 /-- info: some #[true, true, true, true, true, true, true, true] -/
 #guard_msgs in
@@ -47,7 +47,7 @@ private def close : Option (Array Bool) := do
   return #[decide (result.nodes = 6), decide (result.removed = []),
     decide (result.head = head), decide (result.cells.length = 7),
     decide (result.cells.any fun cell => cell.count == 2),
-    decide ((select result.cells).isSome),
+    decide ((select result.items).isSome),
     decide (result.cells.all fun cell => cell.domain.head == head)]
 
 /-- info: some #[true, true, true, true, true, true, true] -/
@@ -74,7 +74,7 @@ private def multiple : Option (Array Bool) := do
     decide (result.head = active), decide (result.cells.length = 3),
     decide (result.cells.any fun cell => cell.count == 0),
     decide (result.cells.all fun cell => cell.domain.head == active),
-    decide ((result.cells.map (·.count)).sum = 2), decide ((select result.cells).isNone)]
+    decide ((result.cells.map (·.count)).sum = 2), decide ((select result.items).isNone)]
 
 /-- info: some #[true, true, true, true, true, true, true, true] -/
 #guard_msgs in
@@ -90,7 +90,7 @@ private def rootFallback : Option (Array Bool) := do
   return #[decide (result.nodes = 8), decide (result.removed = [0]),
     decide (result.head = active), decide (result.cells.length = 9),
     decide (result.cells.any fun cell => cell.count == 2),
-    decide ((select result.cells).isSome),
+    decide ((select result.items).isSome),
     decide (result.cells.all fun cell => cell.domain.head == active),
     decide ((result.cells.map (·.count)).sum = 2)]
 
@@ -107,7 +107,7 @@ private def pendingMultiple : Option (Array Bool) := do
   return #[decide (result.nodes = 3), decide (result.removed = [-2, 2]),
     decide (result.head = active), decide (result.cells.length = 4),
     decide (result.cells.all fun cell => cell.domain.head == active),
-    decide (result.cells.all fun cell => cell.count == 1), decide ((select result.cells).isNone)]
+    decide (result.cells.all fun cell => cell.count == 1), decide ((select result.items).isNone)]
 
 /-- info: some #[true, true, true, true, true, true, true] -/
 #guard_msgs in

@@ -493,16 +493,23 @@ emitted once. For each remaining squarefree factor `p`:
 For two selected heads `X + c` and `X + d`, their roots are `-c` and `-d`,
 so comparison uses one coefficient-sign query on `d - c`. The executable
 checks literal size two and leading coefficient one on both heads. It retains
-the original descriptors and root payloads. Other pairs first use the shared
-Thom comparison when both have full derivative encodings of the same literal
-head. The applicability check retains head equality and every derivative slot.
+the original descriptors and root payloads. When only one selected head is
+`X + c`, its root is the exact point `0 - c`, and the pair is compared as that
+point against the other selected root by the mixed point/selected policy below.
+Other pairs first use the shared Thom comparison when both have full
+derivative encodings of the same literal head. The applicability check
+retains head equality and every derivative slot.
 Otherwise, finite endpoints determine strict order when the sign of one upper
 endpoint minus the other lower endpoint is -1 or 0. Descriptor intervals are
 open, so a shared endpoint also gives strict order. Invalid signs do not pass
 this shortcut. Pairs without such finite separating endpoints keep the
 common-product comparison.
-Mixed point/selected pairs keep the selected-sign producer. Invalid coefficient
-signs remain diagnostics.
+Mixed point/selected pairs first test the finite descriptor endpoints: when the
+sign of the point minus the lower endpoint is -1 or 0, the selected root is
+greater; otherwise, when the sign of the upper endpoint minus the point is -1
+or 0, it is smaller. An endpoint test with any other sign, including an invalid
+one, does not decide order. Pairs not decided by an endpoint keep the
+selected-sign producer, whose invalid coefficient signs remain diagnostics.
 
 These internal finite policies may be replaced with equivalent deterministic
 ones preserving coverage. They do not expose a user threshold and cannot
