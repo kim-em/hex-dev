@@ -11,6 +11,11 @@ public import HexRealClosureTheory.TowerModel
 public import HexRealClosureTheory.InverseEquation
 
 public section
+/-! `check` tests the supplied original divisors and the requested operand for
+nonzero signs before reading a same-root inverse equation. `check_parts`
+binds the exact operand, and `check_domains` proves real nonvanishing of the
+guards. Given the original value of the operand, `check_source` proves that
+it is nonzero and that the stored result denotes its inverse. -/
 
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 namespace Hex.RCF.RealCoefficients.InverseReplay

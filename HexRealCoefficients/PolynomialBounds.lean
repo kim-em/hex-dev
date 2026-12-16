@@ -8,6 +8,11 @@ module
 public import HexRealFormula
 public import HexOrderedFn.Oracle
 public section
+/-! `Poly` is the sparse multivariate polynomial type over the rationals.
+`enclose` evaluates its monomials by interval arithmetic using the scoped
+`One` and `Mul` instances for `Bounds`, then sums the enclosures. At fixed
+coordinate bounds, `sign?` returns a sign when the result excludes zero or
+is the singleton zero. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialBounds
 open Hex.OrderedFn.Oracle

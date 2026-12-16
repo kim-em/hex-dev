@@ -9,6 +9,9 @@ public import HexRealCoefficients.SectionReplay
 public meta import HexRealCoefficients.Quote
 
 public meta section
+/-! Quotation of selected-section acceptance: `finish` authenticates an accepted
+`SectionReplay.check` against the original source and quotes it as a proof of
+the original goal, restoring the caller's state on failure. -/
 namespace Hex.RCF.RealCoefficients.SectionQuote
 open Lean Meta
 

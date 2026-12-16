@@ -7,6 +7,12 @@ module
 public import HexRealCoefficients.RowQuote
 public meta import HexRealCoefficients.RootQuote
 public section
+/-! `read_eq` combines checked decoding, equality of the requested query list,
+and selection from the validated graph into the original row-reader
+equation. `queryDecision` wraps the Boolean equality test, and
+`queryDecision_true` recovers that it passed. `withDecoder` quotes complete
+rows at their exact descriptors and reuses graph validation within one call,
+rechecking each reused equation at the requested reader. -/
 namespace Hex.RCF.RealCoefficients.RowQuote
 open Hex Hex.SignDet Hex.RealClosure
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E] [NatCast E]

@@ -13,6 +13,16 @@ public import HexBerlekampZassenhausTheory.QuadraticNormIrreducible
 public import HexRootsTheory.Conjugate
 
 public section
+/-! Real interpretation of coordinates in a fixed number field `PolyQuot p root`
+whose selected root is named by a printable dyadic square. `literalRep` rebuilds
+the selected root from the square, `value` interprets reduced rational
+coordinates at that real root, and the `value_*` lemmas show that it is a ring
+homomorphism that reflects zero and computes inverses and quotients.
+`checkSignTable` binds rational sign certificates to the defining polynomial and
+square, with `checkSignTable_spec` and `checkSignTable_lookup` giving their
+meaning; `checkedIrreducible` and `checkedIrreducibleQuadraticNorm` supply the
+irreducibility instance, and `ofField_value`, `generator_value` and
+`common_value` relate coordinates to the original coefficients. -/
 
 namespace Hex.RCF.RealCoefficients.Field
 

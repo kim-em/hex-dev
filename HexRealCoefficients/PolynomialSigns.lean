@@ -8,6 +8,10 @@ module
 public import HexRealCoefficients.PolynomialBounds
 public import HexRealCoefficients.SignData
 public section
+/-! Sign tables for coefficient polynomials. `check` authenticates every
+recorded sign against the fixed bounds, `build?` shares equal keys and builds a
+positional index ordered by `keyOrder`, and `lookup` retrieves a sign through
+that index, checking key equality on every hit. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialSigns
 open Hex.OrderedFn.Oracle PolynomialBounds LiteralSign

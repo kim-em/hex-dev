@@ -7,6 +7,12 @@ module
 public import HexRealCoefficients.RowOperations
 public import HexRealClosure.RootReplay
 public section
+/-! `Point` stores a checked linear descriptor and its complete sign row.
+`Bounds` stores a sample point and strict sign evidence at each present
+endpoint. `Sector` combines these records at the same point.
+`Point.changeOps` and `Bounds.changeOps` transport along equal coefficient
+operations, and `Bounds.reindex` transports along equality of the root
+lists. -/
 namespace Hex.RCF.RealCoefficients.CellPackets
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

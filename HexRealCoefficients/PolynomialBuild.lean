@@ -10,6 +10,12 @@ public import HexRealCoefficients.PolynomialRadical
 public import HexRealCoefficients.PolynomialSigns
 public import HexRealCoefficients.FieldIsolate
 public section
+/-! `Certificate` stores a radical certificate, root isolations, atom rows, and
+an indexed sign table for fixed coefficient bounds. `check` verifies this
+evidence without gcd or root search. `run` folds the cell results for the
+requested quantifier and returns `none` on an unresolved row. `buildResult`
+reports typed construction failures and returns a certificate after it
+passes `check`. `build` exposes the optional interface. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialBuild
 open Hex Hex.OrderedFn.Oracle PolynomialBounds

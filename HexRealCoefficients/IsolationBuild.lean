@@ -10,6 +10,13 @@ public import HexRealAlgebraic.Roots
 public import HexRealAlgebraic.Laws
 
 public section
+/-! Proposing root isolations from the algebraic root solver. `rootInterval`
+encloses a canonical real algebraic number in a dyadic interval,
+`solverIntervals` and `proposeIsolations` propose isolating intervals for all
+real roots, and `isolateAt` certifies a proposal at one precision.
+`isolateAt_checked` and `isolateAt_build` show that a successful attempt is
+accepted by the isolation checker; coverage and separation are checked rather
+than assumed. -/
 
 namespace Hex.RCF.RealCoefficients
 

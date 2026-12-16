@@ -13,6 +13,11 @@ import all HexSignDet.Codec
 import all HexSignDet.Codec.Node
 import all HexSignDet.Codec.Evidence
 public section
+/-! For fixed cell evidence, `packet_eq` shows that codecs with equal encoders
+produce identical packets. `tuple_fin` and `collect_eq` give exact results
+for ordered tuples and dependent collections. `read_of_descriptors` recovers
+the evidence given nonzero guards, finite row coverage, sample-point round
+trips, and restoration of each sample descriptor. -/
 namespace Hex.RCF.RealCoefficients.CellCodec
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

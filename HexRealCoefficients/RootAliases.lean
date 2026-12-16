@@ -9,6 +9,11 @@ public import HexRealCoefficients.Coefficients
 public import HexNumberFieldTheory.Radical
 
 public section
+/-! `root` gives the principal algebraic radical of a nonnegative real algebraic
+number, with value one at degree zero. `root_toReal` identifies its real
+value with `Real.rpow`, `root_nonneg` proves nonnegativity, `root_pow` gives
+the power equation for positive degree, and `root_two` gives the square-root
+case. -/
 
 namespace Hex.RCF.RealCoefficients.Coefficients
 

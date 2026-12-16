@@ -10,6 +10,12 @@ public import HexRealCoefficients.FieldSpecialize
 public import HexRealCoefficients.Isolations
 
 public section
+/-! Checking root isolations over fixed-field coordinates. `check` verifies the
+complete root count and each count-one interval, including the finite sign and
+leading-coefficient guards listed by `keys`, and `map` transports a literal
+certificate. `checked` relates acceptance to the real isolation check and
+`roots` obtains all real roots in strict order with sample points in the sectors
+between them. -/
 
 namespace Hex.RCF.RealCoefficients.FieldIsolation
 open Hex.RealClosure

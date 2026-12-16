@@ -8,6 +8,11 @@ public import HexRealCoefficients.RepresentationCells
 public import HexRealCoefficients.SectorSamples
 public import HexRealCoefficients.PointRows
 public section
+/-! `Evidence` assembles checked section rows, sector samples and boundary
+signs. `Evidence.inside` and `Evidence.exactRow` prove sample membership and
+correctness of each sign row in a real model. `check` preflights the
+original divisors, checks the radical certificate, and evaluates the
+quantified fold. `check_sound` proves the sentence from `.ok true`. -/
 namespace Hex.RCF.RealCoefficients.CellReplay
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet Hex.RealFormula
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

@@ -12,6 +12,14 @@ public import HexRealCoefficients.RepresentationCarrier
 public import HexRealCoefficients.QueryCells
 
 public section
+/-! Finite replay of fixed-field cell evidence.
+`FieldRootSigns.Table.checkTransport` checks root sign rows, and
+`query_transport` interprets them as real Tarski queries. `FieldCells.check`
+checks the sign table, leading coefficients, radical identities, isolations, and
+root rows, and requires recorded signs at the sector samples. Given the source
+specialization equations, `cells` gives the atom signs throughout each real
+cell, and `forall_formula` and `exists_formula` characterize when the
+corresponding fold returns true. -/
 
 namespace Hex.RCF.RealCoefficients.FieldRootSigns
 open Hex Hex.RealFormula

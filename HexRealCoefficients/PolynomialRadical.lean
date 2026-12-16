@@ -9,6 +9,10 @@ public import HexRealCoefficients.PolynomialBounds
 public import HexRealCoefficients.RadicalCheck
 public import HexMvGcd
 public section
+/-! Squarefree reductions over coefficient polynomials. `build` proposes a
+root-preserving reduction of the carrier using the multivariate gcd and
+`candidate` checks it, and `candidate_checked` and `build_checked` show that a
+successful proposal satisfies the literal identities checked by replay. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialRadical
 open Hex PolynomialBounds

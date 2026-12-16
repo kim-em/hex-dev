@@ -6,6 +6,10 @@ Authors: Kim Morrison
 module
 public import HexRealCoefficients.CellPackets
 public section
+/-! Readers for literal sector packets. `readUsing` checks the original divisors
+before parsing the six-field sector packet with supplied row, boundary, and
+descriptor readers and a linear-head test. `read` supplies the canonical
+implementations. -/
 namespace Hex.RCF.RealCoefficients.CellPacketRead
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

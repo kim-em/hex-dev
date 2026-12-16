@@ -8,6 +8,13 @@ module
 public import HexRealCoefficients.NativeSpecialize
 
 public section
+/-! Given a model for the sample’s context conversion, specializing at the
+converted coefficients preserves signs, interpreted polynomials, degrees,
+and normalized coefficient counts. With inherited real identities for the
+fixed coordinates and nonzero supplied guards, `true_real` realizes a true
+sample row at an ordinary real point and preserves guard nonvanishing.
+`not_forall` uses the inherited identities and a false row to refute the
+universal statement. -/
 namespace Hex.RCF.RealCoefficients.NativeSamples
 open Hex Hex.RealFormula Hex.RealClosure Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {parent : Context registry}

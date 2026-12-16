@@ -6,6 +6,12 @@ Authors: Kim Morrison
 module
 public import HexRealCoefficients.PointReplay
 public section
+/-! Proposal of single sample points for existential sentences. `rootPoint?` and
+`candidate` propose an ordinary parent-field point in a region bounded by roots
+that have parent-field candidates, and `build` searches the owner's sorted
+family of regions for a point at which the formula is true. A `Packet` is an
+untrusted proposal: replay checks the point directly, and `none` means only that
+no supported witness was found. -/
 namespace Hex.RCF.RealCoefficients.PointBuild
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 

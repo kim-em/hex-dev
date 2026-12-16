@@ -10,6 +10,11 @@ public import HexRealCoefficients.QueryReplay
 public import HexMvPolyTheory.Aeval
 public import HexOrderedFnTheory.Oracle
 public section
+/-! Soundness of coefficient-polynomial enclosures. `value` evaluates
+coefficient polynomials at fixed real values of the coordinates, `closed` and
+`closed_native` show that this is a ring interpretation, and `enclose_sound` and
+`sign_spec` show that `PolynomialBounds.enclose` and `PolynomialBounds.sign?`
+are correct for real values within the bounds. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialBounds
 open Hex.OrderedFn.Oracle

@@ -9,6 +9,12 @@ public import HexRealCoefficients.CellFootprint
 public import HexRealCoefficients.RowEncode
 public import HexRealCoefficients.RootBuild
 public section
+/-! `prepare` checks the original divisors, specializes the atoms, and builds
+the radical certificate and its root table. `point` builds the row at an
+ordinary sample, `bounds` builds its boundary evidence, and `evidence` assembles
+these with the selected-root section rows. `packet` and `build` serialize the
+cells. `packet_read` restores the exact evidence when the guards pass, the
+encoders agree, and the decoder covers the stored coefficients. -/
 namespace Hex.RCF.RealCoefficients.CellBuild
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

@@ -9,6 +9,12 @@ public import HexRealCoefficients.RootTable
 public import HexSignDetTheory.ThomRoots
 
 public section
+/-! Replay of a frozen complete root table bound to a head polynomial and
+domain. `read` and `readWith` check the original guards and restore the table,
+and `extract` produces the `Result` descriptors. `Result.root_spec`,
+`Result.coverage` and `Result.ordered` show that in a lawful model the
+descriptors are exactly the roots of the bound polynomial in the domain, each
+once and in strictly increasing order. -/
 namespace Hex.RCF.RealCoefficients.RootReplay
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

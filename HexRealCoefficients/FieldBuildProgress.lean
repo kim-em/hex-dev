@@ -14,6 +14,13 @@ public import HexRealCoefficients.IsolationProgress
 public import HexRealCoefficients.IsolationSemantics
 public import HexNumberFieldTheory.Exact
 public section
+/-! The `monic_*` theorems establish the normalized squarefree radical at the
+selected real embedding. `proposeCanonical_progress` gives eventually separated
+interval proposals, and `isolateAt_progress` gives eventually accepted
+isolations for nonzero squarefree heads. `build_progress` proves that `build`
+eventually returns a certificate along every precision schedule tending to
+infinity. `isolateUsing` and `isolateFormulaUsing` construct isolations, and
+`produce` returns an envelope with proofs of acceptance and sign coverage. -/
 namespace Hex.RCF.RealCoefficients.FieldBuild
 variable {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
 

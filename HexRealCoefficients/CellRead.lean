@@ -8,6 +8,10 @@ public import HexRealCoefficients.CellReplay
 public import HexRealCoefficients.SectorReplay
 public import HexRealCoefficients.RowReplay
 public section
+/-! Strict readers for complete cell data. `collectWith` and `collect` check
+every finite index before restoring its dependent data, `collectWith_success`
+and `collectWith_eq` describe successful collection, and `read` restores every
+section and sector in order after the original guard preflight. -/
 namespace Hex.RCF.RealCoefficients.CellRead
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

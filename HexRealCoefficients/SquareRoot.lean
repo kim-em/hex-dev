@@ -8,6 +8,9 @@ module
 public import HexRealCoefficients.Field
 
 public section
+/-! `polynomial` is `X² - n`. Given an isolating-square witness at the required
+precision, with the square meeting the real axis and its lower bound
+positive, `selected` identifies the selected real root with `Real.sqrt n`. -/
 
 namespace Hex.RCF.RealCoefficients.SquareRoot
 

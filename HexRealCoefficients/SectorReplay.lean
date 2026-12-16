@@ -11,6 +11,10 @@ public import HexRealCoefficients.CellPacketRead
 public import HexRealCoefficients.CellPacketConvert
 public import HexRealClosure.RootReplay
 public section
+/-! Replay of one ordinary sector. `read` checks the original guards,
+specializes the formula and reads the sector packet, requiring strict signs at
+present endpoints, and `fromPacket` binds a checked packet to the source formula
+as a `Result`. -/
 namespace Hex.RCF.RealCoefficients.SectorReplay
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

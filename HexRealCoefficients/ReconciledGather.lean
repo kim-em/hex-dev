@@ -9,6 +9,14 @@ public import HexRealCoefficients.Gather
 public import HexRealClosureTheory.ReconciledCatalog
 
 public section
+/-! `runReconciled?` reconciles the registered provider contexts, keeps
+coordinate order, and evaluates the quantified formula in the common
+context. `runReconciled?_spec` gives the verdict’s meaning under compatible
+real models, and `runReconciled?_original` interprets it in the original
+models returned by the reconciled readers. `gather_history` proves success
+for depth-zero bases whose distinct provider keys lie in an installed
+modeled prefix and identifies the selected provider and model.
+`gather_reconciled` gives the resulting real-model existence and verdict. -/
 open scoped List
 namespace Hex.RCF.RealCoefficients.Gather
 open Hex RealClosure RealClosure.Tower

@@ -7,6 +7,10 @@ module
 public import HexRealCoefficients.RootCodec
 public import HexRealCoefficients.RootReplay
 public section
+/-! With nonzero original divisors and finite coverage of the stored graph
+coefficients and contexts, `read_covered` restores the exact checked table
+and root list in their stored order. `read_roots` specializes this result to
+the canonical tower signature codec. -/
 namespace Hex.RCF.RealCoefficients.RootTableCodec
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

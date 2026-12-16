@@ -11,6 +11,12 @@ public import HexRealCoefficients.IsolationTransport
 public import HexRealCoefficients.RepresentationCarrier
 public import HexRealCoefficients.Radical
 public section
+/-! Sign constancy on cells from checked root queries. `rows_checked` transports
+accepted atom rows to real Tarski queries, and `degrees` proves preservation of
+atom degrees. With sound sign lookups and source specialization equations,
+`cells_bounded` and `cells` establish exact atom signs throughout every section
+and sector. `forall_formula` and `exists_formula` characterize when the
+corresponding fold returns true. -/
 
 namespace Hex.RCF.RealCoefficients.QueryCells
 open Hex Hex.RealFormula Hex.RealClosure HexPolyTheory.Interpret

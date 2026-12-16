@@ -7,6 +7,11 @@ module
 public import HexRealCoefficients.CellAlignment
 public import HexRealCoefficients.CellProgress
 public section
+/-! In a real model, `run_total` gives a Boolean result for either quantifier on
+checked cell evidence. With nonzero original divisors and an accepted
+radical certificate, `check_total` and `check_spec` give an accepted verdict
+equivalent to the quantified sentence. `complete` supplies such evidence in
+the common tower context. -/
 namespace Hex.RCF.RealCoefficients.CellDecision
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.RealFormula
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

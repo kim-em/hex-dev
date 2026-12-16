@@ -8,6 +8,14 @@ module
 public import HexRealCoefficients.ReplayCells
 public import HexRealCoefficients.FieldBuildProgress
 public section
+/-! `FieldSpecialize.grouped_eq` proves that grouping by the bound variable
+preserves specialization. `FieldTransport.leading_complete`,
+`FieldQuery.complete`, `FieldIsolation.complete`,
+`FieldRootSigns.Table.build_complete` and `FieldCells.complete` connect
+native construction to finite replay. `FieldCells.produce` and
+`Replay.buildCellsTotal` construct the evidence, and
+`Replay.buildCellsTotal_spec` proves acceptance with the exact verdict for
+valid original divisors. -/
 
 namespace Hex.RCF.RealCoefficients
 

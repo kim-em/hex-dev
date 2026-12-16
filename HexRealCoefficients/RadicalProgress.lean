@@ -12,6 +12,14 @@ import HexRealClosureTheory.YunInvariant
 import HexNumberFieldTheory.Yun
 import Mathlib.Analysis.Complex.Polynomial.Basic
 public section
+/-! The gcd quotient has the same roots as the input and yields both radical
+identities. `build_success` and `buildMonic_success` prove that the
+producers succeed on nonzero inputs under a zero-reflecting interpretation
+preserving the required operations into an algebraically closed field of
+characteristic zero. The `_real` variants use the complex embedding of the
+reals. `build_squarefree` and `buildMonic_squarefree` establish
+squarefreeness of the interpreted core, and `reduce` runs the bounded
+producer. -/
 namespace Hex.RCF.RealCoefficients.RadicalCert
 open HexPolyTheory
 attribute [local instance 2000] Field.toGrindField

@@ -8,6 +8,13 @@ public import HexRealClosure.SignCodec
 public import HexRealCoefficients.RootQuote
 public meta import HexRealCoefficients.RootQuote
 public section
+/-! Quote canonical scalar and polynomial decodes using supplied sign facts
+indexed by the exact algebraic context. `accepted` transfers scalar success
+to the canonical codec. `polynomialAccepted`, `normalizedEmpty` and
+`normalizedBack` justify the polynomial result from its decoded coefficient
+array. `quoteWith`, `quoteDecodeWith` and `quotePolyWith` produce checked
+success equations, and `decoderWith` recursively handles predecessor decodes
+using a supplied fact lookup and base decoder. -/
 
 namespace Hex.RCF.RealCoefficients.ScalarQuote
 open Hex Hex.RealClosure Hex.SignDet

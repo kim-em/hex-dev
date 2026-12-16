@@ -8,6 +8,13 @@ public meta import HexRealCoefficients.FieldLiteral
 public meta import HexRealCoefficients.FiniteIndex
 public meta import HexRealCoefficients.ReplayCells
 public meta section
+/-! Meta-level production and kernel checking of frozen finite cell evidence
+over a fixed field. `build` produces frozen fixed-field cell evidence and can
+retain a false verdict. `checkCore` kernel-checks supplied evidence and proves
+the quantified formula when the fold returns true. `check` wraps that replay,
+and `prove` combines production and replay. Both restore caller state on
+failure. The caller authenticates the source identities and original divisors.
+-/
 
 namespace Hex.RCF.RealCoefficients.FiniteLiteral
 open Hex Lean Meta Qq

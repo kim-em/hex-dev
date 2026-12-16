@@ -9,6 +9,12 @@ public import HexRealCoefficients.Replay
 public import HexRealClosure.RootReplay
 public import HexSignDet.DescriptorOperations
 public section
+/-! Transport of selected-root descriptors along coefficient conversions into a
+larger context. `step` assembles a converted root from its checked binding, and
+`read` and `readWith` restore a supplied target descriptor and check its
+context, polynomial, endpoints and derivative word against the conversion,
+producing `Checked`. The `read_*` and `Checked.*` theorems describe acceptance
+and failure modes, and `model` transports a real model of the source context. -/
 namespace Hex.RCF.RealCoefficients.RootTransport
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {source : Context registry}

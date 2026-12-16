@@ -7,6 +7,9 @@ module
 public import HexRealClosure.NumberFieldTower
 public meta import HexRealCoefficients.RootQuote
 public meta section
+/-! Quotation of rational base values. `decoder` proposes the decoding equation
+of a canonical `[0,n,d]` payload for use with `RootQuote.quote`, which checks
+it; `number?` and `payload?` read the numerator, denominator and payload. -/
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.RealCoefficients.RationalQuote
 

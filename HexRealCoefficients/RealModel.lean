@@ -7,6 +7,11 @@ module
 public import HexRealCoefficients.NumberField
 public meta import HexRCF.Tactic
 public meta section
+/-! `build` constructs a model in `ℝ` of a closed packed tower of base and root
+extensions. The caller supplies a model of the actual base. Each extension
+uses its stored descriptor, frame and encoding proof, and each model is
+checked against the corresponding tower prefix. The builder is depth-bounded
+and restores caller state on failure. -/
 namespace Hex.RCF.RealCoefficients.RealModel
 open Hex Lean Meta
 

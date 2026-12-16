@@ -9,6 +9,12 @@ public import HexRealCoefficients.PolynomialBuild
 public import HexRealCoefficients.PolynomialSignsSoundness
 public import HexRealCoefficients.QueryCells
 public section
+/-! Soundness of coefficient-polynomial certificates. `values_spec`,
+`point_spec`, and `query_eval` relate coefficient evaluation, dyadic points, and
+grouped queries to the source valuation. At a valuation within the bounds,
+`check_spec` gives the exact meaning of either Boolean fold result for an
+accepted certificate. `check_sound` proves the quantified formula when that fold
+returns `some true`. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialBuild
 open Hex Hex.RealFormula Hex.OrderedFn.Oracle Hex.RealClosure HexPolyTheory.Interpret

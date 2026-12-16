@@ -8,6 +8,9 @@ public import HexRealCoefficients.ScalarPacket
 public import HexRealCoefficients.RootQuote
 public meta import HexRealCoefficients.RootQuote
 public meta section
+/-! Quotation of scalar sign packets: `quoteWith` quotes one supplied packet
+through an equal prepared context and restores its fact in the original context.
+-/
 
 namespace Hex.RCF.RealCoefficients.ScalarPacket
 open Lean Meta Hex.RealFormula.Reify

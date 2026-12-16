@@ -10,6 +10,13 @@ public import HexRealCoefficients.SelectedFormula
 public import HexRealClosure.SignEvidence
 
 public section
+/-! `checkBytes` and `checkBytesWith` reject zero original divisors before
+decoding and preserve decoder errors separately from typed row results.
+`checkBytesWith_eq` proves agreement for equal supplied operations.
+`bytes_spec` gives the Boolean result’s meaning at the selected real root,
+where true supplies a witness and false supplies a counterexample.
+`bytes_decoded`, `bytes_rejected` and `bytes_zero` describe result
+propagation and guard precedence. -/
 
 namespace Hex.RCF.RealCoefficients.SelectedFormula
 open Hex Hex.RealClosure Hex.SignDet

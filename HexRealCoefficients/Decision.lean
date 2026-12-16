@@ -10,6 +10,11 @@ public import HexRealCoefficients.CellCheck
 public import HexRealCoefficients.CellFormula
 
 public section
+/-! Sign constancy on cells from checked isolations. `cellSign_bounded` and
+`cellSign_spec` show that checked complete root isolations and atom queries
+determine the sign of every atom throughout each cell, with each root strictly
+inside its isolating interval; source specialization and coverage of the atom
+roots are explicit hypotheses. -/
 
 namespace Hex.RCF.RealCoefficients.Decision
 

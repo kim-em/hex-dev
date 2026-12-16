@@ -11,6 +11,13 @@ public import HexNumberFieldTheory.Primitive
 public import HexRealCoefficients.CommonPresentation
 public import HexRealCoefficients.FieldBuildProgress
 public section
+/-! Real coefficients in the common number field. In `Field`, the `_real`
+theorems and `common_real` show that the common-field construction keeps a real
+selected generator when all source coefficients are real, and `common_eval`
+shows that the produced coordinates evaluate to the original coefficients. In
+`CommonPresentation`, `checkEquation_complete`, `checkPresentation_complete` and
+`build_complete` show that the presentation builder accepts the actual source
+equations and strict root enclosures. -/
 
 namespace Hex.RCF.RealCoefficients.Field
 

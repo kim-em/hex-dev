@@ -9,6 +9,12 @@ public import HexRealCoefficients.SelectedFormula
 public import HexRealClosure.RootReplay
 
 public section
+/-! Replay of one frozen selected section and its Boolean row. `check` and
+`checkWith` test the original divisors, restore the selected-root descriptor,
+and then decode and evaluate its sign row. `rowCodec` supplies the sign-evidence
+codec for the restored context. A true verdict gives an existential witness by
+`check_sound`, and a false verdict gives a universal counterexample by
+`check_false`. `check_zero` establishes rejection on a zero guard. -/
 namespace Hex.RCF.RealCoefficients.SectionReplay
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

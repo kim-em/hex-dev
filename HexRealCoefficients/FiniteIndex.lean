@@ -7,6 +7,12 @@ module
 public import HexRealCoefficients.FieldIndex
 public import HexRealCoefficients.FieldCells
 public section
+/-! Indexed sign retrieval for finite fixed-field replay. `Field.lookupIndex_eq`
+and `FieldQuery.cachedIndex_eq` show that routing lookups through an index gives
+the same sign function as linear lookup in an authenticated table, and
+`FieldCells.checkIndex_eq` shows that the indexed checker
+`FieldCells.checkIndex` returns the same Boolean result as `FieldCells.check` on
+every input. -/
 
 namespace Hex.RCF.RealCoefficients
 open Hex

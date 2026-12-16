@@ -9,6 +9,10 @@ public import HexOrderedFnTheory.Real
 public import HexPolyTheory.Interpret
 
 public section
+/-! Signs of a coordinate polynomial on a fixed rational interval. `sign?`
+evaluates an exact Horner enclosure and returns a sign when the enclosure
+excludes zero or is the singleton zero, and `sign_spec` shows that this sign
+holds at every real point of the interval. -/
 
 namespace Hex.RCF.RealCoefficients.IntervalSign
 

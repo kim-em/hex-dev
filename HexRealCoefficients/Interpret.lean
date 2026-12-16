@@ -10,6 +10,14 @@ public meta import HexRealFormulaTheory.Reify.Arithmetic
 public meta import HexRealCoefficients.EvalGuard
 
 public section
+/-! `interpret` translates supported closed real expressions to
+`RealAlgebraicNumber` expressions and assembles proofs of equality with
+their sources. It caches results by subterm and uses supplied nonnegativity
+proofs for square roots and reciprocal powers of degree greater than one.
+`arithNodes` and `EvalGuard` bound evaluation size and exponents.
+`admitRational` and `boundNumerator` bound rational normalization,
+`admitGuards` admits original rational guards before zero evaluation, and
+`rootDegree` recognizes exponents of the form `1/n` for positive `n`. -/
 
 namespace Hex.RCF.RealCoefficients.Coefficients
 

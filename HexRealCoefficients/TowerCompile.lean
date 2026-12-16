@@ -9,6 +9,13 @@ public meta import HexRealCoefficients.RootQuote
 public meta import HexRealCoefficients.Interpret
 public meta import HexRealCoefficients.Reify
 public section
+/-! `compile` interprets supported closed real arithmetic in a supplied tower
+model. It checks caller-supplied leaf identities and handles rational
+constants, the standard arithmetic operations, and guarded literal natural
+powers. A `Term` pairs a stored expression with a proof of its original real
+value. `prepareWith` compiles coefficients and original divisors in order
+with a shared subterm cache, leaving divisor nonvanishing as a separate
+obligation. `pow_value` supplies the natural-power interpretation law. -/
 
 namespace Hex.RCF.RealCoefficients.TowerCompile
 open Hex.RealClosure

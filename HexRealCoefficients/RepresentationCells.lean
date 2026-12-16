@@ -10,6 +10,11 @@ public import HexRealCoefficients.Radical
 public import HexRealCoefficients.Samples
 
 public section
+/-! Sign-invariant cells from a checked root table of the carrier.
+`atom_coverage` derives coverage of all atom roots from the checked radical
+identities, `sign_eq` and `row_eq` show that atom signs are constant on each
+cell, and `forall_rows` and `exists_rows` evaluate the strict universal and
+existential folds from rows at one sample point per cell. -/
 namespace Hex.RCF.RealCoefficients.RepresentationCells
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.RealFormula HexPolyTheory.Interpret
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

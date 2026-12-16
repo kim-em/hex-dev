@@ -11,6 +11,14 @@ public meta import HexRealCoefficients.Reify
 public meta import HexRCF.Tactic
 
 public section
+/-! `quoteWith` proves that a supplied `Except` reader succeeds with the
+reconstructed value, and `quoteOptionWith` proves the corresponding equation
+for an `Option` reader. Reduction uses built-in equations and checks
+proposals from `DecoderM` at the exact demanded expression. A protected,
+explicit `Element.codec` decode requires a checked callback equation.
+`runWith`, `run` and `quote` provide the budgeted transaction and restore
+state on failure. `Result` records the value, checked equation, and budget
+usage. -/
 namespace Hex.RCF.RealCoefficients.RootQuote
 
 /-- Restore the exact successful reader equation from its optional result. -/
