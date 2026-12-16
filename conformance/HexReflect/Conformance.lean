@@ -148,6 +148,11 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 #guard ticks none (.mul (.add (.var 0) (.num 1)) (.var 1)) == 2
 #guard ticks (some 7) (.mul (.num 2) (.var 0)) == 1
 #guard ticks none (.pow (.add (.var 0) (.num 1)) 5) == 4 + 4 * 2
+-- A sum of literal powers polls before each power.
+#guard ticks none (.add (.pow (.num 3) 5) (.pow (.num 2) 7)) == 2
+#guard ticks (some 7) (.pow (.num 3) 5) == 1
+-- An exponent of `2 ^ 32` or more is above any 64-bit limit.
+#guard (LiteralPower.bits ⟨2, 2 ^ 32⟩) ≥ 2 ^ 64
 -- Products, negations and powers of sums cost time in their operands, and are
 -- interrupted between steps rather than guarded.
 #guard steps none big == []

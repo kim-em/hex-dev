@@ -71,8 +71,8 @@ def set (b : Budget) : BudgetDimension → Nat → Budget
 def zero : Budget :=
   { coefficientBits := 0 }
 
-/-- The default limit: `coefficientBits` declines a bignum operation whose
-result is larger than the largest size whose end-to-end tactic run still stops
+/-- The default limit: `coefficientBits` declines a power of a numeral literal
+(or a rational a consumer evaluates) whose result could be larger than the largest size whose end-to-end tactic run still stops
 promptly at a small `maxHeartbeats`. The measurements are in
 `SPEC/hex-reflect.md`, "Budgets and declines". -/
 @[expose] def default : Budget :=

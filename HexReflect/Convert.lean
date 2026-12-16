@@ -252,8 +252,8 @@ def normalize (char? : Option Nat) (e : RingExpr) : Poly :=
 which neither heartbeats nor cancellation can stop. `normalizeM` computes the
 same polynomial step by step: it runs the same `Poly` operations of core
 (`combine`, `mulConst`, `mulMon` and their characteristic forms) in the same
-order and calls `tick` at every term of every product and at every step of every
-power. A power is computed by a loop rather than by core's recursive descent, so
+order and calls `tick` at every term of every product, at every step of every
+power and before every power of a numeral literal. A power is computed by a loop rather than by core's recursive descent, so
 its depth does not grow with the exponent. Each remaining native call costs time
 proportional to its operands, which earlier ticked steps built, except a power
 of a numeral literal: its result is exponentially larger than the syntax. Every
@@ -274,9 +274,13 @@ structure LiteralPower where
   deriving Repr, BEq, DecidableEq, Inhabited
 
 /-- An upper bound on the bits of the result. A literal of at most one bit
-(`0`, `1` or `-1`) keeps one bit at any power. -/
+(`0`, `1` or `-1`) keeps one bit at any power. An exponent of `2 ^ 32` or more
+counts as at least `2 ^ 64` bits whatever the limit: Lean's native `Nat.pow`
+aborts on it. -/
 def LiteralPower.bits (s : LiteralPower) : Nat :=
-  if s.base ≤ 1 then 1 else s.base * s.exponent
+  if s.base ≤ 1 then 1
+  else if s.exponent ≥ 2 ^ 32 then Nat.max (2 ^ 64) (s.base * s.exponent)
+  else s.base * s.exponent
 
 /-- The power and its operand sizes, for a decline. -/
 def LiteralPower.describe (s : LiteralPower) : String :=
@@ -349,9 +353,9 @@ def toPolyM : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do guard ⟨intBits n, k⟩; pure (.num (n^k))
-    | .intCast n => do guard ⟨intBits n, k⟩; pure (.num (n^k))
-    | .natCast n => do guard ⟨intBits n, k⟩; pure (.num (n^k))
+    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
+    | .intCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
+    | .natCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powM tick .int (← toPolyM a) k
 
@@ -369,13 +373,14 @@ def toPolyCM (c : Nat) : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do guard ⟨intBits n, k⟩; pure (.num ((n^k) % c))
+    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num ((n^k) % c))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powM tick (.mod c) (← toPolyCM c a) k
 
 /-- `normalize`, step by step: core's `Expr.toPoly`, or `Expr.toPolyC c` when
 `char? = some c`, computed with the same `Poly` operations in the same order.
-`tick` runs at every term of every product and at every step of every power;
+`tick` runs at every term of every product, at every step of every power and
+before every power of a numeral literal;
 `guard` receives every power of a numeral literal before it runs. With both pure
 it is `normalize` (`normalizeM_pure`). -/
 def normalizeM (char? : Option Nat) (e : RingExpr) : m Poly :=

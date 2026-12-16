@@ -591,7 +591,8 @@ Ring normalization is interruptible. `Conversion` normalizes with
 `Expr.toPoly`, or `Expr.toPolyC c` with characteristic evidence, step by step:
 it runs core's own `Poly` operations (`combine`, `mulConst`, `mulMon` and their
 characteristic forms) in core's order, polls `Core.checkSystem` at every term
-of every product and at every step of every power, and computes a power by a
+of every product, at every step of every power and before every power of a
+numeral literal, and computes a power by a
 loop of products rather than by core's recursive descent, so neither its time
 nor its stack depth is unbounded between polls. With a pure tick and guard it
 is `normalize` (`normalizeM_pure`), and the kernel replays `normalize` on the
@@ -623,7 +624,10 @@ through polled steps, and heartbeats and cancellation stop them. The guard is a
 limit on one operation, not a running total. Each entry point reports the
 largest operation it ran itself (`withRequestUsage`), not earlier requests of
 the session, so a reported usage is a limit under which the same request passes
-again; the session keeps the largest over all of them. An operation past it is declined by name, with the limit,
+again; the session keeps the largest over all of them. A heartbeat timeout or
+cancellation skips the merge: if a caller recovers from one, the enclosing
+entry point's report can omit amounts it charged before the interrupted call,
+while the session's record keeps every amount. An operation past it is declined by name, with the limit,
 the requested size, and the power and its operand sizes, so a tactic front end
 goes on to its next method.
 
@@ -681,7 +685,8 @@ A product of two large polynomials is not one native call: `normalizeM` polls
 at every term of the left factor, so the longest uninterrupted step is one
 `mulMon` and one `combine`, linear in the result so far. For factors that each
 take a few thousand to fifty thousand heartbeats to build, the longest gap
-between two polls of `p * q`:
+between two polls of `p * q` (after the last poll only the final `combine` of
+the same size runs):
 
 | `p * q` | terms | `normalize` (s, one call) | `normalizeM` (s) | longest gap (ms) |
 |---|---:|---:|---:|---:|
