@@ -812,12 +812,44 @@ theorem cofactor_map (a : Element context) :
           (DensePoly.Interpret.map f hz context.root.raw.head)
           (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
   simp only [inverseFactor, inverseFactors]
-  have h := congrArg Prod.fst (Scaled.map_divMod f hz h1 hs hm hd
-    context.root.raw.head (DensePoly.monicize
-      (Scaled.gcd context.root.raw.head a.polynomial)))
-  dsimp only at h
-  rw [h, DensePoly.Interpret.map_monicize f hz hm hi,
-    Scaled.map_gcd f hz h1 hs hm hd]
+  split
+  · next hsize =>
+    rw [← Scaled.map_gcd f hz h1 hs hm hd, ← DensePoly.Interpret.map_monicize f hz hm hi]
+    let G := DensePoly.Interpret.map f hz
+      (DensePoly.monicize (Scaled.gcd context.root.raw.head a.polynomial))
+    have hG : G.size = 1 := by simpa only [G, DensePoly.Interpret.map_size] using hsize
+    have hraw : DensePoly.gcd (DensePoly.Interpret.map f hz context.root.raw.head)
+        (DensePoly.Interpret.map f hz a.polynomial) ≠ 0 := by
+      intro hzero
+      have h0 : G = 0 := by
+        simp only [G, DensePoly.Interpret.map_monicize f hz hm hi,
+          Scaled.map_gcd f hz h1 hs hm hd, hzero, DensePoly.monicize_zero]
+      rw [h0] at hG
+      exact absurd hG (by simp [DensePoly.size_zero])
+    have hmonic : G.Monic := by
+      simpa only [G, DensePoly.Interpret.map_monicize f hz hm hi,
+        Scaled.map_gcd f hz h1 hs hm hd] using DensePoly.monicize_monic hraw
+    have hone : G = 1 := by
+      rw [DensePoly.eq_C_leadingCoeff_of_size_one hG,
+        DensePoly.leadingCoeff_eq_one_of_monic hmonic]
+      rfl
+    change _ = (DensePoly.divMod _ G).1
+    rw [hone]
+    have hne : (1 : DensePoly K) ≠ 0 := by
+      intro h0
+      rw [← hone] at h0
+      rw [h0] at hG
+      exact absurd hG (by simp [DensePoly.size_zero])
+    have h := DensePoly.divMod_mul_field
+      (DensePoly.Interpret.map f hz context.root.raw.head) 1 hne
+    rw [DensePoly.mul_one_right_poly] at h
+    exact h.symm
+  · have h := congrArg Prod.fst (Scaled.map_divMod f hz h1 hs hm hd
+      context.root.raw.head (DensePoly.monicize
+        (Scaled.gcd context.root.raw.head a.polynomial)))
+    dsimp only at h
+    rw [h, DensePoly.Interpret.map_monicize f hz hm hi,
+      Scaled.map_gcd f hz h1 hs hm hd]
 
 set_option maxHeartbeats 800000 in
 include hi hd in
