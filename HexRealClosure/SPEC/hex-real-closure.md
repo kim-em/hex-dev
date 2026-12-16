@@ -609,7 +609,7 @@ target's.
 | `Region.sample` (`.between`) | `headD 0` for each endpoint | `Context.collect_success`, `Context.collect_sources`, `Collection.Model.values` | a `Tower.Model` of the parent |
 | `Root.toCanonical` (rational) | `panicWith 0` | `Root.canonical?_isSome` | a validated rational descriptor (the type's invariant) |
 | `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | `source.Model original` for an interpretation `original : Tower.Model parent ℝ`: the cached conversion agrees with that interpretation |
-| `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base element or polynomial, `.point 0`, `.all` | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` (indexed readers, original parent); `PackedElement.repr_roundtrip`, `PackedPolynomial.repr_roundtrip`, `PackedRoot.repr_roundtrip`, `PackedRootSet.repr_roundtrip` (`Catalog.ofBase catalog` with `catalog.read origin.signature = some origin`) | text written by `writeText` and read under those premises |
+| `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base element or polynomial, `.point 0`, `.all` | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` (indexed readers, original parent); `PackedElement.repr_roundtrip`, `PackedPolynomial.repr_roundtrip`, `PackedRoot.repr_roundtrip`, `PackedRootSet.repr_roundtrip` (`Catalog.ofBase catalog` with `catalog.read base.signature = some base`, where `base : BaseContext.PackedContext` is the packed object's `context.origin.base`, or `parent.origin.base` for roots and root sets) | text written by `writeText` and read under those premises |
 
 In `Region.sample`, collection success and `Context.collect_sources`
 give a collection whose two values are the endpoints in source order, so
@@ -641,6 +641,23 @@ of an existing element, so `restore?` fails exactly at canonical zero, and
 domain. Preservation theorems take membership premises and use `map_mem`, so
 they never read the default. `comap_map` and `comp_map` rely on the shared
 zero default, which composes because every interpretation maps zero to zero.
+Its call sites without a membership guard are `CoefficientMap.polynomial` and
+the certificate substitutions built on it (`SignedRemainderChain.substitute`
+with its initial, step and terminal parts). There a coefficient outside the
+domain reads as `0`, which `polynomial_coeff` states coefficientwise. Results
+that interpret substituted data take domain-membership premises for its
+coefficients, for example the `model.domain` premises in
+`AlgebraicEvaluation`.
+
+The classification covers total forms of checked operations. Two other
+kinds of defaulted read are not total forms. First, an indexed read
+(`getD`, `headD`) whose index is bounded by the same collection's size inside
+a quantifier or index range, as in the certificate premises of
+`PackingQuery`, `TransportQuery` and `TransportClosedQuery` and in
+`Transport.Inventory.chain`; the default is never read. Second, `[i]!` and
+`Option.get` reads in the companion's metaprograms (`KernelReplay`, the
+`Native*` and `Finite*` elaborators), where a failed read is an elaboration
+error, not a returned value.
 
 ## Shared samples and base enlargement
 
