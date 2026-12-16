@@ -19,7 +19,7 @@ the whole. A fact's values are timed only where the checker evaluates them:
 none for a zero specialization, and the value at the sample point only for a
 root.
 
-It also checks three copies of `Covering.checkRefutation` that differ only in
+It also checks three copies of `Covering.checkRefutationWith op` that differ only in
 the projection check, for measurement only: `ablate-0` checks everything,
 `ablate-1` computes each required projection but checks no product identity,
 and `ablate-2` checks no projection at all. Each singleton projection is also
@@ -130,11 +130,23 @@ where
     return out
 
 
-/-! Ablations of the whole check, for measurement only: mode 0 is `checkCover`
-itself, mode 1 computes each required projection but checks no product
+/-! Ablations of the whole check, for measurement only: mode 0 is `checkCover op`
+itself, mode 1 computes each required projection of `op` but checks no product
 identity, and mode 2 checks no projection at all. -/
+
+/-- The projection check of `checkCover op` (`Covering.projOK`) under ablation `mode`. -/
+def ablProj (mode : Nat) (op : Covering.Operator) (path : Cert.Path) (k : Nat)
+    (fam : List KPoly) (fams : List (List Nat)) (req : List Cert.Prod)
+    (certs : List Hex.CAD.Cert.ResCerts) : Bool :=
+  if mode == 0 then Covering.projOK op path k fam fams req certs
+  else if mode == 2 then true
+  else match op with
+    | .collins => k == 0 || (Covering.requiredProjection k fam fams).length == req.length
+    | .mcCallum => match Covering.requiredMcProjection k fam fams certs with
+      | some qs => k == 0 || qs.length == req.length
+      | none => false
 mutual
-def ablNode (mode : Nat) (n : Nat) (φ : Kernel.Body) : Nat → Cert.Path → Nat → List KPoly →
+def ablNode (mode : Nat) (op : Covering.Operator) (n : Nat) (φ : Kernel.Body) : Nat → Cert.Path → Nat → List KPoly →
     List Covering.Bound → List (Covering.Bound × Cert.Counts) → Covering.Node → Bool
   | 0, _, _, _, _, _, _ => false
   | fuel + 1, path, k, fam, chain, pts, node =>
@@ -146,14 +158,16 @@ def ablNode (mode : Nat) (n : Nat) (φ : Kernel.Body) : Nat → Cert.Path → Na
       members.all (· < fam.length) &&
       Cert.memPath cs path && rc.mem cs (k + 1) fam &&
       Covering.checkSector cs (k + 1) fam pts members cell &&
+      Covering.childOK op fam members cs (k + 1) &&
       match node with
       | .conflict _ _ _ atoms => Cert.checkConflict n φ path' (k + 1) point.sample atoms
-      | .split _ _ _ cover => decide (k + 2 ≤ n) && ablCover mode n φ fuel path' (k + 1) cover
+      | .split _ _ _ cover => decide (k + 2 ≤ n) && ablCover mode op n φ fuel path' (k + 1) cover
     | _, _ => false
 
-def ablCover (mode : Nat) (n : Nat) (φ : Kernel.Body) : Nat → Cert.Path → Nat → Covering.Cover → Bool
+def ablCover (mode : Nat) (op : Covering.Operator) (n : Nat) (φ : Kernel.Body) :
+    Nat → Cert.Path → Nat → Covering.Cover → Bool
   | 0, _, _, _ => false
-  | fuel + 1, path, k, .mk fam req chain children assign =>
+  | fuel + 1, path, k, .mk fam req chain children assign certs =>
     path.length == k &&
     fam.all (fun f => f.all fun t => t.1.length == k + 1) &&
     match chain.mapM (fun b => b.point.counts.map (b, ·)) with
@@ -163,24 +177,22 @@ def ablCover (mode : Nat) (n : Nat) (φ : Kernel.Body) : Nat → Cert.Path → N
         Cert.isRootOf cs (k + 1) fam b.member b.index) &&
       (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) =>
         Cert.aboveLo cs' (k + 1) fam (some (b.member, b.index))) &&
-      (k == 0 || mode == 2 ||
-        (let qs := Covering.requiredProjection k fam (Covering.required k fam pts children)
-        qs.length == req.length &&
-          (mode == 1 || (qs.zip req).all fun (q, pr) => pr.check path k q))) &&
-      children.all (ablNode mode n φ fuel path k fam chain pts) &&
+      ablProj mode op path k fam (Covering.required k fam pts children) req certs &&
+      children.all (ablNode mode op n φ fuel path k fam chain pts) &&
       assign.length == 2 * pts.length + 1 &&
       assign.zipIdx.all fun (c, i) => match children[c]? with
         | some child => child.head.1.contains i
         | none => false
 end
 
-/-- `Covering.checkRefutation` over `ablCover`. -/
-def ablRefutation (mode n : Nat) (φ : Kernel.Body) (cert : Covering.RefutationCert) : Bool :=
+/-- `Covering.checkRefutationWith op` over `ablCover`. -/
+def ablRefutation (mode : Nat) (op : Covering.Operator) (n : Nat) (φ : Kernel.Body)
+    (cert : Covering.RefutationCert) : Bool :=
   decide (φ.Valid n) &&
   if n == 0 then
     (Cert.kleene φ ((Kernel.atomPolys φ).map fun f =>
       some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
-  else ablCover mode n φ (2 * n + 2) [] 0 cert
+  else ablCover mode op n φ (2 * n + 2) [] 0 cert
 
 
 /-- One part of the singleton Collins projection of `f`: `0` the reducta's
@@ -289,7 +301,7 @@ unsafe def run (args : List String) : IO UInt32 := do
   out.putStrLn "kind,level,detail,ns"
   let args := whole.getAppArgs
   let abl (mode : Nat) : Expr :=
-    mkAppN (mkConst ``ablRefutation) #[toExpr mode, args[0]!, args[1]!, args[2]!]
+    mkAppN (mkConst ``ablRefutation) #[toExpr mode, args[0]!, args[1]!, args[2]!, args[3]!]
   let order : List (String × Expr) :=
     [("whole", whole), ("ablate-0", abl 0), ("ablate-1", abl 1), ("ablate-2", abl 2)]
   let sel (name : String) (bound : Nat) (lo : Nat) : IO (Option Nat) := do
