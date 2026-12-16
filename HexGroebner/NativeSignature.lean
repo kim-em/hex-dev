@@ -100,8 +100,8 @@ def pushValue (w : Nat) (bytes : ByteArray) (value : Nat) : ByteArray := Id.run 
 
 /-- Rows reduced together in one band: 32 over an odd `p < 2^16`, whose
 residues the native kernel keeps in 32 UInt16 lanes of one 64-byte column, and
-8 otherwise. -/
-abbrev bandRows (p : Nat) : Nat := if p < 65536 && p % 2 == 1 then 32 else 8
+16 otherwise, in 16 u32 lanes. -/
+abbrev bandRows (p : Nat) : Nat := if p < 65536 && p % 2 == 1 then 32 else 16
 
 /-- Reduce the band rows `band` together, each as if one after the other: by
 the pivots, and by the band rows before it. At a column with a pivot, every
@@ -316,8 +316,10 @@ def stepPortable (p : UInt64) (columns : @& Nat) (rows values : @& Array ByteArr
 All arguments are borrowed; the frame allocates a private band accumulator of
 `64 * columns` bytes and its outputs, mutates no Lean object and retains no
 pointer. Over an odd `p < 2^16` a column holds 32 canonical UInt16 residues,
-updated by Montgomery multiplication; otherwise it holds 8 `u64` residues that
-accumulate lazily below `2^63` and are reduced on reading.
+updated by Montgomery multiplication; otherwise it holds 16 u32 residues
+below `2p`, updated by Shoup multiplication and reduced on reading. Bands of at
+most 8 rows hold 8 `u64` residues per column instead, which accumulate lazily
+below `2^63` and are reduced on reading.
 Its work is that of `stepPortable`: at most `budget` plus one band's work. -/
 @[extern "lean_hex_groebner_signature_step"]
 def step (p : UInt64) (columns : @& Nat) (rows values : @& Array ByteArray)
