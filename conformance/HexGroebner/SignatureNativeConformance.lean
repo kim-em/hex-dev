@@ -26,7 +26,7 @@ inconsistent slots, nonmonic pivots and a leading residue without inverse
 (rejected); a band row cancelled by an earlier band row; bands of up to 32
 UInt16 rows over odd primes below `2^16` and of 8 otherwise; groups of such bands
 across rows installed, skipped and reduced for a leading column an earlier
-row of the call takes, over odd moduli below `2^16`; a band, a last row and
+row of the call takes, in UInt16 and u32 lanes; a band, a last row and
 an equal count at the multiply-add bound; syzygy queries with exponents at and
 above `2^32` (tested, and rejected only when inserted or pending); ranks of
 `2^63` and above (rejected); contexts with no variables or more than
@@ -225,14 +225,14 @@ private def rowFrom (p columns «from» density : Nat) (seed : Nat) : ByteArray 
   return (u32s cs, values w vs, s)
 
 /-- Selected rows interleaved with reducer and duplicate rows of free and
-taken leading columns, over odd moduli below `2^16`, so that bands of one
-row and of several rows alternate with rows installed, skipped and reduced
-for a leading column taken by an earlier row of the call. Native and
-portable agree on single and chunked calls, and the rows and kinds equal
-row-by-row reduction. -/
+taken leading columns, so that bands of one row and of several rows alternate
+with rows installed, skipped and reduced for a leading column taken by an
+earlier row of the call, in UInt16 lanes and in u32 lanes. Native and portable
+agree on single and chunked calls, and the rows and kinds equal row-by-row
+reduction. -/
 private def groups : Bool := Id.run do
   let mut seed := 314159
-  for p in [3, 7, 9, 251, 32003, 65521, 65535] do
+  for p in [3, 7, 9, 251, 32003, 65521, 65535, 256, 65537, 1000003, 2147483646, 2147483647] do
     for trial in [:6] do
       let columns := 40 + trial * 12
       let nrows := 90 + trial * 10
@@ -254,9 +254,18 @@ private def groups : Bool := Id.run do
       let a := step p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40) (2^40)
       let b := stepPortable p.toUInt64 columns rows vals modes 0 #[] #[] empty (2^40) (2^40)
       if !same a b then return false
+      let budgets := [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987].map (·, 2^40)
+      let caps := [0, 1, 4, 16, 40, 100, 250, 400].map (2^40, ·)
+      let bounds := budgets ++ caps ++ [(300, 150), (60, 30)]
+      -- one bounded call: where it stops (`next`, `stop`) as well, and whether
+      -- it reaches a rejection (a leading residue without inverse)
+      for (budget, cap) in bounds do
+        if !same (step p.toUInt64 columns rows vals modes 0 #[] #[] empty budget cap)
+            (stepPortable p.toUInt64 columns rows vals modes 0 #[] #[] empty budget cap) then
+          return false
       if a.status != 1 then continue
       if a.next != nrows then return false
-      if p != 9 && p != 65535 then
+      if ![9, 65535, 256, 2147483646].contains p then
         let (kinds, pivots) := sequential p columns rows vals modes
         if kinds.data != a.kinds.data then return false
         let w := width p
@@ -264,13 +273,7 @@ private def groups : Bool := Id.run do
           (Array.range (a.columns[i]!.size / 4)).map fun j =>
             (read a.columns[i]! 4 (4*j), read a.values[i]! w (w*j))
         if decoded != pivots then return false
-      let budgets := [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987].map (·, 2^40)
-      let caps := [0, 1, 4, 16, 40, 100, 250, 400].map (2^40, ·)
-      for (budget, cap) in budgets ++ caps ++ [(300, 150), (60, 30)] do
-        -- one bounded call: where it stops (`next`, `stop`) as well
-        if !same (step p.toUInt64 columns rows vals modes 0 #[] #[] empty budget cap)
-            (stepPortable p.toUInt64 columns rows vals modes 0 #[] #[] empty budget cap) then
-          return false
+      for (budget, cap) in bounds do
         let x := chunked true p columns rows vals modes budget cap
         let y := chunked false p columns rows vals modes budget cap
         match x, y with
@@ -279,6 +282,18 @@ private def groups : Bool := Id.run do
               x.columns.map (·.data) != a.columns.map (·.data) then return false
         | none, none => pure ()
         | _, _ => return false
+  -- A row installed inside a group whose leading residue has no inverse (6,
+  -- modulo 9 in UInt16 lanes and modulo 256 in u32 lanes) rejects the call:
+  -- nine band rows, the row installed, and a band row after it.
+  for p in [9, 256] do
+    let w := width p
+    let rows := (Array.range 9).map (fun i => u32s #[i]) ++ #[u32s #[20], u32s #[10]]
+    let vals := (Array.range 9).map (fun _ => values w #[1]) ++ #[values w #[6], values w #[1]]
+    let modes := ByteArray.mk ((Array.replicate 9 selectedMode) ++ #[reducerMode, selectedMode])
+    let empty := ByteArray.mk (Array.replicate (4 * 24) 0)
+    let a := step p.toUInt64 24 rows vals modes 0 #[] #[] empty (2^40) (2^40)
+    let b := stepPortable p.toUInt64 24 rows vals modes 0 #[] #[] empty (2^40) (2^40)
+    if !same a b || a.status != 0 then return false
   return true
 
 #guard groups
