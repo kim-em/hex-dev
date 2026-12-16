@@ -1004,6 +1004,45 @@
       "previous_order": 5737,
       "capsule": "raw/f4-cactus-784cbc213-525cfa512360.tar.xz",
       "capsule_sha256": "b9e6eb2c1eac4eb7f8349eac8bef86415b2eec4bf185e44da157ac3180607c2e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "commit": "feb4a516de10e134beae3d3c23e4a793b5d090c1",
+      "pr": 11511,
+      "pr_commit": "feb4a516de10e134beae3d3c23e4a793b5d090c1",
+      "subject": "perf(groebner): native stable Schreyer sort of signature rows (Part of #10987) (#11511)",
+      "date": "2026-12-16",
+      "order": 5763,
+      "previous_order": 5762,
+      "capsule": "raw/f4-cactus-feb4a516d-846136415714.tar.xz",
+      "capsule_sha256": "8bc689d5f9d8f712042e76f0afbf67da472bbee5786b2a3c4c016981c4ec09d6"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "commit": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "pr": 11512,
+      "pr_commit": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "subject": "perf(groebner): keep large F4 runs inside the frame address-space cap (Part of #10987) (#11512)",
+      "date": "2026-12-16",
+      "order": 5764,
+      "previous_order": 5763,
+      "capsule": "raw/f4-cactus-558cad772-5383ab6eb4c3.tar.xz",
+      "capsule_sha256": "bdb2e2be7e489d89d6551241ca7063efe35a44c7edc95479a0083a069e289132"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "5b4e41d98b41b5d6e3fc704810be665598c07bc7",
+      "commit": "5b4e41d98b41b5d6e3fc704810be665598c07bc7",
+      "pr": 11529,
+      "pr_commit": "5b4e41d98b41b5d6e3fc704810be665598c07bc7",
+      "subject": "perf(groebner): reduce bands across signature installs in one pass over p < 2^16 (Part of #10987) (#11529)",
+      "date": "2026-12-16",
+      "order": 5765,
+      "previous_order": 5764,
+      "capsule": "raw/f4-cactus-5b4e41d98-7fed9fb95b1d.tar.xz",
+      "capsule_sha256": "83139f38310780e11dcc663011fda1279c9b92754cd8b8d598688de3a3ff6e25"
     }
   ],
   "comparators": {
