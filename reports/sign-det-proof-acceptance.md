@@ -2,7 +2,8 @@
 
 HexSignDet and HexSignDetTheory satisfy the [Phase-5 criteria](../PLAN/Phase5.md):
 complete proofs, a successful build on the pinned toolchain and passing existing
-conformance. The core remains at Phase 5; the companion’s independent
+conformance. The core’s Phases 6–7 are recorded in its
+[computational acceptance](sign-det-declaration-review/core-acceptance.md); the companion’s independent
 [Theory acceptance](sign-det-declaration-review/theory-acceptance.md) records
 its subsequent Phases 6–7. The owner Phase-4 attestation is merged in
 [#10861](https://github.com/kim-em/hex-dev/pull/10861). Its

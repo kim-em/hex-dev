@@ -1,7 +1,7 @@
 # SignDet Theory proof and manual acceptance
 
-`HexSignDetTheory` satisfies its independent Phases 6–7. `HexSignDet` remains
-at Phase 5; its final computational acceptance is separate. This assessment
+`HexSignDetTheory` satisfies its independent Phases 6–7. `HexSignDet` records
+its own Phases 6–7 separately in the [computational acceptance](core-acceptance.md). This assessment
 uses the completed owner contracts and the existing individual reviews. It
 changes no algorithm, certificate contract, dependency or publication eligibility.
 

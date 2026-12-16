@@ -720,7 +720,7 @@ libraries:
   HexSignDet:
     deps: [HexSturm, HexPoly, HexMatrix, HexRowReduce, HexRank]
     mathlib: false
-    done_through: 5
+    done_through: 7
     status: active
   HexSignDetTheory:
     deps: [HexSignDet, HexSturmTheory, HexPolyTheory, HexMatrixTheory, HexRankTheory]

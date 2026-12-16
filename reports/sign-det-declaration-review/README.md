@@ -1,7 +1,8 @@
 # Sign-determination companion proof and API review
 
 The [Theory acceptance](theory-acceptance.md) completes the companion’s independent
-Phases 6–7. The computational library remains at Phase 5. The source assessments
+Phases 6–7, and the [computational acceptance](core-acceptance.md) completes the
+core's Phases 6–7. The source assessments
 and earlier compiler captures below retain their stated checkpoints and scopes.
 
 The [assessment](companion.md) treats all 228 handwritten declarations in the 37
@@ -177,7 +178,7 @@ The [common-polynomial comparison assessment](core-comparison.md) covers 27
 named declarations and sixteen source structure fields. Bidirectional common
 product and joint re-encoding acceptance laws replace guard unfolding in
 existing producer proofs. The computational source assessments are complete;
-final core Phase-6 acceptance remains separate.
+the [computational acceptance](core-acceptance.md) records the core's Phases 6–7.
 
 The supplied-replay exports `Descriptor.rootsFrom_coverage` and
 `Descriptor.rootsFrom_ordered` generalize the existing producer compositions.
