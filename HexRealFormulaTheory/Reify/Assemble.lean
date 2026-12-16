@@ -50,6 +50,24 @@ private def projection (atoms scope : Array Expr) : MetaM Expr := do
     arr (← mkEqRefl (mkNatLit atoms.size))
   mkAppM ``Vector.get #[vector]
 
+/-- The valuation of `scope`, built once per scope. -/
+def scopeValuation (scope : Array Expr) : ReifyM Expr := do
+  if let some (_, ρ, _) := (← get).scopes.find? (·.1 == scope) then return ρ
+  let ρ ← valuation scope
+  modify fun s => { s with scopes := s.scopes.push (scope, ρ, none) }
+  return ρ
+
+/-- The valuation of `scope` and the projection of the sealed `atoms` into it,
+both built once per scope. -/
+def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Expr) := do
+  let ρ ← scopeValuation scope
+  let some i := (← get).scopes.findIdx? (·.1 == scope)
+    | abort (.internal "scope valuation was not recorded")
+  if let some σ := (← get).scopes[i]!.2.2 then return (σ, ρ)
+  let σ ← projection atoms scope
+  modify fun s => { s with scopes := s.scopes.set! i (scope, ρ, some σ) }
+  return (σ, ρ)
+
 def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let goal ← mkFreshExprMVar target
   let goals ← liftM <| Lean.Elab.runTactic' goal.mvarId! tacticCode
@@ -90,10 +108,11 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let poly := entry.result.value
   unless ← isDefEq (← inferType poly) (mkApp (mkConst ``Poly) (mkNatLit batch.sealed.n)) do
     abort (.unsupported source "ring provider must return integer coefficients")
-  let σ ← projection batch.sealed.atoms scope
-  let p ← mkAppM ``Poly.project #[σ, poly]
-  let ρ ← valuation scope
-  let hp ← mkAppM ``Poly.project_correct #[σ, poly, ρ]
+  let (σ, ρ) ← scopeProjection batch.sealed.atoms scope
+  let m := mkNatLit batch.sealed.n
+  let n := mkNatLit scope.size
+  let p := mkAppN (mkConst ``Poly.project) #[m, n, σ, poly]
+  let hp := mkAppN (mkConst ``Poly.project_correct) #[m, n, σ, poly, ρ]
   let zero := realNat 0
   let values := batch.sealed.atoms.map fun x => if scope.contains x then x else zero
   let ringProof := entry.result.proof.replaceFVars batch.sealed.atoms values
@@ -128,7 +147,7 @@ def assemble (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
     let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
     return ⟨← mkAppM ``Scoped.not #[p.expr], ← mkAppM ``not_congr #[p.proof], qf?⟩
   | .binary _ op p q => do
-    let ρ ← valuation p.scope
+    let ρ ← scopeValuation p.scope
     let p ← assemble batch p
     let q ← assemble batch q
     let (ctor, qctor, congruence) := match op with
