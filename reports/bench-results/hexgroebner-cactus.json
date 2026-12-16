@@ -1097,6 +1097,19 @@
       "previous_order": 5777,
       "capsule": "raw/f4-cactus-7ed43e543-9090fb3bb705.tar.xz",
       "capsule_sha256": "de83a529c4d368d5892e8748e95893d4141cdf0934b35071529df76d4c5f9431"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "02bd62c4a0970082f47fc65e60739af778befe62",
+      "commit": "02bd62c4a0970082f47fc65e60739af778befe62",
+      "pr": 11597,
+      "pr_commit": "02bd62c4a0970082f47fc65e60739af778befe62",
+      "subject": "perf(groebner): skip zero cells and redundant reductions in delayed scan, gather and group take (Part of #10987) (#11597)",
+      "date": "2026-12-17",
+      "order": 5808,
+      "previous_order": 5807,
+      "capsule": "raw/f4-cactus-02bd62c4a-ee2bd0d22515.tar.xz",
+      "capsule_sha256": "479c0d81c8515ebdf3cd4b2f1f7ac21aed87f149a956593adfca2f1d6326824e"
     }
   ],
   "comparators": {
