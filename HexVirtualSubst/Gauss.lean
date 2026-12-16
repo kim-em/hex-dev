@@ -115,7 +115,7 @@ def subst (n : Nat) (b : Int) (c p : ListPoly) : ListPoly :=
   else substWith n b c (scale n p) p
 
 /-- Substitute `x := -c/b` exactly throughout a formula. -/
-def substFormula (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula
+noncomputable def substFormula (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula
   | .atom p cmp => mkAtom (subst n b c p) cmp
   | .tt => .tt
   | .ff => .ff
@@ -127,7 +127,7 @@ def substFormula (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula
 whose entry for `x` is zero, rather than dropping that entry: evaluation stops
 at the last coordinate, so entries past it do not matter. `batch` substitutes
 this way and `truncate` drops the eliminated coordinates once, at the end. -/
-def substKeep (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula
+noncomputable def substKeep (n : Nat) (b : Int) (c : ListPoly) : Formula → Formula
   | .atom p cmp => mkAtom (if lastDegree n p = 0 then p else substWith n b c (scale n p) p) cmp
   | .tt => .tt
   | .ff => .ff
@@ -143,6 +143,384 @@ def truncate (n : Nat) : Formula → Formula
   | .not p => .not (truncate n p)
   | .and p q => .and (truncate n p) (truncate n q)
   | .or p q => .or (truncate n p) (truncate n q)
+
+/-! # Shared powers
+
+Compiled code substitutes through a table of the powers of `-c` that the rows
+ask for, built once per pivot: each requested exponent, and each exponent its
+repeated squaring passes through, is computed once and shared across rows and
+atoms. The table is a binary trie of exponents (`PowTrie`), so a lookup of `c ^ k`
+walks the `log k` steps its squaring takes, without hashing or comparing
+exponents. `-c` itself is computed only if some atom contains `x`. -/
+
+theorem npow_fuel (n : Nat) (c : ListPoly) :
+    ∀ f f' k, k < 2 ^ f → k < 2 ^ f' → npow n c f k = npow n c f' k
+  | 0, f', k, h, _ => by
+    have hk : k = 0 := by rw [Nat.pow_zero] at h; omega
+    subst hk; cases f' <;> simp [npow]
+  | f + 1, 0, k, _, h' => by
+    have hk : k = 0 := by rw [Nat.pow_zero] at h'; omega
+    subst hk; simp [npow]
+  | f + 1, f' + 1, k, h, h' => by
+    simp only [npow]
+    rw [npow_fuel n c f f' (k / 2) (by rw [Nat.pow_succ] at h; omega)
+      (by rw [Nat.pow_succ] at h'; omega)]
+
+/-- One step of `npow n c k k`, the power `c ^ k`, for `k ≠ 0`. -/
+theorem npow_self (n : Nat) (c : ListPoly) {k : Nat} (hk : k ≠ 0) :
+    npow n c k k = if k % 2 = 0 then mul (npow n c (k / 2) (k / 2)) (npow n c (k / 2) (k / 2))
+      else mul (mul (npow n c (k / 2) (k / 2)) (npow n c (k / 2) (k / 2))) c := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  simp only [npow, Nat.add_one_ne_zero, ↓reduceIte]
+  rw [npow_fuel n c j ((j + 1) / 2) ((j + 1) / 2)
+    (Nat.lt_of_le_of_lt (by omega) Nat.lt_two_pow_self) Nat.lt_two_pow_self]
+
+/-- A table of the powers `c ^ p` (`npow n c p p`), indexed by the binary digits of
+`p`: the node of `p` has the nodes of `2p` and `2p + 1` as children, and the root
+is the node of `1`. Repeated squaring of `c ^ q` passes through the prefixes
+`q >>> i` of `q` and their even siblings, so the path from the root to `q` holds
+exactly the powers its squaring needs, and paths with a common prefix share
+them. -/
+inductive PowTrie where
+  | nil
+  | node (v : ListPoly) (zero one : PowTrie)
+
+namespace PowTrie
+
+/-- Every node of `T`, taken as the node of `p`, holds `c ^ p`. -/
+def Good (n : Nat) (c : ListPoly) : PowTrie → Nat → Prop
+  | .nil, _ => True
+  | .node v z o, p => v = npow n c p p ∧ Good n c z (2 * p) ∧ Good n c o (2 * p + 1)
+
+/-- The power at the root of `T`, or `d ()` at an empty table: `d` is evaluated
+only on a miss. -/
+def val (d : Unit → ListPoly) : PowTrie → ListPoly
+  | .node v _ _ => v
+  | .nil => d ()
+
+/-- `T`, or the single node `d ()` at an empty table. -/
+def fill (d : Unit → ListPoly) : PowTrie → PowTrie
+  | .nil => .node (d ()) .nil .nil
+  | T => T
+
+theorem val_eq {n : Nat} {c : ListPoly} {d : Unit → ListPoly} {T : PowTrie} {p : Nat}
+    (hT : Good n c T p) (hd : d () = npow n c p p) : val d T = npow n c p p := by
+  cases T with
+  | nil => exact hd
+  | node v z o => exact hT.1
+
+theorem fill_good {n : Nat} {c : ListPoly} {d : Unit → ListPoly} {T : PowTrie} {p : Nat}
+    (hT : Good n c T p) (hd : d () = npow n c p p) : Good n c (fill d T) p ∧ fill d T ≠ .nil := by
+  cases T with
+  | nil => exact ⟨⟨hd, trivial, trivial⟩, nofun⟩
+  | node v z o => exact ⟨hT, nofun⟩
+
+/-- `c ^ q` and `T` with the path to `q` filled in, for `T` the node of `q >>> i`:
+descend through the digits `i - 1, …, 0` of `q`, computing each missing power
+from its parent (a square) or from its even sibling (one more factor `c`). -/
+def walk (n : Nat) (c : ListPoly) (q : Nat) : PowTrie → Nat → ListPoly × PowTrie
+  | .nil, _ => (const n 1, .nil)
+  | .node v z o, 0 => (v, .node v z o)
+  | .node v z o, i + 1 =>
+    let ze := val (fun _ => mul v v) z
+    let z₁ := fill (fun _ => ze) z
+    if (q >>> i) % 2 = 1 then
+      let o₁ := fill (fun _ => mul ze c) o
+      let r := walk n c q o₁ i
+      (r.1, .node v z₁ r.2)
+    else
+      let r := walk n c q z₁ i
+      (r.1, .node v r.2 o)
+
+/-- `(walk n c q T i).1`, without rebuilding the path. -/
+def walkVal (n : Nat) (c : ListPoly) (q : Nat) : PowTrie → Nat → ListPoly
+  | .nil, _ => const n 1
+  | .node v _ _, 0 => v
+  | .node v z o, i + 1 =>
+    let ze := val (fun _ => mul v v) z
+    if (q >>> i) % 2 = 1 then walkVal n c q (fill (fun _ => mul ze c) o) i
+    else walkVal n c q (fill (fun _ => ze) z) i
+
+theorem walkVal_eq (n : Nat) (c : ListPoly) (q : Nat) :
+    ∀ (i : Nat) (T : PowTrie), walkVal n c q T i = (walk n c q T i).1 := by
+  intro i
+  induction i with
+  | zero => intro T; cases T <;> rfl
+  | succ i ih =>
+    intro T
+    cases T with
+    | nil => rfl
+    | node v z o =>
+      simp only [walkVal, walk]
+      split <;> exact ih _
+
+theorem walk_spec (n : Nat) (c : ListPoly) (q : Nat) :
+    ∀ (i : Nat) (T : PowTrie), q >>> i ≠ 0 → T ≠ .nil → Good n c T (q >>> i) →
+      (walk n c q T i).1 = npow n c q q ∧ (walk n c q T i).2 ≠ .nil ∧
+        Good n c (walk n c q T i).2 (q >>> i) := by
+  intro i
+  induction i with
+  | zero =>
+    intro T _ hT hg
+    cases T with
+    | nil => exact absurd rfl hT
+    | node v z o =>
+      simp only [Nat.shiftRight_zero] at hg
+      exact ⟨hg.1, nofun, hg⟩
+  | succ i ih =>
+    intro T hp hT hg
+    cases T with
+    | nil => exact absurd rfl hT
+    | node v z o =>
+      obtain ⟨hv, hz, ho⟩ := hg
+      have hsplit : q >>> i = 2 * (q >>> (i + 1)) + (q >>> i) % 2 := by
+        rw [Nat.shiftRight_succ]; omega
+      have hpos : 2 * (q >>> (i + 1)) ≠ 0 := by omega
+      have hsq : mul v v = npow n c (2 * (q >>> (i + 1))) (2 * (q >>> (i + 1))) := by
+        rw [npow_self n c hpos, hv]
+        simp only [show 2 * (q >>> (i + 1)) % 2 = 0 by omega,
+          show 2 * (q >>> (i + 1)) / 2 = q >>> (i + 1) by omega, ↓reduceIte]
+      have hze := val_eq (d := fun _ => mul v v) hz hsq
+      obtain ⟨hz₁, hz₁n⟩ := fill_good (d := fun _ => val (fun _ => mul v v) z) hz hze
+      simp only [walk]
+      split
+      · rename_i hb
+        have hq : q >>> i = 2 * (q >>> (i + 1)) + 1 := by omega
+        have hodd : mul (val (fun _ => mul v v) z) c = npow n c (q >>> i) (q >>> i) := by
+          rw [hze, hq, npow_self n c (show 2 * (q >>> (i + 1)) + 1 ≠ 0 by omega),
+            npow_self n c hpos]
+          simp only [show (2 * (q >>> (i + 1)) + 1) % 2 = 1 by omega,
+            show (2 * (q >>> (i + 1)) + 1) / 2 = q >>> (i + 1) by omega,
+            show 2 * (q >>> (i + 1)) % 2 = 0 by omega,
+            show 2 * (q >>> (i + 1)) / 2 = q >>> (i + 1) by omega, ↓reduceIte, Nat.one_ne_zero]
+        have ho' : Good n c o (q >>> i) := by rw [hq]; exact ho
+        obtain ⟨ho₁, ho₁n⟩ := fill_good (d := fun _ => mul (val (fun _ => mul v v) z) c) ho' hodd
+        obtain ⟨h1, h2, h3⟩ := ih _ (by omega) ho₁n ho₁
+        refine ⟨h1, nofun, hv, hz₁, ?_⟩
+        rw [← hq]; exact h3
+      · rename_i hb
+        have hq : q >>> i = 2 * (q >>> (i + 1)) := by omega
+        obtain ⟨h1, h2, h3⟩ := ih _ (by omega) hz₁n (by rw [hq]; exact hz₁)
+        refine ⟨h1, nofun, hv, ?_, ho⟩
+        rw [← hq]; exact h3
+
+/-- The root: the node of `1`, holding `c ^ 1` as `npow` forms it. -/
+def root (n : Nat) (c : ListPoly) : PowTrie := .node (mul (mul (const n 1) (const n 1)) c) .nil .nil
+
+theorem root_good (n : Nat) (c : ListPoly) : Good n c (root n c) 1 :=
+  ⟨by simp [npow], trivial, trivial⟩
+
+theorem shiftRight_log2 {q : Nat} (hq : q ≠ 0) : q >>> q.log2 = 1 := by
+  rw [Nat.shiftRight_eq_div_pow]
+  apply Nat.div_eq_of_lt_le
+  · rw [Nat.one_mul]; exact Nat.log2_self_le hq
+  · rw [show 1 + 1 = 2 by rfl, Nat.mul_comm, ← Nat.pow_succ]; exact Nat.lt_log2_self
+
+/-- `T`, or the root at an empty table. -/
+def orRoot (n : Nat) (c : ListPoly) : PowTrie → PowTrie
+  | .nil => root n c
+  | T => T
+
+/-- `c ^ q` from a table rooted at the node of `1`: `O(log q)` steps. -/
+def pow (n : Nat) (c : ListPoly) (T : PowTrie) (q : Nat) : ListPoly :=
+  if q = 0 then const n 1 else walkVal n c q T q.log2
+
+/-- `T` with the path to `q` filled in. -/
+def insert (n : Nat) (c : ListPoly) (T : PowTrie) (q : Nat) : PowTrie :=
+  if q = 0 then T else (walk n c q T q.log2).2
+
+/-- A table of powers of `c`: rooted at the node of `1`, every node correct. -/
+def Table (n : Nat) (c : ListPoly) (T : PowTrie) : Prop := T ≠ .nil ∧ Good n c T 1
+
+theorem pow_eq {n : Nat} {c : ListPoly} {T : PowTrie} (hT : Table n c T) (q : Nat) :
+    pow n c T q = npow n c q q := by
+  unfold pow
+  split
+  · subst_vars; simp [npow]
+  · rename_i hq
+    have h1 := shiftRight_log2 hq
+    rw [walkVal_eq]
+    exact (walk_spec n c q _ T (by rw [h1]; omega) hT.1 (by rw [h1]; exact hT.2)).1
+
+theorem insert_table {n : Nat} {c : ListPoly} {T : PowTrie} (hT : Table n c T) (q : Nat) :
+    Table n c (insert n c T q) := by
+  unfold insert
+  split
+  · exact hT
+  · rename_i hq
+    have h1 := shiftRight_log2 hq
+    obtain ⟨_, h2, h3⟩ := walk_spec n c q _ T (by rw [h1]; omega) hT.1 (by rw [h1]; exact hT.2)
+    exact ⟨h2, by rw [← h1]; exact h3⟩
+
+theorem foldl_insert {n : Nat} {c : ListPoly} (ts : List (MvPoly.Kernel.Term Int)) (m : Nat) :
+    ∀ {T : PowTrie}, Table n c T → Table n c (ts.foldl (fun T t => insert n c T (lastExp m t.1)) T) := by
+  induction ts with
+  | nil => intro T hT; exact hT
+  | cons t ts ih => intro T hT; exact ih (insert_table hT _)
+
+end PowTrie
+
+/-- `a` plus the number of terms of `φ` that contain `x`, counted until it reaches `2`. -/
+def xTerms (n : Nat) : Formula → Nat → Nat
+  | .atom p _, a => p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a
+  | .tt, a | .ff, a => a
+  | .not p, a => xTerms n p a
+  | .and p q, a | .or p q, a =>
+    let a := xTerms n p a
+    if 2 ≤ a then a else xTerms n q a
+
+/-- Whether at least two terms of `φ` contain `x`, so that a table of powers can be
+shared. -/
+def shares (n : Nat) (φ : Formula) : Bool := 2 ≤ xTerms n φ 0
+
+/-- The table of the powers of `nc` that `substFormula n b c φ` asks for, with
+`nc = -c`: the exponents of `x` in the atoms of `φ` that contain it. `nc` is
+forced only at the first such atom. -/
+def powTable (n : Nat) (nc : Thunk ListPoly) (φ : Formula) : PowTrie :=
+  (Formula.polys φ).foldl (fun T p =>
+    if lastDegree n p = 0 then T
+    else
+      p.foldl (fun T t => PowTrie.insert n nc.get T (lastExp n t.1)) (PowTrie.orRoot n nc.get T))
+    .nil
+
+/-- A table of powers of `c`, or the empty table, which holds nothing. -/
+def PowTable (n : Nat) (c : ListPoly) (T : PowTrie) : Prop := T = .nil ∨ PowTrie.Table n c T
+
+theorem powTable_spec (n : Nat) (nc : Thunk ListPoly) (φ : Formula) :
+    PowTable n nc.get (powTable n nc φ) := by
+  unfold powTable
+  generalize (Formula.polys φ) = ps
+  suffices ∀ T, PowTable n nc.get T → PowTable n nc.get (ps.foldl (fun T p =>
+      if lastDegree n p = 0 then T
+      else
+        p.foldl (fun T t => PowTrie.insert n nc.get T (lastExp n t.1)) (PowTrie.orRoot n nc.get T)) T)
+    from this _ (Or.inl rfl)
+  induction ps with
+  | nil => intro T hT; exact hT
+  | cons p ps ih =>
+    intro T hT
+    apply ih
+    dsimp only
+    split
+    · exact hT
+    · have h0 : PowTrie.Table n nc.get (PowTrie.orRoot n nc.get T) := by
+        cases T with
+        | nil => exact ⟨nofun, PowTrie.root_good n nc.get⟩
+        | node v z o => exact hT.resolve_left nofun
+      exact Or.inr (PowTrie.foldl_insert _ _ h0)
+
+/-- `row`, reading the power of `nc` from `T`. -/
+def rowWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (e : Nat)
+    (t : MvPoly.Kernel.Term Int) : ListPoly :=
+  let k := lastExp n t.1
+  mul (mono (t.1.take n) (t.2 * ipow b (e - k)))
+    (match T with
+     | .nil => npow n nc.get k k
+     | T => PowTrie.pow n nc.get T k)
+
+theorem rowWith_eq {n : Nat} {b : Int} {nc : Thunk ListPoly} {T : PowTrie}
+    (hT : PowTable n nc.get T) (e : Nat) (t : MvPoly.Kernel.Term Int) :
+    rowWith n b nc T e t = row n b nc.get e t := by
+  simp only [rowWith, row]
+  cases T with
+  | nil => rfl
+  | node v z o =>
+    dsimp only
+    rw [PowTrie.pow_eq (hT.resolve_left nofun)]
+
+/-- `substWith n b c (scale n p) p`, given `nc` evaluating to `-c` and a table of
+its powers. -/
+def substWithTable (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
+    (p : ListPoly) : ListPoly :=
+  MvPoly.Kernel.mergeRows p.length (p.map (rowWith n b nc T (scale n p)))
+
+/-- `-c`, deferred. -/
+def negThunk (c : ListPoly) : Thunk ListPoly := Thunk.mk fun _ => neg c
+
+theorem substWithTable_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
+    (hT : PowTable n (negThunk c).get T) (p : ListPoly) :
+    substWithTable n b (negThunk c) T p = substWith n b c (scale n p) p := by
+  simp only [substWithTable, substWith]
+  congr 1
+  exact List.map_congr_left fun t _ => rowWith_eq hT _ t
+
+/-- `substFormula`, given `nc` evaluating to `-c` and a table of its powers. -/
+def substFormulaWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
+    Formula → Formula
+  | .atom p cmp => mkAtom (if lastDegree n p = 0 then
+      MvPoly.Kernel.normalize (p.map fun t => (t.1.take n, t.2))
+      else substWithTable n b nc T p) cmp
+  | .tt => .tt
+  | .ff => .ff
+  | .not p => mkNot (substFormulaWith n b nc T p)
+  | .and p q => mkAnd (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
+  | .or p q => mkOr (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
+
+/-- `substKeep`, given `nc` evaluating to `-c` and a table of its powers. -/
+def substKeepWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
+    Formula → Formula
+  | .atom p cmp => mkAtom (if lastDegree n p = 0 then p else substWithTable n b nc T p) cmp
+  | .tt => .tt
+  | .ff => .ff
+  | .not p => mkNot (substKeepWith n b nc T p)
+  | .and p q => mkAnd (substKeepWith n b nc T p) (substKeepWith n b nc T q)
+  | .or p q => mkOr (substKeepWith n b nc T p) (substKeepWith n b nc T q)
+
+theorem substFormulaWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
+    (hT : PowTable n (negThunk c).get T) (φ : Formula) :
+    substFormulaWith n b (negThunk c) T φ = substFormula n b c φ := by
+  induction φ with
+  | atom p cmp =>
+    simp only [substFormulaWith, substFormula, subst]
+    split
+    · rfl
+    · rw [substWithTable_eq hT]
+  | tt | ff => rfl
+  | not p ih => simp only [substFormulaWith, substFormula, ih]
+  | and p q ihp ihq | or p q ihp ihq => simp only [substFormulaWith, substFormula, ihp, ihq]
+
+theorem substKeepWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
+    (hT : PowTable n (negThunk c).get T) (φ : Formula) :
+    substKeepWith n b (negThunk c) T φ = substKeep n b c φ := by
+  induction φ with
+  | atom p cmp =>
+    simp only [substKeepWith, substKeep]
+    split
+    · rfl
+    · rw [substWithTable_eq hT]
+  | tt | ff => rfl
+  | not p ih => simp only [substKeepWith, substKeep, ih]
+  | and p q ihp ihq | or p q ihp ihq => simp only [substKeepWith, substKeep, ihp, ihq]
+
+/-- `substFormula` with `-c` computed at most once and its powers shared when at
+least two terms contain `x` (`substFormula_eq_substFormulaImpl`). -/
+def substFormulaImpl (n : Nat) (b : Int) (c : ListPoly) (φ : Formula) : Formula :=
+  if shares n φ then
+    let nc := negThunk c
+    substFormulaWith n b nc (powTable n nc φ) φ
+  else substFormulaWith n b (Thunk.pure (neg c)) .nil φ
+
+/-- `substKeep` with `-c` computed at most once and its powers shared when at least
+two terms contain `x` (`substKeep_eq_substKeepImpl`). -/
+def substKeepImpl (n : Nat) (b : Int) (c : ListPoly) (φ : Formula) : Formula :=
+  if shares n φ then
+    let nc := negThunk c
+    substKeepWith n b nc (powTable n nc φ) φ
+  else substKeepWith n b (Thunk.pure (neg c)) .nil φ
+
+@[csimp] theorem substFormula_eq_substFormulaImpl : @substFormula = @substFormulaImpl := by
+  funext n b c φ
+  unfold substFormulaImpl
+  split
+  · exact (substFormulaWith_eq (powTable_spec n (negThunk c) φ) φ).symm
+  · exact (substFormulaWith_eq (c := c) (Or.inl rfl) φ).symm
+
+@[csimp] theorem substKeep_eq_substKeepImpl : @substKeep = @substKeepImpl := by
+  funext n b c φ
+  unfold substKeepImpl
+  split
+  · exact (substKeepWith_eq (powTable_spec n (negThunk c) φ) φ).symm
+  · exact (substKeepWith_eq (c := c) (Or.inl rfl) φ).symm
 
 /-! # Work estimate
 

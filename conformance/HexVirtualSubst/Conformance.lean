@@ -763,6 +763,51 @@ example : [Gauss.formulaWork 0 2 2 [([], -1)] gaussW₁,
     Gauss.formulaWork 2 1000000 1 [([1, 0], -1), ([0, 1], -1)] gaussW₂,
     Gauss.formulaWork 2 30 1 [([1, 0], -1), ([0, 1], -1)] gaussW₂,
     Gauss.formulaWork 2 1000000 1 [] gaussW₂] = [3, 32, 1000001, 31, 20] := by decide
+-- Substitution through the shared power table: a power shared by two atoms, an atom
+-- free of `x`, a power and one it is built from (`x⁵` from `x⁴` from `x²`), a
+-- negative pivot coefficient, and an empty `c`.
+private def gaussS₁ : Formula := .and (.atom [([0, 3], 1), ([1, 0], 1)] .gt)
+  (.or (.atom [([0, 3], 2), ([0, 1], 1)] .lt) (.not (.atom [([1, 0], 1), ([0, 0], -1)] .eq)))
+private def gaussS₂ : Formula :=
+  .and (.atom [([0, 5], 1), ([0, 2], -3)] .ge) (.atom [([1, 2], 1), ([0, 0], 4)] .gt)
+#guard Gauss.substFormula 1 1 [([1], 1), ([0], 1)] gaussS₁ ==
+  .and (.atom [([3], -1), ([2], -3), ([1], -2), ([0], -1)] .gt)
+    (.or (.atom [([3], -2), ([2], -6), ([1], -7), ([0], -3)] .lt)
+      (.not (.atom [([1], 1), ([0], -1)] .eq)))
+example : Gauss.substFormula 1 1 [([1], 1), ([0], 1)] gaussS₁ =
+    .and (.atom [([3], -1), ([2], -3), ([1], -2), ([0], -1)] .gt)
+      (.or (.atom [([3], -2), ([2], -6), ([1], -7), ([0], -3)] .lt)
+        (.not (.atom [([1], 1), ([0], -1)] .eq))) := by decide
+#guard Gauss.substKeep 1 1 [([1], 1), ([0], 1)] gaussS₁ ==
+  .and (.atom [([3], -1), ([2], -3), ([1], -2), ([0], -1)] .gt)
+    (.or (.atom [([3], -2), ([2], -6), ([1], -7), ([0], -3)] .lt)
+      (.not (.atom [([1, 0], 1), ([0, 0], -1)] .eq)))
+example : Gauss.substKeep 1 1 [([1], 1), ([0], 1)] gaussS₁ =
+    .and (.atom [([3], -1), ([2], -3), ([1], -2), ([0], -1)] .gt)
+      (.or (.atom [([3], -2), ([2], -6), ([1], -7), ([0], -3)] .lt)
+        (.not (.atom [([1, 0], 1), ([0, 0], -1)] .eq))) := by decide
+#guard Gauss.substFormula 1 (-2) [([1], 1), ([0], -1)] gaussS₂ ==
+  .and (.atom [([5], 2), ([4], -10), ([3], 20), ([2], -68), ([1], 106), ([0], -50)] .ge)
+    (.atom [([3], 1), ([2], -2), ([1], 1), ([0], 16)] .gt)
+example : Gauss.substFormula 1 (-2) [([1], 1), ([0], -1)] gaussS₂ =
+    .and (.atom [([5], 2), ([4], -10), ([3], 20), ([2], -68), ([1], 106), ([0], -50)] .ge)
+      (.atom [([3], 1), ([2], -2), ([1], 1), ([0], 16)] .gt) := by decide
+#guard Gauss.substKeep 1 (-2) [([1], 1), ([0], -1)] gaussS₂ ==
+  .and (.atom [([5], 2), ([4], -10), ([3], 20), ([2], -68), ([1], 106), ([0], -50)] .ge)
+    (.atom [([3], 1), ([2], -2), ([1], 1), ([0], 16)] .gt)
+example : Gauss.substKeep 1 (-2) [([1], 1), ([0], -1)] gaussS₂ =
+    .and (.atom [([5], 2), ([4], -10), ([3], 20), ([2], -68), ([1], 106), ([0], -50)] .ge)
+      (.atom [([3], 1), ([2], -2), ([1], 1), ([0], 16)] .gt) := by decide
+#guard Gauss.substFormula 1 3 [] gaussS₂ == .tt
+example : Gauss.substFormula 1 3 [] gaussS₂ = .tt := by decide
+-- Exponents past `2 ^ 64`, and `1`, in one table: `x := y` keeps every exponent visible.
+#guard Gauss.substFormula 1 1 [([1], -1)] (.and (.atom [([0, 2 ^ 64], 1), ([0, 0], 1)] .gt)
+  (.atom [([0, 2 ^ 65], 1), ([0, 2 ^ 64], 1), ([0, 1], 1)] .ge)) ==
+  .and (.atom [([2 ^ 64], 1), ([0], 1)] .gt) (.atom [([2 ^ 65], 1), ([2 ^ 64], 1), ([1], 1)] .ge)
+example : Gauss.substFormula 1 1 [([1], -1)] (.and (.atom [([0, 2 ^ 64], 1), ([0, 0], 1)] .gt)
+    (.atom [([0, 2 ^ 65], 1), ([0, 2 ^ 64], 1), ([0, 1], 1)] .ge)) =
+    .and (.atom [([2 ^ 64], 1), ([0], 1)] .gt)
+      (.atom [([2 ^ 65], 1), ([2 ^ 64], 1), ([1], 1)] .ge) := by decide +kernel
 -- Premises read by index; an index past the end or at the wrong kind of premise fails.
 private def prem : List Formula := [.atom p₀ .gt, .atom p₁ .eq, .atom p₂ .le]
 #guard inequalityRows prem [(0, 2), (2, 1)] ==
