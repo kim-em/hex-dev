@@ -409,7 +409,8 @@ the same whether the executable evaluates a coefficient by its determinant or, f
 `j = 0`, by Brown's sequence.
 Pairs with a constant or zero reductum are not counted, although the
 executable still evaluates them: their coefficients are powers of a single
-coefficient, so the count is of the nontrivial determinants. -/
+coefficient. A counted pair contributes `min a b + 1` minors, including the
+size-`|a - b|` minor at `j = min a b` (size 0, determinant `1`, when `a = b`). -/
 def pscWork (pairs : List (Nat × Nat)) : Nat × Nat :=
   pairs.foldl (fun (count, size) (a, b) =>
     if a = 0 || b = 0 then (count, size) else (count + min a b + 1, max size (a + b))) (0, 0)
