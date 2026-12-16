@@ -1,7 +1,7 @@
 import HexCoverings
 
 /-! Scratch AB/BA measurement: `compareRat` vs `compare · (ofRat q)`, and
-`bracket` with `ltRat`/`gtRat` vs the `ofRat` endpoint version. Not committed. -/
+`bracket` with `ltRat`/`gtRat` vs the `ofRat` endpoint version. -/
 
 open Hex Hex.Coverings Hex.Coverings.Cert
 
@@ -48,6 +48,39 @@ def cases : List Case :=
 @[noinline] def bracketsNew (vs : Array RAN) : Nat :=
   vs.foldl (fun n b => match bracket b vs 64 8 with | some _ => n + 1 | none => n) 0
 
+/-- Whether `compareRat a q` takes its `ofRat` fallback (mirrors `compareRat`). -/
+def fallback (a : RAN) (q : Rat) : Bool :=
+  match a.toRat? with
+  | some _ => false
+  | none =>
+    let rep := a.toAlgebraic.rep
+    match RealAlgebraicNumber.squareOrder? rep.1.square q with
+    | some _ => false
+    | none =>
+      let lin := ZPoly.ratPolyPrimitivePart (DensePoly.ofList [-q, 1])
+      let cap := AlgebraicNumber.separationPrec (a.toAlgebraic.p * lin) + 1
+      let start : Int := Max.max 1 rep.1.square.prec
+      let schedule := (Interval.targets cap ((cap - start).toNat + 1) start).map Prod.fst
+      (RealAlgebraicNumber.searchRat q schedule rep).isNone
+
+/-- Untimed per-input agreement of both arms, and the number of fallbacks. -/
+def verify : IO Bool := do
+  let mut ok := true
+  for c in cases do
+    let mut falls := 0
+    let mut n := 0
+    for a in c.values do
+      for q in c.qs do
+        n := n + 1
+        if a.compareRat q != compare a (RealAlgebraicNumber.ofRat q) then ok := false
+        if fallback a q then falls := falls + 1
+    IO.println s!"verify compare/{c.name}: {n} pairs, {falls} fallbacks"
+  for (name, vs) in [("quads", quads), ("mignotte", mignotte), ("cubic", cubic)] do
+    let same := vs.all fun b => bracketOld b vs 64 8 == bracket b vs 64 8
+    if !same then ok := false
+    IO.println s!"verify bracket/{name}: {vs.size} brackets, identical={same}"
+  return ok
+
 def time (f : IO Nat) : IO (Nat × Nat) := do
   let t0 ← IO.monoNanosNow
   let r ← f
@@ -56,6 +89,9 @@ def time (f : IO Nat) : IO (Nat × Nat) := do
 
 def main (args : List String) : IO UInt32 := do
   let reps := (args.head? >>= String.toNat?).getD 5
+  if !(← verify) then
+    IO.eprintln "arms disagree"
+    return 1
   -- Inputs pass through a reference so no timed call is a closed term.
   let ref ← IO.mkRef (cases, quads, mignotte, cubic)
   let mut work : Array (String × IO Nat × IO Nat) := #[]

@@ -104,27 +104,21 @@ search certifies its order against `q`. -/
 theorem searchRat_sound {p : ZPoly} (q : Rat) (targets : List Int) (a : RefinedIsolation p)
     {o : Ordering} (h : searchRat q targets a = some o) : Ord.compare a.root.re (q : ℝ) = o := by
   induction targets generalizing a with
-  | nil =>
-    cases hp : squareOrder? a.1.square q with
-    | none => simp [searchRat, hp] at h
-    | some w =>
-      have hw : w = o := by simpa [searchRat, hp] using h
-      subst hw
-      exact squareOrder?_sound a hp
+  | nil => simp [searchRat] at h
   | cons t ts ih =>
     rw [searchRat] at h
-    cases hp : squareOrder? a.1.square q with
+    obtain ⟨ar, har, h⟩ := Option.bind_eq_some_iff.mp h
+    have hra : ar.1.root = a.root :=
+      HexRootsTheory.RefinedIsolation.refineTo_root a t .nkThenPellet har
+    rw [← hra]
+    cases hp : squareOrder? ar.1.1.square q with
     | some w =>
       have hw : w = o := by simpa [hp] using h
       subst hw
-      exact squareOrder?_sound a hp
+      exact squareOrder?_sound ar.1 hp
     | none =>
       simp only [hp] at h
-      obtain ⟨ar, har, h⟩ := Option.bind_eq_some_iff.mp h
-      have hra : ar.1.root = a.root :=
-        HexRootsTheory.RefinedIsolation.refineTo_root a t .nkThenPellet har
-      have hout := ih ar.1 h
-      rwa [hra] at hout
+      exact ih ar.1 h
 
 /-- Comparison with a rational is comparison with its canonical embedding. -/
 theorem compareRat_eq (a : RealAlgebraicNumber) (q : Rat) :

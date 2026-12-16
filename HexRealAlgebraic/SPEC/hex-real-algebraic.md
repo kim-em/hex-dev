@@ -39,10 +39,11 @@ before `X`.
 
 Real order inherits the stored-interval and bounded adaptive refinement paths
 of `AlgebraicNumber.realCompare`; the exact comparison theorem is unchanged.
-`compareRat a q` compares with a rational without constructing `ofRat q`:
-it decides a rational `a` exactly, otherwise probes and refines the stored
-isolating square against `q` up to the separation precision of `a.p` times the
-linear factor of `q`, falling back to `compare a (ofRat q)`. `ltRat` and
+`compareRat a q` compares with a rational: it decides a rational `a` exactly,
+otherwise probes the stored isolating square against `q` and refines it along
+targets up to one more than the separation precision of `a.p` times the linear
+factor of `q`. Only if a refinement fails or the targets run out does it
+construct `ofRat q` and return `compare a (ofRat q)`. `ltRat` and
 `gtRat` are its Boolean wrappers; `compareRat_eq`, `ltRat_iff` and `gtRat_iff`
 identify them with the order on `ofRat q`.
 The square-root API shares the optimized complex square-root selector while
