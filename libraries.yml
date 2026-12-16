@@ -702,6 +702,7 @@ libraries:
   HexCADTheory:
     deps: [HexCAD, HexCoveringsTheory, HexRealFormulaTheory]
     mathlib: true
+    proof_probes: [bench/HexCADTheory/ProofProbe]
     done_through: 1
     status: active
   HexRealTactic:
