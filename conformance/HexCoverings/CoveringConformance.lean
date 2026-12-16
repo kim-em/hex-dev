@@ -23,10 +23,11 @@ Covered properties:
   McCallum's projection, with product identities below `x₀`, and falls back to
   Collins' when a member is nullified over a child's point;
 - the native pre-check agrees with the checker on exported and mutated certificates, and
-  runs its tick at every cover and chain point;
-- McCallum's and Lazard's projections of a basis are, by hand, its nonzero (respectively
-  trailing and leading) coefficients and its resultant, and a basis with a common factor
-  in its coefficients is refused;
+  runs its tick on entering each covering, at each chain point and at each child, exactly
+  `1 + |chain| + |children|` times over one variable, and inside nested coverings above it;
+- McCallum's and Lazard's projections of a basis and of a pair are, by hand, the nonzero
+  (respectively trailing and leading) coefficients and the resultants, the empty family
+  projects to nothing, and a basis with a common factor in its coefficients is refused;
 - mutated certificates reject: a dropped requirement, child or chain point, a
   shifted root index or chain index, a wrong defining polynomial, a wrong
   assignment, and a member with a root inside its sector;
@@ -175,24 +176,34 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
 
 /-! # Replay tick -/
 
-/-- The covers and chain points of a certificate, at each of which the replay ticks. -/
-private partial def visits : Covering.Cover → Nat
-  | .mk _ _ chain children _ _ => 1 + chain.length + (children.map fun
-    | .split _ _ _ sub => visits sub
-    | _ => 0).sum
+/-- The verdict of the Collins replay with a counting tick, and the number of calls. -/
+private def replayTicks (φ : QF n) (cert : Covering.Cover) : Bool × Nat :=
+  (Covering.checkRefutationWithM (m := StateM Nat) (modify (· + 1)) .collins n φ.kernelBody
+    cert).run 0
 
--- `checkRefutationWithM` runs its tick at every cover and chain point: a counting tick sees
--- at least that many calls on the circle–parabola certificate, whose children include nested
--- covers, and a throwing tick stops the replay.
+/-- A tick that counts its calls and throws at call `stop`. -/
+private def tickUntil (stop : Nat) : StateT Nat (Except String) Unit := do
+  let k ← get
+  set (k + 1)
+  if k + 1 == stop then throw "stop"
+
+-- The replay ticks on entering each covering, at each chain point and at each child; the
+-- covering of `x₀` stores no projection, so a Collins replay over one variable ticks exactly
+-- `1 + |chain| + |children|` times (`multi`). Over two variables the top level ticks as
+-- often, and the circle–parabola replay ticks more, inside its nested coverings; a tick
+-- that throws at the last call stops the replay, and one a call later does not.
+#guard match certOf multi with
+  | some cert@(.mk _ _ chain children _ _) =>
+    replayTicks multi cert == (true, 1 + chain.length + children.length)
+  | none => false
 #guard match certOf circleParabola with
-  | some cert@(.mk _ _ _ children _ _) =>
-    let (v, k) := (Covering.checkRefutationWithM (m := StateM Nat) (modify (· + 1)) .collins 2
+  | some cert@(.mk _ _ chain children _ _) =>
+    let (v, k) := replayTicks circleParabola cert
+    let run (s : Nat) := (Covering.checkRefutationWithM (tickUntil s) .collins 2
       circleParabola.kernelBody cert).run 0
-    v && k ≥ visits cert && children.any (fun | .split .. => true | _ => false) &&
-      match Covering.checkRefutationWithM (m := Except String) (throw "stop") .collins 2
-          circleParabola.kernelBody cert with
-      | .error "stop" => true
-      | _ => false
+    v && k > 1 + chain.length + children.length &&
+      (match run k with | .error "stop" => true | _ => false) &&
+      (match run (k + 1) with | .ok (true, _) => true | _ => false)
   | none => false
 
 /-! # Shared endpoint -/
@@ -308,8 +319,19 @@ private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
 #guard Hex.CAD.Cert.mcProjection 1 [lzBasis] ==
   some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), lzRes]
 #guard Hex.CAD.Cert.lzProjection 1 [lzBasis] == some [k1 (x1 - c1 1), k1 (c1 1), lzRes]
-#guard Hex.CAD.Cert.mcProjection 1 [k2 (x * y + x)] == none &&
-  Hex.CAD.Cert.lzProjection 1 [k2 (x * y + x)] == none
+#guard let common := k2 (x * y + x)
+  Hex.CAD.Cert.mcProjection 1 [common] == none && Hex.CAD.Cert.lzProjection 1 [common] == none
+-- The empty family projects to nothing. With `y - x`, coefficients `-x, 1`, the pair's
+-- resultant is the determinant of `[[1, x, x - 1], [1, -x, 0], [0, 1, -x]]`, `2x² + x - 1`
+-- (`f` at the root `y = x`), after `Res(f, ∂f)`; `-x` is trailing in `y - x`, so both
+-- projections keep it.
+#guard Hex.CAD.Cert.mcProjection 1 [] == some [] && Hex.CAD.Cert.lzProjection 1 [] == some []
+#guard
+  let pairRes := k1 (c1 2 * x1 * x1 + x1 - c1 1)
+  Hex.CAD.Cert.mcProjection 1 [lzBasis, k2 (y - x)] ==
+      some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), k1 (-x1), lzRes, pairRes] &&
+    Hex.CAD.Cert.lzProjection 1 [lzBasis, k2 (y - x)] ==
+      some [k1 (x1 - c1 1), k1 (c1 1), k1 (-x1), lzRes, pairRes]
 
 -- Over one variable an exported certificate carries no products, so it checks with McCallum's
 -- projection when every required family is a McCallum basis, as the exported families of

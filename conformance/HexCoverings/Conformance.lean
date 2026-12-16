@@ -492,24 +492,33 @@ private def sqrt3Half : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList 
 negative. -/
 private def forced : QF 2 := Corpus.squareNegative
 
+/-- The section at `r` (`0`), the sector below it (`1`) and the sector above it (`2`). -/
+private def around (r : RAN) : Hex.Coverings.Cell → Option Nat
+  | .section s => if s == r then some 0 else none
+  | .sector none (some h) => if h == r then some 1 else none
+  | .sector (some l) none => if l == r then some 2 else none
+  | _ => none
+
+/-- Cells that are exactly the section at `r` and the two sectors it bounds, once each, with
+each sample in its cell. -/
+private def aroundOnce (r : RAN) (cells : List (CellInfo 2)) : Bool :=
+  cells.all (fun i => i.cell.contains i.sample) &&
+    (cells.filterMap fun i => around r i.cell).mergeSort (· ≤ ·) == [0, 1, 2]
+
 /-- A fibre covering of `(x - y)² < 0` over `x = r`: three conflicts, the section `y = r` and
-the two sectors it bounds, each sample in its cell. -/
+the two sectors it bounds. -/
 private def fibre (r : RAN) (cells : List (Tree 2)) : Bool :=
-  cells.length == 3 && cells.all (fun t => match t with
-    | .conflict i => i.cell.contains i.sample && i.cell.endpoints == [r]
-    | .split _ _ => false) &&
-  (cells.filter fun t => match t.info.cell with | .section _ => true | _ => false).length == 1
+  cells.length == 3 && cells.all (fun t => match t with | .conflict _ => true | _ => false) &&
+    aroundOnce r (cells.map (·.info))
 
 -- The forced `(x - y)² < 0`: its projection is `x` (see § Projection), so the covering of
 -- `x` is the section `x = 0` and the two sectors it bounds, each split and its sample in its
 -- cell, and over each sample `r` the fibre is covered by `y = r` and the sectors around it.
 #guard match search forced with
   | .unsat cover =>
-    cover.length == 3 && cover.all (fun t => match t with
-      | .split i children => i.cell.contains i.sample && i.cell.endpoints == [0] &&
-          fibre i.sample children
-      | .conflict _ => false) &&
-    (cover.filter fun t => match t.info.cell with | .section _ => true | _ => false).length == 1
+    cover.length == 3 && aroundOnce 0 (cover.map (·.info)) && cover.all (fun t => match t with
+      | .split i children => fibre i.sample children
+      | .conflict _ => false)
   | _ => false
 
 -- A covering completed by the last sample a level allows is a refutation:
@@ -606,14 +615,20 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
       !checkModel 2 φ coord && !checkModel 2 φ wide && !checkModel 2 φ zeroDen &&
       !checkModel 2 (QF.not twoCircles).kernelBody cert && !checkModel 3 φ cert
 
+/-- `x² = 2 ∧ x ⋈ 0 ∧ 2y = 1`. -/
+private def rootHalfWith (r : Cmp) : QF 2 :=
+  .and (.atom ⟨x * x - c 2, .eq⟩) (.and (.atom ⟨x, r⟩) (.atom ⟨c 2 * y - c 1, .eq⟩))
 /-- `x² = 2 ∧ x > 0 ∧ 2y = 1`, holding at `(√2, 1/2)` only. -/
-private def rootHalf : QF 2 :=
-  .and (.atom ⟨x * x - c 2, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨c 2 * y - c 1, .eq⟩))
+private def rootHalf : QF 2 := rootHalfWith .gt
+/-- `x² = 2 ∧ x < 0 ∧ 2y = 1`, holding at `(-√2, 1/2)` only. -/
+private def rootHalfNeg : QF 2 := rootHalfWith .lt
 
 -- `exportSample` and `modelCert` on hand-chosen tuples. A rational tuple has a degree-one `m`
 -- and the coordinates `num / den` as constants. The algebraic tuple `(√2, 1/2)` denotes its
 -- coordinates, as the sign witnesses of `rootHalf` show, and `(-√2, 1/2)` does not satisfy it.
--- A coordinate degree above `exportDegree` is refused, naming the limit.
+-- A coordinate degree above `exportDegree` is refused, naming the limit. The rational model
+-- `(1/2, -3)` of `2x = 1 ∧ y + 3 = 0` certifies directly. The certificate at `(-√2, 1/2)`
+-- denotes that point: it checks for `x² = 2 ∧ x < 0 ∧ 2y = 1`.
 #guard match exportSample #[half, RealAlgebraicNumber.ofRat (-3)] with
   | .ok s => s.m.natDegree == 1 &&
       s.coords.map (fun (a, d) => (a.natDegree, a.coeff 0, d)) == [(0, 1, 2), (0, -3, 1)]
@@ -622,7 +637,12 @@ private def rootHalf : QF 2 :=
   | .ok cert => checkModel 2 rootHalf.kernelBody cert
   | .error _ => false
 #guard match modelCert rootHalf.kernelBody #[sqrt2Roots[0]!, half] with
-  | .ok cert => !checkModel 2 rootHalf.kernelBody cert
+  | .ok cert => !checkModel 2 rootHalf.kernelBody cert && checkModel 2 rootHalfNeg.kernelBody cert
+  | .error _ => false
+#guard
+  let φ : QF 2 := .and (.atom ⟨c 2 * x - c 1, .eq⟩) (.atom ⟨y + c 3, .eq⟩)
+  match modelCert φ.kernelBody #[half, RealAlgebraicNumber.ofRat (-3)] with
+  | .ok cert => checkModel 2 φ.kernelBody cert
   | .error _ => false
 #guard match exportSample #[sqrt2] (degree := 1) with
   | .error e => (e.splitOn "exportDegree = 1").length > 1

@@ -62,17 +62,20 @@ def sumSquares : QF 2 := at2 (x * x + y * y) .lt
 
 /-! Each satisfiable variant below shares the constraints of its unsatisfiable twin. -/
 
-private def circleEq : QF 2 := at2 circle .eq
-private def parabolaEq : QF 2 := at2 (y - x * x) .eq
+/-- Circle, parabola, `x > 0` and `y ≥ x`. -/
+private def circleParabolaAtoms : List (QF 2) :=
+  [at2 circle .eq, at2 (y - x * x) .eq, at2 x .gt, at2 (y - x) .ge]
 
 /-- Circle and parabola with `x > 0`. -/
-private def circleParabolaBase : List (QF 2) := [circleEq, parabolaEq, at2 x .gt]
+private def circleParabolaBase : List (QF 2) := circleParabolaAtoms.take 3
 
 /-- Circle and parabola with `x > 0`, `y ≥ x`: unsatisfiable. -/
-def circleParabola : QF 2 := conj (circleParabolaBase ++ [at2 (y - x) .ge])
+def circleParabola : QF 2 := conj circleParabolaAtoms
 
 /-- `circleParabola` with its first two atoms exchanged. -/
-def circleParabolaSwapped : QF 2 := conj [parabolaEq, circleEq, at2 x .gt, at2 (y - x) .ge]
+def circleParabolaSwapped : QF 2 := match circleParabolaAtoms with
+  | a :: b :: rest => conj (b :: a :: rest)
+  | atoms => conj atoms
 
 /-- Unit circles centred at `(0,0)` and `(1,0)` with `y > 0`. -/
 private def twoCirclesBase : List (QF 2) := [at2 circle .eq, at2 shiftedCircle .eq, at2 y .gt]
