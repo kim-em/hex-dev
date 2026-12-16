@@ -431,7 +431,9 @@ tag := "hex-real-tactic-hypotheses"
 
 The methods read hypotheses differently:
 
-* The univariate method reads only the goal.
+* The univariate method reads only the goal and, for each variable `y` of
+  the goal, the first hypothesis `y = c` or `c = y` giving it a closed value
+  `c`.
 * `psatz` uses the hypotheses listed as hints `rcf [h₁, …]`, and without
   hints those that `nra` uses for a universal goal.
 * `nra` uses, for a universal goal, every hypothesis of the local context

@@ -461,7 +461,7 @@ example (a : ℝ) (h : a ^ 2025 < 1) (g : a > 2) : (0 : ℝ) = 1 := by rcf (puri
 /--
 error: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the open cell at dyadic sample -3. The goal may hold under them. Not used:
 h : 1 < 0
-  the univariate method reads only the goal
+  the univariate method reads only the goal and one coefficient alias of each of its variables
 -/
 #guard_msgs in
 example (h : (1 : ℝ) < 0) : ∀ y : ℝ, y ^ 2 < 0 := by rcf (method := .rcf)
@@ -597,15 +597,69 @@ run_meta do
 open Lean Elab Term in
 elab "dag_sqrt_goal% " d:num : term => dagGoal true d.getNat
 
--- Purification of a goal built with sharing stays within the budget, or keeps the report of the
--- attempts before it.
-/-- error: rcf: no method proved the goal. -/
-#guard_msgs (substring := true) in
+-- Purification of a goal built with sharing finishes within the budget: the report has the
+-- attempts before it, the purified term, and each method's attempt after it.
+/--
+error: rcf: no method proved the goal.
+rcf: failed: (deterministic) timeout at `rcf`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+psatz: not applicable: the goal is not polynomial: it contains √1
+virtual_subst: not applicable: the goal is not polynomial: it contains √1
+nra: not applicable: the goal is not polynomial: it contains √1
+cad: not applicable: the goal is not polynomial: it contains √1
+purified: ρ₁ := √1
+virtual_subst after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+nra after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+cad after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
 set_option maxHeartbeats 20000 in
 example : dag_sqrt_goal% 20 := by rcf
 
-/-- error: rcf: no method proved the goal. -/
-#guard_msgs (substring := true) in
+/--
+error: rcf: no method proved the goal.
+rcf: failed: (deterministic) timeout at `rcf`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+psatz: not applicable: the goal is not polynomial: it contains √1
+virtual_subst: not applicable: the goal is not polynomial: it contains √1
+nra: not applicable: the goal is not polynomial: it contains √1
+cad: not applicable: the goal is not polynomial: it contains √1
+purified: ρ₁ := √1
+virtual_subst after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+nra after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+cad after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
 set_option maxHeartbeats 20000 in
 example : dag_sqrt_goal% 40 := by rcf
 
@@ -811,6 +865,9 @@ run_meta do
   let c ← read (← `(Real.sqrt (2 + (((5 : Count) - (2 : Count) : Count) : ℝ)) + Real.sqrt 3))
   if (← Separate.below c (← read (← `(Real.sqrt 17)))).isNone then
     throwError "no rational between the sides over `Count`"
+  let d ← read (← `(Real.sqrt 2 ^ (3 : Count)))
+  if (← Separate.below d (← read (← `(Real.sqrt 9)))).isNone then
+    throwError "no rational between the sides with an exponent over `Count`"
 
 -- The rational side test and the estimates read a shared scalar once: `√2 < d + π`, where `d`
 -- squares `1` sixty times, sharing each product, and `π ^ e` with `e` the same in `ℕ`.

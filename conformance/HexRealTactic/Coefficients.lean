@@ -77,6 +77,87 @@ example (h : (1 : ℝ) = 2) : √10 < √2 + √3 := by rcf
 example (x : ℝ) (h : x = Real.sqrt 2) : x ^ 2 = 2 := by rcf
 example (x : ℝ) (h : x ^ 2 = 2) (hx : 0 < x) : x = Real.sqrt 2 := by rcf
 
+/-! A goal without quantifiers whose variables equal closed coefficients goes to the univariate
+method under a dummy quantifier. -/
+
+example (a : ℝ) (h : a = 2) : a < 3 := by rcf (methods := [.rcf])
+example (a : ℝ) (h : a = Real.sqrt 2 + 1) : a * a < 6 := by rcf (methods := [.rcf])
+
+-- The alias is used, so a false verdict lists only the other hypotheses as unused, and with
+-- no other hypothesis the verdict is the method's own. The sentence is the goal under the dummy
+-- quantifier.
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
+g : 0 < a
+  the univariate method reads only the goal and one coefficient alias of each of its variables
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example (a : ℝ) (h : a = 2) (g : 0 < a) : a > 3 := by rcf (methods := [.rcf])
+
+-- The method reads the first alias of `a`, so a second one is unused.
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
+k : a = 4
+  the univariate method reads only the goal and one coefficient alias of each of its variables
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example (a : ℝ) (h : a = 2) (k : a = 4) : a > 3 := by rcf (methods := [.rcf])
+
+/-- A closed comparison behind a name that takes a variable. -/
+private abbrev SumBelow (_ : ℝ) : Prop := √10 < √2 + √3
+
+-- A separated comparison is closed, so it reads no alias.
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the closed comparison is false: it proves √2 + √3 < √10. The goal may hold under them. Not used:
+h : a = 2
+  the univariate method reads only the goal and one coefficient alias of each of its variables
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example (a : ℝ) (h : a = 2) : SumBelow a := by rcf (methods := [.rcf])
+
+/-- `ℝ` behind a name that takes a variable. -/
+private abbrev RealAt (_ : ℝ) : Type := ℝ
+
+-- A variable only in a binder type is not read as a coefficient, so its alias is unused.
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
+h : a = 2
+  the univariate method reads only the goal and one coefficient alias of each of its variables
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example (a : ℝ) (h : a = 2) : ∀ _ : RealAt a, False := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: the universal sentence is false on the sole open cell at dyadic sample 0
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods`
+-/
+#guard_msgs in
+example (a : ℝ) (h : a = 2) : a > 3 := by rcf (methods := [.rcf])
+
 /-- info: 'Hex.RealTactic.Coefficients.sqrt_two_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_two_lt

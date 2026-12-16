@@ -104,9 +104,9 @@ through.
 A method is skipped only when the goal is outside the inputs it accepts:
 
 - univariate: unless the goal has exactly one real quantifier, at its head,
-  and no real variable of the local context, unless a hypothesis `y = c` or
-  `c = y` with `y` a local and `c` closed may let the method read `y`, or a
-  local definition, as the coefficient `c`;
+  or none (below), and no real variable of the local context, unless a
+  hypothesis `y = c` or `c = y` with `y` a local and `c` closed may let the
+  method read `y`, or a local definition, as the coefficient `c`;
 - `psatz`, `virtual_subst`, `nra`, `cad`: when the goal has a non-polynomial
   term. The shared reifier refuses every non-variable atom.
 - `psatz`: when a real quantifier is nested or the block has an `∃`; it
@@ -131,7 +131,11 @@ A checked false verdict ends dispatch when there are no hints and the local
 context does not constrain the goal's variables: it has no propositional
 hypothesis, local definitions included, and no local whose type mentions
 another local, such as `h : PLift (0 < x)`. A method decides the goal under the hypotheses it
-used, and the methods use different ones. The univariate method uses none.
+used, and the methods use different ones. The univariate method uses only
+coefficient aliases (§ Shape pass): for each variable `y` of the goal, the
+first hypothesis `y = c` or `c = y` with `c` closed, which it reads through a
+checked substitution. The report of unused hypotheses omits the alias of each
+variable that the shape pass finds in a real term of the goal.
 Existential `nra` uses none. `nra`, `cad` and `virtual_subst` drop
 hypotheses that do not reify. With an unconstrained context every method
 decides the same sentence, so no later method can prove a goal one of them
@@ -144,9 +148,10 @@ the goal undecided (`<method>: could not decide the goal: without the
 hypotheses it did not use, …`) and names each dropped hypothesis with why it
 was not used, such as the reifier's refusal of `(x - 9) / (x + 1)`. The
 front-end wraps a false verdict of the univariate method the same way when
-the local context has a propositional hypothesis; it recognizes that method's
-false verdicts by their start (`univariateFalse`), so a new false verdict of
-the univariate method must be added there. An undecided verdict is not in
+the local context has a propositional hypothesis other than an alias
+exempted by the shape scan; it recognizes that method's false verdicts by
+their start (`univariateFalse`), so a new false verdict of the univariate
+method must be added there. An undecided verdict is not in
 `falseVerdicts`. The front-end recognizes a verdict by the start of its message
 (`falseVerdicts`). A verdict whose wording changes is treated as an ordinary
 failure, so the only cost is the remaining attempts.
@@ -255,9 +260,12 @@ nra after purification: could not decide: the formula it read from the purified 
 with `(opaque terms generalized)` after the first line when an opaque term
 was replaced.
 
-A goal without real variables, such as `√2 < 1.4143` or `3 < π`, is given
-to the univariate method as `∀ _x : ℝ, G`, which is equivalent, so that its
-coefficient handlers can decide it.
+A goal without real quantifiers, such as `√2 < 1.4143`, `3 < π`, or
+`a * a < 6` under `h : a = √2 + 1`, is given to the univariate method as
+`∀ _x : ℝ, G`, which is equivalent, so that its coefficient handlers can
+decide it. A real variable of such a goal must be read as a coefficient
+through a hypothesis, as in the skip rule above, and the separation below
+runs only on a comparison whose sides are closed once it is exposed.
 
 The univariate method reads each maximal closed subterm as one coordinate
 and decides a comparison of two coordinates in a common field, whose degree
@@ -274,13 +282,18 @@ the comparison itself goes to the method, so nothing is declined. When the
 estimates order the sides the other way and the method proves `b < a`, the
 goal is reported false with that proposition (`rcf: the closed comparison
 is false: it proves …`), after checking that it refutes the goal, so a
-comparison under another order instance on `ℝ` is not refuted. Like the
-method's other false verdicts it does not read the hypotheses, and it ends
+comparison under another order instance on `ℝ` is not refuted. Its sides
+are closed, so this verdict reads no hypothesis, and it ends
 dispatch by the same rule (§ Dispatch): with no hints and an unconstrained
 context. Otherwise the other methods run, and with propositional hypotheses
 the verdict is reported as `could not decide`. A comparison with a side in
 the scalar grammar of § Purification already has one coordinate and is not
-separated; a natural exponent is estimated only when it is a literal. The
+separated; a natural exponent is estimated only when it is a literal, its
+type read up to definitional unfolding as in § Purification. The univariate
+method, which proves each half, takes a natural exponent only at type `ℕ`
+itself, as the coefficient preflight of `HexRealCoefficients` checks
+(`HexRealCoefficients/Reify.lean`), so it decides no closed comparison with a
+power such as `√2 ^ (3 : Count)` under `abbrev Count := ℕ`. The
 floating-point
 estimates carry no error bound, so a divisor near zero or a non-finite value
 skips separation, and a wrong estimate only makes a half fail. When

@@ -287,27 +287,61 @@ partial def scanBlock (e : Expr) : StateT Shape ScanM Unit := do
           scanBlock body
       | none => scanRest e
 
+/-- The local that the hypothesis type `ty` equates with a closed real value, if `ty` is `y = c`
+or `c = y`: a coefficient alias the univariate method may read `y` through. -/
+def alias? (ty : Expr) : MetaM (Option FVarId) := do
+  let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
+  let some (t, a, b) := ty.consumeMData.eq? | return none
+  let a := a.consumeMData
+  let b := b.consumeMData
+  let y? := if a.isFVar && closed b then some a.fvarId!
+    else if b.isFVar && closed a then some b.fvarId! else none
+  let some y := y? | return none
+  return if ← isReal t then some y else none
+
+/-- The hypotheses the univariate method reads as coefficient aliases of the variables of
+`target`: for each local `y` that the shape scan finds in a real term of `target`, not in a binder
+type or a proof, the first hypothesis `y = c` or `c = y` over a type defeq to `ℝ`
+with `c` closed. This is the search of `Hex.RCF.Reify.closeCoefficient?`, which substitutes that
+hypothesis, step for step: the equation is read without unfolding or removing metadata, and `y`
+is compared structurally. -/
+def usedAliases (target : Expr) : MetaM (Array FVarId) := withNewMCtxDepth do
+  let real := mkConst ``Real
+  let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
+  let ((), cache) ← ((scanBlock target).run' {}).run {}
+  let mut used := #[]
+  for id in cache.vars.toArray do
+    let y := mkFVar id
+    unless ← isDefEq (← inferType y) real do continue
+    for d in ← getLCtx do
+      let some (ty, lhs, rhs) := d.type.eq? | continue
+      unless ← isDefEq ty real do continue
+      let value? := if lhs == y then some rhs else if rhs == y then some lhs else none
+      let some value := value? | continue
+      unless closed value do continue
+      used := used.push d.fvarId
+      break
+  return used
+
 /-- The shape of `target` in the current local context. Local definitions are unfolded first,
 as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
   let target ← Purify.unfoldLets (← instantiateMVars target)
   let (((), s), cache) ← ((scanBlock target).run {}).run {}
-  let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
   let mut aliased := false
   let mut params := 0
   for d in ← getLCtx do
-    if let some (ty, a, b) := d.type.consumeMData.eq? then
-      if (a.consumeMData.isFVar && closed b) || (b.consumeMData.isFVar && closed a) then
-        aliased := aliased || (← isReal ty)
+    if (← alias? d.type).isSome then aliased := true
     if d.isImplementationDetail || d.isLet || (← isProp d.type) then continue
     if (← isReal d.type) && cache.vars.contains d.fvarId then params := params + 1
   return { s with params, aliased }
 
 /-- Why `m` cannot prove a goal of shape `s`, if it cannot. With `closed`, the univariate method
-accepts a goal without real variables, which it proves under a dummy quantifier. -/
+accepts a goal without real quantifiers, which it proves under a dummy quantifier, when the goal
+has no real variables or a hypothesis may let it read them as coefficients. -/
 def notApplicable (s : Shape) (closed : Bool := false) : Method → Option MessageData
   | .rcf =>
-      if closed && s.binders == 0 && s.params == 0 then none
+      if closed && s.binders == 0 && (s.params == 0 || s.aliased) then none
       else if s.binders != 1 then
         some m!"it needs exactly one quantified real variable, and the goal has {s.binders}"
       else if s.nested then some m!"the quantifier is not at the head of the goal"
@@ -378,9 +412,13 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         -- The goal's own `let`s are unfolded; local definitions of the context are kept, so that
         -- the method's coefficient aliases still see them.
         let target := Purify.elimLets (← instantiateMVars (← goal.getType))
-        -- A false verdict without the hypotheses is final only if there were none.
-        let falsity (msg : String) (e : Exception) : MetaM Expr := do
-          let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
+        -- A false verdict without the hypotheses is final only if there were none. A coefficient
+        -- alias of a variable of the goal is not reported unused, since the method may read it.
+        let falsity (msg : String) (e : Exception) (aliases := true) : MetaM Expr := do
+          let aliases ← if aliases then usedAliases target else pure #[]
+          let dropped ← Hex.RealFormula.Reify.dropAll
+            m!"the univariate method reads only the goal and one coefficient alias of each of its \
+              variables" aliases
           let some undecided ← Hex.RealFormula.Reify.undecided? "rcf"
             m!"{String.ofList (msg.toList.drop "rcf: ".length)}" dropped
             | throw e
@@ -395,13 +433,14 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           let proof ← Hex.RCF.proveGoal (.forallE `_x (mkConst ``Real) t .default)
           return mkApp proof (← mkNumeral (mkConst ``Real) 0)
         let s ← shape target
-        if cfg.purify && s.binders == 0 && s.params == 0 then
+        if cfg.purify && s.binders == 0 && (s.params == 0 || s.aliased) then
           -- Separated by a rational, each side is a single coordinate.
           if cfg.separate then
             if let some proof ← Separate.prove? closed target then return ← goal.assign proof
             if let some fact ← Separate.refute? closed target then
               let msg := s!"rcf: the closed comparison is false: it proves {← ppExpr fact}"
-              discard <| falsity msg (.error (← getRef) msg)
+              -- The separated comparison is closed, so it read no alias.
+              discard <| falsity msg (.error (← getRef) msg) (aliases := false)
           -- A separation that ran out of heartbeats leaves the comparison a fresh allowance.
           let direct := verdict (closed target)
           goal.assign (← if cfg.separate then withCurrHeartbeats direct else direct)
