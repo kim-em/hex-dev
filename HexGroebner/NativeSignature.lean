@@ -319,7 +319,10 @@ pointer. Over an odd `p < 2^16` a column holds 32 canonical UInt16 residues,
 updated by Montgomery multiplication; otherwise it holds 16 u32 residues
 below `2p`, updated by Shoup multiplication and reduced on reading. Bands of at
 most 8 rows hold 8 `u64` residues per column instead, which accumulate lazily
-below `2^63` and are reduced on reading.
+below `2^63` and are reduced on reading. Over an odd `p < 2^16` consecutive
+bands, with the rows between them that set the pivot of their free leading
+column, are reduced together in one pass and charged band by band as
+`stepPortable` charges them.
 Its work is that of `stepPortable`: at most `budget` plus one band's work. -/
 @[extern "lean_hex_groebner_signature_step"]
 def step (p : UInt64) (columns : @& Nat) (rows values : @& Array ByteArray)
