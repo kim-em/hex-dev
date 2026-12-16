@@ -78,16 +78,16 @@ def checks (seed : Nat) (full := true) : Bool := Id.run do
   let p : Polynomial := ⟨Packed.push .u32 {} 1,Packed.push field.width {} 1⟩
   for work in [:12] do
     if !check ⟨field,1,.grevlex⟩ { work } { table } p 1 then return false
-  -- Check the two-term/one-term and admitted/scalar quantum boundaries.
-  for arity in [681,682,1365,1366] do
+  -- Large arities, and at 2047 variables a support of two slices.
+  for (arity,terms) in [(681,65),(682,65),(1365,65),(1366,65),(2047,700)] do
     let mut largeTable : MonomialTable := { arity }
-    for id in [:68] do
-      let next := largeTable.internOwned (Array.replicate arity id.toUInt64) 1000 10000000 1000000000
+    for id in [:terms+3] do
+      let next := largeTable.internOwned (Array.replicate arity id.toUInt64) 1000 100000000 1000000000
       let .ok _ := next.result | return false
       largeTable := next.table
     let mut largeP : Polynomial := {}
-    for i in [:65] do
-      largeP := ⟨Packed.push .u32 largeP.support (64-i).toUInt64,Packed.push field.width largeP.coefficients 1⟩
+    for i in [:terms] do
+      largeP := ⟨Packed.push .u32 largeP.support (terms-1-i).toUInt64,Packed.push field.width largeP.coefficients 1⟩
     if !check ⟨field,arity,.grevlex⟩ { work := 1000000000 } { table := largeTable } largeP 1 then return false
   return true
 

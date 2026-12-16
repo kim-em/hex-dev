@@ -200,9 +200,11 @@ theorem multiply_ok {context : Context} {limits : Limits} {p : Hex.Groebner.Poly
     have hstart : Listed s.table s.support n p u 0 (ByteArray.emptyWithCapacity p.support.size) s₀ := by
       have := Listed.start (s := s₀) (ht₀ ▸ h) p u p.support.size
       rwa [ht₀, hs₀] at this
-    have hbs : 0 < max 1 (min 64 (4096 / (3 * s.table.arity + 4))) :=
+    have hbs : 0 < max 1 (min MonomialTable.productTerms
+        (MonomialTable.productQuantum / (3 * s.table.arity + 4))) :=
       Nat.lt_of_lt_of_le Nat.one_pos (Nat.le_max_left _ _)
-    generalize max 1 (min 64 (4096 / (3 * s.table.arity + 4))) = bs at hrun hbs
+    generalize max 1 (min MonomialTable.productTerms
+      (MonomialTable.productQuantum / (3 * s.table.arity + 4))) = bs at hrun hbs
     simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
       Nat.add_sub_cancel, Nat.div_one] at hrun
     have fin : ∀ out s₁, Listed s.table s.support n p u p.size out s₁ →

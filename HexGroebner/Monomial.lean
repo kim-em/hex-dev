@@ -639,9 +639,17 @@ inductive ProductAttempt where
   | accepted (result : ProductResult)
   | deferred (table : MonomialTable)
 
+/-- The most identifiers one native product batch returns. A multiplied support
+is normally one batch. -/
+@[expose] def productTerms : Nat := 65536
+
+/-- The most work units one native product batch charges. -/
+@[expose] def productQuantum : Nat := 4194304
+
 /-- A bounded batch may look up or insert stable identifiers without rehashing
-or widening. All input identifiers belong to the initial table, at most 64 are
-returned, and all charged visits and insertions fit a 4096-unit quantum. -/
+or widening. All input identifiers belong to the initial table, at most
+`productTerms` are returned, and all charged visits and insertions fit within
+`productQuantum` units. -/
 @[expose] def productsAttemptPortable (table : MonomialTable) (support : ByteArray)
     (monomial start count maxCount maxBytes maxWork : Nat) (native : Bool) : ProductAttempt := Id.run do
   let small := fun n : Nat => n < USize.size / 2
@@ -652,7 +660,7 @@ returned, and all charged visits and insertions fit a 4096-unit quantum. -/
       !small table.work || !small monomial || !small start || !small count ||
       !small maxBytes || !small maxWork || table.arity == 0 || table.arity > 2047 ||
       table.count == 0 || table.count > 4294967295 || table.hashBits > 64 ||
-      monomial ≥ table.count || start ≥ stop || stop-start > 64 || !shape ||
+      monomial ≥ table.count || start ≥ stop || stop-start > productTerms || !shape ||
       table.work > maxWork || table.bytes > maxBytes then return .deferred table
   if !(List.range (stop-start)).all (fun i =>
       (Packed.read .u32 support (start+i)).toNat < table.count) then return .deferred table
@@ -662,7 +670,7 @@ returned, and all charged visits and insertions fit a 4096-unit quantum. -/
   | .ok _ =>
     if outcome.table.width != table.width ||
         outcome.table.index.heads.size != table.index.heads.size ||
-        outcome.table.count > 4294967295 || outcome.table.work-table.work > 4096 ||
+        outcome.table.count > 4294967295 || outcome.table.work-table.work > productQuantum ||
         (outcome.table.count != table.count &&
           (!small maxCount || outcome.table.bytes+1 ≥ USize.size)) then
       return .deferred table

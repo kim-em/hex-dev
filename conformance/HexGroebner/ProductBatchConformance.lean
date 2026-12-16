@@ -52,9 +52,10 @@ def checks (seed : Nat) : Bool := Id.run do
                   if !check table support monomial start count limit limit limit native then return false
   return true
 
-/-- Complete successful batches straddle the 64-ID and 4096-visit bounds.
-Shared workspace aliases, insertions and every relevant allowance prefix retain
-all scalar bytes and counters. The larger arities run in compiled checks. -/
+/-- Complete successful batches of up to 66 identifiers. Shared workspace
+aliases, insertions and every relevant allowance prefix retain all scalar bytes
+and counters. The larger arities run in compiled checks. `termChecks` and
+`capacityChecks` straddle the batch bounds themselves. -/
 def boundaryChecks (seed : Nat) (full := true) : Bool := Id.run do
   for arity in (if full then [1,2,21,22,65,1365,1366,2047] else [1,21,22]) do
     for bits in [0,3,64] do
@@ -74,7 +75,7 @@ def boundaryChecks (seed : Nat) (full := true) : Bool := Id.run do
             input.index.heads,input.index.links,support].map fun bytes => bytes.data.toList
           for (start,count,monomial) in [(0,1,0),(0,63,1),(0,64,1),(0,65,1),
               (1,64,1),(65,64,1),(66,64,1),(0,64,127),(0,64,128)] do
-            for allowance in [0,1,3*arity,3*arity+1,4095,4096,4097,100000000] do
+            for allowance in [0,1,3*arity,3*arity+1,4095,4096,4097,MonomialTable.productQuantum,100000000] do
               let work := input.work+allowance
               if !check input support monomial start count 1000 10000000 work true then return false
           if snapshots != ([input.exponents,input.metadata,input.workspace,
@@ -122,27 +123,48 @@ def malformedChecks (seed : Nat) : Bool := Id.run do
           if !check input bytes 0 0 64 maxCount maxBytes maxWork native then return false
   return true
 
+/-- Batches of `productTerms` identifiers are admitted and one more defers. -/
+def termChecks : Bool := Id.run do
+  let mut table : MonomialTable := { arity := 1 }
+  for value in ([0,1,2] : List UInt64) do
+    let next := table.internOwned #[value] 100 1000000 1000000
+    let .ok _ := next.result | return false
+    table := next.table
+  let terms := MonomialTable.productTerms
+  let support := (Array.range (terms+1)).foldl (fun bytes i => Packed.push .u32 bytes (i%2).toUInt64) {}
+  for attempt in [table.productsAttempt support 1 0 terms 100 1000000 1000000000 true,
+      table.productsAttemptPortable support 1 0 terms 100 1000000 1000000000 true] do
+    let .accepted result := attempt | return false
+    if !result.result.isOk || result.table.count != table.count then return false
+  for attempt in [table.productsAttempt support 1 0 (terms+1) 100 1000000 1000000000 true,
+      table.productsAttemptPortable support 1 0 (terms+1) 100 1000000 1000000000 true] do
+    let .deferred returned := attempt | return false
+    if !same ⟨.ok {},returned⟩ ⟨.ok {},table⟩ then return false
+  return check table support 1 0 terms 100 1000000 1000000000 true &&
+    check table support 1 1 terms 100 1000000 1000000000 true &&
+    check table support 1 0 (terms+1) 100 1000000 1000000000 true
+
 /-- Repeating the newest collision-chain head makes every hit cost exactly
 `3*arity+1`. Require positive admission at the work cap and deferral above it. -/
 def capacityChecks : Bool := Id.run do
-  for arity in [21,22,65,1365] do
+  for arity in [22,65,1365,2047] do
     let mut table : MonomialTable := { arity,hashBits := 0 }
     for value in ([0,1] : List UInt64) do
       let next := table.internOwned (Array.replicate arity value) 100 1000000 1000000
       let .ok _ := next.result | return false
       table := next.table
     table := { table with work := 0 }
-    let count := 4096/(3*arity+1)
+    let count := MonomialTable.productQuantum/(3*arity+1)
     let support := (Array.range (count+1)).foldl (fun bytes _ => Packed.push .u32 bytes 1) {}
-    for attempt in [table.productsAttempt support 0 0 count 100 1000000 1000000 true,
-        table.productsAttemptPortable support 0 0 count 100 1000000 1000000 true] do
+    for attempt in [table.productsAttempt support 0 0 count 100 1000000 100000000 true,
+        table.productsAttemptPortable support 0 0 count 100 1000000 100000000 true] do
       let .accepted result := attempt | return false
       if !result.result.isOk || result.table.work != count*(3*arity+1) then return false
-    for attempt in [table.productsAttempt support 0 0 (count+1) 100 1000000 1000000 true,
-        table.productsAttemptPortable support 0 0 (count+1) 100 1000000 1000000 true] do
+    for attempt in [table.productsAttempt support 0 0 (count+1) 100 1000000 100000000 true,
+        table.productsAttemptPortable support 0 0 (count+1) 100 1000000 100000000 true] do
       let .deferred returned := attempt | return false
       if !same ⟨.ok {},returned⟩ ⟨.ok {},table⟩ then return false
-    if !check table support 0 0 count 100 1000000 1000000 true then return false
+    if !check table support 0 0 count 100 1000000 100000000 true then return false
   return true
 
 /-- Exactly the final product is missing and insertion would grow the 128-slot
@@ -229,12 +251,16 @@ def insertionChecks (seed : Nat) : Bool := Id.run do
     let .deferred original := table.productsAttempt support 3 0 2 1000 10000000 1000000000 true
       | return false
     if !same ⟨.ok {},original⟩ ⟨.ok {},table⟩ || !check table support 3 0 2 1000 10000000 1000000000 true then return false
-  -- A virtual insertion precedes quantum exhaustion on a long collision chain.
-  let some crowded := insertionTable 65 20 1 0 seed | return false
-  let support := ((#[19,18] : Array Nat) ++ Array.range 18).foldl (fun b i => Packed.push .u32 b i.toUInt64) {}
-  let .deferred original := crowded.productsAttempt support 1 0 20 1000 10000000 1000000000 true
+  -- A virtual insertion precedes quantum exhaustion on a long collision chain:
+  -- the products of 400 rows in one chain visit about 400²/2 colliding rows.
+  let some crowded := insertionTable 65 400 1 0 seed | return false
+  let support := ((#[399,398] : Array Nat) ++ Array.range 398).foldl (fun b i => Packed.push .u32 b i.toUInt64) {}
+  let .deferred original := crowded.productsAttempt support 1 0 400 1000 10000000 1000000000 true
     | return false
-  if !same ⟨.ok {},original⟩ ⟨.ok {},crowded⟩ || !check crowded support 1 0 20 1000 10000000 1000000000 true then return false
+  if !same ⟨.ok {},original⟩ ⟨.ok {},crowded⟩ || !check crowded support 1 0 400 1000 10000000 1000000000 true then return false
+  let .accepted ⟨.ok _,_⟩ := crowded.productsAttempt support 1 0 150 1000 10000000 1000000000 true
+    | return false
+  if !check crowded support 1 0 150 1000 10000000 1000000000 true then return false
   -- The support aliases the exponent arena; newly inserted ids are not inputs.
   let some aliased := insertionTable 1 20 1 64 seed .u32 | return false
   if !check aliased aliased.exponents 1 0 20 1000 10000000 1000000000 true then return false
@@ -296,6 +322,7 @@ def narrowChecks (seed : Nat) : Bool := Id.run do
 
 #guard insertionChecks 0
 
+#guard termChecks
 #guard capacityChecks
 #guard lastMiss 0
 

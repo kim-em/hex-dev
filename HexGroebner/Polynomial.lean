@@ -78,7 +78,7 @@ def multiply (_context : Context) (limits : Limits) (p : Polynomial) (monomial :
   if (← get).table.degree monomial == 0 then return p
   let arity := (← get).table.arity
   -- Leave room for additional collision-chain headers beyond the first hit.
-  let batchSize := max 1 (min 64 (4096/(3*arity+4)))
+  let batchSize := max 1 (min MonomialTable.productTerms (MonomialTable.productQuantum/(3*arity+4)))
   allocate limits p.support.size
   let mut support := ByteArray.emptyWithCapacity p.support.size
   if !limits.nativeMonomials || batchSize == 1 then

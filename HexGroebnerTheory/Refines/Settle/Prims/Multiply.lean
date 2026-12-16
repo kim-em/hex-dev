@@ -54,7 +54,8 @@ private theorem multiply_trivial (f : Flags) (context : Context) (p : Hex.Groebn
     simp only [ha]
   refine Stable.bind (Q := fun _ s => TableValid s.table context.variables)
     (Stable.allocate _ fun s h => h.1.1) fun _ => ?_
-  refine Stable.ite_flags (!f.nativeMonomials || max 1 (min 64 (4096 / (3 * s₁.table.arity + 4))) == 1)
+  refine Stable.ite_flags (!f.nativeMonomials || max 1 (min MonomialTable.productTerms
+      (MonomialTable.productQuantum / (3 * s₁.table.arity + 4))) == 1)
     (fun L hL => by rw [← hL]; rfl) (fun _ => ?_) fun _ => ?_
   · refine Stable.bind (Q := fun _ _ => True) ?_ fun _ => Stable.pure _ fun _ _ => trivial
     refine Stable.forIn_range (Nat.zero_le _) (fun _ _ s => TableValid s.table context.variables)

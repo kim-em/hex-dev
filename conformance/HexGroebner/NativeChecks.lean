@@ -127,7 +127,7 @@ def run : IO Unit := do
     throw (IO.userError "native packed interchange encoding mismatch")
   if let some failure := F4Conformance.streamFailure seed then
     throw (IO.userError s!"streamed candidate text mismatch: {failure}")
-  if !ProductBatchConformance.capacityChecks then
+  if !ProductBatchConformance.capacityChecks || !ProductBatchConformance.termChecks then
     throw (IO.userError "exact batch capacity admission mismatch")
   if !ProductBatchConformance.checks seed || !ProductBatchConformance.boundaryChecks seed ||
       !ProductBatchConformance.malformedChecks seed || !ProductBatchConformance.narrowChecks seed then

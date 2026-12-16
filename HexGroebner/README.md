@@ -73,12 +73,14 @@ A bounded owned native operation can complete lookup or insertion within the
 current width and index capacity, for up to 2047 variables and 4096 additional
 work units. Unsupported shapes, widening, index growth and tight allowances
 return the unchanged table; portable continuation starts after the native frame
-returns. Multiplied polynomial supports use slices of at most 64 identifiers,
-reduced to `max(1, floor(4096/(3*arity+4)))` as arity grows, leaving room
-for extra collision-chain headers. A one-term slice retains the scalar loop
-to reuse its workspace; this starts at arity 682.
+returns. Multiplied polynomial supports use slices of at most
+`productTerms` = 65536 identifiers, reduced to
+`max(1, floor(productQuantum/(3*arity+4)))` as arity grows, leaving room
+for extra collision-chain headers, so a support is normally one slice. A
+one-term slice would retain the scalar loop to reuse its workspace.
 A native batch can complete product lookups and same-width, same-capacity
-insertions within 4096 total charged work units, returning stable identifiers
+insertions within `productQuantum` = 4194304 total charged work units, using one
+scratch allocation sized by the slice and returning stable identifiers
 and the complete final workspace and table work. Errors, widening, index growth
 and unsupported geometry defer the unchanged table to scalar operations.
 Every slice uses the remaining parent allowances. Conformance compares the
