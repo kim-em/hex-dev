@@ -88,8 +88,9 @@ principal subresultant coefficient of index `j` of `f, g` of degrees `m, n` is t
 determinant of the `(m + n - 2j)`-square matrix of the coefficients of
 `x^{n-j-1} f, …, f, x^{m-j-1} g, …, g` at the degrees `m + n - j - 1, …, j`,
 computed by fraction-free elimination over `ℤ[x₀, …]`, the empty matrix giving
-`1`; four hand-worked lists of them, one with FLINT's resultant, and three of
-reductum pairs must agree (`psc_cases`). Above `x₀` the product identities must match these members one
+`1`; four hand-worked lists of them, one with FLINT's resultant, three of
+reductum pairs, and a pair-only member from two proper reducta in a required
+projection must agree (`psc_cases`). Above `x₀` the product identities must match these members one
 to one and in order, as for McCallum's; over `ℝ⁰` none are checked, and Collins'
 projection refuses no family.
 
@@ -114,8 +115,8 @@ McCallum's. The cases of `Corpus.fallback` fall back: `nullified-plane`
 (`a c + b > 0 ∧ a = 0 ∧ b = 0 ∧ c < 1`, whose `a c + b` vanishes identically
 over `a = b = 0`, so McCallum's certificate is rejected), and `quintic-line`
 (`y = x⁵ ∧ y > x + 1 ∧ 0 < x < 1`) and `quintic-squares`
-(`y² = x⁵ + 1 ∧ y² > x⁵ + 2`), whose coefficient `x⁵` in `y` makes McCallum's
-projection refuse its family. These three must carry Collins' operator and the
+(`y² = x⁵ + 1 ∧ y² > x⁵ + 2`), whose constant coefficient in `y`, of degree 5 in
+`x`, makes McCallum's projection refuse the member. These three must carry Collins' operator and the
 other cases in `REQUIRED` McCallum's, so neither operator's required coverage
 is lost unnoticed; other cases may carry either. `nullified-plane` must have a
 child sector unbounded on both sides, and `quintic-line` a projection member
@@ -178,14 +179,16 @@ MUTATIONS = 14
 COLLINS = {"nullified-plane": ("vanishes at a child point", False, True),
            "quintic-line": ("of degree 5 in x0", True, False),
            "quintic-squares": ("of degree 5 in x0", False, False)}
-COLLINS_MUTATIONS = sum(4 + int(pair) + int(line) for _, pair, line in COLLINS.values())
+# Four per case, the pair-only one of `quintic-line` and the unbounded-sector one of
+# `nullified-plane`; a literal, so dropping a flag above fails the count.
+COLLINS_MUTATIONS = 14
 REQUIRED |= set(COLLINS)
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
 REPLAY_DEGREE = 4
 BASIS_CASES = 2
 MATCHER_CASES = 5
-PSC_CASES = 7
+PSC_CASES = 8
 
 
 def require(condition, message):
@@ -996,7 +999,10 @@ def psc_cases(flint, QQBar):
     resultant `2 x₀` (a zero reductum with a linear one gives `0`); of `x₀` and `x₁² - x₀`,
     `1` and the determinant `x₀²` of `x₀` with `x₁² - x₀`; of `x₁² - x₀` with itself, `1` and
     `x₀²` from its constant reductum `-x₀` with it, its equal reducta vanishing below the
-    degree. Returns how many agree."""
+    degree. The required projection of `{f}, {g}, {f, g}` for `f = x₁² + x₁ + x₀` and
+    `g = x₁² - x₁ + x₀ + 1` has the pair-only member `2 x₀ + 1`, the resultant of the linear
+    reducta `x₁ + x₀` and `-x₁ + x₀ + 1` (the determinant of `[[1, x₀], [-1, x₀ + 1]]`), which
+    no singleton contributes. Returns how many agree."""
     with QQBar() as q:
         checker = Checker(Oracle(flint, q), 2, {"op": "true"}, "collins")
         o = checker.o
@@ -1015,6 +1021,9 @@ def psc_cases(flint, QQBar):
                                (p, p, [1 + 0 * y, y ** 2])]:
             cases.append((distinct([r for r in checker.cross(1, f, g) if not r.is_zero()]),
                           expected))
+        members, pair_only = checker.collins_required(
+            1, [x1 ** 2 + x1 + x0, x1 ** 2 - x1 + x0 + 1], [(0,), (1,), (0, 1)])
+        cases.append(([members[i] for i in pair_only if members[i] == 2 * y + 1], [2 * y + 1]))
         return sum(1 for ours, expected in cases if ours == expected)
 
 
