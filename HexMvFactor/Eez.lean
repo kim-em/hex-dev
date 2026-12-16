@@ -568,7 +568,9 @@ def embedFactors (i : Fin (n + 1)) (D : Decomp n Mono.lex) :
 
 /-- One EEZ step in main variable `i`: factor the leading coefficient at lower arity,
 scout evaluation points, and try the accepted probes.  Returns either the final factors of
-`target` or a two-factor split that still needs further work. -/
+`target` or a two-factor split that still needs further work.  When no proper factor degree
+is consistent with every admissible probe, `target`, which is primitive in `x_i`, is
+irreducible and nothing is lifted. -/
 def splitAt (lower : LowerFactor n) (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (r : Rand) :
     Except EezError (SplitResult cmp × Rand) :=
@@ -579,6 +581,7 @@ def splitAt (lower : LowerFactor n) (cfg : Config) (i : Fin (n + 1))
       let scouting := scoutPoints cfg i Mono.lex target leadingDecomp.raw r'
       if scouting.accepted.isEmpty then
         .error ⟨.point scouting.attempts scouting.lastReject, scouting.rand⟩
+      else if scouting.irreducible then .ok (.atoms [target], scouting.rand)
       else
         match tryAccepted cfg i target leadingDecomp.raw scouting.primed
             scouting.tried scouting.rand scouting.accepted with
@@ -741,6 +744,7 @@ def splitAtM {m : Type → Type} [Monad m] (tick : m PUnit)
       let scouting ← scoutPointsM tick cfg i Mono.lex target leadingDecomp.raw r'
       if scouting.accepted.isEmpty then
         pure (.error ⟨.point scouting.attempts scouting.lastReject, scouting.rand⟩)
+      else if scouting.irreducible then pure (.ok (.atoms [target], scouting.rand))
       else
         pure <| match ← tryAcceptedM tick cfg i target leadingDecomp.raw scouting.primed
             scouting.tried scouting.rand scouting.accepted with

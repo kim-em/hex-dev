@@ -22,9 +22,11 @@ squarefreeness is tested on the primitive image, and the complete leading
 coefficient assignment is retained in an accepted probe.  Shells are visited
 in increasing infinity norm; a fresh splitmix word gives every point in one
 shell a deterministic random ordering key.  When no shell point is
-admissible, or every admissible shell image has three or more factors,
+admissible, or every admissible shell image has two or more factors,
 points with distinct prime coordinates follow; `scoutPrimes` probes a few
-more of them after a failed lift.
+more of them after a failed lift.  The main-variable factor degrees allowed
+by every admissible probe are intersected, and an empty intersection shows
+that the primitive subject is irreducible.
 -/
 
 namespace Hex.MvFactor
@@ -43,9 +45,9 @@ structure Config where
   /-- Maximum infinity-norm shell enumerated for evaluation points. -/
   pointShell : Nat
   /-- Maximum number of prime-coordinate points examined when no shell
-  point is admissible; when every shell image has three or more factors,
-  one is tried, and after a failed lift at most `scoutPrimePoints` (none
-  when `primePoints = 0`). -/
+  point is admissible; when every shell image has two or more factors, at
+  most `scoutWidenPoints` are tried before the lift, and after a failed lift
+  at most `scoutPrimePoints` (none when `primePoints = 0`). -/
   primePoints : Nat
   /-- Maximum number of candidate primes examined. -/
   primeFuel : Nat
@@ -489,6 +491,24 @@ structure PointSearchResult (n : Nat)
   primed : Bool
   /-- Prime-coordinate points probed whose probes were not kept. -/
   tried : List (Fin n → Int)
+  /-- Whether no proper factor degree in the main variable is consistent with every admissible
+  probe, so that the primitive subject is irreducible. -/
+  irreducible : Bool
+
+/-- The degrees reachable as sums of a sublist of `degrees`, as a bit mask: bit `k` is set
+when some sublist sums to `k`. -/
+def degreeSums (degrees : List Nat) : Nat :=
+  degrees.foldl (fun mask d => mask ||| (mask <<< d)) 1
+
+/-- The main-variable degrees a factor of the subject can have according to `probe`.  The
+probe keeps the subject's degree and has a squarefree image, so every factor keeps its degree
+too and its image is a product of some of the image factors. -/
+def Probe.degreeMask (probe : Probe n cmp cmp') : Nat :=
+  degreeSums (probe.uni.map fun u => u.degree?.getD 0)
+
+/-- Whether `mask` contains a degree strictly between `0` and `degree`. -/
+def properDegree (degree mask : Nat) : Bool :=
+  mask &&& ((1 <<< degree) - 2) != 0
 
 /-- Insert a probe into a list sorted by increasing number of image factors, after probes
 with equally many. -/
@@ -500,11 +520,17 @@ def insertProbe (candidate : Probe n cmp cmp') :
         candidate :: probe :: probes
       else probe :: insertProbe candidate probes
 
+/-- Prime-coordinate points probed by `scoutPoints` when the best shell image has two or
+more factors. -/
+def scoutWidenPoints : Nat := 6
+
 /-- Enumerate bounded evaluation-point shells and retain the best probes, running `tick`
 before each point is built and before each probe.
 When no shell point is admissible, prime-coordinate points follow.  When
-every admissible shell image has three or more factors, one
-prime-coordinate point is tried for an image with fewer factors. -/
+every admissible shell image has two or more factors, up to `scoutWidenPoints`
+prime-coordinate points are tried for an image with fewer factors, stopping at
+an irreducible one.  The result records whether the factor degrees of the
+admissible probes rule out every proper factor. -/
 def scoutPointsM {m : Type → Type} [Monad m] (tick : m PUnit)
     (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
@@ -518,10 +544,10 @@ def scoutPointsM {m : Type → Type} [Monad m] (tick : m PUnit)
       (best : Option (Probe n cmp cmp'))
       (accepted : List (Probe n cmp cmp')) :
       List (Fin n → Int) → m (PointSearchResult n cmp cmp')
-    | [] => pure ⟨best, accepted, attempts, last, r, false, []⟩
+    | [] => pure ⟨best, accepted, attempts, last, r, false, [], false⟩
     | a :: points =>
         if fuel = 0 || scouts = cfg.pointScouts then
-          pure ⟨best, accepted, attempts, last, r, false, []⟩
+          pure ⟨best, accepted, attempts, last, r, false, [], false⟩
         else do
           tick
           match ← probeM tick cfg i cmp' a s lc r with
@@ -537,51 +563,78 @@ def scoutPointsM {m : Type → Type} [Monad m] (tick : m PUnit)
                     else some incumbent
               let accepted := insertProbe candidate accepted
               if candidate.images.length = 1 then
-                pure ⟨some candidate, accepted, attempts + 1, last, r, false, []⟩
+                pure ⟨some candidate, accepted, attempts + 1, last, r, false, [], false⟩
               else
                 go r (fuel - 1) (scouts + 1) (attempts + 1) last best
                   accepted points
+  let degree := MvPoly.degreeOf i s
   let rec
-    /-- After the shells, look for a prime-coordinate probe with fewer image
-    factors than `bound`, trying at most `fuel` points.  The probe found
-    leads the kept probes, and the worst is dropped to stay within
-    `pointScouts`. -/
-    improve (bound fuel attempts : Nat) (last : Option PointReject)
-      (base : PointSearchResult n cmp cmp') :
-      List (Fin n → Int) → m (Option (PointSearchResult n cmp cmp'))
-    | [] => pure none
+    /-- After the shells, probe prime-coordinate points while the best image has two or
+    more factors, trying at most `fuel` points.  A probe with fewer image factors than the
+    best leads the kept probes, and the worst is dropped to stay within `pointScouts`; the
+    search stops at an irreducible image and at the first admissible probe with no fewer
+    factors than the best, since at a generic point the image of a reducible target splits
+    like the target.  Every other probed point, and the point of a dropped probe, is
+    recorded as tried.  `mask` accumulates the degrees consistent with every admissible probe,
+    and the search also stops once it leaves no proper degree.  The flag records whether a
+    probe was kept. -/
+    widen (fuel : Nat) (mask : Nat) (kept : Bool) (base : PointSearchResult n cmp cmp') :
+      List (Fin n → Int) → m (PointSearchResult n cmp cmp' × Nat × Bool)
+    | [] => pure (base, mask, kept)
     | a :: points =>
-        if fuel = 0 then pure none
+        if fuel = 0 || !properDegree degree mask then pure (base, mask, kept)
         else do
           tick
           match ← probeM tick cfg i cmp' a s lc base.rand with
           | .ok (candidate, _) =>
+              let mask := mask &&& candidate.degreeMask
+              let bound := (base.best.map (·.images.length)).getD 0
               if candidate.images.length < bound then
-                pure <| some ⟨some candidate,
-                  (candidate :: base.accepted).take cfg.pointScouts,
-                  attempts + 1, last, base.rand, false, []⟩
-              else improve bound (fuel - 1) (attempts + 1) last base points
+                let kept' := candidate :: base.accepted
+                let base := { base with
+                  best := some candidate
+                  accepted := kept'.take cfg.pointScouts
+                  attempts := base.attempts + 1
+                  tried := base.tried ++ (kept'.drop cfg.pointScouts).map (·.point) }
+                if candidate.images.length = 1 then pure (base, mask, true)
+                else widen (fuel - 1) mask true base points
+              else
+                pure ({ base with attempts := base.attempts + 1, tried := base.tried ++ [a] },
+                  mask, kept)
           | .error reject =>
-              improve bound (fuel - 1) (attempts + 1) (some reject) base points
+              widen (fuel - 1) mask kept
+                { base with
+                  attempts := base.attempts + 1
+                  lastReject := some reject
+                  tried := base.tried ++ [a] } points
+  let common (probes : List (Probe n cmp cmp')) : Nat :=
+    probes.foldl (fun mask probe => mask &&& probe.degreeMask) ((1 <<< (degree + 1)) - 1)
+  let settle (result : PointSearchResult n cmp cmp') (mask : Nat) :
+      PointSearchResult n cmp cmp' :=
+    { result with irreducible := result.best.isSome && !properDegree degree mask }
   let shells ← boundedShellOrderM tick n cfg.pointShell cfg.pointFuel r
   let first ← go shells.2 cfg.pointFuel 0 0 none none [] shells.1
   let bestCount := (first.best.map (·.images.length)).getD 0
-  if cfg.primePoints = 0 || cfg.pointScouts = 0 || n = 0 then pure first
+  if cfg.primePoints = 0 || cfg.pointScouts = 0 || n = 0 then
+    pure (settle first (common first.accepted))
   else if first.accepted.isEmpty then
     let primed := primeOrder n cfg.primePoints first.rand
-    pure { (← go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
-        first.accepted primed.1) with primed := true }
-  else if bestCount < 3 then pure first
+    let found ← go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
+      first.accepted primed.1
+    pure (settle { found with primed := true } (common found.accepted))
+  else if bestCount < 2 || !properDegree degree (common first.accepted) then
+    pure (settle first (common first.accepted))
   else
     -- Small coordinates can make an irreducible target split at every shell
-    -- point; a prime-coordinate image with fewer factors is lifted first.
-    -- One point suffices for that, and keeps the cost on a genuinely
-    -- reducible target to one more probe; without an improvement the shell
-    -- result, generator state included, is returned with that point tried.
-    let primed := primeOrder n (min cfg.primePoints 1) first.rand
-    let base := { first with rand := primed.2 }
-    pure <| (← improve bestCount 1 first.attempts first.lastReject base
-      primed.1).getD { first with tried := primed.1 }
+    -- point, while the image at a generic point is irreducible.  A few
+    -- prime-coordinate points, whose coordinates are all nonzero, are
+    -- probed before any lift, and the factor degrees of all admissible
+    -- probes are intersected.  Without a kept probe the shell generator state
+    -- is returned.
+    let primed := primeOrder n (min cfg.primePoints scoutWidenPoints) first.rand
+    let (found, mask, kept) ← widen (min cfg.primePoints scoutWidenPoints)
+      (common first.accepted) false { first with rand := primed.2 } primed.1
+    pure (settle { found with rand := if kept then primed.2 else first.rand } mask)
 
 /-- `scoutPointsM` without a tick. -/
 def scoutPoints (cfg : Config) (i : Fin (n + 1))
