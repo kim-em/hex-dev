@@ -551,8 +551,9 @@ rank order, moving the candidate to the innermost coordinate by an exchange
     two linear ones, the latter only when its quadratic coefficient is not a
     nonzero constant. An atom with constant coefficients counts its own points.
     The compiled code collects the matrix's distinct atom polynomials once
-    per step, through a search tree ordered by `ListPoly.cmp`
-    (`ListPoly.distinct`). The rank (`Order.orderBy`) and the degree cutoff read
+    per step, through a balanced search tree ordered by `ListPoly.cmp`
+    (`ListPoly.distinct`, compiled as `distinctImpl`; lists of at most 48
+    entries keep the unbalanced tree). The rank (`Order.orderBy`) and the degree cutoff read
     degrees from them (`Kernel.degreeAt`), and each candidate's point bound
     (`Kernel.pointBoundOf`) reads their images and those of the ordered
     restricting equations under its exchange; on a valid

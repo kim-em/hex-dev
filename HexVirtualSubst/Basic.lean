@@ -8,6 +8,7 @@ module
 
 public import HexRealFormula
 public import Std.Data.HashSet.Lemmas
+public import Std.Data.TreeSet.Lemmas
 
 @[expose] public section
 
@@ -338,6 +339,39 @@ def cmp : ListPoly → ListPoly → Ordering
       | o => o
     | o => o
 
+theorem cmpExps_eq : cmpExps = List.compareLex compare := by
+  funext a b
+  induction a generalizing b with
+  | nil => cases b <;> rfl
+  | cons x xs ih =>
+    cases b with
+    | nil => rfl
+    | cons y ys =>
+      simp only [cmpExps, List.compareLex]
+      cases compare x y <;> simp [ih]
+
+/-- `cmp` is the lexicographic order of term lists, each term compared by its exponent
+vector and then its coefficient. -/
+theorem cmp_eq : cmp = List.compareLex (lexOrd (α := List Nat) (β := Int)).compare := by
+  funext p q
+  induction p generalizing q with
+  | nil => cases q <;> rfl
+  | cons s ss ih =>
+    cases q with
+    | nil => rfl
+    | cons t ts =>
+      have e : (lexOrd (α := List Nat) (β := Int)).compare s t =
+          (cmpExps s.1 t.1).then (compare s.2 t.2) := by
+        rw [cmpExps_eq]; rfl
+      simp only [cmp, List.compareLex, e]
+      cases cmpExps s.1 t.1 <;> cases compare s.2 t.2 <;> simp [Ordering.then, ih]
+
+instance : Std.TransCmp cmp := by
+  rw [cmp_eq]; exact inferInstance
+
+instance : Std.LawfulEqCmp cmp := by
+  rw [cmp_eq]; exact inferInstance
+
 /-- A binary tree of polynomials. Built by `Tree.insert` from `.leaf`, it is a
 search tree ordered by `cmp`, and `Tree.toList` lists its entries in that
 order. -/
@@ -362,9 +396,138 @@ def Tree.toList : Tree → List ListPoly → List ListPoly
 /-- The distinct entries of `ps`, in `cmp` order. Each entry costs comparisons
 along one path of the tree, rather than against every distinct entry as in
 `dedup`; the tree is not rebalanced, so on adversarial orders a path can be as
-long as the number of distinct entries. -/
-def distinct (ps : List ListPoly) : List ListPoly :=
+long as the number of distinct entries. Compiled code runs `distinctImpl`, on a
+balanced tree (`distinct_eq_distinctImpl`). -/
+noncomputable def distinct (ps : List ListPoly) : List ListPoly :=
   (ps.foldl (fun (t : Tree) p => t.insert p) .leaf).toList []
+
+/-- Strictly increasing in `cmp`. -/
+abbrev Sorted (l : List ListPoly) : Prop := l.Pairwise fun a b => cmp a b = .lt
+
+theorem Tree.toList_acc : ∀ (t : Tree) (acc : List ListPoly), t.toList acc = t.toList [] ++ acc
+  | .leaf, _ => rfl
+  | .node l p r, acc => by
+    rw [Tree.toList, Tree.toList, toList_acc l, toList_acc l (p :: r.toList []), toList_acc r]
+    simp
+
+theorem Tree.toList_node (l : Tree) (p : ListPoly) (r : Tree) :
+    (Tree.node l p r).toList [] = l.toList [] ++ p :: r.toList [] := by
+  rw [Tree.toList, toList_acc l]
+
+theorem Tree.mem_insert (p x : ListPoly) :
+    ∀ t : Tree, x ∈ (t.insert p).toList [] ↔ x = p ∨ x ∈ t.toList []
+  | .leaf => by simp [Tree.insert, Tree.toList]
+  | .node l q r => by
+    unfold Tree.insert
+    split
+    · simp only [toList_node, List.mem_append, List.mem_cons, mem_insert p x l]
+      by_cases hp : x = p <;> simp [hp]
+    · simp only [toList_node, List.mem_append, List.mem_cons, mem_insert p x r]
+      by_cases hp : x = p <;> simp [hp]
+    · rename_i h
+      have e := Std.LawfulEqCmp.eq_of_compare h
+      subst e
+      simp only [toList_node, List.mem_append, List.mem_cons]
+      by_cases hp : x = p <;> simp [hp]
+
+theorem Tree.sorted_insert (p : ListPoly) :
+    ∀ t : Tree, Sorted (t.toList []) → Sorted ((t.insert p).toList [])
+  | .leaf, _ => by simp [Tree.insert, Tree.toList]
+  | .node l q r, h => by
+    simp only [Sorted, toList_node, List.pairwise_append, List.pairwise_cons, List.mem_cons] at h
+    obtain ⟨hl, ⟨hq, hr⟩, hlr⟩ := h
+    unfold Tree.insert
+    split
+    · rename_i hpq
+      simp only [Sorted, toList_node, List.pairwise_append, List.pairwise_cons, List.mem_cons]
+      refine ⟨sorted_insert p l hl, ⟨hq, hr⟩, fun a ha b hb => ?_⟩
+      rcases (mem_insert p a l).mp ha with rfl | ha
+      · rcases hb with rfl | hb
+        · exact hpq
+        · exact Std.TransCmp.lt_trans hpq (hq b hb)
+      · exact hlr a ha b hb
+    · rename_i hpq
+      have hqp : cmp q p = .lt := Std.OrientedCmp.gt_iff_lt.mp hpq
+      simp only [Sorted, toList_node, List.pairwise_append, List.pairwise_cons, List.mem_cons]
+      refine ⟨hl, ⟨fun b hb => ?_, sorted_insert p r hr⟩, fun a ha b hb => ?_⟩
+      · rcases (mem_insert p b r).mp hb with rfl | hb
+        · exact hqp
+        · exact hq b hb
+      · rcases hb with rfl | hb
+        · exact hlr a ha b (.inl rfl)
+        · rcases (mem_insert p b r).mp hb with rfl | hb
+          · exact Std.TransCmp.lt_trans (hlr a ha q (.inl rfl)) hqp
+          · exact hlr a ha b (.inr hb)
+    · simp only [Sorted, toList_node, List.pairwise_append, List.pairwise_cons, List.mem_cons]
+      exact ⟨hl, ⟨hq, hr⟩, hlr⟩
+
+/-- Two lists strictly increasing for an asymmetric relation, with the same members,
+are equal. -/
+theorem eq_of_pairwise {α : Type _} {r : α → α → Prop} (asymm : ∀ a b, r a b → ¬ r b a) :
+    ∀ {l₁ l₂ : List α}, l₁.Pairwise r → l₂.Pairwise r → (∀ x, x ∈ l₁ ↔ x ∈ l₂) → l₁ = l₂
+  | [], [], _, _, _ => rfl
+  | [], b :: _, _, _, h => by simpa using h b
+  | a :: _, [], _, _, h => by simpa using h a
+  | a :: as, b :: bs, h₁, h₂, h => by
+    rw [List.pairwise_cons] at h₁ h₂
+    have irr : ∀ x, ¬ r x x := fun x hx => asymm x x hx hx
+    have hab : a = b := by
+      rcases List.mem_cons.mp ((h a).mp (.head _)) with e | ha
+      · exact e
+      rcases List.mem_cons.mp ((h b).mpr (.head _)) with e | hb
+      · exact e.symm
+      exact absurd (h₁.1 b hb) (asymm _ _ (h₂.1 a ha))
+    subst hab
+    congr 1
+    apply eq_of_pairwise asymm h₁.2 h₂.2
+    intro x
+    constructor
+    · intro hx
+      rcases List.mem_cons.mp ((h x).mp (.tail _ hx)) with rfl | hx'
+      · exact absurd (h₁.1 _ hx) (irr _)
+      · exact hx'
+    · intro hx
+      rcases List.mem_cons.mp ((h x).mpr (.tail _ hx)) with rfl | hx'
+      · exact absurd (h₂.1 _ hx) (irr _)
+      · exact hx'
+
+theorem cmp_asymm (a b : ListPoly) : cmp a b = .lt → ¬ cmp b a = .lt := by
+  intro h h'
+  rw [Std.OrientedCmp.gt_iff_lt.mpr h] at h'
+  exact nomatch h'
+
+theorem foldl_insert : ∀ (ps : List ListPoly) (t : Tree), Sorted (t.toList []) →
+    Sorted ((ps.foldl (fun (t : Tree) p => t.insert p) t).toList []) ∧
+      ∀ x, x ∈ (ps.foldl (fun (t : Tree) p => t.insert p) t).toList [] ↔ x ∈ ps ∨ x ∈ t.toList []
+  | [], _, h => ⟨h, by simp⟩
+  | p :: ps, t, h => by
+    obtain ⟨h₁, h₂⟩ := foldl_insert ps (t.insert p) (Tree.sorted_insert p t h)
+    refine ⟨h₁, fun x => ?_⟩
+    simp only [List.foldl_cons, h₂, Tree.mem_insert, List.mem_cons]
+    by_cases hp : x = p <;> simp [hp]
+
+/-- A copy of `distinct` for `distinctImpl`'s short lists: compiled code calling
+`distinct` itself would run `distinctImpl` (`distinct_eq_distinctImpl`). -/
+def distinctShort (ps : List ListPoly) : List ListPoly :=
+  (ps.foldl (fun (t : Tree) p => t.insert p) .leaf).toList []
+
+/-- `distinct` by a balanced search tree (`Std.TreeSet`): `O(m log (d + 1))` calls of
+`cmp` for `m` entries with `d` distinct ones (`distinct_eq_distinctImpl`). Lists of at
+most 48 entries use `distinctShort`, whose unbalanced tree is cheaper to build at that
+size. -/
+def distinctImpl (ps : List ListPoly) : List ListPoly :=
+  if (ps.drop 48).isEmpty then distinctShort ps else (Std.TreeSet.ofList ps cmp).toList
+
+@[csimp] theorem distinct_eq_distinctImpl : @distinct = @distinctImpl := by
+  funext ps
+  unfold distinctImpl
+  split
+  · rfl
+  obtain ⟨h₁, h₂⟩ := foldl_insert ps .leaf (by simp [Tree.toList])
+  apply eq_of_pairwise cmp_asymm h₁ Std.TreeSet.ordered_toList
+  intro x
+  rw [h₂, Std.TreeSet.mem_toList, Std.TreeSet.mem_ofList, List.contains_iff_mem]
+  simp [Tree.toList]
 
 end ListPoly
 
