@@ -172,7 +172,7 @@ inductive Prepared (n : Nat) where
 /-- Precompute levels and factors of every atom, running `tick` before each
 factorization. -/
 def prepareM {m : Type → Type} [Monad m] (tick : m Unit) : QF n → m (Prepared n)
-  | .atom a => do tick; pure (.atom a.p a.cmp (Poly.level a.p) (Poly.factors a.p))
+  | .atom a => do tick; pure (.atom a.p a.cmp (Poly.level a.p) (← Poly.factorsM tick a.p))
   | .tt => pure .tt | .ff => pure .ff
   | .not p => do return .not (← prepareM tick p)
   | .and p q => do return .and (← prepareM tick p) (← prepareM tick q)

@@ -236,6 +236,14 @@ def need {m : Type → Type} [Monad m] {α : Type} (o : Option α) (why : String
   | some a => pure a
   | none => throw why
 
+/-- The value `o` computes in `m`, or the error `why`: `need` for a computation that runs a
+tick. -/
+def needM {m : Type → Type} [Monad m] {α : Type} (o : OptionT m α) (why : String) :
+    ExceptT String m α := do
+  match ← (o.run : m (Option α)) with
+  | some a => pure a
+  | none => throw why
+
 /-! # Tree export -/
 
 /-- An ancestor cell during export. -/
@@ -244,26 +252,32 @@ structure LevelInfo (n : Nat) where
   family : List (Poly n)
   members : List Nat
 
-/-- `c · q = d · ∏ fᵢ^{eᵢ}` over the path, for `q` in `v` variables. -/
-def prodOf (path : List (LevelInfo n)) (v : Nat) (q : KPoly) : Option Prod := do
+/-- `c · q = d · ∏ fᵢ^{eᵢ}` over the path, for `q` in `v` variables, running `tick`
+through the factorization of `q`. -/
+def prodOfM {m : Type → Type} [Monad m] (tick : m Unit) (path : List (LevelInfo n)) (v : Nat)
+    (q : KPoly) : OptionT m Prod := do
   let qP : Poly n := MvPoly.Kernel.denote (pad n q)
   let mut rest := qP
   let mut factors : Array (Nat × Nat × Nat) := #[]
-  for g in Poly.factors qP do
+  for g in (← Poly.factorsM tick qP) do
     let j := Poly.level g
-    let l ← path[j - 1]?
-    let k ← l.family.findIdx? (· == g)
-    if !l.members.contains k then none
+    let some l := path[j - 1]? | failure
+    let some k := l.family.findIdx? (· == g) | failure
+    if !l.members.contains k then failure
     let mut e := 0
     for _ in [0:qP.totalDegree + 1] do
       match MvPoly.divExact? rest g with
       | some r => rest := r; e := e + 1
       | none => break
     factors := factors.push (j, k, e)
-  if !Poly.isConst rest then none
+  if !Poly.isConst rest then failure
   let d := (rest.termsList.head?.map (·.2)).getD 0
   let _ := v
   return { c := 1, d, factors := factors.toList }
+
+/-- `prodOfM` without a tick. -/
+def prodOf (path : List (LevelInfo n)) (v : Nat) (q : KPoly) : Option Prod :=
+  Id.run (prodOfM (pure ()) path v q).run
 
 /-- Atom polynomials of a formula, left to right (the order of
 `Kernel.atomPolys` on `kernelBody`). -/
@@ -310,7 +324,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let proj ← if k == 0 then pure [] else
       (← (projectionM tick k famK : m _)).mapM fun q => do
       tick
-      liftOption (prodOf path k q)
+      prodOfM tick path k q
     let nodes ← children.mapM fun t => do
       tick
       let info := t.info
@@ -330,14 +344,16 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
         let just := info.boundary ++ info.lower
         let known ← atoms.mapM fun a => do
           tick
-          liftOption <|
-            if Poly.level a ≤ k + 1 && (Poly.factors a).all just.contains then do
+          -- Factor `a` only once its level qualifies, as the short-circuit `&&` did.
+          if Poly.level a ≤ k + 1 then
+            if (← Poly.factorsM tick a).all just.contains then
               let f := MvPoly.Kernel.toList a
-              let sign ← signWitness point.sample f
+              let sign ← liftOption (signWitness point.sample f)
               let factors ← if f.isEmpty then pure { c := 1, d := 1, factors := [] }
-                else prodOf path' n f
+                else prodOfM tick path' n f
               pure (some { sign, factors : Known })
             else pure none
+          else pure none
         pure (Node.conflict cell members point known)
       | .split _ cs =>
         let sub ← exportCoverM tick atoms budget fuel (s.push info.sample) path' cs

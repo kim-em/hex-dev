@@ -196,6 +196,51 @@ def gcdCertWith (cfg : GcdConfig)
               | none => fallback proposal.rand
           | none => fallback proposal.rand
 
+/-- Route 4 for `gcdCertWithM`, the ticked dispatch. Its pure twin
+`gcdCertWith` uses the proved `prsCert` directly; here `prsCertM`'s
+certificate reaches the caller only after `checkGcd` accepts it, and a
+rejected one is replaced by `prsCert`. -/
+def prsGateM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (f h : MvPoly n R cmp) : m (GcdCert n R cmp) := do
+  let cert ← prsCertM tick f h
+  pure (if checkGcd f h cert then cert else prsCert f h)
+
+/-- Ticked twin of `gcdCertWith`, with the coefficient producer passed as
+`propose` rather than found through `GcdProducer`. Every certificate it
+returns has passed `checkGcd`: the structural and restored ones through the
+same gates as in `gcdCertWith`, and route 4 through `prsGateM`. -/
+def gcdCertWithM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (propose : GcdConfig → MvPoly n R cmp → MvPoly n R cmp → m (GcdProposal n R cmp))
+    (cfg : GcdConfig) (f h : MvPoly n R cmp) : m (GcdRun n R cmp) :=
+  match structuralCert? f h with
+  | some cert =>
+      if checkGcd f h cert then pure ⟨cert, cfg.rand⟩
+      else return ⟨← prsGateM tick f h, cfg.rand⟩
+  | none =>
+      match structuralReduction? f h with
+      | none => return ⟨← prsGateM tick f h, cfg.rand⟩
+      | some reduced => do
+          let fallback (rand : Rand) : m (GcdRun n R cmp) := do
+            let cert ← prsCertM tick reduced.left reduced.right
+            match restoreStructural? f h reduced cert with
+            | some restored => pure ⟨restored, rand⟩
+            | none => return ⟨← prsGateM tick f h, rand⟩
+          let proposal ← propose cfg reduced.left reduced.right
+          match proposal.cert? with
+          | some candidate =>
+              match restoreStructural? f h reduced candidate with
+              | some restored => pure ⟨restored, proposal.rand⟩
+              | none => fallback proposal.rand
+          | none => fallback proposal.rand
+
 /-- Direct coprimality witness when two cofactors differ by one. -/
 def unitDiffCert? {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
@@ -307,6 +352,52 @@ where
     let left := (divMod f h).2
     if left == f then none
     else checkedCandidate? f h (if left == 0 then h else left)
+
+/-- Ticked twin of `checkedCandidate?`: the cofactors' route-4 coprimality
+witness comes from `prsCertM`, and `checkGcd` remains the acceptance gate. -/
+def checkedCandidateM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (f h candidate : MvPoly n R cmp) : m (Option (GcdCert n R cmp)) :=
+  if candidate == 0 then pure none
+  else
+    let normalized := polyNormalize candidate
+    match divExact? f normalized, divExact? h normalized with
+    | some cofL, some cofR => do
+        let coprime ← match unitDiffCert? cofL cofR with
+          | some cert => pure cert
+          | none => match unitRemainderCert? cofL cofR with
+            | some cert => pure cert
+            | none => pure (← prsCertM tick cofL cofR).coprime
+        let cert := GcdCert.mk normalized cofL cofR coprime
+        pure (if checkGcd f h cert then some cert else none)
+    | _, _ => pure none
+
+/-- Ticked twin of `remainderCert?`, offering candidates through
+`checkedCandidateM`. -/
+def remainderCertM {m : Type u → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {R : Type u}
+    {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp]
+    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
+    [Dvd R] [BezoutOps R]
+    (f h : MvPoly n R cmp) : m (Option (GcdCert n R cmp)) := do
+  let right := (divMod h f).2
+  if right != h then
+    match ← checkedCandidateM tick f h (if right == 0 then f else right) with
+    | some cert => pure (some cert)
+    | none => tryLeft ()
+  else tryLeft ()
+where
+  /-- Ticked twin of `remainderCert?.tryLeft`, deferred behind `Unit` so the
+  division runs only when the right remainder does not settle the pair. -/
+  tryLeft (_ : Unit) : m (Option (GcdCert n R cmp)) :=
+    let left := (divMod f h).2
+    if left == f then pure none
+    else checkedCandidateM tick f h (if left == 0 then h else left)
 
 /-! # Integer modular coprimality -/
 
@@ -769,6 +860,30 @@ theorem intCheckedCandidate?_checks {n : Nat}
             obtain ⟨c', _, hc'⟩ := Option.bind_eq_some_iff.mp hw
             exact gateCert_checks hc'
     · contradiction
+
+/-- Ticked twin of `intCheckedCandidate?`: the cofactors' route-4 coprimality
+witness comes from `prsCertM`, and `checkGcd` remains the acceptance gate. -/
+def intCheckedCandidateM {m : Type → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {cmp : Mono n → Mono n → Ordering}
+    [IsMonomialOrder cmp] (f h candidate : MvPoly n Int cmp) :
+    m (Option (GcdCert n Int cmp)) :=
+  if candidate == 0 then pure none
+  else
+    let normalized := polyNormalize candidate
+    match divExact? f normalized, divExact? h normalized with
+    | some cofL, some cofR =>
+        let direct := match unitDiffCert? cofL cofR with
+          | some cert => some cert
+          | none => unitRemainderCert? cofL cofR
+        match direct with
+        | some coprime => pure (gateCert f h normalized cofL cofR coprime)
+        | none =>
+            match (wordCoprime? cofL cofR).bind (gateCert f h normalized cofL cofR) with
+            | some cert => pure (some cert)
+            | none => do
+                let cert ← prsCertM tick cofL cofR
+                pure (gateCert f h normalized cofL cofR cert.coprime)
+    | _, _ => pure none
 
 /-! # Concrete finite-field coefficient homomorphisms -/
 

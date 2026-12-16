@@ -163,17 +163,18 @@ abbrev Skeleton (n : Nat) (p : Nat) [ZMod64.Bounds p] :=
 are powers of `θ`, coordinate `j` is `β`, and the rest come from the
 anchor. The exponents start at one so that no image is taken at the point
 whose powered coordinates are all `1`. Every image must have exactly `size`
-coefficients. -/
-def powerImages? (image : Array (ZMod64 p) → Option (Array (ZMod64 p)))
+coefficients. The image oracle runs in `m`, so a caller can interleave a tick with each
+image. -/
+def powerImagesM {m : Type → Type v} [Monad m]
+    (image : Array (ZMod64 p) → m (Option (Array (ZMod64 p))))
     (n j size T : Nat) (theta anchor : Array (ZMod64 p)) (beta : ZMod64 p) :
-    Option (Array (Array (ZMod64 p))) :=
-  (List.range (T + 1)).toArray.mapM fun e =>
+    OptionT m (Array (Array (ZMod64 p))) :=
+  (List.range (T + 1)).toArray.mapM fun e => do
     let point := (List.range n).toArray.map fun idx =>
       if idx < j then theta.getD idx 0 ^ (e + 1)
       else if idx = j then beta else anchor.getD idx 0
-    match image point with
-    | none => none
-    | some coeffs => if coeffs.size = size then some coeffs else none
+    let coeffs ← OptionT.mk (image point)
+    if coeffs.size = size then pure coeffs else failure
 
 /-- Solve every main-degree block from one set of power images and check
 each solve against the remaining images. The images at `θ^(e+1)` give the
@@ -207,23 +208,24 @@ def bump {n : Nat} (m : Mono n) (j e : Nat) : Mono n :=
 polynomial, to the skeleton. `anchor` holds the current values of the
 variables not yet added; coordinate `j` of it is the first interpolation
 point. -/
-def addVariable? {n : Nat} (image : Array (ZMod64 p) → Option (Array (ZMod64 p)))
+def addVariableM {m : Type → Type v} [Monad m] {n : Nat}
+    (image : Array (ZMod64 p) → m (Option (Array (ZMod64 p))))
     (j bound : Nat) (anchor : Array (ZMod64 p)) (skel : Skeleton n p)
-    (r : Rand) : Option (Skeleton n p × Rand) := do
+    (r : Rand) : OptionT m (Skeleton n p × Rand) := do
   if bound = 0 then return (skel, r)
-  let (theta, r) ← nonzeroSample n r
-  let (betas, r) ← nonzeroSample bound r
+  let (theta, r) ← OptionT.mk (pure (nonzeroSample n r))
+  let (betas, r) ← OptionT.mk (pure (nonzeroSample bound r))
   -- Interpolation in `x_j` needs distinct values, whatever the skeleton.
   let points := #[anchor.getD j 0] ++ betas
   if (List.range points.size).any (fun i =>
       (List.range i).any fun k => points.getD k 0 == points.getD i 0) then
-    none
+    failure
   let nodes := skel.map fun block => block.map fun term => monoValue theta term.1
   let T := skel.foldl (fun acc block => max acc block.size) 0
   let solutions ← betas.mapM fun beta => do
-    let images ← powerImages? image n j skel.size T theta anchor beta
-    solveBlocks? skel nodes images
-  let extended ← (List.range skel.size).toArray.mapM fun d =>
+    let images ← powerImagesM image n j skel.size T theta anchor beta
+    OptionT.mk (pure (solveBlocks? skel nodes images))
+  let extended ← OptionT.mk <| pure <| (List.range skel.size).toArray.mapM fun d =>
     let block := skel.getD d #[]
     (List.range block.size).foldlM
       (fun (acc : Array (Mono n × ZMod64 p)) i => do
@@ -240,30 +242,43 @@ def addVariable? {n : Nat} (image : Array (ZMod64 p) → Option (Array (ZMod64 p
 /-- Interpolate the polynomial behind `image` in all `n` non-main
 variables, given a degree bound for each. The image at a random anchor
 fixes the degree in the main variable and the first skeleton. -/
-def interpolateAll? {n : Nat} (image : Array (ZMod64 p) → Option (Array (ZMod64 p)))
-    (bounds : Array Nat) (r : Rand) : Option (Skeleton n p × Rand) := do
-  let (anchor, r) ← nonzeroSample n r
-  let first ← image anchor
+def interpolateAllM {m : Type → Type v} [Monad m] {n : Nat}
+    (image : Array (ZMod64 p) → m (Option (Array (ZMod64 p))))
+    (bounds : Array Nat) (r : Rand) : OptionT m (Skeleton n p × Rand) := do
+  let (anchor, r) ← OptionT.mk (pure (nonzeroSample n r))
+  let first ← OptionT.mk (image anchor)
   let skel : Skeleton n p := first.map fun c =>
     if c == 0 then #[] else #[(Mono.zero, c)]
   (List.range n).foldlM
     (fun (state : Skeleton n p × Rand) j =>
-      addVariable? image j (bounds.getD j 0) anchor state.1 state.2)
+      addVariableM image j (bounds.getD j 0) anchor state.1 state.2)
     (skel, r)
+
+/-- `interpolateAllM` with a pure image oracle. -/
+def interpolateAll? {n : Nat} (image : Array (ZMod64 p) → Option (Array (ZMod64 p)))
+    (bounds : Array Nat) (r : Rand) : Option (Skeleton n p × Rand) :=
+  Id.run (interpolateAllM (fun a => pure (image a)) bounds r).run
 
 /-- Coefficients of a known skeleton at a fresh prime or point, from one set
 of power images in all variables: the step that reuses a skeleton across
 primes. -/
-def solveSkeleton? {n : Nat} (image : Array (ZMod64 p) → Option (Array (ZMod64 p)))
+def solveSkeletonM {m : Type → Type v} [Monad m] {n : Nat}
+    (image : Array (ZMod64 p) → m (Option (Array (ZMod64 p))))
     (support : Array (Array (Mono n))) (r : Rand) :
-    Option (Array (Array (ZMod64 p)) × Rand) := do
-  let (theta, r) ← nonzeroSample n r
+    OptionT m (Array (Array (ZMod64 p)) × Rand) := do
+  let (theta, r) ← OptionT.mk (pure (nonzeroSample n r))
   let skel : Skeleton n p := support.map fun block => block.map fun m => (m, 0)
   let nodes := support.map fun block => block.map (monoValue theta)
   let T := support.foldl (fun acc block => max acc block.size) 0
-  let images ← powerImages? image n n support.size T theta #[] 0
-  let solved ← solveBlocks? skel nodes images
+  let images ← powerImagesM image n n support.size T theta #[] 0
+  let solved ← OptionT.mk (pure (solveBlocks? skel nodes images))
   return (solved, r)
+
+/-- `solveSkeletonM` with a pure image oracle. -/
+def solveSkeleton? {n : Nat} (image : Array (ZMod64 p) → Option (Array (ZMod64 p)))
+    (support : Array (Array (Mono n))) (r : Rand) :
+    Option (Array (Array (ZMod64 p)) × Rand) :=
+  Id.run (solveSkeletonM (fun a => pure (image a)) support r).run
 
 /-! # Assembly -/
 
@@ -319,27 +334,28 @@ structure ZippelCrt (n : Nat) where
 /-- Interpolate at one prime, reusing `support?` when it is given and
 solves; otherwise the full variable-by-variable interpolation runs. Each
 attempt draws from a generator seeded by a fresh word, so a failed attempt
-never hands its draws on. -/
-def zippelAtPrime? {n : Nat} (P : ZMod64.Prime) (f h : Coeffs n)
+never hands its draws on. `tick` runs before each image GCD. -/
+def zippelAtPrimeM {m : Type → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} (P : ZMod64.Prime) (f h : Coeffs n)
     (gamma : List (Mono n × Int)) (bounds : Array Nat)
     (support? : Option (Array (Array (Mono n)))) (r : Rand) :
-    Option (Array (Array (Mono n)) × Array (Array Int)) × Rand :=
+    m (Option (Array (Array (Mono n)) × Array (Array Int)) × Rand) :=
   letI : ZMod64.Bounds P.m := P.bounds
   letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
-  let image := gcdImage? (p := P.m) f h gamma
+  let image := fun a => do tick; pure (gcdImage? (p := P.m) f h gamma a)
   let lift := fun (c : ZMod64 P.m) => Int.ofNat c.toNat
-  let full := fun (r : Rand) =>
+  let full := fun (r : Rand) => do
     let (seed, r') := r.next
-    match interpolateAll? (n := n) image bounds ⟨seed⟩ with
-    | none => (none, r')
+    match ← (interpolateAllM (n := n) image bounds ⟨seed⟩).run with
+    | none => pure (none, r')
     | some (skel, _) =>
-        (some (skel.map (·.map (·.1)), skel.map (·.map fun t => lift t.2)), r')
+        pure (some (skel.map (·.map (·.1)), skel.map (·.map fun t => lift t.2)), r')
   match support? with
   | none => full r
-  | some support =>
+  | some support => do
       let (seed, r') := r.next
-      match solveSkeleton? image support ⟨seed⟩ with
-      | some (cs, _) => (some (support, cs.map (·.map lift)), r')
+      match ← (solveSkeletonM image support ⟨seed⟩).run with
+      | some (cs, _) => pure (some (support, cs.map (·.map lift)), r')
       | none => full r'
 
 /-- Fold one prime's residues into the CRT state, starting afresh when the
@@ -384,36 +400,40 @@ def zippelCandidate {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 variable.  A candidate is offered to `accept` once the accumulated CRT
 lifts of two successive primes agree on the same support; a rejected
 candidate lets the loop go on to the next prime.  When the primes run out
-the last accumulated lift is offered once more, unstabilized. -/
-def intZippelLoop {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
-    [IsMonomialOrder cmp] {β : Type} (accept : MvPoly (n + 1) Int cmp → Option β)
+the last accumulated lift is offered once more, unstabilized.  `tick` runs
+before each prime, so a caller in `CoreM` can raise the heartbeat error
+between them. -/
+def intZippelLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] {β : Type} (accept : MvPoly (n + 1) Int cmp → m (Option β))
     (fC hC : Coeffs n) (gamma : List (Mono n × Int)) (bounds : Array Nat) :
-    List ZMod64.Prime → Option (ZippelCrt n) → Rand → Option β × Rand
+    List ZMod64.Prime → Option (ZippelCrt n) → Rand → m (Option β × Rand)
   | [], state?, r =>
       match state? with
       | some state =>
           let values := state.coeffs.map (·.map (·.value))
-          if state.previous == some values then (none, r)
-          else (accept (zippelCandidate state.support values), r)
-      | none => (none, r)
-  | P :: primes, state?, r =>
-      let run := zippelAtPrime? P fC hC gamma bounds
+          if state.previous == some values then pure (none, r)
+          else return (← accept (zippelCandidate state.support values), r)
+      | none => pure (none, r)
+  | P :: primes, state?, r => do
+      tick
+      let run ← zippelAtPrimeM tick P fC hC gamma bounds
         (state?.map (·.support)) r
       match run.1 with
-      | none => intZippelLoop accept fC hC gamma bounds primes state? run.2
+      | none => intZippelLoopM tick accept fC hC gamma bounds primes state? run.2
       | some (support, residues) =>
           match ZippelCrt.offer state? P.m support residues with
-          | none => intZippelLoop accept fC hC gamma bounds primes state? run.2
+          | none => intZippelLoopM tick accept fC hC gamma bounds primes state? run.2
           | some state =>
               let values := state.coeffs.map (·.map (·.value))
-              let accepted :=
+              let accepted ←
                 if state.previous == some values then
                   accept (zippelCandidate state.support values)
-                else none
+                else pure none
               match accepted with
-              | some result => (some result, run.2)
+              | some result => pure (some result, run.2)
               | none =>
-                  intZippelLoop accept fC hC gamma bounds primes (some state) run.2
+                  intZippelLoopM tick accept fC hC gamma bounds primes (some state) run.2
 
 /-- Involution exchanging variable zero and `main`. -/
 def zippelSwap {n : Nat} (main : Fin n) : Fin n → Fin n :=
@@ -451,20 +471,22 @@ def zippelPrimeFuel : Nat := 8
 declines on dense inputs, which stay with Brown, and when neither
 leading coefficient is a single term in any variable, which leaves no
 known multiple of the gcd's leading coefficient to normalize images by.
-The candidate is accepted only through `intCheckedCandidate?`. -/
-def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
+The candidate is accepted only through `intCheckedCandidateM`, and `tick`
+runs once per prime. -/
+def intZippelCertM {m : Type → Type v} [Monad m] (tick : m PUnit)
+    {n : Nat} (cmp : Mono n → Mono n → Ordering)
     [order : IsMonomialOrder cmp]
     (primeFuel : Nat) (f h : MvPoly n Int cmp) (r : Rand) :
-    Option (GcdCert n Int cmp) × Rand :=
+    m (Option (GcdCert n Int cmp) × Rand) :=
   match n, cmp, order, f, h with
-  | 0, _, _, _, _ => (none, r)
-  | m + 1, cmp, _, f, h =>
-      let sparse := fun (q : MvPoly (m + 1) Int cmp) =>
+  | 0, _, _, _, _ => pure (none, r)
+  | k + 1, cmp, _, f, h =>
+      let sparse := fun (q : MvPoly (k + 1) Int cmp) =>
         4 * q.termsList.length ≤ denseCount q (4 * q.termsList.length + 1)
-      if !(sparse f && sparse h) then (none, r)
+      if !(sparse f && sparse h) then pure (none, r)
       else
         match zippelMain? f h with
-        | none => (none, r)
+        | none => pure (none, r)
         | some main =>
             let swap := zippelSwap main
             let f' := rename cmp swap f
@@ -472,15 +494,15 @@ def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
             let fC := zippelCoeffs f'
             let hC := zippelCoeffs h'
             match zippelGamma? fC hC with
-            | none => (none, r)
+            | none => pure (none, r)
             | some gamma =>
-                let gammaPoly : MvPoly m Int Mono.lex := ofTerms gamma
-                let bounds := (List.finRange m).toArray.map fun j =>
+                let gammaPoly : MvPoly k Int Mono.lex := ofTerms gamma
+                let bounds := (List.finRange k).toArray.map fun j =>
                   degreeOf j gammaPoly + min (degreeOf j.succ f') (degreeOf j.succ h')
                 -- Each prime costs at least one image per unit of degree bound;
                 -- beyond the input size that is no longer sparse work.
                 let budget := 4 * (f.termsList.length + h.termsList.length) + 64
-                if bounds.foldl (· + ·) 0 > budget then (none, r) else
+                if bounds.foldl (· + ·) 0 > budget then pure (none, r) else
                 -- Primes dividing a leading coefficient's scalar or `γ`'s
                 -- give no image, so they are skipped without charge.  A
                 -- supply within `wordPrimes` is its prefix, so the usual call
@@ -495,8 +517,15 @@ def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
                 let primes :=
                   (supply.filter
                     fun P => scalars.all fun c => c % Int.ofNat P.m != 0).take primeFuel
-                let accept := fun (candidate : MvPoly (m + 1) Int cmp) =>
-                  intCheckedCandidate? f h (rename cmp swap candidate)
-                intZippelLoop accept fC hC gamma bounds primes none r
+                let accept := fun (candidate : MvPoly (k + 1) Int cmp) =>
+                  intCheckedCandidateM tick f h (rename cmp swap candidate)
+                intZippelLoopM tick accept fC hC gamma bounds primes none r
+
+/-- Zippel's sparse route: `intZippelCertM` with no tick. -/
+def intZippelCert? {n : Nat} (cmp : Mono n → Mono n → Ordering)
+    [IsMonomialOrder cmp]
+    (primeFuel : Nat) (f h : MvPoly n Int cmp) (r : Rand) :
+    Option (GcdCert n Int cmp) × Rand :=
+  Id.run (intZippelCertM (pure PUnit.unit) cmp primeFuel f h r)
 
 end Hex.MvPoly

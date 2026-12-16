@@ -102,9 +102,15 @@ def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
   let attemptWith (augment : Nat) (op : Operator) : ExceptT String m (Option (Run n)) := do
     let some proj ← (Projection.buildM tick matrix.polys augment op opts.certified).run
       | throw (if op ≠ .collins then operatorRefused else "projection failed")
+    let factored ← (Matrix.ofQFM tick proj matrix).run
+    -- The exact-evaluation fallback is needed only without a factored matrix; it is then
+    -- prepared here, under `tick`, rather than in a pure thunk forced during lifting.
+    let prepared : Thunk (Prepared N) ← match factored with
+      | some _ => pure (Thunk.mk fun _ => prepare matrix)
+      | none => pure (.pure (← prepareM tick matrix))
     let P : Problem N :=
-      { free := n, quantifiers := qs, matrix := matrix, factored := Matrix.ofQF? proj matrix
-        prepared := Thunk.mk fun _ => prepare matrix
+      { free := n, quantifiers := qs, matrix := matrix, factored
+        prepared
         projection := proj, mode := opts.mode }
     let (root, truth, st) ← runLiftM tick P
     tick

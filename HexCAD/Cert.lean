@@ -491,7 +491,8 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
       | .collins => (projectionM tick k famK : m _)
     let proj ← qs.mapM fun q => do
       tick
-      Cert.need (prodOf path k q) "a projection member is not a product of path factors"
+      Hex.Coverings.Cert.needM (prodOfM tick path k q)
+        "a projection member is not a product of path factors"
     let alias? (i : Nat) : Option (Option (Nat × Nat)) :=
       if i < es.size then (aliasesAt es[i]!).head?.map some else some none
     let nodesL ← ts.toList.mapM fun t => do
@@ -509,23 +510,25 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
       let point ← pointWith t' reqs budget
       let l ← Cert.need (link t' point.sample) "internal error: no link to the parent sample"
       let path' := path ++ [{ cell, family := fam, members : LevelInfo N }]
-      let known (l : Nat) (v : Nat) (a : KPoly) : Option (Option Known) :=
+      let known (l : Nat) (v : Nat) (a : KPoly) : OptionT m (Option Known) :=
         if levelLE l a then do
-          let sign ← signWitness point.sample a
+          let sign ← liftOption (signWitness point.sample a)
           let factors ← if a.isEmpty then pure { c := 1, d := 1, factors := [] }
-            else prodOf path' v a
+            else prodOfM tick path' v a
           pure (some { sign, factors : Known })
         else pure none
       tick
-      let answer ← Cert.need (if k + 1 = n then
-          (Hex.Coverings.Kernel.atomPolys ψ.kernelBody).mapM fun a => do (← known n n a)
-        else pure [])
-        "the answer's atoms must be products of projection factors"
+      let answer ← if k + 1 = n then
+          (Hex.Coverings.Kernel.atomPolys ψ.kernelBody).mapM fun a =>
+            Hex.Coverings.Cert.needM (do liftOption (← known n n a))
+              "the answer's atoms must be products of projection factors"
+        else pure []
       if t.children.isEmpty && t'.size ≥ n then
         tick
-        let atoms ← Cert.need
-          ((Hex.Coverings.Kernel.atomPolys P.matrix.kernelBody).mapM (known (k + 1) N))
-          "internal error: a matrix atom is not a product of path factors"
+        let atoms ←
+          (Hex.Coverings.Kernel.atomPolys P.matrix.kernelBody).mapM fun a =>
+            Hex.Coverings.Cert.needM (known (k + 1) N a)
+              "internal error: a matrix atom is not a product of path factors"
         pure (Node.leaf cell members point atoms t.truth answer, l)
       else
         let sub ← exportCoverM tick P ψ budget fuel t' (some point.sample) path' t.children
