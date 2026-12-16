@@ -10,7 +10,7 @@
    of their kernels, and sig_single with row-by-row reduction of
    the band rows by the pivots and by the remainders of earlier band rows, and
    the masked syzygy sets with a linear model without masks; and sig_group16
-   with the rows one after the other, installs included. */
+   and sig_group32 with the rows one after the other, installs included. */
 
 static void require(int condition,const char *message) {
     if(!condition) {fprintf(stderr,"signature_selftest: %s\n",message);exit(1);}
@@ -238,15 +238,18 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
     free(s.oe);free(s.om);free(model);free(wide);free(q);free(packed);
 }
 
-/* sig_group16 against the rows one after the other: a candidate with a free
-   leading column is installed as a monic pivot, otherwise skipped (mode 2)
-   or reduced; every kernel gives the same rows and records; and without
-   candidates the records add up to sig_band16's counters. */
+/* sig_group16, or sig_group32 for the other p, against the rows one after
+   the other: a candidate with a free leading column is installed as a monic
+   pivot, otherwise skipped (mode 2) or reduced; every kernel gives the same
+   rows and records; and without candidates the records add up to
+   sig_band16's or sig_band32's counters. */
 static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,unsigned density,
         unsigned candidates) {
     struct sig_frame f;memset(&f,0,sizeof f);
-    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:2;
+    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:p<=65536?2:4;
     f.slot=calloc(columns,4);
+    const int narrow=p<65536 && (p&1);
+    const uint64_t pinv=UINT64_MAX/p;
     uint32_t *pc[64+SIG_NARROW],*pv[64+SIG_NARROW],pn[64+SIG_NARROW];
     unsigned made=0;
     for(unsigned i=0;i<npivots;++i) {
@@ -269,19 +272,28 @@ static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,
     }
     uint32_t q=(uint32_t)p;
     for(unsigned k=0;k<4;++k) q=(uint32_t)(uint16_t)(q*(UINT32_C(0x10002)-(uint32_t)(uint16_t)(p*q)));
-    uint32_t r2=(uint32_t)((UINT64_C(1)<<32)%p);
+    uint32_t r2=narrow?(uint32_t)((UINT64_C(1)<<32)%p):0;
     uint32_t *oc[3][SIG_NARROW],*ov[3][SIG_NARROW],on[3][SIG_NARROW];
     struct sig_lane ln[3][SIG_NARROW];struct sig_pivot ip[3][SIG_NARROW];
-    int simd=sig_narrow_simd();
+    int simd=narrow?sig_narrow_simd():sig_wide_simd();
     for(int k=0;k<=simd;++k) {
         for(unsigned b=0;b<nb;++b) {oc[k][b]=malloc(4*columns);ov[k][b]=malloc(4*columns);}
         memset(ip[k],0,sizeof ip[k]);
-        uint16_t *bd=(uint16_t *)sig_alloc_band((size_t)columns*SIG_NARROW/4+8);
-        require(bd!=NULL,"allocation");
-        sig_group16(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[k],ov[k],on[k],
-                    k,q,r2,cand,ln[k],ip[k]);
-        for(size_t i=0;i<(size_t)columns*SIG_NARROW+32;++i) require(!bd[i],"group accumulator not cleared");
-        free(bd);
+        if(narrow) {
+            uint16_t *bd=(uint16_t *)sig_alloc_band((size_t)columns*SIG_NARROW/4+8);
+            require(bd!=NULL,"allocation");
+            sig_group16(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[k],ov[k],on[k],
+                        k,q,r2,cand,ln[k],ip[k]);
+            for(size_t i=0;i<(size_t)columns*SIG_NARROW+32;++i) require(!bd[i],"group accumulator not cleared");
+            free(bd);
+        } else {
+            uint32_t *bd=(uint32_t *)sig_alloc_band((size_t)columns*SIG_WIDE/2+8);
+            require(bd!=NULL,"allocation");
+            sig_group32(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[k],ov[k],on[k],
+                        k,pinv,cand,ln[k],ip[k]);
+            for(size_t i=0;i<(size_t)columns*SIG_WIDE+16;++i) require(!bd[i],"wide group accumulator not cleared");
+            free(bd);
+        }
     }
     for(int k=1;k<=simd;++k)
         for(unsigned b=0;b<nb;++b) {
@@ -293,9 +305,15 @@ static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,
     if(!any) {
         uint32_t *c2[SIG_NARROW],*v2[SIG_NARROW],n2[SIG_NARROW];uint64_t w=0,red=0,sub=0;
         for(unsigned b=0;b<nb;++b) {c2[b]=malloc(4*columns);v2[b]=malloc(4*columns);}
-        uint16_t *bd=(uint16_t *)sig_alloc_band((size_t)columns*SIG_NARROW/4+8);
-        sig_band16(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,c2,v2,n2,&w,&red,&sub,0,q,r2);
-        free(bd);
+        if(narrow) {
+            uint16_t *bd=(uint16_t *)sig_alloc_band((size_t)columns*SIG_NARROW/4+8);
+            sig_band16(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,c2,v2,n2,&w,&red,&sub,0,q,r2);
+            free(bd);
+        } else {
+            uint32_t *bd=(uint32_t *)sig_alloc_band((size_t)columns*SIG_WIDE/2+8);
+            sig_band32(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,c2,v2,n2,&w,&red,&sub,0,pinv);
+            free(bd);
+        }
         uint64_t from=UINT64_MAX,last=0,gw=0,gr=0,gs=0;
         for(unsigned b=0;b<nb;++b) {
             require(n2[b]==on[0][b] && !memcmp(c2[b],oc[0][b],4*n2[b]) && !memcmp(v2[b],ov[0][b],4*n2[b]),
@@ -388,12 +406,16 @@ int main(void) {
     const uint64_t dense[]={3,32003,65521,65535,65537,2147483647};
     for(unsigned i=0;i<sizeof dense/sizeof *dense;++i)
         for(unsigned t=0;t<20;++t) band_case(dense[i],64+(uint32_t)below(200),64,1,90);
-    /* Groups of bands across candidates over odd moduli below 2^16. */
-    const uint64_t odd[]={3,7,9,251,32003,32749,65521,65535};
-    for(unsigned i=0;i<sizeof odd/sizeof *odd;++i)
+    /* Groups of bands across candidates: UInt16 lanes over odd moduli below
+       2^16, u32 lanes over the others. */
+    const uint64_t odd[]={3,7,9,251,32003,32749,65521,65535,
+                          256,65536,65537,1000003,2147483629,2147483646,2147483647};
+    for(unsigned i=0;i<sizeof odd/sizeof *odd;++i) {
+        unsigned rows=odd[i]<65536 && (odd[i]&1)?SIG_NARROW:SIG_WIDE;
         for(unsigned t=0;t<120;++t)
-            group_case(odd[i],8+(uint32_t)below(160),(unsigned)below(64),1+(unsigned)below(SIG_NARROW),
+            group_case(odd[i],8+(uint32_t)below(160),(unsigned)below(64),1+(unsigned)below(rows),
                        5+(unsigned)below(60),t%4?40:0);
+    }
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));

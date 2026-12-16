@@ -17,7 +17,8 @@
    to SIG_NARROW rows, and those of more than SIG_BAND rows use UInt16 lanes
    (sig_band16); over other p bands have up to SIG_WIDE rows, and those of
    more than SIG_BAND rows use u32 lanes (sig_band32); all three give bandPortable's results and counters for any band, so
-   the choice is only a matter of speed. Over an odd p < 2^16 the bands between rows
+   the choice is only a matter of speed. The band and group kernels are kept out of
+   line, so that the step's loop compiles the same whichever it calls. Over an odd p < 2^16 the bands between rows
    that would set the pivot of their free leading column are also reduced
    together, as a group (sig_group16 and sig_group), with stepPortable's
    results and counters. Every pivot application adds (p-v)
@@ -192,6 +193,7 @@ static inline void sig_band_sub_one(uint64_t *restrict bd,const struct sig_pivot
    the pivots and by the band rows before it. A column without pivot taken as
    the leading column of an earlier band row reduces the later rows through
    rel, applied lazily where their entries are read. Outputs go to oc/ov. */
+__attribute__((noinline))
 static void sig_band(struct sig_frame *f,uint64_t *bd,const sig_u32 *const *bc,
         const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
         uint32_t *on,uint64_t *work,uint64_t *reductions,uint64_t *subs,int avx) {
@@ -419,6 +421,7 @@ static int sig_narrow_simd(void) {return 0;}
    reductions, outputs and counters as Native.Signature.bandPortable. pi is
    p^-1 mod 2^16 and r2 = 2^32 mod p; simd selects the kernel
    (sig_narrow_simd). The accumulator is zero again on return. */
+__attribute__((noinline))
 static void sig_band16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc,
         const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
         uint32_t *on,uint64_t *work,uint64_t *reductions,uint64_t *subs,int simd,uint32_t pi,uint32_t r2) {
@@ -621,6 +624,7 @@ static int sig_wide_simd(void) {return 0;}
    reductions, outputs and counters as Native.Signature.bandPortable. pinv is
    floor((2^64-1)/p); simd selects the kernel (sig_wide_simd). The
    accumulator is zero again on return. */
+__attribute__((noinline))
 static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc,
         const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
         uint32_t *on,uint64_t *work,uint64_t *reductions,uint64_t *subs,int simd,uint64_t pinv) {
@@ -718,6 +722,7 @@ struct sig_lane {
     uint8_t fate;       /* 0 band row, 1 installed, 2 skipped, 3 candidate reduced */
     uint8_t unit;       /* installed: whether its leading residue was invertible */
 };
+__attribute__((noinline))
 static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc,
         const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
         uint32_t *on,int simd,uint32_t pi,uint32_t r2,const uint8_t *cand,struct sig_lane *ln,
@@ -849,6 +854,135 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
             else if(simd==2) sig_sub16_avx512(bd,pv,m,p,pi);
             else if(simd) sig_sub16_avx2(bd,pv,m,p,pi,nb>16?2:1);
             else sig_sub16_scalar(bd,pv,m,p,pi);
+            if(pl>last) last=pl;
+        }
+    }
+}
+
+/* sig_group16 on u32 lanes, for the p of sig_band32 and at most SIG_WIDE
+   rows: the same fates, remainders and records, with sig_band32's lazy cells
+   in [0,2p) and Shoup multiplication. */
+__attribute__((noinline))
+static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc,
+        const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
+        uint32_t *on,int simd,uint64_t pinv,const uint8_t *cand,struct sig_lane *ln,
+        struct sig_pivot *ip) {
+    const uint32_t p=(uint32_t)f->p;
+    uint64_t from=f->columns,last=0;
+    uint32_t rel[SIG_WIDE][SIG_WIDE],e[SIG_WIDE],inv[SIG_WIDE],rm[SIG_WIDE];
+    uint64_t lead[SIG_WIDE];
+    uint32_t a[SIG_WIDE] __attribute__((aligned(64)));
+    uint32_t m[SIG_WIDE] __attribute__((aligned(64)));
+    memset(rel,0,sizeof rel);memset(a,0,sizeof a);memset(m,0,sizeof m);memset(rm,0,sizeof rm);
+    uint32_t pend=0;uint64_t nextc=UINT64_MAX;
+    for(unsigned b=0;b<nb;++b) {
+        ln[b]=(struct sig_lane){0,0,0,0,0,SIG_WIDE,0,0};
+        if(cand[b]) {pend|=UINT32_C(1)<<b;if(bc[b][0]<nextc) nextc=bc[b][0];}
+        else for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_WIDE+b]=bv[b][i];
+        if(bc[b][0]<from) from=bc[b][0];
+        if(bc[b][bn[b]-1]>last) last=bc[b][bn[b]-1];
+        on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
+    }
+    for(uint64_t k=from;k<=last;++k) {
+        uint32_t *x=bd+(size_t)k*SIG_WIDE;
+        const int cc=k==nextc;
+        uint64_t w8[8];memcpy(w8,x,64);
+        if(!cc && !(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
+        uint32_t s=f->slot[k];
+        if(s) {
+            uint32_t mask=0;
+            for(unsigned b=0;b<nb;++b) {
+                uint32_t v=x[b];x[b]=0;
+                if(v>=p) v-=p;
+                a[b]=v;
+                if(v) {mask|=UINT32_C(1)<<b;m[b]=sig_shoup32(v,p,pinv);}
+                else m[b]=0;
+            }
+            if(!mask) continue;
+            unsigned nz=(unsigned)__builtin_popcount(mask),one=(unsigned)__builtin_ctz(mask);
+            const struct sig_pivot *pv=&f->piv[s-1];
+            const uint32_t pl=pv->col[pv->n-1];
+            for(uint32_t q=mask;q;q&=q-1) {
+                struct sig_lane *t=&ln[__builtin_ctz(q)];
+                t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
+            }
+            if(nz==1) {
+                const sig_u32 *c=pv->col,*w=pv->val;uint32_t aa=a[one],mm=m[one];
+                for(uint32_t j=1;j<pv->n;++j) {
+                    uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                }
+            }
+            else if(simd==2) sig_sub32_avx512(bd,pv,a,m,p);
+            else if(simd) sig_sub32_avx2(bd,pv,a,m,p,nb>8?2:1);
+            else sig_sub32_scalar(bd,pv,a,m,p);
+            if(pl>last) last=pl;
+            continue;
+        }
+        /* A free column, as in sig_group16. */
+        unsigned owner=SIG_WIDE;
+        uint32_t em=0,apply=0;int il=-1;
+        for(unsigned b=0;b<nb;++b) {
+            if(cc && (pend>>b&1) && bc[b][0]==k) {
+                pend&=~(UINT32_C(1)<<b);
+                if(owner<b || il>=0) {
+                    ln[b].owner=owner<b?owner:(uint32_t)il;
+                    if(cand[b]==2) {ln[b].fate=2;continue;}
+                    ln[b].fate=3;
+                    for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_WIDE+b]=bv[b][i];
+                } else {
+                    ln[b].fate=1;il=(int)b;
+                    uint32_t *pc=malloc(4*bn[b]),*pw=malloc(4*bn[b]);
+                    if(!pc || !pw) sig_oom();
+                    uint64_t iv=sig_inverse(p,bv[b][0]);
+                    ln[b].unit=(uint64_t)bv[b][0]*iv%p==1;
+                    memcpy(pc,bc[b],4*bn[b]);
+                    for(uint32_t i=0;i<bn[b];++i) pw[i]=(uint32_t)((uint64_t)bv[b][i]*iv%p);
+                    ip[b]=(struct sig_pivot){pc,pw,bn[b]};
+                    continue;
+                }
+            }
+            uint32_t acc=x[b],q=rm[b]&em;
+            x[b]=0;
+            if(acc>=p) acc-=p;
+            if(!acc && !q) continue;
+            for(;q;q&=q-1) {
+                unsigned c=(unsigned)__builtin_ctz(q);
+                uint32_t t=(uint32_t)((uint64_t)rel[b][c]*e[c]%p);
+                acc=acc>=t?acc-t:acc+p-t;
+            }
+            uint32_t v=acc;
+            if(v && il>=0) {a[b]=v;apply|=UINT32_C(1)<<b;continue;}
+            if(v && owner<b) {
+                /* Zero only for a composite p, where the inverse is no inverse. */
+                rel[b][owner]=(uint32_t)((uint64_t)v*inv[owner]%p);v=0;
+                ln[b].redm|=UINT32_C(1)<<owner;
+                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;ln[b].relm|=UINT32_C(1)<<owner;}
+            }
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
+            e[b]=v;
+            if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
+        }
+        if(cc) {nextc=UINT64_MAX;for(unsigned b=0;b<nb;++b) if((pend>>b&1) && bc[b][0]<nextc) nextc=bc[b][0];}
+        if(apply) {
+            const struct sig_pivot *pv=&ip[il];
+            const uint32_t pl=pv->col[pv->n-1];
+            unsigned nz=(unsigned)__builtin_popcount(apply),one=(unsigned)__builtin_ctz(apply);
+            for(unsigned b=0;b<SIG_WIDE;++b) {
+                if(apply>>b&1) m[b]=sig_shoup32(a[b],p,pinv); else a[b]=m[b]=0;
+            }
+            for(uint32_t q=apply;q;q&=q-1) {
+                struct sig_lane *t=&ln[__builtin_ctz(q)];
+                t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
+            }
+            if(nz==1) {
+                const sig_u32 *c=pv->col,*w=pv->val;uint32_t aa=a[one],mm=m[one];
+                for(uint32_t j=1;j<pv->n;++j) {
+                    uint32_t *t=bd+(size_t)c[j]*SIG_WIDE+one;*t=sig_lazy32(*t,aa,mm,w[j],p);
+                }
+            }
+            else if(simd==2) sig_sub32_avx512(bd,pv,a,m,p);
+            else if(simd) sig_sub32_avx2(bd,pv,a,m,p,nb>8?2:1);
+            else sig_sub32_scalar(bd,pv,a,m,p);
             if(pl>last) last=pl;
         }
     }
@@ -1147,12 +1281,17 @@ static int sig_keep(struct sig_frame *f,struct sig_row *x,uint64_t inv) {
 /* Groups of bands. A group is read when, among the next `lanes` rows taken
    as band rows or candidates, a candidate precedes a band row and more than
    `min` are band rows; fewer gain too little over the bands one at a time.
-   The test reads only modes, sizes and leading columns; rows are validated
-   as they are taken. */
+   The test reads only modes, sizes and leading columns, of at most 4*lanes
+   rows, so that runs of skipped duplicates are not read again from every
+   band; rows are validated as they are taken. */
+#ifndef SIG_GROUP_MIN32
+#define SIG_GROUP_MIN32 4
+#endif
+__attribute__((noinline))
 static int sig_groupable(const struct sig_frame *f,b_lean_obj_arg rows,const uint8_t *md,
         uint64_t r,size_t nr,unsigned lanes,unsigned min) {
     unsigned seen_lanes=1,real=1;int seen=0,inner=0;
-    for(uint64_t l=r+1;l<nr && seen_lanes<lanes;++l) {
+    for(uint64_t l=r+1;l<nr && l<=r+4*lanes && seen_lanes<lanes;++l) {
         lean_object *cs=lean_array_get_core(rows,l);size_t n=lean_sarray_size(cs)/4;
         if(md[l]>2 || !n) break;
         uint32_t c=sig_ld32(lean_sarray_cptr(cs));
@@ -1171,7 +1310,7 @@ struct sig_acc {
 
 /* Reads a group of at most `lanes` rows from row r, whose row x is to be
    reduced, reduces it with the group kernel `kind` (0: sig_group16 on the
-   UInt16 accumulator bd), and commits its rows as stepPortable processes them: the
+   UInt16 accumulator bd, 1: sig_group32 on the u32 one), and commits its rows as stepPortable processes them: the
    outer loop's rows (the work budget checked before each), installed and
    skipped candidates, and bands, each formed as stepPortable forms it from
    the pivots of the rows before it, then charged and committed, the
@@ -1191,6 +1330,7 @@ struct sig_acc {
    left to the next group, as is everything after it; the first band of a
    group cannot, so every group commits a row. Returns the row to continue
    from. */
+__attribute__((noinline))
 static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,
         const uint8_t *md,uint64_t start,size_t nr,uint64_t r,struct sig_row *x,uint64_t budget,
         uint64_t cap,int kind,unsigned lanes,void *bd,uint32_t **oc,uint32_t **ov,uint32_t *gl,
@@ -1226,8 +1366,8 @@ static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg
     for(unsigned b=0;b<nb;++b) {bc[b]=gx[b].col;bv[b]=gx[b].val;bn[b]=(uint32_t)gx[b].n;}
     struct sig_lane ln[SIG_NARROW];struct sig_pivot ip[SIG_NARROW];
     memset(ip,0,sizeof ip);
-    (void)pinv;
     if(kind==0) sig_group16(f,(uint16_t *)bd,bc,bv,bn,nb,oc,ov,on,simd,pi,r2,bk,ln,ip);
+    else if(kind==1) sig_group32(f,(uint32_t *)bd,bc,bv,bn,nb,oc,ov,on,simd,pinv,bk,ln,ip);
     /* The band of each committed band row, in order. */
     uint32_t band[SIG_NARROW];
     for(unsigned b=0;b<nb;++b) band[b]=UINT32_MAX;
@@ -1389,14 +1529,20 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
             made[nmade++]=r;kinds[r-start]=1;++r;continue;
         }
         if(mode==2) {sig_drop(&x);work+=n+1;kinds[r-start]=3;++r;continue;}
-        /* Group kernels: 0 UInt16 lanes over an odd p < 2^16. */
+        /* Group kernels: 0 UInt16 lanes over an odd p < 2^16, 1 u32 lanes
+           otherwise. */
         int kind=-1;unsigned lanes=0,min=0;void *gbd=NULL;
         if(narrow) {kind=0;lanes=SIG_NARROW;min=8;}
+        else {kind=1;lanes=SIG_WIDE;min=SIG_GROUP_MIN32;}
         if(kind>=0 && sig_groupable(&f,rows,md,r,nr,lanes,min)) {
             if(!gl && !(gl=malloc((nr-start)*4))) lean_internal_panic_out_of_memory();
             if(kind==0) {
                 if(!bd16 && !(bd16=(uint16_t *)sig_alloc_band(cols*SIG_NARROW/4+8))) lean_internal_panic_out_of_memory();
                 gbd=bd16;
+            }
+            if(kind==1) {
+                if(!bd32 && !(bd32=(uint32_t *)sig_alloc_band(cols*SIG_WIDE/2+8))) lean_internal_panic_out_of_memory();
+                gbd=bd32;
             }
             if(!oc[0]) for(unsigned b=0;b<rows_max;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
                 if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
