@@ -374,8 +374,12 @@ linear-entry checks about 0.3 and 0.45 s, beside a carrier check of about
 11–13 s in both runs.
 
 A universal statement whose body is a disjunction, with linear atoms beside
-other atoms, uses this split even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨
-x = 1/7 ∨ …`): direct containment has no disjunction case and cannot prove it.
+other atoms and no retained caller hypotheses, is sent to cells, which try this
+split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
+Direct containment has no disjunction case, and with consistent bound facts its
+`nlinarith` cannot close one; if the cells fail for a reason other than a
+replayed false verdict, a zero divisor or a repeated root, direct containment
+is tried as before.
 For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
 split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
 by purification and `virtual_subst` (medians of three paired runs on one core).
@@ -398,9 +402,9 @@ and a universal goal whose matrix is a single quadratic atom with a coefficient
 in the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
 with a rational leading coefficient, a constant term in the coordinates and a
 formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
-shared), the last two only in the extended pass, and a universal goal whose
-body is a disjunction with linear atoms beside other atoms; every other goal
-keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
+shared), the last two only in the extended pass, and, first, a universal goal
+whose body is a disjunction with linear atoms beside other atoms (below); every
+other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
 containment proves a universal quadratic only when nonlinear arithmetic finds
 the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
