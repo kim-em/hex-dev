@@ -700,7 +700,8 @@ subresultant coefficient of a pair from one Brown subresultant run
 (`DensePoly.pscs`, SPEC `hex-resultant`): `O((m + 1) (n + 1))` coefficient
 operations for degrees `m` and `n`, excluding coefficient growth, so the
 compiled Collins projection is polynomial in the main degree. `Poly.pscM`,
-behind HexCAD's `resultantsM` and `primCertM` and `Chain.laplaceM`, computes the
+behind HexCAD's `resultantsM` and `primCertM` and `Chain.laplaceM`, expands a
+matrix of at most `2 × 2` directly, and otherwise computes the
 resultant of nonzero dense views at their degrees by Brown's sequence
 (`DensePoly.resultantOrdered`), and any other coefficient at their degrees with
 index at most the smaller degree, zero inputs included, from `DensePoly.pscsM`.
@@ -712,7 +713,7 @@ lifting's `eliminant`), and `collinsRaw` and `crossRaw` (their monadic twins;
 `project` through `collinsRaw`). In `HexCoverings` and `HexCAD`, compiled
 code expands a Laplace determinant larger than `2 × 2` only in the public
 determinants `Poly.detSquare`, `Poly.detSquareM` and `Poly.detMinorM`
-themselves, which stay `O(n!)`, and in `Poly.psc` and `Poly.pscM` at formal
+themselves, which stay `O(n!)` coefficient operations for an `n × n` matrix, and in `Poly.psc` and `Poly.pscM` at formal
 degrees other than the inputs' degrees or at an index above the smaller degree.
 No compiled caller in those libraries asks for those (the theory layer's
 proof-only abbreviations and the conformance determinant checks call the
@@ -724,7 +725,8 @@ proved equal to the determinants (`pscsM_id`, `Poly.resultant_eq`,
 still expands the Laplace determinants (below). `pscsM` runs `tick` before
 each Brown step, so one pseudo-division runs between two of its checkpoints (a
 zero input returns its closed form without one); `Poly.pscM` ticks once before
-its whole Brown resultant sequence, and its Laplace fallback
+its whole Brown resultant sequence (not at all for a matrix of at most `2 × 2`,
+which it expands directly), and its Laplace fallback
 (`Poly.detSquareM`) ticks before each minor of size at least three and before
 and through each entry–cofactor product (`mulM`). The
 closed-form self pairs of a Collins projection (`DensePoly.selfPscs`) run neither

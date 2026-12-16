@@ -154,7 +154,8 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
 
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
 `none` if one is zero, running `tick` before each resultant and inside it
-(`Poly.pscM`: Brown's sequence after one more tick for nonzero inputs at their degrees, none
+(`Poly.pscM`: a Sylvester matrix of at most `2 × 2` expanded directly with no further tick;
+otherwise Brown's sequence after one more tick for nonzero inputs at their degrees, none
 inside it, and a zero input in closed form; the views are at their degrees by
 `Poly.natDegree_toDense`, and the derivative's degree is `df - 1` over `ℤ`). Unlike
 `discResM` it does not check that the factors are primitive: it is the projection of a
