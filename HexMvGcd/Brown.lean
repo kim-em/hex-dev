@@ -473,16 +473,6 @@ def brownCandidateM {m : Type u → Type v} [Monad m] (tick : m PUnit) {n : Nat}
       | none => pure none
       | some candidate => pure (some (rename cmp swap candidate))
 
-/-- `brownCandidateM` with no tick. -/
-def brownCandidate? {n : Nat} {R : Type u}
-    {cmp : Mono n → Mono n → Ordering}
-    [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R] [Inv R]
-    [Dvd R] [BezoutOps R]
-    (pointFuel : Nat) (points : List R)
-    (f h : MvPoly n R cmp) : Option (MvPoly n R cmp) :=
-  Id.run (brownCandidateM (pure PUnit.unit) pointFuel points f h)
-
 /-- Run the recursive finite-field point layer and certify its result. -/
 def brownFieldCertM {m : Type u → Type v} [Monad m] (tick : m PUnit) {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
