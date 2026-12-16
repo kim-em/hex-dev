@@ -108,13 +108,8 @@ This intermediate result retains diagnostics and is not globally ordered. -/
 /-- Assembly reports producer failures through `Except`, never as `Output.error`. -/
 theorem assemble_ne_error (sign : E → Int) (context : Ctx) (p : DensePoly E)
     (error : SignDet.BuildError) : assemble sign context p ≠ .ok (.error error) := by
-  unfold assemble
-  split
-  · simp
-  · split
-    · simp
-    · split
-      · simp
-      · split <;> simp
+  intro h
+  unfold assemble at h
+  repeat' (first | (split at h) | (cases h) | (dsimp only at h))
 
 end Hex.RealClosure.Roots

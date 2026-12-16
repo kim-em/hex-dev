@@ -116,14 +116,9 @@ This intermediate result retains diagnostics and is not globally ordered. -/
 theorem assemble_ne_error (policy : Isolation.Policy) (sign : E → Int) (context : Ctx)
     (p : DensePoly E) (error : SignDet.BuildError) :
     assemble policy sign context p ≠ .ok (.error error) := by
-  unfold assemble
-  split
-  · simp
-  · split
-    · simp
-    · split
-      · simp
-      · split <;> simp
+  intro h
+  unfold assemble at h
+  repeat' (first | (split at h) | (cases h) | (dsimp only at h))
 
 /-- The standard policy retains the original Yun and zero extraction pipeline. -/
 theorem assemble_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :
@@ -148,12 +143,9 @@ then sort all emitted entries with their original multiplicities. -/
 theorem roots?_ne_error (policy : Isolation.Policy) (sign : E → Int) (context : Ctx)
     (p : DensePoly E) (error : SignDet.BuildError) :
     roots? policy sign context p ≠ .ok (.error error) := by
-  unfold roots?
-  split
-  · simp
-  · simp
-  · simp
-  · split <;> simp
+  intro h
+  unfold roots? at h
+  repeat' (first | (split at h) | (cases h) | (dsimp only at h))
 
 /-- The default diagnostic API is unchanged, including internal errors. -/
 theorem roots?_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :
