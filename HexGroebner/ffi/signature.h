@@ -1144,24 +1144,23 @@ static int sig_keep(struct sig_frame *f,struct sig_row *x,uint64_t inv) {
     return sig_push(f,x->col,x->val,(uint32_t)x->n);
 }
 
-/* Groups of bands over an odd p < 2^16. A group is read when, among the next
-   SIG_NARROW rows taken as band rows or candidates, a candidate precedes a
-   band row and more than SIG_GROUP_MIN are band rows; fewer gain too little
-   over the bands one at a time. The test reads only modes, sizes and leading
-   columns; rows are validated as they are taken. */
-#define SIG_GROUP_MIN 8
+/* Groups of bands. A group is read when, among the next `lanes` rows taken
+   as band rows or candidates, a candidate precedes a band row and more than
+   `min` are band rows; fewer gain too little over the bands one at a time.
+   The test reads only modes, sizes and leading columns; rows are validated
+   as they are taken. */
 static int sig_groupable(const struct sig_frame *f,b_lean_obj_arg rows,const uint8_t *md,
-        uint64_t r,size_t nr) {
-    unsigned lanes=1,real=1;int seen=0,inner=0;
-    for(uint64_t l=r+1;l<nr && lanes<SIG_NARROW;++l) {
+        uint64_t r,size_t nr,unsigned lanes,unsigned min) {
+    unsigned seen_lanes=1,real=1;int seen=0,inner=0;
+    for(uint64_t l=r+1;l<nr && seen_lanes<lanes;++l) {
         lean_object *cs=lean_array_get_core(rows,l);size_t n=lean_sarray_size(cs)/4;
         if(md[l]>2 || !n) break;
         uint32_t c=sig_ld32(lean_sarray_cptr(cs));
         if(c>=f->columns) break;
-        if(md[l]!=1 && !f->slot[c]) {seen=1;++lanes;}
-        else if(md[l]!=2) {++lanes;++real;inner|=seen;}
+        if(md[l]!=1 && !f->slot[c]) {seen=1;++seen_lanes;}
+        else if(md[l]!=2) {++seen_lanes;++real;inner|=seen;}
     }
-    return inner && real>SIG_GROUP_MIN;
+    return inner && real>min;
 }
 
 /* The counters of a step and the outputs a group commits. */
@@ -1170,8 +1169,9 @@ struct sig_acc {
     uint64_t work,reductions,subs,stop,next;int rejected;
 };
 
-/* Reads a group from row r, whose row x is to be reduced, reduces it with
-   sig_group16, and commits its rows as stepPortable processes them: the
+/* Reads a group of at most `lanes` rows from row r, whose row x is to be
+   reduced, reduces it with the group kernel `kind` (0: sig_group16 on the
+   UInt16 accumulator bd), and commits its rows as stepPortable processes them: the
    outer loop's rows (the work budget checked before each), installed and
    skipped candidates, and bands, each formed as stepPortable forms it from
    the pivots of the rows before it, then charged and committed, the
@@ -1193,8 +1193,8 @@ struct sig_acc {
    from. */
 static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,
         const uint8_t *md,uint64_t start,size_t nr,uint64_t r,struct sig_row *x,uint64_t budget,
-        uint64_t cap,uint16_t *bd16,uint32_t **oc,uint32_t **ov,uint32_t *gl,int simd,uint32_t pi,
-        uint32_t r2,struct sig_acc *A) {
+        uint64_t cap,int kind,unsigned lanes,void *bd,uint32_t **oc,uint32_t **ov,uint32_t *gl,
+        int simd,uint32_t pi,uint32_t r2,uint64_t pinv,struct sig_acc *A) {
     const uint64_t p=f->p;
     struct sig_row gx[SIG_NARROW];
     const sig_u32 *bc[SIG_NARROW],*bv[SIG_NARROW];uint32_t bn[SIG_NARROW],on[SIG_NARROW];
@@ -1203,13 +1203,13 @@ static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg
     unsigned nb=1,lastreal=0;
     gx[0]=*x;bk[0]=0;gr[0]=r;gl[r-start]=0;
     /* Why reading stopped at row l: the end of the rows, an empty row, a
-       row rejected when read, SIG_NARROW rows read, or a candidate after
+       row rejected when read, `lanes` rows read, or a candidate after
        the last band row, with leading column endlead. */
     enum {at_end,at_empty,at_bad,at_full,at_cand} end=at_end;
     uint32_t endlead=0;
     uint64_t l=r+1;
     while(l<nr) {
-        if(nb==SIG_NARROW) {end=at_full;break;}
+        if(nb==lanes) {end=at_full;break;}
         struct sig_row y;
         if(md[l]>2 || !sig_take(f,rows,values,l,&y)) {end=at_bad;break;}
         if(!y.n) {sig_drop(&y);end=at_empty;break;}
@@ -1226,7 +1226,8 @@ static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg
     for(unsigned b=0;b<nb;++b) {bc[b]=gx[b].col;bv[b]=gx[b].val;bn[b]=(uint32_t)gx[b].n;}
     struct sig_lane ln[SIG_NARROW];struct sig_pivot ip[SIG_NARROW];
     memset(ip,0,sizeof ip);
-    sig_group16(f,bd16,bc,bv,bn,nb,oc,ov,on,simd,pi,r2,bk,ln,ip);
+    (void)pinv;
+    if(kind==0) sig_group16(f,(uint16_t *)bd,bc,bv,bn,nb,oc,ov,on,simd,pi,r2,bk,ln,ip);
     /* The band of each committed band row, in order. */
     uint32_t band[SIG_NARROW];
     for(unsigned b=0;b<nb;++b) band[b]=UINT32_MAX;
@@ -1251,7 +1252,7 @@ static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg
         unsigned s[SIG_NARROW],ns=0;int open=0;
         uint64_t w=bn[t]+1,j=i+1;
         s[ns++]=t;band[t]=bands;
-        while(ns<SIG_NARROW) {
+        while(ns<lanes) {
             if(j==gend) {
                 if(end==at_bad) A->rejected=1;
                 else if(end==at_full) open=1;
@@ -1388,13 +1389,19 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
             made[nmade++]=r;kinds[r-start]=1;++r;continue;
         }
         if(mode==2) {sig_drop(&x);work+=n+1;kinds[r-start]=3;++r;continue;}
-        if(narrow && sig_groupable(&f,rows,md,r,nr)) {
+        /* Group kernels: 0 UInt16 lanes over an odd p < 2^16. */
+        int kind=-1;unsigned lanes=0,min=0;void *gbd=NULL;
+        if(narrow) {kind=0;lanes=SIG_NARROW;min=8;}
+        if(kind>=0 && sig_groupable(&f,rows,md,r,nr,lanes,min)) {
             if(!gl && !(gl=malloc((nr-start)*4))) lean_internal_panic_out_of_memory();
-            if(!bd16 && !(bd16=(uint16_t *)sig_alloc_band(cols*SIG_NARROW/4+8))) lean_internal_panic_out_of_memory();
+            if(kind==0) {
+                if(!bd16 && !(bd16=(uint16_t *)sig_alloc_band(cols*SIG_NARROW/4+8))) lean_internal_panic_out_of_memory();
+                gbd=bd16;
+            }
             if(!oc[0]) for(unsigned b=0;b<rows_max;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
                 if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
             struct sig_acc A={kinds,made,nmade,work,reductions,subs,stop,next,0};
-            r=sig_group(&f,rows,values,md,start,nr,r,&x,budget,cap,bd16,oc,ov,gl,simd,pi,r2,&A);
+            r=sig_group(&f,rows,values,md,start,nr,r,&x,budget,cap,kind,lanes,gbd,oc,ov,gl,simd,pi,r2,pinv,&A);
             nmade=A.nmade;work=A.work;reductions=A.reductions;subs=A.subs;stop=A.stop;next=A.next;
             if(A.rejected) {rejected=1;break;}
             if(stop || next<nr) break;
