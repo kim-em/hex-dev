@@ -103,35 +103,21 @@ theorem internAt_spec {limits : Limits} {n : Nat} {exps : ByteArray} {k id : Nat
     (h : (internAt limits n exps k).run.run s = (.ok id, s')) :
     TableValid s'.table n ∧ Extends s.table s'.table ∧ s'.support = s.support ∧
       id < s'.table.count ∧ ∀ v : Fin n, mono s'.table n id v = vecAt n exps k v := by
-  unfold internAt at h
-  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size,
-    Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one, bind_ok] at h
-  obtain ⟨values, t, hloop, h⟩ := h
-  have inv := forIn_inv (fun pref (b : Array UInt64) t => t = s ∧ b.size = pref.length ∧
-      ∀ v < pref.length, b[v]! = Packed.read .u32 exps (k * n + v)) ?_
-    ⟨rfl, by simp, by simp⟩ hloop
-  · obtain ⟨rfl, hsize, hread⟩ := inv
-    simp only [List.length_range'] at hsize hread
-    have hI := Table.run_intern hT limits values
-    rw [h] at hI
-    obtain ⟨hv, hx, hs, -, hid⟩ := hI
-    obtain ⟨-, hlt, hvec, -⟩ := hid id rfl
-    refine ⟨hv, hx, hs, hlt, fun v => ?_⟩
-    rw [mono, HexMvPolyTheory.monoEquiv_apply, hvec]
-    simp only [ofValues, Fin.getElem_fin, Hex.Vector.getElem_ofFn']
-    rw [hread v v.isLt, MatrixBytes.packed_read]
-    simp only [vecAt, Width.bytes]
-    congr 1
-    ring
-  · rintro pref x suff hxs b t r t' ⟨rfl, hsize, hread⟩ hbody
-    obtain ⟨rfl, -⟩ := range_split hxs
-    simp only [pure_ok] at hbody
-    obtain ⟨rfl, rfl⟩ := hbody
-    refine ⟨rfl, by simp [hsize], fun v hv => ?_⟩
-    simp only [List.length_append, List.length_singleton] at hv
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hv with hv | rfl
-    · rw [getElem!_def, Array.getElem?_push, ite_eq_right (by omega), ← getElem!_def, hread v hv]
-    · rw [getElem!_def, Array.getElem?_push, ite_eq_left hsize.symm]
+  rw [internAt, Computation.internPacked_eq] at h
+  have hread : ∀ v < n, ((Array.range n).map fun v => Packed.read .u32 exps (k * n + v))[v]! =
+      Packed.read .u32 exps (k * n + v) := fun v hv => by
+    rw [getElem!_pos _ v (by simpa using hv)]; simp
+  have hI := Table.run_intern hT limits ((Array.range n).map fun v => Packed.read .u32 exps (k * n + v))
+  rw [h] at hI
+  obtain ⟨hv, hx, hs, -, hid⟩ := hI
+  obtain ⟨-, hlt, hvec, -⟩ := hid id rfl
+  refine ⟨hv, hx, hs, hlt, fun v => ?_⟩
+  rw [mono, HexMvPolyTheory.monoEquiv_apply, hvec]
+  simp only [ofValues, Fin.getElem_fin, Hex.Vector.getElem_ofFn']
+  rw [hread v v.isLt, MatrixBytes.packed_read]
+  simp only [vecAt, Width.bytes]
+  congr 1
+  ring
 
 /-! # The selection order -/
 

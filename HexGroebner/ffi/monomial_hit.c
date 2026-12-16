@@ -853,3 +853,124 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_sort_ids(b_lean_obj_arg table,b_lean_
     lean_object *some=lean_alloc_ctor(1,1,0);lean_ctor_set(some,0,out);
     return some;
 }
+
+/* `MonomialTable.internPacked`: intern the `k`-th packed u32 vector of `arity`
+   coordinates of the borrowed `exps`, as `internOwned` does. The fast range is
+   a well-shaped table of arity 1..4096 equal to `arity`, scalar arguments, a
+   complete vector in `exps`, every allowance check passing, and either a hit
+   or an append that neither widens the exponents nor grows the index. Every
+   other input, including each error, passes all arguments to the portable
+   definition. A hit only sets the work; an append extends the arena, the
+   metadata (degree, mask, hash) and the index, as `append` does. */
+extern lean_object *lean_hex_groebner_intern_packed_portable(lean_obj_arg table,lean_obj_arg exps,
+    lean_obj_arg arity,lean_obj_arg k,lean_obj_arg max_count,lean_obj_arg max_bytes,lean_obj_arg max_work);
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_arg table,b_lean_obj_arg exps,
+        lean_obj_arg arity_arg,lean_obj_arg k_arg,lean_obj_arg max_count,lean_obj_arg max_bytes,
+        lean_obj_arg max_work) {
+    if(!hit_layout(table)) goto portable;
+    lean_object *tarity=lean_ctor_get(table,0),*count_arg=lean_ctor_get(table,3);
+    lean_object *work_arg=lean_ctor_get(table,7),*bits_arg=lean_ctor_get(table,6);
+    if(!lean_is_scalar(tarity) || !lean_is_scalar(count_arg) || !lean_is_scalar(work_arg) ||
+       !lean_is_scalar(bits_arg) || !lean_is_scalar(arity_arg) || !lean_is_scalar(k_arg) ||
+       !lean_is_scalar(max_count) || !lean_is_scalar(max_bytes) || !lean_is_scalar(max_work))
+        goto portable;
+    uint64_t arity=lean_unbox(tarity),count=lean_unbox(count_arg),work=lean_unbox(work_arg);
+    uint64_t bits=lean_unbox(bits_arg),k=lean_unbox(k_arg),allowed=lean_unbox(max_work);
+    uint64_t bytes_allowed=lean_unbox(max_bytes);
+    if(arity!=lean_unbox(arity_arg) || !arity || arity>4096 || !count || count>=UINT32_MAX ||
+       bits>64) goto portable;
+    size_t vector_bytes=(size_t)arity*4,offset;
+    if(__builtin_mul_overflow((size_t)k,vector_bytes,&offset) ||
+       offset>lean_sarray_size(exps) || vector_bytes>lean_sarray_size(exps)-offset) goto portable;
+    uint8_t tag=lean_ctor_get_uint8(table,8*sizeof(void*));
+    unsigned width=tag==0?1:tag==1?2:4;
+    lean_object *exponents=lean_ctor_get(table,1),*metadata=lean_ctor_get(table,2);
+    lean_object *workspace=lean_ctor_get(table,4),*index=lean_ctor_get(table,5);
+    lean_object *heads=lean_ctor_get(index,0),*links=lean_ctor_get(index,1);
+    size_t head_bytes=lean_sarray_size(heads),capacity=head_bytes/4;
+    /* `shape`. */
+    if(lean_sarray_size(exponents)!=count*arity*width || lean_sarray_size(metadata)!=count*24 ||
+       head_bytes%4 || lean_sarray_size(links)!=count*4 || capacity<count*2 ||
+       (capacity&(capacity-1))) goto portable;
+    /* The work of reading the values, then `bytes`. */
+    if(work>allowed || arity>allowed-work) goto portable;
+    work+=arity;
+    uint64_t reserved=arity*4+28,ws=lean_sarray_size(workspace);
+    if(ws>reserved) reserved=ws;
+    uint64_t bytes=lean_sarray_size(exponents)+lean_sarray_size(metadata)+reserved+head_bytes+
+        lean_sarray_size(links);
+    if(bytes>bytes_allowed) goto portable;
+    const uint8_t *row=lean_sarray_cptr(exps)+offset;
+    uint64_t degree=0,mask=0,hash=0,largest=0;
+    for(size_t i=0;i<arity;++i) {
+        uint64_t x=read_le(row+4*i,4);
+        degree+=x;
+        if(x) mask|=UINT64_C(1)<<(i%64);
+        hash+=x*monomial_weight(i);
+        if(x>largest) largest=x;
+    }
+    if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
+    size_t slot=(size_t)(hit_mix(hash)&(capacity-1));
+    const uint8_t *meta=lean_sarray_cptr(metadata),*arena=lean_sarray_cptr(exponents);
+    uint64_t start_link=hit_read32(lean_sarray_cptr(heads)+slot*4),link=start_link,found=UINT64_MAX;
+    for(uint64_t visit=0;visit<count && link;++visit) {
+        uint64_t id=link-1;
+        if(work>=allowed || id>=count) goto portable;
+        ++work;
+        link=hit_read32(lean_sarray_cptr(links)+(size_t)id*4);
+        if(hit_read64(meta+(size_t)id*24+16)!=hash) continue;
+        if(arity>allowed-work) goto portable;
+        work+=arity;
+        const uint8_t *candidate=arena+(size_t)id*arity*width;
+        size_t i=0;
+        while(i<arity && read_le(candidate+i*width,width)==read_le(row+4*i,4)) ++i;
+        if(i==arity) {found=id;break;}
+    }
+    int append=found==UINT64_MAX;
+    if(append) {
+        if(link || count>=lean_unbox(max_count) || count+1>capacity/2) goto portable;
+        if((width==1 && largest>255) || (width==2 && largest>65535)) goto portable;
+        uint64_t size=(count+1)*(arity*width+24);
+        uint64_t peak=size+reserved+4*capacity+4*(count+1);
+        if(peak>bytes_allowed || peak>=SIZE_MAX || arity+2>allowed-work) goto portable;
+        work+=arity+2;
+        found=count;
+    }
+    lean_object *fields[8],*updated;
+    int exclusive=lean_is_exclusive(table);
+    for(unsigned i=0;i<8;++i) {
+        fields[i]=lean_ctor_get(table,i);
+        if(!exclusive) lean_inc(fields[i]);
+    }
+    if(exclusive) updated=table;
+    else {lean_dec(table);updated=lean_alloc_ctor(0,8,1);}
+    if(append) {
+        size_t exponent_bytes=(size_t)count*arity*width;
+        fields[1]=hit_extend(fields[1],exponent_bytes+(size_t)arity*width);
+        for(size_t i=0;i<arity;++i)
+            write_le(lean_sarray_cptr(fields[1])+exponent_bytes+i*width,width,read_le(row+4*i,4));
+        fields[2]=hit_extend(fields[2],(size_t)(count+1)*24);
+        uint8_t *m=lean_sarray_cptr(fields[2])+(size_t)count*24;
+        hit_write64(m,degree);hit_write64(m+8,mask);hit_write64(m+16,hash);
+        lean_object *old_index=fields[5],*new_heads=lean_ctor_get(old_index,0),*new_links=lean_ctor_get(old_index,1);
+        lean_inc(new_heads);lean_inc(new_links);lean_dec(old_index);
+        new_heads=lean_sarray_ensure_exclusive(new_heads);
+        new_links=hit_extend(new_links,(size_t)(count+1)*4);
+        hit_write32(lean_sarray_cptr(new_heads)+slot*4,count+1);
+        hit_write32(lean_sarray_cptr(new_links)+(size_t)count*4,start_link);
+        fields[5]=lean_alloc_ctor(0,2,0);
+        lean_ctor_set(fields[5],0,new_heads);lean_ctor_set(fields[5],1,new_links);
+        lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+1);
+    }
+    lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);
+    for(unsigned i=0;i<8;++i) lean_ctor_set(updated,i,fields[i]);
+    lean_ctor_set_uint8(updated,8*sizeof(void*),tag);
+    lean_object *ok=lean_alloc_ctor(1,1,0);lean_ctor_set(ok,0,lean_uint64_to_nat(found));
+    lean_object *result=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(result,0,ok);lean_ctor_set(result,1,updated);
+    return result;
+portable:
+    lean_inc(exps);
+    return lean_hex_groebner_intern_packed_portable(table,exps,arity_arg,k_arg,max_count,max_bytes,max_work);
+}

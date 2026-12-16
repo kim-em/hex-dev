@@ -429,6 +429,17 @@ def products (limits : Limits) (support : ByteArray) (monomial start count : Nat
 def intern (limits : Limits) (values : Array UInt64) : Computation Nat :=
   tableResult limits fun table count bytes work => table.internOwned values count bytes work
 
+/-- Intern the `k`-th packed `u32` vector of `arity` coordinates of `exps`
+using the remaining shared allowance. -/
+def internPacked (limits : Limits) (exps : ByteArray) (arity k : Nat) : Computation Nat :=
+  tableResult limits fun table count bytes work => table.internPacked exps arity k count bytes work
+
+/-- `internPacked` interns the decoded vector. -/
+theorem internPacked_eq (limits : Limits) (exps : ByteArray) (arity k : Nat) :
+    internPacked limits exps arity k =
+      intern limits ((Array.range arity).map fun v => Packed.read .u32 exps (k * arity + v)) := by
+  simp only [internPacked, intern, MonomialTable.internPacked, MonomialTable.internPackedPortable]
+
 /-- Multiply, divide or take an LCM without wrapping exponents. -/
 def combine (limits : Limits) (operation : MonomialTable.Operation) (a b : Nat) : Computation Nat :=
   tableResult limits fun table count bytes work => table.combineOwned operation a b count bytes work limits.nativeMonomials
