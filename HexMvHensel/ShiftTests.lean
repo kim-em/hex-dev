@@ -10,7 +10,14 @@ import all HexMvHensel.Shift
 public meta import HexMvHensel.Shift
 import all HexMvPoly
 
-section
+
+/-!
+Checks of the shift to the origin against direct substitution
+`x_j ↦ x_j + a_j`, which is kept here only as an executable reference. They
+cover arity zero, sparse inputs at points with negative coordinates, a shift
+that fixes a named main variable, `unshift` inverting `shift`, and `imageAt`
+against direct evaluation of each main-variable slice.
+-/section
 
 namespace Hex.MvHensel.ShiftTests
 

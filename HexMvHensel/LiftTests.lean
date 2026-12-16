@@ -26,6 +26,16 @@ import all HexModArith.Prime
 import all HexArith.ExtGcd
 import all HexModular.SymMod
 
+
+/-!
+Evaluated checks of the lift. They cover the complements that drive the
+correction equations, a successful lift, an input whose leading coefficients
+must be installed, a lift over two non-main variables, and a reconstruction
+failure where the point splits the image but no integer factorization exists.
+They also cover the retry path: a coefficient that the first modulus
+reconstructs wrongly, the exponent doubling, and the lift that succeeds after
+one doubling.
+-/
 section
 
 namespace Hex.MvHensel.LiftTests

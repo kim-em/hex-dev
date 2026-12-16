@@ -11,6 +11,17 @@ public meta import HexMvGcd.Squarefree
 public meta import HexMvPoly.Ring
 public import HexMvGcd.Gcd
 public import HexMvGcd.Squarefree
+
+/-!
+Evaluated regression checks for the multivariate gcd library. Each `#guard`
+runs the compiled code on a small fixed input:
+
+* the prime supplies, and the Brown state machine that consumes them: prime
+  and point states, image degrees, interpolation, and the fuel bounds;
+* the gcd configuration and producer interface, through `gcd` and
+  `gcdCertWith`, together with the subresultant fallback certificate;
+* `content`, `isSquarefree` and `sqfDecomp` on inputs with known answers.
+-/
 public section
 namespace Hex.MvPoly
 private abbrev P0 := MvPoly 0 Int Mono.lex
