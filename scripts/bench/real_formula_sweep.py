@@ -33,7 +33,7 @@ def main() -> int:
                    "Hex.RealFormula.Bench", "--export-file", str(args.output), *forwarded]
         paths = [Path("bench/HexRealFormula/Bench.lean"), Path("HexRealFormula.lean"),
                  *sorted(Path("HexRealFormula").glob("*.lean")),
-                 Path("HexMvPoly/Mono.lean"), Path("HexMvPoly/Kernel.lean"),
+                 *sorted(Path("HexMvPoly").glob("*.lean")),
                  Path("scripts/bench/real_formula_sweep.py"), Path("lean-toolchain"),
                  Path("lake-manifest.json")]
         context = {

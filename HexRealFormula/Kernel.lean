@@ -43,19 +43,32 @@ instance instDecidableValid (n : Nat) (p : Body) : Decidable (p.Valid n) :=
     letI := instDecidableValid n q
     inferInstanceAs (Decidable (p.Valid n ∧ q.Valid n))
 
-/-- Check lengths before normalization can erase malformed zero terms. -/
+/-- Check lengths before normalization can erase malformed zero terms.
+Normalization is the bulk constructor `MvPoly.ofTerms`, whose compiled
+implementation sorts once and combines duplicates in one pass. -/
 def Body.decode (n : Nat) : Body → Option (RealFormula.QF n)
   | .atom p c => if p.all (fun t => t.1.length == n) then
-      some (.atom ⟨MvPoly.Kernel.denote (MvPoly.Kernel.normalize p), c⟩) else none
+      some (.atom ⟨MvPoly.ofTerms (p.map fun t => (MvPoly.Kernel.mono n t.1, t.2)), c⟩)
+      else none
   | .tt => some .tt | .ff => some .ff
   | .not p => return .not (← p.decode n)
   | .and p q => return .and (← p.decode n) (← q.decode n)
   | .or p q => return .or (← p.decode n) (← q.decode n)
 
+/-- A monomial's value at a list point, by repeated-squaring powers, stopping at
+the shorter list. Powers use `Mono.powBySq`, as the typed evaluator does. -/
+def evalMonoRat : List Rat → List Nat → Rat
+  | x :: xs, e :: es => Mono.powBySq x e * evalMonoRat xs es
+  | _, _ => 1
+
+/-- A term list's value at a list point. -/
+def evalTermsRat (ρ : List Rat) : MvPoly.Kernel.PolyList Int → Rat
+  | [] => 0
+  | (m, c) :: ts => (c : Rat) * evalMonoRat ρ m + evalTermsRat ρ ts
+
 /-- Exact list arithmetic; use only after validating arity. -/
 def Body.evalRat (ρ : List Rat) : Body → Bool
-  | .atom p c => c.evalRat (MvPoly.Kernel.evalAt ρ
-      (p.map fun t => (t.1, (t.2 : Rat))))
+  | .atom p c => c.evalRat (evalTermsRat ρ p)
   | .tt => true | .ff => false
   | .not p => !p.evalRat ρ
   | .and p q => p.evalRat ρ && q.evalRat ρ
@@ -149,7 +162,7 @@ theorem QF.decode_kernelBody (p : QF n) : p.kernelBody.decode n = some p := by
   | atom a =>
     have h := (MvPoly.Kernel.toList_canonical a.p).1
     simp [kernelBody, Kernel.Body.decode, List.all_eq_true,
-      MvPoly.Kernel.denote_normalize, MvPoly.Kernel.denote_toList]
+      ← MvPoly.Kernel.denote_eq_ofTerms, MvPoly.Kernel.denote_toList]
     exact fun a b hab => h (a, b) hab
   | tt | ff => rfl
   | not p ih => simp [kernelBody, Kernel.Body.decode, ih]

@@ -89,6 +89,13 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard (QF.ofKernel? ⟨2, 0, .tt⟩ : Option (QF 0)) == none
 #guard (QF.ofKernel? ⟨1, 2, .ff⟩ : Option (QF 0)) == none
 #guard (f.toKernel.validate.map (fun p => p.evalRat sample)) == some true
+-- List evaluation powers by repeated squaring, so 2^40-sized exponents are cheap:
+-- `x^(2^40) - 1 = 0` at `x = 1`, and `x^(2^40 + 1) + 1 = 0` at `x = -1`.
+#guard (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1]
+#guard (Kernel.Body.atom [([2 ^ 40 + 1], 1), ([0], 1)] .eq).evalRat [-1]
+-- The kernel also reduces these powers; `Nat.pow` would refuse exponents above `2^32`.
+example : (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1] = true := by
+  decide +kernel
 #guard (Kernel.Dag.decode ⟨1, 0, #[.input 0, .not 0, .or 0 1], 2⟩ #[zero]) ==
   some (.or zero (.not zero))
 #guard (Kernel.Dag.decode ⟨1, 0, #[.not 0], 0⟩ #[]) == none

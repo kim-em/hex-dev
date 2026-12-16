@@ -112,9 +112,18 @@ def degree (i : Fin n) : QF n → Nat
   | .not p => p.degree i
   | .and p q | .or p q => max (p.degree i) (q.degree i)
 
-/-- Coordinates occurring in a normalized atom, in coordinate order. -/
+/-- Mark every coordinate with a positive exponent in some term of the formula. -/
+def markSupport (p : QF n) (mask : Array Bool) : Array Bool :=
+  p.polys.foldl (fun mask a => a.foldTerms (fun mask m _ =>
+    (List.finRange n).foldl (fun mask (i : Fin n) =>
+      if m[i] != 0 then mask.set! i.val true else mask)
+      mask) mask) mask
+
+/-- Coordinates occurring in some normalized atom, in coordinate order.
+One traversal marks the occurring coordinates; the list is read off the marks. -/
 def support (p : QF n) : List (Fin n) :=
-  (List.finRange n).filter fun i => p.degree i != 0
+  let mask := p.markSupport (Array.replicate n false)
+  (List.finRange n).filter fun i => mask[i.val]!
 
 /-- Coordinate substitution. Colliding coordinates combine exponents and terms. -/
 def rename (σ : Fin n → Fin m) : QF n → QF m :=
