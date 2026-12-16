@@ -121,7 +121,7 @@ step; the kernel replays it and nothing is recomputed by search.
    ancestor cell, with no root-count facts for ancestor families
    (`HexCADTheory.sampleIn_of_linked`). Delineability then makes it a stack
    cell over the whole base (glue R and C of hex-coverings), connected, with
-   every family member sign-invariant on it.
+   every member of its subfamily sign-invariant on it.
 3. **Coverage.** Unless the fold has a witness (item 5), the children are
    assigned to every cell of a chain of boundary points, so they cover the
    cylinder (glue V).
@@ -169,10 +169,12 @@ Every node of the last free coordinate also carries sign evidence for the
 atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
 is compared with the answer by their constant atoms; with no free
 coordinates, the answer's constant value must equal the root covering's
-value. `certify` runs `qe` under the requested operator and exports the
-certificate from the run's decomposition (`qeRun`); a McCallum or Lazard
-run that fails, or whose certificate fails to export or check, is rerun
-under Collins'.
+value. `certify` runs `qeRun` under `certOptions` of the requested operator
+and exports the certificate from the run's decomposition. A McCallum or Lazard
+run whose operator is refused, or that is not projection-definable, is
+rerun under Collins' inside `qeRun`; one whose certificate fails to export
+or to pass the compiled check is rerun under Collins' by `certify`. Other
+elimination errors are not retried.
 `checkQE` is `replay`, under every operator.
 
 **Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`,
@@ -190,8 +192,9 @@ an invariant `Good` of the checker's path and a semantic path, implying
 `SemGood` and holding on the empty paths, that a checked projection carries
 to each valid child, together with stacks of the roots of the subfamilies the
 operator admits (`RootStack`: a delineation, or the real-root parts of a
-Lazard delineation). The checker's path records each level's family, whose
-members are the path factors that projection and answer witnesses use; the
+Lazard delineation). The checker's path records each level's family and the
+child's subfamily, whose members are the path factors that projection and
+answer witnesses use; the
 semantic path has the same cells, read for the family whose root counts the
 cover checks (`fibreFamily`), and its set is the base cell. The two paths
 coincide except under Lazard's operator. Collins' operator is sound with
@@ -280,7 +283,9 @@ In dependency order:
 - **T2. Projection witnesses.** Product witnesses over the factor table give
   the hypothesis of `nonempty_delineation_of_signInvariant_collinsProjection`
   at each level; reuses glue P (`HexResultantTheory/CollinsMv.lean`).
-- **T3. Cells.** A checked child extends a good path (`child_good`), meets
+- **T3. Cells.** A checked child is valid for its subfamily at the base point of its sample
+  (`child_valid`), hence a stack cell over the whole base by the subfamily's
+  root stack; it extends a good path (`PathGood.snoc`), meets
   the fibre over every base point (`child_nonempty`), and the assigned
   children cover the cylinder (`exists_assigned`).
 - **T4. Folds.** A leaf's Kleene value holds on its whole cell
@@ -469,10 +474,11 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   McCallum's constant order. The base cell is the set of the semantic path,
   whose levels carry the Lazard evaluations the cover's counts were read
   for, while the path factors stay the family members.
-- **Fibre evidence.** Every cover carries one `Fibre` per family member, in
-  family order. For a member that is not nullified at the parent sample
-  the entry has no exponents and witnesses one nonzero coefficient of the
-  fibre. For a nullified member the cover replays its Lazard evaluation
+- **Fibre evidence.** Every cover below the root carries one `Fibre` per
+  family member, in family order. For a member that is not nullified at the parent sample
+  the exporter emits no exponents and one nonzero-coefficient witness for the
+  fibre (the checker also accepts all-zero exponents with no zero
+  obligations). For a nullified member the cover replays its Lazard evaluation
   (`lazardOf`): for each base coordinate `x_j` in turn, the order `v_j` of
   the lowest divided derivative (`1 / v!` times the `v`-th derivative) that
   does not vanish identically at the sample, with a sign-zero witness at
@@ -484,11 +490,12 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   counts are read for the evaluation in place of the member
   (`fibreFamily`). The final nonzero witness makes each `v_j` the largest
   power removed, and since every member has an entry no evidence can be
-  omitted. The obligations have fewer coordinates than the sample, whose
-  sign check reads only the coordinates they use. The Lazard delineation
-  fixes the removed exponents over the whole base cell, so the evaluation
-  replayed at the sample is the Lazard evaluation at every point of the
-  cell (`lazardOf_sound`, `lazardFibre_eq`). Cells
+  omitted. The obligation for `x_j` has the `j + 1` coordinates
+  `x_0, …, x_j`, at most as many as the sample, whose sign check reads only
+  the coordinates it uses. The Lazard delineation
+  fixes the removed exponents over the whole base cell, so at every point of
+  the cell the specialization of the divided derivative replayed at the
+  sample is the Lazard evaluation there (`lazardOf_sound`, `lazardFibre_eq`). Cells
   valid for the Lazard evaluations at a sample are cells of the Lazard
   stack (`HexCADTheory/LazardStack.lean`, `LazardDelineation.isStackCell`):
   the real-root part `∏ (X - θᵢ)^{mᵢ}` of each evaluation has the same real
