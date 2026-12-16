@@ -14,14 +14,16 @@ public section
 # Staged lifts of real-prefix inclusions preserve signs and real values
 
 `RealChain.Factory.Valid` states that a real-prefix inclusion factory preserves the interpretations
-of both realized chains. For such a factory, the staged lift `Chain.lift?` preserves native signs
+of both realized chains. For such a factory, realizations of both chains and an
+accepted lift map, the staged lift `Chain.lift?` preserves native signs
 (`Chain.Realization.lift_sign`) and fixed real values (`Chain.Realization.lift_realValue`) through
 retained and additional infinitesimals, and two valid factories that both accept give the same map
 (`Chain.Realization.lift_eq`).
 
 `RealChain.subsequence_valid` shows the ordered factory is valid, giving
 `Chain.Realization.subsequence_sign` and `Chain.Realization.subsequence_realValue`, and
-`BaseInclusion.sign` shows a checked base inclusion preserves signs.
+`BaseInclusion.sign` shows a checked base inclusion preserves signs, given realizations of both
+bases.
 -/
 
 namespace Hex.RealClosure.BaseContext

@@ -26,13 +26,15 @@ relative to the target still yields a realization of the requested tower values.
   - `Live.Collection.realizeReconciled`
   - `Shared.Model.toUnion`, `Shared.targetToUnion`
 - **Covered properties:**
-  - with base constants `[α, β]` against a target `[β, α]`, the ordered subsequence inclusion is
+  - with base constants `[α, β]` and one infinitesimal against a target `[β, α]` with two, the
+    ordered subsequence inclusion is
     rejected, while reconciled gathering realizes any list of requested values over one reader
     (`reverse_realize`)
   - a complete root request, including its selected child, is gathered and realized over the
     reversed keys (`reverse_request`)
-  - two reconciled gathers with opposite owner order send the selected root to the same union
-    value, and the union map respects products, inverses and embedded parent values
+  - for a root of a reconciled gather, two gathers with opposite owner order send it to the same
+    union value, and the union map respects the product `root.value * root.value⁻¹`, inversion of
+    the carried root and embedded parent values
     (`reverse_union`)
 - **Covered edge cases:**
   - distinct provider keys `α ≠ β` (a premise of the reversed-key theorems)

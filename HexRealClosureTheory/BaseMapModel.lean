@@ -16,12 +16,13 @@ public section
 
 `BaseInclusion.Model` interprets the source and target of a checked `BaseInclusion` in one ordered
 field, with the inclusion preserving every source value. `Model.ofMap` builds one from a target
-model and the checked coefficient map (`Model.ofMap_target` keeps the target model),
-`Model.ofTarget` derives the source model from the target's coefficient homomorphism, and
-`Model.ofRealizations` builds both in the ordered real closed field derived from the target's
-realization. `Model.conversion` and `Model.inclusion` turn such a model into the certificates used
-by base conversion and shared-context gathering, with `Model.inclusion_target` confirming they use
-the same target model.
+model and the checked coefficient map when the source signs agree with the composed coefficient
+homomorphism (`Model.ofMap_target` keeps the target model), `Model.ofTarget` derives the source
+model from the target's coefficient homomorphism, and `Model.ofRealizations` builds both, from
+realizations of both chains, in the ordered real closed field derived from the target's realization.
+`Model.conversion` and `Model.inclusion` turn such a model into the certificates used by base
+conversion and shared-context gathering, with `Model.inclusion_target` confirming they use the same
+target model.
 -/
 
 namespace Hex.RealClosure.Tower.BaseInclusion

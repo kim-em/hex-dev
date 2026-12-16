@@ -13,7 +13,8 @@ public section
 /-!
 # Specializing selected-root sign evidence
 
-`selected_near` shows that for a sign-determination descriptor over rational functions with
+`selected_near` shows that, for a strictly monotone coefficient embedding into `ℝ`, a
+sign-determination descriptor over rational functions with
 infinitesimal signs, and checked `SelectedSigns` for a list of queries, every parameter in a
 neighbourhood of `0⁺` has a real root of the specialized head in the specialized interval that
 realizes the descriptor's query signs, is the only such root, and realizes the recorded signs of

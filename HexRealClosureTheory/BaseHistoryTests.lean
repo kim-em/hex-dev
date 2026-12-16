@@ -27,9 +27,11 @@ exactly two native predecessors, stated as theorems.
   - the reader returns the first step at the seed and the second at the appended model
   - two fresh keys give `RealPrefix.Ready` for the two-step path, and `RealPrefix.Model.Valid`
     also needs the second provider's containment and relative transcendence at the appended model
-  - for fresh keys present in the registry, construction and installation in a catalog succeed and
-    the result has a realization at any infinitesimal depth
-  - containment, width and relative transcendence of two providers derive all of the above
+  - given the two supplied steps, both providers' semantic premises, fresh keys and registry
+    membership, construction and installation in a catalog succeed and the result has a realization
+    at any infinitesimal depth (`install_two`)
+  - `install_providers` derives the two steps from containment, width and relative transcendence of
+    the providers, still assuming registry membership and freshness
 - **Covered edge cases:**
   - none
 -/

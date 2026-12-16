@@ -21,11 +21,14 @@ of the inclusion succeeds and keeps
 the meaning of its values, polynomials and selected roots (`Frame.transport?_success`,
 `Frame.transport?_value`, `Frame.transport?_polynomial`, `Frame.transport?_root`), and the same
 holds for a whole `Request` (`Request.transport?_success`, `Request.transport?_semantics`).
-`selectedValue` is the root selected by a descriptor in a model, and `Frame.selected_agreement`
-and `rootRequest_semantics` identify a transported child generator with the root selected by the
+`selectedValue` is the root selected by a descriptor in a model, and Given a target model aligned
+with the source and the refreshed descriptor binding, `Frame.selected_agreement` and
+`rootRequest_semantics` identify a transported child generator with the root selected by the
 refreshed predecessor descriptor.
 
-`Request.gather?_models` interprets a gathered collection in one shared model, and
+From a base realization and a reference model, with every owner's constant keys and
+infinitesimal depth compatible with the target, `Request.gather?_models` interprets a gathered
+collection in one shared model, and
 `Collection.model` packages that model. For `Collection.enlarge?`, `Enlargement.semantics`,
 `Enlargement.preserve` and `Enlargement.root_agreement` show that refreshed frames keep the old
 values, coefficients and selected roots in the lifted model, `Enlargement.ordered` that the added

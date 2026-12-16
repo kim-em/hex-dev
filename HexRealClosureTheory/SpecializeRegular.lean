@@ -25,7 +25,7 @@ identify `polynomial` (from `SpecializePolynomial`) with the induced map. Hence 
 commutes with polynomial addition, subtraction, multiplication, differentiation, scaling and
 evaluation at a regular point (`polynomial_add`, `polynomial_sub`, `polynomial_mul`,
 `polynomial_derivative`, `polynomial_scale`, `polynomial_eval`), needing only regularity of the
-input coefficients.
+input coefficients (and of the scalar in `polynomial_scale`).
 -/
 
 namespace Hex.RealClosure.Specialize

@@ -17,7 +17,8 @@ Examples of infinitesimal samples of `HexRealClosureTheory.LocalSigns` realized 
 points.
 
 - **Oracle:** none (each property is a theorem or `example`, checked by the kernel; the expected
-  signs are hand-derived from the first nonvanishing derivative)
+  signs are hand-derived from the first nonvanishing derivative, and for the ray sample from the
+  leading coefficient)
 - **Mode:** always
 - **Covered operations:**
   - `LocalSign.right`

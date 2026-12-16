@@ -29,9 +29,10 @@ extended by the registered Liouville constant `liouvilleNumber 2` and one infini
   - `Live.Enlargement.realize`
   - `SignDet.Descriptor.buildRoots`
 - **Covered properties:**
-  - after two root adjunctions over an arbitrary base, a reader preserves the signs of two
-    values, their sum and their product, and a (separately obtained) reader preserves the value
-    of an inherited real coefficient
+  - after two root adjunctions over an arbitrary base, there are two reals with the specified
+    arithmetic signs of two values, their sum and their product
+  - for an inherited real coefficient with value `r`, there is a real `x` with the specified signs
+    of `x` and `x + r`
   - after adjoining the root of `X` over the Liouville base, the reader sends the registered
     coefficient to `liouvilleNumber 2` and the infinitesimal to a positive real
   - the registered coefficient keeps its value through gathering and through one, two and three

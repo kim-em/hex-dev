@@ -18,17 +18,20 @@ public section
 `SelectedSigns`, keeping zero and repeated queries in their slots (`Context.signFacts_fields`,
 `Context.signFacts_key`); `Context.signFacts_coversKeys` and `Context.signFacts_covers` show the
 resulting facts give a covering sign codec for the algebraic literals collected by
-`Element.signKeys`. `Context.readEvidence?` checks a `SignEvidence` packet with
-`SignEvidence.check?` and derives its facts (`Context.readEvidence_accept`,
-`Context.readEvidence_evidence`, `Context.readEvidence_ofSigns`), and `Context.decodeEvidence`
-first decodes the packet from bytes (`Context.decodeEvidence_evidence`).
+`Element.signKeys`, when the predecessor codec covers the collected literals (and, for
+`signFacts_coversKeys`, the requested keys include them). `Context.readEvidence?` checks a
+`SignEvidence` packet with `SignEvidence.check?` and derives its facts
+(`Context.readEvidence_accept`, `Context.readEvidence_evidence`, `Context.readEvidence_ofSigns`),
+and `Context.decodeEvidence` first decodes the packet from bytes
+(`Context.decodeEvidence_evidence`).
 
 `Context.decodeEvidence_ofSigns` and `Context.decodeEvidence_covered` show that printing, parsing
 and checking a packet built from `SelectedSigns` returns exactly its facts, under lawful or covering
-codecs, and `Context.decodeEvidence_nested` composes this across two extension levels using a
-lower-level joint table. `Context.buildEvidence_success` shows that, under a lawful coefficient
-interpretation (agreeing with signs and preserving inverses), `Context.buildEvidence` produces a
-packet that passes the check.
+codecs and with the encoded bytes passing `Codec.checkBytes` under the supplied limits, and
+`Context.decodeEvidence_nested` composes this across two extension levels using a lower-level joint
+table. `Context.buildEvidence_success` shows that, under a lawful coefficient interpretation
+(agreeing with signs and preserving inverses), `Context.buildEvidence` produces a packet that passes
+the check.
 -/
 
 namespace Hex.RealClosure.Algebraic

@@ -20,17 +20,17 @@ term, and `CoefficientData` records that the stored coefficients of a polynomial
 denominators and their infinitesimal signs at `first` (`coefficients_near`,
 `exists_coefficients_parameter`, `CoefficientData.zero_iff`).
 
-`evalNestedPolynomial` and `evalNestedFraction` evaluate at the pair, and
-`nested_polynomials_near`, `exists_nested_parameters`, `exists_nested_fraction_parameters` and
-`nested_fractions_near` choose the two parameters on nested neighbourhoods of `0⁺` so that a
-finite family keeps its successive-infinitesimal signs (`nested_sign_zero_iff`).
-`mapFraction` substitutes only `first`, leaving a rational function in the second indeterminate;
-`mapFraction_sign`, `mapFraction_zero_iff`, `mapFraction_eval` and the `mapFraction_*` arithmetic
-lemmas show it keeps signs and the field operations on guarded inputs, and the
-`nested_polynomial_*` and `nested_fraction_*` lemmas do the same for evaluation at the pair.
-`mapArithmetic_near`, `nested_arithmetic_near` and `exists_nested_arithmetic` combine these: one
-parameter pair below a cap preserves every recorded sign and arithmetic step of a finite family.
-`SpecializeFractionRing` builds on these results.
+`evalNestedPolynomial` and `evalNestedFraction` evaluate at the pair, and `nested_polynomials_near`,
+`exists_nested_parameters`, `exists_nested_fraction_parameters` and `nested_fractions_near` choose
+the two parameters on nested neighbourhoods of `0⁺` so that a finite family keeps its
+successive-infinitesimal signs (`nested_sign_zero_iff`). `mapFraction` substitutes only `first`,
+leaving a rational function in the second indeterminate; `mapFraction_sign`, `mapFraction_zero_iff`,
+`mapFraction_eval` and the `mapFraction_*` arithmetic lemmas show it keeps signs and the field
+operations on guarded inputs, and the `nested_polynomial_*` and `nested_fraction_*` lemmas do the
+same for evaluation at the pair. `mapArithmetic_near`, `nested_arithmetic_near` and
+`exists_nested_arithmetic` combine these: one parameter pair below a positive cap preserves every
+recorded sign and arithmetic step of a finite family. `SpecializeFractionRing` builds on these
+results.
 -/
 
 namespace Hex.RealClosure.Specialize

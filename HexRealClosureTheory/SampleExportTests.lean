@@ -20,8 +20,9 @@ The native packing records `y² ≡ α` behind `β · β`, `z² ≡ α` at the r
 descriptor of `β`'s root and the generator squares at each level of `β`'s
 suffix are routed through `Packing.ofAlgebraic` into the same claims;
 `Live.Collection.packed` reads the final-context record at the carried `β`.
-`Live.Collection.realizeClaims` then gives one ordinary reader for exactly the
-obligations this run reached.
+The executable fixture checks the exports and claims; `export_holds` proves separately that a
+successful export with a base realization and accepted final-context claims has one ordinary
+reader, via `Live.Collection.realizeClaims`, for the obligations reached.
 
 - **Oracle:** none (expected signs and identities are hand-derived from `α = √2`, `β = √α` and
   `0 < ε < 1`; `export_holds` and `packed_holds` are theorems checked by the kernel, with
@@ -40,11 +41,12 @@ obligations this run reached.
     base, and the final context accepts its own claims about the carried `β`, `α` and `ε`
   - any successful nested export has one ordinary reader satisfying every owner and final-context
     claim and binding each stored level's generator to a root of its descriptor (`export_holds`)
-  - packing records checked at a carried root's refreshed descriptor hold at its generator under
-    the same reader (`packed_holds`)
+  - when the request contains a selected root's request, packing records checked at its refreshed
+    descriptor hold at its carried generator, under a reader supplied by the theorem
+    (`packed_holds`)
 - **Covered edge cases:**
-  - a false selected-sign claim, a false arithmetic identity, and the inverse and quotient of zero
-    are rejected
+  - a false selected-sign claim, the claim that `β² - α` is positive (it is zero), and the inverse
+    and quotient of zero are rejected
   - a packing record with a non-equivalent representative is rejected
   - nested inputs with a false owner sign claim or a false selected-sign claim are rejected by
     `Nested.export?`

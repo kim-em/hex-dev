@@ -22,8 +22,11 @@ a descriptor, checked by a joint replay over the head's derivatives and the addi
 the target descriptor.
 
 The `Finite` versions assume the reached arithmetic obligations, survival of the leading
-coefficient and replay data relating source and target signs; the others assume a `Closed` domain
-and take the replay data separately.
+coefficient and replay data relating source and target signs. The closed-domain `selected_check`
+assumes a `Closed` domain, membership of the head coefficients, survival of the leading
+coefficient and an accepted source check; the closed-domain constructor and sign theorems carry
+head membership and leading-coefficient survival in `DescriptorData`, with descriptor replay and
+the joint replay supplied separately.
 -/
 
 namespace Hex.RealClosure.Transport

@@ -23,14 +23,15 @@ denote the modelled values, and `Shared.Model.toUnion_coherent` shows that two s
 with the same base realization, reference model and agreeing reader give a value of the same owner
 context the same image, whatever its position.
 
-Both maps preserve the field operations, including total inversion, and equality, comparison
-and signs (the `Shared.Model.targetToUnion_*` and `Shared.Model.toUnion_*` lemmas);
+Both maps preserve the field operations, including total inversion, and equality, comparison and
+signs (the `Shared.Model.targetToUnion_*` and `Shared.Model.toUnion_*` lemmas);
 `Shared.Model.targetToUnion_base` shows they extend the base embedding and
-`Shared.Model.toUnion_embed` that coefficient embeddings into child roots keep the image.
-`Shared.Model.add?_union` and `Shared.Model.register?_union` show registration of another context
-keeps existing images. `Shared.union_coverage` and `Shared.Model.union_extend` show every element
-of the relative algebraic closure is the image of a root returned by `Context.roots` over the
-base, so it can be added to any gathering.
+`Shared.Model.toUnion_embed` that coefficient embeddings into child roots keep the image. Given an
+incoming `Shared.Model` and a compatible added context, `Shared.Model.add?_union` and
+`Shared.Model.register?_union` show registration keeps existing images. `Shared.union_coverage` and
+`Shared.Model.union_extend` show every element of the relative algebraic closure is the image of a
+root returned by `Context.roots` over the base, so it can be added to any gathering that has a
+model.
 -/
 
 open scoped List

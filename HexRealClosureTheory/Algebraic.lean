@@ -27,10 +27,11 @@ shortcut whenever it returns `some sign`, gives the sign of the interpreted valu
 `Context.queryPoly_sign` and `Context.evalPoly_reduce` show query reduction and reduction by the
 defining polynomial preserve it. The `Scaled` lemmas relate the polynomial gcd and extended gcd
 computed by long division with a precomputed reciprocal of the divisor's leading coefficient to
-Mathlib's gcd and a Bézout identity. On elements, `Element.denote_add`, `Element.denote_mul`,
-`Element.denote_inv`, `Element.denote_div` and the related `denote` lemmas show the field operations
-are homomorphic, while `Element.equal_spec` and `Element.compare_spec` show equality and comparison
-agree with the interpreted values.
+Mathlib's gcd and a Bézout identity when the interpretation also preserves coefficient division. On
+elements, `Element.denote_add`, `Element.denote_mul`, `Element.denote_inv`, `Element.denote_div` and
+the related `denote` lemmas show the field operations are homomorphic (inversion and division also
+need preservation of coefficient division), while `Element.equal_spec` and `Element.compare_spec`
+show equality and comparison agree with the interpreted values.
 -/
 
 namespace Hex.RealClosure.Algebraic

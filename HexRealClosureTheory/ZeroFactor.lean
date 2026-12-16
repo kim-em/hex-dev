@@ -18,11 +18,10 @@ public section
 with `q(0) ≠ 0` by scanning for its lowest nonzero coefficient (the zero polynomial gives
 `(0, 0)`). Under a coefficient interpretation
 `φ` that reflects zero, `order_eq` shows that the scan computes the trailing degree,
-`remove_factor` and `remove_spec` give the factorization and the degree count, and, for a
-nonzero interpreted input, `remove_multiplicity` identifies `k` as the multiplicity of the root
-`0`. `remove_leadingCoeff`,
-`remove_roots` and `remove_rootMultiplicity` show that the leading coefficient and every nonzero
-root with its multiplicity are unchanged.
+`remove_factor` gives the factorization, and for a nonzero interpreted input `remove_spec` gives the
+degree count, `remove_multiplicity` identifies `k` as the multiplicity of the root `0`, and
+`remove_leadingCoeff`, `remove_roots` and `remove_rootMultiplicity` show that the leading
+coefficient and every nonzero root with its multiplicity are unchanged.
 -/
 
 namespace Hex.RealClosure.ZeroFactor

@@ -32,8 +32,8 @@ companions on three successive root extensions of the rational base, interpreted
     comparison and rational base values
   - interpretation preserves inverses, signs and the zero test, and sends the generator to the
     selected root
-  - value fields increase along the tower and each level is algebraic over the previous one;
-    algebraicity over `ℚ` carries through all three levels
+  - value fields increase along the tower, the final extension is algebraic over its predecessor,
+    and algebraicity over `ℚ` carries through all three levels
   - Yun decomposition at the top level passes `Yun.check`, has squarefree factors for a
     positive-degree `.factors` result, and records every real root of a nonzero input with its
     multiplicity
