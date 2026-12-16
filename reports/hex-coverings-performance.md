@@ -109,7 +109,7 @@ exponents between adjacent rungs' medians. Times are medians at the largest comp
 | `projectDense` | operation count `d⁶` | 2–5, cap at 6 (4) | 957 ms | — | 6.19 11.94 18.46 | **open: superpolynomial, defect (b)** |
 | `searchCoefficient` | representative | 256–16384, cap at 65536 (4) | 17.6 s | −0.84 | 1.00 1.08 1.41 | **open: rational construction (c)** |
 | `liftCoefficient` | representative | 256–16384, cap at 65536 (4) | 16.7 s | −0.86 | 0.99 1.05 1.40 | **open: rational construction (c)** |
-| `checkDegreeDrop` | model `k²` | 4–32 (4) | 554 ms | +0.55 | 1.92 2.51 3.22 | **open: list lookups (d)** |
+| `checkDegreeDrop` | model `k²` | 4–32 (4) | 554 ms | +0.55 | 1.92 2.51 3.22 | fixed (d): 206 ms, β +0.11, local 1.74 2.13 2.45 |
 | `exportAtoms` | model `k²` | 16–256 (2) | 98.5 s | −0.01 | 1.93 1.95 2.00 2.04 | consistent |
 | `checkAtoms` | model `k²` | 16–256 (2) | 1.32 s | +0.01 | 1.92 2.02 2.07 1.94 | consistent |
 | `liftAtomsRational` | model `k` | 64–1024 (4) | 429 ms | +0.00 | 0.98 1.00 1.04 0.95 | consistent |
@@ -227,6 +227,31 @@ compiler specialization of `List.eraseDups` that carries the name `Covering.cros
 symbol is a specialization shared by name. The flat profile does not identify its caller;
 McCallum's path deduplicates the same type in `requiredMcProjection`.
 
+Fixed. The compiled checker now runs `childOK`, `required` and `requiredMcProjection` through
+`@[csimp]` replacements (`childOKImpl`, `requiredImpl`, `requiredMcProjectionImpl` in
+`HexCoverings/Covering.lean`), proved equal to the definitions, so the kernel definitions and
+the accepted certificates do not change. Each reads the family as an array, a point's counts
+through a hash map of its facts (`Cert.countTable`, equal to `lookup` by
+`countTable_getElem?`), and deduplicates with the hash-set `eraseDupsOn`. For a child with `m`
+members of an `F`-member family and `c` facts at its point, `childOK` drops from
+`O(m (F + c))` list steps and polynomial comparisons to `O(F + c + m)` expected hash
+operations. `required`, with `r` count reads and `s` listed singletons and pairs, drops from
+`O(r (F + c) + s²)` to `O(F + c + r + s)`, with `c` the facts at all chain points. And
+`requiredMcProjection`, for `P` projected members, drops from `O(P²)` to `O(P)`. On this
+certificate `m`, `F`, `c`, `r`, `s` and `P` are all `Θ(k²)` at the level-1 section child, so these
+terms fall from `Θ(k⁴)` to `Θ(k²)`. In paired AB/BA runs on one leased CPU
+(`reports/data/hexcoverings-replay-lookups`), `checkDegreeDrop` takes 0.974, 0.855, 0.654
+and 0.366 times the previous time at `k = 4, 8, 16, 32` (563 ms to 206 ms at `k = 32`). The
+local exponents move from 1.93 2.51 3.30 to 1.74 2.13 2.45, and lean-bench's verdict moves from
+inconclusive (β +0.58) to consistent with `Θ(k²)` (β +0.11). The last local exponent is
+still above 2 and is not attributed. Other per-member reads of the
+checker still scan lists: `members.all (· < fam.length)` in `checkNode`, and `countOf` in
+`Cell.mem`, `checkSector` and the chain-point checks. Those are kernel-facing definitions
+and are not changed here. `checkAtoms`, whose children have few members, is unchanged
+(0.990–1.009). Kernel replay of the `KernelRefutations` theorems and the `nra` goals
+gives per-case ratios 1.000–1.045 (median 1.017), against 0.895–1.035 in an A/A control on
+the same schedule. The kernel unfolds the same definitions in both arms.
+
 Export of the same family has the analogous linear scans. Each node maps its boundary
 members to family indices with `fam.findIdx?` (`exportCoverM`,
 `HexCoverings/CoveringExport.lean`). For the level-1 section child, whose boundary is the
@@ -235,8 +260,8 @@ each usually decided at the first term. `exportDegreeDrop` keeps the quadratic m
 the intended work. Its observed exponents (up to 2.06) are consistent with that model on
 this schedule, but the total time alone does not say which of the scan and the per-fact
 `bracket` cost dominates, and the model does not cover the scan. `searchDegreeDrop`
-agrees with `Θ(k²)`. Open: indexing the families by arrays and the counts by member would
-remove these terms from both the replay and the export.
+agrees with `Θ(k²)`. The replay terms are fixed above. The export's `fam.findIdx?` scans
+are replaced by `indexOf` hash maps in #11595.
 
 **(e) Unattributed excess in `produceWitness`.** Declared `Θ(d⁴)` integer operations
 (derivation in the bench module: `mulDense` products and leading-term exact division, no sorting), accepted as a
@@ -315,7 +340,7 @@ their factors (literal diff at `k = 2`), so its byte counts equal those of `atom
 rendered rung. `searchDegreeDrop` and `exportDegreeDrop` agree with `Θ(k²)` on this
 schedule. The export path also contains `Θ(k²)` linear scans (`fam.findIdx?`) making
 `Θ(k⁴)` comparisons, and the
-replay's list lookups exceed the model. Both are under finding (d).
+replay's list lookups exceeded the model. Both are under finding (d), now fixed.
 
 **Representative families (`*Interleaved*`).** Their formulas are operation counts with
 descriptive verdicts and no timing-scaling claim; the bench module derives the source

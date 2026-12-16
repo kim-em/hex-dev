@@ -198,7 +198,10 @@ def requiredWith (count : Nat → Nat → Option Count) (pts : List (Bound × Co
 
 /-- `required` with the family as an array and the counts at each chain point in a hash map
 (`Cert.countTable`), so that a child with many members reads each count in constant expected
-time, and with hash-set deduplication. -/
+time, and with hash-set deduplication. With `r` count reads, `F` family members, `c` facts in
+all at the chain points and `s` listed singletons and pairs, `required` costs
+`O(r (F + c) + s²)` list steps and comparisons; this costs `O(F + c + r + s)` expected hash
+operations. -/
 def requiredImpl (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
     (children : List Node) : List (List Nat) :=
   let arr := fam.toArray
@@ -274,7 +277,8 @@ def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
 
-/-- `requiredMcProjection`, deduplicating with a hash set (`eraseDupsOn`). -/
+/-- `requiredMcProjection`, deduplicating with a hash set (`eraseDupsOn`): `O(P)` expected hash
+operations for `P` projected members, against `O(P²)` comparisons for `List.eraseDups`. -/
 def requiredMcProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => eraseDupsOn id qss.flatten
@@ -379,7 +383,9 @@ def childOK : Operator → List KPoly → List Nat → Counts → Nat → Bool
     | none => false
 
 /-- `childOK` with the family as an array and the counts in a hash map (`Cert.countTable`), so
-that a child with many members reads each in constant expected time. -/
+that a child with many members reads each in constant expected time. For `m` members, a family
+of `F` polynomials and `c` facts at the child's point, `childOK` costs `O(m (F + c))` list steps
+and polynomial comparisons; this costs `O(F + c + m)` expected hash operations. -/
 def childOKImpl : Operator → List KPoly → List Nat → Counts → Nat → Bool
   | .collins, _, _, _, _ => true
   | .mcCallum, fam, members, cs, k =>
