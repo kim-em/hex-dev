@@ -615,6 +615,32 @@ run_meta do
       logInfo m!"foreign reified value: semiring rejected {semi.isFailure}, conversion rejected \
         {conv.isFailure}"
 
+-- The session check comes before classification: a foreign ring view whose
+-- classification identity is out of range in this session, and a hand-built
+-- view with no session, fail with the session message rather than declining.
+/--
+info: out-of-range foreign view: internal error: the reified value does not belong to this session
+---
+info: anonymous view: internal error: the reified value does not belong to this session
+-/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `n (mkConst ``Nat) fun n => do
+  withLocalDeclD `x intExpr fun x => do
+    let rx ← Hex.Reflect.run do
+      let .success rx _ ← reifyCommRing x | throwError "declined"
+      return rx
+    let report (label : String) (o : ProviderOutcome Conversion) : MetaM Unit :=
+      match o with
+      | .failure f => logInfo m!"{label}: {f.toMessageData}"
+      | _ => logInfo m!"{label}: not a failure"
+    Hex.Reflect.run do
+      -- this session classifies only a semiring, so it has no ring at `rx.ringId`
+      let .success _ _ ← reifyCommSemiring n | throwError "declined"
+      let s ← sealAtoms
+      report "out-of-range foreign view" (← convert rx s .lex)
+      report "anonymous view" (← convert { rx with session := .anonymous } s .lex)
+
 -- Every field of a conversion key takes part in cache identity: a key agrees
 -- with itself, and changing any one field, including the exact characteristic
 -- evidence to a definitionally equal term, gives a key that does not agree.

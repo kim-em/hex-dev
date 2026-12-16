@@ -101,8 +101,10 @@ Findings and their fixes:
 - A reified value did not record its session, so another session's view of
   `n` could be sealed or converted against a session whose atom at the same
   index is `m`. Reified values now carry the session's name, drawn from the
-  name generator at its first reification, and `sealSemiring` and `convert`
-  reject a value from another session.
+  name generator at its first reification. `ringOf`, `sealSemiring` and
+  `convert` reject a value from another session, or one with no session,
+  before classification or provider selection, and `Conversion.mkProof`
+  rejects a sealed environment that is not the session's own.
 - A conversion cache hit could return an earlier provider's auxiliary
   instances: two providers differing only in `auxInstances` had the same
   key. The conversion key now includes them.
