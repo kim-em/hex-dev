@@ -101,9 +101,11 @@ target hexgroebnerRowsO pkg : FilePath := do
   let hash ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "monomial_hash.h"
   let install ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "pair_install.h"
   let signature ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "signature.h"
+  let valid ← inputTextFile <| pkg.dir / "HexGroebner" / "ffi" / "row_valid.h"
   let inputs := (source.zipWith (fun source _ => source) trie).zipWith (fun source _ => source) hash
   let inputs := inputs.zipWith (fun source _ => source) install
   let inputs := inputs.zipWith (fun source _ => source) signature
+  let inputs := inputs.zipWith (fun source _ => source) valid
   buildO oFile inputs #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-fPIC", "-DLEAN_EXPORTING"] (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
@@ -300,11 +302,13 @@ target hexgroebnerEliminationO pkg : FilePath := do
   let delayed ← inputTextFile (directory / "matrix_delayed.h")
   let parallel ← inputTextFile (directory / "matrix_parallel.h")
   let group ← inputTextFile (directory / "matrix_group.h")
+  let valid ← inputTextFile (directory / "row_valid.h")
   let inputs := (source.zipWith (fun source _ => source) header).zipWith
     (fun source _ => source) simd
   let inputs := inputs.zipWith (fun source _ => source) delayed
   let inputs := inputs.zipWith (fun source _ => source) parallel
   let inputs := inputs.zipWith (fun source _ => source) group
+  let inputs := inputs.zipWith (fun source _ => source) valid
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "matrix_eliminate.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
     #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING", "-DNDEBUG"]
