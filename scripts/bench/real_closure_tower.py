@@ -296,11 +296,14 @@ def main():
                 neutral.neutral_file(path)
         record['artifacts'] = {p.name: digest(p) for p in sorted(destination.iterdir())
                                if p.is_file() and p != manifest}
-        stop = signal.sigtimedwait(STOP, 0)
-        if stop is not None and record.get('status') == 'completed':
-            record.update(status='failed', error=f'stopped by signal {stop.si_signo}')
         save()
+        # A stop request that arrived before the manifest was written fails
+        # the run; one arriving after this check comes after the run ended.
+        stop = signal.sigtimedwait(STOP, 0)
         if stop is not None:
+            if record.get('status') == 'completed':
+                record.update(status='failed', error=f'stopped by signal {stop.si_signo}')
+                save()
             raise SystemExit(128 + stop.si_signo)
 
 

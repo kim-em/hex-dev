@@ -182,6 +182,17 @@ def selects_least(level, record, found, coefficients):
     return candidates == [0]
 
 
+def strict_object(pairs):
+    keys = [k for k, _ in pairs]
+    if len(set(keys)) != len(keys):
+        raise ValueError(f'duplicate keys {keys}')
+    return dict(pairs)
+
+
+def load(line):
+    return json.loads(line, object_pairs_hook=strict_object)
+
+
 def sign(value):
     if value > 0:
         return 1
@@ -213,13 +224,15 @@ def main():
         seen, requested = [], None
         lines = path.read_text().splitlines()
         # Exactly one footer, on the last line, after every observation.
-        footers = [i for i, line in enumerate(lines) if 'fingerprint' in json.loads(line)]
-        footer = json.loads(lines[-1]) if lines else {}
+        footers = [i for i, line in enumerate(lines) if 'fingerprint' in load(line)]
+        footer = load(lines[-1]) if lines else {}
+        arms = {load(line).get('arm') for line in lines}
         if footers == [len(lines) - 1] and set(footer) == {'arm', 'stages', 'fingerprint'} \
-                and type(footer['fingerprint']) is int and type(footer['stages']) is int:
+                and type(footer['fingerprint']) is int and type(footer['stages']) is int \
+                and len(arms) == 1 and footer['arm'] in ('clean', 'eager'):
             requested = footer['stages']
         for line in lines:
-            row = json.loads(line)
+            row = load(line)
             if 'observation' not in row:
                 continue
             o = row['observation']
