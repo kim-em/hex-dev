@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Ticked.lean",
+  "baseline_blob": null,
+  "current_blob": "6b8374175523c84a57271dd5260e900db1b4a2e3",
+  "reason": "New module of ticked twins (`ZPoly.factorizeM` and the recombination search). The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged. Its #guards run during elaboration, not at service startup."
+}

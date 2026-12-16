@@ -8,6 +8,7 @@ module
 
 public import HexBasic.Rand
 public import HexBerlekampZassenhaus.Factorization
+public import HexBerlekampZassenhaus.Ticked
 public import HexMvFactor.Leading
 public import HexPolyZGcd.SquareFree
 
@@ -159,6 +160,38 @@ def probe (_cfg : Config) (i : Fin (n + 1))
           -- squarefree with one irreducible factor, so the primitive subject
           -- is irreducible and nothing is distributed or lifted.
           .ok (⟨a, [image], [leadingCoeff], [u]⟩, r)
+      | some uni =>
+          match distribute? i cmp' a lc uni factorization.scalar with
+          | none => .error .leadingSplit
+          | some (leading, images) =>
+              if MvHensel.uniProduct images != image ||
+                  MvHensel.mvProduct leading != leadingCoeff then
+                .error .leadingSplit
+              else
+                .ok (⟨a, images, leading, uni⟩, r)
+
+/-- Ticked twin of `probe`: the image is factored by `ZPoly.factorizeM tick`, whose
+recombination search ticks.  The probe is untrusted, as `probe`'s is: lifts built on it
+reach users only through `checkDecomp`. -/
+def probeM {m : Type → Type} [Monad m] (tick : m PUnit) (_cfg : Config) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (a : Fin n → Int) (s : MvPoly (n + 1) Int cmp)
+    (lc : Decomp n cmp') (r : Rand) :
+    m (Except PointReject (Probe n cmp cmp' × Rand)) :=
+  let values := Vector.ofFn a
+  let a : Fin n → Int := fun j => values.get j
+  let leadingCoeff := MvHensel.lcIn i cmp' s
+  if MvPoly.eval a leadingCoeff = 0 then
+    pure (.error .degreeDrop)
+  else
+    let image := MvHensel.imageAt i cmp' a s
+    if !squareFreeImage image then
+      pure (.error .notSquarefree)
+    else do
+      let factorization ← ZPoly.factorizeM tick image
+      pure <| match primitiveFactors factorization.factors.toList with
+      | none => .error .notSquarefree
+      | some [u] => .ok (⟨a, [image], [leadingCoeff], [u]⟩, r)
       | some uni =>
           match distribute? i cmp' a lc uni factorization.scalar with
           | none => .error .leadingSplit
@@ -467,7 +500,7 @@ def scoutPointsM {m : Type → Type} [Monad m] (tick : m PUnit)
           pure ⟨best, accepted, attempts, last, r, false, []⟩
         else do
           tick
-          match probe cfg i cmp' a s lc r with
+          match ← probeM tick cfg i cmp' a s lc r with
           | .error reject =>
               go r (fuel - 1) scouts (attempts + 1) (some reject) best
                 accepted points
@@ -497,7 +530,7 @@ def scoutPointsM {m : Type → Type} [Monad m] (tick : m PUnit)
         if fuel = 0 then pure none
         else do
           tick
-          match probe cfg i cmp' a s lc base.rand with
+          match ← probeM tick cfg i cmp' a s lc base.rand with
           | .ok (candidate, _) =>
               if candidate.images.length < bound then
                 pure <| some ⟨some candidate,
@@ -559,7 +592,7 @@ def scoutPrimesM {m : Type → Type} [Monad m] (tick : m PUnit) (cfg : Config) (
     | a :: points =>
         if isSeen a then go found points else do
         tick
-        match probe cfg i cmp' a s lc primed.2 with
+        match ← probeM tick cfg i cmp' a s lc primed.2 with
         | .error _ => go found points
         | .ok (candidate, _) =>
             let least := (found.map (·.images.length)).getD bound

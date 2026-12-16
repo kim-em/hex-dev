@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/All.lean",
+  "baseline_blob": "d2e39f3cfbddb53b80500209c5c70d719c2e0d54",
+  "current_blob": "b88c8f4383a39b2876cb0dbc6ffd43de4a58df94",
+  "reason": "Adds `public import HexBerlekampZassenhaus.Ticked` to the aggregate. All is outside the service's import graph. The new definitions are outside the measured service's factorization call graph: hexbz_factor_service still dispatches to the pure ZPoly.factorize, and no definition it reaches is edited, so the compiled code the hex-factor sweep times is unchanged."
+}
