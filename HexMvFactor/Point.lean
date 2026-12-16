@@ -138,6 +138,11 @@ def probe (_cfg : Config) (i : Fin (n + 1))
     (a : Fin n → Int) (s : MvPoly (n + 1) Int cmp)
     (lc : Decomp n cmp') (r : Rand) :
     Except PointReject (Probe n cmp cmp' × Rand) :=
+  -- Read every coordinate once: a shell point is a closure that unranks a
+  -- coordinate on each read, and evaluation, distribution and the lift
+  -- read them many times.  The probe keeps this point.
+  let values := Vector.ofFn a
+  let a : Fin n → Int := fun j => values.get j
   let leadingCoeff := MvHensel.lcIn i cmp' s
   if MvPoly.eval a leadingCoeff = 0 then
     .error .degreeDrop
@@ -300,13 +305,11 @@ def shellPointAt : (dimension radius rank : Nat) → Fin dimension → Int
           fun i => Fin.cases (Int.ofNat actualRadius)
             (cubePointAt dimension actualRadius tailRank) i
 
-/-- A point with every coordinate evaluated once. `shellPointAt` and
-`cubePointAt` build a chain of closures that unranks a coordinate on every
-read, at a cost growing with the dimension, and evaluation, distribution and
-lifting read the point's coordinates many times. `boundedShellOrder`
-materializes all of its points up front, including any the search never
-reaches: up to 256 points by default, each with one fewer coordinate than
-the ring's arity. -/
+/-- The point read back through a vector of its coordinates.  The compiler
+eta-expands this definition, so each read rebuilds the vector; `probe` and
+the image-certificate point loop read a point's coordinates once into a
+vector themselves.  `shellPointAt` and `cubePointAt` build a chain of
+closures that unranks a coordinate on every read. -/
 def materialize (a : Fin n → Int) : Fin n → Int :=
   (Vector.ofFn a).get
 

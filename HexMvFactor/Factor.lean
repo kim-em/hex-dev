@@ -527,6 +527,9 @@ def imagePoints {m : Nat}
   | attempts, scouts, point :: points =>
       if attempts = cfg.pointFuel || scouts = cfg.pointScouts then none
       else
+        -- Read every coordinate of the shell point once, as `probe` does.
+        let values := Vector.ofFn point
+        let point : Fin m → Int := fun j => values.get j
         let keepsDegree :=
           MvPoly.eval point (MvHensel.lcIn i Mono.lex g) != 0
         match imageCertAt? i g point with
