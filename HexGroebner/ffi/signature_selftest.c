@@ -9,7 +9,8 @@
 /* Compares sig_band, with and without AVX-512, sig_band16 and sig_band32 with each
    of their kernels, and sig_single with row-by-row reduction of
    the band rows by the pivots and by the remainders of earlier band rows, and
-   the masked syzygy sets with a linear model without masks. */
+   the masked syzygy sets with a linear model without masks; and sig_group16
+   with the rows one after the other, installs included. */
 
 static void require(int condition,const char *message) {
     if(!condition) {fprintf(stderr,"signature_selftest: %s\n",message);exit(1);}
@@ -237,6 +238,127 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
     free(s.oe);free(s.om);free(model);free(wide);free(q);free(packed);
 }
 
+/* sig_group16 against the rows one after the other: a candidate with a free
+   leading column is installed as a monic pivot, otherwise skipped (mode 2)
+   or reduced; every kernel gives the same rows and records; and without
+   candidates the records add up to sig_band16's counters. */
+static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,unsigned density,
+        unsigned candidates) {
+    struct sig_frame f;memset(&f,0,sizeof f);
+    f.p=p;f.big=(UINT64_C(1)<<63)/p*p;f.columns=columns;f.w=p<=256?1:2;
+    f.slot=calloc(columns,4);
+    uint32_t *pc[64+SIG_NARROW],*pv[64+SIG_NARROW],pn[64+SIG_NARROW];
+    unsigned made=0;
+    for(unsigned i=0;i<npivots;++i) {
+        uint32_t lead=(uint32_t)below(columns);
+        if(f.slot[lead]) continue;
+        uint32_t *c=malloc(4*columns),*v=malloc(4*columns);
+        uint32_t n=random_row(p,columns,lead,density,c,v);
+        v[0]=1;
+        require(sig_own(&f,c) && sig_own(&f,v) && sig_push(&f,c,v,n),"allocation");
+        pc[made]=c;pv[made]=v;pn[made]=n;++made;
+        f.slot[lead]=made;
+    }
+    uint32_t *bc[SIG_NARROW],*bv[SIG_NARROW],bn[SIG_NARROW];uint8_t cand[SIG_NARROW];
+    for(unsigned b=0;b<nb;++b) {
+        bc[b]=malloc(4*columns);bv[b]=malloc(4*columns);
+        /* candidates often share leading columns, so some find theirs taken */
+        uint32_t from=(uint32_t)below(b && below(3)==0?columns/4+1:columns);
+        bn[b]=random_row(p,columns,from,density,bc[b],bv[b]);
+        cand[b]=!f.slot[from] && below(100)<candidates?(uint8_t)(1+below(2)):0;
+    }
+    uint32_t q=(uint32_t)p;
+    for(unsigned k=0;k<4;++k) q=(uint32_t)(uint16_t)(q*(UINT32_C(0x10002)-(uint32_t)(uint16_t)(p*q)));
+    uint32_t r2=(uint32_t)((UINT64_C(1)<<32)%p);
+    uint32_t *oc[3][SIG_NARROW],*ov[3][SIG_NARROW],on[3][SIG_NARROW];
+    struct sig_lane ln[3][SIG_NARROW];struct sig_pivot ip[3][SIG_NARROW];
+    int simd=sig_narrow_simd();
+    for(int k=0;k<=simd;++k) {
+        for(unsigned b=0;b<nb;++b) {oc[k][b]=malloc(4*columns);ov[k][b]=malloc(4*columns);}
+        memset(ip[k],0,sizeof ip[k]);
+        uint16_t *bd=(uint16_t *)sig_alloc_band((size_t)columns*SIG_NARROW/4+8);
+        require(bd!=NULL,"allocation");
+        sig_group16(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,oc[k],ov[k],on[k],
+                    k,q,r2,cand,ln[k],ip[k]);
+        for(size_t i=0;i<(size_t)columns*SIG_NARROW+32;++i) require(!bd[i],"group accumulator not cleared");
+        free(bd);
+    }
+    for(int k=1;k<=simd;++k)
+        for(unsigned b=0;b<nb;++b) {
+            require(!memcmp(&ln[k][b],&ln[0][b],sizeof ln[k][b]),"group records differ");
+            require(on[k][b]==on[0][b] && !memcmp(oc[k][b],oc[0][b],4*on[k][b]) &&
+                    !memcmp(ov[k][b],ov[0][b],4*on[k][b]),"group rows differ");
+        }
+    int any=0;for(unsigned b=0;b<nb;++b) any|=cand[b];
+    if(!any) {
+        uint32_t *c2[SIG_NARROW],*v2[SIG_NARROW],n2[SIG_NARROW];uint64_t w=0,red=0,sub=0;
+        for(unsigned b=0;b<nb;++b) {c2[b]=malloc(4*columns);v2[b]=malloc(4*columns);}
+        uint16_t *bd=(uint16_t *)sig_alloc_band((size_t)columns*SIG_NARROW/4+8);
+        sig_band16(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,c2,v2,n2,&w,&red,&sub,0,q,r2);
+        free(bd);
+        uint64_t from=UINT64_MAX,last=0,gw=0,gr=0,gs=0;
+        for(unsigned b=0;b<nb;++b) {
+            require(n2[b]==on[0][b] && !memcmp(c2[b],oc[0][b],4*n2[b]) && !memcmp(v2[b],ov[0][b],4*n2[b]),
+                    "group row differs from band");
+            if(bc[b][0]<from) from=bc[b][0];
+            if(bc[b][bn[b]-1]>last) last=bc[b][bn[b]-1];
+            if(ln[0][b].last>last) last=ln[0][b].last;
+            gw+=ln[0][b].subs;gs+=ln[0][b].subs;gr+=ln[0][b].red+(uint64_t)__builtin_popcount(ln[0][b].redm);
+            for(uint32_t m=ln[0][b].relm;m;m&=m-1) gw+=on[0][__builtin_ctz(m)]-1;
+            free(c2[b]);free(v2[b]);
+        }
+        require(gw+last+1-from==w && gr==red && gs==sub,"group records differ from band counters");
+    }
+    int prime=1;
+    for(uint64_t d=2;d*d<=p;++d) if(p%d==0) prime=0;
+    uint64_t *d=malloc(8*(size_t)columns);
+    for(unsigned b=0;b<nb && prime;++b) {
+        const struct sig_lane *L=&ln[0][b];
+        if(cand[b]) {
+            int taken=f.slot[bc[b][0]]!=0;
+            require(L->fate==(taken?(cand[b]==2?2:3):1),"candidate fate");
+            if(L->fate==1) {
+                uint64_t inv=sig_inverse(p,bv[b][0]);
+                require(L->unit && ip[0][b].n==bn[b],"installed row");
+                uint32_t *c=malloc(4*bn[b]),*v=malloc(4*bn[b]);
+                for(uint32_t i=0;i<bn[b];++i) {
+                    c[i]=bc[b][i];v[i]=(uint32_t)(bv[b][i]*inv%p);
+                    require(ip[0][b].col[i]==c[i] && ip[0][b].val[i]==v[i],"installed pivot");
+                }
+                require(sig_own(&f,c) && sig_own(&f,v),"allocation");
+                pc[made]=c;pv[made]=v;pn[made]=bn[b];++made;
+                f.slot[c[0]]=made;
+                continue;
+            }
+            if(L->fate==2) {require(!on[0][b],"skipped row has a remainder");continue;}
+        } else require(L->fate==0,"band row fate");
+        memset(d,0,8*(size_t)columns);
+        for(uint32_t i=0;i<bn[b];++i) d[bc[b][i]]=bv[b][i];
+        reduce_dense(p,columns,d,f.slot,pc,pv,pn);
+        uint32_t n=0;
+        for(uint32_t k=0;k<columns;++k) if(d[k]) {
+            require(n<on[0][b] && oc[0][b][n]==k && ov[0][b][n]==d[k],"group row differs from model");
+            ++n;
+        }
+        require(n==on[0][b],"group row length differs from model");
+        if(!n) continue;
+        uint64_t inv=sig_inverse(p,d[oc[0][b][0]]);
+        uint32_t *c=malloc(4*n),*v=malloc(4*n);
+        for(uint32_t i=0;i<n;++i) {c[i]=oc[0][b][i];v[i]=(uint32_t)(ov[0][b][i]*inv%p);}
+        require(sig_own(&f,c) && sig_own(&f,v),"allocation");
+        pc[made]=c;pv[made]=v;pn[made]=n;++made;
+        f.slot[c[0]]=made;
+    }
+    free(d);
+    for(int k=0;k<=simd;++k)
+        for(unsigned b=0;b<nb;++b) {
+            free(oc[k][b]);free(ov[k][b]);
+            free((void *)ip[k][b].col);free((void *)ip[k][b].val);
+        }
+    for(unsigned b=0;b<nb;++b) {free(bc[b]);free(bv[b]);}
+    sig_release(&f);
+}
+
 /* Shoup multipliers equal floor(a*2^32/p), and the lazy update keeps a cell
    in [0,2p) congruent to t - a*c, at random and extreme residues. */
 static void shoup_case(uint64_t p) {
@@ -266,6 +388,12 @@ int main(void) {
     const uint64_t dense[]={3,32003,65521,65535,65537,2147483647};
     for(unsigned i=0;i<sizeof dense/sizeof *dense;++i)
         for(unsigned t=0;t<20;++t) band_case(dense[i],64+(uint32_t)below(200),64,1,90);
+    /* Groups of bands across candidates over odd moduli below 2^16. */
+    const uint64_t odd[]={3,7,9,251,32003,32749,65521,65535};
+    for(unsigned i=0;i<sizeof odd/sizeof *odd;++i)
+        for(unsigned t=0;t<120;++t)
+            group_case(odd[i],8+(uint32_t)below(160),(unsigned)below(64),1+(unsigned)below(SIG_NARROW),
+                       5+(unsigned)below(60),t%4?40:0);
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));

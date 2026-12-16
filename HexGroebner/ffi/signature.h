@@ -17,7 +17,10 @@
    to SIG_NARROW rows, and those of more than SIG_BAND rows use UInt16 lanes
    (sig_band16); over other p bands have up to SIG_WIDE rows, and those of
    more than SIG_BAND rows use u32 lanes (sig_band32); all three give bandPortable's results and counters for any band, so
-   the choice is only a matter of speed. Every pivot application adds (p-v)
+   the choice is only a matter of speed. Over an odd p < 2^16 the bands between rows
+   that would set the pivot of their free leading column are also reduced
+   together, as a group (sig_group16 and sig_group), with stepPortable's
+   results and counters. Every pivot application adds (p-v)
    times the pivot's tail, subtracting big, the largest multiple of p below
    2^63, where the sum reaches it: entries stay below 2^63 and are reduced
    modulo p only when their column is read. Band rows are reduced by the
@@ -695,6 +698,162 @@ static void sig_band32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc
     *work+=last+1-from;
 }
 
+/* A group of band rows over an odd p < 2^16, which may include rows that
+   would set the pivot of their free leading column (candidates): the bands
+   between such rows reduced together in one pass. A candidate's fate is
+   decided at its leading column, where every earlier row has passed it:
+   with no earlier row leading there it is installed unreduced, as a monic
+   pivot for the later rows only; otherwise a duplicate is skipped and any
+   other candidate is reduced as a band row from that column on. The
+   remainders are those of the rows one band at a time, a remainder modulo
+   pivots of distinct leading columns being unique. The counters are not:
+   the kernel records per row what the band partition of stepPortable
+   charges for it, and sig_group charges them band by band. */
+struct sig_lane {
+    uint64_t subs;      /* entries of the applied pivots: frame pivots and installed rows */
+    uint32_t red;       /* their number */
+    uint32_t last;      /* their greatest last column */
+    uint32_t redm,relm; /* earlier rows reducing this one, and those with rel != 0 */
+    uint32_t owner;     /* for a candidate not installed: the row leading at its column */
+    uint8_t fate;       /* 0 band row, 1 installed, 2 skipped, 3 candidate reduced */
+    uint8_t unit;       /* installed: whether its leading residue was invertible */
+};
+static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *bc,
+        const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
+        uint32_t *on,int simd,uint32_t pi,uint32_t r2,const uint8_t *cand,struct sig_lane *ln,
+        struct sig_pivot *ip) {
+    const uint32_t p=(uint32_t)f->p;
+    uint64_t from=f->columns,last=0;
+    uint32_t rel[SIG_NARROW][SIG_NARROW],e[SIG_NARROW],inv[SIG_NARROW];
+    uint64_t lead[SIG_NARROW];
+    /* Lazy cells as in sig_band16. */
+    const int lazy=simd==2 && nb>16 && p<32768;
+    const uint32_t lp=lazy?p:0;
+    const uint64_t shoup=(UINT64_C(1)<<48)/p+1;
+    uint16_t m[SIG_NARROW] __attribute__((aligned(64)));
+    uint16_t a[SIG_NARROW] __attribute__((aligned(64)));
+    uint32_t rm[SIG_NARROW];
+    memset(rel,0,sizeof rel);memset(m,0,sizeof m);memset(a,0,sizeof a);memset(rm,0,sizeof rm);
+    /* Candidates still ahead of their leading column, the least of which is nextc. */
+    uint32_t pend=0;uint64_t nextc=UINT64_MAX;
+    for(unsigned b=0;b<nb;++b) {
+        ln[b]=(struct sig_lane){0,0,0,0,0,SIG_NARROW,0,0};
+        if(cand[b]) {pend|=UINT32_C(1)<<b;if(bc[b][0]<nextc) nextc=bc[b][0];}
+        else for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_NARROW+b]=(uint16_t)bv[b][i];
+        if(bc[b][0]<from) from=bc[b][0];
+        if(bc[b][bn[b]-1]>last) last=bc[b][bn[b]-1];
+        on[b]=0;lead[b]=UINT64_MAX;e[b]=0;
+    }
+    for(uint64_t k=from;k<=last;++k) {
+        uint16_t *x=bd+(size_t)k*SIG_NARROW;
+        const int cc=k==nextc;
+        uint64_t w8[8];memcpy(w8,x,64);
+        if(!cc && !(w8[0]|w8[1]|w8[2]|w8[3]|w8[4]|w8[5]|w8[6]|w8[7])) continue;
+        uint32_t s=f->slot[k];
+        if(s) {
+            uint32_t mask=0;
+            if(simd==2 && nb>16) mask=sig_head16(x,p,lp,lazy,shoup,r2,pi,a,m);
+            else {
+                for(unsigned b=0;b<nb;++b) {
+                    uint32_t v=x[b],y=v-lp;x[b]=0;
+                    v=y<v?y:v;a[b]=(uint16_t)v;
+                    if(v) mask|=UINT32_C(1)<<b;
+                }
+                for(unsigned b=0;b<nb;++b) m[b]=a[b]?(uint16_t)sig_mont(a[b],r2,p,pi):0;
+            }
+            if(!mask) continue;
+            unsigned nz=(unsigned)__builtin_popcount(mask),one=(unsigned)__builtin_ctz(mask);
+            const struct sig_pivot *pv=&f->piv[s-1];
+            const uint32_t pl=pv->col[pv->n-1];
+            for(uint32_t q=mask;q;q&=q-1) {
+                struct sig_lane *t=&ln[__builtin_ctz(q)];
+                t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
+            }
+            if(nz==1) {
+                const sig_u32 *c=pv->col,*w=pv->val;uint32_t mm=m[one];
+                for(uint32_t j=1;j<pv->n;++j) {
+                    uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
+                    *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                }
+            }
+            else if(lazy) sig_sub16_lazy(bd,pv,a,m,p);
+            else if(simd==2 && nb>16) sig_sub16_avx512(bd,pv,m,p,pi);
+            else if(simd) sig_sub16_avx2(bd,pv,m,p,pi,nb>16?2:1);
+            else sig_sub16_scalar(bd,pv,m,p,pi);
+            if(pl>last) last=pl;
+            continue;
+        }
+        /* A free column: the rows in order, as in sig_band16, and a candidate
+           leading here decided in its turn. The rows after an installed row
+           apply it as a pivot, by their entry corrected for the earlier
+           rows, which do not apply it. */
+        unsigned owner=SIG_NARROW;
+        uint32_t em=0,apply=0;int il=-1;
+        for(unsigned b=0;b<nb;++b) {
+            if(cc && (pend>>b&1) && bc[b][0]==k) {
+                pend&=~(UINT32_C(1)<<b);
+                if(owner<b || il>=0) {
+                    ln[b].owner=owner<b?owner:(uint32_t)il;
+                    if(cand[b]==2) {ln[b].fate=2;continue;}
+                    ln[b].fate=3;
+                    for(uint32_t i=0;i<bn[b];++i) bd[(size_t)bc[b][i]*SIG_NARROW+b]=(uint16_t)bv[b][i];
+                } else {
+                    ln[b].fate=1;il=(int)b;
+                    uint32_t *pc=malloc(4*bn[b]),*pw=malloc(4*bn[b]);
+                    if(!pc || !pw) sig_oom();
+                    uint32_t iv=(uint32_t)sig_inverse(p,bv[b][0]);
+                    ln[b].unit=bv[b][0]*iv%p==1;
+                    memcpy(pc,bc[b],4*bn[b]);
+                    for(uint32_t i=0;i<bn[b];++i) pw[i]=bv[b][i]*iv%p;
+                    ip[b]=(struct sig_pivot){pc,pw,bn[b]};
+                    continue;
+                }
+            }
+            uint32_t acc=x[b],y=acc-lp,q=rm[b]&em;
+            acc=y<acc?y:acc;x[b]=0;
+            if(!acc && !q) continue;
+            for(;q;q&=q-1) {
+                unsigned c=(unsigned)__builtin_ctz(q);
+                uint32_t t=rel[b][c]*e[c]%p;
+                acc=acc>=t?acc-t:acc+p-t;
+            }
+            uint32_t v=acc;
+            if(v && il>=0) {a[b]=(uint16_t)v;apply|=UINT32_C(1)<<b;continue;}
+            if(v && owner<b) {
+                /* Zero only for a composite p, where the inverse is no inverse. */
+                rel[b][owner]=v*inv[owner]%p;v=0;
+                ln[b].redm|=UINT32_C(1)<<owner;
+                if(rel[b][owner]) {rm[b]|=UINT32_C(1)<<owner;ln[b].relm|=UINT32_C(1)<<owner;}
+            }
+            else if(v && lead[b]==UINT64_MAX) {lead[b]=k;owner=b;inv[b]=(uint32_t)sig_inverse(p,v);}
+            e[b]=v;
+            if(v) {em|=UINT32_C(1)<<b;oc[b][on[b]]=(uint32_t)k;ov[b][on[b]++]=v;}
+        }
+        if(cc) {nextc=UINT64_MAX;for(unsigned b=0;b<nb;++b) if((pend>>b&1) && bc[b][0]<nextc) nextc=bc[b][0];}
+        if(apply) {
+            const struct sig_pivot *pv=&ip[il];
+            const uint32_t pl=pv->col[pv->n-1];
+            unsigned nz=(unsigned)__builtin_popcount(apply),one=(unsigned)__builtin_ctz(apply);
+            for(unsigned b=0;b<SIG_NARROW;++b) m[b]=(apply>>b&1)?(uint16_t)sig_mont(a[b],r2,p,pi):0;
+            for(uint32_t q=apply;q;q&=q-1) {
+                struct sig_lane *t=&ln[__builtin_ctz(q)];
+                t->subs+=pv->n;++t->red;if(pl>t->last) t->last=pl;
+            }
+            if(nz==1) {
+                const sig_u32 *c=pv->col,*w=pv->val;uint32_t mm=m[one];
+                for(uint32_t j=1;j<pv->n;++j) {
+                    uint16_t *t=bd+(size_t)c[j]*SIG_NARROW+one;uint32_t prod=sig_mont(mm,w[j],p,pi);
+                    *t=(uint16_t)(*t>=prod?*t-prod:*t+p-prod);
+                }
+            }
+            else if(simd==2) sig_sub16_avx512(bd,pv,m,p,pi);
+            else if(simd) sig_sub16_avx2(bd,pv,m,p,pi,nb>16?2:1);
+            else sig_sub16_scalar(bd,pv,m,p,pi);
+            if(pl>last) last=pl;
+        }
+    }
+}
+
 /* sig_band for one row, on a contiguous dense row dr: the same reductions,
    outputs and counters, without the band's interleaving. Over p < 2^16 an
    entry accumulates exactly: it starts below p and each pivot application
@@ -985,6 +1144,175 @@ static int sig_keep(struct sig_frame *f,struct sig_row *x,uint64_t inv) {
     return sig_push(f,x->col,x->val,(uint32_t)x->n);
 }
 
+/* Groups of bands over an odd p < 2^16. A group is read when, among the next
+   SIG_NARROW rows taken as band rows or candidates, a candidate precedes a
+   band row and more than SIG_GROUP_MIN are band rows; fewer gain too little
+   over the bands one at a time. The test reads only modes, sizes and leading
+   columns; rows are validated as they are taken. */
+#define SIG_GROUP_MIN 8
+static int sig_groupable(const struct sig_frame *f,b_lean_obj_arg rows,const uint8_t *md,
+        uint64_t r,size_t nr) {
+    unsigned lanes=1,real=1;int seen=0,inner=0;
+    for(uint64_t l=r+1;l<nr && lanes<SIG_NARROW;++l) {
+        lean_object *cs=lean_array_get_core(rows,l);size_t n=lean_sarray_size(cs)/4;
+        if(md[l]>2 || !n) break;
+        uint32_t c=sig_ld32(lean_sarray_cptr(cs));
+        if(c>=f->columns) break;
+        if(md[l]!=1 && !f->slot[c]) {seen=1;++lanes;}
+        else if(md[l]!=2) {++lanes;++real;inner|=seen;}
+    }
+    return inner && real>SIG_GROUP_MIN;
+}
+
+/* The counters of a step and the outputs a group commits. */
+struct sig_acc {
+    uint8_t *kinds;uint64_t *made;size_t nmade;
+    uint64_t work,reductions,subs,stop,next;int rejected;
+};
+
+/* Reads a group from row r, whose row x is to be reduced, reduces it with
+   sig_group16, and commits its rows as stepPortable processes them: the
+   outer loop's rows (the work budget checked before each), installed and
+   skipped candidates, and bands, each formed as stepPortable forms it from
+   the pivots of the rows before it, then charged and committed, the
+   multiply-add cap checked after each. A band is charged as bandPortable
+   charges it: its scanned columns, from its least leading column to the
+   last column of its rows and of the pivots they apply; per row the entries
+   of the frame pivots and installed rows it applies; per reduction by a row
+   of an earlier band, that row's remainder entries, as for a pivot; and per
+   reduction by an earlier row of the band, one unit per remainder entry of
+   that row after its leading one when the multiple is nonzero, the
+   corrections bandPortable counts. Which pivots a row applies is that of
+   bandPortable too: sig_group16 corrects a row's entry by the earlier rows
+   as they stand after their own turn at the column, and at a column where
+   a row of an earlier band leads, or an installed row, the earlier rows of
+   the row's band have just been reduced there, so the corrected entry is
+   the band's dense entry. A band that could continue past the rows read is
+   left to the next group, as is everything after it; the first band of a
+   group cannot, so every group commits a row. Returns the row to continue
+   from. */
+static uint64_t sig_group(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,
+        const uint8_t *md,uint64_t start,size_t nr,uint64_t r,struct sig_row *x,uint64_t budget,
+        uint64_t cap,uint16_t *bd16,uint32_t **oc,uint32_t **ov,uint32_t *gl,int simd,uint32_t pi,
+        uint32_t r2,struct sig_acc *A) {
+    const uint64_t p=f->p;
+    struct sig_row gx[SIG_NARROW];
+    const sig_u32 *bc[SIG_NARROW],*bv[SIG_NARROW];uint32_t bn[SIG_NARROW],on[SIG_NARROW];
+    uint8_t bk[SIG_NARROW];
+    uint64_t gr[SIG_NARROW];
+    unsigned nb=1,lastreal=0;
+    gx[0]=*x;bk[0]=0;gr[0]=r;gl[r-start]=0;
+    /* Why reading stopped at row l: the end of the rows, an empty row, a
+       row rejected when read, SIG_NARROW rows read, or a candidate after
+       the last band row, with leading column endlead. */
+    enum {at_end,at_empty,at_bad,at_full,at_cand} end=at_end;
+    uint32_t endlead=0;
+    uint64_t l=r+1;
+    while(l<nr) {
+        if(nb==SIG_NARROW) {end=at_full;break;}
+        struct sig_row y;
+        if(md[l]>2 || !sig_take(f,rows,values,l,&y)) {end=at_bad;break;}
+        if(!y.n) {sig_drop(&y);end=at_empty;break;}
+        uint8_t m2=md[l];
+        if(m2!=1 && !f->slot[y.col[0]]) bk[nb]=m2==2?2:1;
+        else if(m2==2) {gl[l-start]=SIG_NARROW+(uint32_t)y.n;sig_drop(&y);++l;continue;}
+        else {bk[nb]=0;lastreal=nb;}
+        gl[l-start]=nb;gr[nb]=l;gx[nb++]=y;++l;
+    }
+    if(lastreal+1<nb) {
+        l=gr[lastreal+1];end=at_cand;endlead=gx[lastreal+1].col[0];
+        while(nb>lastreal+1) sig_drop(&gx[--nb]);
+    }
+    for(unsigned b=0;b<nb;++b) {bc[b]=gx[b].col;bv[b]=gx[b].val;bn[b]=(uint32_t)gx[b].n;}
+    struct sig_lane ln[SIG_NARROW];struct sig_pivot ip[SIG_NARROW];
+    memset(ip,0,sizeof ip);
+    sig_group16(f,bd16,bc,bv,bn,nb,oc,ov,on,simd,pi,r2,bk,ln,ip);
+    /* The band of each committed band row, in order. */
+    uint32_t band[SIG_NARROW];
+    for(unsigned b=0;b<nb;++b) band[b]=UINT32_MAX;
+    uint32_t bands=0;
+    uint64_t i=r;
+    const uint64_t gend=l;
+    while(i<gend) {
+        if(i>r && A->work>=budget) {A->next=i;break;}
+        uint32_t t=gl[i-start];
+        if(t>=SIG_NARROW) {A->work+=t-SIG_NARROW+1;A->kinds[i-start]=3;++i;continue;}
+        if(ln[t].fate==1) {
+            A->work+=bn[t]+1;
+            if(!ln[t].unit) {A->rejected=1;break;}
+            if(!sig_own(f,(void *)ip[t].col) || !sig_own(f,(void *)ip[t].val) ||
+               !sig_push(f,ip[t].col,ip[t].val,ip[t].n)) lean_internal_panic_out_of_memory();
+            ip[t].col=ip[t].val=NULL;
+            f->slot[bc[t][0]]=(uint32_t)f->npiv;
+            A->made[A->nmade++]=i;A->kinds[i-start]=1;++i;continue;
+        }
+        if(ln[t].fate==2) {A->work+=bn[t]+1;A->kinds[i-start]=3;++i;continue;}
+        /* A band from row i, formed as stepPortable forms it. */
+        unsigned s[SIG_NARROW],ns=0;int open=0;
+        uint64_t w=bn[t]+1,j=i+1;
+        s[ns++]=t;band[t]=bands;
+        while(ns<SIG_NARROW) {
+            if(j==gend) {
+                if(end==at_bad) A->rejected=1;
+                else if(end==at_full) open=1;
+                else if(end==at_cand)
+                    /* the next row joins the band if a row before it leads at its column */
+                    for(unsigned a=0;a<s[0] && !open;++a)
+                        open=ln[a].fate==1?bc[a][0]==endlead:
+                            band[a]!=UINT32_MAX && on[a] && oc[a][0]==endlead;
+                break;
+            }
+            uint32_t u=gl[j-start];
+            if(u>=SIG_NARROW) {w+=u-SIG_NARROW+1;A->kinds[j-start]=3;++j;continue;}
+            if(ln[u].fate==1) break;
+            if(ln[u].fate>=2) {
+                if(band[ln[u].owner]==bands) break;
+                if(ln[u].fate==2) {w+=bn[u]+1;A->kinds[j-start]=3;++j;continue;}
+            }
+            s[ns++]=u;band[u]=bands;w+=bn[u]+1;++j;
+        }
+        if(A->rejected) break;
+        if(bands && open) {
+            for(unsigned c=0;c<ns;++c) band[s[c]]=UINT32_MAX;
+            break;
+        }
+        uint64_t from=UINT64_MAX,last=0,red=0,sub=0;
+        for(unsigned c=0;c<ns;++c) {
+            unsigned b=s[c];
+            if(bc[b][0]<from) from=bc[b][0];
+            if(bc[b][bn[b]-1]>last) last=bc[b][bn[b]-1];
+            if(ln[b].last>last) last=ln[b].last;
+            w+=ln[b].subs;sub+=ln[b].subs;red+=ln[b].red;
+            for(uint32_t q=ln[b].redm;q;q&=q-1) {
+                unsigned a=(unsigned)__builtin_ctz(q);
+                ++red;
+                if(band[a]==bands) {if(ln[b].relm>>a&1) w+=on[a]-1;}
+                else {w+=on[a];sub+=on[a];if(oc[a][on[a]-1]>last) last=oc[a][on[a]-1];}
+            }
+        }
+        A->work+=w+last+1-from;A->reductions+=red;A->subs+=sub;
+        for(unsigned c=0;c<ns;++c) {
+            unsigned b=s[c];uint64_t row=gr[b];
+            if(!on[b]) {A->kinds[row-start]=0;continue;}
+            uint64_t inv=sig_inverse(p,ov[b][0]);
+            if(ov[b][0]*inv%p!=1) {A->rejected=1;break;}
+            uint32_t *pc=malloc(on[b]*4),*pvv=malloc(on[b]*4);
+            if(!sig_own(f,pc) || !sig_own(f,pvv)) lean_internal_panic_out_of_memory();
+            memcpy(pc,oc[b],on[b]*4);
+            for(uint32_t k=0;k<on[b];++k) pvv[k]=(uint32_t)(ov[b][k]*inv%p);
+            if(!sig_push(f,pc,pvv,on[b])) lean_internal_panic_out_of_memory();
+            f->slot[pc[0]]=(uint32_t)f->npiv;
+            A->made[A->nmade++]=row;A->kinds[row-start]=2;
+        }
+        if(A->rejected) break;
+        ++bands;i=j;
+        /* past the multiply-add bound: msolve stops before the next row */
+        if(A->subs>cap) {A->stop=gr[t]+1;A->next=j;break;}
+    }
+    for(unsigned b=0;b<nb;++b) {sig_drop(&gx[b]);free((void *)ip[b].col);free((void *)ip[b].val);}
+    return i;
+}
+
 LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_arg columns_arg,
         b_lean_obj_arg rows,b_lean_obj_arg values,b_lean_obj_arg modes,b_lean_obj_arg start_arg,
         b_lean_obj_arg pcols,b_lean_obj_arg pvals,b_lean_obj_arg slots,b_lean_obj_arg budget_arg,b_lean_obj_arg cap_arg) {
@@ -1020,6 +1348,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
     uint64_t *bd=NULL,*dr=NULL;
     uint16_t *bd16=NULL;
     uint32_t *bd32=NULL;
+    uint32_t *gl=NULL;
     /* Native.Signature.bandRows p: SIG_NARROW rows over odd p < 2^16 and
        SIG_WIDE rows otherwise. */
     const int narrow=p<65536 && (p&1);
@@ -1059,6 +1388,18 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
             made[nmade++]=r;kinds[r-start]=1;++r;continue;
         }
         if(mode==2) {sig_drop(&x);work+=n+1;kinds[r-start]=3;++r;continue;}
+        if(narrow && sig_groupable(&f,rows,md,r,nr)) {
+            if(!gl && !(gl=malloc((nr-start)*4))) lean_internal_panic_out_of_memory();
+            if(!bd16 && !(bd16=(uint16_t *)sig_alloc_band(cols*SIG_NARROW/4+8))) lean_internal_panic_out_of_memory();
+            if(!oc[0]) for(unsigned b=0;b<rows_max;++b) {oc[b]=malloc(cols*4);ov[b]=malloc(cols*4);
+                if(!oc[b] || !ov[b]) lean_internal_panic_out_of_memory();}
+            struct sig_acc A={kinds,made,nmade,work,reductions,subs,stop,next,0};
+            r=sig_group(&f,rows,values,md,start,nr,r,&x,budget,cap,bd16,oc,ov,gl,simd,pi,r2,&A);
+            nmade=A.nmade;work=A.work;reductions=A.reductions;subs=A.subs;stop=A.stop;next=A.next;
+            if(A.rejected) {rejected=1;break;}
+            if(stop || next<nr) break;
+            continue;
+        }
         /* A band: this row and the next rows to be reduced, up to an empty
            row or a row that would set the pivot of its free leading column. */
         struct sig_row bx[SIG_NARROW];
@@ -1111,7 +1452,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_step(uint64_t p,b_lean_obj_
         r=l;
     }
     for(unsigned b=0;b<SIG_NARROW;++b) {free(oc[b]);free(ov[b]);}
-    free(bd);free(bd16);free(bd32);free(dr);
+    free(bd);free(bd16);free(bd32);free(dr);free(gl);
     if(rejected) {free(kinds);free(made);sig_release(&f);return sig_reject();}
     /* Outputs in row order: band rows finish in row order, but skipped
        duplicates inside a band do not make pivots, so `made` is increasing. */
