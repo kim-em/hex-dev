@@ -249,8 +249,12 @@ class SortInventoryTests(unittest.TestCase):
             # commit; bind each snapshot to that commit's blob, not to the
             # current tree, which has since replaced the sorter.
             path=metadata['repository_paths'][name]
-            blob=subprocess.check_output(['git','rev-parse',metadata['source_commit']+':'+path],
-                cwd=Path(__file__).resolve().parents[2],text=True).strip()
+            try:
+                blob=subprocess.check_output(['git','rev-parse','--verify','--quiet',
+                    metadata['source_commit']+':'+path],
+                    cwd=Path(__file__).resolve().parents[2],text=True).strip()
+            except subprocess.CalledProcessError:
+                self.skipTest('pinned source commit is not in this clone')
             self.assertEqual(blob,expected)
         rows=[json.loads(line) for line in (directory/'sort.jsonl').read_text().splitlines()]
         self.assertTrue(all(row['comparison_schema']==2 for row in rows))
