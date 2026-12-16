@@ -36,10 +36,13 @@ structure Entry (sign : E → Int) (context : Ctx) where
 
 /-- Root output, retaining zero's separate all-roots case without finite
 multiplicities. `assemble` produces intermediate entries; `roots` orders them
-and its companion proves total success and exact mathematical roots. -/
+and its companion proves total success and exact mathematical roots. `error`
+reports an internal producer failure, which the companion excludes under the
+coefficient interpretation laws. -/
 inductive Output (sign : E → Int) (context : Ctx) where
   | all
   | finite (entries : List (Entry sign context))
+  | error (error : SignDet.BuildError)
 
 /-- Complete each actual Yun factor and attach its emitted label. An absent
 factor domain or a zero label is an internal error, never an empty result. -/
@@ -101,5 +104,12 @@ This intermediate result retains diagnostics and is not globally ordered. -/
         if positive : 0 < removed.2 then
           .ok (.finite (⟨.point 0, removed.2, positive⟩ :: entries))
         else .ok (.finite entries)
+
+/-- Assembly reports producer failures through `Except`, never as `Output.error`. -/
+theorem assemble_ne_error (sign : E → Int) (context : Ctx) (p : DensePoly E)
+    (error : SignDet.BuildError) : assemble sign context p ≠ .ok (.error error) := by
+  intro h
+  unfold assemble at h
+  repeat' (first | (split at h) | (cases h) | (dsimp only at h))
 
 end Hex.RealClosure.Roots

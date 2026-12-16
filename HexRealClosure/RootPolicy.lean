@@ -112,6 +112,14 @@ This intermediate result retains diagnostics and is not globally ordered. -/
           .ok (.finite (⟨.point 0, removed.2, positive⟩ :: entries))
         else .ok (.finite entries)
 
+/-- Assembly reports producer failures through `Except`, never as `Output.error`. -/
+theorem assemble_ne_error (policy : Isolation.Policy) (sign : E → Int) (context : Ctx)
+    (p : DensePoly E) (error : SignDet.BuildError) :
+    assemble policy sign context p ≠ .ok (.error error) := by
+  intro h
+  unfold assemble at h
+  repeat' (first | (split at h) | (cases h) | (dsimp only at h))
+
 /-- The standard policy retains the original Yun and zero extraction pipeline. -/
 theorem assemble_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :
     assemble .standard sign context p = Roots.assemble sign context p := by
@@ -125,10 +133,19 @@ then sort all emitted entries with their original multiplicities. -/
   match assemble policy sign context p with
   | .error error => .error error
   | .ok .all => .ok .all
+  | .ok (.error error) => .error error
   | .ok (.finite entries) =>
     match Isolation.Root.sortBy Entry.root entries with
     | .error error => .error error
     | .ok sorted => .ok (.finite sorted)
+
+/-- The checked producer reports failures through `Except`, never as `Output.error`. -/
+theorem roots?_ne_error (policy : Isolation.Policy) (sign : E → Int) (context : Ctx)
+    (p : DensePoly E) (error : SignDet.BuildError) :
+    roots? policy sign context p ≠ .ok (.error error) := by
+  intro h
+  unfold roots? at h
+  repeat' (first | (split at h) | (cases h))
 
 /-- The default diagnostic API is unchanged, including internal errors. -/
 theorem roots?_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :
@@ -136,8 +153,9 @@ theorem roots?_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :
   simp only [roots?, Roots.roots?, assemble_standard]
   rfl
 
-/-- The ordinary complete root operation. The companion proves that the
-diagnostic fallback is unreachable under the coefficient interpretation laws. -/
+/-- The ordinary complete root operation for a policy. An internal producer
+failure is returned as `Output.error`; the companion proves it does not occur
+when `sign` satisfies the coefficient interpretation laws (`roots_success`). -/
 @[expose] def roots (policy : Isolation.Policy) (sign : E → Int) (context : Ctx) (p : DensePoly E) :
     Output sign context :=
   match policy with
@@ -145,9 +163,7 @@ diagnostic fallback is unreachable under the coefficient interpretation laws. -/
   | policy =>
     match roots? policy sign context p with
     | .ok output => output
-    | .error error =>
-      letI : Inhabited (Output sign context) := ⟨.all⟩
-      panic! s!"Roots.Policy.roots: internal error {repr error}"
+    | .error error => .error error
 
 /-- Standard ordinary roots use the original implementation. -/
 theorem roots_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :
@@ -173,6 +189,7 @@ theorem roots?_finite {policy : Isolation.Policy} {sign : E → Int} {context : 
   | ok output =>
     cases output with
     | all => simp [roots?, assembled] at built
+    | error error => simp [roots?, assembled] at built
     | finite entries =>
       cases sorted : Isolation.Root.sortBy Entry.root entries with
       | error error => simp [roots?, assembled, sorted] at built
@@ -188,6 +205,7 @@ theorem roots?_all (policy : Isolation.Policy) {sign : E → Int} {context : Ctx
   | ok output =>
     cases output with
     | all => simp [roots?, assembled]
+    | error error => simp [roots?, assembled]
     | finite entries =>
       cases sorted : Isolation.Root.sortBy Entry.root entries <;> simp [roots?, assembled, sorted]
 

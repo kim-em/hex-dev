@@ -976,9 +976,9 @@ semantic zero.
 supplied coefficient carrier. It returns `all` for zero or a strictly increasing
 finite list of roots with their original positive multiplicities. It runs the
 actual assembly and globally sorts the retained entries. `Roots.roots?` exposes
-the internal diagnostic result. An invariant failure in the total wrapper
-prints a panic and falls back to `all`, so it cannot resemble a root-free
-answer for a nonzero polynomial. The companion's `assemble_success` and
+the internal diagnostic result. An internal producer failure is returned as
+`Output.error`, so it cannot resemble an all-roots or root-free answer.
+The companion's `assemble_success` and
 `roots_success` exclude these diagnostics under the coefficient interpretation
 laws, including successful completion of every retained cell and actual Yun
 factor. No producer output is assumed. `roots_all`, `roots_spec` and

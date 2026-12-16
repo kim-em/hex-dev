@@ -41,6 +41,13 @@ theorem Context.rootsWith_all (model : Model parent K) (policy : Isolation.Polic
   cases produced : Roots.Policy.roots policy parent.sign parent.signature p with
   | all => simpa [produced, Context.rootsWith, RootSet.ofOutput] using generic
   | finite entries => simpa [produced, Context.rootsWith, RootSet.ofOutput] using generic
+  | error error =>
+    obtain ⟨output, built, same⟩ := Roots.Policy.roots_success model.value model.zero_iff
+      model.one model.add model.sub model.mul model.nat model.sign model.neg model.inv
+      model.div policy parent.signature p
+    rw [produced] at same
+    subst same
+    exact absurd built (Roots.Policy.roots?_ne_error _ _ _ _ _)
 
 /-- The diagnostic native producer succeeds and agrees with ordinary roots. -/
 theorem Context.rootsWith?_success (model : Model parent K) (policy : Isolation.Policy) (p : DensePoly parent.Value) :

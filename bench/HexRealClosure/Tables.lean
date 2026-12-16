@@ -254,6 +254,7 @@ private def retain (input : Input) : Except String (Retained input.level.context
   match Roots.roots? c.sign c.signature p with
   | .error _ => throw s!"{input.name}: producer failed"
   | .ok .all => throw s!"{input.name}: unexpected all"
+  | .ok (.error _) => throw s!"{input.name}: producer failed"
   | .ok (.finite entries) =>
     let descriptors := entries.filterMap fun e => match e.root with
       | .selected d => some d

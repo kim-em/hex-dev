@@ -231,13 +231,14 @@ def emit (start count : Nat) : IO Unit := do
   for offset in List.range count do
     let index := start + offset
     let input ← getInput index
-    let sourceCounts := if index < 6 then (0, 0) else
+    let sourceCounts ← if index < 6 then pure (0, 0) else
       match Roots.roots Sturm.orderSign (10378 : Nat) input.polynomial with
-      | .all => (0, 0)
-      | .finite entries => entries.foldl (fun (points, selected) entry =>
+      | .all => pure (0, 0)
+      | .error error => throw (IO.userError s!"trivial emit: producer error {reprStr error}")
+      | .finite entries => pure (entries.foldl (fun (points, selected) entry =>
         match entry.root with
         | .point _ => (points + 1, selected)
-        | .selected _ => (points, selected + 1)) (0, 0)
+        | .selected _ => (points, selected + 1)) (0, 0))
     for method in [Method.generic, .canonical] do
       let result := roots input method
       unless check input result do throw (IO.userError "trivial functional result mismatch")
@@ -267,8 +268,10 @@ def emitSelection : IO Unit := do
   for offset in List.range 8 do
     let index := offset + 6
     let input ← getInput index
-    let .finite entries := Roots.roots Sturm.orderSign (10378 : Nat) input.polynomial
-      | throw (IO.userError "distinct input returned all roots")
+    let entries ← match Roots.roots Sturm.orderSign (10378 : Nat) input.polynomial with
+      | .finite entries => pure entries
+      | .all => throw (IO.userError "distinct input returned all roots")
+      | .error error => throw (IO.userError s!"distinct input: producer error {reprStr error}")
     unless entries.length == input.rootCount do
       throw (IO.userError "native selection inventory lost a root")
     let selected := entries.filterMap fun entry => match entry.root with

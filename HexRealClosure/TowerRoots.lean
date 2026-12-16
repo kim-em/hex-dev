@@ -138,11 +138,19 @@ inductive RootSet (parent : Context registry) : Type 1 where
   | all
   | finite (entries : List (RootEntry parent))
 
-/-- Materialize a complete root result without changing its order or labels. -/
+/-- Materialize a complete root result without changing its order or labels.
+On `.error` it prints a diagnostic and returns `.all`. Its callers
+`Context.roots` and `Context.rootsWith` pass the output of `Roots.roots` and
+`Roots.Policy.roots` at the context sign, which is never `.error` when the
+context has a `Tower.Model` (`Roots.roots_success`, `Roots.Policy.roots_success`
+with `roots?_ne_error`). -/
 @[expose] def RootSet.ofOutput (parent : Context registry) :
     Roots.Output parent.sign parent.signature → RootSet parent
   | .all => .all
   | .finite entries => .finite (entries.map (RootEntry.ofEntry parent))
+  | .error error =>
+    letI : Inhabited (RootSet parent) := ⟨.all⟩
+    panic! s!"Tower.RootSet.ofOutput: internal error {repr error}"
 
 /-- Complete roots over a native tower. Each entry carries its actual extension
 context, native root value and explicit embedding of the input coefficients. -/
@@ -165,5 +173,8 @@ theorem Context.roots_finite {parent : Context registry} (p : DensePoly parent.V
   | all => simp [Context.roots, RootSet.ofOutput, produced] at returned
   | finite entries =>
     exact ⟨entries, rfl, by simpa [Context.roots, RootSet.ofOutput, produced] using returned.symm⟩
+  | error error =>
+    simp only [Context.roots, RootSet.ofOutput, produced] at returned
+    exact nomatch returned
 
 end Hex.RealClosure.Tower

@@ -34,20 +34,28 @@ visible at this diagnostic boundary. -/
   match assemble sign context p with
   | .error error => .error error
   | .ok .all => .ok .all
+  | .ok (.error error) => .error error
   | .ok (.finite entries) =>
     match Isolation.Root.sortBy Entry.root entries with
     | .error error => .error error
     | .ok sorted => .ok (.finite sorted)
 
-/-- The ordinary complete root operation. The companion proves that the
-diagnostic fallback is unreachable under the coefficient interpretation laws. -/
+/-- The ordinary complete root operation. An internal producer failure is
+returned as `Output.error`; the companion proves it does not occur when `sign`
+satisfies the coefficient interpretation laws (`roots_success`). -/
 @[expose] def roots (sign : E → Int) (context : Ctx) (p : DensePoly E) :
     Output sign context :=
   match roots? sign context p with
   | .ok output => output
-  | .error error =>
-    letI : Inhabited (Output sign context) := ⟨.all⟩
-    panic! s!"Roots.roots: internal error {repr error}"
+  | .error error => .error error
+
+/-- The checked producer reports failures through `Except`, never as `Output.error`. -/
+theorem roots?_ne_error (sign : E → Int) (context : Ctx) (p : DensePoly E)
+    (error : SignDet.BuildError) :
+    roots? sign context p ≠ .ok (.error error) := by
+  intro h
+  unfold roots? at h
+  repeat' (first | (split at h) | (cases h))
 
 /-- The total API returns its actual successful checked construction. -/
 theorem roots_of_success {sign : E → Int} {context : Ctx} {p : DensePoly E}
@@ -64,6 +72,7 @@ theorem roots?_finite {sign : E → Int} {context : Ctx} {p : DensePoly E}
   | ok output =>
     cases output with
     | all => simp [roots?, assembled] at built
+    | error error => simp [roots?, assembled] at built
     | finite entries =>
       cases sorted : Isolation.Root.sortBy Entry.root entries with
       | error error => simp [roots?, assembled, sorted] at built
@@ -79,6 +88,7 @@ theorem roots?_all {sign : E → Int} {context : Ctx} (p : DensePoly E) :
   | ok output =>
     cases output with
     | all => simp [roots?, assembled]
+    | error error => simp [roots?, assembled]
     | finite entries =>
       cases sorted : Isolation.Root.sortBy Entry.root entries <;> simp [roots?, assembled, sorted]
 

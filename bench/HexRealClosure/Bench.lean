@@ -292,6 +292,7 @@ def runRoots : Unit → IO UInt64 := fun _ => do
     else
       throw (IO.userError "complete roots benchmark: incorrect ordered labels")
   | .all => throw (IO.userError "complete roots benchmark: unexpected all-roots result")
+  | .error _ => throw (IO.userError "complete roots benchmark: producer error")
 
 setup_fixed_benchmark runRoots where {
   repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1

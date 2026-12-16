@@ -135,6 +135,7 @@ theorem roots?_success (context : Ctx) (p : DensePoly E) :
     ∃ output, roots? sign context p = .ok output := by
   obtain ⟨output, assembled⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
   cases output with
+  | error error => exact absurd assembled (assemble_ne_error _ _ _ _)
   | all => exact ⟨.all, by simp [roots?, assembled]⟩
   | finite entries =>
     have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi hd p assembled

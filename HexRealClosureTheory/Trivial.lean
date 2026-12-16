@@ -159,6 +159,12 @@ theorem roots_eq (context : Nat) (p : DensePoly Rat) :
           (fun s => (entries_spec p generic s).trans (backend_spec p backend s).symm)
       simp only [roots, generic, output]
       rw [same, Array.toArray_toList]
+  | error error =>
+    obtain ⟨output, built, same⟩ := Roots.roots_success ratCast ratZero ratOne ratAdd ratSub
+      ratMul ratNat ratSign ratNeg ratInv ratDiv context p
+    rw [generic] at same
+    subst same
+    exact absurd built (Roots.roots?_ne_error _ _ _ _)
 
 end Hex.RealClosure.Trivial.Rational
 
