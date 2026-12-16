@@ -1,0 +1,6 @@
+{
+ "path": "HexArith/Nat/Prime.lean",
+ "baseline_blob": "79835bd403b7f80148457fdaaa135ced6340ae5c",
+ "current_blob": "1158dff9d9bcb41bc83f6bd7af926a9e2ceb8fdc",
+ "reason": "Adds trialOdd and isPrimeTrialImpl with a proved @[csimp] equation isPrimeTrial = isPrimeTrialImpl, so compiled callers of isPrimeTrial now run the odd-divisor loop; isPrimeTrial, isPrimeTrialAux and every statement are unchanged. A call-graph walk over the compiled C of hexbz_factor_service, from main through every module initializer, reaches isPrimeTrial only from the startup initializer of the tactic-only constant HexBerlekampZassenhaus.FactorTactic.witnessPrimes, (List.range 512).filter isPrimeTrial. That runs once per process before any request, on n < 512 where both loops make at most about a dozen divisions, and yields the same list. No request handler reaches isPrimeTrial, instDecidablePrime or any other caller: shouldProbePrime is reached only through choosePrimeDataAdaptive?, which no compiled factorization code calls, and primesBelow, certifies, isIrreducible and checkIrredWitness are unreachable. The timed per-request factorization code is unchanged."
+}
