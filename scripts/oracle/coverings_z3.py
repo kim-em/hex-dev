@@ -29,7 +29,10 @@ checked with eight corruptions (`literal_mutations`), each of which must be reje
 it targets (its message is matched). An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
-Those fields are metadata; the certificate's content is checked independently by
+Every atom must be in Lean's canonical term order (nonzero coefficients,
+exponents strictly decreasing lexicographically), as the normalized formula
+is written; `two-circles-model` with its first atom's terms reversed must
+reject. Those fields are metadata; the certificate's content is checked independently by
 `coverings_refutation_flint.py` on the `refutations.jsonl` stream.
 
 Mode: `if_available`. A missing `z3` import is a SKIP unless
@@ -59,7 +62,9 @@ REQUIRED = {
 }
 # The record whose certificate `literal_mutations` corrupts.
 MUTATED = "constant-true"
-MUTATIONS = 8
+# The record whose first atom `order_mutation` writes in another term order.
+ORDERED = "two-circles-model"
+MUTATIONS = 9
 
 
 def literal_mutations(line):
@@ -88,13 +93,49 @@ def literal_mutations(line):
              {"poly": [0, 1, 0], "lo": [-1, 1], "hi": [1, 1]}, "degree below two"),
             ("a model coordinate as the rational root of t (t - 2)",
              {"poly": [0, -2, 1], "lo": [-1, 1], "hi": [1, 1]}, "rational root"),
-            ("a model coordinate with two encodings", {"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]}, "exactly one encoding"),
-            ("a model coordinate polynomial negated", {"poly": [2, 0, -1], "lo": [1, 1], "hi": [2, 1]},
+            ("a model coordinate with two encodings",
+             {"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]},
+             "exactly one encoding"),
+            ("a model coordinate polynomial negated",
+             {"poly": [2, 0, -1], "lo": [1, 1], "hi": [2, 1]},
              "positive leading coefficient")):
         bad = json.loads(line)
         bad["model"][0] = coord
         out.append((what, bad, expect))
     return out
+
+
+def order_mutation(line):
+    """The record with its first atom's terms reversed: the same polynomial to a solver, but
+    not in the canonical term order of the normalized formula."""
+    bad = json.loads(line)
+    body = bad["body"]
+    while body["op"] != "atom":
+        body = body["arg"] if body["op"] == "not" else body["left"]
+    body["terms"].reverse()
+    return ("an atom in another term order", bad, "canonical term order")
+
+
+def mutations_for(case, line):
+    """The corruptions of a record that the runners must see rejected, by case."""
+    if case == MUTATED:
+        return literal_mutations(line)
+    if case == ORDERED:
+        return [order_mutation(line)]
+    return []
+
+
+def canonical_terms(terms, what):
+    """A term list in Lean's canonical kernel form (`MvPoly.Kernel.isCanonical`): nonzero
+    coefficients and exponent tuples strictly decreasing lexicographically, the first variable
+    most significant, as the normalized formula of a record is written."""
+    require(isinstance(terms, list) and all(
+        isinstance(t, list) and len(t) == 2 and type(t[1]) is int and isinstance(t[0], list) and
+        all(type(e) is int and e >= 0 for e in t[0]) for t in terms), f"malformed {what}")
+    require(all(t[1] != 0 for t in terms), f"a zero coefficient in {what}")
+    require(all(a[0] > b[0] for a, b in zip(terms, terms[1:])),
+            f"{what} is not in canonical term order")
+    return terms
 
 
 def require(condition, message):
@@ -133,7 +174,7 @@ def poly(z3, terms, xs):
 def formula(z3, body, xs):
     op = body["op"]
     if op == "atom":
-        p = poly(z3, body["terms"], xs)
+        p = poly(z3, canonical_terms(body["terms"], "a formula atom"), xs)
         return {"eq": p == 0, "ne": p != 0, "lt": p < 0, "le": p <= 0,
                 "gt": p > 0, "ge": p >= 0}[body["cmp"]]
     if op == "true":
@@ -307,16 +348,15 @@ def main():
             try:
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
-                if case == MUTATED:
-                    for what, bad, expect in literal_mutations(line):
-                        try:
-                            check_record(z3, bad)
-                        except OracleMismatch as exc:
-                            require(expect in str(exc),
-                                    f"{what} is rejected for another reason: {exc}")
-                            mutated += 1
-                        else:
-                            raise OracleMismatch(f"the oracle accepts {what}")
+                for what, bad, expect in mutations_for(case, line):
+                    try:
+                        check_record(z3, bad)
+                    except OracleMismatch as exc:
+                        require(expect in str(exc),
+                                f"{what} is rejected for another reason: {exc}")
+                        mutated += 1
+                    else:
+                        raise OracleMismatch(f"the oracle accepts {what}")
                 expected = check_record(z3, record)
                 key = (record["verdict"], expected)
                 counts[key] = counts.get(key, 0) + 1

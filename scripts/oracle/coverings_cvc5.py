@@ -17,7 +17,8 @@ literal sample of the model certificate it checks that `m` has exactly one
 root in the interval, the endpoints are dyadic and not roots of `m`, the
 formula holds at the sample, the sample is the canonical model's point, and
 `m` has degree one for a rational tuple, with the same eight corruptions of
-`constant-true` each rejected by the check it targets. An `unsat` record must report that its refutation
+`constant-true`, and the atom of `two-circles-model` in another term order,
+each rejected by the check it targets. An `unsat` record must report that its refutation
 certificate passed the Lean checker; its content is checked by
 `coverings_refutation_flint.py`.
 
@@ -185,17 +186,16 @@ def main():
                 coverings_z3.require(isinstance(case, str) and case not in seen,
                                      "duplicate or missing case")
                 seen.add(case)
-                if case == coverings_z3.MUTATED:
-                    for what, bad, expect in coverings_z3.literal_mutations(line):
-                        try:
-                            coverings_z3.check_record(Api(cvc5), bad)
-                        except OracleMismatch as exc:
-                            coverings_z3.require(
-                                expect in str(exc),
-                                f"{what} is rejected for another reason: {exc}")
-                            mutated += 1
-                        else:
-                            raise OracleMismatch(f"the oracle accepts {what}")
+                for what, bad, expect in coverings_z3.mutations_for(case, line):
+                    try:
+                        coverings_z3.check_record(Api(cvc5), bad)
+                    except OracleMismatch as exc:
+                        coverings_z3.require(
+                            expect in str(exc),
+                            f"{what} is rejected for another reason: {exc}")
+                        mutated += 1
+                    else:
+                        raise OracleMismatch(f"the oracle accepts {what}")
                 expected = coverings_z3.check_record(Api(cvc5), record)
                 key = (record["verdict"], expected)
                 counts[key] = counts.get(key, 0) + 1

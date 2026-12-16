@@ -12,6 +12,9 @@ substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)`, where `Eᵢ` is the 
 in coordinate `i`, and the sign of `f` at the sample. Independently of the
 Lean checker, the oracle
 
+* requires every atom of every record in Lean's canonical term order (nonzero
+  coefficients, exponents strictly decreasing lexicographically), as the
+  normalized formula is written (`coverings_z3.canonical_terms`);
 * requires both endpoints to be dyadic (a power-of-two denominator in lowest
   terms), as the SPEC's literal sample requires, and not roots of `m`, as the
   replay's Tarski query requires, and `m` of degree one when every coordinate
@@ -23,20 +26,24 @@ Lean checker, the oracle
 * computes the cleared substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)` in
   `ℤ[t]` and requires the witness identity `scale · F = m · q + r` with
   `q ∈ ℤ[t]`: `m` divides `scale · F - r` exactly, with integer quotient, which
-  is stronger than the congruence mod `m` over `ℚ[t]`;
+  is stronger than the congruence mod `m` over `ℚ[t]`, and `r` of degree below
+  that of `m` (with a nonzero leading coefficient), as the emitted
+  pseudo-remainder is;
 * evaluates `f` exactly at the point `(a₁(θ)/d₁, …)` in `qqbar` and requires
   its sign to be the witness's sign;
 * evaluates the formula from those signs and requires it to be true.
 
 Records with another verdict carry no residues and are only counted. The
-certificate of `constant-true` is also checked with five corruptions, each of
+certificate of `constant-true` is also checked with six corruptions, each of
 which must be rejected by the check it targets (its message is matched), so
 none of these checks is vacuous: its lower endpoint moved to `-1/3`, which
 still isolates the root `0` and changes no residue or sign; `m = 2t` with the
 remainder `t`, congruent to `0` mod `m` over `ℚ[t]` but with no integer
-quotient; `m = t (t - 1)`, whose second root is the endpoint `1`; and
+quotient; the remainder `t` for `m = t`, with integer quotient `-1` but not
+reduced; `m = t (t - 1)`, whose second root is the endpoint `1`; and
 `m = t (t - 2)`, of degree two for a rational tuple, once with constant
 coordinates and once with the first written `t/1`, whose value is still `0`.
+`two-circles-model` with its first atom's terms reversed must reject too.
 The algebraic
 coordinates of every canonical model must carry exactly one encoding and
 minimal polynomials (of degree at least two, with a positive leading
@@ -63,6 +70,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
+from scripts.oracle.coverings_z3 import ORDERED, canonical_terms, order_mutation  # noqa: E402
 
 VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
@@ -72,7 +80,7 @@ REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-
             "random2-2", "constant-true"}
 MUTATED = "constant-true"
 MODEL_MUTATED = "octic-model"
-MUTATIONS = 9
+MUTATIONS = 11
 
 
 def require(condition, message):
@@ -180,6 +188,8 @@ def rational(flint, q, m, qlo, qhi, nums):
 def check_record(flint, q, record):
     require(record.get("schema") == "hex-coverings" and record.get("version") == 1,
             "foreign schema")
+    for terms in atoms(record["body"]):
+        canonical_terms(terms, "a formula atom")
     if record["verdict"] != "sat":
         require(record.get("certificate") is None, "certificate on a non-sat verdict")
         return False
@@ -225,8 +235,12 @@ def check_record(flint, q, record):
         require(type(w["scale"]) is int and w["scale"] > 0, "nonpositive scale")
         require(w["sign"] in (-1, 0, 1), "malformed sign")
         R = residue(flint, terms, coords, m)
-        require(identity(flint, ints(w["remainder"], "remainder"), w["scale"], terms, coords, m),
+        rem = ints(w["remainder"], "remainder")
+        require(identity(flint, rem, w["scale"], terms, coords, m),
                 f"no integer quotient for the remainder {w['remainder']} (residue {R} mod m)")
+        require(not rem or rem[-1] != 0, "a remainder with a zero leading coefficient")
+        require(len(rem) < len(m), f"a remainder of degree {len(rem) - 1}, not below the degree "
+                f"{len(m) - 1} of m")
         value = zero
         for mono, coeff in terms:
             t = q.number(coeff)
@@ -257,6 +271,10 @@ def mutations(line):
     bad = json.loads(line)
     bad["certificate"]["m"] = [0, -1, 1]
     out.append(("a root of m at an endpoint", bad, "a root of m at an endpoint"))
+    bad = json.loads(line)
+    bad["certificate"]["signs"][0]["remainder"] = [0, 1]
+    out.append(("a remainder congruent to the residue but not reduced", bad,
+                "not below the degree"))
     for what, num in (("a rational tuple with m of degree two", []),
                       ("a rational tuple written t/1 with m of degree two", [0, 1])):
         bad = json.loads(line)
@@ -284,7 +302,8 @@ def model_mutations(line):
     for coord, expect in (({"poly": [0, 1], "lo": [-1, 1], "hi": [1, 1]}, "degree below two"),
                           ({"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]},
                            "exactly one encoding"),
-                          ({"poly": [2, 0, -1], "lo": [1, 1], "hi": [2, 1]}, "positive leading coefficient")):
+                          ({"poly": [2, 0, -1], "lo": [1, 1], "hi": [2, 1]},
+                           "positive leading coefficient")):
         bad = json.loads(line)
         bad["model"][0] = coord
         out.append((bad, expect))
@@ -355,6 +374,16 @@ def main():
                         else:
                             raise OracleMismatch("the oracle accepts a model coordinate polynomial "
                                                  "that is not minimal")
+                    if case == ORDERED:
+                        what, bad, expect = order_mutation(line)
+                        try:
+                            check_record(flint, q, bad)
+                        except OracleMismatch as exc:
+                            require(expect in str(exc),
+                                    f"{what} is rejected for another reason: {exc}")
+                            mutated += 1
+                        else:
+                            raise OracleMismatch(f"the oracle accepts {what}")
                     if case == MUTATED:
                         for bad, expect in model_mutations(line):
                             try:

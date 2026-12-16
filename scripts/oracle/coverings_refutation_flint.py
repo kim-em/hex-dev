@@ -102,7 +102,8 @@ with an endpoint that is not dyadic, a defining polynomial with a root at an
 endpoint, a rational tuple with a defining polynomial of degree two, written
 once with constant coordinates and once with a coordinate `t/1` of value `0`,
 and a formula atom with its terms in another order) and each mutation
-must reject, the four aimed at a sample check with that check's message; two primitive members that the basis check refuses (`basis_cases`)
+must reject, the four aimed at a sample check with that check's message; two
+primitive members that the basis check refuses (`basis_cases`)
 must reject too, so the oracle is not vacuous.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
