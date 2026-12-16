@@ -290,9 +290,13 @@ continues, since a provider may improve only at a later request. Unresolved
 signs, guards and failed proof searches are retried at the next request. A
 false verdict is reported only after the kernel has checked its refutation
 (`PolynomialBuild.check_refutes`, `LinearAtoms.check_refutes`) from the frozen
-certificate; a verdict whose replay fails, including by exhausting a resource limit, is an ordinary failure and is retried.
+certificate; a verdict whose replay fails, including by exhausting a resource
+limit, is an ordinary failure and is retried at the next request (on the
+disjunction fallback below, after direct containment at the same request).
 A replayed false verdict and an exactly zero original divisor are final, since
-finer bounds cannot change them. A failed cell construction ends the pass when
+finer bounds cannot change them. A cell construction that fails before any
+verdict replay (outside the disjunction fallback below, where direct containment
+is tried next) ends the pass when
 the radical of the non-linear atoms has a repeated root at the source
 valuation: replay needs a nonzero leading coefficient on every element of the
 radical's squarefree chain, so no request can certify those cells, singleton
@@ -359,8 +363,8 @@ also requires that every interval lies weakly on one side of every point. A
 real point lies in one cell of each decomposition, and the replay evaluates the
 formula on each pair of cells that meet, decided by comparing interval endpoints
 with the points. If bisection reaches a carrier root equal to a rational point,
-or any part of this certificate fails to build, the goal uses the carrier of
-all atoms.
+or a true verdict fails to build or replay, the goal uses the carrier of all
+atoms; a false verdict whose replay fails is an ordinary failure, as above.
 
 With `k` carrier roots and `r` rational points the replay tests the
 `(2k + 1)(2r + 1)` candidate pairs of cells and evaluates the formula, reading
@@ -371,10 +375,25 @@ points (`List.Pairwise`) is quadratic in `r`. For
 atom, `m = 16` and `m = 32` give 19 and 34 distinct points; pair evaluation took
 772 and 1 376 ms, the sortedness check 52 and 139 ms and the separation and
 linear-entry checks about 0.3 and 0.45 s, beside a carrier check of about
-11–13 s in both runs. The goals
-`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ … ∨ x = m/7` do not reach this split:
-neither pass routes them to cells, direct containment fails on the disjunction,
-and the general tactic proves them by purification and `virtual_subst`.
+11–13 s in both runs.
+
+A universal statement whose body is a disjunction, with linear atoms beside
+other atoms and no retained caller hypotheses, that the rules below do not
+already send to cells (degree above two, or the extended pass's quadratic
+rules, which go to cells without this fallback), is sent to cells, which try
+this split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
+Direct containment has no disjunction case, and with consistent bound facts its
+`nlinarith` cannot close one. If building the cell certificate fails for any
+reason other than an interruption, a replayed false verdict or a zero divisor,
+resource exhaustion and a repeated root included, direct containment is tried
+as before, within the same heartbeat budget, so a goal direct containment
+proved is still proved when its search fits the budget the cells leave. The
+fallback covers every failure while the certificate is built, including the
+replay of its verdict; once built, the certificate's separate final check
+(`Finite.check`) is not followed by direct containment.
+For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
+split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
+by purification and `virtual_subst` (medians of three paired runs on one core).
 
 ```lean
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
@@ -394,13 +413,17 @@ and a universal goal whose matrix is a single quadratic atom with a coefficient
 in the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
 with a rational leading coefficient, a constant term in the coordinates and a
 formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
-shared), the last two only in the extended pass; every other goal keeps direct
-containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
+shared), the last two only in the extended pass. After those rules and before
+direct containment, a universal goal with no retained caller hypothesis whose
+body is a disjunction with linear atoms beside other atoms tries cells with a
+direct-containment fallback (described above); every
+other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
 containment proves a universal quadratic only when nonlinear arithmetic finds
 the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
-not refuted, since direct bounds may still prove it. Neither method retries the
+not refuted, since direct bounds may still prove it. Apart from that disjunction
+route, neither method retries the
 other after a false verdict, replay failure or exhausted isolation depth.
 
 Direct containment first proves the statement with every enclosed coefficient

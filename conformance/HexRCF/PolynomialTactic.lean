@@ -56,6 +56,10 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi + Real.sqrt 2 ∧ 2 < x ∧ x < 21 / 10 :
 -- carrier `x ^ 4 + π` has no real root, and `x - 1` and `x - 2` repeat.
 theorem linearNoRoot : ∀ x : ℝ, x ^ 4 + Real.pi > 0 ∨ x < 1 := by rcf
 theorem linearRepeated : ∀ x : ℝ, x ≤ 1 ∨ 2 < x ∨ x ^ 4 + Real.pi > 4 ∨ x < 1 := by rcf
+-- Direct containment has no disjunction case, so a universal disjunction with
+-- linear atoms beside a quadratic atom goes to the split.
+theorem linearDisjunction :
+    ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x < 2 ∨ x = 1 / 7 ∨ x = 8 / 7 := by rcf
 -- The carrier root `2` is a rational point, so bisection cannot separate them
 -- and the carrier of all atoms is used.
 theorem linearShared : ∃ x : ℝ, (x - 2) * (x ^ 2 - Real.pi) = 0 ∧ 3 / 2 < x ∧ x ≤ 2 := by rcf

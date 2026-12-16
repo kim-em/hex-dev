@@ -746,6 +746,19 @@ private def cellQuadratic {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Boo
       q.natDegree == 2 && q.coeffs.any fun c => c.totalDegree != 0
     | _ => false
 
+/-- A universal statement whose body is a disjunction, such as
+`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1 / 7`, with linear atoms beside other atoms.
+Direct containment has no disjunction case, so it cannot prove one; the
+linear-atom split can. -/
+private def disjunctive {n : Nat} (original : Expr)
+    (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
+  let body := match original.consumeMData with
+    | .forallE _ _ body _ => body.consumeMData
+    | other => other
+  let linear := (LinearAtoms.classify formula).1
+  body.isAppOfArity ``Or 2 && !linear.isEmpty &&
+    !(LinearAtoms.symbolic linear formula).polys.isEmpty
+
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
 private def buildCore (prepared : Prepared) : MetaM Certificate := do
@@ -781,6 +794,22 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   let roots := #[prepared.source.original, prepared.source.proof,
     prepared.source.formula, prepared.source.valuation]
   let used ← (roots.foldl (fun used e => Lean.collectFVars used e) {}).addDependencies
+  -- Without retained hypotheses the bound facts are consistent, so direct
+  -- containment can prove a disjunction only if `norm_num` removes it. Cells
+  -- come first; every failure other than an interruption, a replayed false
+  -- verdict or a zero divisor, resource exhaustion and a repeated root
+  -- included, falls back to direct containment, as before.
+  let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
+  if quantifier == .forallReal && !assumes && disjunctive prepared.source.original formula then
+    let saved ← saveState
+    let proved ← tryCatchRuntimeEx (some <$> buildPolynomial prepared formula quantifier)
+      fun error => do
+        if error.isInterrupt then throw error
+        let message ← error.toMessageData.toString
+        if message == PolynomialLiteral.falseVerdict || message == zeroDivisor then throw error
+        saved.restore
+        pure none
+    if let some certificate := proved then return certificate
   let vars := (← getLCtx).getFVarIds.map mkFVar
   let (lctx, instances, _) ← removeUnused vars used
   withLCtx lctx instances do
