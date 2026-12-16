@@ -33,9 +33,11 @@ elimination in the sense of Tau Ceti's `exists_isQF_realize_iff`.
 
 ## Checker soundness
 
-Namespace `HexCADTheory`. A `Statement` `S` carries the arity, the prefix
+Namespace `HexCADTheory`. A `Statement` `S` carries the number `S.n` of free
+coordinates, the prefix
 `S.qs`, the matrix `S.φ`, the answer `S.ψ` and the projection operator.
-`Holds` folds the prefix over the bound coordinates.
+Its arity is `S.arity = S.n + S.qs.length`. `Holds` folds the prefix over
+the bound coordinates.
 
 ```lean
 theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true)
@@ -67,17 +69,27 @@ theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cer
   `exists_isQF_realize_iff`.
 
 The induction `checkQE_sound_of` (`Cert.lean`) is generic in the operator.
-It takes a `LevelSound op Good`, which is a path invariant `Good` with three
-properties: it implies `SemGood`, it holds on the empty paths, and over a
-nonempty base, a checked projection of a family of the level's arity,
-together with fibre evidence over a valid parent sample (`ParentOK`), gives
-the stacks the operator admits (`RootStack`) and carries `Good` to each
-valid child (`LevelSound.step` states the exact hypotheses). The three
+It takes a `LevelSound op Good`: an invariant `Good path σ k` of the
+checker's path `path`, which records each level's family (the path factors),
+and the semantic path `σ`, which has the same cells read for the family whose
+root counts each cover checks (`fibreFamily`). The two paths coincide except
+under Lazard's operator, where `σ` carries the Lazard evaluations of
+nullified members. `Good` has three properties: it implies `SemGood`, it
+holds on the empty paths, and over a nonempty base, a checked projection
+of a family of the level's arity, together with checked fibre evidence
+(`fibreFamily`) and a parent sample valid for the semantic path
+(`ParentOK`), gives the stacks the operator admits (`RootStack`) and
+carries `Good` to each valid child. `LevelSound` states these obligations
+(`LevelSound.step` gives the exact hypotheses). At the root the parent
+sample is absent and the fibre evidence must be empty; below the root,
+Collins' operator also requires empty fibre evidence, while McCallum's and
+Lazard's require one entry per member. The three
 operators instantiate it:
 
 - Collins' operator: `levelSound_collins` (`Cert.lean`, T2 to T5) with
-  `PathGood`.
-- McCallum's: `levelSound_mcCallum` (`McCallum.lean`, T8) with `McGood`.
+  `σ = path` and `PathGood`.
+- McCallum's: `levelSound_mcCallum` (`McCallum.lean`, T8) with `σ = path`
+  and `McGood`.
 - Lazard's: `levelSound_lazard` (`Lazard.lean`, T9) with `LzGood`. Below the
   root its root counts are read for the Lazard evaluations of nullified
   members. The exponents replayed at the parent sample are the removed

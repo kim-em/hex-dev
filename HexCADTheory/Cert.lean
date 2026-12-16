@@ -29,7 +29,7 @@ place of nullified members (`SemGood`). Over good paths of `k` levels:
 * the roots of every admissible subfamily form a stack over the base (`RootStack`), and each
   valid child cell keeps the paths good (`LevelSound.step`);
 
-* a checked child cell is a stack cell over the whole base (`child_good`), so it meets the
+* a checked child cell is a stack cell over the whole base (`child_valid`), so it meets the
   fibre over every base point (`child_nonempty`); its point, linked to the parent's, lies in the
   path (`sampleIn_of_linked`);
 * the assigned children cover the cylinder (`exists_assigned`);

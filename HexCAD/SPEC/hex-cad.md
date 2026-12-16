@@ -170,9 +170,11 @@ atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
 is compared with the answer by their constant atoms; with no free
 coordinates, the answer's constant value must equal the root covering's
 value. `certify` runs `qe` under the requested operator and exports the
-certificate from the run's decomposition (`qeRun`); a McCallum or Lazard
-run that fails, or whose certificate fails to export or check, is rerun
-under Collins'.
+certificate from the run's decomposition (`qeRun`). A McCallum or Lazard
+run whose operator is refused, or that is not projection-definable, is
+rerun under Collins' inside `qeRun`; one whose certificate fails to export
+or to pass the compiled check is rerun under Collins' by `certify`. Other
+elimination errors are not retried.
 `checkQE` is `replay`, under every operator.
 
 **Soundness** (`HexCADTheory/Cert.lean`, `HexCADTheory/McCallum.lean`,
@@ -485,8 +487,9 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   counts are read for the evaluation in place of the member
   (`fibreFamily`). The final nonzero witness makes each `v_j` the largest
   power removed, and since every member has an entry no evidence can be
-  omitted. The obligations have fewer coordinates than the sample, whose
-  sign check reads only the coordinates they use. The Lazard delineation
+  omitted. The obligation for `x_j` has the `j + 1` coordinates
+  `x_0, …, x_j`, at most as many as the sample, whose sign check reads only
+  the coordinates it uses. The Lazard delineation
   fixes the removed exponents over the whole base cell, so at every point of
   the cell the specialization of the divided derivative replayed at the
   sample is the Lazard evaluation there (`lazardOf_sound`, `lazardFibre_eq`). Cells
