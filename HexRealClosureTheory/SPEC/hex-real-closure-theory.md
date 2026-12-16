@@ -15,8 +15,9 @@ says a requirement remains. Totality of the producers, under the premises each
 `_success` theorem states, and the native-union correspondence are proved.
 Nested realization is proved for the claims the nested checker accepts over
 an actual gather (`Tower.Live.Collection.realizeClaims`); extra packing records
-are optional and default to none. Export success for claims that hold, over a
-compatible realized target base, remains to be stated as one theorem. For a registered constant the caller supplies its real value,
+are optional and default to none. Over a compatible realized target base, the
+nested exporter succeeds exactly when every owner's claims hold
+(`Tower.Live.Nested.export?_isSome`, `exportReconciled?_isSome`). For a registered constant the caller supplies its real value,
 containment, relative transcendence and accessibility of its sign search.
 Transport of the full live dependency DAG, definitional agreement of order
 decisions and the ordinary-kernel replay route (`Replay.check_sound`,

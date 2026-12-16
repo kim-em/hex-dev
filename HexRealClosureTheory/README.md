@@ -113,8 +113,9 @@ For one context, `Sample.check?` accepts exactly the claims that hold in the
 model (`Sample.check?_isSome`) and returns the finite obligations to realize;
 `Tower.Live.Nested.check?_isSome` does the same for a nested request, with one
 model per owner. `Collection.realizeClaims` realizes the accepted claims at one
-ordinary reader over an actual gather. Export success for claims that hold, as
-one theorem, remains open. See the
+ordinary reader over an actual gather. For owners compatible with a realized
+target base, `Tower.Live.Nested.export?_isSome` shows that the nested exporter
+succeeds exactly when every owner's claims hold. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
 
 # Contributing
