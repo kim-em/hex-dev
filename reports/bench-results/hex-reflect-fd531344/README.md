@@ -30,7 +30,7 @@ files are the one unchanged rerun allowed after an inconclusive result
   heartbeats under `normalizeM`, the longest gap between two polls, core's
   single `normalize` call, and the outcome and time at `maxHeartbeats` 200000.
 - `kernel-fold*.jsonl`: wall time, exit, first error and peak resident memory
-  (`/usr/bin/time`, kB) of `decide +kernel` on the fold, by `maxHeartbeats`,
+  (`/usr/bin/time` `%M`, KiB) of `decide +kernel` on the fold, by `maxHeartbeats`,
   capped at 900 s.
 - `coefficient-bits-*.jsonl`: wall time of the whole file, exit and first
   error of `rcf` under `maxHeartbeats 1000` on G1/G2 by `log2_bits` of
