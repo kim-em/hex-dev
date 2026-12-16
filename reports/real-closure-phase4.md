@@ -1114,7 +1114,7 @@ One instrumented run per arm on one leased CPU, 1800 s cap each:
   product is still open at the last stack sample, 401 s after it started
   ([stall](bench-results/real-closure-tower/diagnostic-r0/stall/README.md)).
   The stack places the product inside an `r₁` interval-sign test.
-  From the source, it is one of that test's `r₀` multiplications. A separate capture shows that both operands are the same stored
+  From the source, it is one of that test's `r₀` multiplications. In a separate capture of a product with matching size summaries, both operands are the same stored
   `r₀` value, of degree 10 in `r₀`'s variable; the clean arm does not
   reduce stored values. Its `ℚ(ε)` coefficients are reduced, share a
   denominator of `ε`-degree 30 and reach 119 bits.
@@ -1125,8 +1125,8 @@ One instrumented run per arm on one leased CPU, 1800 s cap each:
   in earlier unpaired runs. `r₂` still does not complete, and a product
   with the same operand sizes is again open at the last sample.
 - On the captured operands, neither the production product nor the
-  replacement finishes within its 1200 s cap (both exit by timeout). In the replacement, the cleared
-  products and sums take 0.1 s. The first full normalization, of a
+  replacement reports a completed product before its 1200 s command cap (both exit by timeout). In separate measurements, the cleared
+  convolution takes 0.1 s, and the first full output normalization, of a
   degree-56 numerator against a coprime degree-60 denominator (gcd, exact
   divisions and monic scaling), takes 167 s. The production product's
   internal split was not timed.

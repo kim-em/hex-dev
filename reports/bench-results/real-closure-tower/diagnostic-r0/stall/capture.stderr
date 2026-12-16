@@ -20,7 +20,7 @@ PROF r0 reduce@0 calls=1 ms=0 extraSum=2 extraMax=2
 PROF r0 hitInterval.deg4.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
 CTX r0 rootCount=(some 1) handle=true canReduce=false headDegree=4 headCoeffBytes=[79, 62, 79, 63, 46]
 LEVER-C: r0 products clear denominators
-HOOK install ctx=3361898103168
+HOOK install ctx=<addr1>
 PROF r1-pre
 PROF r1-pre signPoly@0 calls=23 ms=18 extraSum=46 extraMax=5
 PROF r1-pre singleSign@1 calls=4 ms=18 extraSum=14 extraMax=4
@@ -112,9 +112,9 @@ PROF r1 queryPoly@2 calls=8 ms=0 extraSum=4 extraMax=1
 PROF r1 reduce@1 calls=8 ms=0 extraSum=4 extraMax=1
 PROF r1 hitInterval.deg2.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
 CTX r1 rootCount=(some 1) handle=true canReduce=false headDegree=2 headCoeffBytes=[157, 4, 58]
-HOOKMISS ctx=3361898104272 want=3361898103168
-HOOKMISS ctx=3361898104272 want=3361898103168
-HOOKMISS ctx=3361898104272 want=3361898103168
+HOOKMISS ctx=<addr2> want=<addr1>
+HOOKMISS ctx=<addr2> want=<addr1>
+HOOKMISS ctx=<addr2> want=<addr1>
 PROF r2-pre
 PROF r2-pre signPoly@0 calls=38 ms=0 extraSum=35 extraMax=3
 PROF r2-pre queryPoly@1 calls=38 ms=0 extraSum=35 extraMax=3
@@ -151,8 +151,8 @@ PROF r2-pre hitInterval.deg4.rc(some 1)@2 calls=6 ms=0 extraSum=0 extraMax=0
 PROF r2-pre hitInterval.deg2.rc(some 1)@1 calls=4 ms=0 extraSum=0 extraMax=0
 PROF r2-pre hitInterval.deg4.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
 HEAD r2 degree=4 coeffBytes=[73, 4, 77, 70, 70]
-HOOKMISS ctx=3361898104272 want=3361898103168
-HOOKMISS ctx=3361898104272 want=3361898103168
+HOOKMISS ctx=<addr2> want=<addr1>
+HOOKMISS ctx=<addr2> want=<addr1>
 STACK t=41135 depth=6 [assemble@0:26s, yun@0:26s, signPoly@0:0s, queryPoly@1:0s, signPoly@1:0s, singleSign@2:0s]
 PROF snap41135 signPoly@0 calls=239 ms=25770 extraSum=389 extraMax=6
 PROF snap41135 intervalSign@1 calls=68 ms=19206 extraSum=208 extraMax=4

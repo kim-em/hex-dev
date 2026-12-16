@@ -51,8 +51,8 @@ The call chain, read from the source:
 
 In [sizes.stderr](sizes.stderr) (600 s cap) the product open at the last
 stack sample has the following operand sizes, with all 11 + 11 coefficients
-reduced; the 900 s stack run recorded no sizes. The separate capture below
-shows that both operands are the same stored `r₀` value and share one
+reduced; the 900 s stack run recorded no sizes. In the separate capture below, the
+captured operands are the same stored `r₀` value and share one
 denominator:
 - 11 coefficients in `r₀`'s variable, so degree 10 against a defining
   polynomial of degree 4;
@@ -89,16 +89,22 @@ For the 11×11 square that is 21 normalizations. Results:
     [sizes.stderr](sizes.stderr). Its `clearMul` timer is still open at the
     last sample, 401 s after it opened.
 - [capture.stderr](capture.stderr) ([run11.sh](run11.sh), 600 s cap) wrote
-  that product's operands to [operands.txt](operands.txt) before multiplying.
+  to [operands.txt](operands.txt), before multiplying, the operands of the
+  first product with at least 11 coefficients in each operand. Its size
+  summaries match those of the open product in [sizes.stderr](sizes.stderr),
+  a separate run; operand equality is established only for this capture.
   - [micro-full.stderr](micro-full.stderr): all 22 operand coefficients share
     one denominator of `ε`-degree 30. Neither the production product (`old`)
-    nor `clearMul` (`new`) finished this one product within its 1200 s cap.
+    nor `clearMul` (`new`) reported a completed product before its 1200 s
+    cap, which covers the whole command including operand parsing.
     Each mode logged its start line. The standard output
     [micro-full.stdout](micro-full.stdout) is empty, and the job log
     [run11.log](run11.log) records exit status 124 (timeout) for both modes.
   - [micro-parts.stdout](micro-parts.stdout) ([run12.sh](run12.sh),
-    [run12.log](run12.log)) splits
-    `clearMul`. The cleared products and sums take 0.1 s and give 21
+    [run12.log](run12.log)) gives two separate measurements: `prod`, the
+    cleared convolution using the operands' common denominator directly
+    (without the lcm setup of `clearMul`), and `gcd0`, the first output
+    normalization. The cleared products and sums take 0.1 s and give 21
     numerators of `ε`-degree 40–60 over a denominator of `ε`-degree 60. The
     first full normalization, `RationalFn.ofFraction?` on the degree-56
     numerator and that denominator (gcd, exact divisions and monic scaling),
@@ -115,7 +121,7 @@ For the 11×11 square that is 21 normalizations. Results:
 - The 900 s clean run with the product with cleared denominators
   ([run10.log](run10.log)) logged no `r₂` completion and still had a
   `clearMul` call open at its final stack sample.
-- In the product with cleared denominators on the captured operands, the
-  cleared products and sums take 0.1 s and one full normalization takes
+- On the captured operands, in separate measurements, the cleared
+  convolution takes 0.1 s and the first full output normalization takes
   167 s.
 - The production product's internal split was not timed.
