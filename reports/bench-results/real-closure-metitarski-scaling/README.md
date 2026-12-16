@@ -203,4 +203,6 @@ claim: an independently derived model validated on fresh measurements; a cited
 upper bound covering the timed work; or representative observations, which
 need a source explanation of which costs vary and why (operand inventories or
 attribution), an operation bound, and time and memory at sizes spanning the
-intended downstream range. Neither is supplied here.
+intended downstream range. Phase 4 also needs a passing check on a qualifying
+scientific run, which in turn needs a registration that meets the signal-floor
+conditions. None of these is supplied here.

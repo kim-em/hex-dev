@@ -40,7 +40,7 @@ variation between invocations of identical bytes; its cause was not isolated. Th
 The build-bound canonical output localizes the unfinished work to construction
 of `x³ + 1`; product-eliminant growth in generic real-algebraic multiplication
 is a plausible mechanism, but the canonical arm was not profiled. No speedup is
-quantified. Scientific timing
-of the second stage is in
+quantified. Timing observations
+of the second stage (not yet a qualifying scientific run) are in
 [metitarski-scaling](../real-closure-metitarski-scaling/README.md). Details:
 [the Phase 4 report](../../real-closure-phase4.md#compiled-metitarski-functional-validation).
