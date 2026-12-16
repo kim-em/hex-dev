@@ -1016,6 +1016,69 @@ computation, so they do not attribute that growth to individual stages.
 These are finite-family counts: they explain the timings above but do not
 fit an asymptotic model.
 
+## Infinitesimally close roots
+
+After `Context.queryPoly`, a constant query takes its coefficient sign. A
+linear query can be decided from its two finite endpoint signs, even when the
+descriptor interval contains several roots, and with strictly opposite signs
+and root count one the endpoint path can also call `rootSide`. If the endpoint
+path fails and the prepared interval has root count one, one Sturm–Tarski query
+decides the sign. Every other nonconstant query goes to BKR sign determination
+on the descriptor's Thom queries plus the reduced query
+(`HexSignDet/SelectedSigns.lean:192`).
+
+The count-one paths are therefore unavailable when no element of the
+coefficient field lies between the selected root and another root of the
+defining polynomial. Over `ℚ(ε)` with `ε` a positive infinitesimal, a nonzero finite
+element can be written `εᵏ a(ε)/b(ε)` with `k ≥ 0` and `a(0) b(0) ≠ 0`; its
+standard part is `0` for `k > 0` and the rational `a(0)/b(0)` for `k = 0`. Any
+field element between two finite roots that differ by an infinitesimal has
+their common standard part, so two roots that differ
+by an infinitesimal and share an irrational standard part cannot be
+separated, while roots such as `±√ε`, with standard part zero, are separated
+by `0`. `Element.ofPoly` packs the result of every field operation that calls
+it, using the sign both to choose the canonical zero representation and to
+cache the sign of a nonzero value. So the BKR fallback can run for operations
+in such a context and, through their coefficient arithmetic, in every
+extension built over it.
+
+The five-stage tower's first stage is the archived `tower8` polynomial
+`(X² − 2)((X − ε)² − 2)`. Its least root `−√2` shares the descriptor interval
+`(−91/64, −45/32)` with `ε − √2`; the two roots belong to different
+irreducible factors over `ℚ(ε)`. In the 300 s instrumented eager run, the
+timed `r₁` stage, including descriptor selection and context construction,
+took 3.6 s, and the `r₁` counter window logged seven completed `r₀`
+BKR calls totalling 3.5 s. At the final retained snapshot of the 1800 s run,
+completed `r₀` BKR calls during `r₂` totalled 1504.5 s, with a cumulative
+mean of 10.6 s per call. In a separate probe run capped at 300 s, at
+its final retained snapshot, the moments for the query and its square
+dominate re-timed moment-certificate construction
+([attribution](bench-results/real-closure-tower/attribution/README.md)).
+
+Neither of the following changes has an end-to-end timing:
+
+- Reusing descriptor-only BKR work across queries. The probe classified the
+  subtrees without the new query and the moments with zero exponent on it.
+  They are about 6% of re-timed moment construction in the probe's `r₁`
+stage-end dump and about 0.5% in its final `r₂` snapshot (both probe runs
+capped at 300 s).
+- Adjoining by a factor that contains the selected root. The displayed
+  factorization identifies `X² − 2` as the factor containing the selected
+  root; its other root lies outside the descriptor
+  interval, so adjoining by it would enable the count-one path; the
+  performance effect is unmeasured. In general a suitable factor may come
+  from the input or a targeted split. One general route over `ℚ(ε)` clears
+  denominators, takes the primitive part in `X` and uses bivariate integer
+  factorization, which `HexRealClosure` does not consume; from `r₁` on the
+  factorization would be over algebraic extensions of `ℚ(ε)`. Specialization
+  at `ε = 0` merges the two factors into `(X² − 2)²`, so it gives no coprime
+  split to lift.
+
+This is a limitation of the current implementation whenever a selected
+root's descriptor interval must contain another root of the defining
+polynomial. Computing signs only when they are required is an open,
+unmeasured alternative; packing would still need exact zero detection.
+
 ## Measurement coverage and remaining work
 
 These deliveries supply specific evidence; the library's Phase 4 readiness
