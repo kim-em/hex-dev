@@ -874,6 +874,19 @@
       "previous_order": 5712,
       "capsule": "raw/f4-cactus-88b20f8be-cd57c2969a68.tar.xz",
       "capsule_sha256": "196aa9a795cf3ba21fe42c98f6459bc1b9fe9df037fe29512a5e84c20a63e39e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a128b66186a9c59181eba4ed816398c16213f0d2",
+      "commit": "6893557716ded3df2d85c6421d5411c67c6f0218",
+      "pr": 11466,
+      "pr_commit": "6893557716ded3df2d85c6421d5411c67c6f0218",
+      "subject": "perf(groebner): native certified-exit kernels (Part of #10987) (#11466)",
+      "date": "2026-12-16",
+      "order": 5723,
+      "previous_order": 5722,
+      "capsule": "raw/f4-cactus-689355771-dcf781edbba5.tar.xz",
+      "capsule_sha256": "f6cd5857f69651eda598d03386b253954c978a1b63ff8d6f417bf6d237a9fbc9"
     }
   ],
   "comparators": {
