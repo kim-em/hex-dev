@@ -152,37 +152,66 @@ def loop (p q : MvPoly n R cmp) (byP : Bool) :
               | none => none
               | some (out', g') => loop p q byP fuel (advance cmp p q byP e H') out' g'
 
-/-- `loop` in a monad, running `tick` before every 1024th product read. -/
-def loopM {m : Type u → Type v} [Monad m] (tick : m PUnit) (p q : MvPoly n R cmp) (byP : Bool) :
+/-- At most `k` steps of `loop`: `.inl r` when the loop ends with `r` within
+them, otherwise `.inr` of the state after `k` steps. -/
+def loopFor (p q : MvPoly n R cmp) (byP : Bool) :
     Nat → Nat → Heap (Entry n) → Array (Mono n × R) → Option (Group n R) →
-      m (Option (Array (Mono n × R)))
-  | k, fuel, H, out, g =>
+      Option (Array (Mono n × R)) ⊕
+        (Nat × Heap (Entry n) × Array (Mono n × R) × Option (Group n R))
+  | 0, fuel, H, out, g => .inr (fuel, H, out, g)
+  | k + 1, fuel, H, out, g =>
       match H.pop? (Entry.le cmp) with
-      | none => pure (some (finish out g))
+      | none => .inl (some (finish out g))
       | some (e, H') =>
           match fuel with
-          | 0 => pure none
+          | 0 => .inl none
           | fuel + 1 =>
               match step cmp out g e.key e.i (coefAt p q e.i e.j) with
-              | none => pure none
-              | some (out', g') => do
-                  if k % 1024 == 0 then tick
-                  loopM tick p q byP (k + 1) fuel (advance cmp p q byP e H') out' g'
+              | none => .inl none
+              | some (out', g') => loopFor p q byP k fuel (advance cmp p q byP e H') out' g'
 
-theorem loopM_id (p q : MvPoly n R cmp) (byP : Bool) :
-    ∀ (k fuel : Nat) (H : Heap (Entry n)) (out : Array (Mono n × R))
-      (g : Option (Group n R)),
-      Id.run (loopM (pure PUnit.unit) p q byP k fuel H out g) = loop p q byP fuel H out g
-  | k, fuel, H, out, g => by
-    unfold loopM loop
+theorem loopFor_eq (p q : MvPoly n R cmp) (byP : Bool) :
+    ∀ (k fuel : Nat) (H : Heap (Entry n)) (out : Array (Mono n × R)) (g : Option (Group n R)),
+      loop p q byP fuel H out g =
+        match loopFor p q byP k fuel H out g with
+        | .inl r => r
+        | .inr (fuel', H', out', g') => loop p q byP fuel' H' out' g'
+  | 0, fuel, H, out, g => rfl
+  | k + 1, fuel, H, out, g => by
+    conv => lhs; unfold loop
+    simp only [loopFor]
     split
     · rfl
     · split
       · rfl
       · split
         · rfl
-        · rename_i fuel _ _ _ _
-          split <;> exact loopM_id p q byP _ fuel _ _ _
+        · exact loopFor_eq p q byP k _ _ _ _
+
+/-- `loop` in a monad, running `tick` before each batch of `1024` products. The
+`rounds` bound only makes the recursion structural; with fewer rounds than
+batches the rest runs as `loop`, without ticks. -/
+def loopM {m : Type u → Type v} [Monad m] (tick : m PUnit) (p q : MvPoly n R cmp) (byP : Bool) :
+    Nat → Nat → Heap (Entry n) → Array (Mono n × R) → Option (Group n R) →
+      m (Option (Array (Mono n × R)))
+  | 0, fuel, H, out, g => pure (loop p q byP fuel H out g)
+  | rounds + 1, fuel, H, out, g => do
+      tick
+      match loopFor p q byP 1024 fuel H out g with
+      | .inl r => pure r
+      | .inr (fuel', H', out', g') => loopM tick p q byP rounds fuel' H' out' g'
+
+theorem loopM_id (p q : MvPoly n R cmp) (byP : Bool) :
+    ∀ (rounds fuel : Nat) (H : Heap (Entry n)) (out : Array (Mono n × R))
+      (g : Option (Group n R)),
+      Id.run (loopM (pure PUnit.unit) p q byP rounds fuel H out g) = loop p q byP fuel H out g
+  | 0, fuel, H, out, g => rfl
+  | rounds + 1, fuel, H, out, g => by
+    rw [loopFor_eq p q byP 1024]
+    simp only [loopM, pure_bind]
+    split
+    · rfl
+    · exact loopM_id p q byP rounds _ _ _ _
 
 variable (cmp) in
 /-- Strictly increasing monomials, checked along adjacent terms. -/
@@ -771,13 +800,14 @@ def mulHeap (p q : MvPoly n R cmp) : MvPoly n R cmp :=
         if h : chainLT cmp l = true ∧ (l.all fun t => !(t.2 == 0)) = true then ofChecked l h
         else ofTerms (DenseMul.products p q)
 
-/-- `mulHeap` in a monad, running `tick` before every 1024th product read. -/
+/-- `mulHeap` in a monad, running `tick` before each batch of `1024` products
+read. Building the heap and the output, and the fallback sort, do not tick. -/
 def mulHeapM {m : Type u → Type v} [Monad m] (tick : m PUnit) (p q : MvPoly n R cmp) :
     m (MvPoly n R cmp) :=
   if p.terms.size = 0 ∨ q.terms.size = 0 then pure (ofTerms (DenseMul.products p q))
   else do
-    match ← loopM tick p q (byP p q) 0 (p.terms.size * q.terms.size) (init p q (byP p q)) #[]
-        none with
+    match ← loopM tick p q (byP p q) (p.terms.size * q.terms.size / 1024 + 1)
+        (p.terms.size * q.terms.size) (init p q (byP p q)) #[] none with
     | none => pure (ofTerms (DenseMul.products p q))
     | some out =>
         let l := out.toList.reverse
