@@ -275,7 +275,8 @@ theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
 end Poly
 
 /-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and inside its determinant. -/
+before every principal subresultant coefficient and inside its Laplace determinant (a
+resultant by Brown's sequence runs after that one tick, `Poly.pscM`). -/
 def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
     m (List (Poly n)) :=
   (List.range (min f.natDegree g.natDegree + 1)).mapM fun j => do
@@ -346,7 +347,8 @@ theorem normSetM_id (raw : List (Poly n)) :
         ↓reduceIte] <;> exact ih _
 
 /-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and inside its determinant. -/
+before every principal subresultant coefficient and inside its Laplace determinant (a
+resultant by Brown's sequence runs after that one tick, `Poly.pscM`). -/
 def collinsProjectionM {m : Type → Type} [Monad m] (tick : m Unit)
     (F : List (DensePoly (Poly n))) : m (List (Poly n)) := do
   let T ← eraseDupsOnM tick viewKey (F.flatMap DensePoly.reducta)

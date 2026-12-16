@@ -60,11 +60,12 @@ def subK (mQ : DensePoly Rat) (a b : KX) : KX :=
 def derivK (p : KX) : KX :=
   trim ((Array.range (p.size - 1)).map fun k => DensePoly.scale ((k + 1 : Nat) : Rat) p[k + 1]!)
 
-/-- Quotient and remainder over `ℚ[t]/(m)`, both trimmed with reduced coefficients. The
-dividend is reduced once; each step then updates only the `b.size` coefficients it changes. An
-empty divisor gives `(#[], a)`. -/
+/-- Quotient and remainder over `ℚ[t]/(m)`. An empty divisor, or a dividend shorter than the
+divisor, gives `(#[], a)` with `a` as supplied. Otherwise the dividend is reduced once and each
+step updates only the `b.size` coefficients it changes; both results are trimmed with reduced
+coefficients. -/
 def divModK (mQ : DensePoly Rat) (a b : KX) : KX × KX := Id.run do
-  if b.size == 0 then return (#[], a)
+  if b.size == 0 || a.size < b.size then return (#[], a)
   let lb := inv mQ b.back!
   let mut r := trim (a.map (red mQ))
   let mut q : KX := Array.replicate (a.size + 1 - b.size) 0
@@ -231,7 +232,8 @@ def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) :
   Id.run (pointOfM (pure ()) vals reqs budget).run
 
 /-- `projection` in a monad, running `tick` before every principal subresultant coefficient
-and inside its determinant (`collinsProjectionM`), deduplicating with a hash set
+and inside its Laplace determinants (`collinsProjectionM`; a resultant by Brown's sequence
+runs after one tick), deduplicating with a hash set
 (`eraseDupsOn`, equal to `List.eraseDups`). -/
 def projectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
     m (List KPoly) := do
