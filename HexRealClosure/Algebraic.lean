@@ -21,14 +21,15 @@ by `Context.adjoin` or restored by `Context.ofChecked`.
 
 Signs of representatives are computed by `Context.signPoly`: queries are first reduced by
 `Context.queryPoly`; a constant query takes its coefficient sign, and otherwise the sign comes from
-the linear endpoint test of `Context.intervalSign?` (with one defining-polynomial evaluation,
-`Context.rootSide`, when the endpoint signs differ in a count-one interval), one Sturm query in a
-count-one interval (`Context.singleSign?`), or the shared BKR sign determination
-(`Context.signQuery`). `Element.ofPoly` reduces by a monic clean defining polynomial
-(`Context.reduce`) and packs the result by its sign. The field operations are polynomial arithmetic
-followed by `ofPoly`; inversion uses an extended gcd against the defining polynomial
-(`Element.inverseFactors`, `Element.inversePolynomial`) computed with the reciprocal-once
-division of `Scaled`. Interpretation and field/order laws are proved in the companion theory.
+the linear endpoint test of `Context.intervalSign?` (when the endpoint signs are strictly opposite
+in a count-one interval, `Context.rootSide` evaluates the defining polynomial at the query's root
+and, if that is nonzero, at the upper endpoint), one Sturm query in a count-one interval
+(`Context.singleSign?`), or the shared BKR sign determination (`Context.signQuery`).
+`Element.ofPoly` reduces by a monic clean defining polynomial (`Context.reduce`) and packs the
+result by its sign. The field operations are polynomial arithmetic followed by `ofPoly`; inversion
+uses an extended gcd against the defining polynomial (`Element.inverseFactors`,
+`Element.inversePolynomial`) computed with the reciprocal-once division of `Scaled`. Interpretation
+and field/order laws are proved in the companion theory.
 -/
 
 namespace Hex.RealClosure.Algebraic

@@ -31,8 +31,8 @@ multiplicities, coefficient embeddings, root inclusions and ordering.
   - `-3 X² (X² - 2)³ (X - 3)⁵` has multiplicities `3, 2, 3, 5`, and `(Y² - √2)² (Y - 1)` over
     `ℚ(√2)` has multiplicities `2, 1, 2`
   - each root vanishes on the input, embeds `0` and `1` correctly, and has an inverse when nonzero
-  - root inclusions, composed with the identity and with a later linear root, preserve coefficients
-    and the sign of the selected value
+  - root inclusions, composed with the identity and with a later linear root, send `1` to `1`, and
+    transport into a later root context preserves the sign of the selected value
   - point roots keep the parent signature, and selected roots extend it by one frame
   - roots are strictly increasing, and `compare` is correct in both directions and on the diagonal
 - **Covered edge cases:**

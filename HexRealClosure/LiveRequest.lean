@@ -17,15 +17,17 @@ A `Frame` holds values, polynomials and root descriptors owned by one tower `Con
 `Request` is a list of frames with their owners (`rootRequest` builds one for a `Root`).
 `Frame.transport?` maps a frame along a checked `Inclusion`, revalidating each descriptor in the
 target, and `Request.transport?` does this position by position; `Frame.transport?_comp` and
-`Request.transport?_comp` show that transporting twice is transporting along the composed
-inclusion.
+`Request.transport?_comp` show that, when the first transport succeeds and the second inclusion
+sends zero to zero, transporting twice is transporting along the composed inclusion.
 
 `Request.gather?` builds a common context for all owners with `Shared.gather?` and transports the
 request into it, producing a `Collection` indexed by request position (`Collection.frame`).
-`Collection.enlarge?` extends the common base by one infinitesimal, giving an `Enlargement` with
-the map from the previous context (`Enlargement.previous`), the added infinitesimal
-(`Enlargement.parameter`) and frames obtained from the old ones by that single map
-(`Enlargement.frames_oneHop`, `Enlargement.transport`).
+`Collection.enlarge?` extends the common base by one infinitesimal, giving an `Enlargement` with the
+map from the previous context (`Enlargement.previous`), the added infinitesimal
+(`Enlargement.parameter`) and its frames. When that map sends zero to zero the frames are the
+previous ones carried by that single map (`Enlargement.frames_oneHop`, restated through the public
+accessors as `Enlargement.transport`); otherwise the original request is transported along the
+composed owner maps.
 -/
 
 namespace Hex.RealClosure.Tower.Live

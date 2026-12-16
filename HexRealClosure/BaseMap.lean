@@ -17,9 +17,9 @@ public section
 multiplication and the totalized inverse (with `FieldEmbedding.add` and `FieldEmbedding.div`
 derived). The constructors are `identity`, `comp`, `constants` (inclusion as constant rational
 functions) and `rationalFunctions` (coefficientwise transport on `RationalFn`, keeping the
-variable). `rationalFunctions_sign` and `constants_sign` show these embeddings preserve the
-`Infinitesimal.sign` of a positive infinitesimal level when the coefficient embedding preserves
-signs.
+variable). `rationalFunctions_sign` shows `rationalFunctions` preserves the `Infinitesimal.sign` of
+a positive infinitesimal level when the coefficient embedding preserves signs, and `constants_sign`
+shows `constants` does when the base sign sends `0` to `0` and `1` to `1`.
 -/
 
 namespace Hex.RealClosure.BaseContext
