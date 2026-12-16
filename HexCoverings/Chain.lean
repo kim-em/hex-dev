@@ -207,9 +207,12 @@ def mul (p q : Packed) : Packed := mergeRows p.length (rows q p)
 /-- The constant `1`. -/
 def one : Packed := [(0, 1)]
 
-/-- Power by repeated multiplication. -/
+/-- `p ^ n` by repeated multiplication, returning `p` itself at `n = 1`. Packed products are
+schoolbook, so repeated squaring does not lower the cost; measured in the kernel it is slower
+from `n = 3` (`reports/data/hexcoverings-horner`). -/
 def pow (p : Packed) : Nat → Packed
   | 0 => one
+  | 1 => p
   | n + 1 => mul p (pow p n)
 
 /-- Structural equality. -/

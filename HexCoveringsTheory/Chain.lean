@@ -166,10 +166,12 @@ theorem den_mul (p q : Packed) : den (mul p q) = den p * den q := by
 
 theorem den_one : den one = 1 := by simp [one]
 
-theorem den_pow (p : Packed) (n : Nat) : den (pow p n) = den p ^ n := by
-  induction n with
-  | zero => simp [pow, den_one]
-  | succ n ih => rw [pow, den_mul, ih, pow_succ, mul_comm]
+theorem den_pow (p : Packed) : ∀ n, den (pow p n) = den p ^ n
+  | 0 => by simp [pow, den_one]
+  | 1 => by simp [pow]
+  | n + 2 => by
+    show den (mul p (pow p (n + 1))) = _
+    rw [den_mul, den_pow p (n + 1), pow_succ _ (n + 1), mul_comm]
 
 theorem eq_of_beq {p q : Packed} (h : beq p q = true) : p = q := by
   rw [beq_eq_impl] at h
