@@ -94,8 +94,8 @@ is not part of the contract.
 A verified irreducibility fact allows remainder-only zero testing. It is an
 optional fast path with checked provenance for the exact defining polynomial
 and context, never an unvalidated flag or a requirement to factor every
-squarefree definition. The general gcd/selected-root zero test remains total
-without it. State correctness for both paths and agreement of their results.
+squarefree definition. The general zero test, selected-root sign
+determination, remains total without it. State correctness for both paths and agreement of their results.
 
 Batching may postpone zero packing inside addition/multiplication buffers,
 provided the completed coefficient is packed before it becomes a `DensePoly E`
