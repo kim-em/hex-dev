@@ -214,3 +214,14 @@ public import HexRealClosureTheory.TowerRestriction
 public import HexRealClosureTheory.TowerEnlarge
 public import HexRealClosureTheory.TowerEnlargeOrder
 public import HexRealClosureTheory.LiveTransport
+
+/-!
+# HexRealClosureTheory
+
+Semantics of `HexRealClosure` in ordered real closed fields: interpretations of
+staged bases and algebraic towers, correctness of arithmetic, signs, inversion,
+splitting and Yun decomposition, complete ordered root sets, checked enlargement
+into an infinitesimal extension and transport of submitted frames, the
+real-closed compatible algebraic union, and, given a realization of the staged
+base, finite-sign realization of samples at an ordinary real point.
+-/

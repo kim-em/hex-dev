@@ -94,3 +94,17 @@ public import HexRealClosure.RootBytes
 public import HexRealClosure.TowerRepr
 
 public import HexRealClosure.BaseStagedReorder
+
+/-!
+# HexRealClosure
+
+Executable finite towers of real extensions over an ordered base: staged bases of
+registered real constants and positive infinitesimals, followed by algebraic
+levels that each adjoin one real root, selected by a checked descriptor whose defining
+polynomial, interval and derivative signs together determine a unique root. Provides
+exact arithmetic, signs and comparison at every level, Yun decomposition,
+complete ordered root sets with multiplicities, section and sector samples,
+checked enlargement and transport between contexts, and serialization. The
+companion `HexRealClosureTheory` proves the correspondence with ordered real
+closed fields.
+-/
