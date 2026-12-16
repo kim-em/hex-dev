@@ -53,8 +53,107 @@ Laplace determinant. -/
 def psc (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
   DensePoly.Subresultant.pscWith detSquare df dg j f g
 
+/-- The products of the term `a` of `p` with the terms of `q`, pushed onto `acc`,
+running `tick` before every 1024th product. -/
+def productRowM {m : Type → Type} [Monad m] (tick : m Unit) (a : Mono n × Int) :
+    List (Mono n × Int) → Nat → Array (Mono n × Int) → m (Array (Mono n × Int))
+  | [], _, acc => pure acc
+  | b :: rest, k, acc => do
+    if k % 1024 == 0 then tick
+    productRowM tick a rest (k + 1) (acc.push (Mono.mul a.1 b.1, a.2 * b.2))
+
+theorem productRowM_id (a : Mono n × Int) : ∀ (l : List (Mono n × Int)) (k : Nat)
+    (acc : Array (Mono n × Int)),
+    (Id.run (productRowM (pure ()) a l k acc)).toList =
+      acc.toList ++ l.map fun b => (Mono.mul a.1 b.1, a.2 * b.2)
+  | [], _, _ => by simp [productRowM]
+  | b :: rest, k, acc => by
+    simp only [productRowM]
+    split <;> simp [productRowM_id a rest, Array.toList_push]
+
+/-- `ofTerms` of a concatenation is the sum of the two. -/
+theorem ofTerms_append (l₁ l₂ : List (Mono n × Int)) :
+    (MvPoly.ofTerms (l₁ ++ l₂) : Poly n) = MvPoly.ofTerms l₁ + MvPoly.ofTerms l₂ := by
+  have h : ∀ (l : List (Mono n × Int)) (a : Poly n),
+      l.foldl (fun p t => MvPoly.addMonomial p t.1 t.2) a =
+        a + l.foldl (fun p t => MvPoly.addMonomial p t.1 t.2) 0 := by
+    intro l
+    induction l with
+    | nil => intro a; exact (MvPoly.add_zero a).symm
+    | cons t rest ih =>
+      intro a
+      simp only [List.foldl_cons]
+      rw [ih (MvPoly.addMonomial a t.1 t.2), ih (MvPoly.addMonomial 0 t.1 t.2),
+        MvPoly.addMonomial_eq, MvPoly.addMonomial_eq, MvPoly.zero_add, MvPoly.add_assoc]
+  unfold MvPoly.ofTerms
+  rw [List.foldl_append, h]
+
+/-- The rows of the term products of the terms `l` of `p` with `q`, added into
+`acc` through a buffer `buf` of unnormalized products. The buffer is combined
+into `acc` through `ofTerms` once it holds at least `acc.termCount + 65536`
+products, so the merges cost linear time overall and no single combination
+sorts more than that many products. `tick` runs before each row, inside rows
+(`productRowM`), and before each combination. -/
+def productsM {m : Type → Type} [Monad m] (tick : m Unit) (q : Poly n) :
+    List (Mono n × Int) → Poly n → Array (Mono n × Int) → m (Poly n)
+  | [], acc, buf => do
+    tick
+    pure (acc + MvPoly.ofTerms buf.toList)
+  | a :: rest, acc, buf => do
+    tick
+    let buf ← productRowM tick a q.termsList 1 buf
+    if acc.termCount + 65536 ≤ buf.size then
+      tick
+      productsM tick q rest (acc + MvPoly.ofTerms buf.toList) #[]
+    else
+      productsM tick q rest acc buf
+
+theorem productsM_id (q : Poly n) : ∀ (l : List (Mono n × Int)) (acc : Poly n)
+    (buf : Array (Mono n × Int)),
+    Id.run (productsM (pure ()) q l acc buf) =
+      acc + MvPoly.ofTerms (buf.toList ++
+        l.flatMap fun a => q.termsList.map fun b => (Mono.mul a.1 b.1, a.2 * b.2))
+  | [], acc, buf => by simp [productsM]
+  | a :: rest, acc, buf => by
+    have h := productRowM_id a q.termsList 1 buf
+    show Id.run (let buf' := Id.run (productRowM (pure ()) a q.termsList 1 buf)
+      if acc.termCount + 65536 ≤ buf'.size then
+        productsM (pure ()) q rest (acc + MvPoly.ofTerms buf'.toList) #[]
+      else productsM (pure ()) q rest acc buf') = _
+    dsimp only
+    rw [List.flatMap_cons, ← List.append_assoc, ← h]
+    split
+    · rw [productsM_id q rest, ofTerms_append, MvPoly.add_assoc,
+        show (MvPoly.ofTerms (#[] : Array (Mono n × Int)).toList : Poly n) = 0 from rfl,
+        MvPoly.zero_add, ← ofTerms_append]
+    · rw [productsM_id q rest]
+
+/-- `p * q`, running `tick` before each row of term products, every 1024 term
+products within a row, and before each combination of the buffered products
+(`productsM`). A product that compiled multiplication accumulates densely, or
+that has few term products, runs in one step. -/
+def mulM {m : Type → Type} [Monad m] (tick : m Unit) (p q : Poly n) : m (Poly n) :=
+  if p.termCount * q.termCount < 32 || p.termCount == 1 || q.termCount == 1 then pure (p * q)
+  else
+    let cells := MvPoly.DenseMul.size (MvPoly.DenseMul.box p q).toList
+    if cells < p.termCount * q.termCount ∧ cells ≤ 2 ^ 22 then pure (p * q)
+    else productsM tick q p.termsList 0 #[]
+
+theorem mulM_id (p q : Poly n) : Id.run (mulM (pure ()) p q) = p * q := by
+  unfold mulM
+  split
+  · rfl
+  · dsimp only
+    split
+    · rfl
+    · show Id.run (productsM (pure ()) q p.termsList 0 #[]) = MvPoly.mul p q
+      rw [productsM_id, MvPoly.mul_eq_ofTerms, MvPoly.zero_add]
+      rfl
+
 /-- `detSquare` in a monad, running `tick` before the first-row expansion of
-every minor of size at least three. -/
+every minor of size at least three, before each product of an entry with its
+cofactor, and through that product (`mulM`), which near the top of a large minor
+multiplies large polynomials. -/
 def detSquareM {m : Type → Type} [Monad m] (tick : m Unit) :
     {size : Nat} → SubresultantMinor.Square (Poly n) size → m (Poly n)
   | 0, M | 1, M | 2, M => pure (SubresultantMinor.det M)
@@ -62,7 +161,9 @@ def detSquareM {m : Type → Type} [Monad m] (tick : m Unit) :
     tick
     (List.finRange (size + 3)).foldlM (fun acc j => do
       let d ← detSquareM tick (SubresultantMinor.deleteFirst M j)
-      pure (acc + SubresultantMinor.sign j.val * M ⟨0, by omega⟩ j * d)) 0
+      tick
+      let product ← mulM tick (SubresultantMinor.sign j.val * M ⟨0, by omega⟩ j) d
+      pure (acc + product)) 0
 
 theorem detSquareM_id : ∀ {size : Nat} (M : SubresultantMinor.Square (Poly n) size),
     Id.run (detSquareM (pure ()) M) = detSquare M
@@ -76,7 +177,7 @@ theorem detSquareM_id : ∀ {size : Nat} (M : SubresultantMinor.Square (Poly n) 
     rw [detSquare, SubresultantMinor.det]
     congr 1
     funext acc j
-    rw [← ih j]
+    rw [← ih j, ← mulM_id (SubresultantMinor.sign j.val * M ⟨0, by omega⟩ j)]
     rfl
 
 /-- `psc` with `detSquareM`. -/

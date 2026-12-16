@@ -1793,20 +1793,39 @@ inside one lift. The twins are not proved equal to their pure counterparts. `lif
 returns a certificate only after the same `check` as `lift`, and its callers in
 `HexMvFactor` reach users through `checkDecomp`. -/
 
-/-- Ticked twin of `Frame.foldlMUntil`, running `tick` before each step. -/
-def foldlMUntilM {m : Type → Type} [Monad m] (tick : m PUnit) {α β γ : Type}
-    (pre : α → γ) (halt : α → γ → Bool)
-    (next : α → γ → β → Option α) : List β → α → OptionT m α
-  | [], x => pure x
-  | b :: l, x => do
+/-- The correction loop of `liftStageIncM` from power `k + 1` on: the steps of
+`liftStageInc`'s early-stopping fold, running `tick` before each step and solving
+each correction, and the zero equation of `stageSettled`, through
+`Frame.diophantinePrefixM`. -/
+def correctStageM {m : Type → Type} [Monad m] (tick : m PUnit) (q : Nat) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly) (y : Fin n)
+    (bases : List (MvPoly (n + 1) Int cmp)) (stageTarget : MvPoly (n + 1) Int cmp) :
+    List Nat → List (MvPoly (n + 1) Int cmp) × MvPoly (n + 1) Int cmp →
+      OptionT m (List (MvPoly (n + 1) Int cmp) × MvPoly (n + 1) Int cmp)
+  | [], state => pure state
+  | k :: ks, state => do
       tick
-      let e := pre x
-      if halt x e then pure x
+      let settled ← if state.2 == 0 then do
+          let deltas? ← OptionT.lift
+            (Frame.diophantinePrefixM tick q i cmp' y.val d bases images witness 0).run
+          pure <| match deltas? with
+            | some deltas => deltas.length == state.1.length &&
+                deltas.all fun delta => reduceMod q (truncate i d delta) == 0
+            | none => false
+        else pure false
+      if settled then
+        pure state
       else
-        let some y := next x e b | failure
-        foldlMUntilM tick pre halt next l y
+        let selected := remainingVar i y
+        let rhs := sliceVar selected (k + 1) state.2
+        let deltas ← Frame.diophantinePrefixM tick q i cmp' y.val d bases images witness rhs
+        let some next := applyCorrections? q i d selected (k + 1) state.1 deltas | failure
+        correctStageM tick q i cmp' d images witness y bases stageTarget ks
+          (next, errorUpdate q i d stageTarget state.1 next state.2)
 
-/-- Ticked twin of `liftStageInc`, running `tick` before each correction step. -/
+/-- Ticked twin of `liftStageInc`, running `tick` before each correction step and
+each carry step of its diophantine solves. -/
 def liftStageIncM {m : Type → Type} [Monad m] (tick : m PUnit) (q : Nat) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (d : Fin n → Nat) (images witness : List ZPoly)
@@ -1818,16 +1837,7 @@ def liftStageIncM {m : Type → Type} [Monad m] (tick : m PUnit) (q : Nat) (i : 
   let selected := remainingVar i y
   let bases := mvComplements (installed.map (sliceVar selected 0))
   let stageTarget := prefixNonMain i (y.val + 1) shiftedTarget
-  let final ← foldlMUntilM tick
-    (fun (state : List (MvPoly (n + 1) Int cmp) × MvPoly (n + 1) Int cmp) => state.2)
-    (fun state error =>
-      error == 0 && stageSettled q i cmp' d images witness bases y state.1)
-    (fun state error k => do
-      let rhs := sliceVar selected (k + 1) error
-      let deltas ←
-        diophantinePrefix q i cmp' y.val d bases images witness rhs
-      let next ← applyCorrections? q i d selected (k + 1) state.1 deltas
-      pure (next, errorUpdate q i d stageTarget state.1 next state.2))
+  let final ← correctStageM tick q i cmp' d images witness y bases stageTarget
     (List.range (d y))
     (installed, reduceMod q (truncate i d (stageTarget - mvProduct installed)))
   pure final.1
