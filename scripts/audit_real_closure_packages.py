@@ -16,7 +16,7 @@ from libgraph import NATIVE_CARRIER_LIBS
 ROOT = Path(__file__).resolve().parents[1]
 FAMILY = ["HexOrderedFn", "HexOrderedFnTheory", "HexSturm", "HexSturmTheory",
           "HexSignDet", "HexSignDetTheory", "HexRealClosure", "HexRealClosureTheory"]
-ADAPTERS = ["HexRealRootsTheory", "HexSturmTheory", "HexRCF"]
+ADAPTERS = ["HexRealRootsTheory", "HexSturmTheory"]
 SOURCE_INPUTS: set[Path] = set()
 
 
@@ -68,7 +68,7 @@ def main() -> None:
     LIBRARY_NAMES.update(libraries)
     released = yaml.safe_load((ROOT / "scripts/release/released.yml").read_text())["repos"]
     published = {entry["lib"]: entry["repo"] for entry in released if "lib" in entry}
-    selected = set(FAMILY + ADAPTERS + libraries["HexRCF"]["adapter_deps"] +
+    selected = set(FAMILY + ADAPTERS + ["HexRealCoefficients"] + libraries["HexRealCoefficients"]["deps"] +
                    ["HexPolyFp", "HexRealFormula", "HexRealFormulaTheory", "HexReflect", "HexReflectTheory"])
 
     def declared_closure(name: str) -> list[str]:
@@ -105,18 +105,18 @@ def main() -> None:
         paths = sorted((ROOT / "adapters" / name).rglob("*.lean"))
         roots = {_module_parts(module)[0] for path in paths for module in imports(module_name(path))}
         adapters.append({"namespace": name,
-                         "target": "HexRCFRealFormula + HexRCFRealCoefficients" if name == "HexRCF" else "HexQuerySemantics",
+                         "target": "HexQuerySemantics",
                          "directImportRoots": sorted(roots - {name}),
                          "modules": [str(path.relative_to(ROOT)) for path in paths]})
     candidates = []
     for package, modules, declared in [
-        ("hex-rcf", ["HexRCF", "HexRCF.RealFormula"], libraries["HexRCF"]["deps"]),
-        ("hex-rcf-real-coefficients", ["HexRCF.RealCoefficients"],
-         ["HexRCF"] + libraries["HexRCF"]["adapter_deps"]),
+        ("hex-rcf", ["HexRCF"], libraries["HexRCF"]["deps"]),
+        ("hex-real-coefficients", ["HexRealCoefficients"], libraries["HexRealCoefficients"]["deps"]),
     ]:
         dependencies, external = import_closure(modules, libraries)
-        if package == "hex-rcf":
-            dependencies.remove("HexRCF")
+        for own in modules:
+            if own in dependencies:
+                dependencies.remove(own)
         candidates.append({
             "package": package, "moduleEntrypoints": modules,
             "declaredHexInputs": declared, "importHexClosure": dependencies,

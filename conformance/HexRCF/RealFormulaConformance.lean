@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRCF.RealFormula
+import HexRealCoefficients.RealFormula
 import HexRealFormulaTheory.Reify
 import Lean.Elab.Tactic
 

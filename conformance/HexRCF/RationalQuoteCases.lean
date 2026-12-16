@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.RationalQuoteData
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.RationalQuote
 public section
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.RationalQuoteTests

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.TreeQuoteData
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 namespace Hex.RCF.ReplayBoundaryTests
 open Lean Meta Qq Hex Hex.SignDet Hex.RCF.RealCoefficients

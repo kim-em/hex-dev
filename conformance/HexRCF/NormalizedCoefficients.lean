@@ -5,10 +5,10 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import HexRCF.NormalizedInputs
 public import HexReflect.Session
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import HexRCF.NormalizedInputs
 public meta import Qq
 public meta import Lean.Elab.Term.TermElabM

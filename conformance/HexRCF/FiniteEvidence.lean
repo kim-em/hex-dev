@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public meta import HexRCF.ProofEvidence
-public meta import HexRCF.RealCoefficients.FieldRuntime
+public meta import HexRealCoefficients.FieldRuntime
 public meta section
 
 namespace Hex.RCF.FiniteEvidence

@@ -3,7 +3,7 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.RealCoefficients.CellExecution
+import HexRealCoefficients.CellExecution
 import HexRCF.ProofEvidence
 import HexRCF.Tactic
 namespace Hex.RCF.RealCoefficients.CellExecutionProofs
@@ -11,10 +11,10 @@ open Lean Meta
 run_meta do
   let environment ← getEnv
   for (declaration, expected) in #[
-      (``CellBuild.evidence, `HexRCF.RealCoefficients.CellBuild),
-      (``RootBuild.build, `HexRCF.RealCoefficients.RootBuild),
-      (``RootBuild.prepare, `HexRCF.RealCoefficients.RootBuild),
-      (``CellDiscover.run, `HexRCF.RealCoefficients.CellDiscover)] do
+      (``CellBuild.evidence, `HexRealCoefficients.CellBuild),
+      (``RootBuild.build, `HexRealCoefficients.RootBuild),
+      (``RootBuild.prepare, `HexRealCoefficients.RootBuild),
+      (``CellDiscover.run, `HexRealCoefficients.CellDiscover)] do
     let some index := environment.getModuleIdxFor? declaration |
       throwError "native producer has no owning module: {declaration}"
     unless environment.header.moduleNames[index]! == expected do

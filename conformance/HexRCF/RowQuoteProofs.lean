@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 import HexRCF.RowQuoteCases
 import HexRCF.RowQuoteDepth
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 import HexRCF.ProofEvidence
 import HexRCF.SelectedRoot.KernelCheck
 import KernelReplay.AxiomClosure
@@ -31,7 +31,7 @@ run_meta do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
   let allowed := #[`HexRCF.RowQuoteCases,`HexRCF.RowQuoteData,`HexRCF.RowQuoteDepth,
-    `HexRCF.RealCoefficients.RowQuote,`HexRCF.RealCoefficients.RootQuote]
+    `HexRealCoefficients.RowQuote,`HexRealCoefficients.RootQuote]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

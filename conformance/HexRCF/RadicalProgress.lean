@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 namespace Hex.RCF.RadicalProgressTests
 open RealCoefficients
 attribute [local instance 2000] Field.toGrindField

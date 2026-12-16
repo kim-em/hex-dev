@@ -21,7 +21,7 @@ run_meta do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
   let allowed := #[`HexRCF.QuotientQuote,`HexRCF.QuotientQuoteData,
-    `HexRCF.QuotientQuotePublic,`HexRCF.RealCoefficients.RootQuote]
+    `HexRCF.QuotientQuotePublic,`HexRealCoefficients.RootQuote]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 
 /-! Goals whose terms share subterms, built by repeated squaring or doubling.
 Each source walk must follow the DAG size: as a tree, every goal below has

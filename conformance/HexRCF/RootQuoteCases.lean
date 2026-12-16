@@ -7,7 +7,7 @@ module
 
 public import HexRCF.RootQuoteData
 public import HexSignDet.Conformance
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 public section
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.RootQuoteTests

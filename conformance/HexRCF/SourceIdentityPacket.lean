@@ -5,10 +5,10 @@ Authors: Kim Morrison
 -/
 import HexRCF.SourceIdentityLiterals
 import HexRCF.SourceIdentityCases
-import HexRCF.RealCoefficients.SourceIdentityQuote
-import HexRCF.RealCoefficients.RootHeader
-import HexRCF.RealCoefficients.RootPrepare
-import HexRCF.RealCoefficients.RationalQuote
+import HexRealCoefficients.SourceIdentityQuote
+import HexRealCoefficients.RootHeader
+import HexRealCoefficients.RootPrepare
+import HexRealCoefficients.RationalQuote
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests Hex.RCF.SourceIdentityCases
 namespace Hex.RCF.SourceIdentityPacket

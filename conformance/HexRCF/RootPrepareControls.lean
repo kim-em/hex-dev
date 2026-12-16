@@ -6,8 +6,8 @@ Authors: Kim Morrison
 module
 public import HexRCF.RootPreparePacket
 public meta import HexRCF.RootPreparePacket
-public meta import HexRCF.RealCoefficients.RootPrepare
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.RootPrepare
+public meta import HexRealCoefficients.RationalQuote
 public section
 
 /-! Exact request budgets and rollback after retained-context preparation and replay. -/

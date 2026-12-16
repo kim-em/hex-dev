@@ -39,10 +39,10 @@ run_meta do
     let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let modules := (← getEnv).header.moduleNames
     let allowed := #[`HexRCF.RootPreparePacket,`HexRCF.RootPreparePublic,
-      `HexRCF.RealCoefficients.RootPrepare,`HexRCF.RealCoefficients.RootQuote,
-      `HexRCF.RealCoefficients.RootHeader,`HexRCF.RootHeaderPacket,
+      `HexRealCoefficients.RootPrepare,`HexRealCoefficients.RootQuote,
+      `HexRealCoefficients.RootHeader,`HexRCF.RootHeaderPacket,
       `HexRCF.RootQuoteCases,`HexRCF.RootQuoteSource,`HexRCF.RootQuoteData,
-      `HexRCF.RealCoefficients.ScalarPacket,`HexRCF.RealCoefficients.ScalarPacketQuote]
+      `HexRealCoefficients.ScalarPacket,`HexRealCoefficients.ScalarPacketQuote]
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0

@@ -9,8 +9,8 @@ import HexRCF.Tactic
 namespace Hex.RCF.RealCoefficients.CellReplayTests.Algebraic
 open Lean Meta
 run_meta do
-  for forbidden in #[`HexRCF.RealCoefficients.CellBuild, `HexRCF.RealCoefficients.CellDiscover,
-      `HexRCF.RealCoefficients.RootBuild] do
+  for forbidden in #[`HexRealCoefficients.CellBuild, `HexRealCoefficients.CellDiscover,
+      `HexRealCoefficients.RootBuild] do
     if (← getEnv).header.moduleNames.contains forbidden then
       throwError "complete-packet quotation imports adapter production: {forbidden}"
   for name in #[``CompleteQuote.source, ``CompleteQuote.guarded_source] do

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.DependentScalarQuote
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 import HexRCF.ProofEvidence
 import KernelReplay.AxiomClosure
 import HexRCF.SelectedRoot.KernelCheck
@@ -24,7 +24,7 @@ run_meta do
     let dependencies ← Hex.RCF.ProofEvidence.projectDependencies roots
     let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let modules := (← getEnv).header.moduleNames
-    let allowed := #[`HexRCF.DependentScalarQuote,`HexRCF.RealCoefficients.RootQuote]
+    let allowed := #[`HexRCF.DependentScalarQuote,`HexRealCoefficients.RootQuote]
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0

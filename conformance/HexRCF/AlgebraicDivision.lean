@@ -5,10 +5,10 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import HexBerlekamp.IrreducibilityElab
 public meta import HexBerlekampZassenhaus.FactorTactic
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import Lean.Elab.Command
 
 namespace Hex.RCF.AlgebraicDivision

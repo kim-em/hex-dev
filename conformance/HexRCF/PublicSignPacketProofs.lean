@@ -38,9 +38,9 @@ run_meta do
       unless dependencies.contains required do throwError "public packet omitted {required}"
     let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let modules := (← getEnv).header.moduleNames
-    let allowed := #[`HexRCF.PublicSignPacket,`HexRCF.PublicSignPacketValues,`HexRCF.RealCoefficients.RootQuote,
+    let allowed := #[`HexRCF.PublicSignPacket,`HexRCF.PublicSignPacketValues,`HexRealCoefficients.RootQuote,
       `HexRCF.RootQuoteCases,`HexRCF.RootQuoteSource,`HexRCF.RootQuoteData,
-      `HexRCF.RealCoefficients.ScalarPacket]
+      `HexRealCoefficients.ScalarPacket]
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0

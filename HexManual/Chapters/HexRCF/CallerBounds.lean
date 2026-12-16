@@ -7,7 +7,7 @@ Authors: Kim Morrison
 import VersoManual
 
 import HexRCF
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import HexRealClosure
@@ -318,7 +318,7 @@ The CI-built examples in `bench/HexRCF/ProofProbe/Registered/` also prove
 `π ∈ [3,63/20]` and `exp 1 ∈ [27/10,14/5]`, with containment proved from
 Mathlib's existing numerical inequalities. These are test registrations.
 The optional library supplies one provider, for `π`, in
-`HexRCF.RealCoefficients.Pi`, which a goal mentioning `Real.pi` imports instead
+`HexRealCoefficients.Pi`, which a goal mentioning `Real.pi` imports instead
 of registering its own. All four quoted theorem
 dependencies are exactly `propext`, `Classical.choice` and `Quot.sound`.
 

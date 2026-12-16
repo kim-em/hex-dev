@@ -45,8 +45,8 @@ run_meta do
   for name in dependencies.toArray do
     let some index := (← getEnv).getModuleIdxFor? name | continue
     unless #[`HexRCF.SourceSelectionCases,`HexRCF.SourceSelectionConformance,
-        `HexRCF.SourceSelectionNative,`HexRCF.RealCoefficients.SourceSelection,
-        `HexRCF.RealCoefficients.FieldSelection,`HexRCF.FieldSelectionConformance,
+        `HexRCF.SourceSelectionNative,`HexRealCoefficients.SourceSelection,
+        `HexRealCoefficients.FieldSelection,`HexRCF.FieldSelectionConformance,
         `HexRCF.SourceSelectionPublic,`HexRCF.SourceSelectionNegative,
         `HexRCF.SourceSelectionNegativeLiterals].contains modules[index]! do continue
     let declaration ← match ← getConstInfo name with

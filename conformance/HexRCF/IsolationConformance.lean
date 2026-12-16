@@ -5,13 +5,13 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.Isolations
-public import HexRCF.RealCoefficients.IsolationSemantics
-public import HexRCF.RealCoefficients.RootAliases
+public import HexRealCoefficients.Isolations
+public import HexRealCoefficients.IsolationSemantics
+public import HexRealCoefficients.RootAliases
 public import HexRealAlgebraicTheory.Laws
-public meta import HexRCF.RealCoefficients.IsolationBuild
+public meta import HexRealCoefficients.IsolationBuild
 public import HexSturm.Fixtures
-public meta import HexRCF.RealCoefficients.IsolationCheck
+public meta import HexRealCoefficients.IsolationCheck
 public meta import HexSturm.Fixtures
 
 public section

@@ -6,7 +6,7 @@ Authors: Kim Morrison
 import HexRCF.SourceSelectionConformance
 import HexRCF.FieldSelectionConformance
 import HexRCF.NativeSamplesConformance
-import HexRCF.RealCoefficients.FieldSelection
+import HexRealCoefficients.FieldSelection
 
 /-! Oracle: the existing native square-root section and its independently
 proved real value. The four-coordinate selector is generated from actual

@@ -9,18 +9,19 @@ real numbers built from polynomial equations and inequalities. A goal may use
 `∧`, `∨`, `¬`, `→`, `↔` and `∀`/`∃` over `ℝ` in any arrangement, together
 with real variables and hypotheses from the local context. `rcf` proves the
 goal, reports it false, or explains why it could not decide it. It reads the
-shape of the goal and tries four methods in turn: the univariate method of
-[`hex-rcf`](https://github.com/leanprover/hex-rcf), `virtual_subst` from
+shape of the goal and tries five methods in turn: the univariate method of
+[`hex-rcf`](https://github.com/leanprover/hex-rcf), `psatz` and
+`virtual_subst` from
 [`hex-virtual-subst-theory`](https://github.com/leanprover/hex-virtual-subst-theory),
 `nra` from
 [`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory)
 and `cad` from
 [`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory). It depends
 on those four libraries and Mathlib. With `import HexRealTactic`,
-coefficients are rational; the separate library `hex-real-coefficients`
-(`import HexRealCoefficients`) adds closed real coefficients such as `√2`
-and `π`. In hex-dev that library is still the development adapter
-`HexRCF.RealCoefficients` while it is promoted to `HexRealCoefficients`.
+coefficients are rational; the separate library
+[`hex-real-coefficients`](https://github.com/leanprover/hex-real-coefficients)
+adds closed real coefficients such as `√2` and `π`, and
+`import HexRealCoefficients` imports this library as well.
 
 # Quickstart
 
@@ -56,12 +57,18 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
 
 # Functionality
 
-- `rcf` dispatches in the order univariate, `virtual_subst`, `nra`, `cad`,
+- `rcf` dispatches in the order univariate, `psatz`, `virtual_subst`, `nra`, `cad`,
   measured on a fixed set of goals: each method runs on the original goal
   from a saved state with a fresh heartbeat budget, and a failure moves to
   the next method.
 - The methods:
   - univariate (`hex-rcf`): one quantified real variable and no parameters;
+  - `psatz` proves a universal polynomial goal by a Positivstellensatz
+    certificate: the negated goal and the hypotheses are refuted by a
+    nonnegative combination of their products and squares, plus polynomial
+    multiples of the equalities, that is a negative constant (or zero, when
+    one of the products is strictly positive), found by linear programming
+    and checked by the kernel;
   - `virtual_subst` decides real formulas of low degree in their quantified
     variables, with any quantifier structure (Weispfenning's virtual
     substitution);
@@ -81,10 +88,10 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
   apply or how it failed. A false verdict ends dispatch only when no
   hypothesis could change the answer; a method that dropped a hypothesis
   reports the goal undecided and names the hypothesis.
-- Options: `(method := .m)` is a pinned method (`.rcf`, `.virtualSubst`,
-  `.nra`, `.cad`) reported with its own error; `(methods := [...])`
+- Options: `(method := .m)` is a pinned method (`.rcf`, `.psatz`,
+  `.virtualSubst`, `.nra`, `.cad`) reported with its own error; `(methods := [...])`
   restricts dispatch;
-  `rcf [h₁, …]` hands hypotheses to `virtual_subst`.
+  `rcf [h₁, …]` hands hypotheses to `psatz` and `virtual_subst`.
   `set_option trace.rcf.dispatch true` logs each attempt and its wall time.
 - Importing `HexRealTactic` makes every `rcf` in the file the front-end. A
   file that does not import it keeps the univariate `rcf` of `hex-rcf`, and

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.RowQuoteData
-public meta import HexRCF.RealCoefficients.RowQuote
+public meta import HexRealCoefficients.RowQuote
 public section
 namespace Hex.RCF.RowQuoteDepthTests
 open Lean Meta Hex.RealFormula.Reify Hex.RCF.RealCoefficients Hex.RCF.RowQuoteTests

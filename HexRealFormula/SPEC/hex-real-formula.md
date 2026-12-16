@@ -14,8 +14,8 @@ and rational evaluation of quantifier-free formulas. `HexRealFormulaTheory`
 depends on it, `HexMvPolyTheory`, `HexReflectTheory`, and Mathlib; it owns real
 semantics, normalization proofs, and the shared reifier. Neither library
 depends on an elimination algorithm or on `HexRCF`. Algorithm tactics consume
-the reifier. The optional adapter is the `HexRCF.RealFormula` module owned
-by `HexRCF`, which depends on `HexRealFormulaTheory`.
+the reifier. The bridge to RCF's sentence language is the `HexRealCoefficients.RealFormula`
+module of the `HexRealCoefficients` library, which depends on both.
 CAD and covering tactics can import it without depending on virtual
 substitution; the shared formula libraries remain independent of RCF.
 
@@ -173,8 +173,8 @@ output remain `Prenex n` and `QF n`; the tree is frontend bookkeeping.
 
 ## Relation to hex-rcf
 
-The following adapter obligations belong to the `HexRCF.RealFormula`
-module (`adapters/HexRCF/RealFormula.lean`), specified here as the language interoperability contract. They add
+The following bridge obligations belong to the `HexRealCoefficients.RealFormula`
+module (`HexRealCoefficients/RealFormula.lean`), specified here as the language interoperability contract. They add
 no RCF dependency to either shared formula library.
 
 [HexRCF.Syntax](../../HexRCF/Syntax.lean) uses `ZPoly`, six comparisons, and
@@ -187,8 +187,9 @@ clearing. Prove both formula and sentence interpretation equivalences.
 
 The reverse translation (`toPoly`, `toCmp`, `toFormula`, `univariate?`,
 `residue?` and their equivalences) lives in `HexVirtualSubstTheory.Residue`
-(namespace `Hex.VirtualSubst.RCF`), its only proof consumer being the
-`virtual_subst` hand-off; the adapter keeps the forward translations and builds
+(namespace `Hex.VirtualSubst.RCF`), used by the `virtual_subst` hand-off
+and by the coefficient sign evaluation of `HexRealCoefficients`;
+`HexRealCoefficients.RealFormula` keeps the forward translations and builds
 `toSentence?`, `decide?` and `check_sound` on it. The reverse translation is
 partial: it accepts a single remaining quantified
 coordinate with **no free symbolic parameters** (unused coordinates may be
@@ -237,7 +238,7 @@ remain separate.
 
 The manual introduces a parameterized polynomial inequality, shows its
 coordinate map and rational denominator clearing, then uses the same formula
-with virtual substitution and the RCF adapter. Explain free parameters versus
+with virtual substitution and the RCF bridge. Explain free parameters versus
 quantified variables and display both the source proposition and reification
 proof contract. This is the shared frontend tutorial for later CAD and
 covering tactics.

@@ -5,12 +5,12 @@ Authors: Kim Morrison
 -/
 module
 
-public meta import HexRCF.RealCoefficients.CommonPresentation
+public meta import HexRealCoefficients.CommonPresentation
 public meta import HexBerlekampZassenhaus.QuadraticNormRecover
-public import HexRCF.RealCoefficients.Field
-public import HexRCF.RealCoefficients.RootAliases
-public import HexRCF.RealCoefficients.CommonPresentation
-public import HexRCF.RealCoefficients.SquareTwo
+public import HexRealCoefficients.Field
+public import HexRealCoefficients.RootAliases
+public import HexRealCoefficients.CommonPresentation
+public import HexRealCoefficients.SquareTwo
 
 public section
 

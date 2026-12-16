@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRCF.RealCoefficients.FieldSpecialize
-import HexRCF.RealCoefficients.SignInputs
-import HexRCF.RealCoefficients.FieldCarrier
+import HexRealCoefficients.FieldSpecialize
+import HexRealCoefficients.SignInputs
+import HexRealCoefficients.FieldCarrier
 
 open Hex Hex.RCF.RealCoefficients Hex.RealFormula
 

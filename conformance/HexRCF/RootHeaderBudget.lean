@@ -6,8 +6,8 @@ Authors: Kim Morrison
 module
 public import HexRCF.RootQuoteData
 public import HexRCF.RootHeaderPacket
-public meta import HexRCF.RealCoefficients.RootHeader
-public meta import HexRCF.RealCoefficients.RationalQuote
+public meta import HexRealCoefficients.RootHeader
+public meta import HexRealCoefficients.RationalQuote
 public section
 
 /-! Budget and caller-state regressions for complete original root/header readers. -/

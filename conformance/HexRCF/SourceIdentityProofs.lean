@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 import HexRCF.SourceIdentityControls
 import HexRCF.SourceIdentityCases
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 import HexRCF.ProofEvidence
 import HexRCF.SelectedRoot.KernelCheck
 import KernelReplay.AxiomClosure
@@ -38,8 +38,8 @@ run_meta do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
   let allowed := #[`HexRCF.SourceIdentityPacket,`HexRCF.SourceIdentityControls,`HexRCF.SourceIdentityLiterals,
-    `HexRCF.RealCoefficients.SourceIdentity,`HexRCF.RealCoefficients.SourceIdentityQuote,
-    `HexRCF.RealCoefficients.RootQuote,`HexRCF.RealCoefficients.ScalarPacket]
+    `HexRealCoefficients.SourceIdentity,`HexRealCoefficients.SourceIdentityQuote,
+    `HexRealCoefficients.RootQuote,`HexRealCoefficients.ScalarPacket]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

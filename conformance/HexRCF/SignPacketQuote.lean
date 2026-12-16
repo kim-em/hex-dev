@@ -5,11 +5,11 @@ Authors: Kim Morrison
 -/
 import HexRCF.SelectedRoot.Data
 import HexRCF.CellReplay.Algebraic.Scalars
-import HexRCF.RealCoefficients.ScalarPacket
-import HexRCF.RealCoefficients.ScalarPacketQuote
-import HexRCF.RealCoefficients.ScalarQuote
-import HexRCF.RealCoefficients.RootQuote
-import HexRCF.RealCoefficients.RationalQuote
+import HexRealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacketQuote
+import HexRealCoefficients.ScalarQuote
+import HexRealCoefficients.RootQuote
+import HexRealCoefficients.RationalQuote
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests
 namespace Hex.RCF.SignPacketQuote

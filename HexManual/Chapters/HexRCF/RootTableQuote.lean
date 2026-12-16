@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 
 import VersoManual
-import HexRCF.RealCoefficients
+import HexRealCoefficients.Basic
 import HexRCF.RootTableQuote.Semantics
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean

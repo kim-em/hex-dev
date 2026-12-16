@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 public import HexRCF.RootHeaderValues
-public meta import HexRCF.RealCoefficients.RootContext
-public meta import HexRCF.RealCoefficients.RealModel
+public meta import HexRealCoefficients.RootContext
+public meta import HexRealCoefficients.RealModel
 public section
 
 /-! Native child contexts and ordinary-real interpretation of reconstructed roots. -/

@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRCF.GeneratorWindowInputs
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import HexRCF.GeneratorWindowInputs
 public meta import HexRCF.ProofEvidence
 @[expose] public section

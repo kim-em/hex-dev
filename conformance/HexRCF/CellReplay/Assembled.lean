@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 import HexRCF.CellReplay.Operations
 import HexRCF.SourceIdentityCases
-import HexRCF.RealCoefficients.AlgebraicCells
-import HexRCF.RealCoefficients.CellOperations
-import HexRCF.RealCoefficients.RealModel
+import HexRealCoefficients.AlgebraicCells
+import HexRealCoefficients.CellOperations
+import HexRealCoefficients.RealModel
 import HexRealClosureTheory.NativeAssemblyModels
 import KernelReplay.AxiomClosure
 namespace Hex.RCF.RealCoefficients.CellReplayTests.Assembled

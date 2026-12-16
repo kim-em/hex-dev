@@ -71,6 +71,10 @@ example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by
   (`RCF.check`, under the run's plan). Any other residual, and a closed
   result of `false`, is reported with its reason and leaves the goal open: a
   false verdict is a diagnostic, not a proof of the negation.
+- `provePsatz` (the `psatz` method of `rcf`) proves a universal polynomial
+  sentence by a Positivstellensatz refutation of its negated matrix
+  (`Psatz.produce`), which the kernel checks by reducing
+  `Kernel.refuteSentence`.
 - `Meta.eliminate` returns the eliminated formula, or the residual, with a
   kernel-checked equivalence to the source proposition, for tactics that need
   the formula rather than a closed goal.

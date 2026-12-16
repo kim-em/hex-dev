@@ -6,13 +6,13 @@ Authors: Kim Morrison
 module
 
 public import HexRealTactic
-public import HexRCF.RealCoefficients
+public import HexRealCoefficients.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 
 public section
 
 /-! The `rcf` front-end on goals with closed real coefficients. The univariate method reads them,
-through the handlers of `HexRCF.RealCoefficients`; the polynomial methods see them only after
+through the handlers of `HexRealCoefficients.Basic`; the polynomial methods see them only after
 purification, as variables. -/
 
 namespace Hex.RealTactic.Coefficients

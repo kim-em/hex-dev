@@ -38,8 +38,8 @@ run_meta do
     `HexRCF.EnumeratedSource.Positive,`HexRCF.EnumeratedSource.PositiveData0,
     `HexRCF.EnumeratedSource.Negative,`HexRCF.EnumeratedSource.NegativeData0,
     `HexRCF.EnumeratedSource.Cubic,`HexRCF.EnumeratedSource.CubicData0,
-    `HexRCF.RealCoefficients.SourceIdentity,`HexRCF.RealCoefficients.ScalarPacket,
-    `HexRCF.RealCoefficients.RootQuote]
+    `HexRealCoefficients.SourceIdentity,`HexRealCoefficients.ScalarPacket,
+    `HexRealCoefficients.RootQuote]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

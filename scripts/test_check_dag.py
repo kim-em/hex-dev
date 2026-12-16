@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import sys
 import tempfile
 import unittest
@@ -59,12 +60,15 @@ class AdapterOwnershipTest(unittest.TestCase):
     def test_development_adapter_keeps_library_owner(self) -> None:
         libraries = load_libraries()
         self.assertEqual(
-            library_owner_for_path(Path("adapters/HexRCF/RealFormula.lean"), libraries),
+            library_owner_for_path(Path("adapters/HexRCF/Extra.lean"), libraries),
             "HexRCF",
         )
 
     def test_adapter_imports_do_not_expand_base_or_published_closure(self) -> None:
         libraries = load_libraries()
+        # No library currently declares adapter_deps; exercise the rule on a copy.
+        libraries["HexRCF"] = dataclasses.replace(
+            libraries["HexRCF"], adapter_deps=("HexRealAlgebraicTheory", "HexNumberFieldTheory"))
         closure = reachable_dependencies(libraries)
         for dependency in ["HexRealAlgebraicTheory", "HexNumberFieldTheory"]:
             self.assertTrue(may_import("HexRCF", dependency, libraries, closure, adapter=True))
@@ -199,7 +203,7 @@ class SealedImportAllTest(unittest.TestCase):
     def test_number_field_model_uses_public_imports(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            path = Path("adapters/HexRCF/RealCoefficients/NumberField.lean")
+            path = Path("HexRealCoefficients/NumberField.lean")
             full_path = root / path
             full_path.parent.mkdir(parents=True)
             module = "HexRealClosureTheory.NumberFieldTower"

@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 public import HexRCF.CertificationInputs
 public meta import HexRCF.CertificationInputs
-public meta import HexRCF.RealCoefficients.CommonTactic
+public meta import HexRealCoefficients.CommonTactic
 public meta import Lean.Elab.Command
 public section
 open Hex Hex.RCF Hex.RCF.RealCoefficients Lean Meta Qq

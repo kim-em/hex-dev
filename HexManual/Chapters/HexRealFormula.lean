@@ -6,7 +6,7 @@ Authors: Kim Morrison
 
 import VersoManual
 import HexRealFormulaTheory
-import HexRCF.RealFormula
+import HexRealCoefficients.RealFormula
 import Mathlib.Tactic.NormNum
 
 open Verso.Genre Manual

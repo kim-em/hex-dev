@@ -113,7 +113,7 @@ class AdmissionScannerTests(unittest.TestCase):
     def test_import_cone_and_present_adapter(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
-            entry = root / "adapters/HexRCF/RealCoefficients.lean"
+            entry = root / "HexRealCoefficients/Basic.lean"
             bridge = root / "HexRealRootsTheory/TarskiSoundness.lean"
             sign = root / "adapters/HexSignDetTheory/RootProducer.lean"
             sign_umbrella = root / "HexSignDetTheory.lean"
@@ -409,10 +409,10 @@ class AdmissionScannerTests(unittest.TestCase):
                          qadjoin, qadjoin_tests, dependency, *arithmetic):
                 path.parent.mkdir(parents=True, exist_ok=True)
             for path in arithmetic:
-                path.write_text("public import HexRCF.RealCoefficients\n", encoding="utf-8")
+                path.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
             entry.write_text("public import HexRealRootsTheory.TarskiSoundness\n", encoding="utf-8")
             bridge.write_text("theorem check_rootSum : True := by trivial\n", encoding="utf-8")
-            sign.write_text("public import HexRCF.RealCoefficients\n", encoding="utf-8")
+            sign.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
             sign_umbrella.write_text("public import HexSignDetTheory.Relocated\n", encoding="utf-8")
             relocated.write_text("theorem checked : True := by trivial\n", encoding="utf-8")
             conformance.write_text("public import HexExtra.SelectedField\n", encoding="utf-8")
@@ -594,7 +594,7 @@ class AdmissionScannerTests(unittest.TestCase):
                             f"unapproved admission in conformance/HexRCF/{library}/Source"):
                         audit.check()
                     nested_rcf.unlink()
-                sign.write_text("public import HexRCF.RealCoefficients\ntheorem bad : True := by stop\n",
+                sign.write_text("public import HexRealCoefficients.Basic\ntheorem bad : True := by stop\n",
                                 encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "unapproved admission"):
                     audit.check()

@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients
-public meta import HexRCF.RealCoefficients.Replay
-public meta import HexRCF.RealCoefficients.FieldLiteral
+public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Replay
+public meta import HexRealCoefficients.FieldLiteral
 public section
 
 namespace Hex.RCF.FiniteReplayTests

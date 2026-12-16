@@ -56,9 +56,9 @@ run_meta do
       if dependencies.contains legacy then throwError "generic header used fixture identity {legacy}"
     let originalNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
     let modules := (← getEnv).header.moduleNames
-    let allowed := #[`HexRCF.RootHeaderPacket,`HexRCF.RootHeaderValues,`HexRCF.RealCoefficients.RootHeader,`HexRCF.RealCoefficients.RootQuote,
+    let allowed := #[`HexRCF.RootHeaderPacket,`HexRCF.RootHeaderValues,`HexRealCoefficients.RootHeader,`HexRealCoefficients.RootQuote,
       `HexRCF.RootQuoteCases,`HexRCF.RootQuoteSource,`HexRCF.RootQuoteData,
-      `HexRCF.RealCoefficients.ScalarPacket]
+      `HexRealCoefficients.ScalarPacket]
     let mut theorems : Nat := 0
     let mut definitions : Nat := 0
     let mut traces : Nat := 0

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexRCF.CellSourceQuote
-import HexRCF.RealCoefficients.CellBuild
+import HexRealCoefficients.CellBuild
 import HexRCF.ProofEvidence
 import HexRCF.SelectedRoot.KernelCheck
 import KernelReplay.AxiomClosure
@@ -41,11 +41,11 @@ run_meta do
   let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
   let modules := (← getEnv).header.moduleNames
   let allowed := #[`HexRCF.SourceIdentityPacket,`HexRCF.SourceIdentityLiterals,
-    `HexRCF.RealCoefficients.SourceIdentity,`HexRCF.RealCoefficients.ScalarPacket,
-    `HexRCF.RealCoefficients.RowPacketQuote,`HexRCF.CellSourceQuote,`HexRCF.RealCoefficients.RootQuote,
-    `HexRCF.RealCoefficients.ScalarQuote,`HexRCF.RealCoefficients.CellQuote,
-    `HexRCF.RealCoefficients.RowQuote,`HexRCF.RealCoefficients.CellRead,
-    `HexRCF.RealCoefficients.CellOperations]
+    `HexRealCoefficients.SourceIdentity,`HexRealCoefficients.ScalarPacket,
+    `HexRealCoefficients.RowPacketQuote,`HexRCF.CellSourceQuote,`HexRealCoefficients.RootQuote,
+    `HexRealCoefficients.ScalarQuote,`HexRealCoefficients.CellQuote,
+    `HexRealCoefficients.RowQuote,`HexRealCoefficients.CellRead,
+    `HexRealCoefficients.CellOperations]
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut traces : Nat := 0

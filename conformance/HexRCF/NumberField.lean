@@ -5,9 +5,9 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.NumberField
-import all HexRCF.RealCoefficients.NumberField
-public meta import HexRCF.RealCoefficients.NumberField
+public import HexRealCoefficients.NumberField
+import all HexRealCoefficients.NumberField
+public meta import HexRealCoefficients.NumberField
 public meta import HexRCF.Tactic
 public import HexRealClosure.RootFrame
 public meta import HexRealClosure.RootFrame

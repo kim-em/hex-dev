@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 import HexRCF.FrozenReplay
 import HexRCF.FiniteEvidence
-import HexRCF.RealCoefficients.FieldCellProgress
-import HexRCF.RealCoefficients.CommonSource
+import HexRealCoefficients.FieldCellProgress
+import HexRealCoefficients.CommonSource
 import Lean
 
 set_option maxRecDepth 32768

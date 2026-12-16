@@ -3,8 +3,8 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.RealCoefficients.SourceBuild
-import HexRCF.RealCoefficients.SourceIdentity
+import HexRealCoefficients.SourceBuild
+import HexRealCoefficients.SourceIdentity
 import HexRealClosure.NumberFieldTower
 import HexSignDet.Codec.Bytes
 import HexRCF.EnumeratedSource.Positive

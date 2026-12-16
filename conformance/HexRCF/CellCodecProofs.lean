@@ -3,7 +3,7 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.RealCoefficients.CompleteReplay
+import HexRealCoefficients.CompleteReplay
 import HexRCF.ProofEvidence
 import HexRCF.Tactic
 namespace Hex.RCF.RealCoefficients.CellCodecProofs
@@ -44,8 +44,8 @@ run_meta do
       ``CellFootprint.read_packet, ``CellReplay.check_sound, ``CellReplay.check_domains] do
     unless complete.contains required do throwError "complete root/cell replay omitted actual law: {required}"
   let environment ← getEnv
-  for forbidden in #[`HexRCF.RealCoefficients.CellBuild, `HexRCF.RealCoefficients.RootBuild,
-      `HexRCF.RealCoefficients.CellDiscover] do
+  for forbidden in #[`HexRealCoefficients.CellBuild, `HexRealCoefficients.RootBuild,
+      `HexRealCoefficients.CellDiscover] do
     if environment.header.moduleNames.contains forbidden then
       throwError "cell serialization audit imported producer module: {forbidden}"
   logInfo "twenty-one actual complete serialization proof bodies kernel checked; root table, cells, domains and soundness retained"

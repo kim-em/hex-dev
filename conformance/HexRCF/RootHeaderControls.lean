@@ -7,7 +7,7 @@ module
 
 public import HexRCF.RootHeaderPacket
 public meta import HexRCF.RootHeaderPacket
-public meta import HexRCF.RealCoefficients.RootQuote
+public meta import HexRealCoefficients.RootQuote
 
 public section
 

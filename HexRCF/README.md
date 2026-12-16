@@ -92,8 +92,8 @@ Development happens in the
 mirror. Contributions are welcome as pull requests to the `SPEC/` directory:
 describe the behavior you want and leave the implementation to the maintainer.
 
-In the `hex-dev` development monorepo, the optional `HexRCF.RealCoefficients`
-import extends `rcf` with the documented selected algebraic/common-field inputs
+The separate library `hex-real-coefficients` (`import HexRealCoefficients.Basic`)
+extends `rcf` with the documented selected algebraic/common-field inputs
 and caller-registered finite bounds. `@[rcf_constant]` registers an exact closed
 real subject, an approximation procedure and its containment proof; width and
 progress guarantees remain separate. The finite path checks all original
@@ -179,9 +179,9 @@ an equality conjunct `x = c` or `c = x` selects `c`. Otherwise the single
 witness attempt uses the first named or registered subject in coefficient
 order, retaining a closed reciprocal or quotient as a whole witness, or zero
 when there is none. Universal goals do not prepare witness evidence.
-The optional adapter is validated through the default `HexRCFRealCoefficients` Lake target
-and is not yet published to the split repository. See the
-[SPEC](SPEC/hex-rcf.md#real-coefficients).
+This support lives in the `HexRealCoefficients` library, which is not yet
+published to a split repository. See the
+[SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealCoefficients/SPEC/hex-real-coefficients.md).
 
 The explicit fixed-field API also separates preparation and finite replay.
 `Coefficients.prepare` authenticates the supported exact algebraic sources,
@@ -550,7 +550,7 @@ The fresh byte regression proves the same original real sentence through a
 checked writer binding and lexical-limit proof. This still requires a faithful
 parent model and source authentication.
 
-The optional adapter can produce a checked tighter generator window with
+`HexRealCoefficients` can produce a checked tighter generator window with
 `rcf.algebraic.signRefinements`. Its original selected root remains bound by
 containment and checked root counts; frozen replay performs no refinement.
 The option defaults to zero because the

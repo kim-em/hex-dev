@@ -94,9 +94,16 @@ quantifiers outermost first, after the free parameters.
   untrusted producer of such proposals, and `Kernel.failure` diagnoses a
   rejection.
 - `Kernel.checkRefute`, `Kernel.proveForall` and `Kernel.refuteSentence`
-  check refutations of a negated matrix: exact elimination steps, case splits
-  on disjunctions, and leaves closed by a `false` conjunct, a sign clash, or a
-  linear combination with sums of squares. `produceRefute` is the producer.
+  check refutations (of the matrix for an existential, of its negation for a
+  universal): exact elimination steps, case splits on disjunctions, and
+  leaves closed by a `false` conjunct, a sign clash, a linear combination
+  with sums of squares, or a Positivstellensatz leaf (`Leaf.psatz`): a
+  nonnegative combination of products of premises and squares, plus
+  polynomial multiples of equality premises, that normalizes to a negative
+  constant, or to zero when one of the products is strictly positive. `produceRefute` is the producer, and
+  `Psatz.produce` finds Positivstellensatz refutations by linear programming,
+  solving the support exactly over `ℚ` and keeping only leaves that
+  `Leaf.check` accepts.
 
 # Verification
 

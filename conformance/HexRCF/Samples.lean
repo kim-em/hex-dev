@@ -5,8 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexRCF.RealCoefficients.Samples
-public meta import HexRCF.RealCoefficients.Samples
+public import HexRealCoefficients.Samples
+public meta import HexRealCoefficients.Samples
 public import HexRCF.TowerSamples
 public meta import HexRCF.TowerSamples
 public meta import HexRealClosure.TowerContext

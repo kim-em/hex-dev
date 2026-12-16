@@ -6,8 +6,8 @@ Authors: Kim Morrison
 module
 public import HexRCF.GeneratorWindowInputs
 public meta import HexRCF.GeneratorWindowInputs
-public import HexRCF.RealCoefficients.FiniteIndex
-public meta import HexRCF.RealCoefficients.FiniteIndex
+public import HexRealCoefficients.FiniteIndex
+public meta import HexRealCoefficients.FiniteIndex
 public meta import Lean.Elab.Command
 public section
 open Hex Hex.RCF Hex.RCF.RealCoefficients Lean Meta

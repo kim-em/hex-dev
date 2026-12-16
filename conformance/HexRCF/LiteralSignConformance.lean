@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRCF.RealCoefficients.Field
-import HexRCF.RealCoefficients.CommonPresentation
-import HexRCF.RealCoefficients.SquareTwo
+import HexRealCoefficients.Field
+import HexRealCoefficients.CommonPresentation
+import HexRealCoefficients.SquareTwo
 
 open Hex Hex.RCF.RealCoefficients
 

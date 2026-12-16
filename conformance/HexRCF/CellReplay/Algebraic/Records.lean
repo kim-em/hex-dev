@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 import HexRCF.CellReplay.Algebraic.Scalars
 import HexRCF.SelectedRoot.RowTools
-import HexRCF.RealCoefficients.ScalarPacket
+import HexRealCoefficients.ScalarPacket
 namespace Hex.RCF.RealCoefficients.CellReplayTests.Algebraic.Records
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.SelectedRootTests Hex.RCF.RealCoefficients

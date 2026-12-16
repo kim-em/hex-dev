@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 public import HexRCF.PolynomialTactic
 public meta import HexRCF.PolynomialTactic
-public meta import HexRCF.RealCoefficients
+public meta import HexRealCoefficients.Basic
 public meta import Lean.Elab.Tactic
 public meta import Qq
 public section

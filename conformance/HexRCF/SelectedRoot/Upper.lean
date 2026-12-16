@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 
 import HexRCF.SelectedRoot.FrozenCollect
-import HexRCF.RealCoefficients.SelectedFormula
+import HexRealCoefficients.SelectedFormula
 import HexRealClosureTheory.FactReplay
 
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
