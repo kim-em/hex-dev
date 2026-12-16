@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Check bounded monomial operations, pair-installation plans, modular reduction,
 # signature elimination bands, the interreduction lead scan, the decoded-row
-# column remap, signature exponent vectors, the signature rewriter scan and
-# exact optional SIMD.
+# column remap, signature exponent vectors, the signature rewriter scan, the
+# reducer-index build and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -163,6 +163,15 @@ for variant in native portable; do
   "$row_probe_cc" "${rewrite_flags[@]}" HexGroebner/ffi/rewrite_selftest.c -o "$row_probe_dir/rewrite-$variant" \
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/rewrite-$variant"
+done
+# Reducer-index build against an independent model, in native and bytewise
+# byte order, linked to the Lean runtime.
+for variant in native portable; do
+  build_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then build_flags+=(-U__BYTE_ORDER__); fi
+  "$row_probe_cc" "${build_flags[@]}" HexGroebner/ffi/trie_build_selftest.c -o "$row_probe_dir/trie-build-$variant" \
+    -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/trie-build-$variant"
 done
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then
