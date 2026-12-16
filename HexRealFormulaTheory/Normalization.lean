@@ -57,8 +57,11 @@ def Prenex.joinLE (c : Connective) (p : Prenex n) (q : Prenex m) (h : m ≤ n) :
   | .matrix p => (q.widen h).joinMatrix c p (Nat.le_refl _)
   | .quant k rest => .quant k (rest.joinLE c q (Nat.le_succ_of_le h))
 
-/-- Combine two prefix formulas over the same free coordinates. Each operand is
-traversed once, so the cost is linear in both operands and their prefixes. -/
+/-- Combine two prefix formulas over the same free coordinates. Each matrix is
+renamed at most once, at its final arity, and equal arities skip renaming. The
+left prefix is walked once; a widened right prefix is walked twice, by
+`Prenex.rename` and by `joinMatrix`. Renaming rebuilds exponent vectors at the
+target arity and normalizes the renamed polynomials. -/
 def Prenex.join (c : Connective) (p q : Prenex n) : Prenex n := p.joinLE c q (Nat.le_refl n)
 
 /-- Frontend syntax with local binding before prenex conversion. -/
