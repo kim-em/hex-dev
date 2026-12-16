@@ -34,16 +34,445 @@ with a positive exponent are looked up in `σ`. -/
 def projectMono (σ : Fin m → Option (Fin n)) (e : Mono m) : Option (Mono n) :=
   ((List.finRange m).zip e.toList).foldl (projectStep σ) (some (Vector.replicate n 0))
 
+/-! # Collecting terms in the kernel
+
+`MvPoly.ofTerms` is the insertion fold, and only its compiled form sorts. A
+kernel reduction of it costs quadratic time in the number of terms, which
+projection meets in its common case, an order-preserving renaming, whose terms
+arrive increasing. `Collect.sum` builds the same term list by structural
+recursion: it splits the terms into maximal strictly monotone runs, summing
+equal neighbours, and merges the runs pairwise for 64 rounds, then folds any
+remaining runs in from the right. For `t` terms in at most `2 ^ 64` runs this
+costs `O(t log t)` term comparisons and coefficient additions, and `O(t)` for
+terms that arrive in increasing or decreasing order. -/
+
+namespace Collect
+
+open Hex.MvPoly.Terms (Sorted get? sumAt opt)
+
+variable {n : Nat} (cmp : Mono n → Mono n → Ordering)
+
+/-- The merge of `x :: xs` into `ys`, where `merge` is the merge of `xs`. -/
+def mergeGo (x : Mono n × Int) (xs : List (Mono n × Int))
+    (merge : List (Mono n × Int) → List (Mono n × Int)) :
+    List (Mono n × Int) → List (Mono n × Int)
+  | [] => x :: xs
+  | y :: ys =>
+    match cmp x.1 y.1 with
+    | .lt => x :: merge (y :: ys)
+    | .gt => y :: mergeGo x xs merge ys
+    | .eq => if x.2 + y.2 = 0 then merge ys else (x.1, x.2 + y.2) :: merge ys
+
+/-- `Terms.merge` with addition, by structural recursion. -/
+def merge : List (Mono n × Int) → List (Mono n × Int) → List (Mono n × Int)
+  | [], ys => ys
+  | x :: xs, ys => mergeGo cmp x xs (merge xs) ys
+
+/-- Merge adjacent pairs. -/
+def pairs : List (List (Mono n × Int)) → List (List (Mono n × Int))
+  | a :: b :: rest => merge cmp a b :: pairs rest
+  | l => l
+
+/-- Merge from the right. -/
+def mergeList : List (List (Mono n × Int)) → List (Mono n × Int)
+  | [] => []
+  | a :: l => merge cmp a (mergeList l)
+
+/-- Merge pairwise, `fuel` rounds, then from the right. -/
+def mergeAll : Nat → List (List (Mono n × Int)) → List (Mono n × Int)
+  | _, [] => []
+  | _, [a] => a
+  | 0, l => mergeList cmp l
+  | k + 1, l => mergeAll k (pairs cmp l)
+
+/-- The terms with a nonzero coefficient. -/
+def nonzero : List (Mono n × Int) → List (Mono n × Int)
+  | [] => []
+  | t :: ts => if t.2 = 0 then nonzero ts else t :: nonzero ts
+
+/-- The reverse of the terms with a nonzero coefficient, onto `acc`. -/
+def revNonzero : List (Mono n × Int) → List (Mono n × Int) → List (Mono n × Int)
+  | [], acc => acc
+  | t :: ts, acc => revNonzero ts (if t.2 = 0 then acc else t :: acc)
+
+/-- A finished run, stored latest first, as an increasing list without zero
+coefficients. -/
+def emit (dir : Ordering) (l : List (Mono n × Int)) : List (Mono n × Int) :=
+  match dir with
+  | .gt => nonzero l
+  | _ => revNonzero l []
+
+/-- Continue the run `last :: rest`, stored latest first. Each step of the run
+compares as `dir`: `.lt` increasing, `.gt` decreasing, and `.eq` for a run of
+one term, which may continue in either direction. A term equal to `last` is
+added to it. -/
+def runs (dir : Ordering) (last : Mono n × Int) (rest : List (Mono n × Int)) :
+    List (Mono n × Int) → List (List (Mono n × Int))
+  | [] => [emit dir (last :: rest)]
+  | t :: ts =>
+    match cmp last.1 t.1, dir with
+    | .eq, _ => runs dir (last.1, last.2 + t.2) rest ts
+    | .lt, .gt => emit .gt (last :: rest) :: runs .eq t [] ts
+    | .gt, .lt => emit .lt (last :: rest) :: runs .eq t [] ts
+    | o, _ => runs o t (last :: rest) ts
+
+/-- The sorted term list with the coefficients of equal monomials summed and
+zero sums dropped: `Terms.ofList`, by structural recursion. Sixty-four rounds of
+pairwise merging suffice for `2 ^ 64` runs; any more are merged from the right. -/
+def sum : List (Mono n × Int) → List (Mono n × Int)
+  | [] => []
+  | [t] => if t.2 = 0 then [] else [t]
+  | t :: ts => mergeAll cmp 64 (runs cmp .eq t [] ts)
+
+variable {cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem merge_eq (xs ys : List (Mono n × Int)) :
+    merge cmp xs ys = MvPoly.Terms.merge cmp (· + ·) xs ys := by
+  induction xs generalizing ys with
+  | nil => simp only [merge, MvPoly.Terms.merge]
+  | cons x xs ihx =>
+    induction ys with
+    | nil => simp only [merge, mergeGo, MvPoly.Terms.merge]
+    | cons y ys ihy =>
+      simp only [merge, mergeGo, ihx] at ihy ⊢
+      rw [MvPoly.Terms.merge]
+      split <;> rename_i h <;> simp only [h, ihy]
+
+/-- Sorted with nonzero coefficients: a term list in normal form. -/
+def Good (l : List (Mono n × Int)) : Prop :=
+  Sorted cmp l ∧ ∀ t ∈ l, t.2 ≠ 0
+
+/-- The coefficient a term list stores at `k`. -/
+def coef (k : Mono n) (l : List (Mono n × Int)) : Int :=
+  (get? cmp k l).getD 0
+
+omit [Std.TransCmp cmp] in
+theorem get?_eq_opt {l : List (Mono n × Int)} (h : Good (cmp := cmp) l) (k : Mono n) :
+    get? cmp k l = opt (coef (cmp := cmp) k l) := by
+  unfold coef opt
+  cases hk : get? cmp k l with
+  | none => simp
+  | some c =>
+    have := h.2 _ ((MvPoly.Terms.get?_eq_some_iff h.1).mp hk)
+    simp [this]
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem good_nil : Good (cmp := cmp) [] := ⟨List.Pairwise.nil, by simp⟩
+
+omit [Std.LawfulEqCmp cmp] in
+theorem good_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
+    (hb : Good (cmp := cmp) b) : Good (cmp := cmp) (merge cmp a b) := by
+  rw [merge_eq]
+  exact ⟨MvPoly.Terms.sorted_merge ha.1 hb.1, MvPoly.Terms.nonzero_merge ha.2 hb.2⟩
+
+theorem coef_merge {a b : List (Mono n × Int)} (ha : Good (cmp := cmp) a)
+    (hb : Good (cmp := cmp) b) (k : Mono n) :
+    coef (cmp := cmp) k (merge cmp a b) = coef (cmp := cmp) k a + coef (cmp := cmp) k b := by
+  unfold coef
+  rw [merge_eq, MvPoly.Terms.get?_merge ha.1 hb.1]
+  cases get? cmp k a <;> cases get? cmp k b <;> simp only [MvPoly.Terms.mergeOpt] <;>
+    try split
+  all_goals simp_all
+
+/-- The total coefficient at `k` of a list of term lists. -/
+def total (k : Mono n) (L : List (List (Mono n × Int))) : Int :=
+  (L.map (coef (cmp := cmp) k)).sum
+
+theorem pairs_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
+    (∀ l ∈ pairs cmp L, Good (cmp := cmp) l) ∧
+      ∀ k, total (cmp := cmp) k (pairs cmp L) = total (cmp := cmp) k L
+  | [], _ => ⟨by simp [pairs], fun _ => rfl⟩
+  | [a], h => ⟨by simpa [pairs] using h, fun _ => rfl⟩
+  | a :: b :: rest, h => by
+    have ha := h a (by simp)
+    have hb := h b (by simp)
+    obtain ⟨ih₁, ih₂⟩ := pairs_spec rest (fun l hl => h l (by simp [hl]))
+    refine ⟨?_, fun k => ?_⟩
+    · intro l hl
+      simp only [pairs, List.mem_cons] at hl
+      rcases hl with rfl | hl
+      · exact good_merge ha hb
+      · exact ih₁ l hl
+    · have := ih₂ k
+      simp only [total, pairs, List.map_cons, List.sum_cons] at this ⊢
+      rw [coef_merge ha hb, this]
+      omega
+
+theorem mergeList_spec : ∀ (L : List (List (Mono n × Int))), (∀ l ∈ L, Good (cmp := cmp) l) →
+    Good (cmp := cmp) (mergeList cmp L) ∧
+      ∀ k, coef (cmp := cmp) k (mergeList cmp L) = total (cmp := cmp) k L
+  | [], _ => ⟨good_nil, fun _ => by simp [mergeList, coef, total, get?]⟩
+  | a :: l, h => by
+    have ha := h a (by simp)
+    obtain ⟨ih₁, ih₂⟩ := mergeList_spec l (fun l hl => h l (by simp [hl]))
+    refine ⟨good_merge ha ih₁, fun k => ?_⟩
+    simp only [mergeList, total, List.map_cons, List.sum_cons]
+    rw [coef_merge ha ih₁, ih₂]
+    rfl
+
+theorem mergeAll_spec : ∀ (fuel : Nat) (L : List (List (Mono n × Int))),
+    (∀ l ∈ L, Good (cmp := cmp) l) →
+    Good (cmp := cmp) (mergeAll cmp fuel L) ∧
+      ∀ k, coef (cmp := cmp) k (mergeAll cmp fuel L) = total (cmp := cmp) k L
+  | _, [], _ => ⟨by simpa only [mergeAll] using good_nil, fun _ => by
+      simp [mergeAll, coef, total, get?]⟩
+  | _, [a], h => ⟨by simpa [mergeAll] using h, fun _ => by simp [mergeAll, total]⟩
+  | 0, a :: b :: l, h => by
+    simpa only [mergeAll] using mergeList_spec (a :: b :: l) h
+  | k + 1, a :: b :: l, h => by
+    obtain ⟨hp₁, hp₂⟩ := pairs_spec (a :: b :: l) h
+    obtain ⟨ih₁, ih₂⟩ := mergeAll_spec k _ hp₁
+    exact ⟨by simpa only [mergeAll] using ih₁, fun j => by
+      simp only [mergeAll]; rw [ih₂, hp₂]⟩
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem sumAt_nil (k : Mono n) : sumAt k ([] : List (Mono n × Int)) = 0 := rfl
+
+theorem foldl_add (a : Int) (l : List (Mono n × Int)) :
+    l.foldl (fun a t => a + t.2) a = a + (l.map Prod.snd).sum := by
+  induction l generalizing a with
+  | nil => simp
+  | cons t l ih => simp only [List.foldl_cons, ih, List.map_cons, List.sum_cons]; omega
+
+theorem sumAt_cons (k : Mono n) (t : Mono n × Int) (l : List (Mono n × Int)) :
+    sumAt k (t :: l) = (if t.1 = k then t.2 else 0) + sumAt k l := by
+  simp only [sumAt, List.filter_cons, foldl_add]
+  split <;> simp_all [List.map_cons, List.sum_cons]
+
+theorem sumAt_perm (k : Mono n) {l₁ l₂ : List (Mono n × Int)} (h : l₁.Perm l₂) :
+    sumAt k l₁ = sumAt k l₂ := by
+  simp only [sumAt, foldl_add]
+  rw [((h.filter _).map _).sum_eq]
+
+theorem sumAt_filter (k : Mono n) (l : List (Mono n × Int)) :
+    sumAt k (l.filter (·.2 != 0)) = sumAt k l := by
+  induction l with
+  | nil => rfl
+  | cons t l ih =>
+    rw [List.filter_cons]
+    by_cases h : t.2 = 0
+    · simp only [h, bne_self_eq_false, Bool.false_eq_true, ite_false, ih, sumAt_cons]
+      split <;> omega
+    · simp only [bne_iff_ne, ne_eq, h, not_false_eq_true, ite_true, sumAt_cons, ih]
+
+theorem revNonzero_eq (l acc : List (Mono n × Int)) :
+    revNonzero l acc = (l.filter (·.2 != 0)).reverse ++ acc := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons t l ih =>
+    rw [revNonzero, ih, List.filter_cons]
+    by_cases h : t.2 = 0 <;> simp [h]
+
+theorem sumAt_eq_zero {k : Mono n} {l : List (Mono n × Int)} (h : ∀ u ∈ l, u.1 ≠ k) :
+    sumAt k l = 0 := by
+  induction l with
+  | nil => rfl
+  | cons t l ih =>
+    rw [sumAt_cons, ite_eq_right (h t (by simp)), ih (fun u hu => h u (by simp [hu]))]
+    rfl
+
+omit [Std.TransCmp cmp] in
+theorem coef_eq_sumAt {l : List (Mono n × Int)} (h : Sorted cmp l) (k : Mono n) :
+    coef (cmp := cmp) k l = sumAt k l := by
+  induction l with
+  | nil => rfl
+  | cons t l ih =>
+    rw [MvPoly.Terms.sorted_cons] at h
+    unfold coef at ih ⊢
+    rw [MvPoly.Terms.get?_cons, sumAt_cons]
+    by_cases hk : k = t.1
+    · subst hk
+      rw [ite_eq_left rfl, ite_eq_left rfl, sumAt_eq_zero]
+      · simp
+      · intro u hu he
+        have := h.1 u hu
+        rw [he, Std.ReflCmp.compare_self (cmp := cmp)] at this
+        cases this
+    · rw [ite_eq_right hk, ite_eq_right (fun h => hk h.symm), ih h.2, Int.zero_add]
+
+theorem nonzero_eq (l : List (Mono n × Int)) : nonzero l = l.filter (·.2 != 0) := by
+  induction l with
+  | nil => rfl
+  | cons t l ih => by_cases h : t.2 = 0 <;> simp [nonzero, h, ih]
+
+/-- A run stored latest first, each step comparing as `dir`. -/
+def Strict (dir : Ordering) (l : List (Mono n × Int)) : Prop :=
+  match dir with
+  | .lt => l.Pairwise fun a b => cmp b.1 a.1 = .lt
+  | .gt => Sorted cmp l
+  | .eq => l.length ≤ 1
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem pairwise_of_length {R : Mono n × Int → Mono n × Int → Prop} {l : List (Mono n × Int)}
+    (h : l.length ≤ 1) : l.Pairwise R := by
+  match l, h with
+  | [], _ => exact List.Pairwise.nil
+  | [_], _ => exact List.pairwise_singleton _ _
+  | _ :: _ :: _, h => simp at h
+
+omit [Std.LawfulEqCmp cmp] in
+theorem strict_inc {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
+    (h : Strict (cmp := cmp) dir (last :: rest)) (hlt : cmp last.1 t.1 = .lt)
+    (hd : dir ≠ .gt) : Strict (cmp := cmp) .lt (t :: last :: rest) := by
+  have hr : (last :: rest).Pairwise fun a b => cmp b.1 a.1 = .lt := by
+    cases dir with
+    | lt => exact h
+    | eq => exact pairwise_of_length h
+    | gt => exact absurd rfl hd
+  refine List.Pairwise.cons ?_ hr
+  intro b hb
+  rcases List.mem_cons.mp hb with rfl | hb
+  · exact hlt
+  · exact Std.TransCmp.lt_trans (List.rel_of_pairwise_cons hr hb) hlt
+
+omit [Std.LawfulEqCmp cmp] in
+theorem strict_dec {dir : Ordering} {last t : Mono n × Int} {rest : List (Mono n × Int)}
+    (h : Strict (cmp := cmp) dir (last :: rest)) (hgt : cmp last.1 t.1 = .gt)
+    (hd : dir ≠ .lt) : Strict (cmp := cmp) .gt (t :: last :: rest) := by
+  have hr : Sorted cmp (last :: rest) := by
+    cases dir with
+    | gt => exact h
+    | eq => exact pairwise_of_length h
+    | lt => exact absurd rfl hd
+  have hlt := Std.OrientedCmp.lt_of_gt hgt
+  refine List.Pairwise.cons ?_ hr
+  intro b hb
+  rcases List.mem_cons.mp hb with rfl | hb
+  · exact hlt
+  · exact Std.TransCmp.lt_trans hlt (List.rel_of_pairwise_cons hr hb)
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem strict_head {dir : Ordering} {a a' : Mono n × Int} {rest : List (Mono n × Int)}
+    (h : Strict (cmp := cmp) dir (a :: rest)) (he : a'.1 = a.1) :
+    Strict (cmp := cmp) dir (a' :: rest) := by
+  cases dir <;> simp only [Strict, List.pairwise_cons, List.length_cons, he] at h ⊢ <;> exact h
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem emit_spec {dir : Ordering} {l : List (Mono n × Int)} (h : Strict (cmp := cmp) dir l) :
+    Good (cmp := cmp) (emit dir l) ∧ ∀ k, sumAt k (emit dir l) = sumAt k l := by
+  have hrev : (l.Pairwise fun a b => cmp b.1 a.1 = .lt) →
+      Good (cmp := cmp) (revNonzero l []) ∧ ∀ k, sumAt k (revNonzero l []) = sumAt k l := by
+    intro hl
+    rw [revNonzero_eq, List.append_nil]
+    refine ⟨⟨List.pairwise_reverse.mpr (hl.filter _), fun t ht => ?_⟩, fun k => ?_⟩
+    · simpa using (List.mem_filter.mp (List.mem_reverse.mp ht)).2
+    · rw [sumAt_perm k (List.reverse_perm _), sumAt_filter]
+  cases dir with
+  | gt =>
+    simp only [emit, nonzero_eq]
+    refine ⟨⟨List.Pairwise.filter _ h, fun t ht => ?_⟩, fun k => sumAt_filter k l⟩
+    simpa using (List.mem_filter.mp ht).2
+  | lt => exact hrev h
+  | eq => exact hrev (pairwise_of_length h)
+
+theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List (Mono n × Int)),
+    Strict (cmp := cmp) dir (last :: rest) →
+    (∀ r ∈ runs cmp dir last rest ts, Good (cmp := cmp) r) ∧
+      ∀ k, ((runs cmp dir last rest ts).map (sumAt k)).sum =
+        sumAt k (last :: rest) + sumAt k ts
+  | dir, last, rest, [], h => by
+    obtain ⟨h₁, h₂⟩ := emit_spec h
+    refine ⟨by simpa [runs] using h₁, fun k => ?_⟩
+    simp [runs, h₂, sumAt_nil]
+  | dir, last, rest, t :: ts, h => by
+    have hbreak : (∀ r ∈ emit dir (last :: rest) :: runs cmp .eq t [] ts, Good (cmp := cmp) r) ∧
+        ∀ k, ((emit dir (last :: rest) :: runs cmp .eq t [] ts).map (sumAt k)).sum =
+          sumAt k (last :: rest) + sumAt k (t :: ts) := by
+      have hrun := emit_spec h
+      obtain ⟨ih₁, ih₂⟩ := runs_spec .eq t [] ts (by simp [Strict])
+      refine ⟨fun r hr => ?_, fun k => ?_⟩
+      · rcases List.mem_cons.mp hr with rfl | hr
+        · exact hrun.1
+        · exact ih₁ r hr
+      · rw [List.map_cons, List.sum_cons, ih₂, hrun.2, sumAt_cons k t [], sumAt_cons k t ts,
+          sumAt_nil]
+        omega
+    have hcont : ∀ o, Strict (cmp := cmp) o (t :: last :: rest) →
+        (∀ r ∈ runs cmp o t (last :: rest) ts, Good (cmp := cmp) r) ∧
+          ∀ k, ((runs cmp o t (last :: rest) ts).map (sumAt k)).sum =
+            sumAt k (last :: rest) + sumAt k (t :: ts) := by
+      intro o ho
+      obtain ⟨ih₁, ih₂⟩ := runs_spec o t (last :: rest) ts ho
+      refine ⟨ih₁, fun k => ?_⟩
+      rw [ih₂, sumAt_cons k t (last :: rest), sumAt_cons k t ts]
+      omega
+    cases hc : cmp last.1 t.1 with
+    | eq =>
+      have he : last.1 = t.1 := Std.LawfulEqCmp.eq_of_compare hc
+      obtain ⟨ih₁, ih₂⟩ := runs_spec dir (last.1, last.2 + t.2) rest ts (strict_head h rfl)
+      have hr : runs cmp dir last rest (t :: ts) = runs cmp dir (last.1, last.2 + t.2) rest ts := by
+        cases dir <;> simp only [runs, hc]
+      rw [hr]
+      refine ⟨ih₁, fun k => ?_⟩
+      rw [ih₂, sumAt_cons k (last.1, _) rest, sumAt_cons k last rest, sumAt_cons k t ts]
+      simp only [he]
+      by_cases hk : t.1 = k <;> simp only [hk, ite_true, ite_false] <;> omega
+    | lt =>
+      cases dir with
+      | gt => simpa only [runs, hc] using hbreak
+      | lt => simpa only [runs, hc] using hcont .lt (strict_inc h hc (by decide))
+      | eq => simpa only [runs, hc] using hcont .lt (strict_inc h hc (by decide))
+    | gt =>
+      cases dir with
+      | lt => simpa only [runs, hc] using hbreak
+      | gt => simpa only [runs, hc] using hcont .gt (strict_dec h hc (by decide))
+      | eq => simpa only [runs, hc] using hcont .gt (strict_dec h hc (by decide))
+
+/-- `sum` builds the insertion fold's term list. -/
+theorem sum_eq_ofList (ts : List (Mono n × Int)) : sum cmp ts = MvPoly.Terms.ofList cmp ts := by
+  match ts with
+  | [] => rfl
+  | [t] =>
+    by_cases h : t.2 = 0 <;> simp [sum, MvPoly.Terms.ofList, MvPoly.Terms.insert, h]
+  | t :: u :: ts =>
+    obtain ⟨hr₁, hr₂⟩ := runs_spec .eq t [] (u :: ts) (cmp := cmp) (by simp [Strict])
+    obtain ⟨h₁, h₂⟩ := mergeAll_spec 64 _ hr₁
+    apply MvPoly.Terms.ext h₁.1 (MvPoly.Terms.sorted_ofList _)
+    intro k
+    rw [get?_eq_opt h₁, h₂, MvPoly.Terms.get?_ofList]
+    have : total (cmp := cmp) k (runs cmp .eq t [] (u :: ts)) = sumAt k (t :: u :: ts) := by
+      rw [total, List.map_congr_left (fun r hr => coef_eq_sumAt (hr₁ r hr).1 k), hr₂,
+        sumAt_cons k t [], sumAt_cons k t (u :: ts), sumAt_nil]
+      omega
+    rw [this]
+    rfl
+
+end Collect
+
+/-- The renamed terms of `p` under `σ`, a dropped term omitted. -/
+def projectTerms (σ : Fin m → Option (Fin n)) (p : Poly m) : List (Mono n × Int) :=
+  p.termsList.filterMap fun t => (projectMono σ t.1).map (·, t.2)
+
 /-- Project a sealed polynomial environment into one binder scope. Coordinates
 outside that scope are set to zero, rather than becoming new parameters: a term
 with a positive exponent at one of them is dropped, and every other term is
 renamed by `projectMono`. This is the substitution `x i := (σ i).elim 0 X`,
 computed term by term without polynomial multiplication. The renamed terms are
-collected first and normalized once by `MvPoly.ofTerms`, which compiles to one
-sort and one combining pass, since a coordinate permutation can reverse the
-term order. -/
+collected by `Collect.sum`, which the kernel reduces with `O(t log t)` term
+comparisons and coefficient additions for `t` terms, and `O(t)` when the
+renaming keeps or reverses their order. Compiled code uses `MvPoly.ofTerms`,
+which sorts at most once (`project_eq_impl`). -/
 def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
-  MvPoly.ofTerms (p.termsList.filterMap fun t => (projectMono σ t.1).map (·, t.2))
+  let ts := projectTerms σ p
+  { terms := (Collect.sum Mono.lex ts).toArray
+    sorted := by
+      rw [List.toList_toArray, Collect.sum_eq_ofList]
+      exact MvPoly.Terms.sorted_ofList ts
+    nonzero := by
+      rw [List.toList_toArray, Collect.sum_eq_ofList]
+      exact MvPoly.Terms.nonzero_ofList ts }
+
+/-- Compiled `Poly.project`: one sort and one combining pass. -/
+def Poly.projectImpl (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
+  MvPoly.ofTerms (projectTerms σ p)
+
+@[csimp] theorem Poly.project_eq_impl : @Poly.project = @Poly.projectImpl := by
+  funext m n σ p
+  apply MvPoly.termsList_inj
+  rw [Poly.projectImpl, MvPoly.termsList_ofTerms]
+  unfold Poly.project MvPoly.termsList
+  rw [List.toList_toArray, Collect.sum_eq_ofList]
 
 private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     ∀ L : List (Fin m × Nat), L.foldl (projectStep σ) none = none
@@ -177,7 +606,8 @@ theorem Poly.project_correct (σ : Fin m → Option (Fin n)) (p : Poly m) (ρ : 
     | cons t L ih =>
       intro acc
       cases he : projectMono σ t.1 <;> simp [step, he, ih]
-  unfold project eval MvPoly.ofTerms
+  rw [Poly.project_eq_impl]
+  unfold projectImpl projectTerms eval MvPoly.ofTerms
   rw [hfold, MvPoly.eval₂_eq _ _ p]
   have := go p.termsList 0
   rw [MvPoly.eval₂_zero _ _ (map_zero φ)] at this
