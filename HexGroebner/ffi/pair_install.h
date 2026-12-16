@@ -133,7 +133,7 @@ static void install_sort_keys(const struct install_keys *k,uint32_t *ids,uint32_
                 while(l<mid && r<stop) {
                     uint32_t x=src[l],y=src[r];
                     uint32_t take=(uint32_t)install_key2_less(k->key,k->words,y,x);
-                    dst[o++]=take?y:x;
+                    dst[o++]=x^((x^y)&(0u-take));
                     r+=take;l+=1-take;
                 }
                 while(l<mid) dst[o++]=src[l++];
