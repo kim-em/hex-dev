@@ -6,7 +6,30 @@ Authors: Kim Morrison
 
 import HexRealFormulaTheory
 
-/-! Scoped-normalization regressions and proved real-binder examples. -/
+/-!
+Scoped-normalization regressions and proved real-binder examples for
+`HexRealFormulaTheory`.
+
+Oracle: none. Quantified equivalence cannot be certified by sampling, so binder
+semantics are checked by proved examples and by the normalization theorem.
+Mode: always (`core` profile).
+
+Covered operations:
+- `Scoped.toPrenex` on conjunction, negation, implication, biconditional and
+  quantifiers, including binders under a free parameter;
+- `Prenex.toProp` and `QF.toProp` at concrete valuations.
+
+Covered properties:
+- negated quantifiers dualize (`¬∃` becomes `∀¬`), and double negation is the identity;
+- the `Scoped.iff` constructor normalizes exactly as its implication expansion, in
+  both polarities, and its prefix duplicates each operand's binders;
+- `Scoped.toPrenex_correct` holds at an arbitrary free valuation;
+- binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not.
+
+Covered edge cases: a free parameter lifted past an appended binder, a negated
+quantifier, implication with a quantified consequent, and a negated biconditional of
+oppositely quantified operands.
+-/
 
 namespace Hex.RealFormula.MathlibConformance
 

@@ -8,7 +8,23 @@ import HexRealFormulaTheory.Reify.Arithmetic
 import Mathlib.Lean.Elab.Tactic.Meta
 import Lean.Elab.Command
 
-/-! Kernel-checked arithmetic views, including signed rational denominators. -/
+/-!
+Kernel-checked rational arithmetic views of the shared reifier.
+
+Oracle: none; each expected denominator is the product rule's value, derived by hand.
+Mode: always (`core` profile).
+
+Covered operations: `Reify.arithmetic` on literals, sums, differences, products,
+literal powers and division by rational constants.
+
+Covered properties: every accepted view has the stated positive denominator `d`, and
+its proof has type `source * d = numerator` and passes `check`.
+
+Covered edge cases: an integer literal, a negative divisor, division by a fraction,
+a power of a sum of fractions, a product of affine factors with fractional
+coefficients, a variable divided by a negative fraction, and the rejected symbolic
+and zero divisors.
+-/
 
 open Lean Meta Qq Hex.RealFormula Hex.RealFormula.Reify
 
