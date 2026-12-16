@@ -671,6 +671,18 @@ private def signChecksAt := algebraic?.bind signChecks
 
 #guard signChecksAt.map (·.1) == some [true, true, true, true]
 
+/-- `replaySign` agrees with the native `Element.sign` on the record hit, the misses and
+the empty record list. -/
+private def signAgreement (context : Clean) : Bool :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let values := [e a, e (a + (a * a - DensePoly.C 2)), e (a - DensePoly.C 3), 0]
+  match Algebraic.ValueSign.build? (e a) with
+  | .ok record => values.all fun v =>
+    Algebraic.Element.replaySign [record] v == v.sign && Algebraic.Element.replaySign [] v == v.sign
+  | .error _ => false
+
+#guard algebraic?.map signAgreement == some true
+
 /-- info: some [1, 1, -1, 0] -/
 #guard_msgs in #eval signChecksAt.map (·.2)
 
