@@ -3,6 +3,11 @@
   emit:hexcad_emit_fixtures; A median 1.25526 s (n=6); B median 1.23208 s (n=6); B/A median 0.9843 range 0.9737-0.9894; results agree
   emit:hexcoverings_emit_fixtures; A median 1.15501 s (n=6); B median 1.15156 s (n=6); B/A median 1.004 range 0.9931-1.012; results agree
   collins total over 20 cases: A median 29.99 ms, B median 18.49 ms, B/A median 0.6154 range 0.6028-0.6215; results agree
+== pairs-check-0bacfe7.csv
+  cadzero; A median 24.9018 s (n=6); B median 1.8975e-05 s (n=6); B/A median 7.582e-07 range 5.321e-07-8.731e-07; results agree
+  emit:hexcad_emit_fixtures; A median 1.24317 s (n=6); B median 1.22488 s (n=6); B/A median 0.9826 range 0.9757-0.9874; results agree
+  emit:hexcoverings_emit_fixtures; A median 1.13151 s (n=6); B median 1.12559 s (n=6); B/A median 0.9952 range 0.9833-1.009; results agree
+  collins total over 20 cases: A median 29.8 ms, B median 17.98 ms, B/A median 0.6056 range 0.5958-0.6135; results agree
 == pairs-check-final.csv
   cadzero; A median 24.9548 s (n=6); B median 1.4485e-05 s (n=6); B/A median 5.826e-07 range 5.543e-07-7.142e-07; results agree
   emit:hexcad_emit_fixtures; A median 1.24257 s (n=6); B median 1.22176 s (n=6); B/A median 0.9828 range 0.9727-0.9911; results agree

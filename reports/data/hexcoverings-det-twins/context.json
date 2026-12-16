@@ -6,6 +6,7 @@
   "schedule": "run_pairs.sh <A> <B> <out> <trials> <timeout> <cases>: trial-major, AB on even trials and BA on odd, both arms adjacent, pinned with taskset to the one core leased for the job (hexr -c 1). An arm over the timeout is recorded as `timeout` with its elapsed ns (censored). Every completed run is retained; no reruns.",
   "runs": {
     "pairs-check.csv": "B at c78d2352 (psc/pscM twins before the 2x2 and top-index branches); 6 trials; collins, cadzero, both emitters",
+    "pairs-check-0bacfe7.csv": "B at 0bacfe79 (with the 2 x 2 branch, before the top-index branch); 6 trials; collins, cadzero, both emitters",
     "pairs-check-aborted.csv": "B at 4853d62c; launched with octic and dense8 included by mistake and killed after 13 s; retained",
     "pairs-check-final.csv": "B at 4853d62c (final source); 6 trials; collins, cadzero, both emitters",
     "final-octic-dense8.csv": "B only at 4853d62c: six runs each of octic and dense8 (A is censored in pairs-octic.csv and pairs-dense8.csv); no header line, columns trial,order,arm,case,ns,result with order and arm B",
