@@ -464,9 +464,11 @@ the timings attribute no cost to coverage.
 The search and the export run in a caller's monad and call the caller's
 `tick` before each sample, root isolation, sign, factorization, principal
 subresultant coefficient evaluated through `pscsM` (and inside it as `Poly.pscM`
-does: none inside Brown's sequence, before each Laplace minor of size at least
-three), exported point, root-count fact, child, atom and required family,
-and before the model export and the model check (which run without a tick).
+does; see the checkpoints of the projection below: none inside Brown's sequence, so an
+eligible resultant is not interrupted while it runs), exported point, root-count fact,
+child, atom and required family, before the model export, before each atom's sign
+witness in it (`modelCertM`), and before the model check's sample check and each of its
+atom sign checks (`checkModelM`).
 The refutation check is `Covering.checkRefutationWithM`, a copy of
 `checkRefutationWith` with a tick at every cover, node, chain point, projection
 member and resultant; it is not proved equal to `checkRefutationWith`, which the
