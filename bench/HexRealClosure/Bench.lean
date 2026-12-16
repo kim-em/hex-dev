@@ -258,6 +258,33 @@ setup_fixed_benchmark runIsolation where {
   repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
 }
 
+private def integerRoots : DensePoly Rat :=
+  (List.range 15).foldl (fun acc (k : Nat) => acc * (x - DensePoly.C ((k : Rat) - 7))) 1
+
+initialize integerRootsRef : IO.Ref (Option (DensePoly Rat)) ← IO.mkRef (some integerRoots)
+
+/-- Timed capped bisection of `(X + 7)(X + 6)⋯(X - 7)` on `(-8, 8)`. Every
+midpoint the policy cuts is a root, so each of the seven nodes is a root cut
+that deflates the head, and the last six are made while other cells are
+pending; the eight odd roots are left in count-one cells. -/
+def runRootCuts : Unit → IO UInt64 := fun _ => do
+  let some p ← integerRootsRef.get
+    | throw (IO.userError "root cut benchmark: missing input")
+  let some initial := Bisection.Frontier.prepare? Sturm.orderSign p (-8) 8
+    | throw (IO.userError "root cut benchmark: domain rejected")
+  match initial.refine? with
+  | some result =>
+    if result.removed == [-6, -4, -2, 0, 2, 4, 6] && result.head.natDegree == 8 &&
+        result.cells.all (·.count == 1) then
+      return 1
+    else
+      throw (IO.userError "root cut benchmark: incorrect emitted roots")
+  | none => throw (IO.userError "root cut benchmark: traversal failed")
+
+setup_fixed_benchmark runRootCuts where {
+  repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
+}
+
 /-- Timed zero extraction, Yun recurrence and isolation of every actual
 factor. The repeated rational input has four distinct real roots with labels
 2, 3, 3 and 5. -/

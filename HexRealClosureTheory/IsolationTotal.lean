@@ -37,29 +37,43 @@ variable {sign : E → Int} (hsign : ∀ a, sign a = (SignType.sign (φ a) : Int
 variable (hn : ∀ a, φ (-a) = -φ a) (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Every retained cell has a successful actual completion. Count-one cells
-reuse their prepared domain with no derivative queries; other nonempty cells
-consume the shared universal enumeration theorem. -/
+/-- Every valid retained cell has a successful actual completion. Count-one
+cells prepare their domain from the frontier's chain, checking only its
+endpoints, and query no derivatives; other nonempty cells consume the shared
+universal enumeration theorem. -/
 theorem completeCell_success (context : Ctx) {head : DensePoly E}
-    (cell : Bisection.Cell sign head) :
-    ∃ roots, completeCell context cell = .ok roots := by
+    (chain : Sturm.PreparedDomain E) (bound : chain.sign = sign ∧ chain.head = head)
+    (cell : Bisection.Cell sign head) (valid : cell.Valid φ hz sign) :
+    ∃ roots, completeCell context chain cell = .ok roots := by
   by_cases empty : cell.count = 0
   · exact ⟨[], by simp [completeCell, empty]⟩
   have hsg := HexSturmTheory.sign_spec φ sign hsign
-  have domain := cell.domain_valid φ hz h1 ha hs hm sign (fun a => (hsg a).2.2.1)
-    hn hi hnat (fun a => (hsg a).1) (fun a => (hsg a).2.1)
+  have domain := valid.1
   by_cases single : cell.count = 1
   · let raw : SignDet.RawDescriptor E Ctx :=
       ⟨context, head, .finite cell.lower, .finite cell.upper, [], []⟩
+    have fresh := chain.withEndpoints_eq (.finite cell.lower) (.finite cell.upper)
+    rw [bound.1, bound.2] at fresh
+    have total := (HexSturmTheory.prepare_isSome φ hz ha hs hm sign (fun a => (hsg a).2.1)
+      (fun a => (hsg a).2.2.1) h1 hn hi hnat (fun a => (hsg a).1)
+      head (.finite cell.lower) (.finite cell.upper)).mpr domain
+    cases prepared : chain.withEndpoints? (.finite cell.lower) (.finite cell.upper) with
+    | none =>
+      rw [prepared] at fresh
+      rw [← fresh] at total
+      cases total
+    | some cellDomain =>
+    rw [prepared] at fresh
+    have binding := Sturm.prepare_eq_some _ _ _ _ _ fresh.symm
     obtain ⟨replay, built, _⟩ := SignDet.buildPrepared_roots φ hz h1 ha hs hm hnat
-      hn hi sign hsign context cell.domain cell.bound.1 [] true
+      hn hi sign hsign context cellDomain binding.1 [] true
     have checked : replay.val.check sign context head
         (.finite cell.lower) (.finite cell.upper) raw.queries = true := by
       simpa only [raw, SignDet.RawDescriptor.queries, List.map_nil,
-        cell.bound.1, cell.bound.2.1, cell.bound.2.2.1, cell.bound.2.2.2] using replay.property
+        binding.1, binding.2.1, binding.2.2.1, binding.2.2.2] using replay.property
     have cardinal : (Tarski.rootsIn (interpret φ hz head)
         (.finite (φ cell.lower)) (.finite (φ cell.upper))).card = 1 := by
-      exact_mod_cast (cell.count_card φ hz h1 ha hs hm sign hn hi hnat hsign).symm.trans single
+      exact_mod_cast valid.2.symm.trans single
     have degree : 0 < head.natDegree := by
       have bound := Tarski.rootsIn_card_le (interpret φ hz head)
         (.finite (φ cell.lower)) (.finite (φ cell.upper))
@@ -77,36 +91,46 @@ theorem completeCell_success (context : Ctx) {head : DensePoly E}
         ⟨context, head, .finite cell.lower, .finite cell.upper, [], []⟩ replay.val =
         some descriptor :=
       SignDet.Descriptor.ofReplay_ofTable raw replay.val formed rfl checked count
-    exact ⟨[descriptor], by simp [completeCell, empty, single, built, restored]⟩
+    exact ⟨[descriptor], by simp [completeCell, single, prepared, built, restored]⟩
   · obtain ⟨roots, built⟩ := SignDet.Descriptor.buildRoots_success φ hz h1 ha hs hm hnat
       hsign hn hi context head (.finite cell.lower) (.finite cell.upper) domain
     exact ⟨roots, by simp [completeCell, empty, single, built]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Completing any ordered frontier item list succeeds in order using the
-cells' actual prepared domains. -/
+/-- Completing an ordered item list of valid cells over the frontier's chain
+succeeds in order. -/
 theorem completeItems_success (context : Ctx) {head : DensePoly E}
-    (items : List (Bisection.Item sign head)) :
-    ∃ roots, completeItems context items = .ok roots := by
+    (chain : Sturm.PreparedDomain E) (bound : chain.sign = sign ∧ chain.head = head)
+    (items : List (Bisection.Item sign head))
+    (valid : ∀ cell ∈ Bisection.cellsOf items, cell.Valid φ hz sign) :
+    ∃ roots, completeItems context chain items = .ok roots := by
   induction items with
   | nil => exact ⟨[], rfl⟩
   | cons item items ih =>
-    obtain ⟨rest, remaining⟩ := ih
     cases item with
-    | point v => exact ⟨.point v :: rest, by simp [completeItems, remaining]⟩
+    | point v =>
+      obtain ⟨rest, remaining⟩ := ih (by simpa [Bisection.cellsOf, Bisection.Item.cell?] using valid)
+      exact ⟨.point v :: rest, by simp [completeItems, remaining]⟩
     | cell cell =>
-      obtain ⟨first, built⟩ := completeCell_success φ hz h1 ha hs hm hnat hsign hn hi context cell
+      have valid : cell.Valid φ hz sign ∧ ∀ c ∈ Bisection.cellsOf items, c.Valid φ hz sign := by
+        simpa [Bisection.cellsOf, Bisection.Item.cell?] using valid
+      obtain ⟨rest, remaining⟩ := ih valid.2
+      obtain ⟨first, built⟩ := completeCell_success φ hz h1 ha hs hm hnat hsign hn hi context
+        chain bound cell valid.1
       exact ⟨first.map .selected ++ rest, by simp [completeItems, built, remaining]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Both actual isolation routes complete successfully. The whole-line
+/-- Both actual valid isolation routes complete successfully. The whole-line
 fallback requires no finite coefficient bound or rational separation. -/
-theorem Route.complete_success {p : DensePoly E} (context : Ctx) (route : Route sign p) :
+theorem Route.complete_success {p : DensePoly E} (context : Ctx) (route : Route sign p)
+    (valid : route.Valid φ hz) :
     ∃ roots, route.complete context = .ok roots := by
   cases route with
   | bounded bound frontier =>
     obtain ⟨roots, built⟩ :=
-      completeItems_success φ hz h1 ha hs hm hnat hsign hn hi context frontier.items
+      completeItems_success φ hz h1 ha hs hm hnat hsign hn hi context frontier.chain
+        frontier.bound frontier.items
+        (fun _ member => Bisection.Frontier.Valid.cell φ hz sign valid member)
     exact ⟨⟨roots⟩, by simp [Route.complete, built]⟩
   | whole stored =>
     have domain : HexSturmTheory.Domain φ hz stored.domain.head
@@ -129,6 +153,7 @@ theorem complete?_success (context : Ctx) (p : DensePoly E)
   | some search =>
     obtain ⟨roots, completed⟩ :=
       search.route.complete_success φ hz h1 ha hs hm hnat hsign hn hi context
+        (search.valid φ hz h1 ha hs hm hnat hsign hn hi)
     exact complete?_of_search search searched roots completed
 
 end Hex.RealClosure.Isolation

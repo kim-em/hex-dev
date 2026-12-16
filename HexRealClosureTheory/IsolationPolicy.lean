@@ -117,6 +117,48 @@ theorem dispatch?_roots (policy : Policy) (p : DensePoly E) (route : Route sign 
           obtain ⟨lower, upper⟩ := (b.roots φ hz h1 hn hs hm sign hsign p).2 x root
           exact ⟨root, by simpa only [inInterval_finite, hn] using And.intro lower upper⟩
 
+include hz h1 ha hs hm hn hi hnat hsign in
+/-- Every permitted policy returns a valid route. The bounded policy's
+frontier is the single prepared bound interval. -/
+theorem dispatch?_valid (policy : Policy) (p : DensePoly E) (route : Route sign p)
+    (returned : policy.dispatch? sign p = some route) : route.Valid φ hz := by
+  cases policy with
+  | standard =>
+    change Isolation.dispatch? sign p = some route at returned
+    have present : (Isolation.search? sign p).isSome = true := by
+      rw [Isolation.search?_isSome, returned]
+      rfl
+    cases searched : Isolation.search? sign p with
+    | none => simp [searched] at present
+    | some search =>
+      have same := Option.some.inj (search.computed.symm.trans returned)
+      rw [← same]
+      exact search.valid φ hz h1 ha hs hm hnat hsign hn hi
+  | whole =>
+    cases prepared : Whole.prepare? sign p with
+    | none => simp [dispatch?, prepared] at returned
+    | some whole =>
+      have same : route = .whole whole := by simpa [dispatch?, prepared] using returned.symm
+      rw [same]
+      trivial
+  | bounded =>
+    cases bound : Bounds.find? sign p with
+    | none =>
+      cases prepared : Whole.prepare? sign p with
+      | none => simp [dispatch?, bound, prepared] at returned
+      | some whole =>
+        have same : route = .whole whole := by simpa [dispatch?, bound, prepared] using returned.symm
+        rw [same]
+        trivial
+    | some b =>
+      cases prepared : Bisection.Frontier.prepare? sign p (-b.value) b.value with
+      | none => simp [dispatch?, bound, prepared] at returned
+      | some frontier =>
+        have same : route = .bounded b frontier := by
+          simpa [dispatch?, bound, prepared] using returned.symm
+        rw [same]
+        exact Bisection.Frontier.prepare?_valid φ hz h1 ha hs hm sign hn hi hnat hsign prepared
+
 variable {Ctx : Type w} [DecidableEq Ctx]
 
 include hz h1 ha hs hm hn hi hnat hsign in
@@ -136,12 +178,14 @@ theorem complete?_success (policy : Policy) (context : Ctx) (p : DensePoly E)
     | none => simp [dispatched] at total
     | some route =>
       obtain ⟨out, built⟩ := route.complete_success φ hz h1 ha hs hm hnat hsign hn hi context
+        (dispatch?_valid φ hz h1 ha hs hm sign hsign hn hi hnat _ p route dispatched)
       exact ⟨out, by simp [Except.map, complete?, dispatched, built]⟩
   | whole =>
     cases dispatched : dispatch? .whole sign p with
     | none => simp [dispatched] at total
     | some route =>
       obtain ⟨out, built⟩ := route.complete_success φ hz h1 ha hs hm hnat hsign hn hi context
+        (dispatch?_valid φ hz h1 ha hs hm sign hsign hn hi hnat _ p route dispatched)
       exact ⟨out, by simp [Except.map, complete?, dispatched, built]⟩
 
 include hz h1 ha hs hm hn hi hnat hsign in
@@ -171,7 +215,9 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
       | ok result =>
         have same : out = result := by simpa [Except.map, complete?, dispatched, completed] using built.symm
         rw [same]
-        exact (route.complete_coverage φ hz h1 ha hs hm hnat hsign hn hi completed x).trans
+        exact (route.complete_coverage φ hz h1 ha hs hm hnat hsign hn hi
+          (dispatch?_valid φ hz h1 ha hs hm sign hsign hn hi hnat _ p route dispatched)
+          completed x).trans
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .bounded p route dispatched x)
   | whole =>
     cases dispatched : dispatch? .whole sign p with
@@ -182,7 +228,9 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
       | ok result =>
         have same : out = result := by simpa [Except.map, complete?, dispatched, completed] using built.symm
         rw [same]
-        exact (route.complete_coverage φ hz h1 ha hs hm hnat hsign hn hi completed x).trans
+        exact (route.complete_coverage φ hz h1 ha hs hm hnat hsign hn hi
+          (dispatch?_valid φ hz h1 ha hs hm sign hsign hn hi hnat _ p route dispatched)
+          completed x).trans
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .whole p route dispatched x)
 
 include hz h1 ha hs hm hn hi hnat hsign in
@@ -208,12 +256,12 @@ private theorem bounded_sorted (context : Ctx) (p : DensePoly E)
     (prepared : Bisection.Frontier.prepare? sign p (-bound.value) bound.value = some frontier)
     (out : Output sign context) (built : (Route.bounded bound frontier).complete context = .ok out) :
     (out.values φ hz h1 ha hs hm hnat hsign).Pairwise (· < ·) := by
-  cases produced : completeItems context frontier.items with
+  cases produced : completeItems context frontier.chain frontier.items with
   | error error => simp [Route.complete, produced] at built
   | ok roots =>
     have same : out = ⟨roots⟩ := by simpa [Route.complete, produced] using built.symm
     rw [same, Output.values]
-    apply completeItems_sorted φ hz h1 ha hs hm hnat hsign hn hi context _ produced
+    apply completeItems_sorted φ hz h1 ha hs hm hnat hsign hn hi context _ _ produced
     simp [Bisection.Frontier.prepare?_position prepared]
 
 include hz h1 ha hs hm hn hi hnat hsign in
