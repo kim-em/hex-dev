@@ -107,10 +107,14 @@ def closedNormNum (p : Expr) : MetaM (Option Expr) := do
     let type ← inferType (mkFVar fvar)
     unless (← whnf type).isSort || (← isClass? type).isSome do return none
   -- `norm_num`'s simplification step knows this even without CharZero.
+  -- Only the `1 ≠ 0` shortcut is specific to `Ne`; every other closed condition,
+  -- equalities included, falls through to `norm_num`.
   try
-    let_expr Ne α _ _ := p | return none
-    let proof ← mkAppOptM ``one_ne_zero #[α, none, none, none]
-    if ← isDefEq (← inferType proof) p then return some proof
+    match_expr p with
+    | Ne α _ _ =>
+      let proof ← mkAppOptM ``one_ne_zero #[α, none, none, none]
+      if ← isDefEq (← inferType proof) p then return some proof
+    | _ => pure ()
   catch _ => pure ()
   try
     let ⟨true, proof⟩ ← Mathlib.Meta.NormNum.deriveBool p | return none

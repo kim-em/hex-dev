@@ -209,3 +209,9 @@ example (x0 : ℚ) : True := by
     0, 0, 0, 0, 0, 0, 1, 0;
     0, 0, 0, 0, 0, 0, 0, 1] 4
   trivial
+
+-- A closed numeral generator that reflexivity cannot decide over `ℝ` is discharged by the
+-- shared `norm_num` normalizer rather than left as a side goal: here the opaque atom `2 / 2`
+-- gives the condition `2 / 2 - 1 = 0`.
+example : (!![(2 : ℝ) / 2 - 1]).rank < 1 := by rank_locus
+example : (!![(2 : ℝ)⁻¹ * 2 - 1]).rank < 1 := by rank_locus
