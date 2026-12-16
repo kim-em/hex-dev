@@ -53,7 +53,7 @@ Covered edge cases:
 - a goal with a free parameter and no hypothesis, proved true
 - an equivalence whose right-hand side is quantified, proved true rather than eliminated
 - a hypothesis under which the answer is `True`
-- a false goal whose refutation crosses the irrational boundary `x ^ 2 = 2`
+- a false goal whose decomposition has the irrational sections `x = ±√2`
 -/
 
 /-- An alternating sentence, out of reach of `nra`: every nonnegative real has a square root. -/
@@ -220,6 +220,13 @@ Collins', whose projection also has the middle coefficient `a`. -/
 set_option trace.cad true in
 example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by cad
 
+-- Also when Lazard's operator is requested explicitly.
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by
+  cad (operator := .lazard)
+
 /-- info: 'sqrt_lazard' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_lazard
@@ -229,9 +236,8 @@ example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 
 #print axioms sqrt_mcCallum
 
 /-! The compiled elimination checks heartbeats and cancellation between projection steps and
-lifted cells. Run to completion, this goal takes about two minutes; with a small budget it
-stops inside `cad` within a second, rather than running the elimination to completion and
-timing out afterwards. -/
+lifted cells, so with a small budget this goal, which takes minutes to decide, reports the
+timeout at `cad`. -/
 
 /--
 error: (deterministic) timeout at `cad`, maximum number of heartbeats (10000) has been reached
