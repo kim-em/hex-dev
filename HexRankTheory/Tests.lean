@@ -44,6 +44,22 @@ example [CommRing R] [IsDomain R] [DecidableEq R] (A : Hex.Matrix R 2 2) :
     ∃ c : RankCert R 2 2, checkRank A c = true :=
   exists_rankCert A
 
+example [CommRing R] [IsDomain R] [DecidableEq R] (A : Hex.Matrix R 2 3) :
+    ∃ L σ pivot, Echelon.Decomposition (matrixEquiv A) L σ pivot :=
+  exists_decomposition A
+
+/-- info: 'HexMatrixTheory.exists_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms exists_decomposition
+
+/-- info: 'HexMatrixTheory.rankCertWith_denom' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms rankCertWith_denom
+
+/-- info: 'HexMatrixTheory.rankCertWith_adj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms rankCertWith_adj
+
 
 /-! # Echelon decompositions -/
 

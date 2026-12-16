@@ -18,3 +18,4 @@ public import HexRankTheory.QuadraticTactic
 public import HexRankTheory.Profile
 public import HexRankTheory.RowProfile
 public import HexRankTheory.Decomposition
+public import HexRankTheory.Echelon
