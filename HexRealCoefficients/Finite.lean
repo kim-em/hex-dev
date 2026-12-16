@@ -379,13 +379,26 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
     let some exponent ← getNatValue? args[5]! |
       throwError "rcf: supplied bounds support natural coefficient powers"
     let base ← enclose cache entries request args[4]!
-    let mut result := { (← rational q((1 : ℝ))) with observations := base.observations }
-    for _ in [:exponent] do
-      let x : Q(ℝ) := base.source
-      let y : Q(ℝ) := result.source
-      result ← checked q($x * $y) (base.bounds.mul result.bounds)
-        (← mkAppM ``Contains.mul #[base.proof, result.proof]) base.observations
-        (some (← mkAppM ``Bounds.mul #[base.literal, result.literal]))
+    let mul (x y : Enclosure) : MetaM Enclosure := do
+      let a : Q(ℝ) := x.source
+      let b : Q(ℝ) := y.source
+      checked q($a * $b) (x.bounds.mul y.bounds)
+        (← mkAppM ``Contains.mul #[x.proof, y.proof]) base.observations
+        (some (← mkAppM ``Bounds.mul #[x.literal, y.literal]))
+    -- Square and multiply over the binary digits after the leading one.
+    let digits := Id.run do
+      let mut digits := #[]
+      let mut m := exponent
+      while 1 < m do
+        digits := digits.push (m % 2 == 1)
+        m := m / 2
+      return digits.reverse
+    let mut result ← if exponent = 0 then
+        pure { (← rational q((1 : ℝ))) with observations := base.observations }
+      else pure base
+    for digit in digits do
+      result ← mul result result
+      if digit then result ← mul result base
     let equality ← mkFreshExprMVar (← mkAppM ``Eq #[result.source, source])
     let rest ← runStrict equality.mvarId! (← `(tactic| ring))
     unless rest.isEmpty do throwError "rcf: failed to reconstruct coefficient power"
@@ -607,7 +620,11 @@ private def buildPolynomial (prepared : Prepared)
     -- Exact linear atoms beside the other atoms' cells; otherwise the whole product.
     if let some split := LinearAtoms.build bounds formula depth then
       match LinearAtoms.run formula quantifier split with
-      | some false => throwError PolynomialLiteral.falseVerdict
+      | some false =>
+        -- Replay the false verdict; `checkLinear` reports it once checked.
+        let _ ← PolynomialLiteral.checkLinear bounds formula quantifier split boundsExpr
+          prepared.source.valuation contained formulaExpr
+        throwError PolynomialLiteral.falseVerdict
       | some true =>
         -- `checkLinear` restores the state on failure; the whole product is then tried.
         try
