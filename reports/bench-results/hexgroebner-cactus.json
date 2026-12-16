@@ -1084,6 +1084,19 @@
       "previous_order": 5776,
       "capsule": "raw/f4-cactus-8237aa525-8c6fdabb5bbe.tar.xz",
       "capsule_sha256": "4018e5175023e38911aa8fc4ac4f0c08bd44aba9a2385ff0c77c65b9335dee76"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "7ed43e5435b0524a5251d9b212f76266773ae9c1",
+      "commit": "7ed43e5435b0524a5251d9b212f76266773ae9c1",
+      "pr": 11572,
+      "pr_commit": "7ed43e5435b0524a5251d9b212f76266773ae9c1",
+      "subject": "perf(groebner): reduce bands across signature installs in one pass in u32 lanes (Part of #10987) (#11572)",
+      "date": "2026-12-16",
+      "order": 5778,
+      "previous_order": 5777,
+      "capsule": "raw/f4-cactus-7ed43e543-9090fb3bb705.tar.xz",
+      "capsule_sha256": "de83a529c4d368d5892e8748e95893d4141cdf0934b35071529df76d4c5f9431"
     }
   ],
   "comparators": {
