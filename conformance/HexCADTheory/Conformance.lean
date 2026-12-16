@@ -42,7 +42,7 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
 - a false verdict reached after dropping a hypothesis reports the goal undecided and names
   the hypothesis with the reifier's reason [`#guard_msgs` on `could not decide the goal`, for
   `h : |x| < 1` and `h : |x| > 0`]; a goal that holds without the dropped hypothesis is proved
-  [the `by cad` proofs with `_h : |x| < 1`]
+  [the `by cad` proofs with `_h : |x| < 1` and with `h : 0 < x`, `_h' : |x| < 1`]
 - an answer whose atoms are not products of projection factors is refused at export, and an
   export limit that is hit is named [`#guard_msgs` on `certificate export failed`, for the
   answer `a * (a ^ 2 + 1) ≥ 0` and for `exportDegree` under the default and Collins' operator]
@@ -206,7 +206,7 @@ example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
   cad (operator := .collins)
 
 -- The leading coefficient `a` of `a * z ^ 2 + z + 1` vanishes at `a = 0`, where the degree drops;
--- it does not vanish identically there, so McCallum's operator applies.
+-- the polynomial, `z + 1` there, does not vanish identically, so McCallum's operator applies.
 /-- trace: [cad] certified under Hex.CAD.Operator.mcCallum -/
 #guard_msgs in
 set_option trace.cad true in
