@@ -568,26 +568,29 @@ The coefficient-law invariant: the coefficient sign agrees with a
 zero-reflecting interpretation into an ordered real closed field that preserves
 `1`, `+`, `-`, `*`, negation, inverse, division and `NatCast`. Every root
 producer in this library calls the raw root operations with such a sign:
-- `Tower.Context.roots` passes the context sign, lawful under any
-  `Tower.Model` of the context;
+- `Tower.Context.roots` and `Tower.Context.rootsWith` pass the context sign,
+  lawful under a `Tower.Model` of the context that the caller supplies;
 - `Trivial` passes `Sturm.orderSign` over `Rat`;
 - `NumberField.roots` passes `signField` (`signField_spec`).
 
-The tower invariant: the context has a `Tower.Model`. `Context.model?_isSome`
-supplies one for every context whose base signature extends to a realized
-base, including its own when that base has a `Realization`.
+The tower invariant: the context has a `Tower.Model`, supplied separately by
+the caller. Given a target base `Realization` and a `Tower.Model` of that base
+(a realization furnishes one through `Chain.Ordered.towerModel`),
+`Context.model?_isSome` gives a model for every context whose base constants
+are a subsequence of the target's and whose infinitesimal depth is at most the
+target's.
 
 | Total form | Fallback | Success theorem | Invariant |
 | --- | --- | --- | --- |
 | `Roots.roots` | `panic!`, `.all` | `roots?_success`, `roots_success` (RootTotal) | coefficient laws for `sign` |
 | `Roots.Policy.roots` | `panic!`, `.all` | `roots?_success`, `roots_success` (RootPolicy) | coefficient laws for `sign` |
-| `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | coefficient laws for the predecessor |
+| `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | predecessor sign agrees with a zero-reflecting interpretation preserving `1`, `+`, `-`, `*`, `NatCast`, negation and inverse |
 | `Tower.Root.compare` | `panic!`, `.eq` | `Root.compare?_correct` | a `Tower.Model` of the parent |
 | `Tower.Context.collect` | `panic!`, empty collection | `Context.collect_success` | a `Tower.Model` of the parent |
 | `Region.sample` (`.between`) | `headD 0` for each endpoint | `Context.collect_success`, `Context.collect_sources`, `Collection.Model.values` | a `Tower.Model` of the parent |
 | `Root.toCanonical` (rational) | `panicWith 0` | `Root.canonical?_isSome` | a validated rational descriptor (the type's invariant) |
 | `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | a `Map.Model` of the source |
-| `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base value | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` and the `Packed*.repr_roundtrip` theorems | text written by `writeText`, read with the original parent or a catalog holding the origin base |
+| `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base element or polynomial, `.point 0`, `.all` | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` (indexed readers, original parent); `PackedElement.repr_roundtrip`, `PackedPolynomial.repr_roundtrip`, `PackedRoot.repr_roundtrip`, `PackedRootSet.repr_roundtrip` (`Catalog.ofBase catalog` with `catalog.read origin.signature = some origin`) | text written by `writeText` and read under those premises |
 
 The raw root operations accept an arbitrary `sign : E → Int`. Without the
 coefficient laws the result is unspecified and the call may panic: over `Rat`
@@ -596,8 +599,20 @@ reaches the fallback. Callers outside the producers above use `roots?`, or
 establish the laws, as the docstrings of `Roots.roots` and `Roots.Policy.roots`
 state. In `Region.sample`, collection success and `Context.collect_sources`
 give a collection whose two values are the endpoints in source order, so
-neither default is read. Untrusted text uses the `Except` readers; the `!`
-readers are for generated reconstruction expressions only.
+neither default is read. The `!` readers accept any string; restricting them
+to generated reconstruction expressions is the calling convention, and
+untrusted text uses the `Except` readers.
+
+The evidence-lookup operations `Element.pack`, `Element.replayPack`,
+`Element.replaySign` and `Element.replayInverse` take a reachable branch when a
+record is missing. That branch is not a fallback value: it returns the native
+result through an opaque wrapper (`Element.missing`, `Element.missingSign`,
+`Element.missingInverse`) whose value is proved equal to it, and
+`Element.pack_eq`, `Element.replayPack_eq`, `Element.replaySign_eq` and
+`Element.replayInverse_eq` show each operation equals the native one. In
+ordinary-kernel evaluation the opaque wrapper blocks reduction, and kernel
+assembly (`KernelReplay`) reads the stuck application as a request for the
+missing evidence.
 
 ## Shared samples and base enlargement
 
