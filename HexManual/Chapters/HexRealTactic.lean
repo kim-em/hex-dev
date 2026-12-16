@@ -390,8 +390,8 @@ on to the next method:
   4096 bits (`polynomial coefficient bits`), since one big-integer multiply
   or gcd is a single step;
 * in virtual substitution, a residual handed to the univariate method that
-  needs more dense coefficients than `maxHeartbeats × 1000` (`2^26` when
-  `maxHeartbeats` is `0`), since the translation allocates them in one step
+  needs more dense coefficients than `maxHeartbeats × 1000` (the default
+  200000000 when `maxHeartbeats` is `0`), since the translation allocates them in one step
   (`dense residual coefficients`);
 * for a closed coefficient (`HexRealCoefficients`), a natural-power exponent
   or root degree above 64, and a coefficient tree of more than 100000 nodes,
