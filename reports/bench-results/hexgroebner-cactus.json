@@ -1017,6 +1017,19 @@
       "previous_order": 5762,
       "capsule": "raw/f4-cactus-feb4a516d-846136415714.tar.xz",
       "capsule_sha256": "8bc689d5f9d8f712042e76f0afbf67da472bbee5786b2a3c4c016981c4ec09d6"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "commit": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "pr": 11512,
+      "pr_commit": "558cad7723e5449c8836d80a10a11e09a81fa094",
+      "subject": "perf(groebner): keep large F4 runs inside the frame address-space cap (Part of #10987) (#11512)",
+      "date": "2026-12-16",
+      "order": 5764,
+      "previous_order": 5763,
+      "capsule": "raw/f4-cactus-558cad772-5383ab6eb4c3.tar.xz",
+      "capsule_sha256": "bdb2e2be7e489d89d6551241ca7063efe35a44c7edc95479a0083a069e289132"
     }
   ],
   "comparators": {
