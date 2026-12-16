@@ -55,4 +55,17 @@ __attribute__((constructor)) static void hex_groebner_driver_memory(void) {
 }
 #endif
 
+/* The Lean runtime reserves a 1 GiB stack for each thread it starts: the
+   thread that runs `main` and the event-loop thread. The 2 GiB of reserved
+   address space counts against RLIMIT_AS although almost none of it is ever
+   touched, and the corpus protocol caps address space at 8 GiB. The driver
+   asks for 64 MiB stacks instead, unless `LEAN_STACK_SIZE_KB` is already set.
+   The runtime reads the variable when it starts those threads, after this
+   constructor. */
+#include <stdlib.h>
+
+__attribute__((constructor)) static void hex_groebner_driver_stacks(void) {
+    (void)setenv("LEAN_STACK_SIZE_KB", "65536", 0);
+}
+
 typedef int hex_groebner_driver_memory_unit;

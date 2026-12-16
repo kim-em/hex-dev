@@ -1,6 +1,9 @@
 /* Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
    Released under Apache 2.0 license as described in the file LICENSE.
    Authors: Kim Morrison */
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
