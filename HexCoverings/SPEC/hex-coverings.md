@@ -698,7 +698,8 @@ sequence (`DensePoly.resultantOrdered`). They are proved equal to the determinan
 do not change. The other principal subresultant coefficients evaluated through
 `Poly.pscM` stay on Laplace expansion, because only the resultant has a proved link to its coefficient
 minor, so the compiled Collins projection remains superpolynomial in the main
-degree through those coefficients. In paired AB/BA runs on one leased CPU (data in
+degree through those coefficients. In paired AB/BA runs on one leased CPU against main at `52114373f`, before
+the indexed Laplace minors of `detSquareM` (data in
 `reports/data/hexcoverings-producer`), the raw projection of the dense family
 of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
 `d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
