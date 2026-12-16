@@ -700,8 +700,8 @@ sequence (`DensePoly.resultantOrdered`). They are proved equal to the determinan
 do not change. The other principal subresultant coefficients evaluated through
 `Poly.pscM` stay on Laplace expansion, because only the resultant has a proved link to its coefficient
 minor, so the compiled Collins projection remains superpolynomial in the main
-degree through those coefficients. In paired AB/BA runs on one leased CPU against main at `52114373f`, before
-the indexed Laplace minors of `detSquareM` (data in
+degree through those coefficients. In paired AB/BA runs on one leased CPU of this change at `4b08ad4a0` against
+main at `52114373f`, both before the indexed Laplace minors of `detSquareM` (data in
 `reports/data/hexcoverings-producer`), the raw projection of the dense family
 of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
 `d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
@@ -734,8 +734,10 @@ comparison is one `Nat.blt` and multiplication is one `Nat.add`. Exponent
 entries below `2^16` and degree drops below `2^15` keep both sides of every
 identity inside the box where the substitution is injective. Outside these
 bounds, or when `deg g = 0`, `check` rejects, and a caller keeps the
-determinant's value: the kernel's `Chain.resultant` by Laplace expansion, the
-compiled `Chain.certify` by `laplaceM` (Brown's sequence for nonzero inputs).
+determinant's value: the kernel's `Chain.resultant` by Laplace expansion. The
+compiled `Chain.certify` also tries the point checker (`Kron.check`, which has its own
+bounds) and the linear shortcut, and falls back to `laplaceM` (Brown's sequence for nonzero
+inputs) only when neither certificate check succeeds and the shortcut does not apply.
 
 Kernel replay by `addDecl`, one trial each, on resultants of the kissing-number
 instance's level-7 family (8 base variables):
