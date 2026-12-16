@@ -22,7 +22,7 @@ here is needed for soundness: a wrong witness fails the check.
    the variables outside `B`, by one shared symbolic reduction.
 3. The scalar sequences `sₖ = ⟨u, Mᵏ 1⟩` and `sₖ⁽ⁱ⁾ = ⟨u, Mᵏ xᵢ⟩` for the
    multiplication matrix `M` of `ℓ` and a fixed pseudo-random `u`, by transposed
-   products `uₖ₊₁ = Mᵀ uₖ`.
+   products `uₖ₊₁ = Mᵀ uₖ` (`Exit.krylov`).
 4. Berlekamp–Massey gives `χ`, the minimal polynomial of `(sₖ)`; the search
    fails unless `deg χ = |B|`.
 5. With `Q_a(w)` the polynomial part of `χ(w) Σₖ sₖ⁽ᵃ⁾ w^{-k-1}`, the point is
@@ -166,54 +166,6 @@ private def ofWords (a : Array UInt64) : FpPoly p := poly a
 private def words (f : FpPoly p) (size : Nat) : Array UInt64 :=
   (Array.range size).map fun k => (f.coeff k).val
 
-/-- Long division remainder and quotient. -/
-private def divMod (a b : FpPoly p) : FpPoly p × FpPoly p := Id.run do
-  let db := b.size
-  if db == 0 then return (0, a)
-  let lead := (b.coeff (db - 1))⁻¹
-  let mut r := a.toArray
-  let mut q := Array.replicate (a.size + 1 - db) (0 : ZMod64 p)
-  let mut top := r.size
-  while top ≥ db do
-    let c := r.getD (top - 1) 0 * lead
-    let shift := top - db
-    if c != 0 then
-      q := q.set! shift c
-      for j in [:db] do
-        r := r.set! (shift + j) (r.getD (shift + j) 0 - c * b.coeff j)
-    top := top - 1
-  return (DensePoly.ofCoeffs q, DensePoly.ofCoeffs (r.extract 0 (db - 1)))
-
-/-- The inverse of `a` modulo `m`, by the extended Euclidean algorithm. -/
-private def inverseMod (a m : FpPoly p) : Option (FpPoly p) := Id.run do
-  let mut r0 := m
-  let mut r1 := a
-  let mut s0 : FpPoly p := 0
-  let mut s1 : FpPoly p := 1
-  for _ in [:m.size + 2] do
-    if r1.isZero then break
-    let (q, r) := divMod r0 r1
-    r0 := r1
-    r1 := r
-    let s := s0 - FpPoly.mulFast q s1
-    s0 := s1
-    s1 := s
-  if r0.size != 1 then return none
-  let c := (r0.coeff 0)⁻¹
-  return some (FpPoly.mulFast (DensePoly.C c) s0)
-
-/-- `rev(χ)⁻¹ mod t^N` for monic `χ` of degree `N`. -/
-private def barrett (chi : FpPoly p) : FpPoly p := Id.run do
-  let n := chi.size - 1
-  let r := fun j => chi.coeff (n - j)
-  let mut h : Array (ZMod64 p) := #[1]
-  for k in [1:n] do
-    let mut acc : ZMod64 p := 0
-    for j in [1:k + 1] do
-      acc := acc + r j * h.getD (k - j) 0
-    h := h.push (0 - acc)
-  return DensePoly.ofCoeffs h
-
 /-- An evaluation plan reaching every monomial of `polys`, with term hints.
 Monomials are built in increasing degree, each from a known divisor when one
 is a single step away (preferring `x_v`). Otherwise the walk down strips `x_v`
@@ -263,15 +215,16 @@ private def point (n N : Nat) (s : Array UInt64) (sx : Array (Array UInt64)) :
   -- χ(t) = t^L + c₁ t^{L-1} + ⋯ + c_L.
   let chi : FpPoly p := ofWords ((Array.range (N + 1)).map fun j => c.getD (N - j) 0)
   if chi.size != N + 1 then none
-  let inverse := barrett chi
-  let Q := fun (seq : Array UInt64) =>
-    ofWords (p := p) ((Array.range N).map fun j => Id.run do
-      let mut acc : UInt64 := 0
-      for k in [:N - j] do
-        acc := (acc + mulMod pw (chi.coeff (j + k + 1)).val seq[k]!) % pw
-      return acc)
-  let inv1 ← inverseMod (Q s) chi
-  let q := sx.map fun seq => reduce chi inverse (FpPoly.mulFast (Q seq) inv1)
+  let chiWords := words chi (N + 1)
+  -- The Barrett data `rev(χ)⁻¹ mod t^N`.
+  let inverse := invert pw chiWords.reverse ((Array.replicate N 0).push 1)
+  if inverse.isEmpty then none
+  let inverse : FpPoly p := ofWords inverse
+  let Q := fun (seq : Array UInt64) => ofWords (p := p) (heads pw chiWords seq N)
+  let inv1 := invert pw (words (Q s) N) chiWords
+  if inv1.isEmpty then none
+  let inv1 : FpPoly p := ofWords inv1
+  let q := sx.map fun seq => mulReduce chi inverse (Q seq) inv1
   if q.size != n then none
   return (chi, inverse, q)
 
@@ -279,17 +232,6 @@ end Exit
 
 namespace Exit
 open Computation
-
-/-- A sparse residue vector: positions and canonical values. -/
-abbrev Sparse := Array Nat × Array UInt64
-
-/-- `⟨a, u⟩ mod p` for a sparse `a`. -/
-private def sparseDot (p : UInt64) (a : Sparse) (u : Array UInt64) : UInt64 := Id.run do
-  let mut acc : UInt64 := 0
-  for k in [:a.1.size] do
-    acc := acc + a.2[k]! * u[a.1[k]!]!
-    if acc ≥ ((1 : UInt64) <<< 63) then acc := acc % p
-  return acc % p
 
 /-- The remainders over the staircase identifiers `ids`, as sparse vectors;
 `none` if a remainder leaves the staircase. -/
@@ -377,27 +319,16 @@ def search (context : Context) (limits : Limits) (generators : Array RawPolynomi
     seed := seed ^^^ (seed >>> 7)
     seed := seed ^^^ (seed <<< 17)
     u := u.push (seed % pw)
-  let xs : Array (Option Nat × Sparse) := (Array.range n).map fun i =>
+  -- Variable `i` is entry `vars[i]` of the extended iterate.
+  let mut vars : Array Nat := #[]
+  let mut outside := 0
+  for i in [:n] do
     match variables[i]! with
-    | some j => (some j, (#[], #[]))
+    | some j => vars := vars.push j
     | none =>
-      let k := border + ((List.range i).filter fun c => variables[c]!.isNone).length
-      (none, forms.getD k (#[], #[]))
-  let mut s : Array UInt64 := #[]
-  let mut sx : Array (Array UInt64) := Array.replicate n #[]
-  for k in [:2 * N] do
-    s := s.push u[0]!
-    if k < N then
-      for i in [:n] do
-        let value := match xs[i]! with
-          | (some j, _) => u[j]!
-          | (none, f) => sparseDot pw f u
-        sx := sx.modify i (·.push value)
-    let mut w : Array UInt64 := Array.emptyWithCapacity N
-    for b in [:N] do
-      let j := next[b]!
-      w := w.push (if j < N then u[j]! else sparseDot pw (forms.getD (j - N) (#[], #[])) u)
-    u := w
+      vars := vars.push (N + border + outside)
+      outside := outside + 1
+  let (s, sx) := krylov pw next vars forms u
   let work := denseWork N border n
   have : ZMod64.Bounds pw.toNat := bounds context.field
   let some (chi, inverse, q) := point (p := pw.toNat) n N s sx | return (none, work)

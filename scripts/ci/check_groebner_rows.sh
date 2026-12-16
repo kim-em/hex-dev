@@ -136,6 +136,15 @@ for variant in native portable; do
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/remap-$variant"
 done
+# Certified-exit kernels against transcriptions of their Lean references, with
+# and without the AVX2 dot product.
+for variant in simd portable; do
+  exit_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then exit_flags+=(-DHEX_GROEBNER_NO_AVX2); fi
+  "$row_probe_cc" "${exit_flags[@]}" HexGroebner/ffi/exit_kernels_selftest.c HexGroebner/ffi/exit_kernels.c \
+    -o "$row_probe_dir/exit-$variant" -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/exit-$variant"
+done
 python3 scripts/ci/check_groebner_matrix.py
 if [ "${HEX_GROEBNER_MATRIX_PROFILE:-regular}" = regular ]; then
   for matrix_profile in forced packed; do
