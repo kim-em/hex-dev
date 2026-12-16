@@ -35,12 +35,9 @@ in those records, while the file hashes bind the complete source bytes.
 The eight integration additions have individual assessments in the descriptor,
 DAG-support and graph-codec tables. The generic node-property transfer and
 validated-binding laws are used by exact root restoration, including partial
-predecessor readers. The [728-declaration compiler-use capture](core-use/README.md), retained at
-`audit/issue-10575-sign-det-core-use-input-v1`, remains bound to that source checkpoint; it does not supply reference counts or axiom
-inventories for these additions. Their reader uses and kernel axiom guards in [#10936](https://github.com/kim-em/hex-dev/pull/10936)
-and [#10939](https://github.com/kim-em/hex-dev/pull/10939) are
-bound as current context files in the three affected source-review manifests. No new compiler
-capture, computational regression pass or core phase acceptance is claimed.
+predecessor readers. The [759-declaration compiler-use capture](core-use/README.md) is bound to main
+commit `5b4e41d98b41b5d6e3fc704810be665598c07bc7` and includes these additions,
+their reference counts and kernel axiom inventories.
 
 ## Contracts and hypotheses
 
@@ -295,8 +292,12 @@ context. The module archive remains separate from these assessed context files.
 The glob fetch command above also fetches the dependency input tag.
 
 The [certificate serialization and recursive producer assessment](core-serialization.md)
-covers 147 named declarations across eleven modules, including the JSON scalar
-classes, seven fields and six construction-error cases. `Codec.bindings_iff`
+covers 169 named declarations across eleven modules, including the JSON scalar
+classes, seven fields and six construction-error cases. Its 22 field-equation
+rows (`Codec.*_eq`, `*_fn`, `option_none`, `option_some`) were assessed with the
+[core-use capture](core-use/README.md), which binds them to their live table
+lines; the per-source manifests and `check_foundation_bindings.py` still bind
+their earlier review inputs and the original 147-row inventory. `Codec.bindings_iff`
 characterizes decode-time context/head/endpoint binding for node and moments and is used by the
 existing false-graph reconstruction control. Literal parsing,
 reconstruction and arithmetic replay remain distinct. The source extractor

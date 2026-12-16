@@ -45,7 +45,7 @@ def evidence_scope():
     scope = json.loads((BASE / 'evidence-scope.json').read_text())
     folders = ['conformance/HexSignDet', 'bench/HexSignDet',
                'conformance/HexRCF/SelectedRoot', 'conformance/HexRealClosureTheory',
-               'experiments/KernelReplay']
+               'conformance/KernelReplay']
     require(scope['folders'] == folders, 'evidence source scope differs')
     actual = {}
     for folder in folders:
