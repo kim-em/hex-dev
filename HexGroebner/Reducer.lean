@@ -190,6 +190,73 @@ def build (context : Context) (limits : Limits) (basis : Array BasisElement) :
       nodes := nodes.modify node fun n => { n with reducer := some reducer }
   return { nodes, packed := ← encode context limits nodes basis }
 
+/-! `build` is the reference. Its `@[csimp]` twin `buildImpl` calls `buildNative`,
+whose body is `buildPortable`, the reference run. `ffi/trie_build.c` computes
+the whole insertion loop, `priorities` and `encode` when every arena read is in
+range and the build's total charge fits the remaining work and bytes, and
+passes all of its arguments to `buildPortable` everywhere else, including every
+run that would exhaust or reach `.representation .index`. A successful
+reference run changes only the work and allocation counters. -/
+
+/-- The counters, limits and table arenas `ffi/trie_build.c` reads, as object
+fields in this order. -/
+structure BuildInputs where
+  variables : Nat
+  arity : Nat
+  count : Nat
+  width : Nat
+  exponents : ByteArray
+  metadata : ByteArray
+  work : Nat
+  allocated : Nat
+  tableBytes : Nat
+  workLimit : Nat
+  byteLimit : Nat
+
+/-- The fields of `BuildInputs` for one native build. -/
+@[export lean_hex_groebner_build_inputs]
+def buildInputs (context : Context) (limits : Limits) (s : Workspace) : BuildInputs :=
+  { variables := context.variables, arity := s.table.arity, count := s.table.count,
+    width := s.table.width.bytes, exponents := s.table.exponents, metadata := s.table.metadata,
+    work := s.statistics.work, allocated := s.statistics.allocatedBytes,
+    tableBytes := s.table.bytes, workLimit := limits.work, byteLimit := limits.packedBytes }
+
+/-- The outcome of a successful build: the nodes, the packed view checked from
+`encode`'s payload when `encode` reached its check, and the final counters. -/
+@[export lean_hex_groebner_build_commit]
+def buildCommit (variables : Nat) (nodes : Array DivisorNode) (encoded : Bool)
+    (data links : ByteArray) (maximum : UInt64) (work allocated : Nat) (s : Workspace) :
+    Except ComputeError ReducerIndex × Workspace :=
+  (.ok { nodes, packed := if encoded then Native.Trie.View.check variables data links maximum else none },
+    { s with statistics.work := work, statistics.allocatedBytes := allocated })
+
+/-- The reference run of `build`, exported for the native fallback. -/
+@[expose, export lean_hex_groebner_build_portable]
+def buildPortable (context : Context) (limits : Limits) (basis : Array BasisElement)
+    (s : Workspace) : Except ComputeError ReducerIndex × Workspace :=
+  (build context limits basis).run s
+
+/-- Native `buildPortable` (`ffi/trie_build.c`). Borrows the context, limits
+and basis and consumes the workspace. -/
+@[expose, extern "lean_hex_groebner_build_trie"]
+def buildNative (context : @& Context) (limits : @& Limits) (basis : @& Array BasisElement)
+    (s : Workspace) : Except ComputeError ReducerIndex × Workspace :=
+  buildPortable context limits basis s
+
+/-- `build` through one native call. -/
+@[expose] def buildImpl (context : Context) (limits : Limits) (basis : Array BasisElement) :
+    Computation ReducerIndex :=
+  ExceptT.mk fun s => buildNative context limits basis s
+
+-- Stated for a variable, so checking it never unfolds `build`.
+private theorem eta {α : Type} (x : Computation α) : x = ExceptT.mk fun s => ExceptT.run x s := rfl
+
+/-- `buildPortable` is compiled before this rewrite, so the native fallback
+reaches the reference loop. -/
+@[csimp] theorem build_eq_impl : @build = @buildImpl := by
+  funext context limits basis
+  exact eta (build context limits basis)
+
 /-- Exact divisibility lookup. Masks/degrees reject candidates; they never
 replace the exponent tests performed by the trie path. -/
 -- For a fixed immutable basis/index, selection depends only on the monomial.

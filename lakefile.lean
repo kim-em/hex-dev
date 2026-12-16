@@ -262,6 +262,17 @@ target hexgroebnerRewriteO pkg : FilePath := do
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
+-- The reducer-index build; it calls back into its exported portable
+-- definition outside the fast range.
+target hexgroebnerTrieBuildO pkg : FilePath := do
+  let directory := pkg.dir / "HexGroebner" / "ffi"
+  let source ← inputTextFile (directory / "trie_build.c")
+  buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "trie_build.o") source
+    #["-I", (← getLeanIncludeDir).toString]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    (compiler := groebnerCompiler)
+    (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
+
 target hexgroebnerReplayO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "replay.c")
@@ -596,6 +607,16 @@ lean_lib HexGroebnerRewriteNative where
   globs := #[.one `HexGroebnerRewriteNative, .one `HexGroebner.NativeRewrite]
   precompileModules := true
   moreLinkObjs := #[hexgroebnerRewriteO]
+
+-- The reducer-index build calls back into its exported portable definition.
+-- Every HexGroebner import of a precompiled module is itself carried.
+-- ci: none
+lean_lib HexGroebnerTrieBuildNative where
+  roots := #[`HexGroebnerTrieBuildNative]
+  globs := #[.one `HexGroebnerTrieBuildNative, .one `HexGroebner.Reducer,
+    .one `HexGroebner.Polynomial, .one `HexGroebner.Runtime, .one `HexGroebner.Elimination]
+  precompileModules := true
+  moreLinkObjs := #[hexgroebnerTrieBuildO]
 
 -- The continuation owns its exported phase callback and native frame.
 -- ci: none
