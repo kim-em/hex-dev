@@ -38,9 +38,10 @@ quotient; `m = t (t - 1)`, whose second root is the endpoint `1`; and
 `m = t (t - 2)`, of degree two for a rational tuple, once with constant
 coordinates and once with the first written `t/1`, whose value is still `0`.
 The algebraic
-coordinates of every canonical model must carry minimal polynomials (primitive
-and irreducible over `ℤ`), and `octic-model` with its first coordinate's
-polynomial multiplied by `t` must reject.
+coordinates of every canonical model must carry minimal polynomials (of degree
+at least two, primitive and irreducible over `ℤ`); `octic-model` with its first
+coordinate's polynomial multiplied by `t`, and `constant-true` with its first
+coordinate written as the root of `t` in `(-1, 1)`, must reject.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -68,7 +69,7 @@ REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-
             "random2-2", "constant-true"}
 MUTATED = "constant-true"
 MODEL_MUTATED = "octic-model"
-MUTATIONS = 6
+MUTATIONS = 7
 
 
 def require(condition, message):
@@ -271,14 +272,25 @@ def model_mutation(line):
     return bad
 
 
+def linear_mutation(line):
+    """`constant-true` with its first canonical coordinate `0` written as the root of `t` in
+    `(-1, 1)`: the same value, but a rational coordinate in the algebraic encoding."""
+    bad = json.loads(line)
+    bad["model"][0] = {"poly": [0, 1], "lo": [-1, 1], "hi": [1, 1]}
+    return bad
+
+
 def check_model_polys(flint, record):
     """Every algebraic coordinate of the canonical model carries its minimal polynomial over
-    `ℤ`, as the emitter documents: primitive and irreducible."""
+    `ℤ`, as the emitter documents: of degree at least two (a rational coordinate is a `rat`),
+    primitive and irreducible."""
     for coord in record.get("model") or []:
         if "poly" in coord:
             p = flint.fmpz_poly(ints(coord["poly"], "minimal polynomial"))
             content, factors = p.factor()
-            require(p.degree() >= 1 and abs(content) == 1 and len(factors) == 1 and
+            require(p.degree() >= 2, f"model coordinate polynomial {coord['poly']} of degree "
+                    "below two: a rational coordinate in the algebraic encoding")
+            require(abs(content) == 1 and len(factors) == 1 and
                     factors[0][1] == 1, f"model coordinate polynomial {coord['poly']} is not "
                     "a minimal polynomial")
 
@@ -328,6 +340,16 @@ def main():
                             raise OracleMismatch("the oracle accepts a model coordinate polynomial "
                                                  "that is not minimal")
                     if case == MUTATED:
+                        try:
+                            check_model_polys(flint, linear_mutation(line))
+                        except OracleMismatch as exc:
+                            require("degree below two" in str(exc),
+                                    f"a linear model polynomial is rejected for another reason: "
+                                    f"{exc}")
+                            mutated += 1
+                        else:
+                            raise OracleMismatch("the oracle accepts a linear model coordinate "
+                                                 "polynomial")
                         for what, bad, expect in mutations(line):
                             try:
                                 check_record(flint, q, bad)

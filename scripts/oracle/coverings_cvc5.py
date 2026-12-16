@@ -14,7 +14,7 @@ cvc5 checks that each isolating interval holds exactly one root and that the
 formula holds at the selected point, and likewise for the literal sample of
 the model certificate, whose endpoints must also be dyadic and not roots of
 `m`, and whose `m` has degree one for a rational tuple (as `coverings_z3.py`
-decides it), with the same three corruptions of `constant-true` each rejected
+decides it), with the same four corruptions of `constant-true` each rejected
 by the check it targets. An `unsat` record must report that its refutation
 certificate passed the Lean checker; its content is checked by
 `coverings_refutation_flint.py`.
