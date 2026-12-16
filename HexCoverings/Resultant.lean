@@ -49,9 +49,10 @@ def laplace (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
 
 /-- `laplace` in a monad (`Poly.pscM`): the same value, expanded directly with no checkpoint
-when the Sylvester matrix is at most `2 × 2`, and otherwise computed by Brown's subresultant
-sequence after one `tick` (no checkpoint inside it) for nonzero inputs, and for a zero input
-by `DensePoly.pscsM` in closed form. -/
+when the Sylvester matrix is at most `2 × 2`; otherwise, with no checkpoint, a power of a
+leading coefficient when an input is a nonzero constant (`Poly.topPsc`) and the closed form for
+a zero input; otherwise computed by Brown's subresultant sequence after one `tick` (no
+checkpoint inside it). -/
 def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
   return MvPoly.Kernel.toList (← Poly.pscM tick f g f.natDegree g.natDegree 0)
 

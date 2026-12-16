@@ -401,8 +401,9 @@ of `[q]` or `[q, d]`), which `requiredMcProjection`
 passes to `mcProjection`. A missing or rejected certificate leaves that
 resultant to the Laplace determinant, so the certificates never change what is
 checked (`Covering.projOK_certs`); compiled, that fallback expands a Sylvester
-matrix of at most `2 × 2` directly and otherwise runs Brown's sequence
-(`Poly.psc_eq_impl`), and only the kernel expands larger determinants. A
+matrix of at most `2 × 2` directly and otherwise reads the resultant off Brown's
+sequence or a closed form (`Poly.psc_eq_impl`), and only the kernel expands larger
+determinants. A
 Collins covering carries none, and
 exports as before. The exporter applies no determinant budget. The Laplace
 determinant is unbounded, so under McCallum's operator `mcCerts` refuses (and the exporter falls back to Collins') when a resultant

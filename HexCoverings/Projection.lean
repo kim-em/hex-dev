@@ -34,11 +34,13 @@ projections. On dense families it overtakes Laplace only from about `8 × 8`
 matrices, where both take tens of seconds or more per family. The comparison
 is the manual driver `hexcoverings_det_bench`.
 
-Compiled code avoids determinants. `pscsM` lists the principal
+Compiled code avoids determinants beyond `2 × 2`. `pscsM` lists the principal
 subresultant coefficients of a pair, all from one Brown subresultant run
 (`DensePoly.pscs`, equal to the determinants by `DensePoly.pscsWith_det`), in
 `O((m + 1) (n + 1))` coefficient operations for degrees `m` and `n`.
-`Poly.pscM` computes a single coefficient: the resultant of nonzero dense views
+`Poly.pscM` computes a single coefficient: a matrix of at most `2 × 2` by direct
+expansion, the coefficient of nonzero views at their degrees at the smaller degree in
+closed form (`topPsc`), the resultant of nonzero dense views
 at their degrees by Brown's sequence (`DensePoly.resultantOrdered`,
 `Poly.resultant_eq`), and any other coefficient at their degrees with index at
 most the smaller degree from `DensePoly.pscsM` (a zero input in closed form,
