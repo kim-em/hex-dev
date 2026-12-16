@@ -1057,6 +1057,20 @@
       "capsule": "raw/f4-cactus-52114373f-1f6d9cd1d4dd.tar.xz",
       "capsule_sha256": "753c0ccfcec6389d34a8faf2f498f76aa9c4326c052ab6f96d204b35b7a47b1f",
       "note": "Host context: a concurrent build on the measuring host reached about 584 GB RSS over about 40 minutes before 11:04Z, under high load; no OOM kills. Every completed run is retained."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "e9d542495c30e93c029f5f33aa057ef99621e4c5",
+      "commit": "e9d542495c30e93c029f5f33aa057ef99621e4c5",
+      "pr": 11540,
+      "pr_commit": "e9d542495c30e93c029f5f33aa057ef99621e4c5",
+      "subject": "perf(groebner): stream candidate output from the packed basis (Part of #10987) (#11540)",
+      "date": "2026-12-16",
+      "order": 5776,
+      "previous_order": 5775,
+      "capsule": "raw/f4-cactus-e9d542495-494f55623656.tar.xz",
+      "capsule_sha256": "98fb6ccf5e48d458e2cdba31a957e4a11f1d05f2350ef56abaeac0d72b9e2937",
+      "note": "Host context: a concurrent build on the measuring host reached about 584 GB RSS over about 40 minutes before 11:04Z, under high load; no OOM kills. Every completed run is retained."
     }
   ],
   "comparators": {
