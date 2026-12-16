@@ -310,7 +310,9 @@ example : (2 : ℝ) * 2 * 2 < 3 * 3 * 3 := cubeOrder 2 3 (by norm_num)
 example : ∃ x : ℝ, x * x = x + 1 := goldenRatio.imp fun _ h => h.1
 
 -- False goals, with every hypothesis used, are reported as false.
-/-- error: nra: the goal is false; the search found a counterexample -/
+/--
+error: nra: the goal is false; the search found a counterexample: x = -1, y = -2
+-/
 #guard_msgs in
 example : ∀ x y : ℝ, x * y ≤ x * x := by nra
 
@@ -320,7 +322,7 @@ example : ∃ x y : ℝ, x * x + y * y < 0 ∨ x * x + 1 = 0 := by nra
 
 -- With a hypothesis dropped, the same verdict leaves the goal undecided.
 /--
-error: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+error: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample: x = 0. The goal may hold under them. Not used:
 h : x ≤ max x 0
   unsupported polynomial expression: `Max.max` is not a polynomial operation
     max x 0
@@ -330,7 +332,7 @@ example (x : ℝ) (h : x ≤ max x 0) : x * x > 1 := by nra
 
 -- The goal is true under the dropped hypothesis, yet false without it.
 /--
-error: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+error: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample: x = 0. The goal may hold under them. Not used:
 h : 2 ≤ max x 0
   unsupported polynomial expression: `Max.max` is not a polynomial operation
     max x 0

@@ -49,8 +49,8 @@ example (a b : ℝ) (h : a ^ 2 + b ^ 2 = 2) : a * b ≤ 1 := by rcf
 example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf
 
 -- A false goal gets a false verdict, not a proof.
-/-- error: rcf: the goal is false, so no other method was tried.
-rcf: failed: rcf: the universal sentence is false on the root cell isolated in (-2, 2] -/
+/-- error: rcf: the goal is false, so no further method was tried.
+  univariate  the universal sentence is false on the root cell isolated in (-2, 2] -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
 ```

@@ -103,13 +103,14 @@ tag := "hex-coverings-limits"
 
 When the search refutes the negation of a universal goal it proves the goal.
 When it finds a model of the negation and used every hypothesis in the
-context, the goal is false; if it dropped a hypothesis, the goal is reported
-undecided instead:
+context, the goal is false, and the error gives the model: exact values for
+rational coordinates, decimals for irrational ones. If it dropped a
+hypothesis, the goal is reported undecided instead:
 
 ```lean
 /--
 error: nra: the goal is false; the search found a
-  counterexample
+  counterexample: x = 0
 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x * x > 0 := by

@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexRealTactic
+
+/-!
+# Tests of the report of `rcf` when no method proves the goal
+
+One goal for each kind of report: a false goal, an attempt that runs out of heartbeats, a fixed
+limit, a goal that is not a comparison of reals, a purified goal, and a decisive false verdict.
+Each suggestion that a report makes is followed by a test that it works. -/
+
+namespace Hex.RealTactic.ReportTests
+
+set_option rcf.times false
+
+/-! ## A false goal under hypotheses
+
+`nra` finds a counterexample that satisfies every hypothesis it reads, and the report names it.
+With hypotheses in the context, dispatch does not stop at one method's false verdict. -/
+
+/--
+error: rcf: no method proved the goal.
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+  nra            the goal is false; the search found a counterexample: p = -2, t1 = -1, t2 = -3/4
+  cad            the goal is false for some value of the parameters
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
+The goal may be false: nra reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+-/
+#guard_msgs in
+example (p t1 t2 : ℝ) (hp : p < -1) (h : t1 < t2) : (-p) * t1 < (1 - p) * t2 := by rcf
+
+/-! ## Heartbeats
+
+Which stage each method was in when it stopped depends on where it last polled, so the tests
+check the header and the advice. -/
+
+/-- error: rcf: no method proved the goal; 4 attempts ran out of heartbeats. -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 200 in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
+
+/--
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 2000 in` before the declaration and call `rcf (method := .cad)`.
+-/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 200 in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
+
+-- The suggested budget, for the suggested method.
+set_option maxHeartbeats 2000 in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .cad)
+
+/-! ## A fixed limit -/
+
+/--
+error: rcf: no method proved the goal.
+  univariate  reflected coefficient bits (fixed limit) exceeded: limit 16384
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+No option raises a fixed limit; only a smaller statement of the goal can fit under it.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, 0 ≤ (1.5 * x) ^ 4000 := by rcf (methods := [.rcf])
+
+/-! ## A comparison that is not real -/
+
+/--
+error: rcf: the goal has a comparison whose sides are not real numbers, which no method reads:
+  0 = 1
+If the hypotheses are contradictory, try `exfalso` and then `rcf`.
+-/
+#guard_msgs in
+example (x : ℝ) (h : x ^ 2 < 0) : (0 : ℕ) = 1 := by rcf
+
+example (x : ℝ) (h : x ^ 2 < 0) : (0 : ℕ) = 1 := by
+  exfalso
+  rcf
+
+/-! ## Purification -/
+
+/--
+error: rcf: no method proved the goal.
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
+  psatz          not applicable: the goal is not polynomial: it contains Real.exp x
+  virtual_subst  not applicable: the goal is not polynomial: it contains Real.exp x
+  nra            not applicable: the goal is not polynomial: it contains Real.exp x
+  cad            not applicable: the goal is not polynomial: it contains Real.exp x
+After purification (ρ₁ := Real.exp x (opaque terms generalized)):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+  nra            the formula it read from the purified goal is false, which does not decide the goal
+  cad            the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
+#guard_msgs in
+example (x : ℝ) (hx : 0 ≤ x) : Real.exp x ≥ 1 := by rcf
+
+example (x : ℝ) (hx : 0 ≤ x) (h : x + 1 ≤ Real.exp x) : Real.exp x ≥ 1 := by rcf
+
+/-! ## A shortened reason -/
+
+/--
+error: rcf: no method proved the goal.
+  virtual_subst  `y` has degree 5, above the quadratic bound 2
+  cad            certificate export failed: sample field degree (fixed limit) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+`rcf (method := .virtualSubst)` reports the full reason.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf
+
+/-! ## A decisive false verdict -/
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, x * x + y * y < 0 := by rcf
+
+/-! ## A comparison that is not real, under an antecedent that purification introduces
+
+The univariate method stops at the comparison of naturals, but the goal does not need it: after
+purification a polynomial method proves the goal from `0 < ρ₁`. -/
+
+example : ∀ x : ℝ, (0 : ℕ) = 1 → Real.exp x > 0 := by rcf
+
+end Hex.RealTactic.ReportTests

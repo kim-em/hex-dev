@@ -932,7 +932,7 @@ lean_lib HexRealTactic where
 -- ci: lib
 @[default_target]
 lean_lib HexRealTacticTests where
-  globs := #[.one `HexRealTactic.Tests]
+  globs := #[.one `HexRealTactic.Tests, .one `HexRealTactic.ReportTests]
 
 -- Kahan's ellipse problem by `cad`: a manual build outside CI, since the kernel check of its
 -- certificate takes several minutes.

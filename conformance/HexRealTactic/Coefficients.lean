@@ -19,6 +19,8 @@ namespace Hex.RealTactic.Coefficients
 
 open Hex.RCF.RealCoefficients Hex.OrderedFn.Oracle
 
+set_option rcf.times false
+
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 > 0 := by rcf
 example : ∀ x : ℝ, (x - Real.sqrt 2) ^ 2 ≥ 0 := by rcf
 
@@ -37,16 +39,19 @@ example : ∀ x : ℝ, (x - Real.sqrt 2) ^ 2 ≥ 0 := by rcf
 public theorem pi_square : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
 example : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
 
-/-- error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
-psatz: not applicable: the goal is not polynomial: it contains Real.pi
-virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
-nra: not applicable: the goal is not polynomial: it contains Real.pi
-cad: not applicable: the goal is not polynomial: it contains Real.pi
-purified: ρ₁ := Real.pi (opaque terms generalized)
-virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
-nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
-cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal -/
+/--
+error: rcf: no method proved the goal.
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  psatz          not applicable: the goal is not polynomial: it contains Real.pi
+  virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
+  nra            not applicable: the goal is not polynomial: it contains Real.pi
+  cad            not applicable: the goal is not polynomial: it contains Real.pi
+After purification (ρ₁ := Real.pi (opaque terms generalized)):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+  nra            the formula it read from the purified goal is false, which does not decide the goal
+  cad            the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
 #guard_msgs in
 example : ∀ x y : ℝ, x * Real.pi + y ^ 2 + 4 > 0 := by rcf
 
@@ -64,8 +69,10 @@ public theorem sqrt_sum_lt : √2 + √3 < √10 := by rcf
 example : √10 ≥ √2 + √3 := by rcf
 example : √10 ≠ √2 + √3 := by rcf
 
-/-- error: rcf: the goal is false, so no other method was tried.
-rcf: failed: rcf: the closed comparison is false: it proves √2 + √3 < √10 -/
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the closed comparison is false: it proves √2 + √3 < √10
+-/
 #guard_msgs in
 example : √10 < √2 + √3 := by rcf
 
@@ -88,13 +95,10 @@ example (a : ℝ) (h : a = Real.sqrt 2 + 1) : a * a < 6 := by rcf (methods := [.
 -- quantifier.
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
-g : 0 < a
-  the univariate method reads only the goal and one coefficient alias of each of its variables
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  univariate  could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
+              g : 0 < a
+                the univariate method reads only the goal and one coefficient alias of each of its variables
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
 example (a : ℝ) (h : a = 2) (g : 0 < a) : a > 3 := by rcf (methods := [.rcf])
@@ -102,13 +106,10 @@ example (a : ℝ) (h : a = 2) (g : 0 < a) : a > 3 := by rcf (methods := [.rcf])
 -- The method reads the first alias of `a`, so a second one is unused.
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
-k : a = 4
-  the univariate method reads only the goal and one coefficient alias of each of its variables
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  univariate  could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
+              k : a = 4
+                the univariate method reads only the goal and one coefficient alias of each of its variables
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
 example (a : ℝ) (h : a = 2) (k : a = 4) : a > 3 := by rcf (methods := [.rcf])
@@ -119,13 +120,10 @@ private abbrev SumBelow (_ : ℝ) : Prop := √10 < √2 + √3
 -- A separated comparison is closed, so it reads no alias.
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the closed comparison is false: it proves √2 + √3 < √10. The goal may hold under them. Not used:
-h : a = 2
-  the univariate method reads only the goal and one coefficient alias of each of its variables
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  univariate  could not decide the goal: without the hypotheses it did not use, the closed comparison is false: it proves √2 + √3 < √10. The goal may hold under them. Not used:
+              h : a = 2
+                the univariate method reads only the goal and one coefficient alias of each of its variables
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
 example (a : ℝ) (h : a = 2) : SumBelow a := by rcf (methods := [.rcf])
@@ -136,24 +134,19 @@ private abbrev RealAt (_ : ℝ) : Type := ℝ
 -- A variable only in a binder type is not read as a coefficient, so its alias is unused.
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
-h : a = 2
-  the univariate method reads only the goal and one coefficient alias of each of its variables
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  univariate  could not decide the goal: without the hypotheses it did not use, the universal sentence is false on the sole open cell at dyadic sample 0. The goal may hold under them. Not used:
+              h : a = 2
+                the univariate method reads only the goal and one coefficient alias of each of its variables
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
 example (a : ℝ) (h : a = 2) : ∀ _ : RealAt a, False := by rcf (methods := [.rcf])
 
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: the universal sentence is false on the sole open cell at dyadic sample 0
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  univariate  the universal sentence is false on the sole open cell at dyadic sample 0
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+The goal may be false: univariate reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
 -/
 #guard_msgs in
 example (a : ℝ) (h : a = 2) : a > 3 := by rcf (methods := [.rcf])
@@ -168,8 +161,8 @@ example : Real.sqrt 2 ^ (3 : Count) < 3 := by rcf (methods := [.rcf])
 example : Real.sqrt 2 ^ (3 : Count) < Real.sqrt 10 := by rcf
 
 /--
-error: rcf: the goal is false, so no other method was tried.
-rcf: failed: rcf: the closed comparison is false: it proves √2 ^ 3 < √10
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the closed comparison is false: it proves √2 ^ 3 < √10
 -/
 #guard_msgs in
 example : Real.sqrt 10 < Real.sqrt 2 ^ (3 : Count) := by rcf
@@ -180,12 +173,9 @@ private instance : HPow ℝ Exponent ℝ := inferInstanceAs (HPow ℝ ℕ ℝ)
 
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: symbolic or non-rational coefficient
-  √2 ^ 3
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  univariate  symbolic or non-rational coefficient
+                √2 ^ 3
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (3 : Exponent) > 0 := by rcf (methods := [.rcf])
@@ -212,12 +202,9 @@ attribute [local instance high] wideThree
 
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: symbolic or non-rational coefficient
-  √2 ^ 3
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  univariate  symbolic or non-rational coefficient
+                √2 ^ 3
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 ^ (3 : Wide) > 0 := by rcf (methods := [.rcf])
