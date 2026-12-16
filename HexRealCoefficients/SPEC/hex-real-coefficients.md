@@ -411,8 +411,8 @@ normalises an expression as a tree, so a source with shared subterms would cost
 its unshared size: for `∀ x, x ^ 2 + s_d > 0` with `s_0 = π` and `s_{k+1} = s_k
 + s_k` (a source of `d + 1` distinct subterms), the certificate proof over the
 sources has 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and takes
-285, 633 and 3 690 ms to build and check; over coefficient variables it has
-about 10 800 objects at every depth and takes 156, 118 and 111 ms (medians of
+283, 627 and 3 706 ms to build and check; over coefficient variables it has
+about 10 800 objects at every depth and takes 161, 111 and 113 ms (medians of
 three paired runs on one core). When the variables lose a relation the proof
 needs, such as `π ^ 2 = π · π` between the coefficients `π` and `π ^ 2`, the
 statement over the sources is tried next, as before, after any failure of the
