@@ -6,16 +6,21 @@ validate the workload; they are not a fixed trial-major comparison.
 
 **Inputs.** The degree-15 MetiTarski polynomial from de Moura and Passmore,
 CADE 2013, section 4, then `Y³ + x³ + 1` over its least real root `x`, selected
-by the independently checked interval `(−1875/2048, −1875/4096)`.
+as the least of its three real roots. The independently checked interval
+`(−1875/2048, −1875/4096)` is asserted only by the later flushed, build-bound
+and snapshot runs.
 [input-checks.json](input-checks.json) and
 [workload-checks.json](workload-checks.json) retain the independent input checks.
 
-**Command.** `python3 scripts/bench/real_closure_phase4.py native|canonical
-OUTPUT_DIRECTORY` (clean checkout; builds `hexrealclosure_phase4`, snapshots and
-hashes the binary, runs `hexrealclosure_phase4 metitarski native|canonical` on
-one leased CPU). Each subdirectory holds `metadata.json` (source, binary hash,
-CPU, times, timeout), `stdout.jsonl` and `stderr.log`; build-bound runs also
-keep `build.log`.
+**Command.** Each subdirectory's `metadata.json` records the exact command
+that ran: `hexrealclosure_phase4 metitarski native` (or `trivial` for the
+`trivial` run, `canonical` for the canonical build-bound run) under `taskset`
+on one CPU, from the build tree, except `snapshot-native-7b63305`, which ran a
+hashed copy. It also records source, binary hash, CPU, times and timeout;
+`stdout.jsonl` and `stderr.log` hold the output, and build-bound runs keep
+`build.log`. A new capture uses `python3 scripts/bench/real_closure_phase4.py
+native|canonical NEW_OUTPUT_DIRECTORY`, which requires a clean checkout and an
+output directory outside it, and executes a hashed snapshot.
 
 **Result.**
 
@@ -28,11 +33,14 @@ keep `build.log`.
 | `build-bound-canonical-91bcb67` | `91bcb671` | first isolation 40.26 s (3 roots); cap reached during construction of `x³ + 1` |
 | `snapshot-native-7b63305` | `7b633059` | 5.47 s; all checks pass |
 
-**Disposition.** Functional validation only. The native runs share one binary,
-so their spread is host variation. The canonical backend's timeout is a
-censored observation: generic real-algebraic multiplication of degree-15
-operands builds large product eliminants before exactification, whereas native
-construction reduces inside `ℚ(x)`. No speedup is quantified. Scientific timing
+**Disposition.** Functional validation only. The original `native` and
+`trivial` runs used binary `3edbc350…`; the flushed, build-bound and snapshot
+runs share `d5b10c63…`, so their 5.47, 7.08 and 5.47 s spread is host
+variation on identical bytes. The canonical timeouts are censored observations.
+The build-bound canonical output localizes the unfinished work to construction
+of `x³ + 1`; product-eliminant growth in generic real-algebraic multiplication
+is a plausible mechanism, but the canonical arm was not profiled. No speedup is
+quantified. Scientific timing
 of the second stage is in
 [metitarski-scaling](../real-closure-metitarski-scaling/README.md). Details:
 [the Phase 4 report](../../real-closure-phase4.md#compiled-metitarski-functional-validation).

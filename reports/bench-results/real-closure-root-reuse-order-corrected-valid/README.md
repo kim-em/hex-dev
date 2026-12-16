@@ -12,7 +12,8 @@ candidates lie below, inside or above the query: quadratic `X² − 11` on
 `(2,3)`, `X⁴ − 6` on `(1,3)`, `X⁴ − 1` on `(0,9/8)`.
 
 **Command.** `hexrealclosure_bench reuse-order DEGREE OWNERS CASE ARM 3` at
-source `269a7c5656edc8500a41ec736a4a277c40e708a5` (executable SHA-256 in
+checkout head `269a7c5656edc8500a41ec736a4a277c40e708a5` with the modified
+driver retained as [Bench.lean.txt](Bench.lean.txt) (executable SHA-256 in
 [metadata.json](metadata.json)), via [measure.py.txt](measure.py.txt): two
 trial-major trials of adjacent AB/BA arms on one leased CPU. All 48 samples:
 [results.json](results.json).

@@ -1,7 +1,8 @@
 # Initial constraint-order runs (reversed bounds)
 
-**Measured.** Time of one cached selected-root search under two constraint
-orders: head/derivative first versus bounds first.
+**Measured.** Time of three cached selected-root searches per sample under
+two constraint orders. The query descriptor had no derivative constraints, so
+the orders were head/lower/upper and upper/lower/head.
 
 **Inputs.** One or two owners at degree 2 and 4, with queries placed only
 below the cached candidates. The bounds arm visited the upper bound before the
@@ -14,7 +15,8 @@ trial-major adjacent AB/BA on one leased CPU. All 16 samples:
 [results.json](results.json); sources: `*.lean.txt`,
 [source-sha256.json](source-sha256.json).
 
-**Result.** Retained samples for this specific schedule only.
+**Result.** Bounds/head mean ratios: 1.30 and 1.24 for one and two owners at
+degree 2; 0.246 and 0.219 at degree 4.
 
 **Disposition.** Superseded by
 [root-reuse-order-corrected-valid](../real-closure-root-reuse-order-corrected-valid/README.md),

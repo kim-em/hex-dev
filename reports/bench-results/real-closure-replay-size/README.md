@@ -10,10 +10,11 @@ selected-sign certificate.
 (`X − i`, `0 ≤ i < n`). The certificate is built by `Descriptor.buildSigns`,
 encoded by `Dag.encode` and checked by `Dag.decodeSigns`.
 
-**Command.** `lake build hexrealclosure_replay_size`, then the native and
-analysis commands in [manifest.json](manifest.json)
-(`env LEAN_ABORT_ON_PANIC=1 .lake/build/bin/hexrealclosure_replay_size` and
-`python3 scripts/oracle/real_closure_replay_size.py conformance-fixtures/HexRealClosure/replay-size.jsonl`).
+**Command.** As recorded in [manifest.json](manifest.json):
+`lake --rehash build hexrealclosure_replay_size`, then
+`env LEAN_ABORT_ON_PANIC=1 .lake/build/bin/hexrealclosure_replay_size > OUT.jsonl`
+and `python3 scripts/oracle/real_closure_replay_size.py OUT.jsonl`; the retained
+`OUT.jsonl` is `conformance-fixtures/HexRealClosure/replay-size.jsonl`.
 The manifest binds driver, oracle, fixture, analysis and binary by SHA-256.
 CI reproduces the fixture and runs the oracle with mutation tests.
 

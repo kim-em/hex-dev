@@ -20,7 +20,8 @@ arms on one leased CPU. All 32 samples: [results.json](results.json); provenance
 0.00010 for 2, 4, 6, 8 owners; degree 4 — 1.292, 1.148, 0.720, 0.240 for 1–4
 owners. The degree-2 two-owner pair changes direction between trials.
 
-**Disposition.** Supports retaining checked generator reuse. The one- and
-two-owner quartic regressions are the documented overhead when there is no
-extension to avoid. The ratios do not separate image retention from avoided
+**Disposition.** Supports retaining checked generator reuse. The one-owner
+quartic case has no predecessor to reuse and pays the search overhead; the
+two-owner quartic case reuses a root, but avoiding one extension did not repay
+the overhead in these samples. The ratios do not separate image retention from avoided
 extensions. Historical observations of the recorded sources.
