@@ -290,10 +290,12 @@ continues, since a provider may improve only at a later request. Unresolved
 signs, guards and failed proof searches are retried at the next request. A
 false verdict is reported only after the kernel has checked its refutation
 (`PolynomialBuild.check_refutes`, `LinearAtoms.check_refutes`) from the frozen
-certificate; a verdict whose replay fails, including by exhausting a resource limit, is an ordinary failure and is retried.
+certificate; a verdict whose replay fails, including by exhausting a resource
+limit, is an ordinary failure and is retried at the next request (on the
+disjunction fallback below, after direct containment at the same request).
 A replayed false verdict and an exactly zero original divisor are final, since
 finer bounds cannot change them. A failed cell construction (outside the
-disjunction route below, where direct containment is tried next) ends the pass when
+disjunction fallback below, where direct containment is tried next) ends the pass when
 the radical of the non-linear atoms has a repeated root at the source
 valuation: replay needs a nonzero leading coefficient on every element of the
 radical's squarefree chain, so no request can certify those cells, singleton
@@ -375,15 +377,19 @@ linear-entry checks about 0.3 and 0.45 s, beside a carrier check of about
 11–13 s in both runs.
 
 A universal statement whose body is a disjunction, with linear atoms beside
-other atoms and no retained caller hypotheses, is sent to cells, which try this
-split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
+other atoms and no retained caller hypotheses, that the rules below do not
+already send to cells (degree above two, or the extended pass's quadratic
+rules, which go to cells without this fallback), is sent to cells, which try
+this split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
 Direct containment has no disjunction case, and with consistent bound facts its
 `nlinarith` cannot close one. If building the cell certificate fails for any
 reason other than an interruption, a replayed false verdict or a zero divisor,
 resource exhaustion and a repeated root included, direct containment is tried
 as before, within the same heartbeat budget, so a goal direct containment
-proved is still proved when its search fits the budget the cells leave. A cell
-certificate that builds but fails its final check is not retried directly.
+proved is still proved when its search fits the budget the cells leave. The
+fallback covers every failure while the certificate is built, including the
+replay of its verdict; once built, the certificate's separate final check
+(`Finite.check`) is not followed by direct containment.
 For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
 split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
 by purification and `virtual_subst` (medians of three paired runs on one core).
@@ -406,8 +412,10 @@ and a universal goal whose matrix is a single quadratic atom with a coefficient
 in the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
 with a rational leading coefficient, a constant term in the coordinates and a
 formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
-shared), the last two only in the extended pass, and, first, a universal goal
-whose body is a disjunction with linear atoms beside other atoms (below); every
+shared), the last two only in the extended pass. After those rules and before
+direct containment, a universal goal whose body is a disjunction with linear
+atoms beside other atoms tries cells with a direct-containment fallback
+(below); every
 other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
 containment proves a universal quadratic only when nonlinear arithmetic finds
 the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
