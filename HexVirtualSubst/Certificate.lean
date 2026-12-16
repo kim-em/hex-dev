@@ -60,10 +60,215 @@ def signEval (σ : ListPoly → Int) : Formula → Bool
 
 /-- Propositional equivalence of normalized formulas by the sign truth table,
 declining when the table exceeds `maxRows`. -/
-def signEquiv (φ ψ : Formula) (maxRows : Nat) : Bool :=
+noncomputable def signEquiv (φ ψ : Formula) (maxRows : Nat) : Bool :=
   let ps := dedup (Formula.polys φ ++ Formula.polys ψ)
   decide (3 ^ ps.length ≤ maxRows) &&
     (signVectors ps.length).all fun v => signEval (signOf ps v) φ == signEval (signOf ps v) ψ
+
+/-! # The compiled sign table
+
+`signEquiv` searches the polynomial list for every atom of every row and builds
+all `3^d` rows before reading the first. The compiled table (`signEquivImpl`)
+gives each atom the position of its polynomial once (`Indexed`), reads a row's
+signs from an array, enumerates the rows in the same order without storing them,
+stopping at the first disagreement, and tests `3^d ≤ maxRows` by division. -/
+
+/-- `decide (3 ^ k ≤ m)`, by at most `k` divisions of `m`. -/
+def threePowLe : Nat → Nat → Bool
+  | 0, m => decide (1 ≤ m)
+  | k + 1, m => if m < 3 then false else threePowLe k (m / 3)
+
+theorem threePowLe_eq : ∀ (k m : Nat), threePowLe k m = decide (3 ^ k ≤ m)
+  | 0, m => by simp [threePowLe]
+  | k + 1, m => by
+    rw [threePowLe]
+    split
+    · rename_i h
+      have : 3 ≤ 3 ^ (k + 1) := Nat.le_self_pow (by omega) 3
+      simp only [Bool.false_eq, decide_eq_false_iff_not]
+      omega
+    · rw [threePowLe_eq k (m / 3), Nat.pow_succ]
+      simp only [decide_eq_decide]
+      exact Nat.le_div_iff_mul_le (k := 3) (by decide)
+
+/-- The position of the first `q` with `q == p` in `ps`. -/
+def slot (p : ListPoly) : List ListPoly → Option Nat
+  | [] => none
+  | q :: qs => if q == p then some 0 else (slot p qs).map (· + 1)
+
+theorem signOf_eq (p : ListPoly) : ∀ (ps : List ListPoly) (v : List Int),
+    signOf ps v p = match slot p ps with
+      | some i => v.getD i 0
+      | none => 0
+  | [], v => by simp [signOf, slot]
+  | q :: qs, [] => by
+    simp only [signOf, slot, List.zip_nil_right, List.find?_nil]
+    split <;> rename_i h
+    · split at h
+      · simp_all
+      · cases hs : slot p qs <;> simp_all
+    · rfl
+  | q :: qs, s :: v => by
+    have ih := signOf_eq p qs v
+    simp only [signOf] at ih ⊢
+    simp only [List.zip_cons_cons, List.find?_cons, slot]
+    by_cases hq : (q == p) = true
+    · simp [hq]
+    · simp only [hq, Bool.false_eq_true, ↓reduceIte] at ⊢
+      rw [ih]
+      cases slot p qs <;> simp
+
+/-- A formula whose atoms hold the position of their polynomial in a list. -/
+inductive Indexed where
+  | atom (i : Option Nat) (c : Cmp)
+  | tt
+  | ff
+  | not (φ : Indexed)
+  | and (φ ψ : Indexed)
+  | or (φ ψ : Indexed)
+
+namespace Indexed
+
+/-- `φ`, with each atom's polynomial replaced by its position in `ps`. -/
+def ofFormula (ps : List ListPoly) : Formula → Indexed
+  | .atom p c => .atom (slot p ps) c
+  | .tt => .tt
+  | .ff => .ff
+  | .not φ => .not (ofFormula ps φ)
+  | .and φ ψ => .and (ofFormula ps φ) (ofFormula ps ψ)
+  | .or φ ψ => .or (ofFormula ps φ) (ofFormula ps ψ)
+
+/-- Truth when the polynomial at position `i` has the sign `a[i]`, and a
+polynomial at no position the sign `0`. -/
+def eval (a : Array Int) : Indexed → Bool
+  | .atom (some i) c => evalCmp c (a.getD i 0)
+  | .atom none c => evalCmp c 0
+  | .tt => true
+  | .ff => false
+  | .not φ => !eval a φ
+  | .and φ ψ => eval a φ && eval a ψ
+  | .or φ ψ => eval a φ || eval a ψ
+
+theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
+    (ofFormula ps φ).eval v.toArray = signEval (signOf ps v) φ := by
+  induction φ with
+  | atom p c =>
+    simp only [ofFormula, signEval, signOf_eq]
+    cases slot p ps with
+    | none => rfl
+    | some i => simp [eval, Array.getD_eq_getD_getElem?, List.getD_eq_getElem?_getD]
+  | tt | ff => rfl
+  | not φ ih => simp only [ofFormula, eval, signEval, ih]
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [ofFormula, eval, signEval, ihφ, ihψ]
+
+end Indexed
+
+theorem all_signVectors_succ' (k : Nat) (G : List Int → Bool) :
+    (signVectors (k + 1)).all G = (signVectors k).all fun w => [-1, 0, 1].all fun s => G (s :: w) := by
+  simp only [signVectors, List.all_flatMap]
+  rfl
+
+theorem all_signVectors_succ : ∀ (j : Nat) (F : List Int → Bool),
+    (signVectors (j + 1)).all F = [-1, 0, 1].all fun s => (signVectors j).all fun v => F (v ++ [s])
+  | 0, F => by simp [signVectors]
+  | j + 1, F => by
+    rw [all_signVectors_succ', all_signVectors_succ j]
+    congr 1
+    funext s
+    rw [all_signVectors_succ']
+    simp only [List.cons_append]
+
+namespace SignTable
+
+/-- `k r.2` if `r.1`, and `r` otherwise. -/
+@[inline] def andThen (r : Bool × Array Int) (k : Array Int → Bool × Array Int) : Bool × Array Int :=
+  match r with
+  | (true, a) => k a
+  | r => r
+
+theorem andThen_spec {P : Array Int → Prop} {r : Bool × Array Int}
+    {k : Array Int → Bool × Array Int} {A B : Bool} (h1 : r.1 = A) (h2 : P r.2)
+    (hk : ∀ a, P a → (k a).1 = B ∧ P (k a).2) :
+    (andThen r k).1 = (A && B) ∧ P (andThen r k).2 := by
+  obtain ⟨b, a⟩ := r
+  simp only at h1 h2
+  subst h1
+  cases b
+  · exact ⟨rfl, h2⟩
+  · simpa [andThen] using hk a h2
+
+/-- Whether `φ` and `ψ` agree on every row: the signs at positions `j` and above are
+`a`'s, those below `j` run through every row, position `0` fastest, stopping at the
+first disagreement. The array is updated in place when it is unshared, and returned. -/
+def rowsFrom (φ ψ : Indexed) : Nat → Array Int → Bool × Array Int
+  | 0, a => (φ.eval a == ψ.eval a, a)
+  | j + 1, a =>
+    andThen (rowsFrom φ ψ j (a.set! j (-1))) fun a =>
+      andThen (rowsFrom φ ψ j (a.set! j 0)) fun a => rowsFrom φ ψ j (a.set! j 1)
+
+theorem set_concat (q rest : List Int) (x s : Int) :
+    (q ++ x :: rest).set q.length s = q ++ s :: rest := by
+  rw [List.set_append_right _ _ (Nat.le_refl _), Nat.sub_self]
+  rfl
+
+theorem rowsFrom_spec (φ ψ : Indexed) : ∀ (j : Nat) (a : Array Int) (pre rest : List Int),
+    a.toList = pre ++ rest → pre.length = j →
+      (rowsFrom φ ψ j a).1 =
+        (signVectors j).all (fun v => φ.eval (v ++ rest).toArray == ψ.eval (v ++ rest).toArray) ∧
+      ∃ pre', (rowsFrom φ ψ j a).2.toList = pre' ++ rest ∧ pre'.length = j
+  | 0, a, pre, rest, ha, hj => by
+    rw [List.length_eq_zero_iff] at hj
+    subst hj
+    simp only [List.nil_append] at ha
+    refine ⟨?_, [], by simpa [rowsFrom] using ha, rfl⟩
+    simp [rowsFrom, signVectors, ← ha]
+  | j + 1, a, pre, rest, ha, hj => by
+    have hne : pre ≠ [] := List.ne_nil_of_length_eq_add_one hj
+    -- `P b`: the signs of `b` from position `j` on are some `y` followed by `rest`.
+    let P : Array Int → Prop := fun b => ∃ q y, b.toList = q ++ y :: rest ∧ q.length = j
+    have step : ∀ (s : Int) (b : Array Int), P b →
+        (rowsFrom φ ψ j (b.set! j s)).1 =
+          (signVectors j).all (fun v => φ.eval (v ++ s :: rest).toArray ==
+            ψ.eval (v ++ s :: rest).toArray) ∧ P (rowsFrom φ ψ j (b.set! j s)).2 := by
+      intro s b ⟨q, y, hb, hq⟩
+      have hb' : (b.set! j s).toList = q ++ s :: rest := by
+        rw [Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, hb, ← hq, set_concat]
+      obtain ⟨h1, q', hq', hl'⟩ := rowsFrom_spec φ ψ j _ q (s :: rest) hb' hq
+      exact ⟨h1, q', s, hq', hl'⟩
+    have ha' : P a := by
+      refine ⟨pre.dropLast, pre.getLast hne, ?_, by simp [hj]⟩
+      rw [ha]
+      rw (occs := .pos [1]) [← List.dropLast_concat_getLast hne]
+      simp
+    obtain ⟨h1, h2⟩ := step (-1) a ha'
+    obtain ⟨e1, e2⟩ := andThen_spec h1 h2 fun b hb =>
+      andThen_spec (step 0 b hb).1 (step 0 b hb).2 fun c hc => step 1 c hc
+    refine ⟨?_, ?_⟩
+    · rw [rowsFrom, e1, all_signVectors_succ]
+      simp [List.append_assoc]
+    · obtain ⟨q, y, hq, hl⟩ := e2
+      exact ⟨q ++ [y], by rw [rowsFrom, hq]; simp, by simp [hl]⟩
+
+/-- Whether `φ` and `ψ` agree on every row of `k` signs. -/
+def agree (φ ψ : Indexed) (k : Nat) : Bool := (rowsFrom φ ψ k (Array.replicate k 0)).1
+
+theorem agree_eq (φ ψ : Indexed) (k : Nat) :
+    agree φ ψ k = (signVectors k).all fun v => φ.eval v.toArray == ψ.eval v.toArray := by
+  have := (rowsFrom_spec φ ψ k (Array.replicate k 0) (List.replicate k 0) [] (by simp)
+    (by simp)).1
+  simpa [agree] using this
+
+end SignTable
+
+/-- `signEquiv` through the compiled sign table (`signEquiv_eq_signEquivImpl`). -/
+def signEquivImpl (φ ψ : Formula) (maxRows : Nat) : Bool :=
+  let ps := dedup (Formula.polys φ ++ Formula.polys ψ)
+  threePowLe ps.length maxRows &&
+    SignTable.agree (Indexed.ofFormula ps φ) (Indexed.ofFormula ps ψ) ps.length
+
+@[csimp] theorem signEquiv_eq_signEquivImpl : @signEquiv = @signEquivImpl := by
+  funext φ ψ maxRows
+  simp only [signEquiv, signEquivImpl, SignTable.agree_eq, threePowLe_eq, Indexed.eval_ofFormula]
 
 /-- Disjuncts of a formula. -/
 noncomputable def disjuncts : Formula → List Formula
@@ -287,7 +492,7 @@ def rejection (q : Quantifier) (n : Nat) (χ : Formula) (p : Proposal) (budget :
       let ψ := p.output
       let ps := dedup (Formula.polys (Formula.normalizeAtoms χ') ++
         Formula.polys (Formula.normalizeAtoms ψ))
-      if decide (maxRows < 3 ^ ps.length) then .replayBudget else .certificateRejected
+      if !threePowLe ps.length maxRows then .replayBudget else .certificateRejected
 
 /-- `checkPrefix`, innermost first, stopping at the first failing step with its
 coordinate and reason. -/
@@ -323,24 +528,60 @@ def decideCert (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
 
 end Kernel
 
-/-- `signEquiv`, running `tick` before each row of the sign table. -/
+namespace SignTable
+
+/-- `andThen`, in a monad. -/
+@[inline] def andThenM {m : Type → Type} [Monad m] (r : m (Bool × Array Int))
+    (k : Array Int → m (Bool × Array Int)) : m (Bool × Array Int) := do
+  match ← r with
+  | (true, a) => k a
+  | r => pure r
+
+/-- `rowsFrom`, running `tick` before each row. -/
+def rowsFromM {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) :
+    Nat → Array Int → m (Bool × Array Int)
+  | 0, a => do
+    tick
+    pure (φ.eval a == ψ.eval a, a)
+  | j + 1, a =>
+    andThenM (rowsFromM tick φ ψ j (a.set! j (-1))) fun a =>
+      andThenM (rowsFromM tick φ ψ j (a.set! j 0)) fun a => rowsFromM tick φ ψ j (a.set! j 1)
+
+theorem rowsFromM_id (φ ψ : Indexed) :
+    ∀ (j : Nat) (a : Array Int), Id.run (rowsFromM (pure ()) φ ψ j a) = rowsFrom φ ψ j a
+  | 0, a => rfl
+  | j + 1, a => by
+    have hn : ∀ (r : Id (Bool × Array Int)) (k : Array Int → Id (Bool × Array Int)),
+        Id.run (andThenM r k) = andThen (Id.run r) fun a => Id.run (k a) := by
+      intro r k
+      obtain ⟨b, a⟩ := r
+      cases b <;> rfl
+    simp only [rowsFromM, rowsFrom, hn, rowsFromM_id φ ψ j]
+
+end SignTable
+
+/-- `signEquiv`, running `tick` before each row of the sign table, which it
+enumerates as `signEquivImpl` does. -/
 def signEquivM {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Formula) (maxRows : Nat) :
     m Bool :=
   let ps := dedup (Formula.polys φ ++ Formula.polys ψ)
-  if decide (3 ^ ps.length ≤ maxRows) then
-    (signVectors ps.length).allM fun v => do
-      tick
-      pure (signEval (signOf ps v) φ == signEval (signOf ps v) ψ)
+  if threePowLe ps.length maxRows then
+    return (← SignTable.rowsFromM tick (Indexed.ofFormula ps φ) (Indexed.ofFormula ps ψ) ps.length
+      (Array.replicate ps.length 0)).1
   else pure false
 
 theorem signEquivM_id (φ ψ : Formula) (maxRows : Nat) :
     Id.run (signEquivM (pure ()) φ ψ maxRows) = signEquiv φ ψ maxRows := by
-  unfold signEquivM signEquiv
-  simp only [pure_bind, List.allM_pure]
+  rw [signEquiv_eq_signEquivImpl]
+  unfold signEquivM signEquivImpl SignTable.agree
+  dsimp only
   split
-  · simp_all
-  · simp_all only [Bool.false_and]
+  · rename_i h
+    simp only [h, Bool.true_and, Id.run_bind, SignTable.rowsFromM_id]
     rfl
+  · rename_i h
+    simp only [Bool.not_eq_true] at h
+    simp [h]
 
 /-- `Kernel.checkElim`, running `tick` before each test point of the
 re-elimination and each row of the sign table. -/
