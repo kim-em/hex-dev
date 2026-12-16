@@ -1,4 +1,4 @@
-{"oracle": "z3rcf", "stages": [{"stage": "r0", "roots": 4, "generatorSign": -1, "z3_nanos": 3287479}, {"stage": "r1", "roots": 2, "generatorSign": -1, "z3_nanos": 55150}, {"stage": "r2", "roots": 2, "generatorSign": -1, "z3_nanos": 49530}, {"stage": "r3", "roots": 1, "generatorSign": 1, "z3_nanos": 853033}, {"stage": "r4", "roots": 1, "generatorSign": 1, "z3_nanos": 2170066}]}
+{"oracle": "z3rcf", "stages": [{"stage": "r0", "roots": 4, "generatorSign": -1, "z3_nanos": 3236068}, {"stage": "r1", "roots": 2, "generatorSign": -1, "z3_nanos": 52690}, {"stage": "r2", "roots": 2, "generatorSign": -1, "z3_nanos": 49420}, {"stage": "r3", "roots": 1, "generatorSign": 1, "z3_nanos": 844142}, {"stage": "r4", "roots": 1, "generatorSign": 1, "z3_nanos": 2124956}]}
 {"file": "functional-clean-1.stdout", "arm": "clean", "stage": "r0", "agrees": true}
 {"file": "functional-clean-2.stdout", "arm": "clean", "stage": "r0", "agrees": true}
 {"file": "functional-clean-2.stdout", "arm": "clean", "stage": "r1", "agrees": true}

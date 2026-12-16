@@ -59,13 +59,32 @@ def die_with_parent():
     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
 
 
+TERMINATING = []
+LIVE = []  # every child started, so the final cleanup can kill its process group
+
+
 def terminate(signum, _frame):
-    # Turn SIGTERM into an exception so the cleanup paths kill every child.
+    # Turn the first SIGTERM or SIGINT into an exception so the cleanup paths
+    # kill every child; later signals are ignored so they cannot interrupt it.
+    if TERMINATING:
+        return
+    TERMINATING.append(signum)
     raise SystemExit(128 + signum)
+
+
+def kill_live():
+    for process in LIVE:
+        if process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()
 
 
 def main():
     signal.signal(signal.SIGTERM, terminate)
+    signal.signal(signal.SIGINT, terminate)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--oracle-python', type=Path, required=True)
@@ -108,6 +127,7 @@ def main():
             signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
             process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True,
                                        preexec_fn=die_with_parent)
+            LIVE.append(process)
             try:
                 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
                 item['exit_code'] = process.wait(timeout=timeout)
@@ -198,10 +218,10 @@ def main():
             o, e = out.open('w'), err.open('w')
             signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
             try:
-                procs.append((arm, item, subprocess.Popen(argv, stdout=o, stderr=e,
-                                                          start_new_session=True,
-                                                          preexec_fn=die_with_parent),
-                              time.monotonic_ns(), o, e))
+                process = subprocess.Popen(argv, stdout=o, stderr=e, start_new_session=True,
+                                           preexec_fn=die_with_parent)
+                LIVE.append(process)
+                procs.append((arm, item, process, time.monotonic_ns(), o, e))
             finally:
                 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
         save()
@@ -260,6 +280,7 @@ def main():
         raise
     finally:
         signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
+        kill_live()
         for _arm, _item, process, _began, o, e in procs:
             if process.poll() is None:
                 try:

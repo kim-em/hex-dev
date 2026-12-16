@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 import time
@@ -82,7 +83,8 @@ def constant(level, data):
                or any(type(x) is not int for x in t) or t[2] <= 0 for t in terms):
             return None
         (_, n, d), (_, m, e) = terms
-        if m == 0:
+        # Lean's literals are in lowest terms with positive denominators.
+        if m == 0 or math.gcd(n, d) != 1 or math.gcd(m, e) != 1:
             return None
         return Fraction(n, d) / Fraction(m, e)
     if data == []:
@@ -137,21 +139,34 @@ def selects_least(level, record, found, coefficients):
     if lower is not None and upper is not None and not lower < upper:
         return False
 
-    def inside(root):
+    def bracketed(root):
         if lower is not None and not root * lower.denominator > 0 * root + lower.numerator:
             return False
         if upper is not None and not root * upper.denominator < 0 * root + upper.numerator:
             return False
+        return True
+
+    def thom(root):
+        # Signs of the monic stage polynomial's derivatives.
+        lead = sign(coefficients[-1])
         for index, want in zip(indices, signs):
             poly = coefficients
             for _ in range(index):
                 poly = derivative(poly)
-            if sign(evaluate(poly, root)) != want:
+            if sign(evaluate(poly, root)) * lead != want:
                 return False
         return True
 
-    matches = [i for i, root in enumerate(found) if inside(root)]
-    return matches == [0]
+    candidates = [i for i, root in enumerate(found) if bracketed(root)]
+    if len(candidates) > 1:
+        # The record's signs refer to the descriptor's defining polynomial,
+        # which is not emitted. A sign at the stage degree forces that
+        # polynomial to have the stage degree, so it is the monic stage
+        # polynomial and the signs can be checked against it.
+        if not indices or max(indices) != len(coefficients) - 1:
+            return False
+        candidates = [i for i in candidates if thom(found[i])]
+    return candidates == [0]
 
 
 def sign(value):

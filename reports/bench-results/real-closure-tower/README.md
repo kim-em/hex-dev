@@ -66,7 +66,10 @@ output, and the six-trial children all return the arm-independent hash. The
 oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdout))
 checked root counts and least-root signs only. After the capture the oracle was
 strengthened to also check that the emitted isolating interval and Thom signs
-select exactly the least of Z3's exactly sorted roots. It validates the
+select exactly the least of Z3's exactly sorted roots. The record omits the
+descriptor's defining polynomial, so when the interval holds several roots the
+oracle accepts only signs that include the stage degree (which forces that
+polynomial to be the monic stage polynomial) and checks them against it. It validates the
 descriptor record and observation: typed integer fields, the stage degree,
 distinct derivative indices in range
 with one sign each, well-formed ordered endpoints with correct cached signs,
@@ -77,7 +80,8 @@ functional outputs it passes for every stage of both arms
 ([oracle-recheck.stdout](oracle-recheck.stdout); command:
 `python3 scripts/oracle/real_closure_tower.py capture/functional-{clean,eager}-{1,2}.stdout --stages 1 --stages 2 --stages 1 --stages 2`),
 and it rejects mutated copies (Thom signs removed, rows repeated or truncated,
-swapped, mistagged or non-constant endpoints, flipped cached signs, a wrong
+swapped, mistagged, non-constant or unreduced endpoints, flipped cached
+signs, signs for a quadratic factor, a wrong
 degree, missing, repeated or boolean fields).
 The fixed registrations' `expectedHash` values were pinned after capture to the
 hashes in the retained exports. After capture the runner was also changed to
