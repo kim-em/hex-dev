@@ -35,72 +35,84 @@ public section
 
 namespace Hex.RealTactic.Purify
 
-/-! ## Defining constraints -/
+/-! ## Defining constraints
 
-theorem div_graph (a b : ℝ) : (b ≠ 0 ∧ a / b * b = a) ∨ (b = 0 ∧ a / b = 0) := by
-  by_cases h : b = 0
-  · exact Or.inr ⟨h, by simp [h]⟩
-  · exact Or.inl ⟨h, div_mul_cancel₀ a h⟩
+Each lemma takes the term `t` with an equation `t = …` to the operation, so that its constraint
+states `t` exactly as it occurs in the goal. The front-end closes the equation by `rfl` once it
+has checked that the term is definitionally the operation of the lemma. -/
 
-theorem div_graph_of_ne {a b : ℝ} (h : b ≠ 0) : b ≠ 0 ∧ a / b * b = a :=
-  ⟨h, div_mul_cancel₀ a h⟩
+theorem div_graph (a b t : ℝ) (h : t = a / b) : (b ≠ 0 ∧ t * b = a) ∨ (b = 0 ∧ t = 0) := by
+  subst h
+  by_cases hb : b = 0
+  · exact Or.inr ⟨hb, by simp [hb]⟩
+  · exact Or.inl ⟨hb, div_mul_cancel₀ a hb⟩
 
-theorem inv_graph (b : ℝ) : (b ≠ 0 ∧ b⁻¹ * b = 1) ∨ (b = 0 ∧ b⁻¹ = 0) := by
-  by_cases h : b = 0
-  · exact Or.inr ⟨h, by simp [h]⟩
-  · exact Or.inl ⟨h, inv_mul_cancel₀ h⟩
+theorem div_graph_of_ne (a b t : ℝ) (h : t = a / b) (hb : b ≠ 0) : b ≠ 0 ∧ t * b = a :=
+  ⟨hb, h ▸ div_mul_cancel₀ a hb⟩
 
-theorem inv_graph_of_ne {b : ℝ} (h : b ≠ 0) : b ≠ 0 ∧ b⁻¹ * b = 1 :=
-  ⟨h, inv_mul_cancel₀ h⟩
+theorem inv_graph (b t : ℝ) (h : t = b⁻¹) : (b ≠ 0 ∧ t * b = 1) ∨ (b = 0 ∧ t = 0) := by
+  subst h
+  by_cases hb : b = 0
+  · exact Or.inr ⟨hb, by simp [hb]⟩
+  · exact Or.inl ⟨hb, inv_mul_cancel₀ hb⟩
 
-theorem sqrt_graph (e : ℝ) : 0 ≤ √e ∧ (√e ^ 2 = e ∨ (e < 0 ∧ √e = 0)) := by
+theorem inv_graph_of_ne (b t : ℝ) (h : t = b⁻¹) (hb : b ≠ 0) : b ≠ 0 ∧ t * b = 1 :=
+  ⟨hb, h ▸ inv_mul_cancel₀ hb⟩
+
+theorem sqrt_graph (e t : ℝ) (h : t = √e) : 0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0)) := by
+  subst h
   refine ⟨Real.sqrt_nonneg e, ?_⟩
-  by_cases h : 0 ≤ e
-  · exact Or.inl (Real.sq_sqrt h)
-  · exact Or.inr ⟨lt_of_not_ge h, Real.sqrt_eq_zero_of_nonpos (le_of_lt (lt_of_not_ge h))⟩
+  by_cases he : 0 ≤ e
+  · exact Or.inl (Real.sq_sqrt he)
+  · exact Or.inr ⟨lt_of_not_ge he, Real.sqrt_eq_zero_of_nonpos (le_of_lt (lt_of_not_ge he))⟩
 
-theorem sqrt_graph_of_nonneg {e : ℝ} (h : 0 ≤ e) : 0 ≤ e ∧ 0 ≤ √e ∧ √e ^ 2 = e :=
-  ⟨h, Real.sqrt_nonneg e, Real.sq_sqrt h⟩
+theorem sqrt_graph_of_nonneg (e t : ℝ) (h : t = √e) (he : 0 ≤ e) : 0 ≤ e ∧ 0 ≤ t ∧ t ^ 2 = e :=
+  h ▸ ⟨he, Real.sqrt_nonneg e, Real.sq_sqrt he⟩
 
-theorem abs_graph (e : ℝ) : (0 ≤ e ∧ |e| = e) ∨ (e < 0 ∧ |e| = -e) := by
-  by_cases h : 0 ≤ e
-  · exact Or.inl ⟨h, abs_of_nonneg h⟩
-  · exact Or.inr ⟨lt_of_not_ge h, abs_of_neg (lt_of_not_ge h)⟩
+theorem abs_graph (e t : ℝ) (h : t = |e|) : (0 ≤ e ∧ t = e) ∨ (e < 0 ∧ t = -e) := by
+  subst h
+  by_cases he : 0 ≤ e
+  · exact Or.inl ⟨he, abs_of_nonneg he⟩
+  · exact Or.inr ⟨lt_of_not_ge he, abs_of_neg (lt_of_not_ge he)⟩
 
-theorem max_graph (a b : ℝ) : (b ≤ a ∧ max a b = a) ∨ (a < b ∧ max a b = b) := by
-  by_cases h : b ≤ a
-  · exact Or.inl ⟨h, max_eq_left h⟩
-  · exact Or.inr ⟨lt_of_not_ge h, max_eq_right (le_of_lt (lt_of_not_ge h))⟩
+theorem max_graph (a b t : ℝ) (h : t = max a b) : (b ≤ a ∧ t = a) ∨ (a < b ∧ t = b) := by
+  subst h
+  by_cases hab : b ≤ a
+  · exact Or.inl ⟨hab, max_eq_left hab⟩
+  · exact Or.inr ⟨lt_of_not_ge hab, max_eq_right (le_of_lt (lt_of_not_ge hab))⟩
 
-theorem min_graph (a b : ℝ) : (a ≤ b ∧ min a b = a) ∨ (b < a ∧ min a b = b) := by
-  by_cases h : a ≤ b
-  · exact Or.inl ⟨h, min_eq_left h⟩
-  · exact Or.inr ⟨lt_of_not_ge h, min_eq_right (le_of_lt (lt_of_not_ge h))⟩
+theorem min_graph (a b t : ℝ) (h : t = min a b) : (a ≤ b ∧ t = a) ∨ (b < a ∧ t = b) := by
+  subst h
+  by_cases hab : a ≤ b
+  · exact Or.inl ⟨hab, min_eq_left hab⟩
+  · exact Or.inr ⟨lt_of_not_ge hab, min_eq_right (le_of_lt (lt_of_not_ge hab))⟩
 
-theorem rpow_nat_graph (x y : ℝ) (k : ℕ) (h : y = k) : x ^ y = x ^ k := by
-  rw [h, Real.rpow_natCast]
+theorem rpow_nat_graph (x y t : ℝ) (k : ℕ) (h : t = x ^ y) (hy : y = k) : t = x ^ k := by
+  rw [h, hy, Real.rpow_natCast]
 
-theorem rpow_bound (x y : ℝ) : (x < 0 ∨ 0 ≤ x ^ y) ∧ (x ≤ 0 ∨ 0 < x ^ y) := by
+theorem rpow_bound (x y t : ℝ) (h : t = x ^ y) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
+  subst h
   refine ⟨?_, ?_⟩
-  · by_cases h : 0 ≤ x
-    · exact Or.inr (Real.rpow_nonneg h y)
-    · exact Or.inl (lt_of_not_ge h)
-  · by_cases h : 0 < x
-    · exact Or.inr (Real.rpow_pos_of_pos h y)
-    · exact Or.inl (le_of_not_gt h)
+  · by_cases hx : 0 ≤ x
+    · exact Or.inr (Real.rpow_nonneg hx y)
+    · exact Or.inl (lt_of_not_ge hx)
+  · by_cases hx : 0 < x
+    · exact Or.inr (Real.rpow_pos_of_pos hx y)
+    · exact Or.inl (le_of_not_gt hx)
 
-theorem pow_bound (x : ℝ) (n : ℕ) : (x < 0 ∨ 0 ≤ x ^ n) ∧ (x ≤ 0 ∨ 0 < x ^ n) := by
+theorem pow_bound (x t : ℝ) (n : ℕ) (h : t = x ^ n) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
+  subst h
   refine ⟨?_, ?_⟩
-  · by_cases h : 0 ≤ x
-    · exact Or.inr (pow_nonneg h n)
-    · exact Or.inl (lt_of_not_ge h)
-  · by_cases h : 0 < x
-    · exact Or.inr (pow_pos h n)
-    · exact Or.inl (le_of_not_gt h)
+  · by_cases hx : 0 ≤ x
+    · exact Or.inr (pow_nonneg hx n)
+    · exact Or.inl (lt_of_not_ge hx)
+  · by_cases hx : 0 < x
+    · exact Or.inr (pow_pos hx n)
+    · exact Or.inl (le_of_not_gt hx)
 
-theorem natCast_bound (n : ℕ) : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+theorem natCast_bound (n : ℕ) (t : ℝ) (h : t = n) : 0 ≤ t := h ▸ Nat.cast_nonneg n
 
-theorem exp_bound (x : ℝ) : 0 < Real.exp x := Real.exp_pos x
+theorem exp_bound (x t : ℝ) (h : t = Real.exp x) : 0 < t := h ▸ Real.exp_pos x
 
 end Hex.RealTactic.Purify
 
@@ -140,30 +152,149 @@ def polyArgs (e : Expr) : Array Expr :=
 /-- The subterms already read by a search, so that a goal built with sharing is read in time
 linear in its distinct subterms. -/
 structure Seen where
-  /-- Whether each closed term read is in the polynomial grammar. -/
-  closed : Std.HashMap Expr Bool := {}
-  /-- Terms searched that contain nothing to purify. -/
-  searched : Std.HashSet Expr := {}
-  /-- Propositions searched that contain nothing to purify. -/
-  props : Std.HashSet Expr := {}
+  /-- The rational value of each closed term read that is in the polynomial grammar. -/
+  values : Std.HashMap Sym.ExprPtr (Option ℚ) := {}
+  /-- Terms searched. -/
+  searched : Std.HashSet Sym.ExprPtr := {}
+  /-- Propositions searched. -/
+  props : Std.HashSet Sym.ExprPtr := {}
+  /-- The terms found, up to structure. -/
+  recorded : Std.HashSet Expr := {}
+  /-- The closed scalars whose value divides by zero somewhere, which the reifier refuses as a
+  divisor. -/
+  zeroDiv : Std.HashSet Sym.ExprPtr := {}
+  /-- The terms to purify found so far, innermost first. -/
+  found : Array Expr := #[]
 
 /-- A search that remembers the subterms it has read. -/
 abbrev SeenM := StateRefT Seen MetaM
 
+/-- The size in bits of a rational. -/
+def bits (q : ℚ) : Nat := q.num.natAbs.log2 + q.den.log2 + 2
+
+/-- Values larger than this many bits are not computed: such a closed term is read as an opaque
+term to purify. -/
+def maxBits : Nat := 4096
+
+/-- Whether `ty` is `Nat`, up to definitional unfolding, as the reifier checks an exponent. -/
+def isNatTy (ty : Expr) : MetaM Bool := do
+  if ty.isConstOf ``Nat then return true
+  if ty.hasLooseBVars || ty.hasMVar then return false
+  withNewMCtxDepth <| isDefEq ty (mkConst ``Nat)
+
+/-- Whether `ty` is `ℝ`, up to reducible unfolding. -/
+def isRealTy (ty : Expr) : MetaM Bool := do
+  let ty := ty.consumeMData
+  if ty.isConstOf ``Real then return true
+  if ty.hasLooseBVars || ty.hasMVar then return false
+  return (← withReducible (whnf ty)).isConstOf ``Real
+
+/-- The arithmetic of a scalar's type: subtraction and division are exact only in a field, and
+negation is exact in `ℤ`. -/
+inductive Scalar where
+  | nat | int | field
+
+/-- The arithmetic of the scalar type `ty`, if it is `ℕ`, `ℤ`, `ℚ` or `ℝ`. -/
+def scalarTy? (ty : Expr) : MetaM (Option Scalar) := do
+  let ty := ty.consumeMData
+  let ty ← if ty.isConst || ty.hasLooseBVars || ty.hasMVar then pure ty
+    else withReducible (whnf ty)
+  let ty ← if ty.isConst && !(ty.isConstOf ``Nat || ty.isConstOf ``Int || ty.isConstOf ``Rat)
+    then withReducible (whnf ty) else pure ty
+  if ty.isConstOf ``Nat then return some .nat
+  if ty.isConstOf ``Int then return some .int
+  if ty.isConstOf ``Rat || (← isRealTy ty) then return some .field
+  return none
+
+/-- The casts the reifier reads through, to the scalar argument they take last. -/
+def scalarCasts : List Name :=
+  [``Int.cast, ``Nat.cast, ``Rat.cast, ``RatCast.ratCast, ``Int.ofNat, ``Rat.ofInt]
+
+/-- Whether `inst` is the standard `HDiv ℝ ℝ ℝ`, up to instance unfolding. -/
+def standardDiv (inst : Expr) : MetaM Bool := do
+  if inst.hasLooseBVars || inst.hasMVar then return false
+  let real := mkConst ``Real
+  let std ← synthInstance (mkApp3 (mkConst ``HDiv [0, 0, 0]) real real real)
+  withNewMCtxDepth <| withReducibleAndInstances <| isDefEq inst std
+
 mutual
-/-- Whether the closed term `e` is in the polynomial grammar, as the reifier checks a divisor. -/
-partial def closedPoly (e : Expr) : SeenM Bool := do
-  if e.hasFVar || e.hasMVar || e.hasLooseBVars then return false
-  if let some b := (← get).closed[e]? then return b
+/-- The rational value of the closed scalar `e`, if it is in the reifier's scalar grammar
+(`Hex.RealFormula.Reify.arithmetic`): literals, casts and rational arithmetic with literal
+exponents. The value is computed here, not by `norm_num`, each operation as in its own type.
+Each distinct subterm is evaluated once. -/
+partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
+  if e.hasFVar || e.hasMVar || e.hasLooseBVars then return none
+  if let some v := (← get).values[(⟨e⟩ : Sym.ExprPtr)]? then return v
   Core.checkSystem "rcf purification"
-  let b ← (do
-    unless ← polyHead e do return false
-    (polyArgs e).allM closedPoly)
-  modify fun s => { s with closed := s.closed.insert e b }
-  return b
+  if let .mdata _ b := e then
+    let v ← closedValue? b
+    let zero := (← get).zeroDiv.contains ⟨b⟩
+    modify fun s => { s with values := s.values.insert ⟨e⟩ v,
+                             zeroDiv := if zero then s.zeroDiv.insert ⟨e⟩ else s.zeroDiv }
+    return v
+  let args := e.getAppArgs
+  let op := e.getAppFn.constName?
+  let both (f : ℚ → ℚ → Option ℚ) : SeenM (Option ℚ) := do
+    let some a ← closedValue? args[4]! | return none
+    let some b ← closedValue? args[5]! | return none
+    return f a b
+  let v ← do
+    if let some n := getRawNatValue? e then return some (n : ℚ)
+    if e.isAppOfArity ``OfNat.ofNat 3 then return (getRawNatValue? args[1]!).map (·)
+    if e.isAppOfArity ``Neg.neg 3 then
+      match ← scalarTy? args[0]! with
+      | some .int | some .field => return (← closedValue? args[2]!).map (- ·)
+      | _ => return none
+    if scalarCasts.any (op == some ·) && !args.isEmpty then return ← closedValue? args.back!
+    if e.isAppOfArity ``Int.negOfNat 1 then return (← closedValue? args[0]!).map (- ·)
+    if e.isAppOfArity ``Int.negSucc 1 then return (← closedValue? args[0]!).map (- · - 1)
+    if e.isAppOfArity ``HPow.hPow 6 then
+      unless ← isNatTy args[1]! do return none
+      let some k ← getNatValue? args[5]! | return none
+      let some a ← closedValue? args[4]! | return none
+      -- A power of `0`, `1` or `-1` stays that small.
+      if a.den == 1 && a.num.natAbs ≤ 1 then
+        return some (if k == 0 then 1 else if k % 2 == 0 then a * a else a)
+      -- `a` has at most `maxBits` bits, and the power at least `k` times the logarithms of its
+      -- numerator and denominator, one of which is positive.
+      return if k * (a.num.natAbs.log2 + a.den.log2) > maxBits then none else some (a ^ k)
+    if e.isAppOfArity ``OfScientific.ofScientific 5 then
+      let some m := getRawNatValue? args[2]! <|> (← getNatValue? args[2]!) | return none
+      let some k ← getNatValue? args[4]! | return none
+      -- `10 ^ k` has more than `3 k` bits, of which `m` cancels at most its own.
+      if m == 0 then return some 0
+      if 3 * k > maxBits + m.log2 + 1 then return none
+      if args[3]!.isConstOf ``Bool.true then return some ((m : ℚ) / 10 ^ k)
+      if args[3]!.isConstOf ``Bool.false then
+        return if 3 * k > maxBits then none else some ((m : ℚ) * 10 ^ k)
+      return none
+    unless args.size == 6 do return none
+    let some ty ← scalarTy? args[0]! | return none
+    match op, ty with
+    | some ``HAdd.hAdd, _ => both fun a b => some (a + b)
+    | some ``HMul.hMul, _ => both fun a b => some (a * b)
+    | some ``HSub.hSub, .int | some ``HSub.hSub, .field => both fun a b => some (a - b)
+    -- In `ℕ` and `ℤ` the operations of the type itself, on the integer values.
+    | some ``HSub.hSub, .nat => both fun a b => some ((a.num.toNat - b.num.toNat : ℕ) : ℚ)
+    | some ``HDiv.hDiv, .nat => both fun a b => some ((a.num.toNat / b.num.toNat : ℕ) : ℚ)
+    | some ``HDiv.hDiv, .int => both fun a b => some ((a.num / b.num : ℤ) : ℚ)
+    | some ``HDiv.hDiv, .field => both fun a b => some (a / b)
+    | _, _ => return none
+  let v := v.filter (bits · ≤ maxBits)
+  -- A division by zero, here or in an operand.
+  let st ← get
+  let zero := (op == some ``HDiv.hDiv && args.size == 6 &&
+      st.values[(⟨args[5]!⟩ : Sym.ExprPtr)]? == some (some 0)) ||
+    args.any fun a => st.zeroDiv.contains ⟨a⟩
+  modify fun s => { s with values := s.values.insert ⟨e⟩ v,
+                           zeroDiv := if zero then s.zeroDiv.insert ⟨e⟩ else s.zeroDiv }
+  return v
+
+/-- Whether the closed term `e` is in the polynomial grammar, as the reifier checks a divisor. -/
+partial def closedPoly (e : Expr) : SeenM Bool := return (← closedValue? e).isSome
 
 /-- Whether the head of `e` is an operation of the polynomial grammar, whose arguments are then
-read as real terms. A literal or variable has no arguments to read. -/
+read as real terms. A variable has no arguments to read, and a scalar is a closed literal. -/
 partial def polyHead (e : Expr) : SeenM Bool := do
   let e := e.consumeMData
   if e.isFVar || e.isBVar then return true
@@ -172,16 +303,17 @@ partial def polyHead (e : Expr) : SeenM Bool := do
   | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul => return args.size == 6
   | some ``Neg.neg => return args.size == 3
   | some ``HPow.hPow =>
-      return args.size == 6 && (args[1]!.isConstOf ``Nat) && (← getNatValue? args[5]!).isSome
+      return args.size == 6 && (← isNatTy args[1]!) && (← getNatValue? args[5]!).isSome
   | some ``HDiv.hDiv =>
-      if args.size != 6 || !(← closedPoly args[5]!) then return false
-      match ← literalValue? args[5]! with
-      | some v => return v != 0
+      if args.size != 6 then return false
+      -- A division under another instance is a term to purify, which its graph then rejects.
+      unless ← standardDiv args[3]! do return false
+      match ← closedValue? args[5]! with
+      | some v => return v != 0 && !(← get).zeroDiv.contains ⟨args[5]!⟩
       | none => return false
   | some ``OfNat.ofNat | some ``Int.cast | some ``Nat.cast | some ``Rat.cast
-  | some ``RatCast.ratCast | some ``OfScientific.ofScientific =>
-      return !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
-  | _ => return false
+  | some ``RatCast.ratCast | some ``OfScientific.ofScientific => closedPoly e
+  | _ => return (getRawNatValue? e).isSome
 end
 
 /-- How a non-polynomial real term is purified. -/
@@ -201,12 +333,12 @@ inductive Kind where
   | pi
   | opaque
 
-/-- Whether `ty` is `ℝ`, up to reducible unfolding. -/
-def isRealTy (ty : Expr) : MetaM Bool := do
-  let ty := ty.consumeMData
-  if ty.isConstOf ``Real then return true
-  if ty.hasLooseBVars || ty.hasMVar then return false
-  return (← withReducible (whnf ty)).isConstOf ``Real
+/-- The kind of a real power `x ^ y` with a real exponent `y`. -/
+def realPow (x y : Expr) : MetaM Kind := do
+  let y' := y.consumeMData
+  if y'.isAppOfArity ``OfNat.ofNat 3 then
+    if let some k := getRawNatValue? y'.appFn!.appArg! then return .rpowNat x y k
+  return .rpow x y
 
 /-- Classify a real term that is not a polynomial operation. -/
 def kind (e : Expr) : MetaM Kind := do
@@ -223,11 +355,9 @@ def kind (e : Expr) : MetaM Kind := do
   | some ``Min.min => if args.size == 4 && (← isRealTy args[0]!) then return .min args[2]! args[3]!
   | some ``HPow.hPow =>
       if args.size == 6 && (← isRealTy args[0]!) then
-        if (← isRealTy args[1]!) then
-          if let some v ← literalValue? args[5]! then
-            if v.den == 1 && 0 ≤ v then return .rpowNat args[4]! args[5]! v.num.toNat
-          return .rpow args[4]! args[5]!
-        if args[1]!.isConstOf ``Nat then return .pow args[4]! args[5]!
+        if (← isRealTy args[1]!) then return ← realPow args[4]! args[5]!
+        if ← isNatTy args[1]! then return .pow args[4]! args[5]!
+  | some ``Real.rpow => if args.size == 2 then return ← realPow args[0]! args[1]!
   | some ``Nat.cast => if args.size == 3 && (← isRealTy args[0]!) then return .natCast args[2]!
   | some ``Real.exp => if args.size == 1 then return .exp args[0]!
   | some ``Real.pi => return .pi
@@ -249,57 +379,62 @@ def Kind.exact : Kind → Bool
 
 /-! ## Finding the terms -/
 
-/-- The first non-polynomial real term of `e` whose arguments are polynomial, read inside the
-arithmetic of the real term `e`. A term that mentions a bound variable is not returned, but its
-arguments are searched, unless `bound`. Terms in `skip` are not returned. -/
-partial def termFind (skip : Array Expr) (bound : Bool) (e : Expr) : SeenM (Option Expr) := do
-  let e := e.consumeMData
-  if (← get).searched.contains e then return none
-  Core.checkSystem "rcf purification"
-  let t? ← (do
-    if ← polyHead e then
-      for a in polyArgs e do
-        if let some t ← termFind skip bound a then return some t
-      return none
-    let k ← kind e
-    for a in k.args do
-      if let some t ← termFind skip bound a then return some t
-    if (e.hasLooseBVars && !bound) || e.hasMVar || skip.contains e then return none
-    return some e)
-  if t?.isNone then modify fun s => { s with searched := s.searched.insert e }
-  return t?
+/-- The intervals whose membership the shared reifier reads as comparisons, with their number
+of endpoints. -/
+def intervals : List (Name × Nat) :=
+  [(``Set.Icc, 2), (``Set.Ico, 2), (``Set.Ioc, 2), (``Set.Ioo, 2), (``Set.Ici, 1), (``Set.Iic, 1),
+    (``Set.Ioi, 1), (``Set.Iio, 1)]
 
-/-- The first term to purify in the proposition `p`, read through the connectives, the real
-quantifiers and the real comparisons. -/
-partial def propFind (skip : Array Expr) (bound : Bool) (p : Expr) :
-    SeenM (Option Expr) := do
-  let p := p.consumeMData
-  if (← get).props.contains p then return none
+/-- Record the non-polynomial real terms read inside the arithmetic of the real term `e`,
+innermost first: each is recorded after its arguments. A term that mentions a bound variable is
+not recorded, but its arguments are searched, unless `bound`. -/
+partial def termCollect (bound : Bool) (e : Expr) : SeenM Unit := do
+  if (← get).searched.contains ⟨e⟩ then return
+  modify fun s => { s with searched := s.searched.insert ⟨e⟩ }
   Core.checkSystem "rcf purification"
-  let t? ← (do
-    match p.getAppFnArgs with
-    | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
-    | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
-    | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) =>
-        if ← isRealTy ty then
-          if let some t ← termFind skip bound a then return some t
-          termFind skip bound b
-        else return none
-    | (``Not, #[a]) => propFind skip bound a
-    | (``And, #[a, b]) | (``Or, #[a, b]) | (``Iff, #[a, b]) =>
-        if let some t ← propFind skip bound a then return some t
-        propFind skip bound b
-    | (``Exists, #[_, .lam _ _ body _]) => propFind skip bound body
-    | _ =>
-        match p with
-        | .forallE _ d b _ =>
-            if let some t ← propFind skip bound d then return some t
-            propFind skip bound b
-        | _ => return none)
-  if t?.isNone then modify fun s => { s with props := s.props.insert p }
-  return t?
+  if let .mdata _ b := e then return ← termCollect bound b
+  if ← polyHead e then
+    for a in polyArgs e do termCollect bound a
+    return
+  let k ← kind e
+  for a in k.args do termCollect bound a
+  unless (e.hasLooseBVars && !bound) || e.hasMVar || (← get).recorded.contains e do
+    modify fun s => { s with found := s.found.push e, recorded := s.recorded.insert e }
 
-/-- The Prop hypotheses of the local context. -/
+/-- Record the terms to purify in the proposition `p`, read through the connectives, the real
+quantifiers, the real comparisons and membership of an interval, as the shared reifier reads
+them. -/
+partial def propCollect (bound : Bool) (p : Expr) : SeenM Unit := do
+  if (← get).props.contains ⟨p⟩ then return
+  modify fun s => { s with props := s.props.insert ⟨p⟩ }
+  Core.checkSystem "rcf purification"
+  if let .mdata _ b := p then return ← propCollect bound b
+  match p.getAppFnArgs with
+  | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
+  | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
+  | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) =>
+      if ← isRealTy ty then
+        termCollect bound a
+        termCollect bound b
+  | (``Not, #[a]) => propCollect bound a
+  | (``And, #[a, b]) | (``Or, #[a, b]) | (``Iff, #[a, b]) =>
+      propCollect bound a
+      propCollect bound b
+  | (``Exists, #[_, .lam _ _ body _]) => propCollect bound body
+  | (``Membership.mem, #[α, _, _, set, x]) =>
+      if !(← isRealTy α) then return
+      if let some (_, ends) := intervals.find? (set.isAppOf ·.1) then
+        let args := set.getAppArgs
+        if args.size ≥ ends then
+          for a in args.extract (args.size - ends) args.size do termCollect bound a
+          termCollect bound x
+  | _ =>
+      if let .forallE _ d b _ := p then
+        propCollect bound d
+        propCollect bound b
+
+/-- The Prop hypotheses of the local context. Local definitions and implementation details are
+left out: the methods do not use them. -/
 def propHyps : MetaM (Array LocalDecl) := do
   let mut out := #[]
   for d in ← getLCtx do
@@ -307,42 +442,83 @@ def propHyps : MetaM (Array LocalDecl) := do
     if ← isProp d.type then out := out.push d
   return out
 
-/-- The first term to purify in the target or a hypothesis of `goal`. -/
-def find (goal : MVarId) (skip : Array Expr) (bound := false) : MetaM (Option Expr) :=
-    goal.withContext <| Prod.fst <$> (go.run {})
+/-- The terms to purify in the target and the hypotheses of `goal`, innermost first, each once. -/
+def collect (goal : MVarId) (bound := false) : MetaM (Array Expr) :=
+    goal.withContext do return (← go.run {}).2.found
 where
-  go : SeenM (Option Expr) := do
-    if let some t ← propFind skip bound (← instantiateMVars (← goal.getType)) then return some t
-    for d in ← propHyps do
-      if let some t ← propFind skip bound (← instantiateMVars d.type) then return some t
-    return none
+  go : SeenM Unit := do
+    propCollect bound (← instantiateMVars (← goal.getType))
+    for d in ← propHyps do propCollect bound (← instantiateMVars d.type)
+
+/-- The first term to purify in the target or a hypothesis of `goal`. -/
+def find (goal : MVarId) (bound := false) : MetaM (Option Expr) :=
+  return (← collect goal bound)[0]?
 
 /-! ## Facts from the context -/
 
-/-- The hypotheses and their distinct conjuncts, each with its first proof. -/
-partial def facts : MetaM (Array (Expr × Expr)) := do
-  let mut out := (#[], {})
-  for d in ← propHyps do
-    out ← split d.toExpr (← instantiateMVars d.type) out
-  return out.1
-where
-  split (h ty : Expr) (acc : Array (Expr × Expr) × Std.HashSet Expr) :
-      MetaM (Array (Expr × Expr) × Std.HashSet Expr) := do
-    if acc.2.contains ty then return acc
-    Core.checkSystem "rcf purification"
-    let acc := (acc.1.push (h, ty), acc.2.insert ty)
-    match ty.consumeMData.getAppFnArgs with
-    | (``And, #[a, b]) =>
-        split (mkApp3 (mkConst ``And.right) a b h) b
-          (← split (mkApp3 (mkConst ``And.left) a b h) a acc)
-    | _ => return acc
+/-- `e` up to metadata and beta-reduction at its head. -/
+partial def headNormal (e : Expr) : Expr :=
+  let e' := e.consumeMData.headBeta
+  if e'.isHeadBetaTarget || e'.isMData then headNormal e' else e'
 
-/-- Prove `goal` by one of `facts`, transformed by one of the lemma names `via`, or by
-`positivity`, or by `norm_num` when it is closed. -/
-def proveFact (facts : Array (Expr × Expr)) (via : List Name) (goal : Expr) :
+/-- A side of a comparison as a key, up to metadata and beta-reduction at its head: a zero
+numeral is `0` whatever its instance. -/
+def side (e : Expr) : Expr :=
+  let e := headNormal e
+  if e.isAppOfArity ``OfNat.ofNat 3 && getRawNatValue? e.appFn!.appArg! == some 0 then
+    mkRawNatLit 0
+  else e
+
+/-- The comparison `ty` as a key: `<`, `≤` or `≠` with its sides, `>` and `≥` reversed. -/
+def comparison? (ty : Expr) : Option (Name × Expr × Expr) :=
+  match (headNormal ty).getAppFnArgs with
+  | (``LT.lt, #[_, _, a, b]) => some (``LT.lt, side a, side b)
+  | (``GT.gt, #[_, _, a, b]) => some (``LT.lt, side b, side a)
+  | (``LE.le, #[_, _, a, b]) => some (``LE.le, side a, side b)
+  | (``GE.ge, #[_, _, a, b]) => some (``LE.le, side b, side a)
+  | (``Ne, #[_, a, b]) => some (``Ne, side a, side b)
+  | (``Not, #[p]) =>
+      match p.consumeMData.getAppFnArgs with
+      | (``Eq, #[_, a, b]) => some (``Ne, side a, side b)
+      | _ => none
+  | _ => none
+
+/-- The hypotheses and their conjuncts, each with its first proof, indexed by comparison. -/
+structure Facts where
+  /-- The propositions added. -/
+  seen : Std.HashSet Expr := {}
+  /-- The proofs of each comparison. -/
+  index : Std.HashMap (Name × Expr × Expr) (Array Expr) := {}
+
+/-- Add the proposition `ty`, proved by `h`, and its conjuncts to `acc`, each with its first
+proof. -/
+partial def addFact (h ty : Expr) (acc : Facts) : MetaM Facts := do
+  let ty := ty.consumeMData
+  if acc.seen.contains ty then return acc
+  Core.checkSystem "rcf purification"
+  let mut acc := { acc with seen := acc.seen.insert ty }
+  if let some key := comparison? ty then
+    acc := { acc with index := acc.index.insert key ((acc.index.getD key #[]).push h) }
+  match ty.getAppFnArgs with
+  | (``And, #[a, b]) =>
+      addFact (mkApp3 (mkConst ``And.right) a b h) b
+        (← addFact (mkApp3 (mkConst ``And.left) a b h) a acc)
+  | _ => return acc
+
+/-- The hypotheses and their distinct conjuncts, each with its first proof. -/
+def facts : MetaM Facts := do
+  let mut out := {}
+  for d in ← propHyps do
+    out ← addFact d.toExpr (← instantiateMVars d.type) out
+  return out
+
+/-- Prove `goal` by a fact with one of the comparison keys of `via`, transformed by its lemma
+name, or by `positivity`, or by `norm_num` when it is closed. Facts are found by their key, so a
+lookup does not grow with the number of facts. -/
+def proveFact (facts : Facts) (via : List ((Name × Expr × Expr) × Name)) (goal : Expr) :
     TacticM (Option Expr) := do
-  for (h, _) in facts do
-    for v in via do
+  for (key, v) in via do
+    for h in facts.index.getD key #[] do
       let p? ← observing? do
         let p ← if v == .anonymous then pure h else mkAppM v #[h]
         unless ← withReducible (isDefEq (← inferType p) goal) do failure
@@ -362,41 +538,64 @@ def proveFact (facts : Array (Expr × Expr)) (via : List Name) (goal : Expr) :
     return none
 
 /-- Prove `b ≠ 0` from the context. -/
-def nonzero (facts : Array (Expr × Expr)) (b : Expr) : TacticM (Option Expr) := do
+def nonzero (facts : Facts) (b : Expr) : TacticM (Option Expr) := do
+  let zero := mkRawNatLit 0
+  let b' := side b
   let b : Q(ℝ) := b
-  proveFact facts [.anonymous, ``Ne.symm, ``LT.lt.ne', ``LT.lt.ne] q($b ≠ 0)
+  proveFact facts [((``Ne, b', zero), .anonymous), ((``Ne, zero, b'), ``Ne.symm),
+    ((``LT.lt, zero, b'), ``LT.lt.ne'), ((``LT.lt, b', zero), ``LT.lt.ne)] q($b ≠ 0)
 
 /-- Prove `0 ≤ e` from the context. -/
-def nonneg (facts : Array (Expr × Expr)) (e : Expr) : TacticM (Option Expr) := do
+def nonneg (facts : Facts) (e : Expr) : TacticM (Option Expr) := do
+  let zero := mkRawNatLit 0
+  let e' := side e
   let e : Q(ℝ) := e
-  proveFact facts [.anonymous, ``LT.lt.le] q(0 ≤ $e)
+  proveFact facts [((``LE.le, zero, e'), .anonymous), ((``LT.lt, zero, e'), ``LT.lt.le)]
+    q(0 ≤ $e)
 
-/-- The defining constraint of a term of kind `k`, as a proof. `none` when the term has
-no constraint. -/
-def constraint (facts : Array (Expr × Expr)) : Kind → TacticM (Option Expr)
+/-- `thm args t rfl`, once `t` is checked to be definitionally the term that the equation
+argument of `thm` states, and `none` otherwise. An operation under an instance other than
+the standard one on `ℝ` is not that term. -/
+def graph (thm : Name) (args : Array Expr) (t : Expr) : MetaM (Option Expr) := do
+  let f := mkAppN (mkConst thm) (args.push t)
+  let .forallE _ eq _ _ ← whnfR (← inferType f) | return none
+  let some (_, _, rhs) := eq.eq? | return none
+  unless ← withNewMCtxDepth (isDefEq t rhs) do return none
+  return some (mkApp f (← mkEqRefl t))
+
+/-- The defining constraint of the term `t` of kind `k`, as a proof that states `t`. `none` when
+the term has no constraint. -/
+def constraint (facts : Facts) (t : Expr) : Kind → TacticM (Option Expr)
   | .div a b => do
-      if let some h ← nonzero facts b then return some (mkApp3 (mkConst ``div_graph_of_ne) a b h)
-      return some (mkApp2 (mkConst ``div_graph) a b)
+      let some c ← graph ``div_graph_of_ne #[a, b] t | return none
+      if let some h ← nonzero facts b then return some (mkApp c h)
+      graph ``div_graph #[a, b] t
   | .inv b => do
-      if let some h ← nonzero facts b then return some (mkApp2 (mkConst ``inv_graph_of_ne) b h)
-      return some (mkApp (mkConst ``inv_graph) b)
+      let some c ← graph ``inv_graph_of_ne #[b] t | return none
+      if let some h ← nonzero facts b then return some (mkApp c h)
+      graph ``inv_graph #[b] t
   | .sqrt e => do
-      if let some h ← nonneg facts e then return some (mkApp2 (mkConst ``sqrt_graph_of_nonneg) e h)
-      return some (mkApp (mkConst ``sqrt_graph) e)
-  | .abs e => return some (mkApp (mkConst ``abs_graph) e)
-  | .max a b => return some (mkApp2 (mkConst ``max_graph) a b)
-  | .min a b => return some (mkApp2 (mkConst ``min_graph) a b)
+      let some c ← graph ``sqrt_graph_of_nonneg #[e] t | return none
+      if let some h ← nonneg facts e then return some (mkApp c h)
+      graph ``sqrt_graph #[e] t
+  | .abs e => graph ``abs_graph #[e] t
+  | .max a b => graph ``max_graph #[a, b] t
+  | .min a b => graph ``min_graph #[a, b] t
   | .rpowNat x y k => do
-      let y' : Q(ℝ) := y
       let kQ : Q(ℕ) := toExpr k
+      let f := mkAppN (mkConst ``rpow_nat_graph) #[x, y, t, kQ]
+      let .forallE _ eq _ _ ← whnfR (← inferType f) | return none
+      let some (_, _, rhs) := eq.eq? | return none
+      unless ← withNewMCtxDepth (isDefEq t rhs) do return none
+      let y' : Q(ℝ) := y
       let mvar ← mkFreshExprMVar q($y' = ($kQ : ℝ))
       let gs ← Tactic.run mvar.mvarId! (evalTactic (← `(tactic| norm_num)))
       unless gs.isEmpty do return none
-      return some (mkApp4 (mkConst ``rpow_nat_graph) x y kQ (← instantiateMVars mvar))
-  | .rpow x y => return some (mkApp2 (mkConst ``rpow_bound) x y)
-  | .pow x n => return some (mkApp2 (mkConst ``pow_bound) x n)
-  | .natCast n => return some (mkApp (mkConst ``natCast_bound) n)
-  | .exp x => return some (mkApp (mkConst ``exp_bound) x)
+      return some (mkApp2 f (← mkEqRefl t) (← instantiateMVars mvar))
+  | .rpow x y => graph ``rpow_bound #[x, y] t
+  | .pow x n => graph ``pow_bound #[x, n] t
+  | .natCast n => graph ``natCast_bound #[n] t
+  | .exp x => graph ``exp_bound #[x] t
   | .pi => do
       let env ← getEnv
       if env.contains `Real.pi_gt_d2 && env.contains `Real.pi_lt_d2 then
@@ -413,7 +612,7 @@ structure Entry where
   var : Expr
   term : Expr
   exact : Bool
-  /-- `ρᵢ := term`, rendered in the context of its step. -/
+  /-- `ρᵢ := term`, rendered in the purified goal with the other variables. -/
   shown : String
 
 /-- The result of purifying a goal. -/
@@ -442,62 +641,198 @@ partial def introBlock (goal : MVarId) (props : Array FVarId := #[]) :
       else return (goal, props)
   | _ => return (goal, props)
 
-/-- Purify `goal`: replace each non-polynomial real term of its target and hypotheses, innermost
-first, by a fresh variable `ρᵢ` with its defining constraint. Each hint becomes a hypothesis
-first, so that its statement is purified with the rest. Returns `none` when nothing changed. -/
+/-- Run `k` with `n` fresh real variables `ρ₁, …, ρₙ`. -/
+def withReals (n : Nat) (k : Array Expr → MetaM α) : MetaM α := go 0 #[]
+where
+  go (i : Nat) (acc : Array Expr) : MetaM α :=
+    if i < n then
+      withLocalDeclD (Name.mkSimple s!"ρ{Nat.toSubscriptString (i + 1)}") (mkConst ``Real)
+        fun x => go (i + 1) (acc.push x)
+    else k acc
+  termination_by n - i
+
+/-- `e` with each term of `index` replaced by its variable. Each subterm is read once per
+state. -/
+partial def replaceTerms (index : Std.HashMap Expr Nat) (vars : Array FVarId) (e : Expr) :
+    StateM (Std.HashMap Sym.ExprPtr Expr) Expr := do
+  if let some r := (← get)[(⟨e⟩ : Sym.ExprPtr)]? then return r
+  let r ← if let some i := index[e]? then pure (.fvar vars[i]!) else match e with
+    | .app f a => pure (e.updateApp! (← replaceTerms index vars f) (← replaceTerms index vars a))
+    | .lam _ d b _ =>
+        pure (e.updateLambdaE! (← replaceTerms index vars d) (← replaceTerms index vars b))
+    | .forallE _ d b _ =>
+        pure (e.updateForallE! (← replaceTerms index vars d) (← replaceTerms index vars b))
+    | .mdata _ b => pure (e.updateMData! (← replaceTerms index vars b))
+    | _ => pure e
+  modify (·.insert ⟨e⟩ r)
+  return r
+
+/-- Whether `e` contains a term of `index`. Each subterm is read once per state. -/
+partial def mentions (index : Std.HashMap Expr Nat) (e : Expr) :
+    StateM (Std.HashMap Sym.ExprPtr Bool) Bool := do
+  if let some b := (← get)[(⟨e⟩ : Sym.ExprPtr)]? then return b
+  let b ← if index.contains e then pure true else match e with
+    | .app f a => pure ((← mentions index f) || (← mentions index a))
+    | .lam _ d b _ | .forallE _ d b _ => pure ((← mentions index d) || (← mentions index b))
+    | .letE _ t v b _ =>
+        pure ((← mentions index t) || (← mentions index v) || (← mentions index b))
+    | .mdata _ b | .proj _ _ b => mentions index b
+    | _ => pure false
+  modify (·.insert ⟨e⟩ b)
+  return b
+
+/-- Replace every term of `terms`, found in `goal`'s target and hypotheses, by a fresh real
+variable at once: the propositional hypotheses that mention one are reverted, each occurrence of
+a term in the reverted target is replaced by its variable, and the variables and hypotheses are
+introduced again. Each distinct subterm is visited once, so a goal built with sharing is
+generalized in time linear in its distinct subterms. Returns the variables, the new goal and the
+map from the reverted hypotheses to their copies, or `none` when the generalized goal does not
+type-check or a term mentions a reverted hypothesis. -/
+def generalizeTerms (goal : MVarId) (terms : Array Expr) :
+    MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId)) := goal.withContext do
+  let index : Std.HashMap Expr Nat := terms.zipIdx.foldl (fun m (t, i) => m.insert t i) {}
+  let mut revert := #[]
+  -- Whether a subterm mentions a term, remembered across the hypotheses.
+  let mut seen := {}
+  for d in ← propHyps do
+    let (b, s) := (mentions index (← instantiateMVars d.type)).run seen
+    seen := s
+    if b then revert := revert.push d.fvarId
+  let (reverted, g) ← goal.revert revert (preserveOrder := true)
+  let scope : Std.HashSet FVarId := reverted.foldl (·.insert ·) {}
+  -- One search over all the terms, so that a subterm they share is read once.
+  let all := mkAppN (mkConst `terms) terms
+  if (all.find? fun u => u.isFVar && scope.contains u.fvarId!).isSome then
+    return none
+  g.withContext do
+    let target ← instantiateMVars (← g.getType)
+    let some motive ← withReals terms.size fun vars => do
+        let body := target.replace fun t => index[t]?.map (vars[·]!)
+        let motive ← mkForallFVars vars body
+        return if ← isTypeCorrect motive then some motive else none
+      | return none
+    let m ← mkFreshExprSyntheticOpaqueMVar motive (← g.getTag)
+    g.assign (mkAppN m terms)
+    let (vars, g) ← m.mvarId!.introNP terms.size
+    let (hyps, g) ← g.introNP reverted.size
+    let map := (reverted.zip hyps).foldl (fun m (a, b) => m.insert a b) {}
+    return some (vars, g, map)
+
+/-- `e` with its loose bound variables `0, …, n - 1` replaced by `values` in reverse, as
+`instantiateRev` does, and an application beta-reduced where its function becomes a `fun`. Each
+distinct subterm is visited once per binder depth, and an application is read one argument at a
+time, so a shared application spine is not walked again for each of its applications. A
+beta-reduction instantiates the body of the `fun`, a part of the result. -/
+partial def instantiateBeta (values : Array Expr) (e : Expr) : Expr :=
+  if values.isEmpty then e else (go e 0).run' {}
+where
+  go (e : Expr) (offset : Nat) : StateM (Std.HashMap (Sym.ExprPtr × Nat) Expr) Expr := do
+    if offset ≥ e.looseBVarRange then return e
+    if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r
+    let n := values.size
+    let r ← match e with
+      | .bvar i =>
+          pure <| if i < offset + n then values[n - 1 - (i - offset)]!.liftLooseBVars 0 offset
+            else .bvar (i - n)
+      | .app f a => do
+          let f ← go f offset
+          let a ← go a offset
+          pure <| if let .lam _ _ b _ := f then b.instantiate1 a else mkApp f a
+      | .lam _ d b _ => pure (e.updateLambdaE! (← go d offset) (← go b (offset + 1)))
+      | .forallE _ d b _ => pure (e.updateForallE! (← go d offset) (← go b (offset + 1)))
+      | .letE _ t v b _ =>
+          pure (e.updateLetE! (← go t offset) (← go v offset) (← go b (offset + 1)))
+      | .mdata _ b => pure (e.updateMData! (← go b offset))
+      | .proj _ _ b => pure (e.updateProj! (← go b offset))
+      | _ => pure e
+    modify (·.insert ((⟨e⟩ : Sym.ExprPtr), offset) r)
+    return r
+
+/-- `e` with its `let`s unfolded, each bound variable replaced by its value. Each distinct
+subterm is visited once per enclosing `let`. -/
+partial def elimLets (e : Expr) : Expr :=
+  e.replace fun
+    | .letE _ _ v b _ => some (instantiateBeta #[elimLets v] (elimLets b))
+    | _ => none
+
+/-- `e` with its local definitions unfolded, those of the local context and its own `let`s, and
+an unfolded function beta-reduced at its applications, as `zetaReduce` does. Each distinct
+subterm is visited once per enclosing `let` and binder depth below it; a goal without `let`s is
+returned after one search. -/
+def unfoldLets (e : Expr) : MetaM Expr := do
+  let lets := (← getLCtx).foldl (init := #[]) fun acc d =>
+    if d.value?.isSome then acc.push d else acc
+  let ids : Std.HashSet FVarId := lets.foldl (·.insert ·.fvarId) {}
+  if (e.find? fun t => t.isLet || (t.isFVar && ids.contains t.fvarId!)).isNone then return e
+  let mut fvars := #[]
+  let mut values := #[]
+  for d in lets do
+    let v ← instantiateMVars d.value
+    values := values.push (instantiateBeta values (elimLets (v.abstract fvars)))
+    fvars := fvars.push d.toExpr
+  return instantiateBeta values (elimLets (e.abstract fvars))
+
+/-- Purify `goal`: replace the non-polynomial real terms of its target and hypotheses by fresh
+variables `ρᵢ`, numbered innermost first, each with its defining constraint. Each hint becomes a
+hypothesis first, so that its statement is purified with the rest. Returns `none` when nothing
+changed. -/
 def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Result) := do
   let saved ← saveState
   -- Local definitions are unfolded in the target, as the methods do.
   let mut goal ← goal.withContext do
-    goal.replaceTargetDefEq (← zetaReduce (← instantiateMVars (← goal.getType)))
+    goal.replaceTargetDefEq (← unfoldLets (← instantiateMVars (← goal.getType)))
   -- The hint copies, the introduced antecedents and the constraint hypotheses, with `false`
   -- for the constraints.
   let mut tracked : Array (FVarId × Bool) := #[]
   for h in hints.getD #[] do
     let (v, g) ← (← goal.assert `hint (← instantiateMVars (← inferType h)) h).intro1P
     goal := g; tracked := tracked.push (v, true)
-  let some _ ← find goal #[] (bound := true) | saved.restore; return none
-  let target ← goal.withContext do instantiateMVars (← goal.getType)
-  if (← goal.withContext do return (← (propFind #[] true target).run' {})).isSome then
+  if (← collect goal (bound := true)).isEmpty then saved.restore; return none
+  let inTarget ← goal.withContext do
+    return (← (propCollect true (← instantiateMVars (← goal.getType))).run {}).2.found
+  if !inTarget.isEmpty then
     let (g, props) ← introBlock goal
     goal := g; tracked := tracked ++ props.map (·, true)
-  let mut entries : Array Entry := #[]
-  let mut skip : Array Expr := #[]
-  repeat
-    let some s ← find goal skip | break
-    let step ← goal.withContext do
-      let saved ← saveState
-      try
-        let k ← kind s
-        let mut g := goal
-        let mut new := #[]
-        if let some c ← constraint (← facts) k then
-          let (h, g') ← (← g.assert `hρ (← instantiateMVars (← inferType c)) c).intro1P
-          g := g'; new := new.push (h, false)
-        let name := Name.mkSimple s!"ρ{Nat.toSubscriptString (entries.size + 1)}"
-        let all ← g.withContext do return (← propHyps).map (·.fvarId)
-        let (sub, vars, g') ← g.withContext do
-          g.generalizeHyp #[{ expr := s, xName? := name }] all
-        pure (some (k, sub, vars, g', new))
-      catch _ =>
-        saved.restore
-        pure none
-    match step with
-    | none => skip := skip.push s
-    | some (k, sub, vars, g', new) =>
-        goal := g'
-        tracked := (tracked ++ new).map fun (h, hint) => match sub.apply (.fvar h) with
-          | .fvar h' => (h', hint)
-          | _ => (h, hint)
-        let shown ← g'.withContext do
-          return s!"{← ppExpr (.fvar vars[0]!)} := {← ppExpr s}"
-        entries := entries.push { var := .fvar vars[0]!, term := s, exact := k.exact, shown }
-  if entries.isEmpty then
-    saved.restore
-    return none
+  let terms ← collect goal
+  if terms.isEmpty then saved.restore; return none
+  -- The constraints, stated on the terms as they occur. A constraint is a fact for the guards of
+  -- the terms after it.
+  let (constraints, exact) ← goal.withContext do
+    let mut fs ← facts
+    let mut constraints := #[]
+    let mut exact := #[]
+    for t in terms do
+      let k ← kind t
+      let c? ← try constraint fs t k catch _ => pure none
+      if let some c := c? then
+        let ty ← instantiateMVars (← inferType c)
+        constraints := constraints.push (c, ty)
+        fs ← addFact c ty fs
+      exact := exact.push (k.exact && c?.isSome)
+    return (constraints, exact)
+  for (c, ty) in constraints do
+    let (h, g) ← goal.withContext do (← goal.assert `hρ ty c).intro1P
+    goal := g; tracked := tracked.push (h, false)
+  let some (vars, g, map) ← generalizeTerms goal terms | saved.restore; return none
+  tracked := tracked.map fun (h, hint) => (map.getD h h, hint)
+  let index : Std.HashMap Expr Nat := terms.zipIdx.foldl (fun m (t, i) => m.insert t i) {}
+  -- Each term is shown with the terms inside it replaced, by one traversal shared by all.
+  let mut cache := {}
+  let mut shown := #[]
+  for t in terms do
+    let (s, c) := (match t with
+      | .app f a => do return mkApp (← replaceTerms index vars f) (← replaceTerms index vars a)
+      | _ => pure t : StateM _ Expr).run cache
+    cache := c
+    shown := shown.push s
+  let entries ← g.withContext do
+    terms.zipIdx.mapM fun (t, i) => do
+      let shown := shown[i]!
+      return { var := .fvar vars[i]!, term := t, exact := exact[i]!,
+               shown := s!"{← ppExpr (.fvar vars[i]!)} := {← ppExpr shown}" : Entry }
   let hyps := tracked.filterMap fun (h, hint) => if hint then none else some h
   let hints := hints.map fun _ => tracked.filterMap fun (h, hint) =>
     if hint then some (Expr.fvar h) else none
-  return some { goal, entries, hyps, hints }
+  return some { goal := g, entries, hyps, hints }
 
 end Hex.RealTactic.Purify

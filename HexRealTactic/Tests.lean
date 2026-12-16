@@ -563,18 +563,24 @@ Hint: Additional diagnostic information may be available using the `set_option d
 set_option maxHeartbeats 20000 in
 example : dag_goal% 60 := by rcf
 
--- Purification finds the shared `√1`; a shared closed product is in the polynomial grammar.
+-- Purification finds the shared `√1`. A shared closed product is evaluated once per distinct
+-- subterm: `1 * 1` squared 60 times is in the polynomial grammar with value `1`, while `2`
+-- squared 60 times has more than `Purify.maxBits` bits and is not read as a scalar.
 set_option maxHeartbeats 20000 in
 open Lean Meta in
 run_meta do
   let g ← mkFreshExprMVar (← dagGoal true 60)
-  let some t ← Purify.find g.mvarId! #[] (bound := true) | throwError "nothing to purify"
+  let some t ← Purify.find g.mvarId! (bound := true) | throwError "nothing to purify"
   unless t.isAppOfArity ``Real.sqrt 1 do throwError "found {t}"
   let one ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
-  let mut c ← mkAppM ``HAdd.hAdd #[one, one]
+  let two ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 2, none]
+  let mut c := one
+  let mut d := two
   for _ in [0:60] do
     c ← mkAppM ``HMul.hMul #[c, c]
-  unless ← (Purify.closedPoly c).run' {} do throwError "not polynomial"
+    d ← mkAppM ``HMul.hMul #[d, d]
+  unless (← (Purify.closedValue? c).run' {}) == some 1 do throwError "not the value 1"
+  if ← (Purify.closedPoly d).run' {} then throwError "read as a scalar"
 
 -- A shared quantifier counts once per occurrence: `∀ x, P ∧ P` with `P := ∃ y, y = x`.
 open Lean Meta in
@@ -677,5 +683,94 @@ nra: not allowed by `methods`
 cad: not allowed by `methods` -/
 #guard_msgs in
 example (x : ℝ) (h : 1 / x > 2) : x > 0 := by rcf (methods := [.rcf])
+
+
+/-! ## Purification: grammar and graphs -/
+
+-- An explicit `Real.rpow` with a literal natural exponent is a natural power.
+example (x : ℝ) : Real.rpow x 2 = x ^ (2 : ℕ) := by rcf
+
+/-- A natural number the reifier cannot read as a scalar. -/
+opaque unknownNat : ℕ
+
+-- A cast that is not a numeral is purified, with its bound.
+example : (0 : ℝ) ≤ (unknownNat : ℝ) := by rcf
+
+-- Terms in an interval bound of a hypothesis are purified.
+example (x y : ℝ) (h : x ∈ Set.Ioo (Real.sqrt y) 1) : 0 < x := by rcf
+
+-- A division under another instance is purified as an opaque term, even by a literal.
+/-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x 1 = 7 := by rcf
+
+-- An interval of naturals is not read: its endpoint is not purified.
+example (x : ℝ) (n k : ℕ) (_ : k ∈ Set.Ici (Nat.succ n)) : 0 ≤ Real.sqrt x := by rcf
+
+-- A cast outside the reifier's scalar grammar is purified, with its bound.
+example (x : ℝ) : x ≤ x + ((3 % 2 : ℕ) : ℝ) := by rcf
+
+open Lean Meta Elab in
+/-- Elaborate a closed real term, with its instances. -/
+meta def elabReal (stx : Term) : MetaM Expr := Term.TermElabM.run' do
+  let e ← Term.elabTerm stx none
+  Term.synthesizeSyntheticMVarsNoPostponing
+  instantiateMVars e
+
+-- Scalars inside casts are evaluated in their own type, read up to reducible unfolding.
+example (x : ℝ) : |x| < |x| + ((5 - 2 : ℕ) : ℝ) := by rcf
+/-- A reducible name for `ℕ`. -/
+abbrev Count := ℕ
+example (x : ℝ) : |x| < |x| + (((5 : Count) - (2 : Count) : Count) : ℝ) := by rcf
+open Lean Meta Elab in
+run_meta do
+  let v ← Purify.closedValue? (← elabReal (← `((((2 : ℤ) - 5 : ℤ) : ℝ) * (1.5 : ℝ))))
+    |>.run' {}
+  unless v == some (-9 / 2) do throwError "v value {v}"
+  let w ← Purify.closedValue? (← elabReal (← `((((2 : ℕ) - 5 : ℕ) : ℝ)))) |>.run' {}
+  unless w == some 0 do throwError "w value {w}"
+  let d ← Purify.closedValue? (← elabReal (← `((((7 : ℤ) / (-2 : ℤ) : ℤ) : ℝ)))) |>.run' {}
+  unless d == some (((7 : ℤ) / (-2 : ℤ) : ℤ) : ℚ) do throwError "d value {d}"
+  let u ← Purify.closedValue? (← elabReal (← `((-1 : ℝ) ^ (4097 : ℕ)))) |>.run' {}
+  unless u == some (-1) do throwError "u value {u}"
+  let q ← Purify.closedValue? (← elabReal (← `((2 / 3 : ℝ) ^ (1025 : ℕ)))) |>.run' {}
+  unless q == some ((2 / 3) ^ 1025) do throwError "no value for (2 / 3) ^ 1025"
+  let n ← Purify.closedValue? (← elabReal (← `(((Int.negOfNat 1 : ℤ) : ℝ)))) |>.run' {}
+  unless n == some (-1) do throwError "n value {n}"
+  let ze ← elabReal (← `((((1 / 0 : ℚ)) : ℝ)))
+  let z ← Purify.closedValue? ze |>.run' {}
+  unless z == some 0 do throwError "z value {z}"
+  -- A divisor whose value is nonzero but which divides by zero inside is not polynomial.
+  let x ← elabReal (← `(fun x : ℝ => x / (1 + 1 / (2 - 2))))
+  let .lam _ _ body _ := x | throwError "not a lambda"
+  let poly ← withLocalDeclD `x (mkConst ``Real) fun y =>
+    (Purify.polyHead (body.instantiate1 y)).run' {}
+  if poly then throwError "a division with a zero divisor inside read as polynomial"
+
+-- A guard is found up to beta-reduction of a side: the square root's graph is shortened.
+example (x : ℝ) (_ : (0 ≤ (fun y : ℝ => y) x) ∧ True) : Real.sqrt x ^ 2 = x := by rcf
+example (x : ℝ) (_ : (0 ≤ (fun f : ℝ → ℝ => f x) (fun y : ℝ => y)) ∧ True) :
+    Real.sqrt x ^ 2 = x := by rcf
+
+-- A division under another instance is not the division of the graph: it is opaque.
+/-- purified: ρ₁ := x / x (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x x = 7 := by rcf
+
+open Lean Meta in
+/-- `∀ x : ℝ, x / d = x`, where `d` squares `1` `n` times, sharing each square. -/
+meta def dagDivGoal (n : Nat) : MetaM Expr :=
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let mut d ← mkAppOptM ``OfNat.ofNat #[mkConst ``Real, mkRawNatLit 1, none]
+    for _ in [0:n] do
+      d ← mkAppM ``HMul.hMul #[d, d]
+    mkForallFVars #[x] (← mkEq (← mkAppM ``HDiv.hDiv #[x, d]) x)
+
+open Lean Elab Term in
+elab "dag_div_goal% " n:num : term => dagDivGoal n.getNat
+
+-- The shared divisor is evaluated once per distinct subterm.
+set_option maxHeartbeats 20000 in
+example : dag_div_goal% 40 := by rcf
 
 end Hex.RealTactic.Tests

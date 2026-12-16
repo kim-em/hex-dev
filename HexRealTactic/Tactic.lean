@@ -287,64 +287,10 @@ partial def scanBlock (e : Expr) : StateT Shape ScanM Unit := do
           scanBlock body
       | none => scanRest e
 
-/-- `e` with its loose bound variables `0, …, n - 1` replaced by `values` in reverse, as
-`instantiateRev` does, and an application beta-reduced where its function becomes a `fun`. Each
-distinct subterm is visited once per binder depth, and an application is read one argument at a
-time, so a shared application spine is not walked again for each of its applications. A
-beta-reduction instantiates the body of the `fun`, a part of the result. -/
-partial def instantiateBeta (values : Array Expr) (e : Expr) : Expr :=
-  if values.isEmpty then e else (go e 0).run' {}
-where
-  go (e : Expr) (offset : Nat) : StateM (Std.HashMap (Sym.ExprPtr × Nat) Expr) Expr := do
-    if offset ≥ e.looseBVarRange then return e
-    if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r
-    let n := values.size
-    let r ← match e with
-      | .bvar i =>
-          pure <| if i < offset + n then values[n - 1 - (i - offset)]!.liftLooseBVars 0 offset
-            else .bvar (i - n)
-      | .app f a => do
-          let f ← go f offset
-          let a ← go a offset
-          pure <| if let .lam _ _ b _ := f then b.instantiate1 a else mkApp f a
-      | .lam _ d b _ => pure (e.updateLambdaE! (← go d offset) (← go b (offset + 1)))
-      | .forallE _ d b _ => pure (e.updateForallE! (← go d offset) (← go b (offset + 1)))
-      | .letE _ t v b _ =>
-          pure (e.updateLetE! (← go t offset) (← go v offset) (← go b (offset + 1)))
-      | .mdata _ b => pure (e.updateMData! (← go b offset))
-      | .proj _ _ b => pure (e.updateProj! (← go b offset))
-      | _ => pure e
-    modify (·.insert ((⟨e⟩ : Sym.ExprPtr), offset) r)
-    return r
-
-/-- `e` with its `let`s unfolded, each bound variable replaced by its value. Each distinct
-subterm is visited once per enclosing `let`. -/
-partial def elimLets (e : Expr) : Expr :=
-  e.replace fun
-    | .letE _ _ v b _ => some (instantiateBeta #[elimLets v] (elimLets b))
-    | _ => none
-
-/-- `e` with its local definitions unfolded, those of the local context and its own `let`s, and
-an unfolded function beta-reduced at its applications, as `zetaReduce` does. Each distinct
-subterm is visited once per enclosing `let` and binder depth below it; a goal without `let`s is
-returned after one search. -/
-def unfoldLets (e : Expr) : MetaM Expr := do
-  let lets := (← getLCtx).foldl (init := #[]) fun acc d =>
-    if d.value?.isSome then acc.push d else acc
-  let ids : Std.HashSet FVarId := lets.foldl (·.insert ·.fvarId) {}
-  if (e.find? fun t => t.isLet || (t.isFVar && ids.contains t.fvarId!)).isNone then return e
-  let mut fvars := #[]
-  let mut values := #[]
-  for d in lets do
-    let v ← instantiateMVars d.value
-    values := values.push (instantiateBeta values (elimLets (v.abstract fvars)))
-    fvars := fvars.push d.toExpr
-  return instantiateBeta values (elimLets (e.abstract fvars))
-
 /-- The shape of `target` in the current local context. Local definitions are unfolded first,
 as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
-  let target ← unfoldLets (← instantiateMVars target)
+  let target ← Purify.unfoldLets (← instantiateMVars target)
   let (((), s), cache) ← ((scanBlock target).run {}).run {}
   let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
   let mut aliased := false
@@ -431,7 +377,7 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       goal.withContext do
         -- The goal's own `let`s are unfolded; local definitions of the context are kept, so that
         -- the method's coefficient aliases still see them.
-        let target := elimLets (← instantiateMVars (← goal.getType))
+        let target := Purify.elimLets (← instantiateMVars (← goal.getType))
         -- A false verdict without the hypotheses is final only if there were none.
         let falsity (msg : String) (e : Exception) : MetaM Expr := do
           let dropped ← Hex.RealFormula.Reify.dropAll m!"the univariate method reads only the goal"
