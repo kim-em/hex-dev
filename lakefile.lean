@@ -770,6 +770,12 @@ lean_lib HexRationalFn where
 @[default_target]
 lean_lib HexRationalFnTheory where
 
+-- Examples and the declaration lint regression for the rational-function libraries.
+-- ci: lib
+@[default_target]
+lean_lib HexRationalFnTests where
+  globs := #[.one `HexRationalFnTheory.Tests, .one `HexRationalFnTheory.LintTests]
+
 -- ci: lib
 lean_lib HexRoots where
 

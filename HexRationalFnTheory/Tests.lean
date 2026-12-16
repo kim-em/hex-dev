@@ -14,6 +14,7 @@ public section
 namespace HexRationalFnTheory.Tests
 open Hex
 attribute [local instance 2000] Field.toGrindField
+/-- `2` is prime, for the `ZMod 2` checks below. -/
 local instance : Fact (Nat.Prime 2) := ⟨by decide⟩
 
 example (f g : RationalFn ℚ) : toRatFunc (f / g) = toRatFunc f / toRatFunc g :=

@@ -18,14 +18,6 @@ universe u
 variable {K : Type u} [Lean.Grind.Field K] [DecidableEq K]
 open DensePoly
 
-omit [DecidableEq K] in
-/-- The inverse of a nonzero coefficient is nonzero. -/
-theorem inv_ne_zero {a : K} (ha : a ≠ 0) : a⁻¹ ≠ 0 := by
-  have h := Lean.Grind.Field.inv_mul_cancel ha
-  intro hz
-  rw [hz, Lean.Grind.Semiring.zero_mul] at h
-  exact Lean.Grind.Field.zero_ne_one h
-
 /-- Schoolbook base-case length for the default Karatsuba plan. -/
 @[expose]
 def defaultCutoff : Nat := 8
@@ -47,12 +39,6 @@ theorem exact_spec (plan : MulPlan K) (p q : DensePoly K) (h : q ∣ p) :
   change (divMod p q).2 = 0 at hz
   simp only [exactWith, divModWith_eq]
   grind
-
-/-- The remainder discarded by exact division is zero. -/
-theorem exact_remainder (plan : MulPlan K) (p q : DensePoly K) (h : q ∣ p) :
-    (divModWith plan p q).2 = 0 := by
-  rw [divModWith_eq]
-  exact mod_eq_zero_of_dvd p q h
 
 /-- An exact quotient of a nonzero dividend is nonzero. -/
 theorem exact_ne_zero (plan : MulPlan K) (p q : DensePoly K)
@@ -93,11 +79,12 @@ def normalizeWith (plan : MulPlan K) (p q : DensePoly K) (hq : q ≠ 0) : Ration
     have hab : Coprime a b := coprime_cofactors hd.1
       (exact_spec plan p d hd.2.1) (exact_spec plan q d hd.2.2)
       (by rw [common_eq]; exact bezout_monicize_gcd p q)
+    have hc : b.leadingCoeff⁻¹ ≠ 0 := fun hz =>
+      leadingCoeff_ne_zero hb (Lean.Grind.Field.inv_eq_zero_iff.mp hz)
     ⟨scale b.leadingCoeff⁻¹ a, scale b.leadingCoeff⁻¹ b,
       by rw [scale_inv_eq_monicize hb]; exact monicize_monic hb,
       (coprime_iff _ _).mp
-        (((hab.scale_left (inv_ne_zero (leadingCoeff_ne_zero hb))).symm.scale_left
-          (inv_ne_zero (leadingCoeff_ne_zero hb))).symm)⟩
+        (((hab.scale_left hc).symm.scale_left hc).symm)⟩
 
 /-- Normalize with the default multiplication plan. -/
 @[expose]

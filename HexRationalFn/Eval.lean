@@ -44,18 +44,13 @@ theorem Represents.den_dvd {f : RationalFn K} {p q : DensePoly K}
     (h : Represents f p q) : f.den ∣ q :=
   f.bezout.dvd_of_dvd_mul ⟨p, by unfold Represents at h; grind⟩
 
-/-- A nonvanishing multiple forces its divisor to be nonvanishing. -/
-theorem eval_ne_zero_of_dvd {p q : DensePoly K} (h : p ∣ q) (a : K)
-    (hq : q.eval a ≠ 0) : p.eval a ≠ 0 := by
-  rcases h with ⟨r, hr⟩
+/-- A nonvanishing presentation denominator implies regularity after cancellation. -/
+theorem Represents.regular {f : RationalFn K} {p q : DensePoly K}
+    (h : Represents f p q) (a : K) (hq : q.eval a ≠ 0) : Regular f a := by
+  rcases h.den_dvd with ⟨r, hr⟩
   intro hp
   apply hq
   rw [hr, eval_mul_commring, hp, Lean.Grind.Semiring.zero_mul]
-
-/-- A nonvanishing presentation denominator implies regularity after cancellation. -/
-theorem Represents.regular {f : RationalFn K} {p q : DensePoly K}
-    (h : Represents f p q) (a : K) (hq : q.eval a ≠ 0) : Regular f a :=
-  eval_ne_zero_of_dvd h.den_dvd a hq
 
 /-- At points where the input denominator is nonzero, a presentation computes the value. -/
 theorem Represents.eval {f : RationalFn K} {p q : DensePoly K}

@@ -8,4 +8,3 @@ module
 
 public import HexRationalFnTheory.Correspondence
 public import HexRationalFnTheory.Eval
-public import HexRationalFnTheory.Tests
