@@ -290,7 +290,7 @@ continues, since a provider may improve only at a later request. Unresolved
 signs, guards and failed proof searches are retried at the next request. A
 false verdict is reported only after the kernel has checked its refutation
 (`PolynomialBuild.check_refutes`, `LinearAtoms.check_refutes`) from the frozen
-certificate; a verdict whose replay fails is an ordinary failure and is retried.
+certificate; a verdict whose replay fails, including by exhausting a resource limit, is an ordinary failure and is retried.
 A replayed false verdict and an exactly zero original divisor are final, since
 finer bounds cannot change them. A failed cell construction ends the pass when
 the radical of the non-linear atoms has a repeated root at the source
