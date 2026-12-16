@@ -688,24 +688,6 @@ theorem gcd_eq_one_of_right_unit [IsMonomialOrder cmp]
     gcd f h = polyNormalize (gcd f h) := (gcd_normalized f h).symm
     _ = 1 := polyNormalize_unit _ hunit
 
-/-- The gcd times the left cofactor recovers the left input. -/
-theorem gcd_mul_cofactor_left [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R]
-    (f h : MvPoly n R cmp) :
-    gcd f h * (cofactors f h).1 = f := by
-  exact (checkedResult f h).1.symm
-
-/-- The gcd times the right cofactor recovers the right input. -/
-theorem gcd_mul_cofactor_right [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R]
-    (f h : MvPoly n R cmp) :
-    gcd f h * (cofactors f h).2 = h := by
-  exact (checkedResult f h).2.1.symm
-
 /-- Both inputs factor as the gcd times their cofactors. -/
 theorem cofactors_spec [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]

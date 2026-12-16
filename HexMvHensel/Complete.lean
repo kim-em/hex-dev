@@ -298,41 +298,6 @@ def Irred {α : Type u} [One α] [Mul α] (p : α) : Prop :=
 
 /-! # Specialization is a ring homomorphism -/
 
-private theorem foldl_add_init {α : Type} (g : α → Int) (l : List α) (c : Int) :
-    l.foldl (fun acc t => acc + g t) c =
-      c + l.foldl (fun acc t => acc + g t) 0 := by
-  induction l generalizing c with
-  | nil => simp
-  | cons t l ih =>
-      simp only [List.foldl_cons]
-      rw [ih (c + g t), ih (0 + g t)]
-      omega
-
-private theorem foldl_add_mul_left {α : Type} (g : α → Int) (l : List α)
-    (c : Int) :
-    l.foldl (fun acc t => acc + c * g t) 0 =
-      c * l.foldl (fun acc t => acc + g t) 0 := by
-  induction l with
-  | nil => simp
-  | cons t l ih =>
-      simp only [List.foldl_cons]
-      rw [foldl_add_init _ l (0 + c * g t), foldl_add_init _ l (0 + g t), ih]
-      grind
-
-private theorem foldl_add_flatMap {α β : Type} (xs : List α) (ys : List β)
-    (g : α → Int) (h : β → Int) :
-    (xs.flatMap fun x => ys.map fun y => (x, y)).foldl
-        (fun acc t => acc + g t.1 * h t.2) 0 =
-      xs.foldl (fun acc x => acc + g x) 0 *
-        ys.foldl (fun acc y => acc + h y) 0 := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-      rw [List.flatMap_cons, List.foldl_append, foldl_add_init _ _ _, ih,
-        List.foldl_map, foldl_add_mul_left h ys (g x), List.foldl_cons,
-        foldl_add_init _ xs (0 + g x)]
-      grind
-
 /-- Sparse Horner evaluation sends the zero polynomial to `0`. -/
 theorem evalHorner_zero {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : Fin k → Int) :

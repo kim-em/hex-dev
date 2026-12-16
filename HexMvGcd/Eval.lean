@@ -12,6 +12,8 @@ public meta import HexMvPoly.Ring
 public import HexMvGcd.Gcd
 public import HexMvGcd.Squarefree
 
+public section
+
 /-!
 Evaluated regression checks for the multivariate gcd library. Each `#guard`
 runs the compiled code on a small fixed input:
@@ -22,7 +24,6 @@ runs the compiled code on a small fixed input:
   `gcdCertWith`, together with the subresultant fallback certificate;
 * `content`, `isSquarefree` and `sqfDecomp` on inputs with known answers.
 -/
-public section
 namespace Hex.MvPoly
 private abbrev P0 := MvPoly 0 Int Mono.lex
 private abbrev P1 := MvPoly 1 Int Mono.lex

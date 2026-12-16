@@ -26,6 +26,7 @@ import all HexModArith.Prime
 import all HexArith.ExtGcd
 import all HexModular.SymMod
 
+section
 
 /-!
 Evaluated checks of the lift. They cover the complements that drive the
@@ -36,7 +37,6 @@ They also cover the retry path: a coefficient that the first modulus
 reconstructs wrongly, the exponent doubling, and the lift that succeeds after
 one doubling.
 -/
-section
 
 namespace Hex.MvHensel.LiftTests
 

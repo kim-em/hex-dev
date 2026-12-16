@@ -127,14 +127,6 @@ def prefixNonMain (i : Fin (n + 1)) (count : Nat)
     decide (∀ j : Fin n, count ≤ j.val →
       Mono.degreeOf (remainingVar i j) m = 0)
 
-private theorem arrayMap_getD {R S : Type} [Zero R] [Zero S]
-    (f : R → S) (hzero : f 0 = 0) (a : Array R) (k : Nat) :
-    (a.map f).getD k 0 = f (a.getD k 0) := by
-  rw [Array.getD_eq_getD_getElem?]
-  rw [Array.getD_eq_getD_getElem?]
-  rw [Array.getElem?_map]
-  cases h : a[k]? <;> simp [hzero]
-
 private theorem prod_zero (a : Fin n → Int) :
     Mono.prod a (Mono.zero : Mono n) = 1 := by
   unfold Mono.prod

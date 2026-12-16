@@ -1616,21 +1616,24 @@ The headline correctness theorem is `HexMvHenselTheory.lift_spec`, in
 `HexMvHenselTheory/Bound.lean`:
 
 ```lean
-theorem lift_spec (hv : valid inp = true)
-    (hq : 2 * coeffBound inp < inp.setup.modulus) (hF : IsLift inp Fs) :
-    ∃ cert, lift inp = .ok cert ∧ cert.factors.map e = Fs ∧
+theorem lift_spec (hv : valid inp = true) :
+    (∀ cert, lift inp = .ok cert →
       IsLift inp (cert.factors.map e) ∧
+      (∀ Fs, IsLift inp Fs → cert.factors.map e = Fs) ∧
       ∀ g ∈ cert.factors, ∀ u,
-        (coeff u (shift inp.setup.main inp.setup.point g)).natAbs ≤ coeffBound inp
+        (coeff u (shift inp.setup.main inp.setup.point g)).natAbs ≤ coeffBound inp) ∧
+    (2 * coeffBound inp < inp.setup.modulus →
+      ∀ Fs, IsLift inp Fs → ∃ cert, lift inp = .ok cert ∧ cert.factors.map e = Fs)
 ```
 
-For a valid input whose modulus exceeds twice `coeffBound`, whenever a
-lift `Fs` of the univariate images exists, `lift` returns it. The returned
-factors are the unique lift. They multiply to the target, agree with the
-images modulo the evaluation ideal, and carry the prescribed leading
-coefficients (`IsLift`). Every shifted factor's coefficients lie within
-`coeffBound`. The proof composes `lift_complete`, with the bound supplied by
-`boundsFactors_coeffBound`, and `lift_eq` and `lift_isLift`.
+For a valid input, the first clause holds at every modulus. Every
+certificate `lift` returns is a lift (`IsLift`): its factors multiply to the
+target, agree with the images modulo the evaluation ideal, and carry the
+prescribed leading coefficients. It is the only lift, and every shifted
+factor's coefficients lie within `coeffBound`. The second clause is
+completeness. Once the modulus exceeds twice `coeffBound`, `lift` succeeds
+whenever a lift exists, and returns it. The proof composes `lift_isLift`,
+`lift_eq`, `boundsFactors_coeffBound` and `lift_complete`.
 
 ## The theory layer
 
@@ -1801,8 +1804,8 @@ HexMvHenselTheory/
 HexMvHenselTheory.lean
 ```
 
-`libraries.yml` records the core library and its companion, with their
-current phase and status:
+`libraries.yml` records the core library and its companion; their phase and
+status are recorded there, not here:
 
 ```yaml
   HexMvHensel:

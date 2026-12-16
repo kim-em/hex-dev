@@ -1216,14 +1216,6 @@ theorem primitive_of_dvd_primitive
     _ = 1 := hpContent
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
-private theorem squarefree_of_dvd
-    {p q : MvPoly n R cmp} (hp : Squarefree p)
-    (hqp : q ∣ p) (hq0 : q ≠ 0) : Squarefree q := by
-  refine ⟨hq0, ?_⟩
-  intro d hdd
-  exact hp.2 d (Hex.dvdTrans hdd hqp)
-
-omit [LawfulBezoutOps R] [GcdProducer R] in
 /-- If `q * r = p` with `p` and `r` normalized and `r` nonzero, then `q` is normalized. -/
 theorem normalized_left_factor [IsMonomialOrder cmp]
     {p q r : MvPoly n R cmp} (hp : polyNormalize p = p)

@@ -17,6 +17,7 @@ import all HexMvPoly.Ring
 import all HexPoly.Dense
 import all HexModArith.Prime
 
+section
 
 /-!
 Regression checks for the completeness layer. They cover the Kronecker
@@ -25,7 +26,6 @@ side variables, and `coeffBound` on inputs with known bounds: a bound
 computed after shifting exceeds the one at the origin. `mvCoeffNormSq` is
 checked on a sparse input.
 -/
-section
 
 namespace Hex.MvHensel.CompleteTests
 

@@ -1940,6 +1940,7 @@ The headline correctness theorem is `HexMvGcdTheory.gcd_spec`, in
 theorem gcd_spec (f h : MvPoly n Int cmp) :
     e (gcd f h) ∣ e f ∧ e (gcd f h) ∣ e h ∧
       (∀ d, d ∣ e f → d ∣ e h → d ∣ e (gcd f h)) ∧
+      polyNormalize (gcd f h) = gcd f h ∧
       e f = e (gcd f h) * e (cofactors f h).1 ∧
       e h = e (gcd f h) * e (cofactors f h).2 ∧
       ∀ d, d ∣ e (cofactors f h).1 → d ∣ e (cofactors f h).2 → IsUnit d
@@ -1947,9 +1948,11 @@ theorem gcd_spec (f h : MvPoly n Int cmp) :
 
 It is the end-to-end post-condition of the gcd API. `gcd f h` is a greatest
 common divisor in `MvPolynomial (Fin n) ℤ`, so by `gcd_associated` it is
-associated to every other one. The cofactors reconstruct both inputs and are
-coprime. The proof composes `gcd_dvd_left`, `gcd_dvd_right`, `dvd_gcd`,
-`cofactors_spec` and `cofactors_coprime`.
+associated to every other one. It is the canonical associate for `cmp`
+(`polyNormalize` fixes it), which pins down the sign. The cofactors
+reconstruct both inputs and are coprime. The proof composes `gcd_dvd_left`,
+`gcd_dvd_right`, `dvd_gcd`, `gcd_normalized`, `cofactors_spec` and
+`cofactors_coprime`.
 
 ## The theory layer
 
@@ -2108,8 +2111,8 @@ HexMvGcdTheory/
 HexMvGcdTheory.lean
 ```
 
-`libraries.yml` records the core library and its companion, with their
-current phase and status:
+`libraries.yml` records the core library and its companion; their phase and
+status are recorded there, not here:
 
 ```yaml
   HexMvGcd:
@@ -2131,9 +2134,7 @@ bundled bounded-prime stream.
 `HexArith` is for the integer gcd and the extended Euclidean algorithm.
 `HexPoly` comes in through `DensePoly`, which `toUnivariate` returns.
 
-All dependencies named above are active. `HexMvGcd` is registered as active
-at `done_through: 1`; the prerequisite and coefficient-kernel milestone is
-complete. `HexMvGcdTheory` is registered as active at `done_through: 1`.
+All dependencies named above are active.
 
 ## Why gcd and squarefree decomposition are one library
 

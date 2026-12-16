@@ -16,17 +16,17 @@ public meta import HexMvPoly.Query
 public meta import HexMvPoly.Recursive
 public meta import HexMvPoly.Ring
 
+section
 
 /-!
 Regression checks for the input contract and the certificate checker. `valid`
-accepts a well-formed input. `failure?` reports the violated hypothesis for
-inputs built to break exactly one: the arity, the image and leading products,
-a leading image, a prime dividing a leading coefficient, coprimality, a
-witness degree, and a degree drop at the point. The public route reports the
-same diagnostics. `check` accepts a correct certificate and rejects an empty
-one.
+accepts a well-formed input. Each other fixture is built so that `failure?`
+reports a given diagnostic first in validation order: the arity, the image and
+leading products, a leading image, a prime dividing a leading coefficient,
+coprimality, a witness degree, and a degree drop at the point. Some fixtures
+violate later conditions too. The public route reports the same diagnostics.
+`check` accepts a correct certificate and rejects an empty one.
 -/
-section
 
 namespace Hex.MvHensel.CertTests
 

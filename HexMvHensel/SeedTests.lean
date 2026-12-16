@@ -15,6 +15,7 @@ public meta import HexMvPoly.Query
 public meta import HexMvPoly.Recursive
 public meta import HexMvPoly.Ring
 
+section
 
 /-!
 Checks for seeding: the `setLc` lemmas used to install a leading coefficient,
@@ -22,7 +23,6 @@ Checks for seeding: the `setLc` lemmas used to install a leading coefficient,
 `prefixVars 0` evaluating at the origin), and the default number of modulus
 doublings.
 -/
-section
 
 namespace Hex.MvHensel.SeedTests
 
