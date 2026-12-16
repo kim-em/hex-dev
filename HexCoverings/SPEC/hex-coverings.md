@@ -22,7 +22,8 @@ The theory companion `hex-coverings-theory` is specified in
 export, literal certificates and their Boolean checkers. It consumes
 [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md), `HexMvPoly`, `HexMvGcd`,
 `HexMvFactor`, `HexResultant`, `HexRealRoots`, `HexRealAlgebraic`,
-`HexNumberField` and [HexSturm](../../HexSturm/SPEC/hex-sturm.md). Projection uses
+`HexNumberField` and [HexSturm](../../HexSturm/SPEC/hex-sturm.md) (the last for the deferred
+cell explanation below; no module imports it yet). Projection uses
 `toUnivariate` and subresultants over multivariate coefficients. Lifting can
 use `RealAlgebraicPoly.roots`. Factorization and canonical algebraic
 arithmetic run in the producer, never during replay.
@@ -32,9 +33,9 @@ the export during elaboration, and without the flag the `nra` tactic tests and
 the conformance checks take about twice as long
 ([measurement](../../reports/20261216-real-arith-precompile.md)).
 
-`HexCoveringsTheory` depends on `HexCoverings`, `HexRealFormulaTheory`, the
-polynomial, resultant, real-root and algebraic-number correspondence
-libraries, `HexReflectTheory`, Mathlib and Tau Ceti. It owns real cell
+`HexCoveringsTheory` depends on `HexCoverings`, `HexRealFormulaTheory`,
+`HexMvPolyTheory`, `HexRealRootsTheory` and `HexResultantTheory` (the
+`libraries.yml` entry; others are transitive), plus Mathlib and Tau Ceti. It owns real cell
 semantics, the glue to the Tau Ceti theorems, checker soundness, export
 correspondence and tactic proof construction. The orchestration adapter may
 depend on `HexVirtualSubstTheory` and `HexRCF`. Neither shared formula library
@@ -42,7 +43,8 @@ depends on coverings. Emitted theorems may depend only on `propext`,
 `Classical.choice` and `Quot.sound` (audited with `#print axioms`); no
 `native_decide`, `Lean.ofReduceBool`, new axiom or trusted extern.
 
-The propositional part uses a kernel-reducible LRAT checker. Lean's
+The propositional part uses a kernel-reducible LRAT checker (deferred,
+#11383). Lean's
 `bv_decide` discharges proofs natively and its LRAT parser does not reduce in
 the kernel, so solver output is parsed by the untrusted producer and quoted as
 literal CNF and LRAT actions. Reuse `Std.Tactic.BVDecide.LRAT.check` and its
@@ -58,7 +60,8 @@ equivalence to the Lean goal. There is no second source AST. Internal root
 and cell predicates are certificate atoms, not user syntax.
 
 `solve : QF n → Budget → Outcome n` returns `sat ModelCert`,
-`unsat RefutationCert` or `unknown Reason`, for the question
+`unsat (op : Covering.Operator) (cert : Covering.RefutationCert)` or
+`unknown (reason : String)`, for the question
 `∃ ρ : Fin n → ℝ, φ.toProp ρ`. Refuting `¬G` proves `∀ ρ, G ρ`. A model of
 `G` proves `∃ ρ, G ρ`. A model of `¬G` is a counterexample, not a proof.
 
@@ -197,10 +200,15 @@ shared number field or a tower. The certificate contains only integers,
 naturals, dyadics, tags, lists and bounded references, with no canonical
 `AlgebraicNumber` field, closure or unchecked proof parameter.
 
-A sample tuple is a nonzero squarefree `m : ℤ[t]`, a dyadic interval `(l, u)`
+A sample tuple is a nonzero `m : ℤ[t]`, a dyadic interval `(l, u)`
 containing exactly one root `θ` of `m`, and coordinates `aᵢ(θ)/dᵢ` with
 `aᵢ : ℤ[t]` and positive integers `dᵢ`. Rational tuples use a degree-one `m`.
-Irreducibility is not required, so `ℚ[t]/(m)` is not assumed to be a field. A
+Irreducibility is not required, so `ℚ[t]/(m)` is not assumed to be a field.
+Export produces a squarefree `m`, but `LiteralSample.check` does not require it:
+Sturm–Tarski counts distinct roots, and `Enclose.sign` certifies a sign only
+from a sign change of `m` across the interval, which a root of even
+multiplicity does not give; there it returns `0`, and the producer falls back
+to a Tarski certificate. A
 Sturm certificate proves that `θ` exists and is unique. Substitution
 identities `D * f(a₁/d₁, …, aₖ/dₖ) = m * q + r` in `ℤ[t]`, with an explicit
 positive `D`, reduce signs of `f` at the sample to signs of `r(θ)`. A zero or
@@ -214,14 +222,15 @@ certificate data. Only when the bisection fails does `r` need a Tarski
 certificate `TaQ(m, r; l, u) = sign r(θ)`. Root indices checked under these
 substitutions distinguish conjugates.
 
-`export : SearchSample n → Budget → ExportOutcome n` produces this data from a
+Deferred with `CellCert` (#11383): `export : SearchSample n → Budget → ExportOutcome n` produces this data from a
 search sample. `export_sound` states that accepted export denotes the search
 tuple, but the final theorems do not depend on it: they check the literal
 data. Export terminates by explicit fuel and returns `unknown` on exhaustion.
 
 ## One cell explanation
 
-`CellCert` is one theory explanation. It contains:
+This section is deferred with the LRAT path (#11383). `CellCert` is one theory explanation. It
+contains:
 
 1. the formula identity, arity and variable order, the signed literals being
    explained and the resulting clause (literals may be input atoms or root and
@@ -303,8 +312,12 @@ needed to keep the covering's cells intact over the base cell:
   each finite bound of its cell; and the pairs of consecutive distinct defining
   polynomials. A pair with a lower bound is omitted when `q` has no root at or
   below the bound's chain point, one with an upper bound when `q` has no root
-  at or above it, and one with a section when `q` has no real root there; a
-  zero specialization has no roots;
+  at or above it, and one with a section when `q` has no real root anywhere in
+  the fibre over the sample (no root at or below and none at or above it); a
+  zero specialization has no roots. A section pair is not omitted merely
+  because `q` does not vanish at the section: over `0 < u < 2` the singleton
+  projections of `q = x − (u + 1)` and `d = x − 2` are sign-invariant, yet `q`
+  changes sign along the section `x = 2`;
 - a singleton contributes its full Collins projection and a pair `{q, d}`,
   `q` before `d` in the family, the principal subresultant coefficients of
   each reductum of `q` with each reductum of `d`, which together contain the
@@ -383,7 +396,7 @@ required family, a product does not factor over the path, or the compiled
 `checkRefutationWith .mcCallum` rejects the export. McCallum's projection
 computes its resultants at every level, including the covering of `x₀`, so a
 McCallum covering carries the subresultant-chain certificates of each required
-family (`Cover.certs`, aligned with the required families, each `Covering.mcCerts`
+family (the `certs` argument of `Cover.mk`, aligned with the required families, each `Covering.mcCerts`
 of `[q]` or `[q, d]`), which `requiredMcProjection`
 passes to `mcProjection`. A missing or rejected certificate leaves that
 resultant to the Laplace determinant, so the certificates never change what is
@@ -503,6 +516,34 @@ A completeness claim requires a fair fallback: finite Collins projection
 closure, exhaustive stacks at each level, terminating sample export, and
 progress through finitely many cells. The same checker certifies it. NLSAT
 conflict learning alone does not give termination.
+
+### Fallbacks
+
+Total forms of partial helpers in this library, classified under design
+principle 8 (SPEC `design-principles`):
+
+- `realRoots` returns `#[]` when `RealAlgebraicPoly.roots` reports the universal
+  root set (`finite? = none`). *Unreachable by pipeline invariant*: the branch
+  runs only after the guard `cs.all (· == 0)` has failed, and
+  `Hex.RealAlgebraicPoly.ofArray_roots_finite` (`HexRealAlgebraicTheory`) proves
+  that `(ofArray cs).roots.finite?` is then `some`: a nonzero coefficient survives in
+  `ofArray cs` (`coeff_ofArray`), and `RealAlgebraicPoly.roots_all_iff` gives the
+  universal root set only for the zero polynomial. The callers are
+  `rootsOver.rootsWith`, `rootsWithM` and the HexCAD conformance check
+  `liftAgrees`.
+- `Enclose.sign` returns `0` when bisection does not settle the sign. *Audited
+  emergency value*: `0` is a failure value, not a sign. The checker
+  (`LiteralSample.remainderOK`) uses it only when the claimed sign is nonzero, and
+  the producers (`valueWitness`, `signWitness`) fall back to a Tarski
+  certificate.
+- `Chain.mergeImpl`/`Chain.merge` append the rest unmerged when the fuel runs
+  out, which can leave the result unnormalized. This is not a fallback value:
+  the result denotes the sum for every fuel (`den_mergeImpl`, `den_merge`), and
+  `Chain.add`'s fuel `|p| + |q|` suffices to merge inputs already in normal
+  form.
+- `filler` fills witness fields the checker never reads: `Chain.headLead` and
+  `Step.nextLead` of an empty polynomial, and the side, sign and point
+  witnesses of a fact whose member specializes to zero.
 
 ## Kernel replay: candidate encodings to benchmark
 
@@ -751,7 +792,10 @@ peak load. The projections are a small part of the check: all of `circleParabola
 take 0.05 s with lists against 0.10 s with views.
 
 McCallum's and Lazard's projections of a family (`mcProjection`,
-`lzProjection`, with the primitivity check `primIn` and the chain certificates
+`lzProjection`, with the primitivity check `primIn`, which certifies primitivity one base
+variable at a time and refuses a coefficient of degree above 4 in a base variable
+(`replayDetSize = 8`), so a certificate run falls back to Collins' operator for such a
+member (hex-cad, "Determinant size"), and the chain certificates
 of their resultants, `ResCerts`) are in `HexCoverings.McCallum`, and McCallum's
 lifting over a path on which the checked projection members have constant order
 (`McSpec`, `McGood`, `McGood.exists_delineation`) in

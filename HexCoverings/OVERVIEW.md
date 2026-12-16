@@ -75,7 +75,8 @@ that `checkModel n φ.kernelBody` accepts, a `Covering.RefutationCert` that
 operator `op` it reports (McCallum's when it checks, otherwise Collins'), or
 `unknown`.
 
-- `LiteralSample` is a nonzero squarefree `m ∈ ℤ[t]`, dyadic endpoints
+- `LiteralSample` is a nonzero `m ∈ ℤ[t]` (squarefree as exported; the checker
+  does not require it), dyadic endpoints
   `lo < hi` with `TaQ(m, 1; lo, hi) = 1` (an `IntTarskiCertificate`), and
   coordinates `aᵢ(θ)/dᵢ` with `dᵢ > 0`. `exportSample` uses `m = t` for a
   rational tuple; otherwise the field of the largest-degree coordinate when

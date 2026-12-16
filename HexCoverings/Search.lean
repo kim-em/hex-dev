@@ -90,12 +90,6 @@ partial def size (ts : List (Tree n)) : Nat :=
     | .conflict _ => acc + 1
     | .split _ cs => acc + 1 + size cs) 0
 
-/-- Maximum number of boundary polynomials in one cell. -/
-partial def maxBoundary (ts : List (Tree n)) : Nat :=
-  ts.foldl (fun acc t => match t with
-    | .conflict i => max acc i.boundary.length
-    | .split i cs => max acc (max i.boundary.length (maxBoundary cs))) 0
-
 end Tree
 
 /-- How the search generalizes a covering of `x_{k+1}` over a sample to a
@@ -253,10 +247,6 @@ def cellAroundM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (p
       | .gt => hi := some (match hi with | none => r | some h => if r < h then r else h)
   return .sector lo hi
 
-/-- The cell of the stack of `ps` over `s` containing `x`. -/
-def cellAround (s : Array RAN) (ps : List (Poly n)) (x : RAN) : Cell :=
-  Id.run (cellAroundM (pure ()) s ps x)
-
 /-- Sorted distinct finite endpoints of a set of cells. -/
 def sortedEndpoints (cells : List Cell) : Array RAN :=
   let all := cells.flatMap Cell.endpoints
@@ -320,14 +310,6 @@ def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run (pruneCoverM (pure
 those of lower level. -/
 def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :=
   (ps.filter fun p => Poly.level p == k + 1, ps.filter fun p => Poly.level p ≤ k)
-
-/-- Characterization of a covering of `x_{k+1}`: the lower polynomials of
-its cells together with the Collins projection of their boundaries. Every
-member has level at most `k + 1`. -/
-def characterize (k : Nat) (cover : List (Tree n)) : List (Poly n) :=
-  let bnd := unionAll (cover.map (·.info.boundary))
-  let low := unionAll (cover.map (·.info.lower))
-  union low (project (k + 1) bnd)
 
 /-- The defining polynomial of each chain point `e` of `chain`: the index of a
 member of `bnd` with a root at `e` (its roots over the prefix are `roots`), of
@@ -396,11 +378,6 @@ def explainM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps :
     (x : RAN) : m (CellInfo n) := do
   let (bnd, low) := splitLevel s.size ps
   return { cell := ← cellAroundM tick s bnd x, sample := x, boundary := bnd, lower := low }
-
-/-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
-`ps`, which all have level at most `k + 1`. -/
-def explain (s : Array RAN) (ps : List (Poly n)) (x : RAN) : CellInfo n :=
-  Id.run (explainM (pure ()) s ps x)
 
 /-- Cells of `x_k` on which a top-level conjunct atom with main variable
 `x_k` is false, running `tick` before each factor's root isolation and each
