@@ -1,0 +1,641 @@
+#!/usr/bin/env python3
+"""Check exported HexCoverings refutation certificates with python-flint.
+
+Pin: python-flint 0.9.0 (FLINT 3.6.0 `qqbar` through
+`scripts/oracle/real_algebraic_qqbar.py`, and `fmpz_mpoly`).
+
+Each `refutation` record (`hexcoverings_emit_fixtures refutations`) carries the
+covering certificate that `Covering.refutationAuto` exported for an `unsat`
+corpus case, with its operator and Lean's `checkRefutationWith` verdict. A
+covering of level `k + 1` lists its family (integer polynomials in
+`x₀, …, x_k`), its product identities, its chain of boundary points (a family
+member with a root index), its children (sections and sectors over chain
+indices, each with a subfamily, a point and either atom evidence or a nested
+covering) and the assignment of chain cells to children. Every point is a
+literal sample `(m, lo, hi, aᵢ/dᵢ)` with the root counts Lean derived from its
+facts.
+
+The oracle decides the certificate's claims itself, from the formula and the
+literal data, and never runs Lean code. With exact real algebraic numbers
+(FLINT `qqbar`) it
+
+* requires every sample's `m` to be squarefree with exactly one root `θ` in
+  `(lo, hi)`, and takes the point `(aᵢ(θ)/dᵢ)`;
+* recomputes the root counts of every member at every point it reads
+  (whether the specialization in `x_{j-1}` over the point's prefix vanishes,
+  its distinct real roots, how many lie below the point's coordinate, and
+  whether the coordinate is one), by `qqbar` roots of the specialized
+  polynomial, and requires each count Lean emitted to equal its own;
+* checks with its own counts that every point lies in each ancestor cell, that
+  each chain point is the stated root of its defining polynomial and lies
+  strictly above the previous one's root, that every child point lies in its
+  cell, that no nonzero member of a sector's subfamily has a root inside it (by
+  the counts at the bounding chain points), that every member of a child is
+  nonzero at its point (McCallum's operator), and that the assignment covers
+  every chain cell by a child containing it;
+* at each conflict, evaluates every atom exactly at the point and requires the
+  stated sign, requires each stated factorization `c · f = d · ∏ gᵢ^{eᵢ}`
+  over subfamily members of the path to hold exactly in `ℤ[x]`, and requires
+  the formula to be false under the stated signs.
+
+With `fmpz_mpoly` it recomputes the required families of each covering from
+the SPEC's rule and its own counts, and McCallum's projection of each: the
+members must have positive degree in the main variable and constant content,
+`Res(f, ∂f)` for each member of degree at least two and `Res(f, g)` for the
+pair must be nonzero, and above `x₀` every nonzero coefficient and resultant
+must be, up to sign, `d/c · ∏ gᵢ^{eᵢ}` for one of the covering's product
+identities over subfamily members of the path. The sign is left open because
+the resultant's sign convention is the implementation's; it does not affect
+sign-invariance.
+
+The internal witnesses of Lean's checker (remainder sequences, Tarski
+certificates and subresultant-chain certificates) are not emitted; the oracle
+recomputes the facts they establish. The corpus exports McCallum
+certificates; a Collins certificate is reported as a failure, not skipped. One
+small certificate is also mutated (a sign, a root index, a product identity,
+an assignment) and each mutation must reject, so the oracle is not vacuous.
+
+Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
+unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+from fractions import Fraction
+from importlib.metadata import version
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
+
+VERSION = "python-flint 0.9.0"
+DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
+# Refutations over two and three variables, with algebraic chain points.
+REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8",
+            "sphere-product", "random3-6"}
+MUTATED = "sum-squares-negative"
+MUTATIONS = 5
+
+
+def require(condition, message):
+    if not condition:
+        raise OracleMismatch(message)
+
+
+def rat(value):
+    require(isinstance(value, list) and len(value) == 2 and
+            all(type(v) is int for v in value) and value[1] > 0, "malformed rational")
+    return Fraction(value[0], value[1])
+
+
+def ints(value, what):
+    require(isinstance(value, list) and all(type(c) is int for c in value), f"malformed {what}")
+    return value
+
+
+def terms_of(value, nvars, what):
+    require(isinstance(value, list), f"malformed {what}")
+    out = []
+    for t in value:
+        require(isinstance(t, list) and len(t) == 2 and type(t[1]) is int and
+                isinstance(t[0], list) and all(type(e) is int and e >= 0 for e in t[0]),
+                f"malformed term in {what}")
+        require(len(t[0]) == nvars, f"{what}: term in {len(t[0])} variables, not {nvars}")
+        out.append((tuple(t[0]), t[1]))
+    return out
+
+
+def atoms(body):
+    """Atom term lists, left to right with repeats, as `Kernel.atomPolys`."""
+    op = body["op"]
+    if op == "atom":
+        return [body["terms"]]
+    if op in ("true", "false"):
+        return []
+    if op == "not":
+        return atoms(body["arg"])
+    if op in ("and", "or"):
+        return atoms(body["left"]) + atoms(body["right"])
+    raise OracleMismatch(f"unknown connective {op}")
+
+
+def kleene(body, signs):
+    """Three-valued truth of the formula from optional atom signs, left to right."""
+    it = iter(signs)
+
+    def go(b):
+        op = b["op"]
+        if op == "atom":
+            s = next(it)
+            if s is None:
+                return None
+            return {"eq": s == 0, "ne": s != 0, "lt": s < 0, "le": s <= 0,
+                    "gt": s > 0, "ge": s >= 0}[b["cmp"]]
+        if op == "true":
+            return True
+        if op == "false":
+            return False
+        if op == "not":
+            v = go(b["arg"])
+            return None if v is None else not v
+        left, right = go(b["left"]), go(b["right"])
+        if op == "and":
+            if left is False or right is False:
+                return False
+            return True if left is True and right is True else None
+        if left is True or right is True:
+            return True
+        return False if left is False and right is False else None
+
+    return go(body)
+
+
+class Oracle:
+    """Exact evaluation for one certificate, owning one `qqbar` context."""
+
+    def __init__(self, flint, q):
+        self.flint = flint
+        self.q = q
+        self.zero = q.number(0)
+        self.points = {}
+        self.counts = {}
+        self.ctxs = {}
+
+    # Polynomials over ℤ in `v` variables.
+
+    def ctx(self, v):
+        if v not in self.ctxs:
+            self.ctxs[v] = self.flint.fmpz_mpoly_ctx.get(tuple(f"x{i}" for i in range(v)), "lex")
+        return self.ctxs[v]
+
+    def mpoly(self, terms, v):
+        """A term list in at most `v` variables, padded to `v`."""
+        out = {}
+        for e, c in terms:
+            require(all(x == 0 for x in e[v:]), "term above the level")
+            key = tuple(e[:v]) + (0,) * (v - len(e[:v]))
+            out[key] = out.get(key, 0) + c
+        return self.ctx(v).from_dict({e: c for e, c in out.items() if c != 0})
+
+    def coefficients(self, f, k):
+        """The coefficients of `f ∈ ℤ[x₀, …, x_k]` in `x_k`, constant first, in `k` variables."""
+        buckets = {}
+        for e, c in f.to_dict().items():
+            buckets.setdefault(e[k], {})[e[:k]] = c
+        deg = max(buckets, default=-1)
+        return [self.ctx(k).from_dict(buckets.get(d, {})) for d in range(deg + 1)]
+
+    def drop_last(self, r, k):
+        """A polynomial of `k + 1` variables free of `x_k`, in `k` variables."""
+        out = {}
+        for e, c in r.to_dict().items():
+            require(e[k] == 0, "resultant depends on the eliminated variable")
+            out[e[:k]] = c
+        return self.ctx(k).from_dict(out)
+
+    # Samples and exact values.
+
+    def point(self, p, length):
+        """The exact coordinates of a point's sample, of the given length."""
+        s = p["sample"]
+        key = json.dumps(s, sort_keys=True)
+        if key not in self.points:
+            q, flint = self.q, self.flint
+            m = ints(s["m"], "defining polynomial")
+            require(len(m) >= 2 and m[-1] != 0, "constant defining polynomial")
+            mz = flint.fmpz_poly(m)
+            require(flint.fmpz_poly.gcd(mz, mz.derivative()).degree() == 0,
+                    "defining polynomial is not squarefree")
+            lo, hi = rat(s["lo"]), rat(s["hi"])
+            require(lo < hi, "empty isolating interval")
+            qlo, qhi = q.number(lo), q.number(hi)
+            inside = [r for r, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
+                      if q.compare(qlo, r) < 0 and q.compare(r, qhi) < 0]
+            require(len(inside) == 1, f"interval holds {len(inside)} roots of m, not one")
+            coords = []
+            for c in s["coords"]:
+                num, den = ints(c["num"], "coordinate"), c["den"]
+                require(type(den) is int and den > 0, "nonpositive denominator")
+                coords.append(flint.fmpq_poly(num) / den)
+            self.points[key] = (inside[0], flint.fmpq_poly(m), coords)
+        theta, m, coords = self.points[key]
+        require(len(coords) == length, f"sample of length {len(coords)}, not {length}")
+        return key, theta, m, coords
+
+    def at_theta(self, r, theta):
+        """`r(θ)` for `r ∈ ℚ[t]`, by Horner in `qqbar`."""
+        q = self.q
+        value = self.zero
+        for c in reversed(r.coeffs()):
+            value = q.binary("add", q.binary("mul", value, theta), q.number(str(c)))
+        return value
+
+    def residues(self, terms, coords, m, upto):
+        """The coefficients of a polynomial in `x_upto` after substituting the first `upto`
+        coordinates, each reduced modulo `m` in `ℚ[t]`."""
+        flint = self.flint
+        out = {}
+        powers = {}
+        for e, c in terms:
+            t = flint.fmpq_poly([c])
+            for i in range(upto):
+                if e[i]:
+                    if (i, e[i]) not in powers:
+                        powers[(i, e[i])] = (coords[i] ** e[i]) % m
+                    t = (t * powers[(i, e[i])]) % m
+            d = e[upto] if upto < len(e) else 0
+            require(all(x == 0 for x in e[upto + 1:]), "term above the level")
+            out[d] = (out.get(d, flint.fmpq_poly([0])) + t) % m
+        return out
+
+    def count(self, p, j, terms):
+        """`(zero, total, below, isRoot)` of a level-`j` polynomial at a point."""
+        key, theta, m, coords = self.point(p, len(p["sample"]["coords"]))
+        require(1 <= j <= len(coords), f"count of level {j} at a sample of length {len(coords)}")
+        ck = (key, j, json.dumps(sorted(terms)))
+        if ck not in self.counts:
+            q = self.q
+            res = self.residues(terms, coords, m, j - 1)
+            deg = max(res, default=-1)
+            values = [self.at_theta(res.get(d, self.flint.fmpq_poly([0])), theta)
+                      for d in range(deg + 1)]
+            while values and q.compare(values[-1], self.zero) == 0:
+                values.pop()
+            if not values:
+                self.counts[ck] = (True, 0, 0, False)
+            else:
+                b = self.at_theta(coords[j - 1], theta)
+                roots = [r for r, _ in q.roots(values)] if len(values) > 1 else []
+                below = sum(1 for r in roots if q.compare(r, b) < 0)
+                is_root = any(q.compare(r, b) == 0 for r in roots)
+                self.counts[ck] = (False, len(roots), below, is_root)
+        return self.counts[ck]
+
+    def sign(self, p, terms, v):
+        """The sign of a polynomial of level at most `v` at a point of length `v`."""
+        key, theta, m, coords = self.point(p, v)
+        res = self.residues(terms, coords, m, v)
+        require(set(res) <= {0}, "atom above the point's level")
+        value = self.at_theta(res.get(0, self.flint.fmpq_poly([0])), theta)
+        c = self.q.compare(value, self.zero)
+        return (c > 0) - (c < 0)
+
+    def lean_counts(self, p):
+        """Every count Lean emitted for a point equals the oracle's."""
+        counts = p.get("counts")
+        require(isinstance(counts, list), "a point whose facts Lean rejected")
+        for c in counts:
+            j = c["level"]
+            terms = terms_of(c["poly"], j, "counted polynomial")
+            ours = self.count(p, j, terms)
+            theirs = (c["zero"], c["total"], c["below"], c["isRoot"])
+            require(ours == theirs, f"counts of {c['poly']} at level {j}: Lean {theirs}, "
+                    f"FLINT {ours}")
+
+
+class Checker:
+    """The semantic checks of one refutation certificate."""
+
+    def __init__(self, oracle, n, body, operator):
+        self.o = oracle
+        self.n = n
+        self.body = body
+        self.atoms = [terms_of(a, n, "atom") for a in atoms(body)]
+        require(operator == "mcCallum", f"operator {operator} is not covered by this oracle")
+
+    # Cells over root indices of a level's family, at a point.
+
+    def is_root_of(self, p, j, f, a):
+        zero, _, below, is_root = self.o.count(p, j, f)
+        return not zero and is_root and below == a
+
+    def above(self, p, j, f, a):
+        """The root of index `a` of `f` lies strictly below the coordinate."""
+        zero, _, below, _ = self.o.count(p, j, f)
+        return not zero and a < below
+
+    def under(self, p, j, f, a):
+        """The root of index `a` of `f` lies strictly above the coordinate."""
+        zero, total, below, is_root = self.o.count(p, j, f)
+        return not zero and a < total and below + int(is_root) <= a
+
+    def mem(self, p, j, level):
+        fam, cell = level["family"], level["cell"]
+        if cell[0] == "root":
+            return self.is_root_of(p, j, fam[cell[1]], cell[2])
+        lo, hi = cell[1], cell[2]
+        return ((lo is None or self.above(p, j, fam[lo[0]], lo[1])) and
+                (hi is None or self.under(p, j, fam[hi[0]], hi[1])))
+
+    def in_path(self, p, path):
+        return all(self.mem(p, j + 1, level) for j, level in enumerate(path))
+
+    # Product identities over the path.
+
+    def product(self, path, v, pr):
+        """`d · ∏ gᵢ^{eᵢ}` and `c` of a product identity, in `v` variables."""
+        require(type(pr["c"]) is int and type(pr["d"]) is int and pr["c"] != 0 and pr["d"] != 0,
+                "a zero scale in a product identity")
+        P = self.o.ctx(v).from_dict({(0,) * v: pr["d"]})
+        for j, i, e in pr["factors"]:
+            require(1 <= j <= len(path), f"factor of level {j} outside the path")
+            level = path[j - 1]
+            require(i in level["members"], f"factor {i} of level {j} is not a subfamily member")
+            P = P * self.o.mpoly(level["family"][i], v) ** e
+        return pr["c"], P
+
+    # McCallum's projection of a required family.
+
+    def mc_projection(self, k, fs):
+        """Coefficients and resultants of McCallum's projection of `fs ⊆ ℤ[x₀, …, x_k]`, in `k`
+        variables, after its basis checks."""
+        members = []
+        for f in fs:
+            cs = self.o.coefficients(f, k)
+            require(len(cs) >= 2, "a McCallum member of degree zero in its main variable")
+            nonzero = [c for c in cs if not c.is_zero()]
+            if k > 0:
+                g = nonzero[0]
+                for c in nonzero[1:]:
+                    g = g.gcd(c)
+                require(g.total_degree() == 0, f"a McCallum member with content {g}")
+            members.extend(nonzero)
+            if len(cs) >= 3:
+                r = f.resultant(f.derivative(k), k)
+                require(not r.is_zero(), f"a McCallum member {f} that is not squarefree")
+                members.append(self.o.drop_last(r, k))
+        if len(fs) == 2:
+            r = fs[0].resultant(fs[1], k)
+            require(not r.is_zero(), "a McCallum pair with a common factor")
+            members.append(self.o.drop_last(r, k))
+        return members
+
+    # The covering.
+
+    def required(self, k, fam, chain, children):
+        """The required families: singletons and pairs `(q, d)`, `q < d`, by the SPEC's rule."""
+        defs = [b["member"] for b in chain]
+
+        def has_below(q, i):
+            zero, _, below, is_root = self.o.count(chain[i]["point"], k + 1, fam[q])
+            return not zero and below + int(is_root) > 0
+
+        def has_above(q, i):
+            zero, total, below, _ = self.o.count(chain[i]["point"], k + 1, fam[q])
+            return not zero and below < total
+
+        fams = {(q,) for c in children for q in c["members"]} | {(d,) for d in defs}
+        for c in children:
+            cell = c["cell"]
+            for q in c["members"]:
+                bounds = []
+                if "section" in cell:
+                    i = cell["section"]
+                    if has_below(q, i) or has_above(q, i):
+                        bounds.append(i)
+                else:
+                    if cell["lo"] is not None and has_below(q, cell["lo"]):
+                        bounds.append(cell["lo"])
+                    if cell["hi"] is not None and has_above(q, cell["hi"]):
+                        bounds.append(cell["hi"])
+                for i in bounds:
+                    if defs[i] != q:
+                        fams.add(tuple(sorted((q, defs[i]))))
+        for a, b in zip(defs, defs[1:]):
+            if a != b:
+                fams.add(tuple(sorted((a, b))))
+        return fams
+
+    def cover(self, path, k, cov):
+        require(len(path) == k, "path length")
+        o = self.o
+        raw = cov["family"]
+        fam = [terms_of(f, k + 1, "family member") for f in raw]
+        polys = [o.mpoly(f, k + 1) for f in fam]
+        chain, children, assign = cov["chain"], cov["children"], cov["assign"]
+        # Chain points: the stated root of the defining polynomial, in the path, increasing.
+        for b in chain:
+            p = b["point"]
+            o.point(p, k + 1)
+            o.lean_counts(p)
+            require(0 <= b["member"] < len(fam), "chain member outside the family")
+            require(self.in_path(p, path), "a chain point outside the base cell")
+            require(self.is_root_of(p, k + 1, fam[b["member"]], b["index"]),
+                    f"chain point is not root {b['index']} of member {b['member']}")
+        for b, b2 in zip(chain, chain[1:]):
+            require(self.above(b2["point"], k + 1, fam[b["member"]], b["index"]),
+                    "chain points out of order")
+        # Children: resolved cells, points in their cells, empty sectors.
+        resolved = []
+        for c in children:
+            cell, members, p = c["cell"], c["members"], c["point"]
+            require(all(type(g) is int and 0 <= g < len(fam) for g in members),
+                    "subfamily member outside the family")
+            if "section" in cell:
+                i = cell["section"]
+                require(0 <= i < len(chain), "section outside the chain")
+                rc = ("root", chain[i]["member"], chain[i]["index"])
+            else:
+                lo, hi = cell["lo"], cell["hi"]
+                require(all(x is None or 0 <= x < len(chain) for x in (lo, hi)),
+                        "sector bound outside the chain")
+                require(lo is None or hi is None or lo < hi, "empty sector")
+                at = lambda x: None if x is None else (chain[x]["member"], chain[x]["index"])
+                rc = ("sector", at(lo), at(hi))
+            resolved.append(rc)
+            o.point(p, k + 1)
+            o.lean_counts(p)
+            level = {"cell": rc, "family": fam, "members": members}
+            require(self.in_path(p, path), "a child point outside the base cell")
+            require(self.mem(p, k + 1, level), "a child point outside its cell")
+            for g in members:
+                zero, total, below, is_root = o.count(p, k + 1, fam[g])
+                require(not zero, f"member {g} vanishes at a child point (McCallum)")
+                if "section" in cell:
+                    continue
+                lo, hi = cell["lo"], cell["hi"]
+                cnt = lambda x: o.count(chain[x]["point"], k + 1, fam[g])
+                if lo is None and hi is None:
+                    empty = total == 0
+                elif lo is None:
+                    h = cnt(hi)
+                    empty = h[0] or h[2] == 0
+                elif hi is None:
+                    lc = cnt(lo)
+                    empty = lc[0] or lc[1] == lc[2] + int(lc[3])
+                else:
+                    lc, h = cnt(lo), cnt(hi)
+                    empty = lc[0] or h[0] or h[2] == lc[2] + int(lc[3])
+                require(empty, f"member {g} has a root inside a sector")
+            path2 = path + [level]
+            if "cover" in c:
+                require(k + 2 <= self.n, "a covering above the formula's arity")
+                self.cover(path2, k + 1, c["cover"])
+            else:
+                self.conflict(path2, k + 1, p, c["atoms"])
+        # The assignment covers every chain cell.
+        require(len(assign) == 2 * len(chain) + 1, "assignment length")
+        for i, ci in enumerate(assign):
+            require(type(ci) is int and 0 <= ci < len(children), "assignment outside the children")
+            cell = children[ci]["cell"]
+            if "section" in cell:
+                ok = i == 2 * cell["section"] + 1
+            else:
+                ok = ((cell["lo"] is None or 2 * cell["lo"] + 1 < i) and
+                      (cell["hi"] is None or i < 2 * cell["hi"] + 1))
+            require(ok, f"chain cell {i} is not in its assigned child")
+        # McCallum's projection of the required families, with product identities above x₀.
+        req = [self.product(path, k, pr) for pr in cov["req"]] if k > 0 else []
+        for F in sorted(self.required(k, fam, chain, children)):
+            for r in self.mc_projection(k, [polys[i] for i in F]):
+                if k == 0:
+                    continue
+                require(any(c * r == P or c * r == -P for c, P in req),
+                        f"projection member {r} of {list(F)} has no product identity")
+
+    def conflict(self, path, v, p, known):
+        require(isinstance(known, list) and len(known) == len(self.atoms),
+                "one atom entry per atom")
+        signs = []
+        for f, w in zip(self.atoms, known):
+            if w is None:
+                signs.append(None)
+                continue
+            require(all(all(x == 0 for x in e[v:]) for e, _ in f), "atom above the conflict level")
+            s = self.o.sign(p, [(e[:v], c) for e, c in f], v)
+            require(w["sign"] == s, f"atom sign {w['sign']} at the conflict, FLINT {s}")
+            if f:
+                c, P = self.product(path, self.n, w["factors"])
+                require(c * self.o.mpoly(f, self.n) == P, "atom factorization does not hold")
+            signs.append(s)
+        require(kleene(self.body, signs) is False, "the atom signs do not falsify the formula")
+
+
+def check_record(flint, QQBar, record):
+    require(record.get("schema") == "hex-coverings" and record.get("version") == 1 and
+            record.get("kind") == "refutation", "foreign schema")
+    require(record.get("checked") is True, "Lean's checker rejects its own export")
+    n = record["arity"]
+    with QQBar() as q:
+        checker = Checker(Oracle(flint, q), n, record["body"], record["operator"])
+        if n == 0:
+            signs = [(lambda s: (s > 0) - (s < 0))(sum(c for _, c in f)) for f in checker.atoms]
+            require(kleene(record["body"], signs) is False, "a closed formula that holds")
+        else:
+            checker.cover([], 0, record["cover"])
+
+
+def mutations(record):
+    """Corruptions of a certificate, each of which the oracle must reject."""
+    def first(cov, key):
+        return next(c for c in cov["children"] if key in c)
+
+    def nested(rec):
+        return first(rec["cover"], "cover")["cover"]
+
+    out = []
+    r = copy.deepcopy(record)
+    leaf = first(nested(r), "atoms")
+    w = next(a for a in leaf["atoms"] if a is not None)
+    w["sign"] = -w["sign"] if w["sign"] != 0 else 1
+    out.append(("flipped atom sign", r))
+    r = copy.deepcopy(record)
+    r["cover"]["chain"][0]["index"] += 1
+    out.append(("shifted root index", r))
+    r = copy.deepcopy(record)
+    sub = nested(r)
+    sub["req"] = [dict(p, c=2 * p["c"]) for p in sub["req"]]
+    out.append(("scaled product identities", r))
+    r = copy.deepcopy(record)
+    r["cover"]["assign"] = [0] * len(r["cover"]["assign"])
+    out.append(("one child assigned every chain cell", r))
+    r = copy.deepcopy(record)
+    coords = r["cover"]["chain"][0]["point"]["sample"]["coords"]
+    coords[-1]["num"] = [c + 1000 * coords[-1]["den"] if i == 0 else c
+                         for i, c in enumerate(coords[-1]["num"] or [0])]
+    out.append(("chain point moved off its root", r))
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", nargs="?")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--profile", default="ci")
+    parser.add_argument("--seed", type=int, default=20261211)
+    parser.add_argument("--failure-dir", type=Path, default=ROOT / "conformance-failures")
+    args = parser.parse_args()
+    required = os.environ.get("HEX_REQUIRE_ORACLES") == "1"
+    try:
+        import flint
+        from scripts.oracle.real_algebraic_qqbar import QQBar, Unavailable
+    except ImportError:
+        if required:
+            print("FAIL HexCoverings: python-flint is required", file=sys.stderr)
+            return 1
+        print("SKIP HexCoverings: python-flint unavailable")
+        return 0
+    if version("python-flint") != "0.9.0":
+        print(f"FAIL HexCoverings: requires {VERSION}", file=sys.stderr)
+        return 1
+    source = args.source or (DEFAULT if args.check else None)
+    stream = Path(source).open() if source else sys.stdin
+    seen, checked, failures, mutated = set(), set(), 0, 0
+    errors = (OracleMismatch, KeyError, TypeError, ValueError, IndexError, ArithmeticError,
+              StopIteration)
+    try:
+        for line in stream:
+            record = json.loads(line)
+            case = record.get("case")
+            try:
+                require(isinstance(case, str) and case not in seen, "duplicate or missing case")
+                seen.add(case)
+                check_record(flint, QQBar, record)
+                checked.add(case)
+                if case == MUTATED:
+                    for what, bad in mutations(record):
+                        try:
+                            check_record(flint, QQBar, bad)
+                        except errors:
+                            mutated += 1
+                            continue
+                        raise OracleMismatch(f"the oracle accepts a certificate with a {what}")
+            except Unavailable:
+                raise
+            except errors as exc:
+                failures += 1
+                write_failure(args.failure_dir, library="HexCoverings", profile=args.profile,
+                              seed=args.seed, case_id=f"{case}-refutation", kind="refutation",
+                              input_record=record, lean_output=record.get("checked"),
+                              oracle_output=None, oracle_name="python-flint qqbar, fmpz_mpoly",
+                              oracle_version=VERSION, diff=str(exc))
+                print(f"FAIL {case}: {exc}", file=sys.stderr)
+    except Unavailable as exc:
+        if required:
+            print(f"FAIL HexCoverings: {exc}", file=sys.stderr)
+            return 1
+        print(f"SKIP HexCoverings: {exc}")
+        return 0
+    finally:
+        if source:
+            stream.close()
+    missing = REQUIRED - checked
+    if missing:
+        failures += 1
+        print(f"FAIL missing refutation cases: {sorted(missing)}", file=sys.stderr)
+    if MUTATED in checked and mutated != MUTATIONS:
+        failures += 1
+        print(f"FAIL {mutated} of {MUTATIONS} mutations rejected", file=sys.stderr)
+    print(f"HexCoverings: {len(seen)} refutations, {len(checked)} checked, {mutated} mutations "
+          f"rejected, {failures} failures ({VERSION})")
+    return int(failures != 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

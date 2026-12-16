@@ -27,6 +27,13 @@ root in each interval; `scripts/oracle/coverings_cvc5.py` does the same with
 pinned cvc5. `scripts/oracle/coverings_flint.py` recomputes every atom's
 univariate residue modulo `m` with python-flint and checks the witness's
 remainder and sign at `θ`. `unknown` is not a disagreement.
+
+`hexcoverings_emit_fixtures refutations` writes the content of each exported
+refutation certificate (`refutations.jsonl`), which
+`scripts/oracle/coverings_refutation_flint.py` checks independently with
+python-flint: root counts, cells, chain order, coverage, atom signs and
+factorizations, and McCallum's projection of the required families with its
+product identities.
 -/
 
 namespace Hex.Coverings.Emit
@@ -69,7 +76,8 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
   let refuted := refutation.map Option.isSome
   let operator := refutation.join.map fun (op, _) => opName op
   -- Literal refutations are recorded by size and hash: they run from kilobytes to
-  -- megabytes. `KernelRefutations` replays a representative set in the kernel.
+  -- megabytes. `KernelRefutations` replays a representative set in the kernel, and the
+  -- `refutations` stream carries their content without the checker's internal witnesses.
   let literalRefutation := refutation.join.map fun (_, cert) => Literal.Covering.cover cert
   let checked := model.map fun m => holdsAt m φ
   -- The literal sample of the model certificate, checked by `checkModel`.
@@ -97,6 +105,74 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
     ("refutationHash", toJson (literalRefutation.map fun t => toString (hash t)))]).compress
 
 def run : IO Unit := Corpus.all.forM emitCase
+
+/-! # Refutation certificates
+
+The `refutations` stream carries the content of every exported refutation certificate
+that `scripts/oracle/coverings_refutation_flint.py` checks independently: each covering's
+family, product identities, chain, children and assignment, every point's literal sample
+with the root counts that `Cert.Point.counts` derives from its facts, and each conflict's
+atom signs and factorizations. The internal witnesses that let Lean's checker establish
+these facts (the remainder sequences of `Fact`, the Tarski certificates of sign witnesses,
+and the subresultant-chain certificates of `Cover.certs`) are not emitted: the oracle
+recomputes what they certify. -/
+
+private def sample (s : LiteralSample) : Json :=
+  obj [("m", toJson s.m.toArray.toList), ("lo", rat s.lo.toRat), ("hi", rat s.hi.toRat),
+    ("coords", arr (s.coords.map fun (a, d) =>
+      obj [("num", toJson a.toArray.toList), ("den", toJson d)]))]
+
+private def count (j : Nat) (f : KPoly) (c : Count) : Json :=
+  obj [("level", toJson j), ("poly", terms f), ("zero", toJson c.zero),
+    ("total", toJson c.total), ("below", toJson c.below), ("isRoot", toJson c.isRoot)]
+
+private def point (p : Cert.Point) : Json :=
+  obj [("sample", sample p.sample),
+    ("counts", toJson (p.counts.map (·.map fun (j, f, c) => count j f c)))]
+
+private def prod (p : Cert.Prod) : Json :=
+  obj [("c", toJson p.c), ("d", toJson p.d),
+    ("factors", arr (p.factors.map fun (j, i, e) => toJson [j, i, e]))]
+
+private def cell : Covering.Cell → Json
+  | .section i => obj [("section", toJson i)]
+  | .sector lo hi => obj [("lo", toJson lo), ("hi", toJson hi)]
+
+private def known (w : Cert.Known) : Json :=
+  obj [("sign", toJson w.sign.sign), ("factors", prod w.factors)]
+
+mutual
+private partial def node : Covering.Node → Json
+  | .conflict c m p a => obj [("cell", cell c), ("members", toJson m), ("point", point p),
+      ("atoms", arr (a.map fun w => (w.map known).getD Json.null))]
+  | .split c m p s => obj [("cell", cell c), ("members", toJson m), ("point", point p),
+      ("cover", cover s)]
+
+private partial def cover : Covering.Cover → Json
+  | .mk fam req chain children assign _ =>
+    obj [("family", arr (fam.map terms)), ("req", arr (req.map prod)),
+      ("chain", arr (chain.map fun b =>
+        obj [("member", toJson b.member), ("index", toJson b.index), ("point", point b.point)])),
+      ("children", arr (children.map node)), ("assign", toJson assign)]
+end
+
+/-- One record per `unsat` case: the refutation `Covering.refutationAuto` exports, its
+operator, and whether `Covering.checkRefutationWith` accepts it. -/
+private def emitRefutation (case : Corpus.Case) : IO Unit := do
+  let φ := case.formula
+  let .unsat c := search φ | return
+  let (operator, checked, cert) := match Covering.refutationAuto φ c with
+    | .ok (op, cert) =>
+      (toJson (opName op), toJson (Covering.checkRefutationWith op case.arity φ.kernelBody cert),
+        cover cert)
+    | .error _ => (Json.null, Json.null, Json.null)
+  IO.println (obj [("schema", toJson "hex-coverings"), ("version", toJson (1 : Nat)),
+    ("library", toJson "HexCoverings"), ("profile", toJson "ci"),
+    ("seed", toJson (20261211 : Nat)), ("case", toJson case.name), ("kind", toJson "refutation"),
+    ("arity", toJson case.arity), ("body", body φ.kernelBody), ("operator", operator),
+    ("checked", checked), ("cover", cert)]).compress
+
+def refutations : IO Unit := Corpus.all.forM emitRefutation
 
 /-- Declarations checking one exported model certificate in the kernel. -/
 def leanModel (index : Nat) (name : String) : IO (Option String) := do
@@ -185,5 +261,9 @@ def main (args : List String) : IO UInt32 :=
   match args with
   | "lean-models" :: names => Hex.Coverings.Emit.leanModels names
   | "lean-refutations" :: names => Hex.Coverings.Emit.leanRefutations names
+  | ["refutations"] => do Hex.Coverings.Emit.refutations; return 0
   | [] => do Hex.Coverings.Emit.run; return 0
-  | _ => do IO.eprintln "usage: hexcoverings_emit_fixtures [lean-models CASE... | lean-refutations CASE...]"; return 2
+  | _ => do
+    IO.eprintln ("usage: hexcoverings_emit_fixtures " ++
+      "[refutations | lean-models CASE... | lean-refutations CASE...]")
+    return 2
