@@ -765,6 +765,7 @@ private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
     (1 : S) = ((1 : Nat) : S) := Lean.Grind.Semiring.natCast_one.symm
     _ = 0 := hcast.symm
 
+/-- The power `a ^ k`, computed by repeated multiplication on the right. -/
 private def sqfPow {S : Type u} [One S] [Mul S] (a : S) : Nat → S
   | 0 => 1
   | k + 1 => sqfPow a k * a
@@ -776,11 +777,13 @@ private theorem sqfPow_succ_left {S : Type u} [Lean.Grind.CommRing S]
 private theorem sqfPow_zero {S : Type u} [Lean.Grind.CommRing S]
     (a : S) : sqfPow a 0 = 1 := rfl
 
+/-- The binomial term `choose degree k * a ^ (degree - k) * b ^ k`. -/
 private def sqfBinomTerm {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree k : Nat) : S :=
   (Hex.Nat.choose degree k : S) *
     (sqfPow a (degree - k) * sqfPow b k)
 
+/-- The partial binomial sum of the terms `sqfBinomTerm a b degree j` for `j < k`. -/
 private def sqfBinomSum {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree : Nat) : Nat → S
   | 0 => 0
@@ -975,6 +978,7 @@ private theorem scale_monoDiv {prime : Nat}
     exact Nat.div_mul_cancel (hdiv j)
   exact hgoal
 
+/-- The polynomial `Σ c * x^m` over a list of `(m, c)` terms. -/
 private def termSum {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (terms : List (Mono n × S)) : MvPoly n S cmp :=
@@ -1044,6 +1048,8 @@ private theorem perfectCoeffRoot_pow {S : Type u}
     (perfectCoeffRoot hperfect a) ^ prime = a :=
   Classical.choose_spec (hperfect a)
 
+/-- The term-by-term `prime`-th root of `p` over the fraction field: each term `c * x^m` becomes
+a chosen `prime`-th root of `c` times `x^(m / prime)`. -/
 private noncomputable def perfectPolyRoot
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat}

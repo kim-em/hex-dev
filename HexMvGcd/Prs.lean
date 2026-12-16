@@ -231,6 +231,8 @@ theorem terminal_bezout {S : Type u} [Lean.Grind.CommRing S]
 
 /-! # Fraction-field meaning of the terminal PRS value -/
 
+/-- The polynomial value of the last entry of an extended subresultant chain, or `0` for an
+empty chain. -/
 private def lastExt {S : Type u} [Zero S] [DecidableEq S]
     (chain : Array (DensePoly.SubresultantExt.Entry S)) : DensePoly S :=
   DensePoly.SubresultantExt.value
@@ -307,6 +309,8 @@ private theorem denseDvd_trans {S : Type u} [Lean.Grind.CommRing S]
     _ = (a * x) * y := by rw [hx]
     _ = a * (x * y) := DensePoly.mul_assoc_poly _ _ _
 
+/-- Over the fraction field, a common divisor of `g` and the pseudo-remainder of `f` by `g`
+divides `f`. -/
 private theorem pseudoDvd_left_fraction {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S] [Div S] [ExactDivLaws S]
     [Hex.Fraction.NonzeroOne S]
@@ -502,6 +506,8 @@ private theorem auxExt_last_dvd_fraction {S : Type u}
           rw [hout]
           exact ⟨hdprev, hrec'.1⟩
 
+/-- Over the fraction field, the last value of the extended subresultant chain of `f` and `g`
+divides both `f` and `g`. -/
 private theorem orderedExt_last_dvd_fraction {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S] [Div S] [ExactDivLaws S]
     [Hex.Fraction.NonzeroOne S]
@@ -686,6 +692,7 @@ private theorem terminal_ne_zero {S : Type u}
     exact hmapMem
   exact DensePoly.subresultantChain_ne_zero f g t htMem
 
+/-- If `q * C c = f` with `c ≠ 0`, every divisor of `f` over the fraction field divides `q`. -/
 private theorem fraction_dvd_cancel_const {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S] [Div S]
     [ExactDivLaws S] [Hex.Fraction.NonzeroOne S]
@@ -816,6 +823,8 @@ private theorem coprime_nonzero_of_nonunits {n : Nat} {R : Type u}
     rw [this] at hfUnit
     contradiction
 
+/-- For coprime nonunit `f` and `h`, the terminal subresultant of their views in `x_0` is a
+nonzero constant. -/
 private theorem terminal_constant_of_coprime {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1362,6 +1371,8 @@ private theorem producedContent_const_dvd {n : Nat} {R : Type u}
     (producedContent_dvd_coeff produce hproduce
       (toUnivariate i Mono.lex p) k)
 
+/-- Dividing `p` by its certified `x_i`-content gives a quotient whose `x_i`-coefficients have
+only unit common divisors, and the quotient times the content is `p`. -/
 private theorem contentQuotient_primitive {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]

@@ -378,6 +378,8 @@ private theorem eq_normalize_of_dvd [LawfulGcdOps R]
       _ = a * 1 := by rw [ha, LawfulGcdOps.normalize_unit q hqunit]
       _ = a := Lean.Grind.Semiring.mul_one a
 
+/-- If `g` is a gcd of the `x_i`-coefficients of `p`, then the scalar contents of `p` and `g`
+are associates. -/
 private theorem scalarContent_view_assoc
     {sourceCmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp sourceCmp] [Std.LawfulEqCmp sourceCmp] [LawfulGcdOps R]

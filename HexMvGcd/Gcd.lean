@@ -517,6 +517,7 @@ instance instGcdOpsMvPoly [IsMonomialOrder cmp]
   isUnit := polyIsUnit
   normUnit := polyNormUnit
 
+/-- The canonical gcd and cofactors of `f` and `h` satisfy `CheckedGcdResult`. -/
 private theorem checkedResult [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]

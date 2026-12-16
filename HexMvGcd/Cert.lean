@@ -718,11 +718,14 @@ def intModelToRat {n : Nat} {cmp : Mono n → Mono n → Ordering}
 with Lean's rational numbers. -/
 private instance : Hex.Fraction.NonzeroOne Int := ⟨by decide⟩
 
+/-- The canonical map from the fraction field of `Int` to `Rat`, sending `num / den` to
+`Rat.divInt num den`. -/
 private def fractionIntToRat : Hex.Fraction Int → Rat :=
   Quotient.lift (fun r : Hex.Fraction.Rep Int => Rat.divInt r.num r.den) (by
     intro a b hab
     exact (Rat.divInt_eq_divInt_iff a.den_ne b.den_ne).mpr hab)
 
+/-- The canonical map from the fraction field of `Int` to `Rat` is injective. -/
 private theorem fractionIntToRat_injective :
     Function.Injective fractionIntToRat := by
   intro x y h
@@ -784,6 +787,8 @@ private theorem fractionIntToRat_mul (x y : Hex.Fraction Int) :
       Rat.divInt a.num a.den * Rat.divInt b.num b.den
     exact (Rat.divInt_mul_divInt a.num b.num).symm
 
+/-- The inverse of `fractionIntToRat`: a rational number as the fraction of its reduced
+numerator and denominator. -/
 private def ratToFraction (q : Rat) : Hex.Fraction Int :=
   Hex.Fraction.ofRep
     ⟨q.num, (q.den : Int), by simpa using q.den_nz⟩
@@ -814,12 +819,14 @@ private theorem ratToFraction_intCast (z : Int) :
   apply fractionIntToRat_injective
   rw [fractionIntToRat_ratToFraction, fractionIntToRat_ofCoeff]
 
+/-- Coefficientwise image of a polynomial over the fraction field of `Int` in `Rat`. -/
 private def fractionPolyToRat {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (p : MvPoly n (Hex.Fraction Int) cmp) : MvPoly n Rat cmp :=
   mapCoeffs fractionIntToRat p
 
+/-- Coefficientwise image of a rational polynomial in the fraction field of `Int`. -/
 private def ratPolyToFraction {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1192,6 +1199,8 @@ private theorem coprime_of_unit_right {n : Nat} {R : Type u}
     _ = h * v := by rw [← hq]
     _ = 1 := hv
 
+/-- A polynomial Bezout identity `u * f + v * h = 1` makes every common divisor of `f` and `h` a
+unit. -/
 private theorem coprime_of_bezout {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1296,6 +1305,8 @@ private theorem checkedGcd_greatest {n : Nat} {R : Type u}
   rw [hh] at hdh
   exact CoprimeCancelLaws.cancel_coprime g cofL cofR d hcop hdf hdh
 
+/-- Soundness of gcd replay: if the cofactors pass a sound coprimality checker, the certified
+gcd and cofactors form a gcd result for `f` and `h`, including maximality. -/
 private theorem checkGcdUsing_sound {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1312,6 +1323,8 @@ private theorem checkGcdUsing_sound {n : Nat} {R : Type u}
     ⟨hc.1.1.1.symm, hc.1.1.2.symm, hc.1.2, sound hc.2⟩
   exact ⟨payload, checkedGcd_greatest payload⟩
 
+/-- Soundness of content replay with a running gcd: `value` divides `acc` and every coefficient,
+and every common divisor of `acc` and the coefficients divides `value`. -/
 private theorem checkContentSteps_sound {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1359,6 +1372,7 @@ private theorem checkContentSteps_sound {n : Nat} {R : Type u}
             · intro x hx
               exact hdcoeff x (List.mem_cons_of_mem q hx)
 
+/-- Soundness of content replay: the certified value is a gcd of the listed coefficients. -/
 private theorem checkContentUsing_sound {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1380,6 +1394,7 @@ private theorem checkContentUsing_sound {n : Nat} {R : Type u}
     exact ⟨0, (MvPoly.mul_zero d).symm⟩
   · exact hd
 
+/-- A factor of a nonzero polynomial constant in `x_i` is itself constant in `x_i`. -/
 private theorem eq_constIn_of_mul_eq_constIn {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -1442,6 +1457,8 @@ private theorem eq_constIn_of_mul_eq_constIn {n : Nat} {R : Type u}
     _ = ofUnivariate (cmp := cmp) i cmp' (DensePoly.C c) := by rw [hdense]
     _ = constIn i cmp' c := rfl
 
+/-- If a polynomial `c` constant in `x_i` divides `f`, then `c` divides every coefficient of `f`
+viewed as a polynomial in `x_i`. -/
 private theorem coeff_dvd_of_constIn_dvd {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -1462,6 +1479,8 @@ private theorem coeff_dvd_of_constIn_dvd {n : Nat} {R : Type u}
     _ = c * (toUnivariate i cmp' q).coeff k := coeff_constIn_mul i c q k
     _ = (toUnivariate i cmp' q).coeff k * c := MvPoly.mul_comm _ _
 
+/-- Modular degree argument: if `f = q * d`, the image of `f` at a point modulo `p` is nonzero
+and keeps its degree in `x_i`, and the image of `d` is a unit, then `d` is constant in `x_i`. -/
 private theorem constIn_of_image_unit {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -1561,6 +1580,8 @@ private theorem constIn_of_image_unit {n : Nat} {R : Type u}
     _ = ofUnivariate (cmp := cmp) i cmp' (DensePoly.C c) := by rw [hdense]
     _ = constIn i cmp' c := rfl
 
+/-- A common divisor of `f` and `h` that is constant in `x_i` divides both `x_i`-contents, so it
+is a unit when those contents are coprime. -/
 private theorem unit_of_constIn_common {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -1605,6 +1626,9 @@ private theorem unit_of_constIn_common {n : Nat} {R : Type u}
   refine ⟨constIn i cmp' w, ?_⟩
   rw [hd, ← constIn_mul, hw, constIn_one]
 
+/-- Coprimality from one modular probe: if the images of `f` and `h` at a point modulo `p` keep
+their degrees in `x_i` and satisfy a Bezout identity, and the `x_i`-contents of `f` and `h` are
+coprime, then `f` and `h` are coprime. -/
 private theorem coprime_of_split {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -1746,6 +1770,8 @@ theorem coprime_of_primitive_image {n : Nat} {R : Type u}
   refine ⟨constIn i cmp' w, ?_⟩
   rw [hd, ← constIn_mul, hw, constIn_one]
 
+/-- Coprimality from a Bezout identity `u * f + v * h = r` with `r` nonzero and constant in
+`x_i`, together with coprime `x_i`-contents of `f` and `h`. -/
 private theorem coprime_of_splitBezout {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -2002,6 +2028,9 @@ private theorem unit_of_coeffSum {n : Nat} {R : Type u}
   · rw [ite_eq_right hm, ite_eq_right hm]
     grind
 
+/-- Coprimality from modular probes and a scalar Bezout identity: if the probes show every
+common divisor of `f` and `h` is constant in each variable, and a weighted sum of their
+coefficients equals `1`, then `f` and `h` are coprime. -/
 private theorem coprime_of_probes {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -2054,6 +2083,7 @@ private theorem coprime_of_probes {n : Nat} {R : Type u}
           (degree_eq_of_size P φ a i cmp' hhSize) hgcd
   exact unit_of_coeffSum (eq_C_of_constIn hconst) hqf hqh hsum
 
+/-- Soundness of arity-zero coprimality replay, given a sound leaf checker. -/
 private theorem baseCheck_sound {R : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -2079,6 +2109,8 @@ private theorem baseCheck_sound {R : Type u} {E : Cert.Leaves.{v}}
   | leaf data =>
       exact leafSound hc
 
+/-- Soundness of coprimality replay at arity `n + 1`, given sound replay at arity `n` and a
+sound leaf checker. -/
 private theorem succCheck_sound {n : Nat} {R : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -2141,6 +2173,7 @@ private theorem succCheck_sound {n : Nat} {R : Type u} {E : Cert.Leaves.{v}}
       simp only [Bool.and_eq_true, beq_iff_eq] at hc
       exact coprime_of_probes P φ hc.1 hc.2
 
+/-- The replay operations built from a sound leaf checker are sound at every arity. -/
 private theorem certCheckOps_sound {R : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -2197,6 +2230,8 @@ private theorem checkNoLeaves_sound {n : Nat}
     (fun _ _ _ _ _ data _ => nomatch data) n
   exact hs.coprime cmp hc
 
+/-- Coprimality of integer polynomials is preserved by the coefficientwise cast to rational
+polynomials. -/
 private theorem coprime_intModelToRat {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {f h : MvPoly n Int cmp} (hc : CoprimeCofactors f h) :
@@ -2317,6 +2352,8 @@ private theorem RatModel.poly_left_inv {n : Nat} {R : Type u}
   rw [coeff_mapCoeffs model.from_zero,
     coeff_mapCoeffs model.map_zero, model.left_inv]
 
+/-- Soundness of a rational leaf: if its replay over `Rat` succeeds, then `f` and `h` are
+coprime. -/
 private theorem checkRatLeaf_sound {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
@@ -2357,6 +2394,7 @@ private theorem checkRatLeaf_sound {n : Nat} {R : Type u}
     leaf.model.poly_left_inv] at hback
   exact hback
 
+/-- Rational leaf replay is sound at every arity and monomial order. -/
 private theorem ratLeaves_sound {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     :

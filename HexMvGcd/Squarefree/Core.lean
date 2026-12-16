@@ -227,6 +227,7 @@ theorem sqfProduct_map_constIn
         ← constIn_pow, ← constIn_mul]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- A divisor of a nonzero polynomial constant in `x_i` is itself constant in `x_i`. -/
 private theorem eq_constIn_of_dvd
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -292,6 +293,8 @@ private theorem eq_constIn_of_dvd
     _ = constIn i lowerOrder c := rfl
 
 omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- If a polynomial `c` constant in `x_i` divides `f`, then `c` divides every coefficient of `f`
+viewed as a polynomial in `x_i`. -/
 private theorem coeff_dvd_of_constIn_dvd
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -490,6 +493,7 @@ theorem coprime_constIn
   rw [hd, ← constIn_mul]
   rw [hv, constIn_one]
 
+/-- The product of two coprime squarefree polynomials is squarefree. -/
 private theorem squarefree_mul_of_coprime [IsMonomialOrder cmp]
     {p q : MvPoly n R cmp} (hp : Squarefree p) (hq : Squarefree q)
     (hcoprime : ∀ d, d ∣ p → d ∣ q → polyIsUnit d = true) :
@@ -599,6 +603,7 @@ private theorem squarefree_mul_of_coprime [IsMonomialOrder cmp]
   rw [hrC]
   exact isConst_C _
 
+/-- If nonzero `p` and `q` are each coprime to `r`, then `p * q` is coprime to `r`. -/
 private theorem coprime_mul_left [IsMonomialOrder cmp]
     {p q r : MvPoly n R cmp} (hp0 : p ≠ 0) (hq0 : q ≠ 0)
     (hpr : ∀ d, d ∣ p → d ∣ r → polyIsUnit d = true)
@@ -790,6 +795,8 @@ theorem coprime_of_mem
 def CrossFactors (left right : List (SqfFactor n R cmp)) : Prop :=
   ∀ a ∈ left, ∀ b ∈ right, CoprimePoly a.factor b.factor
 
+/-- A polynomial coprime to `entry` and to every accumulated factor is coprime to every factor
+after `mergeSqfFactor`. -/
 private theorem coprime_merge [IsMonomialOrder cmp]
     (entry : SqfFactor n R cmp)
     {factors : List (SqfFactor n R cmp)} {p : MvPoly n R cmp}
@@ -837,6 +844,8 @@ private theorem coprime_merge [IsMonomialOrder cmp]
           · exact hhead
           · exact ih htail0 htail factor hfactor
 
+/-- Merging a squarefree, primitive, nonconstant entry coprime to every accumulated factor
+preserves `FactorProperties`. -/
 private theorem properties_merge [NatNoZero R] [IsMonomialOrder cmp]
     (entry : SqfFactor n R cmp) {factors : List (SqfFactor n R cmp)}
     (hentrySqf : Squarefree entry.factor)
@@ -1043,6 +1052,7 @@ theorem positive_merge_fold (entries acc : List (SqfFactor n R cmp))
         · exact hentries'.1
         · exact hacc
 
+/-- Every factor in the list has multiplicity greater than `bound`. -/
 private def MultiplicitiesAbove (bound : Nat)
     (factors : List (SqfFactor n R cmp)) : Prop :=
   ∀ factor ∈ factors, bound < factor.multiplicity

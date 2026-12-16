@@ -325,6 +325,7 @@ private theorem leadRel_sub_of_cancel {r s : MvPoly n R cmp}
       | gt => simp [hcmp] at hle
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Removing the leading term strictly lowers the leading monomial. -/
 private theorem leadRel_moveLeading {r : MvPoly n R cmp}
     {m : Mono n} {c : R} (hr : r.leadingTerm = some (m, c)) :
     leadRel (r - monomial m c) r := by
@@ -345,6 +346,8 @@ private theorem leadRel_moveLeading {r : MvPoly n R cmp}
     simp
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- A division step strictly lowers the leading monomial: subtracting the monomial multiple of
+`g` that cancels the leading term of `r`. -/
 private theorem leadRel_reduce {g r : MvPoly n R cmp}
     {mr mg mq : Mono n} {cr cg cq : R}
     (hr : r.leadingTerm = some (mr, cr))
@@ -947,6 +950,8 @@ private theorem above_add_monomial {r r' s : MvPoly n R cmp}
     exact hrel
 
 omit [Dvd R] in
+/-- Division invariant: `q * g + r + s` equals the returned quotient times `g` plus the returned
+remainder. -/
 private theorem divModAux_spec (g q r s : MvPoly n R cmp) :
     q * g + r + s =
       (divModAux g q r s).1 * g + (divModAux g q r s).2 := by
@@ -992,6 +997,8 @@ private theorem divModAux_spec (g q r s : MvPoly n R cmp) :
           grind
 
 omit [Dvd R] in
+/-- For nonzero `g`, the remainder returned by division is reduced by `g`, provided the
+accumulated remainder `s` is reduced and the running dividend lies above it. -/
 private theorem divModAux_reduced (g q r s : MvPoly n R cmp)
     (hgzero : g ≠ 0) (hs : ReducedBy s g) (hrs : Above r s) :
     ReducedBy (divModAux g q r s).2 g := by
@@ -1148,6 +1155,7 @@ theorem eq_mul_of_divExact?_eq_some {f g q : MvPoly n R cmp}
         Lean.Grind.AddCommMonoid.zero_add] using
           divExactAux_spec g 0 f q h
 
+/-- Exact division of `q * g` by a nonzero `g` succeeds and adds `q` to the accumulator. -/
 private theorem divExactAux_mul [LawfulGcdOps R]
     (g q acc : MvPoly n R cmp) (hgzero : g ≠ 0) :
     divExactAux g acc (q * g) = some (acc + q) := by

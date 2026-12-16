@@ -88,6 +88,8 @@ private theorem arrayMap_getD {R S : Type} [Zero R] [Zero S]
   rw [Array.getElem?_map]
   cases h : a[k]? <;> simp [hzero]
 
+/-- Each coefficient of `reduceUni q f` is the symmetric residue of the corresponding
+coefficient of `f` modulo `q`. -/
 private theorem reduceUni_coeff (q : Nat) (f : ZPoly) (k : Nat) :
     (reduceUni q f).coeff k = Modular.symMod (f.coeff k) q := by
   unfold reduceUni
@@ -99,6 +101,7 @@ private theorem reduceUni_coeff (q : Nat) (f : ZPoly) (k : Nat) :
     _ = Modular.symMod (f.coeff k) q :=
       congrArg (fun c => Modular.symMod c q) (DensePoly.toArray_getD f k)
 
+/-- For `q > 0`, `reduceUni q f` has all coefficients in the symmetric residue range modulo `q`. -/
 private theorem reduceUni_symCanonical (q : Nat) (hq : 0 < q)
     (f : ZPoly) : UniSymCanonical q (reduceUni q f) := by
   intro k
@@ -278,6 +281,7 @@ in `ZPoly` are discharged by `grind` through the dense-polynomial
 private def QDvd (q : Nat) (d : ZPoly) : Prop :=
   ∀ k, d.coeff k % (q : Int) = 0
 
+/-- Coefficientwise congruence modulo `q` is divisibility of the difference by `q`. -/
 private theorem qdvd_iff {q : Nat} {f g : ZPoly} :
     UniCongr q f g ↔ QDvd q (f - g) := by
   unfold UniCongr QDvd
@@ -303,6 +307,7 @@ private theorem qdvd_sub {q : Nat} {a b : ZPoly} (ha : QDvd q a)
   rw [DensePoly.coeff_sub_ring, Int.sub_emod, ha k, hb k]
   rfl
 
+/-- A polynomial congruent to `0` modulo `q` has every multiple congruent to `0` modulo `q`. -/
 private theorem qdvd_mul {q : Nat} {a : ZPoly} (b : ZPoly)
     (ha : QDvd q a) : QDvd q (a * b) := by
   have hc := ZPoly.congr_mul a b 0 b q
@@ -384,6 +389,7 @@ private theorem unitMod_congr {q : Nat} {a a' : Int} (ha : UnitMod q a)
   obtain ⟨w, hw⟩ := h
   exact ⟨s, t - s * w, by grind⟩
 
+/-- If `b` is a unit modulo `q` and `q ∣ a * b`, then `q ∣ a`. -/
 private theorem dvd_of_unitMod {q : Nat} {a b : Int} (hb : UnitMod q b)
     (h : (q : Int) ∣ a * b) : (q : Int) ∣ a := by
   obtain ⟨s, t, hst⟩ := hb
@@ -512,6 +518,7 @@ private theorem remUnitAux_spec {q : Nat} (hq : 1 < q) {g : ZPoly}
           DensePoly.monomial (r1.size - g.size) 1, ?_⟩
         exact qdvd_of_eq (by rw [hXeq]; grind) (qdvd_add hr1 hA)
 
+/-- For `q > 1` and `a` a unit modulo `q`, `invMod? a q` returns an inverse of `a` modulo `q`. -/
 private theorem invMod_spec {q : Nat} (hq : 1 < q) {a : Int}
     (ha : UnitMod q a) :
     ∃ inv, invMod? a q = some inv ∧ (q : Int) ∣ inv * a - 1 := by
@@ -741,6 +748,8 @@ private theorem zipWith_map_mul (x : ZPoly) : ∀ (P S : List ZPoly),
       congr 1
       grind
 
+/-- Recursion for complementary products: the first entry is the product of the tail, and the
+others are the tail's complements times the head. -/
 private theorem complements_cons (x : ZPoly) (xs : List ZPoly) :
     complements (x :: xs) =
       prodR xs :: (complements xs).map (x * ·) := by
@@ -781,6 +790,7 @@ private theorem complements_length : ∀ xs : List ZPoly,
       rw [complements_cons]
       simp [complements_length xs]
 
+/-- Each factor times its complementary product is the full product. -/
 private theorem complements_prod : ∀ (xs : List ZPoly) (j : Nat),
     j < xs.length → xs.getD j 0 * (complements xs).getD j 0 = prodR xs
   | [], _, h => absurd h (by simp)
@@ -795,6 +805,7 @@ private theorem complements_prod : ∀ (xs : List ZPoly) (j : Nat),
       have := complements_prod xs j hj
       grind
 
+/-- For `k ≠ j`, the `j`-th factor divides the `k`-th complementary product. -/
 private theorem complements_dvd : ∀ (xs : List ZPoly) (j k : Nat),
     j < xs.length → k < xs.length → k ≠ j →
       ∃ e, (complements xs).getD k 0 = xs.getD j 0 * e
@@ -822,6 +833,8 @@ private theorem complements_dvd : ∀ (xs : List ZPoly) (j k : Nat),
       rw [getD_map_mul x _ k (by rw [complements_length]; exact hk'), he]
       grind
 
+/-- A product of polynomials whose leading coefficients are units modulo `q` is nonzero and has
+leading coefficient a unit modulo `q`. -/
 private theorem prodR_unit {q : Nat} : ∀ xs : List ZPoly,
     (∀ j, j < xs.length → 0 < (xs.getD j 0).size ∧
       UnitMod q ((xs.getD j 0).coeff ((xs.getD j 0).size - 1))) →
@@ -870,6 +883,7 @@ private theorem comb_nil (bs : List ZPoly) : uniCombination [] bs = 0 := by
   unfold uniCombination
   simp
 
+/-- If every base is a multiple of `m`, so is the partial-fraction combination. -/
 private theorem comb_multiple {m : ZPoly} : ∀ (xs bs : List ZPoly),
     xs.length = bs.length →
     (∀ k, k < bs.length → ∃ e, bs.getD k 0 = m * e) →
@@ -941,6 +955,8 @@ private theorem comb_map (c : ZPoly) : ∀ (xs bs : List ZPoly),
       rw [List.map_cons, comb_cons, comb_cons, comb_map c xs bs]
       grind
 
+/-- If every term `σ_k * b_k` has no coefficient in degree `n` or higher, neither does their
+sum. -/
 private theorem comb_low {n : Nat} : ∀ (xs bs : List ZPoly),
     xs.length = bs.length →
     (∀ k, k < bs.length → ∀ t, n ≤ t →

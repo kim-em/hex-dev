@@ -234,6 +234,8 @@ theorem reduced_of_free {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
   intro z
   rw [degreeOf_removeVar, hfree z (Nat.zero_le _), Frame.degreeOf_zero]
 
+/-- Folding `liftStage` over consecutive variables from a `Reduced` stage succeeds, and the
+resulting stage is again `Reduced`. -/
 private theorem stages_reduced {inp : Input n cmp cmp'} (h : valid inp = true)
     (ys : List (Fin n)) (count : Nat)
     (hys : ys.map Fin.val = List.range' count ys.length)

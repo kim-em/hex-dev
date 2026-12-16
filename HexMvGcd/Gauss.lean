@@ -606,6 +606,7 @@ private theorem denseContent_ne_zero {p : DensePoly R} (hp : p ≠ 0) :
   rw [← denseContent_mul_primitivePart p, hc,
     DensePoly.scale_zero_left_semiring]
 
+/-- The primitive part of a nonzero dense polynomial is primitive. -/
 private theorem densePrimitivePart_primitive {p : DensePoly R} (hp : p ≠ 0) :
     DensePrimitive (densePrimitivePart p) := by
   intro d hd
@@ -1111,6 +1112,7 @@ private def primitivePart [Lean.Grind.CommRing R] [DecidableEq R]
   let c := scalarContent p
   if c = 0 then 0 else mapCoeffs (fun a => GcdOps.exactDiv a c) p
 
+/-- A polynomial is its scalar content times its primitive part. -/
 private theorem scalarContent_mul_primitivePart
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R] (p : MvPoly n R cmp) :
@@ -1263,6 +1265,8 @@ private theorem fraction_exists_rep (x : Hex.Fraction R) :
   | _ r => exact ⟨r, rfl⟩
 
 omit [BEq R] [LawfulBEq R] [Dvd R] in
+/-- Common denominator: for every list of fractions there is a nonzero `d` such that `d` times
+each entry is the image of an element of `R`. -/
 private theorem clearFractions (xs : List (Hex.Fraction R)) :
     ∃ d : R, d ≠ 0 ∧ ∃ ys : List R, ys.length = xs.length ∧
       ∀ k, Hex.Fraction.ofCoeff (ys.getD k (Zero.zero : R)) =
@@ -1684,6 +1688,7 @@ private theorem fractionMap_dvd {a b : DensePoly R} (h : a ∣ b) :
   rw [hq, DensePoly.Fraction.map_mul]
 
 omit [BEq R] [LawfulBEq R] in
+/-- A divisor of a nonzero polynomial over the fraction field also divides its primitive part. -/
 private theorem fractionGcd_dvd_primitivePart [GcdDomainLaws R]
     {H : DensePoly (Hex.Fraction R)}
     {p : DensePoly R} (hp : p ≠ 0)
@@ -1726,6 +1731,7 @@ private theorem fractionGcd_dvd_primitivePart [GcdDomainLaws R]
 
 omit [BEq R] [LawfulBEq R] [Div R] [ExactDivLaws R]
     [Hex.Fraction.NonzeroOne R] in
+/-- The content of a polynomial divides the content of each of its multiples. -/
 private theorem denseContent_dvd_of_dvd [GcdDomainLaws R]
     {a b : DensePoly R} (h : a ∣ b) :
     denseContent a ∣ denseContent b := by

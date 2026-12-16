@@ -87,6 +87,7 @@ private theorem modDiff_add {a b c d : Int} {m : Nat}
   exact Int.dvd_add (Int.dvd_of_emod_eq_zero hab)
     (Int.dvd_of_emod_eq_zero hcd)
 
+/-- Congruence modulo `m` is compatible with multiplication. -/
 private theorem modDiff_mul {a b c d : Int} {m : Nat}
     (hab : (a - b) % (m : Int) = 0)
     (hcd : (c - d) % (m : Int) = 0) :
@@ -122,6 +123,8 @@ private theorem foldlAdd_le {A : Type} (xs : List A) (f g : A → Nat)
       intro y hy
       exact hfg y (List.mem_cons_of_mem x hy)
 
+/-- Degree bound: the non-main total degree of each factor of a monomial product is at most that
+of the product. -/
 private theorem nonMainDegree_le_parts (i : Fin (n + 1))
     {a b u : Mono (n + 1)} (hmul : Mono.mul a b = u) :
     nonMainDegree i a ≤ nonMainDegree i u ∧
@@ -152,6 +155,7 @@ theorem symMod_zero (m : Nat) : Hex.Modular.symMod 0 m = 0 := by
   unfold Hex.Modular.symMod
   split <;> simp_all
 
+/-- The symmetric residue of `a` modulo `m` is congruent to `a` modulo `m`. -/
 private theorem symMod_modDiff (a : Int) (m : Nat) :
     (Hex.Modular.symMod a m - a) % (m : Int) = 0 := by
   cases m with
@@ -328,6 +332,8 @@ theorem reduceMod_symCanonical (m : Nat) (hm : 0 < m)
     exact hbound'
   · omega
 
+/-- Two integers in the symmetric interval `(-m/2, m/2]` that are congruent modulo `m` are
+equal. -/
 private theorem eq_of_symBounds {a b : Int} {m : Nat}
     (ha : -(m : Int) < 2 * a ∧ 2 * a ≤ (m : Int))
     (hb : -(m : Int) < 2 * b ∧ 2 * b ≤ (m : Int))

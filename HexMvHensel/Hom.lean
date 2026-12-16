@@ -873,6 +873,8 @@ private theorem hom_zero {A T : Type} [Add A] [Zero A] [Lean.Grind.CommRing T]
   rw [h00] at h
   grind
 
+/-- Two additive and multiplicative maps from integer multivariate polynomials to a commutative
+ring that agree on constants and variables agree everywhere. -/
 private theorem hom_ext_aux {T : Type} [Lean.Grind.CommRing T] (n : Nat) :
     ∀ {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
       (φ ψ : MvPoly n Int cmp → T),

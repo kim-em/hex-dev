@@ -636,6 +636,7 @@ theorem dvd_mvProduct {k : Nat} {ord : Mono k → Mono k → Ordering}
       rw [mvProd_cons, hr, List.getD_cons_succ, ← MvPoly.mul_assoc,
         MvPoly.mul_comm x, MvPoly.mul_assoc]
 
+/-- If `imagesPositive` accepts the images, every image has positive degree. -/
 private theorem imagesPositive_spec : ∀ {Fs : List ZPoly},
     imagesPositive Fs = true →
       ∀ j, j < Fs.length → 0 < (Fs.getD j 0).natDegree
@@ -654,6 +655,8 @@ private theorem imagesPositive_spec : ∀ {Fs : List ZPoly},
           rw [List.getD_cons_succ]
           exact imagesPositive_spec h.2 j (by simpa using hj)
 
+/-- If `firstLeadingImage?` finds no mismatch, each leading-coefficient polynomial evaluates at
+the point to the leading coefficient of the corresponding image. -/
 private theorem firstLeadingImage_spec (point : Fin n → Int) :
     ∀ (j : Nat) (Fs : List ZPoly) (Ls : List (MvPoly n Int cmp')),
       firstLeadingImage? point j Fs Ls = none →

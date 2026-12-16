@@ -217,6 +217,7 @@ theorem dvd_complements {d : ZPoly} {xs : List ZPoly} {j k : Nat}
     rw [← hget]
     exact List.getElem_mem hidx
 
+/-- A common divisor of all bases divides every partial-fraction combination of them. -/
 private theorem dvd_uniCombination {d : ZPoly} (coeffs bases : List ZPoly)
     (h : ∀ b ∈ bases, d ∣ b) : d ∣ uniCombination coeffs bases := by
   unfold uniCombination
@@ -392,6 +393,8 @@ theorem primitive_of_rat_dvd {d : DensePoly Rat} (hd : d ≠ 0)
   refine ⟨G, ?_, hdvd F₁ h₁, hdvd F₂ h₂⟩
   rw [hu, ZPoly.rat_size_scale hu0, ZPoly.size_toRatPoly]
 
+/-- A nonzero constant rational polynomial scaled by the inverse of its leading coefficient is
+`1`. -/
 private theorem scale_inv_const {g : DensePoly Rat} (hg : g.size = 1) :
     DensePoly.scale g.leadingCoeff⁻¹ g = 1 := by
   have hlc : g.leadingCoeff = g.coeff 0 := by
@@ -823,6 +826,7 @@ theorem within_emb (F : ZPoly) : Within i 0 (emb (cmp := cmp) i cmp' F) := by
 
 /-! # Images at the origin -/
 
+/-- A nonconstant monomial evaluates to `0` at the origin. -/
 private theorem prod_origin_of_ne {m : Mono n} (hm : m ≠ Mono.zero) :
     Mono.prod (fun _ => (0 : Int)) m = 0 := by
   have hj : ∃ j : Fin n, m[j] ≠ 0 := by
@@ -1172,6 +1176,9 @@ theorem within_add {i : Fin (n + 1)} {K : Nat}
   · exact hB u (by omega)
   · exact hA u ha
 
+/-- The identity behind one level of the uniqueness induction: with the scalar Bezout relation
+`U * E + V * Cj = N` and `Q * RQ = P * RP`, `N * (Q - P) + E * (V * (RQ - RP) - U * (Q - P))`
+equals `-(V * ((Q - P) * (RQ - Cj) + (P - E) * (RQ - RP)))`. -/
 private theorem step_identity {Q P RQ RP Cj E U V : MvPoly (n + 1) Int cmp}
     {N : Int} (hB : U * E + V * Cj = MvPoly.C N) (h0 : Q * RQ = P * RP) :
     MvPoly.C N * (Q - P) + E * (V * (RQ - RP) - U * (Q - P)) =
