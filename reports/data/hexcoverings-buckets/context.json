@@ -1,0 +1,19 @@
+{
+  "purpose": "Paired AB/BA timing of the compiled McCallum coefficient split: bucketsImpl (array slots, @[csimp]) in place of the list walk in buckets.",
+  "arm_A": "e36a145a1 (main) plus harness-lakefile.patch and conformance/HexCoverings/ProducerTime.lean (the producer harness of #11592)",
+  "arm_B": "b33297bdc (this change on e36a145a1) plus the same harness",
+  "harness": "hexcoverings_producer_time <trial> <order> <arm>: collinsRawM on the dense family d = 3..6 (a control: it does not call buckets), compiled qe on every HexCAD corpus case under Collins, McCallum and Lazard, and solve on every HexCoverings corpus case. Result summaries must agree between arms.",
+  "schedule": "run_pairs.sh, 6 trials, AB on even trials and BA on odd, one leased CPU, shared host. Every completed run is retained; no reruns.",
+  "outputs_identical": "result column equal across arms for every case (summary.txt); emitted search.jsonl, qe.jsonl and the KernelModels/KernelRefutations exports byte-identical",
+  "summary": "summary.txt (summ.py pairs-main-buckets.csv)",
+  "finding": "No measurable end-to-end change on these corpora (qe McCallum 0.995, Lazard 0.995, solve 0.999; every range spans 1). Plain qe does not export or check certificates, so its timings do not exercise buckets; solve's refutation path can, but the harness records neither the split time nor the degrees it sees. The case for the change is the source-level cost: the compiled split drops from O(T (k + 1) + T D + D + 1) to O(T (k + 1) + D + 1) for T terms of arity k + 1 and main degree D (the T D bucket-list walk is removed). No speedup is claimed. The kernel definition is unchanged.",
+  "environment": {
+    "host": "shared remote build host (192 cores, 2 NUMA nodes, one thread per core)",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu": "core 106 (NUMA node 1), leased exclusively for the run; both arms pinned to it with taskset",
+    "start": "2026-12-16T13:47:50Z",
+    "toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "build": "lake build of each arm on the same host",
+    "load": "not recorded; other jobs ran on the remaining cores (shared host)"
+  }
+}
