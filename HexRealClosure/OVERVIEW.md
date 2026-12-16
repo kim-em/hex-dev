@@ -1534,11 +1534,14 @@ and order instances inherited from the ambient field. `Element.toValue`
 preserves arithmetic and sign, is surjective, and identifies exactly the
 representatives accepted by executable `equal`. `Context.quotientEquiv`
 identifies the semantic quotient of storage with this field.
-`quotientField`, `quotientOrder` and `quotientOrdered` transfer lawful field and
-order structures to that quotient; `quotient_compare` ties the executable
-comparison to its order. The `quotient_add`, `quotient_mul`,
-`quotient_inv` and related equations prove descent of the actual packed operations. Stored
-representatives have no asserted field instance.
+On that quotient, `quotientField` and `quotientOrder` are computable
+dictionaries whose operations are the packed operations lifted to classes:
+`≤` and `<` are the executable comparison, decided on representatives. Their
+laws come from evaluation, which is injective on classes, and
+`quotientOrdered` gives the strict ordered field. The `quotient_add`,
+`quotient_mul`, `quotient_inv`, `quotient_le` and related equations hold by
+`rfl`, and `quotient_compare` ties the executable comparison to the order.
+Stored representatives have no asserted field instance.
 
 `BaseContext.Element.isClean` checks integral rational coefficients and
 recursively denominator-one polynomials through every real and infinitesimal
