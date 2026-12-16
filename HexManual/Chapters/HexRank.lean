@@ -55,10 +55,12 @@ tag := "hex-rank-cert"
 The three identities are the whole contract. A passing check does not
 establish that `denom` is `det B` or that `adj` is the adjugate of `B`: for
 `A = B = 2 • 1`, the fields `denom = 2` and `adj = 1` pass all three tests.
-Over a domain a repeated row or column index makes `B` singular and fails the
-check. Without a domain it need not: over `ℚ[x, y]/(x², y²)`, the matrix
-`[[x, x], [y, y]]` with rows `[0, 1]`, columns `[0, 0]`,
-`adj = [[y, x], [0, 0]]` and `denom = xy` passes.
+A repeated row index fails the check over every commutative ring: two equal
+rows of `B` give two equal rows of `d • 1`, so `d = 0`. Over a domain a
+repeated column index makes `B` singular and fails too. Without a domain it
+need not: over `ℚ[x, y]/(x², y²)`, the matrix `[[x, x], [y, y]]` with rows
+`[0, 1]`, columns `[0, 0]`, `adj = [[y, x], [0, 0]]` and `denom = xy`
+passes.
 
 # Producing a certificate
 %%%
@@ -172,6 +174,13 @@ certificate exists.
 
 {docstring HexMatrixTheory.Rank.rank_eq}
 
+With an exact quotient over a nontrivial ring, the producer's `denom` and
+`adj` are exactly `det B` and `adjugate B`.
+
+{docstring HexMatrixTheory.rankCertWith_denom}
+
+{docstring HexMatrixTheory.rankCertWith_adj}
+
 The pivot rows and columns of the first pass are the row and column rank
 profiles: an index belongs to the profile exactly when it raises the rank of
 the rows, or columns, before it.
@@ -183,6 +192,27 @@ the rows, or columns, before it.
 {docstring HexMatrixTheory.rowReduceWith_rows_eq_rowProfile}
 
 {docstring HexMatrixTheory.rowReduceWith_cols_eq_colProfile}
+
+Checked certificates and Mathlib's echelon decompositions
+({name _root_.Echelon.Decomposition}`Echelon.Decomposition`) determine each
+other's rank. A checked certificate together with a lower triangular
+transform `T` of its pivot rows, with nonzero diagonal and putting them in
+echelon form at the certificate's columns, is a decomposition over any
+commutative ring. A certificate alone is not: on `[[1, 1]]` the certificate
+at column `1` checks, but every echelon form has its pivot in column `0`.
+Over a domain every matrix has a decomposition, built from the producer's
+elimination states, and every decomposition's pivot count has a checking
+certificate.
+
+{docstring HexMatrixTheory.RankCert.decomposition}
+
+{docstring HexMatrixTheory.RankCert.decomposition_pivot_card}
+
+{docstring HexMatrixTheory.exists_decomposition}
+
+{docstring HexMatrixTheory.exists_decomposition_of_checkRank}
+
+{docstring HexMatrixTheory.exists_rankCert_of_decomposition}
 
 The `rank` tactic closes `M.rank = r`, `M.rank ≤ r` and `r ≤ M.rank` for a
 closed integer or rational matrix literal. It produces a certificate at
