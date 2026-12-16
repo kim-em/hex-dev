@@ -26,7 +26,9 @@ that the samples compute the signs of the input polynomials at every point of th
 `Family.cells_unique` shows that every point lies in exactly one cell. `Requested` interprets an
 interval between two root endpoints, and `Family.sectorBetween?_correct`,
 `Family.sectorBetween?_signs` and `Family.sectorBetween?_success` treat a sample requested by its
-endpoints.
+endpoints. `Adjacent` states semantic adjacency of a request, and `sector_spec` shows the checked
+request `Sample.sector` succeeds exactly for adjacent requests, with the sample's cell equal to
+the requested interval and its signs valid throughout.
 -/
 
 namespace Hex.RealClosure.Tower.Sample
@@ -474,6 +476,240 @@ theorem Family.sectorBetween?_success {polynomials : List parent.Poly} (family :
   | none => simp [found] at foundSome
   | some region => exact ⟨region.sample, by simp [Family.sectorBetween?, found]⟩
 
+/-- `x` is a root of some nonzero interpreted member of `polynomials`. -/
+@[expose] def Boundary (original : Model parent K) (polynomials : List parent.Poly) (x : K) : Prop :=
+  ∃ p ∈ polynomials, HexPolyTheory.Interpret.interpret original.value original.zero_iff p ≠ 0 ∧
+    (HexPolyTheory.Interpret.interpret original.value original.zero_iff p).IsRoot x
+
+/-- Semantic adjacency of a sector request for `polynomials`. The endpoints are
+strictly ordered, with `-∞` only on the left and `+∞` only on the right; each
+finite endpoint is a boundary of the family; and no boundary lies strictly
+between them. -/
+@[expose] def Adjacent (original : Model parent K) (polynomials : List parent.Poly)
+    (lower upper : Endpoint (Root parent)) : Prop :=
+  (match lower, upper with
+    | .negInf, .posInf | .negInf, .finite _ | .finite _, .posInf => True
+    | .finite a, .finite b => a.denote original < b.denote original
+    | _, _ => False) ∧
+  (∀ root, (lower = .finite root ∨ upper = .finite root) →
+    Boundary original polynomials (root.denote original)) ∧
+  ∀ x, Requested original lower upper x → ¬ Boundary original polynomials x
+
+private theorem sameRoot_iff (original : Model parent K) (a b : Root parent) :
+    sameRoot a b = true ↔ a.denote original = b.denote original := by
+  simp only [sameRoot, decide_eq_true_eq, a.compare_correct b original, compare_eq_iff_eq]
+
+private theorem afterRegions_boundaries (lower : Root parent) (rest : List (Root parent))
+    (region : Region parent) (present : region ∈ afterRegions lower rest)
+    (a b : Endpoint (Root parent)) (coordinates : region.endpoints? = some (a, b)) :
+    (∀ root, a = .finite root → root ∈ lower :: rest) ∧
+      (∀ root, b = .finite root → root ∈ lower :: rest) := by
+  induction rest generalizing lower with
+  | nil =>
+    simp only [afterRegions, List.mem_singleton] at present
+    subst region
+    simp only [Region.endpoints?, Option.some.injEq, Prod.mk.injEq] at coordinates
+    obtain ⟨rfl, rfl⟩ := coordinates
+    simp
+  | cons upper rest ih =>
+    simp only [afterRegions, List.mem_cons] at present
+    rcases present with rfl | later
+    · simp only [Region.endpoints?, Option.some.injEq, Prod.mk.injEq] at coordinates
+      obtain ⟨rfl, rfl⟩ := coordinates
+      simp
+    · obtain ⟨left, right⟩ := ih upper later
+      exact ⟨fun root equal => List.mem_cons_of_mem _ (left root equal),
+        fun root equal => List.mem_cons_of_mem _ (right root equal)⟩
+
+/-- The finite endpoints of every actual sector are boundary handles of the family. -/
+private theorem Family.regions_boundaries {polynomials : List parent.Poly}
+    (family : Family parent polynomials) (region : Region parent) (present : region ∈ family.regions)
+    (a b : Endpoint (Root parent)) (coordinates : region.endpoints? = some (a, b)) :
+    (∀ root, a = .finite root → root ∈ family.boundaries) ∧
+      (∀ root, b = .finite root → root ∈ family.boundaries) := by
+  cases boundaries : family.boundaries with
+  | nil =>
+    simp only [Family.regions, boundaries, List.mem_singleton] at present
+    subst region
+    simp only [Region.endpoints?, Option.some.injEq, Prod.mk.injEq] at coordinates
+    obtain ⟨rfl, rfl⟩ := coordinates
+    simp
+  | cons first rest =>
+    simp only [Family.regions, boundaries, List.mem_cons] at present
+    rcases present with rfl | later
+    · simp only [Region.endpoints?, Option.some.injEq, Prod.mk.injEq] at coordinates
+      obtain ⟨rfl, rfl⟩ := coordinates
+      simp
+    · exact afterRegions_boundaries first rest region later a b coordinates
+
+/-- In a strictly sorted list, two members with no member strictly between
+them are consecutive. -/
+private theorem consecutive (original : Model parent K) (roots : List (Root parent))
+    (sorted : roots.Pairwise (fun a b => a.denote original < b.denote original))
+    (a b : Root parent) (left : a ∈ roots) (right : b ∈ roots)
+    (less : a.denote original < b.denote original)
+    (gap : ∀ r ∈ roots, ¬ (a.denote original < r.denote original ∧ r.denote original < b.denote original)) :
+    ∃ before after, roots = before ++ a :: b :: after := by
+  induction roots with
+  | nil => simp at left
+  | cons c rest ih =>
+    obtain ⟨above, tail⟩ := List.pairwise_cons.mp sorted
+    rcases List.mem_cons.mp left with rfl | later
+    · rcases List.mem_cons.mp right with rfl | rightLater
+      · exact False.elim (lt_irrefl _ less)
+      · cases rest with
+        | nil => simp at rightLater
+        | cons d rest' =>
+          rcases List.mem_cons.mp rightLater with rfl | beyond
+          · exact ⟨[], rest', rfl⟩
+          · have between : a.denote original < d.denote original ∧ d.denote original < b.denote original :=
+              ⟨above d (List.mem_cons_self ..), (List.pairwise_cons.mp tail).1 b beyond⟩
+            exact False.elim (gap d (List.mem_cons_of_mem _ (List.mem_cons_self ..)) between)
+    · have rightRest : b ∈ rest := by
+        rcases List.mem_cons.mp right with rfl | rightLater
+        · exact False.elim (lt_asymm less (above a later))
+        · exact rightLater
+      obtain ⟨before, after, equal⟩ := ih tail later rightRest
+        (fun r member => gap r (List.mem_cons_of_mem _ member))
+      exact ⟨c :: before, after, by rw [equal]; rfl⟩
+
+/-- `Sample.sector` accepts exactly the semantically adjacent requests, and
+every returned sample lies in the requested open interval, which is its cell,
+and computes the input signs at every point of that interval. -/
+theorem sector_spec (original : Model parent K) (polynomials : List parent.Poly)
+    (lower upper : Endpoint (Root parent)) :
+    ((∃ sample, Sample.sector parent polynomials lower upper = some sample) ↔
+      Adjacent original polynomials lower upper) ∧
+    ∀ sample, Sample.sector parent polynomials lower upper = some sample →
+      ∃ realization : Conversion.Model sample.input original,
+        sample.cell.Mem realization.target (realization.target.value sample.value) ∧
+        (∀ x, sample.cell.Mem realization.target x ↔ Requested original lower upper x) ∧
+        ∀ x, Requested original lower upper x →
+          sample.signs polynomials = polynomials.map (fun p => (SignType.sign
+            ((HexPolyTheory.Interpret.interpret original.value original.zero_iff p).eval x) : Int)) := by
+  let family := Sample.family parent polynomials
+  have sorted := family.sorted original
+  have coverage (x : K) : x ∈ family.boundaries.map (fun root => root.denote original) ↔
+      Boundary original polynomials x := family.coverage original x
+  have rootBoundary (root : Root parent) (member : root ∈ family.boundaries) :
+      Boundary original polynomials (root.denote original) :=
+    (coverage _).mp (List.mem_map.mpr ⟨root, member, rfl⟩)
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · rintro ⟨sample, returned⟩
+    change family.sectorBetween? lower upper = some sample at returned
+    cases found : family.regions.find? (matchesRegion lower upper) with
+    | none => simp [Family.sectorBetween?, found] at returned
+    | some region =>
+      have present := List.mem_of_find?_eq_some found
+      have accepted := List.find?_some found
+      obtain ⟨ordered, excluded⟩ := family.regions_correct original region present
+      have outside : ∀ x, Requested original lower upper x → ¬ Boundary original polynomials x := by
+        intro x inside boundary
+        obtain ⟨root, member, equal⟩ := List.mem_map.mp ((coverage x).mpr boundary)
+        exact excluded x ((matchesRegion_correct original lower upper region x accepted).mpr inside)
+          root member equal
+      have ends := family.regions_boundaries region present
+      cases region <;> cases lower <;> cases upper <;>
+        simp only [matchesRegion, Bool.false_eq_true, Bool.and_eq_true] at accepted
+      · exact ⟨trivial, fun root equal => by simp at equal, outside⟩
+      · rename_i r u
+        obtain ⟨_, right⟩ := ends .negInf (.finite r) rfl
+        refine ⟨trivial, ?_, outside⟩
+        simp only [Endpoint.finite.injEq, reduceCtorEq, false_or]
+        rintro root rfl
+        rw [(sameRoot_iff original u r).mp accepted]
+        exact rootBoundary r (right r rfl)
+      · rename_i r l
+        obtain ⟨left, _⟩ := ends (.finite r) .posInf rfl
+        refine ⟨trivial, ?_, outside⟩
+        simp only [Endpoint.finite.injEq, reduceCtorEq, or_false]
+        rintro root rfl
+        rw [← (sameRoot_iff original r l).mp accepted]
+        exact rootBoundary r (left r rfl)
+      · rename_i a b c d
+        obtain ⟨left, right⟩ := ends (.finite a) (.finite b) rfl
+        have lowerEqual := (sameRoot_iff original c a).mp accepted.1
+        have upperEqual := (sameRoot_iff original d b).mp accepted.2
+        refine ⟨?_, ?_, outside⟩
+        · change c.denote original < d.denote original
+          rw [lowerEqual, upperEqual]
+          exact ordered
+        · simp only [Endpoint.finite.injEq]
+          rintro root (rfl | rfl)
+          · rw [lowerEqual]; exact rootBoundary a (left a rfl)
+          · rw [upperEqual]; exact rootBoundary b (right b rfl)
+  · rintro ⟨ordered, ends, outside⟩
+    change ∃ sample, family.sectorBetween? lower upper = some sample
+    have gap (r : Root parent) (member : r ∈ family.boundaries)
+        (inside : Requested original lower upper (r.denote original)) : False :=
+      outside _ inside (rootBoundary r member)
+    have handle (root : Root parent) (boundary : Boundary original polynomials (root.denote original)) :
+        ∃ r ∈ family.boundaries, r.denote original = root.denote original :=
+      List.mem_map.mp ((coverage _).mpr boundary)
+    rcases lower with _ | l | _ <;> rcases upper with _ | u | _ <;> simp only at ordered
+    · obtain ⟨b, member, equal⟩ := handle u (ends u (Or.inr rfl))
+      cases boundaries : family.boundaries with
+      | nil => simp [boundaries] at member
+      | cons first rest =>
+        have le : first.denote original ≤ b.denote original := by
+          rw [boundaries] at member sorted
+          rcases List.mem_cons.mp member with rfl | later
+          · exact le_rfl
+          · exact ((List.pairwise_cons.mp sorted).1 b later).le
+        have same : first.denote original = u.denote original := by
+          rcases le.lt_or_eq with less | same
+          · exact False.elim (gap first (by simp [boundaries]) ⟨trivial, by
+              show first.denote original < u.denote original
+              rw [← equal]
+              exact less⟩)
+          · exact same.trans equal
+        exact family.sectorBetween?_success original (.left first)
+          (family.leftRay_mem first rest boundaries) .negInf (.finite u) .negInf (.finite first) rfl rfl
+          (by simp [Endpoint.map, same])
+    · cases empty : family.boundaries with
+      | nil =>
+        exact family.sectorBetween?_success original .whole (family.wholeLine_mem empty)
+          .negInf .posInf .negInf .posInf rfl rfl rfl
+      | cons first rest =>
+        exact False.elim (gap first (by simp [empty]) ⟨trivial, trivial⟩)
+    · obtain ⟨a, aMember, aEqual⟩ := handle l (ends l (Or.inl rfl))
+      obtain ⟨b, bMember, bEqual⟩ := handle u (ends u (Or.inr rfl))
+      obtain ⟨before, after, split⟩ := consecutive original family.boundaries sorted a b aMember bMember
+        (by rw [aEqual, bEqual]; exact ordered)
+        (fun r member inside => gap r member (by
+          show l.denote original < r.denote original ∧ r.denote original < u.denote original
+          rw [← aEqual, ← bEqual]
+          exact inside))
+      exact family.sectorBetween?_success original (.between a b)
+        (family.bounded_mem before after a b split) (.finite l) (.finite u) (.finite a) (.finite b) rfl
+        (by simp [Endpoint.map, aEqual]) (by simp [Endpoint.map, bEqual])
+    · obtain ⟨a, member, equal⟩ := handle l (ends l (Or.inl rfl))
+      have nonempty : family.boundaries ≠ [] := by
+        intro empty
+        simp [empty] at member
+      let last := family.boundaries.getLast nonempty
+      have split := (List.dropLast_append_getLast nonempty).symm
+      have le : a.denote original ≤ last.denote original := by
+        have pairs := sorted
+        rw [split] at member pairs
+        rcases List.mem_append.mp member with earlier | final
+        · exact ((List.pairwise_append.mp pairs).2.2 a earlier last (List.mem_singleton_self _)).le
+        · rw [List.mem_singleton.mp final]
+      have same : l.denote original = last.denote original := by
+        rcases le.lt_or_eq with less | same
+        · exact False.elim (gap last (List.getLast_mem nonempty) ⟨by
+            show l.denote original < last.denote original
+            rw [← equal]
+            exact less, trivial⟩)
+        · exact equal.symm.trans same
+      exact family.sectorBetween?_success original (.right last)
+        (family.rightRay_mem _ last split) (.finite l) .posInf (.finite last) .posInf rfl
+        (by simp [Endpoint.map, same]) rfl
+  · intro sample returned
+    obtain ⟨realization, checked, same⟩ := family.sectorBetween?_correct original lower upper sample returned
+    exact ⟨realization, (Cell.contains_correct realization.target _ _).mp checked, same,
+      fun x inside => family.sectorBetween?_signs original lower upper sample returned x inside⟩
+
 end Hex.RealClosure.Tower.Sample
 
 /-- info: 'Hex.RealClosure.Tower.Sample.Region.sample_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -515,3 +751,7 @@ end Hex.RealClosure.Tower.Sample
 /-- info: 'Hex.RealClosure.Tower.Sample.Family.sectorBetween?_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Sample.Family.sectorBetween?_success
+
+/-- info: 'Hex.RealClosure.Tower.Sample.sector_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Sample.sector_spec

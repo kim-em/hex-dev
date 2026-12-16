@@ -7,7 +7,7 @@ module
 
 public import HexRealClosure.Sample
 public import HexRealClosureTheory.RootCollection
-public import HexRealClosureTheory.RootMerge
+public import HexRealClosureTheory.RootList
 public import TauCeti.FieldTheory.RealClosure.IVT
 import all HexRealClosure.Sample
 
@@ -23,10 +23,9 @@ without roots in a cell has constant sign there, by the intermediate value prope
 polynomials over real closed fields (so `K` may be non-Archimedean).
 
 For a family of polynomials, `Sample.roots_mem` shows `Sample.roots` collects exactly the roots
-of its nonzero members, and `Sample.boundaries_mem` and `Sample.boundaries_sorted` show the
-boundaries are those roots in strictly increasing order. For a `Partition`,
-`Partition.coverage` and `Partition.sorted` describe its boundary values in the shared model from
-`RootCollection`, `Partition.cells_unique` shows every point lies in exactly one returned cell,
+of its nonzero members. For a `Partition`, whose boundaries are those roots ordered and
+deduplicated by `Root.sort` before collection, `Partition.coverage` and `Partition.sorted` describe
+its boundary values in the shared model from `RootCollection`, `Partition.cells_unique` shows every point lies in exactly one returned cell,
 `Partition.sectors_correct` and `Partition.sections_correct` show each sample lies in its cell,
 with sectors root-free and sections at roots, and `Partition.sector_signs` shows
 `Sample.signs` gives the sign vector at every point of a sector. `Partition.sectorBetween?_success`
@@ -106,30 +105,6 @@ theorem Cell.sign_eq [IsRealClosed K] (model : Model context K) (cell : Cell con
   · rw [sign_eq_neg_one_iff.mpr ha, sign_eq_neg_one_iff.mpr hb]
 
 namespace Sample
-
-private theorem exact (model : Model context K) (a b : context.Value) (order : Ordering)
-    (compared : (Except.ok (context.compare a b) : Except Empty Ordering) = .ok order) :
-    order = Ord.compare (model.value a) (model.value b) := by
-  rw [← Except.ok.inj compared]
-  rcases lt_trichotomy (model.value a) (model.value b) with less | equal | greater
-  · rw [(compare_lt model a b).mpr less, compare_lt_iff_lt.mpr less]
-  · rw [(compare_eq model a b).mpr equal, compare_eq_iff_eq.mpr equal]
-  · rw [(compare_gt model a b).mpr greater, compare_gt_iff_gt.mpr greater]
-
-private theorem keeps (model : Model context K) (a _b c : context.Value)
-    (kept : (Except.ok a : Except Empty context.Value) = .ok c) :
-    model.value c = model.value a := by
-  rw [Except.ok.inj kept]
-
-/-- Boundary sorting retains precisely the same interpreted root values. -/
-theorem boundaries_mem (model : Model context K) (values : List context.Value) (x : K) :
-    x ∈ (boundaries context values).map model.value ↔ x ∈ values.map model.value :=
-  Merge.sort_mem model.value (exact model) (keeps model) values (boundaries_eq context values) x
-
-/-- Every boundary occurs once in strict interpreted order. -/
-theorem boundaries_sorted (model : Model context K) (values : List context.Value) :
-    (boundaries context values).Pairwise (fun a b => model.value a < model.value b) :=
-  Merge.sort_sorted model.value (exact model) (keeps model) values (boundaries_eq context values)
 
 omit [DecidableEq K] in
 private theorem bounded_mem (model : Model context K) (a b : context.Value)
@@ -366,14 +341,20 @@ theorem roots_mem (original : Model parent K) (polynomials : List parent.Poly) (
 theorem Partition.model {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (original : Model parent K) : Nonempty (Collection.Model family.collection original) := by
   rw [family.collected]
-  exact (Context.collect_success original (roots parent polynomials)).2
+  exact (Context.collect_success original _).2
 
 /-- The returned boundary values have strict order in every compatible collection model. -/
 theorem Partition.sorted {polynomials : List parent.Poly} (family : Partition parent polynomials)
     (original : Model parent K) (model : Collection.Model family.collection original) :
     family.values.Pairwise (fun a b => model.input.target.value a < model.input.target.value b) := by
+  have sources : family.collection.sources = Root.sort (roots parent polynomials) := by
+    rw [family.collected]
+    exact Context.collect_sources original _
+  have ordered := model.sorted (by
+    rw [sources, List.pairwise_map]
+    exact Root.sort_sorted original _)
   rw [family.ordered]
-  exact boundaries_sorted model.input.target _
+  exact List.pairwise_map.mp ordered
 
 /-- Sorting and semantic deduplication preserve the complete family of roots. -/
 theorem Partition.coverage {polynomials : List parent.Poly} (family : Partition parent polynomials)
@@ -381,10 +362,10 @@ theorem Partition.coverage {polynomials : List parent.Poly} (family : Partition 
     x ∈ family.values.map model.input.target.value ↔
       ∃ p ∈ polynomials, HexPolyTheory.Interpret.interpret original.value original.zero_iff p ≠ 0 ∧
         (HexPolyTheory.Interpret.interpret original.value original.zero_iff p).IsRoot x := by
-  have sources : family.collection.sources = roots parent polynomials := by
+  have sources : family.collection.sources = Root.sort (roots parent polynomials) := by
     rw [family.collected]
     exact Context.collect_sources original _
-  rw [family.ordered, boundaries_mem, model.values, sources]
+  rw [family.ordered, model.values, sources, Root.sort_mem]
   exact roots_mem original polynomials x
 
 /-- The actual returned sections and sectors partition the common ambient field:
@@ -506,14 +487,14 @@ theorem Partition.sectorBetween?_success {polynomials : List parent.Poly}
         simp_all [sameEndpoint, Endpoint.map, model.input.target.equal_spec]
     rw [same lower a lowerEqual, same upper b upperEqual]
     rfl
+  rw [Partition.sectorBetween?_eq family]
   cases found : (Sample.sectors family.collection.input.context family.values).find?
       (requested family.collection.input.context lower upper) with
   | none =>
     have rejected := List.find?_eq_none.mp found point member
     exact False.elim (rejected accepted)
   | some chosen =>
-    exact ⟨Tower.Sample.mk family.collection.input chosen.1 chosen.2, by
-      simp [Partition.sectorBetween?, found]⟩
+    exact ⟨Tower.Sample.mk family.collection.input chosen.1 chosen.2, by simp⟩
 
 /-- A checked boundary request denotes exactly the requested open sector,
 under the same actual model as the complete family. -/
@@ -527,11 +508,12 @@ theorem Partition.sectorBetween?_correct {polynomials : List parent.Poly}
       ∀ x, sample.cell.Mem realization.target x ↔
         (Cell.sector lower upper).Mem model.input.target x := by
   have member := family.sectorBetween?_mem lower upper sample returned
+  rw [Partition.sectorBetween?_eq family] at returned
   cases found : (Sample.sectors family.collection.input.context family.values).find?
       (requested family.collection.input.context lower upper) with
-  | none => simp [Partition.sectorBetween?, found] at returned
+  | none => simp [found] at returned
   | some point =>
-    simp only [Partition.sectorBetween?, found, Option.map_some, Option.some.injEq] at returned
+    simp only [found, Option.map_some, Option.some.injEq] at returned
     subst sample
     have accepted := List.find?_some found
     cases cell : point.2 with
