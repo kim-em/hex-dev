@@ -330,10 +330,12 @@ with `Decomposition.rank_eq : A.rank = #{i | pivot i ≠ ⊤}` under
 `[IsDomain R]`. Its checker is the `Decidable (A.IsPivotedBy l)` instance of
 `Mathlib/LinearAlgebra/Matrix/Echelon/Pivot.lean`, run by `decide` in the
 kernel on the product `L * A.submatrix σ id` (`certifyCondition` in
-`Mathlib/Tactic/Echelon/Bareiss.lean`). It carries an `n × n`
-transform and no minor; the Hex certificate carries an `r × r` adjugate
-and no transform. Neither is a projection of the other, and the two
-conversions below each compute one `r × r` object. The adapters live in
+`Mathlib/Tactic/Echelon/Bareiss.lean`). It carries a square transform on
+the rows and no minor; the Hex certificate carries an `r × r` adjugate
+and no transform. Neither is a projection of the other: the forward
+adapter below takes the `r × r` transform `T` of the pivot rows as input,
+and the reverse direction goes through certificate completeness. The
+adapters live in
 `HexRankTheory/Decomposition.lean`, with `e := matrixEquiv`.
 
 **From a Hex certificate.** The rows of a certificate passing identity 2
@@ -373,7 +375,8 @@ over `[CommRing R] [DecidableEq R]`, no domain hypothesis, with
 
 ```text
 σ     := the permutation moving c.rows to positions 0 … r - 1 in order
-L     := [[T, 0], [-(M.submatrix id c.cols.get restricted to non-pivot rows) * e c.adj, d • 1]]
+L i   := row i of T on the pivot block, for i < r
+L i   := -(M[σ i, c.cols] * e c.adj) on the pivot block and d at i, for i ≥ r
 pivot := fun i => if i < r then ↑(c.cols.get i) else ⊤
 ```
 
@@ -407,7 +410,7 @@ second is the first together with `Decomposition.rank_eq` and
 sets.
 
 The same invariant fixes the producer's normalisation: with an exact
-quotient, the second pass over `[B | 1]` picks its pivot rows in the order
+quotient over a nontrivial ring, the second pass over `[B | 1]` picks its pivot rows in the order
 `0, 1, …, r - 1`, since the eliminated entry of row `k` before column `k` is
 the leading `(k + 1) × (k + 1)` minor of `B`, nonzero because `B`'s rows are
 in elimination order. So

@@ -241,8 +241,8 @@ the checker, and the field names are chosen for the producer's values.
 
 The vectors `rows` and `cols` are index selections, not sets: they may be
 in any order, and the checker imposes no ordering or distinctness
-condition on them. A repeated row index fails identity 2 over every
-commutative ring: two equal rows of `B` give two equal rows of
+condition on them. With `d ≠ 0`, a repeated row index fails identity 2
+over every commutative ring: two equal rows of `B` give two equal rows of
 `B * adj = d • 1`, so `d = 0`. Over a domain a repeated column index fails
 too, since `B` then has two equal columns, hence `det B = 0`, while
 `det B · det adj = d ^ rank ≠ 0`. Distinctness is then a consequence of a

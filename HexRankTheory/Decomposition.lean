@@ -16,7 +16,8 @@ public section
 # Rank certificates and echelon decompositions
 
 A checked rank certificate together with a lower triangular transform `T` of
-its pivot rows, putting them in echelon form at the certificate's columns,
+its pivot rows with nonzero diagonal, putting them in echelon form at the
+certificate's columns,
 gives Mathlib's `Echelon.Decomposition`: the permutation brings the pivot rows
 to the top in certificate order, and the remaining rows are cleared by the
 certificate's all-column identity. Conversely a decomposition determines the

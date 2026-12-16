@@ -61,7 +61,8 @@ open HexMatrixTheory
   `exists_decomposition`, `exists_decomposition_of_checkRank` and
   `exists_rankCert_of_decomposition`: conversions between checked
   certificates and Mathlib's `Echelon.Decomposition`;
-- `rankCertWith_denom` and `rankCertWith_adj`: with an exact quotient the
+- `rankCertWith_denom` and `rankCertWith_adj`: with an exact quotient over a
+  nontrivial ring the
   producer's `denom` and `adj` are exactly `det B` and `adjugate B`;
 - `rank_map_eq`, `rank_map_eq_rank_fractionRing`, `rank_eq_ratFunc_rank'`:
   rank invariance under extension of scalars to a fraction field;
@@ -107,7 +108,8 @@ theorem rank_map_eq [CommRing R] [IsDomain R] {K : Type v} [Field K] [Algebra R 
 `Echelon.Decomposition`, a predicate on `L`, `σ` and `pivot`:
 `RankCert.decomposition` builds a decomposition with `c.rank` pivots from a
 checked certificate and a lower triangular transform `T` of its pivot rows
-putting them in echelon form, over any commutative ring, and
+with nonzero diagonal putting them in echelon form, over any commutative
+ring, and
 `exists_rankCert_of_decomposition` gives a checking certificate of a
 decomposition's pivot count over a domain. Over a domain every matrix has a
 decomposition (`exists_decomposition`), built from the producer's elimination

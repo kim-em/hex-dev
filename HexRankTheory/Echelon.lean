@@ -29,7 +29,8 @@ rows of a lower triangular matrix `L` with nonzero diagonal, and
 `L * A.submatrix σ id` is in echelon form with pivots `γ`
 (`exists_decomposition`).
 
-With an exact quotient the second pass over `[B | 1]` chooses its pivot rows
+With an exact quotient over a nontrivial ring the second pass over `[B | 1]`
+chooses its pivot rows
 in the order `0, 1, …, r - 1`: before column `k` its pivot rows are `0, …, k - 1`,
 and the eliminated entry of row `k` there is the leading `(k + 1) × (k + 1)`
 minor of `B`, which is nonzero. So the certificate's `denom` and `adj` are
@@ -542,7 +543,8 @@ theorem exists_decomposition_of_checkRank [IsDomain R] {A : Hex.Matrix R n m}
   obtain ⟨L, σ, pivot, hD⟩ := exists_decomposition A
   exact ⟨L, σ, pivot, hD, hD.rank_eq.symm.trans (checkRank_sound h)⟩
 
-/-- With an exact quotient, the certificate's denominator is exactly the
+/-- With an exact quotient over a nontrivial ring, the certificate's
+denominator is exactly the
 determinant of its block `B`. -/
 theorem rankCertWith_denom {quot : R → R → R} (hquot : ∀ a b : R, b ≠ 0 → quot (a * b) b = a)
     (h1 : (1 : R) ≠ 0) (A : Hex.Matrix R n m) :
@@ -551,7 +553,8 @@ theorem rankCertWith_denom {quot : R → R → R} (hquot : ∀ a b : R, b ≠ 0 
         (Hex.Matrix.rankCertWith quot A).cols)).det :=
   (augment_denom_adj hquot h1 _ (selectedSubmatrix_lead hquot h1 A)).1
 
-/-- With an exact quotient, the certificate's `adj` is exactly the adjugate of
+/-- With an exact quotient over a nontrivial ring, the certificate's `adj` is
+exactly the adjugate of
 its block `B`. -/
 theorem rankCertWith_adj {quot : R → R → R} (hquot : ∀ a b : R, b ≠ 0 → quot (a * b) b = a)
     (h1 : (1 : R) ≠ 0) (A : Hex.Matrix R n m) :
