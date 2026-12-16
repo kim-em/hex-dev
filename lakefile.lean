@@ -911,6 +911,12 @@ lean_lib HexCADTheoryReplay where
   srcDir := "conformance"
   globs := #[.one `HexCADTheory.Replay]
 
+-- `cad` proof-probe examples (`libraries.yml: proof_probes`).
+-- ci: lib
+lean_lib HexCADTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexCADTheory.ProofProbe.Examples].map Glob.one
+
 -- ci: lib
 @[default_target]
 lean_lib HexSignDet where

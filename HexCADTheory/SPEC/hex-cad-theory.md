@@ -122,7 +122,10 @@ the certificate's operator, and concludes with `checkQE_sound_prenex`, so
 `conformance/HexCADTheory/Replay.lean` (lean_lib `HexCADTheoryReplay`, in
 CI) replays exported certificates of corpus cases in the kernel under each
 operator, independently of the tactic's operator choice. Kahan's ellipse
-problem is the manual target `HexCADTheoryKahan`, outside CI.
+problem is the manual target `HexCADTheoryKahan`, outside CI. The
+proof-probe root `bench/HexCADTheory/ProofProbe` (lean_lib
+`HexCADTheoryProofProbe`, built in CI) runs `cad` on representative goals
+under each operator.
 
 ## Deferred
 
