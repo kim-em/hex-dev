@@ -1136,6 +1136,19 @@
       "previous_order": 5809,
       "capsule": "raw/f4-cactus-751604f29-fc64f5046c3d.tar.xz",
       "capsule_sha256": "ceb8f824bd21a62d102f29b5c52eca15f3402d0ea65d1a16b5a842d611e26f56"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "f7536d5ed4b697aa7a4ed4d40598320dbfe3bcb0",
+      "commit": "b46414aee6b4410e5937fafdc7c4af03eb65fca7",
+      "pr": 11627,
+      "pr_commit": "b46414aee6b4410e5937fafdc7c4af03eb65fca7",
+      "subject": "fix(main): restore the tree reverted by #11627's squash; keep only its matrix_delayed change (Part of #10987) (#11631)",
+      "date": "2026-12-17",
+      "order": 5852,
+      "previous_order": 5850,
+      "capsule": "raw/f4-cactus-b46414aee-b47462bc087f.tar.xz",
+      "capsule_sha256": "5cbf601ba5198f2c65c0753edb8adc9359e8b61aff9e38ed59d9a4eb289ad7cc"
     }
   ],
   "comparators": {
