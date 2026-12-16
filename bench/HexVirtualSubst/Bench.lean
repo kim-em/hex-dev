@@ -61,10 +61,21 @@ def prepTable (k : Nat) : Formula × Formula :=
   let φ := conj ((List.range k).map fun (i : Nat) => .atom [([1], 1), ([0], -(i : Int))] .gt)
   (φ, .and φ φ)
 
+/-- `⋀ᵢ xⁱ⁺¹ > 0`: `k` literals over distinct polynomials, in increasing
+`ListPoly.cmp` order. -/
+def prepLiterals (k : Nat) : Formula :=
+  conj ((List.range k).map fun (i : Nat) => .atom [([i + 1], 1)] .gt)
+
+/-- `k` distinct polynomials `xⁱ⁺¹`, in increasing `ListPoly.cmp` order, each twice. -/
+def prepPolys (k : Nat) : List ListPoly :=
+  (List.range k).flatMap fun (i : Nat) => [[([i + 1], 1)], [([i + 1], 1)]]
+
 def elim (φ : Formula) := Kernel.elim 1 φ
 def table (p : Formula × Formula) := signEquiv p.1 p.2 (3 ^ 20)
 def points (φ : Formula) := (testPoints 1 φ).length
 def coefficients (p : ListPoly) := ListPoly.quadratic 1 p
+def literals (φ : Formula) := Formula.simplify φ
+def distinct (ps : List ListPoly) := (ListPoly.distinct ps).length
 
 /- Cost model: `k` affine atoms give `2k + 1` test points (`−∞`, and a root
 and its right interval per atom), and each point substitutes into all `k` atoms
@@ -108,6 +119,31 @@ row, and each sign lookup zips the `k`-entry table: `Θ(3^k * k)`. -/
 setup_benchmark table k => 3 ^ k * k with prep := prepTable
   where {
     paramSchedule := .custom #[5, 6, 7, 8, 9]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: simplifying a conjunction of `k` literals normalizes each atom
+and merges it into the literal table along one path of a balanced tree
+(`combineImpl`), then sorts the entries by position: `Θ(k log k)`. Increasing
+polynomials are the unbalanced `Lits` tree's worst case, a path of length `k`. -/
+setup_benchmark literals k => k * Nat.log2 (k + 1) with prep := prepLiterals
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: `2k` insertions into a balanced search tree of at most `k`
+polynomials (`distinctImpl`): `Θ(k log k)`. Increasing polynomials are the
+unbalanced `Tree`'s worst case. -/
+setup_benchmark distinct k => k * Nat.log2 (k + 1) with prep := prepPolys
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3

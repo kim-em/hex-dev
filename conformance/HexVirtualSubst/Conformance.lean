@@ -663,6 +663,36 @@ example : Order.orderBy .existsReal 2 2 [5, 5, 3] .tt (10 - ·) = [4, 3, 2] := b
 #guard Order.orderBy .existsReal 2 2 [0] .tt (fun _ => 0) == [4, 3, 2]
 example : Order.orderBy .existsReal 2 2 [0] .tt (fun _ => 0) = [4, 3, 2] := by decide
 example : Order.orderBy .existsReal 2 2 [7, 7, 7] .tt (fun _ => 0) = [2, 3, 4] := by decide
+-- `cmp` order: `p₂ < p₀ < p₁`.
+#guard ListPoly.distinct [p₁, p₀, p₂, p₀, p₁, p₂] == [p₂, p₀, p₁]
+example : ListPoly.distinct [p₁, p₀, p₂, p₀, p₁, p₂] = [p₂, p₀, p₁] := by decide
+#guard ListPoly.distinct [p₂, p₀, p₁] == [p₂, p₀, p₁]
+-- Literals over one polynomial merge at its first position; repeated children drop.
+private def b₀ : Formula := .not (.atom p₂ .eq)
+#guard Simplify.combine true
+    [.atom p₀ .ge, .atom p₁ .lt, b₀, .atom p₀ .ne, .atom p₁ .le, b₀] ==
+  .and (.atom p₀ .gt) (.and (.atom p₁ .lt) b₀)
+example : Simplify.combine true
+    [.atom p₀ .ge, .atom p₁ .lt, b₀, .atom p₀ .ne, .atom p₁ .le, b₀] =
+  .and (.atom p₀ .gt) (.and (.atom p₁ .lt) b₀) := by decide
+#guard Simplify.combine false [.atom p₁ .gt, .atom p₂ .lt, .atom p₀ .eq, .atom p₂ .gt] ==
+  .or (.atom p₁ .gt) (.or (.atom p₂ .ne) (.atom p₀ .eq))
+example : Simplify.combine false [.atom p₁ .gt, .atom p₂ .lt, .atom p₀ .eq, .atom p₂ .gt] =
+  .or (.atom p₁ .gt) (.or (.atom p₂ .ne) (.atom p₀ .eq)) := by decide
+#guard Simplify.combine false [.atom p₀ .lt, .atom p₀ .ge] == .tt
+-- Above the short-input cutoffs (48 entries, 32 children), on the balanced trees.
+private def mono (i : Nat) : ListPoly := [([i + 1], 1)]
+#guard ListPoly.distinct ((List.range 30).reverse.flatMap fun i => [mono i, mono i]) ==
+  (List.range 30).map mono
+example : ListPoly.distinct ((List.range 30).reverse.flatMap fun i => [mono i, mono i]) =
+    (List.range 30).map mono := by decide
+private def longChain : List Formula :=
+  ((List.range 20).reverse.map fun i => .atom (mono i) .ge) ++
+    ((List.range 20).reverse.map fun i => .atom (mono i) .ne)
+#guard Simplify.combine true longChain ==
+  Simplify.join true ((List.range 20).reverse.map fun i => .atom (mono i) .gt)
+example : Simplify.combine true longChain =
+    Simplify.join true ((List.range 20).reverse.map fun i => .atom (mono i) .gt) := by decide
 private def sₐ : SignSet := ⟨true, false, false⟩
 #guard Simplify.byPosition [(2, p₀, sₐ), (1, p₁, sₐ), (2, p₂, sₐ), (0, p₀, sₐ)] ==
   [(0, p₀, sₐ), (1, p₁, sₐ), (2, p₀, sₐ), (2, p₂, sₐ)]
