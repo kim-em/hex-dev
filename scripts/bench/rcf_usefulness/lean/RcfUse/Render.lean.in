@@ -1,0 +1,297 @@
+module
+
+public meta import Lean.Meta
+public meta import Lean.Elab.Tactic.Basic
+
+/-!
+# Rendering real-arithmetic goals as Lean source
+
+`render` prints a proposition over `ℝ` as Lean source that re-elaborates to the
+same proposition under `import Mathlib`, and records the features it meets:
+`div`, `abs`, `max`, `sqrt`, `pi`, `rpow`, `pow_var`, `transcendental`,
+`decimal`, `other:<head>` and `type:<type>`. A goal is polynomial when the only
+features are `div_num` (division by a numeral) or none.
+-/
+
+public meta section
+
+open Lean Meta
+
+namespace RcfUse
+
+structure St where
+  feats : Std.HashSet String := {}
+  names : Std.HashMap FVarId String := {}
+  used : Std.HashSet String := {}
+  /-- Real free variables of the context met while rendering, in order. -/
+  vars : Array FVarId := #[]
+  /-- Whether real-valued subterms outside the language become fresh variables. -/
+  atoms : Bool := false
+  /-- Generalized atoms: the term, its variable name, and whether it is a `Nat.cast`. -/
+  atomList : Array (Expr × String × Bool) := #[]
+  /-- Variables bound by quantifiers of the goal. -/
+  bound : Array FVarId := #[]
+
+abbrev RM := StateT St MetaM
+
+def feat (s : String) : RM Unit := modify fun st => { st with feats := st.feats.insert s }
+
+def validIdent (s : String) : Bool :=
+  !s.isEmpty && !s.contains '✝' && !s.contains '.' && s.all (fun c => c != ' ') &&
+    s.front.isAlpha && !(["fun", "at", "by", "have", "show", "from", "λ", "Type", "Prop",
+      "with", "if", "then", "else", "do", "let", "in", "match", "end", "open", "π"].contains s)
+
+/-- A source name for a free variable: its user name when that is a fresh valid
+identifier, otherwise `v<k>`. -/
+def nameOf (fv : FVarId) : RM String := do
+  if let some n := (← get).names[fv]? then return n
+  let raw := (← fv.getUserName).eraseMacroScopes.toString
+  let mut n := raw
+  if !validIdent raw || (← get).used.contains raw then
+    let mut k := (← get).used.size
+    n := s!"v{k}"
+    while (← get).used.contains n do
+      k := k + 1
+      n := s!"v{k}"
+  modify fun st => { st with names := st.names.insert fv n, used := st.used.insert n }
+  return n
+
+def isReal (ty : Expr) : MetaM Bool := do
+  let ty ← whnfR (← instantiateMVars ty)
+  return ty.isConstOf `Real
+
+def natLit? (e : Expr) : MetaM (Option Nat) := do
+  let e := (← instantiateMVars e).consumeMData
+  if let some n := e.rawNatLit? then return some n
+  match e.getAppFnArgs with
+  | (``OfNat.ofNat, #[_, n, _]) => return n.rawNatLit?
+  | _ => return none
+
+def paren (b : Bool) (s : String) : String := if b then s!"({s})" else s
+
+mutual
+
+/-- Render a real-valued term at precedence `p`. -/
+partial def term (e : Expr) (p : Nat := 0) : RM String := do
+  let e := (← instantiateMVars e).consumeMData
+  if e.isFVar then
+    let fv := e.fvarId!
+    if let some v ← fv.getValue? then return ← term v p
+    unless (← get).vars.contains fv do
+      modify fun st => { st with vars := st.vars.push fv }
+    return ← nameOf fv
+  match e.getAppFnArgs with
+  | (``HAdd.hAdd, #[_, _, _, _, a, b]) =>
+      return paren (p > 65) s!"{← term a 65} + {← term b 66}"
+  | (``HSub.hSub, #[_, _, _, _, a, b]) =>
+      return paren (p > 65) s!"{← term a 65} - {← term b 66}"
+  | (``HMul.hMul, #[_, _, _, _, a, b]) =>
+      return paren (p > 70) s!"{← term a 70} * {← term b 71}"
+  | (``HDiv.hDiv, #[_, _, _, _, a, b]) =>
+      if (← natLit? b).isSome then feat "div_num" else feat "div"
+      return paren (p > 70) s!"{← term a 70} / {← term b 71}"
+  | (``Neg.neg, #[_, _, a]) =>
+      return paren true s!"-{← term a 75}"
+  | (`Inv.inv, #[_, _, a]) =>
+      feat "div"
+      return paren (p > 70) s!"{← term a 1024}⁻¹"
+  | (``HPow.hPow, #[_, ety, _, _, a, n]) =>
+      if let some k ← natLit? n then
+        if (← whnfR ety).isConstOf ``Nat then
+          return paren (p > 75) s!"{← term a 76} ^ {k}"
+      if (← isReal ety) then feat "rpow" else feat "pow_var"
+      return paren (p > 75) s!"{← term a 76} ^ {← exp n}"
+  | (``OfNat.ofNat, #[_, n, _]) =>
+      match n.rawNatLit? with
+      | some k => return s!"{k}"
+      | none => other e
+  | (`OfScientific.ofScientific, _) =>
+      feat "decimal"
+      return paren true s!"({← ppE e} : ℝ)"
+  | (`Nat.cast, #[_, _, a]) =>
+      if let some k ← natLit? a then return s!"{k}"
+      other e
+  | (`abs, #[_, _, _, a]) =>
+      feat "abs"
+      return s!"|{← term a}|"
+  | (`Max.max, #[_, _, a, b]) =>
+      feat "max"
+      return paren (p > 1000) s!"max {← term a 1024} {← term b 1024}"
+  | (`Min.min, #[_, _, a, b]) =>
+      feat "max"
+      return paren (p > 1000) s!"min {← term a 1024} {← term b 1024}"
+  | (`Real.sqrt, #[a]) =>
+      feat "sqrt"
+      return paren (p > 1000) s!"Real.sqrt {← term a 1024}"
+  | (`Real.pi, #[]) =>
+      feat "pi"
+      return "Real.pi"
+  | (`Real.rpow, #[a, b]) =>
+      feat "rpow"
+      return paren (p > 75) s!"{← term a 76} ^ {← term b 76}"
+  | (f, args) =>
+      if [`Real.exp, `Real.log, `Real.sin, `Real.cos, `Real.tan, `Real.arctan].contains f
+          && args.size == 1 then
+        if let some n ← atom? e then return n
+        feat "transcendental"
+        return paren (p > 1000) s!"{f} {← term args[0]! 1024}"
+      other e
+
+partial def exp (n : Expr) : RM String := do
+  if (← isReal (← inferType n)) then term n 76
+  else
+    feat "nonreal_exponent"
+    return paren true (← ppE n)
+
+/-- In atom mode, the variable standing for the real-valued term `e`. -/
+partial def atom? (e : Expr) : RM (Option String) := do
+  let st ← get
+  unless st.atoms do return none
+  if e.hasLooseBVars || e.hasMVar || e.hasAnyFVar st.bound.contains then return none
+  unless ← isReal (← inferType e) do return none
+  if let some (_, n, _) := st.atomList.find? (·.1 == e) then return some n
+  let mut k := st.atomList.size + 1
+  while st.used.contains s!"t{k}" do k := k + 1
+  let n := s!"t{k}"
+  let cast := e.isAppOfArity `Nat.cast 3
+  modify fun st => { st with atomList := st.atomList.push (e, n, cast), used := st.used.insert n }
+  feat "atom"
+  return some n
+
+partial def other (e : Expr) : RM String := do
+  if let some n ← atom? e then return n
+  let hd := e.getAppFn
+  match hd with
+  | .const n _ => feat s!"other:{n}"
+  | .fvar _ => feat "other:fvar_app"
+  | _ => feat "other:term"
+  return paren true (← ppE e)
+
+partial def ppE (e : Expr) : RM String := do
+  return toString (← ppExpr e)
+
+/-- Render a proposition at precedence `p`. -/
+partial def prop (e : Expr) (p : Nat := 0) : RM String := do
+  let e := (← instantiateMVars e).consumeMData
+  let cmp (op : String) (ty a b : Expr) : RM String := do
+    unless (← isReal ty) do feat s!"type:{← ppE ty}"
+    let l ← term a 51
+    let l := if a.hasFVar || b.hasFVar then l else s!"({l} : ℝ)"
+    return paren (p > 50) s!"{l} {op} {← term b 51}"
+  match e.getAppFnArgs with
+  | (``LT.lt, #[ty, _, a, b]) => cmp "<" ty a b
+  | (``LE.le, #[ty, _, a, b]) => cmp "≤" ty a b
+  | (``GT.gt, #[ty, _, a, b]) => cmp ">" ty a b
+  | (``GE.ge, #[ty, _, a, b]) => cmp "≥" ty a b
+  | (``Eq, #[ty, a, b]) => cmp "=" ty a b
+  | (``Ne, #[ty, a, b]) => cmp "≠" ty a b
+  | (``Not, #[a]) => return paren (p > 40) s!"¬{← prop a 40}"
+  | (``And, #[a, b]) => return paren (p > 35) s!"{← prop a 36} ∧ {← prop b 35}"
+  | (``Or, #[a, b]) => return paren (p > 30) s!"{← prop a 31} ∨ {← prop b 30}"
+  | (``Iff, #[a, b]) => return paren (p > 20) s!"{← prop a 21} ↔ {← prop b 21}"
+  | (``True, #[]) => return "True"
+  | (``False, #[]) => return "False"
+  | (``Exists, #[ty, .lam n _ body bi]) =>
+      unless (← isReal ty) do feat s!"type:{← ppE ty}"
+      withLocalDecl n bi ty fun x => do
+        modify fun st => { st with bound := st.bound.push x.fvarId! }
+        let xs ← nameOf x.fvarId!
+        return paren (p > 0) s!"∃ {xs} : ℝ, {← prop (body.instantiate1 x)}"
+  | _ =>
+    match e with
+    | .forallE n ty body bi =>
+      if !body.hasLooseBVars then
+        if (← isProp ty) then
+          return paren (p > 25) s!"{← prop ty 26} → {← prop body 25}"
+        feat "other:nonprop_arrow"
+        return paren true (← ppE e)
+      unless (← isReal ty) do feat s!"type:{← ppE ty}"
+      withLocalDecl n bi ty fun x => do
+        modify fun st => { st with bound := st.bound.push x.fvarId! }
+        let xs ← nameOf x.fvarId!
+        return paren (p > 0) s!"∀ {xs} : ℝ, {← prop (body.instantiate1 x)}"
+    | _ =>
+      match e.getAppFn with
+      | .const n _ => feat s!"other:{n}"
+      | _ => feat "other:prop"
+      return paren true (← ppE e)
+
+end
+
+/-- Features that keep a goal polynomial. -/
+def polyFeat (f : String) : Bool := f == "div_num"
+
+/-- The result of rendering a goal with its local context. -/
+structure Rendered where
+  statement : String
+  feats : Array String
+  dropped : Nat
+  kept : Nat
+  deriving ToJson
+
+/-- Render the main goal `g` as `example (vars : ℝ) (hyps) : target`.
+Hypotheses that are not real-arithmetic propositions over real variables are
+dropped; the target's features are always recorded. -/
+def renderGoal (g : MVarId) (atoms : Bool := false) : MetaM Rendered := g.withContext do
+  let tgt ← instantiateMVars (← g.getType)
+  let (tgtS, st) ← (prop tgt).run { atoms }
+  let mut st := st
+  let mut hyps : Array String := #[]
+  let mut dropped := 0
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ← isProp ty then
+      let (s, st') ← (prop ty).run { st with feats := {} }
+      let ok := st'.feats.toList.all fun f => polyFeat f || ["abs", "max", "sqrt", "pi", "div",
+        "rpow", "decimal", "atom"].contains f
+      let lctx ← getLCtx
+      let allVarsReal ← st'.vars.allM fun fv => do
+        match lctx.find? fv with
+        | some d => isReal d.type
+        | none => pure true
+      if ok && allVarsReal then
+        let (n, st'') ← (nameOf d.fvarId).run st'
+        st := { st'' with feats := st'.feats.fold (init := st.feats) fun acc f => acc.insert f }
+        hyps := hyps.push s!"({n} : {s})"
+      else
+        dropped := dropped + 1
+  -- variable binders, in context order
+  let mut vars : Array String := #[]
+  let mut nonreal := false
+  for d in ← getLCtx do
+    if st.vars.contains d.fvarId then
+      if ← isReal d.type then
+        vars := vars.push ((st.names[d.fvarId]?).getD "x")
+      else nonreal := true
+  if nonreal then st := { st with feats := st.feats.insert "type:nonreal_var" }
+  for (_, n, cast) in st.atomList do
+    vars := vars.push n
+    if cast then hyps := hyps.push s!"(h{n} : 0 ≤ {n})"
+  let binders := (if vars.isEmpty then "" else s!"({" ".intercalate vars.toList} : ℝ) ") ++
+    " ".intercalate hyps.toList
+  return { statement := s!"example {binders} : {tgtS}", feats := st.feats.toArray.qsort (· < ·),
+           dropped, kept := hyps.size }
+
+open Elab Tactic in
+/-- Append the rendered main goal of a call site to `RCFUSE_CAPTURE_OUT`. -/
+def capture (tac : String) (stx : Syntax) : TacticM Unit := do
+  let some out ← IO.getEnv "RCFUSE_CAPTURE_OUT" | return
+  try
+    let g ← getMainGoal
+    let pos := (← getFileMap).toPosition (stx.getPos?.getD 0)
+    let r ← renderGoal g
+    let ra ← renderGoal g (atoms := true)
+    let gpp := toString (← ppGoal g)
+    let j := Json.mkObj [("file", toJson (← getFileName)), ("line", toJson pos.line),
+      ("col", toJson pos.column), ("tactic", toJson tac),
+      ("call", toJson (toString stx.prettyPrint)), ("rendered", toJson r), ("rendered_atoms", toJson ra),
+      ("goal_pp", toJson gpp)]
+    let h ← IO.FS.Handle.mk out .append
+    h.putStrLn j.compress
+    h.flush
+  catch _ => pure ()
+
+end RcfUse
+
+end
