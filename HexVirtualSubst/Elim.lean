@@ -227,8 +227,9 @@ inductive Outcome where
 /-- Eliminate `q` of coordinate `m` after moving to it the first candidate `j`
 of `cands` for which that succeeds, returning `j`. A decline carries the
 first candidate's reason, naming its source binder `name j`; with no
-candidate, `sizeEstimate`. -/
-def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) :
+candidate, `sizeEstimate`. Compiled code runs the loop `elimFirstFrom`
+(`elimFirst_eq_elimFirstImpl`). -/
+noncomputable def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name : Nat → Nat) :
     List Nat → ElimResult (Nat × Formula)
   | [] => .declined .sizeEstimate
   | j :: js =>
@@ -238,6 +239,50 @@ def elimFirst (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget) (name 
       match elimFirst q m φ budget name js with
       | .success x => .success x
       | .declined _ => .declined (r.rename (name j))
+
+/-- `elimFirst` as a loop: `first` holds the first declined candidate and its reason,
+renamed once if every candidate declines. -/
+def elimFirstFrom (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget)
+    (name : Nat → Nat) : Option (Nat × Reason) → List Nat → ElimResult (Nat × Formula)
+  | first, [] =>
+    .declined (match first with
+      | some (j, r) => r.rename (name j)
+      | none => .sizeEstimate)
+  | first, j :: js =>
+    match elimQuant q m (Formula.swapTo j m φ) budget with
+    | .success ψ => .success (j, ψ)
+    | .declined r => elimFirstFrom q m φ budget name (first.or (some (j, r))) js
+
+theorem elimFirstFrom_eq (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget)
+    (name : Nat → Nat) : ∀ (js : List Nat) (first : Option (Nat × Reason)),
+    elimFirstFrom q m φ budget name first js =
+      match first with
+      | none => elimFirst q m φ budget name js
+      | some (j, r) =>
+        match elimFirst q m φ budget name js with
+        | .success x => .success x
+        | .declined _ => .declined (r.rename (name j))
+  | [], none => rfl
+  | [], some (_, _) => rfl
+  | j :: js, first => by
+    simp only [elimFirstFrom, elimFirst]
+    cases elimQuant q m (Formula.swapTo j m φ) budget with
+    | success ψ => cases first <;> rfl
+    | declined r =>
+      simp only
+      rw [elimFirstFrom_eq q m φ budget name js]
+      cases first with
+      | none => rfl
+      | some x => cases elimFirst q m φ budget name js <;> rfl
+
+/-- `elimFirst` with one renaming. -/
+def elimFirstImpl (q : Quantifier) (m : Nat) (φ : Formula) (budget : Budget)
+    (name : Nat → Nat) (js : List Nat) : ElimResult (Nat × Formula) :=
+  elimFirstFrom q m φ budget name none js
+
+@[csimp] theorem elimFirst_eq_elimFirstImpl : @elimFirst = @elimFirstImpl := by
+  funext q m φ budget name js
+  exact (elimFirstFrom_eq q m φ budget name js none).symm
 
 /-- An upper bound on the size of the elimination set of coordinate `n` of a
 matrix with restricting equations `eqs` (`Gauss.equations`) and distinct atom
@@ -317,8 +362,9 @@ def planned (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budg
 candidates of each step (`planned` from the head of `order`) tried in turn.
 `slots[i]` is the source binder of coordinate `n + i`; an exchange moves the
 innermost binder to the slot of the one eliminated. A residual keeps the
-block's remaining quantifiers. -/
-def elimBlock (q : Quantifier) (n : Nat) (budget : Budget) :
+block's remaining quantifiers. Compiled code keeps the slots in an array
+(`elimBlock_eq_elimBlockImpl`). -/
+noncomputable def elimBlock (q : Quantifier) (n : Nat) (budget : Budget) :
     Nat → List Nat → List Nat → Formula → Outcome
   | 0, _, _, φ => .success φ
   | b + 1, slots, order, φ =>
@@ -328,6 +374,72 @@ def elimBlock (q : Quantifier) (n : Nat) (budget : Budget) :
     | .success (j, ψ) =>
       elimBlock q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b) order.tail ψ
     | .declined r => .residual (List.replicate (b + 1) q) φ r
+
+/-- `candidates` for slots held in an array, listed only when ranking, whose
+`Θ(b)` work per step covers the copy. -/
+def candidatesAt (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
+    (budget : Budget) : List Nat :=
+  if budget.reorder then candidates q n b slots.toList φ budget else [n + b]
+
+/-- `planned` for slots held in an array. -/
+def plannedAt (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula) (budget : Budget) :
+    List Nat → List Nat
+  | j :: _ => if n ≤ j && j ≤ n + b then [j] else candidatesAt q n b slots φ budget
+  | [] => candidatesAt q n b slots φ budget
+
+theorem candidatesAt_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
+    (budget : Budget) : candidatesAt q n b slots φ budget = candidates q n b slots.toList φ budget := by
+  unfold candidatesAt candidates
+  split <;> rfl
+
+theorem plannedAt_eq (q : Quantifier) (n b : Nat) (slots : Array Nat) (φ : Formula)
+    (budget : Budget) (order : List Nat) :
+    plannedAt q n b slots φ budget order = planned q n b slots.toList φ budget order := by
+  cases order <;> simp only [plannedAt, planned, candidatesAt_eq]
+
+theorem getD_toList (a : Array Nat) (i d : Nat) : a.getD i d = a.toList.getD i d := by
+  simp [List.getD_eq_getElem?_getD]
+
+/-- `elimBlock` with the slots in an array, so that each step reads a slot, exchanges
+one and drops the last in constant time. -/
+def elimBlockAt (q : Quantifier) (n : Nat) (budget : Budget) :
+    Nat → Array Nat → List Nat → Formula → Outcome
+  | 0, _, _, φ => .success φ
+  | b + 1, slots, order, φ =>
+    if ¬ φ.Valid (n + b + 1) then .residual (List.replicate (b + 1) q) φ .malformed else
+    match elimFirst q (n + b) φ budget (fun j => slots.getD (j - n) j)
+        (plannedAt q n b slots φ budget order) with
+    | .success (j, ψ) =>
+      elimBlockAt q n budget b ((slots.setIfInBounds (j - n) (slots.getD b (n + b))).shrink b)
+        order.tail ψ
+    | .declined r => .residual (List.replicate (b + 1) q) φ r
+
+theorem elimBlockAt_eq (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat) :
+    ∀ (slots : Array Nat) (order : List Nat) (φ : Formula),
+      elimBlockAt q n budget b slots order φ = elimBlock q n budget b slots.toList order φ := by
+  induction b with
+  | zero => intro _ _ _; rfl
+  | succ b ih =>
+    intro slots order φ
+    simp only [elimBlockAt, elimBlock, plannedAt_eq, getD_toList]
+    split
+    · rfl
+    · cases elimFirst q (n + b) φ budget (fun j => slots.toList.getD (j - n) j)
+          (planned q n b slots.toList φ budget order) with
+      | success x =>
+        obtain ⟨j, ψ⟩ := x
+        simp only
+        rw [ih, Array.toList_shrink, Array.toList_setIfInBounds]
+      | declined r => rfl
+
+/-- `elimBlock` on an array of slots. -/
+def elimBlockImpl (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat) (slots order : List Nat)
+    (φ : Formula) : Outcome :=
+  elimBlockAt q n budget b slots.toArray order φ
+
+@[csimp] theorem elimBlock_eq_elimBlockImpl : @elimBlock = @elimBlockImpl := by
+  funext q n budget b slots order φ
+  rw [elimBlockImpl, elimBlockAt_eq, List.toList_toArray]
 
 /-- The maximal blocks of like quantifiers of a prefix, outermost first. -/
 def blocks : List Quantifier → List (Quantifier × Nat)
@@ -537,63 +649,63 @@ theorem elimQuantM_id (q : Quantifier) (n : Nat) (φ : Formula) (budget : Budget
       elimCoreM_id]
     split <;> rfl
 
-/-- `Kernel.elimFirst`, running `tick` before each candidate. -/
+/-- `Kernel.elimFirstFrom`, running `tick` before each candidate. -/
 def elimFirstM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (k : Nat)
-    (φ : Formula) (budget : Budget) (name : Nat → Nat) :
+    (φ : Formula) (budget : Budget) (name : Nat → Nat) (first : Option (Nat × Reason)) :
     List Nat → m (ElimResult (Nat × Formula))
-  | [] => pure (.declined .sizeEstimate)
+  | [] =>
+    pure (.declined (match first with
+      | some (j, r) => r.rename (name j)
+      | none => .sizeEstimate))
   | j :: js => do
     tick
     match ← elimQuantM tick q k (Formula.swapTo j k φ) budget with
     | .success ψ => pure (.success (j, ψ))
-    | .declined r =>
-      match ← elimFirstM tick q k φ budget name js with
-      | .success x => pure (.success x)
-      | .declined _ => pure (.declined (r.rename (name j)))
+    | .declined r => elimFirstM tick q k φ budget name (first.or (some (j, r))) js
 
 theorem elimFirstM_id (q : Quantifier) (k : Nat) (φ : Formula) (budget : Budget)
     (name : Nat → Nat) (js : List Nat) :
-    Id.run (elimFirstM (pure ()) q k φ budget name js) =
-      Kernel.elimFirst q k φ budget name js := by
+    ∀ first, Id.run (elimFirstM (pure ()) q k φ budget name first js) =
+      Kernel.elimFirstFrom q k φ budget name first js := by
   induction js with
-  | nil => rfl
+  | nil => intro _; rfl
   | cons j js ih =>
-    simp only [elimFirstM, Kernel.elimFirst, pure_bind, Id.run_bind, elimQuantM_id]
+    intro first
+    simp only [elimFirstM, Kernel.elimFirstFrom, pure_bind, Id.run_bind, elimQuantM_id]
     split
     · rfl
-    · simp only [Id.run_bind, ih]
-      split <;> rfl
+    · exact ih _
 
 /-- `Kernel.elimBlock`, running `tick` before each step's candidate ranking, each
 candidate and each test point, and `note j ψ` after each step that eliminates
 coordinate `j`, leaving `ψ`. -/
 def elimBlockM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → Formula → m Unit)
     (q : Quantifier) (n : Nat) (budget : Budget) :
-    Nat → List Nat → List Nat → Formula → m Kernel.Outcome
+    Nat → Array Nat → List Nat → Formula → m Kernel.Outcome
   | 0, _, _, φ => pure (.success φ)
   | b + 1, slots, order, φ =>
     if ¬ φ.Valid (n + b + 1) then pure (.residual (List.replicate (b + 1) q) φ .malformed)
     else do
       tick
-      match ← elimFirstM tick q (n + b) φ budget (fun j => slots.getD (j - n) j)
-          (Kernel.planned q n b slots φ budget order) with
+      match ← elimFirstM tick q (n + b) φ budget (fun j => slots.getD (j - n) j) none
+          (Kernel.plannedAt q n b slots φ budget order) with
       | .success (j, ψ) =>
         note j ψ
-        elimBlockM tick note q n budget b ((slots.set (j - n) (slots.getD b (n + b))).take b)
-          order.tail ψ
+        elimBlockM tick note q n budget b
+          ((slots.setIfInBounds (j - n) (slots.getD b (n + b))).shrink b) order.tail ψ
       | .declined r => pure (.residual (List.replicate (b + 1) q) φ r)
 
 theorem elimBlockM_id (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat)
-    (slots order : List Nat) (φ : Formula) :
+    (slots : Array Nat) (order : List Nat) (φ : Formula) :
     Id.run (elimBlockM (pure ()) (fun _ _ => pure ()) q n budget b slots order φ) =
-      Kernel.elimBlock q n budget b slots order φ := by
+      Kernel.elimBlockAt q n budget b slots order φ := by
   induction b generalizing slots order φ with
   | zero => rfl
   | succ b ih =>
-    unfold elimBlockM Kernel.elimBlock
+    unfold elimBlockM Kernel.elimBlockAt
     split
     · rfl
-    · simp only [Id.run_bind, pure_bind, elimFirstM_id]
+    · simp only [Id.run_bind, pure_bind, elimFirstM_id, Kernel.elimFirstFrom_eq]
       split
       · exact ih _ _ _
       · rfl
@@ -607,7 +719,8 @@ def qeBlocksM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → Nat 
   | [], _, φ => pure (.success φ)
   | (q, b) :: bs, plan, φ => do
     match ← qeBlocksM tick note (n + b) budget bs plan.tail φ with
-    | .success ψ => elimBlockM tick (note n) q n budget b ((List.range b).map (n + ·)) (plan.headD []) ψ
+    | .success ψ =>
+      elimBlockM tick (note n) q n budget b ((List.range b).map (n + ·)).toArray (plan.headD []) ψ
     | .residual qs' ψ r => pure (.residual (List.replicate b q ++ qs') ψ r)
 
 theorem qeBlocksM_id (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat))
@@ -620,7 +733,7 @@ theorem qeBlocksM_id (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat))
     obtain ⟨q, b⟩ := qb
     simp only [qeBlocksM, Kernel.qeBlocks, Id.run_bind, ih]
     split
-    · exact elimBlockM_id ..
+    · rw [elimBlockM_id, Kernel.elimBlockAt_eq, List.toList_toArray]
     · rfl
 
 /-- `Kernel.qeAux`, running `tick` before each candidate and test point, and

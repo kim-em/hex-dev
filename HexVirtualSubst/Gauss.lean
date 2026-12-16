@@ -27,13 +27,48 @@ namespace Gauss
 
 /-- The polynomials `p` with `p = 0` a top-level conjunct of `φ`, or of `¬ φ`
 when `neg` holds. -/
-def equations : Bool → Formula → List ListPoly
+noncomputable def equations : Bool → Formula → List ListPoly
   | false, .atom p .eq => [p]
   | true, .atom p .ne => [p]
   | b, .not φ => equations (!b) φ
   | false, .and p q => equations false p ++ equations false q
   | true, .or p q => equations true p ++ equations true q
   | _, _ => []
+
+/-- `equations b φ` prepended to `acc`, visiting each node once. -/
+def equationsOnto : Bool → Formula → List ListPoly → List ListPoly
+  | false, .atom p .eq, acc => p :: acc
+  | true, .atom p .ne, acc => p :: acc
+  | b, .not φ, acc => equationsOnto (!b) φ acc
+  | false, .and p q, acc => equationsOnto false p (equationsOnto false q acc)
+  | true, .or p q, acc => equationsOnto true p (equationsOnto true q acc)
+  | _, _, acc => acc
+
+theorem equationsOnto_eq (φ : Formula) :
+    ∀ (b : Bool) (acc : List ListPoly), equationsOnto b φ acc = equations b φ ++ acc := by
+  induction φ with
+  | atom p c => intro b acc; cases b <;> cases c <;> rfl
+  | tt => intro b acc; cases b <;> rfl
+  | ff => intro b acc; cases b <;> rfl
+  | not φ ih => intro b acc; simp only [equationsOnto, equations, ih]
+  | and p q ihp ihq =>
+    intro b acc
+    cases b
+    · simp only [equationsOnto, equations, ihp, ihq, List.append_assoc]
+    · rfl
+  | or p q ihp ihq =>
+    intro b acc
+    cases b
+    · rfl
+    · simp only [equationsOnto, equations, ihp, ihq, List.append_assoc]
+
+/-- `equations` in time linear in the formula (`equations_eq_equationsImpl`); the
+append-based form is quadratic on a left-deep chain. -/
+def equationsImpl (b : Bool) (φ : Formula) : List ListPoly := equationsOnto b φ []
+
+@[csimp] theorem equations_eq_equationsImpl : @equations = @equationsImpl := by
+  funext b φ
+  simp [equationsImpl, equationsOnto_eq]
 
 /-- `m ^ k`, through `Nat.pow`, which the kernel evaluates in binary, except
 for `m ≤ 1`: the kernel declines `Nat.pow` at a large exponent even when the

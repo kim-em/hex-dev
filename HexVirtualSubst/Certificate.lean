@@ -138,9 +138,10 @@ def modifyAt (f : Formula → Option Formula) : List Nat → Formula → Option 
   | 1 :: path, .or p q => (modifyAt f path q).map (.or p ·)
   | _, _ => none
 
-/-- `Σ hᵢ*gᵢ`. -/
+/-- `Σ hᵢ*gᵢ`, summed by balanced merging, so `r` rows of `T` terms in all cost
+`O(T log (r + 1))` term visits rather than one pass over the growing sum per row. -/
 def combination (gs : List (ListPoly × ListPoly)) : ListPoly :=
-  gs.foldr (fun g acc => ListPoly.add (ListPoly.mul g.2 g.1) acc) []
+  MvPoly.Kernel.mergeRows gs.length (gs.map fun g => ListPoly.mul g.2 g.1)
 
 /-- Scale an atom: see `Step.scale`. -/
 def scaleAtom (a b : Int) (q : ListPoly) : Formula → Option Formula
@@ -157,6 +158,46 @@ def guardAtom (gs : List (ListPoly × ListPoly)) (q : ListPoly) : Formula → Op
     else none
   | _ => none
 
+/-- Every guard `gᵢ = 0` is a conjunct of `g`. Compiled code indexes the
+equations of `g` once (`guardsIn_eq_guardsInImpl`). -/
+noncomputable def guardsIn (gs : List (ListPoly × ListPoly)) (g : Formula) : Bool :=
+  gs.all fun h => (conjuncts g).any fun c => c == .atom h.1 .eq
+
+/-- Add the polynomial of an equation to `s`. -/
+def insertEq (s : Std.HashSet ListPoly) : Formula → Std.HashSet ListPoly
+  | .atom p .eq => s.insert p
+  | _ => s
+
+theorem contains_foldl_insertEq (p : ListPoly) :
+    ∀ (cs : List Formula) (s : Std.HashSet ListPoly),
+      (cs.foldl insertEq s).contains p = (s.contains p || cs.any fun c => c == .atom p .eq)
+  | [], s => by simp
+  | c :: cs, s => by
+    rw [List.foldl_cons, contains_foldl_insertEq p cs, List.any_cons]
+    cases c with
+    | atom q cmp =>
+      apply Bool.eq_iff_iff.mpr
+      by_cases hq : q = p <;> cases cmp <;> simp [insertEq, hq, Std.HashSet.contains_insert]
+    | _ => apply Bool.eq_iff_iff.mpr; simp [insertEq]
+
+/-- `guardsIn` for at most two guards: the specification body. -/
+def guardsInShort (gs : List (ListPoly × ListPoly)) (g : Formula) : Bool :=
+  gs.all fun h => (conjuncts g).any fun c => c == .atom h.1 .eq
+
+/-- `guardsIn` with one hash-set lookup per guard. -/
+def guardsInImpl (gs : List (ListPoly × ListPoly)) (g : Formula) : Bool :=
+  if (gs.drop 2).isEmpty then guardsInShort gs g
+  else
+    let eqs := (conjuncts g).foldl insertEq ∅
+    gs.all fun h => eqs.contains h.1
+
+@[csimp] theorem guardsIn_eq_guardsInImpl : @guardsIn = @guardsInImpl := by
+  funext gs g
+  unfold guardsInImpl
+  split
+  · rfl
+  · simp only [guardsIn, contains_foldl_insertEq, Std.HashSet.contains_empty, Bool.false_or]
+
 /-- Apply one step. -/
 def Step.apply : Step → Formula → Option Formula
   | .fold path => modifyAt (fun
@@ -165,7 +206,7 @@ def Step.apply : Step → Formula → Option Formula
   | .scale path a b q => modifyAt (scaleAtom a b q) path
   | .guarded path inner gs q => modifyAt (fun
       | .and g body =>
-        if gs.all fun h => (conjuncts g).any fun c => c == .atom h.1 .eq then
+        if guardsIn gs g then
           (modifyAt (guardAtom gs q) inner body).map (.and g ·)
         else none
       | _ => none) path
@@ -232,36 +273,48 @@ def checkPrefix (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Pro
     | none => none
   | _, _ => none
 
+/-- Why `checkElim q n χ p` rejects the proposal `p`, assuming it does. -/
+def rejection (q : Quantifier) (n : Nat) (χ : Formula) (p : Proposal) (budget : Budget)
+    (maxRows : Nat) : Reason :=
+  if !(decide (p.output.Valid n) && fits budget p.output &&
+      decide (p.trace.length ≤ budget.maxSteps)) then .certificateRejected else
+  match elimQuant q n χ budget with
+  | .declined r => r
+  | .success χ' =>
+    match applyTrace budget p.trace χ' with
+    | none => .certificateRejected
+    | some χ' =>
+      let ψ := p.output
+      let ps := dedup (Formula.polys (Formula.normalizeAtoms χ') ++
+        Formula.polys (Formula.normalizeAtoms ψ))
+      if decide (maxRows < 3 ^ ps.length) then .replayBudget else .certificateRejected
+
+/-- `checkPrefix`, innermost first, stopping at the first failing step with its
+coordinate and reason. -/
+def checkSteps (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget) (maxRows : Nat) : Except (Nat × Reason) Formula :=
+  match qs, cert with
+  | [], [] => if decide (φ.Valid n) then .ok φ else .error (n, .malformed)
+  | q :: qs, p :: rest =>
+    match checkSteps (n + 1) qs φ rest budget maxRows with
+    | .error e => .error e
+    | .ok χ =>
+      if checkElim q n χ p budget maxRows then .ok p.output
+      else .error (n, rejection q n χ p budget maxRows)
+  | _, _ => .error (n, .certificateRejected)
+
 /-- Why `checkPrefix` rejects a certificate: the first failing step, innermost
 first, as its coordinate and reason. `replayBudget` means the sign table
 exceeds `maxRows`; `certificateRejected` means the proposal disagrees with the
-exact output on some sign assignment or its trace does not apply. A
-diagnostic only; nothing is proved about it. -/
+exact output on some sign assignment or its trace does not apply. The steps are
+checked in one innermost-first pass; the failing step's elimination and trace are
+then replayed once more for the reason. A diagnostic only; nothing is proved about
+it. -/
 def failure (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget := {}) (maxRows : Nat := 100000) : Option (Nat × Reason) :=
-  match qs, cert with
-  | [], [] => if decide (φ.Valid n) then none else some (n, .malformed)
-  | q :: qs, p :: rest =>
-    match checkPrefix (n + 1) qs φ rest budget maxRows with
-    | none => failure (n + 1) qs φ rest budget maxRows
-    | some χ =>
-      if checkElim q n χ p budget maxRows then none else
-      if !(decide (p.output.Valid n) && fits budget p.output &&
-          decide (p.trace.length ≤ budget.maxSteps)) then
-        some (n, .certificateRejected) else
-      match elimQuant q n χ budget with
-      | .declined r => some (n, r)
-      | .success χ' =>
-        match applyTrace budget p.trace χ' with
-        | none => some (n, .certificateRejected)
-        | some χ' =>
-          let ψ := p.output
-          let ps := dedup (Formula.polys (Formula.normalizeAtoms χ') ++
-            Formula.polys (Formula.normalizeAtoms ψ))
-          if decide (maxRows < 3 ^ ps.length) then
-            some (n, .replayBudget)
-          else some (n, .certificateRejected)
-  | _, _ => some (n, .certificateRejected)
+  match checkSteps n qs φ cert budget maxRows with
+  | .ok _ => none
+  | .error e => some e
 
 /-- Decide a sentence from a certificate. -/
 def decideCert (qs : List Quantifier) (φ : Formula) (cert : List Proposal)

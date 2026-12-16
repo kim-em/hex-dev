@@ -704,5 +704,104 @@ example : disjuncts (.or (.or a₀ (.or a₁ a₂)) (.and a₀ a₁)) = [a₀, a
 #guard conjuncts (.and (.and a₀ (.and a₁ a₂)) (.or a₀ a₁)) == [a₀, a₁, a₀, .not a₁, .or a₀ a₁]
 example : conjuncts (.and (.and a₀ (.and a₁ a₂)) (.or a₀ a₁)) =
     [a₀, a₁, a₀, .not a₁, .or a₀ a₁] := by decide
+-- Equations in order, through negation and left-deep chains.
+#guard Gauss.equations false
+    (.and (.and (.atom p₀ .eq) (.not (.atom p₁ .ne))) (.and (.atom p₂ .lt) (.atom p₂ .eq))) ==
+  [p₀, p₁, p₂]
+example : Gauss.equations false
+    (.and (.and (.atom p₀ .eq) (.not (.atom p₁ .ne))) (.and (.atom p₂ .lt) (.atom p₂ .eq))) =
+  [p₀, p₁, p₂] := by decide
+#guard Gauss.equations true (.or (.atom p₀ .ne) (.not (.atom p₁ .eq))) == [p₀, p₁]
+example : Gauss.equations true (.or (.atom p₀ .ne) (.not (.atom p₁ .eq))) = [p₀, p₁] := by
+  decide
+-- Premises read by index; an index past the end or at the wrong kind of premise fails.
+private def prem : List Formula := [.atom p₀ .gt, .atom p₁ .eq, .atom p₂ .le]
+#guard inequalityRows prem [(0, 2), (2, 1)] ==
+  some ([ListPoly.smul 2 p₀, ListPoly.smul 1 (ListPoly.neg p₂)], true)
+example : inequalityRows prem [(0, 2), (2, 1)] =
+    some ([ListPoly.smul 2 p₀, ListPoly.smul 1 (ListPoly.neg p₂)], true) := by decide
+#guard inequalityRows prem [(0, 1), (5, 1)] == none
+example : inequalityRows prem [(0, 1), (5, 1)] = none := by decide
+#guard inequalityRows prem [(1, 1)] == none
+#guard equalityRows prem [(1, p₀)] == some [ListPoly.mul p₀ p₁]
+example : equalityRows prem [(1, p₀)] = some [ListPoly.mul p₀ p₁] := by decide
+#guard equalityRows prem [(1, p₀), (3, p₀)] == none
+example : equalityRows prem [(1, p₀), (3, p₀)] = none := by decide
+#guard productValues prem [⟨[0, 2], [p₁], 3⟩] ==
+  some [(ListPoly.smul 3 (prodList [p₀, ListPoly.neg p₂, ListPoly.mul p₁ p₁]), false)]
+example : productValues prem [⟨[0, 2], [p₁], 3⟩] =
+    some [(ListPoly.smul 3 (prodList [p₀, ListPoly.neg p₂, ListPoly.mul p₁ p₁]), false)] := by
+  decide
+#guard productValues prem [⟨[0], [], 1⟩, ⟨[7], [], 1⟩] == none
+example : productValues prem [⟨[0], [], 1⟩, ⟨[7], [], 1⟩] = none := by decide
+-- Guards: three use the hash-set index, two the specification body.
+private def gEq : Formula := .and (.atom p₂ .eq) (.and (.atom p₀ .eq) (.atom p₁ .eq))
+private def gGe : Formula := .and (.atom p₂ .eq) (.and (.atom p₀ .eq) (.atom p₁ .ge))
+#guard guardsIn [(p₀, []), (p₁, []), (p₂, [])] gEq
+example : guardsIn [(p₀, []), (p₁, []), (p₂, [])] gEq = true := by decide
+#guard !guardsIn [(p₀, []), (p₁, []), (p₂, [])] gGe
+example : guardsIn [(p₀, []), (p₁, []), (p₂, [])] gGe = false := by decide
+#guard guardsIn [(p₀, []), (p₂, [])] gGe
+example : guardsIn [(p₀, []), (p₂, [])] gGe = true := by decide
+#guard !guardsIn [(p₁, []), (p₂, [])] gGe
+example : guardsIn [(p₁, []), (p₂, [])] gGe = false := by decide
+-- Repeated non-literal children above the 32-child cutoff, on the hash set of seen children.
+private def notChain : List Formula :=
+  let cs := (List.range 17).map fun i => (.not (.atom (mono i) .eq) : Formula)
+  cs ++ cs
+#guard Simplify.combine true notChain ==
+  Simplify.join true ((List.range 17).map fun i => .not (.atom (mono i) .eq))
+example : Simplify.combine true notChain =
+    Simplify.join true ((List.range 17).map fun i => .not (.atom (mono i) .eq)) := by decide
+-- First candidate's reason, renamed once; slots past the end name a coordinate by itself.
+example : Kernel.elimFirst ex 1 cubicQuartic {} (· + 5) [0, 1] =
+    .declined (.degreeExceeded 5 3 2) := by decide +kernel
+#guard Kernel.elimFirst ex 1 cubicQuartic {} (· + 5) [] == .declined .sizeEstimate
+#guard Kernel.elimBlock ex 0 {} 2 [9] [] cubicQuartic ==
+  .residual [ex, ex] cubicQuartic (.degreeExceeded 9 3 2)
+example : Kernel.elimBlock ex 0 {} 2 [9] [] cubicQuartic =
+    .residual [ex, ex] cubicQuartic (.degreeExceeded 9 3 2) := by decide +kernel
+#guard Kernel.elimBlock ex 0 {} 2 [] [] cubicQuartic ==
+  .residual [ex, ex] cubicQuartic (.degreeExceeded 0 3 2)
+example : Kernel.qe 0 [ex, ex, ex] (.and (.atom [([1, 0, 0], 1)] .eq)
+    (.atom [([0, 4, 0], 1), ([0, 0, 3], 1), ([0, 0, 0], -1)] .eq)) =
+  .residual [ex, ex] (.atom [([3, 0], 1), ([0, 4], 1), ([0, 0], -1)] .eq)
+    (.degreeExceeded 2 3 2) := by decide +kernel
+-- The first failing step, innermost first.
+#guard Kernel.failure 1 [ex] unitRecip [out yNe] == none
+#guard Kernel.failure 1 [ex] unitRecip [out .tt] == some (1, .certificateRejected)
+#guard Kernel.failure 1 [ex] unitRecip [] == some (1, .certificateRejected)
+#guard Kernel.failure 1 [ex, ex] unitRecip [out yNe, out yNe] == some (3, .malformed)
+-- An accepted inner step, then a rejected outer one.
+private def unitRecip₃ : Formula := .atom [([0, 1, 1], 1), ([0, 0, 0], -1)] .eq
+#guard match Kernel.elim 2 unitRecip₃ with
+  | .success ψ => Kernel.failure 1 [ex, ex] unitRecip₃ [out .ff, out ψ] ==
+      some (1, .certificateRejected)
+  | .declined _ => false
+-- Above the short-input cutoffs (eight references, four products), on the array.
+private def premLong : List Formula := (List.range 12).map fun i => .atom (mono i) .ge
+#guard inequalityRows premLong ((List.range 12).reverse.map (·, 1)) ==
+  some ((List.range 12).reverse.map fun i => ListPoly.smul 1 (mono i), false)
+example : inequalityRows premLong ((List.range 12).reverse.map (·, 1)) =
+    some ((List.range 12).reverse.map fun i => ListPoly.smul 1 (mono i), false) := by decide
+#guard equalityRows (premLong.map fun | .atom p _ => .atom p .eq | φ => φ)
+    ((List.range 9).map (·, p₀)) ==
+  some ((List.range 9).map fun i => ListPoly.mul p₀ (mono i))
+#guard productValues premLong ((List.range 5).map fun i => ⟨[i, 11], [], 1⟩) ==
+  some ((List.range 5).map fun i => (ListPoly.smul 1 (prodList [mono i, mono 11]), false))
+example : productValues premLong ((List.range 5).map fun i => ⟨[i, 11], [], 1⟩) =
+    some ((List.range 5).map fun i => (ListPoly.smul 1 (prodList [mono i, mono 11]), false)) := by
+  decide
+example : equalityRows (premLong.map fun | .atom p _ => .atom p .eq | φ => φ)
+    ((List.range 9).map (·, p₀)) =
+  some ((List.range 9).map fun i => ListPoly.mul p₀ (mono i)) := by decide
+-- One product with many factors also takes the array.
+#guard productValues premLong [⟨List.range 12, [], 1⟩] ==
+  some [(ListPoly.smul 1 (prodList ((List.range 12).map mono)), false)]
+#guard inequalityRows premLong ((List.range 9).map (·, 1) ++ [(12, 1)]) == none
+-- Sparse premise references read only the needed prefix.
+#guard inequalityRows (prem ++ List.replicate 1000 .tt) ((List.range 9).map fun _ => (0, 1)) ==
+  some ((List.range 9).map fun _ => ListPoly.smul 1 p₀, true)
+#guard equalityRows prem [] == some []
 
 end Hex.VirtualSubst.Conformance

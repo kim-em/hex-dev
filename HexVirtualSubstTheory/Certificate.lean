@@ -138,11 +138,11 @@ theorem modifyAt_holds {l : List ℝ} {f : Formula → Option Formula}
 
 theorem ev_combination (l : List ℝ) (gs : List (ListPoly × ListPoly)) :
     ev l (combination gs) = (gs.map fun g => ev l g.2 * ev l g.1).sum := by
-  induction gs with
-  | nil => simp [combination]
-  | cons g gs ih =>
-    simp only [combination, List.foldr_cons] at ih ⊢
-    rw [ev_add, ev_mul, ih, List.map_cons, List.sum_cons]
+  rw [combination, ev_mergeRows, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro g _
+  simp [ev_mul]
 
 theorem scaleAtom_holds {a b : Int} {q : ListPoly} {ψ ψ' : Formula} (l : List ℝ)
     (h : scaleAtom a b q ψ = some ψ') : holds l ψ' ↔ holds l ψ := by
@@ -210,6 +210,7 @@ theorem Step.apply_holds (s : Step) {φ φ' : Formula} (h : s.apply φ = some φ
     rename_i g body
     split at hψ
     · rename_i hall
+      simp only [guardsIn] at hall
       obtain ⟨body', hb, rfl⟩ := Option.map_eq_some_iff.mp hψ
       simp only [holds]
       constructor

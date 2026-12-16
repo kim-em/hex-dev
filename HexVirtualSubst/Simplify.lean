@@ -489,30 +489,52 @@ theorem Table.entries_add (conj : Bool) (i : Nat) (p : ListPoly) (s : SignSet) (
   · have hc : ¬ ListPoly.cmp p b = .eq := fun h => hk (Std.LawfulEqCmp.eq_of_compare h).symm
     simp only [hc, ite_false, ne_eq, hk, not_false_eq_true, true_and, false_and, or_false]
 
-/-- `collect` on the compiled table. -/
-def collectImpl (conj : Bool) : Nat → List Formula → Table → List Formula → Table × List Formula
-  | _, [], m, others => (m, others)
-  | i, .atom p c :: cs, m, others =>
-    collectImpl conj (i + 1) cs (m.add conj i p (SignSet.ofCmp c)) others
-  | i, φ :: cs, m, others =>
-    collectImpl conj (i + 1) cs m (if others.any (· == φ) then others else φ :: others)
+/-- A structural hash of a formula, for the set of children already seen. -/
+def hashFormula : Formula → UInt64
+  | .atom p c => mixHash (hash p) (match c with
+      | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)
+  | .tt => 7
+  | .ff => 11
+  | .not p => mixHash 13 (hashFormula p)
+  | .and p q => mixHash 17 (mixHash (hashFormula p) (hashFormula q))
+  | .or p q => mixHash 19 (mixHash (hashFormula p) (hashFormula q))
+
+local instance : Hashable Formula := ⟨hashFormula⟩
+
+/-- `collect` on the compiled table. The children kept so far are also held in the
+hash set `seen`, so testing a child for a repeat costs one lookup rather than a scan. -/
+def collectImpl (conj : Bool) :
+    Nat → List Formula → Table → List Formula → Std.HashSet Formula → Table × List Formula
+  | _, [], m, others, _ => (m, others)
+  | i, .atom p c :: cs, m, others, seen =>
+    collectImpl conj (i + 1) cs (m.add conj i p (SignSet.ofCmp c)) others seen
+  | i, φ :: cs, m, others, seen =>
+    if seen.contains φ then collectImpl conj (i + 1) cs m others seen
+    else collectImpl conj (i + 1) cs m (φ :: others) (seen.insert φ)
 
 theorem collect_eq_collectImpl (conj : Bool) (cs : List Formula) :
-    ∀ (i : Nat) (t : Lits) (m : Table) (others : List Formula),
+    ∀ (i : Nat) (t : Lits) (m : Table) (others : List Formula) (seen : Std.HashSet Formula),
       Lits.Sorted (t.toList []) → t.toList [] = m.entries →
-        (collect conj i cs t others).1.toList [] = (collectImpl conj i cs m others).1.entries ∧
-          (collect conj i cs t others).2 = (collectImpl conj i cs m others).2 := by
+        (∀ ψ, seen.contains ψ = others.any (· == ψ)) →
+        (collect conj i cs t others).1.toList [] =
+            (collectImpl conj i cs m others seen).1.entries ∧
+          (collect conj i cs t others).2 = (collectImpl conj i cs m others seen).2 := by
   induction cs with
-  | nil => intro i t m others _ h; exact ⟨h, rfl⟩
+  | nil => intro i t m others _ _ h _; exact ⟨h, rfl⟩
   | cons φ cs ih =>
-    intro i t m others hs h
+    intro i t m others seen hs h hseen
     cases φ with
     | atom p c =>
       simp only [collect, collectImpl]
-      apply ih
+      apply ih _ _ _ _ _ _ _ hseen
       · rw [Lits.toList_add _ _ _ _ t hs]; exact Lits.sorted_insertList _ _ _ _ _ hs
       · rw [Lits.toList_add _ _ _ _ t hs, Table.entries_add, h]
-    | _ => simp only [collect, collectImpl]; exact ih _ _ _ _ hs h
+    | tt | ff | not _ | and _ _ | or _ _ =>
+      simp only [collect, collectImpl, hseen]
+      split
+      · exact ih _ _ _ _ _ hs h hseen
+      · refine ih _ _ _ _ _ hs h fun ψ => ?_
+        rw [Std.HashSet.contains_insert, hseen, List.any_cons]
 
 /-- A copy of `combine` for `combineImpl`'s short chains: compiled code calling `combine`
 itself would run `combineImpl` (`combine_eq_combineImpl`). -/
@@ -526,7 +548,7 @@ instead of the height of the unbalanced `Lits`. Chains of at most 32 children us
 `combineShort`, whose unbalanced table is cheaper to build at that size. -/
 def combineImpl (conj : Bool) (cs : List Formula) : Formula :=
   if (cs.drop 32).isEmpty then combineShort conj cs else
-    let (m, others) := collectImpl conj 0 cs ∅ []
+    let (m, others) := collectImpl conj 0 cs ∅ [] ∅
     join conj ((byPosition m.entries).map (fun e => e.2.2.atom e.2.1) ++ others.reverse)
 
 @[csimp] theorem combine_eq_combineImpl : @combine = @combineImpl := by
@@ -534,11 +556,11 @@ def combineImpl (conj : Bool) (cs : List Formula) : Formula :=
   unfold combineImpl
   split
   · rfl
-  obtain ⟨h₁, h₂⟩ := collect_eq_collectImpl conj cs 0 .leaf ∅ [] (by simp [Lits.toList])
-    (by rw [Table.entries_empty]; rfl)
+  obtain ⟨h₁, h₂⟩ := collect_eq_collectImpl conj cs 0 .leaf ∅ [] ∅ (by simp [Lits.toList])
+    (by rw [Table.entries_empty]; rfl) (by simp)
   simp only [combine]
   rcases hc : collect conj 0 cs .leaf [] with ⟨t, o⟩
-  rcases hc' : collectImpl conj 0 cs ∅ [] with ⟨m, o'⟩
+  rcases hc' : collectImpl conj 0 cs ∅ [] ∅ with ⟨m, o'⟩
   rw [hc, hc'] at h₁ h₂
   simp only at h₁ h₂ ⊢
   rw [h₁, h₂]
