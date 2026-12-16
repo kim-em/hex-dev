@@ -49,11 +49,8 @@ theorem inverseFactors_spec (head p : DensePoly E) (x : K)
   let g := DensePoly.monicize (DensePoly.gcd P q)
   let h := (DensePoly.divMod P g).1
   have hmap : DensePoly.Interpret.map f hz (inverseFactors head p).2 = h := by
-    simp only [inverseFactors]
-    have e := congrArg Prod.fst (Scaled.map_divMod f hz h1 hs hm hd head
-      (DensePoly.monicize (Scaled.gcd head p)))
-    dsimp only at e
-    rw [e, DensePoly.Interpret.map_monicize f hz hm hi, Scaled.map_gcd f hz h1 hs hm hd]
+    exact inverseFactors_map (f := f) (hz := hz) (h1 := h1) (hs := hs) (hm := hm) (hi := hi)
+      (hd := hd) head p
   have hq : q ≠ 0 := by
     intro hzero
     apply nonzero

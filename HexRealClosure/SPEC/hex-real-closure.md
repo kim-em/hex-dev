@@ -249,10 +249,26 @@ interpretation hypotheses. Neither a public unchecked validity flag nor a
 Use the [shared storage policy](../../SPEC/real-closure-execution.md#storage-policy-and-context-refinement).
 Retain the remainder already computed during zero testing for a monic clean
 definition, with a sufficient literal-monicity/cleanliness guard. Otherwise
-retain the raw representative without forced monicization. The general
-selected-root zero test remains gcd plus root selection even for a nonzero
-remainder; a reducible polynomial is not a minimal polynomial. Remainder-only
-zero testing requires separately verified irreducibility of that exact
+retain the raw representative without forced monicization.
+
+Over an algebraic context (`Algebraic.Element`), zero testing is sign
+determination. `Element.ofPoly` packs the representative, computes its
+`Context.signPoly` and stores canonical zero as `none` and every other value
+together with that checked sign. `equal` and `compare` pack the difference and
+read its cached sign, so no algebraic zero test runs a separate zero-only
+query. `Context.signPoly` keeps constants (predecessor sign) and queries
+already of lower degree, and otherwise takes the signed pseudo-remainder by the
+defining polynomial. It then tries endpoint signs for a linear query, one
+prepared Sturm query in a count-one interval, and finally the shared BKR
+producer (`Context.signPoly_spec`). A nonzero remainder does not show a nonzero
+value, since a reducible definition is not a minimal polynomial. When a query
+reaches the BKR fallback in an interval holding several roots of the defining
+polynomial, that table is the cost of the zero test; a gcd with the defining
+polynomial cannot replace it, because the stored sign is still needed. The
+rational selected-root API (`HexRealClosure.Element`, `isZero`) instead
+compares evaluation at the canonical root with zero.
+Remainder-only zero testing requires
+separately verified irreducibility of that exact
 definition in that exact predecessor context. Do not demand factorization to
 construct an ordinary squarefree extension.
 
@@ -363,7 +379,7 @@ For a checked inverse of `q(α)`:
    (or that its monic associate equals one under interpretation);
    core derivative/divisibility identities derive coprimality of `h` and `q`
    from it. A semantic squarefree assertion without this bridge is insufficient.
-   With constant gcd keep `h=p`.
+   With constant gcd keep `h=p`, without dividing by the gcd.
 3. Re-encode the same root for `h` using **derivatives of h** via
    `SignDet.reencode`. Retain the old descriptor and joint selection
    evidence; copying the old Thom vector is invalid. A root-free old interval
@@ -509,7 +525,7 @@ There is no global fuel search, `partial` or classical runtime choice.
 
 | Operation | Result |
 | --- | --- |
-| `Context.constant`, `Context.infinitesimal` | Staged extension from a lawful caller oracle registration or an infinitesimal, with predecessor embedding. Stage constraints are typed premises. |
+| `RealContext.constant`, `Context.infinitesimal` | Staged extension, with predecessor embedding: `RealContext.constant` adds the caller's registered real constant (an existing registry entry) over a predecessor that carries coefficient approximations, taking the search-progress proofs as typed premises; the companion `RealContext.register` derives those proofs from `Real.Valid`. `Context.infinitesimal` adds an infinitesimal. |
 | `Context.adjoin ctx d` | Algebraic context and generator from finite selected-root descriptor data; semantic validity preservation is a companion theorem. |
 | `Element ctx` | Executable representatives with canonical zero, structural equality, ordinary total operations and semantic sign/equality tests. The companion constructs the semantic quotient `Value ctx`. |
 | `Element.add`, `neg`, `mul`, `inv`, `sign`, `compare`, `equal` | Ordinary total operations in the fixed context; `inv 0=0`. |
