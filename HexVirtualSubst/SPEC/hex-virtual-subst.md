@@ -826,16 +826,28 @@ and finite sampling is not an equivalence proof. The Isabelle export is an
 independent conformance oracle, not a Lean trust dependency.
 
 Neither REDUCE nor the Isabelle export is available as a pinned apt or pip
-package for the CI image, so the wired `ci` oracle is pinned Z3
-(`scripts/oracle/virtual_subst_z3.py`). For an exact `∃` fixture it checks
+package for the CI image, so the `ci` oracle that always runs is pinned Z3
+(`scripts/oracle/virtual_subst_z3.py`). Redlog
+(`scripts/oracle/virtual_subst_redlog.py`) and the Isabelle export
+(`scripts/oracle/virtual_subst_isabelle.py`) are built from pinned sources by
+`scripts/oracle/setup_virtual_subst_redlog.sh` and
+`scripts/oracle/setup_virtual_subst_isabelle.sh`; both run in the same oracle
+tail and skip when not installed. For an exact `∃` fixture it checks
 `φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
 (quantified), dually for `∀`, and it decides closed sentences or their
 negations. A Z3 `unknown` is recorded, never treated as agreement or
 disagreement. Redlog and the Isabelle export remain the `local` comparators.
 
-Under [testing](../../SPEC/testing.md), both external components are `if_available`
-in `ci` and `required` for the pinned `local` acceptance campaign; `core`
-uses committed expected outcomes and kernel proofs. Record skips explicitly.
+Under [testing](../../SPEC/testing.md), Redlog and the Isabelle export are
+`if_available` in `ci`, so they SKIP in CI even under `HEX_REQUIRE_ORACLES=1`,
+and `required` for the pinned `local` acceptance campaign
+(`--profile local`). Installing them in the CI job would cost about 3.2 GB of
+disk, a REDUCE source build of about thirteen minutes and the Isabelle session build,
+and Redlog takes about five minutes per run; their evidence is the recorded campaign in
+[reports/hex-virtual-subst-oracles.md](../../reports/hex-virtual-subst-oracles.md).
+Pinned Z3 stays `if_available` and is installed in the CI image, so it runs
+there. `core` uses committed expected outcomes and kernel proofs. Skips are
+recorded in the job summary.
 Extend the existing oracle runner and single CI job when implementing these
 tests, following [CI](../../SPEC/CI.md); do not add a job or matrix per oracle.
 Bound CI fixtures; retain larger growth cases for local runs. Every mismatch

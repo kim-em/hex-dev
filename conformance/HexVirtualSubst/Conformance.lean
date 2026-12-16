@@ -4,12 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexVirtualSubst
+module
+
+public meta import HexVirtualSubst
+public import HexVirtualSubst
 
 /-!
 Oracle: none for core. Emitted fixtures (`EmitFixtures.lean`) are checked by
-pinned Z3 in `scripts/oracle/virtual_subst_z3.py`, mode `if_available`; Redlog
-(REDUCE) and the exported AFP `Virtual_Substitution` code are not wired.
+pinned Z3 in `scripts/oracle/virtual_subst_z3.py`, by Redlog (REDUCE `rlqe`) in
+`scripts/oracle/virtual_subst_redlog.py` and by the exported AFP
+`Virtual_Substitution` code in `scripts/oracle/virtual_subst_isabelle.py`, all
+mode `if_available` in `ci`; the Redlog and Isabelle legs are `required` under
+`--profile local`.
 Mode: core is always enabled.
 
 Covered operations: coefficient extraction in the last coordinate, test-point
