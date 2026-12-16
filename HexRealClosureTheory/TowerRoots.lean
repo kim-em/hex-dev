@@ -204,6 +204,22 @@ theorem Context.roots_sorted (model : Model parent K) (p : DensePoly parent.Valu
     Roots.roots_sorted model.value model.zero_iff model.one model.add model.sub model.mul
       model.nat model.sign model.neg model.inv model.div p produced
 
+/-- Headline correctness of native complete roots. The producer succeeds; the
+universal output occurs exactly for the zero polynomial; a finite output lists
+strictly increasing values that are exactly the roots in the common ambient
+model, each with its multiplicity. -/
+theorem Context.roots_correct (model : Model parent K) (p : DensePoly parent.Value) :
+    parent.roots? p = .ok (parent.roots p) ∧
+      (parent.roots p = .all ↔ HexPolyTheory.Interpret.interpret model.value model.zero_iff p = 0) ∧
+      ∀ out, parent.roots p = .finite out →
+        (out.map (fun entry => entry.denote model)).Pairwise (· < ·) ∧
+          ∀ (x : K) (label : Nat),
+            (∃ entry ∈ out, entry.denote model = x ∧ entry.multiplicity = label) ↔
+              (HexPolyTheory.Interpret.interpret model.value model.zero_iff p).IsRoot x ∧
+                label = (HexPolyTheory.Interpret.interpret model.value model.zero_iff p).rootMultiplicity x :=
+  ⟨Context.roots?_success model p, Context.roots_all model p, fun _ returned =>
+    ⟨Context.roots_sorted model p returned, Context.roots_spec model p returned⟩⟩
+
 /-- Every root of a nonzero native polynomial occurs as an actual stored
 value returned by the complete native producer, with its coefficient embedding. -/
 theorem Model.root_exists (model : Model parent K) (p : DensePoly parent.Value)
@@ -259,3 +275,7 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Model.root_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Tower.Model.root_exists
+
+/-- info: 'Hex.RealClosure.Tower.Context.roots_correct' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Tower.Context.roots_correct

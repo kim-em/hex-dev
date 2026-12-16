@@ -713,31 +713,40 @@ real closed and algebraic over the base. A single finite tower need not be
 real closed. Enlarging the infinitesimal base changes this fixed-base union
 and requires the explicit embeddings above.
 
-Required theorem shapes, with the semantic parameters and coefficient laws above:
+Theorems, with the semantic parameters and coefficient laws above. Names are
+in `Hex.RealClosure`, except `SignedRemainderChain` and `SignDet.Replay`, which
+are in `Hex`; `Algebraic` is one level over an interpreted predecessor and
+`Tower` the native towers. The unprefixed `Context.*`, `Catalog.*` and
+`Serialized.*` serialization names are in `Hex.RealClosure.Tower`. The headline theorem, shared with the companion, is
+`Tower.Context.roots_correct`: for any polynomial over a native context with a
+lawful model, the producer succeeds, returns `all` exactly for the zero
+polynomial, and otherwise returns strictly increasing roots that are exactly
+the real roots in the ambient model, each with its multiplicity. The rows
+below are its supporting clauses.
 
-| Planned statement | Hypotheses and conclusion |
+| Statement | Hypotheses and conclusion |
 | --- | --- |
-| `Element.eval_add`, `eval_mul`, `sign_sound` | Executable arithmetic/sign agrees with selected-root interpretation for every valid operand. |
-| `Element.eq_iff` | Executable zero sign of `a-b` iff denotations agree; lifted equality iff equality in `Value ctx`. |
-| `Element.inv_sound` | Selected squarefree root and nonzero `q(α)` give `eval(inv q)*eval(q)=1`; total inversion maps zero to zero. |
+| `Algebraic.Element.denote_add`, `denote_mul`, `sign_spec`; the `Tower.Model` laws | Executable arithmetic/sign agrees with selected-root interpretation for every valid operand. |
+| `Algebraic.Element.equal_spec`, `Algebraic.Element.toValue_equal`, `Tower.Model.equal_spec` | Executable zero sign of `a-b` iff denotations agree; lifted equality iff equality in `Value ctx`. |
+| `Algebraic.Element.denote_inv`, `Algebraic.Element.cofactor_spec`, `Algebraic.Element.inv?_isNone` | Selected squarefree root and nonzero `q(α)` give `eval(inv q)*eval(q)=1`; total inversion maps zero to zero; the checked inverse is `none` exactly on zero. |
 | `Root.Handle.packQAdjoin_checked`, `packQAdjoin?_isSome_iff`, `packQAdjoin?_eq_some_iff` | Fixed-field coordinates at the selected rational root pack to the same canonical real value; checked external generators are accepted exactly when equal to the selected generator, returning the proof-carrying packed result. |
 | `NumberField.roots_success`, `roots_all`, `roots_spec`, `roots_sorted` | Complete roots over actual `QAdjoin` coordinates of a checked real generator succeed for every polynomial; the selected embedding reflects zero and gives exact root coverage, multiplicities and strict ordering. |
 | `NumberField.present?_success`, `Presentation.generator_value`, `pack_value`, `pack_zero`, `pack_add`, `pack_mul`, `pack_inv`, `pack_sign` | Every checked real algebraic generator has a native context at its original selected embedding. Packing its original coordinates preserves value, zero and sign; the native difference between packed arithmetic results is zero. |
 | `NumberField.Presentation.roots_success`, `roots_all`, `roots_spec`, `roots_sorted`, `family_coverage`, `family_sorted`, `cells_unique`, `region_signs`, `section_signs`, `sector_signs` | The shared tower producer succeeds for original number-field polynomials, with exact multiplicities and strict order. Its sample family has exactly the original nonzero polynomials' distinct real roots; each section and every point in a sector has the original complete sign vector. |
-| `Tower.Serialized.parse_write`, `readBytes_write`, `Context.readText_write`, `readPolyText_write`, `Catalog.restoreElementText_write`, `restorePolynomialText_write` | The shared actual JSON printer/parser retains the entire packet. Typed readers return the exact original native value or polynomial under the caller's lexical policy; catalog roundtrips retain an installed context. Full bindings retain provider versions, stages and selected-root frames, and stale bindings are rejected. |
+| `Tower.Serialized.parse_write`, `readBytes_write`, `Context.readText_write`, `readPolyText_write`, `Catalog.restoreElementText_write`, `restorePolynomialText_write`, `Context.readBytes_stale` | The shared actual JSON printer/parser retains the entire packet. Typed readers return the exact original native value or polynomial under the caller's lexical policy; catalog roundtrips retain an installed context. Full bindings retain provider versions, stages and selected-root frames, and stale bindings are rejected. |
 | `Context.readGraph_data`, `readDescriptor_data`, `readFrame_adjoin` | The actual shared graph codec and checked frame reader reconstruct every original descriptor and its canonical native extension without caller graph-shape or parser-success assumptions. |
 | `Catalog.reconstruct_origin`, `restoreElement_origin`, `restorePolynomial_origin` | Any native context and its values/polynomials reconstruct exactly from a base-only catalog containing the actual validated origin base, with no installed algebraic suffix. |
 | `Context.readRoot_data`, `readRootSet_data`, `Catalog.restoreRoot_origin`, `restoreRootSet_origin` | Complete structured packets preserve root kinds, canonical descriptors/children, predecessor identity, positive multiplicities, literal order and `all`, including freshly reconstructed predecessors. |
 | `Context.readRootBytes_write`, `readRootSetBytes_write`, `Catalog.restoreRootText_origin`, `restoreRootSetText_origin`, `restoreElementText_origin`, `restorePolynomialText_origin` | Shared byte/text readers return exact native roots, root sets, values and polynomials under the lexical policy and availability of the validated origin base. Stale predecessors are rejected by `Context.readRootBytes_stale` and `readRootSetBytes_stale`. |
-| `Context.transport_sound` | Refinement/enlargement preserves interpretations, selected roots, order and compositional transport for all live handles. |
+| `Tower.Model.refine_value`, `refine_compare`, `refine_root`; `Tower.Context.enlarge?_preserves`, `enlarge?_ordered`, `enlarge?_hom`; `Tower.Conversion.Model.comp_target`; `Tower.Inclusion.Model.value`, `Inclusion.Model.compare` | A checked refinement, a revalidated later descriptor, a rebuilt suffix and a supplied inclusion preserve interpretations, selected roots and order; a composite conversion targets the composite model. Discovering and transporting the full live dependency DAG remains (companion, "Splitting, transport and enlargement"). |
 | `Yun.decompose_sound` | Exact zero case or the stated product, unit, degree, squarefree and coprime properties. |
-| `roots_sound` | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity. |
-| `terminates` | The explicit recursive measures justify the total algorithms on lawful fields; no finite-bound or rational-separation hypothesis is needed. |
-| `Replay.check_sound`, `checks` | Accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
-| `Query.specialize`, `Sample.specialize` | Finite replay signs/guards specialize at small positive real parameters; joint tables realize recorded nested constraints. |
-| `Sample.realize` | Finite-sign evidence proves the ordinary-real existential, including parameter realization where needed. |
-| `Value.field`, `Value.ordered`, `Union.realClosed` | Companion interpretation and zero reflection prove operation descent and field/order laws for the semantic quotient, then real-closedness of the compatible algebraic union. These are not executable-constructor premises. |
-| `Trivial.compare_eq`, `Trivial.roots_eq` | Rational-base comparison, arithmetic, `all`, sorted roots and multiplicities agree with the independent real-algebraic path. |
+| `Tower.Context.roots_correct` (from `roots_all`, `roots_spec`, `roots_sorted`, `roots?_success`) | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity; the producer succeeds. |
+| `_success` theorems (see the companion's "Complete roots and termination") | Under the premises each theorem states, the producer returns successfully on lawful fields; a spent bisection budget hands over to complete isolation. No finite-bound or rational-separation hypothesis is needed. |
+| `Replay.check_sound`, `checks` (remaining; see the companion's kernel-replay paragraphs) | Required: accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
+| `SignedRemainderChain.specialize_near`, `SignDet.Replay.specialize_near`, `SignDet.Replay.table_near`, `Specialize.exists_near`, `Specialize.realizeReplay` | Given an ordered embedding of the coefficient field into ℝ, accepted replay and its guards are preserved at small positive real parameters, and joint sign rows of positive count are realized at one such parameter; for count one, at each sufficiently small positive parameter exactly one root of the specialized polynomial in the specialized interval has that sign row; the root may vary with the parameter (`Specialize.realizeReplay`). |
+| `Tower.Sample.Family.cell_signs`, `LocalSign.exists_right`, `exists_left`, `Tower.Sample.realizeReplay`, `Tower.Live.Collection.realizeClaims`, `Tower.Live.Nested.export?_isSome` | Each cell sample computes the family's signs at every original-model point of its cell; the `r±ε` signs of a finite family are realized jointly by one point of the adjacent cell; claims accepted by the nested checker over an actual gather hold at one ordinary reader, with optional extra packing records; over a compatible realized target base, the nested exporter succeeds exactly when every owner's claims hold. |
+| `Algebraic.Context.quotientField`, `quotientOrder`, `quotientOrdered`, `quotient_add`, `quotient_mul`, `quotient_inv`, `quotient_compare`; `Union.realClosed`, `Tower.Model.roots_iff_union` | Companion interpretation and zero reflection prove operation descent and field/order laws for the semantic quotient, then real-closedness of the compatible algebraic union. These are not executable-constructor premises. |
+| `Trivial.compare_eq`, `Trivial.roots_eq`, the `Trivial.Map.Model.value_*` laws | Rational-base comparison, arithmetic, `all`, sorted roots and multiplicities agree with the independent real-algebraic path. |
 
 ## Imported foundations and local correspondence
 

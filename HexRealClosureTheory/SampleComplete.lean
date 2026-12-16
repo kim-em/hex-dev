@@ -420,6 +420,49 @@ theorem Nested.check?_isSome : ∀ (nested : Nested registry)
         holds index.succ)
       simp only [hf, hl, Option.isSome_some]
 
+/-- For owners compatible with a realized target base, the nested exporter
+succeeds exactly when every owner's claims hold in that owner's
+interpretation. -/
+theorem Nested.export?_isSome {base : BaseContext.PackedContext registry}
+    (following : base.Realization) (reference : Model (Context.ofBase base) K)
+    (nested : Nested registry)
+    (compatible : ∀ source ∈ nested.request.owners,
+      source.origin.base.signature.constants.Sublist base.signature.constants ∧
+      source.origin.base.signature.infinitesimals ≤ base.signature.infinitesimals)
+    (models : ∀ index : Fin nested.length, Model (nested.get index).owner K) :
+    (Nested.export? base nested).isSome = true ↔
+      ∀ index : Fin nested.length, ∀ claim : Sample.Claim (nested.get index).owner,
+        claim ∈ (nested.get index).claims → claim.HoldsIn (models index) := by
+  rw [← Nested.check?_isSome nested models]
+  obtain ⟨collection, gathered, _⟩ :=
+    Request.gather?_models following reference nested.request compatible
+  unfold Nested.export?
+  cases nested.check? with
+  | none => rfl
+  | some owners => simp only [gathered, Option.isSome_some]
+
+/-- For owners whose provider keys embed, after permutation, in a realized
+target base, the reconciled exporter succeeds exactly when every owner's
+claims hold in that owner's interpretation. -/
+theorem Nested.exportReconciled?_isSome {base : BaseContext.PackedContext registry}
+    (following : base.Realization) (reference : Model (Context.ofBase base) K)
+    (nested : Nested registry)
+    (compatible : ∀ source ∈ nested.request.owners,
+      source.origin.base.signature.constants.Nodup ∧
+      source.origin.base.signature.constants ⊆ base.signature.constants ∧
+      source.origin.base.signature.infinitesimals ≤ base.signature.infinitesimals)
+    (models : ∀ index : Fin nested.length, Model (nested.get index).owner K) :
+    (Nested.exportReconciled? base nested).isSome = true ↔
+      ∀ index : Fin nested.length, ∀ claim : Sample.Claim (nested.get index).owner,
+        claim ∈ (nested.get index).claims → claim.HoldsIn (models index) := by
+  rw [← Nested.check?_isSome nested models]
+  obtain ⟨collection, gathered, _⟩ :=
+    Request.gatherReconciled?_models following reference nested.request compatible
+  unfold Nested.exportReconciled?
+  cases nested.check? with
+  | none => rfl
+  | some owners => simp only [gathered, Option.isSome_some]
+
 end Live
 
 end Hex.RealClosure.Tower
@@ -439,3 +482,11 @@ end Hex.RealClosure.Tower
 /-- info: 'Hex.RealClosure.Tower.Live.Nested.check?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.RealClosure.Tower.Live.Nested.check?_isSome
+
+/-- info: 'Hex.RealClosure.Tower.Live.Nested.export?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealClosure.Tower.Live.Nested.export?_isSome
+
+/-- info: 'Hex.RealClosure.Tower.Live.Nested.exportReconciled?_isSome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RealClosure.Tower.Live.Nested.exportReconciled?_isSome
