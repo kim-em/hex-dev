@@ -174,12 +174,36 @@ it fails, heartbeat exhaustion included, the report of the attempts before
 it is kept and gains the line `purification: failed: <the error>`.
 
 Each real term outside the grammar of the shared reifier becomes a fresh real
-variable `ρᵢ`, with a hypothesis stating its defining constraint. Terms are
-replaced innermost first, with `MVarId.generalizeHyp`, in the target and in
-every propositional hypothesis, after unfolding local definitions in the
-target. A term is in the grammar when its head is a polynomial operation of
-the reifier and, for a division, the divisor is a closed term of the grammar
-with a nonzero rational value; `ℝ` is read up to reducible unfolding. Hints
+variable `ρᵢ`, with a hypothesis stating its defining constraint. The terms
+are read in the target, after unfolding local definitions, and in every
+propositional hypothesis other than local definitions and implementation
+details, which the methods do not use: through the connectives, the real
+quantifiers, the real comparisons and the endpoints and element of a
+membership `x ∈ Set.Ioo a b` of a real `x` and the other intervals the
+reifier reads. They
+are numbered innermost first; an opaque term's arguments are not read, so it
+is replaced as a whole. All of them are then replaced at once: the
+hypotheses that mention one are reverted, each occurrence of a term is
+replaced by its variable, and the variables and hypotheses are introduced
+again. Each traversal reads each subterm once, so a goal built with sharing
+is never expanded into its tree; the report of the replaced terms is
+rendered once per term, in the purified context. If the
+replaced goal does not type-check, as when a term occurs inside a dependent
+type, the goal is not purified.
+
+A term is in the grammar when its head is a polynomial operation of the
+reifier and, for a division, the divisor is a closed term of the grammar
+with a nonzero rational value and no division by zero inside. A scalar is a term of the reifier's scalar
+grammar: numerals, decimal literals, casts from `ℕ`, `ℤ` and `ℚ`, and
+arithmetic with literal natural exponents, each operation evaluated as in its
+own type (truncated subtraction in `ℕ`, rounded division in `ℕ` and `ℤ`). Its
+value is computed directly, not by `norm_num`, once per distinct
+subterm, and
+a value of more than 4096 bits is not computed: such a scalar is read as an
+opaque term to purify. Lean's `q / 0 = 0` gives a scalar division by zero the
+value `0`, as `norm_num` does. `ℝ` and the scalar types `ℕ`, `ℤ` and `ℚ` are
+read up to reducible unfolding and the natural exponent type up to
+definitional unfolding. Hints
 are first added as hypotheses, so they are purified too, and `virtual_subst`
 then receives them together with the constraints and the antecedents
 introduced below.
@@ -191,20 +215,24 @@ introduced below.
 | `√e` | `0 ≤ t ∧ (t ^ 2 = e ∨ (e < 0 ∧ t = 0))`; `0 ≤ e ∧ 0 ≤ t ∧ t ^ 2 = e` when `0 ≤ e` is proved |
 | `\|e\|` | `(0 ≤ e ∧ t = e) ∨ (e < 0 ∧ t = -e)` |
 | `max a b`, `min a b` | `(b ≤ a ∧ t = a) ∨ (a < b ∧ t = b)`, `(a ≤ b ∧ t = a) ∨ (b < a ∧ t = b)` |
-| `x ^ y`, `y` a closed literal equal to a natural `k` | `t = x ^ k` |
-| `x ^ y` with real `y`, `x ^ n` with non-literal `n : ℕ` | `(x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t)` |
+| `x ^ y` or `Real.rpow x y`, `y` a numeral `k` | `t = x ^ k` |
+| `x ^ y` or `Real.rpow x y` with real `y`, `x ^ n` with non-literal `n : ℕ` | `(x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t)` |
 | `↑n` for `n : ℕ` | `0 ≤ t` |
 | `Real.exp x` | `0 < t` |
-| `Real.pi` | `3.14 < t ∧ t < 3.15` when `Real.pi_gt_d2` is in the environment |
+| `Real.pi` | `3.14 < t ∧ t < 3.15` when `Real.pi_gt_d2` is in the environment, else `3 < t ∧ t < 4` when `Real.pi_gt_three` is, else `0 < t` |
 | any other term, such as `f x`, `‖v‖`, `Real.log x`, `↑z` | none |
 
 The first six rows are *interpreted*: their constraint has exactly one
 solution, the term's value, including Lean's `a / 0 = 0`, `0⁻¹ = 0` and
 `√e = 0` for `e < 0`. The proved guard of a shortened constraint is part of
 the constraint, so it does not depend on a hypothesis a method might drop.
-The guard is found among the hypotheses and their conjuncts, or by
-`positivity`, or by `norm_num` when the term is closed. The other rows are
-*opaque*: a weakening.
+The guard is found among the hypotheses, the constraints of the terms before
+it and their conjuncts, looked up by their comparison up to its orientation,
+metadata and beta-reduction at the head of a side, or by `positivity`, or by `norm_num` when the term
+is closed. The other rows are *opaque*: a weakening. A constraint is stated
+on the term exactly as it occurs, once the term is checked to be
+definitionally the operation of its row; an operation under another
+instance, such as a division by a non-standard `HDiv ℝ ℝ ℝ`, is opaque.
 
 The leading block of `∀ x : ℝ` binders of the target, with the antecedents
 between them, is introduced first when the target has a term to purify, so
