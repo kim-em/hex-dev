@@ -188,7 +188,9 @@ private theorem Term.check?_binary (a b : Term parent)
   cases a.checkInto? [] with
   | none => rfl
   | some first =>
-    rw [Term.checkInto?_acc b first.2]
+    obtain ⟨x, gx⟩ := first
+    dsimp only
+    rw [Term.checkInto?_acc b gx]
     cases b.checkInto? [] <;> simp
 
 theorem Term.check?_value (a : parent.Value) : (Term.value a).check? = some (a, [a]) := rfl
