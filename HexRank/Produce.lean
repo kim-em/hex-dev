@@ -66,9 +66,9 @@ def adjugateOf {r : Nat} (D : ReducedForm R r (r + r)) : Matrix R r r :=
 
 /-- The certificate assembled from a first pass `D` over `A`: the profile of
 `D`, and the denominator and right block of one pass over `[B | 1]`. With an
-exact quotient and `D` the first pass of `rowReduceWith`, these are `det B`
-and `adjugate B` up to a common sign; for arbitrary `D` no such claim is
-made. -/
+exact quotient over a nontrivial ring and `D` the first pass of
+`rowReduceWith`, these are exactly `det B` and `adjugate B`; for arbitrary
+`D` no such claim is made. -/
 @[expose]
 def rankCertOf [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R → R)
     (A : Matrix R n m) (D : ReducedForm R n m) : RankCert R n m :=
@@ -80,8 +80,9 @@ def rankCertOf [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R 
     adj := adjugateOf D₂ }
 
 /-- The certificate: the profile of one pass over `A`, and from one pass over
-`[B | 1]` its denominator and right block, which with an exact quotient are
-`det B` and `adjugate B` up to a common sign. -/
+`[B | 1]` its denominator and right block, which with an exact quotient over
+a nontrivial ring are exactly `det B` and `adjugate B`: the second pass picks
+its pivot rows in the order `0, 1, …`. -/
 @[expose]
 def rankCertWith [Zero R] [One R] [Sub R] [Mul R] [DecidableEq R] (quot : R → R → R)
     (A : Matrix R n m) : RankCert R n m :=

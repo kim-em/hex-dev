@@ -315,82 +315,116 @@ implementation detail.
 
 The pinned Mathlib's certificate
 (`Mathlib/LinearAlgebra/Matrix/Echelon/Decomposition.lean`, namespace
-`Echelon`, over `[Fintype m] [LinearOrder m] [Fintype n] [LinearOrder n]
-[CommRing R] [IsDomain R]`) is
+`Echelon`, over `[Fintype m] [LinearOrder m] [Finite n] [LinearOrder n]
+[CommRing R]`) is a predicate on its data:
 
 ```lean
-structure Decomposition (A : Matrix m n R) where
-  L : Matrix m m R
-  σ : Equiv.Perm m
-  pivot : m → WithTop n
+structure Decomposition (A : Matrix m n R) (L : Matrix m m R) (σ : Equiv.Perm m)
+    (pivot : m → WithTop n) : Prop where
   isPivotedBy : (L * (A.submatrix σ id)).IsPivotedBy pivot
   L_lowerTriangular : L.IsLowerTriangular
   L_diag_ne_zero (i : m) : L.diag i ≠ 0
 ```
 
-with `Decomposition.rank_eq : A.rank = #{i | cert.pivot i ≠ ⊤}`. Its
-checker is the `Decidable (A.IsPivotedBy l)` instance of
+with `Decomposition.rank_eq : A.rank = #{i | pivot i ≠ ⊤}` under
+`[IsDomain R]`. Its checker is the `Decidable (A.IsPivotedBy l)` instance of
 `Mathlib/LinearAlgebra/Matrix/Echelon/Pivot.lean`, run by `decide` in the
 kernel on the product `L * A.submatrix σ id` (`certifyCondition` in
-`Mathlib/Tactic/Echelon/Bareiss.lean`). It carries an `n × n`
-transform and no minor; the Hex certificate carries an `r × r` adjugate
-and no transform. Neither is a projection of the other, and the two
-conversions below each compute one `r × r` object.
+`Mathlib/Tactic/Echelon/Bareiss.lean`). It carries a square transform on
+the rows and no minor; the Hex certificate carries an `r × r` adjugate
+and no transform. Neither is a projection of the other: the forward
+adapter below takes the `r × r` transform `T` of the pivot rows as input,
+and the reverse direction goes through certificate completeness. The
+adapters live in
+`HexRankTheory/Decomposition.lean`, with `e := matrixEquiv`.
 
-**From a Hex certificate.** A checked certificate alone does not
+**From a Hex certificate.** The rows of a certificate passing identity 2
+with `denom ≠ 0` are distinct over every commutative ring: two equal rows of
+`B` give two equal rows of `denom • 1`. Its columns need not be: over
+`ℤ[x, y]/(x², y²)` the certificate of
+[hex-rank §Shape](../../HexRank/SPEC/hex-rank.md#shape) on `[[x, x], [y, y]]`
+has `cols = [0, 0]` and checks. A checked certificate alone also does not
 determine a `Decomposition`, because `checkRank` accepts index sets that
 no echelon form has: on `A = [[1, 1]]` the certificate
 `rows = [0], cols = [1], denom = 1, adj = [[1]]` checks, but no echelon
 form of `A` has its pivot in column `1`; and on `B = [[0, 1], [1, 0]]`
-(the canonical certificate of that matrix) no lower triangular `T` with
-nonzero diagonal makes `T * B` upper triangular with nonzero diagonal,
+(whose canonical certificate has `rows = [1, 0]`) no lower triangular `T`
+with nonzero diagonal makes `T * B` upper triangular with nonzero diagonal,
 since the `(1, 0)` entry of `T * B` is the `(1, 1)` entry of `T`. The
 adapter therefore takes, besides the certificate, a lower triangular
 transform `T` of the pivot block together with the echelon condition it
-has to produce:
+has to produce, which also forces `c.cols` strictly increasing:
 
 ```lean
-def RankCert.toDecomposition (h : Hex.Matrix.checkRank A c = true)
+theorem RankCert.rows_injective (h : Hex.Matrix.checkRank A c = true) :
+    Function.Injective c.rows.get
+noncomputable def RankCert.perm (h : Hex.Matrix.checkRank A c = true) : Equiv.Perm (Fin n)
+noncomputable def RankCert.transform (h : Hex.Matrix.checkRank A c = true)
+    (T : Matrix (Fin c.rank) (Fin c.rank) R) : Matrix (Fin n) (Fin n) R
+theorem RankCert.decomposition (h : Hex.Matrix.checkRank A c = true)
     (T : Matrix (Fin c.rank) (Fin c.rank) R) (hT : T.IsLowerTriangular)
     (hTd : ∀ i, T.diag i ≠ 0)
     (hTP : (T * (e A).submatrix c.rows.get id).IsPivotedBy (fun k => ↑(c.cols.get k))) :
-    Echelon.Decomposition (e A)
-theorem RankCert.toDecomposition_pivot_card (h T hT hTd hTP) :
-    #{i | (RankCert.toDecomposition h T hT hTd hTP).pivot i ≠ ⊤} = c.rank
+    Echelon.Decomposition (e A) (RankCert.transform h T) (RankCert.perm h)
+      (Decomposition.pivot c.cols.get)
+theorem RankCert.decomposition_pivot_card (h : Hex.Matrix.checkRank A c = true) :
+    #{i | Decomposition.pivot c.cols.get i ≠ ⊤} = c.rank
 ```
 
-with
+over `[CommRing R] [DecidableEq R]`, no domain hypothesis, with
 
 ```text
 σ     := the permutation moving c.rows to positions 0 … r - 1 in order
-L     := [[T, 0], [-(M.submatrix id c.cols.get restricted to non-pivot rows) * e c.adj, d • 1]]
+L i   := row i of T on the pivot block, for i < r
+L i   := -(M[σ i, c.cols] * e c.adj) on the pivot block and d at i, for i ≥ r
 pivot := fun i => if i < r then ↑(c.cols.get i) else ⊤
 ```
 
 `L` is block lower triangular with triangular diagonal blocks and diagonal
 entries the diagonal of `T` and `d`, all nonzero. The first `r` rows of
 `L * M.submatrix σ id` are `T * (M.submatrix c.rows.get id)`, pivoted at
-`c.cols` by `hTP` (which forces `c.cols` strictly increasing). The
-remaining rows are `d • M[i, :] − M[i, cols] * (e c.adj * P)`, which is
-`0` by identity 3. Existence is then a statement about the producer's
-certificates, not about arbitrary checked ones:
+`c.cols` by `hTP`. The remaining rows are
+`d • M[σ i, :] − M[σ i, cols] * (e c.adj * P)` for `i ≥ r`, which is `0` by
+identity 3 at row `σ i`.
+Existence is then a statement about the producer's certificates, not about
+arbitrary checked ones:
 
 ```lean
-theorem nonempty_decomposition [CommRing R] [IsDomain R] (A : Hex.Matrix R n m) :
-    Nonempty (Echelon.Decomposition (e A))
-theorem exists_decomposition_of_checkRank (h : Hex.Matrix.checkRank A c = true) :
-    ∃ D : Echelon.Decomposition (e A), #{i | D.pivot i ≠ ⊤} = c.rank
+theorem exists_decomposition [CommRing R] [IsDomain R] (A : Hex.Matrix R n m) :
+    ∃ L σ pivot, Echelon.Decomposition (e A) L σ pivot
+theorem exists_decomposition_of_checkRank [IsDomain R]
+    (h : Hex.Matrix.checkRank A c = true) :
+    ∃ L σ pivot, Echelon.Decomposition (e A) L σ pivot ∧ #{i | pivot i ≠ ⊤} = c.rank
 ```
 
-The first is proved on `rankCertWith quot A` for the classical quotient:
-its `rows` are in elimination order and its `cols` strictly increasing,
-every leading principal minor of its `B` is a pivot of the run and so
-nonzero, and the below-only fraction-free elimination of `B` in that
-order (Bareiss 1968) supplies `T` over `R` with `T * P` in echelon form
-at `cols`, the columns between pivot columns being zero in every
-non-pivot row at the moment they were skipped. The second is the first
-together with `Decomposition.rank_eq` and `checkRank_sound`, and does
-not go through the given certificate's index sets.
+Both are in `HexRankTheory/Echelon.lean`. The first is proved on
+`rowReduceWith quot A` for the classical quotient. Let `ρ` and `γ` be its
+pivot rows and columns and `S_k` the state just before column `γ k` is
+scanned. By the loop invariant, row `ρ k` of `S_k` is
+`d_k • A[ρ k] - A[ρ k, γ<k] * adjugate B_k * P_k` with `d_k = det B_k ≠ 0`:
+zero before column `γ k` and nonzero at it. A non-pivot row of the final
+state is zero. Ordering the rows as `ρ 0, …, ρ (r - 1)` and then the
+non-pivot rows, these combinations are the rows of a lower triangular `L`
+with nonzero diagonal and `L * A.submatrix σ id` is pivoted at `γ`. The
+second is the first together with `Decomposition.rank_eq` and
+`checkRank_sound`, and does not go through the given certificate's index
+sets.
+
+The same invariant fixes the producer's normalisation: with an exact
+quotient over a nontrivial ring, the second pass over `[B | 1]` picks its pivot rows in the order
+`0, 1, …, r - 1`, since the eliminated entry of row `k` before column `k` is
+the leading `(k + 1) × (k + 1)` minor of `B`, nonzero because `B`'s rows are
+in elimination order. So
+
+```lean
+theorem rankCertWith_denom (hquot : ∀ a b : R, b ≠ 0 → quot (a * b) b = a)
+    (h1 : (1 : R) ≠ 0) (A : Hex.Matrix R n m) :
+    (rankCertWith quot A).denom = (e (selectedSubmatrix A (rankCertWith quot A).rows
+      (rankCertWith quot A).cols)).det
+theorem rankCertWith_adj (hquot) (h1) (A : Hex.Matrix R n m) :
+    e (rankCertWith quot A).adj = (e (selectedSubmatrix A (rankCertWith quot A).rows
+      (rankCertWith quot A).cols)).adjugate
+```
 
 `T` is an input because this library does not compute it: it is the
 transform of a below-only fraction-free pass over `B`, which
@@ -399,27 +433,31 @@ executable adapter that produces `T`, and the `bareiss_ext` model that
 lets Hex's producer feed `norm_rank` directly, are follow-ups of this
 library under [SPEC/matrix-tactics.md](../../SPEC/matrix-tactics.md).
 
-**From a Decomposition.** Given `D : Echelon.Decomposition (e A)` with
-`r := #{i | D.pivot i ≠ ⊤}`, the rows with a pivot are the first `r` rows
-of `L * M.submatrix σ id` (`IsPivotedBy.monotone`), so
-`rows := (D.σ 0, …, D.σ (r - 1))` and `cols :=` the pivot columns in
+**From a Decomposition.** A decomposition determines the rank by
+`Decomposition.rank_eq`, and `exists_rankCert` with `checkRank_sound`
+supplies a checking certificate of that rank:
+
+```lean
+theorem exists_rankCert_of_decomposition [IsDomain R]
+    (hD : Echelon.Decomposition (e A) L σ pivot) :
+    ∃ c : Hex.Matrix.RankCert R n m,
+      Hex.Matrix.checkRank A c = true ∧ c.rank = #{i | pivot i ≠ ⊤}
+```
+
+An executable conversion reads the certificate off the decomposition
+instead. With `r := #{i | pivot i ≠ ⊤}`, the rows with a pivot are the
+first `r` rows of `L * M.submatrix σ id` (`IsPivotedBy.monotone`), so
+`rows := (σ 0, …, σ (r - 1))` and `cols :=` the pivot columns in
 order. The `r × r` block of `M.submatrix σ id` at those positions is
 `(L.submatrix (first r) (first r))⁻¹ * (echelon block)` over the fraction
 field, a product of a lower triangular and an upper triangular matrix
 with nonzero diagonals, so its determinant is nonzero. Then
 `d := B.det`, `adj := B.adjugate`, and the three identities hold by
 `Matrix.mul_adjugate` and the argument of
-[hex-rank §Completeness](../../HexRank/SPEC/hex-rank.md#completeness):
-
-```lean
-theorem exists_rankCert_of_decomposition (D : Echelon.Decomposition (e A)) :
-    ∃ c : Hex.Matrix.RankCert R n m,
-      Hex.Matrix.checkRank A c = true ∧ c.rank = #{i | D.pivot i ≠ ⊤}
-```
-
-The executable form runs `rankCertWith`'s second pass on `[B | 1]` for
-`adj` and `denom`, with `rows`, `cols` read off `D`; it is one `O(r³)`
-pass and no elimination of `A`.
+[hex-rank §Completeness](../../HexRank/SPEC/hex-rank.md#completeness).
+It runs `rankCertWith`'s second pass on `[B | 1]` for
+`adj` and `denom`, with `rows`, `cols` read off the decomposition; it is
+one `O(r³)` pass and no elimination of `A`.
 
 ## Kernel certificate
 
@@ -688,9 +726,18 @@ An implementer must re-run these searches when the Mathlib pin moves.
 - `rank_map_eq` instantiated at `IsFractionRing ℤ ℚ` and at
   `IsFractionRing ℚ[X] (RatFunc ℚ)`, to check the instances resolve
   without going through `FractionRing`;
-- `exists_decomposition_of_checkRank` and
-  `exists_rankCert_of_decomposition` on a `2 × 2` matrix of rank `1`, to
-  check that the hypotheses are stated in the form a consumer has;
+- `RankCert.decomposition` and `RankCert.decomposition_pivot_card` on the
+  `3 × 4` example with `T = [[1, 0], [-1, 1]]`,
+  `exists_decomposition_of_checkRank` on `[[1, 1]]` with its column-`1`
+  certificate, and `exists_rankCert_of_decomposition` on a symbolic
+  `2 × 3` matrix, to check that the hypotheses are stated in the form a
+  consumer has;
+- the examples of §Relation to `Echelon.Decomposition`: on `[[1, 1]]` the
+  column-`1` certificate checks while every decomposition has its pivot
+  elsewhere; on `[[0, 1], [1, 0]]` the canonical rows are `[1, 0]` and the
+  `(1, 0)` entry of `T * B` is `T 1 1`; and over `ℤ[x, y]/(x², y²)` (as
+  `TSeries (TSeries ℤ 2) 2`) the certificate with `cols = [0, 0]` checks,
+  its columns are not injective and its rows are;
 - the `rank` tactic in every orientation on the `3 × 4` example, on
   `!![…]` with a compound entry, on `Matrix.of ![…]`, `fun i j => …` and
   `Matrix.ofArray` literals, on the empty shapes,
