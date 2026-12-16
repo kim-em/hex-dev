@@ -30,9 +30,10 @@ Before `e54295c68`, After `930e435d7`.
 | `runAssembly` | 0.318 | 0.316 | 0.991 | 1 of 6 |
 | `runRoots` | 10.561 | 10.340 | 0.995 | 0 of 6 |
 
-The partition is about seven times faster. `±√2` reach the old collection
-twice, with defining polynomials `X² - 2` and `(X² - 2)(X² - 3)`. The new
-partition collects each distinct root once.
+The full `runPartitionSector` call is about seven times faster. `±√2` reach
+the old collection twice, with defining polynomials `X² - 2` and
+`(X² - 2)(X² - 3)`. The new partition collects each of the four distinct
+roots once.
 
 ## Repeated roots of one factor
 
@@ -48,8 +49,9 @@ After `31af934ed` are local build trees with that driver.
 | `runAssembly` | 0.322 | 0.321 | 0.983 | 2 of 6 |
 | `runRoots` | 10.671 | 10.236 | 0.956 | 0 of 6 |
 
-This family shows no clear change in partition time, so selecting one
-sector before sampling is not a measurable cost or saving at this size.
+The full call shows no clear change for this family. Both arms differ in
+deduplication and in sector selection together, so this run does not
+isolate the cost of selecting one sector before sampling.
 The other anchors show no clear change in either run. These are fixed inputs
 and make no scaling claim. No declared complexity model covers the shared
 partition, so none changes.
