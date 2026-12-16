@@ -8,7 +8,7 @@ module
 public import HexRealClosure.TowerSplit
 public import HexRealClosureTheory.Algebraic
 public import HexRealClosureTheory.Presentation
-public import HexRealClosureTheory.LiveRequest
+public import HexRealClosureTheory.LiveTransport
 public import HexSignDetTheory.ThomReencoding
 
 public section
@@ -174,10 +174,8 @@ theorem build?_success (base : Model parent K) (p : DensePoly first.context.Valu
     descriptor.raw.lower descriptor.raw.upper hdom hmem
   obtain ⟨rebuilt, hrebuilt⟩ :=
     (Conversion.Model.refine m encoding).rebuild_exists later
-  let target : Inclusion.Model (⟨rebuilt.result, rfl⟩ : Inclusion later.context rebuilt.result.context)
-      ((m.adjoin descriptor).extend later) :=
-    ⟨(Conversion.Model.refine m encoding).rebuild later rebuilt⟩
-  obtain ⟨moved, hmoved⟩ := Live.Frame.transport?_success frame ⟨rebuilt.result, rfl⟩ _ target
+  obtain ⟨moved, hmoved⟩ := Context.transport?_success
+    ((Conversion.Model.refine m encoding).rebuild later rebuilt) frame
   refine ⟨⟨_, encoding, rebuilt, moved⟩, ?_⟩
   simp only [Split.build?, proper, ↓reduceIte, hencoding, hrebuilt, hmoved]
 
