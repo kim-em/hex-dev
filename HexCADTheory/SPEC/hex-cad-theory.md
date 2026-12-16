@@ -116,7 +116,8 @@ quantifier elimination. It runs `Hex.CAD.Cert.proveEIO` under Lazard's
 operator by default (`cad (operator := .mcCallum)` or `.collins` chooses
 another), falling back to Collins', has the kernel evaluate `checkQE` under
 the certificate's operator, and concludes with `checkQE_sound_prenex`, so
-`Tactic.lean` imports `Lazard.lean`. `TacticTests.lean` holds its examples.
+`Tactic.lean` imports `Lazard.lean`. Its contract conformance module is
+`conformance/HexCADTheory/Conformance.lean` (in `HexConformance`).
 
 `conformance/HexCADTheory/Replay.lean` (lean_lib `HexCADTheoryReplay`, in
 CI) replays exported certificates of corpus cases in the kernel under each

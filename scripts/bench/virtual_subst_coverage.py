@@ -204,7 +204,7 @@ E2E_TACTICS = {
     'rcf': ('HexRealTactic', 'HexRealTactic/Tests',
             ('the goal is false', 'sentence is false', 'the closed computation is false')),
     'nra': ('HexCoveringsTheory', 'HexCoveringsTheory/TacticTests', ('the goal is false',)),
-    'cad': ('HexCADTheory', 'HexCADTheory/TacticTests', ('the goal is false',)),
+    'cad': ('HexCADTheory', 'HexCADTheory/Conformance', ('the goal is false',)),
 }
 
 
