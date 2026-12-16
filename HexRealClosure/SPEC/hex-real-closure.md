@@ -562,7 +562,14 @@ finite DAG checks reject cycles, stale references and malformed encodings.
 
 Each total wrapper of a checked operation is classified under
 [design principle 8](../../SPEC/design-principles.md). All are
-`unreachable-by-pipeline-invariant`; none is an emergency value.
+`unreachable-by-pipeline-invariant`; none is an emergency value. The
+invariant column states the inputs that the public pipeline passes to the
+total form. Several total forms are also public declarations that accept
+arbitrary input (`Tower.RootSet.ofOutput` and `Trivial.Rational.output` accept
+`.error` directly, and the `*Text!` readers accept any string). A direct call
+outside the stated invariant reaches the fallback. Its value carries no
+meaning, and the checked form (`Roots.Output` itself, `Context.roots?`, the
+`Except` readers) is the API for such input.
 
 The coefficient-law invariant: the coefficient sign agrees with a
 zero-reflecting interpretation into an ordered real closed field that preserves
@@ -576,8 +583,11 @@ returns `.error`.) The consumers that convert `Roots.Output` call them with a
 lawful sign:
 - `Tower.RootSet.ofOutput`, used by `Tower.Context.roots` and
   `Tower.Context.rootsWith`, receives the context sign, lawful under a
-  `Tower.Model` of the context that the caller supplies;
-- `Trivial.output` receives `Sturm.orderSign` over `Rat`;
+  `Tower.Model` of the context that the caller supplies. `Tower.Context.roots?`
+  and `Tower.Context.rootsWith?` apply it only to a successful checked result,
+  which `Roots.roots?_ne_error` and `Roots.Policy.roots?_ne_error` show is never
+  `.error`, with no model premise;
+- `Trivial.Rational.output` receives `Sturm.orderSign` over `Rat`;
 - `NumberField.roots` passes `signField` (`signField_spec`) and returns the
   `Roots.Output` itself.
 
@@ -590,14 +600,14 @@ target's.
 
 | Total form | Fallback | Success theorem | Invariant |
 | --- | --- | --- | --- |
-| `Tower.RootSet.ofOutput` | `panic!`, `.all` on `.error` | `Roots.roots_success`, `Roots.Policy.roots_success` at the model's laws, with `roots?_ne_error` | the input is the output of `Roots.roots` or `Roots.Policy.roots` at the parent's sign, as in `Context.roots` and `Context.rootsWith`, and the parent has a `Tower.Model` |
-| `Trivial.output` | `panic!`, `.all` on `.error` | `Roots.roots_success` at the rational interpretation, with `roots?_ne_error` | the input is the output of `Roots.roots` at `Sturm.orderSign`, as in `Trivial.Rational.roots` |
-| `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | predecessor sign agrees with a zero-reflecting interpretation preserving `1`, `+`, `-`, `*`, `NatCast`, negation and inverse |
+| `Tower.RootSet.ofOutput` | `panic!`, `.all` on `.error` | `Roots.roots_success`, `Roots.Policy.roots_success` at the model's laws, with `roots?_ne_error` | the input is the output of `Roots.roots` or `Roots.Policy.roots` at the parent's sign, as in `Context.roots` and `Context.rootsWith`, and the parent has a `Tower.Model`; or a successful checked result, as in `Context.roots?` and `Context.rootsWith?` |
+| `Trivial.Rational.output` | `panic!`, `.all` on `.error` | `Roots.roots_success` at the rational interpretation, with `roots?_ne_error` | the input is the output of `Roots.roots` at `Sturm.orderSign`, as in `Trivial.Rational.roots` |
+| `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | predecessor sign agrees with a zero-reflecting interpretation into an ordered real closed field preserving `1`, `+`, `-`, `*`, `NatCast`, negation and inverse |
 | `Tower.Root.compare` | `panic!`, `.eq` | `Root.compare?_correct` | a `Tower.Model` of the parent |
 | `Tower.Context.collect` | `panic!`, empty collection | `Context.collect_success` | a `Tower.Model` of the parent |
 | `Region.sample` (`.between`) | `headD 0` for each endpoint | `Context.collect_success`, `Context.collect_sources`, `Collection.Model.values` | a `Tower.Model` of the parent |
 | `Root.toCanonical` (rational) | `panicWith 0` | `Root.canonical?_isSome` | a validated rational descriptor (the type's invariant) |
-| `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | a `Map.Model` of the source |
+| `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | `source.Model original` for an interpretation `original : Tower.Model parent ℝ`: the cached conversion agrees with that interpretation |
 | `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base element or polynomial, `.point 0`, `.all` | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` (indexed readers, original parent); `PackedElement.repr_roundtrip`, `PackedPolynomial.repr_roundtrip`, `PackedRoot.repr_roundtrip`, `PackedRootSet.repr_roundtrip` (`Catalog.ofBase catalog` with `catalog.read origin.signature = some origin`) | text written by `writeText` and read under those premises |
 
 In `Region.sample`, collection success and `Context.collect_sources`
@@ -608,7 +618,10 @@ untrusted text uses the `Except` readers.
 
 The evidence-lookup operations `Element.pack`, `Element.replayPack`,
 `Element.replaySign` and `Element.replayInverse` take a reachable branch when a
-record is missing. That branch is not a fallback value: it returns the native
+record is missing. (`Element.pack` reaches it only for a nonconstant retained
+remainder; a constant one uses the predecessor sign directly.
+`Element.replayInverse` returns `0` for canonical zero before looking up an
+inverse record.) That branch is not a fallback value: it returns the native
 result through an opaque wrapper (`Element.missing`, `Element.missingSign`,
 `Element.missingInverse`) whose value is proved equal to it, and
 `Element.pack_eq`, `Element.replayPack_eq`, `Element.replaySign_eq` and
