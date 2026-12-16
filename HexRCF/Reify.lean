@@ -458,10 +458,40 @@ private meta def optionLit (ty : Expr) : Option Expr → Expr
   | none => mkApp (mkConst ``Option.none [Level.zero]) ty
   | some value => mkApp2 (mkConst ``Option.some [Level.zero]) ty value
 
-/-- Literal integer polynomial. -/
-private meta def zpolyExpr (p : ZPoly) : MetaM Expr :=
+/-- A literal list as a balanced `List.append` tree of `List.cons` chunks of
+at most 128 entries. A single `List.cons` chain costs the kernel recursion depth
+of about one sixteenth of its length; the tree's depth grows with the logarithm
+of the number of chunks (kernel depth 10 measured at 8192 entries). -/
+private meta partial def chunkedListLit (ty : Expr) (xs : Array Expr) : Expr :=
+  if xs.size ≤ 128 then listLit ty xs.toList
+  else
+    let half := xs.size / 2
+    mkApp3 (mkConst ``List.append [Level.zero]) ty
+      (chunkedListLit ty (xs.extract 0 half)) (chunkedListLit ty (xs.extract half xs.size))
+
+/-- Literal integer polynomial as `DensePoly.ofCoeffs #[...]`, the form the
+`rcf_ring` rewrite `aeval_toPolynomial_ofCoeffs` matches. -/
+private meta def ofCoeffsExpr (p : ZPoly) : MetaM Expr :=
   mkAppM ``Hex.DensePoly.ofCoeffs
     #[arrayLit (mkConst ``Int) (p.toArray.toList.map mkIntLit)]
+
+/-- Literal integer polynomial, built with `DensePoly.mk` and a kernel-decided
+proof that the last coefficient is nonzero. `DensePoly.ofCoeffs` would make the
+kernel run `trimTrailingZerosList`, which is not tail recursive and needs
+recursion depth half the coefficient count, past the default `maxRecDepth` of
+512 from degree 1021. -/
+private meta def zpolyExpr (p : ZPoly) : MetaM Expr := do
+  let int := mkConst ``Int
+  let list := chunkedListLit int (p.toArray.map mkIntLit)
+  let arr := mkApp2 (mkConst ``List.toArray [Level.zero]) int list
+  let size0 ← mkEq (mkApp2 (mkConst ``Array.size [Level.zero]) int arr) (mkNatLit 0)
+  let back := mkApp2 (mkConst ``Array.back? [Level.zero]) int arr
+  let ne ← mkAppM ``Ne #[back, mkApp2 (mkConst ``Option.some [Level.zero]) int (mkIntLit 0)]
+  let normalized ←
+    if p.toArray.isEmpty then mkAppOptM ``Or.inl #[size0, ne, ← mkEqRefl (mkNatLit 0)]
+    else mkAppOptM ``Or.inr #[size0, ne, ← mkDecideProof ne]
+  let normalized ← mkExpectedTypeHint normalized (← mkAppM ``Hex.DensePolyNormalized #[arr])
+  mkAppM ``Hex.DensePoly.mk #[arr, normalized]
 
 /-- Literal dyadic value. -/
 private meta def dyadicExpr (d : Dyadic) : MetaM Expr := do
@@ -516,6 +546,46 @@ meta def sentenceExpr : Sentence → MetaM Expr
   | .existsIoc lower upper formula => do
       mkAppM ``Sentence.existsIoc
         #[← dyadicExpr lower, ← dyadicExpr upper, ← formulaExpr formula]
+
+/-- Whether the literal `e` is the reifier's literal for `formula`: an atom
+polynomial may be in either the `DensePoly.mk` form of a reflected atom or the
+`ofCoeffs` form of a parsed one. The comparison is syntactic, so it never
+unfolds a coefficient array; a shared literal is quoted once, and a repeat is
+checked by comparing runtime formulas. -/
+private meta partial def formulaMatches (formula : Formula) (e : Expr) :
+    StateRefT (Std.HashMap Sym.ExprPtr Formula) MetaM Bool := do
+  if let some known := (← get)[({ expr := e } : Sym.ExprPtr)]? then
+    return known == formula
+  let ok ← match formula, e.getAppFnArgs with
+    | .atom atom, (``Formula.atom, #[a]) => do
+        -- Quote only the form the literal uses.
+        let reflected := match a.getAppFnArgs with
+          | (``Atom.mk, #[p, _]) => p.isAppOf ``Hex.DensePoly.mk
+          | _ => false
+        let p ← if reflected then zpolyExpr atom.p else ofCoeffsExpr atom.p
+        pure (e == (← mkAppM ``Formula.atom #[← mkAppM ``Atom.mk #[p, cmpExpr atom.cmp]]))
+    | .tt, _ => pure (e == mkConst ``Formula.tt)
+    | .ff, _ => pure (e == mkConst ``Formula.ff)
+    | .not f, (``Formula.not, #[g]) => formulaMatches f g
+    | .and l r, (``Formula.and, #[a, b]) => pure ((← formulaMatches l a) && (← formulaMatches r b))
+    | .or l r, (``Formula.or, #[a, b]) => pure ((← formulaMatches l a) && (← formulaMatches r b))
+    | .imp l r, (``Formula.imp, #[a, b]) => pure ((← formulaMatches l a) && (← formulaMatches r b))
+    | _, _ => pure false
+  if ok then modify (·.insert { expr := e } formula)
+  return ok
+
+/-- Whether the literal `e` is the reifier's literal for `sentence`, compared
+syntactically as in `formulaMatches`. -/
+meta def sentenceMatches (sentence : Sentence) (e : Expr) : MetaM Bool := do
+  let run (f : Formula) (g : Expr) := (formulaMatches f g).run' {}
+  match sentence, e.getAppFnArgs with
+  | .forallReal f, (``Sentence.forallReal, #[g]) => run f g
+  | .existsReal f, (``Sentence.existsReal, #[g]) => run f g
+  | .forallIoc lo hi f, (``Sentence.forallIoc, #[a, b, g]) =>
+      return a == (← dyadicExpr lo) && b == (← dyadicExpr hi) && (← run f g)
+  | .existsIoc lo hi f, (``Sentence.existsIoc, #[a, b, g]) =>
+      return a == (← dyadicExpr lo) && b == (← dyadicExpr hi) && (← run f g)
+  | _, _ => return false
 
 /-- Literal generalized Sturm recurrence step. -/
 private meta def sturmStepExpr (step : SturmStep) : MetaM Expr := do
@@ -807,7 +877,9 @@ private meta def reifyAtom (x source : Expr) (cmp : Cmp)
         pure p
   let (scale, polynomial) := clearPoly rational
   let atom : Atom := { p := polynomial, cmp }
-  let polynomialE ← zpolyExpr polynomial
+  -- `rcf_ring` rewrites only the `ofCoeffs` form, so a parsed atom keeps it and
+  -- still costs the kernel the trimming depth of half its coefficient count.
+  let polynomialE ← if reflected?.isSome then zpolyExpr polynomial else ofCoeffsExpr polynomial
   let atomE ← mkAppM ``Atom.mk #[polynomialE, cmpExpr cmp]
   let formulaE ← mkAppM ``Formula.atom #[atomE]
   let xQ : Q(ℝ) := x

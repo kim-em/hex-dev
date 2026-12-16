@@ -257,9 +257,13 @@ private meta def falseMessage (sentence : Sentence)
 selects evidence, while `Certificate.check` and `check_sound` are the only
 certificate trust boundary. -/
 private meta def proveRational (target : Expr) (reflected : Reify.SentenceResult) : MetaM Expr := do
-  let sentence ← Reify.sentenceExpr reflected.sentence
-  unless ← isDefEq sentence reflected.expr do
-    throwError "rcf: internal runtime/literal sentence mismatch"
+  -- The reifier's own literal, not a rebuild by `sentenceExpr`: a parsed atom
+  -- keeps the `ofCoeffs` form `rcf_ring` needs, so a rebuilt sentence would
+  -- differ there, and checking the two defeq unfolds the trimming in Meta, past
+  -- the default `maxRecDepth` from degree 40. The check below is syntactic.
+  let sentence := reflected.expr
+  unless ← Reify.sentenceMatches reflected.sentence sentence do
+    throwError "rcf: internal reification mismatch"
   let tick ← Reify.tickEIO
   let some result ← (build?EIO tick reflected.sentence : EIO Exception _)
     | throwError "rcf: certificate construction failed"

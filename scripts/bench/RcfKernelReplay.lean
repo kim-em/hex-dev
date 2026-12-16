@@ -21,10 +21,12 @@ is printed as one JSON line prefixed with `RCFK `.
 
 Arms:
 
-* `decide`: the production proof term, `mkDecideProof` on the Boolean goal.
-* `refl`: `Lean.reflBoolTrue` assigned directly.
+* `decide`: `mkDecideProof` on the Boolean goal.
+* `refl`: `Lean.reflBoolTrue` assigned directly, the production proof term.
 * `mk`: `refl`, with every certificate polynomial quoted as `DensePoly.mk`
   with a kernel-checked normalization proof instead of `DensePoly.ofCoeffs`.
+  `certificateExpr` now quotes them that way already, so `mk` coincides with
+  `refl` and `mkraw` with `raw`.
 * `raw`: `refl`, with integer literals quoted as `Int.ofNat n` and
   `Int.negSucc n` on raw natural literals instead of `OfNat.ofNat`.
 * `mkraw`: both literal changes.
@@ -196,7 +198,8 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
     | throwError "rcf_kernel: certificate construction failed"
   unless result.verdict do throwError "rcf_kernel: false goal"
   let t1 ← IO.monoNanosNow
-  let s ← Reify.sentenceExpr reflected.sentence
+  -- The tactic's sentence literal: parsed atoms keep the `ofCoeffs` form.
+  let s := reflected.expr
   let cert ← Reify.certificateExpr result.certificate
   let t2 ← IO.monoNanosNow
   let kind := match result.certificate with
@@ -223,8 +226,9 @@ def runGoal (name family : String) (param : Nat) (stx : TSyntax `term) :
     let (ty, proof) ← armProof arm s cert
     return (arm, ty, some proof)
   if config.negative then
-    let (ty, _) ← armProof "refl" s cert
-    let bad := ty.replace fun e => if e.isConstOf ``Bool.true then some (mkConst ``Bool.false) else none
+    -- Only the outer Boolean changes: the literals' decided normalization
+    -- proofs also mention `true`.
+    let bad ← mkEq (← mkAppM ``Certificate.check #[s, cert]) (mkConst ``Bool.false)
     unless ← kernelRejects bad reflBoolTrue do
       throwError "rcf_kernel: kernel accepted the negative control"
   for round in [0:config.rounds] do
