@@ -38,11 +38,11 @@ theorem prod_monoOfMon [Lean.Grind.CommSemiring α] (ctx : Lean.RArray α) (x : 
     ∀ (m : Mon) (mo : Mono n), monoOfMon? n m = some mo →
       Mono.prod x mo = m.denote ctx
   | .unit, mo, h => by
-    simp only [monoOfMon?, Option.some.injEq] at h
+    simp only [monoOfMon?_unit, Option.some.injEq] at h
     subst h
     simp [Mon.denote, Mono.prod_zero]
   | .mult pw m, mo, h => by
-    unfold monoOfMon? at h
+    rw [monoOfMon?_mult] at h
     split at h
     · rename_i hlt
       cases hrest : monoOfMon? n m with
