@@ -38,109 +38,6 @@ namespace Hex.MvPoly
 
 universe u v
 
-/-! # A binary max-heap in an array
-
-Only the heap's contents up to permutation matter for correctness, so each
-operation is stated as a permutation of its array; the heap order only makes
-the reads come out in order. -/
-
-namespace ArrayHeap
-
-variable {α β : Type _} (le : β → α → α → Bool) (c : β)
-
-/-- Swap the entry at `i` down while a child is greater, at most `fuel` times. -/
-@[specialize] def siftDown : Nat → Array α → Nat → Array α
-  | 0, a, _ => a
-  | fuel + 1, a, i =>
-      if hi : i < a.size then
-        let l := 2 * i + 1
-        if hl : l < a.size then
-          let m : Fin a.size := if le c a[i] a[l] then ⟨l, hl⟩ else ⟨i, hi⟩
-          let m : Fin a.size :=
-            if hr : l + 1 < a.size then (if le c a[m] a[l + 1] then ⟨l + 1, hr⟩ else m) else m
-          if m.1 == i then a else siftDown fuel (a.swap i m.1 hi m.2) m.1
-        else a
-      else a
-
-/-- Replace the greatest entry by `x`. -/
-@[specialize] def replaceTop (a : Array α) (x : α) : Array α :=
-  siftDown le c a.size (a.setIfInBounds 0 x) 0
-
-/-- Remove the greatest entry. -/
-@[specialize] def popTop (a : Array α) : Array α :=
-  match a.back? with
-  | none => a
-  | some b =>
-      let a := a.pop
-      if a.size = 0 then a else siftDown le c a.size (a.setIfInBounds 0 b) 0
-
-/-- Arrange an array as a heap. -/
-@[specialize] def heapify (a : Array α) : Array α :=
-  (List.range (a.size / 2)).foldl (fun a k => siftDown le c a.size a (a.size / 2 - 1 - k)) a
-
-theorem siftDown_perm : ∀ (fuel : Nat) (a : Array α) (i : Nat),
-    (siftDown le c fuel a i).toList.Perm a.toList
-  | 0, _, _ => List.Perm.refl _
-  | fuel + 1, a, i => by
-    unfold siftDown
-    dsimp only
-    repeat' split
-    all_goals first
-      | exact List.Perm.refl _
-      | exact (siftDown_perm fuel _ _).trans (Array.perm_iff_toList_perm.mp (Array.swap_perm _ _))
-
-theorem replaceTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t) (x : α) :
-    (replaceTop le c a x).toList.Perm (x :: t) := by
-  unfold replaceTop
-  refine (siftDown_perm le c _ _ _).trans ?_
-  rw [Array.toList_setIfInBounds, h]
-  exact List.Perm.refl _
-
-theorem popTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t) :
-    (popTop le c a).toList.Perm t := by
-  unfold popTop
-  have hb : a.back? = (e :: t).getLast? := by rw [← h, Array.getLast?_toList]
-  rw [hb]
-  split
-  · rename_i hn; simp at hn
-  · rename_i b hb'
-    dsimp only
-    have hpop : a.pop.toList = (e :: t).dropLast := by rw [Array.toList_pop, h]
-    split
-    · rename_i h0
-      have : a.pop.toList = [] := by rw [← Array.length_toList, List.length_eq_zero_iff] at h0; exact h0
-      rw [this]
-      rw [hpop] at this
-      cases t with
-      | nil => exact List.Perm.refl _
-      | cons _ _ => simp at this
-    · rename_i h0
-      refine (siftDown_perm le c _ _ _).trans ?_
-      rw [Array.toList_setIfInBounds, hpop]
-      cases t with
-      | nil =>
-          exfalso; apply h0
-          rw [Array.size_pop, ← Array.length_toList, h]; rfl
-      | cons u t =>
-          have hl : (e :: u :: t).getLast? = (u :: t).getLast? := rfl
-          rw [hl, List.getLast?_eq_some_iff] at hb'
-          obtain ⟨ys, hys⟩ := hb'
-          rw [hys]
-          simp only [List.dropLast_cons_of_ne_nil (by simp : ys ++ [b] ≠ []),
-            List.dropLast_concat, List.set_cons_zero]
-          exact List.perm_append_singleton b ys |>.symm
-
-theorem heapify_perm (a : Array α) : (heapify le c a).toList.Perm a.toList := by
-  unfold heapify
-  generalize List.range (a.size / 2) = l
-  induction l generalizing a with
-  | nil => exact List.Perm.refl _
-  | cons k l ih =>
-      simp only [List.foldl_cons]
-      exact (ih _).trans (siftDown_perm le c _ _ _)
-
-end ArrayHeap
-
 namespace HeapMul
 
 variable {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
@@ -160,6 +57,113 @@ smaller `i` is greater, so it is read first. -/
   | .lt => true
   | .eq => b.i ≤ a.i
   | .gt => false
+
+/-! # A binary max-heap in an array
+
+Only the heap's contents up to permutation matter for correctness, so each
+operation is stated as a permutation of its array; the heap order only makes
+the reads come out in order. -/
+
+namespace ArrayHeap
+
+variable (cmp)
+
+/-- Swap the entry at `i` down while a child is greater, at most `fuel` times. -/
+@[specialize] def siftDown : Nat → Array (Entry n) → Nat → Array (Entry n)
+  | 0, a, _ => a
+  | fuel + 1, a, i =>
+      if hi : i < a.size then
+        let l := 2 * i + 1
+        if hl : l < a.size then
+          let m : Fin a.size := if Entry.le cmp a[i] a[l] then ⟨l, hl⟩ else ⟨i, hi⟩
+          let m : Fin a.size :=
+            if hr : l + 1 < a.size then (if Entry.le cmp a[m] a[l + 1] then ⟨l + 1, hr⟩ else m) else m
+          if m.1 == i then a else siftDown fuel (a.swap i m.1 hi m.2) m.1
+        else a
+      else a
+
+/-- Replace the greatest entry by `x`. -/
+@[specialize] def replaceTop (a : Array (Entry n)) (x : Entry n) : Array (Entry n) :=
+  siftDown cmp a.size (a.setIfInBounds 0 x) 0
+
+/-- Remove the greatest entry. -/
+@[specialize] def popTop (a : Array (Entry n)) : Array (Entry n) :=
+  match a.back? with
+  | none => a
+  | some b =>
+      let a := a.pop
+      if a.size = 0 then a else siftDown cmp a.size (a.setIfInBounds 0 b) 0
+
+/-- Arrange an array as a heap. -/
+@[specialize] def heapify (a : Array (Entry n)) : Array (Entry n) :=
+  (List.range (a.size / 2)).foldl (fun a k => siftDown cmp a.size a (a.size / 2 - 1 - k)) a
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem siftDown_perm : ∀ (fuel : Nat) (a : Array (Entry n)) (i : Nat),
+    (siftDown cmp fuel a i).toList.Perm a.toList
+  | 0, _, _ => List.Perm.refl _
+  | fuel + 1, a, i => by
+    unfold siftDown
+    dsimp only
+    repeat' split
+    all_goals first
+      | exact List.Perm.refl _
+      | exact (siftDown_perm fuel _ _).trans (Array.perm_iff_toList_perm.mp (Array.swap_perm _ _))
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem replaceTop_perm {a : Array (Entry n)} {e : Entry n} {t : List (Entry n)} (h : a.toList = e :: t) (x : Entry n) :
+    (replaceTop cmp a x).toList.Perm (x :: t) := by
+  unfold replaceTop
+  refine (siftDown_perm cmp _ _ _).trans ?_
+  rw [Array.toList_setIfInBounds, h]
+  exact List.Perm.refl _
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem popTop_perm {a : Array (Entry n)} {e : Entry n} {t : List (Entry n)} (h : a.toList = e :: t) :
+    (popTop cmp a).toList.Perm t := by
+  unfold popTop
+  have hb : a.back? = (e :: t).getLast? := by rw [← h, Array.getLast?_toList]
+  rw [hb]
+  split
+  · rename_i hn; simp at hn
+  · rename_i b hb'
+    dsimp only
+    have hpop : a.pop.toList = (e :: t).dropLast := by rw [Array.toList_pop, h]
+    split
+    · rename_i h0
+      have : a.pop.toList = [] := by rw [← Array.length_toList, List.length_eq_zero_iff] at h0; exact h0
+      rw [this]
+      rw [hpop] at this
+      cases t with
+      | nil => exact List.Perm.refl _
+      | cons _ _ => simp at this
+    · rename_i h0
+      refine (siftDown_perm cmp _ _ _).trans ?_
+      rw [Array.toList_setIfInBounds, hpop]
+      cases t with
+      | nil =>
+          exfalso; apply h0
+          rw [Array.size_pop, ← Array.length_toList, h]; rfl
+      | cons u t =>
+          have hl : (e :: u :: t).getLast? = (u :: t).getLast? := rfl
+          rw [hl, List.getLast?_eq_some_iff] at hb'
+          obtain ⟨ys, hys⟩ := hb'
+          rw [hys]
+          simp only [List.dropLast_cons_of_ne_nil (by simp : ys ++ [b] ≠ []),
+            List.dropLast_concat, List.set_cons_zero]
+          exact List.perm_append_singleton b ys |>.symm
+
+omit [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] in
+theorem heapify_perm (a : Array (Entry n)) : (heapify cmp a).toList.Perm a.toList := by
+  unfold heapify
+  generalize List.range (a.size / 2) = l
+  induction l generalizing a with
+  | nil => exact List.Perm.refl _
+  | cons k l ih =>
+      simp only [List.foldl_cons]
+      exact (ih _).trans (siftDown_perm cmp _ _ _)
+
+end ArrayHeap
 
 /-- The running sum of one group of products at the monomial `key`; `i` is
 the row of the last product added. -/
@@ -203,8 +207,8 @@ remove it at the end of the row. -/
 @[inline] def advance (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n)
     (H : Array (Entry n)) : Array (Entry n) :=
   match next p q byP e with
-  | none => ArrayHeap.popTop Entry.le cmp H
-  | some e' => ArrayHeap.replaceTop Entry.le cmp H e'
+  | none => ArrayHeap.popTop cmp H
+  | some e' => ArrayHeap.replaceTop cmp H e'
 
 /-- The first entry of every row. -/
 def initList (p q : MvPoly n R cmp) (byP : Bool) : List (Entry n) :=
@@ -213,7 +217,7 @@ def initList (p q : MvPoly n R cmp) (byP : Bool) : List (Entry n) :=
 
 /-- The heap of the first entry of every row. -/
 def init (p q : MvPoly n R cmp) (byP : Bool) : Array (Entry n) :=
-  ArrayHeap.heapify Entry.le cmp (initList p q byP).toArray
+  ArrayHeap.heapify cmp (initList p q byP).toArray
 
 /-- Close a group, keeping its sum when it is nonzero. -/
 @[inline] def flush (out : Array (Mono n × R)) (g : Group n R) : Array (Mono n × R) :=
@@ -379,8 +383,8 @@ theorem advance_perm (p q : MvPoly n R cmp) (byP : Bool) {e : Entry n} {H : Arra
     (advance cmp p q byP e H).toList.Perm ((next p q byP e).toList ++ t) := by
   unfold advance
   split
-  · rename_i hn; rw [hn]; exact ArrayHeap.popTop_perm _ _ h
-  · rename_i e' hn; rw [hn]; exact ArrayHeap.replaceTop_perm _ _ h e'
+  · rename_i hn; rw [hn]; exact ArrayHeap.popTop_perm _ h
+  · rename_i e' hn; rw [hn]; exact ArrayHeap.replaceTop_perm _ h e'
 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
 theorem pending_advance (p q : MvPoly n R cmp) (byP : Bool) {e : Entry n}
@@ -441,7 +445,7 @@ theorem wf_advance {p q : MvPoly n R cmp} {byP : Bool} {e : Entry n} {H : Array 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
 theorem wf_init (p q : MvPoly n R cmp) (byP : Bool) : WF p q (init p q byP) := by
   intro e he
-  have he := (ArrayHeap.heapify_perm _ _ _).mem_iff.mp he
+  have he := (ArrayHeap.heapify_perm _ _).mem_iff.mp he
   rw [List.toList_toArray] at he
   unfold initList at he
   split at he
@@ -477,7 +481,7 @@ theorem pendingH_init (p q : MvPoly n R cmp) (byP : Bool) (hp : p.terms.size ≠
     (hq : q.terms.size ≠ 0) :
     (pendingH byP (init p q byP)).Perm (idx p.terms.size q.terms.size) := by
   unfold pendingH init
-  refine (List.Perm.flatMap_right _ (ArrayHeap.heapify_perm _ _ _)).trans ?_
+  refine (List.Perm.flatMap_right _ (ArrayHeap.heapify_perm _ _)).trans ?_
   rw [List.toList_toArray]
   unfold initList
   cases byP with
