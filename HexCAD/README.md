@@ -71,8 +71,8 @@ def sqrt : Prenex 0 := .quant .forallReal (.quant .existsReal
 - `solution` describes the true free cells by sign conditions on the
   free-level projection factors (Brown's construction), retrying with the
   augmented projection when the plain one is not projection-definable.
-- `Cert.certify` runs the elimination under the degree and determinant
-  budgets the kernel can replay and exports a `QECert`; `Cert.checkQE`
+- `Cert.certify` runs the elimination and exports a `QECert`, under the
+  export degree and fuel limits of the shared `Coverings.Budget`; `Cert.checkQE`
   checks a certificate for `Q y. φ (x, y) ↔ ψ x` by projection product
   identities, root counts and sign evidence at literal samples.
 - `qeRunM`, `Projection.buildM` and `liftStack` take an explicit
