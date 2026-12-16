@@ -634,13 +634,13 @@ The default limit is `coefficientBits := 2 ^ 18`. The limit is meant for what
 the methods do with a large numeral after producing it: interval refinement, sign evaluation and certificate
 arithmetic run GMP operations on it that heartbeats cannot stop.
 Running the full `rcf` front end under `maxHeartbeats 1000` on
-`x^2 + c > 0` (G1) and `x^2 + y^2 + c > 0` (G2), with `c = 3 ^ k` of the given
-size, on one leased CPU, wall time of the whole file, medians of three trials
+`x^2 + c > 0` (G1) and `x^2 + y^2 + c > 0` (G2), with `c = 3 ^ k` the largest power of 3 with at most
+the given number of bits, on one leased CPU, wall time of the whole file, medians of three trials
 (one at `2 ^ 22`). A file that only imports `HexRealTactic` takes 13.4 s
 (13.9 s in the second arm). The second arm raises the default to `2 ^ 40`
 (`unguarded.patch`). Data and drivers: [`reports/bench-results/hex-reflect-fd531344/`](../../reports/bench-results/hex-reflect-fd531344/README.md).
 
-| bits of `c` | G1 (s) | G2 (s) | G1, limit `2 ^ 40` (s) | G2, limit `2 ^ 40` (s) |
+| nominal bits of `c` | G1 (s) | G2 (s) | G1, limit `2 ^ 40` (s) | G2, limit `2 ^ 40` (s) |
 |---|---:|---:|---:|---:|
 | 16 | 13.3 | 13.7 | 12.7 | 14.0 |
 | 2^12 | 12.9 | 13.9 | 12.8 | 13.6 |
@@ -689,8 +689,8 @@ A product of two large polynomials is not one native call: `normalizeM` polls
 at every term of the left factor, so the longest uninterrupted step is one
 `mulMon` and one `combine`, linear in the result so far. For factors that each
 take from about a hundred to fifty thousand heartbeats to build, the longest gap
-between two polls of `p * q` (after the last poll only the final `combine` of
-the same size runs):
+between two polls of `p * q`, measured from the start of the product to its
+last poll (after the last poll the final `mulConst` and `combine` run):
 
 | `p * q` | non-constant terms | `normalize` (s, one call) | `normalizeM` (s) | longest gap (ms) |
 |---|---:|---:|---:|---:|
@@ -702,8 +702,9 @@ the same size runs):
 | `(x+y+z+1)^40 (x+y+z+2)^40` | 91880 | 328.1 | 324.6 | 60.2 |
 
 These are the second of two complete runs (`product-rerun.jsonl`). The first
-(`product.jsonl`), on another leased CPU, agrees on the first, second and
-fourth products and is slower on the others: 58.2 and 50.8 s on the
+(`product.jsonl`), on another leased CPU, agrees on the times of the first,
+second and fourth products (the fourth's gap was 3.2 ms) and is slower on the
+others: 58.2 and 50.8 s on the
 degree-8000 product, 57.6 and 51.0 s with a 54 ms gap on the 39710-term one,
 and 385 and 598 s with a 70 ms gap on the largest. Core's single call runs each of these to the end;
 under `normalizeM` the two largest stop at the default `maxHeartbeats`, after
@@ -741,7 +742,8 @@ command: in this run time grows about linearly with the limit, at about
 0.65 s per 1000 heartbeats. A first run on another leased CPU
 (`kernel-fold.jsonl`) took 2.4 s, 5.3 s, 16.2 s, 95 s and 90 s, not monotone
 in the limit. Heartbeats count allocations, not live memory, so a kernel reduction
-that retains large terms holds memory in proportion to the limit; a proof-node
+that retains large terms can hold memory that grows with the limit, as on the
+fold below; a proof-node
 count would not bound that either, since it measures the proof term rather than
 the kernel's reduction state. On that fold the peak resident memory, the same in
 both runs, grew from 0.7 GB at 1000 to 5.9 GB at 50000 and 11.4 GB at 100000
