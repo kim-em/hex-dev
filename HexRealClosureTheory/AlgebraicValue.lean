@@ -274,14 +274,14 @@ theorem Context.class_eq {a b : Element context} (h : V a = V b) :
     Quotient.mk S a = Quotient.mk S b :=
   Quotient.sound ((Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi hd a b).mp h)
 
+omit hd in
 /-- The executable comparison respects the semantic relation. -/
 theorem Context.compare_congr {a b a' b' : Element context} (h : a.equal a' = true)
     (h' : b.equal b' = true) : a.compare b = a'.compare b' := by
-  have ea := congrArg Subtype.val (context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h)
-  have eb := congrArg Subtype.val (context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h')
-  simp only [Element.toValue] at ea eb
   rw [Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi,
-    Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi, ea, eb]
+    Element.compare_spec f hz h1 ha hs hm hnat hsign hn hi,
+    (Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi a a').mp h,
+    (Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi b b').mp h']
 
 /-- The packed sum of representatives, on classes. -/
 @[expose] def Context.quotientAdd : Q → Q → Q :=
@@ -329,19 +329,20 @@ theorem Context.compare_congr {a b a' b' : Element context} (h : a.equal a' = tr
       rw [Element.toValue_inv, Element.toValue_inv,
         context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h])
 
+omit hd in
 /-- The executable comparison of representatives, on classes. -/
 @[expose] def Context.quotientCompare : Q → Q → Ordering :=
   Quotient.lift₂ Element.compare fun _ _ _ _ h h' =>
-    context.compare_congr f hz h1 ha hs hm hnat hsign hn hi hd h h'
+    context.compare_congr f hz h1 ha hs hm hnat hsign hn hi h h'
 
 /-- The executable decision of `a.compare b ≠ .gt`, on classes. -/
 @[expose] def Context.decideLE (x y : Q) :
-    Decidable (context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi hd x y ≠ .gt) :=
+    Decidable (context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi x y ≠ .gt) :=
   inferInstance
 
 /-- The executable decision of `a.compare b = .lt`, on classes. -/
 @[expose] def Context.decideLT (x y : Q) :
-    Decidable (context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi hd x y = .lt) :=
+    Decidable (context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi x y = .lt) :=
   inferInstance
 
 /-- The executable equality test of representatives, on classes. -/
@@ -549,11 +550,11 @@ theorem Context.compare_value (a b : Element context) : a.compare b = compare (V
 representatives: `≤` is `compare ≠ .gt` and `<` is `compare = .lt`, and `min`
 and `max` choose by that decision. The laws come from evaluation. -/
 @[instance_reducible, expose] noncomputable def Context.quotientOrderTransport : LinearOrder Q :=
-  letI : LE Q := ⟨fun x y => context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi hd x y ≠ .gt⟩
-  letI : LT Q := ⟨fun x y => context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi hd x y = .lt⟩
-  letI : Ord Q := ⟨context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi hd⟩
-  letI : DecidableLE Q := context.decideLE f hz h1 ha hs hm hnat hsign hn hi hd
-  letI : DecidableLT Q := context.decideLT f hz h1 ha hs hm hnat hsign hn hi hd
+  letI : LE Q := ⟨fun x y => context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi x y ≠ .gt⟩
+  letI : LT Q := ⟨fun x y => context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi x y = .lt⟩
+  letI : Ord Q := ⟨context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi⟩
+  letI : DecidableLE Q := context.decideLE f hz h1 ha hs hm hnat hsign hn hi
+  letI : DecidableLT Q := context.decideLT f hz h1 ha hs hm hnat hsign hn hi
   letI : DecidableEq Q := context.decideEq f hz h1 ha hs hm hnat hsign hn hi
   letI : Min Q := ⟨fun x y => if x ≤ y then x else y⟩
   letI : Max Q := ⟨fun x y => if x ≤ y then y else x⟩
@@ -585,8 +586,8 @@ and `max` choose by that decision. The laws come from evaluation. -/
     cmp
 
 local notation "qOT" => context.quotientOrderTransport f hz h1 ha hs hm hnat hsign hn hi hd
-local notation "qcmp" => context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi hd
-local notation "qdecLE" => context.decideLE f hz h1 ha hs hm hnat hsign hn hi hd
+local notation "qcmp" => context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi
+local notation "qdecLE" => context.decideLE f hz h1 ha hs hm hnat hsign hn hi
 
 /-- The linear order of classes, decided by the executable comparison of
 representatives: `≤` is `compare ≠ .gt` and `<` is `compare = .lt`, and `min`
@@ -604,7 +605,7 @@ and `max` choose by that decision. The laws come from evaluation. -/
   le_total := (qOT).le_total
   toDecidableLE := qdecLE
   toDecidableEq := context.decideEq f hz h1 ha hs hm hnat hsign hn hi
-  toDecidableLT := context.decideLT f hz h1 ha hs hm hnat hsign hn hi hd
+  toDecidableLT := context.decideLT f hz h1 ha hs hm hnat hsign hn hi
   min_def := (qOT).min_def
   max_def := (qOT).max_def
   compare_eq_compareOfLessAndEq := (qOT).compare_eq_compareOfLessAndEq
@@ -752,11 +753,11 @@ example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toInv =
 example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toDiv =
     ⟨context.quotientDiv f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
 example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toOrd =
-    ⟨context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
+    ⟨context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
 example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLE =
-    context.decideLE f hz h1 ha hs hm hnat hsign hn hi hd := rfl
+    context.decideLE f hz h1 ha hs hm hnat hsign hn hi := rfl
 example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLT =
-    context.decideLT f hz h1 ha hs hm hnat hsign hn hi hd := rfl
+    context.decideLT f hz h1 ha hs hm hnat hsign hn hi := rfl
 example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableEq =
     context.decideEq f hz h1 ha hs hm hnat hsign hn hi := rfl
 
