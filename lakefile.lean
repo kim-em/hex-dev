@@ -2036,7 +2036,8 @@ lean_lib HexConformance where
       `HexRealAlgebraic.FieldSignConformance, `HexNumberField.ComplexChecks,
       `HexRealAlgebraic.ReprChecks, `HexRealClosure.ReprChecks, `HexRealAlgebraicTheory.FieldSignConformance].map Glob.one
 
-    ++ #[`HexReflect.TestProviders, `HexReflect.Conformance, `HexReflect.ScopeConformance, `HexReflect.ResidueConformance].map Glob.one
+    ++ #[`HexReflect.TestProviders, `HexReflect.Conformance, `HexReflect.ScopeConformance, `HexReflect.ResidueConformance,
+      `HexReflect.KernelConformance].map Glob.one
 
     -- Kernel reduction of structured readers through ordinary public imports.
     ++ #[`HexSignDet.PublicCodec, `HexRCF.PublicGraphCodec].map Glob.one
@@ -3174,6 +3175,9 @@ lean_exe hexmvpoly_bench where
 lean_exe hexreflect_bench where
   srcDir := "bench"
   root := `HexReflect.Bench
+  -- The batch-sharing family imports the `HexReflect` environment and runs the
+  -- session in `MetaM`, which interprets imported initializers.
+  supportInterpreter := true
 
 -- ci: exe bench=HexMvGcd
 lean_exe hexmvgcd_bench where

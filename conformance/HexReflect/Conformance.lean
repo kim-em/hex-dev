@@ -17,9 +17,9 @@ import HexReflect.TestProviders
 **Covered operations:**
 
 * budgets: `BudgetState.charge`, `BudgetState.check`, and exhaustion reports;
-* conditions: `addCondition`, `dedupConditions`, and `dischargeConditions`;
+* conditions: `Conditions.add`, `dedupConditions`, and `dischargeConditions`;
 * pure conversion: `RingExpr.size`,
-  `RingExpr.varBound`, `RingExpr.termBound`, `monoOfMon?`, `polyTerms?`,
+  `RingExpr.varBound`, `RingExpr.termBound`, `RingExpr.satPow`, `monoOfMon?`, `polyTerms?`,
   `convertTerms?`, `convert?`, and `ofIntTerms`;
 * sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `sealAtoms`,
   `sealSemiring`, `selectProvider`, `convert`, `Conversion.mkProof`,
@@ -93,6 +93,9 @@ private def tight : BudgetState :=
   | .error e => e.limit == 5
   | .ok _ => false
 #guard tight.remaining.terms == 5
+#guard match tight.check .coefficientBits 9 with
+  | .error e => e.dimension == .coefficientBits
+  | .ok _ => false
 
 /-! # Pure conversion -/
 
@@ -104,14 +107,33 @@ private def e5 : RingExpr := .neg (.natCast 3)
 
 #guard RingExpr.size e1 == 3
 #guard RingExpr.size e3 == 11
+#guard RingExpr.size (.num 0) == 1
+#guard RingExpr.size (.pow e1 7) == 4
 #guard RingExpr.varBound e3 == 2
 #guard RingExpr.varBound e5 == 0
+#guard RingExpr.varBound (.neg (.pow (.var 4) 2)) == 5
+-- saturated powers, including the zero exponent and a zero cap
+#guard RingExpr.satPow 100 3 4 == 81
+#guard RingExpr.satPow 50 3 4 == 50
+#guard RingExpr.satPow 10 0 0 == 1
+#guard RingExpr.satPow 0 2 0 == 0
+#guard RingExpr.satPow 10 1 5 == 1
 #guard RingExpr.termBound 100 e2 == 4
 #guard RingExpr.termBound 100 (.pow e1 5) == 32
 #guard RingExpr.termBound 10 (.pow e1 5) == 10
 
 private def m2 (a b : Nat) : Mono 2 :=
   Mono.mul (Mono.scale a (Mono.unit 0)) (Mono.scale b (Mono.unit 1))
+
+-- monomials in Grind's increasing variable order and in any other order
+#guard monoOfMon? 2 (.mult ⟨0, 2⟩ (.mult ⟨1, 1⟩ .unit)) == some (m2 2 1)
+#guard monoOfMon? 2 (.mult ⟨1, 1⟩ (.mult ⟨0, 2⟩ .unit)) == some (m2 2 1)
+#guard monoOfMon? 2 (.mult ⟨0, 1⟩ (.mult ⟨2, 1⟩ .unit)) == none
+
+-- polynomial translation checks every variable, including in the last term
+#guard polyTerms? 2 (.add 3 (.mult ⟨0, 1⟩ .unit) (.num 2)) == some [(m2 1 0, 3), (Mono.zero, 2)]
+#guard polyTerms? 2 (.num 0) == some []
+#guard polyTerms? 1 (.add 1 (.mult ⟨0, 1⟩ .unit) (.add 1 (.mult ⟨1, 1⟩ .unit) (.num 0))) == none
 
 #guard convertTerms? 2 none e1 == some [(m2 1 0, 1), (m2 0 1, 1)]
 #guard convertTerms? 2 none e2 == some [(m2 2 0, 1), (m2 1 1, 2), (m2 0 2, 1)]
@@ -122,16 +144,21 @@ private def m2 (a b : Nat) : Mono 2 :=
 #guard convertTerms? 2 none (.num 0) == some []
 -- an identifier outside the sealed size is an error, never reduced modulo the size
 #guard convertTerms? 1 none e1 == none
+-- even when normalization cancels it
+#guard convertTerms? 0 none (.sub (.var 0) (.var 0)) == none
+#guard convertTerms? 1 (some 3) (.mul (.num 3) (.var 1)) == none
 #guard convertTerms? 0 none (.num 5) == some [(Mono.zero, 5)]
 -- characteristic-aware normalization
 #guard convertTerms? 2 (some 7) (.pow e1 7) == some [(m2 7 0, 1), (m2 0 7, 1)]
 #guard convertTerms? 2 (some 7) (.mul (.num 7) (.var 0)) == some []
 #guard convertTerms? 2 (some 0) e3 == convertTerms? 2 none e3
 
-example : convertTerms? 2 none e2 = some [(m2 2 0, 1), (m2 1 1, 2), (m2 0 2, 1)] := by
+-- the same conversions decided by kernel reduction
+example : convertTerms? 2 none (.pow (.sub (.var 0) (.var 1)) 2) =
+    some [(m2 2 0, 1), (m2 1 1, -2), (m2 0 2, 1)] := by
   decide +kernel
 
-example : convertTerms? 2 (some 7) (.pow e1 7) = some [(m2 7 0, 1), (m2 0 7, 1)] := by
+example : convertTerms? 2 (some 5) (.pow e1 5) = some [(m2 5 0, 1), (m2 0 5, 1)] := by
   decide +kernel
 
 -- the requested comparator orders the terms, collisions merge, mapped zeros vanish
@@ -146,6 +173,9 @@ example : convertTerms? 2 (some 7) (.pow e1 7) = some [(m2 7 0, 1), (m2 0 7, 1)]
 #guard (convert? 2 none Mono.lex (C := Int) id e1).map (·.termsList) ==
   some [(m2 0 1, 1), (m2 1 0, 1)]
 #guard (convert? 1 none Mono.lex (C := Int) id e1).isNone
+#guard (convert? 2 (some 7) Mono.lex (C := Int) id (.pow e1 7)).map (·.termsList) ==
+  some [(m2 0 7, 1), (m2 7 0, 1)]
+#guard (convert? 2 none Mono.lex (C := Int) id (.sub e1 e1)).map (·.termsList) == some []
 
 /-! # Conditions -/
 
@@ -156,6 +186,10 @@ private def cond (prop : Lean.Expr) (provider : Name) (reason : String) : Condit
 private def propA : Lean.Expr := mkConst ``True
 private def propB : Lean.Expr := mkConst ``False
 
+#guard ((({} : Conditions).add (cond propA `p "r")).add (cond propA `p "r")).items.size == 1
+#guard ((({} : Conditions).add (cond propA `p "r")).add (cond propA `p "s")).items.size == 2
+#guard (((({} : Conditions).add (cond propB `p "r")).add (cond propA `p "r")).add
+  (cond propB `p "r")).items.map (·.proposition.constName!) == #[``False, ``True]
 #guard (dedupConditions #[cond propA `p "r", cond propA `p "r"]).size == 1
 #guard (dedupConditions #[cond propA `p "r", cond propA `q "r"]).size == 2
 #guard (dedupConditions #[cond propA `p "r", cond propB `p "r"]).size == 2
@@ -381,6 +415,35 @@ run_meta do
       logInfo m!"symbolic semiring power: {repr rp.expr}"
       expect (sr.sealed.atoms == #[n, k, p]) "atoms retained"
 
+-- One seal serves every semiring input reified before it; an input naming a
+-- variable outside the seal, reification after sealing, and a seal taken in
+-- another session are rejected.
+/--
+info: semiring seal: both inputs sealed 3, out-of-range rejected true, reification after sealing rejected true, foreign seal rejected true
+-/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `n (mkConst ``Nat) fun n => do
+  withLocalDeclD `k (mkConst ``Nat) fun k => do
+  withLocalDeclD `m (mkConst ``Nat) fun m => do
+    let e ← add (← mul n k) (natLit 3)
+    let foreign ← Hex.Reflect.run do
+      let .success _ _ ← reifyCommSemiring e | throwError "declined"
+      sealAtoms
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommSemiring e | throwError "declined"
+      let .success r2 _ ← reifyCommSemiring (← add (← mul k m) n) | throwError "declined"
+      let s ← sealAtoms
+      let .success sr _ ← sealSemiring r s | throwError "first input not sealed"
+      let .success sr2 _ ← sealSemiring r2 s | throwError "second input not sealed"
+      let outside ← sealSemiring { r with expr := .var 3 } s
+      let late ← reifyCommSemiring (← add (← mul n m) (← mul m m))
+      let foreignOutcome ← sealSemiring r foreign
+      expect (sr.sealed.n == sr2.sealed.n) "one seal"
+      logInfo m!"semiring seal: both inputs sealed {sr2.sealed.n}, out-of-range rejected \
+        {outside.isFailure}, reification after sealing rejected {!late.isSuccess}, \
+        foreign seal rejected {foreignOutcome.isFailure}"
+
 -- Cache identity: the same canonical source is one view; each requested
 -- comparator is one conversion, keyed by the quoted comparator rather than
 -- by its name, so an order renamed to `lex` but comparing by `grevlex` hits
@@ -415,6 +478,24 @@ run_meta do
       let st ← getThe Hex.Reflect.State
       logInfo m!"cache: views {st.views.ring.size}, conversions {st.converted.size}, \
         provider selections {st.providers.size}"
+
+-- The coefficient interpretation is part of the conversion key: an explicit
+-- provider whose interpretation is a different, definitionally equal term is a
+-- separate conversion, and the first provider again is a cache hit.
+/-- info: interpretation in the key: conversions 2 -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let s ← sealAtoms
+      let p ← intCoeffProvider (← ringOf r)
+      let p' := { p with interp := .lam `z (mkConst ``Int) (mkApp p.interp (.bvar 0)) .default }
+      let .success c1 _ ← convert r s .lex (some p) | throwError "declined"
+      let .success c2 _ ← convert r s .lex (some p') | throwError "declined"
+      let .success _ _ ← convert r s .lex (some p) | throwError "declined"
+      expect (c1.key.interp != c2.key.interp) "the keys differ in the interpretation"
+      logInfo m!"interpretation in the key: conversions {(← getThe Hex.Reflect.State).converted.size}"
 
 -- Budget exhaustion is a decline carrying the dimension and the usage of the
 -- whole batch so far. Bounds saturate one above the remaining budget, so a
@@ -582,6 +663,29 @@ run_meta do
       expect (cs[0]!.reason == "nonzero" && cs[1]!.reason == "zero") "first-occurrence order"
       logInfo m!"conditions: {cs.size}, resolved {resolved.size}, unresolved {unresolved.size}"
 
+-- A configured normalizer discharges what no hypothesis proves; with neither,
+-- every condition stays unresolved, and an empty list resolves nothing.
+/-- info: normalizer resolved 1, without policy unresolved 1, empty 0 -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    let zero ← intLit 0
+    let ne ← mkAppM ``Ne #[x, zero]
+    let c : Condition :=
+      { proposition := mkConst ``True, provider := `p, source := x, operation := "pivot",
+        reason := "trivial" }
+    let c' : Condition := { c with proposition := ne, reason := "nonzero" }
+    let trivial (e : Lean.Expr) : MetaM (Option Lean.Expr) :=
+      return if e.isConstOf ``True then some (mkConst ``True.intro) else none
+    let policy : ConditionPolicy := { normalizers := #[trivial] }
+    let (resolved, unresolved) ← dischargeConditions #[c, c'] policy
+    expect (resolved.size == 1 && resolved[0]!.2.isConstOf ``True.intro) "normalizer proof"
+    let (_, unresolved') ← dischargeConditions #[c'] {}
+    let (resolvedEmpty, unresolvedEmpty) ← dischargeConditions #[] policy
+    expect (unresolved.size == 1) "the hypothesis-free condition stays"
+    logInfo m!"normalizer resolved {resolved.size}, without policy unresolved \
+      {unresolved'.size}, empty {resolvedEmpty.size + unresolvedEmpty.size}"
+
 /-! # A richer monad without a nested run -/
 
 /-- The session operations run over a state transformer stacked on a reader
@@ -605,7 +709,13 @@ run_meta do
 
 /-! # Single-expression runner -/
 
-/-- info: single: [([2], 1)] -/
+/--
+info: single: [([2], 1)]
+---
+info: single constant: [([], 6)]
+---
+info: single, unclassified carrier: declined
+-/
 #guard_msgs in
 run_meta do
   withLocalDeclD `x intExpr fun x => do
@@ -614,6 +724,14 @@ run_meta do
       logInfo m!"single: {repr (terms e)}"
       kernelCheck #[x] e
     | o => throwError (o.toMessageData fun _ => m!"?")
+    match ← reflectRing (← mul (← intLit 2) (← intLit 3)) .lex checkProofs with
+    | .success e _ =>
+      logInfo m!"single constant: {repr (terms e)}"
+      kernelCheck #[] e
+    | o => throwError (o.toMessageData fun _ => m!"?")
+  withLocalDeclD `b (mkConst ``Bool) fun b => do
+    let o ← reflectRing b .lex
+    logInfo m!"single, unclassified carrier: {if o.isDeclined then "declined" else "not declined"}"
 
 /-! # DAG-shaped sources
 

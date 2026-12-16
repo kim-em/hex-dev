@@ -72,14 +72,83 @@ theorem denote_constant (k : Nat) (z : Int) :
       (MvPoly.C z : MvPoly k Int Mono.grevlex) := by
   rw [constant, denote_smul, denote_one, MvPoly.mul_one]
 
+/-- The exponent split used by squaring: `d ^ n` from `d ^ (n / 2)`. -/
+theorem pow_halves {M : Type u} [Monoid M] (d : M) (n : Nat) :
+    d ^ n = if n % 2 = 0 then d ^ (n / 2) * d ^ (n / 2) else d ^ (n / 2) * d ^ (n / 2) * d := by
+  split
+  · rw [← pow_add]; congr 1; omega
+  · rw [← pow_add, ← pow_succ]; congr 1; omega
+
+theorem denote_powBySq (k : Nat) (p : PolyList Int) (hp : Canonical k p) (fuel n : Nat)
+    (hn : n ≤ fuel) :
+    denote (cmp := Mono.grevlex) (powBySq k p fuel n) =
+      (denote (cmp := Mono.grevlex) p : MvPoly k Int Mono.grevlex) ^ n := by
+  induction fuel generalizing n with
+  | zero =>
+    obtain rfl : n = 0 := by omega
+    simpa only [powBySq, pow_zero] using
+      (denote_one (n := k) (κ := Int) (cmp := Mono.grevlex))
+  | succ fuel ih =>
+    simp only [powBySq]
+    split
+    · next h0 =>
+      obtain rfl : n = 0 := by simpa using h0
+      simpa only [pow_zero] using (denote_one (n := k) (κ := Int) (cmp := Mono.grevlex))
+    · next h0 =>
+      have hh := canonical_powBySq k p fuel (n / 2) hp
+      have ih' := ih (n / 2) (by simp at h0; omega)
+      rw [pow_halves]
+      split
+      · next he =>
+        rw [ite_eq_left (by simpa using he), denote_mul _ _ hh.1 hh.1, ih']
+      · next he =>
+        rw [ite_eq_right (by simpa using he), denote_mul _ _ (mul_canonical hh hh).1 hp.1,
+          denote_mul _ _ hh.1 hh.1, ih']
+
+theorem mono_scaleExp (k n : Nat) (e : List Nat) :
+    mono k (e.map (· * n)) = Mono.scale n (mono k e) := by
+  apply Vector.ext
+  intro j hj
+  let j' : Fin k := ⟨j, hj⟩
+  change (mono k (e.map (· * n)))[j'] = (Mono.scale n (mono k e))[j']
+  rw [get_mono, Mono.getElem_scale, get_mono]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
+  cases e[j']? <;> simp [Nat.mul_comm]
+
+/-- Scaling the exponent list of a coefficient-one monomial is exponentiation. -/
+theorem denote_scaleExp {κ : Type u} [CommSemiring κ] [BEq κ] [LawfulBEq κ] [DecidableEq κ]
+    (k n : Nat) (e : List Nat) :
+    denote (cmp := Mono.grevlex) [(e.map (· * n), (1 : κ))] =
+      (denote (cmp := Mono.grevlex) [(e, (1 : κ))] : MvPoly k κ Mono.grevlex) ^ n := by
+  simp only [denote, MvPoly.add_zero, mono_scaleExp]
+  induction n with
+  | zero =>
+    rw [Mono.zero_scale, pow_zero]
+    rfl
+  | succ n ih =>
+    rw [pow_succ, ← ih]
+    rw [MvPoly.monomial_mul_monomial, Lean.Grind.Semiring.mul_one]
+    congr 1
+    apply Vector.ext
+    intro j hj
+    simp [Mono.mul, Mono.scale, Nat.add_mul]
+
 theorem denote_power (k : Nat) (p : PolyList Int) (n : Nat) (hp : Canonical k p) :
     denote (cmp := Mono.grevlex) (power k p n) =
       (denote (cmp := Mono.grevlex) p : MvPoly k Int Mono.grevlex) ^ n := by
-  induction n with
-  | zero => simpa only [power, pow_zero] using
-      (denote_one (n := k) (κ := Int) (cmp := Mono.grevlex))
-  | succ n ih =>
-    rw [power, denote_mul _ _ (canonical_power k p n hp).1 hp.1, ih, pow_succ]
+  unfold power
+  split
+  · next h0 =>
+    obtain rfl : n = 0 := by simpa using h0
+    simpa only [pow_zero] using (denote_one (n := k) (κ := Int) (cmp := Mono.grevlex))
+  split
+  · split
+    · rename_i e c hc
+      have hc1 : c = 1 := by simpa using hc
+      subst hc1
+      exact denote_scaleExp k n e
+    · exact denote_powBySq k _ hp n n le_rfl
+  · exact denote_powBySq k _ hp n n le_rfl
 
 variable {F : Type u} [CommRing F]
 
