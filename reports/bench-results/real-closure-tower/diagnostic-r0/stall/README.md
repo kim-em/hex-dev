@@ -34,15 +34,19 @@ In a size entry `nA/dB/bC/g1`:
 `assemble > yun > signPoly > intervalSign > polyMul`, and that single
 `polyMul` timer is still open at the last sample, 401 s after it opened.
 
-Reading the call chain from the source:
+The call chain, read from the source:
 1. During Yun's coefficient arithmetic on the `r₂` polynomial over the `r₁`
    field, `Element.ofPoly` packs each new `r₁` result by calling the `r₁`
    context's `Context.signPoly`, whose query polynomial has `r₀`-field
    coefficients. The exact Yun operation was not recorded.
-2. `Context.intervalSign?` (`HexRealClosure/Algebraic.lean`) evaluates
+2. The stack places the product directly inside `Context.intervalSign?`
+   (`HexRealClosure/Algebraic.lean`). By inference from the source, it is one
+   of that function's `r₀` multiplications. The function evaluates
    polynomials at `r₀`-field points by Horner's rule: the linear query at
-   the descriptor endpoints, and in `Context.rootSide` the defining polynomial.
-3. Each Horner step is an `r₀` `Element.mul`, which is a `DensePoly ℚ(ε)`
+   the descriptor endpoints, and in `Context.rootSide` the defining polynomial
+   at the query's zero, which `Context.rootSide` forms with one more
+   multiplication.
+3. Each Horner step includes an `r₀` `Element.mul`, which is a `DensePoly ℚ(ε)`
    product of the two stored `r₀` representatives followed by `Element.ofPoly`.
 
 In [sizes.stderr](sizes.stderr) (600 s cap) the open product at the cap has
@@ -67,7 +71,8 @@ Degree 10 is permitted:
 `ℚ(ε)[X]` value. It works in three steps:
 1. Multiply each operand by the lcm of its coefficient denominators, so the
    operand lies in `ℚ[ε][X]`.
-2. Form the product and its sums with no gcds.
+2. Form the product and its sums with no polynomial gcds (the rational
+   coefficient arithmetic still reduces integer fractions).
 3. Normalize each output coefficient once, against the product of the two lcms.
 
 For the 11×11 square that is 21 normalizations. Results:
@@ -78,8 +83,8 @@ For the 11×11 square that is 21 normalizations. Results:
   - `r₁` takes 3.37 s. The earlier clean runs took 3.90, 3.89 and 3.94 s.
     This comparison is unpaired: the runs are sequential and the
     instrumentation differs.
-  - `r₂` does not complete. A product with the same operand sizes opens
-    about 450 s after the first stack sample, as in
+  - `r₂` does not complete. A product with the same operand sizes first
+    appears in a stack sample 450 s after the first sample, as in
     [sizes.stderr](sizes.stderr). Its `clearMul` timer is still open at the
     last sample, 401 s after it opened.
 - [capture.stderr](capture.stderr) ([run11.sh](run11.sh), 600 s cap) wrote

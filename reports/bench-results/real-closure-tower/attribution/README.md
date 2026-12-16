@@ -103,7 +103,9 @@ estimate for the sampled calls, not a prediction.
 | `4t` against the producer mean | 0.44 s (89%) | 5.24 s (94%) | not probed |
 | `baseSign@1` (serialized arguments to the base sign), mean (max) | 98 B (1331 B), 6979 calls | 122 B (5198 B), 26602 calls | 123 B (9772 B), 62312 calls |
 
-These are comparisons of aggregates. At `r₂` the probe's `4t` uses 40
+These are unpaired comparisons of aggregates. At both `r₁` and `r₂`, `t`
+comes from the probe run, and `N` and the observed total from the run without
+the probe. At `r₂` the probe's `4t` uses 40
 moments from 20 completed probe passes, while its producer mean uses 19
 completed calls. Multiplied out, 7 × 0.44 s = 3.1 s against 3.52 s at `r₁`, and
 49 × 5.24 s = 257 s against 257.0 s in the 300 s run. There `t` comes from the

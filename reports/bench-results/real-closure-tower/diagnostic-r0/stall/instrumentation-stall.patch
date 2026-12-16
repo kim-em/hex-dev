@@ -442,7 +442,7 @@ index fce07fc60e..fff38d998d 100644
 +@[implemented_by installSizerImpl] def installSizer : IO Unit := pure ()
 +
 +/-! Scratch lever (c): an `r₀` product that clears `ℚ(ε)` denominators, multiplies in
-+`ℚ[ε][X]` without gcds, and normalizes each output coefficient once. -/
++`ℚ[ε][X]` without polynomial gcds, and normalizes each output coefficient once. -/
 +
 +def ratText (q : Rat) : String := s!"{q.num}/{q.den}"
 +

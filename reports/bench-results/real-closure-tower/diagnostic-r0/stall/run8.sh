@@ -1,5 +1,5 @@
 #!/bin/bash
-# DIAGNOSTIC ONLY, NOT D-D-faithful: modified r0, clean arm once, 900 s cap, open-timer stack, r0 polyMul operand sizes.
+# DIAGNOSTIC ONLY, NOT D-D-faithful: modified r0, clean arm once, 600 s cap, open-timer stack, r0 polyMul operand sizes.
 set -u
 cpu=${HEXR_CPUS%%[,-]*}
 echo "cpu $cpu"

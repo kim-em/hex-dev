@@ -1113,13 +1113,13 @@ One instrumented run per arm on one leased CPU, 1800 s cap each:
   In a separate 900 s clean rerun with a stack of open timers, one `r₀`
   product is still open 401 s after it started
   ([stall](bench-results/real-closure-tower/diagnostic-r0/stall/README.md)).
-  The product comes from Horner evaluation inside an `r₁` interval-sign
-  test. A later capture shows that both operands are the same stored
+  The stack places the product inside an `r₁` interval-sign test.
+  From the source, it is one of that test's `r₀` multiplications. A later capture shows that both operands are the same stored
   `r₀` value, of degree 10 in `r₀`'s variable; the clean arm does not
   reduce stored values. Its `ℚ(ε)` coefficients are reduced, share a
   denominator of `ε`-degree 30 and reach 119 bits.
 - A scratch replacement for that product clears denominators, multiplies
-  in `ℚ[ε][X]` without gcds and normalizes each of the 21 output
+  in `ℚ[ε][X]` without polynomial gcds and normalizes each of the 21 output
   coefficients once. In one clean run with a 900 s cap, the `r₀` and `r₁`
   stage payloads are unchanged and `r₁` takes 3.37 s, against 3.89–3.94 s
   in earlier unpaired runs. `r₂` still does not complete, and a product
