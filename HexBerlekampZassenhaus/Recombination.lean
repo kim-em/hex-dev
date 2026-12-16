@@ -193,6 +193,13 @@ def directLiftData
   henselLiftData (monicTarget core primeData.p (precisionForCoeffBound B primeData.p))
     (precisionForCoeffBound B primeData.p) primeData
 
+/-- Ticked twin of `directLiftData`, through `henselLiftDataM`. -/
+def directLiftDataM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (core : ZPoly) (B : Nat) (primeData : PrimeChoiceData) : m LiftData :=
+  henselLiftDataM tick
+    (monicTarget core primeData.p (precisionForCoeffBound B primeData.p))
+    (precisionForCoeffBound B primeData.p) primeData
+
 /-- Abstract Bezout-to-residue step: if `A + t·P = 1` and `1 < P` then `A % P = 1`.
 Used to read the unit residue `leadingCoeffInverse · ℓf ≡ 1 (mod p^k)` off the
 integer extended-GCD certificate. -/
