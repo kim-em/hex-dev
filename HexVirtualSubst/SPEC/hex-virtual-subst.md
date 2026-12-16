@@ -634,11 +634,12 @@ builds the certificate through `Hex.RCF.build?EIO`, which stops at
 `maxHeartbeats` and on cancellation. Before translating, it keeps one
 uninterruptible-evaluation guard: the translation allocates one dense
 coefficient per power of every term in a single step, which no heartbeat check
-interrupts, so a residual needing more dense coefficients than
-`maxHeartbeats * 1000` (a certificate for it could not be built within the
-budget), or than `2^26` when `maxHeartbeats` is `0`, is declined by name
+interrupts, so a residual needing more dense coefficients than the heartbeat
+limit in Core's units, `maxHeartbeats * 1000`, is declined by name
 (`dense residual coefficients (uninterruptible-evaluation guard)`, `denseGuard`;
-removing it is issue #11435). The decline fails `virtual_subst`, and the `rcf`
+removing it is issue #11435). An unlimited `maxHeartbeats` of `0` counts as the
+default limit (`Hex.Reflect.effectiveMaxHeartbeats`), so the cutoff is then
+200000000. The decline fails `virtual_subst`, and the `rcf`
 front end goes on to its next method. `RCF.check_sound`
 composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so the
 kernel checks the elimination and the certificate in one auxiliary lemma. The

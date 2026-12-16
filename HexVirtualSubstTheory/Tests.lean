@@ -95,6 +95,14 @@ run_meta do
   unless n == 1000000002 do throwError "denseCount {n}"
   let guard ← Hex.VirtualSubst.Tactic.denseGuard
   unless guard == 200000000 do throwError "denseGuard {guard}"
+-- Under an unlimited `maxHeartbeats` the guard is the default limit's, not unbounded.
+set_option maxHeartbeats 0 in
+run_meta do
+  let guard ← Hex.VirtualSubst.Tactic.denseGuard
+  unless guard == 200000000 do throwError "denseGuard {guard} under maxHeartbeats 0"
+-- SPEC example 1 still closes under an unlimited `maxHeartbeats`.
+set_option maxHeartbeats 0 in
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst
 -- A false residual is reported by `rcf`'s verdict, not proved.
 /--
 error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)

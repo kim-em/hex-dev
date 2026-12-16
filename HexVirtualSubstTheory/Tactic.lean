@@ -17,6 +17,7 @@ public meta import HexVirtualSubstTheory.Certificate
 public meta import HexRealFormulaTheory.Reify
 public meta import HexVirtualSubstTheory.Meta
 public meta import HexVirtualSubst.Psatz
+public meta import HexReflect.Budget
 
 public meta section
 
@@ -156,13 +157,14 @@ def denseCount : Hex.VirtualSubst.Formula → Nat
 /-- The limit on the dense coefficient count of a residual handed to `rcf` is an
 *uninterruptible-evaluation guard*: the translation allocates the dense
 coefficients in one step, which neither heartbeats nor cancellation can stop,
-and an out-of-memory allocation would end the Lean process. It is
-`maxHeartbeats * 1000`, which a certificate for a larger degree cannot be built
-within, or `2 ^ 26` coefficients when `maxHeartbeats` is `0`. A residual past it
-is declined by name, and the front end tries the other methods (issue #11435). -/
+and an out-of-memory allocation would end the Lean process. The cutoff is a
+coefficient count set to the heartbeat limit in Core's units, `maxHeartbeats * 1000`;
+an unlimited `maxHeartbeats` of `0` counts as the default limit
+(`Hex.Reflect.effectiveMaxHeartbeats`), so the cutoff stays finite. A residual past
+it is declined by name: `virtual_subst` reports the decline, and the `rcf`
+front end goes on to its other methods (issue #11435). -/
 def denseGuard : CoreM Nat := do
-  let max := (← read).maxHeartbeats
-  return if max == 0 then 2 ^ 26 else max
+  return Hex.Reflect.effectiveMaxHeartbeats (← read).maxHeartbeats
 
 /-- Prove `target` from the selected hypotheses by exact reflection. A false closed
 computation refutes the goal only when no hypothesis of the local context is left out; the
