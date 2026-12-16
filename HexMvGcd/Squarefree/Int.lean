@@ -26,7 +26,7 @@ certificate; the dispatcher would certify them by PRS, which on the
 cofactors of a repeated factor costs seconds. `intGcdCof` keeps the
 certificate's cofactors as the quotients, and `intQuotient` and `intYunLoop`
 skip exact divisions whose value is already determined. `intContentIn` folds
-`intGcd` over the nonzero coefficients, fewest terms first, and stops at a
+`intGcd` over the nonzero coefficients, smallest first, and stops at a
 unit; uniqueness of the normalized content makes the order irrelevant. `intSqfDecomp` is
 `sqfDecomp` with those substitutions, and `intSqfDecomp_eq` proves the two
 equal, so callers over `Int` can use it through `@[csimp]`.
@@ -538,10 +538,31 @@ def gcdFold [IsMonomialOrder cmp] (acc : MvPoly n Int cmp) :
   | [] => acc
   | q :: qs => if polyIsUnit acc then 1 else gcdFold (intGcd acc q) qs
 
-/-- Nonzero entries of `coeffs`, fewest terms first. A sparse coefficient
-makes an early running gcd small, often a unit. -/
-def sparseFirst [IsMonomialOrder cmp] (coeffs : List (MvPoly n Int cmp)) : List (MvPoly n Int cmp) :=
-  (coeffs.filter (· != 0)).mergeSort fun a b => a.termCount ≤ b.termCount
+/-- The size key of `sparseFirst`: term count times total degree plus one. -/
+def sparseKey [IsMonomialOrder cmp] (q : MvPoly n Int cmp) : Nat :=
+  q.termCount * (q.totalDegree + 1)
+
+/-- Nonzero entries of `coeffs`, smallest `sparseKey` first. A small
+coefficient makes an early running gcd small, often a unit. -/
+def sparseFirst [IsMonomialOrder cmp] (coeffs : List (MvPoly n Int cmp)) :
+    List (MvPoly n Int cmp) :=
+  ((coeffs.filter (·.termCount != 0)).map fun q => (sparseKey q, q)).mergeSort
+    (fun a b => a.1 ≤ b.1) |>.map (·.2)
+
+private theorem eq_zero_of_termCount [IsMonomialOrder cmp] {q : MvPoly n Int cmp}
+    (h : q.termCount = 0) : q = 0 := by
+  apply termsList_inj
+  have hq : q.termsList = [] := by
+    unfold termsList
+    unfold termCount at h
+    simp [Array.size_eq_zero_iff.mp h]
+  rw [hq]
+  rfl
+
+private theorem mem_sparseFirst [IsMonomialOrder cmp] (coeffs : List (MvPoly n Int cmp))
+    (q : MvPoly n Int cmp) :
+    q ∈ sparseFirst coeffs ↔ q ∈ coeffs ∧ q.termCount ≠ 0 := by
+  simp [sparseFirst, List.mem_mergeSort, List.mem_filter]
 
 private theorem dvd_trans' [IsMonomialOrder cmp] {a b c : MvPoly n Int cmp} (hab : a ∣ b) (hbc : b ∣ c) :
     a ∣ c := by
@@ -602,13 +623,15 @@ theorem gcdFold_normalized [IsMonomialOrder cmp] (acc : MvPoly n Int cmp)
       · exact polyNormalize_unit 1 ((polyIsUnit_iff 1).mpr ⟨1, MvPoly.mul_one 1⟩)
       · exact ih _ (by rw [intGcd_eq]; exact gcd_normalized acc q)
 
-/-- `contentIn` over `Int`: `intGcd` folded over the nonzero coefficients,
-fewest terms first, stopping at a unit. The canonical content does not depend
-on the order of the fold. -/
+/-- `contentIn` over `Int`: `1` when some coefficient is a unit, otherwise
+`intGcd` folded over the nonzero coefficients in `sparseFirst` order, stopping
+at a unit. The canonical content does not depend on the order of the fold. -/
 def intContentIn {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) : MvPoly n Int cmp' :=
-  gcdFold 0 (sparseFirst (toUnivariate i cmp' p).toArray.toList)
+  let view := toUnivariate i cmp' p
+  if (List.range view.size).any fun k => polyIsUnit (view.coeff k) then 1
+  else gcdFold 0 (sparseFirst view.toArray.toList)
 
 /-- `intContentIn` agrees with `contentIn`: both are normalized and each
 divides the other. -/
@@ -616,38 +639,48 @@ theorem intContentIn_eq {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) :
     intContentIn i cmp' p = contentIn i cmp' p := by
-  let view := toUnivariate i cmp' p
-  have hmem : ∀ q, q ∈ sparseFirst view.toArray.toList ↔ q ∈ view.toList ∧ q ≠ 0 := by
-    intro q
-    simp [sparseFirst, List.mem_mergeSort, List.mem_filter, DensePoly.toList]
-  have hnorm : polyNormalize (intContentIn i cmp' p) = intContentIn i cmp' p :=
-    gcdFold_normalized 0 _ polyNormalize_zero
-  apply (eq_polyNormalize_of_dvd _ _ hnorm ?_ ?_).trans (contentIn_normalized i cmp' p)
-  · apply dvd_contentIn
-    intro k
-    by_cases hk : k < view.toList.length
-    · have hcoeff : view.toList[k] = view.coeff k := by
-        have hget := DensePoly.toList_getD_eq_coeff view k
-        exact (List.getElem_eq_getD (h := hk) 0).trans hget
-      by_cases hz : view.coeff k = 0
-      · rw [hz]
+  unfold intContentIn
+  dsimp only
+  split
+  · rename_i hany
+    rcases List.any_eq_true.mp hany with ⟨k, _, hk⟩
+    rcases (polyIsUnit_iff _).mp hk with ⟨u, hu⟩
+    rcases contentIn_dvd_coeff i cmp' p k with ⟨a, ha⟩
+    have hunit : polyIsUnit (contentIn i cmp' p) = true := by
+      apply (polyIsUnit_iff _).mpr
+      refine ⟨a * u, ?_⟩
+      rw [← hu, ha]
+      grind
+    rw [← contentIn_normalized i cmp' p, polyNormalize_unit _ hunit]
+  · let view := toUnivariate i cmp' p
+    have hnorm : polyNormalize (gcdFold 0 (sparseFirst view.toArray.toList)) =
+        gcdFold 0 (sparseFirst view.toArray.toList) :=
+      gcdFold_normalized 0 _ polyNormalize_zero
+    apply (eq_polyNormalize_of_dvd _ _ hnorm ?_ ?_).trans (contentIn_normalized i cmp' p)
+    · apply dvd_contentIn
+      intro k
+      by_cases hk : k < view.toList.length
+      · have hcoeff : view.toList[k] = view.coeff k := by
+          have hget := DensePoly.toList_getD_eq_coeff view k
+          exact (List.getElem_eq_getD (h := hk) 0).trans hget
+        by_cases hz : (view.coeff k).termCount = 0
+        · rw [eq_zero_of_termCount hz]
+          exact ⟨0, (MvPoly.zero_mul _).symm⟩
+        · apply (gcdFold_dvd 0 _).2
+          rw [mem_sparseFirst]
+          exact ⟨hcoeff ▸ List.getElem_mem _, hz⟩
+      · have hsize : view.size ≤ k := by
+          rw [DensePoly.length_toList] at hk
+          omega
+        rw [DensePoly.coeff_eq_zero_of_size_le view hsize]
         exact ⟨0, (MvPoly.zero_mul _).symm⟩
-      · apply (gcdFold_dvd 0 _).2
-        change view.coeff k ∈ sparseFirst view.toArray.toList
-        rw [hmem]
-        exact ⟨hcoeff ▸ List.getElem_mem _, hz⟩
-    · have hsize : view.size ≤ k := by
-        rw [DensePoly.length_toList] at hk
-        omega
-      rw [DensePoly.coeff_eq_zero_of_size_le view hsize]
-      exact ⟨0, (MvPoly.zero_mul _).symm⟩
-  · apply dvd_gcdFold
-    · exact ⟨0, (MvPoly.zero_mul _).symm⟩
-    · intro q hq
-      have hq := ((hmem q).mp hq).1
-      rw [DensePoly.toList_eq_coeff_range] at hq
-      rcases List.mem_map.mp hq with ⟨k, _, rfl⟩
-      exact contentIn_dvd_coeff i cmp' p k
+    · apply dvd_gcdFold
+      · exact ⟨0, (MvPoly.zero_mul _).symm⟩
+      · intro q hq
+        have hq : q ∈ view.toList := ((mem_sparseFirst _ q).mp hq).1
+        rw [DensePoly.toList_eq_coeff_range] at hq
+        rcases List.mem_map.mp hq with ⟨k, _, rfl⟩
+        exact contentIn_dvd_coeff i cmp' p k
 
 /-- `yunLoop` over `Int` with `intGcdCof`. -/
 def intYunLoop [IsMonomialOrder cmp] (i : Fin n) (fuel k : Nat)
@@ -847,14 +880,18 @@ def gcdFoldM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder c
   | [] => pure acc
   | q :: qs => do
       if polyIsUnit acc then pure 1
-      else gcdFoldM tick (← intGcdM tick acc q) qs
+      else
+        tick
+        gcdFoldM tick (← intGcdM tick acc q) qs
 
 /-- Ticked twin of `intContentIn`. -/
 def intContentInM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) : m (MvPoly n Int cmp') :=
-  gcdFoldM tick 0 (sparseFirst (toUnivariate i cmp' p).toArray.toList)
+  let view := toUnivariate i cmp' p
+  if (List.range view.size).any fun k => polyIsUnit (view.coeff k) then pure 1
+  else gcdFoldM tick 0 (sparseFirst view.toArray.toList)
 
 /-- Ticked twin of `intYunLoop`: `tick` runs before each Yun step. -/
 def intYunLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
