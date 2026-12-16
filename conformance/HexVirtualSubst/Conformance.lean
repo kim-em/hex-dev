@@ -626,4 +626,14 @@ private def cube : Prenex 0 :=
   | .residual p (.degreeExceeded 1 3 2) => p == cube
   | _ => false
 
+-- The compiled `Formula.dedup` of the certificate simplifier keeps last occurrences in
+-- order, as the kernel's `dedup` does.
+private def a₀ : Formula := .atom [([1], 1)] .gt
+private def a₁ : Formula := .atom [([1], 1)] .lt
+private def a₂ : Formula := .and a₀ (.not a₁)
+#guard Formula.dedup [a₀, a₁, a₀, a₂, .tt, a₁, a₂, .ff, .tt] ==
+  dedup [a₀, a₁, a₀, a₂, .tt, a₁, a₂, .ff, .tt]
+#guard Formula.dedup [a₂, a₁, a₀] == [a₂, a₁, a₀]
+#guard Formula.dedup ([] : List Formula) == []
+
 end Hex.VirtualSubst.Conformance

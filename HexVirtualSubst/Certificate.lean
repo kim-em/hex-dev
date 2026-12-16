@@ -334,9 +334,9 @@ theorem decideCertM_id (qs : List Quantifier) (φ : Formula) (cert : List Propos
 /-- Remove repeated conjuncts and disjuncts, folding constants. -/
 partial def simplify (φ : Formula) : Formula :=
   match φ with
-  | .or .. => mkOrList (dedup ((disjuncts φ).map simplify)).reverse
+  | .or .. => mkOrList (Formula.dedup ((disjuncts φ).map simplify)).reverse
   | .and .. =>
-    (dedup ((conjuncts φ).map simplify)).reverse.foldr mkAnd .tt
+    (Formula.dedup ((conjuncts φ).map simplify)).reverse.foldr mkAnd .tt
   | .not p => mkNot (simplify p)
   | p => p
 

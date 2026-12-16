@@ -51,11 +51,11 @@ theorem signEval_iff (l : List ℝ) (φ : Formula) :
 theorem signEval_congr {σ τ : ListPoly → Int} (φ : Formula)
     (h : ∀ p ∈ Formula.polys φ, σ p = τ p) : signEval σ φ = signEval τ φ := by
   induction φ with
-  | atom p c => simp only [signEval, h p (by simp [Formula.polys])]
+  | atom p c => simp only [signEval, h p (by simp)]
   | tt | ff => rfl
-  | not p ih => simp only [signEval, ih (by simpa [Formula.polys] using h)]
+  | not p ih => simp only [signEval, ih (by simpa using h)]
   | and p q ihp ihq | or p q ihp ihq =>
-    simp only [Formula.polys, List.mem_append] at h
+    simp only [Formula.polys_and, Formula.polys_or, List.mem_append] at h
     simp only [signEval, ihp fun p hp => h p (.inl hp), ihq fun p hp => h p (.inr hp)]
 
 theorem mem_signVectors {v : List Int} (h : ∀ s ∈ v, s ∈ [-1, 0, 1]) :

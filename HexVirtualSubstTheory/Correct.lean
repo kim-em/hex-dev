@@ -35,11 +35,11 @@ def Bounded (n : Nat) (φ : Formula) : Prop :=
 
 theorem Bounded.left {φ ψ : Formula} (h : Bounded n (φ.and ψ) ∨ Bounded n (φ.or ψ)) :
     Bounded n φ := by
-  rcases h with h | h <;> exact fun p hp => h p (List.mem_append_left _ hp)
+  rcases h with h | h <;> exact fun p hp => h p (by simp [hp])
 
 theorem Bounded.right {φ ψ : Formula} (h : Bounded n (φ.and ψ) ∨ Bounded n (φ.or ψ)) :
     Bounded n ψ := by
-  rcases h with h | h <;> exact fun p hp => h p (List.mem_append_right _ hp)
+  rcases h with h | h <;> exact fun p hp => h p (by simp [hp])
 
 theorem ev_quadratic (ρ : List ℝ) (x : ℝ) (p : ListPoly) (hp : lastDegree ρ.length p ≤ 2) :
     ev (ρ ++ [x]) p = qeval ρ (quadratic ρ.length p) x := by
@@ -55,7 +55,7 @@ theorem substitute_eventually (ρ : List ℝ) (t : Point) (hv : t.Valid ρ) (φ 
     obtain ⟨v, hs, he⟩ := t.sign_correct ρ p hv
     filter_upwards [he] with y hy
     simp only [holds, substitute]
-    rw [ev_quadratic ρ y p (hφ p (by simp [Formula.polys])), hy.cmp, hs.cmp]
+    rw [ev_quadratic ρ y p (hφ p (by simp)), hy.cmp, hs.cmp]
   | tt | ff => exact Eventually.of_forall fun _ => Iff.rfl
   | not p ih =>
     filter_upwards [ih hφ] with y hy
@@ -298,15 +298,15 @@ theorem holds_congr (ρ : List ℝ) (φ : Formula) {x y : ℝ}
     (h : ∀ p ∈ Formula.polys φ, SameSign (ev (ρ ++ [x]) p) (ev (ρ ++ [y]) p)) :
     holds (ρ ++ [x]) φ ↔ holds (ρ ++ [y]) φ := by
   induction φ with
-  | atom p c => exact (h p (by simp [Formula.polys])).cmp c
+  | atom p c => exact (h p (by simp)).cmp c
   | tt | ff => exact Iff.rfl
   | not p ih => exact not_congr (ih h)
   | and p q ihp ihq =>
-    exact and_congr (ihp fun r hr => h r (List.mem_append_left _ hr))
-      (ihq fun r hr => h r (List.mem_append_right _ hr))
+    exact and_congr (ihp fun r hr => h r (by simp [hr]))
+      (ihq fun r hr => h r (by simp [hr]))
   | or p q ihp ihq =>
-    exact or_congr (ihp fun r hr => h r (List.mem_append_left _ hr))
-      (ihq fun r hr => h r (List.mem_append_right _ hr))
+    exact or_congr (ihp fun r hr => h r (by simp [hr]))
+      (ihq fun r hr => h r (by simp [hr]))
 
 /-- On an interval `[y, x]` containing no active root, truth is constant. -/
 theorem holds_of_noRoot (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) {x y : ℝ}
