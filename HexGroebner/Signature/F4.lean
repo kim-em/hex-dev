@@ -209,7 +209,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
         continue
     sigs := sigs.push s
   let table := (← get).table
-  let sorted := (sigs.toList.mergeSort fun a b => compareSig table context.order a b != .gt).toArray
+  let sorted := Native.Vectors.sortSigs table context.order sigs
   -- The prefix holds `cap` distinct signatures and every pending copy of each.
   let mut stop := sorted.size
   if !whole then
