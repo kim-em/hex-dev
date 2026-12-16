@@ -82,6 +82,11 @@ Findings and their fixes:
   normalization»`, an invalid identifier recorded as a failure, conversion
   keys that differ only in their characteristic evidence, and shares one
   definition per kernel case between its `#guard` and its kernel decision.
+- `RingExpr.satPow` multiplied one step at a time until it reached the cap,
+  `log₂ cap` products for a base of 2. It now squares and multiplies on
+  saturated values, `O(log k)` products, and answers bases 0 and 1 without
+  the loop; conformance checks it against `min (3 ^ k) cap` and at exponent
+  `10 ^ 18`.
 - The pinned Lean declaration audit named an older toolchain. It is now
   against `v4.37.0-rc2`, records the public `Insts.lean` helpers and the
   interruptible `Sym.Arith.toPoly?`, and describes `Norm.lean` and
@@ -121,10 +126,5 @@ quotation and the per-entry sealed context cost `O(terms * atoms)`, as the
 SPEC states. The provider cache holds one entry per capability and
 classified carrier. `toMono`'s zero fallback is reached only by lists of the
 wrong length, which `monoExps?` never produces (`length_monoExps`).
-`RingExpr.satPow` (over `Nat`) answers a base of 0 or 1 without looping
-(`HexReflect/Convert.lean:54`), and for a base of at least 2 multiplies one
-step at a time but stops once it reaches the cap, so it does at most
-`log₂ cap + 1` multiplications for any exponent; conformance raises 0, 1 and 2
-to `10 ^ 18` under a cap of `2 ^ 20`.
 
 The library contains no `sorry`.

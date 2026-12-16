@@ -48,14 +48,21 @@ def varBound : RingExpr → Nat
   | .pow a _ => varBound a
   | .add a b | .sub a b | .mul a b => Nat.max (varBound a) (varBound b)
 
-/-- `b ^ k` saturating at `cap`, without computing an intermediate value
-larger than `cap * b`. -/
+/-- `b ^ k` saturating at `cap`, by square and multiply on saturated values,
+so it performs `O(log k)` multiplications and never computes a value larger
+than `cap * cap`. Bases `0` and `1` are answered without the loop. -/
 def satPow (cap b k : Nat) : Nat :=
-  if k = 0 then Nat.min 1 cap else if b ≤ 1 then Nat.min b cap else go k 1
+  if k = 0 then Nat.min 1 cap else if b ≤ 1 then Nat.min b cap else go (Nat.min b cap) k 1
 where
-  go : Nat → Nat → Nat
-    | 0, acc => acc
-    | k + 1, acc => if acc ≥ cap then cap else go k (Nat.min (acc * b) cap)
+  /-- `acc * base ^ k`, saturating at `cap`. -/
+  go (base k acc : Nat) : Nat :=
+    if acc ≥ cap then cap
+    else if _h : k = 0 then acc
+    else
+      go (Nat.min (base * base) cap) (k / 2)
+        (if k % 2 = 1 then Nat.min (acc * base) cap else acc)
+  termination_by k
+  decreasing_by exact Nat.div_lt_self (Nat.pos_of_ne_zero _h) (by decide)
 
 /-- Upper bounds on the number of monomials and on the bit size of any
 coefficient produced by expansion, in one pass, saturating at `cap`. Sums add

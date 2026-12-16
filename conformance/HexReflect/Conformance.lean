@@ -118,8 +118,11 @@ private def e5 : RingExpr := .neg (.natCast 3)
 #guard RingExpr.satPow 10 0 0 == 1
 #guard RingExpr.satPow 0 2 0 == 0
 #guard RingExpr.satPow 10 1 5 == 1
--- saturation stops the loop, so a huge exponent costs at most `log₂ cap + 1` products
+-- square and multiply: a huge exponent costs `O(log k)` saturated products
 #guard RingExpr.satPow (2 ^ 20) 2 (10 ^ 18) == 2 ^ 20
+#guard RingExpr.satPow (2 ^ 64) 2 63 == 2 ^ 63
+#guard RingExpr.satPow (10 ^ 30) 3 37 == 3 ^ 37
+#guard (List.range 40).all fun k => RingExpr.satPow 1000000 3 k == Nat.min (3 ^ k) 1000000
 -- bases 0 and 1 never reach the cap and are answered without the loop
 #guard RingExpr.satPow (2 ^ 20) 0 (10 ^ 18) == 0
 #guard RingExpr.satPow (2 ^ 20) 1 (10 ^ 18) == 1
@@ -555,36 +558,57 @@ run_meta do
       expect (c1.key.interp != c2.key.interp) "the keys differ in the interpretation"
       logInfo m!"interpretation in the key: conversions {(← getThe Hex.Reflect.State).converted.size}"
 
--- The exact characteristic evidence is part of the conversion key: a key with
--- the same characteristic and a different, definitionally equal evidence term
--- does not agree with the converted key, and the same evidence does.
-/-- info: characteristic evidence in the key: same true, different false -/
-#guard_msgs in
+-- Every field of a conversion key takes part in cache identity: a key agrees
+-- with itself, and changing any one field, including the exact characteristic
+-- evidence to a definitionally equal term, gives a key that does not agree.
+/--
+info: conversion key: self true; differing in reflected false, epoch false, size false,
+characteristic false, evidence false, provider false, coefficient type false,
+coefficient instances false, cast false, interpretation false, comparator false
+-/
+#guard_msgs (whitespace := lax) in
 run_meta do
   withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
     Hex.Reflect.run do
       let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let .success r' _ ← reifyCommRing (← add x y) | throwError "declined"
       let s ← sealAtoms
       let .success c _ ← convert r s .lex | throwError "declined"
-      let some inst := c.key.charInst? | throwError "no characteristic evidence"
-      let inst' ← (mkAppM ``id #[inst] : MetaM Lean.Expr)
-      let other := { c.key with charInst? := some inst' }
-      expect (other.char? == c.key.char?) "same characteristic"
-      logInfo m!"characteristic evidence in the key: same {c.key.agrees c.key}, \
-        different {c.key.agrees other}"
+      let .success cg _ ← convert r s .grevlex | throwError "declined"
+      let k := c.key
+      let some inst := k.charInst? | throwError "no characteristic evidence"
+      let wrap (e : Lean.Expr) : MetaM Lean.Expr := mkAppM ``id #[e]
+      let variants : List (String × Hex.Reflect.ConversionKey) :=
+        [("reflected", { k with reflected := r'.key }),
+         ("epoch", { k with epoch := k.epoch + 1 }),
+         ("size", { k with n := k.n + 1 }),
+         ("characteristic", { k with char? := some 7 }),
+         ("evidence", { k with charInst? := some (← wrap inst) }),
+         ("provider", { k with provider := { k.provider with name := `other } }),
+         ("coefficient type", { k with coeffType := mkConst ``Nat }),
+         ("coefficient instances", { k with coeffInstances := k.coeffInstances.pop }),
+         ("cast", { k with ofInt := ← wrap k.ofInt }),
+         ("interpretation", { k with interp := ← wrap k.interp }),
+         ("comparator", cg.key)]
+      let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
+      logInfo m!"conversion key: self {k.agrees k}; differing in {", ".intercalate parts}"
 
--- Atom lookup: a valid identifier returns its atom, and an invalid one is an
--- internal failure, recorded on the session.
-/-- info: atom lookup: valid true, invalid failed true, failures 1 -/
+-- Atom lookup: the first and the last identifier return their atoms, and the
+-- first identifier past the end is an internal failure, recorded on the session.
+/-- info: atom lookup: first true, last true, past the end failed true, failures 1 -/
 #guard_msgs in
 run_meta do
   withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
     Hex.Reflect.run do
-      let .success _ _ ← reifyCommRing (← add x x) | throwError "declined"
-      let valid := (← getAtom 0) == x
-      let failed ← try discard (getAtom 1); pure false catch _ => pure true
+      let .success _ _ ← reifyCommRing (← add x y) | throwError "declined"
+      let first := (← getAtom 0) == x
+      let last := (← getAtom 1) == y
+      let failed ← try discard (getAtom 2); pure false catch _ => pure true
       let failures := (← getThe Hex.Reflect.State).failures.size
-      logInfo m!"atom lookup: valid {valid}, invalid failed {failed}, failures {failures}"
+      logInfo m!"atom lookup: first {first}, last {last}, past the end failed {failed}, \
+        failures {failures}"
 
 -- A guard is a decline carrying the dimension, the power that tripped it with
 -- its operand sizes, and the usage of the whole batch so far. The guard is

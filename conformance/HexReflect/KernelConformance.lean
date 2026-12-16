@@ -63,6 +63,7 @@ private def square : RingExpr := .pow (.add (.var 0) (.num 1)) 2
 private def squareTerms : PolyList Int := [([2, 0], 1), ([1, 0], 2), ([0, 0], 1)]
 /-- `x₀ ^ 100000`, beyond the depth repeated multiplication reaches. -/
 private def bigPower : RingExpr := .pow (.var 0) 100000
+private def bigPowerTerms : PolyList Int := [([100000], 1)]
 /-- `(x₀ + 1)³` modulo 3, whose binomial middle terms vanish. -/
 private def cube : RingExpr := .pow (.add (.var 0) (.num 1)) 3
 private def cubeTermsMod3 : PolyList Nat := [([3, 0], 1), ([0, 0], 1)]
@@ -85,7 +86,7 @@ private def cubeTermsMod3 : PolyList Nat := [([3, 0], 1), ([0, 0], 1)]
 #guard ringList 2 (.pow (.mul (.var 0) (.var 1)) 3) == [([3, 3], 1)]
 #guard ringList 2 (.pow (.mul (.num 2) (.var 1)) 3) == [([0, 3], 8)]
 #guard ringList 2 (.pow (.add (.var 0) (.var 1)) 0) == [([0, 0], 1)]
-#guard ringList 1 bigPower == [([100000], 1)]
+#guard ringList 1 bigPower == bigPowerTerms
 
 /-! # Residue replay -/
 
@@ -124,8 +125,7 @@ example : Hex.MvPoly.Kernel.CanonicalMod 5 2 (ringListMod 5 2 (.pow (.add (.var 
 example : Hex.MvPoly.Kernel.beq (ringList 2 square) squareTerms = true := by decide +kernel
 example : Hex.MvPoly.Kernel.beq (ringList 2 square) [([2, 0], 1), ([0, 0], 1)] = false := by
   decide +kernel
-example : Hex.MvPoly.Kernel.beq (ringList 1 bigPower) [([100000], 1)] = true := by
-  decide +kernel
+example : Hex.MvPoly.Kernel.beq (ringList 1 bigPower) bigPowerTerms = true := by decide +kernel
 example : Hex.MvPoly.Kernel.beq (ringListMod 7 2 (.pow (.var 0) 4096)) [([4096, 0], 1)] = true := by
   decide +kernel
 example : Hex.MvPoly.Kernel.beq (ringListMod 3 2 cube) cubeTermsMod3 = true := by decide +kernel
