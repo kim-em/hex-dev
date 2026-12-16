@@ -42,8 +42,8 @@ theorem Context.rootsWith_all (model : Model parent K) (policy : Isolation.Polic
   | all => simpa [produced, Context.rootsWith, RootSet.ofOutput] using generic
   | finite entries => simpa [produced, Context.rootsWith, RootSet.ofOutput] using generic
   | error error =>
-    obtain ⟨output, built, same⟩ := Roots.Policy.roots_success model.value model.zero_iff model.one model.add model.sub
-      model.mul model.nat model.sign model.neg model.inv model.div policy
+    obtain ⟨output, built, same⟩ := Roots.Policy.roots_success model.value model.zero_iff
+      model.one model.add model.sub model.mul model.nat model.sign model.neg model.inv model.div policy
       parent.signature p
     rw [produced] at same
     subst same

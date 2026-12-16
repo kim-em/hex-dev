@@ -137,7 +137,8 @@ internal producer errors for arbitrary coefficient operations. The ordinary
 operation returns them as `.error`, so a failure outside the coefficient-model
 laws is never mistaken for an all-roots or root-free answer. The tower and
 rational conversions of the result print a diagnostic and return `.all` on
-`.error`; the companion excludes that case under their interpretation laws. The companion proves that the actual construction
+`.error`; the companion excludes that case under their interpretation laws.
+The companion proves that the actual construction
 succeeds under its interpretation laws; an example's successful output
 cannot discharge that general obligation.
 

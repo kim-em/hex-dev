@@ -160,8 +160,8 @@ theorem Context.roots_all (model : Model parent K) (p : DensePoly parent.Value) 
   | all => simpa [produced, Context.roots, RootSet.ofOutput] using generic
   | finite entries => simpa [produced, Context.roots, RootSet.ofOutput] using generic
   | error error =>
-    obtain ⟨output, built, same⟩ := Roots.roots_success model.value model.zero_iff model.one model.add model.sub
-      model.mul model.nat model.sign model.neg model.inv model.div parent.signature p
+    obtain ⟨output, built, same⟩ := Roots.roots_success model.value model.zero_iff
+      model.one model.add model.sub model.mul model.nat model.sign model.neg model.inv model.div parent.signature p
     rw [produced] at same
     subst same
     exact absurd built (Roots.roots?_ne_error _ _ _ _)
