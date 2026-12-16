@@ -1110,6 +1110,19 @@
       "previous_order": 5807,
       "capsule": "raw/f4-cactus-02bd62c4a-ee2bd0d22515.tar.xz",
       "capsule_sha256": "479c0d81c8515ebdf3cd4b2f1f7ac21aed87f149a956593adfca2f1d6326824e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "d714a585f31f70e2326fb2aa4ef7a6cf4787107e",
+      "commit": "d714a585f31f70e2326fb2aa4ef7a6cf4787107e",
+      "pr": 11608,
+      "pr_commit": "d714a585f31f70e2326fb2aa4ef7a6cf4787107e",
+      "subject": "perf(groebner): one native products call per multiplied support (Part of #10987) (#11608)",
+      "date": "2026-12-17",
+      "order": 5809,
+      "previous_order": 5808,
+      "capsule": "raw/f4-cactus-d714a585f-77f1979faeed.tar.xz",
+      "capsule_sha256": "54be23dbe1b2d369ed0535868eed5dec4d9b8193f3b6e4e4c85385d079c99739"
     }
   ],
   "comparators": {
