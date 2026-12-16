@@ -211,13 +211,13 @@ def clean2 (_ : Unit) : IO UInt64 := return fingerprint (← build false false 2
 def eager2 (_ : Unit) : IO UInt64 := return fingerprint (← build true false 2)
 
 setup_fixed_benchmark clean1 where {
-  warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+  expectedHash := some 0x512172fdf52148c0, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark eager1 where {
-  warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+  expectedHash := some 0x512172fdf52148c0, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark clean2 where {
-  warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+  expectedHash := some 0xebf6862164078bb3, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
 setup_fixed_benchmark eager2 where {
-  warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
+  expectedHash := some 0xebf6862164078bb3, warmupFirstIter := true, minTotalSeconds := 0.5, maxSecondsPerCall := 120.0 }
 
 end Hex.RealClosure.TowerMeasurements
 

@@ -98,6 +98,7 @@ def main():
             raise RuntimeError(f'command failed: {argv}')
         return out
 
+    procs = []
     try:
         record['commit'] = run(['git', 'rev-parse', 'HEAD']).read_text().strip()
         if run(['git', 'status', '--porcelain']).read_text().strip():
@@ -155,7 +156,6 @@ def main():
                         raise RuntimeError('measurement failed its outcome check')
         # Full tower: both arms concurrently, one leased CPU each.
         full = {}
-        procs = []
         for arm, cpu in (('clean', cpus[0]), ('eager', cpus[1])):
             out = destination / f'full-{arm}.stdout'
             err = destination / f'full-{arm}.stderr'
@@ -176,17 +176,28 @@ def main():
                 process.wait()
                 item.update(exit_code=process.returncode, censored=True)
             item['elapsed_ns'] = time.monotonic_ns() - began
-            o.close(); e.close()
             full[arm] = dict(censored=item.get('censored', False),
                              completed_stages=[line.split()[1] for line in
                                                (destination / item['stderr']).read_text().splitlines()
                                                if line.startswith('STAGE ')])
             save()
         record['full_tower'] = full
-        finished = [destination / f'full-{arm}.stdout' for arm in full if not full[arm]['censored']]
+        finished = []
+        for arm, item, *_ in procs:
+            if full[arm]['censored']:
+                continue
+            path = destination / item['stdout']
+            stages = [json.loads(line) for line in path.read_text().splitlines()
+                      if line.startswith('{') and 'observation' in line]
+            if item['exit_code'] != 0 or len(stages) != 5:
+                raise RuntimeError(f'full-tower {arm} arm failed or is incomplete')
+            finished.append(path)
+        if len(finished) == 2 and len({json.loads(p.read_text().splitlines()[-1])['fingerprint']
+                                       for p in finished}) != 1:
+            raise RuntimeError('clean and eager full-tower outcomes differ')
         if finished:
             run([args.oracle_python, 'scripts/oracle/real_closure_tower.py', *finished],
-                name='oracle-full', check=False)
+                name='oracle-full')
         if run(['git', 'rev-parse', 'HEAD']).read_text().strip() != record['commit'] or \
                 run(['git', 'status', '--porcelain']).read_text().strip():
             raise RuntimeError('source changed during measurement')
@@ -195,6 +206,14 @@ def main():
         record.update(status='failed', error=str(error))
         raise
     finally:
+        for _arm, _item, process, _began, o, e in procs:
+            if process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait()
+            o.close(); e.close()
         record['finished_utc'] = datetime.now(timezone.utc).isoformat()
         for path in destination.iterdir():
             if path.is_file() and path.suffix in ('.stdout', '.stderr', '.json') and path != manifest:

@@ -16,12 +16,13 @@ import json
 from pathlib import Path
 import sys
 import time
+from fractions import Fraction
 
 from z3 import z3rcf
 
 
 def stages():
-    """Yield (name, least root, root count, elapsed ns) for r0..r4."""
+    """Yield (name, least root, roots, elapsed ns, coefficients) for r0..r4."""
     ctx = z3rcf.RCFContext() if hasattr(z3rcf, 'RCFContext') else None
     e = z3rcf.MkInfinitesimal(ctx) if ctx is not None else z3rcf.MkInfinitesimal()
 
@@ -32,21 +33,90 @@ def stages():
 
     one = e - e + 1
     # Ascending coefficient lists, matching TowerMeasurements.lean.
-    r0s, t = roots([4 - 2 * e * e, 4 * e, e * e - 4, -2 * e, one])
+    c0 = [4 - 2 * e * e, 4 * e, e * e - 4, -2 * e, one]
+    r0s, t = roots(c0)
     r0 = r0s[0]
-    yield 'r0', r0, len(r0s), t
-    r1s, t = roots([(16 - 20 * e**2 + 8 * e**4 - e**6) * r0 - 8 * e**5 + 32 * e**3 - 32 * e,
-                    0 * one, 2 * e**4 - 8 * e**2 + 8])
+    yield 'r0', r0, r0s, t, c0
+    c1 = [(16 - 20 * e**2 + 8 * e**4 - e**6) * r0 - 8 * e**5 + 32 * e**3 - 32 * e,
+          0 * one, 2 * e**4 - 8 * e**2 + 8]
+    r1s, t = roots(c1)
     r1 = r1s[0]
-    yield 'r1', r1, len(r1s), t
-    r2s, t = roots([-one, 0 * one, r1, 3 * one, one])
+    yield 'r1', r1, r1s, t, c1
+    c2 = [-one, 0 * one, r1, 3 * one, one]
+    r2s, t = roots(c2)
     r2 = r2s[0]
-    yield 'r2', r2, len(r2s), t
-    r3s, t = roots([-3 * one, 0 * one, 3 * r2, r1, 0 * one, one])
+    yield 'r2', r2, r2s, t, c2
+    c3 = [-3 * one, 0 * one, 3 * r2, r1, 0 * one, one]
+    r3s, t = roots(c3)
     r3 = r3s[0]
-    yield 'r3', r3, len(r3s), t
-    r4s, t = roots([-7 * one, one, 2 * one, 0 * one, r3, 8 * one])
-    yield 'r4', r4s[0], len(r4s), t
+    yield 'r3', r3, r3s, t, c3
+    c4 = [-7 * one, one, 2 * one, 0 * one, r3, 8 * one]
+    r4s, t = roots(c4)
+    yield 'r4', r4s[0], r4s, t, c4
+
+
+def constant(level, data):
+    """Rational value of a Hex encoding that is a constant, else None.
+
+    Level 0 is a base `Q(eps)` element `[tag, numerator, denominator]` whose
+    terms are `[degree, num, den]`; level k is `[]` (zero) or
+    `[coefficients, sign]` over level k-1.
+    """
+    if level == 0:
+        _, num, den = data
+        if any(term[0] != 0 for term in num + den):
+            return None
+        value = lambda terms: sum((Fraction(n, d) for _, n, d in terms), Fraction(0))
+        return value(num) / value(den)
+    if data == []:
+        return Fraction(0)
+    coefficients, _ = data
+    if len(coefficients) != 1:
+        return None
+    return constant(level - 1, coefficients[0])
+
+
+def evaluate(coefficients, x):
+    acc = 0 * x
+    for c in reversed(coefficients):
+        acc = acc * x + c
+    return acc
+
+
+def derivative(coefficients):
+    return [i * c for i, c in enumerate(coefficients)][1:]
+
+
+def selects_least(level, record, found, coefficients):
+    """The emitted interval and Thom signs isolate exactly Z3's least root."""
+    parts = record.split('|')
+    indices, signs = json.loads(parts[2]), json.loads(parts[3])
+    bounds = []
+    for text in (part.strip() for part in parts[4:6]):
+        if text in ('-inf', '+inf'):
+            bounds.append(None)
+            continue
+        value = constant(level, json.loads(text))
+        if value is None:
+            return False
+        bounds.append(value)
+    lower, upper = bounds
+
+    def inside(root):
+        if lower is not None and not root > lower.numerator / (0 * root + lower.denominator):
+            return False
+        if upper is not None and not root < upper.numerator / (0 * root + upper.denominator):
+            return False
+        for index, want in zip(indices, signs):
+            poly = coefficients
+            for _ in range(index):
+                poly = derivative(poly)
+            if sign(evaluate(poly, root)) != want:
+                return False
+        return True
+
+    matches = [i for i, root in enumerate(found) if inside(root)]
+    return matches == [0]
 
 
 def sign(value):
@@ -63,21 +133,30 @@ def main():
                         help='functional JSONL outputs to check')
     args = parser.parse_args()
     expected = []
-    for name, root, count, elapsed in stages():
-        expected.append(dict(stage=name, roots=count, generatorSign=sign(root), z3_nanos=elapsed))
+    data = {}
+    for level, (name, root, found, elapsed, coefficients) in enumerate(stages()):
+        expected.append(dict(stage=name, roots=len(found), generatorSign=sign(root), z3_nanos=elapsed))
+        data[name] = (level, found, coefficients)
     print(json.dumps(dict(oracle='z3rcf', stages=expected)))
     failures = 0
     for path in args.functional:
+        seen = 0
         for line in path.read_text().splitlines():
             row = json.loads(line)
             if 'observation' not in row:
                 continue
             o = row['observation']
             want = next(x for x in expected if x['stage'] == o['stage'])
+            level, found, coefficients = data[o['stage']]
+            seen += 1
             ok = (o['roots'] == want['roots'] and o['generatorSign'] == want['generatorSign']
-                  and o['equationSign'] == 0 and all(m == 1 for m in o['multiplicities']))
+                  and o['equationSign'] == 0 and all(m == 1 for m in o['multiplicities'])
+                  and selects_least(level, o['record'], found, coefficients))
             failures += not ok
             print(json.dumps(dict(file=path.name, arm=row['arm'], stage=o['stage'], agrees=ok)))
+        if seen == 0:
+            failures += 1
+            print(json.dumps(dict(file=path.name, agrees=False, error='no stages')))
     return 1 if failures else 0
 
 
