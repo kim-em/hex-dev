@@ -139,8 +139,10 @@ inductive RootSet (parent : Context registry) : Type 1 where
   | finite (entries : List (RootEntry parent))
 
 /-- Materialize a complete root result without changing its order or labels.
-An internal producer error stops with a diagnostic; the companion excludes it
-for every context with a `Tower.Model` (`Context.roots?_success`). -/
+On an internal producer error it prints a diagnostic and returns `.all`; the
+companion excludes that case for output of `Roots.roots` and
+`Roots.Policy.roots` over a context with a `Tower.Model`
+(`Context.roots?_success`). -/
 @[expose] def RootSet.ofOutput (parent : Context registry) :
     Roots.Output parent.sign parent.signature → RootSet parent
   | .all => .all

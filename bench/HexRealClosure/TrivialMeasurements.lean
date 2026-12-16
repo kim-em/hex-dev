@@ -231,13 +231,14 @@ def emit (start count : Nat) : IO Unit := do
   for offset in List.range count do
     let index := start + offset
     let input ← getInput index
-    let sourceCounts := if index < 6 then (0, 0) else
+    let sourceCounts ← if index < 6 then pure (0, 0) else
       match Roots.roots Sturm.orderSign (10378 : Nat) input.polynomial with
-      | .all | .error _ => (0, 0)
-      | .finite entries => entries.foldl (fun (points, selected) entry =>
+      | .all => pure (0, 0)
+      | .error error => throw (IO.userError s!"trivial emit: producer error {reprStr error}")
+      | .finite entries => pure (entries.foldl (fun (points, selected) entry =>
         match entry.root with
         | .point _ => (points + 1, selected)
-        | .selected _ => (points, selected + 1)) (0, 0)
+        | .selected _ => (points, selected + 1)) (0, 0))
     for method in [Method.generic, .canonical] do
       let result := roots input method
       unless check input result do throw (IO.userError "trivial functional result mismatch")

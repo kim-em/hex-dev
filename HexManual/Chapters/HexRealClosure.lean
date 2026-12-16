@@ -115,15 +115,14 @@ namespace CompleteRoots
 def x : DensePoly Rat :=
   DensePoly.ofCoeffs #[0, 1]
 
-def labels : List Nat :=
+def labels : Option (List Nat) :=
   match Hex.RealClosure.Roots.roots
       (Sturm.orderSign : Rat → Int) (7 : Nat)
       (x * x * (x - 1) * (x - 1) * (x - 1)) with
-  | .all | .error _ => []
-  | .finite entries =>
-    entries.map (·.multiplicity)
+  | .finite entries => some (entries.map (·.multiplicity))
+  | .all | .error _ => none
 
-#guard labels = [2, 3]
+#guard labels = some [2, 3]
 #guard (match Hex.RealClosure.Roots.roots
     (Sturm.orderSign : Rat → Int)
     (7 : Nat) (0 : DensePoly Rat) with
@@ -135,10 +134,10 @@ end CompleteRoots
 
 The diagnostic operation {name}`Hex.RealClosure.Roots.roots?` exposes
 internal producer errors for arbitrary coefficient operations. The ordinary
-operation has a diagnostic panic fallback of `.all`, inherited by the
-tower and rational wrappers. Outside the coefficient-model laws, this
-fallback must not be taken as proof that the input was zero. Use `roots?`
-to retain explicit errors. The companion proves that the actual construction
+operation returns them as `.error`, so a failure outside the coefficient-model
+laws is never mistaken for an all-roots or root-free answer. The tower and
+rational conversions of the result print a diagnostic and return `.all` on
+`.error`; the companion excludes that case under their interpretation laws. The companion proves that the actual construction
 succeeds under its interpretation laws; an example's successful output
 cannot discharge that general obligation.
 

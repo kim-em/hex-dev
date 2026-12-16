@@ -145,7 +145,7 @@ theorem roots?_ne_error (policy : Isolation.Policy) (sign : E → Int) (context 
     roots? policy sign context p ≠ .ok (.error error) := by
   intro h
   unfold roots? at h
-  repeat' (first | (split at h) | (cases h) | (dsimp only at h))
+  repeat' (first | (split at h) | (cases h))
 
 /-- The default diagnostic API is unchanged, including internal errors. -/
 theorem roots?_standard (sign : E → Int) (context : Ctx) (p : DensePoly E) :

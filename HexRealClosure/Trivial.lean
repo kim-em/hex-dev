@@ -39,7 +39,10 @@ conversion; point roots retain their rational value. -/
 @[expose] def entry {context : Nat} (root : Roots.Entry (Sturm.orderSign : Rat → Int) context) : RealRootCount :=
   ⟨canonical root.root, root.multiplicity, root.positive⟩
 
-/-- Convert the complete generic output, retaining `all`, order and labels. -/
+/-- Convert the complete generic output, retaining `all`, order and labels. On
+an internal producer error it prints a diagnostic and returns `.all`; the
+companion excludes that case for `Roots.roots` at `Sturm.orderSign`
+(`Trivial.Rational.roots_eq`). -/
 @[expose] def output {context : Nat} : Roots.Output (Sturm.orderSign : Rat → Int) context → RealRootSet
   | .all => .all
   | .finite entries => .finite ((entries.map entry).toArray)

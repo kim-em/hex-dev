@@ -55,7 +55,7 @@ theorem roots?_ne_error (sign : E → Int) (context : Ctx) (p : DensePoly E)
     roots? sign context p ≠ .ok (.error error) := by
   intro h
   unfold roots? at h
-  repeat' (first | (split at h) | (cases h) | (dsimp only at h))
+  repeat' (first | (split at h) | (cases h))
 
 /-- The total API returns its actual successful checked construction. -/
 theorem roots_of_success {sign : E → Int} {context : Ctx} {p : DensePoly E}
