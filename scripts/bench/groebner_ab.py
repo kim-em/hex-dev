@@ -37,6 +37,10 @@ LIMITS = ["--work", "1000000000000", "--packed-bytes", "68719476736", "--monomia
 
 def sha(path: Path) -> str:
     with path.open("rb") as stream:
+        # Evict, then read in full: both arms' binaries are then cached the
+        # same way, however they were last loaded (running a binary caches
+        # only the pages it faults, which costs it ~1 ms more process CPU).
+        os.posix_fadvise(stream.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
