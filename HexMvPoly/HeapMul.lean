@@ -46,45 +46,40 @@ the reads come out in order. -/
 
 namespace ArrayHeap
 
-variable {α : Type _} [Inhabited α] (le : α → α → Bool)
+variable {α β : Type _} (le : β → α → α → Bool) (c : β)
 
 /-- Swap the entry at `i` down while a child is greater, at most `fuel` times. -/
-def siftDown : Nat → Array α → Nat → Array α
+@[specialize] def siftDown : Nat → Array α → Nat → Array α
   | 0, a, _ => a
   | fuel + 1, a, i =>
-      let l := 2 * i + 1
-      let m := if l < a.size && le a[i]! a[l]! then l else i
-      let m := if l + 1 < a.size && le a[m]! a[l + 1]! then l + 1 else m
-      if m == i then a else siftDown fuel (a.swapIfInBounds i m) m
+      if hi : i < a.size then
+        let l := 2 * i + 1
+        if hl : l < a.size then
+          let m : Fin a.size := if le c a[i] a[l] then ⟨l, hl⟩ else ⟨i, hi⟩
+          let m : Fin a.size :=
+            if hr : l + 1 < a.size then (if le c a[m] a[l + 1] then ⟨l + 1, hr⟩ else m) else m
+          if m.1 == i then a else siftDown fuel (a.swap i m.1 hi m.2) m.1
+        else a
+      else a
 
 /-- Replace the greatest entry by `x`. -/
-@[inline] def replaceTop (a : Array α) (x : α) : Array α :=
-  siftDown le a.size (a.setIfInBounds 0 x) 0
+@[specialize] def replaceTop (a : Array α) (x : α) : Array α :=
+  siftDown le c a.size (a.setIfInBounds 0 x) 0
 
 /-- Remove the greatest entry. -/
-@[inline] def popTop (a : Array α) : Array α :=
+@[specialize] def popTop (a : Array α) : Array α :=
   match a.back? with
   | none => a
   | some b =>
       let a := a.pop
-      if a.size = 0 then a else siftDown le a.size (a.setIfInBounds 0 b) 0
+      if a.size = 0 then a else siftDown le c a.size (a.setIfInBounds 0 b) 0
 
 /-- Arrange an array as a heap. -/
-def heapify (a : Array α) : Array α :=
-  (List.range (a.size / 2)).foldl (fun a k => siftDown le a.size a (a.size / 2 - 1 - k)) a
-
-omit [Inhabited α] in
-theorem perm_swapIfInBounds (a : Array α) (i j : Nat) :
-    (a.swapIfInBounds i j).toList.Perm a.toList := by
-  rw [Array.swapIfInBounds_def]
-  split
-  · split
-    · exact Array.perm_iff_toList_perm.mp (Array.swap_perm _ _)
-    · exact List.Perm.refl _
-  · exact List.Perm.refl _
+@[specialize] def heapify (a : Array α) : Array α :=
+  (List.range (a.size / 2)).foldl (fun a k => siftDown le c a.size a (a.size / 2 - 1 - k)) a
 
 theorem siftDown_perm : ∀ (fuel : Nat) (a : Array α) (i : Nat),
-    (siftDown le fuel a i).toList.Perm a.toList
+    (siftDown le c fuel a i).toList.Perm a.toList
   | 0, _, _ => List.Perm.refl _
   | fuel + 1, a, i => by
     unfold siftDown
@@ -92,17 +87,17 @@ theorem siftDown_perm : ∀ (fuel : Nat) (a : Array α) (i : Nat),
     repeat' split
     all_goals first
       | exact List.Perm.refl _
-      | exact (siftDown_perm fuel _ _).trans (perm_swapIfInBounds _ _ _)
+      | exact (siftDown_perm fuel _ _).trans (Array.perm_iff_toList_perm.mp (Array.swap_perm _ _))
 
 theorem replaceTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t) (x : α) :
-    (replaceTop le a x).toList.Perm (x :: t) := by
+    (replaceTop le c a x).toList.Perm (x :: t) := by
   unfold replaceTop
-  refine (siftDown_perm le _ _ _).trans ?_
+  refine (siftDown_perm le c _ _ _).trans ?_
   rw [Array.toList_setIfInBounds, h]
   exact List.Perm.refl _
 
 theorem popTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t) :
-    (popTop le a).toList.Perm t := by
+    (popTop le c a).toList.Perm t := by
   unfold popTop
   have hb : a.back? = (e :: t).getLast? := by rw [← h, Array.getLast?_toList]
   rw [hb]
@@ -120,7 +115,7 @@ theorem popTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t
       | nil => exact List.Perm.refl _
       | cons _ _ => simp at this
     · rename_i h0
-      refine (siftDown_perm le _ _ _).trans ?_
+      refine (siftDown_perm le c _ _ _).trans ?_
       rw [Array.toList_setIfInBounds, hpop]
       cases t with
       | nil =>
@@ -135,14 +130,14 @@ theorem popTop_perm {a : Array α} {e : α} {t : List α} (h : a.toList = e :: t
             List.dropLast_concat, List.set_cons_zero]
           exact List.perm_append_singleton b ys |>.symm
 
-theorem heapify_perm (a : Array α) : (heapify le a).toList.Perm a.toList := by
+theorem heapify_perm (a : Array α) : (heapify le c a).toList.Perm a.toList := by
   unfold heapify
   generalize List.range (a.size / 2) = l
   induction l generalizing a with
   | nil => exact List.Perm.refl _
   | cons k l ih =>
       simp only [List.foldl_cons]
-      exact (ih _).trans (siftDown_perm le _ _ _)
+      exact (ih _).trans (siftDown_perm le c _ _ _)
 
 end ArrayHeap
 
@@ -156,12 +151,11 @@ structure Entry (n : Nat) where
   key : Mono n
   i : Nat
   j : Nat
-  deriving Inhabited
 
 variable (cmp) in
 /-- Heap order on entries: by key, and among equal keys the entry with the
 smaller `i` is greater, so it is read first. -/
-def Entry.le (a b : Entry n) : Bool :=
+@[inline] def Entry.le (a b : Entry n) : Bool :=
   match cmp a.key b.key with
   | .lt => true
   | .eq => b.i ≤ a.i
@@ -209,8 +203,8 @@ remove it at the end of the row. -/
 @[inline] def advance (p q : MvPoly n R cmp) (byP : Bool) (e : Entry n)
     (H : Array (Entry n)) : Array (Entry n) :=
   match next p q byP e with
-  | none => ArrayHeap.popTop (Entry.le cmp) H
-  | some e' => ArrayHeap.replaceTop (Entry.le cmp) H e'
+  | none => ArrayHeap.popTop Entry.le cmp H
+  | some e' => ArrayHeap.replaceTop Entry.le cmp H e'
 
 /-- The first entry of every row. -/
 def initList (p q : MvPoly n R cmp) (byP : Bool) : List (Entry n) :=
@@ -219,7 +213,7 @@ def initList (p q : MvPoly n R cmp) (byP : Bool) : List (Entry n) :=
 
 /-- The heap of the first entry of every row. -/
 def init (p q : MvPoly n R cmp) (byP : Bool) : Array (Entry n) :=
-  ArrayHeap.heapify (Entry.le cmp) (initList p q byP).toArray
+  ArrayHeap.heapify Entry.le cmp (initList p q byP).toArray
 
 /-- Close a group, keeping its sum when it is nonzero. -/
 @[inline] def flush (out : Array (Mono n × R)) (g : Group n R) : Array (Mono n × R) :=
@@ -385,8 +379,8 @@ theorem advance_perm (p q : MvPoly n R cmp) (byP : Bool) {e : Entry n} {H : Arra
     (advance cmp p q byP e H).toList.Perm ((next p q byP e).toList ++ t) := by
   unfold advance
   split
-  · rename_i hn; rw [hn]; exact ArrayHeap.popTop_perm _ h
-  · rename_i e' hn; rw [hn]; exact ArrayHeap.replaceTop_perm _ h e'
+  · rename_i hn; rw [hn]; exact ArrayHeap.popTop_perm _ _ h
+  · rename_i e' hn; rw [hn]; exact ArrayHeap.replaceTop_perm _ _ h e'
 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
 theorem pending_advance (p q : MvPoly n R cmp) (byP : Bool) {e : Entry n}
@@ -447,7 +441,7 @@ theorem wf_advance {p q : MvPoly n R cmp} {byP : Bool} {e : Entry n} {H : Array 
 omit [Add R] [Mul R] [BEq R] [LawfulBEq R] in
 theorem wf_init (p q : MvPoly n R cmp) (byP : Bool) : WF p q (init p q byP) := by
   intro e he
-  have he := (ArrayHeap.heapify_perm _ _).mem_iff.mp he
+  have he := (ArrayHeap.heapify_perm _ _ _).mem_iff.mp he
   rw [List.toList_toArray] at he
   unfold initList at he
   split at he
@@ -483,7 +477,7 @@ theorem pendingH_init (p q : MvPoly n R cmp) (byP : Bool) (hp : p.terms.size ≠
     (hq : q.terms.size ≠ 0) :
     (pendingH byP (init p q byP)).Perm (idx p.terms.size q.terms.size) := by
   unfold pendingH init
-  refine (List.Perm.flatMap_right _ (ArrayHeap.heapify_perm _ _)).trans ?_
+  refine (List.Perm.flatMap_right _ (ArrayHeap.heapify_perm _ _ _)).trans ?_
   rw [List.toList_toArray]
   unfold initList
   cases byP with
