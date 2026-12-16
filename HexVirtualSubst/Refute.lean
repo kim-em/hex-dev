@@ -115,27 +115,148 @@ def equality : Formula → Option ListPoly
   | .atom p .eq => some p
   | _ => none
 
-/-- The inequality part of a combination: its sum, and whether some strict
-premise has a positive multiplier. -/
-def inequalitySum (cs : List Formula) : List (Nat × Nat) → Option (ListPoly × Bool)
+/-- One more than the largest index of `is`, or `0`. -/
+def indexBound (is : List Nat) : Nat := is.foldr (fun i m => max (i + 1) m) 0
+
+theorem lt_indexBound {i : Nat} : ∀ {is : List Nat}, i ∈ is → i < indexBound is
+  | j :: js, h => by
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.lt_of_lt_of_le (Nat.lt_succ_self i) (Nat.le_max_left _ _)
+    · exact Nat.lt_of_lt_of_le (lt_indexBound h) (Nat.le_max_right _ _)
+
+/-- The first `k` premises, for constant-time lookup. A certificate reading premises
+below `k` pays `O(k)` for the array, no more than its list lookups would cost. -/
+def premises (cs : List Formula) (k : Nat) : Array Formula := (cs.take k).toArray
+
+theorem getElem?_premises {cs : List Formula} {k i : Nat} (h : i < k) :
+    (premises cs k)[i]? = cs[i]? := by
+  simp [premises, h]
+
+/-- The rows `kᵢ*pᵢ` of the inequality part of a combination, and whether some
+strict premise has a positive multiplier. Compiled code reads the premises from an
+array (`inequalityRows_eq_inequalityRowsImpl`). -/
+noncomputable def inequalityRows (cs : List Formula) :
+    List (Nat × Nat) → Option (List ListPoly × Bool)
   | [] => some ([], false)
   | (i, k) :: rest =>
-    match cs[i]?.bind inequality, inequalitySum cs rest with
-    | some (p, strict), some (s, st) =>
-      some (ListPoly.add (ListPoly.smul k p) s, st || (strict && decide (0 < k)))
+    match cs[i]?.bind inequality, inequalityRows cs rest with
+    | some (p, strict), some (rs, st) =>
+      some (ListPoly.smul k p :: rs, st || (strict && decide (0 < k)))
     | _, _ => none
 
-/-- The equality part of a combination. -/
-def equalitySum (cs : List Formula) : List (Nat × ListPoly) → Option ListPoly
+/-- `inequalityRows` reading the premises from an array. -/
+def inequalityRowsAt (a : Array Formula) : List (Nat × Nat) → Option (List ListPoly × Bool)
+  | [] => some ([], false)
+  | (i, k) :: rest =>
+    match a[i]?.bind inequality, inequalityRowsAt a rest with
+    | some (p, strict), some (rs, st) =>
+      some (ListPoly.smul k p :: rs, st || (strict && decide (0 < k)))
+    | _, _ => none
+
+theorem inequalityRowsAt_eq (cs : List Formula) (b : Nat) :
+    ∀ refs : List (Nat × Nat), (∀ x ∈ refs, x.1 < b) →
+      inequalityRowsAt (premises cs b) refs = inequalityRows cs refs
+  | [], _ => rfl
+  | (i, k) :: rest, h => by
+    simp only [inequalityRowsAt, inequalityRows,
+      getElem?_premises (h (i, k) (List.mem_cons_self ..)),
+      inequalityRowsAt_eq cs b rest fun x hx => h x (List.mem_cons_of_mem _ hx)]
+
+/-- `inequalityRows` reading the premise list, for at most eight references. -/
+def inequalityRowsShort (cs : List Formula) : List (Nat × Nat) → Option (List ListPoly × Bool)
+  | [] => some ([], false)
+  | (i, k) :: rest =>
+    match cs[i]?.bind inequality, inequalityRowsShort cs rest with
+    | some (p, strict), some (rs, st) =>
+      some (ListPoly.smul k p :: rs, st || (strict && decide (0 < k)))
+    | _, _ => none
+
+theorem inequalityRowsShort_eq (cs : List Formula) :
+    ∀ refs, inequalityRowsShort cs refs = inequalityRows cs refs
+  | [] => rfl
+  | (i, k) :: rest => by
+    simp only [inequalityRowsShort, inequalityRows, inequalityRowsShort_eq cs rest]
+
+/-- `inequalityRows` with `O(1)` premise lookups. -/
+def inequalityRowsImpl (cs : List Formula) (refs : List (Nat × Nat)) :
+    Option (List ListPoly × Bool) :=
+  if (refs.drop 8).isEmpty then inequalityRowsShort cs refs
+  else inequalityRowsAt (premises cs (indexBound (refs.map (·.1)))) refs
+
+@[csimp] theorem inequalityRows_eq_inequalityRowsImpl :
+    @inequalityRows = @inequalityRowsImpl := by
+  funext cs refs
+  unfold inequalityRowsImpl
+  split
+  · exact (inequalityRowsShort_eq cs refs).symm
+  · exact (inequalityRowsAt_eq cs _ refs fun x hx => lt_indexBound (List.mem_map_of_mem hx)).symm
+
+/-- The inequality part of a combination: its rows summed by balanced merging, and
+whether some strict premise has a positive multiplier. -/
+def inequalitySum (cs : List Formula) (ineqs : List (Nat × Nat)) : Option (ListPoly × Bool) :=
+  (inequalityRows cs ineqs).map fun r => (MvPoly.Kernel.mergeRows r.1.length r.1, r.2)
+
+/-- The rows `μⱼ*eⱼ` of the equality part of a combination. Compiled code reads the
+premises from an array (`equalityRows_eq_equalityRowsImpl`). -/
+noncomputable def equalityRows (cs : List Formula) :
+    List (Nat × ListPoly) → Option (List ListPoly)
   | [] => some []
   | (j, μ) :: rest =>
-    match cs[j]?.bind equality, equalitySum cs rest with
-    | some e, some s => some (ListPoly.add (ListPoly.mul μ e) s)
+    match cs[j]?.bind equality, equalityRows cs rest with
+    | some e, some rs => some (ListPoly.mul μ e :: rs)
     | _, _ => none
 
-/-- `Σ sₖ²`. -/
+/-- `equalityRows` reading the premises from an array. -/
+def equalityRowsAt (a : Array Formula) : List (Nat × ListPoly) → Option (List ListPoly)
+  | [] => some []
+  | (j, μ) :: rest =>
+    match a[j]?.bind equality, equalityRowsAt a rest with
+    | some e, some rs => some (ListPoly.mul μ e :: rs)
+    | _, _ => none
+
+theorem equalityRowsAt_eq (cs : List Formula) (b : Nat) :
+    ∀ refs : List (Nat × ListPoly), (∀ x ∈ refs, x.1 < b) →
+      equalityRowsAt (premises cs b) refs = equalityRows cs refs
+  | [], _ => rfl
+  | (j, μ) :: rest, h => by
+    simp only [equalityRowsAt, equalityRows,
+      getElem?_premises (h (j, μ) (List.mem_cons_self ..)),
+      equalityRowsAt_eq cs b rest fun x hx => h x (List.mem_cons_of_mem _ hx)]
+
+/-- `equalityRows` reading the premise list, for at most eight references. -/
+def equalityRowsShort (cs : List Formula) : List (Nat × ListPoly) → Option (List ListPoly)
+  | [] => some []
+  | (j, μ) :: rest =>
+    match cs[j]?.bind equality, equalityRowsShort cs rest with
+    | some e, some rs => some (ListPoly.mul μ e :: rs)
+    | _, _ => none
+
+theorem equalityRowsShort_eq (cs : List Formula) :
+    ∀ refs, equalityRowsShort cs refs = equalityRows cs refs
+  | [] => rfl
+  | (j, μ) :: rest => by
+    simp only [equalityRowsShort, equalityRows, equalityRowsShort_eq cs rest]
+
+/-- `equalityRows` with `O(1)` premise lookups. -/
+def equalityRowsImpl (cs : List Formula) (refs : List (Nat × ListPoly)) :
+    Option (List ListPoly) :=
+  if (refs.drop 8).isEmpty then equalityRowsShort cs refs
+  else equalityRowsAt (premises cs (indexBound (refs.map (·.1)))) refs
+
+@[csimp] theorem equalityRows_eq_equalityRowsImpl : @equalityRows = @equalityRowsImpl := by
+  funext cs refs
+  unfold equalityRowsImpl
+  split
+  · exact (equalityRowsShort_eq cs refs).symm
+  · exact (equalityRowsAt_eq cs _ refs fun x hx => lt_indexBound (List.mem_map_of_mem hx)).symm
+
+/-- The equality part of a combination, its rows summed by balanced merging. -/
+def equalitySum (cs : List Formula) (eqs : List (Nat × ListPoly)) : Option ListPoly :=
+  (equalityRows cs eqs).map fun rs => MvPoly.Kernel.mergeRows rs.length rs
+
+/-- `Σ sₖ²`, summed by balanced merging. -/
 def squareSum (ss : List ListPoly) : ListPoly :=
-  ss.foldr (fun s acc => ListPoly.add (ListPoly.mul s s) acc) []
+  MvPoly.Kernel.mergeRows ss.length (ss.map fun s => ListPoly.mul s s)
 
 /-- A factor of a product: an inequality premise, or `p ≠ 0` read as `p*p > 0`. -/
 def factor : Formula → Option (ListPoly × Bool)
@@ -164,13 +285,89 @@ def Product.value (cs : List Formula) (t : Product) : Option (ListPoly × Bool) 
       st && t.squares.isEmpty && decide (0 < t.weight))
   | none => none
 
-/-- The values of the products. -/
-def productValues (cs : List Formula) : List Product → Option (List (ListPoly × Bool))
+/-- The values of the products. Compiled code reads the premises from one array
+(`productValues_eq_productValuesImpl`). -/
+noncomputable def productValues (cs : List Formula) :
+    List Product → Option (List (ListPoly × Bool))
   | [] => some []
   | t :: ts =>
     match t.value cs, productValues cs ts with
     | some v, some vs => some (v :: vs)
     | _, _ => none
+
+/-- `factorList` reading the premises from an array. -/
+def factorListAt (a : Array Formula) : List Nat → Option (List ListPoly × Bool)
+  | [] => some ([], true)
+  | i :: rest =>
+    match a[i]?.bind factor, factorListAt a rest with
+    | some (p, s), some (ps, st) => some (p :: ps, s && st)
+    | _, _ => none
+
+theorem factorListAt_eq (cs : List Formula) (b : Nat) :
+    ∀ is : List Nat, (∀ i ∈ is, i < b) → factorListAt (premises cs b) is = factorList cs is
+  | [], _ => rfl
+  | i :: rest, h => by
+    simp only [factorListAt, factorList, getElem?_premises (h i (List.mem_cons_self ..)),
+      factorListAt_eq cs b rest fun j hj => h j (List.mem_cons_of_mem _ hj)]
+
+/-- `Product.value` reading the premises from an array. -/
+def Product.valueAt (a : Array Formula) (t : Product) : Option (ListPoly × Bool) :=
+  match factorListAt a t.factors with
+  | some (ps, st) =>
+    some (ListPoly.smul t.weight (prodList (ps ++ t.squares.map fun s => ListPoly.mul s s)),
+      st && t.squares.isEmpty && decide (0 < t.weight))
+  | none => none
+
+/-- `productValues` reading the premises from an array. -/
+def productValuesAt (a : Array Formula) : List Product → Option (List (ListPoly × Bool))
+  | [] => some []
+  | t :: ts =>
+    match t.valueAt a, productValuesAt a ts with
+    | some v, some vs => some (v :: vs)
+    | _, _ => none
+
+theorem productValuesAt_eq (cs : List Formula) (b : Nat) :
+    ∀ ts : List Product, (∀ t ∈ ts, ∀ i ∈ t.factors, i < b) →
+      productValuesAt (premises cs b) ts = productValues cs ts
+  | [], _ => rfl
+  | t :: ts, h => by
+    simp only [productValuesAt, productValues, Product.valueAt, Product.value,
+      factorListAt_eq cs b t.factors (h t (List.mem_cons_self ..)),
+      productValuesAt_eq cs b ts fun u hu => h u (List.mem_cons_of_mem _ hu)]
+
+/-- Whether the products `ts` reference at most `b` premises in all. -/
+def refsWithin (b : Nat) : List Product → Bool
+  | [] => true
+  | t :: ts => (t.factors.drop b).isEmpty && refsWithin (b - t.factors.length) ts
+
+/-- `productValues` reading the premise list, for at most four products with at most
+eight premise references. -/
+def productValuesShort (cs : List Formula) : List Product → Option (List (ListPoly × Bool))
+  | [] => some []
+  | t :: ts =>
+    match t.value cs, productValuesShort cs ts with
+    | some v, some vs => some (v :: vs)
+    | _, _ => none
+
+theorem productValuesShort_eq (cs : List Formula) :
+    ∀ ts, productValuesShort cs ts = productValues cs ts
+  | [] => rfl
+  | t :: ts => by simp only [productValuesShort, productValues, productValuesShort_eq cs ts]
+
+/-- `productValues` with `O(1)` premise lookups. -/
+def productValuesImpl (cs : List Formula) (ts : List Product) :
+    Option (List (ListPoly × Bool)) :=
+  if (ts.drop 4).isEmpty && refsWithin 8 ts then productValuesShort cs ts
+  else productValuesAt (premises cs (indexBound (ts.flatMap (·.factors)))) ts
+
+@[csimp] theorem productValues_eq_productValuesImpl :
+    @productValues = @productValuesImpl := by
+  funext cs ts
+  unfold productValuesImpl
+  split
+  · exact (productValuesShort_eq cs ts).symm
+  · exact (productValuesAt_eq cs _ ts fun t ht i hi =>
+      lt_indexBound (List.mem_flatMap.mpr ⟨t, ht, hi⟩)).symm
 
 /-- The values of the products, summed by balanced merging, and whether one is strict. -/
 def productSum (cs : List Formula) (terms : List Product) : Option (ListPoly × Bool) :=

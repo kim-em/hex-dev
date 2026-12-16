@@ -48,12 +48,12 @@ theorem holds_conj (l : List ℝ) (cs : List Formula) :
   | cons c cs ih => simp [conj, holds, ih]
 
 theorem ev_squareSum (l : List ℝ) (ss : List ListPoly) : 0 ≤ ev l (squareSum ss) := by
-  induction ss with
-  | nil => simp [squareSum]
-  | cons s ss ih =>
-    simp only [squareSum, List.foldr_cons] at ih ⊢
-    rw [ev_add, ev_mul]
-    nlinarith [mul_self_nonneg (ev l s)]
+  rw [squareSum, ev_mergeRows, List.map_map]
+  apply List.sum_nonneg
+  intro x hx
+  obtain ⟨s, _, rfl⟩ := List.mem_map.mp hx
+  simp only [Function.comp_apply, ev_mul]
+  exact mul_self_nonneg _
 
 theorem inequality_spec {c : Formula} {p : ListPoly} {strict : Bool}
     (h : inequality c = some (p, strict)) {l : List ℝ} (hc : holds l c) :
@@ -66,14 +66,15 @@ theorem inequality_spec {c : Formula} {p : ListPoly} {strict : Bool}
   · rw [ev_neg]; exact ⟨by linarith, by simp⟩
   · rw [ev_neg]; exact ⟨by linarith, fun _ => by linarith⟩
 
-theorem inequalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
-    ∀ {ineqs : List (Nat × Nat)} {s : ListPoly} {st : Bool},
-      inequalitySum cs ineqs = some (s, st) → 0 ≤ ev l s ∧ (st = true → 0 < ev l s)
-  | [], s, st, h => by
-    simp only [inequalitySum, Option.some.injEq, Prod.mk.injEq] at h
+theorem inequalityRows_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
+    ∀ {ineqs : List (Nat × Nat)} {rs : List ListPoly} {st : Bool},
+      inequalityRows cs ineqs = some (rs, st) →
+        0 ≤ (rs.map (ev l)).sum ∧ (st = true → 0 < (rs.map (ev l)).sum)
+  | [], rs, st, h => by
+    simp only [inequalityRows, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h; simp
-  | (i, k) :: rest, s, st, h => by
-    simp only [inequalitySum] at h
+  | (i, k) :: rest, rs, st, h => by
+    simp only [inequalityRows] at h
     split at h
     · rename_i p strict s' st' hp hr
       simp only [Option.some.injEq, Prod.mk.injEq] at h
@@ -81,8 +82,8 @@ theorem inequalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ c
       obtain ⟨c, hc, hcp⟩ := Option.bind_eq_some_iff.mp hp
       have hmem := List.mem_of_getElem? hc
       obtain ⟨h0, h1⟩ := inequality_spec hcp (hcs c hmem)
-      obtain ⟨r0, r1⟩ := inequalitySum_spec hcs hr
-      rw [ev_add, ev_smul]
+      obtain ⟨r0, r1⟩ := inequalityRows_spec hcs hr
+      rw [List.map_cons, List.sum_cons, ev_smul]
       have hk : (0 : ℝ) ≤ (k : Int) := by exact_mod_cast Nat.zero_le k
       refine ⟨by positivity, fun hst => ?_⟩
       simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at hst
@@ -92,11 +93,22 @@ theorem inequalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ c
         have := h1 hs; nlinarith
     · cases h
 
-theorem equalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
-    ∀ {eqs : List (Nat × ListPoly)} {e : ListPoly}, equalitySum cs eqs = some e → ev l e = 0
-  | [], e, h => by simp only [equalitySum, Option.some.injEq] at h; subst h; simp
-  | (j, μ) :: rest, e, h => by
-    simp only [equalitySum] at h
+theorem inequalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
+    ∀ {ineqs : List (Nat × Nat)} {s : ListPoly} {st : Bool},
+      inequalitySum cs ineqs = some (s, st) → 0 ≤ ev l s ∧ (st = true → 0 < ev l s) := by
+  intro ineqs s st h
+  obtain ⟨⟨rs, st'⟩, hr, he⟩ := Option.map_eq_some_iff.mp h
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl⟩ := he
+  rw [ev_mergeRows]
+  exact inequalityRows_spec hcs hr
+
+theorem equalityRows_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
+    ∀ {eqs : List (Nat × ListPoly)} {rs : List ListPoly},
+      equalityRows cs eqs = some rs → (rs.map (ev l)).sum = 0
+  | [], rs, h => by simp only [equalityRows, Option.some.injEq] at h; subst h; simp
+  | (j, μ) :: rest, rs, h => by
+    simp only [equalityRows] at h
     split at h
     · rename_i e' s hp hr
       cases h
@@ -110,8 +122,15 @@ theorem equalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs,
           subst hce
           simpa [holds, Cmp.toProp] using hc'
         | _ => simp [equality] at hce
-      rw [ev_add, ev_mul, he, equalitySum_spec hcs hr]; ring
+      rw [List.map_cons, List.sum_cons, ev_mul, he, equalityRows_spec hcs hr]; ring
     · cases h
+
+theorem equalitySum_spec {cs : List Formula} {l : List ℝ} (hcs : ∀ c ∈ cs, holds l c) :
+    ∀ {eqs : List (Nat × ListPoly)} {e : ListPoly}, equalitySum cs eqs = some e → ev l e = 0 := by
+  intro eqs e h
+  obtain ⟨rs, hr, rfl⟩ := Option.map_eq_some_iff.mp h
+  rw [ev_mergeRows]
+  exact equalityRows_spec hcs hr
 
 theorem factor_spec {c : Formula} {p : ListPoly} {strict : Bool}
     (h : factor c = some (p, strict)) {l : List ℝ} (hc : holds l c) :

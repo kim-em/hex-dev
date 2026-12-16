@@ -428,7 +428,9 @@ def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List F
   let L := denominators y
   let scaled : Array Int := y.map fun v => (v * (L : Rat)).num
   let mut terms : Array Product := #[]
-  let mut mults : Array (Nat × ListPoly) := #[]
+  -- each equation's multiplier terms, in order of first use, summed once at the end
+  let mut mults : Array (Nat × Array ListPoly) := #[]
+  let mut slot : Std.HashMap Nat Nat := {}
   -- the first assumed factor of the first strict product whose strictness is assumed
   let mut assumed : Option Nat := none
   for h : s in [0:S.size] do
@@ -446,12 +448,15 @@ def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List F
       terms := terms.push ⟨fs, sqs, c.toNat⟩
     | .multiple j mono sign =>
       let t : MvPoly.Kernel.Term Int := (mono, if sign then c else -c)
-      mults := match mults.findIdx? (·.1 == j) with
-        | some i => mults.modify i fun (j, μ) => (j, ListPoly.add μ [t])
-        | none => mults.push (j, [t])
+      match slot[j]? with
+      | some i => mults := mults.modify i fun (j, rows) => (j, rows.push [t])
+      | none =>
+        slot := slot.insert j mults.size
+        mults := mults.push (j, #[[t]])
     | .one => pure ()
   let leaf := Leaf.psatz terms.toList
-    (mults.toList.map fun (j, μ) => (j, MvPoly.Kernel.normalize μ))
+    (mults.toList.map fun (j, rows) =>
+      (j, MvPoly.Kernel.normalize (MvPoly.Kernel.mergeRows rows.size rows.toList)))
   if leaf.check cs then return (some (.leaf leaf), work)
   return (assumed.map .split, work)
 
@@ -459,12 +464,14 @@ def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List F
 the non-strict linear factors count as strict, marked as assumed. -/
 def pool (cs : List Formula) (squares : List ListPoly) (assume : Bool) : Array Item := Id.run do
   let mut items := #[]
-  for h : i in [0:cs.length] do
-    if let some (p, st) := factor cs[i] then
+  let mut i := 0
+  for c in cs do
+    if let some (p, st) := factor c then
       let p := MvPoly.Kernel.normalize p
       let a := assume && !st && degree p ≤ 1
       let it : Item := ⟨p, degree p, st || a, .inl i, a⟩
       items := items.push it
+    i := i + 1
   for s in squares do
     let sq := ListPoly.mul s s
     let it : Item := ⟨sq, degree sq, false, .inr s, false⟩

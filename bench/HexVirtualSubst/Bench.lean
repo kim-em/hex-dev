@@ -13,6 +13,10 @@ SPEC's Phase-4 table with the others fixed: distinct affine boundaries in the
 eliminated variable, distinct quadratic boundaries with a symbolic leading
 coefficient, the number of terms of one atom for coefficient extraction, and
 the number of distinct polynomials in the certificate checker's sign table.
+Further families scale one input of a single operation: literals and
+non-literal children of one chain for simplification, polynomials for
+`ListPoly.distinct`, a left-deep chain of equations for `Gauss.equations`,
+premises of a refutation's inequality sum, and guards of a guarded rewrite.
 Result checksums traverse the whole output.
 -/
 
@@ -70,6 +74,29 @@ def prepLiterals (k : Nat) : Formula :=
 def prepPolys (k : Nat) : List ListPoly :=
   (List.range k).flatMap fun (i : Nat) => [[([i + 1], 1)], [([i + 1], 1)]]
 
+/-- The left-deep conjunction `((e₀ ∧ e₁) ∧ …) ∧ eₖ₋₁` of the equations `xⁱ⁺¹ = 0`. -/
+def prepEquations (k : Nat) : Formula :=
+  (List.range k).foldl (fun φ (i : Nat) => .and φ (.atom [([i + 1], 1)] .eq)) .tt
+
+/-- `k` premises `xⁱ⁺¹ > 0` and the combination taking each once. -/
+def prepRows (k : Nat) : List Formula × List (Nat × Nat) :=
+  ((List.range k).map fun (i : Nat) => .atom [([i + 1], 1)] .gt, (List.range k).map (·, 1))
+
+/-- The `k` guards `xⁱ⁺¹ = 0` and a guard formula with all of them as conjuncts. -/
+def prepGuards (k : Nat) : List (ListPoly × ListPoly) × Formula :=
+  let ps : List ListPoly := (List.range k).map fun (i : Nat) => [([i + 1], 1)]
+  (ps.map (·, []), conj (ps.map (.atom · .eq)))
+
+/-- `2k` non-literal children, each of `k` distinct ones twice. -/
+def prepOthers (k : Nat) : List Formula :=
+  let cs := (List.range k).map fun (i : Nat) => (.not (.atom [([i + 1], 1)] .eq) : Formula)
+  cs ++ cs
+
+def equations (φ : Formula) := (Gauss.equations false φ).length
+def rows (p : List Formula × List (Nat × Nat)) := inequalitySum p.1 p.2
+def guards (p : List (ListPoly × ListPoly) × Formula) :=
+  ((Step.guarded [] [] p.1 []).apply (.and p.2 .tt)).isSome
+def others (cs : List Formula) := Simplify.combine true cs
 def elim (φ : Formula) := Kernel.elim 1 φ
 def table (p : Formula × Formula) := signEquiv p.1 p.2 (3 ^ 20)
 def points (φ : Formula) := (testPoints 1 φ).length
@@ -142,6 +169,51 @@ setup_benchmark literals k => k * Nat.log2 (k + 1) with prep := prepLiterals
 polynomials (`distinctImpl`): `Θ(k log k)`. Increasing polynomials are the
 unbalanced `Tree`'s worst case. -/
 setup_benchmark distinct k => k * Nat.log2 (k + 1) with prep := prepPolys
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: one visit per node of the chain (`equationsImpl`): `Θ(k)`. -/
+setup_benchmark equations k => k with prep := prepEquations
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: `k` premise lookups in an array, then balanced merging of `k`
+one-term rows over distinct monomials: `Θ(k log k)`. -/
+setup_benchmark rows k => k * Nat.log2 (k + 1) with prep := prepRows
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: indexing the guard's `k` equations in a hash set, then one
+expected-constant lookup per guard (`guardsInImpl`): expected `Θ(k)`. The guards
+hold and the rewrite target `true` has no atom, so the step fails after the guard
+test in constant time; the result is always `false`. -/
+setup_benchmark guards k => k with prep := prepGuards
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: one hash-set lookup per child for repeats (`collectImpl`), then
+joining the `k` kept children: expected `Θ(k)`. -/
+setup_benchmark others k => k with prep := prepOthers
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
     targetInnerNanos := 100000000
