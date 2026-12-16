@@ -99,13 +99,20 @@ def eval (s : Array RAN) (p : Poly n) : RAN :=
       -- Group the rational part of each term before canonical arithmetic.
       p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
 
-/-- Sign of a polynomial of level at most `s.size` at the sample. With a single
-irrational coordinate `γ` it is the sign of the value in `ℚ(γ)`, which avoids
-canonical arithmetic on the terms; otherwise it is the sign of `eval`. -/
+/-- The sign of a rational, valued in minus one, zero and one. -/
+def ratSign (q : Rat) : Int := if 0 < q then 1 else if q < 0 then -1 else 0
+
+/-- Sign of a polynomial of level at most `s.size` at the sample. At a rational sample it is
+the sign of the rational value, with no canonical number built. With a single irrational
+coordinate `γ` it is the sign of the value in `ℚ(γ)`, which avoids canonical arithmetic on the
+terms; otherwise it is the sign of `eval`. -/
 def sign (s : Array RAN) (p : Poly n) : Int :=
-  match irrational s with
-  | [i] => s[i]!.signField (fieldValue s i p)
-  | _ => (eval s p).sign
+  match toRats? s with
+  | some q => ratSign (evalRat q p)
+  | none =>
+    match irrational s with
+    | [i] => s[i]!.signField (fieldValue s i p)
+    | _ => (eval s p).sign
 
 end Sample
 
@@ -364,8 +371,15 @@ def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
 
 /-- Stack boundaries of polynomial `p` over the prefix `s`. -/
 def rootsOver (s : Array RAN) (p : Poly n) : Array RAN :=
-  rootsWith s p (specialize s p)
+  match Sample.toRats? s with
+  | some q => rootsRat q p
+  | none => rootsWith s p (specialize s p)
 where
+  /-- Stack boundaries over a rational prefix `q`: the real roots of the specialization's
+  rational coefficients, cleared of denominators, with no canonical number built for them. -/
+  rootsRat (q : Array Rat) (p : Poly n) : Array RAN :=
+    let qs := (Poly.coeffsIn q.size p).map (Sample.evalRat q)
+    if qs.all (· == 0) then #[] else realRootsZ (ratToZPoly qs)
   /-- Stack boundaries from the already computed specialization `cs`. -/
   rootsWith (s : Array RAN) (p : Poly n) (cs : Array RAN) : Array RAN :=
     if cs.all (· == 0) then #[] else
@@ -384,6 +398,10 @@ def rootsWithM {m : Type → Type} [Monad m] (tick : m PUnit)
 /-- Ticked twin of `rootsOver`. -/
 def rootsOverM {m : Type → Type} [Monad m] (tick : m PUnit)
     (s : Array RAN) (p : Poly n) : m (Array RAN) :=
-  rootsWithM tick s p (specialize s p)
+  match Sample.toRats? s with
+  | some q =>
+    let qs := (Poly.coeffsIn q.size p).map (Sample.evalRat q)
+    if qs.all (· == 0) then pure #[] else realRootsZM tick (ratToZPoly qs)
+  | none => rootsWithM tick s p (specialize s p)
 
 end Hex.Coverings
