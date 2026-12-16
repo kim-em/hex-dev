@@ -25,7 +25,12 @@ Covered properties:
   shifted root index or chain index, a wrong defining polynomial, a wrong
   assignment, and a member with a root inside its sector;
 - the required families of a shared endpoint and the cross terms of a pair
-  whose degrees drop.
+  whose degrees drop;
+- the SPEC's named negative mutations reject: an omitted principal subresultant
+  coefficient, a wrong normalization sign, an omitted reductum's cross term, a
+  wrong multiplicity (in a factorization, and in the root-count evidence of a
+  double root), a stale atom ID, and cyclic sharing (a factor reference to the
+  same or a later level).
 
 Covered edge cases:
 - a shared endpoint of `x(x - 1)` and `x(x + 1)` whose defining polynomial
@@ -292,3 +297,219 @@ private partial def certified (carried : Bool) : Covering.Cover → Bool
         Covering.checkRefutationWith .mcCallum 3 sphere.kernelBody (dropCerts cert)) &&
     (Covering.refutation sphere t).toOption.any (certified false)
   | _ => false
+
+/-! # Named negative mutations
+
+The mutations that the SPEC's conformance section requires to reject. The
+checker recomputes every projection, so a certificate omits a principal
+subresultant coefficient or a reductum's contribution by omitting the product
+identity of that member. A certificate is an inductive tree, so a cycle among
+its nodes cannot be written down; it shares data only through the
+`(level, index)` references of its product identities into the families of
+ancestor levels. A projection identity that refers to its own level's family,
+which that projection constrains, or to a later level, violates that rule and
+rejects. -/
+
+/-- The first nested covering, the one `nested` rewrites. -/
+private def firstNested : Covering.Cover → Option Covering.Cover
+  | .mk _ _ _ children _ _ => children.findSome? fun
+    | .split _ _ _ s => some s
+    | _ => none
+
+/-- Apply `f` to the product identities of the first nested covering. -/
+private def nestedReq (f : List Cert.Prod → List Cert.Prod) : Covering.Cover → Covering.Cover :=
+  nested fun | .mk fam req chain children assign certs => .mk fam (f req) chain children assign certs
+
+/-- Apply `f` to the atom evidence of every conflict, at every level. -/
+private partial def mapAtoms (f : List (Option Cert.Known) → List (Option Cert.Known)) :
+    Covering.Cover → Covering.Cover
+  | .mk fam req chain children assign certs =>
+    .mk fam req chain (children.map fun
+      | .conflict cl m p a => .conflict cl m p (f a)
+      | .split cl m p s => .split cl m p (mapAtoms f s)) assign certs
+
+/-- Apply `f` to the factorization of every known atom. -/
+private def mapFactors (f : Cert.Prod → Cert.Prod) : Covering.Cover → Covering.Cover :=
+  mapAtoms (·.map (·.map fun w => { w with factors := f w.factors }))
+
+/-- The factor exponents of every known atom, at every level. -/
+private partial def atomExponents : Covering.Cover → List Nat
+  | .mk _ _ _ children _ _ => children.flatMap fun
+    | .conflict _ _ _ a => a.flatMap fun
+      | some w => w.factors.factors.map (·.2.2)
+      | none => []
+    | .split _ _ _ s => atomExponents s
+
+/-- The required projection of a covering of level `k + 1`, aligned as the
+checker aligns it with the product identities. -/
+private def reqMembers (k : Nat) : Covering.Cover → List KPoly
+  | .mk fam _ chain children _ _ =>
+    match chain.mapM (fun b => b.point.counts.map (b, ·)) with
+    | some pts => Covering.requiredProjection k fam (Covering.required k fam pts children)
+    | none => []
+
+/-- The coefficients of the family members in their main variable. -/
+private def coeffMembers (k : Nat) (fam : List KPoly) : List KPoly :=
+  fam.flatMap fun f => (Covering.view k f).toArray.toList.map MvPoly.Kernel.toList
+
+/-- The principal subresultant coefficients of each reductum of a family member
+with its derivative. -/
+private def pscMembers (k : Nat) (fam : List KPoly) : List KPoly :=
+  fam.flatMap fun f => (DensePoly.reducta (Covering.view k f)).flatMap fun r =>
+    (DensePoly.Subresultant.pscsWith Poly.detSquare r r.derivative).map MvPoly.Kernel.toList
+
+/-- Replace the `i`-th product identity by the `j`-th. -/
+private def swapReq (i j : Nat) (req : List Cert.Prod) : List Cert.Prod :=
+  match req[j]? with
+  | some p => req.set i p
+  | none => req
+
+-- Omitted PSC: the level-1 family of the circle–parabola refutation contains
+-- `y² + x² - 1`, whose principal subresultant coefficient with its derivative
+-- `4x² - 4` is not a coefficient of any member. Omitting its identity, or
+-- replacing it by another member's, rejects.
+#guard match certOf circleParabola with
+  | none => false
+  | some cert => (firstNested cert).any fun sub => match sub with
+    | .mk sfam sreq _ _ _ _ =>
+      let qs := reqMembers 1 sub
+      match qs.findIdx? (fun q => (pscMembers 1 sfam).contains q && !(coeffMembers 1 sfam).contains q) with
+      | none => false
+      | some i =>
+        ok circleParabola cert && qs.length == sreq.length &&
+          rejects circleParabola (nestedReq (·.eraseIdx i) cert) &&
+          rejects circleParabola (nestedReq (swapReq i (if i == 0 then 1 else 0)) cert)
+
+-- Wrong normalization sign: `c · q = d · ∏ fᵢ^{eᵢ}` with `d` or `c` negated, in a
+-- projection identity and in every atom's factorization.
+#guard match certOf circleParabola with
+  | none => false
+  | some cert =>
+    let neg (f : Cert.Prod → Cert.Prod) : List Cert.Prod → List Cert.Prod
+      | p :: rest => f p :: rest
+      | [] => []
+    ok circleParabola cert &&
+      rejects circleParabola (nestedReq (neg fun p => { p with d := -p.d }) cert) &&
+      rejects circleParabola (nestedReq (neg fun p => { p with c := -p.c }) cert) &&
+      rejects circleParabola (mapFactors (fun p => { p with d := -p.d }) cert)
+
+-- Wrong multiplicity in a factorization: the atom `(x - y)²` is factored as
+-- `(x - y)^2`; exponent `1` or `3` rejects.
+private def square : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
+
+#guard match certOf square with
+  | none => false
+  | some cert =>
+    let bump (f : Nat → Nat) := mapFactors fun p =>
+      { p with factors := p.factors.map fun (j, i, e) => (j, i, f e) }
+    ok square cert && (atomExponents cert).contains 2 &&
+      rejects square (bump (· - 1) cert) && rejects square (bump (· + 1) cert)
+
+-- Wrong multiplicity in root counting: at the sample `x₁ = 1`, the root-count
+-- evidence of `(x₁ - 1)²(x₁ - 3)` counts its double root once (two distinct
+-- roots, none below, the sample a root), as does that of `(x₁ - 1)(x₁ - 3)`.
+-- The remainder sequence of the double-root member ends in `gcd(F, F') ∼ x₁ - 1`
+-- after two steps. Keeping the member and the chain head, each corruption of
+-- that remainder evidence rejects: stopping before the gcd, continuing past it
+-- with a nonzero constant remainder (as for a squarefree member), and negating
+-- the first remainder. The evidence of either member also rejects for the other.
+private def oneSample : Option LiteralSample :=
+  let m : ZPoly := DensePoly.ofList [0, 1]
+  let lo := Dyadic.ofIntWithPrec (-1) 0
+  let hi := Dyadic.ofIntWithPrec 1 0
+  if h : lo < hi then
+    (IntTarskiCertificate.certify m (LiteralSample.constZ 1) ⟨lo, hi, h⟩).map fun count =>
+      { m, lo, hi, coords := [(LiteralSample.constZ 1, 1)], count }
+  else none
+
+#guard match oneSample with
+  | none => false
+  | some s =>
+    let k (n : Int) : RealFormula.Poly 1 := MvPoly.C n
+    let double := (x1 - k 1) * (x1 - k 1) * (x1 - k 3)
+    let simple := (x1 - k 1) * (x1 - k 3)
+    let vals := #[RealAlgebraicNumber.ofRat 1]
+    let count : Count := { zero := false, total := 2, below := 0, isRoot := true }
+    match Cert.factOf s vals 1 double 64, Cert.factOf s vals 1 simple 64 with
+    | .ok fd, .ok fs =>
+      let f := Cert.toK 1 double
+      let withSteps (g : List Step → List Step) : Fact :=
+        { fd with chain := { fd.chain with steps := g fd.chain.steps } }
+      let one : BPoly := DensePoly.C (LiteralSample.constZ 1)
+      let pastGcd (st : List Step) : List Step := match st.reverse with
+        | last :: rest => (rest.reverse ++
+            [{ last with next := one, nextScale := 1 }, { last with next := 0 }])
+        | [] => []
+      let negFirst : List Step → List Step
+        | st :: rest => { st with next := -st.next } :: rest
+        | [] => []
+      s.check && fd.chain.steps.length == 2 &&
+        Fact.check s 1 f (withSteps List.dropLast) == none &&
+        Fact.check s 1 f (withSteps pastGcd) == none &&
+        Fact.check s 1 f (withSteps negFirst) == none &&
+        Fact.check s 1 (Cert.toK 1 double) fd == some count &&
+        Fact.check s 1 (Cert.toK 1 simple) fs == some count &&
+        Fact.check s 1 (Cert.toK 1 double) fs == none &&
+        Fact.check s 1 (Cert.toK 1 simple) fd == none
+    | _, _ => false
+
+-- Stale atom ID: atom evidence is positional in the formula's atom order.
+-- Rotating it rejects, and so does checking the certificate against the same
+-- conjunction with its first two atoms exchanged, which has its own refutation.
+private def circleParabolaSwapped : QF 2 := .and (.atom ⟨y - x * x, .eq⟩)
+    (.and (.atom ⟨x * x + y * y - c 1, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
+
+#guard match certOf circleParabola with
+  | none => false
+  | some cert =>
+    ok circleParabola cert && certifies circleParabolaSwapped .full &&
+      rejects circleParabola (mapAtoms (·.rotateLeft 1) cert) &&
+      rejects circleParabolaSwapped cert
+
+-- Cyclic sharing: the covering tree has no cycles in its node structure, and a
+-- product identity may refer only to ancestor families. The identities of the
+-- covering of `x₁` (level 2) may refer only to level 1; a same-level reference
+-- to level 2 or a forward reference to level 3 violates that rule and rejects
+-- in the ancestor-path lookup.
+#guard match certOf circleParabola with
+  | none => false
+  | some cert =>
+    let relevel (j : Nat) := nestedReq (·.map fun p =>
+      { p with factors := p.factors.map fun (_, i, e) => (j, i, e) })
+    ok circleParabola cert &&
+      (firstNested cert).any (fun | .mk _ req _ _ _ _ => req.any (!·.factors.isEmpty)) &&
+      rejects circleParabola (relevel 2 cert) && rejects circleParabola (relevel 3 cert)
+
+-- Omitted reductum: `u x² + x - 2 = 0 ∧ u x² + x - v = 0 ∧ v > 3` is refuted,
+-- and its covering of `x` needs `v - 2`, the cross term of the linear reducta
+-- (see § Degree drop). Omitting that identity rejects.
+private def dropDegree : QF 3 := .and (.atom ⟨u3 * w3 * w3 + w3 - c3 2, .eq⟩)
+  (.and (.atom ⟨u3 * w3 * w3 + w3 - v3, .eq⟩) (.atom ⟨v3 - c3 3, .gt⟩))
+
+/-- Apply `f` to every covering of level `k + 1` at depth `k`, with its required
+projection. -/
+private partial def atLevel (k : Nat) (f : List KPoly → List Cert.Prod → List Cert.Prod) :
+    Nat → Covering.Cover → Covering.Cover
+  | d, cover@(.mk fam req chain children assign certs) =>
+    let req := if d == k then f (reqMembers k cover) req else req
+    .mk fam req chain (children.map fun
+      | .split cl m p s => .split cl m p (atLevel k f (d + 1) s)
+      | n => n) assign certs
+
+/-- The required projections of the coverings at depth `k`. -/
+private partial def membersAt (k : Nat) : Nat → Covering.Cover → List KPoly
+  | d, cover@(.mk _ _ _ children _ _) =>
+    (if d == k then reqMembers k cover else []) ++ children.flatMap fun
+      | .split _ _ _ s => membersAt k (d + 1) s
+      | _ => []
+
+#guard match certOf dropDegree with
+  | none => false
+  | some cert =>
+    let cross (q : KPoly) := q == vMinus2 || q == twoMinusV
+    let dropCross (qs : List KPoly) (req : List Cert.Prod) : List Cert.Prod :=
+      match qs.findIdx? cross with
+      | some i => req.eraseIdx i
+      | none => req
+    ok dropDegree cert && (membersAt 2 0 cert).any cross &&
+      rejects dropDegree (atLevel 2 dropCross 0 cert)

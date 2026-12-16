@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Check HexCoverings univariate residues and their signs with python-flint.
+
+Pin: python-flint 0.9.0 (FLINT's exact `qqbar` through
+`scripts/oracle/real_algebraic_qqbar.py`).
+
+Every `sat` record carries the literal sample of its model certificate: a
+squarefree `m ∈ ℤ[t]`, an open rational interval `(lo, hi)` and coordinates
+`aᵢ(t)/dᵢ`, with one sign witness per atom of the formula, in left-to-right
+atom order. A witness states `scale · F = m · q + r` for the cleared
+substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)`, where `Eᵢ` is the degree of `f`
+in coordinate `i`, and the sign of `f` at the sample. Independently of the
+Lean checker, the oracle
+
+* finds the real roots of `m` exactly with FLINT `qqbar`, requires `m` to be
+  squarefree and exactly one root `θ` in `(lo, hi)`;
+* computes the residue `R = f(a₁(t)/d₁, …) mod m` over `ℚ[t]` with
+  `fmpq_poly`, and requires `r ≡ scale · ∏ dᵢ^{Eᵢ} · R (mod m)`, the witness
+  identity reduced mod `m`;
+* evaluates `f` exactly at the point `(a₁(θ)/d₁, …)` in `qqbar` and requires
+  its sign to be the witness's sign;
+* evaluates the formula from those signs and requires it to be true.
+
+Records with another verdict carry no residues and are only counted.
+
+Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
+unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
+"""
+
+from __future__ import annotations
+
+import argparse
+from fractions import Fraction
+from importlib.metadata import version
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
+
+VERSION = "python-flint 0.9.0"
+DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
+# Models with algebraic samples (degree 2 and 4), each with residues to check.
+REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-model",
+            "sphere-section", "tower4-model", "random2-2"}
+
+
+def require(condition, message):
+    if not condition:
+        raise OracleMismatch(message)
+
+
+def rat(value):
+    require(isinstance(value, list) and len(value) == 2 and
+            all(type(v) is int for v in value) and value[1] > 0, "malformed rational")
+    return Fraction(value[0], value[1])
+
+
+def ints(value, what):
+    require(isinstance(value, list) and all(type(c) is int for c in value), f"malformed {what}")
+    return value
+
+
+def atoms(body):
+    """Atom term lists, left to right with repeats, as `Kernel.atomPolys`."""
+    op = body["op"]
+    if op == "atom":
+        return [body["terms"]]
+    if op in ("true", "false"):
+        return []
+    if op == "not":
+        return atoms(body["arg"])
+    if op in ("and", "or"):
+        return atoms(body["left"]) + atoms(body["right"])
+    raise OracleMismatch(f"unknown connective {op}")
+
+
+def holds(body, signs):
+    """The formula's truth value from atom signs in left-to-right order."""
+    it = iter(signs)
+
+    def go(b):
+        op = b["op"]
+        if op == "atom":
+            s = next(it)
+            return {"eq": s == 0, "ne": s != 0, "lt": s < 0, "le": s <= 0,
+                    "gt": s > 0, "ge": s >= 0}[b["cmp"]]
+        if op == "true":
+            return True
+        if op == "false":
+            return False
+        if op == "not":
+            return not go(b["arg"])
+        left = go(b["left"])
+        right = go(b["right"])
+        return (left and right) if op == "and" else (left or right)
+
+    return go(body)
+
+
+def residue(flint, terms, coords, m):
+    """`f(a₁(t)/d₁, …) mod m` over `ℚ[t]`."""
+    mq = flint.fmpq_poly(m)
+    xs = [flint.fmpq_poly(num) / den for num, den in coords]
+    total = flint.fmpq_poly([0])
+    for mono, coeff in terms:
+        require(type(coeff) is int and isinstance(mono, list) and len(mono) == len(xs),
+                "malformed term")
+        t = flint.fmpq_poly([coeff])
+        for x, e in zip(xs, mono):
+            require(type(e) is int and e >= 0, "malformed exponent")
+            t = (t * x ** e) % mq
+        total = (total + t) % mq
+    return total
+
+
+def congruent(flint, r, R, scale, terms, coords, m):
+    """`r ≡ scale · ∏ dᵢ^{Eᵢ} · R (mod m)`, with `Eᵢ` the degree of the atom in
+    coordinate `i`: the witness identity `scale · F = m · q + r` reduced mod `m`,
+    where `F` is the substitution cleared by `∏ dᵢ^{Eᵢ}`."""
+    clear = 1
+    for i, (_, den) in enumerate(coords):
+        clear *= den ** max((mono[i] for mono, _ in terms), default=0)
+    mq = flint.fmpq_poly(m)
+    return flint.fmpq_poly(r) % mq == (R * (scale * clear)) % mq
+
+
+def check_record(flint, q, record):
+    require(record.get("schema") == "hex-coverings" and record.get("version") == 1,
+            "foreign schema")
+    if record["verdict"] != "sat":
+        require(record.get("certificate") is None, "certificate on a non-sat verdict")
+        return False
+    n = record["arity"]
+    cert = record["certificate"]
+    require(isinstance(cert, dict), "missing model certificate")
+    m = ints(cert["m"], "defining polynomial")
+    require(len(m) >= 2 and m[-1] != 0, "constant defining polynomial")
+    mz = flint.fmpz_poly(m)
+    require(flint.fmpz_poly.gcd(mz, mz.derivative()).degree() == 0,
+            "defining polynomial is not squarefree")
+    lo, hi = rat(cert["lo"]), rat(cert["hi"])
+    require(lo < hi, "empty isolating interval")
+    qlo, qhi = q.number(lo), q.number(hi)
+    inside = [root for root, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
+              if q.compare(qlo, root) < 0 and q.compare(root, qhi) < 0]
+    require(len(inside) == 1, f"interval holds {len(inside)} roots of m, not one")
+    theta = inside[0]
+    coords = cert["coords"]
+    require(isinstance(coords, list) and len(coords) == n, "certificate arity")
+    coords = [(ints(c["num"], "coordinate"), c["den"]) for c in coords]
+    require(all(type(d) is int and d > 0 for _, d in coords), "nonpositive denominator")
+    zero = q.number(0)
+
+    def at_theta(coeffs, den=1):
+        value = zero
+        for c in reversed(coeffs):
+            value = q.binary("add", q.binary("mul", value, theta), q.number(c))
+        return q.binary("div", value, q.number(den))
+
+    point = [at_theta(num, den) for num, den in coords]
+    polys = atoms(record["body"])
+    witnesses = cert.get("signs")
+    require(isinstance(witnesses, list) and len(witnesses) == len(polys),
+            "one sign witness per atom")
+    signs = []
+    for terms, w in zip(polys, witnesses):
+        require(type(w["scale"]) is int and w["scale"] > 0, "nonpositive scale")
+        require(w["sign"] in (-1, 0, 1), "malformed sign")
+        R = residue(flint, terms, coords, m)
+        require(congruent(flint, ints(w["remainder"], "remainder"), R, w["scale"], terms,
+                          coords, m),
+                f"remainder {w['remainder']} is not scale · denominators · residue {R} mod m")
+        value = zero
+        for mono, coeff in terms:
+            t = q.number(coeff)
+            for x, e in zip(point, mono):
+                for _ in range(e):
+                    t = q.binary("mul", t, x)
+            value = q.binary("add", value, t)
+        sign = q.compare(value, zero)
+        sign = (sign > 0) - (sign < 0)
+        require(sign == w["sign"], f"sign {w['sign']} at the sample, FLINT {sign}")
+        signs.append(sign)
+    require(holds(record["body"], signs), "the atom signs falsify the formula")
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", nargs="?")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--profile", default="ci")
+    parser.add_argument("--seed", type=int, default=20261211)
+    parser.add_argument("--failure-dir", type=Path, default=ROOT / "conformance-failures")
+    args = parser.parse_args()
+    required = os.environ.get("HEX_REQUIRE_ORACLES") == "1"
+    try:
+        import flint
+        from scripts.oracle.real_algebraic_qqbar import QQBar, Unavailable
+    except ImportError:
+        if required:
+            print("FAIL HexCoverings: python-flint is required", file=sys.stderr)
+            return 1
+        print("SKIP HexCoverings: python-flint unavailable")
+        return 0
+    if version("python-flint") != "0.9.0":
+        print(f"FAIL HexCoverings: requires {VERSION}", file=sys.stderr)
+        return 1
+    source = args.source or (DEFAULT if args.check else None)
+    stream = Path(source).open() if source else sys.stdin
+    seen, checked, failures = set(), set(), 0
+    try:
+        with QQBar() as q:
+            for line in stream:
+                record = json.loads(line)
+                case = record.get("case")
+                try:
+                    require(isinstance(case, str) and case not in seen,
+                            "duplicate or missing case")
+                    seen.add(case)
+                    if check_record(flint, q, record):
+                        checked.add(case)
+                except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
+                    failures += 1
+                    write_failure(args.failure_dir, library="HexCoverings", profile=args.profile,
+                                  seed=args.seed, case_id=f"{case}-flint", kind="residue",
+                                  input_record=record, lean_output=record.get("certificate"),
+                                  oracle_output=None, oracle_name="python-flint qqbar",
+                                  oracle_version=VERSION, diff=str(exc))
+                    print(f"FAIL {case}: {exc}", file=sys.stderr)
+    except Unavailable as exc:
+        if required:
+            print(f"FAIL HexCoverings: {exc}", file=sys.stderr)
+            return 1
+        print(f"SKIP HexCoverings: {exc}")
+        return 0
+    finally:
+        if source:
+            stream.close()
+    missing = REQUIRED - checked
+    if missing:
+        failures += 1
+        print(f"FAIL missing residue cases: {sorted(missing)}", file=sys.stderr)
+    print(f"HexCoverings: {len(seen)} cases, residues of {len(checked)} models, "
+          f"{failures} failures ({VERSION})")
+    return int(failures != 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -9,9 +9,12 @@ import HexCoverings.Corpus
 import HexResultant
 
 /-!
-Oracle: none (core); pinned Z3 4.15.4.0 verdicts and model checks through
-`scripts/oracle/coverings_z3.py` (CI).
-Mode: always (core); `if_available` (CI), required under `HEX_REQUIRE_ORACLES=1`.
+Oracle: none (core); pinned Z3 4.15.4.0 and cvc5 1.5.0 verdicts and model checks through
+`scripts/oracle/coverings_z3.py` and `scripts/oracle/coverings_cvc5.py`, and python-flint 0.9.0
+univariate residues and their signs at the model sample through
+`scripts/oracle/coverings_flint.py` (CI).
+Mode: always (core); `if_available` (CI), with Z3 and python-flint required under
+`HEX_REQUIRE_ORACLES=1` and cvc5 `if_available` even then.
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
 - Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
@@ -33,7 +36,8 @@ Covered properties:
 - Rational sample points lie strictly inside their gaps.
 - Every `unsat` covering's top-level cells cover the real line.
 - Exported model certificates check; mutated signs, scales, coordinates,
-  denominators, intervals, formulas and arities reject.
+  denominators, intervals, formulas and arities reject, and so does a
+  well-formed sample of the wrong conjugate.
 Covered edge cases:
 - Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
   algebraic samples of degree four, equal pairs and three-variable instances.
@@ -55,7 +59,11 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard (Poly.coeffsIn 1 (x * y * y + c 2 * y - x)).toList == [-x, c 2, x]
 #guard Poly.reductaIn 1 (x * y * y + c 2 * y - x) == [x * y * y + c 2 * y - x, c 2 * y - x, -x]
 #guard Poly.reductaIn 1 (0 : RealFormula.Poly 2) == []
+#guard (Poly.coeffsIn 0 (x * y * y + c 2 * y - x)).toList == [c 2 * y, y * y - c 1]
+#guard (Poly.coeffsIn 1 (x * x - c 1)).toList == [x * x - c 1]
 #guard Poly.derivIn 1 (x * y * y + c 2 * y - x) == c 2 * x * y + c 2
+#guard Poly.derivIn 0 (x * y * y + c 2 * y - x) == y * y - c 1
+#guard Poly.derivIn 1 (x * x - c 1) == 0
 #guard Poly.normalize (c (-6) * x * y + c 4) == c 3 * x * y - c 2
 #guard Poly.factors ((x - y) * (x - y) * c 5) == [x - y] ||
   Poly.factors ((x - y) * (x - y) * c 5) == [y - x]
@@ -248,6 +256,15 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
 -- `(x - y)²` projects to constants only (its coefficients `1, -2x, x²`).
 #guard project 1 [(x - y) * (x - y)] == [x]
 
+-- The raw Collins projection, before factoring: for `y² - x` it contains `x`
+-- (the trailing coefficient `-x` and the discriminant both normalize to it), and
+-- with `y - 1` the resultant, normalized to `x - 1`; a family with constant
+-- coefficients and discriminant projects to nothing.
+#guard (collinsRaw 1 [y * y - x]).contains x
+#guard (collinsRaw 1 [y * y - x, y - c 1]).contains x &&
+  (collinsRaw 1 [y * y - x, y - c 1]).contains (x - c 1)
+#guard collinsRaw 1 [y * y - c 2] == []
+
 /-! # Lifting -/
 
 #guard (rootsOver #[RealAlgebraicNumber.ofRat (1 / 2)] (x * x + y * y - c 1)).size == 2
@@ -356,6 +373,25 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
     !checkModel 2 φ flip && !checkModel 2 φ drop && !checkModel 2 φ negScale &&
       !checkModel 2 φ coord && !checkModel 2 φ wide && !checkModel 2 φ zeroDen &&
       !checkModel 2 (QF.not twoCircles).kernelBody cert && !checkModel 3 φ cert
+
+-- Wrong conjugate: the model's `m` is even, so `(-hi, -lo)` with its own root
+-- count is a well-formed sample of the conjugate point `(1/2, -√3/2)`. The
+-- witnesses of `(1/2, √3/2)` reject there, and the witnesses computed at the
+-- conjugate give `y < 0`, which falsifies the formula.
+#guard match twoCirclesCert with
+  | none => false
+  | some cert =>
+    let s := cert.sample
+    let φ := twoCircles.kernelBody
+    if h : -s.hi < -s.lo then
+      match IntTarskiCertificate.certify s.m (LiteralSample.constZ 1) ⟨-s.hi, -s.lo, h⟩ with
+      | some count =>
+        let conj := { s with lo := -s.hi, hi := -s.lo, count }
+        conj.check && !checkModel 2 φ { cert with sample := conj } &&
+          ((Kernel.atomPolys φ).mapM (signWitness conj)).any fun signs =>
+            signs.map (·.sign) == [0, 0, -1] && !checkModel 2 φ { sample := conj, signs }
+      | none => false
+    else false
 
 /-! # Refutation certificates -/
 
