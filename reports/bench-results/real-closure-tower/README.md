@@ -1,0 +1,95 @@
+# Algebraic five-stage tower: isolation and clean/eager normalization
+
+**Measured.** Deep tower isolation with the production complete-root operation
+`Roots.roots?`, and an adjacent clean-versus-eager storage ablation on the same
+tower. Driver: `bench/HexRealClosure/TowerMeasurements.lean`
+(`hexrealclosure_tower`); runner: `scripts/bench/real_closure_tower.py`;
+independent oracle: `scripts/oracle/real_closure_tower.py` (Z3 RCF 4.15.4).
+
+**Inputs.** One positive infinitesimal `ε`, then the least real root of each
+stage polynomial (ascending coefficients as in the driver):
+
+| Stage | Polynomial | Over |
+| --- | --- | --- |
+| `r₀` | `(X² − 2)((X − ε)² − 2)` | `ℚ(ε)` |
+| `r₁` | `(2ε⁴ − 8ε² + 8)X² + (16 − 20ε² + 8ε⁴ − ε⁶)r₀ − 8ε⁵ + 32ε³ − 32ε` | `ℚ(ε)(r₀)` |
+| `r₂` | `X⁴ + 3X³ + r₁X² − 1` | `… (r₁)` |
+| `r₃` | `X⁵ + r₁X³ + 3r₂X² − 3` | `… (r₂)` |
+| `r₄` | `8X⁵ + r₃X⁴ + 2X² + X − 7` | `… (r₃)` |
+
+These are the five executed stage polynomials of the archived `tower8.py`
+([source inventory](../real-closure-cade24-inputs/README.md)) with root index
+zero at every stage. The archived script's `π` in `r₃` and `e` in `r₄` are
+replaced by 3 and 2: registering both `π` and `e` would need `e`
+transcendental over `ℚ(π)`, which is open. This is therefore a different
+workload, not an execution of `tower8`.
+
+The arms differ only in the coefficient cleanliness predicate passed to
+`Algebraic.Context.adjoin`. Eager passes the production predicate, so `r₀`,
+`r₂` and `r₃` (monic, clean coefficients) reduce stored values modulo their
+defining polynomials; `r₁` and `r₄` are not monic and never reduce. Clean
+passes `fun _ => false`, so no level reduces. Polynomials, isolation policy,
+sign queries and selected indices are identical.
+
+**Command.**
+
+```sh
+HEX_BENCH_HOST=leased-build-host python3 scripts/bench/real_closure_tower.py \
+  --output /absolute/external/dir --oracle-python "$(which python3)" --cap 1800
+```
+
+run on two leased CPUs. The runner requires a clean checkout, builds and
+snapshots the executable and records every command, exit code, elapsed time and
+load in [manifest.json](capture/manifest.json). Schedule, fixed before collection: four
+functional runs (both arms, prefixes `r₀` and `r₀..r₁`) checked by the Z3
+oracle; one lean-bench `compare` per prefix; six trial-major trials, each
+visiting prefix 1 then 2 with adjacent clean/eager children (AB in even trials,
+BA in odd) and a 0.5 s inner target; then both full-tower arms concurrently,
+one CPU each, capped at 1800 s. Each timed call builds the prefix, including
+the adjoined contexts' query preparation and the root-equation and sign checks,
+and returns a hash of root counts, multiplicities, Thom signs and isolating
+endpoints at every stage.
+
+Source `6d9d3ceb508e9d933ee9efcacbddcecfed1c2608`, Lean 4.37.0-rc2,
+executable SHA-256
+`6bc02b6b2ed4ffcbf2bb90babd1e6f434fb68397dcf65dedf12a61d05a16f0b7`
+(binary omitted from git), CPUs 96 and 181.
+
+**Result.**
+
+Semantic agreement: both `compare` runs report that all functions agree on
+output, the six-trial children all return the arm-independent hash, and the
+Z3 oracle agrees on every emitted stage's root count and least-root sign
+([oracle-prefix.stdout](capture/oracle-prefix.stdout)).
+
+Per-call milliseconds, six trials each (median is the mean of the middle two):
+
+| Prefix | Clean median (range) | Eager median (range) | Eager/clean median (range) | Direction |
+| --- | --- | --- | --- | --- |
+| `r₀` | 354.0 (340.4–381.4) | 354.2 (341.0–369.3) | 1.000 (0.941–1.028) | mixed |
+| `r₀..r₁` | 7236.8 (7157.0–7670.4) | 4002.6 (3889.5–4310.8) | 0.556 (0.529–0.562) | eager lower in all six |
+
+Full tower: both arms were killed at the 1800 s cap
+([full-clean.stderr](capture/full-clean.stderr),
+[full-eager.stderr](capture/full-eager.stderr)). Each completed `r₀`
+(0.059 s) and `r₁` (clean 6.86 s, eager 3.56 s) and did not finish isolating
+`r₂`, the quartic over the two-level algebraic tower. These are censored
+observations; no stage after `r₁` has a Hex timing or outcome.
+
+Z3 RCF builds all five stages in about 7 ms on the same host (context only,
+[oracle-prefix.stdout](capture/oracle-prefix.stdout)).
+
+**Disposition.**
+
+- `r₀` prefix: no direction, as expected. Isolation at `r₀` runs over `ℚ(ε)`
+  and does not read reduced `r₀` values; both arms do identical work.
+- `r₀..r₁` prefix: eager reduction modulo the monic quartic `r₀` roughly halves
+  the cost of isolating `r₁`, whose sign queries evaluate `r₀`-level values.
+  This is a finite descriptive observation on one tower, not a production
+  normalization decision.
+- Deep isolation: **open finding.** Isolating `r₂` (degree 4 over
+  `ℚ(ε)(r₀)(r₁)`) takes more than 1800 s in both arms, against about 60 µs
+  for Z3 on the same stage, while `r₁` (degree 2 over one algebraic level)
+  takes 4–7 s. This is an unexplained excessive cost; it blocks the Phase-4
+  tower requirement until it is explained or fixed. Stages `r₃` and `r₄` remain
+  unmeasured.
