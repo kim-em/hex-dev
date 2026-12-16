@@ -51,6 +51,9 @@ structure State where
   /-- Formula nodes already constructed, including expansion of local definitions. -/
   formulaSize : Nat := 0
   inputs : Array Expr := #[]
+  /-- The index in `inputs` of each numerator, so that equal atom numerators
+  share one ring batch entry. -/
+  inputIds : Std.HashMap Expr Nat := {}
   binders : Array Expr := #[]
   /-- Proved valuation equalities `F = V`, shared by every atom of a scope. -/
   coordinates : Array (Expr × Expr × Expr) := #[]
