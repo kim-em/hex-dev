@@ -51,9 +51,7 @@ private theorem foldl_congr {α β : Type} (f g : α → β → α) (init : α) 
 private theorem foldTerms_eq {α : Type} (f : α → Mono k → Int → α) (init : α)
     (p : MvPoly k Int ord) :
     p.foldTerms f init = p.monomials.foldl (fun acc m => f acc m (MvPoly.coeff m p)) init := by
-  unfold MvPoly.foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
-  change p.termsList.foldl _ init = _
+  rw [MvPoly.foldTerms_eq_foldl_termsList]
   rw [MvPoly.monomials, List.foldl_map]
   apply foldl_congr
   intro acc t ht

@@ -167,8 +167,8 @@ theorem polynomial_eval₂ (values : Fin n → E) (q : RealFormula.Poly (n + 1))
     | cons term rest ih =>
       simp only [List.foldl_cons, ih, evaluate_add f hz ha, evaluate_monomial,
         coefficient_value f h1 hm hn hneg]
-  simpa only [polynomial, MvPoly.eval₂, MvPoly.foldTerms,
-    Std.ExtTreeMap.foldl_eq_foldl_toList, MvPoly.termsList, evaluate_zero f hz,
+  simpa only [polynomial, MvPoly.eval₂, MvPoly.foldTerms_eq_foldl_termsList,
+    evaluate_zero f hz,
     Int.coe_castRingHom] using
       fold q.termsList 0
 

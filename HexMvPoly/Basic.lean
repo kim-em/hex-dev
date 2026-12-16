@@ -77,6 +77,19 @@ def toList (p : MvPoly n R cmp) : List (Mono n × R) :=
     (p : MvPoly n R cmp) : α :=
   p.termsInternal.foldl f init
 
+/-- `foldTerms` folds over `termsList` in order. -/
+theorem foldTerms_eq_foldl_termsList (f : α → Mono n → R → α) (init : α)
+    (p : MvPoly n R cmp) :
+    p.foldTerms f init = p.termsList.foldl (fun acc t => f acc t.1 t.2) init := by
+  unfold foldTerms termsList
+  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+
+/-- A term occurs in `termsList` exactly when lookup returns its
+coefficient. -/
+theorem mem_termsList_iff {p : MvPoly n R cmp} {m : Mono n} {c : R} :
+    (m, c) ∈ p.termsList ↔ p.coeff? m = some c :=
+  Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some
+
 /-- Monomials in the support, in increasing `cmp` order. -/
 def monomials (p : MvPoly n R cmp) : List (Mono n) :=
   (termsList p).map Prod.fst

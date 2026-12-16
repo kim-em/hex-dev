@@ -929,8 +929,7 @@ theorem degreeOf_mono_le {P : MvPoly (n + 1) Int cmp} {u : Mono (n + 1)}
     (fun term => Mono.degreeOf i term.1) (init := 0) hentry
   rw [hfirst] at hle
   rw [MvPoly.degreeOf_eq]
-  unfold MvPoly.foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [MvPoly.foldTerms_eq_foldl_termsList]
   exact hle
 
 /-- Two polynomials with the same main-variable degree and leading

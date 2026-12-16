@@ -592,8 +592,7 @@ theorem degreeOf_ofUnivariate (i : Fin (n + 1))
     rw [hdegree]
     apply Nat.le_antisymm
     · rw [MvPoly.degreeOf_eq]
-      unfold MvPoly.foldTerms
-      rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+      rw [MvPoly.foldTerms_eq_foldl_termsList]
       change p.termsList.foldl
         (fun d term => max d (Mono.degreeOf i term.1)) 0 ≤ q.size - 1
       have hterm : ∀ term ∈ p.termsList,
@@ -666,10 +665,8 @@ theorem degreeOf_ofUnivariate (i : Fin (n + 1))
             (fun term => Mono.degreeOf i term.1) (init := 0) hentry
           rw [hfirst] at hle
           rw [MvPoly.degreeOf_eq]
-          unfold MvPoly.foldTerms
-          rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+          rw [MvPoly.foldTerms_eq_foldl_termsList]
           unfold p at hle
-          unfold MvPoly.termsList at hle
           simpa only [MvPoly.degreeOf_insertVar] using hle
 
 

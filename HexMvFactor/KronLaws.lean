@@ -298,9 +298,9 @@ theorem kronWith_mul (w : Vector Nat n) (p q : MvPoly n Int cmp) :
   have hmul : p * q = MvPoly.ofTerms (pairs.map fun t =>
       (Mono.mul t.1.1 t.2.1, t.1.2 * t.2.2)) := by
     change MvPoly.mul p q = _
-    unfold MvPoly.mul MvPoly.ofTerms MvPoly.foldTerms pairs MvPoly.termsList
-    simp only [Std.ExtTreeMap.foldl_eq_foldl_toList, List.foldl_map,
-      List.foldl_flatMap]
+    rw [MvPoly.mul_eq_ofTerms]
+    simp only [DenseMul.products, pairs, List.map_flatMap, List.map_map]
+    rfl
   rw [hmul, MvPoly.eval₂_ofTerms DensePoly.C (kronPoint w) denseC_zero denseC_add,
     MvPoly.eval₂_eq, MvPoly.eval₂_eq, List.foldl_map]
   have hcongr :

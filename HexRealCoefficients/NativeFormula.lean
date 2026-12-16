@@ -110,8 +110,8 @@ theorem polynomial_read (read : E → ℝ) (domain : E → Prop)
         (monomial_read read domain closed values members term.1).2])
     0 closed.zero
   refine ⟨result.1, ?_⟩
-  simpa only [polynomial, RealFormula.Poly.eval, MvPoly.eval₂, MvPoly.foldTerms,
-    Std.ExtTreeMap.foldl_eq_foldl_toList, MvPoly.termsList, closed.read_zero,
+  simpa only [polynomial, RealFormula.Poly.eval, MvPoly.eval₂, MvPoly.foldTerms_eq_foldl_termsList,
+    closed.read_zero,
     Int.coe_castRingHom] using result.2
 
 variable {registry : BaseContext.Registry} (context : Tower.Context registry)

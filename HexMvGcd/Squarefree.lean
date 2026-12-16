@@ -342,8 +342,7 @@ private theorem totalDegree_monomial_le
   simp only at hfirst
   subst k
   rw [totalDegree_eq]
-  unfold foldTerms
-  rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+  rw [foldTerms_eq_foldl_termsList]
   have le_start (terms : List (Mono n × R)) (init : Nat) :
       init ≤ terms.foldl
         (fun d term => max d (Mono.degree term.1)) init := by

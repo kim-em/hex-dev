@@ -334,8 +334,7 @@ private theorem isConst_of_derivatives_zero [NatNoZero R]
   intro i hi
   have hdegree : degreeOf i p = 0 := by
     rw [degreeOf_eq]
-    unfold foldTerms
-    rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+    rw [foldTerms_eq_foldl_termsList]
     have hterm : ∀ term ∈ p.termsList, Mono.degreeOf i term.1 = 0 := by
       intro term ht
       have hm : term.1 ∈ p.monomials := by
@@ -572,8 +571,7 @@ private theorem derivative_ne_zero_of_mem_vars [NatNoZero R]
       · exact False.elim (hcoefficient hzeroCoeff)
   have hdegree : degreeOf i p = 0 := by
     rw [degreeOf_eq]
-    unfold foldTerms
-    rw [Std.ExtTreeMap.foldl_eq_foldl_toList]
+    rw [foldTerms_eq_foldl_termsList]
     have fold_zero : ∀ (terms : List (Mono (m + 1) × R)),
         (∀ term ∈ terms, Mono.degreeOf i term.1 = 0) →
           terms.foldl
@@ -1113,9 +1111,7 @@ private theorem exponent_dvd_of_derivatives_zero
   have hc : c ≠ 0 := by
     intro hzero
     subst c
-    have hget :=
-      (Std.ExtTreeMap.mem_toList_iff_getElem?_eq_some).mp hterm
-    exact p.nonzeroInternal m hget
+    exact coeff?_ne_zero p m (mem_termsList_iff.mp hterm)
   have hcoeffTerm : coeff m p = c := coeff_eq_of_mem_terms p hterm
   rw [hcoeffTerm] at hcoeff
   change ((Mono.degreeOf i (predAt i m) + 1 : Nat) : R) * c = 0 at hcoeff
