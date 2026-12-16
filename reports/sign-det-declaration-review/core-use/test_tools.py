@@ -42,7 +42,7 @@ class ArchiveTests(unittest.TestCase):
         for name, expected in (record['inputs'] | record['tools']).items():
             path = checker.ROOT / name
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-                self.skipTest('Current-source controls require the documented input-tag checkout')
+                self.skipTest('Current-source controls require the documented input-revision checkout')
 
     def derive_module(self):
         self.require_checkpoint_sources()
@@ -123,9 +123,9 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'checkpoint bytes differ'):
             self.run_check()
 
-    def test_input_tag_mismatch(self):
+    def test_input_revision_mismatch(self):
         self.update_binding(lambda record: record.__setitem__('input_revision', '0' * 40))
-        with self.assertRaisesRegex(ValueError, 'input tag differs'):
+        with self.assertRaisesRegex(ValueError, 'input revision differs'):
             self.run_check()
 
     def test_source_scope_omission(self):
