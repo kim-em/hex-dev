@@ -150,35 +150,76 @@ theorem mulM_id (p q : Poly n) : Id.run (mulM (pure ()) p q) = p * q := by
       rw [productsM_id, MvPoly.mul_eq_ofTerms, MvPoly.zero_add]
       rfl
 
+/-- The minor of `M` on the `size` rows from `r` and the columns `cols`. -/
+def minorView {N size : Nat} (M : SubresultantMinor.Square (Poly n) N) (r : Nat)
+    (cols : Array (Fin N)) (hr : r + size ≤ N) (hc : cols.size = size) :
+    SubresultantMinor.Square (Poly n) size :=
+  fun i k => M ⟨r + i.val, by omega⟩ (cols[k.val]'(by omega))
+
+theorem deleteFirst_minorView {N size : Nat} (M : SubresultantMinor.Square (Poly n) N)
+    (r : Nat) (cols : Array (Fin N)) (hr : r + (size + 1) ≤ N) (hc : cols.size = size + 1)
+    (j : Fin (size + 1)) :
+    SubresultantMinor.deleteFirst (minorView M r cols hr hc) j =
+      minorView M (r + 1) (cols.eraseIdx j.val (by omega)) (by omega)
+        (by simp [hc]) := by
+  funext i k
+  simp only [SubresultantMinor.deleteFirst, minorView, SubresultantMinor.skipIndex,
+    Array.getElem_eraseIdx]
+  have hrow : (⟨r + i.succ.val, by omega⟩ : Fin N) = ⟨r + 1 + i.val, by omega⟩ := by
+    ext; simp only [Fin.val_succ]; omega
+  rw [hrow]
+  split <;> rfl
+
+theorem minorView_finRange {N : Nat} (M : SubresultantMinor.Square (Poly n) N) :
+    minorView M 0 (Array.finRange N) (by omega) (by simp) = M := by
+  funext i k
+  simp [minorView]
+
+/-- `detSquare (minorView M r cols hr hc)` in a monad. A minor carries its
+rows and columns as indices into `M`, so an entry costs one lookup at every
+depth of the expansion, and each cofactor's column array, built for the next
+level, allocates in proportion to its row length. `tick` runs as in
+`detSquareM`. -/
+def detMinorM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat}
+    (M : SubresultantMinor.Square (Poly n) N) :
+    (size r : Nat) → (cols : Array (Fin N)) → r + size ≤ N → cols.size = size → m (Poly n)
+  | 0, r, cols, hr, hc | 1, r, cols, hr, hc | 2, r, cols, hr, hc =>
+    pure (SubresultantMinor.det (minorView M r cols hr hc))
+  | size + 3, r, cols, hr, hc => do
+    tick
+    (List.finRange (size + 3)).foldlM (fun acc j => do
+      let d ← detMinorM tick M (size + 2) (r + 1) (cols.eraseIdx j.val (by omega))
+        (by omega) (by simp [hc])
+      tick
+      let product ← mulM tick
+        (SubresultantMinor.sign j.val * M ⟨r, by omega⟩ (cols[j.val]'(by omega))) d
+      pure (acc + product)) 0
+
+theorem detMinorM_id {N : Nat} (M : SubresultantMinor.Square (Poly n) N) :
+    ∀ (size r : Nat) (cols : Array (Fin N)) (hr : r + size ≤ N) (hc : cols.size = size),
+      Id.run (detMinorM (pure ()) M size r cols hr hc) =
+        SubresultantMinor.det (minorView M r cols hr hc)
+  | 0, _, _, _, _ | 1, _, _, _, _ | 2, _, _, _, _ => rfl
+  | size + 3, r, cols, hr, hc => by
+    simp only [detMinorM, pure_bind, List.idRun_foldlM]
+    rw [SubresultantMinor.det]
+    congr 1
+    funext acc j
+    rw [deleteFirst_minorView, ← detMinorM_id M (size + 2) (r + 1),
+      ← mulM_id (SubresultantMinor.sign j.val * minorView M r cols hr hc ⟨0, by omega⟩ j)]
+    rfl
+
 /-- `detSquare` in a monad, running `tick` before the first-row expansion of
 every minor of size at least three, before each product of an entry with its
 cofactor, and through that product (`mulM`), which near the top of a large minor
-multiplies large polynomials. -/
-def detSquareM {m : Type → Type} [Monad m] (tick : m Unit) :
-    {size : Nat} → SubresultantMinor.Square (Poly n) size → m (Poly n)
-  | 0, M | 1, M | 2, M => pure (SubresultantMinor.det M)
-  | size + 3, M => do
-    tick
-    (List.finRange (size + 3)).foldlM (fun acc j => do
-      let d ← detSquareM tick (SubresultantMinor.deleteFirst M j)
-      tick
-      let product ← mulM tick (SubresultantMinor.sign j.val * M ⟨0, by omega⟩ j) d
-      pure (acc + product)) 0
+multiplies large polynomials. The expansion runs on `detMinorM`. -/
+def detSquareM {m : Type → Type} [Monad m] (tick : m Unit) {size : Nat}
+    (M : SubresultantMinor.Square (Poly n) size) : m (Poly n) :=
+  detMinorM tick M size 0 (Array.finRange size) (by omega) (by simp)
 
-theorem detSquareM_id : ∀ {size : Nat} (M : SubresultantMinor.Square (Poly n) size),
-    Id.run (detSquareM (pure ()) M) = detSquare M
-  | 0, _ | 1, _ | 2, _ => rfl
-  | size + 3, M => by
-    have ih (j : Fin (size + 3)) :
-        Id.run (detSquareM (pure ()) (SubresultantMinor.deleteFirst M j)) =
-          SubresultantMinor.det (SubresultantMinor.deleteFirst M j) :=
-      detSquareM_id _
-    simp only [detSquareM, pure_bind, List.idRun_foldlM]
-    rw [detSquare, SubresultantMinor.det]
-    congr 1
-    funext acc j
-    rw [← ih j, ← mulM_id (SubresultantMinor.sign j.val * M ⟨0, by omega⟩ j)]
-    rfl
+theorem detSquareM_id {size : Nat} (M : SubresultantMinor.Square (Poly n) size) :
+    Id.run (detSquareM (pure ()) M) = detSquare M := by
+  rw [detSquareM, detMinorM_id, minorView_finRange, detSquare]
 
 /-- `psc` with `detSquareM`. -/
 def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
