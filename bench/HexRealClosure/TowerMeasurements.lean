@@ -77,6 +77,7 @@ the least one. `cleanCoeff` is the only arm-dependent input. -/
     Except String (Stage E sign) :=
   match Roots.roots? sign () head with
   | .error error => .error s!"isolation failed: {repr error}"
+  | .ok (.error error) => .error s!"isolation failed: {repr error}"
   | .ok .all => .error "zero stage polynomial"
   | .ok (.finite entries) =>
     match entries with
