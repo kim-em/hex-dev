@@ -56,6 +56,10 @@ frames also report Hex/previous (A/P), the chained ratio (the previous
 frame's Hex/msolve times A/P, per family) and the CPU-time Hex/msolve ratio
 as cross-checks of the headline.
 
+Hosts. A frame's `frame.json` may record `host`, a description of the
+measuring machine (never its name), set by `add-frame --host`; frames
+without one ran on shared development hosts.
+
 The static curves are the comparator arms of their own (method-1)
 campaigns; the target curve is the default-msolve arm of the latest frame.
 Magma and Maple (FGb), which are not installed here, are drawn dashed. They
@@ -191,6 +195,8 @@ METHODS = {
        "libraries read before the schedule, untimed; inputs the previous frame's Hex did not "
        "solve run Hex and msolve in two orders only",
 }
+# Frames whose `frame.json` records no `host` (a description, never a host name).
+UNRECORDED_HOST = "not recorded; shared development hosts under varying load"
 BRIEF = {1: "Hex and msolve in two blocks, AB then BA",
          2: "Hex, previous Hex and msolve in six orders, executables warmed"}
 
@@ -481,7 +487,7 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
         metas[unit] = meta
     return dict(identity(capsule, metas), cases=cases, analyses={}, method=2,
                 previous=frame.get("previous_commit"), previous_compute_sha256=previous,
-                limits=limits, coverage=coverage)
+                limits=limits, coverage=coverage, host=frame.get("host"))
 
 
 def revise(data: dict, revision: dict, where: str) -> dict:
@@ -602,6 +608,7 @@ def load(records_path: Path = RECORDS) -> dict:
                            cpu=pair_ratios(cases, "A", "B", cpu=True) if data["method"] == 2 else None,
                            unsolved=sorted(c for c, e in cases.items() if not solved(e, "A")),
                            capped=data["capped"], revised=data["revised"],
+                           host=data.get("host"),
                            limits=data.get("limits", LEGACY_LIMITS),
                            seconds={c: [statistics.median(e[arm]) if solved(e, arm) else None for arm in "AB"]
                                     for c, e in cases.items()}))
@@ -1001,6 +1008,18 @@ def spans(frames: list[dict]) -> list[tuple[int, int, int]]:
     return out
 
 
+def host_spans(frames: list[dict]) -> list[tuple[str, int, int]]:
+    """(host description, first frame, last frame) over runs of consecutive frames."""
+    out = []
+    for i, f in enumerate(frames, 1):
+        host = f.get("host") or UNRECORDED_HOST
+        if out and out[-1][0] == host:
+            out[-1] = (host, out[-1][1], i)
+        else:
+            out.append((host, i, i))
+    return out
+
+
 def animated(frames: list[dict]) -> list[dict]:
     """The frames the history animates: every frame not marked `excluded`."""
     return [f for f in frames if not f.get("excluded")]
@@ -1039,6 +1058,9 @@ def build_table(data) -> str:
     for method, first, last in spans(frames):
         where = f"frame {first}" if first == last else f"frames {first}–{last}"
         lines.append(f"- Method {method} ({where}): {METHODS[method]}.")
+    for host, first, last in host_spans(frames):
+        where = f"frame {first}" if first == last else f"frames {first}–{last}"
+        lines.append(f"- Host ({where}): {host}.")
     current = [i + 1 for i, f in enumerate(frames) if f["limits"] == LIMITS]
     revised = [(i + 1, f) for i, f in enumerate(frames) if f["revised"]]
     legacy = [i + 1 for i, f in enumerate(frames) if f["limits"] != LIMITS and not f["revised"]]
@@ -1394,12 +1416,14 @@ def unit_cost(seconds: list, full: bool) -> float:
 
 def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
                   previous_freeze: Path | None = None, base: str | None = None,
-                  freeze: Path | None = None, tree: Path | None = None) -> tuple[Path, Path, Path]:
+                  freeze: Path | None = None, tree: Path | None = None,
+                  host: str | None = None) -> tuple[Path, Path, Path]:
     """Method 2: freeze Hex at `commit` and at `base` (default the previous
     frame's commit), then run one three-arm campaign per input, longest
     expected first, `jobs` at a time, each on its own leased CPU. `freeze`
     (with the harness `tree` it was built in) and `previous_freeze` reuse
-    builds. Returns (sweep, freeze, previous freeze)."""
+    builds. `host` describes the measuring machine, never by its name.
+    Returns (sweep, freeze, previous freeze)."""
     base = base or previous["commit"]
     env = measure_env(work)
     suite = corpus(work)
@@ -1428,7 +1452,8 @@ def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
     (sweep / "frame.json").write_text(json.dumps(dict(
         method=2, description=METHODS[2], previous_commit=base,
         previous_compute_sha256=built["binary_sha256"]["compute"], orders=ORDERS,
-        coverage_orders=COVERAGE_ORDERS, coverage=coverage, jobs=jobs, limits=LIMITS), indent=2) + "\n")
+        coverage_orders=COVERAGE_ORDERS, coverage=coverage, jobs=jobs, limits=LIMITS,
+        **({"host": host} if host else {})), indent=2) + "\n")
     units = [(family, case) for family, names in family_cases(suite).items() for case in names]
     units.sort(key=lambda u: -unit_cost(previous["seconds"][u[1]], u[1] not in coverage))
 
@@ -1784,6 +1809,7 @@ def main(argv=None) -> int:
             a.add_argument("--note", help="note shown with the frame in the ratio table")
             a.add_argument("--parent", action="store_true",
                            help="time the commit's first parent as the previous arm, isolating one PR")
+            a.add_argument("--host", help="describe the measuring machine in frame.json, never by its name")
     g = sub.add_parser("register", help="pack an already-measured sweep directory")
     g.add_argument("sweep", type=Path)
     g.add_argument("freeze", type=Path)
@@ -1831,7 +1857,8 @@ def main(argv=None) -> int:
         if comparator is None:
             sweep, freeze, before = measure_frame(commit, work, previous, args.jobs,
                                                   args.previous_freeze and args.previous_freeze.resolve(),
-                                                  base=git("rev-parse", f"{commit}^1") if args.parent else None)
+                                                  base=git("rev-parse", f"{commit}^1") if args.parent else None,
+                                                  host=args.host)
             register(sweep, freeze, commit, args.pr, None, git("rev-parse", "HEAD"), args.note, main=args.main,
                      previous_freeze=before, supersede=args.supersede)
         else:
