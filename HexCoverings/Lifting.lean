@@ -247,8 +247,11 @@ times the degrees of the prefix coordinates) for which `rootsOver` isolates
 the eliminant's roots. Its real roots include those of every conjugate
 specialization, so the candidate count grows with the product of the prefix
 degrees; above the cap `rootsOver` isolates the specialization's roots
-directly. -/
-def eliminantCap : Nat := 256
+directly: it builds a common field of the specialized coefficients, isolates
+the complex roots of the norms of the specialization's factors over it, and
+selects the roots of the chosen embedding. Rational specializations take
+neither route. -/
+def eliminantCap : Nat := 1024
 
 /-- An integer polynomial in `x_k`, `k = s.size`, vanishing at every root of
 `p` over the prefix `s`: the iterated resultant of `p` with the minimal
