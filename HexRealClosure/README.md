@@ -76,7 +76,8 @@ def entries := match base.roots (x * x * (x * x - DensePoly.C two)) with
   `Root.compare` compares roots.
 - `Sample.section`, `partition` and `family` give a sample point in every
   section and sector of a list of polynomials, with `Sample.signs` evaluating
-  their signs there.
+  their signs there; `Sample.sector` is the checked request for one sector
+  between adjacent boundaries.
 - `Context.refine`, `Context.enlarge?` and `Context.collect` move values
   between towers: refinement by re-encoding, enlargement of the base, and
   gathering roots of several towers into one context.

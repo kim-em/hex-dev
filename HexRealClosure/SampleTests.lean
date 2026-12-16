@@ -28,9 +28,10 @@ selected-root extension, together with sample points from `sectorBetween?` and `
   - `sectorBetween?` accepts adjacent boundaries and the outer rays, and rejects non-adjacent,
     reversed or non-boundary endpoints and the whole line when boundaries exist
   - a section sample at `√2` has the expected signs on its input polynomials
+  - `sector?` at each index has the signs of the complete list's sector there
 - **Covered edge cases:**
   - the zero polynomial in a family
-  - equal and repeated roots across a family, merged into shared boundaries
+  - equal and repeated roots across a family, merged before the shared context is built
   - a family without roots, with the whole line as one sector
   - roots `ε` and `2ε` in `ℚ(ε)`
   - roots `1` and `√(1 + ε)` in an extension of `ℚ(ε)`
@@ -55,6 +56,8 @@ private def run : IO Unit := do
   for s in family.sections ++ family.sectors do
     require (s.cell.contains s.value) "sample is outside its own cell"
   require (family.sector? 3).isNone "invalid sector index accepted"
+  require ((List.range 3).map (fun i => (family.sector? i).map (·.signs qs)) ==
+    [some [1, 0], some [-1, 0], some [1, 0]]) "indexed sector differs from the complete list"
   let linear := x - DensePoly.C (1 : base.Value)
   let duplicates := [linear, x * x - DensePoly.C (1 : base.Value), linear * linear]
   let duplicateFamily := partition base duplicates
@@ -64,6 +67,8 @@ private def run : IO Unit := do
     "wrong repeated-root section signs"
   require (duplicateFamily.sectors.map (fun s => s.signs duplicates) ==
     [[-1, 1, 1], [-1, -1, 1], [1, 1, 1]]) "wrong duplicate-family sector signs"
+  require (duplicateFamily.collection.values.length == 2)
+    "duplicate roots entered the shared context"
   let cubicQs := [x * (x * x - DensePoly.C (1 : base.Value))]
   let boundedFamily := partition base cubicQs
   let lower := boundedFamily.collection.input.value (-1)

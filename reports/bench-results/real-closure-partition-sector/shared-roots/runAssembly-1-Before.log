@@ -1,0 +1,9 @@
+Hex.RealClosure.Bench.runAssembly    [fixed] repeats=1
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=930e435-dirty, 2026-12-16T14:01:17Z, host=shared-build-host
+  repeat 0  317.203 µs  (×2^10, total 324.817 ms)
+  median: 317.203 µs    min: 317.203 µs    max: 317.203 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 90_528 kB (across 1 ok repeat(s))
+exported to /work/w22n-sector/frozen-pd/results2/runAssembly-1-Before.json

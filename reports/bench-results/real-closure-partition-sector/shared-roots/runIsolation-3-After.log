@@ -1,0 +1,9 @@
+Hex.RealClosure.Bench.runIsolation    [fixed] repeats=1
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=930e435-dirty, 2026-12-16T14:01:37Z, host=shared-build-host
+  repeat 0  440.936 µs  (×2^9, total 225.759 ms)
+  median: 440.936 µs    min: 440.936 µs    max: 440.936 µs
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 90_792 kB (across 1 ok repeat(s))
+exported to /work/w22n-sector/frozen-pd/results2/runIsolation-3-After.json

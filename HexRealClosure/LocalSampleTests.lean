@@ -25,11 +25,12 @@ roots, and over `ℚ(ε)` with infinitesimally close roots.
   - `Family.sectorBetween?`
   - `Family.cells`
   - `Family.boundaries`
+  - `Sample.sector`
 - **Covered properties:**
   - sample sign vectors match the expected section and sector signs and the ordinary cell signs
   - each sample lies in its cell, and its context adds at most two root levels
   - `sectorBetween?` accepts adjacent boundaries and the outer rays, and rejects reversed,
-    non-adjacent or non-boundary endpoints
+    non-adjacent or non-boundary endpoints, and so does the checked `Sample.sector`
   - an irreducible cubic yields three boundaries, and `X² - 2` and `(X² - 2)(X² - 3)` yield four
 - **Covered edge cases:**
   - repeated roots (`q` and `q²`), which merge into shared boundaries
@@ -104,6 +105,21 @@ private def run : IO Unit := do
   check infinitesimal [[0], [0]] [[1], [-1], [1]]
   require (infinitesimal.sectorBetween? (.finite (.point epsilon))
     (.finite (.point (epsilon + epsilon)))).isSome "local infinitesimal gap request rejected"
+  let some bounded := Sample.sector base [q, q * q] (.finite lower) (.finite upper)
+    | throw (IO.userError "checked bounded sector rejected")
+  require (bounded.signs [q, q * q] == [-1, 1] && bounded.cell.contains bounded.value)
+    "checked bounded sector has wrong signs or lies outside its cell"
+  require (Sample.sector base [q] (.finite upper) (.finite lower)).isNone
+    "checked reversed sector accepted"
+  require (Sample.sector base [q, quartic] (.finite first) (.finite last)).isNone
+    "checked non-adjacent sector accepted"
+  require (Sample.sector base [q] .negInf .posInf).isNone "checked whole line ignored boundaries"
+  require (Sample.sector base [DensePoly.C (1 + 1 : base.Value), 0] .negInf .posInf).isSome
+    "checked root-free whole line rejected"
+  require (Sample.sector base [x] .negInf (.finite (.point 0))).isSome
+    "checked left ray at a point boundary rejected"
+  require (Sample.sector base [x] (.finite (.point 0)) (.finite (.point 1))).isNone
+    "checked sector with a non-boundary endpoint accepted"
   IO.println "local section and sector samples passed"
 
 #eval run

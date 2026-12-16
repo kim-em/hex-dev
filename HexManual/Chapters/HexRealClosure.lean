@@ -480,8 +480,10 @@ orders and deduplicates root handles before constructing sections and open
 sectors. Sections and rays reuse their root's cached context; a bounded sector
 collects only its two endpoint roots, and the root-free line stays in the input
 context. This does not build a shared arithmetic context for the whole family.
-{name}`Hex.RealClosure.Tower.Sample.partition` instead collects all boundaries
-in one native arithmetic context. Samples retain the coefficient inclusion
+{name}`Hex.RealClosure.Tower.Sample.partition` instead collects the ordered,
+deduplicated boundaries in one native arithmetic context.
+{name}`Hex.RealClosure.Tower.Sample.sector` is the checked sector request: it
+accepts only adjacent boundaries of the complete family. Samples retain the coefficient inclusion
 and requested sign order. Zero polynomials contribute no boundary, since
 their sign is identically zero. The converse, that only zero produces `.all`,
 requires the model laws. A diagnostic `.all` or `.eq` fallback would lose

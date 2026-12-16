@@ -2613,10 +2613,24 @@ only when it is requested.
 `Sample.partition` provides a separate complete partition for callers needing
 one common arithmetic context for all roots. Its `Partition` samples and
 checked requests have the same membership and constant-sign guarantees in
-`HexRealClosureTheory.Sample`. It collects all roots before deduplication,
-which can increase depth and extension degrees; duplicate descriptors are not
-shared. Its boundary requests construct all sector midpoints before searching.
-The local `Family` interface avoids collecting unrelated roots for a sample.
+`HexRealClosureTheory.Sample`. It orders and deduplicates the root handles
+with `Root.sort` before collecting them, so each distinct root enters the
+shared context once and the collected values are the boundaries in order.
+`Partition.sector?` and `Partition.sectorBetween?` select one sector's
+endpoint pair, by index or by value comparison, and compute only that sample;
+`Partition.sector?_eq` identifies an indexed request with the complete sector
+list. The local `Family` interface avoids collecting
+unrelated roots for a sample.
+
+`Sample.sector parent Q lower upper` is the checked sector request of the
+SPEC: it builds the complete family of `Q` and accepts only adjacent
+boundaries, the two rays at the extreme boundaries, or the whole line when
+`Q` has no roots. `Sample.sector_spec` in `HexRealClosureTheory.LocalSample`
+states that it succeeds exactly for semantically adjacent requests (`Adjacent`:
+ordered endpoints, each finite endpoint a root of a nonzero member of `Q`, and
+no such root strictly between them), and that each returned sample lies in
+the requested interval, which is its cell, and computes the signs of `Q`
+throughout it.
 
 `hexrealclosure_sample_conformance` exports six actual families with their
 complete contexts, converted input coefficients, sample values, cells and sign
