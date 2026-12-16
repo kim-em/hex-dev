@@ -708,10 +708,17 @@ and signs of every member of `Q` at the sample. A midpoint in a context containi
 handles bounded sectors; `a+1`, `b-1` and `0` handle rays and the whole
 line. Dyadic samples are an optional Archimedean backend, not a generic
 separation requirement. Order and deduplicate the original root handles
-before building arithmetic contexts. A section reuses its root context, a ray
+before building sample contexts. A section reuses its root context, a ray
 uses one boundary, and a bounded sample collects only its two boundaries.
 Each result retains its own input embedding; cell coverage and sign invariance
 are interpreted in a common ambient field.
+`Sample.family` and its `Region` samples, including the checked `Sample.sector`,
+follow this per-sample policy. `Sample.partition` is a separate convenience that
+orders and deduplicates the root handles and gathers them into one shared
+context; `Partition.sections` and `Partition.sectors` sample every section and
+sector in that context, and `Partition.sector?` and `sectorBetween?` compute only
+the selected sample there. Its samples share that context's input embedding
+rather than collecting only their own boundaries.
 
 An infinitesimal backend may use `r+ε` or `±1/ε`. After algebraics exist,
 `Context.enlarge` rebuilds the infinitesimal base before those levels,
