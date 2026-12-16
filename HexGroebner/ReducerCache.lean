@@ -142,6 +142,23 @@ private def sameProducts (table : MonomialTable) (native : Bool)
     start := start+terms
   return true
 
+/-- Exports for the native closure attempt (`SymbolicMatrix.attempt`): the
+young and old entries under a key, binding and insertion. -/
+@[export lean_hex_groebner_cache_young]
+def youngFind (cache : ReducerCache) (key : UInt64) : Option (Polynomial × Polynomial) :=
+  cache.rows[key]?.map fun e => (e.base, e.product)
+
+@[export lean_hex_groebner_cache_old]
+def oldFind (cache : ReducerCache) (key : UInt64) : Option (Polynomial × Polynomial) :=
+  cache.old[key]?.map fun e => (e.base, e.product)
+
+@[export lean_hex_groebner_cache_bind]
+def bindExport (cache : ReducerCache) (context : Context) : ReducerCache := cache.bind context
+
+@[export lean_hex_groebner_cache_keep]
+def keepExport (cache : ReducerCache) (key : UInt64) (base product : Polynomial) : ReducerCache :=
+  cache.keep key ⟨base, product⟩
+
 /-- Retained entries, in both generations. -/
 def size (cache : ReducerCache) : Nat := cache.rows.size + cache.old.size
 
