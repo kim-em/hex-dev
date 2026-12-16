@@ -198,6 +198,7 @@ public import HexRealClosureTheory.LiveReplay
 public import HexRealClosureTheory.OwnerLevels
 public import HexRealClosureTheory.ReconciledReplay
 public import HexRealClosureTheory.SampleExport
+public import HexRealClosureTheory.SampleComplete
 public import HexRealClosureTheory.LevelRealization
 public import HexRealClosureTheory.TowerCoverage
 public import HexRealClosureTheory.Presentation
