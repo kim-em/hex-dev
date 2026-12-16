@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Interpret.lean",
+  "baseline_blob": "9611c92b9f679745fdb8c50a84efd6ae5dd4e05f",
+  "current_blob": "ecb270535db8fb075dd2b3cae0007ba566ed5971",
+  "reason": "Proof-only: `trim_map` rewrites with `trimTrailingZerosList_cons` instead of unfolding `trimTrailingZerosList`. No definition or compiled code changes."
+}

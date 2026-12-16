@@ -228,7 +228,7 @@ private theorem trim_self {R : Type} [Zero R] [DecidableEq R] :
       cases as with
       | nil => simp at hb
       | cons c cs => simpa [List.getLast?_cons_cons] using hb)
-    simp only [DensePoly.trimTrailingZerosList, ih]
+    rw [DensePoly.trimTrailingZerosList_cons, ih]
     split
     · rename_i h'
       obtain ⟨has, ha⟩ := h'

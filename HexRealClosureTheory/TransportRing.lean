@@ -234,13 +234,13 @@ private theorem foldr_trim (cs : List K) (x : K) :
     · have tail : cs.foldr (fun c acc => acc * x + c) (Zero.zero : K) = (Zero.zero : K) := by
         rw [← ih, empty.1]; rfl
       rw [show Hex.DensePoly.trimTrailingZerosList (c :: cs) = [] by
-        simp [Hex.DensePoly.trimTrailingZerosList, empty.1, empty.2]]
+        simp [Hex.DensePoly.trimTrailingZerosList_cons, empty.1, empty.2]]
       simp only [List.foldr_nil, List.foldr_cons, tail, empty.2]
       change (0 : K) = 0 * x + 0
       simp only [zero_mul, add_zero]
     · rw [show Hex.DensePoly.trimTrailingZerosList (c :: cs) =
           c :: Hex.DensePoly.trimTrailingZerosList cs by
-        simp [Hex.DensePoly.trimTrailingZerosList, empty]]
+        simp [Hex.DensePoly.trimTrailingZerosList_cons, empty]]
       simp only [List.foldr_cons, ih]
 
 /-- Evaluation uses the original finite Horner loop even when interpretation

@@ -477,9 +477,7 @@ private meta def ofCoeffsExpr (p : ZPoly) : MetaM Expr :=
 
 /-- Literal integer polynomial, built with `DensePoly.mk` and a kernel-decided
 proof that the last coefficient is nonzero. `DensePoly.ofCoeffs` would make the
-kernel run `trimTrailingZerosList`, which is not tail recursive and needs
-recursion depth half the coefficient count, past the default `maxRecDepth` of
-512 from degree 1021. -/
+kernel scan and rebuild the coefficient list in `trimTrailingZerosList`. -/
 private meta def zpolyExpr (p : ZPoly) : MetaM Expr := do
   let int := mkConst ``Int
   let list := chunkedListLit int (p.toArray.map mkIntLit)

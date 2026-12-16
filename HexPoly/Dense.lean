@@ -91,13 +91,40 @@ instance : LawfulBEq (DensePoly R) where
     intro a
     exact decide_eq_true rfl
 
-/-- Remove trailing zeros from a coefficient list without disturbing the remaining order. -/
+/-- Remove trailing zeros from a coefficient list without disturbing the remaining order.
+
+The list is reversed, its zero prefix dropped and the result reversed back. All three passes are
+tail recursive, so the kernel evaluates them in constant recursion depth; the direct
+right-to-left recursion needs depth proportional to the list length and exceeds the kernel's
+limit on long coefficient lists. As in that recursion, only trailing entries are tested against
+zero. The outer match keeps elaboration from unfolding the passes on a list that is not yet a
+constructor. Compiled code does not call this function: the array-level trim is replaced by an
+in-place loop through `@[csimp]`. Proofs use the recursive characterization
+`trimTrailingZerosList_cons`. -/
 @[expose]
 def trimTrailingZerosList : List R → List R
   | [] => []
-  | a :: as =>
-      let trimmed := trimTrailingZerosList as
-      if trimmed = [] ∧ a = (Zero.zero : R) then [] else a :: trimmed
+  | a :: as => ((a :: as).reverse.dropWhile fun a => decide (a = (Zero.zero : R))).reverse
+
+/-- Trimming drops the zero prefix of the reversed list. -/
+theorem trimTrailingZerosList_eq (coeffs : List R) :
+    trimTrailingZerosList coeffs =
+      (coeffs.reverse.dropWhile fun a => decide (a = (Zero.zero : R))).reverse := by
+  cases coeffs <;> rfl
+
+theorem trimTrailingZerosList_nil : trimTrailingZerosList ([] : List R) = [] := rfl
+
+/-- The recursive characterization of {name}`trimTrailingZerosList`: trim the tail, then drop
+the head too if it is zero and nothing survived. -/
+theorem trimTrailingZerosList_cons (a : R) (as : List R) :
+    trimTrailingZerosList (a :: as) =
+      if trimTrailingZerosList as = [] ∧ a = (Zero.zero : R) then []
+      else a :: trimTrailingZerosList as := by
+  simp only [trimTrailingZerosList_eq, List.reverse_cons, List.dropWhile_append,
+    List.reverse_eq_nil_iff]
+  by_cases h : as.reverse.dropWhile (fun a => decide (a = (Zero.zero : R))) = []
+  · by_cases ha : a = Zero.zero <;> simp [h, ha]
+  · simp [h]
 
 /-- Trimming preserves the value at every index, including indices beyond the trimmed length
 where both sides default to `0`. -/
@@ -106,33 +133,33 @@ theorem trimTrailingZerosList_getD (coeffs : List R) (n : Nat) :
       coeffs.getD n (Zero.zero : R) := by
   induction coeffs generalizing n with
   | nil =>
-      simp [trimTrailingZerosList]
+      simp [trimTrailingZerosList_nil]
   | cons a as ih =>
       cases n with
       | zero =>
           by_cases htrim : trimTrailingZerosList as = [] ∧ a = (Zero.zero : R)
-          · simp [trimTrailingZerosList, htrim]
-          · simp [trimTrailingZerosList, htrim]
+          · simp [trimTrailingZerosList_cons, htrim]
+          · simp [trimTrailingZerosList_cons, htrim]
       | succ n =>
           by_cases htrim : trimTrailingZerosList as = [] ∧ a = (Zero.zero : R)
           · have htail : trimTrailingZerosList as = [] := htrim.1
             have hcoeff := ih n
-            simp [trimTrailingZerosList, htrim]
+            simp [trimTrailingZerosList_cons, htrim]
             change Zero.zero = as.getD n (Zero.zero : R)
             rw [← hcoeff, htail]
             simp
-          · simpa [trimTrailingZerosList, htrim] using ih n
+          · simpa [trimTrailingZerosList_nil, trimTrailingZerosList_cons, htrim] using ih n
 
 /-- Trimming trailing zeros never increases the coefficient-list length. -/
 theorem trimTrailingZerosList_length_le (coeffs : List R) :
     (trimTrailingZerosList coeffs).length ≤ coeffs.length := by
   induction coeffs with
   | nil =>
-      simp [trimTrailingZerosList]
+      simp [trimTrailingZerosList_nil]
   | cons a as ih =>
       by_cases htrim : trimTrailingZerosList as = [] ∧ a = (Zero.zero : R)
-      · simp [trimTrailingZerosList, htrim]
-      · simp [trimTrailingZerosList, htrim]
+      · simp [trimTrailingZerosList_cons, htrim]
+      · simp [trimTrailingZerosList_cons, htrim]
         omega
 
 /-- Trimming leaves the list either empty or with a nonzero last entry; this is the list-level
@@ -142,10 +169,10 @@ theorem trimTrailingZerosList_normalized (coeffs : List R) :
       (trimTrailingZerosList coeffs).getLast? ≠ some (Zero.zero : R) := by
   induction coeffs with
   | nil =>
-      simp [trimTrailingZerosList]
+      simp [trimTrailingZerosList_nil]
   | cons a as ih =>
       by_cases htrim : trimTrailingZerosList as = [] ∧ a = (Zero.zero : R)
-      · simp [trimTrailingZerosList, htrim]
+      · simp [trimTrailingZerosList_cons, htrim]
       · cases htail : trimTrailingZerosList as with
         | nil =>
             right
@@ -153,34 +180,33 @@ theorem trimTrailingZerosList_normalized (coeffs : List R) :
             have ha_ne : a ≠ (Zero.zero : R) := by
               intro ha
               exact htrim ⟨htail, ha⟩
-            simp [trimTrailingZerosList, htail, ha_ne] at hlast
+            simp [trimTrailingZerosList_cons, htail, ha_ne] at hlast
         | cons b bs =>
             right
             intro hlast
             rcases ih with has_empty | has_last
             · simp [htail] at has_empty
             · apply has_last
-              simpa [trimTrailingZerosList, htrim, htail] using hlast
+              simpa [trimTrailingZerosList_nil, trimTrailingZerosList_cons, htrim, htail] using hlast
 
 /-- Appending a trailing zero does not change the trailing-zero-trimmed list. -/
 private theorem trimTrailingZerosList_append_zero (L : List R) :
     trimTrailingZerosList (L ++ [(Zero.zero : R)]) = trimTrailingZerosList L := by
   induction L with
-  | nil => simp [trimTrailingZerosList]
+  | nil => simp [trimTrailingZerosList_nil, trimTrailingZerosList_cons]
   | cons a as ih =>
       show trimTrailingZerosList (a :: (as ++ [Zero.zero])) = trimTrailingZerosList (a :: as)
-      unfold trimTrailingZerosList
-      rw [ih]
+      rw [trimTrailingZerosList_cons, trimTrailingZerosList_cons, ih]
 
 /-- A list whose last entry is nonzero is its own trailing-zero-trim. -/
 private theorem trimTrailingZerosList_append_ne_zero (L : List R) {v : R}
     (hv : v ≠ (Zero.zero : R)) :
     trimTrailingZerosList (L ++ [v]) = L ++ [v] := by
   induction L with
-  | nil => simp [trimTrailingZerosList, hv]
+  | nil => simp [trimTrailingZerosList_nil, trimTrailingZerosList_cons, hv]
   | cons a as ih =>
       show trimTrailingZerosList (a :: (as ++ [v])) = a :: (as ++ [v])
-      unfold trimTrailingZerosList
+      rw [trimTrailingZerosList_cons]
       rw [ih]; simp
 
 /-- Normalize a coefficient array by discarding all trailing zeros. The compiled
@@ -211,7 +237,7 @@ private theorem trimTrailingZerosList_toList_self (coeffs : Array R)
     (hb : coeffs.back? ≠ some (Zero.zero : R)) :
     trimTrailingZerosList coeffs.toList = coeffs.toList := by
   cases hbk : coeffs.back? with
-  | none => rw [Array.back?_eq_none_iff] at hbk; subst hbk; simp [trimTrailingZerosList]
+  | none => rw [Array.back?_eq_none_iff] at hbk; subst hbk; simp [trimTrailingZerosList_nil]
   | some v =>
       have hv : v ≠ (Zero.zero : R) := fun h => hb (h ▸ hbk)
       rw [toList_eq_pop_append coeffs hbk, trimTrailingZerosList_append_ne_zero _ hv]
@@ -280,6 +306,11 @@ def ofCoeffs (coeffs : Array R) : DensePoly R :=
     normalized := by
       unfold trimTrailingZeros DensePolyNormalized
       simpa using trimTrailingZerosList_normalized (R := R) coeffs.toList }
+
+/-- An array with a nonzero last entry (or no entries) is stored unchanged. -/
+theorem ofCoeffs_coeffs (coeffs : Array R) (hb : coeffs.back? ≠ some (Zero.zero : R)) :
+    (ofCoeffs coeffs).coeffs = coeffs :=
+  trimTrailingZeros_self coeffs hb
 
 /-- `#p[a₀, a₁, ...]` constructs a dense polynomial whose coefficient of
 `xⁱ` is `aᵢ`. Trailing zero coefficients are removed by {name}`ofCoeffs`. -/
@@ -611,13 +642,13 @@ theorem isZero_eq_false_iff (p : DensePoly R) :
 empty. -/
 @[simp, grind =] theorem coeffs_C_zero : (C (0 : R)).coeffs = #[] := by
   change (C (Zero.zero : R)).coeffs = #[]
-  simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList]
+  simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList_nil, trimTrailingZerosList_cons]
 
 /-- A constant polynomial with a nonzero scalar stores a single-element coefficient array; this is
 the companion to {name}`coeffs_C_zero` for the nonzero case. -/
 theorem coeffs_C_of_ne_zero {c : R} (hc : c ≠ (0 : R)) : (C c).coeffs = #[c] := by
   change c ≠ Zero.zero at hc
-  simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList, hc]
+  simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList_nil, trimTrailingZerosList_cons, hc]
 
 /-- A constant polynomial has size at most one, with size `0` when the scalar is zero and `1`
 otherwise. -/
@@ -625,9 +656,9 @@ theorem size_C_le_one (c : R) : (C c).size ≤ 1 := by
   by_cases hc : c = (0 : R)
   · rw [hc]
     change (C (Zero.zero : R)).size ≤ 1
-    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList, size]
+    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList_nil, trimTrailingZerosList_cons, size]
   · change c ≠ Zero.zero at hc
-    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList, hc, size]
+    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList_nil, trimTrailingZerosList_cons, hc, size]
 
 /-- The zero constant polynomial stores no coefficients. -/
 @[simp, grind =] theorem size_C_zero : (C (0 : R)).size = 0 := by
@@ -698,9 +729,9 @@ theorem isZero_monomial_eq_false_of_ne_zero {n : Nat} {c : R} (hc : c ≠ (0 : R
   by_cases hc : c = (0 : R)
   · rw [hc]
     change (C (Zero.zero : R)).size - 1 = 0
-    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList, size]
+    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList_nil, trimTrailingZerosList_cons, size]
   · change c ≠ Zero.zero at hc
-    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList, hc, size]
+    simp [C, ofCoeffs, trimTrailingZeros, trimTrailingZerosList_nil, trimTrailingZerosList_cons, hc, size]
 
 /-- The zero polynomial is the only dense polynomial with no degree. -/
 theorem degree?_eq_none_iff (p : DensePoly R) :

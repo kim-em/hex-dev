@@ -54,7 +54,7 @@ private theorem evalVecList_trim (coeffs : List F) (A : Matrix F n n)
           rw [← ih, htrim.1]
           rfl
         rw [show DensePoly.trimTrailingZerosList (c :: cs) = [] by
-          simp [DensePoly.trimTrailingZerosList, htrim.1, hc]]
+          simp [DensePoly.trimTrailingZerosList_cons, htrim.1, hc]]
         simp only [evalVecList, List.foldr_nil, List.foldr_cons]
         change List.foldr (fun c acc => c • v + A * acc) 0 cs = 0 at htail
         rw [htail, htrim.2, Matrix.mulVec_zero]
@@ -69,7 +69,7 @@ private theorem evalVecList_trim (coeffs : List F) (A : Matrix F n n)
           exact htrim ⟨h.1, h.2⟩
         rw [show DensePoly.trimTrailingZerosList (c :: cs) =
             c :: DensePoly.trimTrailingZerosList cs by
-          simp [DensePoly.trimTrailingZerosList, htrim']]
+          simp [DensePoly.trimTrailingZerosList_cons, htrim']]
         simp only [evalVecList, List.foldr_cons] at ih ⊢
         rw [ih]
 

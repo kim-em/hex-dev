@@ -101,7 +101,7 @@ private theorem trim_map (a : List E) :
   induction a with
   | nil => rfl
   | cons a as ih =>
-    simp only [List.map_cons, trimTrailingZerosList, ih]
+    simp only [List.map_cons, trimTrailingZerosList_cons, ih]
     by_cases h : trimTrailingZerosList as = [] ∧ a = (Zero.zero : E)
     · simp [h.1, h.2, map_zero f hz]
     · have hh : ¬ ((trimTrailingZerosList as).map f = [] ∧ f a = (Zero.zero : F)) := by

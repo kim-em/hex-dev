@@ -120,6 +120,11 @@ example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 ∧ x * x > 2 := by rcf (methods :
 -- Each method proves a univariate goal when pinned.
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .rcf)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .virtualSubst)
+
+-- The residual's dense polynomial is built and trimmed in the kernel; the trim
+-- used to need recursion depth half its coefficient count.
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1024 + a > 0 := by rcf (method := .virtualSubst)
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1536 + a > 0 := by rcf (method := .virtualSubst)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .nra)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .cad)
 
