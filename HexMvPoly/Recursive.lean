@@ -243,7 +243,8 @@ def ofUnivariate [Lean.Grind.Semiring R] [DecidableEq R]
         acc)
     0
 
-/-- Compiled `ofUnivariate`: one sort and combine of every reinserted term. -/
+/-- Compiled `ofUnivariate`: every reinserted term goes through `ofTerms`, so
+one combining pass, after a sort only when the terms are out of order. -/
 def ofUnivariateImpl [Lean.Grind.Semiring R] [DecidableEq R]
     (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp'] [Std.LawfulEqCmp cmp']
@@ -251,7 +252,7 @@ def ofUnivariateImpl [Lean.Grind.Semiring R] [DecidableEq R]
   ofTerms ((List.range q.size).flatMap fun e =>
     (q.coeff e).termsList.map fun t => (insertVar i e t.1, t.2))
 
-/-- Compile `ofUnivariate` as one sort and combine. -/
+/-- Compile `ofUnivariate` through `ofTerms`. -/
 @[csimp] theorem ofUnivariate_eq_impl : @ofUnivariate = @ofUnivariateImpl := by
   funext n R cmp _ _ _ _ i cmp' _ _ q
   unfold ofUnivariate ofUnivariateImpl ofTerms

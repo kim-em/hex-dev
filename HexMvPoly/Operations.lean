@@ -17,7 +17,7 @@ public import HexMvPoly.DenseMul
 Canonical sparse arithmetic for `Hex.MvPoly`.
 
 Addition is a linear merge of the sorted term arrays, and multiplication
-collects every term product and sorts and combines them once.
+collects every term product and combines them once through `ofTerms`.
 -/
 
 namespace Hex.MvPoly
@@ -47,6 +47,26 @@ def add [Add R] [Zero R] [BEq R] [LawfulBEq R]
       rw [List.toList_toArray]
       exact Terms.nonzero_merge p.nonzero q.nonzero }
 
+/-- Compiled `add`: one merge over the term arrays. -/
+def addImpl [Add R] [Zero R] [BEq R] [LawfulBEq R]
+    (p q : MvPoly n R cmp) : MvPoly n R cmp :=
+  letI : DecidableEq R := instDecidableEqOfLawfulBEq
+  { terms := Terms.mergeArr cmp (· + ·) p.terms q.terms 0 0
+      (Array.emptyWithCapacity (p.terms.size + q.terms.size))
+    sorted := by
+      rw [Terms.toList_mergeArr]
+      simpa using Terms.sorted_merge p.sorted q.sorted
+    nonzero := by
+      rw [Terms.toList_mergeArr]
+      simpa using Terms.nonzero_merge p.nonzero q.nonzero }
+
+/-- Compile `add` as an array merge. -/
+@[csimp] theorem add_eq_impl : @add = @addImpl := by
+  funext n R cmp _ _ _ _ _ _ p q
+  apply termsList_inj
+  unfold add addImpl termsList
+  simp [Terms.toList_mergeArr]
+
 instance [Add R] [Zero R] [BEq R] [LawfulBEq R] :
     Add (MvPoly n R cmp) where
   add := add
@@ -71,7 +91,7 @@ instance [Add R] [Neg R] [Zero R] [BEq R] [LawfulBEq R] :
 
 /-- Polynomial multiplication. Every translated product term is added in turn
 to one accumulator, so collisions and cancellations are normalized as they
-arise. Compiled code sorts and combines the term products once, or
+arise. Compiled code combines the term products once through `ofTerms`, or
 accumulates them over a dense exponent box (`mulFast`). -/
 def mul [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
@@ -104,7 +124,7 @@ product has fewer cells than there are term products (and at most `2^22`), at
 least `s·t - cells` products land on a monomial already present, so the
 product accumulates into a dense coefficient array over the box
 (`DenseMul.mulDense`) instead of sorting and combining every term product.
-Otherwise it sorts and combines the term products once. -/
+Otherwise it combines the term products once through `ofTerms`. -/
 def mulBox [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
   let ds := DenseMul.box p q
@@ -115,9 +135,9 @@ def mulBox [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     ofTerms (DenseMul.products p q)
 
 /-- Compiled multiplication. The box has at least `max s t` cells, so a
-product with fewer than `32` term products or a single-term factor sorts and
-combines its term products without computing the box; the others go through
-`mulBox`. The test is inlined at each call site. -/
+product with fewer than `32` term products or a single-term factor combines
+its term products through `ofTerms` without computing the box; the others go
+through `mulBox`. The test is inlined at each call site. -/
 @[inline] def mulFast [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
   if p.termCount * q.termCount < 32 || p.termCount == 1 || q.termCount == 1 then
