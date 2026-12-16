@@ -94,7 +94,7 @@ def normalize (p q : DensePoly K) (hq : q ≠ 0) : RationalFn K :=
 /-- A denominator-one fraction reduces directly to its polynomial. -/
 theorem normalizeWith_one (plan : MulPlan K) (p : DensePoly K)
     (hq : (1 : DensePoly K) ≠ 0) : normalizeWith plan p 1 hq = ofPoly p := by
-  rw [normalizeWith, if_pos rfl]
+  simp only [normalizeWith, eq_self, ↓reduceIte]
 
 /-- A normalized pair represents the input fraction. -/
 theorem normalizeWith_spec (plan : MulPlan K) (p q : DensePoly K) (hq : q ≠ 0) :

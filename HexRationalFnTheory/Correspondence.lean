@@ -390,6 +390,9 @@ theorem map_nonzero (f : K →+* L) :
     (Polynomial.map_ne_zero_iff f.injective).mpr
       (mem_nonZeroDivisors_iff_ne_zero.mp hp)
 
+/-- Mapping coefficients of an executable polynomial agrees with `Polynomial.map`
+under `toPolynomial`; `toRatFunc_coeffMap` transports this to numerators and
+denominators. -/
 private theorem toPolynomial_map (f : K →+* L) (p : DensePoly K) :
     HexPolyTheory.toPolynomial (DensePoly.Interpret.map f (fun _ => _root_.map_eq_zero f) p) =
       (HexPolyTheory.toPolynomial p).map f := by

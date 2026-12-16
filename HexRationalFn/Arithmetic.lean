@@ -286,7 +286,7 @@ theorem polyPowWith_eq (plan : MulPlan K) (p : DensePoly K) (n : Nat) :
     by_cases hn : n = 0
     · subst n; simp [polyPowWith]
     by_cases h1 : n = 1
-    · subst n; simp [polyPowWith, natPow, Lean.Grind.Semiring.one_mul]
+    · subst n; simp [polyPowWith]
     · rw [polyPowWith, natPow]
       simp only [hn, h1, ↓reduceIte]
       rw [ih (n / 2) (by omega), plan.square_eq]
