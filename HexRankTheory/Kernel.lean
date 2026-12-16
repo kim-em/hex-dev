@@ -231,15 +231,6 @@ theorem Rank.nthRow_eq_getD (A : List (List Int)) (i : Nat) : nthRow A i = A.get
     | zero => simp [nthRow]
     | succ i => simp only [nthRow, List.getD_cons_succ, ih]
 
-/-- `nthInt` is `List.getD` with default `0`. -/
-theorem Rank.nthInt_eq_getD (a : List Int) (j : Nat) : nthInt a j = a.getD j 0 := by
-  induction a generalizing j with
-  | nil => simp [nthInt]
-  | cons x xs ih =>
-    cases j with
-    | zero => simp [nthInt]
-    | succ j => simp only [nthInt, List.getD_cons_succ, ih]
-
 /-- `pivotRows A rows` has one row for each selected index. -/
 theorem pivotRows_length (A : List (List Int)) (rows : List Nat) :
     (pivotRows A rows).length = rows.length := List.length_map ..

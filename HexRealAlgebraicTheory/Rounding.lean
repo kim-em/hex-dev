@@ -51,12 +51,6 @@ theorem floor_candidates (a : RealAlgebraicNumber) :
     change hi.floor ≤ lo.floor + 1
     omega
 
-private theorem floor_of_none (a : RealAlgebraicNumber) (h : a.toRat? = none) :
-    a.floor = if a.floorLower = a.floorUpper then a.floorLower
-      else if a < (a.floorUpper : RealAlgebraicNumber) then a.floorLower else a.floorUpper := by
-  simp only [floor, h]
-  rfl
-
 /-- The executable floor satisfies the defining real inequalities. -/
 theorem floor_bounds (a : RealAlgebraicNumber) :
     (a.floor : ℝ) ≤ a.toReal ∧ a.toReal < (a.floor : ℝ) + 1 := by
@@ -69,7 +63,7 @@ theorem floor_bounds (a : RealAlgebraicNumber) :
   | none =>
     have he := floor_enclosure a
     have hc := floor_candidates a
-    rw [floor_of_none a h]
+    rw [floor_of_toRat?_none a h]
     split
     · rename_i heq
       exact ⟨he.1, by simpa only [heq] using he.2⟩

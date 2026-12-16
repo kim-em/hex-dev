@@ -84,8 +84,9 @@ private theorem add_assoc (a b c : List Int) : add (add a b) c = add a (add b c)
       | nil => simp [add]
       | cons c cs => simp [add, ih, Int.add_assoc]
 
--- Rows are read-only. Borrow their spines so each dot avoids reference-count
--- writes along both rows; the polynomial accumulator remains owned.
+/-- `acc` plus the polynomial dot product of `a` and `b`, truncated at the
+shorter list (`dotAcc_eq`). The rows are borrowed, so each dot avoids
+reference-count writes along both rows; the accumulator remains owned. -/
 private def dotAcc (a b : @& List (List Int)) (acc : List Int) : List Int :=
   match a, b with
   | a :: as, b :: bs => dotAcc as bs (add acc (mul a b))
@@ -108,6 +109,9 @@ def dotImpl (a b : @& List (List Int)) : List Int := dotAcc a b []
   funext a b
   simp [dotImpl, dotAcc_eq, add]
 
+/-- `acc` plus the products `a[j] * b[j]` for `j` in `[i, i + fuel)`, missing
+entries read as `0` (`dotArrayAcc_eq`); `dotArray` starts at `0` with fuel
+the shorter size. -/
 private def dotArrayAcc (a b : @& Array (List Int)) : Nat → Nat → List Int → List Int
   | 0, _, acc => acc
   | fuel + 1, i, acc =>
@@ -195,6 +199,11 @@ private theorem zeroDots_toArray (M : Nat) (f : List Int) (a : List (List Int))
   | cons b bs ih =>
     cases qs <;> simp [zeroDotsArray, zeroDots, checkDotArray, checkDot, dotArray_toArray, ih]
 
+/-- Array-backed `lowerCheck` (`lowerArray_toArray`). The dot product of
+row `k` of the first list with entry `k` of the second must be `1`, and with
+each later entry `0`: each dot product equals the target plus `f * q`,
+coefficientwise modulo `M`, for its quotient `q` in row `k` of the third list;
+so quotient row `k` holds the entries from the diagonal rightwards. -/
 private def lowerArray (M : Nat) (f : List Int) :
     List (Array (List Int)) → List (Array (List Int)) → List (List (List Int)) → Bool
   | [], [], [] => true

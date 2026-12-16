@@ -32,20 +32,24 @@ variable {R : Type u} {n m : Nat}
 
 /-- A two-sided rank certificate: a `rank × rank` submatrix `B` of `A` at
 `rows × cols`, and a matrix `adj` and scalar `denom ≠ 0` with
-`B * adj = denom • 1`. The producer fills them with `adjugate B` and
-`det B`; the checker requires only the identity. The index vectors are
-selections, not sets: the checker imposes no ordering or distinctness
-condition on them, and a repeated index fails the nonsingularity test. -/
+`B * adj = denom • 1`. With an exact quotient, the producer fills them with
+`adjugate B` and `det B` up to the sign of its second pass's row order; the
+checker requires only the identities. The
+index vectors are selections, not sets: the checker imposes no ordering or
+distinctness condition on them. Over a domain a repeated index fails the
+nonsingularity test; over a ring with zero divisors it need not. -/
 structure RankCert (R : Type u) (n m : Nat) where
   /-- The certified rank. -/
   rank : Nat
-  /-- Row indices of the nonsingular block, in any order. -/
+  /-- Row indices of the block `B`, in any order. -/
   rows : Vector (Fin n) rank
-  /-- Column indices of the nonsingular block, in any order. -/
+  /-- Column indices of the block `B`, in any order. -/
   cols : Vector (Fin m) rank
-  /-- The nonzero denominator of `B⁻¹`; `det B` for the producer. -/
+  /-- The nonzero scalar `d` of `B * adj = d • 1`. With an exact quotient,
+  the producer's value is `det B` up to sign. -/
   denom : R
-  /-- The numerator of `B⁻¹`; `adjugate B` for the producer. -/
+  /-- The matrix `adj` of `B * adj = denom • 1`. With an exact quotient, the
+  producer's value is `adjugate B`, with the same sign as `denom`. -/
   adj : Matrix R rank rank
 
 /-- Compare literal fields after deciding the natural rank, so the decision

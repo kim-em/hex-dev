@@ -157,7 +157,7 @@ even without Mathlib; the companion's absolute-value notation must use the
 same executable operation. Do not define `LE` or `LT` on the ambient complex
 carrier. Nonreal input is rejected before any order operation is called.
 
-In the pinned Lean `v4.34.0-rc2`, the core law classes are in namespace `Std`.
+In the pinned Lean (`lean-toolchain`), the core law classes are in namespace `Std`.
 Provide `Std.IsLinearOrder` (and its preorder and partial-order parents),
 `Std.LawfulOrderLT`, `Std.LawfulOrderBEq`, `Std.LawfulOrderOrd`,
 `Std.LawfulEqOrd`, `Std.TransOrd`, `Std.LawfulOrderMin`,
@@ -353,8 +353,8 @@ range exactly when it is algebraic over `ℚ`. Clear denominators of a nonzero
 rational annihilator, use `ZPoly.mem_algebraicRoots_iff`, and package the real
 root with `isReal_iff` for surjectivity onto that range.
 
-The [pinned Mathlib source](https://github.com/leanprover-community/mathlib4/blob/1cf325a0cf67aca2b04d76b5380ff6a9e410aefa/Mathlib/FieldTheory/IsRealClosed/Basic.lean)
-contains `IsRealClosed` and `IsRealClosed.of_linearOrderedField`. Require an
+The pinned Mathlib (revision in `lake-manifest.json`), in
+`Mathlib/FieldTheory/IsRealClosed/Basic.lean`, contains `IsRealClosed` and `IsRealClosed.of_linearOrderedField`. Require an
 `IsRealClosed RealAlgebraicNumber` instance now. The constructor takes
 nonnegative-square closure and odd-degree-root existence in a `Field` with
 `LinearOrder` and `IsStrictOrderedRing`; it also discharges the semireal
@@ -362,9 +362,8 @@ condition. The shared `Real.instIsRealClosed` is supplied by
 [hex-real-roots-theory](../../HexRealRootsTheory/RealClosed.lean), independently
 of this companion.
 
-Prove square closure using real square-root existence and the complete
-algebraic-coefficient root driver to recover a canonical real witness.
-For any Mathlib polynomial over this field of odd natural degree, convert
+Prove square closure directly from the executable square root: for
+`0 ≤ a`, `a.sqrt h` is the witness, by `sqrt_sq`. For any Mathlib polynomial over this field of odd natural degree, convert
 its finite coefficient support to `RealAlgebraicPoly`, preserving evaluation
 and degree. Apply `IsRealClosed.exists_isRoot_of_odd_natDegree` to its image
 in `ℝ[X]`, using the shared real instance. `RealAlgebraicPoly.contains_roots_iff`

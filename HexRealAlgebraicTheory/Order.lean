@@ -52,6 +52,10 @@ instance (priority := 900) instSemanticDecidableEq : DecidableEq RealAlgebraicNu
     (fun {_ _} => (le_iff _ _).symm) (fun {_ _} => (lt_iff _ _).symm)
     min_toReal max_toReal (fun _ _ => (compare_eq _ _).symm)
 
+/-- The linear order whose data fields are the executable ones: `≤`, `<`,
+their decision procedures, `min`, `max`, `compare` and the semantic
+`DecidableEq`. Only the proof fields come from `linearOrder`, so instance
+paths through `LinearOrder` compute with the native comparison. -/
 instance instLinearOrder : LinearOrder RealAlgebraicNumber where
   le := (· ≤ ·)
   lt := (· < ·)

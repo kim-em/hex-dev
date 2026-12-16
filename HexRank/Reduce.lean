@@ -35,25 +35,28 @@ universe u
 
 variable {R : Type u} {n m : Nat}
 
-/-- The pivot rows, in elimination order, and the pivot columns, strictly
-increasing. -/
+/-- A pivot profile: `rank` pivot rows and `rank` pivot columns. The type
+imposes no condition; `rowReduceWith` returns the rows in elimination order
+and the columns strictly increasing. -/
 structure RankProfile (n m : Nat) where
-  /-- The number of pivots found. -/
+  /-- The number of pivots. -/
   rank : Nat
-  /-- The pivot rows, in elimination order. -/
+  /-- The pivot rows (in elimination order, for the producer's output). -/
   rows : Vector (Fin n) rank
-  /-- The pivot columns, strictly increasing. -/
+  /-- The pivot columns (strictly increasing, for the producer's output). -/
   cols : Vector (Fin m) rank
 
-/-- Output of one fraction-free Gauss-Jordan pass. -/
+/-- Output of one fraction-free Gauss-Jordan pass. The fields' descriptions
+are properties of `rowReduceWith`'s output with an exact quotient, proved in
+the companion; the type itself imposes none. -/
 structure ReducedForm (R : Type u) (n m : Nat) where
   /-- The rank profile. -/
   profile : RankProfile n m
-  /-- The last pivot: the determinant of the pivot block with its rows in
-  elimination order, or `1` when there is no pivot. -/
+  /-- The last pivot: for the producer, the determinant of the pivot block
+  with its rows in elimination order, or `1` when there is no pivot. -/
   denom : R
-  /-- `denom` times the reduced row echelon form, rows left in place, with
-  every non-pivot row zero. -/
+  /-- For the producer, `denom` times the reduced row echelon form, rows
+  left in place, with every non-pivot row zero. -/
   matrix : Matrix R n m
 
 /-- The least-index row outside `used` whose entry in column `j` is nonzero. -/

@@ -31,6 +31,10 @@ namespace RealAlgebraicNumber
 @[expose] def ofAlgebraic (a : AlgebraicNumber) (h : a.isReal = true) :
     RealAlgebraicNumber := ⟨a, h⟩
 
+/-- Packaging keeps the canonical value. -/
+@[simp] theorem toAlgebraic_ofAlgebraic (a : AlgebraicNumber) (h : a.isReal = true) :
+    (ofAlgebraic a h).toAlgebraic = a := rfl
+
 /-- Reject nonreal inputs; a successful check supplies the erased witness. -/
 @[expose] def ofAlgebraic? (a : AlgebraicNumber) : Option RealAlgebraicNumber :=
   if h : a.isReal = true then some (ofAlgebraic a h) else none
