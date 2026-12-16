@@ -16,7 +16,9 @@ the number of distinct polynomials in the certificate checker's sign table.
 Further families scale one input of a single operation: literals and
 non-literal children of one chain for simplification, polynomials for
 `ListPoly.distinct`, a left-deep chain of equations for `Gauss.equations`,
-premises of a refutation's inequality sum, and guards of a guarded rewrite.
+premises of a refutation's inequality sum, guards of a guarded rewrite, pivots
+rejected by Gauss elimination's work estimate, and the two numeric helpers of
+that estimate (`Gauss.words`, `Gauss.capPow`).
 Result checksums traverse the whole output.
 -/
 
@@ -92,6 +94,19 @@ def prepOthers (k : Nat) : List Formula :=
   let cs := (List.range k).map fun (i : Nat) => (.not (.atom [([i + 1], 1)] .eq) : Formula)
   cs ++ cs
 
+/-- `⋀ᵢ x + (i+1) = 0` over one coordinate: `k` linear pivots in `x`. -/
+def prepPivots (k : Nat) : Formula :=
+  conj ((List.range k).map fun i : Nat => .atom [([1], 1), ([0], ((i + 1 : Nat) : Int))] .eq)
+
+/-- A number of `k + 1` 64-bit words. -/
+def prepWords (k : Nat) : Nat := 2 ^ (64 * k)
+
+/-- The capped power `2 ^ k` with cap `2 ^ k`, which saturates only past `k`. -/
+def prepPowers (k : Nat) : Nat × Nat := (2 ^ k, k)
+
+def pivots (φ : Formula) := Gauss.eliminate? 0 0 (fun _ => true) φ
+def words (v : Nat) := Gauss.words v
+def powers (p : Nat × Nat) := Gauss.capPow p.1 2 p.2
 def equations (φ : Formula) := (Gauss.equations false φ).length
 def rows (p : List Formula × List (Nat × Nat)) := inequalitySum p.1 p.2
 def guards (p : List (ListPoly × ListPoly) × Formula) :=
@@ -216,6 +231,45 @@ joining the `k` kept children: expected `Θ(k)`. -/
 setup_benchmark others k => k with prep := prepOthers
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: the `k` pivots of `eliminate?` with work cap `0`, each rejected by
+its work estimate. The pivot-independent exponent data is computed once in
+`Θ(k)` (`rowExps`), and each estimate stops at its first row, which already
+passes the cap (`workOf`): `Θ(k)`. -/
+setup_benchmark pivots k => k with prep := prepPivots
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: one `Nat.log2` of a `k`-word number (`wordsImpl`), which reads the
+limb count and the top limb: `Θ(1)`. -/
+setup_benchmark words _k => 1 with prep := prepWords
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: `O(log k)` squaring steps (`capPowSq`), each a division of the
+`k + 1`-bit cap by the partial power and, below the cap, a multiplication, on
+operands whose sizes double up to `k + 1` bits (at most 257 words here). The
+steps are dominated by the last ones, bounded by schoolbook `Θ(k²)` word
+operations; GMP's subquadratic algorithms do better. The sequential loop it
+replaces made `k` such steps. -/
+setup_benchmark powers k => k * k with prep := prepPowers
+  where {
+    paramSchedule := .custom #[1024, 2048, 4096, 8192, 16384]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3

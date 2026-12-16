@@ -714,6 +714,55 @@ example : Gauss.equations false
 #guard Gauss.equations true (.or (.atom p₀ .ne) (.not (.atom p₁ .eq))) == [p₀, p₁]
 example : Gauss.equations true (.or (.atom p₀ .ne) (.not (.atom p₁ .eq))) = [p₀, p₁] := by
   decide
+-- The work estimate's helpers at their boundaries: word counts at the word
+-- boundaries, bit lengths, and capped powers at unit bases, exponent zero and the cap.
+#guard [Gauss.words 0, Gauss.words (2 ^ 64 - 1), Gauss.words (2 ^ 64), Gauss.words (2 ^ 128 - 1),
+  Gauss.words (2 ^ 128)] == [1, 1, 2, 2, 3]
+example : [Gauss.words 0, Gauss.words (2 ^ 64 - 1), Gauss.words (2 ^ 64),
+    Gauss.words (2 ^ 128 - 1), Gauss.words (2 ^ 128)] = [1, 1, 2, 2, 3] := by decide
+#guard [Gauss.bitLen 0, Gauss.bitLen 1, Gauss.bitLen 2, Gauss.bitLen 3, Gauss.bitLen 255,
+  Gauss.bitLen 256] == [0, 1, 2, 2, 8, 9]
+example : [Gauss.bitLen 0, Gauss.bitLen 1, Gauss.bitLen 2, Gauss.bitLen 3, Gauss.bitLen 255,
+    Gauss.bitLen 256] = [0, 1, 2, 2, 8, 9] := by decide
+#guard [Gauss.capPow 10 0 5, Gauss.capPow 10 1 5, Gauss.capPow 10 2 0, Gauss.capPow 10 3 2,
+  Gauss.capPow 10 3 3, Gauss.capPow 1000 2 9, Gauss.capPow 1000 2 10, Gauss.capPow 1023 2 10,
+  Gauss.capPow 1024 2 10, Gauss.capPow 0 5 1] == [0, 1, 1, 9, 11, 512, 1001, 1024, 1024, 1]
+example : [Gauss.capPow 10 0 5, Gauss.capPow 10 1 5, Gauss.capPow 10 2 0, Gauss.capPow 10 3 2,
+    Gauss.capPow 10 3 3, Gauss.capPow 1000 2 9, Gauss.capPow 1000 2 10, Gauss.capPow 1023 2 10,
+    Gauss.capPow 1024 2 10, Gauss.capPow 0 5 1] = [0, 1, 1, 9, 11, 512, 1001, 1024, 1024, 1] := by
+  decide
+-- An exponent past the cap's bit length saturates at once, however large.
+#guard [Gauss.capPow 0 2 (2 ^ 200), Gauss.capPow 5 3 (2 ^ 100), Gauss.capPow 7 2 3,
+  Gauss.capPow 7 2 2] == [1, 6, 8, 4]
+example : [Gauss.capPow 0 2 (2 ^ 200), Gauss.capPow 5 3 (2 ^ 100), Gauss.capPow 7 2 3,
+    Gauss.capPow 7 2 2] = [1, 6, 8, 4] := by decide
+-- Exponents of 8 or more: a base past the cap, a partial power past the cap, and powers
+-- at and below the cap.
+#guard [Gauss.capPow (2 ^ 64) (2 ^ 65) 64, Gauss.capPow 1000000 1001 8, Gauss.capPow 1000000 10 8,
+  Gauss.capPow 1000000000 10 9, Gauss.capPow 1000000000 10 8, Gauss.capPow 1000000000 3 9,
+  Gauss.capPow 999999999 10 9] ==
+  [2 ^ 64 + 1, 1000001, 1000001, 1000000000, 100000000, 19683, 1000000000]
+example : [Gauss.capPow (2 ^ 64) (2 ^ 65) 64, Gauss.capPow 1000000 1001 8,
+    Gauss.capPow 1000000 10 8, Gauss.capPow 1000000000 10 9, Gauss.capPow 1000000000 10 8,
+    Gauss.capPow 1000000000 3 9, Gauss.capPow 999999999 10 9] =
+    [2 ^ 64 + 1, 1000001, 1000001, 1000000000, 100000000, 19683, 1000000000] := by decide
+-- Work estimates of the pivots of the Gauss examples above, below and at the cap,
+-- with a single-term, a two-term and an empty `c`.
+private def gaussW₁ : Formula :=
+  .and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt)
+private def gaussW₂ : Formula :=
+  .and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
+    (.and (.atom [([0, 0, 1], 1)] .eq) (.atom [([0, 0, 30], 1), ([0, 0, 0], -1)] .lt))
+#guard [Gauss.formulaWork 0 2 2 [([], -1)] gaussW₁,
+  Gauss.formulaWork 0 1000000 2 [([], -1)] gaussW₁,
+  Gauss.formulaWork 2 1000000 1 [([1, 0], -1), ([0, 1], -1)] gaussW₂,
+  Gauss.formulaWork 2 30 1 [([1, 0], -1), ([0, 1], -1)] gaussW₂,
+  Gauss.formulaWork 2 1000000 1 [] gaussW₂] == [3, 32, 1000001, 31, 20]
+example : [Gauss.formulaWork 0 2 2 [([], -1)] gaussW₁,
+    Gauss.formulaWork 0 1000000 2 [([], -1)] gaussW₁,
+    Gauss.formulaWork 2 1000000 1 [([1, 0], -1), ([0, 1], -1)] gaussW₂,
+    Gauss.formulaWork 2 30 1 [([1, 0], -1), ([0, 1], -1)] gaussW₂,
+    Gauss.formulaWork 2 1000000 1 [] gaussW₂] = [3, 32, 1000001, 31, 20] := by decide
 -- Premises read by index; an index past the end or at the wrong kind of premise fails.
 private def prem : List Formula := [.atom p₀ .gt, .atom p₁ .eq, .atom p₂ .le]
 #guard inequalityRows prem [(0, 2), (2, 1)] ==
