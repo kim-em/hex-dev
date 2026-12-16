@@ -67,7 +67,7 @@ libraries:
     done_through: 7
     status: active
   HexRationalFn:
-    deps: [HexPoly, HexPolyFast]
+    deps: [HexPoly, HexPolyFast, HexPolyZGcd]
     mathlib: false
     done_through: 5
     status: active
