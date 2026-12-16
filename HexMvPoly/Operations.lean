@@ -10,6 +10,7 @@ import HexBasic.Fold
 import HexBasic.List
 public import HexMvPoly.Basic
 public import HexMvPoly.DenseMul
+public import HexMvPoly.HeapMul
 
 @[expose] public section
 
@@ -124,7 +125,8 @@ product has fewer cells than there are term products (and at most `2^22`), at
 least `s·t - cells` products land on a monomial already present, so the
 product accumulates into a dense coefficient array over the box
 (`DenseMul.mulDense`) instead of sorting and combining every term product.
-Otherwise it combines the term products once through `ofTerms`. -/
+Otherwise it merges the term products through a heap over the rows of the
+factor with fewer terms (`HeapMul.mulHeap`). -/
 def mulBox [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
     (p q : MvPoly n R cmp) : MvPoly n R cmp :=
   let ds := DenseMul.box p q
@@ -132,7 +134,7 @@ def mulBox [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R]
   if cells < p.termCount * q.termCount ∧ cells ≤ 2 ^ 22 then
     DenseMul.mulDense ds p q
   else
-    ofTerms (DenseMul.products p q)
+    HeapMul.mulHeap p q
 
 /-- Compiled multiplication. The box has at least `max s t` cells, so a
 product with fewer than `32` term products or a single-term factor combines
@@ -152,7 +154,7 @@ through `mulBox`. The test is inlined at each call site. -/
   · exact mul_eq_ofTerms p q
   · split
     · rw [DenseMul.mulDense_eq, mul_eq_foldl_products]
-    · exact mul_eq_ofTerms p q
+    · rw [HeapMul.mulHeap_eq]; exact mul_eq_ofTerms p q
 
 instance [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R] :
     Mul (MvPoly n R cmp) where

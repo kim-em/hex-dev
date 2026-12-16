@@ -444,11 +444,26 @@ order, starting from `0`, so `mulDense_eq` needs no ring laws.
 
 `mulFast` takes the dense branch when there are at least `32` term products,
 neither factor is a single term, `B < s·t` and `B ≤ 2^22`. Then at least
-`s·t - B` products land on a monomial already present. Otherwise the term
-products are sorted and combined once (`ofTerms`, compiled as
-`ofTermsImpl`): on small
-sparse products such as `(x + y)(x + z)`, and on scalings `C c * p`, the
-encoding costs more than it saves. The term-count tests come first, because
+`s·t - B` products land on a monomial already present. Below `32` term
+products, or with a single-term factor, the term products are sorted and
+combined once (`ofTerms`, compiled as `ofTermsImpl`): on small sparse
+products such as `(x + y)(x + z)`, and on scalings `C c * p`, the encoding
+costs more than it saves, and a scaling's products are already in order. The
+remaining sparse products go through heap multiplication,
+`HeapMul.mulHeap` (`HexMvPoly/HeapMul.lean`, Johnson's algorithm in the form
+of Monagan and Pearce). It reads the term products in rows over the factor
+with fewer terms, from a binary max-heap in an array holding each row's next
+product (the root is replaced in place by the next product of its row), and sums
+the products at each monomial as they come out in decreasing order, so it
+never sorts the `s·t` products. The heap pops equal monomials in increasing
+order of the index into `p`, whichever factor the rows run over, which is the
+reference order. The loop checks that
+order, and that successive monomials strictly decrease, as it reads, and
+falls back to `ofTerms` if a check fails, so `mulHeap_eq` holds for every
+comparator and needs no ring laws. Under a monomial order the checks always
+pass (other comparators may pass them too). `mulHeapM` is its ticked twin; it
+ticks before each batch of `1024` products, so it may tick once more after
+the last product is read. The term-count tests come first, because
 `B ≥ max s t` and computing the box costs a pass over both supports; `mulFast`
 is inlined so that a single-term product pays only those tests, and
 `mulBox` holds the box test.
@@ -477,6 +492,7 @@ constant number of comparisons.
 | `add` | linear merge of the sorted term arrays | `O(n · (s+t))` |
 | `neg` | map over values | `O(s)` |
 | `mul` | Gustavson-style: for each term of `p`, translate every term of `q`, then one stable sort and combine | `O(n · s · t · log (s·t))` |
+| `mul` (compiled, sparse, at least `32` products, no single-term factor) | heap merge of the `min s t` rows | `O(n · s · t · log (min s t))` when the order checks pass (always under a monomial order), plus the sort otherwise |
 | `mul` (compiled, box of `B` cells, `k` output terms) | dense accumulation over the exponent box | `O(n · (s + t + k) + s · t + B)` when the cells come out in order (always under `lex`), `O(n · (s + t) + s · t + B + n · k log k)` otherwise |
 | `leadingTerm` | last array entry (compiled); last term-list entry (kernel) | `O(1)` compiled, `O(s)` kernel |
 | `reorder` | rebuild under the new comparator | `O(n · s log s)` |
@@ -491,12 +507,10 @@ constant number of comparisons.
 | `Kernel.evalAt` | structural linear powers and term sum | `O(s · n · (d+1))` coefficient operations |
 
 Multiplication is the one to fix now rather than defer, per design
-principle 7. The chosen algorithm is the sort-and-combine form
-above rather than repeated pairwise `add`, because the latter rebuilds
-intermediate arrays `s` times. The threshold that would justify revisiting
-it is a bench showing sparse inputs where the output support is much
-smaller than `s · t`, in which case a heap-merge over translated rows
-becomes competitive.
+principle 7. The reference is the sort-and-combine form above rather than
+repeated pairwise `add`, because the latter rebuilds intermediate arrays `s`
+times. Compiled sparse multiplication is the heap merge over translated rows,
+which holds `min s t` entries rather than sorting all `s · t` products.
 
 ## API
 
@@ -976,6 +990,7 @@ HexMvPoly/
   Mono.lean          -- Mono n, the monomial API, comparators, IsMonomialOrder
   Basic.lean         -- MvPoly, canonical form, BEq/DecidableEq, C/X/monomial
   DenseMul.lean      -- dense-array multiplication over the exponent box
+  HeapMul.lean       -- heap multiplication of sparse products
   Operations.lean    -- ring operations, coeff laws
   Query.lean         -- support, degrees, vars, leading term
   Eval.lean          -- eval, eval₂, Horner, partialEval
@@ -1281,8 +1296,11 @@ Each step is one PR that builds the whole graph.
    running remainder at every step (`f - q*g` in exact division, and
    `f - q*g - s` in division with remainder, where `s` is the output
    remainder so far), so both loops see the same sequence of leading
-   terms, and the `@[csimp]` equalities follow. Heap multiplication is not
-   yet in place.
+   terms, and the `@[csimp]` equalities follow. Heap multiplication
+   (`HexMvPoly/HeapMul.lean`) is in place: the products read so far,
+   grouped by monomial, plus the heap's pending products are all `s · t`
+   index pairs, so the output is the reference sum whenever the loop's
+   order checks pass.
 4. Add packed exponents as `@[csimp]` forms of comparison-heavy
    operations: multiplication, exact division, `toUnivariate`, merges.
 5. Add the `Int64` accumulator paths.
