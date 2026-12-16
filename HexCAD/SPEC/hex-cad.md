@@ -283,8 +283,9 @@ In dependency order:
 - **T2. Projection witnesses.** Product witnesses over the factor table give
   the hypothesis of `nonempty_delineation_of_signInvariant_collinsProjection`
   at each level; reuses glue P (`HexResultantTheory/CollinsMv.lean`).
-- **T3. Cells.** A checked child is a valid stack cell (`child_valid`) that extends a good
-  path (`PathGood.snoc`), meets
+- **T3. Cells.** A checked child is valid for its subfamily at the base point of its sample
+  (`child_valid`), hence a stack cell over the whole base by the subfamily's
+  root stack; it extends a good path (`PathGood.snoc`), meets
   the fibre over every base point (`child_nonempty`), and the assigned
   children cover the cylinder (`exists_assigned`).
 - **T4. Folds.** A leaf's Kleene value holds on its whole cell

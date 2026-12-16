@@ -68,8 +68,8 @@ theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cer
   (`Formula.lean`, T6) state the result in the shape of Tau Ceti's
   `exists_isQF_realize_iff`.
 
-`checkQE_sound_of` (`Cert.lean`) is generic in the operator: it handles a
-closed matrix directly and otherwise applies the induction on fuel
+`checkQE_sound_of` (`Cert.lean`) is generic in the operator: it handles
+arity `0` directly and otherwise applies the induction on fuel
 `checkCover_sound` at the root. Both take a `LevelSound op Good`: an
 invariant `Good path σ k` of the checker's path `path`, which records each
 level's family and each child's subfamily, whose members are the path factors,
