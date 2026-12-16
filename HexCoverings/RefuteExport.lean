@@ -318,7 +318,8 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let k := s.size
     let fam := unionAll (children.map (·.info.boundary))
     let famK := fam.map (toK (k + 1))
-    let roots := fam.map fun p => ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
+    let roots ← fam.mapM fun p => do
+      return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
       (roots.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
     let reqs : List (Nat × Poly n) :=

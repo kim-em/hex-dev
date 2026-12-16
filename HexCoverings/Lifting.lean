@@ -12,6 +12,7 @@ public import HexCoverings.Projection
 public import HexNumberField.Convert
 public import HexRealAlgebraic.FieldSign
 public import HexRealRoots.Var
+public import HexBerlekampZassenhaus.Ticked
 
 @[expose] public section
 
@@ -132,6 +133,18 @@ def realRootsZ (p : ZPoly) : Array RAN :=
     if f.natDegree = 0 || ZPoly.rootCount f = 0 then acc
     else acc ++ ZPoly.realAlgebraicRoots f) #[]
   (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
+
+/-- Ticked twin of `realRootsZ`, factoring through `ZPoly.factorizeM` and running
+`tick` before each factor's root count. Its roots are untrusted. -/
+def realRootsZM {m : Type → Type} [Monad m] (tick : m PUnit) (p : ZPoly) :
+    m (Array RAN) := do
+  if p.natDegree = 0 then return #[]
+  let factorization ← ZPoly.factorizeM tick p
+  let roots ← factorization.factors.foldlM (fun acc (f, _) => do
+    tick
+    pure <| if f.natDegree = 0 || ZPoly.rootCount f = 0 then acc
+      else acc ++ ZPoly.realAlgebraicRoots f) #[]
+  pure (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
 
 /-- Distinct real roots, increasing, of a specialized polynomial. The
 nullified polynomial has no boundary and returns no roots. -/
@@ -331,6 +344,21 @@ def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array
     candidates.filterM fun x => fieldRoot? s[i]! x f
   | _ => return candidates.filter fun x => evalUni cs x == 0
 
+/-- Ticked twin of `eliminantRoots`, through `realRootsZM`. -/
+def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (s : Array RAN) (p : Poly n) (cs : Array RAN) : m (Option (Array RAN)) := do
+  tick
+  let some r := eliminant s p | return none
+  if r.coeffs.all (· == 0) then return none
+  let candidates := (← realRootsZM tick r).filter fun x =>
+    !excludesZero cs x 64 && !excludesZero cs x 512
+  tick
+  match Sample.irrational s with
+  | [i] =>
+    let f := specializeField s i p
+    pure (candidates.filterM fun x => fieldRoot? s[i]! x f)
+  | _ => pure (some (candidates.filter fun x => evalUni cs x == 0))
+
 /-- Stack boundaries of polynomial `p` over the prefix `s`. -/
 def rootsOver (s : Array RAN) (p : Poly n) : Array RAN :=
   rootsWith s p (specialize s p)
@@ -341,5 +369,18 @@ where
     match cs.mapM RealAlgebraicNumber.toRat? with
     | some qs => realRootsZ (ratToZPoly qs)
     | none => (eliminantRoots s p cs).getD (realRoots cs)
+
+/-- Ticked twin of `rootsOver.rootsWith`, through `realRootsZM` and `eliminantRootsM`. -/
+def rootsWithM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (s : Array RAN) (p : Poly n) (cs : Array RAN) : m (Array RAN) := do
+  if cs.all (· == 0) then return #[]
+  match cs.mapM RealAlgebraicNumber.toRat? with
+  | some qs => realRootsZM tick (ratToZPoly qs)
+  | none => return (← eliminantRootsM tick s p cs).getD (realRoots cs)
+
+/-- Ticked twin of `rootsOver`. -/
+def rootsOverM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (s : Array RAN) (p : Poly n) : m (Array RAN) :=
+  rootsWithM tick s p (specialize s p)
 
 end Hex.Coverings

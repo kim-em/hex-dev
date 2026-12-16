@@ -565,7 +565,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
     let fibres := fibres.map (·.1)
     let roots ← famL.mapM fun (p, _) => do
       tick
-      return ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
+      return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
       (roots.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
     let es := (← (stackOfM tick s fam.toArray op : m _)).roots
