@@ -156,7 +156,8 @@ def run() -> None:
         (directory / "lean-toolchain").write_bytes((ROOT / "lean-toolchain").read_bytes())
         # The included source gets private names; only our counted wrappers use --wrap.
         source = ROOT / "HexGroebner/ffi/matrix_scan.c"
-        (directory / "probe.c").write_text('''#include <assert.h>
+        # The feature macro precedes the template, whose SOURCE placeholder it would match.
+        (directory / "probe.c").write_text("#if defined(__linux__) && !defined(_GNU_SOURCE)\n#define _GNU_SOURCE\n#endif\n" + '''#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include RUNTIME_HEADER
@@ -779,7 +780,7 @@ static uint64_t group_jobs=0,group_widths=0;
 #define HEX_GROEBNER_GROUP_BINARY(packed,words) ((void)(packed),__atomic_fetch_add(&group_jobs,1,__ATOMIC_RELAXED),__atomic_fetch_or(&group_widths,(words),__ATOMIC_RELAXED))
 static uint64_t binary_sparse=0,binary_words=0,binary_high_words=0;
 #define HEX_GROEBNER_BINARY_SCAN_USED() (++binary_scans)
-#define HEX_GROEBNER_BINARY_PIVOTS_USED(n) (++binary_frames,binary_bytes+=lean_sarray_size(c.binary_rows)+lean_sarray_size(c.binary_meta)+(c.project_rows?lean_sarray_size(c.project_rows):0)+(c.project_meta?lean_sarray_size(c.project_meta):0)+(c.project_table?lean_sarray_size(c.project_table):0))
+#define HEX_GROEBNER_BINARY_PIVOTS_USED(n) (++binary_frames,binary_bytes+=c.binary_bytes+lean_sarray_size(c.binary_meta)+(c.project_rows?c.project_bytes:0)+(c.project_meta?lean_sarray_size(c.project_meta):0)+(c.project_table?lean_sarray_size(c.project_table):0))
 #define HEX_GROEBNER_BINARY_SPARSE_USED() (++binary_sparse)
 #define HEX_GROEBNER_BINARY_WORD_USED(id) (++binary_words,(id)>=1024?++binary_high_words:0)
 #define HEX_GROEBNER_MATRIX_ACCEPTED() (++whole_accepted,independent?++whole_independent:++whole_joint)
