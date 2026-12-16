@@ -901,8 +901,9 @@ the same head, then finite separating interval endpoints, then the checked
 common-product comparison. Open intervals sharing an endpoint are strictly
 ordered; overlapping or whole-line intervals retain the general path.
 Comparison failures propagate; invalid sign codes and encountered equal roots
-are internal errors. Finite insertion sorting preserves the actual input roots
-and their mathematical values.
+are internal errors. Natural merge sorting (`Merge.sort`: ascending-run
+detection, then balanced merging) preserves the actual input roots and their
+mathematical values.
 The companion's `Root.compare_correct` proves that every comparison succeeds
 and agrees with mathematical order in a common ordered real closed field,
 including descriptor pairs on different defining polynomials. The monic linear
@@ -997,8 +998,9 @@ The native tests exercise the total wrapper's zero case and check the ordered la
 Trivial-base agreement is a separate requirement of the full `RootSet` interface.
 `runRoots` times the actual total operation, including global ordering, on this
 repeated-factor input; `runAssembly` retains the intermediate timing anchor.
-The current global insertion sort uses at most quadratically many comparisons,
-with common-polynomial re-encoding for descriptor pairs. These fixed anchors
+The global natural merge sort makes `N - 1` run-detection comparisons and at
+most `N ⌈log₂ k⌉` merge comparisons for `k` ascending runs, with
+common-polynomial re-encoding for descriptor pairs. These fixed anchors
 make no scaling claim and do not complete the required Phase-4 evaluation.
 
 ### Rational generic-route agreement
@@ -2560,8 +2562,8 @@ Native tests cover irrational duplicate roots, the three real roots of an
 irreducible cubic, a mixed quadratic/quartic family, zero and constant
 polynomials, invalid boundary requests and an infinitesimal gap. The local
 contexts include at most two added root levels. Sorting uses native root
-comparison over the original predecessor; reverse insertion takes linearly
-many comparisons on ascending input and quadratically many in the worst case.
+comparison over the original predecessor; natural merge sorting takes `N - 1`
+comparisons on ascending input and `O(N log N)` in the worst case.
 An indexed request traverses the region list. Endpoint requests search that
 list using native root comparisons; requesting every sector by endpoints can
 repeat quadratically many comparisons, but constructs each accepted midpoint
