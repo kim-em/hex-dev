@@ -815,8 +815,8 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     -- over coefficient variables first; their bounds are the only facts the
     -- search receives. Relations between coefficients, such as `π` and `π ^ 2`,
     -- are visible only in the original statement, which is tried next, as
-    -- before, with a fresh heartbeat budget after any failure of the first
-    -- attempt, resource exhaustion included.
+    -- before, after any failure of the first attempt, resource exhaustion
+    -- included. Both attempts share the caller's heartbeat budget.
     let sources := enclosures.foldl (init := #[]) fun acc e =>
       if acc.contains e.source then acc else acc.push e.source
     let saved ← saveState
@@ -825,7 +825,7 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
         if error.isInterrupt then throw error
         saved.restore
         trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
-        withCurrHeartbeats (close #[])
+        close #[]
     return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
 
 /-- Construct a finite proof transactionally from checked preparation data. -/
