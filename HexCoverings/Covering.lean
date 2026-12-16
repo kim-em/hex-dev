@@ -202,7 +202,7 @@ counts at each chain point in a hash map (`Cert.countTable`), and hash-set dedup
 singletons and pairs with `D` distinct, `required` costs `O(r (F + c + L))` list steps and
 polynomial comparisons and `O(s D)` comparisons to deduplicate; this costs `O(F + c + L + r + s)`
 expected hash operations. Counts are unit cost: hashing or comparing a polynomial costs its
-size. -/
+size. Both versions also visit every child. -/
 def requiredImpl (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
     (children : List Node) : List (List Nat) :=
   let arr := fam.toArray
@@ -324,8 +324,8 @@ theorem mcProjectionsArr_toArray (k : Nat) (fam : List KPoly) :
 
 /-- `requiredMcProjection` with the family as an array (`mcProjectionsArr`), so that `n`
 required families read their members in `O(n)` steps rather than `O(n F)` list steps for an
-`F`-member family, deduplicating with a hash set (`eraseDupsOn`): `O(P)` expected hash
-operations for `P` projected entries, against `O(P D)` comparisons for `List.eraseDups` with
+`F`-member family after an `O(F)` conversion, deduplicating with a hash set (`eraseDupsOn`):
+`O(P)` expected hash operations for `P` projected entries, against `O(P D)` comparisons for `List.eraseDups` with
 `D` distinct entries. The projections themselves are computed as before. -/
 def requiredMcProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=

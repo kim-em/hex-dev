@@ -7,7 +7,7 @@
   "schedule": "4 outer trials, AB on even and BA on odd, one leased CPU. Every completed run is retained; no reruns.",
   "outputs_identical": "the bench results agree between arms; emitted search.jsonl, qe.jsonl and the KernelModels/KernelRefutations exports byte-identical on the PR tree",
   "summary": "summary.txt",
-  "finding": "checkDegreeDrop at k = 4, 8, 16, 32: 0.967, 0.843, 0.647, 0.303 times A (566 ms to 172 ms at k = 32); local exponents 1.93 2.54 3.27 (A) and 1.74 2.14 2.19 (B); lean-bench verdict consistent with k^2 in every B run (beta +0.024 to +0.047), inconclusive in every A run (beta +0.573 to +0.586). checkAtoms (few members per child): 0.985-1.014. Kernel replay of the KernelRefutations theorems and the nra goals: per-case medians 0.761-1.082 (median 1.011), against 0.895-1.035 (median 1.005) in the A/A control; the definitions the kernel checks are identical in both arms, and the widest case (refutation0, pairs 0.54-1.04) is the shortest check.",
+  "finding": "checkDegreeDrop at k = 4, 8, 16, 32: 0.967, 0.843, 0.647, 0.303 times A (566 ms to 172 ms at k = 32); local exponents 1.93 2.54 3.27 (A) and 1.74 2.14 2.19 (B); lean-bench verdict consistent with k^2 in every B run on these rungs (beta +0.024 to +0.047), inconclusive in every A run (beta +0.573 to +0.586). checkAtoms (few members per child): 0.985-1.014. Kernel replay of the KernelRefutations theorems and the nra goals: per-case medians 0.761-1.082 (median 1.011), against 0.895-1.035 (median 1.005) in the A/A control; the definitions the kernel checks are identical in both arms; the widest case is refutation0 (pairs 0.54-1.04).",
   "environment": {
     "host": "shared remote build host (192 cores, 2 NUMA nodes, one thread per core)",
     "cpu_model": "AMD EPYC 9R14",

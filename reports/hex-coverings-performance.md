@@ -238,24 +238,26 @@ point's counts through a hash map of its facts (`Cert.countTable`, equal to `loo
 chain's defining members from an array. `requiredMcProjectionImpl` reads the members of each
 required family from an array (`mcProjectionsArr`). The last two deduplicate with the hash-set
 `eraseDupsOn`. Costs count a polynomial hash or comparison as one step; each really costs the
-polynomial's size.
+polynomial's size. The bounds are of the replaced reads and deduplication; both versions also
+visit every child, and the replacements first convert the family (`O(F)`).
 - `childOK`, for a child with `m` members of an `F`-member family and `c` facts at its point:
   from `O(m (F + c))` list steps and comparisons to `O(F + c + m)` expected hash operations.
 - `required`, with `r` count reads, `L` chain points, and `s` listed singletons and pairs of
   which `D` are distinct: from `O(r (F + c + L) + s D)` to `O(F + c + L + r + s)`, with `c` now
   the facts at all chain points.
 - `requiredMcProjection`, for `n` required families and `P` projected entries with `D'`
-  distinct: from `O(n F + P D')` to `O(n + P)`, besides the projections themselves.
+  distinct: from `O(n F + P D')` to `O(F + n + P)`, besides the projections themselves.
 
 At the level-1 section child of this certificate, `m`, `F`, `c`, `r`, `s` and `n` are all
 `Θ(k²)`, so these terms fall from `Θ(k⁴)` to `Θ(k²)`. In paired AB/BA runs on one leased CPU
 (`reports/data/hexcoverings-replay-lookups`), `checkDegreeDrop` takes 0.967, 0.843, 0.647
 and 0.303 times the previous time at `k = 4, 8, 16, 32` (566 ms to 172 ms at `k = 32`). The
 local exponents move from 1.93 2.54 3.27 to 1.74 2.14 2.19. lean-bench's verdict moves from
-inconclusive in every run (β +0.57 to +0.59) to consistent with `Θ(k²)` in every run (β +0.02 to
-+0.05). Some per-member reads of the checker
+inconclusive in every run (β +0.57 to +0.59) to consistent with `Θ(k²)` in every run on these
+rungs (β +0.02 to +0.05). Some per-member reads of the checker
 still scan lists:
-- `members.all (· < fam.length)` in `checkNode`;
+- `members.all (· < fam.length)` in `checkNode`, which is `Θ(k⁴)` list steps at the level-1
+  section child if the length is recomputed for each member;
 - `lookup` in `checkSector`;
 - `countOf` in `Cell.mem` and the chain-point checks;
 - the projection-member checks (`Prod.check`).
@@ -263,8 +265,7 @@ Those are kernel-facing definitions and are not changed here. `checkAtoms`, whos
 have few members, is unchanged (0.985–1.014). Kernel replay of the `KernelRefutations`
 theorems and the `nra` goals gives per-case medians of four paired ratios of 0.76–1.08
 (median 1.011), against 0.895–1.035 in an A/A control on the same schedule. The kernel checks
-identical definitions in both arms, and the widest case, `refutation0` (pairs 0.54–1.04), is
-the shortest check.
+identical definitions in both arms; the widest case is `refutation0` (pairs 0.54–1.04).
 
 Export of the same family has the analogous linear scans. Each node maps its boundary
 members to family indices with `fam.findIdx?` (`exportCoverM`,
