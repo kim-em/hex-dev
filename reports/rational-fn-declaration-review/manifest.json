@@ -1,0 +1,70 @@
+{
+  "source_commit": "9486e4a75740443e09712facf02d2ecbaa1d1049",
+  "modules": {
+    "HexRationalFn.lean": "93478ebc49618fb3cfac1dc781cf9f2c58bcf6fa13ef958a91da420e9c22e270",
+    "HexRationalFn/Arithmetic.lean": "d28f16bb94d67c176d210e304aac97861b1c38a0337b518f8da19387fe7b2faa",
+    "HexRationalFn/Basic.lean": "f1af62a5e23d0242681540ec7f8b4eccfd00d9e5de7baafeabc91de838900566",
+    "HexRationalFn/Cert.lean": "e2f2812ff5571594dec88168a68e7488dd965c2dd686e43631a77b7f674fcd47",
+    "HexRationalFn/Derivative.lean": "f34abb8a6f6603c580eed66fccf597d4256f232048bea7556ba7f1d571abb66a",
+    "HexRationalFn/Eval.lean": "96fafa0dc02829160c06651524994e8bb1b179cd117e4e55a9579da366b07411",
+    "HexRationalFn/Field.lean": "3af49f197fa3ca65754277fb51e4210110c6f5c6f738dd745c9b40e7a4bc62ae",
+    "HexRationalFn/Map.lean": "bbf892ce8eab4ba0776b276035df758767c48a114a9baa0e51f889429630098c",
+    "HexRationalFn/Normalize.lean": "de9a95e5624a5b794d3e72648579efd2aa1c7eb227eb6afaf498ac142ea05cf5",
+    "HexRationalFn/Split.lean": "e7bfa4b91b915a398aac20bcc3b8205225f482df23e927ae3ce2dc64a8132a13",
+    "HexRationalFnTheory.lean": "772acef59731f2f6cc7fbdf5489442f2baac32de2aff31ac34ad8e7fde463f10",
+    "HexRationalFnTheory/Correspondence.lean": "9c85a91dd9eab301ecaedf22698eadb4f8254ac3ca78eb29ba749dfe8b3a3d1f",
+    "HexRationalFnTheory/Eval.lean": "0704ecf41ffb802e5bb056842a569313abbfec8d77310484dfa084e338aa2487",
+    "HexRationalFnTheory/Tests.lean": "4d699d454c561732d70b09eb17c975f5b9193417421058ca2fa1c1889a38ac94"
+  },
+  "producer": "reports/rational-fn-declaration-review/audit.lean.txt",
+  "producer_sha256": "9aecc071c48829ad2a4fa3273d97934afead06cbcf14b177a84d34ac2713d3b6",
+  "output": "reports/rational-fn-declaration-review/declaration-use.json",
+  "output_sha256": "132dd40b7e9ae0efa969ea1593a6a6c9ea18feb9359c21b27a8c15a458f6a152",
+  "imports": [
+    "HexRationalFn",
+    "HexRationalFnTheory",
+    "HexRationalFnTheory.Tests",
+    "HexManual.Chapters.HexRationalFn",
+    "HexOrderedFn",
+    "HexOrderedFn.Tests",
+    "HexOrderedFn.InfinitesimalTests",
+    "HexOrderedFn.ExtensionTests",
+    "HexOrderedFnTheory",
+    "HexOrderedFnTheory.Tests",
+    "HexOrderedFnTheory.InfinitesimalTests",
+    "HexOrderedFnTheory.LiouvilleTests",
+    "HexRealClosure",
+    "HexRealClosureTheory",
+    "HexRealClosureTheory.CoefficientEmbeddingTests",
+    "HexRealCoefficients"
+  ],
+  "constants": 583,
+  "handwritten": 276,
+  "handwritten_by_module": {
+    "HexRationalFn/Arithmetic.lean": 39,
+    "HexRationalFn/Basic.lean": 26,
+    "HexRationalFn/Cert.lean": 9,
+    "HexRationalFn/Derivative.lean": 13,
+    "HexRationalFn/Eval.lean": 19,
+    "HexRationalFn/Field.lean": 41,
+    "HexRationalFn/Map.lean": 16,
+    "HexRationalFn/Normalize.lean": 29,
+    "HexRationalFn/Split.lean": 14,
+    "HexRationalFnTheory/Correspondence.lean": 65,
+    "HexRationalFnTheory/Eval.lean": 5
+  },
+  "zero_reference_handwritten": 53,
+  "removal_candidates": 0,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "build_result": "lake build HexRationalFnTheory.UsageAudit: 24629 Lake jobs complete; audit module compiled",
+  "limitations": [
+    "Named proof-body references count non-rfl simp/ext/instance uses; anonymous examples, #guard commands, csimp replacements, rfl/dsimp reductions and unfolded elaboration instances leave no named reference.",
+    "The import closure is the libraries.yml reverse-dependency closure plus listed test modules and the HexRationalFn manual chapter; bench/ and conformance/ are not imported.",
+    "Users include test declarations; nonzero reference counts do not establish production use. Generated declarations are included in the inventory.",
+    "Reference counts are properties of this import closure at the source commit; a later downstream closure changes users even when the production modules are byte-identical."
+  ]
+}

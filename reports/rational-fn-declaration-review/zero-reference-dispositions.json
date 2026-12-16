@@ -1,0 +1,426 @@
+[
+  {
+    "name": "Hex.RationalFn.powWith_eq",
+    "source": "HexRationalFn/Arithmetic.lean",
+    "line": 314,
+    "disposition": "retain: public characterizing API (plan independence)",
+    "evidence": "HexRationalFn/Arithmetic.lean",
+    "evidence_line": 314
+  },
+  {
+    "name": "Hex.RationalFn.subWith_eq",
+    "source": "HexRationalFn/Arithmetic.lean",
+    "line": 320,
+    "disposition": "retain: public characterizing API (plan independence)",
+    "evidence": "HexRationalFn/Arithmetic.lean",
+    "evidence_line": 320
+  },
+  {
+    "name": "Hex.RationalFn.divWith_eq",
+    "source": "HexRationalFn/Arithmetic.lean",
+    "line": 324,
+    "disposition": "retain: public characterizing API (plan independence)",
+    "evidence": "HexRationalFn/Arithmetic.lean",
+    "evidence_line": 324
+  },
+  {
+    "name": "Hex.RationalFn.instLawfulBEq",
+    "source": "HexRationalFn/Basic.lean",
+    "line": 50,
+    "disposition": "retain: instance",
+    "evidence": "HexRationalFn/Basic.lean",
+    "evidence_line": 50
+  },
+  {
+    "name": "Hex.RationalFn.ofPoly_eq",
+    "source": "HexRationalFn/Basic.lean",
+    "line": 89,
+    "disposition": "retain: csimp compiler replacement",
+    "evidence": "HexRationalFn/Basic.lean",
+    "evidence_line": 89
+  },
+  {
+    "name": "Hex.RationalFn.instZero_eq",
+    "source": "HexRationalFn/Basic.lean",
+    "line": 120,
+    "disposition": "retain: csimp compiler replacement",
+    "evidence": "HexRationalFn/Basic.lean",
+    "evidence_line": 120
+  },
+  {
+    "name": "Hex.RationalFn.instOne_eq",
+    "source": "HexRationalFn/Basic.lean",
+    "line": 126,
+    "disposition": "retain: csimp compiler replacement",
+    "evidence": "HexRationalFn/Basic.lean",
+    "evidence_line": 126
+  },
+  {
+    "name": "Hex.RationalFn.den_eq_one",
+    "source": "HexRationalFn/Basic.lean",
+    "line": 174,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Basic.lean",
+    "evidence_line": 174
+  },
+  {
+    "name": "Hex.RationalFn.check_sound",
+    "source": "HexRationalFn/Cert.lean",
+    "line": 49,
+    "disposition": "retain: existing anonymous compiled example",
+    "evidence": "HexRationalFnTheory/Tests.lean",
+    "evidence_line": 70
+  },
+  {
+    "name": "Hex.RationalFn.ofCert?_eq_none",
+    "source": "HexRationalFn/Cert.lean",
+    "line": 60,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Cert.lean",
+    "evidence_line": 60
+  },
+  {
+    "name": "Hex.RationalFn.certify_checks",
+    "source": "HexRationalFn/Cert.lean",
+    "line": 74,
+    "disposition": "retain: SPEC-named characterizing API",
+    "evidence": "HexRationalFn/Cert.lean",
+    "evidence_line": 74
+  },
+  {
+    "name": "Hex.RationalFn.derivativeWith_eq",
+    "source": "HexRationalFn/Derivative.lean",
+    "line": 50,
+    "disposition": "retain: public characterizing API (plan independence)",
+    "evidence": "HexRationalFn/Derivative.lean",
+    "evidence_line": 50
+  },
+  {
+    "name": "Hex.RationalFn.derivative_C",
+    "source": "HexRationalFn/Derivative.lean",
+    "line": 116,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Derivative.lean",
+    "evidence_line": 116
+  },
+  {
+    "name": "Hex.RationalFn.derivative_X",
+    "source": "HexRationalFn/Derivative.lean",
+    "line": 121,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Derivative.lean",
+    "evidence_line": 121
+  },
+  {
+    "name": "Hex.RationalFn.regular_neg",
+    "source": "HexRationalFn/Eval.lean",
+    "line": 100,
+    "disposition": "retain: rfl characterization",
+    "evidence": "HexRationalFn/Eval.lean",
+    "evidence_line": 100
+  },
+  {
+    "name": "Hex.RationalFn.regular_sub",
+    "source": "HexRationalFn/Eval.lean",
+    "line": 103,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Eval.lean",
+    "evidence_line": 103
+  },
+  {
+    "name": "Hex.RationalFn.eval?_div",
+    "source": "HexRationalFn/Eval.lean",
+    "line": 180,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Eval.lean",
+    "evidence_line": 180
+  },
+  {
+    "name": "Hex.RationalFn.mapCoeffs_div",
+    "source": "HexRationalFn/Map.lean",
+    "line": 149,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Map.lean",
+    "evidence_line": 149
+  },
+  {
+    "name": "Hex.RationalFn.liftConstants",
+    "source": "HexRationalFn/Map.lean",
+    "line": 166,
+    "disposition": "retain: SPEC-named executable API (conformance #guard, bench workload)",
+    "evidence": "conformance/HexRationalFn/Conformance.lean",
+    "evidence_line": 53
+  },
+  {
+    "name": "Hex.RationalFn.exact_remainder",
+    "source": "HexRationalFn/Normalize.lean",
+    "line": 52,
+    "disposition": "retain: SPEC-required characterizing API",
+    "evidence": "HexRationalFn/Normalize.lean",
+    "evidence_line": 52
+  },
+  {
+    "name": "Hex.RationalFn.normalizeWith_one",
+    "source": "HexRationalFn/Normalize.lean",
+    "line": 108,
+    "disposition": "retain: SPEC-named characterizing API",
+    "evidence": "HexRationalFn/Normalize.lean",
+    "evidence_line": 108
+  },
+  {
+    "name": "Hex.RationalFn.normalizeWith_eq",
+    "source": "HexRationalFn/Normalize.lean",
+    "line": 145,
+    "disposition": "retain: public characterizing API (plan independence)",
+    "evidence": "HexRationalFn/Normalize.lean",
+    "evidence_line": 145
+  },
+  {
+    "name": "Hex.RationalFn.ofFraction?_eq_none",
+    "source": "HexRationalFn/Normalize.lean",
+    "line": 159,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Normalize.lean",
+    "evidence_line": 159
+  },
+  {
+    "name": "Hex.RationalFn.normalize_mul",
+    "source": "HexRationalFn/Normalize.lean",
+    "line": 164,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFn/Normalize.lean",
+    "evidence_line": 164
+  },
+  {
+    "name": "Hex.RationalFn.cancelWith_one",
+    "source": "HexRationalFn/Normalize.lean",
+    "line": 215,
+    "disposition": "retain: SPEC-named characterizing API",
+    "evidence": "HexRationalFn/Normalize.lean",
+    "evidence_line": 215
+  },
+  {
+    "name": "Hex.RationalFn.splitWith_eq",
+    "source": "HexRationalFn/Split.lean",
+    "line": 131,
+    "disposition": "retain: public characterizing API (plan independence)",
+    "evidence": "HexRationalFn/Split.lean",
+    "evidence_line": 131
+  },
+  {
+    "name": "HexRationalFnTheory.coreField_eq",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 102,
+    "disposition": "retain: existing anonymous compiled example",
+    "evidence": "HexRealClosureTheory/SpecializeNested.lean",
+    "evidence_line": 1184
+  },
+  {
+    "name": "HexRationalFnTheory.monic_den",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 146,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 146
+  },
+  {
+    "name": "HexRationalFnTheory.algEquiv",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 271,
+    "disposition": "retain: SPEC-named characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 271
+  },
+  {
+    "name": "HexRationalFnTheory.toRatFunc_neg",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 275,
+    "disposition": "retain: simp characterization API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 275
+  },
+  {
+    "name": "HexRationalFnTheory.toRatFunc_sub",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 278,
+    "disposition": "retain: simp characterization API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 278
+  },
+  {
+    "name": "HexRationalFnTheory.inv?_eq_none",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 289,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 289
+  },
+  {
+    "name": "HexRationalFnTheory.div?_eq_none",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 297,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 297
+  },
+  {
+    "name": "HexRationalFnTheory.inv?_eq_some",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 305,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 305
+  },
+  {
+    "name": "HexRationalFnTheory.div?_eq_some",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 310,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 310
+  },
+  {
+    "name": "HexRationalFnTheory.toRatFunc_pow",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 315,
+    "disposition": "retain: existing anonymous compiled example",
+    "evidence": "HexRationalFnTheory/Tests.lean",
+    "evidence_line": 25
+  },
+  {
+    "name": "HexRationalFnTheory.derivative_spec",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 319,
+    "disposition": "retain: SPEC-required characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 319
+  },
+  {
+    "name": "HexRationalFnTheory.derivative_add",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 329,
+    "disposition": "retain: SPEC-required characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 329
+  },
+  {
+    "name": "HexRationalFnTheory.derivative_mul",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 335,
+    "disposition": "retain: SPEC-required characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 335
+  },
+  {
+    "name": "HexRationalFnTheory.split_spec",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 342,
+    "disposition": "retain: SPEC-named characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 342
+  },
+  {
+    "name": "HexRationalFnTheory.toPoly?_eq_some",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 350,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 350
+  },
+  {
+    "name": "HexRationalFnTheory.normalize_spec",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 356,
+    "disposition": "retain: SPEC-named characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 356
+  },
+  {
+    "name": "HexRationalFnTheory.normalizeWith_spec",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 364,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 364
+  },
+  {
+    "name": "HexRationalFnTheory.coeffMap_injective",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 466,
+    "disposition": "retain: SPEC-required characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 466
+  },
+  {
+    "name": "HexRationalFnTheory.mapHom_id",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 473,
+    "disposition": "retain: SPEC-required characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 473
+  },
+  {
+    "name": "HexRationalFnTheory.mapHom_comp",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 489,
+    "disposition": "retain: SPEC-required characterizing API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 489
+  },
+  {
+    "name": "HexRationalFnTheory.coeffMap_add",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 509,
+    "disposition": "retain: simp characterization API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 509
+  },
+  {
+    "name": "HexRationalFnTheory.coeffMap_mul",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 514,
+    "disposition": "retain: simp characterization API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 514
+  },
+  {
+    "name": "HexRationalFnTheory.coeffMap_C",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 545,
+    "disposition": "retain: simp characterization API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 535
+  },
+  {
+    "name": "HexRationalFnTheory.coeffMap_X",
+    "source": "HexRationalFnTheory/Correspondence.lean",
+    "line": 551,
+    "disposition": "retain: simp characterization API",
+    "evidence": "HexRationalFnTheory/Correspondence.lean",
+    "evidence_line": 551
+  },
+  {
+    "name": "HexRationalFnTheory.eval?_eq_some",
+    "source": "HexRationalFnTheory/Eval.lean",
+    "line": 27,
+    "disposition": "retain: SPEC-named characterizing API",
+    "evidence": "HexRationalFnTheory/Eval.lean",
+    "evidence_line": 27
+  },
+  {
+    "name": "HexRationalFnTheory.eval_eq_zero_of_none",
+    "source": "HexRationalFnTheory/Eval.lean",
+    "line": 40,
+    "disposition": "retain: existing anonymous compiled example",
+    "evidence": "HexRationalFnTheory/Tests.lean",
+    "evidence_line": 46
+  },
+  {
+    "name": "HexRationalFnTheory.eval?_normalize",
+    "source": "HexRationalFnTheory/Eval.lean",
+    "line": 47,
+    "disposition": "retain: public characterizing API",
+    "evidence": "HexRationalFnTheory/Eval.lean",
+    "evidence_line": 47
+  }
+]
