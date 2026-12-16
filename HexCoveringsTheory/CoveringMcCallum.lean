@@ -33,7 +33,7 @@ universal statement from a refutation of its negation under either operator, as 
 
 @[expose] public section
 
-open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set HexCADTheory
+open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set HexCoveringsTheory
 
 namespace HexCoveringsTheory
 
@@ -45,7 +45,7 @@ variable {k : ℕ} {fam : List KPoly}
 
 /-! ## The checked projections -/
 
-theorem _root_.HexCADTheory.McSpec.sublist {fam' qs : List KPoly} (hs : McSpec k fam qs)
+theorem _root_.HexCoveringsTheory.McSpec.sublist {fam' qs : List KPoly} (hs : McSpec k fam qs)
     (h : List.Sublist fam' fam) : McSpec k fam' qs := by
   obtain ⟨e, he⟩ := List.sublist_iff_exists_orderEmbedding_getElem?_eq.1 h
   refine ⟨⟨hs.arity, fun f hf ↦ hs.basis f (h.subset hf), fun f hf ↦ hs.discr f (h.subset hf),
@@ -115,7 +115,7 @@ theorem onBase_eq_rmember {S : Set (Fin k → ℝ)} (harity : ∀ f ∈ fam, ∀
 whose members are the level members at the indices `M` delineates them over the base, padded by
 zeros: every stack cell is an analytic submanifold on which every member of `loc` not nullified
 on the base has constant order. -/
-theorem _root_.HexCADTheory.McGood.exists_delineation_of [Nonempty (pathSet path k)]
+theorem _root_.HexCoveringsTheory.McGood.exists_delineation_of [Nonempty (pathSet path k)]
     (hgood : McGood path k) (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
     {loc : List KPoly} (hloc : McFam k (pathSet path k) loc) (M : ℕ → Prop) [DecidablePred M]
     (hM : ∀ i, M i → ∃ f ∈ loc, fam[i]? = some f) (hM' : ∀ f ∈ loc, ∃ i, M i ∧ fam[i]? = some f)
@@ -171,7 +171,7 @@ theorem _root_.HexCADTheory.McGood.exists_delineation_of [Nonempty (pathSet path
 of a covering checked by McCallum's projection is delineated over the base: every stack cell is
 an analytic submanifold on which `q` and `d` have constant order unless nullified on the
 base. -/
-theorem _root_.HexCADTheory.McGood.exists_pair_delineation [Nonempty (pathSet path k)]
+theorem _root_.HexCoveringsTheory.McGood.exists_pair_delineation [Nonempty (pathSet path k)]
     (hgood : McGood path k) (harity : ∀ f ∈ fam, ∀ u ∈ f, u.1.length = k + 1)
     (h : projOK .mcCallum path k fam fams req = true) {q d : ℕ} {f g : KPoly}
     (hf : fam[q]? = some f) (hg : fam[d]? = some g)

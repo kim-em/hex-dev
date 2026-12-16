@@ -91,7 +91,7 @@ operators instantiate it:
 - Collins' operator: `levelSound_collins` (`Cert.lean`, T2 to T5) with
   `σ = path` and `PathGood`.
 - McCallum's: `levelSound_mcCallum` (`McCallum.lean`, T8) with `σ = path`
-  and `McGood`.
+  and `HexCoveringsTheory.McGood`.
 - Lazard's: `levelSound_lazard` (`Lazard.lean`, T9) with `LzGood`. Below the
   root its root counts are read for the Lazard evaluations of nullified
   members. The exponents replayed at the parent sample are the removed

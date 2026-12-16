@@ -66,7 +66,7 @@ Three total helpers of the soundness proof have fallback values, each
   `List.ofFn (bx k y) = y.take k`.
 
 The per-level results that the CAD soundness proof reuses are public and
-keep their names. They are `PathGood`, `projection_signInvariant`,
+in the `HexCoveringsTheory` namespace. They are `PathGood`, `projection_signInvariant`,
 `PathGood.snoc`, `child_valid`, `child_good`, `child_nonempty` and
 `exists_assigned` (`Cover.lean`), and McCallum's lifting (`McSpec`,
 `McGood`, `McCallum.lean`).
