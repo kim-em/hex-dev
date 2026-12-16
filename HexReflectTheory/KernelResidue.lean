@@ -13,6 +13,15 @@ public import HexMvPolyTheory.KernelResidue
 
 public section
 
+/-!
+Interpretation of `hex-reflect`'s residue kernel replay. `Hex.Reflect.Kernel.ringListMod p k e`
+replays a reflected expression with coefficients reduced modulo `p`. For
+`[Hex.ZMod64.Bounds p]`, a commutative ring of characteristic `p > 1` and `varBound e ≤ k`,
+`eval_ringListMod` proves that the residue denotation `denoteMod p` of that list evaluates
+to `e.denote ctx` through `residueHom p`, and `eval_checkedMod` transfers this, under the
+same hypotheses, to any list that passes the structural `Hex.MvPoly.Kernel.beq` check.
+-/
+
 namespace HexReflectTheory.Kernel
 
 open Hex Hex.Reflect Hex.Reflect.Kernel Hex.MvPoly.Kernel

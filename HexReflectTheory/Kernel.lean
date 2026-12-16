@@ -12,6 +12,15 @@ public import HexMvPolyTheory.Aeval
 
 public section
 
+/-!
+Interpretation of `hex-reflect`'s integer kernel replay. `Hex.Reflect.Kernel.ringList k e`
+replays a reflected ring expression as a canonical term list by structural recursion.
+When `varBound e ≤ k`, `eval_ringList` proves that its denotation evaluates to
+`e.denote ctx` under the atom valuation, and `eval_checked` transfers this, under the same
+bound, to any list that passes the structural `Hex.MvPoly.Kernel.beq` check, which is a
+certificate's only computational premise.
+-/
+
 namespace HexReflectTheory.Kernel
 
 open Hex Hex.Reflect Hex.Reflect.Kernel Hex.MvPoly.Kernel

@@ -23,7 +23,10 @@ this companion.
 The Lake library is `HexReflectTheory`, its namespace is
 `HexReflectTheory`, and `HexReflectTheory.lean` is its umbrella. The
 modules are `Carrier.lean` for carrier laws, `Residue.lean` for the residue
-provider, and `Correspondence.lean` for polynomial theorems. It has no
+provider, `Correspondence.lean` for polynomial theorems, `Kernel.lean` and
+`KernelResidue.lean` for the interpretation of hex-reflect's kernel replay,
+and `Display.lean` for the display and closed-numeral normalization of side
+conditions shared by the rank and determinantal-ideal frontends. It has no
 independent conformance, benchmark, or proof-probe target;
 the computational owner tests each registration and conversion path.
 
@@ -165,6 +168,34 @@ The proof is a composition of:
 
 It does not reify the source expression again and does not use Mathlib's
 `ring` tactic to certify each converted input.
+
+## Kernel replay
+
+hex-reflect's `Hex.Reflect.Kernel.ringList k e` and
+`Hex.Reflect.Kernel.ringListMod p k e` replay a reflected expression as
+canonical term lists, by structural recursion only. `Kernel.eval_ringList`
+proves that the list's `denote` evaluates, under
+`eval₂MathlibHom (Int.castRingHom F) (ctxValuation ctx k)`, to `e.denote ctx`
+whenever `varBound e ≤ k`. `Kernel.eval_ringListMod` proves that the residue
+denotation `denoteMod p (ringListMod p k e)` evaluates to `e.denote ctx` through
+`residueHom p F`, for `[Hex.ZMod64.Bounds p]`, a commutative ring `F` with
+`[CharP F p]`, `1 < p` and `varBound e ≤ k`. `Kernel.eval_checked` and
+`Kernel.eval_checkedMod` transfer these, under the same hypotheses including
+`varBound e ≤ k`, to any list `a` with
+`Hex.MvPoly.Kernel.beq (ringList k e) a = true` (respectively `ringListMod p k e`),
+so a certificate's only computational premise is structural list equality.
+
+## Side-condition display
+
+`displayPolynomial` rewrites the evaluation of a quoted polynomial into
+source syntax over the original atoms with a fixed base rewrite set, extended
+by caller-supplied definitions to unfold, showing residue coefficients by
+their signed representatives (`residue_signed`). It uses no local hypothesis
+and changes no denominator. `closedNormNum` attempts a condition that mentions
+no source value variable and no metavariable; type and instance parameters do
+not make a condition symbolic. It tries `one_ne_zero` for `1 ≠ 0` and
+otherwise `norm_num`, equalities included, and returns no proof when the
+condition is not closed or `norm_num` does not prove it.
 
 ## Non-goals
 

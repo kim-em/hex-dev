@@ -14,6 +14,15 @@ public meta import Mathlib.Tactic.NormNum
 
 public section
 
+/-!
+Display and normalization of reflected side conditions, shared by the rank and
+determinantal-ideal frontends. `displayPolynomial` rewrites a quoted polynomial's
+evaluation into source-level syntax over the original atoms, with residue coefficients
+shown as signed representatives. `closedNormNum` attempts closed numeral conditions,
+equalities included, with a `one_ne_zero` shortcut and otherwise `norm_num`; it returns
+`none` on metavariables, on source value variables, or when `norm_num` fails.
+-/
+
 namespace HexReflectTheory
 
 open Hex
