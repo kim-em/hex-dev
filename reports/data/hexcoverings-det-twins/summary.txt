@@ -1,0 +1,21 @@
+== pairs-check.csv
+  cadzero; A median 25.2258 s (n=6); B median 1.775e-05 s (n=6); B/A median 7.001e-07 range 5.21e-07-1.336e-06; results agree
+  emit:hexcad_emit_fixtures; A median 1.25526 s (n=6); B median 1.23208 s (n=6); B/A median 0.9843 range 0.9737-0.9894; results agree
+  emit:hexcoverings_emit_fixtures; A median 1.15501 s (n=6); B median 1.15156 s (n=6); B/A median 1.004 range 0.9931-1.012; results agree
+  collins total over 20 cases: A median 29.99 ms, B median 18.49 ms, B/A median 0.6154 range 0.6028-0.6215; results agree
+== pairs-check-final.csv
+  cadzero; A median 24.9548 s (n=6); B median 1.4485e-05 s (n=6); B/A median 5.826e-07 range 5.543e-07-7.142e-07; results agree
+  emit:hexcad_emit_fixtures; A median 1.24257 s (n=6); B median 1.22176 s (n=6); B/A median 0.9828 range 0.9727-0.9911; results agree
+  emit:hexcoverings_emit_fixtures; A median 1.13183 s (n=6); B median 1.13987 s (n=6); B/A median 1.006 range 0.9802-1.02; results agree
+  collins total over 20 cases: A median 29.78 ms, B median 17.85 ms, B/A median 0.6041 range 0.592-0.6104; results agree
+== pairs-octic.csv
+  octic; A timeout x2 at >= 1800 s; B median 0.0012228 s (n=2); results agree
+== pairs-dense8.csv
+  dense8; A timeout x2 at >= 1800 s; B median 0.0123155 s (n=2); results agree
+== pairs-w12.csv
+  w12; A median 1466.22 s (n=2); B median 426.122 s (n=2); B/A median 0.292 range 0.2724-0.3115; results agree
+== final-octic-dense8.csv (B only)
+  octic: B median 0.1269 ms (n=6), range 0.1239-0.1314 ms
+  dense8: B median 12.39 ms (n=6), range 12.29-12.48 ms
+== kernel-null.csv
+  per-trial kernel total over 40 declarations: A [20.51, 10.64, 9.8, 9.78] s, B [13.22, 11.5, 10.29, 9.99] s; B/A median 1.035 range 0.6447-1.081 (trial 0 is A's first, cold, run)

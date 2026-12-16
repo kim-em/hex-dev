@@ -1,0 +1,28 @@
+{
+  "purpose": "Paired AB/BA timing of the compiled principal subresultant coefficient routes: @[csimp] twins of Cert.projection, Covering.cross, Poly.psc, collinsRaw and crossRaw through one Brown subresultant run, and Poly.pscM's non-resultant branch through DensePoly.pscsM, with every kernel body (Laplace) unchanged.",
+  "arm_A": "fd531344ad (main) plus harness-lakefile.patch and DetTwinTime.lean (conformance/HexCoverings/DetTwinTime.lean)",
+  "arm_B": "the branch plus the same harness; see runs for the commit each file measured",
+  "harness": "hexcoverings_det_twin_time <trial> <order> <arm> <case> [file] (DetTwinTime.lean): octic = Cert.projection 1 [y^8 - 2, 8 y^7]; dense8 = Cert.projection 1 [DetBench's dense 8]; w12 = collinsRaw 8 of the 42-member level-7 family w12bnd-8-42.txt (one Poly 10 per line, coordinate 8); collins = Covering.checkRefutationWith .collins of the exported Collins refutation of each unsat corpus case (search and export untimed); cadzero = Poly.pscM of the zero polynomial against a degree-11 integer polynomial at their degrees (an 11 x 11 Laplace expansion on main). emit:<exe> is the end-to-end run of a fixture emitter, result = sha256 prefix of its output. One CSV line per case: trial,order,arm,case,ns,result.",
+  "schedule": "run_pairs.sh <A> <B> <out> <trials> <timeout> <cases>: trial-major, AB on even trials and BA on odd, both arms adjacent, pinned with taskset to the one core leased for the job (hexr -c 1). An arm over the timeout is recorded as `timeout` with its elapsed ns (censored). Every completed run is retained; no reruns.",
+  "runs": {
+    "pairs-check.csv": "B at c78d2352 (psc/pscM twins before the 2x2 and top-index branches); 6 trials; collins, cadzero, both emitters",
+    "pairs-check-aborted.csv": "B at 4853d62c; launched with octic and dense8 included by mistake and killed after 13 s; retained",
+    "pairs-check-final.csv": "B at 4853d62c (final source); 6 trials; collins, cadzero, both emitters",
+    "final-octic-dense8.csv": "B only at 4853d62c: six runs each of octic and dense8 (A is censored in pairs-octic.csv and pairs-dense8.csv); no header line, columns trial,order,arm,case,ns,result with order and arm B",
+    "pairs-octic.csv": "B at c78d2352; 2 trials, A capped at 1800 s",
+    "pairs-dense8.csv": "B at c78d2352; 2 trials, A capped at 1800 s",
+    "pairs-w12.csv": "B at c78d2352; 2 trials, cap 1800 s; A (main's Laplace collinsRaw) completed",
+    "kernel-null.csv": "reports/data/hexcoverings-replay-time/run_pairs.sh <A> <B> kernel-null.csv 4 <leased cpu>: A = main, B = 4853d62c; kernel recheck of the KernelRefutations theorems and the nra goals of TacticTests"
+  },
+  "outputs_identical": "result column equal across arms for every completed case (summary.txt); FIXTURE-SAME (search.jsonl, qe.jsonl) and KERNEL-SAME (KernelModels, KernelRefutations) at 4853d62c",
+  "summary": "summary.txt (summ.py over the CSVs)",
+  "environment": {
+    "host": "shared remote build host (192 cores, 2 NUMA nodes)",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu": "one core of NUMA node 1 leased per job by hexr; other jobs ran on the remaining cores",
+    "toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "build": "lake build of each arm on the same host (release executables)",
+    "load": "not recorded (shared host)"
+  },
+  "source_note": "Commits after 4853d62c change only docstrings, the SPEC and this report; c78d2352 differs from the final source in the psc/pscM branches for matrices of at most 2 x 2 and the top index, which none of the c78d2352 cases' timed paths are dominated by (pairs-check.csv and pairs-check-final.csv agree)."
+}

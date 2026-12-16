@@ -179,6 +179,30 @@ coefficients is the separate chain-PSC work, which computes all of them from one
 subresultant chain. The `projectDense` rungs are rerun once both land. `Chain.produce`, Brown's chain in this
 library, takes 0.73 s for one generic pair at `d = 32` (`produceWitness`).
 
+The checker's and lifting's own compiled bodies now read their principal subresultant
+coefficients off the same Brown runs as the producers. `Cert.projection`,
+`Covering.cross`, `Poly.psc` (behind `Chain.laplace` and `eliminant`), `collinsRaw`
+and `crossRaw` have `@[csimp]` twins proved equal on all inputs, and their kernel bodies
+are unchanged. `Poly.pscM` (HexCAD's `resultantsM` and `primCertM`) takes zero inputs
+and indices above `0` at the inputs' degrees through `DensePoly.pscsM`. Paired AB/BA runs
+(data and commands in [hexcoverings-det-twins](data/hexcoverings-det-twins/context.json),
+`summary.txt`; main `fd531344a` against the branch, one leased core) measured the
+following. Compiled `checkRefutationWith .collins`, summed over the 20 corpus
+refutations, is 0.60 times main (0.59–0.61, six trials; 17.9 against 29.8 ms).
+`Cert.projection` of `[y⁸ - 2, 8 y⁷]` takes 0.13 ms and of `dense 8` takes 12.3 ms,
+where main exceeds the 1800 s cap in both trials. A zero input against a degree-11
+input in `Poly.pscM` takes 14 µs against main's 25.0 s, an `11 × 11` Laplace
+expansion. Both fixture emitters are unchanged end to end (1.01 and 0.98 times), with
+byte-identical output. On a 42-member family in ten variables taken from a
+covering search (`w12bnd-8-42.txt`, projected in coordinate 8), `collinsRaw 8` takes 426 s against main's 1466 s (0.29 times, two trials;
+identical results); the remaining time is not attributed here. Kernel replay of the
+`KernelRefutations` theorems and `nra` goals, whose kernel bodies are unchanged, is 1.04
+times main (four trials, 0.64–1.08; the 0.64 is main's first, cold run). Compiled code
+still expands Laplace determinants larger than `2 × 2` in the public `Poly.detSquare`,
+`Poly.detSquareM` and `Poly.detMinorM`, and in `Poly.psc` and `Poly.pscM` at formal
+degrees other than the inputs' degrees or at indices above the smaller degree. No
+compiled caller in `HexCoverings` or `HexCAD` reaches them.
+
 **(c) Rational construction dominates the coefficient ladder (`searchCoefficient`,
 `liftCoefficient`).** The adjacent run4 registrations attribute the search's cost to
 lifting: `liftCoefficient` takes 95–100% of `searchCoefficient` at every rung (139.5
