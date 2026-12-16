@@ -77,7 +77,7 @@ from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
 VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
 # Refutations over two and three variables, with algebraic chain points.
-REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8",
+REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", "octic",
             "sphere-product", "random3-6"}
 MUTATED = "sum-squares-negative"
 MUTATIONS = 5

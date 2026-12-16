@@ -13,7 +13,8 @@ verdict must agree with a definite cvc5 verdict; Lean's `unknown` and cvc5's
 cvc5 checks that each isolating interval holds exactly one root and that the
 formula holds at the selected point, and likewise for the literal sample of
 the model certificate. An `unsat` record must report that its refutation
-certificate passed the Lean checker.
+certificate passed the Lean checker; its content is checked by
+`coverings_refutation_flint.py`.
 
 Mode: `if_available`, also under `HEX_REQUIRE_ORACLES=1`: a missing `cvc5`
 import is a SKIP. The required verdict oracle is `coverings_z3.py`, whose Z3

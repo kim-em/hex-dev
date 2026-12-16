@@ -43,9 +43,9 @@ from scripts.oracle.common import OracleMismatch, write_failure  # noqa: E402
 
 VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
-# Models with algebraic samples (degree 2 and 4), each with residues to check.
+# Models with algebraic samples (degree 2, 4 and 8), each with residues to check.
 REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-model",
-            "sphere-section", "tower4-model", "random2-2"}
+            "sphere-section", "tower4-model", "octic-model", "random2-2"}
 
 
 def require(condition, message):

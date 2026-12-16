@@ -88,7 +88,13 @@ def named : List Case := [
   ⟨"lower-factor", 2, conj [at2 ((x - 1) * y) .eq, at2 y .gt]⟩,
   -- A gap whose simplest rational needs a long continued fraction.
   ⟨"narrow-gap", 1, .and (.atom ⟨MvPoly.C 17167680177565 * MvPoly.X 0 - MvPoly.C 27777890035288, .gt⟩)
-    (.atom ⟨MvPoly.C 27777890035288 * MvPoly.X 0 - MvPoly.C 44945570212853, .lt⟩)⟩]
+    (.atom ⟨MvPoly.C 27777890035288 * MvPoly.X 0 - MvPoly.C 44945570212853, .lt⟩)⟩,
+  -- An atom of degree eight in `x`, whose family is never projected: `x⁸ = 2`, `y = x²`
+  -- gives `y = 2^(1/4)`, so `y² = √2 < 2`.
+  ⟨"octic", 2, conj [at2 (x * x * x * x * x * x * x * x - 2) .eq, at2 (y - x * x) .eq,
+    at2 (y * y - 2) .gt]⟩,
+  ⟨"octic-model", 2, conj [at2 (x * x * x * x * x * x * x * x - 2) .eq, at2 (y - x * x) .eq,
+    at2 x .gt]⟩]
 
 /-! # Seeded random formulas -/
 

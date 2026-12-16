@@ -10,9 +10,12 @@ import HexResultant
 
 /-!
 Oracle: none (core); pinned Z3 4.15.4.0 and cvc5 1.5.0 verdicts and model checks through
-`scripts/oracle/coverings_z3.py` and `scripts/oracle/coverings_cvc5.py`, and python-flint 0.9.0
+`scripts/oracle/coverings_z3.py` and `scripts/oracle/coverings_cvc5.py`, python-flint 0.9.0
 univariate residues and their signs at the model sample through
-`scripts/oracle/coverings_flint.py` (CI).
+`scripts/oracle/coverings_flint.py`, and python-flint 0.9.0 checks of the exported refutation
+certificates (root counts, cells, coverage, atom signs and factorizations, and McCallum's
+projection with its product identities) through `scripts/oracle/coverings_refutation_flint.py`
+(CI).
 Mode: always (core); `if_available` (CI), with Z3 and python-flint required under
 `HEX_REQUIRE_ORACLES=1` and cvc5 `if_available` even then.
 Covered operations:
@@ -22,7 +25,8 @@ Covered operations:
   `Chain.resultant`, `Chain.linearRes`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
-- Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`.
+- Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`, and the compiled
+  entry point `solveEIO` with its tick.
 - Refutations: `solve` certifies with `Covering.checkRefutationWith`; `Cert.refutation` and
   `Cert.checkRefutation`, with mutations.
 Covered properties:
@@ -31,16 +35,31 @@ Covered properties:
   return the Laplace `psc 0`; narrowed points reject; `Chain.resultant`
   returns it with or without a certificate, in either argument order; with a linear input it
   is the substitution, with no certificate.
-- Projection contains the leading coefficient, discriminant and resultant factors.
+- Projection contains the leading coefficient (also a nonconstant one), discriminant and
+  resultant factors; the Laplace determinant of an equal pair is the closed form
+  `selfPscs`, so an equal pair adds no projection factor.
+- Determinants are the product of the diagonal of a triangular matrix and the sign of a
+  permutation, up to size 8, `Hex.CAD.Cert.replayDetSize`.
+- `specialize` evaluates every coefficient in the next coordinate exactly.
 - Every `sat` model satisfies the formula exactly; committed verdicts are fixed.
 - Rational sample points lie strictly inside their gaps.
 - Every `unsat` covering's top-level cells cover the real line.
 - Exported model certificates check; mutated signs, scales, coordinates,
-  denominators, intervals, formulas and arities reject, and so does a
-  well-formed sample of the wrong conjugate.
+  denominators, intervals, formulas and arities reject, and so do a
+  well-formed sample of the wrong conjugate and a zero sign claimed for a
+  nonzero value; the enclosure never certifies a zero sign.
 Covered edge cases:
 - Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
-  algebraic samples of degree four, equal pairs and three-variable instances.
+  algebraic samples of degree four and eight, an atom of degree eight, equal
+  pairs, a nonconstant leading coefficient, gaps in the reducta, a constant and
+  an absent coordinate under normalization and reducta, and three-variable
+  instances.
+
+Sizes: determinants reach size 8, the top of the `core` range. Atoms reach degree 8
+in `x₀`, whose family is never projected; in projected coordinates they stay at degree
+at most 4, because the search projects with the Laplace determinant, and the
+discriminant of a member of degree `d` is a determinant of size `2d - 1` (`7! = 5040`
+terms at `d = 4`, about `1.3 · 10¹²` at `d = 8`).
 -/
 
 open Hex Hex.RealFormula Hex.Coverings
@@ -59,15 +78,27 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard (Poly.coeffsIn 1 (x * y * y + c 2 * y - x)).toList == [-x, c 2, x]
 #guard Poly.reductaIn 1 (x * y * y + c 2 * y - x) == [x * y * y + c 2 * y - x, c 2 * y - x, -x]
 #guard Poly.reductaIn 1 (0 : RealFormula.Poly 2) == []
+-- A gap in the degrees: the reductum of `x y³ + y - 1` drops straight to degree one.
+#guard Poly.reductaIn 1 (x * y * y * y + y - c 1) ==
+  [x * y * y * y + y - c 1, y - c 1, c (-1)]
+-- In a coordinate the polynomial does not use, it is its own only reductum.
+#guard Poly.reductaIn 1 (x * x - c 1) == [x * x - c 1]
 #guard (Poly.coeffsIn 0 (x * y * y + c 2 * y - x)).toList == [c 2 * y, y * y - c 1]
 #guard (Poly.coeffsIn 1 (x * x - c 1)).toList == [x * x - c 1]
 #guard Poly.derivIn 1 (x * y * y + c 2 * y - x) == c 2 * x * y + c 2
 #guard Poly.derivIn 0 (x * y * y + c 2 * y - x) == y * y - c 1
 #guard Poly.derivIn 1 (x * x - c 1) == 0
 #guard Poly.normalize (c (-6) * x * y + c 4) == c 3 * x * y - c 2
+-- Zero stays zero, and a constant normalizes to `1` whatever its sign.
+#guard Poly.normalize (0 : RealFormula.Poly 2) == 0 && Poly.normalize (c (-7)) == 1
+-- The leading term is the lexicographically largest, `x` most significant: in `4x - 2y²`
+-- it is `4x`, not the term of higher degree, so the sign is kept.
+#guard Poly.normalize (c 4 * x - c 2 * y * y) == c 2 * x - y * y
 #guard Poly.factors ((x - y) * (x - y) * c 5) == [x - y] ||
   Poly.factors ((x - y) * (x - y) * c 5) == [y - x]
 #guard Poly.factors (c 7) == []
+#guard let fs := Poly.factors (x * y - x)
+  fs.length == 2 && fs.contains x && fs.contains (y - c 1)
 
 /-! # Projection -/
 
@@ -85,6 +116,22 @@ private def verdict {n : Nat} : SearchOutcome n → String
 #guard Poly.detSquare (n := 2) (size := 2) (fun i j => if i = j then 0 else c 1) == c (-1)
 #guard Poly.detSquare (size := 2) (fun i j => #[#[x, y], #[c 1, c 1]][i]![j]!) == x - y
 #guard Poly.detSquare (n := 2) (size := 0) (fun _ _ => 0) == 1
+-- Size 8: an upper-triangular matrix is the product of its diagonal, whatever lies above it;
+-- size 6: the matrix of the cycle `i ↦ i + 1 mod 6`, an odd permutation, scaled by `y`.
+#guard Poly.detSquare (n := 2) (size := 8) (fun i j =>
+    if j.val < i.val then 0
+    else if i = j then #[x, y, x, y, x + c 1, y - c 1, c 2, c (-1)][i.val]!
+    else x * y + c ((i.val + j.val : Nat) : Int)) ==
+  x * y * x * y * (x + c 1) * (y - c 1) * c 2 * c (-1)
+#guard Poly.detSquare (n := 2) (size := 6) (fun i j =>
+    if j.val = (i.val + 1) % 6 then y else 0) == -(y * y * y * y * y * y)
+
+-- Equal pairs: on a reductum and itself the Laplace determinant gives the closed form
+-- `selfPscs`, zero below the degree (two equal columns) and the empty determinant `1` at it.
+#guard [y * y - x, y * y * y - x * y + c 1].all fun f =>
+  let v := Poly.toDense 1 f
+  DensePoly.Subresultant.pscsWith Poly.detSquare v v == DensePoly.selfPscs v &&
+    DensePoly.selfPscs v == List.replicate v.natDegree 0 ++ [1]
 
 -- Chain certificates return the Laplace resultant, over one base variable.
 private def chainAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
@@ -253,6 +300,12 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
 #guard (project 1 [x * x + y * y - c 1, (x - c 1) * (x - c 1) + y * y - c 1]).contains
   (c 2 * x - c 1)
 
+-- A nonconstant leading coefficient: `x y² + y - 1` projects to its leading coefficient
+-- `x` and its discriminant `1 + 4x`.
+#guard
+  let p := project 1 [x * y * y + y - c 1]
+  p.contains x && p.contains (c 4 * x + c 1)
+
 -- `(x - y)²` projects to constants only (its coefficients `1, -2x, x²`).
 #guard project 1 [(x - y) * (x - y)] == [x]
 
@@ -267,9 +320,24 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
 
 /-! # Lifting -/
 
+private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1]))[1]!
+
+-- `specialize` returns the coefficients in the next coordinate: at `x = 1/2` the circle is
+-- `y² - 3/4`; at `x = 0`, `x y` keeps both (zero) coefficients; at `x = √2`, `x² y - y + x²`
+-- is `y + 2`, rational from an irrational coordinate, and `x y + 1` is `√2 y + 1`.
+#guard (specialize #[RealAlgebraicNumber.ofRat (1 / 2)] (x * x + y * y - c 1)).toList.map
+  (·.toRat?) == [some (-3 / 4), some 0, some 1]
+#guard (specialize #[0] (x * y)).toList.map (·.toRat?) == [some 0, some 0]
+#guard (specialize #[sqrt2] (x * x * y - y + x * x)).toList.map (·.toRat?) == [some 2, some 1]
+#guard match (specialize #[sqrt2] (x * y + c 1)).toList with
+  | [a, b] => a.toRat? == some 1 && b == sqrt2 && b.toRat?.isNone
+  | _ => false
+
 #guard (rootsOver #[RealAlgebraicNumber.ofRat (1 / 2)] (x * x + y * y - c 1)).size == 2
 #guard (rootsOver #[RealAlgebraicNumber.ofRat 2] (x * x + y * y - c 1)).size == 0
 #guard nullified #[0] (x * y) && !nullified #[1] (x * y)
+-- Nullified at an irrational coordinate: `x² y - 2y` over `x = √2`.
+#guard nullified #[sqrt2] (x * x * y - c 2 * y) && !nullified #[sqrt2] (x * x * y - y)
 #guard (rootsOver #[0] (x * y)).size == 0
 #guard simplestBetween (some (1 / 3)) (some (1 / 2)) == 2 / 5
 #guard simplestBetween (some (-5 / 2)) (some (-2)) == -7 / 3
@@ -283,6 +351,12 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
   let r := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
   let m := ratBetween (some r[1]!) none
   r[1]! < m
+-- Both ends unbounded give `0`; close ends, one irrational, give a rational strictly between.
+#guard ratBetween none none == 0
+#guard
+  let h := RealAlgebraicNumber.ofRat (3 / 2)
+  let m := ratBetween (some sqrt2) (some h)
+  sqrt2 < m && m < h && m.toRat?.isSome
 
 /-! # Search -/
 
@@ -306,7 +380,7 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
     ("disjunction", "sat"), ("negated-implication", "unsat"),
     ("sphere-section", "sat"), ("sphere-product", "unsat"),
     ("constant-false", "unsat"), ("constant-true", "sat"),
-    ("lower-factor", "sat"), ("narrow-gap", "sat")]
+    ("lower-factor", "sat"), ("narrow-gap", "sat"), ("octic", "unsat"), ("octic-model", "sat")]
 
 -- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
 #guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
@@ -370,6 +444,10 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
       lo := Dyadic.ofIntWithPrec (-4) 0, hi := Dyadic.ofIntWithPrec 4 0 } }
     let zeroDen := { cert with sample := { cert.sample with
       coords := cert.sample.coords.map fun (a, _) => (a, 0) } }
+    -- A zero sign claimed for a nonconstant remainder, here that of `y = √3/2`.
+    let zeroSign := { cert with signs := cert.signs.map fun w =>
+      if w.remainder.size > 1 then { w with sign := 0 } else w }
+    cert.signs.any (·.remainder.size > 1) && !checkModel 2 φ zeroSign &&
     !checkModel 2 φ flip && !checkModel 2 φ drop && !checkModel 2 φ negScale &&
       !checkModel 2 φ coord && !checkModel 2 φ wide && !checkModel 2 φ zeroDen &&
       !checkModel 2 (QF.not twoCircles).kernelBody cert && !checkModel 3 φ cert
@@ -463,3 +541,52 @@ private def sumSquaresCert : Option Cert.RefutationCert := match search sumSquar
 #guard match solve (.atom ⟨0, .gt⟩ : QF 1) with | .unsat _ _ => true | _ => false
 #guard match solve (.ff : QF 0) with | .unsat _ _ => true | _ => false
 #guard match solve (.not (.atom ⟨MvPoly.C 1, .gt⟩) : QF 0) with | .unsat _ _ => true | _ => false
+
+/-! # Zero signs from an enclosure
+
+The enclosure never certifies a zero sign. At the root `1` of `t² - 1` in `(0, 2)` the
+remainder `t - 1` vanishes; the bisection gives up, since its first midpoint is that root,
+so a zero sign needs a Tarski certificate. The sample's own certificate, of `TaQ(m, 1) = 1`,
+does not certify it, and one of `TaQ(m, t - 1) = 0` does. -/
+
+private def rootOne : Option LiteralSample :=
+  let m : ZPoly := DensePoly.ofList [-1, 0, 1]
+  let lo := Dyadic.ofIntWithPrec 0 0
+  let hi := Dyadic.ofIntWithPrec 2 0
+  if h : lo < hi then
+    (IntTarskiCertificate.certify m (LiteralSample.constZ 1) ⟨lo, hi, h⟩).map fun count =>
+      { m, lo, hi, coords := [(DensePoly.ofList [0, 1], 1)], count }
+  else none
+
+#guard match rootOne with
+  | none => false
+  | some s => match s.interval? with
+    | none => false
+    | some I =>
+      let r : ZPoly := DensePoly.ofList [-1, 1]
+      s.check && Enclose.sign s.m r I == 0 && !s.remainderOK r 0 s.count &&
+        (IntTarskiCertificate.certify s.m r I).any (s.remainderOK r 0)
+
+/-! # The compiled entry point
+
+`solveEIO` at `IO`: it refutes `x² + y² < 0` with a certificate that checks, after calling
+its tick, finds a model of the two circles that checks, and stops when its tick throws. -/
+
+/-- info: true -/
+#guard_msgs in
+#eval show IO Bool from do
+  let ticks ← IO.mkRef (0 : Nat)
+  let r ← solveEIO (ε := IO.Error) (ticks.modify (· + 1)) sumSquares
+  let n ← ticks.get
+  let m ← solveEIO (ε := IO.Error) (pure ()) twoCircles
+  let e ← (solveEIO (ε := String) (throw "stop") sumSquares).toBaseIO
+  return n > 0 &&
+    (match r with
+      | .unsat op cert => Covering.checkRefutationWith op 2 sumSquares.kernelBody cert
+      | _ => false) &&
+    (match m with
+      | .sat cert => checkModel 2 twoCircles.kernelBody cert
+      | _ => false) &&
+    (match e with
+      | .error "stop" => true
+      | _ => false)

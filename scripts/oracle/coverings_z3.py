@@ -14,6 +14,8 @@ The same checks apply to the literal sample of the model certificate
 (`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`). An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
+Those fields are metadata; the certificate's content is checked independently by
+`coverings_refutation_flint.py` on the `refutations.jsonl` stream.
 
 Mode: `if_available`. A missing `z3` import is a SKIP unless
 `HEX_REQUIRE_ORACLES=1`.
@@ -37,7 +39,7 @@ VERSION = "z3-solver 4.15.4.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
 REQUIRED = {
     "square-negative", "nlsat-example5", "circle-parabola", "two-circles",
-    "kahan-specialization", "sphere-section", "tower4", "tower8",
+    "kahan-specialization", "sphere-section", "tower4", "tower8", "octic", "octic-model",
 }
 
 
