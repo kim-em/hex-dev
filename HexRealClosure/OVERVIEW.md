@@ -1537,10 +1537,12 @@ identifies the semantic quotient of storage with this field.
 On that quotient, `quotientField` and `quotientOrder` are computable
 dictionaries whose operations are the packed operations lifted to classes:
 `≤` and `<` are the executable comparison, decided on representatives. Their
-laws come from evaluation, which is injective on classes, and
-`quotientOrdered` gives the strict ordered field. The `quotient_add`,
-`quotient_mul`, `quotient_inv`, `quotient_le` and related equations hold by
-`rfl`, and `quotient_compare` ties the executable comparison to the order.
+laws come from evaluation, a strictly monotone ring homomorphism
+`quotientHom` onto the selected values, and `quotientOrdered` gives the strict
+ordered field. The `quotient_add`, `quotient_mul`, `quotient_inv`,
+`quotient_le`, `quotient_compare_mk` and `quotient_decidableLT` equations and
+their relatives hold by `rfl`, and `quotient_compare` ties the executable
+comparison to the order.
 Stored representatives have no asserted field instance.
 
 `BaseContext.Element.isClean` checks integral rational coefficients and
