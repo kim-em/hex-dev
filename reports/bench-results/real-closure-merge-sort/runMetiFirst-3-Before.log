@@ -1,0 +1,9 @@
+Hex.RealClosure.Bench.runMetiFirst    [fixed] repeats=1
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=837c764-dirty, 2026-12-16T08:48:15Z, host=shared-build-host
+  repeat 0  27.616 ms  (×2^3, total 220.931 ms)
+  median: 27.616 ms    min: 27.616 ms    max: 27.616 ms
+  hash: all repeats agree
+  observed hash: 0x1
+  expected hash: matches
+  peak RSS: 91_460 kB (across 1 ok repeat(s))
+exported to /work/w22n-sort/reports/bench-results/real-closure-merge-sort/runMetiFirst-3-Before.json

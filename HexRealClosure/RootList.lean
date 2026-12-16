@@ -24,7 +24,8 @@ variable {registry : BaseContext.Registry} {parent : Context registry}
 /-- Order and deduplicate root handles before constructing arithmetic contexts,
 using the existing compatible selected-root comparator. The first handle of
 each group of roots equal by value is retained. Concatenated sorted root lists
-cost `N - 1` adjacent comparisons plus `O(N log k)` comparisons for `k` lists. -/
+cost `N - 1` run-detection comparisons plus at most `N ⌈log₂ k⌉` merge
+comparisons for `k` lists. -/
 @[expose] def sort (roots : List (Root parent)) : List (Root parent) :=
   match Merge.sort (ε := Empty) (fun a b => .ok (a.compare b)) (fun a _ => .ok a) roots with
   | .ok out => out

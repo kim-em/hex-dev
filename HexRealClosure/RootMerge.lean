@@ -11,10 +11,14 @@ public section
 # Natural merge sort with a fallible comparator
 
 Root lists are ordered by splitting the input into maximal ascending runs and
-merging the runs pairwise in a balanced tree. A list made of `k` ascending
-runs costs `N - 1` adjacent comparisons, which certify order inside each run,
-plus `O(N log k)` comparisons for the merges; the worst case is `O(N log N)`.
-Concatenated sorted factor lists therefore cost one merge per tree level.
+merging the runs pairwise in a balanced tree. Run detection makes `N - 1`
+comparisons on an input of length `N ≥ 1` (fewer if a diagnostic stops it);
+each compares the next element with the current run's retained last element,
+which after an accepted tie is the kept representative. Every merge comparison
+consumes at least one element and the balanced tree over `k ≥ 1` runs has at
+most `⌈log₂ k⌉` levels, so merging costs at most `N ⌈log₂ k⌉` comparisons and
+the worst case is `O(N log N)`. Callers that already hold strictly ascending
+lists can pass them to `mergeRuns` directly and skip run detection.
 
 The comparator may fail. Failures are returned unchanged. Equal elements are
 passed to `same`, which either returns the retained representative or reports
@@ -74,8 +78,9 @@ reverse before `last`, and start a new run at each descent. -/
   | [] => .ok []
   | first :: rest => ascend cmp same [] first rest
 
-/-- Merge a list of ascending runs by halves, so each element takes part in
-`O(log k)` merges for `k` runs. -/
+/-- Merge a list of runs by halves, so each element takes part in at most
+`⌈log₂ k⌉` merges for `k ≥ 1` runs. Each run must be strictly ascending under
+`cmp`; a single run is returned as supplied, without comparisons. -/
 @[expose] def mergeRuns (cmp : α → α → Except ε Ordering) (same : α → α → Except ε α) :
     List (List α) → Except ε (List α)
   | [] => .ok []

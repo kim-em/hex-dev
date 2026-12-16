@@ -105,8 +105,8 @@ The companion proves producer success and mathematical order in all cases. -/
 
 /-- Sort entries by their selected roots, retaining whole entries and
 comparison diagnostics. Equal roots are an internal duplicate diagnostic.
-Natural merging makes concatenated sorted factor lists cost `N - 1` adjacent
-comparisons plus `O(N log k)` comparisons for `k` lists. -/
+Natural merging makes concatenated sorted factor lists cost `N - 1` run-detection
+comparisons plus at most `N ⌈log₂ k⌉` merge comparisons for `k` lists. -/
 @[expose] def Root.sortBy {sign : E → Int} {context : Ctx} {A : Type x}
     (key : A → Root sign context) (roots : List A) : Except SignDet.BuildError (List A) :=
   Merge.sort (fun a b => (key a).compare (key b)) (fun _ _ => .error .system) roots

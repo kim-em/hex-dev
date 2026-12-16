@@ -1,0 +1,1470 @@
+{
+  "status": "completed",
+  "commits": {
+    "Before": "7b8130ee67645486fa284dc3ab9f73004b0854cd",
+    "After": "837c764060373a0fc95de7d1ecd385dc36c53248"
+  },
+  "executables": {
+    "Before": {
+      "name": "before",
+      "sha256": "3c3cb4dddd1e0fc88621b01b6aa5c357486e3d4c1557aaa808288428fe2c503d"
+    },
+    "After": {
+      "name": "after",
+      "sha256": "cf84a8db2c103f8162b2acc505d8a4bd2207da6fd65e8068ae00951cafc9e28f"
+    }
+  },
+  "targets": [
+    "Hex.RealClosure.Bench.runIsolation",
+    "Hex.RealClosure.Bench.runAssembly",
+    "Hex.RealClosure.Bench.runRoots",
+    "Hex.RealClosure.Bench.runNativeRoots",
+    "Hex.RealClosure.Bench.runMetiFirst"
+  ],
+  "trials": 6,
+  "floor_seconds": 0.2,
+  "cpu": 182,
+  "host": "shared-build-host",
+  "load_start": [
+    154.69,
+    136.72,
+    122.96
+  ],
+  "start": "2026-12-16T08:47:17.356010+00:00",
+  "schedule": "6 trial-major blocks, adjacent Before/After arms, alternating AB/BA",
+  "arms": [
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 0,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        154.69,
+        136.72,
+        122.96
+      ],
+      "load_after": [
+        154.69,
+        136.72,
+        122.96
+      ],
+      "elapsed_seconds": 1.2289580789997672,
+      "output": "runIsolation-0-Before.json",
+      "per_call_ms": 0.441781630859375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 0,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        154.69,
+        136.72,
+        122.96
+      ],
+      "load_after": [
+        154.69,
+        136.72,
+        122.96
+      ],
+      "elapsed_seconds": 1.2305804370002988,
+      "output": "runIsolation-0-After.json",
+      "per_call_ms": 0.443520052734375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 0,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        154.69,
+        136.72,
+        122.96
+      ],
+      "load_after": [
+        154.69,
+        136.72,
+        122.96
+      ],
+      "elapsed_seconds": 1.6186661789997743,
+      "output": "runAssembly-0-Before.json",
+      "per_call_ms": 0.3178940927734375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 0,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        154.69,
+        136.72,
+        122.96
+      ],
+      "load_after": [
+        151.91,
+        136.44,
+        122.95
+      ],
+      "elapsed_seconds": 1.6027874720002728,
+      "output": "runAssembly-0-After.json",
+      "per_call_ms": 0.3143260048828125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 0,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        151.91,
+        136.44,
+        122.95
+      ],
+      "load_after": [
+        151.91,
+        136.44,
+        122.95
+      ],
+      "elapsed_seconds": 1.6079809249999926,
+      "output": "runRoots-0-Before.json",
+      "per_call_ms": 10.3684931875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 0,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        151.91,
+        136.44,
+        122.95
+      ],
+      "load_after": [
+        151.91,
+        136.44,
+        122.95
+      ],
+      "elapsed_seconds": 1.6089256459999888,
+      "output": "runRoots-0-After.json",
+      "per_call_ms": 10.45333825
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 0,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        151.91,
+        136.44,
+        122.95
+      ],
+      "load_after": [
+        147.35,
+        135.75,
+        122.8
+      ],
+      "elapsed_seconds": 1.7805437230003918,
+      "output": "runNativeRoots-0-Before.json",
+      "per_call_ms": 11.322948875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 0,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        147.35,
+        135.75,
+        122.8
+      ],
+      "load_after": [
+        147.35,
+        135.75,
+        122.8
+      ],
+      "elapsed_seconds": 1.8081813440003316,
+      "output": "runNativeRoots-0-After.json",
+      "per_call_ms": 11.573079875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 0,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        147.35,
+        135.75,
+        122.8
+      ],
+      "load_after": [
+        147.35,
+        135.75,
+        122.8
+      ],
+      "elapsed_seconds": 1.1311678919996666,
+      "output": "runMetiFirst-0-Before.json",
+      "per_call_ms": 27.292377875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 0,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        147.35,
+        135.75,
+        122.8
+      ],
+      "load_after": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "elapsed_seconds": 1.1306286039998668,
+      "output": "runMetiFirst-0-After.json",
+      "per_call_ms": 26.82754275
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 1,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "load_after": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "elapsed_seconds": 1.2250272060000498,
+      "output": "runIsolation-1-After.json",
+      "per_call_ms": 0.435231318359375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 1,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "load_after": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "elapsed_seconds": 1.2182615619999524,
+      "output": "runIsolation-1-Before.json",
+      "per_call_ms": 0.439734755859375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 1,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "load_after": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "elapsed_seconds": 1.6013117709999278,
+      "output": "runAssembly-1-After.json",
+      "per_call_ms": 0.314039205078125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 1,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        143.08,
+        135.06,
+        122.64
+      ],
+      "load_after": [
+        138.99,
+        134.34,
+        122.48
+      ],
+      "elapsed_seconds": 1.6838400199999342,
+      "output": "runAssembly-1-Before.json",
+      "per_call_ms": 0.3309485546875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 1,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        138.99,
+        134.34,
+        122.48
+      ],
+      "load_after": [
+        138.99,
+        134.34,
+        122.48
+      ],
+      "elapsed_seconds": 1.623400681000021,
+      "output": "runRoots-1-After.json",
+      "per_call_ms": 10.069813625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 1,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        138.99,
+        134.34,
+        122.48
+      ],
+      "load_after": [
+        138.99,
+        134.34,
+        122.48
+      ],
+      "elapsed_seconds": 1.6715202870000212,
+      "output": "runRoots-1-Before.json",
+      "per_call_ms": 10.396163125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 1,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        138.99,
+        134.34,
+        122.48
+      ],
+      "load_after": [
+        135.55,
+        133.7,
+        122.33
+      ],
+      "elapsed_seconds": 1.8001227790000485,
+      "output": "runNativeRoots-1-After.json",
+      "per_call_ms": 11.7460091875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 1,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        135.55,
+        133.7,
+        122.33
+      ],
+      "load_after": [
+        135.55,
+        133.7,
+        122.33
+      ],
+      "elapsed_seconds": 1.7836569330002021,
+      "output": "runNativeRoots-1-Before.json",
+      "per_call_ms": 11.7568373125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 1,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        135.55,
+        133.7,
+        122.33
+      ],
+      "load_after": [
+        135.55,
+        133.7,
+        122.33
+      ],
+      "elapsed_seconds": 1.1324482200002421,
+      "output": "runMetiFirst-1-After.json",
+      "per_call_ms": 27.093758875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 1,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        135.55,
+        133.7,
+        122.33
+      ],
+      "load_after": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "elapsed_seconds": 1.1278427009997358,
+      "output": "runMetiFirst-1-Before.json",
+      "per_call_ms": 27.08334
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 2,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "load_after": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "elapsed_seconds": 1.2310277029996541,
+      "output": "runIsolation-2-Before.json",
+      "per_call_ms": 0.446012626953125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 2,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "load_after": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "elapsed_seconds": 1.2328258439997626,
+      "output": "runIsolation-2-After.json",
+      "per_call_ms": 0.439491548828125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 2,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "load_after": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "elapsed_seconds": 1.6640320349997637,
+      "output": "runAssembly-2-Before.json",
+      "per_call_ms": 0.329459951171875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 2,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        131.26,
+        132.85,
+        122.12
+      ],
+      "load_after": [
+        127.47,
+        132.04,
+        121.91
+      ],
+      "elapsed_seconds": 1.6336347880001085,
+      "output": "runAssembly-2-After.json",
+      "per_call_ms": 0.3284403896484375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 2,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        127.47,
+        132.04,
+        121.91
+      ],
+      "load_after": [
+        127.47,
+        132.04,
+        121.91
+      ],
+      "elapsed_seconds": 1.6290452649996041,
+      "output": "runRoots-2-Before.json",
+      "per_call_ms": 10.419449
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 2,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        127.47,
+        132.04,
+        121.91
+      ],
+      "load_after": [
+        127.47,
+        132.04,
+        121.91
+      ],
+      "elapsed_seconds": 1.5875629529996331,
+      "output": "runRoots-2-After.json",
+      "per_call_ms": 10.015767625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 2,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        127.47,
+        132.04,
+        121.91
+      ],
+      "load_after": [
+        124.55,
+        131.35,
+        121.74
+      ],
+      "elapsed_seconds": 1.7575399279999147,
+      "output": "runNativeRoots-2-Before.json",
+      "per_call_ms": 11.4082811875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 2,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        124.55,
+        131.35,
+        121.74
+      ],
+      "load_after": [
+        124.55,
+        131.35,
+        121.74
+      ],
+      "elapsed_seconds": 1.8090781440000683,
+      "output": "runNativeRoots-2-After.json",
+      "per_call_ms": 11.81558440625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 2,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        124.55,
+        131.35,
+        121.74
+      ],
+      "load_after": [
+        124.55,
+        131.35,
+        121.74
+      ],
+      "elapsed_seconds": 1.1357664060001298,
+      "output": "runMetiFirst-2-Before.json",
+      "per_call_ms": 27.26546625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 2,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        124.55,
+        131.35,
+        121.74
+      ],
+      "load_after": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "elapsed_seconds": 1.1484213510002519,
+      "output": "runMetiFirst-2-After.json",
+      "per_call_ms": 27.460674875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 3,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "load_after": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "elapsed_seconds": 1.235495938999975,
+      "output": "runIsolation-3-After.json",
+      "per_call_ms": 0.4462586171875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 3,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "load_after": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "elapsed_seconds": 1.218376453000019,
+      "output": "runIsolation-3-Before.json",
+      "per_call_ms": 0.440440708984375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 3,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "load_after": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "elapsed_seconds": 1.7014987580000707,
+      "output": "runAssembly-3-After.json",
+      "per_call_ms": 0.3475476015625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 3,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        122.75,
+        130.87,
+        121.64
+      ],
+      "load_after": [
+        121.0,
+        130.37,
+        121.53
+      ],
+      "elapsed_seconds": 1.6640743080001812,
+      "output": "runAssembly-3-Before.json",
+      "per_call_ms": 0.3304475693359375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 3,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        121.0,
+        130.37,
+        121.53
+      ],
+      "load_after": [
+        121.0,
+        130.37,
+        121.53
+      ],
+      "elapsed_seconds": 1.6549346509996212,
+      "output": "runRoots-3-After.json",
+      "per_call_ms": 10.479016875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 3,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        121.0,
+        130.37,
+        121.53
+      ],
+      "load_after": [
+        121.0,
+        130.37,
+        121.53
+      ],
+      "elapsed_seconds": 1.6130006569997022,
+      "output": "runRoots-3-Before.json",
+      "per_call_ms": 10.001064875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 3,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        121.0,
+        130.37,
+        121.53
+      ],
+      "load_after": [
+        118.36,
+        129.67,
+        121.35
+      ],
+      "elapsed_seconds": 1.7793560919999436,
+      "output": "runNativeRoots-3-After.json",
+      "per_call_ms": 11.54032103125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 3,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        118.36,
+        129.67,
+        121.35
+      ],
+      "load_after": [
+        118.36,
+        129.67,
+        121.35
+      ],
+      "elapsed_seconds": 1.7612986059998548,
+      "output": "runNativeRoots-3-Before.json",
+      "per_call_ms": 11.2921875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 3,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        118.36,
+        129.67,
+        121.35
+      ],
+      "load_after": [
+        118.36,
+        129.67,
+        121.35
+      ],
+      "elapsed_seconds": 1.1329445179999311,
+      "output": "runMetiFirst-3-After.json",
+      "per_call_ms": 27.158381375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 3,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        118.36,
+        129.67,
+        121.35
+      ],
+      "load_after": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "elapsed_seconds": 1.1738536299999396,
+      "output": "runMetiFirst-3-Before.json",
+      "per_call_ms": 27.61635675
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 4,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "load_after": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "elapsed_seconds": 1.2339060809999864,
+      "output": "runIsolation-4-Before.json",
+      "per_call_ms": 0.443248740234375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 4,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "load_after": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "elapsed_seconds": 1.206008392000058,
+      "output": "runIsolation-4-After.json",
+      "per_call_ms": 0.435956921875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 4,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "load_after": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "elapsed_seconds": 1.8090914919998795,
+      "output": "runAssembly-4-Before.json",
+      "per_call_ms": 0.3685315771484375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 4,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        116.81,
+        129.16,
+        121.23
+      ],
+      "load_after": [
+        117.39,
+        129.07,
+        121.24
+      ],
+      "elapsed_seconds": 1.941581466000116,
+      "output": "runAssembly-4-After.json",
+      "per_call_ms": 0.37925830078125
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 4,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        117.39,
+        129.07,
+        121.24
+      ],
+      "load_after": [
+        117.39,
+        129.07,
+        121.24
+      ],
+      "elapsed_seconds": 1.7947896529999525,
+      "output": "runRoots-4-Before.json",
+      "per_call_ms": 11.3151501875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 4,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        117.39,
+        129.07,
+        121.24
+      ],
+      "load_after": [
+        117.39,
+        129.07,
+        121.24
+      ],
+      "elapsed_seconds": 1.834027646999857,
+      "output": "runRoots-4-After.json",
+      "per_call_ms": 11.13639075
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 4,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        117.39,
+        129.07,
+        121.24
+      ],
+      "load_after": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "elapsed_seconds": 1.1510990610004228,
+      "output": "runNativeRoots-4-Before.json",
+      "per_call_ms": 12.5455619375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 4,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "load_after": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "elapsed_seconds": 1.1576810819997263,
+      "output": "runNativeRoots-4-After.json",
+      "per_call_ms": 12.700135625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 4,
+      "arm": "Before",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "load_after": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "elapsed_seconds": 1.2048520990001634,
+      "output": "runMetiFirst-4-Before.json",
+      "per_call_ms": 28.86190525
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 4,
+      "arm": "After",
+      "order": [
+        "Before",
+        "After"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "load_after": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "elapsed_seconds": 1.1887315140002102,
+      "output": "runMetiFirst-4-After.json",
+      "per_call_ms": 27.99719975
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 5,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        118.32,
+        129.07,
+        121.28
+      ],
+      "load_after": [
+        116.37,
+        128.49,
+        121.14
+      ],
+      "elapsed_seconds": 1.267372000999785,
+      "output": "runIsolation-5-After.json",
+      "per_call_ms": 0.4522187890625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runIsolation",
+      "trial": 5,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        116.37,
+        128.49,
+        121.14
+      ],
+      "load_after": [
+        116.37,
+        128.49,
+        121.14
+      ],
+      "elapsed_seconds": 1.2641373390001718,
+      "output": "runIsolation-5-Before.json",
+      "per_call_ms": 0.45306978515625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 5,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        116.37,
+        128.49,
+        121.14
+      ],
+      "load_after": [
+        116.37,
+        128.49,
+        121.14
+      ],
+      "elapsed_seconds": 1.6900162769998133,
+      "output": "runAssembly-5-After.json",
+      "per_call_ms": 0.3283820859375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runAssembly",
+      "trial": 5,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        116.37,
+        128.49,
+        121.14
+      ],
+      "load_after": [
+        113.62,
+        127.72,
+        120.93
+      ],
+      "elapsed_seconds": 1.6662825490002433,
+      "output": "runAssembly-5-Before.json",
+      "per_call_ms": 0.3306048994140625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 5,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        113.62,
+        127.72,
+        120.93
+      ],
+      "load_after": [
+        113.62,
+        127.72,
+        120.93
+      ],
+      "elapsed_seconds": 1.6343100380004216,
+      "output": "runRoots-5-After.json",
+      "per_call_ms": 10.60062865625
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runRoots",
+      "trial": 5,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        113.62,
+        127.72,
+        120.93
+      ],
+      "load_after": [
+        113.62,
+        127.72,
+        120.93
+      ],
+      "elapsed_seconds": 1.6072131490000174,
+      "output": "runRoots-5-Before.json",
+      "per_call_ms": 9.950429375
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 5,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        113.62,
+        127.72,
+        120.93
+      ],
+      "load_after": [
+        111.08,
+        126.96,
+        120.72
+      ],
+      "elapsed_seconds": 1.8314394680000987,
+      "output": "runNativeRoots-5-After.json",
+      "per_call_ms": 11.98791571875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runNativeRoots",
+      "trial": 5,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        111.08,
+        126.96,
+        120.72
+      ],
+      "load_after": [
+        111.08,
+        126.96,
+        120.72
+      ],
+      "elapsed_seconds": 1.7572731399995973,
+      "output": "runNativeRoots-5-Before.json",
+      "per_call_ms": 11.5080386875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 5,
+      "arm": "After",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        111.08,
+        126.96,
+        120.72
+      ],
+      "load_after": [
+        111.08,
+        126.96,
+        120.72
+      ],
+      "elapsed_seconds": 1.1359806850000496,
+      "output": "runMetiFirst-5-After.json",
+      "per_call_ms": 26.868406875
+    },
+    {
+      "target": "Hex.RealClosure.Bench.runMetiFirst",
+      "trial": 5,
+      "arm": "Before",
+      "order": [
+        "After",
+        "Before"
+      ],
+      "exit_code": 0,
+      "load_before": [
+        111.08,
+        126.96,
+        120.72
+      ],
+      "load_after": [
+        111.08,
+        126.96,
+        120.72
+      ],
+      "elapsed_seconds": 1.2048437779999404,
+      "output": "runMetiFirst-5-Before.json",
+      "per_call_ms": 31.350652125
+    }
+  ],
+  "summary": {
+    "Hex.RealClosure.Bench.runIsolation": {
+      "pairs": 6,
+      "before_median_ms": 0.44251518554687497,
+      "after_median_ms": 0.44150580078125,
+      "paired_ratio_median": 0.9939402259192058,
+      "paired_ratio_min": 0.9835491504036327,
+      "paired_ratio_max": 1.0132092880708976,
+      "after_slower_pairs": 2
+    },
+    "Hex.RealClosure.Bench.runAssembly": {
+      "pairs": 6,
+      "before_median_ms": 0.330526234375,
+      "after_median_ms": 0.32841123779296877,
+      "paired_ratio_median": 0.9950909405549158,
+      "paired_ratio_min": 0.9489064104681111,
+      "paired_ratio_max": 1.0517480950485623,
+      "after_slower_pairs": 2
+    },
+    "Hex.RealClosure.Bench.runRoots": {
+      "pairs": 6,
+      "before_median_ms": 10.38232815625,
+      "after_median_ms": 10.4661775625,
+      "paired_ratio_median": 0.9961923656201296,
+      "paired_ratio_min": 0.9612569364272525,
+      "paired_ratio_max": 1.0653438416319596,
+      "after_slower_pairs": 3
+    },
+    "Hex.RealClosure.Bench.runNativeRoots": {
+      "pairs": 6,
+      "before_median_ms": 11.4581599375,
+      "after_median_ms": 11.780796796875,
+      "paired_ratio_median": 1.0220322675875648,
+      "paired_ratio_min": 0.9990789933795812,
+      "paired_ratio_max": 1.0416992890170973,
+      "after_slower_pairs": 5
+    },
+    "Hex.RealClosure.Bench.runMetiFirst": {
+      "pairs": 6,
+      "before_median_ms": 27.4543673125,
+      "after_median_ms": 27.126070125,
+      "paired_ratio_median": 0.9831924171992976,
+      "paired_ratio_min": 0.8570286438658891,
+      "paired_ratio_max": 1.0071595557255508,
+      "after_slower_pairs": 2
+    }
+  },
+  "load_end": [
+    111.08,
+    126.96,
+    120.72
+  ],
+  "executables_unchanged": true
+}
