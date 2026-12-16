@@ -188,4 +188,53 @@ def encodeChecks (seed : Nat) : Bool := Id.run do
     if !check "{\"kind\":\"unchecked_candidate\"," basis then return false
   return true
 
+/-- `text` of one polynomial: its basis entry without the enclosing brackets. -/
+private def termsText (polynomial : RawPolynomial) : String :=
+  (((text #[polynomial]).drop 1).dropEnd 1).toString
+
+/-- `Polynomial.encodeRaw` writes `termsText` of the polynomial's interchange terms
+after its prefix, through the packed native encoder where `Native.Raw.fits`
+holds and the portable encoding elsewhere: every coefficient width, exponent
+width and arity, empty polynomials, and both bounds of `fits`. -/
+def packedChecks (seed : Nat) : Bool := Id.run do
+  let fields : List PrimeField := [⟨7,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,
+    ⟨65521,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,
+    ⟨2147483647,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩]
+  let head := "{\"basis\":["
+  for field in fields do
+    for arity in [0,1,3,22] do
+      for step in ([1,257,65537,4294967295/40] : List Nat) do
+        let mut table : MonomialTable := { arity }
+        for id in [:40] do
+          let next := table.internOwned ((Array.range arity).map fun j => (id*step+j+seed%5).toUInt64)
+            1000 10000000 1000000000
+          let .ok _ := next.result | return false
+          table := next.table
+        for n in [0,1,7,33] do
+          let mut p : Polynomial := {}
+          for i in [:n] do
+            let id := if arity == 0 then 0 else (n-1-i+seed)%table.count
+            let c := if i == 0 then field.modulus.toNat-1 else (i*7919+seed)%(field.modulus.toNat-1)+1
+            p := ⟨Packed.push .u32 p.support id.toUInt64, Packed.push field.width p.coefficients c.toUInt64⟩
+          let raw := Polynomial.toRaw field table p
+          let expected := (head ++ termsText raw).toUTF8
+          if p.encodeRaw field table head.toUTF8 != expected then return false
+          if USize.size == 2^64 &&
+              Native.Raw.encodePacked head.toUTF8 field table p.support p.coefficients != some expected then
+            return false
+  -- Each bound of `fits` yields `none`, and `encodeRaw` falls back to the portable text.
+  let field : PrimeField := ⟨65521,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩
+  let next := ({ arity := 3 } : MonomialTable).internOwned #[1,2,3] 1000 10000000 1000000000
+  let table := next.table
+  let p : Polynomial := ⟨Packed.push .u32 {} 0, Packed.push field.width {} (seed%9+1).toUInt64⟩
+  if (Native.Raw.encodePacked {} field table p.support (p.coefficients.extract 0 1)).isSome ||
+      (Native.Raw.encodePacked {} field table (Packed.push .u32 {} 1) p.coefficients).isSome then
+    return false
+  let arity := 2^20+1
+  let wide := ({ arity } : MonomialTable).internOwned (Array.replicate arity 1) 1000 (2^24) (2^24)
+  let .ok id := wide.result | return false
+  let p : Polynomial := ⟨Packed.push .u32 {} id.toUInt64, Packed.push field.width {} 5⟩
+  if (Native.Raw.encodePacked {} field wide.table p.support p.coefficients).isSome then return false
+  return p.encodeRaw field wide.table {} == (termsText (Polynomial.toRaw field wide.table p)).toUTF8
+
 end Hex.Groebner.PolynomialBatchConformance

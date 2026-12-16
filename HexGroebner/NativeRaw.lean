@@ -56,6 +56,22 @@ def decode (field : PrimeField) (table : @& MonomialTable) (support coefficients
 termination_by n
 decreasing_by omega
 
+/-- `out` followed by the numeric interchange encoding `[[[e,…,e],c],…]` of one
+polynomial, an element of the basis list of `encode`. -/
+@[expose] def encodeTerms (out : ByteArray) (polynomial : RawPolynomial) : ByteArray := Id.run do
+  let mut out := out.push '['.toUInt8
+  for j in [:polynomial.size] do
+    if j != 0 then out := out.push ','.toUInt8
+    out := (out.push '['.toUInt8).push '['.toUInt8
+    let term := polynomial[j]!
+    for k in [:term.exponents.size] do
+      if k != 0 then out := out.push ','.toUInt8
+      out := pushNat out term.exponents[k]!
+    out := (out.push ']'.toUInt8).push ','.toUInt8
+    out := pushNat out term.coefficient.toNat
+    out := out.push ']'.toUInt8
+  return out.push ']'.toUInt8
+
 /-- `out` followed by the numeric interchange basis `[[[[e,…,e],c],…],…]`: JSON
 with only ASCII punctuation and decimal naturals, without whitespace. The
 native provider sizes the result in one pass and writes each byte once. -/
@@ -64,20 +80,16 @@ def encode (out : ByteArray) (polynomials : @& Array RawPolynomial) : ByteArray 
   let mut out := out.push '['.toUInt8
   for i in [:polynomials.size] do
     if i != 0 then out := out.push ','.toUInt8
-    out := out.push '['.toUInt8
-    let polynomial := polynomials[i]!
-    for j in [:polynomial.size] do
-      if j != 0 then out := out.push ','.toUInt8
-      out := (out.push '['.toUInt8).push '['.toUInt8
-      let term := polynomial[j]!
-      for k in [:term.exponents.size] do
-        if k != 0 then out := out.push ','.toUInt8
-        out := pushNat out term.exponents[k]!
-      out := (out.push ']'.toUInt8).push ','.toUInt8
-      out := pushNat out term.coefficient.toNat
-      out := out.push ']'.toUInt8
-    out := out.push ']'.toUInt8
+    out := encodeTerms out polynomials[i]!
   return out.push ']'.toUInt8
+
+/-- `encodeTerms out` of the interchange terms of a packed polynomial, when
+`fits` holds. The native provider writes each term's digits straight from the
+support and coefficient buffers and allocates no interchange term. -/
+@[expose, extern "lean_hex_groebner_encode_packed"]
+def encodePacked (out : ByteArray) (field : PrimeField) (table : @& MonomialTable)
+    (support coefficients : @& ByteArray) : Option ByteArray :=
+  (decode field table support coefficients).map (encodeTerms out)
 
 end Native.Raw
 end Hex.Groebner

@@ -1618,9 +1618,13 @@ hard cap on every batch. Allowances are the same absolute cumulative
 cap. Input parsing and filesystem work lie outside those computation counters.
 The deterministic driver returns random state zero without sampling.
 `candidateNanos` times `resumeBasis`, which ends at the internal reduced basis,
-and then `decodeCandidate`, its conversion to interchange polynomials; input
-parsing and output lie outside it. `--basis-nanos` adds `basisNanos`, the first
-part alone.
+then `chargeCandidate`, the decoding charges of `decodeCandidate`, and then the
+encoding of each basis member to interchange text with
+`ResumeState.encodeMember`, summed over the members; input parsing and writing
+the output lie outside it. The driver writes each member's text as soon as it is
+encoded, so it holds neither interchange polynomials nor the whole basis text,
+and `candidateNanos` is the last field of the response. `--basis-nanos` adds
+`basisNanos`, the first part alone.
 `hexgroebner_compute_full` accepts the same inputs and options, providing a
 reference for initialization and full-output comparisons.
 Freeze a staged build with `python3 scripts/bench/groebner_freeze.py output-dir`.

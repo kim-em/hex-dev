@@ -90,20 +90,6 @@ private def message (kind text : String) (stats : Statistics := {}) : Json :=
 /-- A response line: `text` and a newline. -/
 private def line (text : String) : ByteArray := (text.push '\n').toUTF8
 
-/-- The candidate response line. `metadata` is a fixed nonempty JSON object ending
-in `}`; the numeric interchange basis is inserted there as its `basis` field by
-`Native.Raw.encode`, which writes the bytes directly with no intermediate
-string or tree. JSON object field order is not part of the interchange contract. -/
-private def candidateLine (metadata : String) (polynomials : Array RawPolynomial) : ByteArray :=
-  ((Native.Raw.encode ((metadata.dropEnd 1).toString ++ ",\"basis\":").toUTF8 polynomials).push
-    '}'.toUInt8).push '\n'.toUInt8
-
-/-- Write a response to standard output, without revalidating it as UTF-8. -/
-private def emit (bytes : ByteArray) : IO Unit := do
-  let out ← IO.getStdout
-  out.write bytes
-  out.flush
-
 /-- Run `action` between two clock reads; `force` keeps the value observable. -/
 @[noinline] private def time (action : Unit → α) (force : α → Nat) : IO (α × Nat) := do
   let start ← IO.monoNanosNow
@@ -112,6 +98,39 @@ private def emit (bytes : ByteArray) : IO Unit := do
   let stop ← IO.monoNanosNow
   if n == 0xFFFFFFFFFFFF then IO.println ""
   return (value, stop - start)
+
+/-- The candidate response line. `metadata` is a fixed nonempty JSON object ending
+in `}`; the numeric interchange basis is inserted there as its `basis` field by
+`Native.Raw.encode`, which writes the bytes directly with no intermediate
+string or tree. JSON object field order is not part of the interchange contract. -/
+private def candidateLine (metadata : String) (polynomials : Array RawPolynomial) : ByteArray :=
+  ((Native.Raw.encode ((metadata.dropEnd 1).toString ++ ",\"basis\":").toUTF8 polynomials).push
+    '}'.toUInt8).push '\n'.toUInt8
+
+/-- Write the candidate response for a state from `chargeCandidate`. `metadata`
+is a fixed nonempty JSON object ending in `}`; the numeric interchange basis is
+added as its `basis` field and `candidateNanos` as its last. Each basis member
+is encoded straight from its packed form (`ResumeState.encodeMember`) and
+written before the next, so neither interchange polynomials nor the whole basis
+text are held. `candidateNanos` is `nanos` plus the time spent encoding the
+members, excluding output. JSON object field order is not part of the
+interchange contract. -/
+private def emitCandidate (metadata : String) (nanos : Nat) (state : ResumeState) : IO Unit := do
+  let out ← IO.getStdout
+  out.write ((metadata.dropEnd 1).toString ++ ",\"basis\":[").toUTF8
+  let mut nanos := nanos
+  for i in [:state.checkpoint.basis.size] do
+    let (bytes, elapsed) ← time (fun _ => state.encodeMember i) ByteArray.size
+    nanos := nanos + elapsed
+    out.write bytes
+  out.write s!"],\"candidateNanos\":{nanos}}\n".toUTF8
+  out.flush
+
+/-- Write a response to standard output, without revalidating it as UTF-8. -/
+private def emit (bytes : ByteArray) : IO Unit := do
+  let out ← IO.getStdout
+  out.write bytes
+  out.flush
 
 /-- This tool only produces unchecked candidates. It never promotes an output
 to a checked basis, elaborates Lean source or invokes the interpreter. -/
@@ -132,35 +151,43 @@ def run (args : List String) : IO UInt32 := do
     let .error error := parsed | return 2
     IO.println (message "invalid_input" error).compress
     return 2
-  -- `basisNanos` ends at the internal reduced basis, `candidateNanos` after
-  -- its conversion to the interchange format.
+  -- `basisNanos` ends at the internal reduced basis; `candidateNanos` adds the
+  -- decoding charges and the encoding of each basis member.
   let (basis, basisNanos) ← time (fun _ => match initialState context limits generators with
       | some state => resumeBasis limits state
       | none => .error (computeWith context limits generators))
     fun | .ok state => state.checkpoint.basis.size | .error _ => 0
-  let (result, decodeNanos) ← time (fun _ => match basis with
-      | .ok state => decodeCandidate limits state
-      | .error result => result)
-    fun | .candidate c _ => c.polynomials.size | _ => 0
-  let response ← match result with
-    | .candidate candidate stats => do
-      let order := context.order.name
-      let metadata := (Json.mkObj ([("kind",toJson "unchecked_candidate"),
-        ("p",toJson context.field.modulus.toNat),("variables",toJson context.variables),
-        ("order",toJson order),
-        ("binaryPivots",toJson limits.binaryPivots),
-        ("delayedReduction",toJson limits.delayedReduction),
-        ("threads",toJson limits.threads),
-        ("statistics",Driver.statistics stats),("candidateNanos",toJson (basisNanos + decodeNanos))] ++
-        (if basisTime then [("basisNanos",toJson basisNanos)] else []) ++ [
-        ("scheduling",toJson (match candidate.scheduling with | .degree => "degree" | .sugar => "sugar")),
-        ("batchSize",toJson candidate.batchSize),("randomState",toJson candidate.randomState.toNat)])).compress
-      pure (0,candidateLine metadata candidate.polynomials)
-    | .invalid error stats => pure (2,line (message "invalid_input" (reprStr error) stats).compress)
-    | .exhausted resource state => pure (3,line (message "exhausted" (reprStr resource) state.workspace.statistics).compress)
-    | .representation error state => pure (4,line (message "representation" (reprStr error) state.workspace.statistics).compress)
-    | .internal error stats => pure (5,line (message "internal_error" (reprStr error) stats).compress)
-  emit response.2
-  return response.1
+  let (charged, chargeNanos) ← time (fun _ => match basis with
+      | .ok state => chargeCandidate limits state
+      | .error result => .error result)
+    fun | .ok state => state.checkpoint.basis.size | .error _ => 0
+  let metadata := fun (stats : Statistics) (scheduling : Scheduling) (randomState : UInt64) =>
+    (Json.mkObj ([("kind",toJson "unchecked_candidate"),
+      ("p",toJson context.field.modulus.toNat),("variables",toJson context.variables),
+      ("order",toJson context.order.name),
+      ("binaryPivots",toJson limits.binaryPivots),
+      ("delayedReduction",toJson limits.delayedReduction),
+      ("threads",toJson limits.threads),
+      ("statistics",Driver.statistics stats)] ++
+      (if basisTime then [("basisNanos",toJson basisNanos)] else []) ++ [
+      ("scheduling",toJson (match scheduling with | .degree => "degree" | .sugar => "sugar")),
+      ("batchSize",toJson limits.batchSize),("randomState",toJson randomState.toNat)])).compress
+  let nanos := basisNanos + chargeNanos
+  let response : Except (UInt32 × ByteArray) ResumeState := match charged with
+    | .ok state => .ok state
+    | .error (.candidate candidate stats) =>
+      .error (0,candidateLine (((metadata stats candidate.scheduling candidate.randomState).dropEnd 1).toString ++
+        s!",\"candidateNanos\":{nanos}}") candidate.polynomials)
+    | .error (.invalid error stats) => .error (2,line (message "invalid_input" (reprStr error) stats).compress)
+    | .error (.exhausted resource state) => .error (3,line (message "exhausted" (reprStr resource) state.workspace.statistics).compress)
+    | .error (.representation error state) => .error (4,line (message "representation" (reprStr error) state.workspace.statistics).compress)
+    | .error (.internal error stats) => .error (5,line (message "internal_error" (reprStr error) stats).compress)
+  match response with
+  | .error (code, bytes) =>
+    emit bytes
+    return code
+  | .ok state =>
+    emitCandidate (metadata state.workspace.statistics state.scheduling state.randomState) nanos state
+    return 0
 
 end Hex.Groebner.Driver

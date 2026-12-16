@@ -148,6 +148,22 @@ def toRawNative (field : PrimeField) (table : MonomialTable) (p : Polynomial) : 
   · rw [if_pos h]; dsimp only; rfl
   · rw [if_neg h]
 
+/-- `out` followed by the interchange encoding of `p.toRaw field table`
+(`encodeRaw_eq`). Where `Native.Raw.fits` holds, the packed native encoder
+writes it without allocating interchange terms. -/
+def encodeRaw (field : PrimeField) (table : MonomialTable) (out : ByteArray) (p : Polynomial) :
+    ByteArray :=
+  match Native.Raw.encodePacked out field table p.support p.coefficients with
+  | some bytes => bytes
+  | none => Native.Raw.encodeTerms out (p.toRaw field table)
+
+theorem encodeRaw_eq (field : PrimeField) (table : MonomialTable) (out : ByteArray)
+    (p : Polynomial) : p.encodeRaw field table out = Native.Raw.encodeTerms out (p.toRaw field table) := by
+  unfold encodeRaw Native.Raw.encodePacked
+  rw [toRaw_eq_native]
+  unfold toRawNative
+  cases Native.Raw.decode field table p.support p.coefficients <;> rfl
+
 /-- Convert a polynomial to the existing lawful `Hex.MvPoly` interchange API.
 The fixed-arity check is explicit; hot loops never call this conversion. -/
 def toMvPoly (order : TermOrder) (p : Nat) [ZMod64.Bounds p] (n : Nat)
