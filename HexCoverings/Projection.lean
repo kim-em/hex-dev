@@ -236,8 +236,9 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
   if g.size ≤ f.size then DensePoly.resultantOrdered f g
   else SubresultantMinor.sign (f.natDegree * g.natDegree) * DensePoly.resultantOrdered g f
 
-/-- `psc` in a monad. The resultant of nonzero inputs at their degrees, the case of every
-discriminant and resultant of a projection, is computed by Brown's subresultant sequence
+/-- `psc` in a monad. The resultant of nonzero inputs at their degrees (every `j = 0`
+coefficient of a projection except those of a zero reductum or of a constant reductum with
+its zero derivative) is computed by Brown's subresultant sequence
 (`resultant`) after one `tick`, with no checkpoint inside it; every other coefficient by
 `detSquareM`, which polls before expanding each minor of size at least three (minors of size
 at most two get no internal checkpoint). -/

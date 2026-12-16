@@ -232,9 +232,10 @@ def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) :
     Except String Point :=
   Id.run (pointOfM (pure ()) vals reqs budget).run
 
-/-- `projection` in a monad, running `tick` before every principal subresultant coefficient
-and inside its Laplace determinants (`collinsProjectionM`; a resultant by Brown's sequence
-runs after one tick), deduplicating with a hash set
+/-- `projection` in a monad, running `tick` as `collinsProjectionM`: before every principal
+subresultant coefficient and again in `Poly.pscM`, so a Brown resultant follows two
+checkpoints with none inside Brown's sequence, and a Laplace determinant polls before each
+minor of size at least three. It deduplicates with a hash set
 (`eraseDupsOn`, equal to `List.eraseDups`). -/
 def projectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
     m (List KPoly) := do
