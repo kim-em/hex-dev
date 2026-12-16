@@ -187,6 +187,20 @@ wallclock cap; see
 and the "Time budget" subsection of
 [SPEC/benchmarking.md §CI integration](../SPEC/benchmarking.md).
 
+## Local builds: build what you touched, clean up after
+
+The dev host is shared by many concurrent agents. Each hex-dev worktree that runs a bare `lake build`
+plus `bench/` and `conformance/` produces a 35-57 GB `.lake` (844 executables in `build/bin` and a
+private 15-20 GB Mathlib copy). Together these have filled the disk.
+
+- Build the libraries you changed and their dependents (`lake build HexFoo HexFooTests`), not
+  bare `lake build`. Build `bench/` or `conformance/` executables only when the task is about them.
+- When your task ends (PR opened, merged or abandoned), run `rm -rf .lake` in your worktree.
+  Once you push, CI is the full-build check.
+- `lake lean <file>` leaks an ~8 MB setup file into `$TMPDIR` on every call, and `/tmp` is RAM on
+  the dev host. Scripts that call it in a loop must set `TMPDIR` to a fresh `mktemp -d` and
+  remove that directory at the end.
+
 ## Performance measurements use the shared host
 
 There is no dedicated performance machine. Treat host activity as recorded
