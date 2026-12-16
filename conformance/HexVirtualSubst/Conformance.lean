@@ -808,6 +808,52 @@ example : Gauss.substFormula 1 1 [([1], -1)] (.and (.atom [([0, 2 ^ 64], 1), ([0
     (.atom [([0, 2 ^ 65], 1), ([0, 2 ^ 64], 1), ([0, 1], 1)] .ge)) =
     .and (.atom [([2 ^ 64], 1), ([0], 1)] .gt)
       (.atom [([2 ^ 65], 1), ([2 ^ 64], 1), ([1], 1)] .ge) := by decide +kernel
+-- A batch: an atom free of the coordinates eliminated after the first step is kept
+-- unread, a constant atom folds, the pivot is read under a negation, and a pivot
+-- index past the equations, at an equation not linear in the coordinate, or with
+-- no coordinate left fails.
+private def gaussB₁ : Formula := .and (.atom [([0, 0, 1], 1), ([0, 1, 0], -1), ([0, 0, 0], -1)] .eq)
+  (.and (.atom [([0, 1, 0], 1), ([1, 0, 0], -2)] .eq)
+    (.and (.atom [([2, 0, 0], 1), ([0, 0, 0], 1)] .gt)
+      (.and (.atom [([0, 0, 0], 2)] .gt)
+        (.or (.atom [([0, 0, 2], 1), ([1, 0, 0], -1)] .lt)
+          (.not (.atom [([1, 1, 0], 1), ([0, 0, 0], -3)] .ne))))))
+private def gaussB₂ : Formula :=
+  .not (.or (.atom [([0, 1], 1), ([1, 0], -1)] .ne) (.atom [([0, 2], 1), ([0, 0], -4)] .lt))
+#guard Gauss.batch 3 [0, 0] gaussB₁ == some (.and (.atom [([2, 0, 0], 1), ([0, 0, 0], 1)] .gt)
+  (.or (.atom [([2], 4), ([1], 3), ([0], 1)] .lt) (.not (.atom [([2], 2), ([0], -3)] .ne))))
+example : Gauss.batch 3 [0, 0] gaussB₁ = some (.and (.atom [([2, 0, 0], 1), ([0, 0, 0], 1)] .gt)
+    (.or (.atom [([2], 4), ([1], 3), ([0], 1)] .lt) (.not (.atom [([2], 2), ([0], -3)] .ne)))) := by
+  decide
+#guard Gauss.batch 3 [0] gaussB₁ == some (.and (.atom [([0, 1, 0], 1), ([1, 0, 0], -2)] .eq)
+  (.and (.atom [([2, 0, 0], 1), ([0, 0, 0], 1)] .gt)
+    (.or (.atom [([1, 0], -1), ([0, 2], 1), ([0, 1], 2), ([0, 0], 1)] .lt)
+      (.not (.atom [([1, 1, 0], 1), ([0, 0, 0], -3)] .ne)))))
+example : Gauss.batch 3 [0] gaussB₁ = some (.and (.atom [([0, 1, 0], 1), ([1, 0, 0], -2)] .eq)
+    (.and (.atom [([2, 0, 0], 1), ([0, 0, 0], 1)] .gt)
+      (.or (.atom [([1, 0], -1), ([0, 2], 1), ([0, 1], 2), ([0, 0], 1)] .lt)
+        (.not (.atom [([1, 1, 0], 1), ([0, 0, 0], -3)] .ne))))) := by decide
+#guard Gauss.batch 2 [0] gaussB₂ == some (.not (.atom [([2], 1), ([0], -4)] .lt))
+example : Gauss.batch 2 [0] gaussB₂ = some (.not (.atom [([2], 1), ([0], -4)] .lt)) := by decide
+#guard [Gauss.batch 3 [1] gaussB₁, Gauss.batch 3 [5] gaussB₁, Gauss.batch 0 [0] gaussB₁] ==
+  [none, none, none]
+example : [Gauss.batch 3 [1] gaussB₁, Gauss.batch 3 [5] gaussB₁, Gauss.batch 0 [0] gaussB₁] =
+    [none, none, none] := by decide
+#guard Gauss.batch 3 [] gaussB₁ == some gaussB₁
+example : Gauss.batch 3 [] gaussB₁ = some gaussB₁ := by decide
+-- The first pivot of a deep left-nested chain is read in constant stack, and fails.
+#guard Gauss.batch 2 [0]
+  ((List.range 100000).foldl (fun φ _ => .and φ .tt) (.atom [([1, 0], 1)] .eq)) == none
+-- A pivot at a nonzero index, and an atom with an exponent past the arity, kept.
+private def gaussB₃ : Formula := .and (.atom [([0, 1, 0, 0], 1), ([1, 0, 0, 0], -1)] .eq)
+  (.and (.atom [([0, 0, 1, 0], 1), ([0, 1, 0, 0], -1), ([0, 0, 0, 0], 2)] .eq)
+    (.and (.atom [([1, 0, 0, 1], 1), ([0, 0, 0, 0], -1)] .ge)
+      (.atom [([0, 0, 2, 0], 1), ([0, 1, 0, 0], 1)] .gt)))
+#guard Gauss.batch 3 [1, 0] gaussB₃ == some (.and (.atom [([1, 0, 0, 1], 1), ([0, 0, 0, 0], -1)] .ge)
+  (.atom [([2], 1), ([1], -3), ([0], 4)] .gt))
+example : Gauss.batch 3 [1, 0] gaussB₃ =
+    some (.and (.atom [([1, 0, 0, 1], 1), ([0, 0, 0, 0], -1)] .ge)
+      (.atom [([2], 1), ([1], -3), ([0], 4)] .gt)) := by decide
 -- Premises read by index; an index past the end or at the wrong kind of premise fails.
 private def prem : List Formula := [.atom p₀ .gt, .atom p₁ .eq, .atom p₂ .le]
 #guard inequalityRows prem [(0, 2), (2, 1)] ==
