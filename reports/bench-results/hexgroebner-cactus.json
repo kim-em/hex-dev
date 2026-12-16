@@ -978,6 +978,19 @@
       "previous_order": 5735,
       "capsule": "raw/f4-cactus-a75e850a9-258becacfae4.tar.xz",
       "capsule_sha256": "c8ff8a37fa51d51b3d85131141c4a16df2643172ec9b007df56100f39da872b5"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "3108223711ad07fc0d40e62dfdc65fca4ed40f99",
+      "commit": "528807c681b7b902f6fa93510967cbbe72a2ca3f",
+      "pr": 11491,
+      "pr_commit": "528807c681b7b902f6fa93510967cbbe72a2ca3f",
+      "subject": "perf(groebner): native reducer-index build (Part of #10987) (#11491)",
+      "date": "2026-12-16",
+      "order": 5737,
+      "previous_order": 5736,
+      "capsule": "raw/f4-cactus-528807c68-30e9e879e001.tar.xz",
+      "capsule_sha256": "db36a37c5cedee6a7ad269ae5691836d296f09c36df4a9fea043ac11268c7379"
     }
   ],
   "comparators": {
