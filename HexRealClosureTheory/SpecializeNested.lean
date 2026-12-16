@@ -279,13 +279,6 @@ theorem mapFraction_represents (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first 
   simp only [mapFraction, dite_eq_right (polynomial_den_ne_zero f first)]
   exact Hex.RationalFn.normalize_spec _ _ _
 
-/-- Finite coefficient data provide the same actual stored presentation. -/
-theorem mapFraction_spec (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ)
-    (_denominator : CoefficientData (HexPolyTheory.toPolynomial f.den) first) :
-    Hex.RationalFn.Represents (mapFraction f first)
-      (polynomial (RingHom.id ℝ) f.num first) (polynomial (RingHom.id ℝ) f.den first) := by
-  exact mapFraction_represents f first
-
 private theorem polynomial_C (coefficient : Hex.RationalFn ℝ) (first : ℝ) :
     polynomial (RingHom.id ℝ) (Hex.DensePoly.C coefficient) first =
       Hex.DensePoly.C (evalFraction coefficient first) := by
@@ -383,7 +376,7 @@ theorem mapFraction_sign (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ)
         (Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign) f := by
   have nonzero := (polynomial_reflects f.den first denominator).not.mpr f.den_ne_zero
   rw [Hex.OrderedFn.Infinitesimal.sign_fraction Hex.OrderedFn.orderSign
-    Hex.OrderedFn.Infinitesimal.orderSign_eq (mapFraction_spec f first denominator) nonzero]
+    Hex.OrderedFn.Infinitesimal.orderSign_eq (mapFraction_represents f first) nonzero]
   rw [lowest_sign f.num first numerator, lowest_sign f.den first denominator]
   exact (Hex.OrderedFn.Infinitesimal.sign_fraction
     (Hex.OrderedFn.Infinitesimal.sign Hex.OrderedFn.orderSign)
@@ -427,7 +420,7 @@ theorem mapFraction_eval (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first second
   have guard' : ((HexPolyTheory.toPolynomial (polynomial (RingHom.id ℝ) f.den first)).map
       (RingHom.id ℝ)).eval second ≠ 0 := by
     simpa only [Polynomial.map_id, nested_polynomial_eq] using guard
-  rw [evalMapped_fraction (RingHom.id ℝ) second (mapFraction_spec f first denominator) guard']
+  rw [evalMapped_fraction (RingHom.id ℝ) second (mapFraction_represents f first) guard']
   simp only [Polynomial.map_id, evalNestedFraction, nested_polynomial_eq]
 
 /-- Actual native addition specializes using the first-level guards; closure
@@ -654,12 +647,12 @@ theorem mapFraction_add (f g : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ
       (polynomial (RingHom.id ℝ) f.num first * polynomial (RingHom.id ℝ) g.den first +
         polynomial (RingHom.id ℝ) g.num first * polynomial (RingHom.id ℝ) f.den first)
       (polynomial (RingHom.id ℝ) f.den first * polynomial (RingHom.id ℝ) g.den first) := by
-    have source := mapFraction_spec (f + g) first sum.2
+    have source := mapFraction_represents (f + g) first
     unfold Hex.RationalFn.Represents at *
     apply Hex.DensePoly.mul_right_cancel
       ((polynomial_reflects (f + g).den first sum.2).not.mpr (f + g).den_ne_zero)
     grind
-  exact represented.eq ((mapFraction_spec f first left.2).add (mapFraction_spec g first right.2))
+  exact represented.eq ((mapFraction_represents f first).add (mapFraction_represents g first))
     (Hex.DensePoly.mul_ne_zero ((polynomial_reflects f.den first left.2).not.mpr f.den_ne_zero)
       ((polynomial_reflects g.den first right.2).not.mpr g.den_ne_zero))
 
@@ -712,12 +705,12 @@ theorem mapFraction_mul (f g : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ
   have represented : Hex.RationalFn.Represents (mapFraction (f * g) first)
       (polynomial (RingHom.id ℝ) f.num first * polynomial (RingHom.id ℝ) g.num first)
       (polynomial (RingHom.id ℝ) f.den first * polynomial (RingHom.id ℝ) g.den first) := by
-    have source := mapFraction_spec (f * g) first product.2
+    have source := mapFraction_represents (f * g) first
     unfold Hex.RationalFn.Represents at *
     apply Hex.DensePoly.mul_right_cancel
       ((polynomial_reflects (f * g).den first product.2).not.mpr (f * g).den_ne_zero)
     grind
-  exact represented.eq ((mapFraction_spec f first left.2).mul (mapFraction_spec g first right.2))
+  exact represented.eq ((mapFraction_represents f first).mul (mapFraction_represents g first))
     (Hex.DensePoly.mul_ne_zero ((polynomial_reflects f.den first left.2).not.mpr f.den_ne_zero)
       ((polynomial_reflects g.den first right.2).not.mpr g.den_ne_zero))
 
@@ -762,8 +755,8 @@ theorem mapFraction_inv (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ)
         polynomial_map (RingHom.id ℝ) first f⁻¹.num IN hin,
         polynomial_map (RingHom.id ℝ) first f⁻¹.den ID hid]
       exact mapped
-    have represented := (mapFraction_spec f first input.2).mul
-      (mapFraction_spec f⁻¹ first inverse.2)
+    have represented := (mapFraction_represents f first).mul
+      (mapFraction_represents f⁻¹ first)
     have one : Hex.RationalFn.Represents (1 : Hex.RationalFn ℝ)
         (polynomial (RingHom.id ℝ) f.num first * polynomial (RingHom.id ℝ) f⁻¹.num first)
         (polynomial (RingHom.id ℝ) f.den first * polynomial (RingHom.id ℝ) f⁻¹.den first) := by
@@ -788,12 +781,12 @@ private theorem polynomial_neg (p : Hex.DensePoly (Hex.RationalFn ℝ)) (first :
 theorem mapFraction_neg (f : Hex.RationalFn (Hex.RationalFn ℝ)) (first : ℝ)
     (denominator : CoefficientData (HexPolyTheory.toPolynomial f.den) first) :
     mapFraction (-f) first = -mapFraction f first := by
-  apply (mapFraction_spec (-f) first denominator).eq _
+  apply (mapFraction_represents (-f) first).eq _
     ((polynomial_reflects f.den first denominator).not.mpr f.den_ne_zero)
   change Hex.RationalFn.Represents (-mapFraction f first)
     (polynomial (RingHom.id ℝ) (-f.num) first) (polynomial (RingHom.id ℝ) f.den first)
   rw [polynomial_neg]
-  exact (mapFraction_spec f first denominator).neg
+  exact (mapFraction_represents f first).neg
 
 private theorem evalNestedPolynomial_neg (p : Hex.DensePoly (Hex.RationalFn ℝ))
     (first second : ℝ) :
@@ -1129,10 +1122,6 @@ end Hex.RealClosure.Specialize
 /-- info: 'Hex.RealClosure.Specialize.mapFraction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Specialize.mapFraction
-
-/-- info: 'Hex.RealClosure.Specialize.mapFraction_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Specialize.mapFraction_spec
 
 /-- info: 'Hex.RealClosure.Specialize.mapFraction_sign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

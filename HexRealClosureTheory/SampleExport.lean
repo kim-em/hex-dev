@@ -75,46 +75,189 @@ instance {parent : Context registry} {n : Nat} : OfNat (Term parent) n := ⟨.na
   | .inv a => (a.real read)⁻¹
   | .div a b => a.real read / b.real read
 
+/-- Evaluate an expression natively in one pass, pushing the guards its
+arithmetic reached onto `acc` in reverse order: every leaf, each negation's,
+inverse's and quotient's native result, and each quotient's divisor. Each
+negation, inverse and quotient must satisfy its native identity `-a + a = 0`,
+`a⁻¹ * a - 1 = 0` or `(a / b) * b - a = 0`, with a nonzero divisor. An inverse of
+zero or a division by zero is rejected. -/
+@[expose] def Term.checkInto? {parent : Context registry} :
+    Term parent → List parent.Value → Option (parent.Value × List parent.Value)
+  | .value a, acc => some (a, a :: acc)
+  | .nat n, acc => some ((n : parent.Value), acc)
+  | .add a b, acc =>
+    match a.checkInto? acc with
+    | some (x, acc) =>
+      match b.checkInto? acc with
+      | some (y, acc) => some (x + y, acc)
+      | none => none
+    | none => none
+  | .sub a b, acc =>
+    match a.checkInto? acc with
+    | some (x, acc) =>
+      match b.checkInto? acc with
+      | some (y, acc) => some (x - y, acc)
+      | none => none
+    | none => none
+  | .mul a b, acc =>
+    match a.checkInto? acc with
+    | some (x, acc) =>
+      match b.checkInto? acc with
+      | some (y, acc) => some (x * y, acc)
+      | none => none
+    | none => none
+  | .neg a, acc =>
+    match a.checkInto? acc with
+    | some (x, acc) =>
+      let y := -x
+      if y + x = 0 then some (y, y :: acc) else none
+    | none => none
+  | .inv a, acc =>
+    match a.checkInto? acc with
+    | some (x, acc) =>
+      let y := x⁻¹
+      if y * x - 1 = 0 then some (y, y :: acc) else none
+    | none => none
+  | .div a b, acc =>
+    match a.checkInto? acc with
+    | some (x, acc) =>
+      match b.checkInto? acc with
+      | some (y, acc) =>
+        if y = 0 then none else
+          let q := x / y
+          if q * y - x = 0 then some (q, q :: y :: acc) else none
+      | none => none
+    | none => none
+
 /-- Evaluate an expression natively in one pass, returning its value and the
-guards its arithmetic reached: every leaf, each negation's, inverse's and
-quotient's native result, and each quotient's divisor. Each negation, inverse
-and quotient must satisfy its native identity `-a + a = 0`, `a⁻¹ * a - 1 = 0`
-or `(a / b) * b - a = 0`, with a nonzero divisor. An inverse of zero or a division by zero is rejected. -/
-@[expose] def Term.check? {parent : Context registry} :
-    Term parent → Option (parent.Value × List parent.Value)
-  | .value a => some (a, [a])
-  | .nat n => some ((n : parent.Value), [])
-  | .add a b =>
+guards its arithmetic reached, in evaluation order (see `Term.checkInto?`). -/
+@[expose] def Term.check? {parent : Context registry} (t : Term parent) :
+    Option (parent.Value × List parent.Value) :=
+  (t.checkInto? []).map fun result => (result.1, result.2.reverse)
+
+section
+variable {parent : Context registry}
+
+/-- The accumulator only receives the guards; the result does not depend on it. -/
+theorem Term.checkInto?_acc : ∀ (t : Term parent) (acc : List parent.Value),
+    t.checkInto? acc = (t.checkInto? []).map fun result => (result.1, result.2 ++ acc)
+  | .value a, acc => rfl
+  | .nat n, acc => rfl
+  | .add a b, acc | .sub a b, acc | .mul a b, acc => by
+    simp only [Term.checkInto?]
+    rw [Term.checkInto?_acc a acc]
+    cases a.checkInto? [] with
+    | none => rfl
+    | some first =>
+      simp only [Option.map_some]
+      rw [Term.checkInto?_acc b (first.2 ++ acc), Term.checkInto?_acc b first.2]
+      cases b.checkInto? [] <;> simp
+  | .neg a, acc | .inv a, acc => by
+    simp only [Term.checkInto?]
+    rw [Term.checkInto?_acc a acc]
+    cases a.checkInto? [] with
+    | none => rfl
+    | some first => simp only [Option.map_some]; split <;> simp
+  | .div a b, acc => by
+    simp only [Term.checkInto?]
+    rw [Term.checkInto?_acc a acc]
+    cases a.checkInto? [] with
+    | none => rfl
+    | some first =>
+      simp only [Option.map_some]
+      rw [Term.checkInto?_acc b (first.2 ++ acc), Term.checkInto?_acc b first.2]
+      cases b.checkInto? [] with
+      | none => rfl
+      | some second => simp only [Option.map_some]; split <;> [rfl; (split <;> simp)]
+
+private theorem Term.check?_binary (a b : Term parent)
+    (op : parent.Value → parent.Value → parent.Value)
+    (into : List parent.Value → Option (parent.Value × List parent.Value))
+    (h : into [] = match a.checkInto? [] with
+      | some (x, acc) =>
+        match b.checkInto? acc with
+        | some (y, acc) => some (op x y, acc)
+        | none => none
+      | none => none) :
+    (into []).map (fun result => (result.1, result.2.reverse)) =
+      match a.check?, b.check? with
+      | some (x, gx), some (y, gy) => some (op x y, gx ++ gy)
+      | _, _ => none := by
+  rw [h]
+  simp only [Term.check?]
+  cases a.checkInto? [] with
+  | none => rfl
+  | some first =>
+    rw [Term.checkInto?_acc b first.2]
+    cases b.checkInto? [] <;> simp
+
+theorem Term.check?_value (a : parent.Value) : (Term.value a).check? = some (a, [a]) := rfl
+
+theorem Term.check?_nat (n : Nat) :
+    (Term.nat n : Term parent).check? = some ((n : parent.Value), []) := rfl
+
+theorem Term.check?_add (a b : Term parent) : (Term.add a b).check? =
     match a.check?, b.check? with
     | some (x, gx), some (y, gy) => some (x + y, gx ++ gy)
-    | _, _ => none
-  | .sub a b =>
+    | _, _ => none :=
+  Term.check?_binary a b (· + ·) (Term.add a b).checkInto? rfl
+
+theorem Term.check?_sub (a b : Term parent) : (Term.sub a b).check? =
     match a.check?, b.check? with
     | some (x, gx), some (y, gy) => some (x - y, gx ++ gy)
-    | _, _ => none
-  | .mul a b =>
+    | _, _ => none :=
+  Term.check?_binary a b (· - ·) (Term.sub a b).checkInto? rfl
+
+theorem Term.check?_mul (a b : Term parent) : (Term.mul a b).check? =
     match a.check?, b.check? with
     | some (x, gx), some (y, gy) => some (x * y, gx ++ gy)
-    | _, _ => none
-  | .neg a =>
+    | _, _ => none :=
+  Term.check?_binary a b (· * ·) (Term.mul a b).checkInto? rfl
+
+theorem Term.check?_neg (a : Term parent) : (Term.neg a).check? =
     match a.check? with
     | some (x, gx) =>
       let y := -x
       if y + x = 0 then some (y, gx ++ [y]) else none
-    | none => none
-  | .inv a =>
+    | none => none := by
+  simp only [Term.check?, Term.checkInto?]
+  cases a.checkInto? [] with
+  | none => rfl
+  | some first => simp only [Option.map_some]; split <;> simp
+
+theorem Term.check?_inv (a : Term parent) : (Term.inv a).check? =
     match a.check? with
     | some (x, gx) =>
       let y := x⁻¹
       if y * x - 1 = 0 then some (y, gx ++ [y]) else none
-    | none => none
-  | .div a b =>
+    | none => none := by
+  simp only [Term.check?, Term.checkInto?]
+  cases a.checkInto? [] with
+  | none => rfl
+  | some first => simp only [Option.map_some]; split <;> simp
+
+theorem Term.check?_div (a b : Term parent) : (Term.div a b).check? =
     match a.check?, b.check? with
     | some (x, gx), some (y, gy) =>
       if y = 0 then none else
         let q := x / y
         if q * y - x = 0 then some (q, gx ++ gy ++ [y, q]) else none
-    | _, _ => none
+    | _, _ => none := by
+  simp only [Term.check?, Term.checkInto?]
+  cases a.checkInto? [] with
+  | none => rfl
+  | some first =>
+    simp only [Option.map_some]
+    rw [Term.checkInto?_acc b first.2]
+    cases b.checkInto? [] with
+    | none => rfl
+    | some second =>
+      simp only [Option.map_some]
+      split
+      · simp [*]
+      · split <;> simp [*]
+
+end
 
 section
 variable {parent : Context registry} {read : parent.Value → ℝ} {domain : parent.Value → Prop}
@@ -141,23 +284,23 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
         (fun x : ℝ => (SignType.sign x : Int)) gs →
       v = t.eval ∧ domain v ∧ read v = t.real read
   | .value a, v, gs, accepted, agree => by
-    simp only [Term.check?, Option.some.injEq, Prod.mk.injEq] at accepted
+    simp only [Term.check?_value, Option.some.injEq, Prod.mk.injEq] at accepted
     obtain ⟨rfl, rfl⟩ := accepted
     exact ⟨rfl, (agree a (List.mem_singleton_self a)).1, rfl⟩
   | .nat n, v, gs, accepted, _ => by
-    simp only [Term.check?, Option.some.injEq, Prod.mk.injEq] at accepted
+    simp only [Term.check?_nat, Option.some.injEq, Prod.mk.injEq] at accepted
     obtain ⟨rfl, rfl⟩ := accepted
     exact ⟨rfl, closed.natCast n, closed.read_natCast n⟩
   | .add a b, v, gs, accepted, agree => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_add, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_add, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        simp only [Term.check?_add, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
         obtain ⟨rfl, rfl⟩ := accepted
         obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
         obtain ⟨ey, dy, ry⟩ := Term.read_check closed b hb (agreement_right agree)
@@ -166,14 +309,14 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
         rfl
   | .sub a b, v, gs, accepted, agree => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_sub, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_sub, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        simp only [Term.check?_sub, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
         obtain ⟨rfl, rfl⟩ := accepted
         obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
         obtain ⟨ey, dy, ry⟩ := Term.read_check closed b hb (agreement_right agree)
@@ -182,14 +325,14 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
         rfl
   | .mul a b, v, gs, accepted, agree => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_mul, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_mul, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
+        simp only [Term.check?_mul, ha, hb, Option.some.injEq, Prod.mk.injEq] at accepted
         obtain ⟨rfl, rfl⟩ := accepted
         obtain ⟨ex, dx, rx⟩ := Term.read_check closed a ha (agreement_left agree)
         obtain ⟨ey, dy, ry⟩ := Term.read_check closed b hb (agreement_right agree)
@@ -198,10 +341,10 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
         rfl
   | .neg a, v, gs, accepted, agree => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_neg, ha] at accepted
     | some first =>
       obtain ⟨x, gx⟩ := first
-      simp only [Term.check?, ha] at accepted
+      simp only [Term.check?_neg, ha] at accepted
       split at accepted
       · next zero =>
         simp only [Option.some.injEq, Prod.mk.injEq] at accepted
@@ -217,10 +360,10 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
       · cases accepted
   | .inv a, v, gs, accepted, agree => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_inv, ha] at accepted
     | some first =>
       obtain ⟨x, gx⟩ := first
-      simp only [Term.check?, ha] at accepted
+      simp only [Term.check?_inv, ha] at accepted
       split at accepted
       · next zero =>
         simp only [Option.some.injEq, Prod.mk.injEq] at accepted
@@ -237,14 +380,14 @@ theorem Term.read_check (closed : Transport.Closed read domain) :
       · cases accepted
   | .div a b, v, gs, accepted, agree => by
     cases ha : a.check? with
-    | none => simp [Term.check?, ha] at accepted
+    | none => simp [Term.check?_div, ha] at accepted
     | some first =>
       cases hb : b.check? with
-      | none => simp [Term.check?, ha, hb] at accepted
+      | none => simp [Term.check?_div, ha, hb] at accepted
       | some second =>
         obtain ⟨x, gx⟩ := first
         obtain ⟨y, gy⟩ := second
-        simp only [Term.check?, ha, hb] at accepted
+        simp only [Term.check?_div, ha, hb] at accepted
         split at accepted
         · cases accepted
         next divisorZero =>

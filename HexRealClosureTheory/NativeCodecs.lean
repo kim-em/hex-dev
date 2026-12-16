@@ -57,7 +57,7 @@ unsafe def NativeCodecs.values (data : NativeCodecs) (depth : Nat)
       lower := lower ++ (← fields pair[0]!)
       keys := keys.push pair
     let coefficientCodec ← data.values depth lower
-    let mut facts := []
+    let mut facts := #[]
     for pair in keys do
       let polynomial ← checkedRecord (← mkAppM ``Except.toOption
         #[← mkAppM ``Codec.readPoly #[coefficientCodec, jsonExpr pair[0]!]])
@@ -78,12 +78,14 @@ unsafe def NativeCodecs.values (data : NativeCodecs) (depth : Nat)
           data.values (previous + 1) (← fields children)
       let reader ← data.read depth graphCodec polynomial (toExpr claimed) (jsonExpr packet)
       let fact ← data.factory.readScalar owner polynomial (toExpr claimed) reader
-      facts := facts ++ [fact]
-    let factsExpr ← mkListLit (← mkAppM ``SignFact #[owner.context]) facts
+      facts := facts.push fact
+    let factsExpr ← mkListLit (← mkAppM ``SignFact #[owner.context]) facts.toList
     mkAppM ``Element.signCodec #[coefficientCodec, factsExpr]
 
 /-- Build a strict coefficient codec for the entire literal graph at one
-retained owner. Original domain checks remain in the eventual graph reader. -/
+retained owner. Original domain checks remain in the reader that consumes this
+codec (the scalar `read` or an operation reader such as
+`NativeOperations.packingReader`), checked by `checkedRecord`. -/
 unsafe def NativeCodecs.graph (data : NativeCodecs) (index : Nat)
     (packet : Codec.Json) : MetaM Expr := do
   match index with
