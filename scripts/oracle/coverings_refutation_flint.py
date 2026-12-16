@@ -109,21 +109,24 @@ McCallum export fails or its replay rejects the exported certificate (for
 example when McCallum's projection refuses a required family, a product does
 not factor over the path, a resultant larger than `replayDetSize` has no
 accepted chain certificate, or a member is nullified over a child's point).
-Every unsatisfiable case of `Corpus.all` exports McCallum's (required of the cases in `REQUIRED`). The cases of
-`Corpus.fallback` fall back: `nullified-plane`
+In the committed fixtures every unsatisfiable case of `Corpus.all` exports
+McCallum's. The cases of `Corpus.fallback` fall back: `nullified-plane`
 (`a c + b > 0 ∧ a = 0 ∧ b = 0 ∧ c < 1`, whose `a c + b` vanishes identically
 over `a = b = 0`, so McCallum's certificate is rejected), and `quintic-line`
 (`y = x⁵ ∧ y > x + 1 ∧ 0 < x < 1`) and `quintic-squares`
 (`y² = x⁵ + 1 ∧ y² > x⁵ + 2`), whose coefficient `x⁵` in `y` makes McCallum's
-projection refuse its family. Each must carry Collins' operator and every other
-required case McCallum's, so neither operator's required coverage is lost
-unnoticed; other cases may carry either. `quintic-line` must have a projection member
+projection refuse its family. These three must carry Collins' operator and the
+other cases in `REQUIRED` McCallum's, so neither operator's required coverage
+is lost unnoticed; other cases may carry either. `nullified-plane` must have a
+child sector unbounded on both sides, and `quintic-line` a projection member
 that only a required pair contributes (the resultant of `y - x⁵` and
-`y - x - 1`). Each Collins certificate is mutated in the projection identities
-of its last covering above `x₀` that has at least two (the first one's scale
-doubled, the last two exchanged, the last dropped), for `quintic-line` in the
-identity of its first pair-only member (its scale doubled), and relabelled McCallum's, and each must reject
-with the message of the check it targets, the relabelled one with McCallum's
+`y - x - 1`). Each of the three Collins certificates is mutated in the
+projection identities of its last covering above `x₀` that has at least two
+(the first one's scale doubled, the last two exchanged, the last dropped), for
+`quintic-line` in the identity of its first pair-only member (its scale
+doubled), for `nullified-plane` by removing the count of a member at the point
+of its unbounded sector, and relabelled McCallum's, and each must reject with
+the message of the check it targets, the relabelled one with McCallum's
 nullification or degree-bound check (`collins_mutations`). One
 small certificate is also mutated (an atom sign, a root index, the scales of
 every product identity, the sign of one, a dropped product identity, an
@@ -170,12 +173,12 @@ MUTATIONS = 14
 # The refutations that fall back to Collins' projection (`Corpus.fallback`), each required to
 # carry Collins' operator, with the rejection McCallum's checks give it when it is relabelled
 # McCallum's (a member nullified over a child's point, or a coefficient above the replay's
-# degree bound) and whether it must have a projection member that only a required pair
-# contributes.
-COLLINS = {"nullified-plane": ("vanishes at a child point", False),
-           "quintic-line": ("of degree 5 in x0", True),
-           "quintic-squares": ("of degree 5 in x0", False)}
-COLLINS_MUTATIONS = sum(4 + int(pair) for _, pair in COLLINS.values())
+# degree bound), whether it must have a projection member that only a required pair
+# contributes, and whether it must have a child sector unbounded on both sides.
+COLLINS = {"nullified-plane": ("vanishes at a child point", False, True),
+           "quintic-line": ("of degree 5 in x0", True, False),
+           "quintic-squares": ("of degree 5 in x0", False, False)}
+COLLINS_MUTATIONS = sum(4 + int(pair) + int(line) for _, pair, line in COLLINS.values())
 REQUIRED |= set(COLLINS)
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
@@ -877,13 +880,14 @@ def mutations(record):
     return out
 
 
-def collins_mutations(record, relabelled, pair_only):
+def collins_mutations(record, relabelled, pair_only, line):
     """Corruptions of the projection identities of a Collins certificate, at its last
     covering above `x₀` with at least two, each with the message of the check it must fail:
     the first identity's scale doubled, the last two exchanged and the last dropped, and the
     operator relabelled McCallum's, which must fail with `relabelled`. With `pair_only` (the
     members only a required pair contributes, `Checker.pair_only`), also the first such
-    member's identity scale doubled."""
+    member's identity scale doubled. With `line`, also the count of a member at the point of
+    a child sector unbounded on both sides removed, which Collins' sector check reads."""
     def covers(cov, k):
         yield k, cov
         for c in cov["children"]:
@@ -913,6 +917,18 @@ def collins_mutations(record, relabelled, pair_only):
             cov = cov["children"][ci]["cover"]
         cov["req"][i]["c"] *= 2
         out.append(("doubled scale of a pair-only Collins identity", r, identity))
+    if line:
+        r = copy.deepcopy(record)
+        k, cov, c = next((k, cov, c) for k, cov in covers(r["cover"], 0) for c in cov["children"]
+                         if "lo" in c["cell"] and c["cell"]["lo"] is None and
+                         c["cell"]["hi"] is None and c["members"])
+        poly = cov["family"][c["members"][0]]
+        counts = c["point"]["counts"]
+        kept = [e for e in counts if not (e["level"] == k + 1 and e["poly"] == poly)]
+        require(len(kept) < len(counts), "no count to remove at an unbounded sector")
+        c["point"]["counts"] = kept
+        out.append(("member count removed at an unbounded sector", r,
+                    f"no root-count evidence for a level-{k + 1} polynomial"))
     r = copy.deepcopy(record)
     r["operator"] = "mcCallum"
     out.append(("Collins certificate relabelled McCallum's", r, relabelled))
@@ -1051,7 +1067,8 @@ def main():
                 checked.add(case)
                 cases = (mutations(record) if case == MUTATED else
                          collins_mutations(record, COLLINS[case][0],
-                                           pair_only if COLLINS[case][1] else [])
+                                           pair_only if COLLINS[case][1] else [],
+                                           COLLINS[case][2])
                          if case in COLLINS else [])
                 for what, bad, expect in cases:
                     try:

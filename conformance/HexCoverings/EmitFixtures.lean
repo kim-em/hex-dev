@@ -33,8 +33,9 @@ refutation certificate (`refutations.jsonl`), which
 `scripts/oracle/coverings_refutation_flint.py` checks independently with
 python-flint: root counts, cells, chain order, coverage, atom signs and
 factorizations, and the projection of the required families under the record's
-operator with its product identities. Every unsatisfiable case of `Corpus.all`
-exports a McCallum certificate (satisfiable cases export models);
+operator with its product identities. In the committed fixtures every
+unsatisfiable case of `Corpus.all` exports a McCallum certificate (satisfiable
+cases export models);
 `Covering.refutationAuto` falls back to Collins' projection whenever the McCallum
 export fails or its replay rejects the certificate, which the cases of
 `Corpus.fallback`, emitted after `Corpus.all` in both streams, do.
