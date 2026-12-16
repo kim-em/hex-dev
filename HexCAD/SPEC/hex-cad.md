@@ -121,7 +121,7 @@ step; the kernel replays it and nothing is recomputed by search.
    ancestor cell, with no root-count facts for ancestor families
    (`HexCADTheory.sampleIn_of_linked`). Delineability then makes it a stack
    cell over the whole base (glue R and C of hex-coverings), connected, with
-   every family member sign-invariant on it.
+   every member of its subfamily sign-invariant on it.
 3. **Coverage.** Unless the fold has a witness (item 5), the children are
    assigned to every cell of a chain of boundary points, so they cover the
    cylinder (glue V).
@@ -169,8 +169,8 @@ Every node of the last free coordinate also carries sign evidence for the
 atoms of `ψ`, which must evaluate to the node's value. A matrix of arity 0
 is compared with the answer by their constant atoms; with no free
 coordinates, the answer's constant value must equal the root covering's
-value. `certify` runs `qe` under the requested operator and exports the
-certificate from the run's decomposition (`qeRun`). A McCallum or Lazard
+value. `certify` runs `qeRun` under `certOptions` of the requested operator
+and exports the certificate from the run's decomposition. A McCallum or Lazard
 run whose operator is refused, or that is not projection-definable, is
 rerun under Collins' inside `qeRun`; one whose certificate fails to export
 or to pass the compiled check is rerun under Collins' by `certify`. Other
@@ -192,8 +192,9 @@ an invariant `Good` of the checker's path and a semantic path, implying
 `SemGood` and holding on the empty paths, that a checked projection carries
 to each valid child, together with stacks of the roots of the subfamilies the
 operator admits (`RootStack`: a delineation, or the real-root parts of a
-Lazard delineation). The checker's path records each level's family, whose
-members are the path factors that projection and answer witnesses use; the
+Lazard delineation). The checker's path records each level's family and the
+child's subfamily, whose members are the path factors that projection and
+answer witnesses use; the
 semantic path has the same cells, read for the family whose root counts the
 cover checks (`fibreFamily`), and its set is the base cell. The two paths
 coincide except under Lazard's operator. Collins' operator is sound with
@@ -474,8 +475,9 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   for, while the path factors stay the family members.
 - **Fibre evidence.** Every cover below the root carries one `Fibre` per
   family member, in family order. For a member that is not nullified at the parent sample
-  the entry has no exponents and witnesses one nonzero coefficient of the
-  fibre. For a nullified member the cover replays its Lazard evaluation
+  the exporter emits no exponents and one nonzero-coefficient witness for the
+  fibre (the checker also accepts all-zero exponents with no zero
+  obligations). For a nullified member the cover replays its Lazard evaluation
   (`lazardOf`): for each base coordinate `x_j` in turn, the order `v_j` of
   the lowest divided derivative (`1 / v!` times the `v`-th derivative) that
   does not vanish identically at the sample, with a sign-zero witness at
