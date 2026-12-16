@@ -415,8 +415,11 @@ private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1
     ("lower-factor", "sat"), ("narrow-gap", "sat"), ("octic", "unsat"), ("octic-model", "sat"),
     ("quartic", "unsat"), ("quartic-model", "sat")]
 
+/-- The forced `(x - y)² < 0`: unsatisfiable, since a square is never negative. -/
+private def forced : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
+
 -- The forced `(x - y)² < 0` covering splits the base and covers each fibre.
-#guard match search (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
+#guard match search forced with
   | .unsat cover => cover.length ≥ 1 && Tree.size cover ≥ 3
   | _ => false
 
@@ -431,12 +434,11 @@ private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1
 -- stops the search at its first call.
 private def ticks : Nat :=
   ((searchWithStatsM (m := StateM Nat) (modify (· + 1))
-    (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2)).run 0).2
+    forced).run 0).2
 
 #guard ticks ≥ 3
 
-#guard match searchWithStatsM (m := Except String) (throw "stop")
-    (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) with
+#guard match searchWithStatsM (m := Except String) (throw "stop") forced with
   | .error "stop" => true
   | _ => false
 
@@ -644,7 +646,7 @@ returns `unknown`, naming the limit, when no sample is allowed for the first coo
   let n ← ticks.get
   let m ← solveEIO (ε := IO.Error) (pure ()) twoCircles
   let e ← (solveEIO (ε := String) (throw "stop") sumSquares).toBaseIO
-  let u ← solveEIO (ε := IO.Error) (pure ()) (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2)
+  let u ← solveEIO (ε := IO.Error) (pure ()) forced
     { samplesPerLevel := 0 }
   return n > 0 &&
     (match u with
