@@ -18,10 +18,10 @@ import HexReflect.TestProviders
 
 * budgets: `BudgetState.charge`, `BudgetState.check`, and exhaustion reports;
 * conditions: `Conditions.add`, `dedupConditions`, and `dischargeConditions`;
-* pure conversion: `RingExpr.size`,
-  `RingExpr.varBound`, `RingExpr.termBound`, `RingExpr.satPow`, `normalizeM`, `monoOfMon?`, `polyTerms?`,
-  `convertTerms?`, `convert?`, and `ofIntTerms`;
-* sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `sealAtoms`,
+* pure conversion: `RingExpr.size`, `RingExpr.varBound`, `RingExpr.termBound`,
+  `RingExpr.satPow`, `normalizeM`, `monoOfMon?`, `polyTerms?`, `convertTerms?`,
+  `convert?`, and `ofIntTerms`;
+* sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `getAtom`, `sealAtoms`,
   `sealSemiring`, `selectProvider`, `convert`, `Conversion.mkProof`,
   `reflectRingBatch`, and `reflectRing`.
 
@@ -46,7 +46,9 @@ import HexReflect.TestProviders
 * cache keys distinguish source, exact instances, sealed identity, and
   comparator;
 * conditions preserve first-occurrence order and deduplicate by provenance;
-* a DAG-shaped source stops at `maxHeartbeats` in the reifier walk;
+* a DAG-shaped source stops at `maxHeartbeats` in the reifier walk, and a
+  large power of a sum stops at `maxHeartbeats` during normalization;
+* an invalid atom identifier is an internal failure;
 * budget exhaustion is a decline with exact usage, and malformed provider
   evidence is a failure;
 * importing a provider changes provider selection only, never the
@@ -87,6 +89,13 @@ private def tight : BudgetState :=
 #guard match tight.check .coefficientBits 9 with
   | .error e => e.limit == 8
   | .ok _ => false
+#guard match tight.check .coefficientBits 0 with
+  | .ok () => true
+  | .error _ => false
+-- A check charges nothing: after an operation of 8, an operation of 8 still passes.
+#guard match (tight.charge .coefficientBits 8).toOption.map (·.check .coefficientBits 8) with
+  | some (Except.ok ()) => true
+  | _ => false
 
 /-! # Pure conversion -/
 
@@ -109,6 +118,8 @@ private def e5 : RingExpr := .neg (.natCast 3)
 #guard RingExpr.satPow 10 0 0 == 1
 #guard RingExpr.satPow 0 2 0 == 0
 #guard RingExpr.satPow 10 1 5 == 1
+-- saturation stops the loop, so a huge exponent costs at most `log₂ cap + 1` products
+#guard RingExpr.satPow (2 ^ 20) 2 (10 ^ 18) == 2 ^ 20
 #guard RingExpr.termBound 100 e2 == 4
 #guard RingExpr.termBound 100 (.pow e1 5) == 32
 #guard RingExpr.termBound 10 (.pow e1 5) == 10
@@ -541,11 +552,44 @@ run_meta do
       expect (c1.key.interp != c2.key.interp) "the keys differ in the interpretation"
       logInfo m!"interpretation in the key: conversions {(← getThe Hex.Reflect.State).converted.size}"
 
+-- The exact characteristic evidence is part of the conversion key: a key with
+-- the same characteristic and a different, definitionally equal evidence term
+-- does not agree with the converted key, and the same evidence does.
+/-- info: characteristic evidence in the key: same true, different false -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let s ← sealAtoms
+      let .success c _ ← convert r s .lex | throwError "declined"
+      let some inst := c.key.charInst? | throwError "no characteristic evidence"
+      let inst' ← (mkAppM ``id #[inst] : MetaM Lean.Expr)
+      let other := { c.key with charInst? := some inst' }
+      expect (other.char? == c.key.char?) "same characteristic"
+      logInfo m!"characteristic evidence in the key: same {c.key.agrees c.key}, \
+        different {c.key.agrees other}"
+
+-- Atom lookup: a valid identifier returns its atom, and an invalid one is an
+-- internal failure, recorded on the session.
+/-- info: atom lookup: valid true, invalid failed true, failures 1 -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    Hex.Reflect.run do
+      let .success _ _ ← reifyCommRing (← add x x) | throwError "declined"
+      let valid := (← getAtom 0) == x
+      let failed ← try discard (getAtom 1); pure false catch _ => pure true
+      let failures := (← getThe Hex.Reflect.State).failures.size
+      logInfo m!"atom lookup: valid {valid}, invalid failed {failed}, failures {failures}"
+
 -- A guard is a decline carrying the dimension, the power that tripped it with
 -- its operand sizes, and the usage of the whole batch so far. The guard is
 -- checked on every power of a numeral literal before it runs.
 /--
 info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16, requested 24 by a power of a 2-bit literal to the exponent 12
+---
+info: batch usage: coefficient bits 0
 -/
 #guard_msgs in
 run_meta do
@@ -556,7 +600,7 @@ run_meta do
     match ← reflectRingBatch #[← add x (← pow three (natLit 12))] .lex cfg with
     | .declined d u =>
       logInfo d.toMessageData
-      expect (u.coefficientBits ≤ 16) "a conversion decline reports the usage of the batch"
+      logInfo m!"batch usage: coefficient bits {u.coefficientBits}"
     | o => throwError (o.toMessageData fun _ => m!"?")
 
 -- A batch mixing two carriers declines before sealing, and reports the
@@ -804,6 +848,20 @@ run_meta do
       Hex.Reflect.run do
         let .success r _ ← reifyCommSemiring (← add n n) | throwError "small input declined"
         expect (RingExpr.size r.expr == 3) "small input reified"
+
+-- Normalization polls between its steps: a large power of a sum, which the
+-- reifier walks in a few nodes, stops at `maxHeartbeats` while it is expanded.
+/--
+info: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (1000) has been reached
+-/
+#guard_msgs in
+run_meta do
+  withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) do
+  withLocalDeclD `x intExpr fun x => do
+    let e ← pow (← add x (← intLit 1)) (natLit 20000)
+    withCurrHeartbeats do
+      tryCatchRuntimeEx (do discard <| reflectRing e .lex; logInfo "finished")
+        fun e => do logInfo (← firstLine e)
 
 -- `kernelCheck` goes through `addDecl`, so the kernel sees `maxHeartbeats` and
 -- the cancellation token. It accepts a well-typed proof with local variables,

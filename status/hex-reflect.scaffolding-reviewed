@@ -73,6 +73,15 @@ Findings and their fixes:
   including an out-of-range input and a seal from another session for
   `sealSemiring`, and a configured normalizer for
   `dischargeConditions`.
+- The conformance contract after #11494 left gaps: `BudgetState.check` had
+  two cases, a decline's usage was bounded rather than stated, nothing showed
+  normalization itself stopping at `maxHeartbeats`, atom lookup's failure
+  path was untested, and the kernel suite repeated its case data. Conformance
+  now checks a zero operation and that a check charges nothing, the exact
+  usage of a declined batch, `(x + 1) ^ 20000` timing out at `«hex-reflect
+  normalization»`, an invalid identifier recorded as a failure, conversion
+  keys that differ only in their characteristic evidence, and shares one
+  definition per kernel case between its `#guard` and its kernel decision.
 - The pinned Lean declaration audit named an older toolchain. It is now
   against `v4.37.0-rc2`, records the public `Insts.lean` helpers and the
   interruptible `Sym.Arith.toPoly?`, and describes `Norm.lean` and
@@ -112,5 +121,9 @@ quotation and the per-entry sealed context cost `O(terms * atoms)`, as the
 SPEC states. The provider cache holds one entry per capability and
 classified carrier. `toMono`'s zero fallback is reached only by lists of the
 wrong length, which `monoExps?` never produces (`length_monoExps`).
+`RingExpr.satPow` multiplies one step at a time but stops once it reaches the
+cap, so it does at most `log₂ cap + 1` multiplications for any exponent (a
+conformance case raises 2 to `10 ^ 18` under a cap of `2 ^ 20`); square and
+multiply would save nothing at these sizes.
 
 The library contains no `sorry`.
