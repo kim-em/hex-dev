@@ -199,10 +199,11 @@ with a different boundary, found flat selected outer counters (gcd, Yun,
 signed-chain, BKR) and growing selected sign-dispatch and integer-gcd counters;
 it does not count all coefficient operations or operand bit sizes. Closing this
 item needs one of the routes of SPEC/benchmarking.md §Choosing the complexity
-claim: an independently derived model validated on fresh measurements; a cited
-upper bound covering the timed work; or representative observations, which
-need a source explanation of which costs vary and why (operand inventories or
-attribution), an operation bound, and time and memory at sizes spanning the
-intended downstream range. Phase 4 also needs a passing check on a qualifying
-scientific run, which in turn needs a registration that meets the signal-floor
-conditions. None of these is supplied here.
+claim: an independently derived model, or a cited upper bound covering the
+timed work, each with a passing check on a qualifying scientific run (which
+needs a registration that meets the signal-floor conditions); or
+representative observations with a complete retained schedule and explicit
+bounds and limitations, which need a source explanation of which costs vary
+and why (operand inventories or attribution), an operation bound, and time and
+memory at sizes spanning the intended downstream range. None of these is
+supplied here.
