@@ -6,6 +6,10 @@
 **Inputs.** Positive root of `X^d − 2` in every owner, distinct upper bounds,
 degrees 2 and 4.
 
+**Drivers.** Both recorded heads ran with a locally modified
+`bench/HexRealClosure/Bench.lean`; the drivers that ran are archived here as
+`baseline-Bench.lean.txt` and `cached-Bench.lean.txt`.
+
 **Command.** `hexrealclosure_bench gather-reuse-timing 2 2 3` (baseline arm)
 via [measure.py.txt](measure.py.txt); [results.json](results.json) retains the
 single attempt and [metadata.json](metadata.json) its provenance.

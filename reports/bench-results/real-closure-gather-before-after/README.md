@@ -7,6 +7,10 @@ one profile of the cached arm.
 **Inputs.** Positive roots of `X^d − p` for successive primes; the schedule
 planned degree 2 and 4 with 4, 8, 12, 16 owners.
 
+**Drivers.** Both recorded heads ran with a locally modified
+`bench/HexRealClosure/Bench.lean`; the drivers that ran are archived here as
+`baseline-Bench.lean.txt` and `cached-Bench.lean.txt`.
+
 **Command.** `hexrealclosure_bench gather-timing DEGREE OWNERS 1` per arm via
 [measure.py.txt](measure.py.txt), two trial-major trials with adjacent
 baseline/cached arms. [results.json](results.json), [metadata.json](metadata.json),

@@ -9,6 +9,10 @@ Baseline: `eaf52227f509d9cf1550295268e0ef374730c4a8`.
 **Inputs.** Identical to gather-bounded: positive roots of `X^d − p`, degree 2
 with 2, 4, 6, 8 owners and degree 4 with 1, 2, 3, 4 owners.
 
+**Drivers.** Both recorded heads ran with a locally modified
+`bench/HexRealClosure/Bench.lean`; the drivers that ran are archived here as
+`baseline-Bench.lean.txt` and `cached-Bench.lean.txt`.
+
 **Command.** `hexrealclosure_bench gather-timing DEGREE OWNERS 1` per arm via
 [measure.py.txt](measure.py.txt); two trial-major trials with adjacent AB/BA
 arms on one leased CPU. All 32 samples are in [results.json](results.json),

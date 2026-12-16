@@ -11,6 +11,10 @@ depth may differ between arms.
 0 and distinct upper bounds `3 + i`, avoiding exact-context equality hits.
 Degree 2 with 2, 4, 6, 8 owners; degree 4 with 1, 2, 3, 4 owners.
 
+**Drivers.** Both recorded heads ran with a locally modified
+`bench/HexRealClosure/Bench.lean`; the drivers that ran are archived here as
+`baseline-Bench.lean.txt` and `cached-Bench.lean.txt`.
+
 **Command.** `hexrealclosure_bench gather-reuse-timing DEGREE OWNERS 1` per arm
 via [measure.py.txt](measure.py.txt); two trial-major trials with adjacent AB/BA
 arms on one leased CPU. All 32 samples: [results.json](results.json); provenance:

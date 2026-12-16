@@ -11,6 +11,10 @@ positive selected embedding.
 `p = 2, 3, 5, …`: degree 2 with 2, 4, 6, 8 owners and degree 4 with 1, 2, 3, 4
 owners (product of defining degrees at most 256).
 
+**Drivers.** Both recorded heads ran with a locally modified
+`bench/HexRealClosure/Bench.lean`; the drivers that ran are archived here as
+`baseline-Bench.lean.txt` and `cached-Bench.lean.txt`.
+
 **Command.** `hexrealclosure_bench gather-timing DEGREE OWNERS 1` in each
 arm's checkout, driven by [measure.py.txt](measure.py.txt): two trial-major
 trials, adjacent baseline/cached then cached/baseline arms, one automatically

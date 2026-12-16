@@ -8,6 +8,10 @@ owner-value check, for the input families of
 degree 2 with 2, 4, 6, 8 owners and degree 4 with 1–4 owners, in both the
 baseline and the cached arm.
 
+**Drivers.** Both recorded heads ran with a locally modified
+`bench/HexRealClosure/Bench.lean`; the drivers that ran are archived here as
+`baseline-Bench.lean.txt` and `cached-Bench.lean.txt`.
+
 **Command.** `hexrealclosure_bench gather-reuse-check DEGREE OWNERS` in each
 arm's checkout, via [check.py.txt](check.py.txt). Build logs
 (`baseline-build.log`, `cached-build.log`), per-case logs and

@@ -4,8 +4,8 @@
 two constraint orders. The query descriptor had no derivative constraints, so
 the orders were head/lower/upper and upper/lower/head.
 
-**Inputs.** One or two owners at degree 2 and 4, with queries placed only
-below the cached candidates. The bounds arm visited the upper bound before the
+**Inputs.** One or two owners at degree 2 and 4, with the cached candidates
+lying below the query interval. The bounds arm visited the upper bound before the
 lower. The exact driver is retained as [Bench.lean.txt](Bench.lean.txt).
 
 **Command.** `hexrealclosure_bench reuse-order DEGREE OWNERS ARM 3` at source
