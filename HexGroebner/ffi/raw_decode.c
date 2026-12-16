@@ -128,3 +128,51 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_encode_raw(lean_obj_arg out,b_lean_ob
     lean_to_sarray(r)->m_size=(size_t)(p-lean_sarray_cptr(r));
     return r;
 }
+
+/* Implements Native.Raw.encodePacked (NativeRaw.lean): `out` (owned) followed
+   by the interchange encoding of the terms Native.Raw.decode reads from the
+   borrowed table, support and coefficients, or `none` exactly when decode
+   returns `none`. The digits are written straight from the packed buffers;
+   every exponent of a Width encoding has at most 10 digits and every
+   coefficient at most 20, so one bound sizes the result. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_encode_packed(lean_obj_arg out,uint64_t field,
+        b_lean_obj_arg table,b_lean_obj_arg support,b_lean_obj_arg coefficients) {
+    lean_object *arity_arg=lean_ctor_get(table,0),*exponents=lean_ctor_get(table,1);
+    uint8_t tag=lean_ctor_get_uint8(table,8*sizeof(void*));
+    if(sizeof(void*)!=8 || !lean_is_scalar(arity_arg) || tag>2 ||
+       lean_unbox(arity_arg)>(UINT64_C(1)<<20)) {lean_dec(out);return lean_box(0);}
+    size_t arity=lean_unbox(arity_arg),ew=tag==0?1:tag==1?2:4;
+    size_t cw=field<=256?1:field<=65536?2:4;
+    size_t n=lean_sarray_size(support)/4,available=lean_sarray_size(exponents);
+    const uint8_t *ids=lean_sarray_cptr(support),*values=lean_sarray_cptr(coefficients);
+    const uint8_t *packed=lean_sarray_cptr(exponents);
+    if(lean_sarray_size(coefficients)/cw<n) {lean_dec(out);return lean_box(0);}
+    for(size_t i=0;i<n;++i)
+        if((raw_read(ids+4*i,4)+1)*arity>available/ew) {lean_dec(out);return lean_box(0);}
+    /* Each term is `[[e,…,e],c]` plus a separating comma: 6 bytes of
+       punctuation, arity exponents of at most 10 digits and arity-1 commas,
+       and at most 20 coefficient digits. */
+    size_t used=lean_sarray_size(out),capacity=used+2+n*(26+11*arity);
+    lean_object *r=lean_alloc_sarray(1,0,capacity);
+    memcpy(lean_sarray_cptr(r),lean_sarray_cptr(out),used);
+    lean_dec(out);
+    uint8_t *p=lean_sarray_cptr(r)+used;
+    *p++='[';
+    for(size_t i=0;i<n;++i) {
+        if(i) *p++=',';
+        *p++='[';*p++='[';
+        const uint8_t *row=packed+(size_t)raw_read(ids+4*i,4)*arity*ew;
+        for(size_t j=0;j<arity;++j) {
+            if(j) *p++=',';
+            p=raw_put(p,raw_read(row+j*ew,ew));
+        }
+        *p++=']';*p++=',';
+        p=raw_put(p,raw_read(values+i*cw,cw));
+        *p++=']';
+    }
+    *p++=']';
+    lean_to_sarray(r)->m_size=(size_t)(p-lean_sarray_cptr(r));
+    lean_object *some=lean_alloc_ctor(1,1,0);
+    lean_ctor_set(some,0,r);
+    return some;
+}

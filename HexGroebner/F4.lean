@@ -321,6 +321,14 @@ private def decodeBasis (context : Context) (limits : Limits) (basis : Array Bas
     polynomials := polynomials.push raw
   return polynomials
 
+/-- The work and allocation charges of `decodeBasis`, in the same order,
+without the decoded polynomials. -/
+def decodeCharge (context : Context) (limits : Limits) (basis : Array BasisElement) :
+    Computation Unit := do
+  for g in basis do
+    spend limits (g.polynomial.size * (context.variables + 1))
+    allocate limits (8 * g.polynomial.size * (context.variables + 1))
+
 end F4
 
 private def decode (state : ResumeState) (limits : Limits) : Computation Candidate := do
@@ -397,6 +405,28 @@ def decodeCandidate (limits : Limits) (state : ResumeState) : ComputeResult :=
   match resumeBasis limits state with
   | .ok state => decodeComplete limits state
   | .error result => result
+
+/-- `decodeCandidate` without the decoded polynomials, for callers that encode
+the basis themselves: the complete state whose workspace carries the decoding
+charges, or the result `decodeCandidate` returns. On success the candidate of
+`decodeCandidate` has the polynomials `Polynomial.toRaw` of `checkpoint.basis`
+over `workspace.table`, and its statistics are `workspace.statistics`. -/
+def chargeCandidate (limits : Limits) (state : ResumeState) : Except ComputeResult ResumeState :=
+  match resumeBasis limits state with
+  | .ok state =>
+    match (F4.decodeCharge state.context limits state.checkpoint.basis).run state.workspace with
+    | (.ok (), workspace) => .ok { state with workspace }
+    | (.error error, workspace) => .error (fail { state with workspace } error)
+  | .error result => .error result
+
+/-- Piece `i` of the interchange basis text of `state.checkpoint.basis` over
+`workspace.table`: a separating comma when `i > 0`, then the encoding of member
+`i`. For a state from `chargeCandidate`, `[`, the pieces in order and `]` are
+`Native.Raw.encode` of the polynomials of `decodeCandidate`, so the basis text
+can be written one member at a time. -/
+def ResumeState.encodeMember (state : ResumeState) (i : Nat) : ByteArray :=
+  state.checkpoint.basis[i]!.polynomial.encodeRaw state.context.field state.workspace.table
+    (if i == 0 then .empty else ByteArray.empty.push ','.toUInt8)
 
 /-- Resume under new absolute cumulative allowances. Used work is never reset;
 restarting an exhausted stage charges its work again. Identity is sealed inside

@@ -774,4 +774,61 @@ private def probeThreshold : Bool := Id.run do
 
 #guard probeThreshold
 
+/-- The basis text `chargeCandidate` states are written with: `[`, the
+`ResumeState.encodeMember` pieces in order, and `]`. -/
+private def streamed (state : ResumeState) : ByteArray := Id.run do
+  let mut out := ByteArray.empty.push '['.toUInt8
+  for i in [:state.checkpoint.basis.size] do
+    out := out ++ state.encodeMember i
+  return out.push ']'.toUInt8
+
+/-- `chargeCandidate` agrees with `decodeCandidate`: the same basis text through
+`ResumeState.encodeMember` as `Native.Raw.encode` of its polynomials, statistics,
+scheduling and random state, or the same failure and statistics. -/
+private def sameCharge (limits : Limits) (state : ResumeState) : Bool :=
+  match decodeCandidate limits state, chargeCandidate limits state with
+  | .candidate c stats, .ok s =>
+    stats == s.workspace.statistics && c.scheduling == s.scheduling &&
+      c.randomState == s.randomState && c.batchSize == limits.batchSize &&
+      Native.Raw.encode {} c.polynomials == streamed s
+  | .exhausted r x, .error (.exhausted r' y) =>
+    r == r' && x.workspace.statistics == y.workspace.statistics
+  | .representation e x, .error (.representation e' y) =>
+    e == e' && x.workspace.statistics == y.workspace.statistics
+  | .invalid e x, .error (.invalid e' y) => e == e' && x == y
+  | .internal e x, .error (.internal e' y) => e == e' && x == y
+  | _, _ => false
+
+/-- The first case where streamed candidate output differs from the decoded
+candidate, over every coefficient width, exponents beyond one and two bytes,
+both routes, an empty basis, and every work and packed-byte allowance through
+the decoding charges. -/
+def streamFailure (seed : Nat) : Option String := Id.run do
+  let fields : List PrimeField := [field, ⟨65521,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩,
+    ⟨2147483647,Hex.Nat.isPrimeTrial_isPrime (by decide),by decide⟩]
+  for field in fields do
+    for large in [1, 300, 70000] do
+      let context : Context := ⟨field, 3, .grevlex⟩
+      let c := fun (k : Nat) => ((k * 7919 + seed) % (field.modulus.toNat - 1) + 1).toUInt64
+      let inputs : List (Array RawPolynomial) := [#[],
+        #[#[⟨#[2,0,0],1⟩,⟨#[0,1,0],c 1⟩], #[⟨#[1,1,0],1⟩,⟨#[0,0,1],c 2⟩,⟨#[0,0,0],c 3⟩]],
+        -- Coprime leading monomials keep the wide exponents to one product-criterion pair.
+        #[#[⟨#[large,0,0],1⟩,⟨#[0,1,0],c 4⟩], #[⟨#[0,0,2],1⟩,⟨#[0,1,0],c 5⟩,⟨#[0,0,0],c 6⟩]]]
+      for generators in inputs do
+        for route in [Route.f4, .auto] do
+          let case := s!"p={field.modulus} large={large} generators={generators.size} route={repr route}"
+          let limits : Limits := { route }
+          let some initial := initialState context limits generators | return some s!"{case}: no state"
+          let .ok state := resumeBasis limits initial | return some s!"{case}: no basis"
+          let .candidate _ total := decodeCandidate limits state | return some s!"{case}: no candidate"
+          let base := state.workspace.statistics
+          if !sameCharge limits state then return some s!"{case}: default limits"
+          for work in [base.work - min base.work 1:total.work + 2] do
+            if !sameCharge { limits with work } state then return some s!"{case}: work {work}"
+          let bytes := total.allocatedBytes + state.workspace.table.bytes
+          for packedBytes in [bytes - min bytes (total.allocatedBytes - base.allocatedBytes + 1):bytes + 2] do
+            if !sameCharge { limits with packedBytes } state then
+              return some s!"{case}: packed bytes {packedBytes}"
+  return none
+
 end Hex.Groebner.F4Conformance

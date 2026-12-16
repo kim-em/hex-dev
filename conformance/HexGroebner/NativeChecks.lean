@@ -123,6 +123,10 @@ def run : IO Unit := do
     throw (IO.userError "native interchange decoding mismatch")
   if !PolynomialBatchConformance.encodeChecks seed then
     throw (IO.userError "native interchange encoding mismatch")
+  if !PolynomialBatchConformance.packedChecks seed then
+    throw (IO.userError "native packed interchange encoding mismatch")
+  if let some failure := F4Conformance.streamFailure seed then
+    throw (IO.userError s!"streamed candidate text mismatch: {failure}")
   if !ProductBatchConformance.capacityChecks then
     throw (IO.userError "exact batch capacity admission mismatch")
   if !ProductBatchConformance.checks seed || !ProductBatchConformance.boundaryChecks seed ||
