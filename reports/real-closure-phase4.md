@@ -1045,7 +1045,9 @@ extension built over it.
 The five-stage tower's first stage is the archived `tower8` polynomial
 `(X² − 2)((X − ε)² − 2)`. Its least root `−√2` shares the descriptor interval
 `(−91/64, −45/32)` with `ε − √2`; the two roots belong to different
-irreducible factors over `ℚ(ε)`. In the 300 s instrumented eager run, the
+irreducible factors over `ℚ(ε)`. This disables the count-one Sturm path,
+so `r₀` queries that reach that branch fall back to BKR. In the 300 s
+instrumented eager run, the
 timed `r₁` stage, including descriptor selection and context construction,
 took 3.6 s, and the `r₁` counter window logged seven completed `r₀`
 BKR calls totalling 3.5 s. At the final retained snapshot of the 1800 s run,
@@ -1078,6 +1080,36 @@ This is a limitation of the current implementation whenever a selected
 root's descriptor interval must contain another root of the defining
 polynomial. Computing signs only when they are required is an open,
 unmeasured alternative; packing would still need exact zero detection.
+
+The mean BKR time per call increases between the archived `r₁` and `r₂`
+counter windows; the cause of that increase, and the time needed to finish
+`r₂`, remain open.
+
+### Diagnostic with separated `r₀` roots
+
+This diagnostic is not the Phase-4 tower and is outside decision D-D. It
+replaces `r₀` by `(X² − 2)((X − ε)² − 3)`, whose roots `ε − √3`, `−√2`,
+`√2`, `ε + √3` have distinct standard parts, and reuses the driver's
+polynomial formulas for `r₁`–`r₄`, evaluated at the diagnostic's preceding
+roots ([declaration, results and counters](bench-results/real-closure-tower/diagnostic-r0/README.md)).
+One instrumented run per arm on one leased CPU, 1800 s cap each:
+
+- At `r₀` and `r₁` each selected descriptor interval contains one root of
+  its context's defining polynomial, and no completed `Context.signPoly` BKR fallback is
+  logged. Both arms complete `r₁`, with stage durations of 3.90 s clean and
+  0.31 s eager, against archived `r₁` stage durations of 6.86 s and 3.56 s;
+  the modified root changes the downstream inputs, so this comparison does
+  not isolate the effect of avoiding BKR.
+  The arms' `r₀` and `r₁` stage payloads are identical.
+- Neither arm logs completion of `r₂`, and neither final snapshot contains a
+  completed Yun timer. Count-one Sturm–Tarski sign queries at `r₀` with
+  two enclosing `signPoly` calls total 1245.6 s over 183 calls in the eager
+  arm and 165.5 s over 94 calls in the clean arm: inclusive totals at each
+  arm's final retained snapshot, cumulative since the `r2-pre` dump, over
+  different observation windows. In the eager arm's final snapshot this is the largest
+  inclusive total among the timed `signPoly` branches.
+- The final retained clean snapshot is about 438 s after the first; the
+  counters do not identify the work after that snapshot.
 
 ## Measurement coverage and remaining work
 

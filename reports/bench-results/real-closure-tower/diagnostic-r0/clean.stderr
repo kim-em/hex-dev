@@ -1,0 +1,447 @@
+DIAGNOSTIC ONLY: NOT D-D-faithful r0 = (X^2-2)((X-eps)^2-3)
+PROF r0-pre
+HEAD r0 degree=4 coeffBytes=[79, 62, 79, 63, 46]
+STAGE r0 isolated in 46533828 ns: 4|[1, 1, 1, 1]|[]|[]|[ 1 , [ [ 0 , -2 , 1 ] ] , [ [ 0 , 1 , 1 ] ] ] |[ 1 , [ [ 0 , -3 , 2 ] ] , [ [ 0 , 1 , 1 ] ] ] 
+PROF r0
+PROF r0 assemble@0 calls=1 ms=44 extraSum=5 extraMax=5
+PROF r0 factorRoots@0 calls=1 ms=41 extraSum=5 extraMax=5
+PROF r0 descriptors@0 calls=1 ms=34 extraSum=5 extraMax=5
+PROF r0 refine@0 calls=1 ms=4 extraSum=5 extraMax=5
+PROF r0 yun@0 calls=1 ms=3 extraSum=5 extraMax=5
+PROF r0 frontierPrepare@0 calls=1 ms=1 extraSum=5 extraMax=5
+PROF r0 bound@0 calls=1 ms=0 extraSum=5 extraMax=5
+PROF r0 baseSign@0 calls=623 ms=0 extraSum=60918 extraMax=355
+PROF r0 sort@0 calls=1 ms=0 extraSum=4 extraMax=4
+PROF r0 signPoly@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 intervalSign@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 queryPoly@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 baseSign@1 calls=2 ms=0 extraSum=94 extraMax=47
+PROF r0 reduce@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 hitInterval.deg4.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
+CTX r0 rootCount=(some 1) handle=true canReduce=false headDegree=4 headCoeffBytes=[79, 62, 79, 63, 46]
+PROF r1-pre
+PROF r1-pre signPoly@0 calls=23 ms=18 extraSum=46 extraMax=5
+PROF r1-pre singleSign@1 calls=4 ms=18 extraSum=14 extraMax=4
+PROF r1-pre intervalSign@1 calls=10 ms=0 extraSum=26 extraMax=4
+PROF r1-pre queryPoly@1 calls=23 ms=0 extraSum=46 extraMax=5
+PROF r1-pre hitConst.deg4.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF r1-pre polyMul@0 calls=6 ms=0 extraSum=23 extraMax=6
+PROF r1-pre baseSign@1 calls=85 ms=0 extraSum=12483 extraMax=692
+PROF r1-pre reduce@0 calls=23 ms=0 extraSum=46 extraMax=5
+PROF r1-pre hitInterval.deg4.rc(some 1)@1 calls=6 ms=0 extraSum=0 extraMax=0
+PROF r1-pre hitSingle.deg4.rc(some 1)@1 calls=4 ms=0 extraSum=0 extraMax=0
+HEAD r1 degree=2 coeffBytes=[291, 4, 123]
+STAGE r1 isolated in 3896506924 ns: 2|[1, 1]|[]|[]|[ [ [ 1 , [ [ 0 , -8 , 1 ] ] , [ [ 0 , 1 , 1 ] ] ] ] , -1 ] |[ ] 
+PROF r1
+PROF r1 assemble@0 calls=1 ms=3556 extraSum=3 extraMax=3
+PROF r1 factorRoots@0 calls=1 ms=3361 extraSum=3 extraMax=3
+PROF r1 descriptors@0 calls=1 ms=3008 extraSum=3 extraMax=3
+PROF r1 signPoly@0 calls=948 ms=2404 extraSum=1199 extraMax=9
+PROF r1 queryPoly@1 calls=948 ms=2158 extraSum=1199 extraMax=9
+PROF r1 polyMul@0 calls=474 ms=1405 extraSum=1086 extraMax=10
+PROF r1 frontierPrepare@0 calls=1 ms=348 extraSum=3 extraMax=3
+PROF r1 inv@0 calls=18 ms=290 extraSum=36 extraMax=5
+PROF r1 singleSign@1 calls=7 ms=240 extraSum=28 extraMax=4
+PROF r1 yun@0 calls=1 ms=195 extraSum=3 extraMax=3
+PROF r1 invCandidate@0 calls=18 ms=83 extraSum=36 extraMax=5
+PROF r1 refine@0 calls=1 ms=3 extraSum=3 extraMax=3
+PROF r1 hitConst.deg4.rc(some 1)@1 calls=859 ms=2 extraSum=0 extraMax=0
+PROF r1 intervalSign@1 calls=89 ms=1 extraSum=192 extraMax=4
+PROF r1 bound@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1 baseSign@1 calls=1205 ms=0 extraSum=80776 extraMax=584
+PROF r1 reduce@0 calls=948 ms=0 extraSum=1199 extraMax=9
+PROF r1 signPoly@1 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 hitConst.deg4.rc(some 1)@2 calls=8 ms=0 extraSum=0 extraMax=0
+PROF r1 sort@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 hitInterval.deg4.rc(some 1)@1 calls=81 ms=0 extraSum=0 extraMax=0
+PROF r1 polyMul@1 calls=4 ms=0 extraSum=4 extraMax=2
+PROF r1 baseSign@2 calls=8 ms=0 extraSum=314 extraMax=47
+PROF r1 hitSingle.deg4.rc(some 1)@1 calls=7 ms=0 extraSum=0 extraMax=0
+PROF r1 queryPoly@2 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 reduce@1 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 hitInterval.deg2.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
+CTX r1 rootCount=(some 1) handle=true canReduce=false headDegree=2 headCoeffBytes=[157, 4, 58]
+PROF r2-pre
+PROF r2-pre signPoly@0 calls=38 ms=0 extraSum=35 extraMax=3
+PROF r2-pre signPoly@1 calls=56 ms=0 extraSum=36 extraMax=2
+PROF r2-pre queryPoly@1 calls=38 ms=0 extraSum=35 extraMax=3
+PROF r2-pre intervalSign@1 calls=5 ms=0 extraSum=10 extraMax=2
+PROF r2-pre hitConst.deg4.rc(some 1)@2 calls=50 ms=0 extraSum=0 extraMax=0
+PROF r2-pre intervalSign@2 calls=6 ms=0 extraSum=12 extraMax=2
+PROF r2-pre polyMul@0 calls=9 ms=0 extraSum=16 extraMax=4
+PROF r2-pre hitConst.deg4.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF r2-pre polyMul@1 calls=30 ms=0 extraSum=42 extraMax=3
+PROF r2-pre baseSign@2 calls=62 ms=0 extraSum=4676 extraMax=151
+PROF r2-pre queryPoly@2 calls=56 ms=0 extraSum=36 extraMax=2
+PROF r2-pre reduce@0 calls=38 ms=0 extraSum=35 extraMax=3
+PROF r2-pre reduce@1 calls=56 ms=0 extraSum=36 extraMax=2
+PROF r2-pre baseSign@1 calls=24 ms=0 extraSum=1630 extraMax=151
+PROF r2-pre hitConst.deg2.rc(some 1)@1 calls=11 ms=0 extraSum=0 extraMax=0
+PROF r2-pre hitInterval.deg4.rc(some 1)@2 calls=6 ms=0 extraSum=0 extraMax=0
+PROF r2-pre hitInterval.deg2.rc(some 1)@1 calls=4 ms=0 extraSum=0 extraMax=0
+PROF r2-pre hitInterval.deg4.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
+HEAD r2 degree=4 coeffBytes=[73, 4, 77, 70, 70]
+PROF snap29464 signPoly@0 calls=230 ms=24821 extraSum=367 extraMax=6
+PROF snap29464 intervalSign@1 calls=62 ms=18958 extraSum=186 extraMax=4
+PROF snap29464 signPoly@1 calls=119 ms=13647 extraSum=218 extraMax=9
+PROF snap29464 inv@0 calls=20 ms=11009 extraSum=29 extraMax=5
+PROF snap29464 queryPoly@2 calls=120 ms=10150 extraSum=222 extraMax=9
+PROF snap29464 polyMul@1 calls=59 ms=5849 extraSum=144 extraMax=10
+PROF snap29464 singleSign@1 calls=31 ms=5807 extraSum=124 extraMax=4
+PROF snap29464 invCandidate@0 calls=20 ms=4088 extraSum=29 extraMax=5
+PROF snap29464 singleSign@2 calls=19 ms=3496 extraSum=76 extraMax=4
+PROF snap29464 polyMul@0 calls=112 ms=1290 extraSum=313 extraMax=7
+PROF snap29464 inv@1 calls=3 ms=218 extraSum=12 extraMax=4
+PROF snap29464 invCandidate@1 calls=3 ms=217 extraSum=12 extraMax=4
+PROF snap29464 queryPoly@1 calls=231 ms=54 extraSum=369 extraMax=6
+PROF snap29464 hitConst.deg4.rc(some 1)@1 calls=146 ms=0 extraSum=0 extraMax=0
+PROF snap29464 intervalSign@2 calls=29 ms=0 extraSum=98 extraMax=4
+PROF snap29464 hitConst.deg4.rc(some 1)@2 calls=91 ms=0 extraSum=0 extraMax=0
+PROF snap29464 baseSign@1 calls=666 ms=0 extraSum=191018 extraMax=2386
+PROF snap29464 baseSign@2 calls=413 ms=0 extraSum=120341 extraMax=2386
+PROF snap29464 reduce@0 calls=231 ms=0 extraSum=369 extraMax=6
+PROF snap29464 reduce@1 calls=120 ms=0 extraSum=222 extraMax=9
+PROF snap29464 hitSingle.deg4.rc(some 1)@1 calls=31 ms=0 extraSum=0 extraMax=0
+PROF snap29464 hitSingle.deg4.rc(some 1)@2 calls=19 ms=0 extraSum=0 extraMax=0
+PROF snap29464 hitConst.deg2.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF snap29464 hitInterval.deg4.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF snap29464 hitInterval.deg4.rc(some 1)@2 calls=9 ms=0 extraSum=0 extraMax=0
+PROF snap29464 hitInterval.deg2.rc(some 1)@1 calls=9 ms=0 extraSum=0 extraMax=0
+PROF snap29494 signPoly@0 calls=243 ms=52127 extraSum=401 extraMax=6
+PROF snap29494 intervalSign@1 calls=71 ms=42492 extraSum=218 extraMax=4
+PROF snap29494 signPoly@1 calls=175 ms=36304 extraSum=388 extraMax=11
+PROF snap29494 queryPoly@2 calls=176 ms=20412 extraSum=393 extraMax=11
+PROF snap29494 singleSign@2 calls=49 ms=15899 extraSum=194 extraMax=4
+PROF snap29494 polyMul@1 calls=88 ms=11855 extraSum=254 extraMax=12
+PROF snap29494 inv@0 calls=20 ms=11009 extraSum=29 extraMax=5
+PROF snap29494 singleSign@1 calls=38 ms=6862 extraSum=152 extraMax=4
+PROF snap29494 queryPoly@1 calls=244 ms=5756 extraSum=404 extraMax=6
+PROF snap29494 invCandidate@0 calls=20 ms=4088 extraSum=29 extraMax=5
+PROF snap29494 polyMul@0 calls=117 ms=2044 extraSum=335 extraMax=7
+PROF snap29494 inv@1 calls=4 ms=290 extraSum=16 extraMax=4
+PROF snap29494 invCandidate@1 calls=4 ms=290 extraSum=16 extraMax=4
+PROF snap29494 baseSign@2 calls=905 ms=0 extraSum=347783 extraMax=3001
+PROF snap29494 intervalSign@2 calls=64 ms=0 extraSum=226 extraMax=4
+PROF snap29494 hitConst.deg4.rc(some 1)@1 calls=150 ms=0 extraSum=0 extraMax=0
+PROF snap29494 hitConst.deg4.rc(some 1)@2 calls=112 ms=0 extraSum=0 extraMax=0
+PROF snap29494 baseSign@1 calls=775 ms=0 extraSum=230064 extraMax=2386
+PROF snap29494 reduce@1 calls=176 ms=0 extraSum=393 extraMax=11
+PROF snap29494 reduce@0 calls=244 ms=0 extraSum=404 extraMax=6
+PROF snap29494 hitSingle.deg4.rc(some 1)@2 calls=49 ms=0 extraSum=0 extraMax=0
+PROF snap29494 hitSingle.deg4.rc(some 1)@1 calls=38 ms=0 extraSum=0 extraMax=0
+PROF snap29494 hitConst.deg2.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF snap29494 hitInterval.deg4.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF snap29494 hitInterval.deg4.rc(some 1)@2 calls=14 ms=0 extraSum=0 extraMax=0
+PROF snap29494 hitInterval.deg2.rc(some 1)@1 calls=11 ms=0 extraSum=0 extraMax=0
+PROF snap29524 signPoly@0 calls=334 ms=78401 extraSum=656 extraMax=7
+PROF snap29524 intervalSign@1 calls=113 ms=51145 extraSum=374 extraMax=4
+PROF snap29524 signPoly@1 calls=227 ms=46906 extraSum=529 extraMax=11
+PROF snap29524 queryPoly@2 calls=227 ms=23840 extraSum=529 extraMax=11
+PROF snap29524 singleSign@2 calls=70 ms=23063 extraSum=278 extraMax=4
+PROF snap29524 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29524 singleSign@1 calls=73 ms=16448 extraSum=292 extraMax=4
+PROF snap29524 polyMul@1 calls=115 ms=13832 extraSum=352 extraMax=12
+PROF snap29524 queryPoly@1 calls=335 ms=11543 extraSum=663 extraMax=7
+PROF snap29524 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29524 polyMul@0 calls=163 ms=3718 extraSum=519 extraMax=8
+PROF snap29524 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29524 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap29524 baseSign@2 calls=1261 ms=0 extraSum=489049 extraMax=3001
+PROF snap29524 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29524 baseSign@1 calls=1374 ms=0 extraSum=452581 extraMax=3670
+PROF snap29524 intervalSign@2 calls=87 ms=0 extraSum=312 extraMax=4
+PROF snap29524 hitConst.deg4.rc(some 1)@2 calls=140 ms=0 extraSum=0 extraMax=0
+PROF snap29524 reduce@1 calls=227 ms=0 extraSum=529 extraMax=11
+PROF snap29524 reduce@0 calls=335 ms=0 extraSum=663 extraMax=7
+PROF snap29524 hitSingle.deg4.rc(some 1)@1 calls=73 ms=0 extraSum=0 extraMax=0
+PROF snap29524 hitSingle.deg4.rc(some 1)@2 calls=70 ms=0 extraSum=0 extraMax=0
+PROF snap29524 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29524 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29524 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29524 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29555 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29555 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29555 signPoly@1 calls=229 ms=46906 extraSum=531 extraMax=11
+PROF snap29555 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29555 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29555 queryPoly@2 calls=230 ms=24487 extraSum=538 extraMax=11
+PROF snap29555 singleSign@2 calls=70 ms=23063 extraSum=278 extraMax=4
+PROF snap29555 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29555 queryPoly@1 calls=341 ms=15421 extraSum=705 extraMax=7
+PROF snap29555 polyMul@1 calls=118 ms=13833 extraSum=364 extraMax=12
+PROF snap29555 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29555 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29555 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap29555 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29555 baseSign@2 calls=1267 ms=0 extraSum=493366 extraMax=3001
+PROF snap29555 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29555 intervalSign@2 calls=88 ms=0 extraSum=316 extraMax=4
+PROF snap29555 hitConst.deg4.rc(some 1)@2 calls=142 ms=0 extraSum=0 extraMax=0
+PROF snap29555 reduce@1 calls=230 ms=0 extraSum=538 extraMax=11
+PROF snap29555 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29555 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29555 hitSingle.deg4.rc(some 1)@2 calls=70 ms=0 extraSum=0 extraMax=0
+PROF snap29555 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29555 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29555 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29555 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29585 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29585 signPoly@1 calls=238 ms=75841 extraSum=580 extraMax=11
+PROF snap29585 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29585 singleSign@2 calls=77 ms=47471 extraSum=306 extraMax=4
+PROF snap29585 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29585 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29585 queryPoly@2 calls=239 ms=29779 extraSum=588 extraMax=11
+PROF snap29585 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29585 queryPoly@1 calls=341 ms=15421 extraSum=705 extraMax=7
+PROF snap29585 polyMul@1 calls=124 ms=14353 extraSum=412 extraMax=12
+PROF snap29585 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29585 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29585 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap29585 baseSign@2 calls=1378 ms=0 extraSum=574986 extraMax=3001
+PROF snap29585 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29585 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29585 intervalSign@2 calls=95 ms=0 extraSum=344 extraMax=4
+PROF snap29585 hitConst.deg4.rc(some 1)@2 calls=144 ms=0 extraSum=0 extraMax=0
+PROF snap29585 reduce@1 calls=239 ms=0 extraSum=588 extraMax=11
+PROF snap29585 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29585 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29585 hitSingle.deg4.rc(some 1)@2 calls=77 ms=0 extraSum=0 extraMax=0
+PROF snap29585 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29585 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29585 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29585 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29615 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29615 signPoly@1 calls=244 ms=104002 extraSum=608 extraMax=11
+PROF snap29615 singleSign@2 calls=81 ms=71382 extraSum=322 extraMax=4
+PROF snap29615 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29615 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29615 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29615 queryPoly@2 calls=245 ms=34031 extraSum=616 extraMax=11
+PROF snap29615 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29615 queryPoly@1 calls=341 ms=15421 extraSum=705 extraMax=7
+PROF snap29615 polyMul@1 calls=127 ms=14869 extraSum=433 extraMax=12
+PROF snap29615 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29615 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29615 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap29615 baseSign@2 calls=1442 ms=0 extraSum=638660 extraMax=3895
+PROF snap29615 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29615 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29615 intervalSign@2 calls=99 ms=0 extraSum=360 extraMax=4
+PROF snap29615 hitConst.deg4.rc(some 1)@2 calls=146 ms=0 extraSum=0 extraMax=0
+PROF snap29615 reduce@1 calls=245 ms=0 extraSum=616 extraMax=11
+PROF snap29615 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29615 hitSingle.deg4.rc(some 1)@2 calls=81 ms=0 extraSum=0 extraMax=0
+PROF snap29615 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29615 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29615 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29615 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29615 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29646 signPoly@1 calls=247 ms=129948 extraSum=631 extraMax=11
+PROF snap29646 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29646 singleSign@2 calls=84 ms=93765 extraSum=334 extraMax=4
+PROF snap29646 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29646 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29646 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29646 queryPoly@2 calls=248 ms=37624 extraSum=639 extraMax=11
+PROF snap29646 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29646 queryPoly@1 calls=341 ms=15421 extraSum=705 extraMax=7
+PROF snap29646 polyMul@1 calls=128 ms=14870 extraSum=441 extraMax=12
+PROF snap29646 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29646 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29646 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap29646 baseSign@2 calls=1490 ms=0 extraSum=697296 extraMax=3895
+PROF snap29646 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29646 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29646 intervalSign@2 calls=102 ms=0 extraSum=372 extraMax=4
+PROF snap29646 hitConst.deg4.rc(some 1)@2 calls=146 ms=0 extraSum=0 extraMax=0
+PROF snap29646 reduce@1 calls=248 ms=0 extraSum=639 extraMax=11
+PROF snap29646 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29646 hitSingle.deg4.rc(some 1)@2 calls=84 ms=0 extraSum=0 extraMax=0
+PROF snap29646 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29646 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29646 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29646 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29646 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29678 signPoly@1 calls=251 ms=159525 extraSum=655 extraMax=11
+PROF snap29678 singleSign@2 calls=87 ms=119013 extraSum=346 extraMax=4
+PROF snap29678 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29678 queryPoly@1 calls=342 ms=110062 extraSum=709 extraMax=7
+PROF snap29678 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29678 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29678 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29678 queryPoly@2 calls=252 ms=42142 extraSum=663 extraMax=11
+PROF snap29678 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29678 polyMul@1 calls=130 ms=14871 extraSum=451 extraMax=12
+PROF snap29678 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29678 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29678 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap29678 baseSign@2 calls=1535 ms=1 extraSum=753683 extraMax=4359
+PROF snap29678 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29678 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29678 intervalSign@2 calls=105 ms=0 extraSum=384 extraMax=4
+PROF snap29678 hitConst.deg4.rc(some 1)@2 calls=147 ms=0 extraSum=0 extraMax=0
+PROF snap29678 reduce@1 calls=252 ms=0 extraSum=663 extraMax=11
+PROF snap29678 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29678 hitSingle.deg4.rc(some 1)@2 calls=87 ms=0 extraSum=0 extraMax=0
+PROF snap29678 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29678 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29678 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29678 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29678 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29709 signPoly@1 calls=256 ms=193030 extraSum=679 extraMax=11
+PROF snap29709 singleSign@2 calls=90 ms=148017 extraSum=358 extraMax=4
+PROF snap29709 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29709 queryPoly@1 calls=342 ms=110062 extraSum=709 extraMax=7
+PROF snap29709 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29709 queryPoly@2 calls=257 ms=46433 extraSum=687 extraMax=11
+PROF snap29709 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29709 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29709 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29709 polyMul@1 calls=132 ms=14871 extraSum=459 extraMax=12
+PROF snap29709 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29709 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29709 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap29709 baseSign@2 calls=1582 ms=1 extraSum=815720 extraMax=4465
+PROF snap29709 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29709 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29709 intervalSign@2 calls=108 ms=0 extraSum=396 extraMax=4
+PROF snap29709 hitConst.deg4.rc(some 1)@2 calls=149 ms=0 extraSum=0 extraMax=0
+PROF snap29709 reduce@1 calls=257 ms=0 extraSum=687 extraMax=11
+PROF snap29709 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29709 hitSingle.deg4.rc(some 1)@2 calls=90 ms=0 extraSum=0 extraMax=0
+PROF snap29709 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29709 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29709 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29709 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29709 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29739 signPoly@1 calls=257 ms=203383 extraSum=687 extraMax=11
+PROF snap29739 singleSign@2 calls=91 ms=156947 extraSum=362 extraMax=4
+PROF snap29739 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29739 queryPoly@1 calls=342 ms=110062 extraSum=709 extraMax=7
+PROF snap29739 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29739 queryPoly@2 calls=258 ms=46433 extraSum=691 extraMax=11
+PROF snap29739 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29739 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29739 invCandidate@1 calls=6 ms=26403 extraSum=28 extraMax=8
+PROF snap29739 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29739 polyMul@1 calls=132 ms=14871 extraSum=459 extraMax=12
+PROF snap29739 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29739 inv@1 calls=5 ms=363 extraSum=20 extraMax=4
+PROF snap29739 baseSign@2 calls=1597 ms=1 extraSum=833558 extraMax=4465
+PROF snap29739 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29739 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29739 intervalSign@2 calls=109 ms=0 extraSum=400 extraMax=4
+PROF snap29739 hitConst.deg4.rc(some 1)@2 calls=149 ms=0 extraSum=0 extraMax=0
+PROF snap29739 reduce@1 calls=258 ms=0 extraSum=691 extraMax=11
+PROF snap29739 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29739 hitSingle.deg4.rc(some 1)@2 calls=91 ms=0 extraSum=0 extraMax=0
+PROF snap29739 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29739 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29739 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29739 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29739 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29779 signPoly@1 calls=258 ms=209921 extraSum=691 extraMax=11
+PROF snap29779 singleSign@2 calls=92 ms=163485 extraSum=366 extraMax=4
+PROF snap29779 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29779 queryPoly@1 calls=342 ms=110062 extraSum=709 extraMax=7
+PROF snap29779 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29779 polyMul@1 calls=133 ms=50171 extraSum=471 extraMax=12
+PROF snap29779 queryPoly@2 calls=258 ms=46433 extraSum=691 extraMax=11
+PROF snap29779 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29779 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29779 inv@1 calls=6 ms=32941 extraSum=28 extraMax=8
+PROF snap29779 invCandidate@1 calls=6 ms=26403 extraSum=28 extraMax=8
+PROF snap29779 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29779 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29779 baseSign@2 calls=1608 ms=1 extraSum=846181 extraMax=5130
+PROF snap29779 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29779 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29779 intervalSign@2 calls=109 ms=0 extraSum=400 extraMax=4
+PROF snap29779 hitConst.deg4.rc(some 1)@2 calls=149 ms=0 extraSum=0 extraMax=0
+PROF snap29779 reduce@1 calls=258 ms=0 extraSum=691 extraMax=11
+PROF snap29779 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29779 hitSingle.deg4.rc(some 1)@2 calls=92 ms=0 extraSum=0 extraMax=0
+PROF snap29779 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29779 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29779 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29779 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29779 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29819 signPoly@1 calls=258 ms=209921 extraSum=691 extraMax=11
+PROF snap29819 singleSign@2 calls=92 ms=163485 extraSum=366 extraMax=4
+PROF snap29819 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29819 queryPoly@1 calls=342 ms=110062 extraSum=709 extraMax=7
+PROF snap29819 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29819 polyMul@1 calls=133 ms=50171 extraSum=471 extraMax=12
+PROF snap29819 queryPoly@2 calls=258 ms=46433 extraSum=691 extraMax=11
+PROF snap29819 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29819 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29819 inv@1 calls=6 ms=32941 extraSum=28 extraMax=8
+PROF snap29819 invCandidate@1 calls=6 ms=26403 extraSum=28 extraMax=8
+PROF snap29819 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29819 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29819 baseSign@2 calls=1609 ms=1 extraSum=846227 extraMax=5130
+PROF snap29819 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29819 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29819 intervalSign@2 calls=109 ms=0 extraSum=400 extraMax=4
+PROF snap29819 hitConst.deg4.rc(some 1)@2 calls=149 ms=0 extraSum=0 extraMax=0
+PROF snap29819 reduce@1 calls=259 ms=0 extraSum=702 extraMax=11
+PROF snap29819 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29819 hitSingle.deg4.rc(some 1)@2 calls=92 ms=0 extraSum=0 extraMax=0
+PROF snap29819 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29819 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29819 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29819 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29819 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29861 signPoly@1 calls=261 ms=251683 extraSum=703 extraMax=11
+PROF snap29861 singleSign@2 calls=93 ms=164485 extraSum=370 extraMax=4
+PROF snap29861 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29861 queryPoly@1 calls=342 ms=110062 extraSum=709 extraMax=7
+PROF snap29861 queryPoly@2 calls=261 ms=87195 extraSum=703 extraMax=11
+PROF snap29861 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29861 polyMul@1 calls=135 ms=50174 extraSum=494 extraMax=12
+PROF snap29861 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29861 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29861 inv@1 calls=6 ms=32941 extraSum=28 extraMax=8
+PROF snap29861 invCandidate@1 calls=6 ms=26403 extraSum=28 extraMax=8
+PROF snap29861 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29861 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29861 baseSign@2 calls=1627 ms=1 extraSum=858581 extraMax=5130
+PROF snap29861 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29861 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29861 intervalSign@2 calls=110 ms=0 extraSum=404 extraMax=4
+PROF snap29861 hitConst.deg4.rc(some 1)@2 calls=151 ms=0 extraSum=0 extraMax=0
+PROF snap29861 reduce@1 calls=262 ms=0 extraSum=714 extraMax=11
+PROF snap29861 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29861 hitSingle.deg4.rc(some 1)@2 calls=93 ms=0 extraSum=0 extraMax=0
+PROF snap29861 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29861 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29861 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29861 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29861 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap29902 signPoly@1 calls=262 ms=292964 extraSum=714 extraMax=11
+PROF snap29902 singleSign@2 calls=94 ms=165477 extraSum=374 extraMax=4
+PROF snap29902 queryPoly@2 calls=262 ms=127484 extraSum=714 extraMax=11
+PROF snap29902 signPoly@0 calls=341 ms=111459 extraSum=705 extraMax=7
+PROF snap29902 queryPoly@1 calls=342 ms=110062 extraSum=709 extraMax=7
+PROF snap29902 intervalSign@1 calls=119 ms=51145 extraSum=398 extraMax=4
+PROF snap29902 polyMul@1 calls=135 ms=50174 extraSum=494 extraMax=12
+PROF snap29902 polyMul@0 calls=167 ms=45636 extraSum=548 extraMax=8
+PROF snap29902 singleSign@1 calls=80 ms=44890 extraSum=320 extraMax=4
+PROF snap29902 inv@1 calls=6 ms=32941 extraSum=28 extraMax=8
+PROF snap29902 invCandidate@1 calls=6 ms=26403 extraSum=28 extraMax=8
+PROF snap29902 inv@0 calls=28 ms=21994 extraSum=46 extraMax=5
+PROF snap29902 invCandidate@0 calls=28 ms=8150 extraSum=46 extraMax=5
+PROF snap29902 baseSign@2 calls=1643 ms=1 extraSum=870857 extraMax=5130
+PROF snap29902 baseSign@1 calls=1480 ms=0 extraSum=533319 extraMax=3670
+PROF snap29902 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap29902 intervalSign@2 calls=111 ms=0 extraSum=408 extraMax=4
+PROF snap29902 hitConst.deg4.rc(some 1)@2 calls=151 ms=0 extraSum=0 extraMax=0
+PROF snap29902 reduce@1 calls=263 ms=0 extraSum=725 extraMax=11
+PROF snap29902 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap29902 hitSingle.deg4.rc(some 1)@2 calls=94 ms=0 extraSum=0 extraMax=0
+PROF snap29902 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap29902 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap29902 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap29902 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap29902 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
