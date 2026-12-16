@@ -689,10 +689,10 @@ equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. The
 projection keeps Laplace, whose lawfulness is definitional.
 
 The compiled producers (`Poly.pscM`: the search's `collinsRawM`, export's
-`Cert.projectionM`, and HexCAD's `resultantsM` and `primCertM`) compute the
-resultant of nonzero dense views at their degrees, the index-0 coefficient, by
-Brown's subresultant sequence (`DensePoly.resultantOrdered`). They are proved
-equal to the determinant (`Poly.resultant_eq`), so the exported certificates
+`Cert.projectionM`, and HexCAD's `resultantsM` and `primCertM`) compute, among the
+coefficients they evaluate through `Poly.pscM`, the resultant of nonzero dense
+views at their degrees, the index-0 coefficient, by Brown's subresultant
+sequence (`DensePoly.resultantOrdered`). They are proved equal to the determinant (`Poly.resultant_eq`), so the exported certificates
 do not change. The other principal subresultant coefficients stay on Laplace
 expansion, because only the resultant has a proved link to its coefficient
 minor, so the compiled Collins projection remains superpolynomial in the main
@@ -701,9 +701,11 @@ degree through those coefficients. In paired AB/BA runs on one leased CPU (data 
 of main degree `d` takes 0.56, 0.072, 0.023 and 0.013 times main's time at
 `d = 3, 4, 5, 6` (99 s down to 1.2 s at `d = 6`). Compiled `qe` on the HexCAD
 corpus takes 0.99 times main's time (0.93–1.02) and `solve` on the HexCoverings
-corpus takes 0.98 times (0.93–1.01). Only the Laplace branch polls `tick`
-inside the computation, before each minor of size at least three; Brown's sequence has no
-checkpoint inside it (through `pscsM` it follows two, one there and one in `pscM`).
+corpus takes 0.98 times (0.93–1.01). `pscsM` ticks once before every
+coefficient; then Brown's sequence runs after one more tick with none inside it, and the
+Laplace branch polls only before each minor of size at least three. The closed-form self
+pairs of a Collins projection (`DensePoly.selfPscs`) evaluate no determinant and run no
+tick.
 Neither the
 search nor export bounds the determinant size; replay stops at
 `maxHeartbeats` like any kernel reduction. McCallum's projection in a

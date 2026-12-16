@@ -33,10 +33,12 @@ projections. On dense families it overtakes Laplace only from about `8 × 8`
 matrices, where both take tens of seconds or more per family. The comparison
 is the manual driver `hexcoverings_det_bench`.
 
-Native producers (`Poly.pscM`) compute the resultant of nonzero dense views at
-their degrees, the `j = 0` coefficient, by Brown's subresultant sequence
-(`DensePoly.resultantOrdered`), proved equal to the determinant
-(`Poly.resultant_eq`); the other coefficients use the ticked Laplace expansion.
+Of the coefficients the native producers evaluate through `Poly.pscM`, the
+resultant of nonzero dense views at their degrees (the `j = 0` coefficient) is
+computed by Brown's subresultant sequence (`DensePoly.resultantOrdered`), proved
+equal to the determinant (`Poly.resultant_eq`); the others use the ticked Laplace
+expansion. Self pairs of a Collins projection are in closed form
+(`DensePoly.selfPscs`) and reach neither.
 -/
 
 namespace Hex.Coverings
@@ -236,9 +238,9 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
   if g.size ≤ f.size then DensePoly.resultantOrdered f g
   else SubresultantMinor.sign (f.natDegree * g.natDegree) * DensePoly.resultantOrdered g f
 
-/-- `psc` in a monad. The resultant of nonzero inputs at their degrees (every `j = 0`
-coefficient of a projection except those of a zero reductum or of a constant reductum with
-its zero derivative) is computed by Brown's subresultant sequence
+/-- `psc` in a monad. The resultant of nonzero inputs at their degrees (through `pscsM`, every
+`j = 0` coefficient except those of a zero reductum or of a constant reductum with its zero
+derivative) is computed by Brown's subresultant sequence
 (`resultant`) after one `tick`, with no checkpoint inside it; every other coefficient by
 `detSquareM`, which polls before expanding each minor of size at least three (minors of size
 at most two get no internal checkpoint). -/
@@ -276,10 +278,10 @@ theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
 
 end Poly
 
-/-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and as `Poly.pscM` inside it: a Brown
-resultant thus follows two checkpoints (this one and `Poly.pscM`'s) with none inside Brown's
-sequence, and a Laplace determinant polls before each minor of size at least three. -/
+/-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad. Checkpoints: one `tick` before each coefficient, unconditionally; then, in `Poly.pscM`, a
+Brown resultant runs after one more `tick` with none inside Brown's sequence, while a Laplace
+determinant polls only before expanding each minor of size at least three, so a determinant
+of size at most two gets just the outer tick. -/
 def pscsM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
     m (List (Poly n)) :=
   (List.range (min f.natDegree g.natDegree + 1)).mapM fun j => do
@@ -349,10 +351,9 @@ theorem normSetM_id (raw : List (Poly n)) :
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, List.foldl_cons,
         ↓reduceIte] <;> exact ih _
 
-/-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick`
-before every principal subresultant coefficient and as `Poly.pscM` inside it: a Brown
-resultant thus follows two checkpoints (this one and `Poly.pscM`'s) with none inside Brown's
-sequence, and a Laplace determinant polls before each minor of size at least three. -/
+/-- `DensePoly.collinsProjectionWith Poly.detSquare` in a monad, running `tick` as `pscsM` on
+every coefficient it evaluates (the discriminant pscs and those of distinct pairs); the self
+pairs are in closed form and run no tick. -/
 def collinsProjectionM {m : Type → Type} [Monad m] (tick : m Unit)
     (F : List (DensePoly (Poly n))) : m (List (Poly n)) := do
   let T ← eraseDupsOnM tick viewKey (F.flatMap DensePoly.reducta)
