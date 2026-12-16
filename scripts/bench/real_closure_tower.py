@@ -12,7 +12,9 @@ Schedule, fixed before collection:
    odd ones, each as one lean-bench fixed child with a 0.5 s inner target.
 5. Full-tower functional runs of both arms (stages 1..5), each pinned to its own
    leased CPU and capped at `--cap` seconds. A capped run is a censored
-   observation; its per-stage stderr records the completed stages.
+   observation; its stderr records a marker for each stage whose isolation
+   finished (`completed_stages` in the manifest lists those markers; a stage's
+   later equation and generator checks may not have finished).
 
 Every completed or failed command is retained. There is no rerun.
 """
@@ -294,7 +296,12 @@ def main():
                 neutral.neutral_file(path)
         record['artifacts'] = {p.name: digest(p) for p in sorted(destination.iterdir())
                                if p.is_file() and p != manifest}
+        stop = signal.sigtimedwait(STOP, 0)
+        if stop is not None and record.get('status') == 'completed':
+            record.update(status='failed', error=f'stopped by signal {stop.si_signo}')
         save()
+        if stop is not None:
+            raise SystemExit(128 + stop.si_signo)
 
 
 if __name__ == '__main__':

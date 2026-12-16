@@ -214,10 +214,10 @@ def main():
         lines = path.read_text().splitlines()
         # Exactly one footer, on the last line, after every observation.
         footers = [i for i, line in enumerate(lines) if 'fingerprint' in json.loads(line)]
-        if footers == [len(lines) - 1]:
-            requested = json.loads(lines[-1]).get('stages')
-            if type(requested) is not int:
-                requested = None
+        footer = json.loads(lines[-1]) if lines else {}
+        if footers == [len(lines) - 1] and set(footer) == {'arm', 'stages', 'fingerprint'} \
+                and type(footer['fingerprint']) is int and type(footer['stages']) is int:
+            requested = footer['stages']
         for line in lines:
             row = json.loads(line)
             if 'observation' not in row:

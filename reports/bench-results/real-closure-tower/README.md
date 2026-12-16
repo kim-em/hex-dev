@@ -76,7 +76,7 @@ descriptor record and observation: typed integer fields, the stage degree,
 distinct derivative indices in range
 with one sign each, well-formed ordered endpoints with correct cached signs,
 and a root count and multiplicities matching the observation. It also requires
-each file to end in a single footer and its stages to be exactly `r₀`, `r₁`, … in order, as many as the runner
+each file to end in a single well-formed footer and its stages to be exactly `r₀`, `r₁`, … in order, as many as the runner
 requested (passed independently with `--stages`). Rerun on the retained
 functional outputs it passes for every stage of both arms
 ([oracle-recheck.stdout](oracle-recheck.stdout); command:
