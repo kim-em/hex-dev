@@ -869,6 +869,16 @@ theorem isFixedSpaceKernelPolynomial_iff_dvd_linearPow_sub_self
       rw [hw_mod] at hmod_eq
       exact hmod_eq
 
+/-- Ticked twin of `berlekampColumnPolys`, running `tick` before each column. -/
+def berlekampColumnPolysM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : FpPoly p) (hmonic : DensePoly.Monic f)
+    (frobX : FpPoly p) : Nat → FpPoly p → Array (FpPoly p) → m (Array (FpPoly p))
+  | 0, _, acc => pure acc
+  | k + 1, current, acc => do
+      tick
+      berlekampColumnPolysM tick f hmonic frobX k
+        (FpPoly.modByMonic f (current * frobX) hmonic) (acc.push current)
+
 end Berlekamp
 
 end Hex

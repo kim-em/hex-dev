@@ -167,6 +167,17 @@ def probePrimeData? (f : ZPoly) (c : SmallPrimeCandidate) :
     Option PrimeChoiceData :=
   (primeChoiceDataScore f c).map (·.data)
 
+/-- Ticked twin of `probePrimeData?`, through `berlekampFactorsModPM`. -/
+def probePrimeDataM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f : ZPoly) (c : SmallPrimeCandidate) : m (Option PrimeChoiceData) :=
+  letI := c.bounds
+  if isGoodPrime f c.m then do
+    let fModP := ZPoly.modP c.m f
+    let factorsModP ← berlekampFactorsModPM tick f c
+    pure (some { p := c.m, fModP, factorsModP })
+  else
+    pure none
+
 /-- Whether a checked prime removes at least one quarter of the current modular
 factors. -/
 private def isMaterialFactorReduction (oldCount newCount : Nat) : Bool :=
