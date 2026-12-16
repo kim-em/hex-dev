@@ -610,9 +610,11 @@ setup_fixed_benchmark Singular.runOverhead where
 setup_fixed_benchmark Singular.runCoprime2 where
   Singular.config 0x227808efbc4a0df6
 
-/- With a three-term divisor and a dense quotient, exact division visits each
-quotient/divisor term pair and performs logarithmic support updates. -/
-setup_benchmark runCofactor n => n * n * Nat.log2 (n + 1)
+/- Heap division by the divisor's rows costs `O(t_q · t_g · log t_g)` monomial
+comparisons plus one read per dividend term. Here the quotient is a dense
+degree-`n` box of `(n + 1)²` terms and the divisor `x + y + 1` has three terms,
+so the heap holds at most two entries and the cost is quadratic in `n`. -/
+setup_benchmark runCofactor n => n * n
   with prep := prepCofactor
   where {
     paramSchedule := .custom #[16, 32, 64, 128]
