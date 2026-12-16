@@ -16,6 +16,21 @@ Tau Ceti. It reuses the per-level glue of
 lifting) rather than restating it. Emitted theorems may depend only on
 `propext`, `Classical.choice` and `Quot.sound`.
 
+## Headline correctness theorem
+
+`checkQE_formula` (`Formula.lean`, T6) is the headline theorem. A
+certificate that `checkQE` accepts for the prefix view of `φ : Prenex n`
+and an answer `ψ : QF n`, under any projection operator, gives
+
+- `ψ.formula.IsQF`: the answer denotes a quantifier-free formula of
+  `Language.ring.sum Language.order`;
+- `∀ v : Fin n → ℝ, φ.formula.Realize v ↔ ψ.formula.Realize v`: the
+  answer is equivalent to the prenex formula at every assignment of its
+  free variables.
+
+So every answer a checked certificate supports is a quantifier
+elimination in the sense of Tau Ceti's `exists_isQF_realize_iff`.
+
 ## Checker soundness
 
 Namespace `HexCADTheory`. A `Statement` `S` carries the arity, the prefix
@@ -26,8 +41,9 @@ Namespace `HexCADTheory`. A `Statement` `S` carries the arity, the prefix
 theorem checkQE_sound {S : Statement} {cert : QECert} (h : checkQE S cert = true)
     (x : Fin S.n → ℝ) : Holds S.arity S.φ S.qs (List.ofFn x) ↔ S.ψ.toProp x
 
-theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {cert : QECert}
-    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, .collins⟩
+theorem checkQE_sound_prenex {n : ℕ} {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator}
+    {cert : QECert}
+    (h : checkQE ⟨n, φ.toView.prefix, φ.toView.matrix.kernelBody, ψ.kernelBody, op⟩
       cert = true)
     (ρ : Fin n → ℝ) : φ.toProp ρ ↔ ψ.toProp ρ
 
@@ -37,10 +53,12 @@ theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cer
     ψ.formula.IsQF ∧ ∀ v : Fin n → ℝ, φ.formula.Realize v ↔ ψ.formula.Realize v
 ```
 
-- **`checkQE_sound`** (`McCallum.lean`) holds for every operator that
-  `checkQE` accepts.
-- **`checkQE_sound_prenex`** (`Cert.lean`) is the Collins form that the `cad`
-  tactic replays. `Tactic.lean` does not import the McCallum proof.
+- **`checkQE_sound`** (`Lazard.lean`) holds for every operator that
+  `checkQE` accepts: Collins', McCallum's and Lazard's.
+- **`checkQE_sound_prenex`** (`Lazard.lean`) restates it for a prenex
+  formula and its answer through `Prenex.toProp` (`toProp_iff_holds`) and
+  `QF.toProp` (`QF.kernel_correct`), under any operator. It is the form the
+  `cad` tactic applies.
 - **`Prenex.formula`, `QF.formula` and their `realize_formula`** (`Formula.lean`,
   T1) translate the Hex formula languages into Mathlib's first-order
   formulas over `Language.ring.sum Language.order`, with `Formula.Realize`
@@ -51,13 +69,24 @@ theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cer
 
 The induction `checkQE_sound_of` (`Cert.lean`) is generic in the operator.
 It takes a `LevelSound op Good`, which is a path invariant `Good` with three
-properties: it implies `PathGood`, it holds on the empty path, and over a
+properties: it implies `SemGood`, it holds on the empty paths, and over a
 nonempty base, a checked projection of a family of the level's arity,
 together with fibre evidence over a valid parent sample (`ParentOK`), gives
-the delineations the operator admits and carries `Good` to each valid
-child (`LevelSound.step` states the exact hypotheses). Collins' operator gives `levelSound_collins` with
-`PathGood`. McCallum's gives `levelSound_mcCallum` with `McGood`
-(`McCallum.lean`, T8). `sampleIn_of_linked` (`Link.lean`) places a point's literal sample in its
+the stacks the operator admits (`RootStack`) and carries `Good` to each
+valid child (`LevelSound.step` states the exact hypotheses). The three
+operators instantiate it:
+
+- Collins' operator: `levelSound_collins` (`Cert.lean`, T2 to T5) with
+  `PathGood`.
+- McCallum's: `levelSound_mcCallum` (`McCallum.lean`, T8) with `McGood`.
+- Lazard's: `levelSound_lazard` (`Lazard.lean`, T9) with `LzGood`. Its root
+  counts are read for the Lazard evaluations of nullified members; the
+  evaluation replayed at the parent sample is the Lazard evaluation over
+  the whole base (`lazardOf_sound`, `LazardEval.lean`; `lazardFibre_eq`),
+  and cells valid for those evaluations are cells of the Lazard stack
+  (`LazardDelineation.isStackCell`, `LazardStack.lean`).
+
+`sampleIn_of_linked` (`Link.lean`) places a point's literal sample in its
 path's cell when the path has length `k`, the point's counts were checked,
 its parent sample is valid for the path (`ParentOK`), and its link to that
 parent is accepted.
@@ -68,17 +97,22 @@ parent is accepted.
 quantifiers. The real variables of the local context are its parameters. It
 handles goals `P ↔ R` with `R` quantifier-free, other goals with answer
 `True`, and hypotheses, as specified in hex-cad § Certificates for
-quantifier elimination. `TacticTests.lean` holds its examples. Kahan's
-ellipse problem is the manual target `HexCADTheoryKahan`, outside CI.
+quantifier elimination. It runs `Hex.CAD.Cert.proveEIO` under Lazard's
+operator by default (`cad (operator := .mcCallum)` or `.collins` chooses
+another), falling back to Collins', has the kernel evaluate `checkQE` under
+the certificate's operator, and concludes with `checkQE_sound_prenex`, so
+`Tactic.lean` imports `Lazard.lean`. `TacticTests.lean` holds its examples.
+
+`conformance/HexCADTheory/Replay.lean` (lean_lib `HexCADTheoryReplay`, in
+CI) replays exported certificates of corpus cases in the kernel under each
+operator, independently of the tactic's operator choice. Kahan's ellipse
+problem is the manual target `HexCADTheoryKahan`, outside CI.
 
 ## Deferred
 
-These are absent from Lean and tracked by #11096:
+Absent from Lean and tracked by #11096:
 
 - **T7.** A decomposition certificate and its soundness: a checked full
   decomposition is an `IsCAD` adapted to the input family, which is the
   specification of `decompose` against Tau Ceti's
   `exists_isCAD_signInvariant`.
-- **T9.** Lazard soundness, `checkQE_sound` for `.lazard`. Until it is
-  proved, `checkQE` refuses Lazard certificates. `LazardStack.lean` holds the
-  stack lemmas proved so far.
