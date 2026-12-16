@@ -244,8 +244,11 @@ def main():
                 done = exited(process)
                 now = time.monotonic_ns()  # read after the check: the exit was seen by now
                 if now - began >= args.cap * 1_000_000_000:
-                    # Past the cap is censored, even if the exit is first seen now.
-                    item.update(exit_code=reap(process), censored=True)
+                    # Past the cap is censored, even if the exit is first seen now;
+                    # an arm that exited by itself must still have succeeded.
+                    item.update(exit_code=reap(process), censored=True, killed_at_cap=not done)
+                    if done and item['exit_code'] != 0:
+                        raise RuntimeError(f'full-tower {arm} arm failed')
                 elif done:
                     item['exit_code'] = reap(process)
                 else:

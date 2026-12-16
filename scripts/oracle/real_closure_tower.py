@@ -228,7 +228,9 @@ def main():
         footer = load(lines[-1]) if lines else {}
         arms = {load(line).get('arm') for line in lines}
         if footers == [len(lines) - 1] and set(footer) == {'arm', 'stages', 'fingerprint'} \
-                and type(footer['fingerprint']) is int and type(footer['stages']) is int \
+                and type(footer['fingerprint']) is int and 0 <= footer['fingerprint'] < 2 ** 64 \
+                and type(footer['stages']) is int \
+                and all(set(load(line)) == {'arm', 'observation'} for line in lines[:-1]) \
                 and len(arms) == 1 and footer['arm'] in ('clean', 'eager'):
             requested = footer['stages']
         for line in lines:
