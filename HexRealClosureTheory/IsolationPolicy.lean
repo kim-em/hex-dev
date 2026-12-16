@@ -186,10 +186,10 @@ theorem complete?_coverage (policy : Policy) (context : Ctx) (p : DensePoly E)
           (dispatch?_roots φ hz h1 ha hs hm sign hsign hn hi hnat .whole p route dispatched x)
 
 include hz h1 ha hs hm hn hi hnat hsign in
-private theorem whole_nodup (context : Ctx) (p : DensePoly E)
+private theorem whole_sorted (context : Ctx) (p : DensePoly E)
     (stored : Whole sign p) (out : Output sign context)
     (built : (Route.whole stored).complete context = .ok out) :
-    (out.values φ hz h1 ha hs hm hnat hsign).Nodup := by
+    (out.values φ hz h1 ha hs hm hnat hsign).Pairwise (· < ·) := by
   cases produced : SignDet.Descriptor.buildRoots sign context stored.domain.head
       stored.domain.lower stored.domain.upper with
   | error error => simp [Route.complete, produced] at built
@@ -197,32 +197,31 @@ private theorem whole_nodup (context : Ctx) (p : DensePoly E)
     cases result with
     | none => simp [Route.complete, produced] at built
     | some roots =>
-      have same : out = ⟨[], roots⟩ := by simpa [Route.complete, produced] using built.symm
+      have same : out = ⟨roots.map .selected⟩ := by simpa [Route.complete, produced] using built.symm
       rw [same]
-      simpa only [Output.values, List.map_nil, List.nil_append] using
-        (SignDet.Descriptor.buildRoots_coverage φ hz h1 ha hs hm hnat hsign produced).2
+      simpa only [Output.values, List.map_map, Function.comp_def, Root.value] using
+        SignDet.Descriptor.buildRoots_ordered φ hz h1 ha hs hm hnat hsign produced
 
 include hz h1 ha hs hm hn hi hnat hsign in
-private theorem bounded_nodup (context : Ctx) (p : DensePoly E)
+private theorem bounded_sorted (context : Ctx) (p : DensePoly E)
     (bound : Bounds.Bound sign p) (frontier : Bisection.Frontier sign)
     (prepared : Bisection.Frontier.prepare? sign p (-bound.value) bound.value = some frontier)
     (out : Output sign context) (built : (Route.bounded bound frontier).complete context = .ok out) :
-    (out.values φ hz h1 ha hs hm hnat hsign).Nodup := by
-  obtain ⟨_, removed, _, coords⟩ := Bisection.Frontier.prepare?_result prepared
-  cases produced : completeCells context frontier.cells with
+    (out.values φ hz h1 ha hs hm hnat hsign).Pairwise (· < ·) := by
+  cases produced : completeItems context frontier.items with
   | error error => simp [Route.complete, produced] at built
   | ok roots =>
-    have same : out = ⟨frontier.removed, roots⟩ := by simpa [Route.complete, produced] using built.symm
-    rw [same, Output.values, removed, List.map_nil, List.nil_append]
-    apply completeCells_nodup φ hz h1 ha hs hm hnat hsign hn hi context _ produced
-    simpa only [Bisection.Frontier.Disjoint, List.pairwise_map] using
-      (show frontier.Disjoint φ sign from by simp [Bisection.Frontier.Disjoint, coords])
+    have same : out = ⟨roots⟩ := by simpa [Route.complete, produced] using built.symm
+    rw [same, Output.values]
+    apply completeItems_sorted φ hz h1 ha hs hm hnat hsign hn hi context _ produced
+    simp [Bisection.Frontier.prepare?_position prepared]
 
 include hz h1 ha hs hm hn hi hnat hsign in
-/-- Omitting bisection or finite bounds still emits every root exactly once. -/
-theorem complete?_nodup (policy : Policy) (context : Ctx) (p : DensePoly E)
+/-- Omitting bisection or finite bounds still lists every root in strictly
+increasing order. -/
+theorem complete?_sorted (policy : Policy) (context : Ctx) (p : DensePoly E)
     (out : Output sign context) (built : policy.complete? sign context p = .ok (some out)) :
-    (out.values φ hz h1 ha hs hm hnat hsign).Nodup := by
+    (out.values φ hz h1 ha hs hm hnat hsign).Pairwise (· < ·) := by
   cases policy with
   | standard =>
     cases produced : Isolation.complete? sign context p with
@@ -233,7 +232,7 @@ theorem complete?_nodup (policy : Policy) (context : Ctx) (p : DensePoly E)
       | some completion =>
         have same : out = completion.roots := by simpa [Except.map, complete?, produced] using built.symm
         rw [same]
-        exact completion.nodup φ hz h1 ha hs hm hnat hsign hn hi
+        exact completion.sorted φ hz h1 ha hs hm hnat hsign hn hi
   | whole =>
     cases prepared : Whole.prepare? sign p with
     | none => simp [complete?, dispatch?, prepared] at built
@@ -241,7 +240,7 @@ theorem complete?_nodup (policy : Policy) (context : Ctx) (p : DensePoly E)
       have completed : (Route.whole stored).complete context = .ok out := by
         cases result : (Route.whole stored).complete context <;>
           simp_all [complete?, dispatch?, Except.map]
-      exact whole_nodup φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
+      exact whole_sorted φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
   | bounded =>
     cases bound : Bounds.find? sign p with
     | none =>
@@ -251,7 +250,7 @@ theorem complete?_nodup (policy : Policy) (context : Ctx) (p : DensePoly E)
         have completed : (Route.whole stored).complete context = .ok out := by
           cases result : (Route.whole stored).complete context <;>
             simp_all [complete?, dispatch?, Except.map]
-        exact whole_nodup φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
+        exact whole_sorted φ hz h1 ha hs hm sign hsign hn hi hnat context p stored out completed
     | some b =>
       cases prepared : Bisection.Frontier.prepare? sign p (-b.value) b.value with
       | none => simp [complete?, dispatch?, bound, prepared] at built
@@ -259,7 +258,14 @@ theorem complete?_nodup (policy : Policy) (context : Ctx) (p : DensePoly E)
         have completed : (Route.bounded b frontier).complete context = .ok out := by
           cases result : (Route.bounded b frontier).complete context <;>
             simp_all [complete?, dispatch?, Except.map]
-        exact bounded_nodup φ hz h1 ha hs hm sign hsign hn hi hnat context p b frontier prepared out completed
+        exact bounded_sorted φ hz h1 ha hs hm sign hsign hn hi hnat context p b frontier prepared out completed
+
+include hz h1 ha hs hm hn hi hnat hsign in
+/-- Omitting bisection or finite bounds still emits every root exactly once. -/
+theorem complete?_nodup (policy : Policy) (context : Ctx) (p : DensePoly E)
+    (out : Output sign context) (built : policy.complete? sign context p = .ok (some out)) :
+    (out.values φ hz h1 ha hs hm hnat hsign).Nodup :=
+  (complete?_sorted φ hz h1 ha hs hm sign hsign hn hi hnat policy context p out built).imp ne_of_lt
 
 include hz h1 ha hs hm hn hi hnat hsign in
 /-- Changing the permitted policy preserves the exact mathematical root set. -/
@@ -269,6 +275,10 @@ theorem complete?_agreement (left right : Policy) (context : Ctx) (p : DensePoly
     x ∈ a.values φ hz h1 ha hs hm hnat hsign ↔ x ∈ b.values φ hz h1 ha hs hm hnat hsign :=
   (complete?_coverage φ hz h1 ha hs hm sign hsign hn hi hnat left context p a first x).trans
     (complete?_coverage φ hz h1 ha hs hm sign hsign hn hi hnat right context p b second x).symm
+
+/-- info: 'Hex.RealClosure.Isolation.Policy.complete?_sorted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RealClosure.Isolation.Policy.complete?_sorted
 
 /-- info: 'Hex.RealClosure.Isolation.Policy.complete?_nodup' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

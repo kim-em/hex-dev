@@ -26,17 +26,16 @@ variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Sub E] [Mul E] [NatCast E] [Neg E] [Inv E] [Div E]
 variable [DecidableEq Ctx]
 
-/-- Complete zero extraction and Yun isolation, then order the original
-entries without detaching their multiplicities. Internal failures remain
+/-- Complete zero extraction and Yun isolation, then merge the ordered factor
+runs without detaching their multiplicities. Internal failures remain
 visible at this diagnostic boundary. -/
 @[expose] def roots? (sign : E → Int) (context : Ctx) (p : DensePoly E) :
     Except SignDet.BuildError (Output sign context) :=
-  match assemble sign context p with
+  match assembleRuns sign context p with
   | .error error => .error error
   | .ok .all => .ok .all
-  | .ok (.error error) => .error error
-  | .ok (.finite entries) =>
-    match Isolation.Root.sortBy Entry.root entries with
+  | .ok (.finite runs) =>
+    match Isolation.Root.mergeBy Entry.root runs with
     | .error error => .error error
     | .ok sorted => .ok (.finite sorted)
 
@@ -62,34 +61,40 @@ theorem roots_of_success {sign : E → Int} {context : Ctx} {p : DensePoly E}
     {output : Output sign context} (built : roots? sign context p = .ok output) :
     roots sign context p = output := by simp only [roots, built]
 
-/-- A finite checked output retains the exact assembly and entry sort. -/
+/-- A finite checked output retains the exact factor runs and their merge. -/
 theorem roots?_finite {sign : E → Int} {context : Ctx} {p : DensePoly E}
     {out : List (Entry sign context)} (built : roots? sign context p = .ok (.finite out)) :
-    ∃ entries, assemble sign context p = .ok (.finite entries) ∧
-      Isolation.Root.sortBy Entry.root entries = .ok out := by
-  cases assembled : assemble sign context p with
+    ∃ runs, assembleRuns sign context p = .ok (.finite runs) ∧
+      Isolation.Root.mergeBy Entry.root runs = .ok out := by
+  cases assembled : assembleRuns sign context p with
   | error error => simp [roots?, assembled] at built
   | ok output =>
     cases output with
     | all => simp [roots?, assembled] at built
-    | error error => simp [roots?, assembled] at built
-    | finite entries =>
-      cases sorted : Isolation.Root.sortBy Entry.root entries with
-      | error error => simp [roots?, assembled, sorted] at built
+    | finite runs =>
+      cases merged : Isolation.Root.mergeBy Entry.root runs with
+      | error error => simp [roots?, assembled, merged] at built
       | ok result =>
-        have same : result = out := by simpa [roots?, assembled, sorted] using built
-        exact ⟨entries, rfl, same ▸ sorted⟩
+        have same : result = out := by simpa [roots?, assembled, merged] using built
+        exact ⟨runs, rfl, same ▸ merged⟩
 
-/-- Sorting preserves the separate all-roots case exactly. -/
+/-- The merged runs flatten to the actual assembly. -/
+theorem assemble_of_runs {sign : E → Int} {context : Ctx} {p : DensePoly E}
+    {runs : List (List (Entry sign context))}
+    (assembled : assembleRuns sign context p = .ok (.finite runs)) :
+    assemble sign context p = .ok (.finite runs.flatten) := by
+  simp [assemble, assembled]
+
+/-- Merging preserves the separate all-roots case exactly. -/
 theorem roots?_all {sign : E → Int} {context : Ctx} (p : DensePoly E) :
     roots? sign context p = .ok .all ↔ assemble sign context p = .ok .all := by
-  cases assembled : assemble sign context p with
-  | error error => simp [roots?, assembled]
+  cases assembled : assembleRuns sign context p with
+  | error error => simp [roots?, assemble, assembled]
   | ok output =>
     cases output with
-    | all => simp [roots?, assembled]
-    | error error => simp [roots?, assembled]
-    | finite entries =>
-      cases sorted : Isolation.Root.sortBy Entry.root entries <;> simp [roots?, assembled, sorted]
+    | all => simp [roots?, assemble, assembled]
+    | finite runs =>
+      cases merged : Isolation.Root.mergeBy Entry.root runs <;>
+        simp [roots?, assemble, assembled, merged]
 
 end Hex.RealClosure.Roots

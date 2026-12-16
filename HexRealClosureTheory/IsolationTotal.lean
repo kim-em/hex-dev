@@ -83,17 +83,20 @@ theorem completeCell_success (context : Ctx) {head : DensePoly E}
     exact ⟨roots, by simp [completeCell, empty, single, built]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
-/-- Completing any finite list of retained cells succeeds in predecessor
-order using their actual prepared domains. -/
-theorem completeCells_success (context : Ctx) {head : DensePoly E}
-    (cells : List (Bisection.Cell sign head)) :
-    ∃ roots, completeCells context cells = .ok roots := by
-  induction cells with
+/-- Completing any ordered frontier item list succeeds in order using the
+cells' actual prepared domains. -/
+theorem completeItems_success (context : Ctx) {head : DensePoly E}
+    (items : List (Bisection.Item sign head)) :
+    ∃ roots, completeItems context items = .ok roots := by
+  induction items with
   | nil => exact ⟨[], rfl⟩
-  | cons cell cells ih =>
-    obtain ⟨first, built⟩ := completeCell_success φ hz h1 ha hs hm hnat hsign hn hi context cell
+  | cons item items ih =>
     obtain ⟨rest, remaining⟩ := ih
-    exact ⟨first ++ rest, by simp [completeCells, built, remaining]⟩
+    cases item with
+    | point v => exact ⟨.point v :: rest, by simp [completeItems, remaining]⟩
+    | cell cell =>
+      obtain ⟨first, built⟩ := completeCell_success φ hz h1 ha hs hm hnat hsign hn hi context cell
+      exact ⟨first.map .selected ++ rest, by simp [completeItems, built, remaining]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Both actual isolation routes complete successfully. The whole-line
@@ -103,8 +106,8 @@ theorem Route.complete_success {p : DensePoly E} (context : Ctx) (route : Route 
   cases route with
   | bounded bound frontier =>
     obtain ⟨roots, built⟩ :=
-      completeCells_success φ hz h1 ha hs hm hnat hsign hn hi context frontier.cells
-    exact ⟨⟨frontier.removed, roots⟩, by simp [Route.complete, built]⟩
+      completeItems_success φ hz h1 ha hs hm hnat hsign hn hi context frontier.items
+    exact ⟨⟨roots⟩, by simp [Route.complete, built]⟩
   | whole stored =>
     have domain : HexSturmTheory.Domain φ hz stored.domain.head
         stored.domain.lower stored.domain.upper := by
@@ -112,7 +115,7 @@ theorem Route.complete_success {p : DensePoly E} (context : Ctx) (route : Route 
         stored.domain_valid φ hz h1 ha hs hm sign hsign hn hi hnat
     obtain ⟨roots, built⟩ := SignDet.Descriptor.buildRoots_success φ hz h1 ha hs hm hnat
       hsign hn hi context stored.domain.head stored.domain.lower stored.domain.upper domain
-    exact ⟨⟨[], roots⟩, by simp [Route.complete, built]⟩
+    exact ⟨⟨roots.map .selected⟩, by simp [Route.complete, built]⟩
 
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Every nonzero squarefree polynomial has an actual successful capped

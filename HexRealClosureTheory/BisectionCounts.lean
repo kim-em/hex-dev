@@ -167,7 +167,7 @@ theorem Frontier.refine?_count {p : DensePoly E} {lower upper : E}
     (result.cells.map (·.count)).sum + result.removed.length =
       (rootsIn (interpret φ hz p) (.finite (φ lower)) (.finite (φ upper))).card := by
   have hsg := sign_spec φ sign hsign
-  obtain ⟨_, coverage, distinct, excluded, disjoint, _⟩ :=
+  obtain ⟨_, coverage, distinct, excluded, disjoint, _, _⟩ :=
     Frontier.refine?_spec φ hz h1 ha hs hm sign (fun a => (hsg a).2.2.1)
       hn hi hnat (fun a => (hsg a).1) (fun a => (hsg a).2.1) prepared refined
   have nonzero := initial.head_nonzero φ hz h1 ha hs hm sign
