@@ -70,3 +70,14 @@ the largest inclusive total among the timed `signPoly` branches is the
 count-one Sturm–Tarski query at `r₀` with two enclosing sign queries. The final
 retained clean snapshot is about 438 s after the first; the counters do not
 identify the work after that snapshot.
+
+**Clean-arm follow-up.** [stall/README.md](stall/README.md) identifies that work
+with an open-timer stack. It is a single `r₀` product of two stored values,
+each of degree 10 in `r₀`'s variable. The clean arm permits this degree. The
+`ℚ(ε)` coefficients are reduced, share a denominator of `ε`-degree 30 and
+reach 119 bits.
+
+A prototype product that clears denominators and normalizes each output
+coefficient once still leaves `r₂` incomplete at a 900 s cap. Its cleared
+products and sums take 0.1 s, and one of its 21 coprime normalizing `ℚ[ε]`
+gcds takes 167 s.

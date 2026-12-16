@@ -1,0 +1,1307 @@
+DIAGNOSTIC ONLY: NOT D-D-faithful r0 = (X^2-2)((X-eps)^2-3)
+PROF r0-pre
+HEAD r0 degree=4 coeffBytes=[79, 62, 79, 63, 46]
+STAGE r0 isolated in 45255913 ns: 4|[1, 1, 1, 1]|[]|[]|[ 1 , [ [ 0 , -2 , 1 ] ] , [ [ 0 , 1 , 1 ] ] ] |[ 1 , [ [ 0 , -3 , 2 ] ] , [ [ 0 , 1 , 1 ] ] ] 
+PROF r0
+PROF r0 assemble@0 calls=1 ms=43 extraSum=5 extraMax=5
+PROF r0 factorRoots@0 calls=1 ms=40 extraSum=5 extraMax=5
+PROF r0 descriptors@0 calls=1 ms=33 extraSum=5 extraMax=5
+PROF r0 refine@0 calls=1 ms=4 extraSum=5 extraMax=5
+PROF r0 yun@0 calls=1 ms=2 extraSum=5 extraMax=5
+PROF r0 frontierPrepare@0 calls=1 ms=1 extraSum=5 extraMax=5
+PROF r0 baseSign@0 calls=623 ms=0 extraSum=60918 extraMax=355
+PROF r0 bound@0 calls=1 ms=0 extraSum=5 extraMax=5
+PROF r0 sort@0 calls=1 ms=0 extraSum=4 extraMax=4
+PROF r0 signPoly@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 intervalSign@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 queryPoly@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 reduce@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r0 baseSign@1 calls=2 ms=0 extraSum=94 extraMax=47
+PROF r0 hitInterval.deg4.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
+CTX r0 rootCount=(some 1) handle=true canReduce=false headDegree=4 headCoeffBytes=[79, 62, 79, 63, 46]
+LEVER-C: r0 products clear denominators
+HOOK install ctx=5857337016704
+PROF r1-pre
+PROF r1-pre signPoly@0 calls=23 ms=18 extraSum=46 extraMax=5
+PROF r1-pre singleSign@1 calls=4 ms=18 extraSum=14 extraMax=4
+PROF r1-pre intervalSign@1 calls=10 ms=0 extraSum=26 extraMax=4
+PROF r1-pre queryPoly@1 calls=23 ms=0 extraSum=46 extraMax=5
+PROF r1-pre hitConst.deg4.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF r1-pre baseSign@1 calls=85 ms=0 extraSum=12483 extraMax=692
+PROF r1-pre polyMul[A=4 n1/d0/b3/g1;n2/d0/b3/g1;n1/d0/b2/g1;n0/d0/b1/g1 B=2 n0/d0/b1/g1;n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=6 extraMax=6
+PROF r1-pre polyMul[A=1 n6/d0/b5/g1 B=2 n0/d0/b1/g1;n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1-pre polyMul[A=3 n2/d0/b3/g1;n1/d0/b2/g1;n0/d0/b1/g1 B=2 n0/d0/b1/g1;n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=5 extraMax=5
+PROF r1-pre clearMul@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1-pre polyMul[A=2 n1/d0/b2/g1;n0/d0/b1/g1 B=2 n0/d0/b1/g1;n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=4 extraMax=4
+PROF r1-pre reduce@0 calls=23 ms=0 extraSum=46 extraMax=5
+PROF r1-pre polyMul[A=1 n0/d0/b1/g1 B=2 n0/d0/b1/g1;n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1-pre polyMul[A=0  B=2 n0/d0/b1/g1;n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1-pre hitInterval.deg4.rc(some 1)@1 calls=6 ms=0 extraSum=0 extraMax=0
+PROF r1-pre hitSingle.deg4.rc(some 1)@1 calls=4 ms=0 extraSum=0 extraMax=0
+HEAD r1 degree=2 coeffBytes=[291, 4, 123]
+STAGE r1 isolated in 3371209710 ns: 2|[1, 1]|[]|[]|[ [ [ 1 , [ [ 0 , -8 , 1 ] ] , [ [ 0 , 1 , 1 ] ] ] ] , -1 ] |[ ] 
+PROF r1
+PROF r1 assemble@0 calls=1 ms=3125 extraSum=3 extraMax=3
+PROF r1 factorRoots@0 calls=1 ms=2922 extraSum=3 extraMax=3
+PROF r1 descriptors@0 calls=1 ms=2675 extraSum=3 extraMax=3
+PROF r1 signPoly@0 calls=948 ms=2412 extraSum=1199 extraMax=9
+PROF r1 queryPoly@1 calls=948 ms=2167 extraSum=1199 extraMax=9
+PROF r1 clearMul@0 calls=474 ms=824 extraSum=1086 extraMax=10
+PROF r1 polyMul[A=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1 B=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1]@0 calls=16 ms=499 extraSum=160 extraMax=10
+PROF r1 inv@0 calls=18 ms=287 extraSum=36 extraMax=5
+PROF r1 frontierPrepare@0 calls=1 ms=242 extraSum=3 extraMax=3
+PROF r1 polyMul[A=9 n16/d20/b24/g1;n17/d20/b24/g1;n18/d20/b24/g1;n19/d20/b24/g1;n20/d20/b24/g1;n19/d20/b24/g1;n18/d20/b24/g1;n17/d20/b24/g1;n16/d20/b24/g1 B=1 n0/d0/b1/g1]@0 calls=8 ms=242 extraSum=80 extraMax=10
+PROF r1 singleSign@1 calls=7 ms=238 extraSum=28 extraMax=4
+PROF r1 yun@0 calls=1 ms=202 extraSum=3 extraMax=3
+PROF r1 invCandidate@0 calls=18 ms=82 extraSum=36 extraMax=5
+PROF r1 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1]@0 calls=8 ms=26 extraSum=56 extraMax=7
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1]@0 calls=12 ms=25 extraSum=72 extraMax=6
+PROF r1 polyMul[A=4 n7/d10/b12/g1;n8/d10/b12/g1;n7/d10/b12/g1;n6/d10/b12/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@0 calls=4 ms=8 extraSum=24 extraMax=6
+PROF r1 polyMul[A=2 n5/d0/b6/g1;n6/d0/b5/g1 B=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1]@0 calls=1 ms=5 extraSum=7 extraMax=7
+PROF r1 refine@0 calls=1 ms=3 extraSum=3 extraMax=3
+PROF r1 polyMul[A=1 n4/d0/b4/g1 B=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1]@0 calls=1 ms=3 extraSum=6 extraMax=6
+PROF r1 polyMul[A=1 n4/d0/b5/g1 B=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1]@0 calls=1 ms=3 extraSum=6 extraMax=6
+PROF r1 polyMul[A=4 n7/d10/b12/g1;n8/d10/b12/g1;n7/d10/b12/g1;n6/d10/b12/g1 B=2 n5/d0/b6/g1;n6/d0/b5/g1]@0 calls=1 ms=3 extraSum=6 extraMax=6
+PROF r1 polyMul[A=4 n7/d14/b15/g1;n8/d14/b15/g1;n7/d14/b15/g1;n6/d14/b15/g1 B=2 n5/d0/b6/g1;n6/d0/b5/g1]@0 calls=1 ms=3 extraSum=6 extraMax=6
+PROF r1 hitConst.deg4.rc(some 1)@1 calls=859 ms=2 extraSum=0 extraMax=0
+PROF r1 polyMul[A=1 n4/d0/b5/g1 B=4 n7/d14/b15/g1;n8/d14/b15/g1;n7/d14/b15/g1;n6/d14/b15/g1]@0 calls=1 ms=2 extraSum=5 extraMax=5
+PROF r1 intervalSign@1 calls=89 ms=1 extraSum=192 extraMax=4
+PROF r1 baseSign@1 calls=1205 ms=0 extraSum=80776 extraMax=584
+PROF r1 bound@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1 reduce@0 calls=948 ms=0 extraSum=1199 extraMax=9
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=49 ms=0 extraSum=98 extraMax=2
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@0 calls=31 ms=0 extraSum=62 extraMax=2
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=0 ]@0 calls=86 ms=0 extraSum=86 extraMax=1
+PROF r1 polyMul[A=1 n0/d4/b3/g1 B=2 n5/d0/b6/g1;n6/d0/b5/g1]@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=23 ms=0 extraSum=46 extraMax=2
+PROF r1 polyMul[A=0  B=0 ]@0 calls=64 ms=0 extraSum=0 extraMax=0
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@0 calls=12 ms=0 extraSum=36 extraMax=3
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=22 ms=0 extraSum=44 extraMax=2
+PROF r1 polyMul[A=0  B=1 n0/d0/b4/g1]@0 calls=42 ms=0 extraSum=42 extraMax=1
+PROF r1 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@0 calls=20 ms=0 extraSum=40 extraMax=2
+PROF r1 polyMul[A=1 n4/d0/b4/g1 B=1 n0/d4/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 polyMul[A=9 n16/d20/b24/g1;n17/d20/b24/g1;n18/d20/b24/g1;n19/d20/b24/g1;n20/d20/b24/g1;n19/d20/b24/g1;n18/d20/b24/g1;n17/d20/b24/g1;n16/d20/b24/g1 B=0 ]@0 calls=8 ms=0 extraSum=72 extraMax=9
+PROF r1 signPoly@1 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 polyMul[A=1 n0/d4/b3/g1 B=1 n4/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 polyMul[A=0  B=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1]@0 calls=8 ms=0 extraSum=40 extraMax=5
+PROF r1 hitConst.deg4.rc(some 1)@2 calls=8 ms=0 extraSum=0 extraMax=0
+PROF r1 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=16 ms=0 extraSum=16 extraMax=1
+PROF r1 polyMul[A=1 n4/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF r1 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=13 ms=0 extraSum=13 extraMax=1
+PROF r1 sort@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 polyMul[A=1 n4/d0/b4/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1 polyMul[A=2 n5/d0/b6/g1;n6/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r1 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF r1 polyMul[A=1 n0/d0/b2/g1 B=1 n4/d0/b4/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r1 hitInterval.deg4.rc(some 1)@1 calls=81 ms=0 extraSum=0 extraMax=0
+PROF r1 polyMul[A=1 n4/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 polyMul[A=5 n8/d10/b12/g1;n9/d10/b12/g1;n10/d10/b12/g1;n9/d10/b12/g1;n8/d10/b12/g1 B=0 ]@0 calls=4 ms=0 extraSum=20 extraMax=5
+PROF r1 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r1 polyMul[A=1 n0/d0/b2/g1 B=1 n4/d0/b5/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF r1 clearMul@1 calls=4 ms=0 extraSum=4 extraMax=2
+PROF r1 polyMul[A=0  B=1 n0/d0/b2/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF r1 hitSingle.deg4.rc(some 1)@1 calls=7 ms=0 extraSum=0 extraMax=0
+PROF r1 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=1 extraMax=1
+PROF r1 baseSign@2 calls=8 ms=0 extraSum=314 extraMax=47
+PROF r1 polyMul[A=0  B=0 ]@1 calls=1 ms=0 extraSum=0 extraMax=0
+PROF r1 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=1 ms=0 extraSum=1 extraMax=1
+PROF r1 polyMul[A=1 n0/d4/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF r1 reduce@1 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 polyMul[A=1 n4/d0/b4/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF r1 queryPoly@2 calls=8 ms=0 extraSum=4 extraMax=1
+PROF r1 hitInterval.deg2.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
+CTX r1 rootCount=(some 1) handle=true canReduce=false headDegree=2 headCoeffBytes=[157, 4, 58]
+HOOKMISS ctx=5857337017808 want=5857337016704
+HOOKMISS ctx=5857337017808 want=5857337016704
+HOOKMISS ctx=5857337017808 want=5857337016704
+PROF r2-pre
+PROF r2-pre signPoly@0 calls=38 ms=0 extraSum=35 extraMax=3
+PROF r2-pre queryPoly@1 calls=38 ms=0 extraSum=35 extraMax=3
+PROF r2-pre signPoly@1 calls=56 ms=0 extraSum=36 extraMax=2
+PROF r2-pre intervalSign@1 calls=5 ms=0 extraSum=10 extraMax=2
+PROF r2-pre hitConst.deg4.rc(some 1)@2 calls=50 ms=0 extraSum=0 extraMax=0
+PROF r2-pre intervalSign@2 calls=6 ms=0 extraSum=12 extraMax=2
+PROF r2-pre polyMul@0 calls=3 ms=0 extraSum=9 extraMax=4
+PROF r2-pre hitConst.deg4.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF r2-pre clearMul@1 calls=30 ms=0 extraSum=42 extraMax=3
+PROF r2-pre polyMul[A=1 n4/d0/b4/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=0 extraSum=6 extraMax=3
+PROF r2-pre polyMul[A=1 n4/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r2-pre baseSign@2 calls=62 ms=0 extraSum=4676 extraMax=151
+PROF r2-pre polyMul[A=1 n4/d0/b4/g1 B=1 n0/d0/b1/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r2-pre clearMul@0 calls=6 ms=0 extraSum=7 extraMax=2
+PROF r2-pre polyMul[A=1 n4/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r2-pre polyMul[A=1 n0/d0/b1/g1 B=1 n4/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r2-pre polyMul[A=1 n0/d0/b1/g1 B=2 n5/d0/b6/g1;n6/d0/b5/g1]@1 calls=1 ms=0 extraSum=3 extraMax=3
+PROF r2-pre queryPoly@2 calls=56 ms=0 extraSum=36 extraMax=2
+PROF r2-pre polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r2-pre reduce@1 calls=56 ms=0 extraSum=36 extraMax=2
+PROF r2-pre polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF r2-pre reduce@0 calls=38 ms=0 extraSum=35 extraMax=3
+PROF r2-pre polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=5 ms=0 extraSum=5 extraMax=1
+PROF r2-pre baseSign@1 calls=24 ms=0 extraSum=1630 extraMax=151
+PROF r2-pre polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF r2-pre polyMul[A=1 n4/d0/b4/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF r2-pre polyMul[A=0  B=0 ]@1 calls=4 ms=0 extraSum=0 extraMax=0
+PROF r2-pre hitConst.deg2.rc(some 1)@1 calls=11 ms=0 extraSum=0 extraMax=0
+PROF r2-pre polyMul[A=1 n4/d0/b4/g1 B=0 ]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF r2-pre polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF r2-pre polyMul[A=0  B=0 ]@0 calls=1 ms=0 extraSum=0 extraMax=0
+PROF r2-pre hitInterval.deg4.rc(some 1)@2 calls=6 ms=0 extraSum=0 extraMax=0
+PROF r2-pre hitInterval.deg2.rc(some 1)@1 calls=4 ms=0 extraSum=0 extraMax=0
+PROF r2-pre hitInterval.deg4.rc(some 1)@1 calls=1 ms=0 extraSum=0 extraMax=0
+HEAD r2 degree=4 coeffBytes=[73, 4, 77, 70, 70]
+HOOKMISS ctx=5857337017808 want=5857337016704
+HOOKMISS ctx=5857337017808 want=5857337016704
+STACK t=40105 depth=6 [assemble@0:26s, yun@0:26s, signPoly@0:0s, queryPoly@1:0s, signPoly@1:0s, singleSign@2:0s]
+PROF snap40105 signPoly@0 calls=239 ms=25886 extraSum=389 extraMax=6
+PROF snap40105 intervalSign@1 calls=68 ms=19299 extraSum=208 extraMax=4
+PROF snap40105 signPoly@1 calls=127 ms=16305 extraSum=239 extraMax=9
+PROF snap40105 queryPoly@2 calls=128 ms=10155 extraSum=243 extraMax=9
+PROF snap40105 inv@0 calls=20 ms=10140 extraSum=29 extraMax=5
+PROF snap40105 singleSign@1 calls=36 ms=6530 extraSum=144 extraMax=4
+PROF snap40105 singleSign@2 calls=24 ms=6148 extraSum=96 extraMax=4
+PROF snap40105 invCandidate@0 calls=20 ms=4206 extraSum=29 extraMax=5
+PROF snap40105 clearMul@1 calls=63 ms=2878 extraSum=155 extraMax=10
+PROF snap40105 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=3 ms=2751 extraSum=30 extraMax=10
+PROF snap40105 polyMul@0 calls=17 ms=2002 extraSum=38 extraMax=4
+PROF snap40105 clearMul@0 calls=100 ms=249 extraSum=297 extraMax=7
+PROF snap40105 inv@1 calls=3 ms=216 extraSum=12 extraMax=4
+PROF snap40105 invCandidate@1 calls=3 ms=216 extraSum=12 extraMax=4
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=5 ms=75 extraSum=30 extraMax=6
+PROF snap40105 queryPoly@1 calls=239 ms=55 extraSum=389 extraMax=6
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=3 ms=45 extraSum=18 extraMax=6
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40105 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=3 ms=21 extraSum=15 extraMax=5
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=3 ms=21 extraSum=15 extraMax=5
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=3 ms=21 extraSum=15 extraMax=5
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=1 ms=15 extraSum=6 extraMax=6
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=1 ms=15 extraSum=6 extraMax=6
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40105 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40105 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40105 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40105 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40105 baseSign@1 calls=744 ms=0 extraSum=218915 extraMax=2386
+PROF snap40105 hitConst.deg4.rc(some 1)@1 calls=149 ms=0 extraSum=0 extraMax=0
+PROF snap40105 baseSign@2 calls=491 ms=0 extraSum=162561 extraMax=2389
+PROF snap40105 hitConst.deg4.rc(some 1)@2 calls=94 ms=0 extraSum=0 extraMax=0
+PROF snap40105 intervalSign@2 calls=34 ms=0 extraSum=118 extraMax=4
+PROF snap40105 reduce@0 calls=240 ms=0 extraSum=392 extraMax=6
+PROF snap40105 polyMul[A=0  B=0 ]@1 calls=16 ms=0 extraSum=0 extraMax=0
+PROF snap40105 reduce@1 calls=128 ms=0 extraSum=243 extraMax=9
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40105 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=15 extraMax=3
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40105 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40105 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=10 ms=0 extraSum=10 extraMax=1
+PROF snap40105 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=3 ms=0 extraSum=12 extraMax=4
+PROF snap40105 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=3 ms=0 extraSum=15 extraMax=5
+PROF snap40105 hitSingle.deg4.rc(some 1)@1 calls=36 ms=0 extraSum=0 extraMax=0
+PROF snap40105 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40105 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40105 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40105 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40105 hitSingle.deg4.rc(some 1)@2 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40105 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40105 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40105 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=3 ms=0 extraSum=3 extraMax=1
+PROF snap40105 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40105 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40105 hitConst.deg2.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF snap40105 hitInterval.deg4.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF snap40105 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40105 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40105 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40105 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40105 hitInterval.deg4.rc(some 1)@2 calls=9 ms=0 extraSum=0 extraMax=0
+PROF snap40105 hitInterval.deg2.rc(some 1)@1 calls=10 ms=0 extraSum=0 extraMax=0
+PROF snap40105 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40105 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40105 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40135 depth=6 [assemble@0:56s, yun@0:56s, signPoly@0:1s, queryPoly@1:1s, signPoly@1:0s, singleSign@2:0s]
+PROF snap40135 signPoly@0 calls=256 ms=54591 extraSum=443 extraMax=6
+PROF snap40135 signPoly@1 calls=197 ms=41285 extraSum=452 extraMax=11
+PROF snap40135 intervalSign@1 calls=81 ms=38174 extraSum=256 extraMax=4
+PROF snap40135 singleSign@2 calls=62 ms=20818 extraSum=246 extraMax=4
+PROF snap40135 queryPoly@2 calls=198 ms=20473 extraSum=457 extraMax=11
+PROF snap40135 inv@0 calls=20 ms=10140 extraSum=29 extraMax=5
+PROF snap40135 singleSign@1 calls=47 ms=8670 extraSum=188 extraMax=4
+PROF snap40135 queryPoly@1 calls=256 ms=7744 extraSum=443 extraMax=6
+PROF snap40135 clearMul@1 calls=101 ms=5293 extraSum=304 extraMax=12
+PROF snap40135 invCandidate@0 calls=20 ms=4206 extraSum=29 extraMax=5
+PROF snap40135 polyMul@0 calls=18 ms=3087 extraSum=42 extraMax=4
+PROF snap40135 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=3 ms=2751 extraSum=30 extraMax=10
+PROF snap40135 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40135 inv@1 calls=4 ms=289 extraSum=16 extraMax=4
+PROF snap40135 invCandidate@1 calls=4 ms=289 extraSum=16 extraMax=4
+PROF snap40135 clearMul@0 calls=104 ms=279 extraSum=317 extraMax=7
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=5 ms=75 extraSum=30 extraMax=6
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=7 ms=50 extraSum=35 extraMax=5
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=3 ms=45 extraSum=18 extraMax=6
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=5 ms=36 extraSum=25 extraMax=5
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=36 extraSum=25 extraMax=5
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=5 ms=36 extraSum=25 extraMax=5
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40135 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40135 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=1 ms=15 extraSum=6 extraMax=6
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=1 ms=15 extraSum=6 extraMax=6
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40135 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40135 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40135 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40135 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40135 baseSign@2 calls=1114 ms=1 extraSum=439850 extraMax=3001
+PROF snap40135 baseSign@1 calls=912 ms=0 extraSum=283510 extraMax=2386
+PROF snap40135 hitConst.deg4.rc(some 1)@1 calls=152 ms=0 extraSum=0 extraMax=0
+PROF snap40135 intervalSign@2 calls=77 ms=0 extraSum=278 extraMax=4
+PROF snap40135 hitConst.deg4.rc(some 1)@2 calls=121 ms=0 extraSum=0 extraMax=0
+PROF snap40135 reduce@1 calls=198 ms=0 extraSum=457 extraMax=11
+PROF snap40135 reduce@0 calls=257 ms=0 extraSum=446 extraMax=6
+PROF snap40135 polyMul[A=0  B=0 ]@1 calls=20 ms=0 extraSum=0 extraMax=0
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=8 ms=0 extraSum=32 extraMax=4
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40135 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=12 ms=0 extraSum=12 extraMax=1
+PROF snap40135 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=15 extraMax=3
+PROF snap40135 hitSingle.deg4.rc(some 1)@2 calls=62 ms=0 extraSum=0 extraMax=0
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=6 ms=0 extraSum=6 extraMax=1
+PROF snap40135 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40135 hitSingle.deg4.rc(some 1)@1 calls=47 ms=0 extraSum=0 extraMax=0
+PROF snap40135 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40135 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40135 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=3 ms=0 extraSum=15 extraMax=5
+PROF snap40135 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40135 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40135 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40135 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40135 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40135 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40135 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40135 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40135 hitConst.deg2.rc(some 1)@1 calls=23 ms=0 extraSum=0 extraMax=0
+PROF snap40135 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40135 hitInterval.deg4.rc(some 1)@1 calls=22 ms=0 extraSum=0 extraMax=0
+PROF snap40135 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40135 hitInterval.deg4.rc(some 1)@2 calls=14 ms=0 extraSum=0 extraMax=0
+PROF snap40135 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40135 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40135 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40135 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40135 hitInterval.deg2.rc(some 1)@1 calls=12 ms=0 extraSum=0 extraMax=0
+PROF snap40135 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40135 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40135 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40165 depth=5 [assemble@0:86s, yun@0:86s, polyMul@0:19s, signPoly@0:1s, singleSign@1:1s]
+PROF snap40166 signPoly@0 calls=336 ms=83206 extraSum=670 extraMax=7
+PROF snap40166 signPoly@1 calls=227 ms=46864 extraSum=529 extraMax=11
+PROF snap40166 intervalSign@1 calls=115 ms=43508 extraSum=382 extraMax=4
+PROF snap40166 singleSign@1 calls=75 ms=27422 extraSum=300 extraMax=4
+PROF snap40166 queryPoly@2 calls=227 ms=23859 extraSum=529 extraMax=11
+PROF snap40166 singleSign@2 calls=70 ms=23002 extraSum=278 extraMax=4
+PROF snap40166 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40166 queryPoly@1 calls=337 ms=12917 extraSum=677 extraMax=7
+PROF snap40166 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40166 clearMul@1 calls=115 ms=6256 extraSum=352 extraMax=12
+PROF snap40166 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40166 polyMul@0 calls=18 ms=3087 extraSum=42 extraMax=4
+PROF snap40166 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40166 clearMul@0 calls=146 ms=1168 extraSum=485 extraMax=8
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=669 extraSum=16 extraMax=8
+PROF snap40166 inv@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40166 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40166 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=7 ms=50 extraSum=35 extraMax=5
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40166 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40166 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40166 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40166 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40166 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40166 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40166 baseSign@2 calls=1261 ms=1 extraSum=489049 extraMax=3001
+PROF snap40166 baseSign@1 calls=1402 ms=1 extraSum=472140 extraMax=3670
+PROF snap40166 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40166 intervalSign@2 calls=87 ms=0 extraSum=312 extraMax=4
+PROF snap40166 hitConst.deg4.rc(some 1)@2 calls=140 ms=0 extraSum=0 extraMax=0
+PROF snap40166 reduce@0 calls=337 ms=0 extraSum=677 extraMax=7
+PROF snap40166 reduce@1 calls=227 ms=0 extraSum=529 extraMax=11
+PROF snap40166 polyMul[A=0  B=0 ]@1 calls=23 ms=0 extraSum=0 extraMax=0
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40166 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40166 hitSingle.deg4.rc(some 1)@1 calls=75 ms=0 extraSum=0 extraMax=0
+PROF snap40166 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=13 ms=0 extraSum=13 extraMax=1
+PROF snap40166 hitSingle.deg4.rc(some 1)@2 calls=70 ms=0 extraSum=0 extraMax=0
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40166 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40166 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40166 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40166 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40166 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40166 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40166 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40166 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40166 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40166 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40166 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40166 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40166 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40166 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40166 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40166 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40166 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40166 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40166 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40166 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40166 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40166 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40166 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40166 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40195 depth=6 [assemble@0:116s, yun@0:116s, signPoly@0:10s, queryPoly@1:10s, signPoly@1:1s, singleSign@2:0s]
+PROF snap40196 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40196 signPoly@1 calls=231 ms=55117 extraSum=545 extraMax=11
+PROF snap40196 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40196 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40196 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40196 singleSign@2 calls=72 ms=29961 extraSum=286 extraMax=4
+PROF snap40196 queryPoly@2 calls=232 ms=25799 extraSum=552 extraMax=11
+PROF snap40196 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40196 queryPoly@1 calls=341 ms=15504 extraSum=705 extraMax=7
+PROF snap40196 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40196 clearMul@1 calls=119 ms=6924 extraSum=372 extraMax=12
+PROF snap40196 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40196 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40196 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40196 inv@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40196 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40196 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=1 ms=334 extraSum=8 extraMax=8
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=1 ms=333 extraSum=8 extraMax=8
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40196 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=7 ms=50 extraSum=35 extraMax=5
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40196 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40196 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40196 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40196 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40196 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40196 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40196 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40196 baseSign@2 calls=1297 ms=1 extraSum=513703 extraMax=3001
+PROF snap40196 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40196 intervalSign@2 calls=90 ms=0 extraSum=324 extraMax=4
+PROF snap40196 hitConst.deg4.rc(some 1)@2 calls=142 ms=0 extraSum=0 extraMax=0
+PROF snap40196 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40196 reduce@1 calls=232 ms=0 extraSum=552 extraMax=11
+PROF snap40196 polyMul[A=0  B=0 ]@1 calls=23 ms=0 extraSum=0 extraMax=0
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40196 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40196 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40196 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=13 ms=0 extraSum=13 extraMax=1
+PROF snap40196 hitSingle.deg4.rc(some 1)@2 calls=72 ms=0 extraSum=0 extraMax=0
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40196 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40196 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40196 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40196 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40196 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40196 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40196 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40196 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40196 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40196 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40196 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40196 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40196 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40196 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40196 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40196 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40196 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40196 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40196 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40196 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40196 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40196 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40196 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40196 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40225 depth=6 [assemble@0:146s, yun@0:146s, signPoly@0:40s, queryPoly@1:40s, signPoly@1:0s, queryPoly@2:0s]
+PROF snap40226 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40226 signPoly@1 calls=239 ms=84567 extraSum=588 extraMax=11
+PROF snap40226 singleSign@2 calls=78 ms=54772 extraSum=310 extraMax=4
+PROF snap40226 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40226 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40226 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40226 queryPoly@2 calls=240 ms=31203 extraSum=596 extraMax=11
+PROF snap40226 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40226 queryPoly@1 calls=341 ms=15504 extraSum=705 extraMax=7
+PROF snap40226 clearMul@1 calls=124 ms=8540 extraSum=412 extraMax=12
+PROF snap40226 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40226 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40226 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40226 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40226 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40226 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=1 ms=614 extraSum=9 extraMax=9
+PROF snap40226 inv@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40226 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40226 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=7 ms=50 extraSum=35 extraMax=5
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40226 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40226 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40226 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40226 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40226 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40226 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40226 baseSign@2 calls=1392 ms=1 extraSum=591414 extraMax=3510
+PROF snap40226 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40226 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40226 intervalSign@2 calls=95 ms=0 extraSum=344 extraMax=4
+PROF snap40226 hitConst.deg4.rc(some 1)@2 calls=144 ms=0 extraSum=0 extraMax=0
+PROF snap40226 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40226 reduce@1 calls=240 ms=0 extraSum=596 extraMax=11
+PROF snap40226 polyMul[A=0  B=0 ]@1 calls=23 ms=0 extraSum=0 extraMax=0
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40226 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40226 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40226 hitSingle.deg4.rc(some 1)@2 calls=78 ms=0 extraSum=0 extraMax=0
+PROF snap40226 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=13 ms=0 extraSum=13 extraMax=1
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40226 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40226 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40226 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40226 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40226 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40226 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40226 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40226 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=1 ms=0 extraSum=7 extraMax=7
+PROF snap40226 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40226 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40226 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40226 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40226 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40226 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40226 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40226 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40226 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40226 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40226 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40226 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40226 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40226 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40226 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40226 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40226 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40255 depth=6 [assemble@0:176s, yun@0:176s, signPoly@0:70s, queryPoly@1:70s, signPoly@1:1s, queryPoly@2:1s]
+PROF snap40258 signPoly@1 calls=245 ms=112698 extraSum=616 extraMax=11
+PROF snap40258 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40258 singleSign@2 calls=82 ms=78659 extraSum=326 extraMax=4
+PROF snap40258 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40258 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40258 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40258 queryPoly@2 calls=246 ms=35448 extraSum=624 extraMax=11
+PROF snap40258 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40258 queryPoly@1 calls=341 ms=15504 extraSum=705 extraMax=7
+PROF snap40258 clearMul@1 calls=127 ms=9162 extraSum=433 extraMax=12
+PROF snap40258 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40258 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40258 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40258 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40258 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=1229 extraSum=18 extraMax=9
+PROF snap40258 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40258 inv@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40258 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40258 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40258 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40258 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40258 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40258 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40258 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40258 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40258 baseSign@2 calls=1455 ms=1 extraSum=650342 extraMax=3895
+PROF snap40258 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40258 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40258 intervalSign@2 calls=100 ms=0 extraSum=364 extraMax=4
+PROF snap40258 hitConst.deg4.rc(some 1)@2 calls=146 ms=0 extraSum=0 extraMax=0
+PROF snap40258 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40258 reduce@1 calls=246 ms=0 extraSum=624 extraMax=11
+PROF snap40258 polyMul[A=0  B=0 ]@1 calls=23 ms=0 extraSum=0 extraMax=0
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40258 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40258 hitSingle.deg4.rc(some 1)@2 calls=82 ms=0 extraSum=0 extraMax=0
+PROF snap40258 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40258 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=13 ms=0 extraSum=13 extraMax=1
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40258 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40258 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=2 ms=0 extraSum=14 extraMax=7
+PROF snap40258 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40258 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40258 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40258 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40258 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40258 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40258 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40258 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40258 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40258 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40258 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40258 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40258 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40258 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40258 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40258 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40258 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40258 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40258 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40258 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40258 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40258 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40258 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40285 depth=6 [assemble@0:206s, yun@0:206s, signPoly@0:100s, intervalSign@1:3s, signPoly@1:3s, singleSign@2:1s]
+PROF snap40290 signPoly@1 calls=249 ms=139651 extraSum=639 extraMax=11
+PROF snap40290 queryPoly@1 calls=342 ms=112539 extraSum=709 extraMax=7
+PROF snap40290 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40290 singleSign@2 calls=85 ms=102021 extraSum=338 extraMax=4
+PROF snap40290 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40290 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40290 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40290 queryPoly@2 calls=250 ms=39066 extraSum=647 extraMax=11
+PROF snap40290 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40290 clearMul@1 calls=129 ms=9593 extraSum=442 extraMax=12
+PROF snap40290 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40290 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40290 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40290 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40290 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=1229 extraSum=18 extraMax=9
+PROF snap40290 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=7 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=1 ms=431 extraSum=8 extraMax=8
+PROF snap40290 inv@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40290 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40290 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40290 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40290 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40290 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40290 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40290 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40290 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40290 baseSign@2 calls=1505 ms=1 extraSum=713448 extraMax=3895
+PROF snap40290 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40290 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40290 hitConst.deg4.rc(some 1)@2 calls=147 ms=0 extraSum=0 extraMax=0
+PROF snap40290 intervalSign@2 calls=103 ms=0 extraSum=376 extraMax=4
+PROF snap40290 reduce@1 calls=250 ms=0 extraSum=647 extraMax=11
+PROF snap40290 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40290 polyMul[A=0  B=0 ]@1 calls=23 ms=0 extraSum=0 extraMax=0
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40290 hitSingle.deg4.rc(some 1)@2 calls=85 ms=0 extraSum=0 extraMax=0
+PROF snap40290 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40290 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=14 ms=0 extraSum=14 extraMax=1
+PROF snap40290 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40290 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40290 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=2 ms=0 extraSum=14 extraMax=7
+PROF snap40290 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40290 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40290 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40290 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40290 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40290 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40290 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40290 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40290 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40290 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40290 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40290 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40290 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40290 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40290 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40290 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40290 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40290 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40290 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40290 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40290 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40290 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40290 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40315 depth=6 [assemble@0:236s, yun@0:236s, signPoly@0:130s, intervalSign@1:33s, signPoly@1:11s, singleSign@2:10s]
+PROF snap40320 signPoly@1 calls=253 ms=172619 extraSum=663 extraMax=11
+PROF snap40320 singleSign@2 calls=88 ms=130474 extraSum=350 extraMax=4
+PROF snap40320 queryPoly@1 calls=342 ms=112539 extraSum=709 extraMax=7
+PROF snap40320 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40320 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40320 queryPoly@2 calls=254 ms=43583 extraSum=671 extraMax=11
+PROF snap40320 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40320 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40320 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40320 clearMul@1 calls=131 ms=10274 extraSum=451 extraMax=12
+PROF snap40320 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40320 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40320 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40320 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40320 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=1229 extraSum=18 extraMax=9
+PROF snap40320 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40320 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=680 extraSum=9 extraMax=9
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=7 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=1 ms=431 extraSum=8 extraMax=8
+PROF snap40320 inv@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40320 invCandidate@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40320 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40320 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40320 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40320 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40320 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40320 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40320 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40320 baseSign@2 calls=1548 ms=2 extraSum=766996 extraMax=4465
+PROF snap40320 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40320 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40320 hitConst.deg4.rc(some 1)@2 calls=148 ms=0 extraSum=0 extraMax=0
+PROF snap40320 intervalSign@2 calls=106 ms=0 extraSum=388 extraMax=4
+PROF snap40320 reduce@1 calls=254 ms=0 extraSum=671 extraMax=11
+PROF snap40320 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40320 polyMul[A=0  B=0 ]@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40320 hitSingle.deg4.rc(some 1)@2 calls=88 ms=0 extraSum=0 extraMax=0
+PROF snap40320 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40320 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=14 ms=0 extraSum=14 extraMax=1
+PROF snap40320 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40320 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40320 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=2 ms=0 extraSum=14 extraMax=7
+PROF snap40320 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40320 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40320 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40320 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40320 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40320 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40320 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40320 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40320 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40320 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40320 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40320 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40320 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40320 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40320 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40320 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40320 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40320 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40320 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40320 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40320 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40320 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40320 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40345 depth=6 [assemble@0:266s, yun@0:266s, signPoly@0:160s, intervalSign@1:63s, signPoly@1:8s, singleSign@2:7s]
+PROF snap40373 signPoly@1 calls=257 ms=203160 extraSum=687 extraMax=11
+PROF snap40373 singleSign@2 calls=91 ms=156728 extraSum=362 extraMax=4
+PROF snap40373 queryPoly@1 calls=342 ms=112539 extraSum=709 extraMax=7
+PROF snap40373 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40373 queryPoly@2 calls=257 ms=46427 extraSum=687 extraMax=11
+PROF snap40373 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40373 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40373 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40373 invCandidate@1 calls=6 ms=26378 extraSum=28 extraMax=8
+PROF snap40373 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40373 clearMul@1 calls=132 ms=10274 extraSum=459 extraMax=12
+PROF snap40373 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40373 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40373 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40373 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40373 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=1229 extraSum=18 extraMax=9
+PROF snap40373 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40373 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=680 extraSum=9 extraMax=9
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=7 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=1 ms=431 extraSum=8 extraMax=8
+PROF snap40373 inv@1 calls=5 ms=362 extraSum=20 extraMax=4
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40373 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40373 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40373 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40373 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40373 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40373 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40373 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40373 baseSign@2 calls=1593 ms=2 extraSum=827100 extraMax=4465
+PROF snap40373 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40373 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40373 hitConst.deg4.rc(some 1)@2 calls=149 ms=0 extraSum=0 extraMax=0
+PROF snap40373 intervalSign@2 calls=108 ms=0 extraSum=396 extraMax=4
+PROF snap40373 reduce@1 calls=257 ms=0 extraSum=687 extraMax=11
+PROF snap40373 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40373 polyMul[A=0  B=0 ]@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40373 hitSingle.deg4.rc(some 1)@2 calls=91 ms=0 extraSum=0 extraMax=0
+PROF snap40373 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40373 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=14 ms=0 extraSum=14 extraMax=1
+PROF snap40373 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40373 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40373 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=2 ms=0 extraSum=14 extraMax=7
+PROF snap40373 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40373 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40373 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40373 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40373 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40373 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=0 ]@1 calls=1 ms=0 extraSum=8 extraMax=8
+PROF snap40373 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40373 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40373 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40373 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40373 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40373 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40373 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40373 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40373 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40373 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40373 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40373 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40373 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40373 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40373 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40373 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40373 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40373 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40373 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40375 depth=7 [assemble@0:296s, yun@0:296s, signPoly@0:190s, intervalSign@1:93s, inv@1:28s, signPoly@1:2s, singleSign@2:2s]
+STACK t=40405 depth=6 [assemble@0:326s, yun@0:326s, signPoly@0:220s, intervalSign@1:123s, signPoly@1:6s, queryPoly@2:6s]
+STACK t=40435 depth=6 [assemble@0:356s, yun@0:356s, signPoly@0:250s, intervalSign@1:153s, signPoly@1:36s, queryPoly@2:36s]
+PROF snap40438 signPoly@1 calls=258 ms=209695 extraSum=691 extraMax=11
+PROF snap40438 singleSign@2 calls=92 ms=163264 extraSum=366 extraMax=4
+PROF snap40438 queryPoly@1 calls=342 ms=112539 extraSum=709 extraMax=7
+PROF snap40438 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40438 queryPoly@2 calls=258 ms=46427 extraSum=691 extraMax=11
+PROF snap40438 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40438 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40438 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40438 inv@1 calls=6 ms=32915 extraSum=28 extraMax=8
+PROF snap40438 clearMul@1 calls=133 ms=28835 extraSum=471 extraMax=12
+PROF snap40438 invCandidate@1 calls=6 ms=26378 extraSum=28 extraMax=8
+PROF snap40438 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40438 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=4 n11/d10/b45/g1;n12/d10/b37/g1;n7/d10/b37/g1;n6/d10/b37/g1]@1 calls=1 ms=18560 extraSum=12 extraMax=12
+PROF snap40438 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40438 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40438 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40438 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40438 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=1229 extraSum=18 extraMax=9
+PROF snap40438 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40438 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=680 extraSum=9 extraMax=9
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=7 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=1 ms=431 extraSum=8 extraMax=8
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40438 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40438 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40438 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40438 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40438 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40438 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40438 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40438 baseSign@2 calls=1609 ms=2 extraSum=846227 extraMax=5130
+PROF snap40438 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40438 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40438 hitConst.deg4.rc(some 1)@2 calls=149 ms=0 extraSum=0 extraMax=0
+PROF snap40438 intervalSign@2 calls=109 ms=0 extraSum=400 extraMax=4
+PROF snap40438 reduce@1 calls=259 ms=0 extraSum=702 extraMax=11
+PROF snap40438 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40438 polyMul[A=0  B=0 ]@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40438 hitSingle.deg4.rc(some 1)@2 calls=92 ms=0 extraSum=0 extraMax=0
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40438 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40438 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=14 ms=0 extraSum=14 extraMax=1
+PROF snap40438 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40438 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40438 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=2 ms=0 extraSum=14 extraMax=7
+PROF snap40438 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40438 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40438 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40438 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40438 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40438 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=0 ]@1 calls=1 ms=0 extraSum=8 extraMax=8
+PROF snap40438 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40438 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40438 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40438 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40438 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40438 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40438 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40438 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40438 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40438 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40438 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40438 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40438 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40438 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40438 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40438 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40438 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40438 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40438 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40465 depth=6 [assemble@0:386s, yun@0:386s, signPoly@0:280s, intervalSign@1:183s, signPoly@1:5s, queryPoly@2:5s]
+STACK t=40495 depth=6 [assemble@0:416s, yun@0:416s, signPoly@0:310s, intervalSign@1:213s, signPoly@1:35s, queryPoly@2:35s]
+PROF snap40500 signPoly@1 calls=261 ms=250972 extraSum=703 extraMax=11
+PROF snap40500 singleSign@2 calls=93 ms=164251 extraSum=370 extraMax=4
+PROF snap40500 queryPoly@1 calls=342 ms=112539 extraSum=709 extraMax=7
+PROF snap40500 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40500 queryPoly@2 calls=261 ms=86716 extraSum=703 extraMax=11
+PROF snap40500 clearMul@1 calls=135 ms=47379 extraSum=494 extraMax=12
+PROF snap40500 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40500 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40500 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40500 inv@1 calls=6 ms=32915 extraSum=28 extraMax=8
+PROF snap40500 invCandidate@1 calls=6 ms=26378 extraSum=28 extraMax=8
+PROF snap40500 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40500 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=4 n11/d10/b45/g1;n12/d10/b37/g1;n7/d10/b37/g1;n6/d10/b37/g1]@1 calls=1 ms=18560 extraSum=12 extraMax=12
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1 calls=1 ms=18544 extraSum=12 extraMax=12
+PROF snap40500 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40500 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40500 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40500 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40500 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=1229 extraSum=18 extraMax=9
+PROF snap40500 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40500 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=680 extraSum=9 extraMax=9
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=7 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=1 ms=431 extraSum=8 extraMax=8
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40500 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40500 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40500 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40500 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40500 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40500 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40500 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40500 baseSign@2 calls=1627 ms=2 extraSum=858581 extraMax=5130
+PROF snap40500 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40500 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40500 hitConst.deg4.rc(some 1)@2 calls=151 ms=0 extraSum=0 extraMax=0
+PROF snap40500 intervalSign@2 calls=110 ms=0 extraSum=404 extraMax=4
+PROF snap40500 reduce@1 calls=262 ms=0 extraSum=714 extraMax=11
+PROF snap40500 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40500 polyMul[A=0  B=0 ]@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40500 hitSingle.deg4.rc(some 1)@2 calls=93 ms=0 extraSum=0 extraMax=0
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40500 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40500 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=14 ms=0 extraSum=14 extraMax=1
+PROF snap40500 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40500 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40500 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=2 ms=0 extraSum=14 extraMax=7
+PROF snap40500 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40500 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40500 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40500 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40500 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40500 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=0 ]@1 calls=1 ms=0 extraSum=8 extraMax=8
+PROF snap40500 polyMul[A=0  B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1 calls=1 ms=0 extraSum=11 extraMax=11
+PROF snap40500 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40500 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40500 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40500 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40500 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40500 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40500 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40500 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40500 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40500 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40500 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40500 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40500 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40500 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40500 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40500 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40500 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40500 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40500 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40525 depth=6 [assemble@0:446s, yun@0:446s, signPoly@0:340s, intervalSign@1:243s, signPoly@1:24s, queryPoly@2:24s]
+PROF snap40541 signPoly@1 calls=262 ms=292217 extraSum=714 extraMax=11
+PROF snap40541 singleSign@2 calls=94 ms=165236 extraSum=374 extraMax=4
+PROF snap40541 queryPoly@2 calls=262 ms=126976 extraSum=714 extraMax=11
+PROF snap40541 queryPoly@1 calls=342 ms=112539 extraSum=709 extraMax=7
+PROF snap40541 signPoly@0 calls=341 ms=103838 extraSum=705 extraMax=7
+PROF snap40541 clearMul@1 calls=135 ms=47379 extraSum=494 extraMax=12
+PROF snap40541 singleSign@1 calls=80 ms=44823 extraSum=320 extraMax=4
+PROF snap40541 intervalSign@1 calls=119 ms=43508 extraSum=398 extraMax=4
+PROF snap40541 polyMul@0 calls=19 ms=42596 extraSum=47 extraMax=5
+PROF snap40541 inv@1 calls=6 ms=32915 extraSum=28 extraMax=8
+PROF snap40541 invCandidate@1 calls=6 ms=26378 extraSum=28 extraMax=8
+PROF snap40541 inv@0 calls=28 ms=20272 extraSum=46 extraMax=5
+PROF snap40541 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=4 n11/d10/b45/g1;n12/d10/b37/g1;n7/d10/b37/g1;n6/d10/b37/g1]@1 calls=1 ms=18560 extraSum=12 extraMax=12
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1 calls=1 ms=18544 extraSum=12 extraMax=12
+PROF snap40541 invCandidate@0 calls=28 ms=8404 extraSum=46 extraMax=5
+PROF snap40541 polyMul[A=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=3669 extraSum=40 extraMax=10
+PROF snap40541 polyMul[A=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=2207 extraSum=12 extraMax=12
+PROF snap40541 clearMul@0 calls=148 ms=1836 extraSum=501 extraMax=8
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=1337 extraSum=32 extraMax=8
+PROF snap40541 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=2 ms=1229 extraSum=18 extraMax=9
+PROF snap40541 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=1 n0/d0/b1/g1]@1 calls=3 ms=1001 extraSum=24 extraMax=8
+PROF snap40541 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=680 extraSum=9 extraMax=9
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=2 ms=667 extraSum=16 extraMax=8
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=7 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1]@1 calls=1 ms=431 extraSum=8 extraMax=8
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b2/g1]@0 calls=10 ms=151 extraSum=60 extraMax=6
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b3/g1;n2/d0/b2/g1]@1 calls=4 ms=63 extraSum=24 extraMax=6
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=60 extraSum=24 extraMax=6
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b5/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=8 ms=58 extraSum=40 extraMax=5
+PROF snap40541 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=56 extraSum=14 extraMax=7
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=6 ms=43 extraSum=30 extraMax=5
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b3/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=2 n1/d0/b10/g1;n2/d0/b5/g1]@1 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@0 calls=2 ms=30 extraSum=12 extraMax=6
+PROF snap40541 polyMul[A=1 n0/d0/b5/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@1 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40541 polyMul[A=1 n0/d0/b2/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=4 ms=29 extraSum=20 extraMax=5
+PROF snap40541 polyMul[A=5 n8/d10/b38/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1 B=2 n1/d0/b7/g1;n2/d0/b7/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=28 extraSum=7 extraMax=7
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40541 polyMul[A=1 n0/d0/b4/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40541 polyMul[A=1 n0/d0/b3/g1 B=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@0 calls=2 ms=14 extraSum=10 extraMax=5
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40541 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=7 extraSum=5 extraMax=5
+PROF snap40541 baseSign@2 calls=1643 ms=2 extraSum=870857 extraMax=5130
+PROF snap40541 baseSign@1 calls=1480 ms=1 extraSum=533319 extraMax=3670
+PROF snap40541 hitConst.deg4.rc(some 1)@1 calls=198 ms=0 extraSum=0 extraMax=0
+PROF snap40541 hitConst.deg4.rc(some 1)@2 calls=151 ms=0 extraSum=0 extraMax=0
+PROF snap40541 intervalSign@2 calls=111 ms=0 extraSum=408 extraMax=4
+PROF snap40541 reduce@1 calls=263 ms=0 extraSum=725 extraMax=11
+PROF snap40541 reduce@0 calls=342 ms=0 extraSum=709 extraMax=7
+PROF snap40541 polyMul[A=0  B=0 ]@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=10 ms=0 extraSum=40 extraMax=4
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@1 calls=6 ms=0 extraSum=12 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b2/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40541 hitSingle.deg4.rc(some 1)@2 calls=94 ms=0 extraSum=0 extraMax=0
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b1/g1]@0 calls=10 ms=0 extraSum=20 extraMax=2
+PROF snap40541 hitSingle.deg4.rc(some 1)@1 calls=80 ms=0 extraSum=0 extraMax=0
+PROF snap40541 polyMul[A=0  B=1 n0/d0/b4/g1]@1 calls=14 ms=0 extraSum=14 extraMax=1
+PROF snap40541 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=6 ms=0 extraSum=18 extraMax=3
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=0 ]@1 calls=8 ms=0 extraSum=8 extraMax=1
+PROF snap40541 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b2/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b3/g1]@0 calls=9 ms=0 extraSum=18 extraMax=2
+PROF snap40541 polyMul[A=7 n14/d20/b76/g1;n15/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1;n13/d20/b76/g1;n12/d20/b76/g1 B=0 ]@1 calls=2 ms=0 extraSum=14 extraMax=7
+PROF snap40541 polyMul[A=0  B=5 n8/d10/b43/g1;n9/d10/b38/g1;n10/d10/b38/g1;n9/d10/b38/g1;n8/d10/b38/g1]@1 calls=4 ms=0 extraSum=20 extraMax=5
+PROF snap40541 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b3/g1]@0 calls=8 ms=0 extraSum=16 extraMax=2
+PROF snap40541 polyMul[A=2 n1/d0/b3/g1;n2/d0/b2/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40541 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b3/g1]@0 calls=4 ms=0 extraSum=12 extraMax=3
+PROF snap40541 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b2/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b1/g1]@0 calls=5 ms=0 extraSum=10 extraMax=2
+PROF snap40541 polyMul[A=8 n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n18/d20/b76/g1;n17/d20/b76/g1;n16/d20/b76/g1;n15/d20/b76/g1;n14/d20/b76/g1 B=0 ]@1 calls=1 ms=0 extraSum=8 extraMax=8
+PROF snap40541 polyMul[A=0  B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1 calls=1 ms=0 extraSum=11 extraMax=11
+PROF snap40541 polyMul[A=1 n0/d0/b1/g1 B=1 n0/d0/b4/g1]@1 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b5/g1]@0 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40541 polyMul[A=4 n7/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@0 calls=2 ms=0 extraSum=8 extraMax=4
+PROF snap40541 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b4/g1]@1 calls=4 ms=0 extraSum=8 extraMax=2
+PROF snap40541 polyMul[A=2 n1/d0/b1/g1;n2/d0/b4/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=6 extraMax=3
+PROF snap40541 polyMul[A=1 n0/d0/b2/g1 B=1 n0/d0/b1/g1]@0 calls=3 ms=0 extraSum=6 extraMax=2
+PROF snap40541 polyMul[A=0  B=6 n9/d10/b38/g1;n9/d10/b39/g1;n11/d10/b38/g1;n12/d10/b38/g1;n11/d10/b38/g1;n10/d10/b38/g1]@1 calls=1 ms=0 extraSum=6 extraMax=6
+PROF snap40541 polyMul[A=4 n10/d10/b38/g1;n8/d10/b38/g1;n7/d10/b38/g1;n6/d10/b38/g1 B=0 ]@1 calls=1 ms=0 extraSum=4 extraMax=4
+PROF snap40541 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b4/g1 B=1 n0/d0/b4/g1]@1 calls=2 ms=0 extraSum=4 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b2/g1 B=0 ]@1 calls=4 ms=0 extraSum=4 extraMax=1
+PROF snap40541 hitInterval.deg4.rc(some 1)@1 calls=26 ms=0 extraSum=0 extraMax=0
+PROF snap40541 hitConst.deg2.rc(some 1)@1 calls=24 ms=0 extraSum=0 extraMax=0
+PROF snap40541 hitInterval.deg4.rc(some 1)@2 calls=17 ms=0 extraSum=0 extraMax=0
+PROF snap40541 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b2/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b3/g1 B=1 n0/d0/b4/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40541 polyMul[A=1 n0/d0/b5/g1 B=1 n0/d0/b3/g1]@0 calls=1 ms=0 extraSum=2 extraMax=2
+PROF snap40541 polyMul[A=0  B=1 n0/d0/b1/g1]@0 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40541 polyMul[A=1 n0/d0/b4/g1 B=0 ]@1 calls=2 ms=0 extraSum=2 extraMax=1
+PROF snap40541 hitInterval.deg2.rc(some 1)@1 calls=13 ms=0 extraSum=0 extraMax=0
+PROF snap40541 polyMul[A=1 n0/d0/b3/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40541 polyMul[A=1 n0/d0/b5/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+PROF snap40541 polyMul[A=1 n0/d0/b2/g1 B=0 ]@0 calls=1 ms=0 extraSum=1 extraMax=1
+STACK t=40555 depth=6 [assemble@0:476s, yun@0:476s, signPoly@0:370s, intervalSign@1:273s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:11s, clearMul@1:11s]
+STACK t=40585 depth=6 [assemble@0:506s, yun@0:506s, signPoly@0:400s, intervalSign@1:303s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:41s, clearMul@1:41s]
+STACK t=40615 depth=6 [assemble@0:536s, yun@0:536s, signPoly@0:430s, intervalSign@1:333s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:71s, clearMul@1:71s]
+STACK t=40645 depth=6 [assemble@0:566s, yun@0:566s, signPoly@0:460s, intervalSign@1:363s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:101s, clearMul@1:101s]
+STACK t=40675 depth=6 [assemble@0:596s, yun@0:596s, signPoly@0:490s, intervalSign@1:393s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:131s, clearMul@1:131s]
+STACK t=40705 depth=6 [assemble@0:626s, yun@0:626s, signPoly@0:520s, intervalSign@1:423s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:161s, clearMul@1:161s]
+STACK t=40735 depth=6 [assemble@0:656s, yun@0:656s, signPoly@0:550s, intervalSign@1:453s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:191s, clearMul@1:191s]
+STACK t=40765 depth=6 [assemble@0:686s, yun@0:686s, signPoly@0:580s, intervalSign@1:483s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:221s, clearMul@1:221s]
+STACK t=40795 depth=6 [assemble@0:716s, yun@0:716s, signPoly@0:610s, intervalSign@1:513s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:251s, clearMul@1:251s]
+STACK t=40825 depth=6 [assemble@0:746s, yun@0:746s, signPoly@0:640s, intervalSign@1:543s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:281s, clearMul@1:281s]
+STACK t=40855 depth=6 [assemble@0:776s, yun@0:776s, signPoly@0:670s, intervalSign@1:573s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:311s, clearMul@1:311s]
+STACK t=40885 depth=6 [assemble@0:806s, yun@0:806s, signPoly@0:700s, intervalSign@1:603s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:341s, clearMul@1:341s]
+STACK t=40915 depth=6 [assemble@0:836s, yun@0:836s, signPoly@0:730s, intervalSign@1:633s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:371s, clearMul@1:371s]
+STACK t=40945 depth=6 [assemble@0:866s, yun@0:866s, signPoly@0:760s, intervalSign@1:663s, polyMul[A=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1 B=11 n28/d30/b119/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n30/d30/b113/g1;n29/d30/b113/g1;n28/d30/b113/g1;n27/d30/b113/g1;n26/d30/b113/g1;n21/d30/b113/g1;n20/d30/b113/g1]@1:401s, clearMul@1:401s]

@@ -1,0 +1,453 @@
+diff --git a/HexRealClosure/Algebraic.lean b/HexRealClosure/Algebraic.lean
+index e2e1560573..f32fa0d1a0 100644
+--- a/HexRealClosure/Algebraic.lean
++++ b/HexRealClosure/Algebraic.lean
+@@ -8,6 +8,7 @@ module
+ public import HexSignDet.QueryHandle
+ public import HexPoly.Lcm
+ public import HexPoly.PseudoGcd
++public import HexRealClosure.Prof
+ 
+ public section
+ 
+@@ -199,6 +200,52 @@ theorem Context.buildSigns_eq (context : Context E Ctx coeffSign parent)
+ /-- Delegate the scalar query to the actual shared BKR producer. The explicit
+ internal-error branch is zero; the companion proves it unreachable under a
+ zero-reflecting predecessor interpretation preserving arithmetic and sign. -/
++-- scratch probe
++partial def probeWalk (context : Ctx) (domain : Sturm.PreparedDomain E)
++    (spine : Bool) (t : SignDet.Replay E Ctx) (last : Nat) : Nat :=
++  let n := t.node
++  let operands := SignDet.QueryReduction.operands n.queries n.preparation
++  let rowsAcc := (List.finRange n.size).foldl (fun acc i =>
++    let row := n.system.rows[i]
++    let cls := if !spine then "momCacheableNode" else
++      if row.getLast? == some 0 then "momSpineQZero" else "momSpineQ"
++    let c := Hex.Prof.time cls row.length false fun _ =>
++      Sturm.certifyPrepared (Ctx := Ctx) context domain
++        (SignDet.queryPoly operands row n.reductions[i])
++    acc + c.value.natAbs) 0
++  let nodeCls := if spine then "nodeSpine" else "nodeCacheable"
++  let _ := Hex.Prof.time nodeCls n.size false fun _ => 0
++  match t with
++  | .leaf _ => rowsAcc
++  | .split _ l r => rowsAcc + probeWalk context domain false l last +
++      probeWalk context domain spine r last
++
++def Context.signQueryProf (context : Context E Ctx coeffSign parent)
++    (p : DensePoly E) : Int :=
++  if p.size ≤ 1 then coeffSign (p.coeff 0)
++  else
++    let extra := match context.handle with
++      | none => 0
++      | some h =>
++        let qs := context.root.raw.queries ++ [p]
++        let prep := Hex.Prof.time "bkrQueryReduction" qs.length false fun _ =>
++          SignDet.nodePreparation true h.domain qs none
++        let tree := Hex.Prof.time "bkrBuildTree" qs.length false fun _ =>
++          SignDet.buildTreeFrom parent h.domain qs true prep
++        match tree with
++        | .error _ => 0
++        | .ok t =>
++          let ok := Hex.Prof.time "bkrCheck" qs.length false fun _ =>
++            t.check h.domain.sign parent h.domain.head h.domain.lower h.domain.upper qs
++          let w := Hex.Prof.time "bkrProbeWalk" qs.length false fun _ =>
++            probeWalk parent h.domain true t qs.length
++          if ok then w + 1 else w
++    let v := Hex.Prof.time "bkrOriginal" extra false fun _ =>
++      match context.buildSigns [p] with
++      | .ok signs => signs.value
++      | .error _ => 0
++    v
++
+ @[expose] def Context.signQuery (context : Context E Ctx coeffSign parent)
+     (p : DensePoly E) : Int :=
+   if p.size ≤ 1 then coeffSign (p.coeff 0)
+@@ -325,7 +372,21 @@ Linear queries may use endpoint signs, plus one defining-polynomial
+ evaluation in a count-one interval. Otherwise a count-one interval uses one
+ prepared Sturm scalar query; other intervals retain the shared BKR producer and its
+ checked reduced-query certificate. -/
+-@[expose] def Context.signPoly (context : Context E Ctx coeffSign parent)
++def Context.signPolyProf (context : Context E Ctx coeffSign parent)
++    (p : DensePoly E) : Int :=
++  Hex.Prof.time "signPoly" p.size true fun _ =>
++  let query := Hex.Prof.time "queryPoly" p.size false fun _ => context.queryPoly p
++  let tag := s!"deg{context.root.raw.head.natDegree}.rc{context.rootCount}"
++  if query.size ≤ 1 then Hex.Prof.time s!"hitConst.{tag}" 0 false fun _ => coeffSign (query.coeff 0) else
++  match Hex.Prof.time "intervalSign" query.size false fun _ => context.intervalSign? query with
++  | some sign => Hex.Prof.time s!"hitInterval.{tag}" 0 false fun _ => sign
++  | none =>
++    match Hex.Prof.time "singleSign" query.size false fun _ => context.singleSign? query with
++    | some sign => Hex.Prof.time s!"hitSingle.{tag}" 0 false fun _ => sign
++    | none => Hex.Prof.time s!"hitBkr.{tag}" 0 false fun _ =>
++        Hex.Prof.time "bkrSign" query.size false fun _ => context.signQuery query
++
++@[expose, implemented_by Context.signPolyProf] def Context.signPoly (context : Context E Ctx coeffSign parent)
+     (p : DensePoly E) : Int :=
+   let query := context.queryPoly p
+   if query.size ≤ 1 then coeffSign (query.coeff 0) else
+@@ -349,7 +410,14 @@ theorem Context.monic_of_reduce (context : Context E Ctx coeffSign parent)
+ 
+ /-- Compute and retain the exact monic remainder only for a clean definition.
+ Nonmonic or nonclean definitions keep the original representative. -/
+-@[expose] def Context.reduce (context : Context E Ctx coeffSign parent)
++def Context.reduceProf (context : Context E Ctx coeffSign parent)
++    (p : DensePoly E) : DensePoly E :=
++  Hex.Prof.time "reduce" p.size false fun _ =>
++  if h : context.canReduce = true then
++    (DensePoly.divModMonic p context.root.raw.head (context.monic_of_reduce h)).2
++  else p
++
++@[expose, implemented_by Context.reduceProf] def Context.reduce (context : Context E Ctx coeffSign parent)
+     (p : DensePoly E) : DensePoly E :=
+   if h : context.canReduce = true then
+     (DensePoly.divModMonic p context.root.raw.head (context.monic_of_reduce h)).2
+@@ -682,7 +750,13 @@ theorem sign_eq_zero (a : Element context) : a.sign = 0 ↔ a = 0 := by
+ @[expose] def add (a b : Element context) : Element context := ofPoly (a.polynomial + b.polynomial)
+ @[expose] def neg (a : Element context) : Element context := ofPoly (0 - a.polynomial)
+ @[expose] def sub (a b : Element context) : Element context := ofPoly (a.polynomial - b.polynomial)
+-@[expose] def mul (a b : Element context) : Element context := ofPoly (a.polynomial * b.polynomial)
++def mulProf (a b : Element context) : Element context :=
++  let name := if context.root.raw.head.natDegree == 4 then
++      s!"polyMul[A={a.polynomial.size} {Hex.Prof.describe a.polynomial.toArray} B={b.polynomial.size} {Hex.Prof.describe b.polynomial.toArray}]"
++    else "polyMul"
++  ofPoly (Hex.Prof.time name (a.polynomial.size + b.polynomial.size) false fun _ =>
++    Hex.Prof.hookMul context a.polynomial b.polynomial (fun _ => a.polynomial * b.polynomial))
++@[expose, implemented_by mulProf] def mul (a b : Element context) : Element context := ofPoly (a.polynomial * b.polynomial)
+ 
+ /-- The local gcd and complementary factor for a defining polynomial and
+ an operand. Coefficient operations are parameters of this computation; each
+@@ -705,7 +779,13 @@ and scale the one-sided Bézout coefficient by its computed constant gcd. -/
+ @[expose] def inverseCandidate (a : Element context) : DensePoly E :=
+   inversePolynomial context.root.raw.head a.polynomial
+ 
+-@[expose] def inv (a : Element context) : Element context :=
++def invProf (a : Element context) : Element context :=
++  Hex.Prof.time "inv" a.polynomial.size false fun _ =>
++  match a.stored with
++  | none => 0
++  | some _ => ofPoly (Hex.Prof.time "invCandidate" a.polynomial.size false fun _ => a.inverseCandidate)
++
++@[expose, implemented_by invProf] def inv (a : Element context) : Element context :=
+   match a.stored with
+   | none => 0
+   | some _ => ofPoly a.inverseCandidate
+diff --git a/HexRealClosure/CompleteRoots.lean b/HexRealClosure/CompleteRoots.lean
+index 9cfea0116d..84bf7256f4 100644
+--- a/HexRealClosure/CompleteRoots.lean
++++ b/HexRealClosure/CompleteRoots.lean
+@@ -18,7 +18,17 @@ variable [DecidableEq Ctx]
+ /-- Complete zero extraction and Yun isolation, then order the original
+ entries without detaching their multiplicities. Internal failures remain
+ visible at this diagnostic boundary. -/
+-@[expose] def roots? (sign : E → Int) (context : Ctx) (p : DensePoly E) :
++def rootsProf (sign : E → Int) (context : Ctx) (p : DensePoly E) :
++    Except SignDet.BuildError (Output sign context) :=
++  match Hex.Prof.time "assemble" p.size false fun _ => assemble sign context p with
++  | .error error => .error error
++  | .ok .all => .ok .all
++  | .ok (.finite entries) =>
++    match Hex.Prof.time "sort" entries.length false fun _ => Isolation.Root.sortBy Entry.root entries with
++    | .error error => .error error
++    | .ok sorted => .ok (.finite sorted)
++
++@[expose, implemented_by rootsProf] def roots? (sign : E → Int) (context : Ctx) (p : DensePoly E) :
+     Except SignDet.BuildError (Output sign context) :=
+   match assemble sign context p with
+   | .error error => .error error
+diff --git a/HexRealClosure/Isolation.lean b/HexRealClosure/Isolation.lean
+index 319ccb6979..f6e259374c 100644
+--- a/HexRealClosure/Isolation.lean
++++ b/HexRealClosure/Isolation.lean
+@@ -7,6 +7,7 @@ module
+ 
+ public import HexRealClosure.Bounds
+ public import HexRealClosure.BisectionFrontier
++public import HexRealClosure.Prof
+ 
+ public section
+ 
+@@ -45,7 +46,16 @@ inductive Route (sign : E → Int) (p : DensePoly E) where
+ whole-line BKR input instead. A successful bound always uses capped refinement;
+ `complete?` classifies a failed refinement after successful initial preparation
+ as an internal error. -/
+-@[expose] def dispatch? (sign : E → Int) (p : DensePoly E) : Option (Route sign p) :=
++def dispatchProf (sign : E → Int) (p : DensePoly E) : Option (Route sign p) :=
++  match Hex.Prof.time "bound" p.size false fun _ => Bounds.find? sign p with
++  | none => Hex.Prof.time "wholePrepare" p.size false fun _ => (Whole.prepare? sign p).map Route.whole
++  | some bound => do
++    let initial ← Hex.Prof.time "frontierPrepare" p.size false fun _ =>
++      Bisection.Frontier.prepare? sign p (-bound.value) bound.value
++    let result ← Hex.Prof.time "refine" p.size false fun _ => initial.refine?
++    return .bounded bound result
++
++@[expose, implemented_by dispatchProf] def dispatch? (sign : E → Int) (p : DensePoly E) : Option (Route sign p) :=
+   match Bounds.find? sign p with
+   | none => (Whole.prepare? sign p).map Route.whole
+   | some bound => do
+diff --git a/HexRealClosure/IsolationRoots.lean b/HexRealClosure/IsolationRoots.lean
+index 8dd05999db..4034af1054 100644
+--- a/HexRealClosure/IsolationRoots.lean
++++ b/HexRealClosure/IsolationRoots.lean
+@@ -7,6 +7,7 @@ module
+ 
+ public import HexRealClosure.Isolation
+ public import HexSignDet.RootList
++public import HexRealClosure.Prof
+ 
+ public section
+ 
+@@ -77,7 +78,20 @@ theorem completeCells_cons {sign : E → Int} {context : Ctx} {head : DensePoly
+ point and enumerates every remaining cell; whole-line completion uses its
+ stored head and endpoints. Unresolved and whole-line enumeration currently
+ prepares these domains again. -/
+-@[expose] def Route.complete {sign : E → Int} {p : DensePoly E} (context : Ctx) :
++def Route.completeProf {sign : E → Int} {p : DensePoly E} (context : Ctx) :
++    Route sign p → Except SignDet.BuildError (Output sign context)
++  | .bounded _ frontier =>
++    match Hex.Prof.time "descriptors" p.size false fun _ => completeCells context frontier.cells with
++    | .error error => .error error
++    | .ok roots => .ok ⟨frontier.removed, roots⟩
++  | .whole stored =>
++    match Hex.Prof.time "wholeRoots" p.size false fun _ => SignDet.Descriptor.buildRoots sign context stored.domain.head
++        stored.domain.lower stored.domain.upper with
++    | .error error => .error error
++    | .ok none => .error .system
++    | .ok (some roots) => .ok ⟨[], roots⟩
++
++@[expose, implemented_by Route.completeProf] def Route.complete {sign : E → Int} {p : DensePoly E} (context : Ctx) :
+     Route sign p → Except SignDet.BuildError (Output sign context)
+   | .bounded _ frontier =>
+     match completeCells context frontier.cells with
+diff --git a/HexRealClosure/RootFactors.lean b/HexRealClosure/RootFactors.lean
+index c2d6b64f3b..d6e07e33d4 100644
+--- a/HexRealClosure/RootFactors.lean
++++ b/HexRealClosure/RootFactors.lean
+@@ -8,6 +8,7 @@ module
+ public import HexRealClosure.RootOrder
+ public import HexRealClosure.ZeroFactor
+ public import HexRealClosure.Yun
++public import HexRealClosure.Prof
+ 
+ public section
+ 
+@@ -76,7 +77,22 @@ variable [Div E]
+ /-- Execute zero extraction, the raw Yun recurrence and every actual factor
+ completion. The extracted zero is restored once with its original label.
+ This intermediate result retains diagnostics and is not globally ordered. -/
+-@[expose] def assemble (sign : E → Int) (context : Ctx) (p : DensePoly E) :
++def assembleProf (sign : E → Int) (context : Ctx) (p : DensePoly E) :
++    Except SignDet.BuildError (Output sign context) :=
++  if p.isZero then .ok .all
++  else
++    let removed := ZeroFactor.remove p
++    match Hex.Prof.time "yun" p.size false fun _ => Yun.decomposeRaw removed.1 with
++    | .zero => .error .system
++    | .factors _ factors =>
++      match Hex.Prof.time "factorRoots" p.size false fun _ => factorEntries sign context factors.toList with
++      | .error error => .error error
++      | .ok entries =>
++        if positive : 0 < removed.2 then
++          .ok (.finite (⟨.point 0, removed.2, positive⟩ :: entries))
++        else .ok (.finite entries)
++
++@[expose, implemented_by assembleProf] def assemble (sign : E → Int) (context : Ctx) (p : DensePoly E) :
+     Except SignDet.BuildError (Output sign context) :=
+   if p.isZero then .ok .all
+   else
+diff --git a/bench/HexRealClosure/TowerMeasurements.lean b/bench/HexRealClosure/TowerMeasurements.lean
+index fce07fc60e..32ee0134f7 100644
+--- a/bench/HexRealClosure/TowerMeasurements.lean
++++ b/bench/HexRealClosure/TowerMeasurements.lean
+@@ -8,6 +8,7 @@ import HexRealClosure.AlgebraicCodec
+ import HexRealClosure.AlgebraicContext
+ import HexRealClosure.CompleteRoots
+ import HexRealClosure.BaseJson
++import HexRealClosure.Prof
+ import LeanBench
+ import Lean.Data.Json
+ 
+@@ -127,7 +128,8 @@ private def nat {E : Type} [NatCast E] (n : Nat) : E := NatCast.natCast n
+ /-- The `r₀` defining polynomial over `ℚ(ε)`, ascending. -/
+ def head₀ : DensePoly E₀ :=
+   let e := eps
+-  poly #[4 - 2 * e * e, 4 * e, e * e - 4, -2 * e, 1]
++  -- DIAGNOSTIC ONLY, NOT D-D-faithful: (X² − 2)((X − ε)² − 3)
++  poly #[6 - 2 * e * e, 4 * e, e * e - 5, -2 * e, 1]
+ 
+ /-- Run one stage: isolate `head`, record its observation, and return the
+ adjoined context. -/
+@@ -137,6 +139,8 @@ adjoined context. -/
+     (head : DensePoly E) : IO (Algebraic.Context E Unit sign () × Observation) := do
+   let input ← IO.mkRef head
+   let head ← input.get
++  Hex.Prof.dump s!"{name}-pre"
++  IO.eprintln s!"HEAD {name} degree={head.natDegree} coeffBytes={head.toArray.toList.map (fun c => (text (encode c)).length)}"
+   let start ← if clock then IO.monoNanosNow else pure 0
+   match isolate sign encode cleanCoeff head with
+   | .error e => throw (IO.userError s!"{name}: {e}")
+@@ -148,6 +152,8 @@ adjoined context. -/
+       let err ← IO.getStderr
+       err.putStrLn s!"STAGE {name} isolated in {stop - start} ns: {s.record}"
+       err.flush
++    Hex.Prof.dump name
++    IO.eprintln s!"CTX {name} rootCount={C.rootCount} handle={C.handle.isSome} canReduce={C.canReduce} headDegree={C.root.raw.head.natDegree} headCoeffBytes={C.root.raw.head.toArray.toList.map (fun c => (text (encode c)).length)}"
+     return (C, ⟨name, s.headDegree, s.roots, s.multiplicities, s.record, stop - start,
+       (evalAtRoot (context := C) head).sign, r.sign, C.canReduce⟩)
+ 
+@@ -162,8 +168,113 @@ private def gen {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
+     (C : Algebraic.Context E Unit sign ()) : Algebraic.Element C :=
+   Algebraic.Element.ofPoly (DensePoly.monomial 1 1)
+ 
++/-- Scratch: size summary of one `ℚ(ε)` value. -/
++def descE0 (x : E₀) : String :=
++  let f := x.stored
++  let bits (q : Rat) : Nat := max (q.num.natAbs.log2 + 1) (q.den.log2 + 1)
++  let mb (p : DensePoly Rat) : Nat := p.toArray.foldl (fun m q => max m (bits q)) 0
++  let g := DensePoly.monicize (DensePoly.gcd f.num f.den) == 1
++  s!"n{f.num.natDegree}/d{f.den.natDegree}/b{max (mb f.num) (mb f.den)}/{if g then "g1" else "GCD!"}"
++
++unsafe def installSizerImpl : IO Unit :=
++  Hex.Prof.sizer.set (some fun x => descE0 (unsafeCast x))
++
++@[implemented_by installSizerImpl] def installSizer : IO Unit := pure ()
++
++/-! Scratch lever (c): an `r₀` product that clears `ℚ(ε)` denominators, multiplies in
++`ℚ[ε][X]` without gcds, and normalizes each output coefficient once. -/
++
++def ratText (q : Rat) : String := s!"{q.num}/{q.den}"
++
++def polyText (p : DensePoly Rat) : String := " ".intercalate (p.toArray.toList.map ratText)
++
++/-- One `ℚ(ε)` value as `num|den` rational coefficient lists. -/
++def e0Text (x : E₀) : String := s!"{polyText x.stored.num}|{polyText x.stored.den}"
++
++def operandText (a : DensePoly E₀) : String := ";".intercalate (a.toArray.toList.map e0Text)
++
++def parseRat (t : String) : Rat :=
++  match t.splitOn "/" with
++  | [n, d] => mkRat (n.toInt?.getD 0) (d.toNat?.getD 1)
++  | _ => 0
++
++def parsePoly (t : String) : DensePoly Rat :=
++  DensePoly.ofCoeffs (((t.splitOn " ").filter (· ≠ "")).toArray.map parseRat)
++
++def parseE0 (t : String) : E₀ :=
++  match t.splitOn "|" with
++  | [n, d] => ⟨(RationalFn.ofFraction? (parsePoly n) (parsePoly d)).getD 0⟩
++  | _ => ⟨0⟩
++
++def parseOperand (t : String) : DensePoly E₀ :=
++  DensePoly.ofCoeffs (((t.splitOn ";").toArray.map parseE0))
++
++def lcmInfo (a : DensePoly E₀) : String :=
++  let plan : DensePoly.MulPlan Rat := RationalFn.defaultPlan
++  let dens := a.toArray.map (·.stored.den)
++  let distinct := dens.foldl (fun acc d => if acc.contains d then acc else acc.push d) #[]
++  let L := dens.foldl (fun L d => if d == L || d == 1 then L else
++      plan.mul L (DensePoly.divModWith plan d (RationalFn.commonWith plan L d)).1) 1
++  s!"dens={dens.size} distinct={distinct.size} lcmDeg={L.natDegree} denDegs={dens.toList.map (·.natDegree)}"
++
++def clearMul (a b : DensePoly E₀) : DensePoly E₀ :=
++  if a.size = 0 ∨ b.size = 0 then 0 else
++  let plan : DensePoly.MulPlan Rat := RationalFn.defaultPlan
++  let lcmOf (xs : Array E₀) : DensePoly Rat :=
++    xs.foldl (fun L x =>
++      let d := x.stored.den
++      if d == L || d == 1 then L else
++        let g := RationalFn.commonWith plan L d
++        plan.mul L (DensePoly.divModWith plan d g).1) 1
++  let la := lcmOf a.toArray
++  let lb := lcmOf b.toArray
++  let scaleTo (L : DensePoly Rat) (x : E₀) : DensePoly Rat :=
++    let f := x.stored
++    if f.den == L then f.num else plan.mul f.num (DensePoly.divModWith plan L f.den).1
++  let as := a.toArray.map (scaleTo la)
++  let bs := b.toArray.map (scaleTo lb)
++  let den := plan.mul la lb
++  let coeffs := (Array.range (as.size + bs.size - 1)).map fun k => Id.run do
++    let mut s : DensePoly Rat := 0
++    for i in [0:as.size] do
++      if i ≤ k ∧ k - i < bs.size then s := s + plan.mul (as.getD i 0) (bs.getD (k - i) 0)
++    let x : E₀ := ⟨(RationalFn.ofFraction? s den).getD 0⟩
++    return x
++  DensePoly.ofCoeffs coeffs
++
++initialize captured : IO.Ref Bool ← IO.mkRef false
++
++def captureIO (a b : DensePoly E₀) : IO Unit := do
++  if ← captured.get then return ()
++  captured.set true
++  let some path ← IO.getEnv "CAPTURE" | return ()
++  IO.FS.writeFile path s!"{operandText a}\n{operandText b}\n"
++  IO.eprintln s!"CAPTURED {path} A={a.size} {Hex.Prof.describe a.toArray} B={b.size} {Hex.Prof.describe b.toArray}"
++
++/-- Hooked `r₀` product: lever (c), timed, and the first product with both operands of
++size at least 11 written to `$CAPTURE` once. -/
++unsafe def hookedMul (a b : DensePoly E₀) : DensePoly E₀ :=
++  let n : Nat := if a.size ≥ 11 ∧ b.size ≥ 11 then
++      match unsafeBaseIO (captureIO a b).toBaseIO with
++      | .ok () => a.size + b.size
++      | .error _ => a.size + b.size + 1
++    else a.size + b.size
++  Hex.Prof.time "clearMul" n false fun _ => clearMul a b
++
++unsafe def installMulHookImpl {Ctx : Type} (ctx : Ctx) : IO Unit := do
++  IO.eprintln s!"HOOK install ctx={ptrAddrUnsafe ctx}"
++  Hex.Prof.mulHook.set (some (ptrAddrUnsafe ctx,
++    fun a b => unsafeCast (hookedMul (unsafeCast a) (unsafeCast b))))
++
++@[implemented_by installMulHookImpl] def installMulHook {Ctx : Type} (_ctx : Ctx) : IO Unit := pure ()
++
++/-- Scratch: base sign with argument size. -/
++@[noinline] def bsign (a : E₀) : Int :=
++  Hex.Prof.time "baseSign" (text ((BaseContext.Element.codec base).encode a)).length false
++    fun _ => BaseContext.Element.sign a
++
+ /-- The `r₁` defining polynomial over `ℚ(ε)(r₀)`. -/
+-def head₁ (C₀ : Algebraic.Context E₀ Unit BaseContext.Element.sign ()) :
++def head₁ (C₀ : Algebraic.Context E₀ Unit bsign ()) :
+     DensePoly (Algebraic.Element C₀) :=
+   let up (a : E₀) : Algebraic.Element C₀ := Algebraic.Element.ofCoeff a
+   let e := eps
+@@ -179,7 +290,11 @@ predicate; `clock` records each stage's isolation time. -/
+ def build (eager clock : Bool) (stages : Nat := 5) : IO (Array Observation) := do
+   let codec₀ := BaseContext.Element.codec base
+   let clean₀ : E₀ → Bool := if eager then BaseContext.Element.isClean else fun _ => false
+-  let (C₀, o₀) ← step BaseContext.Element.sign codec₀.encode clean₀ clock "r0" head₀
++  IO.eprintln "DIAGNOSTIC ONLY: NOT D-D-faithful r0 = (X^2-2)((X-eps)^2-3)"
++  let (C₀, o₀) ← step bsign codec₀.encode clean₀ clock "r0" head₀
++  if (← IO.getEnv "CLEARMUL").isSome then
++    IO.eprintln "LEVER-C: r0 products clear denominators"
++    installMulHook C₀
+   if stages ≤ 1 then return #[o₀]
+   let codec₁ := Algebraic.Element.codec (context := C₀) codec₀
+   let (C₁, o₁) ← step Algebraic.Element.sign codec₁.encode (cleanOf eager C₀) clock "r1"
+@@ -230,10 +345,27 @@ def main (args : List String) : IO UInt32 := do
+     unless arm == "clean" || arm == "eager" do throw (IO.userError "arm must be clean|eager")
+     let some n := stages.toNat? | throw (IO.userError "stages must be natural")
+     unless 1 ≤ n && n ≤ 5 do throw (IO.userError "stages must be 1..5")
++    Hex.RealClosure.TowerMeasurements.installSizer
++    let _ ← IO.asTask (prio := .dedicated) (Hex.Prof.watch 30)
+     let obs ← Hex.RealClosure.TowerMeasurements.build (arm == "eager") true n
+     for o in obs do
+       IO.println (Lean.Json.mkObj [("arm", Lean.toJson arm), ("observation", Lean.toJson o)]).compress
+     IO.println (Lean.Json.mkObj [("arm", Lean.toJson arm), ("stages", Lean.toJson n),
+       ("fingerprint", Lean.toJson (Hex.RealClosure.TowerMeasurements.fingerprint obs).toNat)]).compress
+     return 0
++  | ["micro", path, arm] =>
++    let lines := (← IO.FS.readFile path).splitOn "\n"
++    let a := Hex.RealClosure.TowerMeasurements.parseOperand lines[0]!
++    let b := Hex.RealClosure.TowerMeasurements.parseOperand lines[1]!
++    Hex.RealClosure.TowerMeasurements.installSizer
++    IO.eprintln s!"MICRO {arm} A={a.size} {Hex.Prof.describe a.toArray} B={b.size} {Hex.Prof.describe b.toArray}"
++    IO.eprintln s!"LCM A {Hex.RealClosure.TowerMeasurements.lcmInfo a}"
++    IO.eprintln s!"LCM B {Hex.RealClosure.TowerMeasurements.lcmInfo b}"
++    let t0 ← IO.monoNanosNow
++    let c ← if arm == "new" then
++        IO.lazyPure fun _ => Hex.RealClosure.TowerMeasurements.clearMul a b
++      else IO.lazyPure fun _ => a * b
++    let t1 ← IO.monoNanosNow
++    IO.println s!"MICRO {arm} ms={(t1 - t0) / 1000000} size={c.size} hash={hash (Hex.RealClosure.TowerMeasurements.operandText c)}"
++    return 0
+   | _ => LeanBench.Cli.dispatch args
