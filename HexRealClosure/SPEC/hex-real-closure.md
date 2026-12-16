@@ -566,12 +566,20 @@ Each total wrapper of a checked operation is classified under
 
 The coefficient-law invariant: the coefficient sign agrees with a
 zero-reflecting interpretation into an ordered real closed field that preserves
-`1`, `+`, `-`, `*`, negation, inverse, division and `NatCast`. Every root
-producer in this library calls the raw root operations with such a sign:
-- `Tower.Context.roots` and `Tower.Context.rootsWith` pass the context sign,
-  lawful under a `Tower.Model` of the context that the caller supplies;
-- `Trivial` passes `Sturm.orderSign` over `Rat`;
-- `NumberField.roots` passes `signField` (`signField_spec`).
+`1`, `+`, `-`, `*`, negation, inverse, division and `NatCast`. The generic
+root operations `Roots.roots` and `Roots.Policy.roots` accept any
+`sign : E → Int` and are not total forms: a producer failure is returned as
+`Roots.Output.error`, which `Roots.roots_success` and
+`Roots.Policy.roots_success` exclude under the coefficient laws. (Over `Rat`
+with `sign x = 2` for `x ≠ 0`, `X - 1` fails the endpoint-order check and
+returns `.error`.) The consumers that convert `Roots.Output` call them with a
+lawful sign:
+- `Tower.RootSet.ofOutput`, used by `Tower.Context.roots` and
+  `Tower.Context.rootsWith`, receives the context sign, lawful under a
+  `Tower.Model` of the context that the caller supplies;
+- `Trivial.output` receives `Sturm.orderSign` over `Rat`;
+- `NumberField.roots` passes `signField` (`signField_spec`) and returns the
+  `Roots.Output` itself.
 
 The tower invariant: the context has a `Tower.Model`, supplied separately by
 the caller. Given a target base `Realization` and a `Tower.Model` of that base
@@ -582,8 +590,8 @@ target's.
 
 | Total form | Fallback | Success theorem | Invariant |
 | --- | --- | --- | --- |
-| `Roots.roots` | `panic!`, `.all` | `roots?_success`, `roots_success` (RootTotal) | coefficient laws for `sign` |
-| `Roots.Policy.roots` | `panic!`, `.all` | `roots?_success`, `roots_success` (RootPolicy) | coefficient laws for `sign` |
+| `Tower.RootSet.ofOutput` (`Context.roots`, `Context.rootsWith`) | `panic!`, `.all` on `.error` | `Roots.roots_success`, `Roots.Policy.roots_success` at the model's laws (`Context.roots?_success`) | a `Tower.Model` of the parent |
+| `Trivial.output` | `panic!`, `.all` on `.error` | `Roots.roots_success` at the rational interpretation (`Trivial.Rational.roots_eq`) | none: `Sturm.orderSign` is lawful |
 | `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | predecessor sign agrees with a zero-reflecting interpretation preserving `1`, `+`, `-`, `*`, `NatCast`, negation and inverse |
 | `Tower.Root.compare` | `panic!`, `.eq` | `Root.compare?_correct` | a `Tower.Model` of the parent |
 | `Tower.Context.collect` | `panic!`, empty collection | `Context.collect_success` | a `Tower.Model` of the parent |
@@ -592,12 +600,7 @@ target's.
 | `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | a `Map.Model` of the source |
 | `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base element or polynomial, `.point 0`, `.all` | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` (indexed readers, original parent); `PackedElement.repr_roundtrip`, `PackedPolynomial.repr_roundtrip`, `PackedRoot.repr_roundtrip`, `PackedRootSet.repr_roundtrip` (`Catalog.ofBase catalog` with `catalog.read origin.signature = some origin`) | text written by `writeText` and read under those premises |
 
-The raw root operations accept an arbitrary `sign : E → Int`. Without the
-coefficient laws the result is unspecified and the call may panic: over `Rat`
-with `sign x = 2` for `x ≠ 0`, `X - 1` fails the endpoint-order check and
-reaches the fallback. Callers outside the producers above use `roots?`, or
-establish the laws, as the docstrings of `Roots.roots` and `Roots.Policy.roots`
-state. In `Region.sample`, collection success and `Context.collect_sources`
+In `Region.sample`, collection success and `Context.collect_sources`
 give a collection whose two values are the endpoints in source order, so
 neither default is read. The `!` readers accept any string; restricting them
 to generated reconstruction expressions is the calling convention, and
