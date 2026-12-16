@@ -362,6 +362,19 @@ with the points. If bisection reaches a carrier root equal to a rational point,
 or any part of this certificate fails to build, the goal uses the carrier of
 all atoms.
 
+With `k` carrier roots and `r` rational points the replay evaluates
+`O(k · r)` meeting pairs, so for fixed `k` its kernel cost is linear in `r`;
+the sortedness check of the points (`List.Pairwise`) is quadratic in `r`. For
+`∀ x, (x ^ 2 - π) · (x ^ 2 - 4π) > 0 ∨ (1 < x ∧ x < 4) ∨ (x < -1 ∧ -4 < x) ∨
+x = 1/7 ∨ … ∨ x = r/7` (`k = 4`), going from `r = 16` to `r = 32` the pair
+evaluation took 772 and 1 376 ms, the sortedness check 52 and 139 ms, and the
+separation and linear-entry checks about 0.3 and 0.45 s, beside a carrier check
+of about 11–13 s that does not depend on `r`. A universal disjunction that
+mixes linear atoms with a quadratic atom, such as `∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨
+x = 1/7 ∨ …`, does not reach this split: direct containment is selected and
+fails on the disjunction, and the goal is proved by the general tactic's
+purification and `virtual_subst` instead.
+
 ```lean
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
 example : ∃ x ∈ Set.Ioc (1 : ℝ) 2, x ^ 2 = Real.pi := by rcf
@@ -388,6 +401,22 @@ failed search reports `rcf: supplied bounds did not establish the goal`. A witne
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
 not refuted, since direct bounds may still prove it. Neither method retries the
 other after a false verdict, replay failure or exhausted isolation depth.
+
+Direct containment first proves the statement with every enclosed coefficient
+source replaced by a variable, from the bounds of those variables alone, and
+applies that proof to the sources. Mathlib's `ring`, which `nlinarith` uses
+for its certificate, normalises an expression as a tree, so a source with
+shared subterms would cost its unshared size: for `∀ x, x ^ 2 + s_d > 0` with
+`s_0 = π` and `s_{k+1} = s_k + s_k` (a source of `d + 1` distinct subterms),
+the certificate proof over the sources has 75 387, 272 137 and 1 059 377
+objects at `d = 6, 8, 10` and takes 285, 633 and 3 690 ms to build and check;
+over coefficient variables it has about 10 800 objects at every depth and takes
+156, 118 and 111 ms (medians of three paired runs on one core). When the
+variables lose a relation the proof needs, such as `π ^ 2 = π · π` between the
+coefficients `π` and `π ^ 2`, the statement over the sources is tried next, as
+before, so direct containment proves every goal it proved without the first
+attempt. That retry keeps `ring`'s unshared cost, and a goal that needs it, or
+fails, pays for both attempts.
 
 With finite enclosures the procedure is incomplete: it cannot decide a
 relation that needs an exact identity between constants, beyond the polynomial
