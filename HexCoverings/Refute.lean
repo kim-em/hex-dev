@@ -107,6 +107,37 @@ def Point.counts (p : Point) : Option Counts :=
 def lookup (cs : Counts) (j : Nat) (f : KPoly) : Option Count :=
   (cs.find? fun (j', f', _) => j' == j && f' == f).map (·.2.2)
 
+/-- One fact into a `countTable`: a fact of level `j` is added unless its member is present. -/
+def countStep (j : Nat) (t : Std.HashMap KPoly Count) (e : Nat × KPoly × Count) :
+    Std.HashMap KPoly Count :=
+  if e.1 == j then t.insertIfNew e.2.1 e.2.2 else t
+
+/-- The counts of level `j` in `cs` by member, the first fact of a member winning as in
+`lookup`: a hash-map replacement for `lookup` when many members are looked up at one point. -/
+def countTable (cs : Counts) (j : Nat) : Std.HashMap KPoly Count :=
+  cs.foldl (countStep j) {}
+
+theorem foldl_countStep (cs : Counts) (j : Nat) (t : Std.HashMap KPoly Count) (f : KPoly) :
+    (cs.foldl (countStep j) t)[f]? = (t[f]?).or (lookup cs j f) := by
+  induction cs generalizing t with
+  | nil => simp [lookup]
+  | cons e cs ih =>
+    rw [List.foldl_cons, ih]
+    obtain ⟨j', g, c⟩ := e
+    simp only [countStep, lookup, List.find?_cons]
+    cases hj : j' == j <;> cases hg : g == f <;>
+      simp only [Bool.and_true, Bool.and_false, ite_true, ite_false, Bool.false_eq_true]
+    · rw [Std.HashMap.getElem?_insertIfNew, hg]
+      simp
+    · rw [Std.HashMap.getElem?_insertIfNew, hg]
+      have := beq_iff_eq.mp hg
+      subst this
+      cases h : t[g]? <;> simp [Std.HashMap.mem_iff_isSome_getElem?, h]
+
+theorem countTable_getElem? (cs : Counts) (j : Nat) (f : KPoly) :
+    (countTable cs j)[f]? = lookup cs j f := by
+  simp [countTable, foldl_countStep]
+
 /-- An ancestor cell with the family its indices refer to and its
 subfamily. -/
 structure Level where

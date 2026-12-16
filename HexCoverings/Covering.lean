@@ -177,6 +177,46 @@ def required (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
   let chained := (defs.zip defs.tail).filterMap fun (a, b) => if a == b then none else some (mk a b)
   singles ++ (within ++ chained).eraseDups
 
+/-- `required` with the count of member `q` at chain point `i` given by `count`, and
+hash-set deduplication (`eraseDupsOn`). -/
+def requiredWith (count : Nat → Nat → Option Count) (pts : List (Bound × Counts))
+    (children : List Node) : List (List Nat) :=
+  let defs := pts.map (·.1.member)
+  let mk (a b : Nat) : List Nat := if a ≤ b then [a, b] else [b, a]
+  let singles := (eraseDupsOn id ((children.flatMap fun c => c.head.2.1) ++ defs)).map ([·])
+  let within := children.flatMap fun c =>
+    let (cell, members, _) := c.head
+    members.flatMap fun q =>
+      let bounds : List Nat := match cell with
+        | .section i => if rootAtOrBelow (count q i) || rootAtOrAbove (count q i) then [i] else []
+        | .sector lo hi =>
+          (lo.filter fun i => rootAtOrBelow (count q i)).toList ++
+            (hi.filter fun i => rootAtOrAbove (count q i)).toList
+      bounds.filterMap fun i => defs[i]?.bind fun d => if d == q then none else some (mk q d)
+  let chained := (defs.zip defs.tail).filterMap fun (a, b) => if a == b then none else some (mk a b)
+  singles ++ eraseDupsOn id (within ++ chained)
+
+/-- `required` with the family as an array and the counts at each chain point in a hash map
+(`Cert.countTable`), so that a child with many members reads each count in constant expected
+time, and with hash-set deduplication. -/
+def requiredImpl (k : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
+    (children : List Node) : List (List Nat) :=
+  let arr := fam.toArray
+  let tables := (pts.map fun e => Cert.countTable e.2 (k + 1)).toArray
+  requiredWith (fun q i => tables[i]? >>= fun t => arr[q]? >>= fun f => t[f]?) pts children
+
+@[csimp] theorem required_eq_impl : @required = @requiredImpl := by
+  funext k fam pts children
+  have h : required k fam pts children = requiredWith
+      (fun q i => pts[i]? >>= fun e => fam[q]? >>= lookup e.2 (k + 1)) pts children := by
+    simp only [requiredWith, eraseDupsOn_eq id (fun _ _ => rfl)]
+    rfl
+  rw [h, requiredImpl]
+  congr 1
+  funext q i
+  simp only [List.getElem?_toArray, List.getElem?_map]
+  cases pts[i]? <;> cases fam[q]? <;> simp [Cert.countTable_getElem?]
+
 /-- A family member in `k + 1` variables as a polynomial in its main variable
 over `k` variables. -/
 def view (k : Nat) (f : KPoly) : DensePoly (RealFormula.Poly k) :=
@@ -233,6 +273,15 @@ resultants are computed. -/
 def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
+
+/-- `requiredMcProjection`, deduplicating with a hash set (`eraseDupsOn`). -/
+def requiredMcProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
+  (mcProjections k fam fams certs).map fun qss => eraseDupsOn id qss.flatten
+
+@[csimp] theorem requiredMcProjection_eq_impl : @requiredMcProjection = @requiredMcProjectionImpl := by
+  funext k fam fams certs
+  simp [requiredMcProjection, requiredMcProjectionImpl, eraseDupsOn_eq id (fun _ _ => rfl)]
 
 /-- The witness `Chain.certify` would choose for `Res(f, g)`: `some none` when an input is
 linear (`Chain.linearRes`, no witness needed), `some (some w)` for a chain certificate accepted
@@ -328,6 +377,23 @@ def childOK : Operator → List KPoly → List Nat → Counts → Nat → Bool
       | some c => !c.zero
       | none => false
     | none => false
+
+/-- `childOK` with the family as an array and the counts in a hash map (`Cert.countTable`), so
+that a child with many members reads each in constant expected time. -/
+def childOKImpl : Operator → List KPoly → List Nat → Counts → Nat → Bool
+  | .collins, _, _, _, _ => true
+  | .mcCallum, fam, members, cs, k =>
+    let arr := fam.toArray
+    let t := Cert.countTable cs k
+    members.all fun m => match arr[m]? with
+      | some f => match t[f]? with
+        | some c => !c.zero
+        | none => false
+      | none => false
+
+@[csimp] theorem childOK_eq_impl : @childOK = @childOKImpl := by
+  funext op fam members cs k
+  cases op <;> simp [childOK, childOKImpl, Cert.countTable_getElem?]
 
 mutual
 /-- Check a child of a covering of level `k + 1` with family `fam`, chain
