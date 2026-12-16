@@ -88,6 +88,21 @@ private def cubeTermsMod3 : PolyList Nat := [([3, 0], 1), ([0, 0], 1)]
 #guard ringList 2 (.pow (.add (.var 0) (.var 1)) 0) == [([0, 0], 1)]
 #guard ringList 1 bigPower == bigPowerTerms
 
+/-- `b * b * ⋯ * b`, `n` factors, as reflected syntax. -/
+private def repeated (b : RingExpr) (n : Nat) : RingExpr :=
+  (List.replicate n b).foldl .mul (.num 1)
+
+/-- Bases covering a monomial, a non-unit monomial, a sum, and a dense sum. -/
+private def bases : List RingExpr :=
+  [.var 0, .mul (.num 2) (.var 1), .add (.var 0) (.num 1),
+    .add (.add (.var 0) (.var 1)) (.num (-1))]
+
+-- a power replays to the same list as repeated multiplication, in both replays
+#guard bases.all fun b => (List.range 13).all fun n =>
+  ringList 2 (.pow b n) == ringList 2 (repeated b n)
+#guard bases.all fun b => (List.range 13).all fun n =>
+  [2, 3, 4, 7].all fun p => ringListMod p 2 (.pow b n) == ringListMod p 2 (repeated b n)
+
 /-! # Residue replay -/
 
 -- typical: `x₀ - x₁` modulo 7

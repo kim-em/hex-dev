@@ -558,13 +558,50 @@ run_meta do
       expect (c1.key.interp != c2.key.interp) "the keys differ in the interpretation"
       logInfo m!"interpretation in the key: conversions {(← getThe Hex.Reflect.State).converted.size}"
 
+-- The provider's auxiliary instances are part of the conversion key: a provider
+-- differing only in them is a separate conversion that returns its own.
+/-- info: auxiliary instances in the key: conversions 2, returned true -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let s ← sealAtoms
+      let p ← intCoeffProvider (← ringOf r)
+      let p' := { p with auxInstances := #[p.zeroInst] }
+      let .success _ _ ← convert r s .lex (some p) | throwError "declined"
+      let .success c' _ ← convert r s .lex (some p') | throwError "declined"
+      logInfo m!"auxiliary instances in the key: conversions \
+        {(← getThe Hex.Reflect.State).converted.size}, returned \
+        {c'.provider.auxInstances.size == 1}"
+
+-- Seals of different sessions never coincide, even when both seal an empty
+-- environment as their first seal: a constant reified in one session does not
+-- accept the other's seal, for semiring sealing or ring conversion.
+/-- info: empty foreign seal: semiring rejected true, conversion rejected true, own accepted true -/
+#guard_msgs in
+run_meta do
+  let foreign ← Hex.Reflect.run sealAtoms
+  Hex.Reflect.run do
+    let .success sr _ ← reifyCommSemiring (← add (natLit 3) (natLit 4)) | throwError "declined"
+    let .success r _ ← reifyCommRing (← add (← intLit 3) (← intLit 4)) | throwError "declined"
+    let own ← sealAtoms
+    expect (own.n == foreign.n && own.epoch == foreign.epoch) "same size and seal count"
+    let semi ← sealSemiring sr foreign
+    let conv ← convert r foreign .lex
+    let mine ← convert r own .lex
+    logInfo m!"empty foreign seal: semiring rejected {semi.isFailure}, conversion rejected \
+      {conv.isFailure}, own accepted {mine.isSuccess}"
+
 -- Every field of a conversion key takes part in cache identity: a key agrees
 -- with itself, and changing any one field, including the exact characteristic
 -- evidence to a definitionally equal term, gives a key that does not agree.
 /--
-info: conversion key: self true; differing in reflected false, epoch false, size false,
+info: conversion key: self true; differing in source false, carrier false, view false,
+classification false, structure instances false, epoch false, size false,
 characteristic false, evidence false, provider false, coefficient type false,
-coefficient instances false, cast false, interpretation false, comparator false
+coefficient instances false, cast false, interpretation false,
+auxiliary instances false, comparator false
 -/
 #guard_msgs (whitespace := lax) in
 run_meta do
@@ -579,8 +616,13 @@ run_meta do
       let k := c.key
       let some inst := k.charInst? | throwError "no characteristic evidence"
       let wrap (e : Lean.Expr) : MetaM Lean.Expr := mkAppM ``id #[e]
+      let v := k.reflected
       let variants : List (String × Hex.Reflect.ConversionKey) :=
-        [("reflected", { k with reflected := r'.key }),
+        [("source", { k with reflected := r'.key }),
+         ("carrier", { k with reflected := { v with carrier := mkConst ``Nat } }),
+         ("view", { k with reflected := { v with view := .commSemiring } }),
+         ("classification", { k with reflected := { v with structureId := v.structureId + 1 } }),
+         ("structure instances", { k with reflected := { v with instances := v.instances.pop } }),
          ("epoch", { k with epoch := k.epoch + 1 }),
          ("size", { k with n := k.n + 1 }),
          ("characteristic", { k with char? := some 7 }),
@@ -590,6 +632,7 @@ run_meta do
          ("coefficient instances", { k with coeffInstances := k.coeffInstances.pop }),
          ("cast", { k with ofInt := ← wrap k.ofInt }),
          ("interpretation", { k with interp := ← wrap k.interp }),
+         ("auxiliary instances", { k with auxInstances := #[inst] }),
          ("comparator", cg.key)]
       let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
       logInfo m!"conversion key: self {k.agrees k}; differing in {", ".intercalate parts}"
@@ -891,10 +934,11 @@ run_meta do
         fun e => do logInfo (← firstLine e)
 
 -- `kernelCheck` goes through `addDecl`, so the kernel sees `maxHeartbeats` and
--- the cancellation token. It accepts a well-typed proof with local variables,
+-- the cancellation token. It accepts a closed proof and a well-typed proof with local variables,
 -- leaves the environment unchanged, and reports an ill-typed term in the same
 -- shape as `checkWithKernel`.
 run_meta do
+  Hex.Reflect.kernelCheck (← mkEqRefl (mkNatLit 4))
   withLocalDeclD `n (mkConst ``Nat) fun n => do
     let before := (← getEnv).constants.map₂.toList.length
     Hex.Reflect.kernelCheck (← mkEqRefl n)

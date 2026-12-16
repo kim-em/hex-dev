@@ -82,11 +82,23 @@ Findings and their fixes:
   normalization»`, an invalid identifier recorded as a failure, conversion
   keys that differ only in their characteristic evidence, and shares one
   definition per kernel case between its `#guard` and its kernel decision.
+  It also varies every field of a conversion key, including each field of the
+  view key, checks atom lookup at the first, last and first missing
+  identifier, rejects an empty foreign seal, checks `kernelCheck` on a closed,
+  an open and an ill-typed term, and checks that powers replay to the same
+  list as repeated multiplication in both replays.
 - `RingExpr.satPow` multiplied one step at a time until it reached the cap,
   `log₂ cap` products for a base of 2. It now squares and multiplies on
   saturated values, `O(log k)` products, and answers bases 0 and 1 without
   the loop; conformance checks it against `min (3 ^ k) cap` and at exponent
   `10 ^ 18`.
+- Seal ownership compared the seal count, size and atoms, so the first seal
+  of two empty sessions coincided and a constant reified in one session
+  accepted the other's seal. A seal now carries a name drawn from the name
+  generator when the session seals, and `State.owns` compares it.
+- A conversion cache hit could return an earlier provider's auxiliary
+  instances: two providers differing only in `auxInstances` had the same
+  key. The conversion key now includes them.
 - The pinned Lean declaration audit named an older toolchain. It is now
   against `v4.37.0-rc2`, records the public `Insts.lean` helpers and the
   interruptible `Sym.Arith.toPoly?`, and describes `Norm.lean` and

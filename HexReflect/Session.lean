@@ -208,7 +208,7 @@ instance : MonadGetVar m where
 /-- Seal the environment at its current size. Sealing an already sealed
 environment returns the same sealed identity. -/
 def sealAtoms : m Sealed := do
-  let (s, sealed) := (← getThe State).sealVars
+  let (s, sealed) := (← getThe State).sealVars (← (mkFreshId : MetaM Name))
   set s
   return sealed
 
@@ -541,6 +541,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
       provider.lawfulBEqInst]
     ofInt := provider.ofInt
     interp := provider.interp
+    auxInstances := provider.auxInstances
     cmp := order.quoteCmp s.n }
   let cache := (← getThe State).converted
   if let some c := cache.index.find? cache.entries r.key.source (·.key.agrees key) then

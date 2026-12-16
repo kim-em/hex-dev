@@ -441,9 +441,10 @@ meaning:
 - canonical carrier expression;
 - exact ring, semiring, addition, multiplication, cast, power, and other
   relevant structure instances;
-- coefficient representation and coefficient interpretation;
+- coefficient representation, coefficient interpretation, and the provider's
+  auxiliary instances;
 - characteristic and its exact evidence;
-- sealed environment identity and size;
+- sealed environment identity, which is unique across sessions, and size;
 - target monomial comparator and relevant normalization options.
 
 The sealed size is required even when two environments currently share an
