@@ -142,6 +142,31 @@ private def transported : Option (Array Bool) := do
 #guard_msgs in
 #eval transported
 
+/- Transport needs the cut outside the pending cell. On `(X - 1)(X - 3)`, the
+cell `(0, 2)` has count one. Transported across a cut at `1` to the quotient
+`X - 3`, it would keep count one, but a fresh recount gives zero, and
+`recounted`'s check fails. The frontier never makes that transport. On
+`(-2, 4)` it cuts the cell containing `1`, and the halves it counts on the
+quotient agree with fresh recounts. -/
+private def overlapping : Option (Array Bool) := do
+  let head := linearFactor (1 : Rat) * linearFactor 3
+  let quotient := linearFactor (3 : Rat)
+  let cell : Cell Sturm.orderSign head := ⟨0, 2, 1⟩
+  let stale := cell.transport quotient
+  let fresh ← (Sturm.prepare Sturm.orderSign quotient (.finite stale.lower)
+    (.finite stale.upper)).map Sturm.countPrepared
+  let initial ← Frontier.prepare? Sturm.orderSign head (-2) 4
+  let result ← initial.refine?
+  return #[decide (stale.count = 1), decide (fresh = 0),
+    decide (result.removed = [1]), decide (result.head = quotient),
+    decide ((result.cells.map fun cell => (cell.lower, cell.upper, cell.count)) =
+      [(-2, 1, 0), (1, 4, 1)]),
+    recounted result]
+
+/-- info: some #[true, true, true, true, true, true] -/
+#guard_msgs in
+#eval overlapping
+
 /-- info: [true, true, true, true, true, true] -/
 #guard_msgs in
 #eval [
