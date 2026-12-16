@@ -991,6 +991,19 @@
       "previous_order": 5736,
       "capsule": "raw/f4-cactus-528807c68-30e9e879e001.tar.xz",
       "capsule_sha256": "db36a37c5cedee6a7ad269ae5691836d296f09c36df4a9fea043ac11268c7379"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "410c86cfa486e0b27f720564a282c20c292d7784",
+      "commit": "784cbc2133663051571a0a31d1c9a1bd81c436ed",
+      "pr": 11492,
+      "pr_commit": "784cbc2133663051571a0a31d1c9a1bd81c436ed",
+      "subject": "perf(groebner): exact accumulation in single-row signature reduction over p < 2^16 (Part of #10987) (#11492)",
+      "date": "2026-12-16",
+      "order": 5738,
+      "previous_order": 5737,
+      "capsule": "raw/f4-cactus-784cbc213-525cfa512360.tar.xz",
+      "capsule_sha256": "b9e6eb2c1eac4eb7f8349eac8bef86415b2eec4bf185e44da157ac3180607c2e"
     }
   ],
   "comparators": {
