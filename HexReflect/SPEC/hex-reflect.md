@@ -632,54 +632,60 @@ the requested size, and the power and its operand sizes, so a tactic front end
 goes on to its next method.
 
 The default limit is `coefficientBits := 2 ^ 18`. Producing one numeral is
-cheap well past that size: a power `3 ^ k` produces a `1.58 k`-bit numeral in
-about 3.4 ns per bit. The limit is set by what the methods do with a large
-numeral afterwards: interval refinement, sign evaluation and certificate
+cheap well past that size. The limit is meant for what the methods do with a
+large numeral afterwards: interval refinement, sign evaluation and certificate
 arithmetic run GMP operations on it that heartbeats cannot stop.
 Running the full `rcf` front end under `maxHeartbeats 1000` on
-`x^2 + c > 0` (G1) and `x^2 + y^2 + c > 0` (G2), with `c` a power of 3 of the
-given size, pinned to one CPU, wall time of the whole file including about
-18-20 s of imports:
+`x^2 + c > 0` (G1) and `x^2 + y^2 + c > 0` (G2), with `c = 3 ^ k` of the given
+size, on one leased CPU, wall time of the whole file, medians of three trials
+(one at `2 ^ 22`). A file that only imports `HexRealTactic` takes 13.4 s
+(13.9 s in the second arm). The second arm raises the default to `2 ^ 40`
+(`unguarded.patch`). Data and drivers: [`reports/bench-results/hex-reflect-fd531344/`](../../reports/bench-results/hex-reflect-fd531344/README.md).
 
-| bits of `c` | G1 (s) | G2 (s) |
-|---|---:|---:|
-| 16 | 25.2 | 18.4 |
-| 2^12 | 17.8 | 18.8 |
-| 2^14 | 21.8 | 19.8 |
-| 2^16 | 20.9 | 19.2 |
-| 2^18 | 21.0 | 19.7 |
-| 2^20 | 49.8 | 49.9 |
-| 2^22 | over 900 | not run |
+| bits of `c` | G1 (s) | G2 (s) | G1, limit `2 ^ 40` (s) | G2, limit `2 ^ 40` (s) |
+|---|---:|---:|---:|---:|
+| 16 | 13.3 | 13.7 | 12.7 | 14.0 |
+| 2^12 | 12.9 | 13.9 | 12.8 | 13.6 |
+| 2^14 | 14.3 | 15.2 | 14.7 | 15.2 |
+| 2^16 | 14.8 | 14.3 | 14.9 | 14.7 |
+| 2^18 | 16.2 | 16.3 | 16.2 | 16.2 |
+| 2^20 | 18.7 | 18.7 | 17.9 | 18.9 |
+| 2^22 | 18.7 | 18.6 | 24.1 | not run |
 
-Up to `2 ^ 18` bits every method stops within a few seconds; at `2 ^ 20` each
-method spends about 7 s in uninterruptible work before it stops, and at
-`2 ^ 22` the run did not finish. `coefficientBits := 2 ^ 18` declines the
-larger numerals by name.
+Only G1 below `2 ^ 14` bits and G2 at 16 bits are proved; every other run
+stops with an error at most 10.2 s after the import-only time, with or without
+the limit.
+At `2 ^ 14` and `2 ^ 16` bits G1 fails with a kernel deep-recursion error
+rather than a heartbeat timeout. On these goals the front end no longer
+reaches uninterruptible work that the limit prevents: without it, `2 ^ 20` and
+`2 ^ 22` stop in 4 to 10 s more than the import alone. The limit is kept as a
+bound on a single native operation, which these goals do not exercise.
 
-Measured on one pinned CPU of the shared host, with `normalizeM` run as the
+Measured on one leased CPU of the shared host, with `normalizeM` run as the
 session runs it (interpreted, polling `Core.checkSystem`, recording powers),
 against core's native `normalize`, medians of five adjacent runs in alternating
-order:
+order (`normalize.jsonl` in the same directory):
 
 | input | `normalize` (ms) | `normalizeM` (ms) |
 |---|---:|---:|
-| `(x^2+1)^1000` | 128 | 132 |
-| `(x^2+1)^3000` | 1454 | 1471 |
-| `(2x+3)^1500` | 505 | 515 |
-| `(x+y+1)^200` | 1020 | 950 |
-| `(x+y+z+w+1)^30` | 505 | 402 |
-| `(x_1+1)⋯(x_12+1)` | 318 | 321 |
-| `x_1+⋯+x_10000` | 2.4 | 5.3 |
-| `(x+y+1)^200` mod 7 | 33 | 33 |
-| `(x^2+1)^1000` mod `2^61-1` | 233 | 236 |
+| `(x^2+1)^1000` | 122 | 125 |
+| `(x^2+1)^3000` | 1430 | 1441 |
+| `(2x+3)^1500` | 505 | 510 |
+| `(x+y+1)^200` | 1014 | 978 |
+| `(x+y+z+w+1)^30` | 412 | 493 |
+| `(x_1+1)⋯(x_12+1)` | 317 | 316 |
+| `x_1+⋯+x_10000` | 2.3 | 5.3 |
+| `(x+y+1)^200` mod 7 | 32 | 32 |
+| `(x^2+1)^1000` mod `2^61-1` | 232 | 234 |
 
-The interpreted walk over the syntax costs about 0.3 µs a node, visible only on
-large sums. A guard that scanned each operand's coefficients at every product
+The interpreted walk over the syntax costs about 0.3 µs per summand, visible
+only on large sums. A guard that scanned each operand's coefficients at every product
 would cost as much as the product itself, which is why products are not
-guarded. `(x^2+1)^6000` stops at `maxHeartbeats` 1000 after 50 ms and at 10000
-after 0.6 s; `(x+y+1)^400` after 51 ms, 0.8 s and 19.8 s at 1000, 10000 and
-100000. `(x+0)^(10^7)` normalizes in 11.9 s at constant stack depth, and a
-balanced sum of `10^6` variables in 1.2 s.
+guarded. `(x^2+1)^6000` stops at `maxHeartbeats` 1000 after 49 ms and at 10000
+after 0.58 s, and finishes within 100000 in 7.3 s; `(x+y+1)^400` stops after
+48 ms, 0.58 s and 17.4 s at 1000, 10000 and 100000. `(x+0)^(10^7)` normalizes
+in 11.7 s at constant stack depth, and a balanced sum of `10^6` variables in
+0.70 s.
 
 A product of two large polynomials is not one native call: `normalizeM` polls
 at every term of the left factor, so the longest uninterrupted step is one
@@ -690,19 +696,22 @@ the same size runs):
 
 | `p * q` | terms | `normalize` (s, one call) | `normalizeM` (s) | longest gap (ms) |
 |---|---:|---:|---:|---:|
-| `(x+1)^1000 (x+2)^1000` | 2000 | 0.8 | 0.8 | 1.4 |
-| `(x+1)^2000 (x+2)^2000` | 4000 | 5.3 | 5.2 | 4.1 |
-| `(x+1)^4000 (x+2)^4000` | 8000 | 48.3 | 46.7 | 24.9 |
-| `(x+y+z+1)^20 (x+y+z+2)^20` | 12340 | 2.2 | 2.2 | 1.7 |
-| `(x+y+z+1)^30 (x+y+z+2)^30` | 39710 | 29.0 | 26.7 | 14.6 |
-| `(x+y+z+1)^40 (x+y+z+2)^40` | 91880 | 324.3 | 323.5 | 72.0 |
+| `(x+1)^1000 (x+2)^1000` | 2000 | 0.8 | 0.8 | 0.6 |
+| `(x+1)^2000 (x+2)^2000` | 4000 | 5.3 | 5.2 | 3.2 |
+| `(x+1)^4000 (x+2)^4000` | 8000 | 48.1 | 49.5 | 26.1 |
+| `(x+y+z+1)^20 (x+y+z+2)^20` | 12340 | 2.2 | 2.2 | 1.5 |
+| `(x+y+z+1)^30 (x+y+z+2)^30` | 39710 | 27.6 | 26.0 | 16.5 |
+| `(x+y+z+1)^40 (x+y+z+2)^40` | 91880 | 328.1 | 324.6 | 60.2 |
 
-Core's single call runs each of these to the end; under `normalizeM` the
-largest stops at the default `maxHeartbeats` after 57 s, and cancellation stops
-it within 72 ms. The time to reach `maxHeartbeats` is long here because
-`combine` reuses its accumulator in place and so allocates little per unit of
-work; the poll gap, not a product of term counts, is what heartbeats and
-cancellation see, so the product needs no term-count guard.
+These are the second of two complete runs (`product-rerun.jsonl`). The first
+(`product.jsonl`), on another leased CPU, agrees on the four smaller products
+and is slower on the two largest: 57.6 and 51.0 s with a 54 ms gap, and 385 and
+598 s with a 70 ms gap. Core's single call runs each of these to the end;
+under `normalizeM` the two largest stop at the default `maxHeartbeats`, after
+21 s and 41 s in the second run (58 s and 32 s in the first), and cancellation
+stops them within the longest gap, at most 70 ms. The poll gap, not a product
+of term counts, is what heartbeats and cancellation see, so the product needs
+no term-count guard.
 
 The reflected syntax is never larger than the reifier's walk, which polls
 `Core.checkSystem` (below), so every other pure pass over it is linear in
@@ -724,21 +733,21 @@ checked once when that declaration is added. A separate check would check the
 same term twice, and no caller relies on it failing early. Test and
 conformance code that checks a term on its own uses `Hex.Reflect.kernelCheck`,
 which goes through `addDecl`.
-Measured with `decide +kernel` on a long `Nat` fold, pinned to one CPU, the
-kernel stops after 1.0 s, 3.3 s and 14.1 s at `maxHeartbeats` 1000, 4000 and
-16000, and after 39.5 s and 80.6 s at 50000 and 100000: kernel time is linear
-in the limit, at about 0.8 s per 1000 heartbeats.
-Heartbeats count allocations, not live memory, so a kernel reduction that
-retains large terms can reach memory pressure before the heartbeat limit (the
-same fold at the default 200000 held about 14 GB without timing out within
-900 s); a proof-node count would not bound that either, since it measures the
-proof term rather than the kernel's reduction state. On that fold the peak
-resident memory also grew linearly, to 6.5 GB at 50000 and 12.4 GB at 100000
-(about 125 MB per 1000 heartbeats), so the default limit would need about
-25 GB; under memory pressure the allocation rate, and with it the heartbeat
-count, slows, and the limit is not reached in useful time. Heartbeats bound
-the kernel's allocation, not its resident memory, which only a process memory
-limit bounds.
+Measured with `decide +kernel` on a long `Nat` fold, on one leased CPU
+(`kernel-fold-rerun.jsonl`), the kernel stops with `(kernel) deterministic
+timeout` after 2.1 s, 3.7 s and 10.4 s at `maxHeartbeats` 1000, 4000 and
+16000, and after 31 s and 65 s at 50000 and 100000: kernel time grows about
+linearly with the limit, at about 0.65 s per 1000 heartbeats. A first run on
+another leased CPU (`kernel-fold.jsonl`) took 2.4 s, 5.3 s, 16.2 s, 95 s and
+90 s. Heartbeats count allocations, not live memory, so a kernel reduction
+that retains large terms holds memory in proportion to the limit; a proof-node
+count would not bound that either, since it measures the proof term rather than
+the kernel's reduction state. On that fold the peak resident memory, the same in
+both runs, grew from 0.7 GB at 1000 to 5.7 GB at 50000 and 11.1 GB at 100000
+(about 110 MB per 1000 heartbeats). At the default 200000 it reached 16.9 GB,
+and the kernel stopped after 105 s and 132 s with a deep-recursion error rather
+than the heartbeat timeout. Heartbeats bound the kernel's allocation, not its
+resident memory, which only a process memory limit bounds.
 
 There is no budget on the size of the source expression. Every walk of a
 source expression caches by pointer (or by structural hash where a step
