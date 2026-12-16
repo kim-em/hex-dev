@@ -1165,11 +1165,12 @@ Fix the main variable `i`. Recursion on the remaining variables:
   coefficients in `xᵢ` do not vanish.
 - Compute the gcd of the images at each evaluation point `a` for the
   outermost remaining variable.
-- **Leading-coefficient correction.** The image gcd is monic and the
-  true gcd is not. Compute `γ` as the gcd of the two `DensePoly.leadingCoeff`s
+- **Leading-coefficient correction.** The image gcd is defined only up
+  to a unit, and the true gcd is not monic. Compute `γ` as the gcd of the two `DensePoly.leadingCoeff`s
   of `toUnivariate i cmp' f` and `toUnivariate i cmp' h`
-  recursively, and scale each image gcd so that its leading coefficient
-  in `xᵢ` equals `γ` evaluated at that point. Interpolating uncorrected
+  recursively, and scale each image gcd by `γ(a)` divided by its own
+  leading coefficient in `xᵢ`, so that leading coefficient equals `γ`
+  evaluated at that point. Interpolating uncorrected
   images gives the wrong polynomial.
 - **Rejected points** are of two kinds and both must be handled.
   *Bad* points are those where a leading coefficient of an input
@@ -1202,9 +1203,13 @@ Fix the main variable `i`. Recursion on the remaining variables:
   `∂g²/∂x₀` with `g = (x₀ − x₃)² + (x₁ − x₄)² + x₂² − 1` the evaluation
   `x₁ = 1` makes the samples `x₄ = 0` and `x₄ = 2` agree, a wrong
   interpolant is confirmed at nearly every prime, and the modular route
-  declines after its whole prime budget. The completed field image is checked
-  by exact division and a cofactor certificate before the prime layer uses it,
-  and the eventual integer candidate passes the same public checker.
+  declines after its whole prime budget. Field images are defined up to a
+  unit; the prime layer rescales them by `γ`. The completed field image must
+  divide both field inputs before the prime layer uses it, with cofactors
+  that the route-1 probes find coprime at that prime; only when the probes
+  are inconclusive is the field image certified instead, by a cofactor
+  certificate. The univariate leaf is the Euclidean algorithm over the
+  field. The eventual integer candidate passes the same public checker.
 
 The prime layer needs the same machinery, one level up: primes must
 preserve the input degrees, primes giving a larger modular gcd degree

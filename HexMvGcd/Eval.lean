@@ -526,6 +526,40 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
             image.residues == expected.termsList.map
               (fun term => Int.ofNat term.2.toNat)
   | none => false
+-- The image screen accepts the image gcd, and rejects a candidate that does
+-- not divide or that leaves a common factor in the cofactors.
+#guard
+  let x : P2 := X 0
+  let y : P2 := X 1
+  let common := C 2 * x + y + 1
+  match brownPrimeAt? 5 with
+  | some prime =>
+      letI : ZMod64.Bounds prime.m := prime.bounds
+      letI : ZMod64.PrimeModulus prime.m :=
+        ZMod64.primeModulusOfPrime prime.prime
+      let image := mapCoeffs (ZMod64.intCast prime.m)
+      let f := image (common * (x + 1))
+      let h := image (common * (y + 2))
+      probedCandidate prime primeCoeffHom f h (image common) == some true &&
+        probedCandidate prime primeCoeffHom f h (image (x + 1)) == none &&
+        probedCandidate prime primeCoeffHom f h 1 == some false
+  | none => false
+-- Over `𝔽₂` the probes cannot separate these coprime cofactors, so the image
+-- is accepted through the field certificate.
+#guard
+  let x : P2 := X 0
+  let y : P2 := X 1
+  let f := y ^ 2 + y + 1
+  let h := f + x ^ 2 + x
+  match brownPrimeAt? 2 with
+  | some prime =>
+      letI : ZMod64.Bounds prime.m := prime.bounds
+      letI : ZMod64.PrimeModulus prime.m :=
+        ZMod64.primeModulusOfPrime prime.prime
+      let image := mapCoeffs (ZMod64.intCast prime.m)
+      probedCandidate prime primeCoeffHom (image f) (image h) 1 == some false &&
+        (intBrownImage? 4 f h prime).isSome
+  | none => false
 #guard
   let d := sqfDecomp (C 6 : P1)
   d.content == 6 && d.factors.isEmpty

@@ -1,0 +1,5 @@
+bench  A median (AB, BA)  B median (AB, BA)  B/A AB  B/A BA  geo
+runRationalGcd5d5          924.5    1003.6 ms    1020.8   1019.8 ms  1.104 1.016 1.059
+runDenseGcd5d5           11848.1   11916.3 ms    3891.3   3871.8 ms  0.328 0.325 0.327
+runSparseStress12d16       236.4     237.6 ms     242.5    250.6 ms  1.026 1.055 1.040
+Repro15 (wall, 300 s cap)  300090    300079 ms   134528   132871 ms  (A timed out)

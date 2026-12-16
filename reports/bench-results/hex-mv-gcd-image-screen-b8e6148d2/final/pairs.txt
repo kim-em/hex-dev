@@ -1,0 +1,9 @@
+AB-A rc 0 cpu 96
+AB-A repro15 rc 124 wall_ms 300090
+AB-B rc 0 cpu 96
+AB-B repro15 rc 0 wall_ms 134528
+BA-B rc 0 cpu 96
+BA-B repro15 rc 0 wall_ms 132871
+BA-A rc 0 cpu 96
+BA-A repro15 rc 124 wall_ms 300079
+done
