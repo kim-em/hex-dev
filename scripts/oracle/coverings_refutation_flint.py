@@ -59,7 +59,8 @@ With `fmpz_mpoly` it recomputes the required families of each covering by the
 SPEC's rule, in the order in which `Covering.required` enumerates them
 (singletons of child members, then of defining polynomials, then the pairs at
 bounds and of consecutive chain points), and the projection of each under the
-record's operator. Under McCallum's operator it computes McCallum's projection:
+record's operator; under Collins' operator it skips both over `ℝ⁰`, where Lean
+checks no projection. Under McCallum's operator it computes McCallum's projection:
 the members must have positive degree in the main variable and pass the
 replay's basis check one base coordinate `x_j` at a time (every nonzero
 coefficient of degree at most 4 in `x_j`, and some coefficient free of `x_j`
@@ -111,16 +112,18 @@ accepted chain certificate, or a member is nullified over a child's point).
 Every unsatisfiable case of `Corpus.all` exports McCallum's. The cases of
 `Corpus.fallback` fall back: `nullified-plane`
 (`a c + b > 0 ∧ a = 0 ∧ b = 0 ∧ c < 1`, whose `a c + b` vanishes identically
-over `a = b = 0`, so McCallum's certificate is rejected), and `quintic-shift`
-(`y = x⁵ ∧ y > x⁵ + 1`) and `quintic-squares` (`y² = x⁵ + 1 ∧ y² > x⁵ + 2`),
-whose coefficient `x⁵` in `y` makes McCallum's projection refuse its family,
-the last two with required pairs in `y` (`cross`). Each record must carry that
-operator, so neither coverage shrinks unnoticed. Each Collins certificate is
-mutated in the projection identities of its last covering above `x₀` that has
-at least two (a scale doubled, two exchanged, one dropped) and relabelled
-McCallum's, and each must reject with the message of the check it targets, the
-relabelled one with McCallum's nullification or degree-bound check
-(`collins_mutations`). One
+over `a = b = 0`, so McCallum's certificate is rejected), and `quintic-line`
+(`y = x⁵ ∧ y > x + 1 ∧ 0 < x < 1`) and `quintic-squares`
+(`y² = x⁵ + 1 ∧ y² > x⁵ + 2`), whose coefficient `x⁵` in `y` makes McCallum's
+projection refuse its family. Each record must carry that operator, so neither
+coverage shrinks unnoticed, and `quintic-line` must have a projection member
+that only a required pair contributes (the resultant of `y - x⁵` and
+`y - x - 1`). Each Collins certificate is mutated in the projection identities
+of its last covering above `x₀` that has at least two (a scale doubled, two
+exchanged, one dropped), in the identity of its first pair-only member if it
+has one (its scale doubled), and relabelled McCallum's, and each must reject
+with the message of the check it targets, the relabelled one with McCallum's
+nullification or degree-bound check (`collins_mutations`). One
 small certificate is also mutated (an atom sign, a root index, the scales of
 every product identity, the sign of one, a dropped product identity, an
 assignment, a chain point moved off its root, a chain point without its
@@ -165,12 +168,13 @@ MUTATED = "sum-squares-negative"
 MUTATIONS = 14
 # The refutations that fall back to Collins' projection (`Corpus.fallback`), each required to
 # carry Collins' operator, with the rejection McCallum's checks give it when it is relabelled
-# McCallum's: a member nullified over a child's point, and a coefficient above the replay's
-# degree bound.
-COLLINS = {"nullified-plane": "vanishes at a child point",
-           "quintic-shift": "of degree 5 in x0",
-           "quintic-squares": "of degree 5 in x0"}
-COLLINS_MUTATIONS = 4 * len(COLLINS)
+# McCallum's (a member nullified over a child's point, or a coefficient above the replay's
+# degree bound) and whether it must have a projection member that only a required pair
+# contributes.
+COLLINS = {"nullified-plane": ("vanishes at a child point", False),
+           "quintic-line": ("of degree 5 in x0", True),
+           "quintic-squares": ("of degree 5 in x0", False)}
+COLLINS_MUTATIONS = sum(4 + int(pair) for _, pair in COLLINS.values())
 REQUIRED |= set(COLLINS)
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
@@ -503,6 +507,9 @@ class Checker:
         self.atoms = [canonical(terms_of(a, n, "atom"), "atom") for a in atoms(body)]
         require(operator in ("mcCallum", "collins"), f"unknown operator {operator}")
         self.operator = operator
+        # Collins' projection members that only a required pair contributes, as (the child
+        # indices down to the covering, the member's position).
+        self.pair_only = []
 
     # Cells over root indices of a level's family, at a point.
 
@@ -626,13 +633,17 @@ class Checker:
         """The distinct nonzero members of the Collins projections of the required families:
         Collins' projection of each singleton and the reductum pairs (`cross`) of each pair,
         the distinct nonzero members of each family in its order, then the distinct ones over
-        all families in order."""
-        out = []
+        all families in order. Also the positions of the members no singleton contributes."""
+        out, singles = [], []
         for F in fams:
             ps = (self.collins_projection(k, polys[F[0]]) if len(F) == 1
                   else self.cross(k, polys[F[0]], polys[F[1]]))
-            out += distinct([p for p in ps if not p.is_zero()])
-        return distinct(out)
+            ps = distinct([p for p in ps if not p.is_zero()])
+            out += ps
+            if len(F) == 1:
+                singles += ps
+        out = distinct(out)
+        return out, [i for i, r in enumerate(out) if r not in singles]
 
     # The covering.
 
@@ -666,7 +677,7 @@ class Checker:
         chained = [tuple(sorted((a, b))) for a, b in zip(defs, defs[1:]) if a != b]
         return [(q,) for q in singles] + distinct(within + chained)
 
-    def cover(self, path, k, cov):
+    def cover(self, path, k, cov, where=()):
         require(len(path) == k, "path length")
         o = self.o
         raw = cov["family"]
@@ -687,7 +698,7 @@ class Checker:
                     "chain points out of order")
         # Children: resolved cells, points in their cells, empty sectors.
         resolved = []
-        for c in children:
+        for ci, c in enumerate(children):
             cell, members, p = c["cell"], c["members"], c["point"]
             require(all(type(g) is int and 0 <= g < len(fam) for g in members),
                     "subfamily member outside the family")
@@ -732,7 +743,7 @@ class Checker:
             path2 = path + [level]
             if "cover" in c:
                 require(k + 2 <= self.n, "a covering above the formula's arity")
-                self.cover(path2, k + 1, c["cover"])
+                self.cover(path2, k + 1, c["cover"], where + (ci,))
             else:
                 self.conflict(path2, k + 1, p, c["atoms"])
         # The assignment covers every chain cell.
@@ -754,7 +765,9 @@ class Checker:
                                 for r in self.mc_projection(k, [polys[i] for i in F])])
             what = "McCallum"
         elif k > 0:
-            members = self.collins_required(k, polys, self.required(k, fam, chain, children))
+            members, pair_only = self.collins_required(k, polys,
+                                                       self.required(k, fam, chain, children))
+            self.pair_only += [(where, i) for i in pair_only]
             what = "Collins"
         if k > 0:
             req = cov["req"]
@@ -795,6 +808,7 @@ def check_record(flint, QQBar, record):
             require(kleene(record["body"], signs) is False, "a closed formula that holds")
         else:
             checker.cover([], 0, record["cover"])
+        return checker.pair_only
 
 
 def mutations(record):
@@ -862,12 +876,13 @@ def mutations(record):
     return out
 
 
-def collins_mutations(record, relabelled):
+def collins_mutations(record, relabelled, pair_only):
     """Corruptions of the projection identities of a Collins certificate, at its last
     covering above `x₀` with at least two, each with the message of the check it must fail:
-    the last identity's scale doubled, the last two exchanged and the last dropped (the last
-    members come from the pairs when a pair is required), and the operator relabelled
-    McCallum's, which must fail with `relabelled`."""
+    the last identity's scale doubled, the last two exchanged and the last dropped, and the
+    operator relabelled McCallum's, which must fail with `relabelled`. With `pair_only` (the
+    members only a required pair contributes, `Checker.pair_only`), also the first such
+    member's identity scale doubled."""
     def covers(cov, k):
         yield k, cov
         for c in cov["children"]:
@@ -877,17 +892,26 @@ def collins_mutations(record, relabelled):
     def target(rec):
         return [cov for k, cov in covers(rec["cover"], 0) if k > 0 and len(cov["req"]) >= 2][-1]
 
+    identity = "does not satisfy its product identity"
     out = []
     r = copy.deepcopy(record)
     target(r)["req"][-1]["c"] *= 2
-    out.append(("doubled Collins identity scale", r, "Collins projection member"))
+    out.append(("doubled Collins identity scale", r, identity))
     r = copy.deepcopy(record)
     req = target(r)["req"]
     req[-2], req[-1] = req[-1], req[-2]
-    out.append(("exchanged Collins identities", r, "Collins projection member"))
+    out.append(("exchanged Collins identities", r, identity))
     r = copy.deepcopy(record)
     target(r)["req"].pop()
-    out.append(("dropped Collins identity", r, "Collins projection members"))
+    out.append(("dropped Collins identity", r, "product identities for"))
+    if pair_only:
+        r = copy.deepcopy(record)
+        where, i = pair_only[0]
+        cov = r["cover"]
+        for ci in where:
+            cov = cov["children"][ci]["cover"]
+        cov["req"][i]["c"] *= 2
+        out.append(("doubled scale of a pair-only Collins identity", r, identity))
     r = copy.deepcopy(record)
     r["operator"] = "mcCallum"
     out.append(("Collins certificate relabelled McCallum's", r, relabelled))
@@ -1014,14 +1038,18 @@ def main():
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
                 exported[case] = (record.get("arity"), record.get("body"), record.get("operator"))
-                check_record(flint, QQBar, record)
-                checked.add(case)
-                # Only the fallback case may leave McCallum's projection, so McCallum's
-                # coverage cannot shrink unnoticed.
+                pair_only = check_record(flint, QQBar, record)
+                # Only the fallback cases may leave McCallum's projection, so neither
+                # operator's coverage can shrink unnoticed.
                 require(record["operator"] == ("collins" if case in COLLINS else "mcCallum"),
                         f"{case} exports operator {record['operator']}")
+                if case in COLLINS and COLLINS[case][1]:
+                    require(pair_only, f"{case} has no projection member that only a pair "
+                            "contributes")
+                checked.add(case)
                 cases = (mutations(record) if case == MUTATED else
-                         collins_mutations(record, COLLINS[case]) if case in COLLINS else [])
+                         collins_mutations(record, COLLINS[case][0], pair_only)
+                         if case in COLLINS else [])
                 for what, bad, expect in cases:
                     try:
                         check_record(flint, QQBar, bad)
