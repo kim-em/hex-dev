@@ -11,29 +11,30 @@ Each frame measures Hex at a `main` commit against default msolve (signature-bas
 Each capsule records its method (a capsule without `frame.json` is method 1).
 
 - Method 1 (frames 1–13): one campaign per family on one leased CPU; Hex and msolve adjacent per input in two blocks, AB then BA.
-- Method 2 (frames 14–44): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
+- Method 2 (frames 14–45): one campaign per input on its own leased CPU (14 at a time); Hex, the previous frame's Hex and msolve adjacent in all six orders, trial-major; executables and their shared libraries read before the schedule, untimed; inputs the previous frame's Hex did not solve run Hex and msolve in two orders only.
 - Host (frames 1–44): not recorded; shared development hosts under varying load.
-- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Frames measured under the new limits: 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44. Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the history; every arm of each such input in its own schedule; the original runs stay in the frame's capsule): frame 14 (11 inputs); frame 15 (9 inputs); frame 16 (12 inputs); frame 17 (9 inputs); frame 18 (9 inputs); frame 19 (9 inputs); frame 20 (10 inputs); frame 21 (10 inputs); frame 22 (9 inputs); frame 23 (8 inputs); frame 24 (8 inputs); frame 25 (10 inputs); frame 26 (8 inputs); frame 27 (8 inputs); frame 28 (9 inputs); frame 29 (8 inputs); frame 30 (9 inputs); frame 31 (8 inputs); frame 32 (8 inputs); frame 33 (8 inputs). Frames 1–13 use the old limits (300 s of wall clock, 256 MiB of output per file); their timeouts include stalls from host load.
+- Host (frame 45): dedicated m7a.48xlarge, leased NUMA-node-1 cores.
+- Process limits. The limits revision: a process stops after 300 s of user+system CPU (RLIMIT_CPU, with a 1200 s wall-clock backstop) or 2 GiB of output per file, without a core dump, instead of 300 s of wall clock or 256 MiB, for every arm (Hex, previous Hex and msolve). Under the old limits a timed-out process's CPU time was not recorded; under the new limits a process stopped by the wall-clock backstop has its group's CPU time read from /proc before the kill. Frames measured under the new limits: 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45. Frames whose limit-stopped inputs were re-measured under the new limits (method `2r` in the history; every arm of each such input in its own schedule; the original runs stay in the frame's capsule): frame 14 (11 inputs); frame 15 (9 inputs); frame 16 (12 inputs); frame 17 (9 inputs); frame 18 (9 inputs); frame 19 (9 inputs); frame 20 (10 inputs); frame 21 (10 inputs); frame 22 (9 inputs); frame 23 (8 inputs); frame 24 (8 inputs); frame 25 (10 inputs); frame 26 (8 inputs); frame 27 (8 inputs); frame 28 (9 inputs); frame 29 (8 inputs); frame 30 (9 inputs); frame 31 (8 inputs); frame 32 (8 inputs); frame 33 (8 inputs). Frames 1–13 use the old limits (300 s of wall clock, 256 MiB of output per file); their timeouts include stalls from host load.
 
 Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous (this frame's Hex over the previous frame's Hex, adjacent in the same campaign), chained (the previous frame's Hex/msolve times Hex/previous, per family) and the Hex/msolve ratio of user+system CPU time.
 
-## Latest frame: `5fbc1b989` (#11463)
+## Latest frame: `88b20f8be` (#11448)
 
 ![HexGroebner F4 cactus plot, latest frame](hexgroebner-cactus.svg)
 
 | Family | Hex/msolve | Pairs | Solved Hex/msolve | Status | Hex/previous | Chained | CPU Hex/msolve |
 |---|---:|---:|---|---|---:|---:|---:|
-| cyclic | 1.501 | 36 | 6/7 | loses coverage: cyclic10-2 | 0.982 | 1.518 | 1.592 |
-| kat | 1.182 | 42 | 7/7 | slower | 0.994 | 1.105 | 1.161 |
-| eco | 1.446 | 42 | 7/7 | slower | 0.995 | 1.494 | 1.503 |
-| noon | 1.469 | 54 | 9/9 | slower | 1.029 | 1.553 | 1.547 |
-| reimer | 1.229 | 54 | 9/9 | slower | 1.074 | 1.339 | 1.242 |
-| minrank | 1.242 | 54 | 9/9 | slower | 0.942 | 1.247 | 1.387 |
-| sparse-structured | 0.929 | 54 | 9/9 | faster | 0.928 | 0.847 | 0.922 |
-| dense-quadratic | 1.289 | 54 | 9/9 | slower | 0.978 | 1.315 | 1.383 |
-| triangular | 1.085 | 54 | 9/9 | slower | 0.898 | 1.022 | 1.128 |
-| positive-dimensional | 1.050 | 54 | 9/9 | slower | 0.918 | 0.987 | 1.151 |
-| **family-balanced** | **1.229** | | **83/84** | | **0.972** | **1.220** | **1.285** |
+| cyclic | 1.609 | 36 | 6/7 | loses coverage: cyclic10-2 | 1.006 | — | 1.630 |
+| kat | 1.131 | 42 | 7/7 | slower | 0.985 | — | 1.157 |
+| eco | 1.521 | 42 | 7/7 | slower | 0.990 | — | 1.534 |
+| noon | 1.617 | 54 | 9/9 | slower | 1.010 | — | 1.649 |
+| reimer | 1.304 | 54 | 9/9 | slower | 0.996 | — | 1.312 |
+| minrank | 1.364 | 54 | 9/9 | slower | 0.992 | — | 1.422 |
+| sparse-structured | 0.899 | 54 | 9/9 | faster | 0.991 | — | 0.900 |
+| dense-quadratic | 1.449 | 54 | 9/9 | slower | 1.044 | — | 1.418 |
+| triangular | 1.084 | 54 | 9/9 | slower | 1.007 | — | 1.136 |
+| positive-dimensional | 1.145 | 54 | 9/9 | slower | 1.035 | — | 1.114 |
+| **family-balanced** | **1.291** | | **83/84** | | **1.005** | **—** | **1.305** |
 
 ## Magma and Maple
 
@@ -52,21 +53,21 @@ Default msolve, plain-F4 msolve, Giac and Groebner.jl ran on both hosts, in the 
 
 Overall RMS residual 16%. Left-out RMS predicts each native solver from a fit to the others, which is the error to expect for a further native solver. The last column extrapolates each shared solver as if it were new and compares its family-balanced ratio to default msolve with the ratio measured here. Per family it is larger (0.74–1.09), and Magma's and Maple's own compute-speed ratio between the two microarchitectures is not measurable here: refitting without one native anchor moves k over 0.94–1.03.
 
-Latest frame `5fbc1b989`: Hex over the extrapolated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
+Latest frame `88b20f8be`: Hex over the extrapolated times, per-input medians, on inputs both solve (below 1 means Hex is faster).
 
 | Family | Hex/Magma (est.) | Hex/Maple FGb (est.) |
 |---|---:|---:|
-| cyclic | 1.320 | 0.717 |
-| kat | 0.489 | 0.373 |
-| eco | 0.738 | 0.516 |
-| noon | 0.497 | 0.460 |
-| reimer | 0.786 | 0.743 |
-| minrank | 0.784 | 0.503 |
-| sparse-structured | 0.587 | 0.465 |
-| dense-quadratic | 0.579 | 0.401 |
-| triangular | 0.680 | 0.464 |
-| positive-dimensional | 0.577 | 0.373 |
-| **family-balanced** | **0.674** | **0.488** |
+| cyclic | 1.280 | 0.696 |
+| kat | 0.383 | 0.293 |
+| eco | 0.715 | 0.500 |
+| noon | 0.417 | 0.386 |
+| reimer | 0.654 | 0.618 |
+| minrank | 0.536 | 0.344 |
+| sparse-structured | 0.524 | 0.415 |
+| dense-quadratic | 0.514 | 0.356 |
+| triangular | 0.469 | 0.320 |
+| positive-dimensional | 0.451 | 0.292 |
+| **family-balanced** | **0.558** | **0.404** |
 
 Solved there (every block with the reference basis, or stopped by the output-file limit after computing it): Magma 84/90, Maple FGb 83/90. Process statuses: Magma 162 ok, 6 output_limit, 12 timeout; Maple FGb 162 ok, 4 solver_error, 14 timeout.
 
@@ -130,6 +131,7 @@ Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. Anim
 | 42 | 39 | `11e2319a9` | #11427 | 2026-12-16 | `3cd8d3b9cb0b` | 2 | 83 | 1.283 | 0.990 | 1.284 | 0.625 | 0.453 | 1.64 | 1.16 | 1.54 | 1.57 | 1.32 | 1.33 | 0.93 | 1.39 | 1.08 | 1.08 |
 | 43 | 40 | `ae6a933e0` | #11439 | 2026-12-16 | `770bd693bc95` | 2 | 83 | 1.255 | 0.996 | 1.278 | 0.654 | 0.473 | 1.55 | 1.11 | 1.50 | 1.51 | 1.25 | 1.32 | 0.91 | 1.34 | 1.14 | 1.08 |
 | 44 | 41 | `5fbc1b989` | #11463 | 2026-12-16 | `bcedaa778b4d` | 2 | 83 | 1.229 | 0.972 | 1.220 | 0.674 | 0.488 | 1.50 | 1.18 | 1.45 | 1.47 | 1.23 | 1.24 | 0.93 | 1.29 | 1.08 | 1.05 |
+| 45 | 42 | `88b20f8be` | #11448 | 2026-12-16 | `cd57c2969a68` | 2 | 83 | 1.291 | 1.005 | — | 0.558 | 0.404 | 1.61 | 1.13 | 1.52 | 1.62 | 1.30 | 1.36 | 0.90 | 1.45 | 1.08 | 1.14 |
 
 ## Output-file limit
 
@@ -169,7 +171,7 @@ Every process may write at most 256 MiB per output file under the old limits, 2 
 
 | Solver | Campaign | Solved | Executable id | Capsule | Paired Hex fingerprint |
 |---|---|---:|---|---|---|
-| msolve default (target) | `msolve`, latest frame | 84 | `20bc95f1a6ec` | [`f4-cactus-5fbc1b989-bcedaa778b4d.tar.xz`](raw/f4-cactus-5fbc1b989-bcedaa778b4d.tar.xz) | `bcedaa778b4d` |
+| msolve default (target) | `msolve`, latest frame | 84 | `cc156a8caaee` | [`f4-cactus-88b20f8be-cd57c2969a68.tar.xz`](raw/f4-cactus-88b20f8be-cd57c2969a68.tar.xz) | `cd57c2969a68` |
 | msolve plain F4 | `msolve-f4` | 83 | `20bc95f1a6ec` | [`f4-comparators-msolve-f4-primary-6690937e062b.tar.xz`](raw/f4-comparators-msolve-f4-primary-6690937e062b.tar.xz) | `6690937e062b` |
 | Groebner.jl | `groebnerjl` | 77 | `f75f255745cf` | [`f4-comparators-primary-cc563fc58405.tar.xz`](raw/f4-comparators-primary-cc563fc58405.tar.xz) | `cc563fc58405` |
 | Giac | `giac` | 78 | `2b1b98aa7e6f` | [`f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz`](raw/f4-cactus-giac-2b1b98aa7e6f-1e03fa56dc8e.tar.xz) | `1e03fa56dc8e` |
@@ -215,6 +217,7 @@ The executable id hashes the comparator binary and its loaded engine libraries.
 | [`f4-cactus-7989f38a6-6ec8b24134f7-limits.tar.xz`](raw/f4-cactus-7989f38a6-6ec8b24134f7-limits.tar.xz) | `e0c2453125ffe0a317f11f9fb703e33c0633f84890d16b9b9bddf4b2a7c4edf3` |
 | [`f4-cactus-7989f38a6-6ec8b24134f7.tar.xz`](raw/f4-cactus-7989f38a6-6ec8b24134f7.tar.xz) | `16300b486afcaec7335c5c2340736d96fe9320d724d885cbf7dde36fd950dc1e` |
 | [`f4-cactus-7f8ec871d-6316d1a59549.tar.xz`](raw/f4-cactus-7f8ec871d-6316d1a59549.tar.xz) | `c11fc70442b41b4c8a86a526ecebd70f8d50f0dcddaaf830a5ae836ca43e03e8` |
+| [`f4-cactus-88b20f8be-cd57c2969a68.tar.xz`](raw/f4-cactus-88b20f8be-cd57c2969a68.tar.xz) | `196aa9a795cf3ba21fe42c98f6459bc1b9fe9df037fe29512a5e84c20a63e39e` |
 | [`f4-cactus-90059c819-29ac23680a46-limits.tar.xz`](raw/f4-cactus-90059c819-29ac23680a46-limits.tar.xz) | `372af714c28640ec8e3b564305763e720c610e2e88d7b5058a4be0429c8311f4` |
 | [`f4-cactus-90059c819-29ac23680a46.tar.xz`](raw/f4-cactus-90059c819-29ac23680a46.tar.xz) | `28617ab3c5424af580a0145f808b7bd8e23d3650a5431e0588ad67f588771c61` |
 | [`f4-cactus-9048c5587-48ef97d4778a.tar.xz`](raw/f4-cactus-9048c5587-48ef97d4778a.tar.xz) | `508c9b8e7e48052e8e18e042dc5d650fcfc7c33505c19328aef1654d3cc73db6` |

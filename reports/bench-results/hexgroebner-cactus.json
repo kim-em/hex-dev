@@ -861,6 +861,19 @@
       "previous_order": 5710,
       "capsule": "raw/f4-cactus-5fbc1b989-bcedaa778b4d.tar.xz",
       "capsule_sha256": "e186861c30a311eb68738fcc27a04c7eab884976d9d2ab42c3f2c564476ac2b2"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a128b66186a9c59181eba4ed816398c16213f0d2",
+      "commit": "88b20f8be33b175408225da4d4a7d46c26333488",
+      "pr": 11448,
+      "pr_commit": "88b20f8be33b175408225da4d4a7d46c26333488",
+      "subject": "perf(groebner): native column remap when decoding matrix rows (Part of #10987) [skip ci] (#11448)",
+      "date": "2026-12-16",
+      "order": 5713,
+      "previous_order": 5712,
+      "capsule": "raw/f4-cactus-88b20f8be-cd57c2969a68.tar.xz",
+      "capsule_sha256": "196aa9a795cf3ba21fe42c98f6459bc1b9fe9df037fe29512a5e84c20a63e39e"
     }
   ],
   "comparators": {
