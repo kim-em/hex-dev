@@ -1097,7 +1097,8 @@ One instrumented run per arm on one leased CPU, 1800 s cap each:
 - At `r₀` and `r₁` each selected descriptor interval contains one root of
   its context's defining polynomial, and no completed `Context.signPoly` BKR fallback is
   logged. Both arms complete `r₁`, with stage durations of 3.90 s clean and
-  0.31 s eager, against archived `r₁` stage durations of 6.86 s and 3.56 s;
+  0.31 s eager, against archived `r₁` stage durations of 6.86 s and 3.56 s
+  in unpaired runs with different instrumentation;
   the modified root changes the downstream inputs, so this comparison does
   not isolate the effect of avoiding BKR.
   The arms' `r₀` and `r₁` stage payloads are identical.
@@ -1109,24 +1110,26 @@ One instrumented run per arm on one leased CPU, 1800 s cap each:
   different observation windows. In the eager arm's final snapshot this is the largest
   inclusive total among the timed `signPoly` branches.
 - The final retained clean snapshot is about 438 s after the first.
-  A stack of open timers shows that the clean arm then spends at least
-  401 s in one `r₀` product
+  In a separate 900 s clean rerun with a stack of open timers, one `r₀`
+  product is still open 401 s after it started
   ([stall](bench-results/real-closure-tower/diagnostic-r0/stall/README.md)).
   The product comes from Horner evaluation inside an `r₁` interval-sign
-  test. Both operands are the same stored `r₀` value, of degree 10 in
-  `r₀`'s variable; the clean arm does not reduce stored values. Its
-  `ℚ(ε)` coefficients are reduced, share a denominator of `ε`-degree 30
-  and reach 119 bits.
+  test. A later capture shows that both operands are the same stored
+  `r₀` value, of degree 10 in `r₀`'s variable; the clean arm does not
+  reduce stored values. Its `ℚ(ε)` coefficients are reduced, share a
+  denominator of `ε`-degree 30 and reach 119 bits.
 - A scratch replacement for that product clears denominators, multiplies
   in `ℚ[ε][X]` without gcds and normalizes each of the 21 output
   coefficients once. In one clean run with a 900 s cap, the `r₀` and `r₁`
-  stage payloads are unchanged and `r₁` takes 3.37 s, against 3.88–3.94 s
-  in earlier unpaired runs. `r₂` still does not complete, and the same
-  product is again open at the cap.
+  stage payloads are unchanged and `r₁` takes 3.37 s, against 3.89–3.94 s
+  in earlier unpaired runs. `r₂` still does not complete, and a product
+  with the same operand sizes is again open at the last sample.
 - On the captured operands, neither the production product nor the
   replacement finishes within 1200 s. In the replacement, the cleared
-  products and sums take 0.1 s, and the first normalization, a coprime
-  `ℚ[ε]` gcd of degree 56 against 60, takes 167 s.
+  products and sums take 0.1 s. The first full normalization, of a
+  degree-56 numerator against a coprime degree-60 denominator (gcd, exact
+  divisions and monic scaling), takes 167 s. The production product's
+  internal split was not timed.
 
 ## Measurement coverage and remaining work
 

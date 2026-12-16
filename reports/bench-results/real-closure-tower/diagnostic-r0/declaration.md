@@ -1,5 +1,10 @@
 # DIAGNOSTIC ONLY — NOT D-D-faithful
 
+> Pre-run declaration, kept verbatim except for the dated note at the end.
+> `diag/sep.py` is [sep.py](sep.py) in this folder. Its numerical roots do not
+> certify the squarefreeness and least-root statements for `r₂`–`r₄`; see the
+> corrections in [README.md](README.md).
+
 Declared 2026-12-16T15:57:40Z, before any run of this variant. One run per arm (clean, eager),
 1800 s cap each, one leased CPU, same scratch timers as the r2 attribution.
 
@@ -43,4 +48,4 @@ same way (one factor shifted by ε); only the constant 2 → 3 in the shifted fa
 changes. Least real root at every stage, one positive infinitesimal ε.
 This variant changes an archived stage polynomial, so it is NOT D-D-faithful
 ("keeps its five stage polynomials"); it is a diagnostic only.
-- 2026-12-16T16:07:06Z: a separate ci_local job (hexr w22i-p4-ci, build pool cores, not leased) started on the same host while this diagnostic ran on its leased core.
+- 2026-12-16T16:07:06Z: a separate ci_local job (build pool cores, not leased) started on the same host while this diagnostic ran on its leased core.

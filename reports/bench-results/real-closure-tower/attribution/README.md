@@ -48,7 +48,7 @@ that serialization is charged to the enclosing timers, including BKR.
 
 **Source path.**
 
-1. `Element.ofPoly` (`HexRealClosure/Algebraic.lean:587`) packs the result
+1. `Element.ofPoly` (`HexRealClosure/Algebraic.lean:587` at `a3631743541c`) packs the result
    of each field operation that calls it: it reduces when permitted and
    computes the sign of the retained polynomial with `Context.signPoly`, which
    both detects zero and caches the sign. After `Context.queryPoly`,

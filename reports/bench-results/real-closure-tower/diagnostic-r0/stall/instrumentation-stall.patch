@@ -219,6 +219,135 @@ index 8dd05999db..4034af1054 100644
      Route sign p → Except SignDet.BuildError (Output sign context)
    | .bounded _ frontier =>
      match completeCells context frontier.cells with
+diff --git a/HexRealClosure/Prof.lean b/HexRealClosure/Prof.lean
+new file mode 100644
+index 0000000000..8818d26e21
+--- /dev/null
++++ b/HexRealClosure/Prof.lean
+@@ -0,0 +1,123 @@
++/-
++Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
++Released under Apache 2.0 license as described in the file LICENSE.
++Authors: Kim Morrison
++-/
++module
++
++public import Std
++
++public section
++
++/-! Scratch profiling counters (never committed). -/
++namespace Hex.Prof
++
++structure Cell where
++  calls : Nat := 0
++  nanos : Nat := 0
++  extra : Nat := 0
++  extraMax : Nat := 0
++
++initialize table : IO.Ref (Std.HashMap String Cell) ← IO.mkRef {}
++initialize depth : IO.Ref Nat ← IO.mkRef 0
++initialize lastSnap : IO.Ref Nat ← IO.mkRef 0
++initialize stack : IO.Ref (Array (String × Nat)) ← IO.mkRef #[]
++
++def snapshot (label : String) : IO Unit := do
++  let m ← table.get
++  let rows := m.toArray.qsort (fun a b => a.2.nanos > b.2.nanos)
++  for (k, c) in rows do
++    IO.eprintln s!"PROF {label} {k} calls={c.calls} ms={c.nanos / 1000000} extraSum={c.extra} extraMax={c.extraMax}"
++
++def timeIO (name : String) (extra : Nat) (deep : Bool) (g : Unit → NonScalar) : IO NonScalar := do
++  let d ← depth.get
++  if deep then depth.set (d + 1)
++  let t0 ← IO.monoNanosNow
++  stack.modify (·.push (s!"{name}@{d}", t0))
++  let a ← IO.lazyPure g
++  let t1 ← IO.monoNanosNow
++  stack.modify (·.pop)
++  if deep then depth.set d
++  let key := s!"{name}@{d}"
++  table.modify fun m =>
++    let c := m.getD key {}
++    m.insert key { calls := c.calls + 1, nanos := c.nanos + (t1 - t0),
++                   extra := c.extra + extra, extraMax := max c.extraMax extra }
++  let last ← lastSnap.get
++  if last == 0 then lastSnap.set t1
++  else if t1 - last > 30000000000 then
++    lastSnap.set t1
++    snapshot s!"snap{t1 / 1000000000}"
++  pure a
++
++@[noinline] unsafe def timeImpl {α : Type u} (name : String) (extra : Nat) (deep : Bool)
++    (f : Unit → α) : α :=
++  match unsafeBaseIO (timeIO name extra deep (fun _ => unsafeCast (f ()))).toBaseIO with
++  | .ok a => unsafeCast a
++  | .error _ => f ()
++
++@[implemented_by timeImpl] def time {α : Type u} (name : String) (extra : Nat) (deep : Bool)
++    (f : Unit → α) : α := f ()
++
++def dump (label : String) : IO Unit := do
++  let m ← table.get
++  let rows := m.toArray.qsort (fun a b => a.2.nanos > b.2.nanos)
++  IO.eprintln s!"PROF {label}"
++  for (k, c) in rows do
++    IO.eprintln s!"PROF {label} {k} calls={c.calls} ms={c.nanos / 1000000} extraSum={c.extra} extraMax={c.extraMax}"
++  table.set {}
++
++/-- Print the open timer stack every `period` seconds, from a dedicated thread. -/
++partial def watch (period : Nat) : IO Unit := do
++  IO.sleep (UInt32.ofNat (period * 1000))
++  let now ← IO.monoNanosNow
++  let st ← stack.get
++  let frames := st.toList.map fun (n, t) => s!"{n}:{(now - t) / 1000000000}s"
++  IO.eprintln s!"STACK t={now / 1000000000} depth={st.size} {frames}"
++  watch period
++
++initialize sizer : IO.Ref (Option (NonScalar → String)) ← IO.mkRef none
++
++unsafe def describeImpl {α : Type u} (xs : Array α) : String :=
++  match unsafeBaseIO sizer.get with
++  | none => "?"
++  | some f => String.intercalate ";" (xs.toList.map fun x => f (unsafeCast x))
++
++@[implemented_by describeImpl] def describe {α : Type u} (_xs : Array α) : String := ""
++
++def logIO (msg : String) : IO Unit := do
++  let st ← stack.get
++  IO.eprintln s!"MULOP stack={(st.toList.map (·.1))} {msg}"
++
++@[noinline] unsafe def passImpl {α : Type u} (msg : Unit → String) (a : α) : α :=
++  match unsafeBaseIO (logIO (msg ())).toBaseIO with
++  | _ => a
++
++@[implemented_by passImpl] def pass {α : Type u} (_msg : Unit → String) (a : α) : α := a
++
++/-- Scratch: a replacement polynomial product for one context, keyed by the context's address. -/
++initialize mulHook : IO.Ref (Option (USize × (NonScalar → NonScalar → NonScalar))) ← IO.mkRef none
++
++initialize missed : IO.Ref Nat ← IO.mkRef 0
++
++/-- Look up the hook for one context address. The argument keeps the read out of closed-term
++extraction. -/
++@[noinline] def hookGet (addr : USize) : IO (Option (NonScalar → NonScalar → NonScalar)) := do
++  match ← mulHook.get with
++  | some (want, f) =>
++    if addr == want then return some f
++    if (← missed.get) < 5 then
++      missed.modify (· + 1)
++      IO.eprintln s!"HOOKMISS ctx={addr} want={want}"
++    return none
++  | none => return none
++
++unsafe def hookMulImpl {α : Type u} {β : Type v} (ctx : β) (a b : α) (dflt : Unit → α) : α :=
++  match unsafeBaseIO ((hookGet (ptrAddrUnsafe ctx)).toBaseIO) with
++  | .ok (some f) => unsafeCast (f (unsafeCast a) (unsafeCast b))
++  | _ => dflt ()
++
++@[implemented_by hookMulImpl] def hookMul {α : Type u} {β : Type v} (_ctx : β) (_a _b : α)
++    (dflt : Unit → α) : α := dflt ()
++
++end Hex.Prof
 diff --git a/HexRealClosure/RootFactors.lean b/HexRealClosure/RootFactors.lean
 index c2d6b64f3b..d6e07e33d4 100644
 --- a/HexRealClosure/RootFactors.lean
@@ -256,7 +385,7 @@ index c2d6b64f3b..d6e07e33d4 100644
    if p.isZero then .ok .all
    else
 diff --git a/bench/HexRealClosure/TowerMeasurements.lean b/bench/HexRealClosure/TowerMeasurements.lean
-index fce07fc60e..32ee0134f7 100644
+index fce07fc60e..fff38d998d 100644
 --- a/bench/HexRealClosure/TowerMeasurements.lean
 +++ b/bench/HexRealClosure/TowerMeasurements.lean
 @@ -8,6 +8,7 @@ import HexRealClosure.AlgebraicCodec
@@ -295,7 +424,7 @@ index fce07fc60e..32ee0134f7 100644
      return (C, ⟨name, s.headDegree, s.roots, s.multiplicities, s.record, stop - start,
        (evalAtRoot (context := C) head).sign, r.sign, C.canReduce⟩)
  
-@@ -162,8 +168,113 @@ private def gen {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
+@@ -162,8 +168,126 @@ private def gen {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
      (C : Algebraic.Context E Unit sign ()) : Algebraic.Element C :=
    Algebraic.Element.ofPoly (DensePoly.monomial 1 1)
  
@@ -373,6 +502,19 @@ index fce07fc60e..32ee0134f7 100644
 +    return x
 +  DensePoly.ofCoeffs coeffs
 +
++/-- Scratch attribution of `clearMul`: the cleared products and sums only, as a total
++coefficient count, and one normalization (`k = 0`). -/
++def clearedSums (a b : DensePoly E₀) : Array (DensePoly Rat) × DensePoly Rat :=
++  let plan : DensePoly.MulPlan Rat := RationalFn.defaultPlan
++  let L := (a.toArray.getD 0 ⟨0⟩).stored.den
++  let as := a.toArray.map (·.stored.num)
++  let bs := b.toArray.map (·.stored.num)
++  ((Array.range (as.size + bs.size - 1)).map fun k => Id.run do
++    let mut s : DensePoly Rat := 0
++    for i in [0:as.size] do
++      if i ≤ k ∧ k - i < bs.size then s := s + plan.mul (as.getD i 0) (bs.getD (k - i) 0)
++    return s, plan.mul L L)
++
 +initialize captured : IO.Ref Bool ← IO.mkRef false
 +
 +def captureIO (a b : DensePoly E₀) : IO Unit := do
@@ -410,7 +552,7 @@ index fce07fc60e..32ee0134f7 100644
      DensePoly (Algebraic.Element C₀) :=
    let up (a : E₀) : Algebraic.Element C₀ := Algebraic.Element.ofCoeff a
    let e := eps
-@@ -179,7 +290,11 @@ predicate; `clock` records each stage's isolation time. -/
+@@ -179,7 +303,11 @@ predicate; `clock` records each stage's isolation time. -/
  def build (eager clock : Bool) (stages : Nat := 5) : IO (Array Observation) := do
    let codec₀ := BaseContext.Element.codec base
    let clean₀ : E₀ → Bool := if eager then BaseContext.Element.isClean else fun _ => false
@@ -423,7 +565,7 @@ index fce07fc60e..32ee0134f7 100644
    if stages ≤ 1 then return #[o₀]
    let codec₁ := Algebraic.Element.codec (context := C₀) codec₀
    let (C₁, o₁) ← step Algebraic.Element.sign codec₁.encode (cleanOf eager C₀) clock "r1"
-@@ -230,10 +345,27 @@ def main (args : List String) : IO UInt32 := do
+@@ -230,10 +358,38 @@ def main (args : List String) : IO UInt32 := do
      unless arm == "clean" || arm == "eager" do throw (IO.userError "arm must be clean|eager")
      let some n := stages.toNat? | throw (IO.userError "stages must be natural")
      unless 1 ≤ n && n ≤ 5 do throw (IO.userError "stages must be 1..5")
@@ -444,6 +586,17 @@ index fce07fc60e..32ee0134f7 100644
 +    IO.eprintln s!"LCM A {Hex.RealClosure.TowerMeasurements.lcmInfo a}"
 +    IO.eprintln s!"LCM B {Hex.RealClosure.TowerMeasurements.lcmInfo b}"
 +    let t0 ← IO.monoNanosNow
++    if arm == "prod" || arm == "gcd0" then
++      let t0 ← IO.monoNanosNow
++      let (cs, den) ← IO.lazyPure fun _ => Hex.RealClosure.TowerMeasurements.clearedSums a b
++      let t1 ← IO.monoNanosNow
++      IO.println s!"MICRO prod ms={(t1 - t0) / 1000000} coeffs={cs.size} degs={cs.toList.map (·.natDegree)} denDeg={den.natDegree}"
++      if arm == "gcd0" then
++        let t2 ← IO.monoNanosNow
++        let f ← IO.lazyPure fun _ => Hex.RationalFn.ofFraction? (cs.getD 0 0) den
++        let t3 ← IO.monoNanosNow
++        IO.println s!"MICRO gcd0 ms={(t3 - t2) / 1000000} denDeg={(f.map (·.den.natDegree)).getD 0}"
++      return 0
 +    let c ← if arm == "new" then
 +        IO.lazyPure fun _ => Hex.RealClosure.TowerMeasurements.clearMul a b
 +      else IO.lazyPure fun _ => a * b
