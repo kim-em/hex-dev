@@ -7,6 +7,11 @@ module
 public import HexRealCoefficients.CellOperations
 public meta import HexRealCoefficients.RootQuote
 public section
+/-! Quotation of selected-sign values in rows. `values_cast`, `values_retarget`,
+and `values_restore` show that query, descriptor, and operation transports
+preserve the stored signs. `value_eq` identifies the sign of a singleton row
+with its sole stored entry. `decoder` proposes a checked equation for a demanded
+sign projection or its integer equality test. -/
 
 namespace Hex.RCF.RealCoefficients.RowQuote
 open Hex Hex.SignDet Hex.RealClosure Hex.RealClosure.Tower

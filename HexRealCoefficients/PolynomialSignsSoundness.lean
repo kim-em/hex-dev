@@ -8,6 +8,10 @@ module
 public import HexRealCoefficients.PolynomialSigns
 public import HexRealCoefficients.PolynomialBoundsSoundness
 public section
+/-! Soundness of coefficient-polynomial sign tables. At a real valuation within
+the fixed bounds, `entry_spec` identifies each accepted entry's sign with the
+sign of its stored polynomial, and `lookup_spec` identifies each successful
+lookup with the sign of the queried polynomial. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialSigns
 open Hex.OrderedFn.Oracle PolynomialBounds LiteralSign

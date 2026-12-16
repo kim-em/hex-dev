@@ -9,6 +9,12 @@ public import HexRealCoefficients.IsolationSemantics
 public import HexRealCoefficients.IsolationAssembly
 
 public section
+/-! Strict dyadic enclosures of distinct roots eventually separate along every
+precision schedule tending to infinity. `solverIntervals_spec` and
+`proposeIsolations_spec` relate the proposals to all real roots. For a
+nonzero squarefree polynomial, `isolate` computes the roots once, doubles
+precision until the gaps pass, and builds an accepted isolation certificate
+from those intervals. -/
 
 namespace Hex.RCF.RealCoefficients
 

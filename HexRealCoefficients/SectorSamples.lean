@@ -7,6 +7,9 @@ module
 public import HexRealCoefficients.RootCells
 public import HexRealCoefficients.BoundarySigns
 public section
+/-! Sample points in sectors: a `Sector` is an ordinary point with selected-sign
+evidence at each adjacent root, and `Sector.inside` shows that the point lies
+strictly between those roots, including in unbounded sectors. -/
 namespace Hex.RCF.RealCoefficients.SectorSamples
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

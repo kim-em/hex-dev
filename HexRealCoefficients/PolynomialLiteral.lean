@@ -10,6 +10,12 @@ public meta import HexRealCoefficients.LinearAtomsSoundness
 public meta import HexRealCoefficients.FieldLiteral
 public meta import HexMvPoly.Ring
 public meta section
+/-! `coefficientExpr`, `certificateExpr` and `linearExpr` quote sparse
+polynomials, ordinary certificates, and certificates with exact linear
+atoms. `check` and `checkLinear` replay supplied evidence and use the
+supplied containment proof to prove the quantified formula at the fixed
+valuation when replay returns true. A false verdict raises `falseVerdict`,
+and failure restores the caller’s state. -/
 
 namespace Hex.RCF.RealCoefficients.PolynomialLiteral
 open Hex Lean Meta Hex.OrderedFn.Oracle

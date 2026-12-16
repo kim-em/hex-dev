@@ -10,6 +10,12 @@ public import HexRealClosureTheory.TransportClosedQuery
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Basic.Sign.Basic
 public section
+/-! Transport of finite Tarski queries to the reals. `sign` completes a finite
+sign lookup for use in proofs, with `sign_spec`, `cached_eq` and `leading_spec`
+relating it to the executable lookup. `transport` and `checked` carry checked
+query evidence through a total ring interpretation, using finite leading
+coefficient guards instead of global zero reflection, and `missing_rejects`
+shows that a missing sign entry causes rejection. -/
 
 namespace Hex.RCF.RealCoefficients.QueryReplay
 open Hex.RealClosure

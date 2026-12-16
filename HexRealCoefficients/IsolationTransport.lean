@@ -8,6 +8,10 @@ module
 public import HexRealCoefficients.QueryReplay
 public import HexRealCoefficients.Isolations
 public section
+/-! Transport of literal isolation certificates to the reals. `map` interprets
+the intervals and root counts unchanged, `checked` derives the real isolation
+check from finite replay, and `roots` obtains complete root coverage and sample
+points in every sector from the real root-count theorem. -/
 
 namespace Hex.RCF.RealCoefficients.IsolationTransport
 open Hex.RealClosure

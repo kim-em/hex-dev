@@ -8,6 +8,12 @@ public import HexRealCoefficients.CellDiscover
 public import HexRealCoefficients.SectorRequest
 public import Mathlib.Data.List.Sort
 public section
+/-! `product_roots` identifies the roots of the product with the union of the
+roots of its nonzero factors. `source_roots` shows that coefficient
+conversion preserves this union, and `aligned` identifies the ordered
+boundaries with those of the checked radical table. `sector_vector` proves
+membership for the returned samples, and `sector_points` gives existence in
+every sector. -/
 namespace Hex.RCF.RealCoefficients.CellAlignment
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet HexPolyTheory.Interpret
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

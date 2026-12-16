@@ -14,6 +14,12 @@ public meta import HexReflect.Budget
 public meta import HexRealCoefficients.EvalGuard
 
 public section
+/-! A `Registration` supplies rational enclosures for one closed real subject.
+`Registration.correct` gives the ordered-function interface, and
+`Contains.sqrt` transports bounds to square roots. `entries` validates the
+full registry. `matching` finds providers in the input expressions and
+`used` validates that subset, rejecting duplicate subjects. `exactSyntax`
+and `deferExact` help choose the exact algebraic handler. -/
 
 namespace Hex.RCF.RealCoefficients
 

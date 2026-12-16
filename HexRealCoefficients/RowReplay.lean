@@ -6,6 +6,9 @@ Authors: Kim Morrison
 module
 public import HexRealCoefficients.RowOperations
 public section
+/-! Replay of one selected-sign row: `read` checks the original guards and then
+decodes and checks a whole row bound to the supplied descriptor and ordered
+query list. -/
 namespace Hex.RCF.RealCoefficients.RowReplay
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

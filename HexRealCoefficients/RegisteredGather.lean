@@ -12,6 +12,11 @@ open Hex Hex.RealClosure Hex.RealClosure.Tower
 open scoped List
 
 public section
+/-! `run_registered_many` proves that inserting a modeled provider into an empty
+catalog suffices for `runFrom?` to return the correct quantified verdict for
+an ordered nonempty family of coefficients from that provider’s base
+context, interpreted in its original real model. `run_registered` is the
+singleton case. -/
 namespace Hex.RCF.RealCoefficients.Gather
 variable {registry : BaseContext.Registry}
 

@@ -8,6 +8,9 @@ module
 public import HexRealCoefficients.IsolationAssembly
 public import HexRealCoefficients.FieldRootSigns
 public section
+/-! Progress of the root sign table producer: `build_success` shows that
+`FieldRootSigns.Table` construction succeeds on every formula once isolation
+construction has succeeded, checking each row, domain and root query. -/
 namespace Hex.RCF.RealCoefficients.FieldRootSigns.Table
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]
   [Neg E] [Inv E] [NatCast E]

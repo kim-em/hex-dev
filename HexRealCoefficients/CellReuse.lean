@@ -7,6 +7,10 @@ module
 public import HexRealCoefficients.CellReplay
 public import HexRealCoefficients.RowOperations
 public section
+/-! `changeFormula` transports checked cell evidence between formulas with equal
+ordered specialized polynomial lists, including repeated and zero entries and
+any domain-guard occurrences. `changeFormula_row` proves that every stored sign
+row is preserved. -/
 namespace Hex.RCF.RealCoefficients.CellReplay.Evidence
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.RealFormula
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

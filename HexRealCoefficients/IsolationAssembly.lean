@@ -8,6 +8,12 @@ module
 public import HexRealCoefficients.Isolations
 public import HexRealCoefficients.IsolationCheck
 public section
+/-! Success of the shared-chain isolation producer. `build_success` proves
+isolation production from the whole-line and count-one domain hypotheses, root
+counts, and separation. `build_fromRoots` derives those conditions from strict
+enclosures of a complete root list for a nonzero squarefree head.
+`queryAt_checked` proves that an atom query passes replay when the isolation is
+accepted and retains the canonical producer chain. -/
 namespace Hex.RCF.RealCoefficients.IsolationReplay
 open HexPolyTheory.Interpret
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E]

@@ -11,6 +11,12 @@ public import HexPolyTheory.Interpret
 public import HexRealClosureTheory.TransportRing
 
 public section
+/-! `valuation` appends the bound variable to the fixed coordinates.
+Specialization substitutes those coordinates into each atom, and `evaluate`
+evaluates the resulting univariate polynomial. `polynomial_map` commutes with
+zero-preserving arithmetic maps. The interpretation used by `degree` and
+`leading` reflects zero. `prepare_eval` and `prepare_degrees` give the
+evaluation and degree laws for the full atom list. -/
 namespace Hex.RCF.RealCoefficients.RepresentationSpecialize
 open Hex Hex.RealFormula
 

@@ -10,6 +10,11 @@ public meta import HexRealCoefficients.Reify
 public meta import HexRCF.Tactic
 
 public meta section
+/-! Shared quotation helpers for kernel-checked proofs of the original goal.
+`formulaEquality` proves equality of shared formula terms by constructor
+congruence, and `finish` checks one frozen existential acceptance and transports
+it to the original source goal, taking the sample model either from a supplied
+point or from the section. -/
 namespace Hex.RCF.RealCoefficients.Quote
 open Lean Meta
 

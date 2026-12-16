@@ -9,6 +9,10 @@ public import HexSignDet.Codec.FiniteGraph
 public import HexSignDet.DagExpand
 public import HexSignDet.DagBounds
 public section
+/-! `replay_covered` and `graph_covered` restore encoded checked graphs given
+finite coverage of their coefficients and contexts. `read_covered` restores
+the exact selected-root descriptor when coverage also includes its
+polynomial, endpoints, and subject context. -/
 namespace Hex.RCF.RealCoefficients.RootCodec
 open Hex Hex.RealClosure Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

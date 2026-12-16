@@ -11,6 +11,12 @@ public import HexRealClosureTheory.NumberFieldTower
 public import HexRealClosureTheory.ContextModel
 
 public section
+/-! Shared-sentence decision over the original selected number field. `run`
+constructs the selected presentation of the original field, specializes the
+source coordinates and produces section and sector rows, and `runWith` reuses a
+checked presentation. `model_read`, `run_spec`, `run_coefficients`, `run_total`
+and `run_true` show that the coordinates keep the selected real embedding and
+that a true result is truth under that embedding. -/
 
 namespace Hex.RCF.RealCoefficients.NumberField
 open Hex Hex.RealClosure Hex.RealClosure.Tower

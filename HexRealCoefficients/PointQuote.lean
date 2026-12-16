@@ -9,6 +9,9 @@ public import HexRealCoefficients.PointReplay
 public meta import HexRealCoefficients.Quote
 
 public meta section
+/-! Quotation of ordinary-point acceptance: `finish` authenticates an accepted
+`PointReplay.check` against the original source and quotes it as a proof of the
+original goal, restoring the caller's state on failure. -/
 namespace Hex.RCF.RealCoefficients.PointQuote
 open Lean Meta
 

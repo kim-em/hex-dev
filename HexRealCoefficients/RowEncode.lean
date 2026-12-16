@@ -8,6 +8,10 @@ public import HexRealCoefficients.RowOperations
 public import HexSignDet.DagEncode
 public import HexSignDet.Codec.Bytes
 public section
+/-! Freezing checked selected-sign rows. `packet` serializes a checked joint
+sign row without producing signs. `hashable` hashes the encoded bytes of values
+supplied to a codec. `read_covered` restores the exact row given finite coverage
+of its stored coefficients and contexts. -/
 namespace Hex.RCF.RealCoefficients.RowEncode
 open Hex Hex.RealClosure Hex.SignDet
 /-- Hash frozen codec bytes for the complete-cell producers and their progress proofs. -/

@@ -9,6 +9,10 @@ public import HexRealCoefficients.SectionReplay
 public import HexSignDet.DagEncode
 
 public section
+/-! After checking original divisors, `build` searches the selected-root
+boundaries for a true row and serializes its descriptor and complete sign
+evidence as a `Packet`. A successful search with no supported witness
+returns `none`. -/
 namespace Hex.RCF.RealCoefficients.SectionBuild
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 

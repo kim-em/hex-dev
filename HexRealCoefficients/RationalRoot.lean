@@ -9,6 +9,12 @@ public import HexRealCoefficients.Field
 public meta import HexRealCoefficients.Tactic
 
 public section
+/-! `polynomial` gives the denominator-cleared equation for a positive rational
+root, and `selected` identifies the root selected by a checked positive
+real-axis enclosure. `hasSyntax` tests the root notation and rational
+syntax. `parameters?` checks that syntax before bounded normalization and
+recognizes a positive rational base and reciprocal natural degree.
+`identify` proves the equality to the original root expression. -/
 
 namespace Hex.RCF.RealCoefficients.RationalRoot
 

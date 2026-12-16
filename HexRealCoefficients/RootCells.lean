@@ -8,6 +8,10 @@ public import HexRealCoefficients.RootReplay
 public import HexRCF.Regions
 
 public section
+/-! The cell-defining points of an accepted root table. `points` interprets the
+roots of the carrier in a real model, `ordered` shows that they are strictly
+increasing, `nonzero` that acceptance entails a nonzero head, and `complete`
+that every root of the carrier is one of these points. -/
 namespace Hex.RCF.RealCoefficients.RootCells
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet HexPolyTheory.Interpret
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

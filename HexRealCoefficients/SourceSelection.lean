@@ -7,6 +7,14 @@ module
 public import HexRealCoefficients.NativeSelection
 public import HexRealCoefficients.NativeSources
 public section
+/-! `SourceSelection` describes ordered coordinates as selected roots, rational
+polynomials evaluated at earlier coordinates, or inherited values. `formula`
+encodes the constraints, `isInherited` marks the coordinates requiring inherited
+identities, and `real` defines the real tuple. Given authenticated source
+values, the inherited identities, and nonzero guards, `exists_real` realizes a
+true row for the conjunction of the selection constraints and the matrix.
+`not_forall` uses a true row for the selection constraints and negated matrix to
+give a universal counterexample. -/
 
 namespace Hex.RCF.RealCoefficients
 open Hex Hex.RealClosure Hex.RealFormula

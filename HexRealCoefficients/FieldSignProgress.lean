@@ -10,6 +10,12 @@ public import HexRootsTheory.MahlerPrec
 public import HexSturmTheory.Soundness
 
 public section
+/-! Search signs at the selected real root of a fixed field. `literal_unique`
+and `literal_domain` use Mahler separation to isolate the selected real root in
+a rational interval. `literalSign` evaluates coordinate signs by rational Tarski
+queries, and `prepareSign` constructs a reusable Sturm domain.
+`literalSign_spec` and `prepareSign_spec` identify the query results with the
+exact real signs. -/
 
 namespace Hex.RCF.RealCoefficients.Field
 private theorem literal_unique (p : ZPoly) (s : DyadicSquare)

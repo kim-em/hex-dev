@@ -11,6 +11,12 @@ public meta import HexRealCoefficients.Quote
 public meta import HexRealCoefficients.RootQuote
 public meta import HexRealCoefficients.RowPacketQuote
 public meta section
+/-! `readCellsWith` and `replayWith` quote the literal cell reader and complete
+checker in stages. `finish`, `finishPacket` and `finishOperations` connect a
+true checker result to the reified goal. `finishPacketWith` uses an already
+prepared source in the same reflection request and checks its formula,
+valuation, and original divisor proofs. `valuationWith` assembles the
+valuation equality from ordered scalar identities. -/
 namespace Hex.RCF.RealCoefficients.CellQuote
 open Lean Meta
 

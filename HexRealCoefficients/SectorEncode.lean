@@ -7,6 +7,11 @@ module
 public import HexRealCoefficients.CellPacketRead
 public import HexRealCoefficients.RowEncode
 public section
+/-! `packet` serializes a sector in the six-field cell layout. `read_row`
+restores a checked row from finite `RowCovered` evidence.
+`read_of_descriptor` restores the whole sector given coverage of its rows, a
+codec round trip for the sample point, and successful restoration of its
+descriptor. -/
 namespace Hex.RCF.RealCoefficients.SectorEncode
 open Hex Hex.RealClosure Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

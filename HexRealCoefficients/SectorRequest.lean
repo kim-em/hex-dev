@@ -7,6 +7,11 @@ module
 public import HexRealCoefficients.CellBuild
 public import HexRealClosureTheory.Sample
 public section
+/-! `point?` requests a sample for the given endpoints in the tower partition.
+`Cut.lower` and `Cut.upper` give each indexed sector’s endpoints, including
+rays and the whole line. `point_witness` proves success and membership for
+adjacent endpoints in compatible real models, and `points_spec` gives these
+properties for the complete ordered sample vector. -/
 namespace Hex.RCF.RealCoefficients.SectorRequest
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {parent : Context registry}

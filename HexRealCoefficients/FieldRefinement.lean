@@ -8,6 +8,12 @@ module
 public import HexRealCoefficients.FieldBuildBudget
 public import HexRoots.IsolateAll
 public section
+/-! `refineSigns` starts from a checked sign table and tries a bounded number of
+tighter enclosures for the selected generator when a Horner sign is
+inconclusive. It checks each accepted refinement against the original
+interval and returns the refined table only when fewer entries require exact
+query evidence. Otherwise it retains the original table on a successful
+return. -/
 
 namespace Hex.RCF.RealCoefficients.FieldBuild
 

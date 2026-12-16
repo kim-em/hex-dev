@@ -8,6 +8,13 @@ public import HexRealCoefficients.SourceIdentity
 public meta import HexRealCoefficients.ScalarPacketQuote
 public meta import HexRealCoefficients.RootPrepare
 public meta section
+/-! `Anchor` records the original isolating square and source identity.
+`Packets` supplies two scalar readers and their polynomial interpretation
+laws. `quoteWith` checks that the equation vanishes and the enclosure
+polynomial is positive at the same root, then proves the root equals the
+original value. From a literal packet and the supplied real parent model,
+`restorePacketWith` returns the checked header, prepared context, and
+identity in `Restored`. `quotePacketWith` projects the identity `Result`. -/
 
 namespace Hex.RCF.RealCoefficients.SourceIdentity
 open Lean Meta Hex Hex.RealClosure Hex.RealFormula.Reify

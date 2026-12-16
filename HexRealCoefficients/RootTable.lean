@@ -8,6 +8,10 @@ public import HexRealCoefficients.SectionReplay
 public import HexSignDet.RootList
 public import HexSignDet.DescriptorOperations
 public section
+/-! Finite root-table data with explicit coefficient operations. `Result` holds
+the checked table, `extract` performs the shared full-table extraction, and
+`read` and `readWith` restore a supplied graph after the original guard
+preflight, using `changeOps` to return to the canonical operations. -/
 namespace Hex.RCF.RealCoefficients.RootTable
 open Hex Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

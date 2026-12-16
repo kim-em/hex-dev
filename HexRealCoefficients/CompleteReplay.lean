@@ -7,6 +7,12 @@ module
 public import HexRealCoefficients.RootTableCodec
 public import HexRealCoefficients.CellFootprint
 public section
+/-! `read` restores the supplied root table and cells. `check` verifies the
+radical certificate against the atom product and evaluates the quantified
+fold. `check_domains` proves nonvanishing of original divisors for either
+accepted verdict, and `check_sound` proves the sentence from `.ok true`.
+`read_covered` and `check_covered` establish exact restoration and agreement
+with typed replay under finite coefficient coverage and valid guards. -/
 namespace Hex.RCF.RealCoefficients.CompleteReplay
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

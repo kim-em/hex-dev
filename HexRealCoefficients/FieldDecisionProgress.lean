@@ -8,6 +8,11 @@ module
 public import HexRealCoefficients.FieldBuildProgress
 
 public section
+/-! Compiled decisions from an accepted fixed-field certificate envelope.
+`finiteSign` looks up recorded signs, `allValue` and `anyValue` are the strict
+universal and existential folds, and `forall_decision` and `exists_decision`
+show that an accepted envelope with complete sign entries gives a total decision
+of either quantifier, true or false. -/
 
 namespace Hex.RCF.RealCoefficients.FieldBuild.Result
 

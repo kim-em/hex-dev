@@ -8,6 +8,11 @@ public import HexRealCoefficients.RootReplay
 public import HexRealClosure.SignEvidence
 public import HexSignDet.DescriptorOperations
 public section
+/-! Operation-parametric reader for supplied selected-sign rows. `read` checks a
+supplied selected-sign row. `changeOps` transports it along equal coefficient
+operations, and `retarget` transports it along equal descriptors and query
+lists. `retarget_values` preserves the stored signs, and `retarget_read`
+preserves the reader result, including errors. -/
 namespace Hex.RCF.RealCoefficients.RowOperations
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {E : Type} {Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

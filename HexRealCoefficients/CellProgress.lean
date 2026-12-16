@@ -8,6 +8,12 @@ public import HexRealCoefficients.CellBuild
 public import HexSignDetTheory.SelectedProducer
 public import HexSignDetTheory.RootProducer
 public section
+/-! `row_success` proves that row production and serialization succeed at a
+supplied descriptor in a real model. `point_descriptor` and `point_packet`
+give the linear descriptor and checked row for an ordinary point.
+`left_bound`, `right_bound` and `sector` supply strict boundary signs for
+points in their sectors, and `evidence` proves existence of complete typed
+cell evidence. -/
 namespace Hex.RCF.RealCoefficients.CellProgress
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet HexPolyTheory.Interpret
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

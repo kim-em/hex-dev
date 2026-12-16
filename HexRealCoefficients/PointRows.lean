@@ -7,6 +7,10 @@ module
 public import HexRealCoefficients.BoundarySigns
 public import HexRealCoefficients.Samples
 public section
+/-! Selected-sign rows at an ordinary point. A `Packet` is a complete source row
+at a descriptor whose head is checked against the linear query for the requested
+point; `Packet.value` identifies the descriptor's root with the point and
+`Packet.row` shows that the row holds the formula's signs at that point. -/
 namespace Hex.RCF.RealCoefficients.PointRows
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet HexPolyTheory.Interpret
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

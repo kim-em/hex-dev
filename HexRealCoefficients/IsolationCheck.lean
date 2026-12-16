@@ -9,6 +9,13 @@ public import HexRCF.SeparationCheck
 public import HexSturm.Basic
 
 public section
+/-! Sturm-Tarski certificates for dyadic root isolations. `IsolationReplay`
+records the intervals with shared Sturm chains certifying one root in each
+interval and the total number of distinct real roots, and `check` verifies them
+together with strict separation. `build` and `queryAt` produce the certificate
+and atom queries from the squarefree chain, and `build_checked` and
+`build_squarefree` show that the producer's output is accepted and retains that
+chain. -/
 
 namespace Hex.RCF.RealCoefficients
 

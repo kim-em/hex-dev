@@ -8,6 +8,9 @@ public import HexRealCoefficients.CellPackets
 public import HexRealCoefficients.PointRows
 public import HexRealCoefficients.SectorSamples
 public section
+/-! `Point.asPacket` converts a checked linear descriptor and its sign row to
+`PointRows.Packet`. `Bounds.asSector` converts a sample point and its
+adjacent-root sign evidence to `SectorSamples.Sector`. -/
 namespace Hex.RCF.RealCoefficients.CellPackets
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

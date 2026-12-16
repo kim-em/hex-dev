@@ -9,6 +9,10 @@ public import HexRealCoefficients.FiniteSigns
 public meta import HexRealCoefficients.Quote
 
 public meta section
+/-! Quotation of accepted finite sign-row checks. `applyLaw` applies a checker
+law to its explicit semantic inputs, and `finish` quotes canonical finite-row
+acceptance at the authenticated source valuation, requiring the supplied guard
+list to match the original divisors in source order. -/
 namespace Hex.RCF.RealCoefficients.FiniteQuote
 open Lean Meta
 

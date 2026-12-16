@@ -7,6 +7,11 @@ module
 public import HexRealCoefficients.CellCodec
 public import HexRealCoefficients.RootCodec
 public section
+/-! `coefficients` and `contexts` enumerate the literals stored in the cell
+packet. With nonzero original divisors and finite coefficient coverage,
+`read_covered` restores the cells given successful point-descriptor reads.
+`read_packet` derives those reads from the same inventory using the
+signature codec laws. -/
 namespace Hex.RCF.RealCoefficients.CellFootprint
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

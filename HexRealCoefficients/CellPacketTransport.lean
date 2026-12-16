@@ -6,6 +6,10 @@ Authors: Kim Morrison
 module
 public import HexRealCoefficients.CellPackets
 public section
+/-! Transport cell packets along equalities of sample points, query lists, and
+coefficient operations. `Bounds.reindex_point` and `Bounds.changeOps_point`
+preserve the stored sample point, and the `_values` theorems preserve the
+stored signs. -/
 namespace Hex.RCF.RealCoefficients.CellPackets
 open Hex Hex.RealClosure Hex.SignDet
 variable {E Ctx : Type} [Zero E] [DecidableEq E] [DecidableEq Ctx]

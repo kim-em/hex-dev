@@ -7,6 +7,11 @@ module
 public import HexRealCoefficients.CellDecision
 public import HexRealCoefficients.CompleteReplay
 public section
+/-! The point producers succeed in a real parent model. The boundary and cell
+builders succeed for points in their designated sectors and, where checked,
+nonzero original divisors. `run_success`, `run_replay` and `run_complete`
+establish discovery, literal replay, and exact quantified verdicts in the
+original model when the original divisors are nonzero. -/
 namespace Hex.RCF.RealCoefficients
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet HexPolyTheory.Interpret
 

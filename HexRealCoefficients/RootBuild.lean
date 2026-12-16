@@ -9,6 +9,12 @@ public import HexSignDet.Produce
 public import HexRealClosureTheory.TowerModel
 public import HexRealCoefficients.RadicalProgress
 public section
+/-! `build` produces the complete root table and retains the checked derivative
+tree. `from_production` identifies its root list with the native extractor’s
+result, and `success` proves production for squarefree interpreted input in
+a real model. `prepare` computes the monic radical first, and
+`prepare_success` proves production and acceptance of the radical
+certificate for every nonzero input in that model. -/
 namespace Hex.RCF.RealCoefficients.RootBuild
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

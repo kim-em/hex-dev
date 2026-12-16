@@ -10,6 +10,12 @@ public import HexRealCoefficients.QueryReplay
 public import HexRealClosureTheory.TransportClosedQuery
 public import HexRealRootsTheory.Separation
 public section
+/-! Transport of checked sign queries from fixed-field coordinates to the reals.
+`closed` shows that `Field.value` commutes with the ring operations, `quotient`
+interprets recorded quotients, `real`, `nonzero` and `point` give the meaning of
+the sign-table header, nonzero signs and dyadic points, and `leadingCheck`,
+`leading` and `query` check nonzero leading coefficients and transport each
+accepted query. -/
 
 universe u
 open Hex

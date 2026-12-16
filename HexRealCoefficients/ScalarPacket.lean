@@ -12,6 +12,12 @@ public import HexSignDet.Codec.GraphLaws
 public import HexSignDet.Codec.FiniteGraph
 
 public section
+/-! `buildParts` proposes the polynomial, sign and graph for one query at a
+selected root. `build` assembles the literal packet, and `read` checks it
+independently. `buildParts_checks` proves production and acceptance in a
+real parent model with a lawful codec. `fields`, `restore` and
+`read_restore` recover the accepted fields and preserve the exact reader
+result. -/
 namespace Hex.RCF.RealCoefficients.ScalarPacket
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

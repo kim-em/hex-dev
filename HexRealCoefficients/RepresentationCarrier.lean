@@ -9,6 +9,11 @@ public import HexRealCoefficients.CellCheck
 public import HexRealClosureTheory.TransportPower
 
 public section
+/-! The product of the source atoms as a single carrier polynomial.
+`atom_roots_transport` and `atom_roots` show that every real root of a nonzero
+atom is a root of `RepresentationCarrier.product` after interpretation, with
+structurally zero factors omitted, and `fold_interpret` and `product_ne_zero`
+describe the interpreted product. -/
 namespace Hex.RCF.RealCoefficients.RepresentationCarrier
 open Hex Hex.RealFormula HexPolyTheory.Interpret
 variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Mul E]

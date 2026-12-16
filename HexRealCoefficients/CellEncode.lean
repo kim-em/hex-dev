@@ -7,6 +7,10 @@ module
 public import HexRealCoefficients.CellRead
 public import HexRealCoefficients.SectorEncode
 public section
+/-! Freeze typed cell evidence as literal data. `sector` packages a sector's
+sample, boundary signs, and formula row as a typed `CellPackets.Sector`.
+`packet` serializes the supplied sections and sectors with an explicit
+coefficient writer, without producing roots or signs. -/
 namespace Hex.RCF.RealCoefficients.CellEncode
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

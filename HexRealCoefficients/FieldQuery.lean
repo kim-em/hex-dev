@@ -7,6 +7,13 @@ module
 public import HexRealCoefficients.FieldTransport
 public import HexRealCoefficients.SignInputs
 public section
+/-! Checking sign queries over fixed-field coordinates against a finite sign
+table. `keys` lists query sign operands and leading-coefficient entries.
+`covered` checks for explicit entries in a supplied list, and `cached_eq`
+relates `cached` to the table's sign function on covered keys. `check` verifies
+the query and its degree guards. `checked` transports an accepted query using an
+authenticated sign table, and `missing_rejects` rejects a missing certificate
+sign operand. -/
 
 universe u
 open Hex Hex.RCF.RealCoefficients Hex.RealClosure

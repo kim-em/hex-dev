@@ -8,6 +8,13 @@ public import HexRealCoefficients.RootBuild
 public import HexRealCoefficients.ScalarPacket
 public import HexRealCoefficients.SourceIdentity
 public section
+/-! `build` enumerates roots of the defining polynomial and `select` requires
+exactly one positive enclosure match. `buildOn` instead checks an open
+count-one domain and produces the equation and enclosure packets at that
+root. The production theorems give independently accepted packets under the
+stated real hypotheses. `buildOn_identify` identifies the root with the
+source value given the original selection and polynomial interpretation
+laws. -/
 
 namespace Hex.RCF.RealCoefficients.SourceBuild
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet

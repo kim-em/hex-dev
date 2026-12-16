@@ -8,6 +8,11 @@ public import HexRealCoefficients.RootReplay
 public import HexRealClosureTheory.RootOrder
 
 public section
+/-! Interpret checked boundary signs at an ordinary point. Given a selected sign
+of the point query at a boundary root, `difference` identifies it with the sign
+of the root minus the point in a real model, and `below`, `above`, `left_sign`
+and `right_sign` relate a negative or positive sign to the order of the root and
+the point. -/
 namespace Hex.RCF.RealCoefficients.BoundarySigns
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

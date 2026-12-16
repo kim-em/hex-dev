@@ -7,6 +7,12 @@ module
 public import HexRealCoefficients.SectorRequest
 public import HexRealClosureTheory.Sample
 public section
+/-! `run` constructs the tower partition, converts the source coefficients to
+its common context, and builds the root graph and cell packet.
+`Packet.model` and `Packet.values` supply a compatible real model preserving
+the fixed coordinates. `Packet.domains` proves nonvanishing of the original
+divisors from an accepted typed check, and `Packet.sound` proves the
+sentence from a true verdict. -/
 namespace Hex.RCF.RealCoefficients.CellDiscover
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}

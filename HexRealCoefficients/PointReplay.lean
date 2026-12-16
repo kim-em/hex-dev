@@ -8,6 +8,11 @@ public import HexRealCoefficients.Samples
 public import HexRealCoefficients.Replay
 public import HexRealClosure.SignCodec
 public section
+/-! `check` and `checkWith` preflight the original divisors before decoding a
+supplied sample and evaluating the specialized atom signs there.
+`checkWith_eq` proves agreement for equal coefficient operations. In a real
+model, a true result supplies an existential witness and a false result
+supplies a universal counterexample. -/
 namespace Hex.RCF.RealCoefficients.PointReplay
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 variable {registry : BaseContext.Registry} {parent : Tower.Context registry}
