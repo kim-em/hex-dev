@@ -1052,4 +1052,73 @@ def diophantinePrefixFast (q : Nat) (i : Fin (n + 1))
       simp only [Option.map_some, checkDiophantine_eq]
       split <;> rfl
 
+/-! # Ticked twins -/
+
+/-- Ticked twin of `carryFold`, running `tick` before each carry step. -/
+def carryFoldM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (solve : MvPoly (n + 1) Int cmp → OptionT m (List (MvPoly (n + 1) Int cmp)))
+    (selected : Fin (n + 1)) (bs : List (MvPoly (n + 1) Int cmp)) :
+    List Nat → List (MvPoly (n + 1) Int cmp) × Option (MvPoly (n + 1) Int cmp) →
+      OptionT m (List (MvPoly (n + 1) Int cmp) × Option (MvPoly (n + 1) Int cmp))
+  | [], state => pure state
+  | k :: ks, state => do
+      tick
+      let halted ← match state.2 with
+        | some rem =>
+          if rem == 0 then do
+            let zs ← OptionT.lift (solve 0).run
+            pure (zeroSolve state.1 zs)
+          else pure false
+        | none => pure false
+      if halted then pure state
+      else
+        let some rem := state.2 | failure
+        let correction ← solve (sliceVar selected (k + 1) rem)
+        let raised := correction.map (embedPower selected (k + 1))
+        let some next := tupleAdd? state.1 raised | failure
+        carryFoldM tick solve selected bs ks (next, (mvCombination? raised bs).map (rem - ·))
+
+/-- Ticked twin of `diophantineAuxFast`, running `tick` before each carry step
+of every level. -/
+def diophantineAuxFastM {m : Type → Type} [Monad m] (tick : m PUnit) (q : Nat)
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (d : Fin n → Nat) (images witness : List ZPoly) :
+    List (Fin n) → List (MvPoly (n + 1) Int cmp) →
+      MvPoly (n + 1) Int cmp → OptionT m (List (MvPoly (n + 1) Int cmp))
+  | [], bs, c =>
+      OptionT.mk (pure (solveUniChecked? q i cmp' bs.length images witness
+        (imageAt i cmp' (fun _ => 0) c)))
+  | y :: ys, bs, c => do
+      let selected := remainingVar i y
+      let lowerBs := bs.map (sliceVar selected 0)
+      let initial ← diophantineAuxFastM tick q i cmp' d images witness ys lowerBs
+        (sliceVar selected 0 c)
+      let final ← carryFoldM tick (diophantineAuxFastM tick q i cmp' d images witness ys lowerBs)
+        selected bs (List.range (d y)) (initial, remainder bs c initial)
+      pure final.1
+
+/-- Ticked twin of `diophantinePrefixFast`. Its answer is untrusted. -/
+def diophantinePrefixM {m : Type → Type} [Monad m] (tick : m PUnit) (q : Nat)
+    (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (count : Nat) (d : Fin n → Nat)
+    (bs : List (MvPoly (n + 1) Int cmp))
+    (images witness : List ZPoly) (c : MvPoly (n + 1) Int cmp) :
+    OptionT m (List (MvPoly (n + 1) Int cmp)) := do
+  if q ≤ 1 || images.isEmpty || images.length != witness.length ||
+      images.length != bs.length then failure
+  let (answer, rem?) ← match (List.finRange n).take count with
+    | [] => do
+      let answer ← diophantineAuxFastM tick q i cmp' d images witness [] bs c
+      pure (answer, remainder bs c answer)
+    | y :: ys => do
+      let selected := remainingVar i y
+      let lowerBs := bs.map (sliceVar selected 0)
+      let initial ← diophantineAuxFastM tick q i cmp' d images witness ys lowerBs
+        (sliceVar selected 0 c)
+      carryFoldM tick (diophantineAuxFastM tick q i cmp' d images witness ys lowerBs)
+        selected bs (List.range (d y)) (initial, remainder bs c initial)
+  if !mvDegreeBounded i images answer then failure
+  else if !checkRemainder q i d rem? then failure
+  else pure answer
+
 end Hex.MvHensel.Frame
