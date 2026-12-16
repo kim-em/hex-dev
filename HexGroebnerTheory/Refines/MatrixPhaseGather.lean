@@ -54,7 +54,7 @@ private theorem rowVec_out {field : PrimeField} {columns : Nat} {d : ℕ → ℕ
     rowVec field (outRow g) j = if start ≤ j ∧ j < g.cursor then
       (((d j * factor) % field.modulus.toNat : ℕ) : K field) else 0 := by
   rw [hg.vec, Finsupp.finsetSum_apply]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_Ico]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_Ico]
 
 private theorem status_zero (s : State) (h1 : ¬((out s).status == 1) = true)
     (h01 : ¬((out s).status != 0 && (out s).status != 1) = true) : (out s).status = 0 := by
@@ -166,7 +166,7 @@ private theorem gather_done (s : State) (hphase : s.phase = .gather) (hinv : Inv
   · refine ⟨∑ j ∈ Finset.range s.columns, Finsupp.single j ((d j : ℕ) : K s.field), hspan, ?_⟩
     ext j
     rw [hrow, Finsupp.smul_apply, Finsupp.finsetSum_apply]
-    simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range, smul_eq_mul]
+    simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range, smul_eq_mul]
     by_cases hjL : s.leading ≤ j
     · by_cases hjc : j < g.cursor
       · have hjcol : j < s.columns := lt_of_lt_of_le hjc hgo.cursor_le

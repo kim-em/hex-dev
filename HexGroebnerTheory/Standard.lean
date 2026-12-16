@@ -157,15 +157,15 @@ theorem RepBelow.coprime {G : Set (MvPolynomial σ K)} {f g : MvPolynomial σ K}
     simp only [q, Finsupp.add_apply, Finsupp.single_apply] at hx ⊢
     by_cases xf : f = x
     · subst xf
-      simp only [Ne.symm fg, ↓reduceIte, add_zero] at hx ⊢
+      simp only [fg, ↓reduceIte, add_zero] at hx ⊢
       rw [neg_mul, m.degree_neg, add_comm]
       have : g' ≠ 0 := fun h => hx (by rw [h, neg_zero, zero_mul])
       exact low g f this
     · by_cases xg : g = x
       · subst xg
-        simp only [xf, ↓reduceIte, zero_add] at hx ⊢
+        simp only [Ne.symm xf, ↓reduceIte, zero_add] at hx ⊢
         have : f' ≠ 0 := fun h => hx (by rw [h, zero_mul])
         exact low f g this
-      · simp [xf, xg] at hx
+      · simp [Ne.symm xf, Ne.symm xg] at hx
 
 end HexGroebnerTheory

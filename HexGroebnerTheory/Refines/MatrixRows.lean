@@ -180,8 +180,8 @@ theorem prefixVec_apply_column (field : PrimeField) (r : SparseRow) (n k : Nat)
     intro heq
     exfalso
     rcases Nat.lt_or_gt_of_ne hne with h | h
-    · exact absurd heq (Nat.ne_of_lt (hinc i k h hk))
-    · exact absurd heq.symm (Nat.ne_of_lt (hinc k i h (Finset.mem_range.mp hi)))
+    · exact absurd heq.symm (Nat.ne_of_lt (hinc i k h hk))
+    · exact absurd heq (Nat.ne_of_lt (hinc k i h (Finset.mem_range.mp hi)))
   · intro h; exact absurd (Finset.mem_range.mpr hk) h
 
 theorem rowVec_apply_column (field : PrimeField) (columns : Nat) (r : SparseRow)
@@ -203,7 +203,7 @@ theorem rowVec_apply_lt_lead (field : PrimeField) (columns : Nat) (r : SparseRow
 theorem denseVec_apply (field : PrimeField) (columns : Nat) (data : ByteArray) (j : Nat) :
     denseVec field columns data j = if j < columns then ((cell field data j : Nat) : K field) else 0 := by
   simp only [denseVec, Finsupp.finsetSum_apply, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   simp
 
 /-- Two accumulators with the same first `columns` cells denote the same vector. -/

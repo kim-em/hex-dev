@@ -346,9 +346,9 @@ variable [BEq R] [LawfulBEq R]
   by_cases h : m = Mono.unit i
   · subst m
     simp
-  · have h' : monoEquiv (Mono.unit i) ≠ monoEquiv m := by
+  · have h' : monoEquiv m ≠ monoEquiv (Mono.unit i) := by
       intro heq
-      exact h (monoEquiv.injective heq).symm
+      exact h (monoEquiv.injective heq)
     rw [ite_eq_right h, ite_eq_right h']
 
 /-- Forward conversion preserves the multiplicative identity. -/

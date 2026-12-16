@@ -284,7 +284,7 @@ theorem unit_coord {R : Type*} [CommRing R] (y x : Fin m × (σ →₀ ℕ)) :
   · subst hi
     by_cases hu : u = u'
     · subst hu; simp
-    · simp [hu, coeff_monomial]
+    · simp [hu, Ne.symm hu, coeff_monomial]
   · have : i' ≠ i := Ne.symm hi
     simp [this]
     intro h
@@ -436,7 +436,7 @@ theorem card_le_finrank_ker (f : Fin m → MvPolynomial σ K) {ι : Fin m → σ
     have hkj : ι k ≠ ι (J x) := hι.ne (ne_of_lt hk)
     have := hmin k hk
     simp only [R', W, Finsupp.coe_add, Pi.add_apply, Finsupp.coe_tsub, Pi.sub_apply,
-      Finsupp.single_apply, Ne.symm hkx, Ne.symm hkj, ite_false]
+      Finsupp.single_apply, hkx, hkj, ite_false]
     omega
   -- the syzygies over `K[t]`
   set κ : N → Fin m → MvPolynomial σ (Polynomial K) := fun x =>

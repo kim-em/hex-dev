@@ -255,7 +255,7 @@ theorem kpoly_divDerivK {n : ℕ} {g : KPoly} (hg : ∀ t ∈ g, t.1.length = n)
         · subst hij
           simp [List.getD_eq_getElem?_getD, hj]
         · have : (j : ℕ) ≠ i := fun h ↦ hij (Fin.ext h)
-          simp [List.getD_eq_getElem?_getD, this, hij]
+          simp [List.getD_eq_getElem?_getD, this, Ne.symm hij]
       have h2 : (((c * ((Hex.Nat.binom (e.getD j 0) u : ℕ) : ℤ) : ℤ) : ℝ)) =
           ((Nat.choose (e.getD j 0) u : ℕ) : ℝ) * (c : ℝ) := by
         push_cast [Hex.Nat.binom_eq_choose, choose_eq]
@@ -283,12 +283,12 @@ theorem expOf_append {n : ℕ} (L : List ℕ) (v : ℕ) (hL : L.length < n) :
   simp only [expOf_apply, Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
   rcases lt_trichotomy (i : ℕ) L.length with h | h | h
   · have hne : (⟨L.length, hL⟩ : Fin n) ≠ i := fun e ↦ by rw [← e] at h; simp at h
-    simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h, h, hne]
+    simp [List.getD_eq_getElem?_getD, List.getElem?_append_left h, h, hne.symm]
   · have he : (⟨L.length, hL⟩ : Fin n) = i := Fin.ext h.symm
     simp [List.getD_eq_getElem?_getD, he, h]
   · have hne : (⟨L.length, hL⟩ : Fin n) ≠ i := fun e ↦ by rw [← e] at h; simp at h
     have h1 : L.length + 1 ≤ i := h
-    simp [List.getD_eq_getElem?_getD, hne, List.getElem?_eq_none (show (L ++ [v]).length ≤ i by
+    simp [List.getD_eq_getElem?_getD, hne.symm, List.getElem?_eq_none (show (L ++ [v]).length ≤ i by
       simp; omega), List.getElem?_eq_none h.le]
 
 theorem lazardSteps_append (f : KPoly) (L : List ℕ) (v : ℕ) :
@@ -367,7 +367,7 @@ theorem coeff_aeval_ite_zero {N j : ℕ} (T : MvPolynomial (Fin N) ℝ) {B : Fin
           else MvPolynomial.X i) ^ k) = 0 :=
         Finset.prod_eq_zero hi (by simp [hij, Finsupp.mem_support_iff.1 hi])
       rw [h0, mul_zero]
-      simp [hne]
+      simp [hne.symm]
     · push Not at hm
       have : (m.prod fun i k ↦ (if (i : ℕ) ≤ j then (0 : MvPolynomial (Fin N) ℝ)
           else MvPolynomial.X i) ^ k) = m.prod fun i k ↦ MvPolynomial.X i ^ k :=
@@ -577,17 +577,17 @@ theorem lazardOf_sound {P : LiteralSample} {I : DyadicInterval} {θ : ℝ}
       cases i using Fin.lastCases with
       | last =>
         have : (j : ℕ) < k := j.isLt
-        simp [this, Nat.ne_of_lt this, not_lt.2 this.le]
+        simp [this, (Nat.ne_of_lt this).symm, not_lt.2 this.le]
       | cast i =>
         rw [Finsupp.snoc_castSucc, Fin.val_castSucc]
         rcases lt_trichotomy (i : ℕ) j with h1 | h1 | h1
         · have := hlt i h1
           simp only [E, expOf_apply, List.getD_eq_getElem?_getD] at this
-          simp [h1, not_lt.2 h1.le, (Nat.ne_of_lt h1).symm, this]
+          simp [h1, not_lt.2 h1.le, Nat.ne_of_lt h1, this]
         · have : i = j := Fin.ext h1
           subst this
           simp
-        · simp [h1, Nat.ne_of_lt h1, not_lt.2 h1.le]
+        · simp [h1, (Nat.ne_of_lt h1).symm, not_lt.2 h1.le]
     rw [hW, ← hasseDeriv_hasseDeriv, ← hkr]
     · refine eval_hasseDeriv_eq_zero (j := j) (a := fun i ↦ y.getD i 0) (fun z hz ↦ ?_)
         (fun i hi ↦ by rw [hBapp, ite_eq_right_iff.2 fun h ↦ absurd h (not_lt.2 hi)]) (fun i hi ↦ ?_)
@@ -611,7 +611,7 @@ theorem lazardOf_sound {P : LiteralSample} {I : DyadicInterval} {θ : ℝ}
       · rename_i hji
         simp only [Finsupp.coe_add, Pi.add_apply, expOf_apply, htake, Finsupp.single_apply,
           Fin.ext_iff]
-        simp [Nat.ne_of_lt hji, not_lt.2 hji.le]
+        simp [(Nat.ne_of_lt hji).symm, not_lt.2 hji.le]
       · exact absurd rfl hi
   have hp : lazardPoly k f ≠ 0 := fun h0 ↦ hne0 (by rw [← hT, h0, map_zero]; rfl)
   refine ⟨hga, E, (MvPolynomial.lazardExponent_eq_iff hp).2 ⟨by rw [hT]; exact hne0, hzero⟩,

@@ -53,7 +53,7 @@ theorem coeff_fpPolyToPolynomial (f : Hex.FpPoly p) (n : Nat) :
     (fpPolyToPolynomial f).coeff n = HexModArithTheory.ZMod64.toZMod (f.coeff n) := by
   rw [fpPolyToPolynomial, Polynomial.finsetSum_coeff]
   simp only [Polynomial.coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq' (Finset.range f.size) n
+  rw [Finset.sum_ite_eq (Finset.range f.size) n
     (fun i => HexModArithTheory.ZMod64.toZMod (f.coeff i))]
   by_cases hn : n ∈ Finset.range f.size
   · rw [ite_eq_left hn]
@@ -409,7 +409,7 @@ theorem toMathlibPolynomial_monomial (m : Nat) (c : Hex.ZMod64 p) :
   by_cases hn : n = m
   · subst hn
     simp
-  · rw [ite_eq_right hn, ite_eq_right (fun h : m = n => hn h.symm)]
+  · rw [ite_eq_right hn, ite_eq_right hn]
     exact HexModArithTheory.ZMod64.toZMod_zero
 
 /-- The monic monomial `X^m` transports to `X^m` over `ZMod p`. -/
@@ -428,7 +428,7 @@ theorem toMathlibPolynomial_X :
   rw [coeff_toMathlibPolynomial, Hex.FpPoly.coeff_X, Polynomial.coeff_X]
   by_cases hn : n = 1
   · subst hn; rw [ite_eq_left rfl, ite_eq_left rfl, HexModArithTheory.ZMod64.toZMod_one]
-  · rw [ite_eq_right hn, ite_eq_right (show ¬ (1 = n) by omega),
+  · rw [ite_eq_right hn, ite_eq_right hn,
       HexModArithTheory.ZMod64.toZMod_zero]
 
 /-- Divisibility transports along the finite-field polynomial map. -/
@@ -610,7 +610,7 @@ theorem polynomialToFpPoly_monomial (n : Nat) (c : ZMod p) :
   by_cases hi : i = n
   · subst hi
     simp
-  · rw [ite_eq_right hi, ite_eq_right (fun h : n = i => hi h.symm),
+  · rw [ite_eq_right hi, ite_eq_right hi,
       HexModArithTheory.ZMod64.ofZMod_zero]
     rfl
 

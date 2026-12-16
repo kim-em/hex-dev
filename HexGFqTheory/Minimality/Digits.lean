@@ -94,7 +94,7 @@ theorem coeff_ofFn (L : ℕ) (f : ℕ → ℕ) (i : ℕ) :
     (ofFn L f).coeff i = if i < L then f i else 0 := by
   rw [ofFn, finsetSum_coeff]
   simp only [coeff_monomial, Finsupp.single_apply]
-  rw [Finset.sum_ite_eq' (Finset.range L) i f]
+  rw [Finset.sum_ite_eq (Finset.range L) i f]
   simp only [Finset.mem_range]
 
 theorem below_ofFn (L : ℕ) (f : ℕ → ℕ) : Below L (ofFn L f) := fun i hi => by

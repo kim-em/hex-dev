@@ -100,7 +100,8 @@ theorem coeff_poly_eq (v : ℕ →₀ K context.field) (μ : Fin context.variabl
   refine Finset.sum_congr rfl fun c _ => ?_
   split
   · rename_i h
-    simp only [MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial, h, true_and, smul_eq_mul]
+    simp only [MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial, h, true_and, smul_eq_mul,
+      @eq_comm _ μ]
     split <;> simp
   · rename_i h
     simp [h]

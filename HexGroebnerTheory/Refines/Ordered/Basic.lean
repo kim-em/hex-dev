@@ -66,18 +66,18 @@ theorem entriesVec_apply_eq_zero {l : List (Nat × Nat)} {c : Nat} (h : ∀ x �
   | nil => rfl
   | cons x l ih =>
     rw [entriesVec_cons, Finsupp.add_apply, Finsupp.single_apply, ih (fun y hy => h y (by simp [hy]))]
-    simp [h x (by simp)]
+    simp [(h x (by simp)).symm]
 
 theorem denseVec_apply (d : Array Nat) (j : Nat) :
     denseVec p d j = if j < d.size then (d[j]! : ZMod p) else 0 := by
   simp only [denseVec, Finsupp.finsetSum_apply, Finsupp.single_apply]
   split_ifs with h
-  · rw [Finset.sum_eq_single j (fun b _ hb => by simp [hb])
+  · rw [Finset.sum_eq_single j (fun b _ hb => by simp [Ne.symm hb])
       (fun hj => absurd (Finset.mem_range.mpr h) hj)]
     simp
   · refine Finset.sum_eq_zero fun b hb => ?_
     have := Finset.mem_range.mp hb
-    have : b ≠ j := by omega
+    have : j ≠ b := by omega
     simp [this]
 
 /-- Setting one cell of a dense row adds the difference at its column. -/
@@ -88,7 +88,7 @@ theorem denseVec_set (d : Array Nat) {j : Nat} (hj : j < d.size) (x : Nat) :
   by_cases hij : j = i
   · subst hij
     simp [hj]
-  · simp only [hij, ite_false, add_zero]
+  · simp only [Ne.symm hij, ite_false, add_zero]
     split_ifs with hi
     · simp [hi, hij]
     · rfl

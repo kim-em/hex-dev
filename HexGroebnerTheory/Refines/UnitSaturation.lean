@@ -159,7 +159,7 @@ theorem termD_divide {z k : Nat} (hz : z < context.variables) {t : RawTerm}
       | none => simp [hx] at ht ⊢; omega
       | some v => simp [hx] at ht ⊢; omega
     · have : (⟨z, hz⟩ : Fin context.variables) ≠ i := fun e => hi (congrArg Fin.val e).symm
-      simp [this, Ne.symm hi]
+      simp [Ne.symm this, Ne.symm hi]
   rw [he]
 
 theorem denoteRaw_divide {z k : Nat} (hz : z < context.variables) {g : RawPolynomial}

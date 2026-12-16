@@ -124,9 +124,9 @@ theorem coeff_view (i : Fin (n + 1)) (P : MvPolynomial (Fin (n + 1)) ℤ)
           · rw [h, ← remainingVar_eq]
             exact (MvHensel.Frame.degreeOf_insertVar_remaining i k m j).symm
       split_ifs with hk hs hs
-      · rw [coeff_monomial, ite_eq_left (key.mp hs).2]
-      · rw [coeff_monomial, ite_eq_right fun ht => hs (key.mpr ⟨hk, ht⟩)]
-      · exact absurd (key.mp hs).1 hk
+      · rw [coeff_monomial, ite_eq_left (key.mp hs.symm).2.symm]
+      · rw [coeff_monomial, ite_eq_right fun ht => hs (key.mpr ⟨hk, ht.symm⟩).symm]
+      · exact absurd (key.mp hs.symm).1 hk
       · simp
   | add p q hp hq =>
       rw [map_add, Polynomial.coeff_add]

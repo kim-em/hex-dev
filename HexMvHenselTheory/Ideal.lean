@@ -123,7 +123,7 @@ private theorem nonMain_single (i : Fin (n + 1)) (j : Fin n) :
   rw [nonMain, Finset.sum_eq_single j]
   · simp
   · intro b _ hb
-    rw [Finsupp.single_apply, ite_eq_right fun h => hb (i.succAbove_right_injective h).symm]
+    rw [Finsupp.single_apply, ite_eq_right fun h => hb (i.succAbove_right_injective h)]
   · simp
 
 /-- The total degree in the remaining variables is monotone in the exponent. -/

@@ -457,7 +457,7 @@ lemma term_notMem_span_leadingTerm {p r : MvPolynomial σ R}
   simp? [MvPolynomial.mem_support_iff.mp hs] says
     simp only [mem_support_iff, coeff_monomial, ne_eq, ite_eq_right_iff,
       MvPolynomial.mem_support_iff.mp hs, imp_false, Decidable.not_not, Set.mem_image,
-      exists_exists_and_eq_and, forall_eq', not_exists, not_and]
+      exists_exists_and_eq_and, forall_eq, not_exists, not_and]
   intro b hb
   unfold MonomialOrder.IsRemainder at h
   apply h.2 s hs b hb
@@ -487,7 +487,7 @@ lemma _root_.monomial_notMem_span_leadingTerm {r : MvPolynomial σ R}
       ← Set.image_image (monomial · 1) _ _, mem_ideal_span_monomial_image]
   simp? says
     simp only [mem_support_iff, coeff_monomial, ne_eq, ite_eq_right_iff, not_imp,
-      Set.mem_image, exists_exists_and_eq_and, and_imp, forall_eq', not_exists, not_and]
+      Set.mem_image, exists_exists_and_eq_and, and_imp, forall_eq, not_exists, not_and]
   split_ands
   · by_contra h1eq0
     rw [MvPolynomial.mem_support_iff, ← mul_one <| r.coeff s, h1eq0, mul_zero] at hs
