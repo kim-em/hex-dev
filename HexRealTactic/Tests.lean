@@ -587,4 +587,95 @@ run_meta do
   let s ← shape g
   unless s.binders == 3 && s.nested do throwError "binders {s.binders}, nested {s.nested}"
 
+
+open Lean Elab Term in
+elab "dag_sqrt_goal% " d:num : term => dagGoal true d.getNat
+
+-- Purification of a goal built with sharing stays within the budget, or keeps the report of the
+-- attempts before it.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 20000 in
+example : dag_sqrt_goal% 20 := by rcf
+
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 20000 in
+example : dag_sqrt_goal% 40 := by rcf
+
+/-! ## Shapes and contexts -/
+
+-- A local whose type mentions a variable constrains it, so `nra`'s counterexample over all `x`
+-- does not end dispatch.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+example (x : ℝ) (_h : PLift (0 < x)) : 0 < x := by rcf (methods := [.nra])
+
+/-- The domain of a real binder is not searched for non-polynomial terms. -/
+abbrev RealAt (_ : ℝ) := ℝ
+example : ∀ x : RealAt Real.pi, 0 ≤ x * x := by rcf (methods := [.nra])
+
+-- A binder whose domain mentions a variable is not vetoed either: `nra` runs, and refuses the
+-- literal whose instance mentions `x`.
+/-- error: rcf: no method proved the goal.
+rcf: not allowed by `methods`
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: failed: real-formula: a cast of a variable is unsupported -/
+#guard_msgs (substring := true) in
+example : ∀ x : ℝ, ∀ y : RealAt (Real.sqrt x), 0 ≤ y * y := by rcf (methods := [.nra])
+
+-- A binder over a function is read as an implication, and the goal reaches the methods.
+/-- error: rcf: no method proved the goal. -/
+#guard_msgs (substring := true) in
+example : ∀ p : ℝ → Prop, p 0 → True := by rcf (purify := false)
+
+-- A variable beside a non-polynomial term is a parameter: the goal is not closed.
+example (x : ℝ) : Real.sqrt 2 ≤ x ^ 2 + 2 := by rcf
+
+-- A variable anywhere in a non-polynomial term is a parameter.
+open Lean Meta Elab Term in
+run_meta do
+  withLocalDeclD `x (mkConst ``Real) fun _ => do
+    let g ← TermElabM.run' do
+      let x := mkIdent `x
+      instantiateMVars (← elabTerm (← `(0 ≤ Real.sqrt (if 0 ≤ $x then $x else -$x))) none)
+    let s ← shape g
+    unless s.params == 1 do throwError "params {s.params}"
+
+-- A variable equal to a closed coefficient does not skip the univariate method.
+example (a : ℝ) (h : a = Real.sqrt 2 + 1) : ∀ x : ℝ, x ^ 2 + 1 / a > 0 := by rcf
+
+-- A variable equal to a closed coefficient through a local definition does not skip the
+-- univariate method.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclD `b real fun b => do
+    withLetDecl `a real (← mkAppM ``HAdd.hAdd #[b, ← mkNumeral real 1]) fun a => do
+      let root ← mkAppM ``Real.sqrt #[← mkNumeral real 2]
+      let c ← mkAppM ``HAdd.hAdd #[root, ← mkNumeral real 1]
+      withLocalDeclD `h (← mkEq a c) fun _ => do
+        let g ← withLocalDeclD `x real fun x => do
+          let sum ← mkAppM ``HAdd.hAdd #[x, a]
+          mkForallFVars #[x] (← mkAppM ``LT.lt #[← mkNumeral real 0, sum])
+        let s ← shape g
+        if let some m := notApplicable s false .rcf then throwError "skipped: {m}"
+
+-- A local definition of a function is unfolded and beta-reduced.
+example : let f := fun y : ℝ => y ^ 2; ∀ x : ℝ, 0 ≤ f x := by rcf
+
+-- The univariate method receives the goal with its own `let`s unfolded.
+example : let G : Prop := ∀ x : ℝ, x ^ 2 + 1 > 0; G := by rcf (methods := [.rcf])
+
+-- With no polynomial method allowed, the goal is not purified.
+/-- error: rcf: no method proved the goal.
+rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
+psatz: not allowed by `methods`
+virtual_subst: not allowed by `methods`
+nra: not allowed by `methods`
+cad: not allowed by `methods` -/
+#guard_msgs in
+example (x : ℝ) (h : 1 / x > 2) : x > 0 := by rcf (methods := [.rcf])
+
 end Hex.RealTactic.Tests

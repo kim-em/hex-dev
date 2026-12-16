@@ -66,23 +66,47 @@ skipped and why, and the outcome and wall time of each attempt.
 ## Shape pass
 
 The front-end reads off the goal without reifying it, after unfolding
-local definitions as the methods do. A binder is real when its type is closed
-and definitionally `ℝ`. The pass reads:
+local definitions as the methods do. It reads the goal as the reifiers do:
+through the connectives, implications, real quantifiers and real
+comparisons. A binder is real when its type is closed
+and definitionally `ℝ`; a binder of any other type is read as an
+implication. The pass reads:
 
 - the leading block of real quantifiers, `∀ x : ℝ` and `∃ x : ℝ`, through
-  antecedents such as `x > 0 →` or `x ∈ Set.Ioc a b →`, that is, arrows
-  whose body does not use the proof;
+  antecedents such as `x > 0 →` or `x ∈ Set.Ioc a b →`, that is, binders
+  whose type is not `ℝ`;
 - whether a real quantifier occurs anywhere else (nested);
 - the number of real quantifiers;
-- the real variables of the local context that occur in the goal;
-- a non-polynomial real term: `Real.pi`, `Real.sqrt`, `NNReal.sqrt`,
-  `Real.exp`, `Real.log`, `Real.sin`, `Real.cos`, `Real.tan`,
-  `Real.arctan`, `Real.rpow`, or a power with a real exponent.
+- the real variables of the local context that occur as operands in the
+  arithmetic of a real comparison, or anywhere in a non-polynomial term
+  there;
+- a non-polynomial real term in the arithmetic of a real comparison, read
+  through the polynomial operations and those that purification interprets
+  (division, inverse, `|·|`, `max`, `min`):
+  `Real.pi`, `Real.sqrt`, `NNReal.sqrt`, `Real.exp`, `Real.log`,
+  `Real.sin`, `Real.cos`, `Real.tan`, `Real.arctan`, `Real.rpow`, or a power
+  with a real exponent.
+
+The pass visits each subterm once, identifying subterms by pointer, so a
+subterm shared in memory counts once; it reads a head through at most six
+arguments and infers no type. Local definitions are unfolded first,
+visiting each distinct subterm once per enclosing `let` and binder depth at
+which it occurs below one; a local definition of a function is beta-reduced
+at its applications, which instantiates its body once per distinct argument.
+A goal built with sharing and without `let`s is read in time linear in the
+number of its subterms in memory.
+The univariate method itself receives the goal with only its own `let`s
+unfolded: it keeps the local definitions of the context, so that a
+hypothesis about one still gives a coefficient alias. Reading a binder of another type as an
+implication, and searching only that arithmetic, can only let more methods
+through.
 
 A method is skipped only when the goal is outside the inputs it accepts:
 
 - univariate: unless the goal has exactly one real quantifier, at its head,
-  and no real variable of the local context;
+  and no real variable of the local context, unless a hypothesis `y = c` or
+  `c = y` with `y` a local and `c` closed may let the method read `y`, or a
+  local definition, as the coefficient `c`;
 - `psatz`, `virtual_subst`, `nra`, `cad`: when the goal has a non-polynomial
   term. The shared reifier refuses every non-variable atom.
 - `psatz`: when a real quantifier is nested or the block has an `∃`; it
@@ -104,10 +128,12 @@ including a runtime exception such as heartbeat exhaustion, restores the
 state and moves to the next method. Interrupts propagate.
 
 A checked false verdict ends dispatch when there are no hints and the local
-context has no propositional hypothesis, local definitions included. A method decides the goal under the hypotheses it
+context does not constrain the goal's variables: it has no propositional
+hypothesis, local definitions included, and no local whose type mentions
+another local, such as `h : PLift (0 < x)`. A method decides the goal under the hypotheses it
 used, and the methods use different ones. The univariate method uses none.
 Existential `nra` uses none. `nra`, `cad` and `virtual_subst` drop
-hypotheses that do not reify. With no hypotheses in the context every method
+hypotheses that do not reify. With an unconstrained context every method
 decides the same sentence, so no later method can prove a goal one of them
 found false. With hypotheses, a false verdict falls through like any other
 failure.
@@ -141,8 +167,11 @@ cad: failed: <the method's error>
 
 When no method proves the goal, dispatch *purifies* it
 (`HexRealTactic/Purify.lean`) and tries `virtual_subst`, `nra` and `cad`
-again on the result. `(purify := false)` turns this off, together with the
-closed-goal rule below.
+again on the result, those of them that `methods` allows; with none allowed,
+it does not purify. `(purify := false)` turns this off, together with the
+closed-goal rule below. Purification runs with a fresh heartbeat budget. If
+it fails, heartbeat exhaustion included, the report of the attempts before
+it is kept and gains the line `purification: failed: <the error>`.
 
 Each real term outside the grammar of the shared reifier becomes a fresh real
 variable `ρᵢ`, with a hypothesis stating its defining constraint. Terms are
@@ -217,10 +246,10 @@ estimates order the sides the other way and the method proves `b < a`, the
 goal is reported false with that proposition (`rcf: the closed comparison
 is false: it proves …`), after checking that it refutes the goal, so a
 comparison under another order instance on `ℝ` is not refuted. Like the
-method's other false verdicts it does not read the hypotheses. With no
-hints and no propositional hypothesis dispatch stops there. Otherwise the
-other methods run, and with propositional hypotheses the verdict is reported
-as `could not decide`. A comparison with a rational literal side already has
+method's other false verdicts it does not read the hypotheses, and it ends
+dispatch by the same rule (§ Dispatch): with no hints and an unconstrained
+context. Otherwise the other methods run, and with propositional hypotheses
+the verdict is reported as `could not decide`. A comparison with a rational literal side already has
 one coordinate and is not separated. The floating-point
 estimates carry no error bound, so a divisor near zero or a non-finite value
 skips separation, and a wrong estimate only makes a half fail. When
