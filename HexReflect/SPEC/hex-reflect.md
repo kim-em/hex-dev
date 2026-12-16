@@ -599,10 +599,9 @@ is `normalize` (`normalizeM_pure`), and the kernel replays `normalize` on the
 quoted result in every proof, so the proof term is the one core's
 normalization would give. Lean's own interruptible mirror,
 `Lean.Meta.Sym.Arith.toPoly?`, is not usable here: it recurses with
-`withIncRecDepth` once per term and once per exponent step, so at the default
-`maxRecDepth` it throws on polynomials of a few hundred terms, and with the
-limit raised its power descent overflows the native stack on `(x + 0) ^ 10^7`
-before its first poll.
+`withIncRecDepth` once per term and once per exponent step, so `maxRecDepth`
+limits the size of polynomial it can build, and with that limit raised its
+power descent recurses once per exponent step on the native stack.
 
 Each remaining native call (one `combine`, `mulConst` or `mulMon`, or the
 final product of a power step) takes time proportional to its operands, which
@@ -631,9 +630,8 @@ while the session's record keeps every amount. An operation past it is declined 
 the requested size, and the power and its operand sizes, so a tactic front end
 goes on to its next method.
 
-The default limit is `coefficientBits := 2 ^ 18`. Producing one numeral is
-cheap well past that size. The limit is meant for what the methods do with a
-large numeral afterwards: interval refinement, sign evaluation and certificate
+The default limit is `coefficientBits := 2 ^ 18`. The limit is meant for what
+the methods do with a large numeral after producing it: interval refinement, sign evaluation and certificate
 arithmetic run GMP operations on it that heartbeats cannot stop.
 Running the full `rcf` front end under `maxHeartbeats 1000` on
 `x^2 + c > 0` (G1) and `x^2 + y^2 + c > 0` (G2), with `c = 3 ^ k` of the given
@@ -653,13 +651,13 @@ size, on one leased CPU, wall time of the whole file, medians of three trials
 | 2^22 | 18.7 | 18.6 | 24.1 | not run |
 
 Only G1 below `2 ^ 14` bits and G2 at 16 bits are proved; every other run
-stops with an error at most 10.2 s after the import-only time, with or without
-the limit.
-At `2 ^ 14` and `2 ^ 16` bits G1 fails with a kernel deep-recursion error
-rather than a heartbeat timeout. On these goals the front end no longer
-reaches uninterruptible work that the limit prevents: without it, `2 ^ 20` and
-`2 ^ 22` stop in 4 to 10 s more than the import alone. The limit is kept as a
-bound on a single native operation, which these goals do not exercise.
+stops with an error. At `2 ^ 14` and `2 ^ 16` bits G1 fails with a kernel
+deep-recursion error rather than a heartbeat timeout. With the limit raised,
+the largest excess of a run over the import-only run of the same trial is
+12.4 s (G2 at `2 ^ 20`, first trial). The runs record only the whole-file time
+and the first error, so they do not show which operations ran or whether the
+limit fired; they do not reproduce a stall at `2 ^ 20` or `2 ^ 22` bits on
+these goals.
 
 Measured on one leased CPU of the shared host, with `normalizeM` run as the
 session runs it (interpreted, polling `Core.checkSystem`, recording powers),
@@ -678,8 +676,8 @@ order (`normalize.jsonl` in the same directory):
 | `(x+y+1)^200` mod 7 | 32 | 32 |
 | `(x^2+1)^1000` mod `2^61-1` | 232 | 234 |
 
-The interpreted walk over the syntax costs about 0.3 µs per summand, visible
-only on large sums. A guard that scanned each operand's coefficients at every product
+On the sum of 10000 variables `normalizeM` takes 3 ms more than `normalize`,
+about 0.3 µs a summand; on `(x+y+z+w+1)^30` it takes 81 ms more. A guard that scanned each operand's coefficients at every product
 would cost as much as the product itself, which is why products are not
 guarded. `(x^2+1)^6000` stops at `maxHeartbeats` 1000 after 49 ms and at 10000
 after 0.58 s, and finishes within 100000 in 7.3 s; `(x+y+1)^400` stops after
@@ -690,11 +688,11 @@ in 11.7 s at constant stack depth, and a balanced sum of `10^6` variables in
 A product of two large polynomials is not one native call: `normalizeM` polls
 at every term of the left factor, so the longest uninterrupted step is one
 `mulMon` and one `combine`, linear in the result so far. For factors that each
-take a few thousand to fifty thousand heartbeats to build, the longest gap
+take from about a hundred to fifty thousand heartbeats to build, the longest gap
 between two polls of `p * q` (after the last poll only the final `combine` of
 the same size runs):
 
-| `p * q` | terms | `normalize` (s, one call) | `normalizeM` (s) | longest gap (ms) |
+| `p * q` | non-constant terms | `normalize` (s, one call) | `normalizeM` (s) | longest gap (ms) |
 |---|---:|---:|---:|---:|
 | `(x+1)^1000 (x+2)^1000` | 2000 | 0.8 | 0.8 | 0.6 |
 | `(x+1)^2000 (x+2)^2000` | 4000 | 5.3 | 5.2 | 3.2 |
@@ -704,12 +702,14 @@ the same size runs):
 | `(x+y+z+1)^40 (x+y+z+2)^40` | 91880 | 328.1 | 324.6 | 60.2 |
 
 These are the second of two complete runs (`product-rerun.jsonl`). The first
-(`product.jsonl`), on another leased CPU, agrees on the four smaller products
-and is slower on the two largest: 57.6 and 51.0 s with a 54 ms gap, and 385 and
-598 s with a 70 ms gap. Core's single call runs each of these to the end;
+(`product.jsonl`), on another leased CPU, agrees on the first, second and
+fourth products and is slower on the others: 58.2 and 50.8 s on the
+degree-8000 product, 57.6 and 51.0 s with a 54 ms gap on the 39710-term one,
+and 385 and 598 s with a 70 ms gap on the largest. Core's single call runs each of these to the end;
 under `normalizeM` the two largest stop at the default `maxHeartbeats`, after
-21 s and 41 s in the second run (58 s and 32 s in the first), and cancellation
-stops them within the longest gap, at most 70 ms. The poll gap, not a product
+21 s and 41 s in the second run (58 s and 32 s in the first). The measured gaps
+end at the last poll, so they omit the final `mulConst` and `combine`, and no
+run sends a cancellation. The poll gap, not a product
 of term counts, is what heartbeats and cancellation see, so the product needs
 no term-count guard.
 
@@ -736,15 +736,16 @@ which goes through `addDecl`.
 Measured with `decide +kernel` on a long `Nat` fold, on one leased CPU
 (`kernel-fold-rerun.jsonl`), the kernel stops with `(kernel) deterministic
 timeout` after 2.1 s, 3.7 s and 10.4 s at `maxHeartbeats` 1000, 4000 and
-16000, and after 31 s and 65 s at 50000 and 100000: kernel time grows about
-linearly with the limit, at about 0.65 s per 1000 heartbeats. A first run on
-another leased CPU (`kernel-fold.jsonl`) took 2.4 s, 5.3 s, 16.2 s, 95 s and
-90 s. Heartbeats count allocations, not live memory, so a kernel reduction
+16000, and after 31 s and 65 s at 50000 and 100000, wall time of the whole
+command: in this run time grows about linearly with the limit, at about
+0.65 s per 1000 heartbeats. A first run on another leased CPU
+(`kernel-fold.jsonl`) took 2.4 s, 5.3 s, 16.2 s, 95 s and 90 s, not monotone
+in the limit. Heartbeats count allocations, not live memory, so a kernel reduction
 that retains large terms holds memory in proportion to the limit; a proof-node
 count would not bound that either, since it measures the proof term rather than
 the kernel's reduction state. On that fold the peak resident memory, the same in
-both runs, grew from 0.7 GB at 1000 to 5.7 GB at 50000 and 11.1 GB at 100000
-(about 110 MB per 1000 heartbeats). At the default 200000 it reached 16.9 GB,
+both runs, grew from 0.7 GB at 1000 to 5.9 GB at 50000 and 11.4 GB at 100000
+(about 110 MB per 1000 heartbeats). At the default 200000 it reached 17.3 GB,
 and the kernel stopped after 105 s and 132 s with a deep-recursion error rather
 than the heartbeat timeout. Heartbeats bound the kernel's allocation, not its
 resident memory, which only a process memory limit bounds.
