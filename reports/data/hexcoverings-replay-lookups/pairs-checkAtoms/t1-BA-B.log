@@ -1,35 +1,34 @@
-note: --param-ceiling ignored for Hex.Coverings.Bench.checkAtoms: effective `paramSchedule` is `.custom`, which walks the declared params verbatim; pass `--param-schedule doubling` (or `linear`) to switch the shape, or edit the `.custom` array.
 Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
-  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=80bfb18, 2026-12-16T16:55:13Z, host=shared-build-host
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=a348ca4, 2026-12-16T18:31:19Z, host=shared-build-host
   param  per-call    repeats  C
-     16    5.381 ms  ×2^4     C=20946.523 [trial 1/4] †
-     32   19.948 ms  ×2^2     C=19363.062 [trial 1/4]
-     64   78.971 ms  ×2^0     C=19049.584 [trial 1/4]
-    128  320.844 ms  ×2^0     C=19424.392 [trial 1/4]
-    256    1.253 s   ×2^0     C=19244.946 [trial 1/4]
-     16    5.338 ms  ×2^4     C=20946.523 [trial 2/4] †
-     32   19.644 ms  ×2^2     C=19363.062 [trial 2/4]
-     64   78.205 ms  ×2^0     C=19049.584 [trial 2/4]
-    128  320.734 ms  ×2^0     C=19424.392 [trial 2/4]
-    256    1.262 s   ×2^0     C=19244.946 [trial 2/4]
-     16    6.149 ms  ×2^4     C=20946.523 [trial 3/4] †
-     32   19.779 ms  ×2^2     C=19363.062 [trial 3/4]
-     64   77.781 ms  ×2^0     C=19049.584 [trial 3/4]
-    128  315.764 ms  ×2^0     C=19424.392 [trial 3/4]
-    256    1.261 s   ×2^0     C=19244.946 [trial 3/4]
-     16    5.344 ms  ×2^4     C=20946.523 [trial 4/4] †
-     32   19.877 ms  ×2^2     C=19363.062 [trial 4/4]
-     64   77.850 ms  ×2^0     C=19049.584 [trial 4/4]
-    128  314.763 ms  ×2^0     C=19424.392 [trial 4/4]
-    256    1.263 s   ×2^0     C=19244.946 [trial 4/4]
-  verdict: consistent with declared complexity (cMin=19049.584, cMax=19424.392, β=+0.000)
-  per-spawn floor (harness self-measurement): 38.293 ms
-  peak RSS: 80_060 kB..384_084 kB (across 20 ok row(s))
+     16    5.612 ms  ×2^4     C=22263.361 [trial 1/4] †
+     32   22.778 ms  ×2^2     C=21643.368 [trial 1/4]
+     64   80.435 ms  ×2^0     C=20312.451 [trial 1/4]
+    128  319.878 ms  ×2^0     C=19487.919 [trial 1/4]
+    256    1.281 s   ×2^0     C=19563.530 [trial 1/4]
+     16    5.332 ms  ×2^4     C=22263.361 [trial 2/4] †
+     32   21.721 ms  ×2^2     C=21643.368 [trial 2/4]
+     64   83.263 ms  ×2^0     C=20312.451 [trial 2/4]
+    128  318.702 ms  ×2^0     C=19487.919 [trial 2/4]
+    256    1.297 s   ×2^0     C=19563.530 [trial 2/4]
+     16    6.000 ms  ×2^4     C=22263.361 [trial 3/4] †
+     32   22.418 ms  ×2^2     C=21643.368 [trial 3/4]
+     64   83.136 ms  ×2^0     C=20312.451 [trial 3/4]
+    128  322.055 ms  ×2^0     C=19487.919 [trial 3/4]
+    256    1.263 s   ×2^0     C=19563.530 [trial 3/4]
+     16    5.787 ms  ×2^4     C=22263.361 [trial 4/4] †
+     32   21.908 ms  ×2^2     C=21643.368 [trial 4/4]
+     64   83.746 ms  ×2^0     C=20312.451 [trial 4/4]
+    128  318.593 ms  ×2^0     C=19487.919 [trial 4/4]
+    256    1.283 s   ×2^0     C=19563.530 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19487.919, cMax=21643.368, β=-0.050)
+  per-spawn floor (harness self-measurement): 41.466 ms
+  peak RSS: 80_676 kB..385_736 kB (across 20 ok row(s))
   trial summaries (4 trials per param; spread = (max-min)/median):
     param  trials  median      min         max         spread 
-       16  4/4       5.362 ms    5.338 ms    6.149 ms  15.142%
-       32  4/4      19.828 ms   19.644 ms   19.948 ms  1.533% 
-       64  4/4      78.027 ms   77.781 ms   78.971 ms  1.525% 
-      128  4/4     318.249 ms  314.763 ms  320.844 ms  1.911% 
-      256  4/4       1.261 s     1.253 s     1.263 s   0.830% 
-exported to /var/tmp/w22e-d-pairs-atoms/t1-BA-B.jsonl
+       16  4/4       5.699 ms    5.332 ms    6.000 ms  11.717%
+       32  4/4      22.163 ms   21.721 ms   22.778 ms  4.770% 
+       64  4/4      83.200 ms   80.435 ms   83.746 ms  3.979% 
+      128  4/4     319.290 ms  318.593 ms  322.055 ms  1.084% 
+      256  4/4       1.282 s     1.263 s     1.297 s   2.628% 
+exported to /var/tmp/w22e-d-pairs2-atoms/t1-BA-B.jsonl

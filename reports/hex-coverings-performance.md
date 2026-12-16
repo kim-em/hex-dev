@@ -111,7 +111,7 @@ exponents between adjacent rungs' medians. Times are medians at the largest comp
 | `projectDense` | operation count `d⁶` | 2–5, cap at 6 (4) | 957 ms | — | 6.19 11.94 18.46 | **open: superpolynomial, defect (b)** |
 | `searchCoefficient` | representative | 256–16384, cap at 65536 (4) | 17.6 s | −0.84 | 1.00 1.08 1.41 | **open: rational construction (c)** |
 | `liftCoefficient` | representative | 256–16384, cap at 65536 (4) | 16.7 s | −0.86 | 0.99 1.05 1.40 | **open: rational construction (c)** |
-| `checkDegreeDrop` | model `k²` | 4–32 (4) | 554 ms | +0.55 | 1.92 2.51 3.22 | reduced (d): 206 ms, β +0.11, local 1.74 2.13 2.45 |
+| `checkDegreeDrop` | model `k²` | 4–32 (4) | 554 ms | +0.55 | 1.92 2.51 3.22 | reduced (d): 172 ms, β +0.02 to +0.05, local 1.74 2.14 2.19 |
 | `exportAtoms` | model `k²` | 16–256 (2) | 98.5 s | −0.01 | 1.93 1.95 2.00 2.04 | consistent |
 | `checkAtoms` | model `k²` | 16–256 (2) | 1.32 s | +0.01 | 1.92 2.02 2.07 1.94 | consistent |
 | `liftAtomsRational` | model `k` | 64–1024 (4) | 429 ms | +0.00 | 0.98 1.00 1.04 0.95 | consistent |
@@ -249,21 +249,22 @@ polynomial's size.
 
 At the level-1 section child of this certificate, `m`, `F`, `c`, `r`, `s` and `n` are all
 `Θ(k²)`, so these terms fall from `Θ(k⁴)` to `Θ(k²)`. In paired AB/BA runs on one leased CPU
-(`reports/data/hexcoverings-replay-lookups`), `checkDegreeDrop` takes 0.974, 0.855, 0.654
-and 0.366 times the previous time at `k = 4, 8, 16, 32` (563 ms to 206 ms at `k = 32`). The
-local exponents move from 1.93 2.51 3.30 to 1.74 2.13 2.45. lean-bench's verdict moves from
-inconclusive (β +0.57 to +0.58 over the runs) to consistent with `Θ(k²)` (β +0.11). The last
-local exponent is still above 2 and is not attributed. Some per-member reads of the checker
+(`reports/data/hexcoverings-replay-lookups`), `checkDegreeDrop` takes 0.967, 0.843, 0.647
+and 0.303 times the previous time at `k = 4, 8, 16, 32` (566 ms to 172 ms at `k = 32`). The
+local exponents move from 1.93 2.54 3.27 to 1.74 2.14 2.19. lean-bench's verdict moves from
+inconclusive in every run (β +0.57 to +0.59) to consistent with `Θ(k²)` in every run (β +0.02 to
++0.05). Some per-member reads of the checker
 still scan lists:
 - `members.all (· < fam.length)` in `checkNode`;
 - `lookup` in `checkSector`;
 - `countOf` in `Cell.mem` and the chain-point checks;
 - the projection-member checks (`Prod.check`).
 Those are kernel-facing definitions and are not changed here. `checkAtoms`, whose children
-have few members, is unchanged (0.99–1.01). Kernel replay of the `KernelRefutations`
-theorems and the `nra` goals gives per-case medians of four paired ratios of 1.000–1.045
-(median 1.017), against 0.895–1.035 in an A/A control on the same schedule. The kernel
-unfolds the same definitions in both arms.
+have few members, is unchanged (0.985–1.014). Kernel replay of the `KernelRefutations`
+theorems and the `nra` goals gives per-case medians of four paired ratios of 0.76–1.08
+(median 1.011), against 0.895–1.035 in an A/A control on the same schedule. The kernel checks
+identical definitions in both arms, and the widest case, `refutation0` (pairs 0.54–1.04), is
+the shortest check.
 
 Export of the same family has the analogous linear scans. Each node maps its boundary
 members to family indices with `fam.findIdx?` (`exportCoverM`,

@@ -1,35 +1,34 @@
-note: --param-ceiling ignored for Hex.Coverings.Bench.checkAtoms: effective `paramSchedule` is `.custom`, which walks the declared params verbatim; pass `--param-schedule doubling` (or `linear`) to switch the shape, or edit the `.custom` array.
 Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
-  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=80bfb18, 2026-12-16T16:46:19Z, host=shared-build-host
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=a348ca4, 2026-12-16T18:22:24Z, host=shared-build-host
   param  per-call    repeats  C
-     16    5.396 ms  ×2^4     C=21158.239 [trial 1/4] †
-     32   20.058 ms  ×2^2     C=19221.551 [trial 1/4]
-     64   78.554 ms  ×2^0     C=19181.306 [trial 1/4]
-    128  315.647 ms  ×2^0     C=19416.969 [trial 1/4]
-    256    1.273 s   ×2^0     C=19318.134 [trial 1/4]
-     16    5.437 ms  ×2^4     C=21158.239 [trial 2/4] †
-     32   19.715 ms  ×2^2     C=19221.551 [trial 2/4]
-     64   78.579 ms  ×2^0     C=19181.306 [trial 2/4]
-    128  322.636 ms  ×2^0     C=19416.969 [trial 2/4]
-    256    1.359 s   ×2^0     C=19318.134 [trial 2/4]
-     16    5.386 ms  ×2^4     C=21158.239 [trial 3/4] †
-     32   19.651 ms  ×2^2     C=19221.551 [trial 3/4]
-     64   79.698 ms  ×2^0     C=19181.306 [trial 3/4]
-    128  320.036 ms  ×2^0     C=19416.969 [trial 3/4]
-    256    1.238 s   ×2^0     C=19318.134 [trial 3/4]
-     16    5.477 ms  ×2^4     C=21158.239 [trial 4/4] †
-     32   19.488 ms  ×2^2     C=19221.551 [trial 4/4]
-     64   78.165 ms  ×2^0     C=19181.306 [trial 4/4]
-    128  316.219 ms  ×2^0     C=19416.969 [trial 4/4]
-    256    1.259 s   ×2^0     C=19318.134 [trial 4/4]
-  verdict: consistent with declared complexity (cMin=19181.306, cMax=19416.969, β=+0.004)
-  per-spawn floor (harness self-measurement): 38.445 ms
-  peak RSS: 79_688 kB..384_336 kB (across 20 ok row(s))
+     16    5.383 ms  ×2^4     C=21182.138 [trial 1/4] †
+     32   20.768 ms  ×2^2     C=19996.643 [trial 1/4]
+     64   81.831 ms  ×2^0     C=19865.005 [trial 1/4]
+    128  321.402 ms  ×2^0     C=19676.908 [trial 1/4]
+    256    1.269 s   ×2^0     C=19372.537 [trial 1/4]
+     16    5.278 ms  ×2^4     C=21182.138 [trial 2/4] †
+     32   20.358 ms  ×2^2     C=19996.643 [trial 2/4]
+     64   80.903 ms  ×2^0     C=19865.005 [trial 2/4]
+    128  322.946 ms  ×2^0     C=19676.908 [trial 2/4]
+    256    1.268 s   ×2^0     C=19372.537 [trial 2/4]
+     16    5.462 ms  ×2^4     C=21182.138 [trial 3/4] †
+     32   19.986 ms  ×2^2     C=19996.643 [trial 3/4]
+     64   82.169 ms  ×2^0     C=19865.005 [trial 3/4]
+    128  323.668 ms  ×2^0     C=19676.908 [trial 3/4]
+    256    1.270 s   ×2^0     C=19372.537 [trial 3/4]
+     16    5.582 ms  ×2^4     C=21182.138 [trial 4/4] †
+     32   20.595 ms  ×2^2     C=19996.643 [trial 4/4]
+     64   79.993 ms  ×2^0     C=19865.005 [trial 4/4]
+    128  321.827 ms  ×2^0     C=19676.908 [trial 4/4]
+    256    1.303 s   ×2^0     C=19372.537 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19372.537, cMax=19996.643, β=-0.015)
+  per-spawn floor (harness self-measurement): 38.562 ms
+  peak RSS: 80_452 kB..385_812 kB (across 20 ok row(s))
   trial summaries (4 trials per param; spread = (max-min)/median):
     param  trials  median      min         max         spread
-       16  4/4       5.417 ms    5.386 ms    5.477 ms  1.689%
-       32  4/4      19.683 ms   19.488 ms   20.058 ms  2.899%
-       64  4/4      78.567 ms   78.165 ms   79.698 ms  1.950%
-      128  4/4     318.128 ms  315.647 ms  322.636 ms  2.197%
-      256  4/4       1.266 s     1.238 s     1.359 s   9.568%
-exported to /var/tmp/w22e-d-pairs-atoms/t0-AB-B.jsonl
+       16  4/4       5.423 ms    5.278 ms    5.582 ms  5.597%
+       32  4/4      20.477 ms   19.986 ms   20.768 ms  3.815%
+       64  4/4      81.367 ms   79.993 ms   82.169 ms  2.675%
+      128  4/4     322.386 ms  321.402 ms  323.668 ms  0.703%
+      256  4/4       1.270 s     1.268 s     1.303 s   2.787%
+exported to /var/tmp/w22e-d-pairs2-atoms/t0-AB-B.jsonl

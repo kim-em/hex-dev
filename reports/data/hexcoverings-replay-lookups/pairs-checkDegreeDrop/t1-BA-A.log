@@ -1,29 +1,29 @@
 Hex.Coverings.Bench.checkDegreeDrop    expected complexity: k * k    [warm cache]
-  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=9c0c4cb, 2026-12-16T16:32:30Z, host=shared-build-host
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=9c0c4cb, 2026-12-16T18:08:33Z, host=shared-build-host
   param  per-call    repeats  C
-      4    2.623 ms  ×2^5     C=165401.167 [trial 1/4]
-      8   10.037 ms  ×2^3     C=156827.905 [trial 1/4]
-     16   58.191 ms  ×2^0     C=224231.764 [trial 1/4]
-     32  560.876 ms  ×2^0     C=543112.294 [trial 1/4]
-      4    2.658 ms  ×2^5     C=165401.167 [trial 2/4]
-      8   10.037 ms  ×2^3     C=156827.905 [trial 2/4]
-     16   57.207 ms  ×2^0     C=224231.764 [trial 2/4]
-     32  551.418 ms  ×2^0     C=543112.294 [trial 2/4]
-      4    2.636 ms  ×2^5     C=165401.167 [trial 3/4]
-      8   10.065 ms  ×2^3     C=156827.905 [trial 3/4]
-     16   57.599 ms  ×2^0     C=224231.764 [trial 3/4]
-     32  577.290 ms  ×2^0     C=543112.294 [trial 3/4]
-      4    2.657 ms  ×2^5     C=165401.167 [trial 4/4]
-      8    9.979 ms  ×2^3     C=156827.905 [trial 4/4]
-     16   56.297 ms  ×2^0     C=224231.764 [trial 4/4]
-     32  547.876 ms  ×2^0     C=543112.294 [trial 4/4]
-  verdict: inconclusive (cMin=156827.905, cMax=543112.294, β=+0.566, looks slower than declared by ~n^0.566)
-  per-spawn floor (harness self-measurement): 40.186 ms
-  peak RSS: 78_432 kB..111_428 kB (across 16 ok row(s))
+      4    2.593 ms  ×2^5     C=163161.026 [trial 1/4]
+      8   10.047 ms  ×2^3     C=157813.359 [trial 1/4]
+     16   58.648 ms  ×2^0     C=230058.662 [trial 1/4]
+     32  559.222 ms  ×2^0     C=542979.244 [trial 1/4]
+      4    2.617 ms  ×2^5     C=163161.026 [trial 2/4]
+      8    9.971 ms  ×2^3     C=157813.359 [trial 2/4]
+     16   59.349 ms  ×2^0     C=230058.662 [trial 2/4]
+     32  552.799 ms  ×2^0     C=542979.244 [trial 2/4]
+      4    2.604 ms  ×2^5     C=163161.026 [trial 3/4]
+      8   10.153 ms  ×2^3     C=157813.359 [trial 3/4]
+     16   57.574 ms  ×2^0     C=230058.662 [trial 3/4]
+     32  550.886 ms  ×2^0     C=542979.244 [trial 3/4]
+      4    2.621 ms  ×2^5     C=163161.026 [trial 4/4]
+      8   10.216 ms  ×2^3     C=157813.359 [trial 4/4]
+     16   59.142 ms  ×2^0     C=230058.662 [trial 4/4]
+     32  565.146 ms  ×2^0     C=542979.244 [trial 4/4]
+  verdict: inconclusive (cMin=157813.359, cMax=542979.244, β=+0.575, looks slower than declared by ~n^0.575)
+  per-spawn floor (harness self-measurement): 40.385 ms
+  peak RSS: 79_216 kB..111_076 kB (across 16 ok row(s))
   trial summaries (4 trials per param; spread = (max-min)/median):
     param  trials  median      min         max         spread
-        4  4/4       2.646 ms    2.623 ms    2.658 ms  1.344%
-        8  4/4      10.037 ms    9.979 ms   10.065 ms  0.853%
-       16  4/4      57.403 ms   56.297 ms   58.191 ms  3.300%
-       32  4/4     556.147 ms  547.876 ms  577.290 ms  5.289%
-exported to /var/tmp/w22e-d-pairs-dd/t1-BA-A.jsonl
+        4  4/4       2.611 ms    2.593 ms    2.621 ms  1.099%
+        8  4/4      10.100 ms    9.971 ms   10.216 ms  2.431%
+       16  4/4      58.895 ms   57.574 ms   59.349 ms  3.015%
+       32  4/4     556.011 ms  550.886 ms  565.146 ms  2.565%
+exported to /var/tmp/w22e-d-pairs2-dd/t1-BA-A.jsonl
