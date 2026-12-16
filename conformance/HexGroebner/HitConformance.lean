@@ -144,4 +144,59 @@ def ownedChecks (seed : Nat) : Bool := Id.run do
 
 #guard ownedChecks 0
 
+/-- Packed `u32` vectors: every stored monomial (hits), new vectors in range,
+vectors that widen the arena, and one of each repeated. -/
+private def packedQueries (table : MonomialTable) (seed : Nat) : ByteArray := Id.run do
+  let mut out := ByteArray.empty
+  for id in [:table.count] do
+    for i in [:table.arity] do out := Packed.push .u32 out (table.exponent id i)
+  for (j, large) in ([(0, 0), (1, 1), (2, 255), (3, 256), (4, 65535), (5, 65536),
+      (6, 4294967295)] : List (Nat × UInt64)) do
+    for i in [:table.arity] do
+      out := Packed.push .u32 out (large + ((i + j + seed) % 3).toUInt64)
+  return out
+
+/-- The native packed intern agrees with `internOwned` of the decoded vector:
+hits, appends, widening, index growth, every count, byte and work allowance
+around its boundaries, zero and full hash widths, a mismatched arity, oversized
+workspaces and shared tables. -/
+def packedChecks (seed : Nat) : Bool := Id.run do
+  for arity in [1,2,5,14,65] do
+    for hashBits in [0,3,64] do
+      for large in ([0,256,65536] : List UInt64) do
+        for count in [1,7,8,13,16] do
+          let mut table : MonomialTable := { arity, hashBits }
+          for id in [:count] do
+            let values := (Array.range arity).map fun i =>
+              large + (id + i % 3 + seed % 7).toUInt64
+            let next := table.internOwned values 100 10000000 10000000
+            if !next.result.isOk then return false
+            table := next.table
+          let exps := packedQueries table seed
+          let copies := exps.size / (4 * arity)
+          for workspace in [table.workspace, ByteArray.mk (Array.replicate (arity * 4 + 40) 0)] do
+            let input := { table with workspace }
+            let bytes := input.bytes
+            let work := input.work
+            for k in [0, input.count - 1, input.count, copies - 4, copies - 2, copies - 1] do
+              for (wanted, countLimit, byteLimit, workLimit) in
+                  [(arity, 100, 10000000, 10000000),
+                   (arity, input.count, 10000000, 10000000), (arity, input.count + 1, 10000000, 10000000),
+                   (arity, 100, bytes - 1, 10000000), (arity, 100, bytes, 10000000),
+                   (arity, 100, bytes + arity * 4 + 64, 10000000),
+                   (arity, 100, 10000000, work + arity - 1), (arity, 100, 10000000, work + arity),
+                   (arity, 100, 10000000, work + 2 * arity + 1),
+                   (arity, 100, 10000000, work + 3 * arity + 2), (arity, 100, 2^90, 2^90)] do
+                let x := input.internPacked exps wanted k countLimit byteLimit workLimit
+                let y := input.internPackedPortable exps wanted k countLimit byteLimit workLimit
+                if !same x y then return false
+            -- A mismatched arity, reading only the first copy's coordinates.
+            if !same (input.internPacked exps (arity - 1) 1 100 10000000 10000000)
+                (input.internPackedPortable exps (arity - 1) 1 100 10000000 10000000) then
+              return false
+  return true
+
+#guard packedChecks 0
+#guard packedChecks 5
+
 end Hex.Groebner.HitConformance

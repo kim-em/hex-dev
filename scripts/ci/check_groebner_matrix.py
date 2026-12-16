@@ -461,7 +461,9 @@ static uint64_t fused_success=0,fused_insert=0,fused_unique=0,fused_deferred=0,u
 #define lean_hex_monomial_products_attempt hex_test_products_attempt
 #define lean_hex_groebner_combine_owned hex_test_combine_owned
 #define lean_hex_groebner_sort_ids hex_test_unused_sort_ids
+#define lean_hex_groebner_intern_packed hex_test_unused_intern_packed
 #include HITCODE
+#undef lean_hex_groebner_intern_packed
 #undef lean_hex_groebner_sort_ids
 #undef lean_hex_groebner_combine_owned
 #undef lean_hex_monomial_products_attempt

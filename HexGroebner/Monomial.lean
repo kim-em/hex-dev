@@ -406,6 +406,22 @@ def intern (table : MonomialTable) (values : Array UInt64)
   let outcome := internOwned table values maxCount maxBytes maxWork
   outcome.result.map fun id => (id, outcome.table)
 
+/-- `internOwned` of the `k`-th packed `u32` vector of `arity` coordinates of
+`exps`: the reference for `internPacked`. -/
+@[expose, export lean_hex_groebner_intern_packed_portable]
+def internPackedPortable (table : MonomialTable) (exps : ByteArray) (arity k : Nat)
+    (maxCount maxBytes maxWork : Nat) : InternResult :=
+  table.internOwned ((Array.range arity).map fun v => Packed.read .u32 exps (k * arity + v))
+    maxCount maxBytes maxWork
+
+/-- Native `internPackedPortable` (`ffi/monomial_hit.c`): a hit, or an append
+that neither widens the arena nor grows the index, is computed directly; every
+other input reaches the reference. Borrows `exps`. -/
+@[expose, extern "lean_hex_groebner_intern_packed"]
+def internPacked (table : MonomialTable) (exps : @& ByteArray) (arity k : Nat)
+    (maxCount maxBytes maxWork : Nat) : InternResult :=
+  internPackedPortable table exps arity k maxCount maxBytes maxWork
+
 /-- Checked LCM, product or quotient on stable identifiers. For quotient,
 the first argument is the dividend; a nondivisor is an explicit error. -/
 inductive Operation where

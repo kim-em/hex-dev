@@ -155,6 +155,15 @@ for variant in native portable; do
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/vectors-$variant"
 done
+# Native packed intern against an independent model of `internOwned`, in
+# native and bytewise byte order, linked to the Lean runtime.
+for variant in native portable; do
+  intern_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then intern_flags+=(-U__BYTE_ORDER__); fi
+  "$row_probe_cc" "${intern_flags[@]}" HexGroebner/ffi/intern_packed_selftest.c -o "$row_probe_dir/intern-$variant" \
+    -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/intern-$variant"
+done
 # Signature rewriter scan against an independent model, in native and
 # bytewise byte order, linked to the Lean runtime.
 for variant in native portable; do

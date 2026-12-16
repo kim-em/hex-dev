@@ -156,10 +156,8 @@ namespace Pending
 end Pending
 
 /-- Intern the `k`-th packed u32 vector of `exps`. -/
-def internAt (limits : Limits) (arity : Nat) (exps : ByteArray) (k : Nat) : Computation Nat := do
-  let mut values := Array.emptyWithCapacity arity
-  for v in [:arity] do values := values.push (Packed.read .u32 exps (k * arity + v))
-  intern limits values
+def internAt (limits : Limits) (arity : Nat) (exps : ByteArray) (k : Nat) : Computation Nat :=
+  internPacked limits exps arity k
 
 /-- The labelled basis, the syzygy signatures and the pending signatures. -/
 structure State where
