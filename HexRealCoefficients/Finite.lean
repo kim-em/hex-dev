@@ -746,6 +746,19 @@ private def cellQuadratic {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Boo
       q.natDegree == 2 && q.coeffs.any fun c => c.totalDegree != 0
     | _ => false
 
+/-- A universal statement whose body is a disjunction, such as
+`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1 / 7`, with linear atoms beside other atoms.
+Direct containment has no disjunction case, so it cannot prove one; the
+linear-atom split can. -/
+private def disjunctive {n : Nat} (original : Expr)
+    (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
+  let body := match original.consumeMData with
+    | .forallE _ _ body _ => body.consumeMData
+    | other => other
+  let linear := (LinearAtoms.classify formula).1
+  body.isAppOfArity ``Or 2 && !linear.isEmpty &&
+    !(LinearAtoms.symbolic linear formula).polys.isEmpty
+
 /-- Select proof construction before search. The direct containment path uses
 ordinary nonlinear arithmetic; the cell path checks a complete finite proposal. -/
 private def buildCore (prepared : Prepared) : MetaM Certificate := do
@@ -773,7 +786,8 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   let cells := !explicitWitness && (2 < degree ||
     (quantifier == .existsReal && 1 < equations && rootEquation) ||
     (quantifier == .existsReal && 1 < degree && (tie || witnessFails prepared formula)) ||
-    (prepared.extended && quantifier == .forallReal && cellQuadratic formula))
+    (prepared.extended && quantifier == .forallReal && cellQuadratic formula) ||
+    (quantifier == .forallReal && disjunctive prepared.source.original formula))
   if cells then
     return ← buildPolynomial prepared formula quantifier
   -- Preserve only source variables and the hypotheses used by its checked
