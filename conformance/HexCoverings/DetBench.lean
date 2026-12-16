@@ -188,6 +188,8 @@ unsafe def run (args : List String) : IO UInt32 := do
     jobs := jobs.push (s!"dense{d}", 1, fam, expected)
   let unsat ← if scale then pure [] else expectedUnsat
   for name in unsat do
+    -- The Collins fallback cases are fixtures only, not part of the benchmark population.
+    if Corpus.fallback.any (·.name == name) then continue
     let some case := Corpus.all.find? (·.name == name)
       | IO.eprintln s!"{name}: unsat fixture case missing from the corpus"; return 1
     let φ := case.formula

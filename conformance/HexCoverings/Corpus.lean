@@ -215,16 +215,18 @@ def random : List Case := Id.run do
     out := ⟨s!"random3-{i}", none, 3, φ⟩ :: out
   return out.reverse
 
-/-- The named and random cases: the coverings fixtures, the determinant benchmark
-(`DetBench.lean`) and the coverage and rational-sample timing reports read them. -/
+/-- The named and random cases, which the coverings fixtures and the coverage and
+rational-sample timing reports (`CoverTime.lean`, `RatTime.lean`) iterate. -/
 def all : List Case := named ++ random
 
 /-- Unsatisfiable cases for which `Covering.refutationAuto` falls back to Collins'
 projection. Over `a = b = 0`, `a c + b` vanishes identically in `c`, so the McCallum
 certificate is rejected. In `quintic-line` and `quintic-squares` the constant coefficient in
 `y` has degree 5 in `x`, above the replay's degree bound, so McCallum's projection refuses the
-member; in `quintic-line`, `x⁵ < 1 < x + 1` on `(0, 1)`. Kept out of `all`, so the benchmark
-and report populations are unchanged; the coverings fixtures emit them after it. -/
+member; in `quintic-line`, `x⁵ < 1 < x + 1` on `(0, 1)`. Kept out of `all`, so the timing
+reports that iterate it are unchanged, and skipped by the determinant benchmark
+(`DetBench.lean`); the coverings fixtures emit them after it, and the coverings sweep, which
+reads `search.jsonl`, includes them. -/
 def fallback : List Case :=
   let x5 := x * x * x * x * x
   [⟨"nullified-plane", some false, 3,
