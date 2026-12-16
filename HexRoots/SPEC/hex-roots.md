@@ -338,6 +338,10 @@ def AtomCertificate.isNK : AtomCertificate p s → Bool
 inductive AtomStrategy | nk | pellet | nkThenPellet
 ```
 
+The transports do not rerun the checkers. The theory theorem
+`AtomCertificate.atomWitness` (hex-roots-theory, `Transport.lean`) shows that
+every certificate, transported or not, still satisfies `atomWitness p s`.
+
 Note the two disjuncts certify different regions (the closed square
 for `nkWitness`, the circumscribed disc for the Pellet form). Every
 consumer below needs only the shared consequences: the root lies in

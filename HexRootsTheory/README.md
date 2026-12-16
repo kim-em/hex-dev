@@ -54,7 +54,8 @@ isolateComplexRoots?_disjoint -- distinct squares have disjoint circumscribed di
 
 Clients that already have a successful `Hex.ZPoly.isolateComplexRoots?` call can instead use
 `isolateComplexRoots?_sound`, `isolateComplexRoots?_count`, `isolateComplexRoots?_disjoint`, and the atom-level
-semantic root API.
+semantic root API. `AtomCertificate.atomWitness` recovers `atomWitness p s` from any structural atom certificate,
+including the negated, sign-normalized and conjugated ones, without rerunning the checkers.
 
 # Verification
 

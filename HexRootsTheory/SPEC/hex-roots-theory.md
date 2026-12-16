@@ -291,6 +291,19 @@ developments above.
   ```
   including the out-of-bounds case. Its proof consumes the executable
   `taylor_getD` characterization rather than unfolding the in-place folds.
+- `HexRootsTheory/Transport.lean`: the atom checks are invariant under
+  the transports of `AtomCertificate`, so every structural certificate
+  still satisfies the original disjunction:
+  ```lean
+  theorem AtomCertificate.atomWitness :
+      AtomCertificate p s → atomWitness p s
+  ```
+  Negating the variable reflects the square through the origin and changes
+  the sign of the odd Taylor coefficients, while conjugation conjugates every
+  coefficient. Exact Newton-Kantorovich and Pellet quantities depend only on
+  coefficient magnitudes. The soft ball arithmetic truncates centres toward
+  zero, so it commutes with both maps, and the first Graeffe step removes the
+  parity signs.
 - `HexRootsTheory/HasOnlySimpleRoots.lean`:
   for `p ≠ 0`, `Hex.HasOnlySimpleRoots p` is equivalent to separability of
   `(toPolynomial p).map (Int.castRingHom ℚ)`. Connects
@@ -559,6 +572,7 @@ Correspondence theorems (depend on hex-roots data structures):
   HexRootsTheory/Component.lean
   HexRootsTheory/Glue.lean
   HexRootsTheory/Certificate.lean
+  HexRootsTheory/Transport.lean
   HexRootsTheory/Loop.lean
   HexRootsTheory/NKCertify.lean
   HexRootsTheory/NKDriver.lean

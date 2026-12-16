@@ -46,6 +46,7 @@ public import HexRootsTheory.Rouche
 public import HexRootsTheory.RoucheHomotopy
 public import HexRootsTheory.SimpleRoot
 public import HexRootsTheory.Taylor
+public import HexRootsTheory.Transport
 
 public section
 
