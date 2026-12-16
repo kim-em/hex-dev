@@ -861,6 +861,71 @@
       "previous_order": 5710,
       "capsule": "raw/f4-cactus-5fbc1b989-bcedaa778b4d.tar.xz",
       "capsule_sha256": "e186861c30a311eb68738fcc27a04c7eab884976d9d2ab42c3f2c564476ac2b2"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a128b66186a9c59181eba4ed816398c16213f0d2",
+      "commit": "88b20f8be33b175408225da4d4a7d46c26333488",
+      "pr": 11448,
+      "pr_commit": "88b20f8be33b175408225da4d4a7d46c26333488",
+      "subject": "perf(groebner): native column remap when decoding matrix rows (Part of #10987) [skip ci] (#11448)",
+      "date": "2026-12-16",
+      "order": 5713,
+      "previous_order": 5712,
+      "capsule": "raw/f4-cactus-88b20f8be-cd57c2969a68.tar.xz",
+      "capsule_sha256": "196aa9a795cf3ba21fe42c98f6459bc1b9fe9df037fe29512a5e84c20a63e39e"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a128b66186a9c59181eba4ed816398c16213f0d2",
+      "commit": "6893557716ded3df2d85c6421d5411c67c6f0218",
+      "pr": 11466,
+      "pr_commit": "6893557716ded3df2d85c6421d5411c67c6f0218",
+      "subject": "perf(groebner): native certified-exit kernels (Part of #10987) (#11466)",
+      "date": "2026-12-16",
+      "order": 5723,
+      "previous_order": 5722,
+      "capsule": "raw/f4-cactus-689355771-dcf781edbba5.tar.xz",
+      "capsule_sha256": "f6cd5857f69651eda598d03386b253954c978a1b63ff8d6f417bf6d237a9fbc9"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a128b66186a9c59181eba4ed816398c16213f0d2",
+      "commit": "c42d404fe4b92662884c7ed91ee3358aaa92514a",
+      "pr": 11449,
+      "pr_commit": "c42d404fe4b92662884c7ed91ee3358aaa92514a",
+      "subject": "perf(groebner): native signature ratio, pack and query exponent vectors (Part of #10987) (#11449)",
+      "date": "2026-12-16",
+      "order": 5724,
+      "previous_order": 5723,
+      "capsule": "raw/f4-cactus-c42d404fe-b9e827357c32.tar.xz",
+      "capsule_sha256": "200491c7a8133764ee230c144bab6155504fe0d84bc1778344113cbb113d36cb"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "c69ac8d623e1f110c9531d16b0359192ec1281a0",
+      "commit": "8a7d95f2279644585257d1df88af63d69300d9cb",
+      "pr": 11452,
+      "pr_commit": "8a7d95f2279644585257d1df88af63d69300d9cb",
+      "subject": "perf(groebner): native rewriter scan for the signature rewrite criterion (Part of #10987) (#11452)",
+      "date": "2026-12-16",
+      "order": 5729,
+      "previous_order": 5728,
+      "capsule": "raw/f4-cactus-8a7d95f22-7baa3c94f73e.tar.xz",
+      "capsule_sha256": "4540d9cbb2f270a859bfa4748e816ae21920e9da44a994fe3f3f921c240d4114"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "53b45682b679bc10705f9a3b6af470754fe02d5a",
+      "commit": "7d13678373323944487d959d3738195ab25492a8",
+      "pr": 11464,
+      "pr_commit": "7d13678373323944487d959d3738195ab25492a8",
+      "subject": "perf(groebner): batch native reducer-row translation (Part of #10987) (#11464)",
+      "date": "2026-12-16",
+      "order": 5730,
+      "previous_order": 5729,
+      "capsule": "raw/f4-cactus-7d1367837-cece6163f0a6.tar.xz",
+      "capsule_sha256": "255980af59a58b423f99dfa7984e40526afd5e684aa114de178ff8e32982e093"
     }
   ],
   "comparators": {

@@ -193,6 +193,17 @@ class CactusTests(unittest.TestCase):
             self.assertIn(") from 222222222.", history)
             self.assertIn("method 2", cactus.build_svg(data, data["frames"][-1:]))
 
+    def test_frame_host(self):
+        """`frame.json`'s `host` describes the measuring machine; frames without one say so."""
+        with tempfile.TemporaryDirectory() as directory:
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee")
+            files["frame.json"]["host"] = "dedicated machine, leased cores"
+            data = cactus.load(self.with_frame(Path(directory), files))
+            self.assertEqual([f["host"] for f in data["frames"]], [None, None, "dedicated machine, leased cores"])
+            table = cactus.build_table(data)
+            self.assertIn(f"- Host (frames 1–2): {cactus.UNRECORDED_HOST}.", table)
+            self.assertIn("- Host (frame 3): dedicated machine, leased cores.", table)
+
     def test_method2_previous_must_match(self):
         with tempfile.TemporaryDirectory() as directory:
             files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee", previous_sha="9" * 64)
