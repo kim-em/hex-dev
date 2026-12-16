@@ -35,8 +35,8 @@ output directory outside it, and executes a hashed snapshot.
 
 **Disposition.** Functional validation only. The original `native` and
 `trivial` runs used binary `3edbc350…`; the flushed, build-bound and snapshot
-runs share `d5b10c63…`, so their 5.47, 7.08 and 5.47 s spread is host
-variation on identical bytes. The canonical timeouts are censored observations.
+runs share `d5b10c63…`, so their 5.47, 7.08 and 5.47 s spread is
+variation between invocations of identical bytes; its cause was not isolated. The canonical timeouts are censored observations.
 The build-bound canonical output localizes the unfinished work to construction
 of `x³ + 1`; product-eliminant growth in generic real-algebraic multiplication
 is a plausible mechanism, but the canonical arm was not profiled. No speedup is

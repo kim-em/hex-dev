@@ -183,8 +183,11 @@ time divided by `n³` falls monotonically, as in the first capture. Between
 degrees 3 and 9 the median grows by a factor of 6.0, a local exponent of about
 1.6. Functional commands took 0.6, 3.8, 17.8 and 63.3 s. The capture again uses
 signal-floor multiplier 1 against a 33.942 ms spawn floor; ten of the 24
-batches fall below the ordinary 10× floor, so the exception documented for the
-first capture still limits what the timings show.
+batches (four at degree 3, all six at degree 5) fall below the ordinary 10×
+floor. The library SPEC does not fix this derived 3/5/7/9 ladder, so the
+multiplier-1 exception does not meet the conditions of SPEC/benchmarking.md
+for scientific use: these timings are reported observations, not scientific
+validation.
 
 **Status: open.** The `n³` declaration was never independently derived (see
 the adjacent comment in `bench/HexRealClosure/Bench.lean` and the
@@ -195,6 +198,9 @@ slower than `n³` on degrees 3–9. The counter diagnostic, on an older build
 with a different boundary, found flat selected outer counters (gcd, Yun,
 signed-chain, BKR) and growing selected sign-dispatch and integer-gcd counters;
 it does not count all coefficient operations or operand bit sizes. Closing this
-item needs either an independently derived model or the representative-observation
-route of SPEC/benchmarking.md: a source operation bound for the measured work
-and memory measurements at the measured sizes. Neither is supplied here.
+item needs one of the routes of SPEC/benchmarking.md §Choosing the complexity
+claim: an independently derived model validated on fresh measurements; a cited
+upper bound covering the timed work; or representative observations, which
+need a source explanation of which costs vary and why (operand inventories or
+attribution), an operation bound, and time and memory at sizes spanning the
+intended downstream range. Neither is supplied here.
