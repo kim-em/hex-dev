@@ -60,7 +60,7 @@ def die_with_parent():
 
 
 TERMINATING = []
-LIVE = []  # every child started, so the final cleanup can kill its process group
+LIVE = []  # unreaped children; a child's PID (its process group) stays reserved until reaped
 
 
 def terminate(signum, _frame):
@@ -72,15 +72,29 @@ def terminate(signum, _frame):
     raise SystemExit(128 + signum)
 
 
+def exited(process):
+    """Whether the child has exited, without reaping it."""
+    return os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None
+
+
+def reap(process):
+    """Kill the child's process group, then reap the child.
+
+    The child is still unreaped here, so its PID and process group cannot have
+    been reused; workers it started are killed even after it exited.
+    """
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.wait()
+    LIVE.remove(process)
+    return process.returncode
+
+
 def kill_live():
-    # Kill each child's whole process group, even when its leader has already
-    # exited, so workers it started do not survive the runner.
-    for process in LIVE:
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        process.wait()
+    while LIVE:
+        reap(LIVE[0])
 
 
 def main():
@@ -131,17 +145,15 @@ def main():
             LIVE.append(process)
             try:
                 signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
-                item['exit_code'] = process.wait(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                process.wait()
-                item.update(exit_code=process.returncode, censored=True)
+                deadline = began + timeout * 1_000_000_000
+                while not exited(process) and time.monotonic_ns() < deadline:
+                    time.sleep(0.02)
+                censored = not exited(process)
+                item['exit_code'] = reap(process)
+                if censored:
+                    item['censored'] = True
             except BaseException:
-                # No further signal may interrupt the kill and reap.
-                signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
-                os.killpg(process.pid, signal.SIGKILL)
-                process.wait()
-                item.update(exit_code=process.returncode, interrupted=True)
+                item['interrupted'] = True
                 raise
             finally:
                 item['elapsed_ns'] = time.monotonic_ns() - began
@@ -232,16 +244,13 @@ def main():
         while pending:
             for entry in list(pending):
                 arm, item, process, began, o, e = entry
-                exited = process.poll() is not None
-                now = time.monotonic_ns()  # read after poll: the exit was seen by now
+                done = exited(process)
+                now = time.monotonic_ns()  # read after the check: the exit was seen by now
                 if now - began >= args.cap * 1_000_000_000:
                     # Past the cap is censored, even if the exit is first seen now.
-                    if not exited:
-                        os.killpg(process.pid, signal.SIGKILL)
-                    process.wait()
-                    item.update(exit_code=process.returncode, censored=True)
-                elif exited:
-                    item['exit_code'] = process.returncode
+                    item.update(exit_code=reap(process), censored=True)
+                elif done:
+                    item['exit_code'] = reap(process)
                 else:
                     continue
                 item['elapsed_ns'] = now - began
@@ -281,7 +290,14 @@ def main():
         raise
     finally:
         signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
-        kill_live()
+        # A signal queued as this block began raises at most once (see
+        # `terminate`); retry so the children are always killed.
+        while True:
+            try:
+                kill_live()
+                break
+            except SystemExit:
+                continue
         for *_, o, e in procs:
             o.close(); e.close()
         record['finished_utc'] = datetime.now(timezone.utc).isoformat()

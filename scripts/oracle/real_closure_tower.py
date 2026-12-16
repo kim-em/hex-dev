@@ -76,7 +76,12 @@ def constant(level, data):
         # Numerator and denominator list coefficients by degree in eps; each
         # coefficient is a rational literal `[0, n, d]`. A constant has one each.
         _, num, den = data
-        if type(num) is not list or type(den) is not list or len(num) != 1 or len(den) != 1:
+        if type(num) is not list or type(den) is not list or len(den) != 1:
+            return None
+        if num == []:
+            # Zero: `[1, [], [[0, 1, 1]]]`.
+            return Fraction(0) if den == [[0, 1, 1]] else None
+        if len(num) != 1:
             return None
         terms = num + den
         if any(type(t) is not list or len(t) != 3 or t[0] != 0
@@ -157,15 +162,17 @@ def selects_least(level, record, found, coefficients):
                 return False
         return True
 
+    # The record's signs refer to the descriptor's defining polynomial, which
+    # is not emitted. A sign at the stage degree forces that polynomial to
+    # have the stage degree, so it is the monic stage polynomial and the signs
+    # are checked against it. Otherwise they cannot be checked, which is only
+    # accepted when the interval alone selects one root.
+    determined = bool(indices) and max(indices) == len(coefficients) - 1
     candidates = [i for i, root in enumerate(found) if bracketed(root)]
-    if len(candidates) > 1:
-        # The record's signs refer to the descriptor's defining polynomial,
-        # which is not emitted. A sign at the stage degree forces that
-        # polynomial to have the stage degree, so it is the monic stage
-        # polynomial and the signs can be checked against it.
-        if not indices or max(indices) != len(coefficients) - 1:
-            return False
+    if determined:
         candidates = [i for i in candidates if thom(found[i])]
+    elif len(candidates) > 1:
+        return False
     return candidates == [0]
 
 
