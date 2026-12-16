@@ -89,6 +89,10 @@ tag := "hex-mv-factor-eez"
 
 {docstring Hex.MvFactor.scoutPoints}
 
+{docstring Hex.MvFactor.scoutPrimes}
+
+{docstring Hex.MvFactor.tryAccepted}
+
 {docstring Hex.MvFactor.distribute?}
 
 {docstring Hex.MvFactor.factorSquarefree}

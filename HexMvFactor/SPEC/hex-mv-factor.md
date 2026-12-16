@@ -796,7 +796,7 @@ come first, and draws the coordinate signs from fresh random words. A product
 of variables then evaluates to values with pairwise distinct primes, which is
 the separation Wang's assignment needs; the image content can still share
 those primes, and such a point is rejected like any other. These points are
-larger, so they come only after the shells, in one of two ways:
+larger, so they come only after the shells, in three ways:
 
 - when the shells yield no admissible point, up to `cfg.primePoints` prime
   points are scouted exactly as the shells are;
@@ -804,15 +804,33 @@ larger, so they come only after the shells, in one of two ways:
   prime point is probed. If its image has fewer factors than the best shell
   image, the probe is placed ahead of the shell probes and the worst shell
   probe is dropped, so at most `cfg.pointScouts` probes are kept. Otherwise
-  the shell result, generator state included, is returned unchanged, so a
-  genuinely reducible target pays one extra probe.
+  the shell result, generator state included, is returned with that point
+  recorded as tried, so a genuinely reducible target pays one extra probe;
+- when the full lift at the best accepted probe fails to reconstruct and
+  its image has at least two factors, `scoutPrimes` probes up to
+  `min cfg.primePoints scoutPrimePoints` prime points, with
+  `scoutPrimePoints = 4`, skipping the points of the accepted probes and the
+  tried point of the second case, and stopping at an irreducible image. The probe with the fewest image factors, if it has
+  fewer than the failed probe, is tried next; recombination at the failed
+  probe and the remaining probes follow. When the accepted probes come from
+  the first case, this pass is skipped.
+
+The third case runs only after a failed lift. On an irreducible target
+whose small points all split, as two-factor images do too, each remaining
+shell probe and each recombination grouping up to `cfg.recombLevels` (none
+at two images) that finds enough Hensel primes is another lift, and each
+such lift fails only after the whole doubling schedule; an irreducible
+prime image ends that search. Running four probes ahead of the
+lift would charge every reducible target the extra univariate
+factorizations, which on small inputs cost as much as the whole
+factorization; a target whose first lift succeeds pays at most the single
+probe of the second case.
 
 An irreducible prime image ends EEZ lifting at once, as at a shell point; the
-checked decomposition is still certified by `checkDecomp`. When the shells
-admit a point whose image has at most two factors, the search and its
-generator state are unchanged. The prime phase is skipped when there are no
-variables besides the main one, since then the only point is the origin, and
-when `cfg.primePoints = 0` or `cfg.pointScouts = 0`.
+checked decomposition is still certified by `checkDecomp`. None of the three
+cases runs when there are no variables besides the main one, since then the
+only point is the origin, or when `cfg.primePoints = 0` or
+`cfg.pointScouts = 0`.
 
 **Preferring points with fewer image factors.** The number of
 univariate factors bounds the recombination search, and different
@@ -1476,7 +1494,8 @@ pieces in the decomposition of `lcIn i cmp' f`.
 | `sqfDecomp` | hex-mv-gcd, Yun with content recursion | `O(v · M)` multivariate gcds |
 | one point test | one evaluation and one `ZPoly` gcd | `O(t · v)` coefficient operations plus one univariate gcd |
 | point search | shells until admissible, then scouting, then prime coordinates if no shell point is admissible or every shell image has three or more factors | `≤ pointFuel + primePoints` point tests |
-| univariate factorization | `ZPoly.factorize` at degree `d₁` | one call per admissible point, so up to `pointScouts` of them |
+| prime points after a failed lift | `scoutPrimes` | `≤ min primePoints 4` point tests per failed first lift |
+| univariate factorization | `ZPoly.factorize` at degree `d₁` | one call per point whose image keeps its degree and is squarefree, so at most `pointFuel + primePoints` of them, plus four per failed first lift |
 | leading-coefficient decomposition | recursive entry at arity `n`, hoisted out of the point loop | one factorization in `v - 1` variables per main variable |
 | distribution | gcd-stripping non-divisor test, then division by the evaluated factors | `O(w²)` integer gcds plus `O(r · w)` exact divisions, and no integer factorization |
 | one lift attempt | hex-mv-hensel `liftWith` | `O(∏_{j ≠ i} (d_j + 1))` univariate solves per doubling |

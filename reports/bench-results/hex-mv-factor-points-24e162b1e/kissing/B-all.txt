@@ -1,0 +1,17 @@
+poly 0 terms 28 factors 1 ms 101 rc 0 cpu 19
+poly 1 terms 80 factors 1 ms 193 rc 0 cpu 10
+poly 2 terms 28 factors 1 ms 102 rc 0 cpu 44
+poly 3 terms 28 factors 1 ms 102 rc 0 cpu 40
+poly 4 terms 73 factors 1 ms 69 rc 0 cpu 23
+poly 5 terms 86 factors 1 ms 153 rc 0 cpu 39
+poly 6 terms 22 factors 1 ms 45 rc 0 cpu 10
+poly 7 terms 73 factors 1 ms 71 rc 0 cpu 18
+poly 8 terms 86 factors 1 ms 149 rc 0 cpu 49
+poly 9 terms 22 factors 1 ms 43 rc 0 cpu 7
+poly 10 terms 28 factors 1 ms 104 rc 0 cpu 174
+poly 11 terms 28 factors 1 ms 101 rc 0 cpu 17
+poly 12 terms 28 factors 1 ms 103 rc 0 cpu 21
+poly 13 terms 73 factors 1 ms 73 rc 0 cpu 34
+poly 14 terms 28 factors 1 ms 101 rc 0 cpu 63
+poly 15 terms 28 factors 1 ms 113 rc 0 cpu 40
+poly 16 terms 192 factors 1 ms 392 rc 0 cpu 40

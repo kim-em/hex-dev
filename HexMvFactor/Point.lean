@@ -22,7 +22,8 @@ coefficient assignment is retained in an accepted probe.  Shells are visited
 in increasing infinity norm; a fresh splitmix word gives every point in one
 shell a deterministic random ordering key.  When no shell point is
 admissible, or every admissible shell image has three or more factors,
-points with distinct prime coordinates follow.
+points with distinct prime coordinates follow; `scoutPrimes` probes a few
+more of them after a failed lift.
 -/
 
 namespace Hex.MvFactor
@@ -42,7 +43,8 @@ structure Config where
   pointShell : Nat
   /-- Maximum number of prime-coordinate points examined when no shell
   point is admissible; when every shell image has three or more factors,
-  one is tried (none when `primePoints = 0`). -/
+  one is tried, and after a failed lift at most `scoutPrimePoints` (none
+  when `primePoints = 0`). -/
   primePoints : Nat
   /-- Maximum number of candidate primes examined. -/
   primeFuel : Nat
@@ -124,7 +126,8 @@ def squareFreeImage (image : ZPoly) : Bool :=
   (ZPoly.gcd primitive derivative).size ≤ 1
 
 /-- Probe one caller-supplied point.  Factorization is deterministic, so the
-random state is returned unchanged; only shell ordering advances it.
+random state is returned unchanged; only shell and prime-point ordering
+advance it.
 
 A one-factor image is accepted without a leading-coefficient assignment,
 which is decisive only for a subject primitive in variable `i`, as the EEZ
@@ -413,6 +416,11 @@ structure PointSearchResult (n : Nat)
   lastReject : Option PointReject
   /-- Generator state after the scouting pass. -/
   rand : Rand
+  /-- Whether the accepted probes come from prime-coordinate points, because
+  no shell point was admissible. -/
+  primed : Bool
+  /-- Prime-coordinate points probed whose probes were not kept. -/
+  tried : List (Fin n → Int)
 
 /-- Insert a probe into a list sorted by increasing number of image factors, after probes
 with equally many. -/
@@ -440,10 +448,10 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
       (best : Option (Probe n cmp cmp'))
       (accepted : List (Probe n cmp cmp')) :
       List (Fin n → Int) → PointSearchResult n cmp cmp'
-    | [] => ⟨best, accepted, attempts, last, r⟩
+    | [] => ⟨best, accepted, attempts, last, r, false, []⟩
     | a :: points =>
         if fuel = 0 || scouts = cfg.pointScouts then
-          ⟨best, accepted, attempts, last, r⟩
+          ⟨best, accepted, attempts, last, r, false, []⟩
         else
           match probe cfg i cmp' a s lc r with
           | .error reject =>
@@ -458,7 +466,7 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
                     else some incumbent
               let accepted := insertProbe candidate accepted
               if candidate.images.length = 1 then
-                ⟨some candidate, accepted, attempts + 1, last, r⟩
+                ⟨some candidate, accepted, attempts + 1, last, r, false, []⟩
               else
                 go r (fuel - 1) (scouts + 1) (attempts + 1) last best
                   accepted points
@@ -479,7 +487,7 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
               if candidate.images.length < bound then
                 some ⟨some candidate,
                   (candidate :: base.accepted).take cfg.pointScouts,
-                  attempts + 1, last, base.rand⟩
+                  attempts + 1, last, base.rand, false, []⟩
               else improve bound (fuel - 1) (attempts + 1) last base points
           | .error reject =>
               improve bound (fuel - 1) (attempts + 1) (some reject) base points
@@ -489,18 +497,51 @@ def scoutPoints (cfg : Config) (i : Fin (n + 1))
   if cfg.primePoints = 0 || cfg.pointScouts = 0 || n = 0 then first
   else if first.accepted.isEmpty then
     let primed := primeOrder n cfg.primePoints first.rand
-    go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
-      first.accepted primed.1
+    { go primed.2 cfg.primePoints 0 first.attempts first.lastReject first.best
+        first.accepted primed.1 with primed := true }
   else if bestCount < 3 then first
   else
     -- Small coordinates can make an irreducible target split at every shell
     -- point; a prime-coordinate image with fewer factors is lifted first.
     -- One point suffices for that, and keeps the cost on a genuinely
     -- reducible target to one more probe; without an improvement the shell
-    -- result, generator state included, is returned unchanged.
+    -- result, generator state included, is returned with that point tried.
     let primed := primeOrder n (min cfg.primePoints 1) first.rand
     let base := { first with rand := primed.2 }
     (improve bestCount 1 first.attempts first.lastReject base
-      primed.1).getD first
+      primed.1).getD { first with tried := primed.1 }
+
+/-- Prime-coordinate points probed by `scoutPrimes`. -/
+def scoutPrimePoints : Nat := 4
+
+/-- Probe at most `min cfg.primePoints scoutPrimePoints` prime-coordinate
+points for an image with fewer than `bound` factors, stopping at an
+irreducible image and skipping the points in `seen`; none when `n = 0`,
+whose only point is the origin, or when `cfg.pointScouts = 0`.  Returns the
+probe with the fewest factors, if one beats `bound`, and the generator state
+after drawing the points. -/
+def scoutPrimes (cfg : Config) (i : Fin (n + 1))
+    (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
+    (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (bound : Nat)
+    (seen : List (Fin n → Int)) (r : Rand) : Option (Probe n cmp cmp') × Rand :=
+  let count := if n = 0 || cfg.pointScouts = 0 then 0
+    else min cfg.primePoints scoutPrimePoints
+  let primed := primeOrder n count r
+  let isSeen (a : Fin n → Int) : Bool :=
+    seen.any fun b => (List.finRange n).all fun j => a j == b j
+  let rec
+    /-- Keep the probe with the fewest image factors below `bound`. -/
+    go (found : Option (Probe n cmp cmp')) :
+      List (Fin n → Int) → Option (Probe n cmp cmp')
+    | [] => found
+    | a :: points =>
+        if isSeen a then go found points else
+        match probe cfg i cmp' a s lc primed.2 with
+        | .error _ => go found points
+        | .ok (candidate, _) =>
+            let least := (found.map (·.images.length)).getD bound
+            let found := if candidate.images.length < least then some candidate else found
+            if candidate.images.length = 1 then found else go found points
+  (go none primed.1, primed.2)
 
 end Hex.MvFactor
