@@ -54,5 +54,8 @@ theorem Context.rootsWith_finite {parent : Context registry} (policy : Isolation
   | all => simp [Context.rootsWith, RootSet.ofOutput, produced] at returned
   | finite entries =>
     exact ⟨entries, rfl, by simpa [Context.rootsWith, RootSet.ofOutput, produced] using returned.symm⟩
+  | error error =>
+    simp only [Context.rootsWith, RootSet.ofOutput, produced] at returned
+    exact nomatch returned
 
 end Hex.RealClosure.Tower
