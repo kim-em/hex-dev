@@ -83,10 +83,10 @@ levels. Output is a `QF n`.
 All of this is untrusted producer code. No budget bounds a run: the
 compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
 projection level, factorization, determinant, lifted stack member and cell,
-re-evaluated free cell, and exported root isolation, member and cell, so
-`maxHeartbeats` and cancellation stop a long run. Free-cell collection,
-answer synthesis (`solution`) and a single factorization or root isolation
-run between two ticks.
+re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
+sample, root-count fact, root isolation, resultant certificate, member and
+cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
+collection and a single root isolation run between two ticks.
 
 ## Certificates for quantifier elimination
 
@@ -243,9 +243,16 @@ goal undecided and names the hypothesis and the reifier's reason, since the
 goal may hold under it. The elimination and
 export run compiled (HexCoverings and HexCAD are precompiled), the compiled
 checker vets the certificate before it is quoted, and the kernel evaluates
-`checkQE`. The run's free cells decide whether the stated answer is right,
-so a false goal, a goal false at some parameter value, or a wrong answer is
-reported by name, separately from a certificate the checker rejects. The
+`checkQE`. The compiled check is `checkQEM`, a copy of `checkQE` with a tick at
+every cover, node, chain point, projection member and resultant; it is not
+proved equal to `checkQE`, which the kernel evaluates independently, so it only
+decides whether a certificate is rejected early. The run's free cells decide
+whether the stated answer is right, so a false goal, a goal false at some
+parameter value, or a wrong answer is reported by name, separately from a
+certificate the checker rejects. The report waits for the compiled check of a
+certificate of the run's own answer, which differs from the stated answer at a
+free sample; when that certificate fails to export or check, the tactic fails
+as for any other failure, and the front end goes on to the next method. The
 answer's atoms must be products of projection factors of the left side;
 otherwise export fails and the goal is refused. An equivalence whose
 right-hand side is not quantifier-free is proved true. Kahan's ellipse problem with a free centre

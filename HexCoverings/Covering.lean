@@ -263,28 +263,44 @@ def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option (Option Chain.Witness
 `none` when a resultant whose Sylvester matrix is larger than `Hex.CAD.Cert.replayDetSize` has
 no accepted chain certificate, so that neither export nor the replay of an exported
 certificate expands a large Laplace determinant. The checker itself does not bound the
-Laplace fallback for a certificate with missing or rejected witnesses. -/
-def mcCerts (k : Nat) (family : List KPoly) : Option Hex.CAD.Cert.ResCerts := do
+Laplace fallback for a certificate with missing or rejected witnesses. Runs `tick` before each
+resultant's witness and through the primitivity certificates (`Hex.CAD.Cert.primCertsM`). -/
+def mcCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
+    m (Option Hex.CAD.Cert.ResCerts) := do
   let cs := Hex.CAD.Cert.members k family
-  let args ← (Hex.CAD.Cert.mcArgs cs).mapM fun (f, g) =>
+  let mut args : Array (Option Chain.Witness) := #[]
+  for (f, g) in Hex.CAD.Cert.mcArgs cs do
+    tick
     let F := Chain.Fp (k := k) f
     let G := Chain.Fp (k := k) g
     match witness? F G with
-    | some w => some w
-    | none => if F.natDegree + G.natDegree ≤ Hex.CAD.Cert.replayDetSize then some none else none
-  return { args, prim := cs.map fun c =>
-    (List.range k).map fun j => Hex.CAD.Cert.primCerts k j (c.filter (!·.isEmpty)) }
+    | some w => args := args.push w
+    | none =>
+      if F.natDegree + G.natDegree ≤ Hex.CAD.Cert.replayDetSize then args := args.push none
+      else return none
+  let prim ← cs.mapM fun c =>
+    (List.range k).mapM fun j => Hex.CAD.Cert.primCertsM tick k j (c.filter (!·.isEmpty))
+  return some { args := args.toList, prim }
+
+/-- `mcCertsM` without a tick. -/
+def mcCerts (k : Nat) (family : List KPoly) : Option Hex.CAD.Cert.ResCerts :=
+  Id.run (mcCertsM (pure ()) k family)
 
 /-- Chain certificates for McCallum's projection of a required family `[q]` or `[q, d]`
-(`mcCerts`), as `mcProjectionOf` reads them, or `none` when a large resultant has none. -/
-def famCerts (k : Nat) (fam : List KPoly) : List Nat → Option Hex.CAD.Cert.ResCerts
+(`mcCertsM`), as `mcProjectionOf` reads them, or `none` when a large resultant has none. -/
+def famCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly) :
+    List Nat → m (Option Hex.CAD.Cert.ResCerts)
   | [q] => match fam[q]? with
-    | some f => mcCerts k [f]
-    | none => some {}
+    | some f => mcCertsM tick k [f]
+    | none => pure (some {})
   | [q, d] => match fam[q]?, fam[d]? with
-    | some f, some g => mcCerts k [f, g]
-    | _, _ => some {}
-  | _ => some {}
+    | some f, some g => mcCertsM tick k [f, g]
+    | _, _ => pure (some {})
+  | _ => pure (some {})
+
+/-- `famCertsM` without a tick. -/
+def famCerts (k : Nat) (fam : List KPoly) (F : List Nat) : Option Hex.CAD.Cert.ResCerts :=
+  Id.run (famCertsM (pure ()) k fam F)
 
 /-- The checked products cover the projection of the required families `fams` of a
 covering of level `k + 1` over `path`. The products are checked above level 0 only: over the

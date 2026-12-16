@@ -10,7 +10,8 @@ Oracle: none (core).
 Mode: always (core).
 
 Covered operations:
-- `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`, `Covering.refutationAuto`,
+- `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`, the native pre-check
+  `Covering.checkRefutationWithM`, `Covering.refutationAuto`,
   `Covering.refutation`, `Covering.required`,
   `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`.
 
@@ -19,6 +20,7 @@ Covered properties:
   check, over one, two and three variables; `refutationAuto` exports them with
   McCallum's projection, with product identities below `x₀`, and falls back to
   Collins' when a member is nullified over a child's point;
+- the native pre-check agrees with the checker on exported and mutated certificates;
 - mutated certificates reject: a dropped requirement, child or chain point, a
   shifted root index or chain index, a wrong defining polynomial, a wrong
   assignment, and a member with a root inside its sector;
@@ -53,8 +55,19 @@ private def certOf (φ : QF n) (ch : Characterization := .full) : Option Coverin
   | .unsat t => (Covering.refutation φ t).toOption
   | _ => none
 
-private def ok (φ : QF n) (cert : Covering.Cover) : Bool :=
-  Covering.checkRefutation n φ.kernelBody cert
+/-- The checker's verdict on `cert`, or `none` when the native pre-check
+`Covering.checkRefutationWithM` disagrees with it. -/
+private def verdict (φ : QF n) (cert : Covering.Cover) (op : Covering.Operator := .collins) :
+    Option Bool :=
+  let v := Covering.checkRefutationWith op n φ.kernelBody cert
+  if v == Id.run (Covering.checkRefutationWithM (pure ()) op n φ.kernelBody cert) then some v
+  else none
+
+/-- The checker accepts `cert`, and so does the native pre-check. -/
+private def ok (φ : QF n) (cert : Covering.Cover) : Bool := verdict φ cert == some true
+
+/-- The checker rejects `cert`, and so does the native pre-check. -/
+private def rejects (φ : QF n) (cert : Covering.Cover) : Bool := verdict φ cert == some false
 
 private def certifies (φ : QF n) (ch : Characterization) : Bool :=
   (certOf φ ch).any (ok φ)
@@ -128,14 +141,14 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
   | none => false
   | some cert@(.mk fam req chain children assign certs) =>
     ok circleParabola cert &&
-      !ok circleParabola (nested dropReq cert) &&
-      !ok circleParabola (nested shiftIndex cert) &&
-      !ok circleParabola (nested nextMember cert) &&
-      !ok circleParabola (nested shiftCells cert) &&
-      !ok circleParabola (.mk fam req chain children.dropLast assign certs) &&
-      !ok circleParabola (.mk fam req chain.dropLast children assign certs) &&
-      !ok circleParabola (.mk fam req chain children (assign.map fun _ => 0) certs) &&
-      !ok circleParabola (shiftIndex cert)
+      rejects circleParabola (nested dropReq cert) &&
+      rejects circleParabola (nested shiftIndex cert) &&
+      rejects circleParabola (nested nextMember cert) &&
+      rejects circleParabola (nested shiftCells cert) &&
+      rejects circleParabola (.mk fam req chain children.dropLast assign certs) &&
+      rejects circleParabola (.mk fam req chain.dropLast children assign certs) &&
+      rejects circleParabola (.mk fam req chain children (assign.map fun _ => 0) certs) &&
+      rejects circleParabola (shiftIndex cert)
 
 /-! # Shared endpoint -/
 
@@ -152,7 +165,7 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
       chain.map (fun b => (b.member, b.index)) == [(0, 0)] &&
       Covering.required 0 fam pts children == [[0], [1], [2], [0, 1], [0, 2]] &&
       -- `x + 1` has the root `-1` in the left ray, `x - 1` the root `1` in the right ray.
-      !ok shared (addMember 1 cert) && !ok shared (addMember 2 cert)
+      rejects shared (addMember 1 cert) && rejects shared (addMember 2 cert)
   | none => false
 
 /-! # A sector spanning several chain cells -/
@@ -167,9 +180,9 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
       children.map (·.head.1) == [.sector none (some 1), .sector (some 0) none] &&
       children.map (·.head.2.1) == [[0], [1]] &&
       assign == [0, 0, 0, 1, 1] &&
-      !ok multi (addMember 1 cert) &&
+      rejects multi (addMember 1 cert) &&
       -- The chain point `0` is not in the second sector `(0, ∞)`.
-      !ok multi (.mk fam req chain children [0, 1, 0, 1, 1] certs)
+      rejects multi (.mk fam req chain children [0, 1, 0, 1, 1] certs)
   | none => false
 
 #guard (Covering.Cell.sector none (some 1)).contains 2 &&
@@ -248,11 +261,11 @@ private partial def hasReq : Covering.Cover → Bool
     autoOp sphere ch].all (· == some .mcCallum) && autoOp nullified ch == some .collins
 #guard match search sphere with
   | .unsat t => (Covering.refutation sphere t {} .mcCallum).toOption.any fun cert =>
-    Covering.checkRefutationWith .mcCallum 3 sphere.kernelBody cert && hasReq cert
+    verdict sphere cert .mcCallum == some true && hasReq cert
   | _ => false
 #guard match search nullified with
   | .unsat t => (Covering.refutation nullified t {} .mcCallum).toOption.any fun cert =>
-    !Covering.checkRefutationWith .mcCallum 3 nullified.kernelBody cert
+    verdict nullified cert .mcCallum == some false
   | _ => false
 
 /-- Drop the chain certificates of every covering. -/

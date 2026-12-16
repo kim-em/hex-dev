@@ -207,13 +207,21 @@ where
 /-- Kernel list of `p` in its first `j` variables. -/
 abbrev toK (j : Nat) (p : Poly n) : KPoly := factOf.toK j p
 
-/-- A point with facts for the requested `(level, member)` pairs. -/
-def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) :
-    Except String Point := do
-  let sample ← exportSample vals budget.exportDegree budget.exportFuel
+/-- A point with facts for the requested `(level, member)` pairs, running `tick` before the
+sample and before each fact. -/
+def pointOfM {m : Type → Type} [Monad m] (tick : m Unit) (vals : Array RAN)
+    (reqs : List (Nat × Poly n)) (budget : Budget) : ExceptT String m Point := do
+  tick
+  let sample ← liftExcept (exportSample vals budget.exportDegree budget.exportFuel)
   let facts ← reqs.mapM fun (j, p) => do
-    return (j, toK j p, ← factOf sample vals j p budget.exportFuel)
+    tick
+    return (j, toK j p, ← liftExcept (factOf sample vals j p budget.exportFuel))
   return { sample, facts }
+
+/-- `pointOfM` without a tick. -/
+def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) :
+    Except String Point :=
+  Id.run (pointOfM (pure ()) vals reqs budget).run
 
 /-- `projection` in a monad, running `tick` before every principal subresultant coefficient
 and inside its determinant (`collinsProjectionM`). -/
@@ -320,7 +328,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let chain ← es.toList.mapM fun b => do
       tick
       return { aliases := aliasesAt b,
-               point := ← liftOption (pointOf (s.push b) reqs budget).toOption }
+               point := ← liftOption (← ((pointOfM tick (s.push b) reqs budget).run : m _)).toOption }
     let proj ← if k == 0 then pure [] else
       (← (projectionM tick k famK : m _)).mapM fun q => do
       tick
@@ -336,7 +344,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           let lo' ← lo.mapM describe
           let hi' ← hi.mapM describe
           pure (Cell.sector lo' hi')
-      let point ← liftOption (pointOf (s.push info.sample) reqs budget).toOption
+      let point ← liftOption (← ((pointOfM tick (s.push info.sample) reqs budget).run : m _)).toOption
       let level : LevelInfo n := { cell, family := fam, members }
       let path' := path ++ [level]
       match t with

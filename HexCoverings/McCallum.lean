@@ -181,31 +181,104 @@ def lzProjection (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
     ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
       rs).eraseDups
 
+/-! # Native pre-checks
+
+Ticked copies of the basis checks and projections, for a tactic's native pre-check. They are
+native only and are not proved equal to the pure functions: the kernel evaluates the pure
+checker independently, so these only decide whether a certificate is rejected early. -/
+
+/-- `anyNonzero` with `Hex.Coverings.Chain.resultantM`. Native only (see the section header). -/
+def anyNonzeroM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
+    List (List KPoly × List KPoly) → List (Option Hex.Coverings.Chain.Witness) → m Bool
+  | [], _ => pure false
+  | (v, w) :: rest, cs => do
+    if !(← Hex.Coverings.Chain.resultantM tick k cs.head?.join v w).isEmpty then return true
+    anyNonzeroM tick k rest cs.tail
+
+/-- `primIn` with `anyNonzeroM`. Native only (see the section header). -/
+def primInM {m : Type → Type} [Monad m] (tick : m Unit) (k j : Nat) (cs : List KPoly)
+    (ps : List (Option Hex.Coverings.Chain.Witness) := []) : m Bool := do
+  if !(cs.all fun q => 2 * degIn j q ≤ replayDetSize) then return false
+  let vs := cs.map (splitIn k j)
+  if vs.any (·.length ≤ 1) then return true
+  anyNonzeroM tick (k - 1) (pairs vs) ps
+
+/-- `basisOK` with `primInM`, running `tick` before each primitivity check. Native only (see
+the section header). -/
+def basisOKM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (cs : List (List KPoly))
+    (rc : ResCerts) : m Bool :=
+  cs.zipIdx.allM fun (c, i) => do
+    if !(1 < c.length) then return false
+    (List.range k).allM fun j => do
+      tick
+      primInM tick k j (c.filter (!·.isEmpty)) ((rc.prim.getD i []).getD j [])
+
+/-- `nonzeroRes` with `Hex.Coverings.Chain.resultantM`. Native only (see the section
+header). -/
+def nonzeroResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
+    List (List KPoly × List KPoly) → List (Option Hex.Coverings.Chain.Witness) →
+      m (Option (List KPoly))
+  | [], _ => pure (some [])
+  | (f, g) :: rest, cs => do
+    let r ← Hex.Coverings.Chain.resultantM tick k cs.head?.join f g
+    if r.isEmpty then return none
+    return (← nonzeroResM tick k rest cs.tail).map (r :: ·)
+
+/-- `mcProjection` with `basisOKM` and `nonzeroResM`. Native only (see the section header). -/
+def mcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly)
+    (rc : ResCerts := {}) : m (Option (List KPoly)) := do
+  let cs := members k family
+  if !(← basisOKM tick k cs rc) then return none
+  return (← nonzeroResM tick k (mcArgs cs) rc.args).map fun rs =>
+    ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
+
+/-- `lzProjection` with `basisOKM` and `nonzeroResM`. Native only (see the section header). -/
+def lzProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly)
+    (rc : ResCerts := {}) : m (Option (List KPoly)) := do
+  let cs := members k family
+  if !(← basisOKM tick k cs rc) then return none
+  return (← nonzeroResM tick k (mcArgs cs) rc.args).map fun rs =>
+    ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
+      rs).eraseDups
+
+/-! # Chain certificates -/
+
 /-- Chain certificates for the pairs that `primIn k j cs` reads: none when a coefficient is above
 the replay bound or has degree zero in `x_j`, and otherwise one per pair up to the first with a
-nonzero resultant. -/
-def primCerts (k j : Nat) (cs : List KPoly) : List (Option Hex.Coverings.Chain.Witness) :=
-  if !(cs.all fun q => 2 * degIn j q ≤ replayDetSize) then [] else
+nonzero resultant. Runs `tick` through each certificate (`Hex.Coverings.Chain.certifyM`). -/
+def primCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k j : Nat) (cs : List KPoly) :
+    m (List (Option Hex.Coverings.Chain.Witness)) := do
+  if !(cs.all fun q => 2 * degIn j q ≤ replayDetSize) then return []
   let vs := cs.map (splitIn k j)
-  if vs.any (·.length ≤ 1) then [] else
-  let rec go : List (List KPoly × List KPoly) → List (Option Hex.Coverings.Chain.Witness)
-    | [] => []
-    | (v, w) :: rest =>
-      let (c, r) := Hex.Coverings.Chain.certify (Hex.Coverings.Chain.Fp (k := k - 1) v)
-        (Hex.Coverings.Chain.Fp w)
-      if r.isEmpty then c :: go rest else [c]
-  go (pairs vs)
+  if vs.any (·.length ≤ 1) then return []
+  let mut out : Array (Option Hex.Coverings.Chain.Witness) := #[]
+  for (v, w) in pairs vs do
+    let (c, r) ← Hex.Coverings.Chain.certifyM tick (Hex.Coverings.Chain.Fp (k := k - 1) v)
+      (Hex.Coverings.Chain.Fp w)
+    out := out.push c
+    if !r.isEmpty then break
+  return out.toList
+
+/-- `primCertsM` without a tick. -/
+def primCerts (k j : Nat) (cs : List KPoly) : List (Option Hex.Coverings.Chain.Witness) :=
+  Id.run (primCertsM (pure ()) k j cs)
 
 /-- Chain certificates for the resultants of McCallum's or Lazard's projection of a family in
 `k + 1` variables (`ResCerts`), each checked by `check` before it is kept
 (`Hex.Coverings.Chain.certify`). The projection then checks each once more as it computes the
-resultants. -/
-def resCerts (k : Nat) (family : List KPoly) : ResCerts :=
+resultants. Runs `tick` through each certificate (`Hex.Coverings.Chain.certifyM`). -/
+def resCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
+    m ResCerts := do
   let cs := members k family
-  { args := (mcArgs cs).map fun (f, g) =>
-      (Hex.Coverings.Chain.certify (Hex.Coverings.Chain.Fp (k := k) f)
-        (Hex.Coverings.Chain.Fp g)).1
-    prim := cs.map fun c =>
-      (List.range k).map fun j => primCerts k j (c.filter (!·.isEmpty)) }
+  let args ← (mcArgs cs).mapM fun (f, g) => do
+    return (← Hex.Coverings.Chain.certifyM tick (Hex.Coverings.Chain.Fp (k := k) f)
+      (Hex.Coverings.Chain.Fp g)).1
+  let prim ← cs.mapM fun c =>
+    (List.range k).mapM fun j => primCertsM tick k j (c.filter (!·.isEmpty))
+  return { args, prim }
+
+/-- `resCertsM` without a tick. -/
+def resCerts (k : Nat) (family : List KPoly) : ResCerts :=
+  Id.run (resCertsM (pure ()) k family)
 
 end Hex.CAD.Cert

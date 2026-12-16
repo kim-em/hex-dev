@@ -45,6 +45,10 @@ variable {k : Nat}
 def laplace (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
 
+/-- `laplace` in a monad, running `tick` inside the determinant (`Poly.pscM`). -/
+def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
+  return MvPoly.Kernel.toList (← Poly.pscM tick f g f.natDegree g.natDegree 0)
+
 /-- Equality of lists of kernel lists. -/
 def eqLists : List KPoly → List KPoly → Bool
   | [], [] => true
@@ -137,6 +141,20 @@ def resultant (k : Nat) (w : Option Witness) (f g : List KPoly) : KPoly :=
       | some r => r
       | none => laplace (Fp (k := k) f) (Fp g)
 
+/-- `resultant` in a monad, running `tick` before the resultant and inside the Laplace
+determinant (`laplaceM`). Native only: it is not proved equal to `resultant`, and serves the
+native pre-checks (`Hex.CAD.Cert.mcProjectionM`), whose verdicts only decide early rejection
+before the kernel evaluates `resultant` itself. -/
+def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Option Witness)
+    (f g : List KPoly) : m KPoly := do
+  tick
+  match linearRes k f g with
+  | some r => pure r
+  | none =>
+    match w.bind fun w => checkFor k w f g with
+    | some r => pure r
+    | none => laplaceM tick (Fp (k := k) f) (Fp g)
+
 /-- `Σ t²` over the coefficients of the polynomials of a certificate's chain, `t` their numbers
 of terms: a measure of the monomial products the packed check performs. -/
 def squares (f g : List KPoly) (c : Cert) : Nat :=
@@ -154,27 +172,36 @@ def preferPoint (pt : Kron.Point) (squares : Nat) : Bool :=
 the substitution when an input is linear (`linearRes`), and `none` with the Laplace resultant
 when `produce`'s certificate is rejected (a constant input, or exponents beyond the packing
 bounds). The certificate is checked at its point when `preferPoint` says so, and in packed
-monomials otherwise or if the point rejects it. -/
-def certify (f g : DensePoly (Poly k)) : Option Witness × KPoly :=
+monomials otherwise or if the point rejects it. Runs `tick` first, before each check and inside
+the Laplace determinant (`laplaceM`). -/
+def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
+    m (Option Witness × KPoly) := do
+  tick
   let cf := coeffLists f
   let cg := coeffLists g
   match linearRes k cf cg with
-  | some r => (none, r)
+  | some r => return (none, r)
   | none =>
     let ordered := g.size ≤ f.size
     let cert := if ordered then produce f g else produce g f
     let packed : Witness := ⟨cf, cg, cert, none⟩
     let (a, b) := if ordered then (cf, cg) else (cg, cf)
     let pt := Kron.pointFor k a b cert
-    let viaPacked := fun (_ : Unit) =>
+    let viaPacked := fun (_ : Unit) => do
+      tick
       match checkFor k packed cf cg with
-      | some r => (some packed, r)
-      | none => (none, laplace f g)
+      | some r => return (some packed, r)
+      | none => return (none, ← laplaceM tick f g)
     if preferPoint pt (squares a b cert) then
+      tick
       let w : Witness := { packed with point := some pt }
       match checkFor k w cf cg with
-      | some r => (some w, r)
+      | some r => return (some w, r)
       | none => viaPacked ()
     else viaPacked ()
+
+/-- `certifyM` without a tick. -/
+def certify (f g : DensePoly (Poly k)) : Option Witness × KPoly :=
+  Id.run (certifyM (pure ()) f g)
 
 end Hex.Coverings.Chain

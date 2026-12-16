@@ -19,7 +19,8 @@ Covered operations:
 - Lifting and folds: `rootsOver` over irrational prefixes, `stackRoots`, `cellSample`, `decompose`, `Decomposition.samples`.
 - Solution formulas: `solution`, `Term.admits`.
 - Entry points: `qe`, `truthValue`, in partial and full mode.
-- Certificates: `Cert.certify`, `Cert.checkQE`, and Lazard certificates through
+- Certificates: `Cert.certify`, `Cert.checkQE`, the native pre-check `Cert.checkQEM`,
+  `Cert.proveM`, and Lazard certificates through
   `Cert.exportCert`; `Cert.lzProjection`.
 Covered properties:
 - Cell counts of the full decompositions of the circle, a line and `x y`,
@@ -34,6 +35,9 @@ Covered properties:
   Lazard's, which lifts over nullified factors by Lazard evaluation.
 - A solution formula is refused when a true and a false cell share a
   signature, and otherwise holds exactly at the true cells.
+- The native pre-check agrees with `checkQE` on accepted and refused certificates.
+- `proveM` reports a wrong answer only once a certificate of the run's own answer checks;
+  when that certificate fails to export, the export failure is the outcome.
 - Lazard certificates check (`checkQE`) with their nullification evidence,
   which is needed and checked, and `certify` keeps Lazard's operator.
 Covered edge cases:
@@ -248,23 +252,51 @@ where
     | .leaf c m p a v ans :: rest => .leaf c m p a (!v) ans :: rest
     | .split c m p cov ans :: rest => .split c m p (flipCover cov) ans :: rest
 
+/-- The checker's verdict on `c`, or `none` when the native pre-check `Cert.checkQEM`
+disagrees with it. -/
+private def verdict (S : Cert.Statement) (c : Cert.QECert) : Option Bool :=
+  let v := Cert.checkQE S c
+  if v == Id.run (Cert.checkQEM (pure ()) S c) then some v else none
+
 /-- A certificate exists, checks, and is refused for the negated answer and
-after flipping a leaf. -/
+after flipping a leaf, by the checker and the native pre-check alike. -/
 private def certChecks {n : Nat} (φ : Prenex n) : Bool :=
   match Cert.certify φ with
-  | .ok (r, S, c) => Cert.checkQE S c && !Cert.checkQE { S with ψ := (QF.not r.formula).kernelBody } c &&
-      !Cert.checkQE S (flipCover c)
+  | .ok (r, S, c) => verdict S c == some true &&
+      verdict { S with ψ := (QF.not r.formula).kernelBody } c == some false &&
+      verdict S (flipCover c) == some false
   | .error _ => false
 
 /-- A McCallum certificate exists for `φ` under McCallum's operator, checks, and is refused
-under Collins' operator, for the negated answer and after flipping a leaf. -/
+under Collins' operator, for the negated answer and after flipping a leaf, by the checker and
+the native pre-check alike. -/
 private def mcChecks {n : Nat} (φ : Prenex n) : Bool :=
   match Cert.certify φ { operator := .mcCallum } with
-  | .ok (r, S, c) => r.operator == .mcCallum && Cert.checkQE S c &&
-      !Cert.checkQE { S with operator := .collins } c &&
-      !Cert.checkQE { S with ψ := (QF.not r.formula).kernelBody } c &&
-      !Cert.checkQE S (flipCover c)
+  | .ok (r, S, c) => r.operator == .mcCallum && verdict S c == some true &&
+      verdict { S with operator := .collins } c == some false &&
+      verdict { S with ψ := (QF.not r.formula).kernelBody } c == some false &&
+      verdict S (flipCover c) == some false
   | .error _ => false
+
+/-- The outcome of `Cert.proveM` for the stated answer `ψ`, under the export budget `budget`. -/
+private def proveOutcome {n : Nat} (φ : Prenex n) (ψ : QF n)
+    (budget : Coverings.Budget := {}) : Option Cert.Outcome :=
+  match Id.run (Cert.proveM (pure ()) φ ψ {} budget).run with
+  | .ok (_, o) => some o
+  | .error _ => none
+
+/-- `∀ x. x² > 2`, false at `x = √2`. -/
+private def aboveTwo : Prenex 0 := pre 0 [A] (at' (X 0 * X 0 - K 2) .gt)
+
+-- A false verdict waits for the check of a certificate of the run's own answer. `aboveTwo`
+-- is false, so its stated answer `True` is wrong; the certificate of the answer `False` needs the
+-- chain point `-√2`, which no export of degree zero accepts, so the outcome is that export
+-- failure, not a false verdict. `inverseExists` is false too; `sqrtExists` is true and certifies.
+#guard proveOutcome aboveTwo .tt matches some .wrong
+#guard proveOutcome aboveTwo .tt { exportDegree := 0 } matches some (.unexported _)
+#guard proveOutcome aboveTwo .ff matches some (.certified ..)
+#guard proveOutcome inverseExists.formula .tt matches some .wrong
+#guard proveOutcome sqrtExists.formula .tt matches some (.certified ..)
 
 #guard certChecks disc.formula
 #guard certChecks sqrtExists.formula

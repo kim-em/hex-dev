@@ -35,11 +35,14 @@ member and lifted cell, so `maxHeartbeats` and cancellation interrupt it; no bud
 size. The projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins`
 chooses another); a level that is not a certified squarefree basis, or a certificate that fails to
 export or check, falls back to Collins'. Its free cells decide whether the stated answer is right,
-so a goal that is false somewhere is reported, never proved. Export checks the system before
-every sample point, root isolation, projection determinant and cell, and its error names an
-export limit that was hit. The exported certificate is vetted by the compiled
-checker, quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE` under the certificate's
-operator, and `HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the
+so a goal that is false somewhere is reported, never proved; the report waits until the compiled
+checker accepts a certificate of the run's own answer, which differs from the stated one at a free
+sample. Export checks the system before every sample point, root-count fact, root isolation,
+projection determinant, resultant certificate and cell, and its error names an export limit that
+was hit. The exported certificate is vetted by the compiled checker (`Hex.CAD.Cert.checkQEM`,
+which checks the system at every cover, node and resultant), quoted as a literal, the kernel
+evaluates `Hex.CAD.Cert.checkQE` under the certificate's operator, and
+`HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the
 formulas and their equivalence with the goal; the certificate syntax shares `nra`'s quoting.
 -/
 
@@ -119,8 +122,10 @@ declare_config_elab elabConfig Config
 
 /-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run under
 the operator of `cfg`, checked by the compiled checker before it is quoted. With `truth` the
-answer `ψ` is `True`. A false verdict is final only when no hypothesis was dropped
-(`dropped`). -/
+answer `ψ` is `True`. A false verdict is reported only after the compiled checker accepts a
+certificate of the run's own answer (`Hex.CAD.Cert.Outcome.wrong`); when that certificate fails
+to export or check, the tactic fails as for any other failure. A false verdict is final only
+when no hypothesis was dropped (`dropped`). -/
 def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bool)
     (dropped : Array Reify.Dropped) : MetaM (Hex.CAD.Cert.Statement × Hex.CAD.Cert.QECert) := do
   let refute (verdict : String) : MetaM Unit := do
@@ -133,11 +138,12 @@ def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bo
       EIO Exception _) with
     | .ok x => pure x
     | .error e => throwError "cad: failed: {e}"
-  if truth && run.result.formula matches .ff then refute "the goal is false"
   match r with
   | .wrong =>
-    refute (if truth then "the goal is false for some value of the parameters"
-      else "the stated answer disagrees with the elimination")
+    -- A false verdict: `proveM` has checked a certificate of the run's own answer.
+    refute (if !truth then "the stated answer disagrees with the elimination"
+      else if run.result.formula matches .ff then "the goal is false"
+      else "the goal is false for some value of the parameters")
     throwError "cad: the stated answer disagrees with the elimination"
   | .unexported e => throwError "cad: certificate export failed: {e}"
   | .rejected => throwError "cad: internal error: the checker rejects the exported certificate"

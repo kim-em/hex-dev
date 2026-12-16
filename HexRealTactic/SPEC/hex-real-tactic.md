@@ -371,12 +371,12 @@ budget and no projection degree bound. Each attempt runs under a fresh
 `maxHeartbeats` budget. The compiled search, projection, lifting and export
 loops of `nra` and `cad` call `Core.checkSystem` before each sample, root
 isolation, factorization, determinant, stack member, cell and exported
-member, so an attempt that runs long usually ends at the heartbeat limit and
-dispatch goes on to the next method. A single call between two polls can
-still run past the limit: one multivariate factorization or root isolation,
-`cad`'s free-cell collection and answer synthesis, and the compiled
-self-checks `Covering.checkRefutation` and `Cert.checkQE`, which replay the
-exported certificate once before the kernel does.
+member, and through the compiled self-checks `Covering.checkRefutationWithM`
+and `Cert.checkQEM`, which replay the exported certificate once before the
+kernel does, so an attempt that runs long usually ends at the heartbeat limit
+and dispatch goes on to the next method. A single call between two polls can
+still run past the limit: one root isolation, or `cad`'s free-cell
+collection.
 
 The limits that remain are named, with their values, in the error of an
 attempt that stops at one: `samplesPerLevel` and `degree` of the `nra`
