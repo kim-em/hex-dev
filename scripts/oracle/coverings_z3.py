@@ -9,19 +9,23 @@ A Lean `sat` or `unsat` verdict must agree with a definite Z3 verdict; Lean's
 `unknown` and Z3's `unknown` are not disagreements. A `sat` record must also
 carry an exact model: each coordinate has exactly one encoding, an exact
 rational or the unique root of its integer polynomial, of degree at least two
-(its leading coefficient nonzero), in an open rational interval. Z3 checks
+with a positive leading coefficient, in an open rational interval. Z3 checks
 existence and uniqueness of that root, that the root is irrational (the exact
 value of Z3's model, which is unique, is not a rational constant), and that
-the formula holds at the selected point.
-The same checks apply to the literal sample of the model certificate
-(`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`), whose
-endpoints must also be dyadic, as the SPEC's literal sample requires, and not
-roots of `m`, as the replay's Tarski query requires, and whose `m` has degree one
-when the tuple is rational, as the SPEC's rational tuples do. The sample must
-denote the canonical model, whose algebraic coordinates are checked
-irrational, so the tuple is rational exactly when every model coordinate is an
-exact rational. The record of `constant-true` is also checked with seven
-corruptions (`literal_mutations`), each of which must be rejected by the check
+the formula holds at the selected point. (Irreducibility and primitivity of
+those polynomials are checked by `coverings_flint.py`.)
+
+The literal sample of the model certificate (`θ` the unique root of `m` in
+`(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`) is checked differently, since `θ` may be
+rational: Z3 checks that `m` has exactly one root in the interval, that both
+endpoints are dyadic, as the SPEC's literal sample requires, and not roots of
+`m`, as the replay's Tarski query requires, that the formula holds at the
+sample, and that the sample is the canonical model's point; and that `m` has
+degree one when the tuple is rational, as the SPEC's rational tuples do. The
+model's algebraic coordinates are checked irrational, so the tuple is rational
+exactly when every model coordinate is an exact rational. Squarefreeness of
+`m` is checked by `coverings_flint.py`. The record of `constant-true` is also
+checked with eight corruptions (`literal_mutations`), each of which must be rejected by the check
 it targets (its message is matched). An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
@@ -55,7 +59,7 @@ REQUIRED = {
 }
 # The record whose certificate `literal_mutations` corrupts.
 MUTATED = "constant-true"
-MUTATIONS = 7
+MUTATIONS = 8
 
 
 def literal_mutations(line):
@@ -65,7 +69,8 @@ def literal_mutations(line):
     once with constant coordinates and once with the first written `t/1`. All keep the
     isolated root `0` and the point. The others corrupt the first model coordinate `0`: as
     the root of `t`, or of `t + 0 t²` (degree one, three coefficients), in `(-1, 1)`; as the
-    rational root `0` of `t (t - 2)` there; and with both a `rat` and a `poly` encoding."""
+    rational root `0` of `t (t - 2)` there; with both a `rat` and a `poly` encoding; and as
+    the root `√2` of `2 - t²` in `(1, 2)`, a negated minimal polynomial."""
     out = []
     for what, m, num, expect in (
             ("a root of m at an endpoint", [0, -1, 1], [], "a root of m at an endpoint"),
@@ -83,7 +88,9 @@ def literal_mutations(line):
              {"poly": [0, 1, 0], "lo": [-1, 1], "hi": [1, 1]}, "degree below two"),
             ("a model coordinate as the rational root of t (t - 2)",
              {"poly": [0, -2, 1], "lo": [-1, 1], "hi": [1, 1]}, "rational root"),
-            ("a model coordinate with two encodings", {"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]}, "exactly one encoding")):
+            ("a model coordinate with two encodings", {"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]}, "exactly one encoding"),
+            ("a model coordinate polynomial negated", {"poly": [2, 0, -1], "lo": [1, 1], "hi": [2, 1]},
+             "positive leading coefficient")):
         bad = json.loads(line)
         bad["model"][0] = coord
         out.append((what, bad, expect))
@@ -172,6 +179,7 @@ def coordinate(z3, x, coord):
             "malformed minimal polynomial")
     require(len(coeffs) >= 3 and coeffs[-1] != 0,
             "a model coordinate polynomial of degree below two")
+    require(coeffs[-1] > 0, "a model coordinate polynomial without a positive leading coefficient")
     lo, hi = rat(coord["lo"]), rat(coord["hi"])
     require(lo < hi, "empty isolating interval")
 

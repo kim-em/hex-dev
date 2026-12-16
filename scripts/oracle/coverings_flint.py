@@ -39,10 +39,12 @@ quotient; `m = t (t - 1)`, whose second root is the endpoint `1`; and
 coordinates and once with the first written `t/1`, whose value is still `0`.
 The algebraic
 coordinates of every canonical model must carry exactly one encoding and
-minimal polynomials (of degree at least two, primitive and irreducible over
-`ℤ`); `octic-model` with its first coordinate's polynomial multiplied by `t`,
-and `constant-true` with its first coordinate written as the root of `t` in
-`(-1, 1)` or carrying both a `rat` and a `poly` encoding, must reject.
+minimal polynomials (of degree at least two, with a positive leading
+coefficient, primitive and irreducible over `ℤ`); `octic-model` with its first
+coordinate's polynomial multiplied by `t`, and `constant-true` with its first
+coordinate written as the root of `t` in `(-1, 1)`, carrying both a `rat` and
+a `poly` encoding, or written as the root of `2 - t²` in `(1, 2)`, must
+reject.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -70,7 +72,7 @@ REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-
             "random2-2", "constant-true"}
 MUTATED = "constant-true"
 MODEL_MUTATED = "octic-model"
-MUTATIONS = 8
+MUTATIONS = 9
 
 
 def require(condition, message):
@@ -275,12 +277,14 @@ def model_mutation(line):
 
 def model_mutations(line):
     """`constant-true` with its first canonical coordinate `0` written as the root of `t` in
-    `(-1, 1)`, the same value but a rational coordinate in the algebraic encoding, and with
-    both a `rat` and a `poly` encoding; each with the rejection it must meet."""
+    `(-1, 1)`, the same value but a rational coordinate in the algebraic encoding, with both
+    a `rat` and a `poly` encoding, and as the root of the negated minimal polynomial `2 - t²`
+    in `(1, 2)`; each with the rejection it must meet."""
     out = []
     for coord, expect in (({"poly": [0, 1], "lo": [-1, 1], "hi": [1, 1]}, "degree below two"),
                           ({"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]},
-                           "exactly one encoding")):
+                           "exactly one encoding"),
+                          ({"poly": [2, 0, -1], "lo": [1, 1], "hi": [2, 1]}, "positive leading coefficient")):
         bad = json.loads(line)
         bad["model"][0] = coord
         out.append((bad, expect))
@@ -290,7 +294,8 @@ def model_mutations(line):
 def check_model_polys(flint, record):
     """Every algebraic coordinate of the canonical model carries its minimal polynomial over
     `ℤ`, as the emitter documents: each coordinate has exactly one encoding, and a `poly` has
-    degree at least two (a rational coordinate is a `rat`), is primitive and irreducible."""
+    degree at least two (a rational coordinate is a `rat`) and a positive leading coefficient,
+    and is primitive and irreducible."""
     for coord in record.get("model") or []:
         require(isinstance(coord, dict) and set(coord) in ({"rat"}, {"poly", "lo", "hi"}),
                 "a model coordinate without exactly one encoding")
@@ -299,6 +304,8 @@ def check_model_polys(flint, record):
             content, factors = p.factor()
             require(p.degree() >= 2, f"model coordinate polynomial {coord['poly']} of degree "
                     "below two: a rational coordinate in the algebraic encoding")
+            require(int(p.coeffs()[-1]) > 0, f"model coordinate polynomial {coord['poly']} "
+                    "without a positive leading coefficient")
             require(abs(content) == 1 and len(factors) == 1 and
                     factors[0][1] == 1, f"model coordinate polynomial {coord['poly']} is not "
                     "a minimal polynomial")

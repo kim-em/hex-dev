@@ -9,14 +9,15 @@ procedure through a small adapter exposing the part of the `z3` API those
 checks use. For every record the oracle rebuilds the formula from its
 normalized integer terms and decides it in `QF_NRA`. A Lean `sat` or `unsat`
 verdict must agree with a definite cvc5 verdict; Lean's `unknown` and cvc5's
-`unknown` are not disagreements. A `sat` record must carry an exact model:
-cvc5 checks that each isolating interval holds exactly one root and that the
-formula holds at the selected point, and likewise for the literal sample of
-the model certificate, whose endpoints must also be dyadic and not roots of
-`m`, and whose `m` has degree one for a rational tuple (as `coverings_z3.py`
-decides it, with each algebraic model coordinate checked irrational from
-cvc5's exact model value), with the same seven corruptions of `constant-true`
-each rejected by the check it targets. An `unsat` record must report that its refutation
+`unknown` are not disagreements. A `sat` record must carry an exact model,
+decoded as `coverings_z3.py` documents: cvc5 checks that each algebraic
+coordinate's interval holds exactly one root, which is irrational by cvc5's
+exact model value, and that the formula holds at the selected point. For the
+literal sample of the model certificate it checks that `m` has exactly one
+root in the interval, the endpoints are dyadic and not roots of `m`, the
+formula holds at the sample, the sample is the canonical model's point, and
+`m` has degree one for a rational tuple, with the same eight corruptions of
+`constant-true` each rejected by the check it targets. An `unsat` record must report that its refutation
 certificate passed the Lean checker; its content is checked by
 `coverings_refutation_flint.py`.
 

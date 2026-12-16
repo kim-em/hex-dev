@@ -332,10 +332,11 @@ private def lzLead : KPoly := k1 (c1 1)
 #guard Hex.CAD.Cert.mcProjection 1 [] == some [] && Hex.CAD.Cert.lzProjection 1 [] == some []
 #guard
   let pair := [lzBasis, k2 (y - x)]
+  let pairTrail := k1 (-x1)
   let pairRes := k1 (c1 2 * x1 * x1 + x1 - c1 1)
   Hex.CAD.Cert.mcProjection 1 pair ==
-      some [lzTrail, k1 x1, lzLead, k1 (-x1), lzRes, pairRes] &&
-    Hex.CAD.Cert.lzProjection 1 pair == some [lzTrail, lzLead, k1 (-x1), lzRes, pairRes]
+      some [lzTrail, k1 x1, lzLead, pairTrail, lzRes, pairRes] &&
+    Hex.CAD.Cert.lzProjection 1 pair == some [lzTrail, lzLead, pairTrail, lzRes, pairRes]
 
 -- Over one variable an exported certificate carries no products, so it checks with McCallum's
 -- projection when every required family is a McCallum basis, as the exported families of
