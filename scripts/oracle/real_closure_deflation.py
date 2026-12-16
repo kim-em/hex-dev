@@ -149,7 +149,8 @@ def verify_frontier(row, decode, coefficient_field):
     if not valid:
         require(row["original_count"] is None, f"{name}: count on invalid domain")
         return
-    require(set(payload) == {"active", "removed", "nodes", "cells", "order"}, f"{name}: invalid frontier fields")
+    require(set(payload) == {"active", "chain", "removed", "nodes", "cells", "order"},
+            f"{name}: invalid frontier fields")
     require(type(row["original_count"]) is int and row["original_count"] == count(coefficients, lower, upper),
             f"{name}: wrong original count")
     removed = [decode(a, depth) for a in payload["removed"]]
@@ -162,6 +163,7 @@ def verify_frontier(row, decode, coefficient_field):
     active = [decode(a, depth) for a in payload["active"]]
     require(active == expected, f"{name}: wrong active head or scalar")
     require(all(evaluate(active, root) for root in removed), f"{name}: emitted root remains active")
+    require([decode(a, depth) for a in payload["chain"]] == active, f"{name}: stale chain head")
     cells = payload["cells"]
     require(isinstance(cells, list) and bool(cells), f"{name}: no retained cells")
     nodes, cap = payload["nodes"], 2 * len(coefficients)
@@ -169,8 +171,7 @@ def verify_frontier(row, decode, coefficient_field):
     require(len(cells) == nodes + 1, f"{name}: lost or duplicated cell")
     intervals = []
     for cell in cells:
-        require(set(cell) == {"head", "lower", "upper", "count"}, f"{name}: invalid cell fields")
-        require([decode(a, depth) for a in cell["head"]] == active, f"{name}: stale pending head")
+        require(set(cell) == {"lower", "upper", "count"}, f"{name}: invalid cell fields")
         ends = []
         for key in ("lower", "upper"):
             endpoint = cell[key]

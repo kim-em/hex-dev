@@ -72,23 +72,22 @@ theorem dispatch?_success (p : DensePoly E)
     | some whole => rfl
   · rename_i bound _
     have domain := bound.domain φ hz h1 hn hs hm sign hsign p squarefree
-    have total := (Bisection.Cell.prepare?_success φ hz h1 ha hs hm sign
-      (fun a => (hsg a).2.2.1) hn hi hnat (fun a => (hsg a).1)
-      (fun a => (hsg a).2.1) p (-bound.value) bound.value).mpr domain
-    cases hcell : Bisection.Cell.prepare? sign p (-bound.value) bound.value with
-    | none => simp [hcell] at total
-    | some cell =>
-      have initial : (Bisection.Frontier.prepare? sign p (-bound.value) bound.value).isSome = true := by
-        rw [Bisection.Frontier.prepare?_isSome, hcell]
-        rfl
-      cases hp : Bisection.Frontier.prepare? sign p (-bound.value) bound.value with
-      | none => simp [hp] at initial
-      | some frontier =>
-        have refined := frontier.refine?_success φ hz h1 ha hs hm sign
-          (fun a => (hsg a).2.2.1) hn hi hnat (fun a => (hsg a).1) (fun a => (hsg a).2.1)
-        cases hr : frontier.refine? with
-        | none => simp [hr] at refined
-        | some result => simp [hr]
+    have total := (prepare_isSome φ hz ha hs hm sign (fun a => (hsg a).2.1)
+      (fun a => (hsg a).2.2.1) h1 hn hi hnat (fun a => (hsg a).1)
+      p (.finite (-bound.value)) (.finite bound.value)).mpr domain
+    have initial : (Bisection.Frontier.prepare? sign p (-bound.value) bound.value).isSome = true := by
+      rw [Bisection.Frontier.prepare?_isSome]
+      exact total
+    cases hp : Bisection.Frontier.prepare? sign p (-bound.value) bound.value with
+    | none => simp [hp] at initial
+    | some frontier =>
+      have refined := frontier.refine?_success φ hz h1 ha hs hm sign
+        (fun a => (hsg a).2.2.1) hn hi hnat (fun a => (hsg a).1) (fun a => (hsg a).2.1)
+        (Bisection.Frontier.prepare?_admissible φ hz h1 ha hs hm sign (fun a => (hsg a).2.2.1)
+          hn hi hnat (fun a => (hsg a).1) (fun a => (hsg a).2.1) hp)
+      cases hr : frontier.refine? with
+      | none => simp [hr] at refined
+      | some result => simp [hr]
 
 include hz h1 ha hs hm hn hi hnat hsign in
 /-- The checked search wrapper succeeds on the same nonzero squarefree input. -/

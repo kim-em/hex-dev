@@ -665,8 +665,8 @@ no field instance on raw syntax is required. Native examples exercise regular
 and root cuts, nonmonic and fractional heads, root-free deflated endpoints,
 root counts and invalid inputs.
 
-The capped frontier below composes these finite nodes and recomputes pending
-evidence after deflation. Descriptor completion and factor assembly are described below.
+The capped frontier below composes these finite nodes and transports pending
+cells to the deflated head. Descriptor completion and factor assembly are described below.
 
 `Mode.removed` returns the emitted coefficient point or `none`. The companion
 `BisectionRoots` proves that roots in the original interval are exactly the
@@ -706,47 +706,58 @@ open cell. Count-zero and
 count-one cells remain available; unresolved cells request BKR completion.
 This frontier is an intermediate result, not a complete `RootSet`.
 
-Each cell retains a count computed once from its actual prepared domain, with
-an equality proof tying that count to the shared query. A regular cut retains
-unchanged pending cells. A root cut recomputes every pending domain and count
-against the quotient, including previously retained count-one cells. All cells
-are bound to one current head. `Cell.bisect?` uses `splitPrepared?` on the
-selected cell's actual domain. A regular cut retains its validated derivative
-chain in both halves and checks their new endpoints through the shared
+The frontier owns one validated derivative chain for its current head. Each
+cell retains its endpoints and a count computed once, from the prepared domain
+of the split that created it. All cells are bound to the current head.
+`Frontier.bisect?` uses `splitOn?` on the frontier's chain. A regular cut
+reuses the chain for the left half, checking its endpoints through the shared
 `PreparedDomain.withEndpoints?` API. A root cut prepares the changed quotient
-head afresh. `splitPrepared?_eq` and `Cell.bisect_eq` prove equality with the
-complete results of fresh splitting, including the returned domains.
+head once with `Sturm.prepare`, which checks the left half's endpoints. The
+right half reuses the left half's chain through `withEndpoints?`. A cut
+therefore builds at most one derivative chain. `splitOn?_eq` and
+`Frontier.bisect_eq` prove equality with the complete results of fresh
+splitting, including the returned domains. A root cut transports every pending
+cell to the quotient with its endpoints and count unchanged
+(`Frontier.advance?_cells`): the cells are disjoint from the selected cell,
+which contains the cut, so no pending cell loses a root.
 
 The companion proves construction success under coefficient interpretation,
 the node bound, exact root coverage, disjoint retained intervals, distinct
 emitted values, exclusion of emitted roots from every later active head and
-strictly increasing positions (`Frontier.Ordered`).
+strictly increasing positions (`Frontier.Ordered`). Traversal success holds
+over every ordered field for frontiers whose cells are admissible domains of
+the current head (`Frontier.Admissible`), and every cut preserves that.
 The capped entry theorem also proves that traversal stops only when every
 cell has count at most one or the node allowance has been spent. These
 structural proofs use only the standard three axioms.
-`BisectionCounts` proves that retained counts plus emitted roots equal the
-original interval's root count, under an exact three-valued sign interpretation.
-This count theorem uses the proved shared query-soundness theorem and only
-the standard three axioms.
+`BisectionCounts` proves that every refined frontier is valid
+(`Frontier.refine?_valid`): each cached count, including those transported
+across root cuts, is the number of roots of the final head in its cell. This
+needs a real closed field, since a Sturm count over `ℚ` counts roots in the
+real closure. Retained counts plus emitted roots then equal the original
+interval's root count, under an exact three-valued sign interpretation. These
+count theorems use the proved shared query-soundness theorem and only the
+standard three axioms.
 
-Fifty-eight native checks cover later root cuts with earlier count-one and
-count-zero and multi-root cells, two emitted roots,
+Sixty-nine native checks cover later root cuts with earlier count-one and
+count-zero and multi-root cells, two emitted roots, transported counts against
+a fresh recount on the final head,
 positive/negative/fractional scalars,
 early stopping and close infinitesimal roots retained after the node allowance.
 Fifteen additional exact conformance rows check whole frontiers. The existing
-FLINT/SymPy oracle verifies scalar-preserving deflation, actual pending heads,
+FLINT/SymPy oracle verifies scalar-preserving deflation, the chain's head,
 root counts, emitted roots, the internal node allowance and the retained
 intervals' lack of gaps or overlaps. It independently reproduces the prescribed
 cell selection and cuts. Rejection tests cover stale heads, missing cells,
 wrong counts, gaps, overlaps, duplicated or invented roots, premature stopping
 and spending the allowance on the wrong cell.
 
-Regular cuts avoid fresh derivative-chain preparations for both halves and
-compute their root counts using `countPrepared` on those retained chains.
-`countPrepared_eq` ties every stored count to the ordinary query-one result.
-Root cuts
-still prepare both quotient domains and recompute every pending domain and
-count, including count-zero cells. No timing improvement is claimed.
+Regular cuts build no derivative chain and root cuts build one, for the
+quotient; neither prepares or counts a pending cell again. Both halves are
+counted with `countPrepared` on their prepared domains, and
+`countPrepared_eq` ties those counts to the ordinary query-one result. A
+count-one cell's descriptor domain comes from the frontier's chain through
+`PreparedDomain.withEndpoints?`.
 
 The frontier feeds descriptor completion and the complete generic root producer
 below. Native root entries, their coefficient embeddings and the compatible
@@ -850,7 +861,8 @@ capped bisection and shared descriptor enumeration. It returns a checked
 `Completion` containing the search trace and its roots in frontier order:
 every emitted cut point in place and the actual descriptor list from each
 retained cell. Count-zero cells emit nothing.
-Count-one cells use their stored prepared domain with no derivative queries;
+Count-one cells prepare their domain from the frontier's chain, checking only
+the cell's endpoints, and make no derivative queries;
 only unresolved cells invoke all-derivative enumeration. The shared singleton
 query still constructs a query-one remainder certificate and checks its replay;
 this does not claim elimination of all chain or replay work. Whole-line fallback enumerates
@@ -861,7 +873,8 @@ also remain errors and cannot become empty root sets. The companion proves an
 absent completed domain implies a zero or non-squarefree interpreted input.
 
 `Completion.coverage` proves that these actual output values are exactly all
-roots of the original input. `Completion.sorted` proves they are strictly
+roots of the original input, using the validity of the searched frontier
+(`Search.valid`) for the cached counts. `Completion.sorted` proves they are strictly
 increasing, from the ordered frontier positions, each completed value lying in
 its cell, and the shared enumeration's order theorem; `Completion.nodup`
 follows. The
@@ -875,7 +888,7 @@ the runs, restores Yun multiplicities and handles the zero-polynomial case.
 Unresolved and whole-line enumeration currently prepare the retained domains
 again; the requested upstream prepared-root enumeration API remains a subsequent
 integration. `cell_enumeration_present` and `Whole.enumeration_present` prove
-that these retained valid domains cannot return the absent-domain result. That
+that admissible retained domains cannot return the absent-domain result. That
 branch remains a diagnostic guard, using the internal system error rather than
 a descriptor-replay error.
 

@@ -43,21 +43,25 @@ structure Output (sign : E → Int) (context : Ctx) where
   roots : List (Root sign context)
 
 /-- Complete one actual cell according to its retained root count. Empty
-cells emit nothing; singleton cells query no derivatives using their stored
-prepared domain. Only unresolved cells use all-derivative enumeration. -/
+cells emit nothing; singleton cells query no derivatives, preparing their
+domain from the frontier's chain with only the endpoint guards checked. Only
+unresolved cells use all-derivative enumeration. -/
 @[expose] def completeCell {sign : E → Int} (context : Ctx) {head : DensePoly E}
-    (cell : Bisection.Cell sign head) :
+    (chain : Sturm.PreparedDomain E) (cell : Bisection.Cell sign head) :
     Except SignDet.BuildError (List (SignDet.Descriptor E Ctx sign context)) :=
   if cell.count = 0 then .ok []
   else if cell.count = 1 then
     let raw : SignDet.RawDescriptor E Ctx :=
       ⟨context, head, .finite cell.lower, .finite cell.upper, [], []⟩
-    match SignDet.buildPrepared context cell.domain [] with
-    | .error error => .error error
-    | .ok replay =>
-      match SignDet.Descriptor.ofReplay? sign context raw replay.val with
-      | none => .error .replay
-      | some descriptor => .ok [descriptor]
+    match chain.withEndpoints? (.finite cell.lower) (.finite cell.upper) with
+    | none => .error .system
+    | some domain =>
+      match SignDet.buildPrepared context domain [] with
+      | .error error => .error error
+      | .ok replay =>
+        match SignDet.Descriptor.ofReplay? sign context raw replay.val with
+        | none => .error .replay
+        | some descriptor => .ok [descriptor]
   else
     match SignDet.Descriptor.buildRoots sign context head (.finite cell.lower) (.finite cell.upper) with
     | .error error => .error error
@@ -67,18 +71,19 @@ prepared domain. Only unresolved cells use all-derivative enumeration. -/
 /-- Complete every position of an ordered frontier: emitted points stay in
 place and each cell is replaced by its descriptors in Thom order. Producer
 failures stay diagnostic. -/
-@[expose] def completeItems {sign : E → Int} (context : Ctx) {head : DensePoly E} :
+@[expose] def completeItems {sign : E → Int} (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) :
     List (Bisection.Item sign head) → Except SignDet.BuildError (List (Root sign context))
   | [] => .ok []
   | .point value :: items =>
-    match completeItems context items with
+    match completeItems context chain items with
     | .error error => .error error
     | .ok rest => .ok (.point value :: rest)
   | .cell cell :: items =>
-    match completeCell context cell with
+    match completeCell context chain cell with
     | .error error => .error error
     | .ok roots =>
-      match completeItems context items with
+      match completeItems context chain items with
       | .error error => .error error
       | .ok rest => .ok (roots.map .selected ++ rest)
 
@@ -89,7 +94,7 @@ prepares these domains again. -/
 @[expose] def Route.complete {sign : E → Int} {p : DensePoly E} (context : Ctx) :
     Route sign p → Except SignDet.BuildError (Output sign context)
   | .bounded _ frontier =>
-    match completeItems context frontier.items with
+    match completeItems context frontier.chain frontier.items with
     | .error error => .error error
     | .ok roots => .ok ⟨roots⟩
   | .whole stored =>

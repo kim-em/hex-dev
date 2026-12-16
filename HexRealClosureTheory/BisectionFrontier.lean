@@ -56,110 +56,164 @@ variable (hpos : ∀ a, sign a = 1 ↔ 0 < φ a) (hneg : ∀ a, sign a < 0 ↔ �
     (fun a b => ∀ x : K, InInterval (.finite (φ a.1)) (.finite (φ a.2)) x →
       ¬ InInterval (.finite (φ b.1)) (.finite (φ b.2)) x)
 
+/-- Every retained cell's finite open interval is an admissible query domain
+for the frontier's current head. This invariant gives traversal success over
+every ordered field. -/
+@[expose] def Frontier.Admissible (frontier : Frontier sign) : Prop :=
+  ∀ bounds ∈ frontier.cells.map (fun cell => (cell.lower, cell.upper)),
+    Domain φ hz frontier.head (.finite bounds.1) (.finite bounds.2)
+
+include hz h1 hs hm in
+omit [NatCast E] [Neg E] [Inv E] [IsStrictOrderedRing K] in
+/-- A cut keeps every admissible domain of the old head admissible for the
+head after the cut, whether or not the cut lies inside it. -/
+theorem Mode.transport_domain {p : DensePoly E} {point : E} (mode : Mode sign p point)
+    {lower upper : Endpoint E} (domain : Domain φ hz p lower upper) :
+    Domain φ hz mode.head lower upper := by
+  cases mode with
+  | regular _ => exact domain
+  | root d =>
+    exact ⟨d.quotient_nonzero φ hz h1 hs hm, d.squarefree φ hz h1 hs hm domain.2.1,
+      domain.2.2.1, d.nonvanishing φ hz h1 hs hm _ domain.2.2.2.1,
+      d.nonvanishing φ hz h1 hs hm _ domain.2.2.2.2⟩
+
+/-- One step as a permutation of the retained cells: the two halves of the
+selected cell, then every other cell with its endpoints and count unchanged. -/
+theorem Frontier.advance?_cells (frontier : Frontier sign)
+    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
+    (after : List (Item sign frontier.head))
+    (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
+    (accepted : frontier.advance? before selected after chosen = some next) :
+    ∃ split, Bisection.bisect? sign frontier.head selected.lower selected.upper = some split ∧
+      next.head = split.mode.head ∧
+      next.removed.Perm (frontier.removed ++ split.mode.removed.toList) ∧
+      (next.cells.map fun cell => (cell.lower, cell.upper, cell.count)).Perm
+        ((selected.lower, midpoint selected.lower selected.upper, Sturm.countPrepared split.left) ::
+          (midpoint selected.lower selected.upper, selected.upper, Sturm.countPrepared split.right) ::
+            (cellsOf (before ++ after)).map fun cell => (cell.lower, cell.upper, cell.count)) := by
+  obtain ⟨split, hsplit, hhead, hremoved, hcells⟩ :=
+    frontier.advance?_result before selected after chosen accepted
+  refine ⟨split, hsplit, hhead, hremoved, ?_⟩
+  rw [hcells]
+  simp only [cellsOf, List.filterMap_append, List.map_append]
+  exact List.perm_middle.trans (List.perm_middle.cons _)
+
+/-- The retained intervals after one step, up to order. -/
+private theorem Frontier.advance?_bounds (frontier : Frontier sign)
+    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
+    (after : List (Item sign frontier.head))
+    (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
+    (accepted : frontier.advance? before selected after chosen = some next) :
+    ∃ split, Bisection.bisect? sign frontier.head selected.lower selected.upper = some split ∧
+      next.head = split.mode.head ∧
+      next.removed.Perm (frontier.removed ++ split.mode.removed.toList) ∧
+      (next.cells.map (fun cell => (cell.lower, cell.upper))).Perm
+        ([(selected.lower, midpoint selected.lower selected.upper),
+          (midpoint selected.lower selected.upper, selected.upper)] ++
+            (cellsOf (before ++ after)).map (fun cell => (cell.lower, cell.upper))) := by
+  obtain ⟨split, hsplit, hhead, hremoved, hcells⟩ :=
+    frontier.advance?_cells sign before selected after chosen accepted
+  refine ⟨split, hsplit, hhead, hremoved, ?_⟩
+  have pairs := hcells.map (fun t : E × E × Int => (t.1, t.2.1))
+  simpa only [List.map_map, Function.comp_def, List.map_cons, List.cons_append,
+    List.nil_append] using pairs
+
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- Every stored finite cell has the domain of its actual current head. -/
-theorem Cell.domain_valid {p : DensePoly E} (cell : Cell sign p) :
-    Domain φ hz p (.finite cell.lower) (.finite cell.upper) := by
+/-- Every frontier's current head is semantically nonzero: it is the head of
+the frontier's validated derivative chain. -/
+theorem Frontier.head_nonzero (frontier : Frontier sign) :
+    interpret φ hz frontier.head ≠ 0 := by
   have valid := prepared_domain φ hz ha hs hm sign hneg hzero h1 hn hi hnat hpos
-    cell.domain cell.bound.1
-  simpa only [cell.bound.2.1, cell.bound.2.2.1, cell.bound.2.2.2] using valid
+    frontier.chain frontier.bound.1
+  rw [frontier.bound.2] at valid
+  exact valid.1
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- The native cell constructor succeeds exactly on admissible finite domains. -/
-theorem Cell.prepare?_success (p : DensePoly E) (lower upper : E) :
-    (Cell.prepare? sign p lower upper).isSome = true ↔
-      Domain φ hz p (.finite lower) (.finite upper) := by
-  rw [Cell.prepare?_isSome]
-  exact prepare_isSome φ hz ha hs hm sign hneg hzero h1 hn hi hnat hpos
-    p (.finite lower) (.finite upper)
+/-- The initial frontier's one cell is the admissible prepared interval. -/
+theorem Frontier.prepare?_admissible {p : DensePoly E} {lower upper : E}
+    {frontier : Frontier sign} (accepted : Frontier.prepare? sign p lower upper = some frontier) :
+    frontier.Admissible φ hz sign := by
+  obtain ⟨head, _, _, coords⟩ := Frontier.prepare?_result accepted
+  obtain ⟨domain, prepared, _⟩ := Frontier.prepare?_count accepted
+  have bound := Sturm.prepare_eq_some _ _ _ _ _ prepared
+  have valid := prepared_domain φ hz ha hs hm sign hneg hzero h1 hn hi hnat hpos domain bound.1
+  rw [bound.2.1, bound.2.2.1, bound.2.2.2] at valid
+  intro bounds member
+  rw [coords, List.mem_singleton] at member
+  subst member
+  rw [head]
+  exact valid
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- Deflation preserves all old pending domains, without requiring the cut to
-lie inside them. Both their endpoints and their counts must be recomputed. -/
-theorem Cell.reprepare?_success {p : DensePoly E} {point : E}
-    (cell : Cell sign p) (d : Deflation p point) :
-    (cell.reprepare? d.quotient).isSome = true := by
-  have old := cell.domain_valid φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg
-  unfold Cell.reprepare?
-  apply (Cell.prepare?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg
-    d.quotient cell.lower cell.upper).mpr
-  exact ⟨d.quotient_nonzero φ hz h1 hs hm, d.squarefree φ hz h1 hs hm old.2.1,
-    old.2.2.1, d.nonvanishing φ hz h1 hs hm _ old.2.2.2.1,
-    d.nonvanishing φ hz h1 hs hm _ old.2.2.2.2⟩
-
-private theorem mapM_success {α : Type u} {β : Type v} (f : α → Option β)
-    (total : ∀ a, ∃ b, f a = some b) (values : List α) :
-    ∃ result, values.mapM f = some result := by
-  induction values with
-  | nil => exact ⟨[], rfl⟩
-  | cons value values ih =>
-    obtain ⟨output, ho⟩ := total value
-    obtain ⟨rest, hr⟩ := ih
-    exact ⟨output :: rest, by simp [List.mapM_cons, ho, hr]⟩
-
-include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- Rebinding all pending cells succeeds under the same interpretation as
-shared preparation. No cell is exempt because it previously had count one. -/
-theorem Mode.reprepare?_success {p : DensePoly E} {point : E}
-    (mode : Mode sign p point) (cells : List (Cell sign p)) :
-    (mode.reprepare? cells).isSome = true := by
-  cases mode with
-  | regular _ => rfl
-  | root d =>
-    obtain ⟨pending, hp⟩ := mapM_success (fun cell : Cell sign p => cell.reprepare? d.quotient)
-      (fun cell => by
-        have h := cell.reprepare?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg d
-        cases hc : cell.reprepare? d.quotient with
-        | none => simp [hc] at h
-        | some output => exact ⟨output, rfl⟩) cells
-    change (cells.mapM (fun cell : Cell sign p => cell.reprepare? d.quotient)).isSome = true
-    rw [hp]
-    rfl
+/-- A step keeps every cell admissible for the new head. The two halves are
+the split's prepared domains; every other cell keeps its admissible interval
+through the cut, whether or not the cut is a root. -/
+theorem Frontier.advance?_admissible (frontier : Frontier sign)
+    (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
+    (after : List (Item sign frontier.head))
+    (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
+    (accepted : frontier.advance? before selected after chosen = some next)
+    (old : frontier.Admissible φ hz sign) : next.Admissible φ hz sign := by
+  obtain ⟨split, _, hhead, _, hcoords⟩ :=
+    frontier.advance?_bounds sign before selected after chosen accepted
+  obtain ⟨leftDomain, rightDomain⟩ :=
+    split.domains φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg
+  have perm := (select_perm chosen).map (fun cell => (cell.lower, cell.upper))
+  intro bounds member
+  rw [hhead]
+  have member := hcoords.mem_iff.mp member
+  simp only [List.cons_append, List.nil_append, List.mem_cons] at member
+  rcases member with rfl | rfl | member
+  · exact leftDomain
+  · exact rightDomain
+  · exact split.mode.transport_domain φ hz h1 hs hm sign
+      (old bounds (perm.mem_iff.mpr (List.mem_cons_of_mem _ member)))
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- Rebinding the items on either side of a cut succeeds under the same
-interpretation; emitted points need no check. -/
-theorem Mode.rebind?_success {p : DensePoly E} {point : E}
-    (mode : Mode sign p point) (items : List (Item sign p)) :
-    (mode.rebind? items).isSome = true := by
-  cases mode with
-  | regular _ => rfl
-  | root d =>
-    obtain ⟨out, ho⟩ := mapM_success (Item.map? (·.reprepare? d.quotient))
-      (fun item => by
-        cases item with
-        | cell c =>
-          have h := c.reprepare?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg d
-          cases hc : c.reprepare? d.quotient with
-          | none => simp [hc] at h
-          | some output => exact ⟨.cell output, by simp [Item.map?, hc]⟩
-        | point v => exact ⟨.point v, rfl⟩) items
-    change (items.mapM (Item.map? (·.reprepare? d.quotient))).isSome = true
-    rw [ho]
-    rfl
-
-include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- Every selected native step succeeds: its chosen cell supplies the domain,
-and all other cells are checked against the actual new head. -/
+/-- Every selected native step of an admissible frontier succeeds: its chosen
+cell supplies the domain of the split. -/
 theorem Frontier.advance?_success (frontier : Frontier sign)
     (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
     (after : List (Item sign frontier.head))
-    (chosen : select frontier.items = some (before, selected, after)) :
+    (chosen : select frontier.items = some (before, selected, after))
+    (admissible : frontier.Admissible φ hz sign) :
     (frontier.advance? before selected after chosen).isSome = true := by
   rw [Frontier.advance?_isSome]
-  have hsplit := bisect?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg
-    frontier.head selected.lower selected.upper
-    (selected.domain_valid φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg)
-  cases hb : Bisection.bisect? sign frontier.head selected.lower selected.upper with
-  | none => simp [hb] at hsplit
-  | some split => exact ⟨split, rfl,
-      split.mode.rebind?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg before,
-      split.mode.rebind?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg after⟩
+  have member : (selected.lower, selected.upper) ∈
+      frontier.cells.map (fun cell => (cell.lower, cell.upper)) :=
+    List.mem_map_of_mem ((select_perm chosen).mem_iff.mpr (List.mem_cons_self ..))
+  exact bisect?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg
+    frontier.head selected.lower selected.upper (admissible _ member)
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- The entire finite traversal succeeds under the shared coefficient
-interpretation, including every pending-cell recomputation. -/
-theorem traverse?_success (budget : Nat) (frontier : Frontier sign) :
+/-- Admissibility holds through the entire traversal. -/
+theorem traverse?_admissible (budget : Nat) (frontier : Frontier sign)
+    {result : Frontier sign} (accepted : traverse? budget frontier = some result)
+    (old : frontier.Admissible φ hz sign) : result.Admissible φ hz sign := by
+  induction budget generalizing frontier with
+  | zero =>
+    simp only [traverse?, Option.some.injEq] at accepted
+    subst result
+    exact old
+  | succ budget ih =>
+    simp only [traverse?] at accepted
+    split at accepted
+    · simp only [Option.some.injEq] at accepted
+      subst result
+      exact old
+    · rename_i before cell after hc
+      cases hnext : frontier.advance? before cell after hc with
+      | none => simp [hnext] at accepted
+      | some next =>
+        simp [hnext] at accepted
+        exact ih next accepted (frontier.advance?_admissible φ hz h1 ha hs hm sign
+          hzero hn hi hnat hpos hneg before cell after hc hnext old)
+
+include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
+/-- The entire finite traversal of an admissible frontier succeeds under the
+shared coefficient interpretation. -/
+theorem traverse?_success (budget : Nat) (frontier : Frontier sign)
+    (admissible : frontier.Admissible φ hz sign) :
     (traverse? budget frontier).isSome = true := by
   induction budget generalizing frontier with
   | zero => rfl
@@ -169,23 +223,24 @@ theorem traverse?_success (budget : Nat) (frontier : Frontier sign) :
     · rfl
     · rename_i before cell after hc
       have total := frontier.advance?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg
-        before cell after hc
-      cases hn : frontier.advance? before cell after hc with
-      | none => simp [hn] at total
-      | some next => simpa [hn] using ih next
+        before cell after hc admissible
+      cases hnext : frontier.advance? before cell after hc with
+      | none => simp [hnext] at total
+      | some next =>
+        simpa [hnext] using ih next (frontier.advance?_admissible φ hz h1 ha hs hm sign
+          hzero hn hi hnat hpos hneg before cell after hc hnext admissible)
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
 /-- A checked step preserves every root represented by the frontier. This
-uses the actual split and re-prepared intervals, including count-one cells. -/
+uses the actual split and the transported intervals, including count-one cells. -/
 theorem Frontier.advance?_roots (frontier : Frontier sign)
     (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
     (after : List (Item sign frontier.head))
     (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
     (accepted : frontier.advance? before selected after chosen = some next) (x : K) :
     frontier.Roots φ hz sign x ↔ next.Roots φ hz sign x := by
-  obtain ⟨split, hsplit, pending, hpending, hhead, hremoved, hcoords⟩ :=
-    frontier.advance?_result before selected after chosen accepted
-  rw [split.mode.reprepare?_endpoints _ hpending] at hcoords
+  obtain ⟨split, hsplit, hhead, hremoved, hcoords⟩ :=
+    frontier.advance?_bounds sign before selected after chosen accepted
   have perm := (select_perm chosen).map (fun cell => (cell.lower, cell.upper))
   have hr := fun r => hremoved.mem_iff (a := r)
   have hc := fun b => hcoords.mem_iff (a := b)
@@ -278,7 +333,7 @@ theorem Frontier.advance?_nonvanishing (frontier : Frontier sign)
     (accepted : frontier.advance? before selected after chosen = some next)
     (old : ∀ r ∈ frontier.removed, ¬ (interpret φ hz frontier.head).IsRoot (φ r)) :
     ∀ r ∈ next.removed, ¬ (interpret φ hz next.head).IsRoot (φ r) := by
-  obtain ⟨split, _, _, _, hhead, hremoved, _⟩ :=
+  obtain ⟨split, _, hhead, hremoved, _⟩ :=
     frontier.advance?_result before selected after chosen accepted
   intro r hr
   replace hr := hremoved.mem_iff.mp hr
@@ -329,7 +384,7 @@ theorem Frontier.advance?_distinct (frontier : Frontier sign)
     (excluded : ∀ r ∈ frontier.removed, ¬ (interpret φ hz frontier.head).IsRoot (φ r))
     (old : frontier.removed.Pairwise (fun a b => φ a ≠ φ b)) :
     next.removed.Pairwise (fun a b => φ a ≠ φ b) := by
-  obtain ⟨split, _, _, _, _, hremoved, _⟩ :=
+  obtain ⟨split, _, _, hremoved, _⟩ :=
     frontier.advance?_result before selected after chosen accepted
   refine (hremoved.pairwise_iff (fun h e => h e.symm)).mpr ?_
   rw [List.pairwise_append]
@@ -378,9 +433,8 @@ theorem Frontier.advance?_disjoint (frontier : Frontier sign)
     (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
     (accepted : frontier.advance? before selected after chosen = some next)
     (old : frontier.Disjoint φ sign) : next.Disjoint φ sign := by
-  obtain ⟨split, _, pending, hpending, _, _, hcoords⟩ :=
-    frontier.advance?_result before selected after chosen accepted
-  rw [split.mode.reprepare?_endpoints _ hpending] at hcoords
+  obtain ⟨split, _, _, _, hcoords⟩ :=
+    frontier.advance?_bounds sign before selected after chosen accepted
   have perm := (select_perm chosen).map (fun cell => (cell.lower, cell.upper))
   have symm {a b : E × E}
       (h : ∀ x : K, InInterval (.finite (φ a.1)) (.finite (φ a.2)) x →
@@ -532,13 +586,6 @@ theorem traverse?_ordered (budget : Nat) (frontier : Frontier sign)
           hzero hn hi hnat hpos hneg before cell after hc hnext old)
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- Every frontier's current head is semantically nonzero. -/
-theorem Frontier.head_nonzero (frontier : Frontier sign) :
-    interpret φ hz frontier.head ≠ 0 := by
-  obtain ⟨cell, member⟩ := List.exists_mem_of_ne_nil _ frontier.nonempty
-  exact (cell.domain_valid φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg).1
-
-include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
 /-- Disjoint retained intervals remain disjoint through the entire traversal. -/
 theorem traverse?_disjoint (budget : Nat) (frontier : Frontier sign)
     {result : Frontier sign} (accepted : traverse? budget frontier = some result)
@@ -563,10 +610,12 @@ theorem traverse?_disjoint (budget : Nat) (frontier : Frontier sign)
           hzero hn hi hnat hpos hneg before cell after hc hnext old)
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
-/-- The capped entry point succeeds under the shared coefficient interpretation. -/
-theorem Frontier.refine?_success (frontier : Frontier sign) :
+/-- The capped entry point succeeds on every admissible frontier under the
+shared coefficient interpretation. -/
+theorem Frontier.refine?_success (frontier : Frontier sign)
+    (admissible : frontier.Admissible φ hz sign) :
     frontier.refine?.isSome = true :=
-  traverse?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg _ frontier
+  traverse?_success φ hz h1 ha hs hm sign hzero hn hi hnat hpos hneg _ frontier admissible
 
 include hz h1 ha hs hm hzero hn hi hnat hpos hneg in
 /-- Preparing and refining a finite interval preserves exactly its original
@@ -604,18 +653,18 @@ theorem Frontier.refine?_spec {p : DensePoly E} {lower upper : E}
 
 end Hex.RealClosure.Bisection
 
-/-- info: 'Hex.RealClosure.Bisection.Cell.domain_valid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+/-- info: 'Hex.RealClosure.Bisection.Mode.transport_domain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Bisection.Cell.domain_valid
-/-- info: 'Hex.RealClosure.Bisection.Cell.prepare?_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#print axioms Hex.RealClosure.Bisection.Mode.transport_domain
+/-- info: 'Hex.RealClosure.Bisection.Frontier.prepare?_admissible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Bisection.Cell.prepare?_success
-/-- info: 'Hex.RealClosure.Bisection.Cell.reprepare?_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#print axioms Hex.RealClosure.Bisection.Frontier.prepare?_admissible
+/-- info: 'Hex.RealClosure.Bisection.Frontier.advance?_admissible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Bisection.Cell.reprepare?_success
-/-- info: 'Hex.RealClosure.Bisection.Mode.reprepare?_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#print axioms Hex.RealClosure.Bisection.Frontier.advance?_admissible
+/-- info: 'Hex.RealClosure.Bisection.traverse?_admissible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.RealClosure.Bisection.Mode.reprepare?_success
+#print axioms Hex.RealClosure.Bisection.traverse?_admissible
 /-- info: 'Hex.RealClosure.Bisection.Frontier.advance?_success' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RealClosure.Bisection.Frontier.advance?_success

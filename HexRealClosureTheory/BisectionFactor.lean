@@ -88,14 +88,14 @@ variable [NatCast E] [Neg E] [Inv E]
 
 include hz h1 hs hm in
 /-- One actual advancement preserves the emitted-factor product times the
-actual returned head. Re-preparing pending cells introduces no extra factor. -/
+actual returned head. Transporting pending cells introduces no extra factor. -/
 theorem Frontier.advance?_factor {sign : E → Int} (frontier : Frontier sign)
     (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
     (after : List (Item sign frontier.head))
     (chosen : select frontier.items = some (before, selected, after)) {next : Frontier sign}
     (accepted : frontier.advance? before selected after chosen = some next) :
     next.product φ hz = frontier.product φ hz := by
-  obtain ⟨split, _, _, _, head, removed, _⟩ :=
+  obtain ⟨split, _, head, removed, _⟩ :=
     frontier.advance?_result before selected after chosen accepted
   simp only [Frontier.product, head, rootProduct_perm φ removed, rootProduct_append, mul_assoc]
   rw [← split.mode.factor φ hz h1 hs hm]

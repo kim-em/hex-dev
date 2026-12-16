@@ -121,7 +121,7 @@ class DeflationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown fixture kind"):
             verify(self.changed("split constant", "kind", "unknown"))
 
-    def mutate_frontier(self, change, name="frontier reprepare count-one cell"):
+    def mutate_frontier(self, change, name="frontier transport count-one cell"):
         rows = deepcopy(self.fixtures)
         change(next(row for row in rows if row["name"] == name)["result"])
         return rows
@@ -131,10 +131,10 @@ class DeflationTests(unittest.TestCase):
         """The count-one cell (-4, 0) carried across the root-cut deflation."""
         return next(cell for cell in result["cells"] if cell["lower"] == {"finite": "-4"})
 
-    def test_rejects_stale_count_one_head(self):
-        head = next(row for row in self.fixtures if row["name"] == "frontier reprepare count-one cell")["coefficients"]
-        with self.assertRaisesRegex(ValueError, "stale pending head"):
-            verify(self.mutate_frontier(lambda result: self.retained(result).update(head=head)))
+    def test_rejects_stale_chain_head(self):
+        head = next(row for row in self.fixtures if row["name"] == "frontier transport count-one cell")["coefficients"]
+        with self.assertRaisesRegex(ValueError, "stale chain head"):
+            verify(self.mutate_frontier(lambda result: result.update(chain=head)))
 
     def test_rejects_wrong_cached_count(self):
         with self.assertRaisesRegex(ValueError, "wrong cached count"):
