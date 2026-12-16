@@ -15,8 +15,8 @@ public section
 /-!
 # Wide-literal signature and payload codec conformance checks
 
-Checks that `Signature.codec` and `BaseContext.Syntax.ofLiteral` decode wide JSON literals byte for
-byte.
+Checks that `Signature.codec` and `BaseContext.Syntax.ofLiteral` decode wide JSON literals exactly:
+the decoded literals, their lengths and the signature literal's hash match the written values.
 
 - **Oracle:** none (expected values are the literals written by `Json.writeBytes`, compared after
   decoding)

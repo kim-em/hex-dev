@@ -18,9 +18,9 @@ A tower `Root parent` is either a point of `parent` or a selected root given by 
 the extension `parent.adjoin descriptor`. `Root.context`, `Root.value`, `Root.embed`,
 `Root.conversion` and `Root.embedPoly` give its owning context, its value there and the embedding
 of `parent`; `Root.signAt` evaluates polynomial signs at the root, and `Root.compare?` /
-`Root.compare` order roots through their isolating descriptors. `Context.roots` and
-`Context.roots?` run `Roots.roots` over a tower context and materialize the output as a `RootSet`
-of `RootEntry`s with multiplicities.
+`Root.compare` order roots through their isolating descriptors. `Context.roots` runs
+`Roots.roots` and `Context.roots?` runs `Roots.roots?` (which keeps producer errors) over a tower
+context, materializing the output as a `RootSet` of `RootEntry`s with multiplicities.
 -/
 
 namespace Hex.RealClosure.Tower

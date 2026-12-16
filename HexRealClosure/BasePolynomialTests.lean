@@ -27,7 +27,7 @@ evaluation, normalization and serialization.
   - `Polynomial.read`
   - `Polynomial.write`
 - **Covered properties:**
-  - embedding commutes with evaluation and multiplication
+  - embedding commutes with evaluation at a point, including evaluation of an embedded square
   - evaluation at `δ` has the sign of the lowest nonzero coefficient
   - embedding preserves size and degree (`Polynomial.embed_size`, `Polynomial.embed_degree`)
   - `read` after `write` is the identity (`Polynomial.read_write`)

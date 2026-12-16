@@ -25,7 +25,7 @@ dependent later root.
   - `Presentation.refine?`
   - `buildReencoding`
 - **Covered properties:**
-  - the refined middle level has the quadratic defining polynomial `X² - 2`
+  - the refined middle level's defining polynomial has degree two
   - the result keeps three root levels and the first-level prefix and changes the signature
   - the transported later root satisfies `v² = 2`, `1 < v < 2`, and `v · v⁻¹ = 1`
   - the refined context rejects a value written in the original context

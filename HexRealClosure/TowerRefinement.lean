@@ -16,9 +16,9 @@ public section
 
 Given a `SignDet.Reencoding` of the descriptor selecting the top root of `parent.adjoin source`,
 `Context.refine` builds a `Refinement`: the extension by the re-encoded descriptor together with a
-transport that repacks each stored polynomial representative in the new extension
+transport that repacks each stored polynomial representative in the refined extension
 (`Context.refine_transport`). `Refinement.mapPoly`, `mapRaw` and `mapDescriptor?` move polynomials
-and later descriptors to the new extension, and `Refinement.later?` revalidates a later root
+and later descriptors to the refined extension, and `Refinement.later?` revalidates a later root
 descriptor there, producing a `Later` conversion of the next level; `Refinement.later_exists`
 shows it succeeds whenever revalidation does.
 -/

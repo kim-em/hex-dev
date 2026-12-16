@@ -24,7 +24,7 @@ including multiplicities recovered from square-free decomposition and extraction
 - **Covered properties:**
   - `-3 X² (X² - 2)³ (X - 3)⁵` has the roots `-√2, 0, √2, 3` with multiplicities `3, 2, 3, 5`, in
     strictly increasing order
-  - rational roots are returned as coefficient points
+  - the roots `0` and the cut point `1` are returned as coefficient points
   - factors without real roots contribute nothing and do not change other multiplicities
   - over `ℚ(√2)`, `Y - √2` has the simple root `√2`
 - **Covered edge cases:**

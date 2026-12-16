@@ -32,8 +32,8 @@ multiplicities, coefficient embeddings, root inclusions and ordering.
     `ℚ(√2)` has multiplicities `2, 1, 2`
   - each root vanishes on the input, embeds `0` and `1` correctly, and has an inverse when nonzero
   - root inclusions, composed with the identity and with a later linear root, preserve coefficients
-    and the selected value
-  - rational roots keep the parent signature, and selected roots extend it by one frame
+    and the sign of the selected value
+  - point roots keep the parent signature, and selected roots extend it by one frame
   - roots are strictly increasing, and `compare` is correct in both directions and on the diagonal
 - **Covered edge cases:**
   - the zero polynomial, whose root set is everything

@@ -14,7 +14,7 @@ public section
 
 A `Collection parent` is a conversion of `parent` into a shared context together with `RootMap`s
 including each collected root's context into it. `Collection.add` adds one root moved by
-`Root.move?`, extending the earlier maps through the new conversion, and `Collection.gather?` /
+`Root.move?`, extending the earlier maps through the added conversion, and `Collection.gather?` /
 `Context.collect?` fold this over a list of roots. `Context.collect` is the unchecked form, which
 panics on a revalidation failure. `Collection.gather?_sources` and `Context.collect?_sources`
 show the collected roots are exactly the inputs, in order.

@@ -20,9 +20,18 @@ under the interpreter.
 - **Covered operations:**
   - `Trivial.Checks.check`
 - **Covered properties:**
-  - those listed in `TrivialChecks`
+  - native roots of each fixture, converted through `Map.output`, equal the backend roots with
+    multiplicities
+  - `compareRoots` agrees with native root comparison, including equality of `∛2` selected from
+    the non-monic reducible `3(X³ - 2)(X - 3)` and from `X³ - 2`
+  - conversion preserves `a³ = 2`, inverses, totalized `0⁻¹ = 0`, comparison, and the nested root
+    `b² = a` selected by a Thom encoding
+  - a value written in the nested context reads back, and a predecessor value is rejected
 - **Covered edge cases:**
-  - those listed in `TrivialChecks`
+  - the zero polynomial and a constant
+  - repeated roots with algebraic coefficients
+  - a cubic with non-real conjugates
+  - a root at zero
 -/
 
 public def main : IO Unit :=

@@ -14,7 +14,7 @@ public section
 
 `Root.move?` revalidates a tower root after mapping its coefficients through a `Conversion`,
 producing a `Moved` record: the root over the converted context together with conversions from the
-converted coefficient context and from the original root context into the new root context.
+converted coefficient context and from the original root context into the extended root context.
 `Moved.point` and `Moved.selected` build the two cases, and `Root.move?_point` /
 `Root.move?_selected` state the result for each.
 -/

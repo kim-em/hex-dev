@@ -23,7 +23,7 @@ constraints, trying the root of a linear head and then cached generators and the
 `Inclusion.reuseRoot` uses such a value as the generator of a source root level.
 `Suffix.prefixes` records the inclusions of every predecessor of a suffix.
 `InclusionCache.rebuild?` rebuilds a source suffix over the target, reusing cached contexts and
-matching roots before adjoining a new level, producing a `CacheResult`; the `rebuild?_hit`,
+matching roots before adjoining a further level, producing a `CacheResult`; the `rebuild?_hit`,
 `rebuild?_reuse`, `rebuild?_miss` and `rebuild?_cached` theorems describe each case.
 -/
 

@@ -13,8 +13,8 @@ public section
 /-!
 # Tower root isolation with a chosen policy
 
-`Context.rootsWith` and `Context.rootsWith?` run `Roots.Policy.roots` with a given
-`Isolation.Policy` over a tower context and materialize the result as a `RootSet`.
+`Context.rootsWith` and `Context.rootsWith?` run `Roots.Policy.roots` and `Roots.Policy.roots?`
+with a given `Isolation.Policy` over a tower context and materialize the result as a `RootSet`.
 `Context.rootsWith_standard` and `Context.rootsWith?_standard` show the standard policy agrees
 with `Context.roots` / `Context.roots?`, and `Context.rootsWith_finite` relates a finite result to
 the policy producer's entries.

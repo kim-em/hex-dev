@@ -24,7 +24,7 @@ Checks building and reading `ValueSign` records at the root `√2` of `(X² - 2)
   - `ValueSign.find`
   - `Element.restore?`
 - **Covered properties:**
-  - memo and packet reads return the restored value with its literal polynomial `x + head`, above
+  - memo and packet reads return the restored value with its literal polynomial `x + head`, at
     the defining degree
   - readers reject an unrelated value, a different root domain, an out-of-range memo index and a
     malformed packet

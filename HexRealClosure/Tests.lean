@@ -38,7 +38,7 @@ public section
 
 Checks selected-root expressions and packed elements at `√2`, the root of `(X² - 2)(X - 3)` on
 `(1, 2)`, together with Yun's square-free decomposition, root bounds, deflation and zero-factor
-extraction; this module also imports the other `HexRealClosure` test modules.
+extraction. It also imports several of the other `HexRealClosure` test modules.
 
 - **Oracle:** none (expected values are hand-computed signs, closed-form inverses such as
   `(x - 3)⁻¹ = -(x + 3)/7`, hand-factored square-free decompositions and hand-computed bounds,
@@ -79,12 +79,12 @@ extraction; this module also imports the other `HexRealClosure` test modules.
   - stored representatives are reduced only for monic defining polynomials with integral
     coefficients
   - Yun decomposition reconstructs its input with matching degree sum, and `Yun.check` rejects
-    missing, out-of-order, overlapping, powered or non-monic factor lists
+    a wrong multiplicity and out-of-order, overlapping, powered or non-monic factor lists
   - `Bounds.check` rejects equality at the strict threshold, and `Bounds.find?` returns `4` for
     `X² - 2`
   - deflation and zero extraction remove exact roots over `ℚ` and over packed coefficients
 - **Covered edge cases:**
-  - zero and constant polynomials for Yun, bounds and deflation
+  - zero and constant polynomials for Yun and deflation, and the zero polynomial for bounds
   - inverting a literal zero and an element zero at the selected root
   - non-monic and fractional defining polynomials
   - a cofactor with no root in the interval, for which splitting yields no refinement

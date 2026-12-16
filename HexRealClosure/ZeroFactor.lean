@@ -12,7 +12,8 @@ public section
 /-!
 # Removing a power of `X` from a dense polynomial
 
-`ZeroFactor.order` counts the leading zero coefficients of a `DensePoly`, and `ZeroFactor.remove`
+`ZeroFactor.order` counts the literal zero coefficients below the first nonzero one, starting
+from the constant term, of a `DensePoly`, and `ZeroFactor.remove`
 splits off that power of `X` by slicing the coefficient array, without coefficient arithmetic.
 `remove_zero`, `remove_coeff` and `coeff_zero` describe the result.
 -/

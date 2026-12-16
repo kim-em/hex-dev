@@ -25,7 +25,7 @@ Checks `Element` arithmetic, sign and serialization over `ℚ`, `ℚ(ε)` and `�
   - `Element.read`
   - `Element.write`
 - **Covered properties:**
-  - `ε` is positive and below every positive rational, `1/ε` exceeds `10⁶`, and `δ` is below `ε`
+  - `0 < ε < 1`, `1/ε` exceeds `10⁶`, and `δ` is below `ε`
   - polynomial values are clean and values with a nontrivial denominator are not
   - `read` after `write` is the identity (`Element.read_write`)
   - noncanonical serialized fractions are normalized on read
@@ -34,7 +34,7 @@ Checks `Element` arithmetic, sign and serialization over `ℚ`, `ℚ(ε)` and `�
 - **Covered edge cases:**
   - zero
   - reading at the wrong context
-  - an empty numerator, a zero denominator or a nested malformed coefficient
+  - an empty denominator, a zero denominator or a nested malformed coefficient
   - a fraction at the rational base and an unknown signature
 -/
 

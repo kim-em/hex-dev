@@ -20,8 +20,10 @@ predecessor-coefficient polynomials with a cached sign and a unique stored zero.
 by `Context.adjoin` or restored by `Context.ofChecked`.
 
 Signs of representatives are computed by `Context.signPoly`: queries are first reduced by
-`Context.queryPoly`, then decided from interval endpoint signs (`Context.intervalSign?`), one
-Sturm query in a count-one interval (`Context.singleSign?`), or the shared BKR sign determination
+`Context.queryPoly`; a constant query takes its coefficient sign, and otherwise the sign comes from
+the linear endpoint test of `Context.intervalSign?` (with one defining-polynomial evaluation,
+`Context.rootSide`, when the endpoint signs differ in a count-one interval), one Sturm query in a
+count-one interval (`Context.singleSign?`), or the shared BKR sign determination
 (`Context.signQuery`). `Element.ofPoly` reduces by a monic clean defining polynomial
 (`Context.reduce`) and packs the result by its sign. The field operations are polynomial arithmetic
 followed by `ofPoly`; inversion uses an extended gcd against the defining polynomial

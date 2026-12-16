@@ -14,10 +14,12 @@ public section
 # Tower enlargement order conformance checks
 
 Checks `Context.enlargeWithParameter?` over `ℚ`, over an infinitesimal extension, and over towers
-with algebraic roots: the added parameter is positive and below every old positive value.
+with algebraic roots: the added parameter is positive and below each positive value in a fixed list
+of old values.
 
-- **Oracle:** none (expected values are the hand-determined signs of the listed values, such as
-  `√2 - 1414213/10⁶ > 0` and `ε⁵ > 0`)
+- **Oracle:** none (each old value's sign in the original context is the reference for its sign
+  after enlargement; the order claims compare the parameter with values such as
+  `√2 - 1414213/10⁶` and `ε⁵`)
 - **Mode:** always
 - **Covered operations:**
   - `Context.enlargeWithParameter?`

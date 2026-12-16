@@ -33,8 +33,8 @@ Checks the sign queries of `Context.adjoin` contexts at selected real roots: `qu
   - stored elements are reduced only when the defining polynomial is monic with integral
     coefficients
   - `intervalSign?` decides queries without a root in the isolating interval from endpoint signs
-  - `singleSign?` decides a linear query crossing a one-root interval from the sign of the defining
-    polynomial at the query's root
+  - `intervalSign?` decides a linear query crossing a one-root interval from the sign of the
+    defining polynomial at the query's root (`rootSide`)
   - a Thom-encoded root in a two-root interval falls back to the general sign determination
 - **Covered edge cases:**
   - negative and fractional leading coefficients and a fractional cofactor root

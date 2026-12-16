@@ -13,13 +13,14 @@ public section
 /-!
 # Staged inclusions with reordered real constants
 
-`Chain.reorder?` lifts the key-checked reordering `RealChain.reorder?` through infinitesimal
-levels with `Chain.lift?`. `Chain.reconcile?` and `PackedContext.reconcile?` use the ordered
-inclusion `subsequence?` when it exists and otherwise the reordering, so they succeed whenever the
-source constant keys are duplicate-free and contained in the target's and the target has at least
-as many infinitesimals (`PackedContext.reconcile?_success`; `PackedContext.reconcile?_isSome` for a
-duplicate-free target). `Chain.reconcile?_ordered`, `PackedContext.reconcile?_self` and
-`PackedContext.reconcile?_next` give the ordered, identity and next-infinitesimal cases.
+`Chain.reorder?` lifts the key-checked reordering `RealChain.reorder?` through infinitesimal levels
+with `Chain.lift?`. `Chain.reconcile?` and `PackedContext.reconcile?` use the ordered inclusion
+`subsequence?` when it exists and otherwise the reordering, so they succeed whenever the source and
+target constant keys are duplicate-free, the source keys are contained in the target's and the
+target has at least as many infinitesimals (`PackedContext.reconcile?_success`;
+`PackedContext.reconcile?_isSome` for a duplicate-free target). `Chain.reconcile?_ordered`,
+`PackedContext.reconcile?_self` and `PackedContext.reconcile?_next` give the ordered, identity and
+next-infinitesimal cases.
 -/
 
 namespace Hex.RealClosure.BaseContext

@@ -10,12 +10,12 @@ public import HexRealClosure.TowerSuffix
 public section
 
 /-!
-# Enlarging a tower by a new infinitesimal
+# Enlarging a tower by a further infinitesimal
 
-`Origin.enlarge?` and `Context.enlarge?` rebuild a tower context over its base extended by a new
-positive infinitesimal, revalidating each root of the stored suffix in its new predecessor and
+`Origin.enlarge?` and `Context.enlarge?` rebuild a tower context over its base extended by a further
+positive infinitesimal, revalidating each root of the stored suffix in its rebuilt predecessor and
 returning a `Conversion` from the original context, or `none` on failure. `Conversion.parameter`
-and `Rebuilt.parameter` give the new infinitesimal in the base and in the rebuilt context.
+and `Rebuilt.parameter` give the added infinitesimal in the base and in the rebuilt context.
 `Origin.extend` appends a suffix to an origin, and `Context.origin_adjoin`, `Suffix.origin`,
 `Suffix.origin_exact`, `Suffix.base_eq` and `Context.enlarge?_eq` relate `Context.origin` to the
 suffixes that built a context.

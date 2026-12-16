@@ -40,7 +40,8 @@ Checks assembly of a shared target context from several owner contexts with `Sha
     reducible defining polynomial, and independent roots adjoined in the opposite order
   - a conjugate root selected by a different interval or by a derivative sign is identified with
     the negation of the existing root
-  - a rational root stays in the coefficient field and adds no root level
+  - a linear root and a cached rational value stay in the coefficient field and add no root level,
+    while an uncached rational root selected by a reducible polynomial adds one
   - parent/child and sibling owners share their common ancestor and keep coefficient dependencies
   - a reducible defining polynomial sharing the factor `X² - 2` but selecting `√3` appends a root
     level

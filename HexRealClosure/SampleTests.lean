@@ -18,10 +18,10 @@ selected-root extension, together with sample points from `sectorBetween?` and `
 - **Mode:** always
 - **Covered operations:**
   - `partition`
-  - `Family.sections`
-  - `Family.sectors`
-  - `Family.sector?`
-  - `Family.sectorBetween?`
+  - `Partition.sections`
+  - `Partition.sectors`
+  - `Partition.sector?`
+  - `Partition.sectorBetween?`
   - `Tower.Sample.section`
 - **Covered properties:**
   - cell counts and sample sign vectors match the expected values, and each sample lies in its cell
