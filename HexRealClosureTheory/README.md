@@ -109,11 +109,12 @@ The base realization is constructed for rational and
 infinitesimal bases; for a registered constant the caller supplies its real
 value, the containment proof, its transcendence over the preceding field and
 accessibility proofs for its sign and approximation search.
-The nested checker `Sample.check?` accepts exactly the claims that hold in the
-model (`Sample.check?_isSome`) and returns the finite obligations to realize.
-Collecting the owner packings, final-context packings and provider history
-those obligations need automatically from an arbitrary live context remains
-open. See the
+For one context, `Sample.check?` accepts exactly the claims that hold in the
+model (`Sample.check?_isSome`) and returns the finite obligations to realize;
+`Tower.Live.Nested.check?_isSome` does the same for a nested request, with one
+model per owner. `Collection.realizeClaims` realizes the accepted claims at one
+ordinary reader over an actual gather. Export success for claims that hold, as
+one theorem, remains open. See the
 [specification](SPEC/hex-real-closure-theory.md) for the full contracts.
 
 # Contributing

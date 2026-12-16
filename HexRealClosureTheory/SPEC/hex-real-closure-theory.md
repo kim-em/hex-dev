@@ -13,10 +13,10 @@ distinguishes proved operations from remaining integration obligations.
 Declaration names below are the proved theorems, except where a paragraph
 says a requirement remains. Totality of the producers, under the premises each
 `_success` theorem states, and the native-union correspondence are proved.
-Nested realization is proved for the obligations the nested checker returns,
-given supplied owner packings, final-context packings and provider history;
-collecting those premises automatically from an arbitrary live context
-remains. For a registered constant the caller supplies its real value,
+Nested realization is proved for the claims the nested checker accepts over
+an actual gather (`Tower.Live.Collection.realizeClaims`); extra packing records
+are optional and default to none. Export success for claims that hold, over a
+compatible realized target base, remains to be stated as one theorem. For a registered constant the caller supplies its real value,
 containment, relative transcendence and accessibility of its sign search.
 Transport of the full live dependency DAG, definitional agreement of order
 decisions and the ordinary-kernel replay route (`Replay.check_sound`,
@@ -568,9 +568,8 @@ explicit fuel bound, or, for the sign and approximation search of a registered
 constant, by recursion on caller-supplied accessibility proofs. A fuel bound
 may be spent without error: capped bisection that exhausts its node budget
 (`traverse?_stopped`) hands the remaining frontier to complete isolation. The
-content of termination is that no internal error branch is reached on valid
-input. The `_success` theorems prove this, each under the premises it states
-(packing, for example, needs a retained scalar fact): `Context.roots?_success`, `Yun.decompose_sound`,
+`_success` theorems state termination as a successful return, each under the
+premises it states (packing, for example, needs a retained scalar fact): `Context.roots?_success`, `Yun.decompose_sound`,
 `Algebraic.Packing.build?_success`, `Algebraic.Packing.Inverse.build?_success`,
 `Conversion.Model.adjoin_exists`, `Conversion.Model.extend_exists`,
 `Context.enlarge?_exists`, `Context.collect_success`,
@@ -580,8 +579,8 @@ coefficient decisions, degree for Euclidean loops, remaining multiplicity for
 Yun, fixed finite bounds for Cauchy attempts and bisection, finite BKR recursion
 and literal size for replay. Every valid polynomial has a complete output;
 there is no cofinal schedule of global resource limits and no user threshold.
-The only unbounded search is predecessor transcendental sign, whose
-accessibility proof comes from ordered-fn's caller approximation laws. Prove
+The only unbounded searches are the predecessor transcendental sign and
+approximation refinements, whose accessibility proofs come from ordered-fn's caller approximation laws. Prove
 termination of transport by predecessor DAG order and persistent splitting by
 the strict defining-degree decrease. A polynomial's root existence alone does
 not establish executable termination.
