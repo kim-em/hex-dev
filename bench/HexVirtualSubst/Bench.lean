@@ -22,7 +22,8 @@ that estimate (`Gauss.words`, `Gauss.capPow`), and atoms sharing a power of the
 pivot's root in Gauss substitution.
 Two chains grow by one literal per level, exposed only by simplification, a
 third alternates connectives, the output of the affine elimination is simplified,
-and an `↔` chain is decided closed.
+and an `↔` chain is decided closed. A certificate trace replays repeated local
+rewrites of one atom of a large formula.
 Result checksums traverse the whole output.
 -/
 
@@ -421,6 +422,26 @@ nodes, each child visited a bounded number of times: `Θ(k²)`. -/
 setup_benchmark elimOut k => k * k with prep := prepElimOut
   where {
     paramSchedule := .custom #[4, 8, 16, 32]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `x₀ > 0 ∧ c`, where `c` is a chain of `k` further atoms, with `k`. -/
+def prepReplay (k : Nat) : Nat × Formula :=
+  (k, .and (.atom [([1], 1)] .gt)
+    ((List.range k).foldl (fun c (i : Nat) => .and (.atom [([1], 1), ([], ((i + 1 : Nat) : Int))] .gt) c) .tt))
+/-- Replay `k` fold steps at the first conjunct. -/
+def replay (p : Nat × Formula) := (applyTrace {} (List.replicate p.1 (.fold [0])) p.2).isSome
+
+/- Cost model: the trace is built in `Θ(k)`; the formula's `Θ(k)` nodes and
+terms are counted once; each step
+rewrites one atom at depth one and adjusts the counts by the replaced and
+replacing atoms (`applyTraceImpl`): `Θ(k)`. -/
+setup_benchmark replay k => k with prep := prepReplay
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3

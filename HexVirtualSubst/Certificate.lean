@@ -428,7 +428,7 @@ def fits (budget : Budget) (φ : Formula) : Bool :=
 
 /-- Apply a trace in order. Each step's witnesses and each intermediate formula
 must fit the budget. -/
-def applyTrace (budget : Budget) : List Step → Formula → Option Formula
+noncomputable def applyTrace (budget : Budget) : List Step → Formula → Option Formula
   | [], φ => some φ
   | s :: ss, φ =>
     if s.size ≤ budget.maxTerms then
@@ -436,6 +436,228 @@ def applyTrace (budget : Budget) : List Step → Formula → Option Formula
       | some ψ => if fits budget ψ then applyTrace budget ss ψ else none
       | none => none
     else none
+
+/-! # Compiled trace replay
+
+`applyTrace` recounts the whole formula after every step. The compiled replay
+(`applyTraceImpl`) runs the first step as `applyTrace` does, counting its
+result once in `O(f + T)` for `f` nodes and `T` polynomial terms, and then
+adjusts the counts by the subformula each later step replaces. Each later
+step's counting costs its path length plus the replaced and replacing
+subformulas; the step's own work (`Step.size`, polynomial arithmetic and
+normalization, guard lookup) is as before. -/
+
+/-- An edit's result, with the node and term counts of the subformula it
+replaced (`oN`, `oT`) and of its replacement (`nN`, `nT`), in one cell. -/
+inductive Edit where
+  | fail
+  | done (ψ : Formula) (oN oT nN nT : Nat)
+
+/-- Rebuild the context `k` around an edit's result. -/
+@[inline] def Edit.wrap (k : Formula → Formula) : Edit → Edit
+  | .fail => .fail
+  | .done ψ oN oT nN nT => .done (k ψ) oN oT nN nT
+
+/-- `f`, with the counts of its input and output. -/
+def withCounts (f : Formula → Option Formula) (φ : Formula) : Edit :=
+  match f φ with
+  | some ψ => .done ψ (Formula.nodeCount φ) (Formula.termCount φ) (Formula.nodeCount ψ)
+      (Formula.termCount ψ)
+  | none => .fail
+
+/-- `modifyAt`, for an edit that reports counts. -/
+def modifyC (f : Formula → Edit) : List Nat → Formula → Edit
+  | [], φ => f φ
+  | 0 :: path, .not p => (modifyC f path p).wrap (.not ·)
+  | 0 :: path, .and p q => (modifyC f path p).wrap (.and · q)
+  | 1 :: path, .and p q => (modifyC f path q).wrap (.and p ·)
+  | 0 :: path, .or p q => (modifyC f path p).wrap (.or · q)
+  | 1 :: path, .or p q => (modifyC f path q).wrap (.or p ·)
+  | _, _ => .fail
+
+/-- An edit of `φ` that agrees with `g` and whose result has the counts of `φ`,
+less those of the replaced subformula, plus those of its replacement. -/
+def Edit.Good (φ : Formula) (g : Formula → Option Formula) : Edit → Prop
+  | .fail => g φ = none
+  | .done ψ oN oT nN nT => g φ = some ψ ∧
+      Formula.nodeCount ψ + oN = Formula.nodeCount φ + nN ∧
+      Formula.termCount ψ + oT = Formula.termCount φ + nT
+
+theorem withCounts_good (f : Formula → Option Formula) (φ : Formula) :
+    (withCounts f φ).Good φ f := by
+  unfold withCounts
+  cases h : f φ with
+  | none => exact h
+  | some ψ => exact ⟨h, by omega, by omega⟩
+
+private theorem modifyAt_not (g : Formula → Option Formula) (path : List Nat) (p : Formula) :
+    modifyAt g (0 :: path) (.not p) = (modifyAt g path p).map .not := rfl
+private theorem modifyAt_and₀ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (0 :: path) (.and p q) = (modifyAt g path p).map (.and · q) := rfl
+private theorem modifyAt_and₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (1 :: path) (.and p q) = (modifyAt g path q).map (.and p ·) := rfl
+private theorem modifyAt_or₀ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (0 :: path) (.or p q) = (modifyAt g path p).map (.or · q) := rfl
+private theorem modifyAt_or₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (1 :: path) (.or p q) = (modifyAt g path q).map (.or p ·) := rfl
+
+theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
+    (hf : ∀ φ, (f φ).Good φ g) :
+    ∀ (path : List Nat) (φ : Formula), (modifyC f path φ).Good φ (modifyAt g path)
+  | [], φ => hf φ
+  | 0 :: path, .not p => by
+    have ih := modifyC_good hf path p
+    simp only [modifyC]
+    cases h : modifyC f path p with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_not]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_not], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 0 :: path, .and p q => by
+    have ih := modifyC_good hf path p
+    simp only [modifyC]
+    cases h : modifyC f path p with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_and₀]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_and₀], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 1 :: path, .and p q => by
+    have ih := modifyC_good hf path q
+    simp only [modifyC]
+    cases h : modifyC f path q with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_and₁]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_and₁], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 0 :: path, .or p q => by
+    have ih := modifyC_good hf path p
+    simp only [modifyC]
+    cases h : modifyC f path p with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_or₀]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_or₀], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 1 :: path, .or p q => by
+    have ih := modifyC_good hf path q
+    simp only [modifyC]
+    cases h : modifyC f path q with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_or₁]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_or₁], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 0 :: _, .atom .. | 0 :: _, .tt | 0 :: _, .ff | 1 :: _, .atom .. | 1 :: _, .tt | 1 :: _, .ff
+  | 1 :: _, .not _ => rfl
+  | (_ + 2) :: _, φ => by cases φ <;> rfl
+
+/-- `Step.apply`, reporting the counts of the subformula it replaces. -/
+def Step.applyC : Step → Formula → Edit
+  | .fold path => modifyC (withCounts fun
+      | .atom p c => some (mkAtom (MvPoly.Kernel.normalize p) c)
+      | _ => none) path
+  | .scale path a b q => modifyC (withCounts (scaleAtom a b q)) path
+  | .guarded path inner gs q => modifyC (fun
+      | .and g body =>
+        if guardsIn gs g then (modifyC (withCounts (guardAtom gs q)) inner body).wrap (.and g ·)
+        else .fail
+      | _ => .fail) path
+
+theorem Step.applyC_good (s : Step) (φ : Formula) : (s.applyC φ).Good φ s.apply := by
+  cases s with
+  | fold path => exact modifyC_good (withCounts_good _) path φ
+  | scale path a b q => exact modifyC_good (withCounts_good _) path φ
+  | guarded path inner gs q =>
+    refine modifyC_good (fun χ => ?_) path φ
+    cases χ with
+    | and g body =>
+      simp only
+      split
+      · have ih := modifyC_good (withCounts_good (guardAtom gs q)) inner body
+        cases h : modifyC (withCounts (guardAtom gs q)) inner body with
+        | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, *]
+        | done ψ oN oT nN nT =>
+          rw [h] at ih
+          obtain ⟨h1, h2, h3⟩ := ih
+          refine ⟨by simp [*], ?_, ?_⟩ <;>
+            simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+      · simp [Edit.Good, *]
+    | _ => simp [Edit.Good]
+
+/-- `applyTrace` from the node and term counts `k`, `t` of `φ`. -/
+def applyTraceFrom (budget : Budget) : Nat → Nat → List Step → Formula → Option Formula
+  | _, _, [], φ => some φ
+  | k, t, s :: ss, φ =>
+    if s.size ≤ budget.maxTerms then
+      match s.applyC φ with
+      | .done ψ oN oT nN nT =>
+        let k := k + nN - oN
+        if k ≤ budget.maxNodes then
+          let t := t + nT - oT
+          if t ≤ budget.maxTerms then applyTraceFrom budget k t ss ψ else none
+        else none
+      | .fail => none
+    else none
+
+theorem applyTraceFrom_eq (budget : Budget) :
+    ∀ (ss : List Step) (φ : Formula),
+      applyTraceFrom budget (Formula.nodeCount φ) (Formula.termCount φ) ss φ =
+        applyTrace budget ss φ
+  | [], φ => rfl
+  | s :: ss, φ => by
+    simp only [applyTraceFrom, applyTrace]
+    split
+    · have hg := s.applyC_good φ
+      cases h : s.applyC φ with
+      | fail => rw [h] at hg; simp only [Edit.Good] at hg; simp [hg]
+      | done ψ oN oT nN nT =>
+        rw [h] at hg
+        obtain ⟨h1, h2, h3⟩ := hg
+        have e1 : Formula.nodeCount φ + nN - oN = Formula.nodeCount ψ := by omega
+        have e2 : Formula.termCount φ + nT - oT = Formula.termCount ψ := by omega
+        simp only [h1, e1, e2, fits, applyTraceFrom_eq budget ss ψ]
+        by_cases a : Formula.nodeCount ψ ≤ budget.maxNodes <;>
+          by_cases b : Formula.termCount ψ ≤ budget.maxTerms <;> simp [a, b]
+    · rfl
+
+/-- `applyTrace`, counting the first step's result once and adjusting the
+counts after that (`applyTrace_eq_applyTraceImpl`). -/
+def applyTraceImpl (budget : Budget) : List Step → Formula → Option Formula
+  | [], φ => some φ
+  | s :: ss, φ =>
+    if s.size ≤ budget.maxTerms then
+      match s.apply φ with
+      | some ψ =>
+        let k := Formula.nodeCount ψ
+        if k ≤ budget.maxNodes then
+          let t := Formula.termCount ψ
+          if t ≤ budget.maxTerms then applyTraceFrom budget k t ss ψ else none
+        else none
+      | none => none
+    else none
+
+@[csimp] theorem applyTrace_eq_applyTraceImpl : @applyTrace = @applyTraceImpl := by
+  funext budget ss φ
+  cases ss with
+  | nil => rfl
+  | cons s ss =>
+    simp only [applyTrace, applyTraceImpl]
+    split
+    · split
+      · rename_i ψ _
+        have e := applyTraceFrom_eq budget ss ψ
+        by_cases h1 : Formula.nodeCount ψ ≤ budget.maxNodes <;>
+          by_cases h2 : Formula.termCount ψ ≤ budget.maxTerms <;> simp [fits, h1, h2, e]
+      · rfl
+    · rfl
 
 /-- A proposed elimination output with the trace rewriting the exact output
 towards it. -/
@@ -446,14 +668,29 @@ structure Proposal where
 
 /-! # Checkers -/
 
+/-- `decide (l.length ≤ k)`, reading at most `k + 1` cells. -/
+def lengthLe {α : Type} : List α → Nat → Bool
+  | [], _ => true
+  | _ :: _, 0 => false
+  | _ :: l, k + 1 => lengthLe l k
+
+theorem lengthLe_eq {α : Type} : ∀ (l : List α) (k : Nat), lengthLe l k = decide (l.length ≤ k)
+  | [], _ => by simp [lengthLe]
+  | _ :: _, 0 => by simp [lengthLe]
+  | _ :: l, k + 1 => by simp [lengthLe, lengthLe_eq l k]
+
+/-- The checks on a proposal that do not depend on the eliminated formula. -/
+def Proposal.admissible (n : Nat) (budget : Budget) (p : Proposal) : Bool :=
+  decide (p.output.Valid n) && fits budget p.output && lengthLe p.trace budget.maxSteps
+
 namespace Kernel
 
 /-- Accept the proposal `p` as the elimination of the last coordinate of `φ`
 (arity `n + 1`) under `q`, when its output has arity `n`, is within the node
 and term budgets, and is the exact output rewritten by its trace, or
 sign-equivalent to it. -/
-def checkElim (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget : Budget := {})
-    (maxRows : Nat := 100000) : Bool :=
+noncomputable def checkElim (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
+    (budget : Budget := {}) (maxRows : Nat := 100000) : Bool :=
   match elimQuant q n φ budget with
   | .success χ =>
     match applyTrace budget p.trace χ with
@@ -464,6 +701,30 @@ def checkElim (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget :
           signEquiv (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows)
     | none => false
   | .declined _ => false
+
+/-- `checkElim`, rejecting an overlong trace or an invalid or oversized output
+before eliminating (`checkElim_eq_checkElimImpl`). -/
+def checkElimImpl (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
+    (budget : Budget := {}) (maxRows : Nat := 100000) : Bool :=
+  p.admissible n budget &&
+    match elimQuant q n φ budget with
+    | .success χ =>
+      match applyTrace budget p.trace χ with
+      | some χ =>
+        p.output == χ ||
+          signEquiv (Formula.normalizeAtoms χ) (Formula.normalizeAtoms p.output) maxRows
+      | none => false
+    | .declined _ => false
+
+@[csimp] theorem checkElim_eq_checkElimImpl : @checkElim = @checkElimImpl := by
+  funext q n φ p budget maxRows
+  unfold checkElim checkElimImpl Proposal.admissible
+  rw [lengthLe_eq]
+  split
+  · split
+    · rfl
+    · simp
+  · simp
 
 /-- Check a certificate for the prefix `qs` over the free arity `n`: one
 proposed output per quantifier, in prefix order (the outermost quantifier's
@@ -481,8 +742,7 @@ def checkPrefix (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Pro
 /-- Why `checkElim q n χ p` rejects the proposal `p`, assuming it does. -/
 def rejection (q : Quantifier) (n : Nat) (χ : Formula) (p : Proposal) (budget : Budget)
     (maxRows : Nat) : Reason :=
-  if !(decide (p.output.Valid n) && fits budget p.output &&
-      decide (p.trace.length ≤ budget.maxSteps)) then .certificateRejected else
+  if !p.admissible n budget then .certificateRejected else
   match elimQuant q n χ budget with
   | .declined r => r
   | .success χ' =>
@@ -512,8 +772,9 @@ def checkSteps (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Prop
 first, as its coordinate and reason. `replayBudget` means the sign table
 exceeds `maxRows`; `certificateRejected` means the proposal disagrees with the
 exact output on some sign assignment or its trace does not apply. The steps are
-checked in one innermost-first pass; the failing step's elimination and trace are
-then replayed once more for the reason. A diagnostic only; nothing is proved about
+checked in one innermost-first pass; unless the failing proposal fails the
+checks that do not depend on the elimination (`Proposal.admissible`), its
+elimination and trace are then replayed once more for the reason. A diagnostic only; nothing is proved about
 it. -/
 def failure (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget := {}) (maxRows : Nat := 100000) : Option (Nat × Reason) :=
@@ -584,38 +845,39 @@ theorem signEquivM_id (φ ψ : Formula) (maxRows : Nat) :
     simp [h]
 
 /-- `Kernel.checkElim`, running `tick` before each test point of the
-re-elimination and each row of the sign table. -/
+re-elimination and each row of the sign table. A proposal that fails
+`Proposal.admissible` is rejected at once, without eliminating or ticking. -/
 def checkElimM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n : Nat)
     (φ : Formula) (p : Proposal) (budget : Budget := {}) (maxRows : Nat := 100000) : m Bool := do
-  match ← elimQuantM tick q n φ budget with
-  | .success χ =>
-    match applyTrace budget p.trace χ with
-    | some χ =>
-      let ψ := p.output
-      if decide (ψ.Valid n) && fits budget ψ && decide (p.trace.length ≤ budget.maxSteps) then
-        if ψ == χ then pure true
-        else signEquivM tick (Formula.normalizeAtoms χ) (Formula.normalizeAtoms ψ) maxRows
-      else pure false
-    | none => pure false
-  | .declined _ => pure false
+  if p.admissible n budget then
+    match ← elimQuantM tick q n φ budget with
+    | .success χ =>
+      match applyTrace budget p.trace χ with
+      | some χ =>
+        if p.output == χ then pure true
+        else signEquivM tick (Formula.normalizeAtoms χ) (Formula.normalizeAtoms p.output) maxRows
+      | none => pure false
+    | .declined _ => pure false
+  else pure false
 
 theorem checkElimM_id (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (budget : Budget)
     (maxRows : Nat) :
     Id.run (checkElimM (pure ()) q n φ p budget maxRows) =
       Kernel.checkElim q n φ p budget maxRows := by
-  simp only [checkElimM, Kernel.checkElim, Id.run_bind, elimQuantM_id]
-  split
-  · split
-    · split <;> rename_i h
-      · simp only [h, Bool.true_and]
-        split <;> rename_i h'
+  rw [Kernel.checkElim_eq_checkElimImpl]
+  unfold checkElimM Kernel.checkElimImpl
+  split <;> rename_i h
+  · simp only [h, Bool.true_and, Id.run_bind, elimQuantM_id]
+    split
+    · split
+      · split <;> rename_i h'
         · simp [h']
         · simp only [h', Bool.false_or]
           exact signEquivM_id _ _ _
-      · simp only [Bool.not_eq_true] at h
-        simp [h]
+      · rfl
     · rfl
-  · rfl
+  · simp only [Bool.not_eq_true] at h
+    simp [h]
 
 /-- `Kernel.checkPrefix`, running `tick` before each step's check. -/
 def checkPrefixM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
