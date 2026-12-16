@@ -1149,6 +1149,19 @@
       "previous_order": 5850,
       "capsule": "raw/f4-cactus-b46414aee-b47462bc087f.tar.xz",
       "capsule_sha256": "5cbf601ba5198f2c65c0753edb8adc9359e8b61aff9e38ed59d9a4eb289ad7cc"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "fa38247beaa027a8044560d475bc0d99570e62b7",
+      "commit": "fa38247beaa027a8044560d475bc0d99570e62b7",
+      "pr": 11647,
+      "pr_commit": "fa38247beaa027a8044560d475bc0d99570e62b7",
+      "subject": "perf(groebner): native divisor enumeration for the chain criterion (Part of #10987) (#11647)",
+      "date": "2026-12-17",
+      "order": 5878,
+      "previous_order": 5877,
+      "capsule": "raw/f4-cactus-fa38247be-b96f38b68a32.tar.xz",
+      "capsule_sha256": "3e192b4edc627940191022f98742732f13771642f48a254eb726e236765bbf6a"
     }
   ],
   "comparators": {
