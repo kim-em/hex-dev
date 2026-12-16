@@ -172,6 +172,7 @@ public import HexRealCoefficients.SignatureQuote
 public import HexRealCoefficients.SourceBuild
 public import HexRealCoefficients.SourceIdentity
 public import HexRealCoefficients.SourceIdentityQuote
+public import HexRealCoefficients.SourceMargins
 public import HexRealCoefficients.SourceSelection
 public import HexRealCoefficients.Specialize
 public import HexRealCoefficients.SquareRoot
