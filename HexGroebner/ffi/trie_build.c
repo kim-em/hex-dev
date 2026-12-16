@@ -38,6 +38,9 @@ extern lean_object *lean_hex_groebner_build_commit(lean_obj_arg variables, lean_
     lean_obj_arg allocated, lean_obj_arg s);
 extern lean_object *lean_hex_groebner_build_portable(lean_obj_arg context, lean_obj_arg limits,
     lean_obj_arg basis, lean_obj_arg s);
+extern lean_object *lean_hex_groebner_collect_portable(lean_obj_arg variables, lean_obj_arg index,
+    lean_obj_arg table, lean_obj_arg monomial, lean_obj_arg max_work, lean_obj_arg work);
+extern lean_object *lean_hex_groebner_collect_table(lean_obj_arg table);
 
 #define TB_NONE UINT32_MAX
 #define TB_FORMAT_NODES 1048576u
@@ -273,4 +276,110 @@ portable:
     lean_dec(inputs);
     lean_inc(context); lean_inc(limits); lean_inc(basis);
     return lean_hex_groebner_build_portable(context,limits,basis,s);
+}
+
+/* Native `ReducerIndex.collectPortable`: the depth-first divisor enumeration of
+   `divisors`, read straight from the borrowed `index.nodes`.
+
+   Fast range: scalar variables, monomial, maxWork and work; a scalar arity
+   and a width of 1, 2 or 4 bytes from the exported `collectTable`; every
+   visited node below `nodes.size` with a scalar depth; every branch's
+   exponent read `(monomial*arity+depth)*width` inside the arena; and no visit
+   or edge charge exceeding maxWork. Everywhere else, including every run that
+   would exhaust (the reference then keeps its exact prefix) or reach an
+   out-of-range `!` read, it passes all of its arguments to the exported
+   `collectPortable`. Within the range this is `collect` with fuel
+   `nodes.size`, stack `#[0]` and no result: pop, charge one visit, collect a
+   leaf's reducer when `depth = variables`, otherwise charge the node's edge
+   count and push in order every child whose label is at most the query's
+   exponent at that depth. Counters are below 2^63 and each step adds below
+   2^61, so no sum wraps. */
+#define TC_INLINE 256
+__attribute__((noinline))
+LEAN_EXPORT lean_obj_res lean_hex_groebner_collect_divisors(b_lean_obj_arg variables_obj,
+        b_lean_obj_arg index, b_lean_obj_arg table, b_lean_obj_arg monomial_obj,
+        b_lean_obj_arg max_obj, b_lean_obj_arg work_obj) {
+    uint32_t inline_stack[TC_INLINE];
+    lean_object *inline_found[TC_INLINE];
+    uint32_t *stack=inline_stack;
+    lean_object **found=inline_found;
+    size_t stack_cap=TC_INLINE,found_cap=TC_INLINE,sp=0,k=0;
+    lean_inc(table);
+    lean_object *shape=lean_hex_groebner_collect_table(table);
+    if(!lean_is_scalar(variables_obj) || !lean_is_scalar(monomial_obj) || !lean_is_scalar(max_obj) ||
+       !lean_is_scalar(work_obj)) goto portable;
+    lean_object *arity_obj=lean_ctor_get(shape,0),*rest=lean_ctor_get(shape,1);
+    lean_object *width_obj=lean_ctor_get(rest,0),*exponents_obj=lean_ctor_get(rest,1);
+    if(!lean_is_scalar(arity_obj) || !lean_is_scalar(width_obj)) goto portable;
+    uint64_t variables=lean_unbox(variables_obj),monomial=lean_unbox(monomial_obj);
+    uint64_t max_work=lean_unbox(max_obj),work=lean_unbox(work_obj);
+    uint64_t arity=lean_unbox(arity_obj),width=lean_unbox(width_obj);
+    if(width!=1 && width!=2 && width!=4) goto portable;
+    const uint8_t *exponents=lean_sarray_cptr(exponents_obj);
+    /* Exponent indices below `slots` read whole words inside the arena. */
+    uint64_t slots=lean_sarray_size(exponents_obj)/width;
+    int based=!arity || monomial<=slots/arity;
+    uint64_t base=based?monomial*arity:0;
+    lean_object *nodes=lean_ctor_get(index,0);
+    size_t n=lean_array_size(nodes);
+    stack[sp++]=0;
+    for(size_t fuel=n;fuel && sp;--fuel) {
+        uint32_t node=stack[--sp];
+        if(work+1>max_work) goto portable;
+        ++work;
+        if(node>=n) goto portable;
+        lean_object *x=lean_array_get_core(nodes,node);
+        lean_object *depth_obj=lean_ctor_get(x,2);
+        if(!lean_is_scalar(depth_obj)) goto portable;
+        uint64_t depth=lean_unbox(depth_obj);
+        if(depth==variables) {
+            lean_object *reducer=lean_ctor_get(x,1);
+            if(lean_is_scalar(reducer)) continue;
+            if(k==found_cap) {
+                lean_object **next=malloc(2*found_cap*sizeof(lean_object*));
+                if(!next) goto portable;
+                memcpy(next,found,k*sizeof(lean_object*));
+                if(found!=inline_found) free(found);
+                found=next; found_cap*=2;
+            }
+            found[k++]=lean_ctor_get(reducer,0);
+            continue;
+        }
+        if(!based || depth>=slots-base) goto portable;
+        uint64_t exponent=tb_read(exponents+(base+depth)*width,(unsigned)width);
+        lean_object *edges=lean_ctor_get(x,0);
+        size_t count=lean_sarray_size(edges)/8;
+        if(work+count>max_work) goto portable;
+        work+=count;
+        if(sp+count>stack_cap) {
+            size_t cap=2*stack_cap;
+            while(cap<sp+count) cap*=2;
+            uint32_t *next=malloc(cap*sizeof(uint32_t));
+            if(!next) goto portable;
+            memcpy(next,stack,sp*sizeof(uint32_t));
+            if(stack!=inline_stack) free(stack);
+            stack=next; stack_cap=cap;
+        }
+        const uint8_t *edge=lean_sarray_cptr(edges);
+        for(size_t i=0;i<count;++i,edge+=8)
+            if(tb_read(edge,4)<=exponent) stack[sp++]=(uint32_t)tb_read(edge+4,4);
+    }
+    lean_object *array=lean_alloc_array(k,k);
+    lean_object **out=lean_array_cptr(array);
+    for(size_t i=0;i<k;++i) {lean_inc(found[i]); out[i]=found[i];}
+    if(stack!=inline_stack) free(stack);
+    if(found!=inline_found) free(found);
+    lean_dec(shape);
+    lean_object *ok=lean_alloc_ctor(1,1,0);
+    lean_ctor_set(ok,0,array);
+    lean_object *pair=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(pair,0,ok); lean_ctor_set(pair,1,lean_uint64_to_nat(work));
+    return pair;
+portable:
+    if(stack!=inline_stack) free(stack);
+    if(found!=inline_found) free(found);
+    lean_dec(shape);
+    lean_inc(variables_obj); lean_inc(index); lean_inc(table);
+    lean_inc(monomial_obj); lean_inc(max_obj); lean_inc(work_obj);
+    return lean_hex_groebner_collect_portable(variables_obj,index,table,monomial_obj,max_obj,work_obj);
 }
