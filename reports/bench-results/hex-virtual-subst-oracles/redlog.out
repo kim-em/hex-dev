@@ -1,0 +1,3 @@
+HexVirtualSubst: 99 cases, 0 failures (REDUCE CSL snapshot 2026-03-08, Redlog ofsf; agree=10, equivalent=58, exhausted=4, inequivalent=6, sat=3, unsat=17, unsupported=1)
+HexVirtualSubst: not verified by Redlog (no agreement recorded): cubic-declined:unsupported, random-10:exhausted, random-23:exhausted, random-29:exhausted, random-31:exhausted
+rc=0

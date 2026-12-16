@@ -444,6 +444,16 @@ subsection. Default oracle assignments:
   samples and gcd/factor matching at roots, and folds the four quantifiers
   with exact dyadic endpoint ownership. It never consumes Lean certificates,
   cells, isolations, or signs.
+- `hex-virtual-subst` — pinned Z3 (`z3-solver` 4.15.4.0), mode
+  `if_available`, installed in the CI image and so required there under
+  `HEX_REQUIRE_ORACLES=1`. Redlog in CSL REDUCE and the AFP
+  `Virtual_Substitution` export to SML, mode `if_available` in `ci` and
+  `required` under `--profile local`: they SKIP in CI even under
+  `HEX_REQUIRE_ORACLES=1` because installing them would cost the job about
+  3.2 GB (Isabelle 2.3 GB, AFP 0.4 GB, session heaps 0.4 GB, REDUCE 0.1 GB)
+  plus a REDUCE source build of about thirteen minutes and the Isabelle session
+  build, and Redlog needs about five minutes per run. Their evidence is the recorded local campaign
+  ([reports/hex-virtual-subst-oracles.md](../reports/hex-virtual-subst-oracles.md)).
 - `hex-hensel` — `cypari2` (PARI `factorpadic`) primary for the
   mod-`p^k` lift surface; `python-flint` does not expose mod-`p^k`
   polynomial factorisation.

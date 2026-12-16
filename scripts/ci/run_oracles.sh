@@ -85,6 +85,10 @@ ORACLES=(
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_cvc5.py|conformance-fixtures/HexCoverings/search.jsonl"
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_flint.py|conformance-fixtures/HexCoverings/search.jsonl"
   "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_z3.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  # Redlog and the AFP Virtual_Substitution export: `if_available` here (a
+  # missing install is a SKIP); `--profile local` makes them required.
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_redlog.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
+  "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_isabelle.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
   "HexCAD|hexcad_emit_fixtures|scripts/oracle/cad_z3.py|conformance-fixtures/HexCAD/qe.jsonl"
   "HexOrderedFn|hexorderedfn_emit_real_fixtures|scripts/oracle/ordered_fn_real.py|conformance-fixtures/HexOrderedFn/real.jsonl"
   # SymPy backed
@@ -609,9 +613,17 @@ run_tuple() {
   if [ "$fixture" = "conformance-fixtures/HexRealClosure/trivial-distinct.jsonl" ]; then
     oracle_args+=(--suite distinct)
   fi
-  if ! python3 "$oracle" "${oracle_args[@]}" <"$fresh"; then
+  local oracle_out="$work_dir/${lib}-${index}-oracle.out"
+  if ! python3 "$oracle" "${oracle_args[@]}" <"$fresh" | tee "$oracle_out"; then
     echo "FAIL: $lib :: oracle $oracle reported a divergence"
     return 1
+  fi
+  # An `if_available` oracle that is not installed prints a single `SKIP` line;
+  # record it for the summary rather than reporting the tuple as checked.
+  if [ "$(grep -c . "$oracle_out")" = 1 ] && grep -q '^SKIP ' "$oracle_out"; then
+    echo "SKIP: $lib :: $oracle"
+    echo "$lib :: $oracle" >"$work_dir/skip-${index}"
+    return 0
   fi
 
   echo "OK: $lib"
@@ -723,5 +735,14 @@ if library_selected HexGraphIso && ! .lake/packages/NautyFFI/.lake/build/bin/nau
   exit 1
 fi
 
+skipped=$(cat "$work_dir"/skip-* 2>/dev/null || true)
+if [ -n "$skipped" ]; then
+  echo
+  echo "Conformance: oracles skipped as not installed:"
+  echo "$skipped" | sed 's/^/  /'
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "Oracles skipped as not installed:"; echo "$skipped" | sed 's/^/- /'; } >>"$GITHUB_STEP_SUMMARY"
+  fi
+fi
 echo
 echo "Conformance: all oracles passed."

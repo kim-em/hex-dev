@@ -17,6 +17,23 @@ A `decide` record holds a closed prefix and matrix with Lean's verdict
 failing that its negation, in the same way; a definite Lean verdict must match a
 definite Z3 verdict.
 
+A `certificate` record holds an input of arity n+1, its quantifier, a proposed
+output with a rewrite trace, Lean's `Kernel.checkElim` verdict and the intended
+one, and the claimed truth of the proposal (`equivalent` or `inequivalent`). The
+verdict must be the intended one, and Z3 checks the claimed truth with the two
+`elim` queries, independently of the checker: an equivalent proposal must make
+both unsatisfiable, an inequivalent one must make one satisfiable. A
+`refutation` record holds a formula, a refutation certificate, the verdict of
+`Kernel.checkRefute` (mode `exists`: no point satisfies the formula) or
+`Kernel.proveForall` (mode `forall`: every point does), the intended verdict,
+and the claim's truth (`unsat` or `sat` for the formula, or for its negation in
+mode `forall`), which Z3 checks. Lean must not accept an inequivalent proposal or
+a refutation of a satisfiable claim, whatever the labels. For an accepted
+refutation each weakening step in `steps` is checked as well: an elimination of
+`D` to `W` must make `(exists x, D) and not W` unsatisfiable, and a leaf whose
+rule reads the conjuncts `W` of its context `D` must make `D and not W` and `W`
+unsatisfiable.
+
 Mode: `if_available`. A missing `z3` import is a SKIP unless
 `HEX_REQUIRE_ORACLES=1`.
 """
@@ -40,6 +57,9 @@ DEFAULT = ROOT / "conformance-fixtures/HexVirtualSubst/elim.jsonl"
 REQUIRED = {
     "quadratic-root", "half-bound", "reciprocal", "positive-quadratic", "cubic-declined",
     "am-gm", "am-gm-strict", "half-bound-sentence", "no-maximum", "unit-root",
+    "cert-quadratic-produced", "cert-omitted-linear-branch", "cert-missing-guard",
+    "cert-reversed-inequality", "cert-strengthened-disjunct", "cert-stale-input",
+    "cert-guarded-forged", "refute-am-gm", "refute-elim-produced", "refute-branch-unfinished",
 }
 DECLINED = {"cubic-declined": "Hex.VirtualSubst.Reason.degreeExceeded 1 3 2"}
 TIMEOUT_MS = 2000
@@ -97,26 +117,100 @@ def solve(z3, constraint, quantified):
 
 
 def check_elim(z3, record):
-    n1 = record["arity"]
-    require(type(n1) is int and n1 >= 1, "malformed arity")
-    xs = [z3.Real(f"x{i}") for i in range(n1)]
-    phi = formula(z3, record["input"], xs)
     case = record["case"]
     if record["output"] is None:
         require(case in DECLINED and DECLINED[case] == record["reason"],
                 f"unexpected decline {record['reason']}")
         return "declined"
     require(case not in DECLINED, "expected a decline")
-    psi = formula(z3, record["output"], xs[:-1])
-    x = xs[-1]
-    if record["quantifier"] == "exists":
-        sound, complete = z3.And(phi, z3.Not(psi)), z3.And(psi, z3.ForAll([x], z3.Not(phi)))
-    else:
-        require(record["quantifier"] == "forall", "malformed quantifier")
-        sound, complete = z3.And(z3.Not(phi), psi), z3.And(z3.Not(psi), z3.ForAll([x], phi))
+    sound, complete = elim_queries(z3, record, record["output"])
     verdicts = (solve(z3, sound, False), solve(z3, complete, True))
     require("sat" not in verdicts, f"output is not equivalent (Z3 {verdicts})")
     return "equivalent" if verdicts == ("unsat", "unsat") else "unknown"
+
+
+def elim_queries(z3, record, output):
+    """Lean's `sound` and `complete` queries for `output <-> Q x, input`."""
+    n1 = record["arity"]
+    require(type(n1) is int and n1 >= 1, "malformed arity")
+    xs = [z3.Real(f"x{i}") for i in range(n1)]
+    phi = formula(z3, record["input"], xs)
+    psi = formula(z3, output, xs[:-1])
+    x = xs[-1]
+    if record["quantifier"] == "exists":
+        return z3.And(phi, z3.Not(psi)), z3.And(psi, z3.ForAll([x], z3.Not(phi)))
+    require(record["quantifier"] == "forall", "malformed quantifier")
+    return z3.And(z3.Not(phi), psi), z3.And(z3.Not(psi), z3.ForAll([x], phi))
+
+
+def expect_verdict(record):
+    expected = record["expected"]
+    require(expected in ("accept", "reject"), "malformed expected verdict")
+    require(record["verdict"] == (expected == "accept"),
+            f"Lean verdict {record['verdict']}, expected {expected}")
+
+
+def check_certificate(z3, record):
+    expect_verdict(record)
+    sound, complete = elim_queries(z3, record, record["proposal"]["output"])
+    verdicts = (solve(z3, sound, False), solve(z3, complete, True))
+    claim = record["semantics"]
+    require("sat" not in verdicts or not record["verdict"], "Lean accepted an inequivalent proposal")
+    if claim == "equivalent":
+        require("sat" not in verdicts, f"proposal is not equivalent (Z3 {verdicts})")
+        return "equivalent" if verdicts == ("unsat", "unsat") else "unknown"
+    require(claim == "inequivalent", "malformed semantics")
+    if "sat" in verdicts:
+        return "inequivalent"
+    require("unknown" in verdicts, "proposal claimed inequivalent is equivalent")
+    return "unknown"
+
+
+def check_refutation(z3, record):
+    expect_verdict(record)
+    n1 = record["arity"]
+    require(type(n1) is int and n1 >= 1, "malformed arity")
+    xs = [z3.Real(f"x{i}") for i in range(n1)]
+    phi = formula(z3, record["input"], xs)
+    mode = record["mode"]
+    require(mode in ("exists", "forall"), "malformed mode")
+    target = phi if mode == "exists" else z3.Not(phi)
+    claim = record["semantics"]
+    require(claim in ("sat", "unsat"), "malformed semantics")
+    verdict = solve(z3, target, False)
+    if verdict == "unknown":
+        return "unknown"
+    require(verdict == claim, f"claimed {claim}, Z3 {verdict}")
+    require(claim == "unsat" or not record["verdict"], "accepted refutation of a satisfiable claim")
+    if record["verdict"] and not check_steps(z3, record):
+        return "unsat/steps-unknown"
+    return claim
+
+
+def check_steps(z3, record):
+    """The weakening steps of an accepted refutation: each `elim` output follows from
+    the quantified conjunction, and each leaf's premises follow from its context and
+    are refuted. Returns whether every query was decided."""
+    decided = True
+    for k, step in enumerate(record["steps"]):
+        m = step["arity"]
+        require(type(m) is int and m >= 0, "malformed step arity")
+        xs = [z3.Real(f"x{i}") for i in range(m)]
+        d = formula(z3, step["context"], xs)
+        if step["step"] == "elim":
+            require(m >= 1, "elimination at arity zero")
+            w = formula(z3, step["output"], xs[:-1])
+            queries = [(z3.And(z3.Exists([xs[-1]], d), z3.Not(w)), True)]
+        else:
+            require(step["step"] == "leaf", "unknown step")
+            require(step["accepted"] is True, f"step {k}: leaf rejected in an accepted tree")
+            w = formula(z3, step["premises"], xs)
+            queries = [(z3.And(d, z3.Not(w)), False), (w, False)]
+        for query, quantified in queries:
+            verdict = solve(z3, query, quantified)
+            require(verdict != "sat", f"step {k} ({step['step']}) fails")
+            decided = decided and verdict == "unsat"
+    return decided
 
 
 def check_decide(z3, record):
@@ -158,7 +252,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, failures, counts = set(), 0, {}
+    seen, failures, counts, undecided = set(), 0, {}, []
     try:
         for line in stream:
             record = json.loads(line)
@@ -171,10 +265,16 @@ def main():
                 kind = record["kind"]
                 if kind == "elim":
                     result = check_elim(z3, record)
+                elif kind == "certificate":
+                    result = check_certificate(z3, record)
+                elif kind == "refutation":
+                    result = check_refutation(z3, record)
                 else:
                     require(kind == "decide", "unknown kind")
                     result = check_decide(z3, record)
                 counts[result] = counts.get(result, 0) + 1
+                if "unknown" in result:
+                    undecided.append(case)
             except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
                 failures += 1
                 write_failure(args.failure_dir, library=LIBRARY, profile=args.profile,
@@ -192,6 +292,8 @@ def main():
             stream.close()
     summary = ", ".join(f"{k}={c}" for k, c in sorted(counts.items()))
     print(f"{LIBRARY}: {len(seen)} cases, {failures} failures ({VERSION}; {summary})")
+    if undecided:
+        print(f"{LIBRARY}: not decided by Z3: {', '.join(undecided)}")
     return int(failures != 0)
 
 

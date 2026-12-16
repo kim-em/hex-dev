@@ -1,0 +1,3 @@
+session Hex_VS_Export = Virtual_Substitution +
+  options [document = false, browser_info = false]
+  theories Hex_VS_Export
