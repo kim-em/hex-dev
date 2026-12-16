@@ -18,14 +18,15 @@ public section
 
 `RootReplay.readDescriptor` decodes a root descriptor's JSON subject and its evidence graph and
 checks that the graph certifies a descriptor; `decodeDescriptor` does the same from byte records
-through the bounded byte parser. `readDescriptor_covered` and `decodeDescriptor_covered` show restoration of an encoded
-descriptor when the coefficient and context codecs cover the literals of its subject and encoded
-graph listed by `coefficients` and `contexts` (`decodeDescriptor_covered` also needs the encoded
-subject and evidence to pass `Codec.checkBytes`). `readDescriptor_tree` restores from the same
-JSON subject and encoded graph with coverage premises stated by the tree lists `treeCoefficients`
-and `treeContexts`, and the `_subject` theorems show an accepted descriptor keeps the decoded subject.
-`RootReplay.readContext` builds the extension `Context.adjoin` of a decoded root with supplied
-predecessor operations, and `readContext_eq` identifies it with the ordinary construction.
+through the bounded byte parser. `readDescriptor_covered` and `decodeDescriptor_covered` show
+restoration of an encoded descriptor when the coefficient and context codecs cover the literals of
+its subject and encoded graph listed by `coefficients` and `contexts` (`decodeDescriptor_covered`
+also needs the encoded subject and evidence to pass `Codec.checkBytes`). `readDescriptor_tree`
+restores from the same JSON subject and encoded graph with coverage premises stated by the tree
+lists `treeCoefficients` and `treeContexts`, and the `_subject` theorems show an accepted descriptor
+keeps the decoded subject. `RootReplay.readContext` builds the extension `Context.adjoin` of a
+decoded root with supplied predecessor operations, and `readContext_eq` identifies it with the
+ordinary construction.
 -/
 
 namespace Hex.RealClosure.Algebraic.RootReplay
