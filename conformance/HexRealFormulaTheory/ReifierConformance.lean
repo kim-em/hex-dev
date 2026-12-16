@@ -41,6 +41,15 @@ run_meta do
   checkClosed q((1.5 : ℝ) > 0 ∧ ((-3 / 2 : ℚ) : ℝ) < 0) 0
   checkClosed q(∀ x ∈ Set.Ioc (0 : ℝ) (3 / 2), x ≥ 0) 1
   checkClosed q(∃ x ∈ Set.Icc (-1 : ℝ) 2, x < 0) 1
+  -- Interval membership is rewritten to its comparisons directly: `whnf` would
+  -- reduce a lone comparison past its `LT.lt` or `LE.le` head.
+  checkClosed q(∃ x ∈ Set.Ioi (0 : ℝ), x < 1) 1
+  checkClosed q(∀ x ∈ Set.Ici (0 : ℝ), x + 1 > 0) 1
+  checkClosed q(∃ x ∈ Set.Iio (2 : ℝ), x > 1) 1
+  checkClosed q(∀ x ∈ Set.Iic (-1 : ℝ), x < 0) 1
+  checkClosed q(∃ x ∈ Set.Ioo (0 : ℝ) 1, x * x < x) 1
+  checkClosed q(∀ x ∈ Set.Ico (0 : ℝ) 1, x ≥ 0) 1
+  checkClosed q((1 : ℝ) ∈ Set.Ioi 0 ∧ (0 : ℝ) ∈ Set.Iic 0) 0
 
 run_meta do
   withLocalDeclD `a q(ℝ) fun a => do
@@ -77,6 +86,9 @@ run_meta do
       (1, .existsReal), (0, .existsReal)] do
     throwError "biconditional binder copies lost their identities"
 
+/-- A set constructor with three arguments that is not an interval. -/
+private def threeArgSet (_ _ _ : ℕ) : Set ℝ := Set.univ
+
 private meta def expectUnsupported (source : Expr) (params : Array Expr := #[]) : MetaM Unit := do
   match ← Reify.reify source params with
   | .error ⟨_, .unsupported _ _⟩ => pure ()
@@ -94,6 +106,12 @@ run_meta do
     expectUnsupported q($x / 0 = 0) #[x]
     expectUnsupported q($x > 0) -- Undeclared free parameter.
     expectUnsupported q($x ∈ Set.ofPred (fun _ : ℝ => True)) #[x]
+    -- A three-argument set constructor that is not an interval, and an interval under a
+    -- nonstandard membership instance, are declined rather than rewritten.
+    expectUnsupported q($x ∈ threeArgSet 0 0 0) #[x]
+    expectUnsupported
+      (mkApp5 (mkConst ``Membership.mem [0, 0]) q(ℝ) q(Set ℝ)
+        q((⟨fun _ _ => True⟩ : Membership ℝ (Set ℝ))) q(Set.Icc (0 : ℝ) 1) x) #[x]
     withLocalDeclD `s q(Set ℝ) fun s => do
       let s : Q(Set ℝ) := s
       expectUnsupported q($x ∈ $s) #[x]

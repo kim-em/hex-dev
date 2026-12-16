@@ -82,6 +82,39 @@ private def comparison? (e : Expr) : Option (Cmp × Expr × Expr × Expr) :=
   | (``GE.ge, #[ty, _, a, b]) => some (.ge, ty, a, b)
   | _ => none
 
+/-- The comparisons that `mem`, a membership of `x` in an interval, unfolds to,
+built directly with the interval's order instance. Unfolding membership by
+`whnf` would also unfold a lone comparison past its `LT.lt` or `LE.le` head.
+The interval constant and arity are matched before any type is inspected. The
+result is used only when it is definitionally equal to `mem`, checked at a new
+metavariable depth so that no existing metavariable is assigned; a nonstandard
+membership instance is declined rather than rewritten. -/
+def intervalBounds? (mem set x : Expr) : MetaM (Option Expr) := do
+  let some name := set.getAppFn.constName? | return none
+  let args := set.getAppArgs
+  let arity : Option Nat := match name with
+    | ``Set.Ioi | ``Set.Ici | ``Set.Iio | ``Set.Iic => some 3
+    | ``Set.Ioo | ``Set.Icc | ``Set.Ico | ``Set.Ioc => some 4
+    | _ => none
+  unless arity == some args.size do return none
+  let α := args[0]!
+  let inst := args[1]!
+  let u ← getDecLevel α
+  let lt (a b : Expr) := mkApp4 (mkConst ``LT.lt [u]) α (mkApp2 (mkConst ``Preorder.toLT [u]) α inst) a b
+  let le (a b : Expr) := mkApp4 (mkConst ``LE.le [u]) α (mkApp2 (mkConst ``Preorder.toLE [u]) α inst) a b
+  let both (p q : Expr) := mkApp2 (mkConst ``And) p q
+  let p := match name with
+    | ``Set.Ioi => lt args[2]! x
+    | ``Set.Ici => le args[2]! x
+    | ``Set.Iio => lt x args[2]!
+    | ``Set.Iic => le x args[2]!
+    | ``Set.Ioo => both (lt args[2]! x) (lt x args[3]!)
+    | ``Set.Icc => both (le args[2]! x) (le x args[3]!)
+    | ``Set.Ico => both (le args[2]! x) (lt x args[3]!)
+    | _ => both (lt args[2]! x) (le x args[3]!)
+  unless ← withNewMCtxDepth (isDefEq mem p) do return none
+  return some p
+
 /-- Continuation-based collection keeps sibling binders distinct and in scope
 through the single batch call. No local constant is reused across invocations. -/
 partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α) : ReifyM α := do
@@ -112,13 +145,10 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
   | (``And, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary source .and p q)
   | (``Or, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary source .or p q)
   | (``Iff, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary source .iff p q)
-  | (``Membership.mem, #[_, _, _, set, _]) =>
-    if let some name := set.getAppFn.constName? then
-      if [``Set.Icc, ``Set.Ico, ``Set.Ioc, ``Set.Ioo, ``Set.Ici, ``Set.Iic,
-          ``Set.Ioi, ``Set.Iio].contains name then
-        collect (← whnf e) scope k
-      else abort (.unsupported source "only polynomial interval bounds are supported")
-    else abort (.unsupported source "only polynomial interval bounds are supported")
+  | (``Membership.mem, #[_, _, _, set, x]) =>
+    match ← intervalBounds? e set x with
+    | some p => collect p scope k
+    | none => abort (.unsupported source "only polynomial interval bounds are supported")
   | (``Exists, #[ty, predicate]) =>
     unless ← isDefEq ty (mkConst ``Real) do
       abort (.unsupported source "quantifier domain must be Real")
