@@ -874,8 +874,10 @@ def sqfGcdCofM {m : Type → Type v} [Monad m] (tick : m PUnit)
   | some false => intGcdCofCommonM tick f h
   | none => intGcdCofM tick f h
 
-/-- Ticked twin of `gcdFold`, through `intGcdM`. -/
-def gcdFoldM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+/-- Ticked twin of `gcdFold`, through `intGcdM`. Not specialized: callers that
+specialize the ticked squarefree decomposition to a concrete monad would each
+clone the content fold and the ticked gcd calls inside it. -/
+@[nospecialize] def gcdFoldM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
     (acc : MvPoly n Int cmp) : List (MvPoly n Int cmp) → m (MvPoly n Int cmp)
   | [] => pure acc
   | q :: qs => do
