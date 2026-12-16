@@ -997,7 +997,10 @@ child certificates, report the unshared recurrence
 Certificates are finite DAGs with earlier-node references only and strictly
 lower-level coefficient dependencies. Shared checking charges each distinct
 node plus every edge, binding exact contexts and literals; unshared checking
-charges every occurrence. Replay checks supplied result evidence without fresh root isolation or BKR
+charges every occurrence. Tower producers must obey the same recurrences: a
+level-`ℓ` producer charges the work of each of its `bℓ` child certificates.
+This producer accounting is an open obligation tracked in
+[#10378](https://github.com/kim-em/hex-dev/issues/10378). Replay checks supplied result evidence without fresh root isolation or BKR
 production. Tactic clients can provide coefficient-sign proofs to avoid fresh
 approximation search. Measure bytes, nodes, arithmetic and operand sizes, and
 reject cycles/forward references before expansion.

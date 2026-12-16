@@ -185,8 +185,8 @@ head with different literal coefficients. Byte parsing uses compiled execution;
 the separate ordinary-kernel graph probes and axiom audits remain in place.
 
 The BKR graph payload encodes same-level recursion and literal coefficient
-values. The dependency envelope below retains lower-level proof dependencies;
-local packet readers supply coefficient and root semantics. The companion's
+values. Lower-level coefficient evidence is supplied by the hex-real-closure
+packet readers, which also supply coefficient and root semantics. The companion's
 soundness theorems apply to arbitrary accepted evidence, with the required
 coefficient interpretation laws. Serialization and nested computation cost measurements are separate
 Phase-4 obligations tracked in [#10377](https://github.com/kim-em/hex-dev/issues/10377).
@@ -206,27 +206,6 @@ arbitrary accepted bytes. Callers holding a decoded graph can use its `replay?`,
 `descriptor?` or `selectedSigns?` interface with the corresponding finite
 sign-congruence theorem, reusing that graph without parsing the same input
 again.
-
-The coefficient-level dependency envelope is `Dependencies.Graph.codec`.
-Its version-one JSON layout is `[1, entries, roots]`. An entry is
-`[level, subject, payload, children]`, and a reference is
-`[index, level, subject]`. Subjects and payloads are complete integer-only JSON
-values, preserved without normalization. Entries retain checking order;
-references point to earlier entries at strictly lower levels. Same-level BKR
-recursion stays inside each packet's existing `Dag` payload.
-
-`Graph.decode` requires the caller's ordered `(level, subject)` results before
-it invokes the local mathematical packet readers. The codec's literal and
-byte roundtrip proofs assume no validity or parse-success premise. Graph
-acceptance additionally checks every reference and every payload through its
-local reader, including unused entries. Complete intermediate arithmetic
-facts and context reconstruction remain responsibilities of those readers.
-
-Resource limits apply to the complete envelope. An entry's payload gains three
-JSON array levels; references add their own arrays around the full subject. A
-payload within a standalone depth limit need not fit the same limit inside the
-envelope. `Graph.codec_bytes` requires the complete printed bytes to pass the
-shared precheck.
 
 The public `Codec.Descriptor` module supplies `descriptor`, `readDescriptor`
 and `readDescriptorBinding` for composed packets. The six fields are the full

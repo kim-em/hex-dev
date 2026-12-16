@@ -1421,8 +1421,10 @@ of `Y` are checked using those facts, then transferred to the actual native
 operations. Wrong signs, context identifiers and intervals reject. Removing a
 needed child fact prevents kernel evaluation. Compiled checks independently
 confirm descriptor and selected-sign acceptance. These small examples exercise
-nested proof assembly. `Hex.SignDet.Dependencies.Graph` serializes and routes
-shared cross-level packets with full subjects and earlier/lower references.
+nested proof assembly. Coefficient literals are embedded in the hex-sign-det
+graph through the element codec; `Context.childPackets` reads the graph with
+`Codec.readGraph` and extracts the deduplicated nonzero polynomial/sign keys,
+and `NativeCodecs.values` produces and checks the child evidence separately.
 Automatic intermediate arithmetic evidence, context reconstruction, strict
 compiled replay and complete cost reporting remain required.
 
