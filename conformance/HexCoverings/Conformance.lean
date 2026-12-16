@@ -771,9 +771,8 @@ private def rootOne : Option LiteralSample :=
   | some s => match s.interval? with
     | none => false
     | some I =>
-      let r : ZPoly := DensePoly.ofList [-1, 1]
-      s.check && Enclose.sign s.m r I == 0 && !s.remainderOK r 0 s.count &&
-        (IntTarskiCertificate.certify s.m r I).any (s.remainderOK r 0)
+      s.check && Enclose.sign s.m s.m I == 0 && !s.remainderOK s.m 0 s.count &&
+        (IntTarskiCertificate.certify s.m s.m I).any (s.remainderOK s.m 0)
 
 /-! # The compiled entry point
 

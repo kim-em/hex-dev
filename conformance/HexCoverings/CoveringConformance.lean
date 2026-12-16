@@ -316,11 +316,15 @@ private def k1 (p : RealFormula.Poly 1) : KPoly := MvPoly.Kernel.toList p
 -- alone. The coefficients `x, x` of `x y + x` share the factor `x`, so its basis is refused.
 private def lzBasis : KPoly := k2 (y * y + x * y + x - c 1)
 private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
+/-- The trailing coefficient `x - 1` of `lzBasis`, which both projections keep. -/
+private def lzTrail : KPoly := k1 (x1 - c1 1)
+/-- The leading coefficient `1` of `lzBasis`, which both projections keep. -/
+private def lzLead : KPoly := k1 (c1 1)
 #guard let single := [lzBasis]
-  Hex.CAD.Cert.mcProjection 1 single == some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), lzRes] &&
-    Hex.CAD.Cert.lzProjection 1 single == some [k1 (x1 - c1 1), k1 (c1 1), lzRes]
-#guard let common := k2 (x * y + x)
-  Hex.CAD.Cert.mcProjection 1 [common] == none && Hex.CAD.Cert.lzProjection 1 [common] == none
+  Hex.CAD.Cert.mcProjection 1 single == some [lzTrail, k1 x1, lzLead, lzRes] &&
+    Hex.CAD.Cert.lzProjection 1 single == some [lzTrail, lzLead, lzRes]
+#guard let common := [k2 (x * y + x)]
+  Hex.CAD.Cert.mcProjection 1 common == none && Hex.CAD.Cert.lzProjection 1 common == none
 -- The empty family projects to nothing. With `y - x`, coefficients `-x, 1`, the pair's
 -- resultant is the determinant of `[[1, x, x - 1], [1, -x, 0], [0, 1, -x]]`, `2x² + x - 1`
 -- (`f` at the root `y = x`), after `Res(f, ∂f)`; `-x` is trailing in `y - x`, so both
@@ -330,9 +334,8 @@ private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
   let pair := [lzBasis, k2 (y - x)]
   let pairRes := k1 (c1 2 * x1 * x1 + x1 - c1 1)
   Hex.CAD.Cert.mcProjection 1 pair ==
-      some [k1 (x1 - c1 1), k1 x1, k1 (c1 1), k1 (-x1), lzRes, pairRes] &&
-    Hex.CAD.Cert.lzProjection 1 pair ==
-      some [k1 (x1 - c1 1), k1 (c1 1), k1 (-x1), lzRes, pairRes]
+      some [lzTrail, k1 x1, lzLead, k1 (-x1), lzRes, pairRes] &&
+    Hex.CAD.Cert.lzProjection 1 pair == some [lzTrail, lzLead, k1 (-x1), lzRes, pairRes]
 
 -- Over one variable an exported certificate carries no products, so it checks with McCallum's
 -- projection when every required family is a McCallum basis, as the exported families of
