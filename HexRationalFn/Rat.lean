@@ -14,10 +14,13 @@ public section
 /-!
 Compiled arithmetic on `RationalFn Rat` through the modular integer gcd.
 
-Every arithmetic operation normalizes through the monic gcd `commonWith`. Over
-`Rat` the field Euclidean algorithm suffers coefficient growth, so compiled code
-computes that gcd with `ZPoly.ratGcd` instead: clear denominators, take the
-modular `ℤ[x]` gcd, and return its monic associate.
+Addition, subtraction, multiplication and division normalize through the monic
+gcd `commonWith` on the branches that need a gcd. Over `Rat` the field Euclidean
+algorithm suffers coefficient growth, so compiled code reached through the
+`RationalFn Rat` instances computes that gcd with `ZPoly.ratGcd` instead: clear
+denominators, take the `ℤ[x]` gcd (the modular dispatcher with its fallback
+routes), and return the monic associate. Direct calls to the generic operations,
+such as `addWith` or `div?`, keep the generic compiled gcd.
 
 The kernel definitions are unchanged. `cancelBy`, `normalizeBy`, `addBy` and
 `mulBy` repeat the bodies of `cancelWith`, `normalizeWith`, `addWith` and

@@ -24,8 +24,9 @@ The immediate dependencies are `HexPoly`, `HexPolyFast` and `HexPolyZGcd`:
   Algorithms with significant polynomial products accept an explicit plan.
   The plan is an argument to an operation, not part of a rational function's
   identity. There is no second polynomial-operations typeclass.
-- `HexPolyZGcd` supplies the modular `ℤ[x]` gcd `ZPoly.ratGcd` and its
-  Mathlib-free correctness theorem `ZPoly.ratGcd_eq` for the compiled `ℚ` path.
+- `HexPolyZGcd` supplies `ZPoly.ratGcd`, the monic `ℚ[x]` gcd computed through
+  its `ℤ[x]` gcd dispatcher, and the Mathlib-free correctness theorem
+  `ZPoly.ratGcd_eq` for the compiled `ℚ` path.
 
 `HexRationalFnTheory` additionally depends on `HexPolyTheory`. Neither
 library depends on multivariate gcd, polynomial factorization, number fields,
@@ -177,11 +178,12 @@ run a gcd at every multiplication. Set `f^0 = 1`, including `0^0`.
 Expose `addWith`, `subWith`, `mulWith`, `divWith`, and `powWith` and prove
 their plan independence. The usual arithmetic instances use the default plan.
 
-Over `ℚ`, compiled addition, subtraction, multiplication and division compute
-the monic gcd with `ZPoly.ratGcd`, because the modular `ℤ[x]` gcd avoids the `ℚ`
+Over `ℚ`, compiled addition, subtraction, multiplication and division through
+the `RationalFn Rat` instances compute the monic gcd with `ZPoly.ratGcd`, because the modular `ℤ[x]` gcd avoids the `ℚ`
 coefficient swell of the field Euclidean algorithm. The `RationalFn Rat`
 instances unfold to the generic operations, so kernel definitions and theorem
 statements are unchanged; `@[csimp]` lemmas prove the compiled versions equal.
+Direct calls to the generic operations keep the generic compiled gcd.
 Provide `inv? f : Option (RationalFn K)` and `div? f g` as checked wrappers:
 the former rejects exactly zero, the latter rejects exactly a zero divisor.
 On success they agree with total inversion and division. `div? 0 0` is `none`.
