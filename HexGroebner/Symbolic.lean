@@ -406,7 +406,8 @@ among themselves. The pivots, in ascending leading column, re-enter elimination 
 targets in descending leading column. Each is then fully reduced by the already
 reduced pivots to its right; none can cancel another's leading entry, so leading
 columns, monic scalars and pivot order are unchanged. New pivots are already
-reduced by every known pivot, so no known reducer is supplied. -/
+reduced by every known pivot, so no known reducer is supplied. The new pivots
+are the rows applied here, so their shape selects delayed reduction. -/
 private def interreduce (context : Context) (limits : Limits) (columns : Nat)
     (rows : Array (SparseRow × UInt64 × Nat)) : Computation (Array (SparseRow × UInt64 × Nat)) := do
   spend limits rows.size
@@ -417,7 +418,8 @@ private def interreduce (context : Context) (limits : Limits) (columns : Nat)
   if s.statistics.matrixRows + targets.size > limits.matrixRows then throw (.exhausted .matrixRows)
   if s.statistics.matrixEntries + entries > limits.matrixEntries then
     throw (.exhausted .matrixEntries)
-  let outcome := eliminateWith context.field (← matrixLimits limits columns #[] entries inputBytes) columns
+  let outcome := eliminateWith context.field
+    (← matrixLimits limits columns (targets.map (·.1)) entries inputBytes) columns
     #[] (targets.map (·.1)) false (targets.map (·.2.2)) limits.nativeRows
   set { s with statistics := (s.statistics.recordMatrix outcome.stats
     (inputBytes := inputBytes) (rows := targets.size) (targets := targets.size)) }

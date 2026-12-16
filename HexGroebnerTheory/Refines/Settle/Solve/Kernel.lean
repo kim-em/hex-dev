@@ -41,12 +41,13 @@ namespace HexGroebnerTheory.Refines.Settle
 open Hex.Groebner
 
 /-- One matrix-kernel call within the remaining parent allowances, as `solve` and
-`interreduce` make it. `K native limits` is the kernel's result and statistics. -/
+`interreduce` make it. `K native limits` is the kernel's result and statistics;
+`shape` holds the rows whose shape selects delayed reduction. -/
 def block {X : Type} (K : Bool → MatrixLimits → Except MatrixError X × MatrixStats)
-    (L : Limits) (columns : Nat) (reducers : Array SparseRow)
+    (L : Limits) (columns : Nat) (shape : Array SparseRow)
     (entries inputBytes rows targets : Nat) : Hex.Groebner.Computation X := do
   let s ← get
-  let ml ← SymbolicMatrix.matrixLimits L columns reducers entries inputBytes
+  let ml ← SymbolicMatrix.matrixLimits L columns shape entries inputBytes
   set { s with statistics := (s.statistics.recordMatrix (K L.nativeRows ml).2
     (inputBytes := inputBytes) (rows := rows) (targets := targets)) }
   SymbolicMatrix.matrixOutcome (K L.nativeRows ml).1
@@ -112,13 +113,13 @@ def kernelNeed (field : PrimeField) (columns : Nat) (reducers targets : Array Sp
     matrixEntries := c.matrixEntries, matrixRows := c.matrixRows }
 
 theorem block_run {X : Type} (K : Bool → MatrixLimits → Except MatrixError X × MatrixStats)
-    (L : Limits) (C : Nat) (reducers : Array SparseRow) (entries inputBytes rows targets : Nat)
+    (L : Limits) (C : Nat) (shape : Array SparseRow) (entries inputBytes rows targets : Nat)
     (s : Workspace) :
-    (block K L C reducers entries inputBytes rows targets).run s =
+    (block K L C shape entries inputBytes rows targets).run s =
       (SymbolicMatrix.matrixOutcome
-        (K L.nativeRows (Thresholds.limitsAt L C reducers entries inputBytes s)).1).run
+        (K L.nativeRows (Thresholds.limitsAt L C shape entries inputBytes s)).1).run
         { s with statistics := (s.statistics.recordMatrix
-          (K L.nativeRows (Thresholds.limitsAt L C reducers entries inputBytes s)).2
+          (K L.nativeRows (Thresholds.limitsAt L C shape entries inputBytes s)).2
           (inputBytes := inputBytes) (rows := rows) (targets := targets)) } := rfl
 
 theorem outcome_ok {α : Type} (a : α) (s : Workspace) :
@@ -129,7 +130,7 @@ the result of any successful run, its counters grow within `kernelNeed`, and
 every successful result satisfies `R`. -/
 theorem block_stable {X : Type} (K : Bool → MatrixLimits → Except MatrixError X × MatrixStats)
     (field : PrimeField) (f : Flags) (C : Nat) (reducers targets : Array SparseRow)
-    (entries inputBytes rows targets' : Nat)
+    {shape : Array SparseRow} (entries inputBytes rows targets' : Nat)
     (hok : Settles field C reducers targets K)
     (hsame : ∀ n l₁ l₂ x₁ x₂, (K n l₁).1 = .ok x₁ → (K n l₂).1 = .ok x₂ → x₁ = x₂)
     (hrows : rows = reducers.size + targets.size)
@@ -138,7 +139,7 @@ theorem block_stable {X : Type} (K : Bool → MatrixLimits → Except MatrixErro
     {P : Workspace → Prop}
     (hP : ∀ s s', s'.table = s.table → s'.support = s.support → P s → P s')
     {R : X → Prop} (hR : ∀ n l x, (K n l).1 = .ok x → R x) :
-    Stable f P (fun L => block K L C reducers entries inputBytes rows targets')
+    Stable f P (fun L => block K L C shape entries inputBytes rows targets')
       (fun x s' => P s' ∧ R x) := by
   intro v
   have h₀ := (hok f.nativeRows (Thresholds.threshold field C reducers targets)
@@ -148,13 +149,13 @@ theorem block_stable {X : Type} (K : Bool → MatrixLimits → Except MatrixErro
   have hfl : L.nativeRows = f.nativeRows := by rw [← hL]; rfl
   have hadm : Thresholds.Admits L s C (Thresholds.charge field C reducers targets) :=
     ⟨hc.monomials, hc.work, hc.matrixEntries, hc.matrixRows, hc.packedBytes⟩
-  have hdom := Thresholds.limitsAt_dominates field L C reducers targets entries inputBytes s
-    hE hB hadm
+  have hdom := Thresholds.limitsAt_dominates field L C reducers targets shape entries inputBytes
+    s hE hB hadm
   obtain ⟨⟨x, hx⟩, hfit⟩ := hok L.nativeRows _ hdom
   have heq : x = Classical.choose h₀ :=
     hsame _ _ _ _ _ hx (by rw [hfl]; exact Classical.choose_spec h₀)
   have hrec := Thresholds.record_le field C reducers targets s.statistics
-    (K L.nativeRows (Thresholds.limitsAt L C reducers entries inputBytes s)).2 inputBytes
+    (K L.nativeRows (Thresholds.limitsAt L C shape entries inputBytes s)).2 inputBytes
     targets' hB hfit
   subst hrows
   rw [block_run]
@@ -273,7 +274,7 @@ def backBody (context : Context) (limits : Limits) (columns : Nat)
   if s.statistics.matrixEntries + entries > limits.matrixEntries then
     throw (.exhausted .matrixEntries)
   let outcome := eliminateWith context.field
-    (← SymbolicMatrix.matrixLimits limits columns #[] entries inputBytes) columns
+    (← SymbolicMatrix.matrixLimits limits columns (targets.map (·.1)) entries inputBytes) columns
     #[] (targets.map (·.1)) false (targets.map (·.2.2)) limits.nativeRows
   set { s with statistics := (s.statistics.recordMatrix outcome.stats
     (inputBytes := inputBytes) (rows := targets.size) (targets := targets.size)) }
@@ -304,8 +305,8 @@ def rowBytes (rows : Array (SparseRow × UInt64 × Nat)) : Nat :=
 def back (context : Context) (limits : Limits) (columns : Nat)
     (rows : Array (SparseRow × UInt64 × Nat)) :
     Hex.Groebner.Computation (Array (SparseRow × UInt64 × Nat)) := do
-  let echelon ← block (backKernel context.field columns rows.reverse) limits columns #[]
-    (rowEntries rows.reverse) (rowBytes rows.reverse) rows.reverse.size rows.reverse.size
+  let echelon ← block (backKernel context.field columns rows.reverse) limits columns
+    (rows.reverse.map (·.1)) (rowEntries rows.reverse) (rowBytes rows.reverse) rows.reverse.size rows.reverse.size
   if echelon.rows.size != rows.size then throw (.matrix .dimensions)
   return (rows.zip echelon.rows).map fun ((_, multiplier, _), r) => (r.row, multiplier, r.sugar)
 

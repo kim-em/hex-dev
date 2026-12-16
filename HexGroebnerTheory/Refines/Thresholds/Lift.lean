@@ -81,14 +81,15 @@ def limitsAt (limits : Limits) (columns : Nat) (reducers : Array SparseRow)
     threads := (min limits.threads 255).toUInt8 }
 
 /-- Under `Admits`, the matrix limits of a call dominate the kernel threshold.
-`entries'` and `inputBytes` are the values passed to `matrixLimits`: the
-translated entry count and an upper bound of the input payload. -/
+`shape`, `entries'` and `inputBytes` are the values passed to `matrixLimits`:
+the rows selecting delayed reduction, the translated entry count and an upper
+bound of the input payload. -/
 theorem limitsAt_dominates (field : PrimeField) (limits : Limits) (columns : Nat)
-    (reducers targets : Array SparseRow) (entries' inputBytes : Nat) (s : Workspace)
+    (reducers targets shape : Array SparseRow) (entries' inputBytes : Nat) (s : Workspace)
     (hE : entries' = entries reducers targets)
     (hB : entries reducers targets * (4 + field.width.bytes) ≤ inputBytes)
     (h : Admits limits s columns (charge field columns reducers targets)) :
-    Exceeds (limitsAt limits columns reducers entries' inputBytes s)
+    Exceeds (limitsAt limits columns shape entries' inputBytes s)
       (threshold field columns reducers targets) := by
   obtain ⟨h1, h2, h3, h4, h5⟩ := h
   simp only [Exceeds, Below, threshold, charge, limitsAt] at *
