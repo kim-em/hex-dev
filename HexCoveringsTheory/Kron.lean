@@ -636,9 +636,28 @@ theorem eqI_getD : ∀ {a b : List Int}, eqI a b = true → ∀ n, a.getD n 0 = 
     | zero => simpa using h.1
     | succ n => simpa using eqI_getD h.2 n
 
-theorem powI_eq (c : Int) : ∀ n, powI c n = c ^ n
-  | 0 => by rw [powI, pow_zero]
-  | n + 1 => by rw [powI, powI_eq c n, imul, pow_succ, mul_comm]
+theorem powI_eq (c : Int) (n : Nat) : powI c n = c ^ n := by
+  cases c with
+  | ofNat m =>
+    show ((m ^ n : Nat) : Int) = (m : Int) ^ n
+    rw [Int.natCast_pow]
+  | negSucc m =>
+    show _ = (-((m + 1 : Nat) : Int)) ^ n
+    simp only [powI]
+    split
+    · next h =>
+      have he : Even n := Nat.even_iff.mpr (Nat.eq_of_beq_eq_true h)
+      rw [he.neg_pow]
+      show ((Nat.pow (m + 1) n : Nat) : Int) = _
+      rw [Nat.pow_eq, Int.natCast_pow]
+    · next h =>
+      have ho : Odd n := Nat.odd_iff.mpr (by
+        have := Nat.mod_two_eq_zero_or_one n
+        have : n % 2 ≠ 0 := fun h' ↦ h (by rw [h']; rfl)
+        omega)
+      rw [ho.neg_pow]
+      show -((Nat.pow (m + 1) n : Nat) : Int) = _
+      rw [Nat.pow_eq, Int.natCast_pow]
 
 theorem inBox_spec {pt : Point} {d : Nat → Nat} (h : inBox pt d = true) :
     ∀ vb ∈ pt.vars, d vb.1 < vb.2 := by

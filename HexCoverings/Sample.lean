@@ -80,12 +80,18 @@ def interval? (s : LiteralSample) : Option DyadicInterval :=
 /-- The constant integer polynomial. -/
 def constZ (c : Int) : ZPoly := DensePoly.C c
 
-/-- Repeated multiplication, by structural recursion. Sample exponents are
-formula degrees, so the linear recursion is short. -/
-def powZ (p : ZPoly) : Nat → ZPoly
-  | 0 => constZ 1
-  | 1 => p
-  | k + 1 => powZ p k * p
+/-- `p ^ k` by repeated squaring, structural in the fuel `k`; each step halves the
+exponent. -/
+def powZ (p : ZPoly) (k : Nat) : ZPoly :=
+  go k k
+where
+  /-- `go fuel k = p ^ k` when `k ≤ fuel`. -/
+  go : Nat → Nat → ZPoly
+    | 0, _ => constZ 1
+    | fuel + 1, k =>
+      if Nat.beq k 0 then constZ 1 else if Nat.beq k 1 then p else
+      let h := go fuel (k / 2)
+      if Nat.beq (k % 2) 1 then h * h * p else h * h
 
 /-- Componentwise maximum of two exponent lists. -/
 def maxExps : List Nat → List Nat → List Nat

@@ -70,16 +70,33 @@ theorem toPolyℝ_constZ (c : Int) : toPolyℝ (LiteralSample.constZ c) = C (c :
   rw [HexPolyTheory.toPolynomial_C, Polynomial.map_C]
   rfl
 
+theorem toPolyℝ_powZ_go (p : ZPoly) :
+    ∀ fuel k, k ≤ fuel → toPolyℝ (LiteralSample.powZ.go p fuel k) = toPolyℝ p ^ k
+  | 0, k, hk => by
+    obtain rfl : k = 0 := by omega
+    simp [LiteralSample.powZ.go, toPolyℝ_constZ]
+  | fuel + 1, k, hk => by
+    by_cases h0 : k = 0
+    · subst h0; simp [LiteralSample.powZ.go, toPolyℝ_constZ]
+    by_cases h1 : k = 1
+    · subst h1; simp [LiteralSample.powZ.go]
+    have e0 : Nat.beq k 0 = false := Bool.of_not_eq_true fun h ↦ h0 (Nat.eq_of_beq_eq_true h)
+    have e1 : Nat.beq k 1 = false := Bool.of_not_eq_true fun h ↦ h1 (Nat.eq_of_beq_eq_true h)
+    have ih := toPolyℝ_powZ_go p fuel (k / 2) (by omega)
+    simp only [LiteralSample.powZ.go, e0, e1, Bool.false_eq_true, ↓reduceIte]
+    rcases Nat.mod_two_eq_zero_or_one k with hm | hm
+    · have e2 : Nat.beq (k % 2) 1 = false := by rw [hm]; rfl
+      simp only [e2, Bool.false_eq_true, ↓reduceIte]
+      rw [toPolyℝ_mul, ih, ← pow_add]
+      congr 1; omega
+    · have e2 : Nat.beq (k % 2) 1 = true := by rw [hm]; rfl
+      simp only [e2, ↓reduceIte]
+      rw [toPolyℝ_mul, toPolyℝ_mul, ih, ← pow_add, ← pow_succ]
+      congr 1; omega
+
 theorem toPolyℝ_powZ (p : ZPoly) (e : Nat) :
-    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e := by
-  induction e with
-  | zero => simp [LiteralSample.powZ, toPolyℝ_constZ]
-  | succ e ih =>
-    cases e with
-    | zero => simp [LiteralSample.powZ]
-    | succ e =>
-      show toPolyℝ (LiteralSample.powZ p (e + 1) * p) = _
-      rw [toPolyℝ_mul, ih, pow_succ _ (e + 1)]
+    toPolyℝ (LiteralSample.powZ p e) = toPolyℝ p ^ e :=
+  toPolyℝ_powZ_go p e e le_rfl
 
 theorem kernel_pow_eq (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
   induction e with
