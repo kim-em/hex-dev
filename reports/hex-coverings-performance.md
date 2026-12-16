@@ -9,7 +9,7 @@ not measured here, apart from the null check of (d). Seven registrations remain 
 (§Open findings): two source defects whose fixes are pending, a rational-construction cost
 that dominates the coefficient ladder, and an unattributed excess over the witness
 producer's unit-cost model. The list-based lookups of the replay checker (d) are reduced,
-and `checkDegreeDrop` now passes lean-bench's `Θ(k²)` verdict; its residual scans are listed
+and `checkDegreeDrop` passes lean-bench's `Θ(k²)` verdict on the measured revision; its residual scans are listed
 there.
 
 ## Families
@@ -254,7 +254,8 @@ At the level-1 section child of this certificate, `m`, `F`, `c`, `r`, `s` and `n
 and 0.303 times the previous time at `k = 4, 8, 16, 32` (566 ms to 172 ms at `k = 32`). The
 local exponents move from 1.93 2.54 3.27 to 1.74 2.14 2.19. lean-bench's verdict moves from
 inconclusive in every run (β +0.57 to +0.59) to consistent with `Θ(k²)` in every run on these
-rungs (β +0.02 to +0.05). Some per-member reads of the checker
+rungs (β +0.02 to +0.05). Both arms were measured on #11609's base, before #11614's
+compiled coefficient split (`McCallum.bucketsImpl`), which the replay also calls. Some per-member reads of the checker
 still scan lists:
 - `members.all (· < fam.length)` in `checkNode`, which is `Θ(k⁴)` list steps at the level-1
   section child if the length is recomputed for each member;

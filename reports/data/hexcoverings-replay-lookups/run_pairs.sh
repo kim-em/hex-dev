@@ -9,7 +9,7 @@ mkdir "$OUT" || { echo "run_pairs.sh: $OUT exists" >&2; exit 1; }
 OUT=$(CDPATH= cd -- "$OUT" && pwd) || { echo "run_pairs.sh: cannot resolve $OUT" >&2; exit 1; }
 FAILED=0
 runarm() { # trial order arm dir [flags]
-  (cd "$4" && LEAN_BENCH_HOST=shared-build-host taskset -c "$CPU" .lake/build/bin/hexcoverings_bench run \
+  (CDPATH= cd -- "$4" && LEAN_BENCH_HOST=shared-build-host taskset -c "$CPU" .lake/build/bin/hexcoverings_bench run \
     "Hex.Coverings.Bench.$BENCH" "${@:5}" --export-file "$OUT/t$1-$2-$3.jsonl") > "$OUT/t$1-$2-$3.log" 2>&1 \
     || { echo "FAILED trial $1 arm $3" >> "$OUT/err"; FAILED=1; }
 }
