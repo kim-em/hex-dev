@@ -26,7 +26,9 @@ literal data, and never runs Lean code. With exact real algebraic numbers
   polynomial, its distinct real roots, how many lie below the point's
   coordinate, and whether the coordinate is one) by `qqbar` roots of the
   specialized polynomial. Every count Lean emitted must equal the oracle's, and
-  every count a check below reads must be among those Lean emitted, so a point
+  every count a check below reads must be among those Lean emitted, keyed by
+  the same level and the same term list in the same order (Lean's `lookup`
+  compares the lists themselves), so a point
   without the evidence for a claim rejects; the required families alone treat
   a missing count as a root, which only adds requirements, as the SPEC's rule
   does;
@@ -34,7 +36,8 @@ literal data, and never runs Lean code. With exact real algebraic numbers
   each chain point is the stated root of its defining polynomial and lies
   strictly above the previous one's root, that every child point lies in its
   cell, that no member of a sector's subfamily nonzero over it has a root
-  inside it (by the counts at the bounding chain points), that every member of
+  inside it (by the counts at the bounding chain points, or at the child's own
+  point when the sector is unbounded on both sides), that every member of
   a child specializes to a nonzero polynomial in the last coordinate over the
   child's point (McCallum's operator), and that the assignment covers every
   chain cell by a child containing it;
@@ -45,11 +48,15 @@ literal data, and never runs Lean code. With exact real algebraic numbers
   signs, the other atoms unknown.
 
 With `fmpz_mpoly` it recomputes the required families of each covering by the
-SPEC's rule, in the rule's order (singletons of child members, then of
-defining polynomials, then the pairs at bounds and of consecutive chain
-points), and McCallum's projection of each: the members must have positive
-degree in the main variable and constant content, and `Res(f, ∂f)` for each
-member of degree at least two and `Res(f, g)` for the pair must be nonzero.
+SPEC's rule, in the order in which `Covering.required` enumerates them
+(singletons of child members, then of defining polynomials, then the pairs at
+bounds and of consecutive chain points), and McCallum's projection of each:
+the members must have positive degree in the main variable and pass the
+replay's basis check one base coordinate `x_j` at a time (every nonzero
+coefficient of degree at most 4 in `x_j`, and some coefficient free of `x_j`
+or some two with a nonzero resultant in `x_j`, which is stronger than constant
+content), and `Res(f, ∂f)` for each member of degree at least two and
+`Res(f, g)` for the pair must be nonzero.
 The projection's members are, per family, the nonzero coefficients of each
 member (constant first) and then those resultants, the distinct ones over all
 families in that order. Resultants are FLINT's, the Sylvester determinant
@@ -65,8 +72,10 @@ recomputes the facts they establish. The corpus exports McCallum
 certificates; a Collins certificate is reported as a failure, not skipped. One
 small certificate is also mutated (an atom sign, a root index, the scales of
 every product identity, the sign of one, a dropped product identity, an
-assignment, a chain point moved off its root, and a chain point without its
-counts) and each mutation must reject, so the oracle is not vacuous.
+assignment, a chain point moved off its root, a chain point without its
+counts, and a count keyed by its terms in another order) and each mutation
+must reject; two primitive members that the basis check refuses (`basis_cases`)
+must reject too, so the oracle is not vacuous.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -93,7 +102,11 @@ DEFAULT = ROOT / "conformance-fixtures/HexCoverings/refutations.jsonl"
 REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", "octic",
             "quartic", "sphere-product", "random3-6"}
 MUTATED = "sum-squares-negative"
-MUTATIONS = 8
+MUTATIONS = 9
+# Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
+# `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
+REPLAY_DEGREE = 4
+BASIS_CASES = 2
 
 
 def require(condition, message):
@@ -176,6 +189,23 @@ def kleene(body, signs):
         return False if left is False and right is False else None
 
     return go(body)
+
+
+def primitive(k, f, nonzero):
+    """The replay's primitivity check of a member with nonzero coefficients `nonzero` in
+    `x₀, …, x_{k-1}`, one base coordinate `x_j` at a time: every coefficient has degree at
+    most `REPLAY_DEGREE` in `x_j`, and some coefficient is free of `x_j` or some two have a
+    nonzero resultant in `x_j`. Mathematical primitivity alone does not suffice: the
+    coefficients `x₀(x₀ - 1), x₀(x₀ - 2), (x₀ - 1)(x₀ - 2)` have no common factor, but each
+    two share one."""
+    for j in range(k):
+        degrees = [c.degrees()[j] for c in nonzero]
+        require(max(degrees) <= REPLAY_DEGREE,
+                f"a McCallum member {f} of degree {max(degrees)} in x{j} in a coefficient")
+        require(0 in degrees or any(
+            not a.resultant(b, j).is_zero()
+            for i, a in enumerate(nonzero) for b in nonzero[i + 1:]),
+            f"a McCallum member {f} without a certified primitivity in x{j}")
 
 
 class Oracle:
@@ -282,8 +312,9 @@ class Oracle:
         not emit is `None`."""
         emitted = p.get("counts")
         require(isinstance(emitted, list), "a point whose facts Lean rejected")
-        if not any(c["level"] == j and sorted(terms_of(c["poly"], j, "counted polynomial")) ==
-                   sorted(terms) for c in emitted):
+        # Lean's `lookup` compares the term lists themselves, so the key must match in order.
+        if not any(c["level"] == j and terms_of(c["poly"], j, "counted polynomial") == terms
+                   for c in emitted):
             require(not need, f"no root-count evidence for a level-{j} polynomial at a point")
             return None
         return self.exact_count(p, j, terms)
@@ -395,11 +426,7 @@ class Checker:
             cs = self.o.coefficients(f, k)
             require(len(cs) >= 2, "a McCallum member of degree zero in its main variable")
             nonzero = [c for c in cs if not c.is_zero()]
-            if k > 0:
-                g = nonzero[0]
-                for c in nonzero[1:]:
-                    g = g.gcd(c)
-                require(g.total_degree() == 0, f"a McCallum member with content {g}")
+            primitive(k, f, nonzero)
             coefficients.extend(nonzero)
         for f in fs:
             if len(self.o.coefficients(f, k)) >= 3:
@@ -599,6 +626,10 @@ def mutations(record):
     r["cover"]["chain"][0]["point"]["counts"] = []
     out.append(("chain point without its counts", r))
     r = copy.deepcopy(record)
+    key = next(c for c in nested(r)["chain"][0]["point"]["counts"] if len(c["poly"]) > 1)
+    key["poly"].reverse()
+    out.append(("count keyed by its terms in another order", r))
+    r = copy.deepcopy(record)
     sub = nested(r)
     sub["req"][0]["c"] = -sub["req"][0]["c"]
     out.append(("negated product identity", r))
@@ -607,6 +638,23 @@ def mutations(record):
     sub["req"] = sub["req"][:-1]
     out.append(("dropped product identity", r))
     return out
+
+
+def basis_cases(flint):
+    """Members that are primitive but that the replay's basis check refuses, each of which
+    `primitive` must reject: coefficients `x₀(x₀ - 1), x₀(x₀ - 2), (x₀ - 1)(x₀ - 2)` with no
+    common factor but a common factor in every pair, and the coefficients `x₀⁵ + 1, 1` above
+    the degree bound. The member `x₀ x₁ + 1`, with a constant coefficient, passes."""
+    ctx = flint.fmpz_mpoly_ctx.get(("x0",), "lex")
+    x0 = ctx.gens()[0]
+    rejected = 0
+    for nonzero in ([x0 * (x0 - 1), x0 * (x0 - 2), (x0 - 1) * (x0 - 2)], [x0 ** 5 + 1, 1 + 0 * x0]):
+        try:
+            primitive(1, "basis case", nonzero)
+        except OracleMismatch:
+            rejected += 1
+    primitive(1, "basis case", [1 + 0 * x0, x0])
+    return rejected
 
 
 def main():
@@ -671,6 +719,10 @@ def main():
     finally:
         if source:
             stream.close()
+    basis = basis_cases(flint)
+    if basis != BASIS_CASES:
+        failures += 1
+        print(f"FAIL {basis} of {BASIS_CASES} basis cases rejected", file=sys.stderr)
     missing = REQUIRED - checked
     if missing:
         failures += 1
@@ -679,7 +731,7 @@ def main():
         failures += 1
         print(f"FAIL {mutated} of {MUTATIONS} mutations rejected", file=sys.stderr)
     print(f"HexCoverings: {len(seen)} refutations, {len(checked)} checked, {mutated} mutations "
-          f"rejected, {failures} failures ({VERSION})")
+          f"and {basis} basis cases rejected, {failures} failures ({VERSION})")
     return int(failures != 0)
 
 

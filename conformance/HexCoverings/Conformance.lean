@@ -315,17 +315,24 @@ example : resL none (DensePoly.ofList [2, 0, 0, 1]) (DensePoly.ofList [1, 2 * b]
 #guard
   let r := collinsRaw 1 [x * y * y + y - c 1]
   r.contains x && r.contains (c 4 * x * x + x)
+-- The coefficient slice of the unnormalized projection, ahead of the subresultant
+-- coefficients: the coefficients of each reductum `0, -1, y - 1, x y² + y - 1` in turn, the
+-- leading coefficient `x` last.
+#guard (DensePoly.collinsProjectionWith Poly.detSquare
+    [Poly.toDense 1 (x * y * y + y - c 1)]).take 7 ==
+  [c 0, c (-1), c (-1), c 1, c (-1), c 1, x]
 
 -- The fixed degree bound: at the formal degrees `(2, 1)` the principal subresultant
 -- coefficient `psc₀` of `x y² + y - 2` and its derivative is `Res = -x (1 + 8x)`, zero at
 -- `x = 0`, where the degree drops; at the specialized degrees `(1, 0)` that of `y - 2` and
--- `1` is the unit `1`.
+-- `1` is the unit `1`, and at the formal degrees `(2, 1)` the same pair has `psc₀ = 0`, since
+-- both padded leading coefficients vanish and the first column of the matrix is zero.
 #guard
   let v := Poly.toDense 1 (x * y * y + y - c 2)
   let w := Poly.toDense 1 (y - c 2)
   let formal := Poly.psc v v.derivative 2 1 0
   (formal == c 8 * x * x + x || formal == -(c 8 * x * x + x)) &&
-    Poly.psc w w.derivative 1 0 0 == 1
+    Poly.psc w w.derivative 1 0 0 == 1 && Poly.psc w w.derivative 2 1 0 == 0
 
 -- `(x - y)²` projects to `x` alone: its coefficients `1, -2x, x²` factor into `x`, and its
 -- discriminant vanishes.
@@ -430,6 +437,22 @@ private def ticks : Nat :=
   | .error "stop" => true
   | _ => false
 
+-- On a satisfiable `x > 0` the counting tick runs at least once, for the first sample of
+-- `x`, and the search finds a model; a throwing tick stops that search too.
+#guard
+  let (r, k) := (searchWithStatsM (m := StateM Nat) (modify (· + 1))
+    (.atom ⟨MvPoly.X 0, .gt⟩ : QF 1)).run 0
+  k ≥ 1 && match r.1 with | .sat _ => true | _ => false
+#guard match searchWithStatsM (m := Except String) (throw "stop")
+    (.atom ⟨MvPoly.X 0, .gt⟩ : QF 1) with
+  | .error "stop" => true
+  | _ => false
+-- With no sample allowed, a counting tick does not change the outcome: `unknown`.
+#guard match ((searchWithStatsM (m := StateM Nat) (modify (· + 1))
+    (.atom ⟨(x - y) * (x - y), .lt⟩ : QF 2) { samplesPerLevel := 0 }).run 0).1.1 with
+  | .unknown _ => true
+  | _ => false
+
 /-! # Model certificates -/
 
 private def twoCircles : QF 2 :=
@@ -523,8 +546,7 @@ private def certRefutes (φ : QF n) : Bool := match search φ with
 #guard sumSquaresCert.isSome
 #guard match solve sumSquares with
   | .unsat _ _ => true | _ => false
-#guard match solve (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
-    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2) with
+#guard match solve circleParabola with
   | .unsat _ _ => true | _ => false
 
 -- The covering characterization refutes and certifies.
@@ -533,9 +555,7 @@ private def certRefutes (φ : QF n) : Bool := match search φ with
 #guard match solve sumSquares { characterization := .covering } with
   | .unsat _ _ => true | _ => false
 -- Several boundary polynomials and chain points: the circle–parabola system.
-#guard match search (.and (.atom ⟨x * x + y * y - c 1, .eq⟩)
-    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩))) : QF 2)
-    { characterization := .covering } with
+#guard match search circleParabola { characterization := .covering } with
   | .unsat _ => true | _ => false
 
 -- The covering of `x₀` stores no projection. Negative mutations reject:
