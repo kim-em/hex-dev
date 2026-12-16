@@ -69,6 +69,9 @@ def constant(level, data):
     `[coefficients, sign]` over level k-1.
     """
     if level == 0:
+        # Only the fraction syntax `[1, numerator, denominator]` occurs over Q(eps).
+        if type(data) is not list or len(data) != 3 or data[0] != 1 or type(data[0]) is not int:
+            return None
         _, num, den = data
         if any(term[0] != 0 for term in num + den):
             return None
@@ -76,10 +79,16 @@ def constant(level, data):
         return value(num) / value(den)
     if data == []:
         return Fraction(0)
-    coefficients, _ = data
-    if len(coefficients) != 1:
+    if type(data) is not list or len(data) != 2:
         return None
-    return constant(level - 1, coefficients[0])
+    coefficients, cached = data
+    if type(coefficients) is not list or len(coefficients) != 1:
+        return None
+    value = constant(level - 1, coefficients[0])
+    # The cached sign of a nonzero stored value must be its sign.
+    if value is None or value == 0 or type(cached) is not int or cached != sign(value):
+        return None
+    return value
 
 
 def evaluate(coefficients, x):
@@ -180,11 +189,13 @@ def main():
                 continue
             want = next(x for x in expected if x['stage'] == o['stage'])
             level, found, coefficients = data[o['stage']]
-            ok = (o['roots'] == want['roots'] and o['generatorSign'] == want['generatorSign']
+            ints = [o['roots'], o['equationSign'], o['generatorSign'], *o['multiplicities']]
+            ok = (all(type(v) is int for v in ints) and o['roots'] == want['roots'] and o['generatorSign'] == want['generatorSign']
                   and o['equationSign'] == 0 and len(o['multiplicities']) == o['roots']
                   and all(m == 1 for m in o['multiplicities'])
                   and o['record'].split('|')[0] == str(o['roots'])
-                  and json.loads(o['record'].split('|')[1]) == o['multiplicities']
+                  and [(type(m), m) for m in json.loads(o['record'].split('|')[1])]
+                      == [(int, m) for m in o['multiplicities']]
                   and selects_least(level, o['record'], found, coefficients))
             failures += not ok
             print(json.dumps(dict(file=path.name, arm=row['arm'], stage=o['stage'], agrees=ok)))

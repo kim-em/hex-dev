@@ -101,6 +101,8 @@ def main():
                 process.wait()
                 item.update(exit_code=process.returncode, censored=True)
             except BaseException:
+                # No further signal may interrupt the kill and reap.
+                signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
                 item.update(exit_code=process.returncode, interrupted=True)
@@ -241,6 +243,7 @@ def main():
         record.update(status='failed', error=str(error))
         raise
     finally:
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM, signal.SIGINT})
         for _arm, _item, process, _began, o, e in procs:
             if process.poll() is None:
                 try:

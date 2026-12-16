@@ -66,15 +66,18 @@ output, and the six-trial children all return the arm-independent hash. The
 oracle in the capture ([capture/oracle-prefix.stdout](capture/oracle-prefix.stdout))
 checked root counts and least-root signs only. After the capture the oracle was
 strengthened to also check that the emitted isolating interval and Thom signs
-select exactly the least of Z3's exactly sorted roots, that the index and sign
-lists have equal length with distinct valid derivative indices and signs, that the
-interval endpoints are ordered, that the record's root count and multiplicities
-match the observation with one multiplicity per root, and that each file's stages are exactly
-`r₀`, `r₁`, … in order, as many as the runner requested (passed independently
-with `--stages`). Rerun on the retained functional outputs it passes for every stage of
-both arms, and it rejects copies with the `r₀` Thom signs removed, the `r₀` row
-repeated, a truncated prefix, swapped infinite endpoints, or no multiplicities ([oracle-recheck.stdout](oracle-recheck.stdout); command:
-`python3 scripts/oracle/real_closure_tower.py capture/functional-{clean,eager}-{1,2}.stdout --stages 1 --stages 2 --stages 1 --stages 2`).
+select exactly the least of Z3's exactly sorted roots. It validates the
+descriptor record: typed integer fields, distinct derivative indices in range
+with one sign each, well-formed ordered endpoints with correct cached signs,
+and a root count and multiplicities matching the observation. It also requires
+each file's stages to be exactly `r₀`, `r₁`, … in order, as many as the runner
+requested (passed independently with `--stages`). Rerun on the retained
+functional outputs it passes for every stage of both arms
+([oracle-recheck.stdout](oracle-recheck.stdout); command:
+`python3 scripts/oracle/real_closure_tower.py capture/functional-{clean,eager}-{1,2}.stdout --stages 1 --stages 2 --stages 1 --stages 2`),
+and it rejects mutated copies (Thom signs removed, rows repeated or truncated,
+swapped or mistagged endpoints, flipped cached signs, missing, repeated or
+boolean fields).
 The fixed registrations' `expectedHash` values were pinned after capture to the
 hashes in the retained exports. After capture the runner was also changed to
 kill children on interruption or SIGTERM, to require uncensored full-tower arms to succeed
