@@ -93,7 +93,9 @@ not itself certify a particular downstream capability. Its interpretation is
 `residueHom p F`, the composite of `HexModArithTheory.ZMod64.equiv` with
 `ZMod.castHom`. `residueHom_injective` proves injectivity into every ring
 of the same characteristic, in particular arbitrary field extensions of
-`ZMod p` and polynomial rings over them. `residueHom_mvPolynomial` and
+`ZMod p` and polynomial rings over them. `residueHom_apply` evaluates it as
+the integer cast of the canonical representative, `((a.toNat : Int) : F)`.
+`residueHom_mvPolynomial` and
 `residueHom_polynomial` prove the factorisations through the constant maps:
 
 ```lean
