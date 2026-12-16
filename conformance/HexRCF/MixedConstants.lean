@@ -520,6 +520,9 @@ set_option maxHeartbeats 2400000
 theorem pi_registered_base : ∀ x : ℝ,
     x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0 := by rcf
 
+/-- A reducible alias of `π`, matched by the same registration. -/
+private noncomputable abbrev piAlias : ℝ := Real.pi
+
 run_elab do
   let target := q(∀ x : ℝ, x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0)
   let prepared ← Finite.prepare target
@@ -552,9 +555,16 @@ run_elab do
   let shared := q($shared + $shared)
   let shared := q($shared + $shared)
   let doubled ← Finite.prepare q(∀ x : ℝ, x ^ 2 + $shared > 0)
-  unless doubled.coefficients.all (·.observations.size ≤ 1) do
+  unless doubled.coefficients.map (·.observations.map (·.declaration)) ==
+      #[#[``NamedConstants.piRegistration]] do
     throwError "shared registered subject froze repeated provider claims"
   let _ ← Finite.check doubled.source (← Finite.build doubled)
+  -- An alias occurrence is another claim of the same registration.
+  let aliased ← Finite.prepare q(∀ x : ℝ, x ^ 2 + (Real.pi + piAlias) > 0)
+  unless aliased.coefficients.map (·.observations.map (·.declaration)) ==
+      #[#[``NamedConstants.piRegistration]] do
+    throwError "aliased registered subject froze repeated provider claims"
+  let _ ← Finite.check aliased.source (← Finite.build aliased)
 
 end Hex.RCF.MixedConstants
 
