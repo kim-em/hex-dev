@@ -219,7 +219,8 @@ def inv (f : RationalFn K) : RationalFn K :=
       ofCoprime f.den f.num hm f.bezout.symm
     else
     let c := f.num.leadingCoeff⁻¹
-    have hc : c ≠ 0 := inv_ne_zero (leadingCoeff_ne_zero h)
+    have hc : c ≠ 0 := fun hz =>
+      leadingCoeff_ne_zero h (Lean.Grind.Field.inv_eq_zero_iff.mp hz)
     ofCoprime (scale c f.den) (scale c f.num)
       (by rw [scale_inv_eq_monicize h]; exact monicize_monic h)
       (((f.bezout.symm.scale_left hc).symm.scale_left hc).symm)

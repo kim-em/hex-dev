@@ -226,10 +226,10 @@ omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- Injective coefficient mapping preserves every zero tested by the lowest-index scan. -/
 private theorem lowestIndex_map {L : Type v} [Field L] [DecidableEq L]
     (f : K →+* L) (p : DensePoly K) :
-    lowestIndex (DensePoly.Interpret.map f (HexRationalFnTheory.coeff_zero_iff f) p) =
+    lowestIndex (DensePoly.Interpret.map f (fun _ => _root_.map_eq_zero f) p) =
       lowestIndex p := by
   unfold lowestIndex
-  change (DensePoly.Interpret.map f (HexRationalFnTheory.coeff_zero_iff f) p).toArray.findIdx
+  change (DensePoly.Interpret.map f (fun _ => _root_.map_eq_zero f) p).toArray.findIdx
       (fun c => c != 0) = p.toArray.findIdx (fun c => c != 0)
   rw [DensePoly.Interpret.map_array]
   have predicate : (fun c : L => c != 0) ∘ f = (fun c : K => c != 0) := by
@@ -244,7 +244,7 @@ omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- The coefficient at the preserved lowest index maps through the field embedding. -/
 private theorem lowestCoeff_map {L : Type v} [Field L] [DecidableEq L]
     (f : K →+* L) (p : DensePoly K) :
-    lowestCoeff (DensePoly.Interpret.map f (HexRationalFnTheory.coeff_zero_iff f) p) =
+    lowestCoeff (DensePoly.Interpret.map f (fun _ => _root_.map_eq_zero f) p) =
       f (lowestCoeff p) := by
   simp only [lowestCoeff, lowestIndex_map, DensePoly.Interpret.map_coeff]
 
