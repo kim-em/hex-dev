@@ -13,6 +13,12 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+Emitter for the `real_closure_number_field_samples` oracle
+(`hexrealclosure_number_field_samples`): samples over number-field contexts, with packed
+arithmetic and the all-roots case for zero.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

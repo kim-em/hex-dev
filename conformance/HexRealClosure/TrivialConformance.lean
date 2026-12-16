@@ -7,6 +7,11 @@ import HexRealClosure.TrivialChecks
 import Hex.Conformance.Emit
 import Lean.Data.Json
 
+/-!
+Emitter for the `real_closure_trivial` oracle (`hexrealclosure_trivial_conformance`): runs
+`Trivial.Checks` and prints each case.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Trivial Lean
 
 private def rat (q : Rat) : Json := toJson #[q.num, (q.den : Int)]

@@ -10,6 +10,12 @@ public import HexRealClosure.FrameFormat
 
 public section
 
+/-!
+Emitter for the `real_closure_bytes` oracle (`hexrealclosure_bytes_conformance`): printed bytes
+and text of values, polynomials, recursive contexts and replay graphs, read back natively, with
+rejection paths.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Tower
 open Hex.SignDet.Codec (Json)
 

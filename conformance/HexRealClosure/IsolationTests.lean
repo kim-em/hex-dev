@@ -12,6 +12,11 @@ public meta import HexRealClosure.Isolation
 public meta import HexRealClosure.AlgebraicContext
 public meta import HexOrderedFn.Infinitesimal
 
+/-!
+Elaboration-time checks of root isolation: bounded inputs under scaling, the whole-line case,
+and a root beyond every dyadic candidate that takes the coefficient-height bound.
+-/
+
 namespace Hex.RealClosure.Isolation.Tests
 
 private def bounded (scalar : Rat) : Option (Array Bool) := do

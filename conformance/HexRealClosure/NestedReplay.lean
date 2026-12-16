@@ -10,6 +10,12 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+Nested selected-root replay over two successive infinitesimals: exported descriptors and signs
+are replayed from bytes, the context is reconstructed, and false, stale or cyclic evidence is
+rejected.
+-/
+
 namespace Hex.RealClosure.NestedReplay
 open SignDet Tower
 open SignDet.Codec (Json)

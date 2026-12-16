@@ -10,6 +10,11 @@ public import HexOrderedFn.Infinitesimal
 public meta import HexRealClosure.BisectionFrontier
 public meta import HexOrderedFn.Infinitesimal
 
+/-!
+Elaboration-time checks of the bisection frontier: pending intervals, endpoint signs and close
+roots for positive, negative and fractional scalings.
+-/
+
 namespace Hex.RealClosure.Bisection.Tests
 
 private def pending (scalar : Rat) : Option (Array Bool) := do

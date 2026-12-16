@@ -55,7 +55,7 @@ reconstruction and semantic laws. Their expected sets contain only `propext`,
 these guards. The manual references the actual public declarations and
 describes both the whole-interpretation and reached-data interfaces.
 
-The existing [inverse packing controls](../HexRealClosure/InversePackingTests.lean)
+The existing [inverse packing controls](../conformance/HexRealClosure/InversePackingTests.lean)
 exercise both readers on monic and scaled non-monic reducible defining polynomials.
 They check native-candidate rejection alongside supplied-equation acceptance
 of an alternate original polynomial. In the non-monic case the packed

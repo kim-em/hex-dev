@@ -14,6 +14,11 @@ public import HexOrderedFn.Infinitesimal
 
 public section
 
+/-!
+Emitter for the `real_closure_isolation` oracle (`hexrealclosure_isolation_conformance`): root
+isolation and its assembly over the rationals and infinitesimal stages.
+-/
+
 open Hex Hex.RealClosure Hex.RealClosure.Isolation
 open Hex.SignDet.Codec (Json)
 

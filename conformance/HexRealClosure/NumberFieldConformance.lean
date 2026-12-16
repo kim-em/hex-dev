@@ -14,6 +14,11 @@ public import HexSignDet.Codec
 
 public section
 
+/-!
+Emitter for the `real_closure_number_field` oracle
+(`hexrealclosure_number_field_conformance`): selected queries and inverses over number fields.
+-/
+
 open Hex Hex.RealClosure
 open Hex.SignDet.Codec (Json)
 

@@ -251,7 +251,7 @@ def main():
         run = subprocess.run(["lake", "build", "HexRealClosure.AlgebraicTests"],
                              capture_output=True, text=True, check=True)
         output = run.stdout + run.stderr
-    rows = re.findall(r"info: HexRealClosure/AlgebraicTests\.lean:\d+:0: some #\[([^\]]*)\]", output)
+    rows = re.findall(r"info: conformance/HexRealClosure/AlgebraicTests\.lean:\d+:0: some #\[([^\]]*)\]", output)
     actual = [[int(x.strip()) for x in row.split(",")] for row in rows]
     assert actual == expected(), f"Lean: {actual!r}; independent exact arithmetic: {expected()!r}"
     print(f"exact selected-root oracle passed ({sum(map(len, actual))} observations)")

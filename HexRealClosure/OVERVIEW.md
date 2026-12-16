@@ -945,8 +945,8 @@ its success, permutation and strict-order proofs preserve that payload exactly.
 comparator and payload; the complete root operation uses it on the ordered
 factor runs to retain multiplicities (`Root.mergeBy_sorted`,
 `Root.mergeBy_success`, `Root.mergeBy_perm`).
-`hexrealclosure_root_order_tests` also belongs to the default
-`HexRealClosureTests` build. It exercises distinct roots on one head and on
+`HexRealClosure.RootOrderTests`, the root of `hexrealclosure_root_order_tests`,
+also belongs to the `HexConformance` build. It exercises distinct roots on one head and on
 different heads, exact mixed output, actual completion with both points and
 descriptors, duplicate rejection and comparison-error propagation. Interval
 controls cover shared endpoints, strict gaps, reverse order, overlap, equality,
@@ -1672,7 +1672,7 @@ degree. Arithmetic uses `Element.ofPoly` and retains the computed remainder
 when the definition is monic and clean; other definitions remain unreduced.
 Polynomial readers reject trailing literal zeros.
 
-Run `lake build HexRealClosure.TowerTests HexRealClosureTests`. The examples build
+Run `lake build HexRealClosure.TowerTests HexConformance`. The examples build
 three actual algebraic levels, use their explicit embeddings, read old values
 after extensions, restore an unreduced noncanonical coefficient, and reject
 stale or unknown bindings, forged signs, zero claims, trailing zeros and

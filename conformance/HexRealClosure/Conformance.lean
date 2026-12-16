@@ -1,0 +1,1068 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexRealClosure
+
+/-!
+# HexRealClosure conformance contract
+
+Core conformance checks for `HexRealClosure` over native towers built from the
+rational base, the infinitesimal bases `ℚ(ε)`, `ℚ(ε, δ)` and `ℚ(ε, δ, η)`, and the selected
+roots `±√2`, `3/2` and `2^(1/4)`. Every expected value is derived by hand from
+`√2 ≈ 1.41421`, `2^(1/4) ≈ 1.18921`, `0 < ε < q` for every positive rational
+`q`, `0 < δ < e` for every positive `e` in `ℚ(ε)` (and likewise `η` over `ℚ(ε, δ)`),
+and the factorizations of the committed polynomials.
+
+- **Oracle:** none (hand-derived expectations); the external real-closure
+  oracles are the `real_closure_*` scripts run by `scripts/ci/run_oracles.sh`
+  against the other `conformance/HexRealClosure` emitters.
+- **Mode:** always
+- **Covered operations:**
+  - `Context.adjoin` on validated descriptors for `X² - 2` on `(1, 2)` and on
+    `(-2, -1)` and for `2X - 3` on `(1, 2)`, with `Extension.pack`,
+    `Extension.embed` and `Extension.generator`; `Root.ofSelection`; and
+    adjoining through `Context.roots` over an algebraic context
+  - `Algebraic.Context.adjoin` with three reduction policies (clean monic,
+    unclean, nonmonic), `Algebraic.Element.ofPoly`, structural `=`,
+    `Element.equal` and `Element.inv?`
+  - `BaseContext.Context.infinitesimal`, `Element.infinitesimal` and
+    `Element.embed`, at one, two and three levels
+  - element `+`, unary and binary `-`, `*`, `⁻¹`, `/`, `Context.sign`,
+    `Context.compare`, `Context.equal`
+  - `Yun.decompose` and `Yun.check` over `ℚ`, including rejected certificates
+  - `Context.roots` (complete roots with multiplicities), up to degree 10
+  - `Root.compare` (`lt`, `eq` and `gt`), `Root.signAt`
+  - `Context.enlarge?`, `Context.enlarge` and `Context.enlargeWithParameter?` over `ℚ`,
+    `ℚ(ε)` and `ℚ(√2)`
+  - `Context.transport?` of live frames along `Context.enlarge?`, and
+    `Context.enlargeFrame?`, on the empty frame and on populated frames over `ℚ`
+    and `ℚ(√2)`
+  - `Context.readText`, `Context.readBytes`, `Context.readPolyText` and
+    `Context.readPolyBytes` over `ℚ`, `ℚ(ε)` and `ℚ(√2)`
+  - `Sample.section` on the three selections above, `Sample.partition` with
+    `Partition.sectorBetween?`, and `Sample.family` with `Family.sectorBetween?` and
+    `Family.sector?`
+- **Covered properties:**
+  - `√2 · √2 = 2`, `(√2 + 1)(√2 - 1) = 1`, `√2⁻¹ · 2 = √2`, `(√2 + 1)⁻¹ = √2 - 1`,
+    `2 / √2 = √2`, `(√2 + 1) / (√2 - 1) = 3 + 2√2`, `1 / √2 = √2 / 2`
+  - `7/5 < √2 < 99/70 < 3/2`; sign, comparison and semantic equality agree
+  - each root returned by `Context.roots` is a zero of its input, with the
+    signs of the listed probe polynomials at it: the roots of `X² - 2`,
+    `X²(X - 1)³`, `(X - 1)²(X + 1)`, `(X - ε)(X - 2ε)` and, over `ℚ(√2)`,
+    `Z² - √2`, whose positive root `t` satisfies `t⁴ = 2`
+  - an adjoined generator `g` is a zero of its defining polynomial, both packed
+    and evaluated at `g` by Horner's rule, has the sign of its interval and
+    compares equal to the root found by `Context.roots`
+  - Yun factors are monic, squarefree and reconstruct the input, with
+    multiplicity gaps `1, 2, 4` and, at degree 10, multiplicities `1, 2, 3`
+  - `0 < ε < 10⁻⁹`, `ε² < ε`, `1/ε > 10⁹`; `0 < δ < ε³` and `1/δ > 1/ε`;
+    `0 < η < δ²`
+  - roots are strictly increasing with exact multiplicities
+  - an enlargement parameter is positive and below `10⁻⁹` (over `ℚ` and
+    `ℚ(√2)`) or below `ε` (over `ℚ(ε)`), and the retained `√2` still squares to `2`
+  - each reader reads back a printed value equal to it, or the printed polynomial
+  - every enlargement target has exactly one more infinitesimal than its source and
+    as many algebraic roots
+  - every sample lies in its cell; sector signs of `X² - 2` alternate `+, -, +`
+  - transport maps every value and polynomial coefficient to its image, and each
+    revalidated descriptor still selects its root; `Context.transport?` and
+    `Context.enlargeFrame?` agree, and the empty frame transports to the empty frame
+  - packing reduces by a monic head: `X³` and `3X² + 2X - 6` have the same stored
+    form modulo `(X² - 2)(X - 3)`
+- **Covered edge cases:**
+  - every reader reads back the zero value and the zero polynomial, and rejects
+    truncated input and data printed in a different context
+  - the zero polynomial has the all-roots result; a nonzero constant has no roots
+  - inverse of zero, division by zero and negation of zero are zero; `inv?` is
+    `none` for the stored zero and for a
+    representative of zero (`X² - 2`), and inverting `X - 3`, which shares a factor
+    with the head, gives a true inverse
+  - a representative of zero packs to the canonical zero; semantically equal
+    representatives `X` and `X + (X² - 2)` differ structurally
+  - Yun on zero, on a nonzero constant and on an input built by cancellation
+  - a repeated root (`(X - 1)²` together with `X - 1`) gives one cell boundary
+  - reversed and non-adjacent sector requests are rejected; accepted ones lie
+    strictly between the requested bounds
+  - a root-free input has one sector and no sections
+
+Covered by sibling modules in this directory rather than here: lexical limits,
+noncanonical vectors and context reconstruction in `BytesConformance.lean`, and the
+finite live-request API (`Request.gather?`, `Collection.enlarge?`) in
+`LiveRequestTests.lean`.
+
+Not covered here:
+- `certify` and `Replay.check` have no declaration yet; they are tracked on the
+  HexRealClosure implementation issue.
+- `RealContext.constant` takes search-progress proofs for a registered provider.
+  Those propositions are stated in the Mathlib-free API, but proving them for a
+  concrete provider uses the theory library. The constructor is executed on a
+  validated Liouville provider in `HexRealClosureTheory/BaseTests.lean`.
+
+Sizes follow the `core` profile: root isolation and Yun reach degree 10, and towers
+reach two algebraic and three infinitesimal levels. The module elaborates in a few
+seconds. Randomized inputs are covered by the oracle-backed modules in this
+directory.
+-/
+
+namespace Hex.RealClosure.Conformance
+
+open Hex.RealClosure.Tower
+
+private def registry : BaseContext.Registry := fun _ => none
+
+private def base : Context registry := Context.base (BaseContext.rational registry)
+
+private def x : base.Poly := DensePoly.ofCoeffs #[0, 1]
+
+private def one : base.Poly := DensePoly.C 1
+
+private def two : base.Value := 1 + 1
+
+private def rat (n d : Nat) : base.Value := (NatCast.natCast n : base.Value) / NatCast.natCast d
+
+/-- Each root's multiplicity and the signs of `probes` at it, in root order, or
+`none` for the all-roots result. Every table below lists the input last. -/
+private def table {parent : Context registry} (roots : Tower.RootSet parent)
+    (probes : List (DensePoly parent.Value)) : Option (List (Nat × List Int)) :=
+  match roots with
+  | .all => none
+  | .finite entries => some (entries.map fun e => (e.multiplicity, probes.map e.root.signAt))
+
+/-- The input, the last probe, vanishes at every root, and the multiplicities sum
+to its degree. -/
+private def vanishes (rows : Option (List (Nat × List Int))) (degree : Nat) : Bool :=
+  match rows with
+  | some rows => rows.all (·.2.getLast? == some 0) && (rows.map (·.1)).sum == degree
+  | none => false
+
+/-- `p` and its first `n - 1` derivatives. -/
+private def derivatives {R : Type} [Zero R] [DecidableEq R] [NatCast R] [Mul R]
+    (p : DensePoly R) : Nat → List (DensePoly R)
+  | 0 => []
+  | n + 1 => p :: derivatives (DensePoly.derivative p) n
+
+/-- At each root of multiplicity `m`, the derivatives of `p` of order below `m`
+vanish and the derivative of order `m` does not. -/
+private def exactMultiplicities {parent : Context registry} (p : parent.Poly)
+    (roots : Tower.RootSet parent) : Bool :=
+  match roots with
+  | .finite entries => entries.all fun e =>
+    let signs := (derivatives p (e.multiplicity + 1)).map e.root.signAt
+    signs.dropLast.all (· == 0) && signs.getLast? != some 0
+  | .all => false
+
+/-- Consecutive roots are strictly increasing under `Root.compare`. -/
+private def increasing {parent : Context registry} (roots : Tower.RootSet parent) : Bool :=
+  match roots with
+  | .finite entries =>
+    (entries.zip entries.tail).all fun pair => pair.1.root.compare pair.2.root == .lt
+  | .all => false
+
+/-! ## Roots over `ℚ` -/
+
+private def quadratic : base.Poly := x * x - DensePoly.C two
+
+/-- `-√2 < √2`, each simple; probes `X`, `X - 1`, `X - 2` and the input. -/
+private def quadraticTable :=
+  table (base.roots quadratic) [x, x - one, x - DensePoly.C two, quadratic]
+
+/-- info: some [(1, [-1, -1, -1, 0]), (1, [1, 1, -1, 0])] -/
+#guard_msgs in #eval quadraticTable
+
+private def powers : base.Poly := x * x * (x - one) * (x - one) * (x - one)
+
+/-- `X²(X - 1)³`: `0` with multiplicity 2 and `1` with multiplicity 3; probes `X`,
+`X - 1` and the input. -/
+private def powersTable := table (base.roots powers) [x, x - one, powers]
+
+/-- info: some [(2, [0, -1, 0]), (3, [1, 0, 0])] -/
+#guard_msgs in #eval powersTable
+
+private def mixed : base.Poly := (x - one) * (x - one) * (x + one)
+
+/-- `(X - 1)²(X + 1)`: `-1` simple and `1` double; probes `X + 1`, `X - 1` and the input. -/
+private def mixedTable := table (base.roots mixed) [x + one, x - one, mixed]
+
+/-- info: some [(1, [0, -1, 0]), (2, [1, 0, 0])] -/
+#guard_msgs in #eval mixedTable
+
+/-- The constant `5` has no roots and zero has the all-roots result. -/
+private def degenerateTables := (table (base.roots (DensePoly.C (rat 5 1))) [x],
+  table (base.roots (0 : base.Poly)) [x])
+
+/-- info: (some [], none) -/
+#guard_msgs in #eval degenerateTables
+
+/-- The degree-10 product `X(X - 1)³(X + 1)²(X² - 2)(X² - 3)`, over any polynomial
+ring; it is the input of both the root and the Yun cases. -/
+private def tenthOf {P : Type} [Add P] [Sub P] [Mul P] (x one two three : P) : P :=
+  x * (x - one) * (x - one) * (x - one) * (x + one) * (x + one) * (x * x - two) * (x * x - three)
+
+private def tenth : base.Poly := tenthOf x one (DensePoly.C two) (DensePoly.C (rat 3 1))
+
+/-- `-√3 < -√2 < -1 < 0 < 1 < √2 < √3` with multiplicities `1, 1, 2, 1, 3, 1, 1`;
+probes `X`, `X² - 2` and the input. -/
+private def tenthTable := table (base.roots tenth) [x, quadratic, tenth]
+
+/-- info: some [(1, [-1, 1, 0]), (1, [-1, 0, 0]), (2, [-1, -1, 0]), (1, [0, -1, 0]),
+  (3, [1, -1, 0]), (1, [1, 0, 0]), (1, [1, 1, 0])] -/
+#guard_msgs (whitespace := lax) in #eval tenthTable
+
+/-- `Root.compare` on consecutive roots of the degree-10 input, then on its last
+and first root, and on the first root with itself. -/
+private def tenthOrder : Option (List Ordering) :=
+  match base.roots tenth with
+  | .finite entries@(first :: rest) =>
+    let ends := match entries.getLast? with
+      | some last => [last.root.compare first.root, first.root.compare first.root]
+      | none => []
+    some ((entries.zip rest).map (fun pair => pair.1.root.compare pair.2.root) ++ ends)
+  | _ => none
+
+/-- info: some [Ordering.lt, Ordering.lt, Ordering.lt, Ordering.lt, Ordering.lt, Ordering.lt,
+  Ordering.gt, Ordering.eq] -/
+#guard_msgs (whitespace := lax) in #eval tenthOrder
+
+private def baseRootProperties :=
+  vanishes quadraticTable 2 && vanishes powersTable 5 && vanishes mixedTable 3 &&
+    vanishes tenthTable 10 && increasing (base.roots quadratic) &&
+    increasing (base.roots powers) && increasing (base.roots mixed) &&
+    increasing (base.roots tenth) && exactMultiplicities quadratic (base.roots quadratic) &&
+    exactMultiplicities powers (base.roots powers) &&
+    exactMultiplicities mixed (base.roots mixed) &&
+    exactMultiplicities tenth (base.roots tenth)
+
+#guard baseRootProperties
+
+/-! ## Yun decomposition over `ℚ` -/
+
+private def q : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]
+
+private def yunEntries (f : DensePoly Rat) : Option (Rat × Array (Array Rat × Nat)) :=
+  match Yun.decompose (K := Rat) f with
+  | .zero => none
+  | .factors u entries => some (u, entries.map fun entry => (entry.1.toArray, entry.2))
+
+/-- `3X(X - 1)²(X + 2)⁴`, with the multiplicity gap at 3. -/
+private def gapped : DensePoly Rat :=
+  DensePoly.C 3 * q * (q - 1) ^ 2 * (q + DensePoly.C 2) ^ 4
+
+/-- Yun inputs: the gapped input; `X(X - 1)³(X + 1)²(X² - 2)(X² - 3)` of degree 10,
+whose squarefree part of multiplicity one is `X⁵ - 5X³ + 6X`; zero; the constant
+`-5/2`; and `X² - X² + 2X - 1 = 2(X - 1/2)`, built by cancellation. -/
+private def yunInputs : List (DensePoly Rat) :=
+  [gapped, tenthOf q 1 (DensePoly.C 2) (DensePoly.C 3), 0,
+    DensePoly.C (-5 / 2), q * q - q * q + DensePoly.C 2 * q - 1]
+
+private def yunTable := yunInputs.map yunEntries
+
+/-- info: [some (3, #[(#[0, 1], 1), (#[-1, 1], 2), (#[2, 1], 4)]),
+  some (1, #[(#[0, 6, 0, -5, 0, 1], 1), (#[1, 1], 2), (#[-1, 1], 3)]), none, some (-5 / 2, #[]),
+  some (2, #[(#[-1 / 2, 1], 1)])] -/
+#guard_msgs (whitespace := lax) in #eval yunTable
+
+/-- `Yun.check` accepts the decomposition of every input. -/
+private def yunChecks := yunInputs.all fun f => Yun.check f (Yun.decompose f)
+
+#guard yunChecks
+
+/-- `(X - 1)²`. -/
+private def doubleOne : DensePoly Rat := (q - 1) * (q - 1)
+
+/-- `Yun.check` rejects four certificates. For the gapped input: `X` and `X - 1`
+exchanged between multiplicities `1` and `2`, which keeps the degree, monicity,
+squarefreeness and coprimality but not the product; the zero result; and an
+unsorted factor list. For `(X - 1)²`: the factor `(X - 1)²` itself, which
+reconstructs the input but is not squarefree. -/
+private def yunRejects : List Bool :=
+  [Yun.check gapped (.factors 3 #[(q - 1, 1), (q, 2), (q + DensePoly.C 2, 4)]),
+    Yun.check gapped .zero,
+    Yun.check gapped (.factors 3 #[(q - 1, 2), (q, 1), (q + DensePoly.C 2, 4)]),
+    Yun.check doubleOne (.factors 1 #[(doubleOne, 1)])]
+
+#guard yunRejects == [false, false, false, false]
+
+/-! ## Selected roots and `Context.adjoin` -/
+
+private def descriptor (head : base.Poly) (lower upper : base.Value) :=
+  SignDet.Descriptor.validate base.sign base.signature
+    { context := base.signature, head := head,
+      lower := .finite lower, upper := .finite upper, indices := [], signs := [] }
+
+private def linear : base.Poly := DensePoly.C two * x - DensePoly.C (rat 3 1)
+
+/-- The selections, each with its head, isolating interval and the index of the
+selected root in `Context.roots` of the head: `√2` on `(1, 2)`, `-√2` on `(-2, -1)`
+and the root `3/2` of `2X - 3` on `(1, 2)`. -/
+private def selections : List (base.Poly × base.Value × base.Value × Nat) :=
+  [(quadratic, 1, two, 1), (quadratic, -two, -1, 0), (linear, 1, two, 0)]
+
+/-- After `Context.adjoin`, with generator `g`: the signs of the packed head, of
+the head evaluated at `g` by Horner's rule through `Extension.embed`, of `g`, of
+`g - 3/2` and of the packed `X - 1`. Then, for the root found by `Context.roots`,
+its `Root.compare` with the selection, and whether its value and `g` give the same
+signs to `X`, `X - 3/2` and `X - 1`. -/
+private def selectionRow (selection : base.Poly × base.Value × base.Value × Nat) :
+    Option (List Int × Option (Ordering × Bool)) :=
+  let (head, lower, upper, index) := selection
+  (descriptor head lower upper).map fun d =>
+    let e := base.adjoin d
+    let c := e.context
+    let g := e.generator
+    let value := head.toArray.foldr (fun coeff acc => acc * g + e.embed coeff) 0
+    let found := match base.roots head with
+      | .finite entries =>
+        entries[index]?.map fun entry =>
+          (entry.root.compare (Root.ofSelection base (.selected d)),
+            [x, x - DensePoly.C (rat 3 2), x - one].map entry.root.signAt ==
+              [c.sign g, c.sign (g - e.embed (rat 3 2)), c.sign (g - 1)])
+      | .all => none
+    ([c.sign (e.pack head), c.sign value, c.sign g, c.sign (g - e.embed (rat 3 2)),
+      c.sign (e.pack (x - one))], found)
+
+private def selectionTable := selections.map selectionRow
+
+/-- info: [some ([0, 0, 1, -1, 1], some (Ordering.eq, true)),
+  some ([0, 0, -1, -1, -1], some (Ordering.eq, true)),
+  some ([0, 0, 1, 0, 1], some (Ordering.eq, true))] -/
+#guard_msgs (whitespace := lax) in #eval selectionTable
+
+/-- Every generator is a zero of its head, packed and evaluated, and has the sign of
+both ends of its isolating interval; the root found by `Context.roots` compares equal
+to the selection and agrees with the generator on the probe signs. -/
+private def selectionInvariants := (selections.zip selectionTable).all fun
+  | ((_, lower, upper, _), some (signs, found)) =>
+    signs.take 2 == [0, 0] && signs[2]? == some (base.sign lower) &&
+      base.sign lower == base.sign upper && found == some (.eq, true)
+  | (_, none) => false
+
+#guard selectionInvariants
+
+/-- The first selection, `√2`, adjoined to `ℚ`. -/
+private def sqrt2? : Option (Tower.Root base) :=
+  match selections with
+  | (head, lower, upper, _) :: _ =>
+    (descriptor head lower upper).map fun d => Root.ofSelection base (.selected d)
+  | [] => none
+
+/-! ## Arithmetic in `ℚ(√2)` -/
+
+/-- Signs at `s = √2` of `s² - 2`, `s`, `-s`, `s - s`, `s - 3/2`, `s - 7/5`, `s - 99/70`,
+`-(s - 3/2)` and `-(s²)`. -/
+private def sqrtSigns (r : Tower.Root base) : List Int :=
+  let field := r.context
+  let s := r.value
+  let lift := r.embed
+  [field.sign (s * s - lift two), field.sign s, field.sign (-s), field.sign (s - s),
+    field.sign (s - lift (rat 3 2)), field.sign (s - lift (rat 7 5)),
+    field.sign (s - lift (rat 99 70)), field.sign (-(s - lift (rat 3 2))), field.sign (-(s * s))]
+
+private def sqrtSignsAt := sqrt2?.map sqrtSigns
+
+/-- info: some [0, 1, -1, 0, -1, 1, -1, 1, -1] -/
+#guard_msgs in #eval sqrtSignsAt
+
+/-- Semantic equalities `s² = 2`, `(s + 1)(s - 1) = 1`, `s⁻¹ · 2 = s`,
+`(s + 1)⁻¹ = s - 1`, `2 / s = s`, `(s + 1) / (s - 1) = 3 + 2s`, `1 / s = s / 2`,
+`0⁻¹ = 0`, `s / 0 = 0`, `0 / s = 0`, `-(s - s) = 0`, `-0 = 0`, and the false
+`s = 99/70`. -/
+private def sqrtEqualities (r : Tower.Root base) : List Bool :=
+  let field := r.context
+  let s := r.value
+  let lift := r.embed
+  [field.equal (s * s) (lift two), field.equal ((s + 1) * (s - 1)) 1,
+    field.equal (s⁻¹ * lift two) s, field.equal (s + 1)⁻¹ (s - 1),
+    field.equal (lift two / s) s, field.equal ((s + 1) / (s - 1)) (lift (rat 3 1) + lift two * s),
+    field.equal (1 / s) (s / lift two), field.equal (0 : field.Value)⁻¹ 0,
+    field.equal (s / 0) 0, field.equal (0 / s) 0, field.equal (-(s - s)) 0,
+    field.equal (-(0 : field.Value)) 0, field.equal s (lift (rat 99 70))]
+
+private def sqrtEqualitiesAt := sqrt2?.map sqrtEqualities
+
+#guard sqrtEqualitiesAt ==
+  some [true, true, true, true, true, true, true, true, true, true, true, true, false]
+
+/-- Comparisons `s` with `3/2` and `s²` with `2`. -/
+private def sqrtOrder (r : Tower.Root base) : List Ordering :=
+  let field := r.context
+  let s := r.value
+  let lift := r.embed
+  [field.compare s (lift (rat 3 2)), field.compare (s * s) (lift two)]
+
+private def sqrtOrderAt := sqrt2?.map sqrtOrder
+
+/-- info: some [Ordering.lt, Ordering.eq] -/
+#guard_msgs in #eval sqrtOrderAt
+
+/-- The chain `7/5 < √2 < 99/70 < 3/2`, by `Context.compare`. -/
+private def sqrtChain := sqrt2?.map fun r =>
+  let field := r.context
+  let lift := r.embed
+  field.compare (lift (rat 7 5)) r.value == .lt &&
+    field.compare r.value (lift (rat 99 70)) == .lt &&
+    field.compare (lift (rat 99 70)) (lift (rat 3 2)) == .lt
+
+#guard sqrtChain == some true
+
+/-- On each pair `(x, y)`, `Context.compare x y` is `lt`, `eq` or `gt` exactly when
+`Context.sign (x - y)` is `-1`, `0` or `1`, and `eq` exactly when `Context.equal x y`.
+The pairs are `s` with `3/2`, `7/5`, `99/70` and itself, `s²` with `2`, `s⁻¹` with
+`s / 2`, and `0` with `s - s`. -/
+private def sqrtAgreement (r : Tower.Root base) : Bool :=
+  let field := r.context
+  let s := r.value
+  let lift := r.embed
+  let pairs := [(s, lift (rat 3 2)), (s, lift (rat 7 5)), (s, lift (rat 99 70)), (s, s),
+    (s * s, lift two), (s⁻¹, s / lift two), (0, s - s)]
+  pairs.all fun (x, y) =>
+    let ordering := field.compare x y
+    let sign := field.sign (x - y)
+    (ordering == .lt) == (sign == -1) && (ordering == .eq) == (sign == 0) &&
+      (ordering == .gt) == (sign == 1) && (ordering == .eq) == field.equal x y
+
+private def sqrtAgreementAt := sqrt2?.map sqrtAgreement
+
+#guard sqrtAgreementAt == some true
+
+/-- The variable `Z` over a context. -/
+private def zOf (field : Context registry) : field.Poly := DensePoly.ofCoeffs #[0, 1]
+
+/-- `Z² - √2` over `ℚ(√2)`. -/
+private def fourthHead (r : Tower.Root base) : r.context.Poly :=
+  zOf r.context * zOf r.context - DensePoly.C r.value
+
+/-- Over `ℚ(√2)`, the roots of `Z² - √2` are `-t < t`, each simple; probes `Z`,
+`Z - √2` and the input. -/
+private def fourthRootTable (r : Tower.Root base) :=
+  let z := zOf r.context
+  table (r.context.roots (fourthHead r)) [z, z - DensePoly.C r.value, fourthHead r]
+
+private def fourthRootTableAt := sqrt2?.map fourthRootTable
+
+/-- info: some (some [(1, [-1, -1, 0]), (1, [1, -1, 0])]) -/
+#guard_msgs in #eval fourthRootTableAt
+
+private def fourthRootProperties := sqrt2?.map fun r =>
+  vanishes (fourthRootTable r) 2 && increasing (r.context.roots (fourthHead r)) &&
+    exactMultiplicities (fourthHead r) (r.context.roots (fourthHead r))
+
+#guard fourthRootProperties == some true
+
+/-- The positive root `t` of `Z² - √2` satisfies `t⁴ = 1 + 1` in its own context. -/
+private def fourthPower (r : Tower.Root base) : Bool :=
+  match r.context.roots (fourthHead r) with
+  | .finite [_, positive] =>
+    let t := positive.root.value
+    positive.root.context.equal (t * t * t * t) (1 + 1)
+  | _ => false
+
+private def fourthPowerAt := sqrt2?.map fourthPower
+
+#guard fourthPowerAt == some true
+
+/-! ## Algebraic elements -/
+
+private def a : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]
+
+/-- The reducible monic head `(X² - 2)(X - 3) = X³ - 3X² - 2X + 6`, selecting `√2` on `(1, 2)`. -/
+private def cubicHead : DensePoly Rat := (a * a - DensePoly.C 2) * (a - DensePoly.C 3)
+
+private def algebraic? : Option (Algebraic.Context Rat Nat Sturm.orderSign 7) :=
+  (SignDet.Descriptor.validate Sturm.orderSign 7
+    { context := 7, head := cubicHead, lower := .finite 1, upper := .finite 2,
+      indices := [], signs := [] }).map fun root =>
+    Algebraic.Context.adjoin root (fun c => c.den == 1)
+
+/-- Canonical zero, structural equality of stored forms and `inv?`:
+- `X` is not the canonical zero;
+- `X` and `X + (X² - 2)` are structurally different but semantically equal, and
+  `X` is not equal to `1`;
+- `inv?` is `none` exactly at zero: at the representative `X² - 2` of zero and the
+  stored zero, but not at `X`.
+Reduction by the head and the inverse of `X - 3` are in `policyTable`. -/
+private def elementChecks (context : Algebraic.Context Rat Nat Sturm.orderSign 7) : List Bool :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let shifted := e (a + (a * a - DensePoly.C 2))
+  [decide (e a = 0), decide (e a = shifted), (e a).equal shifted, (e a).equal 1,
+    (e (a * a - DensePoly.C 2)).inv?.isNone, (0 : Algebraic.Element context).inv?.isNone,
+    (e a).inv?.isSome]
+
+private def elementChecksAt := algebraic?.map elementChecks
+
+#guard elementChecksAt == some [false, false, true, false, true, true, true]
+
+/-- `Algebraic.Context.adjoin` with three reduction policies at `√2` on `(1, 2)`: the
+clean monic head `(X² - 2)(X - 3)`; the same head with every coefficient treated as
+unclean; and the nonmonic head `2X² - 4`. Only the first reduces stored forms. Each
+row records that `X² - 2` packs to the canonical zero, whether `X³` and
+`3X² + 2X - 6` have equal stored forms, that they are semantically equal, and that
+`(X - 3) · (X - 3)⁻¹ = 1`. -/
+private def policies : List (DensePoly Rat × (Rat → Bool)) :=
+  [(cubicHead, fun c => c.den == 1), (cubicHead, fun _ => false),
+    (DensePoly.C 2 * a * a - DensePoly.C 4, fun c => c.den == 1)]
+
+private def policyRow (policy : DensePoly Rat × (Rat → Bool)) : Option (List Bool) :=
+  (SignDet.Descriptor.validate Sturm.orderSign 7
+    { context := 7, head := policy.1, lower := .finite 1, upper := .finite 2,
+      indices := [], signs := [] }).map fun root =>
+    let context := Algebraic.Context.adjoin root policy.2
+    let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+    let cube := e (a * a * a)
+    let reduced := e (DensePoly.C 3 * a * a + DensePoly.C 2 * a - DensePoly.C 6)
+    let b := e (a - DensePoly.C 3)
+    [decide (e (a * a - DensePoly.C 2) = 0), decide (cube = reduced), cube.equal reduced,
+      (b.inv?.map fun i => (b * i).equal 1) == some true]
+
+private def policyTable := policies.map policyRow
+
+#guard policyTable ==
+  [some [true, true, true, true], some [true, false, true, true], some [true, false, true, true]]
+
+/-! ## Infinitesimal bases -/
+
+private def small : Context registry :=
+  Context.base (BaseContext.rational registry).infinitesimal
+
+private def ε : small.Value := BaseContext.Element.infinitesimal (BaseContext.rational registry)
+
+private def billion : small.Value := NatCast.natCast (10 ^ 9)
+
+/-- Signs of `ε`, `ε - 10⁻⁹`, `1/ε - 10⁹`, `ε² - ε` and `ε - ε`. -/
+private def epsilonSigns : List Int :=
+  [small.sign ε, small.sign (ε - billion⁻¹), small.sign (ε⁻¹ - billion), small.sign (ε * ε - ε),
+    small.sign (ε - ε)]
+
+/-- info: [1, -1, 1, -1, 0] -/
+#guard_msgs in #eval epsilonSigns
+
+/-- `0 < ε < 10⁻⁹`, `10⁹ < 1/ε` and `ε² < ε`, by `Context.compare`. -/
+private def epsilonBounds :=
+  small.compare 0 ε == .lt && small.compare ε billion⁻¹ == .lt &&
+    small.compare billion ε⁻¹ == .lt && small.compare (ε * ε) ε == .lt
+
+#guard epsilonBounds
+
+private def smaller : Context registry :=
+  Context.base (BaseContext.rational registry).infinitesimal.infinitesimal
+
+private def δ : smaller.Value :=
+  BaseContext.Element.infinitesimal (BaseContext.rational registry).infinitesimal
+
+private def ε' : smaller.Value :=
+  (BaseContext.Element.infinitesimal (BaseContext.rational registry)).embed
+
+/-- A second infinitesimal `δ` over `ℚ(ε)`: signs of `δ`, `ε - δ`, `ε³ - δ` and `1/δ - 1/ε`. -/
+private def deltaSigns : List Int :=
+  [smaller.sign δ, smaller.sign (ε' - δ), smaller.sign (ε' * ε' * ε' - δ),
+    smaller.sign (δ⁻¹ - ε'⁻¹)]
+
+/-- info: [1, 1, 1, 1] -/
+#guard_msgs in #eval deltaSigns
+
+/-- `0 < δ < ε³ < ε` and `1/ε < 1/δ`, by `Context.compare`. -/
+private def deltaBounds :=
+  smaller.compare 0 δ == .lt && smaller.compare δ (ε' * ε' * ε') == .lt &&
+    smaller.compare (ε' * ε' * ε') ε' == .lt && smaller.compare ε'⁻¹ δ⁻¹ == .lt
+
+#guard deltaBounds
+
+private def smallest : Context registry :=
+  Context.base (BaseContext.rational registry).infinitesimal.infinitesimal.infinitesimal
+
+private def η : smallest.Value :=
+  BaseContext.Element.infinitesimal (BaseContext.rational registry).infinitesimal.infinitesimal
+
+/-- `Element.embed` sends `0` and `3` of `ℚ` to `0` and `3` of `ℚ(ε)`, with `ε` below
+the embedded `3`, and `0` and `1` of `ℚ(ε)` to `0` and `1` of `ℚ(ε, δ)`. -/
+private def embedConstants :=
+  let rational := BaseContext.rational registry
+  let zeroQ : small.Value := (0 : BaseContext.Element rational).embed
+  let threeQ : small.Value := (NatCast.natCast 3 : BaseContext.Element rational).embed
+  let zero : smaller.Value := (0 : BaseContext.Element rational.infinitesimal).embed
+  let unit : smaller.Value := (1 : BaseContext.Element rational.infinitesimal).embed
+  small.equal zeroQ 0 && small.equal threeQ (NatCast.natCast 3) &&
+    small.compare ε threeQ == .lt && smaller.equal zero 0 && smaller.equal unit 1 &&
+    smaller.sign zero == 0
+
+#guard embedConstants
+
+private def δ' : smallest.Value :=
+  (BaseContext.Element.infinitesimal (BaseContext.rational registry).infinitesimal).embed
+
+private def ε'' : smallest.Value :=
+  (BaseContext.Element.infinitesimal (BaseContext.rational registry)).embed.embed
+
+/-- A third infinitesimal `η` over `ℚ(ε, δ)`: signs of `η`, `δ - η`, `ε - η`, and
+`δ² - η`. -/
+private def etaSigns : List Int :=
+  [smallest.sign η, smallest.sign (δ' - η), smallest.sign (ε'' - η), smallest.sign (δ' * δ' - η)]
+
+/-- info: [1, 1, 1, 1] -/
+#guard_msgs in #eval etaSigns
+
+/-- `0 < η < δ² < δ < ε`, by `Context.compare`. -/
+private def etaBounds :=
+  smallest.compare 0 η == .lt && smallest.compare η (δ' * δ') == .lt &&
+    smallest.compare (δ' * δ') δ' == .lt && smallest.compare δ' ε'' == .lt
+
+#guard etaBounds
+
+/-- `(X - ε)(X - 2ε)` has the simple roots `ε < 2ε`; probes `X - ε`, `X - 2ε` and the
+input. -/
+private def close : small.Poly := (zOf small - DensePoly.C ε) * (zOf small - DensePoly.C (ε + ε))
+
+private def closeTable :=
+  table (small.roots close) [zOf small - DensePoly.C ε, zOf small - DensePoly.C (ε + ε), close]
+
+/-- info: some [(1, [0, -1, 0]), (1, [1, 0, 0])] -/
+#guard_msgs in #eval closeTable
+
+private def closeProperties := vanishes closeTable 2 && increasing (small.roots close) &&
+  exactMultiplicities close (small.roots close)
+
+#guard closeProperties
+
+/-! ## Enlargement -/
+
+/-- Over `ℚ(√2)`: the parameter `δ` is positive and below `10⁻⁹`, the retained `√2`
+is positive and still squares to `2`. -/
+private def enlargeSqrt (r : Tower.Root base) : Option (List Int) :=
+  let field := r.context
+  field.enlargeWithParameter?.map fun enlarged =>
+    let next := enlarged.conversion.context
+    let δ := enlarged.parameter
+    let t := enlarged.conversion.value r.value
+    let tiny := enlarged.conversion.value (r.embed (rat 1 (10 ^ 9)))
+    [next.sign δ, next.sign (δ - tiny), next.sign (t * t - enlarged.conversion.value (r.embed two)),
+      next.sign t]
+
+private def enlargeSqrtAt := sqrt2?.bind enlargeSqrt
+
+/-- info: some [1, -1, 0, 1] -/
+#guard_msgs in #eval enlargeSqrtAt
+
+/-- Over `ℚ`: the parameter is positive and below `10⁻⁹`. -/
+private def enlargeBase : Option (List Int) :=
+  base.enlargeWithParameter?.map fun enlarged =>
+    let next := enlarged.conversion.context
+    [next.sign enlarged.parameter,
+      next.sign (enlarged.parameter - enlarged.conversion.value (rat 1 (10 ^ 9)))]
+
+/-- info: some [1, -1] -/
+#guard_msgs in #eval enlargeBase
+
+/-- Over `ℚ(ε)`: the parameter is positive and below `ε`. -/
+private def enlargeSmall : Option (List Int) :=
+  small.enlargeWithParameter?.map fun enlarged =>
+    let next := enlarged.conversion.context
+    [next.sign enlarged.parameter,
+      next.sign (enlarged.parameter - enlarged.conversion.value ε)]
+
+/-- info: some [1, -1] -/
+#guard_msgs in #eval enlargeSmall
+
+/-- The parameter of `Context.enlargeWithParameter?` lies strictly between `0` and
+the image of `bound`, by `Context.compare`. -/
+private def parameterBelow {context : Context registry} (bound : context.Value) : Bool :=
+  match context.enlargeWithParameter? with
+  | some enlarged =>
+    let next := enlarged.conversion.context
+    next.compare 0 enlarged.parameter == .lt &&
+      next.compare enlarged.parameter (enlarged.conversion.value bound) == .lt
+  | none => false
+
+private def parameterBounds := parameterBelow (rat 1 (10 ^ 9)) && parameterBelow ε &&
+  (sqrt2?.map fun r => parameterBelow (r.embed (rat 1 (10 ^ 9)))) == some true
+
+#guard parameterBounds
+
+/-- `Context.enlarge`, with the success of `Context.enlarge?` as its premise. -/
+private def enlarged (context : Context registry) : Option (Conversion context) :=
+  match h : context.enlarge? with
+  | some _ => some (context.enlarge (by rw [h]; rfl))
+  | none => none
+
+/-- Through `Context.enlarge`, over `ℚ` the image of `2` is positive and over `ℚ(ε)`
+the image of `ε` is positive. -/
+private def enlargeDirect : List (Option Int) :=
+  [(enlarged base).map fun c => c.context.sign (c.value two),
+    (enlarged small).map fun c => c.context.sign (c.value ε)]
+
+/-- info: [some 1, some 1] -/
+#guard_msgs in #eval enlargeDirect
+
+/-- Through `Context.enlarge` over `ℚ(√2)`, the retained `√2` stays positive and
+squares to `2`. -/
+private def enlargeDirectSqrt (r : Tower.Root base) : Option (List Int) :=
+  (enlarged r.context).map fun conversion =>
+    let next := conversion.context
+    let t := conversion.value r.value
+    [next.sign t, next.sign (t * t - conversion.value (r.embed two))]
+
+private def enlargeDirectSqrtAt := sqrt2?.bind enlargeDirectSqrt
+
+/-- info: some [1, 0] -/
+#guard_msgs in #eval enlargeDirectSqrtAt
+
+/-- Along a conversion from `ℚ(√2)`, the image `t` of `√2` is positive and
+`t · t` equals the target's own `1 + 1`, by `Context.compare` and `Context.equal`. -/
+private def retainsSqrt (r : Tower.Root base) (conversion : Conversion r.context) : Bool :=
+  let next := conversion.context
+  let t := conversion.value r.value
+  next.compare 0 t == .lt && next.equal (t * t) (1 + 1)
+
+/-- Both `Context.enlarge` and `Context.enlargeWithParameter?` retain `√2`. -/
+private def retainedSqrt := (sqrt2?.map fun r =>
+  ((enlarged r.context).map (retainsSqrt r)) == some true &&
+    (r.context.enlargeWithParameter?.map fun e => retainsSqrt r e.conversion) == some true) ==
+  some true
+
+#guard retainedSqrt
+
+/-! ## Transport -/
+
+/-- After `Context.adjoin` of a descriptor in `next`, at its generator `g`: the signs
+of `g² - c`, `g - 1` and `g - 2`. -/
+private def rootSigns {next : Context registry}
+    (d : SignDet.Descriptor next.Value Signature next.sign next.signature) (c : next.Value) :
+    List Int :=
+  let e := next.adjoin d
+  let g := e.generator
+  [e.context.sign (g * g - e.embed c), e.context.sign (g - 1), e.context.sign (g - 1 - 1)]
+
+/-- A frame moved along `conversion` against the images of its expected contents:
+for each value `v`, the signs of `v` and of `v` minus the image of `value`; for
+each polynomial, whether its coefficients are exactly the images of `coefficients`
+up to `Context.equal`; for each descriptor, `rootSigns` with the image of `square`. -/
+private def movedRow {source : Context registry} (conversion : Conversion source)
+    (moved : Live.Frame conversion.context) (value square : source.Value)
+    (coefficients : List source.Value) : List Int × List Bool × List (List Int) :=
+  let next := conversion.context
+  let image := coefficients.map conversion.value
+  (moved.values.flatMap fun v => [next.sign v, next.sign (v - conversion.value value)],
+    moved.polynomials.map fun p => p.toArray.size == image.length &&
+      (p.toArray.toList.zip image).all fun (c, e) => next.equal c e,
+    moved.descriptors.map fun d => rootSigns d (conversion.value square))
+
+/-- The frame over `ℚ(√2)` holding `s = √2`, `Z² - s` and the descriptor of its root
+`2^(1/4)` on `(1, 2)`. -/
+private def sqrtFrame (r : Tower.Root base) : Option (Live.Frame r.context) :=
+  (SignDet.Descriptor.validate r.context.sign r.context.signature
+      { context := r.context.signature, head := fourthHead r, lower := .finite 1,
+        upper := .finite (r.embed two), indices := [], signs := [] }).map fun d =>
+    { values := [r.value], polynomials := [fourthHead r], descriptors := [d] }
+
+/-- The `√2` frame moved by `Context.transport?` along `Context.enlarge?`, then by
+`Context.enlargeFrame?`: the transported `s` is positive and equals the image `t`
+of `√2`; the polynomial is exactly `Z² - t`; and the descriptor still selects a
+root of `Z² - t` on `(1, 2)`. -/
+private def sqrtTransport (r : Tower.Root base) :
+    Option (List Int × List Bool × List (List Int)) ×
+      Option (List Int × List Bool × List (List Int)) :=
+  match sqrtFrame r, r.context.enlarge? with
+  | some frame, some conversion =>
+    let s := r.value
+    ((Context.transport? conversion frame).map fun moved =>
+        movedRow conversion moved s s [-s, 0, 1],
+      (r.context.enlargeFrame? frame).map fun ⟨other, moved⟩ =>
+        movedRow other moved s s [-s, 0, 1])
+  | _, _ => (none, none)
+
+private def sqrtTransportAt := sqrt2?.map sqrtTransport
+
+/-- info: some (some ([1, 0], [true], [[0, 1, -1]]), some ([1, 0], [true], [[0, 1, -1]])) -/
+#guard_msgs (whitespace := lax) in #eval sqrtTransportAt
+
+/-- The frame over `ℚ` holding `2`, `X² - 2` and the `√2` selection. -/
+private def baseFrame : Option (Live.Frame base) :=
+  (descriptor quadratic 1 two).map fun d =>
+    { values := [two], polynomials := [quadratic], descriptors := [d] }
+
+/-- Over `ℚ`: the empty frame and the frame holding `2`, `X² - 2` and the `√2`
+selection, moved by `Context.transport?` and by `Context.enlargeFrame?`. The empty
+frame stays empty; the value `2` stays positive and equals the image of `2`; the
+polynomial is exactly `X² - 2`; and the descriptor still selects `√2` on `(1, 2)`. -/
+private def baseTransport : List (Option (List Int × List Bool × List (List Int))) :=
+  match base.enlarge?, baseFrame with
+  | some conversion, some full =>
+    let row (conversion : Conversion base) (moved : Live.Frame conversion.context) :=
+      movedRow conversion moved two two [-two, 0, 1]
+    [(Context.transport? conversion {}).map (row conversion),
+      (base.enlargeFrame? {}).map fun ⟨other, moved⟩ => row other moved,
+      (Context.transport? conversion full).map (row conversion),
+      (base.enlargeFrame? full).map fun ⟨other, moved⟩ => row other moved]
+  | _, _ => []
+
+/-- info: [some ([], [], []), some ([], [], []), some ([1, 0], [true], [[0, 1, -1]]),
+  some ([1, 0], [true], [[0, 1, -1]])] -/
+#guard_msgs (whitespace := lax) in #eval baseTransport
+
+/-- A moved row is faithful: every value is positive and equals its image, every
+polynomial has the image coefficients, and every descriptor selects a root of the
+image square on `(1, 2)`. -/
+private def faithful : Option (List Int × List Bool × List (List Int)) → Bool
+  | some (values, polynomials, descriptors) =>
+    values == (List.replicate (values.length / 2) [1, 0]).flatten && polynomials.all id &&
+      descriptors.all (· == [0, 1, -1])
+  | none => false
+
+/-- Every transport is faithful and moves the whole frame, and `Context.transport?`
+and `Context.enlargeFrame?` agree on every frame. -/
+private def transportProperties :=
+  (sqrt2?.map fun r =>
+    let (moved, framed) := sqrtTransport r
+    faithful moved && moved == framed &&
+      (moved.map fun (v, p, d) => (v.length, p.length, d.length)) == some (2, 1, 1)) == some true &&
+    match baseTransport with
+    | [e₁, e₂, f₁, f₂] =>
+      faithful e₁ && faithful f₁ && e₁ == e₂ && f₁ == f₂ &&
+        (f₁.map fun (v, p, d) => (v.length, p.length, d.length)) == some (2, 1, 1)
+    | _ => false
+
+#guard transportProperties
+
+/-- The target of `Context.enlarge`, `Context.enlarge?` and `Context.enlargeFrame?`
+has exactly one more infinitesimal than its source and as many algebraic roots. -/
+private def oneMore {source : Context registry} (conversion : Conversion source) : Bool :=
+  conversion.context.signature.base.infinitesimals == source.signature.base.infinitesimals + 1 &&
+    conversion.context.signature.roots.length == source.signature.roots.length
+
+/-- `oneMore` of a conversion that must exist. -/
+private def someMore {source : Context registry} : Option (Conversion source) → Bool
+  | some conversion => oneMore conversion
+  | none => false
+
+private def enlargedShapes :=
+  someMore (enlarged base) && someMore (enlarged small) && someMore (enlarged smaller) &&
+    someMore base.enlarge? && someMore (base.enlargeWithParameter?.map (·.conversion)) &&
+    someMore (small.enlargeWithParameter?.map (·.conversion)) &&
+    someMore ((base.enlargeFrame? {}).map (·.1)) &&
+    someMore ((baseFrame.bind base.enlargeFrame?).map (·.1)) &&
+    (sqrt2?.map fun r => someMore (enlarged r.context) && someMore r.context.enlarge? &&
+      someMore (r.context.enlargeWithParameter?.map (·.conversion)) &&
+      someMore (((sqrtFrame r).bind r.context.enlargeFrame?).map (·.1))) == some true
+
+#guard enlargedShapes
+
+/-! ## Checked context reading -/
+
+/-- `Context.readText` and `Context.readBytes` read back a printed value equal to
+it, and the polynomial readers read back the printed polynomial coefficient by
+coefficient; truncated input is rejected by all four readers. -/
+private def readerChecks (context : Context registry) (a : context.Value)
+    (p : context.Poly) : Bool :=
+  let samePoly (q : context.Poly) := q.toArray.size == p.toArray.size &&
+    (q.toArray.toList.zip p.toArray.toList).all fun (c, d) => context.equal c d
+  (match context.readText (context.writeText a) with
+    | .ok v => context.equal v a && context.writeText v == context.writeText a
+    | .error _ => false) &&
+  (match context.readBytes (context.writeBytes a) with
+    | .ok v => context.equal v a
+    | .error _ => false) &&
+  (match context.readPolyText (context.writePolyText p) with
+    | .ok q => samePoly q
+    | .error _ => false) &&
+  (match context.readPolyBytes (context.writePolyBytes p) with
+    | .ok q => samePoly q
+    | .error _ => false) &&
+  (context.readText "[").toOption.isNone && (context.readBytes "[".toUTF8).toOption.isNone &&
+    (context.readPolyText "[").toOption.isNone &&
+    (context.readPolyBytes "[".toUTF8).toOption.isNone
+
+/-- Reading over `ℚ`, `ℚ(ε)` and `ℚ(√2)`, including the zero value and the zero
+polynomial over `ℚ`, and rejection by every reader of data printed in a different
+context: `ℚ(ε)` rejects what `ℚ` printed, and `ℚ` rejects what `ℚ(ε)` printed. -/
+private def readers :=
+  readerChecks base (rat 7 5) quadratic && readerChecks base 0 0 &&
+    readerChecks small ε close &&
+    (sqrt2?.map fun r => readerChecks r.context r.value (fourthHead r)) == some true &&
+    (small.readText (base.writeText two)).toOption.isNone &&
+    (small.readBytes (base.writeBytes two)).toOption.isNone &&
+    (small.readPolyText (base.writePolyText quadratic)).toOption.isNone &&
+    (small.readPolyBytes (base.writePolyBytes quadratic)).toOption.isNone &&
+    (base.readText (small.writeText ε)).toOption.isNone &&
+    (base.readPolyBytes (small.writePolyBytes close)).toOption.isNone
+
+#guard readers
+
+/-! ## Samples -/
+
+/-- Whether `sample` is a sector sample whose ends are the images of `lower` and
+`upper`, by `Context.equal`, with `none` for the infinite end on that side. -/
+private def sectorAt (sample : Tower.Sample base) (lower upper : Option base.Value) : Bool :=
+  let c := sample.input.context
+  let atEnd (e : Endpoint c.Value) (expected : Option base.Value) (lowerSide : Bool) : Bool :=
+    match e, expected with
+    | .finite b, some v => c.equal b (sample.input.value v)
+    | .negInf, none => lowerSide
+    | .posInf, none => !lowerSide
+    | _, _ => false
+  match sample.cell with
+  | .sector l u => atEnd l lower true && atEnd u upper false
+  | .section _ => false
+
+/-- For a sector sample, whether each end is finite; `none` for a section. -/
+private def finiteEnds (sample : Tower.Sample base) : Option (Bool × Bool) :=
+  match sample.cell with
+  | .sector lower upper =>
+    some ((match lower with | .finite _ => true | _ => false),
+      (match upper with | .finite _ => true | _ => false))
+  | .section _ => none
+
+/-- Whether `sample` is a section sample at its own value. -/
+private def sectionAt (sample : Tower.Sample base) : Bool :=
+  match sample.cell with
+  | .section root => sample.input.context.equal root sample.value
+  | .sector _ _ => false
+
+private def family := Sample.partition base [quadratic]
+
+private def familyCounts := (family.sections.length, family.sectors.length)
+
+/-- info: (2, 3) -/
+#guard_msgs in #eval familyCounts
+
+private def familySigns := (family.sections.map (·.signs [quadratic]),
+  family.sectors.map (·.signs [quadratic]))
+
+/-- info: ([[0], [0]], [[1], [-1], [1]]) -/
+#guard_msgs in #eval familySigns
+
+/-- Section signs of `X² - 2` are zero, and sector signs are nonzero and alternate. -/
+private def familyAlternates :=
+  let sectors := family.sectors.map (·.signs [quadratic])
+  family.sections.all (·.signs [quadratic] == [0]) &&
+    sectors.all (fun signs => signs == [1] || signs == [-1]) &&
+    (sectors.zip sectors.tail).all fun pair => pair.1 != pair.2
+
+#guard familyAlternates
+
+/-- Every sample lies in its cell; the sections are sections and the sectors are
+`(-∞, -√2)`, `(-√2, √2)` and `(√2, ∞)` in shape. -/
+private def familyMembers :=
+  (family.sections ++ family.sectors).all (fun sample => sample.cell.contains sample.value) &&
+    family.sections.all sectionAt &&
+    family.sectors.map finiteEnds == [some (false, true), some (true, true), some (true, false)]
+
+#guard familyMembers
+
+/-- `(X - 1)²` and `X - 1` share one boundary. -/
+private def repeated : List base.Poly := [(x - one) * (x - one), x - one]
+
+private def repeatedCells := ((Sample.partition base repeated).sections.length,
+  (Sample.partition base repeated).sectors.map (·.signs repeated))
+
+/-- info: (1, [[1, -1], [1, 1]]) -/
+#guard_msgs in #eval repeatedCells
+
+private def repeatedMembers :=
+  let cells := Sample.partition base repeated
+  (cells.sections ++ cells.sectors).all fun sample => sample.cell.contains sample.value
+
+#guard repeatedMembers
+
+/-- `X² + 1` has no real root: one sector and no sections. -/
+private def rootFree : List base.Poly := [x * x + one]
+
+private def rootFreeCells := ((Sample.partition base rootFree).sections.length,
+  (Sample.partition base rootFree).sectors.map (·.signs rootFree))
+
+/-- info: (0, [[1]]) -/
+#guard_msgs in #eval rootFreeCells
+
+private def rootFreeMembers :=
+  let cells := Sample.partition base rootFree
+  (cells.sections ++ cells.sectors).all (fun sample => sample.cell.contains sample.value) &&
+    cells.sectors.all (sectorAt · none none)
+
+#guard rootFreeMembers
+
+/-- Sector requests on `X(X² - 1)`, whose boundaries are `-1, 0, 1`:
+`(-1, 1)` and `(-∞, ∞)` are not adjacent, `(1, 0)` is reversed, and `(0, 1)` and
+`(-∞, -1)` are accepted. Each accepted sample lies in its cell, with sign `-1`,
+and strictly between the requested bounds. -/
+private def sectorRequests : List Bool :=
+  let cubic := [x * (x * x - one)]
+  let cells := Sample.partition base cubic
+  let point (v : base.Value) := cells.collection.input.value v
+  [(cells.sectorBetween? (.finite (point (-1))) (.finite (point 1))).isNone,
+    (cells.sectorBetween? .negInf .posInf).isNone,
+    (cells.sectorBetween? (.finite (point 1)) (.finite (point 0))).isNone,
+    (match cells.sectorBetween? (.finite (point 0)) (.finite (point 1)) with
+      | some sample => sample.cell.contains sample.value && sample.signs cubic == [-1] &&
+          sample.signs [x, x - one] == [1, -1] && sectorAt sample (some 0) (some 1)
+      | none => false),
+    (match cells.sectorBetween? .negInf (.finite (point (-1))) with
+      | some sample => sample.cell.contains sample.value && sample.signs cubic == [-1] &&
+          sample.signs [x + one] == [-1] && sectorAt sample none (some (-1))
+      | none => false)]
+
+#guard sectorRequests == [true, true, true, true, true]
+
+/-- The same requests through `Sample.family`, whose sectors use only their own
+boundaries: `Family.sectorBetween?` on the root handles `-1, 0, 1`, and
+`Family.sector? 1`, the sector `(-1, 0)`, where `X(X² - 1)` is positive; the
+out-of-range `Family.sector? 4` is `none`. For the root-free `X² + 1`, `Family.sector? 0`
+is the whole line and `Family.sector? 1` is `none`. -/
+private def familyRequests : List Bool :=
+  let cubic := [x * (x * x - one)]
+  let cells := Sample.family base cubic
+  match cells.boundaries with
+  | [m, z, p] =>
+    [(cells.sectorBetween? (.finite m) (.finite p)).isNone,
+      (cells.sectorBetween? .negInf .posInf).isNone,
+      (cells.sectorBetween? (.finite p) (.finite z)).isNone,
+      (match cells.sectorBetween? (.finite z) (.finite p) with
+        | some sample => sample.cell.contains sample.value && sample.signs cubic == [-1] &&
+            sample.signs [x, x - one] == [1, -1] && sectorAt sample (some 0) (some 1)
+        | none => false),
+      (match cells.sectorBetween? .negInf (.finite m) with
+        | some sample => sample.cell.contains sample.value && sample.signs cubic == [-1] &&
+            sample.signs [x + one] == [-1] && sectorAt sample none (some (-1))
+        | none => false),
+      (match cells.sector? 1 with
+        | some sample => sample.cell.contains sample.value && sample.signs cubic == [1] &&
+            sample.signs [x + one, x] == [1, -1] && sectorAt sample (some (-1)) (some 0)
+        | none => false),
+      (cells.sector? 4).isNone,
+      (match (Sample.family base rootFree).sector? 0 with
+        | some sample => sample.cell.contains sample.value && sample.signs rootFree == [1] &&
+            sectorAt sample none none
+        | none => false),
+      ((Sample.family base rootFree).sector? 1).isNone]
+  | _ => []
+
+#guard familyRequests == [true, true, true, true, true, true, true, true, true]
+
+/-- `Sample.family` on `(X - 1)²` and `X - 1`, which share their only root: one
+boundary, one section and two sectors, every sample in its cell. -/
+private def repeatedFamily :=
+  let cells := Sample.family base repeated
+  cells.boundaries.length == 1 && cells.sections.length == 1 && cells.sectors.length == 2 &&
+    (cells.sections ++ cells.sectors).all fun sample => sample.cell.contains sample.value
+
+#guard repeatedFamily
+
+/-- Sections from the three selections: whether the sample is a section at its own
+value, and the signs of the head and `X` at the sample. -/
+private def sectionTable :=
+  selections.map fun (head, lower, upper, _) =>
+    (descriptor head lower upper).map fun d =>
+      let sample := Sample.section base d
+      (sectionAt sample, sample.signs [head, x])
+
+/-- info: [some (true, [0, 1]), some (true, [0, -1]), some (true, [0, 1])] -/
+#guard_msgs in #eval sectionTable
+
+/-- Every section sample is a section at its own value and a zero of its head. -/
+private def sectionInvariants := sectionTable.all fun
+  | some (member, signs) => member && signs.head? == some 0
+  | none => false
+
+#guard sectionInvariants
+
+end Hex.RealClosure.Conformance
