@@ -694,11 +694,15 @@ below. Simultaneous ordinary-real realization remains a separate requirement.
 
 `Bisection.Frontier.prepare?` checks a finite input interval.
 `Frontier.refine?` then spends at most `2 * (degree p + 1)` nodes, choosing the
-first retained cell whose checked count exceeds one. The policy is depth-first:
-new halves precede pending cells, so an inseparable cluster can spend the
+leftmost retained cell whose checked count exceeds one. The frontier keeps
+its open cells and emitted cut points as one list in increasing order; a step
+replaces the selected cell in place by its left half, the cut point if it is
+a root, and its right half. Every cell left of the selected one has count at
+most one, so the policy is depth-first: an inseparable cluster can spend the
 allowance before another cluster is refined. Call `refine?` once after
 `prepare?`; repeating it grants a new allowance. It returns the current
-head, emitted coefficient roots and every remaining open cell. Count-zero and
+head and its ordered positions: emitted coefficient roots and every remaining
+open cell. Count-zero and
 count-one cells remain available; unresolved cells request BKR completion.
 This frontier is an intermediate result, not a complete `RootSet`.
 
@@ -715,7 +719,8 @@ complete results of fresh splitting, including the returned domains.
 
 The companion proves construction success under coefficient interpretation,
 the node bound, exact root coverage, disjoint retained intervals, distinct
-emitted values and exclusion of emitted roots from every later active head.
+emitted values, exclusion of emitted roots from every later active head and
+strictly increasing positions (`Frontier.Ordered`).
 The capped entry theorem also proves that traversal stops only when every
 cell has count at most one or the node allowance has been spent. These
 structural proofs use only the standard three axioms.
@@ -842,8 +847,9 @@ completion and multiplicity restoration, rather than a complete root set.
 
 `Isolation.complete? sign context p` runs the actual finite bound search,
 capped bisection and shared descriptor enumeration. It returns a checked
-`Completion` containing the search trace, every emitted cut point and the
-actual descriptor list from each retained cell. Count-zero cells emit nothing.
+`Completion` containing the search trace and its roots in frontier order:
+every emitted cut point in place and the actual descriptor list from each
+retained cell. Count-zero cells emit nothing.
 Count-one cells use their stored prepared domain with no derivative queries;
 only unresolved cells invoke all-derivative enumeration. The shared singleton
 query still constructs a query-one remainder certificate and checks its replay;
@@ -855,16 +861,17 @@ also remain errors and cannot become empty root sets. The companion proves an
 absent completed domain implies a zero or non-squarefree interpreted input.
 
 `Completion.coverage` proves that these actual output values are exactly all
-roots of the original input. `Completion.nodup` proves each root appears once,
-using distinct emitted points, their exclusion from the remaining head,
-disjoint retained cells and the shared enumeration's coverage theorem. The
+roots of the original input. `Completion.sorted` proves they are strictly
+increasing, from the ordered frontier positions, each completed value lying in
+its cell, and the shared enumeration's order theorem; `Completion.nodup`
+follows. The
 proofs apply to raw coefficients through a zero-reflecting interpretation in
 an ordered real closed field, and use only the standard three axioms.
 
 `complete?_success` proves actual producer success for every nonzero squarefree
-input, including singleton retained cells and whole-line enumeration. This
-intermediate output is not globally sorted; the complete root operation below
-orders entries, restores Yun multiplicities and handles the zero-polynomial case.
+input, including singleton retained cells and whole-line enumeration. Each
+factor's output is one ordered run; the complete root operation below merges
+the runs, restores Yun multiplicities and handles the zero-polynomial case.
 Unresolved and whole-line enumeration currently prepare the retained domains
 again; the requested upstream prepared-root enumeration API remains a subsequent
 integration. `cell_enumeration_present` and `Whole.enumeration_present` prove
@@ -894,14 +901,20 @@ The oracle does not replay descriptor proof graphs or prove producer totality.
 
 `Isolation.Root` retains both emitted coefficient points and selected-root
 descriptors in one context. `Root.compare` uses coefficient differences for
-points and the shared selected-sign query for mixed pairs. Two monic linear
-selected heads use the difference of their constant coefficients. Other
-descriptor pairs first use shared Thom order for full derivative encodings of
-the same head, then finite separating interval endpoints, then the checked
+points. Mixed pairs use a finite descriptor endpoint on the far side of the
+point when one exists (`Root.pointOrder?`, proved by `Root.pointOrder_sound`)
+and otherwise the shared selected-sign query. Two monic linear
+selected heads use the difference of their constant coefficients. When exactly
+one selected head is monic linear `X + c`, the pair is compared as the exact
+point `0 - c` against the other root by the mixed policy (`linearPoint?`,
+`linearPoint_root`). Other descriptor pairs first use shared Thom order for
+full derivative encodings of the same head, then finite separating interval endpoints, then the checked
 common-product comparison. Open intervals sharing an endpoint are strictly
 ordered; overlapping or whole-line intervals retain the general path.
-Comparison failures propagate; invalid sign codes and encountered equal roots
-are internal errors. Natural merge sorting (`Merge.sort`: ascending-run
+Comparison failures propagate. An invalid sign code at an endpoint shortcut
+only fails that shortcut and leaves the next comparison step; invalid sign
+codes from the selected-sign producer and encountered equal roots are internal
+errors. Natural merge sorting (`Merge.sort`: ascending-run
 detection, then balanced merging) preserves the actual input roots and their
 mathematical values.
 The companion's `Root.compare_correct` proves that every comparison succeeds
@@ -915,7 +928,10 @@ common-polynomial comparison producer theorems.
 `Root.sort_success` proves successful strict sorting for lists of distinct
 mathematical values. `Root.sortBy` carries an arbitrary payload with each root;
 its success, permutation and strict-order proofs preserve that payload exactly.
-The complete root operation uses this sorter to retain multiplicities.
+`Root.mergeBy` merges runs that are each already increasing with the same
+comparator and payload; the complete root operation uses it on the ordered
+factor runs to retain multiplicities (`Root.mergeBy_sorted`,
+`Root.mergeBy_success`, `Root.mergeBy_perm`).
 `hexrealclosure_root_order_tests` also belongs to the default
 `HexRealClosureTests` build. It exercises distinct roots on one head and on
 different heads, exact mixed output, actual completion with both points and
@@ -975,7 +991,8 @@ semantic zero.
 `Roots.roots sign context p` is the ordinary complete root operation over the
 supplied coefficient carrier. It returns `all` for zero or a strictly increasing
 finite list of roots with their original positive multiplicities. It runs the
-actual assembly and globally sorts the retained entries. `Roots.roots?` exposes
+actual assembly and merges its ordered factor runs, with the extracted zero as
+a singleton run. `Roots.roots?` exposes
 the internal diagnostic result. An internal producer failure is returned as
 `Output.error`, so it cannot resemble an all-roots or root-free answer.
 The companion's `assemble_success` and
@@ -996,11 +1013,15 @@ failure, which the oracle rejects.
 The native tests exercise the total wrapper's zero case and check the ordered labels
 `[3, 2, 3, 5]` for `-3 X² (X²-2)³ (X-3)⁵`.
 Trivial-base agreement is a separate requirement of the full `RootSet` interface.
-`runRoots` times the actual total operation, including global ordering, on this
+`runRoots` times the actual total operation, including the global merge, on this
 repeated-factor input; `runAssembly` retains the intermediate timing anchor.
-The global natural merge sort makes `N - 1` run-detection comparisons and at
-most `N ⌈log₂ k⌉` merge comparisons for `k` ascending runs, with
-common-polynomial re-encoding for descriptor pairs. These fixed anchors
+`runRootsQuadratic` times the total operation on `(X² - 2)(X² - 3)²(X² - 5)³`,
+whose cross-factor comparisons are all between quadratic descriptors.
+The global merge (`Root.mergeBy`) makes at most `N ⌈log₂ r⌉` calls to
+`Root.compare` for `r` runs (one per Yun factor, plus a one-entry run for a
+restored zero root) and none for a single run. One call may evaluate several
+coefficient signs; common-polynomial re-encoding is the final fallback for
+descriptor pairs that no shortcut decides. These fixed anchors
 make no scaling claim and do not complete the required Phase-4 evaluation.
 
 ### Rational generic-route agreement
