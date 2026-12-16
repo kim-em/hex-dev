@@ -36,6 +36,36 @@ Throughout, `e` is `HexMatrixTheory.matrixEquiv`, `A : Hex.Matrix R n m`,
 `c : Hex.Matrix.RankCert R n m`, and `B`, `C`, `P`, `U`, `d`, `r` are as
 in [hex-rank §The certificate](../../HexRank/SPEC/hex-rank.md#the-certificate).
 
+## Headline correctness theorem
+
+`HexMatrixTheory.checkRank_sound` in `Sound.lean` is the headline theorem of
+hex-rank and this companion:
+
+```lean
+theorem checkRank_sound [CommRing R] [IsDomain R] [DecidableEq R]
+    (h : Hex.Matrix.checkRank A c = true) : (e A).rank = c.rank
+```
+
+It states the post-condition of the library's trusted interface: over any
+integral domain, a certificate accepted by `checkRank` determines
+`Matrix.rank`, whatever produced it. Its mapped form `checkRank_sound_at`
+(a ring homomorphism into a domain that keeps the denominator nonzero), with
+the injective corollary `checkRank_sound_map`, is the form used for
+specialisation. The consumers in hex-generic-rank and hex-sign-det, the
+certificate branch of hex-modular-matrix, and the scalar transport
+`rank_map_of_injective` (`Modular.lean`) used by the number-field handler go
+through these statements.
+
+The producer's contract is independently required public API:
+`rankCertWith_check` (the producer's certificate checks), `rankWith_eq` and
+its `Int` instance `Rank.rank_eq` (the unchecked rank is `Matrix.rank`), and
+`exists_rankCert` (completeness of the certificate shape). The kernel
+certificates check their own modular identities rather than a `RankCert`:
+the integer `rank_eq_of_checkList` and the polynomial `rank_eq_of_check`
+(through `rank_eq_of_modular`) are further public contracts, as are the rank
+profile, `Echelon.Decomposition` and scalar-extension theorems, each stated in
+its section.
+
 ## Transport
 
 Over `[CommRing R]`, entrywise lemmas in the style of
@@ -242,8 +272,10 @@ with the common sign. Identity 3 for a non-pivot row is the "non-pivot
 rows are zero" clause of the first pass, read as
 `p • A[i, :] = A[i, cols] * (B.adjugate * P)`.
 
-`rankWith_eq` is `rankCertWith_check` composed with `checkRank_sound`, and
-`Rank.rank_eq` is its instance at `quot := HexArith.Int.exactDiv`,
+`rankWith_eq` follows from the same row-reduction invariant: the reported
+rank is the size of a nonsingular pivot block that every row of `A` depends
+on, which gives `Matrix.rank` by the two bounds of
+[Soundness](#soundness-for-matrixrank). `Rank.rank_eq` is its instance at `quot := HexArith.Int.exactDiv`,
 `hquot := Int.mul_ediv_cancel`.
 
 ### The rank profile

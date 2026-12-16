@@ -60,9 +60,11 @@ example : (inferInstance : Lean.Grind.Field RealAlgebraicNumber) = instFieldOfLa
 
 -- OrderedRing depends on the selected semiring and preorder dictionaries.
 -- Pin those parents before comparing the packages at one explicit type.
-local instance : Lean.Grind.Semiring RealAlgebraicNumber :=
+/-- The semiring dictionary inherited from the Mathlib field. -/
+local instance instSemiringOfField : Lean.Grind.Semiring RealAlgebraicNumber :=
   (Field.toGrindField (K := RealAlgebraicNumber)).toCommRing.toRing.toSemiring
-local instance : Std.IsPreorder RealAlgebraicNumber :=
+/-- The preorder inherited from the law-package linear order. -/
+local instance instIsPreorderOfLaws : Std.IsPreorder RealAlgebraicNumber :=
   instIsLinearOrderOfLaws.toIsPartialOrder.toIsPreorder
 
 example : (inferInstance : Lean.Grind.OrderedRing RealAlgebraicNumber) = instOrderedRing := rfl

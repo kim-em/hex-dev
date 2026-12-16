@@ -785,7 +785,7 @@ lean_lib HexRealAlgebraicTheory where
 -- ci: lib
 @[default_target]
 lean_lib HexRealAlgebraicTheoryTests where
-  globs := #[.one `HexRealAlgebraicTheory.Tests]
+  globs := #[.one `HexRealAlgebraicTheory.Tests, .one `HexRealAlgebraicTheory.LintTests]
 
 -- ci: lib
 lean_lib HexNumberFieldTower where
@@ -1346,7 +1346,7 @@ lean_lib HexRankTheory where
 -- ci: lib
 @[default_target]
 lean_lib HexRankTests where
-  globs := #[`HexRankTheory.Tests, `HexRankTheory.NumberFieldTests]
+  globs := #[`HexRankTheory.Tests, `HexRankTheory.NumberFieldTests, `HexRankTheory.LintTests]
 
 -- ci: lib
 @[default_target]

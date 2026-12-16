@@ -78,6 +78,7 @@ theorem coeff_polynomial (f : List Int) (n : Nat) :
         Polynomial.coeff_X_mul, ih, zero_add, List.getD_cons_succ]
 
 omit [Nontrivial R] in
+/-- Evaluating the polynomial of a coefficient list through `φ` is evaluating the list. -/
 theorem eval₂_polynomial {S : Type*} [CommRing S] (φ : R →+* S) (x : S) (f : List Int) :
     Polynomial.eval₂ φ x (eval (X : Polynomial R) f) = eval x f := by
   induction f with
@@ -94,7 +95,8 @@ noncomputable def modPolynomial (M : Nat) (f : List Int) (u : Int) : Polynomial 
 /-- The modular ring used for the lower-bound certificate. -/
 abbrev ModQuot (M : Nat) (f : List Int) (u : Int) := AdjoinRoot (modPolynomial M f u)
 
-theorem leadingInverse (M : Nat) (f : List Int) (u : Int)
+/-- A passing inverse check makes `u` the inverse of the leading coefficient of `f` modulo `M`. -/
+theorem getLastD_mul_eq_one (M : Nat) (f : List Int) (u : Int)
     (h : eqMod M [Int.mul (f.getLastD 0) u] [1] = true) :
     (f.getLastD 0 : ZMod M) * (u : ZMod M) = 1 := by
   have := eqMod_sound (0 : ZMod M) M (by simp) _ _ h
@@ -108,7 +110,7 @@ theorem modQuot_nontrivial (M : Nat) (f : List Int) (u : Int) (hM : 1 < M)
     (hf : 1 < f.length) (hu : eqMod M [Int.mul (f.getLastD 0) u] [1] = true) :
     Nontrivial (ModQuot M f u) := by
   let : Fact (1 < M) := ⟨hM⟩
-  have hi := leadingInverse M f u hu
+  have hi := getLastD_mul_eq_one M f u hu
   have hu' : IsUnit (u : ZMod M) := IsUnit.of_mul_eq_one_right _ hi
   have hlc : (f.getLastD 0 : ZMod M) ≠ 0 := by
     intro hz
@@ -137,7 +139,7 @@ theorem modRoot_eval (M : Nat) (f : List Int) (u : Int)
     (hu : eqMod M [Int.mul (f.getLastD 0) u] [1] = true) :
     eval (AdjoinRoot.root (modPolynomial M f u)) f = 0 := by
   let g := modPolynomial M f u
-  have hi := congrArg (AdjoinRoot.of g) (leadingInverse M f u hu)
+  have hi := congrArg (AdjoinRoot.of g) (getLastD_mul_eq_one M f u hu)
   have hi' : (f.getLastD 0 : AdjoinRoot g) * (u : AdjoinRoot g) = 1 := by
     simpa using hi
   have hrel := AdjoinRoot.eval₂_root g

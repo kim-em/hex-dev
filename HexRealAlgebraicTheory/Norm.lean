@@ -44,6 +44,7 @@ theorem abs_nonneg (a : AlgebraicNumber) : 0 ≤ a.abs := by
   rw [RealAlgebraicNumber.le_iff, RealAlgebraicNumber.zero_toReal, abs_toReal]
   exact norm_nonneg _
 
+/-- The squared norm vanishes exactly at zero. -/
 @[simp] theorem normSq_eq_zero (a : AlgebraicNumber) : a.normSq = 0 ↔ a = 0 := by
   constructor
   · intro h
@@ -55,6 +56,7 @@ theorem abs_nonneg (a : AlgebraicNumber) : 0 ≤ a.abs := by
     apply RealAlgebraicNumber.toReal_injective
     simp
 
+/-- The norm vanishes exactly at zero. -/
 @[simp] theorem abs_eq_zero (a : AlgebraicNumber) : a.abs = 0 ↔ a = 0 := by
   constructor
   · intro h
@@ -66,18 +68,22 @@ theorem abs_nonneg (a : AlgebraicNumber) : 0 ≤ a.abs := by
     apply RealAlgebraicNumber.toReal_injective
     simp
 
+/-- Conjugation preserves the squared norm. -/
 @[simp] theorem normSq_conj (a : AlgebraicNumber) : a.conj.normSq = a.normSq := by
   apply RealAlgebraicNumber.toReal_injective
   simp [conj_toComplex]
 
+/-- Conjugation preserves the norm. -/
 @[simp] theorem abs_conj (a : AlgebraicNumber) : a.conj.abs = a.abs := by
   apply RealAlgebraicNumber.toReal_injective
   simp [conj_toComplex]
 
+/-- The squared norm is multiplicative. -/
 @[simp] theorem normSq_mul (a b : AlgebraicNumber) : (a * b).normSq = a.normSq * b.normSq := by
   apply RealAlgebraicNumber.toReal_injective
   simp [mul_toComplex, Complex.normSq_mul]
 
+/-- The norm is multiplicative. -/
 @[simp] theorem abs_mul (a b : AlgebraicNumber) : (a * b).abs = a.abs * b.abs := by
   apply RealAlgebraicNumber.toReal_injective
   simp [mul_toComplex]
@@ -88,6 +94,7 @@ theorem abs_nonneg (a : AlgebraicNumber) : 0 ≤ a.abs := by
   change (RealAlgebraicNumber.natPow a.abs 2).toReal = _
   rw [RealAlgebraicNumber.natPow_toReal, abs_toReal, normSq_toReal, Complex.sq_norm]
 
+/-- The norm of a real algebraic number is its absolute value. -/
 @[simp] theorem abs_ofReal (a : RealAlgebraicNumber) : (ofReal a).abs = a.abs := by
   apply RealAlgebraicNumber.toReal_injective
   rw [abs_toReal, ofReal_toComplex, Complex.norm_real, Real.norm_eq_abs,

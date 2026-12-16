@@ -103,6 +103,7 @@ private theorem dotAcc_eq (a b : List (List Int)) (acc : List Int) :
 /-- Native dot product with a tail-recursive accumulator. -/
 def dotImpl (a b : @& List (List Int)) : List Int := dotAcc a b []
 
+/-- The compiler replaces the kernel-reducible dot product by its accumulator implementation. -/
 @[csimp] theorem dot_eq_impl : @dot = @dotImpl := by
   funext a b
   simp [dotImpl, dotAcc_eq, add]
@@ -142,6 +143,7 @@ private theorem fold_products (a b : List (List Int)) (acc : List Int) :
     | nil => cases acc <;> simp [dot, add]
     | cons b bs => simp [dot, ih, add_assoc]
 
+/-- The array dot product agrees with the list dot product. -/
 theorem dotArray_toArray (a b : List (List Int)) :
     dotArray a.toArray b.toArray = dot a b := by
   simp only [dotArray, dotArrayAcc_eq, List.size_toArray, List.getElem?_toArray,
@@ -221,6 +223,7 @@ list checker remains the definition used by the kernel. -/
 def lowerCheckImpl (M : Nat) (f : List Int) (A B Q : List (List (List Int))) : Bool :=
   lowerArray M f (A.map List.toArray) (B.map List.toArray) Q
 
+/-- The compiler replaces the list lower-block check by its array implementation. -/
 @[csimp] theorem lowerCheck_eq_impl : @lowerCheck = @lowerCheckImpl := by
   funext M f A B Q
   exact (lowerArray_toArray M f A B Q).symm

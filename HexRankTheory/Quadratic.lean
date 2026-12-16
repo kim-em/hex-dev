@@ -18,6 +18,7 @@ open Hex.Matrix.PolyWitness
 /-- The defining relation for integer quadratic pairs. -/
 @[expose] def quadratic (d : Int) : List Int := [-d, 0, 1]
 
+/-- The quadratic modulus `X ^ 2 - d` evaluates to `x * x - d`. -/
 theorem eval_quadratic {R : Type*} [CommRing R] (x : R) (d : Int) :
     eval x (quadratic d) = -(d : R) + x * x := by simp [quadratic, eval]
 

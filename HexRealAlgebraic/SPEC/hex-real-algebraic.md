@@ -5,8 +5,7 @@ The computational library and its theory companion share the
 All arithmetic, comparison, root finding, rounding, approximation, rational
 recognition, and checked construction belong to this Mathlib-free library.
 The [readiness audit](../../reports/real-closure-prerequisites.md) records the
-implemented surface and its companion proofs. `libraries.yml` records phase
-attestation through Phase 4; the
+implemented surface and its companion proofs. The
 [performance report](../../reports/hex-real-algebraic-performance.md) records
 coverage decisions, source-scoped observations and supported limits. The forward comparison-strategy
 extension is excluded from the implemented surface, as the shared SPEC states.
