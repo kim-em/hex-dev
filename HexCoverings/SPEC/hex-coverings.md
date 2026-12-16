@@ -693,8 +693,8 @@ The compiled producers (`Poly.pscM`: the search's `collinsRawM`, export's
 coefficients they evaluate through `Poly.pscM`, the resultant of nonzero dense
 views at their degrees, the index-0 coefficient, by Brown's subresultant
 sequence (`DensePoly.resultantOrdered`). They are proved equal to the determinant (`Poly.resultant_eq`), so the exported certificates
-do not change. The other principal subresultant coefficients stay on Laplace
-expansion, because only the resultant has a proved link to its coefficient
+do not change. The other principal subresultant coefficients evaluated through
+`Poly.pscM` stay on Laplace expansion, because only the resultant has a proved link to its coefficient
 minor, so the compiled Collins projection remains superpolynomial in the main
 degree through those coefficients. In paired AB/BA runs on one leased CPU (data in
 `reports/data/hexcoverings-producer`), the raw projection of the dense family

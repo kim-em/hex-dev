@@ -143,8 +143,8 @@ def resultant (k : Nat) (w : Option Witness) (f g : List KPoly) : KPoly :=
       | some r => r
       | none => laplace (Fp (k := k) f) (Fp g)
 
-/-- `resultant` in a monad, running `tick` before the resultant and inside the Laplace
-determinant (`laplaceM`). Native only: it is not proved equal to `resultant`, and serves the
+/-- `resultant` in a monad, running `tick` before the resultant and as `laplaceM` in its
+fallback (Brown's sequence after one more tick for nonzero inputs, none inside it). Native only: it is not proved equal to `resultant`, and serves the
 native pre-checks (`Hex.CAD.Cert.mcProjectionM`), whose verdicts only decide early rejection
 before the kernel evaluates `resultant` itself. -/
 def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Option Witness)
@@ -174,8 +174,9 @@ def preferPoint (pt : Kron.Point) (squares : Nat) : Bool :=
 the substitution when an input is linear (`linearRes`), and `none` with the Laplace resultant
 when `produce`'s certificate is rejected (a constant input, or exponents beyond the packing
 bounds). The certificate is checked at its point when `preferPoint` says so, and in packed
-monomials otherwise or if the point rejects it. Runs `tick` first, before each check and inside
-the Laplace determinant (`laplaceM`). -/
+monomials otherwise or if the point rejects it. Runs `tick` first, before each check and as
+`laplaceM` in the fallback (Brown's sequence after one more tick for nonzero inputs, none inside
+it). -/
 def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
     m (Option Witness × KPoly) := do
   tick

@@ -407,7 +407,8 @@ open DensePoly in
 /-- The certificate of `Res(f, g)` for `deg f ≥ deg g`, following `subresultantOrdered`.
 It is total; `check` accepts it exactly when `deg g ≥ 1` and every exponent of the inputs and of
 the listed scales and polynomials fits the packing bounds, so a caller checks it compiled and
-falls back to the Laplace determinant when it is rejected. -/
+falls back to the determinant's value when it is rejected (`laplace`, or compiled
+`laplaceM`, which computes it by Brown's sequence for nonzero inputs). -/
 def produce (f g : DensePoly (Poly k)) : Cert :=
   let δ := f.size - g.size
   let h₂ := powNat g.leadingCoeff δ
