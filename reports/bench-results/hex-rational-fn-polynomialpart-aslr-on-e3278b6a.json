@@ -1,0 +1,515 @@
+{
+  "results": [
+    {
+      "verdict_dropped_leading": 1,
+      "verdict": "consistent_with_declared_complexity",
+      "trial_summaries": [
+        {
+          "relative_spread": 0.871145,
+          "param": 32,
+          "ok_count": 3,
+          "min_per_call_nanos": 29141.472137,
+          "median_per_call_nanos": 29236.04834,
+          "max_per_call_nanos": 54610.295288
+        },
+        {
+          "relative_spread": 0.953102,
+          "param": 64,
+          "ok_count": 3,
+          "min_per_call_nanos": 57532.240448,
+          "median_per_call_nanos": 57894.541565,
+          "max_per_call_nanos": 112711.663513
+        },
+        {
+          "relative_spread": 0.96031,
+          "param": 128,
+          "ok_count": 3,
+          "min_per_call_nanos": 115527.757202,
+          "median_per_call_nanos": 115679.27594,
+          "max_per_call_nanos": 226615.694214
+        },
+        {
+          "relative_spread": 0.378141,
+          "param": 256,
+          "ok_count": 3,
+          "min_per_call_nanos": 452913.231445,
+          "median_per_call_nanos": 453062.741211,
+          "max_per_call_nanos": 624234.967285
+        },
+        {
+          "relative_spread": 0.958424,
+          "param": 512,
+          "ok_count": 3,
+          "min_per_call_nanos": 461055.785156,
+          "median_per_call_nanos": 461549.692627,
+          "max_per_call_nanos": 903416.303223
+        },
+        {
+          "relative_spread": 0.006485,
+          "param": 1024,
+          "ok_count": 3,
+          "min_per_call_nanos": 924707.54834,
+          "median_per_call_nanos": 927974.212402,
+          "max_per_call_nanos": 930725.290527
+        },
+        {
+          "relative_spread": 0.893195,
+          "param": 2048,
+          "ok_count": 3,
+          "min_per_call_nanos": 1857918.250977,
+          "median_per_call_nanos": 1865730.642578,
+          "max_per_call_nanos": 3524380.4375
+        },
+        {
+          "relative_spread": 0.471115,
+          "param": 4096,
+          "ok_count": 3,
+          "min_per_call_nanos": 3711421.189453,
+          "median_per_call_nanos": 6825706.046875,
+          "max_per_call_nanos": 6927111.988281
+        }
+      ],
+      "spawn_floor_nanos": 39393191,
+      "slope": 0.060774,
+      "ratios": [
+        [
+          32,
+          913.626511
+        ],
+        [
+          64,
+          904.602212
+        ],
+        [
+          128,
+          903.744343
+        ],
+        [
+          256,
+          1769.776333
+        ],
+        [
+          512,
+          901.464243
+        ],
+        [
+          1024,
+          906.224817
+        ],
+        [
+          2048,
+          911.00129
+        ],
+        [
+          4096,
+          1666.43214
+        ]
+      ],
+      "points": [
+        {
+          "trial_index": 0,
+          "total_nanos": 1789470156,
+          "status": "ok",
+          "result_hash": "0xafb6a03b2f980240",
+          "per_call_nanos": 54610.295288,
+          "peak_rss_kb": 75408,
+          "part_of_verdict": true,
+          "param": 32,
+          "inner_repeats": 32768,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 0,
+          "total_nanos": 1885216455,
+          "status": "ok",
+          "result_hash": "0x991c1f76297e102d",
+          "per_call_nanos": 57532.240448,
+          "peak_rss_kb": 75268,
+          "part_of_verdict": true,
+          "param": 64,
+          "inner_repeats": 32768,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 0,
+          "total_nanos": 1892806774,
+          "status": "ok",
+          "result_hash": "0xf07a9b459b110280",
+          "per_call_nanos": 115527.757202,
+          "peak_rss_kb": 75472,
+          "part_of_verdict": true,
+          "param": 128,
+          "inner_repeats": 16384,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 0,
+          "total_nanos": 1855744988,
+          "status": "ok",
+          "result_hash": "0x250c5e9f809bc5ad",
+          "per_call_nanos": 453062.741211,
+          "peak_rss_kb": 75272,
+          "part_of_verdict": true,
+          "param": 256,
+          "inner_repeats": 4096,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 0,
+          "total_nanos": 1850196589,
+          "status": "ok",
+          "result_hash": "0xabd8d51d210f780",
+          "per_call_nanos": 903416.303223,
+          "peak_rss_kb": 76376,
+          "part_of_verdict": true,
+          "param": 512,
+          "inner_repeats": 2048,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 0,
+          "total_nanos": 1893801059,
+          "status": "ok",
+          "result_hash": "0x3dde79fd40ba5fad",
+          "per_call_nanos": 924707.54834,
+          "peak_rss_kb": 75472,
+          "part_of_verdict": true,
+          "param": 1024,
+          "inner_repeats": 2048,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 0,
+          "total_nanos": 1902508289,
+          "status": "ok",
+          "result_hash": "0x7cd801ef90e40b80",
+          "per_call_nanos": 1857918.250977,
+          "peak_rss_kb": 76184,
+          "part_of_verdict": true,
+          "param": 2048,
+          "inner_repeats": 1024,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 0,
+          "total_nanos": 1900247649,
+          "status": "ok",
+          "result_hash": "0xe9ba61d3b47887ad",
+          "per_call_nanos": 3711421.189453,
+          "peak_rss_kb": 74848,
+          "part_of_verdict": true,
+          "param": 4096,
+          "inner_repeats": 512,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 1916013664,
+          "status": "ok",
+          "result_hash": "0xafb6a03b2f980240",
+          "per_call_nanos": 29236.04834,
+          "peak_rss_kb": 75568,
+          "part_of_verdict": true,
+          "param": 32,
+          "inner_repeats": 65536,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 1897088338,
+          "status": "ok",
+          "result_hash": "0x991c1f76297e102d",
+          "per_call_nanos": 57894.541565,
+          "peak_rss_kb": 75508,
+          "part_of_verdict": true,
+          "param": 64,
+          "inner_repeats": 32768,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 1856435767,
+          "status": "ok",
+          "result_hash": "0xf07a9b459b110280",
+          "per_call_nanos": 226615.694214,
+          "peak_rss_kb": 75356,
+          "part_of_verdict": true,
+          "param": 128,
+          "inner_repeats": 8192,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 2556866426,
+          "status": "ok",
+          "result_hash": "0x250c5e9f809bc5ad",
+          "per_call_nanos": 624234.967285,
+          "peak_rss_kb": 75416,
+          "part_of_verdict": true,
+          "param": 256,
+          "inner_repeats": 4096,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 1888484496,
+          "status": "ok",
+          "result_hash": "0xabd8d51d210f780",
+          "per_call_nanos": 461055.785156,
+          "peak_rss_kb": 75468,
+          "part_of_verdict": true,
+          "param": 512,
+          "inner_repeats": 4096,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 1906125395,
+          "status": "ok",
+          "result_hash": "0x3dde79fd40ba5fad",
+          "per_call_nanos": 930725.290527,
+          "peak_rss_kb": 75344,
+          "part_of_verdict": true,
+          "param": 1024,
+          "inner_repeats": 2048,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 1910508178,
+          "status": "ok",
+          "result_hash": "0x7cd801ef90e40b80",
+          "per_call_nanos": 1865730.642578,
+          "peak_rss_kb": 75804,
+          "part_of_verdict": true,
+          "param": 2048,
+          "inner_repeats": 1024,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 1,
+          "total_nanos": 1773340669,
+          "status": "ok",
+          "result_hash": "0xe9ba61d3b47887ad",
+          "per_call_nanos": 6927111.988281,
+          "peak_rss_kb": 75100,
+          "part_of_verdict": true,
+          "param": 4096,
+          "inner_repeats": 256,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1909815518,
+          "status": "ok",
+          "result_hash": "0xafb6a03b2f980240",
+          "per_call_nanos": 29141.472137,
+          "peak_rss_kb": 75440,
+          "part_of_verdict": true,
+          "param": 32,
+          "inner_repeats": 65536,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1846667895,
+          "status": "ok",
+          "result_hash": "0x991c1f76297e102d",
+          "per_call_nanos": 112711.663513,
+          "peak_rss_kb": 75368,
+          "part_of_verdict": true,
+          "param": 64,
+          "inner_repeats": 16384,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1895289257,
+          "status": "ok",
+          "result_hash": "0xf07a9b459b110280",
+          "per_call_nanos": 115679.27594,
+          "peak_rss_kb": 75164,
+          "part_of_verdict": true,
+          "param": 128,
+          "inner_repeats": 16384,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1855132596,
+          "status": "ok",
+          "result_hash": "0x250c5e9f809bc5ad",
+          "per_call_nanos": 452913.231445,
+          "peak_rss_kb": 75380,
+          "part_of_verdict": true,
+          "param": 256,
+          "inner_repeats": 4096,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1890507541,
+          "status": "ok",
+          "result_hash": "0xabd8d51d210f780",
+          "per_call_nanos": 461549.692627,
+          "peak_rss_kb": 75488,
+          "part_of_verdict": true,
+          "param": 512,
+          "inner_repeats": 4096,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1900491187,
+          "status": "ok",
+          "result_hash": "0x3dde79fd40ba5fad",
+          "per_call_nanos": 927974.212402,
+          "peak_rss_kb": 75220,
+          "part_of_verdict": true,
+          "param": 1024,
+          "inner_repeats": 2048,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1804482784,
+          "status": "ok",
+          "result_hash": "0x7cd801ef90e40b80",
+          "per_call_nanos": 3524380.4375,
+          "peak_rss_kb": 75960,
+          "part_of_verdict": true,
+          "param": 2048,
+          "inner_repeats": 512,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        },
+        {
+          "trial_index": 2,
+          "total_nanos": 1747380748,
+          "status": "ok",
+          "result_hash": "0xe9ba61d3b47887ad",
+          "per_call_nanos": 6825706.046875,
+          "peak_rss_kb": 75796,
+          "part_of_verdict": true,
+          "param": 4096,
+          "inner_repeats": 256,
+          "error": null,
+          "below_signal_floor": false,
+          "alloc_bytes": null
+        }
+      ],
+      "kind": "parametric",
+      "hashable": true,
+      "function": "Hex.RationalFnWorkloads.polynomialPart",
+      "env": {
+        "timestamp_unix_ms": 1797436060365,
+        "timestamp_iso": "2026-12-16T15:47:40Z",
+        "platform_target": "x86_64-unknown-linux-gnu",
+        "os": "linux",
+        "lean_version": "4.37.0-rc2",
+        "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+        "lean_bench_version": "0.1.0",
+        "hostname": "dev-desktop",
+        "git_dirty": true,
+        "git_commit": "e3278b6a324cfb375da3a9809a71af6b3f96777e",
+        "exe_name": "hexrationalfn_bench",
+        "cpu_model": "AMD EPYC 9R14",
+        "cpu_cores": 192,
+        "arch": "x86_64"
+      },
+      "config": {
+        "verdict_warmup_fraction": 0.2,
+        "target_inner_nanos": 2000000000,
+        "slope_tolerance": 0.15,
+        "signal_floor_multiplier": 10,
+        "param_schedule": {
+          "params": [
+            32,
+            64,
+            128,
+            256,
+            512,
+            1024,
+            2048,
+            4096
+          ],
+          "kind": "custom"
+        },
+        "param_floor": 0,
+        "param_ceiling": 1073741824,
+        "outer_trials": 3,
+        "narrow_range_noise_floor": 1.5,
+        "max_seconds_per_call": 10,
+        "cache_mode": "warm"
+      },
+      "complexity_formula": "n",
+      "c_min": 901.464243,
+      "c_max": 1769.776333,
+      "budget_truncated": false,
+      "advisories": []
+    }
+  ],
+  "lean_bench_version": "0.1.0",
+  "export_schema_version": 1,
+  "env": {
+    "timestamp_unix_ms": 1797436060365,
+    "timestamp_iso": "2026-12-16T15:47:40Z",
+    "platform_target": "x86_64-unknown-linux-gnu",
+    "os": "linux",
+    "lean_version": "4.37.0-rc2",
+    "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "lean_bench_version": "0.1.0",
+    "hostname": "dev-desktop",
+    "git_dirty": true,
+    "git_commit": "e3278b6a324cfb375da3a9809a71af6b3f96777e",
+    "exe_name": "hexrationalfn_bench",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu_cores": 192,
+    "arch": "x86_64"
+  }
+}
