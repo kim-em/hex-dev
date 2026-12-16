@@ -161,4 +161,15 @@ theorem check_of_charge {s s' : BudgetState} {d : BudgetDimension} {amount : Nat
 
 end BudgetState
 
+/-- Lean's default `maxHeartbeats`, in thousands of heartbeats. -/
+def defaultMaxHeartbeats : Nat := 200000
+
+/-- The heartbeat limit, in Core's units (`maxHeartbeats * 1000`), from which a guard,
+window or per-method allowance is derived. A `maxHeartbeats` of `0` means unlimited
+and counts as the default limit here, so that a derived limit stays finite and no
+method can keep the others from running. Only the last method that a front end tries
+runs without a limit. -/
+def effectiveMaxHeartbeats (max : Nat) : Nat :=
+  if max == 0 then defaultMaxHeartbeats * 1000 else max
+
 end Hex.Reflect
