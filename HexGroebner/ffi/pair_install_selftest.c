@@ -128,13 +128,17 @@ static void check(uint8_t order,unsigned width,uint64_t arity,uint64_t count,uin
     install_release(&plan);
 }
 
-static void random_case(unsigned width,uint64_t arity,uint64_t count,uint64_t n,unsigned end) {
+/* spread 0: zeros and the three largest values of the width (packed-key
+   fallback); otherwise exponents below spread, so that spread and arity set
+   the packed-key lane widths and word count. */
+static void random_case(unsigned width,uint64_t arity,uint64_t count,uint64_t n,unsigned end,uint64_t spread) {
     struct buffer arena=buffer_new(count*arity*width,end);
     uint64_t top=width==1?255:width==2?65535:UINT32_MAX;
     for(uint64_t id=0;id<count;++id)
         for(uint64_t i=0;i<arity;++i) {
             uint64_t r=next()%5;
-            put(arena.data+(id*arity+i)*width,width,r<2?0:top-(r-2));
+            uint64_t value=spread?(r<2?0:spread-1-next()%(r==4?spread:2)):(r<2?0:top-(r-2));
+            put(arena.data+(id*arity+i)*width,width,value);
         }
     readonly(&arena);
     uint32_t *leads=malloc((n?n:1)*4);
@@ -164,18 +168,44 @@ static void boundaries(void) {
     release(arena);
 }
 
+/* Only the new monomial carries the widest exponent, so the lane width must
+   account for it: identifiers 0 = (3,0), 1 = (2,0), 2 = b = (0,top), with top
+   beyond the 2-bit lanes of the leads (4) and beyond 8 bits (256). */
+static void new_exponent_lane(uint64_t top) {
+    struct buffer arena=buffer_new(3*2*2,1);
+    put(arena.data,2,3);put(arena.data+4,2,2);put(arena.data+10,2,top);
+    readonly(&arena);
+    uint32_t leads[2]={0,1};
+    for(uint8_t order=0;order<4;++order) check(order,2,2,3,2,&arena,leads,2);
+    release(arena);
+}
+
 int main(void) {
     boundaries();
+    new_exponent_lane(4);
+    new_exponent_lane(256);
     unsigned widths[3]={1,2,4};
     uint64_t arities[7]={1,2,3,8,64,65,300};
     for(unsigned w=0;w<3;++w)
         for(unsigned a=0;a<7;++a)
             for(unsigned end=0;end<2;++end) {
-                random_case(widths[w],arities[a],1+next()%40,next()%120,end);
-                random_case(widths[w],arities[a],3,200,end);
+                random_case(widths[w],arities[a],1+next()%40,next()%120,end,0);
+                random_case(widths[w],arities[a],3,200,end,0);
+                random_case(widths[w],arities[a],1+next()%40,next()%200,end,4);
             }
+    /* Packed-key lane widths from 1 to 17 bits: one-word keys with and without
+       room for the group identifier, multiword keys, and the 16-bit cap. */
+    uint64_t spreads[11]={2,3,5,9,17,33,129,256,257,65536,65537};
+    for(unsigned k=0;k<11;++k)
+        for(uint64_t arity=1;arity<=20;++arity) {
+            unsigned width=spreads[k]<=256?1:spreads[k]<=65536?2:4;
+            if(spreads[k]==257) width=2;
+            random_case(width,arity,2+next()%30,next()%150,1,spreads[k]);
+            random_case(width==1?2:width,arity,2+next()%30,next()%150,0,spreads[k]);
+        }
     /* Full admission bound: 16384 positions of arity 256. */
-    random_case(1,256,64,16384,1);
+    random_case(1,256,64,16384,1,0);
+    random_case(1,256,64,16384,1,2);
     puts("pair_install_selftest: passed");
     return 0;
 }
