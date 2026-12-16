@@ -35,6 +35,20 @@ class AdmissionScannerTests(unittest.TestCase):
                 self.assertIsNotNone(ADMISSION.search(code_only(token)))
         self.assertIsNone(ADMISSION.search(code_only("rw [Array.foldl_push_eq_append (stop := n) rfl]")))
 
+    def test_identifier_boundaries(self):
+        # `'`, `!`, `?` and subscripts continue a Lean identifier, so these are
+        # other names, not the admitting keyword or tactic.
+        for source in ("(stop' : α × δ → γ → Bool)", "stop?", "stop₀", "nonstop",
+                       "admit'", "axiom₁", "native_decide'"):
+            with self.subTest(source=source):
+                self.assertIsNone(ADMISSION.search(code_only(source)))
+        # A variable named `stop` cannot be told from the tactic textually, and
+        # any name containing `sorry` is reported.
+        for source in ("(stop : Bool)", "foldlMUntil pre stop next", "sorry'",
+                       "!!sorry", "mySorry", "!stop", "(stop)", "by stop\n", "stop²"):
+            with self.subTest(source=source):
+                self.assertIsNotNone(ADMISSION.search(code_only(source)))
+
     def test_expression_admission_detector(self):
         for source in ("proof.hasSorry", "Expr.hasSorry proof", "type.hasSorry",
                        "Term.withoutErrToSorry action", "Lean.Elab.Term.withoutErrToSorry action"):
@@ -411,6 +425,11 @@ class AdmissionScannerTests(unittest.TestCase):
             for path in arithmetic:
                 path.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
             entry.write_text("public import HexRealRootsTheory.TarskiSoundness\n", encoding="utf-8")
+            # Neither root imports the other, so each is checked as a root.
+            umbrella = root / "HexRealCoefficients.lean"
+            umbrella.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
+            tactic_root = root / "HexRealTactic.lean"
+            tactic_root.write_text("theorem checked : True := by trivial\n", encoding="utf-8")
             bridge.write_text("theorem check_rootSum : True := by trivial\n", encoding="utf-8")
             sign.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
             sign_umbrella.write_text("public import HexSignDetTheory.Relocated\n", encoding="utf-8")
@@ -580,6 +599,15 @@ class AdmissionScannerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unapproved admission in adapters/HexSignDetTheory/Nested/AnotherAdapter"):
                     audit.check()
                 nested_adapter.unlink()
+                tactic_root.write_text("theorem bad : True := by stop skip\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "unapproved admission in HexRealTactic.lean"):
+                    audit.check()
+                tactic_root.write_text("theorem checked : True := by trivial\n", encoding="utf-8")
+                umbrella.write_text("public import HexRealCoefficients.Basic\ntheorem bad : True := by stop skip\n",
+                                    encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "unapproved admission in HexRealCoefficients.lean"):
+                    audit.check()
+                umbrella.write_text("public import HexRealCoefficients.Basic\n", encoding="utf-8")
                 companion = root / "HexRealClosureTheory/Unreferenced.lean"
                 companion.parent.mkdir(parents=True, exist_ok=True)
                 companion.write_text("theorem bad : True := by sorry\n", encoding="utf-8")
