@@ -126,9 +126,12 @@ def stackOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps :
   let per : Array (Option (Array RAN) × Array RAN) ← ps.mapM fun p => do
     tick
     let cs := specialize s p
-    return if cs.all (· == 0) then
-      (none, if op = .lazard then rootsOver s (lazardEval s p) else #[])
-    else let rs := rootsOver.rootsWith s p cs; (some rs, rs)
+    if cs.all (· == 0) then
+      if op = .lazard then return (none, ← rootsOverM tick s (lazardEval s p))
+      else return (none, #[])
+    else
+      let rs ← rootsWithM tick s p cs
+      return (some rs, rs)
   let all := per.foldl (fun acc o => acc ++ o.2) #[]
   let sorted := all.toList.mergeSort fun a b => decide (a ≤ b)
   let es := sorted.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]

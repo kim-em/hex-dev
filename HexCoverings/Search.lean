@@ -246,7 +246,7 @@ def cellAroundM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (p
   let mut hi : Option RAN := none
   for p in ps do
     tick
-    for r in rootsOver s p do
+    for r in (← rootsOverM tick s p) do
       match compare r x with
       | .eq => return .section x
       | .lt => lo := some (match lo with | none => r | some l => if l < r then r else l)
@@ -412,7 +412,7 @@ def atomConflictsM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
   atoms.flatMapM fun a => do
     if a.level != s.size + 1 then return [] else
     let (bnd, low) := splitLevel s.size a.factors
-    let roots ← bnd.foldlM (fun acc p => do tick; return acc ++ (rootsOver s p).toList) []
+    let roots ← bnd.foldlM (fun acc p => do tick; return acc ++ (← rootsOverM tick s p).toList) []
     let es := roots.mergeSort fun a b => decide (a ≤ b)
     let es := es.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
     let sectors := (List.range (es.size + 1)).map fun i =>
@@ -495,7 +495,7 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               | .covering => do
                 let roots ← bnd.toArray.mapM fun q => do
                   (tick : m Unit)
-                  return rootsOver t q
+                  rootsOverM (tick : m Unit) t q
                 let ps := coveringPairs t bnd roots children
                 let single ← bnd.flatMapM fun q => collinsRawM (tick : m Unit) k [q]
                 let cross ← ps.flatMapM fun (ij : Nat × Nat) =>

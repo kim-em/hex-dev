@@ -185,7 +185,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let famK := fam.map (toK (k + 1))
     let roots ← fam.toArray.mapM fun p => do
       tick
-      return ((rootsOver s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
+      return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let reqs : List (Nat × Poly n) :=
       (path.zipIdx 1).flatMap (fun (l, j) => l.cell.bounds.filterMap fun k => (l.family[k]?).map (j, ·))
         ++ fam.map (k + 1, ·)
