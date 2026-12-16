@@ -1009,6 +1009,36 @@ static int delayed_guard_test(void) {
  if(delayed_avx512_available() && scatter_cases!=108) return 0;
 #endif
 #endif
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+ /* Zero-run skipping: the accumulator's last cell sits before a protected
+    page, and every range [col,end) of every pattern agrees with the scalar
+    first nonzero cell and nonzero count. */
+ if(delayed_skip_available()) {
+  size_t page=(size_t)sysconf(_SC_PAGESIZE);
+  unsigned skip_cases=0;
+  for(unsigned cells=1;cells<=40;++cells) for(unsigned pattern=0;pattern<6;++pattern) {
+   uint8_t *m=mmap(NULL,page*2,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+   if(m==MAP_FAILED || mprotect(m+page,page,PROT_NONE)) return 0;
+   uint8_t *data=m+page-(size_t)cells*8;
+   for(unsigned k=0;k<cells;++k) {
+    /* Sparse, dense, single high-lane and full-width nonzero patterns. */
+    uint64_t v=pattern==0?0:pattern==1?(k%9==4):pattern==2?(k%3!=1)*(UINT64_C(1)<<(k%64)):
+        pattern==3?(k==cells-1)*UINT64_MAX:pattern==4?(k%8==7)*(UINT64_C(1)<<63):k+1;
+    memcpy(data+(size_t)k*8,&v,8);
+   }
+   for(unsigned col=0;col<=cells;++col) for(unsigned end=col;end<=cells;++end) {
+    uint64_t next=end,count=0;
+    for(unsigned k=end;k-->col;) {uint64_t v;memcpy(&v,data+(size_t)k*8,8);if(v) {next=k;++count;}}
+    if(delayed_next_avx512(data,col,end)!=next) return 0;
+    if(end>col && delayed_count_avx512(data,col,end-1)!=count) return 0;
+    ++skip_cases;
+   }
+   munmap(m,page*2);
+  }
+  fprintf(stderr,"PASS direct AVX512F guard-page zero-skip cases: %u\\n",skip_cases);
+  if(skip_cases!=6*(40*41*42/6+40*41/2+40)) return 0;
+ }
+#endif
  return 1;
 }
 LEAN_EXPORT lean_obj_res hex_test_delayed_guard(lean_obj_arg world) {

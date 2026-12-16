@@ -1235,8 +1235,10 @@ static void group_extend(group_frame *f,matrix_context *c) {
 
 /* Move the job's next lane remainder (its nonzero non-known columns) into the
    zero delayed, sparse F2 or packed accumulator and clear those cells. Returns the leading column
-   + 1, or 0 for a zero remainder. Clears the column map after the last lane. */
-static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
+   + 1, or 0 for a zero remainder. Clears the column map after the last lane.
+   ids, vs and n are the lane's nonempty input target. */
+static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c,
+        const uint8_t *ids,const uint8_t *vs,uint64_t n) {
     unsigned r=(unsigned)g->taken;
     const group_lane *l=&g->lanes[r];
     uint64_t lead=0;
@@ -1268,6 +1270,18 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c) {
         ++g->taken;
         return lead;
     }
+    if(!l->reductions) {
+        /* A lane that no known pivot reached keeps exactly its input entries,
+           canonical and nonzero, and none lies at a known head (its head would
+           have applied that pivot). So its remainder is the input row, found
+           without visiting the job's other touched columns. */
+        for(uint64_t k=0;k<n;++k) {
+            uint32_t col=group_column(ids,k);
+            group_set(f,g,col,r,0);
+            delayed_write(c,col,group_coefficient(vs,k,f->width));
+        }
+        lead=l->first+1;
+    } else
     for(uint64_t col=l->first;col<=l->last;) {
         if(!(col&7) && col+8<=l->last+1) {
             uint64_t t,k;memcpy(&t,g->touched+col,8);memcpy(&k,f->known+col,8);

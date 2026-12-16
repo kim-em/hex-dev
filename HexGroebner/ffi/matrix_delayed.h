@@ -131,6 +131,51 @@ static void delayed_update_wide_avx512(matrix_context *c,const delayed_pivot *pi
 }
 #endif
 
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+/* delayed_avx512_available with its own cache, so that function's existing
+   callers keep their inlining. */
+__attribute__((noinline))
+static int delayed_skip_available(void) {
+    static atomic_uint cached=0;
+    unsigned known=atomic_load_explicit(&cached,memory_order_relaxed);
+    if(known) return known==2;
+    unsigned a,b,c,d,lo,hi;int available=0;
+    if(hex_avx2_available()) {
+        __asm__ volatile("xgetbv" : "=a"(lo),"=d"(hi) : "c"(0));
+        (void)hi;
+        if((lo&0xe6)==0xe6 && __get_cpuid_count(7,0,&a,&b,&c,&d) && (b&(1u<<16))) available=1;
+    }
+    atomic_store_explicit(&cached,available?2:1,memory_order_relaxed);
+    return available;
+}
+
+/* The first column in [col,end) whose accumulator cell is nonzero, or end.
+   Zero cells need neither normalization nor a pivot, so scans and gathers
+   skip zero runs eight cells at a time. */
+__attribute__((target("avx512f"),noinline))
+static uint64_t delayed_next_avx512(const uint8_t *data,uint64_t col,uint64_t end) {
+    for(;col+8<=end;col+=8) {
+        __m512i v=_mm512_loadu_si512((const void*)(data+(size_t)col*8));
+        __mmask8 m=_mm512_test_epi64_mask(v,v);
+        if(m) return col+(uint64_t)__builtin_ctz(m);
+    }
+    for(;col<end;++col) {uint64_t v;memcpy(&v,data+(size_t)col*8,8);if(v) return col;}
+    return end;
+}
+
+/* The number of nonzero cells in [first,last]. */
+__attribute__((target("avx512f"),noinline))
+static uint64_t delayed_count_avx512(const uint8_t *data,uint64_t first,uint64_t last) {
+    uint64_t n=0,col=first;
+    for(;col+8<=last+1;col+=8) {
+        __m512i v=_mm512_loadu_si512((const void*)(data+(size_t)col*8));
+        n+=(uint64_t)__builtin_popcount(_mm512_test_epi64_mask(v,v));
+    }
+    for(;col<=last;++col) {uint64_t v;memcpy(&v,data+(size_t)col*8,8);n+=v!=0;}
+    return n;
+}
+#endif
+
 /* Small fields receive at most columns products; at 2^20 columns and
    p < 2^16 each cell stays below 2^52.
    Wider fields keep residues modulo p^2; each step is below 2*p^2 < 2^63,
@@ -138,15 +183,25 @@ static void delayed_update_wide_avx512(matrix_context *c,const delayed_pivot *pi
 static int delayed_scan(matrix_context *c,uint64_t first,uint64_t *last,
         uint64_t *leading,uint64_t *sugar) {
     uint64_t charged=first;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    int skip=delayed_skip_available();
+#endif
     for(uint64_t col=first;col<c->columns && col<=*last;++col) {
         if(col>=charged) {
             uint64_t stop=col+64<*last+1?col+64:*last+1;
             if(!matrix_work(c,stop-col)) return 0;
             charged=stop;
         }
-        uint64_t a=delayed_read(c,col)%c->p;
-        delayed_write(c,col,a);
-        if(!a) continue;
+        uint64_t a=delayed_read(c,col);
+        if(a>=c->p) {a%=c->p;delayed_write(c,col,a);}
+        if(!a) {
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+            /* Pivot updates only reach columns beyond the current one, and
+               charged <= *last+1, so the skipped cells stay zero. */
+            if(skip) col=delayed_next_avx512(lean_sarray_cptr(c->dense),col+1,charged)-1;
+#endif
+            continue;
+        }
         uint64_t slot=matrix_read(lean_sarray_cptr(c->slots)+(size_t)col*4,4);
         if(!slot) {if(!*leading) *leading=col+1;continue;}
         delayed_pivot pivot;
@@ -185,21 +240,33 @@ static int delayed_scan(matrix_context *c,uint64_t first,uint64_t *last,
 static lean_object *delayed_gather(matrix_context *c,uint64_t first,uint64_t last,
         uint64_t inverse) {
     if(!matrix_work(c,last+1-first)) return NULL;
+    /* Every gather follows a scan of a range containing [first,last], which
+       left each of its cells a residue below p (as matrix_parallel.h's gather
+       also relies on), so no cell needs another reduction here. */
     uint64_t n=0;
-    for(uint64_t col=first;col<=last;++col) if(delayed_read(c,col)%c->p) ++n;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    int avx512=delayed_skip_available();
+    if(avx512) n=delayed_count_avx512(lean_sarray_cptr(c->dense),first,last);
+    else
+#endif
+    for(uint64_t col=first;col<=last;++col) n+=delayed_read(c,col)!=0;
     if(!matrix_charge(&c->stats[2],n,c->limits[3]) ||
        !matrix_bytes(c,n*(4+c->width)) || (inverse!=1 && !matrix_work(c,n))) return NULL;
     lean_object *cs=lean_alloc_sarray(1,(size_t)n*4,(size_t)n*4);
     lean_object *vs=lean_alloc_sarray(1,(size_t)n*c->width,(size_t)n*c->width);
     uint64_t i=0;
     for(uint64_t col=first;col<=last;++col) {
-        uint64_t a=delayed_read(c,col)%c->p;
-        delayed_write(c,col,0);
+        uint64_t a=delayed_read(c,col);
         if(a) {
+            delayed_write(c,col,0);
             matrix_write(lean_sarray_cptr(cs)+(size_t)i*4,4,col);
-            matrix_write(lean_sarray_cptr(vs)+(size_t)i*c->width,c->width,(a*inverse)%c->p);
+            matrix_write(lean_sarray_cptr(vs)+(size_t)i*c->width,c->width,
+                inverse==1?a:(a*inverse)%c->p);
             ++i;
         }
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+        else if(avx512) col=delayed_next_avx512(lean_sarray_cptr(c->dense),col+1,last+1)-1;
+#endif
     }
     return matrix_row(cs,vs);
 }
