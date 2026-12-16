@@ -292,7 +292,8 @@ false verdict is reported only after the kernel has checked its refutation
 (`PolynomialBuild.check_refutes`, `LinearAtoms.check_refutes`) from the frozen
 certificate; a verdict whose replay fails, including by exhausting a resource limit, is an ordinary failure and is retried.
 A replayed false verdict and an exactly zero original divisor are final, since
-finer bounds cannot change them. A failed cell construction ends the pass when
+finer bounds cannot change them. A failed cell construction (outside the
+disjunction route below, where direct containment is tried next) ends the pass when
 the radical of the non-linear atoms has a repeated root at the source
 valuation: replay needs a nonzero leading coefficient on every element of the
 radical's squarefree chain, so no request can certify those cells, singleton
@@ -377,10 +378,12 @@ A universal statement whose body is a disjunction, with linear atoms beside
 other atoms and no retained caller hypotheses, is sent to cells, which try this
 split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
 Direct containment has no disjunction case, and with consistent bound facts its
-`nlinarith` cannot close one. If the cells fail for any reason other than a
-replayed false verdict or a zero divisor, resource exhaustion and a repeated
-root included, direct containment is tried as before, within the same
-heartbeat budget.
+`nlinarith` cannot close one. If building the cell certificate fails for any
+reason other than an interruption, a replayed false verdict or a zero divisor,
+resource exhaustion and a repeated root included, direct containment is tried
+as before, within the same heartbeat budget, so a goal direct containment
+proved is still proved when its search fits the budget the cells leave. A cell
+certificate that builds but fails its final check is not retried directly.
 For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
 split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
 by purification and `virtual_subst` (medians of three paired runs on one core).
