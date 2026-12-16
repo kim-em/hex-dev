@@ -485,18 +485,21 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
   have hc₂ := hT₂.coherent
   have hsortval : ∀ a ∈ sorted, a.schreyer < table.count := by
     intro a ha
-    simp only [sorted, List.mem_toArray, List.mem_mergeSort, Array.mem_toList_iff] at ha
+    simp only [sorted, Native.Vectors.sortSigs, Native.Vectors.sortSigsPortable, List.mem_toArray,
+      List.mem_mergeSort, Array.mem_toList_iff] at ha
     exact hval₂ a ha
   have hsortmem : ∀ a ∈ sigs2, a ∈ sorted := by
     intro a ha
-    simp only [sorted, List.mem_toArray, List.mem_mergeSort, Array.mem_toList_iff]
+    simp only [sorted, Native.Vectors.sortSigs, Native.Vectors.sortSigsPortable, List.mem_toArray,
+      List.mem_mergeSort, Array.mem_toList_iff]
     exact ha
   have hsortle : ∀ i j (hi : i < sorted.size) (hj : j < sorted.size), i < j →
       key context table sorted[i] ≤ key context table sorted[j] := by
     have hpw := pairwise_sort hc₂ sigs2.toList
     rw [List.pairwise_iff_getElem] at hpw
     intro i j hi hj hij
-    simpa [sorted] using hpw i j (by simpa [sorted] using hi) (by simpa [sorted] using hj) hij
+    simp only [sorted, Native.Vectors.sortSigs, Native.Vectors.sortSigsPortable] at hi hj ⊢
+    simpa using hpw i j (by simpa using hi) (by simpa using hj) hij
   unfold jpFinal at h
   extract_lets taken rest pending st at h
   rw [bind_ok] at h
