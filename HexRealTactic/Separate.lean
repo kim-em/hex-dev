@@ -83,7 +83,7 @@ partial def estimate (e : Expr) : ApproxM (Option Float) := do
   | some ``HPow.hPow, 6 =>
       if ← real 0 then
         let some x ← approx args[4]! | return none
-        if args[1]!.isConstOf ``Nat then
+        if ← Purify.isNatTy args[1]! then
           let some n ← getNatValue? args[5]! | return none
           return finite (some (x ^ n.toFloat))
         if ← real 1 then
