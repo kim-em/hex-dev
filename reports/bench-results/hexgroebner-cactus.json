@@ -848,6 +848,19 @@
       "previous_order": 5697,
       "capsule": "raw/f4-cactus-ae6a933e0-770bd693bc95.tar.xz",
       "capsule_sha256": "377ac97f74a86500416e2f2856359d92fced12b4e3f3989aa4559fb1cce722ad"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "9f2cf11e83263206035ab6542c13c6f8c86073e1",
+      "commit": "5fbc1b9896e977f0ff0ab97b632c0513bdfed2b7",
+      "pr": 11463,
+      "pr_commit": "5fbc1b9896e977f0ff0ab97b632c0513bdfed2b7",
+      "subject": "perf(groebner): inline the masked AVX-512 product rows (Part of #10987) [skip ci] (#11463)",
+      "date": "2026-12-16",
+      "order": 5711,
+      "previous_order": 5710,
+      "capsule": "raw/f4-cactus-5fbc1b989-bcedaa778b4d.tar.xz",
+      "capsule_sha256": "e186861c30a311eb68738fcc27a04c7eab884976d9d2ab42c3f2c564476ac2b2"
     }
   ],
   "comparators": {
