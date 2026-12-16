@@ -854,8 +854,8 @@ No parser is deleted as part of this documentation issue or H0 itself.
 
 ## Pinned Lean declaration audit
 
-This audit is against `leanprover/lean4:v4.37.0-rc2`, commit
-`97c12b4b3a30da846df0acb6ea9bedffa21428ea`. All paths below are relative to
+This audit is against `leanprover/lean4:v4.37.0`, commit
+`8ace68f13a4e75a6379035dc8cb6366221ca8c1d`. All paths below are relative to
 `src/lean/Lean/Meta/Sym/Arith/` unless stated otherwise.
 
 The current API is available in the pinned toolchain but remains unstable.
