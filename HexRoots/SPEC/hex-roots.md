@@ -48,9 +48,12 @@ front end instead encloses coefficients of the locally scaled polynomial
 `p(c + hX)`, `h = 2^(−s.prec)`, in `CoeffBall`s: a Gaussian-dyadic centre
 and a nonnegative dyadic `L¹` error radius. Centres are truncated toward zero
 to a requested number of significant bits and every radius is rounded outward.
-Truncation is odd, so negating or conjugating the coefficients negates or
-conjugates every ball and leaves every soft verdict unchanged; certificate
-transport by reflection (`AtomCertificate.neg`, `.conj`) relies on this. Addition,
+Truncation is odd, so ball arithmetic commutes with conjugation and with
+sign changes. Conjugating the square conjugates every ball. Reflecting the
+polynomial through the origin changes the sign of the ball for coefficient `k`
+by a parity rule, and the first Graeffe step cancels those signs. Every soft
+verdict is therefore unchanged by certificate transport through reflection
+(`AtomCertificate.neg`, `.conj`). Addition,
 subtraction, multiplication, and Taylor accumulation transport the error
 radius exactly, so coefficient magnitude is decoupled from the working
 mantissa length without introducing floating-point trust.

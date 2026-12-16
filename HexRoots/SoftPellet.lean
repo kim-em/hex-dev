@@ -76,9 +76,9 @@ significant binary digits. -/
   x.roundUp (sigPrec bits x)
 
 /-- Round toward zero on the `2^{−prec}` grid. Truncation is an odd function,
-so ball arithmetic commutes with negating either coordinate: the soft checks
-give identical answers for a square and its reflections, as atom-certificate
-transport requires. -/
+so `normalize` commutes with negating either coordinate of the centre, and the
+soft checks give identical answers for a square and its reflections, as
+atom-certificate transport requires. -/
 @[expose] def truncate (x : Dyadic) (prec : Int) : Dyadic :=
   if x < 0 then x.roundUp prec else x.roundDown prec
 

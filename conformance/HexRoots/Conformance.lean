@@ -672,8 +672,9 @@ roots are preserved under every atom strategy. -/
 /-! # Reflection equivariance of the soft Pellet check.
 
 `AtomCertificate.neg` and `.conj` transport a certificate to the reflected
-square without re-running a checker, so every atom check must give the same
-answer on a square and on its reflection. The soft Graeffe check rounds ball
+square without re-running a checker, and callers such as `rcf` later re-decide
+`atomWitness` on the transported square, so every atom check must give the
+same answer on a square and on its reflection. The soft Graeffe check rounds ball
 centres, and that rounding must be an odd function for this to hold. Each
 instance below sits within a few units of the soft check's acceptance threshold
 at the 256-bit tier: the exact Pellet check rejects it, and so does the
