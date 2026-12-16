@@ -449,7 +449,7 @@ static void check_product_borrow(b_lean_obj_arg support) {
 }
 #define HEX_GROEBNER_PRODUCTS_BORROWED(support) check_product_borrow(support)
 #define HEX_GROEBNER_PRODUCTS_INSERTED(n) (batch_insertions+=(n))
-#define HEX_GROEBNER_PRODUCTS_DEFERRED(w) (++batch_deferrals,batch_waste+=(w),batch_bound_errors+=((w)>4096))
+#define HEX_GROEBNER_PRODUCTS_DEFERRED(w) (++batch_deferrals,batch_waste+=(w),batch_bound_errors+=((w)>PRODUCT_QUANTUM))
 #define HEX_GROEBNER_PRODUCTS_FOUND(n) (++batch_hits,batch_terms+=(n))
 static uint64_t fused_success=0,fused_insert=0,fused_unique=0,fused_deferred=0,unique_alias=0,unique_alias_mask=0;
 #define HEX_GROEBNER_DEFERRED() (++fused_deferred)
