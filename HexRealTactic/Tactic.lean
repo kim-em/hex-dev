@@ -314,7 +314,7 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         if pinned then { cells := cfg.cells } else { cells := cfg.cells, detSize := dispatchDetSize }
       Hex.Coverings.Tactic.nra (← getMainGoal) budget
       replaceMainGoal []
-  | .cad => Hex.CAD.Tactic.evalCad stx
+  | .cad => Hex.CAD.Tactic.run
   | .auto => throwError "rcf: internal error: `auto` is not a method"
 
 /-- Run `m` with a fresh heartbeat budget, rolling back and returning its error if it fails,

@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
-public import HexCADTheory.Cert
+public import HexCADTheory.Lazard
 public import HexCoveringsTheory.Tactic
 public meta import HexCAD.Cert
 public meta import HexRealFormulaTheory.Reify
@@ -29,15 +29,17 @@ case changes what is asked. Other hypotheses are dropped, and a false verdict re
 them reports the goal undecided, naming each one. The answer's atoms must be
 products of projection factors; when they are not, export fails and the goal is refused.
 
-Elimination runs as compiled code (`Hex.CAD.qeRunEIO` under `Hex.CAD.Cert.certOptions`:
-Collins' operator, refusing projection levels above the kernel's determinant budget before
-expanding them), with `Core.checkSystem` before every projection level, factorization,
-determinant minor and lifted cell, so `maxHeartbeats` and cancellation interrupt it. Its free
-cells decide whether the stated answer is right, so a goal that is false somewhere is reported,
-never proved. The exported certificate is vetted by the compiled
-checker, quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE`, and
-`HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the formulas and
-their equivalence with the goal; the certificate syntax shares `nra`'s quoting.
+Elimination runs as compiled code (`Hex.CAD.Cert.proveEIO` under `Hex.CAD.Cert.certOptions`,
+refusing projection levels above the kernel's determinant budget before expanding them), with
+`Core.checkSystem` before every projection level, factorization, determinant minor and lifted
+cell, so `maxHeartbeats` and cancellation interrupt it. The projection operator is Lazard's by
+default (`cad (operator := .mcCallum)` or `.collins` chooses another); a level that is not a
+certified squarefree basis, or a certificate that fails to export or check, falls back to Collins'.
+Its free cells decide whether the stated answer is right, so a goal that is false somewhere is
+reported, never proved. The exported certificate is vetted by the compiled
+checker, quoted as a literal, the kernel evaluates `Hex.CAD.Cert.checkQE` under the certificate's
+operator, and `HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the
+formulas and their equivalence with the goal; the certificate syntax shares `nra`'s quoting.
 -/
 
 public meta section
@@ -105,59 +107,74 @@ private unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
 @[implemented_by evalQFUnsafe]
 private opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
 
-/-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run,
-checked by the compiled checker before it is quoted. With `truth` the answer `ψ` is `True`.
-A false verdict is final only when no hypothesis was dropped (`dropped`). -/
-def certificate {n : Nat} (φ : Prenex n) (ψ : QF n) (truth : Bool)
-    (dropped : Array Reify.Dropped) : MetaM Hex.CAD.Cert.QECert := do
+initialize registerTraceClass `cad
+
+/-- Options of the `cad` tactic. -/
+structure Config where
+  /-- The projection operator tried first; Collins' operator is the fallback. -/
+  operator : Hex.CAD.Operator := .lazard
+
+declare_config_elab elabConfig Config
+
+/-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run under
+the operator of `cfg`, checked by the compiled checker before it is quoted. With `truth` the
+answer `ψ` is `True`. A false verdict is final only when no hypothesis was dropped
+(`dropped`). -/
+def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bool)
+    (dropped : Array Reify.Dropped) : MetaM (Hex.CAD.Cert.Statement × Hex.CAD.Cert.QECert) := do
   let refute (verdict : String) : MetaM Unit := do
     if let some msg ← Reify.undecided? "cad" m!"{verdict}" dropped then throwError msg
     throwError "cad: {verdict}"
-  let v := φ.toView
   -- The `EIO` entry points: at `MetaM` the solver would be specialized into this module,
   -- which is not precompiled, and run in the interpreter.
   let tick ← Reify.tickEIO "cad"
-  let run ← match ← (Hex.CAD.qeRunEIO tick n v.prefix.toArray v.matrix
-      (Hex.CAD.Cert.certOptions) : EIO Exception _) with
-    | .ok run => pure run
+  let (run, r) ← match ← (Hex.CAD.Cert.proveEIO tick φ ψ { operator := cfg.operator } :
+      EIO Exception _) with
+    | .ok x => pure x
     | .error e => throwError "cad: failed: {e}"
-  let answer := run.result.formula
-  if truth && answer matches .ff then refute "the goal is false"
-  -- The run's free cells decide whether `ψ` is the answer, independently of the certificate.
-  let cells := Hex.CAD.freeCells n run.tree (Hex.Coverings.holdsAt #[] answer)
-  unless cells.all fun c => Hex.Coverings.holdsAt c.sample ψ == c.truth do
-    if truth then refute "the goal is false for some value of the parameters"
-    else refute "the stated answer disagrees with the elimination"
-  let S : Hex.CAD.Cert.Statement :=
-    { n, qs := v.prefix, φ := v.matrix.kernelBody, ψ := ψ.kernelBody }
-  let some cert ← (Hex.CAD.Cert.exportCertEIO tick run.problem ψ run.tree : EIO Exception _)
-    | throwError "cad: certificate export failed: the answer's atoms must be products of \
-        projection factors, within the export fuel and the degree and determinant budgets"
-  unless Hex.CAD.Cert.checkQE S cert do
-    throwError "cad: internal error: the checker rejects the exported certificate"
-  return cert
+  if truth && run.result.formula matches .ff then refute "the goal is false"
+  match r with
+  | .wrong =>
+    refute (if truth then "the goal is false for some value of the parameters"
+      else "the stated answer disagrees with the elimination")
+    throwError "cad: the stated answer disagrees with the elimination"
+  | .unexported => throwError "cad: certificate export failed: the answer's atoms must be \
+      products of projection factors, within the export fuel and the degree and determinant \
+      budgets"
+  | .rejected => throwError "cad: internal error: the checker rejects the exported certificate"
+  | .certified S cert =>
+    trace[cad] "certified under {repr S.operator}"
+    return (S, cert)
+
+/-- The quoted operator `op`. -/
+def quoteOperator : Hex.CAD.Operator → Expr
+  | .collins => mkConst ``Hex.CAD.Operator.collins
+  | .mcCallum => mkConst ``Hex.CAD.Operator.mcCallum
+  | .lazard => mkConst ``Hex.CAD.Operator.lazard
 
 /-- The kernel-checked equivalence `∀ ρ, φ.toProp ρ ↔ ψ.toProp ρ` of the quoted prenex formula
-`φ` and quantifier-free formula `ψ` of arity `n`. -/
-def soundness (n : Nat) (φ ψ : Expr) (cert : Hex.CAD.Cert.QECert) : MetaM Expr := do
+`φ` and quantifier-free formula `ψ` of arity `n`, from a certificate under `op`. -/
+def soundness (n : Nat) (φ ψ : Expr) (op : Hex.CAD.Operator) (cert : Hex.CAD.Cert.QECert) :
+    MetaM Expr := do
   let certE := Quote.cover (← Hex.Coverings.Tactic.Quote.make) cert
   let nE := toExpr n
+  let opE := quoteOperator op
   let view ← mkAppOptM ``Prenex.toView #[nE, φ]
   let S ← mkAppM ``Hex.CAD.Cert.Statement.mk #[nE, ← mkAppM ``Prenex.View.prefix #[view],
     ← mkAppOptM ``QF.kernelBody #[none, ← mkAppM ``Prenex.View.matrix #[view]],
-    ← mkAppOptM ``QF.kernelBody #[nE, ψ], mkConst ``Hex.CAD.Operator.collins]
+    ← mkAppOptM ``QF.kernelBody #[nE, ψ], opE]
   let checked ← kernelCheck (mkApp2 (mkConst ``Hex.CAD.Cert.checkQE) S certE)
-  return mkAppN (mkConst ``HexCADTheory.checkQE_sound_prenex) #[nE, φ, ψ, certE, checked]
+  return mkAppN (mkConst ``HexCADTheory.checkQE_sound_prenex) #[nE, φ, ψ, opE, certE, checked]
 
 /-- Prove `P ↔ R` over the real parameters `params`, under the antecedents `hyps`, by
 eliminating `hyps → P` with the answer `ψE`, the quantifier-free reification of `hyps → R`
 with equivalence proof `hψ`. The hypotheses `dropped` are unused. -/
-def proveIff (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
+def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
     (p : Expr) (ψE hψ : Expr) : MetaM Unit := do
   let n := params.size
   let rp ← Reify.reify! p params hyps
-  let cert ← certificate (← evalPrenex n rp.formula) (← evalQF n ψE) false dropped
-  let sound ← soundness n rp.formula ψE cert
+  let (S, cert) ← certificate cfg (← evalPrenex n rp.formula) (← evalQF n ψE) false dropped
+  let sound ← soundness n rp.formula ψE S.operator cert
   let ρ ← Reify.valuation params
   -- `(H → P) ↔ φ ↔ ψ ↔ (H → R)` at the valuation of the parameters, then discharge `H`
   let mut proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
@@ -171,13 +188,13 @@ def proveIff (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.D
 
 /-- Prove `target` at every value of the real parameters `params`, under the antecedents
 `hyps`, with the hypotheses `dropped` unused. -/
-def proveTrue (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
+def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
     (target : Expr) : MetaM Unit := do
   let n := params.size
   let r ← Reify.reify! target params hyps
   let ψE ← mkAppOptM ``QF.tt #[toExpr n]
-  let cert ← certificate (← evalPrenex n r.formula) .tt true dropped
-  let sound ← soundness n r.formula ψE cert
+  let (S, cert) ← certificate cfg (← evalPrenex n r.formula) .tt true dropped
+  let sound ← soundness n r.formula ψE S.operator cert
   let ρ ← Reify.valuation params
   let holds ← mkAppM ``Iff.mpr #[mkApp sound ρ, mkConst ``True.intro]
   let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp r.proof ρ, holds]) hyps
@@ -188,10 +205,12 @@ def proveTrue (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.
 /-- Prove a first-order goal over `ℝ`, with alternating quantifiers, by a kernel-checked
 cylindrical algebraic decomposition. A goal `P ↔ R` with `R` quantifier-free is checked as the
 quantifier elimination of `P`; any other goal, including an equivalence with a quantified
-right-hand side, is proved true. -/
-syntax (name := cadTac) "cad" : tactic
+right-hand side, is proved true. `cad (operator := op)` chooses the projection operator tried
+first (`Config`). -/
+syntax (name := cadTac) "cad" optConfig : tactic
 
-@[tactic cadTac] def evalCad : Tactic := fun _ ↦ do
+/-- Run `cad` with the options `cfg` on the main goal. -/
+def run (cfg : Config := {}) : TacticM Unit := do
   let goal ← getMainGoal
   goal.withContext do
     let target ← instantiateMVars (← goal.getType)
@@ -205,8 +224,11 @@ syntax (name := cadTac) "cad" : tactic
           | _, _ => none
       | none => pure none
     match qe? with
-    | some (p, ψE, hψ) => proveIff goal params hyps dropped p ψE hψ
-    | none => proveTrue goal params hyps dropped target
+    | some (p, ψE, hψ) => proveIff cfg goal params hyps dropped p ψE hψ
+    | none => proveTrue cfg goal params hyps dropped target
   replaceMainGoal []
+
+@[tactic cadTac] def evalCad : Tactic := fun stx ↦ do
+  run (← elabConfig stx[1])
 
 end Hex.CAD.Tactic

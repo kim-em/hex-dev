@@ -127,16 +127,12 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
   Id.run (closeDerivM (pure ()) k levels)
 
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
-`none` if the factors are not a squarefree basis of primitive polynomials,
-running `tick` before each content and determinant. The bounded factorizer may
-return coarse factors: one with a repeated or shared factor of positive degree
-in `x_k` has a zero discriminant or resultant, and one with a factor of degree
-zero in `x_k` has a nonconstant content. -/
-def discResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
+`none` if one is zero, running `tick` before each determinant. Unlike
+`discResM` it does not check that the factors are primitive: it is the projection of a
+squarefree basis only for factors whose primitivity is established separately, as `buildM`'s
+certified levels do with `primCertM`. -/
+def resultantsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
     OptionT m (List (Poly N)) := do
-  for f in fam do
-    tick
-    if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then failure
   let views := fam.map fun f => (Poly.toDense k f, Poly.degIn k f)
   let mut out : List (Poly N) := []
   let mut rest := views
@@ -155,6 +151,19 @@ def discResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List
       out := r :: out
   return out
 
+/-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
+`none` if the factors are not a squarefree basis of primitive polynomials,
+running `tick` before each content and determinant. The bounded factorizer may
+return coarse factors: one with a repeated or shared factor of positive degree
+in `x_k` has a zero discriminant or resultant, and one with a factor of degree
+zero in `x_k` has a nonconstant content. -/
+def discResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
+    OptionT m (List (Poly N)) := do
+  for f in fam do
+    tick
+    if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then failure
+  resultantsM tick k fam
+
 /-- `discResM` without interruption points. -/
 def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
   Id.run (discResM (pure ()) k fam).run
@@ -170,16 +179,19 @@ coefficients in `x_k` of each factor and `discRes`, before factoring. -/
 def mcCallumRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
   Id.run (mcCallumRawM (pure ()) k fam).run
 
+/-- The leading and trailing (lowest nonzero) coefficients in `x_k` of each factor in `fam`. -/
+def lazardEnds (k : Nat) (fam : List (Poly N)) : List (Poly N) :=
+  fam.flatMap fun f =>
+    let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
+    cs.head?.toList ++ cs.getLast?.toList
+
 /-- Lazard's projection of the factors `fam` of level `k + 1` (1994; proved
 by McCallum, Parusiński and Paunescu 2019): the leading and trailing
 (lowest nonzero) coefficients in `x_k` of each factor and `discResM`, before
 factoring. -/
 def lazardRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
     OptionT m (List (Poly N)) := do
-  let ends := fam.flatMap fun f =>
-    let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
-    cs.head?.toList ++ cs.getLast?.toList
-  return (← discResM tick k fam) ++ ends
+  return (← discResM tick k fam) ++ lazardEnds k fam
 
 /-- Lazard's projection of the factors `fam` of level `k + 1` (1994; proved
 by McCallum, Parusiński and Paunescu 2019): the leading and trailing
@@ -192,14 +204,29 @@ def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
 checker does (`Hex.CAD.Cert.primIn`): for each `x_j` with `j < k`, some nonzero coefficient is
 free of `x_j`, or two have a nonzero resultant in `x_j`. Certified McCallum and Lazard levels
 require it. With `maxDegree = some d`, a coefficient of degree above `d` in `x_j` is refused
-before any resultant is computed, as the checker's replay bound does. -/
-def primCert (k : Nat) (f : Poly N) (maxDegree : Option Nat := none) : Bool :=
+before any resultant is computed, as the checker's replay bound does. `tick` runs before each
+resultant and determinant minor. -/
+def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly N)
+    (maxDegree : Option Nat := none) : m Bool := do
   let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
-  (List.range k).all fun j =>
-    (maxDegree.all fun d => cs.all (Poly.degIn j · ≤ d)) &&
-    (cs.any (Poly.degIn j · == 0) ||
-    cs.zipIdx.any fun (c, i) => (cs.drop (i + 1)).any fun c' =>
-      Poly.psc (Poly.toDense j c) (Poly.toDense j c') (Poly.degIn j c) (Poly.degIn j c') 0 != 0)
+  for j in List.range k do
+    unless maxDegree.all fun d => cs.all (Poly.degIn j · ≤ d) do return false
+    if cs.any (Poly.degIn j · == 0) then continue
+    let mut found := false
+    for (c, i) in cs.zipIdx do
+      for c' in cs.drop (i + 1) do
+        tick
+        if (← Poly.pscM tick (Poly.toDense j c) (Poly.toDense j c') (Poly.degIn j c)
+            (Poly.degIn j c') 0) != 0 then
+          found := true
+          break
+      if found then break
+    unless found do return false
+  return true
+
+/-- `primCertM` without interruption points. -/
+def primCert (k : Nat) (f : Poly N) (maxDegree : Option Nat := none) : Bool :=
+  Id.run (primCertM (pure ()) k f maxDegree)
 
 /-- The projection set of `ps` under `op`, running `tick` before each level,
 factorization and determinant. Under McCallum's or Lazard's operator it is
@@ -224,11 +251,17 @@ def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
       if !(fam.all fun f => (Poly.coeffsIn k f).size ≤ d + 1) then failure
     if k = 0 then break
     if fam.isEmpty then continue
-    if certified && op != .collins && !(fam.all (primCert k · maxDegree)) then failure
+    if certified && op != .collins then
+      for f in fam do
+        unless ← primCertM tick k f maxDegree do failure
     let proj ← match op with
       | .collins => projectM tick k fam
-      | .mcCallum => do factorSetM tick (← mcCallumRawM tick k fam)
-      | .lazard => do factorSetM tick (← lazardRawM tick k fam)
+      | .mcCallum | .lazard => do
+        -- `primCertM` has certified primitivity, so the contents are not recomputed.
+        let dr ← if certified then resultantsM tick k fam else discResM tick k fam
+        let rest := if op = .lazard then lazardEnds k fam
+          else fam.flatMap fun f => (Poly.coeffsIn k f).toList
+        factorSetM tick (dr ++ rest)
     levels := file levels proj
   return ⟨levels, op⟩
 

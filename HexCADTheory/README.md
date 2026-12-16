@@ -43,16 +43,16 @@ example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by cad
 
 -- The kernel evaluates `checkQE` on the certificate; this theorem concludes.
 #check @HexCADTheory.checkQE_sound_prenex
--- ∀ {n} {φ : Prenex n} {ψ : QF n} {cert}, checkQE ⟨n, …, .collins⟩ cert = true →
+-- ∀ {n} {φ : Prenex n} {ψ : QF n} {op} {cert}, checkQE ⟨n, …, op⟩ cert = true →
 --   ∀ ρ, φ.toProp ρ ↔ ψ.toProp ρ
 ```
 
 # Functionality
 
-- `checkQE_sound`: an accepted certificate, under Collins' or McCallum's
-  operator, shows that the quantified matrix and the answer agree at every
-  point of the free coordinates. `checkQE_sound_prenex` is the Collins form
-  for a `Prenex` formula that the tactic replays.
+- `checkQE_sound`: an accepted certificate, under Collins', McCallum's or
+  Lazard's operator, shows that the quantified matrix and the answer agree at
+  every point of the free coordinates. `checkQE_sound_prenex` is the form for
+  a `Prenex` formula that the tactic replays.
 - `checkQE_formula`: the same result for the formulas of Mathlib's
   `FirstOrder` language of ordered rings, with the answer `IsQF`;
   `exists_isQF_realize_iff_of_checkQE` turns it into a witness of Tau Ceti's
@@ -68,7 +68,10 @@ example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by cad
   A goal `P ↔ R` whose right-hand side reifies quantifier-free is checked as
   the elimination of `P` with answer `R`; any other goal is eliminated with
   answer `True`. Hypotheses that reify are used. Elimination and export run
-  as compiled code, the compiled checker vets the certificate, and the
+  as compiled code under Lazard's operator by default (`cad (operator :=
+  .mcCallum)` or `.collins` chooses another), falling back to Collins' when
+  a level is not a certified squarefree basis or the certificate does not
+  export or check. The compiled checker vets the certificate, and the
   kernel evaluates `checkQE` on the quoted literal. A false goal, a goal
   false for some value of the parameters, and a wrong stated answer are each
   reported by name, never proved.
@@ -85,9 +88,8 @@ theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cer
     ψ.formula.IsQF ∧ ∀ v : Fin n → ℝ, φ.formula.Realize v ↔ ψ.formula.Realize v
 ```
 
-Soundness is proved for Collins' and McCallum's operators. `checkQE`
-rejects Lazard certificates, whose soundness theorem is not yet proved, and
-the `cad` tactic certifies under Collins' operator only. Full decompositions
+Soundness is proved for Collins', McCallum's and Lazard's operators, and the
+`cad` tactic certifies under each. Full decompositions
 (`decompose` in `hex-cad`) have no certificate or theorem yet. Every theorem
 `cad` proves depends only on `propext`, `Classical.choice` and
 `Quot.sound`.
