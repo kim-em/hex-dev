@@ -859,6 +859,138 @@ instance instDecidablePrime (p : Nat) : Decidable (Prime p) :=
   decidable_of_iff (isPrimeTrial p = true)
     ⟨isPrimeTrial_isPrime, isPrimeTrial_of_prime⟩
 
+/--
+Linear trial division of `n` by the candidates `d, d + 2, d + 4, …`, stopping
+at the first candidate whose square exceeds `n`. Started at an odd `d` on an
+odd `n`, it is the compiled loop behind `isPrimeTrialImpl`.
+-/
+def trialOdd (n d : Nat) : Bool :=
+  if n < d * d then
+    true
+  else if n % d = 0 then
+    false
+  else
+    trialOdd n (d + 2)
+termination_by n + 2 - d
+decreasing_by
+  have := Nat.le_mul_self d
+  omega
+
+/--
+Compiled form of {name}`isPrimeTrial`, registered by `@[csimp]`: it settles
+`n < 4` and even `n` directly, then trial-divides by odd candidates only. It
+does no `2 ^ fuel` arithmetic, so every operation stays on small naturals.
+-/
+def isPrimeTrialImpl (n : Nat) : Bool :=
+  if n < 4 then
+    decide (2 ≤ n)
+  else if n % 2 = 0 then
+    false
+  else
+    trialOdd n 3
+
+private theorem mod_ne_zero_of_even {n m : Nat} (hn : n % 2 = 1) (hm : m % 2 = 0) :
+    n % m ≠ 0 := by
+  intro hmod
+  have h2 : 2 ∣ n :=
+    Nat.dvd_trans (Nat.dvd_of_mod_eq_zero hm) (Nat.dvd_of_mod_eq_zero hmod)
+  have := Nat.mod_eq_zero_of_dvd h2
+  omega
+
+private theorem trialOdd_iff {n : Nat} (hn : n % 2 = 1) :
+    ∀ k d, n + 2 - d = k → d % 2 = 1 →
+      (trialOdd n d = true ↔ ∀ m, d ≤ m → m * m ≤ n → n % m ≠ 0) := by
+  intro k
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+    intro d hk hd
+    rw [trialOdd]
+    by_cases hstop : n < d * d
+    · rw [ite_eq_left hstop]
+      refine ⟨fun _ m hdm hsq => ?_, fun _ => rfl⟩
+      have := Nat.mul_le_mul hdm hdm
+      omega
+    · rw [ite_eq_right hstop]
+      by_cases hmod : n % d = 0
+      · rw [ite_eq_left hmod]
+        exact ⟨fun h => absurd h (by decide),
+          fun h => absurd hmod (h d (Nat.le_refl d) (by omega))⟩
+      · rw [ite_eq_right hmod]
+        have hle := Nat.le_mul_self d
+        rw [ih (n + 2 - (d + 2)) (by omega) (d + 2) rfl (by omega)]
+        constructor
+        · intro h m hdm hsq
+          by_cases hm0 : m = d
+          · subst m; exact hmod
+          by_cases hm1 : m = d + 1
+          · subst m; exact mod_ne_zero_of_even hn (by omega)
+          exact h m (by omega) hsq
+        · intro h m hdm hsq
+          exact h m (by omega) hsq
+
+private theorem isPrimeTrialImpl_iff (n : Nat) :
+    isPrimeTrialImpl n = true ↔ Prime n := by
+  unfold isPrimeTrialImpl
+  by_cases hsmall : n < 4
+  · rw [ite_eq_left hsmall]
+    constructor
+    · intro h
+      have h2 : 2 ≤ n := of_decide_eq_true h
+      refine ⟨h2, fun m hm => ?_⟩
+      have hmle : m ≤ n := Nat.le_of_dvd (by omega) hm
+      have hm0 : m ≠ 0 := by
+        rintro rfl
+        have := Nat.eq_zero_of_zero_dvd hm
+        omega
+      by_cases hm1 : m = 1
+      · exact Or.inl hm1
+      by_cases hmn : m = n
+      · exact Or.inr hmn
+      exfalso
+      have hm2 : m = 2 := by omega
+      have hn3 : n = 3 := by omega
+      subst hm2 hn3
+      exact absurd hm (by decide)
+    · intro h
+      exact decide_eq_true h.two_le
+  · rw [ite_eq_right hsmall]
+    by_cases heven : n % 2 = 0
+    · rw [ite_eq_left heven]
+      refine ⟨fun h => absurd h (by decide), fun h => ?_⟩
+      rcases h.2 2 (Nat.dvd_of_mod_eq_zero heven) with h2 | h2 <;> omega
+    · rw [ite_eq_right heven]
+      have hodd : n % 2 = 1 := by omega
+      rw [trialOdd_iff hodd (n + 2 - 3) 3 rfl (by decide)]
+      constructor
+      · intro h
+        refine ⟨by omega, fun m hm => ?_⟩
+        by_cases hm1 : m = 1
+        · exact Or.inl hm1
+        by_cases hmn : m = n
+        · exact Or.inr hmn
+        exfalso
+        obtain ⟨d, hd2, hdsq, hdvd⟩ :=
+          exists_trial_divisor (by omega) hm hm1 hmn
+        have hmod := Nat.mod_eq_zero_of_dvd hdvd
+        by_cases hd : d = 2
+        · subst d; omega
+        exact h d (by omega) hdsq hmod
+      · intro h m hm3 hsq hmod
+        rcases h.2 m (Nat.dvd_of_mod_eq_zero hmod) with hm1 | hmn
+        · omega
+        · subst m
+          have := Nat.mul_le_mul (Nat.le_refl n) (show 2 ≤ n by omega)
+          omega
+
+/-- The compiled trial-division loop {name}`isPrimeTrialImpl` agrees with the
+kernel-reducible {name}`isPrimeTrial`. -/
+@[csimp]
+theorem isPrimeTrial_eq_impl : @isPrimeTrial = @isPrimeTrialImpl := by
+  funext n
+  apply Bool.eq_iff_iff.mpr
+  rw [isPrimeTrialImpl_iff]
+  exact ⟨isPrimeTrial_isPrime, isPrimeTrial_of_prime⟩
+
 private theorem exists_small_divisor_of_not_prime {d : Nat} (h2 : 2 ≤ d)
     (hnp : ¬ Prime d) : ∃ m, 2 ≤ m ∧ m < d ∧ m ∣ d := by
   have hfail : ¬ ∀ m, m < d → 2 ≤ m → ¬ m ∣ d := by
@@ -910,6 +1042,10 @@ squares, and semiprimes whose least factor is close to the square root. -/
 #guard isPrimeTrial 121 = false
 #guard isPrimeTrial 899 = false
 #guard ((List.range 1000).filter isPrimeTrial).length = 168
+#guard ((List.range 1000).all fun n => isPrimeTrialAux n (n.log2 + 1) 2 == isPrimeTrialImpl n || n < 2)
+#guard isPrimeTrial 2147483647 = true
+#guard isPrimeTrial (46337 * 46349) = false
+#guard isPrimeTrial 4294967291 = true
 
 end Nat
 

@@ -507,7 +507,10 @@ The instance routes `decide` through the balanced trial-division
 checker `isPrimeTrial` and its two directions
 (`isPrimeTrial_isPrime`, `isPrimeTrial_of_prime`), so kernel
 reduction depth stays logarithmic in the candidate count while the
-remainder-test count stays `O(√p)`. The two existence lemmas are the
+remainder-test count stays `O(√p)`. Compiled code instead runs
+`isPrimeTrialImpl`, a linear loop over odd candidates with no
+`2 ^ fuel` arithmetic, through the `@[csimp]` equation
+`isPrimeTrial_eq_impl`. The two existence lemmas are the
 composite-witness facts hex-primality's Pocklington argument
 finishes with; `exists_trial_divisor` (a nontrivial divisor yields
 one at most the square root) is exported for the same reason.
