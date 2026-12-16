@@ -13,7 +13,10 @@ and uniqueness of that root and that the formula holds at the selected point.
 The same checks apply to the literal sample of the model certificate
 (`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`), whose
 endpoints must also be dyadic, as the SPEC's literal sample requires, and not
-roots of `m`, as the replay's Tarski query requires. An
+roots of `m`, as the replay's Tarski query requires, and whose `m` has degree one
+when every coordinate is a constant, as the SPEC's rational tuples do; the
+certificate of `constant-true` is also checked with two such corruptions
+(`literal_mutations`), each of which must reject. An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
 Those fields are metadata; the certificate's content is checked independently by
@@ -42,8 +45,24 @@ DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
 REQUIRED = {
     "square-negative", "nlsat-example5", "circle-parabola", "two-circles",
     "kahan-specialization", "sphere-section", "tower4", "tower8", "octic", "octic-model",
-    "quartic", "quartic-model",
+    "quartic", "quartic-model", "constant-true",
 }
+# The record whose certificate `literal_mutations` corrupts.
+MUTATED = "constant-true"
+MUTATIONS = 2
+
+
+def literal_mutations(line):
+    """Corruptions of the `constant-true` literal sample, each of which `check_literal` must
+    reject: `m = t (t - 1)`, whose second root is the endpoint `1`, and `m = t (t - 2)`, of
+    degree two for the rational tuple `(0, 0)`. Both keep the isolated root `0`."""
+    out = []
+    for what, m in (("a root of m at an endpoint", [0, -1, 1]),
+                    ("a rational tuple with m of degree two", [0, -2, 1])):
+        bad = json.loads(line)
+        bad["certificate"]["m"] = m
+        out.append((what, bad))
+    return out
 
 
 def require(condition, message):
@@ -154,6 +173,8 @@ def check_literal(z3, cert, xs, phi, canonical):
             "certificate interval is not isolating")
     coords = cert["coords"]
     require(isinstance(coords, list) and len(coords) == len(xs), "certificate arity")
+    require(not all(len(c["num"]) <= 1 for c in coords) or len(m) == 2,
+            "a rational tuple whose defining polynomial is not of degree one")
     point = list(root)
     for x, c in zip(xs, coords):
         require(type(c["den"]) is int and c["den"] > 0 and
@@ -225,7 +246,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, failures, counts = set(), 0, {}
+    seen, failures, counts, mutated = set(), 0, {}, 0
     try:
         for line in stream:
             record = json.loads(line)
@@ -233,6 +254,14 @@ def main():
             try:
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
+                if case == MUTATED:
+                    for what, bad in literal_mutations(line):
+                        try:
+                            check_record(z3, bad)
+                        except OracleMismatch:
+                            mutated += 1
+                        else:
+                            raise OracleMismatch(f"the oracle accepts {what}")
                 expected = check_record(z3, record)
                 key = (record["verdict"], expected)
                 counts[key] = counts.get(key, 0) + 1
@@ -248,6 +277,9 @@ def main():
         if missing:
             failures += 1
             print(f"FAIL missing cases: {sorted(missing)}", file=sys.stderr)
+        if mutated != MUTATIONS:
+            failures += 1
+            print(f"FAIL {mutated} of {MUTATIONS} sample mutations rejected", file=sys.stderr)
     finally:
         if source:
             stream.close()

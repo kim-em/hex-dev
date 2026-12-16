@@ -14,7 +14,8 @@ Lean checker, the oracle
 
 * requires both endpoints to be dyadic (a power-of-two denominator in lowest
   terms), as the SPEC's literal sample requires, and not roots of `m`, as the
-  replay's Tarski query requires;
+  replay's Tarski query requires, and `m` of degree one when every coordinate
+  is a constant, as the SPEC's rational tuples are;
 * finds the real roots of `m` exactly with FLINT `qqbar`, requires `m` to be
   squarefree and exactly one root `θ` in `(lo, hi)`;
 * computes the cleared substitution `F = ∏ dᵢ^{Eᵢ} · f(a₁(t)/d₁, …)` in
@@ -26,11 +27,15 @@ Lean checker, the oracle
 * evaluates the formula from those signs and requires it to be true.
 
 Records with another verdict carry no residues and are only counted. The
-certificate of `constant-true` is also checked with three corruptions, each of
+certificate of `constant-true` is also checked with four corruptions, each of
 which must reject, so none of these checks is vacuous: its lower endpoint moved
 to `-1/3`, which still isolates the root `0` and changes no residue or sign;
 `m = 2t` with the remainder `t`, congruent to `0` mod `m` over `ℚ[t]` but with
-no integer quotient; and `m = t (t - 1)`, whose second root is the endpoint `1`.
+no integer quotient; `m = t (t - 1)`, whose second root is the endpoint `1`;
+and `m = t (t - 2)`, of degree two for a rational tuple. The algebraic
+coordinates of every canonical model must carry minimal polynomials (primitive
+and irreducible over `ℤ`), and `octic-model` with its first coordinate's
+polynomial multiplied by `t` must reject.
 
 Mode: `if_available`. A missing `flint` import, or a `qqbar` adapter that is
 unavailable for the installed wheel, is a SKIP unless `HEX_REQUIRE_ORACLES=1`.
@@ -57,7 +62,8 @@ REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-
             "sphere-section", "tower4-model", "octic-model", "quartic-model",
             "random2-2", "constant-true"}
 MUTATED = "constant-true"
-MUTATIONS = 3
+MODEL_MUTATED = "octic-model"
+MUTATIONS = 5
 
 
 def require(condition, message):
@@ -164,6 +170,8 @@ def check_record(flint, q, record):
             "a certificate interval with an endpoint that is not dyadic")
     require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
             "a root of m at an endpoint of the certificate interval")
+    require(not all(len(c["num"]) <= 1 for c in cert["coords"]) or len(m) == 2,
+            "a rational tuple whose defining polynomial is not of degree one")
     require(lo < hi, "empty isolating interval")
     qlo, qhi = q.number(lo), q.number(hi)
     inside = [root for root, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
@@ -222,7 +230,31 @@ def mutations(line):
     bad = json.loads(line)
     bad["certificate"]["m"] = [0, -1, 1]
     out.append(("a root of m at an endpoint", bad))
+    bad = json.loads(line)
+    bad["certificate"]["m"] = [0, -2, 1]
+    out.append(("a rational tuple with m of degree two", bad))
     return out
+
+
+def model_mutation(line):
+    """`octic-model` with its first canonical coordinate's polynomial multiplied by `t`, which
+    keeps the isolated value but is not a minimal polynomial."""
+    bad = json.loads(line)
+    first = bad["model"][0]
+    first["poly"] = [0] + first["poly"]
+    return bad
+
+
+def check_model_polys(flint, record):
+    """Every algebraic coordinate of the canonical model carries its minimal polynomial over
+    `ℤ`, as the emitter documents: primitive and irreducible."""
+    for coord in record.get("model") or []:
+        if "poly" in coord:
+            p = flint.fmpz_poly(ints(coord["poly"], "minimal polynomial"))
+            content, factors = p.factor()
+            require(p.degree() >= 1 and abs(content) == 1 and len(factors) == 1 and
+                    factors[0][1] == 1, f"model coordinate polynomial {coord['poly']} is not "
+                    "a minimal polynomial")
 
 
 def main():
@@ -258,8 +290,17 @@ def main():
                     require(isinstance(case, str) and case not in seen,
                             "duplicate or missing case")
                     seen.add(case)
+                    check_model_polys(flint, record)
                     if check_record(flint, q, record):
                         checked.add(case)
+                    if case == MODEL_MUTATED:
+                        try:
+                            check_model_polys(flint, model_mutation(line))
+                        except OracleMismatch:
+                            mutated += 1
+                        else:
+                            raise OracleMismatch("the oracle accepts a model coordinate polynomial "
+                                                 "that is not minimal")
                     if case == MUTATED:
                         for what, bad in mutations(line):
                             try:

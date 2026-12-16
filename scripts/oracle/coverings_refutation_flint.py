@@ -25,8 +25,8 @@ literal data, and never runs Lean code. With exact real algebraic numbers
 * requires every sample's `m` to be squarefree with exactly one root `θ` in
   `(lo, hi)`, no root at either endpoint (as the replay's Tarski query
   requires), both endpoints dyadic (a power-of-two denominator in lowest
-  terms), as the SPEC's literal sample requires, and takes the point
-  `(aᵢ(θ)/dᵢ)`;
+  terms), and `m` of degree one when every coordinate is a constant, as the
+  SPEC's literal sample requires, and takes the point `(aᵢ(θ)/dᵢ)`;
 * recomputes the root counts of a polynomial of level `j` at a point (whether
   its specialization in `x_{j-1}` over the point's prefix is the zero
   polynomial, its distinct real roots, how many lie below the point's
@@ -74,15 +74,19 @@ exactly, signs included, over subfamily members of the path.
 
 Every `unsat` record of the search stream (`search.jsonl`, `--search`) must have
 a refutation record with the same case, arity, formula and operator, and every
-refutation record an `unsat` search record, so a case cannot drop out of this
-stream while the search stream still reports its checked export.
+refutation record an `unsat` search record, and no case may repeat, so a case
+cannot drop out of this stream while the search stream still reports its
+checked export; a missing, an extra, a different and a duplicate record must
+each be detected (`matcher_cases`).
 
 The internal witnesses of Lean's checker (remainder sequences, Tarski
 certificates and subresultant-chain certificates) are not emitted; the oracle
 recomputes the facts they establish. Coverage is scoped to McCallum
 certificates: the emitter calls `Covering.refutationAuto`, which falls back to
-Collins' projection only when a McCallum basis check fails, as it does for no
-corpus case; a Collins record is reported as a failure, not skipped. The
+Collins' projection when McCallum's projection refuses a required family, a
+product does not factor over the path, or the compiled McCallum replay rejects
+the export (as for a member nullified over a child's point); no corpus case
+falls back, and a Collins record is reported as a failure, not skipped. The
 Collins fallback itself is checked only by Lean (`autoOp nullified` in
 `CoveringConformance.lean`) and has no independent oracle here. One
 small certificate is also mutated (an atom sign, a root index, the scales of
@@ -90,7 +94,8 @@ every product identity, the sign of one, a dropped product identity, an
 assignment, a chain point moved off its root, a chain point without its
 counts, a count keyed by its terms in another order, an isolating interval
 with an endpoint that is not dyadic, a defining polynomial with a root at an
-endpoint, and a formula atom with its terms in another order) and each mutation
+endpoint, a rational tuple with a defining polynomial of degree two, and a
+formula atom with its terms in another order) and each mutation
 must reject; two primitive members that the basis check refuses (`basis_cases`)
 must reject too, so the oracle is not vacuous.
 
@@ -122,11 +127,12 @@ REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", 
             "quartic", "sphere-product", "random3-6", "sum-squares-negative"}
 # The mutated certificate, required above, so the mutations always run.
 MUTATED = "sum-squares-negative"
-MUTATIONS = 12
+MUTATIONS = 13
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
 REPLAY_DEGREE = 4
 BASIS_CASES = 2
+MATCHER_CASES = 4
 
 
 def require(condition, message):
@@ -301,6 +307,8 @@ class Oracle:
                     "an isolating interval with an endpoint that is not dyadic")
             require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
                     "a root of m at an endpoint of the isolating interval")
+            require(not all(len(c["num"]) <= 1 for c in s["coords"]) or len(m) == 2,
+                    "a rational tuple whose defining polynomial is not of degree one")
             qlo, qhi = q.number(lo), q.number(hi)
             inside = [r for r, _ in q.roots([q.number(c, q.integer) for c in m], integer=True)
                       if q.compare(qlo, r) < 0 and q.compare(r, qhi) < 0]
@@ -671,6 +679,9 @@ def mutations(record):
     r["cover"]["chain"][0]["point"]["sample"]["m"] = [0, -1, 1]
     out.append(("defining polynomial with a root at an endpoint", r))
     r = copy.deepcopy(record)
+    r["cover"]["chain"][0]["point"]["sample"]["m"] = [0, -2, 1]
+    out.append(("rational tuple with a defining polynomial of degree two", r))
+    r = copy.deepcopy(record)
     r["body"]["terms"].reverse()
     out.append(("formula atom with its terms in another order", r))
     r = copy.deepcopy(record)
@@ -682,6 +693,38 @@ def mutations(record):
     sub["req"] = sub["req"][:-1]
     out.append(("dropped product identity", r))
     return out
+
+
+def match_streams(search, exported):
+    """The disagreements between the `unsat` records of the search stream and the exported
+    refutations, keyed by case: a duplicate case, a case in one stream only, or a different
+    arity, formula or operator."""
+    problems, refuted = [], {}
+    for r in search:
+        if r.get("verdict") != "unsat":
+            continue
+        if r["case"] in refuted:
+            problems.append(f"{r['case']}: duplicate unsat case in the search stream")
+        refuted[r["case"]] = (r["arity"], r["body"], r["refutationOperator"])
+    for case in sorted(set(refuted) | set(exported)):
+        if refuted.get(case) != exported.get(case):
+            problems.append(f"{case}: the search stream's unsat record and the refutation "
+                            "stream disagree (case, arity, formula or operator)")
+    return problems
+
+
+def matcher_cases():
+    """Stream mismatches that `match_streams` must detect: a refutation missing, an extra
+    one, a different formula, and a duplicate search record."""
+    body = {"op": "atom", "cmp": "lt", "terms": [[[2], 1]]}
+    search = [{"case": "a", "verdict": "unsat", "arity": 1, "body": body,
+               "refutationOperator": "mcCallum"}]
+    exported = {"a": (1, body, "mcCallum")}
+    require(not match_streams(search, exported), "the stream matcher rejects matching streams")
+    other = {"op": "atom", "cmp": "gt", "terms": [[[2], 1]]}
+    cases = [(search, {}), (search, dict(exported, b=(1, body, "mcCallum"))),
+             (search, {"a": (1, other, "mcCallum")}), (search + search, exported)]
+    return sum(1 for s, e in cases if match_streams(s, e))
 
 
 def basis_cases(flint):
@@ -768,13 +811,14 @@ def main():
         if source:
             stream.close()
     with args.search.open() as search:
-        refuted = {r["case"]: (r["arity"], r["body"], r["refutationOperator"])
-                   for r in map(json.loads, search) if r.get("verdict") == "unsat"}
-    for case in sorted(set(refuted) | set(exported)):
-        if refuted.get(case) != exported.get(case):
-            failures += 1
-            print(f"FAIL {case}: the search stream's unsat record and the refutation stream "
-                  f"disagree (case, arity, formula or operator)", file=sys.stderr)
+        unmatched = match_streams([json.loads(line) for line in search], exported)
+    for problem in unmatched:
+        failures += 1
+        print(f"FAIL {problem}", file=sys.stderr)
+    matcher = matcher_cases()
+    if matcher != MATCHER_CASES:
+        failures += 1
+        print(f"FAIL {matcher} of {MATCHER_CASES} stream mismatches detected", file=sys.stderr)
     basis = basis_cases(flint)
     if basis != BASIS_CASES:
         failures += 1

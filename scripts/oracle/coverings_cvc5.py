@@ -13,7 +13,8 @@ verdict must agree with a definite cvc5 verdict; Lean's `unknown` and cvc5's
 cvc5 checks that each isolating interval holds exactly one root and that the
 formula holds at the selected point, and likewise for the literal sample of
 the model certificate, whose endpoints must also be dyadic and not roots of
-`m`. An `unsat` record must report that its refutation
+`m`, and whose `m` has degree one for a rational tuple, with the same two
+corruptions of `constant-true` rejected. An `unsat` record must report that its refutation
 certificate passed the Lean checker; its content is checked by
 `coverings_refutation_flint.py`.
 
@@ -163,7 +164,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, failures, counts = set(), 0, {}
+    seen, failures, counts, mutated = set(), 0, {}, 0
     try:
         for line in stream:
             record = json.loads(line)
@@ -172,6 +173,14 @@ def main():
                 coverings_z3.require(isinstance(case, str) and case not in seen,
                                      "duplicate or missing case")
                 seen.add(case)
+                if case == coverings_z3.MUTATED:
+                    for what, bad in coverings_z3.literal_mutations(line):
+                        try:
+                            coverings_z3.check_record(Api(cvc5), bad)
+                        except OracleMismatch:
+                            mutated += 1
+                        else:
+                            raise OracleMismatch(f"the oracle accepts {what}")
                 expected = coverings_z3.check_record(Api(cvc5), record)
                 key = (record["verdict"], expected)
                 counts[key] = counts.get(key, 0) + 1
@@ -187,6 +196,10 @@ def main():
         if missing:
             failures += 1
             print(f"FAIL missing cases: {sorted(missing)}", file=sys.stderr)
+        if mutated != coverings_z3.MUTATIONS:
+            failures += 1
+            print(f"FAIL {mutated} of {coverings_z3.MUTATIONS} sample mutations rejected",
+                  file=sys.stderr)
     finally:
         if source:
             stream.close()
