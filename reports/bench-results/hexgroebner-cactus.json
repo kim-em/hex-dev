@@ -952,6 +952,19 @@
       "previous_order": 5732,
       "capsule": "raw/f4-cactus-9d303fe9a-144720b08494.tar.xz",
       "capsule_sha256": "9fb7a86cdb9614e015ef6221c8bf0725182bfe018bf000799181cae9b848edd7"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "222124fbe6f503a9cfa7f9210be1f387230eb520",
+      "commit": "e2e5bd420fdbf1a163995bac34a6671831edb0a9",
+      "pr": 11488,
+      "pr_commit": "e2e5bd420fdbf1a163995bac34a6671831edb0a9",
+      "subject": "perf(groebner): select delayed reduction for back-substitution by the shape of the new pivots (Part of #10987) (#11488)",
+      "date": "2026-12-16",
+      "order": 5735,
+      "previous_order": 5734,
+      "capsule": "raw/f4-cactus-e2e5bd420-64c56808d9ee.tar.xz",
+      "capsule_sha256": "aab96e44e84ec8a99f96e6a473057437f3490f46c3377f72846a623478148a92"
     }
   ],
   "comparators": {
