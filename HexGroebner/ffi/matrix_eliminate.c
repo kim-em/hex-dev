@@ -1050,7 +1050,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
                     ++c.stats[5];
                     continue;
                 }
-                uint64_t lead=group_take(&group,job,&c);
+                uint64_t lead=group_take(&group,job,&c,lean_sarray_cptr(cs),lean_sarray_cptr(vs),n);
                 last=lane->last;sugar=lane->sugar;
                 if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,lane->updates))
                     TARGET_FAIL();
