@@ -2842,6 +2842,11 @@ lean_exe hexrealclosure_nested_normalization where
   srcDir := "bench"
   root := `HexRealClosure.NestedNormalization
 
+-- ci: exe
+lean_exe hexrealclosure_tower where
+  srcDir := "bench"
+  root := `HexRealClosure.TowerMeasurements
+
 -- ci: none
 lean_exe hexrealclosure_replay_size where
   srcDir := "conformance"
