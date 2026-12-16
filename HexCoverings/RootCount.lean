@@ -87,15 +87,20 @@ def checkValue (s : LiteralSample) (F : ZPoly) (w : SignWitness) : Bool :=
   DensePoly.beqCoeffs (DensePoly.scale w.scale F) (s.m * w.quotient + w.remainder) &&
   s.remainderOK w.remainder w.sign w.cert
 
+/-- Add `v` to entry `e` of a coefficient list, padding with zeros. -/
+def addAt : Nat → ZPoly → List ZPoly → List ZPoly
+  | 0, v, [] => [v]
+  | 0, v, c :: cs => (c + v) :: cs
+  | e + 1, v, [] => 0 :: addAt e v []
+  | e + 1, v, c :: cs => c :: addAt e v cs
+
 /-- Specialize a member of level `j` (exponent lists of length `j`) in its
-first `j - 1` coordinates, keeping the last as `x`. -/
+first `j - 1` coordinates, keeping the last as `x`. Each term's value is added to the
+coefficient of its power of `x`. -/
 def specialize (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly :=
-  let base := coords.take (j - 1)
-  let degs := (degrees f).take (j - 1)
-  f.foldl (fun acc t =>
-    let e := t.1.getD (j - 1) 0
-    let v := constZ t.2 * termValue base degs (t.1.take (j - 1))
-    acc + DensePoly.ofCoeffs ((Array.replicate e 0).push v)) 0
+  let tables := powerTables (coords.take (j - 1)) ((degrees f).take (j - 1))
+  DensePoly.ofCoeffs (f.foldl (fun acc t =>
+    addAt (t.1.getD (j - 1) 0) (constZ t.2 * termValue tables (t.1.take (j - 1))) acc) []).toArray
 
 end LiteralSample
 

@@ -46,15 +46,15 @@ variable {k : ℕ}
 
 /-! ## Signs of polynomials in fewer variables -/
 
-theorem termValue_take {n : ℕ} :
-    ∀ (cs : List (ZPoly × Nat)) (Es : List Nat) (e : List Nat), Es.length ≤ n →
-      LiteralSample.termValue cs Es e = LiteralSample.termValue (cs.take n) Es e
-  | [], _, _, _ => by simp
-  | _ :: _, [], e, _ => by cases n <;> simp [LiteralSample.termValue]
-  | c :: cs, E :: Es, e, h => by
+theorem powerTables_take {n : ℕ} :
+    ∀ (cs : List (ZPoly × Nat)) (Es : List Nat), Es.length ≤ n →
+      LiteralSample.powerTables cs Es = LiteralSample.powerTables (cs.take n) Es
+  | [], _, _ => by simp
+  | _ :: _, [], _ => by cases n <;> simp [LiteralSample.powerTables]
+  | c :: cs, E :: Es, h => by
     obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by simp at h; omega⟩
-    simp only [List.take_succ_cons, LiteralSample.termValue]
-    rw [termValue_take cs Es e.tail (by simp at h; omega)]
+    simp only [List.take_succ_cons, LiteralSample.powerTables]
+    rw [powerTables_take cs Es (by simp at h; omega)]
 
 theorem length_degrees_le {n : ℕ} {f : KPoly} (hf : ∀ t ∈ f, t.1.length = n) :
     (LiteralSample.degrees f).length ≤ n := by
@@ -76,9 +76,9 @@ theorem LiteralSample.checkSign_sound_le {s : LiteralSample} {I : DyadicInterval
     w.sign = sgn (Kernel.evalPoly (samplePoint s.coords θ) f) := by
   set s' : LiteralSample := { s with coords := s.coords.take n }
   have hsub : LiteralSample.clearedSubst s.coords f = LiteralSample.clearedSubst s'.coords f := by
-    have key : ∀ e, LiteralSample.termValue s.coords (LiteralSample.degrees f) e =
-        LiteralSample.termValue s'.coords (LiteralSample.degrees f) e :=
-      fun e ↦ termValue_take _ _ e (length_degrees_le hf)
+    have key : LiteralSample.powerTables s.coords (LiteralSample.degrees f) =
+        LiteralSample.powerTables s'.coords (LiteralSample.degrees f) :=
+      powerTables_take _ _ (length_degrees_le hf)
     simp only [LiteralSample.clearedSubst, key]
   have h' : s'.checkSign f w = true := by
     unfold LiteralSample.checkSign at h ⊢
