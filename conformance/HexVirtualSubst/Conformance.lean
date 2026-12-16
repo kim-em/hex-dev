@@ -633,13 +633,46 @@ private def cube : Prenex 0 :=
   | _ => false
 
 -- The compiled `Formula.dedup` of the certificate simplifier keeps last occurrences in
--- order, as the kernel's `dedup` does.
+-- order, as the quadratic keep-last deduplication does.
+private def dedupRef [DecidableEq α] : List α → List α
+  | [] => []
+  | a :: as => let r := dedupRef as; if a ∈ r then r else a :: r
 private def a₀ : Formula := .atom [([1], 1)] .gt
 private def a₁ : Formula := .atom [([1], 1)] .lt
 private def a₂ : Formula := .and a₀ (.not a₁)
 #guard Formula.dedup [a₀, a₁, a₀, a₂, .tt, a₁, a₂, .ff, .tt] ==
-  dedup [a₀, a₁, a₀, a₂, .tt, a₁, a₂, .ff, .tt]
+  dedupRef [a₀, a₁, a₀, a₂, .tt, a₁, a₂, .ff, .tt]
 #guard Formula.dedup [a₂, a₁, a₀] == [a₂, a₁, a₀]
 #guard Formula.dedup ([] : List Formula) == []
+
+-- Each function with a proved compiled twin, run compiled (`#guard`) and reduced by the
+-- kernel (`decide`) on the same input: both paths give the same value.
+private def p₀ : ListPoly := [([1], 1)]
+private def p₁ : ListPoly := [([2], 1)]
+private def p₂ : ListPoly := [([0, 1], 3)]
+#guard dedup [p₀, p₁, p₀, p₂, p₁, p₁, p₂, p₀] == [p₁, p₂, p₀]
+example : dedup [p₀, p₁, p₀, p₂, p₁, p₁, p₂, p₀] = [p₁, p₂, p₀] := by decide
+#guard dedup [p₀, p₀] == [p₀]
+#guard dedup [p₀, p₁] == [p₀, p₁]
+-- Ascending degree, then descending source binder; equal ranks keep coordinate order.
+#guard Order.orderBy .existsReal 2 2 [5, 5, 3] .tt (10 - ·) == [4, 3, 2]
+example : Order.orderBy .existsReal 2 2 [5, 5, 3] .tt (10 - ·) = [4, 3, 2] := by decide
+#guard Order.orderBy .existsReal 2 2 [1, 3, 2] .tt (fun _ => 0) == [3, 4, 2]
+#guard Order.orderBy .existsReal 2 2 [7, 7, 7] .tt (fun _ => 0) == [2, 3, 4]
+-- Past the end of `slots` each coordinate ranks by itself.
+#guard Order.orderBy .existsReal 2 2 [0] .tt (fun _ => 0) == [4, 3, 2]
+example : Order.orderBy .existsReal 2 2 [0] .tt (fun _ => 0) = [4, 3, 2] := by decide
+example : Order.orderBy .existsReal 2 2 [7, 7, 7] .tt (fun _ => 0) = [2, 3, 4] := by decide
+private def sₐ : SignSet := ⟨true, false, false⟩
+#guard Simplify.byPosition [(2, p₀, sₐ), (1, p₁, sₐ), (2, p₂, sₐ), (0, p₀, sₐ)] ==
+  [(0, p₀, sₐ), (1, p₁, sₐ), (2, p₀, sₐ), (2, p₂, sₐ)]
+example : Simplify.byPosition [(2, p₀, sₐ), (1, p₁, sₐ), (2, p₂, sₐ), (0, p₀, sₐ)] =
+    [(0, p₀, sₐ), (1, p₁, sₐ), (2, p₀, sₐ), (2, p₂, sₐ)] := by decide
+#guard disjuncts (.or (.or a₀ (.or a₁ a₂)) (.and a₀ a₁)) == [a₀, a₁, a₂, .and a₀ a₁]
+example : disjuncts (.or (.or a₀ (.or a₁ a₂)) (.and a₀ a₁)) = [a₀, a₁, a₂, .and a₀ a₁] := by
+  decide
+#guard conjuncts (.and (.and a₀ (.and a₁ a₂)) (.or a₀ a₁)) == [a₀, a₁, a₀, .not a₁, .or a₀ a₁]
+example : conjuncts (.and (.and a₀ (.and a₁ a₂)) (.or a₀ a₁)) =
+    [a₀, a₁, a₀, .not a₁, .or a₀ a₁] := by decide
 
 end Hex.VirtualSubst.Conformance

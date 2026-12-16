@@ -576,7 +576,7 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   and reports the ranked order's decline.
 - **Kernel check.** The kernel does not repeat the search for successful
   steps. The compiled
-  eliminator (`Kernel.qeM`) reports each step's coordinate and output, and
+  eliminator (`qeM`) reports each step's coordinate and output, and
   the proof checks the run step by step: for each step, one closed `rfl`
   lemma for the exchange (`Formula.swapTo j m φₖ = σₖ`) and one for the
   elimination (`Kernel.elimQuant q m σₖ B = .success φₖ₊₁`), composed by

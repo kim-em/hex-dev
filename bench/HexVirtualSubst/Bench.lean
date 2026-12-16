@@ -79,8 +79,9 @@ setup_benchmark elim k => k * k with prep := prepAffine
   }
 
 /- Cost model: generating the test points of `k` quadratic atoms deduplicates
-the atom list by pairwise comparison: `Θ(k²)`. -/
-setup_benchmark points k => k * k with prep := prepQuadratic
+the atom list by hash-set membership (`dedupImpl`, the compiled form of `dedup`)
+and computes a constant number of points per atom: expected `Θ(k)`. -/
+setup_benchmark points k => k with prep := prepQuadratic
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
     targetInnerNanos := 100000000

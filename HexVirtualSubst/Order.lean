@@ -73,12 +73,75 @@ def insert (x : (Nat × Nat × Nat) × Nat) :
 `n + b` of the normalized matrix `φ` by `q`, best first: a Gauss pivot, then the least degree, then
 the innermost source binder, where `slots[i]` is the source binder of
 coordinate `n + i`. The degree of coordinate `j` is `deg j`. -/
-def orderBy (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (deg : Nat → Nat) :
+noncomputable def orderBy (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (deg : Nat → Nat) :
     List Nat :=
   let m := n + b
   let rank j : Nat × Nat × Nat :=
     (if pivot q j m φ then 0 else 1, deg j, slots.getD (j - n) j)
   (((List.range (b + 1)).map (n + ·)).foldr (fun j acc => insert (rank j, j) acc) []).map (·.2)
+
+theorem insert_eq_insertLE (x : (Nat × Nat × Nat) × Nat) :
+    ∀ ys, insert x ys = insertLE (fun a b => !lt b.1 a.1) x ys
+  | [] => rfl
+  | y :: ys => by
+    by_cases h : lt y.1 x.1 = true
+    · simp [insert, insertLE, h, insert_eq_insertLE x ys]
+    · simp [insert, insertLE, h]
+
+theorem lt_le_trans (a b c : (Nat × Nat × Nat) × Nat) :
+    (!lt b.1 a.1) = true → (!lt c.1 b.1) = true → (!lt c.1 a.1) = true := by
+  obtain ⟨⟨a₁, a₂, a₃⟩, _⟩ := a
+  obtain ⟨⟨b₁, b₂, b₃⟩, _⟩ := b
+  obtain ⟨⟨c₁, c₂, c₃⟩, _⟩ := c
+  simp only [lt, Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff,
+    Bool.and_eq_false_imp, decide_eq_false_iff_not, beq_iff_eq]
+  omega
+
+theorem lt_le_total (a b : (Nat × Nat × Nat) × Nat) :
+    ((!lt b.1 a.1) || (!lt a.1 b.1)) = true := by
+  obtain ⟨⟨a₁, a₂, a₃⟩, _⟩ := a
+  obtain ⟨⟨b₁, b₂, b₃⟩, _⟩ := b
+  simp only [lt, Bool.or_eq_true, Bool.not_eq_eq_eq_not, Bool.not_true, Bool.or_eq_false_iff,
+    Bool.and_eq_false_imp, decide_eq_false_iff_not, beq_iff_eq]
+  omega
+
+/-- The ranked coordinates `n + i, …, n + i + k - 1` of `orderBy`, reading the source
+binders from `ss` in one pass and, where `ss` has run out, the current coordinate `j`,
+as `slots.getD` does. -/
+def ranked (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat)
+  | _, _, 0 => []
+  | i, ss, k + 1 =>
+    let j := n + i
+    ((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: ranked q m n φ deg (i + 1) ss.tail k
+
+theorem ranked_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    ∀ (k i : Nat) (ss : List Nat), ranked q m n φ deg i ss k =
+      (List.range' i k).map fun t =>
+        ((if pivot q (n + t) m φ then 0 else 1, deg (n + t), ss.getD (t - i) (n + t)), n + t)
+  | 0, _, _ => rfl
+  | k + 1, i, ss => by
+    rw [ranked, ranked_eq q m n φ deg k (i + 1) ss.tail, List.range'_succ, List.map_cons]
+    cases ss with
+    | nil => simp
+    | cons s ss =>
+      refine List.cons_eq_cons.mpr ⟨by simp, List.map_congr_left fun t ht => ?_⟩
+      have := (List.mem_range'_1.mp ht).1
+      have e : t - i = (t - (i + 1)) + 1 := by omega
+      simp [e]
+
+/-- `orderBy` with one pass over `slots` and the `O(b log b)` stable merge sort: the same
+ranks and the same order as `orderBy`'s insertion sort (`orderBy_eq_orderByImpl`). -/
+def orderByImpl (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula)
+    (deg : Nat → Nat) : List Nat :=
+  ((ranked q (n + b) n φ deg 0 slots (b + 1)).mergeSort (fun a b => !lt b.1 a.1)).map (·.2)
+
+@[csimp] theorem orderBy_eq_orderByImpl : @orderBy = @orderByImpl := by
+  funext q n b slots φ deg
+  simp only [orderBy, orderByImpl, ranked_eq, List.range_eq_range', Nat.sub_zero]
+  congr 1
+  rw [← foldr_insertLE _ lt_le_trans lt_le_total]
+  simp only [List.foldr_map, insert_eq_insertLE, Nat.add_sub_cancel_left]
 
 /-- `orderBy` with the degrees of `φ`. -/
 def order (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) : List Nat :=
