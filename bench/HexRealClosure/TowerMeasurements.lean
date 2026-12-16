@@ -15,7 +15,9 @@ import Lean.Data.Json
 # Algebraic five-stage tower over `ℚ(ε)`
 
 The workload keeps the five defining polynomials of the archived `tower8.py`
-with their returned root index zero, over one positive infinitesimal `ε`.
+over one positive infinitesimal `ε` and selects the least real root at every
+stage. Z3's `MkRoots` lists `ε − √2` before `−√2` at `r₀`, so the archived
+script's index-zero selection is not the least root there.
 The archived script's real constants `π` (in the third coefficient of `r₃`)
 and `e` (in the second coefficient of `r₄`) are replaced by the integers 3
 and 2, so the tower uses no constant whose algebraic independence is unknown.

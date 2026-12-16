@@ -1106,9 +1106,9 @@ Phase 4 must report deep tower isolation and an adjacent clean-versus-eager
 normalization ablation with identical inputs and semantic outcomes. Towers use
 only constants whose algebraic independence is known. The archived `tower8.py`
 registers both `π` and `e`, which would need `e` transcendental over `ℚ(π)`, so
-the Phase-4 tower keeps its five stage polynomials and root-index-zero
-selections over one positive infinitesimal, with the integers 3 and 2 in place
-of `π` and `e`. Its arms differ only in whether a monic clean defining
+the Phase-4 tower keeps its five stage polynomials over one positive
+infinitesimal, with the integers 3 and 2 in place of `π` and `e`, and selects
+the least real root at every stage. Its arms differ only in whether a monic clean defining
 polynomial reduces stored values. Record
 coefficient bit sizes and stored degrees, scalar inversions, gcd/xgcd work,
 splits/transports, bound attempts, bisection nodes, BKR query/matrix work,

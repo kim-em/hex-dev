@@ -3,7 +3,8 @@
 
 Builds the stages of `bench/HexRealClosure/TowerMeasurements.lean` with the
 Z3 RCF API: one positive infinitesimal, then the least real root of each
-stage polynomial. For every stage it reports the number of distinct real
+stage polynomial, found by sorting the roots `MkRoots` returns with exact
+comparisons. For every stage it reports the number of distinct real
 roots and the sign of the least root. Given the functional JSONL emitted by
 `hexrealclosure_tower functional ARM STAGES`, it checks that every emitted
 stage agrees on these two values and that the emitted equation sign is zero.
@@ -16,6 +17,7 @@ import json
 from pathlib import Path
 import sys
 import time
+import functools
 from fractions import Fraction
 
 from z3 import z3rcf
@@ -27,9 +29,13 @@ def stages():
     e = z3rcf.MkInfinitesimal(ctx) if ctx is not None else z3rcf.MkInfinitesimal()
 
     def roots(coefficients):
+        # MkRoots need not return infinitesimally close roots in increasing
+        # order (at r0 it lists eps - sqrt 2 before -sqrt 2), so sort exactly.
         began = time.monotonic_ns()
         found = z3rcf.MkRoots(coefficients, ctx) if ctx is not None else z3rcf.MkRoots(coefficients)
-        return found, time.monotonic_ns() - began
+        elapsed = time.monotonic_ns() - began
+        order = functools.cmp_to_key(lambda a, b: -1 if a < b else (1 if b < a else 0))
+        return sorted(found, key=order), elapsed
 
     one = e - e + 1
     # Ascending coefficient lists, matching TowerMeasurements.lean.
@@ -103,9 +109,9 @@ def selects_least(level, record, found, coefficients):
     lower, upper = bounds
 
     def inside(root):
-        if lower is not None and not root > lower.numerator / (0 * root + lower.denominator):
+        if lower is not None and not root * lower.denominator > 0 * root + lower.numerator:
             return False
-        if upper is not None and not root < upper.numerator / (0 * root + upper.denominator):
+        if upper is not None and not root * upper.denominator < 0 * root + upper.numerator:
             return False
         for index, want in zip(indices, signs):
             poly = coefficients
