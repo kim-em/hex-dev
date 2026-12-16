@@ -24,6 +24,18 @@ decisions and the ordinary-kernel replay route (`Replay.check_sound`,
 Publication into a split companion
 requires target, dependency and managed-path integration separately.
 
+## Headline correctness theorem
+
+The headline theorem of this companion and of hex-real-closure is
+`Tower.Context.roots_correct`. For a native context with a lawful model in an
+ordered real closed field `K` and any polynomial `p` over it, the complete-root
+producer succeeds; it returns `all` exactly when `p` interprets to zero;
+otherwise its entries are strictly increasing and are exactly the roots of the
+interpreted polynomial in `K`, each with its multiplicity. The theorems named
+in the core headline table are its supporting clauses.
+
+## Scope and dependencies
+
 `HexRealClosureTheory`, namespace `Hex.RealClosure`, imports
 `HexRealClosure`, `HexPolyTheory`, `HexSturmTheory`, `HexSignDetTheory`,
 `HexOrderedFnTheory`, `HexRealAlgebraicTheory` and Mathlib, with the explicit
@@ -538,8 +550,8 @@ factors. Product equality alone proves neither multiplicities nor completeness.
 Yun's remaining-multiplicity measure decreases even when an iteration emits
 nothing and the current polynomial's degree does not decrease.
 
-For `roots f = S`, `Tower.Context.roots_all`, `roots_spec`, `roots_sorted`
-and `roots?_success` state:
+For `roots f = S`, `Tower.Context.roots_correct` (composing `roots_all`,
+`roots_spec`, `roots_sorted` and `roots?_success`) states:
 
 ```text
 S = all  iff  F = 0.

@@ -717,8 +717,12 @@ Theorems, with the semantic parameters and coefficient laws above. Names are
 in `Hex.RealClosure`, except `SignedRemainderChain` and `SignDet.Replay`, which
 are in `Hex`; `Algebraic` is one level over an interpreted predecessor and
 `Tower` the native towers. The unprefixed `Context.*`, `Catalog.*` and
-`Serialized.*` serialization names are in `Hex.RealClosure.Tower`. The headline theorem is
-`Tower.Context.roots_spec`.
+`Serialized.*` serialization names are in `Hex.RealClosure.Tower`. The headline theorem, shared with the companion, is
+`Tower.Context.roots_correct`: for any polynomial over a native context with a
+lawful model, the producer succeeds, returns `all` exactly for the zero
+polynomial, and otherwise returns strictly increasing roots that are exactly
+the real roots in the ambient model, each with its multiplicity. The rows
+below are its supporting clauses.
 
 | Statement | Hypotheses and conclusion |
 | --- | --- |
@@ -736,7 +740,7 @@ are in `Hex`; `Algebraic` is one level over an interpreted predecessor and
 | `Context.readRootBytes_write`, `readRootSetBytes_write`, `Catalog.restoreRootText_origin`, `restoreRootSetText_origin`, `restoreElementText_origin`, `restorePolynomialText_origin` | Shared byte/text readers return exact native roots, root sets, values and polynomials under the lexical policy and availability of the validated origin base. Stale predecessors are rejected by `Context.readRootBytes_stale` and `readRootSetBytes_stale`. |
 | `Tower.Model.refine_value`, `refine_compare`, `refine_root`; `Tower.Context.enlarge?_preserves`, `enlarge?_ordered`, `enlarge?_hom`; `Tower.Conversion.Model.comp_target`; `Tower.Inclusion.Model.value`, `Inclusion.Model.compare` | A checked refinement, a revalidated later descriptor, a rebuilt suffix and a supplied inclusion preserve interpretations, selected roots and order; a composite conversion targets the composite model. Discovering and transporting the full live dependency DAG remains (companion, "Splitting, transport and enlargement"). |
 | `Yun.decompose_sound` | Exact zero case or the stated product, unit, degree, squarefree and coprime properties. |
-| `Tower.Context.roots_all`, `roots_spec`, `roots_sorted`, `roots?_success` | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity; the producer succeeds. |
+| `Tower.Context.roots_correct` (from `roots_all`, `roots_spec`, `roots_sorted`, `roots?_success`) | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity; the producer succeeds. |
 | `_success` theorems (see the companion's "Complete roots and termination") | Under the premises each theorem states, the producer returns successfully on lawful fields; a spent bisection budget hands over to complete isolation. No finite-bound or rational-separation hypothesis is needed. |
 | `Replay.check_sound`, `checks` | Accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
 | `SignedRemainderChain.specialize_near`, `SignDet.Replay.specialize_near`, `SignDet.Replay.table_near`, `Specialize.exists_near`, `Specialize.realizeReplay` | Given an ordered embedding of the coefficient field into ℝ, accepted replay and its guards are preserved at small positive real parameters, and joint sign rows of positive count are realized at one such parameter; for count one a single ordinary real root realizes it throughout one common parameter neighborhood (`Specialize.realizeReplay`). |
