@@ -7,6 +7,7 @@ module
 
 public meta import HexRealClosureTheory.NativeFactory
 public import HexRealClosure.SignCodec
+public meta import Std.Data.HashSet
 
 public meta section
 
@@ -50,7 +51,10 @@ unsafe def NativeCodecs.values (data : NativeCodecs) (depth : Nat)
       throwError "native coefficient codec has no original owner at depth {depth}"
     let mut keys := #[]
     let mut lower := #[]
-    for value in values.toList.eraseDups do
+    let mut seen : Std.HashSet Codec.Json := {}
+    for value in values do
+      if seen.contains value then continue
+      seen := seen.insert value
       let pair ← fields value
       if pair.isEmpty then continue
       unless pair.size == 2 do throwError "stored coefficient has wrong field count"

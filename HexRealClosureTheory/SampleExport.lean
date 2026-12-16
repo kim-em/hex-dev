@@ -76,7 +76,7 @@ instance {parent : Context registry} {n : Nat} : OfNat (Term parent) n := ⟨.na
   | .div a b => a.real read / b.real read
 
 /-- Evaluate an expression natively in one pass, pushing the guards its
-arithmetic reached onto `acc` in reverse order: every leaf, each negation's,
+arithmetic reached onto `acc` in reverse order: every `.value` leaf, each negation's,
 inverse's and quotient's native result, and each quotient's divisor. Each
 negation, inverse and quotient must satisfy its native identity `-a + a = 0`,
 `a⁻¹ * a - 1 = 0` or `(a / b) * b - a = 0`, with a nonzero divisor. An inverse of
