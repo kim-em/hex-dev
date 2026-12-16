@@ -847,12 +847,13 @@ private def checkCore (source : Reify.Source) (certificate : Certificate)
     throwError "rcf: finite certificate has a different source binding"
   let candidates ← Registration.candidates
   -- Recover the divisor inventory from the original sentence rather than
-  -- trusting the one the source records.
+  -- trusting the one the source records. The scan's cache follows expression
+  -- sharing, so compare the inventories as sets of divisor expressions.
   match ← Reify.guards source.original {} (candidates.map Prod.snd) with
   | .error error => throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
   | .ok original =>
-    unless original == source.divisors do
-      throwError "rcf: finite certificate source omits an original divisor"
+    unless original.all source.divisors.contains && source.divisors.all original.contains do
+      throwError "rcf: finite certificate source differs from the original divisor inventory"
   let entries ← Registration.used candidates (source.coefficients ++ source.divisors)
   unless entries.map Prod.fst == prepared.registry.map Prod.fst do
     throwError "rcf: finite certificate has a stale registry"

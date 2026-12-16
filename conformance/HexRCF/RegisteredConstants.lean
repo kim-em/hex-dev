@@ -243,12 +243,12 @@ run_elab do
   let omitted := { prepared.source with divisors := #[] }
   refuses (Finite.check omitted { certificate with prepared :=
       { prepared with source := omitted, guards := #[], guardBounds := #[] } })
-    (some "rcf: finite certificate source omits an original divisor")
+    (some "rcf: finite certificate source differs from the original divisor inventory")
   let cancelled := { prepared.source with
     original := q(∀ x : ℝ, x ^ 2 + 1 / supplied + 0 / 0 > 0) }
   refuses (Finite.check cancelled { certificate with prepared :=
       { prepared with source := cancelled } })
-    (some "rcf: finite certificate source omits an original divisor")
+    (some "rcf: finite certificate source differs from the original divisor inventory")
   refuses (Finite.check prepared.source { certificate with proof := q(True.intro) })
   let swapped := prepared.coefficients.map fun evidence =>
     { evidence with source := q(uncertain) }
