@@ -129,11 +129,11 @@ end GaussDyadic
 namespace ZPoly
 
 /-- Whether leading-sign normalization negates `p`. -/
-@[expose] def flipsSign (p : ZPoly) : Bool := decide (DensePoly.leadingCoeff p < 0)
+@[expose] def leadingCoeffNeg (p : ZPoly) : Bool := decide (DensePoly.leadingCoeff p < 0)
 
 theorem coeff_normalizePrimitiveSign (p : ZPoly) (j : Nat) :
-    (normalizePrimitiveSign p).coeff j = (if p.flipsSign then -1 else 1) * p.coeff j := by
-  unfold normalizePrimitiveSign flipsSign
+    (normalizePrimitiveSign p).coeff j = (if p.leadingCoeffNeg then -1 else 1) * p.coeff j := by
+  unfold normalizePrimitiveSign leadingCoeffNeg
   by_cases h : DensePoly.leadingCoeff p < 0
   · simp [h, DensePoly.coeff_scale_semiring]
   · simp [h]
@@ -142,7 +142,7 @@ theorem coeff_normalizePrimitiveSign (p : ZPoly) (j : Nat) :
 `±(-1)^j`, with the sign chosen by leading-sign normalization. -/
 theorem coeff_negRoots {p : ZPoly} (hprim : Primitive p) (j : Nat) :
     p.negRoots.coeff j =
-      (if (dilate (-1) p).flipsSign then -1 else 1) * ((-1) ^ j * p.coeff j) := by
+      (if (dilate (-1) p).leadingCoeffNeg then -1 else 1) * ((-1) ^ j * p.coeff j) := by
   rw [negRoots_eq_reflect hprim, coeff_normalizePrimitiveSign, coeff_dilate]
 
 end ZPoly
@@ -161,7 +161,7 @@ end DyadicSquare
 
 namespace GaussDyadic
 
-theorem recip_negIf (b : Bool) (z : GaussDyadic) (u : _root_.Dyadic) :
+theorem scaleConj_negIf (b : Bool) (z : GaussDyadic) (u : _root_.Dyadic) :
     (((negIf b z).1 * u, -((negIf b z).2) * u) : GaussDyadic) =
       negIf b (z.1 * u, -(z.2) * u) := by
   rcases z with ⟨x, y⟩
@@ -169,13 +169,13 @@ theorem recip_negIf (b : Bool) (z : GaussDyadic) (u : _root_.Dyadic) :
   all_goals simp only [negIf, neg, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq]
   constructor <;> grind
 
-theorem recip_conj (z : GaussDyadic) (u : _root_.Dyadic) :
+theorem scaleConj_conj (z : GaussDyadic) (u : _root_.Dyadic) :
     (((conj z).1 * u, -((conj z).2) * u) : GaussDyadic) = conj (z.1 * u, -(z.2) * u) := by
   rcases z with ⟨x, y⟩
   simp only [conj, Prod.mk.injEq]
   constructor <;> grind
 
-theorem residual_conj (d : GaussDyadic) :
+theorem defectBound_conj (d : GaussDyadic) :
     Hex.Dyadic.abs (1 - (conj d).1) + Hex.Dyadic.abs (conj d).2 =
       Hex.Dyadic.abs (1 - d.1) + Hex.Dyadic.abs d.2 := by
   simp [conj, Dyadic.abs_neg]
@@ -193,7 +193,7 @@ theorem TaylorShift.nkWitnessCheck_negIf {p p' : ZPoly} {s s' : DyadicSquare}
     TaylorShift.nkWitnessCheck s' shift' = TaylorShift.nkWitnessCheck s shift := by
   unfold TaylorShift.nkWitnessCheck
   simp only [hsize, hcoeff, DyadicSquare.radiusHi, hprec, GaussDyadic.normSq_negIf,
-    GaussDyadic.recip_negIf, GaussDyadic.mul_negIf, GaussDyadic.lo_negIf,
+    GaussDyadic.scaleConj_negIf, GaussDyadic.mul_negIf, GaussDyadic.lo_negIf,
     GaussDyadic.hi_negIf, Bool.xor_self, GaussDyadic.negIf_false]
   rfl
 
@@ -208,8 +208,8 @@ theorem TaylorShift.nkWitnessCheck_conj {p p' : ZPoly} {s s' : DyadicSquare}
     TaylorShift.nkWitnessCheck s' shift' = TaylorShift.nkWitnessCheck s shift := by
   unfold TaylorShift.nkWitnessCheck
   simp only [hsize, hcoeff, DyadicSquare.radiusHi, hprec, GaussDyadic.normSq_conj,
-    GaussDyadic.recip_conj, GaussDyadic.mul_conj, GaussDyadic.lo_conj,
-    GaussDyadic.hi_conj, GaussDyadic.residual_conj]
+    GaussDyadic.scaleConj_conj, GaussDyadic.mul_conj, GaussDyadic.lo_conj,
+    GaussDyadic.hi_conj, GaussDyadic.defectBound_conj]
   rfl
 
 /-- A Pellet comparison sees the coefficients only through `lo` and `hi`. -/
@@ -296,9 +296,7 @@ theorem normalize_negIf (f : Bool) (bits : Nat) (z : GaussDyadic) (error : _root
 
 theorem normalize_conj (bits : Nat) (z : GaussDyadic) (error : _root_.Dyadic) :
     normalize bits (GaussDyadic.conj z) error = conj (normalize bits z error) := by
-  simp only [normalize, GaussDyadic.conj, conj, sigPrec_neg, truncate_neg]
-  rw [show -z.2 - -truncate z.2 (sigPrec bits z.2) = -(z.2 - truncate z.2 (sigPrec bits z.2))
-    by grind, Dyadic.abs_neg]
+  simp only [normalize, GaussDyadic.conj, conj, sigPrec_neg, truncate_neg, displacement_neg]
 
 theorem normOne_negIf (f : Bool) (z : GaussDyadic) :
     normOne (GaussDyadic.negIf f z) = normOne z := by
@@ -647,7 +645,7 @@ private theorem intSign_cast (b : Bool) : (((if b then -1 else 1 : Int)) : ℂ) 
 same sign. -/
 theorem taylor_normalize (p : Hex.ZPoly) (z : Hex.GaussDyadic) (k : Nat) :
     (Hex.taylor (Hex.ZPoly.normalizePrimitiveSign p) z).getD k (0, 0) =
-      Hex.GaussDyadic.negIf p.flipsSign ((Hex.taylor p z).getD k (0, 0)) := by
+      Hex.GaussDyadic.negIf p.leadingCoeffNeg ((Hex.taylor p z).getD k (0, 0)) := by
   rw [Hex.taylor_getD, Hex.taylor_getD, Hex.ZPoly.size_normalizePrimitiveSign]
   split
   · apply GaussDyadic.toComplex_injective
@@ -656,7 +654,7 @@ theorem taylor_normalize (p : Hex.ZPoly) (z : Hex.GaussDyadic) (k : Nat) :
     apply Finset.sum_congr rfl
     intro r _
     rw [Hex.ZPoly.coeff_normalizePrimitiveSign]
-    cases p.flipsSign <;> push_cast <;> simp [sgn]
+    cases p.leadingCoeffNeg <;> push_cast <;> simp [sgn]
   · simp
 
 /-- On primitive input, root negation multiplies Taylor coefficient `k` at the
@@ -664,7 +662,7 @@ negated centre by `±(-1)^k`. -/
 theorem taylor_negRoots {p : Hex.ZPoly} (hprim : Hex.ZPoly.Primitive p)
     (z : Hex.GaussDyadic) (k : Nat) :
     (Hex.taylor p.negRoots (Hex.GaussDyadic.neg z)).getD k (0, 0) =
-      Hex.GaussDyadic.negIf ((Hex.ZPoly.dilate (-1) p).flipsSign ^^ (k % 2 == 1))
+      Hex.GaussDyadic.negIf ((Hex.ZPoly.dilate (-1) p).leadingCoeffNeg ^^ (k % 2 == 1))
         ((Hex.taylor p z).getD k (0, 0)) := by
   rw [Hex.taylor_getD, Hex.taylor_getD, Hex.ZPoly.size_negRoots hprim]
   split
@@ -675,14 +673,14 @@ theorem taylor_negRoots {p : Hex.ZPoly} (hprim : Hex.ZPoly.Primitive p)
     apply Finset.sum_congr rfl
     intro r _
     rw [Hex.ZPoly.coeff_negRoots hprim]
-    have hcast : (((if (Hex.ZPoly.dilate (-1) p).flipsSign then -1 else 1 : Int)) : ℂ) =
-        sgn (Hex.ZPoly.dilate (-1) p).flipsSign := intSign_cast _
+    have hcast : (((if (Hex.ZPoly.dilate (-1) p).leadingCoeffNeg then -1 else 1 : Int)) : ℂ) =
+        sgn (Hex.ZPoly.dilate (-1) p).leadingCoeffNeg := intSign_cast _
     push_cast at hcast ⊢
     rw [hcast]
     have hsq : (-1 : ℂ) ^ r * (-1) ^ r = 1 := by rw [← mul_pow]; norm_num
     rw [neg_pow, pow_add]
     linear_combination
-      (sgn (Hex.ZPoly.dilate (-1) p).flipsSign * (-1) ^ k * ((k + r).choose k : ℂ) *
+      (sgn (Hex.ZPoly.dilate (-1) p).leadingCoeffNeg * (-1) ^ k * ((k + r).choose k : ℂ) *
         (p.coeff (k + r) : ℂ) * GaussDyadic.toComplex z ^ r) * hsq
   · simp
 
@@ -714,7 +712,7 @@ private theorem natDegree_eq {p p' : ZPoly} (hsize : p'.size = p.size) :
 /-- Every atom check is unchanged by a sign pattern on the Taylor coefficients
 that comes from a sign pattern on the polynomial coefficients and an optional
 negation of the centre. -/
-theorem checks_negIf {p p' : ZPoly} {s s' : DyadicSquare}
+theorem atomChecks_negIf {p p' : ZPoly} {s s' : DyadicSquare}
     (hprec : s'.prec = s.prec) (g : Bool) (hc : s'.center = GaussDyadic.negIf g s.center)
     (hsize : p'.size = p.size) (f : Nat → Bool)
     (hcoeff : ∀ j, p'.coeff j = if f j then -p.coeff j else p.coeff j) (F : Nat → Bool)
@@ -746,7 +744,7 @@ theorem checks_negIf {p p' : ZPoly} {s s' : DyadicSquare}
     hprec, hexact, hAt, hSeed]
 
 /-- Conjugating the square changes no atom check. -/
-theorem checks_conj (p : ZPoly) (s : DyadicSquare) :
+theorem atomChecks_conj (p : ZPoly) (s : DyadicSquare) :
     nkWitnessCheck p s.conj = nkWitnessCheck p s ∧
       ∀ k, witnessCheck p s.conj k = witnessCheck p s k := by
   have htaylor : ∀ k, (taylor p s.conj.center).getD k (0, 0) =
@@ -785,16 +783,16 @@ private theorem neg_one_pow_mul (j : Nat) (x : Int) :
 
 /-- Root negation of a primitive polynomial, with the reflected square, changes
 no atom check. -/
-theorem checks_negRoots {p : ZPoly} (hprim : ZPoly.Primitive p) (s : DyadicSquare) :
+theorem atomChecks_negRoots {p : ZPoly} (hprim : ZPoly.Primitive p) (s : DyadicSquare) :
     nkWitnessCheck p.negRoots s.neg = nkWitnessCheck p s ∧
       ∀ k, witnessCheck p.negRoots s.neg k = witnessCheck p s k := by
-  refine checks_negIf (p := p) (p' := p.negRoots) (s := s) (s' := s.neg) rfl true rfl
-    (ZPoly.size_negRoots hprim) (fun j => (ZPoly.dilate (-1) p).flipsSign ^^ (j % 2 == 1)) ?_
-    (fun k => (ZPoly.dilate (-1) p).flipsSign ^^ (k % 2 == 1))
+  refine atomChecks_negIf (p := p) (p' := p.negRoots) (s := s) (s' := s.neg) rfl true rfl
+    (ZPoly.size_negRoots hprim) (fun j => (ZPoly.dilate (-1) p).leadingCoeffNeg ^^ (j % 2 == 1)) ?_
+    (fun k => (ZPoly.dilate (-1) p).leadingCoeffNeg ^^ (k % 2 == 1))
     ?_ ?_ ?_ ?_
   · intro j
     rw [ZPoly.coeff_negRoots hprim, neg_one_pow_mul]
-    cases (ZPoly.dilate (-1) p).flipsSign <;> cases j % 2 == 1 <;> simp
+    cases (ZPoly.dilate (-1) p).leadingCoeffNeg <;> cases j % 2 == 1 <;> simp
   · intro k r
     rcases Nat.mod_two_eq_zero_or_one k with hk | hk <;>
       rcases Nat.mod_two_eq_zero_or_one r with hr | hr <;>
@@ -806,15 +804,15 @@ theorem checks_negRoots {p : ZPoly} (hprim : ZPoly.Primitive p) (s : DyadicSquar
     exact HexRootsTheory.taylor_negRoots hprim s.center k
 
 /-- Leading-sign normalization changes no atom check. -/
-theorem checks_normalize (p : ZPoly) (s : DyadicSquare) :
+theorem atomChecks_normalize (p : ZPoly) (s : DyadicSquare) :
     nkWitnessCheck (ZPoly.normalizePrimitiveSign p) s = nkWitnessCheck p s ∧
       ∀ k, witnessCheck (ZPoly.normalizePrimitiveSign p) s k = witnessCheck p s k := by
-  refine checks_negIf (p := p) (p' := ZPoly.normalizePrimitiveSign p) (s := s) (s' := s) rfl
-    false rfl (ZPoly.size_normalizePrimitiveSign p) (fun _ => p.flipsSign) ?_
-    (fun _ => p.flipsSign) ?_ ?_ ?_ ?_
+  refine atomChecks_negIf (p := p) (p' := ZPoly.normalizePrimitiveSign p) (s := s) (s' := s) rfl
+    false rfl (ZPoly.size_normalizePrimitiveSign p) (fun _ => p.leadingCoeffNeg) ?_
+    (fun _ => p.leadingCoeffNeg) ?_ ?_ ?_ ?_
   · intro j
     rw [ZPoly.coeff_normalizePrimitiveSign]
-    cases p.flipsSign <;> simp
+    cases p.leadingCoeffNeg <;> simp
   · intro k r; simp
   · intro i j; simp
   · intro i j; simp
@@ -835,31 +833,31 @@ theorem AtomCertificate.atomWitness {p : ZPoly} {s : DyadicSquare} :
   | .nk h => Or.inl h
   | .pellet h => Or.inr h
   | @AtomCertificate.neg p s hprim certificate =>
-      transport (checks_negRoots hprim s) certificate.atomWitness
+      transport (atomChecks_negRoots hprim s) certificate.atomWitness
   | @AtomCertificate.normalize p s certificate =>
-      transport (checks_normalize p s) certificate.atomWitness
+      transport (atomChecks_normalize p s) certificate.atomWitness
   | @AtomCertificate.conj p s certificate =>
-      transport (checks_conj p s) certificate.atomWitness
+      transport (atomChecks_conj p s) certificate.atomWitness
 
 end Hex
 
 /--
-info: 'Hex.checks_negRoots' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Hex.atomChecks_negRoots' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.checks_negRoots
+#print axioms Hex.atomChecks_negRoots
 
 /--
-info: 'Hex.checks_normalize' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Hex.atomChecks_normalize' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.checks_normalize
+#print axioms Hex.atomChecks_normalize
 
 /--
-info: 'Hex.checks_conj' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'Hex.atomChecks_conj' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms Hex.checks_conj
+#print axioms Hex.atomChecks_conj
 
 /--
 info: 'Hex.AtomCertificate.atomWitness' depends on axioms: [propext, Classical.choice, Quot.sound]
