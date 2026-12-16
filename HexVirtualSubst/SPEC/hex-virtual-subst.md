@@ -578,7 +578,10 @@ rank order, moving the candidate to the innermost coordinate by an exchange
   normalizes once, substitutes each pivot's root in turn without simplifying
   in between (`Gauss.batch`, an equation index per coordinate into the current
   formula's equations, searched afresh by the meta code), and simplifies
-  once. Pivots may mention coordinates
+  once. Inside the batch an atom free of the coordinate being eliminated keeps
+  its exponent vectors (`Gauss.substKeep`); the exponent entries such atoms
+  retain are dropped once, before simplifying (`Gauss.truncate`), which
+  evaluation permits because it stops at the last coordinate. Pivots may mention coordinates
   substituted later (`Gauss.batch_correct` needs no independence). The meta
   code takes the batch only when each pivot passes the work estimate, every
   intermediate formula and the output fit the node and term budgets, and
