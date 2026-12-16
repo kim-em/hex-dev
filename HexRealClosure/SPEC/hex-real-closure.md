@@ -641,23 +641,38 @@ of an existing element, so `restore?` fails exactly at canonical zero, and
 domain. Preservation theorems take membership premises and use `map_mem`, so
 they never read the default. `comap_map` and `comp_map` rely on the shared
 zero default, which composes because every interpretation maps zero to zero.
-Its call sites without a membership guard are `CoefficientMap.polynomial` and
-the certificate substitutions built on it (`SignedRemainderChain.substitute`
-with its initial, step and terminal parts). There a coefficient outside the
-domain reads as `0`, which `polynomial_coeff` states coefficientwise. Results
-that interpret substituted data take domain-membership premises for its
-coefficients, for example the `model.domain` premises in
-`AlgebraicEvaluation`.
+Its call sites without a membership guard are the coefficientwise and
+endpoint lifts: `CoefficientMap.polynomial`, `Endpoint.substitute` and the
+certificate substitutions built on them (`SignedRemainderChain.substitute`
+with its initial, step and terminal parts, and the Tarski certificate, replay
+node and raw descriptor substitutions). There a coefficient or finite endpoint
+outside the domain reads as `0`; `polynomial_coeff` states this
+coefficientwise. Results that interpret substituted data take
+domain-membership premises for its coefficients and endpoints, for example the
+`model.domain` premises in `AlgebraicEvaluation` and the endpoint premise of
+`Endpoint.signAt_map`.
 
-The classification covers total forms of checked operations. Two other
-kinds of defaulted read are not total forms. First, an indexed read
-(`getD`, `headD`) whose index is bounded by the same collection's size inside
-a quantifier or index range, as in the certificate premises of
-`PackingQuery`, `TransportQuery` and `TransportClosedQuery` and in
-`Transport.Inventory.chain`; the default is never read. Second, `[i]!` and
-`Option.get` reads in the companion's metaprograms (`KernelReplay`, the
-`Native*` and `Finite*` elaborators), where a failed read is an elaboration
-error, not a returned value.
+`Specialize.mapFraction` returns `0` when the substituted denominator
+vanishes. That branch is `unreachable-by-pipeline-invariant`:
+`Specialize.polynomial_den_ne_zero` excludes it for every input and parameter,
+because the stored denominator is monic.
+
+The classification covers total forms of checked operations. Three other
+kinds of defaulted read are not total forms.
+- An indexed read (`getD`, `headD`) whose index is bounded by the same
+  collection's size inside a quantifier or index range, as in the step premises
+  of `PackingQuery`, `TransportQuery` and `TransportClosedQuery` and in
+  `Transport.Inventory.chain`. The default is never read.
+- The `initial` premises of `PackingQuery` and `TransportQuery`, which read
+  `cert.chain.getD 1 0` without a size bound. For a singleton chain, which
+  `SignedRemainderChain.check` accepts, the read is `0`, and `0` is that
+  chain's initial remainder. `Transport.chain_entry` shows the read commutes
+  with interpretation whether or not the index is present.
+- Reads in the companion's metaprograms (`KernelReplay`, the `Native*` and
+  `Finite*` elaborators). An out-of-range `[i]!` there emits a panic
+  diagnostic and returns the `Inhabited` default. At worst a default read makes
+  a tactic fail or take another path; every proof it produces is still checked
+  by the elaborator and the kernel.
 
 ## Shared samples and base enlargement
 
