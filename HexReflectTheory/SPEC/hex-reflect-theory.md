@@ -163,11 +163,22 @@ The proof is a composition of:
 
 1. the Mathlib-free conversion soundness theorem from `hex-reflect`;
 2. `HexMvPolyTheory.equiv_apply` or `algEquiv_apply`;
-3. `HexMvPolyTheory.eval₂MathlibHom_apply`, or the existing algebra-evaluation
+3. `HexMvPolyTheory.eval₂_toMvPolynomial`, or the existing algebra-evaluation
    correspondence when an `Algebra C R` is part of the provider.
 
 It does not reify the source expression again and does not use Mathlib's
 `ring` tactic to certify each converted input.
+
+A sealed reflection environment denotes in the provider's exact classified
+Grind ring `r`. The provider's `CoeffLaws` transfer needs `r` to agree with
+Mathlib's structure only on integer cast, zero and addition. `eval₂_equiv_classified` and its characteristic-aware form
+`eval₂_equiv_classifiedC` state the correspondence for that ring: given the
+provider's `CoeffLaws` at `r` and agreement of `r` with Mathlib's zero, one,
+addition and multiplication, `MvPolynomial.eval₂ f` of the transported
+conversion equals the denotation under `r`. `eval₂_congr` supplies the bridge:
+`Hex.MvPoly.eval₂` reads only those four operations, with powers by repeated
+squaring. The Mathlib-instance theorems are the special case `r` = Mathlib's
+Grind structure.
 
 ## Kernel replay
 
