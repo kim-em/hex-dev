@@ -1,0 +1,28 @@
+module
+
+public meta import RcfUse.Render
+public meta import Mathlib.Tactic.Linarith.Frontend
+
+/-!
+Importing this module adds a second elaborator for `nlinarith` and for
+`linarith` that records the main goal of each call (`RcfUse.capture`) and declines, so Mathlib's elaborator
+runs unchanged.
+-/
+
+public meta section
+
+open Lean Elab Tactic
+
+namespace RcfUse
+
+@[tactic Mathlib.Tactic.nlinarith] def captureNlinarith : Tactic := fun stx => do
+  capture "nlinarith" stx
+  throwUnsupportedSyntax
+
+@[tactic Mathlib.Tactic.linarith] def captureLinarith : Tactic := fun stx => do
+  capture "linarith" stx
+  throwUnsupportedSyntax
+
+end RcfUse
+
+end

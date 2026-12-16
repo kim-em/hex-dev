@@ -1,0 +1,64 @@
+module
+
+public meta import Lean.Elab.Command
+public meta import Lean.Util.CollectAxioms
+
+/-!
+# Timing one proof attempt
+
+`#rcfuse_run "id" "arm" theorem rcfuse_goal … := by tac` prints
+`RCFUSE start` when it begins (and, when `RCFUSE_MARK` names a file, writes
+that file, so a caller whose output is buffered sees the start), elaborates the declaration (including the kernel
+check, with `Elab.async false` set by the caller), and prints one
+`RCFUSE result {json}` line (also written to `RCFUSE_MARK.result`) with the wall time in milliseconds, whether the
+declaration was accepted without `sorryAx`, its axioms and the error messages.
+-/
+
+public meta section
+
+open Lean Elab Command
+
+namespace RcfUse
+
+syntax (name := rcfuseRun) "#rcfuse_run " str str command : command
+
+@[command_elab rcfuseRun] def elabRun : CommandElab := fun stx => do
+  let id := stx[1].isStrLit?.getD ""
+  let arm := stx[2].isStrLit?.getD ""
+  let out ← IO.getStdout
+  out.putStrLn s!"RCFUSE start {id} {arm}"
+  out.flush
+  let mark ← IO.getEnv "RCFUSE_MARK"
+  if let some m := mark then IO.FS.writeFile m s!"start {id} {arm}\n"
+  let before := (← get).messages
+  modify fun s => { s with messages := {} }
+  let t0 ← IO.monoNanosNow
+  let mut exn : Option String := none
+  try
+    elabCommand stx[3]
+  catch e =>
+    exn := some (← e.toMessageData.toString)
+  let t1 ← IO.monoNanosNow
+  let msgs := (← get).messages
+  let mut errs : Array String := #[]
+  for m in msgs.toList do
+    if m.severity == .error then
+      errs := errs.push (← m.data.toString)
+  if let some e := exn then errs := errs.push e
+  let env ← getEnv
+  let name := `rcfuse_goal
+  let mut axs : Array Name := #[]
+  let mut proved := false
+  if env.contains name then
+    axs ← liftCoreM <| Lean.collectAxioms name
+    proved := errs.isEmpty && !axs.contains ``sorryAx
+  let j := Json.mkObj [("id", toJson id), ("arm", toJson arm), ("proved", toJson proved),
+    ("ms", toJson ((t1 - t0).toFloat / 1.0e6)), ("axioms", toJson axs), ("errors", toJson errs)]
+  out.putStrLn s!"RCFUSE result {j.compress}"
+  out.flush
+  if let some m := mark then IO.FS.writeFile (m ++ ".result") j.compress
+  modify fun s => { s with messages := before ++ msgs }
+
+end RcfUse
+
+end
