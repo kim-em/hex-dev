@@ -887,6 +887,19 @@
       "previous_order": 5722,
       "capsule": "raw/f4-cactus-689355771-dcf781edbba5.tar.xz",
       "capsule_sha256": "f6cd5857f69651eda598d03386b253954c978a1b63ff8d6f417bf6d237a9fbc9"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a128b66186a9c59181eba4ed816398c16213f0d2",
+      "commit": "c42d404fe4b92662884c7ed91ee3358aaa92514a",
+      "pr": 11449,
+      "pr_commit": "c42d404fe4b92662884c7ed91ee3358aaa92514a",
+      "subject": "perf(groebner): native signature ratio, pack and query exponent vectors (Part of #10987) (#11449)",
+      "date": "2026-12-16",
+      "order": 5724,
+      "previous_order": 5723,
+      "capsule": "raw/f4-cactus-c42d404fe-b9e827357c32.tar.xz",
+      "capsule_sha256": "200491c7a8133764ee230c144bab6155504fe0d84bc1778344113cbb113d36cb"
     }
   ],
   "comparators": {
