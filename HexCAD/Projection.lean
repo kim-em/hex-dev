@@ -153,7 +153,9 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
   Id.run (closeDerivM (pure ()) k levels)
 
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
-`none` if one is zero, running `tick` before each determinant. Unlike
+`none` if one is zero, running `tick` before each resultant and inside it
+(`Poly.pscM`: Brown's sequence after one more tick for nonzero inputs at their degrees, none
+inside it; otherwise Laplace, polling before each minor of size at least three). Unlike
 `discResM` it does not check that the factors are primitive: it is the projection of a
 squarefree basis only for factors whose primitivity is established separately, as `buildM`'s
 certified levels do with `primCertM`. -/
@@ -179,7 +181,7 @@ def resultantsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : L
 
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
 `none` if the factors are not a squarefree basis of primitive polynomials,
-running `tick` before each content and determinant. The bounded factorizer may
+running `tick` before each content and through `resultantsM`. The bounded factorizer may
 return coarse factors: one with a repeated or shared factor of positive degree
 in `x_k` has a zero discriminant or resultant, and one with a factor of degree
 zero in `x_k` has a nonconstant content. -/
@@ -230,8 +232,8 @@ def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
 checker does (`Hex.CAD.Cert.primIn`): for each `x_j` with `j < k`, some nonzero coefficient is
 free of `x_j`, or two have a nonzero resultant in `x_j`. Certified McCallum and Lazard levels
 require it. A coefficient of degree above `bound` in `x_j` is refused before any resultant is
-computed, as the checker's `primIn` refuses it. `tick` runs before each resultant and
-determinant minor. -/
+computed, as the checker's `primIn` refuses it. `tick` runs before each resultant and inside
+it as in `resultantsM` (`Poly.pscM`). -/
 def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly N)
     (bound : Nat) : m Bool := do
   let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
@@ -255,7 +257,7 @@ def primCert (k : Nat) (f : Poly N) (bound : Nat) : Bool :=
   Id.run (primCertM (pure ()) k f bound)
 
 /-- The projection set of `ps` under `op`, running `tick` before each level,
-factorization and determinant. Under McCallum's or Lazard's operator it is
+factorization and principal subresultant coefficient, and inside each as `Poly.pscM` does. Under McCallum's or Lazard's operator it is
 `none` when a level is not a squarefree basis; Collins' operator always
 succeeds. With `certified = some d`, a McCallum or Lazard level above the
 first is also `none` unless every member satisfies `primCert` with coefficient

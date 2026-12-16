@@ -47,7 +47,7 @@ def crossM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f g : KPoly)
   return eraseDupsOn id ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty)
 
 /-- `requiredProjection`, running `tick` before each required family and through its
-determinants. -/
+projections (`Cert.projectionM`). -/
 def requiredProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly)
     (fams : List (List Nat)) : m (List KPoly) := do
   let mut out : Array KPoly := #[]
