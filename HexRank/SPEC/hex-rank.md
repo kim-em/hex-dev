@@ -19,6 +19,11 @@ This is the shared foundation for certified integer rank in
 polynomial matrices, and for the symbolic arm of the `rank` tactic
 ([SPEC/matrix-tactics.md](../../SPEC/matrix-tactics.md)).
 
+`HexRank` sets `precompileModules`. The library's own compile-time `#guard`s
+evaluate the producer and checker during elaboration, and without the flag
+the build of `HexRank.Kernel` fails because the interpreter finds no native
+implementation of `Hex.Matrix.ofFn`, which they call ([measurement](../../reports/20261216-real-arith-precompile.md)).
+
 ## Why this library exists
 
 Rank is executable in the tree in exactly three settings, and none of them

@@ -27,6 +27,11 @@ export, literal certificates and their Boolean checkers. It consumes
 use `RealAlgebraicPoly.roots`. Factorization and canonical algebraic
 arithmetic run in the producer, never during replay.
 
+`HexCoverings` sets `precompileModules`: `nra` and `cad` run the search and
+the export during elaboration, and without the flag the `nra` tactic tests and
+the conformance checks take about twice as long
+([measurement](../../reports/20261216-real-arith-precompile.md)).
+
 `HexCoveringsTheory` depends on `HexCoverings`, `HexRealFormulaTheory`, the
 polynomial, resultant, real-root and algebraic-number correspondence
 libraries, `HexReflectTheory`, Mathlib and Tau Ceti. It owns real cell

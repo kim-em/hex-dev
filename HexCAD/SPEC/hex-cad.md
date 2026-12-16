@@ -22,6 +22,11 @@ lifting implementation. A primitive both libraries need is added to
 `HexCoverings`. `HexCADTheory` (Mathlib, Tau Ceti) holds the certificate
 soundness theorems and the `cad` tactic.
 
+`HexCAD` sets `precompileModules`: `cad` runs projection, lifting and
+certificate construction during elaboration, and without the flag the `cad` tactic
+tests take 1.44 times and the conformance checks 2.09 times as long
+([measurement](../../reports/20261216-real-arith-precompile.md)).
+
 ## Formula language
 
 Input is `Hex.RealFormula.Prenex n`: `n` free coordinates `x_0, …, x_{n-1}`,
