@@ -558,6 +558,127 @@ from child queries and caller approximation evidence. No arithmetic operation
 must return a proof trace. Nested proof dependencies are child-before-parent;
 finite DAG checks reject cycles, stale references and malformed encodings.
 
+## Total forms and fallbacks
+
+Each total wrapper of a checked operation is classified under
+[design principle 8](../../SPEC/design-principles.md). All are
+`unreachable-by-pipeline-invariant`, except for the two companion readers
+classified at the end of this section. The
+invariant column states the inputs that the public pipeline passes to the
+total form. Several total forms are also public declarations that accept
+arbitrary input (`Tower.RootSet.ofOutput` and `Trivial.Rational.output` accept
+`.error` directly, and the `*Text!` readers accept any string). A direct call
+outside the stated invariant can reach the fallback. Its value carries no
+meaning, and the checked form (`Roots.Output` itself, `Context.roots?`, the
+`Except` readers) is the API for such input.
+
+The coefficient-law invariant: the coefficient sign agrees with a
+zero-reflecting interpretation into an ordered real closed field that preserves
+`1`, `+`, `-`, `*`, negation, inverse, division and `NatCast`. The generic
+root operations `Roots.roots` and `Roots.Policy.roots` accept any
+`sign : E → Int` and are not total forms: a producer failure is returned as
+`Roots.Output.error`, which `Roots.roots_success` and
+`Roots.Policy.roots_success` exclude under the coefficient laws. (Over `Rat`
+with `sign x = 2` for `x ≠ 0`, `X - 1` fails the endpoint-order check and
+returns `.error`.) The consumers that convert `Roots.Output` call them with a
+lawful sign:
+- `Tower.RootSet.ofOutput`, used by `Tower.Context.roots` and
+  `Tower.Context.rootsWith`, receives the context sign, lawful under a
+  `Tower.Model` of the context that the caller supplies. `Tower.Context.roots?`
+  and `Tower.Context.rootsWith?` apply it only to a successful checked result,
+  which `Roots.roots?_ne_error` and `Roots.Policy.roots?_ne_error` show is never
+  `.error`, with no model premise;
+- `Trivial.Rational.output` receives `Sturm.orderSign` over `Rat`;
+- `NumberField.roots` passes `signField` (`signField_spec`) and returns the
+  `Roots.Output` itself.
+
+The tower invariant: the context has a `Tower.Model`, supplied separately by
+the caller. Given a target base `Realization` and a `Tower.Model` of that base
+(a realization furnishes one through `Chain.Ordered.towerModel`),
+`Context.model?_isSome` gives a model for every context whose base constants
+are a subsequence of the target's and whose infinitesimal depth is at most the
+target's.
+
+| Total form | Fallback | Success theorem | Invariant |
+| --- | --- | --- | --- |
+| `Tower.RootSet.ofOutput` | `panic!`, `.all` on `.error` | `Roots.roots_success`, `Roots.Policy.roots_success` at the model's laws, with `roots?_ne_error` | the input is the output of `Roots.roots` or `Roots.Policy.roots` at the parent's sign, as in `Context.roots` and `Context.rootsWith`, and the parent has a `Tower.Model`; or a successful checked result, as in `Context.roots?` and `Context.rootsWith?` |
+| `Trivial.Rational.output` | `panic!`, `.all` on `.error` | `Roots.roots_success` at the rational interpretation, with `roots?_ne_error` | the input is the output of `Roots.roots` at `Sturm.orderSign`, as in `Trivial.Rational.roots` |
+| `Algebraic.Context.signQuery` | `0` on a producer error | `Context.buildSigns_ne_error` with `Context.buildSigns_eq` | predecessor sign agrees with a zero-reflecting interpretation into an ordered real closed field preserving `1`, `+`, `-`, `*`, `NatCast`, negation and inverse |
+| `Tower.Root.compare` | `panic!`, `.eq` | `Root.compare?_correct` | a `Tower.Model` of the parent |
+| `Tower.Context.collect` | `panic!`, empty collection | `Context.collect_success` | a `Tower.Model` of the parent |
+| `Region.sample` (`.between`) | `headD 0` for each endpoint | `Context.collect_success`, `Context.collect_sources`, `Collection.Model.values` | a `Tower.Model` of the parent |
+| `Root.toCanonical` (rational) | `panicWith 0` | `Root.canonical?_isSome` | a validated rational descriptor (the type's invariant) |
+| `Trivial.Map.canonical` | `panicWith 0` | `Map.Model.canonical?_isSome` | `source.Model original` for an interpretation `original : Tower.Model parent ℝ`: the cached conversion agrees with that interpretation |
+| `Tower.ReprFormat.unwrap` (`*Text!` readers) | `panicWith` a base element or polynomial, `.point 0`, `.all` | `Root.repr_roundtrip`, `RootSet.repr_roundtrip` (indexed readers, original parent); `PackedElement.repr_roundtrip`, `PackedPolynomial.repr_roundtrip`, `PackedRoot.repr_roundtrip`, `PackedRootSet.repr_roundtrip` (`Catalog.ofBase catalog` with `catalog.read base.signature = some base`, where `base : BaseContext.PackedContext` is the packed object's `context.origin.base`, or `parent.origin.base` for roots and root sets) | text written by `writeText` and read under those premises |
+
+In `Region.sample`, collection success and `Context.collect_sources`
+give a collection whose two values are the endpoints in source order, so
+neither default is read. The `!` readers accept any string; restricting them
+to generated reconstruction expressions is the calling convention, and
+untrusted text uses the `Except` readers.
+
+The evidence-lookup operations `Element.pack`, `Element.replayPack`,
+`Element.replaySign` and `Element.replayInverse` take a reachable branch when a
+record is missing. (`Element.pack` reaches it only for a nonconstant retained
+remainder; a constant one uses the predecessor sign directly.
+`Element.replayInverse` returns `0` for canonical zero before looking up an
+inverse record.) That branch is not a fallback value: it returns the native
+result through an opaque wrapper (`Element.missing`, `Element.missingSign`,
+`Element.missingInverse`) whose value is proved equal to it, and
+`Element.pack_eq`, `Element.replayPack_eq`, `Element.replaySign_eq` and
+`Element.replayInverse_eq` show each operation equals the native one. In
+ordinary-kernel evaluation the opaque wrapper blocks reduction, and kernel
+assembly (`KernelReplay`) reads the stuck application as a request for the
+missing evidence.
+
+Two companion readers are `audited-emergency-value`; their default is an
+exact value on every audited path. `KernelReplay.NativeValues.restoreValue`
+returns `0` when `Element.restore?` fails. Its only call site, the native
+packet producer (`NativeValues.prepare`), passes the stored polynomial and sign
+of an existing element, so `restore?` fails exactly at canonical zero, and
+`restoreValue_eq` proves that the result is the original element.
+`CoefficientMap.map` reads a subring interpretation and returns `0` outside its
+domain. Preservation theorems take membership premises and use `map_mem`, so
+they never read the default. `comap_map` and `comp_map` rely on the shared
+zero default, which composes because every interpretation maps zero to zero.
+Its call sites without a membership guard are the coefficientwise and
+endpoint lifts: `CoefficientMap.polynomial`, `Endpoint.substitute` and the
+certificate substitutions built on them (`SignedRemainderChain.substitute`
+with its initial, step and terminal parts, and the Tarski certificate, replay
+node and raw descriptor substitutions). There a coefficient or finite endpoint
+outside the domain reads as `0`; `polynomial_coeff` states this
+coefficientwise. Results that interpret substituted data take
+domain-membership premises for its coefficients and endpoints, for example the
+`model.domain` premises in `AlgebraicEvaluation` and the endpoint premise of
+`Endpoint.signAt_map`.
+
+`Specialize.mapFraction` returns `0` when the substituted denominator
+vanishes. That branch is `unreachable-by-pipeline-invariant`:
+`Specialize.polynomial_den_ne_zero` excludes it for every input and parameter,
+because the stored denominator is monic.
+
+The classification covers total forms of checked operations. Three other
+kinds of defaulted read are not total forms.
+- An indexed read (`getD`, `headD`) whose index is bounded by the same
+  collection's size inside a quantifier or index range, as in the step premises
+  of `PackingQuery`, `TransportQuery` and `TransportClosedQuery` and in
+  `Transport.Inventory.chain`. The default is never read. The recurrence
+  premises of `PackingQuery` and `TransportQuery` bound `i` by
+  `cert.steps.size` and read `cert.chain` at `i`, `i + 1` and `i + 2`. These
+  reads stay in range because `SignedRemainderChain.check` requires
+  `cert.steps.size + 2 = cert.chain.size` for an accepted chain with more than
+  one entry, and an accepted singleton chain has no steps.
+- The `initial` premises of `PackingQuery` and `TransportQuery`, which read
+  `cert.chain.getD 1 0` without a size bound. For a singleton chain, which
+  `SignedRemainderChain.check` accepts, the read is `0`, and `0` is that
+  chain's initial remainder. `Transport.chain_entry` shows the read commutes
+  with interpretation whether or not the index is present.
+- Reads in the companion's metaprograms (`KernelReplay`, the `Native*` and
+  `Finite*` elaborators). An out-of-range `[i]!` there emits a panic
+  diagnostic and returns the `Inhabited` default. At worst a default read makes
+  a tactic fail or take another path; every proof it produces is still checked
+  by the elaborator and the kernel.
+
 ## Shared samples and base enlargement
 
 The shared interface for [#10301](https://github.com/kim-em/hex-dev/issues/10301)
