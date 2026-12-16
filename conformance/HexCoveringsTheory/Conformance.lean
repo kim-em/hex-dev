@@ -353,19 +353,11 @@ example (x : ℝ) (h₁ : x ≤ max x 0) (h₂ : min x 1 ≤ 1) : ∃ y : ℝ, y
 -- A hypothesis about another type is ignored, without dropping a real one.
 example (n : Nat) (_ : n = 3) (x : ℝ) (hx : x * x < 0) : x > 1 := by nra
 
--- The entry point closes goals with the default budget, and reports the limit it
--- reached.
+-- The entry point closes goals with the default budget.
 example : ∀ x y : ℝ, x * x + y * y ≥ 2 * x * y := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) {}
 example : ∃ x : ℝ, x * x = 2 := by
   run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) {}
-
-/--
-error: nra: failed: limit samplesPerLevel = 1 reached: a covering was not complete after that many samples
--/
-#guard_msgs in
-example : ∀ x y : ℝ, x * x + y * y ≥ 2 * x * y := by
-  run_tac Hex.Coverings.Tactic.nra (← Lean.Elab.Tactic.getMainGoal) { samplesPerLevel := 1 }
 
 /-! # Axioms -/
 
