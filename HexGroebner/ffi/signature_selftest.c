@@ -10,7 +10,8 @@
    of their kernels, and sig_single with row-by-row reduction of
    the band rows by the pivots and by the remainders of earlier band rows, and
    the masked syzygy sets with a linear model without masks; and sig_group16
-   with the rows one after the other, installs included. */
+   with the rows one after the other, installs included, and sig_group64
+   with sig_group16. */
 
 static void require(int condition,const char *message) {
     if(!condition) {fprintf(stderr,"signature_selftest: %s\n",message);exit(1);}
@@ -283,6 +284,27 @@ static void group_case(uint64_t p,uint32_t columns,unsigned npivots,unsigned nb,
         for(size_t i=0;i<(size_t)columns*SIG_NARROW+32;++i) require(!bd[i],"group accumulator not cleared");
         free(bd);
     }
+    /* sig_group64, with and without AVX-512, on groups of up to SIG_BAND rows. */
+    if(nb<=SIG_BAND)
+        for(int a=0;a<=sig_has_avx512();++a) {
+            uint32_t *c6[SIG_BAND],*v6[SIG_BAND],n6[SIG_BAND];
+            struct sig_lane l6[SIG_BAND];struct sig_pivot i6[SIG_BAND];
+            memset(i6,0,sizeof i6);
+            for(unsigned b=0;b<nb;++b) {c6[b]=malloc(4*columns);v6[b]=malloc(4*columns);}
+            uint64_t *bd=sig_alloc_band((size_t)columns*SIG_BAND+SIG_BAND);
+            require(bd!=NULL,"allocation");
+            sig_group64(&f,bd,(const sig_u32 *const *)bc,(const sig_u32 *const *)bv,bn,nb,c6,v6,n6,a,cand,l6,i6);
+            for(size_t i=0;i<(size_t)columns*SIG_BAND+SIG_BAND;++i) require(!bd[i],"u64 group accumulator not cleared");
+            free(bd);
+            for(unsigned b=0;b<nb;++b) {
+                require(!memcmp(&l6[b],&ln[0][b],sizeof l6[b]),"u64 group records differ");
+                require(n6[b]==on[0][b] && !memcmp(c6[b],oc[0][b],4*n6[b]) &&
+                        !memcmp(v6[b],ov[0][b],4*n6[b]),"u64 group rows differ");
+                require(i6[b].n==ip[0][b].n && (!i6[b].n || (!memcmp(i6[b].col,ip[0][b].col,4*i6[b].n) &&
+                        !memcmp(i6[b].val,ip[0][b].val,4*i6[b].n))),"u64 group installs differ");
+                free(c6[b]);free(v6[b]);free((void *)i6[b].col);free((void *)i6[b].val);
+            }
+        }
     for(int k=1;k<=simd;++k)
         for(unsigned b=0;b<nb;++b) {
             require(!memcmp(&ln[k][b],&ln[0][b],sizeof ln[k][b]),"group records differ");
@@ -391,9 +413,9 @@ int main(void) {
     /* Groups of bands across candidates over odd moduli below 2^16. */
     const uint64_t odd[]={3,7,9,251,32003,32749,65521,65535};
     for(unsigned i=0;i<sizeof odd/sizeof *odd;++i)
-        for(unsigned t=0;t<120;++t)
-            group_case(odd[i],8+(uint32_t)below(160),(unsigned)below(64),1+(unsigned)below(SIG_NARROW),
-                       5+(unsigned)below(60),t%4?40:0);
+        for(unsigned t=0;t<240;++t)
+            group_case(odd[i],8+(uint32_t)below(160),(unsigned)below(64),
+                       1+(unsigned)below(t%2?SIG_BAND:SIG_NARROW),5+(unsigned)below(60),t%3?40:0);
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));

@@ -227,21 +227,24 @@ private def rowFrom (p columns «from» density : Nat) (seed : Nat) : ByteArray 
 /-- Selected rows interleaved with reducer and duplicate rows of free and
 taken leading columns, over odd moduli below `2^16`, so that bands of one
 row and of several rows alternate with rows installed, skipped and reduced
-for a leading column taken by an earlier row of the call. Native and
+for a leading column taken by an earlier row of the call. Calls of at most
+nine rows, mostly candidates, hold only groups of up to 8 rows. Native and
 portable agree on single and chunked calls, and the rows and kinds equal
 row-by-row reduction. -/
 private def groups : Bool := Id.run do
   let mut seed := 314159
   for p in [3, 7, 9, 251, 32003, 65521, 65535] do
-    for trial in [:6] do
-      let columns := 40 + trial * 12
-      let nrows := 90 + trial * 10
+    for trial in [:30] do
+      let short := trial ≥ 6
+      let columns := if short then 12 + trial else 40 + trial * 12
+      let nrows := if short then 4 + trial % 6 else 90 + trial * 10
+      let (reducer, selected) := if short then (30, 80) else (55, 85)
       let mut rows := #[]
       let mut vals := #[]
       let mut modeList := #[]
       for _ in [:nrows] do
         seed := next seed
-        let mode := if pick seed 100 < 55 then 1 else if pick seed 100 < 85 then 0 else 2
+        let mode := if pick seed 100 < reducer then 1 else if pick seed 100 < selected then 0 else 2
         seed := next seed
         let start := pick seed columns
         let (cs, vs, s) := rowFrom p columns start (if trial % 3 == 0 then 4 else 15 + 10 * (trial % 3)) seed
