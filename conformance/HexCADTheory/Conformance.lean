@@ -26,7 +26,8 @@ Covered operations:
   stated answer `R`, with and without free parameters
 - `cad` on any other goal: proved true at every value of the parameters
 - hypotheses of the local context that reify quantifier-free, used as antecedents in both
-  modes; hypotheses that do not reify, dropped and named
+  modes; hypotheses that do not reify, dropped, and named when the verdict without them is
+  false
 - `cad (operator := op)` for `op` in Collins', McCallum's and Lazard's operators, with the
   fallback to Collins'
 
@@ -34,21 +35,25 @@ Covered properties:
 - every named emitted proof depends on exactly `[propext, Classical.choice, Quot.sound]`
 - a false goal, a goal false for some value of the parameters, and a wrong stated answer are
   reported by name, never proved
-- a false verdict reached without a dropped hypothesis reports the goal undecided and names
-  the hypothesis with the reifier's reason
+- a false verdict reached after dropping a hypothesis reports the goal undecided and names
+  the hypothesis with the reifier's reason; a goal that holds without the dropped hypothesis
+  is proved
 - an answer whose atoms are not products of projection factors is refused at export, and an
   export limit that is hit is named
-- the operator that certifies is the requested one when it applies (Lazard's on a nullified
-  factor, McCallum's on a well-oriented family) and Collins' when the requested one is
-  refused (McCallum's on a nullified factor) or its certificate does not export (Lazard's on
-  a stated answer outside its projection factors)
-- the compiled elimination stops at `maxHeartbeats` inside `cad`
+- the final operator, as traced, is the requested one on inputs where it applies (Lazard's
+  and Collins' on a nullified factor, McCallum's on a well-oriented family and on a leading
+  coefficient that vanishes) and Collins' on inputs where McCallum's lifting refuses a
+  nullified factor or Lazard's certificate cannot state an answer outside its projection
+  factors; the cause of a fallback is inferred from the input, not traced
+- with a small `maxHeartbeats`, `cad` reports the timeout at `cad`
 
 Covered edge cases:
-- sentences (no parameters), true and false
+- sentences (no parameters), true and false, and a sentence eliminated to a quantifier-free
+  answer
+- a goal with a free parameter and no hypothesis, proved true
 - an equivalence whose right-hand side is quantified, proved true rather than eliminated
 - a hypothesis under which the answer is `True`
-- a false goal whose refuting certificate needs an irrational chain point (`-√2`)
+- a false goal whose refutation crosses the irrational boundary `x ^ 2 = 2`
 -/
 
 /-- An alternating sentence, out of reach of `nra`: every nonnegative real has a square root. -/
@@ -60,8 +65,20 @@ example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by cad
 /-- A quantifier elimination with a free parameter. -/
 example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by cad
 
+/-- A goal over a free parameter, with no hypothesis. -/
+example (x : ℝ) : ∃ y : ℝ, y = x := by cad
+
+/-- A sentence eliminated to a quantifier-free answer. -/
+example : (∃ x : ℝ, x * x = 0) ↔ (0 : ℝ) ≤ 0 := by cad
+
 /-- A hypothesis over the parameters is an antecedent. -/
 example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by cad
+
+/-- A hypothesis that does not reify is dropped; the goal holds without it. -/
+example (x : ℝ) (_h : |x| < 1) : ∃ y : ℝ, y * y = x * x := by cad
+
+/-- The antecedent that reifies is used and the one that does not is dropped. -/
+example (x : ℝ) (h : 0 < x) (_h' : |x| < 1) : ∃ y : ℝ, x * y = 1 := by cad
 
 /-- Hypotheses are used in an elimination too: under `a ≥ 0` the answer is `True`. -/
 example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ (0 : ℝ) ≤ 0 := by cad
@@ -80,12 +97,18 @@ error: cad: certificate export failed: limit exportDegree = 64 reached: a sample
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
 
+/--
+error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+-/
+#guard_msgs in
+example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad (operator := .collins)
+
 /-- error: cad: the goal is false -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 := by cad
 
 -- The false verdict is reported once a certificate of the elimination's answer `False` checks;
--- that certificate needs the chain point `-√2`.
+-- the decomposition of the line has the irrational sections `x = ±√2`.
 /-- error: cad: the goal is false -/
 #guard_msgs in
 example : ∀ x : ℝ, x * x > 2 := by cad
@@ -108,6 +131,16 @@ h : |x| < 1
 -/
 #guard_msgs in
 example (x : ℝ) (h : |x| < 1) : ∃ y : ℝ, x * y = 1 := by cad
+
+-- Also when the dropped hypothesis would suffice.
+/--
+error: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+h : |x| > 0
+  unsupported polynomial expression: `abs` is not a polynomial operation
+    |x|
+-/
+#guard_msgs in
+example (x : ℝ) (h : |x| > 0) : ∃ y : ℝ, x * y = 1 := by cad
 
 /-- error: cad: the stated answer disagrees with the elimination -/
 #guard_msgs in
@@ -140,10 +173,36 @@ set_option trace.cad true in
 example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
   cad (operator := .collins)
 
+/-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
+  cad (operator := .lazard)
+
 /-- trace: [cad] certified under Hex.CAD.Operator.collins -/
 #guard_msgs in
 set_option trace.cad true in
 example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
+  cad (operator := .mcCallum)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+set_option trace.cad true in
+example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
+  cad (operator := .lazard)
+
+/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+#guard_msgs in
+set_option trace.cad true in
+example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
+  cad (operator := .collins)
+
+-- The leading coefficient `a` of `a * z ^ 2 + z + 1` vanishes at `a = 0`, where the degree drops;
+-- it does not vanish identically there, so McCallum's operator applies.
+/-- trace: [cad] certified under Hex.CAD.Operator.mcCallum -/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∃ z : ℝ, a * z ^ 2 + z + 1 = 0) ↔ 4 * a - 1 ≤ 0 := by
   cad (operator := .mcCallum)
 
 /-- trace: [cad] certified under Hex.CAD.Operator.lazard -/
