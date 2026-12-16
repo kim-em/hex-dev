@@ -78,12 +78,41 @@ Laplace determinant. -/
 def psc (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
   DensePoly.Subresultant.pscWith detSquare df dg j f g
 
+/-- The principal subresultant coefficient of nonzero `f` and `g` at the smaller degree
+(`psc_top`): `lc(g)^(deg f - deg g)` when `deg g ≤ deg f`, else `lc(f)^(deg g - deg f)`, by
+repeated squaring. -/
+def topPsc (f g : DensePoly (Poly n)) : Poly n :=
+  if g.size ≤ f.size then powNat g.leadingCoeff (f.size - g.size)
+  else powNat f.leadingCoeff (g.size - f.size)
+
+theorem psc_top (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
+    psc f g f.natDegree g.natDegree (min f.natDegree g.natDegree) = topPsc f g := by
+  have hpsc (j : Nat) : psc f g f.natDegree g.natDegree j =
+      DensePoly.Subresultant.coeffMinor j j f g := by
+    simp only [psc, DensePoly.Subresultant.pscWith, DensePoly.Subresultant.coeffMinor,
+      DensePoly.Subresultant.coeffMinorAt, DensePoly.Subresultant.formalDegree, detSquare]
+    rw [DensePoly.natDegree_eq_size_sub_one f, DensePoly.natDegree_eq_size_sub_one g]
+  rw [hpsc, topPsc, DensePoly.natDegree_eq_size_sub_one f, DensePoly.natDegree_eq_size_sub_one g]
+  split
+  · rename_i h
+    rw [show min (f.size - 1) (g.size - 1) = g.size - 1 by omega]
+    exact DensePoly.coeffMinor_top f g hg h
+  · rename_i h
+    rw [show min (f.size - 1) (g.size - 1) = f.size - 1 by omega,
+      DensePoly.Subresultant.coeffMinor_swap, DensePoly.coeffMinor_top g f hf (by omega)]
+    simp only [DensePoly.Subresultant.formalDegree, Nat.sub_self, Nat.zero_mul,
+      SubresultantMinor.sign, Nat.zero_mod, ↓reduceIte]
+    exact Lean.Grind.Semiring.one_mul _
+
 /-- `psc` as a Laplace expansion when its matrix is at most `2 × 2`, in a bounded number of
-coefficient operations; otherwise read off one Brown subresultant run (`DensePoly.pscs`) when
-`df` and `dg` are the degrees of `f` and `g` and `j ≤ min df dg`, in `O((df + 1) (dg + 1))`
-coefficient operations; otherwise the Laplace expansion. The compiled `psc` (`psc_eq_impl`). -/
+coefficient operations. Otherwise, when `df` and `dg` are the degrees of `f` and `g`: at
+`j = min df dg` for nonzero inputs the closed form `topPsc`, a power of a leading coefficient;
+at any other `j ≤ min df dg` read off one Brown subresultant run (`DensePoly.pscs`), in
+`O((df + 1) (dg + 1))` coefficient operations. Otherwise the Laplace expansion. The compiled
+`psc` (`psc_eq_impl`). -/
 def pscImpl (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
   if (df - j) + (dg - j) ≤ 2 then detSquare (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+  else if df = f.natDegree ∧ dg = g.natDegree ∧ j = min df dg ∧ f ≠ 0 ∧ g ≠ 0 then topPsc f g
   else if df = f.natDegree ∧ dg = g.natDegree ∧ j ≤ min df dg then (DensePoly.pscs f g).getD j 0
   else detSquare (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
 
@@ -103,9 +132,13 @@ theorem psc_eq_getD (f g : DensePoly (Poly n)) {j : Nat}
   · rfl
   · split
     · rename_i h
-      obtain ⟨rfl, rfl, hj⟩ := h
-      exact psc_eq_getD f g hj
-    · rfl
+      obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
+      exact psc_top f g hf hg
+    · split
+      · rename_i h
+        obtain ⟨rfl, rfl, hj⟩ := h
+        exact psc_eq_getD f g hj
+      · rfl
 
 theorem eq_of_setExp_eq {k : Nat} {a b : Mono n} (hs : setExp k 0 a = setExp k 0 b)
     (he : expAt k a = expAt k b) : a = b := by
@@ -353,7 +386,8 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
 
 /-- `psc` in a monad. A matrix of at most `2 × 2` is expanded directly (`detSquareM`, no
 checkpoint), in a bounded number of coefficient operations. Otherwise, at the degrees of `f`
-and `g`, the case of every compiled caller, the resultant of nonzero inputs is computed by
+and `g`, the case of every compiled caller, the coefficient of nonzero inputs at
+`j = min df dg` is the closed form `topPsc` (no checkpoint), the resultant of nonzero inputs is computed by
 Brown's subresultant sequence (`resultant`) after one `tick`, with no checkpoint inside it,
 and any other coefficient with `j ≤ min df dg` is read off one Brown run (`DensePoly.pscsM`,
 ticking before every step; a zero input in closed form without a tick), in
@@ -364,6 +398,8 @@ def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)
     (df dg j : Nat) : m (Poly n) :=
   if (df - j) + (dg - j) ≤ 2 then
     detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+  else if df = f.natDegree ∧ dg = g.natDegree ∧ j = min df dg ∧ f ≠ 0 ∧ g ≠ 0 then
+    pure (topPsc f g)
   else if j = 0 ∧ df = f.natDegree ∧ dg = g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then do
     tick
     pure (resultant f g)
@@ -395,12 +431,16 @@ theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
   · split
     · rename_i h
       obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
-      exact resultant_eq f g hf hg
+      exact (psc_top f g hf hg).symm
     · split
       · rename_i h
-        obtain ⟨rfl, rfl, hj⟩ := h
-        exact (psc_eq_getD f g hj).symm
-      · exact detSquareM_id _
+        obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
+        exact resultant_eq f g hf hg
+      · split
+        · rename_i h
+          obtain ⟨rfl, rfl, hj⟩ := h
+          exact (psc_eq_getD f g hj).symm
+        · exact detSquareM_id _
 
 end Poly
 

@@ -400,8 +400,9 @@ family (the `certs` argument of `Cover.mk`, aligned with the required families, 
 of `[q]` or `[q, d]`), which `requiredMcProjection`
 passes to `mcProjection`. A missing or rejected certificate leaves that
 resultant to the Laplace determinant, so the certificates never change what is
-checked (`Covering.projOK_certs`); compiled, that fallback runs Brown's
-sequence (`Poly.psc_eq_impl`), and only the kernel expands the determinant. A
+checked (`Covering.projOK_certs`); compiled, that fallback expands a Sylvester
+matrix of at most `2 × 2` directly and otherwise runs Brown's sequence
+(`Poly.psc_eq_impl`), and only the kernel expands larger determinants. A
 Collins covering carries none, and
 exports as before. The exporter applies no determinant budget. The Laplace
 determinant is unbounded, so under McCallum's operator `mcCerts` refuses (and the exporter falls back to Collins') when a resultant
@@ -701,8 +702,10 @@ subresultant coefficient of a pair from one Brown subresultant run
 operations for degrees `m` and `n`, excluding coefficient growth, so the
 compiled Collins projection is polynomial in the main degree. `Poly.pscM`,
 behind HexCAD's `resultantsM` and `primCertM` and `Chain.laplaceM`, expands a
-matrix of at most `2 × 2` directly, and otherwise computes the
-resultant of nonzero dense views at their degrees by Brown's sequence
+matrix of at most `2 × 2` directly, and otherwise computes the coefficient at
+the smaller degree of nonzero dense views at their degrees in closed form (a
+power of a leading coefficient, `Poly.topPsc`), their
+resultant by Brown's sequence
 (`DensePoly.resultantOrdered`), and any other coefficient at their degrees with
 index at most the smaller degree, zero inputs included, from `DensePoly.pscsM`.
 The checker's definitions keep their Laplace bodies for the kernel, and their
