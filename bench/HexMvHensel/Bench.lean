@@ -48,8 +48,11 @@ performs a fixed number of univariate solves, each `r` multiplications and
 remainders of degree `d₁`: `O(d₁²)` coefficient operations. Each stage step
 also forms the product of the two current factors, each with `O(d₁)` terms
 per box cell, again `O(d₁²)` term products. The coefficients stay
-word-sized, so arithmetic has bounded cost and `d₁²` is a wall-time model.
-The result hash walks `O(d₁)` terms, below the model. -/
+word-sized, so arithmetic has bounded cost and `d₁²` bounds wall time. Each
+stage step also shifts, slices, truncates and reduces every factor term by
+term, `O(d₁)` work per box cell, which still carries most of the time on these
+rungs, so the ratio to `d₁²` falls. The result hash walks `O(d₁)` terms,
+below the bound. -/
 setup_benchmark runMainDegree n => n * n
   with prep := mainDegreeInput
   where {

@@ -23,29 +23,49 @@ Times are medians per call. Every completed run matched its expected hash.
 Inputs are built at the prime 101 with images coprime mod 101. Each timed call
 runs `lift` to the coefficient bound and hashes the lifted factors.
 
+The current records are from commit `1cb1d88f8` on `hex-build`, one leased
+CPU, load average 56 to 81, in
+[`hex-mv-hensel-1cb1d88f8/phase4`](bench-results/hex-mv-hensel-1cb1d88f8/phase4/):
+`hensel-parametric.json` runs the two parametric targets with three outer
+trials, and `hensel-all.json` reruns every registration unchanged. Every row
+matched its expected hash.
+
 **Parametric registrations.**
 
-| target | model | schedule | medians | verdict |
+| target | model | schedule | medians (run / rerun) | verdict |
 |---|---|---|---|---|
-| `runMainDegree` | `d₁²` (derived: a fixed number of univariate solves of degree `d₁`, word-sized coefficients) | `d₁` = 5, 10, 20, 40, 80 at `v = 3` | 0.44, 1.14, 3.28, 11.8, 45.3 ms | inconclusive, β = −0.22 |
-| `runCoefficientSize` | `(l+1)²` (cited upper bound from the SPEC) | `k` = 7 … 255 | 2.40, 3.26, 4.50, 6.65, 10.5, 18.3 ms | inconclusive, β = −1.35 |
+| `runMainDegree` | `d₁²` (derived upper bound: a fixed number of univariate solves of degree `d₁`, word-sized coefficients) | `d₁` = 5, 10, 20, 40, 80 at `v = 3` | 0.222, 0.423, 0.814, 1.84, 4.66 / 0.224, 0.424, 0.822, 1.86, 4.64 ms | inconclusive, β = -0.84 / -0.85 |
+| `runCoefficientSize` | `(l+1)²` (cited upper bound from the SPEC) | `k` = 7 … 255 | 1.14, 1.64, 3, 5.22, 7.74, 19.3 / 1.16, 1.62, 2.57, 4.36, 9.71, 15.3 ms | inconclusive, β = -1.13 / -1.14 |
 
-The main-degree ratio falls from 17 700 to 7 085 and flattens: the local
-exponent between 40 and 80 is 1.94. That fits lower-order per-cell costs that
-fade as `d₁` grows into the declared `d₁²` term. Coefficient size grows much
-more slowly than `l²` (0.8 power over the last doubling), so it satisfies the
-SPEC's "grow with `l²` and not faster" bound.
+Both verdicts are inconclusive because time grows more slowly than the
+declared bound, not faster. For main degree the local exponents over
+successive doublings are 0.93, 0.94, 1.18 and 1.34. The lift's
+`O(d₁²)` work is the univariate solves (`solveUni`'s products and remainders
+of degree `d₁`) and the stage products; around it every stage step also
+shifts, slices, truncates and reduces each factor and the error term term by
+term, `O(d₁)` work per box cell with per-term allocation. A sum `a·d₁ + b·d₁²`
+predicts local exponents rising from 1 towards 2; read this way, the
+measured 1.34 between 40 and 80 puts the quadratic term at roughly 40% of the
+time at `d₁ = 80`. Flat leaf profiles at `d₁` = 5 and 80
+(`profile-main5.txt`, `profile-main80.txt`, summed by `categorize.py`) agree:
+samples in the univariate arithmetic (`DensePoly` products, `zMul`, `zSub`,
+`remUnitAux`, `reduceUni`, `symMod`) are 1.4% at `d₁ = 5` and 12.1% at
+`d₁ = 80`, while those in multivariate term handling fall from 10.4% to 5.2%;
+the remaining 72–74% is allocation and runtime support shared by both. The
+lower-order term therefore accounts for the falling ratio, and `d₁²` remains
+the bound. Coefficient size grows much more slowly than `l²`, so it satisfies
+the SPEC's "grow with `l²` and not faster" bound.
 
 **Representative observations** (fixed registrations; no model claimed):
 
 | family | rungs | medians |
 |---|---|---|
-| factor count | `r` = 2, 4, 6, 8 | 0.119, 0.686, 2.61, 7.55 ms |
-| variable count | `v` = 2 … 6 | 0.062, 0.198, 0.719, 2.75, 11.3 ms |
-| nonconstant leading coefficient | `e` = 2, 6 | 0.882, 13.6 ms |
-| sparse target | `k` = 4, 8 | 1.71, 12.1 ms |
+| factor count | `r` = 2, 4, 6, 8 | 0.0701, 0.223, 0.512, 1.01 ms |
+| variable count | `v` = 2 … 6 | 0.0433, 0.121, 0.357, 1.03, 2.87 ms |
+| nonconstant leading coefficient | `e` = 2, 6 | 0.286, 1.02 ms |
+| sparse target | `k` = 4, 8 | 0.423, 1.5 ms |
 
-Each extra variable costs about 3.2–4.1×, which is consistent with the
+Each extra variable costs about 2.8–2.9×, which is consistent with the
 `∏(d_j + 1)` recursion at degree about 2 in each variable.
 
 ## hex-mv-factor

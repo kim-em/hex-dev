@@ -21,7 +21,7 @@ family models adjacent to their registrations:
 | `runPolyNormalize` | canonical unit normalization | `n` |
 | `runPolyIsUnit` | unit recognition plus support-size observation | `n` |
 | `runToUnivariate` | recursive-view construction | `n * log2 (n + 1)` |
-| `runCofactor` | exact division by a three-term divisor | `n * n * log2 (n + 1)` |
+| `runCofactor` | exact division by a three-term divisor | `n * n` |
 
 The route-dependent operations select **mode 3**. `maxSecondsPerCall` remains
 only a child-process safety cap. Each timed function separately measures its
@@ -103,9 +103,11 @@ different algorithms.
 
 ## Verdicts
 
-The native scientific measurements used clean commit
-`9f668741293267bd9bad3e84ab294b425dbbe9f3` on `chungus2` (AMD EPYC 9455
-48-Core Processor, x86-64 Linux), Lean `4.34.0-rc2`, and lean-bench `0.1.0`.
+The scientific runs used commit `1cb1d88f856a9dce9820096af2d9199b45b888dd`
+on `hex-build` (AMD EPYC 9R14, x86-64 Linux), Lean `4.37.0-rc2`, and
+lean-bench `0.1.0`, one leased CPU, load average 56 to 149. Its exports record
+`git_dirty = true` for untracked run scripts only. The script, logs and
+exports are in [`hex-mv-gcd-1cb1d88f8/phase4`](bench-results/hex-mv-gcd-1cb1d88f8/phase4/run.sh).
 The parametric command was:
 
 ```sh
@@ -114,101 +116,62 @@ The parametric command was:
   Hex.MvGcdBench.runPrimPart Hex.MvGcdBench.runScalarContent \
   Hex.MvGcdBench.runPolyNormalize Hex.MvGcdBench.runPolyIsUnit \
   Hex.MvGcdBench.runToUnivariate Hex.MvGcdBench.runCofactor \
-  --outer-trials 3 \
-  --export-file reports/bench-results/hex-mv-gcd-parametric-9f668741-chungus2.json
+  --outer-trials 3 --export-file gcd-parametric.json
 ```
 
-The export has SHA-256
-`26f1abd998600b65d021faaece472aecbada993c4a4e54e73d145985d15c104b`.
-Every target is consistent with its declared complexity, and every successful
-rung has a stable result hash.
+The export has SHA-256 `064fbfd0751105306aeb3a2cab000c7c4ab3b22587e1962b076aba58c36210d9`. Every target is
+consistent with its declared complexity, and every successful rung has a
+stable result hash.
 
 | target | successful rungs | first → last median | residual slope β | normalized cost | verdict |
 |---|---:|---:|---:|---:|---|
-| `runMonoContent` | 1,024…32,768 | 0.040836 → 1.331567 ms | +0.017 | 39.073…40.816 | consistent |
-| `runContent` | 1,024…32,768 | 0.087049 → 2.807116 ms | +0.009 | 83.867…86.923 | consistent |
-| `runPrimPart` | 1,024…32,768 | 0.130134 → 4.303801 ms | +0.014 | 127.107…132.692 | consistent |
-| `runScalarContent` | 1,024…32,768 | 0.086847 → 2.803139 ms | +0.006 | 84.137…86.528 | consistent |
-| `runPolyNormalize` | 1,024…32,768 | 0.570747 → 28.437856 ms | +0.118 | 628.975…867.854 | consistent |
-| `runPolyIsUnit` | 1,024…32,768 | 0.013548 → 0.460737 ms | +0.036 | 12.969…14.273 | consistent |
-| `runToUnivariate` | 1,024…32,768 | 0.074391 → 2.530061 ms | −0.087 | 5.147…6.642 | consistent |
-| `runCofactor` | 16…128 | 0.681820 → 60.192990 ms | −0.110 | 524.841…665.840 | consistent |
+| `runMonoContent` | 1,024…32,768 | 0.047895 → 1.442409 ms | −0.015 | 43.577…45.945 | consistent |
+| `runContent` | 1,024…32,768 | 0.113510 → 3.674826 ms | +0.004 | 110.638…112.147 | consistent |
+| `runPrimPart` | 1,024…32,768 | 0.159733 → 5.179121 ms | +0.005 | 155.613…158.070 | consistent |
+| `runScalarContent` | 1,024…32,768 | 0.114103 → 3.660104 ms | +0.003 | 110.508…111.761 | consistent |
+| `runPolyNormalize` | 1,024…32,768 | 0.126747 → 4.103998 ms | +0.010 | 122.439…125.531 | consistent |
+| `runPolyIsUnit` | 1,024…32,768 | 0.006193 → 0.206580 ms | +0.009 | 6.022…6.304 | consistent |
+| `runToUnivariate` | 1,024…32,768 | 0.089616 → 2.979311 ms | −0.092 | 6.061…7.825 | consistent |
+| `runCofactor` | 16…128 | 0.162705 → 9.946889 ms | −0.023 | 585.011…635.567 | consistent |
 
-The old 31-row clean export remains the attempted-schedule record:
+`runCofactor`'s exact division is Monagan–Pearce heap division, which costs
+`O(t_q · t_g · log t_g)`. The quotient has `(n + 1)²` terms and the divisor
+three, so the heap holds at most two entries and the cost is quadratic.
 
-```sh
-.lake/build/bin/hexmvgcd_bench run --filter Hex.MvGcdBench.Matrix \
-  --export-file reports/bench-results/hex-mv-gcd-native-9f668741-chungus2.json
-```
+The earlier exports remain the attempted-schedule records:
+`hex-mv-gcd-parametric-9f668741-chungus2.json` and the 31-row
+`hex-mv-gcd-native-9f668741-chungus2.json` (SHA-256
+`db83de71181514f5d1753f063ddc00a4f14fa744bfe6ac22369faf6777b328dd`), whose
+timings record the mode-selection attempts summarized above and are not
+performance verdicts. The old bounded sparse probes there returned zero after
+a single Brown image; because they did not complete the advertised gcd
+operation, the suite does not register them.
 
-Its 31 results have SHA-256
-`db83de71181514f5d1753f063ddc00a4f14fa744bfe6ac22369faf6777b328dd`;
-all expected hashes matched. These timings record the mode-selection attempts
-summarized above; they are not treated as performance verdicts.
-
-| family | shape | median |
-|---|---|---:|
-| `coprime-pairs`, dense | arity 2 / 3 / 4 / 5 / 6 / 7 / 8 | 0.031529 / 0.076255 / 0.194593 / 0.510707 / 1.316512 / 3.389256 / 8.796764 ms |
-| `coprime-pairs`, sparse | arity 2 / 3 / 4 / 5 / 6 / 7 / 8 | 0.023896 / 0.034914 / 0.050569 / 0.069721 / 0.090873 / 0.115566 / 0.145886 ms |
-| `dense-gcds` | 3d5 / 3d10 / 3d20 / 4d5 / 5d5 | 77.614 / 579.806 / 3,235.495 / 1,372.302 / 11,904.753 ms |
-| `sparse-stress` | 5d4096 / 8d4096 / 12d4096 | 0.846785 / 1.425774 / 5.224447 ms |
-| `rational` | 3d5 / 3d10 / 3d20 / 4d5 / 5d5 | 24.712 / 184.659 / 1,559.791 / 255.569 / 2,355.822 ms |
-| `squarefree` | 2m1 / 3m1-to-5 / 4m7 / 5m2357 | 0.180261 / 1,715.168 / 90.370 / 119.607 ms |
-
-The old bounded sparse probes all returned zero after a single Brown image.
-Because they did not complete the advertised gcd operation, the replacement
-suite removes them rather than treating a fast decline as coverage.
-
-The clean mode-3 export used commit
-`393bc49257568c6ad7ab400d1ca709f631e14153` on the same host and toolchain:
-
-```sh
-.lake/build/bin/hexmvgcd_bench run \
-  Hex.MvGcdBench.runContentInFixed \
-  Hex.MvGcdBench.runPrimPartInFixed \
-  Hex.MvGcdBench.runGcdFixed \
-  Hex.MvGcdBench.runCofactorsFixed \
-  Hex.MvGcdBench.runIsCoprimeFixed \
-  Hex.MvGcdBench.runGcdListFixed \
-  Hex.MvGcdBench.runLcmFixed \
-  Hex.MvGcdBench.runSqfDecompFixed \
-  Hex.MvGcdBench.runRadicalFixed \
-  Hex.MvGcdBench.runIsSquarefreeFixed \
-  Hex.MvGcdBench.Matrix.runDenseCoprime8 \
-  Hex.MvGcdBench.Matrix.runSparseCoprime8 \
-  Hex.MvGcdBench.Matrix.runDenseGcd5d5 \
-  Hex.MvGcdBench.Matrix.runSparseStress5d16 \
-  Hex.MvGcdBench.runSwell5 \
-  Hex.MvGcdBench.Matrix.runRationalGcd5d5 \
-  Hex.MvGcdBench.Matrix.runSquarefree3m1to5 \
-  --export-file /tmp/hex-mv-gcd-mode3-393bc492-chungus2.json
-```
-
-The stored 17-result export is
-`reports/bench-results/hex-mv-gcd-mode3-393bc492-chungus2.json`, with SHA-256
-`a2d85b441031c462cc26d548cd68d290b976336c5ace2ac02f331c0718fafec0`.
-Its environment records `git_dirty = false`; every repeat completed, every
-repeat hash agreed, and all 17 expected hashes matched.
+The mode-3 export, from the same run, is `gcd-mode3.json`, SHA-256
+`2b4b42406c9deb4ba810886c07475cada41c3fea9ce0358a40a0d1519d2a72e8`. Every repeat completed, every repeat hash agreed,
+and all 19 expected hashes matched.
 
 | target | median | body budget |
 |---|---:|---:|
-| `runContentInFixed` | 1.095 ms | 10 ms |
-| `runPrimPartInFixed` | 1.357 ms | 15 ms |
-| `runGcdFixed` | 3.529 ms | 30 ms |
-| `runCofactorsFixed` | 3.445 ms | 60 ms |
-| `runIsCoprimeFixed` | 3.360 ms | 35 ms |
-| `runGcdListFixed` | 5.092 ms | 60 ms |
-| `runLcmFixed` | 3.468 ms | 35 ms |
-| `runSqfDecompFixed` | 248.441 ms | 1 s |
-| `runRadicalFixed` | 247.776 ms | 1 s |
-| `runIsSquarefreeFixed` | 244.758 ms | 1 s |
-| `Matrix.runDenseCoprime8` | 558.816 ms | 2 s |
-| `Matrix.runSparseCoprime8` | 519.612 ms | 2 s |
-| `Matrix.runDenseGcd5d5` | 16.466 s | 50 s |
-| `Matrix.runSparseStress5d16` | 1.097 s | 4 s |
-| `runSwell5` | 0.736 ms | 10 ms |
-| `Matrix.runRationalGcd5d5` | 3.230 s | 10 s |
-| `Matrix.runSquarefree3m1to5` | 2.405 s | 8 s |
+| `runContentInFixed` | 1.043 ms | 10 ms |
+| `runPrimPartInFixed` | 1.07 ms | 15 ms |
+| `runGcdFixed` | 0.5286 ms | 30 ms |
+| `runCofactorsFixed` | 0.5273 ms | 60 ms |
+| `runIsCoprimeFixed` | 0.5289 ms | 35 ms |
+| `runGcdListFixed` | 0.8087 ms | 60 ms |
+| `runLcmFixed` | 0.5433 ms | 35 ms |
+| `runSqfDecompFixed` | 6.247 ms | 1 s |
+| `runRadicalFixed` | 4.448 ms | 1 s |
+| `runIsSquarefreeFixed` | 4.104 ms | 1 s |
+| `Matrix.runDenseCoprime8` | 4.282 ms | 100 ms |
+| `Matrix.runSparseCoprime8` | 0.5443 ms | 100 ms |
+| `Matrix.runDenseGcd5d5` | 1423 ms | 50 s |
+| `Matrix.runSparseStress5d16` | 8.053 ms | 4 s |
+| `Matrix.runSparseStress8d16` | 42.04 ms | 1 s |
+| `Matrix.runSparseStress12d16` | 243.6 ms | 2 s |
+| `runSwell5` | 0.5324 ms | 10 ms |
+| `Matrix.runRationalGcd5d5` | 419.7 ms | 10 s |
+| `Matrix.runSquarefree3m1to5` | 247.6 ms | 8 s |
 
 The table reports lean-bench's whole-runner medians. Input preparation occurs
 before the internal body stopwatch, so these values conservatively include
@@ -310,68 +273,65 @@ matched `ComparatorCases` arms are 2.8× dense and 4.2× sparse.
 
 ## Comparator Ratios
 
-The matched run used the same clean commit and host, python-flint `0.9.0`
-with FLINT `3.6.0`, and Singular `4.4.1`:
+The matched runs come from the run of the previous section, with python-flint
+`0.9.0` on FLINT `3.6.0` and Singular `4.4.1`. Each family endpoint is one
+`compare` of its Hex, FLINT and Singular arms
+(`cmp-<endpoint>.json`); every one of the 16 groups reports that all
+functions agree on output, and every expected hash matched. The route-1
+groups ran a second time with the arms in reverse order
+(`cmp-<endpoint>-rev.json`), again all agreeing. The empty-call medians
+(`gcd-overhead.json`) are 15.28 µs for FLINT and 35.91 µs for
+Singular, below 50% of each comparator's fastest point, so every ratio is
+eligible. Ratios are Hex/comparator; adjusted ratios subtract that
+comparator's empty-call median first.
 
-```sh
-HEX_FLINT_BENCH_PYTHON=/tmp/hex-mvgcd-flint-venv/bin/python \
-HEX_SINGULAR_COMMAND=/nix/store/kzxqrr5bhcwmzhg0jmb6bxs9fxnyznlv-singular-4.4.1/bin/Singular \
-  .lake/build/bin/hexmvgcd_bench run --tag mv-gcd-comparator \
-  --export-file reports/bench-results/hex-mv-gcd-comparators-9f668741-chungus2.json
-```
+| family | endpoint | Hex | FLINT | raw | adjusted | Singular | raw | adjusted |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `coprime-pairs` | dense 2 | 0.01867 ms | 0.04565 ms | 0.41× | 0.61× | 0.07522 ms | 0.25× | 0.47× |
+| `coprime-pairs` | sparse 8 | 0.04888 ms | 0.116 ms | 0.42× | 0.49× | 0.1507 ms | 0.32× | 0.43× |
+| `coprime route 1` | dense 8 | 4.383 ms | 1.926 ms | 2.28× | 2.29× | 2.582 ms | 1.70× | 1.72× |
+| `coprime route 1` | sparse 8 | 0.5451 ms | 0.1312 ms | 4.16× | 4.70× | 0.1661 ms | 3.28× | 4.19× |
+| `dense-gcds` | 3d5 | 1.545 ms | 2.06 ms | 0.75× | 0.76× | 2.893 ms | 0.53× | 0.54× |
+| `dense-gcds` | 4d5 | 11.19 ms | 13.47 ms | 0.83× | 0.83× | 20.06 ms | 0.56× | 0.56× |
+| `sparse-stress` | 5d4 | 5.137 ms | 0.5283 ms | 9.72× | 10.01× | 0.6385 ms | 8.04× | 8.52× |
+| `sparse-stress` | 5d16 | 7.93 ms | 0.8494 ms | 9.34× | 9.51× | 0.9743 ms | 8.14× | 8.45× |
+| `swell` | degree 3 | 0.3391 ms | 0.08049 ms | 4.21× | 5.20× | 0.1214 ms | 2.79× | 3.97× |
+| `swell` | degree 5 | 0.3654 ms | 0.0792 ms | 4.61× | 5.72× | 0.1266 ms | 2.89× | 4.03× |
+| `rational` | 3d5 | 8.055 ms | 2.67 ms | 3.02× | 3.03× | 3.481 ms | 2.31× | 2.34× |
+| `rational` | 4d5 | 56.46 ms | 17.94 ms | 3.15× | 3.15× | 25.06 ms | 2.25× | 2.26× |
+| `squarefree` | 2m1 | 0.07462 ms | 0.03849 ms | 1.94× | 3.22× | 0.07862 ms | 0.95× | 1.75× |
+| `squarefree` | 4m7 | 33.52 ms | 0.9021 ms | 37.16× | 37.80× | 1.781 ms | 18.82× | 19.21× |
+| `cofactor-heavy` | degree 16 | 0.1636 ms | 0.9296 ms | 0.18× | 0.18× | 1.676 ms | 0.10× | 0.10× |
+| `cofactor-heavy` | degree 64 | 2.408 ms | 15.09 ms | 0.16× | 0.16× | 25.72 ms | 0.09× | 0.09× |
 
-The 42-result export has SHA-256
-`cbbb9efcbc237d1eb31c9ed5342e0d579dae9e5b62f05bc9b0aa9d4da4ec364d`.
-All repeats agreed, all expected hashes matched, and no call hit the ten-second
-comparator cap. A separate export at
-`reports/bench-results/hex-mv-gcd-overhead-9f668741-chungus2.json` has SHA-256
-`69a0bbb6479b3d3106775366f6263ee1be1aa0c76cb6d919588d9a1e920a6e81`.
-The persistent empty-call medians are 6.202 µs for FLINT and 11.118 µs for
-Singular. Both are below 50% of even their fastest comparator point, so every
-ratio below is eligible. Ratios are Hex/comparator; adjusted ratios subtract
-that comparator's empty-call median first.
+Route-1 medians in the forward (Hex, FLINT, Singular) and reverse order:
 
-| family | endpoint | Hex | comparator | comparator time | raw ratio | adjusted ratio |
-|---|---|---:|---|---:|---:|---:|
-| `coprime-pairs` | dense 2 | 0.031819 ms | FLINT | 0.019753 ms | 1.611× | 2.348× |
-| `coprime-pairs` | dense 2 | 0.031819 ms | Singular | 0.034955 ms | 0.910× | 1.335× |
-| `coprime-pairs` | sparse 8 | 0.144887 ms | FLINT | 0.062741 ms | 2.309× | 2.563× |
-| `coprime-pairs` | sparse 8 | 0.144887 ms | Singular | 0.091760 ms | 1.579× | 1.797× |
-| `dense-gcds` | 3d5 | 7.481040 ms | FLINT | 1.200338 ms | 6.232× | 6.265× |
-| `dense-gcds` | 3d5 | 7.481040 ms | Singular | 2.249339 ms | 3.326× | 3.342× |
-| `dense-gcds` | 4d5 | 84.717797 ms | FLINT | 7.584241 ms | 11.170× | 11.179× |
-| `dense-gcds` | 4d5 | 84.717797 ms | Singular | 15.734147 ms | 5.384× | 5.388× |
-| `sparse-stress` | 5d4 | 22.483131 ms | FLINT | 0.299943 ms | 74.958× | 76.541× |
-| `sparse-stress` | 5d4 | 22.483131 ms | Singular | 0.420153 ms | 53.512× | 54.966× |
-| `sparse-stress` | 5d16 | 979.165697 ms | FLINT | 0.529949 ms | 1,847.660× | 1,869.539× |
-| `sparse-stress` | 5d16 | 979.165697 ms | Singular | 0.654791 ms | 1,495.387× | 1,521.216× |
-| `swell` | degree 3 | 0.730383 ms | FLINT | 0.035981 ms | 20.299× | 24.527× |
-| `swell` | degree 3 | 0.730383 ms | Singular | 0.062626 ms | 11.663× | 14.180× |
-| `swell` | degree 5 | 1.142088 ms | FLINT | 0.035581 ms | 32.098× | 38.874× |
-| `swell` | degree 5 | 1.142088 ms | Singular | 0.062602 ms | 18.244× | 22.183× |
-| `rational` | 3d5 | 25.267906 ms | FLINT | 1.543001 ms | 16.376× | 16.442× |
-| `rational` | 3d5 | 25.267906 ms | Singular | 2.736889 ms | 9.232× | 9.270× |
-| `rational` | 4d5 | 259.773851 ms | FLINT | 10.134090 ms | 25.634× | 25.649× |
-| `rational` | 4d5 | 259.773851 ms | Singular | 19.328147 ms | 13.440× | 13.448× |
-| `squarefree` | 2m1 | 0.179964 ms | FLINT | 0.015555 ms | 11.570× | 19.241× |
-| `squarefree` | 2m1 | 0.179964 ms | Singular | 0.028192 ms | 6.384× | 10.540× |
-| `squarefree` | 4m7 | 90.772275 ms | FLINT | 0.513391 ms | 176.809× | 178.971× |
-| `squarefree` | 4m7 | 90.772275 ms | Singular | 1.334308 ms | 68.029× | 68.601× |
-| `cofactor-heavy` | degree 16 | 0.702746 ms | FLINT | 0.510176 ms | 1.377× | 1.394× |
-| `cofactor-heavy` | degree 16 | 0.702746 ms | Singular | 1.365008 ms | 0.515× | 0.519× |
-| `cofactor-heavy` | degree 64 | 13.713890 ms | FLINT | 7.846452 ms | 1.748× | 1.749× |
-| `cofactor-heavy` | degree 64 | 13.713890 ms | Singular | 20.382051 ms | 0.673× | 0.673× |
+| endpoint | Hex | FLINT | Singular |
+|---|---:|---:|---:|
+| dense 8 | 4.383 / 4.328 ms | 1.926 / 1.928 ms | 2.582 / 2.571 ms |
+| sparse 8 | 0.5451 / 0.5401 ms | 0.1312 / 0.1304 ms | 0.1661 / 0.1666 ms |
 
-The old coprime comparator endpoints are now explicitly limited evidence:
-because `(f, f + 1)` takes Hex's one-step-remainder prepass, their largest
-adjusted ratio of 2.563× does not measure the modular coprimality route. The
-new native route-1 gates establish the operation budget, but no matched
-external rerun is claimed here. The sparse, squarefree, swell, rational, and
-old coprime ratios remain informational and expose representation, protocol,
-and route differences rather than Phase-4 ceilings.
+The repeated-factor gcd `gcd(p, ∂₀p)` against FLINT (`cmp-repeated-<rung>.json`,
+all six groups agreeing):
 
-The required comparator-runtime plots are generated by
-`scripts/plots/hex-mv-gcd-comparator.py`:
+| rung | Hex | FLINT | raw | adjusted |
+|---|---:|---:|---:|---:|
+| `2e2m21` | 0.2656 ms | 0.1825 ms | 1.46× | 1.59× |
+| `3e2m21` | 1.871 ms | 1.521 ms | 1.23× | 1.24× |
+| `3e2m3` | 1.501 ms | 1.061 ms | 1.41× | 1.44× |
+| `3e1m123` | 1.042 ms | 0.6835 ms | 1.52× | 1.56× |
+| `4e1m21` | 0.6774 ms | 0.5844 ms | 1.16× | 1.19× |
+| `4e2m21` | 17.21 ms | 8.261 ms | 2.08× | 2.09× |
+
+The coprime-pairs endpoints take Hex's one-step-remainder prepass on
+`(f, f + 1)` and do not measure the modular route; the route-1 rows do. The
+sparse, squarefree, swell, rational and coprime ratios are informational: the
+SPEC sets no external performance target, and they expose representation,
+protocol and route differences.
+
+The comparator-runtime plots, generated by
+`scripts/plots/hex-mv-gcd-comparator.py`, draw the earlier 42-result export
+`hex-mv-gcd-comparators-9f668741-chungus2.json`:
 
 ![coprime-pairs comparator](figures/hex-mv-gcd-comparator-coprime-pairs.svg)
 
@@ -469,10 +429,3 @@ compares `89cb5920c` (A) with the same tree taking the supply from
 
 The two targets on the arity-5, degree-16 sparse input drop by 4.2x to 4.3x;
 the other two are unchanged within 0.13 ms.
-
-## Concerns
-
-The route-1 coprime pairs are 2.8× (dense) and 4.2× (sparse) FLINT. `libraries.yml` remains at phase
-3 because phase-4 promotion is dependency-coupled: `HexMvPoly`, `HexPoly`, and
-`HexPolyFp` are still below phase 4. Re-promotion must wait for those upstream
-entries, as reported by `scripts/status.py`.
