@@ -16,10 +16,12 @@ and the final context checks its own sign and selected-sign claims about the
 carried `β`, `α` and `ε`: `β` is the selected root of `z² - α` on `(0, 2)`, above `ε`.
 Arithmetic claims record the expressions producing their values, including
 `α⁻¹ · 2 = α`, `2 / α = α` and `1/ε > 1`, and reject inverses of zero.
-The native packing records `y² ≡ α` behind `β · β`, `z² ≡ α` at the refreshed
-descriptor of `β`'s root and the generator squares at each level of `β`'s
-suffix are routed through `Packing.ofAlgebraic` into the same claims, and the
-executable fixture checks the final-context packing claim with `Sample.check?`.
+The native packing record `y² ≡ α` behind `β · β` becomes an owner claim, the
+record `z² ≡ α` at the refreshed descriptor of `β`'s root becomes a
+final-context packing claim (both converted by `Sample.Native.toPacking`), and
+the generator squares at each level of `β`'s suffix are supplied as the owner's
+separate packing records (`Origin.Packings.ofNative`); the executable fixture
+checks the final-context packing claim with `Sample.check?`.
 The executable fixture checks the exports and claims; `export_holds` proves separately that a
 successful export with a base realization and accepted final-context claims has one ordinary
 reader, via `Live.Collection.realizeClaims`, for the obligations reached, and the proof of
