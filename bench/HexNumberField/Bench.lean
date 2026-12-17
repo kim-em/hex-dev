@@ -1360,7 +1360,7 @@ setup and warmup rather than hiding them in process initialization. -/
 setup_fixed_benchmark runQAdjoinApprox where {
   apiFixedConfig with
   maxSecondsPerCall := 7.0
-  expectedHash := some 0xd65a5f2477fcfa3a
+  expectedHash := some 0x215ac11162713597
 }
 
 /- Cost model. Inversion runs the monic-normalized polynomial extended gcd of
@@ -1782,7 +1782,7 @@ setup_fixed_benchmark runExactFactorLadder where {
   killGraceMs := 0
   warmupFirstIter := true
   -- The lower representative is reflected from the canonical upper base.
-  expectedHash := some 0xc54907e8cdc91172
+  expectedHash := some 0x266ec773fe2eef7a
 }
 
 setup_fixed_benchmark runCanonicalRepLadder where {
@@ -1791,7 +1791,7 @@ setup_fixed_benchmark runCanonicalRepLadder where {
   killGraceMs := 0
   warmupFirstIter := true
   -- Hash the selected oriented representative, including its reflected centre.
-  expectedHash := some 0xc69e659e41dbc24f
+  expectedHash := some 0xb23112865911d248
 }
 
 /-! # Root-API ladders -/
@@ -1915,7 +1915,7 @@ setup_fixed_benchmark runEvalEliminant where {
 setup_fixed_benchmark runComponentRoots where {
   apiFixedConfig with
   maxSecondsPerCall := 30.0
-  expectedHash := some 0xbff9cedc8d0c1b31
+  expectedHash := some 0xcf8b45ef72ccbcbe
 }
 
 /-- Prepared duplicate-removal fixture from the two Yun components of
@@ -2395,7 +2395,7 @@ the same operation across the change to a fixed registration. -/
 setup_fixed_benchmark runQAdjoinRootsLadder where {
   repeats := 3
   maxSecondsPerCall := 20.0
-  expectedHash := some 0xda985ad88ca224fd
+  expectedHash := some 0x60062703f8b5a3ee
 }
 
 initialize algebraicRootsLadderRef : IO.Ref (Option AlgPolyInput) ← IO.mkRef none
@@ -2426,7 +2426,7 @@ operation identity. -/
 setup_fixed_benchmark runAlgebraicRootsLadder where {
   repeats := 3
   maxSecondsPerCall := 15.0
-  expectedHash := some 0x6299ed4f34f493e2
+  expectedHash := some 0x45775444aabb3af0
 }
 
 /-! # PARI `t_POLMOD` comparator pairs

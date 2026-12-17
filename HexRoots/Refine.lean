@@ -95,8 +95,9 @@ end Component
     *doubled* stored square (half-width `2·2^{−prec}` ≥ the disc radius
     `√2·2^{−prec}`) restores the cover for both certificate forms, at
     the cost of one precision level, which the strictly-finer adoption
-    guard in `isolateLoop` still absorbs (a Newton jump gains at least
-    two levels). -/
+    guard in `isolateLoop` usually absorbs (a Newton jump requests at
+    least two levels; `IsolationLoop.step` checks the actual precision and
+    subdivides otherwise). -/
 @[expose] def Certified.toComponent {p : ZPoly} : Certified p → Component
   | .atom iso => ⟨#[iso.square.doubled], 1⟩
   | .cluster cl => ⟨#[(encSquare cl.squares).doubled], cl.k⟩
@@ -240,7 +241,10 @@ and re-merges components across the whole search. -/
       refineFastLoop p target strategy fuel <|
         IsolationLoop.nextLocal p target tried
 
-/-- Precision lost per refinement round under `strategy`. A Newton-Kantorovich
+/-- Precision lost per refinement round under `strategy`, in a model that
+assumes every Newton jump is accepted at the doubling target and omits the
+coefficient-dependent loss of `TaylorShift.contraction`; the fast pass can take
+more rounds than the model predicts. In the model a Newton-Kantorovich
 atom certified on a component of precision `c` has precision `2c - 3`, and each
 later round maps `a` to `2a - 5`. The Pellet form doubles the enclosing square
 once more, giving `2c - 4` and `a ↦ 2a - 6`. With loss `l`, the first atom is
@@ -448,7 +452,8 @@ end IsolationLoop
           IsolationLoop.next p target tried
 
 /-- Refine to `target` precision. A bounded pass along the atom's own lineage
-keeps the usual Newton path, which roughly doubles the correct bits per step.
+keeps the usual Newton path, which in the quadratic regime roughly doubles the
+correct bits per step.
 If that pass does not produce exactly one atom at the target precision,
 refinement starts again from the input under the full driver, which re-splits
 and re-merges components across the whole search. -/
