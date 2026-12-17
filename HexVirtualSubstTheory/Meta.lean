@@ -205,17 +205,21 @@ def firstPivot (budget : Budget) (m : Nat) (ψ : Formula) (ks : Thunk (List (Nat
 in turn, at most `k` of them: at each, the first equation of the current formula
 that is a pivot within the work budget, with every intermediate formula within
 the node and term budgets. -/
-def batchSel (budget : Budget) : Nat → Nat → Formula → List Nat
-  | 0, _, _ | _, 0, _ => []
-  | k + 1, m + 1, ψ =>
+def batchSel (budget : Budget) (k m : Nat) (ψ : Formula) : List Nat :=
+  go k m ψ #[]
+where
+  /-- `batchSel` with the pivots found so far in `acc`, in constant stack. -/
+  go : Nat → Nat → Formula → Array Nat → List Nat
+  | 0, _, _, acc | _, 0, _, acc => acc.toList
+  | k + 1, m + 1, ψ, acc =>
     match firstPivot budget m ψ (Thunk.mk fun _ => Gauss.rowExps m ψ) true 0
         (Gauss.equations false ψ) with
-    | none => []
+    | none => acc.toList
     | some (i, b, c) =>
       let ψ' := Gauss.substFormula m b c ψ
       if Formula.nodeCount ψ' ≤ budget.maxNodes && Formula.termCount ψ' ≤ budget.maxTerms then
-        i :: batchSel budget k m ψ'
-      else []
+        go k m ψ' (acc.push i)
+      else acc.toList
 
 /-- Exchange entries `j` and `k` of `a` as `swapList 0 j k` does on its list. -/
 def swapAt (a : Array Nat) (j k : Nat) : Array Nat :=
@@ -345,54 +349,64 @@ def traceProof (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
     (items : Array TraceItem) : MetaM (Expr × List Quantifier × Formula) := do
   let B := quoteBudget budget
   let qT := mkConst ``Quantifier
-  let quoteQs (l : List Quantifier) : MetaM Expr := mkListLit qT (l.map quoteQuantifier)
+  let qsA := qs.toArray
+  -- Every prefix reached is `qs.take l`; each is quoted once and shared by the edges using it.
+  let prefixes ← IO.mkRef ({} : Std.HashMap Nat Expr)
+  let quotePrefix (l : Nat) : MetaM Expr := do
+    if let some e := (← prefixes.get)[l]? then return e
+    let e ← mkListLit qT ((qsA.extract 0 l).toList.map quoteQuantifier)
+    prefixes.modify (·.insert l e)
+    return e
   let ty ← mkArrow (mkApp (mkConst ``Fin) (mkNatLit n)) (mkConst ``Real)
-  let prop (l : List Quantifier) (f : Formula) (ρ : Expr) : MetaM Expr := do
-    return mkApp4 (mkConst ``Kernel.prenexToProp) (mkNatLit n) (← quoteQs l) (quoteFormula f) ρ
+  let prop (lE fE ρ : Expr) : Expr :=
+    mkApp4 (mkConst ``Kernel.prenexToProp) (mkNatLit n) lE fE ρ
   let boolTrue := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
   let le := fun (x y : Nat) => mkApp3 (mkConst ``Nat.le_of_ble_eq_true) (mkNatLit x) (mkNatLit y)
     boolTrue
   let natT := mkConst ``Nat
-  -- The per-step kernel equations, which do not depend on the valuation.
-  let mut cur := qs
+  -- The per-step kernel equations, which do not depend on the valuation: each edge with the
+  -- quoted prefix and matrix at both of its ends.
+  let mut len := qsA.size
   let mut φk := φ
-  let mut eqs : Array (List Quantifier × Formula × List Quantifier × Formula × Expr) := #[]
+  let φ0E := quoteFormula φ
+  let mut φE := φ0E
+  let mut eqs : Array (Expr × Expr × Expr × Expr × Expr) := #[]
   for item in items do
-    let some q := cur.getLast? | throwError "virtual_subst: trace step past the prefix (implementation failure)"
+    let some q := qsA[len - 1]?.filter fun _ => 0 < len
+      | throwError "virtual_subst: trace step past the prefix (implementation failure)"
     let s := match item with | .step s .. | .batch s .. => s
     let a := s - n
-    let A := cur.take a
-    let b := cur.length - a - 1
-    let curE ← quoteQs cur
-    let AE ← quoteQs A
+    let b := len - a - 1
+    let curE ← quotePrefix len
+    let AE ← quotePrefix (min a len)
     match item with
     | .step _ j χ =>
-      let m := n + cur.length - 1
+      let m := n + len - 1
       let σ := Formula.swapTo j m φk
-      let next := cur.dropLast
+      let σE := quoteFormula σ
+      let χE := quoteFormula χ
       let mE := mkNatLit m
       let hs ← addClosedProof
-        (← mkEq (mkApp3 (mkConst ``Formula.swapTo) (mkNatLit j) mE (quoteFormula φk)) (quoteFormula σ))
-        (← mkEqRefl (quoteFormula σ))
-      let rhs := mkApp2 (mkConst ``ElimResult.success) (mkConst ``Formula) (quoteFormula χ)
+        (← mkEq (mkApp3 (mkConst ``Formula.swapTo) (mkNatLit j) mE φE) σE) (← mkEqRefl σE)
+      let rhs := mkApp2 (mkConst ``ElimResult.success) (mkConst ``Formula) χE
       let he ← addClosedProof
-        (← mkEq (mkApp4 (mkConst ``Kernel.elimQuant) (quoteQuantifier q) mE (quoteFormula σ) B) rhs)
+        (← mkEq (mkApp4 (mkConst ``Kernel.elimQuant) (quoteQuantifier q) mE σE B) rhs)
         (← mkEqRefl rhs)
-      let nextE ← quoteQs next
+      let nextE ← quotePrefix (len - 1)
       let step := mkAppN (mkConst ``Kernel.traceStep)
         #[mkNatLit n, curE, nextE, AE, quoteQuantifier q, mkNatLit b, mkNatLit j,
-          quoteFormula φk, quoteFormula σ, quoteFormula χ, B,
+          φE, σE, χE, B,
           ← mkEqRefl curE, ← mkEqRefl nextE, le (n + a) j, le j (n + a + b), hs, he]
-      eqs := eqs.push (cur, φk, next, χ, step)
-      cur := next
+      eqs := eqs.push (curE, φE, nextE, χE, step)
+      len := len - 1
       φk := χ
+      φE := χE
     | .batch _ ps sel χ =>
-      let m := n + cur.length
-      let mut hv ← mkDecideProof (← mkAppM ``RealFormula.Kernel.Body.Valid #[mkNatLit m, quoteFormula φk])
+      let m := n + len
+      let mut hv ← mkDecideProof (← mkAppM ``RealFormula.Kernel.Body.Valid #[mkNatLit m, φE])
       let hq ← mkEqRefl curE
       for (j, t) in ps do
         let σ := Formula.swapTo j t φk
-        let φE := quoteFormula φk
         let σE := quoteFormula σ
         let hs ← addClosedProof
           (← mkEq (mkApp3 (mkConst ``Formula.swapTo) (mkNatLit j) (mkNatLit t) φE) σE)
@@ -400,33 +414,33 @@ def traceProof (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
         let h := mkAppN (mkConst ``Kernel.traceSwap)
           #[mkNatLit n, curE, AE, quoteQuantifier q, mkNatLit b, mkNatLit j, mkNatLit t, φE, σE,
             hq, hv, boolTrue, hs]
-        eqs := eqs.push (cur, φk, cur, σ, ← mkAppM ``And.right #[h])
+        eqs := eqs.push (curE, φE, curE, σE, ← mkAppM ``And.right #[h])
         hv ← mkAppM ``And.left #[h]
         φk := σ
-      let next := cur.take (cur.length - sel.length)
-      let σE := quoteFormula φk
+        φE := σE
+      let χE := quoteFormula χ
       let selE ← mkListLit natT (sel.map mkNatLit)
-      let rhs := mkApp2 (mkConst ``Option.some [0]) (mkConst ``Formula) (quoteFormula χ)
+      let rhs := mkApp2 (mkConst ``Option.some [0]) (mkConst ``Formula) χE
       let he ← addClosedProof
-        (← mkEq (mkApp4 (mkConst ``Kernel.elimBatch) (quoteQuantifier q) (mkNatLit m) selE σE) rhs)
+        (← mkEq (mkApp4 (mkConst ``Kernel.elimBatch) (quoteQuantifier q) (mkNatLit m) selE φE) rhs)
         (← mkEqRefl rhs)
-      let nextE ← quoteQs next
+      let k := sel.length
+      let nextE ← quotePrefix (len - k)
       let batchStep := mkAppN (mkConst ``Kernel.traceBatch)
-        #[mkNatLit n, curE, nextE, AE, quoteQuantifier q, mkNatLit b, selE, σE, quoteFormula χ,
-          hq, ← mkEqRefl nextE, le sel.length (b + 1), he]
-      eqs := eqs.push (cur, φk, next, χ, batchStep)
-      cur := next
+        #[mkNatLit n, curE, nextE, AE, quoteQuantifier q, mkNatLit b, selE, φE, χE,
+          hq, ← mkEqRefl nextE, le k (b + 1), he]
+      eqs := eqs.push (curE, φE, nextE, χE, batchStep)
+      len := len - k
       φk := χ
-  let p0 ← withLocalDeclD `ρ ty fun ρ => do
-    let goal ← prop qs φ ρ
+      φE := χE
+  let goalE ← quotePrefix qsA.size
+  let proof ← withLocalDeclD `ρ ty fun ρ => do
+    let goal := prop goalE φ0E ρ
     let mut acc := mkApp (mkConst ``Iff.refl) goal
-    for (l, f, l', χ, step) in eqs do
-      let a ← prop l' χ ρ
-      let b ← prop l f ρ
-      acc := mkApp5 (mkConst ``Iff.trans) a b goal (mkApp step ρ) acc
+    for (lE, fE, lE', χE, step) in eqs do
+      acc := mkApp5 (mkConst ``Iff.trans) (prop lE' χE ρ) (prop lE fE ρ) goal (mkApp step ρ) acc
     mkLambdaFVars #[ρ] acc
-  let proof := p0
-  return (proof, cur, φk)
+  return (proof, (qsA.extract 0 len).toList, φk)
 
 /-- The result of eliminating quantifiers from a reified proposition. -/
 structure Elimination where
