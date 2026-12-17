@@ -13,12 +13,12 @@ public section
 /-!
 # Interpretation of `Scaled` long division
 
-Each `Scaled` operation is the shared `DensePoly` operation for the coefficient
-division `a / b := a * b⁻¹`, whose interpretation in a field is ordinary
-division. So a coefficient interpretation that reflects zero and preserves
-subtraction, multiplication and inversion carries `Scaled.divMod` and
-`Scaled.gcd` to the shared field operations (`Scaled.map_divMod`,
-`Scaled.map_gcd`) and the gcd to an associate of Mathlib's gcd
+`Scaled.divMod`, `Scaled.mod`, `Scaled.gcd` and `Scaled.xgcdLeft` return the
+same results as the shared `DensePoly` operations for the coefficient division
+`a / b := a * b⁻¹`, whose interpretation in a field is ordinary division. So a coefficient interpretation with
+`f a = 0 ↔ a = 0` that preserves subtraction, multiplication and inversion
+carries `Scaled.divMod` and `Scaled.gcd` to the shared field operations
+(`Scaled.map_divMod`, `Scaled.map_gcd`) and the gcd to an associate of Mathlib's gcd
 (`Scaled.interpret_gcd`). If it also preserves one and addition, it carries the
 one-sided extended gcd to an interpreted Bézout identity
 (`Scaled.interpret_bezout`).

@@ -29,10 +29,13 @@ operation (`Scaled.divMod_of_div`, `Scaled.gcd_of_div`, `Scaled.xgcdLeft_of_div`
 
 The last division of a gcd or extended gcd divides by the gcd itself, so it has
 already inverted the gcd's leading coefficient. `Scaled.gcdInv` and
-`Scaled.xgcdLeftInv` also return that inverse, and `Scaled.recip` reuses it, so
-normalizing the gcd (`Scaled.monicGcd`) or scaling a Bézout coefficient by it
-needs no further inverse. `Scaled.divModBy` divides several dividends by one
-divisor with a single inverse of its leading coefficient. Each variant is
+`Scaled.xgcdLeftInv` also return that inverse when a division computed one, and
+`Scaled.recip` reuses it, so normalizing the gcd (`Scaled.monicGcd`) or scaling
+a Bézout coefficient by it needs no further inverse; with no saved inverse,
+`Scaled.recip` inverts the leading coefficient. `Scaled.divModBy` divides
+several dividends by one divisor with a single inverse of its leading
+coefficient, which removes a repeated inverse whenever more than one of those
+divisions would invert. Each variant is
 identified with the plain operation (`Scaled.gcdInv_fst`, `Scaled.recip_gcdInv`,
 `Scaled.monicGcd_eq`, `Scaled.xgcdLeftInv_fst`, `Scaled.recip_xgcdLeftInv`,
 `Scaled.divModBy_inv`).

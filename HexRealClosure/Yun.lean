@@ -19,9 +19,9 @@ public section
 
 The executable recurrence uses the gcd and exact divisions of `Scaled`, which
 invert each divisor's leading coefficient once per division. Monic
-normalization reuses the inverse from the gcd's last division
-(`Scaled.monicGcd`), and both exact divisions by the same divisor share one
-inverse (`Scaled.divModBy`); the derivative is the shared dense-polynomial
+normalization reuses the inverse from the gcd's last division when one was
+computed (`Scaled.monicGcd`), and the two exact divisions by the same divisor
+share one inverse (`Scaled.divModBy`); the derivative is the shared dense-polynomial
 operation. Wherever coefficient division agrees with `a * b⁻¹`, as over
 `Rat`, `RationalFn Rat` and tower elements, the output is unchanged from the
 shared `DensePoly` gcd and exact division (`Scaled.gcd_of_div`,

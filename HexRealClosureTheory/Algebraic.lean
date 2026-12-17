@@ -30,8 +30,8 @@ defining polynomial preserve it. Inversion uses the gcd and extended gcd of `Sca
 invert each divisor's leading coefficient once per division, interpreted in
 `HexRealClosureTheory.Scaled`. On
 elements, `Element.denote_add`, `Element.denote_mul`, `Element.denote_inv`, `Element.denote_div` and
-the related `denote` lemmas show the field operations are homomorphic (inversion and division also
-need preservation of coefficient inversion), while `Element.equal_spec` and `Element.compare_spec`
+the related `denote` lemmas show the field operations are homomorphic under the interpretation
+hypotheses, which include preservation of coefficient inversion, while `Element.equal_spec` and `Element.compare_spec`
 show equality and comparison agree with the interpreted values.
 -/
 

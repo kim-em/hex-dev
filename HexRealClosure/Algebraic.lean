@@ -601,7 +601,8 @@ zero status of the negated representative. -/
 /-- The local gcd and complementary factor for a defining polynomial and
 an operand. Coefficient operations are parameters of this computation; each
 division inverts the divisor's leading coefficient once (`Scaled`), and
-normalizing the gcd reuses the inverse from its last division. A constant
+normalizing the gcd reuses the inverse from its last division when one was
+computed. A constant
 gcd leaves the defining polynomial as the complementary factor, without a
 division. -/
 @[expose] def inverseFactors (head p : DensePoly E) : DensePoly E × DensePoly E :=
