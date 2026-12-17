@@ -87,7 +87,7 @@ partial def estimate (e : Expr) : ApproxM (Option Float) := do
       if ← real 0 then
         let some x ← approx args[4]! | return none
         if ← Purify.isNatTy args[1]! then
-          let some n ← getNatValue? args[5]! | return none
+          let some n ← Purify.natValue? args[5]! | return none
           return finite (some (x ^ n.toFloat))
         if ← real 1 then
           -- Lean's real power of a base that is not positive is not the floating-point one.

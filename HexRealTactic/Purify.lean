@@ -159,6 +159,8 @@ theorem ofScientific_rat (m : ℕ) (s : Bool) (e : ℕ) :
     (OfScientific.ofScientific m s e : ℚ) = OfScientific.ofScientific m s e := rfl
 theorem natCast_rat : (Nat.cast m : ℚ) = Nat.cast m := rfl
 theorem intCast_rat : (Int.cast i : ℚ) = Int.cast i := rfl
+theorem ratCast_rat : (Rat.cast q : ℚ) = Rat.cast q := rfl
+theorem ratCast_rat' : (RatCast.ratCast q : ℚ) = RatCast.ratCast q := rfl
 
 theorem add_int : i + j = i + j := rfl
 theorem sub_int : i - j = i - j := rfl
@@ -168,6 +170,7 @@ theorem neg_int : -i = -i := rfl
 theorem pow_int : i ^ m = i ^ m := rfl
 theorem ofNat_int (n : ℕ) : (OfNat.ofNat n : ℤ) = OfNat.ofNat n := rfl
 theorem natCast_int : (Nat.cast m : ℤ) = Nat.cast m := rfl
+theorem intCast_int : (Int.cast i : ℤ) = Int.cast i := rfl
 
 theorem add_nat : m + k = m + k := rfl
 theorem sub_nat : m - k = m - k := rfl
@@ -175,6 +178,7 @@ theorem mul_nat : m * k = m * k := rfl
 theorem div_nat : m / k = m / k := rfl
 theorem pow_nat : m ^ k = m ^ k := rfl
 theorem ofNat_nat (n : ℕ) : (OfNat.ofNat n : ℕ) = OfNat.ofNat n := rfl
+theorem natCast_nat : (Nat.cast m : ℕ) = Nat.cast m := rfl
 
 theorem lt_trans {a b c : ℝ} (h₁ : a < b) (h₂ : b < c) : a < c := _root_.lt_trans h₁ h₂
 theorem le_of_lt {a b : ℝ} (h : a < b) : a ≤ b := h.le
@@ -304,17 +308,18 @@ def references : Std.HashMap Name (Array Name) :=
     (``OfNat.ofNat,
       #[``zero_real, ``one_real, ``ofNat_real, ``ofNat_rat, ``ofNat_int, ``ofNat_nat]),
     (``OfScientific.ofScientific, #[``ofScientific_real, ``ofScientific_rat]),
-    (``Nat.cast, #[``natCast_real, ``natCast_rat, ``natCast_int]),
-    (``Int.cast, #[``intCast_real, ``intCast_rat]),
-    (``Rat.cast, #[``ratCast_real]),
-    (``RatCast.ratCast, #[``ratCast_real']),
+    (``Nat.cast, #[``natCast_real, ``natCast_rat, ``natCast_int, ``natCast_nat]),
+    (``Int.cast, #[``intCast_real, ``intCast_rat, ``intCast_int]),
+    (``Rat.cast, #[``ratCast_real, ``ratCast_rat]),
+    (``RatCast.ratCast, #[``ratCast_real', ``ratCast_rat']),
     (``LT.lt, #[``lt_real]),
     (``LE.le, #[``le_real])]
 
 /-- Whether `e`, an application of a head of `references`, is the standard operation: its
 arity, and its arguments other than the operands, agree with the left side of a statement of
 `Standard` for its head, at instance transparency. Operands are not compared. A local or scoped
-instance is not standard unless it unfolds to the standard one. -/
+instance is not standard unless it unfolds to the standard one, and an argument compared that
+mentions a bound variable, such as a quantified instance, is not standard. -/
 def standard (e : Expr) : MetaM Bool := do
   let e := e.consumeMData
   let some h := e.getAppFn.constName? | return false
@@ -330,11 +335,19 @@ def standard (e : Expr) : MetaM Bool := do
       let mut agree := true
       for i in [0:n] do
         if refArgs[i]!.isMVar then continue
-        unless ← isDefEq args[i]! refArgs[i]! do
+        unless !args[i]!.hasLooseBVars && (← isDefEq args[i]! refArgs[i]!) do
           agree := false
           break
       if agree then return true
     return false
+
+/-- The value of the natural literal `e`: a raw literal, or a numeral under the standard
+instance. Unlike `getNatValue?`, a numeral under another instance has none. -/
+def natValue? (e : Expr) : MetaM (Option Nat) := do
+  if let some n := getRawNatValue? e then return some n
+  unless e.isAppOfArity ``OfNat.ofNat 3 && (← isNatTy e.appFn!.appFn!.appArg!) do return none
+  unless ← standard e do return none
+  return getRawNatValue? e.appFn!.appArg!
 
 /-- The left side of the statement `r` of `Standard` at `args`: the standard operation. -/
 def reference (r : Name) (args : Array Expr) : MetaM Expr := do
@@ -379,7 +392,7 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
     if e.isAppOfArity ``Int.negSucc 1 then return (← closedValue? args[0]!).map (- · - 1)
     if e.isAppOfArity ``HPow.hPow 6 then
       unless (← isNatTy args[1]!) && (← standard e) do return none
-      let some k ← getNatValue? args[5]! | return none
+      let some k ← natValue? args[5]! | return none
       let some a ← closedValue? args[4]! | return none
       -- A power of `0`, `1` or `-1` stays that small.
       if a.den == 1 && a.num.natAbs ≤ 1 then
@@ -389,8 +402,8 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
       return if k * (a.num.natAbs.log2 + a.den.log2) > maxBits then none else some (a ^ k)
     if e.isAppOfArity ``OfScientific.ofScientific 5 then
       unless ← standard e do return none
-      let some m := getRawNatValue? args[2]! <|> (← getNatValue? args[2]!) | return none
-      let some k ← getNatValue? args[4]! | return none
+      let some m ← natValue? args[2]! | return none
+      let some k ← natValue? args[4]! | return none
       -- `10 ^ k` has more than `3 k` bits, of which `m` cancels at most its own.
       if m == 0 then return some 0
       if 3 * k > maxBits + m.log2 + 1 then return none
@@ -436,7 +449,7 @@ partial def polyHead (e : Expr) : SeenM Bool := do
       return args.size == 6 && (← standard e)
   | some ``Neg.neg => return args.size == 3 && (← standard e)
   | some ``HPow.hPow =>
-      return args.size == 6 && (← isNatTy args[1]!) && (← getNatValue? args[5]!).isSome &&
+      return args.size == 6 && (← isNatTy args[1]!) && (← natValue? args[5]!).isSome &&
         (← standard e)
   | some ``HDiv.hDiv =>
       unless args.size == 6 && (← standard e) do return false
@@ -468,7 +481,8 @@ inductive Kind where
 /-- The kind of a real power `x ^ y` with a real exponent `y`. -/
 def realPow (x y : Expr) : MetaM Kind := do
   let y' := y.consumeMData
-  if y'.isAppOfArity ``OfNat.ofNat 3 then
+  -- A real numeral under another instance is not a natural: the power is a general one.
+  if y'.isAppOfArity ``OfNat.ofNat 3 && (← standard y') then
     if let some k := getRawNatValue? y'.appFn!.appArg! then return .rpowNat x y k
   return .rpow x y
 
