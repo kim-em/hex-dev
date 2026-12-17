@@ -342,6 +342,7 @@ private theorem unit_of_derivative_zero_contentIn_one [NatNoZero R]
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
 omit [DecidableEq R] [LawfulBEq R] [BEq R] in
+/-- The degree of every monomial of `p` is at most the total degree of `p`. -/
 private theorem totalDegree_monomial_le
     (p : MvPoly n R cmp) {m : Mono n} (hm : m ∈ p.monomials) :
     Mono.degree m ≤ p.totalDegree := by
@@ -378,6 +379,7 @@ private theorem totalDegree_monomial_le
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
 omit [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- The univariate view of `p` in `x_i` has size at most the total degree of `p` plus one. -/
 private theorem view_size_le_totalDegree_succ
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -885,8 +887,8 @@ private theorem yunLoop_properties [NatNoZero R]
                 · exact htail.pairwise }
 
 /-- The first step of Yun's algorithm: for nonzero, primitive, normalized `p` with `x_i`-content
-`1`, dividing `p` and `∂ᵢ p` by `gcd p (∂ᵢ p)` gives a `YunState` at multiplicity `1` with
-target `p` and residual `gcd p (∂ᵢ p)`. -/
+`1`, let `b = p / gcd p (∂ᵢ p)` and `c = ∂ᵢ p / gcd p (∂ᵢ p)`. Then `b` and `d = c - ∂ᵢ b`
+form a `YunState` at multiplicity `1` with target `p` and residual `gcd p (∂ᵢ p)`. -/
 private theorem yunInitialState [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
@@ -1068,6 +1070,9 @@ private theorem cross_lift_main
   exact coprime_constIn_of_content_one i
     (hlower.squarefree factor hfactor).1 (hmain mainFactor hmainFactor)
 
+/-- Reconstruction for Yun's algorithm: for nonzero, primitive, normalized `p` with `x_i`-content
+`1`, the factors that `yunLoop` returns from the initial state of `yunInitialState`, with fuel
+`totalDegree p + 1`, multiply back, with their multiplicities, to `p`. -/
 private theorem yunLoop_product_initial [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
@@ -1100,6 +1105,8 @@ private theorem yunLoop_product_initial [NatNoZero R]
   exact hloop
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- Started at a positive multiplicity on an accumulator of positive multiplicities, `yunLoop`
+returns only factors of positive multiplicity. -/
 private theorem positive_yunLoop [NatNoZero R] [IsMonomialOrder cmp]
     (i : Fin n) (fuel k : Nat) (b d : MvPoly n R cmp)
     (acc : List (SqfFactor n R cmp)) (hk : 0 < k)
@@ -1117,10 +1124,13 @@ private theorem positive_yunLoop [NatNoZero R] [IsMonomialOrder cmp]
           · exact hacc
           · simpa [PositiveMultiplicities] using And.intro hk hacc
 
+/-- Every factor in the list has multiplicity below `bound`. -/
 private def MultiplicitiesBelow (bound : Nat)
     (factors : List (SqfFactor n R cmp)) : Prop :=
   ∀ factor ∈ factors, factor.multiplicity < bound
 
+/-- The multiplicities of the factors strictly decrease along the list, which is the order of the
+accumulator in `yunLoop` before its final reversal. -/
 private def ReverseSortedMultiplicities
     (factors : List (SqfFactor n R cmp)) : Prop :=
   factors.Pairwise fun left right => right.multiplicity < left.multiplicity
@@ -1368,6 +1378,7 @@ def sqfOps [NatNoZero R] : (m : Nat) → SqfOpsAt R m
   | m + 1 => sqfStep (sqfOps m)
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- Every factor of the squarefree decomposition `sqfOps` has positive multiplicity. -/
 private theorem positive_sqfOps [NatNoZero R] (m : Nat)
     (order : Mono m → Mono m → Ordering) [IsMonomialOrder order]
     (p : MvPoly m R order) :
@@ -1487,6 +1498,8 @@ private theorem properties_sqfOps [NatNoZero R] (m : Nat)
             · exact cross_lift_main i hlower hmain.2
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If the normalized primitive part of `p` is zero, then `p` is the constant given by the
+scalar of `sqfPrimitiveSplit p`. -/
 private theorem split_content_of_zero [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) (hzero : (sqfPrimitiveSplit p).2 = 0) :
     C (sqfPrimitiveSplit p).1 = p := by
@@ -1498,6 +1511,8 @@ private theorem split_content_of_zero [IsMonomialOrder cmp]
   exact C_zero
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If the normalized primitive part of `p` is a unit, then `p` is the constant given by the
+scalar of `sqfPrimitiveSplit p`. -/
 private theorem split_content_of_unit [IsMonomialOrder cmp]
     (p : MvPoly n R cmp)
     (hunit : polyIsUnit (sqfPrimitiveSplit p).2 = true) :
@@ -1513,6 +1528,8 @@ private theorem split_content_of_unit [IsMonomialOrder cmp]
   exact hrestore
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If the normalized primitive part of `p` is a nonzero constant, then `p` is the constant given
+by the scalar of `sqfPrimitiveSplit p`. -/
 private theorem split_content_of_const [IsMonomialOrder cmp]
     (p : MvPoly n R cmp) (hzero : (sqfPrimitiveSplit p).2 ≠ 0)
     (hconst : IsConst (sqfPrimitiveSplit p).2) :

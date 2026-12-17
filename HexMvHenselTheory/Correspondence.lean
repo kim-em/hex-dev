@@ -35,6 +35,8 @@ variable {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering} [IsMonomia
 local notation "e" => HexMvPolyTheory.equiv (R := Int) (cmp := cmp)
 local notation "e'" => HexMvPolyTheory.equiv (R := Int) (cmp := cmp')
 
+/-- Under the Mathlib equivalence, a product fold from `a` is `a` times the product of the
+images. -/
 private theorem foldl_mul (a : MvPoly (n + 1) Int cmp) (fs : List (MvPoly (n + 1) Int cmp)) :
     e (fs.foldl (· * ·) a) = e a * (fs.map e).prod := by
   induction fs generalizing a with
@@ -57,6 +59,7 @@ def IsLift (inp : MvHensel.Input n cmp cmp')
   (∀ j, j < inp.images.length →
     (view inp.setup.main (Fs.getD j 0)).leadingCoeff = e' (inp.leading.getD j 0))
 
+/-- Reading an entry of the mapped list, with default `0`, maps the entry of the original list. -/
 private theorem getD_map_equiv (fs : List (MvPoly (n + 1) Int cmp)) (j : Nat) :
     (fs.map e).getD j 0 = e (fs.getD j 0) := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map]
@@ -77,6 +80,7 @@ theorem isLiftOf_iff (inp : MvHensel.Input n cmp cmp')
     rw [getD_map_equiv, ← lcIn_eq (cmp' := cmp')]
     exact (HexMvPolyTheory.equiv (R := Int) (cmp := cmp')).injective.eq_iff.symm
 
+/-- Mapping a list of Mathlib polynomials to `MvPoly` and back returns it. -/
 private theorem map_symm (Fs : List (MvPolynomial (Fin (n + 1)) ℤ)) :
     (Fs.map (HexMvPolyTheory.equiv (R := Int) (cmp := cmp)).symm).map e = Fs := by
   rw [List.map_map]
@@ -94,6 +98,7 @@ theorem lift_unique' {inp : MvHensel.Input n cmp cmp'}
   rw [← isLiftOf_iff] at hF hG
   rw [MvHensel.lift_unique h hF hG]
 
+/-- Divisibility of `MvPoly` corresponds to divisibility under the Mathlib equivalence. -/
 private theorem dvd_iff (d f : MvPoly n Int cmp') :
     MvPoly.instDvd.dvd d f ↔ e' d ∣ e' f := by
   constructor
@@ -241,10 +246,13 @@ theorem uniCongr_iff (q : ℕ) (f g : ZPoly) :
     HexPolyTheory.coeff_toPolynomial, HexPolyTheory.coeff_toPolynomial]
   exact ⟨Int.dvd_of_emod_eq_zero, Int.emod_eq_zero_of_dvd⟩
 
+/-- The executable addition `zAdd` is ring addition. -/
 private theorem zAdd_eq (f g : ZPoly) : MvHensel.zAdd f g = f + g := by
   simp [MvHensel.zAdd, ← DensePoly.add_eq_addImpl]
   rfl
 
+/-- Under the Mathlib equivalence, the partial-fraction combination fold from `acc` is `acc` plus
+the sum of the products of the images of the pairs. -/
 private theorem foldl_comb (acc : ZPoly) (L : List (ZPoly × ZPoly)) :
     eZ (L.foldl (fun acc pair => MvHensel.zAdd acc (MvHensel.zMul pair.1 pair.2)) acc) =
       eZ acc + (L.map fun x => eZ x.1 * eZ x.2).sum := by
@@ -272,6 +280,8 @@ theorem solveUni_spec' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
   rw [← uniCombination_eq, ← uniCongr_iff]
   exact MvHensel.solveUni_spec h hc
 
+/-- When `mvCombination?` succeeds, its sum corresponds under the Mathlib equivalence to
+`∑ e a_j * e b_j` over the zipped lists. -/
 private theorem mvCombination_eq :
     ∀ (as bs : List (MvPoly (n + 1) Int cmp)) (sum : MvPoly (n + 1) Int cmp),
       MvHensel.mvCombination? as bs = some sum →
@@ -292,6 +302,7 @@ private theorem mvCombination_eq :
   | [], _ :: _, _, h => by simp [MvHensel.mvCombination?] at h
   | _ :: _, [], _, h => by simp [MvHensel.mvCombination?] at h
 
+/-- Shifting by the zero point is the identity. -/
 private theorem shift_zero (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     MvHensel.shift i 0 p = p := by
   apply (HexMvPolyTheory.equiv (R := Int) (cmp := cmp)).injective

@@ -298,6 +298,7 @@ def checkedCandidate? {n : Nat} {R : Type u}
         if checkGcd f h cert then some cert else none
     | _, _ => none
 
+/-- A certificate returned by the `checkGcd` gate passes `checkGcd`. -/
 private theorem checkGcd_of_gate {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]
@@ -844,8 +845,11 @@ def intCheckedCandidate? {n : Nat} {cmp : Mono n → Mono n → Ordering}
               fun _ => gateCert f h normalized cofL cofR (prsCert cofL cofR).coprime
     | _, _ => none
 
-/-- Ticked twin of `intCheckedCandidate?`: the cofactors' route-4 coprimality
-witness comes from `prsCertM`, and `checkGcd` remains the acceptance gate. -/
+/-- Ticked twin of `intCheckedCandidate?`. It normalizes the nonzero candidate, divides it
+out of both inputs, and builds a `GcdCert` from the cofactors with a coprimality witness tried
+in order: a unit-difference or unit-remainder witness, then a word-prime image witness, then
+the route-4 witness of `prsCertM`. Each certificate is offered through `gateCert`, so
+`checkGcd` decides acceptance; a zero candidate or an inexact division gives `none`. -/
 def intCheckedCandidateM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {n : Nat} {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] (f h candidate : MvPoly n Int cmp) :

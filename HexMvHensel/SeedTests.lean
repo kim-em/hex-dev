@@ -36,12 +36,18 @@ open scoped Hex
 #check prefixVars_min
 #check prefixNonMain_min
 
+/-- Integer polynomials in the main variable `x` and the side variable `y`. -/
 abbrev P := MvPoly 2 Int Mono.lex
+/-- Leading-coefficient polynomials: integers in `y`. -/
 abbrev L := MvPoly 1 Int Mono.lex
 
+/-- The main variable `x`. -/
 def x : P := X 0
+/-- The side variable `y`. -/
 def y : P := X 1
+/-- The variable `y` as a leading coefficient. -/
 def ly : L := X 0
+/-- The univariate image `2 + 3 x`. -/
 def image : ZPoly := DensePoly.ofCoeffs #[2, 3]
 
 #guard seed (cmp := Mono.lex) (0 : Fin 2) Mono.lex (ly + 1) image ==

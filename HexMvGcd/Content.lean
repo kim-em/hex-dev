@@ -316,11 +316,13 @@ theorem content_primPart [LawfulGcdOps R] {p : MvPoly n R cmp} (hp : p ≠ 0) :
     _ = 1 := LawfulGcdOps.normalize_unit d hisUnit
 
 omit [Dvd R] [GcdOps R] in
+/-- The constant embedding is multiplicative: `C (a * b) = C a * C b`. -/
 private theorem C_mul (a b : R) :
     (C (a * b) : MvPoly n R cmp) = C a * C b := by
   unfold C
   rw [monomial_mul_monomial, Mono.zero_mul]
 
+/-- A scalar dividing the content of `p` divides `p` as a constant polynomial. -/
 private theorem C_dvd_of_dvd_content [LawfulGcdOps R]
     {p : MvPoly n R cmp} {d : R} (hd : d ∣ content p) : C d ∣ p := by
   rcases (LawfulGcdOps.dvd_iff d (content p)).mp hd with ⟨x, hx⟩
@@ -331,6 +333,7 @@ private theorem C_dvd_of_dvd_content [LawfulGcdOps R]
     _ = (C d * C x) * primPart p := by rw [C_mul]
     _ = (C x * primPart p) * C d := by grind
 
+/-- If the constant `C d` divides `p`, then `d` divides every coefficient of `p`. -/
 private theorem scalar_dvd_coeff_of_C_dvd [LawfulGcdOps R]
     {p : MvPoly n R cmp} {d : R} (hd : C d ∣ p) (m : Mono n) :
     d ∣ coeff m p := by
@@ -343,12 +346,14 @@ private theorem scalar_dvd_coeff_of_C_dvd [LawfulGcdOps R]
     _ = d * coeff m q := coeff_C_mul d q m
 
 omit [Dvd R] in
+/-- A polynomial divides its normalization. -/
 private theorem dvd_polyNormalize
     [IsMonomialOrder cmp] (p : MvPoly n R cmp) : p ∣ polyNormalize p := by
   refine ⟨polyNormUnit p, ?_⟩
   unfold polyNormalize
   exact MvPoly.mul_comm p (polyNormUnit p)
 
+/-- The normalization of a polynomial divides it. -/
 private theorem polyNormalize_dvd [LawfulGcdOps R]
     [IsMonomialOrder cmp] (p : MvPoly n R cmp) : polyNormalize p ∣ p := by
   rcases (polyIsUnit_iff (polyNormUnit p)).mp (polyNormUnit_isUnit p) with
@@ -357,6 +362,7 @@ private theorem polyNormalize_dvd [LawfulGcdOps R]
   unfold polyNormalize
   grind
 
+/-- A normalized scalar associate to `b` (each divides the other) is the normalization of `b`. -/
 private theorem eq_normalize_of_dvd [LawfulGcdOps R]
     (a b : R) (ha : normalize a = a) (hab : a ∣ b) (hba : b ∣ a) :
     a = normalize b := by
@@ -424,6 +430,7 @@ private theorem scalarContent_view_assoc
   exact ⟨hleft, hright⟩
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- A polynomial in zero variables has no variables. -/
 private theorem vars_eq_nil
     {cmp0 : Mono 0 → Mono 0 → Ordering}
     [Std.TransCmp cmp0] [Std.LawfulEqCmp cmp0]

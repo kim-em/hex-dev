@@ -293,6 +293,7 @@ def intQuotient [IsMonomialOrder cmp] (f g : MvPoly n Int cmp) : MvPoly n Int cm
   else if f == g then 1
   else quotient f g
 
+/-- The integer polynomial `1` is nonzero. -/
 private theorem one_ne_zero' [IsMonomialOrder cmp] : (1 : MvPoly n Int cmp) ≠ 0 := by
   intro h
   have := congrArg (coeff Mono.zero) h
@@ -447,11 +448,13 @@ def intGcdCofCommon [IsMonomialOrder cmp] (f h : MvPoly n Int cmp) :
     | some cert => (cert.gcd, cert.cofL, cert.cofR)
     | none => divided (gcd f h)
 
+/-- The exact quotient by `1` is the dividend. -/
 private theorem quotient_one [IsMonomialOrder cmp] (f : MvPoly n Int cmp) :
     quotient f 1 = f := by
   rw [quotient, (divExact?_eq one_ne_zero').mpr (MvPoly.mul_one f).symm]
   rfl
 
+/-- For nonzero `f = g q`, the exact quotient of `f` by `g` is `q`. -/
 private theorem quotient_of_eq_mul [IsMonomialOrder cmp] {f g q : MvPoly n Int cmp}
     (hf : f ≠ 0) (hfg : f = g * q) : quotient f g = q := by
   have hg : g ≠ 0 := by
@@ -549,6 +552,7 @@ def sparseFirst [IsMonomialOrder cmp] (coeffs : List (MvPoly n Int cmp)) :
   ((coeffs.filter (·.termCount != 0)).map fun q => (sparseKey q, q)).mergeSort
     (fun a b => a.1 ≤ b.1) |>.map (·.2)
 
+/-- A polynomial with no terms is zero. -/
 private theorem eq_zero_of_termCount [IsMonomialOrder cmp] {q : MvPoly n Int cmp}
     (h : q.termCount = 0) : q = 0 := by
   apply termsList_inj
@@ -559,17 +563,20 @@ private theorem eq_zero_of_termCount [IsMonomialOrder cmp] {q : MvPoly n Int cmp
   rw [hq]
   rfl
 
+/-- `sparseFirst` keeps exactly the nonzero entries of `coeffs`. -/
 private theorem mem_sparseFirst [IsMonomialOrder cmp] (coeffs : List (MvPoly n Int cmp))
     (q : MvPoly n Int cmp) :
     q ∈ sparseFirst coeffs ↔ q ∈ coeffs ∧ q.termCount ≠ 0 := by
   simp [sparseFirst, List.mem_mergeSort, List.mem_filter]
 
+/-- Divisibility of integer polynomials is transitive. -/
 private theorem dvd_trans' [IsMonomialOrder cmp] {a b c : MvPoly n Int cmp} (hab : a ∣ b) (hbc : b ∣ c) :
     a ∣ c := by
   rcases hab with ⟨x, hx⟩
   rcases hbc with ⟨y, hy⟩
   exact ⟨y * x, by rw [hy, hx, MvPoly.mul_assoc]⟩
 
+/-- `1` divides every integer polynomial. -/
 private theorem one_dvd' [IsMonomialOrder cmp] (a : MvPoly n Int cmp) : (1 : MvPoly n Int cmp) ∣ a :=
   ⟨a, (MvPoly.mul_one a).symm⟩
 

@@ -34,16 +34,23 @@ open Hex
 open Hex.MvPoly
 open scoped Hex
 
+/-- The univariate image `x`. -/
 def ux : ZPoly := DensePoly.ofCoeffs #[0, 1]
+/-- The univariate image `x + 1`. -/
 def uxPlusOne : ZPoly := DensePoly.ofCoeffs #[1, 1]
+/-- The images `x` and `x + 1` shared by every test. -/
 def images : List ZPoly := [ux, uxPlusOne]
+/-- The partial-fraction witness `(1, -1)` of `images`: `1 · (x + 1) + (-1) · x = 1`. -/
 def witness : List ZPoly := [1, -1]
 
 /-! # No non-main variables -/
 
+/-- Integer polynomials in the main variable alone. -/
 abbrev P0 := MvPoly 1 Int Mono.lex
 
+/-- The main variable of `P0`. -/
 def x0 : P0 := X 0
+/-- The empty degree table of a setup with no non-main variables. -/
 def d0 : Fin 0 → Nat := fun j => nomatch j
 
 #guard diophantine 5 (0 : Fin 1) Mono.lex d0
@@ -52,10 +59,14 @@ def d0 : Fin 0 → Nat := fun j => nomatch j
 
 /-! # One non-main variable -/
 
+/-- Integer polynomials in the main variable `x` and one non-main variable `y`. -/
 abbrev P1 := MvPoly 2 Int Mono.lex
 
+/-- The main variable `x` of `P1`. -/
 def x1 : P1 := X 0
+/-- The non-main variable `y` of `P1`. -/
 def y1 : P1 := X 1
+/-- The degree bound `1` for the non-main variable of `P1`. -/
 def d1 : Fin 1 → Nat := fun _ => 1
 
 /- `1*(x+1) + (-1+y)*x = 1 + y*x`. -/
@@ -65,11 +76,16 @@ def d1 : Fin 1 → Nat := fun _ => 1
 
 /-! # Multiple non-main variables -/
 
+/-- Integer polynomials in the main variable `x` and two non-main variables `y` and `z`. -/
 abbrev P2 := MvPoly 3 Int Mono.lex
 
+/-- The main variable `x` of `P2`. -/
 def x2 : P2 := X 0
+/-- The non-main variable `y` of `P2`. -/
 def y2 : P2 := X 1
+/-- The non-main variable `z` of `P2`. -/
 def z2 : P2 := X 2
+/-- The degree bound `1` for both non-main variables of `P2`. -/
 def d2 : Fin 2 → Nat := fun _ => 1
 
 /- This exercises two nested correction loops, including the mixed `y*z`

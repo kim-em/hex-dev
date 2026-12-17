@@ -127,6 +127,7 @@ def prefixNonMain (i : Fin (n + 1)) (count : Nat)
     decide (∀ j : Fin n, count ≤ j.val →
       Mono.degreeOf (remainingVar i j) m = 0)
 
+/-- Evaluating the zero monomial gives `1`. -/
 private theorem prod_zero (a : Fin n → Int) :
     Mono.prod a (Mono.zero : Mono n) = 1 := by
   unfold Mono.prod

@@ -262,7 +262,8 @@ structure MonicInput where
 initialize monicCase : IO.Ref MonicInput ←
   IO.mkRef { left := MonicCase.left, right := MonicCase.right }
 
-/-- The public gcd of `MonicCase`, found by Zippel's monic attempt. -/
+/-- The public gcd of `MonicCase`, found by Zippel's constant-leading-coefficient
+attempt. -/
 def runMonicFixed (_ : Unit) : IO UInt64 := do
   let input ← monicCase.get
   return checksum (gcd input.left input.right)

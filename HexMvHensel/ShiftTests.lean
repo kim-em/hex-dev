@@ -25,8 +25,11 @@ namespace Hex.MvHensel.ShiftTests
 open Hex
 open Hex.MvPoly
 
+/-- Integer polynomials in no variables. -/
 abbrev P0 := MvPoly 0 Int Mono.lex
+/-- Integer polynomials in two variables. -/
 abbrev P2 := MvPoly 2 Int Mono.lex
+/-- Integer polynomials in three variables. -/
 abbrev P3 := MvPoly 3 Int Mono.lex
 
 /-- Direct substitution retained only as an executable reference oracle for
@@ -48,10 +51,12 @@ def directImage {n : Nat} (i : Fin (n + 1)) (a : Fin n → Int)
   let view := MvPoly.toUnivariate i Mono.lex p
   DensePoly.ofCoeffs (view.toArray.map fun coefficient => MvPoly.eval a coefficient)
 
+/-- The point `(2, -1)`. -/
 def point2 : Fin 2 → Int
   | ⟨0, _⟩ => 2
   | ⟨1, _⟩ => -1
 
+/-- The point `(-2, 3)`. -/
 def pointAround1 : Fin 2 → Int
   | ⟨0, _⟩ => -2
   | ⟨1, _⟩ => 3

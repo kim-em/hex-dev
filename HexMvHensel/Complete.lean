@@ -608,6 +608,7 @@ theorem irred_of_image (i : Fin (n + 1))
 
 /-! # Extracting the input contract -/
 
+/-- A left fold of products starting at `c` is `c` times the same fold starting at `1`. -/
 private theorem foldl_mul_init {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (l : List (MvPoly k Int ord)) (c : MvPoly k Int ord) :
     l.foldl (· * ·) c = c * l.foldl (· * ·) 1 := by
@@ -617,6 +618,7 @@ private theorem foldl_mul_init {k : Nat} {ord : Mono k → Mono k → Ordering}
       simp only [List.foldl_cons]
       rw [ih (c * x), ih (1 * x), MvPoly.one_mul, MvPoly.mul_assoc]
 
+/-- `mvProduct` of a cons is the head times the product of the tail. -/
 private theorem mvProd_cons {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : MvPoly k Int ord) (xs : List (MvPoly k Int ord)) :
     mvProduct (x :: xs) = x * mvProduct xs := by

@@ -62,6 +62,7 @@ def BoxCongr (i : Fin (n + 1)) (d : Fin n → Nat) (m : Nat)
     (∀ j : Fin n, Mono.degreeOf (remainingVar i j) u ≤ d j) →
       (MvPoly.coeff u p - MvPoly.coeff u q) % (m : Int) = 0
 
+/-- Congruence modulo `m`, stated as `(a - b) % m = 0`, is symmetric. -/
 private theorem modDiff_symm {a b : Int} {m : Nat}
     (h : (a - b) % (m : Int) = 0) :
     (b - a) % (m : Int) = 0 := by
@@ -69,6 +70,7 @@ private theorem modDiff_symm {a b : Int} {m : Nat}
   rw [show b - a = -(a - b) by omega]
   exact Int.dvd_neg.mpr (Int.dvd_of_emod_eq_zero h)
 
+/-- Congruence modulo `m`, stated as `(a - b) % m = 0`, is transitive. -/
 private theorem modDiff_trans {a b c : Int} {m : Nat}
     (hab : (a - b) % (m : Int) = 0)
     (hbc : (b - c) % (m : Int) = 0) :
@@ -78,6 +80,7 @@ private theorem modDiff_trans {a b c : Int} {m : Nat}
   exact Int.dvd_add (Int.dvd_of_emod_eq_zero hab)
     (Int.dvd_of_emod_eq_zero hbc)
 
+/-- Congruences modulo `m` add: `a ≡ b` and `c ≡ d` give `a + c ≡ b + d`. -/
 private theorem modDiff_add {a b c d : Int} {m : Nat}
     (hab : (a - b) % (m : Int) = 0)
     (hcd : (c - d) % (m : Int) = 0) :
@@ -113,6 +116,7 @@ private theorem foldlModDiff {A : Type} (xs : List A) (f g : A → Int)
       intro y hy
       exact hfg y (List.mem_cons_of_mem x hy)
 
+/-- A sum fold is monotone in its start and in the summand pointwise on the list. -/
 private theorem foldlAdd_le {A : Type} (xs : List A) (f g : A → Nat)
     {a b : Nat} (hab : a ≤ b) (hfg : ∀ x, x ∈ xs → f x ≤ g x) :
     xs.foldl (fun acc x => acc + f x) a ≤

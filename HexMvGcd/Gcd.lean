@@ -20,9 +20,10 @@ Public multivariate gcd, content, and primitive-part API.
 
 A `GcdProducer` instance for the coefficient ring may propose certificates
 from fast routes (over the integers: the heuristic gcd, Brown's modular gcd
-and Zippel's sparse interpolation). Every public result is accepted only after
-the certificate checker replays it, and the deterministic checked PRS route
-defined here is the fallback.
+and Zippel's sparse interpolation); the dispatcher in `HexMvGcd.Fast` accepts
+a proposal only after the certificate checker replays it. Otherwise it returns
+the certificate of the checked PRS route in `HexMvGcd.Prs`, which passes the
+same checker by `prsCert_checks`.
 -/
 
 namespace Hex.MvPoly
@@ -987,6 +988,7 @@ theorem lcm_normalized [IsMonomialOrder cmp]
     (f h : MvPoly n R cmp) : polyNormalize (lcm f h) = lcm f h := by
   exact polyNormalize_idem _
 
+/-- Reordering to `cmp'` and back to `cmp` returns the original polynomial. -/
 private theorem reorder_reorder
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] [IsMonomialOrder cmp']
@@ -996,6 +998,7 @@ private theorem reorder_reorder
   intro m
   rw [coeff_reorder, coeff_reorder]
 
+/-- Changing the monomial order preserves divisibility. -/
 private theorem reorder_dvd
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] [IsMonomialOrder cmp']

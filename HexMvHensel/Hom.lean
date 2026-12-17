@@ -863,6 +863,7 @@ theorem MvC_add {k : Nat} {ord : Mono k → Mono k → Ordering}
 
 /-! # Extension of ring homomorphisms -/
 
+/-- An additive map to a ring sends `0` to `0`, given `0 + 0 = 0` in the source. -/
 private theorem hom_zero {A T : Type} [Add A] [Zero A] [Lean.Grind.CommRing T]
     (f : A → T) (hadd : ∀ p q, f (p + q) = f p + f q) (h00 : (0 : A) + 0 = 0) :
     f 0 = 0 := by

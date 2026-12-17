@@ -25,15 +25,19 @@ public section
 
 namespace Hex.MvPoly
 
+/-- The word bounds of the modulus `3`. -/
 private theorem boundsThree : ZMod64.Bounds 3 :=
   ⟨by decide, by decide⟩
 attribute [local instance] boundsThree
 
+/-- The primality of the modulus `3`. -/
 private theorem primeThree : ZMod64.PrimeModulus 3 :=
   ZMod64.primeModulusOfPrime (by decide)
 attribute [local instance] primeThree
 
+/-- Polynomials in one variable over the field with three elements. -/
 private abbrev F3P1 := MvPoly 1 (ZMod64 3) Mono.lex
+/-- Polynomials in two variables over the field with three elements. -/
 private abbrev F3P2 := MvPoly 2 (ZMod64 3) Mono.lex
 
 example : Hex.Fraction.NonzeroOne (ZMod64 3) := inferInstance

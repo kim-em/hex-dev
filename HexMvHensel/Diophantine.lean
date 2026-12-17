@@ -253,6 +253,9 @@ theorem setDeg_eq_of_degreeOf {v : Fin (n + 1)} {e : Nat} {u : Mono (n + 1)}
 
 /-! # Coefficients of the solver operations -/
 
+/-- The coefficient at `u` of a guarded fold that adds `t.2` at `g t.1` for each term `t` passing
+`P` is the coefficient of `init` plus the sum of the coefficients `t.2` of the terms passing
+`P` with `g t.1 = u`. -/
 private theorem coeff_foldl_guard (P : Mono (n + 1) → Prop) [DecidablePred P]
     (g : Mono (n + 1) → Mono (n + 1)) (ts : List (Mono (n + 1) × Int))
     (init : MvPoly (n + 1) Int cmp) (u : Mono (n + 1)) :
@@ -272,6 +275,8 @@ private theorem coeff_foldl_guard (P : Mono (n + 1) → Prop) [DecidablePred P]
           simp [hP, hg, hu, MvPoly.coeff_addMonomial]
       · simp [hP]
 
+/-- For `u` free of `x_j`, a monomial `m` has exponent `e` in `x_j` and reduces to `u` when that
+exponent is set to `0` exactly when `m = setDeg j e u`. -/
 private theorem slice_key {j : Fin (n + 1)} {e : Nat} {u m : Mono (n + 1)}
     (hu : Mono.degreeOf j u = 0) :
     (Mono.degreeOf j m = e ∧ setDeg j 0 m = u) ↔ m = setDeg j e u := by
@@ -430,6 +435,8 @@ theorem coeff_embedPower (j : Fin (n + 1)) (e : Nat)
       else 0 :=
   coeff_mul_pow_X p j e u
 
+/-- Reading an entry of a mapped array, with default `0`, applies a zero-preserving map to the
+entry read from the original array. -/
 private theorem getD_map {R S : Type} [Zero R] [Zero S]
     (f : R → S) (hzero : f 0 = 0) (a : Array R) (k : Nat) :
     (a.map f).getD k 0 = f (a.getD k 0) := by
@@ -455,12 +462,14 @@ theorem coeff_embedUni (i : Fin (n + 1)) (f : ZPoly) (u : Mono (n + 1)) :
   erw [hg]
   rw [MvPoly.coeff_C]
 
+/-- A product fold over the integers started at `0` is `0`. -/
 private theorem foldl_mul_zero_start {α : Type} (xs : List α) (f : α → Int) :
     xs.foldl (fun acc x => acc * f x) 0 = 0 := by
   induction xs with
   | nil => rfl
   | cons x xs ih => rw [List.foldl_cons, Int.zero_mul, ih]
 
+/-- A product fold over the integers is `0` when some factor is `0`. -/
 private theorem foldl_mul_eq_zero {α : Type} (xs : List α) (f : α → Int)
     (z : Int) (h : ∃ x ∈ xs, f x = 0) :
     xs.foldl (fun acc x => acc * f x) z = 0 := by
@@ -503,6 +512,8 @@ theorem prod_zero_point {k : Nat} (m : Mono k) :
     obtain ⟨t, ht⟩ := Nat.exists_eq_succ_of_ne_zero hj
     rw [ht, Lean.Grind.Semiring.pow_succ, Int.mul_zero]
 
+/-- Adding `t.2` for the terms with `t.1 = m` and `0` otherwise is the sum over the terms filtered
+by `t.1 = m`. -/
 private theorem foldl_ite_filter {k : Nat} (xs : List (Mono k × Int)) (z : Int)
     (m : Mono k) :
     xs.foldl (fun acc t => acc + if t.1 = m then t.2 else 0) z =
@@ -987,6 +998,8 @@ theorem imageAt_zero_comb (i : Fin (n + 1)) (ss : List ZPoly)
           simp only [List.map_cons, comb, combZ]
           rw [imageAt_zero_add, imageAt_zero_mul, imageAt_zero_embedUni, ih]
 
+/-- The coefficients of the fold that adds the products of `ss.zip bs` to `z` are those of `z`
+plus those of the combination `combZ ss bs`. -/
 private theorem coeff_foldl_uni (ss bs : List ZPoly) (z : ZPoly) (k : Nat) :
     ((ss.zip bs).foldl (fun acc pair => zAdd acc (zMul pair.1 pair.2)) z).coeff k =
       z.coeff k + (combZ ss bs).coeff k := by
@@ -1054,6 +1067,7 @@ theorem solveUni_length {q : Nat} {images witness : List ZPoly} {c : ZPoly}
           simp only [List.length_cons, Nat.add_right_cancel_iff] at h
           simp [solveUniGo, ih h]
 
+/-- For `0 < q`, an integer divisible by `q` has symmetric residue `0`. -/
 private theorem symMod_eq_zero {a : Int} {q : Nat} (hq : 0 < q)
     (h : a % (q : Int) = 0) : Modular.symMod a q = 0 :=
   Modular.symMod_unique (by simp; omega) (by rw [h]; rfl)
@@ -1253,6 +1267,7 @@ theorem degreeOf_sliceVar_le (i : Fin (n + 1)) (y : Fin n) (e : Nat)
       MvPoly.degreeOf i p :=
   degreeOf_le ((degLe_degreeOf i p).sliceVar e (remainingVar_ne i y).symm)
 
+/-- If `x ≡ b - a (mod q)`, then `a + x ≡ b (mod q)`. -/
 private theorem modDiff_shift {a b x : Int} {q : Nat}
     (h : (x - (b - a)) % (q : Int) = 0) : (a + x - b) % (q : Int) = 0 := by
   have hrw : a + x - b = x - (b - a) := by omega

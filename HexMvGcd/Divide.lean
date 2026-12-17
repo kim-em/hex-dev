@@ -22,9 +22,8 @@ The loops use the well-founded monomial order, not an arbitrary fuel bound.
 Every coefficient quotient is checked by multiplying it back before it can
 affect the quotient polynomial.
 
-The SPEC originally omitted `LawfulGcdOps R` from quotient completeness and
-decidable divisibility. That assumption is necessary: a bare `GcdOps` may set
-`exactDiv` to a junk operation. The executable functions and forward soundness
+Quotient completeness and decidable divisibility assume `LawfulGcdOps R`,
+because a bare `GcdOps` may set `exactDiv` to a junk operation. The executable functions and forward soundness
 remain available under bare `GcdOps`; completeness and instances that consume
 it require the law package.
 -/
@@ -70,6 +69,7 @@ local instance instDivideWf : WellFoundedRelation (MvPoly n R cmp) where
   rel := leadRel
   wf := leadRel_wf
 
+/-- Monomial multiplication is left-cancellative. -/
 private theorem mul_left_cancel {a b c : Mono n}
     (h : Mono.mul a b = Mono.mul a c) : b = c := by
   apply Vector.ext
@@ -81,6 +81,8 @@ private theorem mul_left_cancel {a b c : Mono n}
 
 omit [Std.LawfulEqCmp cmp] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] in
+/-- Monomial multiplication is monotone in both arguments for the monomial order: `a ≤ b` and
+`c ≤ d` give `a c ≤ b d`. -/
 private theorem mul_isLE {a b c d : Mono n}
     (hab : (cmp a b).isLE) (hcd : (cmp c d).isLE) :
     (cmp (Mono.mul a c) (Mono.mul b d)).isLE := by
@@ -94,6 +96,7 @@ private theorem mul_isLE {a b c d : Mono n}
   exact Std.TransCmp.isLE_trans hleft hright
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- If `a ≤ b`, `c ≤ d` and `a c = b d` in the monomial order, then `a = b`. -/
 private theorem left_eq_of_mul_eq {a b c d : Mono n}
     (hab : (cmp a b).isLE) (hcd : (cmp c d).isLE)
     (hmul : Mono.mul a c = Mono.mul b d) : a = b := by
@@ -116,6 +119,8 @@ private theorem left_eq_of_mul_eq {a b c d : Mono n}
   | gt => simp [hcmp] at hab
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Multiplying `g` with leading term `cg · mg` by the term `c · m` gives leading term
+`(c cg) · (m mg)`, provided `c cg ≠ 0`. -/
 private theorem leadingTerm_monomial_mul {g : MvPoly n R cmp}
     {m mg : Mono n} {c cg : R}
     (hg : g.leadingTerm = some (mg, cg)) (hprod : c * cg ≠ 0) :
@@ -868,6 +873,7 @@ private def Above (r s : MvPoly n R cmp) : Prop :=
     ∀ k ∈ s.monomials, cmp m k = .lt
 
 omit [Dvd R] [GcdOps R] [IsMonomialOrder cmp] in
+/-- A monomial of `p + q` is a monomial of `p` or of `q`. -/
 private theorem mem_monomials_add {p q : MvPoly n R cmp} {m : Mono n}
     (h : m ∈ (p + q).monomials) :
     m ∈ p.monomials ∨ m ∈ q.monomials := by
@@ -882,6 +888,8 @@ private theorem mem_monomials_add {p q : MvPoly n R cmp} {m : Mono n}
       exact False.elim (((mem_monomials_iff m (p + q)).mp h) hzero)
 
 omit [Dvd R] in
+/-- Adding a term `c · m` to a remainder `s` reduced by `g`, at a monomial absent from `s`,
+keeps it reduced by `g` when the leading term of `g` cannot reduce `c · m`. -/
 private theorem reduced_add_monomial {g s : MvPoly n R cmp}
     {m : Mono n} {c : R} (hs : ReducedBy s g) (hsm : coeff m s = 0)
     (hterm :
@@ -913,6 +921,8 @@ private theorem reduced_add_monomial {g s : MvPoly n R cmp}
     simpa only [hcoeff] using hs k hks
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R] [GcdOps R] in
+/-- `Above` is inherited by a polynomial whose leading monomial is smaller: if every monomial of
+`s` lies above the leading monomial of `r` and `leadRel r' r`, then the same holds for `r'`. -/
 private theorem above_of_leadRel {r r' s : MvPoly n R cmp}
     (hrel : leadRel r' r) (hs : Above r s) : Above r' s := by
   intro m' c' hr' k hk
@@ -930,6 +940,8 @@ private theorem above_of_leadRel {r r' s : MvPoly n R cmp}
       exact Std.TransCmp.lt_trans hm'm (hs hr k hk)
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Moving the leading term `c · m` of `r` into `s` keeps `s` above the next dividend `r'`
+when `leadRel r' r`. -/
 private theorem above_add_monomial {r r' s : MvPoly n R cmp}
     {m : Mono n} {c : R} (hr : r.leadingTerm = some (m, c))
     (hrel : leadRel r' r) (hs : Above r s) :
@@ -1211,6 +1223,7 @@ private theorem divExactAux_mul [LawfulGcdOps R]
           congr 1
           grind
 
+/-- Over a gcd domain, the product of nonzero polynomials is nonzero. -/
 private theorem mul_ne_zero [LawfulGcdOps R]
     {p q : MvPoly n R cmp} (hpzero : p ≠ 0) (hqzero : q ≠ 0) :
     p * q ≠ 0 := by

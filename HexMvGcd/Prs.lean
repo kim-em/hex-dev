@@ -62,6 +62,7 @@ theorem quotient_mul_of_dvd {n : Nat} {R : Type u}
   rw [quotient, hdiv]
   exact hq.symm
 
+/-- A polynomial divides its normalization. -/
 private theorem dvd_polyNormalize_prs {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -72,6 +73,7 @@ private theorem dvd_polyNormalize_prs {n : Nat} {R : Type u}
   unfold polyNormalize
   exact MvPoly.mul_comm p (polyNormUnit p)
 
+/-- The normalization of a polynomial divides it. -/
 private theorem polyNormalize_dvd_prs {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -238,6 +240,7 @@ private def lastExt {S : Type u} [Zero S] [DecidableEq S]
   DensePoly.SubresultantExt.value
     (chain.getD (chain.size - 1) (0, 0, 0))
 
+/-- The last entry of a chain after pushing `e` is `e`. -/
 private theorem lastExt_push {S : Type u} [Zero S] [DecidableEq S]
     (chain : Array (DensePoly.SubresultantExt.Entry S))
     (e : DensePoly.SubresultantExt.Entry S) :
@@ -248,6 +251,7 @@ private theorem lastExt_push {S : Type u} [Zero S] [DecidableEq S]
   rw [hindex, ← Array.getElem_eq_getD (0, 0, 0) (h := hi),
     Array.getElem_push_eq]
 
+/-- Scaling a dense polynomial by `1` leaves it unchanged. -/
 private theorem denseScale_one {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] (p : DensePoly S) : DensePoly.scale 1 p = p := by
   apply DensePoly.ext_coeff
@@ -255,6 +259,7 @@ private theorem denseScale_one {S : Type u} [Lean.Grind.CommRing S]
   rw [DensePoly.coeff_scale_semiring]
   exact Lean.Grind.Semiring.one_mul _
 
+/-- Scaling a dense polynomial by `a` is multiplication by the constant `C a`. -/
 private theorem denseScale_eq_C_mul {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] (a : S) (p : DensePoly S) :
     DensePoly.scale a p = DensePoly.C a * p := by
@@ -271,6 +276,7 @@ private theorem denseScale_eq_C_mul {S : Type u} [Lean.Grind.CommRing S]
   congr 1
   grind
 
+/-- A divisor of `p` divides every scalar multiple of `p`. -/
 private theorem denseDvd_scale {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] {d p : DensePoly S} (c : S) (hd : d ∣ p) :
     d ∣ DensePoly.scale c p := by
@@ -280,6 +286,7 @@ private theorem denseDvd_scale {S : Type u} [Lean.Grind.CommRing S]
     DensePoly.scale c p = DensePoly.scale c (d * q) := by rw [hq]
     _ = d * DensePoly.scale c q := DensePoly.mul_scale c d q
 
+/-- Over a field, a divisor of a nonzero scalar multiple of `p` divides `p`. -/
 private theorem denseDvd_of_scale {S : Type u} [Lean.Grind.Field S]
     [DecidableEq S] {d p : DensePoly S} {c : S} (hc : c ≠ 0)
     (hd : d ∣ DensePoly.scale c p) : d ∣ p := by
@@ -294,10 +301,12 @@ private theorem denseDvd_of_scale {S : Type u} [Lean.Grind.Field S]
     _ = DensePoly.scale c⁻¹ (d * q) := by rw [hq]
     _ = d * DensePoly.scale c⁻¹ q := DensePoly.mul_scale c⁻¹ d q
 
+/-- Divisibility of dense polynomials is reflexive. -/
 private theorem denseDvd_refl {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] (p : DensePoly S) : p ∣ p := by
   exact DensePoly.dvd_refl_poly p
 
+/-- Divisibility of dense polynomials is transitive. -/
 private theorem denseDvd_trans {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] {a b c : DensePoly S} (hab : a ∣ b) (hbc : b ∣ c) :
     a ∣ c := by
@@ -675,6 +684,8 @@ theorem terminal_dvd_fraction {S : Type u}
   simpa only [terminal, lastExt, DensePoly.SubresultantExt.value] using
     chainExt_last_dvd_fraction f g hn
 
+/-- When `f` or `g` is nonzero, the value of the last entry of their extended subresultant chain
+is nonzero. -/
 private theorem terminal_ne_zero {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S] [Div S]
     (f g : DensePoly S) (hn : f ≠ 0 ∨ g ≠ 0) :
@@ -730,6 +741,7 @@ private theorem fraction_dvd_cancel_const {S : Type u}
     _ = (e * x) * DensePoly.C inv := by rw [← hx]
     _ = e * (x * DensePoly.C inv) := DensePoly.mul_assoc_poly _ _ _
 
+/-- Reassembling from a univariate polynomial in `x_i` is multiplicative. -/
 private theorem ofUnivariate_mul_prs {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -753,6 +765,7 @@ private theorem ofUnivariate_mul_prs {n : Nat} {R : Type u}
   rw [toUnivariate_ofUnivariate, toUnivariate_mul,
     toUnivariate_ofUnivariate, toUnivariate_ofUnivariate]
 
+/-- Reassembling from a univariate polynomial in `x_i` preserves divisibility. -/
 private theorem ofUnivariate_dvd_prs {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -775,6 +788,7 @@ private theorem ofUnivariate_dvd_prs {n : Nat} {R : Type u}
     _ = ofUnivariate (cmp := cmp) i cmp' r *
         ofUnivariate (cmp := cmp) i cmp' p := MvPoly.mul_comm _ _
 
+/-- Viewing polynomials as univariate in `x_i` preserves divisibility. -/
 private theorem toUnivariate_dvd_prs {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -791,6 +805,7 @@ private theorem toUnivariate_dvd_prs {n : Nat} {R : Type u}
     _ = toUnivariate i cmp' p * toUnivariate i cmp' r :=
       toUnivariate_mul i p r
 
+/-- Divisibility of dense polynomials is preserved by the embedding into the fraction field. -/
 private theorem fractionMap_dvd_prs {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S] [Div S] [ExactDivLaws S]
     [Hex.Fraction.NonzeroOne S]
@@ -800,6 +815,8 @@ private theorem fractionMap_dvd_prs {S : Type u}
   refine ⟨DensePoly.Fraction.map r, ?_⟩
   rw [hr, DensePoly.Fraction.map_mul]
 
+/-- Coprime cofactors that are both nonunits are both nonzero: a zero cofactor would make the
+other one a common divisor that must be a unit. -/
 private theorem coprime_nonzero_of_nonunits {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -967,6 +984,7 @@ def baseGcd {R : Type u}
     let cofR := quotient h g
     .mk g cofL cofR (.base uv.1 uv.2)
 
+/-- A polynomial in zero variables is the constant given by its coefficient at the zero monomial. -/
 private theorem arityZero_eq_C {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     {cmp : Mono 0 → Mono 0 → Ordering}
@@ -977,6 +995,7 @@ private theorem arityZero_eq_C {R : Type u}
   | nil => rfl
   | cons i is => exact Fin.elim0 i
 
+/-- Constants multiply as their coefficients: `C a * C b = C (a * b)`. -/
 private theorem C_mul_C_prs {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     {cmp : Mono n → Mono n → Ordering}
@@ -986,6 +1005,7 @@ private theorem C_mul_C_prs {n : Nat} {R : Type u}
   rw [monomial_mul_monomial, Mono.zero_mul]
 
 set_option maxHeartbeats 800000 in
+/-- In zero variables, the base gcd certificate `baseGcd cmp f h` passes `checkGcd`. -/
 private theorem baseGcd_checks {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -1140,6 +1160,8 @@ private theorem baseGcd_checks {R : Type u}
       Cert.baseCheck, Bool.and_eq_true, beq_iff_eq]
     exact ⟨⟨⟨hleft', hright'⟩, hnorm⟩, hcop⟩
 
+/-- In zero variables, the coprimality certificate `baseCoprime cmp f h`, built from the
+extended gcd of the constant coefficients, passes `checkCoprime` for coprime cofactors. -/
 private theorem baseCoprime_checks {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -1275,6 +1297,8 @@ def prsOps {R : Type u}
       { gcdCert := succGcd lower
         coprimeCert := succCoprime lower }
 
+/-- If every gcd certificate from `produce` passes `checkGcd`, the value of the content
+certificate that `contentCertWith produce` builds for `coeffs` divides each entry of `coeffs`. -/
 private theorem producedContent_dvd {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1315,6 +1339,8 @@ private theorem producedContent_dvd {n : Nat} {R : Type u}
   unfold contentCertWith ContentCert.value ContentCert.ofSteps
   exact (aux coeffs (0, [])).2 q hq
 
+/-- If every gcd certificate from `produce` passes `checkGcd`, the content certificate built from
+the coefficients of a dense polynomial `p` has a value dividing every coefficient `p.coeff k`. -/
 private theorem producedContent_dvd_coeff {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1339,6 +1365,8 @@ private theorem producedContent_dvd_coeff {n : Nat} {R : Type u}
     exact ⟨0, (MvPoly.zero_mul
       (contentCertWith produce p.toArray.toList).value).symm⟩
 
+/-- A content certificate accepted by `checkContent` for the coefficients of `p` has a value
+divisible by every common divisor of the coefficients `p.coeff k`. -/
 private theorem checkedContent_greatest_coeff {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1356,6 +1384,8 @@ private theorem checkedContent_greatest_coeff {n : Nat} {R : Type u}
   rcases List.mem_map.mp hq with ⟨k, _, rfl⟩
   exact hd k
 
+/-- If every gcd certificate from `produce` passes `checkGcd`, then any `d` dividing the content of
+`p` viewed as a univariate polynomial in `x_i` divides `p` as a polynomial constant in `x_i`. -/
 private theorem producedContent_const_dvd {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1796,6 +1826,7 @@ private theorem normalizedGcd_checks {n : Nat} {R : Type u}
   · rw [MvPoly.mul_comm]
     exact hright
 
+/-- For nonzero `p`, the quotient of `p` by its normalization is a unit. -/
 private theorem quotient_normalize_unit {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1825,6 +1856,7 @@ private theorem quotient_normalize_unit {n : Nat} {R : Type u}
     refine ⟨v, ?_⟩
     grind
 
+/-- If `d`, embedded as a polynomial constant in `x_i`, is a unit, then `d` is a unit. -/
 private theorem unit_of_constIn_unit {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1856,6 +1888,8 @@ private theorem unit_of_constIn_unit {n : Nat} {R : Type u}
   exact hc
 
 set_option maxHeartbeats 800000 in
+/-- For coprime cofactors `f` and `h`, the values of the content certificates of their views as
+univariate polynomials in `x_0`, built with checked lower-arity gcd certificates, are coprime. -/
 private theorem contentValues_coprime {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -2264,12 +2298,15 @@ def prsCertM {m : Type u → Type v} [Monad m] (tick : m PUnit)
     (f h : MvPoly n R cmp) : m (GcdCert n R cmp) :=
   (prsOpsM tick (R := R) n).gcdCert cmp f h
 
+/-- At `Id` with a no-op tick, the ticked `terminalM` is `terminal`. -/
 private theorem terminalM_id {S : Type u} [Lean.Grind.CommRing S] [DecidableEq S]
     [Div S] (f h : DensePoly S) :
     terminalM (m := Id) (pure PUnit.unit) f h = terminal f h := by
   simp only [terminalM, terminal, DensePoly.subresultantChainExtM_id]
   rfl
 
+/-- At `Id` with a no-op tick, the gcd and coprimality certificates of the ticked `prsOpsM` are
+those of `prsOps`. -/
 private theorem prsOpsM_id {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] (n : Nat) :

@@ -33,18 +33,26 @@ open Hex
 open Hex.MvPoly
 open scoped Hex
 
+/-- The prime `5`, the modulus of every fixture. -/
 def prime5 : ZMod64.Prime where
   m := 5
   bounds := { pPos := by omega, pLtR := by decide }
   prime := Hex.Nat.isPrimeTrial_isPrime (by decide)
 
+/-- Integer polynomials in the main variable `x` and the side variable `y`. -/
 abbrev P := MvPoly 2 Int Mono.lex
 
+/-- The main variable `x`. -/
 def x : P := X 0
+/-- The side variable `y`. -/
 def y : P := X 1
+/-- The evaluation point `y = 0`. -/
 def pointZero : Fin 1 → Int := fun _ => 0
+/-- The evaluation point `y = 10`. -/
 def pointTen : Fin 1 → Int := fun _ => 10
 
+/-- An input with the given point and target and no images, leading coefficients or witnesses;
+enough for the bound computations, which read only the setup and the target. -/
 def dummyInput (point : Fin 1 → Int) (target : P) :
     Input 1 Mono.lex Mono.lex :=
   { setup := { main := 0, point := point, prime := prime5, exponent := 1 }
@@ -61,6 +69,7 @@ def dummyInput (point : Fin 1 → Int) (target : P) :
 #guard kroneckerExponent 0 2
     (fun j : Fin 2 => if j.val = 0 then 1 else 2) #v[2, 1, 2] == 17
 
+/-- The empty degree table of a setup with no side variables. -/
 def noDegrees : Fin 0 → Nat := fun j => nomatch j
 
 /- With no side variables, the weight table is empty and the main exponent is
@@ -79,19 +88,21 @@ example (a b : Mono 1) (ha : Mono.degreeOf 0 a ≤ 4)
 #guard kroneckerExponent 0 1 (fun _ : Fin 1 => 1) #v[1, 0] == 1
 #guard kroneckerExponent 0 1 (fun _ : Fin 1 => 1) #v[0, 1] == 2
 
-/- For `x + y`, the Kronecker image is `z + z^2`, its norm bound is two,
-and the central binomial factor is two. -/
+/-- The target `x + y` at the origin. Its Kronecker image is `z + z^2`, its norm bound is
+two, and the central binomial factor is two. -/
 def linearInput : Input 1 Mono.lex Mono.lex :=
   dummyInput pointZero (x + y)
 
 #guard coeffBound linearInput == 4
 
-/- Bounds are computed after shifting.  At `y = 10`, the target below has
-the amplified coefficients `20` and `100`; the executable bound must see
-them, rather than reuse the much smaller origin bound. -/
+/-- A target whose coefficients grow under shifting. Bounds are computed after shifting: at
+`y = 10` this target has the amplified coefficients `20` and `100`, and the executable bound
+must see them rather than reuse the much smaller origin bound. -/
 def amplifiedTarget : P := (x + y ^ 2) * (x + 1)
+/-- `amplifiedTarget` at the origin. -/
 def originInput : Input 1 Mono.lex Mono.lex :=
   dummyInput pointZero amplifiedTarget
+/-- `amplifiedTarget` at `y = 10`. -/
 def shiftedInput : Input 1 Mono.lex Mono.lex :=
   dummyInput pointTen amplifiedTarget
 

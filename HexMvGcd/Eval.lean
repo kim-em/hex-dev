@@ -25,11 +25,17 @@ runs the compiled code on a small fixed input:
 * `content`, `isSquarefree` and `sqfDecomp` on inputs with known answers.
 -/
 namespace Hex.MvPoly
+/-- Integer polynomials in no variables. -/
 private abbrev P0 := MvPoly 0 Int Mono.lex
+/-- Integer polynomials in one variable. -/
 private abbrev P1 := MvPoly 1 Int Mono.lex
+/-- Integer polynomials in two variables. -/
 private abbrev P2 := MvPoly 2 Int Mono.lex
+/-- Rational polynomials in two variables. -/
 private abbrev Q2 := MvPoly 2 Rat Mono.lex
+/-- Rational polynomials in three variables. -/
 private abbrev Q3 := MvPoly 3 Rat Mono.lex
+/-- The largest prime at most `p`, with its primality evidence, if there is one. -/
 private def brownPrimeAt? (p : Nat) : Option ZMod64.Prime :=
   (ZMod64.primesBelow p 1)[0]?
 #guard (smallPrimeSupply 47 5).map (fun P => P.m) == [2, 3, 5, 7, 11]
@@ -43,6 +49,8 @@ private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}
   else
     Rand.ofSeed 1
 
+/-- A producer that never proposes a certificate, returning the `observedRand` marker for the
+pair it received. -/
 @[instance_reducible] private def decliningProducer : GcdProducer Int where
   propose := fun _ _ _ f h => ⟨none, observedRand f h⟩
 

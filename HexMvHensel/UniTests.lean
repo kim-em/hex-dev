@@ -36,8 +36,11 @@ open scoped Hex
 #check UniSymCanonical.eq_of_congr
 #check solveUni_eq
 
+/-- The univariate polynomial `x`. -/
 def x : ZPoly := DensePoly.ofCoeffs #[0, 1]
+/-- The univariate polynomial `x + 1`. -/
 def xPlusOne : ZPoly := DensePoly.ofCoeffs #[1, 1]
+/-- The univariate polynomial `x + 2`. -/
 def xPlusTwo : ZPoly := DensePoly.ofCoeffs #[2, 1]
 
 /- Prefix/suffix complements handle the unit edge case and preserve tuple
@@ -56,11 +59,13 @@ than a `ZMod64`: `3` is the symmetric inverse of `2` modulo `5`. -/
 #guard remUnit? 5 (DensePoly.ofCoeffs #[0, 1])
   (DensePoly.ofCoeffs #[1, 2]) == some (DensePoly.C 2)
 
+/-- The prime `5`, the residue prime of every setup. -/
 def prime5 : ZMod64.Prime where
   m := 5
   bounds := { pPos := by omega, pLtR := by decide }
   prime := Hex.Nat.isPrimeTrial_isPrime (by decide)
 
+/-- The empty evaluation point of an arity-zero setup. -/
 def point0 : Fin 0 → Int := fun j => nomatch j
 
 example : invMod? 2 5 = some (-2) := by
@@ -72,30 +77,31 @@ example :
       Setup 0).modulus = 125 := by
   rfl
 
+/-- The mod-5 tuple `(1,4)` lifts to `(1,124)` modulo `5^3`, maintaining
+`1*(x+1) + 124*x = 1 (mod 125)` without reducing witnesses by their images. -/
 def liftWorks : Bool :=
   witnessOf?
     ({ main := 0, point := point0, prime := prime5, exponent := 3 } : Setup 0)
     [x, xPlusOne] == some [DensePoly.C 1, DensePoly.C 124]
 
-/- The mod-5 tuple `(1,4)` lifts to `(1,124)` modulo `5^3`, maintaining
-`1*(x+1) + 124*x = 1 (mod 125)` without reducing witnesses by their images. -/
 #guard liftWorks
 
+/-- Repeated images have no partial-fraction tuple over the residue field, so `witnessOf?`
+rejects `[x, x]`. -/
 def rejectsRepeated : Bool :=
   (witnessOf?
     ({ main := 0, point := point0, prime := prime5, exponent := 2 } : Setup 0)
     [x, x]).isNone
 
-/- Repeated images have no partial-fraction tuple over the residue field. -/
 #guard rejectsRepeated
 
+/-- A leading coefficient killed by the residue prime, as in `1 + 5 x` modulo `5`, is rejected
+before the extended-gcd route can silently change degrees. -/
 def rejectsDegreeDrop : Bool :=
   (witnessOf?
     ({ main := 0, point := point0, prime := prime5, exponent := 2 } : Setup 0)
     [DensePoly.ofCoeffs #[1, 5], xPlusOne]).isNone
 
-/- A leading coefficient killed by the residue prime is rejected before the
-extended-gcd route can silently change degrees. -/
 #guard rejectsDegreeDrop
 
 end Hex.MvHensel.UniTests
