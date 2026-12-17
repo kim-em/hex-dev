@@ -400,7 +400,8 @@ def zippelCandidate {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 variable.  A candidate is offered to `accept` once the accumulated CRT
 lifts of two successive primes agree on the same support; a rejected
 candidate lets the loop go on to the next prime.  When the primes run out
-the last accumulated lift is offered once more, unstabilized.  `tick` runs
+the last accumulated lift is offered once more, unless it had already stabilized (and so was
+already offered).  `tick` runs
 before each prime, so a caller in `CoreM` can raise the heartbeat error
 between them. -/
 def intZippelLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
@@ -569,8 +570,8 @@ def intZippelConstLeadLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
       | some cert => pure (some cert, run.2)
       | none => intZippelConstLeadLoopM tick f h rest run.2
 
-/-- The first `count` of `mains` passing `zippelMonicProbe` at `a`, with
-`tick` before each probe. -/
+/-- Up to `count` of `mains`, in order: the first ones passing `zippelMonicProbe` at `a`, with
+`tick` before each probe. Fewer are returned when fewer pass. -/
 def zippelConstLeadSelectM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {k : Nat} {cmp : Mono (k + 1) → Mono (k + 1) → Ordering} [IsMonomialOrder cmp]
     {q : Nat} [ZMod64.Bounds q] (a : Array (ZMod64 q)) (f h : MvPoly (k + 1) Int cmp) :
@@ -584,8 +585,8 @@ def zippelConstLeadSelectM {m : Type → Type v} [Monad m] (tick : m PUnit)
       else zippelConstLeadSelectM tick a f h (count + 1) rest
 
 /-- The constant-leading-coefficient attempt over at most
-`zippelConstLeadTries` main variables: the first of `zippelConstLeadMains`
-whose monic image at one random point has positive degree. It is
+`zippelConstLeadTries` main variables: the first ones of `zippelConstLeadMains`
+whose monic image at one random point has positive degree, tried in order. It is
 opportunistic: a probe can veto a usable variable at an unlucky point, or pass
 one whose gcd has degree zero in it. `tick` runs before each probe, prime and
 image. -/

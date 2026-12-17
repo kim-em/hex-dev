@@ -77,7 +77,9 @@ def reduceUni (q : Nat) (f : ZPoly) : ZPoly :=
 def UniCongr (q : Nat) (f g : ZPoly) : Prop :=
   ∀ k : Nat, (f.coeff k - g.coeff k) % (q : Int) = 0
 
-/-- Every stored coefficient lies in the symmetric interval `(-q/2,q/2]`. -/
+/-- Every coefficient, including the implicit zeros past the stored ones, satisfies
+`-q < 2 * c ≤ q`, so it lies in the symmetric interval `(-q/2, q/2]`. The predicate fails for
+every polynomial when `q = 0`. -/
 def UniSymCanonical (q : Nat) (f : ZPoly) : Prop :=
   ∀ k : Nat, -(q : Int) < 2 * f.coeff k ∧ 2 * f.coeff k ≤ (q : Int)
 
@@ -189,9 +191,10 @@ theorem invMod_eq_impl : invMod? = invModImpl? := by
 /-- Compile `invMod?` through the extended-gcd implementation `invModImpl?`. -/
 @[csimp] theorem invMod_csimp : @invMod? = @invModImpl? := invMod_eq_impl
 
-/-- Fuelled long remainder in `(Z/qZ)[x]`.  The divisor is required to have a
-unit leading coefficient; failure of that executable precondition returns
-`none`. -/
+/-- Fuelled long remainder in `(Z/qZ)[x]` by `g`, given `invLead`, an inverse modulo `q` of the
+leading coefficient of `g`. Each step reduces modulo `q` and cancels the leading term; when the
+fuel runs out it returns the reduced current remainder. The checked entry point `remUnit?`
+computes the inverse and returns `none` when the leading coefficient is not a unit. -/
 def remUnitAux (q : Nat) (g : ZPoly) (invLead : Int) :
     Nat → ZPoly → ZPoly
   | 0, r => reduceUni q r
@@ -249,8 +252,10 @@ def solveUniGo (q : Nat) (c : ZPoly) :
       (remUnit? q (zMul sigma c) F).getD 0 :: solveUniGo q c Fs sigmas
   | _, _ => []
 
-/-- Given a partial-fraction witness, return the symmetric-canonical,
-degree-bounded solution of the univariate correction equation. -/
+/-- The candidate solution of the univariate correction equation: entry `j` is the remainder of
+`witness[j] * c` modulo `images[j]` in `(Z/qZ)[x]`, with symmetric-canonical coefficients.
+`solveUni_spec` shows it solves the equation when `UniValid q images witness` holds and the
+reduced right-hand side has degree below that of the product of the images. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly :=
   solveUniGo q c images witness

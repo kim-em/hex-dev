@@ -988,7 +988,7 @@ is the part the lift actually reconstructs.
 
 Two derivations are available and they differ enormously in quality.
 
-The one this project can already discharge is **Kronecker substitution
+The one proved here is **Kronecker substitution
 plus the univariate Mignotte bound**. With `D = d₁` and `e_t` the degree
 of the shifted target in `y_t`, substitute
 
@@ -1267,8 +1267,7 @@ through V6 along this chain:
 7. V5 and V6 together give coprimality over `ℚ`, which is what makes
    `lift_unique` unconditional.
 
-Two conclusions the chain does **not** support, and which earlier drafts
-of this design get wrong. Uniqueness at the base is uniqueness of residue
+Two conclusions the chain does **not** support. Uniqueness at the base is uniqueness of residue
 classes, so `solveUni_unique` concludes congruence modulo `q` and only
 becomes an equality of `ZPoly` values under the extra
 `SymCanonical q` hypothesis. And `lift_complete` needs a bound on the

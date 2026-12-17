@@ -1345,8 +1345,8 @@ back into a polynomial with the main variable first.
   ordered as above. The first
   three whose monic image at one random point modulo the first word prime
   has positive degree are tried, since a gcd of degree zero in the main
-  variable has a constant image at almost every point. Each is tried on one
-  prime, so the multiple of the gcd lifts only while its coefficients stay
+  variable has a constant image at almost every point. Each is tried on at
+  most one prime (none when every supply prime is filtered out), so the multiple of the gcd lifts only while its coefficients stay
   below half the prime, and a variable is abandoned at its first
   inconsistent image or rejected candidate. The attempt is opportunistic
   and changes no result: only the candidate check below decides. The

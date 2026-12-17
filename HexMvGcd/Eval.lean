@@ -35,7 +35,8 @@ private abbrev P2 := MvPoly 2 Int Mono.lex
 private abbrev Q2 := MvPoly 2 Rat Mono.lex
 /-- Rational polynomials in three variables. -/
 private abbrev Q3 := MvPoly 3 Rat Mono.lex
-/-- The largest prime at most `p`, with its primality evidence, if there is one. -/
+/-- The largest prime at most `min p (2^31 - 1)`, with its primality evidence, if there is
+one. -/
 private def brownPrimeAt? (p : Nat) : Option ZMod64.Prime :=
   (ZMod64.primesBelow p 1)[0]?
 #guard (smallPrimeSupply 47 5).map (fun P => P.m) == [2, 3, 5, 7, 11]
