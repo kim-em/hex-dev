@@ -965,6 +965,22 @@ example : productValues prem [⟨[0, 2], [p₁], 3⟩] =
   decide
 #guard productValues prem [⟨[0], [], 1⟩, ⟨[7], [], 1⟩] == none
 example : productValues prem [⟨[0], [], 1⟩, ⟨[7], [], 1⟩] = none := by decide
+-- The sign table: equivalent and inequivalent pairs, the `3^d ≤ maxRows` cap at its
+-- edge, no polynomial at all, and polynomials only in `ψ` whose one disagreement is
+-- the last row.
+private def tφ : Formula := .and (.atom p₀ .gt) (.or (.atom p₁ .eq) (.not (.atom p₁ .ne)))
+private def tψ : Formula := .and (.atom p₁ .eq) (.atom p₀ .gt)
+private def tχ : Formula := .or (.atom p₀ .ge) (.atom p₂ .lt)
+#guard [signEquiv tφ tψ 9, signEquiv tφ tψ 8, signEquiv tφ (.and tψ tψ) 100,
+  signEquiv (.atom p₀ .gt) (.atom p₀ .ge) 100, signEquiv tχ (.or (.atom p₂ .lt) (.atom p₀ .ge)) 100,
+  signEquiv tχ (.or (.atom p₂ .le) (.atom p₀ .ge)) 100, signEquiv .tt (.not .ff) 1,
+  signEquiv .tt .tt 0, signEquiv .ff (.and (.atom p₀ .gt) (.atom p₂ .gt)) 9] ==
+  [true, false, true, false, true, false, true, false, false]
+example : [signEquiv tφ tψ 9, signEquiv tφ tψ 8, signEquiv tφ (.and tψ tψ) 100,
+    signEquiv (.atom p₀ .gt) (.atom p₀ .ge) 100, signEquiv tχ (.or (.atom p₂ .lt) (.atom p₀ .ge)) 100,
+    signEquiv tχ (.or (.atom p₂ .le) (.atom p₀ .ge)) 100, signEquiv .tt (.not .ff) 1,
+    signEquiv .tt .tt 0, signEquiv .ff (.and (.atom p₀ .gt) (.atom p₂ .gt)) 9] =
+    [true, false, true, false, true, false, true, false, false] := by decide
 -- Guards: three use the hash-set index, two the specification body.
 private def gEq : Formula := .and (.atom p₂ .eq) (.and (.atom p₀ .eq) (.atom p₁ .eq))
 private def gGe : Formula := .and (.atom p₂ .eq) (.and (.atom p₀ .eq) (.atom p₁ .ge))

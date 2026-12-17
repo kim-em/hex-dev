@@ -220,8 +220,10 @@ setup_benchmark coefficients k => k with prep := prepTerms
 /- Cost model: each of the `3^k` rows evaluates the conjunctions left to
 right, stopping at the first false atom; a row's first atom is false in two
 thirds of the rows, so an expected constant number of atoms is evaluated per
-row, and each sign lookup zips the `k`-entry table: `Θ(3^k * k)`. -/
-setup_benchmark table k => 3 ^ k * k with prep := prepTable
+row, and each sign is read from the row array at the atom's position
+(`Indexed`), which the enumeration updates in place in amortized constant
+time per row (`rowsFrom`): `Θ(3^k)`. -/
+setup_benchmark table k => 3 ^ k with prep := prepTable
   where {
     paramSchedule := .custom #[5, 6, 7, 8, 9]
     targetInnerNanos := 100000000
