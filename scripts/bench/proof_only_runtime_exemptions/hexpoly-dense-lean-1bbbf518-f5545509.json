@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Dense.lean",
+  "baseline_blob": "1bbbf518bd5dcb280077749329fc402c45fa72f2",
+  "current_blob": "f55455098b59ce880ea9269ef6b256fc7b61179a",
+  "reason": "Two runtime-neutral edits since the measured blob. (1) Redefines `DensePoly.trimTrailingZerosList` as reverse, drop the zero prefix, reverse (same value, proved by `trimTrailingZerosList_eq`/`_cons`) and adds proof-only lemmas `trimTrailingZerosList_eq`, `_nil`, `_cons` and `ofCoeffs_coeffs`, with proofs moved to them. No compiled definition calls `trimTrailingZerosList`: `trimTrailingZeros` is noncomputable and compiled code runs `trimTrailingZerosImpl` through the existing `@[csimp]`, so no executable's compiled code path changes. (2) Redefines `DensePoly.beqCoeffs` as a size check followed by one walk over the two coefficient lists (`beqList`), so kernel reduction is linear in the size, and makes it noncomputable. The previous indexed body is kept as `beqCoeffsImpl`, which compiled code runs through the new `@[csimp] beqCoeffs_csimp`, so every compiled call site executes the same body as before. The remaining additions (`beqList`, `beqList_iff_eq`, `beqCoeffsImpl_iff_eq`, `beqCoeffs_eq_impl`) are used only by proofs and kernel reduction."
+}

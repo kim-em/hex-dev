@@ -126,4 +126,10 @@ open HexPoly.InterpretTests in
 #guard_msgs in
 #print axioms noninjective_gcd
 
+/-! Kernel coefficient equality rejects different sizes before comparing any
+coefficient, so it reduces even when a coefficient is a free variable. -/
+example (x : Int) : beqCoeffs (ofCoeffs #[x, 1]) (ofCoeffs #[(0 : Int), 0, 1]) = false := rfl
+example : beqCoeffs (ofCoeffs #[(1 : Int), -2, 3]) (ofCoeffs #[1, -2, 3, 0]) = true := by
+  decide +kernel
+
 end HexPoly.PseudoTests
