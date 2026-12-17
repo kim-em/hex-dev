@@ -229,11 +229,17 @@ private def lcmProof (rule : Name) (ha hb : Expr) (u v l : Nat) : ReifyM Expr :=
   return mkAppN (mkConst rule) #[a, b, p, q, d, e, lQ, uQ, vQ, ha, hb, hu, hv]
 
 /-- Whether a closed divisor contains a division. `norm_num` evaluates a real
-division by zero to zero, so such a divisor is first checked node by node.
-`Expr.find?` visits each distinct subterm once, so a shared divisor costs time
-linear in its distinct subterms. -/
+division by zero to zero, so such a divisor is first checked node by node. One
+`Expr.find?` call visits each distinct subterm once. -/
 private def hasDivision (e : Expr) : Bool :=
   (e.find? fun s => s.isAppOfArity ``HDiv.hDiv 6).isSome
+
+/-- Whether `e` mentions one of the coordinates, in one `Expr.find?` call, which
+visits each distinct subterm once. -/
+private def mentionsCoordinate (coords : Array Expr) (e : Expr) : Bool :=
+  e.hasFVar && !coords.isEmpty &&
+    let ids : FVarIdSet := coords.foldl (fun s x => s.insert x.fvarId!) {}
+    (e.find? fun s => s.isFVar && ids.contains s.fvarId!).isSome
 
 private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
@@ -302,14 +308,15 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
   if op == some ``HDiv.hDiv then
     unless args.size == 6 do abort (.unsupported source "malformed division")
     let a ← arithmetic coords args[4]!
-    -- One walk of the divisor for the source parameters.
-    if args[5]!.hasAnyFVar fun x => coords.any (·.fvarId! == x) then
+    if mentionsCoordinate coords args[5]! then
       abort (.unsupported source "division by a non-constant expression is unsupported")
     -- `scalar` validates the divisor against the closed rational grammar, so a
     -- closed non-polynomial expression is not accepted merely because a
     -- simplifier knows its value, and evaluates it. A divisor that itself
     -- contains a division is first walked by `arithmetic`, which declines an
-    -- inner division by zero that `norm_num` would evaluate to zero.
+    -- inner real division by zero that `norm_num` would evaluate to zero. A
+    -- division under a scalar cast is read by `scalar` in both walks, as it was
+    -- when the divisor was always walked.
     if hasDivision args[5]! then
       let _ ← arithmetic #[] args[5]!
     let (value, b) ← scalar args[5]!
