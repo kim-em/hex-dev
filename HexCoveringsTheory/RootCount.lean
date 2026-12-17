@@ -206,7 +206,7 @@ theorem eval_evalAt (p : BPoly) (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0)
   obtain ⟨-, h1⟩ := eval_horner a d hd p.toArray.toList
   rw [hlen] at h1
   simp only [hget] at h1
-  rw [Hex.Coverings.BPoly.evalAt, eval_spec]
+  rw [Hex.Coverings.BPoly.evalAt_eq, eval_spec]
   rcases Nat.eq_zero_or_pos p.size with h0 | hpos
   · have : p.toArray.toList = [] := List.eq_nil_of_length_eq_zero (hlen.trans h0)
     rw [this, h0]

@@ -94,12 +94,41 @@ private theorem foldr_modify_toList (k : Nat) (f : KPoly) (a : Array KPoly) :
   funext k f
   simp only [buckets, bucketsImpl, foldr_modify_toList, Array.toList_replicate]
 
-/-- Drop the trailing empty lists. -/
-def trim : List KPoly → List KPoly
+/-- `trim` for compiled code, in one pass. -/
+def trimImpl : List KPoly → List KPoly
   | [] => []
-  | x :: xs => match trim xs with
+  | x :: xs => match trimImpl xs with
     | [] => if x.isEmpty then [] else [x]
     | ys => x :: ys
+
+/-- Drop the trailing empty lists (`trim_cons`). The reversed list is scanned from its front,
+so the kernel's recursion depth does not grow with the length, the member's degree plus one.
+Compiled code runs `trimImpl` (`trim_eq_impl`). -/
+def trim : List KPoly → List KPoly
+  | [] => []
+  | x :: xs => ((x :: xs).reverse.dropWhile (·.isEmpty)).reverse
+
+theorem trim_eq (L : List KPoly) : trim L = (L.reverse.dropWhile (·.isEmpty)).reverse := by
+  cases L <;> rfl
+
+theorem trim_cons (x : KPoly) (xs : List KPoly) :
+    trim (x :: xs) = match trim xs with
+      | [] => if x.isEmpty then [] else [x]
+      | ys => x :: ys := by
+  simp only [trim_eq, List.reverse_cons, List.dropWhile_append]
+  by_cases h : xs.reverse.dropWhile (·.isEmpty) = []
+  · by_cases hx : x.isEmpty <;> simp [h, hx]
+  · simp only [List.isEmpty_iff, h, ite_false]
+    split
+    · next h' => exact absurd (List.reverse_eq_nil_iff.mp h') h
+    · simp
+
+@[csimp]
+theorem trim_eq_impl : @trim = @trimImpl := by
+  funext L
+  induction L with
+  | nil => rfl
+  | cons x xs ih => rw [trim_cons, trimImpl, ih]
 
 /-- The coefficient lists of a member in its main variable `x_k`, constant first, with a nonempty
 last entry: `[]` for `f = []`. -/

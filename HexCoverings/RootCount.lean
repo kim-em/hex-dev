@@ -169,10 +169,55 @@ def horner (a d : ZPoly) : List ZPoly → ZPoly × ZPoly
   | [] => (0, LiteralSample.constZ 1)
   | c :: cs => let r := horner a d cs; (c * r.2 + a * r.1, r.2 * d)
 
-/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`, by homogenized
-Horner. -/
-def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
+/-- `horner` from the leading coefficient down, as a loop over the reversed coefficient list
+with each accumulator forced before the step that reads it, so none builds a chain of pending
+products (the last `w * d` is never read, nor forced). `evalAt` runs this in the kernel:
+`horner` recurses once per coefficient before combining, so the kernel's recursion depth would
+be the polynomial's size. -/
+noncomputable def hornerLoop (a d : ZPoly) (cs : List ZPoly) : ZPoly :=
+  List.rec (motive := fun _ => ZPoly → ZPoly → ZPoly) (fun v _ => v)
+    (fun c _ rest v w => forcePoly w fun w => forcePoly (c * w + a * v) fun v' => rest v' (w * d))
+    cs.reverse 0 (LiteralSample.constZ 1)
+
+/-- `evalAt` for compiled code, by `horner`. -/
+def evalAtImpl (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
   (horner a d p.toArray.toList).1
+
+/-- `Σ_k p_k · a^k · d^{deg - k}`: the value at `x = a/d` times `d^deg`, by homogenized
+Horner (`evalAt_eq`). The kernel runs `hornerLoop`, whose recursion depth does not grow with
+the number of coefficients of `p` (it still grows with the sizes of `a`, `d` and the
+coefficients); compiled code runs `evalAtImpl` (`evalAt_eq_impl`). -/
+noncomputable def evalAt (p : BPoly) (a : ZPoly) (d : ZPoly) : ZPoly :=
+  hornerLoop a d p.toArray.toList
+
+theorem hornerLoop_foldl (a d : ZPoly) (cs : List ZPoly) (v w : ZPoly) :
+    List.rec (motive := fun _ => ZPoly → ZPoly → ZPoly) (fun v _ => v)
+      (fun c _ rest v w => forcePoly w fun w => forcePoly (c * w + a * v) fun v' => rest v' (w * d))
+      cs v w =
+    (cs.foldl (fun (r : ZPoly × ZPoly) c => (c * r.2 + a * r.1, r.2 * d)) (v, w)).1 := by
+  induction cs generalizing v w with
+  | nil => rfl
+  | cons c cs ih =>
+    rw [List.foldl_cons, ← ih]
+    show forcePoly _ _ = _
+    rw [forcePoly_eq]; dsimp only; rw [forcePoly_eq]
+
+theorem horner_foldl (a d : ZPoly) (cs : List ZPoly) :
+    horner a d cs =
+      cs.reverse.foldl (fun (r : ZPoly × ZPoly) c => (c * r.2 + a * r.1, r.2 * d))
+        (0, LiteralSample.constZ 1) := by
+  rw [List.foldl_reverse]
+  induction cs with
+  | nil => rfl
+  | cons c cs ih => simp only [horner, List.foldr_cons, ih]
+
+/-- `evalAt` is homogenized Horner. -/
+theorem evalAt_eq (p : BPoly) (a d : ZPoly) : evalAt p a d = (horner a d p.toArray.toList).1 := by
+  rw [evalAt, hornerLoop, hornerLoop_foldl, horner_foldl]
+
+@[csimp]
+theorem evalAt_eq_impl : @evalAt = @evalAtImpl := by
+  funext p a d; exact evalAt_eq p a d
 
 /-- Leading coefficient. -/
 def lead (p : BPoly) : ZPoly := p.coeff (p.size - 1)
