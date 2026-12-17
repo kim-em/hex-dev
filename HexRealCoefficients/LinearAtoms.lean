@@ -57,39 +57,36 @@ structure Certificate (n : Nat) where
     | some p => l.constant + l.slope * p == 0
     | none => false
 
+/-- One merge walk over the root intervals and the sorted points: each interval
+lies weakly above the points passed so far and weakly below the next one.
+`last` is the last point passed. Each step passes one interval or one point. -/
+@[expose] def sides : Nat → Option Rat → List DyadicInterval → List Rat → Bool
+  | 0, _, _, _ => false
+  | _ + 1, _, [], _ => true
+  | fuel + 1, last, I :: is, [] =>
+      last.all (fun p => decide (p ≤ I.lower.toRat)) && sides fuel last is []
+  | fuel + 1, last, I :: is, q :: qs =>
+      if decide (q ≤ I.lower.toRat) then sides fuel (some q) (I :: is) qs
+      else
+        last.all (fun p => decide (p ≤ I.lower.toRat)) && decide (I.upper.toRat ≤ q) &&
+          sides fuel last is (q :: qs)
+
 /-- Every root interval lies weakly on one side of every rational point. Its
-root is strictly inside, so equality with an endpoint is allowed. Folds run
-over lists, which the kernel reduces structurally. -/
+root is strictly inside, so equality with an endpoint is allowed. With sorted
+points this is one merge walk; it accepts intervals in ascending order. -/
 @[expose] def separated (intervals : Array DyadicInterval) (points : Array Rat) : Bool :=
-  intervals.toList.all fun I =>
-    points.toList.all fun q => decide (I.upper.toRat ≤ q) || decide (q ≤ I.lower.toRat)
+  sides (intervals.size + points.size + 1) none intervals.toList points.toList
+
+/-- Adjacent points strictly increase, so the list is strictly sorted. -/
+@[expose] def ascending : List Rat → Bool
+  | p :: q :: qs => decide (p < q) && ascending (q :: qs)
+  | _ => true
 
 @[expose] def check (bounds : Fin n → Bounds) (formula : QF (n + 1)) (cert : Certificate n) : Bool :=
   PolynomialBuild.check bounds (symbolic cert.linear formula) cert.base &&
     cert.linear.toList.all (Linear.check cert.points) &&
-    decide (cert.points.toList.Pairwise (· < ·)) &&
+    ascending cert.points.toList &&
     separated cert.base.isolation.isolations.intervals cert.points
-
-/-- Whether the `i`-th root interval lies below the `j`-th point. Under
-`separated` this decides `root i < points[j]`. -/
-@[expose] def below (intervals : Array DyadicInterval) (points : Array Rat) (i j : Nat) : Bool :=
-  match intervals[i]?, points[j]? with
-  | some I, some q => decide (I.upper.toRat ≤ q)
-  | _, _ => false
-
-/-- Whether a root cell and a rational cell meet. Absent bounds are infinite. -/
-@[expose] def meets (intervals : Array DyadicInterval) (points : Array Rat) :
-    Cell intervals.size → Cell points.size → Bool
-  | .root _, .root _ => false
-  | .root i, .open c =>
-      (c.val == 0 || !below intervals points i.val (c.val - 1)) &&
-        (c.val == points.size || below intervals points i.val c.val)
-  | .open a, .root j =>
-      (a.val == 0 || below intervals points (a.val - 1) j.val) &&
-        (a.val == intervals.size || !below intervals points a.val j.val)
-  | .open a, .open c =>
-      (a.val == 0 || c.val == points.size || below intervals points (a.val - 1) c.val) &&
-        (c.val == 0 || a.val == intervals.size || !below intervals points a.val (c.val - 1))
 
 /-- The sign of `slope * (x - points[index])` on a rational cell. -/
 @[expose] def Linear.sign (l : Linear n) : Cell r → Sign
@@ -109,20 +106,44 @@ over lists, which the kernel reduces structurally. -/
       PolynomialBuild.point PolynomialBuild.query cert.base.isolation
       (cert.base.rows.value cert.base.isolation.total) pair.1 atom
 
-/-- Every pair of cells, in order. Pairs that do not meet are filtered. -/
-@[expose] def pairs (k r : Nat) : Array (Cell k × Cell r) :=
-  ((Cell.all k).toList.flatMap fun a => (Cell.all r).toList.map fun b => (a, b)).toArray
+/-- Whether the next interval's root comes before the next point. Under
+`separated` the comparison of its upper endpoint decides this. -/
+@[expose] def rootNext : List DyadicInterval → List Rat → Bool
+  | [], _ => false
+  | _ :: _, [] => true
+  | I :: _, q :: _ => decide (I.upper.toRat ≤ q)
+
+/-- The pairs of cells of the common refinement of both decompositions, left
+to right, from the open cells `a` and `c`. `is` and `qs` are the root intervals
+and points from positions `a` and `c` on. -/
+@[expose] def merge (k r : Nat) : Nat → Fin (k + 1) → Fin (r + 1) → List DyadicInterval →
+    List Rat → List (Cell k × Cell r)
+  | 0, _, _, _, _ => []
+  | fuel + 1, a, c, is, qs =>
+      (.open a, .open c) ::
+        if rootNext is qs then
+          if h : a.val < k then
+            (.root ⟨a.val, h⟩, .open c) :: merge k r fuel ⟨a.val + 1, by omega⟩ c is.tail qs
+          else []
+        else if h : c.val < r then
+          (.open a, .root ⟨c.val, h⟩) :: merge k r fuel a ⟨c.val + 1, by omega⟩ is qs.tail
+        else []
+
+/-- The `2(k + r) + 1` pairs of cells of the common refinement. When the roots
+and the points ascend and `separated` holds, these are exactly the pairs of
+cells that meet. -/
+@[expose] def cells (intervals : Array DyadicInterval) (points : Array Rat) :
+    List (Cell intervals.size × Cell points.size) :=
+  merge intervals.size points.size (intervals.size + points.size + 1) ⟨0, by omega⟩ ⟨0, by omega⟩
+    intervals.toList points.toList
 
 /-- Strictly evaluate every meeting pair of cells. -/
 @[expose] def run (formula : QF (n + 1)) (quantifier : Quantifier) (cert : Certificate n) :
     Option Bool :=
-  let intervals := cert.base.isolation.isolations.intervals
-  let relevant := fun pair : Cell intervals.size × Cell cert.points.size =>
-    meets intervals cert.points pair.1 pair.2
   let row := fun pair => formula.evalSigns (signOf cert pair)
   match quantifier with
-  | .forallReal => OptionFold.allWhereArray (pairs intervals.size cert.points.size) relevant row
-  | .existsReal => OptionFold.anyWhereArray (pairs intervals.size cert.points.size) relevant row
+  | .forallReal => OptionFold.all row (cells cert.base.isolation.isolations.intervals cert.points)
+  | .existsReal => OptionFold.any row (cells cert.base.isolation.isolations.intervals cert.points)
 
 /-! Proposal construction. -/
 

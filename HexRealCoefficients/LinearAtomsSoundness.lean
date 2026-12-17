@@ -88,6 +88,74 @@ theorem exists_between_lists (lows highs : List ℝ)
       · exact lt_of_le_of_lt (s.le_max' l (List.mem_toFinset.mpr hl')) hx1
       · exact lt_of_lt_of_le hx2 (t.min'_le u (List.mem_toFinset.mpr hu))
 
+/-! Separation by one merge walk. -/
+
+/-- An accepted walk places every interval weakly on one side of every point. -/
+theorem sides_spec (fuel : Nat) (last : Option Rat) (is : List DyadicInterval) (qs : List Rat)
+    (sorted : qs.Pairwise (· < ·)) (above : ∀ p ∈ last, ∀ q ∈ qs, p ≤ q)
+    (accepted : sides fuel last is qs = true) :
+    ∀ I ∈ is, (∀ q ∈ qs, I.upper.toRat ≤ q ∨ q ≤ I.lower.toRat) ∧
+      ∀ p ∈ last, p ≤ I.lower.toRat := by
+  induction fuel generalizing last is qs with
+  | zero => simp [sides] at accepted
+  | succ fuel ih =>
+    cases is with
+    | nil => simp
+    | cons I is =>
+      cases qs with
+      | nil =>
+        simp only [sides, Bool.and_eq_true, Option.all_eq_true, decide_eq_true_eq] at accepted
+        obtain ⟨hlast, rest⟩ := accepted
+        have later := ih last is [] List.Pairwise.nil (by simp) rest
+        intro J hJ
+        rcases List.mem_cons.mp hJ with rfl | hJ
+        · exact ⟨by simp, fun p hp => hlast p hp⟩
+        · exact later J hJ
+      | cons q qs =>
+        have tail := List.pairwise_cons.mp sorted
+        by_cases hq : q ≤ I.lower.toRat
+        · simp only [sides, hq, decide_true, ite_true] at accepted
+          have later := ih (some q) (I :: is) qs tail.2
+            (fun p hp q' hq' => by
+              rw [Option.mem_def, Option.some_inj] at hp
+              exact hp ▸ le_of_lt (tail.1 q' hq')) accepted
+          intro J hJ
+          obtain ⟨hrest, hq'⟩ := later J hJ
+          have hqJ := hq' q rfl
+          refine ⟨fun q' hq'' => ?_, fun p hp => ?_⟩
+          · rcases List.mem_cons.mp hq'' with rfl | hq''
+            · exact Or.inr hqJ
+            · exact hrest q' hq''
+          · exact le_trans (above p hp q (by simp)) hqJ
+        · simp only [sides, hq, decide_false, Bool.false_eq_true, ite_false, Bool.and_eq_true,
+            Option.all_eq_true, decide_eq_true_eq] at accepted
+          obtain ⟨⟨hlast, hup⟩, rest⟩ := accepted
+          have later := ih last is (q :: qs) sorted above rest
+          intro J hJ
+          rcases List.mem_cons.mp hJ with rfl | hJ
+          · refine ⟨fun q' hq' => Or.inl ?_, fun p hp => hlast p hp⟩
+            rcases List.mem_cons.mp hq' with rfl | hq'
+            · exact hup
+            · exact le_trans hup (le_of_lt (tail.1 q' hq'))
+          · exact later J hJ
+
+theorem pairwise_of_ascending : ∀ {qs : List Rat}, ascending qs = true → qs.Pairwise (· < ·)
+  | [], _ => List.Pairwise.nil
+  | [_], _ => List.pairwise_singleton _ _
+  | p :: q :: qs, h => by
+    simp only [ascending, Bool.and_eq_true, decide_eq_true_eq] at h
+    have tail := pairwise_of_ascending h.2
+    refine List.Pairwise.cons (fun x hx => ?_) tail
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact h.1
+    · exact lt_trans h.1 ((List.pairwise_cons.mp tail).1 x hx)
+
+theorem separated_spec {intervals : Array DyadicInterval} {points : Array Rat}
+    (sorted : points.toList.Pairwise (· < ·)) (apart : separated intervals points = true)
+    (i : Fin intervals.size) (j : Fin points.size) :
+    intervals[i].upper.toRat ≤ points[j] ∨ points[j] ≤ intervals[i].lower.toRat :=
+  (sides_spec _ none _ _ sorted (by simp) apart intervals[i] (by simp)).1 points[j] (by simp)
+
 /-! Comparisons between root intervals and rational points. -/
 
 section Compare
@@ -96,23 +164,17 @@ variable {intervals : Array DyadicInterval} {points : Array Rat}
 variable (A : Fin intervals.size → ℝ)
 variable (inside : ∀ i, HexRealRootsTheory.Dyadic.toReal intervals[i].lower < A i ∧
   A i < HexRealRootsTheory.Dyadic.toReal intervals[i].upper)
-variable (apart : separated intervals points = true)
+variable (apart : ∀ (i : Fin intervals.size) (j : Fin points.size),
+  intervals[i].upper.toRat ≤ points[j] ∨ points[j] ≤ intervals[i].lower.toRat)
 
 /-- The real rational points. -/
 @[expose] noncomputable def real (points : Array Rat) (j : Fin points.size) : ℝ :=
   ((points[j] : ℚ) : ℝ)
 
 include inside apart in
-theorem below_iff (i : Fin intervals.size) (j : Fin points.size) :
-    below intervals points i.val j.val = true ↔ A i < real points j := by
-  have hI : intervals[i.val]? = some intervals[i] := by simp
-  have hq : points[j.val]? = some points[j] := by simp
-  simp only [below, hI, hq, decide_eq_true_eq]
-  have side : intervals[i].upper.toRat ≤ points[j] ∨ points[j] ≤ intervals[i].lower.toRat := by
-    have all : ∀ (a : ℕ) (_ : a < intervals.size) (b : ℕ) (_ : b < points.size),
-        intervals[a].upper.toRat ≤ points[b] ∨ points[b] ≤ intervals[a].lower.toRat := by
-      simpa [separated] using apart
-    exact all i.val i.isLt j.val j.isLt
+theorem upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
+    intervals[i].upper.toRat ≤ points[j] ↔ A i < real points j := by
+  have side := apart i j
   have hl := (inside i).1
   have hu := (inside i).2
   simp only [HexRealRootsTheory.toReal_eq_cast_toRat] at hl hu
@@ -128,17 +190,13 @@ theorem below_iff (i : Fin intervals.size) (j : Fin points.size) :
       exact absurd (lt_trans hlt (lt_of_le_of_lt hge hl)) (lt_irrefl _)
 
 include inside apart in
-theorem below_false (i : Fin intervals.size) (j : Fin points.size) :
-    below intervals points i.val j.val = false ↔ real points j < A i := by
-  have side : intervals[i].upper.toRat ≤ points[j] ∨ points[j] ≤ intervals[i].lower.toRat := by
-    have all : ∀ (a : ℕ) (_ : a < intervals.size) (b : ℕ) (_ : b < points.size),
-        intervals[a].upper.toRat ≤ points[b] ∨ points[b] ≤ intervals[a].lower.toRat := by
-      simpa [separated] using apart
-    exact all i.val i.isLt j.val j.isLt
+theorem not_upper_le_iff (i : Fin intervals.size) (j : Fin points.size) :
+    ¬ intervals[i].upper.toRat ≤ points[j] ↔ real points j < A i := by
+  have side := apart i j
   have hl := (inside i).1
   have hu := (inside i).2
   simp only [HexRealRootsTheory.toReal_eq_cast_toRat] at hl hu
-  rw [← Bool.not_eq_true, below_iff A inside apart]
+  rw [upper_le_iff A inside apart]
   constructor
   · intro hnot
     rcases side with hle | hge
@@ -151,130 +209,215 @@ theorem below_false (i : Fin intervals.size) (j : Fin points.size) :
   · intro hlt hlt'
     exact absurd (lt_trans hlt hlt') (lt_irrefl _)
 
+/-- The present lower bounds of the open cells `a` and `c`. -/
+noncomputable def lows (a : Fin (intervals.size + 1)) (c : Fin (points.size + 1)) : List ℝ :=
+  (if h : 0 < a.val then [A ⟨a.val - 1, by omega⟩] else []) ++
+    (if h : 0 < c.val then [real points ⟨c.val - 1, by omega⟩] else [])
+
+/-- The present upper bounds of the open cells `a` and `c`. -/
+noncomputable def highs (a : Fin (intervals.size + 1)) (c : Fin (points.size + 1)) : List ℝ :=
+  (if h : a.val < intervals.size then [A ⟨a.val, h⟩] else []) ++
+    (if h : c.val < points.size then [real points ⟨c.val, h⟩] else [])
+
+theorem mem_lows {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)} {l : ℝ} : l ∈ lows A a c ↔
+    (∃ h : 0 < a.val, l = A ⟨a.val - 1, by omega⟩) ∨
+      ∃ h : 0 < c.val, l = real points ⟨c.val - 1, by omega⟩ := by
+  simp only [lows, List.mem_append]
+  constructor
+  · rintro (hl | hl) <;> [left; right] <;> split at hl <;>
+      simp only [List.mem_singleton, List.not_mem_nil] at hl <;> exact ⟨by assumption, hl⟩
+  · rintro (⟨h, rfl⟩ | ⟨h, rfl⟩) <;> simp [h]
+
+theorem mem_highs {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)} {u : ℝ} : u ∈ highs A a c ↔
+    (∃ h : a.val < intervals.size, u = A ⟨a.val, h⟩) ∨
+      ∃ h : c.val < points.size, u = real points ⟨c.val, h⟩ := by
+  simp only [highs, List.mem_append]
+  constructor
+  · rintro (hl | hl) <;> [left; right] <;> split at hl <;>
+      simp only [List.mem_singleton, List.not_mem_nil] at hl <;> exact ⟨by assumption, hl⟩
+  · rintro (⟨h, rfl⟩ | ⟨h, rfl⟩) <;> simp [h]
+
+/-- A point lies in two open cells exactly when it lies above their lower
+bounds and below their upper bounds. -/
+theorem open_iff (a : Fin (intervals.size + 1)) (c : Fin (points.size + 1)) (x : ℝ) :
+    Cell.Region A (.open a) x ∧ Cell.Region (real points) (.open c) x ↔
+      (∀ l ∈ lows A a c, l < x) ∧ ∀ u ∈ highs A a c, x < u := by
+  rw [region_open, region_open]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
+    refine ⟨fun l hl => ?_, fun u hu => ?_⟩
+    · rcases (mem_lows A).mp hl with ⟨h, rfl⟩ | ⟨h, rfl⟩
+      · exact h1 h
+      · exact h3 h
+    · rcases (mem_highs A).mp hu with ⟨h, rfl⟩ | ⟨h, rfl⟩
+      · exact h2 h
+      · exact h4 h
+  · rintro ⟨hl, hu⟩
+    exact ⟨⟨fun h => hl _ ((mem_lows A).mpr (Or.inl ⟨h, rfl⟩)),
+        fun h => hu _ ((mem_highs A).mpr (Or.inl ⟨h, rfl⟩))⟩,
+      fun h => hl _ ((mem_lows A).mpr (Or.inr ⟨h, rfl⟩)),
+        fun h => hu _ ((mem_highs A).mpr (Or.inr ⟨h, rfl⟩))⟩
+
+/-- The walk's comparison of the next interval with the next point. -/
+theorem rootNext_true {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)}
+    (h : rootNext (intervals.toList.drop a.val) (points.toList.drop c.val) = true) :
+    ∃ ha : a.val < intervals.size, ∀ hc : c.val < points.size,
+      intervals[a.val].upper.toRat ≤ points[c.val] := by
+  by_cases ha : a.val < intervals.size
+  · refine ⟨ha, fun hc => ?_⟩
+    rw [List.drop_eq_getElem_cons (l := intervals.toList) (i := a.val) (by simpa using ha),
+      List.drop_eq_getElem_cons (l := points.toList) (i := c.val) (by simpa using hc)] at h
+    simpa [rootNext] using h
+  · rw [List.drop_eq_nil_of_le (as := intervals.toList) (i := a.val) (by simp; omega)] at h
+    simp [rootNext] at h
+
+theorem rootNext_false {a : Fin (intervals.size + 1)} {c : Fin (points.size + 1)}
+    (h : rootNext (intervals.toList.drop a.val) (points.toList.drop c.val) = false)
+    (ha : a.val < intervals.size) :
+    ∃ hc : c.val < points.size, ¬ intervals[a.val].upper.toRat ≤ points[c.val] := by
+  rw [List.drop_eq_getElem_cons (l := intervals.toList) (i := a.val) (by simpa using ha)] at h
+  by_cases hc : c.val < points.size
+  · rw [List.drop_eq_getElem_cons (l := points.toList) (i := c.val) (by simpa using hc)] at h
+    exact ⟨hc, by simpa [rootNext] using h⟩
+  · rw [List.drop_eq_nil_of_le (as := points.toList) (i := c.val) (by simp; omega)] at h
+    simp [rootNext] at h
+
 variable (monoA : StrictMono A) (monoQ : StrictMono (real points))
 
 include inside apart monoA monoQ in
-/-- `meets` decides exactly whether two cells intersect. -/
-theorem meets_iff (a : Cell intervals.size) (b : Cell points.size) :
-    meets intervals points a b = true ↔
-      ∃ x, Cell.Region A a x ∧ Cell.Region (real points) b x := by
-  have lt := below_iff A inside apart
-  have gt := below_false A inside apart
-  cases a with
-  | root i =>
-    cases b with
-    | root j =>
-      simp only [meets, Bool.false_eq_true, false_iff, not_exists, not_and]
-      intro x hx hy
-      simp only [Cell.Region] at hx hy
-      cases hb : below intervals points i.val j.val
-      · have := (gt i j).mp hb
-        rw [← hx, ← hy] at this
-        exact lt_irrefl _ this
-      · have := (lt i j).mp hb
-        rw [← hx, ← hy] at this
-        exact lt_irrefl _ this
-    | «open» c =>
-      simp only [meets, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true']
-      constructor
-      · rintro ⟨hlow, hhigh⟩
-        refine ⟨A i, rfl, (region_open _ _ _).mpr ⟨fun h => ?_, fun h => ?_⟩⟩
-        · rcases hlow with h0 | hb
-          · omega
-          · exact (gt i ⟨c.val - 1, by omega⟩).mp hb
-        · rcases hhigh with h0 | hb
-          · omega
-          · exact (lt i ⟨c.val, h⟩).mp hb
-      · rintro ⟨x, hx, hy⟩
-        simp only [Cell.Region] at hx
-        subst hx
-        obtain ⟨hlow, hhigh⟩ := (region_open _ _ _).mp hy
-        refine ⟨?_, ?_⟩
-        · by_cases h : c.val = 0
-          · exact Or.inl h
-          · exact Or.inr ((gt i ⟨c.val - 1, by omega⟩).mpr (hlow (by omega)))
-        · by_cases h : c.val = points.size
-          · exact Or.inl h
-          · exact Or.inr ((lt i ⟨c.val, by omega⟩).mpr (hhigh (by omega)))
-  | «open» a =>
-    cases b with
-    | root j =>
-      simp only [meets, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true']
-      constructor
-      · rintro ⟨hlow, hhigh⟩
-        refine ⟨real points j, (region_open _ _ _).mpr ⟨fun h => ?_, fun h => ?_⟩, rfl⟩
-        · rcases hlow with h0 | hb
-          · omega
-          · exact (lt ⟨a.val - 1, by omega⟩ j).mp hb
-        · rcases hhigh with h0 | hb
-          · omega
-          · exact (gt ⟨a.val, h⟩ j).mp hb
-      · rintro ⟨x, hx, hy⟩
-        simp only [Cell.Region] at hy
-        subst hy
-        obtain ⟨hlow, hhigh⟩ := (region_open _ _ _).mp hx
-        refine ⟨?_, ?_⟩
-        · by_cases h : a.val = 0
-          · exact Or.inl h
-          · exact Or.inr ((lt ⟨a.val - 1, by omega⟩ j).mpr (hlow (by omega)))
-        · by_cases h : a.val = intervals.size
-          · exact Or.inl h
-          · exact Or.inr ((gt ⟨a.val, by omega⟩ j).mpr (hhigh (by omega)))
-    | «open» c =>
-      simp only [meets, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true']
-      constructor
-      · rintro ⟨hcross, hcross'⟩
-        let lows : List ℝ :=
-          (if h : 0 < a.val then [A ⟨a.val - 1, by omega⟩] else []) ++
-            (if h : 0 < c.val then [real points ⟨c.val - 1, by omega⟩] else [])
-        let highs : List ℝ :=
-          (if h : a.val < intervals.size then [A ⟨a.val, h⟩] else []) ++
-            (if h : c.val < points.size then [real points ⟨c.val, h⟩] else [])
-        have hbetween : ∀ l ∈ lows, ∀ u ∈ highs, l < u := by
+/-- From open cells that meet, the walk emits only pairs that meet, and with
+enough fuel it reaches every point above their lower bounds. -/
+theorem merge_spec (fuel : Nat) (a : Fin (intervals.size + 1)) (c : Fin (points.size + 1))
+    (meet : ∀ l ∈ lows A a c, ∀ u ∈ highs A a c, l < u) :
+    (∀ p ∈ merge intervals.size points.size fuel a c (intervals.toList.drop a.val)
+        (points.toList.drop c.val), ∃ x, Cell.Region A p.1 x ∧ Cell.Region (real points) p.2 x) ∧
+      (intervals.size - a.val + (points.size - c.val) < fuel → ∀ x, (∀ l ∈ lows A a c, l < x) →
+        ∃ p ∈ merge intervals.size points.size fuel a c (intervals.toList.drop a.val)
+          (points.toList.drop c.val), Cell.Region A p.1 x ∧ Cell.Region (real points) p.2 x) := by
+  induction fuel generalizing a c with
+  | zero => exact ⟨by simp [merge], fun h => absurd h (by omega)⟩
+  | succ fuel ih =>
+    have lt := upper_le_iff A inside apart
+    have gt := not_upper_le_iff A inside apart
+    obtain ⟨y, hy⟩ := exists_between_lists _ _ meet
+    have here := (open_iff A a c y).mpr hy
+    rw [merge]
+    cases hn : rootNext (intervals.toList.drop a.val) (points.toList.drop c.val) with
+    | true =>
+      obtain ⟨ha, hac⟩ := rootNext_true hn
+      have hac : ∀ hc : c.val < points.size, A ⟨a.val, ha⟩ < real points ⟨c.val, hc⟩ :=
+        fun hc => (lt ⟨a.val, ha⟩ ⟨c.val, hc⟩).mp (hac hc)
+      have hlow : ∀ l ∈ lows A a c, l < A ⟨a.val, ha⟩ := fun l hl =>
+        meet l hl _ ((mem_highs A).mpr (Or.inl ⟨ha, rfl⟩))
+      -- The root lies in the open cell `c`.
+      have root : Cell.Region (real points) (.open c) (A ⟨a.val, ha⟩) := by
+        rw [region_open]
+        exact ⟨fun h => hlow _ ((mem_lows A).mpr (Or.inr ⟨h, rfl⟩)), fun h => hac h⟩
+      let a' : Fin (intervals.size + 1) := ⟨a.val + 1, by omega⟩
+      have meet' : ∀ l ∈ lows A a' c, ∀ u ∈ highs A a' c, l < u := by
+        intro l hl u hu
+        rcases (mem_lows A).mp hl with ⟨_, rfl⟩ | ⟨h, rfl⟩ <;>
+          rcases (mem_highs A).mp hu with ⟨h', rfl⟩ | ⟨h', rfl⟩
+        · exact monoA (Fin.mk_lt_mk.mpr (by simp only [a']; omega))
+        · exact hac h'
+        · exact lt_trans (hlow _ ((mem_lows A).mpr (Or.inr ⟨h, rfl⟩)))
+            (monoA (Fin.mk_lt_mk.mpr (by simp only [a']; omega)))
+        · exact monoQ (Fin.mk_lt_mk.mpr (by omega))
+      have step := ih a' c meet'
+      simp only [↓reduceIte, ↓reduceDIte, ha, List.mem_cons]
+      rw [List.tail_drop]
+      refine ⟨?_, fun hfuel x hx => ?_⟩
+      · rintro p (rfl | rfl | hp)
+        · exact ⟨y, here⟩
+        · exact ⟨_, rfl, root⟩
+        · exact step.1 p hp
+      · by_cases hbelow : ∀ u ∈ highs A a c, x < u
+        · exact ⟨_, Or.inl rfl, (open_iff A a c x).mpr ⟨hx, hbelow⟩⟩
+        push Not at hbelow
+        obtain ⟨u, hu, hux⟩ := hbelow
+        have hle : A ⟨a.val, ha⟩ ≤ x := by
+          rcases (mem_highs A).mp hu with ⟨_, rfl⟩ | ⟨h, rfl⟩
+          · exact hux
+          · exact le_trans (le_of_lt (hac h)) hux
+        rcases eq_or_lt_of_le hle with heq | hlt
+        · exact ⟨_, Or.inr (Or.inl rfl), heq.symm, heq ▸ root⟩
+        · have hx' : ∀ l ∈ lows A a' c, l < x := by
+            intro l hl
+            rcases (mem_lows A).mp hl with ⟨_, rfl⟩ | ⟨h, rfl⟩
+            · exact hlt
+            · exact hx _ ((mem_lows A).mpr (Or.inr ⟨h, rfl⟩))
+          obtain ⟨p, hp, hpx⟩ := step.2 (by simp only [a']; omega) x hx'
+          exact ⟨p, Or.inr (Or.inr hp), hpx⟩
+    | false =>
+      by_cases hc : c.val < points.size
+      · have hca : ∀ ha : a.val < intervals.size, real points ⟨c.val, hc⟩ < A ⟨a.val, ha⟩ := by
+          intro ha
+          obtain ⟨_, hnot⟩ := rootNext_false hn ha
+          exact (gt ⟨a.val, ha⟩ ⟨c.val, hc⟩).mp hnot
+        have hlow : ∀ l ∈ lows A a c, l < real points ⟨c.val, hc⟩ := fun l hl =>
+          meet l hl _ ((mem_highs A).mpr (Or.inr ⟨hc, rfl⟩))
+        have point : Cell.Region A (.open a) (real points ⟨c.val, hc⟩) := by
+          rw [region_open]
+          exact ⟨fun h => hlow _ ((mem_lows A).mpr (Or.inl ⟨h, rfl⟩)), fun h => hca h⟩
+        let c' : Fin (points.size + 1) := ⟨c.val + 1, by omega⟩
+        have meet' : ∀ l ∈ lows A a c', ∀ u ∈ highs A a c', l < u := by
           intro l hl u hu
-          simp only [lows, highs, List.mem_append] at hl hu
-          rcases hl with hl | hl <;> rcases hu with hu | hu
-          · split at hl <;> split at hu <;> simp only [List.mem_singleton, List.not_mem_nil] at hl hu
-            subst hl hu
-            exact monoA (show (⟨a.val - 1, _⟩ : Fin _) < ⟨a.val, _⟩ from Fin.mk_lt_mk.mpr (by omega))
-          · split at hl <;> split at hu <;> simp only [List.mem_singleton, List.not_mem_nil] at hl hu
-            subst hl hu
-            rcases hcross with (h0 | h0) | hb
-            · omega
-            · omega
-            · exact (lt ⟨a.val - 1, by omega⟩ ⟨c.val, by omega⟩).mp hb
-          · split at hl <;> split at hu <;> simp only [List.mem_singleton, List.not_mem_nil] at hl hu
-            subst hl hu
-            rcases hcross' with (h0 | h0) | hb
-            · omega
-            · omega
-            · exact (gt ⟨a.val, by omega⟩ ⟨c.val - 1, by omega⟩).mp hb
-          · split at hl <;> split at hu <;> simp only [List.mem_singleton, List.not_mem_nil] at hl hu
-            subst hl hu
-            exact monoQ (show (⟨c.val - 1, _⟩ : Fin _) < ⟨c.val, _⟩ from Fin.mk_lt_mk.mpr (by omega))
-        obtain ⟨x, hlow, hhigh⟩ := exists_between_lists lows highs hbetween
-        refine ⟨x, (region_open _ _ _).mpr ⟨fun h => ?_, fun h => ?_⟩,
-          (region_open _ _ _).mpr ⟨fun h => ?_, fun h => ?_⟩⟩
-        · exact hlow _ (by simp [lows, h])
-        · exact hhigh _ (by simp [highs, h])
-        · exact hlow _ (by simp [lows, h])
-        · exact hhigh _ (by simp [highs, h])
-      · rintro ⟨x, hx, hy⟩
-        obtain ⟨hal, hau⟩ := (region_open _ _ _).mp hx
-        obtain ⟨hcl, hcu⟩ := (region_open _ _ _).mp hy
-        refine ⟨?_, ?_⟩
-        · by_cases h0 : a.val = 0
-          · exact Or.inl (Or.inl h0)
-          by_cases h1 : c.val = points.size
-          · exact Or.inl (Or.inr h1)
-          exact Or.inr (((lt ⟨a.val - 1, by omega⟩ ⟨c.val, by omega⟩).mpr
-            (lt_trans (hal (by omega)) (hcu (by omega)))))
-        · by_cases h0 : c.val = 0
-          · exact Or.inl (Or.inl h0)
-          by_cases h1 : a.val = intervals.size
-          · exact Or.inl (Or.inr h1)
-          exact Or.inr (((gt ⟨a.val, by omega⟩ ⟨c.val - 1, by omega⟩).mpr
-            (lt_trans (hcl (by omega)) (hau (by omega)))))
+          rcases (mem_lows A).mp hl with ⟨h, rfl⟩ | ⟨_, rfl⟩ <;>
+            rcases (mem_highs A).mp hu with ⟨h', rfl⟩ | ⟨h', rfl⟩
+          · exact monoA (Fin.mk_lt_mk.mpr (by omega))
+          · exact lt_trans (hlow _ ((mem_lows A).mpr (Or.inl ⟨h, rfl⟩)))
+              (monoQ (Fin.mk_lt_mk.mpr (by simp only [c']; omega)))
+          · exact hca h'
+          · exact monoQ (Fin.mk_lt_mk.mpr (by simp only [c']; omega))
+        have step := ih a c' meet'
+        simp only [↓reduceIte, ↓reduceDIte, hc, Bool.false_eq_true, List.mem_cons]
+        rw [List.tail_drop]
+        refine ⟨?_, fun hfuel x hx => ?_⟩
+        · rintro p (rfl | rfl | hp)
+          · exact ⟨y, here⟩
+          · exact ⟨_, point, rfl⟩
+          · exact step.1 p hp
+        · by_cases hbelow : ∀ u ∈ highs A a c, x < u
+          · exact ⟨_, Or.inl rfl, (open_iff A a c x).mpr ⟨hx, hbelow⟩⟩
+          push Not at hbelow
+          obtain ⟨u, hu, hux⟩ := hbelow
+          have hle : real points ⟨c.val, hc⟩ ≤ x := by
+            rcases (mem_highs A).mp hu with ⟨h, rfl⟩ | ⟨_, rfl⟩
+            · exact le_trans (le_of_lt (hca h)) hux
+            · exact hux
+          rcases eq_or_lt_of_le hle with heq | hlt
+          · exact ⟨_, Or.inr (Or.inl rfl), heq ▸ point, heq.symm⟩
+          · have hx' : ∀ l ∈ lows A a c', l < x := by
+              intro l hl
+              rcases (mem_lows A).mp hl with ⟨h, rfl⟩ | ⟨_, rfl⟩
+              · exact hx _ ((mem_lows A).mpr (Or.inl ⟨h, rfl⟩))
+              · exact hlt
+            obtain ⟨p, hp, hpx⟩ := step.2 (by simp only [c']; omega) x hx'
+            exact ⟨p, Or.inr (Or.inr hp), hpx⟩
+      · -- Both decompositions are exhausted: only the last open pair remains.
+        have ha : ¬ a.val < intervals.size := fun ha => hc (rootNext_false hn ha).1
+        simp only [↓reduceIte, ↓reduceDIte, hc, Bool.false_eq_true, List.mem_cons, List.not_mem_nil,
+          or_false]
+        refine ⟨fun p hp => hp ▸ ⟨y, here⟩, fun _ x hx => ⟨_, rfl, (open_iff A a c x).mpr
+          ⟨hx, fun u hu => ?_⟩⟩⟩
+        rcases (mem_highs A).mp hu with ⟨h, -⟩ | ⟨h, -⟩
+        · exact absurd h ha
+        · exact absurd h hc
+
+include inside apart monoA monoQ in
+/-- The walk emits exactly pairs of cells that meet, and every real point lies
+in one of them. -/
+theorem cells_spec :
+    (∀ p ∈ cells intervals points, ∃ x, Cell.Region A p.1 x ∧ Cell.Region (real points) p.2 x) ∧
+      ∀ x, ∃ p ∈ cells intervals points, Cell.Region A p.1 x ∧ Cell.Region (real points) p.2 x := by
+  have empty : ∀ x, ∀ l ∈ lows A (⟨0, by omega⟩ : Fin (intervals.size + 1))
+      (⟨0, by omega⟩ : Fin (points.size + 1)), l < x := by
+    intro x l hl
+    simp [lows] at hl
+  have spec := merge_spec A inside apart monoA monoQ (intervals.size + points.size + 1)
+    ⟨0, by omega⟩ ⟨0, by omega⟩ (fun l hl => by simp [lows] at hl)
+  simp only [List.drop_zero] at spec
+  exact ⟨spec.1, fun x => spec.2 (by omega) x (empty x)⟩
 
 end Compare
 
@@ -392,19 +535,16 @@ theorem Linear.sign_spec (valuation : Fin n → ℝ) (points : Array Rat) (l : L
 
 /-! The pair fold. -/
 
-theorem mem_pairs (a : Cell k) (b : Cell r) : (a, b) ∈ pairs k r := by
-  simp only [pairs, List.mem_toArray, List.mem_flatMap, List.mem_map, Array.mem_toList_iff]
-  exact ⟨a, Cell.mem_all a, b, Cell.mem_all b, rfl⟩
-
 /-- Every checked pair evaluates the formula exactly at each of its points. -/
 theorem pair_eval (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
     (contained : ∀ i, Contains (bounds i) (valuation i))
     (formula : QF (n + 1)) (cert : Certificate n)
     (checked : check bounds formula cert = true) :
     ∃ A : Fin cert.base.isolation.isolations.intervals.size → ℝ,
-      (∀ a b, meets cert.base.isolation.isolations.intervals cert.points a b = true ↔
-        ∃ x, Cell.Region A a x ∧ Cell.Region (real cert.points) b x) ∧
-      (∀ x, ∃ a b, Cell.Region A a x ∧ Cell.Region (real cert.points) b x) ∧
+      (∀ p ∈ cells cert.base.isolation.isolations.intervals cert.points,
+        ∃ x, Cell.Region A p.1 x ∧ Cell.Region (real cert.points) p.2 x) ∧
+      (∀ x, ∃ p ∈ cells cert.base.isolation.isolations.intervals cert.points,
+        Cell.Region A p.1 x ∧ Cell.Region (real cert.points) p.2 x) ∧
       ∀ a b x, Cell.Region A a x → Cell.Region (real cert.points) b x →
         ∀ p ∈ formula.polys, ∃ sign, signOf cert (a, b) p = some sign ∧
           SignType.sign (((sign.toInt : Int) : ℝ)) = SignType.sign (p.eval (append valuation x)) := by
@@ -419,34 +559,32 @@ theorem pair_eval (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
     PolynomialBuild.point (PolynomialBuild.point_spec valuation) () PolynomialBuild.query
     (symbolic cert.linear formula) cert.base.radical cert.base.isolation cert.base.rows
     (fun x => append valuation x) (PolynomialBuild.query_eval valuation) parts.2
+  have sorted := pairwise_of_ascending sorted
   have monoQ : StrictMono (real cert.points) := by
     intro i j hij
-    have hpair := List.pairwise_iff_getElem.mp (of_decide_eq_true sorted) i.val j.val
-      (by simp) (by simp) hij
+    have hpair := List.pairwise_iff_getElem.mp sorted i.val j.val (by simp) (by simp) hij
     simp only [Array.getElem_toList] at hpair
     simp only [real]
     exact_mod_cast hpair
-  refine ⟨A, meets_iff A inside apart monoA monoQ, fun x => ?_, ?_⟩
-  · obtain ⟨a, ha⟩ := Cell.Region.exists_mem A x
-    obtain ⟨b, hb⟩ := Cell.Region.exists_mem (real cert.points) x
-    exact ⟨a, b, ha, hb⟩
-  · intro a b x ha hb p hp
-    cases hfind : find cert.linear p with
-    | some l =>
-      have hmem : l ∈ cert.linear.toList := List.mem_of_find?_eq_some hfind
-      have hatom : l.atom = p := by
-        simpa using (List.find?_some hfind)
-      refine ⟨l.sign b, by simp [signOf, hfind], ?_⟩
-      have hl : l.check cert.points = true := by
-        exact List.all_eq_true.mp linear l hmem
-      rw [← hatom]
-      exact Linear.sign_spec valuation cert.points l hl monoQ b x hb
-    | none =>
-      have hsym : p ∈ (symbolic cert.linear formula).polys := by
-        rw [symbolic, polys_ofPolys, List.mem_filter]
-        exact ⟨hp, by simp [hfind]⟩
-      obtain ⟨observed, hobs, hsign⟩ := symbolicSigns a x ha p hsym
-      exact ⟨observed, by simpa [signOf, hfind] using hobs, hsign⟩
+  obtain ⟨meet, cover⟩ := cells_spec A inside (separated_spec sorted apart) monoA monoQ
+  refine ⟨A, meet, cover, ?_⟩
+  intro a b x ha hb p hp
+  cases hfind : find cert.linear p with
+  | some l =>
+    have hmem : l ∈ cert.linear.toList := List.mem_of_find?_eq_some hfind
+    have hatom : l.atom = p := by
+      simpa using (List.find?_some hfind)
+    refine ⟨l.sign b, by simp [signOf, hfind], ?_⟩
+    have hl : l.check cert.points = true := by
+      exact List.all_eq_true.mp linear l hmem
+    rw [← hatom]
+    exact Linear.sign_spec valuation cert.points l hl monoQ b x hb
+  | none =>
+    have hsym : p ∈ (symbolic cert.linear formula).polys := by
+      rw [symbolic, polys_ofPolys, List.mem_filter]
+      exact ⟨hp, by simp [hfind]⟩
+    obtain ⟨observed, hobs, hsign⟩ := symbolicSigns a x ha p hsym
+    exact ⟨observed, by simpa [signOf, hfind] using hobs, hsign⟩
 
 /-- Both accepted verdicts have their exact source-formula meaning. -/
 theorem check_spec (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
@@ -455,12 +593,10 @@ theorem check_spec (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
     (checked : check bounds formula cert = true) (folded : run formula quantifier cert = some verdict) :
     verdict = true ↔ (Prenex.quant quantifier (.matrix formula)).toProp valuation := by
   obtain ⟨A, meet, cover, signs⟩ := pair_eval bounds valuation contained formula cert checked
-  let intervals := cert.base.isolation.isolations.intervals
-  have total : ∀ pair ∈ pairs intervals.size cert.points.size,
-      meets intervals cert.points pair.1 pair.2 = true →
-        ∃ value, formula.evalSigns (signOf cert pair) = some value := by
-    rintro ⟨a, b⟩ - hmeet
-    obtain ⟨x, ha, hb⟩ := (meet a b).mp hmeet
+  have total : ∀ pair ∈ cells cert.base.isolation.isolations.intervals cert.points,
+      ∃ value, formula.evalSigns (signOf cert pair) = some value := by
+    rintro ⟨a, b⟩ hpair
+    obtain ⟨x, ha, hb⟩ := meet _ hpair
     obtain ⟨value, hvalue, -⟩ := QF.evalSigns_spec (signs a b x ha hb)
     exact ⟨value, hvalue⟩
   have exact : ∀ a b x, Cell.Region A a x → Cell.Region (real cert.points) b x →
@@ -468,34 +604,33 @@ theorem check_spec (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
     fun a b x ha hb => QF.evalSigns_eq_true_iff (signs a b x ha hb)
   cases quantifier with
   | forallReal =>
-    obtain ⟨value, hvalue, hmeaning⟩ := OptionFold.allWhereArray_spec total
-    change OptionFold.allWhereArray _ _ _ = some verdict at folded
+    obtain ⟨value, hvalue, hmeaning⟩ := OptionFold.all_spec total
+    change OptionFold.all _ _ = some verdict at folded
     rw [folded] at hvalue
     cases hvalue
     rw [hmeaning]
     simp only [Prenex.toProp]
     constructor
     · intro hall x
-      obtain ⟨a, b, ha, hb⟩ := cover x
-      exact (exact a b x ha hb).mp
-        (hall (a, b) (mem_pairs a b) ((meet a b).mpr ⟨x, ha, hb⟩))
-    · rintro hall ⟨a, b⟩ - hmeet
-      obtain ⟨x, ha, hb⟩ := (meet a b).mp hmeet
+      obtain ⟨⟨a, b⟩, hpair, ha, hb⟩ := cover x
+      exact (exact a b x ha hb).mp (hall (a, b) hpair)
+    · rintro hall ⟨a, b⟩ hpair
+      obtain ⟨x, ha, hb⟩ := meet _ hpair
       exact (exact a b x ha hb).mpr (hall x)
   | existsReal =>
-    obtain ⟨value, hvalue, hmeaning⟩ := OptionFold.anyWhereArray_spec total
-    change OptionFold.anyWhereArray _ _ _ = some verdict at folded
+    obtain ⟨value, hvalue, hmeaning⟩ := OptionFold.any_spec total
+    change OptionFold.any _ _ = some verdict at folded
     rw [folded] at hvalue
     cases hvalue
     rw [hmeaning]
     simp only [Prenex.toProp]
     constructor
-    · rintro ⟨⟨a, b⟩, -, hmeet, htrue⟩
-      obtain ⟨x, ha, hb⟩ := (meet a b).mp hmeet
+    · rintro ⟨⟨a, b⟩, hpair, htrue⟩
+      obtain ⟨x, ha, hb⟩ := meet _ hpair
       exact ⟨x, (exact a b x ha hb).mp htrue⟩
     · rintro ⟨x, hx⟩
-      obtain ⟨a, b, ha, hb⟩ := cover x
-      exact ⟨(a, b), mem_pairs a b, (meet a b).mpr ⟨x, ha, hb⟩, (exact a b x ha hb).mpr hx⟩
+      obtain ⟨⟨a, b⟩, hpair, ha, hb⟩ := cover x
+      exact ⟨(a, b), hpair, (exact a b x ha hb).mpr hx⟩
 
 /-- Ordinary real truth follows from the frozen finite checks. -/
 theorem check_sound (bounds : Fin n → Bounds) (valuation : Fin n → ℝ)
