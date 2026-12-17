@@ -105,6 +105,96 @@ example : ∀ x : ℝ, x ^ 2 - 0.0 + -0.5 > -1 := by
 example : ∀ x : ℝ, x ^ 2 + 1e-5000 > 0 := by
   rcf
 
+-- `norm_num` computes a closed rational coefficient natively, so its bits are bounded
+-- before it runs (issue #11662). A nest of powers, each exponent small, reaches
+-- `2 ^ (2 ^ 30)` and is declined at once, where it ran past 150 s.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((((((2 : ℚ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64 : ℚ) > 0 := by
+  rcf
+
+-- A computed exponent under a sum is bounded through its own arithmetic.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((((2 : ℚ) ^ (2 ^ 30 : ℕ)) / 3 + 1 : ℚ) : ℝ) > 0 := by
+  rcf
+
+-- Every intermediate value is bounded, not only the result: `norm_num` computes the base
+-- of a zero power before discarding it.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((((((2 : ℚ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 > 0 := by
+  rcf
+
+-- The bound is the bit length of a numerator or denominator, as for the reflected
+-- coefficient-bit budget: `2 ^ 262143` has 262144 bits and is computed, `2 ^ 262144`
+-- is declined. Each exponent is at most `exponentiation.threshold`. The value is cast
+-- from `ℚ` as a whole, so `norm_num` computes it rather than the reflection of a
+-- literal cast.
+example : ∀ x : ℝ, x ^ 2 + ((((((2 : ℚ) ^ 27) ^ 7) ^ 19) ^ 73 : ℚ) : ℝ) > 0 := by
+  rcf
+
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (((((2 : ℚ) ^ 64) ^ 64) ^ 64 : ℚ) : ℝ) > 0 := by
+  rcf
+
+-- Regression from #11806, issue #11865: ascribing `ℝ` to the `ℚ` power casts its
+-- leaf literal, so the power is reflected and declined at the reflected limit, where
+-- `norm_num` proved it before. This test becomes a pass when #11865 is fixed.
+/-- error: rcf: reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (((((2 : ℚ) ^ 27) ^ 7) ^ 19) ^ 73 : ℝ) > 0 := by
+  rcf
+
+-- Denominators are bounded the same way.
+example : ∀ x : ℝ, x ^ 2 + ((1 / (((((2 : ℚ) ^ 27) ^ 7) ^ 19) ^ 73) : ℚ) : ℝ) > 0 := by
+  rcf
+
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((1 / ((((2 : ℚ) ^ 64) ^ 64) ^ 64) : ℚ) : ℝ) > 0 := by
+  rcf
+
+-- A remainder is bounded by its operands, an applied lambda through its body,
+-- and a real power by its root degree as well as its numerator: `norm_num` raises
+-- the base to `q - 1` in a Newton step of a `q`-th root.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((((2 % 3 : ℕ) ^ 64) ^ 64) ^ 64 : ℕ) > 0 := by
+  rcf
+
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (fun _ : Unit => (((2 : ℝ) ^ 64) ^ 64) ^ 64) () > 0 := by
+  rcf
+
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / (262146 : ℝ)) > 0 := by
+  rcf
+
+-- The same bound applies under an operation the bound does not model, before the
+-- coefficient is offered to a handler: here no handler is installed.
+/-- error: rcf: symbolic or non-rational coefficient
+  √((((2 ^ 27) ^ 7) ^ 19) ^ 73) -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt (((((2 : ℝ) ^ 27) ^ 7) ^ 19) ^ 73) > 0 := by
+  rcf
+
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt ((((2 : ℝ) ^ 64) ^ 64) ^ 64) > 0 := by
+  rcf
+
+-- Below the bound the coefficient is computed: `2 ^ 4096`, and powers of `1` at any
+-- exponent.
+example : ∀ x : ℝ, x ^ 2 + ((((2 : ℚ) ^ 64) ^ 64 : ℚ) : ℝ) > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (((((1 : ℚ) ^ 64) ^ 64) ^ 64) ^ 64 : ℚ) > 0 := by
+  rcf
+
 -- Casts of natural, integer and rational literals are reflected at any degree.
 example : ∀ x : ℝ, x ^ 256 + ((3 : ℕ) : ℝ) > 0 := by
   rcf

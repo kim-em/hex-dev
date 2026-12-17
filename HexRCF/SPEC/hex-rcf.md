@@ -101,13 +101,46 @@ The reifier caches its walks by expression pointer, so a term that shares
 subterms, as repeated squaring does, costs its DAG size rather than its tree
 size. Products and powers of parsed polynomials poll `checkSystem` once per
 row (`mulEIO`), so no degree is refused: a large polynomial stops at
-`maxHeartbeats` or on cancellation. Two *uninterruptible-evaluation guards*
-remain, because a single big-integer multiply or gcd is a step that neither
-heartbeats nor cancellation can stop. A reflected value whose unreduced kernel
-numerators or denominators would exceed 16384 bits (`reflected coefficient
-bits`), and a parser product whose operands' cleared coefficients total more
-than 4096 bits (`polynomial coefficient bits`), are declined by name before
-they are computed. Removing them is issue #11435. The reifier also refuses a
+`maxHeartbeats` or on cancellation. Three *uninterruptible-evaluation guards*
+remain, because a single big-integer multiply, power or gcd is a step that
+neither heartbeats nor cancellation can stop. A reflected value whose unreduced
+kernel numerators or denominators would exceed 16384 bits (`reflected
+coefficient bits`), a parser product whose operands' cleared coefficients total
+more than 4096 bits (`polynomial coefficient bits`), and a closed rational
+coefficient any of whose intermediate numerators or denominators could, from its
+syntax, have more than 262144 bits (`coefficient bits`, the default limit and
+report of the real-coefficient handler's coefficient-bit guard), are declined by
+name before they are computed. The last bound runs over the whole goal before
+any coefficient is parsed or offered to a handler, and again before `norm_num`
+evaluates a coefficient, so a decline ends `rcf` and no handler evaluates the
+coefficient instead. For each reached subterm it bounds the base-2 exponents of
+the numerator and of the denominator, and declines when the bound on the bit
+length of either, one more than its exponent, exceeds the limit: `2 ^ 262143`
+(written with exponents below `exponentiation.threshold`) is computed, and
+`2 ^ 262144` is declined, reported as requesting 262145 bits; a report saturates
+at that value. Sums, products, quotients, inverses, negations, absolute values,
+`max`, `min`, casts, numerals and scientific literals follow the rational
+operations, and integer remainders, `Int.natAbs`, `Int.toNat`, `Nat.gcd` and
+`Nat.lcm` their integer bounds. A natural power multiplies both exponents by its
+exponent. Any other power (an integer exponent, which may be negative and so
+exchange numerator and denominator, or a real exponent `p / q`, whose `q`-th root
+`norm_num` finds by Newton's method from the base, raising it to `q - 1`)
+multiplies the larger of the two by a bound on `|p|`, plus one on `q` for a real
+exponent. `Nat.succ` and `Nat.factorial` are bounded too. `mdata` is transparent,
+a `let` is bounded through its body, binder bodies are bounded but not binder
+types, and the head, arguments and siblings of an operation the bound does not
+model are still bounded; an applied lambda is not reduced, which could take
+exponentially many steps, but its body and arguments are bounded. So a closed
+literal power reached in the goal's syntax is found. The bound is conservative. Each literal is rounded up to a
+power of two, so `((3 ^ 64) ^ 64) ^ 33`, with 214237 bits, is declined. A value
+that cancels, such as `2 ^ (2 ^ 20 - 2 ^ 20)`, or one an unmodelled operation
+discards, can be declined though `norm_num` would compute it cheaply, and so is
+any closed coefficient above 262144 bits, or real power whose root step would
+be, which `norm_num` would compute. A power of the value of an operation the
+bound does not model, or of a lambda's bound variable, is not bounded, nor is
+work that
+`norm_num` reaches only by unfolding a definition, or inside an extension the
+bound does not model (issue #11662). Removing them is issue #11435. The reifier also refuses a
 closed coefficient or a `rcf_ring` comparison whose tree has more than 100000
 nodes (`norm_num` and `rcf_ring` walk their input as a tree), and a formula
 whose expanded tree has more than 20000 atoms and connectives. Each refusal is
