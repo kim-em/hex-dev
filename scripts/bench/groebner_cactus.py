@@ -1531,9 +1531,12 @@ def measure(commit: str, work: Path, solver: str, jobs: int) -> tuple[Path, Path
 
     def run(family):
         with (sweep / f"{family}.out").open("w") as log:
-            return subprocess.run(["scripts/bench/groebner_comparator_sweep.sh", str(freeze), str(suite),
-                                   str(sweep / family), solver], cwd=tree,
-                                  env=dict(env, CASES=",".join(families[family])), stdout=log, stderr=subprocess.STDOUT)
+            result = subprocess.run(["scripts/bench/groebner_comparator_sweep.sh", str(freeze), str(suite),
+                                     str(sweep / family), solver], cwd=tree,
+                                    env=dict(env, CASES=",".join(families[family])), stdout=log,
+                                    stderr=subprocess.STDOUT)
+        omit_outputs(sweep, sweep / family)
+        return result
 
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         for family, result in zip(families, pool.map(run, families)):
@@ -1639,8 +1642,36 @@ def run_unit(sweep: Path, family: str, case: str, full: bool, freeze: Path, prev
         result = subprocess.run(["scripts/bench/groebner_comparator_sweep.sh", str(freeze), str(suite),
                                  str(out), "msolve"], cwd=tree, env=dict(env, **extra),
                                 stdout=log, stderr=subprocess.STDOUT)
+    omit_outputs(sweep, out)
     print(f"{case}: exit {result.returncode}", file=sys.stderr, flush=True)
     return result.returncode
+
+
+# A finished campaign's digests of the outputs it dropped, relative to the sweep.
+OMITTED = ".omitted-outputs.sha256"
+
+
+def omit_outputs(sweep: Path, unit: Path) -> None:
+    """Hash, then delete, the process outputs under the finished campaign
+    `unit` that the capsule packer omits (its suffixes, over its size limit).
+    The campaign has already checked them; the digests go to `unit`'s sidecar
+    before any output is removed, and `stage_sweep` hands them to the packer,
+    so the capsule is the same as when the packer hashes the outputs itself."""
+    found = []
+    for path in sorted(p for p in unit.rglob("*") if p.is_file()):
+        if path.suffix in packer.OUTPUTS and path.stat().st_size > packer.MAX_OUTPUT:
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1 << 20), b""):
+                    digest.update(chunk)
+            found.append((path, f"{digest.hexdigest()}  {path.relative_to(sweep)}"))
+    if not found:
+        return
+    side = unit / OMITTED
+    lines = side.read_text().splitlines() if side.exists() else []
+    side.write_text("\n".join(sorted(set(lines + [line for _, line in found]))) + "\n")
+    for path, _ in found:
+        path.unlink()
 
 
 def limited_cases(capsule: Capsule) -> list[str]:
@@ -1743,7 +1774,9 @@ def register_revision(sweep: Path, freeze: Path, previous_freeze: Path | None, c
 def stage_sweep(sweep: Path, staged: Path) -> None:
     """Copy `sweep` to `staged` for packing, hard-linking the process outputs
     the capsule packer omits. The packer only hashes and unlinks those, so the
-    sweep keeps them unchanged; every file it may rewrite is a real copy."""
+    sweep keeps them unchanged; every file it may rewrite is a real copy.
+    Outputs a campaign already dropped (`omit_outputs`) reach the packer as
+    lines of its `omitted-outputs.sha256`, named as it names the ones it hashes."""
     def copy(source, target):
         if Path(source).suffix in packer.OUTPUTS and os.stat(source).st_size > packer.MAX_OUTPUT:
             try:
@@ -1752,7 +1785,14 @@ def stage_sweep(sweep: Path, staged: Path) -> None:
             except OSError:
                 pass  # another file system, or no hard links: copy instead
         return shutil.copy2(source, target)
-    shutil.copytree(sweep, staged, copy_function=copy)
+    shutil.copytree(sweep, staged, copy_function=copy, ignore=shutil.ignore_patterns(OMITTED))
+    lines = [f"{line.split('  ', 1)[0]}  {staged.name}/{line.split('  ', 1)[1]}"
+             for side in sorted(sweep.rglob(OMITTED)) for line in side.read_text().splitlines() if line]
+    if lines:
+        omitted = staged / "omitted-outputs.sha256"
+        if omitted.exists():
+            lines += omitted.read_text().splitlines()
+        omitted.write_text("\n".join(sorted(set(lines))) + "\n")
 
 
 def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator: str | None, harness: str,
