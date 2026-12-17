@@ -666,6 +666,146 @@ private def amGmNeg : Formula := .atom [([2, 0], -1), ([1, 1], 2), ([0, 2], -1)]
 -- Equality multiples are counted, not enumerated: `(n + d choose d)`, capped.
 #guard Psatz.monomialCount 3 4 1000 == (Psatz.monomials 3 4).length
 #guard Psatz.monomialCount 200 4 3000 == 3001
+-- The search's helpers agree with their direct definitions, which are restated here.
+namespace PsatzRef
+open Psatz
+private def support (p : ListPoly) : List Nat :=
+  p.foldl (fun acc t => (t.1.zipIdx.filterMap fun (e, i) => if e = 0 then none else some i)
+    |>.foldl (fun a i => if a.contains i then a else a ++ [i]) acc) []
+private def monomials (n d : Nat) : List (List Nat) :=
+  match n with
+  | 0 => [[]]
+  | n + 1 => (List.range (d + 1)).flatMap fun e =>
+      (monomials n (d - e)).map fun m => e :: m
+private def monomialCount (n d cap : Nat) : Nat := Id.run do
+  let mut c := 1
+  for i in [1:d + 1] do
+    c := c * (n + i) / i
+    if cap < c then return cap + 1
+  return c
+private def splitNe (cs : List Formula) : Option Nat :=
+  let splits := cs.zipIdx.filterMap fun
+    | (.atom p .ne, i) => if 2 ≤ degree p then some i else none
+    | _ => none
+  if splits.length ≤ 3 then splits.head? else none
+private def products (items : Array Item) (k D cap : Nat) :
+    Option (Array (List Nat × ListPoly × Bool)) := Id.run do
+  let mut out : Array (List Nat × ListPoly × Bool) := #[]
+  let mut frontier : Array (List Nat × Nat × ListPoly × Nat × Bool) := #[]
+  for h : i in [0:items.size] do
+    let it := items[i]
+    if it.deg ≤ D then
+      frontier := frontier.push ([i], i, it.poly, it.deg, it.strict)
+  for round in [0:k] do
+    let mut next := #[]
+    for (is, last, p, d, st) in frontier do
+      out := out.push (is.reverse, p, st)
+      if round + 1 < k then
+        for h : j in [last:items.size] do
+          let it := items[j]
+          if d + it.deg ≤ D then
+            if cap ≤ out.size + next.size then return none
+            next := next.push (j :: is, j, ListPoly.mul p it.poly, d + it.deg, st && it.strict)
+    if cap < out.size then return none
+    frontier := next
+  return some out
+private def solveExact {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat)
+    (cols : Array (List (Nat × Int))) (b : Array Int) (S : Array Nat) (work : Nat) :
+    M (Option (Array Rat) × Nat) := do
+  let mut touched : Array Nat := #[]
+  for i in [0:m] do
+    if b[i]! != 0 then touched := touched.push i
+  for j in S do
+    for (i, _) in cols[j]! do
+      unless touched.contains i do touched := touched.push i
+  let k := S.size
+  -- one row update, or the allocation of one row
+  let rowCost := Scalar.entryCost Rat * (k + 1)
+  let alloc := rowCost * touched.size
+  if work < alloc then return (none, 0)
+  let mut work := work - alloc
+  let mut rows : Array (Array Rat) := touched.map fun i =>
+    (S.map fun j => match (cols[j]!.find? (·.1 == i)) with
+      | some (_, v) => (v : Rat)
+      | none => 0).push (b[i]! : Rat)
+  let mut pivots : Array (Nat × Nat) := #[]
+  let mut r := 0
+  for c in [0:k] do
+    match (List.range rows.size).find? fun i => r ≤ i && rows[i]![c]! != 0 with
+    | none => pure ()
+    | some p =>
+      tick
+      if work < rowCost then return (none, 0)
+      work := work - rowCost
+      let tmp := rows[p]!
+      rows := rows.set! p rows[r]!
+      let pr := tmp.map (· / tmp[c]!)
+      rows := rows.set! r pr
+      for i in [0:rows.size] do
+        if i != r then
+          let f := rows[i]![c]!
+          if f != 0 then
+            if work < rowCost then return (none, 0)
+            work := work - rowCost
+            rows := rows.set! i ((rows[i]!.zip pr).map fun (a, b) => a - f * b)
+      pivots := pivots.push (r, c)
+      r := r + 1
+  for i in [r:rows.size] do
+    if rows[i]![k]! != 0 then return (none, work)
+  let mut y := Array.replicate k (0 : Rat)
+  for (i, c) in pivots do
+    y := y.set! c rows[i]![k]!
+  return (some y, work)
+
+end PsatzRef
+private def psPolys : List ListPoly :=
+  [[([2, 1, 0], 1), ([0, 0, 3], -2)], [([1, 0, 0], 1)], [], [([0, 0, 0], 5)],
+    [([0, 2, 0], 1), ([0, 1, 1], -1), ([0, 0, 1], 1)], [([3, 0, 1], 1), ([1, 1, 0], 1)]]
+#guard psPolys.all fun p => Psatz.support p == PsatzRef.support p
+#guard (List.range 5).all fun n => (List.range 5).all fun d =>
+  Psatz.monomials n d == PsatzRef.monomials n d
+#guard [(0, 0), (0, 7), (1, 30), (5, 1), (3, 4), (4, 3), (12, 9), (200, 4)].all fun (n, d) =>
+  [0, 1, 10, 500, 3000, 100000].all fun cap =>
+    Psatz.monomialCount n d cap == PsatzRef.monomialCount n d cap
+private def neq (d : Nat) : Formula := .atom [([d, 0], 1), ([0, 1], 1)] .ne
+#guard [[], [neq 1], [neq 2], [neq 1, neq 2, .tt, neq 2], [neq 2, neq 2, neq 2],
+    [neq 2, neq 2, neq 2, neq 2], [.tt, neq 2, neq 2, neq 2, neq 2, neq 1]].all fun cs =>
+  Psatz.splitNe cs == PsatzRef.splitNe cs
+-- Items of mixed degree, so that most extensions do not fit.
+private def psItems (degs : List Nat) : Array Psatz.Item :=
+  (degs.zipIdx.map fun (d, i) =>
+    ({ poly := [([d, i], 1)], deg := d + i, strict := i % 2 == 0, source := .inl i } :
+      Psatz.Item)).toArray
+#guard [[0, 3, 1, 4, 0, 2], [5, 5, 0, 1], [], [1, 1, 1, 1, 1, 1, 1], [0, 0, 0],
+    (List.range 40).map (· % 5), (List.range 45).map fun i => if i % 7 = 0 then 1 else 3].all
+  fun degs =>
+  [(1, 4), (2, 4), (3, 6), (4, 9), (3, 0)].all fun (k, D) => [3, 10, 1000].all fun cap =>
+    let a := Psatz.products (psItems degs) k D cap
+    let b := PsatzRef.products (psItems degs) k D cap
+    a.map (·.map fun (is, p, st) => (is, p, st)) == b.map (·.map fun (is, p, st) => (is, p, st))
+private def psCols : Array (List (Nat × Int)) :=
+  #[[(0, 1), (2, -1)], [(1, 2)], [(0, 1), (3, 1)], [(2, 4), (1, -1), (3, 2)], [(4, 1)]]
+-- Also a column whose first entry for a row is zero, a row index past `m`, and work around
+-- each debit.
+private def psCols' : Array (List (Nat × Int)) :=
+  psCols ++ #[[(1, 0), (1, 3), (0, 2)], [(6, 1), (0, 1)]]
+#guard [#[0, 1, 2], #[3, 1], #[0, 1, 2, 3], #[4], #[], #[2, 0], #[5], #[5, 0], #[6], #[6, 5, 1]].all
+  fun S => [#[1, 0, 0, 0, 0, 0, 0], #[0, 2, 0, -1, 0, 0, 0], #[0, 0, 0, 0, 0, 0, 0],
+      #[0, 0, 0, 0, 0, 0, 1]].all fun b =>
+    (List.range 400).all fun w =>
+      Id.run (Psatz.solveExact (pure ()) 5 psCols' b S w) ==
+        Id.run (PsatzRef.solveExact (pure ()) 5 psCols' b S w)
+-- A row past `m` touched before a row below it.
+#guard Id.run (Psatz.solveExact (pure ()) 1 #[[(1, 1), (0, 1), (0, 1)]] #[0, 0] #[0] 256) ==
+  Id.run (PsatzRef.solveExact (pure ()) 1 #[[(1, 1), (0, 1), (0, 1)]] #[0, 0] #[0] 256)
+-- The minimum tree's answers, padding leaves and an empty tree included.
+#guard (Psatz.MinTree.build #[1, 2, 3]).next 3 4 == 3
+#guard (Psatz.MinTree.build #[]).next 0 1 == 0
+#guard [#[], #[5], #[1, 2, 3], #[4, 0, 7, 2, 2, 9]].all fun ds =>
+  let t := Psatz.MinTree.build ds
+  (List.range (ds.size + 3)).all fun pos => (List.range 11).all fun bound =>
+    t.next pos bound ==
+      (((List.range ds.size).filter fun j => pos ≤ j && ds[j]! ≤ bound).head?.getD ds.size)
 -- A square family above the column cap is not built: four variables give 6
 -- differences and 12 centered differences.
 #guard (Psatz.squareFamily 4 [0, 1, 2, 3] {} 2).map List.length == some 18

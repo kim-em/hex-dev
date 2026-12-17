@@ -26,7 +26,9 @@ and an `↔` chain is decided closed. A certificate trace replays repeated local
 rewrites of one atom of a large formula, one elimination substitutes many
 occurrences of a few polynomials, and another substitutes many distinct
 quadratics at the radical roots of each other, also through the public
-`eliminate`.
+`eliminate`. The Positivstellensatz search's helpers are timed one at a time: the
+support of a dense polynomial, monomial enumeration and counting, products of a
+pool where few items fit, an exact solve, and the `≠` split scan.
 Result checksums traverse the whole output.
 -/
 
@@ -507,6 +509,99 @@ an output of size `Θ(k²)`. -/
 setup_benchmark publicElim k => k * k with prep := prepRoots
   where {
     paramSchedule := .custom #[1, 2, 4, 8, 16, 32]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `k` terms in `k` coordinates, every exponent nonzero: `x₀⋯xₖ₋₁ · xᵢ` for each `i`. -/
+def prepSupport (k : Nat) : ListPoly :=
+  MvPoly.Kernel.normalize ((List.range k).map fun i =>
+    ((List.range k).map fun j => if j = i then 2 else 1, (1 : Int)))
+def psatzSupport (p : ListPoly) := Psatz.support p
+
+/- Cost model: one pass over the `k²` exponent entries. -/
+setup_benchmark psatzSupport k => k * k with prep := prepSupport
+  where {
+    paramSchedule := .custom #[4, 16, 64, 128, 256]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def psatzMonomials (k : Nat) := Psatz.monomials k 1
+
+/- Cost model: `k + 1` exponent lists of length `k`, `Θ(k²)`. -/
+setup_benchmark psatzMonomials k => k * k
+  where {
+    paramSchedule := .custom #[1, 4, 16, 64, 256, 1024]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def psatzCount (k : Nat) := Psatz.monomialCount 1 k (10 ^ 12)
+
+/- Cost model: `(1 + k choose k) = k + 1` in one step. -/
+setup_benchmark psatzCount _k => 1
+  where {
+    paramSchedule := .custom #[1, 16, 256, 4096, 65536]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `k` items, one of degree one and the rest of degree three, for products of degree at most
+four: only the first item extends. -/
+def prepItems (k : Nat) : List (ListPoly × Nat) :=
+  (List.range k).map fun (i : Nat) => let d := if i = 0 then 1 else 3; ([([d], (i : Int) + 1)], d)
+def psatzProducts (ps : List (ListPoly × Nat)) :=
+  let items := (ps.zipIdx.map fun ((p, d), i) =>
+    ({ poly := p, deg := d, strict := true, source := .inl i } : Psatz.Item)).toArray
+  Psatz.products items 3 4 1000000
+
+/- Cost model: building the `k` items and, past 32 of them, their minimum tree, then `Θ(k)`
+products, each extension found through the tree in `O(log k)`: `Θ(k log k)`. -/
+setup_benchmark psatzProducts k => k * Nat.log2 (k + 1) with prep := prepItems
+  where {
+    paramSchedule := .custom #[4, 16, 64, 256, 1024]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- The identity system on `k` of `4k` rows, each column one unit entry. -/
+def prepSystem (k : Nat) : Array (List (Nat × Int)) × Array Int :=
+  ((List.range k).toArray.map fun j => [(4 * j, 1)],
+    (List.range (4 * k)).toArray.map fun i => if i % 4 = 0 then 1 else 0)
+def psatzSolve (p : Array (List (Nat × Int)) × Array Int) :=
+  (Id.run (Psatz.solveExact (pure ()) p.2.size p.1 p.2 (List.range p.1.size).toArray
+    1000000000000)).1
+
+/- Cost model: `k` rows of `k + 1` entries, each pivot updating no other row: `Θ(k²)`. -/
+setup_benchmark psatzSolve k => k * k with prep := prepSystem
+  where {
+    paramSchedule := .custom #[2, 8, 32, 128, 256]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `k` conjuncts `x² + i + 1 ≠ 0`. -/
+def prepNe (k : Nat) : List Formula :=
+  (List.range k).map fun (i : Nat) => .atom [([2], 1), ([0], (i : Int) + 1)] .ne
+def psatzSplit (cs : List Formula) := Psatz.splitNe cs
+
+/- Cost model: the scan stops at the fourth conjunct: `Θ(1)`. -/
+setup_benchmark psatzSplit _k => 1 with prep := prepNe
+  where {
+    paramSchedule := .custom #[1, 4, 64, 1024, 4096]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3

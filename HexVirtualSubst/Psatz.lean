@@ -69,25 +69,59 @@ def unit (n i : Nat) : List Nat := (List.range n).map fun j => if j = i then 1 e
 def linear (n : Nat) (cs : List (Nat × Int)) : ListPoly :=
   MvPoly.Kernel.normalize (cs.map fun (i, c) => (unit n i, c))
 
-/-- The coordinates that occur in `p`. -/
-def support (p : ListPoly) : List Nat :=
-  p.foldl (fun acc t => (t.1.zipIdx.filterMap fun (e, i) => if e = 0 then none else some i)
-    |>.foldl (fun a i => if a.contains i then a else a ++ [i]) acc) []
+/-- The coordinates that occur in `p`, appended to `acc` in order of first occurrence, with
+`seen` marking the coordinates `acc` already holds. -/
+def supportInto (p : ListPoly) (seen : Array Bool) (acc : Array Nat) : Array Bool × Array Nat :=
+  p.foldl (init := (seen, acc)) fun (seen, acc) t => Id.run do
+    let mut seen := seen
+    let mut acc := acc
+    let mut i := 0
+    let exps : List Nat := t.1
+    for e in exps do
+      if e != 0 && !seen.getD i false then
+        if seen.size ≤ i then seen := seen ++ Array.replicate (i + 1 - seen.size) false
+        seen := seen.set! i true
+        acc := acc.push i
+      i := i + 1
+    return (seen, acc)
 
-/-- Exponent lists of total degree at most `d` in `n` coordinates. -/
-def monomials (n d : Nat) : List (List Nat) :=
-  match n with
-  | 0 => [[]]
-  | n + 1 => (List.range (d + 1)).flatMap fun e =>
-      (monomials n (d - e)).map fun m => e :: m
+/-- The coordinates that occur in `p`, in order of first occurrence. -/
+def support (p : ListPoly) : List Nat := (supportInto p #[] #[]).2.toList
+
+/-- Exponent lists of total degree at most `d` in `n` coordinates, in lexicographic order with
+the first coordinate slowest. Below the degree bound the next list raises the last coordinate;
+at it, the next list clears the last nonzero coordinate and raises the one before it. -/
+def monomials (n d : Nat) : List (List Nat) := Id.run do
+  if n = 0 then return [[]]
+  if n = 1 then return (List.range (d + 1)).map ([·])
+  let mut v := Array.replicate n 0
+  let mut s := 0
+  let mut out : Array (List Nat) := #[v.toList]
+  repeat
+    if s < d then
+      v := v.set! (n - 1) (v[n - 1]! + 1)
+      s := s + 1
+    else
+      -- the last nonzero coordinate; at the first one, the enumeration is complete
+      let mut j := n - 1
+      while 0 < j && v[j]! == 0 do j := j - 1
+      if j == 0 then break
+      s := s - v[j]! + 1
+      v := (v.set! j 0).set! (j - 1) (v[j - 1]! + 1)
+    out := out.push v.toList
+  return out.toList
 
 /-- The number of exponent lists of total degree at most `d` in `n` coordinates, the binomial
 coefficient `(n + d choose d)`, or `cap + 1` if it exceeds `cap`. -/
 def monomialCount (n d cap : Nat) : Nat := Id.run do
+  -- `(n + d choose d) = (n + d choose n)`: run over the smaller of the two
+  let lo := min n d
+  let hi := max n d
   let mut c := 1
-  for i in [1:d + 1] do
-    -- `c` is `(n + i - 1 choose i - 1)`, and `c * (n + i)` is divisible by `i`
-    c := c * (n + i) / i
+  for i in [1:lo + 1] do
+    -- `c` is `(hi + i - 1 choose i - 1)`, and `c * (hi + i)` is divisible by `i`; the values
+    -- increase with `i`, so the cap is exceeded at the end exactly when it is on the way
+    c := c * (hi + i) / i
     if cap < c then return cap + 1
   return c
 
@@ -119,10 +153,61 @@ inductive Column where
   | one
   deriving Inhabited
 
+/-- A minimum tree over `count` values: leaves at `size + i`, each inner node the minimum of
+its two children, and padding leaves past `count`. -/
+structure MinTree where
+  count : Nat
+  size : Nat
+  node : Array Nat
+
+/-- The minimum tree of `ds`, with `size` the least power of two at least `ds.size`. -/
+def MinTree.build (ds : Array Nat) : MinTree := Id.run do
+  let mut size := 1
+  while size < ds.size do size := 2 * size
+  let top := ds.foldl max 0 + 1
+  let mut node := Array.replicate (2 * size) top
+  for h : i in [0:ds.size] do
+    node := node.set! (size + i) ds[i]
+  for i' in [1:size] do
+    let i := size - i'
+    node := node.set! i (min node[2 * i]! node[2 * i + 1]!)
+  return { count := ds.size, size, node }
+
+/-- The least `j ≥ pos` below `t.count` whose value is at most `bound`, or `t.count` if there
+is none. -/
+def MinTree.next (t : MinTree) (pos bound : Nat) : Nat := Id.run do
+  if t.count ≤ pos then return t.count
+  -- climb from the leaf at `pos` until a node holds a fitting leaf at or right of `pos`
+  let mut v := t.size + pos
+  if t.node[v]! ≤ bound then return pos
+  repeat
+    -- a left child's right sibling covers the leaves just right of it
+    if v % 2 == 0 && t.node[v + 1]! ≤ bound then
+      v := v + 1
+      break
+    v := v / 2
+    if v ≤ 1 then return t.count
+  -- descend to the leftmost fitting leaf
+  while v < t.size do
+    v := if t.node[2 * v]! ≤ bound then 2 * v else 2 * v + 1
+  -- a padding leaf is past every value
+  return min (v - t.size) t.count
+
+/-- For `pos ≤ items.size`, the least `j ≥ pos` with `items[j]` of degree at most `bound`, or
+`items.size`: through the minimum tree `t` when there is one, else by a scan. -/
+def fitFrom (items : Array Item) (t : Option MinTree) (pos bound : Nat) : Nat := Id.run do
+  if let some t := t then return t.next pos bound
+  let mut j := pos
+  while j < items.size && bound < items[j]!.deg do j := j + 1
+  return j
+
 /-- Multisets of item indices of size `1..k`, as nondecreasing lists, of total degree at most
-`D`; `none` once there are more than `cap` of them. -/
+`D`; `none` once there are more than `cap` of them. The extensions of a product skip the items
+whose degree does not fit, through a minimum tree over the item degrees for a pool of more than
+32 items, and the rounds stop once there is nothing left to extend. -/
 def products (items : Array Item) (k D cap : Nat) :
     Option (Array (List Nat × ListPoly × Bool)) := Id.run do
+  let degs := if 32 < items.size then some (MinTree.build (items.map (·.deg))) else none
   let mut out : Array (List Nat × ListPoly × Bool) := #[]
   -- frontier: (indices, last index, polynomial, degree, strict)
   let mut frontier : Array (List Nat × Nat × ListPoly × Nat × Bool) := #[]
@@ -131,16 +216,19 @@ def products (items : Array Item) (k D cap : Nat) :
     if it.deg ≤ D then
       frontier := frontier.push ([i], i, it.poly, it.deg, it.strict)
   for round in [0:k] do
+    if frontier.isEmpty then break
     let mut next := #[]
     for (is, last, p, d, st) in frontier do
       out := out.push (is.reverse, p, st)
       if round + 1 < k then
-        for h : j in [last:items.size] do
-          let it := items[j]
-          if d + it.deg ≤ D then
-            -- every product built is a column, so stop as soon as they exceed the cap
-            if cap ≤ out.size + next.size then return none
-            next := next.push (j :: is, j, ListPoly.mul p it.poly, d + it.deg, st && it.strict)
+        -- `d ≤ D`, so the items that fit are those of degree at most `D - d`
+        let mut j := fitFrom items degs last (D - d)
+        while j < items.size do
+          let it := items[j]!
+          -- every product built is a column, so stop as soon as they exceed the cap
+          if cap ≤ out.size + next.size then return none
+          next := next.push (j :: is, j, ListPoly.mul p it.poly, d + it.deg, st && it.strict)
+          j := fitFrom items degs (j + 1) (D - d)
     if cap < out.size then return none
     frontier := next
   return some out
@@ -298,26 +386,48 @@ out, with the work left. Free unknowns are zero. -/
 def solveExact {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat)
     (cols : Array (List (Nat × Int))) (b : Array Int) (S : Array Nat) (work : Nat) :
     M (Option (Array Rat) × Nat) := do
+  -- the touched rows in order of first touch, and the position of each among them
+  -- one more than the position of each touched row among them, densely below `m` (`0` while
+  -- untouched) and in a map for any row index of a selected column past `m`
   let mut touched : Array Nat := #[]
+  let mut pos : Array Nat := Array.replicate m 0
+  let mut far : Std.HashMap Nat Nat := {}
   for i in [0:m] do
-    if b[i]! != 0 then touched := touched.push i
+    if b[i]! != 0 then
+      touched := touched.push i
+      pos := pos.set! i touched.size
   for j in S do
     for (i, _) in cols[j]! do
-      unless touched.contains i do touched := touched.push i
+      if i < m then
+        if pos[i]! == 0 then
+          touched := touched.push i
+          pos := pos.set! i touched.size
+      else unless far.contains i do
+        touched := touched.push i
+        far := far.insert i touched.size
   let k := S.size
   -- one row update, or the allocation of one row
   let rowCost := Scalar.entryCost Rat * (k + 1)
   let alloc := rowCost * touched.size
   if work < alloc then return (none, 0)
   let mut work := work - alloc
+  -- each selected column scattered into the touched rows; a row's first entry in a column is
+  -- the one read, so the entries are written last to first
   let mut rows : Array (Array Rat) := touched.map fun i =>
-    (S.map fun j => match (cols[j]!.find? (·.1 == i)) with
-      | some (_, v) => (v : Rat)
-      | none => 0).push (b[i]! : Rat)
+    (Array.replicate k (0 : Rat)).push ((b[i]! : Int) : Rat)
+  for h : c in [0:k] do
+    for (i, v) in cols[S[c]]!.reverse do
+      let p := (if i < m then pos[i]! else far.getD i 0) - 1
+      rows := rows.modify p fun row => row.set! c (v : Rat)
   let mut pivots : Array (Nat × Nat) := #[]
   let mut r := 0
   for c in [0:k] do
-    match (List.range rows.size).find? fun i => r ≤ i && rows[i]![c]! != 0 with
+    let mut found : Option Nat := none
+    for i in [r:rows.size] do
+      if rows[i]![c]! != 0 then
+        found := some i
+        break
+    match found with
     | none => pure ()
     | some p =>
       tick
@@ -348,20 +458,20 @@ def denominators (ys : Array Rat) : Nat := ys.foldl (fun l y => Nat.lcm l y.den)
 
 /-! # The leaf search -/
 
-/-- One linear program at rung `(k, D)` over the pool `items`. -/
+/-- One linear program at rung `(k, D)` over the pool `items`, with each equation of `eqs`
+given as its conjunct index, its normalized polynomial and that polynomial's `degree`. -/
 def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
-    (items : Array Item) (eqs : Array (Nat × ListPoly)) (k D : Nat) (opts : Options) (work : Nat) :
-    M (Option Found × Nat) := do
-  let multiples := eqs.foldl (fun c (_, e) =>
-    if degree e ≤ D then c + 2 * monomialCount n (D - degree e) opts.maxColumns else c) 0
+    (items : Array Item) (eqs : Array (Nat × ListPoly × Nat)) (k D : Nat) (opts : Options)
+    (work : Nat) : M (Option Found × Nat) := do
+  let multiples := eqs.foldl (fun c (_, _, de) =>
+    if de ≤ D then c + 2 * monomialCount n (D - de) opts.maxColumns else c) 0
   if opts.maxColumns < multiples + 1 then return (none, work)
   let some prods := products items k D (opts.maxColumns - multiples - 1) | return (none, work)
   let mut polys : Array ListPoly := #[]
   let mut kinds : Array Column := #[]
   for (is, p, st) in prods do
     polys := polys.push p; kinds := kinds.push (.product is st)
-  for (j, e) in eqs do
-    let de := degree e
+  for (j, e, de) in eqs do
     if de ≤ D then
       for mono in monomials n (D - de) do
         let me := MvPoly.Kernel.mulTerm (mono, 1) e
@@ -503,12 +613,13 @@ was found and the index of the program that found it. -/
 def leaf {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
     (opts : Options) (work : Nat) (assume : Bool := false) (upto : Nat := 0) :
     M (Option (Found × Nat) × Nat) := do
+  -- each equation with its degree, which every rung reads
   let eqs := (cs.zipIdx.filterMap fun (c, i) => (equality c).map fun e =>
-    (i, MvPoly.Kernel.normalize e)).toArray
-  let vars := cs.foldl (fun acc c => match factor c, equality c with
-    | some (p, _), _ | none, some p => (support p).foldl
-        (fun a i => if a.contains i then a else a ++ [i]) acc
-    | none, none => acc) []
+    let e := MvPoly.Kernel.normalize e
+    (i, e, degree e)).toArray
+  let vars := (cs.foldl (fun acc c => match factor c, equality c with
+    | some (p, _), _ | none, some p => supportInto p acc.1 acc.2
+    | none, none => acc) (#[], #[])).2.toList
   let mut work := work
   let mut t := 0
   for f in [0:3] do
@@ -526,11 +637,19 @@ def leaf {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Form
 /-- The first `p ≠ 0` conjunct with `p` of degree at least two, when there are at most three:
 such a conjunct is split into `p < 0` and `p > 0`, since as the factor `p*p` it would need
 products of degree at least four. -/
-def splitNe (cs : List Formula) : Option Nat :=
-  let splits := cs.zipIdx.filterMap fun
-    | (.atom p .ne, i) => if 2 ≤ degree p then some i else none
-    | _ => none
-  if splits.length ≤ 3 then splits.head? else none
+def splitNe (cs : List Formula) : Option Nat := Id.run do
+  let mut first : Option Nat := none
+  let mut count := 0
+  let mut i := 0
+  for c in cs do
+    if let .atom p .ne := c then
+      if 2 ≤ degree p then
+        -- a fourth such conjunct rules the split out, so the rest need not be read
+        if count == 3 then return none
+        if first.isNone then first := some i
+        count := count + 1
+    i := i + 1
+  return first
 
 /-- Produce a refutation of `cs` over `n` coordinates: split disjunctive conjuncts and the
 `≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz
