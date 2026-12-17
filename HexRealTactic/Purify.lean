@@ -347,8 +347,8 @@ def standard (e : Expr) : MetaM Bool := do
   let some h := e.getAppFn.constName? | return false
   standardArgs h e.getAppArgs
 
-/-- The arguments of `e` as a numeral `OfNat.ofNat α n inst`, read through metadata around it
-and along its spine, at most nine nodes in all. -/
+/-- The arguments of `e` as a numeral `OfNat.ofNat α n inst`, read through at most nine
+metadata or application nodes around it and along its spine. -/
 def numeral? (e : Expr) : Option (Array Expr) := go e 9 []
 where
   go : Expr → Nat → List Expr → Option (Array Expr)
@@ -473,8 +473,8 @@ partial def polyHead (e : Expr) : SeenM Bool := do
   | some ``HPow.hPow =>
       unless args.size == 6 do return false
       unless ← isNatTy args[1]! do return false
-      unless (← natValue? args[5]!).isSome do return false
-      standard e
+      unless ← standard e do return false
+      return (← natValue? args[5]!).isSome
   | some ``HDiv.hDiv =>
       unless args.size == 6 do return false
       unless ← standard e do return false
