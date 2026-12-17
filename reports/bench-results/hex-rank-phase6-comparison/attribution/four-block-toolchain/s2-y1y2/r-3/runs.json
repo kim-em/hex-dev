@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   72.45,
+   77.23,
+   74.81
+  ],
+  "wall_seconds": 23.148,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   70.76,
+   76.54,
+   74.63
+  ],
+  "wall_seconds": 25.647,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   70.41,
+   76.02,
+   74.51
+  ],
+  "wall_seconds": 24.812,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   66.35,
+   74.61,
+   74.08
+  ],
+  "wall_seconds": 22.63,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   63.49,
+   73.27,
+   73.65
+  ],
+  "wall_seconds": 23.018,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   61.78,
+   72.25,
+   73.31
+  ],
+  "wall_seconds": 26.38,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   61.66,
+   71.27,
+   72.95
+  ],
+  "wall_seconds": 24.549,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "105",
+  "load_start": [
+   59.77,
+   70.07,
+   72.51
+  ],
+  "wall_seconds": 22.53,
+  "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

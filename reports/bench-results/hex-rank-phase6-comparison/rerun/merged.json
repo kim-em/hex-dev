@@ -1,0 +1,114 @@
+{
+ "declared": 7,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 1,
+  "inconclusive": 4,
+  "incomplete": 1,
+  "invalid": 0,
+  "regression": 1
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RankBench.Comparison.Int.DeficientHalf.native128",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.6784,
+      2.8207
+     ],
+     "median_ratio": 1.7496,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.runRankCertLowRank2At64",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    16,
+    32,
+    64,
+    96,
+    128
+   ],
+   "params": []
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.LowRank8At64.native256",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.1843,
+      0.9803
+     ],
+     "median_ratio": 1.0823,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.Dense.native96",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9825,
+      1.4111
+     ],
+     "median_ratio": 1.1968,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.Dense.native128",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.4125,
+      1.3698
+     ],
+     "median_ratio": 1.3911,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native192",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.3135,
+      0.9934
+     ],
+     "median_ratio": 1.1534,
+     "verdict": "inconclusive"
+    }
+   ]
+  }
+ ],
+ "hash_differences": []
+}

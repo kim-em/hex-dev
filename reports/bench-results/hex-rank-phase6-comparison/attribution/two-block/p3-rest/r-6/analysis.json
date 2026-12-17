@@ -1,0 +1,57 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 0,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 1
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.runRowReduceLowRank2At64",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [
+    16,
+    32,
+    96,
+    128,
+    192,
+    256
+   ],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 24,
+     "ratios": [
+      1.3027,
+      3.1492
+     ],
+     "median_ratio": 2.2259,
+     "verdict": "regression"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      0.9787,
+      1.9386
+     ],
+     "median_ratio": 1.4587,
+     "verdict": "inconclusive"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      1.5435,
+      4.3241
+     ],
+     "median_ratio": 2.9338,
+     "verdict": "regression"
+    }
+   ]
+  }
+ ]
+}

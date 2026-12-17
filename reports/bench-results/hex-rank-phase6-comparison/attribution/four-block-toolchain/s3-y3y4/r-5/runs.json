@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "128",
+  "load_start": [
+   68.68,
+   81.19,
+   75.3
+  ],
+  "wall_seconds": 26.031,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 2,
+  "cpu": "128",
+  "load_start": [
+   69.96,
+   80.51,
+   75.23
+  ],
+  "wall_seconds": 26.174,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "128",
+  "load_start": [
+   70.53,
+   79.83,
+   75.15
+  ],
+  "wall_seconds": 26.368,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "128",
+  "load_start": [
+   69.26,
+   78.66,
+   74.91
+  ],
+  "wall_seconds": 26.222,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "128",
+  "load_start": [
+   70.58,
+   78.18,
+   74.85
+  ],
+  "wall_seconds": 28.252,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "128",
+  "load_start": [
+   73.36,
+   78.16,
+   74.95
+  ],
+  "wall_seconds": 33.047,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 2,
+  "cpu": "128",
+  "load_start": [
+   73.04,
+   77.68,
+   74.9
+  ],
+  "wall_seconds": 29.826,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 2,
+  "cpu": "128",
+  "load_start": [
+   71.53,
+   76.88,
+   74.72
+  ],
+  "wall_seconds": 26.463,
+  "name": "Hex.RankBench.Certify.lowRank2At64",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

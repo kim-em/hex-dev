@@ -1,0 +1,60 @@
+{
+ "declared": 8,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 5,
+  "inconclusive": 0,
+  "incomplete": 2,
+  "invalid": 1,
+  "regression": 0
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RankBench.runCheckRankDeficientMinusOne",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    16,
+    32
+   ],
+   "params": []
+  },
+  {
+   "name": "Hex.RankBench.Certify.lowRank2At64",
+   "verdict": "invalid",
+   "problems": [
+    "block 1 baseline: exit 2",
+    "block 1 candidate: exit 2"
+   ],
+   "incomplete_params": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    96,
+    128,
+    192,
+    256
+   ],
+   "params": []
+  },
+  {
+   "name": "Hex.RankBench.runRowReduceLowRank2At64",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    16,
+    48,
+    64,
+    96,
+    128,
+    256
+   ],
+   "params": []
+  }
+ ],
+ "hash_differences": []
+}

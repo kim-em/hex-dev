@@ -1,0 +1,14 @@
+{
+ "names": [
+  "Hex.RankBench.Certify.dense"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

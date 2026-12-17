@@ -1,0 +1,17 @@
+{
+ "names": [
+  "Hex.RankBench.Second.lowRank8At64"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [
+  "--signal-floor-multiplier",
+  "1.0"
+ ],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

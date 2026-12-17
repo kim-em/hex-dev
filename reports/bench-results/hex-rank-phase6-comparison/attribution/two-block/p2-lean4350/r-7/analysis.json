@@ -1,0 +1,97 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 0,
+  "inconclusive": 0,
+  "incomplete": 1,
+  "invalid": 0,
+  "regression": 0
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.Certify.dense",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    24
+   ],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.0087,
+      1.003
+     ],
+     "median_ratio": 1.0059,
+     "verdict": "pass"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.0095,
+      1.0169
+     ],
+     "median_ratio": 1.0132,
+     "verdict": "pass"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.0092,
+      1.0148
+     ],
+     "median_ratio": 1.012,
+     "verdict": "pass"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      1.0107,
+      1.0154
+     ],
+     "median_ratio": 1.013,
+     "verdict": "pass"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.0068,
+      1.0104
+     ],
+     "median_ratio": 1.0086,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.0137,
+      1.0152
+     ],
+     "median_ratio": 1.0145,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.0421,
+      1.038
+     ],
+     "median_ratio": 1.04,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.0508,
+      1.0209
+     ],
+     "median_ratio": 1.0359,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

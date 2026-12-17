@@ -1,0 +1,100 @@
+{
+ "rule": "per parameter with four valid pairs: regression if the median paired candidate/baseline ratio > 1.10 and >= 3 of 4 ratios > 1.10; inconclusive if the median > 1.10 otherwise; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 1,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.Quotient.prepareDeficient",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 128,
+     "ratios": [
+      1.0126,
+      1.0087,
+      1.0055,
+      1.0066
+     ],
+     "median_ratio": 1.0077,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.0101,
+      1.0104,
+      1.0078,
+      1.0059
+     ],
+     "median_ratio": 1.0089,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.023,
+      1.0173,
+      1.0141,
+      1.003
+     ],
+     "median_ratio": 1.0157,
+     "verdict": "pass"
+    },
+    {
+     "param": 384,
+     "ratios": [
+      1.0182,
+      1.0155,
+      1.0126,
+      0.9583
+     ],
+     "median_ratio": 1.0141,
+     "verdict": "pass"
+    },
+    {
+     "param": 512,
+     "ratios": [
+      1.0361,
+      1.0222,
+      1.0202,
+      0.9236
+     ],
+     "median_ratio": 1.0212,
+     "verdict": "pass"
+    },
+    {
+     "param": 768,
+     "ratios": [
+      1.0182,
+      1.0026,
+      1.0097,
+      0.9115
+     ],
+     "median_ratio": 1.0061,
+     "verdict": "pass"
+    },
+    {
+     "param": 1024,
+     "ratios": [
+      0.9997,
+      1.0134,
+      1.0153,
+      0.9283
+     ],
+     "median_ratio": 1.0065,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}
