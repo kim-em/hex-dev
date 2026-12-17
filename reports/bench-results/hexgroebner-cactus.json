@@ -1175,6 +1175,19 @@
       "previous_order": 5890,
       "capsule": "raw/f4-cactus-bd8f336a5-4e86cb1684cf.tar.xz",
       "capsule_sha256": "849de9d7165268fdc2d5ec2a8d3bcbb7d4bedc2c4e1ca2bac86cd9fecf40b712"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "cf29ea62d674c3ce367c175003a23188382f9c97",
+      "note": "Corpus v3 baseline: the first frame on f4-fixed-corpus-v3 (Hex unchanged since frame 68).",
+      "commit": "8fa0ec9912f1308f10be2657c6dcc7ed3a2fd22f",
+      "pr": 11656,
+      "pr_commit": "bd8f336a52862d89e566e043dc846bf8ba1d6228",
+      "subject": "perf(groebner): install_scan chain-free grouping hash and packed sort keys (Part of #10987) (#11656)",
+      "date": "2026-12-17",
+      "order": 5894,
+      "capsule": "raw/f4-cactus-8fa0ec991-4e86cb1684cf.tar.xz",
+      "capsule_sha256": "9ae73426730d302a36f0240f0cb8f33aa44a1e744e2ece6aebae79e7139318f3"
     }
   ],
   "comparators": {

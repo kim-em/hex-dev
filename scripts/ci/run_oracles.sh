@@ -412,7 +412,10 @@ run_tuple() {
     fi
     if ! python3 scripts/bench/groebner_corpus_report.py \
         --archive reports/bench-results/raw/f4-fixed-corpus-v2.tar.xz \
-        --report reports/bench-results/hexgroebner-corpus.md --check --current; then
+        --report reports/bench-results/hexgroebner-corpus.md --check --current ||
+        ! python3 scripts/bench/groebner_corpus_report.py \
+        --archive reports/bench-results/raw/f4-fixed-corpus-v3.tar.xz \
+        --report reports/bench-results/hexgroebner-corpus-v3.md --check --current; then
       echo "FAIL: $lib :: fixed Groebner corpus validation failed"
       return 1
     fi

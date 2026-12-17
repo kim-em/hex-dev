@@ -56,6 +56,16 @@ frames also report Hex/previous (A/P), the chained ratio (the previous
 frame's Hex/msolve times A/P, per family) and the CPU-time Hex/msolve ratio
 as cross-checks of the headline.
 
+Corpora. A frame measures the primary split of one fixed corpus: v2 (90
+inputs, every frame before the v3 baseline) or v3 (`groebner_corpus_v3.py`:
+every v2 input plus 30 larger ones; the default of `add-frame --corpus`, which records
+`corpus` in `frame.json`). The corpus is the suite its campaigns carry.
+Headlines on different corpora are not comparable, so the chained ratio
+stops at a corpus change, the history marks it, and the figures draw every
+frame on its 90 v2 inputs (where the static curves were measured). Each frame
+also reports a second headline, the family-balanced ratio over only the inputs
+on which default msolve took at least `SLOW` seconds.
+
 Hosts. A frame's `frame.json` may record `host`, a description of the
 measuring machine (never its name), set by `add-frame --host`; frames
 without one ran on shared development hosts.
@@ -163,6 +173,16 @@ OUTPUTS = {"history": "hexgroebner-cactus-history.svg", "latest": "hexgroebner-c
            "table": "hexgroebner-cactus.md"}
 CORPUS = RESULTS / "raw/f4-fixed-corpus-v2.tar.xz"
 SUITE_SHA256 = "6c31fbb932b207c8ed965d12ab7c8b352adda94ccda40d7601f7c9870f689463"
+# Corpus v3 (`groebner_corpus_v3.py`): every v2 input unchanged plus larger
+# instances of the families v2 only sampled below one second.
+CORPUS_V3 = RESULTS / "raw/f4-fixed-corpus-v3.tar.xz"
+SUITE_V3_SHA256 = "311780ddf0bd264612465a1d1ea8169181a29ae11c2898075dcdfc6278e8f3df"
+CASES_V3 = 120
+# A frame's corpus is the suite its campaigns carry; the default for add-frame.
+DEFAULT_CORPUS = "v3"
+# The second headline keeps the inputs on which default msolve takes at least
+# this long (the median of its own repetitions in the frame).
+SLOW = 1.0
 WORK = Path.home() / "hex-cactus-work"
 HARNESS = ["scripts/bench", "scripts/oracle", "scripts/ci/check_groebner_initialization.py"]
 
@@ -317,6 +337,17 @@ def capped_runs(cases: dict) -> list[tuple]:
                   for case, e in cases.items() for arm, times in (e.get("capped") or {}).items())
 
 
+def corpora() -> dict:
+    """Known corpora: archive, top directory, suite SHA-256 and primary size."""
+    return {"v2": dict(archive=CORPUS, directory="f4-fixed-corpus-v2", suite_sha256=SUITE_SHA256, cases=CASES),
+            "v3": dict(archive=CORPUS_V3, directory="f4-fixed-corpus-v3", suite_sha256=SUITE_V3_SHA256,
+                       cases=CASES_V3)}
+
+
+def corpus_of(suite_sha256: str) -> str | None:
+    return next((k for k, v in corpora().items() if v["suite_sha256"] == suite_sha256), None)
+
+
 def meta_limits(meta: dict) -> dict:
     """The process limits a campaign ran under (legacy captures record no CPU
     limit and may omit the output cap, which was then the protocol's 256 MiB)."""
@@ -329,7 +360,7 @@ def check_meta(meta: dict, where: str, label: str, solver: str):
     expected = IDENTITY[solver]
     if meta.get("campaign_status") != "completed" or not meta.get("source_unchanged"):
         raise ValueError(f"{where}: {label} is not a completed, unchanged campaign")
-    if (meta["suite_sha256"] != SUITE_SHA256 or meta["threads"] != 1
+    if (corpus_of(meta["suite_sha256"]) is None or meta["threads"] != 1
             or meta_limits(meta) not in (LEGACY_LIMITS, LIMITS)
             or meta.get("corpus_split", "primary") != "primary"):
         raise ValueError(f"{where}: {label} is not the single-thread fixed-corpus protocol")
@@ -361,6 +392,8 @@ def campaign(capsule: Capsule, name: str, solver: str) -> dict:
             raise ValueError(f"{where}: missing campaign {relative}")
         meta = capsule.json(relative)
         check_meta(meta, where, f"{family}/{name}", solver)
+        if meta["suite_sha256"] != SUITE_SHA256:
+            raise ValueError(f"{where}: a method-1 campaign {family}/{name} is not on corpus v2")
         suite = f"{family}/{name}/inputs/suite.json"
         if not capsule.has(suite) or sha256(capsule.files[f"{capsule.top}/{suite}"]) != SUITE_SHA256:
             raise ValueError(f"{where}: {family}/{name} does not carry the pinned corpus suite")
@@ -394,7 +427,8 @@ def campaign(capsule: Capsule, name: str, solver: str) -> dict:
             if entry["A"][block] is not None and entry["B"][block] is not None and not entry["equal"][block]:
                 raise ValueError(f"{where}: {case} block {block} bases differ")
         del entry["equal"]
-    return dict(identity(capsule, metas), cases=cases, analyses=analyses, method=1)
+    return dict(identity(capsule, metas), cases=cases, analyses=analyses, method=1, corpus="v2",
+                base=set(cases))
 
 
 def identity(capsule: Capsule, metas: dict) -> dict:
@@ -427,11 +461,20 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
     if limits not in (LEGACY_LIMITS, LIMITS) or (revision and limits != LIMITS):
         raise ValueError(f"{where}: frame.json records unknown process limits")
     suites = [key for key in capsule.files if key.endswith(f"/{name}/inputs/suite.json")]
-    if not suites or any(sha256(capsule.files[key]) != SUITE_SHA256 for key in suites):
-        raise ValueError(f"{where}: a campaign does not carry the pinned corpus suite")
-    planned = [c for c in json.loads(capsule.files[suites[0]])["cases"] if c["split"] == "primary"]
-    if len(planned) != CASES or not coverage <= {c["name"] for c in planned}:
-        raise ValueError(f"{where}: frame.json does not describe the {CASES}-input corpus")
+    digests = {sha256(capsule.files[key]) for key in suites}
+    corpus = corpus_of(digests.pop()) if len(digests) == 1 else None
+    if corpus is None or frame.get("corpus", "v2") != corpus:
+        raise ValueError(f"{where}: its campaigns do not carry the pinned suite of its corpus")
+    plan = json.loads(capsule.files[suites[0]])
+    size = corpora()[corpus]["cases"]
+    planned = [c for c in plan["cases"] if c["split"] == "primary"]
+    if len(planned) != size or not coverage <= {c["name"] for c in planned}:
+        raise ValueError(f"{where}: frame.json does not describe the {size}-input corpus {corpus}")
+    # The v2 inputs of a later corpus: every primary input it did not add.
+    added = set((plan.get("protocol") or {}).get("added", []))
+    base = {c["name"] for c in planned} - added
+    if len(base) != CASES:
+        raise ValueError(f"{where}: corpus {corpus} does not contain the {CASES} v2 inputs")
     if revision:
         # A revision re-measures some inputs of a frame: each in its frame's schedule.
         if not revision.get("cases") or not set(revision["cases"]) <= {c["name"] for c in planned}:
@@ -444,6 +487,8 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
             raise ValueError(f"{where}: missing campaign {unit}")
         meta = capsule.json(f"{unit}/metadata.json")
         check_meta(meta, where, unit, solver)
+        if corpus_of(meta["suite_sha256"]) != corpus:
+            raise ValueError(f"{where}: {unit} did not measure corpus {corpus}")
         if meta_limits(meta) != limits:
             raise ValueError(f"{where}: {unit} did not run under the frame's process limits")
         full = case["name"] not in coverage
@@ -487,7 +532,7 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
         metas[unit] = meta
     return dict(identity(capsule, metas), cases=cases, analyses={}, method=2,
                 previous=frame.get("previous_commit"), previous_compute_sha256=previous,
-                limits=limits, coverage=coverage, host=frame.get("host"))
+                limits=limits, coverage=coverage, host=frame.get("host"), corpus=corpus, base=base)
 
 
 def revise(data: dict, revision: dict, where: str) -> dict:
@@ -500,6 +545,8 @@ def revise(data: dict, revision: dict, where: str) -> dict:
     if (revision["compute_sha256"], revision["build"], revision.get("previous_compute_sha256")) != (
             data["compute_sha256"], data["build"], data.get("previous_compute_sha256")):
         raise ValueError(f"{where}: the revision does not time the frame's executables")
+    if revision["corpus"] != data["corpus"]:
+        raise ValueError(f"{where}: the revision measures another corpus than its frame")
     if data["method"] != 2 or revision["coverage"] != data["coverage"] & set(revision["cases"]):
         raise ValueError(f"{where}: a revision re-measures inputs of a method-2 frame in their schedule")
     for case, entry in revision["cases"].items():
@@ -542,6 +589,19 @@ def ratios(cases: dict) -> dict:
     present = [v["ratio"] for v in per_family.values() if v["ratio"] is not None]
     return dict(per_family=per_family,
                 balanced=geomean(present) if len(present) == len(FAMILIES) else None)
+
+
+def slow_ratios(cases: dict) -> dict:
+    """The second headline: `ratios` over the inputs on which default msolve
+    solved and took at least SLOW seconds (its median over its repetitions),
+    balanced over the families that have such an input."""
+    slow = {case: e for case, e in cases.items() if solved(e, "B") and statistics.median(e["B"]) >= SLOW}
+    result = ratios(slow)
+    present = {fam: v for fam, v in result["per_family"].items() if v["ratio"] is not None}
+    result["inputs"] = {fam: sum(e["family"] == fam for e in slow.values()) for fam in FAMILIES}
+    result["families"] = len(present)
+    result["balanced"] = geomean([v["ratio"] for v in present.values()]) if present else None
+    return result
 
 
 def pair_ratios(cases: dict, num: str, den: str, cpu: bool = False) -> dict:
@@ -600,7 +660,12 @@ def load(records_path: Path = RECORDS) -> dict:
     for entry in records["frames"]:
         data, result = series(entry, "msolve")
         cases = data["cases"]
-        frames.append(dict(entry, hex=solved_times(cases, "A"), msolve=solved_times(cases, "B"),
+        # The figure draws every frame on the v2 inputs, which every corpus contains.
+        common = {c: e for c, e in cases.items() if c in data["base"]}
+        frames.append(dict(entry, hex=solved_times(common, "A"), msolve=solved_times(common, "B"),
+                           corpus=data["corpus"], cases_total=len(cases),
+                           solved=[sum(solved(e, arm) for e in cases.values()) for arm in "AB"],
+                           v2=result if len(common) == len(cases) else ratios(common), slow=slow_ratios(cases),
                            result=result, fingerprint=data["fingerprint"], compute_sha256=data["compute_sha256"],
                            msolve_build=data["build"], method=data["method"], previous=data.get("previous"),
                            previous_compute_sha256=data.get("previous_compute_sha256"),
@@ -635,6 +700,8 @@ def load(records_path: Path = RECORDS) -> dict:
             before = [g for g in earlier[-1:] if g["compute_sha256"] == f["previous_compute_sha256"]]
             if not before:
                 continue
+        if before[0]["corpus"] != f["corpus"]:
+            continue  # the chain does not cross a corpus change
         prior = before[0]["result"]["per_family"]
         per_family = {fam: prior[fam]["ratio"] * f["step"]["per_family"][fam]
                       if prior[fam]["ratio"] is not None and f["step"]["per_family"][fam] is not None else None
@@ -671,11 +738,18 @@ def load(records_path: Path = RECORDS) -> dict:
 # rendering
 
 def ticker(frame, index, count):
-    ratio = frame["result"]["balanced"]
-    shown = f"{ratio:.2f}×" if ratio is not None else "n/a"
+    def shown(ratio):
+        return f"{ratio:.2f}×" if ratio is not None else "n/a"
     pr = f"#{frame['pr']}" if frame.get("pr") else "no PR"
+    if frame["corpus"] == "v2":
+        return (f"{frame['date']} · {frame['commit'][:9]} · {pr} · frame {index + 1}/{count} · "
+                f"Hex/msolve {shown(frame['result']['balanced'])} · solved {len(frame['hex'])}/{CASES} · "
+                f"method {frame['method']}")
+    # A later corpus: the curve and the first ratio are its v2 inputs.
     return (f"{frame['date']} · {frame['commit'][:9]} · {pr} · frame {index + 1}/{count} · "
-            f"Hex/msolve {shown} · solved {len(frame['hex'])}/{CASES} · method {frame['method']}")
+            f"Hex/msolve v2 inputs {shown(frame['v2']['balanced'])}, {frame['corpus']} "
+            f"{shown(frame['result']['balanced'])}, msolve ≥{SLOW:g} s {shown(frame['slow']['balanced'])} · "
+            f"solved {len(frame['hex'])}/{CASES}")
 
 
 def method_note(frames: list[dict]) -> str:
@@ -722,6 +796,9 @@ def metadata(data, frames) -> str:
         frames=[dict(commit=f["commit"], pr=f.get("pr"), fingerprint=f["fingerprint"],
                      compute_sha256=f["compute_sha256"], capsule=f["capsule"], campaign=f["campaign"],
                      family_balanced=f["result"]["balanced"], solved=len(f["hex"]), method=f["method"],
+                     **({"corpus": f["corpus"], "family_balanced_v2_inputs": f["v2"]["balanced"],
+                         "family_balanced_msolve_slow": f["slow"]["balanced"],
+                         "solved_corpus": f["solved"][0]} if f["corpus"] != "v2" else {}),
                      **({"previous": f["previous"]} if f["method"] >= 2 else {}))
                 for f in frames],
         target=dict(solver="msolve", capsule=data["frames"][-1]["capsule"], campaign="msolve",
@@ -964,6 +1041,9 @@ def build_svg(data, frames) -> str:
              "Hex/msolve: family-balanced geometric mean of matched Hex/default-msolve whole-process "
              "ratios on jointly solved pairs (>1: Hex slower).",
              method_note(frames)]
+    if any(f["corpus"] != "v2" for f in frames):
+        notes.append("Frames on corpus v3 are drawn on its 90 v2 inputs; their ticker also gives the v3 and "
+                     f"msolve-≥{SLOW:g}-s family-balanced ratios.")
     if any(f["capped"] for f in frames) or any(v["capped"] for v in data["statics"].values()) or (
             translated and any(v["extrapolated"] for v in translated["systems"].values())):
         notes.append("Runs stopped by the 256 MiB output-file limit after computing the basis count as completed "
@@ -1005,6 +1085,17 @@ def spans(frames: list[dict]) -> list[tuple[int, int, int]]:
             out[-1] = (f["method"], out[-1][1], i)
         else:
             out.append((f["method"], i, i))
+    return out
+
+
+def corpus_spans(frames: list[dict]) -> list[tuple[str, int, int]]:
+    """(corpus, first frame, last frame) over runs of consecutive frames."""
+    out = []
+    for i, f in enumerate(frames, 1):
+        if out and out[-1][0] == f["corpus"]:
+            out[-1] = (f["corpus"], out[-1][1], i)
+        else:
+            out.append((f["corpus"], i, i))
     return out
 
 
@@ -1053,6 +1144,20 @@ def build_table(data) -> str:
              "completed at its elapsed time, a lower bound (see [Output-file limit](#output-file-limit)); a "
              "jointly solved ratio does not offset a coverage loss, so a family where msolve solves "
              "an input that Hex does not loses whatever its ratio.", "",
+             f"Second headline: the same family-balanced ratio over only the inputs on which default msolve "
+             f"took at least {SLOW:g} s (the median of its repetitions in the frame), balanced over the families "
+             "that have such an input (their number is given when it is not all ten). It is reported beside the "
+             "headline and does not replace it.", "",
+             "## Corpora", ""]
+    for name, first, last in corpus_spans(frames):
+        where = f"frame {first}" if first == last else f"frames {first}–{last}"
+        lines.append(f"- `f4-fixed-corpus-{name}` ({where}): {corpora()[name]['cases']} primary inputs.")
+    lines += ["", "Corpus v3 contains every v2 input unchanged and adds larger instances of the noon, minrank, "
+              "dense-quadratic, triangular and positive-dimensional families (see "
+              "[hexgroebner-corpus-v3.md](hexgroebner-corpus-v3.md)). Headline ratios of frames on different "
+              "corpora are not comparable; the chained cross-check does not cross a corpus change. Every frame "
+              "is drawn in the figures on the 90 v2 inputs, where the static comparator curves were measured, "
+              "and the history gives each frame's balanced ratio on those inputs as well.", "",
              "## Measurement methods", "",
              "Each capsule records its method (a capsule without `frame.json` is method 1).", ""]
     for method, first, last in spans(frames):
@@ -1086,21 +1191,31 @@ def build_table(data) -> str:
               "Hex/msolve ratio of user+system CPU time.", "",
               f"## Latest frame: `{latest['commit'][:9]}`"
               + (f" (#{latest['pr']})" if latest.get("pr") else ""), "",
+              f"Corpus `f4-fixed-corpus-{latest['corpus']}`, {latest['cases_total']} inputs. Headline "
+              f"family-balanced Hex/msolve **{fmt(latest['result']['balanced'], 3)}**; on the inputs where msolve "
+              f"takes at least {SLOW:g} s **{fmt(latest['slow']['balanced'], 3)}**"
+              + (f" ({latest['slow']['families']} families)" if latest["slow"]["families"] != len(FAMILIES) else "")
+              + (f"; on the 90 v2 inputs **{fmt(latest['v2']['balanced'], 3)}**" if latest["corpus"] != "v2" else "")
+              + ".", "",
               "![HexGroebner F4 cactus plot, latest frame](hexgroebner-cactus.svg)", ""]
     checks = latest["method"] >= 2
+    slow = latest["slow"]
     lines += ["| Family | Hex/msolve | Pairs | Solved Hex/msolve | Status |"
-              + (" Hex/previous | Chained | CPU Hex/msolve |" if checks else ""),
-              "|---|---:|---:|---|---|" + ("---:|---:|---:|" if checks else "")]
+              + (" Hex/previous | Chained | CPU Hex/msolve |" if checks else "")
+              + f" msolve ≥{SLOW:g} s: Hex/msolve | Inputs |",
+              "|---|---:|---:|---|---|" + ("---:|---:|---:|" if checks else "") + "---:|---:|"]
     for family in FAMILIES:
         r = latest["result"]["per_family"][family]
         a, b = r["solved"]
         extra = (f" {fmt(latest['step']['per_family'][family], 3)} | {fmt((latest['chained'] or {}).get('per_family', {}).get(family), 3)} | "
                  f"{fmt(latest['cpu']['per_family'][family], 3)} |" if checks else "")
-        lines.append(f"| {family} | {fmt(r['ratio'], 3)} | {r['pairs']} | {a}/{b} | {status(r)} |" + extra)
+        lines.append(f"| {family} | {fmt(r['ratio'], 3)} | {r['pairs']} | {a}/{b} | {status(r)} |" + extra
+                     + f" {fmt(slow['per_family'][family]['ratio'], 3)} | {slow['inputs'][family]} |")
     extra = (f" **{fmt(latest['step']['balanced'], 3)}** | **{fmt((latest['chained'] or {}).get('balanced'), 3)}** | "
              f"**{fmt(latest['cpu']['balanced'], 3)}** |" if checks else "")
+    a, b = latest["solved"]
     lines += [f"| **family-balanced** | **{fmt(latest['result']['balanced'], 3)}** | | "
-              f"**{len(latest['hex'])}/{len(latest['msolve'])}** | |" + extra, ""]
+              f"**{a}/{b}** | |" + extra + f" **{fmt(slow['balanced'], 3)}** | {sum(slow['inputs'].values())} |", ""]
     translated = data.get("translated")
     if translated:
         lines += translated_section(translated, latest)
@@ -1109,24 +1224,34 @@ def build_table(data) -> str:
               "Hex/msolve by family; each frame's msolve arm is its own adjacent campaign. "
               "Animation gives the frame's position in the animated history; an excluded frame "
               "keeps its records and row here, and the reason is under Notes. Hex/previous and "
-              "chained are family-balanced method-2 cross-checks."
+              "chained are family-balanced method-2 cross-checks. Balanced is the headline on the frame's own "
+              f"corpus, msolve ≥{SLOW:g} s the second headline (with its number of families when not all ten) "
+              "and v2 inputs the headline on the 90 v2 inputs, the one ratio comparable across corpora; a bold "
+              "row marks each corpus change."
               + (" Hex/Magma and Hex/Maple are this frame's Hex against the extrapolated Magma and Maple "
                  "times (estimates; see above)." if translated else "")
               + (" Method `2r` marks a frame whose limit-stopped inputs were re-measured under the new "
                  "process limits." if revised else "")
               + (f" {old_limits} ran under the old limits, 300 s of wall clock and 256 MiB of output per "
                  "file, whose timeouts include stalls from host load." if old_limits else ""), "",
-              "| Frame | Animation | Commit | PR | Date | Fingerprint | Method | Solved | Balanced | "
+              "| Frame | Animation | Commit | PR | Date | Fingerprint | Method | Corpus | Solved | Balanced | "
+              f"msolve ≥{SLOW:g} s | v2 inputs | "
               "Hex/previous | Chained | " + "".join(f"Hex/{SOLVERS[k][0].split(' ')[0]} (est.) | " for k in tcols)
               + " | ".join(FAMILIES) + " |",
-              "|---:|---:|---|---|---|---|---:|---:|---:|---:|---:|" + "---:|" * (len(tcols) + len(FAMILIES))]
+              "|---:|---:|---|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|" + "---:|" * (len(tcols) + len(FAMILIES))]
     for i, f in enumerate(frames):
         cells = [fmt(f["result"]["per_family"][fam]["ratio"]) for fam in FAMILIES]
         pr = f"#{f['pr']}" if f.get("pr") else ""
         step = fmt(f["step"]["balanced"], 3) if f["step"] else "—"
         chained = fmt(f["chained"]["balanced"], 3) if f["chained"] else "—"
+        if i and f["corpus"] != frames[i - 1]["corpus"]:
+            lines.append(f"| **corpus {f['corpus']}** | | | | | | | | | | | | | |" + " |" * (len(tcols) + len(FAMILIES)))
+        slow = fmt(f["slow"]["balanced"], 3) + (f" ({f['slow']['families']})" if f["slow"]["families"] != len(FAMILIES)
+                                                 and f["slow"]["balanced"] is not None else "")
         lines.append(f"| {i + 1} | {shown.get(id(f), 'excluded')} | `{f['commit'][:9]}` | {pr} | {f['date']} | "
-                     f"`{f['fingerprint']}` | {f['method']}{'r' if f['revised'] else ''} | {len(f['hex'])} | {fmt(f['result']['balanced'], 3)} | "
+                     f"`{f['fingerprint']}` | {f['method']}{'r' if f['revised'] else ''} | {f['corpus']} | "
+                     f"{f['solved'][0]}/{f['cases_total']} | {fmt(f['result']['balanced'], 3)} | "
+                     f"{slow} | {fmt(f['v2']['balanced'], 3)} | "
                      f"{step} | {chained} | " + "".join(f"{fmt(f['translated'][k]['balanced'], 3)} | " for k in tcols)
                      + " | ".join(cells) + " |")
     lines += ["", "## Output-file limit", "",
@@ -1303,17 +1428,20 @@ def family_cases(suite: Path) -> dict[str, list[str]]:
     for case in plan["cases"]:
         if case["split"] == "primary":
             out.setdefault(case["family"], []).append(case["name"])
-    if sorted(out) != sorted(FAMILIES) or sum(map(len, out.values())) != CASES:
-        raise ValueError("suite is not the fixed 90-system primary split")
+    name = corpus_of(sha256(suite.read_bytes()))
+    if (name is None or sorted(out) != sorted(FAMILIES)
+            or sum(map(len, out.values())) != corpora()[name]["cases"]):
+        raise ValueError("suite is not the primary split of a known fixed corpus")
     return out
 
 
-def corpus(work: Path) -> Path:
-    suite = work / "corpus/f4-fixed-corpus-v2/suite.json"
+def corpus(work: Path, name: str = "v2") -> Path:
+    known = corpora()[name]
+    suite = work / f"corpus/{known['directory']}/suite.json"
     if not suite.exists():
         (work / "corpus").mkdir(parents=True, exist_ok=True)
-        subprocess.run(["tar", "-xJf", str(CORPUS), "-C", str(work / "corpus")], check=True)
-    if sha256(suite.read_bytes()) != SUITE_SHA256:
+        subprocess.run(["tar", "-xJf", str(known["archive"]), "-C", str(work / "corpus")], check=True)
+    if sha256(suite.read_bytes()) != known["suite_sha256"]:
         raise ValueError("corpus suite hash differs")
     return suite
 
@@ -1408,25 +1536,28 @@ def previous_frame(commit: str, records_path: Path = RECORDS) -> dict:
     return earlier[-1]
 
 
-def unit_cost(seconds: list, full: bool) -> float:
-    """Expected process seconds of one input's campaign from the previous frame's medians."""
-    hex_time, msolve_time = [TIMEOUT if t is None else t for t in seconds]
+def unit_cost(seconds: list | None, full: bool) -> float:
+    """Expected process seconds of one input's campaign from the previous frame's medians
+    (an input the previous frame did not measure, on a new corpus, is scheduled first)."""
+    hex_time, msolve_time = [TIMEOUT if t is None else t for t in (seconds or [None, None])]
     return 6 * (2 * hex_time + msolve_time) if full else 2 * (hex_time + msolve_time)
 
 
 def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
                   previous_freeze: Path | None = None, base: str | None = None,
                   freeze: Path | None = None, tree: Path | None = None,
-                  host: str | None = None) -> tuple[Path, Path, Path]:
+                  host: str | None = None, corpus_name: str = DEFAULT_CORPUS) -> tuple[Path, Path, Path]:
     """Method 2: freeze Hex at `commit` and at `base` (default the previous
     frame's commit), then run one three-arm campaign per input, longest
     expected first, `jobs` at a time, each on its own leased CPU. `freeze`
     (with the harness `tree` it was built in) and `previous_freeze` reuse
     builds. `host` describes the measuring machine, never by its name.
-    Returns (sweep, freeze, previous freeze)."""
+    `corpus_name` selects the corpus; inputs the previous frame did not
+    measure run the full three-arm schedule. Returns (sweep, freeze,
+    previous freeze)."""
     base = base or previous["commit"]
     env = measure_env(work)
-    suite = corpus(work)
+    suite = corpus(work, corpus_name)
     builds = {}
     if freeze is None:
         builds["freeze"] = (commit, work / "wt")
@@ -1446,16 +1577,18 @@ def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
     if built["commit"] != base or (base == previous["commit"]
                                    and built["binary_sha256"]["compute"] != previous["compute_sha256"]):
         raise SystemExit(f"the previous arm's build is not the Hex of {base[:9]}")
-    coverage = sorted(previous["unsolved"])
+    planned = {case for names in family_cases(suite).values() for case in names}
+    coverage = sorted(set(previous["unsolved"]) & planned)
     sweep = work / "sweep"
     sweep.mkdir()
     (sweep / "frame.json").write_text(json.dumps(dict(
         method=2, description=METHODS[2], previous_commit=base,
         previous_compute_sha256=built["binary_sha256"]["compute"], orders=ORDERS,
         coverage_orders=COVERAGE_ORDERS, coverage=coverage, jobs=jobs, limits=LIMITS,
-        **({"host": host} if host else {})), indent=2) + "\n")
+        **({"host": host} if host else {}), **({"corpus": corpus_name} if corpus_name != "v2" else {})),
+        indent=2) + "\n")
     units = [(family, case) for family, names in family_cases(suite).items() for case in names]
-    units.sort(key=lambda u: -unit_cost(previous["seconds"][u[1]], u[1] not in coverage))
+    units.sort(key=lambda u: -unit_cost(previous["seconds"].get(u[1]), u[1] not in coverage))
 
     def run(unit):
         family, case = unit
@@ -1515,7 +1648,7 @@ def measure_revision(frame: dict, work: Path, cases: list[str], freeze: Path, pr
                 original["previous_commit"], original["previous_compute_sha256"]):
             raise SystemExit(f"{previous_freeze} is not the frame's previous Hex")
     env = measure_env(work)
-    suite = corpus(work)
+    suite = corpus(work, frame["corpus"])
     families = {case: family for family, names in family_cases(suite).items() for case in names}
     sweep = work / "sweep"
     sweep.mkdir()
@@ -1610,8 +1743,11 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
         raise SystemExit("a method-2 sweep is a frame and needs the previous arm's freeze")
     units = sorted(sweep.glob(f"*/*/{solver}/metadata.json")) if method2 else \
         [sweep / family / solver / "metadata.json" for family in FAMILIES]
-    if method2 and len(units) != CASES:
-        raise SystemExit(f"{sweep} holds {len(units)} of {CASES} input campaigns")
+    if method2:
+        sizes = {corpus_of(json.loads(path.read_text())["suite_sha256"]) for path in units}
+        size = corpora()[sizes.pop()]["cases"] if len(sizes) == 1 and None not in sizes else None
+        if len(units) != size:
+            raise SystemExit(f"{sweep} does not hold one campaign per input of one known corpus")
     for path in units:
         meta = json.loads(path.read_text())
         if (meta["source_fingerprint"] != manifest["source_fingerprint"]
@@ -1810,6 +1946,8 @@ def main(argv=None) -> int:
             a.add_argument("--parent", action="store_true",
                            help="time the commit's first parent as the previous arm, isolating one PR")
             a.add_argument("--host", help="describe the measuring machine in frame.json, never by its name")
+            a.add_argument("--corpus", choices=sorted(corpora()), default=DEFAULT_CORPUS,
+                           help=f"fixed corpus to measure (default {DEFAULT_CORPUS})")
     g = sub.add_parser("register", help="pack an already-measured sweep directory")
     g.add_argument("sweep", type=Path)
     g.add_argument("freeze", type=Path)
@@ -1858,7 +1996,7 @@ def main(argv=None) -> int:
             sweep, freeze, before = measure_frame(commit, work, previous, args.jobs,
                                                   args.previous_freeze and args.previous_freeze.resolve(),
                                                   base=git("rev-parse", f"{commit}^1") if args.parent else None,
-                                                  host=args.host)
+                                                  host=args.host, corpus_name=args.corpus)
             register(sweep, freeze, commit, args.pr, None, git("rev-parse", "HEAD"), args.note, main=args.main,
                      previous_freeze=before, supersede=args.supersede)
         else:

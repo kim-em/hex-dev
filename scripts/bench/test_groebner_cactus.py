@@ -16,6 +16,11 @@ from scripts.bench import groebner_cactus as cactus
 SUITE = (json.dumps(dict(cases=[dict(name=f"{family}{i}", family=family, p=2, split="primary")
                                 for family in cactus.FAMILIES for i in range(9)])) + "\n").encode()
 SUITE_SHA256 = hashlib.sha256(SUITE).hexdigest()
+# A later corpus: every input of SUITE plus three slower noon inputs.
+ADDED = ["noon9", "noon10", "noon11"]
+SUITE_V3 = (json.dumps(dict(protocol=dict(format=3, added=ADDED), cases=json.loads(SUITE)["cases"] + [
+    dict(name=name, family="noon", p=2, split="primary") for name in ADDED])) + "\n").encode()
+SUITE_V3_SHA256 = hashlib.sha256(SUITE_V3).hexdigest()
 
 
 def campaign_files(campaign, *, hex_scale, fingerprint, comparator="msolve", signature=None,
@@ -60,21 +65,23 @@ def campaign_files(campaign, *, hex_scale, fingerprint, comparator="msolve", sig
 
 
 def frame_files(*, hex_scale, previous_scale, fingerprint, previous_sha="c" * 64, coverage=(),
-                hex_timeouts=(), compute="e" * 64):
+                hex_timeouts=(), compute="e" * 64, v3=False):
     """A method-2 frame: frame.json and one three-arm campaign per input.
 
     Coverage inputs run arms A and B in two orders; the rest A, B and P in six.
-    A timeout entry is a case name (every repetition) or (case, repetition)."""
+    A timeout entry is a case name (every repetition) or (case, repetition).
+    `v3` measures SUITE_V3, whose added inputs take msolve 2 s and Hex half that."""
     files = {"frame.json": dict(method=2, previous_commit="1" * 40, previous_compute_sha256=previous_sha,
                                 orders=cactus.ORDERS, coverage_orders=cactus.COVERAGE_ORDERS,
-                                coverage=sorted(coverage), jobs=14)}
+                                coverage=sorted(coverage), jobs=14, **({"corpus": "v3"} if v3 else {}))}
+    suite, digest = (SUITE_V3, SUITE_V3_SHA256) if v3 else (SUITE, SUITE_SHA256)
     for f, family in enumerate(cactus.FAMILIES):
-        for i in range(9):
+        for i in range(9 + (3 if v3 and family == "noon" else 0)):
             case = f"{family}{i}"
             full = case not in coverage
             arms, orders = ("ABP", cactus.ORDERS) if full else ("AB", cactus.COVERAGE_ORDERS)
-            b = 0.01 * (1 + i + f)
-            seconds = dict(A=b * hex_scale, B=b, P=b * previous_scale)
+            b = 0.01 * (1 + i + f) if i < 9 else 2.0
+            seconds = dict(A=b * (hex_scale if i < 9 else 0.5), B=b, P=b * previous_scale)
             samples, ratios, done = [], [], {arm: 0 for arm in arms}
             for block, order in enumerate(orders):
                 ok = {}
@@ -90,7 +97,7 @@ def frame_files(*, hex_scale, previous_scale, fingerprint, previous_sha="c" * 64
                     a, bb = [next(x["wall_nanos"] for x in samples if x["block"] == block and x["arm"] == arm)
                              for arm in "AB"]
                     ratios.append(a / bb)
-            meta = dict(campaign_status="completed", source_unchanged=True, suite_sha256=SUITE_SHA256,
+            meta = dict(campaign_status="completed", source_unchanged=True, suite_sha256=digest,
                         sampled=False, msolve_mode=2, threads=1, timeout_seconds=300, corpus_split="primary",
                         samples=samples, source_fingerprint=fingerprint, manifest_binary_sha256=dict(compute=compute),
                         binary_sha256=dict(A=compute, B="d" * 64, **({"P": previous_sha} if full else {})),
@@ -102,7 +109,7 @@ def frame_files(*, hex_scale, previous_scale, fingerprint, previous_sha="c" * 64
             files[f"{unit}/analysis.json"] = dict(
                 per_family={family: cactus.geomean(ratios)} if ratios else {},
                 solved_cases={arm: int(done[arm] == len(orders)) for arm in arms})
-            files[f"{unit}/inputs/suite.json"] = SUITE
+            files[f"{unit}/inputs/suite.json"] = suite
     return files
 
 
@@ -118,9 +125,11 @@ def write_capsule(path, top, files):
 
 class CactusTests(unittest.TestCase):
     def setUp(self):
-        patch = mock.patch.object(cactus, "SUITE_SHA256", SUITE_SHA256)
-        patch.start()
-        self.addCleanup(patch.stop)
+        for name, value in [("SUITE_SHA256", SUITE_SHA256), ("SUITE_V3_SHA256", SUITE_V3_SHA256),
+                            ("CASES_V3", 93)]:
+            patch = mock.patch.object(cactus, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
 
     def fixture(self, root: Path):
         raw = root / "raw"
@@ -187,11 +196,45 @@ class CactusTests(unittest.TestCase):
             self.assertIn("- Method 1 (frames 1–2):", table)
             self.assertIn("- Method 2 (frame 3):", table)
             self.assertIn("Hex/previous | Chained | CPU Hex/msolve |", table)
-            self.assertIn("| 3 | 3 | `222222222` | #102 | 2026-01-03 | `eeeeeeeeeeee` | 2 | 89 | 1.500 | 0.750 |", table)
+            self.assertIn("| 3 | 3 | `222222222` | #102 | 2026-01-03 | `eeeeeeeeeeee` | 2 | v2 | 89/90 | 1.500 | — | 1.500 | 0.750 |", table)
             history = cactus.build_svg(data, data["frames"])
             self.assertIn("Measurement method 1 (", history)
             self.assertIn(") from 222222222.", history)
             self.assertIn("method 2", cactus.build_svg(data, data["frames"][-1:]))
+
+    def test_corpus_change(self):
+        """A v3 frame: its own headline, the msolve-slow headline, its v2 inputs, no chain across."""
+        with tempfile.TemporaryDirectory() as directory:
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee", v3=True)
+            data = cactus.load(self.with_frame(Path(directory), files))
+            old, new = data["frames"][1], data["frames"][2]
+            self.assertEqual((old["corpus"], new["corpus"]), ("v2", "v3"))
+            self.assertEqual((new["cases_total"], new["solved"]), (93, [93, 93]))
+            # the figure and the v2-inputs ratio use the 90 v2 inputs only
+            self.assertEqual(len(new["hex"]), 90)
+            self.assertTrue(math.isclose(new["v2"]["balanced"], 1.5, rel_tol=1e-6))
+            noon = new["result"]["per_family"]["noon"]["ratio"]
+            self.assertTrue(math.isclose(noon, (1.5 ** 9 * 0.5 ** 3) ** (1 / 12), rel_tol=1e-6))
+            self.assertTrue(math.isclose(new["result"]["balanced"], (1.5 ** 9 * noon) ** 0.1, rel_tol=1e-6))
+            # second headline: only the added inputs take msolve at least 1 s
+            self.assertEqual((new["slow"]["families"], new["slow"]["inputs"]["noon"]), (1, 3))
+            self.assertTrue(math.isclose(new["slow"]["balanced"], 0.5, rel_tol=1e-6))
+            self.assertIsNone(new["chained"])
+            self.assertTrue(math.isclose(new["step"]["per_family"]["cyclic"], 0.75, rel_tol=1e-6))
+            table = cactus.build_table(data)
+            self.assertIn("- `f4-fixed-corpus-v2` (frames 1–2): 90 primary inputs.", table)
+            self.assertIn("- `f4-fixed-corpus-v3` (frame 3): 93 primary inputs.", table)
+            self.assertIn("| **corpus v3** |", table)
+            self.assertIn("| 2 | v3 | 93/93 |", table)
+            history = cactus.build_svg(data, data["frames"])
+            self.assertIn("v2 inputs 1.50×, v3 ", history)
+            self.assertIn("msolve ≥1 s 0.50×", history)
+            # a frame whose campaigns carry another corpus than frame.json names is refused
+            files["frame.json"].pop("corpus")
+            other = Path(directory) / "other"
+            other.mkdir()
+            with self.assertRaisesRegex(ValueError, "pinned suite of its corpus"):
+                cactus.load(self.with_frame(other, files))
 
     def test_frame_host(self):
         """`frame.json`'s `host` describes the measuring machine; frames without one say so."""
