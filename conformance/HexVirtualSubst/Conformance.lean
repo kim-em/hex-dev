@@ -1418,4 +1418,206 @@ private def prodCases : List (List ListPoly) :=
     List.replicate 12 (ListPoly.add x0 one)]
 #guard prodCases.all fun ps => prodList ps == RefuteRef.prodList ps
 
+-- The producers, before their conjuncts were tagged and their cases kept on a list.
+namespace ProduceRef
+
+/-- The first conjunct that is `false` or a constant comparison that fails. -/
+private def closedLeaf (cs : List Formula) : Option Leaf :=
+  let rec go : Nat → List Formula → Option Leaf
+    | _, [] => none
+    | i, c :: rest =>
+      if c matches .ff then some (.absurd i)
+      else if failsConstant c then some (.constant i)
+      else go (i + 1) rest
+  go 0 cs
+
+/-- The first disjunctive conjunct. -/
+private def firstOr (cs : List Formula) : Option Nat :=
+  cs.findIdx? fun | .or .. => true | _ => false
+
+/-- Produce a refutation by eliminating every coordinate and then splitting
+disjunctions until each closed branch is contradictory, with the remaining work.
+Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
+existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
+coordinate), then the last coordinate if it was not ranked, exchanging the first
+one whose elimination succeeds with the last (`swap`). Every node, an exchange
+included, costs one unit of `work`, shared between the two cases of a split. Runs `tick` before each elimination. Returns `none` when every candidate
+declines, a closed branch is satisfiable, or the work runs out. -/
+private partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget)
+    (n : Nat) (cs : List Formula) (work : Nat) : m (Option (Refutation × Nat)) :=
+  if work = 0 then pure none else do
+  let work := work - 1
+  match closedLeaf cs with
+  | some r => pure (some (.leaf r, work))
+  | none =>
+    match n with
+    | k + 1 =>
+      let cands := Kernel.candidates .existsReal 0 k (List.range (k + 1)) (conj cs) budget
+      -- the first candidate whose elimination succeeds, and the output
+      let rec first : List Nat → m (Option (Nat × Formula))
+        | [] => pure none
+        | j :: js => do
+          tick
+          let cs := if j = k then cs else cs.map (Formula.swapTo j k)
+          match ← elimQuantM tick .existsReal k (conj cs) budget with
+          | .success χ => pure (some (j, χ))
+          | .declined _ => first js
+      match ← first (if cands.contains k then cands else cands ++ [k]) with
+      | some (j, χ) =>
+        -- an exchange is a second node
+        if j ≠ k && work = 0 then return none
+        let work := if j = k then work else work - 1
+        return (← produceRefuteAuxM tick budget k (expand [nnf true χ]) work).map
+          fun (r, w) => (if j = k then .elim r else .swap j (.elim r), w)
+      | none => pure none
+    | 0 =>
+      match firstOr cs with
+      | some i =>
+        match cs[i]? with
+        | some (.or p q) =>
+          tick
+          let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
+            | pure none
+          let some (r, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i q)) work
+            | pure none
+          return some (.branch i l r, work)
+        | _ => pure none
+      | none => pure none
+
+/-- The first `p ≠ 0` conjunct with `p` of degree at least two, when there are at most three:
+such a conjunct is split into `p < 0` and `p > 0`, since as the factor `p*p` it would need
+products of degree at least four. -/
+private def splitNe (cs : List Formula) : Option Nat := Id.run do
+  let mut first : Option Nat := none
+  let mut count := 0
+  let mut i := 0
+  for c in cs do
+    if let .atom p .ne := c then
+      if 2 ≤ Psatz.degree p then
+        -- a fourth such conjunct rules the split out, so the rest need not be read
+        if count == 3 then return none
+        if first.isNone then first := some i
+        count := count + 1
+    i := i + 1
+  return first
+
+/-- Produce a refutation of `cs` over `n` coordinates: split disjunctive conjuncts and the
+`≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz
+leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
+linear conjuncts assumed strict; a certificate that needs an assumption `p ≥ 0` to be strict,
+and that no ordinary program up to the same one replaces, splits it into `p > 0` and `p = 0`.
+Returns the refutation, the work left and the splits left. -/
+private partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
+    (opts : Psatz.Options) (work splits : Nat) (skipRecheck : Bool := false) :
+    M (Option (Refutation × Nat × Nat)) := do
+  -- every node costs one unit, so that splits are bounded by the work too
+  if work = 0 then return none
+  let work := work - 1
+  tick
+  -- refute `cs` with conjunct `i` replaced by `a`, then by `b`
+  let both (i : Nat) (a b : List Formula) (work splits : Nat) :
+      M (Option (Refutation × Nat × Nat)) := do
+    let some (l, work, splits) ← produceAux tick n a opts work splits | return none
+    let some (r, work, splits) ← produceAux tick n b opts work splits | return none
+    return some (.branch i l r, work, splits)
+  if let some r := closedLeaf cs then return some (.leaf r, work, splits)
+  if let some i := firstOr cs then
+    let some (.or p q) := cs[i]? | return none
+    return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
+  if let some i := splitNe cs then
+    let some (.atom p .ne) := cs[i]? | return none
+    return ← both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .gt)) work splits
+  match ← Psatz.leaf tick n cs opts work (assume := 0 < splits) with
+  | (some (.leaf r, _), work) => return some (.leaf r, work, splits)
+  | (some (.split i, t), work) =>
+    -- `skipRecheck`: the search without assumptions already failed on `cs`
+    let (g, work) ← if skipRecheck then pure (none, work) else
+      Psatz.leaf tick n cs opts work (upto := t + 1)
+    if let some (.leaf r, _) := g then return some (.leaf r, work, splits)
+    match cs[i]? with
+    | some (.atom p .ge) =>
+      both i (cs.set i (.atom p .gt)) (cs.set i (.atom p .eq)) work (splits - 1)
+    | some (.atom p .le) =>
+      both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .eq)) work (splits - 1)
+    | _ => return none
+  | (none, _) => return none
+
+end ProduceRef
+
+deriving instance DecidableEq for Refutation
+
+/-- The result and the number of ticks of the reference producer. -/
+private def prodRef (n : Nat) (cs : List Formula) (work : Nat) : Option (Refutation × Nat) × Nat :=
+  Id.run ((ProduceRef.produceRefuteAuxM (m := StateM Nat) (modify (· + 1)) {} n cs work).run 0)
+
+/-- The same for the producer. -/
+private def prodNew (n : Nat) (cs : List Formula) (work : Nat) : Option (Refutation × Nat) × Nat :=
+  Id.run ((produceRefuteAuxM (m := StateM Nat) (modify (· + 1)) {} n cs work).run 0)
+
+/-- The result and the number of ticks of the reference Positivstellensatz producer. -/
+private def psRef (n : Nat) (cs : List Formula) (work splits : Nat) (skip : Bool) :
+    Option (Refutation × Nat × Nat) × Nat :=
+  Id.run ((ProduceRef.produceAux (M := StateM Nat) (modify (· + 1)) n cs {} work splits skip).run 0)
+
+/-- The same for the Positivstellensatz producer. -/
+private def psNew (n : Nat) (cs : List Formula) (work splits : Nat) (skip : Bool) :
+    Option (Refutation × Nat × Nat) × Nat :=
+  Id.run ((Psatz.produceAux (M := StateM Nat) (modify (· + 1)) n cs {} work splits skip).run 0)
+
+private def x1 : ListPoly := [([0, 1], 1)]
+-- Inputs for both producers: closed conjuncts of each kind and position, disjunctions of
+-- conjunctions, a non-flat list, `≠` conjuncts of degree two, and a degenerate premise pair.
+private def produceCases : List (Nat × List Formula) :=
+  [(0, []), (0, [.ff]), (0, [.atom one .gt, .atom one .lt, .ff]),
+    (0, [.atom one .ge, .or (.and (.atom one .gt) (.or .ff (.atom one .eq))) .ff]),
+    (0, [.and (.atom one .gt) (.or .ff .tt), .or .ff .ff]),
+    (0, [.and (.atom one .gt) (.or .ff .ff), .atom one .ne]),
+    (0, expand [nnf true (splits 3)]), (0, expand [nnf true (splits 5)]),
+    (1, [.atom x0 .gt, .or (.atom x0 .lt) (.and (.atom x0 .eq) .ff)]),
+    (1, [.or (.atom x0 .gt) (.atom x0 .lt), .atom x0 .eq]),
+    (2, expand [nnf true belowNeg]), (2, expand [nnf false (.atom sq .ge)]),
+    (2, expand [nnf false (.atom sq .gt)]), (2, expand [nnf false cubicImp]),
+    (2, expand [nnf true posProduct]), (2, expand [nnf true amGmNeg]),
+    (2, [.atom (ListPoly.mul x0 x0) .ne, .atom x1 .ne, .atom (ListPoly.mul x0 x1) .ne,
+      .atom (ListPoly.add (ListPoly.mul x0 x0) one) .lt]),
+    (2, [.atom x0 .ge, .atom x0 .le, .atom (ListPoly.mul x0 x1) .gt]),
+    (2, [.and (.atom x0 .ge) (.atom x0 .le), .or (.atom (ListPoly.mul x0 x1) .gt) .ff])]
+-- Each case also behind 20 true conjuncts, so that its conjuncts are tagged, and a case whose
+-- conjuncts become tagged after a split.
+private def conj20 : Formula := (List.replicate 20 (.atom one .gt)).foldr .and (.or .ff .ff)
+private def produceCases' : List (Nat × List Formula) :=
+  produceCases ++ produceCases.map (fun (n, cs) => (n, List.replicate 20 .tt ++ cs)) ++
+    [(0, [.atom one .gt, .or conj20 .ff]), (0, [.or (.and conj20 (.atom one .ne)) .ff]),
+      (2, [.atom (ListPoly.mul x0 x0) .ne, .or conj20 (.atom x1 .ne), .atom x0 .ge])]
+#guard produceCases'.all fun (n, cs) => (List.range 30).all fun w =>
+  decide (prodNew n cs w = prodRef n cs w)
+#guard produceCases'.all fun (n, cs) => [0, 1, 3, 6, 40, 2000, 100000].all fun w => [0, 1, 2].all fun s =>
+  [false, true].all fun skip => decide (psNew n cs w s skip = psRef n cs w s skip)
+-- The degenerate pair takes a degeneracy split.
+#guard match psNew 2 [.atom x0 .ge, .atom x0 .le, .atom (ListPoly.mul x0 x1) .gt] 100000 2 true with
+  | (some (.branch .., _), _) => true
+  | _ => false
+-- The tags agree with the list scans, on lists long enough to be tagged.
+private def tagCases : List (List Formula) :=
+  [[], [neq 1], [neq 2], [neq 1, neq 2, .tt, neq 2], [neq 2, neq 2, neq 2],
+    [neq 2, neq 2, neq 2, neq 2], [.tt, neq 2, neq 2, neq 2, neq 2, neq 1],
+    [.or .tt .ff, .atom one .lt, .ff], [.and .ff .tt, .ff, .or .ff .ff, .atom one .gt]]
+#guard tagCases.all fun cs => (List.range 20).all fun k =>
+  let cs := List.replicate k .tt ++ cs
+  let t := Tagged.ofList Psatz.neSplit cs
+  Psatz.nextNe (.seq t) == PsatzRef.splitNe cs && Psatz.nextNe (.list cs) == PsatzRef.splitNe cs &&
+    decide (t.closed = ProduceRef.closedLeaf cs) &&
+    t.sum.or == ProduceRef.firstOr cs && t.sum.flat == !cs.any Formula.isAnd &&
+    t.list == cs
+-- Sixteen conjuncts stay a list, seventeen are tagged.
+#guard match Pool.of (fun _ => false) (List.replicate 16 .tt) with | .list _ => true | _ => false
+#guard match Pool.of (fun _ => false) (List.replicate 17 .tt) with | .seq _ => true | _ => false
+-- A chain of 100000 disjunctions `1 < 0 ∨ …` beside 100000 true conjuncts: each split closes
+-- its left case, so 100000 refutations wait for their right cases.
+private def orChain (k : Nat) : List Formula :=
+  List.replicate k (.atom one .gt) ++
+    [(List.range k).foldr (fun _ φ => .or (.atom one .lt) φ) .ff]
+#guard (produceRefute {} 0 (orChain 100000) 1000000).isSome
+#guard (Psatz.produce 0 (orChain 100000) { work := 1000000 }).isSome
+
 end Hex.VirtualSubst.Conformance

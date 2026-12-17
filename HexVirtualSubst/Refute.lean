@@ -1189,54 +1189,203 @@ def closedLeaf (cs : List Formula) : Option Leaf :=
 def firstOr (cs : List Formula) : Option Nat :=
   cs.findIdx? fun | .or .. => true | _ => false
 
+/-- What the producers look for in a run of conjuncts: its length, whether none is a
+conjunction, the first conjunct that closes a branch (`false`, or a constant comparison that
+fails), the first disjunction, and the first conjunct that passes the caller's `≠` test, with
+the number that do. -/
+structure Tags where
+  len : Nat
+  flat : Bool
+  closed : Option Nat
+  or : Option Nat
+  ne : Option Nat
+  nes : Nat
+
+/-- The tags of two adjacent runs. -/
+def Tags.combine (a b : Tags) : Tags :=
+  ⟨a.len + b.len, a.flat && b.flat, a.closed.or (b.closed.map (a.len + ·)), a.or.or (b.or.map (a.len + ·)),
+    a.ne.or (b.ne.map (a.len + ·)), a.nes + b.nes⟩
+
+/-- A conjunct with its tags, for the `≠` test `ne`. -/
+def Tags.of (ne : Formula → Bool) (c : Formula) : Formula × Tags :=
+  let at0 (b : Bool) : Option Nat := if b then some 0 else none
+  (c, ⟨1, !c.isAnd, at0 (c matches .ff || failsConstant c), at0 (c matches .or ..), at0 (ne c),
+    if ne c then 1 else 0⟩)
+
+/-- A tagged conjunct is summarized by its tags. -/
+instance : Measure (Formula × Tags) Tags := ⟨Prod.snd, ⟨0, true, none, none, none, 0⟩, Tags.combine⟩
+
+/-- The conjunct sequence of the producers, each conjunct with its tags. The tags at the root
+locate the next closed conjunct and the next split in constant time, and a split replaces one
+conjunct in logarithmic time. -/
+abbrev Tagged := Seq (Formula × Tags) Tags
+
+namespace Tagged
+
+/-- The tagged conjuncts `cs`. -/
+def ofList (ne : Formula → Bool) (cs : List Formula) : Tagged := Seq.ofList (cs.map (Tags.of ne))
+
+/-- The conjuncts. -/
+def list (cs : Tagged) : List Formula := cs.toList.map (·.1)
+
+/-- Conjunct `i` replaced by `c`. -/
+def set (ne : Formula → Bool) (cs : Tagged) (i : Nat) (c : Formula) : Tagged :=
+  Seq.set cs i (Tags.of ne c)
+
+/-- `expand (cs.set i p)` for `i` below the length of `cs`: when no conjunct of `cs` is a
+conjunction, conjunct `i` is replaced by the conjuncts of `p` and the rest shared. -/
+def expandAt (ne : Formula → Bool) (cs : Tagged) (i : Nat) (p : Formula) : Tagged :=
+  match cs.sum.flat, conjuncts p with
+  | true, y :: ys => (Seq.set cs i (Tags.of ne y)).insertAll (i + 1) (ys.map (Tags.of ne))
+  | _, _ => ofList ne (expand (cs.list.set i p))
+
+end Tagged
+
+/-- The first conjunct that is `false` or a constant comparison that fails, from the tags. -/
+def Tagged.closed (cs : Tagged) : Option Leaf :=
+  match cs.sum.closed with
+  | some i =>
+    match cs.get? i with
+    | some (.ff, _) => some (.absurd i)
+    | _ => some (.constant i)
+  | none => none
+
+/-- The conjuncts of a producer's visit: a list while there are at most 16, else a tagged
+sequence, so that short branches pay no sequence overhead. -/
+inductive Pool where
+  | list (cs : List Formula)
+  | seq (cs : Tagged)
+
+namespace Pool
+
+/-- `cs`, tagged by `ne` if it has more than 16 conjuncts. -/
+def of (ne : Formula → Bool) (cs : List Formula) : Pool :=
+  if (cs.drop 16).isEmpty then .list cs else .seq (Tagged.ofList ne cs)
+
+/-- The conjuncts. -/
+def toList : Pool → List Formula
+  | .list cs => cs
+  | .seq cs => cs.list
+
+/-- Conjunct `i`, if there is one. -/
+def get? : Pool → Nat → Option Formula
+  | .list cs, i => cs[i]?
+  | .seq cs, i => (cs.get? i).map (·.1)
+
+/-- `closedLeaf` of the conjuncts. -/
+def closed : Pool → Option Leaf
+  | .list cs => closedLeaf cs
+  | .seq cs => cs.closed
+
+/-- `firstOr` of the conjuncts. -/
+def firstOr : Pool → Option Nat
+  | .list cs => Hex.VirtualSubst.firstOr cs
+  | .seq cs => cs.sum.or
+
+/-- Conjunct `i` replaced by `c`. -/
+def set (ne : Formula → Bool) : Pool → Nat → Formula → Pool
+  | .list cs, i, c => .list (cs.set i c)
+  | .seq cs, i, c => .seq (Tagged.set ne cs i c)
+
+/-- `expand (cs.set i p)`, for `i` below the number of conjuncts. -/
+def expandAt (ne : Formula → Bool) : Pool → Nat → Formula → Pool
+  | .list cs, i, p => of ne (expand (cs.set i p))
+  | .seq cs, i, p => .seq (Tagged.expandAt ne cs i p)
+
+end Pool
+
+/-- A step of the producers, which keep their steps on a list so that the native stack does
+not grow with the depth of the refutation. The pool of the root and of an elimination's output
+(whose conjunct list is computed with the task), and the conjuncts of a right case, are computed
+only when their visit has work left. -/
+inductive Task where
+  /-- Produce a refutation of the conjuncts `cs` of arity `n`. -/
+  | visit (n : Nat) (cs : Pool)
+  /-- Visit `Pool.of ne cs`, for the producer's `≠` test `ne`. -/
+  | start (n : Nat) (cs : List Formula)
+  /-- Visit `cs.expandAt ne i p`: the right case of a disjunction. -/
+  | expand (n : Nat) (cs : Pool) (i : Nat) (p : Formula)
+  /-- Visit `cs.set ne i c`: the right case of a comparison split. -/
+  | set (n : Nat) (cs : Pool) (i : Nat) (c : Formula)
+  /-- Combine the last two refutations into a split of conjunct `i`. -/
+  | branch (i : Nat)
+  /-- Wrap the last refutation in an elimination, preceded by the exchange of coordinate `j`
+  with the last for `some j`. -/
+  | elim (j : Option Nat)
+
+/-- The arity and the conjuncts of a visit, for the producer's `≠` test `ne`. -/
+def Task.open (ne : Formula → Bool) : Task → Nat × Pool
+  | .visit n cs => (n, cs)
+  | .start n cs => (n, Pool.of ne cs)
+  | .expand n cs i p => (n, cs.expandAt ne i p)
+  | .set n cs i c => (n, cs.set ne i c)
+  | .branch _ | .elim _ => (0, .list [])
+
+/-- The steps of `produceRefuteAuxM`: run the tasks in order, with the refutations produced so
+far on the second list, newest first, and end with exactly one. -/
+partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
+    List Task → List Refutation → Nat → m (Option (Refutation × Nat))
+  | [], [r], work => pure (some (r, work))
+  | .branch i :: ts, r :: l :: rs, work =>
+    produceRefuteLoop tick budget ts (.branch i l r :: rs) work
+  | .elim j :: ts, r :: rs, work =>
+    produceRefuteLoop tick budget ts
+      ((match j with | some j => .swap j (.elim r) | none => .elim r) :: rs) work
+  | .branch _ :: _, _, _ | .elim _ :: _, _, _ | [], _, _ => pure none
+  | t :: ts, rs, work =>
+    if work = 0 then pure none else do
+    let work := work - 1
+    let (n, cs) := t.open fun _ => false
+    match cs.closed with
+    | some r => produceRefuteLoop tick budget ts (.leaf r :: rs) work
+    | none =>
+      match n with
+      | k + 1 =>
+        let cs := cs.toList
+        let cands := Kernel.candidates .existsReal 0 k (List.range (k + 1)) (conj cs) budget
+        -- the first candidate whose elimination succeeds, and the output
+        let rec first : List Nat → m (Option (Nat × Formula))
+          | [] => pure none
+          | j :: js => do
+            tick
+            let cs := if j = k then cs else cs.map (Formula.swapTo j k)
+            match ← elimQuantM tick .existsReal k (conj cs) budget with
+            | .success χ => pure (some (j, χ))
+            | .declined _ => first js
+        match ← first (if cands.contains k then cands else cands ++ [k]) with
+        | some (j, χ) =>
+          -- an exchange is a second node
+          if j ≠ k && work = 0 then return none
+          let work := if j = k then work else work - 1
+          produceRefuteLoop tick budget
+            (.start k (expand [nnf true χ]) :: .elim (if j = k then none else some j) :: ts) rs
+            work
+        | none => pure none
+      | 0 =>
+        match cs.firstOr with
+        | some i =>
+          match cs.get? i with
+          | some (.or p q) => do
+            tick
+            produceRefuteLoop tick budget
+              (.visit 0 (cs.expandAt (fun _ => false) i p) :: .expand 0 cs i q :: .branch i :: ts)
+              rs work
+          | _ => pure none
+        | none => pure none
+
 /-- Produce a refutation by eliminating every coordinate and then splitting
 disjunctions until each closed branch is contradictory, with the remaining work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
 existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
 coordinate), then the last coordinate if it was not ranked, exchanging the first
 one whose elimination succeeds with the last (`swap`). Every node, an exchange
-included, costs one unit of `work`, shared between the two cases of a split. Runs `tick` before each elimination. Returns `none` when every candidate
-declines, a closed branch is satisfiable, or the work runs out. -/
-partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget)
+included, costs one unit of `work`, shared between the two cases of a split. Runs `tick` before
+each elimination and each split. Returns `none` when every candidate
+declines, a closed branch is satisfiable, or the work runs out. The pending cases wait on a list
+of tasks (`produceRefuteLoop`), and above 16 conjuncts on a tagged sequence (`Pool`). -/
+def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget)
     (n : Nat) (cs : List Formula) (work : Nat) : m (Option (Refutation × Nat)) :=
-  if work = 0 then pure none else do
-  let work := work - 1
-  match closedLeaf cs with
-  | some r => pure (some (.leaf r, work))
-  | none =>
-    match n with
-    | k + 1 =>
-      let cands := Kernel.candidates .existsReal 0 k (List.range (k + 1)) (conj cs) budget
-      -- the first candidate whose elimination succeeds, and the output
-      let rec first : List Nat → m (Option (Nat × Formula))
-        | [] => pure none
-        | j :: js => do
-          tick
-          let cs := if j = k then cs else cs.map (Formula.swapTo j k)
-          match ← elimQuantM tick .existsReal k (conj cs) budget with
-          | .success χ => pure (some (j, χ))
-          | .declined _ => first js
-      match ← first (if cands.contains k then cands else cands ++ [k]) with
-      | some (j, χ) =>
-        -- an exchange is a second node
-        if j ≠ k && work = 0 then return none
-        let work := if j = k then work else work - 1
-        return (← produceRefuteAuxM tick budget k (expand [nnf true χ]) work).map
-          fun (r, w) => (if j = k then .elim r else .swap j (.elim r), w)
-      | none => pure none
-    | 0 =>
-      match firstOr cs with
-      | some i =>
-        match cs[i]? with
-        | some (.or p q) =>
-          tick
-          let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
-            | pure none
-          let some (r, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i q)) work
-            | pure none
-          return some (.branch i l r, work)
-        | _ => pure none
-      | none => pure none
+  produceRefuteLoop tick budget [.start n cs] [] work
 
 /-- `produceRefuteAuxM` without interruption points. -/
 def produceRefuteAux (budget : Budget) (n : Nat) (cs : List Formula) (work : Nat) :

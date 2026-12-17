@@ -634,6 +634,12 @@ def leaf {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Form
       t := t + 1
   return (none, work)
 
+/-- Whether `c` is a `p ≠ 0` conjunct with `p` of degree at least two, which `splitNe` may
+split. -/
+def neSplit : Formula → Bool
+  | .atom p .ne => 2 ≤ degree p
+  | _ => false
+
 /-- The first `p ≠ 0` conjunct with `p` of degree at least two, when there are at most three:
 such a conjunct is split into `p < 0` and `p > 0`, since as the factor `p*p` it would need
 products of degree at least four. -/
@@ -651,46 +657,68 @@ def splitNe (cs : List Formula) : Option Nat := Id.run do
     i := i + 1
   return first
 
+/-- `splitNe` of the conjuncts, tagged by `neSplit` when they are a sequence. -/
+def nextNe : Pool → Option Nat
+  | .list cs => splitNe cs
+  | .seq cs => if cs.sum.nes ≤ 3 then cs.sum.ne else none
+
+/-- The steps of `produceAux`: run the tasks in order, with the refutations produced so far on
+the second list, newest first, the work left and the splits left, and end with exactly one
+refutation. The first visit skips the recheck if `skip`. The arity of a visit is `n`; no task
+eliminates. -/
+partial def produceLoop {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (opts : Options) :
+    List Task → List Refutation → Nat → Nat → Bool → M (Option (Refutation × Nat × Nat))
+  | [], [r], work, splits, _ => pure (some (r, work, splits))
+  | .branch i :: ts, r :: l :: rs, work, splits, _ =>
+    produceLoop tick n opts ts (.branch i l r :: rs) work splits false
+  | .branch _ :: _, _, _, _, _ | .elim _ :: _, _, _, _, _ | [], _, _, _, _ => pure none
+  | t :: ts, rs, work, splits, skip => do
+    -- every node costs one unit, so that splits are bounded by the work too
+    if work = 0 then return none
+    let work := work - 1
+    tick
+    let cs := (t.open neSplit).2
+    -- refute `cs` with conjunct `i` replaced by `a`, then as the task `b` says
+    let both (i : Nat) (a : Pool) (b : Task) (work splits : Nat) :
+        M (Option (Refutation × Nat × Nat)) :=
+      produceLoop tick n opts (.visit n a :: b :: .branch i :: ts) rs work splits false
+    if let some r := cs.closed then
+      return ← produceLoop tick n opts ts (.leaf r :: rs) work splits false
+    if let some i := cs.firstOr then
+      let some (.or p q) := cs.get? i | return none
+      return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) work splits
+    if let some i := nextNe cs then
+      let some (.atom p .ne) := cs.get? i | return none
+      return ← both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .gt)) work splits
+    let l := cs.toList
+    match ← leaf tick n l opts work (assume := 0 < splits) with
+    | (some (.leaf r, _), work) => produceLoop tick n opts ts (.leaf r :: rs) work splits false
+    | (some (.split i, t), work) =>
+      -- `skip`: the search without assumptions already failed on `cs`
+      let (g, work) ← if skip then pure (none, work) else
+        leaf tick n l opts work (upto := t + 1)
+      if let some (.leaf r, _) := g then
+        return ← produceLoop tick n opts ts (.leaf r :: rs) work splits false
+      match cs.get? i with
+      | some (.atom p .ge) =>
+        both i (cs.set neSplit i (.atom p .gt)) (.set n cs i (.atom p .eq)) work (splits - 1)
+      | some (.atom p .le) =>
+        both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .eq)) work (splits - 1)
+      | _ => return none
+    | (none, _) => return none
+
 /-- Produce a refutation of `cs` over `n` coordinates: split disjunctive conjuncts and the
 `≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz
 leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
 linear conjuncts assumed strict; a certificate that needs an assumption `p ≥ 0` to be strict,
 and that no ordinary program up to the same one replaces, splits it into `p > 0` and `p = 0`.
-Returns the refutation, the work left and the splits left. -/
-partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
+Returns the refutation, the work left and the splits left. The pending cases wait on a list of
+tasks (`produceLoop`), and above 16 conjuncts on a tagged sequence (`Pool`). -/
+def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
     (opts : Options) (work splits : Nat) (skipRecheck : Bool := false) :
-    M (Option (Refutation × Nat × Nat)) := do
-  -- every node costs one unit, so that splits are bounded by the work too
-  if work = 0 then return none
-  let work := work - 1
-  tick
-  -- refute `cs` with conjunct `i` replaced by `a`, then by `b`
-  let both (i : Nat) (a b : List Formula) (work splits : Nat) :
-      M (Option (Refutation × Nat × Nat)) := do
-    let some (l, work, splits) ← produceAux tick n a opts work splits | return none
-    let some (r, work, splits) ← produceAux tick n b opts work splits | return none
-    return some (.branch i l r, work, splits)
-  if let some r := closedLeaf cs then return some (.leaf r, work, splits)
-  if let some i := firstOr cs then
-    let some (.or p q) := cs[i]? | return none
-    return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
-  if let some i := splitNe cs then
-    let some (.atom p .ne) := cs[i]? | return none
-    return ← both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .gt)) work splits
-  match ← leaf tick n cs opts work (assume := 0 < splits) with
-  | (some (.leaf r, _), work) => return some (.leaf r, work, splits)
-  | (some (.split i, t), work) =>
-    -- `skipRecheck`: the search without assumptions already failed on `cs`
-    let (g, work) ← if skipRecheck then pure (none, work) else
-      leaf tick n cs opts work (upto := t + 1)
-    if let some (.leaf r, _) := g then return some (.leaf r, work, splits)
-    match cs[i]? with
-    | some (.atom p .ge) =>
-      both i (cs.set i (.atom p .gt)) (cs.set i (.atom p .eq)) work (splits - 1)
-    | some (.atom p .le) =>
-      both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .eq)) work (splits - 1)
-    | _ => return none
-  | (none, _) => return none
+    M (Option (Refutation × Nat × Nat)) :=
+  produceLoop tick n opts [.start n cs]
+    [] work splits skipRecheck
 
 /-- Whether a formula in negation normal form has a non-strict linear atom, which the search
 with degeneracy splits may split, also after splitting a disjunction. -/
