@@ -453,4 +453,40 @@ setup_fixed_benchmark runRationalGcd4d5 where
   { secondConfig with expectedHash := some 0x7a6eed34dac1cd4b }
 setup_fixed_benchmark runSquarefree3m1to3 where
   { secondConfig with expectedHash := some 0x7c3aaf8518381ec6 }
+
+/-! # Degree and pattern endpoints
+
+The SPEC's dense and rational families range over degree 5 to 20, and its
+squarefree family includes the pattern `2,3,5,7` in five variables. These
+registrations hold the arity at 3 and raise the cofactor degree to 10 and 20,
+next to the comparator cases' `3d5`, and add the five-variable pattern. -/
+
+initialize denseGcd3d10 : IO.Ref (Option (P 3 Int × P 3 Int)) ← IO.mkRef none
+initialize denseGcd3d20 : IO.Ref (Option (P 3 Int × P 3 Int)) ← IO.mkRef none
+initialize rationalGcd3d10 : IO.Ref (Option (P 3 Rat × P 3 Rat)) ← IO.mkRef none
+initialize rationalGcd3d20 : IO.Ref (Option (P 3 Rat × P 3 Rat)) ← IO.mkRef none
+initialize squarefree5m2357 : IO.Ref (Option (P 5 Int)) ← IO.mkRef none
+
+def runDenseGcd3d10 (_ : Unit) : IO UInt64 := do
+  return runBrownPair (← getCached denseGcd3d10 fun _ => denseGcd 3 10)
+def runDenseGcd3d20 (_ : Unit) : IO UInt64 := do
+  return runBrownPair (← getCached denseGcd3d20 fun _ => denseGcd 3 20)
+def runRationalGcd3d10 (_ : Unit) : IO UInt64 := do
+  return runRatPair (← getCached rationalGcd3d10 fun _ => rationalGcd 3 10)
+def runRationalGcd3d20 (_ : Unit) : IO UInt64 := do
+  return runRatPair (← getCached rationalGcd3d20 fun _ => rationalGcd 3 20)
+def runSquarefree5m2357 (_ : Unit) : IO UInt64 := do
+  return runSquarefree (← getCached squarefree5m2357 fun _ =>
+    squarefreeShape 5 [2, 3, 5, 7])
+
+setup_fixed_benchmark runDenseGcd3d10 where
+  { secondConfig with expectedHash := some 0x4a63cc50df074eb4 }
+setup_fixed_benchmark runDenseGcd3d20 where
+  { secondConfig with expectedHash := some 0x4a63cc50df074eb4 }
+setup_fixed_benchmark runRationalGcd3d10 where
+  { secondConfig with expectedHash := some 0x13101c4072427dd1 }
+setup_fixed_benchmark runRationalGcd3d20 where
+  { secondConfig with expectedHash := some 0x13101c4072427dd1 }
+setup_fixed_benchmark runSquarefree5m2357 where
+  { secondConfig with expectedHash := some 0x4f644b92da420b36 }
 end Hex.MvGcdBench.Matrix
