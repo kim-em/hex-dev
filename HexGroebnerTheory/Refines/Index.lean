@@ -21,24 +21,25 @@ import all HexGroebnerTheory.Refines.Index.Encode
 /-! Correctness of the reducer index of F4 symbolic preprocessing.
 
 `Indexes index T n basis` says the trie of `index` and, when present, its
-validated packed encoding are divisibility tries (`Graph.Spec`) of the nonzero
-elements of `basis` over the table `T` at arity `n`, sharing prefixes and
-parents. `build_indexes` establishes it for every successful `build`;
+validated packed encoding are divisibility tries (`Graph.Spec`) of `basis` over
+the table `T` at arity `n`, sharing prefixes and parents. `build_indexes`
+establishes it for every successful `build`, and `Indexes.restrict` carries it
+from a basis whose retired elements are zero to the whole basis;
 `build_charges`, `find_answer` and `divisors_charges` show that the table is
 untouched and only work (and for `build`, allocation) is charged.
 
 For a table extending the build table, `find_answer` proves `find` sound and
 complete on both the packed native lookup and the portable traversal with
 priority pruning, and `divisors_answer` proves divisor enumeration sound and
-complete up to equal leading monomials. `minimal_spec` (Index/Minimal.lean)
+complete up to divisibility of leading monomials. `minimal_spec` (Index/Minimal.lean)
 proves `Computation.minimal` returns a subsequence of minimal leading
 monomials covering the basis. -/
 
 namespace HexGroebnerTheory.Refines.Index
 open Hex.Groebner
 
-/-- `index` is a divisibility trie of the nonzero elements of `basis` over `T`,
-and so is its packed encoding when present, with the packed leading field
+/-- `index` is a divisibility trie of `basis` over `T` (`Graph.Spec`), and so
+is its packed encoding when present, with the packed leading field
 holding the reducer's leading identifier. -/
 def Indexes (index : ReducerIndex) (T : MonomialTable) (n : Nat) (basis : Array BasisElement) :
     Prop :=
@@ -76,6 +77,58 @@ theorem build_indexes {context : Context} {limits : Limits} {basis : Array Basis
   have ha' : a < index.nodes.size := hsize ▸ ha
   rw [(hnode a ha').2.2.1] at hr
   exact (hnode a ha').2.2.2 r hr
+
+/-- `sub` agrees with `basis` on its nonzero elements, and the leading monomial
+of every nonzero element of `basis` is a multiple, over `T` at arity `n`, of the
+leading monomial of a nonzero element of `sub`. -/
+structure Restricts (T : MonomialTable) (n : Nat) (sub basis : Array BasisElement) : Prop where
+  agree : ∀ r, Nonzero sub r → r < basis.size ∧ basis[r]! = sub[r]!
+  cover : ∀ r, Nonzero basis r → ∃ k, Nonzero sub k ∧
+    ∀ i < n, (T.exponent (lead sub k) i).toNat ≤ (T.exponent (lead basis r) i).toNat
+
+theorem Restricts.nonzero {T : MonomialTable} {n : Nat} {sub basis : Array BasisElement}
+    (h : Restricts T n sub basis) {r : Nat} (hr : Nonzero sub r) :
+    Nonzero basis r ∧ lead basis r = lead sub r := by
+  obtain ⟨hlt, he⟩ := h.agree r hr
+  refine ⟨⟨hlt, ?_⟩, ?_⟩
+  · rw [he]; exact hr.2
+  · unfold lead; rw [he]
+
+/-- Every basis restricts itself. -/
+theorem Restricts.refl (T : MonomialTable) (n : Nat) (basis : Array BasisElement) :
+    Restricts T n basis basis where
+  agree r hr := ⟨hr.1, rfl⟩
+  cover r hr := ⟨r, hr, fun _ _ => Nat.le_refl _⟩
+
+/-- A divisibility trie of `sub` is one of every basis that `sub` restricts. -/
+theorem Graph.Spec.restrict {G : Graph} {T : MonomialTable} {n : Nat}
+    {sub basis : Array BasisElement} {pre : Nat → Nat → Nat} {parent : Nat → Nat}
+    (hs : G.Spec T n sub pre parent) (h : Restricts T n sub basis) :
+    G.Spec T n basis pre parent where
+  pos := hs.pos
+  root := hs.root
+  depth := hs.depth
+  child := hs.child
+  nodup := hs.nodup
+  parent := hs.parent
+  reducer a ha r hr := by
+    obtain ⟨hd, hnz, hpre⟩ := hs.reducer a ha r hr
+    obtain ⟨hnz', he⟩ := h.nonzero hnz
+    exact ⟨hd, hnz', by rw [he]; exact hpre⟩
+  complete r hr := by
+    obtain ⟨k, hk, hle⟩ := h.cover r hr
+    obtain ⟨a, ha, hd, hsome, hpre⟩ := hs.complete k hk
+    exact ⟨a, ha, hd, hsome, fun i hi => (hpre i hi).trans (hle i hi)⟩
+
+/-- An index of `sub` indexes every basis that `sub` restricts. -/
+theorem Indexes.restrict {index : ReducerIndex} {T : MonomialTable} {n : Nat}
+    {sub basis : Array BasisElement} (hidx : Indexes index T n sub) (h : Restricts T n sub basis) :
+    Indexes index T n basis := by
+  obtain ⟨pre, parent, hs, hv⟩ := hidx
+  refine ⟨pre, parent, hs.restrict h, fun v hpv => ?_⟩
+  obtain ⟨hsv, harity, hlead⟩ := hv v hpv
+  refine ⟨hsv.restrict h, harity, fun a ha r hr => ?_⟩
+  rw [hlead a ha r hr, (h.nonzero (hsv.reducer a ha r hr).2.1).2]
 
 /-- `find` unfolded: the native lookup when it applies, else the portable traversal. -/
 private theorem find_run (context : Context) (limits : Limits) (index : ReducerIndex)

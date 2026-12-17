@@ -115,7 +115,7 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let s ← get
   if s.statistics.rounds ≥ limits.rounds then throw (.exhausted .rounds)
   set { s with statistics.rounds := s.statistics.rounds + 1 }
-  let index ← ReducerIndex.build context limits checkpoint.basis
+  let index ← ReducerIndex.build context limits (← checkpoint.queue.restrict context limits checkpoint.basis)
   let (pairs, queue) ← checkpoint.queue.select context limits index checkpoint.basis
     (some checkpoint.priority)
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }

@@ -244,7 +244,7 @@ def basis (generators : Array Polynomial) : Computation (Array BasisElement) := 
     if queue.heap.isEmpty then break
     let s ← get
     set { s with statistics.rounds := s.statistics.rounds + 1 }
-    let index ← ReducerIndex.build context limits basis
+    let index ← ReducerIndex.build context limits (← queue.restrict context limits basis)
     let (pairs, next) ← queue.select context limits index basis (some priority)
     modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
     queue := next

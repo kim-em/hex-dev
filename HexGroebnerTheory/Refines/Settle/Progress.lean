@@ -104,10 +104,15 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   split
   · rw [holds_bind, Solve.holds_throw]; trivial
   rw [holds_bind, Solve.holds_set]
+  refine Refines.Round.holds_bind_ok fun sub s₁ hr => ?_
+  obtain ⟨hch₁, hsub⟩ := Refines.Round.restrict_run hr
+  obtain rfl := hsub sub rfl
   refine Refines.Round.holds_bind_ok fun index s₂ hb => ?_
-  have hch := Index.build_charges hb
+  have hch := hch₁.trans (Index.build_charges hb)
   have hidx : Index.Indexes index s.table context.variables cp.basis := by
-    have := Index.build_indexes hb; exact this
+    have := Index.build_indexes hb
+    rw [hch₁.table] at this
+    exact this.restrict h.restricts
   refine Refines.Round.holds_bind_ok fun x s₃ hsel => ?_
   obtain ⟨pairs, Q'⟩ := x
   have hlt : Q'.heap.size < cp.queue.heap.size :=

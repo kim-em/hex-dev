@@ -17,6 +17,17 @@ combined, zero coefficients removed and supports sorted. Critical pairs use
 explicit total-degree or sugar-degree batching and are held in a persistent leftist heap; product and resolved-dependency chain criteria
 discard unneeded pairs. Symbolic preprocessing closes a selected batch under a
 basis-specific divisibility trie and constructs one joint Macaulay matrix.
+Under `grlex` and `grevlex` a round's trie holds only the basis elements that
+are still eligible for new pairs (`PairQueue.restrict`): the leading monomial
+of an element Gebauer–Möller installation retired is a multiple of an eligible
+element's, so the trie of the eligible elements finds a reducer for the same
+monomials as the trie of the whole basis. On triangular inputs, whose bases
+retire most elements, rebuilding the whole-basis trie every round took about
+half of the run time. Under `lex` and block orders the trie keeps the whole
+basis: a retired element's pairs with the elements that retired it are often
+still queued there, and reducing by the retired element performs those
+reductions early (on the conformance fixtures, dropping retired reducers under
+these orders costs 20% more rounds).
 Deterministic rounds back-substitute the new monic pivots among themselves in a
 second elimination call, unless one is the unit; sampled rounds do not.
 The chain test visits indexed LCM divisors; final tail reductions share one

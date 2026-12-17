@@ -708,7 +708,8 @@ theorem build_spec {context : Context} {limits : Limits} {basis : Array BasisEle
       simp only [run_pure] at h
       cases h
       exact ⟨⟨pre, parent, hs.pos, hs.root, hs.depth, hs.child, hs.nodup, hs.parent, hs.reducer,
-        fun r hr => hc r hr.1 hr⟩, hs.bytes, s1, c1, h2⟩
+        fun r hr => (hc r hr.1 hr).imp fun _ ⟨ha, hd, hsome, hpre⟩ =>
+          ⟨ha, hd, hsome, fun i hi => (hpre i hi).le⟩⟩, hs.bytes, s1, c1, h2⟩
 
 /-- Every outcome of `build` charges only work and allocation up to the final
 `encode` call. -/

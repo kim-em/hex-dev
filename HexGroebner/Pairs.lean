@@ -170,6 +170,25 @@ def pop (limits : Limits) (queue : PairQueue) : Computation (Option CriticalPair
     spend limits (2 * (count.log2 + 2))
     return (some pair, { queue with heap := left.meld right })
 
+/-- The basis of a round's reducer index. Under a degree-compatible order
+(`grlex`, `grevlex`) it is the basis with every retired element, one below
+`frontier` that is not active, replaced by the zero polynomial: the leading
+monomial of a retired element is a multiple of an active one's, so a reducer
+index of the result finds a reducer for every monomial a basis element divides,
+as the trie of the whole basis does, without the retired elements' leaves.
+Under other orders it is the whole basis: there the degree of a pair does not
+follow the order, a retired element's pairs with the active elements dividing
+it are often still queued, and reducing by the retired element supplies those
+reductions early. -/
+def restrict (context : Context) (limits : Limits) (queue : PairQueue)
+    (basis : Array BasisElement) : Computation (Array BasisElement) := do
+  match context.order with
+  | .grlex | .grevlex =>
+    spend limits (basis.size + queue.active.size + 1)
+    let live := basis.mapIdx fun i g => if queue.frontier ≤ i then g else ⟨{}, 0⟩
+    return queue.active.foldl (fun out i => out.set! i basis[i]!) live
+  | _ => return basis
+
 private def coprime (table : MonomialTable) (a b : Nat) : Bool := Id.run do
   if table.mask a &&& table.mask b == 0 then return true
   for i in [:table.arity] do
@@ -252,8 +271,9 @@ A repeated earlier installation conservatively adds all Buchberger pairs and
 retains eligibility metadata; the drivers do not need this fallback.
 
 Proper old-pair pruning is deferred to selection. Retired basis entries remain
-available as reducers and derivations; only future new-pair installation omits
-them. Installation with the retiring polynomial precedes retirement, retaining
+in the basis for heap pairs and derivations; future new-pair installation
+omits them, and so does the reducer index of a round (`restrict`) under `grlex`
+and `grevlex`. Installation with the retiring polynomial precedes retirement, retaining
 the necessary connecting obligation.
 
 LCMs are compared as transient exponent vectors (`Native.Install.plan`, or the
