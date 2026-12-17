@@ -1,0 +1,210 @@
+Hex.MvGcdBench.runContentInFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:42Z, host=hex-build
+  repeat 0  1.074 ms
+  repeat 1  1.043 ms
+  repeat 2  1.021 ms
+  median: 1.043 ms    min: 1.021 ms    max: 1.074 ms
+  hash: all repeats agree
+  observed hash: 0xd1f9ea943ea7ea73
+  expected hash: matches
+  peak RSS: 70_008 kB..70_412 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runPrimPartInFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:42Z, host=hex-build
+  repeat 0  1.063 ms
+  repeat 1  1.070 ms
+  repeat 2  1.096 ms
+  median: 1.070 ms    min: 1.063 ms    max: 1.096 ms
+  hash: all repeats agree
+  observed hash: 0x358b5704b57e7de5
+  expected hash: matches
+  peak RSS: 69_328 kB..70_040 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runGcdFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:43Z, host=hex-build
+  repeat 0  528.610 µs  (×2^1, total 1.057 ms)
+  repeat 1  526.715 µs  (×2^1, total 1.053 ms)
+  repeat 2  532.455 µs  (×2^1, total 1.065 ms)
+  median: 528.610 µs    min: 526.715 µs    max: 532.455 µs
+  hash: all repeats agree
+  observed hash: 0x1a55d7eea73bbb3
+  expected hash: matches
+  peak RSS: 69_872 kB..70_032 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runCofactorsFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:43Z, host=hex-build
+  repeat 0  527.270 µs  (×2^1, total 1.055 ms)
+  repeat 1  531.240 µs  (×2^1, total 1.062 ms)
+  repeat 2  526.920 µs  (×2^1, total 1.054 ms)
+  median: 527.270 µs    min: 526.920 µs    max: 531.240 µs
+  hash: all repeats agree
+  observed hash: 0xcc3e4fb6781af05
+  expected hash: matches
+  peak RSS: 69_548 kB..70_352 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runIsCoprimeFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:44Z, host=hex-build
+  repeat 0  533.185 µs  (×2^1, total 1.066 ms)
+  repeat 1  523.535 µs  (×2^1, total 1.047 ms)
+  repeat 2  528.855 µs  (×2^1, total 1.058 ms)
+  median: 528.855 µs    min: 523.535 µs    max: 533.185 µs
+  hash: all repeats agree
+  observed hash: 0xd
+  expected hash: matches
+  peak RSS: 70_096 kB..70_304 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runGcdListFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:44Z, host=hex-build
+  repeat 0  813.295 µs  (×2^1, total 1.627 ms)
+  repeat 1  805.000 µs  (×2^1, total 1.610 ms)
+  repeat 2  808.675 µs  (×2^1, total 1.617 ms)
+  median: 808.675 µs    min: 805.000 µs    max: 813.295 µs
+  hash: all repeats agree
+  observed hash: 0x1a55d7eea73bbb3
+  expected hash: matches
+  peak RSS: 69_236 kB..70_172 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runLcmFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:44Z, host=hex-build
+  repeat 0  543.350 µs  (×2^1, total 1.087 ms)
+  repeat 1  541.215 µs  (×2^1, total 1.082 ms)
+  repeat 2  581.125 µs  (×2^1, total 1.162 ms)
+  median: 543.350 µs    min: 541.215 µs    max: 581.125 µs
+  hash: all repeats agree
+  observed hash: 0x45d39921edcf59e0
+  expected hash: matches
+  peak RSS: 70_172 kB..70_308 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runSqfDecompFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:45Z, host=hex-build
+  repeat 0  6.230 ms
+  repeat 1  6.247 ms
+  repeat 2  6.361 ms
+  median: 6.247 ms    min: 6.230 ms    max: 6.361 ms
+  hash: all repeats agree
+  observed hash: 0xc2c56dd345ace7ce
+  expected hash: matches
+  peak RSS: 70_016 kB..70_268 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runRadicalFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:45Z, host=hex-build
+  repeat 0  6.043 ms
+  repeat 1  4.363 ms
+  repeat 2  4.448 ms
+  median: 4.448 ms    min: 4.363 ms    max: 6.043 ms
+  hash: all repeats agree
+  observed hash: 0x45d39921edcf59e0
+  expected hash: matches
+  peak RSS: 69_936 kB..70_100 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runIsSquarefreeFixed    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:46Z, host=hex-build
+  repeat 0  4.091 ms
+  repeat 1  4.104 ms
+  repeat 2  4.170 ms
+  median: 4.104 ms    min: 4.091 ms    max: 4.170 ms
+  hash: all repeats agree
+  observed hash: 0xd
+  expected hash: matches
+  peak RSS: 69_964 kB..70_236 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runDenseCoprime8    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:46Z, host=hex-build
+  repeat 0  4.359 ms
+  repeat 1  4.282 ms
+  repeat 2  4.245 ms
+  median: 4.282 ms    min: 4.245 ms    max: 4.359 ms
+  hash: all repeats agree
+  observed hash: 0x9389fe94a31dd629
+  expected hash: matches
+  peak RSS: 69_996 kB..70_380 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runSparseCoprime8    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:47Z, host=hex-build
+  repeat 0  544.270 µs  (×2^1, total 1.089 ms)
+  repeat 1  540.365 µs  (×2^1, total 1.081 ms)
+  repeat 2  558.965 µs  (×2^1, total 1.118 ms)
+  median: 544.270 µs    min: 540.365 µs    max: 558.965 µs
+  hash: all repeats agree
+  observed hash: 0x9389fe94a31dd629
+  expected hash: matches
+  peak RSS: 69_900 kB..70_180 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runDenseGcd5d5    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:47Z, host=hex-build
+  repeat 0  1.427 s
+  repeat 1  1.405 s
+  repeat 2  1.423 s
+  median: 1.423 s    min: 1.405 s    max: 1.427 s
+  hash: all repeats agree
+  observed hash: 0xbd6798d21ee1b1e0
+  expected hash: matches
+  peak RSS: 87_908 kB..88_220 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runSparseStress5d16    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:59Z, host=hex-build
+  repeat 0  8.053 ms
+  repeat 1  7.966 ms
+  repeat 2  8.210 ms
+  median: 8.053 ms    min: 7.966 ms    max: 8.210 ms
+  hash: all repeats agree
+  observed hash: 0xbd6798d21ee1b1e0
+  expected hash: matches
+  peak RSS: 69_372 kB..70_244 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runSparseStress8d16    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:41:59Z, host=hex-build
+  repeat 0  41.626 ms
+  repeat 1  42.475 ms
+  repeat 2  42.038 ms
+  median: 42.038 ms    min: 41.626 ms    max: 42.475 ms
+  hash: all repeats agree
+  observed hash: 0xc98beef9ed877616
+  expected hash: matches
+  peak RSS: 69_700 kB..70_412 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runSparseStress12d16    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:42:00Z, host=hex-build
+  repeat 0  231.716 ms
+  repeat 1  243.582 ms
+  repeat 2  244.874 ms
+  median: 243.582 ms    min: 231.716 ms    max: 244.874 ms
+  hash: all repeats agree
+  observed hash: 0xccb4f856deae8744
+  expected hash: matches
+  peak RSS: 69_348 kB..70_260 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.runSwell5    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:42:02Z, host=hex-build
+  repeat 0  526.175 µs  (×2^1, total 1.052 ms)
+  repeat 1  537.625 µs  (×2^1, total 1.075 ms)
+  repeat 2  532.390 µs  (×2^1, total 1.065 ms)
+  median: 532.390 µs    min: 526.175 µs    max: 537.625 µs
+  hash: all repeats agree
+  observed hash: 0x9fac850485b60c86
+  expected hash: matches
+  peak RSS: 70_264 kB..70_364 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runRationalGcd5d5    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:42:03Z, host=hex-build
+  repeat 0  423.234 ms
+  repeat 1  419.749 ms
+  repeat 2  401.820 ms
+  median: 419.749 ms    min: 401.820 ms    max: 423.234 ms
+  hash: all repeats agree
+  observed hash: 0xcb197b68a2a27c66
+  expected hash: matches
+  peak RSS: 110_740 kB..111_300 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.Matrix.runSquarefree3m1to5    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:42:07Z, host=hex-build
+  repeat 0  247.486 ms
+  repeat 1  247.639 ms
+  repeat 2  249.082 ms
+  median: 247.639 ms    min: 247.486 ms    max: 249.082 ms
+  hash: all repeats agree
+  observed hash: 0x664d8f4f4d3e40ef
+  expected hash: matches
+  peak RSS: 72_708 kB..73_008 kB (across 3 ok repeat(s))
+
+exported to reports/bench-results/hex-mv-gcd-1cb1d88f8/phase4/gcd-mode3.json

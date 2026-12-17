@@ -458,8 +458,8 @@ setup_fixed_benchmark runSquarefree3m1to3 where
 
 The SPEC's dense and rational families range over degree 5 to 20, and its
 squarefree family includes the pattern `2,3,5,7` in five variables. These
-registrations hold the arity at 3 and raise the cofactor degree to 10 and 20,
-next to the comparator cases' `3d5`, and add the five-variable pattern. -/
+registrations hold the arity at 3 and raise the cofactor degree from 5 to 10
+and 20, and add the five-variable pattern on `squarefreeStress5`. -/
 
 initialize denseGcd3d10 : IO.Ref (Option (P 3 Int × P 3 Int)) ← IO.mkRef none
 initialize denseGcd3d20 : IO.Ref (Option (P 3 Int × P 3 Int)) ← IO.mkRef none
@@ -467,6 +467,10 @@ initialize rationalGcd3d10 : IO.Ref (Option (P 3 Rat × P 3 Rat)) ← IO.mkRef n
 initialize rationalGcd3d20 : IO.Ref (Option (P 3 Rat × P 3 Rat)) ← IO.mkRef none
 initialize squarefree5m2357 : IO.Ref (Option (P 5 Int)) ← IO.mkRef none
 
+def runDenseGcd3d5 (_ : Unit) : IO UInt64 := do
+  return runBrownPair (← denseGcd3d5.get)
+def runRationalGcd3d5 (_ : Unit) : IO UInt64 := do
+  return runRatPair (← rationalGcd3d5.get)
 def runDenseGcd3d10 (_ : Unit) : IO UInt64 := do
   return runBrownPair (← getCached denseGcd3d10 fun _ => denseGcd 3 10)
 def runDenseGcd3d20 (_ : Unit) : IO UInt64 := do
@@ -476,9 +480,12 @@ def runRationalGcd3d10 (_ : Unit) : IO UInt64 := do
 def runRationalGcd3d20 (_ : Unit) : IO UInt64 := do
   return runRatPair (← getCached rationalGcd3d20 fun _ => rationalGcd 3 20)
 def runSquarefree5m2357 (_ : Unit) : IO UInt64 := do
-  return runSquarefree (← getCached squarefree5m2357 fun _ =>
-    squarefreeShape 5 [2, 3, 5, 7])
+  return runSquarefree (← getCached squarefree5m2357 fun _ => squarefreeStress5)
 
+setup_fixed_benchmark runDenseGcd3d5 where
+  { secondConfig with expectedHash := some 0x4a63cc50df074eb4 }
+setup_fixed_benchmark runRationalGcd3d5 where
+  { secondConfig with expectedHash := some 0x13101c4072427dd1 }
 setup_fixed_benchmark runDenseGcd3d10 where
   { secondConfig with expectedHash := some 0x4a63cc50df074eb4 }
 setup_fixed_benchmark runDenseGcd3d20 where
