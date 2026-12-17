@@ -2,7 +2,8 @@
 # Check bounded monomial operations, pair-installation plans, modular reduction,
 # signature elimination bands, the interreduction lead scan, the decoded-row
 # column remap, signature exponent vectors, the signature rewriter scan, the
-# reducer-index build, canonical-row validation and exact optional SIMD.
+# reducer-index build, canonical-row validation, the native symbolic closure
+# attempt and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -167,6 +168,16 @@ for variant in native portable; do
   "$row_probe_cc" "${intern_flags[@]}" HexGroebner/ffi/intern_packed_selftest.c -o "$row_probe_dir/intern-$variant" \
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/intern-$variant"
+done
+# Native symbolic closure attempt against an independent model of
+# `SymbolicMatrix.step`, in native and bytewise byte order, linked to the Lean
+# runtime. `scripts/bench/groebner_close_mutants.py` records the mutants it kills.
+for variant in native portable; do
+  close_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then close_flags+=(-U__BYTE_ORDER__); fi
+  "$row_probe_cc" "${close_flags[@]}" HexGroebner/ffi/close_attempt_selftest.c -o "$row_probe_dir/close-$variant" \
+    -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/close-$variant"
 done
 # Signature rewriter scan against an independent model, in native and
 # bytewise byte order, linked to the Lean runtime.

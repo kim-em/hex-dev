@@ -8,6 +8,12 @@
 #include "row_update.c"
 #endif
 
+/* `close_attempt.c` includes this file for its static helpers, with the
+   exports made private so that only this object defines them. */
+#ifndef HEX_GROEBNER_HIT_EXPORT
+#define HEX_GROEBNER_HIT_EXPORT LEAN_EXPORT
+#endif
+
 #ifndef HEX_GROEBNER_HIT_FOUND
 #define HEX_GROEBNER_HIT_FOUND() ((void)0)
 #endif
@@ -236,7 +242,7 @@ static int hit_layout(b_lean_obj_arg table) {
     return lean_ctor_get_uint8(table,8*sizeof(void*))<=2;
 }
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_combine_owned(lean_obj_arg table,uint8_t operation,
+HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_owned(lean_obj_arg table,uint8_t operation,
         lean_obj_arg a,lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,
         lean_obj_arg max_work,uint8_t native) {
     if(!hit_layout(table)) goto fallback_owned;
@@ -521,7 +527,7 @@ __attribute__((always_inline))
 static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg support,
         b_lean_obj_arg monomial,b_lean_obj_arg start_arg,b_lean_obj_arg count_arg,
         b_lean_obj_arg max_count,b_lean_obj_arg max_bytes,b_lean_obj_arg max_work,
-        uint8_t native,uint64_t *visited_work,const int vector) {
+        uint8_t native,uint64_t *visited_work,const int vector,uint8_t *direct) {
     *visited_work=0;
     if(!native || !hit_layout(table) || !lean_is_scalar(monomial) ||
        !lean_is_scalar(start_arg) || !lean_is_scalar(count_arg) ||
@@ -733,6 +739,13 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
     lean_ctor_set_uint8(updated,8*sizeof(void*),tag);
     HEX_GROEBNER_PRODUCTS_BORROWED(support);
     if(alias) lean_dec(alias);
+    if(direct) {
+        memcpy(direct,s.output,terms*4);
+        free(s.base);
+        HEX_GROEBNER_PRODUCTS_INSERTED(inserted);
+        HEX_GROEBNER_PRODUCTS_FOUND(terms);
+        return updated;
+    }
     lean_object *ids=lean_alloc_sarray(1,terms*4,terms*4);memcpy(lean_sarray_cptr(ids),s.output,terms*4);
     free(s.base);
     lean_object *ok=lean_alloc_ctor(1,1,0);lean_ctor_set(ok,0,ids);
@@ -748,22 +761,34 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
     native,visited_work
 __attribute__((noinline))
 static lean_object *products_hits_base(PRODUCTS_HITS_PARAMS) {
-    return products_hits_with(PRODUCTS_HITS_ARGS,0);
+    return products_hits_with(PRODUCTS_HITS_ARGS,0,NULL);
+}
+__attribute__((noinline))
+static lean_object *products_into_base(PRODUCTS_HITS_PARAMS,uint8_t *direct) {
+    return products_hits_with(PRODUCTS_HITS_ARGS,0,direct);
 }
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
 __attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
 static lean_object *products_hits_avx512(PRODUCTS_HITS_PARAMS) {
-    return products_hits_with(PRODUCTS_HITS_ARGS,1);
+    return products_hits_with(PRODUCTS_HITS_ARGS,1,NULL);
+}
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static lean_object *products_into_avx512(PRODUCTS_HITS_PARAMS,uint8_t *direct) {
+    return products_hits_with(PRODUCTS_HITS_ARGS,1,direct);
 }
 #else
 #define products_hits_avx512 products_hits_base
+#define products_into_avx512 products_into_base
 #endif
+__attribute__((unused)) static lean_object *products_into(PRODUCTS_HITS_PARAMS,uint8_t *direct) {
+    return products_simd()?products_into_avx512(PRODUCTS_HITS_ARGS,direct):products_into_base(PRODUCTS_HITS_ARGS,direct);
+}
 static lean_object *products_hits(PRODUCTS_HITS_PARAMS) {
     return products_simd()?products_hits_avx512(PRODUCTS_HITS_ARGS):products_hits_base(PRODUCTS_HITS_ARGS);
 }
 #undef PRODUCTS_HITS_PARAMS
 #undef PRODUCTS_HITS_ARGS
-LEAN_EXPORT lean_obj_res lean_hex_monomial_products_attempt(lean_obj_arg table,
+HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_monomial_products_attempt(lean_obj_arg table,
         b_lean_obj_arg support,lean_obj_arg monomial,lean_obj_arg start,
         lean_obj_arg count,lean_obj_arg max_count,lean_obj_arg max_bytes,
         lean_obj_arg max_work,uint8_t native) {
@@ -822,7 +847,7 @@ static inline int sort_keep_left(unsigned tag,unsigned width,uint64_t arity,uint
     return compare_monomials(tag==2?1:0,width,arity,a,b,arena,arena_bytes)!=0;
 }
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_sort_ids(b_lean_obj_arg table,b_lean_obj_arg order,
+HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_sort_ids(b_lean_obj_arg table,b_lean_obj_arg order,
         b_lean_obj_arg ids) {
     if(!lean_is_scalar(order)) return lean_box(0);
     unsigned tag=(unsigned)lean_unbox(order);
@@ -909,7 +934,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_sort_ids(b_lean_obj_arg table,b_lean_
 extern lean_object *lean_hex_groebner_intern_packed_portable(lean_obj_arg table,lean_obj_arg exps,
     lean_obj_arg arity,lean_obj_arg k,lean_obj_arg max_count,lean_obj_arg max_bytes,lean_obj_arg max_work);
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_arg table,b_lean_obj_arg exps,
+HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_arg table,b_lean_obj_arg exps,
         lean_obj_arg arity_arg,lean_obj_arg k_arg,lean_obj_arg max_count,lean_obj_arg max_bytes,
         lean_obj_arg max_work) {
     if(!hit_layout(table)) goto portable;

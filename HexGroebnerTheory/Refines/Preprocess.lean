@@ -278,7 +278,7 @@ theorem prepareWith_spec {context : Context} {limits : Limits} {index : ReducerI
     fun hx g hg => (hB g hg).extend hA₀ hx
   refine Holds.ok (Q := fun M s' => Prepared context s s' basis targets initial M)
     (E := fun _ _ => True) ?_ h
-  unfold SymbolicMatrix.prepareWith
+  unfold SymbolicMatrix.prepareWith SymbolicMatrix.close SymbolicMatrix.step
   simp only [holds_bind, ← Array.forIn_toList]
   rcases hr : (Computation.resetSupport limits).run s with ⟨_ | _, s1⟩
   · trivial

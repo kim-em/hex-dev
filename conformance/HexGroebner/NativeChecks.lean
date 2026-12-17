@@ -28,6 +28,7 @@ import HexGroebner.PolynomialBatchConformance
 import HexGroebner.ProductBatchConformance
 import HexGroebner.ProductConformance
 import HexGroebner.ReducerCacheConformance
+import HexGroebner.CloseConformance
 import HexGroebner.F4Conformance
 import HexGroebner.CombinationConformance
 import HexGroebner.ReplayNativeConformance
@@ -133,6 +134,8 @@ def run : IO Unit := do
   if !ProductBatchConformance.checks seed || !ProductBatchConformance.boundaryChecks seed ||
       !ProductBatchConformance.malformedChecks seed || !ProductBatchConformance.narrowChecks seed then
     throw (IO.userError "compiled monomial-product batch mismatch")
+  if !CloseConformance.runtimeChecks seed then
+    throw (IO.userError "native symbolic closure attempt mismatch")
   if !ProductConformance.runtimeChecks seed then
     throw (IO.userError "compiled current-arena product conformance mismatch")
   if !CombinationConformance.runtimeChecks seed then

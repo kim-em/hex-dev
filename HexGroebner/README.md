@@ -35,6 +35,16 @@ through ordinary copy-on-write.
 With `nativeMonomials := true`, a bounded operation validates and queues slices
 of at most 4096 packed identifiers. Shared and borrowed buffers retain their
 contents; disabling native monomial operations selects the portable definition.
+Under a graded order the closure loop itself (`SymbolicMatrix.close`) runs
+natively (`ffi/close_attempt.c`, linked by `HexGroebnerCloseNative`): each
+iteration of `SymbolicMatrix.step` that `SymbolicMatrix.admits` accepts, before
+it changes any state, is performed in C, and every other iteration runs the
+Lean step, so the result is that of `close` (`close_eq_closeFast`).
+`conformance/HexGroebner/CloseConformance.lean` compares the native attempt
+with `SymbolicMatrix.attemptPortable`; the selftest `ffi/close_attempt_selftest.c`
+(run by `check_groebner_rows.sh`) compares it with an independent C model of
+`step` on reducer choices, with the exported Lean definitions stubbed, and the
+mutants of `scripts/bench/groebner_close_mutants.py` must each fail it.
 The [support-queue measurements](../reports/bench-results/hexgroebner-support.md)
 separate primitive timings, complete F4 candidate timings and independent checks.
 The [known-pivot projection measurements](../reports/bench-results/hexgroebner-tables.md)

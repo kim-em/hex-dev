@@ -296,7 +296,7 @@ public theorem prepareWith_ne_matrix {context : Context} {limits : Limits} {inde
   have H : Holds ((SymbolicMatrix.prepareWith context limits index basis targets cache initial
       choices record).run s)
       (fun _ _ => True) Clean := by
-    unfold SymbolicMatrix.prepareWith
+    unfold SymbolicMatrix.prepareWith SymbolicMatrix.close SymbolicMatrix.step
     simp only [← Array.forIn_toList]
     rw [holds_bind]
     refine holds_mono (holds_clean (reset_clean limits) s) (fun _ w _ => ?_) (fun _ _ h => h)

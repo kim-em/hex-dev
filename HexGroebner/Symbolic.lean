@@ -10,10 +10,12 @@ public import HexGroebner.Reducer
 public import HexGroebner.ColumnMap
 public import HexGroebner.NativeRows
 public import HexGroebner.ReducerCache
+public import HexGroebner.NativeClose
 public import HexGroebner.NativeSignature
 public import HexGroebner.NativeDecode
 import all HexGroebner.Runtime
 import all HexGroebner.ColumnMap
+import all HexGroebner.NativeClose
 
 public section
 
@@ -35,6 +37,164 @@ structure SymbolicMatrix where
 
 namespace SymbolicMatrix
 
+/-- Run `attempt` on the current workspace. -/
+@[inline] private def attemptRun (context : Context) (limits : Limits) (index : ReducerIndex)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (seeded : Bool)
+    (closed : Std.HashSet Nat) (fuel : Nat) (st : Closure) : Computation (Nat × Closure) :=
+  ExceptT.mk fun ws =>
+    let r := attempt context limits index basis choices seeded closed fuel st ws
+    (.ok (r.steps, r.closure), r.workspace)
+
+/-- `close` with native attempts: each round runs the admitted iterations
+natively, then one ordinary `step` when none was admitted. -/
+def closeFast (context : Context) (limits : Limits) (index : ReducerIndex) (basis : Array BasisElement)
+    (choices : Std.HashMap Nat Nat) (seeded : Bool) (closed : Std.HashSet Nat) (st : Closure) :
+    Computation Closure :=
+  loop limits.monomials st
+where
+  loop : Nat → Closure → Computation Closure
+  | 0, st => pure st
+  | fuel + 1, st => do
+    let (steps, st) ← attemptRun context limits index basis choices seeded closed (fuel + 1) st
+    if h : steps = 0 then
+      match ← step context limits index basis choices seeded closed st with
+      | .done st => pure st
+      | .yield st => loop fuel st
+    else loop (fuel + 1 - steps) st
+  termination_by fuel => fuel
+  decreasing_by all_goals omega
+
+
+/-- At most `n` iterations of `f`, stopping at `.done`. -/
+private def iterate (f : Closure → Computation (ForInStep Closure)) : Nat → Closure → Computation Closure
+  | 0, st => pure st
+  | n + 1, st => do
+    match ← f st with
+    | .done st => pure st
+    | .yield st => iterate f n st
+
+private theorem run_ext {α : Type} {x y : Computation α} (h : ∀ ws, x.run ws = y.run ws) : x = y :=
+  funext h
+
+private theorem run_bind' {α β : Type} (x : Computation α) (k : α → Computation β) (ws : Workspace) :
+    (x >>= k).run ws = match x.run ws with
+      | (.ok a, s) => (k a).run s
+      | (.error e, s) => (.error e, s) := by
+  show StateT.run (ExceptT.run (x >>= k)) ws = _
+  rw [ExceptT.run_bind, StateT.run_bind]
+  show _ = match StateT.run (ExceptT.run x) ws with
+    | (.ok a, s) => (k a).run s
+    | (.error e, s) => (.error e, s)
+  cases StateT.run (ExceptT.run x) ws with
+  | mk r s => cases r <;> rfl
+
+private theorem iterate_succ (f : Closure → Computation (ForInStep Closure)) (n : Nat) (st : Closure)
+    (ws : Workspace) :
+    (iterate f (n + 1) st).run ws = match (f st).run ws with
+      | (.ok (.done b), ws') => (.ok b, ws')
+      | (.ok (.yield b), ws') => (iterate f n b).run ws'
+      | (.error e, ws') => (.error e, ws') := by
+  show (f st >>= fun r => match r with
+    | .done st => pure st
+    | .yield st => iterate f n st).run ws = _
+  rw [run_bind']
+  cases (f st).run ws with
+  | mk r s => cases r with
+    | ok r => cases r <;> rfl
+    | error => rfl
+
+private theorem forIn_range' (f : Closure → Computation (ForInStep Closure)) :
+    ∀ (n s : Nat) (st : Closure), forIn (List.range' s n) st (fun _ st => f st) = iterate f n st
+  | 0, _, _ => rfl
+  | n + 1, s, st => by
+    rw [List.range'_succ, List.forIn_cons]
+    apply run_ext
+    intro ws
+    rw [iterate_succ, run_bind']
+    cases (f st).run ws with
+    | mk r s' => cases r with
+      | ok r => cases r with
+        | done => rfl
+        | yield b => exact congrArg (fun x : Computation Closure => x.run s') (forIn_range' f n (s + 1) b)
+      | error => rfl
+
+private theorem close_iterate (context : Context) (limits : Limits) (index : ReducerIndex)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (seeded : Bool)
+    (closed : Std.HashSet Nat) (st : Closure) :
+    close context limits index basis choices seeded closed st =
+      iterate (step context limits index basis choices seeded closed) limits.monomials st := by
+  unfold close
+  rw [Std.Legacy.Range.forIn_eq_forIn_range']
+  have : ([:limits.monomials] : Std.Legacy.Range).size = limits.monomials := by
+    simp [Std.Legacy.Range.size]
+  rw [this]
+  exact forIn_range' _ _ _ _
+
+private theorem go_spec (context : Context) (limits : Limits) (index : ReducerIndex)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (seeded : Bool)
+    (closed : Std.HashSet Nat) :
+    ∀ (n k : Nat) (st : Closure) (ws : Workspace),
+      let r := attemptPortable.go context limits index basis choices seeded closed n k st ws
+      k ≤ r.steps ∧ r.steps ≤ k + n ∧ (r.steps = k → r.closure = st ∧ r.workspace = ws) ∧
+      ∀ m, (iterate (step context limits index basis choices seeded closed) (r.steps - k + m) st).run ws =
+        (iterate (step context limits index basis choices seeded closed) m r.closure).run r.workspace
+  | 0, k, st, ws => by simp [attemptPortable.go]
+  | n + 1, k, st, ws => by
+    simp only [attemptPortable.go]
+    split
+    · split
+      · rename_i next ws' h
+        have ih := go_spec context limits index basis choices seeded closed n (k + 1) next ws'
+        generalize attemptPortable.go context limits index basis choices seeded closed n (k + 1) next ws' = r at ih ⊢
+        obtain ⟨h1, h2, _, h4⟩ := ih
+        refine ⟨by omega, by omega, fun e => by omega, fun m => ?_⟩
+        have e : r.steps - k + m = (r.steps - (k + 1) + m) + 1 := by omega
+        rw [e, iterate_succ, h]
+        exact h4 m
+      · simp
+    · simp
+
+private theorem loop_eq (context : Context) (limits : Limits) (index : ReducerIndex)
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (seeded : Bool)
+    (closed : Std.HashSet Nat) :
+    ∀ (n : Nat) (st : Closure), closeFast.loop context limits index basis choices seeded closed n st =
+      iterate (step context limits index basis choices seeded closed) n st
+  | 0, _ => by rw [closeFast.loop]; rfl
+  | n + 1, st => by
+    apply run_ext
+    intro ws
+    obtain ⟨_, h2, h3, h4⟩ := go_spec context limits index basis choices seeded closed (n + 1) 0 st ws
+    rw [closeFast.loop, run_bind']
+    have ha : attempt context limits index basis choices seeded closed (n + 1) st ws =
+        attemptPortable.go context limits index basis choices seeded closed (n + 1) 0 st ws := rfl
+    change (if h : (attempt context limits index basis choices seeded closed (n + 1) st ws).steps = 0
+      then _ else _ : Computation Closure).run
+        (attempt context limits index basis choices seeded closed (n + 1) st ws).workspace = _
+    rw [ha]
+    generalize attemptPortable.go context limits index basis choices seeded closed (n + 1) 0 st ws = r at h2 h3 h4 ⊢
+    by_cases h : r.steps = 0
+    · simp only [h, ↓reduceDIte]
+      obtain ⟨hc, hw⟩ := h3 h
+      rw [hc, hw, iterate_succ, run_bind']
+      cases (step context limits index basis choices seeded closed st).run ws with
+      | mk r s' => cases r with
+        | ok r => cases r with
+          | done => rfl
+          | yield b =>
+            exact congrArg (fun x : Computation Closure => x.run s') (loop_eq context limits index basis choices seeded closed n b)
+        | error => rfl
+    · simp only [h, ↓reduceDIte]
+      have e : r.steps - 0 + (n + 1 - r.steps) = n + 1 := by omega
+      rw [loop_eq context limits index basis choices seeded closed _ _, ← h4, e]
+  termination_by n => n
+  decreasing_by all_goals omega
+
+/-- The compiled closure loop performs admitted iterations natively. -/
+@[csimp] theorem close_eq_closeFast : @close = @closeFast := by
+  funext context limits index basis choices seeded closed st
+  rw [close_iterate]
+  exact (loop_eq context limits index basis choices seeded closed _ st).symm
+
 /-- Close every selected term under the required reducers. A monomial is queued
 once and has at most one chosen reducer. Multiplication can extend the arena and
 trigger checked exponent widening, without invalidating any existing identifier.
@@ -53,7 +213,6 @@ def prepareWith (context : Context) (limits : Limits) (index : ReducerIndex)
     (cache : ReducerCache := .empty) (initial : Array SymbolicReducer := #[])
     (choices : Std.HashMap Nat Nat := {}) (record := false) :
     Computation SymbolicMatrix := do
-  let mut cache := cache
   resetSupport limits
   let mut closed : Std.HashSet Nat := {}
   let seeded := !initial.isEmpty
@@ -67,28 +226,13 @@ def prepareWith (context : Context) (limits : Limits) (index : ReducerIndex)
     let p := target.polynomial
     spend limits p.size
     queueSupport limits p.support
-  let mut cursor := 0
-  let mut reducers := initial
-  for _ in [:limits.monomials] do
-    if cursor ≥ (← get).support.queue.size then break
-    let monomial := (← get).support.queue[cursor]!
-    cursor := cursor + 1
-    if seeded && closed.contains monomial then continue
-    if let some reducer ← index.choose context limits basis choices monomial then
-      let g := basis[reducer]!.polynomial
-      let multiplier ← combine limits .quotient monomial (g.monomial 0)
-      let (p, nextCache) ← cache.multiply context limits g multiplier
-      cache := nextCache
-      reducers := reducers.push ⟨reducer, multiplier, p,
-        basis[reducer]!.sugar + (← get).table.degree multiplier⟩
-      spend limits p.size
-      queueSupport limits p.support
-  if cursor < (← get).support.queue.size then throw (.exhausted .monomials)
+  let st ← close context limits index basis choices seeded closed (cache, 0, initial)
+  if st.2.1 < (← get).support.queue.size then throw (.exhausted .monomials)
   let columns ← sortSupport context limits
-  spend limits (if record then choices.size + reducers.size else 0)
+  spend limits (if record then choices.size + st.2.2.size else 0)
   let choices := if record then
-    reducers.foldl (fun m r => m.insert (r.polynomial.monomial 0) r.basis) choices else {}
-  return ⟨columns, reducers, targets, cache, choices⟩
+    st.2.2.foldl (fun m r => m.insert (r.polynomial.monomial 0) r.basis) choices else {}
+  return ⟨columns, st.2.2, targets, st.1, choices⟩
 
 /-- Build a basis-specific reducer index and close the selected supports.
 Call `prepareWith` when the immutable basis index can be reused. -/
