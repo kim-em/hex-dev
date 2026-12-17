@@ -71,19 +71,28 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard ([Cmp.eq, .ne, .lt, .le, .gt, .ge].map (·.evalRat 0)) ==
   [true, false, false, true, false, true]
 
-#guard a.nodeCount == 1
-#guard f.nodeCount == 4
-#guard (QF.not (.not (.not f))).nodeCount == 7
-#guard zero.polys.length == 1
+/-- info: 1 -/
+#guard_msgs in #eval a.nodeCount
+/-- info: 4 -/
+#guard_msgs in #eval f.nodeCount
+/-- info: 7 -/
+#guard_msgs in #eval (QF.not (.not (.not f))).nodeCount
+/-- info: 1 -/
+#guard_msgs in #eval zero.polys.length
 #guard f.polys == [x * x + y - MvPoly.C 2, z - x]
-#guard (QF.or f f).polys.length == 4
+/-- info: 4 -/
+#guard_msgs in #eval (QF.or f f).polys.length
 #guard zero.support == []
 #guard a.support == [0, 1]
 #guard f.support == [0, 1, 2]
-#guard a.degree 0 == 2
-#guard a.degree 2 == 0
-#guard (QF.atom ⟨x^12 - x^12 + z^9, .ne⟩).degree 0 == 0
-#guard (QF.atom ⟨x^12 - x^12 + z^9, .ne⟩).degree 2 == 9
+/-- info: 2 -/
+#guard_msgs in #eval a.degree 0
+/-- info: 0 -/
+#guard_msgs in #eval a.degree 2
+/-- info: 0 -/
+#guard_msgs in #eval (QF.atom ⟨x^12 - x^12 + z^9, .ne⟩).degree 0
+/-- info: 9 -/
+#guard_msgs in #eval (QF.atom ⟨x^12 - x^12 + z^9, .ne⟩).degree 2
 
 #guard f.nnf.evalRat sample == f.evalRat sample
 #guard (QF.not zero).nnf == .atom ⟨0, .ne⟩
@@ -104,7 +113,8 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard f.moveLast? 2 == some f
 #guard f.moveLast? 3 == none
 #guard zero.lift.evalRat (fun _ => 99)
-#guard f.lift.degree 3 == 0
+/-- info: 0 -/
+#guard_msgs in #eval f.lift.degree 3
 #guard (f.lift.drop? 3) == some f
 #guard f.drop? 0 == none
 -- `drop` with the zero-degree hypothesis supplied by a match on the degree.
@@ -236,8 +246,9 @@ count sums the stored terms of every atom occurrence. -/
 #guard (List.finRange 3).all fun i => f.absent i == (f.degree i == 0)
 #guard (List.finRange 4).all fun i => f.lift.absent i == (f.lift.degree i == 0)
 #guard (QF.tt : QF 3).absent 0 && (QF.atom ⟨x^12 - x^12 + z^9, .ne⟩).absent 0
-#guard f.termCount == 5 && zero.termCount == 0 && (QF.or f f).termCount == 10
-#guard (QF.or f a).termCount == 8 && (QF.and a f).termCount == 8
+/-- info: (5, 0, 10, 8, 8) -/
+#guard_msgs in #eval (f.termCount, zero.termCount, (QF.or f f).termCount, (QF.or f a).termCount,
+  (QF.and a f).termCount)
 #guard cancel.termCount == 2 && (QF.not (.not a)).termCount == a.termCount
 
 /-! Validation checks every exponent length, including zero terms and unused
@@ -252,9 +263,8 @@ private def raw : Kernel.QF :=
   raw.validate.map (·.evalRat ρ) == (QF.ofKernel? raw : Option (QF 2)).map (·.evalRat ρ)
 #guard (({ arity := 2, body := .or .tt (.atom [([1], 1)] .eq) } : Kernel.QF).validate).isNone
 -- Validated equality compares the lists, so reordered terms are distinct.
--- A separately written record with the same lists validates to an equal value.
-#guard raw.validate == (⟨1, 2, .and (.atom [([0, 1], 2), ([2, 0], 1), ([0, 1], -2), ([0, 0], 0),
-    ([0, 0], -1)] .ge) (.not (.atom [([1, 1], 3)] .eq))⟩ : Kernel.QF).validate
+-- Different source syntax with the same normalized lists validates to equal values.
+#guard (QF.atom ⟨x + y, .lt⟩ : QF 3).toKernel.validate == (QF.atom ⟨y + x, .lt⟩ : QF 3).toKernel.validate
 #guard raw.validate.isSome && decide ((raw.validate).map (·.body) = some raw.body)
 #guard !(raw.validate == (⟨1, 2, .tt⟩ : Kernel.QF).validate)
 #guard !((⟨1, 1, .atom [([1], 1), ([0], 1)] .eq⟩ : Kernel.QF).validate ==
@@ -268,7 +278,8 @@ private def big : QF 8 :=
     (.not (.atom ⟨v 1 * v 3 * v 5 - v 5 * v 3 * v 1 + v 6 ^ 2, .ne⟩))
 private def bigPoint (i : Fin 8) : Rat := (#[1/2, 3, -1, 2, 7, -1/3, 0, 1] : Array Rat)[i.val]!
 #guard big.support == [0, 3, 5, 6, 7]
-#guard big.degree 0 == 10 && big.degree 1 == 0 && big.degree 6 == 2
+/-- info: (10, 0, 2) -/
+#guard_msgs in #eval (big.degree 0, big.degree 1, big.degree 6)
 #guard (List.finRange 8).all fun i => big.absent i == (big.degree i == 0)
 #guard big.drop? 1 != none && big.drop? 0 == none
 #guard (big.lift.drop? 8) == some big
@@ -293,19 +304,29 @@ private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f
 -- the prefixes differ in the second binder, or the matrices differ.
 #guard decide (quantified.toKernel = ⟨1, 1, [.existsReal, .forallReal], fKernel⟩)
 #guard !decide (quantified.toKernel = same.toKernel) && !(quantified.toKernel == same.toKernel)
-#guard !decide (same.toKernel = (Prenex.quant .existsReal (.quant .existsReal (.matrix a))).toKernel)
+#guard !decide (same.toKernel = (Prenex.quant .existsReal (.quant .existsReal (.matrix a))).toKernel) &&
+  !(same.toKernel == (Prenex.quant .existsReal (.quant .existsReal (.matrix a))).toKernel)
+-- Prenex records with the same prefix and matrix differ when the free arity or
+-- the version differs.
+#guard !decide (quantified.toKernel = { quantified.toKernel with freeArity := 2 }) &&
+  !(quantified.toKernel == { quantified.toKernel with freeArity := 2 })
+#guard !decide (quantified.toKernel = { quantified.toKernel with version := 2 }) &&
+  !(quantified.toKernel == { quantified.toKernel with version := 2 })
 #guard decide (f.toKernel = fKernel) && !decide (f.toKernel = a.toKernel) && !(f.toKernel == a.toKernel)
 -- Records with the same body differ when the arity or the version differs.
 #guard !decide (fKernel = { fKernel with arity := 4 }) && !(fKernel == { fKernel with arity := 4 })
 #guard !decide (fKernel = { fKernel with version := 2 }) && !(fKernel == { fKernel with version := 2 })
-#guard quantified.nodeCount == 6
+/-- info: 6 -/
+#guard_msgs in #eval quantified.nodeCount
 #guard quantified.swap? 0 == none
 #guard same.swap? 2 == none
 #guard ((same.swap? 0).bind (·.swap? 0)) == some same
 #guard (Prenex.matrix zero).toView.prefix == []
 
-#guard (Prenex.matrix zero).nodeCount == 1
-#guard (Prenex.quant .existsReal (.matrix .tt) : Prenex 0).nodeCount == 2
+/-- info: 1 -/
+#guard_msgs in #eval (Prenex.matrix zero).nodeCount
+/-- info: 2 -/
+#guard_msgs in #eval (Prenex.quant .existsReal (.matrix .tt) : Prenex 0).nodeCount
 #guard (Prenex.matrix zero).rename (id : Fin 0 → Fin 0) == .matrix zero
 -- Prefix renaming past binders keeps each binder at its offset.
 #guard ((Prenex.quant .existsReal (.quant .forallReal (.matrix (QF.tt : QF 5)))) : Prenex 3).rename
