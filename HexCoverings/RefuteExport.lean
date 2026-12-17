@@ -178,9 +178,10 @@ def bracket (b : RAN) (roots : Array RAN) : Nat → Int → Option (Dyadic × Dy
   | 0, _ => none
   | fuel + 1, prec =>
     let (lo, hi) := isolatingBox b prec
-    let l := RealAlgebraicNumber.ofRat lo.toRat
-    let h := RealAlgebraicNumber.ofRat hi.toRat
-    if roots.all (fun r => r == b || r < l || h < r) && l < b && b < h then some (lo, hi)
+    let l := lo.toRat
+    let h := hi.toRat
+    if roots.all (fun r => r == b || r.ltRat l || r.gtRat h) && b.gtRat l && b.ltRat h then
+      some (lo, hi)
     else bracket b roots fuel (2 * prec)
 
 /-- The fact for member `p` of level `j` at a point with coordinates `vals`. -/

@@ -1,0 +1,119 @@
+import HexCoverings
+
+/-! Scratch AB/BA measurement: `compareRat` vs `compare · (ofRat q)`, and
+`bracket` with `ltRat`/`gtRat` vs the `ofRat` endpoint version. -/
+
+open Hex Hex.Coverings Hex.Coverings.Cert
+
+/-- The previous `bracket`, constructing `ofRat` at both endpoints. -/
+def bracketOld (b : RAN) (roots : Array RAN) : Nat → Int → Option (Dyadic × Dyadic)
+  | 0, _ => none
+  | fuel + 1, prec =>
+    let (lo, hi) := isolatingBox b prec
+    let l := RealAlgebraicNumber.ofRat lo.toRat
+    let h := RealAlgebraicNumber.ofRat hi.toRat
+    if roots.all (fun r => r == b || r < l || h < r) && l < b && b < h then some (lo, hi)
+    else bracketOld b roots fuel (2 * prec)
+
+structure Case where
+  name : String
+  values : Array RAN
+  qs : Array Rat
+  deriving Inhabited
+
+def mignotte : Array RAN := ZPoly.realAlgebraicRoots #p[-2, 1024, -131072, 0, 0, 0, 0, 0, 1]
+def quads : Array RAN := ZPoly.realAlgebraicRoots (#p[-2, 0, 1] * #p[-3, 0, 1] * #p[-5, 0, 1] * #p[-7, 0, 1])
+def cubic : Array RAN := ZPoly.realAlgebraicRoots #p[-1, -3, 0, 1]
+
+/-- Dyadic endpoints of `isolatingBox` at several precisions: the rationals `bracket` produces. -/
+def endpoints (vs : Array RAN) (precs : List Int) : Array Rat :=
+  vs.foldl (fun acc a => precs.foldl (fun acc p =>
+    let (lo, hi) := isolatingBox a p
+    acc.push lo.toRat |>.push hi.toRat) acc) #[]
+
+def cases : List Case :=
+  [ { name := "quad-endpoints", values := quads, qs := endpoints quads [8, 16, 32, 64] },
+    { name := "mignotte-endpoints", values := mignotte, qs := endpoints mignotte [8, 16, 32, 64] },
+    { name := "cubic-endpoints", values := cubic, qs := endpoints cubic [8, 16, 32, 64, 128] } ]
+
+@[noinline] def sweepOld (vs : Array RAN) (qs : Array Rat) : Nat :=
+  vs.foldl (fun n a => qs.foldl (fun n q => if compare a (RealAlgebraicNumber.ofRat q) == .lt then n + 1 else n) n) 0
+
+@[noinline] def sweepNew (vs : Array RAN) (qs : Array Rat) : Nat :=
+  vs.foldl (fun n a => qs.foldl (fun n q => if a.compareRat q == .lt then n + 1 else n) n) 0
+
+@[noinline] def bracketsOld (vs : Array RAN) : Nat :=
+  vs.foldl (fun n b => match bracketOld b vs 64 8 with | some _ => n + 1 | none => n) 0
+
+@[noinline] def bracketsNew (vs : Array RAN) : Nat :=
+  vs.foldl (fun n b => match bracket b vs 64 8 with | some _ => n + 1 | none => n) 0
+
+/-- Whether `compareRat a q` takes its `ofRat` fallback (mirrors `compareRat`). -/
+def fallback (a : RAN) (q : Rat) : Bool :=
+  match a.toRat? with
+  | some _ => false
+  | none =>
+    let rep := a.toAlgebraic.rep
+    match RealAlgebraicNumber.squareOrder? rep.1.square q with
+    | some _ => false
+    | none =>
+      let lin := ZPoly.ratPolyPrimitivePart (DensePoly.ofList [-q, 1])
+      let cap := AlgebraicNumber.separationPrec (a.toAlgebraic.p * lin) + 1
+      let start : Int := Max.max 1 rep.1.square.prec
+      let schedule := (Interval.targets cap ((cap - start).toNat + 1) start).map Prod.fst
+      (RealAlgebraicNumber.searchRat q schedule rep).isNone
+
+/-- Untimed per-input agreement of both arms, and the number of fallbacks. -/
+def verify : IO Bool := do
+  let mut ok := true
+  for c in cases do
+    let mut falls := 0
+    let mut n := 0
+    for a in c.values do
+      for q in c.qs do
+        n := n + 1
+        if a.compareRat q != compare a (RealAlgebraicNumber.ofRat q) then ok := false
+        if fallback a q then falls := falls + 1
+    IO.println s!"verify compare/{c.name}: {n} pairs, {falls} fallbacks"
+  for (name, vs) in [("quads", quads), ("mignotte", mignotte), ("cubic", cubic)] do
+    let same := vs.all fun b => bracketOld b vs 64 8 == bracket b vs 64 8
+    if !same then ok := false
+    IO.println s!"verify bracket/{name}: {vs.size} brackets, identical={same}"
+  return ok
+
+def time (f : IO Nat) : IO (Nat × Nat) := do
+  let t0 ← IO.monoNanosNow
+  let r ← f
+  let t1 ← IO.monoNanosNow
+  return (r, t1 - t0)
+
+def main (args : List String) : IO UInt32 := do
+  let reps := (args.head? >>= String.toNat?).getD 5
+  if !(← verify) then
+    IO.eprintln "arms disagree"
+    return 1
+  -- Inputs pass through a reference so no timed call is a closed term.
+  let ref ← IO.mkRef (cases, quads, mignotte, cubic)
+  let mut work : Array (String × IO Nat × IO Nat) := #[]
+  for i in [0:3] do
+    let get : IO Case := do let (cs, _) ← ref.get; return cs[i]!
+    let name := cases[i]!.name
+    work := work.push (s!"compare/{name}", (do let c ← get; return sweepOld c.values c.qs),
+      (do let c ← get; return sweepNew c.values c.qs))
+  work := work.push ("bracket/quads", (do let (_, q, _) ← ref.get; return bracketsOld q),
+    (do let (_, q, _) ← ref.get; return bracketsNew q))
+  work := work.push ("bracket/mignotte", (do let (_, _, m, _) ← ref.get; return bracketsOld m),
+    (do let (_, _, m, _) ← ref.get; return bracketsNew m))
+  work := work.push ("bracket/cubic", (do let (_, _, _, c) ← ref.get; return bracketsOld c),
+    (do let (_, _, _, c) ← ref.get; return bracketsNew c))
+  let mut ok := true
+  for r in [0:reps] do
+    for (name, old, new) in work do
+      let order := if r % 2 == 0 then ["A", "B"] else ["B", "A"]
+      let mut results : Array Nat := #[]
+      for arm in order do
+        let (res, ns) ← time (if arm == "A" then old else new)
+        results := results.push res
+        IO.println s!"{name}\trep={r}\torder={String.join order}\tarm={if arm == "A" then "old" else "new"}\tresult={res}\tns={ns}"
+      if results[0]! != results[1]! then ok := false
+  return if ok then 0 else 1

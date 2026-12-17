@@ -26,6 +26,9 @@ real-closedness results. The computational library has no Mathlib dependency.
 Arithmetic and casts preserve the subtype, using the existing canonical
 arithmetic and an exact reality check. Equality stays structural. Unlike
 the complex partial order, comparison of real algebraic values is total.
+{name}`Hex.RealAlgebraicNumber.compareRat` compares with a rational by refining
+the isolating square of the real value. It constructs `ofRat q` only if a
+refinement fails or the scheduled targets run out with `q` still inside.
 The computational instances support Lean core order classes and `grind`;
 the companion supplies `LinearOrder` and the ordered-field laws.
 
@@ -41,6 +44,8 @@ def s : RealAlgebraicNumber :=
 #guard (1 : RealAlgebraicNumber) < s
 #guard s < RealAlgebraicNumber.ofRat (14143 / 10000)
 #guard compare s ((s + 1) - 1) == .eq
+#guard s.compareRat (14143 / 10000) == .lt
+#guard s.gtRat (7071 / 5000)
 #guard max s (-s) == s
 #guard min s (-s) == -s
 #guard (-s).sign == -1
@@ -169,6 +174,8 @@ comparison.
 {docstring Hex.RealAlgebraicNumber.lt_iff}
 
 {docstring Hex.RealAlgebraicNumber.compare_eq}
+
+{docstring Hex.RealAlgebraicNumber.compareRat_eq}
 
 {docstring Hex.RealAlgebraicNumber.instLinearOrder}
 
