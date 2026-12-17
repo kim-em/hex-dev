@@ -577,7 +577,7 @@ run_meta do
       logInfo m!"cache: views {st.views.ring.size}, conversions {st.converted.size}, \
         provider selections {st.providers.size}"
       let .success cg _ ← convert r s .grlex | throwError "conversion declined"
-      expect (cg.key.cmp == MonoOrder.grlex.quoteCmp 3 && cg.key.cmp != c1.key.cmp)
+      expect (cg.key.cmp == mkApp (mkConst ``Hex.Mono.grlex) (mkNatLit 3))
         "the graded lexicographic comparator"
 
 -- The coefficient interpretation is part of the conversion key: an explicit
@@ -796,6 +796,7 @@ run_meta do
       let last := (← getAtom 1) == y
       let failed ← try discard (getAtom 2); pure false catch _ => pure true
       let failures := (← getThe Hex.Reflect.State).failures.size
+      expect ((← Hex.Reflect.failures).size == failures) "the failures accessor"
       logInfo m!"atom lookup: first {first}, last {last}, past the end failed {failed}, \
         failures {failures}"
 
@@ -831,7 +832,9 @@ run_meta do
     let three ← intLit 3
     let ok ← add x (← pow three (natLit 5))
     let bad ← add x (← pow three (natLit 12))
-    match ← reflectRingBatch #[ok, bad] .lex cfg with
+    let outcome ← reflectRingBatch #[ok, bad] .lex cfg
+    expect (outcome.usage.coefficientBits == 10) "the usage of a declined outcome"
+    match outcome with
     | .declined _ u =>
       logInfo m!"batch usage after a charged entry: coefficient bits {u.coefficientBits}"
     | o => throwError (o.toMessageData fun _ => m!"?")

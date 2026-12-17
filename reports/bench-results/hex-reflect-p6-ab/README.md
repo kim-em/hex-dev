@@ -3,12 +3,16 @@
 Adjacent `AB BA AB BA` blocks on one leased CPU of the shared build host
 (`ab_key.sh.txt`), each arm running all six `hexreflect_bench`
 registrations with lean-bench's default schedule. Arm A is `main` at
-`d67fba118`, whose `HexReflect`, `HexMvPoly`, `HexBasic` and bench sources
+`d67fba118`, whose `HexReflect`, `HexMvPoly`, `HexBasic` and bench Lean sources
 are those of `58a3c6a4c`, the Phase 5 baseline; the toolchain is Lean 4.37.0
-in both arms. Arm B is the Phase 6 branch. Both arms ran from the B
-checkout, so every log records B's commit. B changes docstrings, instance
-names and dead declarations only; it also removes the unused `PolyOps.scalar`
-field from the structure that normalization threads through.
+in both arms. Arm B is the Phase 6 branch: its binary was built from a
+checkout whose `HexReflect.lean`, `HexReflect/*.lean` and
+`bench/HexReflect/Bench.lean` are byte-identical to those of `e069ce672`. Both
+arms ran from that checkout, whose `HEAD` was the earlier `b82a34c` with those
+sources uncommitted, so every log records `b82a34c-dirty`. B changes
+docstrings, instance names and dead declarations only; it also removes the
+unused `PolyOps.scalar` field from the structure that normalization threads
+through.
 
 Per-rung B/A ratio of the medians, per block:
 

@@ -824,8 +824,8 @@ structure RingEntry where
   reflected : ReifiedRing
   /-- The conversion record: the integer terms, provider and order. -/
   conversion : Conversion
-  /-- The proof that the interpretation of the converted polynomial equals the
-  instantiated input. -/
+  /-- The equality result: the interpretation of the converted polynomial, the
+  instantiated input, and the proof that they are equal. -/
   result : EqualityResult
 
 /-- A sealed commutative-ring batch. -/
