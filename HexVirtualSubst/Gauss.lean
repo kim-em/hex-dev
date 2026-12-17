@@ -373,23 +373,26 @@ def xTerms (n : Nat) : Formula → Nat → Nat
 shared. -/
 def shares (n : Nat) (φ : Formula) : Bool := 2 ≤ xTerms n φ 0
 
-/-- The table of the powers of `nc` that `substFormula n b c φ` asks for, with
-`nc = -c`: the exponents of `x` in the atoms of `φ` that contain it. `nc` is
-forced only at the first such atom. -/
-def powTable (n : Nat) (nc : Thunk ListPoly) (φ : Formula) : PowTrie :=
-  (Formula.polys φ).foldl (fun T p =>
+/-- The table of the powers of `nc` that substituting `x := -c/b` into the
+polynomials `ps` asks for, with `nc = -c`: the exponents of `x` in those of `ps`
+that contain it. `nc` is forced only at the first such polynomial. -/
+def tableOf (n : Nat) (nc : Thunk ListPoly) (ps : List ListPoly) : PowTrie :=
+  ps.foldl (fun T p =>
     if lastDegree n p = 0 then T
     else
       p.foldl (fun T t => PowTrie.insert n nc.get T (lastExp n t.1)) (PowTrie.orRoot n nc.get T))
     .nil
 
+/-- The table of the powers of `nc` that `substFormula n b c φ` asks for. -/
+def powTable (n : Nat) (nc : Thunk ListPoly) (φ : Formula) : PowTrie :=
+  tableOf n nc (Formula.polys φ)
+
 /-- A table of powers of `c`, or the empty table, which holds nothing. -/
 def PowTable (n : Nat) (c : ListPoly) (T : PowTrie) : Prop := T = .nil ∨ PowTrie.Table n c T
 
-theorem powTable_spec (n : Nat) (nc : Thunk ListPoly) (φ : Formula) :
-    PowTable n nc.get (powTable n nc φ) := by
-  unfold powTable
-  generalize (Formula.polys φ) = ps
+theorem tableOf_spec (n : Nat) (nc : Thunk ListPoly) (ps : List ListPoly) :
+    PowTable n nc.get (tableOf n nc ps) := by
+  unfold tableOf
   suffices ∀ T, PowTable n nc.get T → PowTable n nc.get (ps.foldl (fun T p =>
       if lastDegree n p = 0 then T
       else
@@ -408,6 +411,10 @@ theorem powTable_spec (n : Nat) (nc : Thunk ListPoly) (φ : Formula) :
         | nil => exact ⟨nofun, PowTrie.root_good n nc.get⟩
         | node v z o => exact hT.resolve_left nofun
       exact Or.inr (PowTrie.foldl_insert _ _ h0)
+
+theorem powTable_spec (n : Nat) (nc : Thunk ListPoly) (φ : Formula) :
+    PowTable n nc.get (powTable n nc φ) :=
+  tableOf_spec n nc _
 
 /-- `row`, reading the power of `nc` from `T`. -/
 def rowWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (e : Nat)
@@ -982,13 +989,478 @@ be simplified in between. Each step substitutes by `substKeep`, so the
 eliminated coordinates remain in the exponent vectors of atoms free of them,
 for the caller to `truncate`. There is no work guard: the caller computes the
 result outside the kernel first. -/
-def batch : Nat → List Nat → Formula → Option Formula
+noncomputable def batch : Nat → List Nat → Formula → Option Formula
   | _, [], φ => some φ
   | m + 1, i :: is, φ =>
     match linear? m ((equations false φ).getD i []) with
     | some (b, c) => batch m is (substKeep m b c φ)
     | none => none
   | 0, _ :: _, _ => none
+
+/-! # Compiled batch
+
+Every step of `batch` visits every atom, and `substKeep` reads the degree of
+each in the eliminated coordinate, walking each exponent vector to it, while an
+atom free of the coordinate is kept as it is. The compiled batch (`Marked.batch`)
+marks each atom a step builds, when another step follows, with a bound `top k p`
+past the coordinates below `k` in which `p` has positive degree; `k` is the step's
+coordinate, so the bound reads no exponent the later steps cannot. A later step
+keeps an atom whose bound shows it free of the coordinate without reading it again;
+each step still visits and rebuilds every formula node. It reads the pivot by a
+traversal that stops at it, and builds the table of powers from the atoms it
+substitutes into. -/
+
+/-- One past the index of the last nonzero entry among the first `k` of `e`, or `0`
+if there is none; it reads at most `k` entries. -/
+def lastNZ : Nat → List Nat → Nat
+  | 0, _ => 0
+  | _ + 1, [] => 0
+  | k + 1, a :: e =>
+    let d := lastNZ k e
+    if d = 0 ∧ a = 0 then 0 else d + 1
+
+theorem lt_lastNZ : ∀ {k : Nat} {e : List Nat} {j : Nat}, lastExp j e ≠ 0 → j < k →
+    j < lastNZ k e
+  | 0, _, _, _, hj => absurd hj (Nat.not_lt_zero _)
+  | _ + 1, [], j, h, _ => by simp [lastExp] at h
+  | k + 1, a :: e, 0, h, _ => by
+    simp only [lastExp, List.getD_cons_zero] at h
+    simp only [lastNZ]
+    split <;> omega
+  | k + 1, a :: e, j + 1, h, hj => by
+    have := lt_lastNZ (k := k) (e := e) (j := j) (by simpa [lastExp] using h) (by omega)
+    simp only [lastNZ]
+    split <;> omega
+
+/-- A bound past the coordinates below `k` in which `p` has positive degree. -/
+def top (k : Nat) (p : ListPoly) : Nat := p.foldr (fun t d => max (lastNZ k t.1) d) 0
+
+theorem lastDegree_top {k : Nat} {p : ListPoly} {j : Nat} (h : top k p ≤ j) (hj : j < k) :
+    lastDegree j p = 0 := by
+  induction p with
+  | nil => rfl
+  | cons t p ih =>
+    simp only [top, List.foldr_cons] at h
+    have h1 : lastExp j t.1 = 0 := Decidable.byContradiction fun h' => by
+      have := lt_lastNZ h' hj
+      omega
+    have h2 := ih (by simp only [top]; omega)
+    simp only [lastDegree, List.foldr_cons] at h2 ⊢
+    omega
+
+/-- At least two terms of `ps` contain `x`. The count stops at the polynomial that
+reaches two; the fold still passes over the rest of `ps`. -/
+def manyX (n : Nat) (ps : List ListPoly) : Bool :=
+  2 ≤ ps.foldl (fun a p =>
+    if 2 ≤ a then a else p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a) 0
+
+/-- `L[i]`, or the index left over past `L`. -/
+def atIndex (L : List ListPoly) (i : Nat) : Nat ⊕ ListPoly :=
+  if h : i < L.length then .inr L[i] else .inl (i - L.length)
+
+theorem atIndex_append (L L' : List ListPoly) (i : Nat) :
+    atIndex (L ++ L') i = match atIndex L i with
+      | .inr p => .inr p
+      | .inl j => atIndex L' j := by
+  unfold atIndex
+  by_cases h : i < L.length
+  · simp [h, List.getElem_append_left, Nat.lt_add_right]
+  · simp only [h, dite_false, List.length_append]
+    by_cases h' : i - L.length < L'.length
+    · simp [h', List.getElem_append_right (Nat.le_of_not_lt h), show i < L.length + L'.length by omega]
+    · simp [h', show ¬ i < L.length + L'.length by omega, Nat.sub_sub]
+
+/-- Whether an atom with relation `c` is an equation of `equations b`. -/
+def isEq : Bool → Cmp → Bool
+  | false, .eq | true, .ne => true
+  | _, _ => false
+
+theorem equations_atom (b : Bool) (p : ListPoly) (c : Cmp) :
+    equations b (.atom p c) = if isEq b c then [p] else [] := by
+  cases b <;> cases c <;> rfl
+
+/-- `atIndex` of the equations of the pending formulas `l`, in order, by a
+tail-recursive traversal that stops at the equation. -/
+def eqGo : List (Bool × Formula) → Nat → Nat ⊕ ListPoly
+  | [], i => .inl i
+  | (b, .atom p c) :: l, i =>
+    if isEq b c then (if i = 0 then .inr p else eqGo l (i - 1)) else eqGo l i
+  | (_, .tt) :: l, i | (_, .ff) :: l, i => eqGo l i
+  | (b, .not φ) :: l, i => eqGo ((!b, φ) :: l) i
+  | (b, .and φ ψ) :: l, i => if b then eqGo l i else eqGo ((false, φ) :: (false, ψ) :: l) i
+  | (b, .or φ ψ) :: l, i => if b then eqGo ((true, φ) :: (true, ψ) :: l) i else eqGo l i
+termination_by l => (l.map fun x => sizeOf x.2).sum
+decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
+
+theorem atIndex_cons (p : ListPoly) (L : List ListPoly) (i : Nat) :
+    atIndex (p :: L) i = if i = 0 then .inr p else atIndex L (i - 1) := by
+  unfold atIndex
+  cases i with
+  | zero => simp
+  | succ i =>
+    simp only [List.length_cons, Nat.add_lt_add_iff_right, List.getElem_cons_succ,
+      Nat.add_sub_cancel, Nat.add_sub_add_right, Nat.add_one_ne_zero, ↓reduceIte]
+
+theorem eqGo_eq : ∀ (l : List (Bool × Formula)) (i : Nat),
+    eqGo l i = atIndex (l.flatMap fun x => equations x.1 x.2) i
+  | [], i => by simp [eqGo, atIndex]
+  | (b, .atom p c) :: l, i => by
+    rw [eqGo]
+    simp only [List.flatMap_cons, equations_atom]
+    by_cases h : isEq b c
+    · simp only [h, ↓reduceIte, List.singleton_append, atIndex_cons]
+      split
+      · rfl
+      · exact eqGo_eq l (i - 1)
+    · simp only [h, Bool.false_eq_true, ↓reduceIte, List.nil_append]
+      exact eqGo_eq l i
+  | (b, .tt) :: l, i => by rw [eqGo, eqGo_eq l i]; cases b <;> rfl
+  | (b, .ff) :: l, i => by rw [eqGo, eqGo_eq l i]; cases b <;> rfl
+  | (b, .not φ) :: l, i => by rw [eqGo, eqGo_eq ((!b, φ) :: l) i]; cases b <;> rfl
+  | (b, .and φ ψ) :: l, i => by
+    cases b
+    · rw [eqGo]
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [eqGo_eq]
+      simp [equations, List.append_assoc]
+    · rw [eqGo]
+      simp only [↓reduceIte]
+      rw [eqGo_eq]
+      simp [equations]
+  | (b, .or φ ψ) :: l, i => by
+    cases b
+    · rw [eqGo]
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [eqGo_eq]
+      simp [equations]
+    · rw [eqGo]
+      simp only [↓reduceIte]
+      rw [eqGo_eq]
+      simp [equations, List.append_assoc]
+termination_by l => (l.map fun x => sizeOf x.2).sum
+decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
+
+/-- `atIndex (equations b φ) i`, by a tail-recursive traversal that stops at the
+equation. -/
+def eqAt (b : Bool) (φ : Formula) (i : Nat) : Nat ⊕ ListPoly := eqGo [(b, φ)] i
+
+theorem eqAt_eq (φ : Formula) (b : Bool) (i : Nat) : eqAt b φ i = atIndex (equations b φ) i := by
+  simp [eqAt, eqGo_eq]
+
+/-- The polynomial found, or `[]`. -/
+def pick : Nat ⊕ ListPoly → ListPoly
+  | .inr p => p
+  | .inl _ => []
+
+theorem pick_atIndex (L : List ListPoly) (i : Nat) : pick (atIndex L i) = L.getD i [] := by
+  unfold atIndex
+  split
+  · simp [pick, List.getD_eq_getElem?_getD, *]
+  · simp [pick, List.getD_eq_getElem?_getD, *]
+
+/-- A formula for the compiled batch, whose atoms may carry a bound past their
+support: `atom p c (some d)` holds a nonconstant `p` of degree zero in every
+coordinate from `d` on below the batch's remaining arity (`Good`). -/
+inductive Marked where
+  | atom (p : ListPoly) (c : Cmp) (d : Option Nat)
+  | tt
+  | ff
+  | not (φ : Marked)
+  | and (φ ψ : Marked)
+  | or (φ ψ : Marked)
+
+namespace Marked
+
+/-- The formula, without the bounds. -/
+def erase : Marked → Formula
+  | .atom p c _ => .atom p c
+  | .tt => .tt
+  | .ff => .ff
+  | .not φ => .not φ.erase
+  | .and φ ψ => .and φ.erase ψ.erase
+  | .or φ ψ => .or φ.erase ψ.erase
+
+/-- `φ`, with no atom bounded. -/
+def mark : Formula → Marked
+  | .atom p c => .atom p c none
+  | .tt => .tt
+  | .ff => .ff
+  | .not φ => .not (mark φ)
+  | .and φ ψ => .and (mark φ) (mark ψ)
+  | .or φ ψ => .or (mark φ) (mark ψ)
+
+theorem erase_mark (φ : Formula) : (mark φ).erase = φ := by
+  induction φ <;> simp_all [mark, erase]
+
+/-- Every bound is correct below the arity `k`. -/
+def Good (k : Nat) : Marked → Prop
+  | .atom p _ (some d) => constVal? p = none ∧ ∀ j, j < k → d ≤ j → lastDegree j p = 0
+  | .atom _ _ none => True
+  | .tt | .ff => True
+  | .not φ => Good k φ
+  | .and φ ψ | .or φ ψ => Good k φ ∧ Good k ψ
+
+theorem good_mark (k : Nat) (φ : Formula) : (mark φ).Good k := by
+  induction φ <;> simp_all [mark, Good]
+
+theorem Good.mono {k k' : Nat} (hk : k' ≤ k) {φ : Marked} (h : φ.Good k) : φ.Good k' := by
+  induction φ with
+  | atom p c d =>
+    cases d with
+    | none => trivial
+    | some d => exact ⟨h.1, fun j hj hd => h.2 j (by omega) hd⟩
+  | tt | ff => trivial
+  | not φ ih => exact ih h
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => exact ⟨ihφ h.1, ihψ h.2⟩
+
+/-- `mkAtom p c`, bounded by `top k p` when `k ≠ 0`, for a batch whose remaining
+steps eliminate coordinates below `k`. -/
+def atomOf (k : Nat) (p : ListPoly) (c : Cmp) : Marked :=
+  match constVal? p with
+  | some v => if evalCmp c v then .tt else .ff
+  | none => .atom p c (if k = 0 then none else some (top k p))
+
+/-- `mkNot`. -/
+def negate : Marked → Marked
+  | .tt => .ff
+  | .ff => .tt
+  | φ => .not φ
+
+/-- `mkAnd`. -/
+def conj (φ ψ : Marked) : Marked :=
+  match φ, ψ with
+  | .ff, _ => .ff
+  | _, .ff => .ff
+  | .tt, ψ => ψ
+  | φ, .tt => φ
+  | φ, ψ => .and φ ψ
+
+/-- `mkOr`. -/
+def disj (φ ψ : Marked) : Marked :=
+  match φ, ψ with
+  | .tt, _ => .tt
+  | _, .tt => .tt
+  | .ff, ψ => ψ
+  | φ, .ff => φ
+  | φ, ψ => .or φ ψ
+
+theorem erase_atomOf (k : Nat) (p : ListPoly) (c : Cmp) : (atomOf k p c).erase = mkAtom p c := by
+  unfold atomOf mkAtom
+  cases constVal? p with
+  | none => rfl
+  | some v => dsimp only; split <;> rfl
+
+theorem good_atomOf (k : Nat) (p : ListPoly) (c : Cmp) : (atomOf k p c).Good k := by
+  unfold atomOf
+  cases h : constVal? p with
+  | none =>
+    dsimp only
+    split
+    · trivial
+    · exact ⟨h, fun _ hj hd => lastDegree_top hd hj⟩
+  | some v => dsimp only; split <;> trivial
+
+theorem erase_negate (φ : Marked) : φ.negate.erase = mkNot φ.erase := by
+  cases φ <;> rfl
+
+theorem erase_conj (φ ψ : Marked) : (conj φ ψ).erase = mkAnd φ.erase ψ.erase := by
+  cases φ <;> cases ψ <;> rfl
+
+theorem erase_disj (φ ψ : Marked) : (disj φ ψ).erase = mkOr φ.erase ψ.erase := by
+  cases φ <;> cases ψ <;> rfl
+
+theorem good_negate {k : Nat} {φ : Marked} (h : φ.Good k) : φ.negate.Good k := by
+  cases φ <;> simp_all [negate, Good]
+
+theorem good_conj {k : Nat} {φ ψ : Marked} (h : φ.Good k) (h' : ψ.Good k) :
+    (conj φ ψ).Good k := by
+  cases φ <;> cases ψ <;> simp_all [conj, Good]
+
+theorem good_disj {k : Nat} {φ ψ : Marked} (h : φ.Good k) (h' : ψ.Good k) :
+    (disj φ ψ).Good k := by
+  cases φ <;> cases ψ <;> simp_all [disj, Good]
+
+/-- The polynomials of the atoms of `φ` that a step eliminating coordinate `n`
+reads, prepended to `acc`. -/
+def pending (n : Nat) : Marked → List ListPoly → List ListPoly
+  | .atom p _ (some d), acc => if d ≤ n then acc else p :: acc
+  | .atom p _ none, acc => p :: acc
+  | .tt, acc | .ff, acc => acc
+  | .not φ, acc => pending n φ acc
+  | .and φ ψ, acc | .or φ ψ, acc => pending n φ (pending n ψ acc)
+
+/-- `atIndex (equations b φ.erase) i`, by a traversal that stops at the equation.
+Unlike `Gauss.eqAt` it is not tail-recursive: `Marked.batch` attempts a pivot
+only on a formula that a step has just built, by a traversal at least as deep. -/
+def eqAt : Bool → Marked → Nat → Nat ⊕ ListPoly
+  | false, .atom p .eq _, i => if i = 0 then .inr p else .inl (i - 1)
+  | true, .atom p .ne _, i => if i = 0 then .inr p else .inl (i - 1)
+  | b, .not φ, i => eqAt (!b) φ i
+  | false, .and φ ψ, i =>
+    match eqAt false φ i with
+    | .inr p => .inr p
+    | .inl j => eqAt false ψ j
+  | true, .or φ ψ, i =>
+    match eqAt true φ i with
+    | .inr p => .inr p
+    | .inl j => eqAt true ψ j
+  | _, _, i => .inl i
+
+theorem eqAt_eq (φ : Marked) :
+    ∀ (b : Bool) (i : Nat), eqAt b φ i = atIndex (equations b φ.erase) i := by
+  induction φ with
+  | atom p c d =>
+    intro b i
+    cases b <;> cases c <;> simp [eqAt, erase, equations, atIndex] <;> split <;> first | rfl | omega
+  | tt | ff => intro b i; cases b <;> simp [eqAt, erase, equations, atIndex]
+  | not φ ih => intro b i; simp only [eqAt, erase, equations, ih]
+  | and φ ψ ihφ ihψ =>
+    intro b i
+    cases b
+    · simp only [eqAt, erase, equations, atIndex_append, ihφ, ihψ]
+    · simp [eqAt, erase, equations, atIndex]
+  | or φ ψ ihφ ihψ =>
+    intro b i
+    cases b
+    · simp [eqAt, erase, equations, atIndex]
+    · simp only [eqAt, erase, equations, atIndex_append, ihφ, ihψ]
+
+/-- `substKeepWith` on `φ.erase`, keeping the atoms whose bound shows them free of
+coordinate `n` without reading them, and bounding the atoms it builds below `k`. -/
+def step (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) : Marked → Marked
+  | .atom p c (some d) =>
+    if d ≤ n then .atom p c (some d)
+    else atomOf k (if lastDegree n p = 0 then p else substWithTable n b nc T p) c
+  | .atom p c none => atomOf k (if lastDegree n p = 0 then p else substWithTable n b nc T p) c
+  | .tt => .tt
+  | .ff => .ff
+  | .not φ => (step n b nc T k φ).negate
+  | .and φ ψ => conj (step n b nc T k φ) (step n b nc T k ψ)
+  | .or φ ψ => disj (step n b nc T k φ) (step n b nc T k ψ)
+
+theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk : k ≤ n)
+    (hT : PowTable n (negThunk c).get T) :
+    ∀ φ : Marked, φ.Good (n + 1) →
+      (step n b (negThunk c) T k φ).erase = Gauss.substKeep n b c φ.erase ∧
+        (step n b (negThunk c) T k φ).Good k := by
+  have hatom : ∀ p cmp, (atomOf k (if lastDegree n p = 0 then p
+      else substWithTable n b (negThunk c) T p) cmp).erase =
+      Gauss.substKeep n b c (.atom p cmp) := by
+    intro p cmp
+    rw [erase_atomOf, substWithTable_eq hT]
+    rfl
+  intro φ
+  induction φ with
+  | atom p cmp d =>
+    intro hφ
+    cases d with
+    | none => exact ⟨hatom p cmp, good_atomOf _ _ _⟩
+    | some d =>
+      simp only [step]
+      by_cases hd : d ≤ n
+      · simp only [hd, ↓reduceIte]
+        refine ⟨?_, Good.mono (by omega) hφ⟩
+        simp only [erase, Gauss.substKeep, hφ.2 n (by omega) hd, ↓reduceIte, mkAtom, hφ.1]
+      · simp only [hd, ↓reduceIte]
+        exact ⟨hatom p cmp, good_atomOf _ _ _⟩
+  | tt | ff => intro _; exact ⟨rfl, trivial⟩
+  | not φ ih =>
+    intro hφ
+    obtain ⟨h1, h2⟩ := ih hφ
+    exact ⟨by simp only [step, erase_negate, h1, erase, Gauss.substKeep], good_negate h2⟩
+  | and φ ψ ihφ ihψ =>
+    intro hφ
+    obtain ⟨h1, h2⟩ := ihφ hφ.1
+    obtain ⟨h3, h4⟩ := ihψ hφ.2
+    exact ⟨by simp only [step, erase_conj, h1, h3, erase, Gauss.substKeep], good_conj h2 h4⟩
+  | or φ ψ ihφ ihψ =>
+    intro hφ
+    obtain ⟨h1, h2⟩ := ihφ hφ.1
+    obtain ⟨h3, h4⟩ := ihψ hφ.2
+    exact ⟨by simp only [step, erase_disj, h1, h3, erase, Gauss.substKeep], good_disj h2 h4⟩
+
+/-- The table of powers for a step eliminating coordinate `n` from `φ`, empty when
+nothing is shared. -/
+def tableFor (n : Nat) (nc : Thunk ListPoly) (φ : Marked) : PowTrie :=
+  let ps := pending n φ []
+  if manyX n ps then tableOf n nc ps else .nil
+
+theorem tableFor_spec (n : Nat) (nc : Thunk ListPoly) (φ : Marked) :
+    PowTable n nc.get (tableFor n nc φ) := by
+  unfold tableFor
+  dsimp only
+  split
+  · exact tableOf_spec _ _ _
+  · exact Or.inl rfl
+
+/-- `batch` on `φ.erase` (`batch_eq`). A step bounds the atoms it builds below its
+coordinate, for the steps after it, and not at all after the last step. -/
+def batch : Nat → List Nat → Marked → Option Formula
+  | _, [], φ => some φ.erase
+  | m + 1, i :: is, φ =>
+    match linear? m (pick (eqAt false φ i)) with
+    | some (b, c) =>
+      let nc := negThunk c
+      batch m is (step m b nc (tableFor m nc φ) (if is.isEmpty then 0 else m) φ)
+    | none => none
+  | 0, _ :: _, _ => none
+
+theorem batch_eq : ∀ (m : Nat) (sel : List Nat) (φ : Marked), φ.Good m →
+    batch m sel φ = Gauss.batch m sel φ.erase
+  | _, [], _, _ => by simp [batch, Gauss.batch]
+  | m + 1, i :: is, φ, hφ => by
+    simp only [batch, Gauss.batch, eqAt_eq, pick_atIndex]
+    cases linear? m ((equations false φ.erase).getD i []) with
+    | none => rfl
+    | some bc =>
+      obtain ⟨b, c⟩ := bc
+      simp only
+      cases is with
+      | nil =>
+        obtain ⟨h1, -⟩ := step_eq (b := b) (k := 0) (Nat.zero_le _)
+          (tableFor_spec m (negThunk c) φ) φ hφ
+        simp only [List.isEmpty_nil, ↓reduceIte, batch, Gauss.batch, h1]
+      | cons j js =>
+        obtain ⟨h1, h2⟩ := step_eq (b := b) (k := m) (Nat.le_refl _)
+          (tableFor_spec m (negThunk c) φ) φ hφ
+        simp only [List.isEmpty_cons, Bool.false_eq_true, ↓reduceIte]
+        rw [batch_eq m _ _ h2, h1]
+  | 0, _ :: _, _, _ => by simp [batch, Gauss.batch]
+
+end Marked
+
+/-- `batch` through `Marked.batch`, once the first pivot is found in `φ` itself, so
+that an empty batch, or one whose first pivot fails, does not mark `φ`; a single step substitutes
+directly. -/
+def batchImpl (m : Nat) (sel : List Nat) (φ : Formula) : Option Formula :=
+  match m, sel with
+  | _, [] => some φ
+  | m + 1, i :: is =>
+    match linear? m (pick (eqAt false φ i)) with
+    | some (b, c) =>
+      if is.isEmpty then some (substKeep m b c φ)
+      else Marked.batch (m + 1) (i :: is) (Marked.mark φ)
+    | none => none
+  | 0, _ :: _ => none
+
+@[csimp] theorem batch_eq_batchImpl : @batch = @batchImpl := by
+  funext m sel φ
+  unfold batchImpl
+  split
+  · cases m <;> simp [batch]
+  · rename_i m i is
+    rw [eqAt_eq, pick_atIndex]
+    split
+    · rename_i b c h
+      split
+      · rename_i he
+        cases is with
+        | nil => simp only [batch, h]
+        | cons _ _ => simp at he
+      · rw [Marked.batch_eq _ _ _ (Marked.good_mark _ φ), Marked.erase_mark]
+    · rename_i h
+      simp only [batch, h]
+  · simp [batch]
 
 end Gauss
 

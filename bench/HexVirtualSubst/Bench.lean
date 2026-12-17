@@ -109,7 +109,21 @@ def prepPowers (k : Nat) : Nat × Nat := (2 ^ k, k)
 def prepSubstitute (k : Nat) : Formula :=
   conj ((List.range k).map fun i : Nat => .atom [([1, 0], ((i + 1 : Nat) : Int)), ([0, 8], 1)] .gt)
 
+/-- The unit exponent vector of coordinate `j` among `k`. -/
+def unitExp (k j : Nat) : List Nat := (List.range k).map fun l => if l = j then 1 else 0
+
+/-- Over `k` coordinates, the equations `x_j = x_(j-1) + 1` for `j = k-1, …, 1`, in
+that order, and `k` atoms `x_0^(i+1) + 1 > 0`. -/
+def prepBatch (k : Nat) : Formula :=
+  conj (((List.range (k - 1)).reverse.map fun j : Nat =>
+      .atom [(unitExp k (j + 1), 1), (unitExp k j, -1), (List.replicate k 0, -1)] .eq) ++
+    (List.range k).map fun i : Nat =>
+      .atom [((i + 1) :: List.replicate (k - 1) 0, 1), (List.replicate k 0, 1)] .gt)
+
 def pivots (φ : Formula) := Gauss.eliminate? 0 0 (fun _ => true) φ
+def batch (φ : Formula) :=
+  let k := (Formula.polys φ).headD [] |>.headD ([], 0) |>.1.length
+  (Gauss.batch k (List.replicate (k - 1) 0) φ).map Formula.nodeCount
 def substitute (φ : Formula) := Gauss.substFormula 1 1 [([1], 1), ([0], 1)] φ
 def words (v : Nat) := Gauss.words v
 def powers (p : Nat × Nat) := Gauss.capPow p.1 2 p.2
@@ -276,6 +290,21 @@ replaces made `k` such steps. -/
 setup_benchmark powers k => k * k with prep := prepPowers
   where {
     paramSchedule := .custom #[1024, 2048, 4096, 8192, 16384]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: eliminating `x_(k-1), …, x_1` from `prepBatch k`, each step the first
+equation. The first step bounds the atoms in `x_0` (`Gauss.top`, `Θ(k)` each over
+exponent vectors of length `k`), and every later step keeps them unread; each step
+substitutes into the one equation it eliminates and visits and rebuilds the `Θ(k)`
+formula nodes: `Θ(k²)`. Reading every atom's degree at every step, as `substKeep`
+does, is `Θ(k³)`. -/
+setup_benchmark batch k => k * k with prep := prepBatch
+  where {
+    paramSchedule := .custom #[32, 64, 128, 256, 512]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3
