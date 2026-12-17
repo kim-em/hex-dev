@@ -463,7 +463,8 @@ meaning:
   relevant structure instances;
 - coefficient representation, coefficient interpretation, and the provider's
   auxiliary instances;
-- characteristic and its exact evidence;
+- the positive characteristic and its exact evidence when normalization reduces
+  modulo it, and neither in characteristic `0`;
 - sealed environment identity, which is unique across sessions, and size;
 - target monomial comparator and relevant normalization options.
 

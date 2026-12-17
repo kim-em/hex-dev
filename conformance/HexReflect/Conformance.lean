@@ -647,6 +647,9 @@ run_meta do
 -- Every field of a conversion key takes part in cache identity: a key agrees
 -- with itself, and changing any one field, including the exact characteristic
 -- evidence to a definitionally equal term, gives a key that does not agree.
+-- The carrier is `Fin 7`: only a positive characteristic is recorded in the key
+-- (characteristic `0` normalizes without evidence), so `Int` would have no
+-- evidence field to vary.
 /--
 info: conversion key: self true; differing in source false, carrier false, view false,
 classification false, structure instances false, one structure instance false, epoch false,
@@ -657,8 +660,8 @@ auxiliary instances false, comparator false
 -/
 #guard_msgs (whitespace := lax) in
 run_meta do
-  withLocalDeclD `x intExpr fun x => do
-  withLocalDeclD `y intExpr fun y => do
+  withLocalDeclD `x (finExpr 7) fun x => do
+  withLocalDeclD `y (finExpr 7) fun y => do
     Hex.Reflect.run do
       let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
       let .success r' _ ← reifyCommRing (← add x y) | throwError "declined"
@@ -679,7 +682,7 @@ run_meta do
            { k with reflected := { v with instances := v.instances.set! 0 (← wrap v.instances[0]!) } }),
          ("epoch", { k with epoch := k.epoch + 1 }),
          ("size", { k with n := k.n + 1 }),
-         ("characteristic", { k with char? := some 7 }),
+         ("characteristic", { k with char? := some 5 }),
          ("evidence", { k with charInst? := some (← wrap inst) }),
          ("provider", { k with provider := { k.provider with name := `other } }),
          ("coefficient type", { k with coeffType := mkConst ``Nat }),
