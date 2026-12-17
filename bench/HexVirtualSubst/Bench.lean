@@ -28,7 +28,9 @@ occurrences of a few polynomials, and another substitutes many distinct
 quadratics at the radical roots of each other, also through the public
 `eliminate`. The Positivstellensatz search's helpers are timed one at a time: the
 support of a dense polynomial, monomial enumeration and counting, products of a
-pool where few items fit, an exact solve, and the `≠` split scan.
+pool where few items fit, an exact solve, and the `≠` split scan. The refutation checker
+runs a chain of splits over many conjuncts, products repeating one `≠` premise, and a product
+with a zero factor.
 Result checksums traverse the whole output.
 -/
 
@@ -57,6 +59,21 @@ private def hashTree : Kernel.Tree → UInt64
   | .quant _ t => mixHash 26 (hashTree t)
 
 instance : Hashable Kernel.Tree where hash := hashTree
+instance : Hashable Product where
+  hash t := mixHash (hash t.factors) (mixHash (hash t.squares) (hash t.weight))
+private def hashLeaf : Leaf → UInt64
+  | .absurd i => mixHash 31 (hash i)
+  | .constant i => mixHash 32 (hash i)
+  | .clash i j => mixHash 33 (mixHash (hash i) (hash j))
+  | .combine ineqs eqs squares =>
+    mixHash 34 (mixHash (hash ineqs) (mixHash (hash eqs) (hash squares)))
+  | .psatz terms eqs => mixHash 35 (mixHash (hash terms) (hash eqs))
+private def hashRefutation : Refutation → UInt64
+  | .leaf rule => mixHash 41 (hashLeaf rule)
+  | .branch i l r => mixHash 42 (mixHash (hash i) (mixHash (hashRefutation l) (hashRefutation r)))
+  | .elim r => mixHash 43 (hashRefutation r)
+  | .swap j r => mixHash 44 (mixHash (hash j) (hashRefutation r))
+instance : Hashable Refutation where hash := hashRefutation
 instance : Hashable ListPoly.Quadratic where
   hash q := mixHash (hash q.a) (mixHash (hash q.b) (hash q.c))
 
@@ -602,6 +619,55 @@ def psatzSplit (cs : List Formula) := Psatz.splitNe cs
 setup_benchmark psatzSplit _k => 1 with prep := prepNe
   where {
     paramSchedule := .custom #[1, 4, 64, 1024, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `k` conjuncts `1 ≠ 0` and `false`, and the chain of `k` splits that closes each left case
+by its failing constant and the last case by `false`. -/
+def prepChain (k : Nat) : List Formula × Refutation :=
+  (List.replicate k (.atom [([0], 1)] .ne) ++ [.ff],
+    (List.range k).foldr (fun i r => .branch i (.leaf (.constant i)) r) (.leaf (.absurd k)))
+def refuteChain (p : List Formula × Refutation) := Kernel.refute {} 0 p.1 p.2
+
+/- Cost model: above 32 refutation nodes (`k ≥ 16`), each split reads and replaces one conjunct
+of a balanced sequence and each leaf reads one, `O(log k)`: `Θ(k log k)`. -/
+setup_benchmark refuteChain k => k * Nat.log2 (k + 1) with prep := prepChain
+  where {
+    paramSchedule := .custom #[4, 64, 1024, 4096, 16384]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- The premise `p ≠ 0` for a polynomial `p` of eight terms, and `k` products of it alone. -/
+def prepNeProducts (k : Nat) : List Formula × List Product :=
+  ([.atom ((List.range 8).map fun (i : Nat) => ([i], (i : Int) + 1)) .ne],
+    List.replicate k ⟨[0], [], 1⟩)
+def neProducts (p : List Formula × List Product) := productSum p.1 p.2
+
+/- Cost model: above four products the square is computed once; each product copies it and the
+`k` values are merged in balanced rounds of equal rows: `Θ(k)`. -/
+setup_benchmark neProducts k => k with prep := prepNeProducts
+  where {
+    paramSchedule := .custom #[1, 4, 16, 256, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- The zero polynomial followed by `k` factors `x + 1`. -/
+def prepZeroFactor (k : Nat) : List ListPoly := [] :: List.replicate k [([1], 1), ([0], 1)]
+def prodZero (ps : List ListPoly) := prodList ps
+
+/- Cost model: the scan for a zero factor stops at the first one: `Θ(1)`. -/
+setup_benchmark prodZero _k => 1 with prep := prepZeroFactor
+  where {
+    paramSchedule := .custom #[1, 4, 64, 1024, 16384]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3

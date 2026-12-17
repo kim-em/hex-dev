@@ -1259,4 +1259,163 @@ example : equalityRows (premLong.map fun | .atom p _ => .atom p .eq | φ => φ)
   some ((List.range 9).map fun _ => ListPoly.smul 1 p₀, true)
 #guard equalityRows prem [] == some []
 
+/-! # Refutation checking on a persistent sequence, against the list-based reference -/
+
+namespace RefuteRef
+
+def prodList : List ListPoly → ListPoly
+  | [] => [([], 1)]
+  | [p] => p
+  | p :: ps => ListPoly.mul p (prodList ps)
+
+def factorList (cs : List Formula) : List Nat → Option (List ListPoly × Bool)
+  | [] => some ([], true)
+  | i :: rest =>
+    match cs[i]?.bind factor, factorList cs rest with
+    | some (p, s), some (ps, st) => some (p :: ps, s && st)
+    | _, _ => none
+
+def productValues (cs : List Formula) : List Product → Option (List (ListPoly × Bool))
+  | [] => some []
+  | t :: ts =>
+    match factorList cs t.factors, productValues cs ts with
+    | some (ps, st), some vs =>
+      some ((ListPoly.smul t.weight (prodList (ps ++ t.squares.map fun s => ListPoly.mul s s)),
+        st && t.squares.isEmpty && decide (0 < t.weight)) :: vs)
+    | _, _ => none
+
+/-- The list-based driver. -/
+def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
+    (n : Nat) → List Formula → Refutation → m Bool
+  | _, cs, .leaf rule => pure (rule.check cs)
+  | n, cs, .branch i left right =>
+    match cs[i]? with
+    | some (.or p q) => do
+      tick
+      if ← refuteM tick budget n (expand (cs.set i p)) left then
+        refuteM tick budget n (expand (cs.set i q)) right
+      else pure false
+    | some (.atom p .ne) => do
+      tick
+      if ← refuteM tick budget n (cs.set i (.atom p .lt)) left then
+        refuteM tick budget n (cs.set i (.atom p .gt)) right
+      else pure false
+    | some (.atom p .ge) => do
+      tick
+      if ← refuteM tick budget n (cs.set i (.atom p .gt)) left then
+        refuteM tick budget n (cs.set i (.atom p .eq)) right
+      else pure false
+    | some (.atom p .le) => do
+      tick
+      if ← refuteM tick budget n (cs.set i (.atom p .lt)) left then
+        refuteM tick budget n (cs.set i (.atom p .eq)) right
+      else pure false
+    | _ => pure false
+  | 0, _, .elim _ => pure false
+  | n + 1, cs, .elim rest => do
+    tick
+    match ← elimQuantM tick .existsReal n (conj cs) budget with
+    | .success χ => refuteM tick budget n (expand [nnf true χ]) rest
+    | .declined _ => pure false
+  | 0, _, .swap _ _ => pure false
+  | n + 1, cs, .swap j rest =>
+    if decide (j < n + 1) && cs.all (fun c => decide (c.Valid (n + 1))) then
+      refuteM tick budget (n + 1) (cs.map (Formula.swapTo j n)) rest
+    else pure false
+
+end RefuteRef
+
+/-- The result and the number of ticks, elimination steps' inner ticks included. -/
+private def runRef (n : Nat) (cs : List Formula) (r : Refutation) : Bool × Nat :=
+  Id.run ((RefuteRef.refuteM (m := StateM Nat) (modify (· + 1)) {} n cs r).run 0)
+
+/-- The sequence-based loop, which `refuteM` uses above 32 nodes, on any refutation. -/
+private def runLoop (n : Nat) (cs : List Formula) (r : Refutation) : Bool × Nat :=
+  Id.run ((refuteLoop (m := StateM Nat) (modify (· + 1)) {}
+    [⟨n, .pure (Seq.ofList cs), !cs.any Formula.isAnd, r⟩]).run 0)
+
+/-- Both checkers, both drivers and the loop agree, the drivers on the number of ticks too. -/
+private def refAgrees (n : Nat) (cs : List Formula) (r : Refutation) : Bool :=
+  Id.run ((refuteM (m := StateM Nat) (modify (· + 1)) {} n cs r).run 0) == runRef n cs r &&
+    runLoop n cs r == runRef n cs r && Kernel.refute {} n cs r == (runRef n cs r).1
+
+private def x0 : ListPoly := [([1], 1)]
+private def one : ListPoly := [([0], 1)]
+-- Splits of a disjunction of conjunctions in the middle of the list, of each comparison
+-- kind, a non-flat input list, indices past the end, and leaves of every kind.
+private def orAnd : Formula :=
+  .or (.and (.atom x0 .gt) (.and (.atom x0 .lt) .tt)) (.and .ff (.atom x0 .eq))
+private def refCases : List (List Formula × Refutation) :=
+  [([.atom one .ge, orAnd, .atom x0 .ne],
+      .branch 1 (.leaf (.clash 1 2)) (.leaf (.absurd 1))),
+    ([.atom one .ge, orAnd, .atom x0 .ne],
+      .branch 1 (.leaf (.clash 1 3)) (.leaf (.absurd 1))),
+    ([.atom one .ge, orAnd, .atom x0 .ne],
+      .branch 1 (.leaf (.clash 1 2)) (.leaf (.absurd 2))),
+    ([.and (.atom x0 .ge) (.atom x0 .le), orAnd],
+      .branch 1 (.leaf (.clash 2 3)) (.leaf (.absurd 2))),
+    ([.and (.atom x0 .ge) (.atom x0 .le), orAnd],
+      .branch 1 (.leaf (.clash 0 1)) (.leaf (.absurd 1))),
+    ([.atom x0 .ne, .atom x0 .eq], .branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1))),
+    ([.atom x0 .ge, .atom x0 .lt], .branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1))),
+    ([.atom x0 .le, .atom x0 .gt], .branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1))),
+    ([.atom x0 .le, .atom x0 .gt], .branch 0 (.leaf (.clash 0 1)) (.leaf (.absurd 0))),
+    ([.atom x0 .le, .atom x0 .gt], .branch 5 (.leaf (.clash 0 1)) (.leaf (.clash 0 1))),
+    ([.atom x0 .eq], .branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 0))),
+    ([.atom one .lt], .leaf (.constant 0)),
+    ([.atom one .lt], .leaf (.constant 1)),
+    ([.atom x0 .gt, .atom x0 .lt], .leaf (.combine [(0, 1), (1, 1)] [] [])),
+    ([.atom x0 .gt, .atom x0 .ne], .leaf (.psatz [⟨[0, 1, 1], [], 1⟩] [])),
+    ([.atom [([1, 0], 1)] .gt, .atom [([0, 1], 1)] .lt],
+      .swap 0 (.leaf (.combine [(0, 1), (1, 1)] [] []))),
+    ([.atom [([1, 0], 1)] .gt], .swap 2 (.leaf (.absurd 0)))]
+#guard refCases.all fun (cs, r) => refAgrees 2 cs r
+#guard refCases.map (fun (cs, r) => (runRef 2 cs r).1) ==
+  [true, false, false, true, false, true, true, true, false, false, false, true, false, true,
+    false, false, false]
+-- Elimination nodes, on both checkers.
+#guard refAgrees 2 (expand [nnf true belowNeg])
+  (.elim (.leaf (.combine [(0, 1), (1, 1)] [] [[([0, 1], 1)]])))
+#guard cubicRef.all fun r => refAgrees 2 (expand [nnf false cubicImp]) r &&
+  (runRef 2 (expand [nnf false cubicImp]) r).1 && 1 < (runRef 2 (expand [nnf false cubicImp]) r).2
+-- A chain of 100000 splits, each closing its left branch, in constant native stack.
+private def chainLen : Nat := 100000
+private def chainCs : List Formula := List.replicate chainLen (.atom one .ne) ++ [.ff]
+private def chain : Refutation :=
+  (List.range chainLen).foldr (fun i r => .branch i (.leaf (.constant i)) r)
+    (.leaf (.absurd chainLen))
+#guard Kernel.refute {} 0 chainCs chain
+-- The cutoff between the list driver and the loop: a chain of `j` splits has `2j + 1` nodes.
+private def shortChain (j : Nat) : Refutation :=
+  (List.range j).foldr (fun i r => .branch i (.leaf (.constant i)) r) (.leaf (.absurd j))
+#guard ((List.range 20).map fun j => (shortChain j).within 32) ==
+  (List.range 20).map fun j => decide (2 * j + 1 ≤ 32)
+#guard (Refutation.elim (.swap 0 (.leaf (.absurd 0)))).within 3 &&
+  !(Refutation.elim (.swap 0 (.leaf (.absurd 0)))).within 2
+-- The same splits nested in the left branches, so that 100000 right branches wait.
+private def chainLeft : Refutation :=
+  (List.range chainLen).foldr (fun i r => .branch i r (.leaf (.absurd chainLen)))
+    (.leaf (.constant 0))
+#guard Kernel.refute {} 0 chainCs chainLeft
+-- A rejected left branch: the right case, a conjunction nested 1000000 deep, is never expanded.
+private def deepAnd : Formula :=
+  (List.range 1000000).foldr (fun _ φ => .and (.atom one .gt) φ) (.atom one .gt)
+#guard runLoop 0 [.or .tt deepAnd] (.branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 0))) ==
+  (false, 1)
+#guard Id.run ((refuteM (m := StateM Nat) (modify (· + 1)) {} 0 chainCs chain).run 0) ==
+  (true, chainLen)
+-- Products: a repeated `≠` premise squared once, a zero factor, on both premise readers.
+private def neCs : List Formula := [.atom x0 .ne, .atom [] .ge, .atom (ListPoly.add x0 one) .gt]
+private def neProducts : List (List Product) :=
+  [[⟨[0, 0, 2], [], 1⟩, ⟨[0], [x0], 2⟩], [⟨[0, 1], [], 1⟩], [⟨[1, 5], [], 1⟩],
+    (List.range 6).map fun i => ⟨List.replicate (i + 1) 0 ++ [2], [one], i⟩,
+    (List.range 3).map fun i => ⟨List.replicate 9 (i % 3), [], 1⟩]
+#guard neProducts.all fun ts => productValues neCs ts == RefuteRef.productValues neCs ts
+example : neProducts.all fun ts => productValues neCs ts == RefuteRef.productValues neCs ts := by
+  decide
+private def prodCases : List (List ListPoly) :=
+  [[], [x0], [x0, one], [x0, [], one], [[], x0], [x0, x0, ListPoly.add x0 one, one],
+    List.replicate 12 (ListPoly.add x0 one)]
+#guard prodCases.all fun ps => prodList ps == RefuteRef.prodList ps
+
 end Hex.VirtualSubst.Conformance

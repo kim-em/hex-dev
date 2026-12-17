@@ -426,7 +426,10 @@ conjuncts it uses, which is the projection weakening; replacing a conjunct by
 a checked consequence is not implemented. `Kernel.proveForall` refutes the
 negated matrix of a universal closure, and `refuteSentence_correct` proves a
 universal sentence. Checking costs one pass per certificate node, so the
-certificate's size bounds the replay. The reference producer eliminates every
+certificate's size bounds the replay. Compiled checking of refutations above 32 nodes keeps the
+conjuncts in `Seq` (`HexVirtualSubst/Seq.lean`), a persistent height-balanced
+sequence: a split costs logarithmic time in the number of conjuncts plus the
+replaced case, and pending branches wait on a worklist, not the native stack. The reference producer eliminates every
 coordinate and splits the constant branches, charging every node to one work
 budget shared by both cases of a split (the tactic's `maxSearch`). At each
 elimination it ranks and tries the coordinates as `Kernel.qe` does for one
