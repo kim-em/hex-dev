@@ -81,6 +81,8 @@ theorem den_add_ofPoly (p : DensePoly K) (f : RationalFn K) : (ofPoly p + f).den
     rw [he] at h
     simpa only [Lean.Grind.Semiring.one_mul] using h
 
+/-- Division with remainder has a unique quotient: two decompositions of `a`
+by a nonzero `b`, each with remainder smaller than `b`, share their quotient. -/
 private theorem quotient_unique {a b q r q' r' : DensePoly K} (hb : b ≠ 0)
     (h : a = q * b + r) (h' : a = q' * b + r')
     (hr : r.size < b.size) (hr' : r'.size < b.size) : q = q' := by

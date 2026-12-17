@@ -71,6 +71,8 @@ theorem Represents.eq_of_cross {f g : RationalFn K} {a b c d : DensePoly K}
   unfold Represents at hf hg
   grind
 
+/-- The polynomial derivative is additive; rational-function differentiation
+uses this for numerators. -/
 private theorem poly_derivative_add (p q : DensePoly K) :
     (p + q).derivative = p.derivative + q.derivative := by
   apply ext_coeff
