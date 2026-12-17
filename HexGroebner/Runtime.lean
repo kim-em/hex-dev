@@ -335,6 +335,89 @@ def allocate (limits : Limits) (amount : Nat) : Computation Unit := do
   if amount ≥ USize.size then throw (.representation .address)
   set { s with statistics.allocatedBytes := allocated }
 
+/-! Compiled twins of `spend` and `allocate`. Each returns the workspace
+unchanged on failure, so the compiled `{ s with statistics.work := work }`
+keeps `s` alive while it updates `statistics` and copies the whole
+`Statistics` record on every charge. The twins update the counter in a
+separate non-inlined function that owns the workspace, so the record is
+updated in place. -/
+
+/-- `{ s with statistics.work := work }`, updating `statistics` in place. -/
+@[noinline] def withWork (s : Workspace) (work : Nat) : Workspace :=
+  match s with
+  | ⟨table, statistics, support⟩ => ⟨table, { statistics with work }, support⟩
+
+/-- `{ s with statistics.allocatedBytes := allocatedBytes }`, updating
+`statistics` in place. -/
+@[noinline] def withAllocated (s : Workspace) (allocatedBytes : Nat) : Workspace :=
+  match s with
+  | ⟨table, statistics, support⟩ => ⟨table, { statistics with allocatedBytes }, support⟩
+
+/-- Compiled `spend` (`spend_eq_spendFast`). -/
+@[inline] def spendFast (limits : Limits) (amount : Nat) : Computation Unit :=
+  ExceptT.mk fun s =>
+    let work := s.statistics.work + amount
+    if work > limits.work then (.error (.exhausted .work), s) else (.ok (), withWork s work)
+
+private theorem run_bind {α β : Type} (x : Computation α) (f : α → Computation β) (s : Workspace) :
+    (x >>= f).run.run s = match x.run.run s with
+      | (.ok a, s') => (f a).run.run s'
+      | (.error e, s') => (.error e, s') := by
+  simp only [ExceptT.run_bind, StateT.run_bind]
+  rcases x.run.run s with ⟨_ | _, _⟩ <;> rfl
+
+private theorem run_get (s : Workspace) : (get : Computation Workspace).run.run s = (.ok s, s) := rfl
+
+private theorem run_set (s s' : Workspace) : (set s' : Computation PUnit).run.run s = (.ok (), s') := rfl
+
+private theorem run_throw {α : Type} (e : ComputeError) (s : Workspace) :
+    (throw e : Computation α).run.run s = (.error e, s) := rfl
+
+@[csimp] theorem spend_eq_spendFast : @spend = @spendFast := by
+  funext limits amount s
+  show (spend limits amount).run.run s = (spendFast limits amount).run.run s
+  obtain ⟨table, statistics, support⟩ := s
+  by_cases h : statistics.work + amount > limits.work <;>
+    simp only [spend, run_bind, run_get, run_throw, run_set, h, ite_true, ite_false] <;>
+    simp only [spendFast, ExceptT.run_mk, StateT.run, h, ite_true, ite_false] <;> rfl
+
+/-- Compiled `spendEach` (`spendEach_eq_spendEachFast`). -/
+@[inline] def spendEachFast (limits : Limits) (count unit : Nat) : Computation Unit :=
+  ExceptT.mk fun s =>
+    if count == 0 then (.ok (), s) else
+    let work := s.statistics.work + count * unit
+    if work ≤ limits.work then (.ok (), withWork s work)
+    else (.error (.exhausted .work),
+      withWork s (s.statistics.work + (limits.work - s.statistics.work) / unit * unit))
+
+@[csimp] theorem spendEach_eq_spendEachFast : @spendEach = @spendEachFast := by
+  funext limits count unit s
+  show (spendEach limits count unit).run.run s = (spendEachFast limits count unit).run.run s
+  obtain ⟨table, statistics, support⟩ := s
+  by_cases h : (count == 0) = true <;>
+  by_cases h' : statistics.work + count * unit ≤ limits.work <;>
+    simp only [spendEach, run_bind, run_get, run_throw, run_set, h, h', ite_true, ite_false,
+      Bool.false_eq_true] <;>
+    simp only [spendEachFast, ExceptT.run_mk, StateT.run, h, h', ite_true, ite_false,
+      Bool.false_eq_true] <;> rfl
+
+/-- Compiled `allocate` (`allocate_eq_allocateFast`). -/
+@[inline] def allocateFast (limits : Limits) (amount : Nat) : Computation Unit :=
+  ExceptT.mk fun s =>
+    let allocated := s.statistics.allocatedBytes + amount
+    if allocated + s.table.bytes > limits.packedBytes then (.error (.exhausted .packedBytes), s)
+    else if amount ≥ USize.size then (.error (.representation .address), s)
+    else (.ok (), withAllocated s allocated)
+
+@[csimp] theorem allocate_eq_allocateFast : @allocate = @allocateFast := by
+  funext limits amount s
+  show (allocate limits amount).run.run s = (allocateFast limits amount).run.run s
+  obtain ⟨table, statistics, support⟩ := s
+  by_cases h : statistics.allocatedBytes + amount + table.bytes > limits.packedBytes <;>
+  by_cases h' : amount ≥ USize.size <;>
+    simp only [allocate, run_bind, run_get, run_throw, run_set, h, h', ite_true, ite_false] <;>
+    simp only [allocateFast, ExceptT.run_mk, StateT.run, h, h', ite_true, ite_false] <;> rfl
+
 /-- Move scratch buffers out of the state before calling an owned operation.
 Invalid internal geometry discards scratch only; charged state is preserved.
 A later raw retry after that representation error must reserve fresh payload;
