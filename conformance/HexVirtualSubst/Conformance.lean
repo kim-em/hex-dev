@@ -359,6 +359,27 @@ private def cubeSquare : Formula :=
 #guard Kernel.elim 0 (.atom two .eq) { maxSteps := 1 } == .declined .stepBudget
 #guard (Kernel.elim 0 (.atom two .eq) { maxSteps := 2 }) matches .success _
 #guard Kernel.elim 0 (.atom two .eq) { maxNodes := 0 } == .declined .nodeBudget
+-- Equal atom polynomials share their coefficients and their sign at each point:
+-- the disjuncts agree with substitution occurrence by occurrence, and the term
+-- budget trips at the same occurrence.
+private def sA : ListPoly := [([1, 0], -1), ([0, 1], 1)]
+private def sB : ListPoly := [([0, 0], -2), ([0, 1], 1)]
+private def shared : Formula :=
+  .and (.atom sA .gt) (.or (.atom sA .le) (.and (.atom sB .lt) (.not (.atom sA .ne))))
+#guard Kernel.disjuncts 1 shared {} (Kernel.elimSet 1 shared) 0 0 ==
+  .success ((Kernel.elimSet 1 shared).map fun t => mkAnd t.guard (substitute 1 t.point shared))
+-- With a symbolic leading coefficient: the linear root's guard drops the known-zero
+-- coefficient, and at `ε` the source polynomial's own zero sign is dropped.
+private def sQ : ListPoly := [([1, 2], 1), ([0, 1], 1), ([0, 0], -1)]
+private def sharedQ : Formula :=
+  .and (.atom sQ .gt) (.or (.atom sQ .lt) (.or (.atom sQ .ne) (.atom sQ .eq)))
+#guard Kernel.disjuncts 1 sharedQ {} (Kernel.elimSet 1 sharedQ) 0 0 ==
+  .success ((Kernel.elimSet 1 sharedQ).map fun t => mkAnd t.guard (substitute 1 t.point sharedQ))
+private def sharedCaps : List Bool :=
+  [0, 12, 25, 26, 1000].map fun k =>
+    Kernel.disjuncts 1 shared { maxTerms := k } (Kernel.elimSet 1 shared) 0 0 matches .success _
+#guard sharedCaps == [false, false, false, true, true]
+example : sharedCaps = [false, false, false, true, true] := by decide
 #guard Kernel.elim 3 quad.not { maxTerms := 1 } == .declined .termBudget
 -- The node budget of `∀` applies to the simplified output, after the outer
 -- negation: the negated fifteen-node disjunction simplifies to `x² - 4 < 0`.

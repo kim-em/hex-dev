@@ -23,7 +23,8 @@ pivot's root in Gauss substitution.
 Two chains grow by one literal per level, exposed only by simplification, a
 third alternates connectives, the output of the affine elimination is simplified,
 and an `↔` chain is decided closed. A certificate trace replays repeated local
-rewrites of one atom of a large formula.
+rewrites of one atom of a large formula, and an elimination substitutes many
+occurrences of a few polynomials.
 Result checksums traverse the whole output.
 -/
 
@@ -442,6 +443,26 @@ replacing atoms (`applyTraceImpl`): `Θ(k)`. -/
 setup_benchmark replay k => k with prep := prepReplay
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `k` affine atoms over four distinct polynomials `x - (j+1)*y`, `j = i % 4`,
+with comparisons cycling through `>`, `≥`, `<`, `≤`. -/
+def prepRepeated (k : Nat) : Formula :=
+  conj ((List.range k).map fun (i : Nat) =>
+    .atom [([1, 0], -(((i % 4 : Nat) : Int) + 1)), ([0, 1], 1)]
+      ([Cmp.gt, .ge, .lt, .le].getD (i / 4 % 4) .gt))
+def repeated (φ : Formula) := Kernel.elim 1 φ
+
+/- Cost model: `min k 4` distinct boundaries give at most nine test points; at
+each, the sign of each distinct polynomial is computed once and each of the `k`
+occurrences reads it and builds its comparison (`disjunctsImpl`): `Θ(k)`. -/
+setup_benchmark repeated k => k with prep := prepRepeated
+  where {
+    paramSchedule := .custom #[64, 128, 256, 512, 1024]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3
