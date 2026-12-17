@@ -2012,10 +2012,13 @@ private theorem filter_mergeSort (l : PolyList κ) (k : List Nat) :
   have hperm := (List.mergeSort_perm l geExp).filter (fun t => decide (t.1 = k))
   exact (hsub2.eq_of_length hperm.length_eq.symm).symm
 
-/-- Compiled `normalize`: return strictly descending input unchanged, otherwise
-sort the reversed input stably and combine each run of equal exponents. -/
+/-- Compiled `normalize`: return strictly descending input unchanged, insert
+short input term by term, and otherwise sort the reversed input stably and
+combine each run of equal exponents. -/
 def normalizeImpl [Zero κ] [Add κ] [DecidableEq κ] (ts : PolyList κ) : PolyList κ :=
-  if isDescending ts then ts else combine (ts.reverse.mergeSort geExp)
+  if isDescending ts then ts
+  else if ts.length ≤ 16 then normalize ts
+  else combine (ts.reverse.mergeSort geExp)
 
 /-- Compile `normalize` in `O(t log t)` exponent comparisons, linear on
 strictly descending input. -/
@@ -2025,6 +2028,8 @@ strictly descending input. -/
   split
   next h => exact normalize_of_descending (descending_of_isDescending h)
   next =>
+    split
+    next => rfl
     have hs : WeaklyDescending (ts.reverse.mergeSort geExp) :=
       (List.pairwise_mergeSort geExp_trans geExp_total _).imp
         (fun h => geExp_iff.mp h)
