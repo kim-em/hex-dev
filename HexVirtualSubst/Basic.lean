@@ -218,7 +218,7 @@ theorem fold_nodeCount (φ : Formula) (b : Nat) :
 
 /-- `nodeCount`, recursing natively to depth `k` and walking the subformulas below it
 (`nodeCountCut_eq`). -/
-def nodeCountCut : Nat → Formula → Nat
+def nodeCountCut : Nat → @& Formula → Nat
   | 0, φ => walk (fun n _ => n + 1) 0 [φ]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => 1
   | k + 1, .not p => 1 + nodeCountCut k p
@@ -258,7 +258,7 @@ theorem fold_termCount (φ : Formula) (b : Nat) : fold addTerms b φ = b + termC
 
 /-- `termCount`, recursing natively to depth `k` and walking the subformulas below it
 (`termCountCut_eq`). -/
-def termCountCut : Nat → Formula → Nat
+def termCountCut : Nat → @& Formula → Nat
   | 0, φ => walk addTerms 0 [φ]
   | _ + 1, .atom p _ => p.length
   | _ + 1, .tt | _ + 1, .ff => 0
@@ -300,7 +300,7 @@ theorem fold_polys (φ : Formula) (acc : List ListPoly) : fold consPoly acc φ =
 
 /-- `polysOnto`, recursing natively to depth `k` and walking the subformulas below it, right
 child first so that prepending keeps the atoms in left-to-right order (`polysCut_eq`). -/
-def polysCut : Nat → Formula → List ListPoly → List ListPoly
+def polysCut : Nat → @& Formula → List ListPoly → List ListPoly
   | 0, φ, acc => walk consPoly acc [φ]
   | _ + 1, .atom p _, acc => p :: acc
   | _ + 1, .tt, acc | _ + 1, .ff, acc => acc
@@ -363,7 +363,7 @@ theorem fold_lastDegree (n : Nat) (φ : Formula) (d : Nat) :
 
 /-- `lastDegree n`, recursing natively to depth `k` and walking the subformulas below it
 (`lastDegreeCut_eq`). -/
-def lastDegreeCut (n : Nat) : Nat → Formula → Nat
+def lastDegreeCut (n : Nat) : Nat → @& Formula → Nat
   | 0, φ => walk (maxDegree n) 0 [φ]
   | _ + 1, .atom p _ => ListPoly.lastDegree n p
   | _ + 1, .tt | _ + 1, .ff => 0
@@ -455,7 +455,7 @@ theorem normalizeAtoms_eq_mapAtoms (φ : Formula) :
 
 /-- `normalizeAtoms`, recursing natively to depth `k` and rebuilding the subformulas below it
 with `mapGo` (`normalizeCut_eq`). -/
-def normalizeCut : Nat → Formula → Formula
+def normalizeCut : Nat → @& Formula → Formula
   | 0, φ => mapGo (fun p c => .atom (MvPoly.Kernel.normalize p) c) [.visit φ] []
   | _ + 1, .atom p c => .atom (MvPoly.Kernel.normalize p) c
   | _ + 1, .tt => .tt
@@ -849,7 +849,7 @@ theorem cmpGo_cons (φ : Formula) :
 
 /-- `cmp`, recursing natively to depth `k` and comparing the subformulas below it with
 `cmpGo` (`cmpCut_eq`). -/
-def cmpCut : Nat → Formula → Formula → Ordering
+def cmpCut : Nat → @& Formula → @& Formula → Ordering
   | 0, φ, ψ => cmpGo [(φ, ψ)]
   | _ + 1, .atom p c, .atom q d => (ListPoly.cmp p q).then (compare (cmpRank c) (cmpRank d))
   | k + 1, .not p, .not q => cmpCut k p q

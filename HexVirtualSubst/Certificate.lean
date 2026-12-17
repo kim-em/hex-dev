@@ -109,7 +109,7 @@ theorem signGo_inl (σ : ListPoly → Int) :
 
 /-- `signEval σ`, recursing natively to depth `k` and evaluating the subformulas below it with
 `signGo` (`signCut_eq`). -/
-def signCut (σ : ListPoly → Int) : Nat → Formula → Bool
+def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
   | 0, φ => signGo σ (.inl φ) []
   | _ + 1, .atom p c => evalCmp c (σ p)
   | _ + 1, .tt => true
