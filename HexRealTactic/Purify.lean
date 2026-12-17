@@ -217,11 +217,13 @@ def scalarTy? (ty : Expr) : MetaM (Option Scalar) := do
 def scalarCasts : List Name :=
   [``Int.cast, ``Nat.cast, ``Rat.cast, ``RatCast.ratCast, ``Int.ofNat, ``Rat.ofInt]
 
-/-- Whether `inst` is the standard `HDiv ℝ ℝ ℝ`, up to instance unfolding. -/
+/-- Whether `inst` is the standard `HDiv ℝ ℝ ℝ`, up to instance unfolding. The standard
+instance is synthesized without the local context, whose instances instance search would try
+first: a local `[HDiv ℝ ℝ ℝ]` is not standard. -/
 def standardDiv (inst : Expr) : MetaM Bool := do
   if inst.hasLooseBVars || inst.hasMVar then return false
   let real := mkConst ``Real
-  let std ← synthInstance (mkApp3 (mkConst ``HDiv [0, 0, 0]) real real real)
+  let std ← withLCtx {} {} <| synthInstance (mkApp3 (mkConst ``HDiv [0, 0, 0]) real real real)
   withNewMCtxDepth <| withReducibleAndInstances <| isDefEq inst std
 
 mutual

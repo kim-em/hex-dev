@@ -858,6 +858,12 @@ example (x y : ℝ) (h : x ∈ Set.Ioo (Real.sqrt y) 1) : 0 < x := by rcf
 #guard_msgs (substring := true) in
 example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x 1 = 7 := by rcf
 
+-- So is a division under a local instance, which `x / 1` elaborates to here: the standard
+-- instance is not looked up among the local ones.
+/-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example [HDiv ℝ ℝ ℝ] (x : ℝ) : x / 1 = x := by rcf
+
 -- An interval of naturals is not read: its endpoint is not purified.
 example (x : ℝ) (n k : ℕ) (_ : k ∈ Set.Ici (Nat.succ n)) : 0 ≤ Real.sqrt x := by rcf
 

@@ -260,7 +260,9 @@ metadata and beta-reduction at the head of a side, or by `positivity`, or by `no
 is closed. The other rows are *opaque*: a weakening. A constraint is stated
 on the term exactly as it occurs, once the term is checked to be
 definitionally the operation of its row; an operation under another
-instance, such as a division by a non-standard `HDiv ℝ ℝ ℝ`, is opaque.
+instance, such as a division by a non-standard `HDiv ℝ ℝ ℝ`, is opaque. The
+standard instance is the one found without the local context, so a division
+under a local instance `[HDiv ℝ ℝ ℝ]` is opaque too.
 
 The leading block of `∀ x : ℝ` binders of the target, with the antecedents
 between them, is introduced first when the target has a term to purify, so
