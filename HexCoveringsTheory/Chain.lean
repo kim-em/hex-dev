@@ -938,7 +938,7 @@ theorem run_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
         omega
       have hCurr1 := hCurr
       rw [hsc, hone'] at hCurr1
-      simp only [DensePoly.subresultantAux, hpz, ↓reduceIte, resOf, hlast, hsc, hone', h]
+      simp only [DensePoly.subresultantAux_succ, hpz, ↓reduceIte, resOf, hlast, hsc, hone', h]
       exact hCurr1
     next hone' =>
     set D : RealFormula.Poly k := DensePoly.negOnePow (δ + 1) * lp * hS ^ δ with hD
@@ -955,7 +955,7 @@ theorem run_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
         rw [hrem, hnext]
         show (DensePoly.scale D (DensePoly.ofList [])).isZero = true
         rw [DensePoly.ofList_nil, DensePoly.scale_zero_right]; rfl
-      simp only [DensePoly.subresultantAux, hpz, ↓reduceIte, resOf, hlast, hsc, hone', h]
+      simp only [DensePoly.subresultantAux_succ, hpz, ↓reduceIte, resOf, hlast, hsc, hone', h]
       rfl
     next hnext =>
     obtain ⟨hntop', h⟩ := h
@@ -980,7 +980,7 @@ theorem run_sound : ∀ (steps : List Step) (Lp Lc : List KPoly) (hv r : KPoly)
           hN0
     have hstep' : DensePoly.subresultantAux (Fp (k := k) Lp) (Fp (k := k) Lc) hS chain (fuel + 1) =
         DensePoly.subresultantAux (Fp (k := k) Lc) (Fp (k := k) s.next) H (chain.push (Fp (k := k) s.next)) fuel := by
-      simp only [DensePoly.subresultantAux, hp0, Bool.false_eq_true, ↓reduceIte, hdelta, hdiv,
+      simp only [DensePoly.subresultantAux_succ, hp0, Bool.false_eq_true, ↓reduceIte, hdelta, hdiv,
         hn0, hCurrδ]
     rw [hstep']
     exact run_sound rest Lc s.next s.h r (chain.push (Fp (k := k) s.next)) fuel hc hnv hctop hntop'

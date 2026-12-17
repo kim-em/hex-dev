@@ -112,14 +112,14 @@ private theorem auxExt_size_le {S : Type u} [Lean.Grind.CommRing S]
       let q := qr.1
       let p := qr.2
       cases hp : p.isZero with
-      | true => simp [DensePoly.subresultantAuxExt, qr, p, hp]
+      | true => simp [DensePoly.subresultantAuxExt_succ, qr, p, hp]
       | false =>
           let divisor := DensePoly.negOnePow (delta + 1) *
             prev.leadingCoeff * powNat hPrev delta
           let next := DensePoly.divScalarImpl p divisor
           cases hnext : next.isZero with
           | true =>
-              simp [DensePoly.subresultantAuxExt, delta, qr, p, hp,
+              simp [DensePoly.subresultantAuxExt_succ, delta, qr, p, hp,
                 divisor, next, hnext]
           | false =>
               let a := powNat curr.leadingCoeff (delta + 1)
@@ -134,7 +134,7 @@ private theorem auxExt_size_le {S : Type u} [Lean.Grind.CommRing S]
                     nextU nextV (chain.push (nextU, nextV, next)) fuel).size :=
                 Nat.le_trans (Nat.le_succ chain.size) (by
                   simpa only [Array.size_push] using hrec)
-              simpa [DensePoly.subresultantAuxExt, delta, hCurr, qr, q, p, hp,
+              simpa [DensePoly.subresultantAuxExt_succ, delta, hCurr, qr, q, p, hp,
                 divisor, next, hnext, a, nextU, nextV] using hbound
 
 /-- A degree-ordered extended Brown run retains its two input entries. -/
@@ -422,7 +422,7 @@ private theorem auxExt_last_dvd_fraction {S : Type u}
           have hdprev : DensePoly.Fraction.map curr ∣
               DensePoly.Fraction.map prev :=
             denseDvd_of_scale hcMap hscaleDvd
-          simp only [DensePoly.subresultantAuxExt, qr, p,
+          simp only [DensePoly.subresultantAuxExt_succ, qr, p,
             hpzero, ↓reduceIte]
           rw [hlast]
           exact ⟨hdprev, denseDvd_refl _⟩
@@ -506,7 +506,7 @@ private theorem auxExt_last_dvd_fraction {S : Type u}
               DensePoly.Fraction.map prev := denseDvd_of_scale hcMap hdscale
           have hout : DensePoly.subresultantAuxExt prev curr hPrev
               prevU prevV currU currV chain (fuel + 1) = out := by
-            simp only [DensePoly.subresultantAuxExt, hpzeroRaw,
+            simp only [DensePoly.subresultantAuxExt_succ, hpzeroRaw,
               Bool.false_eq_true, ↓reduceIte]
             change (if nextImpl.isZero = true then chain else
               DensePoly.subresultantAuxExt curr nextImpl hCurr

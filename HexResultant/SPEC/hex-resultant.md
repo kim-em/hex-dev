@@ -15,8 +15,8 @@ successive number-field extensions. The last consumer lives in
 A naive implementation could form the `(n+m) × (n+m)` Sylvester matrix
 and take its Bareiss determinant. That costs `O((n+m)³)` coefficient
 operations. The subresultant chain reaches the same value in at most
-`min(n, m) + 1` pseudo-division calls, `O(n·m)` coefficient operations
-total. Intermediate coefficients in both algorithms are (up to sign)
+`min(n, m) + 1` pseudo-division calls, `O((n + 1)(m + 1))` coefficient
+operations total (`O(n·m)` for positive degrees). Intermediate coefficients in both algorithms are (up to sign)
 minors of the Sylvester matrix, so both have the same well-controlled
 coefficient growth: bit-length `O((n+m) · (log(n+m) + log ‖f‖∞ +
 log ‖g‖∞))` over `R = Int`. The saving is the operation count, a
@@ -354,6 +354,10 @@ Gᵢ`, and `hPrev = hᵢ₋₁`. One step is exactly
 ```text
 δ := deg prev - deg curr
 hCurr := divExp (lc curr) hPrev δ
+
+if deg curr = 0:
+  return (chain, hCurr)
+
 p := prem prev curr
 
 if p = 0:
@@ -364,6 +368,12 @@ next := divScalar p divisor
 
 continue with (chain.push next, curr, next, hCurr)
 ```
+
+A constant `curr` stops the run before the pseudo-division: the
+pseudo-remainder by a nonzero constant is zero by size alone
+(`pseudoDivMod_remainder_lt`), so the check only skips forming a discarded
+quotient, which over multivariate coefficients can dwarf the rest of the run.
+`subresultantAux_succ` restates the step without the check.
 
 Thus `hCurr = lc(curr)^δ / hPrev^(δ-1)`, and `next` is the
 coefficientwise exact quotient of `prem prev curr` by
@@ -385,7 +395,8 @@ guarantees below remain independently useful and do not depend on `BrownLaw`.
 The public chain stores exactly Brown's nonzero `G₁, …, Gₖ`. It does not
 store the generated terminal zero, gap zeros from defective subresultants, the
 auxiliary `Hᵢ`, or the scalars `hᵢ`. Termination means
-`prem Gₖ₋₁ Gₖ = 0`.
+`prem Gₖ₋₁ Gₖ = 0`; when the loop reaches a constant `Gₖ` (`k ≥ 3`) this
+holds by size and is not computed.
 
 The structural API certifies this representation independently of the value
 correspondence: every stored term is nonzero, adjacent sizes strictly decrease
@@ -461,7 +472,9 @@ Brown entry) is delivered in `SubresultantExt.lean`:
 `subresultantChainExt_law` packages the Bezout and exactness laws,
 `subresultantChainExt_values` projects the stored values onto
 `subresultantChain`, and the determinantal cofactor development lives in
-`SubresultantCofactor.lean`. `hex-poly-z-gcd` reads the terminal entry for
+`SubresultantCofactor.lean`. Its worker `subresultantAuxExt` (and the ticked
+`subresultantAuxExtM`) makes the same branch decisions as `subresultantAux`,
+including the stop at a constant `curr`. `hex-poly-z-gcd` reads the terminal entry for
 its `CoprimeWitness.constant` route and `hex-mv-gcd` for its `splitBezout`
 constructor. It does not alter the resultant or discriminant contracts.
 
@@ -608,13 +621,17 @@ External oracles: python-flint (`fmpz_poly.resultant`) and cypari2
 ## Complexity contract
 
 - `pseudoDivMod` for `f, g` of degrees `n, m` runs in
-  `O((n − m + 1) · m)` coefficient operations, the same as schoolbook
-  polynomial division.
+  `O((n − m + 1) · (m + 1))` coefficient operations, the same as schoolbook
+  polynomial division; a constant divisor (`m = 0`) still costs `O(n + 1)`.
 - For two nonzero inputs, `subresultantChain f g` stores at most
-  `min(n, m) + 2` nonzero elements. It performs exactly one fewer
-  pseudo-division calls than stored elements, including the final call whose
-  zero result is not stored, hence at most `min(n, m) + 1` calls and
-  `O(n·m)` coefficient operations total. Zero-input wrappers store at most
+  `min(n, m) + 2` nonzero elements. A chain of `k` stored elements takes
+  `k − 1` pseudo-division calls, including the final call whose zero result is
+  not stored, except that when the loop reaches a constant `curr` (`k ≥ 3`) it
+  skips that final call and takes `k − 2`. The initial division of `G₁` by
+  `G₂` always runs, even for a constant `G₂`. Hence at most `min(n, m) + 1`
+  calls and
+  `O((n + 1)(m + 1))` coefficient operations total (`O(n·m)` for positive
+  degrees; a constant input still costs one linear pseudo-division). Zero-input wrappers store at most
   one element and perform no pseudo-division. Over `R = Int`, intermediate coefficients have
   bit-length `O((n+m) · (log(n+m) + log ‖f‖∞ + log ‖g‖∞))`, since
   every chain element's coefficients are (up to sign) minors of the
