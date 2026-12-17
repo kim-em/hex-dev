@@ -66,9 +66,10 @@ mutual
         (r : MvPoly n R cmp')
         (left right : Content R E n cmp') (rest : Coprime R E n cmp') :
         Coprime R E (n + 1) cmp
-    /-- One probe per variable at the prime `P`, either absent (one polynomial is constant in that
-    variable) or a point at which both images keep their degree and have a constant gcd, together
-    with weights `u`, `v` on coefficients whose weighted sum over the two polynomials is `1`. -/
+    /-- One probe per variable at the prime `P`, either absent (one polynomial is a nonzero
+    constant in that variable) or a point at which both images keep their degree and have a
+    nonzero constant gcd, together with weights `u`, `v` on coefficients whose weighted sum over
+    the two polynomials is `1`. -/
     | probes {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
         (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)

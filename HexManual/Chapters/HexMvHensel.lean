@@ -111,8 +111,8 @@ polynomials of positive degree that keep their degrees and are pairwise
 coprime modulo `p`. {name}`Hex.MvHensel.witnessOf?` computes it by
 the extended Euclidean algorithm in `F_p[x]`, then lifts it one power of `p`
 at a time to `p^l`. It returns `none` when the image list is empty, when
-an image has degree zero or loses degree modulo `p`, when the images are not pairwise coprime there, or when
-the exponent is zero.
+an image is zero, is constant, or loses degree modulo `p`, when the images
+are not pairwise coprime there, or when the exponent is zero.
 
 {docstring Hex.MvHensel.witnessOf?}
 
@@ -169,7 +169,7 @@ tag := "hex-mv-hensel-lifting"
 
 {name}`Hex.MvHensel.lift` shifts the target and the leading coefficients to
 the origin and embeds each image with its leading coefficient replaced by
-the prescribed one. Stage `k` then brings in the `k`-th remaining variable:
+the prescribed shifted leading coefficient evaluated at the origin. Stage `k` then brings in the `k`-th remaining variable:
 it installs the prescribed leading coefficients restricted to the variables
 introduced so far, the new one included. Then, for each power `k` of the
 new variable from `1` up to its degree in the shifted target, it computes

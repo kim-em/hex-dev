@@ -230,7 +230,8 @@ the deterministic route: the extended subresultant PRS, recursive in the
 number of variables, which is proved always to produce a certificate the
 checker accepts. Over `Rat` the inputs are first replaced by their primitive
 integer models and the integer gcd is lifted back, with Brown's method over
-`Rat` as the next attempt; over `ZMod64 p` the probes are followed by
+`Rat` as the next attempt; over `ZMod64 p` the probes, and for `p < 2^16` a
+recursive content-fold certificate when the probes miss, are followed by
 Brown's method over the field.
 
 {docstring Hex.MvPoly.prsCert_checks}
