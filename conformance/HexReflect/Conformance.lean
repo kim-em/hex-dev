@@ -694,6 +694,51 @@ run_meta do
       let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
       logInfo m!"conversion key: self {k.agrees k}; differing in {", ".intercalate parts}"
 
+-- In characteristic `0` the key records no characteristic and no evidence,
+-- while the classification keeps the exact evidence: over `Int` the key has
+-- `char? = none` and `charInst? = none`, the ring's `charInst?` records `0`,
+-- and every remaining field still takes part in identity. A key that claims
+-- characteristic `0` or carries the classification's evidence does not agree.
+/--
+info: characteristic-0 key: characteristic none, evidence none, ring characteristic 0; self true;
+differing in source false, carrier false, view false, classification false, epoch false,
+size false, characteristic 0 false, evidence false, provider false, coefficient type false,
+coefficient instances false, cast false, interpretation false, comparator false
+-/
+#guard_msgs (whitespace := lax) in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let .success r' _ ← reifyCommRing (← add x y) | throwError "declined"
+      let s ← sealAtoms
+      let .success c _ ← convert r s .lex | throwError "declined"
+      let .success cg _ ← convert r s .grevlex | throwError "declined"
+      let k := c.key
+      let some (inst, ringChar) := r.charInst? | throwError "no classification evidence"
+      let wrap (e : Lean.Expr) : MetaM Lean.Expr := mkAppM ``id #[e]
+      let v := k.reflected
+      let variants : List (String × Hex.Reflect.ConversionKey) :=
+        [("source", { k with reflected := r'.key }),
+         ("carrier", { k with reflected := { v with carrier := mkConst ``Nat } }),
+         ("view", { k with reflected := { v with view := .commSemiring } }),
+         ("classification", { k with reflected := { v with structureId := v.structureId + 1 } }),
+         ("epoch", { k with epoch := k.epoch + 1 }),
+         ("size", { k with n := k.n + 1 }),
+         ("characteristic 0", { k with char? := some 0 }),
+         ("evidence", { k with charInst? := some inst }),
+         ("provider", { k with provider := { k.provider with name := `other } }),
+         ("coefficient type", { k with coeffType := mkConst ``Nat }),
+         ("coefficient instances", { k with coeffInstances := k.coeffInstances.pop }),
+         ("cast", { k with ofInt := ← wrap k.ofInt }),
+         ("interpretation", { k with interp := ← wrap k.interp }),
+         ("comparator", cg.key)]
+      let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
+      let evidence := if k.charInst?.isSome then "some" else "none"
+      logInfo m!"characteristic-0 key: characteristic {k.char?}, evidence {evidence}, \
+        ring characteristic {ringChar}; self {k.agrees k}; differing in {", ".intercalate parts}"
+
 -- Atom lookup: the first and the last identifier return their atoms, and the
 -- first identifier past the end is an internal failure, recorded on the session.
 /-- info: atom lookup: first true, last true, past the end failed true, failures 1 -/
