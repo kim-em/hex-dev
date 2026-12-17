@@ -22,6 +22,16 @@ variables, with any quantifier structure. It is the second method of
 {ref "hex-real-tactic"}[`rcf`], and usually the fastest on goals with more
 than one variable. It lives in `HexVirtualSubstTheory`.
 
+As for {ref "hex-real-tactic-imports"}[`rcf`], run files that use
+`virtual_subst` through `lake build`, `lake lean <file>` or the editor. Plain
+`lean` and `lake env lean` do not load the native libraries, so the tactic's
+compiled code, including the hand-off to the univariate method, runs in Lean's
+interpreter. On a strict linear system of eight inequalities with four
+parameters and four existential quantifiers, which the tactic declines by its
+size estimate, elaboration took 31 seconds under `lake env lean` against 3.6
+seconds under `lake lean`, with about 58% of the profiler samples in the
+interpreter.
+
 # The problem it solves
 %%%
 tag := "hex-virtual-subst-problem"
