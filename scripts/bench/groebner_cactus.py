@@ -104,7 +104,10 @@ position whenever they were added. It
 creates worktrees under `~/hex-cactus-work/` (never /tmp), freezes Hex at REV
 and at the previous frame's commit with `groebner_freeze.py` (or reuses
 `--previous-freeze DIR`; for the previous frame's commit the build must be
-its recorded executable), runs the input campaigns (`--jobs`, default 14),
+its recorded executable, unless `--rebuilt-previous` records that the
+previous frame's commit was rebuilt on a new host because its executable is
+gone; that frame's Hex/previous still pairs adjacent arms, but its chained
+ratio is "—" and the chain restarts from it), runs the input campaigns (`--jobs`, default 14),
 packs the capsule, appends the frame (its PR is the one that last changed
 Hex's measured sources at or before REV, read from that commit's subject;
 else `--pr N` is required), re-renders the figures and removes the
@@ -536,6 +539,7 @@ def frame_campaign(capsule: Capsule, name: str, solver: str, frame: dict) -> dic
         metas[unit] = meta
     return dict(identity(capsule, metas), cases=cases, analyses={}, method=2,
                 previous=frame.get("previous_commit"), previous_compute_sha256=previous,
+                previous_rebuilt=bool(frame.get("previous_rebuilt")),
                 limits=limits, coverage=coverage, host=frame.get("host"), corpus=corpus, base=base)
 
 
@@ -673,6 +677,7 @@ def load(records_path: Path = RECORDS) -> dict:
                            result=result, fingerprint=data["fingerprint"], compute_sha256=data["compute_sha256"],
                            msolve_build=data["build"], method=data["method"], previous=data.get("previous"),
                            previous_compute_sha256=data.get("previous_compute_sha256"),
+                           previous_rebuilt=data.get("previous_rebuilt", False),
                            step=pair_ratios(cases, "A", "P") if data["method"] == 2 else None,
                            cpu=pair_ratios(cases, "A", "B", cpu=True) if data["method"] == 2 else None,
                            unsolved=sorted(c for c, e in cases.items() if not solved(e, "A")),
@@ -692,6 +697,12 @@ def load(records_path: Path = RECORDS) -> dict:
             continue
         before = [g for g in frames if g["commit"] == f["previous"] and g["order"] < f["order"]]
         earlier = [g for g in frames if g["order"] < f["order"]]
+        if before and f["previous_rebuilt"]:
+            # A rebuild of the previous frame's commit on another host: its
+            # executable differs from the recorded one, so the chain restarts.
+            if before[0]["compute_sha256"] == f["previous_compute_sha256"]:
+                raise ValueError(f"{f['commit'][:9]}: its previous arm is marked rebuilt but is the recorded executable")
+            continue
         if before:
             if before[0]["compute_sha256"] != f["previous_compute_sha256"]:
                 raise ValueError(f"{f['commit'][:9]}: its previous arm is not the Hex of an earlier frame")
@@ -1551,16 +1562,20 @@ def unit_cost(seconds: list | None, full: bool) -> float:
 def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
                   previous_freeze: Path | None = None, base: str | None = None,
                   freeze: Path | None = None, tree: Path | None = None,
-                  host: str | None = None, corpus_name: str = DEFAULT_CORPUS) -> tuple[Path, Path, Path]:
+                  host: str | None = None, corpus_name: str = DEFAULT_CORPUS,
+                  rebuilt_previous: bool = False) -> tuple[Path, Path, Path]:
     """Method 2: freeze Hex at `commit` and at `base` (default the previous
     frame's commit), then run one three-arm campaign per input, longest
     expected first, `jobs` at a time, each on its own leased CPU. `freeze`
     (with the harness `tree` it was built in) and `previous_freeze` reuse
     builds. `host` describes the measuring machine, never by its name.
     `corpus_name` selects the corpus; inputs the previous frame did not
-    measure run the full three-arm schedule. Returns (sweep, freeze,
-    previous freeze)."""
+    measure run the full three-arm schedule. `rebuilt_previous` accepts a
+    build of the previous frame's commit that is not its recorded executable
+    (a host change) and records it. Returns (sweep, freeze, previous freeze)."""
     base = base or previous["commit"]
+    if rebuilt_previous and base != previous["commit"]:
+        raise SystemExit("--rebuilt-previous applies only to the previous frame's commit")
     env = measure_env(work)
     suite = corpus(work, corpus_name)
     builds = {}
@@ -1579,16 +1594,18 @@ def measure_frame(commit: str, work: Path, previous: dict, jobs: int = JOBS,
     if json.loads((freeze / "manifest.json").read_text())["commit"] != commit:
         raise SystemExit(f"{freeze} is not a build of {commit[:9]}")
     built = json.loads((previous_freeze / "manifest.json").read_text())
-    if built["commit"] != base or (base == previous["commit"]
-                                   and built["binary_sha256"]["compute"] != previous["compute_sha256"]):
-        raise SystemExit(f"the previous arm's build is not the Hex of {base[:9]}")
+    rebuilt = base == previous["commit"] and built["binary_sha256"]["compute"] != previous["compute_sha256"]
+    if built["commit"] != base or (rebuilt and not rebuilt_previous):
+        raise SystemExit(f"the previous arm's build is not the Hex of {base[:9]}"
+                         + ("; pass --rebuilt-previous if its executable is gone" if built["commit"] == base else ""))
     planned = {case for names in family_cases(suite).values() for case in names}
     coverage = sorted(set(previous["unsolved"]) & planned)
     sweep = work / "sweep"
     sweep.mkdir()
     (sweep / "frame.json").write_text(json.dumps(dict(
         method=2, description=METHODS[2], previous_commit=base,
-        previous_compute_sha256=built["binary_sha256"]["compute"], orders=ORDERS,
+        previous_compute_sha256=built["binary_sha256"]["compute"], **({"previous_rebuilt": True} if rebuilt else {}),
+        orders=ORDERS,
         coverage_orders=COVERAGE_ORDERS, coverage=coverage, jobs=jobs, limits=LIMITS,
         **({"host": host} if host else {}), **({"corpus": corpus_name} if corpus_name != "v2" else {})),
         indent=2) + "\n")
@@ -1950,6 +1967,9 @@ def main(argv=None) -> int:
             a.add_argument("--note", help="note shown with the frame in the ratio table")
             a.add_argument("--parent", action="store_true",
                            help="time the commit's first parent as the previous arm, isolating one PR")
+            a.add_argument("--rebuilt-previous", action="store_true",
+                           help="accept a rebuild of the previous frame's commit whose recorded executable is gone "
+                                "(a host change); the chained ratio restarts from this frame")
             a.add_argument("--host", help="describe the measuring machine in frame.json, never by its name")
             a.add_argument("--corpus", choices=sorted(corpora()), default=DEFAULT_CORPUS,
                            help=f"fixed corpus to measure (default {DEFAULT_CORPUS})")
@@ -1991,6 +2011,8 @@ def main(argv=None) -> int:
             raise SystemExit(f"{commit[:9]} already has a frame")
         if (args.pr or pr_number(last_change(commit)[1])) is None:
             raise SystemExit("no PR number in the commit subject; pass --pr")
+        if args.rebuilt_previous and args.parent:
+            raise SystemExit("--rebuilt-previous and --parent exclude each other")
         previous = previous_frame(commit)
     work = args.work.resolve() / f"{comparator or 'frame'}-{commit[:12]}"
     if work.parts[:2] == ("/", "tmp"):
@@ -2001,7 +2023,8 @@ def main(argv=None) -> int:
             sweep, freeze, before = measure_frame(commit, work, previous, args.jobs,
                                                   args.previous_freeze and args.previous_freeze.resolve(),
                                                   base=git("rev-parse", f"{commit}^1") if args.parent else None,
-                                                  host=args.host, corpus_name=args.corpus)
+                                                  host=args.host, corpus_name=args.corpus,
+                                                  rebuilt_previous=args.rebuilt_previous)
             register(sweep, freeze, commit, args.pr, None, git("rev-parse", "HEAD"), args.note, main=args.main,
                      previous_freeze=before, supersede=args.supersede)
         else:
