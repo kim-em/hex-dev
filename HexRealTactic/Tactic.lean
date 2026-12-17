@@ -288,7 +288,9 @@ partial def scanBlock (e : Expr) : StateT Shape ScanM Unit := do
       | none => scanRest e
 
 /-- The local that the hypothesis type `ty` equates with a closed real value, if `ty` is `y = c`
-or `c = y`: a coefficient alias the univariate method may read `y` through. -/
+or `c = y`: a coefficient alias the univariate method may read `y` through. The metadata around
+the equation and its sides is removed without a memo, so hypotheses whose sides share a long
+metadata chain each read it (#11771). -/
 def alias? (ty : Expr) : MetaM (Option FVarId) := do
   let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
   let some (t, a, b) := ty.consumeMData.eq? | return none
@@ -409,7 +411,8 @@ def bounded {m : Type → Type} {α : Type} [Monad m] [MonadLiftT BaseIO m] [Mon
       (fun ctx => { ctx with maxHeartbeats := Hex.Reflect.effectiveMaxHeartbeats 0 }) <|
       withCurrHeartbeats x
 
-/-- Run `x` without a limit as the final stage, and otherwise `bounded`. -/
+/-- Run `x` unchanged as the final stage, or the purification before it, keeping the caller's
+limit (unlimited only under `maxHeartbeats 0`); otherwise `bounded`. -/
 def allowance {α : Type} (final : Bool) (x : TacticM α) : TacticM α :=
   if final then x else bounded x
 

@@ -7,7 +7,7 @@ cost until one closes the goal:
 
 | Method | Tactic | Library | Goals |
 | --- | --- | --- | --- |
-| Positivstellensatz | `rcf (method := .psatz)` | [hex-virtual-subst](hex-virtual-subst.md) | universal polynomial goals refuted by products of the hypotheses, the negated goal and squares |
+| Positivstellensatz | `rcf (method := .psatz)` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) | universal polynomial goals refuted by products of the hypotheses, the negated goal and squares |
 | univariate | `rcf` | [hex-rcf](../../HexRCF/SPEC/hex-rcf.md) | one quantified real variable, ℤ/ℚ, algebraic and registered-constant coefficients |
 | virtual substitution | `virtual_subst` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) | any quantifier structure, low degree in the quantified variables |
 | coverings | `nra` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md) | one block of `∀` or of `∃` over a quantifier-free polynomial body |
@@ -95,7 +95,10 @@ subterm shared in memory counts once; it reads a head through at most six
 arguments and infers no type. It checks each distinct quantifier, local and
 comparison type against `ℝ` by definitional unfolding, a Lean operation that
 may walk the type's application arguments, so types sharing a long
-application prefix can cost time quadratic in its length. Local definitions
+application prefix can cost time quadratic in its length. Reading a
+hypothesis `y = c` as a coefficient alias removes the metadata around its
+sides without a memo, so hypotheses whose sides share a long metadata chain
+can cost time quadratic in its length (#11771). Local definitions
 are unfolded first,
 visiting each distinct subterm once per enclosing `let` and binder depth at
 which it occurs below one, and finding each definition of the context by its
@@ -208,8 +211,11 @@ details, which the methods do not use: through the connectives, the real
 quantifiers, the real comparisons and the endpoints and element of a
 membership `x ∈ Set.Ioo a b` of a real `x` and the other intervals the
 reifier reads. They
-are numbered innermost first; an opaque term's arguments are not read, so it
-is replaced as a whole. All of them are then replaced at once: the
+are numbered innermost first. The real arguments of an interpreted term and
+of a bounded opaque term (`Real.exp e`, `x ^ y` with a real `y`, `x ^ n` with
+a symbolic natural `n`) are read before it, so `Real.exp (√x)` gives `√x`
+first; the arguments of any other opaque term are not read, so it is
+replaced as a whole. All of them are then replaced at once: the
 hypotheses that mention one are reverted, each occurrence of a term is
 replaced by its variable, and the variables and hypotheses are introduced
 again. Each traversal reads each subterm once, and the head of an
@@ -218,7 +224,10 @@ built with sharing is never expanded into its tree. The Lean operations it
 calls are not bounded this way: classifying a hypothesis as a proposition,
 reducing a comparison's type, and comparing two separately built copies of a
 term each walk an application's arguments, so propositions or terms that
-share a long application prefix can cost time quadratic in its length. The
+share a long application prefix can cost time quadratic in its length.
+Reading a natural literal, such as an exponent, removes the metadata around
+it without a memo, with the same cost for literals that share a long metadata
+chain (#11771). The
 report of the replaced terms is rendered once per term, in the purified
 context, whose names are made printable once for all the terms. If the
 replaced goal does not type-check, as when a term occurs inside a dependent
@@ -232,8 +241,11 @@ arithmetic with literal natural exponents, each operation evaluated as in its
 own type (truncated subtraction in `ℕ`, rounded division in `ℕ` and `ℤ`). Its
 value is computed directly, not by `norm_num`, once per distinct
 subterm, and
-a value of more than 4096 bits is not computed: such a scalar is read as an
-opaque term to purify. Lean's `q / 0 = 0` gives a scalar division by zero the
+a value of more than 4096 bits is discarded: such a scalar is read as an
+opaque term to purify. A power or a decimal literal is not computed when a
+lower estimate of its size already exceeds 4096 bits; one whose estimate is
+at most 4096 bits, such as `2 ^ 4096`, is computed and, if larger, then
+discarded. Lean's `q / 0 = 0` gives a scalar division by zero the
 value `0`, as `norm_num` does. `ℝ` and the scalar types `ℕ`, `ℤ` and `ℚ` are
 read up to reducible unfolding and the natural exponent type up to
 definitional unfolding. Hints
@@ -262,7 +274,9 @@ the constraint, so it does not depend on a hypothesis a method might drop.
 The guard is found among the hypotheses, the constraints of the terms before
 it and their conjuncts, looked up by their comparison up to its orientation,
 metadata and beta-reduction at the head of a side, or by `positivity`, or by `norm_num` when the term
-is closed. The other rows are *opaque*: a weakening. A constraint is stated
+is closed. A lookup tries every fact sharing the guard's comparison key,
+which leaves out the order instance and the instance of a zero numeral, so it
+is linear in those facts (#11768). The other rows are *opaque*: a weakening. A constraint is stated
 on the term exactly as it occurs, once the term is checked to be
 definitionally the operation of its row; an operation under another
 instance, such as a division by a non-standard `HDiv ℝ ℝ ℝ`, is opaque.
