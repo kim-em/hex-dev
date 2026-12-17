@@ -145,8 +145,9 @@ decreasing_by
   all_goals try simp
   all_goals first | omega | exact Formula.sizeOf_pos _
 
-theorem chainGo_cons (conj : Bool) : ∀ (φ : Formula) (pos : Bool) (todo acc : List (Bool × Formula)),
-    chainGo conj ((pos, φ) :: todo) acc = chainGo conj todo (chain conj pos φ acc)
+theorem chainGo_cons (conj : Bool) :
+    ∀ (φ : Formula) (pos : Bool) (todo acc : List (Bool × Formula)),
+      chainGo conj ((pos, φ) :: todo) acc = chainGo conj todo (chain conj pos φ acc)
   | .and p q, pos, todo, acc => by
     rw [chainGo, chain]; split
     · rw [chainGo_cons conj q, chainGo_cons conj p]
@@ -163,7 +164,8 @@ theorem chainGo_cons (conj : Bool) : ∀ (φ : Formula) (pos : Bool) (todo acc :
 def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formula) → List (Bool × Formula)
   | 0, pos, φ, acc => chainGo conj [(pos, φ)] acc
   | k + 1, pos, .and p q, acc =>
-    if pos == conj then chainCut conj k pos p (chainCut conj k pos q acc) else (pos, .and p q) :: acc
+    if pos == conj then chainCut conj k pos p (chainCut conj k pos q acc)
+    else (pos, .and p q) :: acc
   | k + 1, pos, .or p q, acc =>
     if pos != conj then chainCut conj k pos p (chainCut conj k pos q acc) else (pos, .or p q) :: acc
   | k + 1, pos, .not p, acc => chainCut conj k (!pos) p acc
@@ -196,8 +198,10 @@ def parts (conj : Bool) : Formula → List Formula → List Formula
 at constant native stack (`partsGo_cons`). -/
 def partsGo (conj : Bool) : List Formula → List Formula → List Formula
   | [], acc => acc
-  | .and p q :: todo, acc => if conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.and p q :: acc)
-  | .or p q :: todo, acc => if !conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.or p q :: acc)
+  | .and p q :: todo, acc =>
+    if conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.and p q :: acc)
+  | .or p q :: todo, acc =>
+    if !conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.or p q :: acc)
   | .atom p c :: todo, acc => partsGo conj todo (.atom p c :: acc)
   | .tt :: todo, acc => partsGo conj todo (.tt :: acc)
   | .ff :: todo, acc => partsGo conj todo (.ff :: acc)
@@ -224,8 +228,10 @@ theorem partsGo_cons (conj : Bool) : ∀ (φ : Formula) (todo acc : List Formula
 `partsGo` (`partsCut_eq`). -/
 def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formula
   | 0, φ, acc => partsGo conj [φ] acc
-  | k + 1, .and p q, acc => if conj then partsCut conj k p (partsCut conj k q acc) else .and p q :: acc
-  | k + 1, .or p q, acc => if !conj then partsCut conj k p (partsCut conj k q acc) else .or p q :: acc
+  | k + 1, .and p q, acc =>
+    if conj then partsCut conj k p (partsCut conj k q acc) else .and p q :: acc
+  | k + 1, .or p q, acc =>
+    if !conj then partsCut conj k p (partsCut conj k q acc) else .or p q :: acc
   | _ + 1, .atom p c, acc => .atom p c :: acc
   | _ + 1, .tt, acc => .tt :: acc
   | _ + 1, .ff, acc => .ff :: acc
@@ -648,15 +654,23 @@ def hashFormula : Formula → UInt64
   | .and p q => mixHash 17 (mixHash (hashFormula p) (hashFormula q))
   | .or p q => mixHash 19 (mixHash (hashFormula p) (hashFormula q))
 
+/-- The hash of an atom in `hashFormula`. -/
+def hashAtom (p : ListPoly) (c : Cmp) : UInt64 :=
+  mixHash (hash p) (match c with
+    | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)
+
 theorem hashFormula_eq_rebuild (φ : Formula) :
-    hashFormula φ = Formula.rebuild (fun p c => mixHash (hash p) (match c with | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)) 7 11 (mixHash 13 ·) (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b)) φ := by
-  induction φ <;> simp only [hashFormula, Formula.rebuild, *]
+    hashFormula φ = Formula.rebuild hashAtom 7 11 (mixHash 13 ·)
+      (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b)) φ := by
+  induction φ <;> simp only [hashFormula, Formula.rebuild, hashAtom, *]
 
 /-- `hashFormula`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`hashCut_eq`). -/
 def hashCut : Nat → @& Formula → UInt64
-  | 0, φ => Formula.rebuildGo (fun p c => mixHash (hash p) (match c with | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)) 7 11 (mixHash 13 ·) (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b)) 7 [.visit φ] []
-  | _ + 1, .atom p c => mixHash (hash p) (match c with | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)
+  | 0, φ =>
+    Formula.rebuildGo hashAtom 7 11 (mixHash 13 ·) (fun a b => mixHash 17 (mixHash a b))
+      (fun a b => mixHash 19 (mixHash a b)) 7 [.visit φ] []
+  | _ + 1, .atom p c => hashAtom p c
   | _ + 1, .tt => 7
   | _ + 1, .ff => 11
   | k + 1, .not p => mixHash 13 (hashCut k p)
@@ -665,7 +679,7 @@ def hashCut : Nat → @& Formula → UInt64
 
 theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
   | 0, φ => by rw [hashCut, Formula.rebuildGo_single, hashFormula_eq_rebuild]
-  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [hashCut, hashFormula]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [hashCut, hashFormula, hashAtom]
   | k + 1, .not p => by simp only [hashCut, hashFormula, hashCut_eq k p]
   | k + 1, .and p q | k + 1, .or p q => by
     simp only [hashCut, hashFormula, hashCut_eq k p, hashCut_eq k q]

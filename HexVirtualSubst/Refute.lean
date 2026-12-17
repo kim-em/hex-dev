@@ -81,9 +81,11 @@ def nnfGo : List NnfTask → List Formula → Formula
   | .visit false .tt :: todo, rs => nnfGo todo (.ff :: rs)
   | .visit pos (.not p) :: todo, rs => nnfGo (.visit (!pos) p :: todo) rs
   | .visit true (.and p q) :: todo, rs => nnfGo (.visit true p :: .visit true q :: .and :: todo) rs
-  | .visit false (.and p q) :: todo, rs => nnfGo (.visit false p :: .visit false q :: .or :: todo) rs
+  | .visit false (.and p q) :: todo, rs =>
+    nnfGo (.visit false p :: .visit false q :: .or :: todo) rs
   | .visit true (.or p q) :: todo, rs => nnfGo (.visit true p :: .visit true q :: .or :: todo) rs
-  | .visit false (.or p q) :: todo, rs => nnfGo (.visit false p :: .visit false q :: .and :: todo) rs
+  | .visit false (.or p q) :: todo, rs =>
+    nnfGo (.visit false p :: .visit false q :: .and :: todo) rs
   | .and :: todo, [] => nnfGo todo []
   | .and :: todo, [r] => nnfGo todo [r]
   | .and :: todo, r :: s :: rs => nnfGo todo (.and s r :: rs)

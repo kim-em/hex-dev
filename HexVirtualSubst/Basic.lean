@@ -452,7 +452,8 @@ theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → β) (t f : β) (on
       rebuildGo g t f onNot onAnd onOr d (.visit φ :: todo) rs =
         rebuildGo g t f onNot onAnd onOr d todo (rebuild g t f onNot onAnd onOr φ :: rs)
   | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [rebuildGo]; rfl
-  | .not p, todo, rs => by rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p, rebuildGo]; rfl
+  | .not p, todo, rs => by
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p, rebuildGo]; rfl
   | .and p q, todo, rs => by
     rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p,
       rebuildGo_visit g t f onNot onAnd onOr d q, rebuildGo]; rfl
@@ -466,7 +467,8 @@ theorem rebuildGo_single {β : Type} (g : ListPoly → Cmp → β) (t f : β) (o
   rw [rebuildGo_visit, rebuildGo]
 
 theorem normalizeAtoms_eq_rebuild (φ : Formula) :
-    normalizeAtoms φ = rebuild (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or φ := by
+    normalizeAtoms φ =
+      rebuild (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or φ := by
   induction φ <;> simp only [normalizeAtoms, rebuild, *]
 
 /-- `normalizeAtoms`, recursing natively to depth `k` and rebuilding the subformulas below it
