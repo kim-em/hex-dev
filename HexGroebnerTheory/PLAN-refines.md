@@ -165,10 +165,12 @@ for `denotePoly context T`. At a `.pairs` checkpoint the following hold.
 5. **Gebauer–Möller frontier.** `Q.active` is ascending and below
    `Q.frontier`, and every index below the frontier has been installed. This
    is the eligibility metadata described in the `PairQueue.install` docstring.
-   The invariant also records a retirement witness for every index below the
-   frontier that is not active. That witness is a replacement `k > i` whose
-   leading monomial divides that of `i`, and the chain of replacements reaches
-   an active index. An ascending `active` array alone does not justify
+   The invariant also records, for some retirement rank, a witness for every
+   index below the frontier that is not active: an installed index whose
+   leading monomial divides that of `i` and that is active or of smaller rank,
+   so the chain of witnesses reaches an active index. A new index whose leading
+   monomial an active one divides is never made active; that active index is
+   its witness. An ascending `active` array alone does not justify
    skipping a retired index.
 6. **Pair metadata.** Heap pairs and resolved keys have endpoints in range,
    with `left < right`.

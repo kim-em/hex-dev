@@ -65,6 +65,8 @@ structure Batch (context : Context) (F : List (Poly context)) (s : Workspace) (c
   queue : ∀ Q'' : PairQueue, Q''.heap = Q.heap → Q''.active = Q.active → Q''.frontier = Q.frontier →
     (∀ k, k ∈ Q''.resolved ↔ k ∈ Q.resolved ∨ ∃ p ∈ pairs, k = key p.left p.right) →
     ∃ lev, Coverage.Inv (order context) (lm context s.table (cp.basis ++ N)) lev cp.basis.size Q''
+  /-- The cached leads are the leading monomials of the active indices. -/
+  leads : Q.leads = Q.active.map (Index.lead (cp.basis ++ N))
 
 variable {F : List (Poly context)}
 
@@ -72,8 +74,9 @@ theorem Batch.frame {F : List (Poly context)} {s s' : Workspace} {cp : F4.Checkp
     {pairs : Array CriticalPair} {cache : ReducerCache} {N : Array BasisElement}
     (h : Batch context F s cp Q pairs cache N) (ht : s'.table = s.table) (hs : s'.support = s.support) :
     Batch context F s' cp Q pairs cache N := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
-  exact ⟨ht ▸ h1, hs ▸ h2, ht ▸ h3, ht ▸ h4, ht ▸ h5, ht ▸ h6, ht ▸ h7, ht ▸ h8, ht ▸ h9, ht ▸ h10⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
+  exact ⟨ht ▸ h1, hs ▸ h2, ht ▸ h3, ht ▸ h4, ht ▸ h5, ht ▸ h6, ht ▸ h7, ht ▸ h8, ht ▸ h9, ht ▸ h10,
+    h11⟩
 
 private theorem key_lt' {i j : ℕ} (h : i < j) : key i j = (i, j) := by
   simp [key, Nat.min_eq_left h.le, Nat.max_eq_right h.le]
@@ -113,18 +116,18 @@ private theorem commit_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Ch
   | none =>
     simp only []
     rw [holds_bind, ← Array.forIn_toList]
-    refine holds_mono (Q := fun q w => Frame s w ∧ q.heap = Q.heap ∧ q.active = Q.active ∧
+    refine holds_mono (Q := fun q w => Frame s w ∧ q.heap = Q.heap ∧ q.active = Q.active ∧ q.leads = Q.leads ∧
         q.frontier = Q.frontier ∧ ∀ k, k ∈ q.resolved ↔ k ∈ Q.resolved ∨ ∃ p ∈ pairs, k = key p.left p.right)
       (holds_forIn' _ _ _ (fun xs q w => ∃ done, done ++ xs = pairs.toList ∧ Frame s w ∧ q.heap = Q.heap ∧
-        q.active = Q.active ∧ q.frontier = Q.frontier ∧
+        q.active = Q.active ∧ q.leads = Q.leads ∧ q.frontier = Q.frontier ∧
         ∀ k, k ∈ q.resolved ↔ k ∈ Q.resolved ∨ ∃ p ∈ done, k = key p.left p.right) _ (fun _ _ => True)
-        ?_ ?_ s₁ ⟨[], rfl, hf₁, rfl, rfl, rfl, fun k => by simp⟩) ?_ (fun _ _ _ => trivial)
-    · rintro pair xs q w ⟨done, hd, hfw, hh, ha, hfr, hres⟩
+        ?_ ?_ s₁ ⟨[], rfl, hf₁, rfl, rfl, rfl, rfl, fun k => by simp⟩) ?_ (fun _ _ _ => trivial)
+    · rintro pair xs q w ⟨done, hd, hfw, hh, ha, hl, hfr, hres⟩
       rw [holds_bind]
       rcases hq : (resolve limits q pair.left pair.right).run w with ⟨_ | q', w'⟩
       · trivial
       obtain ⟨rfl, hwo, -⟩ := resolve_ok hq
-      refine ⟨done ++ [pair], by simpa using hd, ?_, hh, ha, hfr, fun k => ?_⟩
+      refine ⟨done ++ [pair], by simpa using hd, ?_, hh, ha, hl, hfr, fun k => ?_⟩
       · rw [hwo]; exact hfw
       · rw [Queue.mem_insert_iff, hres]
         simp only [List.mem_append, List.mem_singleton]
@@ -137,18 +140,19 @@ private theorem commit_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Ch
           · exact .inr (.inl h)
           · exact .inr (.inr ⟨p, hp, rfl⟩)
           · exact .inl rfl
-    · rintro q w ⟨done, hd, hfw, hh, ha, hfr, hres⟩
+    · rintro q w ⟨done, hd, hfw, hh, ha, hl, hfr, hres⟩
       simp only [List.append_nil] at hd
       subst hd
-      exact ⟨hfw, hh, ha, hfr, fun k => by rw [hres]; simp⟩
-    rintro q₁ w₂ ⟨hf₂, hh, ha, hfr, hres⟩
+      exact ⟨hfw, hh, ha, hl, hfr, fun k => by rw [hres]; simp⟩
+    rintro q₁ w₂ ⟨hf₂, hh, ha, hl, hfr, hres⟩
     rw [holds_bind]
     rcases hi : (F4.install context limits (cp.basis ++ N) q₁ cp.basis.size).run w₂ with ⟨_ | q₂, w₃⟩
     · trivial
     have hT₂ : w₂.table = s.table := hf₂.1
     obtain ⟨lev, hcov⟩ := h.queue q₁ hh ha hfr hres
     have hc := install_spec (s := w₂) h.table hBN (by omega) ⟨hT₂ ▸ h.table, hT₂ ▸ Extends.refl _, rfl,
-      ⟨lev, hcov⟩, fun p hp => hT₂ ▸ h.lcm p (hh ▸ hp), fun k hk => ?_⟩ hi
+      ⟨lev, hcov⟩, fun p hp => hT₂ ▸ h.lcm p (hh ▸ hp), fun k hk => ?_,
+      by rw [hl, ha]; exact h.leads⟩ hi
     · left
       refine ⟨rfl, ?_⟩
       obtain ⟨lev', hcov'⟩ := hc.queue
@@ -156,7 +160,7 @@ private theorem commit_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Ch
       have hlm : ∀ i < (cp.basis ++ N).size, lm context w₃.table (cp.basis ++ N) i =
           lm context s.table (cp.basis ++ N) i := fun i hi => lm_extend hBN hA hx hi
       refine ⟨hc.table, hc.support ▸ hf₂.2 ▸ h.support, h.cache.extend hA hx, hBN.extend hA hx,
-        fun p hp => ?_, ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩⟩
+        fun p hp => ?_, ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩, hc.leads⟩
       · obtain ⟨hl, hr⟩ := hcov'.heap p hp
         obtain ⟨h1, h2⟩ := hc.lcm p hp
         exact ⟨h1, by rw [hlm _ (by omega), hlm _ hr]; exact h2⟩

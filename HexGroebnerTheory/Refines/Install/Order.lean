@@ -27,23 +27,23 @@ open Hex.Groebner.Native.Install
 namespace HexGroebnerTheory.Refines.Install
 
 theorem planWith_status (less : Array Nat → Array Nat → Bool) (width arity count new : Nat)
-    (arena : ByteArray) (leads : Array Nat) :
-    (planWith less width arity count new arena leads).status ≠ 3 := by
+    (arena metadata : ByteArray) (leads ids : Array Nat) :
+    (planWith less width arity count new arena metadata leads ids).status ≠ 3 := by
   unfold planWith
   split <;> simp
 
 /-- The bounded native frame is the reference plan on admitted geometry. -/
-theorem scan_eq (order width : UInt8) (arity count new : UInt64) (arena : ByteArray)
-    (leads : Array Nat) :
-    scan order width arity count new arena leads =
-      scanPortable order width arity count new arena leads := rfl
+theorem scan_eq (order width : UInt8) (arity count new : UInt64) (arena metadata : ByteArray)
+    (leads ids : Array Nat) :
+    scan order width arity count new arena metadata leads ids =
+      scanPortable order width arity count new arena metadata leads ids := rfl
 
 /-- **Agreement**: the dispatching plan, native or portable, is the reference
 plan `planWith` under the strict order `less order`. -/
 theorem plan_eq (native : Bool) (order : UInt8) (width arity count new : Nat)
-    (arena : ByteArray) (leads : Array Nat) :
-    plan native order width arity count new arena leads =
-      planWith (less order) width arity count new arena leads := by
+    (arena metadata : ByteArray) (leads ids : Array Nat) :
+    plan native order width arity count new arena metadata leads ids =
+      planWith (less order) width arity count new arena metadata leads ids := by
   unfold plan
   by_cases h : (native && admitted width arity count leads.size && decide (new < count)) = true
   · rw [ite_eq_left h, scan_eq]

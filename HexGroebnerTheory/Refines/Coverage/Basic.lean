@@ -26,9 +26,10 @@ entries (items 4, 5 and 6 of the driver invariant in `PLAN-refines.md`):
   whose leading monomial divides the pair LCM, with both connecting pairs
   strictly smaller in the measure (`Covered`);
 * `active` is strictly ascending and below `frontier ≤ size`, and every index
-  below the frontier that is not active has a retirement witness: a later
-  index below the frontier whose leading monomial divides its own. The
-  replacement chain then reaches an active index (`Inv.chain`);
+  below the frontier that is not active has a retirement witness: an index
+  below the frontier whose leading monomial divides its own and that is active
+  or of smaller retirement rank. The witness chain then reaches an active index
+  (`Inv.chain`);
 * heap pairs and resolved keys have endpoints `left < right < size`, and the
   heap is a well-formed ordered leftist heap.
 
@@ -107,9 +108,11 @@ structure Inv (size : ℕ) (Q : PairQueue) : Prop where
   sorted : Q.active.toList.Pairwise (· < ·)
   /-- The active indices lie below the frontier. -/
   below : ∀ i ∈ Q.active, i < Q.frontier
-  /-- **Retirement witness.** An installed index that is not active was retired
-  by a later installed index whose leading monomial divides its own. -/
-  retire : ∀ i < Q.frontier, i ∉ Q.active → ∃ k, i < k ∧ k < Q.frontier ∧ lm k ≤ lm i
+  /-- **Retirement witness.** For some retirement rank, every installed index
+  that is not active has an installed witness whose leading monomial divides its
+  own and that is active or of smaller rank. -/
+  retire : ∃ rank : ℕ → ℕ, ∀ i < Q.frontier, i ∉ Q.active →
+    ∃ k < Q.frontier, lm k ≤ lm i ∧ (k ∈ Q.active ∨ rank k < rank i)
   /-- **Coverage.** Every pair is queued, resolved, or cites a middle member. -/
   cover : ∀ i j, i < j → j < size → Covered m lm lev size Q i j
 
@@ -122,23 +125,25 @@ theorem inv_empty : Inv m lm lev 0 {} where
   frontier := le_rfl
   sorted := by simp
   below := by simp
-  retire := by simp
+  retire := ⟨fun _ => 0, by simp⟩
   cover := by omega
 
 variable {m lm lev}
 
-/-- The chain of replacements of an installed index reaches an active index
-whose leading monomial divides its own. -/
+/-- The chain of witnesses of an installed index reaches an active index whose
+leading monomial divides its own. -/
 theorem Inv.chain {size : ℕ} {Q : PairQueue} (h : Inv m lm lev size Q) :
-    ∀ i < Q.frontier, ∃ k ∈ Q.active, i ≤ k ∧ lm k ≤ lm i := by
+    ∀ i < Q.frontier, ∃ k ∈ Q.active, lm k ≤ lm i := by
+  obtain ⟨rank, hr⟩ := h.retire
   intro i hi
-  induction hd : Q.frontier - i using Nat.strong_induction_on generalizing i with
+  induction hd : rank i using Nat.strong_induction_on generalizing i with
   | _ d ih =>
     by_cases ha : i ∈ Q.active
-    · exact ⟨i, ha, le_rfl, le_rfl⟩
-    obtain ⟨k, hik, hk, hle⟩ := h.retire i hi ha
-    obtain ⟨k', hk', hkk, hle'⟩ := ih (Q.frontier - k) (by omega) k hk rfl
-    exact ⟨k', hk', by omega, hle'.trans hle⟩
+    · exact ⟨i, ha, le_rfl⟩
+    obtain ⟨k, hk, hle, hka | hlt⟩ := hr i hi ha
+    · exact ⟨k, hka, hle⟩
+    · obtain ⟨k', hk', hle'⟩ := ih (rank k) (by omega) k hk rfl
+      exact ⟨k', hk', hle'.trans hle⟩
 
 /-- Covered pairs stay covered when the measure, the heap and the resolved set
 only grow on the relevant pairs. -/

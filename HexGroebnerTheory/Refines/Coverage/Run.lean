@@ -56,20 +56,99 @@ theorem spendEach_ok {limits : Limits} {count unit : Nat} {s s' : Workspace} {u 
     · simp only [set_ok] at h; subst h; rfl
     · simp only [bind_ok, set_ok, throw_ok, exists_false, and_false] at h
 
-/-- The gap loop of the installation appends `[frontier, new)` to the active indices. -/
-theorem gap_ok {f new : Nat} {A act : Array Nat} {s s' : Workspace}
-    (h : (forIn (m := Computation) [f:new] A fun i r => pure (ForInStep.yield (r.push i))).run.run s =
-      (.ok act, s')) :
-    act = A ++ (List.range' f (new - f)).toArray ∧ s' = s := by
+/-- The gap loop of the installation appends `[frontier, new)` to the active
+indices and their leading monomials to the cached leads. -/
+theorem gap_ok {f new : Nat} {basis : Array BasisElement} {A L : Array Nat}
+    {r : Array Nat × Array Nat} {s s' : Workspace}
+    (h : (forIn (m := Computation) [f:new] (A, L) fun i r =>
+      pure (ForInStep.yield (r.1.push i, r.2.push (basis[i]!.polynomial.monomial 0)))).run.run s =
+      (.ok r, s')) :
+    r = (A ++ (List.range' f (new - f)).toArray,
+      L ++ ((List.range' f (new - f)).map (lead basis)).toArray) ∧ s' = s := by
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.div_one,
     Nat.add_sub_cancel] at h
-  have := forIn_inv (fun pref (r : Array Nat) t => r = A ++ pref.toArray ∧ t = s) ?_
+  have := forIn_inv (fun pref (r : Array Nat × Array Nat) t =>
+    r = (A ++ pref.toArray, L ++ (pref.map (lead basis)).toArray) ∧ t = s) ?_
     ⟨by simp, rfl⟩ h
   · exact this
   · rintro pref x suff - r t res t' ⟨rfl, rfl⟩ hb
     simp only [pure_ok] at hb
     obtain ⟨rfl, rfl⟩ := hb
-    simp
+    simp [lead]
+
+/-- The product phase resolves exactly row `new` of the plan, when it has any
+product pair, and changes only statistics. -/
+private theorem resolveRow_ok {limits : Limits} {queue q : PairQueue} {new : Nat}
+    {plan : Native.Install.Plan} {s s' : Workspace}
+    (h : (resolveRow limits queue new plan).run.run s = (.ok q, s')) :
+    q.heap = queue.heap ∧ q.active = queue.active ∧ q.leads = queue.leads ∧
+      q.frontier = queue.frontier ∧
+      (∀ k, k ∈ q.resolved ↔ k ∈ queue.resolved ∨
+        (plan.products ≠ 0 ∧ k.2 = new ∧ Native.Install.bit plan.row k.1 = true)) ∧
+      s'.table = s.table ∧ s'.support = s.support := by
+  unfold resolveRow at h
+  split at h
+  · rename_i hz
+    simp only [pure_ok] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp only [beq_iff_eq] at hz
+    simp [hz]
+  · rename_i hz
+    simp only [beq_iff_eq] at hz
+    simp only [bind_ok, modify_ok, pure_ok] at h
+    obtain ⟨_, t, hsp, _, _, rfl, rfl, rfl⟩ := h
+    have hw := (spend_workOnly hsp).1
+    refine ⟨rfl, rfl, rfl, rfl, fun k => ?_, hw.table, hw.support⟩
+    rw [mem_insertRow_iff]
+    simp [hz]
+
+/-- The retained positions and their leading monomials. -/
+theorem keep_spec (flags : ByteArray) (A : Array Nat) (f : Nat → Nat) :
+    (keep flags A (A.map f)).1.toList =
+        ((List.range A.size).filter fun p => flags[p]! &&& 4 == 0).map (fun p => A[p]!) ∧
+      (keep flags A (A.map f)).2 = (keep flags A (A.map f)).1.map f := by
+  suffices ∀ k ≤ A.size,
+      (Nat.fold k (fun p _ (r : Array Nat × Array Nat) =>
+        if flags[p]! &&& 4 == 0 then (r.1.push A[p]!, r.2.push (A.map f)[p]!) else r)
+        (#[], #[])).1.toList =
+        ((List.range k).filter fun p => flags[p]! &&& 4 == 0).map (fun p => A[p]!) ∧
+      (Nat.fold k (fun p _ (r : Array Nat × Array Nat) =>
+        if flags[p]! &&& 4 == 0 then (r.1.push A[p]!, r.2.push (A.map f)[p]!) else r)
+        (#[], #[])).2 =
+      (Nat.fold k (fun p _ (r : Array Nat × Array Nat) =>
+        if flags[p]! &&& 4 == 0 then (r.1.push A[p]!, r.2.push (A.map f)[p]!) else r)
+        (#[], #[])).1.map f from this _ le_rfl
+  intro k hk
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    obtain ⟨h1, h2⟩ := ih (by omega)
+    rw [Nat.fold_succ]
+    have hm : (A.map f)[k]! = f A[k]! := by
+      rw [getElem!_pos _ k (by simp; omega), Array.getElem_map, getElem!_pos A k (by omega)]
+    split
+    · rename_i hc
+      simp only [Array.toList_push, h1, List.range_succ, List.filter_append, List.map_append, hc,
+        List.filter_cons_of_pos, List.filter_nil, List.map_cons, List.map_nil, h2, hm,
+        Array.map_push, and_self]
+    · rename_i hc
+      refine ⟨?_, h2⟩
+      rw [h1, List.range_succ, List.filter_append]
+      simp [hc]
+
+/-- The first satisfying position of a range, or its length, lies below the
+length exactly when some position satisfies the test. -/
+theorem find_getD_lt (n : Nat) (q : Nat → Bool) :
+    ((List.range n).find? q).getD n < n ↔ (List.range n).any q = true := by
+  cases hf : (List.range n).find? q with
+  | none =>
+    simp only [Option.getD_none, Nat.lt_irrefl, false_iff, Bool.not_eq_true]
+    rw [List.find?_eq_none] at hf
+    simpa using hf
+  | some x =>
+    simp only [Option.getD_some]
+    have hx := List.mem_range.1 (List.mem_of_find?_eq_some hf)
+    refine ⟨fun _ => List.any_eq_true.2 ⟨x, List.mem_range.2 hx, List.find?_some hf⟩, fun _ => hx⟩
 
 /-- A successful scan charge leaves room for every considered pair in both the
 pair and the work allowances, and changes only statistics. -/
@@ -149,27 +228,6 @@ theorem combine_support {limits : Limits} {operation : MonomialTable.Operation}
   simp only [ExceptT.run, ExceptT.mk, StateT.run]
   split <;> rfl
 
-/-- Invalid geometry makes the plan report status 0. -/
-theorem valid_of_status {less : Array Nat → Array Nat → Bool} {width arity count new : Nat}
-    {arena : ByteArray} {leads : Array Nat}
-    (h : (Native.Install.planWith less width arity count new arena leads).status = 1) :
-    Install.Valid width arity count new arena leads := by
-  by_contra hv
-  have hc : ((width != 1 && width != 2 && width != 4) || arena.size != count * arity * width ||
-      decide (new ≥ count) || leads.any (fun x => decide (x ≥ count))) = true := by
-    simp only [Install.Valid, not_and_or, not_forall] at hv
-    simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
-      Array.any_eq_true]
-    rcases hv with hw | ha | hn | ⟨x, hx, hlt⟩
-    · exact .inl (.inl (.inl (by omega)))
-    · exact .inl (.inl (.inr ha))
-    · exact .inl (.inr (by omega))
-    · obtain ⟨i, hi, rfl⟩ := Array.mem_iff_getElem.1 hx
-      exact .inr ⟨i, hi, by omega⟩
-  unfold Native.Install.planWith at h
-  simp only [hc, Id.run, ↓reduceIte] at h
-  cases h
-
 end Run
 
 /-- The strict order the installation plan uses for a term order: the native
@@ -208,7 +266,9 @@ def input (T : MonomialTable) (basis : Array BasisElement) (Q : PairQueue) (new 
   count := T.count
   new := lead basis new
   arena := T.exponents
+  metadata := T.metadata
   leads := (considered Q new).map (lead basis)
+  ids := considered Q new
 
 /-- Tables related by a sequence of successful LCM interning steps. -/
 inductive Combines (limits : Limits) : MonomialTable → MonomialTable → Prop
@@ -234,23 +294,30 @@ open Install.Input in
 the plan input `F := input s.table basis Q new` and its order
 `orderLess context.order`:
 
-* the new frontier is `new + 1`, and the new active indices are the considered
-  indices whose leading monomial the new one does not divide, then `new`;
-* the resolved set gains exactly the product pairs;
-* the heap gains only pairs `(act[rep j], new)` for LCM groups `j` whose flags
-  are zero (no product pair, not dominated), at least one for each such group,
-  each with its LCM interned by a successful `combine`;
+* the plan input has valid geometry, and the new frontier is `new + 1`;
+* if some considered leading monomial divides the new one, the active indices
+  are the considered ones; otherwise they are the considered indices whose
+  leading monomial the new one does not divide, then `new`; the cached leads
+  are the leading monomials of the active indices;
+* the resolved set gains exactly the product pairs `(act[p], new)`;
+* the heap gains only pairs `(act[rep j], new)` for LCM groups `j` that are not
+  dominated, at least one for each such group, each with its LCM interned by a
+  successful `combine`;
 * the heap stays well formed and ordered, the table changes only by LCM
   interning, and the support scratch is unchanged. -/
 structure Installation (context : Context) (limits : Limits) (basis : Array BasisElement)
     (new : Nat) (Q : PairQueue) (s : Workspace) (Q' : PairQueue) (s' : Workspace) : Prop where
   frontier : Q'.frontier = new + 1
+  valid : (input s.table basis Q new).Valid
   active : Q'.active.toList =
-    ((List.range (considered Q new).size).filter
+    if (List.range (considered Q new).size).any (input s.table basis Q new).divisor then
+      (considered Q new).toList
+    else ((List.range (considered Q new).size).filter
       fun p => !(input s.table basis Q new).divided p).map (fun p => (considered Q new)[p]!) ++ [new]
+  leads : Q'.leads = Q'.active.map (lead basis)
   resolved : ∀ k, k ∈ Q'.resolved ↔ k ∈ Q.resolved ∨
     ∃ p < (considered Q new).size, (input s.table basis Q new).product p = true ∧
-      k = key (considered Q new)[p]! new
+      k = ((considered Q new)[p]!, new)
   heap : ∃ pushed : List CriticalPair,
     toMultiset Q'.heap = toMultiset Q.heap + (pushed : Multiset CriticalPair) ∧
     (∀ x ∈ pushed, ∃ j < (input s.table basis Q new).firsts.length,
@@ -270,12 +337,13 @@ structure Installation (context : Context) (limits : Limits) (basis : Array Basi
   table : Combines limits s.table s'.table
   support : s'.support = s.support
 
-/-- Semantics of Gebauer–Möller installation: with Gebauer–Möller enabled and
-`new` at or beyond the frontier, a successful `install` satisfies
-`Installation`. -/
+/-- Semantics of Gebauer–Möller installation: with Gebauer–Möller enabled,
+`new` at or beyond the frontier and the cached leads those of the active
+indices, a successful `install` satisfies `Installation`. -/
 theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     {basis : Array BasisElement} {new : Nat} {s s' : Workspace}
     (hgm : limits.gebauerMoller = true) (hf : Q.frontier ≤ new)
+    (hL : Q.leads = Q.active.map (lead basis))
     (hsize : (considered Q new).size ≤ 2 ^ 32)
     (h : (install context limits Q basis new).run.run s = (.ok Q', s')) :
     Installation context limits basis new Q s Q' s' := by
@@ -283,11 +351,19 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
   simp only [hgm, Bool.not_true, Bool.false_eq_true, ↓reduceIte,
     show ¬ new < Q.frontier by omega] at h
   simp only [bind_ok] at h
-  obtain ⟨_, s₁, hs₁, act, s₂, hact, _, _, ⟨rfl, rfl⟩, _, _, ⟨rfl, rfl⟩, h⟩ := h
-  obtain ⟨hA, rfl⟩ := Run.gap_ok hact
-  clear hact
-  change act = considered Q new at hA
-  subst hA
+  obtain ⟨_, s₁, hs₁, r, s₂, hgap, _, _, ⟨rfl, rfl⟩, _, _, ⟨rfl, rfl⟩, h⟩ := h
+  have hr : r = (considered Q new, (considered Q new).map (lead basis)) := by
+    obtain ⟨rfl, -⟩ := Run.gap_ok hgap
+    have hL0 : (if (Q.leads.size == Q.active.size) = true then Q.leads
+        else Q.active.map fun i => basis[i]!.polynomial.monomial 0) = Q.active.map (lead basis) := by
+      split
+      · exact hL
+      · rfl
+    simp only [hL0, considered, Array.map_append, List.map_toArray]
+  obtain ⟨-, rfl⟩ := Run.gap_ok hgap
+  clear hgap
+  subst hr
+  dsimp only at h
   have hs₁' := (spend_workOnly hs₁).1
   have hag := agrees_orderLess context.order s₂.table.arity
   obtain hord | hord | hord | ⟨blocks, rest, valid, hord⟩ : context.order = .lex ∨
@@ -309,7 +385,7 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     rw [show (fun x y => (TermOrder.block blocks rest valid).compareExponents x y == Ordering.lt) =
       orderLess context.order by rw [hord]; rfl] at h
   all_goals
-    generalize hP : Native.Install.planWith _ _ _ _ _ _ _ = plan at h
+    generalize hP : Native.Install.planWith _ _ _ _ _ _ _ _ _ = plan at h
     split at h
     · simp only [bind_ok, throw_ok, false_and, exists_false] at h
     rename_i hstat
@@ -328,41 +404,36 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     have hPF : (input s.table basis Q new).plan (orderLess context.order) = plan := by
       rw [← hP, htab]; rfl
     have hv : (input s.table basis Q new).Valid :=
-      Run.valid_of_status (less := orderLess context.order) (by rw [← hstat, ← hPF]; rfl)
+      (input s.table basis Q new).valid_of_status (orderLess context.order)
+        (by rw [hPF]; exact hstat)
     have hsz : (input s.table basis Q new).leads.size = (considered Q new).size := by
       simp [input]
+    have hids : (input s.table basis Q new).ids = considered Q new := rfl
     have hsize' : (input s.table basis Q new).leads.size ≤ 2 ^ 32 := by rw [hsz]; exact hsize
     -- product resolutions
     obtain ⟨q₁, s₄, hprod, h⟩ := bind_ok.1 h
-    obtain ⟨hpsz, hpread⟩ := (input s.table basis Q new).products_read
-      (orderLess context.order) hv hsize'
-    rw [hPF] at hpsz hpread
-    simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.div_one,
-      Nat.sub_zero, Nat.add_sub_cancel] at hprod
-    have iprod := forIn_inv (fun pref (qu : PairQueue) t => qu.heap = Q.heap ∧
-        (∀ k, k ∈ qu.resolved ↔ k ∈ Q.resolved ∨ ∃ i < pref.length,
-          k = key (considered Q new)[(Packed.read .u32 plan.products i).toNat]! new) ∧
-        t.table = s₃.table ∧ t.support = s₃.support) ?_ ?_ hprod
-    rotate_left
-    · rintro pref x suff hxs qu t res t' ⟨hh, hres, ht, hsu⟩ hb
-      obtain ⟨rfl, -⟩ := Run.range_split hxs
-      simp only [bind_ok, modify_ok, pure_ok] at hb
-      obtain ⟨q', t₁, hr, _, t₂, rfl, rfl, rfl⟩ := hb
-      obtain ⟨rfl, hw, -⟩ := resolve_ok hr
-      refine ⟨hh, fun k => ?_, by simp only; rw [hw.table, ht], by simp only; rw [hw.support, hsu]⟩
-      simp only [mem_insert_iff, hres, List.length_append, List.length_singleton, Nat.zero_add]
+    obtain ⟨hq₁h, -, -, -, hq₁r', hs₄t, hs₄s⟩ := Run.resolveRow_ok hprod
+    have hq₁r : ∀ k, k ∈ q₁.resolved ↔ k ∈ Q.resolved ∨
+        ∃ p < (considered Q new).size, (input s.table basis Q new).product p = true ∧
+          k = ((considered Q new)[p]!, new) := by
+      intro k
+      rw [hq₁r']
+      have hrow := (input s.table basis Q new).row_spec (orderLess context.order) hv k.1
+      have hcnt := (input s.table basis Q new).products_spec (orderLess context.order) hv
+      rw [hPF] at hrow hcnt
+      simp only [hsz, hids] at hrow
       constructor
-      · rintro (rfl | hk | ⟨i, hi, rfl⟩)
-        · exact .inr ⟨pref.length, by omega, rfl⟩
+      · rintro (hk | ⟨-, h2, h3⟩)
         · exact .inl hk
-        · exact .inr ⟨i, by omega, rfl⟩
-      · rintro (hk | ⟨i, hi, rfl⟩)
-        · exact .inr (.inl hk)
-        · by_cases hil : i = pref.length
-          · exact .inl (by rw [hil])
-          · exact .inr (.inr ⟨i, by omega, rfl⟩)
-    · exact ⟨rfl, by simp, rfl, rfl⟩
-    obtain ⟨hq₁h, hq₁r, hs₄t, hs₄s⟩ := iprod
+        · obtain ⟨p, hp, hpp, hpk⟩ := hrow.1 h3
+          exact .inr ⟨p, hp, hpp, Prod.ext hpk.symm h2⟩
+      · rintro (hk | ⟨p, hp, hpp, rfl⟩)
+        · exact .inl hk
+        · refine .inr ⟨?_, rfl, hrow.2 ⟨p, hp, hpp, rfl⟩⟩
+          rw [hcnt]
+          intro h0
+          rw [List.length_eq_zero_iff, List.filter_eq_nil_iff] at h0
+          exact absurd hpp (by simpa using h0 p (List.mem_range.2 (by rw [hsz]; exact hp)))
     -- group pass
     obtain ⟨_, s₅, hsp₅, h⟩ := bind_ok.1 h
     have hw₅ := (spend_workOnly hsp₅).1
@@ -375,7 +446,6 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
         ∃ pushed : List CriticalPair,
           toMultiset qu.heap = toMultiset Q.heap + (pushed : Multiset CriticalPair) ∧
           (∀ x ∈ pushed, ∃ g < pref.length,
-            ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat % 2 == 1) = true ∧
             ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat / 2 % 2 == 1) = true ∧
             x.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * g)).toNat]! ∧
             x.right = new ∧
@@ -384,7 +454,6 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
                 ((considered Q new).map (lead basis))[(Packed.read .u32 plan.groups (3 * g)).toNat]!
                 (lead basis new)).run.run v = (.ok x.lcm, v') ∧ Combines limits v'.table t.table) ∧
           (∀ g < pref.length,
-            ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat % 2 == 1) = true →
             ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat / 2 % 2 == 1) = true →
             ∃ x ∈ pushed, x.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * g)).toNat]! ∧
               x.right = new)) ?_ ?_ hgrp
@@ -396,34 +465,20 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
       have hw₁ := Run.spendEach_ok hse
       simp only [List.length_append, List.length_singleton]
       split at hb
-      · rename_i hprodg
-        simp only [pure_ok] at hb
-        obtain ⟨rfl, rfl⟩ := hb
-        refine ⟨hres, hwf, hord, by rw [hw₁.table]; exact hcomb, by rw [hw₁.support]; exact hsup,
-          pushed, hheap, ?_, ?_⟩
-        · intro y hy
-          obtain ⟨g, hg, h1, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu y hy
-          exact ⟨g, by omega, h1, h2, h3, h4, v, v', hv1, hv2, by rw [hw₁.table]; exact hv3⟩
-        · intro g hg h1 h2
-          by_cases hgl : g < pref.length
-          · exact hcov g hgl h1 h2
-          · have : g = pref.length := by omega
-            subst this; exact absurd hprodg h1
-      split at hb
-      · rename_i hprodg hdomg
+      · rename_i hdomg
         simp only [bind_ok, modify_ok, pure_ok] at hb
         obtain ⟨_, _, rfl, rfl, rfl⟩ := hb
         refine ⟨hres, hwf, hord, by simp only; rw [hw₁.table]; exact hcomb,
           by simp only; rw [hw₁.support]; exact hsup, pushed, hheap, ?_, ?_⟩
         · intro y hy
-          obtain ⟨g, hg, h1, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu y hy
-          exact ⟨g, by omega, h1, h2, h3, h4, v, v', hv1, hv2, by simp only; rw [hw₁.table]; exact hv3⟩
-        · intro g hg h1 h2
+          obtain ⟨g, hg, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu y hy
+          exact ⟨g, by omega, h2, h3, h4, v, v', hv1, hv2, by simp only; rw [hw₁.table]; exact hv3⟩
+        · intro g hg h2
           by_cases hgl : g < pref.length
-          · exact hcov g hgl h1 h2
+          · exact hcov g hgl h2
           · have : g = pref.length := by omega
             subst this; exact absurd hdomg h2
-      · rename_i hprodg hdomg
+      · rename_i hdomg
         simp only [bind_ok, get_ok, pure_ok] at hb
         obtain ⟨lcm, t₂, hc, _, _, ⟨rfl, rfl⟩, q', t₃, hpush, rfl, rfl⟩ := hb
         obtain ⟨y, hyl, hyr, hylcm, hpush⟩ : ∃ y : CriticalPair,
@@ -440,14 +495,14 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
         · rw [hpm, hheap, ← Multiset.cons_coe, Multiset.add_cons]
         · intro z hz
           rcases List.mem_cons.1 hz with rfl | hz
-          · exact ⟨pref.length, by omega, hprodg, hdomg, hyl, hyr, t₁, t₂,
+          · exact ⟨pref.length, by omega, hdomg, hyl, hyr, t₁, t₂,
               by rw [hw₁.table]; exact hcomb, by rw [hylcm]; exact hc, by rw [hw₃.table]; exact .refl _⟩
-          · obtain ⟨g, hg, h1, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu z hz
-            exact ⟨g, by omega, h1, h2, h3, h4, v, v', hv1, hv2,
+          · obtain ⟨g, hg, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu z hz
+            exact ⟨g, by omega, h2, h3, h4, v, v', hv1, hv2,
               by rw [hw₃.table]; exact hv3.trans hc₂⟩
-        · intro g hg h1 h2
+        · intro g hg h2
           by_cases hgl : g < pref.length
-          · obtain ⟨y, hy, hy'⟩ := hcov g hgl h1 h2
+          · obtain ⟨y, hy, hy'⟩ := hcov g hgl h2
             exact ⟨y, List.mem_cons_of_mem _ hy, hy'⟩
           · have : g = pref.length := by omega
             subst this
@@ -466,144 +521,125 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     have hgl : (List.range' 0 (plan.groups.size / 12)).length =
         (input s.table basis Q new).firsts.length := by
       simp only [List.length_range', hgsz]; omega
-    have hpl : (List.range' 0 (plan.products.size / 4)).length =
-        (List.filter (input s.table basis Q new).product
-          (List.range (input s.table basis Q new).leads.size)).length := by
-      simp only [List.length_range', hpsz]; omega
     have hflag : ∀ g < (input s.table basis Q new).firsts.length,
-        (¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat % 2 == 1) = true ∧
-          ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat / 2 % 2 == 1) = true) ↔
+        ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat / 2 % 2 == 1) = true ↔
         (input s.table basis Q new).groupFlags (orderLess context.order) g = 0 := by
       intro g hg
       rw [(hgread g hg).2.2]
-      have := (input s.table basis Q new).groupFlags_le (orderLess context.order) g
-      simp only [beq_iff_eq]
-      omega
+      unfold Install.Input.groupFlags
+      split <;> simp
     have hbits := fun p (hp : p < (input s.table basis Q new).leads.size) =>
       (input s.table basis Q new).flag_bits (orderLess context.order) hv hp
     rw [hPF] at hbits
     have hret := (input s.table basis Q new).retire_spec (orderLess context.order) hv
-    rw [hPF] at hret
-    -- the final active array
-    have hfinal : ∀ (ret : Array Nat), (plan.retire < (considered Q new).size →
-        ret.toList = ((List.range (considered Q new).size).filter
-          fun p => plan.flags[p]! &&& 4 == 0).map fun p => (considered Q new)[p]!) →
-        (if plan.retire < (considered Q new).size then ret else considered Q new).toList =
-          ((List.range (considered Q new).size).filter
-            fun p => !(input s.table basis Q new).divided p).map (fun p => (considered Q new)[p]!) := by
-      intro ret hr
-      have hc : (List.range (considered Q new).size).filter
-          (fun p => plan.flags[p]! &&& 4 == 0) =
-          (List.range (considered Q new).size).filter
-            (fun p => !(input s.table basis Q new).divided p) := by
-        apply List.filter_congr
+    have hred := (input s.table basis Q new).redundant_spec (orderLess context.order) hv
+    rw [hPF, hsz] at hret hred
+    have hredIff : plan.redundant < (considered Q new).size ↔
+        (List.range (considered Q new).size).any (input s.table basis Q new).divisor = true := by
+      rw [hred]; exact Run.find_getD_lt _ _
+    have hfilt : (List.range (considered Q new).size).filter
+        (fun p => plan.flags[p]! &&& 4 == 0) =
+        (List.range (considered Q new).size).filter
+          (fun p => !(input s.table basis Q new).divided p) := by
+      apply List.filter_congr
+      intro p hp
+      exact (hbits p (by rw [hsz]; exact List.mem_range.1 hp)).2.2.1
+    -- without retirement, the filter keeps every considered index
+    have hnone : ¬ plan.retire < (considered Q new).size →
+        ((List.range (considered Q new).size).filter
+          fun p => !(input s.table basis Q new).divided p).map (fun p => (considered Q new)[p]!) =
+        (considered Q new).toList := by
+      intro hge
+      have hnd : ∀ p < (considered Q new).size, (input s.table basis Q new).divided p = false := by
         intro p hp
-        exact (hbits p (by rw [hsz]; exact List.mem_range.1 hp)).2.2
-      split
-      · rename_i hlt; rw [hr hlt, hc]
-      · rename_i hge
-        have hnone : ∀ p < (considered Q new).size, (input s.table basis Q new).divided p = false := by
-          intro p hp
-          cases hd : (input s.table basis Q new).divided p
-          · rfl
-          · exfalso
-            cases hf : (List.range (input s.table basis Q new).leads.size).find?
-                (input s.table basis Q new).divided with
-            | none =>
-              rw [List.find?_eq_none] at hf
-              exact absurd hd (by simpa using hf p (List.mem_range.2 (by rw [hsz]; exact hp)))
-            | some q =>
-              rw [hf] at hret
-              have := List.mem_range.1 (List.mem_of_find?_eq_some hf)
-              simp only [Option.getD_some] at hret
-              rw [hsz] at this
-              omega
-        rw [List.filter_eq_self.2 (fun p hp => by
-          simp [hnone p (List.mem_range.1 hp)])]
-        apply List.ext_getElem (by simp)
-        intro i h1 h2
-        simp only [List.getElem_map, List.getElem_range, Array.getElem_toList]
-        exact (getElem!_pos _ _ (by simpa using h1)).symm
-    -- the retained loop and the result
-    obtain ⟨ret, s₈, hret', hs₈, rfl, rfl⟩ : ∃ (ret : Array Nat) (s₈ : Workspace), (plan.retire < (considered Q new).size →
-        ret.toList = ((List.range (considered Q new).size).filter
-          fun p => plan.flags[p]! &&& 4 == 0).map fun p => (considered Q new)[p]!) ∧
-        WorkOnly s₆ s₈ ∧ s' = s₈ ∧
-        Q' = PairQueue.mk q₂.heap q₂.resolved
-          ((if plan.retire < (considered Q new).size then ret else considered Q new).push new)
-          (new + 1) := by
-      split at h
-      next hlt =>
-        obtain ⟨ret, s₇, hloop, h⟩ := bind_ok.1 h
-        obtain ⟨_, s₈, hsp, h⟩ := bind_ok.1 h
-        simp only [pure_ok] at h
-        obtain ⟨hq, hs⟩ := h
-        simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.div_one,
-          Nat.sub_zero, Nat.add_sub_cancel] at hloop
-        have il := forIn_inv (fun (pref : List Nat) (r : Array Nat) (t : Workspace) => r.toList = (pref.filter
-            fun p => plan.flags[p]! &&& 4 == 0).map (fun p => (considered Q new)[p]!) ∧ t = s₆)
-          ?_ ⟨by simp, rfl⟩ hloop
-        · obtain ⟨hr, rfl⟩ := il
-          refine ⟨ret, s₈, fun _ => by rw [hr, List.range_eq_range'], (spend_workOnly hsp).1,
-            hs.symm, by rw [← hq]; simp only [hlt, ↓reduceIte]⟩
-        · rintro pref x suff - r t res t' ⟨hr, rfl⟩ hb
-          split at hb
-          · rename_i hc
-            simp only [pure_ok] at hb
-            obtain ⟨rfl, rfl⟩ := hb
-            simp [hr, List.filter_append, hc]
-          · rename_i hc
-            simp only [pure_ok] at hb
-            obtain ⟨rfl, rfl⟩ := hb
-            simp [hr, List.filter_append, hc]
-      next hge =>
-        obtain ⟨_, s₈, hsp, h⟩ := bind_ok.1 h
-        simp only [pure_ok] at h
-        obtain ⟨hq, hs⟩ := h
-        exact ⟨#[], s₈, fun h => absurd h hge, (spend_workOnly hsp).1, hs.symm,
-          by rw [← hq]; simp [hge]⟩
+        cases hd : (input s.table basis Q new).divided p
+        · rfl
+        · exfalso
+          exact hge ((Run.find_getD_lt _ _).2 (List.any_eq_true.2
+            ⟨p, List.mem_range.2 hp, hd⟩) |> fun h => by rw [hret]; exact h)
+      rw [List.filter_eq_self.2 (fun p hp => by simp [hnd p (List.mem_range.1 hp)])]
+      apply List.ext_getElem (by simp)
+      intro i h1 h2
+      simp only [List.getElem_map, List.getElem_range, Array.getElem_toList]
+      exact getElem!_pos _ _ (by simpa using h1)
+    -- the final active array and leads
+    obtain ⟨_, s₈, hsp₈, h⟩ := bind_ok.1 h
+    have hs₈ := (spend_workOnly hsp₈).1
+    generalize hK : (if (!decide (plan.redundant < (considered Q new).size) &&
+        decide (plan.retire < (considered Q new).size)) = true then
+        keep plan.flags (considered Q new) ((considered Q new).map (lead basis))
+      else (considered Q new, (considered Q new).map (lead basis))) = K at h
+    obtain ⟨ka, kl⟩ := K
+    have hkl : kl = ka.map (lead basis) := by
+      split at hK
+      · have e := (Run.keep_spec plan.flags (considered Q new) (lead basis)).2
+        rw [hK] at e; exact e
+      · cases hK; rfl
+    have hka : ¬ plan.redundant < (considered Q new).size →
+        ka.toList = ((List.range (considered Q new).size).filter
+          fun p => !(input s.table basis Q new).divided p).map (fun p => (considered Q new)[p]!) := by
+      intro hnr
+      split at hK
+      · have e := (Run.keep_spec plan.flags (considered Q new) (lead basis)).1
+        rw [hK] at e; rw [← hfilt]; exact e
+      · rename_i hc
+        have hge : ¬ plan.retire < (considered Q new).size := by simpa [hnr] using hc
+        cases hK; exact (hnone hge).symm
+    have hka' : plan.redundant < (considered Q new).size → ka = considered Q new := by
+      intro hr
+      split at hK
+      · rename_i hc; simp [hr] at hc
+      · cases hK; rfl
     have hrepl : ∀ j < (input s.table basis Q new).firsts.length,
         (input s.table basis Q new).rep (orderLess context.order) j < (considered Q new).size := by
       intro j hj
       rw [← hsz]; exact ((input s.table basis Q new).rep_spec (orderLess context.order) hj).1
-    refine ⟨rfl, ?_, ?_, ?_, fun w => hq₂w w, fun o => hq₂o o, ?_, ?_⟩
-    · simp only [Array.toList_push]
-      rw [hfinal ret hret']
-    · intro k
-      simp only [hq₂r, hq₁r, hpl]
-      constructor
-      · rintro (hk | ⟨i, hi, rfl⟩)
-        · exact .inl hk
-        · refine .inr ⟨_, ?_, (List.mem_filter.1 (List.getElem_mem hi)).2, by rw [hpread i hi]⟩
-          have := List.mem_range.1 (List.mem_filter.1 (List.getElem_mem hi)).1
-          exact lt_of_lt_of_eq this hsz
-      · rintro (hk | ⟨p, hp, hpp, rfl⟩)
-        · exact .inl hk
-        · have hmem : p ∈ List.filter (input s.table basis Q new).product
-              (List.range (input s.table basis Q new).leads.size) :=
-            List.mem_filter.2 ⟨List.mem_range.2 (by rw [hsz]; exact hp), hpp⟩
-          obtain ⟨i, hi, hip⟩ := List.mem_iff_getElem.1 hmem
-          exact .inr ⟨i, hi, by rw [hpread i hi, hip]⟩
-    · refine ⟨pushed, hq₂h, ?_, ?_⟩
-      · intro x hx
-        obtain ⟨g, hg, h1, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu x hx
-        rw [hgl] at hg
-        rw [(hgread g hg).1] at h3 hv2
-        refine ⟨g, hg, (hflag g hg).1 ⟨h1, h2⟩, h3, h4, v, v', hv1, ?_, ?_⟩
-        · rw [h3]
-          have hm : ∀ r < (considered Q new).size,
-              ((considered Q new).map (lead basis))[r]! = lead basis (considered Q new)[r]! := by
-            intro r hr
-            rw [getElem!_pos _ _ (by simpa using hr), Array.getElem_map, getElem!_pos (considered Q new) _ hr]
-          rw [hm _ (hrepl g hg)] at hv2
-          exact hv2
-        · rw [hs₈.table]; exact hv3
-      · intro j hj hj0
-        obtain ⟨h1, h2⟩ := (hflag j hj).2 hj0
-        obtain ⟨x, hx, hl, hr⟩ := hcov j (by rw [hgl]; exact hj) h1 h2
-        exact ⟨x, hx, by rw [hl, (hgread j hj).1], hr⟩
-    · rw [hs₈.table]; exact hs₆t
-    · rw [hs₈.support]; exact hs₆s
+    have hcommon : ∀ Q'' : PairQueue, Q''.heap = q₂.heap → Q''.resolved = q₂.resolved →
+        Q''.frontier = new + 1 →
+        Q''.active.toList = (if (List.range (considered Q new).size).any
+          (input s.table basis Q new).divisor then (considered Q new).toList
+          else ((List.range (considered Q new).size).filter
+            fun p => !(input s.table basis Q new).divided p).map
+              (fun p => (considered Q new)[p]!) ++ [new]) →
+        Q''.leads = Q''.active.map (lead basis) →
+        Installation context limits basis new Q s Q'' s₈ := by
+      intro Q'' hh hres hfr hact hlds
+      refine ⟨hfr, hv, hact, hlds, ?_, ?_, by rw [hh]; exact hq₂w, by rw [hh]; exact hq₂o,
+        by rw [hs₈.table]; exact hs₆t, by rw [hs₈.support]; exact hs₆s⟩
+      · intro k; rw [hres, hq₂r]; exact hq₁r k
+      · refine ⟨pushed, by rw [hh]; exact hq₂h, ?_, ?_⟩
+        · intro x hx
+          obtain ⟨g, hg, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu x hx
+          rw [hgl] at hg
+          rw [(hgread g hg).1] at h3 hv2
+          refine ⟨g, hg, (hflag g hg).1 h2, h3, h4, v, v', hv1, ?_, ?_⟩
+          · rw [h3]
+            have hm : ∀ r < (considered Q new).size,
+                ((considered Q new).map (lead basis))[r]! = lead basis (considered Q new)[r]! := by
+              intro r hr
+              rw [getElem!_pos _ _ (by simpa using hr), Array.getElem_map,
+                getElem!_pos (considered Q new) _ hr]
+            rw [hm _ (hrepl g hg)] at hv2
+            exact hv2
+          · rw [hs₈.table]; exact hv3
+        · intro j hj hj0
+          obtain ⟨x, hx, hl, hr⟩ := hcov j (by rw [hgl]; exact hj) ((hflag j hj).2 hj0)
+          exact ⟨x, hx, by rw [hl, (hgread j hj).1], hr⟩
+    dsimp only at h
+    split at h
+    · rename_i hr
+      simp only [pure_ok] at h
+      obtain ⟨rfl, rfl⟩ := h
+      refine hcommon _ rfl rfl rfl ?_ hkl
+      simp only [(hredIff.1 hr), ↓reduceIte, hka' hr]
+    · rename_i hr
+      simp only [pure_ok] at h
+      obtain ⟨rfl, rfl⟩ := h
+      have hany : ¬ (List.range (considered Q new).size).any
+          (input s.table basis Q new).divisor = true := fun h => hr (hredIff.2 h)
+      refine hcommon _ rfl rfl rfl ?_ ?_
+      · simp only [Array.toList_push, hany, Bool.false_eq_true, ↓reduceIte, hka hr]
+      · simp only [hkl, Array.map_push]; rfl
 
 end HexGroebnerTheory.Refines.Coverage
 

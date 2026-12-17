@@ -69,18 +69,18 @@ private theorem commit_shape {limits : Limits} {s s' : Workspace} {cp cp' : F4.C
   | none =>
     simp only []
     rw [holds_bind, ← Array.forIn_toList]
-    refine holds_mono (Q := fun q w => Frame s w ∧ q.heap = Q.heap ∧ q.active = Q.active ∧
+    refine holds_mono (Q := fun q w => Frame s w ∧ q.heap = Q.heap ∧ q.active = Q.active ∧ q.leads = Q.leads ∧
         q.frontier = Q.frontier ∧ ∀ k, k ∈ q.resolved ↔ k ∈ Q.resolved ∨ ∃ p ∈ pairs, k = key p.left p.right)
       (holds_forIn' _ _ _ (fun xs q w => ∃ done, done ++ xs = pairs.toList ∧ Frame s w ∧ q.heap = Q.heap ∧
-        q.active = Q.active ∧ q.frontier = Q.frontier ∧
+        q.active = Q.active ∧ q.leads = Q.leads ∧ q.frontier = Q.frontier ∧
         ∀ k, k ∈ q.resolved ↔ k ∈ Q.resolved ∨ ∃ p ∈ done, k = key p.left p.right) _ (fun _ _ => True)
-        ?_ ?_ s₁ ⟨[], rfl, hf₁, rfl, rfl, rfl, fun k => by simp⟩) ?_ (fun _ _ _ => trivial)
-    · rintro pair xs q w ⟨done, hd, hfw, hh, ha, hfr, hres⟩
+        ?_ ?_ s₁ ⟨[], rfl, hf₁, rfl, rfl, rfl, rfl, fun k => by simp⟩) ?_ (fun _ _ _ => trivial)
+    · rintro pair xs q w ⟨done, hd, hfw, hh, ha, hl, hfr, hres⟩
       rw [holds_bind]
       rcases hq : (resolve limits q pair.left pair.right).run w with ⟨_ | q', w'⟩
       · trivial
       obtain ⟨rfl, hwo, -⟩ := resolve_ok hq
-      refine ⟨done ++ [pair], by simpa using hd, ?_, hh, ha, hfr, fun k => ?_⟩
+      refine ⟨done ++ [pair], by simpa using hd, ?_, hh, ha, hl, hfr, fun k => ?_⟩
       · rw [hwo]; exact hfw
       · rw [Queue.mem_insert_iff, hres]
         simp only [List.mem_append, List.mem_singleton]
@@ -93,18 +93,19 @@ private theorem commit_shape {limits : Limits} {s s' : Workspace} {cp cp' : F4.C
           · exact .inr (.inl h)
           · exact .inr (.inr ⟨p, hp, rfl⟩)
           · exact .inl rfl
-    · rintro q w ⟨done, hd, hfw, hh, ha, hfr, hres⟩
+    · rintro q w ⟨done, hd, hfw, hh, ha, hl, hfr, hres⟩
       simp only [List.append_nil] at hd
       subst hd
-      exact ⟨hfw, hh, ha, hfr, fun k => by rw [hres]; simp⟩
-    rintro q₁ w₂ ⟨hf₂, hh, ha, hfr, hres⟩
+      exact ⟨hfw, hh, ha, hl, hfr, fun k => by rw [hres]; simp⟩
+    rintro q₁ w₂ ⟨hf₂, hh, ha, hl, hfr, hres⟩
     rw [holds_bind]
     rcases hi : (F4.install context limits (cp.basis ++ N) q₁ cp.basis.size).run w₂ with ⟨_ | q₂, w₃⟩
     · trivial
     have hT₂ : w₂.table = s.table := hf₂.1
     obtain ⟨lev, hcov⟩ := h.queue q₁ hh ha hfr hres
     have hc := install_spec (s := w₂) h.table hBN (by simp) ⟨hT₂ ▸ h.table, hT₂ ▸ Extends.refl _, rfl,
-      ⟨lev, hcov⟩, fun p hp => hT₂ ▸ h.lcm p (hh ▸ hp), fun k hk => ?_⟩ hi
+      ⟨lev, hcov⟩, fun p hp => hT₂ ▸ h.lcm p (hh ▸ hp), fun k hk => ?_,
+      by rw [hl, ha]; exact h.leads⟩ hi
     · intro _
       refine ⟨rfl, hc.extend, fun hN => ?_⟩
       subst hN

@@ -20,29 +20,47 @@ private def limits : Limits := { route := .f4, work := 1000000000,packedBytes :=
 
 private def same (a b : Plan) : Bool :=
   a.flags.data == b.flags.data && a.groups.data == b.groups.data &&
-    a.products.data == b.products.data && a.duplicates == b.duplicates &&
-    a.retire == b.retire && a.status == b.status
+    a.row.data == b.row.data && a.products == b.products && a.duplicates == b.duplicates &&
+    a.retire == b.retire && a.redundant == b.redundant && a.status == b.status
 
 private def next (state : Nat) : Nat := (state*6364136223846793005+1442695040888963407) % 2^64
 
-/-- Compare the native frame with its portable model on one table snapshot. -/
-private def compareAt (table : MonomialTable) (leads : Array Nat) (new : Nat) : Bool := Id.run do
+/-- Basis indices for the positions of `leads`: increasing, with gaps, so that
+the product row spans several bytes. -/
+private def indices (leads : Array Nat) : Array Nat :=
+  (Array.range leads.size).map fun p => 3 * p + p % 2
+
+/-- Compare the native frame with its portable model on one table snapshot,
+with the table's metadata or with `metadata`. -/
+private def compareWith (table : MonomialTable) (metadata : ByteArray) (leads ids : Array Nat)
+    (new : Nat) : Bool := Id.run do
   for order in [0,1,2,7] do
     let a := scan order.toUInt8 table.width.bytes.toUInt8 table.arity.toUInt64 table.count.toUInt64
-      new.toUInt64 table.exponents leads
+      new.toUInt64 table.exponents metadata leads ids
     let b := scanPortable order.toUInt8 table.width.bytes.toUInt8 table.arity.toUInt64 table.count.toUInt64
-      new.toUInt64 table.exponents leads
+      new.toUInt64 table.exponents metadata leads ids
     if !same a b then return false
     let reference := planReference order.toUInt8 table.width.bytes table.arity table.count new
-      table.exponents leads
+      table.exponents metadata leads ids
     if b.status == 1 && !same b reference then return false
   -- The generic plan under `TermOrder.compareExponents` is the coded plan.
   for (code, order) in [(0, TermOrder.lex), (1, .grlex), (2, .grevlex)] do
     let generic := planWith (fun x y => order.compareExponents x y == .lt) table.width.bytes
-      table.arity table.count new table.exponents leads
+      table.arity table.count new table.exponents metadata leads ids
     if !same generic (planReference code table.width.bytes table.arity table.count new
-        table.exponents leads) then return false
+        table.exponents metadata leads ids) then return false
   return true
+
+/-- All-ones support masks: every pair takes the exact path. -/
+private def fullMasks (metadata : ByteArray) : ByteArray := Id.run do
+  let mut out := metadata
+  for r in [:metadata.size / 24] do
+    for k in [:8] do out := out.set! (24*r+8+k) 255
+  return out
+
+private def compareAt (table : MonomialTable) (leads : Array Nat) (new : Nat) : Bool :=
+  compareWith table table.metadata leads (indices leads) new &&
+    compareWith table (fullMasks table.metadata) leads (indices leads) new
 
 private def blockOrders : List TermOrder :=
   [.block [(.grevlex, 1)] .grevlex, .block [(.lex, 1), (.grlex, 1)] .grevlex,
@@ -95,21 +113,27 @@ def boundaryChecks : Bool := Id.run do
       let a ← intern limits (Array.replicate n 1)
       let b ← intern limits ((Array.replicate n 0).set! 0 3)
       let table := (← get).table
-      let full := 4194304 / n
-      for positions in [0,1,full,full+1,16384,16385] do
+      let full := min 1048576 (67108864 / n)
+      for positions in [0,1,full,full+1] do
         let leads := Array.replicate positions a
-        if !compareAt table leads b then return false
+        if positions ≤ 16385 && !compareAt table leads b then return false
         let plan := scanPortable 0 table.width.bytes.toUInt8 table.arity.toUInt64 table.count.toUInt64
-          b.toUInt64 table.exponents leads
-        let admitted := n ≤ 4096 && positions ≤ 16384 && positions*n ≤ 4194304
+          b.toUInt64 table.exponents table.metadata leads (indices leads)
+        let admitted := n ≤ 4096 && positions ≤ 1048576 && positions*n ≤ 67108864
         if (plan.status == 3) == admitted then return false
       for leads in [#[a,b,2],#[a,2^64],#[a,2^70]] do
         if !compareAt table leads b then return false
       if !compareAt table #[a] 2 then return false
+      for ids in [#[],#[0,1],#[2^32],#[2^32-1],#[2^64],#[2^70]] do
+        if !compareWith table table.metadata #[a] ids b then return false
+      for metadata in [table.metadata.extract 0 (table.metadata.size-1),{}] do
+        if !compareWith table metadata #[a] #[0] b then return false
       for arena in [table.exponents.extract 0 (table.exponents.size-1),{}] do
         for width in [0,1,3,4] do
-          let x := scan 0 width.toUInt8 table.arity.toUInt64 table.count.toUInt64 b.toUInt64 arena #[a]
-          let y := scanPortable 0 width.toUInt8 table.arity.toUInt64 table.count.toUInt64 b.toUInt64 arena #[a]
+          let x := scan 0 width.toUInt8 table.arity.toUInt64 table.count.toUInt64 b.toUInt64 arena
+            table.metadata #[a] #[0]
+          let y := scanPortable 0 width.toUInt8 table.arity.toUInt64 table.count.toUInt64 b.toUInt64 arena
+            table.metadata #[a] #[0]
           if !same x y then return false
       return true
     match trial.run { table := { arity := n }, statistics := {} } with

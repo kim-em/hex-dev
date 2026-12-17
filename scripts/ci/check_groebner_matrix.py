@@ -1251,10 +1251,11 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_lookup_trie(b_lean_obj_arg vie
 static uint64_t install_calls=0,install_declines=0;
 __typeof__(hex_test_install_scan) __wrap_lean_hex_groebner_install_scan;
 LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_install_scan(uint8_t order,uint8_t width,uint64_t arity,
- uint64_t count,uint64_t b,b_lean_obj_arg arena,b_lean_obj_arg leads) {
+ uint64_t count,uint64_t b,b_lean_obj_arg arena,b_lean_obj_arg metadata,b_lean_obj_arg leads,
+ b_lean_obj_arg ids) {
  ++install_calls;
- lean_object *result=hex_test_install_scan(order,width,arity,count,b,arena,leads);
- if(lean_ctor_get_uint8(result,5*sizeof(void*))==3) ++install_declines;
+ lean_object *result=hex_test_install_scan(order,width,arity,count,b,arena,metadata,leads,ids);
+ if(lean_ctor_get_uint8(result,7*sizeof(void*))==3) ++install_declines;
  return result;
 }
 LEAN_EXPORT lean_obj_res hex_test_install_counts(lean_obj_arg world) {

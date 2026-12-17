@@ -88,6 +88,8 @@ structure Inv (F : List (Poly context)) (s : Workspace) (cp : F4.Checkpoint) : P
       ((order context).sPolynomial (den context s.table cp.basis k.1) (den context s.table cp.basis k.2))
   /-- Pair-criterion soundness, coverage, eligibility frontier and pair metadata. -/
   queue : ∃ lev, Coverage.Inv (order context) (lm context s.table cp.basis) lev cp.basis.size cp.queue
+  /-- The cached leads are the leading monomials of the active indices. -/
+  leads : cp.queue.leads = cp.queue.active.map (Index.lead cp.basis)
 
 /-- **Ready for final interreduction**: the hypotheses of `Final.interreduce_spec`. -/
 structure Ready (F : List (Poly context)) (s : Workspace) (basis : Array BasisElement)
@@ -393,7 +395,7 @@ theorem Inv.masks {s : Workspace} {cp : F4.Checkpoint} (h : Inv context F s cp) 
       exact ⟨r, h1, fun i _ => by rw [h2]⟩
     · have hrf : r < cp.queue.frontier := by
         have := (not_or.mp hra).2; omega
-      obtain ⟨k, hka, -, hle⟩ := hq.chain r hrf
+      obtain ⟨k, hka, hle⟩ := hq.chain r hrf
       have hkB : k < cp.basis.size := Nat.lt_of_lt_of_le (hq.below k hka) hq.frontier
       obtain ⟨h1, h2⟩ := hkeep k hkB (.inl hka)
       refine ⟨k, h1, fun i hi => ?_⟩

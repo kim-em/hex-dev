@@ -38,9 +38,9 @@ def testedIn (mins : List Nat) (g : Nat) : Nat :=
   (mins.findIdx? fun h => divides V[h]! V[g]!).getD mins.length
 
 /-- The three words of the `j`th sorted group. -/
-def entry (reps : Array Nat) (repProduct : Array Bool) (S : List Nat) (j : Nat) : List Nat :=
+def entry (reps : Array Nat) (S : List Nat) (j : Nat) : List Nat :=
   [reps[S[j]!]!, testedIn V ((S.take j).filter fun h => !dom V h) S[j]!,
-    (if repProduct[S[j]!]! = true then 1 else 0) + if dom V S[j]! = true then 2 else 0]
+    if dom V S[j]! = true then 2 else 0]
 
 /-- Distinct LCM vectors of length `arity`. -/
 structure Distinct (arity : Nat) (V : Array (Array Nat)) : Prop where
@@ -240,11 +240,11 @@ theorem encode_append_list (l l' : List Nat) : encode (l ++ l') = l'.foldl push3
 
 /-- The group pass after `j` sorted groups. -/
 theorem groupFold (hless : Agrees less arity cmp) (hV : Distinct arity V) (reps : Array Nat)
-    (repProduct : Array Bool) {j : Nat} (hj : j ≤ (sortGroups less V).length) :
-    ((sortGroups less V).take j).foldl (fun t g => groupStep V reps repProduct g t)
+    {j : Nat} (hj : j ≤ (sortGroups less V).length) :
+    ((sortGroups less V).take j).foldl (fun t g => groupStep V reps g t)
         (#[], ByteArray.empty) =
       ((((sortGroups less V).take j).filter fun h => !dom V h).toArray,
-        encode ((List.range j).flatMap (entry V reps repProduct (sortGroups less V)))) := by
+        encode ((List.range j).flatMap (entry V reps (sortGroups less V)))) := by
   induction j with
   | zero => rfl
   | succ j ih =>

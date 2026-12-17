@@ -1258,11 +1258,18 @@ GM installation plans each new element's pairs on transient LCM exponent
 vectors (`Native.Install.plan`, a bounded native frame in `ffi/pair_install.h`
 with the portable `planReference`): equal-LCM grouping, the product and
 retirement tests, the increasing-order sort and the minimal-LCM divisor tests
-read only the borrowed exponent arena. Only a queued pair interns its LCM, so
-omitted and product pairs add no stable monomials. Each considered pair charges
-`2 * (variables + 1)` work units; the sort reservation, divisor tests, product
-resolutions and queued-pair interning keep their earlier charges. The native
-frame admits at most 16384 pairs and 2^22 pair-exponents; larger or
+read only the borrowed exponent arena and the cached support masks. A pair
+whose support masks are disjoint, or whose exponent vectors are coprime, is a
+product pair: it forms no LCM group and does no LCM work, and all product pairs
+of the new element are resolved at once as one bit row of the resolved set
+(`PairSet.insertRow`). A new element whose leading monomial an eligible one
+divides receives its pairs but does not become eligible and retires nothing.
+The queue caches the leading monomials of the eligible indices. Only a queued
+pair interns its LCM, so omitted and product pairs add no stable monomials.
+Each considered pair charges `2 * (variables + 1)` work units; the product row
+charges its length plus a logarithmic set charge, and the sort reservation,
+divisor tests and queued-pair interning keep their earlier charges. The native
+frame admits at most 2^20 pairs and 2^26 pair-exponents; larger or
 `nativeMonomials := false` installations use the reference plan, with identical
 results and charges ([matched measurements](../reports/bench-results/hexgroebner-install-lcm.md)).
 The frame takes a lex, grlex or grevlex order code. Block orders use

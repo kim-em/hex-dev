@@ -32,6 +32,16 @@ theorem heap_bounds {s : Workspace} {cp : F4.Checkpoint} (h : Inv context F s cp
   intro p hp
   exact ⟨(hq.heap p hp).1, (hq.heap p hp).2, h.lcm p hp⟩
 
+/-- Cached leads over a basis are cached leads over every extension of it. -/
+theorem leads_append {B N : Array BasisElement} {Q : PairQueue}
+    (h : Q.leads = Q.active.map (Index.lead B)) (hb : ∀ i ∈ Q.active, i < B.size) :
+    Q.leads = Q.active.map (Index.lead (B ++ N)) := by
+  rw [h, Array.map_inj_left]
+  intro i hi
+  have := hb i hi
+  simp only [Index.lead]
+  rw [getElem!_pos B i this, getElem!_pos (B ++ N) i (by simp; omega), Array.getElem_append_left]
+
 /-- The queue facts after a successful selection from a checkpoint satisfying
 the driver invariant. -/
 theorem select_facts {limits : Limits} {s s₂ s₃ : Workspace} {cp : F4.Checkpoint}
@@ -44,6 +54,7 @@ theorem select_facts {limits : Limits} {s s₂ s₃ : Workspace} {cp : F4.Checkp
       (∀ p ∈ PairHeap.toMultiset Q'.heap, p ∈ PairHeap.toMultiset cp.queue.heap) ∧
       (∀ p ∈ pairs, p ∈ PairHeap.toMultiset cp.queue.heap) ∧
       (∀ k ∈ Q'.resolved, Resolved context s.table cp.basis k ∧ k.1 < k.2 ∧ k.2 < cp.basis.size) ∧
+      Q'.leads = Q'.active.map (Index.lead cp.basis) ∧ (∀ i ∈ Q'.active, i < cp.basis.size) ∧
       ∀ Q'' : PairQueue, Q''.heap = Q'.heap → Q''.active = Q'.active → Q''.frontier = Q'.frontier →
         (∀ k, k ∈ Q''.resolved ↔ k ∈ Q'.resolved ∨ ∃ p ∈ pairs, k = key p.left p.right) →
         ∃ lev, Coverage.Inv (order context) (lm context s.table cp.basis) lev cp.basis.size Q'' := by
@@ -58,7 +69,10 @@ theorem select_facts {limits : Limits} {s s₂ s₃ : Workspace} {cp : F4.Checkp
       obtain ⟨h1, h2, h3⟩ := heap_bounds h p hp
       exact ⟨by omega, h2, ht ▸ h3⟩) (fun k hk => ht ▸ h.resolved k hk) sel
   refine ⟨sel.table.trans ht, sel.support, fun p hp => ?_, fun p hp => ?_,
-    fun k hk => ⟨ht ▸ hcr k hk, ?_⟩,
+    fun k hk => ⟨ht ▸ hcr k hk, ?_⟩, by rw [sel.leads, sel.active]; exact h.leads,
+    fun i hi => by
+      rw [sel.active] at hi
+      have := hq.below i hi; have := hq.frontier; omega,
     fun Q'' hh ha hf hr => ⟨lev, Coverage.select_inv rfl hq hrun (fun i hi => by rw [ht]; rfl)
       (fun p hp => by rw [ht]; exact (h.lcm p hp).2) (fun l t ks t' htt hd k hk => ?_) hh ha hf hr⟩⟩
   · rw [sel.split]; exact Multiset.mem_add.2 (.inr hp)
@@ -113,7 +127,7 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
     exact this.restrict h.restricts
   refine holds_bind_ok fun x s₃ hsel => ?_
   obtain ⟨pairs, Q'⟩ := x
-  obtain ⟨ht₃, hs₃, hsub, hpairs, hres, hcov⟩ := select_facts h hch.table hidx hsel
+  obtain ⟨ht₃, hs₃, hsub, hpairs, hres, hlds, hbelow, hcov⟩ := select_facts h hch.table hidx hsel
   simp only []
   rw [holds_bind]
   refine holds_modify (fun _ => ⟨rfl, rfl⟩) fun s₄ hf₄ => ?_
@@ -129,7 +143,7 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
       have : pairs = #[] := by simpa using hpe
       simp [this]
     refine ⟨ht₄ ▸ h.table, hs₄ ▸ h.support, ht₄ ▸ h.cache, ht₄ ▸ hB, fun p hp => ht₄ ▸ h.lcm p (hsub p hp),
-      ht₄ ▸ h.ideal, fun k hk => ht₄ ▸ (hres k hk).1, ⟨lev, ht₄ ▸ hq⟩⟩
+      ht₄ ▸ h.ideal, fun k hk => ht₄ ▸ (hres k hk).1, ⟨lev, ht₄ ▸ hq⟩, hlds⟩
   rename_i hpe
   refine holds_bind_ok fun rows s₅ hrows => ?_
   have hR := PairRows.prepare_spec (ht₄ ▸ h.table) (ht₄ ▸ h.cache) (ht₄ ▸ hB.canonical) hrows
@@ -156,7 +170,8 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   have hBatch : Batch context F s₈ cp Q' pairs M.cache N := by
     refine Batch.frame ?_ hf₈.1 hf₈.2
     refine ⟨hM.table, hM.support, hM.cache, hB7.append (hE.basis hA7) (fresh hM hE hB7), ?_, fun g hg => ?_,
-      fun p hp => ?_, fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_⟩
+      fun p hp => ?_, fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_,
+      leads_append hlds hbelow⟩
     · rw [denotes_extend hA hx7 hB.canonical]; exact h.ideal
     · refine Preprocess.span_ideal hR hM (hf₆.1 ▸ Extends.refl _) (hE.mem _ ?_)
       exact List.mem_map_of_mem (f := fun x : BasisElement => denotePoly context s₇.table x.polynomial)
@@ -200,8 +215,8 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
 /-- The driver invariant reads only the arena and the support scratch. -/
 theorem Inv.frame {s s' : Workspace} {cp : F4.Checkpoint} (h : Inv context F s cp)
     (ht : s'.table = s.table) (hs : s'.support = s.support) : Inv context F s' cp := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
-  exact ⟨ht ▸ h1, hs ▸ h2, ht ▸ h3, ht ▸ h4, ht ▸ h5, ht ▸ h6, ht ▸ h7, ht ▸ h8⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  exact ⟨ht ▸ h1, hs ▸ h2, ht ▸ h3, ht ▸ h4, ht ▸ h5, ht ▸ h6, ht ▸ h7, ht ▸ h8, h9⟩
 
 /-- **`F4.step` at the `.input` checkpoint.** From valid generators over a
 valid arena and scratch, a successful step has an empty cache and either

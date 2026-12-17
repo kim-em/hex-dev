@@ -117,7 +117,8 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   obtain ⟨pairs, Q'⟩ := x
   have hlt : Q'.heap.size < cp.queue.heap.size :=
     Growth.select_size hq₀.wf (by simpa using hne) hsel
-  obtain ⟨ht₃, hs₃, hsub, hpairs, hres, hcov⟩ := Refines.Round.select_facts h hch.table hidx hsel
+  obtain ⟨ht₃, hs₃, hsub, hpairs, hres, hlds, hbelow, hcov⟩ :=
+    Refines.Round.select_facts h hch.table hidx hsel
   simp only []
   rw [holds_bind]
   refine Refines.Round.holds_modify (fun _ => ⟨rfl, rfl⟩) fun s₄ hf₄ => ?_
@@ -155,7 +156,8 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   have hBatch : Refines.Round.Batch context F s₈ cp Q' pairs M.cache N := by
     refine Refines.Round.Batch.frame ?_ hf₈.1 hf₈.2
     refine ⟨hM.table, hM.support, hM.cache, hBN7, ?_, fun g hg => ?_,
-      fun p hp => ?_, fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_⟩
+      fun p hp => ?_, fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_,
+      Refines.Round.leads_append hlds hbelow⟩
     · rw [Refines.Round.denotes_extend hA hx7 hB.canonical]; exact h.ideal
     · refine Preprocess.span_ideal hR hM (hf₆.1 ▸ Extends.refl _) (hE.mem _ ?_)
       exact List.mem_map_of_mem (f := fun x : BasisElement => denotePoly context s₇.table x.polynomial)

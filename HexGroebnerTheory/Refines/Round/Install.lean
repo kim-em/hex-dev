@@ -63,11 +63,12 @@ theorem _root_.HexGroebnerTheory.Refines.Coverage.Inv.congr {σ : Type*} {m : Mo
   have hμ : ∀ a b, a < size → b < size →
       Coverage.measure m lm' lev a b = Coverage.measure m lm lev a b := fun a b ha hb => by
     simp only [Coverage.measure, he a ha, he b hb]
-  refine ⟨h.wf, h.ordered, h.heap, h.resolved, h.frontier, h.sorted, h.below, fun i hi ha => ?_,
+  obtain ⟨rank, hr⟩ := h.retire
+  refine ⟨h.wf, h.ordered, h.heap, h.resolved, h.frontier, h.sorted, h.below, ⟨rank, fun i hi ha => ?_⟩,
     fun i j hij hj => ?_⟩
-  · obtain ⟨k, hik, hk, hle⟩ := h.retire i hi ha
+  · obtain ⟨k, hk, hle, hka⟩ := hr i hi ha
     have hf := h.frontier
-    exact ⟨k, hik, hk, by rwa [he k (by omega), he i (by omega)]⟩
+    exact ⟨k, hk, by rwa [he k (by omega), he i (by omega)], hka⟩
   · rcases h.cover i j hij hj with hq | hr | ⟨k, hk, hd, h1, h2⟩
     · exact .inl hq
     · exact .inr (.inl hr)
@@ -139,6 +140,8 @@ structure Carry (context : Context) (T₀ : MonomialTable) (B : Array BasisEleme
   queue : ∃ lev, Coverage.Inv (order context) (lm context T₀ B) lev size Q
   lcm : ∀ p ∈ PairHeap.toMultiset Q.heap, LcmAt context T₀ w.table B p
   resolved : ∀ k ∈ Q.resolved, Resolved context T₀ B k
+  /-- The cached leads are the leading monomials of the active indices. -/
+  leads : Q.leads = Q.active.map (Index.lead B)
 
 private theorem key_lt {i j : ℕ} (h : i < j) : key i j = (i, j) := by
   simp [key, Nat.min_eq_left h.le, Nat.max_eq_right h.le]
@@ -153,9 +156,9 @@ private theorem lm_zero {T₀ T : MonomialTable} {B : Array BasisElement} (hB : 
   rw [← Normalize.mono_extend context hA hx (lead_lt hB hi), Coverage.mono_apply, h]
   rfl
 
-private theorem coprime_true {n : ℕ} {a b : Array ℕ} (h : Install.coprime n a b = true) (c : Fin n) :
+private theorem coprime_true {n : ℕ} {a b : Array ℕ} (h : Native.Install.coprime n a b = true) (c : Fin n) :
     Coverage.monoOfArray n a c = 0 ∨ Coverage.monoOfArray n b c = 0 := by
-  unfold Install.coprime at h
+  unfold Native.Install.coprime at h
   have := Array.all_iff_forall.mp h c.1 (by simp) ⟨Nat.zero_le _, by simp⟩
   simpa using this
 
@@ -175,7 +178,8 @@ theorem install_step {limits : Limits} {T₀ : MonomialTable} {B : Array BasisEl
     have := hB.size_le
     have := hT₀.count
     omega
-  obtain ⟨lev', -, hQ'⟩ := Coverage.install_inv hQ (h.table.arity) hlmw (fun _ => hsize) hrun
+  obtain ⟨lev', -, hQ', hL'⟩ := Coverage.install_inv hQ h.table.coherent hlmw h.leads
+    (fun _ => hsize) hrun
   have hres' : ∀ k ∈ Q'.resolved, k.1 < k.2 ∧ k.2 < new + 1 := hQ'.resolved
   have hheap' : ∀ p ∈ PairHeap.toMultiset Q'.heap, p.left < p.right ∧ p.right < new + 1 := hQ'.heap
   by_cases hroute : limits.gebauerMoller = false ∨ new < Q.frontier
@@ -210,7 +214,7 @@ theorem install_step {limits : Limits} {T₀ : MonomialTable} {B : Array BasisEl
       h.extend.trans (h0 ▸ (hval j hj).2 0 (Nat.zero_le _))
     subst hfin
     refine ⟨(hval new le_rfl).1, hx0 new le_rfl, bi.support.trans h.support, ⟨lev', hQ'⟩,
-      ?_, ?_⟩
+      ?_, ?_, hL'⟩
     · intro p hp
       rw [hheap] at hp
       rcases Multiset.mem_add.1 hp with hp | hp
@@ -248,9 +252,9 @@ theorem install_step {limits : Limits} {T₀ : MonomialTable} {B : Array BasisEl
         · exact .inr (lm_zero hB hA (hx0 j (by omega)) hnew c hc)
   · -- Gebauer–Möller installation
     simp only [not_or, Bool.not_eq_false, Nat.not_lt] at hroute
-    have gi := Coverage.install_gm hroute.1 hroute.2 hsize hrun
+    have gi := Coverage.install_gm hroute.1 hroute.2 h.leads hsize hrun
     obtain ⟨hv', hx'⟩ := Combines.valid gi.table h.table
-    refine ⟨hv', h.extend.trans hx', gi.support.trans h.support, ⟨lev', hQ'⟩, ?_, ?_⟩
+    refine ⟨hv', h.extend.trans hx', gi.support.trans h.support, ⟨lev', hQ'⟩, ?_, ?_, hL'⟩
     · obtain ⟨pushed, hheap, hpushed, -⟩ := gi.heap
       intro p hp
       have hb := hheap' p hp
@@ -270,17 +274,17 @@ theorem install_step {limits : Limits} {T₀ : MonomialTable} {B : Array BasisEl
         rcases Coverage.mem_considered.1 hmem with hi | hi
         · have := hQ.below _ hi; have := hQ.frontier; omega
         · exact hi.2
-      rw [key_lt hlt]
       refine resolved_coprime hB hA (by omega) hnew fun c => ?_
       have e : (Coverage.input w.table B Q new).leads[p]! = lead B (Coverage.considered Q new)[p]! := by
         simp only [Coverage.input]
         rw [getElem!_pos _ p (by simpa using hp), Array.getElem_map, getElem!_pos _ p hp]
-      have hprod' : Install.coprime context.variables
-          (Install.row w.table.exponents w.table.width.bytes w.table.arity
+      have hprod' : Native.Install.coprime context.variables
+          (Native.Install.row w.table.exponents w.table.width.bytes w.table.arity
             (lead B (Coverage.considered Q new)[p]!))
-          (Install.row w.table.exponents w.table.width.bytes w.table.arity (lead B new)) = true := by
-        have := hprod
-        simp only [Install.Input.product, Install.Input.lead, Install.Input.newLead, e] at this
+          (Native.Install.row w.table.exponents w.table.width.bytes w.table.arity (lead B new)) = true := by
+        have := (Coverage.input w.table B Q new).product_coprime gi.valid
+          (Coverage.maskSound h.table.coherent B Q new) (by simpa [Coverage.input] using hp) hprod
+        simp only [Install.Input.lead, Install.Input.newLead, e] at this
         rw [← h.table.arity]
         exact this
       have hc := coprime_true hprod' c
