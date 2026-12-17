@@ -148,7 +148,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
   if let some (cmp, ty, a, b) := comparison? e then
     unless ← isDefEq ty (mkConst ``Real) do
       abort (.unsupported source "comparisons must have real operands")
-    let view ← arithmetic scope (realSub a b)
+    let view ← arithmeticIn scope (realSub a b)
     checkpoint "real formula atoms"
     let id ← match (← get).inputIds[view.numerator]? with
       | some id => pure id
@@ -178,6 +178,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
     withReal name fun x => do
       let id := (← get).binders.size
       modify fun s => { s with binders := s.binders.push x }
+      place x scope.size
       collect (body.instantiate1 x) (scope.push x) fun p => accept (.quant source .existsReal x id p)
   | _ =>
     match e with
@@ -193,6 +194,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
         withReal name fun x => do
           let id := (← get).binders.size
           modify fun s => { s with binders := s.binders.push x }
+          place x scope.size
           collect (body.instantiate1 x) (scope.push x) fun p => accept (.quant source .forallReal x id p)
     | .letE _ _ value body _ => collect (body.instantiate1 value) scope k
     | _ => abort (.unsupported source "unsupported real proposition")

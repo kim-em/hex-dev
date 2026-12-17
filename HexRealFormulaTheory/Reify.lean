@@ -173,6 +173,7 @@ def reify (source : Expr) (parameters : Array Expr := #[]) (assumptions : Array 
       if type.hasMVar then abort (.unsupported h "unresolved metavariable in a selected assumption")
       unless ← isProp type do abort (.unsupported h "selected assumption is not a proof")
       proposition ← mkArrow type proposition
+    for h : i in [:parameters.size] do place parameters[i] i
     collect proposition parameters (finish parameters proposition)
   let outcome ← (action.run { config, budget := .ofBudget config.ring.budget }).run
   return match outcome with
