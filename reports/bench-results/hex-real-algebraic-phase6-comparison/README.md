@@ -80,19 +80,14 @@ Phase 6 is claimed.
 
 ## Accepted cost
 
-Two HexRoots changes after the baseline make `approx` slower and are accepted
-costs of root isolation, recorded with their benefit in
-[reports/hex-roots-performance.md](../../hex-roots-performance.md):
-
-- #11327, [§Integer-scaled Taylor shift and coarse k = 0 discard](../../hex-roots-performance.md#integer-scaled-taylor-shift-and-coarse-k--0-discard)
-  ([hex-roots-taylor-int](../hex-roots-taylor-int/));
-- #11353, [§Floating-point seeding](../../hex-roots-performance.md#floating-point-seeding),
-  which refines approximations from a coarser isolation;
-  [§Local refinement start](../../hex-roots-performance.md#local-refinement-start)
-  (#11558) recovers part of it.
-
-A regression in an approximation registration attributed to these changes is
-reported as an accepted cost, not as a new regression.
+#11353 records, with its benefit, that operations on already-built atoms
+are slower because its atoms are coarser and are refined more often
+([§Floating-point seeding](../../hex-roots-performance.md#floating-point-seeding));
+[§Local refinement start](../../hex-roots-performance.md#local-refinement-start)
+(#11558) recovers part of the `approx` cost. A regression attributed to
+#11353 on already-built atoms is reported as that accepted cost, not as a new
+regression. No other change after the baseline records an accepted cost for
+the registrations measured here.
 
 ## Results
 
@@ -106,7 +101,7 @@ Final dispositions: 96 pass, 10 regressions, none inconclusive.
 |---|---|---|---|
 | runRounding | 2.0243, 2.6266 | | #11353 |
 | runCompare64 | 1.3841, 1.4872 | | #11353 |
-| runApprox | 1.2891, 1.3049 | | #11327 and #11353, accepted cost |
+| runApprox | 1.2891, 1.3049 | | #11353, accepted cost; #11327, disposition pending |
 | runCompare256 | 1.7226, 1.7258 | | #11353 and #11558 |
 | runCloseCompare | 1.2337, 1.5963 | | #11558 |
 | runSign | 1.5048, 1.5469 | | #11558 |
@@ -210,8 +205,12 @@ round or more. The step counts are not part of this record; a change to
 
 ### #11327
 
-`runApprox` regresses at #11327 (1.12–1.20), the accepted cost recorded in
-[hex-roots-performance.md](../../hex-roots-performance.md).
+`runApprox` regresses at #11327 (1.20, 1.12, 1.18, 1.14; per-block medians
+73.9–76.1 µs before, 85.4–88.5 µs after). Neither #11327 nor its section of
+[hex-roots-performance.md](../../hex-roots-performance.md#integer-scaled-taylor-shift-and-coarse-k--0-discard)
+records this cost; they record isolation 1.2–1.8× faster across the degree
+20–32 families and the Taylor shift 1.2–2.4× faster. The regression is
+attributed to #11327; its disposition is pending.
 
 ### Not attributed
 
@@ -270,10 +269,11 @@ selection in [scripts/sweep-names.txt](scripts/sweep-names.txt)).
 ## Disposition
 
 - #11353: its per-operation costs on already-built atoms (tens of
-  microseconds) are accepted together with #11327's `approx` cost. On the
+  microseconds) are the accepted cost recorded for it. On the
   workloads that build atoms, CAD QE is 2.3–2.8× faster and the RealClosure
   towers and transport 2.6–3.6× faster; the nine other passing RealClosure
   registrations and RealTactic elaboration are neutral, and the nra sweep is mixed.
+- #11327: `runApprox` attributed, disposition pending.
 - #11558: the cost in `realCompare` is open until the schedule change in
   `realCompare` is measured.
 - `runCeil16`, `runFloor16`, `runFloor64` and `runFloor256`: not attributed.
