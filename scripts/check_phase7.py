@@ -7,7 +7,7 @@ anchored to it exists. Nothing checked either, so both drifted.
 
 Three rules, applied to every library with `done_through >= 7`:
 
-* **Chapter.** A `mathlib: true` companion named `<X>Mathlib` needs a
+* **Chapter.** A `mathlib: true` companion named `<X>Theory` needs a
   `# The Mathlib correspondence` section in `<X>`'s chapter. A `mathlib: true`
   library without that suffix is integrated (HexRCF): it has no computational
   partner and carries its own chapter like any other library. Every other

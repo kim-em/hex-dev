@@ -87,7 +87,7 @@ def gcdCert [IsMonomialOrder cmp]
     (f h : MvPoly n R cmp) : GcdCert n R cmp :=
   (gcdCertWith GcdConfig.default f h).cert
 
-/-- Every public certificate has passed executable replay. -/
+/-- The certificate computed by `gcdCert` passes `checkGcd` for the inputs. -/
 theorem gcdCert_checks [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]

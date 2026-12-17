@@ -703,9 +703,9 @@ def liftWitness (prime : ZMod64.Prime)
           { modulus := nextModulus, tuple := next }
       else none
 
-/-- Produce the partial-fraction tuple modulo `p ^ l`, or `none` if an image
-loses degree modulo `p`, the images are not pairwise coprime there, or the
-requested exponent is zero. -/
+/-- Produce the partial-fraction tuple modulo `p ^ l`, or `none` if the image
+list is empty, an image is zero, is constant, or loses degree modulo `p`, the
+images are not pairwise coprime there, or the requested exponent is zero. -/
 def witnessOf? (s : Setup n) (images : List ZPoly) : Option (List ZPoly) := do
   if s.exponent = 0 then none else pure ()
   let bases := complements images
