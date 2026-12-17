@@ -86,8 +86,8 @@ are slower because its atoms are coarser and are refined more often
 [§Local refinement start](../../hex-roots-performance.md#local-refinement-start)
 (#11558) recovers part of the `approx` cost. A regression attributed to
 #11353 on already-built atoms is reported as that accepted cost, not as a new
-regression. No other change after the baseline records an accepted cost for
-the registrations measured here.
+regression. #11327's `approx` cost is accepted on net effect by coordinator
+ruling (see [#11327](#11327)).
 
 ## Results
 
@@ -101,7 +101,7 @@ Final dispositions: 96 pass, 10 regressions, none inconclusive.
 |---|---|---|---|
 | runRounding | 2.0243, 2.6266 | | #11353 |
 | runCompare64 | 1.3841, 1.4872 | | #11353 |
-| runApprox | 1.2891, 1.3049 | | #11353, accepted cost; #11327, disposition pending |
+| runApprox | 1.2891, 1.3049 | | #11353 and #11327, accepted cost |
 | runCompare256 | 1.7226, 1.7258 | | #11353 and #11558 |
 | runCloseCompare | 1.2337, 1.5963 | | #11558 |
 | runSign | 1.5048, 1.5469 | | #11558 |
@@ -205,12 +205,15 @@ round or more. The step counts are not part of this record; a change to
 
 ### #11327
 
-`runApprox` regresses at #11327 (1.20, 1.12, 1.18, 1.14; per-block medians
-73.9–76.1 µs before, 85.4–88.5 µs after). Neither #11327 nor its section of
-[hex-roots-performance.md](../../hex-roots-performance.md#integer-scaled-taylor-shift-and-coarse-k--0-discard)
-records this cost; they record isolation 1.2–1.8× faster across the degree
-20–32 families and the Taylor shift 1.2–2.4× faster. The regression is
-attributed to #11327; its disposition is pending.
+`runApprox` regresses at #11327: 1.20, 1.12, 1.18, 1.14, about 74.7 → 86.6 µs
+per call (+12 µs). In exchange #11327 makes isolation 1.2–1.8× faster across
+the degree 20–32 families, inputs below 21 coefficients 1.4–1.9× faster and the
+Taylor shift 1.2–2.4× faster
+([hex-roots-performance.md](../../hex-roots-performance.md#integer-scaled-taylor-shift-and-coarse-k--0-discard)).
+The cost is accepted on net effect (coordinator ruling, 2026-12-17). Its cause
+is inferred, not measured: `approx` shifts at the centres of an already-built
+atom, and the integer-scaled shift's `2^{e(n−1−j)}` scalings may outweigh its
+saving at large-exponent centres. Recovering it is #11689.
 
 ### Not attributed
 
@@ -273,7 +276,8 @@ selection in [scripts/sweep-names.txt](scripts/sweep-names.txt)).
   workloads that build atoms, CAD QE is 2.3–2.8× faster and the RealClosure
   towers and transport 2.6–3.6× faster; the nine other passing RealClosure
   registrations and RealTactic elaboration are neutral, and the nra sweep is mixed.
-- #11327: `runApprox` attributed, disposition pending.
+- #11327: `runApprox` +12 µs per call, accepted on net effect (coordinator
+  ruling, 2026-12-17); follow-up #11689.
 - #11558: the cost in `realCompare` is open until the schedule change in
   `realCompare` is measured.
 - `runCeil16`, `runFloor16`, `runFloor64` and `runFloor256`: not attributed.
