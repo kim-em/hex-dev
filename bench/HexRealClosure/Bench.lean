@@ -259,6 +259,69 @@ setup_fixed_benchmark runIsolation where {
   repeats := 10, maxSecondsPerCall := 10.0, expectedHash := some 0x1
 }
 
+/-- A degree-20 head with `c` root pairs `(4/3)·2⁻ʲ ± 2⁻⁶⁰` for `j < c` and
+`10 - c` real-rootless quadratics `X² + (j + 1)`. Pair `j` lies inside `(2⁻ʲ, 2¹⁻ʲ)`,
+so each cut between these dyadic bands leaves one pair to its right, and the
+node cap stops capped bisection before it separates any pair. Completion then
+enumerates `c` unresolved cells of two roots each on the same head. -/
+private def clustered (c : Nat) : DensePoly Rat :=
+  let eps : Rat := 1 / 2 ^ 60
+  let pairs := (List.range c).foldl (fun acc (j : Nat) =>
+    let center : Rat := 4 / 3 / 2 ^ j
+    acc * ((x - DensePoly.C center) * (x - DensePoly.C center) - DensePoly.C (eps * eps))) 1
+  (List.range (10 - c)).foldl (fun acc (j : Nat) => acc * (x * x + DensePoly.C ((j : Rat) + 1))) pairs
+
+initialize clusteredRef : IO.Ref (Option (Nat → DensePoly Rat)) ← IO.mkRef (some clustered)
+
+/-- Times construction of `clustered c`, bound search, capped bisection and
+completion. The call checks that `2c` roots are returned and that every
+unresolved cell has exactly two roots; the hash is the number of unresolved
+cells, which must be `c`. -/
+private def runClustered (c : Nat) : IO UInt64 := do
+  let some clustered ← clusteredRef.get
+    | throw (IO.userError "clustered benchmark: missing input")
+  let input := clustered c
+  match Isolation.complete? Sturm.orderSign (10378 : Nat) input with
+  | .ok (some completion) =>
+    if completion.roots.roots.length == 2 * c then
+      match completion.search.route with
+      | .bounded _ frontier =>
+        let unresolved := frontier.cells.filter (·.count ≥ 2)
+        if unresolved.all (·.count == 2) then return unresolved.length.toUInt64
+        else throw (IO.userError "clustered benchmark: unresolved cell without exactly two roots")
+      | .whole _ => return 0
+    else
+      throw (IO.userError "clustered benchmark: incorrect root count")
+  | _ => throw (IO.userError "clustered benchmark: producer failed")
+
+/-- Timed completion of one unresolved cell on a degree-20 head. -/
+def runClustered1 : Unit → IO UInt64 := fun _ => runClustered 1
+
+setup_fixed_benchmark runClustered1 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 1
+}
+
+/-- Timed completion of two unresolved cells on a degree-20 head. -/
+def runClustered2 : Unit → IO UInt64 := fun _ => runClustered 2
+
+setup_fixed_benchmark runClustered2 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 2
+}
+
+/-- Timed completion of five unresolved cells on a degree-20 head. -/
+def runClustered5 : Unit → IO UInt64 := fun _ => runClustered 5
+
+setup_fixed_benchmark runClustered5 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 5
+}
+
+/-- Timed completion of ten unresolved cells on a degree-20 head. -/
+def runClustered10 : Unit → IO UInt64 := fun _ => runClustered 10
+
+setup_fixed_benchmark runClustered10 where {
+  repeats := 5, maxSecondsPerCall := 120.0, expectedHash := some 10
+}
+
 private def integerRoots : DensePoly Rat :=
   (List.range 15).foldl (fun acc (k : Nat) => acc * (x - DensePoly.C ((k : Rat) - 7))) 1
 

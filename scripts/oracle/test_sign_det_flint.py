@@ -217,6 +217,60 @@ class ExactSigns(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(OracleMismatch):
                 oracle.check_record(record)
 
+    def test_cell_enumeration_with_and_without_cache(self):
+        names = ("unit-roots", "negative-head", "clustered", "shared-irrational", "constant",
+                 "root-free")
+        for name in names:
+            record = self.fixture_record("cells/" + name)
+            oracle.check_record(record)
+            for mode in ("cached", "direct"):
+                cells = record["value"][mode]
+                for i, cell in enumerate(cells):
+                    if cell.get("roots"):
+                        bad = copy.deepcopy(record)
+                        bad["value"][mode][i]["roots"].pop()
+                        with self.subTest(name=name, mode=mode, cell=i, change="missing root"), \
+                                self.assertRaises(OracleMismatch):
+                            oracle.check_record(bad)
+                        bad = copy.deepcopy(record)
+                        signs = bad["value"][mode][i]["roots"][0]["signs"]
+                        signs[0] = 1 if signs[0] != 1 else -1
+                        with self.subTest(name=name, mode=mode, cell=i, change="sign"), \
+                                self.assertRaises(OracleMismatch):
+                            oracle.check_record(bad)
+                    if cell == {"status": "invalid-domain"}:
+                        bad = copy.deepcopy(record)
+                        bad["value"][mode][i] = {"status": "ok", "roots": []}
+                        with self.subTest(name=name, mode=mode, cell=i, change="domain"), \
+                                self.assertRaises(OracleMismatch):
+                            oracle.check_record(bad)
+                pair = next(((i, j) for i in range(len(cells)) for j in range(i + 1, len(cells))
+                             if cells[i] != cells[j]), None)
+                if pair is not None:
+                    bad = copy.deepcopy(record)
+                    i, j = pair
+                    bad["value"][mode][i], bad["value"][mode][j] = cells[j], cells[i]
+                    with self.subTest(name=name, mode=mode, change="cell order"), \
+                            self.assertRaises(OracleMismatch):
+                        oracle.check_record(bad)
+                for i, cell in enumerate(cells):
+                    for field, value in (("replay", 1), ("bound", False), ("bound", 1)):
+                        if cell.get("roots"):
+                            bad = copy.deepcopy(record)
+                            bad["value"][mode][i]["roots"][0][field] = value
+                            with self.subTest(name=name, mode=mode, cell=i, field=field,
+                                              value=value), self.assertRaises(OracleMismatch):
+                                oracle.check_record(bad)
+        record = self.fixture_record("cells/unprepared")
+        oracle.check_record(record)
+        record["value"]["cached"] = record["value"]["direct"]
+        with self.assertRaisesRegex(OracleMismatch, "unprepared head"):
+            oracle.check_record(record)
+        record = self.fixture_record("cells/unit-roots")
+        record["value"]["context"] = 10377.0
+        with self.assertRaises(OracleMismatch):
+            oracle.check_record(record)
+
     def test_descriptor_context_is_an_integer_literal(self):
         record = self.fixture_record("descriptor/positive-root")
         record["value"]["context"] = 10377.0

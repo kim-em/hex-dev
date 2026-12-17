@@ -12,6 +12,7 @@ public import HexSignDet.SignOperands
 public import HexSignDet.Counts
 public import HexSignDet.Induction
 public import HexSignDet.Produce
+public import HexSignDet.MomentCache
 public import HexSignDet.Reference
 public import HexSignDet.Reduction
 public import HexSignDet.Moment

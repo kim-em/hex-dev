@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexSignDet.ThomOrder
+public import HexSignDet.MomentCache
 
 public section
 
@@ -402,6 +403,102 @@ theorem Descriptor.buildRoots_none {sign : E → Int} {context : Ctx}
     split at h
     · cases h
     · split at h <;> cases h
+
+/-- `buildRoots` on new endpoints for an already prepared head. Retargeting
+`domain` replaces preparation, and moment data is taken from and added to
+`cache`. The result is `buildRoots` (`buildRootsWith_eq`). -/
+def Descriptor.buildRootsWith {sign : E → Int} {p : DensePoly E}
+    (cache : MomentCache sign p true) (context : Ctx) (domain : Sturm.PreparedDomain E)
+    (hd : domain.sign = sign ∧ domain.head = p) (a b : Endpoint E) :
+    Except BuildError (Option (List (Descriptor E Ctx sign context))) ×
+      MomentCache sign p true :=
+  match hw : domain.withEndpoints? a b with
+  | none => (.ok none, cache)
+  | some cell =>
+    have bindings := Sturm.PreparedDomain.withEndpoints_bindings domain cell a b hw
+    let raw : RawDescriptor E Ctx := ⟨context, p, a, b, [], []⟩
+    match buildPreparedWith cache context cell ⟨bindings.1.trans hd.1, bindings.2.1.trans hd.2⟩
+        (raw.full []).queries with
+    | (.error err, cache) => (.error err, cache)
+    | (.ok t, cache) =>
+      have hc : t.val.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true := by
+        simpa only [bindings.1, hd.1, bindings.2.1, hd.2, bindings.2.2.2.1, bindings.2.2.2.2]
+          using t.property
+      let table := t.val.table hc
+      let result := if hp : 0 < p.natDegree then
+        rootsFromTable raw t.val hp rfl hc table.rows.toList (fun _ hm => hm)
+        else rootsFrom sign context raw t.val table.rows.toList
+      match result with
+      | .error err => (.error err, cache)
+      | .ok roots => (.ok (some roots), cache)
+
+/-- Retargeting and the cache leave the enumeration unchanged. -/
+theorem Descriptor.buildRootsWith_eq {sign : E → Int} {p : DensePoly E}
+    (cache : MomentCache sign p true) (context : Ctx) (domain : Sturm.PreparedDomain E)
+    (hd : domain.sign = sign ∧ domain.head = p) (a b : Endpoint E) :
+    (buildRootsWith cache context domain hd a b).1 = buildRoots sign context p a b := by
+  have hw := Sturm.PreparedDomain.withEndpoints_eq domain a b
+  rw [hd.1, hd.2] at hw
+  unfold buildRoots
+  split
+  · rename_i hn
+    rw [hn] at hw
+    unfold buildRootsWith
+    split
+    · rfl
+    · rename_i d hdom
+      rw [hdom] at hw
+      cases hw
+  · rename_i cell hcell
+    rw [hcell] at hw
+    unfold buildRootsWith
+    split
+    · rename_i hn
+      rw [hn] at hw
+      cases hw
+    · rename_i d hdom
+      rw [hdom] at hw
+      cases hw
+      dsimp only
+      have he := buildPreparedWith_eq cache context cell
+        ⟨(Sturm.PreparedDomain.withEndpoints_bindings domain cell a b hdom).1.trans hd.1,
+          (Sturm.PreparedDomain.withEndpoints_bindings domain cell a b hdom).2.1.trans hd.2⟩
+        ((⟨context, p, a, b, [], []⟩ : RawDescriptor E Ctx).full []).queries
+      revert he
+      generalize buildPreparedWith cache context cell _ _ = r
+      obtain ⟨r, c⟩ := r
+      intro he
+      dsimp only at he
+      subst he
+      cases buildPrepared context cell ((⟨context, p, a, b, [], []⟩ : RawDescriptor E Ctx).full []).queries with
+      | error err => rfl
+      | ok t =>
+        dsimp only
+        by_cases hp : 0 < p.natDegree
+        · simp only [hp, ↓reduceDIte]
+          split <;> rename_i heq <;> rw [heq]
+        · simp only [hp, ↓reduceDIte]
+          split <;> rename_i heq <;> rw [heq]
+
+/-- Compiled form of `buildRoots`: prepare once, then enumerate with an empty
+moment cache, so every node shares one replay of the domain and each moment's
+chain is replayed once. -/
+def Descriptor.buildRootsImpl (sign : E → Int) (context : Ctx) (p : DensePoly E)
+    (a b : Endpoint E) : Except BuildError (Option (List (Descriptor E Ctx sign context))) :=
+  match hd : Sturm.prepare sign p a b with
+  | none => .ok none
+  | some domain =>
+    have bindings := Sturm.prepare_eq_some sign p a b domain hd
+    (buildRootsWith [] context domain ⟨bindings.1, bindings.2.1⟩ a b).1
+
+/-- Compiled code runs `buildRootsImpl` for `buildRoots`. -/
+@[csimp] theorem Descriptor.buildRoots_eq_impl : @buildRoots = @buildRootsImpl := by
+  funext E Ctx _ _ _ _ _ _ _ _ _ _ sign context p a b
+  unfold buildRootsImpl
+  split
+  · rename_i hn
+    exact (buildRoots_none p a b).mpr hn
+  · rw [buildRootsWith_eq]
 
 /-- A successful extraction from the actual prepared full table is returned
 by the public producer. This exposes its assembly without another algorithm. -/

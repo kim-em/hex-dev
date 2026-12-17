@@ -18,6 +18,8 @@ descriptors for the remaining roots, in no particular order. `completeCell` hand
 bisection cell by its Sturm root count: none for an empty cell, one descriptor with no derivative
 queries for a single-root cell, and `SignDet.Descriptor.buildRoots` otherwise. `Route.complete`
 applies this to every cell of a bounded route, or `buildRoots` to a whole-line route.
+`Route.completeImpl` is its compiled form: `completeItemsWith` threads one
+`SignDet.MomentCache` through the cells of the frontier's head.
 `complete?` runs `search?` followed by `Route.complete`, returning a `Completion` and keeping a
 failed search (`none`) separate from internal errors (`complete?_none_search`,
 `complete?_none_unprepared`).
@@ -89,8 +91,10 @@ failures stay diagnostic. -/
 
 /-- Complete the actual search route. Bounded completion retains every emitted
 point in place and enumerates every remaining cell; whole-line completion
-uses its stored head and endpoints. Unresolved and whole-line enumeration
-prepares these domains again. -/
+uses its stored head and endpoints. Compiled code runs `Route.completeImpl`
+(`Route.complete_eq_impl`), which retargets the frontier's prepared domain for
+unresolved cells, shares one moment cache across them, and uses the stored
+whole-line domain. -/
 @[expose] def Route.complete {sign : E → Int} {p : DensePoly E} (context : Ctx) :
     Route sign p → Except SignDet.BuildError (Output sign context)
   | .bounded _ frontier =>
@@ -103,6 +107,126 @@ prepares these domains again. -/
     | .error error => .error error
     | .ok none => .error .system
     | .ok (some roots) => .ok ⟨roots.map .selected⟩
+
+/-- `completeCell` with a moment cache for the frontier's head. Unresolved
+cells retarget the frontier's prepared domain and reuse cached moment data. -/
+def completeCellWith {sign : E → Int} (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (hc : chain.sign = sign ∧ chain.head = head)
+    (cache : SignDet.MomentCache sign head true) (cell : Bisection.Cell sign head) :
+    Except SignDet.BuildError (List (SignDet.Descriptor E Ctx sign context)) ×
+      SignDet.MomentCache sign head true :=
+  if cell.count = 0 then (.ok [], cache)
+  else if cell.count = 1 then (completeCell context chain cell, cache)
+  else
+    match SignDet.Descriptor.buildRootsWith cache context chain hc
+        (.finite cell.lower) (.finite cell.upper) with
+    | (.error error, cache) => (.error error, cache)
+    | (.ok none, cache) => (.error .system, cache)
+    | (.ok (some roots), cache) => (.ok roots, cache)
+
+/-- The cache leaves each cell's completion unchanged. -/
+theorem completeCellWith_eq {sign : E → Int} (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (hc : chain.sign = sign ∧ chain.head = head)
+    (cache : SignDet.MomentCache sign head true) (cell : Bisection.Cell sign head) :
+    (completeCellWith context chain hc cache cell).1 = completeCell context chain cell := by
+  unfold completeCellWith
+  split
+  · simp only [completeCell, *, ↓reduceIte]
+  · split
+    · rfl
+    · rename_i h0 h1
+      have he := SignDet.Descriptor.buildRootsWith_eq cache context chain hc
+        (.finite cell.lower) (.finite cell.upper)
+      revert he
+      generalize SignDet.Descriptor.buildRootsWith cache context chain hc _ _ = r
+      obtain ⟨r, c⟩ := r
+      intro he
+      dsimp only at he
+      simp only [completeCell, h0, h1, ↓reduceIte, ← he]
+      rcases r with _ | _ | _ <;> rfl
+
+/-- `completeItems` threading one moment cache through every cell. -/
+def completeItemsWith {sign : E → Int} (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (hc : chain.sign = sign ∧ chain.head = head)
+    (cache : SignDet.MomentCache sign head true) :
+    List (Bisection.Item sign head) →
+      Except SignDet.BuildError (List (Root sign context)) × SignDet.MomentCache sign head true
+  | [] => (.ok [], cache)
+  | .point value :: items =>
+    match completeItemsWith context chain hc cache items with
+    | (.error error, cache) => (.error error, cache)
+    | (.ok rest, cache) => (.ok (.point value :: rest), cache)
+  | .cell cell :: items =>
+    match completeCellWith context chain hc cache cell with
+    | (.error error, cache) => (.error error, cache)
+    | (.ok roots, cache) =>
+      match completeItemsWith context chain hc cache items with
+      | (.error error, cache) => (.error error, cache)
+      | (.ok rest, cache) => (.ok (roots.map .selected ++ rest), cache)
+
+/-- The threaded cache leaves frontier completion unchanged. -/
+theorem completeItemsWith_eq {sign : E → Int} (context : Ctx) {head : DensePoly E}
+    (chain : Sturm.PreparedDomain E) (hc : chain.sign = sign ∧ chain.head = head)
+    (cache : SignDet.MomentCache sign head true) (items : List (Bisection.Item sign head)) :
+    (completeItemsWith context chain hc cache items).1 = completeItems context chain items := by
+  induction items generalizing cache with
+  | nil => rfl
+  | cons item items ih =>
+    cases item with
+    | point value =>
+      have he := ih cache
+      unfold completeItemsWith completeItems
+      revert he
+      generalize completeItemsWith context chain hc cache items = r
+      obtain ⟨r, c⟩ := r
+      intro he
+      dsimp only at he
+      rw [← he]
+      rcases r with _ | _ <;> rfl
+    | cell cell =>
+      have hcell := completeCellWith_eq context chain hc cache cell
+      unfold completeItemsWith completeItems
+      revert hcell
+      generalize completeCellWith context chain hc cache cell = r
+      obtain ⟨r, c⟩ := r
+      intro hcell
+      dsimp only at hcell
+      rw [← hcell]
+      rcases r with _ | roots
+      · rfl
+      · have he := ih c
+        dsimp only
+        revert he
+        generalize completeItemsWith context chain hc c items = q
+        obtain ⟨q, d⟩ := q
+        intro he
+        dsimp only at he
+        rw [← he]
+        rcases q with _ | _ <;> rfl
+
+/-- Compiled form of `Route.complete`: one moment cache is shared by all
+cells of a bounded route, and the whole-line route uses its stored domain. -/
+def Route.completeImpl {sign : E → Int} {p : DensePoly E} (context : Ctx) :
+    Route sign p → Except SignDet.BuildError (Output sign context)
+  | .bounded _ frontier =>
+    match (completeItemsWith context frontier.chain frontier.bound [] frontier.items).1 with
+    | .error error => .error error
+    | .ok roots => .ok ⟨roots⟩
+  | .whole stored =>
+    match (SignDet.Descriptor.buildRootsWith [] context stored.domain ⟨stored.bound.1, rfl⟩
+        stored.domain.lower stored.domain.upper).1 with
+    | .error error => .error error
+    | .ok none => .error .system
+    | .ok (some roots) => .ok ⟨roots.map .selected⟩
+
+/-- Compiled code runs `Route.completeImpl` for `Route.complete`. -/
+@[csimp] theorem Route.complete_eq_impl : @Route.complete = @Route.completeImpl := by
+  funext E Ctx _ _ _ _ _ _ _ _ _ _ sign p context route
+  cases route with
+  | bounded bound frontier =>
+    simp only [Route.complete, Route.completeImpl, completeItemsWith_eq]
+  | whole stored =>
+    simp only [Route.complete, Route.completeImpl, SignDet.Descriptor.buildRootsWith_eq]
 
 /-- Successful completion tied to the actual capped search and enumeration.
 All constructor evidence is erased from native execution. -/
