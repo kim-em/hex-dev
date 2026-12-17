@@ -57,4 +57,19 @@ example : orderedAdjacent (p := DensePoly.ofCoeffs #[(-1 : Int), 0, 1])
       ⟨DyadicInterval.mk (Dyadic.ofInt 0) (Dyadic.ofInt 2) (by decide), by decide⟩] = true := by
   decide
 
+/-- A degree-1024 polynomial, `∑_{i ≤ 1024} ((i mod 7) − 3) xⁱ`, built from a list so
+that the kernel constructs it in linear time. Certificates evaluate
+`ZPoly.evalDyadic` by kernel reduction, so these checks fail with
+`(kernel) deep recursion detected` if its coefficient fold stops being linear. -/
+def evalPoly : ZPoly :=
+  DensePoly.ofCoeffs ((List.range 1025).map fun i => ((i % 7 : Nat) : Int) - 3).toArray
+
+-- Integer points take the unnormalized numerator fold: `p(1) = −6`, `p(−1) = −2`.
+example : (ZPoly.evalDyadic evalPoly 1 == Dyadic.ofInt (-6)) = true := by decide +kernel
+example : (ZPoly.evalDyadic evalPoly (-1) == Dyadic.ofInt (-2)) = true := by decide +kernel
+
+-- Fractional points take the normalized dyadic fold: `p(1/2) < 0`.
+example : dyadicSign (ZPoly.evalDyadic evalPoly ((Dyadic.ofInt 1) >>> (1 : Int))) = -1 := by
+  decide +kernel
+
 end Hex.ReplayTest
