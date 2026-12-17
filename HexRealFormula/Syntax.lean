@@ -112,18 +112,16 @@ def degree (i : Fin n) : QF n → Nat
   | .not p => p.degree i
   | .and p q | .or p q => max (p.degree i) (q.degree i)
 
-/-- Mark every coordinate with a positive exponent in some term of the formula. -/
-def markSupport (p : QF n) (mask : Array Bool) : Array Bool :=
-  p.polys.foldl (fun mask a => a.foldTerms (fun mask m _ =>
-    (List.finRange n).foldl (fun mask (i : Fin n) =>
-      if m[i] != 0 then mask.set! i.val true else mask)
-      mask) mask) mask
-
 /-- Coordinates occurring in some normalized atom, in coordinate order.
-One traversal marks the occurring coordinates; the list is read off the marks. -/
+One traversal marks the occurring coordinates in a mask of size `n`, walking
+one coordinate range shared by every term; the list is read off the marks. -/
 def support (p : QF n) : List (Fin n) :=
-  let mask := p.markSupport (Array.replicate n false)
-  (List.finRange n).filter fun i => mask[i.val]!
+  let coords := List.finRange n
+  let mask := p.polys.foldl (fun mask a => a.foldTerms (fun mask m _ =>
+    coords.foldl (fun mask (i : Fin n) =>
+      if m[i] != 0 then mask.set! i.val true else mask)
+      mask) mask) (Array.replicate n false)
+  coords.filter fun i => mask[i.val]!
 
 /-- Coordinate substitution. Colliding coordinates combine exponents and terms. -/
 def rename (σ : Fin n → Fin m) : QF n → QF m :=
@@ -326,35 +324,29 @@ theorem lift_eq_rename (p : Poly n) : lift p = MvPoly.rename Mono.lex Fin.castSu
     obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
     exact p.nonzero u hu
 
-/-- `QF.drop` on one atom: one degree scan, then removal of a coordinate that is
-zero in every term by one in-order rebuild. A polynomial containing the
-coordinate, which `QF.drop` excludes, falls back to sorting and combining. -/
-def drop (i : Fin (n + 1)) (p : Poly (n + 1)) : Poly n :=
-  if h : p.degreeOf i = 0 then
-    mapMonos (MvPoly.removeVar i) p fun a ha b hb hab => by
-      have hz : ∀ t ∈ p.termsList, Mono.degreeOf i t.1 = 0 := fun t ht =>
-        Nat.eq_zero_of_le_zero (h ▸ MvPoly.degreeOf_monomial_le i p
-          (List.mem_map.mpr ⟨t, ht, rfl⟩))
-      rw [lex_removeVar i (hz a ha) (hz b hb)]; exact hab
-  else MvPoly.ofTerms (p.termsList.map fun (m, c) => (MvPoly.removeVar i m, c))
-
-theorem drop_eq (i : Fin (n + 1)) (p : Poly (n + 1)) :
-    drop i p = MvPoly.ofTerms (p.termsList.map fun (m, c) => (MvPoly.removeVar i m, c)) := by
-  unfold drop
-  split
-  · rename_i h
-    apply MvPoly.termsList_inj
+/-- `QF.drop` on one atom whose removed coordinate is known absent: one
+in-order rebuild, with no degree scan, sorting or combining. -/
+def dropOf (i : Fin (n + 1)) (p : Poly (n + 1)) (h : p.degreeOf i = 0) : Poly n :=
+  mapMonos (MvPoly.removeVar i) p fun a ha b hb hab => by
     have hz : ∀ t ∈ p.termsList, Mono.degreeOf i t.1 = 0 := fun t ht =>
       Nat.eq_zero_of_le_zero (h ▸ MvPoly.degreeOf_monomial_le i p
         (List.mem_map.mpr ⟨t, ht, rfl⟩))
-    rw [termsList_ofTerms_sorted, termsList_mapMonos]
-    · simp only [MvPoly.Terms.Sorted, List.pairwise_map]
-      exact p.sorted.imp_of_mem fun ha hb hab => by
-        rw [lex_removeVar i (hz _ ha) (hz _ hb)]; exact hab
-    · intro t ht
-      obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
-      exact p.nonzero u hu
-  · rfl
+    rw [lex_removeVar i (hz a ha) (hz b hb)]; exact hab
+
+theorem dropOf_eq (i : Fin (n + 1)) (p : Poly (n + 1)) (h : p.degreeOf i = 0) :
+    dropOf i p h =
+      MvPoly.ofTerms (p.termsList.map fun (m, c) => (MvPoly.removeVar i m, c)) := by
+  apply MvPoly.termsList_inj
+  have hz : ∀ t ∈ p.termsList, Mono.degreeOf i t.1 = 0 := fun t ht =>
+    Nat.eq_zero_of_le_zero (h ▸ MvPoly.degreeOf_monomial_le i p
+      (List.mem_map.mpr ⟨t, ht, rfl⟩))
+  rw [termsList_ofTerms_sorted, dropOf, termsList_mapMonos]
+  · simp only [MvPoly.Terms.Sorted, List.pairwise_map]
+    exact p.sorted.imp_of_mem fun ha hb hab => by
+      rw [lex_removeVar i (hz _ ha) (hz _ hb)]; exact hab
+  · intro t ht
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
+    exact p.nonzero u hu
 
 end Poly
 
@@ -363,10 +355,32 @@ namespace QF
 /-- Compiled `lift`: each atom is rebuilt in one in-order pass. -/
 def liftFast (p : QF n) : QF (n + 1) := p.map Poly.lift
 
-/-- Compiled `drop`: each atom is scanned for the coordinate's degree and
-rebuilt in one in-order pass. -/
-def dropFast (i : Fin (n + 1)) (p : QF (n + 1)) (_h : p.degree i = 0) : QF n :=
-  p.map (Poly.drop i)
+/-- Compiled `drop`: the absence proof is split down the formula, so each atom
+is rebuilt in one in-order pass without rescanning its degree. -/
+def dropFast (i : Fin (n + 1)) : (p : QF (n + 1)) → p.degree i = 0 → QF n
+  | .atom a, h => .atom ⟨Poly.dropOf i a.p h, a.cmp⟩
+  | .tt, _ => .tt
+  | .ff, _ => .ff
+  | .not p, h => .not (dropFast i p h)
+  | .and p q, h => .and (dropFast i p (Nat.max_eq_zero_iff.mp h).1)
+      (dropFast i q (Nat.max_eq_zero_iff.mp h).2)
+  | .or p q, h => .or (dropFast i p (Nat.max_eq_zero_iff.mp h).1)
+      (dropFast i q (Nat.max_eq_zero_iff.mp h).2)
+
+theorem dropFast_eq (i : Fin (n + 1)) (p : QF (n + 1)) (h : p.degree i = 0) :
+    dropFast i p h = p.drop i h := by
+  induction p with
+  | atom a => exact congrArg (fun q => QF.atom ⟨q, a.cmp⟩) (Poly.dropOf_eq i a.p h)
+  | tt | ff => rfl
+  | not p ih => exact congrArg QF.not (ih h)
+  | and p q ihp ihq =>
+    have h' := Nat.max_eq_zero_iff.mp h
+    change QF.and (dropFast i p h'.1) (dropFast i q h'.2) = QF.and (p.drop i h'.1) (q.drop i h'.2)
+    rw [ihp, ihq]
+  | or p q ihp ihq =>
+    have h' := Nat.max_eq_zero_iff.mp h
+    change QF.or (dropFast i p h'.1) (dropFast i q h'.2) = QF.or (p.drop i h'.1) (q.drop i h'.2)
+    rw [ihp, ihq]
 
 @[csimp] theorem lift_eq_fast : @lift = @liftFast := by
   funext n p
@@ -377,14 +391,55 @@ def dropFast (i : Fin (n + 1)) (p : QF (n + 1)) (_h : p.degree i = 0) : QF n :=
 
 @[csimp] theorem drop_eq_fast : @drop = @dropFast := by
   funext n i p h
-  unfold drop dropFast
-  congr 1
-  funext a
-  exact (Poly.drop_eq i a).symm
+  exact (dropFast_eq i p h).symm
 
 /-- Checked coordinate removal. -/
 def drop? (i : Fin (n + 1)) (p : QF (n + 1)) : Option (QF n) :=
   if h : p.degree i = 0 then some (p.drop i h) else none
+
+/-- Whether coordinate `i` has exponent zero in every term of every atom. The
+check stops at the first occurrence. -/
+def absent (i : Fin n) : QF n → Bool
+  | .atom a => a.p.terms.all fun t => t.1[i] == 0
+  | .tt | .ff => true
+  | .not p => p.absent i
+  | .and p q | .or p q => p.absent i && q.absent i
+
+private theorem foldl_max_eq_zero {α : Type} (f : α → Nat) (l : List α) (d : Nat) :
+    l.foldl (fun d x => max d (f x)) d = 0 ↔ d = 0 ∧ ∀ x ∈ l, f x = 0 := by
+  induction l generalizing d with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.foldl_cons, ih, Nat.max_eq_zero_iff]
+    simp only [List.mem_cons, forall_eq_or_imp]
+    exact ⟨fun ⟨⟨h1, h2⟩, h3⟩ => ⟨h1, h2, h3⟩, fun ⟨h1, h2, h3⟩ => ⟨⟨h1, h2⟩, h3⟩⟩
+
+/-- Absence is zero degree. -/
+theorem absent_iff (i : Fin n) (p : QF n) : p.absent i = true ↔ p.degree i = 0 := by
+  induction p with
+  | atom a =>
+    simp only [absent, degree, MvPoly.degreeOf, MvPoly.foldTerms_eq_foldl_termsList,
+      MvPoly.termsList, ← Array.all_toList, List.all_eq_true, beq_iff_eq, Mono.degreeOf]
+    rw [foldl_max_eq_zero (fun t : Mono n × Int => t.1[i])]
+    simp
+  | tt | ff => simp [absent, degree]
+  | not p ih => exact ih
+  | and p q ihp ihq | or p q ihp ihq =>
+    simp only [absent, degree, Bool.and_eq_true, ihp, ihq, Nat.max_eq_zero_iff]
+
+/-- Compiled `drop?`: rejection stops at the first occurrence of the coordinate,
+and acceptance rebuilds each atom once. -/
+def dropCheckedFast (i : Fin (n + 1)) (p : QF (n + 1)) : Option (QF n) :=
+  if h : p.absent i = true then some (dropFast i p ((absent_iff i p).mp h)) else none
+
+@[csimp] theorem drop?_eq_fast : @drop? = @dropCheckedFast := by
+  funext n i p
+  unfold drop? dropCheckedFast
+  by_cases h : p.degree i = 0
+  · rw [dite_eq_left_of_eq_true (eq_true h),
+      dite_eq_left_of_eq_true (eq_true ((absent_iff i p).mpr h)), dropFast_eq]
+  · rw [dite_eq_right_of_eq_false (eq_false h),
+      dite_eq_right_of_eq_false (eq_false (mt (absent_iff i p).mp h))]
 
 /-- Push a polarity through Boolean syntax, complementing atom comparisons. -/
 def nnfWith (neg : Bool) : QF n → QF n
@@ -487,6 +542,96 @@ theorem IndexMap.get_ofFn (σ : Fin n → Fin m) : (IndexMap.ofFn σ).get = σ :
   apply Fin.ext
   simp [IndexMap.ofFn, IndexMap.get]
 
+theorem IndexMap.get_ofFn_apply (σ : Fin n → Fin m) (i : Fin n) :
+    (IndexMap.ofFn σ).get i = σ i :=
+  congrFun (IndexMap.get_ofFn σ) i
+
+namespace QF
+
+/-- Compiled `rename`: the coordinate map is tabulated once per formula, on the
+first term reached, and the coordinate range is shared by every term, so each
+term costs one scatter. -/
+def renameFast (σ : Fin n → Fin m) (p : QF n) : QF m :=
+  let t : Thunk (IndexMap n m) := Thunk.mk fun _ => IndexMap.ofFn σ
+  renameWith (fun i => t.get.get i) (List.finRange n) p
+where
+  /-- Scatter each term's exponents through `g`, walking the shared `coords`. -/
+  renameWith (g : Fin n → Fin m) (coords : List (Fin n)) (p : QF n) : QF m :=
+    p.map fun a => MvPoly.ofTerms (a.termsList.map fun x =>
+      (coords.foldl (fun acc i => acc.set (g i) (acc[g i] + x.1[i]))
+        (Vector.replicate m 0), x.2))
+
+@[csimp] theorem rename_eq_fast : @rename = @renameFast := by
+  funext n m σ p
+  have hg : (fun i => (Thunk.mk fun _ => IndexMap.ofFn σ).get.get i) = σ :=
+    funext (IndexMap.get_ofFn_apply σ)
+  unfold renameFast
+  simp only [hg]
+  unfold rename renameFast.renameWith
+  congr 1
+  funext a
+  rw [MvPoly.rename_eq_impl]
+  unfold MvPoly.renameImpl
+  simp only [Mono.rename_eq_fast, Mono.renameFast]
+
+/-- Renaming by the identity map leaves a monomial unchanged. -/
+theorem _root_.Hex.RealFormula.Poly.mono_rename_id (a : Mono n) :
+    Mono.rename (fun i => i) a = a := by
+  have key : ∀ (l : List (Fin n)) (acc : Nat) (j : Fin n), l.Nodup →
+      l.foldl (fun acc i => acc + if i = j then a[i] else 0) acc =
+        acc + if j ∈ l then a[j] else 0 := by
+    intro l
+    induction l with
+    | nil => intro acc j _; simp
+    | cons i is ih =>
+      intro acc j hnd
+      obtain ⟨hi, hnd⟩ := List.nodup_cons.mp hnd
+      rw [List.foldl_cons, ih _ j hnd]
+      by_cases hij : i = j
+      · subst hij; simp [hi]
+      · have hji : j ≠ i := fun h => hij h.symm
+        simp [hij, hji]
+  apply Vector.ext
+  intro j hj
+  simp only [Mono.rename, Hex.Vector.getElem_ofFn']
+  rw [key _ 0 ⟨j, hj⟩ (List.nodup_finRange n)]
+  simp
+
+/-- Renaming by the identity map leaves a formula unchanged. -/
+theorem rename_id (p : QF n) : p.rename (fun i => i) = p := by
+  have hp : ∀ a : Poly n, MvPoly.rename Mono.lex (fun i => i) a = a := by
+    intro a
+    apply MvPoly.termsList_inj
+    rw [MvPoly.rename_eq_impl, MvPoly.renameImpl]
+    simp only [Poly.mono_rename_id]
+    rw [show (fun t : Mono n × Int => (t.1, t.2)) = id from rfl, List.map_id]
+    exact Poly.termsList_ofTerms_sorted a.sorted a.nonzero
+  induction p with
+  | atom a => simp only [rename, map, hp]
+  | tt | ff => rfl
+  | not p ih => simp only [rename, map] at ih ⊢; rw [ih]
+  | and p q ihp ihq | or p q ihp ihq =>
+    simp only [rename, map] at ihp ihq ⊢; rw [ihp, ihq]
+
+/-- Compiled `moveLast`: the last coordinate is already in place. -/
+def moveLastFast (i : Fin (n + 1)) (p : QF (n + 1)) : QF (n + 1) :=
+  if i.val = n then p else rename (exchange i ⟨n, Nat.lt_succ_self n⟩) p
+
+@[csimp] theorem moveLast_eq_fast : @moveLast = @moveLastFast := by
+  funext n i p
+  unfold moveLast moveLastFast
+  split
+  · rename_i h
+    have hi : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext h
+    subst hi
+    have he : exchange (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) ⟨n, Nat.lt_succ_self n⟩ =
+        fun k => k := by
+      funext k; unfold exchange; split <;> simp_all
+    rw [he, rename_id]
+  · rfl
+
+end QF
+
 /-- A free-coordinate map shifted past `d` appended binders, which keep their
 offset from the free arity. -/
 def shift (σ : Fin n → Fin m) (d : Nat) (i : Fin (n + d)) : Fin (m + d) :=
@@ -511,26 +656,20 @@ theorem shift_succ (σ : Fin n → Fin m) (d : Nat) :
       simp [shift, extend, he, h'']
       omega
 
-/-- Compile prefix renaming: walk the prefix counting binders, then build one
-lookup table for the matrix on its first coordinate lookup. A matrix without
-monomials builds no table and calls `σ` not at all. -/
+/-- Compile prefix renaming: walk the prefix counting binders, then rename the
+matrix once by the shifted map, which `QF.renameFast` tabulates on the first
+term it reaches. -/
 def Prenex.renameFast (σ : Fin n → Fin m) (p : Prenex n) : Prenex m :=
   go σ 0 p
 where
   go {n m : Nat} (σ : Fin n → Fin m) (d : Nat) : Prenex (n + d) → Prenex (m + d)
-    | .matrix p =>
-      let t : Thunk (IndexMap (n + d) (m + d)) := Thunk.mk fun _ => IndexMap.ofFn (shift σ d)
-      .matrix (p.rename fun i => t.get.get i)
+    | .matrix p => .matrix (p.rename (shift σ d))
     | .quant q p => .quant q (go σ (d + 1) p)
 
 theorem Prenex.renameFast.go_correct (σ : Fin n → Fin m) (d : Nat) (p : Prenex (n + d)) :
     renameFast.go σ d p = p.rename (shift σ d) := by
-  induction d, p using renameFast.go.induct σ with
-  | case1 d p =>
-    have hf : (fun i => (Thunk.mk fun _ => IndexMap.ofFn (shift σ d)).get.get i) = shift σ d :=
-      funext fun i => congrFun (IndexMap.get_ofFn (shift σ d)) i
-    simp only [renameFast.go, rename]
-    exact congrArg (fun f => Prenex.matrix (QF.rename f p)) hf
+  induction d, p using renameFast.go.induct with
+  | case1 d p => simp only [renameFast.go, rename]
   | case2 d q p ih => simp only [renameFast.go, rename, ih, shift_succ]
 
 @[csimp] theorem Prenex.rename_eq_fast : @Prenex.rename = @Prenex.renameFast := by
