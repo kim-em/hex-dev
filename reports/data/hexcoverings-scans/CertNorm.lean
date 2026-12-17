@@ -47,15 +47,20 @@ end
 -- A covering with members sorted, each product `req[i]` paired with the projection member it
 -- factors and each chain certificate `certs[i]` with its required family, the pairs sorted by
 -- literal text: the content of the covering up to the order of members and of the required
--- families.
+-- families. As in the checker, a missing chain certificate is the empty one (`certs.headD {}`),
+-- so `certs` is padded to the required families; extra certificates are counted, not paired.
+-- The second component counts repeated members; the third counts covers above level 0 whose
+-- products and projection members differ in number (the checker rejects those; at level 0 it
+-- checks no products), which `run` reports as an error rather than letting `zip` drop the
+-- excess.
 mutual
-partial def covNode (op : Covering.Operator) (k : Nat) : Covering.Node → String × Nat
+partial def covNode (op : Covering.Operator) (k : Nat) : Covering.Node → String × Nat × Nat
   | .conflict c ms p a =>
-    (Literal.Covering.node (.conflict c (sortIdx ms) p a), repeats ms)
+    (Literal.Covering.node (.conflict c (sortIdx ms) p a), repeats ms, 0)
   | .split c ms p sub =>
-    let (s, r) := covCover op (k + 1) sub
-    (s!"split {Literal.Covering.cell c} {sortIdx ms} {Literal.point p} [{s}]", repeats ms + r)
-partial def covCover (op : Covering.Operator) (k : Nat) : Covering.Cover → String × Nat
+    let (s, r, m) := covCover op (k + 1) sub
+    (s!"split {Literal.Covering.cell c} {sortIdx ms} {Literal.point p} [{s}]", repeats ms + r, m)
+partial def covCover (op : Covering.Operator) (k : Nat) : Covering.Cover → String × Nat × Nat
   | .mk fam req chain children assign certs =>
     let pts := (chain.mapM fun (b : Covering.Bound) => b.point.counts.map (b, ·)).getD []
     let fams := Covering.required k fam pts children
@@ -64,10 +69,13 @@ partial def covCover (op : Covering.Operator) (k : Nat) : Covering.Cover → Str
       | .mcCallum => (Covering.requiredMcProjection k fam fams certs).getD []
     let reqs := sortBy id ((qs.zip req).map fun (q, pr) => s!"{Literal.terms q} ↦ {Literal.prod pr}")
     let extra := req.length - qs.length
-    let fc := sortBy id ((fams.zip certs).map fun (F, rc) => s!"{F} ↦ {Literal.Covering.resCerts rc}")
+    let padded := certs ++ List.replicate (fams.length - certs.length) ({} : Hex.CAD.Cert.ResCerts)
+    let fc := sortBy id ((fams.zip padded).map fun (F, rc) => s!"{F} ↦ {Literal.Covering.resCerts rc}")
     let cs := children.map (covNode op k)
+    let mismatch := if k == 0 || qs.length == req.length then 0 else 1
     (s!"cover {fam.map Literal.terms} {reqs} +{extra} {chain.map fun (b : Covering.Bound) => s!"⟨{b.member}, {b.index}, {Literal.point b.point}⟩"} " ++
-      s!"{cs.map (·.1)} {assign} {fc} +{certs.length - fams.length}", (cs.map (·.2)).sum)
+      s!"{cs.map (·.1)} {assign} {fc} +{certs.length - fams.length}", (cs.map (·.2.1)).sum,
+      mismatch + (cs.map (·.2.2)).sum)
 end
 
 def run : IO UInt32 := do
@@ -83,7 +91,9 @@ def run : IO UInt32 := do
        (match Covering.refutation φ cov {} .mcCallum with | .ok x => [("mccallum", .mcCallum, x)] | _ => []) ++
        (match Covering.refutationAuto φ cov with | .ok (op, x) => [("auto", op, x)] | _ => []))
     for (fmt, op, x) in covs do
-      let (n, r) := covCover op 0 x
+      let (n, r, m) := covCover op 0 x
+      if m != 0 then
+        throw <| IO.userError s!"{fmt} {c.name}: {m} covers whose products and projection members differ in number"
       IO.println s!"{fmt},{c.name},{hash (Literal.Covering.cover x)},{hash n},{r}"
   return 0
 

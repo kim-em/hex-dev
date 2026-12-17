@@ -346,9 +346,10 @@ checks its own export, and the exports differ in member order (three corpus cert
 `imo1964p2`). The raw exports differ in three corpus cases across four export formats (12 rows). For the
 corpus, normalizing member order and keying each product and chain certificate by what it
 certifies, keeping multiplicities, gives matching normalized hashes for all 80 exports, with no
-repeated members (`fixture-diff.txt`). The normalizer pairs lists with `zip` and relies on the
-exporter's shapes for successful exports: if two lists it pairs had different lengths, `zip`
-would drop the excess silently, so the comparison is only as strong as that shape assumption; `imo1964p2` has only a whole-expression hash and no
+repeated members (`fixture-diff.txt`). The normalizer pairs each cover's products with its projection
+members only after checking that they are equally many above level 0, as the checker requires,
+and stops with an error otherwise; it pads the chain certificates to the required families
+with the empty certificate, as the checker does. Both arms pass that check on all 80 exports; `imo1964p2` has only a whole-expression hash and no
 normalized comparison. The quadratic term the walk removes appears only with large sector subfamilies,
 which these certificates do not have.
 
