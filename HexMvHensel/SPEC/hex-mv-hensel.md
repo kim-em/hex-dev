@@ -744,7 +744,8 @@ error the stopping test reads.
 At the base of the recursion the equation is over `ℤ/q`:
 
 ```lean
-/-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients and
+/-- Given one witness per image, images of positive degree with unit
+leading coefficients, `Σ_j σ_j b_j ≡ 1 (mod q)`, and
 `deg (reduceUni q c) < deg ∏_j F_j`, return a tuple `(τ_1, …, τ_r)` with
 `deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. Such a tuple is unique up
 to congruence modulo `q`, and the returned one is the unique solution with
@@ -806,7 +807,7 @@ symmetric-canonical representative, so the equality *does* hold under the
 extra hypothesis `∀ j, UniSymCanonical q (τ j)`. The lift itself uses the
 congruence form, `solveUni_unique`, to obtain coefficientwise divisibility.
 
-The degree hypothesis is stated on `reduceMod q c` rather than on `c`
+The degree hypothesis is stated on `reduceUni q c` rather than on `c`
 itself for the same reason: `q · x^(d₁)` has `ZPoly` degree `d₁` and
 reduces to zero, so raw degree is the wrong measurement.
 
