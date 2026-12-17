@@ -228,7 +228,7 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
     exact ⟨hT, Extends.refl _, rfl, rfl, hv.pending, hp, by simp, by simp, fun t ht => .inl ht⟩
   rw [hmin] at h
   dsimp (config := { zeta := false }) only at h
-  extract_lets arity copies cap wholeP screened wh sigs0 z0 prev0 syz0 sel0 jpCount jpFound jpTop
+  extract_lets arity copies cap screened wh sigs0 z0 prev0 syz0 sel0 jpCount jpFound jpTop
     at h
   rw [bind_ok] at h
   obtain ⟨_, s₁, hsp, h⟩ := h
@@ -267,8 +267,8 @@ private theorem select_spec {limits : Limits} {state state' : State} {selected :
   have hbatch : state.pending.getD degree {} = batch := getD_minEntry hmin _
   have hwp : wh = true → 0 < batch.packed → screened = true := by
     intro h1 h2
-    simp only [wh, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h1
-    rcases h1.2 with h3 | h3
+    simp only [wh, Bool.or_eq_true, beq_iff_eq] at h1
+    rcases h1 with h3 | h3
     · omega
     · exact h3
   -- Packed copies.
