@@ -8,7 +8,7 @@ endpoints at every precision.
 ## Protocol
 
 - Source: [`CompareRatBench.lean.txt`](CompareRatBench.lean.txt), compiled as a
-  temporary `lean_exe` on top of the branch (base `04d851bef`, Lean
+  temporary `lean_exe` on top of the branch (base `bd8f336a5`, Lean
   4.37.0-rc2). Both arms are in one binary: the old arm is a verbatim copy of
   the previous `bracket` and the expression `compare a (ofRat q)`.
 - Inputs pass through an `IO.Ref`, so no timed call is a closed term.
@@ -20,11 +20,14 @@ endpoints at every precision.
 - `compare/*` sweeps every value against every rational of its case;
   `bracket/*` brackets every root against the other roots of its case (fuel 64,
   start precision 8).
+- Before timing, the binary checks every input outside the timed region: each
+  `compareRat a q` equals `compare a (ofRat q)` (730 pairs), each new bracket
+  equals the old one (15 brackets), and it counts the pairs on which
+  `compareRat` takes its `ofRat` fallback. All agreed, with 0 fallbacks; the
+  `verify` lines head [`results.tsv`](results.tsv).
 - Schedule: 10 repetitions, alternating `AB`/`BA` arm order per repetition,
-  on one leased core of the shared build host. Each arm's result count is
-  compared and the binary exits nonzero on any disagreement; all agreed.
-- Binary SHA-256: `4e585cc506e9ad2f3e71d21754bde521f80fb7da9d00b7aaf782aa76692a89af`.
-- Raw records: [`results.tsv`](results.tsv).
+  on one leased core of the shared build host.
+- Binary SHA-256: `d70af76e16c2c51c93a4fd16c207570b2500127e868f5ae3c22037321f78de71`.
 
 ## Results
 
@@ -33,14 +36,15 @@ arm order.
 
 | Workload | old (ms) | new (ms) | old/new, AB | old/new, BA |
 | --- | ---: | ---: | ---: | ---: |
-| `compare/quad-endpoints` | 76.319 | 1.352 | 56.7 | 56.4 |
-| `compare/mignotte-endpoints` | 39.051 | 0.117 | 349.3 | 322.6 |
-| `compare/cubic-endpoints` | 18.185 | 1.458 | 12.7 | 12.3 |
-| `bracket/quads` | 1.739 | 0.162 | 11.1 | 10.3 |
-| `bracket/mignotte` | 6.578 | 0.106 | 64.3 | 62.0 |
-| `bracket/cubic` | 0.667 | 0.063 | 11.1 | 9.9 |
+| `compare/quad-endpoints` | 75.009 | 1.306 | 57.5 | 57.4 |
+| `compare/mignotte-endpoints` | 38.253 | 0.114 | 349.7 | 324.3 |
+| `compare/cubic-endpoints` | 17.843 | 1.415 | 12.9 | 12.5 |
+| `bracket/quads` | 1.716 | 0.160 | 11.0 | 10.3 |
+| `bracket/mignotte` | 6.468 | 0.105 | 63.3 | 61.1 |
+| `bracket/cubic` | 0.652 | 0.063 | 11.0 | 9.8 |
 
-Every workload is faster in both orders. The old arm's cost is building
-`ofRat q`: an irreducibility check and isolation of the linear polynomial,
-followed by a comparison of two algebraic numbers. `compareRat` only probes the
-stored isolating square of `a`, refining it when `q` lies inside.
+Every workload is faster in both orders. The old arm constructs `ofRat q` for
+each comparison and then compares two algebraic numbers. On these inputs
+`compareRat` never reaches its fallback: it probes the stored isolating square
+of `a` and refines it when `q` lies inside. The timings measure the whole
+change, construction and comparison together.
