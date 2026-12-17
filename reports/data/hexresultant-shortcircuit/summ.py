@@ -3,7 +3,8 @@
 # time and agree when both arms report agreement with pscs j = 0 and the same term count;
 # emit: cases agree when the output hashes are equal; bench: cases when both exited 0. Any
 # failed, empty or timed-out run (status<N>, empty, timeout) makes the case disagree; its trial
-# shows as `failed`, and a case with no successful pair shows `n/a` timings.
+# shows as `failed` (as does a trial with a missing arm or an unparsable harness line), and a
+# case with no successful pair shows `n/a` timings.
 import csv,statistics as st,collections,re,sys
 rows=[r for r in csv.reader(open(sys.argv[1])) if r[0] != "trial"]
 d=collections.defaultdict(dict); cases=[]
@@ -14,13 +15,17 @@ for c in cases:
     ts=sorted(t for (cc,t) in d if cc==c)
     ra=[];inA=[];inB=[];same=True;per=[]
     for t in ts:
-        A,B=d[(c,t)]['A'],d[(c,t)]['B']
-        bad=lambda x: x[1] in ('', 'empty', 'timeout') or (x[1].startswith('status') and x[1]!='status0')
+        A,B=d[(c,t)].get('A'),d[(c,t)].get('B')
+        bad=lambda x: x is None or x[1] in ('', 'empty', 'timeout') or (x[1].startswith('status') and x[1]!='status0')
         if bad(A) or bad(B):
             same=False; per.append('failed'); continue
         if c.startswith('res:'):
-            ma=float(re.search(r'resultant_ms_([\d.]+)',A[1]).group(1)); mb=float(re.search(r'resultant_ms_([\d.]+)',B[1]).group(1))
-            same&=('eq_true' in A[1]) and ('eq_true' in B[1]) and A[1].split('_terms_')[1]==B[1].split('_terms_')[1]
+            pa=re.search(r'resultant_ms_([\d.]+)_.*_terms_(\d+)_eq_(true|false)$',A[1])
+            pb=re.search(r'resultant_ms_([\d.]+)_.*_terms_(\d+)_eq_(true|false)$',B[1])
+            if not (pa and pb):
+                same=False; per.append('failed'); continue
+            ma=float(pa.group(1)); mb=float(pb.group(1))
+            same&=pa.group(3)=='true' and pb.group(3)=='true' and pa.group(2)==pb.group(2)
         else:
             ma,mb=A[0]/1e6,B[0]/1e6; same&=A[1]==B[1]
         inA.append(ma); inB.append(mb); ra.append(mb/ma); per.append(f'{mb/ma:.3f}')

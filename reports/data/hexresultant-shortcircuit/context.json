@@ -17,5 +17,5 @@
     "build": "lake build of each arm on the same host (release executables)",
     "load": "not recorded (shared host)"
   },
-  "script_note": "pairs.csv was recorded by an earlier run_pairs.sh that read the res: and emit: exit statuses after the command substitution, so those statuses were not recorded; the committed script records them. What pairs.csv does establish: every res: line is the harness's complete output line, and every emit: hash equals the committed fixture's sha256 prefix, so every recorded output is complete and correct. A producer that failed after writing its full output would have left the same record."
+  "script_note": "pairs.csv was recorded by an earlier run_pairs.sh that read the res: and emit: exit statuses after the command substitution, so those statuses were not recorded; the committed script records them. The recorded checks: every res: line contains all expected fields and reports eq_true, and every emit: hash prefix equals the committed fixture's. A producer that failed after writing its full output would have left the same record."
 }
