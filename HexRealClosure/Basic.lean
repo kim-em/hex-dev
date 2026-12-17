@@ -11,7 +11,10 @@ public import HexSturm.Basic
 
 public section
 
-/-! Rational selected-root expressions: unreduced polynomial expressions at a
+/-!
+# Rational selected-root expressions
+
+Rational selected-root expressions: unreduced polynomial expressions at a
 checked selected root, with syntactic ring operations. `Expression.sign?` returns
 the checked sign or the producer's `BuildError` diagnostic. Canonical-zero storage
 is `Element` (`HexRealClosure/Element.lean`). -/

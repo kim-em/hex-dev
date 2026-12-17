@@ -9,7 +9,10 @@ public import HexRealClosure.Sample
 
 public section
 
-/-! Infinitesimal sector samples computed at a root boundary.
+/-!
+# Infinitesimal sector samples
+
+Infinitesimal sector samples computed at a root boundary.
 
 The sign of `p` at `r+ε` is the sign of the first iterated derivative of `p`
 that does not vanish at `r`. At `r-ε` it is multiplied by the parity of that

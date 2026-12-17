@@ -11,6 +11,8 @@ public import HexRealClosure.LiveTransport
 public section
 
 /-!
+# Splitting a selected root
+
 Persisted splitting of a selected root. Inverting an operand at a root level
 computes the gcd `g` of the defining polynomial and the operand's
 representative and the complementary factor `h`. `Split.build?` replaces the

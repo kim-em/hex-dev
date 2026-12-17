@@ -4,8 +4,14 @@ The [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.se
 explains the public computation and its mathematical hypotheses with checked
 examples. This is an unreleased development library in `hex-dev`.
 
+The executable test modules named below (`HexRealClosure.Tests`,
+`HexRealClosure.*Tests` and `HexRealClosure.*Checks`) are in
+`conformance/HexRealClosure/`, in the `HexConformance` library. Each
+`lake build HexRealClosure.<Module>` command builds one of them from the
+repository root; `lake build HexConformance` builds them all.
+
 `Root.validate` checks a `Hex.SignDet.RawDescriptor Rat Nat` against its exact
-version tag. The tag is a `Nat` and does not yet own a defining polynomial or
+version tag. The tag is a `Nat`; it owns no defining polynomial or
 dependency graph. An `Expression d` stores a rational polynomial evaluated at the
 real root selected by `d`. Its arithmetic is polynomial arithmetic; distinct
 expressions can have the same value. `Expression.sign?` uses checked joint sign
@@ -17,7 +23,7 @@ The companion also proves that the selected root lies in the computed cofactor
 for a nonzero value, that squarefreeness makes this cofactor coprime to the
 operand, and that the scaled Bézout candidate has product one. Once both sign queries
 return, `inverse?` cannot fail its candidate check. The shared selected-sign producer
-now has a success theorem under a lawful predecessor interpretation;
+has a success theorem under a lawful predecessor interpretation;
 the generic arithmetic interface below uses it for total scalar sign.
 
 ```lean
@@ -576,7 +582,7 @@ infinitesimals, including positivity and comparison with every positive
 predecessor element. A conditional two-constant construction verifies progress
 from the exact first-level bounds, relative transcendence over that whole field,
 second-level sign/zero/order correspondence, embedding comparisons, key order
-and reader round trips. These base contexts do not yet contain algebraic levels.
+and reader round trips. These base contexts contain no algebraic levels.
 Selected-root storage and checked reconstruction of algebraic prefixes are
 provided below, together with complete isolation. Full dependency transport
 and exploration remain part of the tower implementation.
@@ -885,9 +891,8 @@ an ordered real closed field, and use only the standard three axioms.
 input, including singleton retained cells and whole-line enumeration. Each
 factor's output is one ordered run; the complete root operation below merges
 the runs, restores Yun multiplicities and handles the zero-polynomial case.
-Unresolved and whole-line enumeration currently prepare the retained domains
-again; the requested upstream prepared-root enumeration API remains a subsequent
-integration. `cell_enumeration_present` and `Whole.enumeration_present` prove
+Unresolved cells and the whole-line route call `Descriptor.buildRoots`,
+which prepares the retained domain again. `cell_enumeration_present` and `Whole.enumeration_present` prove
 that admissible retained domains cannot return the absent-domain result. That
 branch remains a diagnostic guard, using the internal system error rather than
 a descriptor-replay error.
@@ -1111,9 +1116,10 @@ before checking the converted root output. Twenty-two tests cover valid output
 and mutations; parser checks still run when optional FLINT support is absent.
 It does not replay native certificate graphs.
 `Map.ofSuffix` caches the generators of the input tower. Individual
-`Map.root` conversions and `compareRoots` searches still enumerate the
-converted head's roots per requested handle; `Map.output` does not yet share
-those searches between entries with the same factor. The required performance
+`Map.root` conversions and `compareRoots` searches enumerate the converted
+head's roots per requested selected handle (point roots convert directly);
+`Map.output` does not share those searches between selected entries with the
+same factor. The required performance
 evaluation must account for that cost. The remaining whole-family independent
 coverage audit, and conversion back into native presentations with proved
 round trips, stay in
@@ -1191,7 +1197,7 @@ that remain selected handles add their descriptor level. For r distinct
 real roots of a degree-n input, this is at most n^r, with worst case n^n.
 This is representation size, not the degree of the denoted field extension.
 Arithmetic in reducible levels uses zero-divisor splitting. The constructor
-currently does not deflate by previously collected roots; assessing this
+does not deflate by previously collected roots; assessing this
 growth belongs to the required tower scaling evaluation.
 
 Run `lake build HexRealClosure.RootCollectionTests` for a runnable mixed-field
@@ -1416,7 +1422,7 @@ Axiom audits include the actual producer success theorem, scalar
 fact construction, the finite-reader roundtrip and the theorem connecting
 acceptance to the actual decoded bytes.
 
-This API takes an explicit key list. It does not yet collect all intermediate
+This API takes an explicit key list. It does not collect all intermediate
 packing keys automatically, rebuild algebraic contexts from child packets or
 supply a single graph of dependencies between field levels.
 `SignEvidence.coefficients` and `SignEvidence.contexts` collect the finite
@@ -1512,8 +1518,8 @@ the target context with adjoining the new descriptor under the same cleanliness
 rule. Repacking may canonicalize a literal representative because evidence
 from the old context cannot be reused in the new one. The native tests include
 a restored high-degree representative and a nonmonic target that keeps its
-unreduced polynomial. Each converted nonzero coefficient currently runs its
-own sign query; reusable sign handles are a later cost improvement. This
+unreduced polynomial. Each converted nonzero coefficient runs its own sign
+query. This
 conversion keeps the predecessor fixed. `Tower.Refinement` below converts an
 immediate later descriptor, and `Tower.Conversion` converts an explicitly
 supplied finite suffix. Automatic dependency-closure selection remains separate.
@@ -3004,8 +3010,8 @@ The inclusions inherit arithmetic and order from the ambient field.
 nonnegative elements and roots of odd-degree polynomials.
 `Union.realClosed` combines those conclusions into real-closedness when the
 supplied ambient is real closed. `Ambient.ofUnion` restricts a supplied real closed ambient to its algebraic
-union using a required strictly monotone base embedding for the planned base
-enlargement. Its packaged `val` preserves order, and `lift` admits every supplied
+union; its order comes from `R`, and the required
+`StrictMono (algebraMap B R)` makes the inclusion of `B` preserve the order of `B`. Its packaged `val` preserves order, and `lift` admits every supplied
 ambient element algebraic over the base. `Ambient.union_eq_top` applies to the actual
 base map of the proved algebraic ambient. Ordinary-kernel examples instantiate
 the construction for the usual rational embedding into the real numbers and
@@ -3278,7 +3284,7 @@ Presentation construction is separate from arithmetic. Its current exact
 generator check converts each native candidate back through the rational-base
 canonical map; this can repeat isolation while finding the selected embedding.
 Retain the returned presentation for repeated operations. Even a rational
-generator may currently receive a degree-one root frame. These construction
+generator may receive a degree-one root frame. These construction
 costs are not cached arithmetic costs or higher-degree performance evidence.
 
 ### Original packing equations

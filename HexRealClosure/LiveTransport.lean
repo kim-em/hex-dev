@@ -11,6 +11,8 @@ public import HexRealClosure.TowerEnlarge
 public section
 
 /-!
+# Transport of live frames
+
 Transport of submitted live frames along checked conversions, and checked
 enlargement of a context together with a submitted frame.
 
