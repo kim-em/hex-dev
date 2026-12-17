@@ -175,7 +175,8 @@ private partial def scalarSize (source : Expr) : ReifyM (Nat × Nat) := do
     let some k ← getNatValue? args[4]!
       | abort (.unsupported source "scientific notation requires a literal exponent")
     let (n, _) ← scalarSize args[2]!
-    return ← bounded (n + 4 * k + 1) (4 * k + 1)
+    let d := 4 * k + 1
+    return ← bounded (n + d) d
   abort (.unsupported source "expected rational literal arithmetic")
 
 /-- Evaluate a closed scalar to a rational literal with `norm_num`. Like
@@ -200,11 +201,12 @@ without unification: the elaborator refuses to evaluate a literal power above
 private def powProof (h k : Expr) (n : Nat) : ReifyM Expr := do
   let some (_, lhs, rhs) := (← instantiateMVars (← inferType h)).eq?
     | abort (.internal "denominator proof is not an equality")
+  let nQ := toExpr n
   let f := mkAppN (mkConst ``Denominator.pow)
-    #[lhs.appFn!.appArg!, rhs, lhs.appArg!.appArg!, h, k, toExpr n]
+    #[lhs.appFn!.appArg!, rhs, lhs.appArg!.appArg!, h, k, nQ]
   let .forallE _ hn _ _ ← inferType f
     | abort (.internal "unexpected type of the power rule")
-  return mkApp f (← mkExpectedTypeHint (← mkEqRefl (toExpr n)) hn)
+  return mkApp f (← mkExpectedTypeHint (← mkEqRefl nQ) hn)
 
 /-- `Denominator.add` or `Denominator.sub` at the common denominator `l`, with
 `d * u = l` and `e * v = l` closed by `rfl` and assembled without unification,
@@ -219,9 +221,12 @@ private def lcmProof (rule : Name) (ha hb : Expr) (u v l : Nat) : ReifyM Expr :=
   let b := lb.appFn!.appArg!
   let e := lb.appArg!.appArg!
   let lQ := toExpr l
-  let hu ← mkExpectedTypeHint (← mkEqRefl lQ) (← mkEq (mkNatMul d (toExpr u)) lQ)
-  let hv ← mkExpectedTypeHint (← mkEqRefl lQ) (← mkEq (mkNatMul e (toExpr v)) lQ)
-  return mkAppN (mkConst rule) #[a, b, p, q, d, e, lQ, toExpr u, toExpr v, ha, hb, hu, hv]
+  let uQ := toExpr u
+  let vQ := toExpr v
+  let refl ← mkEqRefl lQ
+  let hu ← mkExpectedTypeHint refl (← mkEq (mkNatMul d uQ) lQ)
+  let hv ← mkExpectedTypeHint refl (← mkEq (mkNatMul e vQ) lQ)
+  return mkAppN (mkConst rule) #[a, b, p, q, d, e, lQ, uQ, vQ, ha, hb, hu, hv]
 
 private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
@@ -290,20 +295,22 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
   if op == some ``HDiv.hDiv then
     unless args.size == 6 do abort (.unsupported source "malformed division")
     let a ← arithmetic coords args[4]!
-    if coords.any fun x => args[5]!.containsFVar x.fvarId! then
+    -- One walk of the divisor for the source parameters.
+    if args[5]!.hasAnyFVar fun x => coords.any (·.fvarId! == x) then
       abort (.unsupported source "division by a non-constant expression is unsupported")
-    -- Validate the divisor's syntax too: a closed non-polynomial expression
-    -- is not accepted merely because a simplifier knows its value.
-    let _ ← arithmetic #[] args[5]!
+    -- `scalar` validates the divisor against the closed rational grammar, so a
+    -- closed non-polynomial expression is not accepted merely because a
+    -- simplifier knows its value, and evaluates it once.
     let (value, b) ← scalar args[5]!
     if value == 0 then abort (.unsupported source "division by zero is unsupported")
     let k := value.num.natAbs
     charge .coefficientBits (a.denominator.log2 + k.log2 + 2)
-    let num := realMul (if value < 0 then realNeg a.numerator else a.numerator)
+    let negative := value < 0
+    let num := realMul (if negative then realNeg a.numerator else a.numerator)
       (realNat value.den)
     let divisorProof ← mkAppM
-      (if value < 0 then ``Denominator.negative else ``Denominator.natural) #[b.proof]
-    let proof ← mkAppM (if value < 0 then ``Denominator.div_neg else ``Denominator.div_pos)
+      (if negative then ``Denominator.negative else ``Denominator.natural) #[b.proof]
+    let proof ← mkAppM (if negative then ``Denominator.div_neg else ``Denominator.div_pos)
       #[a.proof, divisorProof, ← positive k]
     return ⟨num, a.denominator * k, proof⟩
   if op == some ``OfNat.ofNat || op == some ``Int.cast || op == some ``Nat.cast ||

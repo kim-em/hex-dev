@@ -84,14 +84,10 @@ private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
   let h ← mkAppM ``Scoped.transport #[r.expr, valuationAt, ρ, sourceAt, hv, proofAt]
   let hn ← mkAppM ``Scoped.toPrenex_correct #[r.expr, ρ]
   let proof ← mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hn, h])
-  let qfProof? ← r.qf?.mapM fun qf => do
+  let qfProof? ← r.qfEq?.mapM fun hqf => do
     -- `Scoped.iff` is a constructor and `QF.iff` an expansion, so relate the two
-    -- interpretations by `Scoped.toQF?_correct` rather than by definitional unfolding.
-    let some_qf ← mkAppM ``Option.some #[qf]
-    let eqType ← mkEq (← mkAppM ``Scoped.toQF? #[r.expr]) some_qf
-    unless ← isDefEq eqType (← mkEq some_qf some_qf) do
-      abort (.internal "quantifier-free proof disagrees with scoped semantics")
-    let hqf ← mkExpectedTypeHint (← mkEqRefl some_qf) eqType
+    -- interpretations by `Scoped.toQF?_correct`, from the equation assembly built
+    -- alongside the QF syntax.
     let hq ← mkAppM ``Scoped.toQF?_correct #[hqf, ρ]
     mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hq, h])
   return ⟨← mkLambdaFVars #[ρ] sourceAt, proof, qfProof?⟩
@@ -135,11 +131,14 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
   if r.expr.hasFVar || r.expr.hasMVar then
     abort (.internal "reified syntax contains an escaped local constant or metavariable")
   let u ← universal params source r
-  let u : Universal := { u with
-    proof := ShareCommon.shareCommon u.proof
-    qfProof? := u.qfProof?.map ShareCommon.shareCommon }
+  let u : Universal := {
+    source := ← instantiateMVars u.source
+    proof := ShareCommon.shareCommon (← instantiateMVars u.proof)
+    qfProof? := ← u.qfProof?.mapM fun h => return ShareCommon.shareCommon (← instantiateMVars h) }
   if u.proof.hasFVar || u.source.hasFVar then
     abort (.unsupported source "equivalence depends on an undeclared parameter or local hypothesis")
+  if u.proof.hasMVar || u.source.hasMVar || u.qfProof?.any (·.hasMVar) then
+    abort (.internal "the returned equivalence contains a metavariable")
   let binders ← state.binders.mapIdxM fun id x => do
     pure { id, name := (← x.fvarId!.getDecl).userName : Binder }
   return {
@@ -170,7 +169,8 @@ def reify (source : Expr) (parameters : Array Expr := #[]) (assumptions : Array 
         abort (.unsupported p "parameters must have type Real")
     let mut proposition := source
     for h in assumptions.reverse do
-      let type ← inferType h
+      let type ← instantiateMVars (← inferType h)
+      if type.hasMVar then abort (.unsupported h "unresolved metavariable in a selected assumption")
       unless ← isProp type do abort (.unsupported h "selected assumption is not a proof")
       proposition ← mkArrow type proposition
     collect proposition parameters (finish parameters proposition)
