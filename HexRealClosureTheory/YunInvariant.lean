@@ -470,7 +470,7 @@ theorem Invariant.loop_weight {K : Type*} [Field K] [CharZero K] [DecidableEq K]
         · simp only [Nat.succ_add, loop, hv, ↓reduceIte]
         · have ht := h.remaining_lt (Nat.pos_of_ne_zero hv)
           have hn : remaining f (i + 1) ≤ r := by omega
-          simp only [Scaled.gcd_field, Scaled.div_field, Nat.succ_add, loop, hv, ↓reduceIte]
+          simp only [Scaled.monicGcd_eq, Scaled.divModBy_inv, Scaled.gcd_field, Scaled.div_field, Nat.succ_add, loop, hv, ↓reduceIte]
           exact ih _ _ _ h.step hn extra _
   exact bound _ _ _ _ h (Nat.le_refl _) extra out
 
@@ -611,7 +611,7 @@ theorem Invariant.loop_complete {K : Type*} [Field K] [CharZero K] [DecidableEq 
       let z := DensePoly.monicize (DensePoly.gcd v t)
       have hvroot := (h.roots x).mpr hi
       have hvdegree := degree_pos_of_root v (polynomial_ne_zero v h.nonzero) x hvroot
-      simp only [Scaled.gcd_field, Scaled.div_field, loop, Nat.ne_of_gt hvdegree, ↓reduceIte]
+      simp only [Scaled.monicGcd_eq, Scaled.divModBy_inv, Scaled.gcd_field, Scaled.div_field, loop, Nat.ne_of_gt hvdegree, ↓reduceIte]
       change ∃ entry ∈ loop (v / z) (t / z) (i + 1) fuel
           (if 0 < z.natDegree then out.push (z, i) else out),
         entry.2 = (HexPolyTheory.toPolynomial f).rootMultiplicity x ∧
@@ -657,7 +657,7 @@ theorem decompose_root {K : Type*} [Field K] [CharZero K] [DecidableEq K]
     rw [DensePoly.natDegree_eq_size_sub_one] at hdegree
     omega
   have hzero : f.isZero = false := (DensePoly.isZero_eq_false_iff f).mpr hsize
-  simp only [Scaled.gcd_field, Scaled.div_field, decomposeRaw, a, hzero, Bool.false_eq_true,
+  simp only [Scaled.monicGcd_eq, Scaled.divModBy_inv, Scaled.gcd_field, Scaled.div_field, decomposeRaw, a, hzero, Bool.false_eq_true,
     Nat.ne_of_gt hdegree, ↓reduceIte]
 
 /-- The properties of one produced multiplicity component. -/
@@ -708,7 +708,7 @@ theorem Invariant.loop_factor {K : Type*} [Field K] [CharZero K] [DecidableEq K]
       · simpa only [loop, hv, ↓reduceIte] using hout
       · let t := w - DensePoly.derivativeImpl v
         let z := DensePoly.monicize (DensePoly.gcd v t)
-        simp only [Scaled.gcd_field, Scaled.div_field, loop, hv, ↓reduceIte]
+        simp only [Scaled.monicGcd_eq, Scaled.divModBy_inv, Scaled.gcd_field, Scaled.div_field, loop, hv, ↓reduceIte]
         apply ih h.step
         intro entry he
         split at he
@@ -737,7 +737,7 @@ theorem decompose_factor {K : Type*} [Field K] [CharZero K] [DecidableEq K]
   have hzero : f.isZero = false := (DensePoly.isZero_eq_false_iff f).mpr hsize
   have hfactor := (Invariant.init f hf hdegree).loop_factor
     (f.natDegree + 1) #[] (by intro entry he; simp at he)
-  simp only [Scaled.gcd_field, Scaled.div_field, decomposeRaw, hzero, Bool.false_eq_true,
+  simp only [Scaled.monicGcd_eq, Scaled.divModBy_inv, Scaled.gcd_field, Scaled.div_field, decomposeRaw, hzero, Bool.false_eq_true,
     Nat.ne_of_gt hdegree, ↓reduceIte, Decomposition.factors.injEq] at hresult
   rw [← hresult.2]
   exact hfactor

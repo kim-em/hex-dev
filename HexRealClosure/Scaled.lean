@@ -26,6 +26,19 @@ theorems after it), so the shared interpretation theorems apply unchanged.
 Wherever coefficient division agrees with `a * b⁻¹`, as over `Rat`,
 `RationalFn Rat` and tower elements, the output is unchanged from the shared
 operation (`Scaled.divMod_of_div`, `Scaled.gcd_of_div`, `Scaled.xgcdLeft_of_div`).
+
+The last division of a gcd or extended gcd divides by the gcd itself, so it has
+already inverted the gcd's leading coefficient. `Scaled.gcdInv` and
+`Scaled.xgcdLeftInv` also return that inverse when a division computed one, and
+`Scaled.recip` reuses it, so normalizing the gcd (`Scaled.monicGcd`) or scaling
+a Bézout coefficient by it needs no further inverse; with no saved inverse,
+`Scaled.recip` inverts the leading coefficient. `Scaled.divModBy` divides
+several dividends by one divisor with a single inverse of its leading
+coefficient, which removes a repeated inverse whenever more than one of those
+divisions would invert. Each variant is
+identified with the plain operation (`Scaled.gcdInv_fst`, `Scaled.recip_gcdInv`,
+`Scaled.monicGcd_eq`, `Scaled.xgcdLeftInv_fst`, `Scaled.recip_xgcdLeftInv`,
+`Scaled.divModBy_inv`).
 -/
 
 namespace Hex.RealClosure.Scaled
@@ -76,6 +89,162 @@ variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E] [
 division. -/
 @[expose] def xgcdLeft (p q : DensePoly E) : DensePoly.XGCDLeftResult E :=
   xgcdLeftAux p 1 q 0 (p.size + q.size + 1)
+
+/-- Division with remainder by `q`, multiplying each quotient term by a supplied
+`s`, normally `q.leadingCoeff⁻¹` computed once for several dividends. -/
+@[expose] def divModBy (s : E) (p q : DensePoly E) : DensePoly E × DensePoly E :=
+  if p.natDegree < q.natDegree then (0, p)
+  else DensePoly.divModArray p q (fun coeff => coeff * s)
+
+/-- The reciprocal of `r`'s leading coefficient: the inverse a division already
+computed for it, if supplied, and otherwise a fresh inverse. -/
+@[expose] def recip (r : DensePoly E) : Option E → E
+  | some s => s
+  | none => r.leadingCoeff⁻¹
+
+/-- `Scaled.mod`, together with the inverse of the divisor's leading coefficient
+when the division computed one. -/
+@[expose] def modInv (p q : DensePoly E) : DensePoly E × Option E :=
+  if p.natDegree < q.natDegree then (p, none)
+  else
+    let s := q.leadingCoeff⁻¹
+    (DensePoly.modArray p q (fun coeff => coeff * s), some s)
+
+/-- `Scaled.divMod`, together with the inverse of the divisor's leading
+coefficient when the division computed one. -/
+@[expose] def divModInv (p q : DensePoly E) :
+    (DensePoly E × DensePoly E) × Option E :=
+  if p.natDegree < q.natDegree then ((0, p), none)
+  else
+    let s := q.leadingCoeff⁻¹
+    (DensePoly.divModArray p q (fun coeff => coeff * s), some s)
+
+/-- `Scaled.gcdAux`, also returning the inverse of the gcd's leading coefficient
+computed by the last division, if any. `last` is that inverse for `r₀`. -/
+@[expose] def gcdAuxInv (r₀ r₁ : DensePoly E) (last : Option E) :
+    Nat → DensePoly E × Option E
+  | 0 => (r₀, last)
+  | fuel + 1 =>
+    if r₁.isZero then (r₀, last)
+    else
+      let m := modInv r₀ r₁
+      gcdAuxInv r₁ m.1 m.2 fuel
+
+/-- `Scaled.gcd`, also returning the inverse of its leading coefficient when the
+last division computed one; `recip` completes it (`Scaled.recip_gcdInv`). -/
+@[expose] def gcdInv (p q : DensePoly E) : DensePoly E × Option E :=
+  gcdAuxInv p q none (p.size + q.size + 1)
+
+/-- The monic gcd `DensePoly.monicize (Scaled.gcd p q)`, scaling by the inverse
+that the gcd's last division already computed (`Scaled.monicGcd_eq`). -/
+@[expose] def monicGcd (p q : DensePoly E) : DensePoly E :=
+  let g := gcdInv p q
+  if g.1.isZero then 0 else DensePoly.scale (recip g.1 g.2) g.1
+
+/-- `Scaled.xgcdLeftAux`, also returning the inverse of the gcd's leading
+coefficient computed by the last division, if any. `last` is that inverse for
+`r₀`. -/
+@[expose] def xgcdLeftAuxInv (r₀ s₀ r₁ s₁ : DensePoly E) (last : Option E) :
+    Nat → DensePoly.XGCDLeftResult E × Option E
+  | 0 => ({ gcd := r₀, left := s₀ }, last)
+  | fuel + 1 =>
+    if r₁.isZero then ({ gcd := r₀, left := s₀ }, last)
+    else
+      let qr := divModInv r₀ r₁
+      xgcdLeftAuxInv r₁ s₁ qr.1.2 (s₀ - qr.1.1 * s₁) qr.2 fuel
+
+/-- `Scaled.xgcdLeft`, also returning the inverse of the gcd's leading coefficient
+when the last division computed one; `recip` completes it
+(`Scaled.recip_xgcdLeftInv`). -/
+@[expose] def xgcdLeftInv (p q : DensePoly E) :
+    DensePoly.XGCDLeftResult E × Option E :=
+  xgcdLeftAuxInv p 1 q 0 none (p.size + q.size + 1)
+
+omit [One E] [Add E] in
+theorem divModBy_inv (p q : DensePoly E) :
+    divModBy q.leadingCoeff⁻¹ p q = divMod p q := rfl
+
+omit [One E] [Add E] [Sub E] [Mul E] in
+theorem recip_none (r : DensePoly E) : recip r none = r.leadingCoeff⁻¹ := rfl
+
+omit [One E] [Add E] in
+theorem modInv_fst (p q : DensePoly E) : (modInv p q).1 = mod p q := by
+  unfold modInv mod
+  split <;> rfl
+
+omit [One E] [Add E] in
+theorem recip_modInv (p q : DensePoly E) :
+    recip q (modInv p q).2 = q.leadingCoeff⁻¹ := by
+  unfold modInv
+  split <;> rfl
+
+omit [One E] [Add E] in
+theorem divModInv_fst (p q : DensePoly E) : (divModInv p q).1 = divMod p q := by
+  unfold divModInv divMod
+  split <;> rfl
+
+omit [One E] [Add E] in
+theorem recip_divModInv (p q : DensePoly E) :
+    recip q (divModInv p q).2 = q.leadingCoeff⁻¹ := by
+  unfold divModInv
+  split <;> rfl
+
+omit [One E] [Add E] in
+theorem gcdAuxInv_spec (r₀ r₁ : DensePoly E) (last : Option E) (fuel : Nat)
+    (h : recip r₀ last = r₀.leadingCoeff⁻¹) :
+    (gcdAuxInv r₀ r₁ last fuel).1 = gcdAux r₀ r₁ fuel ∧
+      recip (gcdAuxInv r₀ r₁ last fuel).1 (gcdAuxInv r₀ r₁ last fuel).2 =
+        (gcdAux r₀ r₁ fuel).leadingCoeff⁻¹ := by
+  induction fuel generalizing r₀ r₁ last with
+  | zero => exact ⟨rfl, h⟩
+  | succ fuel ih =>
+    unfold gcdAuxInv gcdAux
+    by_cases hr : r₁.isZero = true
+    · simpa only [hr, ↓reduceIte, true_and] using h
+    · simp only [hr, Bool.false_eq_true, ↓reduceIte]
+      rw [← modInv_fst]
+      exact ih _ _ _ (recip_modInv r₀ r₁)
+
+omit [One E] [Add E] in
+theorem gcdInv_fst (p q : DensePoly E) : (gcdInv p q).1 = gcd p q :=
+  (gcdAuxInv_spec p q none _ rfl).1
+
+omit [One E] [Add E] in
+theorem recip_gcdInv (p q : DensePoly E) :
+    recip (gcd p q) (gcdInv p q).2 = (gcd p q).leadingCoeff⁻¹ := by
+  have h := (gcdAuxInv_spec p q none (p.size + q.size + 1) rfl).2
+  rwa [(gcdAuxInv_spec p q none _ rfl).1] at h
+
+omit [One E] [Add E] in
+theorem monicGcd_eq (p q : DensePoly E) :
+    monicGcd p q = DensePoly.monicize (gcd p q) := by
+  simp only [monicGcd, DensePoly.monicize, gcdInv_fst, recip_gcdInv]
+
+omit [One E] in
+theorem xgcdLeftAuxInv_spec (r₀ s₀ r₁ s₁ : DensePoly E) (last : Option E) (fuel : Nat)
+    (h : recip r₀ last = r₀.leadingCoeff⁻¹) :
+    (xgcdLeftAuxInv r₀ s₀ r₁ s₁ last fuel).1 = xgcdLeftAux r₀ s₀ r₁ s₁ fuel ∧
+      recip (xgcdLeftAuxInv r₀ s₀ r₁ s₁ last fuel).1.gcd
+          (xgcdLeftAuxInv r₀ s₀ r₁ s₁ last fuel).2 =
+        (xgcdLeftAux r₀ s₀ r₁ s₁ fuel).gcd.leadingCoeff⁻¹ := by
+  induction fuel generalizing r₀ s₀ r₁ s₁ last with
+  | zero => exact ⟨rfl, h⟩
+  | succ fuel ih =>
+    unfold xgcdLeftAuxInv xgcdLeftAux
+    by_cases hr : r₁.isZero = true
+    · simpa only [hr, ↓reduceIte, true_and] using h
+    · simp only [hr, Bool.false_eq_true, ↓reduceIte]
+      rw [← divModInv_fst]
+      exact ih _ _ _ _ _ (recip_divModInv r₀ r₁)
+
+theorem xgcdLeftInv_fst (p q : DensePoly E) : (xgcdLeftInv p q).1 = xgcdLeft p q :=
+  (xgcdLeftAuxInv_spec p 1 q 0 none _ rfl).1
+
+theorem recip_xgcdLeftInv (p q : DensePoly E) :
+    recip (xgcdLeft p q).gcd (xgcdLeftInv p q).2 =
+      (xgcdLeft p q).gcd.leadingCoeff⁻¹ := by
+  have h := (xgcdLeftAuxInv_spec p 1 q 0 none (p.size + q.size + 1) rfl).2
+  rwa [(xgcdLeftAuxInv_spec p 1 q 0 none _ rfl).1] at h
 
 theorem divMod_eq (p q : DensePoly E) :
     divMod p q = (letI := mulInv E; DensePoly.divMod p q) := by

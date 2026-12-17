@@ -18,9 +18,11 @@ public section
 # Yun decomposition
 
 The executable recurrence uses the gcd and exact divisions of `Scaled`, which
-invert each divisor's leading coefficient once per division;
-monic normalization and the derivative are the shared dense-polynomial
-operations. Wherever coefficient division agrees with `a * b⁻¹`, as over
+invert each divisor's leading coefficient once per division. Monic
+normalization reuses the inverse from the gcd's last division when one was
+computed (`Scaled.monicGcd`), and the two exact divisions by the same divisor
+share one inverse (`Scaled.divModBy`); the derivative is the shared dense-polynomial
+operation. Wherever coefficient division agrees with `a * b⁻¹`, as over
 `Rat`, `RationalFn Rat` and tower elements, the output is unchanged from the
 shared `DensePoly` gcd and exact division (`Scaled.gcd_of_div`,
 `Scaled.divMod_of_div`). The raw version supports tower coefficients whose
@@ -66,9 +68,10 @@ original degree bounds the fuel, including rounds that emit no factor. -/
       if v.natDegree = 0 then out
       else
         let t := w - DensePoly.derivativeImpl v
-        let z := DensePoly.monicize (Scaled.gcd v t)
+        let z := Scaled.monicGcd v t
         let out := if 0 < z.natDegree then out.push (z, multiplicity) else out
-        loop (Scaled.divMod v z).1 (Scaled.divMod t z).1 (multiplicity + 1) fuel out
+        let s := z.leadingCoeff⁻¹
+        loop (Scaled.divModBy s v z).1 (Scaled.divModBy s t z).1 (multiplicity + 1) fuel out
 
 /-- Every already emitted factor remains in the loop's final array. -/
 theorem mem_loop {K : Type u} [Zero K] [One K] [Add K] [Sub K]
@@ -103,6 +106,7 @@ theorem loop_labels {K : Type u} [Zero K] [One K] [Add K] [Sub K]
       split
       · exact ⟨hpairwise, fun entry he => by have := hbelow entry he; omega⟩
       · dsimp only
+        simp only [Scaled.monicGcd_eq, Scaled.divModBy_inv]
         let t := w - DensePoly.derivativeImpl v
         let z := DensePoly.monicize (Scaled.gcd v t)
         split
@@ -176,7 +180,7 @@ theorem map_loop {E : Type u} {F : Type v}
           rw [DensePoly.Interpret.map_monicize φ hz hm hi,
             ← Scaled.gcd_map φ hz hs hm hi, ht]
         simp only [loop, hv, DensePoly.Interpret.map_degree,
-          ↓reduceIte]
+          ↓reduceIte, Scaled.monicGcd_eq, Scaled.divModBy_inv]
         rw [← hg, ← ht, hdiv, hdiv]
         by_cases hzdeg : 0 < (DensePoly.monicize
             (Scaled.gcd v (w - DensePoly.derivativeImpl v))).natDegree
@@ -201,10 +205,10 @@ into an ordered field before claiming multiplicity correctness. -/
   if f.isZero then .zero
   else if f.natDegree = 0 then .factors f.leadingCoeff #[]
   else
-    let a := DensePoly.monicize
-      (Scaled.gcd f (DensePoly.derivativeImpl f))
-    let v := (Scaled.divMod f a).1
-    let w := (Scaled.divMod (DensePoly.derivativeImpl f) a).1
+    let a := Scaled.monicGcd f (DensePoly.derivativeImpl f)
+    let s := a.leadingCoeff⁻¹
+    let v := (Scaled.divModBy s f a).1
+    let w := (Scaled.divModBy s (DensePoly.derivativeImpl f) a).1
     .factors f.leadingCoeff (loop v w 1 (f.natDegree + 1) #[])
 
 /-- Every factor array produced by the raw recurrence has strictly
@@ -287,7 +291,7 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
             (DensePoly.Interpret.map φ hz q)).1 =
             DensePoly.Interpret.map φ hz (Scaled.divMod p q).1 :=
         congrArg Prod.fst (Scaled.divMod_map φ hz hs hm hi p q)
-      simp only [decomposeRaw, hfalse,
+      simp only [decomposeRaw, hfalse, Scaled.monicGcd_eq, Scaled.divModBy_inv,
         DensePoly.Interpret.map_isZero,
         DensePoly.Interpret.map_degree, hdegree, ↓reduceIte,
         Decomposition.map, DensePoly.Interpret.map_leading]
@@ -536,9 +540,11 @@ theorem decompose_squarefree {K : Type u} [Lean.Grind.Field K] [LE K] [LT K] [St
         #[(DensePoly.monicize f, 1)] = #[(DensePoly.monicize f, 1)] := by
     cases fuel <;> simp only [loop, DensePoly.natDegree_C, ↓reduceIte]
   simp only [decompose, decomposeRaw, hfalse, Bool.false_eq_true,
-    Nat.ne_of_gt hdegree, ↓reduceIte, Scaled.gcd_field, Scaled.div_field, hgcd, hdivone]
+    Nat.ne_of_gt hdegree, ↓reduceIte, Scaled.monicGcd_eq, Scaled.divModBy_inv,
+    Scaled.gcd_field, Scaled.div_field, hgcd, hdivone]
   rw [loop]
-  simp only [Nat.ne_of_gt hdegree, ↓reduceIte, Scaled.gcd_field, Scaled.div_field, hsubtract, hgcdzero,
+  simp only [Nat.ne_of_gt hdegree, ↓reduceIte, Scaled.monicGcd_eq, Scaled.divModBy_inv,
+    Scaled.gcd_field, Scaled.div_field, hsubtract, hgcdzero,
     hnormalizedDegree, hdegree, hdivnormalized, hdivzero]
   exact congrArg (Decomposition.factors f.leadingCoeff) (hstop f.natDegree)
 

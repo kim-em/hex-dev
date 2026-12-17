@@ -600,11 +600,13 @@ zero status of the negated representative. -/
 
 /-- The local gcd and complementary factor for a defining polynomial and
 an operand. Coefficient operations are parameters of this computation; each
-division inverts the divisor's leading coefficient once (`Scaled`). A constant
+division inverts the divisor's leading coefficient once (`Scaled`), and
+normalizing the gcd reuses the inverse from its last division when one was
+computed. A constant
 gcd leaves the defining polynomial as the complementary factor, without a
 division. -/
 @[expose] def inverseFactors (head p : DensePoly E) : DensePoly E × DensePoly E :=
-  let g := DensePoly.monicize (Scaled.gcd head p)
+  let g := Scaled.monicGcd head p
   if g.size = 1 then (g, head) else (g, (Scaled.divMod head g).1)
 
 /-- The actual local gcd and its complementary factor in the definition. -/
@@ -613,18 +615,39 @@ division. -/
 
 /-- Run the one-sided extended gcd against the defining polynomial first. When its
 gcd is a nonzero constant, scale the Bézout coefficient by the reciprocal of that
-constant; for every other gcd, split locally by the actual gcd (`inverseFactors`) and
+constant, which the extended gcd's last division already computed; for every other gcd, split locally by the actual gcd (`inverseFactors`) and
 scale the one-sided Bézout coefficient for the complementary factor. Under the
 interpretation hypotheses of the companion theorem, for an operand that is nonzero at
 the selected root, the value is that of the split-first computation. The representative
 is the same whenever the direct gcd has size one exactly when the monicized gcd in
 `inverseFactors` does, which holds for lawful coefficient operations. -/
 @[expose] def inversePolynomial (head p : DensePoly E) : DensePoly E :=
-  let direct := Scaled.xgcdLeft p head
-  if direct.gcd.size = 1 then DensePoly.scale direct.gcd.leadingCoeff⁻¹ direct.left
+  let direct := Scaled.xgcdLeftInv p head
+  if direct.1.gcd.size = 1 then
+    DensePoly.scale (Scaled.recip direct.1.gcd direct.2) direct.1.left
   else
-    let eg := Scaled.xgcdLeft p (inverseFactors head p).2
-    DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
+    let eg := Scaled.xgcdLeftInv p (inverseFactors head p).2
+    DensePoly.scale (Scaled.recip eg.1.gcd eg.2) eg.1.left
+
+omit [One E] [Add E] [Neg E] [Div E] [NatCast E] in
+/-- The local gcd and complementary factor with the plain monic gcd. -/
+theorem inverseFactors_eq (head p : DensePoly E) :
+    inverseFactors head p =
+      let g := DensePoly.monicize (Scaled.gcd head p)
+      if g.size = 1 then (g, head) else (g, (Scaled.divMod head g).1) := by
+  simp only [inverseFactors, Scaled.monicGcd_eq]
+
+omit [Neg E] [Div E] [NatCast E] in
+/-- Inversion with the plain extended gcd, inverting each final gcd's leading
+coefficient afresh. -/
+theorem inversePolynomial_eq (head p : DensePoly E) :
+    inversePolynomial head p =
+      let direct := Scaled.xgcdLeft p head
+      if direct.gcd.size = 1 then DensePoly.scale direct.gcd.leadingCoeff⁻¹ direct.left
+      else
+        let eg := Scaled.xgcdLeft p (inverseFactors head p).2
+        DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left := by
+  simp only [inversePolynomial, Scaled.xgcdLeftInv_fst, Scaled.recip_xgcdLeftInv]
 
 /-- The inverse polynomial for this operand and its exact defining head. -/
 @[expose] def inverseCandidate (a : Element context) : DensePoly E :=
