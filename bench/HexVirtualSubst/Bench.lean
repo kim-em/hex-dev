@@ -17,8 +17,9 @@ Further families scale one input of a single operation: literals and
 non-literal children of one chain for simplification, polynomials for
 `ListPoly.distinct`, a left-deep chain of equations for `Gauss.equations`,
 premises of a refutation's inequality sum, guards of a guarded rewrite, pivots
-rejected by Gauss elimination's work estimate, and the two numeric helpers of
-that estimate (`Gauss.words`, `Gauss.capPow`).
+rejected by Gauss elimination's work estimate, the two numeric helpers of
+that estimate (`Gauss.words`, `Gauss.capPow`), and atoms sharing a power of the
+pivot's root in Gauss substitution.
 Result checksums traverse the whole output.
 -/
 
@@ -104,7 +105,12 @@ def prepWords (k : Nat) : Nat := 2 ^ (64 * k)
 /-- The capped power `2 ^ k` with cap `2 ^ k`, which saturates only past `k`. -/
 def prepPowers (k : Nat) : Nat × Nat := (2 ^ k, k)
 
+/-- `⋀ᵢ x⁸ + (i+1)*y > 0` over coordinates `(y, x)`: `k` atoms of the same degree in `x`. -/
+def prepSubstitute (k : Nat) : Formula :=
+  conj ((List.range k).map fun i : Nat => .atom [([1, 0], ((i + 1 : Nat) : Int)), ([0, 8], 1)] .gt)
+
 def pivots (φ : Formula) := Gauss.eliminate? 0 0 (fun _ => true) φ
+def substitute (φ : Formula) := Gauss.substFormula 1 1 [([1], 1), ([0], 1)] φ
 def words (v : Nat) := Gauss.words v
 def powers (p : Nat × Nat) := Gauss.capPow p.1 2 p.2
 def equations (φ : Formula) := (Gauss.equations false φ).length
@@ -270,6 +276,18 @@ replaces made `k` such steps. -/
 setup_benchmark powers k => k * k with prep := prepPowers
   where {
     paramSchedule := .custom #[1024, 2048, 4096, 8192, 16384]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: `x := -(y + 1)` in `k` atoms of degree 8 in `x`. The power `(-(y + 1))⁸`
+and the powers it is squared from are computed once for the pivot (`powTable`); each
+atom then multiplies one monomial by it and merges two rows: `Θ(k)`. -/
+setup_benchmark substitute k => k with prep := prepSubstitute
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3
