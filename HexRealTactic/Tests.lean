@@ -668,6 +668,49 @@ Hint: Additional diagnostic information may be available using the `set_option d
 set_option maxHeartbeats 20000 in
 example : dag_sqrt_goal% 40 := by rcf
 
+-- A head is read from at most six arguments, so applications sharing a long prefix `f 1 … 1`
+-- are each read in constant time, and none is a term to purify; a fact is indexed by its head
+-- under the same bound.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  let n := 3000
+  let fTy := (List.range (n + 1)).foldl (fun t _ => mkForall `x .default real t) (mkSort 0)
+  withLocalDeclD `f fTy fun f => do
+    let one ← mkNumeral real 1
+    let g := mkAppN f (Array.replicate n one)
+    let mut conj := mkConst ``True
+    for i in [0:n] do
+      conj := mkAnd (mkApp g (← mkNumeral real i)) conj
+    -- A constant applied to six arguments has a head; to seven, or to the long prefix, none.
+    let c := mkConst `c
+    unless (Purify.head? (mkAppN c (Array.replicate 6 one))).isSome do throwError "no head"
+    unless (Purify.head? (mkAppN c (Array.replicate 7 one))).isNone do
+      throwError "read seven arguments"
+    unless (Purify.head? (mkAppN c (Array.replicate n one))).isNone do
+      throwError "read a long application"
+    -- Facts are keyed after beta-reduction at the head, under the same bound.
+    let id := Expr.lam `x real (.bvar 0) .default
+    unless Purify.headNormal (mkApp id one) == one do throwError "no beta-reduction"
+    let long := mkAppN id (Array.replicate 7 one)
+    unless Purify.headNormal long == long do throwError "beta-reduced under seven arguments"
+    let wrapped := (List.range 7).foldl (fun e _ => .mdata {} e) id
+    unless Purify.headNormal (mkApp wrapped one) == mkApp wrapped one do
+      throwError "read through seven metadata nodes"
+    let deep := (List.range 7).foldl (fun e _ => .mdata {} e) one
+    unless Purify.headNormal deep == .mdata {} one do throwError "removed seven metadata nodes"
+    -- The zero of a key, a negated equation and a fact are read through at most six.
+    let zero (k : Nat) := mkApp3 (mkConst ``OfNat.ofNat [levelZero]) real
+      ((List.range k).foldl (fun e _ => .mdata {} e) (mkRawNatLit 0)) (mkConst `inst)
+    unless Purify.side (zero 1) == mkRawNatLit 0 do throwError "zero not read"
+    unless Purify.side (zero 7) == zero 7 do throwError "zero read through seven"
+    let eq ← mkEq one one
+    unless (Purify.comparison? (mkNot (.mdata {} eq))).isSome do throwError "negation not read"
+    let deepEq := (List.range 7).foldl (fun e _ => .mdata {} e) eq
+    unless (Purify.comparison? (mkNot deepEq)).isNone do throwError "negation read through seven"
+    let found := (← (Purify.propCollect false conj).run {}).2.found
+    unless found.isEmpty do throwError "found {found.size} terms"
+
 /-! ## Shapes and contexts -/
 
 -- A local whose type mentions a variable constrains it, so `nra`'s counterexample over all `x`

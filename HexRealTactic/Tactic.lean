@@ -115,16 +115,6 @@ def isReal (ty : Expr) : MetaM Bool := do
   if ty.hasLooseBVars || ty.hasMVar then return false
   withNewMCtxDepth <| isDefEq ty (mkConst ``Real)
 
-/-- The constant head of `e` and its arguments, when `e` applies a constant to at most `max`
-arguments. Every head the shape pass reads takes at most six, so a longer application is read
-in constant time. -/
-def head? (e : Expr) (max : Nat := 6) : Option (Name × Array Expr) := go e max []
-where
-  go : Expr → Nat → List Expr → Option (Name × Array Expr)
-    | .const n _, _, acc => some (n, acc.toArray)
-    | .app f a, k + 1, acc => go f k (a :: acc)
-    | _, _, _ => none
-
 /-- The arity of an arithmetic operation on real terms and the positions of its real operands,
 which the shape pass searches for non-polynomial terms: the reifier's polynomial operations and
 the operations that purification interprets. -/
@@ -175,7 +165,7 @@ partial def realType (ty : Expr) : ScanM Bool := do
 
 /-- A non-polynomial real term: a head in `opaqueHeads`, or a power with a real exponent. -/
 def isOpaque (e : Expr) : ScanM Bool := do
-  match head? e with
+  match Purify.head? e with
   | some (n, args) =>
       if opaqueHeads.contains n then return true
       if n == ``HPow.hPow && args.size == 6 then realType args[1]! else return false
@@ -183,7 +173,7 @@ def isOpaque (e : Expr) : ScanM Bool := do
 
 /-- A real existential `∃ x : ℝ, p x`, with its body under the bound variable. -/
 def realExists? (e : Expr) : ScanM (Option Expr) := do
-  match head? e with
+  match Purify.head? e with
   | some (``Exists, #[ty, .lam _ _ body _]) => return if ← realType ty then some body else none
   | _ => return none
 
@@ -216,7 +206,7 @@ partial def termAtom (e : Expr) : ScanM (Option Expr) := do
       recordVars e
       pure (some e)
     else
-      match head? e with
+      match Purify.head? e with
       | some (n, args) =>
           match operands.find? (·.1 == n) with
           | some (_, arity, positions) =>
@@ -230,7 +220,8 @@ partial def termAtom (e : Expr) : ScanM (Option Expr) := do
 /-- Scan the proposition `p` as the reifiers read it: through the connectives, implications, the
 real quantifiers and the real comparisons. A binder whose domain is not `ℝ` is read as an
 implication. Each distinct subterm is read once, and no type is inferred, so a goal built with
-sharing is read in time linear in its distinct subterms. -/
+sharing is read with one visit per distinct subterm; checking a type against `ℝ` is a Lean
+`isDefEq`, whose cost is its own. -/
 partial def propScan (p : Expr) : ScanM Scan := do
   if let some r := (← get).props[(⟨p⟩ : Sym.ExprPtr)]? then return r
   Core.checkSystem "rcf"
@@ -244,7 +235,7 @@ partial def propScan (p : Expr) : ScanM Scan := do
         else pure ((← propScan d).add body)
     | .letE _ _ _ b _ => propScan b
     | _ =>
-        match (head? p).getD (.anonymous, #[]) with
+        match (Purify.head? p).getD (.anonymous, #[]) with
         | (``Exists, #[ty, .lam _ _ body _]) => do
             let r ← propScan body
             pure (if ← realType ty then r.bind else r)

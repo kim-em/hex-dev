@@ -129,19 +129,35 @@ open Lean Meta Elab Tactic Qq
 These mirror the arithmetic accepted by the shared reifier of `virtual_subst`, `nra` and `cad`
 (`Hex.RealFormula.Reify.arithmetic`), head by head. -/
 
+/-- The constant head of `e` and its arguments, when `e` applies a constant to at most `max`
+arguments. Every head the shape pass and purification read takes at most six, so a longer
+application is read in constant time. -/
+def head? (e : Expr) (max : Nat := 6) : Option (Name × Array Expr) := go e max []
+where
+  go : Expr → Nat → List Expr → Option (Name × Array Expr)
+    | .const n _, _, acc => some (n, acc.toArray)
+    | .app f a, k + 1, acc => go f k (a :: acc)
+    | _, _, _ => none
+
+/-- The constant head of `e` and its arguments as `head?` reads them, or no head. -/
+def headArgs (e : Expr) : Option Name × Array Expr :=
+  match head? e with
+  | some (n, args) => (some n, args)
+  | none => (none, #[])
+
 /-- The real arguments of a polynomial operation that are read as real terms. -/
 def polyArgs (e : Expr) : Array Expr :=
   let e := e.consumeMData
-  let args := e.getAppArgs
-  match e.getAppFn.constName? with
+  let (op, args) := headArgs e
+  match op with
   | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul => #[args[4]!, args[5]!]
   | some ``Neg.neg => #[args[2]!]
   | some ``HPow.hPow => #[args[4]!]
   | some ``HDiv.hDiv => #[args[4]!]
   | _ => #[]
 
-/-- The subterms already read by a search, so that a goal built with sharing is read in time
-linear in its distinct subterms. -/
+/-- The subterms already read by a search, so that a goal built with sharing is read with one
+visit per distinct subterm. -/
 structure Seen where
   /-- The rational value of each closed term read that is in the polynomial grammar. -/
   values : Std.HashMap Sym.ExprPtr (Option ℚ) := {}
@@ -223,8 +239,7 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
     modify fun s => { s with values := s.values.insert ⟨e⟩ v,
                              zeroDiv := if zero then s.zeroDiv.insert ⟨e⟩ else s.zeroDiv }
     return v
-  let args := e.getAppArgs
-  let op := e.getAppFn.constName?
+  let (op, args) := headArgs e
   let both (f : ℚ → ℚ → Option ℚ) : SeenM (Option ℚ) := do
     let some a ← closedValue? args[4]! | return none
     let some b ← closedValue? args[5]! | return none
@@ -289,8 +304,8 @@ read as real terms. A variable has no arguments to read, and a scalar is a close
 partial def polyHead (e : Expr) : SeenM Bool := do
   let e := e.consumeMData
   if e.isFVar || e.isBVar then return true
-  let args := e.getAppArgs
-  match e.getAppFn.constName? with
+  let (op, args) := headArgs e
+  match op with
   | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul => return args.size == 6
   | some ``Neg.neg => return args.size == 3
   | some ``HPow.hPow =>
@@ -334,8 +349,8 @@ def realPow (x y : Expr) : MetaM Kind := do
 /-- Classify a real term that is not a polynomial operation. -/
 def kind (e : Expr) : MetaM Kind := do
   let e := e.consumeMData
-  let args := e.getAppArgs
-  match e.getAppFn.constName? with
+  let (op, args) := headArgs e
+  match op with
   | some ``HDiv.hDiv =>
       if args.size == 6 && (← isRealTy args[0]!) && (← isRealTy args[1]!) then
         return .div args[4]! args[5]!
@@ -400,7 +415,7 @@ partial def propCollect (bound : Bool) (p : Expr) : SeenM Unit := do
   modify fun s => { s with props := s.props.insert ⟨p⟩ }
   Core.checkSystem "rcf purification"
   if let .mdata _ b := p then return ← propCollect bound b
-  match p.getAppFnArgs with
+  match (head? p).getD (.anonymous, #[]) with
   | (``Eq, #[ty, a, b]) | (``Ne, #[ty, a, b])
   | (``LT.lt, #[ty, _, a, b]) | (``LE.le, #[ty, _, a, b])
   | (``GT.gt, #[ty, _, a, b]) | (``GE.ge, #[ty, _, a, b]) =>
@@ -414,8 +429,8 @@ partial def propCollect (bound : Bool) (p : Expr) : SeenM Unit := do
   | (``Exists, #[_, .lam _ _ body _]) => propCollect bound body
   | (``Membership.mem, #[α, _, _, set, x]) =>
       if !(← isRealTy α) then return
-      if let some (_, ends) := intervals.find? (set.isAppOf ·.1) then
-        let args := set.getAppArgs
+      let some (n, args) := head? set | return
+      if let some (_, ends) := intervals.find? (·.1 == n) then
         if args.size ≥ ends then
           for a in args.extract (args.size - ends) args.size do termCollect bound a
           termCollect bound x
@@ -447,29 +462,49 @@ def find (goal : MVarId) (bound := false) : MetaM (Option Expr) :=
 
 /-! ## Facts from the context -/
 
-/-- `e` up to metadata and beta-reduction at its head. -/
+/-- `e` up to metadata and beta-reduction at its head. Each reduction step reads the head
+through at most six arguments and metadata nodes, and at most six leading metadata nodes are
+removed, so a long application or chain of metadata is not walked; the substitution of a
+reduction step costs what `Expr.betaRev` does. -/
 partial def headNormal (e : Expr) : Expr :=
-  let e' := e.consumeMData.headBeta
-  if e'.isHeadBetaTarget || e'.isMData then headNormal e' else e'
+  let e := strip e 6
+  match beta e 6 #[] with
+  | some e' => headNormal e'
+  | none => e
+where
+  /-- `e` without at most `k` leading metadata nodes. -/
+  strip : Expr → Nat → Expr
+    | .mdata _ b, k + 1 => strip b k
+    | e, _ => e
+  /-- `e` with its head beta-reduced, when its head is a function under at most `k` arguments,
+  `rev` the arguments read, last first. -/
+  beta : Expr → Nat → Array Expr → Option Expr
+    | .app f a, k + 1, rev => beta f k (rev.push a)
+    | .mdata _ f, k + 1, rev => beta f k rev
+    | f@(.lam ..), _, rev =>
+        -- Metadata between the lambdas is kept, for the bounded read of the next step.
+        if rev.isEmpty then none else some (f.betaRev rev (preserveMData := true))
+    | _, _, _ => none
 
 /-- A side of a comparison as a key, up to metadata and beta-reduction at its head: a zero
-numeral is `0` whatever its instance. -/
+numeral is `0` whatever its instance. Metadata is removed as by `headNormal`, at most six nodes
+at a time. -/
 def side (e : Expr) : Expr :=
   let e := headNormal e
-  if e.isAppOfArity ``OfNat.ofNat 3 && getRawNatValue? e.appFn!.appArg! == some 0 then
+  if e.isAppOfArity ``OfNat.ofNat 3 && headNormal.strip e.appFn!.appArg! 6 == mkRawNatLit 0 then
     mkRawNatLit 0
   else e
 
 /-- The comparison `ty` as a key: `<`, `≤` or `≠` with its sides, `>` and `≥` reversed. -/
 def comparison? (ty : Expr) : Option (Name × Expr × Expr) :=
-  match (headNormal ty).getAppFnArgs with
+  match (head? (headNormal ty)).getD (.anonymous, #[]) with
   | (``LT.lt, #[_, _, a, b]) => some (``LT.lt, side a, side b)
   | (``GT.gt, #[_, _, a, b]) => some (``LT.lt, side b, side a)
   | (``LE.le, #[_, _, a, b]) => some (``LE.le, side a, side b)
   | (``GE.ge, #[_, _, a, b]) => some (``LE.le, side b, side a)
   | (``Ne, #[_, a, b]) => some (``Ne, side a, side b)
   | (``Not, #[p]) =>
-      match p.consumeMData.getAppFnArgs with
+      match (head? (headNormal.strip p 6)).getD (.anonymous, #[]) with
       | (``Eq, #[_, a, b]) => some (``Ne, side a, side b)
       | _ => none
   | _ => none
@@ -484,13 +519,13 @@ structure Facts where
 /-- Add the proposition `ty`, proved by `h`, and its conjuncts to `acc`, each with its first
 proof. -/
 partial def addFact (h ty : Expr) (acc : Facts) : MetaM Facts := do
-  let ty := ty.consumeMData
+  let ty := headNormal.strip ty 6
   if acc.seen.contains ty then return acc
   Core.checkSystem "rcf purification"
   let mut acc := { acc with seen := acc.seen.insert ty }
   if let some key := comparison? ty then
     acc := { acc with index := acc.index.insert key ((acc.index.getD key #[]).push h) }
-  match ty.getAppFnArgs with
+  match (head? ty).getD (.anonymous, #[]) with
   | (``And, #[a, b]) =>
       addFact (mkApp3 (mkConst ``And.right) a b h) b
         (← addFact (mkApp3 (mkConst ``And.left) a b h) a acc)
@@ -676,7 +711,8 @@ partial def mentions (index : Std.HashMap Expr Nat) (e : Expr) :
 variable at once: the propositional hypotheses that mention one are reverted, each occurrence of
 a term in the reverted target is replaced by its variable, and the variables and hypotheses are
 introduced again. Each distinct subterm is visited once, so a goal built with sharing is
-generalized in time linear in its distinct subterms. Returns the variables, the new goal and the
+generalized with one visit per distinct subterm; looking a subterm up among `terms` compares it
+structurally, which can walk the arguments of separately built copies. Returns the variables, the new goal and the
 map from the reverted hypotheses to their copies, or `none` when the generalized goal does not
 type-check or a term mentions a reverted hypothesis. -/
 def generalizeTerms (goal : MVarId) (terms : Array Expr) :
@@ -817,10 +853,13 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
     cache := c
     shown := shown.push s
   let entries ← g.withContext do
-    terms.zipIdx.mapM fun (t, i) => do
-      let shown := shown[i]!
-      return { var := .fvar vars[i]!, term := t, exact := exact[i]!,
-               shown := s!"{← ppExpr (.fvar vars[i]!)} := {← ppExpr shown}" : Entry }
+    -- The context is sanitized once for all the entries, not once per printed term.
+    let lctx := (← getLCtx).sanitizeNames.run' { options := ← getOptions }
+    Meta.withLCtx' lctx do
+      terms.zipIdx.mapM fun (t, i) => do
+        let pp (e : Expr) : MetaM Format := do PrettyPrinter.ppTerm (← PrettyPrinter.delab e)
+        return { var := .fvar vars[i]!, term := t, exact := exact[i]!,
+                 shown := s!"{← pp (.fvar vars[i]!)} := {← pp shown[i]!}" : Entry }
   let hyps := tracked.filterMap fun (h, hint) => if hint then none else some h
   let hints := hints.map fun _ => tracked.filterMap fun (h, hint) =>
     if hint then some (Expr.fvar h) else none
