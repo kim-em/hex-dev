@@ -1196,7 +1196,8 @@ theorem base_spec {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
         · intro j hj
           rw [List.length_map] at hj
           rw [getD_map_zero _ (imageAt_zero_zero i), hb j hj]
-      have hspec := solveUni_spec (c := c') huni hred (Mono.degreeOf i u)
+      have hspec := solveUni_spec (c := c') huni.modulus huni.lengths huni.positiveDegree
+        huni.unitLeading huni.identity hred (Mono.degreeOf i u)
       rw [coeff_uniCombination] at hspec
       have h1 : MvPoly.coeff u (comb (s.map (embedUni (cmp := cmp) i cmp')) bs) =
           (combZ s (complements images)).coeff (Mono.degreeOf i u) := by

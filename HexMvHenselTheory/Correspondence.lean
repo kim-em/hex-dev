@@ -320,12 +320,20 @@ theorem uniCombination_eq (as bs : List ZPoly) :
 truncates to the shorter of `images` and `witness`, its output has one component per image
 when `witness.length = images.length`, by `MvHensel.solveUni_length`. -/
 theorem solveUni_spec' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
-    (h : MvHensel.UniValid q images witness)
+    (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j, j < images.length → 0 < (eZ (images.getD j 0)).natDegree)
+    (hunit : ∀ j, j < images.length →
+      Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1)
+    (hid : ((witness.zip (MvHensel.complements images)).map fun x => eZ x.1 * eZ x.2).sum -
+      1 ∈ Ideal.span {(q : Polynomial ℤ)})
     (hc : (MvHensel.reduceUni q c).natDegree < (MvHensel.uniProduct images).natDegree) :
     (((MvHensel.solveUni q images witness c).zip (MvHensel.complements images)).map
         fun x => eZ x.1 * eZ x.2).sum - eZ c ∈ Ideal.span {(q : Polynomial ℤ)} := by
   rw [← uniCombination_eq, ← uniCongr_iff]
-  exact MvHensel.solveUni_spec h hc
+  refine MvHensel.solveUni_spec hq hw (fun j hj => ?_) hunit ((uniCongr_iff _ _ _).mpr ?_) hc
+  · simpa only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial] using hpos j hj
+  · rw [uniCombination_eq, HexPolyZTheory.equiv_apply, HexPolyZTheory.toPolynomial_one]
+    exact hid
 
 /-- Each component returned by `solveUni` has degree below its image, whenever that image
 has positive degree. -/

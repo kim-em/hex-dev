@@ -758,7 +758,11 @@ def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
 which is defined because V5 makes `lc F_j` a unit modulo `q`.
 
 ```lean
-theorem solveUni_spec (h : UniValid q images witness)
+theorem solveUni_spec (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j < images.length, 0 < (images.getD j 0).natDegree)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
     (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
     UniCongr q (uniCombination (solveUni q images witness c) (complements images)) c
 theorem solveUni_length (h : witness.length = images.length) :
@@ -777,7 +781,10 @@ theorem solveUni_unique (hq : 1 < q) (hw : witness.length = images.length)
     (hsum : UniCongr q (uniCombination tau (complements images)) c) :
     ∀ j < images.length,
       UniCongr q (tau.getD j 0) ((solveUni q images witness c).getD j 0)
-theorem solveUni_eq (h : UniValid q images witness)
+theorem solveUni_eq (hq : 1 < q) (hw : witness.length = images.length)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
     (hlen : tau.length = images.length)
     (hdegree : ∀ j < images.length,
       (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
@@ -789,10 +796,9 @@ theorem solveUni_eq (h : UniValid q images witness)
 `UniValid q images witness` collects what a valid lift input supplies to the
 solver: `1 < q`, one witness per image, images of positive degree whose
 leading coefficients are coprime to `q`, the identity `Σ_j σ_j b_j ≡ 1
-(mod q)`, and witnesses of degree below their images. `solveUni_spec` and
-`solveUni_eq` take the whole bundle, including the witness-degree field,
-which neither proof needs. The other solver theorems take only the
-hypotheses their proofs use. Lookups `getD j 0` default to zero, so
+(mod q)`, and witnesses of degree below their images. The solver theorems
+take only the fields their proofs use; none of them needs the witness-degree
+field. Lookups `getD j 0` default to zero, so
 `solveUni_symCanonical` holds at every index, and `solveUni_degree` needs
 only the positive degree of the `j`-th image, because a missing component
 or a failed division gives zero.

@@ -258,8 +258,8 @@ def solveUniGo (q : Nat) (c : ZPoly) :
 `witness[j] * c` modulo `images[j]` in `(Z/qZ)[x]` computed by `remUnit?`, or `0` where
 `remUnit?` returns `none`; the result is truncated to the shorter of the two lists. For `0 < q`
 its entries have symmetric-canonical coefficients. `solveUni_spec` shows it solves the equation
-when `UniValid q images witness` holds and the reduced right-hand side has degree below that of
-the product of the images. -/
+under the conditions of `UniValid q images witness` other than the witness degree bound, when the
+reduced right-hand side has degree below that of the product of the images. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly :=
   solveUniGo q c images witness
@@ -1147,18 +1147,6 @@ private theorem size_pos_of_gcd {q : Nat} {F : ZPoly} (hq : 1 < q)
     Int.natAbs_natCast] at hunit
   omega
 
-/-- Under `UniValid`, every image has degree at least one. -/
-private theorem UniValid.size {q : Nat} {images witness : List ZPoly}
-    (h : UniValid q images witness) (j : Nat) (hj : j < images.length) :
-    1 < (images.getD j 0).size :=
-  one_lt_size (h.positiveDegree j hj)
-
-/-- Under `UniValid`, the leading coefficient of every image is a unit modulo `q`. -/
-private theorem UniValid.unit {q : Nat} {images witness : List ZPoly}
-    (h : UniValid q images witness) (j : Nat) (hj : j < images.length) :
-    UnitMod q ((images.getD j 0).coeff ((images.getD j 0).size - 1)) :=
-  unitMod_last (h.unitLeading j hj)
-
 /-- Component `j` of `solveUni` is the remainder of `σ_j * c` modulo `F_j`. -/
 private theorem solveUni_rem {q : Nat} {images witness : List ZPoly}
     {c : ZPoly} (hq : 1 < q) (hw : witness.length = images.length) (j : Nat)
@@ -1181,33 +1169,35 @@ private theorem solveUni_rem {q : Nat} {images witness : List ZPoly}
 
 /-- `solveUni` reconstructs every right-hand side below the product degree. -/
 theorem solveUni_spec {q : Nat} {images witness : List ZPoly} {c : ZPoly}
-    (h : UniValid q images witness)
+    (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j, j < images.length → 0 < (images.getD j 0).natDegree)
+    (hunit : ∀ j, j < images.length →
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
     (hc : (reduceUni q c).natDegree <
       (uniProduct images).natDegree) :
     UniCongr q
       (uniCombination (solveUni q images witness c) (complements images)) c := by
-  have hq := h.modulus
   have hq0 : 0 < q := by omega
   have hlb := complements_length images
   have hls : (solveUni q images witness c).length = images.length :=
-    solveUniGo_length q c images witness h.lengths
+    solveUniGo_length q c images witness hw
   rw [uniProduct_eq] at hc
   have hPu := prodR_unit (q := q) images
-    (fun j hj => ⟨by have := h.size j hj; omega, h.unit j hj⟩)
+    (fun j hj => ⟨by have := one_lt_size (hpos j hj); omega, unitMod_last (hunit j hj)⟩)
   obtain ⟨A, hA⟩ := comb_rel (q := q) (P := prodR images)
     (solveUni q images witness c) (witness.map (· * c)) (complements images)
-    (by rw [hls, hlb]) (by rw [List.length_map, h.lengths, hlb]) (by
+    (by rw [hls, hlb]) (by rw [List.length_map, hw, hlb]) (by
       intro k hk
       rw [hlb] at hk
-      obtain ⟨-, Ak, hAk⟩ := solveUni_rem (c := c) h.modulus h.lengths k
-        (h.unitLeading k hk)
+      obtain ⟨-, Ak, hAk⟩ := solveUni_rem (c := c) hq hw k (hunit k hk)
       refine ⟨0 - Ak, ?_⟩
       have hP := complements_prod images k hk
-      rw [getD_map_of_lt _ _ k (by rw [h.lengths]; exact hk)]
+      rw [getD_map_of_lt _ _ k (by rw [hw]; exact hk)]
       exact qdvd_of_eq (by rw [← hP]; grind)
         (qdvd_sub (qdvd_zero q) (qdvd_mul ((complements images).getD k 0) hAk)))
   rw [comb_map] at hA
-  have hX := qdvd_iff.mp h.identity
+  have hX := qdvd_iff.mp hid
   have hred := qdvd_reduce hq0 c
   have hD : QDvd q ((uniCombination (solveUni q images witness c)
       (complements images) - reduceUni q c) - A * prodR images) :=
@@ -1229,10 +1219,9 @@ theorem solveUni_spec {q : Nat} {images witness : List ZPoly} {c : ZPoly}
     rw [comb_low (n := (prodR images).size - 1) _ _ (by rw [hls, hlb]) (by
       intro k hk t ht
       rw [hlb] at hk
-      obtain ⟨hs, -⟩ := solveUni_rem (c := c) h.modulus h.lengths k
-        (h.unitLeading k hk)
+      obtain ⟨hs, -⟩ := solveUni_rem (c := c) hq hw k (hunit k hk)
       have hP := complements_prod images k hk
-      have hF := h.size k hk
+      have hF := one_lt_size (hpos k hk)
       have hbpos : 0 < ((complements images).getD k 0).size := by
         rcases Nat.eq_zero_or_pos ((complements images).getD k 0).size with
           hz | hz
@@ -1349,7 +1338,10 @@ theorem UniSymCanonical.eq_of_congr {q : Nat} {f g : ZPoly}
 /-- A symmetric-canonical degree-bounded solution is the exact tuple
 component selected by `solveUni`, not merely a congruent representative. -/
 theorem solveUni_eq {q : Nat} {images witness tau : List ZPoly}
-    {c : ZPoly} (h : UniValid q images witness)
+    {c : ZPoly} (hq : 1 < q) (hw : witness.length = images.length)
+    (hunit : ∀ j, j < images.length →
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
     (hlen : tau.length = images.length)
     (hdegree : ∀ j, j < images.length →
       (tau.getD j 0).natDegree <
@@ -1361,7 +1353,7 @@ theorem solveUni_eq {q : Nat} {images witness tau : List ZPoly}
       tau.getD j 0 = (solveUni q images witness c).getD j 0 := by
   intro j hj
   apply UniSymCanonical.eq_of_congr (hcanonical j hj)
-    (solveUni_symCanonical (Nat.lt_trans Nat.zero_lt_one h.modulus) j)
-  exact solveUni_unique h.modulus h.lengths h.unitLeading h.identity hlen hdegree hsum j hj
+    (solveUni_symCanonical (Nat.lt_trans Nat.zero_lt_one hq) j)
+  exact solveUni_unique hq hw hunit hid hlen hdegree hsum j hj
 
 end Hex.MvHensel
