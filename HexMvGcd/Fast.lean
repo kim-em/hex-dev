@@ -168,9 +168,10 @@ if `checkGcd` accepts it; otherwise, or when no structural reduction applies, th
 `prsCert f h`. On a structurally reduced problem the coefficient ring's `GcdProducer` may
 propose a certificate, which is restored and accepted only if `checkGcd` accepts it; a missing
 or rejected proposal falls back to route 4 (`prsCert`) on the reduced problem, restored through
-the same check, and to `prsCert f h` if that restoration fails. Proposals affect performance and
-random state only. This plumbing lives below the concrete producers so one coefficient backend
-can invoke another without creating an import cycle. -/
+the same check, and to `prsCert f h` if that restoration fails. Proposals affect performance,
+the random state, and which coprimality witness the returned certificate carries. This
+plumbing lives below the concrete producers so one coefficient backend can invoke another
+without creating an import cycle. -/
 def gcdCertWith (cfg : GcdConfig)
     {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]

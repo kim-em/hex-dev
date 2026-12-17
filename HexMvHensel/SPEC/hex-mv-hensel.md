@@ -759,7 +759,7 @@ theorem solveUni_spec (h : valid inp = true)
     (hc : (reduceMod q c).degree < d₁) :
     Σ_j (solveUni q images witness c)[j] * b_j ≡ c  (mod q)
 theorem solveUni_degree : ((solveUni q images witness c)[j]).degree < (F j).degree
-theorem solveUni_symCanonical : SymCanonical q ((solveUni q images witness c)[j])
+theorem solveUni_symCanonical : UniSymCanonical q ((solveUni q images witness c)[j])
 theorem solveUni_unique (h : valid inp = true)
     (hτ : ∀ j, (τ j).degree < (F j).degree)
     (hsum : Σ_j τ j * b_j ≡ c (mod q)) :
@@ -778,7 +778,7 @@ tuple of integer polynomials. At `q = 5`, `F_1 = x`, `F_2 = x + 1`,
 satisfies both degree bounds and `5(x+1) - 5x = 5 ≡ 0`. An equality
 conclusion would be false on that input. `solveUni` returns the
 symmetric-canonical representative, so the equality *does* hold under the
-extra hypothesis `∀ j, SymCanonical q (τ j)`, and that is the form the
+extra hypothesis `∀ j, UniSymCanonical q (τ j)`, and that is the form the
 lift uses.
 
 The degree hypothesis is stated on `reduceMod q c` rather than on `c`
@@ -1004,7 +1004,7 @@ most `e_t` in each variable and at most `D` in `x_i`, on the monomials of
 every divisor as well. So a factorization maps to a factorization of a
 univariate integer polynomial with the same coefficients, and
 hex-poly-z's Mignotte bound applies. It is valid and it is very weak: the
-image has degree `(D + 1) · ∏_t (e_t + 1) - 1`, so the binomial factor in
+image has degree up to `(D + 1) · ∏_t (e_t + 1) - 1`, so the binomial factor in
 Mignotte's bound is astronomically large as soon as there are several
 variables.
 
@@ -1270,7 +1270,7 @@ through V6 along this chain:
 Two conclusions the chain does **not** support. Uniqueness at the base is uniqueness of residue
 classes, so `solveUni_unique` concludes congruence modulo `q` and only
 becomes an equality of `ZPoly` values under the extra
-`SymCanonical q` hypothesis. And `lift_complete` needs a bound on the
+`UniSymCanonical q` hypothesis. And `lift_complete` needs a bound on the
 *shifted* factors, not on the factors themselves, because shifting
 amplifies coefficients by a factor depending on the point.
 

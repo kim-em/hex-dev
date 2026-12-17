@@ -194,7 +194,7 @@ theorem invMod_eq_impl : invMod? = invModImpl? := by
 /-- Fuelled long remainder in `(Z/qZ)[x]` by `g`, given `invLead`, an inverse modulo `q` of the
 leading coefficient of `g`. Each step reduces modulo `q` and cancels the leading term; when the
 fuel runs out it returns the reduced current remainder. The checked entry point `remUnit?`
-computes the inverse and returns `none` when the leading coefficient is not a unit. -/
+reduces the divisor first and computes the inverse of its leading coefficient. -/
 def remUnitAux (q : Nat) (g : ZPoly) (invLead : Int) :
     Nat → ZPoly → ZPoly
   | 0, r => reduceUni q r
@@ -208,8 +208,10 @@ def remUnitAux (q : Nat) (g : ZPoly) (invLead : Int) :
         let cancel := DensePoly.scaleImpl c (DensePoly.shiftImpl k g)
         remUnitAux q g invLead fuel (zSub r cancel)
 
-/-- Remainder modulo a polynomial whose leading coefficient is a unit modulo
-`q`. -/
+/-- Checked remainder of `f` modulo `g` in `(Z/qZ)[x]`. The divisor is first reduced modulo `q`;
+the result is `none` when that reduction is zero or its leading coefficient is not a unit modulo
+`q`, and otherwise the remainder computed by `remUnitAux` with the inverse of that leading
+coefficient. -/
 def remUnit? (q : Nat) (f g : ZPoly) : Option ZPoly :=
   let g := reduceUni q g
   if g.size = 0 then none
@@ -253,9 +255,11 @@ def solveUniGo (q : Nat) (c : ZPoly) :
   | _, _ => []
 
 /-- The candidate solution of the univariate correction equation: entry `j` is the remainder of
-`witness[j] * c` modulo `images[j]` in `(Z/qZ)[x]`, with symmetric-canonical coefficients.
-`solveUni_spec` shows it solves the equation when `UniValid q images witness` holds and the
-reduced right-hand side has degree below that of the product of the images. -/
+`witness[j] * c` modulo `images[j]` in `(Z/qZ)[x]` computed by `remUnit?`, or `0` where
+`remUnit?` returns `none`; the result is truncated to the shorter of the two lists. For `0 < q`
+its entries have symmetric-canonical coefficients. `solveUni_spec` shows it solves the equation
+when `UniValid q images witness` holds and the reduced right-hand side has degree below that of
+the product of the images. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly :=
   solveUniGo q c images witness

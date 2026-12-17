@@ -399,9 +399,9 @@ def zippelCandidate {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 /-- Integer Zippel loop over word primes with variable zero as the main
 variable.  A candidate is offered to `accept` once the accumulated CRT
 lifts of two successive primes agree on the same support; a rejected
-candidate lets the loop go on to the next prime.  When the primes run out
-the last accumulated lift is offered once more, unless it had already stabilized (and so was
-already offered).  `tick` runs
+candidate lets the loop go on to the next prime.  When the primes run out,
+an accumulated lift that has not stabilized is offered; with no accumulated lift there is no
+offer.  `tick` runs
 before each prime, so a caller in `CoreM` can raise the heartbeat error
 between them. -/
 def intZippelLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)

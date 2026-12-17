@@ -1342,18 +1342,20 @@ back into a polynomial with the main variable first.
   to leading coefficient `γ` are the images of one integer multiple of the
   gcd. The candidate main variables are those of positive degree in both
   inputs whose bounds, and whose own larger degree, fit the budget above,
-  ordered as above. The first
-  three whose monic image at one random point modulo the first word prime
-  has positive degree are tried, since a gcd of degree zero in the main
-  variable has a constant image at almost every point. Each is tried on at
-  most one prime (none when every supply prime is filtered out), so the multiple of the gcd lifts only while its coefficients stay
-  below half the prime, and a variable is abandoned at its first
+  ordered as above. Up to three of them, the first whose monic image at
+  one random point modulo the first word prime has positive degree, are
+  tried in order, stopping at the first accepted certificate, since a gcd
+  of degree zero in the main variable has a constant image at almost every
+  point. Each is tried on at most one prime (none when every supply prime
+  is filtered out), so the multiple of the gcd lifts only while its
+  coefficients stay below half the prime, and a variable is abandoned at its first
   inconsistent image or rejected candidate. The attempt is opportunistic
   and changes no result: only the candidate check below decides. The
   general case, a gcd whose leading coefficient in every variable has
   several terms, needs leading-coefficient reconstruction (LINZIP) and is
   not specified.
-- *Acceptance.* The candidate goes through `intCheckedCandidate?` on the
+- *Acceptance.* The candidate goes through `intCheckedCandidate?` (in the
+  ticked route, its twin `intCheckedCandidateM`) on the
   original inputs: exact division by the candidate, a coprimality
   certificate for the two cofactors, and `checkGcd`. This route adds no
   certificate constructor and no proof obligation; like Brown it is an
