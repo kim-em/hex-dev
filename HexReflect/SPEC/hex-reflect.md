@@ -277,10 +277,23 @@ Hex does not add a special case to make the two positions agree.
 ### Characteristic
 
 `Sym.Arith.Ring.charInst?` contains the exact `IsCharP` proof and
-characteristic when Lean can synthesize them. When it is present, conversion
-uses `Lean.Grind.CommRing.Expr.toPolyC` and its `denote_toPolyC` theorem,
-including the `c = 0` case. Otherwise it uses `Expr.toPoly` and
-`denote_toPoly`.
+characteristic when Lean can synthesize them. When the characteristic is
+positive, conversion uses `Lean.Grind.CommRing.Expr.toPolyC` and its
+`denote_toPolyC` theorem. In characteristic `0`, or without evidence, it uses
+`Expr.toPoly` and `denote_toPoly`: reducing modulo `0` changes no coefficient,
+and the kernel reduces `Expr.toPolyC` (and core's `Expr.toPolyC_k`) poorly on
+large coefficients. Measured as one kernel check of the conversion of
+`x ^ 2 + 3 ^ k` over `ℝ`: `Expr.toPolyC` takes about 100 ms at `k = 500` and
+exceeds the kernel's recursion limit at `k = 2000` (3170 bits), while
+`Expr.toPoly` takes about 3 ms at every `k` up to 41348. The two modes treat
+literal powers differently: both evaluate a power of a numeral as one native
+call charged to the coefficient-bits guard, and `Expr.toPoly` does the same for
+a power of an `Int` or `Nat` cast literal, which `Expr.toPolyC` computes through
+the polled product loop. A conversion's key therefore records the characteristic and its
+evidence only when the characteristic is positive (`Conversion.char?` is
+`none` over `Int`, `Rat` or `Real`, and `some p` over a ring of characteristic
+`p`); the classification's `Ring.charInst?`, and the reified view's copy of
+it, still record the exact evidence, including `0`.
 
 The characteristic, the proof expression, the coefficient provider, and the
 coefficient interpretation are part of conversion identity. A polynomial
@@ -292,9 +305,11 @@ another `IsCharP` instance.
 Only literal natural exponents recognized by `reifyRing?` are polynomial
 powers. A symbolic exponent makes the whole power application an atom. A power of a
 variable is one monomial at any exponent; a power of a numeral is one bignum
-power, checked against the coefficient-bit guard before it runs; any other
-power `a ^ k` is the `k - 1` products of core's `Poly.pow`, computed by a loop
-that polls `Core.checkSystem` at every step.
+power, checked against the coefficient-bit guard before it runs, and so is a
+power of an `Int` or `Nat` cast literal under `Expr.toPoly`; any other power
+`a ^ k`, including a cast-literal power under `Expr.toPolyC`, is the `k - 1`
+products of core's `Poly.pow`, computed by a loop that polls
+`Core.checkSystem` at every step.
 
 ### Division and other operations
 
@@ -314,9 +329,9 @@ The conversion consumes the reflected value directly. It never denotes a
 
 For a sealed environment of size `n`, the initial conversion path is:
 
-1. normalize `RingExpr` as `Expr.toPolyC c` when characteristic evidence is
-   available, and as `Expr.toPoly` otherwise, computed by `normalizeM` (see
-   "Budgets and declines");
+1. normalize `RingExpr` as `Expr.toPolyC c` when evidence of a positive
+   characteristic `c` is available, and as `Expr.toPoly` otherwise, computed
+   by `normalizeM` (see "Budgets and declines");
 2. traverse the resulting `Lean.Grind.CommRing.Poly`;
 3. translate each ordered `Nat` variable and exponent to a `Hex.Mono n`;
 4. map each integer coefficient through the selected coefficient provider;
@@ -448,7 +463,8 @@ meaning:
   relevant structure instances;
 - coefficient representation, coefficient interpretation, and the provider's
   auxiliary instances;
-- characteristic and its exact evidence;
+- the positive characteristic and its exact evidence when normalization reduces
+  modulo it, and neither in characteristic `0`;
 - sealed environment identity, which is unique across sessions, and size;
 - target monomial comparator and relevant normalization options.
 
@@ -594,11 +610,12 @@ Every successful or declined expensive request reports its consumed budget.
 
 Ring normalization is interruptible. `Conversion` normalizes with
 `Hex.Reflect.normalizeM`, which computes the same polynomial as core's
-`Expr.toPoly`, or `Expr.toPolyC c` with characteristic evidence, step by step:
+`Expr.toPoly`, or `Expr.toPolyC c` with evidence of a positive characteristic
+`c`, step by step:
 it runs core's own `Poly` operations (`combine`, `mulConst`, `mulMon` and their
 characteristic forms) in core's order, polls `Core.checkSystem` at every term
-of every product, at every step of every power and before every power of a
-numeral literal, and computes a power by a
+of every product, at every step of every power and before every power it
+evaluates natively, and computes a power by a
 loop of products rather than by core's recursive descent, so neither its time
 nor its stack depth is unbounded between polls. With a pure tick and guard it
 is `normalize` (`normalizeM_pure`), and the kernel replays `normalize` on the
@@ -612,13 +629,15 @@ power descent recurses once per exponent step on the native stack.
 Each remaining native call (one `combine`, `mulConst` or `mulMon`, or the
 final product of a power step) takes time proportional to its operands, which
 earlier polled steps built, so the polls bound it. The exception is a power of
-a numeral literal: `n ^ k` is one GMP call whose result is exponentially larger
-than the syntax that requests it, computed in full before `toPolyC` reduces it.
+a numeral literal, or under `Expr.toPoly` of an `Int` or `Nat` cast literal:
+`n ^ k` is one GMP call whose result is exponentially larger than the syntax
+that requests it, computed in full before `toPolyC` reduces it.
 The common budget has one dimension, `coefficientBits`, a named
 *uninterruptible-evaluation guard* (decision 21(d), issue #11435) on the size
 in bits of such a result, checked on its operands before it runs:
 
-- in normalization, every literal power `n ^ k`, at most `bits n * k` bits
+- in normalization, every literal power `n ^ k` evaluated natively, at most
+  `bits n * k` bits
   (one bit when `|n| ≤ 1`);
 - in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
   either), as the real-formula reifier charges before Lean's `Rat` arithmetic
@@ -932,7 +951,9 @@ An implementation is accepted only when all of the following hold:
 - a DAG-shaped source (repeated squaring, 60 deep) stops at `maxHeartbeats`
   in the reifier walk rather than running without polling;
 - `normalizeM` with a pure tick and guard agrees with `normalize` in every
-  mode, reports every literal power and nothing else to its guard, and a large power of a sum
+  mode, reports every power it evaluates natively (a numeral power in either
+  mode, and a cast-literal power under `Expr.toPoly`) and nothing else to its
+  guard, and a large power of a sum
   stops at `maxHeartbeats` during normalization;
 - importing a provider changes provider selection only, never the
   `Sym.Arith` view;

@@ -290,6 +290,14 @@ def ringOf (r : ReifiedRing) : m Arith.CommRing := do
   else
     failWith (.internal "stale ring classification identity")
 
+/-- The characteristic evidence conversion normalizes modulo: the ring's
+`IsCharP` evidence when the characteristic is positive, and none in
+characteristic `0`. Reducing modulo `0` changes no coefficient, and core's
+`Expr.toPolyC` reduces poorly in the kernel when coefficients are large, so
+characteristic `0` uses `Expr.toPoly`, which is sound in every commutative ring. -/
+def normalizingChar? (ring : Arith.CommRing) : Option (Expr × Nat) :=
+  ring.charInst?.filter (·.2 != 0)
+
 /-! # Entry points -/
 
 /-- Instantiate, check for metavariables, and canonicalize a source expression
@@ -582,8 +590,8 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     reflected := r.key
     epoch := s.epoch
     n := s.n
-    char? := ring.charInst?.map (·.2)
-    charInst? := ring.charInst?.map (·.1)
+    char? := (normalizingChar? ring).map (·.2)
+    charInst? := (normalizingChar? ring).map (·.1)
     provider := provider.id
     coeffType := provider.coeffType
     coeffInstances := #[provider.zeroInst, provider.addInst, provider.beqInst,
@@ -702,7 +710,7 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
     c.order.quoteTransCmp n, c.order.quoteLawfulEqCmp n, c.provider.ofInt, c.provider.interp,
     ring.commRingInst]
   let proofCanon :=
-    match ring.charInst? with
+    match normalizingChar? ring with
     | some (charInst, char) =>
       mkAppN (mkConst ``eval₂_convertTermsC_ctx [ring.u])
         (common ++ #[mkNatLit char, charInst, c.provider.laws, ctx, eE, tsE, hE])

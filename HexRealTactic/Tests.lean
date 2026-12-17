@@ -30,6 +30,47 @@ example : ∀ a b : ℝ, a < b → ∃ x : ℝ, a < x ∧ x < b := by rcf
 example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by rcf [h]
 example (y : ℝ) (h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by rcf [h]
 
+/-! ## Large literal powers
+
+The kernel checks each proof. A numeral with thousands of bits once sent its
+definitional-equality checks past the kernel's recursion limit (#11669). -/
+
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (2000 : ℕ) > 0 := by rcf
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (200 : ℕ) > 0 := by rcf
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + ((3 : ℝ) ^ (500 : ℕ)) ^ 4 > 0 := by rcf
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (10337 : ℕ) > 0 := by rcf
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (41348 : ℕ) > 0 := by rcf
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) > 0 := by rcf
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (41348 : ℕ) > 0 := by rcf
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, x ^ 2 + ((3 : ℝ) ^ (2584 : ℕ)) ^ 4 > 0 := by rcf
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, 0 < x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) := by rcf
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) ≥ 0 := by rcf
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, 0 ≤ x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) := by rcf
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) ≠ 0 := by rcf
+set_option maxHeartbeats 1000 in
+example : ∃ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) = (3 : ℝ) ^ (10337 : ℕ) := by rcf
+
+/-- An order instance definitionally equal to Mathlib's but written differently. The reifier
+relates the two instances, not the two comparisons. -/
+@[reducible] def etaLT : LT ℝ := ⟨fun a b => b > a⟩
+
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, @LT.lt ℝ etaLT 0 (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by rcf
+
+/-- The real line under another name. -/
+abbrev Line := ℝ
+
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, @LT.lt Line etaLT (0 : ℝ) (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by
+  rcf (method := .virtualSubst)
+
 /-! ## Coverings -/
 
 public theorem two_circles :

@@ -330,7 +330,10 @@ run_meta do
       expect (bt.sealed.atoms[0]! == x && bt.sealed.atoms[1]! == y) "atom order"
       for e in bt.entries do
         expect (e.conversion.sealed.n == 3) "one sealed size"
-        expect (e.conversion.char? == some 0) "Int has characteristic evidence 0"
+        expect (e.conversion.char? == none)
+          "characteristic 0 normalizes without characteristic evidence"
+        expect (e.reflected.charInst?.map (·.2) == some 0)
+          "the reified view keeps the characteristic evidence 0"
         kernelCheck #[x, y] e
     | o => throwError (o.toMessageData fun _ => m!"?")
 
@@ -534,7 +537,7 @@ run_meta do
         "a renamed comparator is keyed by its quotation"
       expect (c1.terms.map (fun t => (t.1.toList, t.2)) ==
         c3.terms.map (fun t => (t.1.toList, t.2))) "cached conversion"
-      expect (c1.key.char? == some 0 && ca.key.char? == some 7) "characteristic in the key"
+      expect (c1.key.char? == none && ca.key.char? == some 7) "characteristic in the key"
       let st ← getThe Hex.Reflect.State
       logInfo m!"cache: views {st.views.ring.size}, conversions {st.converted.size}, \
         provider selections {st.providers.size}"
@@ -644,6 +647,9 @@ run_meta do
 -- Every field of a conversion key takes part in cache identity: a key agrees
 -- with itself, and changing any one field, including the exact characteristic
 -- evidence to a definitionally equal term, gives a key that does not agree.
+-- The carrier is `Fin 7`: only a positive characteristic is recorded in the key
+-- (characteristic `0` normalizes without evidence), so `Int` would have no
+-- evidence field to vary.
 /--
 info: conversion key: self true; differing in source false, carrier false, view false,
 classification false, structure instances false, one structure instance false, epoch false,
@@ -654,8 +660,8 @@ auxiliary instances false, comparator false
 -/
 #guard_msgs (whitespace := lax) in
 run_meta do
-  withLocalDeclD `x intExpr fun x => do
-  withLocalDeclD `y intExpr fun y => do
+  withLocalDeclD `x (finExpr 7) fun x => do
+  withLocalDeclD `y (finExpr 7) fun y => do
     Hex.Reflect.run do
       let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
       let .success r' _ ← reifyCommRing (← add x y) | throwError "declined"
@@ -676,7 +682,7 @@ run_meta do
            { k with reflected := { v with instances := v.instances.set! 0 (← wrap v.instances[0]!) } }),
          ("epoch", { k with epoch := k.epoch + 1 }),
          ("size", { k with n := k.n + 1 }),
-         ("characteristic", { k with char? := some 7 }),
+         ("characteristic", { k with char? := some 5 }),
          ("evidence", { k with charInst? := some (← wrap inst) }),
          ("provider", { k with provider := { k.provider with name := `other } }),
          ("coefficient type", { k with coeffType := mkConst ``Nat }),
@@ -687,6 +693,57 @@ run_meta do
          ("comparator", cg.key)]
       let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
       logInfo m!"conversion key: self {k.agrees k}; differing in {", ".intercalate parts}"
+
+-- In characteristic `0` the key records no characteristic and no evidence,
+-- while the classification keeps the exact evidence: over `Int` the key has
+-- `char? = none` and `charInst? = none`, the ring's `charInst?` records `0`,
+-- and every remaining field still takes part in identity. A key that claims
+-- characteristic `0` or carries the classification's evidence does not agree.
+/--
+info: characteristic-0 key: characteristic none, evidence none, ring characteristic 0; self true;
+differing in source false, carrier false, view false, classification false,
+structure instances false, one structure instance false, epoch false,
+size false, characteristic 0 false, evidence false, provider false, coefficient type false,
+coefficient instances false, cast false, interpretation false,
+auxiliary instances false, comparator false
+-/
+#guard_msgs (whitespace := lax) in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let .success r' _ ← reifyCommRing (← add x y) | throwError "declined"
+      let s ← sealAtoms
+      let .success c _ ← convert r s .lex | throwError "declined"
+      let .success cg _ ← convert r s .grevlex | throwError "declined"
+      let k := c.key
+      let some (inst, ringChar) := r.charInst? | throwError "no classification evidence"
+      let wrap (e : Lean.Expr) : MetaM Lean.Expr := mkAppM ``id #[e]
+      let v := k.reflected
+      let variants : List (String × Hex.Reflect.ConversionKey) :=
+        [("source", { k with reflected := r'.key }),
+         ("carrier", { k with reflected := { v with carrier := mkConst ``Nat } }),
+         ("view", { k with reflected := { v with view := .commSemiring } }),
+         ("classification", { k with reflected := { v with structureId := v.structureId + 1 } }),
+         ("structure instances", { k with reflected := { v with instances := v.instances.pop } }),
+         ("one structure instance",
+           { k with reflected := { v with instances := v.instances.set! 0 (← wrap v.instances[0]!) } }),
+         ("epoch", { k with epoch := k.epoch + 1 }),
+         ("size", { k with n := k.n + 1 }),
+         ("characteristic 0", { k with char? := some 0 }),
+         ("evidence", { k with charInst? := some inst }),
+         ("provider", { k with provider := { k.provider with name := `other } }),
+         ("coefficient type", { k with coeffType := mkConst ``Nat }),
+         ("coefficient instances", { k with coeffInstances := k.coeffInstances.pop }),
+         ("cast", { k with ofInt := ← wrap k.ofInt }),
+         ("interpretation", { k with interp := ← wrap k.interp }),
+         ("auxiliary instances", { k with auxInstances := k.auxInstances.push inst }),
+         ("comparator", cg.key)]
+      let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
+      let evidence := if k.charInst?.isSome then "some" else "none"
+      logInfo m!"characteristic-0 key: characteristic {k.char?}, evidence {evidence}, \
+        ring characteristic {ringChar}; self {k.agrees k}; differing in {", ".intercalate parts}"
 
 -- Atom lookup: the first and the last identifier return their atoms, and the
 -- first identifier past the end is an internal failure, recorded on the session.
