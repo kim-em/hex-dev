@@ -18,6 +18,8 @@ collector and verdict rule.
   ([performance history](../../hex-real-algebraic-performance-history.md)).
 - Candidate: `hexrealalgebraic_bench` built from `04d851bef`, which
   contains #11558 (seeded local refinement in HexRoots).
+  The comparison is evidence for this commit; later changes to the
+  benchmark's inputs are not covered by it.
 
 Both arms use Lean 4.37.0-rc2. Each arm is identified by the SHA-256 of its
 frozen executable, recorded in `binaries.json`. The `env.git_commit` field of
@@ -55,11 +57,13 @@ candidate/baseline:
 - inconclusive: exactly one ratio exceeds 1.10;
 - pass: otherwise.
 
-A registration takes its worst parameter verdict. It is `invalid` when an arm
-exits nonzero, has a failed or budget-truncated row, fails its declared
+A registration's verdict is the first that applies of: `invalid`, when an
+arm exits nonzero, has a failed or budget-truncated row, fails its declared
 expected hash, lacks the registration, or has no row for a parameter its
-declared schedule lists, and `incomplete` when a parameter lacks a pair in
-either block. Parameters measured but excluded from lean-bench's verdict in
+declared schedule lists; `regression`, when any compared parameter regresses;
+`incomplete`, when a parameter lacks a pair in either block or no parameter is
+compared; `inconclusive`, when any compared parameter is inconclusive; and
+`pass`. Parameters measured but excluded from lean-bench's verdict in
 every run (below the signal floor or warm-up) are listed per registration as
 `excluded_params`; they are not compared.
 
@@ -89,41 +93,55 @@ costs of root isolation, recorded with their benefit in
 A regression in an approximation registration attributed to these changes is
 reported as an accepted cost, not as a new regression.
 
+
 ## Results
 
-Campaign ([campaign/ra-merged.json](campaign/ra-merged.json)):
-93 pass, 4 inconclusive, 9 regressions, 0 incomplete, 0 invalid. The unchanged
-rerun of the four inconclusive registrations ([rerun/merged.json](rerun/merged.json))
+Campaign ([campaign/ra-merged.json](campaign/ra-merged.json)): 93 pass,
+4 inconclusive, 9 regressions, 0 incomplete, 0 invalid. The unchanged rerun of
+the four inconclusive registrations ([rerun/merged.json](rerun/merged.json))
 passed `runFloor4`, `runEquality` and `runConj` and regressed `runFloor256`.
 Final dispositions: 96 pass, 10 regressions, none inconclusive.
 
-| registration | campaign ratios (AB, BA) | rerun ratios | disposition |
+| registration | campaign ratios (AB, BA) | rerun ratios | attribution |
 |---|---|---|---|
-| runRounding | 2.02, 2.63 | | #11353 |
-| runCompare64 | 1.38, 1.49 | | #11353 |
-| runApprox | 1.29, 1.30 | | #11327 and #11353, accepted cost |
-| runCompare256 | 1.72, 1.73 | | #11353 and #11558 |
-| runCloseCompare | 1.23, 1.60 | | #11558 |
-| runSign | 1.50, 1.55 | | #11558 |
-| runCeil16 | 1.39, 1.43 | | not attributable to a change |
-| runFloor16 | 1.11, 1.12 | | not attributable to a change |
-| runFloor64 | 1.10, 1.10 | | not attributable to a change |
-| runFloor256 | 0.87, 1.28 | 1.35, 1.33 | not attributed |
+| runRounding | 2.0243, 2.6266 | | #11353 |
+| runCompare64 | 1.3841, 1.4872 | | #11353 |
+| runApprox | 1.2891, 1.3049 | | #11327 and #11353, accepted cost |
+| runCompare256 | 1.7226, 1.7258 | | #11353 and #11558 |
+| runCloseCompare | 1.2337, 1.5963 | | #11558 |
+| runSign | 1.5048, 1.5469 | | #11558 |
+| runCeil16 | 1.3938, 1.4267 | | not attributed |
+| runFloor16 | 1.1109, 1.1217 | | not attributed |
+| runFloor64 | 1.1001, 1.1012 | | not attributed |
+| runFloor256 | 0.8702, 1.2845 | 1.3470, 1.3334 | not attributed |
 
-Result hashes differ in 36 registrations, listed under `hash_differences`.
-They are the expected consequence of #11353: each of them hashes `checksum` of
-its results, which includes the stored isolating square of every atom, and
-seeding coarsens those squares (see [#11353](#11353-floating-point-seeding)). The
-comparison, sign and rounding registrations hash only their decisions and
-agree.
+Four regressions are not attributed (below), so this comparison does not
+meet the Phase-6 performance exit criterion for HexRealAlgebraic, and
+Phase 6 is not claimed on it.
+
+Result hashes differ between the campaign arms in 36 registrations, listed
+under `hash_differences`. They are the expected consequence of #11353: each of
+them hashes `checksum` of its results, which includes the stored isolating
+square of every atom, and seeding coarsens those squares (see
+[#11353](#11353-floating-point-seeding)). `runOrder` is among them because it
+hashes the `min` and `max` it returns along with its decisions. The other
+comparison, sign and rounding registrations hash only decisions and agree.
+The attribution pairs also show a change the campaign pair hides:
+`runApprox` changes from `0x49e27486baec8d51` to `0x35a0118447329ee5` at #11353
+and back at #11558. It hashes the approximation's coordinates and radius;
+#11353 changes the radius returned for √2 and #11558's refinement start
+restores it ([hex-roots-performance.md](../../hex-roots-performance.md)).
 
 ## Attribution
 
-Every regression was attributed with four-block AB/BA pairs on frozen
+Every regression was investigated with four-block AB/BA pairs on frozen
 executables built at the merge commits between the arms, one leased CPU per
 registration ([scripts/bisect.sh](scripts/bisect.sh), `BLOCKS=4`). The
-executables and their SHA-256 are in [binaries.json](binaries.json). Per-block ratios
-(AB, BA, AB, BA), worst parameter:
+executables and their SHA-256 are in [binaries.json](binaries.json). The
+four-block rule, also fixed in advance and recorded in each `analysis.json`,
+is: regression when the median of the four paired ratios exceeds 1.10 and at
+least three of them do; inconclusive when the median exceeds 1.10 otherwise;
+pass otherwise. Per-block ratios (AB, BA, AB, BA), worst parameter:
 
 | registration | full pair | #11327 | #11353 | rest after #11353 |
 |---|---|---|---|---|
@@ -155,10 +173,10 @@ regress ([attribution/after-11353](attribution/after-11353/),
 #11531, and #11563 to the one after #11546; #11558 and the candidate
 `04d851bef` build the same executable. The three pairs of byte-identical
 executables were measured too and are retained (`r1-11544`, `r3-n2n3`,
-`r5-n4cand`); they read 0.81–1.17, the spread of this schedule on the shared
-host. An earlier two-block split
-([attribution/two-block](attribution/two-block/)) is superseded by the
-four-block one.
+`r5-n4cand`); they read 0.81–1.17. `runSign` is inconclusive at #11408 and at
+#11546 (two of four blocks above 1.10, median just above it), and regresses only at
+#11558. An earlier two-block split ([attribution/two-block](attribution/two-block/))
+is superseded by the four-block one.
 
 ### #11353, floating-point seeding
 
@@ -174,43 +192,45 @@ Per-call medians, executable before → after #11353:
 Cause: #11353 stores coarser isolating squares (√2 at 17 bits instead of 21),
 so every operation on an already-built atom refines further before it can
 decide. The same coarser squares account for the 36 result-hash differences
-under [Results](#results). Construction is where #11353 is faster; the net effect on workloads
-that build atoms is below.
+under [Results](#results). Construction is where #11353 is faster; its effect
+on workloads that build atoms is below.
 
 ### #11558, local refinement start
 
 `runCloseCompare`, `runSign` and `runCompare256` regress at #11558 (table
 above); the same change improves `runCompare64` (0.80–0.89), `runRounding`
-(0.73–0.90) and `runApprox` (0.88–0.91). Since #11558, `refineTo?` lands at
-about its target precision instead of past it, so `realCompare`'s doubling
-schedule takes one more step on `runCloseCompare` (1 → 2) and on the sign of
-√2·2⁻⁵⁰ (2 → 3), and on `runCompare256` each step after the first takes two
-Newton rounds instead of one (31–33 µs instead of 15–17 µs per step). The
-regression is in the caller's schedule, not in `refineTo?`; it is addressed
-in `realCompare`, separately from this comparison.
+(0.73–0.90) and `runApprox` (0.88–0.91). The explanation, from the source:
+since #11558, `refineTo?` lands at about its target precision instead of past
+it, and `realCompare` (`HexNumberField/Nearest.lean`) refines both atoms along
+a doubling schedule of targets, so a comparison whose inputs used to overshoot
+into a deciding precision now takes further schedule steps, each a Newton
+round or more. The step counts are not part of this record; the change to
+`realCompare`'s schedule that addresses this is measured on its own.
 
 ### #11327
 
 `runApprox` regresses at #11327 (1.12–1.20), the accepted cost recorded in
 [hex-roots-performance.md](../../hex-roots-performance.md).
 
-### Not attributed to a change
+### Not attributed
 
-`runCeil16`, `runFloor16` and `runFloor64` regress in the two-block campaign
-but pass in the four-block pair of the same executables, and no step of the
-split regresses them. Their four-block ratios lie within the 0.81–1.17 spread
-of the pairs of byte-identical executables. They are not attributable to a
-change.
-
-`runFloor256` regresses in its rerun (1.35, 1.33) and is inconclusive in the
-four-block pair. It is not attributed: the excess appears only in the AB-order
-blocks (1.35, 1.07, 1.36, 1.10), and its cause was not identified.
+- `runCeil16`, `runFloor16` and `runFloor64` regress in the two-block campaign
+  and pass in the four-block pair of the same executables. No step of the
+  split regresses them. Single blocks still exceed the 0.81–1.17 spread of the
+  byte-identical pairs (`runCeil16` 1.33 in the full pair, 1.30 at #11327;
+  `runFloor64` 1.33 after #11353), and the superseded two-block split records
+  `runFloor16` regressing after #11353 (1.1364, 1.1193). Their cause was not
+  identified.
+- `runFloor256` regresses in its rerun (1.35, 1.33) and is inconclusive in the
+  four-block pair. The excess appears only in the AB-order blocks (1.35, 1.07,
+  1.36, 1.10); its cause was not identified.
 
 ## End-to-end net effect of #11353
 
 Adjacent arms built at `211f42abb6` (the sole parent of #11353) and
 `55f8e919a1` (#11353), AB/BA on leased CPUs ([scripts/e2e.sh](scripts/e2e.sh),
-data in [end-to-end/](end-to-end/)). Ratios are B/A.
+data in [end-to-end/](end-to-end/)). The lean-bench ratios are B/A ratios of
+arm medians per block.
 
 | workload | B/A |
 |---|---|
@@ -218,17 +238,20 @@ data in [end-to-end/](end-to-end/)). Ratios are B/A.
 | RealClosure towers and transport (runPoly 0.28, runPacked 0.30, runTransport 0.32, runCanonical 0.34, runPolyCached 0.34, runPackedCached 0.35, runTransportCached 0.38), 4 blocks | 0.28–0.38 |
 | RealClosure, the 9 other registrations, 4 blocks | 0.96–1.06 |
 | RealClosure runYun | inconclusive, below |
-| `HexRealTactic/Tests.lean` under `lake lean`, 4 trials | 1.00 |
-| nra sweep, 103 instances, 2 trials AB/BA, timeout 300 s | 0.937 total over the 176 pairs where neither arm timed out (4286 → 4016 s); geometric mean 0.994; elaboration 0.890 |
+| `HexRealTactic/Tests.lean` under `lake lean`, 4 trials | 1.00 (ratio of arm medians) |
+| nra sweep, 103 instances, 2 trials, timeout 300 s | mixed: trial 0 (AB) 0.854, trial 1 (BA) 1.045 |
 
 - The nra sweep has identical outcomes in every pair: 146 proved, 28
-  declined, 2 counterexample, 30 timeout. Per family: hycomp 0.877, zankl
-  0.859, kissing 0.979, meti-tarski 1.054, corpus 1.053.
-- Arm order matters on the sweep: the AB trial reads 0.854 and the BA trial
-  1.045. This is host context for the per-family figures, which carry that
-  spread; the two orders are not averaged into one number.
-- `HexRealTactic/Tests.lean`: A ran 20.39, 20.42, 20.39 s after a cold first
-  run of 24.4 s; B ran 20.91, 20.15, 20.42, 20.46 s.
+  declined, 2 counterexample, 30 timeout. Each order ran in a different trial,
+  so the 0.854 / 1.045 split is not separable from trial conditions. Pooled
+  over both trials, the 176 pairs where neither arm timed out total 4286 s for
+  A and 4016 s for B (ratio of totals 0.937); the geometric mean of paired
+  ratios is 0.994 and the elaboration-time ratio of totals 0.890. Per family,
+  pooled: hycomp 0.877, zankl 0.859, kissing 0.979, meti-tarski 1.054,
+  corpus 1.053. These pooled figures carry the trial spread and are not
+  reported as a gain.
+- `HexRealTactic/Tests.lean`, in trial order: A 24.39 (cold), 20.42, 20.40,
+  20.39 s; B 20.91, 20.15, 20.42, 20.46 s.
 - `runYun` stayed inconclusive after its one unchanged rerun
   ([end-to-end/rc-yun-rerun](end-to-end/rc-yun-rerun/)): 1.36, 0.99, 0.98, 1.33,
   then 1.29, 1.36, 1.02, 1.01. Its per-block medians are bimodal, at about
@@ -236,20 +259,23 @@ data in [end-to-end/](end-to-end/)). Ratios are B/A.
   (`Yun.decomposeRaw`), polynomial arithmetic with no root isolation, which
   #11353 does not touch: #11353 changes only HexRoots.
 
-The SMT-LIB instances of the sweep are not retained; the sweep records only
+Sweep inputs: the 83 SMT-LIB instances are identified by path and SHA-256 in
+[end-to-end/sweep-inputs.sha256](end-to-end/sweep-inputs.sha256); the 20
+`corpus` instances are generated by `scripts/bench/coverings_sweep.py` at
+`55f8e919a1`. The instance files are not retained; the sweep records hold
 their names, outcomes and times ([end-to-end/sweep.jsonl](end-to-end/sweep.jsonl),
 selection in [scripts/sweep-names.txt](scripts/sweep-names.txt)).
 
 ## Disposition
 
-The per-operation slowdowns of #11353 on already-built atoms are a few tens
-of microseconds. Its construction gain dominates every workload measured that
-builds atoms: CAD QE 2.3–2.8× faster, RealClosure towers 2.6–3.6× faster, the
-nra sweep neutral to faster, RealTactic elaboration neutral. They are accepted
-together with #11327's `approx` cost. #11558's caller-side cost in
-`realCompare` gets a schedule fix in `realCompare` itself.
-`runCeil16`, `runFloor16` and `runFloor64` are not attributable to a change,
-and `runFloor256` is not attributed.
+- #11353: its per-operation costs on already-built atoms (tens of
+  microseconds) are accepted together with #11327's `approx` cost. On the
+  workloads that build atoms, CAD QE is 2.3–2.8× faster and the RealClosure
+  towers and transport 2.6–3.6× faster; the other RealClosure registrations
+  and RealTactic elaboration are neutral, and the nra sweep is mixed.
+- #11558: the cost in `realCompare` is open until the schedule change in
+  `realCompare` is measured.
+- `runCeil16`, `runFloor16`, `runFloor64` and `runFloor256`: not attributed.
 
 ## Data
 
@@ -259,5 +285,5 @@ and `runFloor256` is not attributed.
 - [attribution/](attribution/): the four-block split (`four-block`,
   `after-11353`, `after-11544`) and the superseded two-block split.
 - [end-to-end/](end-to-end/): CAD and RealClosure exports, the RealTactic
-  trials (`tactic.jsonl`) and the sweep records.
+  trials (`tactic.jsonl`), the sweep records and input checksums.
 - [scripts/](scripts/): the drivers and name lists that produced them.

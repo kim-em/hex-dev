@@ -48,11 +48,13 @@ candidate/baseline:
 - inconclusive: exactly one ratio exceeds 1.10;
 - pass: otherwise.
 
-A registration takes its worst parameter verdict. It is `invalid` when an arm
-exits nonzero, has a failed or budget-truncated row, fails its declared
+A registration's verdict is the first that applies of: `invalid`, when an
+arm exits nonzero, has a failed or budget-truncated row, fails its declared
 expected hash, lacks the registration, or has no row for a parameter its
-declared schedule lists, and `incomplete` when a parameter lacks a pair in
-either block. Parameters measured but excluded from lean-bench's verdict in
+declared schedule lists; `regression`, when any compared parameter regresses;
+`incomplete`, when a parameter lacks a pair in either block or no parameter is
+compared; `inconclusive`, when any compared parameter is inconclusive; and
+`pass`. Parameters measured but excluded from lean-bench's verdict in
 every run (below the signal floor or warm-up) are listed per registration as
 `excluded_params`; they are not compared.
 
