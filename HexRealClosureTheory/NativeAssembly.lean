@@ -79,7 +79,7 @@ private def shareRecord (record : Expr) : MetaM Expr := do
     throwError "native assembly cannot retain an incomplete record"
   let type ← inferType record
   let _ ← auditProof record type
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__nativeAssemblyRecord)
+  let name ← mkAuxDeclName `__nativeAssemblyRecord
   let levels := collectLevelParams (collectLevelParams {} type) record |>.params.toList
   let declaration := Declaration.defnDecl {
     name, levelParams := levels, type, value := record,

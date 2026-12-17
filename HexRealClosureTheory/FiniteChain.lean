@@ -52,7 +52,7 @@ private def retainOwner (owner : Expr) : MetaM Expr := do
   if owner.isConst || owner.hasFVar then return owner
   let type ← inferType owner
   let _ ← auditProof owner type
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__nativeOwner)
+  let name ← mkAuxDeclName `__nativeOwner
   let levels := collectLevelParams (collectLevelParams {} type) owner |>.params.toList
   let declaration := Declaration.defnDecl {
     name, levelParams := levels, type, value := owner,
@@ -107,7 +107,9 @@ private def retainSource (value : Expr) : MetaM Expr := withExporting (isExporti
   if value.isConst || value.hasFVar then return value
   let type ← inferType value
   let _ ← auditProof value type
-  let name ← mkFreshUserName `Hex.RealClosure.Algebraic.KernelReplay.sourceData
+  -- Named while exporting, so under a public declaration the retained definition stays
+  -- public, as its doc states.
+  let name ← withExporting (mkAuxDeclName `sourceData)
   let levels := collectLevelParams (collectLevelParams {} type) value |>.params.toList
   withOptions (fun options => options.setBool `debug.skipKernelTC false) do
     addDecl (.defnDecl {
