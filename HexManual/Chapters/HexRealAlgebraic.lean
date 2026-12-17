@@ -27,8 +27,8 @@ Arithmetic and casts preserve the subtype, using the existing canonical
 arithmetic and an exact reality check. Equality stays structural. Unlike
 the complex partial order, comparison of real algebraic values is total.
 {name}`Hex.RealAlgebraicNumber.compareRat` compares with a rational by refining
-the isolating square of the real value; it constructs `ofRat q` only when that
-refinement fails or reaches its cap.
+the isolating square of the real value. It constructs `ofRat q` only if a
+refinement fails or the scheduled targets run out with `q` still inside.
 The computational instances support Lean core order classes and `grind`;
 the companion supplies `LinearOrder` and the ordered-field laws.
 
