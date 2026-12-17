@@ -2054,6 +2054,17 @@ def toListImpl {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ] [BEq κ]
 /-- Compile `toList` through `toListImpl`. -/
 @[csimp] theorem toList_eq_impl : @toList = @toListImpl := rfl
 
+/-- `toRows`, compiled after `toList_eq_impl` so that each entry uses the
+compiled `toList`. -/
+def toRowsImpl {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ]
+    [BEq κ] [LawfulBEq κ] [DecidableEq κ]
+    {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp]
+    [Std.LawfulEqCmp cmp] (rows : List (List (MvPoly n κ cmp))) :
+    List (List (PolyList κ)) := rows.map (List.map toList)
+
+/-- Compile `toRows` through `toRowsImpl`. -/
+@[csimp] theorem toRows_eq_impl : @toRows = @toRowsImpl := rfl
+
 /-- Canonical list denotation is injective. -/
 theorem denote_injective {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ]
     [BEq κ] [LawfulBEq κ] [DecidableEq κ]

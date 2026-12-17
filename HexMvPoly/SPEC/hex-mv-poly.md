@@ -503,7 +503,7 @@ constant number of comparisons.
 | `Kernel.add` | linear merge of descending term lists | `O(n · (s+t))` |
 | `Kernel.mul` | translate rows, then balanced merge rounds | `O(n · s · t · log(s+1))` |
 | `Kernel.neg`, `Kernel.smul` | map coefficients and drop zeros | `O(s)` coefficient operations |
-| `Kernel.normalize` | insert arbitrary terms into descending order (kernel); return strictly descending input unchanged, otherwise stably sort the reversed input and combine each run of equal exponents (compiled) | `O(n · s²)` kernel, `O(n · s log s)` compiled, `O(n · s)` compiled on strictly descending input |
+| `Kernel.normalize` | insert arbitrary terms into descending order (kernel); return strictly descending input unchanged, insert input of at most 16 terms, otherwise stably sort the reversed input and combine each run of equal exponents (compiled) | `O(n · s²)` kernel, `O(n · s log s)` compiled with `O(log s)` stack, `O(n · s)` compiled on strictly descending input |
 | `Kernel.toList` | check reversed stream, otherwise normalize | `O(n · s)` for `Mono.lex`; otherwise `O(n · s²)` kernel, `O(n · s log s)` compiled |
 | `Kernel.denote` | sum of monomials (definition); bulk `MvPoly.ofTerms` (compiled) | `O(n · s log s)` compiled |
 | `Kernel.evalAt` | structural linear powers and term sum | `O(s · n · (d+1))` coefficient operations |

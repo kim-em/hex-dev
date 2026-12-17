@@ -448,9 +448,11 @@ example : Kernel.beq (Kernel.mul listP listP) (Kernel.mul listP listP) = true :=
 #print axioms Hex.MvPoly.partialEval_eq_subst
 
 /-! `Kernel.normalize` on either side of the compiled form's short-input cutoff
-(16 terms): an ascending stream in which every exponent occurs twice and the
-pairs at even `j` cancel. The kernel checks the reference insertion fold; the
-compiled evaluations check `normalizeImpl`. -/
+(16 terms): an ascending stream `[i / 2, 1]` in which each exponent occurs
+twice, except the last at odd length 17, and the pairs at even `i / 2`
+cancel. Neither stream is descending, so the compiled evaluations take the
+insertion branch at 16 terms and the sorting branch at 17. The kernel checks
+the reference insertion fold; `#guard` checks `normalizeImpl`. -/
 
 @[expose] def collidingStream (k : Nat) : Kernel.PolyList Int :=
   (List.range k).map fun i => ([i / 2, 1], if i % 4 = 1 then -1 else 1)
