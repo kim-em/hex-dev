@@ -370,4 +370,16 @@ private def placementsRef (m : Nat) (ps : List (Nat × Nat)) : List (Nat × Nat)
     (2, [(0, 1), (1, 1), (0, 0)]), (3, [(7, 2)])].all fun (m, ps) =>
   Meta.placements m ps == placementsRef m ps
 
+-- Deep formulas through the compiled conversions, which hold their pending work on lists.
+private def deep : Nat := 1000000
+private def scopedNots : Hex.RealFormula.Scoped 0 :=
+  (List.range deep).foldl (fun p _ => .not p) (.matrix .tt)
+private def scopedAnd : Hex.RealFormula.Scoped 0 :=
+  .quant .existsReal ((List.range deep).foldl (fun p _ => .and p (.matrix .tt)) (.matrix .tt))
+#guard (toTree scopedNots).nodeCount == deep + 1 && (toTree scopedAnd).nodeCount == 2 * deep + 2
+private def qfAnd : Hex.RealFormula.QF 1 := (List.range deep).foldl (fun p _ => .and p .tt) .tt
+#guard RCF.toFormula qfAnd matches .and ..
+#guard Tactic.denseCount ((List.range deep).foldl (fun φ _ => .and φ (.atom [([3], 1)] .gt))
+  (.atom [([3], 1)] .gt)) == 4 * (deep + 1)
+
 end Hex.VirtualSubst.Tests

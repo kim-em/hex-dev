@@ -503,6 +503,89 @@ def offending? (n bound : Nat) (p : Formula) : Option (ListPoly × Nat) :=
 
 end Formula
 
+/-- Truth of a formula when every atom polynomial has the sign `σ p`. -/
+def signEval (σ : ListPoly → Int) : Formula → Bool
+  | .atom p c => evalCmp c (σ p)
+  | .tt => true
+  | .ff => false
+  | .not p => !signEval σ p
+  | .and p q => signEval σ p && signEval σ q
+  | .or p q => signEval σ p || signEval σ q
+
+/-- A connective of `signGo` waiting for the value of its first operand. -/
+inductive SignFrame where
+  | not
+  | and (q : Formula)
+  | or (q : Formula)
+
+/-- A bound on the steps `signGo` takes for one pending connective. -/
+noncomputable def SignFrame.cost : SignFrame → Nat
+  | .not => 1
+  | .and q | .or q => 3 * sizeOf q + 2
+
+/-- A bound on the steps `signGo` takes from its current state. -/
+noncomputable def signCost : Formula ⊕ Bool → Nat
+  | .inl φ => 3 * sizeOf φ + 1
+  | .inr _ => 0
+
+/-- `signEval σ` with the pending connectives on the list `k`, at constant native stack:
+`.inl φ` evaluates `φ`, and `.inr v` returns the value `v` to `k` (`signGo_inl`). Like
+`&&` and `||`, a connective skips its second operand when the first decides it. -/
+def signGo (σ : ListPoly → Int) : Formula ⊕ Bool → List SignFrame → Bool
+  | .inl (.atom p c), k => signGo σ (.inr (evalCmp c (σ p))) k
+  | .inl .tt, k => signGo σ (.inr true) k
+  | .inl .ff, k => signGo σ (.inr false) k
+  | .inl (.not p), k => signGo σ (.inl p) (.not :: k)
+  | .inl (.and p q), k => signGo σ (.inl p) (.and q :: k)
+  | .inl (.or p q), k => signGo σ (.inl p) (.or q :: k)
+  | .inr v, [] => v
+  | .inr v, .not :: k => signGo σ (.inr !v) k
+  | .inr v, .and q :: k => if v then signGo σ (.inl q) k else signGo σ (.inr false) k
+  | .inr v, .or q :: k => if v then signGo σ (.inr true) k else signGo σ (.inl q) k
+termination_by s k => signCost s + (k.map SignFrame.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [signCost, SignFrame.cost]
+  all_goals omega
+
+theorem signGo_inl (σ : ListPoly → Int) :
+    ∀ (φ : Formula) (k : List SignFrame), signGo σ (.inl φ) k = signGo σ (.inr (signEval σ φ)) k
+  | .atom _ _, _ | .tt, _ | .ff, _ => by rw [signGo]; rfl
+  | .not p, k => by rw [signGo, signGo_inl σ p, signGo]; rfl
+  | .and p q, k => by
+    rw [signGo, signGo_inl σ p, signGo]
+    simp only [signEval]
+    cases signEval σ p <;> simp [signGo_inl σ q]
+  | .or p q, k => by
+    rw [signGo, signGo_inl σ p, signGo]
+    simp only [signEval]
+    cases signEval σ p <;> simp [signGo_inl σ q]
+
+/-- `signEval σ`, recursing natively to depth `k` and evaluating the subformulas below it with
+`signGo` (`signCut_eq`). -/
+def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
+  | 0, φ => signGo σ (.inl φ) []
+  | _ + 1, .atom p c => evalCmp c (σ p)
+  | _ + 1, .tt => true
+  | _ + 1, .ff => false
+  | k + 1, .not p => !signCut σ k p
+  | k + 1, .and p q => signCut σ k p && signCut σ (k + 1) q
+  | k + 1, .or p q => signCut σ k p || signCut σ (k + 1) q
+
+theorem signCut_eq (σ : ListPoly → Int) :
+    ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
+  | 0, φ => by rw [signCut, signGo_inl, signGo]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by simp only [signCut, signEval, signCut_eq σ k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ (k + 1) q]
+
+/-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
+@[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
+
+@[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
+  funext σ φ; exact (signCut_eq σ 64 φ).symm
+
 /-- Remove repeated polynomials, keeping last occurrences. This is the kernel-reduced form:
 each entry is compared with the distinct entries after it, `O(m²)` comparisons for `m`
 entries, which replays faster under `decide +kernel` than sorting. Compiled code runs

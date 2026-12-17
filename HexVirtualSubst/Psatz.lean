@@ -727,6 +727,31 @@ def weak : Formula → Bool
   | .and p q | .or p q => weak p || weak q
   | _ => false
 
+/-- Whether `weak` holds of some formula of `todo`, read in order, at constant native stack
+(`weakGo_cons`). -/
+def weakGo : List Formula → Bool
+  | [] => false
+  | .atom p .ge :: todo | .atom p .le :: todo =>
+    degree (MvPoly.Kernel.normalize p) ≤ 1 || weakGo todo
+  | .and p q :: todo | .or p q :: todo => weakGo (p :: q :: todo)
+  | _ :: todo => weakGo todo
+termination_by todo => (todo.map fun φ => 2 * sizeOf φ + 1).sum
+decreasing_by all_goals (simp_wf; try omega)
+
+theorem weakGo_cons : ∀ (φ : Formula) (todo : List Formula),
+    weakGo (φ :: todo) = (weak φ || weakGo todo)
+  | .atom _ .ge, _ | .atom _ .le, _ => by rw [weakGo]; rfl
+  | .atom _ .eq, _ | .atom _ .ne, _ | .atom _ .lt, _ | .atom _ .gt, _ | .tt, _ | .ff, _
+  | .not _, _ => by simp [weakGo, weak]
+  | .and p q, todo | .or p q, todo => by
+    rw [weakGo, weakGo_cons p, weakGo_cons q, weak, Bool.or_assoc]
+
+/-- `weak` at constant native stack (`weak_eq_weakImpl`). -/
+@[inline] def weakImpl (φ : Formula) : Bool := weakGo [φ]
+
+@[csimp] theorem weak_eq_weakImpl : @weak = @weakImpl := by
+  funext φ; simp [weakImpl, weakGo_cons, weakGo]
+
 /-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, if one is found
 within the options' budget: first without degeneracy splits, then, if that fails and a
 conjunct has a non-strict linear atom, with up to `opts.splits` of them within

@@ -165,6 +165,42 @@ def denseCount : Hex.VirtualSubst.Formula → Nat
   | .not p => denseCount p
   | .and p q | .or p q => denseCount p + denseCount q
 
+/-- The dense coefficients of one atom polynomial, as `denseCount` counts them. -/
+def atomDense (p : ListPoly) : Nat := p.foldl (fun n t => n + t.1.foldl max 0 + 1) 0
+
+/-- `denseCount` of one node, added to `n`. -/
+def addDense (n : Nat) : Hex.VirtualSubst.Formula → Nat
+  | .atom p _ => n + atomDense p
+  | _ => n
+
+theorem fold_denseCount (b : Nat) (φ : Hex.VirtualSubst.Formula) :
+    Hex.VirtualSubst.Formula.fold addDense b φ = b + denseCount φ := by
+  induction φ generalizing b <;>
+    simp only [Hex.VirtualSubst.Formula.fold, addDense, denseCount, atomDense, *] <;> omega
+
+/-- `denseCount`, recursing natively to depth `k` and walking the subformulas below it
+(`denseCut_eq`). -/
+def denseCut : Nat → @& Hex.VirtualSubst.Formula → Nat
+  | 0, φ => Hex.VirtualSubst.Formula.walk addDense 0 [φ]
+  | _ + 1, .atom p _ => atomDense p
+  | _ + 1, .tt | _ + 1, .ff => 0
+  | k + 1, .not p => denseCut (k + 1) p
+  | k + 1, .and p q | k + 1, .or p q => denseCut k p + denseCut k q
+
+theorem denseCut_eq : ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), denseCut k φ = denseCount φ
+  | 0, φ => by
+    rw [denseCut, Hex.VirtualSubst.Formula.walk_single, fold_denseCount, Nat.zero_add]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by rw [denseCut, denseCut_eq (k + 1) p, denseCount]
+  | k + 1, .and p q | k + 1, .or p q => by
+    rw [denseCut, denseCut_eq k p, denseCut_eq k q, denseCount]
+
+/-- `denseCount` at bounded native stack (`denseCount_eq_denseCountImpl`). -/
+@[inline] def denseCountImpl (φ : Hex.VirtualSubst.Formula) : Nat := denseCut 64 φ
+
+@[csimp] theorem denseCount_eq_denseCountImpl : @denseCount = @denseCountImpl := by
+  funext φ; exact (denseCut_eq 64 φ).symm
+
 /-- The limit on the dense coefficient count of a residual handed to `rcf` is an
 *uninterruptible-evaluation guard*: the translation allocates the dense
 coefficients in one step, which neither heartbeats nor cancellation can stop,
