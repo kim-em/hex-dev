@@ -1,0 +1,33 @@
+{
+ "names": [
+  "Hex.RealAlgebraicBench.runLeafChecks",
+  "Hex.RealAlgebraicBench.runBareDiv",
+  "Hex.RealAlgebraicScaling.runCompare256",
+  "Hex.RealAlgebraicBench.runHardBareNeg",
+  "Hex.RealAlgebraicBench.runBareAdd",
+  "Hex.RealAlgebraicBench.runBareIntPow",
+  "Hex.RealAlgebraicBench.runHardBareMul",
+  "Hex.RealAlgebraicScaling.runCompare16",
+  "Hex.RealAlgebraicBench.runNorm",
+  "Hex.RealAlgebraicBench.runRoots",
+  "Hex.RealAlgebraicBench.runHardDiv",
+  "Hex.RealAlgebraicBench.runTotallyReal4",
+  "Hex.RealAlgebraicBench.runIndependentReducible8",
+  "Hex.RealAlgebraicBench.runEquality",
+  "Hex.RealAlgebraicBench.runTotallyReal2",
+  "Hex.RealAlgebraicBench.runHardBareAdd",
+  "Hex.RealAlgebraicBench.runSign",
+  "Hex.RealAlgebraicBench.runQuadraticRoots1",
+  "Hex.RealAlgebraicBench.runRepr",
+  "Hex.RealAlgebraicBench.runHardIntPow"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

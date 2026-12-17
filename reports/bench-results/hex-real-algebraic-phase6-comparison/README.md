@@ -112,7 +112,7 @@ Final dispositions: 96 pass, 10 regressions, none inconclusive.
 
 Four regressions are not attributed (below), so this comparison does not
 meet the Phase-6 performance exit criterion for HexRealAlgebraic, and
-Phase 6 is not claimed on it.
+Phase 6 is not claimed on it; the [post-fix comparison](#post-fix-comparison) is the one recorded for Phase 6.
 
 Result hashes differ between the campaign arms in 36 registrations, listed
 under `hash_differences`. They are the expected consequence of #11353: each of
@@ -269,22 +269,96 @@ Sweep inputs: the 83 SMT-LIB instances are identified by path and SHA-256 in
 their names, outcomes and times ([end-to-end/sweep.jsonl](end-to-end/sweep.jsonl),
 selection in [scripts/sweep-names.txt](scripts/sweep-names.txt)).
 
+## Post-fix comparison
+
+After #11735 (the `realCompare` schedule change for #11558), the comparison
+was repeated with the same selection, schedule and verdict rule:
+
+- Baseline: `hexrealalgebraic_bench` at `db8fb8ade` (#11297), as above.
+- Candidate: `hexrealalgebraic_bench` at `c6ba99ee7` (the #11735 merge
+  commit). Both arms use Lean 4.37.0-rc2.
+
+Both executables were rebuilt on the measurement host; their SHA-256 values
+(`post-fix-baseline`, `post-fix-candidate` in [binaries.json](binaries.json))
+differ from the earlier builds of the same commits, so every number in this
+section compares the two rebuilt executables. Both are statically linked to
+the Lean runtime. The 106 registrations ran in eight shards, the three
+long-setup registrations in their own shards as before. Each shard ran on one
+CPU chosen as the least busy of CPUs 96–191 at its start, with both arms of
+every pair on that CPU; the CPU and the host load at the start and end of each
+shard are in its `.log`, and the load at the start of every run in
+`runs.json`. The host load average was 60–110 during the campaign.
+
+Campaign ([post-fix/campaign/ra-merged.json](post-fix/campaign/ra-merged.json)):
+94 pass, 7 regressions, 4 inconclusive, 1 invalid, 0 incomplete. The
+unchanged rerun of the four inconclusive registrations
+([post-fix/rerun/merged.json](post-fix/rerun/merged.json)) passed `runFloor64`
+(1.0916, 1.0749), `runCeil256` (0.8357, 0.9787) and `runCeil4` (0.9570,
+0.7042); `runFloor4` was inconclusive again (1.2409, 0.9843 in the campaign;
+1.1650, 1.0044 in the rerun). Final dispositions: 97 pass, 7 regressions,
+1 inconclusive, 1 invalid.
+
+| registration | campaign ratios (AB, BA) | disposition |
+|---|---|---|
+| runRounding | 2.0567, 2.5070 | #11353, accepted cost |
+| runCompare64 | 1.3700, 1.5622 | #11353, accepted cost |
+| runApprox | 1.3776, 1.2685 | #11353 and #11327, accepted cost |
+| runCompare256 | 1.2748, 1.3433 | #11353 accepted cost; #11558 part reduced by #11735 |
+| runCloseCompare | 1.3775, 1.4171 | #11558, schedule trade accepted with #11735 |
+| runSign | 1.1537, 1.2091 | #11558, reduced by #11735 |
+| runFloor256 | 1.2211, 1.2312 | regression in both orders; cause unknown |
+| runFloor4 | 1.2409, 0.9843; rerun 1.1650, 1.0044 | inconclusive in both collections; cause unknown |
+| runRationalCeil | 2097152: 1.0585, 1.0545 | invalid: the baseline row at 2097152 hit its cap in block 1 |
+
+- #11353: the coordinator accepted it on its end-to-end result (2026-12-17
+  01:27Z): CAD QE 0.36–0.43, RealClosure towers and transport 0.28–0.38, nra
+  sweep geometric mean 0.994 with identical outcomes; see
+  [End-to-end net effect of #11353](#end-to-end-net-effect-of-11353). It
+  covers `runRounding`, `runCompare64`, `runApprox` and its part of
+  `runCompare256`.
+- #11558 and #11735: #11735 keeps every #11558 gain and reduces `runSign`
+  and `runCompare256`. The remaining `runCloseCompare` cost is the
+  constant-factor schedule trade ruled with #11735 (coordinator ruling,
+  2026-12-17 07:20Z); the measured alternative, a band schedule that recovers
+  `runCloseCompare` (−23.5%) at a cost to `runCompare64` (+16.2%), is recorded
+  in #11735.
+- `runFloor256` now regresses in both orders (1.22, 1.23); in the first
+  campaign the excess was in the AB-order blocks only. `runFloor4` is
+  inconclusive in both collections. Neither cause is known.
+- `runRationalCeil` is invalid because one baseline row was cut at its cap;
+  its ratios at that parameter, 1.0585 and 1.0545 (median 1.0565), are below
+  the threshold, and its other parameters read 0.99–1.03. An invalid verdict is
+  not an inconclusive one, so it gets no rerun.
+
+Result hashes differ between the arms in 38 registrations: the 36 of the
+first campaign, explained under [Results](#results), and `runHardIntPow` and
+`runHardBareIntPow`, whose declared expected hashes changed with #11720
+(Newton target fix) between the two candidates.
+
 ## Disposition
 
-- #11353: its per-operation costs on already-built atoms (tens of
-  microseconds) are the accepted cost recorded for it. On the
-  workloads that build atoms, CAD QE is 2.3–2.8× faster and the RealClosure
-  towers and transport 2.6–3.6× faster; the nine other passing RealClosure
-  registrations and RealTactic elaboration are neutral, and the nra sweep is mixed.
+From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
+
+- #11353: per-operation costs on already-built atoms, accepted on net effect
+  (coordinator, 2026-12-17 01:27Z): `runRounding`, `runCompare64`,
+  `runApprox` and part of `runCompare256`.
 - #11327: `runApprox` +12 µs per call, accepted on net effect (coordinator
   ruling, 2026-12-17); follow-up #11689.
-- #11558: the cost in `realCompare` is open until the schedule change in
-  `realCompare` is measured.
-- `runCeil16`, `runFloor16`, `runFloor64` and `runFloor256`: not attributed.
+- #11558 with #11735: `runCloseCompare`, and the remaining part of
+  `runSign` and `runCompare256`, accepted as the schedule trade
+  (coordinator, 2026-12-17 07:20Z).
+- `runFloor256` (regression in both orders) and `runFloor4` (inconclusive
+  twice): cause unknown, recorded as such.
+- `runRationalCeil`: invalid at its largest parameter (baseline cap hit).
+
+`HexRealAlgebraicTheory` has no computational benchmark
+([SPEC/benchmarking.md §Mathlib-free benches](../../../SPEC/benchmarking.md#mathlib-free-benches)).
 
 ## Data
 
 - [binaries.json](binaries.json): every executable measured, with commit and SHA-256.
+- [post-fix/](post-fix/): the campaign and rerun after #11735, with a `.log`
+  per shard giving its CPU and the host load at start and end.
 - [campaign/](campaign/), [rerun/](rerun/): the two-block collection and its rerun.
 - [stopped-four-block/](stopped-four-block/): the stopped earlier collection.
 - [attribution/](attribution/): the four-block split (`four-block`,

@@ -124,5 +124,19 @@
   "executable": "hexrealclosure_bench",
   "sha256": "d3a5198f7444e87c3f02c75b084cc4a83aa3a6a957ec1c1326e9158f16526887",
   "note": "#11353"
+ },
+ {
+  "arm": "post-fix-baseline",
+  "commit": "db8fb8adea",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "e8627cdf5c2fae43d8087205ce57946d6c878f6777732dcb586db693b9bfa82e",
+  "note": "#11297; post-fix campaign baseline, rebuilt on the measurement host"
+ },
+ {
+  "arm": "post-fix-candidate",
+  "commit": "c6ba99ee7b",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "8a85d8193f3fb6c1d2648d2cb1e09223ef44950e39eea18889b09211aa472ab4",
+  "note": "#11735 merge; post-fix campaign candidate"
  }
 ]
