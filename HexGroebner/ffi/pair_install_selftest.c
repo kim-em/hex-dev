@@ -148,6 +148,31 @@ static void random_case(unsigned width,uint64_t arity,uint64_t count,uint64_t n,
     free(leads);release(arena);
 }
 
+/* Sparse rows, as leading monomials are: each row has at most `support`
+   nonzero exponents at random variables, some rows are repeated, so that LCMs
+   collide, and the new monomial shares variables with some rows only. */
+static void sparse_case(unsigned width,uint64_t arity,uint64_t count,uint64_t n,unsigned end,uint64_t support) {
+    struct buffer arena=buffer_new(count*arity*width,end);
+    uint64_t top=width==1?255:width==2?65535:UINT32_MAX;
+    for(uint64_t id=0;id<count;++id) {
+        if(id && next()%4==0) {
+            memcpy(arena.data+id*arity*width,arena.data+(next()%id)*arity*width,arity*width);
+            continue;
+        }
+        uint64_t k=next()%(support+1);
+        for(uint64_t j=0;j<k;++j) {
+            uint64_t i=next()%arity,value=next()%8==0?top-next()%3:1+next()%3;
+            put(arena.data+(id*arity+i)*width,width,value);
+        }
+    }
+    readonly(&arena);
+    uint32_t *leads=malloc((n?n:1)*4);
+    require(leads!=NULL,"leads allocation");
+    for(uint64_t p=0;p<n;++p) leads[p]=(uint32_t)(next()%count);
+    for(uint8_t order=0;order<4;++order) check(order,width,arity,count,(uint32_t)(next()%count),&arena,leads,n);
+    free(leads);release(arena);
+}
+
 static void boundaries(void) {
     struct buffer arena=buffer_new(4*2,1);
     put(arena.data,1,1);put(arena.data+2,1,2);
@@ -203,6 +228,14 @@ int main(void) {
             random_case(width,arity,2+next()%30,next()%150,1,spreads[k]);
             random_case(width==1?2:width,arity,2+next()%30,next()%150,0,spreads[k]);
         }
+    /* Sparse leading monomials over many variables, every width and row end. */
+    uint64_t wide[6]={7,8,9,100,301,4096};
+    for(unsigned w=0;w<3;++w)
+        for(unsigned a=0;a<6;++a)
+            for(unsigned end=0;end<2;++end) {
+                sparse_case(widths[w],wide[a],1+next()%60,next()%300,end,1+next()%4);
+                sparse_case(widths[w],wide[a],2+next()%10,next()%300,end,0);
+            }
     /* Full admission bound: 16384 positions of arity 256. */
     random_case(1,256,64,16384,1,0);
     random_case(1,256,64,16384,1,2);
