@@ -773,10 +773,12 @@ private def probeBatch (scheduling : Scheduling) : Bool := Id.run do
 
 /-- The threshold is inclusive: under a cap of 4 one continuation batch of this
 system has pruned exactly half of its popped pairs on reaching the cap, so
-`batchProbe := 500` continues it and `499` does not; `1000` continues further. -/
+`batchProbe := 500` continues it and `499` does not; `1000` continues further.
+`sparseTerms := 0` keeps every class's first batch at the cap. -/
 private def probeThreshold : Bool := Id.run do
   let (context, generators) := reimer
-  let run (f : Nat) := computeWith context { route := .f4, work := 1000000000, batchSize := 4, batchProbe := f } generators
+  let run (f : Nat) := computeWith context
+    { route := .f4, work := 1000000000, batchSize := 4, batchProbe := f, sparseTerms := 0 } generators
   let .candidate below s₁ := run 499 | return false
   let .candidate mid s₂ := run 500 | return false
   let .candidate always s₃ := run 1000 | return false
@@ -784,6 +786,20 @@ private def probeThreshold : Bool := Id.run do
     s₃.rounds < s₂.rounds && s₂.rounds < s₁.rounds
 
 #guard probeThreshold
+
+/-- This system's matrices have short rows, so under a cap of 4 the default
+`sparseTerms` lets a class's first batch take the whole class: the same basis
+in fewer rounds than with the rule disabled. -/
+private def sparseClass : Bool := Id.run do
+  let (context, generators) := reimer
+  let run (t : Nat) := computeWith context
+    { route := .f4, work := 1000000000, batchSize := 4, sparseTerms := t } generators
+  let .candidate whole s₁ := run 256 | return false
+  let .candidate capped s₂ := run 0 | return false
+  return whole.polynomials == capped.polynomials && s₁.rounds < s₂.rounds &&
+    s₁.largestBatch > s₂.largestBatch
+
+#guard sparseClass
 
 /-- The basis text `chargeCandidate` states are written with: `[`, the
 `ResumeState.encodeMember` pieces in order, and `]`. -/

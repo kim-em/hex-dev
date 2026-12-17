@@ -71,7 +71,7 @@ private def selectRest (context : Context) (L : Limits) (cp : F4.Checkpoint) :
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context L index cp.basis targets rows.cache rows.reducers
     (if same then cp.choices else {}) more
-  return .inr ⟨pairs, queue, matrix⟩
+  return .inr ⟨pairs, { queue with density := some matrix.density }, matrix⟩
 
 /-- What the rest of the round needs after selection. -/
 private def Selected (context : Context) : F4.Checkpoint ⊕ F4.Batch → Workspace → Prop

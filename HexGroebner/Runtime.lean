@@ -142,8 +142,9 @@ structure Limits where
   /-- Number of variables. -/
   variables : Nat := 10000
   /-- Critical-pair batch cap per round; a value of zero acts as one. With a
-  nonzero `batchProbe`, a later batch of a priority class, and over GF(2) a
-  class's first batch, can exceed it. -/
+  nonzero `batchProbe`, a later batch of a priority class, and over GF(2) or
+  after a matrix of at most `sparseTerms` terms per row a class's first batch,
+  can exceed it. -/
   batchSize : Nat := 1024
   /-- Fixed when a computation starts; resumption retains the original choice. -/
   scheduling : Scheduling := .degree
@@ -178,11 +179,17 @@ structure Limits where
   it is selected after that batch's basis elements were installed, does not
   stop at `batchSize` while at most this fraction of the pairs popped by the
   selection were pruned; it stops at the end of the class or as soon as more
-  were. Over GF(2) a class's first batch takes the whole class, since its
+  were. Over GF(2), or when the rows of the last matrix averaged at most
+  `sparseTerms` terms, a class's first batch takes the whole class, since its
   elimination is cheap next to forming the reducer rows that splitting the
-  class forms twice; over other fields it stops at `batchSize`. Zero always
-  caps, as do the signature route's own batches. -/
+  class forms twice; otherwise it stops at `batchSize`, so its basis elements
+  can prune the rest of the class. Zero always caps, as do the signature
+  route's own batches. -/
   batchProbe : Nat := 500
+  /-- Mean terms per row of the last plain-F4 Macaulay matrix at or below which,
+  with a nonzero `batchProbe`, a priority class's first batch takes the whole
+  class (see `batchProbe`). Zero disables the rule outside GF(2). -/
+  sparseTerms : Nat := 256
   /-- Attempt the certified early exit of plain F4 (`Exit.attempt`): stop the
   pair phase once a witness proves the basis is already a Gröbner basis. The
   output is the same either way. -/

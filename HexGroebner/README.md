@@ -1295,8 +1295,12 @@ LCM total degree; `.sugar` selects the propagated sugar degree. Both use stable
 basis-index ties and process a whole priority class in batches of at most
 `batchSize` pairs, except that a batch following one of the same priority takes
 the rest of the class while at most `batchProbe` thousandths (default 500) of
-the pairs it pops are pruned. Over GF(2) a class's first batch takes the
-whole class, so each class is one round, as in msolve. A new
+the pairs it pops are pruned. Over GF(2), or when the rows of the last
+Macaulay matrix averaged at most `sparseTerms` (default 256) terms, a class's first batch takes the
+whole class, so each class is one round, as in msolve: elimination is then
+cheap next to the reducer rows a split class forms twice. After a denser
+matrix the first batch stops at `batchSize`, so its elements can prune the rest
+of the class. A new
 inhomogeneous pair may have lower degree than an earlier batch. Sugar remains
 separate propagated metadata under both strategies.
 [Matched scheduling measurements](../reports/bench-results/hexgroebner-scheduling.md)

@@ -129,7 +129,7 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context limits index checkpoint.basis targets
     rows.cache rows.reducers (if same then checkpoint.choices else {}) more
-  return .inr ⟨pairs,queue,matrix⟩
+  return .inr ⟨pairs,{ queue with density := some matrix.density },matrix⟩
 
 private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoint)
     (queue : PairQueue) (pairs : Array CriticalPair) (cache : ReducerCache)

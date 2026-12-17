@@ -146,6 +146,9 @@ structure PairQueue where
   /-- First basis index not yet considered for GM eligibility. This remains
   unchanged during Buchberger installation; a later GM call fills the gap. -/
   frontier : Nat := 0
+  /-- The mean number of terms per row of the last Macaulay matrix
+  (`SymbolicMatrix.density`), recorded by the F4 drivers. -/
+  density : Option Nat := none
 
 namespace PairQueue
 
@@ -415,9 +418,10 @@ def chain (context : Context) (limits : Limits) (queue : PairQueue)
 /-- Select one fair priority batch of at most `batchSize` pairs. When `previous`
 is the batch's priority and `limits.batchProbe` is nonzero, the batch goes on
 past `batchSize` while at most `batchProbe` thousandths of the pairs popped by
-this selection were pruned, up to the end of the priority class. Over GF(2),
-when `previous` is given and `limits.batchProbe` is nonzero, a batch of another
-priority, the first of its class, takes the whole class.
+this selection were pruned, up to the end of the priority class. When
+`previous` is given and `limits.batchProbe` is nonzero, a batch of another
+priority, the first of its class, takes the whole class over GF(2) or when
+the rows of the last matrix averaged at most `limits.sparseTerms` terms.
 Only completed-dependency chains enter `resolved`. Proper-LCM omissions
 remain distinct; both classes are removed atomically with the checkpoint. -/
 def select (context : Context) (limits : Limits) (queue : PairQueue)
@@ -432,7 +436,8 @@ def select (context : Context) (limits : Limits) (queue : PairQueue)
         !(limits.batchProbe != 0 && previous.isSome &&
           (priority == previous &&
               (count - queue.heap.size) * (1000 - min 1000 limits.batchProbe) ≤ selected.size * 1000 ||
-            priority != previous && context.field.modulus == 2))) then break
+            priority != previous && (context.field.modulus == 2 ||
+              queue.density.any (· ≤ limits.sparseTerms))))) then break
     if let some d := priority then
       if queue.heap.first?.any (fun pair => pair.priority != d) then break
     let (pair, next) ← queue.pop limits

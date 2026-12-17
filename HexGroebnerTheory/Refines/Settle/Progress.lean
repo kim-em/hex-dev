@@ -146,14 +146,15 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   simp only []
   refine Refines.Round.holds_bind_ok fun N s₈ hel => ?_
   obtain ⟨hf₈, hE⟩ := eliminate_spec hM.valid hel
-  generalize hc : (F4.commit context limits cp Q' pairs M.cache M.choices N).run s₈ = r
+  generalize hc : (F4.commit context limits cp { Q' with density := some M.density } pairs M.cache M.choices
+    N).run s₈ = r
   rcases r with ⟨_ | cp'', s₉⟩
   · trivial
   have hx7 : Extends s.table s₇.table := hx₅.trans (hf₆.1 ▸ hM.extend)
   have hA7 := hM.table.arity
   have hB7 := hB.extend hA hx7
   have hBN7 := hB7.append (hE.basis hA7) (Refines.Round.fresh hM hE hB7)
-  have hBatch : Refines.Round.Batch context F s₈ cp Q' pairs M.cache N := by
+  have hBatch : Refines.Round.Batch context F s₈ cp { Q' with density := some M.density } pairs M.cache N := by
     refine Refines.Round.Batch.frame ?_ hf₈.1 hf₈.2
     refine ⟨hM.table, hM.support, hM.cache, hBN7, ?_, fun g hg => ?_,
       fun p hp => ?_, fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_,
