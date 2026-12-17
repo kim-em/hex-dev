@@ -116,11 +116,8 @@ def intervalBounds? (mem set x : Expr) : MetaM (Option Expr) := do
 /-- Continuation-based collection keeps sibling binders distinct and in scope
 through the single batch call. No local constant is reused across invocations. -/
 partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α) : ReifyM α := do
-  let accept (tree : Tree) : ReifyM α := do
-    let size := (← get).formulaSize + 1
-    formulaBudget size
-    modify fun s => { s with formulaSize := size }
-    k tree
+  checkpoint "real formula nodes"
+  let accept (tree : Tree) : ReifyM α := k tree
   let e := source.consumeMData
   if let some (cmp, ty, a, b) := comparison? e then
     unless ← isDefEq ty (mkConst ``Real) do

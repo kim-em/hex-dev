@@ -116,13 +116,14 @@ example : ∀ x : ℝ, x * x > 0 := by
   nra
 ```
 
-The search has no cell or determinant budget: it runs until it decides the
-goal or reaches `maxHeartbeats`, and its long loops check for heartbeats and
-cancellation as they go. A few limits remain, on the number of samples per
-level, the degree of projection factors and the size of the exported
-certificate. Front ends set them through the entry point, and a search or
-export that reaches one leaves the goal open and names the limit and its
-value. A false goal still ends with its counterexample, and a true one with
+The search has no cell, sample, degree or determinant budget: it runs until
+it decides the goal or reaches `maxHeartbeats`, and its long loops check for
+heartbeats and cancellation as they go. Two limits remain, on the exported
+certificate: they guard single compiled calls that cannot be interrupted, the
+search for one number field containing a sample's coordinates and one
+refinement of its isolating interval. Front ends set them through the entry
+point, and an export that reaches one leaves the goal open and names the guard
+and its value. A false goal still ends with its counterexample, and a true one with
 a proof:
 
 ```lean

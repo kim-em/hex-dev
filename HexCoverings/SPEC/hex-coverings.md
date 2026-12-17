@@ -74,12 +74,12 @@ or the absence of a model, refutes the goal only when no hypothesis was
 dropped. Otherwise `nra` reports the goal undecided and names each dropped
 hypothesis with why it was not used.
 
-No budget makes `nra` decline a goal for its size: the search has no cell
-budget and no bound on projection determinants, and a long search stops at
-`maxHeartbeats` (see § Search, termination and fall-through). The `Budget`
-keeps the per-covering sample count `samplesPerLevel`, the total degree
-`degree` of a projection factor, and the export limits `exportDegree` and
-`exportFuel`; a run that stops at one of them says which, with its value.
+No budget makes `nra` decline a goal for its size: the search has no cell,
+sample or projection-degree budget and no bound on projection determinants,
+and a long search stops at `maxHeartbeats` (see § Search, termination and
+fall-through). The `Budget` keeps two uninterruptible-evaluation guards of the
+export, `exportDegree` and `exportFuel`; a run that stops at one of them says
+which, with its value.
 Front ends pass a `Budget` to the entry point
 `Hex.Coverings.Tactic.nra goal budget`, which leaves the goal unassigned when
 it fails.
@@ -457,10 +457,35 @@ certificates are checked and when McCallum's export is refused.
 Compiled search assigns coordinates, selects conflicts, builds cells,
 backtracks and learns clauses. Single-cell, levelwise and covering
 construction are all admissible and do not change the checked semantics.
-The remaining limits (`Budget`) cover samples per covering, projection
-degrees and export refinement. Exhaustion returns `unknown`, never `unsat`,
-and leaves the goal open with the reason, which names the limit and its
-value.
+The sample loop of a covering has no bound and ends: each sample is a
+point no cell covers yet, and the cell added for it contains it and is a
+union of cells of the stack, over the prefix, of the finite closure of the
+atoms' factors under Collins projection and factorization. Deciding which
+point is uncovered costs `O(e log e)` in the number `e` of endpoints, by binary
+search and a difference array. The depth fuel is never exhausted (a recursive
+call is made only below a full sample); its exhaustion is an internal error. Projection factors have no degree bound: with the limit off,
+`∀ x y, x ^ d + x + y ^ 2 + 2 > 0` searches in 25, 39, 82, 176 and 408 ms at
+`d` = 40, 48, 64, 96 and 128 on one CPU, with at most 2.9, 4.3, 7.9, 17 and
+36 ms between two ticks. Over the algebraic prefix of
+`∀ x y, x ^ 2 = 2 → y ^ d + x * y + 3 > 0` the search runs for 900 s at
+`d` = 32 to 128 with less than 0.1 s between two ticks, making 9·10⁶ ticks in
+300 s at `d` = 128. At `d` = 130 and 160 it made fewer than 10⁴ ticks in 300 s:
+above `eliminantCap` (here `d` ≥ 129) root isolation over such a prefix falls
+back to `realRoots`, a single compiled call. That path does not depend on a
+degree limit, since atom factors never had one.
+
+Two *uninterruptible-evaluation guards* remain in `Budget`, both in the
+export (`exportDegreeName`, `exportFuelName`). Finding one number field for a
+sample's coordinates (`presentation`, through `QAdjoin.common`) is a single
+compiled call; for real roots of `x ^ a - 2` and `x ^ b - 3` on one CPU it
+takes 34 ms at field degree 16, 1.2 s at 36, 49 s at 64 and 116 s at 75, so
+`exportDegree` (64) bounds the product of the coordinate degrees. One
+refinement of an isolating interval is also a single call, about three times
+dearer per doubling of the precision: for that degree-64 generator 0.3 s at
+4096 bits, 2.9 s at 16384 (the twelfth, the last that `exportFuel` = 12
+allows) and 20 s at 65536. A guard's decline returns `unknown`, never
+`unsat`, and leaves the goal open with the reason, which names the guard and
+its value; a front end goes on to its next method.
 
 Coverage of a level by its cells is decided on endpoint slots: the cells'
 endpoint occurrences (at most `2c` for `c` cells) are merge-sorted and

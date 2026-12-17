@@ -374,9 +374,8 @@ checks can still run past the limit: one root isolation, or `cad`'s
 collection of the free cells.
 
 A few limits remain, and a method that reaches one names it and its value:
-the samples per level (`samplesPerLevel`) and the factor degree (`degree`)
-of the `nra` search, the certificate size of the `nra` and `cad` exporters
-(`exportDegree` and `exportFuel`), and the step and term budgets of
+the certificate size of the `nra` and `cad` exporters (`exportDegree` and
+`exportFuel`), and the step and term budgets of
 virtual substitution (`maxSteps`, `maxNodes` and `maxTerms`). The
 univariate method has no degree limit: its certificate builder and the
 products and powers of its parser check the heartbeat budget as they go.

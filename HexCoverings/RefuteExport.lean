@@ -198,7 +198,7 @@ def factOf (s : LiteralSample) (vals : Array RAN) (j : Nat) (p : Poly n) (roots 
              hiSigns := [], atPoint := fill }
   let some b := vals[j - 1]? | throw "internal error: a fact above the sample"
   let some (lo, hi) := bracket b roots fuel 8
-    | throw s!"limit exportFuel = {fuel} reached: bracketing a sample coordinate"
+    | throw s!"{exportFuelName} exportFuel = {fuel} exhausted: bracketing a sample coordinate"
   let some fact := (do
       let (a, d) ← s.coords[j - 1]?
       let d := LiteralSample.constZ d

@@ -102,13 +102,13 @@ example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
 
 -- Export stops at its sample degree limit, which it names.
 /--
-error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
 
 /--
-error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad (operator := .collins)

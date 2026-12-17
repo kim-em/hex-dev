@@ -106,13 +106,11 @@ inductive Characterization where
 
 /-- Resource bounds. Exhaustion returns `unknown`, never `unsat`. -/
 structure Budget where
-  /-- Maximum number of samples tried per covering. -/
-  samplesPerLevel : Nat := 200
-  /-- Maximum total degree of a projection factor. -/
-  degree : Nat := 48
-  /-- Maximum product of coordinate degrees accepted by model export. -/
+  /-- The *uninterruptible-evaluation guard* on the product of an exported sample's coordinate
+  degrees, an upper bound on the degree of the field they generate. See `exportDegreeName`. -/
   exportDegree : Nat := 64
-  /-- Maximum isolation refinements during model export. -/
+  /-- The *uninterruptible-evaluation guard* on the precision of an exported isolating
+  interval: at most this many doublings from 8 bits. See `exportFuelName`. -/
   exportFuel : Nat := 12
   /-- The characterization used to generalize coverings. -/
   characterization : Characterization := .full
@@ -122,6 +120,25 @@ structure Budget where
   tally walks the reducta a second time. -/
   countWork : Bool := false
   deriving Inhabited, Repr
+
+/-- The name reported when `Budget.exportDegree` declines. Export finds one number field for a
+sample's coordinates by a primitive-element search (`presentation`, through
+`QAdjoin.common`), a single compiled call that neither heartbeats nor cancellation stops. Unless
+one coordinate's field contains the others, its cost grows steeply with the field degree: on
+one CPU, for real roots of `x ^ a - 2` and `x ^ b - 3`, 34 ms at degree 16, 1.2 s at 36,
+49 s at 64 and 116 s at 75. -/
+def exportDegreeName : String := "sample field degree (uninterruptible-evaluation guard)"
+
+/-- The name reported when `Budget.exportFuel` declines. Export refines an isolating interval
+by doubling its precision from 8 bits until it isolates the root. One refinement, an
+approximation of a real algebraic number and a root count on the box, is a single compiled
+call that neither heartbeats nor cancellation stops, and its cost grows about threefold per
+doubling: on one CPU, for the primitive generator of degree 64 above, 0.3 s at 4096 bits,
+2.9 s at 16384 (the twelfth refinement) and 20 s at 65536. The intervals of every sample
+measured there were isolating after the first refinement. Bracketing a coordinate among the
+other roots of a polynomial over the prefix (`bracket`) refines its approximation at the same
+precisions, so the same guard bounds it. -/
+def exportFuelName : String := "isolation precision (uninterruptible-evaluation guard)"
 
 /-- Search outcome: an exact model, a covering tree of the first coordinate,
 or exhaustion. -/
@@ -479,15 +496,26 @@ level, before each sample, and inside a sample before each root isolation,
 sign, factorization and Brown step of `pscsM`, so a caller can stop a long
 search, for example on a heartbeat limit or a cancellation. The inner state
 caches the factorizations of projected polynomials, since the search can
-project the same family again. -/
+project the same family again.
+
+The sample loop of a level has no bound. Each sample is a point covered by no
+cell so far, and the cell added for it contains it. Every polynomial that labels
+a cell lies in the finite closure of the atoms' factors under Collins projection
+and factorization, so every added cell is a union of cells of the stack of that
+closure over `s`, and contains one that no earlier cell does: the loop ends
+after at most that many samples.
+
+At a prefix of length `k` the fuel is `n + 1 - k`. A recursive call is made
+only when the extended prefix is shorter than `n`, so every call has fuel at
+least two and the search entered with `n + 1` never reaches `0`. -/
 def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
     (budget : Budget) : Nat → Array RAN → StateT Stats (StateT (FactorCache n) m) (SearchOutcome n)
-  | 0, _ => return .unknown "depth fuel exhausted"
+  | 0, _ => return .unknown "internal error: covering search below a full sample"
   | fuel + 1, s => do
     (tick : m Unit)
     let mut cells : List (Tree n) ← atomConflictsM (tick : m Unit) s atoms
     modify fun st => { st with cells := st.cells + cells.length }
-    for _ in [0:budget.samplesPerLevel] do
+    repeat
       (tick : m Unit)
       let st ← get
       match uncovered (cells.map (·.info.cell)) with
@@ -533,14 +561,8 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
               determinants := st.determinants + work.1,
               maxDeterminant := max st.maxDeterminant work.2 }
             let r := union low (← factorSetCachedM (tick : m Unit) raw)
-            if let some p := r.find? (·.totalDegree > budget.degree) then
-              return .unknown s!"limit degree = {budget.degree} reached: a projection factor \
-                has total degree {p.totalDegree}"
             cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
-    match uncovered (cells.map (·.info.cell)) with
-    | none => return .unsat (← pruneCoverM (tick : m Unit) cells)
-    | some _ => return .unknown s!"limit samplesPerLevel = {budget.samplesPerLevel} reached: \
-        a covering was not complete after that many samples"
+    return .unknown "internal error: the sample loop ended without a covering"
 
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, running `tick`
 through the search (see `cover`) and returning the search statistics alongside

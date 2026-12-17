@@ -156,13 +156,13 @@ rcf: not applicable: it needs exactly one quantified real variable, and the goal
 psatz: not applicable: it needs one block of `∀` quantifiers
 virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 5, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 5, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
 nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
-cad: failed: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75 -/
+cad: failed: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf
 
 -- A pinned method's decline at one of its limits names the limit and its value.
 /--
-error: cad: certificate export failed: limit exportDegree = 64 reached: a sample's coordinate degrees have product 75
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf (method := .cad)
@@ -182,18 +182,8 @@ example (x y : ℝ) (_h : y ^ 3 = x) : x ^ 2 + 1 > 0 := by rcf (methods := [.vir
 /-- A local definition is unfolded before the shape is read. -/
 example : ∀ x : ℝ, let c := (2 : ℝ); x ^ 2 + c > 0 := by rcf
 
--- A decline of `nra` under dispatch is a failure, not a verdict: dispatch reports it and goes
--- on to the next allowed method. Here `nra` declines at run time at its projection-degree
--- limit. The follow-up that removes `degree` (decision 21) replaces this test.
-/--
-error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: failed: nra: failed: limit degree = 48 reached: a projection factor has total degree 50
-cad: not allowed by `methods`
--/
-#guard_msgs in
+-- `nra` has no projection-degree limit: it proves a goal whose projection factor
+-- `x ^ 50 + x + 2` has degree 50.
 example : ∀ x y : ℝ, x ^ 50 + x + y ^ 2 + 2 > 0 := by rcf (methods := [.nra])
 
 -- `virtual_subst` fails at run time on a quartic (`degreeExceeded`), and dispatch goes on to

@@ -7,10 +7,8 @@ Authors: Kim Morrison
 import HexRealFormulaTheory.Reify
 
 /-! Propositions whose terms share subterms. As trees, the inputs below have
-more than `2^40` nodes; the proposition walk must follow the DAG, or stop at
-the `formulaNodes` budget. The ring reifier walks terms as trees, polling
-`Core.checkSystem`, so a shared term must stop at `maxHeartbeats`; the
-proposition walk must decline at the `formulaNodes` budget where stated. -/
+more than `2^40` nodes. The ring reifier and the proposition walk both walk them
+as trees, polling `Core.checkSystem`, so each must stop at `maxHeartbeats`. -/
 
 open Lean Meta Hex.RealFormula
 
@@ -47,15 +45,17 @@ run_meta do
   unless stopped do throwError "the walk finished or declined instead of polling"
   logInfo "stopped at maxHeartbeats"
 
--- Each `let` instantiation keeps the conjunct shared, and the expanded
--- proposition stops at the formula budget.
-/-- info: formula budget -/
+-- Each `let` instantiation keeps the conjunct shared, and the proposition walk, which
+-- polls at every node it visits, stops at `maxHeartbeats`.
+/-- info: stopped at maxHeartbeats -/
 #guard_msgs in
 run_meta do
-  match ← Reify.reify (← conjunctions 40) with
-  | .error ⟨_, .formulaBudget _ _⟩ => logInfo "formula budget"
-  | .error d => throwError "unexpected decline: {d.reason.toMessageData}"
-  | .ok _ => throwError "an exponential formula was accepted"
+  let goal ← conjunctions 40
+  let stopped ← withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
+    withCurrHeartbeats <| tryCatchRuntimeEx (do discard <| Reify.reify goal; pure false) fun ex =>
+      if ex.isMaxHeartbeat then pure true else throw ex
+  unless stopped do throwError "the walk finished or declined instead of polling"
+  logInfo "stopped at maxHeartbeats"
 
 /-- The denominator of the polynomial view of `e` over the coordinates `coords`. -/
 private meta def denominator (coords : Array Expr) (e : Expr) : MetaM Nat := do

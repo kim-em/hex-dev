@@ -462,9 +462,10 @@ large goals was not measured.
 
 ## No size budgets
 
-No method declines a goal because of a cell count or a determinant size:
-`nra` has no cell budget and no determinant bound, and `cad` has no cell
-budget and no projection degree bound. Each attempt runs under a fresh
+No method declines a goal because of a cell count, a determinant size, a
+sample count or a projection degree: `nra` has no cell, sample or projection
+degree budget and no determinant bound, and `cad` has no cell budget and no
+projection degree bound. Each attempt runs under a fresh
 `maxHeartbeats` budget. The compiled search, projection, lifting and export
 loops of `nra` and `cad` call `Core.checkSystem` before each sample, root
 isolation, factorization, determinant, stack member, cell and exported
@@ -476,10 +477,11 @@ still run past the limit: one root isolation, or `cad`'s free-cell
 collection.
 
 The limits that remain are named, with their values, in the error of an
-attempt that stops at one: `samplesPerLevel` and `degree` of the `nra`
-search, `exportDegree` and `exportFuel` of the `nra` and `cad` exporters,
-and `maxNodes` and `maxTerms` of `virtual_subst` (a block whose every binder
-is estimated to exceed them declines with `sizeEstimate`).
+attempt that stops at one. The uninterruptible-evaluation guards
+`exportDegree` and `exportFuel` of the `nra` and `cad` exporters bound single
+compiled calls (see [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
+and `virtual_subst` keeps `maxNodes` and `maxTerms` (a block whose every
+binder is estimated to exceed them declines with `sizeEstimate`).
 
 On the 53 real-tactic sweep instances at the default `maxHeartbeats`
 (paired AB/BA trials, one pinned CPU each, 900 s), removing the budgets
