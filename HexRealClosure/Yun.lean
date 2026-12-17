@@ -10,18 +10,24 @@ public import HexRealClosure.Element
 public import HexPoly.Monic
 public import HexPoly.Coprime
 public import HexPoly.Interpret
+public import HexRealClosure.Scaled
 
 public section
 
 /-!
 # Yun decomposition
 
-The executable recurrence uses the ordinary dense-polynomial operations. The
-raw version supports tower coefficients whose stored equality is not value
-equality. The public version requires an ordered field, hence characteristic
-zero. The zero, constant and squarefree producer proofs are Mathlib-free;
-the companion interprets accepted replay as mathematical factorization and
-root multiplicities. The companion proves the repeated-factor loop invariant,
+The executable recurrence uses the gcd and exact divisions of `Scaled`, which
+invert each divisor's leading coefficient once per division;
+monic normalization and the derivative are the shared dense-polynomial
+operations. Wherever coefficient division agrees with `a * b⁻¹`, as over
+`Rat`, `RationalFn Rat` and tower elements, the output is unchanged from the
+shared `DensePoly` gcd and exact division (`Scaled.gcd_of_div`,
+`Scaled.divMod_of_div`). The raw version supports tower coefficients whose
+stored equality is not value equality. The public version requires an
+ordered field, hence characteristic zero. The zero, constant and squarefree
+producer proofs are Mathlib-free; the companion interprets accepted replay as
+mathematical factorization and root multiplicities. The companion proves the repeated-factor loop invariant,
 degree bound and full producer replay acceptance, transported through an
 algebraic closure to the public executable fields.
 -/
@@ -60,9 +66,9 @@ original degree bounds the fuel, including rounds that emit no factor. -/
       if v.natDegree = 0 then out
       else
         let t := w - DensePoly.derivativeImpl v
-        let z := DensePoly.monicize (DensePoly.gcd v t)
+        let z := DensePoly.monicize (Scaled.gcd v t)
         let out := if 0 < z.natDegree then out.push (z, multiplicity) else out
-        loop (v / z) (t / z) (multiplicity + 1) fuel out
+        loop (Scaled.divMod v z).1 (Scaled.divMod t z).1 (multiplicity + 1) fuel out
 
 /-- Every already emitted factor remains in the loop's final array. -/
 theorem mem_loop {K : Type u} [Zero K] [One K] [Add K] [Sub K]
@@ -98,9 +104,9 @@ theorem loop_labels {K : Type u} [Zero K] [One K] [Add K] [Sub K]
       · exact ⟨hpairwise, fun entry he => by have := hbelow entry he; omega⟩
       · dsimp only
         let t := w - DensePoly.derivativeImpl v
-        let z := DensePoly.monicize (DensePoly.gcd v t)
+        let z := DensePoly.monicize (Scaled.gcd v t)
         split
-        · have hr := ih (v / z) (t / z) (i + 1) (out.push (z, i)) (by
+        · have hr := ih (Scaled.divMod v z).1 (Scaled.divMod t z).1 (i + 1) (out.push (z, i)) (by
             rw [Array.toList_push, List.pairwise_append]
             refine ⟨hpairwise, by simp, ?_⟩
             intro a ha b hb
@@ -114,7 +120,7 @@ theorem loop_labels {K : Type u} [Zero K] [One K] [Add K] [Sub K]
               omega
             · omega)
           exact ⟨hr.1, fun entry he => by have := hr.2 entry he; omega⟩
-        · have hr := ih (v / z) (t / z) (i + 1) out hpairwise
+        · have hr := ih (Scaled.divMod v z).1 (Scaled.divMod t z).1 (i + 1) out hpairwise
             (fun entry he => by have := hbelow entry he; omega)
           exact ⟨hr.1, fun entry he => by have := hr.2 entry he; omega⟩
 
@@ -128,7 +134,7 @@ theorem map_loop {E : Type u} {F : Type v}
     (φ : E → F) (hz : ∀ x, φ x = 0 ↔ x = 0)
     (hs : ∀ a b, φ (a - b) = φ a - φ b)
     (hm : ∀ a b, φ (a * b) = φ a * φ b)
-    (hd : ∀ a b, φ (a / b) = φ a / φ b)
+    (_hd : ∀ a b, φ (a / b) = φ a / φ b)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
     (hn : ∀ n : Nat, φ (n : E) = (n : F))
     (v w : DensePoly E) (i fuel : Nat)
@@ -139,6 +145,11 @@ theorem map_loop {E : Type u} {F : Type v}
         (DensePoly.Interpret.map φ hz w) i fuel
         (out.map fun entry =>
           (DensePoly.Interpret.map φ hz entry.1, entry.2)) := by
+  have hdiv (p q : DensePoly E) :
+      (Scaled.divMod (DensePoly.Interpret.map φ hz p)
+        (DensePoly.Interpret.map φ hz q)).1 =
+        DensePoly.Interpret.map φ hz (Scaled.divMod p q).1 :=
+    congrArg Prod.fst (Scaled.divMod_map φ hz hs hm hi p q)
   induction fuel generalizing v w i out with
   | zero => rfl
   | succ fuel ih =>
@@ -157,28 +168,27 @@ theorem map_loop {E : Type u} {F : Type v}
         have hg :
             DensePoly.Interpret.map φ hz
               (DensePoly.monicize
-                (DensePoly.gcd v (w - DensePoly.derivativeImpl v))) =
+                (Scaled.gcd v (w - DensePoly.derivativeImpl v))) =
               DensePoly.monicize
-                (DensePoly.gcd (DensePoly.Interpret.map φ hz v)
+                (Scaled.gcd (DensePoly.Interpret.map φ hz v)
                   (DensePoly.Interpret.map φ hz w -
                     DensePoly.derivativeImpl (DensePoly.Interpret.map φ hz v))) := by
           rw [DensePoly.Interpret.map_monicize φ hz hm hi,
-            DensePoly.Interpret.map_gcd φ hz hs hm hd, ht]
+            ← Scaled.gcd_map φ hz hs hm hi, ht]
         simp only [loop, hv, DensePoly.Interpret.map_degree,
           ↓reduceIte]
-        rw [← hg, ← ht, ← DensePoly.Interpret.map_div φ hz hs hm hd,
-          ← DensePoly.Interpret.map_div φ hz hs hm hd]
+        rw [← hg, ← ht, hdiv, hdiv]
         by_cases hzdeg : 0 < (DensePoly.monicize
-            (DensePoly.gcd v (w - DensePoly.derivativeImpl v))).natDegree
+            (Scaled.gcd v (w - DensePoly.derivativeImpl v))).natDegree
         · simp only [DensePoly.Interpret.map_degree, hzdeg, ↓reduceIte]
           simpa only [Array.map_push] using
-            ih (v / DensePoly.monicize
-              (DensePoly.gcd v (w - DensePoly.derivativeImpl v)))
-              ((w - DensePoly.derivativeImpl v) / DensePoly.monicize
-                (DensePoly.gcd v (w - DensePoly.derivativeImpl v)))
+            ih (Scaled.divMod v (DensePoly.monicize
+              (Scaled.gcd v (w - DensePoly.derivativeImpl v)))).1
+              (Scaled.divMod (w - DensePoly.derivativeImpl v) (DensePoly.monicize
+                (Scaled.gcd v (w - DensePoly.derivativeImpl v)))).1
               (i + 1)
               (out.push ((DensePoly.monicize
-                (DensePoly.gcd v (w - DensePoly.derivativeImpl v))), i))
+                (Scaled.gcd v (w - DensePoly.derivativeImpl v))), i))
         · simp only [DensePoly.Interpret.map_degree, hzdeg, ↓reduceIte]
           exact ih _ _ _ _
 
@@ -192,9 +202,9 @@ into an ordered field before claiming multiplicity correctness. -/
   else if f.natDegree = 0 then .factors f.leadingCoeff #[]
   else
     let a := DensePoly.monicize
-      (DensePoly.gcd f (DensePoly.derivativeImpl f))
-    let v := f / a
-    let w := DensePoly.derivativeImpl f / a
+      (Scaled.gcd f (DensePoly.derivativeImpl f))
+    let v := (Scaled.divMod f a).1
+    let w := (Scaled.divMod (DensePoly.derivativeImpl f) a).1
     .factors f.leadingCoeff (loop v w 1 (f.natDegree + 1) #[])
 
 /-- Every factor array produced by the raw recurrence has strictly
@@ -265,26 +275,29 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
       have ha :
           DensePoly.Interpret.map φ hz
             (DensePoly.monicize
-              (DensePoly.gcd f (DensePoly.derivativeImpl f))) =
+              (Scaled.gcd f (DensePoly.derivativeImpl f))) =
             DensePoly.monicize
-              (DensePoly.gcd (DensePoly.Interpret.map φ hz f)
+              (Scaled.gcd (DensePoly.Interpret.map φ hz f)
                 (DensePoly.derivativeImpl
                   (DensePoly.Interpret.map φ hz f))) := by
         rw [DensePoly.Interpret.map_monicize φ hz hm hi,
-          DensePoly.Interpret.map_gcd φ hz hs hm hd, hderiv]
+          ← Scaled.gcd_map φ hz hs hm hi, hderiv]
+      have hdiv (p q : DensePoly E) :
+          (Scaled.divMod (DensePoly.Interpret.map φ hz p)
+            (DensePoly.Interpret.map φ hz q)).1 =
+            DensePoly.Interpret.map φ hz (Scaled.divMod p q).1 :=
+        congrArg Prod.fst (Scaled.divMod_map φ hz hs hm hi p q)
       simp only [decomposeRaw, hfalse,
         DensePoly.Interpret.map_isZero,
         DensePoly.Interpret.map_degree, hdegree, ↓reduceIte,
         Decomposition.map, DensePoly.Interpret.map_leading]
       simp only [Bool.false_eq_true, ↓reduceIte]
-      rw [← ha, ← hderiv,
-        ← DensePoly.Interpret.map_div φ hz hs hm hd,
-        ← DensePoly.Interpret.map_div φ hz hs hm hd]
+      rw [← ha, ← hderiv, hdiv, hdiv]
       have hloop := map_loop φ hz hs hm hd hi hn
-          (f / DensePoly.monicize
-            (DensePoly.gcd f (DensePoly.derivativeImpl f)))
-          (DensePoly.derivativeImpl f / DensePoly.monicize
-            (DensePoly.gcd f (DensePoly.derivativeImpl f)))
+          (Scaled.divMod f (DensePoly.monicize
+            (Scaled.gcd f (DensePoly.derivativeImpl f)))).1
+          (Scaled.divMod (DensePoly.derivativeImpl f) (DensePoly.monicize
+            (Scaled.gcd f (DensePoly.derivativeImpl f)))).1
           1 (f.natDegree + 1) (#[] : Array (DensePoly E × Nat))
       simp only [Array.map_empty] at hloop
       exact congrArg
@@ -523,9 +536,9 @@ theorem decompose_squarefree {K : Type u} [Lean.Grind.Field K] [LE K] [LT K] [St
         #[(DensePoly.monicize f, 1)] = #[(DensePoly.monicize f, 1)] := by
     cases fuel <;> simp only [loop, DensePoly.natDegree_C, ↓reduceIte]
   simp only [decompose, decomposeRaw, hfalse, Bool.false_eq_true,
-    Nat.ne_of_gt hdegree, ↓reduceIte, hgcd, hdivone]
+    Nat.ne_of_gt hdegree, ↓reduceIte, Scaled.gcd_field, Scaled.div_field, hgcd, hdivone]
   rw [loop]
-  simp only [Nat.ne_of_gt hdegree, ↓reduceIte, hsubtract, hgcdzero,
+  simp only [Nat.ne_of_gt hdegree, ↓reduceIte, Scaled.gcd_field, Scaled.div_field, hsubtract, hgcdzero,
     hnormalizedDegree, hdegree, hdivnormalized, hdivzero]
   exact congrArg (Decomposition.factors f.leadingCoeff) (hstop f.natDegree)
 

@@ -863,13 +863,15 @@ Two executable changes in `HexRealClosure/Algebraic.lean` target the
   gcd over the predecessor field. Over a tower, each `coeff / lead` in a
   quotient step is itself an inversion one level down. `Scaled.divMod`,
   `Scaled.gcd` and `Scaled.xgcdLeft` invert the divisor's leading coefficient
-  once per division. Each is literally the shared `DensePoly` operation for
-  the coefficient division `a / b := a * (1 / b)` (`Scaled.divMod_eq`,
+  once per division; Yun's decomposition uses the same gcd and exact
+  divisions. Each returns the same result as the shared `DensePoly` operation
+  for the coefficient division `a / b := a * b⁻¹` (`Scaled.divMod_eq`,
   `Scaled.gcd_eq`, `Scaled.xgcdLeft_eq`), so HexPoly is unchanged. The
   companion transports interpretation through that division
   (`Scaled.map_divMod`, `Scaled.map_gcd`, `Scaled.interpret_gcd`,
   `Scaled.interpret_bezout`); `cofactor_spec`, `cofactor_constant`,
-  `candidate_spec` and `denote_inv` keep their statements.
+  `candidate_spec` and `denote_inv` keep their conclusions and no longer take the
+  coefficient division hypothesis.
 - **Crossing linear signs.** A linear query whose finite endpoint signs are
   strict and opposite has its root `c` inside the interval. If that interval
   holds exactly one root of the squarefree defining polynomial `h`,
@@ -924,10 +926,12 @@ The inverse change helps the depth family, where element coefficients are
 themselves algebraic. It is 1.5% and 2.7% slower on `algebraic1` and
 `algebraic3`. Forming `1 / b` and then `a * (1 / b)` costs one more coefficient
 multiplication per division than a coefficient division `a * b⁻¹`; this is an
-unprofiled explanation, consistent with short quotients saving few inverses. Scaling by `b⁻¹` instead would remove that, but
-the inverse theorems would then no longer use the division hypothesis, and
-dropping it changes the signatures of `denote_inv` and `denote_div` across
-the downstream companion modules; that is left out. The sign change helps
+unprofiled explanation, consistent with short quotients saving few inverses.
+The measurements above are of the `a * (1 / b)` form. `Scaled` now scales by
+`b⁻¹`, which removes that multiplication. The inverse theorems (`candidate_spec`, `cofactor_spec`, `denote_inv`,
+`denote_div` and their tower, root-assembly and Yun consumers) no longer take the
+coefficient division hypothesis; `Context.field` and `Value` keep it in their
+signatures. The sign change helps
 every algebraic case. The generated-C entry counters of §Operation counters do
 not enter either changed site: on `algebraic2`, `algebraic4`, `depth2` and
 `depth3` every counter is identical before and after.

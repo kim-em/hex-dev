@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexRealClosure.Algebraic
+public import HexRealClosureTheory.Scaled
 public import HexRealClosureTheory.ExceptDecidableEq
 public import HexSignDetTheory.QueryHandle
 public import HexPolyTheory.Interpret
@@ -25,12 +26,12 @@ The sign layer is proved correct: `Context.signQuery_spec`, `Context.intervalSig
 `Context.singleSign?_spec` and `Context.signPoly_spec` show that the full sign computation, and each
 shortcut whenever it returns `some sign`, gives the sign of the interpreted value, and
 `Context.queryPoly_sign` and `Context.evalPoly_reduce` show query reduction and reduction by the
-defining polynomial preserve it. The `Scaled` lemmas relate the polynomial gcd and extended gcd
-computed by long division with a precomputed reciprocal of the divisor's leading coefficient to
-Mathlib's gcd and a Bézout identity when the interpretation also preserves coefficient division. On
+defining polynomial preserve it. Inversion uses the gcd and extended gcd of `Scaled`, which
+invert each divisor's leading coefficient once per division, interpreted in
+`HexRealClosureTheory.Scaled`. On
 elements, `Element.denote_add`, `Element.denote_mul`, `Element.denote_inv`, `Element.denote_div` and
 the related `denote` lemmas show the field operations are homomorphic (inversion and division also
-need preservation of coefficient division), while `Element.equal_spec` and `Element.compare_spec`
+need preservation of coefficient inversion), while `Element.equal_spec` and `Element.compare_spec`
 show equality and comparison agree with the interpreted values.
 -/
 
@@ -601,68 +602,6 @@ theorem Context.evalPoly_zero (context : Context E Ctx coeffSign parent) :
   simp [evalPoly]
 
 
-namespace Scaled
-
-/-! Interpretation of the once-inverted long division used by inversion. Each
-result is the shared `DensePoly` result for coefficient division
-`a / b := a * (1 / b)`, whose interpretation is ordinary division. -/
-
-omit [Zero E] [DecidableEq E] [Add E] [Sub E] [Neg E] [Inv E] [NatCast E] [DecidableEq K]
-  [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hm in
-private theorem reciprocal_hom (hd : ∀ a b : E, f (a / b) = f a / f b) :
-    ∀ a b : E, f (a * (1 / b)) = f a / f b := by
-  intro a b
-  rw [hm, hd, h1, ← div_eq_mul_one_div]
-
-omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hs hm in
-theorem map_divMod (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
-    let r := divMod p q
-    (DensePoly.Interpret.map f hz r.1, DensePoly.Interpret.map f hz r.2) =
-      DensePoly.divMod (DensePoly.Interpret.map f hz p) (DensePoly.Interpret.map f hz q) := by
-  have hr := reciprocal_hom f h1 hm hd
-  rw [divMod_eq]
-  let := reciprocal E
-  exact DensePoly.Interpret.map_divMod f hz hs hm hr p q
-
-omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hs hm in
-theorem map_gcd (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
-    DensePoly.Interpret.map f hz (gcd p q) =
-      DensePoly.gcd (DensePoly.Interpret.map f hz p) (DensePoly.Interpret.map f hz q) := by
-  have hr := reciprocal_hom f h1 hm hd
-  rw [gcd_eq]
-  let := reciprocal E
-  exact DensePoly.Interpret.map_gcd f hz hs hm hr p q
-
-omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hs hm in
-/-- `Scaled.gcd` is associated to Mathlib's gcd of the interpretations. -/
-theorem interpret_gcd (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
-    Associated (interpret f hz (gcd p q))
-      (EuclideanDomain.gcd (interpret f hz p) (interpret f hz q)) := by
-  have hr := reciprocal_hom f h1 hm hd
-  rw [gcd_eq]
-  let := reciprocal E
-  exact HexPolyTheory.Interpret.interpret_gcd f hz hs hm hr p q
-
-omit [Neg E] [Inv E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 ha hs hm in
-/-- The left coefficient of `Scaled.xgcdLeft` satisfies an interpreted Bézout
-identity with some right coefficient. -/
-theorem interpret_bezout (hd : ∀ a b : E, f (a / b) = f a / f b) (p q : DensePoly E) :
-    ∃ t : Polynomial K, interpret f hz (xgcdLeft p q).left * interpret f hz p +
-      t * interpret f hz q = interpret f hz (xgcdLeft p q).gcd := by
-  have hr := reciprocal_hom f h1 hm hd
-  rw [xgcdLeft_eq]
-  let := reciprocal E
-  refine ⟨interpret f hz (DensePoly.xgcd p q).right, ?_⟩
-  rw [DensePoly.xgcdLeft_left_eq_xgcd, DensePoly.xgcdLeft_gcd_eq_xgcd]
-  exact HexPolyTheory.Interpret.interpret_bezout f hz hs hm hr ha h1 p q
-
-end Scaled
-
 namespace Element
 
 variable {context : Context E Ctx coeffSign parent}
@@ -801,8 +740,8 @@ theorem compare_spec (a b : Element context) :
 
 variable (hd : ∀ a b, f (a / b) = f a / f b)
 
-omit [Neg E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hs hm hi hd in
+omit [Neg E] [NatCast E] [Div E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include hs hm hi in
 /-- The computed complementary factor transfers through a zero-reflecting
 coefficient interpretation, without injectivity or field laws on storage. -/
 theorem inverseFactors_map (head p : DensePoly E) :
@@ -813,7 +752,7 @@ theorem inverseFactors_map (head p : DensePoly E) :
   simp only [inverseFactors]
   split
   · next hsize =>
-    rw [← Scaled.map_gcd f hz h1 hs hm hd, ← DensePoly.Interpret.map_monicize f hz hm hi]
+    rw [← Scaled.map_gcd f hz hs hm hi, ← DensePoly.Interpret.map_monicize f hz hm hi]
     let G := DensePoly.Interpret.map f hz
       (DensePoly.monicize (Scaled.gcd head p))
     have hG : G.size = 1 := by simpa only [G, DensePoly.Interpret.map_size] using hsize
@@ -822,12 +761,12 @@ theorem inverseFactors_map (head p : DensePoly E) :
       intro hzero
       have h0 : G = 0 := by
         simp only [G, DensePoly.Interpret.map_monicize f hz hm hi,
-          Scaled.map_gcd f hz h1 hs hm hd, hzero, DensePoly.monicize_zero]
+          Scaled.map_gcd f hz hs hm hi, hzero, DensePoly.monicize_zero]
       rw [h0] at hG
       exact absurd hG (by simp [DensePoly.size_zero])
     have hmonic : G.Monic := by
       simpa only [G, DensePoly.Interpret.map_monicize f hz hm hi,
-        Scaled.map_gcd f hz h1 hs hm hd] using DensePoly.monicize_monic hraw
+        Scaled.map_gcd f hz hs hm hi] using DensePoly.monicize_monic hraw
     have hone : G = 1 := by
       rw [DensePoly.eq_C_leadingCoeff_of_size_one hG,
         DensePoly.leadingCoeff_eq_one_of_monic hmonic]
@@ -843,15 +782,15 @@ theorem inverseFactors_map (head p : DensePoly E) :
       (DensePoly.Interpret.map f hz head) 1 hne
     rw [DensePoly.mul_one_right_poly] at h
     exact h.symm
-  · have h := congrArg Prod.fst (Scaled.map_divMod f hz h1 hs hm hd
+  · have h := congrArg Prod.fst (Scaled.map_divMod f hz hs hm hi
       head (DensePoly.monicize
         (Scaled.gcd head p)))
     dsimp only at h
     rw [h, DensePoly.Interpret.map_monicize f hz hm hi,
-      Scaled.map_gcd f hz h1 hs hm hd]
+      Scaled.map_gcd f hz hs hm hi]
 
 omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hs hm hi hd in
+include hs hm hi in
 /-- The complementary factor of an element, through the interpretation. -/
 theorem cofactor_map (a : Element context) :
     DensePoly.Interpret.map f hz a.inverseFactor.2 =
@@ -859,11 +798,10 @@ theorem cofactor_map (a : Element context) :
         (DensePoly.monicize (DensePoly.gcd
           (DensePoly.Interpret.map f hz context.root.raw.head)
           (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
-  exact inverseFactors_map (f := f) (hz := hz) (h1 := h1) (hs := hs) (hm := hm) (hi := hi)
-    (hd := hd) _ _
+  exact inverseFactors_map (f := f) (hz := hz) (hs := hs) (hm := hm) (hi := hi) _ _
 
 set_option maxHeartbeats 800000 in
-include hi hd in
+include hi in
 /-- The actual gcd split keeps the selected root in the complementary factor,
 which is squarefree and relatively prime to the nonzero operand. -/
 theorem cofactor_spec (a : Element context)
@@ -927,12 +865,12 @@ theorem cofactor_spec (a : Element context)
       exact dvd_add (dvd_mul_of_dvd_right hz_p _) (dvd_mul_of_dvd_right hz_q _)
     exact hrel hz_h hz_g
   have hh : interpret f hz a.inverseFactor.2 = toPolynomial h := by
-    rw [interpret_map, a.cofactor_map f hz h1 hs hm hi hd]
+    rw [interpret_map, a.cofactor_map f hz hs hm hi]
   rw [Context.evalPoly, hh, interpret_map]
   exact ⟨hhzero, hsq.of_mul_left, hcoprime⟩
 
 set_option maxHeartbeats 800000 in
-include hi hd in
+include hi in
 /-- The one-sided extended gcd returned for the complementary factor is an
 actual nonzero constant polynomial over the stored predecessor coefficients. -/
 theorem cofactor_constant (a : Element context)
@@ -942,14 +880,14 @@ theorem cofactor_constant (a : Element context)
   let q := a.polynomial
   let h := a.inverseFactor.2
   let eg := Scaled.xgcdLeft q h
-  have hcoprime := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).2.2
+  have hcoprime := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hne).2.2
   have hunit : IsUnit (EuclideanDomain.gcd (interpret f hz q) (interpret f hz h)) :=
     EuclideanDomain.gcd_isUnit_iff.mpr hcoprime.symm.isCoprime
   have hge : eg.gcd = Scaled.gcd q h := Scaled.xgcdLeft_gcd q h
   have hassoc : Associated (interpret f hz eg.gcd)
       (EuclideanDomain.gcd (interpret f hz q) (interpret f hz h)) := by
     rw [hge]
-    exact Scaled.interpret_gcd f hz h1 hs hm hd q h
+    exact Scaled.interpret_gcd f hz hs hm hi q h
   have hunit' : IsUnit (interpret f hz eg.gcd) := hassoc.isUnit_iff.mpr hunit
   have heg : eg.gcd ≠ 0 := by
     intro hzero
@@ -967,7 +905,7 @@ theorem cofactor_constant (a : Element context)
     DensePoly.eq_C_leadingCoeff_of_size_one hsize⟩
 
 set_option maxHeartbeats 800000 in
-include hi hd in
+include hi in
 /-- The exact scaled Bézout coefficient computed by inversion is the inverse
 at the selected root; no successful split or constant gcd is assumed. -/
 theorem candidate_spec (a : Element context)
@@ -986,7 +924,7 @@ theorem candidate_spec (a : Element context)
         (a.denote f hz h1 ha hs hm hnat hsign)⁻¹ := by
     intro h hroot c hc hgcd
     let eg := Scaled.xgcdLeft a.polynomial h
-    obtain ⟨t, hbez⟩ := Scaled.interpret_bezout f hz h1 ha hs hm hd a.polynomial h
+    obtain ⟨t, hbez⟩ := Scaled.interpret_bezout f hz h1 ha hs hm hi a.polynomial h
     have he := congrArg (fun p : Polynomial K => p.eval x) hbez
     simp only [Polynomial.eval_add, Polynomial.eval_mul] at he
     have hp : (interpret f hz eg.left).eval x * a.denote f hz h1 ha hs hm hnat hsign = f c := by
@@ -1022,11 +960,11 @@ theorem candidate_spec (a : Element context)
     exact scaled context.root.raw.head (context.evalPoly_head f hz h1 ha hs hm hnat hsign)
       _ (DensePoly.leadingCoeff_ne_zero_of_pos_size _ (by rw [hsize]; exact Nat.one_pos))
       (DensePoly.eq_C_leadingCoeff_of_size_one hsize)
-  · obtain ⟨c, hc, hgcd⟩ := a.cofactor_constant f hz h1 ha hs hm hnat hsign hi hd hne
+  · obtain ⟨c, hc, hgcd⟩ := a.cofactor_constant f hz h1 ha hs hm hnat hsign hi hne
     exact scaled a.inverseFactor.2
-      (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).1 c hc hgcd
+      (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hne).1 c hc hgcd
 
-include hn hi hd in
+include hn hi in
 /-- Inversion is total, fixes canonical zero, and inverts every nonzero value. -/
 theorem denote_inv (a : Element context) :
     (a⁻¹).denote f hz h1 ha hs hm hnat hsign =
@@ -1039,20 +977,20 @@ theorem denote_inv (a : Element context) :
     rw [ha0, denote_zero, inv_zero]
   | some p =>
     rw [denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi]
-    apply candidate_spec f hz h1 ha hs hm hnat hsign hi hd a
+    apply candidate_spec f hz h1 ha hs hm hnat hsign hi a
     intro hzero
     have hsignzero : a.sign = 0 := by
       rw [a.sign_spec f hz h1 ha hs hm hnat hsign hn hi, hzero]
       simp only [_root_.sign_zero, SignType.coe_zero]
     exact p.nonzero (by simpa only [sign, h] using hsignzero)
 
-include hn hi hd in
+include hn hi in
 theorem denote_div (a b : Element context) :
     (a / b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign / b.denote f hz h1 ha hs hm hnat hsign := by
   change (a * b⁻¹).denote f hz h1 ha hs hm hnat hsign = _
   rw [denote_mul f hz h1 ha hs hm hnat hsign hn hi,
-    denote_inv f hz h1 ha hs hm hnat hsign hn hi hd, div_eq_mul_inv]
+    denote_inv f hz h1 ha hs hm hnat hsign hn hi, div_eq_mul_inv]
 
 end Element
 

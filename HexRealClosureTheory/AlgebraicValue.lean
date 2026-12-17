@@ -45,8 +45,11 @@ variable (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
 variable (hd : ∀ a b, f (a / b) = f a / f b)
 
 /-- The selected values form a genuine subfield; closure follows from the
-actual executable operations, rather than field laws on representatives. -/
-@[expose] noncomputable def Context.field (context : Context E Ctx coeffSign parent) : Subfield K where
+actual executable operations, rather than field laws on representatives. The
+coefficient division law is kept in the signature of this subfield and of `Value`;
+the closure proofs do not use it. -/
+@[expose] noncomputable def Context.field (_hd : ∀ a b, f (a / b) = f a / f b)
+    (context : Context E Ctx coeffSign parent) : Subfield K where
   carrier := Set.range (Element.denote f hz h1 ha hs hm hnat hsign (context := context))
   zero_mem' := ⟨0, Element.denote_zero f hz h1 ha hs hm hnat hsign⟩
   one_mem' := ⟨1, Element.denote_one f hz h1 ha hs hm hnat hsign hn hi⟩
@@ -61,7 +64,7 @@ actual executable operations, rather than field laws on representatives. -/
     exact ⟨x * y, Element.denote_mul f hz h1 ha hs hm hnat hsign hn hi x y⟩
   inv_mem' := by
     rintro a ⟨x, rfl⟩
-    exact ⟨x⁻¹, Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi hd x⟩
+    exact ⟨x⁻¹, Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi x⟩
 
 /-- Mathematical selected values, with the field and order inherited from
 their image subfield. Core constructors do not consume these semantic laws. -/
@@ -149,7 +152,7 @@ theorem toValue_inv (a : Element context) :
     (a⁻¹).toValue f hz h1 ha hs hm hnat hsign hn hi hd =
       (a.toValue f hz h1 ha hs hm hnat hsign hn hi hd)⁻¹ := by
   apply Subtype.ext
-  exact denote_inv f hz h1 ha hs hm hnat hsign hn hi hd a
+  exact denote_inv f hz h1 ha hs hm hnat hsign hn hi a
 
 include hn hi hd in
 theorem toValue_div (a b : Element context) :
@@ -157,7 +160,7 @@ theorem toValue_div (a b : Element context) :
       a.toValue f hz h1 ha hs hm hnat hsign hn hi hd /
         b.toValue f hz h1 ha hs hm hnat hsign hn hi hd := by
   apply Subtype.ext
-  exact denote_div f hz h1 ha hs hm hnat hsign hn hi hd a b
+  exact denote_div f hz h1 ha hs hm hnat hsign hn hi a b
 
 include hn hi hd in
 theorem toValue_nat (n : Nat) :

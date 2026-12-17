@@ -37,7 +37,7 @@ variable (hsign : ∀ a, coeffSign a = (SignType.sign (f a) : Int))
 variable (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
 variable (hd : ∀ a b, f (a / b) = f a / f b)
 
-include hn hi hd in
+include hn hi in
 /-- Successful root assembly over stored algebraic values lists exactly the
 roots of the interpreted input, with their original multiplicities. -/
 theorem Context.assemble_spec (context : Context E Ctx coeffSign parent)
@@ -70,11 +70,11 @@ theorem Context.assemble_spec (context : Context E Ctx coeffSign parent)
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi)
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_neg f hz h1 ha hs hm hnat hsign hn hi)
-    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi hd)
-    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi hd)
+    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi)
+    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi)
     p accepted x label
 
-include hn hi hd in
+include hn hi in
 /-- Successful root assembly over stored algebraic values emits each
 mathematical root once. -/
 theorem Context.assemble_nodup (context : Context E Ctx coeffSign parent)
@@ -101,8 +101,8 @@ theorem Context.assemble_nodup (context : Context E Ctx coeffSign parent)
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi)
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_neg f hz h1 ha hs hm hnat hsign hn hi)
-    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi hd)
-    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi hd)
+    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi)
+    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi)
     p accepted
 
 /-- The separate all-roots result over actual algebraic coefficients is

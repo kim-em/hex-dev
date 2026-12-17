@@ -49,7 +49,7 @@ noncomputable abbrev Context.nextDenote : Element (first.extend root) → K :=
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi (context := first))
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi (context := first))
 
-include hn hi hd in
+include hn hi in
 /-- The first level's zero reflection and arithmetic suffice for the second
 level's actual gcd/cofactor inverse. -/
 theorem Context.next_inv (a : Element (first.extend root)) :
@@ -64,10 +64,9 @@ theorem Context.next_inv (a : Element (first.extend root)) :
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi (context := first))
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi (context := first))
     (Element.denote_neg f hz h1 ha hs hm hnat hsign hn hi (context := first))
-    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi hd (context := first))
-    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi hd (context := first)) a
+    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi (context := first)) a
 
-include hn hi hd in
+include hn hi in
 theorem Context.next_zero (a : Element (first.extend root)) :
     first.nextDenote f hz h1 ha hs hm hnat hsign hn hi root a = 0 ↔ a = 0 :=
   Element.denote_eq_zero (Element.denote f hz h1 ha hs hm hnat hsign (context := first))
@@ -79,9 +78,9 @@ theorem Context.next_zero (a : Element (first.extend root)) :
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi (context := first))
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi (context := first))
     (Element.denote_neg f hz h1 ha hs hm hnat hsign hn hi (context := first))
-    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi hd (context := first)) a
+    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi (context := first)) a
 
-include hn hi hd in
+include hn hi in
 theorem Context.next_sign (a : Element (first.extend root)) :
     a.sign = (SignType.sign (first.nextDenote f hz h1 ha hs hm hnat hsign hn hi root a) : Int) :=
   Element.sign_spec (Element.denote f hz h1 ha hs hm hnat hsign (context := first))
@@ -93,7 +92,7 @@ theorem Context.next_sign (a : Element (first.extend root)) :
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi (context := first))
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi (context := first))
     (Element.denote_neg f hz h1 ha hs hm hnat hsign hn hi (context := first))
-    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi hd (context := first)) a
+    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi (context := first)) a
 
 /-- info: 'Hex.RealClosure.Algebraic.Context.next_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

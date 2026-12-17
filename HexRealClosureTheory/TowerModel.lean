@@ -242,9 +242,9 @@ noncomputable def root : Model (.pack (.root chain descriptor frame encoded)) K 
   neg := Algebraic.Element.denote_neg model.value model.zero_iff model.one model.add
     model.sub model.mul model.nat model.sign model.neg model.inv
   inv := Algebraic.Element.denote_inv model.value model.zero_iff model.one model.add
-    model.sub model.mul model.nat model.sign model.neg model.inv model.div
+    model.sub model.mul model.nat model.sign model.neg model.inv
   div := Algebraic.Element.denote_div model.value model.zero_iff model.one model.add
-    model.sub model.mul model.nat model.sign model.neg model.inv model.div
+    model.sub model.mul model.nat model.sign model.neg model.inv
   sign := Algebraic.Element.sign_spec model.value model.zero_iff model.one model.add
     model.sub model.mul model.nat model.sign model.neg model.inv
 

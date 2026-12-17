@@ -36,8 +36,8 @@ variable (h1 : f 1 = 1) (hs : ∀ a b, f (a - b) = f a - f b)
 variable (hm : ∀ a b, f (a * b) = f a * f b)
 variable (hi : ∀ a, f a⁻¹ = (f a)⁻¹) (hd : ∀ a b, f (a / b) = f a / f b)
 
-omit [Neg E] [NatCast E] in
-include hz h1 hs hm hi hd in
+omit [Neg E] [NatCast E] [Div E] in
+include hz hs hm hi in
 /-- At a root of the defining polynomial where the operand does not vanish,
 the complementary factor vanishes and divides the defining polynomial. -/
 theorem inverseFactors_spec (head p : DensePoly E) (x : K)
@@ -49,8 +49,7 @@ theorem inverseFactors_spec (head p : DensePoly E) (x : K)
   let g := DensePoly.monicize (DensePoly.gcd P q)
   let h := (DensePoly.divMod P g).1
   have hmap : DensePoly.Interpret.map f hz (inverseFactors head p).2 = h := by
-    exact inverseFactors_map (f := f) (hz := hz) (h1 := h1) (hs := hs) (hm := hm) (hi := hi)
-      (hd := hd) head p
+    exact inverseFactors_map (f := f) (hz := hz) (hs := hs) (hm := hm) (hi := hi) head p
   have hq : q ≠ 0 := by
     intro hzero
     apply nonzero
@@ -128,8 +127,8 @@ theorem cofactor_domain (m : Model first.context K) (p : DensePoly first.context
   have member := (descriptor.root_spec m.value m.zero_iff m.one m.add m.sub m.mul m.nat m.sign).1
   rw [Tarski.mem_rootsIn_iff _ hne] at member
   obtain ⟨hroot, hinside⟩ := member
-  obtain ⟨hzero, hdvd⟩ := Algebraic.Element.inverseFactors_spec m.value m.zero_iff m.one m.sub m.mul
-    m.inv m.div descriptor.raw.head p _ hroot nonzero
+  obtain ⟨hzero, hdvd⟩ := Algebraic.Element.inverseFactors_spec m.value m.zero_iff m.sub m.mul
+    m.inv descriptor.raw.head p _ hroot nonzero
   have hcne : interpret m.value m.zero_iff (cofactor (descriptor := descriptor) p) ≠ 0 := by
     intro h0
     apply hne

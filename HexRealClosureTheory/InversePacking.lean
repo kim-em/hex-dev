@@ -190,7 +190,7 @@ theorem Inverse.build?_success
   have inverseValue : entry.value.denote f hz h1 ha hs hm hnat hsign =
       (argument.denote f hz h1 ha hs hm hnat hsign)⁻¹ := by
     rw [entry.native, Element.denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi, candidate]
-    exact argument.candidate_spec f hz h1 ha hs hm hnat hsign hi hd valueNonzero
+    exact argument.candidate_spec f hz h1 ha hs hm hnat hsign hi valueNonzero
   let query := argument.polynomial * entry.value.polynomial - 1
   have equation : context.evalPoly f hz h1 ha hs hm hnat hsign query = 0 := by
     unfold query Context.evalPoly
