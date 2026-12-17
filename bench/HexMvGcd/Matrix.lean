@@ -181,6 +181,121 @@ def runSparseCoprime8Eval (_ : Unit) : IO UInt64 := do
     requireCoprimeRoute (sparseRouteCoprime 8 128)
   return evalImages input
 
+/-- The route-1 operation bound, through the probe route 1 itself runs
+(`probeVars` at the first word prime, seed `0`): for each variable, one
+univariate image of each input and the gcd of the two images: the input
+evaluations and image gcds of the SPEC's reference cost. The proposal and
+the check each perform this work once, so a route-1 call is bounded by about
+twice this arm plus the structural reduction, the declined prepass and the
+scalar Bézout weights. The hash mixes the number of probes and every probe
+point. -/
+def imageGcds {n : Nat} (input : P (n + 1) Int × P (n + 1) Int) : UInt64 :=
+  match wordPrimes with
+  | [] => 0
+  | prime :: _ =>
+      letI : ZMod64.Bounds prime.m := prime.bounds
+      match (probeVars prime (intCoeffHom prime) input.1 input.2
+          (List.finRange (n + 1)) (Rand.ofSeed 0)).1 with
+      | .error _ => 1
+      | .ok probes =>
+          probes.foldl (fun acc probe =>
+            match probe with
+            | none => mixHash acc 3
+            | some point => (List.finRange n).foldl
+                (fun acc j => mixHash acc (hash (point j).toNat)) acc) 7
+
+initialize routeDense2 : IO.Ref (Option (P 2 Int × P 2 Int)) ← IO.mkRef none
+initialize routeDense4 : IO.Ref (Option (P 4 Int × P 4 Int)) ← IO.mkRef none
+initialize routeDense6 : IO.Ref (Option (P 6 Int × P 6 Int)) ← IO.mkRef none
+initialize routeSparse2 : IO.Ref (Option (P 2 Int × P 2 Int)) ← IO.mkRef none
+initialize routeSparse4 : IO.Ref (Option (P 4 Int × P 4 Int)) ← IO.mkRef none
+initialize routeSparse6 : IO.Ref (Option (P 6 Int × P 6 Int)) ← IO.mkRef none
+initialize routeSparse8d32 : IO.Ref (Option (P 8 Int × P 8 Int)) ← IO.mkRef none
+
+def runRouteDense2 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached routeDense2 fun _ => requireCoprimeRoute (denseRouteCoprime 2))
+def runRouteDense4 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached routeDense4 fun _ => requireCoprimeRoute (denseRouteCoprime 4))
+def runRouteDense6 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached routeDense6 fun _ => requireCoprimeRoute (denseRouteCoprime 6))
+def runRouteSparse2 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached routeSparse2 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 2 128))
+def runRouteSparse4 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached routeSparse4 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 4 128))
+def runRouteSparse6 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached routeSparse6 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 6 128))
+def runRouteSparse8d32 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached routeSparse8d32 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 8 32))
+
+def runRouteDense2Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeDense2 fun _ => requireCoprimeRoute (denseRouteCoprime 2))
+def runRouteDense4Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeDense4 fun _ => requireCoprimeRoute (denseRouteCoprime 4))
+def runRouteDense6Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeDense6 fun _ => requireCoprimeRoute (denseRouteCoprime 6))
+def runDenseCoprime8Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached denseCoprime8 fun _ =>
+    requireCoprimeRoute (denseRouteCoprime 8))
+def runRouteSparse2Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeSparse2 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 2 128))
+def runRouteSparse4Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeSparse4 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 4 128))
+def runRouteSparse6Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeSparse6 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 6 128))
+def runSparseCoprime8Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeSparse8 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 8 128))
+def runRouteSparse8d32Ref (_ : Unit) : IO UInt64 := do
+  return imageGcds (← getCached routeSparse8d32 fun _ =>
+    requireCoprimeRoute (sparseRouteCoprime 8 32))
+
+def routeConfig : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 5, maxSecondsPerCall := 4.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+
+/- Route 1 beyond arity 8: dense pairs at arities 2, 4 and 6, sparse degree-128
+pairs at arities 2, 4 and 6, and a sparse arity-8 pair at degree 32. Each has an
+`imageGcds` arm, the operation bound: route 1 should stay within a small
+constant of it at every arity and degree. -/
+setup_fixed_benchmark runRouteDense2 where
+  { routeConfig with expectedHash := some 0xc27ccbde88f7ee1a }
+setup_fixed_benchmark runRouteDense4 where
+  { routeConfig with expectedHash := some 0xcb20c1eb884c258c }
+setup_fixed_benchmark runRouteDense6 where
+  { routeConfig with expectedHash := some 0xe471bb0a9f420adf }
+setup_fixed_benchmark runRouteSparse2 where
+  { routeConfig with expectedHash := some 0xc27ccbde88f7ee1a }
+setup_fixed_benchmark runRouteSparse4 where
+  { routeConfig with expectedHash := some 0xcb20c1eb884c258c }
+setup_fixed_benchmark runRouteSparse6 where
+  { routeConfig with expectedHash := some 0xe471bb0a9f420adf }
+setup_fixed_benchmark runRouteSparse8d32 where
+  { routeConfig with expectedHash := some 0x9389fe94a31dd629 }
+setup_fixed_benchmark runRouteDense2Ref where
+  { routeConfig with expectedHash := some 0xa9107530eefd728d }
+setup_fixed_benchmark runRouteDense4Ref where
+  { routeConfig with expectedHash := some 0xd490dc1c1719be71 }
+setup_fixed_benchmark runRouteDense6Ref where
+  { routeConfig with expectedHash := some 0x697680df07ce1dbd }
+setup_fixed_benchmark runDenseCoprime8Ref where
+  { routeConfig with expectedHash := some 0x19ecdbc893ec617b }
+setup_fixed_benchmark runRouteSparse2Ref where
+  { routeConfig with expectedHash := some 0xa9107530eefd728d }
+setup_fixed_benchmark runRouteSparse4Ref where
+  { routeConfig with expectedHash := some 0xd490dc1c1719be71 }
+setup_fixed_benchmark runRouteSparse6Ref where
+  { routeConfig with expectedHash := some 0x697680df07ce1dbd }
+setup_fixed_benchmark runSparseCoprime8Ref where
+  { routeConfig with expectedHash := some 0x19ecdbc893ec617b }
+setup_fixed_benchmark runRouteSparse8d32Ref where
+  { routeConfig with expectedHash := some 0x19ecdbc893ec617b }
 /-- The route-1 certificate of a reduced coprime pair, cached for the replay arm. -/
 def coprimeCert {n : Nat} (input : P n Int × P n Int) :
     Option (P n Int × P n Int × GcdCert n Int Mono.lex) := do
@@ -299,4 +414,36 @@ The fixed registration pins the hardest observed `3m1-to-5` input; 8 s is 3.33×
 setup_fixed_benchmark runSquarefree3m1to5 where
   mode3Config 0x664d8f4f4d3e40ef 20.0
 
+/-! # Second sizes
+
+Each fixed-budget family above has a second canonical size, so the record
+holds time and memory at two points of its range. -/
+
+initialize denseGcd4d5B : IO.Ref (Option (P 4 Int × P 4 Int)) ← IO.mkRef none
+initialize sparseStress5d64 : IO.Ref (Option (P 5 Int × P 5 Int)) ← IO.mkRef none
+initialize rationalGcd4d5B : IO.Ref (Option (P 4 Rat × P 4 Rat)) ← IO.mkRef none
+initialize squarefree3m1to3 : IO.Ref (P 3 Int) ←
+  IO.mkRef (squarefreeShape 3 [1, 2, 3])
+
+def runDenseGcd4d5 (_ : Unit) : IO UInt64 := do
+  return runBrownPair (← getCached denseGcd4d5B fun _ => denseGcd 4 5)
+def runSparseStress5d64 (_ : Unit) : IO UInt64 := do
+  return runIntPair (← getCached sparseStress5d64 fun _ => sparseGapGcd 5 64)
+def runRationalGcd4d5 (_ : Unit) : IO UInt64 := do
+  return runRatPair (← getCached rationalGcd4d5B fun _ => rationalGcd 4 5)
+def runSquarefree3m1to3 (_ : Unit) : IO UInt64 := do
+  return runSquarefree (← squarefree3m1to3.get)
+
+def secondConfig : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 3, maxSecondsPerCall := 60.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+
+setup_fixed_benchmark runDenseGcd4d5 where
+  { secondConfig with expectedHash := some 0xa56be5fdc3e32b20 }
+setup_fixed_benchmark runSparseStress5d64 where
+  { secondConfig with expectedHash := some 0xbd6798d21ee1b1e0 }
+setup_fixed_benchmark runRationalGcd4d5 where
+  { secondConfig with expectedHash := some 0x7a6eed34dac1cd4b }
+setup_fixed_benchmark runSquarefree3m1to3 where
+  { secondConfig with expectedHash := some 0x7c3aaf8518381ec6 }
 end Hex.MvGcdBench.Matrix

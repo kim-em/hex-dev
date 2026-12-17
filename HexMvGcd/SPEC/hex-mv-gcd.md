@@ -1891,8 +1891,10 @@ Families chosen to isolate each core route:
 
 - **Coprime pairs**, 2 to 8 variables, dense and sparse. Decides whether
   route 1 works. The required property is that the time is a small
-  multiple of the time to evaluate the inputs `n` times. A regression
-  means an interpolation is running when it should not.
+  multiple of route 1's operation bound: the `n` input evaluations to
+  univariate images plus the `n` image gcds at degree `d`, which the
+  proposal and the check each perform once. A regression means an
+  interpolation is running when it should not.
 - **Dense gcds**, 3 to 5 variables, degree 5 to 20 in each. Route 3.
 - **Sparse stress**, 5 to 12 variables, high degree, few terms. The
   Zippel route.

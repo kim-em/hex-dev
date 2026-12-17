@@ -511,6 +511,51 @@ setup_fixed_benchmark runSquarefreeFixed where {
   expectedHash := some 0x5262547c4fa35a9e
 }
 
+/-! # Second public size
+
+The public operations on `prepPublic 6`, the second size of the shared public
+input: the same common factor with dense degree-6 cofactor boxes. -/
+
+initialize public6 : IO.Ref PublicInput ← IO.mkRef (prepPublic 6)
+
+def runContentIn6 (_ : Unit) : IO UInt64 := do return runContentIn (← public6.get)
+def runPrimPartIn6 (_ : Unit) : IO UInt64 := do return runPrimPartIn (← public6.get)
+def runGcd6 (_ : Unit) : IO UInt64 := do return runGcd (← public6.get)
+def runCofactors6 (_ : Unit) : IO UInt64 := do return runCofactors (← public6.get)
+def runIsCoprime6 (_ : Unit) : IO UInt64 := do return runIsCoprime (← public6.get)
+def runGcdList6 (_ : Unit) : IO UInt64 := do return runGcdList (← public6.get)
+def runLcm6 (_ : Unit) : IO UInt64 := do return runLcm (← public6.get)
+def runSqfDecomp6 (_ : Unit) : IO UInt64 := do return runSqfDecomp (← public6.get)
+def runRadical6 (_ : Unit) : IO UInt64 := do return runRadical (← public6.get)
+def runIsSquarefree6 (_ : Unit) : IO UInt64 := do return runIsSquarefree (← public6.get)
+
+def secondPublicConfig : LeanBench.FixedBenchmarkConfig :=
+  { repeats := 3, maxSecondsPerCall := 30.0, warmupFirstIter := true,
+    tags := #[scheduledHardwareTag] }
+
+setup_fixed_benchmark runContentIn6 where
+  { secondPublicConfig with expectedHash := some 0xd1f9ea943ea7ea73 }
+setup_fixed_benchmark runPrimPartIn6 where
+  { secondPublicConfig with expectedHash := some 0x6233ac39d7f52f17 }
+setup_fixed_benchmark runGcd6 where
+  { secondPublicConfig with expectedHash := some 0x1a55d7eea73bbb3 }
+setup_fixed_benchmark runCofactors6 where
+  { secondPublicConfig with expectedHash := some 0xf33df2d2fbb951f9 }
+setup_fixed_benchmark runIsCoprime6 where
+  { secondPublicConfig with expectedHash := some 0xd }
+setup_fixed_benchmark runGcdList6 where
+  { secondPublicConfig with expectedHash := some 0x1a55d7eea73bbb3 }
+setup_fixed_benchmark runLcm6 where
+  { secondPublicConfig with expectedHash := some 0x8f8c253b96d4dbfc }
+setup_fixed_benchmark runSqfDecomp6 where
+  { secondPublicConfig with expectedHash := some 0x24b577553788f8ae }
+setup_fixed_benchmark runRadical6 where
+  { secondPublicConfig with expectedHash := some 0x8f8c253b96d4dbfc }
+setup_fixed_benchmark runIsSquarefree6 where
+  { secondPublicConfig with expectedHash := some 0xd }
+/- The second size of the swell family, degree 3. -/
+setup_fixed_benchmark runSwell3 where
+  { secondPublicConfig with expectedHash := some 0x9fac850485b60c86 }
 /-! # FLINT comparator registrations
 
 The pair returns the same canonical sparse term list, so `compare` also checks
