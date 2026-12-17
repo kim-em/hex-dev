@@ -661,16 +661,16 @@ def addBlock (q : Quantifier) : List (Quantifier × Nat) → List (Quantifier ×
   | (q', b) :: bs => if q == q' then (q, b + 1) :: bs else (q, 1) :: (q', b) :: bs
   | [] => [(q, 1)]
 
-/-- `blocks` as a right fold, which compiled code runs at constant native stack
+/-- `blocks` as a right fold, which compiled code runs at bounded native stack
 (`blocks_eq_blocksImpl`). -/
-def blocksImpl (qs : List Quantifier) : List (Quantifier × Nat) := qs.foldr addBlock []
+def blocksImpl (qs : List Quantifier) : List (Quantifier × Nat) := foldrCut addBlock [] 64 qs
 
 @[csimp] theorem blocks_eq_blocksImpl : @blocks = @blocksImpl := by
   funext qs
   induction qs with
   | nil => rfl
   | cons q qs ih =>
-    simp only [blocks, blocksImpl, List.foldr_cons] at ih ⊢
+    simp only [blocks, blocksImpl, foldrCut_eq, List.foldr_cons] at ih ⊢
     rw [← ih]
     cases blocks qs <;> rfl
 
@@ -1122,7 +1122,8 @@ theorem qeStepsM_id (budget : Budget) :
 /-- `Kernel.qeBlocks`, running `tick` before each candidate and test point, and
 `note n j ψ` after each step of the block starting at `n` that eliminates
 coordinate `j`, leaving `ψ`. The blocks run innermost first from a list of steps
-(`Kernel.blockSteps`), at constant native stack. -/
+(`Kernel.blockSteps`), at constant native stack in the compiled `Id` and `EIO`
+specializations. -/
 def qeBlocksM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → Nat → Formula → m Unit)
     (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat)) (plan : List (List Nat))
     (φ : Formula) : m Kernel.Outcome :=

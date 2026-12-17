@@ -135,20 +135,35 @@ def isFalse : Formula → Bool
 theorem isFalse_iff (p : Formula) : isFalse p = true ↔ p = .ff := by
   cases p <;> simp [isFalse]
 
+/-- `List.foldr f b as`, recursing natively through the first `k` elements and folding the
+rest with core's array-based `List.foldr`, so that short lists skip the array copy and long
+ones run at bounded native stack (`foldrCut_eq`). -/
+def foldrCut {α β : Type} (f : α → β → β) (b : β) : Nat → List α → β
+  | _, [] => b
+  | 0, as => as.foldr f b
+  | k + 1, a :: as => f a (foldrCut f b k as)
+
+theorem foldrCut_eq {α β : Type} (f : α → β → β) (b : β) :
+    ∀ k (as : List α), foldrCut f b k as = as.foldr f b
+  | 0, [] => rfl
+  | _ + 1, [] => rfl
+  | 0, _ :: _ => rfl
+  | k + 1, a :: as => by rw [foldrCut, foldrCut_eq f b k as]; rfl
+
 /-- Disjunction of a list. -/
 def mkOrList : List Formula → Formula
   | [] => .ff
   | p :: ps => mkOr p (mkOrList ps)
 
-/-- `mkOrList` as a right fold, which compiled code runs at constant native stack
+/-- `mkOrList` as a right fold, which compiled code runs at bounded native stack
 (`mkOrList_eq_mkOrListImpl`). -/
-def mkOrListImpl (ps : List Formula) : Formula := ps.foldr mkOr .ff
+def mkOrListImpl (ps : List Formula) : Formula := foldrCut mkOr .ff 64 ps
 
 @[csimp] theorem mkOrList_eq_mkOrListImpl : @mkOrList = @mkOrListImpl := by
   funext ps
   induction ps with
   | nil => rfl
-  | cons p ps ih => simp only [mkOrList, mkOrListImpl, List.foldr_cons] at ih ⊢; rw [ih]
+  | cons p ps ih => simp only [mkOrList, mkOrListImpl, foldrCut_eq, List.foldr_cons] at ih ⊢; rw [ih]
 
 namespace Formula
 

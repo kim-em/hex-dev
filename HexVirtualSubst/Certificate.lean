@@ -998,7 +998,8 @@ theorem prefixStepsM_id (budget : Budget) (maxRows : Nat) :
     exact prefixStepsM_id budget maxRows _ ss
 
 /-- `Kernel.checkPrefix`, running `tick` before each step's check. The steps run innermost
-first from a list (`Kernel.prefixSteps`), at constant native stack. -/
+first from a list (`Kernel.prefixSteps`), at constant native stack in the compiled `Id` and `EIO`
+specializations. -/
 def checkPrefixM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
     (φ : Formula) (cert : List Proposal) (budget : Budget := {}) (maxRows : Nat := 100000) :
     m (Option Formula) :=
@@ -1060,7 +1061,8 @@ def produceSteps {m : Type → Type} [Monad m] (tick : m Unit) (φ : Formula) (b
 before each elimination and each replay check: eliminate innermost first,
 simplifying each output, and keep the exact output when the simplification
 would exceed the replay budget. Returns `none` when an elimination declines. The quantifiers
-run innermost first from a list (`produceSteps`), at constant native stack. -/
+run innermost first from a list (`produceSteps`), at constant native stack in
+the compiled `Id` and `EIO` specializations. -/
 def produceM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
     (φ : Formula) (budget : Budget := {}) (maxRows : Nat := 100000) :
     m (Option (List Proposal)) :=

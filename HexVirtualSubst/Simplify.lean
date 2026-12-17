@@ -207,10 +207,10 @@ def join (conj : Bool) : List Formula → Formula
   | [φ] => φ
   | φ :: φs => if conj then mkAnd φ (join conj φs) else mkOr φ (join conj φs)
 
-/-- `join` as a right fold, which compiled code runs at constant native stack
+/-- `join` as a right fold, which compiled code runs at bounded native stack
 (`join_eq_joinImpl`): the unit is absorbed by the last element. -/
 def joinImpl (conj : Bool) (φs : List Formula) : Formula :=
-  φs.foldr (fun φ ψ => if conj then mkAnd φ ψ else mkOr φ ψ) (if conj then .tt else .ff)
+  foldrCut (fun φ ψ => if conj then mkAnd φ ψ else mkOr φ ψ) (if conj then .tt else .ff) 64 φs
 
 @[csimp] theorem join_eq_joinImpl : @join = @joinImpl := by
   funext conj φs
@@ -219,7 +219,7 @@ def joinImpl (conj : Bool) (φs : List Formula) : Formula :=
   | cons φ φs ih =>
     cases φs with
     | nil => cases conj <;> cases φ <;> rfl
-    | cons ψ φs => simp only [join, joinImpl, List.foldr_cons] at ih ⊢; rw [ih]
+    | cons ψ φs => simp only [join, joinImpl, foldrCut_eq, List.foldr_cons] at ih ⊢; rw [ih]
 
 /-- Combine the simplified children of one chain. -/
 noncomputable def combine (conj : Bool) (cs : List Formula) : Formula :=
