@@ -38,8 +38,8 @@ variable {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
   [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
   [CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
 
-/-- Executable polynomial divisibility (quotient on the left) is Mathlib
-divisibility after transport. -/
+/-- Divisibility in `MvPoly` (quotient on the left) is Mathlib divisibility
+after transport. -/
 theorem dvd_iff (d f : MvPoly n R cmp) :
     MvPoly.instDvd.dvd d f ↔ HexMvPolyTheory.equiv d ∣ HexMvPolyTheory.equiv f := by
   constructor
@@ -168,6 +168,17 @@ theorem dvd_contentIn (p : MvPoly (n + 1) Int cmp) (d : MvPolynomial (Fin n) ℤ
   rw [← hdd] at hd ⊢
   exact (dvd_iff _ _).mp
     (MvPoly.dvd_contentIn i cmp' p _ fun k => (dvd_iff _ _).mpr (hd k))
+
+/-- The named-variable primitive part of a nonzero polynomial is primitive:
+every common Mathlib divisor of its recursive-view coefficients is a unit. -/
+theorem primPartIn_primitive {p : MvPoly (n + 1) Int cmp} (hp : p ≠ 0)
+    (d : MvPolynomial (Fin n) ℤ)
+    (hd : ∀ k, d ∣ HexMvPolyTheory.equiv (R := Int) (cmp := cmp')
+      ((toUnivariate i cmp' (primPartIn i cmp' p)).coeff k)) :
+    IsUnit d := by
+  have h := dvd_contentIn i cmp' (primPartIn i cmp' p) d hd
+  rw [MvPoly.primPartIn_content i cmp' hp, map_one] at h
+  exact isUnit_of_dvd_one h
 
 /-- The content, embedded as a constant in the named variable, times the
 primitive part reconstructs the input. -/

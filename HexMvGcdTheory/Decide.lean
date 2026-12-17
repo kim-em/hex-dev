@@ -20,6 +20,13 @@ the lexicographic order and runs the checked executable test: exact division
 for divisibility, and the gcd-of-derivatives test for squarefreeness.  Over
 `ℤ` squarefreeness additionally needs the integer content to be squarefree,
 which Mathlib's decision procedure on `ℕ` settles.
+
+The instances are noncomputable. The conversion `HexMvPolyTheory.equiv.symm`
+rebuilds the executable polynomial from the support of a Mathlib polynomial
+through the choice-based `Finset.toList`, so the instances cannot be evaluated
+and serve only to make these predicates decidable for classical reasoning.
+Executable decisions run on `MvPoly` directly, through `divExact?` and
+`isSquarefree`.
 -/
 
 namespace HexMvGcdTheory
