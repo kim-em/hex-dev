@@ -163,10 +163,13 @@ speed alone. With `u` distinct polynomials among `a` occurrences at `p` points,
 substitution makes at most `u` coefficient extractions and `p·u` sign
 computations (test-point construction extracts coefficients separately); the
 traversal and the term accounting still visit every occurrence up to the budget
-cutoff. The price is one hashing pass over the atoms, a structural equality per
-cache hit and a `u`-cell sign array per point, which an input with no repeated
-polynomial pays without sign reuse, and which a step declining at its first atom
-pays in full. -/
+cutoff. A finite root's products `u² + v²·d`, `u·w`, `w²`, `u·v` and `v·w` are
+computed once, on first use by a nonconstant polynomial; the interval right of
+the root, when it is the next point and the root is equal, reuses them and reads
+the sign of `q(r)` from the signs at the root. The price is one hashing pass
+over the atoms, a structural equality per cache hit and a `u`-cell sign array
+per point, which an input with no repeated polynomial pays without sign reuse
+within a point, and which a step declining at its first atom pays in full. -/
 
 /-- A formula whose atoms carry a slot: equal polynomials share one. -/
 inductive Slotted where
@@ -206,24 +209,169 @@ theorem erase_slotted : ∀ (φ : Formula) (m : Std.HashMap ListPoly Nat),
   | .and φ ψ, m | .or φ ψ, m => by
     simp only [slotted, Slotted.erase, erase_slotted φ m, erase_slotted ψ _]
 
-/-- `Point.sign n t p` from the coefficients `q = ListPoly.quadratic n p` (`signWith_eq`). -/
-def signWith (t : Point) (p : ListPoly) (q : ListPoly.Quadratic) : Sign :=
+/-- The products of a root's coordinates that `Root.value` multiplies by the
+coefficients: `u² + v²·d`, `u·w`, `w²`, `u·v` and `v·w`. -/
+structure _root_.Hex.VirtualSubst.Root.Prods where
+  sq : ListPoly
+  uw : ListPoly
+  ww : ListPoly
+  uv : ListPoly
+  vw : ListPoly
+  deriving Inhabited
+
+open ListPoly in
+/-- The products of `r` (`Root.Prods`). -/
+def _root_.Hex.VirtualSubst.Root.prods (r : Root) : Root.Prods :=
+  ⟨add (mul r.u r.u) (mul (mul r.v r.v) r.d), mul r.u r.w, mul r.w r.w, mul r.u r.v, mul r.v r.w⟩
+
+open ListPoly in
+/-- `Root.value` from the products `P = r.prods`. -/
+def _root_.Hex.VirtualSubst.Root.valueBy (P : Root.Prods) (q : ListPoly.Quadratic) :
+    ListPoly × ListPoly :=
+  (add (add (mul q.a P.sq) (mul q.b P.uw)) (mul q.c P.ww),
+    add (smul 2 (mul q.a P.uv)) (mul q.b P.vw))
+
+/-- `Root.sign` from the products `P.get = r.prods`, forced only for a
+nonconstant `q`. -/
+def _root_.Hex.VirtualSubst.Root.signBy (r : Root) (P : Thunk Root.Prods)
+    (q : ListPoly.Quadratic) : Sign :=
+  if q.a.isEmpty && q.b.isEmpty then Sign.ofPoly q.c else
+  let (U, V) := Root.valueBy P.get q
+  radicalSign U V r.d
+
+theorem _root_.Hex.VirtualSubst.Root.signBy_eq (r : Root) (P : Thunk Root.Prods)
+    (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.signBy P q = r.sign q := by
+  unfold Root.signBy; rw [h]; rfl
+
+open ListPoly in
+/-- `Root.epsSign` from the products `P.get = r.prods` and the sign `s0 = r.sign q`. -/
+def _root_.Hex.VirtualSubst.Root.epsBy (r : Root) (P : Thunk Root.Prods) (s0 : Sign)
+    (q : ListPoly.Quadratic) : Sign :=
+  let s1 := r.signBy P ⟨[], smul 2 q.a, q.b⟩
+  let s2 := Sign.ofPoly q.a
+  ⟨mkAnd s0.zero (mkAnd s1.zero s2.zero),
+    mkOr s0.pos (mkOr (mkAnd s0.zero s1.pos) (mkAnd s0.zero (mkAnd s1.zero s2.pos))),
+    mkOr s0.neg (mkOr (mkAnd s0.zero s1.neg) (mkAnd s0.zero (mkAnd s1.zero s2.neg)))⟩
+
+theorem _root_.Hex.VirtualSubst.Root.epsBy_eq (r : Root) (P : Thunk Root.Prods)
+    (q : ListPoly.Quadratic) (h : P.get = r.prods) : r.epsBy P (r.sign q) q = r.epsSign q := by
+  simp only [Root.epsBy, Root.signBy_eq r P _ h]; rfl
+
+/-- What a test point shares with its substitution: the products of its root,
+computed on first use, and the signs at the root itself, which the interval to
+its right reads for `q(r)`. -/
+abbrev Shared := Thunk Root.Prods × Array (Option (ListPoly × Sign))
+
+/-- The shared data is right for the point `t`. -/
+def SharedGood (n : Nat) (t : Point) (c : Shared) : Prop :=
+  match t with
+  | .negInf => True
+  | .root r => c.1.get = r.prods
+  | .eps r => c.1.get = r.prods ∧
+    ∀ (i : Nat) p s, c.2[i]? = some (some (p, s)) → s = r.sign (r.reduce (ListPoly.quadratic n p))
+
+/-- `r.sign q` for the polynomial `p` at slot `i`, read from the signs `c.2` at
+the root itself when they hold `p`. -/
+def rootSign (r : Root) (c : Shared) (p : ListPoly) (i : Nat) (q : ListPoly.Quadratic) : Sign :=
+  match c.2[i]? with
+  | some (some (p', s)) => if p' == p then s else r.signBy c.1 q
+  | _ => r.signBy c.1 q
+
+theorem rootSign_eq (n : Nat) (r : Root) (c : Shared) (p : ListPoly) (i : Nat)
+    (h : SharedGood n (.eps r) c) :
+    rootSign r c p i (r.reduce (ListPoly.quadratic n p)) =
+      r.sign (r.reduce (ListPoly.quadratic n p)) := by
+  obtain ⟨h1, h2⟩ := h
+  unfold rootSign
+  rw [Root.signBy_eq r c.1 _ h1]
+  split
+  · rename_i p₀ s₀ hc
+    split
+    · rename_i he
+      have : p₀ = p := by simpa using he
+      subst this
+      exact h2 i p₀ s₀ hc
+    · rfl
+  · rfl
+
+/-- `Point.sign n t p` from the coefficients `q = ListPoly.quadratic n p`, the
+shared data `c` and the slot `i` of `p` (`signWith_eq`). -/
+def signWith (t : Point) (c : Shared) (p : ListPoly) (i : Nat) (q : ListPoly.Quadratic) : Sign :=
   match t with
   | .negInf => negInfSign q
-  | .root r => r.sign (r.reduce q)
+  | .root r => r.signBy c.1 (r.reduce q)
   | .eps r =>
-    let s := r.epsSign (r.reduce q)
+    let q := r.reduce q
+    let s := r.epsBy c.1 (rootSign r c p i q) q
     if p = r.src then { s with zero := .ff } else s
 
-theorem signWith_eq (n : Nat) (t : Point) (p : ListPoly) :
-    signWith t p (ListPoly.quadratic n p) = t.sign n p := by
-  cases t <;> rfl
+theorem signWith_eq (n : Nat) (t : Point) (c : Shared) (p : ListPoly) (i : Nat)
+    (h : SharedGood n t c) : signWith t c p i (ListPoly.quadratic n p) = t.sign n p := by
+  cases t with
+  | negInf => rfl
+  | root r => simp only [SharedGood] at h; simp only [signWith, Root.signBy_eq r c.1 _ h]; rfl
+  | eps r =>
+    simp only [signWith, rootSign_eq n r c p i h, Root.epsBy_eq r c.1 _ h.1]
+    rfl
+
+/-- Fresh shared data for the root `r`. -/
+def Shared.fresh (r : Root) : Shared := (Thunk.mk fun _ => r.prods, #[])
+
+/-- The shared data for the point `t`, taken over from the previous point when
+that was the root which `t` lies just to the right of, else fresh. -/
+def Shared.start (last : Option (Root × Shared)) : Point → Shared
+  | .negInf => (.pure default, #[])
+  | .root r => Shared.fresh r
+  | .eps r =>
+    match last with
+    | some (r', c) => if withPtrEq r r' (fun _ => r == r') (by intro h; simp [h]) then c
+      else Shared.fresh r
+    | none => Shared.fresh r
+
+/-- What the point `t`, with shared data `c` and final signs `ss`, passes to the next. -/
+def Shared.next (t : Point) (c : Shared) (ss : Array (Option (ListPoly × Sign))) :
+    Option (Root × Shared) :=
+  match t with
+  | .root r => some (r, (c.1, ss))
+  | _ => none
+
+/-- The data passed on is that of a finite root. -/
+def LastGood (n : Nat) (last : Option (Root × Shared)) : Prop :=
+  ∀ r c, last = some (r, c) → SharedGood n (.eps r) c
+
+theorem Shared.start_good (n : Nat) (last : Option (Root × Shared)) (t : Point)
+    (h : LastGood n last) : SharedGood n t (Shared.start last t) := by
+  have hf : ∀ r, (Shared.fresh r).1.get = r.prods := fun _ => rfl
+  cases t with
+  | negInf => trivial
+  | root r => exact hf r
+  | eps r =>
+    have hfe : SharedGood n (.eps r) (Shared.fresh r) := ⟨hf r, by simp [Shared.fresh]⟩
+    rcases last with _ | ⟨r', c⟩
+    · exact hfe
+    · simp only [Shared.start]
+      split
+      · rename_i he
+        have : r = r' := by simpa [withPtrEq] using he
+        subst this
+        exact h r c rfl
+      · exact hfe
 
 /-- Coefficient and sign caches whose entries are right for their polynomials. -/
 def CacheGood (n : Nat) (t : Point) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
     (ss : Array (Option (ListPoly × Sign))) : Prop :=
   (∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) ∧
   ∀ (i : Nat) p s, ss[i]? = some (some (p, s)) → s = t.sign n p
+
+theorem Shared.next_good (n : Nat) (t : Point) (c : Shared) (qs ss) (hc : SharedGood n t c)
+    (h : CacheGood n t qs ss) : LastGood n (Shared.next t c ss) := by
+  intro r c' he
+  cases t with
+  | root r₀ =>
+    simp only [Shared.next, Option.some.injEq, Prod.mk.injEq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    exact ⟨hc, fun i p s hs => h.2 i p s hs⟩
+  | negInf | eps _ => cases he
 
 /-- The coefficients of `p` in coordinate `n`, from slot `i` of `qs` when it
 holds `p`, else computed and stored there. -/
@@ -235,21 +383,21 @@ def coeffsAt (n : Nat) (p : ListPoly) (i : Nat) (qs : Array (Option (ListPoly ×
   | _ => let q := ListPoly.quadratic n p; (q, qs.setIfInBounds i (some (p, q)))
 
 /-- A sign-cache miss: compute the sign of `p` at `t` and store it at slot `i`. -/
-def signMiss (n : Nat) (t : Point) (p : ListPoly) (i : Nat)
+def signMiss (n : Nat) (t : Point) (c : Shared) (p : ListPoly) (i : Nat)
     (qs : Array (Option (ListPoly × ListPoly.Quadratic))) (ss : Array (Option (ListPoly × Sign))) :
     Sign × Array (Option (ListPoly × ListPoly.Quadratic)) × Array (Option (ListPoly × Sign)) :=
   let r := coeffsAt n p i qs
-  let s := signWith t p r.1
+  let s := signWith t c p i r.1
   (s, r.2, ss.setIfInBounds i (some (p, s)))
 
 /-- The sign of `p` at `t`, from slot `i` of `ss` when it holds `p`, else
 computed and stored there. -/
-def signAt (n : Nat) (t : Point) (p : ListPoly) (i : Nat)
+def signAt (n : Nat) (t : Point) (c : Shared) (p : ListPoly) (i : Nat)
     (qs : Array (Option (ListPoly × ListPoly.Quadratic))) (ss : Array (Option (ListPoly × Sign))) :
     Sign × Array (Option (ListPoly × ListPoly.Quadratic)) × Array (Option (ListPoly × Sign)) :=
   match ss[i]? with
-  | some (some (p', s)) => if p' == p then (s, qs, ss) else signMiss n t p i qs ss
-  | _ => signMiss n t p i qs ss
+  | some (some (p', s)) => if p' == p then (s, qs, ss) else signMiss n t c p i qs ss
+  | _ => signMiss n t c p i qs ss
 
 private theorem getElem?_setIfInBounds_some {α : Type} {a : Array α} {i j : Nat} {x y : α}
     (h : (a.setIfInBounds i x)[j]? = some y) : y = x ∨ a[j]? = some y := by
@@ -282,19 +430,19 @@ private theorem coeffsAt_spec (n : Nat) (p : ListPoly) (i : Nat)
     · exact ⟨rfl, hset⟩
   · exact ⟨rfl, hset⟩
 
-private theorem signAt_spec (n : Nat) (t : Point) (p : ListPoly) (i : Nat)
+private theorem signAt_spec (n : Nat) (t : Point) (c : Shared) (p : ListPoly) (i : Nat)
     (qs : Array (Option (ListPoly × ListPoly.Quadratic))) (ss : Array (Option (ListPoly × Sign)))
-    (h : CacheGood n t qs ss) :
-    (signAt n t p i qs ss).1 = t.sign n p ∧
-      CacheGood n t (signAt n t p i qs ss).2.1 (signAt n t p i qs ss).2.2 := by
+    (hc : SharedGood n t c) (h : CacheGood n t qs ss) :
+    (signAt n t c p i qs ss).1 = t.sign n p ∧
+      CacheGood n t (signAt n t c p i qs ss).2.1 (signAt n t c p i qs ss).2.2 := by
   obtain ⟨hq, hs⟩ := h
-  have hmiss : (signMiss n t p i qs ss).1 = t.sign n p ∧
-      CacheGood n t (signMiss n t p i qs ss).2.1 (signMiss n t p i qs ss).2.2 := by
+  have hmiss : (signMiss n t c p i qs ss).1 = t.sign n p ∧
+      CacheGood n t (signMiss n t c p i qs ss).2.1 (signMiss n t c p i qs ss).2.2 := by
     obtain ⟨c1, c2⟩ := coeffsAt_spec n p i qs hq
-    refine ⟨by simp only [signMiss, c1, signWith_eq], c2, ?_⟩
+    refine ⟨by simp only [signMiss, c1, signWith_eq n t c p i hc], c2, ?_⟩
     intro j p' s h'
     rcases getElem?_setIfInBounds_some h' with h' | h'
-    · cases h'; simp only [c1, signWith_eq]
+    · cases h'; simp only [c1, signWith_eq n t c p i hc]
     · exact hs j p' s h'
   unfold signAt
   split
@@ -308,109 +456,115 @@ private theorem signAt_spec (n : Nat) (t : Point) (p : ListPoly) (i : Nat)
   · exact hmiss
 
 /-- `substituteWithin` on a slotted formula, reading and refilling the caches. -/
-def substituteSlots (n : Nat) (t : Point) (cap : Nat) :
+def substituteSlots (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
     Slotted → Nat → Array (Option (ListPoly × ListPoly.Quadratic)) → Array (Option (ListPoly × Sign)) →
       Option (Formula × Nat) × Array (Option (ListPoly × ListPoly.Quadratic)) ×
         Array (Option (ListPoly × Sign))
   | .atom p i c, terms, qs, ss =>
-    let (s, qs, ss) := signAt n t p i qs ss
+    let (s, qs, ss) := signAt n t sh p i qs ss
     let f := s.cmp c
     let terms := terms + Formula.termCount f
     (if cap < terms then none else some (f, terms), qs, ss)
   | .tt, terms, qs, ss => (some (.tt, terms), qs, ss)
   | .ff, terms, qs, ss => (some (.ff, terms), qs, ss)
   | .not φ, terms, qs, ss =>
-    match substituteSlots n t cap φ terms qs ss with
+    match substituteSlots n t sh cap φ terms qs ss with
     | (some (f, terms), qs, ss) => (some (mkNot f, terms), qs, ss)
     | (none, qs, ss) => (none, qs, ss)
   | .and φ ψ, terms, qs, ss =>
-    match substituteSlots n t cap φ terms qs ss with
+    match substituteSlots n t sh cap φ terms qs ss with
     | (some (f, terms), qs, ss) =>
-      match substituteSlots n t cap ψ terms qs ss with
+      match substituteSlots n t sh cap ψ terms qs ss with
       | (some (g, terms), qs, ss) => (some (mkAnd f g, terms), qs, ss)
       | (none, qs, ss) => (none, qs, ss)
     | (none, qs, ss) => (none, qs, ss)
   | .or φ ψ, terms, qs, ss =>
-    match substituteSlots n t cap φ terms qs ss with
+    match substituteSlots n t sh cap φ terms qs ss with
     | (some (f, terms), qs, ss) =>
-      match substituteSlots n t cap ψ terms qs ss with
+      match substituteSlots n t sh cap ψ terms qs ss with
       | (some (g, terms), qs, ss) => (some (mkOr f g, terms), qs, ss)
       | (none, qs, ss) => (none, qs, ss)
     | (none, qs, ss) => (none, qs, ss)
 
-theorem substituteSlots_spec (n : Nat) (t : Point) (cap : Nat) :
+theorem substituteSlots_spec (n : Nat) (t : Point) (sh : Shared) (cap : Nat) (hc : SharedGood n t sh) :
     ∀ (φ : Slotted) (terms : Nat) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (ss : Array (Option (ListPoly × Sign))), CacheGood n t qs ss →
-      (substituteSlots n t cap φ terms qs ss).1 = substituteWithin n t cap φ.erase terms ∧
-        CacheGood n t (substituteSlots n t cap φ terms qs ss).2.1
-          (substituteSlots n t cap φ terms qs ss).2.2
+      (substituteSlots n t sh cap φ terms qs ss).1 = substituteWithin n t cap φ.erase terms ∧
+        CacheGood n t (substituteSlots n t sh cap φ terms qs ss).2.1
+          (substituteSlots n t sh cap φ terms qs ss).2.2
   | .atom p i c, terms, qs, ss, h => by
-    obtain ⟨e, g⟩ := signAt_spec n t p i qs ss h
+    obtain ⟨e, g⟩ := signAt_spec n t sh p i qs ss hc h
     simp only [substituteSlots, Slotted.erase, substituteWithin, e]
     exact ⟨by first | trivial | rfl, g⟩
   | .tt, _, _, _, h => ⟨by simp [substituteSlots, Slotted.erase, substituteWithin], h⟩
   | .ff, _, _, _, h => ⟨by simp [substituteSlots, Slotted.erase, substituteWithin], h⟩
   | .not φ, terms, qs, ss, h => by
-    obtain ⟨e, g⟩ := substituteSlots_spec n t cap φ terms qs ss h
+    obtain ⟨e, g⟩ := substituteSlots_spec n t sh cap hc φ terms qs ss h
     simp only [substituteSlots, Slotted.erase, substituteWithin]
-    rcases hr : substituteSlots n t cap φ terms qs ss with ⟨_ | ⟨f, k⟩, qs', ss'⟩
+    rcases hr : substituteSlots n t sh cap φ terms qs ss with ⟨_ | ⟨f, k⟩, qs', ss'⟩
     · rw [hr] at e g; simp only at e g; simp only [← e]; exact ⟨by first | trivial | rfl, g⟩
     · rw [hr] at e g; simp only at e g; simp only [← e]; exact ⟨by first | trivial | rfl, g⟩
   | .and φ ψ, terms, qs, ss, h => by
-    obtain ⟨e, g⟩ := substituteSlots_spec n t cap φ terms qs ss h
+    obtain ⟨e, g⟩ := substituteSlots_spec n t sh cap hc φ terms qs ss h
     simp only [substituteSlots, Slotted.erase, substituteWithin]
-    rcases hr : substituteSlots n t cap φ terms qs ss with ⟨_ | ⟨f, k⟩, qs', ss'⟩
+    rcases hr : substituteSlots n t sh cap φ terms qs ss with ⟨_ | ⟨f, k⟩, qs', ss'⟩
     · rw [hr] at e g; simp only at e g; simp only [← e]; exact ⟨by first | trivial | rfl, g⟩
     · rw [hr] at e g; simp only at e g ⊢
-      obtain ⟨e', g'⟩ := substituteSlots_spec n t cap ψ k qs' ss' g
-      rcases hr' : substituteSlots n t cap ψ k qs' ss' with ⟨_ | ⟨f', k'⟩, qs'', ss''⟩
+      obtain ⟨e', g'⟩ := substituteSlots_spec n t sh cap hc ψ k qs' ss' g
+      rcases hr' : substituteSlots n t sh cap ψ k qs' ss' with ⟨_ | ⟨f', k'⟩, qs'', ss''⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
   | .or φ ψ, terms, qs, ss, h => by
-    obtain ⟨e, g⟩ := substituteSlots_spec n t cap φ terms qs ss h
+    obtain ⟨e, g⟩ := substituteSlots_spec n t sh cap hc φ terms qs ss h
     simp only [substituteSlots, Slotted.erase, substituteWithin]
-    rcases hr : substituteSlots n t cap φ terms qs ss with ⟨_ | ⟨f, k⟩, qs', ss'⟩
+    rcases hr : substituteSlots n t sh cap φ terms qs ss with ⟨_ | ⟨f, k⟩, qs', ss'⟩
     · rw [hr] at e g; simp only at e g; simp only [← e]; exact ⟨by first | trivial | rfl, g⟩
     · rw [hr] at e g; simp only at e g ⊢
-      obtain ⟨e', g'⟩ := substituteSlots_spec n t cap ψ k qs' ss' g
-      rcases hr' : substituteSlots n t cap ψ k qs' ss' with ⟨_ | ⟨f', k'⟩, qs'', ss''⟩
+      obtain ⟨e', g'⟩ := substituteSlots_spec n t sh cap hc ψ k qs' ss' g
+      rcases hr' : substituteSlots n t sh cap ψ k qs' ss' with ⟨_ | ⟨f', k'⟩, qs'', ss''⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
 
-/-- `disjuncts` over a slotted matrix with `u` slots and the coefficient cache `qs`. -/
+/-- `disjuncts` over a slotted matrix with `u` slots, the coefficient cache `qs`
+and the data `last` passed on by the previous point. -/
 def disjunctsFrom (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
-    Array (Option (ListPoly × ListPoly.Quadratic)) → List TestPoint → Nat → Nat →
-      ElimResult (List Formula)
-  | _, [], _, _ => .success []
-  | qs, t :: ts, nodes, terms =>
-    match substituteSlots n t.point budget.maxTerms φ terms qs (Array.replicate u none) with
+    Array (Option (ListPoly × ListPoly.Quadratic)) → Option (Root × Shared) → List TestPoint →
+      Nat → Nat → ElimResult (List Formula)
+  | _, _, [], _, _ => .success []
+  | qs, last, t :: ts, nodes, terms =>
+    let sh := Shared.start last t.point
+    match substituteSlots n t.point sh budget.maxTerms φ terms qs (Array.replicate u none) with
     | (none, _, _) => .declined .termBudget
-    | (some (s, subst), qs, _) =>
+    | (some (s, subst), qs, ss) =>
     let d := mkAnd t.guard s
     let nodes := nodes + addedNodes d
     let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then .declined .nodeBudget
     else if budget.maxTerms < terms then .declined .termBudget
-    else match disjunctsFrom n φ u budget qs ts nodes terms with
+    else match disjunctsFrom n φ u budget qs (Shared.next t.point sh ss) ts nodes terms with
       | .success ds => .success (d :: ds)
       | .declined r => .declined r
 
 theorem disjunctsFrom_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
-      (nodes terms : Nat),
+      (last : Option (Root × Shared)) (nodes terms : Nat),
       (∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) →
-      disjunctsFrom n φ u budget qs pts nodes terms = disjuncts n φ.erase budget pts nodes terms
-  | [], _, _, _, _ => rfl
-  | t :: ts, qs, nodes, terms, hq => by
+      LastGood n last →
+      disjunctsFrom n φ u budget qs last pts nodes terms = disjuncts n φ.erase budget pts nodes terms
+  | [], _, _, _, _, _, _ => rfl
+  | t :: ts, qs, last, nodes, terms, hq, hl => by
     have h0 : CacheGood n t.point qs (Array.replicate u none) := by
       refine ⟨hq, fun i p s h => ?_⟩
       simp [Array.getElem?_replicate] at h
-    obtain ⟨e, g⟩ := substituteSlots_spec n t.point budget.maxTerms φ terms qs _ h0
+    have hs := Shared.start_good n last t.point hl
+    obtain ⟨e, g⟩ := substituteSlots_spec n t.point _ budget.maxTerms hs φ terms qs _ h0
     simp only [disjunctsFrom, disjuncts]
-    rcases hr : substituteSlots n t.point budget.maxTerms φ terms qs (Array.replicate u none) with
-      ⟨_ | ⟨s, subst⟩, qs', ss'⟩
+    rcases hr : substituteSlots n t.point (Shared.start last t.point) budget.maxTerms φ terms qs
+      (Array.replicate u none) with ⟨_ | ⟨s, subst⟩, qs', ss'⟩
     · rw [hr] at e g; simp only at e g; simp only [← e]
-    · rw [hr] at e g; simp only at e g; simp only [← e, disjunctsFrom_eq n φ u budget ts qs' _ _ g.1]
+    · rw [hr] at e g; simp only at e g
+      simp only [← e, disjunctsFrom_eq n φ u budget ts qs' _ _ _ g.1
+        (Shared.next_good n t.point _ qs' ss' hs g)]
 
 /-- The number of atoms of `φ` plus `k`, read only until it reaches two. -/
 def atomsUpTo2 : Formula → Nat → Nat
@@ -455,7 +609,7 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
   | _ =>
     if atomsUpTo2 φ 0 < 2 then disjunctsPlain n φ budget pts nodes terms else
     let r := slotted φ {}
-    disjunctsFrom n r.1 r.2.size budget (Array.replicate r.2.size none) pts nodes terms
+    disjunctsFrom n r.1 r.2.size budget (Array.replicate r.2.size none) none pts nodes terms
 
 @[csimp] theorem disjuncts_eq_disjunctsImpl : @disjuncts = @disjunctsImpl := by
   funext n φ budget pts nodes terms
@@ -466,8 +620,9 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
     · exact (disjunctsPlain_eq n φ budget pts nodes terms).symm
     · dsimp only
       rw [disjunctsFrom_eq, erase_slotted]
-      intro i p q h
-      simp [Array.getElem?_replicate] at h
+      · intro i p q h
+        simp [Array.getElem?_replicate] at h
+      · intro _ _ h; cases h
 
 /-- Validate and normalize; then substitute the root of the first Gauss pivot
 within the work budget `maxTerms` whose result fits the node and term budgets,
@@ -962,32 +1117,35 @@ kernel replays. -/
 except the first when `ticked` holds (its caller has run it). -/
 def disjunctsFromM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Slotted)
     (u : Nat) (budget : Budget) (ticked : Bool) :
-    Array (Option (ListPoly × ListPoly.Quadratic)) → List TestPoint → Nat → Nat →
-      m (ElimResult (List Formula))
-  | _, [], _, _ => pure (.success [])
-  | qs, t :: ts, nodes, terms => do
+    Array (Option (ListPoly × ListPoly.Quadratic)) → Option (Root × Kernel.Shared) →
+      List TestPoint → Nat → Nat → m (ElimResult (List Formula))
+  | _, _, [], _, _ => pure (.success [])
+  | qs, last, t :: ts, nodes, terms => do
     unless ticked do tick
-    match Kernel.substituteSlots n t.point budget.maxTerms φ terms qs (Array.replicate u none) with
+    let sh := Kernel.Shared.start last t.point
+    match Kernel.substituteSlots n t.point sh budget.maxTerms φ terms qs (Array.replicate u none) with
     | (none, _, _) => pure (.declined .termBudget)
-    | (some (s, subst), qs, _) =>
+    | (some (s, subst), qs, ss) =>
     let d := mkAnd t.guard s
     let nodes := nodes + Kernel.addedNodes d
     let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then pure (.declined .nodeBudget)
     else if budget.maxTerms < terms then pure (.declined .termBudget)
-    else match ← disjunctsFromM tick n φ u budget false qs ts nodes terms with
+    else
+    let last := Kernel.Shared.next t.point sh ss
+    match ← disjunctsFromM tick n φ u budget false qs last ts nodes terms with
       | .success ds => pure (.success (d :: ds))
       | .declined r => pure (.declined r)
 
 theorem disjunctsFromM_id (n : Nat) (φ : Kernel.Slotted) (u : Nat) (budget : Budget) :
     ∀ (ticked : Bool) (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
-      (nodes terms : Nat),
-      Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs pts nodes terms) =
-        Kernel.disjunctsFrom n φ u budget qs pts nodes terms
-  | _, [], _, _, _ => rfl
-  | ticked, t :: ts, qs, nodes, terms => by
-    have e : Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs (t :: ts) nodes terms) =
-        Id.run (disjunctsFromM (pure ()) n φ u budget false qs (t :: ts) nodes terms) := by
+      (last : Option (Root × Kernel.Shared)) (nodes terms : Nat),
+      Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last pts nodes terms) =
+        Kernel.disjunctsFrom n φ u budget qs last pts nodes terms
+  | _, [], _, _, _, _ => rfl
+  | ticked, t :: ts, qs, last, nodes, terms => by
+    have e : Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last (t :: ts) nodes terms) =
+        Id.run (disjunctsFromM (pure ()) n φ u budget false qs last (t :: ts) nodes terms) := by
       cases ticked <;> rfl
     rw [e]
     simp only [disjunctsFromM, Kernel.disjunctsFrom, Bool.false_eq_true, ↓reduceIte, pure_bind]
@@ -1010,7 +1168,7 @@ def disjunctsM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : For
   | _ => do
     tick
     let r := Kernel.slotted φ {}
-    disjunctsFromM tick n r.1 r.2.size budget true (Array.replicate r.2.size none) pts nodes terms
+    disjunctsFromM tick n r.1 r.2.size budget true (Array.replicate r.2.size none) none pts nodes terms
 
 theorem disjunctsM_id (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoint)
     (nodes terms : Nat) :
@@ -1021,8 +1179,9 @@ theorem disjunctsM_id (n : Nat) (φ : Formula) (budget : Budget) (pts : List Tes
   · rfl
   · simp only [Id.run_bind]
     rw [disjunctsFromM_id, Kernel.disjunctsFrom_eq, Kernel.erase_slotted]
-    intro i p q h
-    simp [Array.getElem?_replicate] at h
+    · intro i p q h
+      simp [Array.getElem?_replicate] at h
+    · intro _ _ h; cases h
 
 /-- `Kernel.elimCore`, running `tick` before each test point's substitution. -/
 def elimCoreM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Formula)

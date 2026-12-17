@@ -375,6 +375,22 @@ private def sharedQ : Formula :=
   .and (.atom sQ .gt) (.or (.atom sQ .lt) (.or (.atom sQ .ne) (.atom sQ .eq)))
 #guard Kernel.disjuncts 1 sharedQ {} (Kernel.elimSet 1 sharedQ) 0 0 ==
   .success ((Kernel.elimSet 1 sharedQ).map fun t => mkAnd t.guard (substitute 1 t.point sharedQ))
+-- The interval right of a root reads the signs at that root only when it follows
+-- that root: reversed, and with every root before every interval.
+private def agrees (φ : Formula) (pts : List TestPoint) : Bool :=
+  Kernel.disjuncts 1 φ {} pts 0 0 == .success (pts.map fun t => mkAnd t.guard (substitute 1 t.point φ))
+private def rootsFirst (pts : List TestPoint) : List TestPoint :=
+  pts.filter (fun t => t.point matches .root _) ++ pts.filter (fun t => !t.point matches .root _)
+private def copyRoot (r : Root) : Root :=
+  ⟨r.u.map id, r.v.map id, r.w.map id, r.d.map id, r.known.map id, r.src.map id⟩
+-- An interval after an equal root built separately takes over its data.
+private def copied (pts : List TestPoint) : List TestPoint :=
+  pts.map fun t => match t.point with
+    | .eps r => ⟨t.guard, .eps (copyRoot r)⟩
+    | _ => t
+#guard [shared, sharedQ].all fun φ =>
+  agrees φ (Kernel.elimSet 1 φ).reverse && agrees φ (rootsFirst (Kernel.elimSet 1 φ)) &&
+    agrees φ (copied (Kernel.elimSet 1 φ))
 private def sharedCaps : List Bool :=
   [0, 12, 25, 26, 1000].map fun k =>
     Kernel.disjuncts 1 shared { maxTerms := k } (Kernel.elimSet 1 shared) 0 0 matches .success _
