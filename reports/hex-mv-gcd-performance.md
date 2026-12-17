@@ -344,16 +344,21 @@ each family and the source bound of the route that settles it:
   output in `prs.txt`) computes both chains: four polynomials each, the first
   remainder already of `x₀`-degree 2 (1 for the cofactors), and the last
   remainder of `x₁`-degree 5 → 7 with 9 → 13 digits (4 → 6 and 7 → 10 for the
-  cofactors). Charging every coefficient product and exact division in
-  `ℤ[x₁]` at terms × terms × digits × digits gives 17,137 → 62,212, 3.6×.
+  cofactors). A dense schoolbook reference score of the script's own
+  pseudo-division, which charges each coefficient product in `ℤ[x₁]` at
+  terms × terms × digits × digits, including the multiply-back of each exact
+  division, gives 17,137 → 62,212, 3.6×. It is a reference count of that
+  implementation, not of the Lean pseudo-division, which forms quotient and
+  remainder coefficients directly.
 
 Every bound ratio above is a probe-count proxy: the source's probe count times
 the cost of one image evaluation and one image gcd, omitting the work each
 item names. Every family with such a proxy has an observed ratio below it, and
 memory stays within 38 MB of the process baseline at both sizes. The
 limits: the dispatcher may settle a pair by route 2 or route 4 instead of
-route 3, and the bound covers the route-3 cost only. The swell proxy counts
-the two chains' pseudo-remainders and exact divisions, not the Bézout
+route 3, and the bound covers the route-3 cost only. The swell score counts
+the two chains' pseudo-remainders and exact divisions as the reference script
+performs them, not the Bézout
 cofactor updates that use the same quotients, the contents and primitive
 parts around the chains, or the certificate's exact divisions. And the bounds count probes at the first prime, not
 the additional primes Brown and Zippel take when coefficients outgrow one
