@@ -353,11 +353,12 @@ def quotientEvalIdealEquiv (i : Fin (n + 1)) (a : Fin n → ℤ) :
       fun f => ⟨f.toMvPolynomial i, imageMap_toMvPolynomial i a f⟩)
 
 /-- The residue isomorphism sends a class to the image of a representative. -/
+@[simp]
 theorem quotientEvalIdealEquiv_mk (i : Fin (n + 1)) (a : Fin n → ℤ)
     (P : MvPolynomial (Fin (n + 1)) ℤ) :
     quotientEvalIdealEquiv i a (Ideal.Quotient.mk _ P) = imageMap i a P := by
   rw [quotientEvalIdealEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
-  rfl
+  exact RingHom.quotientKerEquivOfSurjective_apply_mk (f := (imageMap i a).toRingHom) _ P
 
 end
 
