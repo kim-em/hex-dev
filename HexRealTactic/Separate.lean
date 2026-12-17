@@ -58,7 +58,8 @@ partial def estimate (e : Expr) : ApproxM (Option Float) := do
   let (op, args) := Purify.headArgs e
   -- An operation under another instance has no estimate.
   if let some h := op then
-    if Purify.references.contains h && !(← Purify.standard e) then return none
+    if Purify.references.contains h then
+      unless ← Purify.standard e do return none
   let real (i : Nat) : MetaM Bool :=
     if h : i < args.size then Purify.isRealTy args[i] else pure false
   let finite (x : Option Float) : Option Float := x.filter Float.isFinite

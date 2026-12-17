@@ -347,14 +347,24 @@ def standard (e : Expr) : MetaM Bool := do
   let some h := e.getAppFn.constName? | return false
   standardArgs h e.getAppArgs
 
+/-- The arguments of `e` as a numeral `OfNat.ofNat α n inst`, read through metadata around it
+and along its spine, at most nine nodes in all. -/
+def numeral? (e : Expr) : Option (Array Expr) := go e 9 []
+where
+  go : Expr → Nat → List Expr → Option (Array Expr)
+    | .mdata _ b, k + 1, acc => go b k acc
+    | .app f a, k + 1, acc => go f k (a :: acc)
+    | .const ``OfNat.ofNat _, _, acc => if acc.length == 3 then some acc.toArray else none
+    | _, _, _ => none
+
 /-- The value of the natural literal `e`: a raw literal, or a numeral under the standard
 instance. Unlike `getNatValue?`, a numeral under another instance has none. -/
 def natValue? (e : Expr) : MetaM (Option Nat) := do
   let some n ← getNatValue? e | return none
   if e.consumeMData.isRawNatLit then return some n
-  -- A numeral, whose spine may carry metadata, which `head?` reads through.
-  let some (``OfNat.ofNat, args) := head? e | return none
-  return if ← standardArgs ``OfNat.ofNat args then some n else none
+  let some args := numeral? e | return none
+  if ← standardArgs ``OfNat.ofNat args then return some n
+  return none
 
 /-- The left side of the statement `r` of `Standard` at `args`: the standard operation. -/
 def reference (r : Name) (args : Array Expr) : MetaM Expr := do
@@ -393,12 +403,14 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
       | some .int | some .field => return (← closedValue? args[2]!).map (- ·)
       | _ => return none
     if scalarCasts.any (op == some ·) && !args.isEmpty then
-      unless op == some ``Int.ofNat || op == some ``Rat.ofInt || (← standard e) do return none
+      unless op == some ``Int.ofNat || op == some ``Rat.ofInt do
+        unless ← standard e do return none
       return ← closedValue? args.back!
     if e.isAppOfArity ``Int.negOfNat 1 then return (← closedValue? args[0]!).map (- ·)
     if e.isAppOfArity ``Int.negSucc 1 then return (← closedValue? args[0]!).map (- · - 1)
     if e.isAppOfArity ``HPow.hPow 6 then
-      unless (← isNatTy args[1]!) && (← standard e) do return none
+      unless ← isNatTy args[1]! do return none
+      unless ← standard e do return none
       let some k ← natValue? args[5]! | return none
       let some a ← closedValue? args[4]! | return none
       -- A power of `0`, `1` or `-1` stays that small.
@@ -453,13 +465,19 @@ partial def polyHead (e : Expr) : SeenM Bool := do
   match op with
   -- An operation under another instance is a term to purify, as an opaque term.
   | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul =>
-      return args.size == 6 && (← standard e)
-  | some ``Neg.neg => return args.size == 3 && (← standard e)
+      unless args.size == 6 do return false
+      standard e
+  | some ``Neg.neg =>
+      unless args.size == 3 do return false
+      standard e
   | some ``HPow.hPow =>
-      return args.size == 6 && (← isNatTy args[1]!) && (← natValue? args[5]!).isSome &&
-        (← standard e)
+      unless args.size == 6 do return false
+      unless ← isNatTy args[1]! do return false
+      unless (← natValue? args[5]!).isSome do return false
+      standard e
   | some ``HDiv.hDiv =>
-      unless args.size == 6 && (← standard e) do return false
+      unless args.size == 6 do return false
+      unless ← standard e do return false
       match ← closedValue? args[5]! with
       | some v => return v != 0 && !(← get).zeroDiv.contains ⟨args[5]!⟩
       | none => return false
@@ -489,8 +507,9 @@ inductive Kind where
 def realPow (x y : Expr) : MetaM Kind := do
   let y' := y.consumeMData
   -- A real numeral under another instance is not a natural: the power is a general one.
-  if y'.isAppOfArity ``OfNat.ofNat 3 && (← standard y') then
-    if let some k := getRawNatValue? y'.appFn!.appArg! then return .rpowNat x y k
+  if y'.isAppOfArity ``OfNat.ofNat 3 then
+    if ← standard y' then
+      if let some k := getRawNatValue? y'.appFn!.appArg! then return .rpowNat x y k
   return .rpow x y
 
 /-- Classify a real term that is not a polynomial operation. -/
@@ -499,7 +518,8 @@ def kind (e : Expr) : MetaM Kind := do
   let (op, args) := headArgs e
   -- An operation under another instance is opaque as a whole: its arguments are not read.
   if let some h := op then
-    if references.contains h && !(← standard e) then return .opaque
+    if references.contains h then
+      unless ← standard e do return .opaque
   match op with
   | some ``HDiv.hDiv =>
       if args.size == 6 && (← isRealTy args[0]!) && (← isRealTy args[1]!) then

@@ -912,6 +912,20 @@ run_meta do
   let e := mkAppN (mkConst ``HDiv.hDiv [0, 0, 0]) #[real, real, real, .bvar 0, one, one]
   if ← Purify.standard e then throwError "a bound instance is standard"
 
+-- A natural literal is read through metadata around it and along its spine, and a numeral under
+-- another instance is not one.
+open Lean Meta in
+run_meta do
+  let nat := mkConst ``Nat
+  let two := mkNatLit 2
+  let spine := mkApp (.mdata {} (mkApp2 (mkConst ``OfNat.ofNat [0]) nat (mkRawNatLit 2)))
+    two.appArg!
+  for e in [two, .mdata {} two, spine] do
+    unless (← Purify.natValue? e) == some 2 do throwError "not read: {e}"
+  let other := mkApp3 (mkConst ``OfNat.ofNat [0]) nat (mkRawNatLit 2)
+    (mkApp2 (mkConst ``OfNat.mk [0]) nat (mkRawNatLit 0))
+  if (← Purify.natValue? other).isSome then throwError "read under another instance"
+
 -- A power with a symbolic exponent is opaque with its sign bounds.
 example (x : ℝ) (n : ℕ) (hx : 0 < x) : 0 < x ^ n := by rcf
 
