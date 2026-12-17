@@ -21,8 +21,7 @@ the session in `MetaM`:
   cache lookup, sealing, conversion and proof reconstruction, `O(n)`;
 * characteristic-aware normalization: converting a product of `n` distinct
   linear factors both without characteristic evidence and modulo a small
-  characteristic, `O(2^n)` output terms with the reference model at the
-  exponent `n`;
+  characteristic, `2^n` output terms and `O(n 4^n)` work;
 * proof reconstruction: quoting the converted term list of a dense
   two-variable polynomial with `n` terms as the `Lean.Expr` literal used by
   the interpretation proof, `O(n)` syntax nodes, and a 64-term list over `n`
@@ -199,15 +198,17 @@ instance : Hashable ConditionsInput where
   hash input := mixHash (hash input.n) (hash input.conditions.size)
 
 /-- `2n` conditions on `n` distinct propositions, each occurring twice, the
-second occurrences after all first ones. -/
+second occurrences after all first ones. Both occurrences share one condition
+record, so they have the same pointer-identity key and the second is a
+duplicate. -/
 def prepConditions (n : Nat) : ConditionsInput :=
-  let one (i : Nat) : Condition :=
+  let firsts : Array Condition := (Array.range n).map fun i =>
     let p := Lean.mkConst (Lean.Name.mkNum `p i)
     { proposition := p, provider := `bench, source := p, operation := "pivot",
       reason := "nonzero" }
-  { n, conditions := (Array.range (2 * n)).map fun i => one (i % n) }
+  { n, conditions := firsts ++ firsts }
 
-/-- Deduplicate the conditions, returning the count kept. -/
+/-- Deduplicate the conditions, returning the count kept, which is `n`. -/
 def runDedupConditions (input : ConditionsInput) : UInt64 :=
   (dedupConditions input.conditions).size.toUInt64
 
@@ -226,10 +227,14 @@ setup_benchmark runSession n => n
     signalFloorMultiplier := 1.0
   }
 
-/- Cost model: expanding `n` linear factors produces `2^n` monomials, and the
-sorted-list product inserts each of them at a cost linear in the running
-term count, so the reference model is `4^n`. -/
-setup_benchmark runConvert n => 4 ^ n
+/- Cost model: core's `Poly.mul` multiplies the running product of `k`
+factors, `2^k` terms, by `x_k + 1` term by term, merging each two-term partial
+product into the running result, a sorted list of up to `2^(k+1)` terms. That
+is `O(4^k)` monomial comparisons. Each comparison (`Mon.grevlex`) computes
+both monomials' degrees and walks them, and a monomial of the product has up
+to `k` variables, so it costs `O(k)`. Summed over the `n` factors, the
+reference model is `n 4^n`. -/
+setup_benchmark runConvert n => n * 4 ^ n
   with prep := prepProduct
   where {
     paramFloor := 4
@@ -241,8 +246,9 @@ setup_benchmark runConvert n => 4 ^ n
   }
 
 /- Cost model: the same expansion with every coefficient reduced modulo `3`;
-no coefficient of this family vanishes, so the term count is unchanged. -/
-setup_benchmark runConvertChar3 n => 4 ^ n
+no coefficient of this family vanishes, so the term count and the comparisons
+are unchanged, `n 4^n`. -/
+setup_benchmark runConvertChar3 n => n * 4 ^ n
   with prep := prepProduct
   where {
     paramFloor := 4
