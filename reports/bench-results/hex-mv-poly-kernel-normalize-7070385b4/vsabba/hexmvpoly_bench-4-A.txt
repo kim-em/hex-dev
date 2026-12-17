@@ -1,0 +1,26 @@
+Hex.MvPolyBench.runKernelDenote    expected complexity: n * Nat.log2 (n + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0cb1a09-dirty, 2026-12-17T03:04:23Z, host=hex-build
+  param  per-call    repeats  C
+    256  390.817 µs  ×2^9     C= 190.829 †
+    512    1.517 ms  ×2^7     C= 329.306
+  1_024    5.900 ms  ×2^5     C= 576.189
+  2_048   23.121 ms  ×2^3     C=1026.319
+  4_096   90.183 ms  ×2^1     C=1834.773
+  8_192  368.713 ms  ×2^0     C=3462.222
+  verdict: inconclusive (cMin=329.306, cMax=3462.222, β=+0.846, looks slower than declared by ~n^0.846)
+  per-spawn floor (harness self-measurement): 32.140 ms
+  peak RSS: 66_028 kB..70_960 kB (across 6 ok row(s))
+
+Hex.MvPolyBench.runKernelNormalize    expected complexity: n * Nat.log2 (n + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=0cb1a09-dirty, 2026-12-17T03:04:25Z, host=hex-build
+  param  per-call    repeats  C
+    256   60.087 µs  ×2^11    C= 29.340 †
+    512  241.939 µs  ×2^9     C= 52.504
+  1_024    1.030 ms  ×2^7     C=100.615
+  2_048    4.198 ms  ×2^5     C=186.366
+  4_096   17.536 ms  ×2^3     C=356.767
+  8_192   70.710 ms  ×2^1     C=663.965
+  verdict: inconclusive (cMin=52.504, cMax=663.965, β=+0.915, looks slower than declared by ~n^0.915)
+  per-spawn floor (harness self-measurement): 31.648 ms
+  peak RSS: 66_032 kB..66_824 kB (across 6 ok row(s))
+exported to OUT/hexmvpoly_bench-4-A.json

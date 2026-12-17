@@ -420,10 +420,10 @@ Measured on `hex-build`, pinned to one leased CPU, in the order A B B A with
 adjacent arms. A is `bd8f336a5` (main) with this change's
 `bench/HexMvPoly/Bench.lean`. Records and scripts are in
 `reports/bench-results/hex-mv-poly-kernel-normalize-7070385b4/`; every result
-hash agrees across arms in every run. The run of record, `abba3/`, has B =
+hash agrees wherever a point appears in more than one arm. The run of record, `abba3/`, has B =
 `7070385b4`, whose compiled `normalize`, `toList` and `denote` are those of
 this change (later commits add `toRowsImpl`, which nothing compiled calls,
-tests and documentation). Load average 80 to 85 for the two kernel targets.
+tests and documentation). Load average 83 to 85 for the two kernel targets.
 Medians per call, A and B each the mean of their two arms:
 
 | target | n | A | B | A/B |
@@ -431,7 +431,7 @@ Medians per call, A and B each the mean of their two arms:
 | `runKernelNormalize` | 256 | 0.0604 ms | 0.0227 ms | 2.7× |
 | `runKernelNormalize` | 1024 | 1.03 ms | 0.107 ms | 9.6× |
 | `runKernelNormalize` | 4096 | 17.4 ms | 0.473 ms | 37× |
-| `runKernelNormalize` | 8192 | 72.2 ms | 1.01 ms | 71× |
+| `runKernelNormalize` | 8192 | 72.1 ms | 1.01 ms | 71× |
 | `runKernelDenote` | 256 | 0.393 ms | 0.0497 ms | 7.9× |
 | `runKernelDenote` | 1024 | 5.96 ms | 0.219 ms | 27× |
 | `runKernelDenote` | 4096 | 89.9 ms | 0.957 ms | 94× |
@@ -442,18 +442,25 @@ B is consistent with `n · log₂ (n + 1)` on both targets (β = −0.042 and
 growing faster than declared (β = +0.92 and +0.92 for normalize, +0.84 and
 +0.84 for denote).
 
-The consumers that reach these functions, measured in the same run:
+The consumers that reach these functions:
 
-- `hexvirtualsubst_bench`: the per-target geometric mean of B/A is 0.97 to
-  1.00, except `coefficients`, 0.87, and `table`, 1.05. The one unchanged
-  rerun of `table` (`rerun3/`) gives 1.04; at its largest size one B arm
-  matches A (0.450 ms against 0.441 and 0.443) and the other does not
-  (0.490 ms). In the two earlier runs, before the 16-term insertion branch,
-  `table` was 1.00 and 1.01.
-- `hexcoverings_bench`: every per-target geometric mean is 0.97 to 1.03.
-  Four rungs were 4–6% slower in both B arms (`checkRepeatedRoots` at 16 and
-  64, `searchDegreeDrop` and `checkInterleaved` at 32); in the rerun those
-  three targets are 0.995 to 1.004.
+- `hexvirtualsubst_bench`, in `vsabba/`, a separate A B B A run whose A is
+  the same main as B, `0cb1a09d0`, with this change's bench file (load
+  average 59 to 69): the per-target geometric mean of B/A over all ten
+  targets is 0.96 to 1.03, except `coefficients`, 0.89. `table`, at 1.03,
+  has its largest rung's arms overlapping (A 4.77 and 5.28 ms, B 5.68 and
+  5.03 ms). The virtual-subst rows of `abba2/`, `abba3/` and `rerun3/` are
+  retained but are not a comparison of this change: their A, `bd8f336a5`,
+  predates two virtual-subst changes on B's base (#11646, #11649), and four
+  of the ten targets exist only in B.
+- `hexcoverings_bench`, which depends on neither of those changes, in
+  `abba3/`: every per-target geometric mean is 0.97 to 1.03, and every
+  result hash agrees. Sixteen of its rungs have both B arms slower than both
+  A arms, by at most 7% (`checkAtoms` at 32, 1.07×; `searchDegreeDrop` at
+  32, 1.06×; `searchChainReversed` at 64, `checkInterleaved` at 32,
+  `liftCoefficient` at 256 and `checkRepeatedRoots` at 16, 1.05×). The one
+  unchanged rerun (`rerun3/`) of `checkRepeatedRoots`, `searchDegreeDrop`
+  and `checkInterleaved` gives per-target geometric means of 0.995 to 1.004.
 
 The two earlier paired runs are retained. `abba/` (B = `fc4282dd9`, the
 first commit, before its rebase onto `0cb1a09d0`, with the unchanged rerun
