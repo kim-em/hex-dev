@@ -89,27 +89,46 @@ where
     else false
   termination_by basis.size - j
 
-/-- A basis entry whose leading monomial divides `v`. -/
-private def divisor (leads : Array (Array Nat)) (degrees : Array Nat) (v : Array Nat)
-    (degree : Nat) : Option Nat := Id.run do
-  for j in [:leads.size] do
-    if degrees[j]! ≤ degree then
-      let e := leads[j]!
-      let mut ok := true
-      for c in [:e.size] do
-        if e[c]! > v[c]! then
-          ok := false
-          break
-      if ok then return some j
+/-- Whether the exponent vector `e` divides `v`. -/
+@[inline] private def dividesExponents (e v : Array Nat) : Bool := Id.run do
+  for c in [:e.size] do
+    if e[c]! > v[c]! then return false
+  return true
+
+/-- The first entry `j` of `candidates` whose leading monomial divides `v`. -/
+private def divisor (leads : Array (Array Nat)) (degrees : Array Nat) (candidates : Array Nat)
+    (v : Array Nat) (degree : Nat) : Option Nat := Id.run do
+  for j in candidates do
+    if degrees[j]! ≤ degree && dividesExponents leads[j]! v then return some j
   return none
 
+/-- The leading monomials by variable and exponent: entry `[i][e]` lists, in
+increasing order, the `j` with `leads[j]` of exponent `e` in `x_i`, for
+`0 < e ≤ bound`. -/
+private def buckets (n bound : Nat) (leads : Array (Array Nat)) : Array (Array (Array Nat)) :=
+  Id.run do
+  let mut table : Array (Array (Array Nat)) := Array.replicate n #[]
+  for j in [:leads.size] do
+    let e := leads[j]!
+    for i in [:min n e.size] do
+      let x := e[i]!
+      if x != 0 && x ≤ bound then
+        table := table.modify i fun row =>
+          let row := if row.size ≤ x then row ++ Array.replicate (x + 1 - row.size) #[] else row
+          row.modify x (·.push j)
+  return table
+
 /-- The staircase, at most `cap` monomials in breadth-first order from `0`, with
-its reasons and position index. -/
+its reasons and position index. A leading monomial dividing `b · x_i` for `b`
+in the staircase does not divide `b`, so its exponent in `x_i` is that of
+`b · x_i`, at most `cap`; only that bucket is searched, and its first divisor
+is the first over all leading monomials. -/
 def staircase (n cap : Nat) (leads : Array (Array Nat)) :
     Option (Array (Array Nat) × Array Nat × Std.HashMap (Array Nat) Nat) := Id.run do
   let degrees := leads.map fun e => e.foldl (· + ·) 0
   let zero := Array.replicate n 0
-  if (divisor leads degrees zero 0).isSome then return none
+  if (divisor leads degrees (Array.range leads.size) zero 0).isSome then return none
+  let byExponent := buckets n cap leads
   let mut B : Array (Array Nat) := #[zero]
   let mut index : Std.HashMap (Array Nat) Nat := ({} : Std.HashMap (Array Nat) Nat).insert zero 0
   let mut reasons : Array Nat := #[]
@@ -122,7 +141,7 @@ def staircase (n cap : Nat) (leads : Array (Array Nat)) :
       match index[v]? with
       | some j => reasons := reasons.push (2 * j)
       | none =>
-        match divisor leads degrees v degree with
+        match divisor leads degrees (byExponent[i]!.getD v[i]! #[]) v degree with
         | some j => reasons := reasons.push (2 * j + 1)
         | none =>
           if B.size ≥ cap then return none
