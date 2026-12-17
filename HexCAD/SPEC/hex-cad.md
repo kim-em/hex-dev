@@ -89,8 +89,7 @@ All of this is untrusted producer code. No budget bounds a run: the
 compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
 projection level, factorization, Brown step of a Collins pair's coefficient
 list (`pscsM`; self pairs are in closed form and run none), resultant evaluated
-through `Poly.pscM` (none inside Brown's sequence; its Laplace fallback ticks as
-`Poly.detSquareM` does), lifted stack member and cell,
+through `Poly.pscM` (none inside Brown's sequence), lifted stack member and cell,
 re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
 sample, root-count fact, stack root isolation, resultant certificate, member and
 cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
@@ -207,7 +206,7 @@ coincide except under Lazard's operator. Collins' operator is sound with
 **Determinant size.** The kernel replays each level's Collins projection
 through Laplace determinants of Sylvester matrices, whose cost grows
 factorially in the size. The compiled projection computes the same
-coefficients without determinants (`pscsM` and `Poly.pscM`, SPEC
+coefficients without determinants beyond `2 × 2` (`pscsM` and `Poly.pscM`, SPEC
 `hex-coverings`), in `O((m + 1) (n + 1))` coefficient operations per pair of
 degrees `m` and `n`, so only replay pays that cost. Neither export nor the
 checker bounds the determinant size: replay is ordinary kernel reduction and stops at `maxHeartbeats`. Soundness

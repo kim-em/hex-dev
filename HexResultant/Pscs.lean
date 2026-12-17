@@ -113,6 +113,73 @@ def pscsM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div
 def pscs [One R] [Add R] [Sub R] [Mul R] [Div R] (f g : DensePoly R) : List R :=
   Id.run (pscsM (pure PUnit.unit) f g)
 
+/-- `pscsAuxM` read at one index `J`: the scale at `J` when `J` is a degree of Brown's chain,
+else `0`. The run stops at the first polynomial of degree at most `J`, so it performs no
+pseudo-division below that degree. -/
+@[expose]
+def pscAtAuxM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (tick : m PUnit) (J : Nat) (prev curr : DensePoly R) (hPrev : R) :
+    Nat → m R
+  | 0 => pure 0
+  | fuel + 1 => do
+      tick
+      let delta := prev.size - curr.size
+      if curr.size ≤ J + 1 then
+        pure (if J + 1 = curr.size then divExp curr.leadingCoeff hPrev delta else 0)
+      else
+        let hCurr := divExp curr.leadingCoeff hPrev delta
+        let p := (pseudoDivMod prev curr).2
+        if p.isZero then
+          pure 0
+        else
+          let divisor := negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
+          let next := divScalarImpl p divisor
+          if next.isZero then
+            pure 0
+          else
+            pscAtAuxM tick J curr next hCurr fuel
+
+/-- `pscsOrderedM` read at one index `J`, from a Brown run stopped at degree `J`
+(`pscAtAuxM`). -/
+@[expose]
+def pscAtOrderedM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (tick : m PUnit) (f g : DensePoly R) (J : Nat) : m R := do
+  tick
+  let delta := f.size - g.size
+  if g.size ≤ J + 1 then
+    pure (if J + 1 = g.size then powNat g.leadingCoeff delta else 0)
+  else
+    let p := (pseudoDivMod f g).2
+    if p.isZero then
+      pure 0
+    else
+      let g₃ := scaleImpl (negOnePow (delta + 1)) p
+      if g₃.isZero then
+        pure 0
+      else
+        pscAtAuxM tick J g g₃ (powNat g.leadingCoeff delta) (g.size + 1)
+
+/-- `(pscs f g).getD J 0` (`pscAt_eq`): the principal subresultant coefficient of `f` and `g`
+at their actual degrees and index `J ≤ min (deg f) (deg g)`, and `0` above that, where the
+coefficient matrix may be empty (determinant `1`). It is computed from a Brown run from the top
+down to the first chain polynomial of degree at most `J` (an index skipped by a degree drop
+gives `0`), running `tick` before every step. A zero input has the closed form of `pscsM`. -/
+@[expose]
+def pscAtM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (tick : m PUnit) (f g : DensePoly R) (J : Nat) : m R :=
+  if f.isZero || g.isZero then
+    pure (if J = 0 then (if f.size ≤ 1 && g.size ≤ 1 then 1 else 0) else 0)
+  else if f.size < g.size then do
+    let c ← pscAtOrderedM tick g f J
+    pure (SubresultantMinor.sign ((f.size - 1 - J) * (g.size - 1 - J)) * c)
+  else
+    pscAtOrderedM tick f g J
+
+/-- `pscAtM` without interruption points. -/
+@[expose]
+def pscAt [One R] [Add R] [Sub R] [Mul R] [Div R] (f g : DensePoly R) (J : Nat) : R :=
+  Id.run (pscAtM (pure PUnit.unit) f g J)
+
 namespace Subresultant
 
 /-- A positive-dimensional square family with zero first row has zero
@@ -581,6 +648,230 @@ theorem pscsWith_det (f g : DensePoly S) :
     have hg : g ≠ 0 := fun h => hz (Or.inr (by rw [h]; rfl))
     rw [pscs_eq f g hf hg]
     rfl
+
+omit [Div S] [ExactDivLaws S] in
+/-- Above the smaller degree, a nonempty coefficient matrix at the inputs' degrees has a zero
+last column, whose entries are coefficients of one input above its degree. -/
+theorem coeffMinor_above (f g : DensePoly S) (J : Nat)
+    (hJ : min (f.size - 1) (g.size - 1) < J) (hn : 0 < (f.size - 1 - J) + (g.size - 1 - J)) :
+    Subresultant.coeffMinor J J f g = 0 := by
+  unfold Subresultant.coeffMinor Subresultant.formalDegree Subresultant.coeffMinorAt
+  generalize hM : Subresultant.coeffMatrixAt (f.size - 1) (g.size - 1) J J f g = M
+  have hcol : M = SubresultantMinor.setCol M ⟨(f.size - 1 - J) + (g.size - 1 - J) - 1, by omega⟩
+      (fun _ => 0) := by
+    funext i j
+    unfold SubresultantMinor.setCol
+    split
+    · rename_i hj
+      subst hj
+      rw [← hM]
+      unfold Subresultant.coeffMatrixAt
+      simp only [Int.ofNat_eq_natCast]
+      split
+      · split <;> (unfold Subresultant.coeffInt; split <;>
+          first | rfl | exact coeff_eq_zero_of_size_le f (by omega))
+      · split <;> (unfold Subresultant.coeffInt; split <;>
+          first | rfl | exact coeff_eq_zero_of_size_le g (by omega))
+    · rfl
+  rw [hcol]
+  exact SubresultantMinor.det_setCol_zero M _
+
+omit [ExactDivLaws S] in
+private theorem pscAtAux_succ (J : Nat) (prev curr : DensePoly S) (hPrev : S) (fuel : Nat) :
+    Id.run (pscAtAuxM (pure PUnit.unit) J prev curr hPrev (fuel + 1)) =
+      let delta := prev.size - curr.size
+      if curr.size ≤ J + 1 then
+        (if J + 1 = curr.size then divExp curr.leadingCoeff hPrev delta else 0)
+      else
+        let hCurr := divExp curr.leadingCoeff hPrev delta
+        let p := (pseudoDivMod prev curr).2
+        if p.isZero then 0
+        else
+          let divisor := negOnePow (delta + 1) * prev.leadingCoeff * powNat hPrev delta
+          let next := divScalarImpl p divisor
+          if next.isZero then 0
+          else Id.run (pscAtAuxM (pure PUnit.unit) J curr next hCurr fuel) := by
+  simp only [pscAtAuxM]
+  split <;> (try split) <;> (try split) <;> rfl
+
+/-- The worker read at index `J`, launched from an integral Brown invariant, is the
+principal subresultant coefficient of the original pair at `J` below the current degree. -/
+theorem pscAtAux_eq (f g prev curr : DensePoly S) (hPrev : S) (J fuel : Nat)
+    (hinv : BrownInv f g prev curr hPrev) (hfuel : curr.size ≤ fuel) :
+    Id.run (pscAtAuxM (pure PUnit.unit) J prev curr hPrev fuel) =
+      if J < curr.size then Subresultant.coeffMinor J J f g else 0 := by
+  induction fuel generalizing prev curr hPrev with
+  | zero =>
+      have := size_pos_of_ne_zero' curr hinv.2.1
+      omega
+  | succ fuel ih =>
+      have hcurr : curr ≠ 0 := hinv.2.1
+      have hlt : curr.size < prev.size := hinv.2.2.1
+      have hcurrPos := size_pos_of_ne_zero' curr hcurr
+      let delta := prev.size - curr.size
+      let hCurr := divExp curr.leadingCoeff hPrev delta
+      let p := (pseudoDivMod prev curr).2
+      have hscaleRaw := BrownInv.nextScale f g prev curr hPrev hinv
+      have hscale : hCurr = Subresultant.coeffMinor (curr.size - 1) (curr.size - 1) f g := by
+        have h := hscaleRaw.1
+        simp only [Subresultant.coeff_poly, Nat.lt_succ_self, ↓reduceIte] at h
+        simpa only [hCurr, delta] using h
+      -- Below the degree of a zero pseudo-remainder every coefficient vanishes.
+      have hzeroBelow (hle : p.size ≤ J) (hJ : J + 1 < curr.size) :
+          Subresultant.coeffMinor J J f g = 0 :=
+        BrownInv.coeffMinor_eq_zero f g prev curr hPrev hinv J (by omega)
+          (Subresultant.coeffMinor_eq_zero_of_prem prev curr hcurr (Nat.le_of_lt hlt) J hJ hle)
+      rw [pscAtAux_succ]
+      simp only
+      by_cases hstop : curr.size ≤ J + 1
+      · rw [ite_eq_left hstop]
+        by_cases hJ : J + 1 = curr.size
+        · rw [ite_eq_left hJ, ite_eq_left (show J < curr.size by omega)]
+          rw [show J = curr.size - 1 by omega]
+          exact hscale
+        · rw [ite_eq_right hJ, ite_eq_right (show ¬J < curr.size by omega)]
+      rw [ite_eq_right hstop, ite_eq_left (show J < curr.size by omega)]
+      cases hpzero : p.isZero with
+      | true =>
+          have hp : p.size = 0 := (isZero_eq_true_iff p).1 hpzero
+          simp only [p] at hpzero
+          simp only [↓reduceIte]
+          exact (hzeroBelow (by omega) (by omega)).symm
+      | false =>
+          have hp : p ≠ 0 := ne_zero_of_isZero_false' p hpzero
+          simp only [p] at hpzero
+          simp only [Bool.false_eq_true, ↓reduceIte]
+          have hpRaw : (pseudoDivMod prev curr).2 ≠ 0 := hp
+          have hfactor := BrownInv.factor f g prev curr hPrev hinv hpRaw
+          have hstepRaw := BrownInv.step f g prev curr hPrev hinv hpRaw
+          let divisor :=
+            negOnePow (R := S) (delta + 1) * prev.leadingCoeff * powNat hPrev delta
+          let next := divScalar p divisor
+          have hnextEq : next = divScalarImpl p divisor := divScalar_eq_divScalarImpl p divisor
+          have hstep : BrownInv f g curr next hCurr := by
+            simpa only [p, divisor, next, hCurr, delta] using hstepRaw
+          rcases hfactor with ⟨hdiv, hpEq, hnext, _⟩
+          have hpSize : p.size = next.size := by
+            have h : p = scale divisor next := by simpa only [p, divisor, next, delta] using hpEq
+            rw [h, size_scale (by simpa only [divisor, delta] using hdiv)]
+          have hnextZero : (divScalarImpl p divisor).isZero = false := by
+            rw [← hnextEq]
+            cases h : next.isZero with
+            | false => rfl
+            | true =>
+                exact (hnext (by
+                  apply (size_eq_zero_iff next).mp
+                  exact (isZero_eq_true_iff next).1 h)).elim
+          simp only [p, divisor, delta] at hnextZero
+          simp only [hnextZero, Bool.false_eq_true, ↓reduceIte]
+          have hnextLt : next.size < curr.size := hstep.2.2.1
+          have hrec := ih curr next hCurr hstep (by omega)
+          have hnextEq' : divScalarImpl (pseudoDivMod prev curr).2
+              (negOnePow (prev.size - curr.size + 1) * prev.leadingCoeff *
+                powNat hPrev (prev.size - curr.size)) = next := hnextEq.symm
+          rw [hnextEq', hrec]
+          by_cases hJn : J < next.size
+          · rw [ite_eq_left hJn]
+          · rw [ite_eq_right hJn]
+            exact (hzeroBelow (by change p.size ≤ J; omega) (by omega)).symm
+
+/-- For nonzero `f` and `g` with `g.size ≤ f.size`, the run stopped at index `J` is the
+principal subresultant coefficient at `J`, zero above `deg g`. -/
+theorem pscAtOrdered_eq (f g : DensePoly S) (hg : g ≠ 0) (hgf : g.size ≤ f.size) (J : Nat) :
+    Id.run (pscAtOrderedM (pure PUnit.unit) f g J) =
+      if J < g.size then Subresultant.coeffMinor J J f g else 0 := by
+  have htop := coeffMinor_top f g hg hgf
+  simp only [pscAtOrderedM, pure_bind]
+  by_cases hstop : g.size ≤ J + 1
+  · rw [ite_eq_left hstop]
+    by_cases hJ : J + 1 = g.size
+    · rw [ite_eq_left hJ, ite_eq_left (show J < g.size by omega), show J = g.size - 1 by omega]
+      exact htop.symm
+    · rw [ite_eq_right hJ, ite_eq_right (show ¬J < g.size by omega)]
+      rfl
+  rw [ite_eq_right hstop, ite_eq_left (show J < g.size by omega)]
+  have hglc : g.leadingCoeff ≠ 0 :=
+    leadingCoeff_ne_zero_of_pos_size g (size_pos_of_ne_zero' g hg)
+  have h1 : (1 : S) ≠ 0 := one_ne_zero_of_nonzero hglc
+  let p := (pseudoDivMod f g).2
+  cases hpzero : p.isZero with
+  | true =>
+      have hp0 : p.size = 0 := (isZero_eq_true_iff p).1 hpzero
+      simp only [p] at hpzero
+      simp only [↓reduceIte]
+      exact (Subresultant.coeffMinor_eq_zero_of_prem f g hg hgf J (by omega) (by
+        change p.size ≤ J
+        omega)).symm
+  | false =>
+      have hp : p ≠ 0 := ne_zero_of_isZero_false' p hpzero
+      simp only [p] at hpzero
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      let sgn := negOnePow (R := S) (f.size - g.size + 1)
+      have hs : sgn ≠ 0 := negOnePow_ne_zero h1 _
+      let g₃ := scale sgn p
+      have hg₃Eq : scaleImpl sgn p = g₃ := (scale_eq_scaleImpl sgn p).symm
+      have hg₃ : g₃ ≠ 0 := scale_ne_zero hs hp
+      have hg₃Size : g₃.size = p.size := size_scale hs p
+      have hg₃Zero : g₃.isZero = false := by
+        cases h : g₃.isZero with
+        | false => rfl
+        | true =>
+            exact (hg₃ ((size_eq_zero_iff g₃).mp ((isZero_eq_true_iff g₃).1 h))).elim
+      have hg₃Eq' : scaleImpl (negOnePow (f.size - g.size + 1)) (pseudoDivMod f g).2 = g₃ :=
+        hg₃Eq
+      rw [hg₃Eq']
+      simp only [hg₃Zero, Bool.false_eq_true, ↓reduceIte]
+      have hpRaw : (pseudoDivMod f g).2 ≠ 0 := hp
+      have hinv : BrownInv f g g g₃ (powNat g.leadingCoeff (f.size - g.size)) :=
+        brownInv_init f g hg hgf hpRaw
+      rw [pscAtAux_eq f g g g₃ _ J (g.size + 1) hinv (by have := hinv.2.2.1; omega)]
+      by_cases hj3 : J < g₃.size
+      · rw [ite_eq_left hj3]
+      · rw [ite_eq_right hj3]
+        exact (Subresultant.coeffMinor_eq_zero_of_prem f g hg hgf J (by omega) (by
+          change p.size ≤ J
+          omega)).symm
+
+/-- `pscAt` is `pscs` read at index `J`, for all inputs and indices. -/
+theorem pscAt_eq (f g : DensePoly S) (J : Nat) : pscAt f g J = (pscs f g).getD J 0 := by
+  by_cases hz : (f.isZero || g.isZero) = true
+  · unfold pscAt pscAtM pscs pscsM
+    simp only [hz, ↓reduceIte, Id.run_pure]
+    cases J <;> rfl
+  have hf : f ≠ 0 := by
+    intro h
+    apply hz
+    rw [h]
+    rfl
+  have hg : g ≠ 0 := by
+    intro h
+    apply hz
+    rw [h]
+    simp only [Bool.or_eq_true]
+    exact Or.inr rfl
+  have hfpos := size_pos_of_ne_zero' f hf
+  have hgpos := size_pos_of_ne_zero' g hg
+  rw [pscs_eq f g hf hg, List.getD_eq_getElem?_getD, List.getElem?_map]
+  unfold pscAt pscAtM
+  rw [ite_eq_right hz]
+  by_cases hlt : f.size < g.size
+  · rw [ite_eq_left hlt]
+    simp only [Id.run_bind, Id.run_pure]
+    rw [pscAtOrdered_eq g f hf (Nat.le_of_lt hlt)]
+    by_cases hJ : J < f.size
+    · rw [ite_eq_left hJ, List.getElem?_range (by omega)]
+      simp only [Option.map_some, Option.getD_some]
+      rw [Subresultant.coeffMinor_swap J J f g]
+      rfl
+    · rw [ite_eq_right hJ, List.getElem?_eq_none (by rw [List.length_range]; omega)]
+      simp only [Option.map_none, Option.getD_none]
+      exact Lean.Grind.Semiring.mul_zero _
+  · rw [ite_eq_right hlt, pscAtOrdered_eq f g hg (by omega)]
+    by_cases hJ : J < g.size
+    · rw [ite_eq_left hJ, List.getElem?_range (by omega)]
+      simp only [Option.map_some, Option.getD_some]
+    · rw [ite_eq_right hJ, List.getElem?_eq_none (by rw [List.length_range]; omega)]
+      simp only [Option.map_none, Option.getD_none]
 
 end Theory
 

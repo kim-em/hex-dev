@@ -154,10 +154,10 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
 
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
 `none` if one is zero, running `tick` before each resultant and inside it
-(`Poly.pscM`: a Sylvester matrix of at most `2 × 2` expanded directly, a nonzero constant
-input (`Poly.topPsc`) or a zero input in closed form, all with no further tick; otherwise
-Brown's sequence after one more tick, none inside it; the views are at their degrees by
-`Poly.natDegree_toDense`, and the derivative's degree is `df - 1` over `ℤ`). Unlike
+(`Poly.pscM` at the views' degrees, `df` and `dg` by `Poly.natDegree_toDense` and `df - 1`
+for the derivative by `Poly.natDegree_toDense_derivIn`: a Sylvester matrix of at most `2 × 2`
+expanded directly, a nonzero constant input (`Poly.topPsc`) or a zero input in closed form, all
+with no further tick; otherwise Brown's sequence after one more tick, none inside it). Unlike
 `discResM` it does not check that the factors are primitive: it is the projection of a
 squarefree basis only for factors whose primitivity is established separately, as `buildM`'s
 certified levels do with `primCertM`. -/
@@ -171,12 +171,12 @@ def resultantsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : L
     rest := tl
     if df ≥ 2 then
       tick
-      let r ← Poly.pscM tick vf (Poly.toDense k (Poly.derivIn k f)) df (df - 1) 0
+      let r ← Poly.pscM tick vf (Poly.toDense k (Poly.derivIn k f)) 0
       if r = 0 then failure
       out := r :: out
-    for (vg, dg) in rest do
+    for (vg, _) in rest do
       tick
-      let r ← Poly.pscM tick vf vg df dg 0
+      let r ← Poly.pscM tick vf vg 0
       if r = 0 then failure
       out := r :: out
   return out
@@ -246,8 +246,7 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
     for (c, i) in cs.zipIdx do
       for c' in cs.drop (i + 1) do
         tick
-        if (← Poly.pscM tick (Poly.toDense j c) (Poly.toDense j c') (Poly.degIn j c)
-            (Poly.degIn j c') 0) != 0 then
+        if (← Poly.pscM tick (Poly.toDense j c) (Poly.toDense j c') 0) != 0 then
           found := true
           break
       if found then break

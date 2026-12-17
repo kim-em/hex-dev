@@ -172,8 +172,8 @@ cited timing bound covers this family, so the registration labels `d⁶` an oper
 of the intended chain, retained for paired sampling with a descriptive fitted verdict and
 no timing-scaling claim; the observed rungs do not fit the declared `d⁶` curve. The run4
 row was measured under the earlier `d⁶` model label; its samples are unchanged. The Laplace
-evaluation is an open implementation defect. The pending producer-complexity PR (branch
-`w22e-coverings-producer`) computes the `j = 0` coefficients of nonzero inputs
+evaluation was an open implementation defect when these rungs were measured (fixed since,
+below). The producer-complexity PR (branch `w22e-coverings-producer`) computes the `j = 0` coefficients of nonzero inputs
 at their degrees by Brown's sequence; the fix for the remaining `j > 0` principal subresultant
 coefficients is the separate chain-PSC work, which computes all of them from one
 subresultant chain. The `projectDense` rungs are rerun once both land. `Chain.produce`, Brown's chain in this
@@ -181,9 +181,9 @@ library, takes 0.73 s for one generic pair at `d = 32` (`produceWitness`).
 
 The checker's and lifting's own compiled bodies now read their principal subresultant
 coefficients off the same Brown runs as the producers. `Cert.projection`,
-`Covering.cross`, `Poly.psc` (behind `Chain.laplace` and `eliminant`), `collinsRaw`
+`Covering.cross`, `Chain.laplace` (through `Poly.pscAt`, as `eliminant`), `collinsRaw`
 and `crossRaw` have `@[csimp]` twins proved equal on all inputs, and their kernel bodies
-are unchanged. `Poly.pscM` (HexCAD's `resultantsM` and `primCertM`) takes zero inputs
+are unchanged. `Poly.pscM` (HexCAD's `resultantsM` and `primCertM`) then took zero inputs
 and indices above `0` at the inputs' degrees through `DensePoly.pscsM`. Paired AB/BA runs
 (data and commands in [hexcoverings-det-twins](data/hexcoverings-det-twins/context.json),
 `summary.txt`; main `fd531344a` against the branch, one leased core) measured the
@@ -197,11 +197,11 @@ byte-identical output. On a 42-member family in ten variables taken from a
 covering search (`w12bnd-8-42.txt`, projected in coordinate 8), `collinsRaw 8` takes 426 s against main's 1466 s (0.29 times, two trials;
 identical results); the remaining time is not attributed here. Kernel replay of the
 `KernelRefutations` theorems and `nra` goals, whose kernel bodies are unchanged, is 1.04
-times main (four trials, 0.64–1.08; the 0.64 is main's first, cold run). Compiled code
-still expands Laplace determinants larger than `2 × 2` in the public `Poly.detSquare`,
-`Poly.detSquareM` and `Poly.detMinorM`, and in `Poly.psc` and `Poly.pscM` at formal
-degrees other than the inputs' degrees or at indices above the smaller degree. No
-compiled caller in `HexCoverings` or `HexCAD` reaches them.
+times main (four trials, 0.64–1.08; the 0.64 is main's first, cold run). `Poly.detSquare`
+and `Poly.psc` are now kernel-only specifications with no compiled body, and the monadic
+Laplace expansions are gone; compiled code computes a single coefficient at the views'
+degrees with `Poly.pscAt` (closed forms, Brown's resultant, direct expansions of at most
+`3 × 3`, or a Brown run stopped at its index; SPEC `hex-coverings`).
 
 **(c) Rational construction dominates the coefficient ladder (`searchCoefficient`,
 `liftCoefficient`).** The adjacent run4 registrations attribute the search's cost to

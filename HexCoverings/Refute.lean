@@ -238,7 +238,7 @@ def toFront (k : Nat) (i : Fin (k + 1)) : Fin (k + 1) :=
 /-- Distinct nonzero members of the Collins projection of a family in `k + 1`
 variables, with the main variable moved to coordinate `0`, as kernel lists in
 `k` variables. -/
-def projection (k : Nat) (family : List KPoly) : List KPoly :=
+noncomputable def projection (k : Nat) (family : List KPoly) : List KPoly :=
   let views := family.map fun f =>
     MvPoly.toUnivariate 0 Mono.lex
       (MvPoly.rename Mono.lex (toFront k) (MvPoly.Kernel.denote f : RealFormula.Poly (k + 1)))

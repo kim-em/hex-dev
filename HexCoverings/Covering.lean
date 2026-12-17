@@ -284,7 +284,7 @@ def view (k : Nat) (f : KPoly) : DensePoly (RealFormula.Poly k) :=
 reductum of `g`, in that order. Distinct nonzero members, as kernel lists in `k`
 variables. With the Collins projections of `{f}` and `{g}` they contain that of
 `{f, g}` up to sign; a reductum common to `f` and `g` may be paired twice. -/
-def cross (k : Nat) (f g : KPoly) : List KPoly :=
+noncomputable def cross (k : Nat) (f g : KPoly) : List KPoly :=
   let tf := (DensePoly.reducta (view k f)).eraseDups
   let tg := (DensePoly.reducta (view k g)).eraseDups
   let qs := tf.flatMap fun r => tg.flatMap fun s => DensePoly.Subresultant.pscsWith Poly.detSquare r s
