@@ -25,7 +25,8 @@ third alternates connectives, the output of the affine elimination is simplified
 and an `↔` chain is decided closed. A certificate trace replays repeated local
 rewrites of one atom of a large formula, one elimination substitutes many
 occurrences of a few polynomials, and another substitutes many distinct
-quadratics at the radical roots of each other.
+quadratics at the radical roots of each other, also through the public
+`eliminate`.
 Result checksums traverse the whole output.
 -/
 
@@ -490,6 +491,20 @@ radical, one linear) and the three intervals right of them, so
 polynomials of bounded size, and `Θ(k)` disjuncts of size `Θ(k)` for the
 result hash to walk. -/
 setup_benchmark roots k => k * k with prep := prepRoots
+  where {
+    paramSchedule := .custom #[1, 2, 4, 8, 16, 32]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+def publicElim (φ : Formula) := eliminate 1 φ
+
+/- Cost model: the public `eliminate` on the `roots` input, which substitutes
+every test point without budgets and folds the disjunction: `Θ(k²)` signs and
+an output of size `Θ(k²)`. -/
+setup_benchmark publicElim k => k * k with prep := prepRoots
   where {
     paramSchedule := .custom #[1, 2, 4, 8, 16, 32]
     targetInnerNanos := 100000000
