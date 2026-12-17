@@ -284,7 +284,11 @@ positive, conversion uses `Lean.Grind.CommRing.Expr.toPolyC` and its
 and the kernel's reduction of `Expr.toPolyC` (and of core's `Expr.toPolyC_k`)
 hits deep recursion once a coefficient has about ten thousand bits, while
 `Expr.toPoly` reduces in milliseconds at any size the coefficient-bits guard
-admits.
+admits. A conversion's key therefore records the characteristic and its
+evidence only when the characteristic is positive (`Conversion.char?` is
+`none` over `Int`, `Rat` or `Real`, and `some p` over a ring of characteristic
+`p`); the classification's `Ring.charInst?`, and the reified view's copy of
+it, still record the exact evidence, including `0`.
 
 The characteristic, the proof expression, the coefficient provider, and the
 coefficient interpretation are part of conversion identity. A polynomial
