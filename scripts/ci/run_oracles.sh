@@ -428,9 +428,11 @@ run_tuple() {
       echo "FAIL: $lib :: F4 cactus plot is stale or its records are invalid"
       return 1
     fi
-    # Archived-measurement replays are pure functions of committed archives,
-    # reports and checkers; CI sets HEX_GROEBNER_EVIDENCE=false on pull
-    # requests that change none of those inputs. Unset means replay.
+    # Archived-measurement replays are pure functions of the archives listed
+    # in reports/bench-results/raw/MANIFEST.tsv (fetched by
+    # scripts/bench/fetch_raw.py), reports and checkers; CI sets
+    # HEX_GROEBNER_EVIDENCE=false on pull requests that change none of those
+    # inputs. Unset means replay.
     if [ "${HEX_GROEBNER_EVIDENCE:-true}" = false ]; then
       echo "SKIP: $lib :: archived F4 evidence replays (inputs unchanged in this pull request)"
     else

@@ -18,12 +18,12 @@ Outputs, all regenerated from the committed records:
     reports/bench-results/hexgroebner-cactus.svg          latest frame, static
     reports/bench-results/hexgroebner-cactus.md           per-family ratio tables
 
-Records. `reports/bench-results/hexgroebner-cactus.json` lists the committed
-comparator-sweep capsules (`groebner_comparator_capsule.py` output under
-`reports/bench-results/raw/`) that the figure is drawn from, with each
-capsule's SHA-256. A frame measures Hex at one `main` commit against default
-msolve under the corpus protocol (single thread, 300 s, every completed run
-retained); its headline ratio uses only its own campaign's matched pairs.
+Records. `reports/bench-results/hexgroebner-cactus.json` lists the
+comparator-sweep capsules (`groebner_comparator_capsule.py` output, named under
+`reports/bench-results/raw/` and listed in its `MANIFEST.tsv`; see
+`fetch_raw.py`) that the figure is drawn from, with each capsule's SHA-256.
+A frame measures Hex at one `main` commit against default msolve under the
+corpus protocol (single thread, 300 s, every completed run retained); its headline ratio uses only its own campaign's matched pairs.
 
 Process limits. Frames recorded before the limits revision stop every
 process after 300 s of wall clock or 256 MiB of output per file. Frames
@@ -109,11 +109,13 @@ packs the capsule, appends the frame (its PR is the one that last changed
 Hex's measured sources at or before REV, read from that commit's subject;
 else `--pr N` is required), re-renders the figures and removes the
 worktrees. `--supersede` replaces a frame already recorded at REV (its
-capsule is deleted; say why with `--note`). If anything fails, the work
+local capsule is deleted; say why with `--note`). If anything fails, the work
 directory and every completed sample are kept and the record index is left
-untouched. Commit the new capsule, `hexgroebner-cactus.json` and the
-regenerated outputs. When a comparator version changes, rerun its static
-curve by method 1 (it is paired with the Hex of `--commit`):
+untouched. Upload the new capsule with `scripts/bench/upload_raw.py`, then
+commit `raw/MANIFEST.tsv`, `hexgroebner-cactus.json` and the regenerated
+outputs (a superseded capsule stays in the manifest). When a comparator
+version changes, rerun its static curve by method 1 (it is paired with the
+Hex of `--commit`):
 
     python3 scripts/bench/groebner_cactus.py add-comparator giac
 
@@ -124,7 +126,7 @@ repetitions; method 1 spent about 10,500 over about 70 minutes, bounded by
 one family's serial chain.
 
 Excluding a frame from the animation. A frame entry may carry
-`"excluded": "<reason>"`: its capsule stays committed and validated, its row
+`"excluded": "<reason>"`: its capsule stays listed and validated, its row
 stays in the history table (marked, with the reason under Notes), but the
 animated history skips it. Exclude a frame whose balanced ratio is within
 measurement noise of the previous animated frame at an unchanged solved
@@ -167,6 +169,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from scripts.bench import fetch_raw  # noqa: E402
+
 RESULTS = ROOT / "reports/bench-results"
 RECORDS = RESULTS / "hexgroebner-cactus.json"
 OUTPUTS = {"history": "hexgroebner-cactus-history.svg", "latest": "hexgroebner-cactus.svg",
@@ -277,7 +281,7 @@ class Capsule:
     """Read-only view of a committed comparator-sweep capsule."""
 
     def __init__(self, path: Path, digest: str | None = None):
-        data = path.read_bytes()
+        data = fetch_raw.resolve(path).read_bytes()
         if digest is not None and sha256(data) != digest:
             raise ValueError(f"{path.name}: capsule SHA-256 differs from the record")
         self.path, self.digest = path, sha256(data)
@@ -1440,7 +1444,8 @@ def corpus(work: Path, name: str = "v2") -> Path:
     suite = work / f"corpus/{known['directory']}/suite.json"
     if not suite.exists():
         (work / "corpus").mkdir(parents=True, exist_ok=True)
-        subprocess.run(["tar", "-xJf", str(known["archive"]), "-C", str(work / "corpus")], check=True)
+        subprocess.run(["tar", "-xJf", str(fetch_raw.resolve(known["archive"])), "-C", str(work / "corpus")],
+                       check=True)
     if sha256(suite.read_bytes()) != known["suite_sha256"]:
         raise ValueError("corpus suite hash differs")
     return suite
@@ -1678,7 +1683,7 @@ def register_revision(sweep: Path, freeze: Path, previous_freeze: Path | None, c
             raise SystemExit(f"{commit[:9]} has no frame, or already has a revision")
         name = Path(entry["capsule"]).name.removesuffix(".tar.xz") + "-limits"
         capsule = records_path.parent / "raw" / f"{name}.tar.xz"
-        if capsule.exists():
+        if capsule.exists() or fetch_raw.listed(capsule):
             raise SystemExit(f"{capsule.name} exists; records are never overwritten")
         staged = stage / name
         shutil.copytree(sweep, staged)
@@ -1706,7 +1711,7 @@ def register_revision(sweep: Path, freeze: Path, previous_freeze: Path | None, c
             source = packed if value is entry["revision"] else records_path.parent / value["capsule"]
             target = stage / value["capsule"]
             if not target.exists():
-                target.symlink_to(source.resolve())
+                target.symlink_to(fetch_raw.resolve(source).resolve())
         texts = outputs(proposed)  # validates every capsule, the revision included
         os.replace(packed, capsule)
         os.replace(proposed, records_path)
@@ -1800,7 +1805,7 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
             name = f"f4-cactus-{comparator}-{build_id(meta)}-{manifest['source_fingerprint']}"
         capsule = records_path.parent / "raw" / f"{name}.tar.xz"
         retired = [records_path.parent / f["capsule"] for f in (replaced if comparator is None else [])]
-        if capsule.exists() and capsule not in retired:
+        if (capsule.exists() or fetch_raw.listed(capsule)) and capsule not in retired:
             raise SystemExit(f"{capsule.name} exists; records are never overwritten")
         staged = stage / name
         shutil.copytree(sweep, staged)
@@ -1832,7 +1837,7 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
             source = packed if value is entry else records_path.parent / value["capsule"]
             target = stage / value["capsule"]
             if not target.exists():
-                target.symlink_to(source.resolve())
+                target.symlink_to(fetch_raw.resolve(source).resolve())
         texts = outputs(proposed)  # validates every capsule, the new one included
         if any(old in text for old, _ in pairs for text in [proposed.read_text(), *texts.values()]):
             raise ValueError("a redacted string remains in the published index or figures")
@@ -1841,7 +1846,7 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
         referenced = {value["capsule"] for value in [*records["frames"], *records["comparators"].values()]}
         for old in retired:
             if old != capsule and old.relative_to(records_path.parent).as_posix() not in referenced:
-                old.unlink()
+                old.unlink(missing_ok=True)
         for path, text in texts.items():
             (records_path.parent / path.name).write_text(text)
     finally:

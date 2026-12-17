@@ -153,7 +153,7 @@ def pack(files: dict[str, bytes], top: str) -> bytes:
 
 def capsule_files(capsule: cactus.Capsule) -> dict:
     """The capsule's samples and descriptions (Capsule keeps .json; samples are JSON lines)."""
-    with tarfile.open(capsule.path, mode="r:*") as tar:
+    with tarfile.open(cactus.fetch_raw.resolve(capsule.path), mode="r:*") as tar:
         member = tar.getmember(f"{capsule.top}/samples.jsonl")
         if member.uid or member.gid:
             raise ValueError(f"{capsule.path.name}: members must be owned by 0/0")

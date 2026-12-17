@@ -9,6 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from scripts.bench.fetch_raw import resolve
 from scripts.bench.groebner_capsule import Capsule
 from scripts.bench.groebner_trie_report import require
 
@@ -155,7 +156,7 @@ def check_v3(cap, args):
     base = protocol['base']
     require(base['sha256'] == v3.BASE_SHA256 and base['suite_sha256'] == v3.BASE_SUITE_SHA256,
             'v3 base corpus differs')
-    v2 = v3.base_files(args.archive.parent / base['archive'])
+    v2 = v3.base_files(resolve(args.archive.parent / base['archive']))
     for relative, data in v2.items():
         moved = f'v2/{relative}' if relative in ('suite.json', 'generator.py', 'sha256.json') else relative
         require(cap.read(moved) == data, f'v2 file {relative} differs in v3')

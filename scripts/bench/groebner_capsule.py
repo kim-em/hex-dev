@@ -3,16 +3,18 @@ import hashlib
 from pathlib import PurePosixPath
 import tarfile
 
+from scripts.bench.fetch_raw import resolve
 from scripts.bench.groebner_json import loads
 
 
 class Capsule:
     def __init__(self, path):
         self.path = path
-        with path.open("rb") as stream:
+        local = resolve(path)
+        with local.open("rb") as stream:
             self.sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
         self.payloads = {}
-        with tarfile.open(path) as archive:
+        with tarfile.open(local) as archive:
             members = archive.getmembers()
             files = [member for member in members if member.isfile()]
             if not files or any(not member.isfile() and not member.isdir() for member in members):

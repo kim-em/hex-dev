@@ -261,7 +261,8 @@ required context stays `build` (§ Branch protection).
   Inputs opt into extra work: `groebner_evidence` replays the archived
   HexGroebner F4 measurement evidence (the sparse, buffer, wide-prime, prime
   and delayed reports under `reports/bench-results/`, deterministic
-  functions of the committed archives, reports and checkers, so they run
+  functions of the archives listed in `reports/bench-results/raw/MANIFEST.tsv`
+  (downloaded on demand), reports and checkers, so they run
   only on request), `conway_rebuild` collects the Conway rebuild
   measurement, and `nightly` runs the nightly tier instead.
 

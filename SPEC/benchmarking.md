@@ -798,10 +798,25 @@ metadata:
   repository or as `~/...`; recorders apply `scripts/bench/neutral.py`, and
   `scripts/ci/check_bench_records.py` rejects internal hostnames and
   home-directory paths anywhere under `reports/`, including
-  inside committed archives. Committed tar archives record no local
-  account names: pack them with `tar --owner=0 --group=0
-  --numeric-owner`, and the checker rejects any member (or PAX header)
-  whose owner or group is not root.
+  inside committed archives and the raw archives `upload_raw.py` publishes
+  (below). Tar archives record no local account names: pack them with
+  `tar --owner=0 --group=0 --numeric-owner`, and the checker rejects any
+  member (or PAX header) whose owner or group is not root.
+- Raw measurement archives (capsules, tarballs, logs and their `.partNN`
+  splits) are not committed. They are assets of the `bench-data` release,
+  listed in `reports/bench-results/raw/MANIFEST.tsv` (path relative to
+  `raw/`, SHA-256, size, asset URL). Scripts still name them as
+  `reports/bench-results/raw/NAME` and read them through
+  `scripts/bench/fetch_raw.py`, which uses a local file at that path if one
+  exists and otherwise downloads the asset into a cache shared by every
+  checkout (`${HEX_BENCH_RAW_CACHE:-~/.cache/hex-bench-raw}`, keyed by
+  SHA-256). To publish a new raw file, write it under
+  `reports/bench-results/raw/` (ignored by git), run
+  `python3 scripts/bench/upload_raw.py reports/bench-results/raw/NAME`,
+  and commit the manifest change. Assets are append-only: never replace or
+  delete one, and publish changed data under a new name.
+  `scripts/ci/check_raw_manifest.py` fails if anything but the manifest is
+  tracked under `raw/` or an existing manifest line changes.
 - Failures, timeouts, and budget skips are recorded explicitly via
   the `status` field rather than silently dropped.
 

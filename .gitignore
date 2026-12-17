@@ -10,3 +10,7 @@ _out/
 
 # Accidentally-committed scratch benchmark tree; see PR #9044.
 /scratch-mvpoly-bench/
+
+# Raw benchmark archives live in the bench-data release (SPEC/benchmarking.md).
+/reports/bench-results/raw/*
+!/reports/bench-results/raw/MANIFEST.tsv
