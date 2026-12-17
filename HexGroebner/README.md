@@ -87,8 +87,10 @@ Minimal-basis selection keeps the first representative of each minimal leading
 monomial. Its read-only scan accumulates work locally and commits the exact
 successful or exhausted prefix once. Traced and untraced drivers share this
 selection without changing carried derivations or monomial/scratch payloads.
-Monomial hash buckets and collision links use packed `UInt32` buffers. Hashes
-only filter candidates; exact exponent comparison decides equality. Index
+The monomial hash index is an open-addressed array of eight-byte slots with
+linear probing, at most a quarter full: each slot holds an identifier plus one
+and the upper half of its mixed hash as a tag. Tags and hashes only filter
+candidates; exact exponent comparison decides equality. Index
 growth, rebuilding work and peak packed payload are charged before allocation.
 A bounded owned native operation can complete lookup or insertion within the
 current width and index capacity, for up to 2047 variables and 4096 additional
@@ -97,7 +99,7 @@ return the unchanged table; portable continuation starts after the native frame
 returns. Multiplied polynomial supports use slices of at most
 `productTerms` = 65536 identifiers, reduced to
 `max(1, floor(productQuantum/(3*arity+4)))` as arity grows, leaving room
-for extra collision-chain headers, so a support is normally one slice. A
+for extra occupied probed slots, so a support is normally one slice. A
 one-term slice would retain the scalar loop to reuse its workspace.
 A native batch can complete product lookups and same-width, same-capacity
 insertions within `productQuantum` = 4194304 total charged work units, using one
@@ -112,8 +114,8 @@ are added and compared one 64-bit word at a time, ending with a word that may
 overlap the previous one; on x86 with AVX-512BW/VL, u8 rows of at most 16
 coordinates use one masked 16-byte add or comparison that touches exactly the
 row's bytes. A coordinate beyond the width defers the whole batch, as the coordinate-array
-route does when it reaches that insertion. Collision links are read only when
-a chain continues. Results, tables, workspaces and work counters are
+route does when it reaches that insertion. A probe reads one slot per step and
+an exponent row only on a tag match. Results, tables, workspaces and work counters are
 unchanged; the [row-formation measurements](../reports/bench-results/hexgroebner-row-formation.md)
 also retain a rejected per-round release of the monomial arena.
 `productsWith_spec` proves the pure wrapper equal to its scalar model;
@@ -670,7 +672,7 @@ Accounting for live heap overhead remains an outstanding memory-control
 requirement of the SPEC.
 
 Monomial identifiers index an append-only packed arena, with cached degree,
-semantic hash and support mask. Hash buckets use full exponent equality checks.
+semantic hash and support mask. Index probes use full exponent equality checks.
 Exponent storage widens from 8 to 16 to 32 bits before overflow, preserving
 identifiers and hashes. Larger exponents produce representation exhaustion.
 Divisibility masks only reject candidates; trie paths inspect exact exponents.

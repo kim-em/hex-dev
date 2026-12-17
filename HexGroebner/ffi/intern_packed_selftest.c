@@ -3,12 +3,16 @@
    Authors: Kim Morrison */
 /* Self-test of the native packed intern (`lean_hex_groebner_intern_packed`
    in `monomial_hit.c`) against an independent model of
-   `MonomialTable.internOwned` on the decoded vector: hits along chains of equal
-   hashes, appends, every count, byte and work allowance around its boundary,
-   widening values, index growth, mismatched arities, vectors past the end of
-   the packed buffer, malformed tables and shared tables. Every input the model
-   does not compute natively must reach the portable definition (stubbed here)
-   with all of its arguments; a shared table must be left unchanged. */
+   `MonomialTable.internOwned` on the decoded vector: hits along probe clusters
+   of equal hashes and tags, probes that wrap around the slot array, empty
+   slots whose high words carry the query's tag, appends, every count, byte and
+   work allowance around its boundary, widening values, index growth,
+   mismatched arities, vectors past the end of the packed buffer, malformed
+   tables and shared tables. Every input the model does not compute natively
+   must reach the portable definition (stubbed here) with all of its
+   arguments; a shared table must be left unchanged. The same model checks the
+   owned product (`hit_compute`) and product batches with planned insertions
+   (`products_hits`), including their exact work. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -17,6 +21,8 @@ void lean_initialize_runtime_module(void);
 
 #define MAX_COUNT 12
 #define MAX_ARITY 6
+#define MAX_CAPACITY 128
+#define MAX_TERMS 8
 
 static uint64_t state=0x2545f4914f6cdd1dULL;
 static uint64_t next_random(void) {
@@ -41,8 +47,10 @@ lean_object *lean_hex_groebner_intern_packed_portable(lean_obj_arg table,lean_ob
 typedef struct {
     unsigned width;
     uint64_t arity,count,capacity,bits,work;
-    uint64_t exponent[MAX_COUNT+1][MAX_ARITY];
+    uint64_t exponent[MAX_COUNT+MAX_TERMS][MAX_ARITY];
     size_t workspace;
+    /* Every empty slot's high word: the tag of empty slots is never read. */
+    uint32_t empty_tag;
 } model_table;
 
 static void put(uint8_t *p,unsigned width,uint64_t v) {
@@ -73,14 +81,17 @@ static void summary(const model_table *t,const uint64_t *v,uint64_t *degree,uint
     if(t->bits<64) *hash&=(UINT64_C(1)<<t->bits)-1;
 }
 
-/* Heads and links after inserting the identifiers in increasing order. */
-static void model_index(const model_table *t,uint64_t count,uint32_t *heads,uint32_t *links) {
-    memset(heads,0,t->capacity*4);
+/* Slot words (identifier plus one, tag) after inserting the identifiers in
+   increasing order, each into the first empty slot from its home. */
+static void model_index(const model_table *t,uint64_t count,uint32_t *slots) {
+    assert(t->capacity<=MAX_CAPACITY && count<=t->capacity);
+    for(uint64_t pos=0;pos<t->capacity;++pos) {slots[2*pos]=0; slots[2*pos+1]=t->empty_tag;}
     for(uint64_t id=0;id<count;++id) {
         uint64_t d,m,h;
         summary(t,t->exponent[id],&d,&m,&h);
         size_t slot=(size_t)(mix(h)&(t->capacity-1));
-        links[id]=heads[slot]; heads[slot]=(uint32_t)(id+1);
+        while(slots[2*slot]) slot=(slot+1)%t->capacity;
+        slots[2*slot]=(uint32_t)(id+1); slots[2*slot+1]=(uint32_t)(mix(h)>>32);
     }
 }
 
@@ -91,8 +102,8 @@ static lean_object *bytes_of(const uint8_t *data,size_t n) {
 }
 
 static lean_object *build(const model_table *t) {
-    uint8_t exps[(MAX_COUNT+1)*MAX_ARITY*4],meta[(MAX_COUNT+1)*24];
-    uint32_t heads[64],links[MAX_COUNT+1];
+    uint8_t exps[(MAX_COUNT+MAX_TERMS)*MAX_ARITY*4],meta[(MAX_COUNT+MAX_TERMS)*24];
+    uint32_t slots[2*MAX_CAPACITY];
     for(uint64_t id=0;id<t->count;++id) {
         for(uint64_t i=0;i<t->arity;++i)
             put(exps+(id*t->arity+i)*t->width,t->width,t->exponent[id][i]);
@@ -100,11 +111,10 @@ static lean_object *build(const model_table *t) {
         summary(t,t->exponent[id],&d,&m,&h);
         put(meta+id*24,8,d); put(meta+id*24+8,8,m); put(meta+id*24+16,8,h);
     }
-    model_index(t,t->count,heads,links);
+    model_index(t,t->count,slots);
     uint8_t zeros[64]={0};
-    lean_object *index=lean_alloc_ctor(0,2,0);
-    lean_ctor_set(index,0,bytes_of((const uint8_t *)heads,t->capacity*4));
-    lean_ctor_set(index,1,bytes_of((const uint8_t *)links,t->count*4));
+    /* `MonomialIndex` is a single-field structure: field 5 is the slot array. */
+    lean_object *index=bytes_of((const uint8_t *)slots,t->capacity*8);
     lean_object *table=lean_alloc_ctor(0,8,1);
     lean_ctor_set(table,0,lean_box(t->arity));
     lean_ctor_set(table,1,bytes_of(exps,t->count*t->arity*t->width));
@@ -122,8 +132,10 @@ static int same_bytes(lean_object *a,const uint8_t *b,size_t n) {
     return lean_sarray_size(a)==n && (n==0 || memcmp(lean_sarray_cptr(a),b,n)==0);
 }
 
-/* The table's bytes equal the model's `count` monomials and the given work. */
-static void check_table(lean_object *table,const model_table *t,uint64_t count,uint64_t work) {
+/* The table's bytes equal the model's `count` monomials and the given work,
+   with a workspace of `workspace` bytes. */
+static void check_table_with(lean_object *table,const model_table *t,uint64_t count,uint64_t work,
+        size_t workspace) {
     model_table m=*t; m.count=count; m.work=work;
     lean_object *expected=build(&m);
     assert(lean_ctor_get(table,0)==lean_ctor_get(expected,0));
@@ -132,16 +144,19 @@ static void check_table(lean_object *table,const model_table *t,uint64_t count,u
         assert(same_bytes(lean_ctor_get(table,f),lean_sarray_cptr(e),lean_sarray_size(e)));
     }
     assert(lean_ctor_get(table,3)==lean_box(count));
-    assert(lean_sarray_size(lean_ctor_get(table,4))==t->workspace);
-    for(unsigned f=0;f<2;++f) {
-        lean_object *e=lean_ctor_get(lean_ctor_get(expected,5),f);
-        assert(same_bytes(lean_ctor_get(lean_ctor_get(table,5),f),lean_sarray_cptr(e),lean_sarray_size(e)));
-    }
+    assert(lean_sarray_size(lean_ctor_get(table,4))==workspace);
+    lean_object *e=lean_ctor_get(expected,5);
+    assert(same_bytes(lean_ctor_get(table,5),lean_sarray_cptr(e),lean_sarray_size(e)));
     assert(lean_ctor_get(table,6)==lean_box(t->bits));
     assert(lean_ctor_get(table,7)==lean_box(work));
     assert(lean_ctor_get_uint8(table,8*sizeof(void*))==lean_ctor_get_uint8(expected,8*sizeof(void*)));
     lean_dec(expected);
 }
+static void check_table(lean_object *table,const model_table *t,uint64_t count,uint64_t work) {
+    check_table_with(table,t,count,work,t->workspace);
+}
+
+static unsigned wraps;
 
 /* Outcome of `internOwned` on `v`: 0 hit, 1 append, 2 anything else (an error
    or a widening or growing append, all left to the portable definition). */
@@ -150,29 +165,32 @@ static unsigned model_intern(const model_table *t,const uint64_t *v,uint64_t max
     uint64_t w=t->work+t->arity;
     if(w>max_work) return 2;
     uint64_t reserve=t->arity*4+28,ws=t->workspace>reserve?t->workspace:reserve;
-    uint64_t bytes=t->count*t->arity*t->width+t->count*24+ws+t->capacity*4+t->count*4;
+    uint64_t bytes=t->count*t->arity*t->width+t->count*24+ws+t->capacity*8;
     if(bytes>max_bytes) return 2;
     uint64_t d,m,h,largest=0;
     summary(t,v,&d,&m,&h);
     for(uint64_t i=0;i<t->arity;++i) if(v[i]>largest) largest=v[i];
-    uint32_t heads[64],links[MAX_COUNT+1];
-    model_index(t,t->count,heads,links);
-    uint64_t link=heads[mix(h)&(t->capacity-1)];
+    /* The probe visits occupied slots from the home slot, wrapping, until an
+       empty one; a tag is the upper half of the identifier's mixed hash. */
+    uint32_t slots[2*MAX_CAPACITY];
+    model_index(t,t->count,slots);
+    uint64_t pos=mix(h)%t->capacity,link=slots[2*pos];
     for(uint64_t visit=0;visit<t->count && link;++visit) {
         uint64_t c=link-1;
         if(++w>max_work) return 2;
-        link=links[c];
+        pos=(pos+1)%t->capacity; link=slots[2*pos];
+        if(!pos) ++wraps;
         uint64_t cd,cm,ch;
         summary(t,t->exponent[c],&cd,&cm,&ch);
-        if(ch!=h) continue;
+        if(mix(ch)>>32!=mix(h)>>32) continue;
         w+=t->arity;
         if(w>max_work) return 2;
         if(!memcmp(t->exponent[c],v,t->arity*sizeof(uint64_t))) {*id=c; *work=w; return 0;}
     }
     if(link || t->count>=max_count) return 2;
     if((t->width==1 && largest>255) || (t->width==2 && largest>65535)) return 2;
-    if(t->count+1>t->capacity/2) return 2;
-    uint64_t peak=(t->count+1)*(t->arity*t->width+24)+ws+4*t->capacity+4*(t->count+1);
+    if(4*(t->count+1)>t->capacity) return 2;
+    uint64_t peak=(t->count+1)*(t->arity*t->width+24)+ws+8*t->capacity;
     if(peak>max_bytes) return 2;
     w+=t->arity+2;
     if(w>max_work) return 2;
@@ -186,8 +204,9 @@ static void random_table(model_table *t) {
     t->arity=1+next_random()%MAX_ARITY;
     t->count=1+next_random()%MAX_COUNT;
     uint64_t cap=16;
-    while(cap<2*t->count) cap*=2;
+    while(cap<4*t->count) cap*=2;
     t->capacity=next_random()%3==0?2*cap:cap;
+    t->empty_tag=0;
     unsigned bits[4]={0,1,3,64};
     t->bits=bits[next_random()%4];
     t->work=next_random()%5;
@@ -207,8 +226,109 @@ static void random_table(model_table *t) {
     }
 }
 
+/* Owned products (`lean_hex_groebner_combine_owned`, through `hit_compute`) and
+   product batches (`products_hits`, whose planned insertions are found through
+   their overlay by later terms) against the same model: a product's work is
+   the model's interning work plus the operand validation `arity`, and a batch
+   is the sequence of its terms. With generous allowances the native paths
+   accept exactly the hits and the appends that neither widen nor grow; every
+   accepted result must equal the model. */
+static unsigned op_hits,op_appends,op_deferred,batch_accepted,batch_planned,batch_deferred;
+static void check_operations(void) {
+    model_table t;
+    for(unsigned round=0;round<60000;++round) {
+        random_table(&t);
+        if(next_random()%2) t.empty_tag=(uint32_t)next_random();
+        uint64_t a=next_random()%t.count,b=next_random()%t.count,v[MAX_ARITY]={0},id=0,work=0;
+        int wide=0;
+        for(uint64_t i=0;i<t.arity;++i) {v[i]=t.exponent[a][i]+t.exponent[b][i];wide|=v[i]>0xffffffffULL;}
+        unsigned outcome=wide?2:model_intern(&t,v,100,1000000,1000000,&id,&work);
+        lean_object *table=build(&t);
+        int shared=next_random()%4==0;
+        if(shared) lean_inc(table);
+        lean_object *result=lean_hex_groebner_combine_owned(table,1,lean_box(a),lean_box(b),
+            lean_box(100),lean_box(1000000),lean_box(1000000),1);
+        if(outcome==2) {
+            assert(lean_obj_tag(result)==1 && lean_ctor_get(result,0)==table);
+            ++op_deferred;
+        } else {
+            assert(lean_obj_tag(result)==0);
+            lean_object *r=lean_ctor_get(lean_ctor_get(result,0),0),*out=lean_ctor_get(lean_ctor_get(result,0),1);
+            assert(lean_obj_tag(r)==1 && lean_ctor_get(r,0)==lean_box(id));
+            model_table m=t;
+            if(outcome==1) {memcpy(m.exponent[m.count],v,sizeof v);++m.count;++op_appends;} else ++op_hits;
+            check_table_with(out,&m,m.count,work+t.arity,t.arity*4+28);
+        }
+        if(shared) {check_table(table,&t,t.count,t.work);lean_dec(table);}
+        lean_dec(result);
+        /* A batch: products of support identifiers with `right`, repeated so
+           that later terms meet earlier planned insertions. */
+        random_table(&t);
+        if(next_random()%2) t.empty_tag=(uint32_t)next_random();
+        uint64_t right=next_random()%t.count,terms=1+next_random()%MAX_TERMS,ids[MAX_TERMS]={0};
+        uint8_t support_bytes[4*MAX_TERMS];
+        for(uint64_t k=0;k<terms;++k) {
+            uint64_t g=next_random()%3==0 && k?hit_read32(support_bytes+4*(next_random()%k)):next_random()%t.count;
+            put(support_bytes+4*k,4,g);
+        }
+        model_table m=t;
+        uint64_t total=t.work,planned=0;
+        int defer=0;
+        for(uint64_t k=0;k<terms && !defer;++k) {
+            uint64_t g=hit_read32(support_bytes+4*k),p[MAX_ARITY]={0},before=m.work;
+            for(uint64_t i=0;i<m.arity;++i) {p[i]=t.exponent[g][i]+t.exponent[right][i];defer|=p[i]>0xffffffffULL;}
+            if(defer) break;
+            unsigned o=model_intern(&m,p,100,1000000,1000000,&ids[k],&work);
+            if(o==2) {defer=1;break;}
+            total+=work-before+m.arity;m.work=work;
+            if(o==1) {memcpy(m.exponent[m.count],p,sizeof p);++m.count;++planned;}
+        }
+        lean_object *support=bytes_of(support_bytes,4*terms);
+        table=build(&t);
+        shared=next_random()%4==0;
+        if(shared) lean_inc(table);
+        uint64_t visited=0;
+        result=products_hits(table,support,lean_box(right),lean_box(0),lean_box(terms),
+            lean_box(100),lean_box(1000000),lean_box(1000000),1,&visited);
+        if(defer) {
+            assert(!result);
+            if(shared) lean_dec(table);
+            check_table(table,&t,t.count,t.work);lean_dec(table);
+            ++batch_deferred;
+        } else {
+            assert(result && lean_obj_tag(lean_ctor_get(result,0))==1);
+            lean_object *got=lean_ctor_get(lean_ctor_get(result,0),0);
+            assert(lean_sarray_size(got)==4*terms);
+            for(uint64_t k=0;k<terms;++k) assert(hit_read32(lean_sarray_cptr(got)+4*k)==ids[k]);
+            assert(visited==total-t.work);
+            check_table_with(lean_ctor_get(result,1),&m,m.count,total,t.arity*4+28);
+            if(shared) {check_table(table,&t,t.count,t.work);lean_dec(table);}
+            lean_dec(result);
+            ++batch_accepted;batch_planned+=planned>1;
+        }
+        lean_dec(support);
+    }
+    assert(op_hits>1000 && op_appends>1000 && op_deferred>1000);
+    assert(batch_accepted>1000 && batch_planned>1000 && batch_deferred>1000);
+    printf("owned products: %u hits, %u appends, %u deferred; batches: %u accepted (%u with several insertions), %u deferred\n",
+        op_hits,op_appends,op_deferred,batch_accepted,batch_planned,batch_deferred);
+}
+
+/* `MonomialIndex.zeroBytes`: a fresh array of exactly `n` zero bytes. */
+static void check_zero_bytes(void) {
+    size_t sizes[3]={0,8,128};
+    for(unsigned i=0;i<3;++i) {
+        lean_object *bytes=lean_hex_groebner_zero_bytes(lean_box(sizes[i]));
+        assert(lean_is_exclusive(bytes) && lean_sarray_size(bytes)==sizes[i]);
+        for(size_t k=0;k<sizes[i];++k) assert(lean_sarray_cptr(bytes)[k]==0);
+        lean_dec(bytes);
+    }
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    check_zero_bytes();
+    check_operations();
     unsigned checks=0,hits=0,appends=0,deferred=0;
     model_table t;
     for(unsigned round=0;round<200000;++round) {
@@ -220,6 +340,13 @@ int main(void) {
             uint64_t r=next_random()%9;
             v[i]=r<6?r%3:r==6?256:r==7?65536:0xffffffffULL;
         }
+        /* Empty slots whose high words carry the query's tag, or another value. */
+        unsigned noise=next_random()%4;
+        if(noise) {
+            uint64_t d,m,h;
+            summary(&t,v,&d,&m,&h);
+            t.empty_tag=noise==1?(uint32_t)(mix(h)>>32):(uint32_t)next_random();
+        }
         /* The vector is copy `k` of a packed buffer, sometimes cut short. */
         uint64_t k=next_random()%3,copies=k+1;
         size_t size=copies*t.arity*4;
@@ -230,8 +357,8 @@ int main(void) {
         lean_object *exps=bytes_of(buffer,size);
         uint64_t arity=next_random()%16==0?t.arity+1:t.arity;
         uint64_t reserve=t.arity*4+28,ws=t.workspace>reserve?t.workspace:reserve;
-        uint64_t bytes=t.count*t.arity*t.width+t.count*24+ws+t.capacity*4+t.count*4;
-        uint64_t peak=(t.count+1)*(t.arity*t.width+24)+ws+4*t.capacity+4*(t.count+1);
+        uint64_t bytes=t.count*t.arity*t.width+t.count*24+ws+t.capacity*8;
+        uint64_t peak=(t.count+1)*(t.arity*t.width+24)+ws+8*t.capacity;
         uint64_t limits[4]={bytes-1,bytes,peak-1,peak};
         uint64_t max_bytes=next_random()%3==0?limits[next_random()%4]:1000000;
         uint64_t max_count=next_random()%4==0?t.count+next_random()%2:100;
@@ -270,20 +397,21 @@ int main(void) {
     /* Malformed tables and non-scalar arguments reach the portable definition. */
     random_table(&t);
     while(t.count<9) random_table(&t);
-    for(unsigned bad=0;bad<11;++bad) {
+    for(unsigned bad=0;bad<14;++bad) {
         lean_object *table=build(&t);
         lean_object *arg[7]={NULL,lean_box(t.arity),lean_box(0),lean_box(100),lean_box(1000000),
             lean_box(1000000),NULL};
         switch(bad) {
         case 0: lean_dec(lean_ctor_get(table,2)); lean_ctor_set(table,2,lean_alloc_sarray(1,0,0)); break;
         case 1: lean_dec(lean_ctor_get(table,1)); lean_ctor_set(table,1,lean_alloc_sarray(1,1,1)); break;
-        case 2: {
-            lean_object *index=lean_ctor_get(table,5);
-            lean_dec(lean_ctor_get(index,1)); lean_ctor_set(index,1,lean_alloc_sarray(1,0,0)); break;
-        }
+        case 2: lean_dec(lean_ctor_get(table,5)); lean_ctor_set(table,5,lean_alloc_sarray(1,0,0)); break;
         case 3: {
-            lean_object *index=lean_ctor_get(table,5);
-            lean_dec(lean_ctor_get(index,0)); lean_ctor_set(index,0,lean_alloc_sarray(1,12,12)); break;
+            /* A slot array whose size is not a multiple of eight. */
+            lean_object *slots=lean_ctor_get(table,5);
+            size_t n=lean_sarray_size(slots)+4;
+            lean_object *odd=lean_alloc_sarray(1,n,n);
+            memset(lean_sarray_cptr(odd),0,n); memcpy(lean_sarray_cptr(odd),lean_sarray_cptr(slots),n-4);
+            lean_dec(slots); lean_ctor_set(table,5,odd); break;
         }
         case 4: lean_ctor_set(table,7,lean_cstr_to_nat("100000000000000000000000")); break;
         case 5: arg[2]=lean_cstr_to_nat("100000000000000000000000"); break;
@@ -291,31 +419,52 @@ int main(void) {
         case 7: lean_ctor_set(table,6,lean_box(65)); break;
         case 8: arg[1]=lean_box(0); break;
         case 9: {
-            /* A power-of-two capacity below twice the count. */
+            /* A power-of-two capacity below four slots per identifier. */
             model_table small=t; small.capacity=16;
             lean_dec(table); table=build(&small); break;
         }
         case 10: {
-            /* Equal hashes put every monomial on one chain; the oldest links
-               back to the newest, so the walk ends after `count` visits on a
-               nonzero link, a storage error. */
-            model_table cycle=t; cycle.bits=0;
-            lean_dec(table); table=build(&cycle);
-            lean_object *index=lean_ctor_get(table,5);
-            put(lean_sarray_cptr(lean_ctor_get(index,1)),4,t.count);
+            /* Equal hashes fill the `count` slots from home slot 0; a copy of the
+               first identifier in the slot after them makes the probe end after
+               `count` visits at an occupied slot, a storage error. */
+            model_table cluster=t; cluster.bits=0;
+            lean_dec(table); table=build(&cluster);
+            uint8_t *slots=lean_sarray_cptr(lean_ctor_get(table,5));
+            put(slots+8*t.count,4,1); put(slots+8*t.count+4,4,0);
+            break;
+        }
+        case 11: {
+            /* An out-of-range identifier at the home slot of every hash. */
+            model_table cluster=t; cluster.bits=0;
+            lean_dec(table); table=build(&cluster);
+            put(lean_sarray_cptr(lean_ctor_get(table,5)),4,t.count+1);
+            break;
+        }
+        case 12: {
+            /* A capacity that is not a power of two. */
+            model_table wide=t; wide.capacity=64;
+            lean_dec(table); table=build(&wide);
+            lean_object *slots=lean_ctor_get(table,5);
+            lean_object *cut=bytes_of(lean_sarray_cptr(slots),48*8);
+            lean_dec(slots); lean_ctor_set(table,5,cut); break;
+        }
+        case 13: {
+            /* No empty slot: a full array of copies of the first identifier. */
+            uint8_t *slots=lean_sarray_cptr(lean_ctor_get(table,5));
+            for(uint64_t pos=0;pos<t.capacity;++pos) {put(slots+8*pos,4,1); put(slots+8*pos+4,4,0);}
             break;
         }
         }
         uint8_t fresh[24];
-        for(unsigned i=0;i<6;++i) put(fresh+4*i,4,bad==10?200:0);
+        for(unsigned i=0;i<6;++i) put(fresh+4*i,4,bad>=10?200:0);
         lean_object *exps=bytes_of(fresh,24);
         unsigned calls=portable_calls;
         lean_object *result=lean_hex_groebner_intern_packed(table,exps,arg[1],arg[2],arg[3],arg[4],arg[5]);
         assert(result==lean_box(11) && portable_calls==calls+1 && last_table==table);
         lean_dec(exps); ++checks;
     }
-    assert(hits>1000 && appends>1000 && deferred>1000);
-    printf("intern-packed self-test: %u checks (%u hits, %u appends, %u deferred)\n",
-        checks,hits,appends,deferred);
+    assert(hits>1000 && appends>1000 && deferred>1000 && wraps>100);
+    printf("intern-packed self-test: %u checks (%u hits, %u appends, %u deferred, %u wrapped probes)\n",
+        checks,hits,appends,deferred,wraps);
     return 0;
 }

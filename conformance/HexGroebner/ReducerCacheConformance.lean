@@ -79,7 +79,7 @@ private def copy (bytes : ByteArray) : ByteArray := Id.run do
 
 private def longChecks (seed : Nat) : Bool := Id.run do
   let context : Context := ⟨field,1,.grevlex⟩
-  let limits : Limits := { route := .f4, work := 1000000, packedBytes := 1000000 }
+  let limits : Limits := { route := .f4, work := 1000000, packedBytes := 4000000 }
   let action : Computation Bool := do
     let p ← Polynomial.normalize context limits 0
       ((Array.range 4200).map fun i => RawTerm.mk #[2*i] 1)

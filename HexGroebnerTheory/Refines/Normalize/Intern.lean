@@ -21,8 +21,8 @@ On a valid table, `MonomialTable.internOwned` applied to a request of the table'
 whose coordinates fit in 32 bits fails only by allowance exhaustion (work, packed bytes,
 monomials) or by the degree, identifier or address caps (`intern_failure`). The arity,
 storage and exponent checks never fire: the request has the right size, a valid table passes
-the shape check, and every bucket chain link is a valid identifier that strictly decreases,
-so the chain scan never runs past its bound.
+the shape check, and every occupied slot of a probe holds a valid identifier and a probe
+passes at most `count` occupied slots, so it reaches an empty slot within its bound.
 -/
 
 namespace HexGroebnerTheory.Refines.Normalize
@@ -48,27 +48,18 @@ private theorem shape_ok {T : MonomialTable} {n : Nat} (h : TableValid T n) : T.
   unfold MonomialTable.shape
   simp only [h.exponents, h.metadata, h.arity, h.index.shape, beq_self_eq_true, Bool.and_self]
 
-theorem head_le {T : MonomialTable} {n : Nat} (h : TableValid T n) (key : UInt64) :
-    T.index.head key ≤ T.count := by
-  rw [h.index.head_eq key]; exact Index.top_le _ _
-
-/-- One step down a bucket chain decreases the link, so the chain bound survives. -/
-private theorem link_step {T : MonomialTable} {n : Nat} (h : TableValid T n) {link len : Nat}
-    (hz : ¬ (link == 0) = true) (hinv : link = 0 ∨ link + len ≤ T.count) :
-    ¬ link - 1 ≥ T.count ∧ (T.index.next (link - 1) = 0 ∨
-      T.index.next (link - 1) + (len + 1) ≤ T.count) := by
+/-- One probe step past an occupied slot: its identifier is valid and the probe
+continues. -/
+private theorem walk_step {T : MonomialTable} {n : Nat} (h : TableValid T n) {pos link len : Nat}
+    (hz : ¬ (link == 0) = true)
+    (hinv : link = 0 ∨ ∃ key, Table.Walk T key pos len ∧ link = T.index.entry pos) :
+    ¬ link - 1 ≥ T.count ∧ ∃ key, Table.Walk T key (T.index.succ pos) (len + 1) := by
   have hz' : link ≠ 0 := by simpa using hz
-  have hle : link + len ≤ T.count := hinv.resolve_left hz'
-  refine ⟨by omega, Or.inr ?_⟩
-  rw [h.index.next_eq (by omega : link - 1 < T.count)]
-  have := Index.top_le (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-    Index.bucket (T.hashAt (link - 1)) T.index.capacity) (link - 1)
-  omega
+  obtain ⟨key, hw, rfl⟩ := hinv.resolve_left hz'
+  exact ⟨by have := Table.entry_lt h hz'; omega, key, hw.next hz'⟩
 
-private theorem link_inv {α : Type} {P : α → Prop} {o : Option α} {link len count cur : Nat}
-    {suff : List Nat}
-    (h : o = none ∧ (link = 0 ∨ link + len ≤ count) ∨ ∃ a, o = some a ∧ cur :: suff = [] ∧ P a) :
-    link = 0 ∨ link + len ≤ count := by
+private theorem walk_inv {α : Type} {P : α → Prop} {Q : Prop} {o : Option α} {cur : Nat} {suff : List Nat}
+    (h : o = none ∧ Q ∨ ∃ a, o = some a ∧ cur :: suff = [] ∧ P a) : Q := by
   rcases h with ⟨-, h⟩ | ⟨_, _, h, _⟩
   · exact h
   · cases h
@@ -85,11 +76,13 @@ private theorem post_some' {α : Type} {P : α → Prop} {o : Option α} {a : α
   · rw [ho] at hn; cases hn
   · rw [ho] at ha; cases ha; exact hp
 
-private theorem link_final {α : Type} {P : α → Prop} {o : Option α} {link count : Nat}
-    (ho : o = none) (h : o = none ∧ (link = 0 ∨ link + [:count].toList.length ≤ count) ∨
-      ∃ a, o = some a ∧ True ∧ P a) : link = 0 := by
-  rcases h with ⟨-, h⟩ | ⟨_, ha, -⟩
-  · rw [Table.cursor_full] at h; omega
+private theorem link_final {T : MonomialTable} {n : Nat} (hT : TableValid T n) {α : Type} {P : α → Prop}
+    {o : Option α} {pos link : Nat} (ho : o = none)
+    (h : o = none ∧ (link = 0 ∨ ∃ key, Table.Walk T key pos [:T.count].toList.length ∧
+      link = T.index.entry pos) ∨ ∃ a, o = some a ∧ True ∧ P a) : link = 0 := by
+  rcases h with ⟨-, h | ⟨key, hw, rfl⟩⟩ | ⟨_, ha, -⟩
+  · exact h
+  · rw [Table.cursor_full] at hw; exact hw.done hT
   · rw [ho] at ha; cases ha
 
 open Std.Do in
@@ -108,10 +101,12 @@ private theorem failure_triple (T : MonomialTable) (n : Nat) (values : Array UIn
       (onContinue := fun _ _ => ⌜True⌝)
   · Invariant.withEarlyReturnNewDo
       (onReturn := fun r _ => ⌜∀ f, r.result = .error f → InternFailure f.error⌝)
-      (onContinue := fun cursor b => ⌜b.2 = 0 ∨ b.2 + cursor.prefix.length ≤ T.count⌝)
+      (onContinue := fun cursor b => ⌜b.2.2 = 0 ∨ ∃ key, Table.Walk T key b.2.1 cursor.prefix.length ∧
+        b.2.2 = T.index.entry b.2.1⌝)
   · Invariant.withEarlyReturnNewDo
       (onReturn := fun r _ => ⌜∀ f, r.result = .error f → InternFailure f.error⌝)
-      (onContinue := fun cursor b => ⌜b.2 = 0 ∨ b.2 + cursor.prefix.length ≤ T.count⌝)
+      (onContinue := fun cursor b => ⌜b.2.2 = 0 ∨ ∃ key, Table.Walk T key b.2.1 cursor.prefix.length ∧
+        b.2.2 = T.index.entry b.2.1⌝)
   case vc1 =>
     rename_i h hT
     exact absurd h (by simp [hs, hT.arity])
@@ -133,23 +128,21 @@ private theorem failure_triple (T : MonomialTable) (n : Nat) (values : Array UIn
     exact Or.inl ⟨trivial, Or.inl (by simpa using hz)⟩
   case vc17 | vc29 =>
     rename_i hT _ _ _ _ _ _ _ _ _ hz _ hge hinv _
-    exact absurd hge (link_step hT hz (link_inv hinv)).1
-  case vc18 | vc30 =>
-    rename_i hT _ _ _ _ _ _ _ _ _ hz _ _ _ hinv _
+    exact absurd hge (walk_step hT hz (walk_inv hinv)).1
+  case vc18 | vc30 | vc22 | vc34 =>
+    first
+      | rename_i hT _ _ _ _ _ _ _ _ _ hz _ _ _ _ _ _ hinv _; guard_hyp hT : TableValid _ _
+      | rename_i hT _ _ _ _ _ _ _ _ _ hz _ _ _ hinv _
+    obtain ⟨-, key, hw⟩ := walk_step hT hz (walk_inv hinv)
     refine Or.inl ⟨trivial, ?_⟩
     rw [List.length_append, List.length_singleton]
-    exact (link_step hT hz (link_inv hinv)).2
-  case vc22 | vc34 =>
-    rename_i hT _ _ _ _ _ _ _ _ _ hz _ _ _ _ _ _ hinv _
-    refine Or.inl ⟨trivial, ?_⟩
-    rw [List.length_append, List.length_singleton]
-    exact (link_step hT hz (link_inv hinv)).2
+    exact Or.inr ⟨key, hw⟩
   case vc23 | vc35 =>
-    rename_i hT _ _ _ _ _
-    exact Or.inl ⟨trivial, Or.inr (by simpa using head_le hT _)⟩
+    refine Or.inl ⟨trivial, ?_⟩
+    exact Or.inr ⟨_, Table.Walk.start T _⟩
   case vc25 | vc37 =>
-    rename_i _ _ _ _ hr hz _ h
-    exact absurd (link_final hr h) (by simpa using hz)
+    rename_i hT _ _ _ _ _ hr hz _ h
+    exact absurd (link_final hT hr h) (by simpa using hz)
   case vc26 | vc38 =>
     intro f hf
     exact append_failure _ _ _ _ _ _ _ _ _ _ hf

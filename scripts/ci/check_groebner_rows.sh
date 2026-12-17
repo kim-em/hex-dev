@@ -160,8 +160,10 @@ for variant in native portable; do
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/vectors-$variant"
 done
-# Native packed intern against an independent model of `internOwned`, in
-# native and bytewise byte order, linked to the Lean runtime.
+# Native packed intern, owned products and product batches against an
+# independent model of `internOwned`, in native and bytewise byte order, linked
+# to the Lean runtime. `scripts/bench/groebner_close_mutants.py` records the
+# index-probing mutants it kills.
 for variant in native portable; do
   intern_flags=("${certificate_flags[@]}")
   if [ "$variant" = portable ]; then intern_flags+=(-U__BYTE_ORDER__); fi

@@ -57,9 +57,8 @@ static uint64_t cl_table_bytes(b_lean_obj_arg t) {
     uint64_t arity=lean_unbox(lean_ctor_get(t,0)),count=lean_unbox(lean_ctor_get(t,3));
     uint64_t ws=lean_sarray_size(lean_ctor_get(t,4));
     uint64_t res=(count && arity>0 && arity<=4096)?arity*4+28:0;
-    lean_object *ix=lean_ctor_get(t,5);
     return lean_sarray_size(lean_ctor_get(t,1))+lean_sarray_size(lean_ctor_get(t,2))+(ws>res?ws:res)+
-        lean_sarray_size(lean_ctor_get(ix,0))+lean_sarray_size(lean_ctor_get(ix,1));
+        lean_sarray_size(lean_ctor_get(t,5));
 }
 static int cl_same_bytes(b_lean_obj_arg a,b_lean_obj_arg b) {
     size_t n=lean_sarray_size(a);
@@ -225,14 +224,14 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         if(count+terms+1>=max_count) break;
         uint64_t batch=PRODUCT_QUANTUM/(3*arity+4);if(batch>PRODUCT_TERMS) batch=PRODUCT_TERMS;
         if(batch<=1) break;
-        uint64_t capacity=lean_sarray_size(lean_ctor_get(lean_ctor_get(table,5),0))/4;
+        uint64_t capacity=lean_sarray_size(lean_ctor_get(table,5))/8;
         uint64_t per=(count+terms+2)*(arity+1)+4096,bit_bytes=(count+terms+1+7)/8;
         uint64_t need_work=(terms+2)*per+1+gbytes+lean_sarray_size(gc)+terms+bit_bytes+
-            2*(8*capacity+3*(count+terms+1));
+            4*capacity+28*(count+terms+1);
         if(w>max_work || need_work>max_work-w) break;
         uint64_t tb=cl_table_bytes(table);
         uint64_t need_bytes=gbytes+8+bit_bytes+(terms+1)*(arity*width+28)+arity*4+28+64+
-            16*capacity+16*(count+terms+1);
+            24*capacity+96*(count+terms+1);
         if(allocated+tb>packed || need_bytes>packed-allocated-tb) break;
         /* Admitted: the quotient, the cached product, the reducer and its support. */
         uint64_t lead=hit_read32(lean_sarray_cptr(gs)),q;

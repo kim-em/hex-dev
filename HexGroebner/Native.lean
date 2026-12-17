@@ -152,7 +152,7 @@ def products (width : UInt8) (arity count multiplier start terms : UInt64)
   productsPortable width arity count multiplier start terms arena base result
 
 /-- A deterministic coordinate weight for additive monomial hashes. Hashes
-only select collision chains; every successful lookup checks all exponents. -/
+only select probe sequences; every successful lookup checks all exponents. -/
 @[inline] def hashWeight (index : Nat) : UInt64 :=
   let z := 0x243f6a8885a308d3 + (index.toUInt64+1)*0x9e3779b97f4a7c15
   let z := (z ^^^ (z >>> 30))*0xbf58476d1ce4e5b9
@@ -298,45 +298,49 @@ theorem compareCode_eq (operation width : UInt8) (arity left right : Nat)
 
 structure SearchResult where
   id : Nat
-  link : Nat
+  pos : Nat
   work : Nat
   status : UInt8
   deriving BEq
 
-/-- Portable exact packed lookup. A call visits at most 4096 links and at most
-4096 coordinates. Input buffers are borrowed and may alias. Zero link ends the
-chain; other links encode stable identifiers plus one. No hash match alone
+/-- Portable exact probe of an open-addressed monomial index (`MonomialIndex`).
+A call probes at most `quantum` slots from `pos` and visits at most 4096
+coordinates. Input buffers are borrowed and may alias. Status 1 is a hit,
+2 an empty slot (a miss), 3 an exhausted allowance, 4 invalid input and 0 an
+exhausted quantum; `pos` is the next slot to probe. A tag match alone never
 establishes equality. Invalid geometry is rejected before any reads. -/
-@[expose] def searchPortable (width : UInt8) (arity count hash link quantum : UInt64)
-    (exponents metadata links candidate : @& ByteArray) (allowance : @& Nat) : SearchResult := Id.run do
+@[expose] def searchPortable (width : UInt8) (arity count tag pos quantum : UInt64)
+    (exponents slots candidate : @& ByteArray) (allowance : @& Nat) : SearchResult := Id.run do
   let w := width.toNat
   let n := arity.toNat
   let c := count.toNat
   let q := quantum.toNat
-  let mut link := link.toNat
+  let capacity := slots.size / 8
+  let mut pos := pos.toNat
   if (w != 1 && w != 2 && w != 4) || n == 0 || n > 4096 || c > 4294967295 ||
-      link > 4294967295 || q > 4096 || q*n > 4096 ||
-      exponents.size != c*n*w || metadata.size != c*24 || links.size != c*4 ||
-      candidate.size != n*4+28 then return ⟨0,link,0,4⟩
+      slots.size % 8 != 0 || pos ≥ capacity || q > 4096 || q*n > 4096 ||
+      exponents.size != c*n*w || candidate.size != n*4+28 then return ⟨0,pos,0,4⟩
   let mut work := 0
   for _ in [:q] do
-    if link == 0 then return ⟨0,0,work,2⟩
-    if work + 1 > allowance then return ⟨0,link,work,3⟩
+    let link := read slots 4 (pos*8)
+    if link == 0 then return ⟨0,pos,work,2⟩
+    if work + 1 > allowance then return ⟨0,pos,work,3⟩
     work := work + 1
     let id := link - 1
-    if id ≥ c then return ⟨0,link,work,4⟩
-    link := read links 4 (id*4)
-    if (read metadata 8 (id*24+16)).toUInt64 != hash then continue
-    if work + n > allowance then return ⟨0,link,work,3⟩
+    if id ≥ c then return ⟨0,pos,work,4⟩
+    let stored := read slots 4 (pos*8+4)
+    pos := (pos + 1) % capacity
+    if stored.toUInt64 != tag then continue
+    if work + n > allowance then return ⟨0,pos,work,3⟩
     work := work + n
-    if equalPortable width arity id.toUInt64 exponents candidate then return ⟨id,link,work,1⟩
-  return ⟨0,link,work,0⟩
+    if equalPortable width arity id.toUInt64 exponents candidate then return ⟨id,pos,work,1⟩
+  return ⟨0,pos,work,0⟩
 
-/-- Native exact chain search with the same bounded reads and budget prefixes. -/
+/-- Native exact probe with the same bounded reads and budget prefixes. -/
 @[expose, extern "lean_hex_groebner_search_monomial"]
-def search (width : UInt8) (arity count hash link quantum : UInt64)
-    (exponents metadata links candidate : @& ByteArray) (allowance : @& Nat) : SearchResult :=
-  searchPortable width arity count hash link quantum exponents metadata links candidate allowance
+def search (width : UInt8) (arity count tag pos quantum : UInt64)
+    (exponents slots candidate : @& ByteArray) (allowance : @& Nat) : SearchResult :=
+  searchPortable width arity count tag pos quantum exponents slots candidate allowance
 
 
 end Monomial
