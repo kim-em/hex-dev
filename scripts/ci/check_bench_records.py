@@ -58,7 +58,8 @@ ARCHIVE = re.compile(r"\.(tar|tgz|tar\.(gz|xz|bz2)|gz|xz|bz2|zip)$")
 
 
 EC2 = re.compile(EC2_HOST.encode())
-EC2_LABEL = re.compile(EC2_HOST)
+# ASCII, so the label redactor sees the same word boundaries as the bytes scan.
+EC2_LABEL = re.compile(EC2_HOST, re.ASCII)
 
 
 def redact(label: str) -> str:
@@ -71,8 +72,9 @@ def findings(name: str, data: bytes) -> list[str]:
     if not match:
         return []
     # Print only a category or a prefix, so a failing public CI log does not
-    # repeat the leak: a 16-byte prefix already spells out a short EC2 name.
-    if EC2.fullmatch(match.group()):
+    # repeat the leak: a 16-byte prefix already spells out a short EC2 name,
+    # also when it follows `/home/`.
+    if EC2.search(match.group()):
         return [f"{redact(name)}: EC2-style hostname ip-..."]
     return [f"{redact(name)}: {match.group()[:16].decode(errors='replace')}..."]
 
@@ -116,7 +118,9 @@ def scan(name: str, root: Path = ROOT) -> list[str]:
     if ARCHIVE.search(name):
         try:
             return scan_archive(Path(name), data)
-        except (tarfile.TarError, zipfile.BadZipFile, OSError, EOFError, lzma.LZMAError) as error:
+        except (tarfile.TarError, zipfile.BadZipFile, OSError, EOFError, lzma.LZMAError,
+                RuntimeError) as error:
+            # RuntimeError: an encrypted ZIP member; its message names the member.
             return [f"{redact(name)}: unreadable archive ({redact(str(error))})"]
     return findings(name, data)
 

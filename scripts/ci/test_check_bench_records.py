@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import io
 import os
+import shutil
 import sys
 import tarfile
+import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,11 +55,38 @@ class PatternTest(unittest.TestCase):
         hits = check.findings("f", b"on ip-10-0-0-1.us-west-2.compute.internal")
         self.assertEqual(len(hits), 1)
         self.assertNotIn("10-0-0-1", hits[0])
-        data = tar({"logs/ip-10-0-0-1.us-west-2.compute.internal.txt": b"{}"}, uname="someone")
+        hits = check.findings("f", b"cd /home/ip-10-0-0-1/x")
+        self.assertEqual(len(hits), 1)
+        self.assertNotIn("10-0-0-1", hits[0])
+        # The hostname is only in the member name of a root-owned archive.
+        data = tar({"logs/ip-10-0-0-1.us-west-2.compute.internal.txt": b"{}"})
         hits = check.scan_archive(Path("capsule.tar.gz"), data)
-        self.assertTrue(hits)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("EC2-style hostname", hits[0])
+        self.assertNotIn("10-0-0-1", hits[0])
+        hits = check.scan_archive(Path("capsule.tar.gz"), tar({"ip-10-0-0-1.txt": b"{}"}, uname="x"))
+        self.assertTrue(any("owner is not root" in hit for hit in hits))
         for hit in hits:
             self.assertNotIn("10-0-0-1", hit)
+        # Reading an encrypted ZIP member raises RuntimeError naming the member.
+        from unittest import mock
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("x.txt", b"{}")
+        (root := Path(tempfile.mkdtemp())).joinpath("a.zip").write_bytes(buffer.getvalue())
+        error = RuntimeError("File 'ip-10-0-0-1.txt' is encrypted, password required for extraction")
+        try:
+            with mock.patch.object(zipfile.ZipFile, "read", side_effect=error):
+                hits = check.scan("a.zip", root)
+        finally:
+            shutil.rmtree(root)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("unreadable archive", hits[0])
+        self.assertNotIn("10-0-0-1", hits[0])
+        # A non-ASCII letter before the name is a boundary for the bytes scan and the label.
+        self.assertNotIn("10-0-0-1", check.redact("é-ip-10-0-0-1"))
+        self.assertTrue(check.findings("f", "éip-10-0-0-1".encode()))
+        self.assertNotIn("10-0-0-1", check.redact("éip-10-0-0-1"))
 
     def test_scrub_text_replaces_ec2_hostnames(self):
         from scripts.bench import phase6_compare
