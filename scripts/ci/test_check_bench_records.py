@@ -84,6 +84,16 @@ class PatternTest(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         self.assertIn("unreadable archive", hits[0])
         self.assertNotIn("10-0-0-1", hits[0])
+        # A read error (here a symlink loop) names the path in its message.
+        root = Path(tempfile.mkdtemp())
+        try:
+            (root / "ip-10-0-0-1.json").symlink_to("ip-10-0-0-1.json")
+            hits = check.scan("ip-10-0-0-1.json", root)
+        finally:
+            shutil.rmtree(root)
+        self.assertEqual(len(hits), 1)
+        self.assertIn("unreadable", hits[0])
+        self.assertNotIn("10-0-0-1", hits[0])
         # A non-ASCII letter before the name is a boundary for the bytes scan and the label.
         self.assertNotIn("10-0-0-1", check.redact("é-ip-10-0-0-1"))
         self.assertTrue(check.findings("f", "éip-10-0-0-1".encode()))

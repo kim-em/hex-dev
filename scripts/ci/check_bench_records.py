@@ -115,6 +115,9 @@ def scan(name: str, root: Path = ROOT) -> list[str]:
         data = path.read_bytes()
     except (FileNotFoundError, IsADirectoryError):
         return []
+    except OSError as error:
+        # The message repeats the path; print only the redacted name and the type.
+        return [f"{redact(name)}: unreadable ({type(error).__name__})"]
     if ARCHIVE.search(name):
         try:
             return scan_archive(Path(name), data)
