@@ -23,8 +23,9 @@ pivot's root in Gauss substitution.
 Two chains grow by one literal per level, exposed only by simplification, a
 third alternates connectives, the output of the affine elimination is simplified,
 and an `↔` chain is decided closed. A certificate trace replays repeated local
-rewrites of one atom of a large formula, and an elimination substitutes many
-occurrences of a few polynomials.
+rewrites of one atom of a large formula, one elimination substitutes many
+occurrences of a few polynomials, and another substitutes many distinct
+quadratics at the radical roots of each other.
 Result checksums traverse the whole output.
 -/
 
@@ -463,6 +464,34 @@ occurrences reads it and builds its comparison (`disjunctsImpl`): `Θ(k)`. -/
 setup_benchmark repeated k => k with prep := prepRepeated
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `k` distinct quadratics `(x₀ + i + 1)·x₁² + (x₀ + 2i + 3)·x₁ + x₀² − i − 1`, all
+with a symbolic leading coefficient. -/
+def prepRoots (k : Nat) : Formula :=
+  conj ((List.range k).map fun (i : Nat) =>
+    let i : Int := i
+    .atom (MvPoly.Kernel.normalize
+        [([2, 0], 1), ([1, 2], 1), ([1, 1], 1), ([0, 2], i + 1), ([0, 1], 2 * i + 3), ([0, 0], -(i + 1))])
+      ([Cmp.gt, .ge, .lt, .le].getD (i.toNat % 4) .gt))
+def roots (φ : Formula) : List Formula :=
+  match Kernel.disjuncts 1 φ { maxNodes := 1000000000, maxTerms := 1000000000 }
+      (Kernel.elimSet 1 φ) 0 0 with
+  | .success ds => ds
+  | .declined _ => []
+
+/- Cost model: each atom gives up to six test points, its three finite roots (two
+radical, one linear) and the three intervals right of them, so
+`Θ(k)` points carry `k` distinct signs each: `Θ(k²)` sign computations over
+polynomials of bounded size, and `Θ(k)` disjuncts of size `Θ(k)` for the
+result hash to walk. -/
+setup_benchmark roots k => k * k with prep := prepRoots
+  where {
+    paramSchedule := .custom #[1, 2, 4, 8, 16, 32]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3
