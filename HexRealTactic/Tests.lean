@@ -858,11 +858,54 @@ example (x y : ℝ) (h : x ∈ Set.Ioo (Real.sqrt y) 1) : 0 < x := by rcf
 #guard_msgs (substring := true) in
 example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x 1 = 7 := by rcf
 
--- So is a division under a local instance, which `x / 1` elaborates to here: the standard
--- instance is not looked up among the local ones.
+-- So is a division under a local instance, which `x / 1` elaborates to here.
 /-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
 #guard_msgs (substring := true) in
 example [HDiv ℝ ℝ ℝ] (x : ℝ) : x / 1 = x := by rcf
+
+namespace ScopedDiv
+/-- A division of `ℝ` other than the standard one, preferred over it where it is in scope. -/
+scoped instance (priority := high) div : HDiv ℝ ℝ ℝ := ⟨fun _ _ => 7⟩
+end ScopedDiv
+
+-- And under a scoped instance that takes priority over the standard one.
+/-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+open ScopedDiv in
+example (x : ℝ) : x / 1 = x := by rcf
+
+-- A division under another instance is opaque as a whole: `√x` inside it is not purified.
+/-- purified: ρ₁ := √x / 1 (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example [HDiv ℝ ℝ ℝ] (x : ℝ) : Real.sqrt x / 1 = x := by rcf
+
+-- An addition under a local instance is opaque, not a polynomial operation.
+/-- purified: ρ₁ := x + 1 (opaque terms generalized) -/
+#guard_msgs (substring := true) in
+example [HAdd ℝ ℝ ℝ] (x : ℝ) : x + 1 = x := by rcf
+
+-- A closed scalar under a local instance has no value, so it is not a polynomial divisor: `2 * 1`
+-- is opaque.
+/-- purified: ρ₁ := 2 * 1 -/
+#guard_msgs (substring := true) in
+example [HMul ℝ ℝ ℝ] (x : ℝ) : x / (2 * 1) = x := by rcf
+
+-- Separation builds its rational and the comparisons it proves from the standard operations,
+-- whatever the local instances.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  withLocalDecl `d .instImplicit (mkApp3 (mkConst ``HDiv [0, 0, 0]) real real real) fun _ =>
+  withLocalDecl `n .instImplicit (mkApp (mkConst ``Neg [0]) real) fun _ =>
+  withLocalDecl `l .instImplicit (mkApp (mkConst ``LT [0]) real) fun _ => do
+    let q ← Separate.literal (-3 / 2)
+    unless (← Purify.standard q) && (← Purify.standard q.appArg!) do
+      throwError "nonstandard rational {q}"
+    let goals ← IO.mkRef #[]
+    let pi := mkConst ``Real.pi
+    discard <| Separate.lt (fun g => do goals.modify (·.push g); pure g) pi pi (1 / 2)
+    for g in ← goals.get do
+      unless ← Purify.standard g do throwError "nonstandard comparison {g}"
 
 -- An interval of naturals is not read: its endpoint is not purified.
 example (x : ℝ) (n k : ℕ) (_ : k ∈ Set.Ici (Nat.succ n)) : 0 ≤ Real.sqrt x := by rcf

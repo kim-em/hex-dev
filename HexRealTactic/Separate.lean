@@ -56,6 +56,9 @@ partial def approx (e : Expr) : ApproxM (Option Float) := do
 partial def estimate (e : Expr) : ApproxM (Option Float) := do
   if e.hasFVar || e.hasMVar || e.hasLooseBVars then return none
   let (op, args) := Purify.headArgs e
+  -- An operation under another instance has no estimate.
+  if let some h := op then
+    if Purify.references.contains h && !(← Purify.standard e) then return none
   let real (i : Nat) : MetaM Bool :=
     if h : i < args.size then Purify.isRealTy args[i] else pure false
   let finite (x : Option Float) : Option Float := x.filter Float.isFinite
@@ -123,12 +126,19 @@ def between (a b : Float) : Option ℚ :=
   if gap ≤ 1.0e-9 * (1 + a.abs + b.abs) then none
   else decimal (a + gap / 4) (b - gap / 4)
 
-/-- The real literal `q`. -/
+/-- The real literal `q`, built from the standard operations (`Purify.Standard`), whatever the
+instances of the local context. -/
 def literal (q : ℚ) : MetaM Expr := do
-  let real := mkConst ``Real
-  let n ← mkNumeral real q.num.natAbs
-  let v ← if q.den == 1 then pure n else mkAppM ``HDiv.hDiv #[n, ← mkNumeral real q.den]
-  if q.num < 0 then mkAppM ``Neg.neg #[v] else pure v
+  let nat (k : ℕ) : MetaM Expr := do
+    if k == 0 then return ← Purify.reference ``Purify.Standard.zero_real #[]
+    if k == 1 then return ← Purify.reference ``Purify.Standard.one_real #[]
+    let lit := mkRawNatLit k
+    let h ← withLCtx {} {} <| synthInstance (mkApp (mkConst ``Nat.AtLeastTwo) lit)
+    Purify.reference ``Purify.Standard.ofNat_real #[lit, h]
+  let n ← nat q.num.natAbs
+  let v ← if q.den == 1 then pure n
+    else Purify.reference ``Purify.Standard.div_real #[n, ← nat q.den]
+  if q.num < 0 then Purify.reference ``Purify.Standard.neg_real #[v] else pure v
 
 /-- Run `x`, keeping its state only if it returns a value. An exception other than an
 interrupt, heartbeat exhaustion included, counts as no value. -/
@@ -158,9 +168,9 @@ def below (a b : Expr) : MetaM (Option ℚ) := do
 throws. -/
 def lt (prove : Expr → MetaM Expr) (a b : Expr) (q : ℚ) : MetaM Expr := do
   let q ← literal q
-  let lo ← prove (← mkAppM ``LT.lt #[a, q])
-  let hi ← prove (← mkAppM ``LT.lt #[q, b])
-  mkAppM ``lt_trans #[lo, hi]
+  let lo ← prove (← Purify.reference ``Purify.Standard.lt_real #[a, q])
+  let hi ← prove (← Purify.reference ``Purify.Standard.lt_real #[q, b])
+  return mkAppN (mkConst ``Purify.Standard.lt_trans) #[a, q, b, lo, hi]
 
 /-- The sides of a closed real comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or `a ≠ b`, with
 the comparison as `a < b` or `a ≤ b` (`strict`), or `none` for `≠`. The order is checked later,
@@ -188,12 +198,13 @@ def prove? (prove : Expr → MetaM Expr) (target : Expr) : MetaM (Option Expr) :
         lt prove a b q
     | some false =>
         let some q ← below a b | return none
-        mkAppM ``LT.lt.le #[← lt prove a b q]
+        pure <| mkAppN (mkConst ``Purify.Standard.le_of_lt) #[a, b, ← lt prove a b q]
     | none =>
-        if let some q ← below a b then mkAppM ``LT.lt.ne #[← lt prove a b q]
+        if let some q ← below a b then
+          pure <| mkAppN (mkConst ``Purify.Standard.ne_of_lt) #[a, b, ← lt prove a b q]
         else
           let some q ← below b a | return none
-          mkAppM ``LT.lt.ne' #[← lt prove b a q]
+          pure <| mkAppN (mkConst ``Purify.Standard.ne_of_gt) #[a, b, ← lt prove b a q]
   checked proof target
 
 /-- For a closed `a < b` or `a ≤ b`, the proposition `b < a` once it is proved through a rational
@@ -202,7 +213,8 @@ def refute? (prove : Expr → MetaM Expr) (target : Expr) : MetaM (Option Expr) 
   let some (a, b, some strict) ← sides? target | return none
   let some q ← below b a | return none
   let h ← lt prove b a q
-  let neg ← if strict then mkAppM ``lt_asymm #[h] else mkAppM ``not_le_of_gt #[h]
+  let neg := if strict then mkAppN (mkConst ``Purify.Standard.lt_asymm) #[b, a, h]
+    else mkAppN (mkConst ``Purify.Standard.not_le_of_lt) #[a, b, h]
   let some _ ← checked neg (mkNot target) | return none
   inferType h
 
