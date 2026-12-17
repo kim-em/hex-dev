@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import sys
 import tarfile
 import unittest
@@ -39,6 +40,17 @@ class PatternTest(unittest.TestCase):
                      b"/home/runner/work/hex", b"/home/ru\0",
                      b"-fdebug-prefix-map=/home/conda/feedstock_root"]:
             self.assertFalse(check.findings("f", text), text)
+
+    def test_ec2_hostnames(self):
+        for text in [b"ip-10-0-0-1.us-west-2.compute.internal", b'"host": "ip-10-0-0-1"',
+                     b"ssh ip-172-31-5-9.ec2.internal"]:
+            self.assertTrue(check.findings("f", text), text)
+        for text in [b'{"host": "dev-desktop", "note": "skip-1-2-3-4 zip-10-0-0-1"}',
+                     b"ip-10-0-1", b"chip-10-0-0-1"]:
+            self.assertFalse(check.findings("f", text), text)
+        self.assertEqual(re.sub(neutral.EC2_HOST, "dev-desktop",
+                                "on ip-10-0-0-1.us-west-2.compute.internal:"),
+                         "on dev-desktop:")
 
     def test_archive_members(self):
         data = tar({"ok.json": b"{}", "run/metadata.json": b'{"host": "dev-dsk-x"}'})

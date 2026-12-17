@@ -9,6 +9,8 @@ including the members (contents and names) of committed tar, gzip, xz and
 zip archives, for:
 
 * an internal desktop hostname (`dev-dsk-...`);
+* an EC2-style internal hostname (`ip-N-N-N-N`, optionally with a domain such as
+  `.<region>.compute.internal`; the pattern is `neutral.EC2_HOST`);
 * a path under `/local/home/`;
 * a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`;
 * a tar member whose owner or group is not root: its user and group names
@@ -39,12 +41,16 @@ from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.bench.neutral import EC2_HOST  # noqa: E402
+
 DIRECTORY = "reports"
 PUBLIC_HOMES = ("runner", "conda", "demin")
 _PUBLIC = sorted({h[:n] for h in PUBLIC_HOMES for n in range(1, len(h) + 1)}, key=len, reverse=True)
 PATTERN = re.compile(
-    rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*"
-    % b"|".join(re.escape(h.encode()) for h in _PUBLIC))
+    rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*|%s"
+    % (b"|".join(re.escape(h.encode()) for h in _PUBLIC), EC2_HOST.encode()))
 NEUTRAL_OWNERS = ("", "root", "0")
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.(gz|xz|bz2)|gz|xz|bz2|zip)$")
 
