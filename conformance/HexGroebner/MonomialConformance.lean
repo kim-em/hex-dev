@@ -163,11 +163,11 @@ private def packed : Bool := Id.run do
     if !same native portable then return false
   let .ok (a, t) := ({ arity := 2 } : MonomialTable).intern #[1, 0] 10 10000 | return false
   let .ok (b, t) := t.intern #[0, 1] 10 10000 | return false
-  let output := t.combineOwned .product a b 10 190
-  if !output.result.isOk || output.table.bytes != 190 then return false
-  if (t.combineOwned .product a b 10 189).result.isOk then return false
-  if (output.table.internOwned #[2, 0] 10 219).result.isOk then return false
-  if !(output.table.internOwned #[2, 0] 10 220).result.isOk then return false
+  let output := t.combineOwned .product a b 10 242
+  if !output.result.isOk || output.table.bytes != 242 then return false
+  if (t.combineOwned .product a b 10 241).result.isOk then return false
+  if (output.table.internOwned #[2, 0] 10 267).result.isOk then return false
+  if !(output.table.internOwned #[2, 0] 10 268).result.isOk then return false
   for work in [:output.table.work] do
     let result := t.combineOwned .product a b 10 10000 work
     if result.result.isOk then return false
@@ -188,7 +188,7 @@ private def exhaustion : Bool := Id.run do
     let t := if cached then (t.combineOwned .lcm a a 10 10000).table else t
     for (operation, a, b) in cases do
       for count in [:5] do
-        for bytes in [:190] do
+        for bytes in [:300] do
           if !same (t.combineOwned operation a b count bytes 10000 true)
               (t.combineOwned operation a b count bytes 10000 false) then return false
       for count in [t.count, t.count + 1] do
@@ -215,7 +215,7 @@ private def storage : Bool := Id.run do
     | return false
   for malformed in [{ t with exponents := t.exponents.push 0 },
       { t with metadata := t.metadata.push 0 },
-      { t with index.heads := ⟨#[10,0,0,0] ++ Array.replicate 60 0⟩ }] do
+      { t with index.slots := ⟨#[10,0,0,0,0,0,0,0] ++ Array.replicate 120 0⟩ }] do
     for native in [false, true] do
       match (malformed.combineOwned .lcm 0 0 10 10000 10000 native).result with
       | .error error => if error.error != .storage then return false

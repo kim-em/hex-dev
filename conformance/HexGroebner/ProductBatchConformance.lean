@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Monomial
+import HexGroebner.HitConformance
 
 namespace Hex.Groebner.ProductBatchConformance
 
@@ -16,7 +16,7 @@ private def same (a b : ProductResult) : Bool :=
     a.table.arity == b.table.arity && a.table.width == b.table.width &&
     a.table.exponents == b.table.exponents && a.table.metadata == b.table.metadata &&
     a.table.count == b.table.count && a.table.workspace == b.table.workspace &&
-    a.table.index.heads == b.table.index.heads && a.table.index.links == b.table.index.links &&
+    a.table.index.slots == b.table.index.slots &&
     a.table.hashBits == b.table.hashBits && a.table.work == b.table.work
 
 private def check (table : MonomialTable) (support : ByteArray)
@@ -69,17 +69,17 @@ def boundaryChecks (seed : Nat) (full := true) : Bool := Id.run do
         let support := (Array.range 66).foldl (fun bytes i =>
           Packed.push .u32 bytes ((i+seed%3)%66).toUInt64) {}
         for workspace in [table.workspace,table.exponents,table.metadata,
-            table.index.heads,table.index.links,support] do
+            table.index.slots,support] do
           let input := { table with workspace }
           let snapshots := [input.exponents,input.metadata,input.workspace,
-            input.index.heads,input.index.links,support].map fun bytes => bytes.data.toList
+            input.index.slots,support].map fun bytes => bytes.data.toList
           for (start,count,monomial) in [(0,1,0),(0,63,1),(0,64,1),(0,65,1),
               (1,64,1),(65,64,1),(66,64,1),(0,64,127),(0,64,128)] do
             for allowance in [0,1,3*arity,3*arity+1,4095,4096,4097,MonomialTable.productQuantum,100000000] do
               let work := input.work+allowance
               if !check input support monomial start count 1000 10000000 work true then return false
           if snapshots != ([input.exponents,input.metadata,input.workspace,
-              input.index.heads,input.index.links,support].map fun bytes => bytes.data.toList) then
+              input.index.slots,support].map fun bytes => bytes.data.toList) then
             return false
   return true
 
@@ -112,9 +112,8 @@ def malformedChecks (seed : Nat) : Bool := Id.run do
   for input in [table,{ table with arity := 2^90 },{ table with count := 2^90 },
       { table with work := 2^90 },{ table with hashBits := 2^90 },
       { table with exponents := table.exponents.push 0 },
-      { table with metadata := table.metadata.push 0 },
-      { table with index.heads := {} },{ table with index.heads := table.index.heads.push 0 },
-      { table with index.links := table.index.links.push 0 }] do
+      { table with metadata := table.metadata.push 0 }] ++
+      (HitConformance.slotVariants table).map fun slots => { table with index.slots := slots } do
     for bytes in [support,support.push 0] do
       for native in [false,true] do
         for (maxCount,maxBytes,maxWork) in [(0,0,0),(100,1000000,1000000),
@@ -144,8 +143,8 @@ def termChecks : Bool := Id.run do
     check table support 1 1 terms 100 1000000 1000000000 true &&
     check table support 1 0 (terms+1) 100 1000000 1000000000 true
 
-/-- Repeating the newest collision-chain head makes every hit cost exactly
-`3*arity+1`. Require positive admission at the work cap and deferral above it. -/
+/-- Repeating the identifier stored at the shared home slot makes every hit
+cost exactly `3*arity+1`. Require positive admission at the work cap and deferral above it. -/
 def capacityChecks : Bool := Id.run do
   for arity in [22,65,1365,2047] do
     let mut table : MonomialTable := { arity,hashBits := 0 }
@@ -155,7 +154,7 @@ def capacityChecks : Bool := Id.run do
       table := next.table
     table := { table with work := 0 }
     let count := MonomialTable.productQuantum/(3*arity+1)
-    let support := (Array.range (count+1)).foldl (fun bytes _ => Packed.push .u32 bytes 1) {}
+    let support := (Array.range (count+1)).foldl (fun bytes _ => Packed.push .u32 bytes 0) {}
     for attempt in [table.productsAttempt support 0 0 count 100 1000000 100000000 true,
         table.productsAttemptPortable support 0 0 count 100 1000000 100000000 true] do
       let .accepted result := attempt | return false
@@ -167,8 +166,8 @@ def capacityChecks : Bool := Id.run do
     if !check table support 0 0 count 100 1000000 100000000 true then return false
   return true
 
-/-- Exactly the final product is missing and insertion would grow the 128-slot
-index beyond half capacity. A discarded nonempty prefix must
+/-- Exactly the final product is missing and insertion would grow the 256-slot
+index beyond a quarter of its capacity. A discarded nonempty prefix must
 reach ordinary scalar insertion while preserving the complete reference state. -/
 def lastMiss (seed : Nat) : Bool := Id.run do
   let mut table : MonomialTable := { arity := 3 }
@@ -218,22 +217,52 @@ def insertionChecks (seed : Nat) : Bool := Id.run do
           | return false
         if !same ⟨.ok {},original⟩ ⟨.ok {},table⟩ ||
             !check table support 10 0 12 countLimit byteLimit workLimit true then return false
-  -- Malformed original links may become virtual ids after the first insertion.
+  -- Exact collisions: all five rows share tag zero and occupy slots 0 to 4 from
+  -- their common home slot 0. Malformed identifiers in the first two slots of
+  -- the cluster, and in the empty slot after it, may become virtual ids after
+  -- the first insertion.
   let some base := insertionTable 1 5 1 0 seed | return false
   let support := Packed.push .u32 (Packed.push .u32 {} 4) 3
-  for head in [0,1,5,6,7,100] do
-    for link in [0,1,5,6,7,100] do
-      let input := { base with
-        index.heads := Packed.set .u32 base.index.heads 0 head.toUInt64
-        index.links := Packed.set .u32 base.index.links 4 link.toUInt64 }
-      if !check input support 1 0 2 1000 10000000 1000000000 true then return false
-  -- Distinct buckets let an initially invalid future id become readable after
-  -- an earlier insertion; other values and cycles must still defer atomically.
+  for first in [0,1,5,6,7,100] do
+    for second in [0,1,5,6,7,100] do
+      for after in [0,6,7] do
+        let input := { base with index.slots := Packed.set .u32 (Packed.set .u32
+          (Packed.set .u32 base.index.slots 0 first.toUInt64) 2 second.toUInt64) 10 after.toUInt64 }
+        if !check input support 1 0 2 1000 10000000 1000000000 true then return false
+  -- Full hashes: an initially invalid future id in any slot, under its own tag
+  -- or the tag of the batch's new product, becomes readable after an earlier
+  -- insertion; other values must still defer atomically.
   let some base := insertionTable 1 5 1 64 seed | return false
-  for slot in [:base.index.heads.size/4] do
-    for head in [6,7,100] do
-      let input := { base with index.heads := Packed.set .u32 base.index.heads slot head.toUInt64 }
-      if !check input support 1 0 2 1000 10000000 1000000000 true then return false
+  let fresh := MonomialIndex.tag (5 * Native.Monomial.hashWeight 0)
+  for slot in [:base.index.capacity] do
+    for id in [6,7,100] do
+      for tag in [none, some fresh] do
+        let slots := Packed.set .u32 base.index.slots (2*slot) id.toUInt64
+        let slots := match tag with | some t => Packed.set .u32 slots (2*slot+1) t | none => slots
+        if !check { base with index.slots := slots } support 1 0 2 1000 10000000 1000000000 true then
+          return false
+  -- Planned insertions occupy slots that later terms probe through: under
+  -- exact collisions the products 5 and 6 are inserted at slots 5 and 6, and
+  -- the probe for 6 and the repeated lookups pass the virtual slot 5.
+  let some base := insertionTable 1 5 1 0 seed | return false
+  let support := [3,4,3,4,2,4].foldl (fun b i => Packed.push .u32 b i.toUInt64) {}
+  let .accepted ⟨.ok ids,result⟩ := base.productsAttempt support 2 0 6 1000 10000000 1000000000 true
+    | return false
+  if ids.data != #[5,0,0,0,6,0,0,0,5,0,0,0,6,0,0,0,4,0,0,0,6,0,0,0] || result.count != 7 ||
+      Packed.read .u32 result.index.slots 10 != 6 || Packed.read .u32 result.index.slots 12 != 7 then
+    return false
+  if !check base support 2 0 6 1000 10000000 1000000000 true then return false
+  -- Present and missing products whose probes wrap from the last slot to the
+  -- first, with the missing ones planned in the wrapped part of the cluster.
+  let some wrap := HitConformance.wrapTable | return false
+  let support := [4,1,5,2,6,3,4,6].foldl (fun b i => Packed.push .u32 b i.toUInt64) {}
+  match wrap.productsAttempt support 0 0 8 1000 10000000 1000000000 true with
+  | .accepted ⟨.ok ids,result⟩ =>
+    if result.count != 13 || (List.range 8).map (Packed.read .u32 ids ·) != [10,7,11,8,12,9,10,12] then
+      return false
+  | _ => return false
+  for limit in [wrap.work+10,wrap.work+30,1000000000] do
+    if !check wrap support 0 0 8 1000 10000000 limit true then return false
   -- The first missing product fits; the second needs a rehash.
   let some rehash := insertionTable 1 7 1 64 seed | return false
   let support := Packed.push .u32 (Packed.push .u32 {} 5) 6
@@ -251,8 +280,8 @@ def insertionChecks (seed : Nat) : Bool := Id.run do
     let .deferred original := table.productsAttempt support 3 0 2 1000 10000000 1000000000 true
       | return false
     if !same ⟨.ok {},original⟩ ⟨.ok {},table⟩ || !check table support 3 0 2 1000 10000000 1000000000 true then return false
-  -- A virtual insertion precedes quantum exhaustion on a long collision chain:
-  -- the products of 400 rows in one chain visit about 400²/2 colliding rows.
+  -- A virtual insertion precedes quantum exhaustion on a long collision cluster:
+  -- the products of 400 rows in one cluster visit about 400²/2 colliding rows.
   let some crowded := insertionTable 65 400 1 0 seed | return false
   let support := ((#[399,398] : Array Nat) ++ Array.range 398).foldl (fun b i => Packed.push .u32 b i.toUInt64) {}
   let .deferred original := crowded.productsAttempt support 1 0 400 1000 10000000 1000000000 true
@@ -273,7 +302,7 @@ Mixed coordinates over several row lengths cover stored hits, repeated virtual
 insertions and a slice whose later product exceeds the width after earlier hits
 and insertions; the reduced-hash route keeps the coordinate-array comparison.
 A table interned with zero hash bits and then read with full hashes has every
-row in one chain under one full hash, so every packed comparison is a full-hash
+row in one probe cluster under one full hash, so every packed comparison is a full-hash
 collision that must still compare the rows exactly. Two lawful rows with
 equal full hashes check the same branch at both widths.
 The odd multiplier keeps all 40 rows distinct and the intended width for every seed. -/
@@ -297,7 +326,7 @@ def narrowChecks (seed : Nat) : Bool := Id.run do
       for monomial in [0,1,2,20,39] do
         for (start,count) in [(0,1),(0,8),(3,17),(0,40),(40,5),(30,15)] do
           if !check table support monomial start count 1000 10000000 1000000000 true then return false
-  -- `a` and `b` share their full 64-bit hash, and `b` heads the chain.
+  -- `a` and `b` share their full 64-bit hash, and `a` precedes `b` in the probe.
   let a : Array UInt64 := #[48,46,0,0,0,0,0,0,16]
   let b : Array UInt64 := #[0,0,36,73,5,18,37,28,0]
   for rows in [[Array.replicate 9 0,a,b],[Array.replicate 9 0,#[300,0,0,0,0,0,0,0,0],a,b]] do

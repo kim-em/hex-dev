@@ -79,29 +79,32 @@ static int same_bytes(b_lean_obj_arg a,const uint8_t *b,size_t n) {
 }
 
 static uint8_t exps_buf[MAXC*MAXA*4],meta_buf[MAXC*24];
-static uint32_t heads_buf[4*MAXC],links_buf[MAXC];
+/* Open-addressed index slots: identifier plus one, then the tag `mix(hash)>>32`. */
+static uint32_t slots_buf[2*16*MAXC];
 
-/* The arena bytes and the index after inserting the identifiers in increasing order. */
+/* The arena bytes and the index after inserting the identifiers in increasing
+   order, each into the first empty slot from its home `mix(hash)&(capacity-1)`. */
 static void encode(const model_table *t) {
     for(uint64_t id=0;id<t->count;++id) {
         for(uint64_t i=0;i<t->arity;++i) put(exps_buf+(id*t->arity+i)*t->width,t->width,t->e[id][i]);
         uint64_t d,m,h; summary(t,t->e[id],&d,&m,&h);
         put(meta_buf+id*24,8,d); put(meta_buf+id*24+8,8,m); put(meta_buf+id*24+16,8,h);
     }
-    memset(heads_buf,0,t->capacity*4);
+    assert(t->capacity<=16*MAXC && t->capacity>=4*t->count);
+    memset(slots_buf,0,t->capacity*8);
     for(uint64_t id=0;id<t->count;++id) {
         uint64_t d,m,h; summary(t,t->e[id],&d,&m,&h);
         size_t slot=(size_t)(mix(h)&(t->capacity-1));
-        links_buf[id]=heads_buf[slot]; heads_buf[slot]=(uint32_t)(id+1);
+        while(slots_buf[2*slot]) slot=(slot+1)%t->capacity;
+        slots_buf[2*slot]=(uint32_t)(id+1); slots_buf[2*slot+1]=(uint32_t)(mix(h)>>32);
     }
 }
 
 static lean_object *build(const model_table *t) {
     encode(t);
     uint8_t zeros[64]={0};
-    lean_object *index=lean_alloc_ctor(0,2,0);
-    lean_ctor_set(index,0,bytes_of((const uint8_t *)heads_buf,t->capacity*4));
-    lean_ctor_set(index,1,bytes_of((const uint8_t *)links_buf,t->count*4));
+    /* `MonomialIndex` is a single-field structure: field 5 is the slot array. */
+    lean_object *index=bytes_of((const uint8_t *)slots_buf,t->capacity*8);
     lean_object *table=lean_alloc_ctor(0,8,1);
     lean_ctor_set(table,0,lean_box(t->arity));
     lean_ctor_set(table,1,bytes_of(exps_buf,t->count*t->arity*t->width));
@@ -122,7 +125,7 @@ static void decode(b_lean_obj_arg table,model_table *t) {
     t->arity=lean_unbox(lean_ctor_get(table,0));
     t->count=lean_unbox(lean_ctor_get(table,3));
     assert(t->count<=MAXC && t->arity<=MAXA);
-    t->capacity=lean_sarray_size(lean_ctor_get(lean_ctor_get(table,5),0))/4;
+    t->capacity=lean_sarray_size(lean_ctor_get(table,5))/8;
     t->bits=lean_unbox(lean_ctor_get(table,6));
     t->work=lean_unbox(lean_ctor_get(table,7));
     t->workspace=lean_sarray_size(lean_ctor_get(table,4));
@@ -131,13 +134,14 @@ static void decode(b_lean_obj_arg table,model_table *t) {
         for(uint64_t i=0;i<t->arity;++i) t->e[id][i]=get(a+(id*t->arity+i)*t->width,t->width);
 }
 
-/* Identifier of `v`, appending it (and doubling the index past half load). */
+/* Identifier of `v`, appending it (and doubling the index, to at least 16
+   slots, past quarter load). */
 static uint64_t intern(model_table *t,const uint64_t *v) {
     for(uint64_t id=0;id<t->count;++id)
         if(!memcmp(t->e[id],v,t->arity*sizeof(uint64_t))) return id;
     assert(t->count<MAXC);
     memcpy(t->e[t->count],v,t->arity*sizeof(uint64_t));
-    while(2*(t->count+1)>t->capacity) t->capacity*=2;
+    if(4*(t->count+1)>t->capacity) t->capacity=t->capacity*2<16?16:t->capacity*2;
     return t->count++;
 }
 
@@ -149,9 +153,8 @@ static void check_table(b_lean_obj_arg table,const model_table *t) {
     for(uint64_t id=0;id<t->count;++id) assert(!memcmp(got.e[id],t->e[id],t->arity*sizeof(uint64_t)));
     encode(&got);
     assert(same_bytes(lean_ctor_get(table,2),meta_buf,t->count*24));
-    assert(got.capacity>=2*t->count || got.capacity>=t->capacity);
-    assert(same_bytes(lean_ctor_get(lean_ctor_get(table,5),0),(const uint8_t *)heads_buf,got.capacity*4));
-    assert(same_bytes(lean_ctor_get(lean_ctor_get(table,5),1),(const uint8_t *)links_buf,t->count*4));
+    assert(got.capacity==t->capacity);
+    assert(same_bytes(lean_ctor_get(table,5),(const uint8_t *)slots_buf,got.capacity*8));
 }
 
 /* Stubbed exports. Choices, the closed set and the cache are C models. */
@@ -251,7 +254,7 @@ static int divides(const model_table *t,uint64_t a,uint64_t m) {
 static uint64_t table_bytes(const model_table *t) {
     uint64_t res=(t->count && t->arity>0 && t->arity<=4096)?t->arity*4+28:0;
     return t->count*t->arity*t->width+t->count*24+(t->workspace>res?t->workspace:res)+
-        t->capacity*4+t->count*4;
+        t->capacity*8;
 }
 
 typedef struct {uint64_t max_work,max_bytes,max_count,work,allocated,vars;int graded,native,seeded;} model_limits;
@@ -272,11 +275,11 @@ static int model_admits(const model_state *s,const model_limits *l,uint64_t m,ui
     uint64_t batch=PRODUCT_QUANTUM/(3*t->arity+4);if(batch>PRODUCT_TERMS) batch=PRODUCT_TERMS;
     if(batch<=1) return 0;
     uint64_t per=(t->count+terms+2)*(t->arity+1)+4096,bits=(t->count+terms+1+7)/8;
-    uint64_t need_work=(terms+2)*per+1+terms*4+terms*4+terms+bits+2*(8*t->capacity+3*(t->count+terms+1));
+    uint64_t need_work=(terms+2)*per+1+terms*4+terms*4+terms+bits+4*t->capacity+28*(t->count+terms+1);
     if(w>l->max_work || need_work>l->max_work-w) return 0;
     uint64_t tb=table_bytes(t);
     uint64_t need_bytes=terms*4+8+bits+(terms+1)*(t->arity*t->width+28)+t->arity*4+28+64+
-        16*t->capacity+16*(t->count+terms+1);
+        24*t->capacity+96*(t->count+terms+1);
     if(allocated+tb>l->max_bytes || need_bytes>l->max_bytes-allocated-tb) return 0;
     return 1;
 }
@@ -331,7 +334,7 @@ static void random_state(model_state *s) {
         if(!s->seen[id]) {s->seen[id]=1;s->queue[s->qsize++]=id;}
     }
     if(next_random()%3==0) t->capacity=4;
-    while(2*t->count>t->capacity) t->capacity*=2;
+    while(4*t->count>t->capacity) t->capacity*=2;
     no_choices=next_random()%12==0;
     for(uint64_t m=0;m<MAXC;++m) {
         choice[m]=-1;closed_set[m]=0;

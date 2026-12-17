@@ -93,10 +93,19 @@ static void hit_write64(uint8_t *p,uint64_t value) {
     hit_write32(p,value);hit_write32(p+4,value>>32);
 }
 
+/* `MonomialIndex.zeroBytes`: one zero-filled allocation. */
+HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_zero_bytes(b_lean_obj_arg count) {
+    if(!lean_is_scalar(count)) lean_internal_panic_out_of_memory();
+    size_t n=lean_unbox(count);
+    lean_object *bytes=lean_alloc_sarray(1,n,n);
+    memset(lean_sarray_cptr(bytes),0,n);
+    return bytes;
+}
+
 /* Only a complete, bounded lookup or same-width, same-capacity insertion is handled here. All unsupported
    inputs and every error or growth boundary return deferred input unchanged.
    The stack workspace plus candidate comparisons visit at most 4096 coordinates;
-   chain headers are limited to 4096 as well. */
+   occupied probed slots are limited to 4096 as well. */
 static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
         lean_obj_arg a,lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,
         lean_obj_arg max_work,lean_obj_arg initial_work) {
@@ -111,13 +120,12 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
     uint8_t tag=lean_ctor_get_uint8(table,8*sizeof(void*));
     unsigned width=tag==0?1:tag==1?2:4;
     lean_object *exponents=lean_ctor_get(table,1),*metadata=lean_ctor_get(table,2);
-    lean_object *index=lean_ctor_get(table,5),*workspace=lean_ctor_get(table,4);
-    lean_object *heads=lean_ctor_get(index,0),*links=lean_ctor_get(index,1);
-    size_t head_bytes=lean_sarray_size(heads),capacity=head_bytes/4,size;
+    lean_object *slots=lean_ctor_get(table,5),*workspace=lean_ctor_get(table,4);
+    size_t slot_bytes=lean_sarray_size(slots),capacity=slot_bytes/8,size;
     if(!arity || arity>2047 || count>UINT32_MAX || bits>64 || operation>2 ||
        left>=count || right>=count || work>allowance || arity>allowance-work ||
-       head_bytes%4 || !capacity || (capacity&(capacity-1)) || capacity<count*2 ||
-       lean_sarray_size(metadata)!=count*24 || lean_sarray_size(links)!=count*4)
+       slot_bytes%8 || !capacity || (capacity&(capacity-1)) || capacity<count*4 ||
+       lean_sarray_size(metadata)!=count*24)
         goto fallback;
     size=(size_t)arity*4+28;
     uint8_t prepared[2047*4+28];
@@ -133,18 +141,22 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
     uint64_t hash=read_le(prepared+arity*4+16,4) |
         (read_le(prepared+arity*4+20,4)<<32);
     if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
-    size_t slot=(size_t)(hit_mix(hash)&(capacity-1));
-    uint64_t start_link=read_le(lean_sarray_cptr(heads)+slot*4,4),link=start_link;
+    uint64_t mixed=hit_mix(hash),key=mixed>>32;
+    size_t pos=(size_t)(mixed&(capacity-1));
+    const uint8_t *slot_data=lean_sarray_cptr(slots);
+    uint64_t link=hit_read32(slot_data+pos*8);
     uint64_t visits=0,coordinates=arity,found=UINT64_MAX;
-    while(link && visits<count && visits<4096) {
+    /* `combinePacked` reads at most count+1 slots: a hit may be the last of
+       them, but a miss must reach an empty slot within them. */
+    while(link && visits<=count && visits<4096) {
         if(work>=allowance) goto fallback;
         ++work;++visits;
         uint64_t id=link-1;
         if(id>=count) goto fallback;
-        link=read_le(lean_sarray_cptr(links)+(size_t)id*4,4);
-        const uint8_t *m=lean_sarray_cptr(metadata)+(size_t)id*24+16;
-        uint64_t stored=read_le(m,4) | (read_le(m+4,4)<<32);
-        if(stored!=hash) continue;
+        uint64_t stored=hit_read32(slot_data+pos*8+4);
+        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
         if(coordinates+arity>4096 || arity>allowance-work) goto fallback;
         coordinates+=arity;work+=arity;
         if(equal_monomial(width,arity,id,lean_sarray_cptr(exponents),
@@ -152,11 +164,11 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
     }
     int append=found==UINT64_MAX;
     if(append) {
-        if(link || count>=UINT32_MAX || !lean_is_scalar(max_count) || !lean_is_scalar(max_bytes) ||
-           count>=lean_unbox(max_count) || count+1>capacity/2) goto fallback;
+        if(link || visits>count || count>=UINT32_MAX || !lean_is_scalar(max_count) || !lean_is_scalar(max_bytes) ||
+           count>=lean_unbox(max_count) || (count+1)*4>capacity) goto fallback;
         uint64_t largest=read_le(prepared+arity*4+24,4);
         if((width==1 && largest>255) || (width==2 && largest>65535)) goto fallback;
-        uint64_t needed=(count+1)*(arity*width+28)+size+head_bytes;
+        uint64_t needed=(count+1)*(arity*width+24)+size+slot_bytes;
         if(needed>lean_unbox(max_bytes) || needed>=SIZE_MAX || work>allowance ||
            arity+2>allowance-work) goto fallback;
         work+=arity+2;found=count;
@@ -170,7 +182,7 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
     int exclusive=lean_is_exclusive(table);
     if(exclusive && append && lean_sarray_size(workspace)==size) {
         unsigned aliases=(workspace==exponents?1:0)|(workspace==metadata?2:0)|
-            (workspace==heads?4:0)|(workspace==links?8:0);
+            (workspace==slots?4:0);
         if(aliases) HEX_GROEBNER_UNIQUE_ALIAS(aliases);
     }
     for(unsigned i=0;i<8;++i) {
@@ -192,14 +204,9 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
         fields[2]=hit_extend(fields[2],(size_t)(count+1)*24);
         uint8_t *m=lean_sarray_cptr(fields[2])+(size_t)count*24;
         memcpy(m,prepared+(size_t)arity*4,16);hit_write64(m+16,hash);
-        lean_object *old_index=fields[5],*new_heads=lean_ctor_get(old_index,0),*new_links=lean_ctor_get(old_index,1);
-        lean_inc(new_heads);lean_inc(new_links);lean_dec(old_index);
-        new_heads=lean_sarray_ensure_exclusive(new_heads);
-        new_links=hit_extend(new_links,(size_t)(count+1)*4);
-        write_le(lean_sarray_cptr(new_heads)+slot*4,4,count+1);
-        write_le(lean_sarray_cptr(new_links)+(size_t)count*4,4,start_link);
-        fields[5]=lean_alloc_ctor(0,2,0);
-        lean_ctor_set(fields[5],0,new_heads);lean_ctor_set(fields[5],1,new_links);
+        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key);
         lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+1);
     }
     lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);
@@ -218,31 +225,24 @@ fallback:
 }
 
 /* MonomialTable has eight object fields and one trailing Width byte;
-   MonomialIndex has two object fields. Attempt tags are accepted=0/deferred=1,
-   InternResult is a two-field constructor and Except.ok has tag1.
+   MonomialIndex is a single-field structure, represented by its slot array.
+   Attempt tags are accepted=0/deferred=1, InternResult is a two-field
+   constructor and Except.ok has tag1.
    Object counts do not detect reordered fields or changes to the scalar area.
    Keep the complete ABI synchronized with Monomial.lean and MonomialIndex.lean. */
 static int hit_layout(b_lean_obj_arg table) {
     if(lean_is_scalar(table) || !lean_is_ctor(table) ||
        lean_ctor_num_objs(table)!=8) return 0;
-    lean_object *index=lean_ctor_get(table,5);
-    if(lean_is_scalar(index) || !lean_is_ctor(index) ||
-       lean_ctor_num_objs(index)!=2) return 0;
-    unsigned positions[3]={1,2,4};
-    for(unsigned i=0;i<3;++i) {
+    unsigned positions[4]={1,2,4,5};
+    for(unsigned i=0;i<4;++i) {
         lean_object *bytes=lean_ctor_get(table,positions[i]);
-        if(lean_is_scalar(bytes) || !lean_is_sarray(bytes) ||
-           lean_sarray_elem_size(bytes)!=1) return 0;
-    }
-    for(unsigned i=0;i<2;++i) {
-        lean_object *bytes=lean_ctor_get(index,i);
         if(lean_is_scalar(bytes) || !lean_is_sarray(bytes) ||
            lean_sarray_elem_size(bytes)!=1) return 0;
     }
     return lean_ctor_get_uint8(table,8*sizeof(void*))<=2;
 }
 
-HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_owned(lean_obj_arg table,uint8_t operation,
+__attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_owned(lean_obj_arg table,uint8_t operation,
         lean_obj_arg a,lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,
         lean_obj_arg max_work,uint8_t native) {
     if(!hit_layout(table)) goto fallback_owned;
@@ -256,18 +256,17 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_owned(lean_obj_ar
     uint8_t tag=lean_ctor_get_uint8(table,8*sizeof(void*));
     unsigned width=tag==0?1:tag==1?2:4;
     lean_object *exponents=lean_ctor_get(table,1),*metadata=lean_ctor_get(table,2);
-    lean_object *workspace=lean_ctor_get(table,4),*index=lean_ctor_get(table,5);
-    lean_object *heads=lean_ctor_get(index,0),*links=lean_ctor_get(index,1);
-    size_t head_bytes=lean_sarray_size(heads),capacity=head_bytes/4;
+    lean_object *workspace=lean_ctor_get(table,4),*slots=lean_ctor_get(table,5);
+    size_t slot_bytes=lean_sarray_size(slots),capacity=slot_bytes/8;
     if(!arity || arity>2047 || !count || count>UINT32_MAX || left>=count || right>=count ||
        lean_sarray_size(exponents)!=count*arity*width || lean_sarray_size(metadata)!=count*24 ||
-       lean_sarray_size(links)!=count*4 || head_bytes%4 || capacity<count*2 ||
+       slot_bytes%8 || capacity<count*4 ||
        (capacity&(capacity-1)) || work>allowed || arity>allowed-work) goto fallback_owned;
     uint64_t reserved=arity*4+28,ws=lean_sarray_size(workspace);
     if(ws>reserved) reserved=ws;
-    uint64_t bytes=lean_sarray_size(exponents)+lean_sarray_size(metadata)+lean_sarray_size(links);
-    if(head_bytes>UINT64_MAX-bytes) goto fallback_owned;
-    bytes+=head_bytes;
+    uint64_t bytes=lean_sarray_size(exponents)+lean_sarray_size(metadata);
+    if(slot_bytes>UINT64_MAX-bytes) goto fallback_owned;
+    bytes+=slot_bytes;
     if(reserved>UINT64_MAX-bytes) goto fallback_owned;
     bytes+=reserved;
     if(bytes>lean_unbox(max_bytes) || bytes>=SIZE_MAX) goto fallback_owned;
@@ -281,7 +280,7 @@ fallback_owned:
 
 /* Bounded multi-product lookup/insertion with the exact scalar result. Input
    ids refer to the initial table. At most PRODUCT_TERMS results and
-   PRODUCT_QUANTUM charged coordinate, link and insertion units are admitted,
+   PRODUCT_QUANTUM charged coordinate, probe and insertion units are admitted,
    without exponent widening or rehashing.
    Read-only planning preserves the complete table on every refusal. Success
    takes table/arena ownership once and appends in term order. Shared buffers
@@ -308,18 +307,19 @@ fallback_owned:
 /* Coordinate-array preparation runs over blocks of this many terms. */
 #define PRODUCT_BLOCK 64
 
-/* Read-only planning keeps deferral atomic. New rows and redirected bucket
-   heads are virtual until the complete reference computation succeeds. One
-   allocation, sized by the batch, holds every per-term array. Redirected heads
-   are found through an open-addressed overlay keyed by bucket slot, at least
-   twice the batch size, so each term reads its planned head in expected
-   constant time. Narrow batches keep one coordinate-array slot, used for
-   insertions and the published workspace. */
+/* Read-only planning keeps deferral atomic. New rows and their index slots are
+   virtual until the complete reference computation succeeds. One allocation,
+   sized by the batch, holds every per-term array. A planned insertion only
+   fills a slot that is empty in the index; such slots are found through an
+   open-addressed overlay keyed by slot position, at least twice the batch
+   size, consulted only when a probe reaches an empty slot after an insertion.
+   Narrow batches keep one coordinate-array slot, used for insertions and the
+   published workspace. */
 typedef struct {
     void *base;
-    uint64_t *hashes,*degree,*mask,*hash;
-    size_t *term_slots,*slots,overlay_mask;
-    uint32_t *links,*heads,*overlay;
+    uint64_t *mixed,*degree,*mask,*hash,*keys;
+    size_t *slots,overlay_mask;
+    uint32_t *overlay;
     uint8_t *output,*metadata,*exponents,*rows,*prepared;
 } product_scratch;
 
@@ -327,15 +327,15 @@ __attribute__((noinline))
 static int product_scratch_open(product_scratch *s,size_t terms,size_t stride,size_t size,int narrow) {
     size_t overlay=1;
     while(overlay<2*terms) overlay*=2;
-    size_t words=4*terms*sizeof(uint64_t)+2*terms*sizeof(size_t);
-    size_t halves=(2*terms+overlay)*sizeof(uint32_t);
+    size_t words=5*terms*sizeof(uint64_t)+terms*sizeof(size_t);
+    size_t halves=overlay*sizeof(uint32_t);
     size_t bytes=terms*4+terms*24+terms*stride+(narrow?terms*stride+size:terms*size);
     uint8_t *base=malloc(words+halves+bytes);
     if(!base) return 0;
     s->base=base;
-    s->hashes=(uint64_t *)base;s->degree=s->hashes+terms;s->mask=s->degree+terms;s->hash=s->mask+terms;
-    s->term_slots=(size_t *)(s->hash+terms);s->slots=s->term_slots+terms;
-    s->links=(uint32_t *)(s->slots+terms);s->heads=s->links+terms;s->overlay=s->heads+terms;
+    s->mixed=(uint64_t *)base;s->degree=s->mixed+terms;s->mask=s->degree+terms;s->hash=s->mask+terms;
+    s->keys=s->hash+terms;s->slots=(size_t *)(s->keys+terms);
+    s->overlay=(uint32_t *)(s->slots+terms);
     s->overlay_mask=overlay-1;
     memset(s->overlay,0,overlay*sizeof(uint32_t));
     s->output=(uint8_t *)(s->overlay+overlay);s->metadata=s->output+terms*4;
@@ -346,7 +346,7 @@ static int product_scratch_open(product_scratch *s,size_t terms,size_t stride,si
 }
 
 /* Read hints for a batch's independent arena accesses. Each term touches
-   scattered metadata, exponent rows, bucket heads and chain links that are
+   scattered metadata, exponent rows and index slots that are
    rarely in the first-level cache; issuing those loads ahead of their use
    overlaps the misses. A hint has no architectural effect, so results, work
    charges and failures are unchanged. */
@@ -550,18 +550,17 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
     uint8_t tag=lean_ctor_get_uint8(table,8*sizeof(void*));
     unsigned width=tag==0?1:tag==1?2:4;
     lean_object *exponents=lean_ctor_get(table,1),*metadata=lean_ctor_get(table,2);
-    lean_object *workspace=lean_ctor_get(table,4),*index=lean_ctor_get(table,5);
-    lean_object *heads=lean_ctor_get(index,0),*links=lean_ctor_get(index,1);
-    size_t head_bytes=lean_sarray_size(heads),capacity=head_bytes/4;
+    lean_object *workspace=lean_ctor_get(table,4),*slots=lean_ctor_get(table,5);
+    size_t slot_bytes=lean_sarray_size(slots),capacity=slot_bytes/8;
     if(lean_sarray_size(exponents)!=count*arity*width ||
-       lean_sarray_size(metadata)!=count*24 || lean_sarray_size(links)!=count*4 ||
-       head_bytes%4 || capacity<count*2 || (capacity&(capacity-1))) return NULL;
+       lean_sarray_size(metadata)!=count*24 ||
+       slot_bytes%8 || capacity<count*4 || (capacity&(capacity-1))) return NULL;
     size_t size=(size_t)arity*4+28;
     uint64_t reserved=lean_sarray_size(workspace);
     if(reserved<size) reserved=size;
-    uint64_t bytes=count*(arity*width+28);
-    if(head_bytes>UINT64_MAX-bytes) return NULL;
-    bytes+=head_bytes;
+    uint64_t bytes=count*(arity*width+24);
+    if(slot_bytes>UINT64_MAX-bytes) return NULL;
+    bytes+=slot_bytes;
     if(reserved>UINT64_MAX-bytes) return NULL;
     bytes+=reserved;
     if(bytes>lean_unbox(max_bytes) || bytes>=SIZE_MAX) return NULL;
@@ -600,64 +599,58 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
         }
     }
     /* Borrowed payloads are fixed until publication, so their data pointers
-       are read once rather than in every chain step. */
-    const uint8_t *arena=lean_sarray_cptr(exponents),*head_data=lean_sarray_cptr(heads);
-    const uint8_t *meta_data=lean_sarray_cptr(metadata),*link_data=lean_sarray_cptr(links);
-    /* Bucket slots of every term. The walk below prefetches a later term's
-       bucket head, and the first chain entry's stored hash, successor and
-       exponent row for a nearer term, so their misses overlap the current
-       term's work. Planned insertions only redirect heads that the walk reads
-       from the plan instead; hints never change what is read. */
+       are read once rather than in every probe. */
+    const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data=lean_sarray_cptr(slots);
+    /* Mixed hashes of every term. The walk below prefetches a later term's
+       home slot, and the exponent row of its occupant for a nearer term, so
+       their misses overlap the current term's work. Hints never change what
+       is read. */
     for(size_t term=0;term<terms;++term) {
         uint64_t hash=narrow?s.hash[term]:hit_read32(s.prepared+term*size+arity*4+16) |
             (hit_read32(s.prepared+term*size+arity*4+20)<<32);
         if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
-        s.term_slots[term]=(size_t)(hit_mix(hash)&(capacity-1));
+        s.mixed[term]=hit_mix(hash);
     }
-    enum {head_distance=16,entry_distance=6};
-    for(size_t term=0;term<terms && term<head_distance;++term)
-        HIT_PREFETCH(head_data+s.term_slots[term]*4);
+    enum {slot_distance=16,entry_distance=6};
+    for(size_t term=0;term<terms && term<slot_distance;++term)
+        HIT_PREFETCH(slot_data+(size_t)(s.mixed[term]&(capacity-1))*8);
     for(size_t term=0;term<terms && term<entry_distance;++term) {
-        uint64_t link=hit_read32(head_data+s.term_slots[term]*4);
-        if(link && link<=count) {
-            HIT_PREFETCH(meta_data+(size_t)(link-1)*24+16);
-            HIT_PREFETCH(link_data+(size_t)(link-1)*4);
-            HIT_PREFETCH(arena+(size_t)(link-1)*stride);
-        }
+        uint64_t link=hit_read32(slot_data+(size_t)(s.mixed[term]&(capacity-1))*8);
+        if(link && link<=count) HIT_PREFETCH(arena+(size_t)(link-1)*stride);
     }
-    size_t inserted=0,changed_count=0;
+    size_t inserted=0;
     for(size_t term=0;term<terms;++term) {
-        if(term+head_distance<terms) HIT_PREFETCH(head_data+s.term_slots[term+head_distance]*4);
+        if(term+slot_distance<terms) HIT_PREFETCH(slot_data+(size_t)(s.mixed[term+slot_distance]&(capacity-1))*8);
         if(term+entry_distance<terms) {
-            uint64_t ahead=hit_read32(head_data+s.term_slots[term+entry_distance]*4);
-            if(ahead && ahead<=count) {
-                HIT_PREFETCH(meta_data+(size_t)(ahead-1)*24+16);
-                HIT_PREFETCH(link_data+(size_t)(ahead-1)*4);
-                HIT_PREFETCH(arena+(size_t)(ahead-1)*stride);
-            }
+            uint64_t ahead=hit_read32(slot_data+(size_t)(s.mixed[term+entry_distance]&(capacity-1))*8);
+            if(ahead && ahead<=count) HIT_PREFETCH(arena+(size_t)(ahead-1)*stride);
         }
         uint8_t *prepared=narrow?s.prepared:s.prepared+term*size;
         const uint8_t *row=narrow?s.rows+term*stride:NULL;
-        uint64_t hash=narrow?s.hash[term]:hit_read32(prepared+arity*4+16) |
-            (hit_read32(prepared+arity*4+20)<<32);
-        if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
-        size_t slot=s.term_slots[term];
-        /* The planned head of this bucket, if an earlier term redirected it. */
-        size_t probe=slot&s.overlay_mask;
-        while(s.overlay[probe] && s.slots[s.overlay[probe]-1]!=slot) probe=(probe+1)&s.overlay_mask;
-        uint32_t changed=s.overlay[probe];
-        uint64_t start_link=changed?s.heads[changed-1]:hit_read32(head_data+slot*4);
-        uint64_t link=start_link,visited=0,found=UINT64_MAX,current=count+inserted;
-        while(link && visited<current) {
+        uint64_t mixed=s.mixed[term],key=mixed>>32;
+        size_t pos=(size_t)(mixed&(capacity-1)),probe=0;
+        uint64_t link,visited=0,found=UINT64_MAX,current=count+inserted;
+        for(;;) {
+            uint64_t word=hit_read64(slot_data+pos*8);
+            link=(uint32_t)word;
+            if(!link && inserted) {
+                /* An empty slot may hold a planned insertion. */
+                probe=pos&s.overlay_mask;
+                while(s.overlay[probe] && s.slots[s.overlay[probe]-1]!=pos) probe=(probe+1)&s.overlay_mask;
+                if(s.overlay[probe]) {
+                    uint64_t planned=s.overlay[probe]-1;
+                    link=count+planned+1;word=(s.keys[planned]<<32)|link;
+                }
+            }
+            /* As `combinePacked`, at most current+1 slot reads: a hit may be
+               the last of them, but a miss must reach an empty slot within them. */
+            if(!link || visited>current) break;
             if(work==limit) PRODUCTS_REFUSE();
             ++work;++visited;
-            uint64_t id=link-1,stored;
+            uint64_t id=link-1;
             if(id>=current) PRODUCTS_REFUSE();
-            if(id<count) {
-                const uint8_t *m=meta_data+(size_t)id*24+16;
-                stored=hit_read32(m)|(hit_read32(m+4)<<32);
-            } else stored=s.hashes[id-count];
-            if(stored==hash) {
+            pos=(pos+1)&(capacity-1);
+            if((word>>32)==key) {
                 if(arity>limit-work) PRODUCTS_REFUSE();
                 work+=arity;
                 int equal=narrow?products_rows_equal(id<count?arena+(size_t)id*stride:
@@ -668,30 +661,30 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
                         inserted*stride,prepared,size);
                 if(equal) {found=id;break;}
             }
-            /* The successor is read only when the chain continues. */
-            link=id<count?hit_read32(link_data+(size_t)id*4):s.links[id-count];
         }
         if(found==UINT64_MAX) {
-            if(link || current>=UINT32_MAX || !lean_is_scalar(max_count) ||
-               current>=lean_unbox(max_count) || current+1>capacity/2) PRODUCTS_REFUSE();
+            if(link || visited>current || current>=UINT32_MAX || !lean_is_scalar(max_count) ||
+               current>=lean_unbox(max_count) || (current+1)*4>capacity) PRODUCTS_REFUSE();
             if(narrow) products_expand_narrow(width,arity,row,s.degree[term],
                 s.mask[term],s.hash[term],prepared);
             uint64_t largest=hit_read32(prepared+arity*4+24);
             if((width==1 && largest>255) || (width==2 && largest>65535)) PRODUCTS_REFUSE();
-            uint64_t needed=(current+1)*(arity*width+28)+size+head_bytes;
+            uint64_t needed=(current+1)*(arity*width+24)+size+slot_bytes;
             if(needed>lean_unbox(max_bytes) || needed>=SIZE_MAX || arity+2>limit-work) PRODUCTS_REFUSE();
             work+=arity+2;
             uint8_t *e=s.exponents+inserted*stride;
             if(narrow) memcpy(e,row,stride);
             else for(size_t i=0;i<arity;++i) write_le(e+i*width,width,hit_read32(prepared+i*4));
             uint8_t *m=s.metadata+inserted*24;
+            uint64_t hash=narrow?s.hash[term]:hit_read32(prepared+arity*4+16) |
+                (hit_read32(prepared+arity*4+20)<<32);
+            if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
             memcpy(m,prepared+arity*4,16);hit_write64(m+16,hash);
-            s.links[inserted]=(uint32_t)start_link;s.hashes[inserted]=hash;
-            if(!changed) {
-                s.slots[changed_count]=slot;changed=(uint32_t)++changed_count;
-                s.overlay[probe]=changed;
-            }
-            s.heads[changed-1]=(uint32_t)(current+1);
+            /* The probe stopped at `pos`, empty in the index and in the plan. */
+            if(!inserted) probe=pos&s.overlay_mask;
+            while(s.overlay[probe]) probe=(probe+1)&s.overlay_mask;
+            s.slots[inserted]=pos;s.keys[inserted]=key;
+            s.overlay[probe]=(uint32_t)(inserted+1);
             found=current;++inserted;
         }
         hit_write32(s.output+term*4,found);
@@ -706,7 +699,7 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
        complete append. A borrowed support alias forces the same copy-on-write
        protection as an independently held snapshot. */
     lean_object *alias=NULL;
-    if(support==exponents || support==metadata || support==workspace || support==heads || support==links) {
+    if(support==exponents || support==metadata || support==workspace || support==slots) {
         alias=(lean_object *)support;lean_inc(alias);
     }
     lean_object *fields[8],*updated;int exclusive=lean_is_exclusive(table);
@@ -725,13 +718,11 @@ static inline lean_object *products_hits_with(lean_obj_arg table,b_lean_obj_arg 
         memcpy(lean_sarray_cptr(fields[1])+old_bytes,s.exponents,inserted*stride);
         fields[2]=hit_extend_alias(fields[2],(size_t)(count+inserted)*24,support==metadata);
         memcpy(lean_sarray_cptr(fields[2])+(size_t)count*24,s.metadata,inserted*24);
-        lean_object *old_index=fields[5],*new_heads=lean_ctor_get(old_index,0),*new_links=lean_ctor_get(old_index,1);
-        lean_inc(new_heads);lean_inc(new_links);lean_dec(old_index);
-        new_heads=hit_exclusive_alias(new_heads,support==heads);
-        new_links=hit_extend_alias(new_links,(size_t)(count+inserted)*4,support==links);
-        for(size_t i=0;i<changed_count;++i) hit_write32(lean_sarray_cptr(new_heads)+s.slots[i]*4,s.heads[i]);
-        for(size_t i=0;i<inserted;++i) hit_write32(lean_sarray_cptr(new_links)+(size_t)(count+i)*4,s.links[i]);
-        fields[5]=lean_alloc_ctor(0,2,0);lean_ctor_set(fields[5],0,new_heads);lean_ctor_set(fields[5],1,new_links);
+        fields[5]=hit_exclusive_alias(fields[5],support==slots);
+        uint8_t *published=lean_sarray_cptr(fields[5]);
+        for(size_t i=0;i<inserted;++i) {
+            hit_write32(published+s.slots[i]*8,count+i+1);hit_write32(published+s.slots[i]*8+4,s.keys[i]);
+        }
         lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+inserted);
     }
     lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);
@@ -955,20 +946,17 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_ar
     uint8_t tag=lean_ctor_get_uint8(table,8*sizeof(void*));
     unsigned width=tag==0?1:tag==1?2:4;
     lean_object *exponents=lean_ctor_get(table,1),*metadata=lean_ctor_get(table,2);
-    lean_object *workspace=lean_ctor_get(table,4),*index=lean_ctor_get(table,5);
-    lean_object *heads=lean_ctor_get(index,0),*links=lean_ctor_get(index,1);
-    size_t head_bytes=lean_sarray_size(heads),capacity=head_bytes/4;
+    lean_object *workspace=lean_ctor_get(table,4),*slots=lean_ctor_get(table,5);
+    size_t slot_bytes=lean_sarray_size(slots),capacity=slot_bytes/8;
     /* `shape`. */
     if(lean_sarray_size(exponents)!=count*arity*width || lean_sarray_size(metadata)!=count*24 ||
-       head_bytes%4 || lean_sarray_size(links)!=count*4 || capacity<count*2 ||
-       (capacity&(capacity-1))) goto portable;
+       slot_bytes%8 || capacity<count*4 || (capacity&(capacity-1))) goto portable;
     /* The work of reading the values, then `bytes`. */
     if(work>allowed || arity>allowed-work) goto portable;
     work+=arity;
     uint64_t reserved=arity*4+28,ws=lean_sarray_size(workspace);
     if(ws>reserved) reserved=ws;
-    uint64_t bytes=lean_sarray_size(exponents)+lean_sarray_size(metadata)+reserved+head_bytes+
-        lean_sarray_size(links);
+    uint64_t bytes=lean_sarray_size(exponents)+lean_sarray_size(metadata)+reserved+slot_bytes;
     if(bytes>bytes_allowed) goto portable;
     const uint8_t *row=lean_sarray_cptr(exps)+offset;
     uint64_t degree=0,mask=0,hash=0,largest=0;
@@ -980,15 +968,18 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_ar
         if(x>largest) largest=x;
     }
     if(bits<64) hash&=(UINT64_C(1)<<bits)-1;
-    size_t slot=(size_t)(hit_mix(hash)&(capacity-1));
-    const uint8_t *meta=lean_sarray_cptr(metadata),*arena=lean_sarray_cptr(exponents);
-    uint64_t start_link=hit_read32(lean_sarray_cptr(heads)+slot*4),link=start_link,found=UINT64_MAX;
+    uint64_t mixed=hit_mix(hash),key=mixed>>32;
+    size_t pos=(size_t)(mixed&(capacity-1));
+    const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data=lean_sarray_cptr(slots);
+    uint64_t link=hit_read32(slot_data+pos*8),found=UINT64_MAX;
     for(uint64_t visit=0;visit<count && link;++visit) {
         uint64_t id=link-1;
         if(work>=allowed || id>=count) goto portable;
         ++work;
-        link=hit_read32(lean_sarray_cptr(links)+(size_t)id*4);
-        if(hit_read64(meta+(size_t)id*24+16)!=hash) continue;
+        uint64_t stored=hit_read32(slot_data+pos*8+4);
+        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
         if(arity>allowed-work) goto portable;
         work+=arity;
         const uint8_t *candidate=arena+(size_t)id*arity*width;
@@ -998,10 +989,10 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_ar
     }
     int append=found==UINT64_MAX;
     if(append) {
-        if(link || count>=lean_unbox(max_count) || count+1>capacity/2) goto portable;
+        if(link || count>=lean_unbox(max_count) || (count+1)*4>capacity) goto portable;
         if((width==1 && largest>255) || (width==2 && largest>65535)) goto portable;
         uint64_t size=(count+1)*(arity*width+24);
-        uint64_t peak=size+reserved+4*capacity+4*(count+1);
+        uint64_t peak=size+reserved+slot_bytes;
         if(peak>bytes_allowed || peak>=SIZE_MAX || arity+2>allowed-work) goto portable;
         work+=arity+2;
         found=count;
@@ -1022,14 +1013,9 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_intern_packed(lean_obj_ar
         fields[2]=hit_extend(fields[2],(size_t)(count+1)*24);
         uint8_t *m=lean_sarray_cptr(fields[2])+(size_t)count*24;
         hit_write64(m,degree);hit_write64(m+8,mask);hit_write64(m+16,hash);
-        lean_object *old_index=fields[5],*new_heads=lean_ctor_get(old_index,0),*new_links=lean_ctor_get(old_index,1);
-        lean_inc(new_heads);lean_inc(new_links);lean_dec(old_index);
-        new_heads=lean_sarray_ensure_exclusive(new_heads);
-        new_links=hit_extend(new_links,(size_t)(count+1)*4);
-        hit_write32(lean_sarray_cptr(new_heads)+slot*4,count+1);
-        hit_write32(lean_sarray_cptr(new_links)+(size_t)count*4,start_link);
-        fields[5]=lean_alloc_ctor(0,2,0);
-        lean_ctor_set(fields[5],0,new_heads);lean_ctor_set(fields[5],1,new_links);
+        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key);
         lean_dec(fields[3]);fields[3]=lean_uint64_to_nat(count+1);
     }
     lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);

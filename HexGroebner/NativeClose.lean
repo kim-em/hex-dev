@@ -110,11 +110,11 @@ def admits (context : Context) (limits : Limits) (index : ReducerIndex) (basis :
   let per := (table.count + terms + 2) * (table.arity + 1) + 4096
   let bits := (table.count + terms + 1 + 7) / 8
   let needWork := (terms + 2) * per + 1 + g.support.size + g.coefficients.size + terms + bits +
-    2 * (8 * capacity + 3 * (table.count + terms + 1))
+    4 * capacity + 28 * (table.count + terms + 1)
   if w > limits.work || needWork > limits.work - w then return false
   let bytes := table.bytes
   let needBytes := g.support.size + 8 + bits + (terms + 1) * (table.arity * table.width.bytes + 28) +
-    table.arity * 4 + 28 + 64 + 16 * capacity + 16 * (table.count + terms + 1)
+    table.arity * 4 + 28 + 64 + 24 * capacity + 96 * (table.count + terms + 1)
   if allocated + bytes > limits.packedBytes || needBytes > limits.packedBytes - allocated - bytes then
     return false
   return true

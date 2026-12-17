@@ -22,7 +22,7 @@ import all HexGroebner.PackedWord
 
 `MonomialTable.combineOwned` takes the coordinatewise LCM, product or
 quotient of two identifiers through either the packed route
-(`Native.Monomial.prepare` and the bounded chain search
+(`Native.Monomial.prepare` and the bounded probe
 `Native.Monomial.search`) or the portable route (`internOwned` on the
 computed coordinates). `Table.combine_spec` shows that on a valid table every
 outcome is a valid extension, and a success returns the identifier of
@@ -292,63 +292,37 @@ theorem equalAux_iff (w n id : Nat) (source candidate : ByteArray) :
     · intro h
       exact ⟨h index (Nat.le_refl _) (by omega), fun i hi1 hi2 => h i (by omega) (by omega)⟩
 
-/-- The candidate's chain position: `link` is the head of the rest of the
-bucket chain of `v`, and no identifier past that rest has exponents `v`. -/
-def Chain (T : MonomialTable) (n : Nat) (v : Hex.Mono n) (link : Nat) : Prop :=
-  ∃ m, link = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-      Index.bucket (hashOf T.hashBits v) T.index.capacity) m ∧ m ≤ T.count ∧
-    ∀ j, m ≤ j → j < T.count → vec T n j ≠ v
+/-- `pos` is a slot of the probe sequence of `v`, reached past occupied slots
+holding identifiers other than `v`. -/
+def Reached (T : MonomialTable) (n : Nat) (v : Hex.Mono n) (pos : Nat) : Prop :=
+  ∃ i, pos = probeAt T (hashOf T.hashBits v) i ∧ Passed T n v i
 
-theorem vec_ne_of_bucket {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n}
-    {j : Nat} (hj : j < T.count)
-    (hb : (Index.bucket (T.hashAt j) T.index.capacity ==
-      Index.bucket (hashOf T.hashBits v) T.index.capacity) = false) : vec T n j ≠ v := by
-  intro e; rw [h.hash j hj, e] at hb; simp at hb
+/-- The probe sequence of `v` starts at its home slot. -/
+theorem Reached.start (T : MonomialTable) (n : Nat) (v : Hex.Mono n) :
+    Reached T n v (T.index.home (hashOf T.hashBits v)) :=
+  ⟨0, home_probe _ _, Passed.zero _ _ _⟩
 
-/-- One step down a bucket chain past an identifier that is not `v`. -/
-theorem Chain.next {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n} {link : Nat}
-    (hc : Chain T n v link) (h0 : link ≠ 0) (hid : link - 1 < T.count) (hne : vec T n (link - 1) ≠ v) :
-    Chain T n v (T.index.next (link - 1)) := by
-  obtain ⟨m, hl, -, hx⟩ := hc
-  obtain ⟨j, rfl⟩ : ∃ j, link = j + 1 := ⟨link - 1, by omega⟩
-  obtain ⟨hjm, hpj, hgap⟩ := Index.top_succ hl.symm
-  have hjc : j < T.count := by omega
-  refine ⟨j, ?_, Nat.le_of_lt hjc, fun i hi hic => ?_⟩
-  · rw [Nat.add_sub_cancel, h.index.next_eq hjc]
-    apply Index.top_congr; intro i _
-    rw [beq_iff_eq.mp hpj]
-  · rcases Nat.lt_or_ge i m with e | e
-    · rcases Nat.eq_or_lt_of_le hi with e' | e'
-      · subst e'; simpa using hne
-      · exact vec_ne_of_bucket h hic (hgap i e' e)
-    · exact hx i e hic
+/-- One probe step past an identifier that is not `v`. -/
+theorem Reached.next {T : MonomialTable} {n : Nat} {v : Hex.Mono n} {pos : Nat}
+    (hr : Reached T n v pos) (h0 : T.index.entry pos ≠ 0) (hne : vec T n (T.index.entry pos - 1) ≠ v) :
+    Reached T n v (T.index.succ pos) := by
+  obtain ⟨i, rfl, hp⟩ := hr
+  exact ⟨i + 1, Index.succ_probe _ _ _, hp.succ h0 hne⟩
 
-/-- An exhausted chain leaves no identifier with exponents `v`. -/
-theorem Chain.fresh {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n}
-    (hc : Chain T n v 0) : ∀ j < T.count, vec T n j ≠ v := by
-  obtain ⟨m, hl, -, hx⟩ := hc
-  intro j hj
-  rcases Nat.lt_or_ge j m with e | e
-  · exact vec_ne_of_bucket h hj (Index.top_zero hl.symm j e)
-  · exact hx j e hj
+/-- A probe that reaches an empty slot leaves no identifier with exponents `v`. -/
+theorem Reached.fresh {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n} {pos : Nat}
+    (hr : Reached T n v pos) (h0 : T.index.entry pos = 0) : ∀ j < T.count, vec T n j ≠ v := by
+  obtain ⟨i, rfl, hp⟩ := hr
+  exact hp.fresh h h0
 
-/-- The chain of `v` starts at the head of its bucket. -/
-theorem Chain.start {T : MonomialTable} {n : Nat} (h : TableValid T n) (v : Hex.Mono n) :
-    Chain T n v (T.index.head (hashOf T.hashBits v)) :=
-  ⟨T.count, h.index.head_eq _, Nat.le_refl _, fun j h1 h2 => by omega⟩
+/-- A probe slot lies below the index capacity. -/
+theorem probe_lt' {T : MonomialTable} {key : UInt64} {pos i : Nat} (hp : pos = probeAt T key i)
+    (hc : 0 < T.index.capacity) : pos < T.index.capacity := by
+  rw [hp]; exact Index.probe_lt _ _ hc
 
-theorem Chain.le {T : MonomialTable} {n : Nat} {v : Hex.Mono n} {link : Nat}
-    (hc : Chain T n v link) : link ≤ T.count := by
-  obtain ⟨m, hl, hm, -⟩ := hc
-  rw [hl]; exact Nat.le_trans (Index.top_le _ _) hm
-
-theorem next_eq (T : MonomialTable) (id : Nat) :
-    Native.read T.index.links 4 (id * 4) = T.index.next id := by
-  simp only [MonomialIndex.next, Raw.toNat_read]; rfl
-
-theorem read_hash (T : MonomialTable) (id : Nat) :
-    (Native.read T.metadata 8 (id * 24 + 16)).toUInt64 = T.hashAt id := by
-  rw [← hashAt_eq]; simp
+/-- Slot positions fit in a machine word. -/
+theorem capacity_lt {T : MonomialTable} {n : Nat} (h : TableValid T n) : T.index.capacity < 2 ^ 64 := by
+  have := h.index.bounded; have := h.count; omega
 
 /-- `Native.Monomial.equalPortable` decides equality of a table row with
 prepared coordinates. -/
@@ -381,73 +355,82 @@ theorem equalPortable_iff {T : MonomialTable} {n : Nat} (h : TableValid T n) (hn
   · intro e i _ hi
     rw [hv i (by omega), ← e, getElem_vec _ _ _ _ (by omega), toNat_exponent, h.arity]; rfl
 
+/-- The outcome of a probe of `Native.Monomial.searchPortable` for `v`: a hit
+is an identifier with exponents `v`, an empty slot leaves none, and an
+exhausted quantum stops at a reached slot. -/
+def Searched (T : MonomialTable) (n : Nat) (v : Hex.Mono n) (r : Native.Monomial.SearchResult) : Prop :=
+  (r.status = 1 → r.id < T.count ∧ vec T n r.id = v) ∧
+    (r.status = 2 → ∀ j < T.count, vec T n j ≠ v) ∧
+    (r.status ≠ 1 → r.status ≠ 2 → r.status ≠ 3 → r.status ≠ 4 →
+      Reached T n v r.pos ∧ r.pos < T.index.capacity)
+
 open Std.Do in
 set_option linter.deprecated.syntax false in
 set_option maxHeartbeats 1000000 in
 private theorem search_triple {T : MonomialTable} {n : Nat} (h : TableValid T n) (v : Hex.Mono n)
-    (width : UInt8) (arity count hash link quantum : UInt64) (candidate : ByteArray) (allowance : Nat)
+    (width : UInt8) (arity count tag pos quantum : UInt64) (candidate : ByteArray) (allowance : Nat)
     (hw : width.toNat = T.width.bytes) (hn : arity.toNat = n) (hc : count.toNat = T.count)
-    (hh : hash = hashOf T.hashBits v) (hv : ∀ i (hi : i < n), Native.read candidate 4 (i * 4) = v[i]) :
-    Std.Do.Triple (m := Id) (Native.Monomial.searchPortable width arity count hash link quantum
-        T.exponents T.metadata T.index.links candidate allowance) ⌜Chain T n v link.toNat⌝
-      (PostCond.noThrow fun r => ⌜(r.status = 1 → r.id < T.count ∧ vec T n r.id = v) ∧
-        (r.status ≠ 1 → r.status ≠ 3 → r.status ≠ 4 → Chain T n v r.link) ∧ (r.status = 2 → r.link = 0)⌝) := by
+    (ht : tag = MonomialIndex.tag (hashOf T.hashBits v))
+    (hv : ∀ i (hi : i < n), Native.read candidate 4 (i * 4) = v[i]) :
+    Std.Do.Triple (m := Id) (Native.Monomial.searchPortable width arity count tag pos quantum
+        T.exponents T.index.slots candidate allowance) ⌜Reached T n v pos.toNat⌝
+      (PostCond.noThrow fun r => ⌜Searched T n v r⌝) := by
   unfold Native.Monomial.searchPortable
   dsimp only [Id.run]
   split
   · mvcgen
-    all_goals simp
+    simp [Searched]
   rename_i hval
   have hval' := hval
   simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq, decide_eq_true_eq,
     not_or, Decidable.not_not] at hval'
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨-, hn0⟩, hn4⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, hcs⟩ := hval'
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨-, hn0⟩, hn4⟩, -⟩, -⟩, hpos⟩, -⟩, -⟩, -⟩, hcs⟩ := hval'
   rw [hn] at hn0 hn4 hcs
   replace hn4 : n ≤ 4096 := by omega
-  generalize hrl : Native.read T.index.links 4 = rl
-  generalize hrm : Native.read T.metadata 8 = rm
+  have hpos' : pos.toNat < T.index.capacity := by simp only [MonomialIndex.capacity]; omega
+  have hcap : 0 < T.index.capacity := by omega
+  generalize hrd : Native.read T.index.slots 4 = rd
   generalize heq : Native.Monomial.equalPortable width arity = eqf
   mvcgen invariants
   · Invariant.withEarlyReturnNewDo
-      (onReturn := fun r _ => ⌜(r.status = 1 → r.id < T.count ∧ vec T n r.id = v) ∧
-        (r.status ≠ 1 → r.status ≠ 3 → r.status ≠ 4 → Chain T n v r.link) ∧ (r.status = 2 → r.link = 0)⌝)
-      (onContinue := fun _ b => ⌜Chain T n v b.1⌝)
+      (onReturn := fun r _ => ⌜Searched T n v r⌝)
+      (onContinue := fun _ b => ⌜Reached T n v b.1 ∧ b.1 < T.index.capacity⌝)
   case vc1 =>
     rename_i pref cur suff hl b hz hinv
-    rcases hinv with ⟨_, hinv⟩ | ⟨a, _, hnil, _⟩
-    · have : b.2.1 = 0 := by simpa using hz
-      exact Or.inr ⟨_, rfl, trivial, by simp, fun _ _ _ => this ▸ hinv, by simp⟩
+    rcases hinv with ⟨_, hr, hlt⟩ | ⟨a, _, hnil, _⟩
+    · have h0 : T.index.entry b.2.1 = 0 := by rw [← read_entry T hlt, hrd]; simpa using hz
+      exact Or.inr ⟨_, rfl, trivial, by unfold Searched; exact ⟨by simp, fun _ => hr.fresh h h0, by simp⟩⟩
     · simp at hnil
-  case vc2 | vc3 | vc5 => exact Or.inr ⟨_, rfl, trivial, by simp, by simp, by simp⟩
+  case vc2 | vc3 | vc5 => exact Or.inr ⟨_, rfl, trivial, by simp [Searched]⟩
   case vc4 =>
-    rename_i pref cur suff hl b h0 hwk hlt hhash hinv
-    rcases hinv with ⟨_, hinv⟩ | ⟨a, _, hnil, _⟩
-    · have hid : b.2.1 - 1 < T.count := by omega
-      rw [← hrm, read_hash] at hhash
-      refine Or.inl ⟨trivial, ?_⟩
-      rw [← hrl, next_eq]
-      refine Chain.next h hinv (by simpa using h0) hid fun e => ?_
-      rw [h.hash _ hid, e, ← hh] at hhash; simp at hhash
+    rename_i pref cur suff hl b h0 hwk hid htag hinv
+    rcases hinv with ⟨_, hr, hlt⟩ | ⟨a, _, hnil, _⟩
+    · have h0' : T.index.entry b.2.1 ≠ 0 := by rw [← read_entry T hlt, hrd]; simpa using h0
+      have htag' : T.index.tagAt b.2.1 ≠ MonomialIndex.tag (hashOf T.hashBits v) := by
+        rw [← read_tag, hrd, ← ht]; simpa using htag
+      exact Or.inl ⟨trivial, hr.next h0' (vec_ne_of_tag h h0' htag'), Nat.mod_lt _ hcap⟩
     · simp at hnil
   case vc6 =>
-    rename_i pref cur suff hl b h0 hwk hlt hhash hwk2 he hinv
-    have hid : b.2.1 - 1 < T.count := by omega
+    rename_i pref cur suff hl b h0 hwk hid htag hwk2 he hinv
+    have hid' : rd (b.2.1 * 8) - 1 < T.count := by omega
     rw [← heq] at he
-    exact Or.inr ⟨_, rfl, trivial,
-      fun _ => ⟨hid, (equalPortable_iff h hn0 hn4 hw hn hid hcs hv).mp he⟩, by simp, by simp⟩
+    exact Or.inr ⟨_, rfl, trivial, by
+      unfold Searched
+      exact ⟨fun _ => ⟨hid', (equalPortable_iff h hn0 hn4 hw hn hid' hcs hv).mp he⟩, by simp, by simp⟩⟩
   case vc7 =>
-    rename_i pref cur suff hl b h0 hwk hlt hhash hwk2 he hinv
-    rcases hinv with ⟨_, hinv⟩ | ⟨a, _, hnil, _⟩
-    · have hid : b.2.1 - 1 < T.count := by omega
+    rename_i pref cur suff hl b h0 hwk hid htag hwk2 he hinv
+    rcases hinv with ⟨_, hr, hlt⟩ | ⟨a, _, hnil, _⟩
+    · have hid' : rd (b.2.1 * 8) - 1 < T.count := by omega
       rw [← heq] at he
-      refine Or.inl ⟨trivial, ?_⟩
-      rw [← hrl, next_eq]
-      exact Chain.next h hinv (by simpa using h0) hid fun e =>
-        he ((equalPortable_iff h hn0 hn4 hw hn hid hcs hv).mpr e)
+      have hne : vec T n (rd (b.2.1 * 8) - 1) ≠ v := fun e =>
+        he ((equalPortable_iff h hn0 hn4 hw hn hid' hcs hv).mpr e)
+      have h0' : T.index.entry b.2.1 ≠ 0 := by rw [← read_entry T hlt, hrd]; simpa using h0
+      rw [← hrd, read_entry T hlt] at hne
+      exact Or.inl ⟨trivial, hr.next h0' hne, Nat.mod_lt _ hcap⟩
     · simp at hnil
   case vc8 =>
     rename_i hpre
-    exact Or.inl ⟨trivial, hpre⟩
+    exact Or.inl ⟨trivial, hpre, hpos'⟩
   case vc9 =>
     rename_i r a hr hinv
     rcases hinv with ⟨hn', _⟩ | ⟨a', ha, _, hpost⟩
@@ -455,23 +438,19 @@ private theorem search_triple {T : MonomialTable} {n : Nat} (h : TableValid T n)
     · rw [hr] at ha; cases ha; exact hpost
   case vc10 =>
     rename_i r hr hinv
-    rcases hinv with ⟨_, hinv⟩ | ⟨a, ha, _⟩
-    · exact ⟨by simp, fun _ _ _ => hinv, by simp⟩
+    rcases hinv with ⟨_, hr', hlt⟩ | ⟨a, ha, _⟩
+    · unfold Searched; exact ⟨by simp, by simp, fun _ _ _ _ => ⟨hr', hlt⟩⟩
     · simp [hr] at ha
 
-/-- `Native.Monomial.search` continues the bucket chain of `v`: a hit is an
-identifier with exponents `v`, and every non-failing return is a chain position. -/
+/-- `Native.Monomial.search` continues the probe sequence of `v`. -/
 theorem search_spec {T : MonomialTable} {n : Nat} (h : TableValid T n) (v : Hex.Mono n)
-    (width : UInt8) (arity count hash link quantum : UInt64) (candidate : ByteArray) (allowance : Nat)
+    (width : UInt8) (arity count tag pos quantum : UInt64) (candidate : ByteArray) (allowance : Nat)
     (hw : width.toNat = T.width.bytes) (hn : arity.toNat = n) (hc : count.toNat = T.count)
-    (hh : hash = hashOf T.hashBits v) (hv : ∀ i (hi : i < n), Native.read candidate 4 (i * 4) = v[i])
-    (hpre : Chain T n v link.toNat) :
-    let r := Native.Monomial.search width arity count hash link quantum T.exponents T.metadata
-      T.index.links candidate allowance
-    (r.status = 1 → r.id < T.count ∧ vec T n r.id = v) ∧
-      (r.status ≠ 1 → r.status ≠ 3 → r.status ≠ 4 → Chain T n v r.link) ∧
-      (r.status = 2 → r.link = 0) :=
-  search_triple h v width arity count hash link quantum candidate allowance hw hn hc hh hv hpre
+    (ht : tag = MonomialIndex.tag (hashOf T.hashBits v))
+    (hv : ∀ i (hi : i < n), Native.read candidate 4 (i * 4) = v[i]) (hpre : Reached T n v pos.toNat) :
+    Searched T n v (Native.Monomial.search width arity count tag pos quantum T.exponents T.index.slots
+      candidate allowance) :=
+  search_triple h v width arity count tag pos quantum candidate allowance hw hn hc ht hv hpre
 
 /-- `Native.Monomial.prepare` writes the operation's coordinates and their
 degree, support mask, additive hash and maximum into the workspace. -/
@@ -849,19 +828,18 @@ private theorem packed_triple {T : MonomialTable} {n : Nat} (h : TableValid T n)
   dsimp only at hfit
   generalize hsearch : Native.Monomial.search = search
   have hS : ∀ (K : UInt64), K = hashOf T.hashBits (combineVec op (vec T T.arity a) (vec T T.arity b)) →
-      ∀ (link : Nat) (q : UInt64) (al : Nat),
-      Chain T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b)) link →
-      let r := search T.width.bytes.toUInt8 T.arity.toUInt64 T.count.toUInt64 K link.toUInt64 q
-        T.exponents T.metadata T.index.links P al
-      (r.status = 1 → r.id < T.count ∧
-          vec T T.arity r.id = combineVec op (vec T T.arity a) (vec T T.arity b)) ∧
-        (r.status ≠ 1 → r.status ≠ 3 → r.status ≠ 4 →
-          Chain T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b)) r.link) ∧
-        (r.status = 2 → r.link = 0) := by
-    intro K hK link q al hc
+      ∀ (pos : Nat) (q : UInt64) (al : Nat), pos < 2 ^ 64 →
+      Reached T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b)) pos →
+      Searched T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b))
+        (search T.width.bytes.toUInt8 T.arity.toUInt64 T.count.toUInt64 (MonomialIndex.tag K) pos.toUInt64 q
+          T.exponents T.index.slots P al) := by
+    intro K hK pos q al hpos hr
     rw [← hsearch]
-    exact search_spec h _ _ _ _ K link.toUInt64 q P al hw4 hn64 hc64 hK hp.coord
-      (by rwa [toNat_toUInt64 (by have := hc.le; omega)])
+    exact search_spec h _ _ _ _ _ pos.toUInt64 q P al hw4 hn64 hc64 (by rw [hK]) hp.coord
+      (by rwa [toNat_toUInt64 hpos])
+  have hcap := capacity_lt h
+  have hhome : ∀ K : UInt64, T.index.home K < 2 ^ 64 := fun K => by
+    unfold MonomialIndex.home MonomialIndex.slot; exact UInt64.toNat_lt _
   split
   · mvcgen
     exact combined_error h hsame rfl rfl
@@ -874,31 +852,34 @@ private theorem packed_triple {T : MonomialTable} {n : Nat} (h : TableValid T n)
     mvcgen invariants
     · Invariant.withEarlyReturnNewDo
         (onReturn := fun r _ => ⌜Combined T T.arity op a b r⌝)
-        (onContinue := fun _ st => ⌜Chain T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b)) st.2.1⌝)
+        (onContinue := fun _ st => ⌜st.2.1 < 2 ^ 64 ∧
+          Reached T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b)) st.2.1 ∧
+          (st.2.2.1 = true → ∀ j < T.count, vec T T.arity j ≠ combineVec op (vec T T.arity a) (vec T T.arity b))⌝)
     case vc1 =>
       rename_i pref cur suff hl st hst hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨_, _, hnil, _⟩
-      · have := (hS K hKv _ _ _ hc).1 (by simpa using hst)
+      rcases hinv with ⟨_, hq, hr, -⟩ | ⟨_, _, hnil, _⟩
+      · have := (hS K hKv _ _ _ hq hr).1 (by simpa using hst)
         exact Or.inr ⟨_, rfl, trivial, combined_hit h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) ha hb hp.admits rfl rfl
           this.1 this.2⟩
       · simp at hnil
     case vc2 =>
       rename_i pref cur suff hl st h1 h2 hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨_, _, hnil, _⟩
-      · obtain ⟨-, c2, c3⟩ := hS K hKv _ _ _ hc
+      rcases hinv with ⟨_, hq, hr, -⟩ | ⟨_, _, hnil, _⟩
+      · obtain ⟨-, c2, -⟩ := hS K hKv _ _ _ hq hr
         rw [beq_iff_eq] at h2
-        exact Or.inl ⟨trivial, c3 h2 ▸ c2 (by rw [h2]; decide) (by rw [h2]; decide) (by rw [h2]; decide)⟩
+        exact Or.inl ⟨trivial, hq, hr, by simpa using c2 h2⟩
       · simp at hnil
     case vc3 | vc4 =>
       exact Or.inr ⟨_, rfl, trivial, combined_error h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) rfl rfl⟩
     case vc5 | vc6 =>
       rename_i pref cur suff hl st h1 h2 h3 h4 hz hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨_, _, hnil, _⟩
-      · exact Or.inl ⟨trivial, (hS K hKv _ _ _ hc).2.1 (by simpa using h1) (by simpa using h3)
-          (by simpa using h4)⟩
+      rcases hinv with ⟨_, hq, hr, hm⟩ | ⟨_, _, hnil, _⟩
+      · obtain ⟨hr', hlt⟩ := (hS K hKv _ _ _ hq hr).2.2 (by simpa using h1) (by simpa using h2)
+          (by simpa using h3) (by simpa using h4)
+        exact Or.inl ⟨trivial, Nat.lt_trans hlt hcap, hr', hm⟩
       · simp at hnil
     case vc7 =>
-      exact Or.inl ⟨trivial, hKv ▸ Chain.start h _⟩
+      exact Or.inl ⟨trivial, hhome _, hKv ▸ Reached.start _ _ _, by simp⟩
     case vc8 =>
       rename_i r a' hr hinv
       rcases hinv with ⟨hn', _⟩ | ⟨a'', ha', _, hc⟩
@@ -908,13 +889,10 @@ private theorem packed_triple {T : MonomialTable} {n : Nat} (h : TableValid T n)
       exact combined_error h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) rfl rfl
     case vc10 =>
       rename_i r hr hz hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨a', ha', _⟩
-      · have : r.2.2.1 = 0 := by simpa using hz
-        rw [this] at hc
-        exact combined_append h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) ha hb hp (Chain.fresh h hc) _ hfit.1
-          hfit.2 K hKv _ _ _ _
+      rcases hinv with ⟨_, -, -, hm⟩ | ⟨a', ha', _⟩
+      · exact combined_append h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) ha hb hp (hm (by simpa using hz)) _
+          hfit.1 hfit.2 K hKv _ _ _ _
       · simp [hr] at ha'
-
   · rename_i hwork hbits
     generalize hK : Packed.read64 P ((T.arity + 4) * 4) = K
     have hKv : K = hashOf T.hashBits (combineVec op (vec T T.arity a) (vec T T.arity b)) := by
@@ -923,31 +901,34 @@ private theorem packed_triple {T : MonomialTable} {n : Nat} (h : TableValid T n)
     mvcgen invariants
     · Invariant.withEarlyReturnNewDo
         (onReturn := fun r _ => ⌜Combined T T.arity op a b r⌝)
-        (onContinue := fun _ st => ⌜Chain T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b)) st.2.1⌝)
+        (onContinue := fun _ st => ⌜st.2.1 < 2 ^ 64 ∧
+          Reached T T.arity (combineVec op (vec T T.arity a) (vec T T.arity b)) st.2.1 ∧
+          (st.2.2.1 = true → ∀ j < T.count, vec T T.arity j ≠ combineVec op (vec T T.arity a) (vec T T.arity b))⌝)
     case vc1 =>
       rename_i pref cur suff hl st hst hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨_, _, hnil, _⟩
-      · have := (hS K hKv _ _ _ hc).1 (by simpa using hst)
+      rcases hinv with ⟨_, hq, hr, -⟩ | ⟨_, _, hnil, _⟩
+      · have := (hS K hKv _ _ _ hq hr).1 (by simpa using hst)
         exact Or.inr ⟨_, rfl, trivial, combined_hit h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) ha hb hp.admits rfl rfl
           this.1 this.2⟩
       · simp at hnil
     case vc2 =>
       rename_i pref cur suff hl st h1 h2 hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨_, _, hnil, _⟩
-      · obtain ⟨-, c2, c3⟩ := hS K hKv _ _ _ hc
+      rcases hinv with ⟨_, hq, hr, -⟩ | ⟨_, _, hnil, _⟩
+      · obtain ⟨-, c2, -⟩ := hS K hKv _ _ _ hq hr
         rw [beq_iff_eq] at h2
-        exact Or.inl ⟨trivial, c3 h2 ▸ c2 (by rw [h2]; decide) (by rw [h2]; decide) (by rw [h2]; decide)⟩
+        exact Or.inl ⟨trivial, hq, hr, by simpa using c2 h2⟩
       · simp at hnil
     case vc3 | vc4 =>
       exact Or.inr ⟨_, rfl, trivial, combined_error h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) rfl rfl⟩
     case vc5 | vc6 =>
       rename_i pref cur suff hl st h1 h2 h3 h4 hz hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨_, _, hnil, _⟩
-      · exact Or.inl ⟨trivial, (hS K hKv _ _ _ hc).2.1 (by simpa using h1) (by simpa using h3)
-          (by simpa using h4)⟩
+      rcases hinv with ⟨_, hq, hr, hm⟩ | ⟨_, _, hnil, _⟩
+      · obtain ⟨hr', hlt⟩ := (hS K hKv _ _ _ hq hr).2.2 (by simpa using h1) (by simpa using h2)
+          (by simpa using h3) (by simpa using h4)
+        exact Or.inl ⟨trivial, Nat.lt_trans hlt hcap, hr', hm⟩
       · simp at hnil
     case vc7 =>
-      exact Or.inl ⟨trivial, hKv ▸ Chain.start h _⟩
+      exact Or.inl ⟨trivial, hhome _, hKv ▸ Reached.start _ _ _, by simp⟩
     case vc8 =>
       rename_i r a' hr hinv
       rcases hinv with ⟨hn', _⟩ | ⟨a'', ha', _, hc⟩
@@ -957,11 +938,9 @@ private theorem packed_triple {T : MonomialTable} {n : Nat} (h : TableValid T n)
       exact combined_error h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) rfl rfl
     case vc10 =>
       rename_i r hr hz hinv
-      rcases hinv with ⟨_, hc⟩ | ⟨a', ha', _⟩
-      · have : r.2.2.1 = 0 := by simpa using hz
-        rw [this] at hc
-        exact combined_append h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) ha hb hp (Chain.fresh h hc) _ hfit.1
-          hfit.2 K hKv _ _ _ _
+      rcases hinv with ⟨_, -, -, hm⟩ | ⟨a', ha', _⟩
+      · exact combined_append h (by exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩) ha hb hp (hm (by simpa using hz)) _
+          hfit.1 hfit.2 K hKv _ _ _ _
       · simp [hr] at ha'
 
 

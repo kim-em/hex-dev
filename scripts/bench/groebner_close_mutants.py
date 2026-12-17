@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Check that the native closure attempt selftest rejects every recorded mutant.
+"""Check that the native closure attempt and monomial index selftests reject
+every recorded mutant.
 
-Each mutation changes one exact fragment of `ffi/close_attempt.c`; the selftest
-(`ffi/close_attempt_selftest.c`) is built against the mutated copy and a mutant
-is killed when it fails at run time. The unmutated control must pass."""
+Each mutation changes one exact fragment of `ffi/close_attempt.c` or of the
+open-addressed index probes in `ffi/monomial_hit.c`; the corresponding selftest
+(`ffi/close_attempt_selftest.c` or `ffi/intern_packed_selftest.c`) is built
+against the mutated copy and a mutant is killed when it fails at run time. The
+unmutated control of each selftest must pass."""
 import argparse
 import json
 import os
@@ -37,6 +40,64 @@ MUTATIONS = [
     ('batch-start', 'for(size_t start=0;start<terms;start+=batch) {', 'for(size_t start=0;start+1<terms;start+=batch) {'),
     ('cursor-commit', 'lean_dec(cursor_o);cursor_o=lean_uint64_to_nat(cursor);', 'lean_dec(cursor_o);cursor_o=lean_uint64_to_nat(cursor+1);'),
 ]
+# Probes of the open-addressed monomial index: the owned product (`hit_compute`),
+# the packed intern and product batches with planned insertions.
+INDEX_MUTATIONS = [
+    ('hit-step', """        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(coordinates""", """        pos=(pos+2)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(coordinates"""),
+    ('hit-tag', """        if(stored!=key) continue;
+        if(coordinates""", """        if(coordinates"""),
+    ('hit-empty', 'while(link && visits<=count && visits<4096) {', 'while(visits<=count && visits<4096) {'),
+    ('hit-capacity', 'count>=lean_unbox(max_count) || (count+1)*4>capacity) goto fallback;',
+     'count>=lean_unbox(max_count)) goto fallback;'),
+    ('intern-step', """        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;""", """        pos=(pos+2)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;"""),
+    ('intern-wrap', """        pos=(pos+1)&(capacity-1);
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;""", """        pos=pos+1<capacity?pos+1:pos;
+        link=hit_read32(slot_data+pos*8);
+        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;"""),
+    ('intern-tag', """        if(stored!=key) continue;
+        if(arity>allowed-work) goto portable;""", """        if(arity>allowed-work) goto portable;"""),
+    ('intern-home', """    size_t pos=(size_t)(mixed&(capacity-1));
+    const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data""", """    size_t pos=(size_t)((mixed>>32)&(capacity-1));
+    const uint8_t *arena=lean_sarray_cptr(exponents),*slot_data"""),
+    ('intern-capacity', 'if(link || count>=lean_unbox(max_count) || (count+1)*4>capacity) goto portable;',
+     'if(link || count>=lean_unbox(max_count)) goto portable;'),
+    ('intern-stored-tag', """hit_write64(m+8,mask);hit_write64(m+16,hash);
+        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key);""", """hit_write64(m+8,mask);hit_write64(m+16,hash);
+        fields[5]=lean_sarray_ensure_exclusive(fields[5]);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8,count+1);
+        hit_write32(lean_sarray_cptr(fields[5])+pos*8+4,key^1);"""),
+    ('batch-overlay', 'if(!link && inserted) {', 'if(!link && !inserted) {'),
+    ('batch-overlay-slot', 's.slots[s.overlay[probe]-1]!=pos', 's.slots[s.overlay[probe]-1]==pos'),
+    ('batch-step', """            pos=(pos+1)&(capacity-1);
+            if((word>>32)==key) {""", """            pos=(pos+2)&(capacity-1);
+            if((word>>32)==key) {"""),
+    ('batch-tag', 'if((word>>32)==key) {', 'if(1) {'),
+    ('batch-capacity', 'current>=lean_unbox(max_count) || (current+1)*4>capacity) PRODUCTS_REFUSE();',
+     'current>=lean_unbox(max_count)) PRODUCTS_REFUSE();'),
+    ('batch-published-tag', 'hit_write32(published+s.slots[i]*8+4,s.keys[i]);',
+     'hit_write32(published+s.slots[i]*8+4,0);'),
+]
+SUITES = [
+    ('close_attempt.c', 'close_attempt_selftest.c', MUTATIONS),
+    ('monomial_hit.c', 'intern_packed_selftest.c', INDEX_MUTATIONS),
+]
 
 
 def no_core():
@@ -52,37 +113,39 @@ def main():
     prefix = args.lean_prefix or subprocess.run(['lean', '--print-prefix'], check=True,
                                                 capture_output=True, text=True).stdout.strip()
     args.output.mkdir(exist_ok=False)
-    source = (FFI/'close_attempt.c').read_text()
     records = []
-    for name, old, new in [('control', '', ''), *MUTATIONS]:
-        text = source
-        if name != 'control':
-            if source.count(old) != 1 or new == old:
-                raise ValueError('mutation must change one exact fragment: '+name)
-            text = source.replace(old, new)
-        directory = args.output/name
-        shutil.copytree(FFI, directory, ignore=shutil.ignore_patterns('*.o'))
-        (directory/'close_attempt.c').write_text(text)
-        binary = directory/'test'
-        command = [args.cc, '-O1', '-std=c11', '-Wall', '-Wextra', '-I', prefix+'/include',
-                   str(directory/'close_attempt_selftest.c'), '-o', str(binary),
-                   '-L', prefix+'/lib/lean', '-lleanshared', '-Wl,-rpath,'+prefix+'/lib/lean']
-        with (directory/'compile.log').open('w') as log:
-            if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
-                raise RuntimeError('mutant did not compile: '+name)
-        with (directory/'stdout').open('w') as out, (directory/'stderr').open('w') as err:
-            try:
-                code = subprocess.run([str(binary)], stdout=out, stderr=err, preexec_fn=no_core,
-                                      timeout=60).returncode
-            except subprocess.TimeoutExpired:
-                code = 'timeout'
-        records.append(dict(name=name, old=old, new=new, code=code))
-        (args.output/'status.json').write_text(json.dumps(records, indent=2)+'\n')
-        if name == 'control' and code != 0:
-            raise RuntimeError('control failed: '+str(code))
-        if name != 'control' and code == 0:
-            raise RuntimeError('mutant survived: '+name)
-        print(name, code, flush=True)
+    for target, selftest, mutations in SUITES:
+        source = (FFI/target).read_text()
+        for name, old, new in [('control', '', ''), *mutations]:
+            text = source
+            if name != 'control':
+                if source.count(old) != 1 or new == old:
+                    raise ValueError('mutation must change one exact fragment: '+name)
+                text = source.replace(old, new)
+            label = name if name != 'control' else 'control-'+Path(target).stem
+            directory = args.output/label
+            shutil.copytree(FFI, directory, ignore=shutil.ignore_patterns('*.o'))
+            (directory/target).write_text(text)
+            binary = directory/'test'
+            command = [args.cc, '-O1', '-std=c11', '-Wall', '-Wextra', '-I', prefix+'/include',
+                       str(directory/selftest), '-o', str(binary),
+                       '-L', prefix+'/lib/lean', '-lleanshared', '-Wl,-rpath,'+prefix+'/lib/lean']
+            with (directory/'compile.log').open('w') as log:
+                if subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode:
+                    raise RuntimeError('mutant did not compile: '+label)
+            with (directory/'stdout').open('w') as out, (directory/'stderr').open('w') as err:
+                try:
+                    code = subprocess.run([str(binary)], stdout=out, stderr=err, preexec_fn=no_core,
+                                          timeout=120).returncode
+                except subprocess.TimeoutExpired:
+                    code = 'timeout'
+            records.append(dict(name=label, file=target, old=old, new=new, code=code))
+            (args.output/'status.json').write_text(json.dumps(records, indent=2)+'\n')
+            if name == 'control' and code != 0:
+                raise RuntimeError('control failed: '+label+' '+str(code))
+            if name != 'control' and code == 0:
+                raise RuntimeError('mutant survived: '+label)
+            print(label, code, flush=True)
 
 
 if __name__ == '__main__':

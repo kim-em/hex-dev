@@ -14,7 +14,7 @@ public import Std.Data.HashMap
 public section
 
 /-! Packed monomial hash-consing. Identifiers index append-only metadata, never
-hash buckets. Hashes and divisibility masks are filters; equality and division
+index slots. Hashes and divisibility masks are filters; equality and division
 always inspect every exponent. Width changes preserve identifiers and hashes. -/
 
 namespace Hex.Groebner
@@ -160,7 +160,7 @@ structure MonomialFailure where
   deriving BEq, Repr
 
 /-- Cached degree, support mask and semantic hash occupy 24 bytes per monomial.
-Operations require arenas and bucket identifiers produced by this API; raw
+Operations require arenas and index slots produced by this API; raw
 record fabrication does not establish these internal invariants. The native
 binding in `ffi/monomial_hit.c` mirrors the eight object fields in declaration
 order and the trailing `Width` byte. Object-count guards cannot detect scalar
@@ -176,8 +176,8 @@ structure MonomialTable where
   index : MonomialIndex := {}
   /-- Reducing hash bits is useful for exact-collision conformance tests. -/
   hashBits : Nat := 64
-  /-- Cumulative work: one unit per visited exponent or chain link, two per
-  insertion, and `capacity + 3 * count` when rebuilding the packed index.
+  /-- Cumulative work: one unit per visited exponent or occupied probed slot,
+  two per insertion, and `capacity + 3 * count` when rebuilding the packed index.
   Validation, preparation and widening each charge their exponent visits. -/
   work : Nat := 0
 
@@ -381,15 +381,19 @@ def internOwned (table : MonomialTable) (values : Array UInt64)
     hash := hash + x * Native.Monomial.hashWeight i
   if degree ≥ 2 ^ 64 then return ⟨.error ⟨.degree, work⟩, table⟩
   if table.hashBits < 64 then hash := hash &&& (((1 : UInt64) <<< table.hashBits.toUInt64) - 1)
-  let mut link := table.index.head hash
+  let key := MonomialIndex.tag hash
+  let mut pos := table.index.home hash
+  let mut link := table.index.entry pos
   for _ in [:table.count] do
     if link == 0 then break
     let id := link - 1
     work := work + 1
     if work > maxWork then return ⟨.error ⟨.work, maxWork⟩, table⟩
     if id ≥ table.count then return ⟨.error ⟨.storage, work⟩, table⟩
-    link := table.index.next id
-    if table.hashAt id != hash then continue
+    let stored := table.index.tagAt pos
+    pos := table.index.succ pos
+    link := table.index.entry pos
+    if stored != key then continue
     work := work + table.arity
     if work > maxWork then return ⟨.error ⟨.work, maxWork⟩, table⟩
     if id ≥ table.count then return ⟨.error ⟨.storage, work⟩, table⟩
@@ -486,24 +490,26 @@ private def combinePacked (table : MonomialTable) (operation : Operation) (a b :
   let width := if largest > 65535 then Width.u32 else
     if largest > 255 && table.width == .u8 then Width.u16 else table.width
   if table.hashBits < 64 then hash := hash &&& (((1 : UInt64) <<< table.hashBits.toUInt64) - 1)
-  let mut link := table.index.head hash
-  let mut remaining := table.count
+  let key := MonomialIndex.tag hash
+  let mut pos := table.index.home hash
+  let mut missed := false
+  let mut remaining := table.count + 1
   for _ in [:table.count+1] do
     let quantum := min remaining (4096 / table.arity)
     let found := Native.Monomial.search table.width.bytes.toUInt8 table.arity.toUInt64
-      table.count.toUInt64 hash link.toUInt64 quantum.toUInt64 table.exponents
-      table.metadata table.index.links prepared (maxWork-work)
+      table.count.toUInt64 key pos.toUInt64 quantum.toUInt64 table.exponents
+      table.index.slots prepared (maxWork-work)
     work := work + found.work
     if found.status == 1 then return ⟨.ok found.id, { table with work, workspace := prepared }⟩
     if found.status == 2 then
-      link := 0
+      missed := true
       break
     if found.status == 3 then return ⟨.error ⟨.work, maxWork⟩, { table with workspace := prepared }⟩
     if found.status == 4 then return ⟨.error ⟨.storage, work⟩, { table with workspace := prepared }⟩
-    link := found.link
+    pos := found.pos
     remaining := remaining - quantum
     if remaining == 0 then break
-  if link != 0 then return ⟨.error ⟨.storage, work⟩, { table with workspace := prepared }⟩
+  if !missed then return ⟨.error ⟨.storage, work⟩, { table with workspace := prepared }⟩
   return append { table with workspace := prepared } width degree mask hash
     (fun i => Packed.read .u32 prepared i) work maxCount maxBytes maxWork
 
@@ -553,7 +559,7 @@ same exponent width, index capacity and bounded work quantum. -/
   | .error _ => return .deferred table
   | .ok _ =>
     if outcome.table.width != table.width ||
-        outcome.table.index.heads.size != table.index.heads.size ||
+        outcome.table.index.slots.size != table.index.slots.size ||
         outcome.table.work - (table.work + table.arity) > 4096 ||
         (outcome.table.count != table.count &&
           (!small maxCount || outcome.table.bytes + 1 ≥ USize.size)) then
@@ -669,7 +675,7 @@ or widening. All input identifiers belong to the initial table, at most
   | .error _ => return .deferred table
   | .ok _ =>
     if outcome.table.width != table.width ||
-        outcome.table.index.heads.size != table.index.heads.size ||
+        outcome.table.index.slots.size != table.index.slots.size ||
         outcome.table.count > 4294967295 || outcome.table.work-table.work > productQuantum ||
         (outcome.table.count != table.count &&
           (!small maxCount || outcome.table.bytes+1 ≥ USize.size)) then

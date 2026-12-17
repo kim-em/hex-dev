@@ -22,8 +22,8 @@ import all HexGroebner.PackedWord
 
 `TableValid T n` is the full invariant of a `MonomialTable` of arity `n`: the
 `Coherent` packing facts, the cached hash of every identifier, injectivity of
-the exponent vectors, and a hash index (`Index.IndexValid`) whose bucket
-chains list every identifier. It implies `Coherent`, holds for the empty
+the exponent vectors, and a hash index (`Index.IndexValid`) whose probe
+sequences reach every identifier. It implies `Coherent`, holds for the empty
 table at every hash width, and is preserved by `MonomialTable.internOwned`
 (`Table.intern_spec`): a success returns the identifier of the requested
 exponents, reusing the existing identifier whenever there is one, and a
@@ -597,61 +597,116 @@ private theorem key_eq {n : Nat} {values : Array UInt64} (hs : values.size = n) 
   unfold hashOf; congr 1; subst hs
   exact rawHash_congr fun i hi => (coord_ofValues _ _ i hi).symm
 
-private theorem vec_ne_of_bucket {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n}
-    {j : Nat} (hj : j < T.count)
-    (hb : (Index.bucket (T.hashAt j) T.index.capacity ==
-      Index.bucket (hashOf T.hashBits v) T.index.capacity) = false) : vec T n j ≠ v := by
-  intro e; rw [h.hash j hj, e] at hb; simp at hb
+/-- Slot `d` of the probe sequence of a hash. -/
+abbrev probeAt (T : MonomialTable) (key : UInt64) (d : Nat) : Nat :=
+  Index.probe T.index.capacity (Index.bucket key T.index.capacity) d
 
-/-- One step down a bucket chain past an identifier that is not the request. -/
-private theorem chain_step {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
-    {link m k : Nat}
-    (hl : link = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m)
-    (hm : m ≤ T.count) (hk : link = 0 ∨ m + k ≤ T.count)
-    (hx : ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values)
-    (h0 : ¬ (link == 0) = true) (hne : vec T n (link - 1) ≠ ofValues n values) :
-    ∃ m', T.index.next (link - 1) = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m' ∧
-      m' ≤ T.count ∧ (T.index.next (link - 1) = 0 ∨ m' + (k + 1) ≤ T.count) ∧
-      ∀ j, m' ≤ j → j < T.count → vec T n j ≠ ofValues n values := by
-  have h0' : link ≠ 0 := by simpa using h0
-  obtain ⟨j, rfl⟩ : ∃ j, link = j + 1 := ⟨link - 1, by omega⟩
-  obtain ⟨hjm, hpj, hgap⟩ := Index.top_succ hl.symm
-  have hjc : j < T.count := by omega
-  refine ⟨j, ?_, by omega, Or.inr (by omega), fun i hi hic => ?_⟩
-  · rw [Nat.add_sub_cancel, h.index.next_eq hjc]
-    apply Index.top_congr; intro i _
-    rw [beq_iff_eq.mp hpj]
-  · rcases Nat.lt_or_ge i m with e | e
-    · rcases Nat.eq_or_lt_of_le hi with e' | e'
-      · subst e'; simpa using hne
-      · exact vec_ne_of_bucket h hic (hgap i e' e)
-    · exact hx i e hic
+/-- The first `i` slots of the probe sequence of `v` hold identifiers other than `v`. -/
+def Passed (T : MonomialTable) (n : Nat) (v : Hex.Mono n) (i : Nat) : Prop :=
+  ∀ d < i, T.index.entry (probeAt T (hashOf T.hashBits v) d) ≠ 0 ∧
+    vec T n (T.index.entry (probeAt T (hashOf T.hashBits v) d) - 1) ≠ v
 
-/-- The bucket chain of the request starts at the bucket head. -/
-private theorem chain_start {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
-    {key : UInt64} (hkey : key = hashOf T.hashBits (ofValues n values)) :
-    ∃ m, T.index.head key = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m ∧
-      m ≤ T.count ∧ (T.index.head key = 0 ∨ m + 0 ≤ T.count) ∧
-      ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values :=
-  ⟨T.count, by rw [h.index.head_eq key, hkey], Nat.le_refl _, Or.inr (by omega),
-    fun j h1 h2 => by omega⟩
+theorem Passed.zero (T : MonomialTable) (n : Nat) (v : Hex.Mono n) : Passed T n v 0 :=
+  fun _ h => absurd h (Nat.not_lt_zero _)
 
-/-- An exhausted chain leaves no identifier equal to the request. -/
-private theorem chain_end {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
-    {link m : Nat}
-    (hl : link = Index.top (fun j => Index.bucket (T.hashAt j) T.index.capacity ==
-        Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m)
-    (hx : ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values) (h0 : ¬ (link != 0) = true) :
-    ∀ j < T.count, vec T n j ≠ ofValues n values := by
-  have h0' : link = 0 := by simpa using h0
-  rw [hl] at h0'
-  intro j hj
-  rcases Nat.lt_or_ge j m with e | e
-  · exact vec_ne_of_bucket h hj (Index.top_zero h0' j e)
-  · exact hx j e hj
+theorem Passed.succ {T : MonomialTable} {n : Nat} {v : Hex.Mono n} {i : Nat} (hp : Passed T n v i)
+    (h0 : T.index.entry (probeAt T (hashOf T.hashBits v) i) ≠ 0)
+    (hne : vec T n (T.index.entry (probeAt T (hashOf T.hashBits v) i) - 1) ≠ v) : Passed T n v (i + 1) :=
+  fun d hd => by
+    rcases Nat.lt_or_ge d i with l | l
+    · exact hp d l
+    · obtain rfl : d = i := by omega
+      exact ⟨h0, hne⟩
+
+/-- A probe that reaches an empty slot leaves no identifier equal to the request. -/
+theorem Passed.fresh {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n} {i : Nat}
+    (hp : Passed T n v i) (h0 : T.index.entry (probeAt T (hashOf T.hashBits v) i) = 0) :
+    ∀ j < T.count, vec T n j ≠ v := by
+  intro j hj e
+  obtain ⟨d, hd, hj'⟩ := h.index.absent h0 j hj (by rw [h.hash j hj, e])
+  have := (hp d hd).2
+  rw [hj', Nat.add_sub_cancel] at this
+  exact this e
+
+/-- The probe sequence of a request starts at the home slot. -/
+theorem home_probe (T : MonomialTable) (key : UInt64) : T.index.home key = probeAt T key 0 :=
+  Index.home_eq _ _
+
+/-- An occupied slot whose tag is not the request's holds another identifier. -/
+theorem vec_ne_of_tag {T : MonomialTable} {n : Nat} (h : TableValid T n) {v : Hex.Mono n} {pos : Nat}
+    (h0 : T.index.entry pos ≠ 0) (ht : T.index.tagAt pos ≠ MonomialIndex.tag (hashOf T.hashBits v)) :
+    vec T n (T.index.entry pos - 1) ≠ v := by
+  intro e
+  apply ht
+  rw [h.index.tag_eq h0, h.hash _ (h.index.lt h0), e]
+
+/-- A slot identifier read during a probe is a valid identifier. -/
+theorem entry_lt {T : MonomialTable} {n : Nat} (h : TableValid T n) {pos : Nat}
+    (h0 : T.index.entry pos ≠ 0) : T.index.entry pos - 1 < T.count :=
+  h.index.lt h0
+
+/-- The identifier word of a slot, as read by `Native.Monomial.searchPortable`. -/
+theorem read_entry (T : MonomialTable) {pos : Nat} (hp : pos < T.index.capacity) :
+    Native.read T.index.slots 4 (pos * 8) = T.index.entry pos := by
+  rw [Index.entry_eq _ hp, Index.word, Raw.toNat_read]
+  congr 1
+  simp only [Width.bytes]; omega
+
+/-- The tag word of a slot, as read by `Native.Monomial.searchPortable`. -/
+theorem read_tag (T : MonomialTable) (pos : Nat) :
+    (Native.read T.index.slots 4 (pos * 8 + 4)).toUInt64 = T.index.tagAt pos := by
+  unfold MonomialIndex.tagAt
+  have e := Raw.toNat_read .u32 T.index.slots (2 * pos + 1)
+  simp only [Width.bytes] at e
+  rw [show pos * 8 + 4 = (2 * pos + 1) * 4 by omega, ← e]
+  simp
+
+/-- A probe for `key` at slot `pos` after `i` steps, having passed only occupied slots. -/
+def Walk (T : MonomialTable) (key : UInt64) (pos i : Nat) : Prop :=
+  pos = probeAt T key i ∧ ∀ d < i, T.index.entry (probeAt T key d) ≠ 0
+
+theorem Walk.start (T : MonomialTable) (key : UInt64) : Walk T key (T.index.home key) 0 :=
+  ⟨home_probe T key, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+
+/-- One probe step past an occupied slot. -/
+theorem Walk.next {T : MonomialTable} {key : UInt64} {pos i : Nat} (hw : Walk T key pos i)
+    (h0 : T.index.entry pos ≠ 0) : Walk T key (T.index.succ pos) (i + 1) := by
+  refine ⟨by rw [hw.1]; exact Index.succ_probe _ _ _, fun d hd => ?_⟩
+  rcases Nat.lt_or_ge d i with l | l
+  · exact hw.2 d l
+  · obtain rfl : d = i := by omega
+    rw [← hw.1]; exact h0
+
+/-- A probe passes at most `count` occupied slots. -/
+theorem Walk.le {T : MonomialTable} {n : Nat} (h : TableValid T n) {key : UInt64} {pos i : Nat}
+    (hw : Walk T key pos i) : i ≤ T.count := by
+  have := h.index.steps_le (start := Index.bucket key T.index.capacity) (i := min i (T.count + 1))
+    (Nat.min_le_right _ _) (fun d hd => hw.2 d (by omega))
+  omega
+
+/-- After `count` occupied slots a probe reaches an empty slot. -/
+theorem Walk.done {T : MonomialTable} {n : Nat} (h : TableValid T n) {key : UInt64} {pos : Nat}
+    (hw : Walk T key pos T.count) : T.index.entry pos = 0 := by
+  by_contra h0
+  have := (hw.next h0).le h
+  omega
+
+/-- A probe slot lies below the capacity of a nonempty index. -/
+theorem Walk.slot {T : MonomialTable} {n : Nat} (h : TableValid T n) {key : UInt64} {pos i : Nat}
+    (hw : Walk T key pos i) (hc : 0 < T.count) : pos < T.index.capacity := by
+  have := (h.index.capacity hc).1
+  rw [hw.1]; exact Index.probe_lt _ _ (by omega)
+
+/-- Probe slots fit in a machine word. -/
+theorem Walk.lt {T : MonomialTable} {n : Nat} (h : TableValid T n) {key : UInt64} {pos i : Nat}
+    (hw : Walk T key pos i) : pos < 2 ^ 64 := by
+  have hb := h.index.bounded
+  have hc := h.count
+  by_cases c : 0 < T.count
+  · have := hw.slot h c; omega
+  · have hi := hw.le h
+    have e : T.index.capacity = 0 := h.index.empty (by omega)
+    rw [hw.1, probeAt, e, Index.probe_empty, Index.bucket_zero]; omega
 
 /-- A hit returns the table with only its work counter changed. -/
 private theorem interned_hit {T : MonomialTable} {n : Nat} (h : TableValid T n) {values : Array UInt64}
@@ -761,19 +816,13 @@ private theorem intern_triple (T : MonomialTable) (n : Nat) (values : Array UInt
   · Invariant.withEarlyReturnNewDo
       (onReturn := fun r _ => ⌜(r.table = T ∧ ∃ e, r.result = .error e) ∨ (∃ id, r.result = .ok id ∧
         r.table = { T with work := r.table.work } ∧ id < T.count ∧ vec T n id = ofValues n values)⌝)
-      (onContinue := fun cursor b => ⌜∃ m, b.2 = Index.top (fun j =>
-          Index.bucket (T.hashAt j) T.index.capacity ==
-            Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m ∧
-        m ≤ T.count ∧ (b.2 = 0 ∨ m + cursor.prefix.length ≤ T.count) ∧
-        ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values⌝)
+      (onContinue := fun _ b => ⌜∃ i, b.2.1 = probeAt T (hashOf T.hashBits (ofValues n values)) i ∧
+        b.2.2 = T.index.entry b.2.1 ∧ Passed T n (ofValues n values) i⌝)
   · Invariant.withEarlyReturnNewDo
       (onReturn := fun r _ => ⌜(r.table = T ∧ ∃ e, r.result = .error e) ∨ (∃ id, r.result = .ok id ∧
         r.table = { T with work := r.table.work } ∧ id < T.count ∧ vec T n id = ofValues n values)⌝)
-      (onContinue := fun cursor b => ⌜∃ m, b.2 = Index.top (fun j =>
-          Index.bucket (T.hashAt j) T.index.capacity ==
-            Index.bucket (hashOf T.hashBits (ofValues n values)) T.index.capacity) m ∧
-        m ≤ T.count ∧ (b.2 = 0 ∨ m + cursor.prefix.length ≤ T.count) ∧
-        ∀ j, m ≤ j → j < T.count → vec T n j ≠ ofValues n values⌝)
+      (onContinue := fun _ b => ⌜∃ i, b.2.1 = probeAt T (hashOf T.hashBits (ofValues n values)) i ∧
+        b.2.2 = T.index.entry b.2.1 ∧ Passed T n (ofValues n values) i⌝)
   case vc6 =>
     rename_i pref cur suff hl b hx h65 hnz hinv
     obtain ⟨hc, hlen⟩ := scan_cursor hl
@@ -825,8 +874,8 @@ private theorem intern_triple (T : MonomialTable) (n : Nat) (values : Array UInt
     · rw [hr] at ha; cases ha; exact interned_error ht he
   case vc15 | vc27 =>
     rename_i pref cur suff hl b hz hinv hscan
-    rcases hinv with ⟨_, m, h1, h2, _, h4⟩ | ⟨a, _, hnil, _⟩
-    · exact Or.inl ⟨trivial, m, h1, h2, Or.inl (by simpa using hz), h4⟩
+    rcases hinv with ⟨_, hI⟩ | ⟨a, _, hnil, _⟩
+    · exact Or.inl ⟨trivial, hI⟩
     · simp at hnil
   case vc16 | vc17 | vc19 | vc28 | vc29 | vc31 =>
     exact Or.inr ⟨_, rfl, trivial, Or.inl ⟨rfl, _, rfl⟩⟩
@@ -834,28 +883,37 @@ private theorem intern_triple (T : MonomialTable) (n : Nat) (values : Array UInt
     rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b h0 hw hlt hhash hinv hscan
     have hs := size_eq hT hsize
     have hS := scan_done hn hscan
-    rcases hinv with ⟨_, m, h1, h2, h3, h4⟩ | ⟨a, _, hnil, _⟩
-    · obtain ⟨m', a1, a2, a3, a4⟩ := chain_step hT h1 h2 h3 h4 h0 (vec_ne_of_hash hT
-        (by first | exact key_lt hb hs hS | exact key_ge hb hs hS) hlt hhash)
-      refine Or.inl ⟨trivial, m', a1, a2, ?_, a4⟩
-      rw [List.length_append, List.length_singleton]; exact a3
+    rcases hinv with ⟨_, i, hp, h2, h3⟩ | ⟨a, _, hnil, _⟩
+    · have hkey := (by first | exact key_lt hb hs hS | exact key_ge hb hs hS :
+        _ = hashOf T.hashBits (ofValues n values))
+      have h0' : T.index.entry (probeAt T (hashOf T.hashBits (ofValues n values)) i) ≠ 0 := by
+        rw [← hp, ← h2]; simpa using h0
+      have ht : T.index.tagAt (probeAt T (hashOf T.hashBits (ofValues n values)) i) ≠
+          MonomialIndex.tag (hashOf T.hashBits (ofValues n values)) := by
+        have := hhash; rw [hkey, hp] at this; simpa using this
+      refine Or.inl ⟨trivial, i + 1, ?_, trivial, h3.succ h0' (vec_ne_of_tag hT h0' ht)⟩
+      rw [hp]; exact Index.succ_probe _ _ _
     · simp at hnil
   case vc21 | vc33 =>
     rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b h0 hw hlt hhash hw2 hlt2 heq hinv hscan
     exact Or.inr ⟨_, rfl, trivial, Or.inr ⟨_, rfl, rfl, by omega, vec_of_equal hT heq⟩⟩
   case vc22 | vc34 =>
     rename_i hsize _ _ _ hT r hn hd hb pref cur suff hl b h0 hw hlt hhash hw2 hlt2 heq hinv hscan
-    rcases hinv with ⟨_, m, h1, h2, h3, h4⟩ | ⟨a, _, hnil, _⟩
-    · obtain ⟨m', a1, a2, a3, a4⟩ := chain_step hT h1 h2 h3 h4 h0 (vec_ne_of_equal hT heq)
-      refine Or.inl ⟨trivial, m', a1, a2, ?_, a4⟩
-      rw [List.length_append, List.length_singleton]; exact a3
+    rcases hinv with ⟨_, i, hp, h2, h3⟩ | ⟨a, _, hnil, _⟩
+    · have h0' : T.index.entry (probeAt T (hashOf T.hashBits (ofValues n values)) i) ≠ 0 := by
+        rw [← hp, ← h2]; simpa using h0
+      have hne := vec_ne_of_equal hT heq
+      rw [h2, hp] at hne
+      refine Or.inl ⟨trivial, i + 1, ?_, trivial, h3.succ h0' hne⟩
+      rw [hp]; exact Index.succ_probe _ _ _
     · simp at hnil
   case vc23 | vc35 =>
     rename_i hsize _ _ _ hT r hn hd hb hscan
     have hs := size_eq hT hsize
     have hS := scan_done hn hscan
-    exact Or.inl ⟨trivial, chain_start hT
-      (by first | exact key_lt hb hs hS | exact key_ge hb hs hS)⟩
+    have hkey := (by first | exact key_lt hb hs hS | exact key_ge hb hs hS :
+      _ = hashOf T.hashBits (ofValues n values))
+    exact Or.inl ⟨trivial, 0, by rw [home_probe, hkey], trivial, Passed.zero _ _ _⟩
   case vc24 | vc36 =>
     rename_i hsize _ _ _ hT r hn hd hb r' a hr hscan hinv
     have hs := size_eq hT hsize
@@ -866,8 +924,9 @@ private theorem intern_triple (T : MonomialTable) (n : Nat) (values : Array UInt
     rename_i hsize _ _ _ hT r hn hd hb r' hn' h0 hscan hinv
     have hs := size_eq hT hsize
     have hS := scan_done hn hscan
-    rcases hinv with ⟨_, m, h1, h2, h3, h4⟩ | ⟨a, ha, _⟩
-    · exact interned_append hT hs hS hd (chain_end hT h1 h4 h0) (by simp [reduceHash, hb]) _ _ _ _
+    rcases hinv with ⟨_, i, hp, h2, h3⟩ | ⟨a, ha, _⟩
+    · exact interned_append hT hs hS hd (h3.fresh hT (by rw [← hp, ← h2]; simpa using h0))
+        (by simp [reduceHash, hb]) _ _ _ _
     · simp [hn'] at ha
   case vc5 => exact Or.inr ⟨_, rfl, trivial, rfl, _, rfl⟩
 
