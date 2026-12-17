@@ -63,17 +63,34 @@ frame-pointer chains stop at the first frame and DWARF unwinding recovers few
 callers. Coefficient size grows much more slowly than `l²`, so it satisfies
 the SPEC's "grow with `l²` and not faster" bound.
 
-**Representative observations** (fixed registrations; no model claimed):
+**Representative observations** (fixed registrations, `hensel-all.json`; no
+model claimed). Every family has at least two sizes. The source operation
+bound multiplies the SPEC's probe counts by the cost of each probe: `lift`
+takes `Σ_t d_t` stage steps, and each step is one product update of the `r`
+factors truncated to a box of `B` monomials, at most `O(r · B²)` coefficient
+operations, plus `∏_{k<t} (d_k + 1)` univariate solves of `r` divisions at
+degree `d₁`, `O(r · d₁²)` each.
 
-| family | rungs | medians |
-|---|---|---|
-| factor count | `r` = 2, 4, 6, 8 | 0.0701, 0.223, 0.512, 1.01 ms |
-| variable count | `v` = 2 … 6 | 0.0433, 0.121, 0.357, 1.03, 2.87 ms |
-| nonconstant leading coefficient | `e` = 2, 6 | 0.286, 1.02 ms |
-| sparse target | `k` = 4, 8 | 0.423, 1.5 ms |
+| family | sizes | medians | peak RSS | time ratio | bound ratio |
+|---|---|---|---:|---:|---:|
+| factor count | `r` = 2, 4, 6, 8 | 0.0701, 0.223, 0.512, 1.01 ms | 66.9–67.2 MB | 14× | ≈ 2100× |
+| variable count | `v` = 2 … 6 | 0.0433, 0.121, 0.357, 1.03, 2.87 ms | 66.9–67.2 MB | 2.8–2.9× per variable | ≥ 9× per variable |
+| nonconstant leading coefficient | `e` = 2, 6 | 0.286, 1.02 ms | 66.9–67.2 MB | 3.6× | ≈ 140× |
+| sparse target | `k` = 4, 8 | 0.423, 1.5 ms | 66.9–67.2 MB | 3.6× | ≈ 21× |
 
-Each extra variable costs about 2.8–2.9×, which is consistent with the
-`∏(d_j + 1)` recursion at degree about 2 in each variable.
+The operand inventories are in the family comments of
+`bench/HexMvHensel/Families.lean`: the factor-count target has `d₁ = d_y = 2r`
+and a box of `(2r + 1)²` monomials; the variable-count target has degree 2 in
+each of the `v - 1` side variables, a box of `3^(v-1)` monomials and
+`2(v - 1)` steps; the leading-coefficient target's side degrees grow as `2e`;
+and the sparse target's intermediates fill a `(k + 1)²` box over `2k` steps.
+Every observed ratio is below its bound ratio, so no growth exceeds the
+source bound; each extra variable costs about 2.8–2.9×, close to the
+`3^(v-1)` growth of the solve count alone. Peak RSS stays at the runner's
+process baseline. The limits: the product-update term uses schoolbook
+multiplication, which is loose for the heap products the lift performs, and,
+as the SPEC states, the cost of arithmetic modulo `q = p^l` depends on the
+modulus schedule and is not covered.
 
 **Regression check.** No benchmark baseline has been tagged, so the Hensel
 registrations are checked against the most recent committed baseline, the
