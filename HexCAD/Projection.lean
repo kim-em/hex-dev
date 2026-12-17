@@ -257,20 +257,12 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
 def primCert (k : Nat) (f : Poly N) (bound : Nat) : Bool :=
   Id.run (primCertM (pure ()) k f bound)
 
-/-- The projection set of `ps` under `op`, running `tick` before each level and factorization,
-before every Brown step of a Collins pair (`pscsM`; self pairs are in closed form and run no
-tick), and before each resultant evaluated through `Poly.pscM`. Under McCallum's or Lazard's
-operator it is
-`none` when a level is not a squarefree basis; Collins' operator always
-succeeds. With `certified = some d`, a McCallum or Lazard level above the
-first is also `none` unless every member satisfies `primCert` with coefficient
-bound `d`, checked before the level's resultants are computed. Levels below `augment`
-are closed under differentiation before they are projected. -/
-def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
+/-- `buildM` from the factor set `fs` of its input (`factorSetM`), so that projections of one
+input under several operators or augmentations factor it once. -/
+def buildFromM {m : Type → Type} [Monad m] (tick : m Unit) (fs : List (Poly N))
     (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
     OptionT m (Projection N) := do
-  let mut levels : Array (List (Poly N)) :=
-    file (Array.replicate N []) (← factorSetM tick ps)
+  let mut levels : Array (List (Poly N)) := file (Array.replicate N []) fs
   for i in [0:N] do
     tick
     let k := N - 1 - i
@@ -292,6 +284,20 @@ def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
         factorSetDivM tick (dr ++ rest)
     levels := file levels proj
   return ⟨levels, op⟩
+
+/-- The projection set of `ps` under `op`, running `tick` before each level and factorization,
+before every Brown step of a Collins pair (`pscsM`; self pairs are in closed form and run no
+tick), and before each resultant evaluated through `Poly.pscM`. Under McCallum's or Lazard's
+operator it is
+`none` when a level is not a squarefree basis; Collins' operator always
+succeeds. With `certified = some d`, a McCallum or Lazard level above the
+first is also `none` unless every member satisfies `primCert` with coefficient
+bound `d`, checked before the level's resultants are computed. Levels below `augment`
+are closed under differentiation before they are projected. -/
+def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
+    (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
+    OptionT m (Projection N) := do
+  buildFromM tick (← factorSetM tick ps) augment op certified
 
 /-- `buildM` without interruption points. -/
 def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
