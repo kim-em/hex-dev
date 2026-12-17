@@ -28,9 +28,18 @@ private def inverse (f a : QPoly) : QPoly :=
     let t := DensePoly.xgcdLeftMonic a f
     if t.gcd.size = 1 then (DensePoly.scale (1 / t.gcd.leadingCoeff) t.left) % f else 0
 
+/-- The result of `eliminate`. `matrix` holds the reduced rows in their
+swapped positions: for `k < rows.size` its row `k` is the `k`-th pivot row,
+scaled to a leading `1` in column `cols[k]` and cleared from every other row,
+and the rows past `rows.size` are the reduced non-pivot rows. `rows[k]` is the
+index in the input of the row that became pivot row `k`, and `cols` lists the
+pivot columns in increasing order. -/
 private structure Elimination where
+  /-- The reduced rows, in their swapped positions. -/
   matrix : Array (Array QPoly)
+  /-- The input index of each pivot row, in elimination order. -/
   rows : Array Nat
+  /-- The pivot columns, increasing. -/
   cols : Array Nat
 
 /-- Untrusted Gaussian elimination. Each pivot inverse is computed once and
