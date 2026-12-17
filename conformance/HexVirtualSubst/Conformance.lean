@@ -367,18 +367,18 @@ private def sB : ListPoly := [([0, 0], -2), ([0, 1], 1)]
 private def shared : Formula :=
   .and (.atom sA .gt) (.or (.atom sA .le) (.and (.atom sB .lt) (.not (.atom sA .ne))))
 #guard Kernel.disjuncts 1 shared {} (Kernel.elimSet 1 shared) 0 0 ==
-  .success ((Kernel.elimSet 1 shared).map fun t => mkAnd t.guard (substitute 1 t.point shared))
+  .success ((Kernel.elimSet 1 shared).map fun t => mkAnd t.guard (Kernel.substitutePlain 1 t.point shared))
 -- With a symbolic leading coefficient: the linear root's guard drops the known-zero
 -- coefficient, and at `ε` the source polynomial's own zero sign is dropped.
 private def sQ : ListPoly := [([1, 2], 1), ([0, 1], 1), ([0, 0], -1)]
 private def sharedQ : Formula :=
   .and (.atom sQ .gt) (.or (.atom sQ .lt) (.or (.atom sQ .ne) (.atom sQ .eq)))
 #guard Kernel.disjuncts 1 sharedQ {} (Kernel.elimSet 1 sharedQ) 0 0 ==
-  .success ((Kernel.elimSet 1 sharedQ).map fun t => mkAnd t.guard (substitute 1 t.point sharedQ))
+  .success ((Kernel.elimSet 1 sharedQ).map fun t => mkAnd t.guard (Kernel.substitutePlain 1 t.point sharedQ))
 -- The interval right of a root reads the signs at that root only when it follows
 -- that root: reversed, and with every root before every interval.
 private def agrees (φ : Formula) (pts : List TestPoint) : Bool :=
-  Kernel.disjuncts 1 φ {} pts 0 0 == .success (pts.map fun t => mkAnd t.guard (substitute 1 t.point φ))
+  Kernel.disjuncts 1 φ {} pts 0 0 == .success (pts.map fun t => mkAnd t.guard (Kernel.substitutePlain 1 t.point φ))
 private def rootsFirst (pts : List TestPoint) : List TestPoint :=
   pts.filter (fun t => t.point matches .root _) ++ pts.filter (fun t => !t.point matches .root _)
 private def copyRoot (r : Root) : Root :=
@@ -391,6 +391,17 @@ private def copied (pts : List TestPoint) : List TestPoint :=
 #guard [shared, sharedQ].all fun φ =>
   agrees φ (Kernel.elimSet 1 φ).reverse && agrees φ (rootsFirst (Kernel.elimSet 1 φ)) &&
     agrees φ (copied (Kernel.elimSet 1 φ))
+-- The compiled public substitution and elimination agree with substitution as
+-- written (`Kernel.substitutePlain`) on the same point orders, and on one atom.
+private def plainAt (φ : Formula) (pts : List TestPoint) : Formula :=
+  mkOrList (pts.map fun t => mkAnd t.guard (Kernel.substitutePlain 1 t.point φ))
+private def publicAgrees (φ : Formula) : Bool :=
+  let pts := testPoints 1 φ
+  pts.all (fun t => substitute 1 t.point φ == Kernel.substitutePlain 1 t.point φ) &&
+    eliminate 1 φ == plainAt φ pts &&
+    [pts.reverse, rootsFirst pts, copied pts].all fun ps => eliminateAt 1 ps φ == plainAt φ ps
+#guard [shared, sharedQ, .atom sQ .gt, .tt].all publicAgrees
+#guard eliminateAt 1 [] shared == .ff
 private def sharedCaps : List Bool :=
   [0, 12, 25, 26, 1000].map fun k =>
     Kernel.disjuncts 1 shared { maxTerms := k } (Kernel.elimSet 1 shared) 0 0 matches .success _
