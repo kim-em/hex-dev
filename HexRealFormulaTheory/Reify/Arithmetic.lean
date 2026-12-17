@@ -228,12 +228,16 @@ private def lcmProof (rule : Name) (ha hb : Expr) (u v l : Nat) : ReifyM Expr :=
   let hv ← mkExpectedTypeHint refl (← mkEq (mkNatMul e vQ) lQ)
   return mkAppN (mkConst rule) #[a, b, p, q, d, e, lQ, uQ, vQ, ha, hb, hu, hv]
 
-/-- Whether `e` mentions one of the coordinates, in one `Expr.find?` call, which
-visits each distinct subterm once. -/
+/-- Whether `e` mentions one of the coordinates, in one `Expr.findExt?` call,
+which visits each distinct subterm once and, like `Expr.containsFVar`, skips
+subterms without free variables. -/
 private def mentionsCoordinate (coords : Array Expr) (e : Expr) : Bool :=
   e.hasFVar && !coords.isEmpty &&
     let ids : FVarIdSet := coords.foldl (fun s x => s.insert x.fvarId!) {}
-    (e.find? fun s => s.isFVar && ids.contains s.fvarId!).isSome
+    (e.findExt? fun s =>
+      if !s.hasFVar then .done
+      else if s.isFVar && ids.contains s.fvarId! then .found
+      else .visit).isSome
 
 private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
