@@ -396,4 +396,55 @@ the sparse rows, where the dense branch does not apply.
 sizes in both the run and its rerun. Inlining the small-product test removed
 that: round 2 is 2–5% faster at every size.
 
+## Compiled kernel normalization
+
+`Kernel.normalize` inserts each term into a descending list, and
+`Kernel.denote` adds one monomial at a time; both are quadratic in the number
+of terms `s` when compiled. Kernel reduction keeps those definitions. Compiled
+code uses two `@[csimp]` forms proved equal to them: `normalizeImpl` returns
+a strictly descending input unchanged and otherwise merge-sorts the reversed
+input and combines each run of equal exponents (`normalize_eq_impl`), and
+`denoteImpl` builds the polynomial in bulk with `MvPoly.ofTerms`
+(`denote_eq_impl`).
+
+`runKernelNormalize` normalizes an ascending stream of `n` terms in which
+every exponent occurs twice and some pairs cancel; `runKernelDenote` denotes
+a canonical list of `n` terms. Both declare `n · log₂ (n + 1)`.
+
+Measured on `hex-build`, pinned to one leased CPU, in the order A B B A with
+adjacent arms, load average 43 to 54 for these two benches. A is
+`bd8f336a5` (main) with this change's `bench/HexMvPoly/Bench.lean` and B is
+`fc4282dd9`, this change before its rebase onto `0cb1a09d0`; `HexMvPoly/` and
+`bench/HexMvPoly/` are identical in the two. Records and the script are in
+`reports/bench-results/hex-mv-poly-kernel-normalize-fc4282dd9/abba/`. Every
+result hash agrees across arms. Medians per call, A and B each the mean of
+their two arms:
+
+| target | n | A | B | A/B |
+|---|---:|---:|---:|---:|
+| `runKernelNormalize` | 256 | 0.0609 ms | 0.0221 ms | 2.8× |
+| `runKernelNormalize` | 1024 | 1.03 ms | 0.105 ms | 9.9× |
+| `runKernelNormalize` | 4096 | 17.5 ms | 0.468 ms | 37× |
+| `runKernelNormalize` | 8192 | 70.4 ms | 1.03 ms | 69× |
+| `runKernelDenote` | 256 | 0.393 ms | 0.0493 ms | 8.0× |
+| `runKernelDenote` | 1024 | 5.90 ms | 0.218 ms | 27× |
+| `runKernelDenote` | 4096 | 95.4 ms | 0.956 ms | 100× |
+| `runKernelDenote` | 8192 | 373 ms | 1.99 ms | 188× |
+
+B is consistent with `n · log₂ (n + 1)` on both targets (β = −0.03 and −0.02
+for normalize, −0.07 and −0.07 for denote); A is inconclusive, growing faster
+than declared (β = +0.91 and +0.85).
+
+The same run covers the consumers that reach these functions. On
+`hexvirtualsubst_bench` the geometric-mean B/A per target is 0.97 to 1.01,
+except `coefficients`, 0.86 (0.74 at its largest size). On
+`hexcoverings_bench` every target is 0.99 to 1.04 except two whose single
+sample in one B arm was slow while the other B arm matched A
+(`projectRepeated` at `k = 256`: B 304.7 and 154.5 ms, A 154.8 and 161.6 ms;
+`searchDegreeDrop` at `k = 32`: B 579 and 482 ms, A 481.7 and 482.1 ms), with
+load rising from 64 to 382 during the coverings arms. The one unchanged rerun
+of those two (`rerun/`, load 417 to 426) gives B 144.7 and 149.0 ms against
+A 141.2 and 145.1 ms, and B 458.5 and 474.2 ms against A 459.2 and 474.0 ms,
+both within 3%.
+
 ## Concerns

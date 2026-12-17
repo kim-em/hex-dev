@@ -1,0 +1,316 @@
+Hex.Coverings.Bench.searchChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-16T23:58:45Z, host=hex-build
+  param  per-call    repeats  C
+      4    2.327 ms  ×2^2     C=36363.180 †
+      8    7.430 ms  ×2^3     C=14512.183
+     16   28.654 ms  ×2^1     C= 6995.690
+     32  139.399 ms  ×2^0     C= 4254.122
+     64  913.156 ms  ×2^0     C= 3483.413
+  verdict: inconclusive (cMin=3483.413, cMax=14512.183, β=-0.689, looks faster than declared by ~n^0.689)
+  per-spawn floor (harness self-measurement): 39.446 ms
+  peak RSS: 69_988 kB..83_300 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.checkAlgebraicModel    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-16T23:58:47Z, host=hex-build
+  param  per-call    repeats  C
+     32   88.733 µs  ×2^10    C=86.654 †
+     64  261.181 µs  ×2^8     C=63.765
+    128  941.691 µs  ×2^6     C=57.476
+    256    3.444 ms  ×2^5     C=52.549
+    512   13.407 ms  ×2^3     C=51.142
+  verdict: consistent with declared complexity (cMin=51.142, cMax=63.765, β=-0.108)
+  per-spawn floor (harness self-measurement): 37.009 ms
+  peak RSS: 69_768 kB..72_512 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.liftAtomsAlgebraic    expected complexity: k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-16T23:58:48Z, host=hex-build
+  param  per-call    repeats  C
+     64   91.443 ms  ×2^0     C=1428796.484 †
+    128  180.078 ms  ×2^0     C=1406858.422
+    256  355.523 ms  ×2^0     C=1388762.723
+    512  710.196 ms  ×2^0     C=1387101.898
+  1_024    1.462 s   ×2^0     C=1427958.734
+  verdict: consistent with declared complexity (cMin=1387101.898, cMax=1427958.734, β=+0.006)
+  per-spawn floor (harness self-measurement): 38.536 ms
+  peak RSS: 70_164 kB..72_708 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.searchRepeatedRoots    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-16T23:58:51Z, host=hex-build
+  param  per-call    repeats  C
+     16    8.477 ms  ×2^3     C=33111.609 †
+     32   16.707 ms  ×2^2     C=16315.119
+     64   32.955 ms  ×2^1     C= 8045.581
+    128   67.580 ms  ×2^0     C= 4124.753
+    256  136.116 ms  ×2^0     C= 2076.966
+  verdict: inconclusive (cMin=2076.966, cMax=16315.119, β=-0.988, looks faster than declared by ~n^0.988)
+  per-spawn floor (harness self-measurement): 37.268 ms
+  peak RSS: 69_960 kB..71_232 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.checkRepeatedRoots    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-16T23:58:52Z, host=hex-build
+  param  per-call    repeats  C
+     16    5.443 ms  ×2^4     C=21262.318
+     32   19.793 ms  ×2^2     C=19329.099
+     64   79.772 ms  ×2^0     C=19475.539
+    128  320.126 ms  ×2^0     C=19538.931
+  verdict: consistent with declared complexity (cMin=19329.099, cMax=21262.318, β=-0.035)
+  per-spawn floor (harness self-measurement): 36.901 ms
+  peak RSS: 72_360 kB..147_904 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.checkInterleavedAlgebraic    expected complexity: d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-16T23:59:18Z, host=hex-build
+  param  per-call    repeats  C
+      4    5.376 ms  ×2^4     C=83994.647
+      8   22.408 ms  ×2^2     C=43765.967
+     16   96.000 ms  ×2^0     C=23437.608
+     32  410.531 ms  ×2^0     C=12528.408
+  verdict: inconclusive (cMin=12528.408, cMax=83994.647, β=-0.914, looks faster than declared by ~n^0.914)
+  per-spawn floor (harness self-measurement): 37.646 ms
+  peak RSS: 72_380 kB..129_652 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.exportChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:00:27Z, host=hex-build
+  param  per-call    repeats  C
+      4   20.123 ms  ×2^2     C=314424.496 †
+      8   77.092 ms  ×2^0     C=150570.406
+     16  309.378 ms  ×2^0     C= 75531.837
+     32    1.277 s   ×2^0     C= 38959.500
+     64    5.779 s   ×2^0     C= 22046.319
+  verdict: inconclusive (cMin=22046.319, cMax=150570.406, β=-0.927, looks faster than declared by ~n^0.927)
+  per-spawn floor (harness self-measurement): 37.255 ms
+  peak RSS: 72_008 kB..123_712 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.produceWitness    expected complexity: d * d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:00:45Z, host=hex-build
+  param  per-call    repeats  C
+      4   89.107 µs  ×2^10    C=348.075
+      8    2.380 ms  ×2^5     C=580.982
+     16   40.453 ms  ×2^1     C=617.264
+     32  655.711 ms  ×2^0     C=625.335
+  verdict: inconclusive (cMin=348.075, cMax=625.335, β=+0.262, looks slower than declared by ~n^0.262)
+  per-spawn floor (harness self-measurement): 39.046 ms
+  peak RSS: 70_444 kB..73_156 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.exportDegreeDrop    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:00:46Z, host=hex-build
+  param  per-call    repeats  C
+      4  111.953 ms  ×2^0     C=6997052.125
+      8  390.244 ms  ×2^0     C=6097564.938
+     16    1.432 s   ×2^0     C=5591813.523
+     32    5.559 s   ×2^0     C=5428391.616
+  verdict: consistent with declared complexity (cMin=5428391.616, cMax=6997052.125, β=-0.122)
+  per-spawn floor (harness self-measurement): 36.618 ms
+  peak RSS: 72_184 kB..105_012 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.liftCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:01:02Z, host=hex-build
+   param  per-call    repeats  C
+     256    1.314 ms  ×2^6     C=20.044 †
+   1_024    3.650 ms  ×2^4     C= 3.481
+   4_096   13.437 ms  ×2^3     C= 0.801
+  16_384  158.648 ms  ×2^0     C= 0.591
+  65_536    1.523 s   ×2^0     C= 0.355
+  verdict: inconclusive (cMin=0.355, cMax=3.481, β=-0.516, looks faster than declared by ~n^0.516)
+  per-spawn floor (harness self-measurement): 36.330 ms
+  peak RSS: 70_748 kB..71_524 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.searchInterleavedAlgebraic    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:01:05Z, host=hex-build
+  param  per-call    repeats  C
+      4    5.658 ms  ×2^4     C=353634.625
+      8   15.033 ms  ×2^2     C=234884.152
+     16   56.337 ms  ×2^0     C=220068.207
+     32  307.477 ms  ×2^0     C=300270.700
+  verdict: consistent with declared complexity (cMin=220068.207, cMax=353634.625, β=-0.080)
+  per-spawn floor (harness self-measurement): 36.383 ms
+  peak RSS: 70_360 kB..71_172 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.checkDegreeDrop    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:01:06Z, host=hex-build
+  param  per-call    repeats  C
+      4    2.559 ms  ×2^5     C=159928.383
+      8    8.627 ms  ×2^3     C=134792.061
+     16   35.382 ms  ×2^1     C=138212.865
+     32  167.811 ms  ×2^0     C=163877.914
+  verdict: consistent with declared complexity (cMin=134792.061, cMax=163877.914, β=+0.014)
+  per-spawn floor (harness self-measurement): 36.774 ms
+  peak RSS: 72_776 kB..104_516 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.evalAt    expected complexity: d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:01:15Z, host=hex-build
+  param  per-call    repeats  C
+     64   15.215 µs  ×2^12    C=237.745 †
+    128   30.775 µs  ×2^11    C=240.437
+    256   60.960 µs  ×2^10    C=238.127
+    512  121.404 µs  ×2^9     C=237.117
+  1_024  241.336 µs  ×2^8     C=235.680
+  verdict: consistent with declared complexity (cMin=235.680, cMax=240.437, β=-0.009)
+  per-spawn floor (harness self-measurement): 37.977 ms
+  peak RSS: 69_340 kB..70_440 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.searchDegreeDrop    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:01:16Z, host=hex-build
+  param  per-call    repeats  C
+      4    8.141 ms  ×2^3     C=508810.578
+      8   27.709 ms  ×2^1     C=432960.703
+     16  114.997 ms  ×2^0     C=449208.961
+     32  481.651 ms  ×2^0     C=470362.522
+  verdict: consistent with declared complexity (cMin=432960.703, cMax=508810.578, β=-0.029)
+  per-spawn floor (harness self-measurement): 36.746 ms
+  peak RSS: 70_204 kB..75_184 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.exportAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:01:17Z, host=hex-build
+  param  per-call    repeats  C
+     16  309.234 ms  ×2^0     C=1207945.422 †
+     32    1.159 s   ×2^0     C=1131913.620
+     64    4.574 s   ×2^0     C=1116682.323
+    128   18.368 s   ×2^0     C=1121121.740
+    256   73.788 s   ×2^0     C=1125921.471
+  verdict: consistent with declared complexity (cMin=1116682.323, cMax=1131913.620, β=-0.002)
+  per-spawn floor (harness self-measurement): 38.562 ms
+  peak RSS: 72_180 kB..377_392 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.checkInterleaved    expected complexity: d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:04:36Z, host=hex-build
+  param  per-call    repeats  C
+      4  862.399 µs  ×2^6     C=13474.994
+      8    3.287 ms  ×2^5     C= 6419.298
+     16   14.170 ms  ×2^2     C= 3459.504
+     32   68.711 ms  ×2^0     C= 2096.890
+  verdict: inconclusive (cMin=2096.890, cMax=13474.994, β=-0.894, looks faster than declared by ~n^0.894)
+  per-spawn floor (harness self-measurement): 36.293 ms
+  peak RSS: 71_320 kB..89_380 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.liftAtomsRational    expected complexity: k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:04:53Z, host=hex-build
+  param  per-call    repeats  C
+     64   11.672 ms  ×2^3     C=182382.219 †
+    128   21.535 ms  ×2^2     C=168242.861
+    256   47.346 ms  ×2^1     C=184944.580
+    512   89.617 ms  ×2^0     C=175033.861
+  1_024  198.323 ms  ×2^0     C=193674.731
+  verdict: consistent with declared complexity (cMin=168242.861, cMax=193674.731, β=+0.053)
+  per-spawn floor (harness self-measurement): 36.900 ms
+  peak RSS: 70_524 kB..72_064 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.searchChainReversed    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:04:54Z, host=hex-build
+  param  per-call    repeats  C
+      4    2.413 ms  ×2^5     C=37699.776 †
+      8    7.591 ms  ×2^3     C=14825.470
+     16   29.086 ms  ×2^1     C= 7101.116
+     32  141.414 ms  ×2^0     C= 4315.608
+     64  963.372 ms  ×2^0     C= 3674.971
+  verdict: inconclusive (cMin=3674.971, cMax=14825.470, β=-0.676, looks faster than declared by ~n^0.676)
+  per-spawn floor (harness self-measurement): 36.875 ms
+  peak RSS: 70_076 kB..83_392 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.searchInterleaved    expected complexity: d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:04:56Z, host=hex-build
+  param  per-call    repeats  C
+      4    2.142 ms  ×2^5     C=133868.166
+      8    4.918 ms  ×2^4     C= 76851.331
+     16   20.788 ms  ×2^2     C= 81204.846
+     32  133.922 ms  ×2^0     C=130783.152
+  verdict: consistent with declared complexity (cMin=76851.331, cMax=133868.166, β=-0.002)
+  per-spawn floor (harness self-measurement): 36.517 ms
+  peak RSS: 70_368 kB..71_160 kB (across 4 ok row(s))
+
+Hex.Coverings.Bench.searchAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:04:56Z, host=hex-build
+  param  per-call    repeats  C
+     16    8.332 ms  ×2^3     C=32545.269 †
+     32   16.234 ms  ×2^2     C=15853.401
+     64   32.364 ms  ×2^1     C= 7901.411
+    128   66.506 ms  ×2^0     C= 4059.202
+    256  135.827 ms  ×2^0     C= 2072.552
+  verdict: inconclusive (cMin=2072.552, cMax=15853.401, β=-0.977, looks faster than declared by ~n^0.977)
+  per-spawn floor (harness self-measurement): 36.472 ms
+  peak RSS: 70_200 kB..71_208 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.searchCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:04:57Z, host=hex-build
+   param  per-call    repeats  C
+     256    2.767 ms  ×2^5     C=42.218 †
+   1_024    6.440 ms  ×2^4     C= 6.142
+   4_096   22.106 ms  ×2^2     C= 1.318
+  16_384  219.970 ms  ×2^0     C= 0.819
+  65_536    2.228 s   ×2^0     C= 0.519
+  verdict: inconclusive (cMin=0.519, cMax=6.142, β=-0.569, looks faster than declared by ~n^0.569)
+  per-spawn floor (harness self-measurement): 36.520 ms
+  peak RSS: 70_548 kB..71_968 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.checkChain    expected complexity: n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:05:00Z, host=hex-build
+  param  per-call    repeats  C
+      4  537.376 µs  ×2^7     C=8396.504 †
+      8    2.226 ms  ×2^5     C=4346.907
+     16   10.940 ms  ×2^3     C=2670.897
+     32   66.839 ms  ×2^0     C=2039.774
+     64  571.842 ms  ×2^0     C=2181.403
+  verdict: inconclusive (cMin=2039.774, cMax=4346.907, β=-0.337, looks faster than declared by ~n^0.337)
+  per-spawn floor (harness self-measurement): 36.857 ms
+  peak RSS: 72_312 kB..125_444 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.checkRationalModel    expected complexity: d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:05:11Z, host=hex-build
+  param  per-call    repeats  C
+     64   37.138 µs  ×2^8     C= 580.288 †
+    128   74.967 µs  ×2^10    C= 585.681
+    256  165.253 µs  ×2^9     C= 645.521
+    512  407.260 µs  ×2^8     C= 795.431
+  1_024    1.143 ms  ×2^6     C=1116.464
+  verdict: inconclusive (cMin=585.681, cMax=1116.464, β=+0.309, looks slower than declared by ~n^0.309)
+  per-spawn floor (harness self-measurement): 37.078 ms
+  peak RSS: 69_588 kB..70_144 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.checkCoefficient    expected complexity: b * b    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:05:12Z, host=hex-build
+  param  per-call    repeats  C
+    128  141.781 µs  ×2^9     C=8.654 †
+    256  145.164 µs  ×2^9     C=2.215
+    512  166.619 µs  ×2^9     C=0.636
+  1_024  200.853 µs  ×2^8     C=0.192
+  2_048  286.314 µs  ×2^8     C=0.068
+  4_096  515.175 µs  ×2^7     C=0.031
+  verdict: inconclusive (cMin=0.031, cMax=2.215, β=-1.556, looks faster than declared by ~n^1.556)
+  per-spawn floor (harness self-measurement): 36.820 ms
+  peak RSS: 72_168 kB..72_912 kB (across 6 ok row(s))
+
+Hex.Coverings.Bench.projectDense    expected complexity: d * d * d * d * d * d    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:05:14Z, host=hex-build
+  param  per-call    repeats  C
+      2   28.464 µs  ×2^11    C=444.757 †
+      3  112.167 µs  ×2^9     C=153.865
+      4  308.836 µs  ×2^8     C= 75.400
+      5    1.006 ms  ×2^6     C= 64.389
+      6    2.600 ms  ×2^5     C= 55.719
+  verdict: inconclusive (cMin=55.719, cMax=153.865, β=—)
+  per-spawn floor (harness self-measurement): 36.992 ms
+  peak RSS: 69_340 kB..70_564 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:05:15Z, host=hex-build
+  param  per-call    repeats  C
+     16    5.384 ms  ×2^4     C=21032.327 †
+     32   20.202 ms  ×2^2     C=19728.117
+     64   77.805 ms  ×2^0     C=18995.383
+    128  320.992 ms  ×2^0     C=19591.777
+    256    1.273 s   ×2^0     C=19422.644
+  verdict: consistent with declared complexity (cMin=18995.383, cMax=19728.117, β=-0.002)
+  per-spawn floor (harness self-measurement): 37.106 ms
+  peak RSS: 71_980 kB..376_592 kB (across 5 ok row(s))
+
+Hex.Coverings.Bench.projectRepeated    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T00:06:58Z, host=hex-build
+  param  per-call    repeats  C
+     16  556.195 µs  ×2^7     C=2172.640 †
+     32    2.146 ms  ×2^5     C=2096.055
+     64    8.434 ms  ×2^3     C=2059.138
+    128   34.482 ms  ×2^1     C=2104.638
+    256  154.777 ms  ×2^0     C=2361.711
+  verdict: consistent with declared complexity (cMin=2059.138, cMax=2361.711, β=+0.055)
+  per-spawn floor (harness self-measurement): 37.352 ms
+  peak RSS: 69_912 kB..88_856 kB (across 5 ok row(s))
+exported to OUT/hexcoverings_bench-1-A.json
