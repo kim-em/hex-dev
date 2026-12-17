@@ -330,7 +330,8 @@ run_meta do
       expect (bt.sealed.atoms[0]! == x && bt.sealed.atoms[1]! == y) "atom order"
       for e in bt.entries do
         expect (e.conversion.sealed.n == 3) "one sealed size"
-        expect (e.conversion.char? == some 0) "Int has characteristic evidence 0"
+        expect (e.conversion.char? == none)
+          "characteristic 0 normalizes without characteristic evidence"
         kernelCheck #[x, y] e
     | o => throwError (o.toMessageData fun _ => m!"?")
 
@@ -534,7 +535,7 @@ run_meta do
         "a renamed comparator is keyed by its quotation"
       expect (c1.terms.map (fun t => (t.1.toList, t.2)) ==
         c3.terms.map (fun t => (t.1.toList, t.2))) "cached conversion"
-      expect (c1.key.char? == some 0 && ca.key.char? == some 7) "characteristic in the key"
+      expect (c1.key.char? == none && ca.key.char? == some 7) "characteristic in the key"
       let st ← getThe Hex.Reflect.State
       logInfo m!"cache: views {st.views.ring.size}, conversions {st.converted.size}, \
         provider selections {st.providers.size}"
