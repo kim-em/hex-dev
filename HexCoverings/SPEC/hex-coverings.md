@@ -522,7 +522,8 @@ The search and the export run in a caller's monad and call the caller's
 `tick` before each sample, root isolation, sign, factorization, Brown step of
 `pscsM`, resultant evaluated through `Poly.pscM` (none inside Brown's sequence;
 see the checkpoints of the projection below), exported point, root-count fact, child, atom and required
-family, before the model export, before each atom's sign witness in it
+family (and, in a required family's resultant certificates, before each step, coefficient product
+and exact division of Brown's sequence other than sign changes, `Chain.produceM`), before the model export, before each atom's sign witness in it
 (`modelCertM`), and before the model check's sample check and each of its atom
 sign checks (`checkModelM`).
 The refutation check is `Covering.checkRefutationWithM`, a copy of

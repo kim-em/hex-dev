@@ -35,7 +35,7 @@ into polynomial coefficient rings, and the recursive
 -/
 namespace Hex
 
-universe u
+universe u v
 
 variable {R : Type u}
 
@@ -135,6 +135,51 @@ def divExp [Zero R] [DecidableEq R] [One R] [Mul R] [Div R]
     (x y : R) (n : Nat) : R :=
   exactDiv (powNat x n) (powNat y (n - 1))
 
+/-- `powNat` in a monad, running `tick` before each multiplication. With `tick = pure ()`
+in `Id` it is `powNat` (`powNatM_pure`). -/
+def powNatM {m : Type u → Type v} [Monad m] [One R] [Mul R] (tick : m PUnit) (x : R)
+    (n : Nat) : m R :=
+  if n = 0 then
+    pure 1
+  else if n = 1 then
+    pure x
+  else do
+    tick
+    let y ← powNatM tick (x * x) (n / 2)
+    if n % 2 = 0 then pure y else do
+      tick
+      pure (y * x)
+termination_by n
+decreasing_by omega
+
+theorem powNatM_pure [One R] [Mul R] (x : R) (n : Nat) :
+    Id.run (powNatM (pure PUnit.unit) x n) = powNat x n := by
+  induction n using Nat.strongRecOn generalizing x with
+  | ind n ih =>
+    rw [powNatM, powNat]
+    by_cases h0 : n = 0
+    · simp only [h0, ite_true]; rfl
+    by_cases h1 : n = 1
+    · simp only [h1, ite_true]; rfl
+    have hlt : n / 2 < n := Nat.div_lt_self (Nat.pos_of_ne_zero h0) (by decide)
+    simp only [h0, h1, ite_false]
+    rw [← ih (n / 2) hlt (x * x)]
+    by_cases he : n % 2 = 0 <;> simp only [he, ite_true, ite_false] <;> rfl
+
+/-- `divExp` in a monad, running `tick` through both powers (`powNatM`) and before the
+division. With `tick = pure ()` in `Id` it is `divExp` (`divExpM_pure`). -/
+def divExpM {m : Type u → Type v} [Monad m] [Zero R] [DecidableEq R] [One R] [Mul R]
+    [Div R] (tick : m PUnit) (x y : R) (n : Nat) : m R := do
+  let a ← powNatM tick x n
+  let b ← powNatM tick y (n - 1)
+  tick
+  pure (exactDiv a b)
+
+theorem divExpM_pure [Zero R] [DecidableEq R] [One R] [Mul R] [Div R] (x y : R) (n : Nat) :
+    Id.run (divExpM (pure PUnit.unit) x y n) = divExp x y n := by
+  simp only [divExpM, divExp, ← powNatM_pure]
+  rfl
+
 namespace DensePoly
 
 /-- A nonzero scalar does not change the normalized dense size. -/
@@ -194,6 +239,23 @@ def divScalarImpl [Zero R] [DecidableEq R] [Div R]
     (p : DensePoly R) (b : R) : DensePoly R :=
   if b = 0 then 0 else
     ofCoeffs (p.toArray.map (fun a => a / b))
+
+/-- `divScalarImpl` in a monad, running `tick` before each coefficient division. With
+`tick = pure ()` in `Id` it is `divScalarImpl` (`divScalarM_pure`). -/
+def divScalarM {m : Type u → Type v} [Monad m] [Zero R] [DecidableEq R] [Div R]
+    (tick : m PUnit) (p : DensePoly R) (b : R) : m (DensePoly R) :=
+  if b = 0 then pure 0 else do
+    let cs ← p.toArray.mapM fun a => do
+      tick
+      pure (a / b)
+    pure (ofCoeffs cs)
+
+theorem divScalarM_pure [Zero R] [DecidableEq R] [Div R] (p : DensePoly R) (b : R) :
+    Id.run (divScalarM (pure PUnit.unit) p b) = divScalarImpl p b := by
+  unfold divScalarM divScalarImpl
+  by_cases hb : b = 0
+  · simp only [hb, ite_true]; rfl
+  · simp [hb]
 
 /-- The list specification and array implementation of scalar division agree. -/
 theorem divScalar_eq_divScalarImpl [Zero R] [DecidableEq R] [Div R]

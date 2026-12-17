@@ -233,9 +233,9 @@ def preferPoint (pt : Kron.Point) (squares : Nat) : Bool :=
 the substitution when an input is linear (`linearRes`), and `none` with the Laplace resultant
 when `produce`'s certificate is rejected (a constant input, or exponents beyond the packing
 bounds). The certificate is checked at its point when `preferPoint` says so, and in packed
-monomials otherwise or if the point rejects it. Runs `tick` first, before and through each
-check (`checkForM`) and as `laplaceM` in the fallback (one tick before Brown's sequence when it
-runs, none inside it). -/
+monomials otherwise or if the point rejects it. Runs `tick` first, through Brown's sequence of
+the certificate (`produceM`), before and through each check (`checkForM`), and as `laplaceM` in
+the fallback (one tick before Brown's sequence when it runs, none inside it). -/
 def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
     m (Option Witness × KPoly) := do
   tick
@@ -245,7 +245,7 @@ def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Pol
   | some r => return (none, r)
   | none =>
     let ordered := g.size ≤ f.size
-    let cert := if ordered then produce f g else produce g f
+    let cert ← if ordered then produceM tick f g else produceM tick g f
     let packed : Witness := ⟨cf, cg, cert, none⟩
     let (a, b) := if ordered then (cf, cg) else (cg, cf)
     let pt := Kron.pointFor k a b cert

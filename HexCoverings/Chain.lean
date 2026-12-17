@@ -645,6 +645,63 @@ def produce (f g : DensePoly (Poly k)) : Cert :=
     let g₃ := scaleImpl (negOnePow (δ + 1)) p
     ⟨MvPoly.Kernel.toList h₂, coeffLists g₃, produceSteps g g₃ h₂ (g.size + 1)⟩
 
+open DensePoly in
+/-- `produceSteps` in a monad, running `tick` before each step and through its scale
+(`divExpM`), pseudo-remainder (`DensePoly.pseudoDivModM`), divisor (`powNatM`, and before
+each of its two products) and exact division (`DensePoly.divScalarM`). With
+`tick = pure ()` in `Id` it is `produceSteps` (`produceStepsM_pure`). -/
+def produceStepsM {m : Type → Type} [Monad m] (tick : m Unit)
+    (prev curr : DensePoly (Poly k)) (hPrev : Poly k) : Nat → m (List Step)
+  | 0 => pure []
+  | fuel + 1 => do
+    tick
+    let δ := prev.size - curr.size
+    let hCurr ← divExpM tick curr.leadingCoeff hPrev δ
+    if curr.size == 1 then return [⟨MvPoly.Kernel.toList hCurr, []⟩]
+    let p := (← DensePoly.pseudoDivModM tick prev curr).2
+    if p.isZero then return [⟨MvPoly.Kernel.toList hCurr, []⟩]
+    let s ← powNatM tick hPrev δ
+    tick
+    let a := negOnePow (δ + 1) * prev.leadingCoeff
+    tick
+    let next ← DensePoly.divScalarM tick p (a * s)
+    return ⟨MvPoly.Kernel.toList hCurr, coeffLists next⟩ ::
+      (← produceStepsM tick curr next hCurr fuel)
+
+theorem produceStepsM_pure (prev curr : DensePoly (Poly k)) (hPrev : Poly k) (fuel : Nat) :
+    Id.run (produceStepsM (pure ()) prev curr hPrev fuel) = produceSteps prev curr hPrev fuel := by
+  induction fuel generalizing prev curr hPrev with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [produceStepsM, produceSteps, beq_iff_eq]
+    by_cases h1 : curr.size = 1
+    · simp [h1, divExpM_pure]
+    by_cases h2 : (DensePoly.pseudoDivMod prev curr).2.isZero = true
+    · simp [h1, h2, divExpM_pure, DensePoly.pseudoDivModM_pure]
+    · simp [h1, h2, divExpM_pure, DensePoly.pseudoDivModM_pure, powNatM_pure,
+        DensePoly.divScalarM_pure, ih]
+
+open DensePoly in
+/-- `produce` in a monad, running `tick` first and through its scale (`powNatM`),
+pseudo-remainder (`DensePoly.pseudoDivModM`) and later steps (`produceStepsM`). With
+`tick = pure ()` in `Id` it is `produce` (`produceM_pure`). -/
+def produceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
+    m Cert := do
+  tick
+  let δ := f.size - g.size
+  let h₂ ← powNatM tick g.leadingCoeff δ
+  let p := (← DensePoly.pseudoDivModM tick f g).2
+  if p.isZero then return ⟨MvPoly.Kernel.toList h₂, [], []⟩
+  let g₃ := DensePoly.scaleImpl (negOnePow (δ + 1)) p
+  return ⟨MvPoly.Kernel.toList h₂, coeffLists g₃, ← produceStepsM tick g g₃ h₂ (g.size + 1)⟩
+
+theorem produceM_pure (f g : DensePoly (Poly k)) :
+    Id.run (produceM (pure ()) f g) = produce f g := by
+  simp only [produceM, produce]
+  by_cases h : (DensePoly.pseudoDivMod f g).2.isZero = true
+  · simp [h, powNatM_pure, DensePoly.pseudoDivModM_pure]
+  · simp [h, powNatM_pure, DensePoly.pseudoDivModM_pure, produceStepsM_pure]
+
 end Producer
 
 /-! # Examples -/
