@@ -27,6 +27,11 @@ DEFAULT_HOST = "dev-desktop"
 
 LEAN_BENCH_HOST_ENV = "LEAN_BENCH_HOST"
 
+# An EC2-style internal hostname, `ip-10-0-0-1` optionally followed by a
+# domain such as `.us-west-2.compute.internal`. `phase6_compare.scrub_text`
+# replaces it with `host()`; `scripts/ci/check_bench_records.py` rejects it.
+EC2_HOST = r"\bip-\d+-\d+-\d+-\d+(?:\.[\w-]+)*"
+
 
 def host() -> str:
     """The label recorded for the measuring machine."""

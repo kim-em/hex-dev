@@ -6,9 +6,13 @@ It must carry the neutral host label of `scripts/bench/neutral.py` rather
 than a hostname, and repository-relative or `~/...` paths rather than
 absolute paths under a home directory. This scans every tracked file under the directory,
 including the members (contents and names) of committed tar, gzip, xz and
-zip archives, for:
+zip archives, and every file and member name, for:
 
 * an internal desktop hostname (`dev-dsk-...`);
+* an EC2-style internal hostname (`ip-N-N-N-N`, optionally with a domain such as
+  `.<region>.compute.internal`), wherever it starts at an ASCII word boundary, so
+  also inside a hyphenated name such as `node-ip-...`, and whatever follows
+  the last number; the pattern is `neutral.EC2_HOST`;
 * a path under `/local/home/`;
 * a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`;
 * a tar member whose owner or group is not root: its user and group names
@@ -39,20 +43,40 @@ from functools import partial
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.bench.neutral import EC2_HOST  # noqa: E402
+
 DIRECTORY = "reports"
 PUBLIC_HOMES = ("runner", "conda", "demin")
 _PUBLIC = sorted({h[:n] for h in PUBLIC_HOMES for n in range(1, len(h) + 1)}, key=len, reverse=True)
 PATTERN = re.compile(
-    rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*"
-    % b"|".join(re.escape(h.encode()) for h in _PUBLIC))
+    rb"dev-dsk-[A-Za-z0-9]|/local/home/|/home/(?!(?:%s)(?![A-Za-z0-9_.-]))[A-Za-z_][A-Za-z0-9_.-]*|%s"
+    % (b"|".join(re.escape(h.encode()) for h in _PUBLIC), EC2_HOST.encode()))
 NEUTRAL_OWNERS = ("", "root", "0")
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.(gz|xz|bz2)|gz|xz|bz2|zip)$")
 
 
+EC2 = re.compile(EC2_HOST.encode())
+# ASCII, so the label redactor sees the same word boundaries as the bytes scan.
+EC2_LABEL = re.compile(EC2_HOST, re.ASCII)
+
+
+def redact(label: str) -> str:
+    """`label` with any EC2-style hostname (as in an archive member name) hidden."""
+    return EC2_LABEL.sub("ip-...", label)
+
+
 def findings(name: str, data: bytes) -> list[str]:
     match = PATTERN.search(data)
-    # Print only a prefix, so a failing public CI log does not repeat the leak.
-    return [f"{name}: {match.group()[:16].decode(errors='replace')}..."] if match else []
+    if not match:
+        return []
+    # Print only a category or a prefix, so a failing public CI log does not
+    # repeat the leak: a 16-byte prefix already spells out a short EC2 name,
+    # also when it follows `/home/`.
+    if EC2.search(match.group()):
+        return [f"{redact(name)}: EC2-style hostname ip-..."]
+    return [f"{redact(name)}: {match.group()[:16].decode(errors='replace')}..."]
 
 
 def owner_findings(label: str, member: tarfile.TarInfo) -> list[str]:
@@ -62,7 +86,7 @@ def owner_findings(label: str, member: tarfile.TarInfo) -> list[str]:
     ids = [member.uid, member.gid, pax.get("uid", "0"), pax.get("gid", "0")]
     neutral = all(n in NEUTRAL_OWNERS for n in names) and all(str(i) == "0" for i in ids)
     # Do not print the owner: a failing public CI log would repeat the leak.
-    return [] if neutral else [f"{label}: owner is not root (repack with --owner=0 --group=0 --numeric-owner)"]
+    return [] if neutral else [f"{redact(label)}: owner is not root (repack with --owner=0 --group=0 --numeric-owner)"]
 
 
 def scan_archive(path: Path, data: bytes) -> list[str]:
@@ -86,16 +110,27 @@ def scan_archive(path: Path, data: bytes) -> list[str]:
 
 
 def scan(name: str, root: Path = ROOT) -> list[str]:
+    """Findings for the tracked file `name`: its path, then its contents."""
+    return findings(name, name.encode()) + scan_contents(name, root)
+
+
+def scan_contents(name: str, root: Path = ROOT) -> list[str]:
     path = root / name
     try:
         data = path.read_bytes()
     except (FileNotFoundError, IsADirectoryError):
         return []
+    except OSError as error:
+        # The message repeats the path; print only the redacted name and the type.
+        return [f"{redact(name)}: unreadable ({type(error).__name__})"]
     if ARCHIVE.search(name):
         try:
             return scan_archive(Path(name), data)
-        except (tarfile.TarError, zipfile.BadZipFile, OSError, EOFError, lzma.LZMAError) as error:
-            return [f"{name}: unreadable archive ({error})"]
+        except (tarfile.TarError, zipfile.BadZipFile, OSError, EOFError, lzma.LZMAError,
+                RuntimeError) as error:
+            # Print only the error type: messages can quote member names (an
+            # encrypted ZIP member raises RuntimeError), escaped past redaction.
+            return [f"{redact(name)}: unreadable archive ({type(error).__name__})"]
     return findings(name, data)
 
 

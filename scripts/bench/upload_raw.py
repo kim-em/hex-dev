@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from scripts.bench import fetch_raw  # noqa: E402
-from scripts.ci.check_bench_records import scan  # noqa: E402
+from scripts.ci.check_bench_records import findings, redact, scan  # noqa: E402
 
 
 def remote_assets() -> dict[str, int]:
@@ -107,11 +107,13 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"{source} is not under {args.manifest.parent}; give --as PATH")
         if path == fetch_raw.MANIFEST.name:
             raise SystemExit("the manifest itself is not a raw file")
-        hits = scan(os.path.relpath(source.resolve(), ROOT))
+        # The manifest path names the published asset, so it is checked too.
+        hits = findings(path, path.encode()) + scan(os.path.relpath(source.resolve(), ROOT))
         if hits:
             for hit in hits:
                 print(f"identifying string: {hit}", file=sys.stderr)
-            raise SystemExit(f"{source}: repack without identifying strings (scripts/bench/neutral.py)")
+            raise SystemExit(f"{redact(str(source))}: repack without identifying strings "
+                             "(scripts/bench/neutral.py)")
         with source.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         entry = fetch_raw.Entry(path, digest, source.stat().st_size, fetch_raw.asset_url(path))

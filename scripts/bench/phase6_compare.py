@@ -53,7 +53,7 @@ import time
 
 os.environ.setdefault("HEX_BENCH_HOST", "shared-host")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from neutral import host as neutral_host, neutral_text  # noqa: E402
+from neutral import EC2_HOST, host as neutral_host, neutral_text  # noqa: E402
 
 THRESHOLD = 1.10
 ORDERS = {2: ("AB", "BA"), 4: ("AB", "BA", "AB", "BA")}
@@ -68,7 +68,7 @@ def registrations(exe: str) -> list[str]:
 
 def scrub_text(text: str) -> str:
     text = neutral_text(text)
-    return re.sub(r"\bip-\d+-\d+-\d+-\d+(\.[\w-]+)*", neutral_host(), text)
+    return re.sub(EC2_HOST, neutral_host(), text)
 
 
 def scrub_json(path: Path) -> None:
