@@ -14,8 +14,8 @@ import HexCoverings.Literal
 Paired timing harness for shared root isolation in export. Each case searches once (untimed),
 then times the export alone: `Covering.refutation` under Collins' and McCallum's operators and
 `Cert.refutation`. The cases are `atoms k` (one level with `Θ(k)` cells), `shift k` (the same
-cells in `y - x`, over a sector of `x`), `surd k` (`shift k` over the section `x = √2`) and the
-HexCoverings corpus. HexCAD cases time `certify` end to end. Usage:
+cells in `y - x`, over the sector `x > 0`), `surd k` (`shift k` with `x > 0` replaced by
+`x² = 2`) and the HexCoverings corpus. HexCAD cases time `certify` end to end. Usage:
 `hexcoverings_export_time <trial> <order> <arm>`; one CSV line `trial,order,arm,case,ns,result`
 per case. The result is a hash of the exported certificate's Lean literal (for HexCAD, the
 operator and cell counts), with no commas.
@@ -40,8 +40,9 @@ def shiftK (k : Nat) : QF 2 :=
     (List.range k).map fun (i : Nat) => at' ((y - x - c i) * (y - x - c ((i : Int) + 1))) .gt
   atoms.foldr (fun a acc => .and a acc) .tt
 
-/-- `shift k` over the section `x = √2`: the `y` facts bracket an irrational prefix, and `x² - 2`
-bounds the path cell, so every point below it carries its fact. -/
+/-- `shift k` with `x > 0` replaced by `x² = 2`: the `y` facts bracket an irrational prefix, and
+`x² - 2` bounds the path cells (the sections `x = ±√2`), so every point below them carries its
+fact. -/
 def surdK (k : Nat) : QF 2 :=
   let x : RealFormula.Poly 2 := MvPoly.X 0
   let y : RealFormula.Poly 2 := MvPoly.X 1

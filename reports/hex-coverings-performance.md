@@ -475,29 +475,32 @@ is recorded as an observation only, since its count leaves out the `ofRat` const
 
 ## Export root isolation
 
-Export once isolated a member's roots afresh in every fact (`factOf`): a covering with
-`p` points and `r` requests ran `p · r` isolations where one per family member suffices.
-Export now isolates each member once per covering and shares the roots (hex-coverings
-§ Search, termination and fall-through). Paired AB/BA runs, 6 trials on one leased CPU, arm A
-main and arm B the change, time the export alone, including rendering the certificate's
-Lean literal and hashing it (`reports/data/hexcoverings-shared-roots`, `ExportTime.lean`).
-Medians of the paired B/A ratio, from `summary-2.txt`:
+Export isolated each family member's roots once for the covering's stack and then again in
+every fact that needed a bracket (`factOf`), so a covering with `p` points and `r` requested
+facts per point could run up to `p · r` further isolations. Export now isolates each member
+once per covering and passes those roots to every fact (hex-coverings § Search, termination
+and fall-through). Paired AB/BA runs, 6 trials on one leased CPU, arm A main and arm B the
+change (`reports/data/hexcoverings-shared-roots`, `ExportTime.lean`). For the refutation
+formats the timed interval is the export call plus rendering the certificate's Lean literal
+and hashing it; HexCAD's `certify` is timed end to end. Medians of the paired B/A ratio, from
+`summary-2.txt`:
 
 | case | Collins | McCallum | `Cert` format |
 |---|---|---|---|
 | `atoms 128` (one level, 128 interval atoms) | 0.574 | 0.575 | 0.575 |
-| `shift 32` (the same in `y - x`, over a sector of `x`) | 0.700 | 0.703 | 0.700 |
-| `surd 32` (`shift 32` over the sections `x² = 2`) | 0.243 | 0.245 | 0.238 |
+| `shift 32` (the same in `y - x`, over the sector `x > 0`) | 0.700 | 0.703 | 0.700 |
+| `surd 32` (`shift 32` with `x > 0` replaced by `x² = 2`) | 0.243 | 0.245 | 0.238 |
 
-In `surd k` every `y` fact brackets over an irrational prefix and the `x` sections bound
-the path cells, so the shared isolations are the expensive ones; the ratio falls from 0.33
-at `k = 8` to 0.24 at `k = 32`. The remaining time is fact construction, `p · r` facts,
-which is the certificate's size. Over the refutation corpus cases whose arm-A median is at
-least 5 ms the median ratio is 0.60 (0.49 to 0.79); HexCAD's `certify` over the same cutoff
-takes 0.76 (0.69 to 0.90), and 0.78 (0.69 to 0.91) over all its cases. No case was slower.
-In every pair both arms produced the same refutation literal hash, and for HexCAD the same
-operator and cell counts; the committed fixtures and kernel modules regenerate
-byte-identical.
+In `surd k` the `y` facts bracket over an irrational prefix and the sections `x = ±√2` bound
+the path cells, so the isolations that are now shared are expensive; the ratio falls from
+0.33 at `k = 8` to 0.24 at `k = 32`. These runs do not attribute the remaining time. Over the
+refutation corpus cases whose arm-A median is at least 5 ms the median ratio is 0.60 (0.49 to
+0.79); HexCAD's `certify` over the same cutoff takes 0.76 (0.69 to 0.90), and 0.78 (0.69 to
+0.91) over all its cases. Above the 5 ms cutoff no case's median ratio in the second run
+exceeds 0.90; below it the ratios are noise around 1 (for example 1.003 for `random3-7` in the
+`Cert` format, and the near-zero `constant-false` exports in the first run). In every pair both
+arms produced the same refutation literal hash, and for HexCAD the same operator and cell
+counts; the committed fixtures and kernel modules regenerate byte-identical.
 
 ## Certificate bytes
 

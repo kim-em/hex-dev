@@ -484,8 +484,9 @@ the timings attribute no cost to coverage.
 Every exporter (both refutation formats and HexCAD's) isolates the roots of
 each family member once per covering, over the covering's prefix
 (`rootsOverM`), and passes them in each request (`Cert.Request`) to every fact
-for that member at the covering's chain points and children. `factOf` takes the
-roots and does not isolate. In the two refutation formats a point also carries
+for that member at the covering's chain points and children; HexCAD isolates a
+nullified member's Lazard evaluation in its place. `factOf` takes the roots and
+does not isolate. In the two refutation formats a point also carries
 facts for the members that bound its ancestors' cells; those roots are kept with
 the ancestor (`LevelInfo.roots`, `pathRequests`), so they are isolated once, at
 the ancestor's covering. A covering therefore runs one isolation per family
