@@ -232,7 +232,7 @@ theorem nodeCountCut_eq : ∀ (k : Nat) (φ : Formula), nodeCountCut k φ = node
     simp only [nodeCountCut, nodeCount, nodeCountCut_eq k p, nodeCountCut_eq k q]
 
 /-- `nodeCount` at bounded native stack (`nodeCount_eq_nodeCountImpl`). -/
-def nodeCountImpl (φ : Formula) : Nat := nodeCountCut 64 φ
+@[inline] def nodeCountImpl (φ : Formula) : Nat := nodeCountCut 64 φ
 
 @[csimp] theorem nodeCount_eq_nodeCountImpl : @nodeCount = @nodeCountImpl := by
   funext φ; exact (nodeCountCut_eq 64 φ).symm
@@ -269,7 +269,7 @@ theorem termCountCut_eq : ∀ (k : Nat) (φ : Formula), termCountCut k φ = term
     simp only [termCountCut, termCount, termCountCut_eq k p, termCountCut_eq k q]
 
 /-- `termCount` at bounded native stack (`termCount_eq_termCountImpl`). -/
-def termCountImpl (φ : Formula) : Nat := termCountCut 64 φ
+@[inline] def termCountImpl (φ : Formula) : Nat := termCountCut 64 φ
 
 @[csimp] theorem termCount_eq_termCountImpl : @termCount = @termCountImpl := by
   funext φ; exact (termCountCut_eq 64 φ).symm
@@ -307,7 +307,7 @@ theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
     simp only [polysCut, polysOnto, polysCut_eq k p, polysCut_eq k q]
 
 /-- `polysOnto` at bounded native stack (`polysOnto_eq_polysOntoImpl`). -/
-def polysOntoImpl (φ : Formula) (acc : List ListPoly) : List ListPoly := polysCut 64 φ acc
+@[inline] def polysOntoImpl (φ : Formula) (acc : List ListPoly) : List ListPoly := polysCut 64 φ acc
 
 @[csimp] theorem polysOnto_eq_polysOntoImpl : @polysOnto = @polysOntoImpl := by
   funext φ acc; exact (polysCut_eq 64 φ acc).symm
@@ -370,7 +370,7 @@ theorem lastDegreeCut_eq (n : Nat) :
     simp only [lastDegreeCut, lastDegree, lastDegreeCut_eq n k p, lastDegreeCut_eq n k q]
 
 /-- `lastDegree` at bounded native stack (`lastDegree_eq_lastDegreeImpl`). -/
-def lastDegreeImpl (n : Nat) (φ : Formula) : Nat := lastDegreeCut n 64 φ
+@[inline] def lastDegreeImpl (n : Nat) (φ : Formula) : Nat := lastDegreeCut n 64 φ
 
 @[csimp] theorem lastDegree_eq_lastDegreeImpl : @lastDegree = @lastDegreeImpl := by
   funext n φ; exact (lastDegreeCut_eq n 64 φ).symm
@@ -463,7 +463,7 @@ theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = norm
     simp only [normalizeCut, normalizeAtoms, normalizeCut_eq k p, normalizeCut_eq k q]
 
 /-- `normalizeAtoms` at bounded native stack (`normalizeAtoms_eq_normalizeAtomsImpl`). -/
-def normalizeAtomsImpl (φ : Formula) : Formula := normalizeCut 64 φ
+@[inline] def normalizeAtomsImpl (φ : Formula) : Formula := normalizeCut 64 φ
 
 @[csimp] theorem normalizeAtoms_eq_normalizeAtomsImpl : @normalizeAtoms = @normalizeAtomsImpl := by
   funext φ; exact (normalizeCut_eq 64 φ).symm
@@ -854,7 +854,7 @@ theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ 
   | succ k ih => intro φ ψ; cases φ <;> cases ψ <;> simp [cmpCut, cmp, ih]
 
 /-- `cmp` at bounded native stack (`cmp_eq_cmpImpl`). -/
-def cmpImpl (φ ψ : Formula) : Ordering := cmpCut 64 φ ψ
+@[inline] def cmpImpl (φ ψ : Formula) : Ordering := cmpCut 64 φ ψ
 
 @[csimp] theorem cmp_eq_cmpImpl : @cmp = @cmpImpl := by
   funext φ ψ; exact (cmpCut_eq 64 φ ψ).symm

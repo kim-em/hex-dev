@@ -167,7 +167,7 @@ theorem rankedCut_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → 
 /-- `ranked` at native stack independent of the number of coordinates
 (`ranked_eq_rankedImpl`). Each rank still runs `pivot`, whose walk of `φ` is not covered
 here. -/
-def rankedImpl (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) (i : Nat)
+@[inline] def rankedImpl (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) (i : Nat)
     (ss : List Nat) (k : Nat) : List ((Nat × Nat × Nat) × Nat) :=
   rankedCut q m n φ deg 64 i ss k
 

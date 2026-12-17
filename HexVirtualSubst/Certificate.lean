@@ -127,7 +127,7 @@ theorem signCut_eq (σ : ListPoly → Int) :
     simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ k q]
 
 /-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
-def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
+@[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
 
 @[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
   funext σ φ; exact (signCut_eq σ 64 φ).symm
@@ -449,10 +449,10 @@ theorem andCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
   | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .or .., _ => rfl
 
 /-- `disjunctsOnto` at bounded native stack (`disjunctsOnto_eq_disjunctsOntoImpl`). -/
-def disjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := orCut 64 φ acc
+@[inline] def disjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := orCut 64 φ acc
 
 /-- `conjunctsOnto` at bounded native stack (`conjunctsOnto_eq_conjunctsOntoImpl`). -/
-def conjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := andCut 64 φ acc
+@[inline] def conjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := andCut 64 φ acc
 
 @[csimp] theorem disjunctsOnto_eq_disjunctsOntoImpl : @disjunctsOnto = @disjunctsOntoImpl := by
   funext φ acc; exact (orCut_eq 64 φ acc).symm
@@ -565,7 +565,7 @@ theorem modifyCut_eq (f : Formula → Option Formula) (k : Nat) :
     rcases path with _ | ⟨_ | _ | i, path⟩ <;> cases φ <;> simp [modifyCut, modifyAt, ih]
 
 /-- `modifyAt` at native stack independent of the path length (`modifyAt_eq_modifyAtImpl`). -/
-def modifyAtImpl (f : Formula → Option Formula) (path : List Nat) (φ : Formula) :
+@[inline] def modifyAtImpl (f : Formula → Option Formula) (path : List Nat) (φ : Formula) :
     Option Formula :=
   modifyCut f 64 path φ
 
@@ -755,7 +755,7 @@ theorem modifyCCut_eq (f : Formula → Edit) (k : Nat) :
     rcases path with _ | ⟨_ | _ | i, path⟩ <;> cases φ <;> simp [modifyCCut, modifyC, ih]
 
 /-- `modifyC` at native stack independent of the path length (`modifyC_eq_modifyCImpl`). -/
-def modifyCImpl (f : Formula → Edit) (path : List Nat) (φ : Formula) : Edit :=
+@[inline] def modifyCImpl (f : Formula → Edit) (path : List Nat) (φ : Formula) : Edit :=
   modifyCCut f 64 path φ
 
 @[csimp] theorem modifyC_eq_modifyCImpl : @modifyC = @modifyCImpl := by
