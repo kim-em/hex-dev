@@ -64,7 +64,7 @@ precision, so constants and exact cancellations do not shift by an unused
 endpoint exponent. Zero coefficients retain the signed precision without
 materializing powers of two, including at enormous integral endpoints.
 The accumulator is destructured once rather than projected at each use, which
-keeps kernel reduction of the fold shallow. -/
+keeps the kernel's recursion depth on the fold small. -/
 @[expose] def hornerDyadic (n e c : Int) (acc : Int × Int) : Int × Int :=
   let (a, prec) := acc
   if a = 0 then (c, 0)
@@ -83,10 +83,11 @@ dyadic arithmetic normalizes intermediate values to avoid accumulating
 cancellable powers of two.
 Coefficients are stored in ascending degree order.
 
-The folds run over the coefficient list so that kernel reduction is linear in
-the degree; compiled code uses the array folds of `evalDyadicImpl`. -/
+The folds run over the coefficient list, so kernel reduction takes one Horner
+step per coefficient; the kernel unfolds `Array.foldr` with quadratic cost.
+Compiled code runs the array folds of `evalDyadicImpl`. -/
 @[expose]
-def evalDyadic (p : ZPoly) (x : Dyadic) : Dyadic :=
+noncomputable def evalDyadic (p : ZPoly) (x : Dyadic) : Dyadic :=
   let (n, e) := match x with
     | .zero => (0, 0)
     | .ofOdd n e _ => (n, e)

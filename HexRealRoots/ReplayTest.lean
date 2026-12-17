@@ -59,10 +59,11 @@ example : orderedAdjacent (p := DensePoly.ofCoeffs #[(-1 : Int), 0, 1])
 
 /-- A degree-1024 polynomial, `∑_{i ≤ 1024} ((i mod 7) − 3) xⁱ`, built from a list so
 that the kernel constructs it in linear time. Certificates evaluate
-`ZPoly.evalDyadic` by kernel reduction, so its cost there must be linear in the
-degree. The checks below run under a fixed kernel heartbeat budget, several
-times what the linear folds need; a quadratic fold exceeds it and a deeply
-nested one fails with `(kernel) deep recursion detected`. -/
+`ZPoly.evalDyadic` by kernel reduction, so it must take one Horner step per
+coefficient there. The checks below run under a fixed kernel heartbeat budget,
+several times what the list folds need; an `Array.foldr` traversal, which the
+kernel unfolds with quadratic cost, exceeds it, and a deeply nested accumulator
+fails with `(kernel) deep recursion detected`. -/
 def evalPoly : ZPoly :=
   DensePoly.ofCoeffs ((List.range 1025).map fun i => ((i % 7 : Nat) : Int) - 3).toArray
 

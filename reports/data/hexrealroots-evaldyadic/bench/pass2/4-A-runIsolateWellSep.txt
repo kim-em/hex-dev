@@ -1,0 +1,13 @@
+Hex.RealRootsBench.runIsolateWellSep    expected complexity: n ^ 4    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=00b5cd9, 2026-12-17T21:27:29Z, host=redacted
+  param  per-call   repeats  C
+      4  83.013 µs  ×2^10    C=324.271 †
+      8   1.215 ms  ×2^6     C=296.565
+     12   5.259 ms  ×2^4     C=253.637
+     16  17.021 ms  ×2^2     C=259.721
+     20  36.641 ms  ×2^1     C=229.007
+     24  72.330 ms  ×2^0     C=218.008
+  verdict: inconclusive (cMin=218.008, cMax=296.565, β=-0.263, looks faster than declared by ~n^0.263)
+  per-spawn floor (harness self-measurement): 36.797 ms
+  peak RSS: 72_264 kB..73_304 kB (across 6 ok row(s))
+exported to bench/4-A-runIsolateWellSep.json
