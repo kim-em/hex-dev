@@ -54,41 +54,81 @@ def searchLimits (limits : Limits) : Limits :=
 def leadExponents (table : MonomialTable) (basis : Array BasisElement) : Array (Array Nat) :=
   basis.map fun g => table.exponentsAt (g.polynomial.monomial 0)
 
-/-- Whether every variable has a pure power among the leading monomials, so
-that the staircase is finite. -/
-def finite (n : Nat) (leads : Array (Array Nat)) : Bool := Id.run do
-  let mut seen := Array.replicate n false
-  for e in leads do
-    let mut support := 0
-    let mut last := 0
-    for i in [:e.size] do
-      if e[i]! != 0 then
-        support := support + 1
-        last := i
-    if support == 1 then seen := seen.set! last true
-  return seen.all id
+/-- The variable of which the interned monomial `id` is a positive pure power.
+Its support mask has a single bit `b` exactly when its support lies among the
+variables `≡ b (mod 64)`, and the power is the one whose exponent is the
+degree. -/
+private def purePower (table : MonomialTable) (id : Nat) : Option Nat :=
+  let m := table.mask id
+  let d := table.degree id
+  if d == 0 || m &&& (m - 1) != 0 then none else go m.log2.toNat d (table.arity / 64 + 1)
+where
+  go (i d : Nat) : Nat → Option Nat
+    | 0 => none
+    | fuel + 1 =>
+      if i ≥ table.arity then none
+      else if (table.exponent id i).toNat == d then some i
+      else go (i + 64) d fuel
 
-/-- A basis entry whose leading monomial divides `v`. -/
-private def divisor (leads : Array (Array Nat)) (degrees : Array Nat) (v : Array Nat)
-    (degree : Nat) : Option Nat := Id.run do
-  for j in [:leads.size] do
-    if degrees[j]! ≤ degree then
-      let e := leads[j]!
-      let mut ok := true
-      for c in [:e.size] do
-        if e[c]! > v[c]! then
-          ok := false
-          break
-      if ok then return some j
+/-- Whether every one of the `n` variables has a pure power among the leading
+monomials of `basis`, so that the staircase is finite. Reads only the degree,
+support mask and at most a few exponents of each leading monomial, and stops
+once every variable is seen. -/
+def finite (n : Nat) (table : MonomialTable) (basis : Array BasisElement) : Bool :=
+  go 0 (Array.replicate n false) 0
+where
+  go (j : Nat) (seen : Array Bool) (count : Nat) : Bool :=
+    if count ≥ n then true
+    else if h : j < basis.size then
+      match purePower table (basis[j].polynomial.monomial 0) with
+      | some i =>
+        if h' : i < seen.size then
+          if seen[i] then go (j + 1) seen count else go (j + 1) (seen.set i true) (count + 1)
+        else go (j + 1) seen count
+      | none => go (j + 1) seen count
+    else false
+  termination_by basis.size - j
+
+/-- Whether the exponent vector `e` divides `v`. -/
+@[inline] private def dividesExponents (e v : Array Nat) : Bool := Id.run do
+  for c in [:e.size] do
+    if e[c]! > v[c]! then return false
+  return true
+
+/-- The first entry `j` of `candidates` whose leading monomial divides `v`. -/
+private def divisor (leads : Array (Array Nat)) (degrees : Array Nat) (candidates : Array Nat)
+    (v : Array Nat) (degree : Nat) : Option Nat := Id.run do
+  for j in candidates do
+    if degrees[j]! ≤ degree && dividesExponents leads[j]! v then return some j
   return none
 
+/-- The leading monomials by variable and exponent: entry `[i][e]` lists, in
+increasing order, the `j` with `leads[j]` of exponent `e` in `x_i`, for
+`0 < e ≤ bound`. -/
+private def buckets (n bound : Nat) (leads : Array (Array Nat)) : Array (Array (Array Nat)) :=
+  Id.run do
+  let mut table : Array (Array (Array Nat)) := Array.replicate n #[]
+  for j in [:leads.size] do
+    let e := leads[j]!
+    for i in [:min n e.size] do
+      let x := e[i]!
+      if x != 0 && x ≤ bound then
+        table := table.modify i fun row =>
+          let row := if row.size ≤ x then row ++ Array.replicate (x + 1 - row.size) #[] else row
+          row.modify x (·.push j)
+  return table
+
 /-- The staircase, at most `cap` monomials in breadth-first order from `0`, with
-its reasons and position index. -/
+its reasons and position index. A leading monomial dividing `b · x_i` for `b`
+in the staircase does not divide `b`, so its exponent in `x_i` is that of
+`b · x_i`, at most `cap`; only that bucket is searched, and its first divisor
+is the first over all leading monomials. -/
 def staircase (n cap : Nat) (leads : Array (Array Nat)) :
     Option (Array (Array Nat) × Array Nat × Std.HashMap (Array Nat) Nat) := Id.run do
   let degrees := leads.map fun e => e.foldl (· + ·) 0
   let zero := Array.replicate n 0
-  if (divisor leads degrees zero 0).isSome then return none
+  if (divisor leads degrees (Array.range leads.size) zero 0).isSome then return none
+  let byExponent := buckets n cap leads
   let mut B : Array (Array Nat) := #[zero]
   let mut index : Std.HashMap (Array Nat) Nat := ({} : Std.HashMap (Array Nat) Nat).insert zero 0
   let mut reasons : Array Nat := #[]
@@ -101,7 +141,7 @@ def staircase (n cap : Nat) (leads : Array (Array Nat)) :
       match index[v]? with
       | some j => reasons := reasons.push (2 * j)
       | none =>
-        match divisor leads degrees v degree with
+        match divisor leads degrees (byExponent[i]!.getD v[i]! #[]) v degree with
         | some j => reasons := reasons.push (2 * j + 1)
         | none =>
           if B.size ≥ cap then return none
@@ -352,7 +392,7 @@ def outcome (context : Context) (limits : Limits) (generators : Array RawPolynom
     (basis : Array BasisElement) (cache : ReducerCache) (pending : Nat)
     (scratch : Workspace) : Bool × Nat :=
   let leads := basis.map (·.polynomial.monomial 0)
-  if !finite context.variables (leadExponents scratch.table basis) then (false, 0) else
+  if !finite context.variables scratch.table basis then (false, 0) else
   match (search context (searchLimits limits) generators basis cache
       pending (context.variables - 1)).run scratch with
   | (.ok (some w, dense), after) =>
