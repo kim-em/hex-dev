@@ -283,6 +283,41 @@ class CactusTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "neither an earlier frame"):
                     cactus.load(self.with_frame(root / f"bad{i}", parent(), order=10, **entry))
 
+    def test_method2_rebuilt_previous(self):
+        """A rebuild of the previous frame's commit on a new host restarts the chain."""
+        def rebuilt(previous_sha="9" * 64, mark=True):
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee",
+                                previous_sha=previous_sha)
+            if mark:
+                files["frame.json"]["previous_rebuilt"] = True
+            return files
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "ok").mkdir()
+            records = self.with_frame(root / "ok", rebuilt())
+            new = cactus.load(records)["frames"][-1]
+            self.assertEqual((new["previous"], new["previous_rebuilt"]), ("1" * 40, True))
+            self.assertTrue(math.isclose(new["step"]["balanced"], 0.75, rel_tol=1e-6))
+            self.assertIsNone(new["chained"])
+            # the next frame chains from the rebuilt frame's own executable
+            files = frame_files(hex_scale=1.5, previous_scale=1.5, fingerprint="eeeeeeeeeeee",
+                                previous_sha="e" * 64)
+            files["frame.json"]["previous_commit"] = "2" * 40
+            digest = write_capsule(root / "ok" / "raw" / "frame3.tar.xz", "frame3", files)
+            value = json.loads(records.read_text())
+            value["frames"].append(dict(capsule="raw/frame3.tar.xz", capsule_sha256=digest, campaign="msolve",
+                                        commit="3" * 40, pr=103, date="2026-01-04", order=3, subject="perf: z",
+                                        harness="h"))
+            records.write_text(json.dumps(value))
+            self.assertIsNotNone(cactus.load(records)["frames"][-1]["chained"])
+            (root / "unmarked").mkdir()
+            with self.assertRaisesRegex(ValueError, "not the Hex of an earlier frame"):
+                cactus.load(self.with_frame(root / "unmarked", rebuilt(mark=False)))
+            (root / "same").mkdir()
+            with self.assertRaisesRegex(ValueError, "marked rebuilt but is the recorded executable"):
+                cactus.load(self.with_frame(root / "same", rebuilt("c" * 64)))
+
     def test_limits_revision(self):
         """A revision re-measures a frame's limit-stopped inputs under the new limits."""
         def revision(compute="e" * 64, coverage=("kat8",)):
