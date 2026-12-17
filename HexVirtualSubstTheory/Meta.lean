@@ -305,29 +305,23 @@ def placements (m : Nat) (ps : List (Nat × Nat)) : List (Nat × Nat) :=
   let free := ((List.range k).map (m - k + ·)).filter fun p => !held.getD p false
   outside.zip free
 
-/-- Whether every exponent vector of `φ` has at least `l` entries, and whether it has one. -/
-def coverage (l : Nat) : Formula → Bool × Bool
-  | .atom p _ => (p.all fun t => l ≤ t.1.length, !p.isEmpty)
-  | .tt | .ff => (true, false)
-  | .not p => coverage l p
-  | .and p q | .or p q =>
-    let (a, b) := coverage l p
-    let (c, d) := coverage l q
-    (a && c, b || d)
+/-- Whether every exponent vector of `φ` has at least `l` entries, and whether `φ` has at
+least one exponent vector. A `Formula.walk` over the nodes, so at constant native stack. -/
+def coverage (l : Nat) (φ : Formula) : Bool × Bool :=
+  Formula.walk (fun (a, b) ψ => match ψ with
+    | .atom p _ => (a && p.all fun t => l ≤ t.1.length, b || !p.isEmpty)
+    | _ => (a, b)) (true, false) [φ]
 
-/-- In every exponent vector, the entry at `labels[i]` moves to `i` for each
-`i < labels.size`; the entries past `labels.size` stay. -/
-def relabel (labels : Array Nat) : Formula → Formula
-  | .atom p c =>
+/-- Every exponent vector keeps its length; for each `i < labels.size` its entry at `i`
+becomes its entry at `labels[i]` (zero past its end), and the entries from `labels.size` on
+stay. Rebuilt by `Formula.rebuildGo`,
+so at constant native stack. -/
+def relabel (labels : Array Nat) (φ : Formula) : Formula :=
+  Formula.rebuildGo (fun p c =>
     .atom (p.map fun t =>
       let e := t.1.toArray
       ((List.range e.size).map fun i => if i < labels.size then e.getD (labels.getD i i) 0
-        else e.getD i 0, t.2)) c
-  | .tt => .tt
-  | .ff => .ff
-  | .not p => .not (relabel labels p)
-  | .and p q => .and (relabel labels p) (relabel labels q)
-  | .or p q => .or (relabel labels p) (relabel labels q)
+        else e.getD i 0, t.2)) c) .tt .ff .not .and .or .tt [.visit φ] []
 
 /-- The exchanges `Formula.swapTo j t` of `ps` applied in order to `φ`. When every
 exponent vector covers the coordinates moved, they are composed first and applied
