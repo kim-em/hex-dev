@@ -95,8 +95,9 @@ end Component
     *doubled* stored square (half-width `2·2^{−prec}` ≥ the disc radius
     `√2·2^{−prec}`) restores the cover for both certificate forms, at
     the cost of one precision level, which the strictly-finer adoption
-    guard in `isolateLoop` still absorbs (a Newton jump gains at least
-    two levels). -/
+    guard in `isolateLoop` usually absorbs (a Newton jump requests at
+    least two levels; `IsolationLoop.step` checks the actual precision and
+    subdivides otherwise). -/
 @[expose] def Certified.toComponent {p : ZPoly} : Certified p → Component
   | .atom iso => ⟨#[iso.square.doubled], 1⟩
   | .cluster cl => ⟨#[(encSquare cl.squares).doubled], cl.k⟩

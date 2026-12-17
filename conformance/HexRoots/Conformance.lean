@@ -454,7 +454,8 @@ private def atom2_20 : DyadicRootIsolation rat1 := rootAtom 2 20 (Or.inl (by dec
     | none => false)
 
 /-! Atoms with a large `|c₂/c₁|`. Near a simple root the Newton step leaves
-error about `|c₂/c₁|·e²`, so its target subtracts `log₂ |c₂/c₁|` from `2·prec`.
+error about `|c₂/c₁|·e²`, so the atom target is `max (prec + 2) (2·prec − max 0 (L − 2))`
+with `L` an upper bound on `log₂ |c₂/c₁|`.
 For `√2·2^{-50}` (`2^{100}X² − 2`) and `1 + √2·2^{-50}` that ratio is about
 `2^{48}`; for `√2·2^{-200}` it is about `2^{198}`. -/
 
@@ -481,7 +482,7 @@ private def fastReaches (p : ZPoly) (start target : Int) (fuel : Nat) : Bool :=
     | some #[.atom r] => target ≤ r.square.prec && DyadicSquare.discsMeet iso.square r.square
     | _ => false
 
--- Two hundred bits above the stored precision take at most four Newton rounds,
+-- Two hundred bits above the stored precision take at most four refinement rounds,
 -- not one round per bit.
 #guard (rightAtom sqrt2Small).any fun iso =>
   fastReaches sqrt2Small (iso.square.prec - 1) (iso.square.prec + 200) 4

@@ -93,9 +93,10 @@ namespace TaylorShift
   -- original width (also for `prec ≤ 0`); like every target it is only a
   -- request. Cluster steps `k > 1` keep `max (prec+2) (2·prec)`.
   -- The target is a schedule: the caller's certification decides acceptance,
-  -- and only success rate, never soundness, depends on this choice. `Dyadic.invAtPrec` returns `0` for a zero argument
+  -- and only success rate, never soundness, depends on this choice.
+  -- `Dyadic.invAtPrec` returns `0` for a zero argument
   -- (`Init.Data.Dyadic.Inv.lean`: the `.zero` case), so `c₁ = 0` yields
-  -- `inv = 0` and `x' = x` harmlessly.
+  -- `inv = 0` and a zero Newton correction; only the rounding moves `x'`.
   { re := (s.re - t.1 * inv).roundDown (prec' + 3),
     im := (s.im - t.2 * inv).roundDown (prec' + 3),
     prec := prec' }
@@ -111,8 +112,8 @@ end TaylorShift
     `k` is the `k`-order cluster step (BSSY §5). Purely speculative: the
     caller must re-certify and apply the coverage guard. Degree `< 1`
     (`cs.size < 2`) returns `s` unchanged; `c₁ = 0` gives `1/|c₁|² = 0`, so
-    the centre is returned unchanged (`x' = x`) at the finer `prec'`. Either
-    way the degenerate result is rejected by the re-check. -/
+    the Newton correction is zero and only rounding moves the centre, at the
+    finer `prec'`. Either way the re-check decides acceptance. -/
 @[expose] def newtonSquare (p : ZPoly) (s : DyadicSquare) (k : Nat) : DyadicSquare :=
   TaylorShift.newtonSquare s (TaylorShift.compute p s.center) k
 

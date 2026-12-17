@@ -532,8 +532,9 @@ kernel can receive coefficients from another centre.
 The speculative Newton step computes `x' = x − k · c₀/c₁` (with
 `k = 1` for atoms; the k-order step for clusters is BSSY §5), places a
 much smaller square at `x'`, and re-runs the witness. If the witness
-certifies, the step gains the requested precision: quadratic in the Newton
-regime, possibly only a few bits otherwise. For atoms the requested
+certifies and the containment guard holds, the candidate is adopted (the NK
+form stores it doubled, one level coarser than requested): the gain is
+quadratic in the Newton regime and possibly only a few bits otherwise. For atoms the requested
 precision is `max (prec + 2) (2·prec − max 0 (L − 2))`, where `L`
 (`TaylorShift.contraction`) bounds `log₂ |c₂/c₁|` from the same Taylor
 coefficients: near a simple root the step leaves error about
@@ -657,8 +658,8 @@ Pellet-bearing strategies (the NK-only strategy is not seeded):
    components; gluing only joins squares of equal precision. Seeding is
    skipped when an estimate is not finite or has a negative radius, when the
    root bound exceeds `2^512`, or when the descent ends with no squares or
-   with the starting squares unchanged. An atom certified on a component
-   of precision `d` usually has precision `2d − 5`, and each later
+   with the starting squares unchanged. In the doubling model an atom certified on a
+   component of precision `d` has precision `2d − 5`, and each later
    refinement round doubles the same way, so the fixed depth 31 would
    overshoot small targets (precision 57 for target 36); every consumer of
    the atoms would then carry the extra digits. `Seed.depth target` is the
@@ -703,7 +704,7 @@ all roots merely to select one.
 
 The one-atom `DyadicRootIsolation.refineTo?` wrapper first spends a fixed small
 budget on the lineage-local transition, preserving the logarithmic precision
-doubling of successful speculative Newton steps. Because in the modelled
+doubling of successful speculative Newton steps in the quadratic regime. Because in the modelled
 chain each step roughly doubles the precision, starting from the doubled stored square at `prec − 1`
 can overshoot the target by nearly a factor of two. The pass therefore starts
 from the concentric square at precision `fastStart p strategy prec target`.
