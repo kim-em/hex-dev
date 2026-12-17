@@ -2116,4 +2116,49 @@ def qeImpl (p : Prenex n) (budget : Budget) : QeOutcome n := qeDown budget .nil 
   rw [qeImpl, qeDown_eq]
   rfl
 
+/-- A coordinate has degree zero in `p` exactly when it has degree zero in each of `p`'s atom
+polynomials. -/
+theorem degree_eq_zero {n : Nat} (i : Fin n) :
+    ∀ p : QF n, p.degree i = 0 ↔ ∀ q ∈ p.polys, q.degreeOf i = 0
+  | .atom a => by simp [QF.degree]
+  | .tt | .ff => by simp [QF.degree, QF.polys, QF.polys.go]
+  | .not p => by simpa [QF.degree] using degree_eq_zero i p
+  | .and p q | .or p q => by
+    simp only [QF.degree, Nat.max_eq_zero_iff, degree_eq_zero i p, degree_eq_zero i q,
+      QF.polys_and, QF.polys_or, List.mem_append]
+    exact ⟨fun ⟨h1, h2⟩ r hr => hr.elim (h1 r) (h2 r), fun h => ⟨fun r hr => h r (.inl hr),
+      fun r hr => h r (.inr hr)⟩⟩
+
+/-- A polynomial without terms has degree zero in every coordinate. -/
+theorem degreeOf_of_isEmpty {n : Nat} (i : Fin n) (q : Poly n) (h : q.terms.isEmpty) :
+    q.degreeOf i = 0 := by
+  rw [MvPoly.degreeOf_eq, MvPoly.foldTerms_eq_foldl_termsList, MvPoly.termsList,
+    Array.isEmpty_iff.mp h]
+  rfl
+
+/-- Whether the coordinates `0, …, n` all have degree zero in `p`, leaving only the last
+(`paramsFree_iff`). It collects the atom polynomials that have terms once and, unless there are
+none, queries the degree of each of the `n + 1` parameters on that list: `O(N + (n + 1)·T)` for
+`N` nodes and `T` terms, linear in the dense input, against `Θ((n + 1)·N)` worst-case syntax
+traversal for one `QF.degree` walk per parameter. It lives here, in a precompiled library, until
+HexRealFormula's bulk degree query (#11742) lands. -/
+def paramsFree {n : Nat} (p : QF (n + 2)) : Bool :=
+  let ps := p.polys.filter fun q => !q.terms.isEmpty
+  ps.isEmpty || (List.finRange (n + 1)).all fun i => ps.all fun q => q.degreeOf i.castSucc == 0
+
+theorem paramsFree_iff {n : Nat} (p : QF (n + 2)) :
+    paramsFree p = (List.finRange (n + 1)).all fun i => p.degree i.castSucc == 0 := by
+  have key : ∀ ps : List (Poly (n + 2)), (ps.isEmpty || (List.finRange (n + 1)).all fun i =>
+      ps.all fun q => q.degreeOf i.castSucc == 0) =
+      (List.finRange (n + 1)).all fun i => ps.all fun q => q.degreeOf i.castSucc == 0 := by
+    intro ps; cases ps <;> simp
+  rw [paramsFree, key]
+  apply Bool.eq_iff_iff.mpr
+  simp only [List.all_eq_true, beq_iff_eq, List.mem_filter, Bool.not_eq_true',
+    degree_eq_zero, and_imp]
+  refine ⟨fun h i hi q hq => ?_, fun h i hi q hq _ => h i hi q hq⟩
+  by_cases he : q.terms.isEmpty
+  · exact degreeOf_of_isEmpty _ q he
+  · exact h i hi q hq (by simpa using he)
+
 end Hex.VirtualSubst
