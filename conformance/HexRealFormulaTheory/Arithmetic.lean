@@ -23,7 +23,7 @@ its proof has type `source * d = numerator` and passes `check`.
 Covered edge cases: an integer literal, a negative divisor, division by a fraction,
 a power of a sum of fractions, a product of affine factors with fractional
 coefficients, a variable divided by a negative fraction, and the rejected symbolic
-and zero divisors.
+and zero divisors, including a nonzero divisor with an inner division by zero.
 -/
 
 open Lean Meta Qq Hex.RealFormula Hex.RealFormula.Reify
@@ -59,4 +59,12 @@ run_meta do
   let .error (.unsupported _ _) ←
     ((arithmetic #[] q((1 : ℝ) / 0)).run { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
     | throwError "zero divisor was accepted"
+  -- A nonzero divisor that divides by zero inside is declined, although
+  -- `norm_num` evaluates `1 / (2 - 2)` to zero and the whole divisor to one.
+  withLocalDeclD `x q(ℝ) fun x => do
+    let x : Q(ℝ) := x
+    let .error (.unsupported _ _) ←
+      ((arithmetic #[x] q($x / (1 + 1 / (2 - 2)))).run
+        { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }).run
+      | throwError "a divisor with an inner zero division was accepted"
   pure ()

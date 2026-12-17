@@ -228,6 +228,13 @@ private def lcmProof (rule : Name) (ha hb : Expr) (u v l : Nat) : ReifyM Expr :=
   let hv ← mkExpectedTypeHint refl (← mkEq (mkNatMul e vQ) lQ)
   return mkAppN (mkConst rule) #[a, b, p, q, d, e, lQ, uQ, vQ, ha, hb, hu, hv]
 
+/-- Whether a closed divisor contains a division. `norm_num` evaluates a real
+division by zero to zero, so such a divisor is first checked node by node.
+`Expr.find?` visits each distinct subterm once, so a shared divisor costs time
+linear in its distinct subterms. -/
+private def hasDivision (e : Expr) : Bool :=
+  (e.find? fun s => s.isAppOfArity ``HDiv.hDiv 6).isSome
+
 private def positive (n : Nat) : MetaM Expr := do
   let n : Q(ℕ) := toExpr n
   mkDecideProof q(0 < $n)
@@ -300,17 +307,21 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
       abort (.unsupported source "division by a non-constant expression is unsupported")
     -- `scalar` validates the divisor against the closed rational grammar, so a
     -- closed non-polynomial expression is not accepted merely because a
-    -- simplifier knows its value, and evaluates it once.
+    -- simplifier knows its value, and evaluates it. A divisor that itself
+    -- contains a division is first walked by `arithmetic`, which declines an
+    -- inner division by zero that `norm_num` would evaluate to zero.
+    if hasDivision args[5]! then
+      let _ ← arithmetic #[] args[5]!
     let (value, b) ← scalar args[5]!
     if value == 0 then abort (.unsupported source "division by zero is unsupported")
     let k := value.num.natAbs
     charge .coefficientBits (a.denominator.log2 + k.log2 + 2)
-    let negative := value < 0
-    let num := realMul (if negative then realNeg a.numerator else a.numerator)
+    let negative := decide (value < 0)
+    let num := realMul (bif negative then realNeg a.numerator else a.numerator)
       (realNat value.den)
     let divisorProof ← mkAppM
-      (if negative then ``Denominator.negative else ``Denominator.natural) #[b.proof]
-    let proof ← mkAppM (if negative then ``Denominator.div_neg else ``Denominator.div_pos)
+      (bif negative then ``Denominator.negative else ``Denominator.natural) #[b.proof]
+    let proof ← mkAppM (bif negative then ``Denominator.div_neg else ``Denominator.div_pos)
       #[a.proof, divisorProof, ← positive k]
     return ⟨num, a.denominator * k, proof⟩
   if op == some ``OfNat.ofNat || op == some ``Int.cast || op == some ``Nat.cast ||

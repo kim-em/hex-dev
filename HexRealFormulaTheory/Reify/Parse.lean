@@ -69,7 +69,8 @@ def Tree.binders : Tree → Binders
 /-- Source binder identifiers in normalized prefix order; repetitions are
 distinct output binders created by biconditional expansion. A biconditional
 visits each operand under both polarities, so the walk runs over the binder
-skeleton, where every visited node lies above an emitted binder. -/
+skeleton, where every visited node other than a `none` leaf lies above an
+emitted binder. -/
 def Tree.prefix (neg : Bool) (t : Tree) : Array (Nat × Quantifier) :=
   go neg t.binders #[]
 where
