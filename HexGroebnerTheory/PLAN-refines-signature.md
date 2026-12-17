@@ -333,11 +333,12 @@ Coverage (c) and the syzygy alternative (a) are monotone in `B` and in
 `syzygies`; only (b) needs work at selection.
 
 **D1. `select`.** It removes from `pending` every copy of each selected
-signature, as a sorted prefix of the least degree class. A class of at most
-`max 1 batchSize` copies is taken whole, through the packed screen when
-`screenAdmits` admits it and through the interned syzygy test otherwise. A
-larger class gives the sorted prefix of at most `max 1 batchSize` distinct
-signatures, and its rest stays pending interned. The selected signatures are
+signature, as a sorted prefix of the least degree class. A class without
+packed copies, or whose packed copies `screenAdmits` admits, is tested whole,
+through the packed screen and the interned syzygy test; the prefix then holds
+at most `max 1 batchSize` distinct kept signatures. Any other class gives the
+sorted prefix of at most `max 1 batchSize` distinct signatures, tested after
+the cut. The rest stays pending interned. The selected signatures are
 distinct, none is divisible by a syzygy signature, and every removed `T` is
 either selected or in case (a). Its sorting uses `List.pairwise_mergeSort`.
 

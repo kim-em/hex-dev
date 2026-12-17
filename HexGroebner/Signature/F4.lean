@@ -163,12 +163,14 @@ consumed with it. Repeated signatures yield one row; signatures passing the
 syzygy criterion are kept. `syzygySignatures` counts the copies the criterion
 discards and `rewritten` the other repeated copies.
 
-The syzygy sets do not change during selection, so a class of at most
-`batchSize` copies is taken whole and its packed copies, when
-`Native.Signature.screenAdmits` admits them, are screened before interning
-(`Native.Signature.screen`): only the first copy of each signature the
-criterion keeps is interned (`Pending`). Any other class is interned whole for
-its sorted prefix, and its unselected rest stays pending interned. -/
+The syzygy sets do not change during selection, so the criterion is applied to
+the whole class before the cap whenever it can be: when the class has no packed
+copies, or `Native.Signature.screenAdmits` admits its packed copies, which are
+then screened before interning (`Native.Signature.screen`) and only the first
+copy of each signature the criterion keeps is interned (`Pending`). The cap
+then counts only signatures that yield rows, and the kept rest of the class
+stays pending interned. Otherwise the class is interned whole, the cap takes
+its sorted prefix and the criterion is applied to the prefix alone. -/
 private def select (context : Context) (limits : Limits) (state : State) :
     Computation (Array Sig × State × Bool) := do
   let some (degree, batch) := state.pending.minEntry? | return (#[], state, true)
@@ -176,21 +178,20 @@ private def select (context : Context) (limits : Limits) (state : State) :
   let copies := batch.size
   spend limits (copies * (copies.log2 + 1) * (arity + 1) + 1)
   let cap := max 1 limits.batchSize
-  let whole := copies ≤ cap
   -- The admission test reads every syzygy set once.
-  let screened := whole && 0 < batch.packed &&
+  let screened := 0 < batch.packed &&
     Native.Signature.screenAdmits arity state.syzygies batch.packed
-  if whole && 0 < batch.packed then spend limits (state.syzygies.size + 1)
-  let whole := whole && (batch.packed == 0 || screened)
+  if 0 < batch.packed then spend limits (state.syzygies.size + 1)
+  let tested := batch.packed == 0 || screened
   let found ← if screened then state.screen context limits batch else pure {}
   let mut sigs : Array Sig := Array.emptyWithCapacity copies
   let mut discarded := 0
   let mut repeats := 0
   for k in [:batch.packed] do
-    if whole && found[k]! == 1 then
+    if tested && found[k]! == 1 then
       discarded := discarded + 1
       continue
-    if whole && found[k]! == 2 then
+    if tested && found[k]! == 2 then
       repeats := repeats + 1
       continue
     sigs := sigs.push ⟨(Packed.read .u32 batch.index k).toNat, ← internAt limits arity batch.exps k⟩
@@ -198,7 +199,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
   -- its signature and shares its test.
   let mut previous : Option (Sig × Bool) := none
   for s in batch.sigs do
-    if whole then
+    if tested then
       let mut syzygy := false
       if let some (t, found) := previous then syzygy := found
       if !(previous.any (·.1 == s)) then
@@ -212,7 +213,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
   let sorted := Native.Vectors.sortSigs table context.order sigs
   -- The prefix holds `cap` distinct signatures and every pending copy of each.
   let mut stop := sorted.size
-  if !whole then
+  if cap < sorted.size then
     let mut distinct := 0
     stop := 0
     for i in [:sorted.size] do
@@ -235,7 +236,7 @@ private def select (context : Context) (limits : Limits) (state : State) :
     let s := taken[i]!
     if i == 0 || !(taken[i-1]! == s) then
       syzygy := false
-      if !whole then
+      if !tested then
         syzygy ← state.isSyzygy context limits s.index (← query (← get).table #[s.schreyer])
       if !syzygy then
         selected := selected.push s
@@ -353,6 +354,8 @@ each run for at most 300 s:
 - batch size 1: at most 18520 on completed runs of either route
   (dense-quadratic12, held out), and 19907 on a run stopped at 300 s
   (`.signature`, KLYZ22).
+These counts were taken when the cap also counted the signatures the syzygy
+criterion discards, which splits a class into more rounds than `select` now does.
 A cap of `10⁶` is 25000 times the default-batch maximum and 50 times the
 batch-1 maximum, so it fires on none of these runs, and the conformance runs at
 batch size 1 stay below it. A cap near `10⁴` would already fire at batch

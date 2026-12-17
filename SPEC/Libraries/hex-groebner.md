@@ -309,7 +309,9 @@ Each round proceeds as follows.
 
 1. Select the pending signatures of least selection degree, the degree of
    the Schreyer monomial `t·lm(fᵢ)` of `t·eᵢ`. When the batch limit caps a
-   degree class, select its increasing-signature prefix. The selection degree
+   degree class, select its increasing-signature prefix, counting only the
+   signatures the syzygy criterion of step 2 keeps where that criterion is
+   applied to the whole class first. The selection degree
    must be compatible with the signature order. For monomial orders that are
    not degree compatible, select by signature alone.
 2. Apply the syzygy criterion: discard a pending signature divisible by a
