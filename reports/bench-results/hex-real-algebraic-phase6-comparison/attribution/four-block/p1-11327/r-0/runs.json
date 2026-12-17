@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   70.5,
+   104.35,
+   110.14
+  ],
+  "wall_seconds": 0.761,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   70.5,
+   104.35,
+   110.14
+  ],
+  "wall_seconds": 0.897,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   70.5,
+   104.35,
+   110.14
+  ],
+  "wall_seconds": 0.897,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   70.5,
+   104.35,
+   110.14
+  ],
+  "wall_seconds": 0.764,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   70.5,
+   104.35,
+   110.14
+  ],
+  "wall_seconds": 0.749,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.899,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.925,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "108",
+  "load_start": [
+   72.14,
+   104.13,
+   110.04
+  ],
+  "wall_seconds": 0.744,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

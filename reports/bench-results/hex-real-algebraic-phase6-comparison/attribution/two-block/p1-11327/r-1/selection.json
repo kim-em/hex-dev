@@ -1,0 +1,14 @@
+{
+ "names": [
+  "Hex.RealAlgebraicScaling.runCompare64"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

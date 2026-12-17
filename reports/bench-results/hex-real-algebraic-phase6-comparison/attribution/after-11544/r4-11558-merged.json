@@ -1,0 +1,75 @@
+{
+ "declared": 6,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 3,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 3
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicBench.runCloseCompare",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.3933,
+      1.4225,
+      1.3116,
+      1.2981
+     ],
+     "median_ratio": 1.3524,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runSign",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.3848,
+      1.5419,
+      1.4713,
+      1.6261
+     ],
+     "median_ratio": 1.5066,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCompare256",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2775,
+      1.3643,
+      1.3139,
+      1.2858
+     ],
+     "median_ratio": 1.2999,
+     "verdict": "regression"
+    }
+   ]
+  }
+ ],
+ "hash_differences": [
+  "Hex.RealAlgebraicBench.runApprox"
+ ]
+}

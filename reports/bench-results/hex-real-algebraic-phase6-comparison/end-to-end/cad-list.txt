@@ -1,0 +1,9 @@
+registered benchmarks:
+  Hex.CAD.Bench.liftLines    expected complexity: n * n * n * (Nat.log2 n + 1)
+  Hex.CAD.Bench.kahanCentreLazardQE    [fixed] repeats=5
+  Hex.CAD.Bench.kahanCentreMcCallumQE    [fixed] repeats=5
+  Hex.CAD.Bench.quadraticRootQE    [fixed] repeats=5
+  Hex.CAD.Bench.davenportHeintzQE    [fixed] repeats=5
+  Hex.CAD.Bench.boundedAboveQE    [fixed] repeats=5
+  Hex.CAD.Bench.kahanCentreQE    [fixed] repeats=5
+  Hex.CAD.Bench.circleParabolaQE    [fixed] repeats=5

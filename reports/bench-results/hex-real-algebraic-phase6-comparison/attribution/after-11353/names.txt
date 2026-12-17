@@ -1,0 +1,6 @@
+Hex.RealAlgebraicBench.runCloseCompare
+Hex.RealAlgebraicBench.runSign
+Hex.RealAlgebraicScaling.runCompare256
+Hex.RealAlgebraicScaling.runCompare64
+Hex.RealAlgebraicBench.runRounding
+Hex.RealAlgebraicBench.runApprox

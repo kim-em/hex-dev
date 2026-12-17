@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 0.483,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   106.67,
+   77.16,
+   83.78
+  ],
+  "wall_seconds": 0.901,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   111.34,
+   78.62,
+   84.22
+  ],
+  "wall_seconds": 0.465,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   111.34,
+   78.62,
+   84.22
+  ],
+  "wall_seconds": 0.479,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   111.34,
+   78.62,
+   84.22
+  ],
+  "wall_seconds": 0.456,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   111.34,
+   78.62,
+   84.22
+  ],
+  "wall_seconds": 0.472,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   111.34,
+   78.62,
+   84.22
+  ],
+  "wall_seconds": 0.459,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "115",
+  "load_start": [
+   111.34,
+   78.62,
+   84.22
+  ],
+  "wall_seconds": 0.475,
+  "name": "Hex.RealAlgebraicBench.runApprox",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]
