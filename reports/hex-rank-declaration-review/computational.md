@@ -1,6 +1,6 @@
 # HexRank computational declaration review
 
-This review covers the nine production modules at `f765ec884`, including private helpers and the derived interfaces recorded in the inventory. Field projections are assessed with their structures. The [zero-reference review](zero-references.md) records retention evidence and the [findings](findings.md) give the status of the required findings. [HexRank SPEC](../../HexRank/SPEC/hex-rank.md)
+This review covers the nine production modules at `875585dcc`, including private helpers and the derived interfaces recorded in the inventory. Field projections are assessed with their structures. The [zero-reference review](zero-references.md) records retention evidence and the [findings](findings.md) give the status of the required findings. [HexRank SPEC](../../HexRank/SPEC/hex-rank.md)
 
 ## Cert (11 inventory entries)
 
@@ -92,8 +92,8 @@ This review covers the nine production modules at `f765ec884`, including private
 | `rankProfileWith`, `rankWith` | The first-pass profile and its size require only the elimination operations. With an exact quotient over a nontrivial commutative ring, the companion identifies row and column membership by prefix-rank increases and proves the reported rank. | Retain. |
 | `augmentIdentity` | Builds the rectangular second-pass input with companion entry equations for both blocks. | Retain. |
 | `pivotRowAt` | Total indexing defaults on arbitrary reduced forms, while the full-rank case has an exact lookup law. | Retain. |
-| `adjugateOf` | Reads the right block in pivot order. For a nonsingular left block and an exact quotient, it is the adjugate multiplied by the sign of the row permutation. | Retain. |
-| `rankCertOf`, `rankCertWith` | The first pass supplies the profile and the second supplies both certificate fields. Under the producer contract these fields are `det B` and `adjugate B` up to a common sign. | Retain. Canonical normalization is open for the next PR. |
+| `adjugateOf` | Reads the right block in pivot order. For a nonsingular left block and an exact quotient, it is the adjugate multiplied by the sign of the pass's row order; when every leading block is nonsingular that order is `0, 1, …` and the sign is `1`. | Retain. |
+| `rankCertOf`, `rankCertWith` | The first pass supplies the profile and the second supplies both certificate fields. With an exact quotient over a nontrivial ring, `rankCertWith`'s fields are exactly `det B` and `adjugate B` (`rankCertWith_denom`, `rankCertWith_adj` in HexRankTheory). | Retain. |
 | `certifyRankWith` | The wrapper returns the certificate only after a passing check. The producer correctness theorem implies success under the exact-quotient contract. | Retain. A wrapper lemma is optional. |
 | `rankCertWith_rank` | The reported certificate size is definitionally the first-pass rank. | Retain. |
 

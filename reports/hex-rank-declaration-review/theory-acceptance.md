@@ -1,6 +1,6 @@
 # HexRankTheory declaration review
 
-This review covers the nineteen production modules at `f765ec884`, including the optional number-field imports and private helpers. The headline `HexMatrixTheory.checkRank_sound` derives Mathlib rank from an arbitrary passing certificate. [Companion SPEC](../../HexRankTheory/SPEC/hex-rank-theory.md#headline-correctness-theorem) · [Findings](findings.md)
+This review covers the twenty-one production modules at `875585dcc`, including the optional number-field imports and private helpers. The headline `HexMatrixTheory.checkRank_sound` derives Mathlib rank from an arbitrary passing certificate. [Companion SPEC](../../HexRankTheory/SPEC/hex-rank-theory.md#headline-correctness-theorem) · [Findings](findings.md)
 
 ## Bordered (1 inventory entry)
 
@@ -19,8 +19,34 @@ This review covers the nineteen production modules at `f765ec884`, including the
 | `augment_col_mem_cols` | A nonsingular left block forces its columns to pivot before the appended identity columns are scanned. | Retain. |
 | `strictMono_eq_castAdd` | A strictly increasing enumeration containing the first half is forced to be its canonical embedding. | Retain as a proof helper. |
 | `pivotRowAt_eq` | The exact lookup law identifies a full profile's row by its index, avoiding defaulted array unfolding. | Retain. |
-| `rankCertOf_check`, `rankCertWith_check` | The exact-quotient law and nontriviality give a domain. The prepared producer takes the first-pass invariant and the canonical producer supplies it, so both return passing certificates even with a common permutation sign. | Retain. Canonical normalization and the echelon adapters are open for the next PR. |
+| `rankCertOf_check`, `rankCertWith_check` | The exact-quotient law and nontriviality give a domain. The prepared producer takes the first-pass invariant and the canonical producer supplies it, so both return passing certificates. | Retain. The exact values of `denom` and `adj` are in Echelon (`rankCertWith_denom`, `rankCertWith_adj`). |
 | `exists_rankCert` | A classical exact quotient establishes existence for any domain with decidable equality. | Retain. |
+
+## Decomposition (25)
+
+| Declaration | Assessment | Decision |
+| --- | --- | --- |
+| `Decomposition.rows_injective`, `RankCert.rows_injective` | `B * adj = d • 1` with `d ≠ 0` forces distinct rows over any commutative ring; the certificate form reads the identity from `checkRank`. | Retain. |
+| `Decomposition.firstEquiv`, `Decomposition.le_of_injective`, `Decomposition.perm`, `Decomposition.perm_lt`, `RankCert.perm` | Build the row permutation from the injective selection and state its one law; the certificate form fixes the selection. | Retain. `perm` is characterized by `perm_lt` only, which is all the decomposition uses. |
+| `Decomposition.pivot`, `pivot_lt`, `pivot_ge`, `lt_of_pivot_ne_top`, `card_pivot` | The pivot function and its three case laws, and the pivot count. | Retain. |
+| `Decomposition.transform`, `transform_lt_lt`, `transform_lt_ge`, `transform_ge_lt`, `transform_ge_ge`, `RankCert.transform` | The lower factor and its four block equations, which are all the proofs use. | Retain. |
+| `Decomposition.sum_lt`, `Decomposition.mul_lt`, `Decomposition.mul_ge` | The sum restriction and the pivot and non-pivot rows of the product. | Retain as proof helpers. `sum_lt` restricts a sum to the first `r` indices; it is not an inequality, and the name could say so. |
+| `Decomposition.of_identities`, `RankCert.decomposition` | The checker's identities and a lower triangular transform `T` of the pivot rows give `Echelon.Decomposition`; the certificate form takes the identities from `checkRank`. The transform hypothesis is needed: the certificate's index sets need not be those of an echelon form. | Retain. |
+| `RankCert.decomposition_pivot_card` | The decomposition has `c.rank` pivots. | Retain. |
+| `exists_rankCert_of_decomposition` | A decomposition fixes the rank, so a checking certificate of that rank exists. | Retain. |
+
+## Echelon (16)
+
+| Declaration | Assessment | Decision |
+| --- | --- | --- |
+| `RowReduce.rank_reduceCols_le`, `RowReduce.reduceCols_rows_get`, `RowReduce.reduceCols_cols_get`, `RowReduce.rank_reduceCols_cols` | Relate each intermediate state of the first pass to the finished profile: its pivots are a prefix, and the rank before a pivot column is that column's index in the profile. | Retain as proof helpers. |
+| `RowReduce.det_prefix_ne_zero_of_eq`, `RowReduce.det_prefix_ne_zero`, `RowReduce.selectedSubmatrix_lead` | Every leading block of the producer's pivot block is nonsingular, from the prefix invariant. | Retain. |
+| `RowReduce.Inv.entry_eq_det` | A non-pivot entry of a state is the bordered determinant of its pivot block. | Retain. |
+| `RowReduce.exists_lower`, `RowReduce.exists_decomposition` | The rows eliminated before each pivot step and the final non-pivot rows form `L * A.submatrix σ id` with `L` lower triangular and nonzero diagonal. | Retain. |
+| `RowReduce.augment_profile`, `RowReduce.augment_denom_adj` | With nonsingular leading blocks, the pass over `[B | 1]` picks rows `0, 1, …` and returns exactly `det B` and `adjugate B`. | Retain. |
+| `exists_decomposition` | Every matrix over a domain has an echelon decomposition, through a classical exact quotient. | Retain. |
+| `exists_decomposition_of_checkRank` | A checked certificate's matrix has a decomposition with `c.rank` pivots; the decomposition comes from the producer, not from the certificate's index sets. | Retain. |
+| `rankCertWith_denom`, `rankCertWith_adj` | The canonical certificate's fields are exactly `det B` and `adjugate B` over a nontrivial ring with an exact quotient. | Retain. |
 
 ## Extension (4)
 
