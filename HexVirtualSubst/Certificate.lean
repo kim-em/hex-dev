@@ -58,6 +58,80 @@ def signEval (σ : ListPoly → Int) : Formula → Bool
   | .and p q => signEval σ p && signEval σ q
   | .or p q => signEval σ p || signEval σ q
 
+/-- A connective of `signGo` waiting for the value of its first operand. -/
+inductive SignFrame where
+  | not
+  | and (q : Formula)
+  | or (q : Formula)
+
+/-- A bound on the steps `signGo` takes for one pending connective. -/
+noncomputable def SignFrame.cost : SignFrame → Nat
+  | .not => 1
+  | .and q | .or q => 3 * sizeOf q + 2
+
+/-- A bound on the steps `signGo` takes from its current state. -/
+noncomputable def signCost : Formula ⊕ Bool → Nat
+  | .inl φ => 3 * sizeOf φ + 1
+  | .inr _ => 0
+
+/-- `signEval σ` with the pending connectives on the list `k`, at constant native stack:
+`.inl φ` evaluates `φ`, and `.inr v` returns the value `v` to `k` (`signGo_inl`). Like
+`&&` and `||`, a connective skips its second operand when the first decides it. -/
+def signGo (σ : ListPoly → Int) : Formula ⊕ Bool → List SignFrame → Bool
+  | .inl (.atom p c), k => signGo σ (.inr (evalCmp c (σ p))) k
+  | .inl .tt, k => signGo σ (.inr true) k
+  | .inl .ff, k => signGo σ (.inr false) k
+  | .inl (.not p), k => signGo σ (.inl p) (.not :: k)
+  | .inl (.and p q), k => signGo σ (.inl p) (.and q :: k)
+  | .inl (.or p q), k => signGo σ (.inl p) (.or q :: k)
+  | .inr v, [] => v
+  | .inr v, .not :: k => signGo σ (.inr !v) k
+  | .inr v, .and q :: k => if v then signGo σ (.inl q) k else signGo σ (.inr false) k
+  | .inr v, .or q :: k => if v then signGo σ (.inr true) k else signGo σ (.inl q) k
+termination_by s k => signCost s + (k.map SignFrame.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [signCost, SignFrame.cost]
+  all_goals omega
+
+theorem signGo_inl (σ : ListPoly → Int) :
+    ∀ (φ : Formula) (k : List SignFrame), signGo σ (.inl φ) k = signGo σ (.inr (signEval σ φ)) k
+  | .atom _ _, _ | .tt, _ | .ff, _ => by rw [signGo]; rfl
+  | .not p, k => by rw [signGo, signGo_inl σ p, signGo]; rfl
+  | .and p q, k => by
+    rw [signGo, signGo_inl σ p, signGo]
+    simp only [signEval]
+    cases signEval σ p <;> simp [signGo_inl σ q]
+  | .or p q, k => by
+    rw [signGo, signGo_inl σ p, signGo]
+    simp only [signEval]
+    cases signEval σ p <;> simp [signGo_inl σ q]
+
+/-- `signEval σ`, recursing natively to depth `k` and evaluating the subformulas below it with
+`signGo` (`signCut_eq`). -/
+def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
+  | 0, φ => signGo σ (.inl φ) []
+  | _ + 1, .atom p c => evalCmp c (σ p)
+  | _ + 1, .tt => true
+  | _ + 1, .ff => false
+  | k + 1, .not p => !signCut σ k p
+  | k + 1, .and p q => signCut σ k p && signCut σ k q
+  | k + 1, .or p q => signCut σ k p || signCut σ k q
+
+theorem signCut_eq (σ : ListPoly → Int) :
+    ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
+  | 0, φ => by rw [signCut, signGo_inl, signGo]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by simp only [signCut, signEval, signCut_eq σ k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ k q]
+
+/-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
+@[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
+
+@[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
+  funext σ φ; exact (signCut_eq σ 64 φ).symm
+
 /-- Propositional equivalence of normalized formulas by the sign truth table,
 declining when the table exceeds `maxRows`. -/
 noncomputable def signEquiv (φ ψ : Formula) (maxRows : Nat) : Bool :=
@@ -304,6 +378,88 @@ theorem conjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
       List.append_assoc]
   | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .or .., _ => rfl
 
+/-- The disjuncts of the formulas `todo`, right to left, prepended to `acc`: the pending
+formulas are held on a list, so compiled code runs at constant native stack (`orLeaves_cons`). -/
+def orLeaves : List Formula → List Formula → List Formula
+  | [], acc => acc
+  | .or p q :: todo, acc => orLeaves (q :: p :: todo) acc
+  | .atom p c :: todo, acc => orLeaves todo (.atom p c :: acc)
+  | .tt :: todo, acc => orLeaves todo (.tt :: acc)
+  | .ff :: todo, acc => orLeaves todo (.ff :: acc)
+  | .not p :: todo, acc => orLeaves todo (.not p :: acc)
+  | .and p q :: todo, acc => orLeaves todo (.and p q :: acc)
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by all_goals (simp_wf; try omega)
+
+/-- The conjuncts of the formulas `todo`, right to left, prepended to `acc`, at constant
+native stack (`andLeaves_cons`). -/
+def andLeaves : List Formula → List Formula → List Formula
+  | [], acc => acc
+  | .and p q :: todo, acc => andLeaves (q :: p :: todo) acc
+  | .atom p c :: todo, acc => andLeaves todo (.atom p c :: acc)
+  | .tt :: todo, acc => andLeaves todo (.tt :: acc)
+  | .ff :: todo, acc => andLeaves todo (.ff :: acc)
+  | .not p :: todo, acc => andLeaves todo (.not p :: acc)
+  | .or p q :: todo, acc => andLeaves todo (.or p q :: acc)
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by all_goals (simp_wf; try omega)
+
+theorem orLeaves_cons : ∀ (φ : Formula) (todo acc : List Formula),
+    orLeaves (φ :: todo) acc = orLeaves todo (disjunctsOnto φ acc)
+  | .or p q, todo, acc => by rw [orLeaves, orLeaves_cons q, orLeaves_cons p]; rfl
+  | .atom .., _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .and .., _, _ => by rw [orLeaves]; rfl
+
+theorem andLeaves_cons : ∀ (φ : Formula) (todo acc : List Formula),
+    andLeaves (φ :: todo) acc = andLeaves todo (conjunctsOnto φ acc)
+  | .and p q, todo, acc => by rw [andLeaves, andLeaves_cons q, andLeaves_cons p]; rfl
+  | .atom .., _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .or .., _, _ => by rw [andLeaves]; rfl
+
+/-- `disjunctsOnto`, recursing natively to depth `k` and collecting the disjuncts below it with
+`orLeaves` (`orCut_eq`). -/
+def orCut : Nat → Formula → List Formula → List Formula
+  | 0, φ, acc => orLeaves [φ] acc
+  | k + 1, .or p q, acc => orCut k p (orCut k q acc)
+  | _ + 1, .atom p c, acc => .atom p c :: acc
+  | _ + 1, .tt, acc => .tt :: acc
+  | _ + 1, .ff, acc => .ff :: acc
+  | _ + 1, .not p, acc => .not p :: acc
+  | _ + 1, .and p q, acc => .and p q :: acc
+
+/-- `conjunctsOnto`, recursing natively to depth `k` and collecting the conjuncts below it with
+`andLeaves` (`andCut_eq`). -/
+def andCut : Nat → Formula → List Formula → List Formula
+  | 0, φ, acc => andLeaves [φ] acc
+  | k + 1, .and p q, acc => andCut k p (andCut k q acc)
+  | _ + 1, .atom p c, acc => .atom p c :: acc
+  | _ + 1, .tt, acc => .tt :: acc
+  | _ + 1, .ff, acc => .ff :: acc
+  | _ + 1, .not p, acc => .not p :: acc
+  | _ + 1, .or p q, acc => .or p q :: acc
+
+theorem orCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
+    orCut k φ acc = disjunctsOnto φ acc
+  | 0, φ, acc => by rw [orCut, orLeaves_cons, orLeaves]
+  | k + 1, .or p q, acc => by simp only [orCut, disjunctsOnto, orCut_eq k p, orCut_eq k q]
+  | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .and .., _ => rfl
+
+theorem andCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
+    andCut k φ acc = conjunctsOnto φ acc
+  | 0, φ, acc => by rw [andCut, andLeaves_cons, andLeaves]
+  | k + 1, .and p q, acc => by simp only [andCut, conjunctsOnto, andCut_eq k p, andCut_eq k q]
+  | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .or .., _ => rfl
+
+/-- `disjunctsOnto` at bounded native stack (`disjunctsOnto_eq_disjunctsOntoImpl`). -/
+@[inline] def disjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := orCut 64 φ acc
+
+/-- `conjunctsOnto` at bounded native stack (`conjunctsOnto_eq_conjunctsOntoImpl`). -/
+@[inline] def conjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := andCut 64 φ acc
+
+@[csimp] theorem disjunctsOnto_eq_disjunctsOntoImpl : @disjunctsOnto = @disjunctsOntoImpl := by
+  funext φ acc; exact (orCut_eq 64 φ acc).symm
+
+@[csimp] theorem conjunctsOnto_eq_conjunctsOntoImpl : @conjunctsOnto = @conjunctsOntoImpl := by
+  funext φ acc; exact (andCut_eq 64 φ acc).symm
+
 /-- `disjuncts` in time linear in the formula (`disjuncts_eq_disjunctsImpl`); the
 append-based form is quadratic on a left-deep chain. -/
 def disjunctsImpl (φ : Formula) : List Formula := disjunctsOnto φ []
@@ -342,6 +498,79 @@ def modifyAt (f : Formula → Option Formula) : List Nat → Formula → Option 
   | 0 :: path, .or p q => (modifyAt f path p).map (.or · q)
   | 1 :: path, .or p q => (modifyAt f path q).map (.or p ·)
   | _, _ => none
+
+/-- A formula with one child left out, as `modifyAt` descends. -/
+inductive Hole where
+  | not
+  | andL (q : Formula)
+  | andR (p : Formula)
+  | orL (q : Formula)
+  | orR (p : Formula)
+
+/-- Put `φ` in the hole. -/
+def Hole.fill : Hole → Formula → Formula
+  | .not, φ => .not φ
+  | .andL q, φ => .and φ q
+  | .andR p, φ => .and p φ
+  | .orL q, φ => .or φ q
+  | .orR p, φ => .or p φ
+
+/-- Fill the holes `hs`, innermost first. -/
+def plug : List Hole → Formula → Formula
+  | [], φ => φ
+  | h :: hs, φ => plug hs (h.fill φ)
+
+/-- `modifyAt f path φ` inside the holes `hs`, descending by tail calls (`modifyGo_eq`). -/
+def modifyGo (f : Formula → Option Formula) : List Nat → Formula → List Hole → Option Formula
+  | [], φ, hs => (f φ).map (plug hs)
+  | 0 :: path, .not p, hs => modifyGo f path p (.not :: hs)
+  | 0 :: path, .and p q, hs => modifyGo f path p (.andL q :: hs)
+  | 1 :: path, .and p q, hs => modifyGo f path q (.andR p :: hs)
+  | 0 :: path, .or p q, hs => modifyGo f path p (.orL q :: hs)
+  | 1 :: path, .or p q, hs => modifyGo f path q (.orR p :: hs)
+  | _, _, _ => none
+
+theorem modifyGo_eq (f : Formula → Option Formula) :
+    ∀ (path : List Nat) (φ : Formula) (hs : List Hole),
+      modifyGo f path φ hs = (modifyAt f path φ).map (plug hs) := by
+  intro path
+  induction path with
+  | nil => intro φ hs; rfl
+  | cons i path ih =>
+    intro φ hs
+    rcases i with _ | _ | i <;> cases φ <;>
+      simp [modifyGo, modifyAt, ih, Option.map_map, Function.comp_def, plug, Hole.fill]
+
+/-- `modifyAt f`, recursing natively along the first `k` steps of the path and descending the
+rest with `modifyGo` (`modifyCut_eq`). -/
+def modifyCut (f : Formula → Option Formula) : Nat → List Nat → Formula → Option Formula
+  | 0, path, φ => modifyGo f path φ []
+  | _ + 1, [], φ => f φ
+  | k + 1, 0 :: path, .not p => (modifyCut f k path p).map .not
+  | k + 1, 0 :: path, .and p q => (modifyCut f k path p).map (.and · q)
+  | k + 1, 1 :: path, .and p q => (modifyCut f k path q).map (.and p ·)
+  | k + 1, 0 :: path, .or p q => (modifyCut f k path p).map (.or · q)
+  | k + 1, 1 :: path, .or p q => (modifyCut f k path q).map (.or p ·)
+  | _, _, _ => none
+
+theorem modifyCut_eq (f : Formula → Option Formula) (k : Nat) :
+    ∀ (path : List Nat) (φ : Formula), modifyCut f k path φ = modifyAt f path φ := by
+  induction k with
+  | zero =>
+    intro path φ
+    rw [modifyCut, modifyGo_eq]
+    cases modifyAt f path φ <;> rfl
+  | succ k ih =>
+    intro path φ
+    rcases path with _ | ⟨_ | _ | i, path⟩ <;> cases φ <;> simp [modifyCut, modifyAt, ih]
+
+/-- `modifyAt` at native stack independent of the path length (`modifyAt_eq_modifyAtImpl`). -/
+@[inline] def modifyAtImpl (f : Formula → Option Formula) (path : List Nat) (φ : Formula) :
+    Option Formula :=
+  modifyCut f 64 path φ
+
+@[csimp] theorem modifyAt_eq_modifyAtImpl : @modifyAt = @modifyAtImpl := by
+  funext f path φ; exact (modifyCut_eq f 64 path φ).symm
 
 /-- `Σ hᵢ*gᵢ`, summed by balanced merging, so `r` rows of `T` terms in all cost
 `O(T log (r + 1))` term visits rather than one pass over the growing sum per row. -/
@@ -474,6 +703,63 @@ def modifyC (f : Formula → Edit) : List Nat → Formula → Edit
   | 0 :: path, .or p q => (modifyC f path p).wrap (.or · q)
   | 1 :: path, .or p q => (modifyC f path q).wrap (.or p ·)
   | _, _ => .fail
+
+theorem Edit.wrap_wrap (k k' : Formula → Formula) (e : Edit) :
+    (e.wrap k).wrap k' = e.wrap (fun ψ => k' (k ψ)) := by
+  cases e <;> rfl
+
+theorem Edit.wrap_fail (k : Formula → Formula) : Edit.fail.wrap k = .fail := rfl
+
+/-- `modifyC f path φ` inside the holes `hs`, descending by tail calls (`modifyCGo_eq`). -/
+def modifyCGo (f : Formula → Edit) : List Nat → Formula → List Hole → Edit
+  | [], φ, hs => (f φ).wrap (plug hs)
+  | 0 :: path, .not p, hs => modifyCGo f path p (.not :: hs)
+  | 0 :: path, .and p q, hs => modifyCGo f path p (.andL q :: hs)
+  | 1 :: path, .and p q, hs => modifyCGo f path q (.andR p :: hs)
+  | 0 :: path, .or p q, hs => modifyCGo f path p (.orL q :: hs)
+  | 1 :: path, .or p q, hs => modifyCGo f path q (.orR p :: hs)
+  | _, _, _ => .fail
+
+theorem modifyCGo_eq (f : Formula → Edit) :
+    ∀ (path : List Nat) (φ : Formula) (hs : List Hole),
+      modifyCGo f path φ hs = (modifyC f path φ).wrap (plug hs) := by
+  intro path
+  induction path with
+  | nil => intro φ hs; rfl
+  | cons i path ih =>
+    intro φ hs
+    rcases i with _ | _ | i <;> cases φ <;>
+      simp [modifyCGo, modifyC, ih, Edit.wrap_wrap, Edit.wrap_fail, plug, Hole.fill]
+
+/-- `modifyC f`, recursing natively along the first `k` steps of the path and descending the
+rest with `modifyCGo` (`modifyCCut_eq`). -/
+def modifyCCut (f : Formula → Edit) : Nat → List Nat → Formula → Edit
+  | 0, path, φ => modifyCGo f path φ []
+  | _ + 1, [], φ => f φ
+  | k + 1, 0 :: path, .not p => (modifyCCut f k path p).wrap (.not ·)
+  | k + 1, 0 :: path, .and p q => (modifyCCut f k path p).wrap (.and · q)
+  | k + 1, 1 :: path, .and p q => (modifyCCut f k path q).wrap (.and p ·)
+  | k + 1, 0 :: path, .or p q => (modifyCCut f k path p).wrap (.or · q)
+  | k + 1, 1 :: path, .or p q => (modifyCCut f k path q).wrap (.or p ·)
+  | _, _, _ => .fail
+
+theorem modifyCCut_eq (f : Formula → Edit) (k : Nat) :
+    ∀ (path : List Nat) (φ : Formula), modifyCCut f k path φ = modifyC f path φ := by
+  induction k with
+  | zero =>
+    intro path φ
+    rw [modifyCCut, modifyCGo_eq]
+    cases modifyC f path φ <;> rfl
+  | succ k ih =>
+    intro path φ
+    rcases path with _ | ⟨_ | _ | i, path⟩ <;> cases φ <;> simp [modifyCCut, modifyC, ih]
+
+/-- `modifyC` at native stack independent of the path length (`modifyC_eq_modifyCImpl`). -/
+@[inline] def modifyCImpl (f : Formula → Edit) (path : List Nat) (φ : Formula) : Edit :=
+  modifyCCut f 64 path φ
+
+@[csimp] theorem modifyC_eq_modifyCImpl : @modifyC = @modifyCImpl := by
+  funext f path φ; exact (modifyCCut_eq f 64 path φ).symm
 
 /-- An edit of `φ` that agrees with `g` and whose result has the counts of `φ`,
 less those of the replaced subformula, plus those of its replacement. -/

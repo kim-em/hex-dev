@@ -130,6 +130,51 @@ theorem ranked_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat
       have e : t - i = (t - (i + 1)) + 1 := by omega
       simp [e]
 
+/-- `ranked` after the reversed list `acc`, by tail calls (`rankedOnto_eq`). -/
+def rankedOnto (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat) → List ((Nat × Nat × Nat) × Nat)
+  | _, _, 0, acc => acc.reverse
+  | i, ss, k + 1, acc =>
+    let j := n + i
+    rankedOnto q m n φ deg (i + 1) ss.tail k
+      (((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: acc)
+
+theorem rankedOnto_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    ∀ (k i : Nat) (ss : List Nat) (acc : List ((Nat × Nat × Nat) × Nat)),
+      rankedOnto q m n φ deg i ss k acc = acc.reverse ++ ranked q m n φ deg i ss k
+  | 0, _, _, _ => by simp [rankedOnto, ranked]
+  | k + 1, i, ss, acc => by
+    rw [rankedOnto, rankedOnto_eq q m n φ deg k, ranked]
+    simp
+
+/-- `ranked`, recursing natively over the first `d` coordinates and continuing with
+`rankedOnto` (`rankedCut_eq`). -/
+def rankedCut (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    Nat → Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat)
+  | 0, i, ss, k => rankedOnto q m n φ deg i ss k []
+  | _ + 1, _, _, 0 => []
+  | d + 1, i, ss, k + 1 =>
+    let j := n + i
+    ((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: rankedCut q m n φ deg d (i + 1) ss.tail k
+
+theorem rankedCut_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    ∀ (d i : Nat) (ss : List Nat) (k : Nat),
+      rankedCut q m n φ deg d i ss k = ranked q m n φ deg i ss k
+  | 0, i, ss, k => by rw [rankedCut, rankedOnto_eq]; simp
+  | _ + 1, _, _, 0 => rfl
+  | d + 1, i, ss, k + 1 => by rw [rankedCut, rankedCut_eq q m n φ deg d, ranked]
+
+/-- `ranked` at native stack independent of the number of coordinates
+(`ranked_eq_rankedImpl`). Each rank still runs `pivot`, whose walk of `φ` is not covered
+here. -/
+@[inline] def rankedImpl (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) (i : Nat)
+    (ss : List Nat) (k : Nat) : List ((Nat × Nat × Nat) × Nat) :=
+  rankedCut q m n φ deg 64 i ss k
+
+@[csimp] theorem ranked_eq_rankedImpl : @ranked = @rankedImpl := by
+  funext q m n φ deg i ss k
+  exact (rankedCut_eq q m n φ deg 64 i ss k).symm
+
 /-- `orderBy` with one pass over `slots` and the `O(b log b)` stable merge sort: the same
 ranks and the same order as `orderBy`'s insertion sort (`orderBy_eq_orderByImpl`). -/
 def orderByImpl (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula)
