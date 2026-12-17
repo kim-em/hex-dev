@@ -1241,6 +1241,20 @@
       "capsule": "raw/f4-cactus-a39879ed6-cf894e822acb.tar.xz",
       "capsule_sha256": "270f98773cf6f0228b0f9cd252136fc26c87a294fc8283d1ce321dd01debea99",
       "note": "Toolchain step: the v4.37.0 bump (#11645, d67fba118) lands between frames 72 and 73 and has no frame of its own. An AB of d67fba118 against v4.37.0-rc2 (b15d55216), 6 AB/BA pairs of process CPU, is neutral within 1% on cyclic9-2, noon9-15, reimer8-15, cyclic7-2, eco11-2 and triangular150-15. kat14-15 reads 0.917, but that comes from two slow rc2 runs; its other pairs are 0.98-1.02. eco14-2 reads 1.048, and 1.033 in one unchanged rerun (pairs 0.93-1.18). Its user-space instruction counts are equal to 0.003%, and its hot native symbols keep identical sizes and 64-byte offsets, so there is no codegen or hot-code layout change; eco14-15 (0.895, outlier-driven) and eco14-31 (1.006) are neutral. Like for like on frame 72's 114 paired inputs: headline 1.091 (frame 72: 1.073), msolve >= 1 s 0.957 (0.937). On that set msolve's own median CPU is 1.129x frame 72's (1.106x on inputs >= 1 s) and this frame's previous arm, frame 72's Groebner code on v4.37.0, runs 1.137x frame 72's Hex arm: the host was about 11-14% slower for every arm during this frame, which overlapped two other leased jobs on the same NUMA node."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "b9316ff4732a5893febd880cf48699b863cd5b70",
+      "commit": "b9316ff4732a5893febd880cf48699b863cd5b70",
+      "pr": 11753,
+      "pr_commit": "b9316ff4732a5893febd880cf48699b863cd5b70",
+      "subject": "perf(groebner): signature batch cap counts signatures the syzygy criterion keeps (#11753)",
+      "date": "2026-12-18",
+      "order": 5966,
+      "previous_order": 5965,
+      "capsule": "raw/f4-cactus-b9316ff47-7d12c1260aa6.tar.xz",
+      "capsule_sha256": "588f600a4b9696ca4b8137b6c486ffa89a3a60d670fbb9757dcb07ec370896f4",
+      "note": "Like for like on frame 72's 114 paired inputs: headline 1.070 (frame 72: 1.073), msolve >= 1 s 0.937 (0.937). On that set msolve's own median CPU is 1.019x frame 72's (1.029x on inputs >= 1 s); this frame's Hex arm runs 0.998x and its previous arm (frame 73's Hex) 1.021x frame 72's Hex arm on inputs >= 1 s, so the host was back to about frame 72's speed."
     }
   ],
   "comparators": {
