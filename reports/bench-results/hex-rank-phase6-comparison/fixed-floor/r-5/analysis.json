@@ -1,0 +1,57 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 0,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 1,
+  "regression": 0
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.Comparison.Rat.DeficientMinusOne.native256",
+   "verdict": "invalid",
+   "problems": [
+    "block 0 baseline: exit 1",
+    "block 0 baseline: expected hash no_observed_hash",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 candidate: exit 1",
+    "block 0 candidate: expected hash no_observed_hash",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 1 baseline: exit 1",
+    "block 1 baseline: expected hash no_observed_hash",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 candidate: exit 1",
+    "block 1 candidate: expected hash no_observed_hash",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed"
+   ],
+   "incomplete_params": [],
+   "excluded_params": [
+    0
+   ],
+   "hash_differences": [],
+   "params": []
+  }
+ ]
+}

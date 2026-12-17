@@ -1,0 +1,19 @@
+{
+ "names": [
+  "Hex.RankBench.Comparison.Int.DeficientHalf.native128",
+  "Hex.RankBench.Second.deficientMinusOne",
+  "Hex.RankBench.Second.deficientHalf"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [
+  "--signal-floor-multiplier",
+  "1.0"
+ ],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

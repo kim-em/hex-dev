@@ -1,0 +1,239 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 0,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 1,
+  "regression": 2
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.runRankCertDeficientHalfShifted",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.1407,
+      1.1379
+     ],
+     "median_ratio": 1.1393,
+     "verdict": "regression"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      1.1353,
+      1.1314
+     ],
+     "median_ratio": 1.1333,
+     "verdict": "regression"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.1277,
+      1.1221
+     ],
+     "median_ratio": 1.1249,
+     "verdict": "regression"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.1075,
+      1.1056
+     ],
+     "median_ratio": 1.1065,
+     "verdict": "regression"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      1.0901,
+      1.0965
+     ],
+     "median_ratio": 1.0933,
+     "verdict": "pass"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.0818,
+      1.0876
+     ],
+     "median_ratio": 1.0847,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.0916,
+      1.0853
+     ],
+     "median_ratio": 1.0885,
+     "verdict": "pass"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.0852,
+      1.0863
+     ],
+     "median_ratio": 1.0858,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.0723,
+      1.082
+     ],
+     "median_ratio": 1.0772,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Second.lowRank2At64",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.2006,
+      1.1823
+     ],
+     "median_ratio": 1.1914,
+     "verdict": "regression"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      1.184,
+      1.1902
+     ],
+     "median_ratio": 1.1871,
+     "verdict": "regression"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.1886,
+      1.1874
+     ],
+     "median_ratio": 1.188,
+     "verdict": "regression"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.1865,
+      1.1981
+     ],
+     "median_ratio": 1.1923,
+     "verdict": "regression"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      1.1752,
+      1.1743
+     ],
+     "median_ratio": 1.1747,
+     "verdict": "regression"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.1969,
+      1.1926
+     ],
+     "median_ratio": 1.1948,
+     "verdict": "regression"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.1773,
+      1.1697
+     ],
+     "median_ratio": 1.1735,
+     "verdict": "regression"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.1828,
+      1.1766
+     ],
+     "median_ratio": 1.1797,
+     "verdict": "regression"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.1958,
+      1.1843
+     ],
+     "median_ratio": 1.1901,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Rat.Dense.native256",
+   "verdict": "invalid",
+   "problems": [
+    "block 0 baseline: exit 1",
+    "block 0 baseline: expected hash no_observed_hash",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 baseline: row status killed_at_cap at fixed",
+    "block 0 candidate: exit 1",
+    "block 0 candidate: expected hash no_observed_hash",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 0 candidate: row status killed_at_cap at fixed",
+    "block 1 baseline: exit 1",
+    "block 1 baseline: expected hash no_observed_hash",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 baseline: row status killed_at_cap at fixed",
+    "block 1 candidate: exit 1",
+    "block 1 candidate: expected hash no_observed_hash",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed",
+    "block 1 candidate: row status killed_at_cap at fixed"
+   ],
+   "incomplete_params": [],
+   "excluded_params": [
+    0
+   ],
+   "hash_differences": [],
+   "params": []
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "names": [
+  "Hex.RankBench.Comparison.Rat.Dense.native256"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [
+  "--max-seconds-per-call",
+  "1800",
+  "--repeats",
+  "1"
+ ],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

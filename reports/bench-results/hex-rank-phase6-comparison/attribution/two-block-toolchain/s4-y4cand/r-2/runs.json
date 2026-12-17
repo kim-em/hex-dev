@@ -1,0 +1,62 @@
+[
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   79.52,
+   108.14,
+   188.47
+  ],
+  "wall_seconds": 57.406,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   85.48,
+   104.12,
+   182.42
+  ],
+  "wall_seconds": 50.91,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   138.48,
+   116.26,
+   182.48
+  ],
+  "wall_seconds": 52.916,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   131.41,
+   118.63,
+   179.51
+  ],
+  "wall_seconds": 50.785,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ }
+]

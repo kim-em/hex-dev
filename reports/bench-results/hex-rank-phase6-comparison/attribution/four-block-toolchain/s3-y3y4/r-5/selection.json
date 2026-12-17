@@ -1,0 +1,16 @@
+{
+ "names": [
+  "Hex.RankBench.Certify.lowRank2At64"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

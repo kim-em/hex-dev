@@ -1,0 +1,3 @@
+Hex.RankBench.runCheckRankDeficientHalf
+Hex.RankBench.Certify.lowRank8At64
+Hex.RankBench.Comparison.Int.DeficientHalf.native192

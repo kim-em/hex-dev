@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   128.06,
+   92.26,
+   80.26
+  ],
+  "wall_seconds": 55.731,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   101.33,
+   90.56,
+   80.36
+  ],
+  "wall_seconds": 52.516,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   82.68,
+   87.14,
+   79.78
+  ],
+  "wall_seconds": 50.843,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   74.14,
+   84.13,
+   79.13
+  ],
+  "wall_seconds": 48.989,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   77.29,
+   83.22,
+   79.07
+  ],
+  "wall_seconds": 53.005,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   69.28,
+   80.3,
+   78.31
+  ],
+  "wall_seconds": 54.41,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   66.36,
+   77.62,
+   77.5
+  ],
+  "wall_seconds": 48.616,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "124",
+  "load_start": [
+   67.7,
+   76.27,
+   77.05
+  ],
+  "wall_seconds": 50.752,
+  "name": "Hex.RankBench.Comparison.Int.DeficientHalfShifted.native256",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

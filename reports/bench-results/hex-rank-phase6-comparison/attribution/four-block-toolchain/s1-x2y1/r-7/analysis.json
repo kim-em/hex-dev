@@ -1,0 +1,53 @@
+{
+ "rule": "per parameter with four valid pairs: regression if the median paired candidate/baseline ratio > 1.10 and >= 3 of 4 ratios > 1.10; inconclusive if the median > 1.10 otherwise; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 0,
+  "inconclusive": 0,
+  "incomplete": 1,
+  "invalid": 0,
+  "regression": 0
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.Certify.dense",
+   "verdict": "incomplete",
+   "problems": [],
+   "incomplete_params": [
+    16,
+    24,
+    32,
+    48,
+    64,
+    96,
+    128
+   ],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 192,
+     "ratios": [
+      0.9829,
+      0.9421,
+      0.9785,
+      0.989
+     ],
+     "median_ratio": 0.9807,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      0.9384,
+      0.9492,
+      0.9807,
+      1.007
+     ],
+     "median_ratio": 0.9649,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

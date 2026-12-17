@@ -1,0 +1,214 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 0,
+  "inconclusive": 0,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 3
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RankBench.runCheckRankDeficientHalf",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.7347,
+      1.7532
+     ],
+     "median_ratio": 1.7439,
+     "verdict": "regression"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      1.6808,
+      1.6685
+     ],
+     "median_ratio": 1.6747,
+     "verdict": "regression"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.7837,
+      1.7937
+     ],
+     "median_ratio": 1.7887,
+     "verdict": "regression"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.5498,
+      1.5613
+     ],
+     "median_ratio": 1.5555,
+     "verdict": "regression"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      1.6867,
+      1.691
+     ],
+     "median_ratio": 1.6888,
+     "verdict": "regression"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.6196,
+      1.6057
+     ],
+     "median_ratio": 1.6126,
+     "verdict": "regression"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.5118,
+      1.5135
+     ],
+     "median_ratio": 1.5126,
+     "verdict": "regression"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.4177,
+      1.4029
+     ],
+     "median_ratio": 1.4103,
+     "verdict": "regression"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.5087,
+      1.5157
+     ],
+     "median_ratio": 1.5122,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Certify.lowRank8At64",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.2601,
+      1.2668
+     ],
+     "median_ratio": 1.2634,
+     "verdict": "regression"
+    },
+    {
+     "param": 24,
+     "ratios": [
+      1.2474,
+      1.2472
+     ],
+     "median_ratio": 1.2473,
+     "verdict": "regression"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.2409,
+      1.2396
+     ],
+     "median_ratio": 1.2402,
+     "verdict": "regression"
+    },
+    {
+     "param": 48,
+     "ratios": [
+      1.2342,
+      1.2199
+     ],
+     "median_ratio": 1.2271,
+     "verdict": "regression"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      1.2217,
+      1.2265
+     ],
+     "median_ratio": 1.2241,
+     "verdict": "regression"
+    },
+    {
+     "param": 96,
+     "ratios": [
+      1.2148,
+      1.2118
+     ],
+     "median_ratio": 1.2133,
+     "verdict": "regression"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.2136,
+      1.2154
+     ],
+     "median_ratio": 1.2145,
+     "verdict": "regression"
+    },
+    {
+     "param": 192,
+     "ratios": [
+      1.2017,
+      1.209
+     ],
+     "median_ratio": 1.2054,
+     "verdict": "regression"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      1.1615,
+      1.1687
+     ],
+     "median_ratio": 1.1651,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RankBench.Comparison.Int.DeficientHalf.native192",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.3172,
+      1.3103
+     ],
+     "median_ratio": 1.3138,
+     "verdict": "regression"
+    }
+   ]
+  }
+ ]
+}
