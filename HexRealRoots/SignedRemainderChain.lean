@@ -253,7 +253,7 @@ chain length. Compiled code runs `check`. -/
   let cl := cert.chain.toList
   !p.isZero && decide (0 < n) && decide (n ≤ p.size) &&
     decide (cl.head? = some p) &&
-    decide (cert.degrees = Hex.Array.map' DensePoly.natDegree cert.chain) &&
+    decide (cert.degrees.toList = cl.map DensePoly.natDegree) &&
     cl.all (fun r => !r.isZero) &&
     (cl.zip cl.tail).all (fun q => decide (q.2.size < q.1.size)) &&
     decide (sign cert.initial.leftScale = 1) && decide (sign cert.initial.rightScale = 1) &&
@@ -274,6 +274,17 @@ chain length. Compiled code runs `check`. -/
 private theorem getD_toList {α : Type u} (a : Array α) (i : Nat) (d : α) :
     a.toList.getD i d = a.getD i d := by
   simp only [List.getD_eq_getElem?_getD, Array.getElem?_toList, Array.getD_eq_getD_getElem?]
+
+omit [One D] [Add D] [Sub D] [Mul D] in
+private theorem decide_degrees (a : Array Nat) (c : Array (DensePoly D)) :
+    decide (a.toList = c.toList.map DensePoly.natDegree) =
+      decide (a = Hex.Array.map' DensePoly.natDegree c) := by
+  rw [Bool.eq_iff_iff, decide_eq_true_eq, decide_eq_true_eq, Hex.Array.map']
+  constructor
+  · intro h
+    rw [← h, Array.toArray_toList]
+  · intro h
+    rw [h, List.toList_toArray]
 
 private theorem all_zip_tail {α : Type u} (d : α) (g : α × α → Bool) :
     ∀ l : List α, (l.zip l.tail).all g =
@@ -307,8 +318,9 @@ omit [One D] in
 /-- The list traversal accepts exactly the certificates `check` accepts. -/
 theorem checkList_eq_check [NatCast D] (sign : D → Int) (p f : DensePoly D)
     (cert : SignedRemainderChain D) : checkList sign p f cert = check sign p f cert := by
-  simp only [checkList, check, getD_toList, List.head?_eq_getElem?, Array.getElem?_toList,
-    all_zip_tail (0 : DensePoly D), Array.length_toList]
+  simp only [checkList]
+  rw [decide_degrees]
+  simp only [check, getD_toList, List.head?_eq_getElem?, Array.getElem?_toList, all_zip_tail (0 : DensePoly D), Array.length_toList]
   split
   · rfl
   · congr 1

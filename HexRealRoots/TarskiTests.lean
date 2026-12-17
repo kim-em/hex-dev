@@ -290,7 +290,8 @@ def subList : List Int → List Int → List Int
   | [], b => b.map (- ·)
   | x :: a, y :: b => (x - y) :: subList a b
 
-/-- Coefficient lists of the probabilists' Hermite polynomials `[He_n, …, He_0]`, from
+/-- Coefficient lists of the probabilists' Hermite polynomials `[He_n, …, He_0]` for
+`n ≥ 1`, from
 `He_{k+1} = x He_k − k He_{k−1}`, built on lists so that the kernel constructs them in
 linear time per entry. -/
 def coeffs (n : Nat) : List (List Int) :=
@@ -301,7 +302,7 @@ def coeffs (n : Nat) : List (List Int) :=
       go m cur next (k + 1) (next :: acc)
   go (n - 1) [1] [0, 1] 1 [[0, 1], [1]]
 
-/-- The squarefree chain of `He_n` with `n + 1` entries. Since `He_n' = n He_{n−1}`,
+/-- The squarefree chain of `He_n` with `n + 1` entries, for `n ≥ 1`. Since `He_n' = n He_{n−1}`,
 the initial reduction has rightScale `n`; each step is the three-term recurrence. -/
 def chain (n : Nat) : SignedRemainderChain Int :=
   let c : Array ZPoly := ((coeffs n).map fun l => ofCoeffs l.toArray).toArray
