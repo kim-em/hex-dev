@@ -479,6 +479,51 @@ def atomsUpTo2 : Formula → Nat → Nat
   | .not φ, k => atomsUpTo2 φ k
   | .and φ ψ, k | .or φ ψ, k => let k := atomsUpTo2 φ k; if 2 ≤ k then k else atomsUpTo2 ψ k
 
+/-- `atomsUpTo2` over the formulas `todo` in order, stopping once the count reaches two after a
+leaf, at constant native stack (`atomsUpTo2Go_cons`). -/
+def atomsUpTo2Go : List Formula → Nat → Nat
+  | [], a => a
+  | .atom _ _ :: todo, a => let a := a + 1; if 2 ≤ a then a else atomsUpTo2Go todo a
+  | .tt :: todo, a | .ff :: todo, a => if 2 ≤ a then a else atomsUpTo2Go todo a
+  | .not p :: todo, a => atomsUpTo2Go (p :: todo) a
+  | .and p q :: todo, a | .or p q :: todo, a => atomsUpTo2Go (p :: q :: todo) a
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp
+  all_goals first | omega | exact Formula.sizeOf_pos _
+
+theorem atomsUpTo2Go_cons : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
+    atomsUpTo2Go (φ :: todo) a =
+      if 2 ≤ atomsUpTo2 φ a then atomsUpTo2 φ a else atomsUpTo2Go todo (atomsUpTo2 φ a)
+  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [atomsUpTo2Go]; rfl
+  | .not p, todo, a => by rw [atomsUpTo2Go, atomsUpTo2Go_cons p]; rfl
+  | .and p q, todo, a | .or p q, todo, a => by
+    rw [atomsUpTo2Go, atomsUpTo2Go_cons p, atomsUpTo2Go_cons q]
+    simp only [atomsUpTo2]
+    split <;> simp [*]
+
+/-- `atomsUpTo2`, recursing natively to depth `k` and handing the subformulas below it to
+`atomsUpTo2Go` (`atomsUpTo2Cut_eq`). -/
+def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
+  | 0, φ, a => atomsUpTo2Go [φ] a
+  | _ + 1, .atom _ _, a => a + 1
+  | _ + 1, .tt, a | _ + 1, .ff, a => a
+  | k + 1, .not p, a => atomsUpTo2Cut k p a
+  | k + 1, .and p q, a | k + 1, .or p q, a =>
+    let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut k q a
+
+theorem atomsUpTo2Cut_eq (k : Nat) : ∀ (φ : Formula) (a : Nat), atomsUpTo2Cut k φ a = atomsUpTo2 φ a := by
+  induction k with
+  | zero => intro φ a; rw [atomsUpTo2Cut, atomsUpTo2Go_cons, atomsUpTo2Go]; split <;> rfl
+  | succ k ih => intro φ a; cases φ <;> simp [atomsUpTo2Cut, atomsUpTo2, ih]
+
+/-- `atomsUpTo2` at bounded native stack (`atomsUpTo2_eq_atomsUpTo2Impl`). -/
+@[inline] def atomsUpTo2Impl (φ : Formula) (a : Nat) : Nat := atomsUpTo2Cut 64 φ a
+
+@[csimp] theorem atomsUpTo2_eq_atomsUpTo2Impl : @atomsUpTo2 = @atomsUpTo2Impl := by
+  funext φ a; exact (atomsUpTo2Cut_eq 64 φ a).symm
+
 /-! # Compiled public substitution
 
 `substitute`, `eliminateAt` and `eliminate` run on the same slots and caches as
@@ -546,6 +591,34 @@ theorem substitutePlain_eq (n : Nat) (t : Point) : ∀ φ, substitutePlain n t �
   | .not p => by simp only [substitutePlain, substitute, substitutePlain_eq n t p]
   | .and p q | .or p q => by
     simp only [substitutePlain, substitute, substitutePlain_eq n t p, substitutePlain_eq n t q]
+
+theorem substitutePlain_eq_rebuild (n : Nat) (t : Point) (φ : Formula) :
+    substitutePlain n t φ = Formula.rebuild (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr φ := by
+  induction φ <;> simp only [substitutePlain, Formula.rebuild, *]
+
+/-- `substitutePlain`, recursing natively to depth `k` and rebuilding the subformulas below it with
+`Formula.rebuildGo` (`substitutePlainCut_eq`). -/
+def substitutePlainCut (n : Nat) (t : Point) : Nat → @& Formula → Formula
+  | 0, φ => Formula.rebuildGo (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr .tt [.visit φ] []
+  | _ + 1, .atom p c => (t.sign n p).cmp c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => mkNot (substitutePlainCut n t k p)
+  | k + 1, .and p q => mkAnd (substitutePlainCut n t k p) (substitutePlainCut n t k q)
+  | k + 1, .or p q => mkOr (substitutePlainCut n t k p) (substitutePlainCut n t k q)
+
+theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formula), substitutePlainCut n t k φ = substitutePlain n t φ
+  | 0, φ => by rw [substitutePlainCut, Formula.rebuildGo_single, substitutePlain_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [substitutePlainCut, substitutePlain]
+  | k + 1, .not p => by simp only [substitutePlainCut, substitutePlain, substitutePlainCut_eq n t k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [substitutePlainCut, substitutePlain, substitutePlainCut_eq n t k p, substitutePlainCut_eq n t k q]
+
+/-- `substitutePlain` at bounded native stack (`substitutePlain_eq_substitutePlainImpl`). -/
+@[inline] def substitutePlainImpl (n : Nat) (t : Point) (φ : Formula) : Formula := substitutePlainCut n t 64 φ
+
+@[csimp] theorem substitutePlain_eq_substitutePlainImpl : @substitutePlain = @substitutePlainImpl := by
+  funext n t φ; exact (substitutePlainCut_eq n t 64 φ).symm
 
 /-- `substitute`, sharing signs between equal atom polynomials
 (`substitute_eq_substituteImpl`). -/

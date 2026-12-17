@@ -144,6 +144,34 @@ def truncate (n : Nat) : Formula → Formula
   | .and p q => .and (truncate n p) (truncate n q)
   | .or p q => .or (truncate n p) (truncate n q)
 
+theorem truncate_eq_rebuild (n : Nat) (φ : Formula) :
+    truncate n φ = Formula.rebuild (fun p c => .atom (p.map fun t => (t.1.take n, t.2)) c) .tt .ff .not .and .or φ := by
+  induction φ <;> simp only [truncate, Formula.rebuild, *]
+
+/-- `truncate`, recursing natively to depth `k` and rebuilding the subformulas below it with
+`Formula.rebuildGo` (`truncateCut_eq`). -/
+def truncateCut (n : Nat) : Nat → @& Formula → Formula
+  | 0, φ => Formula.rebuildGo (fun p c => .atom (p.map fun t => (t.1.take n, t.2)) c) .tt .ff .not .and .or .tt [.visit φ] []
+  | _ + 1, .atom p c => .atom (p.map fun t => (t.1.take n, t.2)) c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => .not (truncateCut n k p)
+  | k + 1, .and p q => .and (truncateCut n k p) (truncateCut n k q)
+  | k + 1, .or p q => .or (truncateCut n k p) (truncateCut n k q)
+
+theorem truncateCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula), truncateCut n k φ = truncate n φ
+  | 0, φ => by rw [truncateCut, Formula.rebuildGo_single, truncate_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [truncateCut, truncate]
+  | k + 1, .not p => by simp only [truncateCut, truncate, truncateCut_eq n k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [truncateCut, truncate, truncateCut_eq n k p, truncateCut_eq n k q]
+
+/-- `truncate` at bounded native stack (`truncate_eq_truncateImpl`). -/
+@[inline] def truncateImpl (n : Nat) (φ : Formula) : Formula := truncateCut n 64 φ
+
+@[csimp] theorem truncate_eq_truncateImpl : @truncate = @truncateImpl := by
+  funext n φ; exact (truncateCut_eq n 64 φ).symm
+
 /-! # Shared powers
 
 Compiled code substitutes through a table of the powers of `-c` that the rows
@@ -369,6 +397,51 @@ def xTerms (n : Nat) : Formula → Nat → Nat
     let a := xTerms n p a
     if 2 ≤ a then a else xTerms n q a
 
+/-- `xTerms` over the formulas `todo` in order, stopping once the count reaches two after a
+leaf, at constant native stack (`xTermsGo_cons`). -/
+def xTermsGo (n : Nat) : List Formula → Nat → Nat
+  | [], a => a
+  | .atom p _ :: todo, a => let a := p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a; if 2 ≤ a then a else xTermsGo n todo a
+  | .tt :: todo, a | .ff :: todo, a => if 2 ≤ a then a else xTermsGo n todo a
+  | .not p :: todo, a => xTermsGo n (p :: todo) a
+  | .and p q :: todo, a | .or p q :: todo, a => xTermsGo n (p :: q :: todo) a
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp
+  all_goals first | omega | exact Formula.sizeOf_pos _
+
+theorem xTermsGo_cons (n : Nat) : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
+    xTermsGo n (φ :: todo) a =
+      if 2 ≤ xTerms n φ a then xTerms n φ a else xTermsGo n todo (xTerms n φ a)
+  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [xTermsGo]; rfl
+  | .not p, todo, a => by rw [xTermsGo, xTermsGo_cons n p]; rfl
+  | .and p q, todo, a | .or p q, todo, a => by
+    rw [xTermsGo, xTermsGo_cons n p, xTermsGo_cons n q]
+    simp only [xTerms]
+    split <;> simp [*]
+
+/-- `xTerms`, recursing natively to depth `k` and handing the subformulas below it to
+`xTermsGo` (`xTermsCut_eq`). -/
+def xTermsCut (n : Nat) : Nat → @& Formula → Nat → Nat
+  | 0, φ, a => xTermsGo n [φ] a
+  | _ + 1, .atom p _, a => p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a
+  | _ + 1, .tt, a | _ + 1, .ff, a => a
+  | k + 1, .not p, a => xTermsCut n k p a
+  | k + 1, .and p q, a | k + 1, .or p q, a =>
+    let a := xTermsCut n k p a; if 2 ≤ a then a else xTermsCut n k q a
+
+theorem xTermsCut_eq (n : Nat) (k : Nat) : ∀ (φ : Formula) (a : Nat), xTermsCut n k φ a = xTerms n φ a := by
+  induction k with
+  | zero => intro φ a; rw [xTermsCut, xTermsGo_cons, xTermsGo]; split <;> rfl
+  | succ k ih => intro φ a; cases φ <;> simp [xTermsCut, xTerms, ih]
+
+/-- `xTerms` at bounded native stack (`xTerms_eq_xTermsImpl`). -/
+@[inline] def xTermsImpl (n : Nat) (φ : Formula) (a : Nat) : Nat := xTermsCut n 64 φ a
+
+@[csimp] theorem xTerms_eq_xTermsImpl : @xTerms = @xTermsImpl := by
+  funext n φ a; exact (xTermsCut_eq n 64 φ a).symm
+
 /-- Whether at least two terms of `φ` contain `x`, so that a table of powers can be
 shared. -/
 def shares (n : Nat) (φ : Formula) : Bool := 2 ≤ xTerms n φ 0
@@ -472,6 +545,62 @@ def substKeepWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | .not p => mkNot (substKeepWith n b nc T p)
   | .and p q => mkAnd (substKeepWith n b nc T p) (substKeepWith n b nc T q)
   | .or p q => mkOr (substKeepWith n b nc T p) (substKeepWith n b nc T q)
+
+theorem substFormulaWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (φ : Formula) :
+    substFormulaWith n b nc T φ = Formula.rebuild (fun p c => mkAtom (if lastDegree n p = 0 then MvPoly.Kernel.normalize (p.map fun t => (t.1.take n, t.2)) else substWithTable n b nc T p) c) .tt .ff mkNot mkAnd mkOr φ := by
+  induction φ <;> simp only [substFormulaWith, Formula.rebuild, *]
+
+/-- `substFormulaWith`, recursing natively to depth `k` and rebuilding the subformulas below it with
+`Formula.rebuildGo` (`substFormulaCut_eq`). -/
+def substFormulaCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) : Nat → @& Formula → Formula
+  | 0, φ => Formula.rebuildGo (fun p c => mkAtom (if lastDegree n p = 0 then MvPoly.Kernel.normalize (p.map fun t => (t.1.take n, t.2)) else substWithTable n b nc T p) c) .tt .ff mkNot mkAnd mkOr .tt [.visit φ] []
+  | _ + 1, .atom p c => mkAtom (if lastDegree n p = 0 then MvPoly.Kernel.normalize (p.map fun t => (t.1.take n, t.2)) else substWithTable n b nc T p) c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => mkNot (substFormulaCut n b nc T k p)
+  | k + 1, .and p q => mkAnd (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
+  | k + 1, .or p q => mkOr (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
+
+theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) : ∀ (k : Nat) (φ : Formula), substFormulaCut n b nc T k φ = substFormulaWith n b nc T φ
+  | 0, φ => by rw [substFormulaCut, Formula.rebuildGo_single, substFormulaWith_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [substFormulaCut, substFormulaWith]
+  | k + 1, .not p => by simp only [substFormulaCut, substFormulaWith, substFormulaCut_eq n b nc T k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [substFormulaCut, substFormulaWith, substFormulaCut_eq n b nc T k p, substFormulaCut_eq n b nc T k q]
+
+/-- `substFormulaWith` at bounded native stack (`substFormulaWith_eq_substFormulaWithImpl`). -/
+@[inline] def substFormulaWithImpl (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (φ : Formula) : Formula := substFormulaCut n b nc T 64 φ
+
+@[csimp] theorem substFormulaWith_eq_substFormulaWithImpl : @substFormulaWith = @substFormulaWithImpl := by
+  funext n b nc T φ; exact (substFormulaCut_eq n b nc T 64 φ).symm
+
+theorem substKeepWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (φ : Formula) :
+    substKeepWith n b nc T φ = Formula.rebuild (fun p c => mkAtom (if lastDegree n p = 0 then p else substWithTable n b nc T p) c) .tt .ff mkNot mkAnd mkOr φ := by
+  induction φ <;> simp only [substKeepWith, Formula.rebuild, *]
+
+/-- `substKeepWith`, recursing natively to depth `k` and rebuilding the subformulas below it with
+`Formula.rebuildGo` (`substKeepCut_eq`). -/
+def substKeepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) : Nat → @& Formula → Formula
+  | 0, φ => Formula.rebuildGo (fun p c => mkAtom (if lastDegree n p = 0 then p else substWithTable n b nc T p) c) .tt .ff mkNot mkAnd mkOr .tt [.visit φ] []
+  | _ + 1, .atom p c => mkAtom (if lastDegree n p = 0 then p else substWithTable n b nc T p) c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => mkNot (substKeepCut n b nc T k p)
+  | k + 1, .and p q => mkAnd (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
+  | k + 1, .or p q => mkOr (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
+
+theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) : ∀ (k : Nat) (φ : Formula), substKeepCut n b nc T k φ = substKeepWith n b nc T φ
+  | 0, φ => by rw [substKeepCut, Formula.rebuildGo_single, substKeepWith_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [substKeepCut, substKeepWith]
+  | k + 1, .not p => by simp only [substKeepCut, substKeepWith, substKeepCut_eq n b nc T k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [substKeepCut, substKeepWith, substKeepCut_eq n b nc T k p, substKeepCut_eq n b nc T k q]
+
+/-- `substKeepWith` at bounded native stack (`substKeepWith_eq_substKeepWithImpl`). -/
+@[inline] def substKeepWithImpl (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (φ : Formula) : Formula := substKeepCut n b nc T 64 φ
+
+@[csimp] theorem substKeepWith_eq_substKeepWithImpl : @substKeepWith = @substKeepWithImpl := by
+  funext n b nc T φ; exact (substKeepCut_eq n b nc T 64 φ).symm
 
 theorem substFormulaWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
     (hT : PowTable n (negThunk c).get T) (φ : Formula) :

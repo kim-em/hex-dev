@@ -394,69 +394,86 @@ def normalizeAtoms : Formula → Formula
   | .and p q => .and (normalizeAtoms p) (normalizeAtoms q)
   | .or p q => .or (normalizeAtoms p) (normalizeAtoms q)
 
-/-- Replace every atom `p ⋈ 0` by `g p c`, where `c` is its comparison `⋈`. -/
-def mapAtoms (g : ListPoly → Cmp → Formula) : Formula → Formula
+/-- `φ` folded bottom-up into `β`: atoms by `g`, `true` and `false` by `t` and `f`, and the
+connectives by `onNot`, `onAnd` and `onOr`. -/
+def rebuild {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
+    (onAnd onOr : β → β → β) : Formula → β
   | .atom p c => g p c
-  | .tt => .tt
-  | .ff => .ff
-  | .not p => .not (mapAtoms g p)
-  | .and p q => .and (mapAtoms g p) (mapAtoms g q)
-  | .or p q => .or (mapAtoms g p) (mapAtoms g q)
+  | .tt => t
+  | .ff => f
+  | .not p => onNot (rebuild g t f onNot onAnd onOr p)
+  | .and p q => onAnd (rebuild g t f onNot onAnd onOr p) (rebuild g t f onNot onAnd onOr q)
+  | .or p q => onOr (rebuild g t f onNot onAnd onOr p) (rebuild g t f onNot onAnd onOr q)
 
-/-- Pending work of `mapGo`: a subformula to rebuild, or a connective to apply to the
-rebuilt children on top of the result list. -/
+/-- Pending work of `rebuildGo`: a subformula to fold, or a connective to apply to the
+folded children on top of the result list. -/
 inductive Build where
   | visit (φ : Formula)
   | not
   | and
   | or
 
-/-- A bound on the steps `mapGo` takes for one pending item. -/
+/-- A bound on the steps `rebuildGo` takes for one pending item. -/
 noncomputable def Build.cost : Build → Nat
   | .visit φ => 2 * sizeOf φ
   | _ => 1
 
-/-- `mapAtoms g` run over the pending work `todo` onto the results `rs`, at constant
-native stack (`mapGo_visit`). -/
-def mapGo (g : ListPoly → Cmp → Formula) : List Build → List Formula → Formula
-  | [], [] => .tt
+/-- `rebuild` run over the pending work `todo` onto the results `rs`, at constant native
+stack (`rebuildGo_visit`). `d` is returned if the results run out, which they do not. -/
+def rebuildGo {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
+    (onAnd onOr : β → β → β) (d : β) : List Build → List β → β
+  | [], [] => d
   | [], r :: _ => r
-  | .visit (.atom p c) :: todo, rs => mapGo g todo (g p c :: rs)
-  | .visit .tt :: todo, rs => mapGo g todo (.tt :: rs)
-  | .visit .ff :: todo, rs => mapGo g todo (.ff :: rs)
-  | .visit (.not p) :: todo, rs => mapGo g (.visit p :: .not :: todo) rs
-  | .visit (.and p q) :: todo, rs => mapGo g (.visit p :: .visit q :: .and :: todo) rs
-  | .visit (.or p q) :: todo, rs => mapGo g (.visit p :: .visit q :: .or :: todo) rs
-  | .not :: todo, [] => mapGo g todo []
-  | .not :: todo, r :: rs => mapGo g todo (.not r :: rs)
-  | .and :: todo, [] => mapGo g todo []
-  | .and :: todo, [r] => mapGo g todo [r]
-  | .and :: todo, r :: s :: rs => mapGo g todo (.and s r :: rs)
-  | .or :: todo, [] => mapGo g todo []
-  | .or :: todo, [r] => mapGo g todo [r]
-  | .or :: todo, r :: s :: rs => mapGo g todo (.or s r :: rs)
+  | .visit (.atom p c) :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (g p c :: rs)
+  | .visit .tt :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (t :: rs)
+  | .visit .ff :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (f :: rs)
+  | .visit (.not p) :: todo, rs => rebuildGo g t f onNot onAnd onOr d (.visit p :: .not :: todo) rs
+  | .visit (.and p q) :: todo, rs =>
+    rebuildGo g t f onNot onAnd onOr d (.visit p :: .visit q :: .and :: todo) rs
+  | .visit (.or p q) :: todo, rs =>
+    rebuildGo g t f onNot onAnd onOr d (.visit p :: .visit q :: .or :: todo) rs
+  | .not :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
+  | .not :: todo, r :: rs => rebuildGo g t f onNot onAnd onOr d todo (onNot r :: rs)
+  | .and :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
+  | .and :: todo, [r] => rebuildGo g t f onNot onAnd onOr d todo [r]
+  | .and :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr d todo (onAnd s r :: rs)
+  | .or :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
+  | .or :: todo, [r] => rebuildGo g t f onNot onAnd onOr d todo [r]
+  | .or :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr d todo (onOr s r :: rs)
 termination_by todo => (todo.map Build.cost).sum
 decreasing_by
   all_goals simp_wf
   all_goals simp [Build.cost]
   all_goals first | omega | exact sizeOf_pos _
 
-theorem mapGo_visit (g : ListPoly → Cmp → Formula) :
-    ∀ (φ : Formula) (todo : List Build) (rs : List Formula),
-      mapGo g (.visit φ :: todo) rs = mapGo g todo (mapAtoms g φ :: rs)
-  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [mapGo]; rfl
-  | .not p, todo, rs => by rw [mapGo, mapGo_visit g p, mapGo]; rfl
-  | .and p q, todo, rs => by rw [mapGo, mapGo_visit g p, mapGo_visit g q, mapGo]; rfl
-  | .or p q, todo, rs => by rw [mapGo, mapGo_visit g p, mapGo_visit g q, mapGo]; rfl
+theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
+    (onAnd onOr : β → β → β) (d : β) :
+    ∀ (φ : Formula) (todo : List Build) (rs : List β),
+      rebuildGo g t f onNot onAnd onOr d (.visit φ :: todo) rs =
+        rebuildGo g t f onNot onAnd onOr d todo (rebuild g t f onNot onAnd onOr φ :: rs)
+  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [rebuildGo]; rfl
+  | .not p, todo, rs => by rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p, rebuildGo]; rfl
+  | .and p q, todo, rs => by
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p,
+      rebuildGo_visit g t f onNot onAnd onOr d q, rebuildGo]; rfl
+  | .or p q, todo, rs => by
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p,
+      rebuildGo_visit g t f onNot onAnd onOr d q, rebuildGo]; rfl
 
-theorem normalizeAtoms_eq_mapAtoms (φ : Formula) :
-    normalizeAtoms φ = mapAtoms (fun p c => .atom (MvPoly.Kernel.normalize p) c) φ := by
-  induction φ <;> simp only [normalizeAtoms, mapAtoms, *]
+theorem rebuildGo_single {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
+    (onAnd onOr : β → β → β) (d : β) (φ : Formula) :
+    rebuildGo g t f onNot onAnd onOr d [.visit φ] [] = rebuild g t f onNot onAnd onOr φ := by
+  rw [rebuildGo_visit, rebuildGo]
+
+theorem normalizeAtoms_eq_rebuild (φ : Formula) :
+    normalizeAtoms φ = rebuild (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or φ := by
+  induction φ <;> simp only [normalizeAtoms, rebuild, *]
 
 /-- `normalizeAtoms`, recursing natively to depth `k` and rebuilding the subformulas below it
-with `mapGo` (`normalizeCut_eq`). -/
+with `rebuildGo` (`normalizeCut_eq`). -/
 def normalizeCut : Nat → @& Formula → Formula
-  | 0, φ => mapGo (fun p c => .atom (MvPoly.Kernel.normalize p) c) [.visit φ] []
+  | 0, φ => rebuildGo (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or .tt
+      [.visit φ] []
   | _ + 1, .atom p c => .atom (MvPoly.Kernel.normalize p) c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
@@ -465,7 +482,7 @@ def normalizeCut : Nat → @& Formula → Formula
   | k + 1, .or p q => .or (normalizeCut k p) (normalizeCut k q)
 
 theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = normalizeAtoms φ
-  | 0, φ => by rw [normalizeCut, mapGo_visit, mapGo, normalizeAtoms_eq_mapAtoms]
+  | 0, φ => by rw [normalizeCut, rebuildGo_single, normalizeAtoms_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by simp only [normalizeCut, normalizeAtoms, normalizeCut_eq k p]
   | k + 1, .and p q | k + 1, .or p q => by

@@ -124,11 +124,125 @@ def chain (conj : Bool) : Bool → Formula → List (Bool × Formula) → List (
   | pos, .not p, acc => chain conj (!pos) p acc
   | pos, φ, acc => (pos, φ) :: acc
 
+/-- The children of the chains of the formulas `todo`, read with polarity, right to left,
+prepended to `acc`: the pending formulas are held on a list, so compiled code runs at constant
+native stack (`chainGo_cons`). -/
+def chainGo (conj : Bool) : List (Bool × Formula) → List (Bool × Formula) → List (Bool × Formula)
+  | [], acc => acc
+  | (pos, .and p q) :: todo, acc =>
+    if pos == conj then chainGo conj ((pos, q) :: (pos, p) :: todo) acc
+    else chainGo conj todo ((pos, .and p q) :: acc)
+  | (pos, .or p q) :: todo, acc =>
+    if pos != conj then chainGo conj ((pos, q) :: (pos, p) :: todo) acc
+    else chainGo conj todo ((pos, .or p q) :: acc)
+  | (pos, .not p) :: todo, acc => chainGo conj ((!pos, p) :: todo) acc
+  | (pos, .atom p c) :: todo, acc => chainGo conj todo ((pos, .atom p c) :: acc)
+  | (pos, .tt) :: todo, acc => chainGo conj todo ((pos, .tt) :: acc)
+  | (pos, .ff) :: todo, acc => chainGo conj todo ((pos, .ff) :: acc)
+termination_by todo => (todo.map fun x => sizeOf x.2).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp
+  all_goals first | omega | exact Formula.sizeOf_pos _
+
+theorem chainGo_cons (conj : Bool) : ∀ (φ : Formula) (pos : Bool) (todo acc : List (Bool × Formula)),
+    chainGo conj ((pos, φ) :: todo) acc = chainGo conj todo (chain conj pos φ acc)
+  | .and p q, pos, todo, acc => by
+    rw [chainGo, chain]; split
+    · rw [chainGo_cons conj q, chainGo_cons conj p]
+    · rfl
+  | .or p q, pos, todo, acc => by
+    rw [chainGo, chain]; split
+    · rw [chainGo_cons conj q, chainGo_cons conj p]
+    · rfl
+  | .not p, pos, todo, acc => by rw [chainGo, chainGo_cons conj p, chain]
+  | .atom _ _, _, _, _ | .tt, _, _, _ | .ff, _, _, _ => by rw [chainGo]; rfl
+
+/-- `chain`, recursing natively to depth `k` and handing the subformulas below it to
+`chainGo` (`chainCut_eq`). -/
+def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formula) → List (Bool × Formula)
+  | 0, pos, φ, acc => chainGo conj [(pos, φ)] acc
+  | k + 1, pos, .and p q, acc =>
+    if pos == conj then chainCut conj k pos p (chainCut conj k pos q acc) else (pos, .and p q) :: acc
+  | k + 1, pos, .or p q, acc =>
+    if pos != conj then chainCut conj k pos p (chainCut conj k pos q acc) else (pos, .or p q) :: acc
+  | k + 1, pos, .not p, acc => chainCut conj k (!pos) p acc
+  | _ + 1, pos, .atom p c, acc => (pos, .atom p c) :: acc
+  | _ + 1, pos, .tt, acc => (pos, .tt) :: acc
+  | _ + 1, pos, .ff, acc => (pos, .ff) :: acc
+
+theorem chainCut_eq (conj : Bool) (k : Nat) :
+    ∀ (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
+      chainCut conj k pos φ acc = chain conj pos φ acc := by
+  induction k with
+  | zero => intro pos φ acc; rw [chainCut, chainGo_cons, chainGo]
+  | succ k ih => intro pos φ acc; cases φ <;> simp [chainCut, chain, ih]
+
+/-- `chain` at bounded native stack (`chain_eq_chainRun`). -/
+@[inline] def chainRun (conj pos : Bool) (φ : Formula) (acc : List (Bool × Formula)) :
+    List (Bool × Formula) :=
+  chainCut conj 64 pos φ acc
+
+@[csimp] theorem chain_eq_chainRun : @chain = @chainRun := by
+  funext conj pos φ acc; exact (chainCut_eq conj 64 pos φ acc).symm
+
 /-- The children of an already simplified formula's top chain. -/
 def parts (conj : Bool) : Formula → List Formula → List Formula
   | .and p q, acc => if conj then parts conj p (parts conj q acc) else .and p q :: acc
   | .or p q, acc => if !conj then parts conj p (parts conj q acc) else .or p q :: acc
   | φ, acc => φ :: acc
+
+/-- The children of the top chains of the formulas `todo`, right to left, prepended to `acc`,
+at constant native stack (`partsGo_cons`). -/
+def partsGo (conj : Bool) : List Formula → List Formula → List Formula
+  | [], acc => acc
+  | .and p q :: todo, acc => if conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.and p q :: acc)
+  | .or p q :: todo, acc => if !conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.or p q :: acc)
+  | .atom p c :: todo, acc => partsGo conj todo (.atom p c :: acc)
+  | .tt :: todo, acc => partsGo conj todo (.tt :: acc)
+  | .ff :: todo, acc => partsGo conj todo (.ff :: acc)
+  | .not p :: todo, acc => partsGo conj todo (.not p :: acc)
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp
+  all_goals first | omega | exact Formula.sizeOf_pos _
+
+theorem partsGo_cons (conj : Bool) : ∀ (φ : Formula) (todo acc : List Formula),
+    partsGo conj (φ :: todo) acc = partsGo conj todo (parts conj φ acc)
+  | .and p q, todo, acc => by
+    rw [partsGo, parts]; split
+    · rw [partsGo_cons conj q, partsGo_cons conj p]
+    · rfl
+  | .or p q, todo, acc => by
+    rw [partsGo, parts]; split
+    · rw [partsGo_cons conj q, partsGo_cons conj p]
+    · rfl
+  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ => by rw [partsGo]; rfl
+
+/-- `parts`, recursing natively to depth `k` and handing the subformulas below it to
+`partsGo` (`partsCut_eq`). -/
+def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formula
+  | 0, φ, acc => partsGo conj [φ] acc
+  | k + 1, .and p q, acc => if conj then partsCut conj k p (partsCut conj k q acc) else .and p q :: acc
+  | k + 1, .or p q, acc => if !conj then partsCut conj k p (partsCut conj k q acc) else .or p q :: acc
+  | _ + 1, .atom p c, acc => .atom p c :: acc
+  | _ + 1, .tt, acc => .tt :: acc
+  | _ + 1, .ff, acc => .ff :: acc
+  | _ + 1, .not p, acc => .not p :: acc
+
+theorem partsCut_eq (conj : Bool) (k : Nat) :
+    ∀ (φ : Formula) (acc : List Formula), partsCut conj k φ acc = parts conj φ acc := by
+  induction k with
+  | zero => intro φ acc; rw [partsCut, partsGo_cons, partsGo]
+  | succ k ih => intro φ acc; cases φ <;> simp [partsCut, parts, ih]
+
+/-- `parts` at bounded native stack (`parts_eq_partsImpl`). -/
+@[inline] def partsImpl (conj : Bool) (φ : Formula) (acc : List Formula) : List Formula :=
+  partsCut conj 64 φ acc
+
+@[csimp] theorem parts_eq_partsImpl : @parts = @partsImpl := by
+  funext conj φ acc; exact (partsCut_eq conj 64 φ acc).symm
 
 /-- The literal table of a chain: a binary tree of entries, each a polynomial
 with its combined sign condition and the position of its first occurrence.
@@ -533,6 +647,34 @@ def hashFormula : Formula → UInt64
   | .not p => mixHash 13 (hashFormula p)
   | .and p q => mixHash 17 (mixHash (hashFormula p) (hashFormula q))
   | .or p q => mixHash 19 (mixHash (hashFormula p) (hashFormula q))
+
+theorem hashFormula_eq_rebuild (φ : Formula) :
+    hashFormula φ = Formula.rebuild (fun p c => mixHash (hash p) (match c with | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)) 7 11 (mixHash 13 ·) (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b)) φ := by
+  induction φ <;> simp only [hashFormula, Formula.rebuild, *]
+
+/-- `hashFormula`, recursing natively to depth `k` and rebuilding the subformulas below it with
+`Formula.rebuildGo` (`hashCut_eq`). -/
+def hashCut : Nat → @& Formula → UInt64
+  | 0, φ => Formula.rebuildGo (fun p c => mixHash (hash p) (match c with | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)) 7 11 (mixHash 13 ·) (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b)) 7 [.visit φ] []
+  | _ + 1, .atom p c => mixHash (hash p) (match c with | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6)
+  | _ + 1, .tt => 7
+  | _ + 1, .ff => 11
+  | k + 1, .not p => mixHash 13 (hashCut k p)
+  | k + 1, .and p q => mixHash 17 (mixHash (hashCut k p) (hashCut k q))
+  | k + 1, .or p q => mixHash 19 (mixHash (hashCut k p) (hashCut k q))
+
+theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
+  | 0, φ => by rw [hashCut, Formula.rebuildGo_single, hashFormula_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [hashCut, hashFormula]
+  | k + 1, .not p => by simp only [hashCut, hashFormula, hashCut_eq k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [hashCut, hashFormula, hashCut_eq k p, hashCut_eq k q]
+
+/-- `hashFormula` at bounded native stack (`hashFormula_eq_hashFormulaImpl`). -/
+@[inline] def hashFormulaImpl (φ : Formula) : UInt64 := hashCut 64 φ
+
+@[csimp] theorem hashFormula_eq_hashFormulaImpl : @hashFormula = @hashFormulaImpl := by
+  funext φ; exact (hashCut_eq 64 φ).symm
 
 local instance : Hashable Formula := ⟨hashFormula⟩
 
