@@ -717,22 +717,19 @@ theorem isConst_of_all_powers_dvd [NatNoZero R]
 /-- The gcd of the zero polynomial and its derivatives is zero. -/
 @[simp] theorem gcdList_derivatives_zero [IsMonomialOrder cmp] :
     gcdList ((0 : MvPoly n R cmp) :: derivatives 0) = 0 := by
-  unfold gcdList derivatives
-  simp only [mvDerivative_zero, List.foldl_cons, gcd_zero_zero]
-  have fold_zero : ∀ (xs : List (MvPoly n R cmp)),
-      (∀ x ∈ xs, x = 0) → xs.foldl gcd 0 = 0 := by
-    intro xs hall
-    induction xs with
-    | nil => rfl
-    | cons head tail ih =>
-        rw [List.foldl_cons, hall head (by simp), gcd_zero_zero]
-        apply ih
-        intro x hx
-        exact hall x (by simp [hx])
-  apply fold_zero
-  intro x hx
-  rcases List.mem_map.mp hx with ⟨i, _, rfl⟩
-  exact mvDerivative_zero i
+  have hzero : (0 : MvPoly n R cmp) ∣ gcdList ((0 : MvPoly n R cmp) :: derivatives 0) := by
+    apply dvd_gcdList
+    intro x hx
+    have hx0 : x = 0 := by
+      rcases List.mem_cons.mp hx with rfl | hx
+      · rfl
+      · unfold derivatives at hx
+        rcases List.mem_map.mp hx with ⟨i, _, rfl⟩
+        exact mvDerivative_zero i
+    rw [hx0]
+    exact ⟨0, (MvPoly.zero_mul _).symm⟩
+  rcases hzero with ⟨q, hq⟩
+  rw [hq, MvPoly.mul_zero]
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in

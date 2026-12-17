@@ -966,6 +966,10 @@ theorem gcdList_dvd [LawfulGcdOps R] [LawfulBezoutOps R] :
     p ∈ ps → gcdList ps ∣ p
 theorem dvd_gcdList [LawfulGcdOps R] [LawfulBezoutOps R] :
     (∀ p ∈ ps, d ∣ p) → d ∣ gcdList ps
+theorem gcdList_normalized [LawfulGcdOps R] [LawfulBezoutOps R] :
+    normalize (gcdList ps) = gcdList ps
+theorem gcdList_eq_foldl [LawfulGcdOps R] [LawfulBezoutOps R] :
+    gcdList ps = ps.foldl gcd 0
 theorem dvd_lcm_left [LawfulGcdOps R] [LawfulBezoutOps R] : f ∣ lcm f h
 theorem dvd_lcm_right [LawfulGcdOps R] [LawfulBezoutOps R] : h ∣ lcm f h
 theorem lcm_dvd [LawfulGcdOps R] [LawfulBezoutOps R] :
@@ -977,6 +981,16 @@ theorem lcm_normalized [LawfulGcdOps R] [LawfulBezoutOps R] :
 Degenerate contracts are `gcd 0 0 = 0`, `gcd f 0 = normalize f`,
 `gcd f h = 1` whenever either side is a unit, `gcdList [] = 0`, and
 `lcm f 0 = lcm 0 f = 0`. Each has a matching certificate case above.
+
+`gcdList` returns `1` without a gcd when some entry is a unit (a
+one-term unit constant; the term count is tested first). Otherwise it
+drops the zero entries and folds `gcd` over the rest, smallest first by
+`termCount * (totalDegree + 1)` (`sparseKey`, `sparseFirst`), and returns
+`1` once the running gcd is a unit (`gcdFold`). A content check over many
+coefficients usually meets a small or coprime entry early, while the
+left fold in list order computed every gcd. Under the coefficient laws,
+`gcdList_eq_foldl` proves the result is the left fold of `gcd` from `0`:
+both are normalized and each divides the other.
 The library installs `GcdOps (MvPoly n R cmp)` and its
 `LawfulGcdOps` instance from these theorems. The low-priority backend is
 always the deterministic fallback, so downstream generic code cannot
@@ -1639,7 +1653,7 @@ substitutions, each proved equal to the operation it replaces:
   unit; the dense subjects have a constant leading coefficient. Otherwise
   it folds `intGcd` over the nonzero coefficients, smallest first by
   term count times total degree plus one (`sparseFirst`), and returns `1`
-  once the running gcd is a unit (`gcdFold`). The order matters when two
+  once the running gcd is a unit (`intGcdFold`, which is `gcdFold`). The order matters when two
   large coefficients share a small factor while a smaller coefficient is
   coprime to the rest: the low-to-high fold computed the non-coprime gcd
   first, which can fall through to dense Brown, while the small
