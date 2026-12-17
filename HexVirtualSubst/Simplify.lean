@@ -124,6 +124,27 @@ def chain (conj : Bool) : Bool → Formula → List (Bool × Formula) → List (
   | pos, .not p, acc => chain conj (!pos) p acc
   | pos, φ, acc => (pos, φ) :: acc
 
+theorem chain_size (conj : Bool) : ∀ (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
+    ((chain conj pos φ acc).map fun c => sizeOf c.2).sum ≤
+      sizeOf φ + (acc.map fun c => sizeOf c.2).sum
+  | pos, .and p q, acc => by
+    rw [chain]; split
+    · have h₁ := chain_size conj pos q acc
+      have h₂ := chain_size conj pos p (chain conj pos q acc)
+      simp only [Kernel.Body.and.sizeOf_spec]; omega
+    · simp
+  | pos, .or p q, acc => by
+    rw [chain]; split
+    · have h₁ := chain_size conj pos q acc
+      have h₂ := chain_size conj pos p (chain conj pos q acc)
+      simp only [Kernel.Body.or.sizeOf_spec]; omega
+    · simp
+  | pos, .not p, acc => by
+    have := chain_size conj (!pos) p acc
+    rw [chain]; simp only [Kernel.Body.not.sizeOf_spec]; omega
+  | _, .atom _ _, _ | _, .tt, _ | _, .ff, _ => by simp [chain]
+
+
 /-- The children of the chains of the formulas `todo`, read with polarity, right to left,
 prepended to `acc`: the pending formulas are held on a list, so compiled code runs at constant
 native stack (`chainGo_cons`). -/
@@ -1485,6 +1506,141 @@ def goImpl : Nat → Bool → Formula → Res
   | fuel + 1, pos, .or p q =>
     if (fits small (.or p q)).isSome then .done (key (goShort (fuel + 1) pos (.or p q))) else
     chainImpl (!pos) ((chain (!pos) pos (.or p q) []).map fun c => goImpl fuel c.1 c.2)
+
+/-- Pending work of `goImplGo`: a formula to simplify with its fuel and polarity, or the
+chain of the `n` simplified children on top of the result list to combine. -/
+inductive Frame where
+  | visit (fuel : Nat) (pos : Bool) (φ : Formula)
+  | close (conj : Bool) (n : Nat)
+
+/-- A bound on the steps `goImplGo` takes for one pending item. -/
+noncomputable def Frame.cost : Frame → Nat
+  | .visit _ _ φ => 2 * sizeOf φ
+  | .close _ _ => 1
+
+/-- The frames visiting the children `cs` of a chain with fuel `fuel`. -/
+def visits (fuel : Nat) (cs : List (Bool × Formula)) : List Frame :=
+  cs.map fun c => .visit fuel c.1 c.2
+
+theorem visits_cost (fuel : Nat) (cs : List (Bool × Formula)) :
+    ((visits fuel cs).map Frame.cost).sum = 2 * (cs.map fun c => sizeOf c.2).sum := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih => simp only [visits, List.map_cons, List.sum_cons, Frame.cost] at ih ⊢; omega
+
+theorem chain_and_lt (pos : Bool) (p q : Formula) :
+    ((chain pos pos (.and p q) []).map fun c => sizeOf c.2).sum < sizeOf (Kernel.Body.and p q) := by
+  have h₁ := chain_size pos pos q []
+  have h₂ := chain_size pos pos p (chain pos pos q [])
+  rw [chain]; split
+  · simp only [List.map_nil, List.sum_nil, Kernel.Body.and.sizeOf_spec] at h₁ h₂ ⊢; omega
+  · rename_i h; simp at h
+
+theorem chain_or_lt (pos : Bool) (p q : Formula) :
+    ((chain (!pos) pos (.or p q) []).map fun c => sizeOf c.2).sum < sizeOf (Kernel.Body.or p q) := by
+  have h₁ := chain_size (!pos) pos q []
+  have h₂ := chain_size (!pos) pos p (chain (!pos) pos q [])
+  rw [chain]; split
+  · simp only [List.map_nil, List.sum_nil, Kernel.Body.or.sizeOf_spec] at h₁ h₂ ⊢; omega
+  · rename_i h; cases pos <;> simp at h
+
+/-- `goImpl` over the pending work `todo` onto the results `rs`, at constant native stack
+(`goImplGo_visit`). -/
+def goImplGo : List Frame → List Res → Res
+  | [], [] => .done (key .tt)
+  | [], r :: _ => r
+  | .visit 0 pos φ :: todo, rs => goImplGo todo (.done (key (if pos then φ else mkNot φ)) :: rs)
+  | .visit (_ + 1) pos (.atom p c) :: todo, rs =>
+    goImplGo todo
+      (.done (leafKey (literal p (if pos then SignSet.ofCmp c else (SignSet.ofCmp c).compl))) :: rs)
+  | .visit (_ + 1) pos .tt :: todo, rs => goImplGo todo (.done (key (if pos then .tt else .ff)) :: rs)
+  | .visit (_ + 1) pos .ff :: todo, rs => goImplGo todo (.done (key (if pos then .ff else .tt)) :: rs)
+  | .visit (fuel + 1) pos (.not p) :: todo, rs => goImplGo (.visit fuel (!pos) p :: todo) rs
+  | .visit (fuel + 1) pos (.and p q) :: todo, rs =>
+    if (fits small (.and p q)).isSome then
+      goImplGo todo (.done (key (goShort (fuel + 1) pos (.and p q))) :: rs)
+    else
+      let cs := chain pos pos (.and p q) []
+      have := chain_and_lt pos p q
+      goImplGo (visits fuel cs ++ .close pos cs.length :: todo) rs
+  | .visit (fuel + 1) pos (.or p q) :: todo, rs =>
+    if (fits small (.or p q)).isSome then
+      goImplGo todo (.done (key (goShort (fuel + 1) pos (.or p q))) :: rs)
+    else
+      let cs := chain (!pos) pos (.or p q) []
+      have := chain_or_lt pos p q
+      goImplGo (visits fuel cs ++ .close (!pos) cs.length :: todo) rs
+  | .close conj n :: todo, rs => goImplGo todo (chainImpl conj (rs.take n).reverse :: rs.drop n)
+termination_by todo => (todo.map Frame.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp only [visits_cost, Frame.cost, Kernel.Body.not.sizeOf_spec] at *
+  all_goals first | omega | exact Nat.mul_pos (by decide) (Formula.sizeOf_pos _)
+
+theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : List Frame)
+    (rs : List Res), goImplGo (.visit fuel pos φ :: todo) rs = goImplGo todo (goImpl fuel pos φ :: rs)
+  | 0, _, _, _, _ => by rw [goImplGo, goImpl]
+  | _ + 1, _, .atom _ _, _, _ | _ + 1, _, .tt, _, _ | _ + 1, _, .ff, _, _ => by
+    rw [goImplGo, goImpl]
+  | fuel + 1, pos, .not p, todo, rs => by rw [goImplGo, goImplGo_visit fuel, goImpl]
+  | fuel + 1, pos, .and p q, todo, rs => by
+    rw [goImplGo, goImpl]; split
+    · rfl
+    · rw [visits_go fuel (goImplGo_visit fuel), goImplGo]
+      congr 2
+      · rw [List.take_left' (by simp), List.reverse_reverse]
+      · rw [List.drop_left' (by simp)]
+  | fuel + 1, pos, .or p q, todo, rs => by
+    rw [goImplGo, goImpl]; split
+    · rfl
+    · rw [visits_go fuel (goImplGo_visit fuel), goImplGo]
+      congr 2
+      · rw [List.take_left' (by simp), List.reverse_reverse]
+      · rw [List.drop_left' (by simp)]
+where
+  visits_go (fuel : Nat)
+      (ih : ∀ (pos : Bool) (φ : Formula) (todo : List Frame) (rs : List Res),
+        goImplGo (.visit fuel pos φ :: todo) rs = goImplGo todo (goImpl fuel pos φ :: rs)) :
+      ∀ (cs : List (Bool × Formula)) (todo : List Frame) (rs : List Res),
+        goImplGo (visits fuel cs ++ todo) rs =
+          goImplGo todo ((cs.map fun c => goImpl fuel c.1 c.2).reverse ++ rs)
+    | [], _, _ => rfl
+    | c :: cs, todo, rs => by
+      simp only [visits, List.map_cons, List.cons_append, List.reverse_cons, List.append_assoc]
+      rw [ih]; exact visits_go fuel ih cs todo _
+
+/-- `goImpl`, recursing natively to depth `k` and handing the formulas below it to `goImplGo`
+(`goImplCut_eq`). -/
+def goImplCut : Nat → Nat → Bool → @& Formula → Res
+  | 0, fuel, pos, φ => goImplGo [.visit fuel pos φ] []
+  | _ + 1, 0, pos, φ => .done (key (if pos then φ else mkNot φ))
+  | _ + 1, _ + 1, pos, .atom p c =>
+    .done (leafKey (literal p (if pos then SignSet.ofCmp c else (SignSet.ofCmp c).compl)))
+  | _ + 1, _ + 1, pos, .tt => .done (key (if pos then .tt else .ff))
+  | _ + 1, _ + 1, pos, .ff => .done (key (if pos then .ff else .tt))
+  | k + 1, fuel + 1, pos, .not p => goImplCut (k + 1) fuel (!pos) p
+  | k + 1, fuel + 1, pos, .and p q =>
+    if (fits small (.and p q)).isSome then .done (key (goShort (fuel + 1) pos (.and p q))) else
+    chainImpl pos ((chain pos pos (.and p q) []).map fun c => goImplCut k fuel c.1 c.2)
+  | k + 1, fuel + 1, pos, .or p q =>
+    if (fits small (.or p q)).isSome then .done (key (goShort (fuel + 1) pos (.or p q))) else
+    chainImpl (!pos) ((chain (!pos) pos (.or p q) []).map fun c => goImplCut k fuel c.1 c.2)
+
+theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
+    goImplCut k fuel pos φ = goImpl fuel pos φ
+  | 0, fuel, pos, φ => by rw [goImplCut, goImplGo_visit, goImplGo]
+  | _ + 1, 0, _, _ | _ + 1, _ + 1, _, .atom _ _ | _ + 1, _ + 1, _, .tt
+  | _ + 1, _ + 1, _, .ff => by rw [goImplCut, goImpl]
+  | k + 1, fuel + 1, pos, .not p => by rw [goImplCut, goImpl, goImplCut_eq (k + 1) fuel]
+  | k + 1, fuel + 1, pos, .and p q | k + 1, fuel + 1, pos, .or p q => by
+    rw [goImplCut, goImpl]
+    simp only [goImplCut_eq k fuel]
+
+/-- `goImpl` at bounded native stack (`goImpl_eq_goImplRun`). -/
+@[inline] def goImplRun (fuel : Nat) (pos : Bool) (φ : Formula) : Res := goImplCut 64 fuel pos φ
+
+@[csimp] theorem goImpl_eq_goImplRun : @goImpl = @goImplRun := by
+  funext fuel pos φ; exact (goImplCut_eq 64 fuel pos φ).symm
 
 /-- `go` by `goShort` on a formula of at most `small` nodes, otherwise by `goImpl`
 (`go_eq_goC`). -/
