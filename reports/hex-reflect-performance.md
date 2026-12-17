@@ -4,8 +4,9 @@ Compiled-track evidence for `HexReflect`: six parametric registrations in
 `Hex.ReflectBench` (`bench/HexReflect/Bench.lean`, `lake exe hexreflect_bench`),
 and paired kernel-replay measurements for the literal-power claim of the SPEC's
 §Kernel replay. Five registrations are consistent with their declared models;
-condition deduplication is inconclusive above about 4096 conditions, explained
-below by its working set. The proof track is the probe root
+the characteristic-3 conversion is inconclusive against its `n · 4 ^ n` model
+because its lower-order `4 ^ n` term is still about half the cost at the top
+rung, explained below. The proof track is the probe root
 `bench/HexReflect/ProofProbe/`. The measured figures of the SPEC's §Budgets and
 declines are covered in §Budget measurements below.
 
@@ -17,15 +18,19 @@ comment at each registration derive the model before measurement.
 | Registration | Operation | Ladder | Declared model |
 | --- | --- | --- | --- |
 | `runSession` | `reflectRingBatch` over `n` constant-size inputs on four shared atoms, in an imported environment: reification, cache lookup, sealing, conversion and proof reconstruction | `n` = 64 … 4096 | `n` |
-| `runConvert` | `convertTerms?` of `(x₀ + 1) ⋯ (x_{n-1} + 1)`, no characteristic | `n` = 4 … 12 | `4 ^ n` |
-| `runConvertChar3` | the same product modulo 3 | `n` = 4 … 12 | `4 ^ n` |
+| `runConvert` | `convertTerms?` of `(x₀ + 1) ⋯ (x_{n-1} + 1)`, no characteristic | `n` = 4 … 12 | `n · 4 ^ n` |
+| `runConvertChar3` | the same product modulo 3 | `n` = 4 … 12 | `n · 4 ^ n` |
 | `runQuoteTerms` | `quoteTerms` of a dense two-variable term list of length `n` | `n` = 16 … 4096 | `n` |
 | `runQuoteAtoms` | `quoteTerms` of 64 terms over `n` atoms | `n` = 16 … 4096 | `n` |
 | `runDedupConditions` | `dedupConditions` of `2n` conditions on `n` distinct propositions | `n` = 64 … 65536 | `n` |
 
-`runConvert`'s product has `2 ^ n` monomials, and the sorted-list product inserts
-each at a cost linear in the running term count, so the reference model is
-`4 ^ n`. Modulo 3 no coefficient of the family vanishes, so the term count is
+`runConvert`'s product has `2 ^ n` monomials. Core's `Poly.mul` multiplies the
+running product of `k` factors by `x_k + 1` term by term, merging each partial
+product into a sorted running list of up to `2 ^ (k + 1)` terms, so the step
+makes `O(4 ^ k)` monomial comparisons. `Mon.grevlex` computes both monomials'
+degrees and walks them, and a product monomial has up to `k` variables, so a
+comparison costs `O(k)` and the reference model is `n · 4 ^ n`. Modulo 3 no
+coefficient of the family vanishes, so the term count and the comparisons are
 unchanged. `runQuoteAtoms` fixes the term count of the SPEC's `O(terms · atoms)`
 quotation cost and varies the atoms; `runQuoteTerms` varies the terms at two
 atoms.
@@ -39,26 +44,38 @@ Lean `4.37.0-rc2`. lean-bench prints `-dirty` because the results directory was
 untracked during each run; the tracked tree was clean (`"dirty": false` in each
 context).
 
-* [run.jsonl](bench-results/hex-reflect-6d2af9c7f/run.jsonl)
-  ([context](bench-results/hex-reflect-6d2af9c7f/run.context.json)):
+* [run.jsonl](bench-results/hex-reflect-64587c154/run.jsonl)
+  ([context](bench-results/hex-reflect-64587c154/run.context.json)):
   `HEX_BENCH_HOST=shared-build-host python3 scripts/bench/reflect_sweep.py
-  --output …/run.jsonl --outer-trials 4` at `6d2af9c7f`, whose measured sources
+  --output …/run.jsonl --outer-trials 4` at `64587c154`, whose measured sources
   are this report's. lean-bench's fixed trial-major schedule with 4 outer
   trials per rung. This is the scientific run.
-* [dedup-rerun.jsonl](bench-results/hex-reflect-6d2af9c7f/dedup-rerun.jsonl)
-  ([context](bench-results/hex-reflect-6d2af9c7f/dedup-rerun.context.json)):
-  the one unchanged rerun of the inconclusive `runDedupConditions`, the same
-  command with `--targets Hex.ReflectBench.runDedupConditions`.
+* [char3-rerun.jsonl](bench-results/hex-reflect-64587c154/char3-rerun.jsonl)
+  ([context](bench-results/hex-reflect-64587c154/char3-rerun.context.json)):
+  the one unchanged rerun of the inconclusive `runConvertChar3`, the same
+  command with `--targets Hex.ReflectBench.runConvertChar3`.
+* [run.jsonl](bench-results/hex-reflect-6d2af9c7f/run.jsonl)
+  ([context](bench-results/hex-reflect-6d2af9c7f/run.context.json)) and
+  [dedup-rerun.jsonl](bench-results/hex-reflect-6d2af9c7f/dedup-rerun.jsonl):
+  the six registrations at `6d2af9c7f`, with the conversion families declared
+  `4 ^ n` and a deduplication fixture whose two occurrences of a proposition
+  were separate expressions, so pointer-identity keys never matched and every
+  condition was kept. Every verdict was
+  `consistent_with_declared_complexity` except deduplication, inconclusive in
+  the run and its rerun (β +0.220 and +0.185). The other measured sources are
+  this report's.
 * [run.jsonl](bench-results/hex-reflect-9838d6aa5/run.jsonl)
   ([context](bench-results/hex-reflect-9838d6aa5/run.context.json)): the first
   four registrations at `3dab67bfd` (sources of main `9838d6aa5`), before the
-  `checkProofs` fix, which does not touch the measured paths. Every verdict was
+  `checkProofs` fix, which does not touch the measured paths, with the
+  conversion families declared `4 ^ n`. Every verdict was
   `consistent_with_declared_complexity`.
 * [run2.jsonl](bench-results/hex-reflect-fd00cad1d/run2.jsonl)
   ([context](bench-results/hex-reflect-fd00cad1d/run2.context.json)): the same
   command at `fd00cad1d` (main after #11494) plus the sweep driver, before the
   session and conversion changes of #11671 and the compiled
-  `Kernel.normalize` of #11705. Every verdict was
+  `Kernel.normalize` of #11705, with the conversion families declared `4 ^ n`.
+  Every verdict was
   `consistent_with_declared_complexity`, and each largest-rung median is within
   7% of the scientific run.
 * [run1.jsonl](bench-results/hex-reflect-fd00cad1d/run1.jsonl)
@@ -70,50 +87,62 @@ context).
 
 From `run.jsonl`. β is lean-bench's residual log-log slope against the declared
 model (`—` where lean-bench reports none for an exponential model). "Local"
-lists the exponents between adjacent rungs' medians, in the model's variable:
-the power of `n` for `n`, and of `4 ^ n` for `4 ^ n`, so `1.00` matches the
-model. Spread is `(max − min) / median` over the four trials.
+lists the exponents between adjacent rungs' medians in units of the model:
+`log(t₂ / t₁) / log(m₂ / m₁)` for the model `m`, so `1.00` matches the model. Spread is `(max − min) / median` over the four trials.
 
 | Registration | Rungs | Largest (median) | β | Local exponents | Spread | Disposition |
 | --- | --- | --- | --- | --- | --- | --- |
-| `runSession` | 64–4096 | 1.388 s | +0.039 | 0.98 0.99 1.03 1.07 1.02 1.07 | 2.9–9.1% | consistent |
-| `runConvert` | 4–12 | 328.9 ms | — | 0.92 1.04 1.05 1.03 | 0.5–1.9% | consistent |
-| `runConvertChar3` | 4–12 | 311.2 ms | — | 0.92 1.02 1.04 1.03 | 0.3–1.5% | consistent |
-| `runQuoteTerms` | 16–4096 | 2.332 ms | +0.028 | 1.03 0.98 1.08 1.01 | 1.1–7.3% | consistent |
-| `runQuoteAtoms` | 16–4096 | 24.18 ms | +0.013 | 0.91 0.97 1.04 1.03 | 1.7–12.4% | consistent |
-| `runDedupConditions` | 64–65536 | 39.47 ms | +0.220 | 1.03 1.05 1.18 1.20 1.48 | 0.7–91.2% | inconclusive; working set, below |
+| `runSession` | 64–4096 | 1.349 s | +0.038 | 0.92 0.99 1.08 1.01 1.03 1.08 | 2.2–4.9% | consistent |
+| `runConvert` | 4–12 | 331.7 ms | — | 0.80 0.94 0.97 0.97 | 0.3–3.9% | consistent |
+| `runConvertChar3` | 4–12 | 312.9 ms | — | 0.80 0.92 0.96 0.97 | 1.0–2.5% | inconclusive; lower-order term, below |
+| `runQuoteTerms` | 16–4096 | 2.279 ms | +0.023 | 1.03 1.00 1.05 1.02 | 2.1–5.8% | consistent |
+| `runQuoteAtoms` | 16–4096 | 24.43 ms | +0.019 | 0.90 0.97 1.04 1.04 | 0.5–7.3% | consistent |
+| `runDedupConditions` | 64–65536 | 15.23 ms | +0.133 | 1.03 1.04 1.11 1.18 1.20 | 0.3–7.0% | consistent |
 
-Five are `consistent_with_declared_complexity`, and lean-bench reports no
-advisories. Each verdict omits the smallest rung, lean-bench's verdict warm-up
-(`verdict_warmup_fraction` 0.2); no point is below the signal floor.
-`runSession` at `n = 4096` costs about 0.34 ms per input, through the whole
-session including proof reconstruction; the indexed caches keep it linear
-(before the cache index in #11568 the same batch grew quadratically).
-Characteristic-3 reduction costs nothing measurable over the integer
-conversion on this family.
+lean-bench reports no advisories. Each verdict omits the smallest rung,
+lean-bench's verdict warm-up (`verdict_warmup_fraction` 0.2); no point is below
+the signal floor. `runSession` at `n = 4096` costs about 0.33 ms per input,
+through the whole session including proof reconstruction; the indexed caches
+keep it linear (before the cache index in #11568 the same batch grew
+quadratically). Characteristic-3 reduction costs nothing measurable over the
+integer conversion on this family.
+
+### Conversion
+
+Every comparison of the product also does constant work besides the monomial
+walk: it allocates the merged term and adds (and, modulo 3, reduces) a
+coefficient. The cost is therefore `4 ^ n · (a + b n)`, which approaches the
+model only as `a / (b n)` vanishes, and lean-bench's constant `t / (n · 4 ^ n)`
+falls toward `b` along the ladder (2.40, 1.91, 1.69, 1.55 for the
+characteristic-3 family at `n` = 6 … 12). Fitting `t / 4 ^ n = a + b n` to the
+medians at `n` = 6 … 12 leaves residuals within 2.2% in both runs
+(`runConvert`: `a` = 8.2, `b` = 0.97; `runConvertChar3`: `a` = 9.8, `b` = 0.72,
+and 9.6, 0.74 in the rerun, in ns), and the `n` term is about half the cost at
+`n = 12` (59% and 47%). The residue arithmetic adds to `a`, so the
+characteristic-3 family is further from its asymptote: it is inconclusive in
+the run and the rerun, while `runConvert` passes. Both are within the
+`n · 4 ^ n` bound, with the cost per comparison growing with the monomial
+length as derived.
 
 ### Condition deduplication
 
 `dedupConditions` performs one hash-set membership test and at most one insert
-per condition, on a key whose derived hash mixes every identity field, so its
-operation count is linear in the number of conditions. Median time per input
-condition, in ns, by `n` (the run has `2n` conditions):
+per condition, on a key whose derived hash mixes every identity field. The
+fixture gives each proposition two conditions that share one record, so the
+second is a duplicate and `n` conditions are kept. Median time per input
+condition, in ns:
 
 | `n` | 64 | 256 | 1024 | 4096 | 16384 | 65536 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `run.jsonl` | 164 | 171 | 183 | 235 | 311 | 602 |
-| `dedup-rerun.jsonl` | 164 | 171 | 182 | 233 | 306 | 476 |
+| time per condition | 54 | 56 | 60 | 69 | 88 | 116 |
 
-Both runs are inconclusive (β +0.220 and +0.185). The cost per condition is
-flat to `n = 1024` and rises from `n = 4096`. The run's live data is about
-300 bytes per proposition: two `Condition` records, one `Name` and one `Expr`,
-and a hash-set node with its key. That is about 1.2 MB at `n = 4096`, past the
-1 MB per-core L2 cache of the host, and about 20 MB at `n = 65536`, most of a
-32 MB L3 slice shared with the other cores of its complex. The rise begins
-where the working set leaves L2, and the top rung's spread (91% and 33%) is
-that of a shared L3 on a loaded host (load about 75, in the context files). Deduplication
-is expected linear in the hashing model; the rise beyond `n ≈ 4096` tracks
-cache size, not the algorithm.
+The verdict is consistent (β +0.133, within the 0.15 tolerance), so
+deduplication is expected linear in the hashing model. The cost per condition
+is flat to `n = 1024` and rises from `n = 4096`, where the live data (`2n`
+references to `n` condition records, `n` `Name`s and `Expr`s, and `n` hash-set
+nodes with their keys, about 250 bytes per proposition) passes the 1 MB
+per-core L2 cache of the host; the rise beyond `n ≈ 4096` tracks cache size,
+not the algorithm.
 
 ## Kernel replay of literal powers
 
