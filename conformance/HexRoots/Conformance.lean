@@ -453,6 +453,51 @@ private def atom2_20 : DyadicRootIsolation rat1 := rootAtom 2 20 (Or.inl (by dec
     | some r => 64 ≤ r.square.prec && DyadicSquare.discsMeet atom1_20.square r.square
     | none => false)
 
+/-! Atoms with a large `|c₂/c₁|`. Near a simple root the Newton step leaves
+error about `|c₂/c₁|·e²`, so its target subtracts `log₂ |c₂/c₁|` from `2·prec`.
+For `√2·2^{-50}` (`2^{100}X² − 2`) and `1 + √2·2^{-50}` that ratio is about
+`2^{48}`; for `√2·2^{-200}` it is about `2^{198}`. -/
+
+private def sqrt2Small : ZPoly := DensePoly.ofCoeffs #[-2, 0, 2 ^ 100]
+private def onePlusSmall : ZPoly := DensePoly.ofCoeffs #[2 ^ 100 - 2, -(2 ^ 101), 2 ^ 100]
+private def sqrt2Tiny : ZPoly := DensePoly.ofCoeffs #[-2, 0, 2 ^ 400]
+
+/-- The isolated atom of `p` with the largest real centre. -/
+private def rightAtom (p : ZPoly) : Option (DyadicRootIsolation p) :=
+  (isoAtoms p 1 .nkThenPellet).bind fun isos =>
+    isos.foldl (fun acc i => match acc with
+      | none => some i
+      | some j => if j.square.re < i.square.re then some i else some j) none
+
+/-- The lineage-local loop from the concentric square at precision `start`
+reaches `target` with one atom within `fuel` rounds, and that atom meets the
+stored one. -/
+private def fastReaches (p : ZPoly) (start target : Int) (fuel : Nat) : Bool :=
+  match rightAtom p with
+  | none => false
+  | some iso =>
+    match refineFastLoop p target .nkThenPellet fuel
+        #[⟨#[{ iso.square with prec := start }], 1⟩] with
+    | some #[.atom r] => target ≤ r.square.prec && DyadicSquare.discsMeet iso.square r.square
+    | _ => false
+
+-- Two hundred bits above the stored precision take at most four Newton rounds,
+-- not one round per bit.
+#guard (rightAtom sqrt2Small).any fun iso =>
+  fastReaches sqrt2Small (iso.square.prec - 1) (iso.square.prec + 200) 4
+#guard (rightAtom onePlusSmall).any fun iso =>
+  fastReaches onePlusSmall (iso.square.prec - 1) (iso.square.prec + 200) 4
+-- From precision 201, where `log₂ |c₂/c₁| ≥ prec − 2`, the step only requests
+-- `prec + 2`; the certifying test and subdivision still reach precision 600.
+#guard fastReaches sqrt2Tiny 201 600 64
+#guard
+  (match rightAtom sqrt2Tiny with
+    | some iso => match iso.refineTo? (iso.square.prec + 1000) with
+      | some r => iso.square.prec + 1000 ≤ r.square.prec &&
+          DyadicSquare.discsMeet iso.square r.square
+      | none => false
+    | none => false)
+
 private def repeatedAwayAtom : DyadicRootIsolation repeatedAway :=
   ⟨⟨1, 0, 32⟩, .nk (by decide)⟩
 
