@@ -1479,7 +1479,8 @@ def pending (n : Nat) : Marked → List ListPoly → List ListPoly
   | .and φ ψ, acc | .or φ ψ, acc => pending n φ (pending n ψ acc)
 
 /-- `atIndex (equations b φ.erase) i`, by a traversal that stops at the equation.
-Compiled code runs the tail-recursive `eqGo` (`eqAt_eq_eqAtImpl`). -/
+Compiled code runs `eqAtCut`, which falls back to the tail-recursive `eqGo` below a fixed
+depth (`eqAt_eq_eqAtImpl`). -/
 def eqAt : Bool → Marked → Nat → Nat ⊕ ListPoly
   | false, .atom p .eq _, i => if i = 0 then .inr p else .inl (i - 1)
   | true, .atom p .ne _, i => if i = 0 then .inr p else .inl (i - 1)

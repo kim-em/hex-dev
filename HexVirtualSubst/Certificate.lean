@@ -254,7 +254,8 @@ theorem evalGo_inl (a : Array Int) :
     cases eval a φ <;> simp [evalGo_inl a ψ]
 
 /-- `eval a`, recursing natively to depth `k` and evaluating the subformulas below it with
-`evalGo` (`evalCut_eq`). The depth is a `UInt8`, so the shallow path keeps the cost of `eval`. -/
+`evalGo` (`evalCut_eq`). The depth is a `UInt8`, so the shallow path adds only an unboxed
+zero test per node. -/
 def evalCut (a : @& Array Int) (k : UInt8) (φ : @& Indexed) : Bool :=
   if k = 0 then evalGo a (.inl φ) [] else
   match φ with
@@ -291,6 +292,34 @@ theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k �
 
 @[csimp] theorem eval_eq_evalImpl : @eval = @evalImpl := by
   funext a φ; exact (evalCut_eq a φ 64).symm
+
+/-- `eval` by native recursion, run on formulas that `shallow` admits (`evalNative_eq`). -/
+def evalNative (a : @& Array Int) : @& Indexed → Bool
+  | .atom (some i) c => evalCmp c (a.getD i 0)
+  | .atom none c => evalCmp c 0
+  | .tt => true
+  | .ff => false
+  | .not φ => !evalNative a φ
+  | .and φ ψ => evalNative a φ && evalNative a ψ
+  | .or φ ψ => evalNative a φ || evalNative a ψ
+
+theorem evalNative_eq : @evalNative = @eval := by
+  funext a φ
+  induction φ with
+  | atom i c => cases i <;> rfl
+  | tt | ff => rfl
+  | not φ ih => simp only [evalNative, eval, ih]
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [evalNative, eval, ihφ, ihψ]
+
+/-- Whether every path from the root of `φ` has fewer than `k` nodes. It recurses natively
+at most `k` deep. -/
+def shallow (k : UInt8) (φ : @& Indexed) : Bool :=
+  if k = 0 then false else
+  match φ with
+  | .atom .. | .tt | .ff => true
+  | .not φ => shallow (k - 1) φ
+  | .and φ ψ | .or φ ψ => shallow (k - 1) φ && shallow (k - 1) ψ
+termination_by structural φ
 
 end Indexed
 
@@ -379,6 +408,31 @@ theorem rowsFrom_spec (φ ψ : Indexed) : ∀ (j : Nat) (a : Array Int) (pre res
       simp [List.append_assoc]
     · obtain ⟨q, y, hq, hl⟩ := e2
       exact ⟨q ++ [y], by rw [rowsFrom, hq]; simp, by simp [hl]⟩
+
+/-- `rowsFrom` with the evaluator `e` (`rowsWith_eval`). -/
+@[specialize] def rowsWith (e : Array Int → Indexed → Bool) (φ ψ : Indexed) :
+    Nat → Array Int → Bool × Array Int
+  | 0, a => (e a φ == e a ψ, a)
+  | j + 1, a =>
+    andThen (rowsWith e φ ψ j (a.set! j (-1))) fun a =>
+      andThen (rowsWith e φ ψ j (a.set! j 0)) fun a => rowsWith e φ ψ j (a.set! j 1)
+
+theorem rowsWith_eval (φ ψ : Indexed) :
+    ∀ (j : Nat) (a : Array Int), rowsWith (fun a φ => φ.eval a) φ ψ j a = rowsFrom φ ψ j a
+  | 0, _ => rfl
+  | j + 1, a => by simp only [rowsWith, rowsFrom, rowsWith_eval φ ψ j]
+
+/-- `rowsFrom`, evaluating every row by native recursion when both formulas are `shallow`,
+and at bounded native stack otherwise (`rowsFrom_eq_rowsImpl`). The test is made once per
+table. -/
+def rowsImpl (φ ψ : Indexed) (j : Nat) (a : Array Int) : Bool × Array Int :=
+  if φ.shallow 64 && ψ.shallow 64 then rowsWith Indexed.evalNative φ ψ j a
+  else rowsWith (fun a φ => φ.eval a) φ ψ j a
+
+@[csimp] theorem rowsFrom_eq_rowsImpl : @rowsFrom = @rowsImpl := by
+  funext φ ψ j a
+  unfold rowsImpl
+  split <;> simp only [Indexed.evalNative_eq, rowsWith_eval]
 
 /-- Whether `φ` and `ψ` agree on every row of `k` signs. -/
 def agree (φ ψ : Indexed) (k : Nat) : Bool := (rowsFrom φ ψ k (Array.replicate k 0)).1
@@ -1252,6 +1306,34 @@ theorem rowsFromM_id (φ ψ : Indexed) :
       obtain ⟨b, a⟩ := r
       cases b <;> rfl
     simp only [rowsFromM, rowsFrom, hn, rowsFromM_id φ ψ j]
+
+/-- `rowsFromM` with the evaluator `e` (`rowsWithM_eval`). -/
+@[specialize] def rowsWithM {m : Type → Type} [Monad m] (tick : m Unit)
+    (e : Array Int → Indexed → Bool) (φ ψ : Indexed) : Nat → Array Int → m (Bool × Array Int)
+  | 0, a => do
+    tick
+    pure (e a φ == e a ψ, a)
+  | j + 1, a =>
+    andThenM (rowsWithM tick e φ ψ j (a.set! j (-1))) fun a =>
+      andThenM (rowsWithM tick e φ ψ j (a.set! j 0)) fun a => rowsWithM tick e φ ψ j (a.set! j 1)
+
+theorem rowsWithM_eval {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) :
+    ∀ (j : Nat) (a : Array Int),
+      rowsWithM tick (fun a φ => φ.eval a) φ ψ j a = rowsFromM tick φ ψ j a
+  | 0, _ => rfl
+  | j + 1, a => by simp only [rowsWithM, rowsFromM, rowsWithM_eval tick φ ψ j]
+
+/-- `rowsFromM`, choosing the evaluator once per table as `rowsImpl` does
+(`rowsFromM_eq_rowsMImpl`). -/
+def rowsMImpl {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) (j : Nat)
+    (a : Array Int) : m (Bool × Array Int) :=
+  if φ.shallow 64 && ψ.shallow 64 then rowsWithM tick Indexed.evalNative φ ψ j a
+  else rowsWithM tick (fun a φ => φ.eval a) φ ψ j a
+
+@[csimp] theorem rowsFromM_eq_rowsMImpl : @rowsFromM = @rowsMImpl := by
+  funext m _ tick φ ψ j a
+  unfold rowsMImpl
+  split <;> simp only [Indexed.evalNative_eq, rowsWithM_eval]
 
 end SignTable
 
