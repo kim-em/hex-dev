@@ -184,16 +184,22 @@ inductive TraceItem where
   | batch (s : Nat) (ps : List (Nat × Nat)) (sel : List Nat) (χ : Formula)
 
 /-- The first of the equations `eqs` of `ψ`, numbered from `i`, that is a Gauss pivot for
-coordinate `m` within the work budget: its index and pivot data. -/
-def firstPivot (budget : Budget) (m : Nat) (ψ : Formula) (i : Nat) :
-    List ListPoly → Option (Nat × Int × ListPoly)
+coordinate `m` within the work budget: its index and pivot data. Each pivot's work is
+`Gauss.formulaWork m budget.maxTerms b c ψ`: for the first linear pivot (while `first`
+holds) computed directly, for later ones by `Gauss.workOf` from `ks`, which the caller
+supplies evaluating to `Gauss.rowExps m ψ` (`Gauss.formulaWork_eq_workOf`), shared
+across the pivots. -/
+def firstPivot (budget : Budget) (m : Nat) (ψ : Formula) (ks : Thunk (List (Nat × Nat)))
+    (first : Bool) (i : Nat) : List ListPoly → Option (Nat × Int × ListPoly)
   | [] => none
   | p :: ps =>
     match Gauss.linear? m p with
     | some (b, c) =>
-      if Gauss.formulaWork m budget.maxTerms b c ψ ≤ budget.maxTerms then some (i, b, c)
-      else firstPivot budget m ψ (i + 1) ps
-    | none => firstPivot budget m ψ (i + 1) ps
+      let w := if first then Gauss.formulaWork m budget.maxTerms b c ψ
+        else Gauss.workOf budget.maxTerms b c ks.get
+      if w ≤ budget.maxTerms then some (i, b, c)
+      else firstPivot budget m ψ ks false (i + 1) ps
+    | none => firstPivot budget m ψ ks first (i + 1) ps
 
 /-- The pivots of a batch that eliminates coordinates `m - 1, m - 2, …` of `ψ`
 in turn, at most `k` of them: at each, the first equation of the current formula
@@ -202,7 +208,8 @@ the node and term budgets. -/
 def batchSel (budget : Budget) : Nat → Nat → Formula → List Nat
   | 0, _, _ | _, 0, _ => []
   | k + 1, m + 1, ψ =>
-    match firstPivot budget m ψ 0 (Gauss.equations false ψ) with
+    match firstPivot budget m ψ (Thunk.mk fun _ => Gauss.rowExps m ψ) true 0
+        (Gauss.equations false ψ) with
     | none => []
     | some (i, b, c) =>
       let ψ' := Gauss.substFormula m b c ψ
