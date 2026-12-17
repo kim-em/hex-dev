@@ -188,7 +188,7 @@ theorem coord3_value (s : DyadicSquare)
     · interval_cases n <;> norm_num at *
     · have hn' : 4 ≤ n := by omega
       have hn3 : n ≠ 3 := by omega
-      have h1n : 1 ≠ n := by omega
+      have h1n : n ≠ 1 := by omega
       simp [hn', h1n, hn3]; rfl
   rw [hpoly]
   simp [Polynomial.eval_sub, Polynomial.eval_mul]
@@ -211,7 +211,7 @@ theorem coord2_value (s : DyadicSquare)
     by_cases hn : n < 4
     · interval_cases n <;> norm_num at *
     · have hn' : 4 ≤ n := by omega
-      have h1n : 1 ≠ n := by omega
+      have h1n : n ≠ 1 := by omega
       have hn3 : n ≠ 3 := by omega
       simp [hn', h1n, hn3]; rfl
   rw [hpoly]

@@ -62,7 +62,7 @@ theorem labelled_single (i : Fin r) : Labelled m f ⟨i, 0⟩ (f i) := by
       by_cases ht : t = 0
       · subst ht
         exact le_rfl
-      · simp [coeff, coeff_one, Ne.symm ht] at h
+      · simp [coeff, coeff_one, ht] at h
     · simp [coeff, hj] at h
 
 theorem Labelled.mem {s : Term m f} {g : MvPolynomial σ K} (h : Labelled m f s g) :

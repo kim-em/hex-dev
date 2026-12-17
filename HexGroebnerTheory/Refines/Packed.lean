@@ -570,7 +570,7 @@ theorem Canonical.coeff_mono (h : Canonical context T p) (hT : T.arity = context
   · intro i _ hi
     rw [ite_eq_right]
     intro he
-    exact hi (Fin.ext (h.mono_injective i.isLt hj he))
+    exact hi (Fin.ext (h.mono_injective i.isLt hj he.symm))
   · simp
 
 /-- The support of a canonical polynomial's denotation is exactly its stored
@@ -587,7 +587,7 @@ theorem Canonical.denote_support (h : Canonical context T p) (hT : T.arity = con
     rw [denotePoly_eq_sum context hT, MvPolynomial.coeff_sum]
     refine Finset.sum_eq_zero fun i _ => ?_
     rw [MvPolynomial.coeff_monomial, ite_eq_right]
-    exact fun he => hn ⟨i, he⟩
+    exact fun he => hn ⟨i, he.symm⟩
   · rintro ⟨i, rfl⟩
     rw [h.coeff_mono hT i.isLt]
     exact residue_ne_zero _ (h.nonzero i i.isLt) (h.residue i i.isLt)
