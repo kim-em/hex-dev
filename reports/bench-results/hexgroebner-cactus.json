@@ -1200,6 +1200,20 @@
       "order": 5895,
       "capsule": "raw/f4-cactus-296c93a8b-5dc20dadbf33.tar.xz",
       "capsule_sha256": "0a85881140d0059b6b7962355c459c177186d77fb3a51f79e1355ba8609c7551"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "598a91041be27c9b4ac281a906187d76250c0403",
+      "commit": "598a91041be27c9b4ac281a906187d76250c0403",
+      "pr": 11718,
+      "pr_commit": "598a91041be27c9b4ac281a906187d76250c0403",
+      "subject": "perf(groebner): sparse LCMs in the Gebauer-Moller installation scan (Part of #10987) (#11718)",
+      "date": "2026-12-17",
+      "order": 5924,
+      "previous_order": 5923,
+      "capsule": "raw/f4-cactus-598a91041-ea622bb93be3.tar.xz",
+      "capsule_sha256": "37505fb540e2785b75ade52048a2bc54ee4e3f9e2ffadb64c8b0968e6773b2b4",
+      "note": "#11712 (c25e2474b) is not framed: it adds only a GCC diagnostic pragma to HexGroebner/ffi/signature.h, and its production objects (row_update.o, with identical nm) are byte-identical to its parent's."
     }
   ],
   "comparators": {
