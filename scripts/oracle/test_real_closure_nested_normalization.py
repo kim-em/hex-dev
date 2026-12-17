@@ -89,6 +89,28 @@ class ExactTests(unittest.TestCase):
             elif change == 'gcd': bad['operation_counts']['poly_gcd'] += 1
             elif change == 'inverse': bad['callback_counts']['2:inverse_xgcd'] = 0
             with self.assertRaises(ValueError): validate_trace(row, bad)
+        direct = copy.deepcopy(trace)
+        direct['callback_counts']['2:inverse_direct'] = 1
+        direct['operation_counts']['poly_xgcd_left'] += 1
+        validate_trace(row, direct)
+        nested = copy.deepcopy(direct)
+        inversions = nested['callback_counts']['1:inv']
+        nested['callback_counts']['1:inverse_direct'] = inversions
+        nested['operation_counts']['poly_xgcd_left'] += inversions
+        validate_trace(row, nested)
+        for change in ['zero', 'twice', 'nested', 'uncounted']:
+            bad = copy.deepcopy(nested)
+            if change == 'zero':
+                bad['callback_counts']['2:inverse_direct'] = 0
+                bad['operation_counts']['poly_xgcd_left'] -= 1
+            elif change == 'twice':
+                bad['callback_counts']['2:inverse_direct'] += 1
+                bad['operation_counts']['poly_xgcd_left'] += 1
+            elif change == 'nested':
+                bad['callback_counts']['1:inverse_direct'] += 1
+                bad['operation_counts']['poly_xgcd_left'] += 1
+            elif change == 'uncounted': bad['operation_counts']['poly_xgcd_left'] -= 1
+            with self.assertRaises(ValueError): validate_trace(row, bad)
 
 
     def test_retained_derived_outputs(self):

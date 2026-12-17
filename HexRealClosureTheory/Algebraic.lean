@@ -974,36 +974,57 @@ theorem candidate_spec (a : Element context)
     (hne : a.denote f hz h1 ha hs hm hnat hsign ≠ 0) :
     context.evalPoly f hz h1 ha hs hm hnat hsign a.inverseCandidate =
       (a.denote f hz h1 ha hs hm hnat hsign)⁻¹ := by
-  obtain ⟨c, hc, hgcd⟩ := a.cofactor_constant f hz h1 ha hs hm hnat hsign hi hd hne
-  let h := a.inverseFactor.2
-  let eg := Scaled.xgcdLeft a.polynomial h
   let x := context.rootValue f hz h1 ha hs hm hnat hsign
-  have hroot := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).1
-  obtain ⟨t, hbez⟩ := Scaled.interpret_bezout f hz h1 ha hs hm hd a.polynomial h
-  have he := congrArg (fun p : Polynomial K => p.eval x) hbez
-  simp only [Polynomial.eval_add, Polynomial.eval_mul] at he
-  have hp : (interpret f hz eg.left).eval x * a.denote f hz h1 ha hs hm hnat hsign = f c := by
-    change (interpret f hz eg.left).eval x * a.denote f hz h1 ha hs hm hnat hsign +
-      t.eval x * context.evalPoly f hz h1 ha hs hm hnat hsign h =
-        (interpret f hz eg.gcd).eval x at he
-    rw [hroot, mul_zero, add_zero, hgcd, interpret_C, Polynomial.eval_C] at he
-    exact he
-  have hc' : f c ≠ 0 := fun hzero => hc ((hz c).mp hzero)
-  have hcand : context.evalPoly f hz h1 ha hs hm hnat hsign a.inverseCandidate =
-      (f c)⁻¹ * (interpret f hz eg.left).eval x := by
-    change (interpret f hz (DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left)).eval x = _
-    rw [interpret_scale f hz hm, Polynomial.eval_mul, Polynomial.eval_C,
-      hi, hgcd, DensePoly.leadingCoeff_C]
-  have hprod : a.denote f hz h1 ha hs hm hnat hsign *
-      context.evalPoly f hz h1 ha hs hm hnat hsign a.inverseCandidate = 1 := by
-    rw [hcand]
-    calc
-      _ = (f c)⁻¹ * ((interpret f hz eg.left).eval x *
-          a.denote f hz h1 ha hs hm hnat hsign) := by ring
-      _ = 1 := by rw [hp, inv_mul_cancel₀ hc']
-  apply mul_left_cancel₀ hne
-  rw [mul_inv_cancel₀ hne]
-  exact hprod
+  -- Any polynomial vanishing at the selected root whose one-sided extended gcd with the
+  -- operand is a nonzero constant yields the inverse by its scaled Bézout coefficient.
+  have scaled : ∀ h : DensePoly E,
+      context.evalPoly f hz h1 ha hs hm hnat hsign h = 0 → ∀ c : E, c ≠ 0 →
+      (Scaled.xgcdLeft a.polynomial h).gcd = DensePoly.C c →
+      context.evalPoly f hz h1 ha hs hm hnat hsign
+          (DensePoly.scale (Scaled.xgcdLeft a.polynomial h).gcd.leadingCoeff⁻¹
+            (Scaled.xgcdLeft a.polynomial h).left) =
+        (a.denote f hz h1 ha hs hm hnat hsign)⁻¹ := by
+    intro h hroot c hc hgcd
+    let eg := Scaled.xgcdLeft a.polynomial h
+    obtain ⟨t, hbez⟩ := Scaled.interpret_bezout f hz h1 ha hs hm hd a.polynomial h
+    have he := congrArg (fun p : Polynomial K => p.eval x) hbez
+    simp only [Polynomial.eval_add, Polynomial.eval_mul] at he
+    have hp : (interpret f hz eg.left).eval x * a.denote f hz h1 ha hs hm hnat hsign = f c := by
+      change (interpret f hz eg.left).eval x * a.denote f hz h1 ha hs hm hnat hsign +
+        t.eval x * context.evalPoly f hz h1 ha hs hm hnat hsign h =
+          (interpret f hz eg.gcd).eval x at he
+      rw [hroot, mul_zero, add_zero, hgcd, interpret_C, Polynomial.eval_C] at he
+      exact he
+    have hc' : f c ≠ 0 := fun hzero => hc ((hz c).mp hzero)
+    have hcand : context.evalPoly f hz h1 ha hs hm hnat hsign
+        (DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left) =
+        (f c)⁻¹ * (interpret f hz eg.left).eval x := by
+      change (interpret f hz (DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left)).eval x = _
+      rw [interpret_scale f hz hm, Polynomial.eval_mul, Polynomial.eval_C,
+        hi, hgcd, DensePoly.leadingCoeff_C]
+    have hprod : a.denote f hz h1 ha hs hm hnat hsign *
+        context.evalPoly f hz h1 ha hs hm hnat hsign
+          (DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left) = 1 := by
+      rw [hcand]
+      calc
+        _ = (f c)⁻¹ * ((interpret f hz eg.left).eval x *
+            a.denote f hz h1 ha hs hm hnat hsign) := by ring
+        _ = 1 := by rw [hp, inv_mul_cancel₀ hc']
+    apply mul_left_cancel₀ hne
+    rw [mul_inv_cancel₀ hne]
+    exact hprod
+  change context.evalPoly f hz h1 ha hs hm hnat hsign
+    (inversePolynomial context.root.raw.head a.polynomial) = _
+  unfold inversePolynomial
+  dsimp only
+  split
+  · next hsize =>
+    exact scaled context.root.raw.head (context.evalPoly_head f hz h1 ha hs hm hnat hsign)
+      _ (DensePoly.leadingCoeff_ne_zero_of_pos_size _ (by rw [hsize]; exact Nat.one_pos))
+      (DensePoly.eq_C_leadingCoeff_of_size_one hsize)
+  · obtain ⟨c, hc, hgcd⟩ := a.cofactor_constant f hz h1 ha hs hm hnat hsign hi hd hne
+    exact scaled a.inverseFactor.2
+      (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).1 c hc hgcd
 
 include hn hi hd in
 /-- Inversion is total, fixes canonical zero, and inverts every nonzero value. -/
