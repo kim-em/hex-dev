@@ -305,9 +305,11 @@ another `IsCharP` instance.
 Only literal natural exponents recognized by `reifyRing?` are polynomial
 powers. A symbolic exponent makes the whole power application an atom. A power of a
 variable is one monomial at any exponent; a power of a numeral is one bignum
-power, checked against the coefficient-bit guard before it runs; any other
-power `a ^ k` is the `k - 1` products of core's `Poly.pow`, computed by a loop
-that polls `Core.checkSystem` at every step.
+power, checked against the coefficient-bit guard before it runs, and so is a
+power of an `Int` or `Nat` cast literal under `Expr.toPoly`; any other power
+`a ^ k`, including a cast-literal power under `Expr.toPolyC`, is the `k - 1`
+products of core's `Poly.pow`, computed by a loop that polls
+`Core.checkSystem` at every step.
 
 ### Division and other operations
 
@@ -607,11 +609,12 @@ Every successful or declined expensive request reports its consumed budget.
 
 Ring normalization is interruptible. `Conversion` normalizes with
 `Hex.Reflect.normalizeM`, which computes the same polynomial as core's
-`Expr.toPoly`, or `Expr.toPolyC c` with characteristic evidence, step by step:
+`Expr.toPoly`, or `Expr.toPolyC c` with evidence of a positive characteristic
+`c`, step by step:
 it runs core's own `Poly` operations (`combine`, `mulConst`, `mulMon` and their
 characteristic forms) in core's order, polls `Core.checkSystem` at every term
-of every product, at every step of every power and before every power of a
-numeral literal, and computes a power by a
+of every product, at every step of every power and before every power it
+evaluates natively, and computes a power by a
 loop of products rather than by core's recursive descent, so neither its time
 nor its stack depth is unbounded between polls. With a pure tick and guard it
 is `normalize` (`normalizeM_pure`), and the kernel replays `normalize` on the
@@ -625,13 +628,15 @@ power descent recurses once per exponent step on the native stack.
 Each remaining native call (one `combine`, `mulConst` or `mulMon`, or the
 final product of a power step) takes time proportional to its operands, which
 earlier polled steps built, so the polls bound it. The exception is a power of
-a numeral literal: `n ^ k` is one GMP call whose result is exponentially larger
-than the syntax that requests it, computed in full before `toPolyC` reduces it.
+a numeral literal, or under `Expr.toPoly` of an `Int` or `Nat` cast literal:
+`n ^ k` is one GMP call whose result is exponentially larger than the syntax
+that requests it, computed in full before `toPolyC` reduces it.
 The common budget has one dimension, `coefficientBits`, a named
 *uninterruptible-evaluation guard* (decision 21(d), issue #11435) on the size
 in bits of such a result, checked on its operands before it runs:
 
-- in normalization, every literal power `n ^ k`, at most `bits n * k` bits
+- in normalization, every literal power `n ^ k` evaluated natively, at most
+  `bits n * k` bits
   (one bit when `|n| ≤ 1`);
 - in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
   either), as the real-formula reifier charges before Lean's `Rat` arithmetic
@@ -945,7 +950,9 @@ An implementation is accepted only when all of the following hold:
 - a DAG-shaped source (repeated squaring, 60 deep) stops at `maxHeartbeats`
   in the reifier walk rather than running without polling;
 - `normalizeM` with a pure tick and guard agrees with `normalize` in every
-  mode, reports every literal power and nothing else to its guard, and a large power of a sum
+  mode, reports every power it evaluates natively (a numeral power in either
+  mode, and a cast-literal power under `Expr.toPoly`) and nothing else to its
+  guard, and a large power of a sum
   stops at `maxHeartbeats` during normalization;
 - importing a provider changes provider selection only, never the
   `Sym.Arith` view;
