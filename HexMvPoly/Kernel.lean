@@ -1834,12 +1834,37 @@ def combineRun [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat) (acc : κ) :
       else if acc = 0 then combineRun t.1 t.2 ts
       else (e, acc) :: combineRun t.1 t.2 ts
 
+/-- Tail-recursive `combineRun`, pushing onto an output array. -/
+def combineRunTR [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat) (acc : κ) :
+    PolyList κ → Array (Term κ) → Array (Term κ)
+  | [], out => if acc = 0 then out else out.push (e, acc)
+  | t :: ts, out =>
+      if expBeq t.1 e then combineRunTR e (addCoeff t.2 acc) ts out
+      else if acc = 0 then combineRunTR t.1 t.2 ts out
+      else combineRunTR t.1 t.2 ts (out.push (e, acc))
+
+theorem toList_combineRunTR [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat)
+    (acc : κ) (ts : PolyList κ) (out : Array (Term κ)) :
+    (combineRunTR e acc ts out).toList = out.toList ++ combineRun e acc ts := by
+  fun_induction combineRunTR e acc ts out <;> simp_all [combineRun]
+
+/-- Compiled `combineRun`. -/
+def combineRunImpl [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat) (acc : κ)
+    (ts : PolyList κ) : PolyList κ :=
+  (combineRunTR e acc ts #[]).toList
+
+/-- Compile `combineRun` with constant stack. -/
+@[csimp] theorem combineRun_eq_impl : @combineRun = @combineRunImpl := by
+  funext κ _ _ _ e acc ts
+  simp [combineRunImpl, toList_combineRunTR]
+
 /-- Combine every run of equal exponents of a weakly descending list. -/
 def combine [Zero κ] [Add κ] [DecidableEq κ] : PolyList κ → PolyList κ
   | [] => []
   | t :: ts => combineRun t.1 t.2 ts
 
-/-- A weakly descending list: `Descending` allowing repeated exponents. -/
+/-- A weakly descending list: `Descending` allowing repeated exponents and zero
+coefficients. -/
 abbrev WeaklyDescending (l : PolyList κ) : Prop :=
   l.Pairwise (fun a b => b.1 ≤ a.1)
 
@@ -2009,6 +2034,20 @@ strictly descending input. -/
     intro k
     rw [coeffAt_normalize, hc, filter_mergeSort, List.filter_reverse,
       List.foldl_reverse, sumAt]
+
+/-- `toList`, compiled after `normalize_eq_impl` so that its fallback uses the
+compiled normalization. -/
+def toListImpl {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ] [BEq κ]
+    [LawfulBEq κ] [DecidableEq κ]
+    {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    (p : MvPoly n κ cmp) : PolyList κ :=
+  let ts := p.termsList.map fun t => (t.1.toList, t.2)
+  let reversed := ts.reverse
+  if isCanonical n reversed then reversed else normalize ts
+
+/-- Compile `toList` through `toListImpl`. -/
+@[csimp] theorem toList_eq_impl : @toList = @toListImpl := rfl
 
 /-- Canonical list denotation is injective. -/
 theorem denote_injective {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ]
