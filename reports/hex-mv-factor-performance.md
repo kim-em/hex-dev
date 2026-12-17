@@ -66,7 +66,8 @@ frame-pointer chains stop at the first frame and DWARF unwinding recovers few
 callers. Coefficient size grows much more slowly than `l²`, so it satisfies
 the SPEC's "grow with `l²` and not faster" bound.
 
-**Representative observations** (fixed registrations, `hensel-all.json`; no
+**Representative observations** (fixed registrations, `hensel-all.json`, and `grouped.json` for the
+fixed-target factor count; no
 model claimed). Every family has at least two sizes. The source operation
 bound multiplies the SPEC's probe counts by the cost of each probe: `lift`
 takes `Σ_t d_t` stage steps, and each step is one product update of the `r`
@@ -80,13 +81,27 @@ certificate, and neither term counts that work.
 
 | family | sizes | medians | peak RSS | time ratio | solve-term ratio | product-term ratio |
 |---|---|---|---:|---:|---:|---:|
-| factor count | `r` = 2, 4, 6, 8 | 0.0708, 0.211, 0.452, 0.822 ms | 66.8–67.1 MB | 12× | 218× | 2,100× |
+| factor count, fixed target | `r` = 2, 4, 6, 8 | 0.886, 0.941, 1.21, 0.856 ms | 66.6–67.2 MB | 0.97× (at most 1.37×) | 4× | 4× |
+| factor count, growing target | `r` = 2, 4, 6, 8 | 0.0708, 0.211, 0.452, 0.822 ms | 66.8–67.1 MB | 12× | 218× | 2,100× |
 | variable count | `v` = 2 … 6 | 0.0437, 0.124, 0.343, 1.01, 2.81 ms | 66.8–67.1 MB | 2.8–2.9× per variable | 3× per variable | ≥ 9× per variable |
 | nonconstant leading coefficient | `e` = 2, 6 | 0.283, 1.01 ms | 66.7–66.8 MB | 3.6× | 6.8× | 140× |
 | sparse target | `k` = 4, 8 | 0.424, 1.49 ms | 66.8–66.9 MB | 3.5× | 3.6× | 25.5× |
 
 The operand inventories follow from the constructors in
-`bench/HexMvHensel/Families.lean`. The factor-count target holds every
+`bench/HexMvHensel/Families.lean`. The fixed-target factor-count family is
+the one the SPEC names: the product of the eight quadratics
+`x² + (j+1)·x·y + y² + (j+1)`, grouped into `r` consecutive blocks (`4+4`,
+`2+2+2+2`, `2+2+1+1+1+1`, singletons), with one exponent for all four. The
+target is the same, `d₁ = d_y = 16`, 32 steps over a box of `17²`, so the
+SPEC's per-factor count gives `r`'s ratio, 4×, in both terms; summing the
+actual divisor degrees, which total 16 in every grouping, the solve term does
+not depend on `r` at all. Its rows are the record
+[`hex-mv-hensel-9165349a6/grouped`](bench-results/hex-mv-hensel-9165349a6/grouped/run.sh)
+(`grouped.json`, SHA-256
+`487ec9d676cdddf22ff222c1847d9ff9782430635a64eebca6a8ba9c6584f574`, one leased
+CPU, load average 441), a bench-only change from `986822afd`; all four
+matched their expected hashes, and `r = 8` reproduces `runFactorCount8`'s
+hash. The growing-target factor-count family holds every
 factor at degree 2 in each variable, so its product has `d₁ = d_y = 2r`,
 `2r` steps and a box of `(2r + 1)²` monomials. The variable-count target has
 `d₁ = 2` and degree 2 in each of the `v - 1` side variables, so `2(v - 1)`

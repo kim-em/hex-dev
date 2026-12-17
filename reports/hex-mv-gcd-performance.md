@@ -274,12 +274,12 @@ certificate, which the bound does not cover.
 | `radical` | `prepPublic 2` → `6` | 4.227 → 48.03 ms | 70.2 → 72.6 MB | 11× | 24× |
 | `isSquarefree` | `prepPublic 2` → `6` | 4.045 → 41.56 ms | 70.3 → 70.8 MB | 10× | 24× |
 | Brown dense gcd | arity 4 → 5, degree 5 | 132.5 → 1386 ms | 74.5 → 87.7 MB | 10× | 61× |
-| sparse stress | arity 5, degree 16 → 64 | 7.917 → 37.83 ms | 70.5 → 70.5 MB | 4.8× | 36× |
+| sparse stress | arity 5, degree 16 → 64 | 7.917 → 37.82 ms | 70.5 → 70.5 MB | 4.8× | 35× |
 | Brown dense gcd | arity 3, degree 5 → 10 → 20 | 13.64 → 51.98 → 483.8 ms | 72.6 → 74.4 → 81.9 MB | 3.8×, 35× | 22×, 790× |
 | rational gcd | arity 4 → 5, degree 5 | 58.72 → 393.6 ms | 74.6 → 107.5 MB | 6.7× | 61× |
 | rational gcd | arity 3, degree 5 → 10 → 20 | 8.185 → 47.56 → 343.6 ms | 70.7 → 74.6 → 88.9 MB | 5.8×, 42× | 22×, 790× |
 | squarefree | arity 3, `1..3` → `1..5` | 5.317 → 248.1 ms | 70.5 → 73.3 MB | 47× | 230× |
-| swell | degree 3 → 5 | 0.358 → 0.528 ms | 70.4 → 70.4 MB | 1.5× | none |
+| swell | degree 3 → 5 | 0.358 → 0.528 ms | 70.4 → 70.4 MB | 1.5× | 10.5× |
 
 The arity-3 degree rows are the endpoint record
 [`hex-mv-gcd-e6ab80c1e/endpoints`](bench-results/hex-mv-gcd-e6ab80c1e/endpoints/run.sh)
@@ -329,23 +329,30 @@ each family and the source bound of the route that settles it:
 - `sparseGapGcd 5 d` has a fixed number of terms, with maximum degree 21 and
   69 in a variable at `d` = 16 and 64. Zippel takes `O(n · deg · T)` image
   gcds, each an evaluation of the fixed terms and an `O(deg²)` gcd, so the
-  count grows at most as `deg³`, `(69/21)³ ≈ 36`. The evaluation's
+  count grows at most as `deg³`, `(69/21)³ ≈ 35.5`. The evaluation's
   exponentiation and image-array initialization also grow with `deg` and are
   not counted.
 - `squarefreeShape 3 [1, …, M]` is a product of linear factors of total
   degree `M(M + 1)/2`, 6 and 15. Yun takes `O(n · M)` gcds, each bounded by
   route 3 at dense size `(deg + 1)³` and image degree `deg`,
   `O(D · (n · D + deg²))`: `5/3 · 51,253,248 / 365,295 ≈ 230`.
+- `swellGcd d` is bivariate, with degree `N = d + 2`, 5 and 7, in the main
+  variable `x₀` of the extended subresultant chain (route 4) and degree 2 in
+  `x₁`. The chain takes at most `N` steps (its fuel). Each step is a
+  pseudo-division and two cofactor updates, `O(N²)` products of coefficients
+  in `ℤ[x₁]`; by the subresultant degree and size bounds those coefficients
+  have `O(N)` terms with `O(N)`-digit integers, so a schoolbook product costs
+  `O(N²) · O(N²)`. The proxy grows as `N⁷`, `(7/5)⁷ ≈ 10.5`.
 
 Every bound ratio above is a probe-count proxy: the source's probe count times
 the cost of one image evaluation and one image gcd, omitting the work each
 item names. Every family with such a proxy has an observed ratio below it, and
 memory stays within 38 MB of the process baseline at both sizes. The
 limits: the dispatcher may settle a pair by route 2 or route 4 instead of
-route 3, and the bound covers the route-3 cost only. Route 4, the extended
-subresultant chain, has no useful bound (SPEC complexity table), so the swell
-family has no bound ratio: its 1.5× growth from degree 3 to 5 is recorded but
-not judged against one. And the bounds count probes at the first prime, not
+route 3, and the bound covers the route-3 cost only. The swell proxy counts
+the chain but not the content and primitive-part work around it or the
+certificate's exact divisions, and its schoolbook product overstates GMP's
+cost on large integers. And the bounds count probes at the first prime, not
 the additional primes Brown and Zippel take when coefficients outgrow one
 word.
 
@@ -455,7 +462,10 @@ groups ran a second time with the arms in reverse order
 (`gcd-overhead.json`) are 15.14 µs for FLINT and 35.87 µs for
 Singular, below 50% of each comparator's fastest point, so every ratio is
 eligible. Ratios are Hex/comparator; adjusted ratios subtract that
-comparator's empty-call median first.
+comparator's empty-call median first. The adjustment removes only the empty
+call: both external arms still serialize the polynomials and build them in
+the comparator on every call, so that conversion cost remains in the
+denominator of every ratio.
 
 | family | endpoint | Hex | FLINT | raw | adjusted | Singular | raw | adjusted |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -502,8 +512,7 @@ interpolation. The route-1 rows meet the second: 2.17× (dense) and 4.61×
 (sparse) FLINT and 1.67× and 4.08× Singular, adjusted. The first is assessed
 in [Representative observations](#route-1): 2.1× to 2.4× the bound on the
 sparse pairs, 3.4× to 3.8× on the dense pairs from arity 4 up, and 5.1× on
-the dense arity-2 pair, whose 5 µs bound is the size of the fixed per-call
-work.
+the dense arity-2 pair, whose bound is 5 µs.
 
 The coprime-pairs endpoints take Hex's one-step-remainder prepass on
 `(f, f + 1)` and do not measure the modular route; the route-1 rows do. The
