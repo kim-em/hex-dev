@@ -597,7 +597,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
       let t' := s.push t.sample
       let point ← Coverings.Cert.pointOfM tick t' reqs budget
       let l ← Cert.need (link t' point.sample) "internal error: no link to the parent sample"
-      let path' := path ++ [{ cell, family := fam, members : LevelInfo N }]
+      let path' := path ++ [{ cell, family := fam, members, roots := roots.toArray : LevelInfo N }]
       let known (l : Nat) (v : Nat) (a : KPoly) : OptionT m (Option Known) :=
         if levelLE l a then do
           let sign ← liftOption (signWitness point.sample a)

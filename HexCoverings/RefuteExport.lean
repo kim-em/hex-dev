@@ -288,11 +288,19 @@ def needM {m : Type → Type} [Monad m] {α : Type} (o : OptionT m α) (why : St
 
 /-! # Tree export -/
 
-/-- An ancestor cell during export. -/
+/-- An ancestor cell during export, with the real roots `roots[i]` that the exporter isolated
+for family member `i` over the level's prefix (HexCAD's exporter isolates a nullified member's
+Lazard evaluation instead). -/
 structure LevelInfo (n : Nat) where
   cell : Cell
   family : List (Poly n)
   members : List Nat
+  roots : Array (Array RAN)
+
+/-- The requests for the bounds of the path's cells: at each level `j`, member `i` of the
+level's family with its roots `roots[i]`, for every bound `i` of the level's cell. -/
+def pathRequests (path : List (LevelInfo n)) : List (Request n) :=
+  (path.zipIdx 1).flatMap fun (l, j) => boundRequests j l.cell l.family l.roots
 
 /-- `c · q = d · ∏ fᵢ^{eᵢ}` over the path, for `q` in `v` variables, running `tick`
 through the factorization of `q`. -/
@@ -352,9 +360,9 @@ def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool
 point, projection member, cell and atom. -/
 def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Poly n))
     (budget : Budget) :
-    Nat → Array RAN → List (LevelInfo n) → List (Request n) → List (Tree n) → OptionT m Cover
-  | 0, _, _, _, _ => failure
-  | fuel + 1, s, path, pathReqs, children => do
+    Nat → Array RAN → List (LevelInfo n) → List (Tree n) → OptionT m Cover
+  | 0, _, _, _ => failure
+  | fuel + 1, s, path, children => do
     tick
     let k := s.size
     let fam := unionAll (children.map (·.info.boundary))
@@ -367,7 +375,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     -- Every point of this covering needs facts for the path bounds and the family; their
     -- roots were isolated once, over the path prefixes and over `s`.
     let reqs : List (Request n) :=
-      pathReqs ++ (fam.zip roots.toList).map fun (p, rs) => Request.of (k + 1) p rs
+      pathRequests path ++ (fam.zip roots.toList).map fun (p, rs) => Request.of (k + 1) p rs
     let es := sortedEndpoints (children.map (·.info.cell))
     let chain ← es.toList.mapM fun b => do
       tick
@@ -389,9 +397,8 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           let hi' ← hi.mapM describe
           pure (Cell.sector lo' hi')
       let point ← liftOption (← ((pointOfM tick (s.push info.sample) reqs budget).run : m _)).toOption
-      let level : LevelInfo n := { cell, family := fam, members }
+      let level : LevelInfo n := { cell, family := fam, members, roots }
       let path' := path ++ [level]
-      let pathReqs' := pathReqs ++ boundRequests (k + 1) cell fam roots
       match t with
       | .conflict _ =>
         let just := info.boundary ++ info.lower
@@ -409,7 +416,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           else pure none
         pure (Node.conflict cell members point known)
       | .split _ cs =>
-        let sub ← exportCoverM tick atoms budget fuel (s.push info.sample) path' pathReqs' cs
+        let sub ← exportCoverM tick atoms budget fuel (s.push info.sample) path' cs
         pure (Node.split cell members point sub)
     let assign ← liftOption <| (List.range (2 * es.size + 1)).mapM fun i =>
       children.findIdx? fun t => chainIn es i t.info.cell
@@ -417,16 +424,15 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
 
 /-- `exportCoverM` without interruption points. -/
 def exportCover (atoms : List (Poly n)) (budget : Budget) (fuel : Nat) (s : Array RAN)
-    (path : List (LevelInfo n)) (pathReqs : List (Request n)) (children : List (Tree n)) :
-    Option Cover :=
-  Id.run (exportCoverM (pure ()) atoms budget fuel s path pathReqs children).run
+    (path : List (LevelInfo n)) (children : List (Tree n)) : Option Cover :=
+  Id.run (exportCoverM (pure ()) atoms budget fuel s path children).run
 
 /-- Export a refutation certificate from a covering of `x₀`, running `tick`
 before each sample point, projection member, cell and atom. -/
 def refutationM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
     (budget : Budget := {}) : m (Option RefutationCert) :=
   if n = 0 then pure (some (.mk [] [] [] [] [0]))
-  else (exportCoverM tick (qfAtoms φ) budget (n + 1) #[] [] [] cover).run
+  else (exportCoverM tick (qfAtoms φ) budget (n + 1) #[] [] cover).run
 
 /-- Export a refutation certificate from a covering of `x₀`. -/
 def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {}) :

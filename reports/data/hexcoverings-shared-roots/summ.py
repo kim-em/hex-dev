@@ -1,5 +1,6 @@
 """Summarize run_pairs.sh output: per case, the median and range of the paired B/A ratios,
-and whether the two arms exported the same certificate in every trial.
+and whether the two arms printed the same result field in every trial (a hash of the
+refutation certificate's Lean literal; for HexCAD, the operator and cell counts).
 Usage: python3 summ.py pairs.csv"""
 import csv, statistics, sys
 from collections import defaultdict
