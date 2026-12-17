@@ -49,6 +49,65 @@ theorem toPoly_correct (p : Poly 1) (x : ℝ) :
     HexMvPolyTheory.monoEquiv_apply]
   rfl
 
+/-- `toPoly` by adding each term's coefficient into an array of the dense coefficients, sized by
+the largest exponent (`toPoly_eq_toPolyImpl`), instead of a sum of dense monomials. -/
+def toPolyImpl (p : Poly 1) : ZPoly :=
+  let ts := p.termsList
+  let d := ts.foldl (fun m t => max m (t.1.get 0)) 0
+  DensePoly.ofCoeffs (ts.foldl (fun a t => a.modify (t.1.get 0) (· + t.2))
+    (Array.replicate (d + 1) 0))
+
+theorem coeff_sum_monomial (ts : List (Mono 1 × Int)) (i : Nat) :
+    ((ts.map fun t => DensePoly.monomial (t.1.get 0) t.2).sum).coeff i =
+      (ts.map fun t => if i = t.1.get 0 then t.2 else 0).sum := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih =>
+    rw [List.map_cons, List.sum_cons, DensePoly.coeff_add _ _ _ rfl, ih,
+      DensePoly.coeff_monomial, List.map_cons, List.sum_cons]
+    rfl
+
+theorem getD_foldl_modify (ts : List (Mono 1 × Int)) (a : Array Int) (i : Nat)
+    (h : ∀ t ∈ ts, t.1.get 0 < a.size) :
+    (ts.foldl (fun a t => a.modify (t.1.get 0) (· + t.2)) a).getD i 0 =
+      a.getD i 0 + (ts.map fun t => if i = t.1.get 0 then t.2 else 0).sum := by
+  induction ts generalizing a with
+  | nil => simp
+  | cons t ts ih =>
+    rw [List.foldl_cons, ih _ fun u hu => by
+      rw [Array.size_modify]; exact h u (List.mem_cons_of_mem t hu)]
+    rw [List.map_cons, List.sum_cons, ← Int.add_assoc]
+    congr 1
+    simp only [Array.getD_eq_getD_getElem?, Array.getElem?_modify]
+    have ht := h t List.mem_cons_self
+    by_cases hi : t.1.get 0 = i
+    · subst hi
+      simp [Array.getElem?_eq_getElem ht]
+    · simp [hi, Ne.symm hi]
+
+theorem le_foldl_max (ts : List (Mono 1 × Int)) (m : Nat) :
+    m ≤ ts.foldl (fun m t => max m (t.1.get 0)) m ∧
+      ∀ t ∈ ts, t.1.get 0 ≤ ts.foldl (fun m t => max m (t.1.get 0)) m := by
+  induction ts generalizing m with
+  | nil => exact ⟨Nat.le_refl m, fun _ h => nomatch h⟩
+  | cons t ts ih =>
+    obtain ⟨h₁, h₂⟩ := ih (max m (t.1.get 0))
+    refine ⟨Nat.le_trans (Nat.le_max_left _ _) h₁, fun u hu => ?_⟩
+    rcases List.mem_cons.mp hu with rfl | hu
+    · exact Nat.le_trans (Nat.le_max_right _ _) h₁
+    · exact h₂ u hu
+
+@[csimp] theorem toPoly_eq_toPolyImpl : @toPoly = @toPolyImpl := by
+  funext p
+  apply DensePoly.ext_coeff
+  intro i
+  rw [toPoly, coeff_sum_monomial, toPolyImpl, DensePoly.coeff_ofCoeffs]
+  change _ = Array.getD _ i 0
+  rw [getD_foldl_modify _ _ _ fun t ht => by
+    rw [Array.size_replicate]; exact Nat.lt_succ_of_le ((le_foldl_max _ 0).2 t ht)]
+  simp only [Array.getD_eq_getD_getElem?, Array.getElem?_replicate]
+  split <;> simp
+
 /-- Preserve the six comparison operators. -/
 @[expose] def toCmp : Hex.RealFormula.Cmp → Hex.RCF.Cmp
   | .eq => .eq | .ne => .ne | .lt => .lt
