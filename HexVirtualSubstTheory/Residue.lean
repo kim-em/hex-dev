@@ -136,6 +136,77 @@ theorem toFormula_correct (p : QF 1) (x : ℝ) :
   | and p q ihp ihq => exact and_congr ihp ihq
   | or p q ihp ihq => exact or_congr ihp ihq
 
+/-- Pending work of `toFormulaGo`: a subformula to convert, or a connective to apply to the
+formulas on top of the result list. -/
+inductive FormulaTask where
+  | visit (p : QF 1)
+  | not
+  | and
+  | or
+
+/-- A bound on the steps `toFormulaGo` takes for one pending item. -/
+noncomputable def FormulaTask.cost : FormulaTask → Nat
+  | .visit p => 3 * sizeOf p + 1
+  | _ => 1
+
+/-- `toFormula` run over the pending work `todo` onto the results `rs`, at constant native
+stack (`toFormulaGo_visit`). -/
+def toFormulaGo : List FormulaTask → List Hex.RCF.Formula → Hex.RCF.Formula
+  | [], [] => .tt
+  | [], r :: _ => r
+  | .visit (.atom a) :: todo, rs => toFormulaGo todo (.atom ⟨toPoly a.p, toCmp a.cmp⟩ :: rs)
+  | .visit .tt :: todo, rs => toFormulaGo todo (.tt :: rs)
+  | .visit .ff :: todo, rs => toFormulaGo todo (.ff :: rs)
+  | .visit (.not p) :: todo, rs => toFormulaGo (.visit p :: .not :: todo) rs
+  | .visit (.and p q) :: todo, rs => toFormulaGo (.visit p :: .visit q :: .and :: todo) rs
+  | .visit (.or p q) :: todo, rs => toFormulaGo (.visit p :: .visit q :: .or :: todo) rs
+  | .not :: todo, [] => toFormulaGo todo []
+  | .not :: todo, r :: rs => toFormulaGo todo (.not r :: rs)
+  | .and :: todo, [] => toFormulaGo todo []
+  | .and :: todo, [r] => toFormulaGo todo [r]
+  | .and :: todo, r :: s :: rs => toFormulaGo todo (.and s r :: rs)
+  | .or :: todo, [] => toFormulaGo todo []
+  | .or :: todo, [r] => toFormulaGo todo [r]
+  | .or :: todo, r :: s :: rs => toFormulaGo todo (.or s r :: rs)
+termination_by todo => (todo.map FormulaTask.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [FormulaTask.cost]
+  all_goals omega
+
+theorem toFormulaGo_visit (p : QF 1) :
+    ∀ (todo : List FormulaTask) (rs : List Hex.RCF.Formula),
+      toFormulaGo (.visit p :: todo) rs = toFormulaGo todo (toFormula p :: rs) := by
+  induction p with
+  | atom a => intro todo rs; simp only [toFormulaGo, toFormula]
+  | tt | ff => intro todo rs; simp only [toFormulaGo, toFormula]
+  | not p ih => intro todo rs; simp only [toFormulaGo, ih, toFormula]
+  | and p q ihp ihq | or p q ihp ihq => intro todo rs; simp only [toFormulaGo, ihp, ihq, toFormula]
+
+/-- `toFormula`, recursing natively to depth `k` and converting the subformulas below it with
+`toFormulaGo` (`toFormulaCut_eq`). -/
+def toFormulaCut : Nat → @& QF 1 → Hex.RCF.Formula
+  | 0, p => toFormulaGo [.visit p] []
+  | _ + 1, .atom a => .atom ⟨toPoly a.p, toCmp a.cmp⟩
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => .not (toFormulaCut k p)
+  | k + 1, .and p q => .and (toFormulaCut k p) (toFormulaCut k q)
+  | k + 1, .or p q => .or (toFormulaCut k p) (toFormulaCut k q)
+
+theorem toFormulaCut_eq : ∀ (k : Nat) (p : QF 1), toFormulaCut k p = toFormula p
+  | 0, p => by rw [toFormulaCut, toFormulaGo_visit, toFormulaGo]
+  | _ + 1, .atom _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by rw [toFormulaCut, toFormulaCut_eq k p, toFormula]
+  | k + 1, .and p q => by rw [toFormulaCut, toFormulaCut_eq k p, toFormulaCut_eq k q, toFormula]
+  | k + 1, .or p q => by rw [toFormulaCut, toFormulaCut_eq k p, toFormulaCut_eq k q, toFormula]
+
+/-- `toFormula` at bounded native stack (`toFormula_eq_toFormulaImpl`). -/
+@[inline] def toFormulaImpl (p : QF 1) : Hex.RCF.Formula := toFormulaCut 64 p
+
+@[csimp] theorem toFormula_eq_toFormulaImpl : @toFormula = @toFormulaImpl := by
+  funext p; exact (toFormulaCut_eq 64 p).symm
+
 /-- Remove only parameters proved absent, retaining the final coordinate. -/
 @[expose] def univariate? : {n : Nat} → QF (n + 1) → Option (QF 1)
   | 0, p => some p

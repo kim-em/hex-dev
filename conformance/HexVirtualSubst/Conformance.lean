@@ -1746,5 +1746,17 @@ private def wide : Formula := .or ((List.range deep).foldl (fun φ i =>
 #guard Formula.nodeCount (Formula.simplify wide) == 2 * deep + 3
 #guard Kernel.disjuncts 1 nots { maxNodes := 10 * deep, maxTerms := 10 * deep }
   [⟨.tt, .negInf⟩] 0 0 matches .success [_]
+#guard Kernel.evalClosed leftAnd && Kernel.evalClosed nots == (deep % 2 == 0)
+#guard signEquivImpl leftAnd leaf 100 && !signEquivImpl nots (.not leaf) 100 == (deep % 2 == 0)
+private def gaussDeep : Formula :=
+  (List.range deep).foldl (fun φ _ => .and φ (.atom [([2, 0, 0], 1), ([0, 0, 0], 1)] .gt)) gaussB₁
+#guard (Gauss.batch 3 [0, 0] gaussDeep).map Formula.nodeCount == some (2 * deep + 6)
+private def treeNots : Kernel.Tree := (List.range deep).foldl (fun t _ => .not t) (.body .tt)
+private def treeAnd : Kernel.Tree :=
+  (List.range deep).foldl (fun t _ => .and t (.body .tt)) (.quant ex (.body (.atom [([1], 1)] .gt)))
+#guard treeNots.nodeCount == deep + 1 && treeAnd.nodeCount == 2 * deep + 2
+#guard Kernel.decideTree treeNots == some (deep % 2 == 0) && Kernel.decideTree treeAnd == some true
+#guard Kernel.nested 0 treeAnd matches .success .tt
+#guard Id.run (nestedLoop (pure ()) {} [.visit 0 treeAnd] []) matches .success .tt
 
 end Hex.VirtualSubst.Conformance

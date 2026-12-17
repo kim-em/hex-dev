@@ -778,6 +778,87 @@ theorem toTree_correct (p : Scoped n) (ρ : Fin n → ℝ) :
     · exact exists_congr fun x => ih _
     · exact forall_congr' fun x => ih _
 
+/-- Pending work of `toTreeGo`: a subformula to convert, or a connective or quantifier to
+apply to the trees on top of the result list. -/
+inductive TreeTask where
+  | visit (n : Nat) (p : Scoped n)
+  | not
+  | and
+  | or
+  | iff
+  | quant (q : Quantifier)
+
+/-- A bound on the steps `toTreeGo` takes for one pending item. -/
+noncomputable def TreeTask.cost : TreeTask → Nat
+  | .visit _ p => 3 * sizeOf p + 1
+  | _ => 1
+
+/-- `toTree` run over the pending work `todo` onto the results `rs`, at constant native
+stack (`toTreeGo_visit`). -/
+def toTreeGo : List TreeTask → List Kernel.Tree → Kernel.Tree
+  | [], [] => .body .tt
+  | [], r :: _ => r
+  | .visit _ (.matrix p) :: todo, rs => toTreeGo todo (.body p.kernelBody :: rs)
+  | .visit n (.not p) :: todo, rs => toTreeGo (.visit n p :: .not :: todo) rs
+  | .visit n (.and p q) :: todo, rs => toTreeGo (.visit n p :: .visit n q :: .and :: todo) rs
+  | .visit n (.or p q) :: todo, rs => toTreeGo (.visit n p :: .visit n q :: .or :: todo) rs
+  | .visit n (.iff p q) :: todo, rs => toTreeGo (.visit n p :: .visit n q :: .iff :: todo) rs
+  | .visit n (.quant q p) :: todo, rs => toTreeGo (.visit (n + 1) p :: .quant q :: todo) rs
+  | .not :: todo, [] => toTreeGo todo []
+  | .not :: todo, r :: rs => toTreeGo todo (.not r :: rs)
+  | .and :: todo, [] => toTreeGo todo []
+  | .and :: todo, [r] => toTreeGo todo [r]
+  | .and :: todo, r :: s :: rs => toTreeGo todo (.and s r :: rs)
+  | .or :: todo, [] => toTreeGo todo []
+  | .or :: todo, [r] => toTreeGo todo [r]
+  | .or :: todo, r :: s :: rs => toTreeGo todo (.or s r :: rs)
+  | .iff :: todo, [] => toTreeGo todo []
+  | .iff :: todo, [r] => toTreeGo todo [r]
+  | .iff :: todo, r :: s :: rs => toTreeGo todo (.iff s r :: rs)
+  | .quant _ :: todo, [] => toTreeGo todo []
+  | .quant q :: todo, r :: rs => toTreeGo todo (.quant q r :: rs)
+termination_by todo => (todo.map TreeTask.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [TreeTask.cost]
+  all_goals omega
+
+theorem toTreeGo_visit (p : Scoped n) :
+    ∀ (todo : List TreeTask) (rs : List Kernel.Tree),
+      toTreeGo (.visit n p :: todo) rs = toTreeGo todo (toTree p :: rs) := by
+  induction p with
+  | matrix p => intro todo rs; simp only [toTreeGo, toTree]
+  | not p ih => intro todo rs; simp only [toTreeGo, ih, toTree]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    intro todo rs; simp only [toTreeGo, ihp, ihq, toTree]
+  | quant q p ih => intro todo rs; simp only [toTreeGo, ih, toTree]
+
+/-- `toTree`, recursing natively to depth `k` and converting the subformulas below it with
+`toTreeGo` (`toTreeCut_eq`). -/
+def toTreeCut : Nat → {n : Nat} → @& Scoped n → Kernel.Tree
+  | 0, n, p => toTreeGo [.visit n p] []
+  | _ + 1, _, .matrix p => .body p.kernelBody
+  | k + 1, _, .not p => .not (toTreeCut k p)
+  | k + 1, _, .and p q => .and (toTreeCut k p) (toTreeCut k q)
+  | k + 1, _, .or p q => .or (toTreeCut k p) (toTreeCut k q)
+  | k + 1, _, .iff p q => .iff (toTreeCut k p) (toTreeCut k q)
+  | k + 1, _, .quant q p => .quant q (toTreeCut k p)
+
+theorem toTreeCut_eq : ∀ (k : Nat) {n : Nat} (p : Scoped n), toTreeCut k p = toTree p
+  | 0, _, p => by rw [toTreeCut, toTreeGo_visit, toTreeGo]
+  | _ + 1, _, .matrix _ => rfl
+  | k + 1, _, .not p => by rw [toTreeCut, toTreeCut_eq k p, toTree]
+  | k + 1, _, .and p q => by rw [toTreeCut, toTreeCut_eq k p, toTreeCut_eq k q, toTree]
+  | k + 1, _, .or p q => by rw [toTreeCut, toTreeCut_eq k p, toTreeCut_eq k q, toTree]
+  | k + 1, _, .iff p q => by rw [toTreeCut, toTreeCut_eq k p, toTreeCut_eq k q, toTree]
+  | k + 1, _, .quant q p => by rw [toTreeCut, toTreeCut_eq k p, toTree]
+
+/-- `toTree` at bounded native stack (`toTree_eq_toTreeImpl`). -/
+@[inline] def toTreeImpl (p : Scoped n) : Kernel.Tree := toTreeCut 64 p
+
+@[csimp] theorem toTree_eq_toTreeImpl : @toTree = @toTreeImpl := by
+  funext n p; exact (toTreeCut_eq 64 p).symm
+
 /-- A closed nested decision of `true` proves the sentence. -/
 theorem decideScoped_correct {p : Scoped 0} {budget : Budget}
     (h : Kernel.decideTree (toTree p) budget = some true) (ρ : Fin 0 → ℝ) :

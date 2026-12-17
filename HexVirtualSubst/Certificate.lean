@@ -49,89 +49,6 @@ def signOf (ps : List ListPoly) (v : List Int) (p : ListPoly) : Int :=
   | some (_, s) => s
   | none => 0
 
-/-- Truth of a formula when every atom polynomial has the sign `σ p`. -/
-def signEval (σ : ListPoly → Int) : Formula → Bool
-  | .atom p c => evalCmp c (σ p)
-  | .tt => true
-  | .ff => false
-  | .not p => !signEval σ p
-  | .and p q => signEval σ p && signEval σ q
-  | .or p q => signEval σ p || signEval σ q
-
-/-- A connective of `signGo` waiting for the value of its first operand. -/
-inductive SignFrame where
-  | not
-  | and (q : Formula)
-  | or (q : Formula)
-
-/-- A bound on the steps `signGo` takes for one pending connective. -/
-noncomputable def SignFrame.cost : SignFrame → Nat
-  | .not => 1
-  | .and q | .or q => 3 * sizeOf q + 2
-
-/-- A bound on the steps `signGo` takes from its current state. -/
-noncomputable def signCost : Formula ⊕ Bool → Nat
-  | .inl φ => 3 * sizeOf φ + 1
-  | .inr _ => 0
-
-/-- `signEval σ` with the pending connectives on the list `k`, at constant native stack:
-`.inl φ` evaluates `φ`, and `.inr v` returns the value `v` to `k` (`signGo_inl`). Like
-`&&` and `||`, a connective skips its second operand when the first decides it. -/
-def signGo (σ : ListPoly → Int) : Formula ⊕ Bool → List SignFrame → Bool
-  | .inl (.atom p c), k => signGo σ (.inr (evalCmp c (σ p))) k
-  | .inl .tt, k => signGo σ (.inr true) k
-  | .inl .ff, k => signGo σ (.inr false) k
-  | .inl (.not p), k => signGo σ (.inl p) (.not :: k)
-  | .inl (.and p q), k => signGo σ (.inl p) (.and q :: k)
-  | .inl (.or p q), k => signGo σ (.inl p) (.or q :: k)
-  | .inr v, [] => v
-  | .inr v, .not :: k => signGo σ (.inr !v) k
-  | .inr v, .and q :: k => if v then signGo σ (.inl q) k else signGo σ (.inr false) k
-  | .inr v, .or q :: k => if v then signGo σ (.inr true) k else signGo σ (.inl q) k
-termination_by s k => signCost s + (k.map SignFrame.cost).sum
-decreasing_by
-  all_goals simp_wf
-  all_goals simp [signCost, SignFrame.cost]
-  all_goals omega
-
-theorem signGo_inl (σ : ListPoly → Int) :
-    ∀ (φ : Formula) (k : List SignFrame), signGo σ (.inl φ) k = signGo σ (.inr (signEval σ φ)) k
-  | .atom _ _, _ | .tt, _ | .ff, _ => by rw [signGo]; rfl
-  | .not p, k => by rw [signGo, signGo_inl σ p, signGo]; rfl
-  | .and p q, k => by
-    rw [signGo, signGo_inl σ p, signGo]
-    simp only [signEval]
-    cases signEval σ p <;> simp [signGo_inl σ q]
-  | .or p q, k => by
-    rw [signGo, signGo_inl σ p, signGo]
-    simp only [signEval]
-    cases signEval σ p <;> simp [signGo_inl σ q]
-
-/-- `signEval σ`, recursing natively to depth `k` and evaluating the subformulas below it with
-`signGo` (`signCut_eq`). -/
-def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
-  | 0, φ => signGo σ (.inl φ) []
-  | _ + 1, .atom p c => evalCmp c (σ p)
-  | _ + 1, .tt => true
-  | _ + 1, .ff => false
-  | k + 1, .not p => !signCut σ k p
-  | k + 1, .and p q => signCut σ k p && signCut σ k q
-  | k + 1, .or p q => signCut σ k p || signCut σ k q
-
-theorem signCut_eq (σ : ListPoly → Int) :
-    ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
-  | 0, φ => by rw [signCut, signGo_inl, signGo]
-  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
-  | k + 1, .not p => by simp only [signCut, signEval, signCut_eq σ k p]
-  | k + 1, .and p q | k + 1, .or p q => by
-    simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ k q]
-
-/-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
-@[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
-
-@[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
-  funext σ φ; exact (signCut_eq σ 64 φ).symm
-
 /-- Propositional equivalence of normalized formulas by the sign truth table,
 declining when the table exceeds `maxRows`. -/
 noncomputable def signEquiv (φ ψ : Formula) (maxRows : Nat) : Bool :=
@@ -234,6 +151,111 @@ theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
   | tt | ff => rfl
   | not φ ih => simp only [ofFormula, eval, signEval, ih]
   | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [ofFormula, eval, signEval, ihφ, ihψ]
+
+theorem ofFormula_eq_rebuild (ps : List ListPoly) (φ : Formula) :
+    ofFormula ps φ = Formula.rebuild (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or φ := by
+  induction φ <;> simp only [ofFormula, Formula.rebuild, *]
+
+/-- `ofFormula ps`, recursing natively to depth `k` and rebuilding the subformulas below it
+with `Formula.rebuildGo` (`ofFormulaCut_eq`). -/
+def ofFormulaCut (ps : List ListPoly) : Nat → @& Formula → Indexed
+  | 0, φ => Formula.rebuildGo (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or .tt
+      [.visit φ] []
+  | _ + 1, .atom p c => .atom (slot p ps) c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not φ => .not (ofFormulaCut ps k φ)
+  | k + 1, .and φ ψ => .and (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
+  | k + 1, .or φ ψ => .or (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
+
+theorem ofFormulaCut_eq (ps : List ListPoly) :
+    ∀ (k : Nat) (φ : Formula), ofFormulaCut ps k φ = ofFormula ps φ
+  | 0, φ => by rw [ofFormulaCut, Formula.rebuildGo_single, ofFormula_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not φ => by simp only [ofFormulaCut, ofFormula, ofFormulaCut_eq ps k φ]
+  | k + 1, .and φ ψ | k + 1, .or φ ψ => by
+    simp only [ofFormulaCut, ofFormula, ofFormulaCut_eq ps k φ, ofFormulaCut_eq ps k ψ]
+
+/-- `ofFormula` at bounded native stack (`ofFormula_eq_ofFormulaImpl`). -/
+@[inline] def ofFormulaImpl (ps : List ListPoly) (φ : Formula) : Indexed := ofFormulaCut ps 64 φ
+
+@[csimp] theorem ofFormula_eq_ofFormulaImpl : @ofFormula = @ofFormulaImpl := by
+  funext ps φ; exact (ofFormulaCut_eq ps 64 φ).symm
+
+/-- A connective of `evalGo` waiting for the value of its first operand. -/
+inductive Frame where
+  | not
+  | and (ψ : Indexed)
+  | or (ψ : Indexed)
+
+/-- A bound on the steps `evalGo` takes for one pending connective. -/
+noncomputable def Frame.cost : Frame → Nat
+  | .not => 1
+  | .and ψ | .or ψ => 3 * sizeOf ψ + 2
+
+/-- A bound on the steps `evalGo` takes from its current state. -/
+noncomputable def evalCost : Indexed ⊕ Bool → Nat
+  | .inl φ => 3 * sizeOf φ + 1
+  | .inr _ => 0
+
+/-- `eval a` with the pending connectives on the list `k`, at constant native stack: `.inl φ`
+evaluates `φ`, and `.inr v` returns the value `v` to `k` (`evalGo_inl`). Like `&&` and `||`,
+a connective skips its second operand when the first decides it. -/
+def evalGo (a : Array Int) : Indexed ⊕ Bool → List Frame → Bool
+  | .inl (.atom (some i) c), k => evalGo a (.inr (evalCmp c (a.getD i 0))) k
+  | .inl (.atom none c), k => evalGo a (.inr (evalCmp c 0)) k
+  | .inl .tt, k => evalGo a (.inr true) k
+  | .inl .ff, k => evalGo a (.inr false) k
+  | .inl (.not φ), k => evalGo a (.inl φ) (.not :: k)
+  | .inl (.and φ ψ), k => evalGo a (.inl φ) (.and ψ :: k)
+  | .inl (.or φ ψ), k => evalGo a (.inl φ) (.or ψ :: k)
+  | .inr v, [] => v
+  | .inr v, .not :: k => evalGo a (.inr !v) k
+  | .inr v, .and ψ :: k => if v then evalGo a (.inl ψ) k else evalGo a (.inr false) k
+  | .inr v, .or ψ :: k => if v then evalGo a (.inr true) k else evalGo a (.inl ψ) k
+termination_by s k => evalCost s + (k.map Frame.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [evalCost, Frame.cost]
+  all_goals omega
+
+theorem evalGo_inl (a : Array Int) :
+    ∀ (φ : Indexed) (k : List Frame), evalGo a (.inl φ) k = evalGo a (.inr (eval a φ)) k
+  | .atom (some _) _, _ | .atom none _, _ | .tt, _ | .ff, _ => by rw [evalGo]; rfl
+  | .not φ, k => by rw [evalGo, evalGo_inl a φ, evalGo]; rfl
+  | .and φ ψ, k => by
+    rw [evalGo, evalGo_inl a φ, evalGo]
+    simp only [eval]
+    cases eval a φ <;> simp [evalGo_inl a ψ]
+  | .or φ ψ, k => by
+    rw [evalGo, evalGo_inl a φ, evalGo]
+    simp only [eval]
+    cases eval a φ <;> simp [evalGo_inl a ψ]
+
+/-- `eval a`, recursing natively to depth `k` and evaluating the subformulas below it with
+`evalGo` (`evalCut_eq`). -/
+def evalCut (a : @& Array Int) : Nat → @& Indexed → Bool
+  | 0, φ => evalGo a (.inl φ) []
+  | _ + 1, .atom (some i) c => evalCmp c (a.getD i 0)
+  | _ + 1, .atom none c => evalCmp c 0
+  | _ + 1, .tt => true
+  | _ + 1, .ff => false
+  | k + 1, .not φ => !evalCut a k φ
+  | k + 1, .and φ ψ => evalCut a k φ && evalCut a (k + 1) ψ
+  | k + 1, .or φ ψ => evalCut a k φ || evalCut a (k + 1) ψ
+
+theorem evalCut_eq (a : Array Int) : ∀ (k : Nat) (φ : Indexed), evalCut a k φ = eval a φ
+  | 0, φ => by rw [evalCut, evalGo_inl, evalGo]
+  | _ + 1, .atom (some _) _ | _ + 1, .atom none _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not φ => by simp only [evalCut, eval, evalCut_eq a k φ]
+  | k + 1, .and φ ψ | k + 1, .or φ ψ => by
+    simp only [evalCut, eval, evalCut_eq a k φ, evalCut_eq a (k + 1) ψ]
+
+/-- `eval` at bounded native stack (`eval_eq_evalImpl`). -/
+@[inline] def evalImpl (a : Array Int) (φ : Indexed) : Bool := evalCut a 64 φ
+
+@[csimp] theorem eval_eq_evalImpl : @eval = @evalImpl := by
+  funext a φ; exact (evalCut_eq a 64 φ).symm
 
 end Indexed
 

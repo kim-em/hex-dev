@@ -1051,6 +1051,25 @@ def evalClosed : Formula → Bool
   | .and p q => evalClosed p && evalClosed q
   | .or p q => evalClosed p || evalClosed q
 
+/-- The sum of the coefficients of `p`, by a left fold. -/
+def coeffSum (p : ListPoly) : Int := p.foldl (fun s t => s + t.2) 0
+
+theorem coeffSum_eq (p : ListPoly) : coeffSum p = p.foldr (fun t s => t.2 + s) 0 := by
+  suffices h : ∀ b : Int, p.foldl (fun s t => s + t.2) b = b + p.foldr (fun t s => t.2 + s) 0 by
+    simpa [coeffSum] using h 0
+  induction p with
+  | nil => simp
+  | cons t p ih => intro b; simp only [List.foldl_cons, List.foldr_cons, ih]; omega
+
+theorem evalClosed_eq_signEval (φ : Formula) : evalClosed φ = signEval coeffSum φ := by
+  induction φ <;> simp only [evalClosed, signEval, coeffSum_eq, *]
+
+/-- `evalClosed` at bounded native stack (`evalClosed_eq_evalClosedImpl`). -/
+@[inline] def evalClosedImpl (φ : Formula) : Bool := signEval coeffSum φ
+
+@[csimp] theorem evalClosed_eq_evalClosedImpl : @evalClosed = @evalClosedImpl := by
+  funext φ; exact evalClosed_eq_signEval φ
+
 /-- Decide a sentence: eliminate every quantifier and evaluate. -/
 def decide? (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
     (plan : List (List Nat) := []) : Option Bool :=
@@ -1109,6 +1128,47 @@ def Tree.nodeCount : Tree → Nat
   | .body φ => Formula.nodeCount φ
   | .not t | .quant _ t => t.nodeCount + 1
   | .and s t | .or s t | .iff s t => s.nodeCount + t.nodeCount + 1
+
+/-- `Tree.nodeCount` of the trees `todo`, added to `acc`, at constant native stack
+(`Tree.countGo_cons`). -/
+def Tree.countGo : List Tree → Nat → Nat
+  | [], acc => acc
+  | .body φ :: todo, acc => countGo todo (acc + Formula.nodeCount φ)
+  | .not t :: todo, acc | .quant _ t :: todo, acc => countGo (t :: todo) (acc + 1)
+  | .and s t :: todo, acc | .or s t :: todo, acc | .iff s t :: todo, acc =>
+    countGo (s :: t :: todo) (acc + 1)
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by all_goals (simp_wf; try omega)
+
+theorem Tree.countGo_cons :
+    ∀ (t : Tree) (todo : List Tree) (acc : Nat),
+      countGo (t :: todo) acc = countGo todo (acc + t.nodeCount)
+  | .body _, _, _ => by rw [countGo, nodeCount]
+  | .not t, todo, acc | .quant _ t, todo, acc => by
+    rw [countGo, countGo_cons t, nodeCount]; congr 1; omega
+  | .and s t, todo, acc | .or s t, todo, acc | .iff s t, todo, acc => by
+    rw [countGo, countGo_cons s, countGo_cons t, nodeCount]; congr 1; omega
+
+/-- `Tree.nodeCount`, recursing natively to depth `k` and counting the subtrees below it with
+`countGo` (`Tree.countCut_eq`). -/
+def Tree.countCut : Nat → @& Tree → Nat
+  | 0, t => countGo [t] 0
+  | _ + 1, .body φ => Formula.nodeCount φ
+  | k + 1, .not t | k + 1, .quant _ t => countCut k t + 1
+  | k + 1, .and s t | k + 1, .or s t | k + 1, .iff s t => countCut k s + countCut k t + 1
+
+theorem Tree.countCut_eq : ∀ (k : Nat) (t : Tree), countCut k t = t.nodeCount
+  | 0, t => by rw [countCut, countGo_cons, countGo, Nat.zero_add]
+  | _ + 1, .body _ => rfl
+  | k + 1, .not t | k + 1, .quant _ t => by rw [countCut, countCut_eq k t, nodeCount]
+  | k + 1, .and s t | k + 1, .or s t | k + 1, .iff s t => by
+    rw [countCut, countCut_eq k s, countCut_eq k t, nodeCount]
+
+/-- `Tree.nodeCount` at bounded native stack (`Tree.nodeCount_eq_nodeCountImpl`). -/
+@[inline] def Tree.nodeCountImpl (t : Tree) : Nat := countCut 64 t
+
+@[csimp] theorem Tree.nodeCount_eq_nodeCountImpl : @Tree.nodeCount = @Tree.nodeCountImpl := by
+  funext t; exact (Tree.countCut_eq 64 t).symm
 
 /-- Decide a closed tree by nested elimination. Compiled code runs `decideTreeImpl`
 (`decideTree_eq_decideTreeImpl`). -/
@@ -1188,17 +1248,6 @@ theorem nestedVal_eq (n : Nat) (t : Tree) (budget : Budget) :
   | quant q t ih =>
     simp only [nestedVal, nested, ih]
     cases nested (n + 1) t budget <;> rfl
-
-/-- `decideTree` by `nestedVal`. -/
-def decideTreeImpl (t : Tree) (budget : Budget := {}) : Option Bool :=
-  match nestedVal 0 t budget with
-  | .success (_, v) => some v
-  | .declined _ => none
-
-@[csimp] theorem decideTree_eq_decideTreeImpl : @decideTree = @decideTreeImpl := by
-  funext t budget
-  rw [decideTree, decideTreeImpl, nestedVal_eq]
-  cases nested 0 t budget <;> rfl
 
 end Kernel
 
@@ -1594,6 +1643,203 @@ theorem nestedValM_id (n : Nat) (t : Kernel.Tree) (budget : Budget) :
     Id.run (nestedValM (pure ()) n t budget) = Kernel.nestedVal n t budget := by
   rw [nestedValM_eq, Kernel.nestedVal_eq, ← nestedM_id]
   rfl
+
+/-- Pending work of `nestedLoop` and `nestedValLoop`: a subtree to eliminate with `n` free
+coordinates, or a connective or quantifier to apply to the results on top of the result list. -/
+inductive NestTask where
+  | visit (n : Nat) (t : Kernel.Tree)
+  | not
+  | and
+  | or
+  | iff
+  | quant (q : Quantifier) (n : Nat)
+
+/-- A bound on the steps `nestedLoop` takes for one pending item. -/
+noncomputable def NestTask.cost : NestTask → Nat
+  | .visit _ t => 2 * sizeOf t
+  | _ => 1
+
+/-- `nestedM` run over the pending work `todo` onto the results `rs`, at constant native
+stack (`nestedLoop_visit`). -/
+def nestedLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
+    List NestTask → List Formula → m (ElimResult Formula)
+  | [], ψ :: _ => pure (.success ψ)
+  | .visit n (.body φ) :: todo, rs =>
+    if φ.Valid n then nestedLoop tick budget todo (φ :: rs) else pure (.declined .malformed)
+  | .visit n (.not t) :: todo, rs => nestedLoop tick budget (.visit n t :: .not :: todo) rs
+  | .visit n (.and s t) :: todo, rs =>
+    nestedLoop tick budget (.visit n s :: .visit n t :: .and :: todo) rs
+  | .visit n (.or s t) :: todo, rs =>
+    nestedLoop tick budget (.visit n s :: .visit n t :: .or :: todo) rs
+  | .visit n (.iff s t) :: todo, rs =>
+    nestedLoop tick budget (.visit n s :: .visit n t :: .iff :: todo) rs
+  | .visit n (.quant q t) :: todo, rs =>
+    nestedLoop tick budget (.visit (n + 1) t :: .quant q n :: todo) rs
+  | .not :: todo, ψ :: rs => nestedLoop tick budget todo (mkNot ψ :: rs)
+  | .and :: todo, χ :: ψ :: rs => nestedLoop tick budget todo (mkAnd ψ χ :: rs)
+  | .or :: todo, χ :: ψ :: rs => nestedLoop tick budget todo (mkOr ψ χ :: rs)
+  | .iff :: todo, χ :: ψ :: rs =>
+    nestedLoop tick budget todo (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ) :: rs)
+  | .quant q n :: todo, ψ :: rs => do
+    tick
+    match ← elimQuantM tick q n ψ budget with
+    | .success χ => nestedLoop tick budget todo (χ :: rs)
+    | .declined r => pure (.declined r)
+  | _, _ => pure (.declined .malformed)
+termination_by todo => (todo.map NestTask.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [NestTask.cost]
+  all_goals omega
+
+theorem nestedLoop_visit {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit)
+    (budget : Budget) (t : Kernel.Tree) :
+    ∀ (n : Nat) (todo : List NestTask) (rs : List Formula),
+      nestedLoop tick budget (.visit n t :: todo) rs = (do
+        match ← nestedM tick n t budget with
+        | .success ψ => nestedLoop tick budget todo (ψ :: rs)
+        | .declined r => pure (.declined r)) := by
+  induction t with
+  | body φ =>
+    intro n todo rs
+    simp only [nestedLoop, nestedM, pure_bind]
+    split <;> rfl
+  | not t ih =>
+    intro n todo rs
+    simp only [nestedLoop, ih, nestedM, bind_assoc]
+    refine bind_congr fun r => ?_
+    cases r <;> simp
+  | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
+    intro n todo rs
+    simp only [nestedLoop, ihs, nestedM, bind_assoc]
+    refine bind_congr fun r => ?_
+    cases r with
+    | declined r => simp
+    | success ψ =>
+      simp only [iht, bind_assoc]
+      refine bind_congr fun r' => ?_
+      cases r' <;> simp [nestedLoop]
+  | quant q t ih =>
+    intro n todo rs
+    simp only [nestedLoop, ih, nestedM, bind_assoc]
+    refine bind_congr fun r => ?_
+    cases r <;> simp
+
+theorem nestedLoop_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit) (n : Nat)
+    (t : Kernel.Tree) (budget : Budget) :
+    nestedLoop tick budget [.visit n t] [] = nestedM tick n t budget := by
+  rw [nestedLoop_visit]
+  conv => rhs; rw [← bind_pure (nestedM tick n t budget)]
+  refine bind_congr fun r => ?_
+  cases r <;> simp [nestedLoop]
+
+/-- `nestedValM` run over the pending work `todo` onto the results `rs`, at constant native
+stack (`nestedValLoop_visit`). -/
+def nestedValLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
+    List NestTask → List (Formula × Bool) → m (ElimResult (Formula × Bool))
+  | [], r :: _ => pure (.success r)
+  | .visit n (.body φ) :: todo, rs =>
+    if φ.Valid n then nestedValLoop tick budget todo ((φ, Kernel.evalClosed φ) :: rs)
+    else pure (.declined .malformed)
+  | .visit n (.not t) :: todo, rs => nestedValLoop tick budget (.visit n t :: .not :: todo) rs
+  | .visit n (.and s t) :: todo, rs =>
+    nestedValLoop tick budget (.visit n s :: .visit n t :: .and :: todo) rs
+  | .visit n (.or s t) :: todo, rs =>
+    nestedValLoop tick budget (.visit n s :: .visit n t :: .or :: todo) rs
+  | .visit n (.iff s t) :: todo, rs =>
+    nestedValLoop tick budget (.visit n s :: .visit n t :: .iff :: todo) rs
+  | .visit n (.quant q t) :: todo, rs =>
+    nestedValLoop tick budget (.visit (n + 1) t :: .quant q n :: todo) rs
+  | .not :: todo, (ψ, v) :: rs => nestedValLoop tick budget todo ((mkNot ψ, !v) :: rs)
+  | .and :: todo, (χ, w) :: (ψ, v) :: rs =>
+    nestedValLoop tick budget todo ((mkAnd ψ χ, v && w) :: rs)
+  | .or :: todo, (χ, w) :: (ψ, v) :: rs =>
+    nestedValLoop tick budget todo ((mkOr ψ χ, v || w) :: rs)
+  | .iff :: todo, (χ, w) :: (ψ, v) :: rs =>
+    nestedValLoop tick budget todo
+      ((mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v)) :: rs)
+  | .quant q n :: todo, (ψ, _) :: rs => do
+    tick
+    let r ← elimQuantM tick q n ψ budget
+    match Kernel.withVal r with
+    | .success χ => nestedValLoop tick budget todo (χ :: rs)
+    | .declined r => pure (.declined r)
+  | _, _ => pure (.declined .malformed)
+termination_by todo => (todo.map NestTask.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [NestTask.cost]
+  all_goals omega
+
+theorem nestedValLoop_visit {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit)
+    (budget : Budget) (t : Kernel.Tree) :
+    ∀ (n : Nat) (todo : List NestTask) (rs : List (Formula × Bool)),
+      nestedValLoop tick budget (.visit n t :: todo) rs = (do
+        match ← nestedValM tick n t budget with
+        | .success r => nestedValLoop tick budget todo (r :: rs)
+        | .declined r => pure (.declined r)) := by
+  induction t with
+  | body φ =>
+    intro n todo rs
+    simp only [nestedValLoop, nestedValM, pure_bind]
+    split <;> rfl
+  | not t ih =>
+    intro n todo rs
+    simp only [nestedValLoop, ih, nestedValM, bind_assoc]
+    refine bind_congr fun r => ?_
+    rcases r with ⟨ψ, v⟩ | r <;> simp [nestedValLoop]
+  | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
+    intro n todo rs
+    simp only [nestedValLoop, ihs, nestedValM, bind_assoc]
+    refine bind_congr fun r => ?_
+    rcases r with ⟨ψ, v⟩ | r
+    · simp only [iht, bind_assoc]
+      refine bind_congr fun r' => ?_
+      rcases r' with ⟨χ, w⟩ | r' <;> simp [nestedValLoop]
+    · simp
+  | quant q t ih =>
+    intro n todo rs
+    simp only [nestedValLoop, ih, nestedValM, bind_assoc]
+    refine bind_congr fun r => ?_
+    rcases r with ⟨ψ, v⟩ | r <;> simp [nestedValLoop]
+
+theorem nestedValLoop_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Unit) (n : Nat)
+    (t : Kernel.Tree) (budget : Budget) :
+    nestedValLoop tick budget [.visit n t] [] = nestedValM tick n t budget := by
+  rw [nestedValLoop_visit]
+  conv => rhs; rw [← bind_pure (nestedValM tick n t budget)]
+  refine bind_congr fun r => ?_
+  cases r <;> simp [nestedValLoop]
+
+/-- `Kernel.nested` at constant native stack (`Kernel.nested_eq_nestedImpl`). -/
+@[inline] def nestedImpl (n : Nat) (t : Kernel.Tree) (budget : Budget := {}) :
+    ElimResult Formula :=
+  Id.run (nestedLoop (pure ()) budget [.visit n t] [])
+
+@[csimp] theorem Kernel.nested_eq_nestedImpl : @Kernel.nested = @nestedImpl := by
+  funext n t budget
+  rw [nestedImpl, nestedLoop_eq, nestedM_id]
+
+/-- `Kernel.nestedVal` at constant native stack (`Kernel.nestedVal_eq_nestedValImpl`). -/
+@[inline] def nestedValImpl (n : Nat) (t : Kernel.Tree) (budget : Budget := {}) :
+    ElimResult (Formula × Bool) :=
+  Id.run (nestedValLoop (pure ()) budget [.visit n t] [])
+
+@[csimp] theorem Kernel.nestedVal_eq_nestedValImpl : @Kernel.nestedVal = @nestedValImpl := by
+  funext n t budget
+  rw [nestedValImpl, nestedValLoop_eq, nestedValM_id]
+
+/-- `decideTree` by `nestedVal`. -/
+def Kernel.decideTreeImpl (t : Kernel.Tree) (budget : Budget := {}) : Option Bool :=
+  match Kernel.nestedVal 0 t budget with
+  | .success (_, v) => some v
+  | .declined _ => none
+
+@[csimp] theorem Kernel.decideTree_eq_decideTreeImpl :
+    @Kernel.decideTree = @Kernel.decideTreeImpl := by
+  funext t budget
+  rw [Kernel.decideTree, Kernel.decideTreeImpl, Kernel.nestedVal_eq]
+  cases Kernel.nested 0 t budget <;> rfl
 
 /-- Eliminate `∃ x` from `φ : QF (n+1)`, `x` being the last coordinate. -/
 def elim (φ : QF (n + 1)) (budget : Budget := {}) : ElimResult (QF n) :=

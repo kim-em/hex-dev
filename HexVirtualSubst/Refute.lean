@@ -1504,15 +1504,15 @@ elimination would then run in the interpreter. -/
     (note : Nat → Nat → Formula → EIO ε Unit := fun _ _ _ => pure ()) : EIO ε Kernel.Outcome :=
   qeM tick n qs φ budget plan note
 
-/-- `nestedM` in `EIO ε`. -/
+/-- `nestedM` in `EIO ε`, run by `nestedLoop` (`nestedLoop_eq`). -/
 @[noinline] def nestedEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (t : Kernel.Tree)
     (budget : Budget := {}) : EIO ε (ElimResult Formula) :=
-  nestedM tick n t budget
+  nestedLoop tick budget [.visit n t] []
 
-/-- `nestedValM` in `EIO ε`. -/
+/-- `nestedValM` in `EIO ε`, run by `nestedValLoop` (`nestedValLoop_eq`). -/
 @[noinline] def nestedValEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (t : Kernel.Tree)
     (budget : Budget := {}) : EIO ε (ElimResult (Formula × Bool)) :=
-  nestedValM tick n t budget
+  nestedValLoop tick budget [.visit n t] []
 
 /-- `produceM` in `EIO ε`. -/
 @[noinline] def produceEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (qs : List Quantifier)
