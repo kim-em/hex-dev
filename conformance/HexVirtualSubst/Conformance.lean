@@ -498,6 +498,26 @@ private def twoNe : Formula := .atom [([1], 2)] .ne
 -- Folding normalizes and evaluates constant atoms; a bad path is rejected.
 #guard (Step.fold []).apply (.atom [([0], 1), ([0], -1)] .eq) == some .tt
 #guard (Step.fold [1]).apply (.not (.atom [([0], 1)] .eq)) == none
+-- Replay tracks node and term counts through local edits. The terms fall from 5
+-- to 3 to 2 over the two folds and the nodes stay at 4: budgets at the edge of the
+-- intermediate formula and of the node count, a bad path midway, and an empty
+-- trace, which checks nothing. In `r₂`, a second-step witness fits `maxTerms` but
+-- its result does not once the sibling's term is counted.
+private def r₀ : Formula :=
+  .and (.not (.atom [([0], 1), ([0], -1)] .eq)) (.atom [([1], 1), ([1], 1), ([0], 3)] .gt)
+private def rt : List Step := [.fold [0, 0], .fold [1]]
+private def r₂ : Formula := .and (.atom [([1], 1)] .gt) (.atom [([1], 2)] .gt)
+private def r₂t : List Step := [.fold [0], .scale [1] 1 1 [([1], 2), ([0], 0)]]
+private def replays : List (Option Formula) :=
+  [applyTrace {} rt r₀, applyTrace { maxTerms := 3 } rt r₀, applyTrace { maxTerms := 2 } rt r₀,
+    applyTrace { maxNodes := 4 } rt r₀, applyTrace { maxNodes := 3 } rt r₀,
+    applyTrace {} [.fold [0, 0], .fold [0, 1]] r₀, applyTrace { maxTerms := 0 } [] r₀,
+    applyTrace { maxTerms := 3 } r₂t r₂, applyTrace { maxTerms := 2 } r₂t r₂]
+private def r₁ : Formula := .and (.not .tt) (.atom [([1], 2), ([0], 3)] .gt)
+private def r₃ : Formula := .and (.atom [([1], 1)] .gt) (.atom [([1], 2), ([0], 0)] .gt)
+#guard replays == [some r₁, some r₁, none, some r₁, none, none, some r₀, some r₃, none]
+example : replays = [some r₁, some r₁, none, some r₁, none, none, some r₀, some r₃, none] := by
+  decide
 
 /-! # Refutations -/
 
