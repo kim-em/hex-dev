@@ -285,6 +285,43 @@ example : ∀ x : ℝ, x = 4 → Real.sqrt x = 2 := by rcf (methods := [.virtual
 example (x : ℝ) : x / |(-2 : ℝ)| = x / 2 := by rcf
 -- Local definitions are unfolded, and `ℝ` is read up to reducible unfolding.
 example (x : ℝ) : let y := Real.sqrt x; 0 ≤ y := by rcf
+-- An unfolded local function is beta-reduced at its applications, also where removing a `let`
+-- of the goal exposes the application; and `3000` definitions `yᵢ := x` unfold `yₙ = x` to `x = x`.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclD `x real fun x => do
+    let one ← mkNumeral real 1
+    let succ ← withLocalDeclD `t real fun t => do mkLambdaFVars #[t] (← mkAdd t one)
+    withLetDecl `f (← mkArrow real real) succ fun f => do
+      let r ← Purify.unfoldLets (← mkEq (mkApp f x) x)
+      unless r == (← mkEq (← mkAdd x one) x) do throwError "not beta-reduced: {r}"
+    let all ← withLocalDeclD `y real fun y => do mkForallFVars #[y] (← mkEq y y)
+    let prop := mkSort .zero
+    withLetDecl `d prop all fun d => do
+      let apply := .lam `k (← mkArrow prop prop) (mkApp (.bvar 0) d) .default
+      let goal := .letE `z (mkConst ``Nat) (mkNatLit 0)
+        (mkApp apply (.lam `p prop (.bvar 0) .default)) false
+      let r ← Purify.unfoldLets goal
+      unless r == all do throwError "not beta-reduced after a let: {r}"
+    let n := 3000
+    let mut lctx ← getLCtx
+    let mut last := x
+    for i in [0:n] do
+      let id ← mkFreshFVarId
+      lctx := lctx.mkLetDecl id (Name.mkSimple s!"y{i}") real x
+      last := mkFVar id
+    let r ← withLCtx lctx (← getLocalInstances) do Purify.unfoldLets (← mkEq last x)
+    unless r == (← mkEq x x) do throwError "not unfolded: {r}"
+
+-- A `let` whose value and body are one shared term: `3000` nested `Eᵢ₊₁ := let p := Eᵢ; Eᵢ`
+-- around `True` unfold to `True`.
+open Lean Meta in
+run_meta do
+  let mut e := mkConst ``True
+  for _ in [0:3000] do
+    e := .letE `p (mkSort .zero) e e false
+  unless Purify.elimLets e == mkConst ``True do throwError "not unfolded"
 abbrev R := ℝ
 example (x : R) : |x| ≥ 0 := by rcf
 
@@ -954,6 +991,23 @@ run_meta do
     discard <| Separate.lt (fun g => do goals.modify (·.push g); pure g) pi pi (1 / 2)
     for g in ← goals.get do
       if local? g then throwError "local instance in {g}"
+
+-- An estimate is read through metadata: here the sum of the `3000` prefixes of each of two shared
+-- chains of wrappers around `√2`, which differ only in their innermost wrapper.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  let root ← mkAppM ``Real.sqrt #[← mkNumeral real 2]
+  let n := 3000
+  let mut s := root
+  for tag in [`a, `b] do
+    let mut m : Expr := .mdata (KVMap.empty.setBool tag true) root
+    s ← mkAdd s m
+    for _ in [1:n] do
+      m := .mdata {} m
+      s ← mkAdd s m
+  let some v ← (Separate.approx s).run' ({}, {}) | throwError "no estimate"
+  unless (v - (2 * n + 1).toFloat * Float.sqrt 2).abs < 1e-6 do throwError "estimate {v}"
 
 -- An interval of naturals is not read: its endpoint is not purified.
 example (x : ℝ) (n k : ℕ) (_ : k ∈ Set.Ici (Nat.succ n)) : 0 ≤ Real.sqrt x := by rcf

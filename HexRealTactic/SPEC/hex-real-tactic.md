@@ -98,8 +98,13 @@ may walk the type's application arguments, so types sharing a long
 application prefix can cost time quadratic in its length. Local definitions
 are unfolded first,
 visiting each distinct subterm once per enclosing `let` and binder depth at
-which it occurs below one; a local definition of a function is beta-reduced
-at its applications, which instantiates its body once per distinct argument.
+which it occurs below one, and finding each definition of the context by its
+id. The value of each definition is unfolded the same way, separately, so a
+term shared by the values of several definitions is read once for each of
+them (#11769). A local definition of a function is beta-reduced
+at its applications, which instantiates its body once per application in
+memory and binder depth, in each removal of a `let` and again when the
+definitions are replaced (#11769).
 A goal built with sharing and without `let`s is read with one visit per
 subterm in memory.
 The univariate method itself receives the goal with only its own `let`s
@@ -307,8 +312,8 @@ and decides a comparison of two coordinates in a common field, whose degree
 is the product of theirs: `√2 + √3 < √10` needs degree 8 and does not finish
 in minutes. A closed comparison `a < b`, `a ≤ b`, `a > b`, `a ≥ b` or
 `a ≠ b` is therefore first separated by a rational (`HexRealTactic/Separate.lean`).
-Both sides are estimated in floating point, each distinct subterm once for
-each orientation tried. When the gap is above a
+Both sides are estimated in floating point, each subterm in memory once for
+each orientation tried, a metadata wrapper included. When the gap is above a
 relative threshold of `10⁻⁹`, `q` is a decimal with few digits in its middle
 half, chosen from the rounded endpoints,
 and the method proves `a < q` and `q < b`, one coordinate each; `lt_trans`
