@@ -1,0 +1,12 @@
+Hex.VirtualSubst.Bench.table    expected complexity: 3 ^ k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T02:58:10Z, host=hex-build
+  param  per-call    repeats  C
+      5  133.318 µs  ×2^9     C=109.727 †
+      6  442.870 µs  ×2^7     C=101.251
+      7    1.541 ms  ×2^6     C=100.633
+      8    5.012 ms  ×2^4     C= 95.496
+      9   16.180 ms  ×2^2     C= 91.338
+  verdict: consistent with declared complexity (cMin=91.338, cMax=101.251, β=—)
+  per-spawn floor (harness self-measurement): 30.982 ms
+  peak RSS: 66_188 kB..70_696 kB (across 5 ok row(s))
+exported to OUT/hexvirtualsubst_bench-4-A.json

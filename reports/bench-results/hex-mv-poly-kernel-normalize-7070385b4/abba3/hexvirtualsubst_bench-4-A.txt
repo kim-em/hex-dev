@@ -1,0 +1,72 @@
+Hex.VirtualSubst.Bench.points    expected complexity: k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T02:18:29Z, host=hex-build
+  param  per-call    repeats  C
+     16   16.699 µs  ×2^12    C=1043.705 †
+     32   34.472 µs  ×2^11    C=1077.252
+     64   66.401 µs  ×2^10    C=1037.527
+    128  134.981 µs  ×2^9     C=1054.542
+    256  269.719 µs  ×2^8     C=1053.592
+  verdict: consistent with declared complexity (cMin=1037.527, cMax=1077.252, β=-0.007)
+  per-spawn floor (harness self-measurement): 31.224 ms
+  peak RSS: 66_220 kB..66_572 kB (across 5 ok row(s))
+
+Hex.VirtualSubst.Bench.coefficients    expected complexity: k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T02:18:30Z, host=hex-build
+  param  per-call    repeats  C
+    256   24.185 µs  ×2^12    C=94.475 †
+    512   48.969 µs  ×2^11    C=95.643
+  1_024   95.314 µs  ×2^10    C=93.081
+  2_048  189.535 µs  ×2^9     C=92.546
+  4_096  382.037 µs  ×2^8     C=93.271
+  verdict: consistent with declared complexity (cMin=92.546, cMax=95.643, β=-0.012)
+  per-spawn floor (harness self-measurement): 31.232 ms
+  peak RSS: 65_976 kB..67_280 kB (across 5 ok row(s))
+
+Hex.VirtualSubst.Bench.distinct    expected complexity: k * Nat.log2 (k + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T02:18:31Z, host=hex-build
+  param  per-call    repeats  C
+    256   90.246 µs  ×2^10    C=44.066 †
+    512  212.114 µs  ×2^8     C=46.032
+  1_024  482.023 µs  ×2^7     C=47.073
+  2_048    1.082 ms  ×2^6     C=48.015
+  4_096    2.431 ms  ×2^5     C=49.454
+  verdict: consistent with declared complexity (cMin=46.032, cMax=49.454, β=+0.034)
+  per-spawn floor (harness self-measurement): 31.192 ms
+  peak RSS: 66_220 kB..68_640 kB (across 5 ok row(s))
+
+Hex.VirtualSubst.Bench.table    expected complexity: 3 ^ k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T02:18:32Z, host=hex-build
+  param  per-call    repeats  C
+      5  129.851 µs  ×2^9     C=106.873 †
+      6  434.604 µs  ×2^7     C= 99.361
+      7    1.499 ms  ×2^6     C= 97.919
+      8    4.919 ms  ×2^4     C= 93.720
+      9   15.909 ms  ×2^2     C= 89.805
+  verdict: consistent with declared complexity (cMin=89.805, cMax=99.361, β=—)
+  per-spawn floor (harness self-measurement): 32.594 ms
+  peak RSS: 66_188 kB..69_980 kB (across 5 ok row(s))
+
+Hex.VirtualSubst.Bench.literals    expected complexity: k * Nat.log2 (k + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T02:18:32Z, host=hex-build
+  param  per-call    repeats  C
+    256  123.187 µs  ×2^9     C=60.150 †
+    512  266.989 µs  ×2^8     C=57.940
+  1_024  566.041 µs  ×2^7     C=55.277
+  2_048    1.201 ms  ×2^6     C=53.328
+  4_096    2.590 ms  ×2^5     C=52.700
+  verdict: consistent with declared complexity (cMin=52.700, cMax=57.940, β=-0.046)
+  per-spawn floor (harness self-measurement): 31.902 ms
+  peak RSS: 66_232 kB..66_912 kB (across 5 ok row(s))
+
+Hex.VirtualSubst.Bench.elim    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=bd8f336-dirty, 2026-12-17T02:18:33Z, host=hex-build
+  param  per-call    repeats  C
+      8  161.516 µs  ×2^9     C=2523.693 †
+     16  600.678 µs  ×2^7     C=2346.399
+     32    2.384 ms  ×2^5     C=2328.026
+     64    9.956 ms  ×2^3     C=2430.765
+    128   40.439 ms  ×2^1     C=2468.193
+  verdict: consistent with declared complexity (cMin=2328.026, cMax=2468.193, β=+0.028)
+  per-spawn floor (harness self-measurement): 34.050 ms
+  peak RSS: 66_180 kB..67_984 kB (across 5 ok row(s))
+exported to OUT/hexvirtualsubst_bench-4-A.json

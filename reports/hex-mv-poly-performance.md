@@ -401,50 +401,68 @@ that: round 2 is 2–5% faster at every size.
 `Kernel.normalize` inserts each term into a descending list, and
 `Kernel.denote` adds one monomial at a time; both are quadratic in the number
 of terms `s` when compiled. Kernel reduction keeps those definitions. Compiled
-code uses two `@[csimp]` forms proved equal to them: `normalizeImpl` returns
-a strictly descending input unchanged and otherwise merge-sorts the reversed
-input and combines each run of equal exponents (`normalize_eq_impl`), and
-`denoteImpl` builds the polynomial in bulk with `MvPoly.ofTerms`
-(`denote_eq_impl`).
+code uses `@[csimp]` forms proved equal to them:
+
+- `normalizeImpl` returns strictly descending input unchanged, inserts input
+  of at most 16 terms, and otherwise merge-sorts the reversed input and
+  combines each run of equal exponents with constant stack
+  (`normalize_eq_impl`, `combineRun_eq_impl`);
+- `denoteImpl` builds the polynomial in bulk with `MvPoly.ofTerms`
+  (`denote_eq_impl`);
+- `toListImpl` and `toRowsImpl` are `toList` and `toRows` compiled after
+  `normalize_eq_impl`, so that their fallbacks use it.
 
 `runKernelNormalize` normalizes an ascending stream of `n` terms in which
 every exponent occurs twice and some pairs cancel; `runKernelDenote` denotes
 a canonical list of `n` terms. Both declare `n · log₂ (n + 1)`.
 
 Measured on `hex-build`, pinned to one leased CPU, in the order A B B A with
-adjacent arms, load average 43 to 54 for these two benches. A is
-`bd8f336a5` (main) with this change's `bench/HexMvPoly/Bench.lean` and B is
-`fc4282dd9`, this change before its rebase onto `0cb1a09d0`; `HexMvPoly/` and
-`bench/HexMvPoly/` are identical in the two. Records and the script are in
-`reports/bench-results/hex-mv-poly-kernel-normalize-fc4282dd9/abba/`. Every
-result hash agrees across arms. Medians per call, A and B each the mean of
-their two arms:
+adjacent arms. A is `bd8f336a5` (main) with this change's
+`bench/HexMvPoly/Bench.lean`. Records and scripts are in
+`reports/bench-results/hex-mv-poly-kernel-normalize-7070385b4/`; every result
+hash agrees across arms in every run. The run of record, `abba3/`, has B =
+`7070385b4`, whose compiled `normalize`, `toList` and `denote` are those of
+this change (later commits add `toRowsImpl`, which nothing compiled calls,
+tests and documentation). Load average 80 to 85 for the two kernel targets.
+Medians per call, A and B each the mean of their two arms:
 
 | target | n | A | B | A/B |
 |---|---:|---:|---:|---:|
-| `runKernelNormalize` | 256 | 0.0609 ms | 0.0221 ms | 2.8× |
-| `runKernelNormalize` | 1024 | 1.03 ms | 0.105 ms | 9.9× |
-| `runKernelNormalize` | 4096 | 17.5 ms | 0.468 ms | 37× |
-| `runKernelNormalize` | 8192 | 70.4 ms | 1.03 ms | 69× |
-| `runKernelDenote` | 256 | 0.393 ms | 0.0493 ms | 8.0× |
-| `runKernelDenote` | 1024 | 5.90 ms | 0.218 ms | 27× |
-| `runKernelDenote` | 4096 | 95.4 ms | 0.956 ms | 100× |
-| `runKernelDenote` | 8192 | 373 ms | 1.99 ms | 188× |
+| `runKernelNormalize` | 256 | 0.0604 ms | 0.0227 ms | 2.7× |
+| `runKernelNormalize` | 1024 | 1.03 ms | 0.107 ms | 9.6× |
+| `runKernelNormalize` | 4096 | 17.4 ms | 0.473 ms | 37× |
+| `runKernelNormalize` | 8192 | 72.2 ms | 1.01 ms | 71× |
+| `runKernelDenote` | 256 | 0.393 ms | 0.0497 ms | 7.9× |
+| `runKernelDenote` | 1024 | 5.96 ms | 0.219 ms | 27× |
+| `runKernelDenote` | 4096 | 89.9 ms | 0.957 ms | 94× |
+| `runKernelDenote` | 8192 | 358 ms | 2.00 ms | 179× |
 
-B is consistent with `n · log₂ (n + 1)` on both targets (β = −0.03 and −0.02
-for normalize, −0.07 and −0.07 for denote); A is inconclusive, growing faster
-than declared (β = +0.91 and +0.85).
+B is consistent with `n · log₂ (n + 1)` on both targets (β = −0.042 and
+−0.047 for normalize, −0.066 and −0.067 for denote); A is inconclusive,
+growing faster than declared (β = +0.92 and +0.92 for normalize, +0.84 and
++0.84 for denote).
 
-The same run covers the consumers that reach these functions. On
-`hexvirtualsubst_bench` the geometric-mean B/A per target is 0.97 to 1.01,
-except `coefficients`, 0.86 (0.74 at its largest size). On
-`hexcoverings_bench` every target is 0.99 to 1.04 except two whose single
-sample in one B arm was slow while the other B arm matched A
-(`projectRepeated` at `k = 256`: B 304.7 and 154.5 ms, A 154.8 and 161.6 ms;
-`searchDegreeDrop` at `k = 32`: B 579 and 482 ms, A 481.7 and 482.1 ms), with
-load rising from 64 to 382 during the coverings arms. The one unchanged rerun
-of those two (`rerun/`, load 417 to 426) gives B 144.7 and 149.0 ms against
-A 141.2 and 145.1 ms, and B 458.5 and 474.2 ms against A 459.2 and 474.0 ms,
-both within 3%.
+The consumers that reach these functions, measured in the same run:
+
+- `hexvirtualsubst_bench`: the per-target geometric mean of B/A is 0.97 to
+  1.00, except `coefficients`, 0.87, and `table`, 1.05. The one unchanged
+  rerun of `table` (`rerun3/`) gives 1.04; at its largest size one B arm
+  matches A (0.450 ms against 0.441 and 0.443) and the other does not
+  (0.490 ms). In the two earlier runs, before the 16-term insertion branch,
+  `table` was 1.00 and 1.01.
+- `hexcoverings_bench`: every per-target geometric mean is 0.97 to 1.03.
+  Four rungs were 4–6% slower in both B arms (`checkRepeatedRoots` at 16 and
+  64, `searchDegreeDrop` and `checkInterleaved` at 32); in the rerun those
+  three targets are 0.995 to 1.004.
+
+The two earlier paired runs are retained. `abba/` (B = `fc4282dd9`, the
+first commit, before its rebase onto `0cb1a09d0`, with the unchanged rerun
+`rerun/`) and `abba2/` (B = `e5b327455`, before the 16-term insertion
+branch) give the same kernel speedups. In `abba2/` several short-input
+coverings rungs were slower in both B arms (`projectRepeated` at 16, 1.11×;
+`liftAtomsRational` at 512, 1.07×), and in `abba3/` they are 1.00 and 0.96.
+Coverings calls `Kernel.toList` and `Kernel.denote` on small polynomials,
+and `abba2/`'s `toList` fallback sorted short input; that is the inferred
+cause, not confirmed by a profile.
 
 ## Concerns

@@ -1,8 +1,10 @@
 #!/bin/bash
 # Paired A B B A check of the compiled Kernel.normalize / Kernel.denote change.
 # A = bd8f336a5 (main) with this change's bench/HexMvPoly/Bench.lean copied in;
-# B = fc4282dd9, this change before rebase onto 0cb1a09d0 (HexMvPoly and
-# bench/HexMvPoly are identical to the rebased commit).
+# B = the change: abba/ at fc4282dd9 (the first commit, before its rebase onto
+# 0cb1a09d0), abba2/ at e5b327455 (constant-stack combine, compiled toList),
+# abba3/ at 7070385b4 (insertion for short input). rerun.sh and rerun3.sh are
+# the one unchanged reruns after abba/ and abba3/.
 # Usage: run.sh A_TREE B_TREE OUT_DIR, both trees with the three bench
 # executables built; HEXR_CPUS names the one leased CPU. Binaries are
 # snapshotted first; arms run adjacent from their own tree.
