@@ -7,18 +7,23 @@ Authors: Kim Morrison
 import HexRealFormula
 
 /-!
-Oracle: none for core; independent Python Fraction evaluation for emitted CI fixtures.
+Oracle: none for core. For the emitted CI fixtures, an independent Python oracle
+normalizes terms, evaluates with `Fraction`, decodes DAGs, and checks prenex
+decoding and adjacent swaps.
 Mode: core and the emitted oracle are always enabled.
 
 Covered operations: structural equality, node counts, term counts, polynomial
-collection, support, degree and absence, rename/lift/drop, selected-coordinate
-permutation, NNF, implication/biconditional expansion, exact rational
-evaluation, list-form validation, validated equality and evaluation, checked
-kernel and DAG decoding, and prenex views, encoding and adjacent quantifier
-swaps.
+map and collection, support, degree and absence, rename/lift/drop/drop?,
+selected-coordinate permutation (`moveLast`, `moveLast?`), comparison
+evaluation and complement, NNF, implication/biconditional expansion, exact
+rational evaluation, kernel encoding, list-form validation, validated equality
+and evaluation, checked kernel and DAG decoding, and prenex views, encoding,
+decoding and adjacent quantifier swaps.
 
-Covered properties: canonical polynomial normalization, preservation under
-renaming and NNF, implication and biconditional truth tables, evaluation under
+Covered properties: canonical polynomial normalization, the wire record's
+strictly descending exponent lists, preservation under renaming and NNF,
+complement as negation at every sign, the written-out results of `moveLast`
+and of single adjacent swaps, implication and biconditional truth tables, evaluation under
 the exchanged valuation for `moveLast`, absence iff zero degree, validated
 evaluation agreeing with decoded evaluation, serialization round trips, safe
 unused-coordinate removal, and restriction of prefix swaps to adjacent equal

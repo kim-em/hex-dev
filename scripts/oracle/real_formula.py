@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Independent list normalization and exact rational Boolean interpretation.
 
-Quantifier rows check binding metadata only. Rational samples do not certify
-real quantified truth; that contract is covered by Lean equivalence proofs.
+Prenex rows check checked decoding, encoding and adjacent quantifier swaps
+against an independent normalization. Rational samples do not certify real
+quantified truth; that contract is covered by Lean equivalence proofs.
 """
 
 from __future__ import annotations
@@ -117,7 +118,7 @@ def check_operations(case: dict, tree: dict | None) -> None:
             a, terms=[[e[:i] + e[i + 1:], c] for e, c in a["terms"]]))
         drops.append(dropped)
     assert case["operations"] == {
-        "nodes": node_count(tree), "polynomials": len(polynomials),
+        "nodes": node_count(tree), "polynomials": polynomials,
         "support": [i for i, degree in enumerate(degrees) if degree], "degrees": degrees,
         "nnf": nnf(tree), "lift": lifted, "drops": drops}
 
@@ -139,6 +140,43 @@ def check_rename(case: dict) -> None:
     source = normalize(case["body"], n)
     expected = normalize(map_atoms(source, rename), m)
     assert case["result"] == expected
+
+
+def check_prenex(case: dict) -> None:
+    n, prefix = case["arity"], case["prefix"]
+    assert all(q in {"forall", "exists"} for q in prefix)
+    assert len(case["binderNames"]) == len(prefix)
+    total = n + len(prefix)
+    try:
+        if (case["wireVersion"] != 1 or case["freeArity"] != n
+                or case["matrixVersion"] != 1 or case["matrixArity"] != total):
+            raise ValueError("wrong version or arity")
+        matrix = normalize(case["body"], total)
+    except ValueError:
+        assert case["decoded"] is None and case["swaps"] is None
+        return
+    assert case["decoded"] == {"prefix": prefix, "matrixArity": total, "body": matrix}
+
+    def swapped(depth: int) -> dict | None:
+        # Only equal adjacent quantifiers commute; their coordinates exchange.
+        if depth + 1 >= len(prefix) or prefix[depth] != prefix[depth + 1]:
+            return None
+        i, j = n + depth, n + depth + 1
+
+        def exchange(atom: dict) -> dict:
+            terms = []
+            for exponents, coefficient in atom["terms"]:
+                e = list(exponents)
+                e[i], e[j] = e[j], e[i]
+                terms.append([e, coefficient])
+            return dict(atom, terms=terms)
+
+        order = list(prefix)
+        order[depth], order[depth + 1] = order[depth + 1], order[depth]
+        return {"prefix": order, "matrixArity": total,
+                "body": normalize(map_atoms(matrix, exchange), total)}
+
+    assert case["swaps"] == [swapped(d) for d in range(len(prefix))]
 
 
 def decode_dag(case: dict) -> dict:
@@ -175,11 +213,7 @@ def validate(case: dict) -> None:
         check_rename(case)
         return
     if kind == "prenex":
-        assert all(q in {"forall", "exists"} for q in case["prefix"])
-        assert len(case["binderNames"]) == len(case["prefix"])
-        assert case["matrixArity"] == case["arity"] + len(case["prefix"])
-        assert normalize(case["body"], case["matrixArity"]) == case["body"]
-        assert case["roundTrip"] is True
+        check_prenex(case)
         return
     try:
         if case["wireVersion"] != 1:

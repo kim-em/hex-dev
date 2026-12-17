@@ -43,7 +43,8 @@ private def drops : (n : Nat) → QF n → Json
       toJson ((p.drop? i).map fun q => body q.kernelBody))
 
 private def operations {n : Nat} (p : QF n) : Json := obj [
-  ("nodes", toJson p.nodeCount), ("polynomials", toJson p.polys.length),
+  ("nodes", toJson p.nodeCount),
+  ("polynomials", arr (p.polys.map fun q => terms (MvPoly.Kernel.toList q))),
   ("support", toJson (p.support.map (·.val))),
   ("degrees", toJson ((List.finRange n).map p.degree)),
   ("nnf", body p.nnf.kernelBody), ("lift", body p.lift.kernelBody),
@@ -83,15 +84,43 @@ private def emitDag (id : String) (d : Kernel.Dag) (inputs : Array (QF d.arity))
     ("decoded", toJson (decoded.map fun p => body p.kernelBody)),
     ("dagNodes", toJson d.nodes.size), ("treeNodes", toJson (decoded.map (·.nodeCount)))]
 
-private def emitPrenex {n : Nat} (id : String) (p : Prenex n)
-    (boundNames : List String) : IO Unit := do
+/-- The encoded prefix and matrix of a decoded prenex formula. -/
+private def encoded {n : Nat} (p : Prenex n) : Json :=
   let k := p.toKernel
+  obj [("prefix", toJson (k.prefix.map quant)), ("matrixArity", toJson k.matrix.arity),
+    ("body", body k.matrix.body)]
+
+/-- A raw prenex wire record, its checked decoding re-encoded, and the result of
+every adjacent swap on the decoded formula. -/
+private def emitPrenex (id : String) (n : Nat) (k : Kernel.Prenex)
+    (boundNames : List String) : IO Unit := do
+  let decoded : Option (Prenex n) := Prenex.ofKernel? k
   emit id "prenex" [("arity", toJson n), ("freeOrder", names n),
+    ("wireVersion", toJson k.version), ("freeArity", toJson k.freeArity),
     ("prefix", toJson (k.prefix.map quant)), ("binderNames", toJson boundNames),
-    ("matrixArity", toJson k.matrix.arity), ("body", body k.matrix.body),
-    ("roundTrip", toJson (Prenex.ofKernel? k == some p))]
+    ("matrixVersion", toJson k.matrix.version), ("matrixArity", toJson k.matrix.arity),
+    ("body", body k.matrix.body), ("decoded", toJson (decoded.map encoded)),
+    ("swaps", toJson (decoded.map fun p =>
+      (List.range k.prefix.length).map fun d => (p.swap? d).map encoded))]
+
+/-- Deterministic CI-size terms over four coordinates: twelve terms of total
+degree up to 29, with signed coefficients below `2^31`, some colliding. -/
+private def ciTerms (seed : Nat) : MvPoly.Kernel.PolyList Int :=
+  (List.range 12).map fun i =>
+    ([(i * 7 + seed) % 17, (i * 5 + seed) % 9, (i * 3) % 5, i % 2],
+      (if i % 2 == 0 then 1 else -1) * (((i + 1) * 2654435761 + seed * 40503) % 2 ^ 31 : Nat))
+
+private def ciBody : Kernel.Body :=
+  .and (.atom (ciTerms 0) .ge) (.or (.atom (ciTerms 3) .lt) (.not (.atom (ciTerms 11) .eq)))
 
 private def run : IO Unit := do
+  -- CI-size cases, toward the `ci` profile's degree and coefficient ranges; see
+  -- the fixture README for the chosen sizes.
+  emitQF "ci-size-degree-29" ⟨1, 4, ciBody⟩
+    [[3/2, -5/7, 2, 1/3], [-1, 1, -1, 1], [0, 0, 0, 0], [7/5, 2/9, -3, 5]]
+  match (QF.ofKernel? ⟨1, 4, ciBody⟩ : Option (QF 4)) with
+  | some p => emitRename "ci-size-rename" p (fun i => (#[2, 0, 2, 1] : Array (Fin 3))[i.val]!)
+  | none => throw (.userError "ci-size body failed to decode")
   emitQF "arity-zero" ⟨1, 0, .atom [([], -3)] .lt⟩ [[]]
   emitQF "unused-variables" ⟨1, 3, .atom [([0, 0, 0], 7)] .ge⟩ [[0, 2, -9]]
   emitQF "duplicates-cancel" ⟨1, 2, .atom [([2, 0], 3), ([2, 0], -3), ([0, 0], 0)] .eq⟩
@@ -118,11 +147,24 @@ private def run : IO Unit := do
   emitDag "self-reference" ⟨1, 0, #[.not 0], 0⟩ #[]
   emitDag "bad-unreachable-input" ⟨1, 0, #[.tt, .input 1], 0⟩ #[.tt]
   emitDag "bad-unreachable-atom" ⟨1, 1, #[.tt, .atom [([], 0)] .eq], 0⟩ #[]
-  emitPrenex "alternation" (Prenex.quant .forallReal (.quant .existsReal
-    (.matrix (.atom ⟨MvPoly.X 0 - MvPoly.X 1, .eq⟩))) : Prenex 0) ["x", "y"]
-  emitPrenex "shadowed-binder-names" (Prenex.quant .existsReal (.quant .forallReal
-    (.matrix (.atom ⟨MvPoly.X 0 - MvPoly.X 1 + MvPoly.X 2, .ge⟩))) : Prenex 1) ["x", "x"]
-  emitPrenex "empty-prefix" (Prenex.matrix .tt : Prenex 0) []
+  emitPrenex "alternation" 0 ⟨1, 0, [.forallReal, .existsReal],
+    ⟨1, 2, .atom [([1, 0], 1), ([0, 1], -1)] .eq⟩⟩ ["x", "y"]
+  emitPrenex "shadowed-binder-names" 1 ⟨1, 1, [.existsReal, .forallReal],
+    ⟨1, 3, .atom [([0, 0, 1], 1), ([1, 0, 0], 1), ([0, 1, 0], -1)] .ge⟩⟩ ["x", "x"]
+  emitPrenex "empty-prefix" 0 ⟨1, 0, [], ⟨1, 0, .tt⟩⟩ []
+  -- Equal adjacent quantifiers swap; an asymmetric, unsorted matrix with a
+  -- cancelling pair shows the exchanged coordinates after normalization.
+  emitPrenex "swap-blocks" 1 ⟨1, 1, [.existsReal, .existsReal, .forallReal, .forallReal],
+    ⟨1, 5, .and (.atom [([0, 1, 2, 0, 0], 3), ([1, 0, 0, 0, 1], -1), ([0, 0, 0, 1, 0], 2),
+        ([0, 0, 0, 1, 0], -2), ([0, 0, 0, 0, 0], 5)] .lt)
+      (.not (.atom [([0, 0, 0, 3, 1], 1), ([0, 0, 1, 0, 0], -4)] .ne))⟩⟩
+    ["u", "v", "w", "t"]
+  emitPrenex "bad-wire-version" 0 ⟨2, 0, [.existsReal], ⟨1, 1, .tt⟩⟩ ["x"]
+  emitPrenex "bad-free-arity" 0 ⟨1, 1, [.existsReal], ⟨1, 2, .tt⟩⟩ ["x"]
+  emitPrenex "bad-matrix-arity" 0 ⟨1, 0, [.existsReal, .forallReal], ⟨1, 1, .tt⟩⟩ ["x", "y"]
+  emitPrenex "bad-matrix-version" 0 ⟨1, 0, [.existsReal], ⟨2, 1, .tt⟩⟩ ["x"]
+  emitPrenex "bad-matrix-term" 0 ⟨1, 0, [.forallReal],
+    ⟨1, 1, .atom [([1, 0], 1)] .gt⟩⟩ ["x"]
 
 end Hex.RealFormula.Emit
 
