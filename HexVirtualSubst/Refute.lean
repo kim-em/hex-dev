@@ -64,6 +64,16 @@ def conj : List Formula → Formula
   | [] => .tt
   | c :: cs => .and c (conj cs)
 
+/-- `conj` as a right fold, which compiled code runs at constant native stack
+(`conj_eq_conjImpl`). -/
+def conjImpl (cs : List Formula) : Formula := cs.foldr .and .tt
+
+@[csimp] theorem conj_eq_conjImpl : @conj = @conjImpl := by
+  funext cs
+  induction cs with
+  | nil => rfl
+  | cons c cs ih => simp only [conj, conjImpl, List.foldr_cons] at ih ⊢; rw [ih]
+
 /-- A product `weight * Πᵢ cs[i] * Πₖ sₖ²` of the Positivstellensatz rule: `factors`
 indexes the conjuncts and `squares` lists the `sₖ`. -/
 structure Product where

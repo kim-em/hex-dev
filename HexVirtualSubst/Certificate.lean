@@ -739,6 +739,63 @@ def checkPrefix (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Pro
     | none => none
   | _, _ => none
 
+/-- One step of `checkPrefix`: a quantifier, the free arity below it and its proposal. -/
+abbrev PrefixStep := Quantifier × Nat × Proposal
+
+/-- The steps of the prefix `qs` over the free arity `n` with the certificate `cert`, innermost
+first, before `acc`: the arity reached, whether the prefix and the certificate have the same
+length, and the steps. -/
+def prefixSteps (n : Nat) : List Quantifier → List Proposal → List PrefixStep →
+    Nat × Bool × List PrefixStep
+  | [], [], acc => (n, true, acc)
+  | q :: qs, p :: rest, acc => prefixSteps (n + 1) qs rest ((q, n, p) :: acc)
+  | _, _, acc => (n, false, acc)
+
+theorem prefixSteps_acc (n : Nat) (qs : List Quantifier) (cert : List Proposal)
+    (acc : List PrefixStep) :
+    prefixSteps n qs cert acc =
+      ((prefixSteps n qs cert []).1, (prefixSteps n qs cert []).2.1,
+        (prefixSteps n qs cert []).2.2 ++ acc) := by
+  induction qs generalizing n cert acc with
+  | nil => cases cert <;> rfl
+  | cons q qs ih =>
+    cases cert with
+    | nil => rfl
+    | cons p rest =>
+      simp only [prefixSteps]
+      rw [ih, ih (acc := [_])]
+      simp
+
+/-- One step of `checkPrefix` on the output of the steps inside it. -/
+def prefixStep (budget : Budget) (maxRows : Nat) : Option Formula → PrefixStep → Option Formula
+  | some χ, (q, n, p) => if checkElim q n χ p budget maxRows then some p.output else none
+  | none, _ => none
+
+/-- `checkPrefix` as a left fold over its steps, innermost first, which compiled code runs at
+constant native stack (`checkPrefix_eq_checkPrefixImpl`). -/
+def checkPrefixImpl (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget := {}) (maxRows : Nat := 100000) : Option Formula :=
+  match prefixSteps n qs cert [] with
+  | (m, true, ss) =>
+    ss.foldl (prefixStep budget maxRows) (if decide (φ.Valid m) then some φ else none)
+  | (_, false, _) => none
+
+@[csimp] theorem checkPrefix_eq_checkPrefixImpl : @checkPrefix = @checkPrefixImpl := by
+  funext n qs φ cert budget maxRows
+  induction qs generalizing n cert with
+  | nil => cases cert <;> rfl
+  | cons q qs ih =>
+    cases cert with
+    | nil => rfl
+    | cons p rest =>
+      rw [checkPrefix, ih]
+      simp only [checkPrefixImpl, prefixSteps]
+      rw [prefixSteps_acc (acc := [(q, n, p)])]
+      rcases prefixSteps (n + 1) qs rest [] with ⟨m, _ | _, ss⟩
+      · rfl
+      · simp only [List.foldl_append, List.foldl_cons, List.foldl_nil]
+        cases List.foldl (prefixStep budget maxRows) _ ss <;> rfl
+
 /-- Why `checkElim q n χ p` rejects the proposal `p`, assuming it does. -/
 def rejection (q : Quantifier) (n : Nat) (χ : Formula) (p : Proposal) (budget : Budget)
     (maxRows : Nat) : Reason :=
@@ -767,6 +824,40 @@ def checkSteps (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Prop
       if checkElim q n χ p budget maxRows then .ok p.output
       else .error (n, rejection q n χ p budget maxRows)
   | _, _ => .error (n, .certificateRejected)
+
+/-- One step of `checkSteps` on the result of the steps inside it. -/
+def checkStep (budget : Budget) (maxRows : Nat) :
+    Except (Nat × Reason) Formula → PrefixStep → Except (Nat × Reason) Formula
+  | .ok χ, (q, n, p) =>
+    if checkElim q n χ p budget maxRows then .ok p.output
+    else .error (n, rejection q n χ p budget maxRows)
+  | .error e, _ => .error e
+
+/-- `checkSteps` as a left fold over its steps, innermost first, which compiled code runs at
+constant native stack (`checkSteps_eq_checkStepsImpl`). -/
+def checkStepsImpl (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
+    (budget : Budget) (maxRows : Nat) : Except (Nat × Reason) Formula :=
+  match prefixSteps n qs cert [] with
+  | (m, true, ss) =>
+    ss.foldl (checkStep budget maxRows)
+      (if decide (φ.Valid m) then .ok φ else .error (m, .malformed))
+  | (m, false, _) => .error (m, .certificateRejected)
+
+@[csimp] theorem checkSteps_eq_checkStepsImpl : @checkSteps = @checkStepsImpl := by
+  funext n qs φ cert budget maxRows
+  induction qs generalizing n cert with
+  | nil => cases cert <;> rfl
+  | cons q qs ih =>
+    cases cert with
+    | nil => rfl
+    | cons p rest =>
+      rw [checkSteps, ih]
+      simp only [checkStepsImpl, prefixSteps]
+      rw [prefixSteps_acc (acc := [(q, n, p)])]
+      rcases prefixSteps (n + 1) qs rest [] with ⟨m, _ | _, ss⟩
+      · rfl
+      · simp only [List.foldl_append, List.foldl_cons, List.foldl_nil]
+        cases List.foldl (checkStep budget maxRows) _ ss <;> rfl
 
 /-- Why `checkPrefix` rejects a certificate: the first failing step, innermost
 first, as its coordinate and reason. `replayBudget` means the sign table
@@ -879,35 +970,51 @@ theorem checkElimM_id (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal) (
   · simp only [Bool.not_eq_true] at h
     simp [h]
 
-/-- `Kernel.checkPrefix`, running `tick` before each step's check. -/
+/-- The steps `ss` of `Kernel.checkPrefix`, innermost first, from the output `r` of the steps
+inside them, as `Kernel.prefixStep`, running `tick` before each step's check. -/
+def prefixStepsM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) (maxRows : Nat) :
+    Option Formula → List Kernel.PrefixStep → m (Option Formula)
+  | none, _ => pure none
+  | r, [] => pure r
+  | some χ, (q, n, p) :: ss => do
+    tick
+    let ok ← checkElimM tick q n χ p budget maxRows
+    prefixStepsM tick budget maxRows (if ok then some p.output else none) ss
+
+theorem prefixStepsM_id (budget : Budget) (maxRows : Nat) :
+    ∀ (r : Option Formula) (ss : List Kernel.PrefixStep),
+      Id.run (prefixStepsM (pure ()) budget maxRows r ss) =
+        ss.foldl (Kernel.prefixStep budget maxRows) r
+  | none, [] => rfl
+  | none, _ :: ss => by
+    rw [prefixStepsM, List.foldl_cons, Kernel.prefixStep]
+    induction ss with
+    | nil => rfl
+    | cons _ ss ih => rw [List.foldl_cons, Kernel.prefixStep]; exact ih
+  | some _, [] => rfl
+  | some χ, (q, n, p) :: ss => by
+    simp only [prefixStepsM, Id.run_bind, pure_bind, checkElimM_id, List.foldl_cons,
+      Kernel.prefixStep]
+    exact prefixStepsM_id budget maxRows _ ss
+
+/-- `Kernel.checkPrefix`, running `tick` before each step's check. The steps run innermost
+first from a list (`Kernel.prefixSteps`), at constant native stack. -/
 def checkPrefixM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
     (φ : Formula) (cert : List Proposal) (budget : Budget := {}) (maxRows : Nat := 100000) :
     m (Option Formula) :=
-  match qs, cert with
-  | [], [] => pure (if decide (φ.Valid n) then some φ else none)
-  | q :: qs, p :: rest => do
-    match ← checkPrefixM tick (n + 1) qs φ rest budget maxRows with
-    | some χ =>
-      tick
-      pure (if ← checkElimM tick q n χ p budget maxRows then some p.output else none)
-    | none => pure none
-  | [], _ :: _ | _ :: _, [] => pure none
+  match Kernel.prefixSteps n qs cert [] with
+  | (k, true, ss) =>
+    prefixStepsM tick budget maxRows (if decide (φ.Valid k) then some φ else none) ss
+  | (_, false, _) => pure none
 
 theorem checkPrefixM_id (n : Nat) (qs : List Quantifier) (φ : Formula) (cert : List Proposal)
     (budget : Budget) (maxRows : Nat) :
     Id.run (checkPrefixM (pure ()) n qs φ cert budget maxRows) =
       Kernel.checkPrefix n qs φ cert budget maxRows := by
-  induction qs generalizing n cert with
-  | nil => cases cert <;> rfl
-  | cons q qs ih =>
-    cases cert with
-    | nil => rfl
-    | cons p rest =>
-      simp only [checkPrefixM, Kernel.checkPrefix, Id.run_bind, ih]
-      split
-      · simp only [pure_bind, Id.run_bind, checkElimM_id]
-        rfl
-      · rfl
+  rw [Kernel.checkPrefix_eq_checkPrefixImpl, checkPrefixM, Kernel.checkPrefixImpl]
+  rcases Kernel.prefixSteps n qs cert [] with ⟨k, _ | _, ss⟩
+  · rfl
+  · exact prefixStepsM_id budget maxRows _ ss
 
 /-- `Kernel.decideCert`, running `tick` before each step's check. -/
 def decideCertM {m : Type → Type} [Monad m] (tick : m Unit) (qs : List Quantifier)
@@ -933,28 +1040,31 @@ partial def simplify (φ : Formula) : Formula :=
   | .not p => mkNot (simplify p)
   | p => p
 
+/-- The steps of `produceM`: the quantifiers `ss` with their free arities, innermost first,
+above the certificate `cert` produced for the quantifiers inside them. -/
+def produceSteps {m : Type → Type} [Monad m] (tick : m Unit) (φ : Formula) (budget : Budget)
+    (maxRows : Nat) : List Proposal → List (Quantifier × Nat) → m (Option (List Proposal))
+  | cert, [] => pure (some cert)
+  | cert, (q, n) :: ss => do
+    let inner := (cert.head?.map (·.output)).getD φ
+    tick
+    match ← elimQuantM tick q n inner budget with
+    | .success χ =>
+      let ψ := simplify χ
+      tick
+      let ψ := if ← checkElimM tick q n inner { output := ψ } budget maxRows then ψ else χ
+      produceSteps tick φ budget maxRows ({ output := ψ } :: cert) ss
+    | .declined _ => pure none
+
 /-- Produce a certificate for the prefix `qs` in prefix order, running `tick`
 before each elimination and each replay check: eliminate innermost first,
 simplifying each output, and keep the exact output when the simplification
-would exceed the replay budget. Returns `none` when an elimination declines. -/
+would exceed the replay budget. Returns `none` when an elimination declines. The quantifiers
+run innermost first from a list (`produceSteps`), at constant native stack. -/
 def produceM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
     (φ : Formula) (budget : Budget := {}) (maxRows : Nat := 100000) :
     m (Option (List Proposal)) :=
-  match qs with
-  | [] => pure (some [])
-  | q :: qs => do
-    match ← produceM tick (n + 1) qs φ budget maxRows with
-    | none => pure none
-    | some cert =>
-      let inner := (cert.head?.map (·.output)).getD φ
-      tick
-      match ← elimQuantM tick q n inner budget with
-      | .success χ =>
-        let ψ := simplify χ
-        tick
-        let ψ := if ← checkElimM tick q n inner { output := ψ } budget maxRows then ψ else χ
-        pure (some ({ output := ψ } :: cert))
-      | .declined _ => pure none
+  produceSteps tick φ budget maxRows [] (qs.zipIdx n).reverse
 
 /-- Produce a certificate for the prefix `qs` in prefix order: eliminate
 innermost first, simplifying each output, and keep the exact output when the

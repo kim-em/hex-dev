@@ -241,13 +241,28 @@ theorem substituteSlots_spec (n : Nat) (t : Point) (sh : Shared) (cap : Nat) (hc
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
 
+/-- The disjuncts of `r` after the reversed list `acc`, which the compiled drivers below build
+in reverse so that they run at constant native stack. -/
+def after (acc : List Formula) : ElimResult (List Formula) → ElimResult (List Formula)
+  | .success ds => .success (acc.reverse ++ ds)
+  | .declined r => .declined r
+
+theorem after_nil (r : ElimResult (List Formula)) : after [] r = r := by
+  cases r <;> rfl
+
+theorem after_cons (acc : List Formula) (d : Formula) (r : ElimResult (List Formula)) :
+    after (d :: acc) r =
+      after acc (match r with | .success ds => .success (d :: ds) | .declined r => .declined r) := by
+  cases r <;> simp [after]
+
 /-- `disjuncts` over a slotted matrix with `u` slots, the coefficient cache `qs`
-and the data `last` passed on by the previous point. -/
+and the data `last` passed on by the previous point, after the reversed disjuncts `acc`
+(`disjunctsFrom_eq`). -/
 def disjunctsFrom (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     Array (Option (ListPoly × ListPoly.Quadratic)) → Option (Root × Shared) → List TestPoint →
-      Nat → Nat → ElimResult (List Formula)
-  | _, _, [], _, _ => .success []
-  | qs, last, t :: ts, nodes, terms =>
+      Nat → Nat → List Formula → ElimResult (List Formula)
+  | _, _, [], _, _, acc => .success acc.reverse
+  | qs, last, t :: ts, nodes, terms, acc =>
     let sh := Shared.start last t.point
     match substituteSlots n t.point sh budget.maxTerms φ terms qs (Array.replicate u none) with
     | (none, _, _) => .declined .termBudget
@@ -257,18 +272,17 @@ def disjunctsFrom (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then .declined .nodeBudget
     else if budget.maxTerms < terms then .declined .termBudget
-    else match disjunctsFrom n φ u budget qs (Shared.next t.point sh ss) ts nodes terms with
-      | .success ds => .success (d :: ds)
-      | .declined r => .declined r
+    else disjunctsFrom n φ u budget qs (Shared.next t.point sh ss) ts nodes terms (d :: acc)
 
 theorem disjunctsFrom_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
-      (last : Option (Root × Shared)) (nodes terms : Nat),
+      (last : Option (Root × Shared)) (nodes terms : Nat) (acc : List Formula),
       (∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) →
       LastGood n last →
-      disjunctsFrom n φ u budget qs last pts nodes terms = disjuncts n φ.erase budget pts nodes terms
-  | [], _, _, _, _, _, _ => rfl
-  | t :: ts, qs, last, nodes, terms, hq, hl => by
+      disjunctsFrom n φ u budget qs last pts nodes terms acc =
+        after acc (disjuncts n φ.erase budget pts nodes terms)
+  | [], _, _, _, _, _, _, _ => by simp [disjunctsFrom, disjuncts, after]
+  | t :: ts, qs, last, nodes, terms, acc, hq, hl => by
     have h0 : CacheGood n t.point qs (Array.replicate u none) := by
       refine ⟨hq, fun i p s h => ?_⟩
       simp [Array.getElem?_replicate] at h
@@ -277,17 +291,22 @@ theorem disjunctsFrom_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     simp only [disjunctsFrom, disjuncts]
     rcases hr : substituteSlots n t.point (Shared.start last t.point) budget.maxTerms φ terms qs
       (Array.replicate u none) with ⟨_ | ⟨s, subst⟩, qs', ss'⟩
-    · rw [hr] at e g; simp only at e g; simp only [← e]
+    · rw [hr] at e g; simp only at e g; simp only [← e, after]
     · rw [hr] at e g; simp only at e g
-      simp only [← e, disjunctsFrom_eq n φ u budget ts qs' _ _ _ g.1
-        (Shared.next_good n t.point _ qs' ss' hs g)]
+      simp only [← e]
+      split
+      · rfl
+      · split
+        · rfl
+        · rw [disjunctsFrom_eq n φ u budget ts qs' _ _ _ _ g.1
+            (Shared.next_good n t.point _ qs' ss' hs g), after_cons]
 
-/-- `disjuncts`, compiled as written, for a matrix with at most one atom
+/-- `disjuncts` for a matrix with at most one atom, after the reversed disjuncts `acc`
 (`disjunctsPlain_eq`). -/
 def disjunctsPlain (n : Nat) (φ : Formula) (budget : Budget) :
-    List TestPoint → Nat → Nat → ElimResult (List Formula)
-  | [], _, _ => .success []
-  | t :: ts, nodes, terms =>
+    List TestPoint → Nat → Nat → List Formula → ElimResult (List Formula)
+  | [], _, _, acc => .success acc.reverse
+  | t :: ts, nodes, terms, acc =>
     match substituteWithin n t.point budget.maxTerms φ terms with
     | none => .declined .termBudget
     | some (s, subst) =>
@@ -296,16 +315,21 @@ def disjunctsPlain (n : Nat) (φ : Formula) (budget : Budget) :
     let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then .declined .nodeBudget
     else if budget.maxTerms < terms then .declined .termBudget
-    else match disjunctsPlain n φ budget ts nodes terms with
-      | .success ds => .success (d :: ds)
-      | .declined r => .declined r
+    else disjunctsPlain n φ budget ts nodes terms (d :: acc)
 
 theorem disjunctsPlain_eq (n : Nat) (φ : Formula) (budget : Budget) :
-    ∀ (pts : List TestPoint) (nodes terms : Nat),
-      disjunctsPlain n φ budget pts nodes terms = disjuncts n φ budget pts nodes terms
-  | [], _, _ => rfl
-  | t :: ts, nodes, terms => by
-    simp only [disjunctsPlain, disjuncts, disjunctsPlain_eq n φ budget ts]
+    ∀ (pts : List TestPoint) (nodes terms : Nat) (acc : List Formula),
+      disjunctsPlain n φ budget pts nodes terms acc = after acc (disjuncts n φ budget pts nodes terms)
+  | [], _, _, _ => by simp [disjunctsPlain, disjuncts, after]
+  | t :: ts, nodes, terms, acc => by
+    simp only [disjunctsPlain, disjuncts]
+    split
+    · rfl
+    · split
+      · rfl
+      · split
+        · rfl
+        · rw [disjunctsPlain_eq n φ budget ts, after_cons]
 
 /-- `disjuncts`, sharing coefficients and signs between equal atom polynomials
 (`disjuncts_eq_disjunctsImpl`). A matrix with at most one atom has no sign to
@@ -316,9 +340,9 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
   match pts with
   | [] => .success []
   | _ =>
-    if atomsUpTo2 φ 0 < 2 then disjunctsPlain n φ budget pts nodes terms else
+    if atomsUpTo2 φ 0 < 2 then disjunctsPlain n φ budget pts nodes terms [] else
     let r := slotted φ {}
-    disjunctsFrom n r.1 r.2.size budget (Array.replicate r.2.size none) none pts nodes terms
+    disjunctsFrom n r.1 r.2.size budget (Array.replicate r.2.size none) none pts nodes terms []
 
 @[csimp] theorem disjuncts_eq_disjunctsImpl : @disjuncts = @disjunctsImpl := by
   funext n φ budget pts nodes terms
@@ -326,9 +350,9 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
   split
   · rfl
   · split
-    · exact (disjunctsPlain_eq n φ budget pts nodes terms).symm
+    · rw [disjunctsPlain_eq, after_nil]
     · dsimp only
-      rw [disjunctsFrom_eq, erase_slotted]
+      rw [disjunctsFrom_eq, after_nil, erase_slotted]
       · intro i p q h
         simp [Array.getElem?_replicate] at h
       · intro _ _ h; cases h
@@ -632,6 +656,24 @@ def blocks : List Quantifier → List (Quantifier × Nat)
     | (q', b) :: bs => if q == q' then (q, b + 1) :: bs else (q, 1) :: (q', b) :: bs
     | [] => [(q, 1)]
 
+/-- The quantifier `q` prepended to the blocks `bs`, as in `blocks`. -/
+def addBlock (q : Quantifier) : List (Quantifier × Nat) → List (Quantifier × Nat)
+  | (q', b) :: bs => if q == q' then (q, b + 1) :: bs else (q, 1) :: (q', b) :: bs
+  | [] => [(q, 1)]
+
+/-- `blocks` as a right fold, which compiled code runs at constant native stack
+(`blocks_eq_blocksImpl`). -/
+def blocksImpl (qs : List Quantifier) : List (Quantifier × Nat) := qs.foldr addBlock []
+
+@[csimp] theorem blocks_eq_blocksImpl : @blocks = @blocksImpl := by
+  funext qs
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    simp only [blocks, blocksImpl, List.foldr_cons] at ih ⊢
+    rw [← ih]
+    cases blocks qs <;> rfl
+
 /-- Eliminate the blocks `bs` over the free arity `n`, innermost first, under
 the plan `plan`, one elimination order per block of `bs`. -/
 def qeBlocks (n : Nat) (budget : Budget) :
@@ -641,6 +683,49 @@ def qeBlocks (n : Nat) (budget : Budget) :
     match qeBlocks (n + b) budget bs plan.tail φ with
     | .success ψ => elimBlock q n budget b ((List.range b).map (n + ·)) (plan.headD []) ψ
     | .residual qs' ψ r => .residual (List.replicate b q ++ qs') ψ r
+
+/-- One block step of `qeBlocks`: a quantifier, the block's length, the free arity below it and
+its elimination order. -/
+abbrev BlockStep := Quantifier × Nat × Nat × List Nat
+
+/-- The steps of the blocks `bs` over the free arity `n` under `plan`, innermost first, before
+`acc`. -/
+def blockSteps (n : Nat) : List (Quantifier × Nat) → List (List Nat) → List BlockStep →
+    List BlockStep
+  | [], _, acc => acc
+  | (q, b) :: bs, plan, acc => blockSteps (n + b) bs plan.tail ((q, b, n, plan.headD []) :: acc)
+
+theorem blockSteps_acc (n : Nat) (bs : List (Quantifier × Nat)) (plan : List (List Nat))
+    (acc : List BlockStep) : blockSteps n bs plan acc = blockSteps n bs plan [] ++ acc := by
+  induction bs generalizing n plan acc with
+  | nil => rfl
+  | cons qb bs ih =>
+    obtain ⟨q, b⟩ := qb
+    simp only [blockSteps]
+    rw [ih, ih (acc := [_])]
+    simp
+
+/-- Run one block step on the outcome of the blocks inside it. -/
+def blockStep (budget : Budget) : Outcome → BlockStep → Outcome
+  | .success ψ, (q, b, n, order) => elimBlock q n budget b ((List.range b).map (n + ·)) order ψ
+  | .residual qs' ψ r, (q, b, _, _) => .residual (List.replicate b q ++ qs') ψ r
+
+/-- `qeBlocks` as a left fold over the steps, innermost first, which compiled code runs at
+constant native stack (`qeBlocks_eq_qeBlocksImpl`). -/
+def qeBlocksImpl (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat))
+    (plan : List (List Nat)) (φ : Formula) : Outcome :=
+  (blockSteps n bs plan []).foldl (blockStep budget) (.success φ)
+
+@[csimp] theorem qeBlocks_eq_qeBlocksImpl : @qeBlocks = @qeBlocksImpl := by
+  funext n budget bs plan φ
+  induction bs generalizing n plan with
+  | nil => rfl
+  | cons qb bs ih =>
+    obtain ⟨q, b⟩ := qb
+    simp only [qeBlocksImpl, blockSteps] at ih ⊢
+    rw [blockSteps_acc, List.foldl_append, ← ih, qeBlocks]
+    simp only [List.foldl_cons, List.foldl_nil]
+    split <;> rename_i h <;> rw [h] <;> rfl
 
 /-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
 without validating the matrix. -/
@@ -828,9 +913,9 @@ except the first when `ticked` holds (its caller has run it). -/
 def disjunctsFromM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Slotted)
     (u : Nat) (budget : Budget) (ticked : Bool) :
     Array (Option (ListPoly × ListPoly.Quadratic)) → Option (Root × Kernel.Shared) →
-      List TestPoint → Nat → Nat → m (ElimResult (List Formula))
-  | _, _, [], _, _ => pure (.success [])
-  | qs, last, t :: ts, nodes, terms => do
+      List TestPoint → Nat → Nat → List Formula → m (ElimResult (List Formula))
+  | _, _, [], _, _, acc => pure (.success acc.reverse)
+  | qs, last, t :: ts, nodes, terms, acc => do
     unless ticked do tick
     let sh := Kernel.Shared.start last t.point
     match Kernel.substituteSlots n t.point sh budget.maxTerms φ terms qs (Array.replicate u none) with
@@ -843,19 +928,17 @@ def disjunctsFromM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ :
     else if budget.maxTerms < terms then pure (.declined .termBudget)
     else
     let last := Kernel.Shared.next t.point sh ss
-    match ← disjunctsFromM tick n φ u budget false qs last ts nodes terms with
-      | .success ds => pure (.success (d :: ds))
-      | .declined r => pure (.declined r)
+    disjunctsFromM tick n φ u budget false qs last ts nodes terms (d :: acc)
 
 theorem disjunctsFromM_id (n : Nat) (φ : Kernel.Slotted) (u : Nat) (budget : Budget) :
     ∀ (ticked : Bool) (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
-      (last : Option (Root × Kernel.Shared)) (nodes terms : Nat),
-      Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last pts nodes terms) =
-        Kernel.disjunctsFrom n φ u budget qs last pts nodes terms
-  | _, [], _, _, _, _ => rfl
-  | ticked, t :: ts, qs, last, nodes, terms => by
-    have e : Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last (t :: ts) nodes terms) =
-        Id.run (disjunctsFromM (pure ()) n φ u budget false qs last (t :: ts) nodes terms) := by
+      (last : Option (Root × Kernel.Shared)) (nodes terms : Nat) (acc : List Formula),
+      Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last pts nodes terms acc) =
+        Kernel.disjunctsFrom n φ u budget qs last pts nodes terms acc
+  | _, [], _, _, _, _, _ => rfl
+  | ticked, t :: ts, qs, last, nodes, terms, acc => by
+    have e : Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last (t :: ts) nodes terms acc) =
+        Id.run (disjunctsFromM (pure ()) n φ u budget false qs last (t :: ts) nodes terms acc) := by
       cases ticked <;> rfl
     rw [e]
     simp only [disjunctsFromM, Kernel.disjunctsFrom, Bool.false_eq_true, ↓reduceIte, pure_bind]
@@ -865,8 +948,7 @@ theorem disjunctsFromM_id (n : Nat) (φ : Kernel.Slotted) (u : Nat) (budget : Bu
       · rfl
       · split
         · rfl
-        · simp only [Id.run_bind, disjunctsFromM_id n φ u budget false ts]
-          split <;> rfl
+        · exact disjunctsFromM_id n φ u budget false ts _ _ _ _ _
 
 /-- `Kernel.disjuncts`, running `tick` before each test point's substitution, and
 sharing coefficients and signs between equal atom polynomials as
@@ -879,6 +961,7 @@ def disjunctsM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : For
     tick
     let r := Kernel.slotted φ {}
     disjunctsFromM tick n r.1 r.2.size budget true (Array.replicate r.2.size none) none pts nodes terms
+      []
 
 theorem disjunctsM_id (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoint)
     (nodes terms : Nat) :
@@ -888,7 +971,7 @@ theorem disjunctsM_id (n : Nat) (φ : Formula) (budget : Budget) (pts : List Tes
   split
   · rfl
   · simp only [Id.run_bind]
-    rw [disjunctsFromM_id, Kernel.disjunctsFrom_eq, Kernel.erase_slotted]
+    rw [disjunctsFromM_id, Kernel.disjunctsFrom_eq, Kernel.after_nil, Kernel.erase_slotted]
     · intro i p q h
       simp [Array.getElem?_replicate] at h
     · intro _ _ h; cases h
@@ -1012,31 +1095,45 @@ theorem elimBlockM_id (q : Quantifier) (n : Nat) (budget : Budget) (b : Nat)
       · exact ih _ _ _
       · rfl
 
+/-- The block steps `ss`, innermost first, from the outcome `r` of the blocks inside them, as
+`Kernel.blockStep`, running `tick` and `note` as in `qeBlocksM`. -/
+def qeStepsM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → Nat → Formula → m Unit)
+    (budget : Budget) : Kernel.Outcome → List Kernel.BlockStep → m Kernel.Outcome
+  | r, [] => pure r
+  | .success ψ, (q, b, n, order) :: ss => do
+    let r ← elimBlockM tick (note n) q n budget b ((List.range b).map (n + ·)).toArray order ψ
+    qeStepsM tick note budget r ss
+  | .residual qs' ψ r, (q, b, _, _) :: ss =>
+    qeStepsM tick note budget (.residual (List.replicate b q ++ qs') ψ r) ss
+
+theorem qeStepsM_id (budget : Budget) :
+    ∀ (r : Kernel.Outcome) (ss : List Kernel.BlockStep),
+      Id.run (qeStepsM (pure ()) (fun _ _ _ => pure ()) budget r ss) =
+        ss.foldl (Kernel.blockStep budget) r
+  | _, [] => rfl
+  | .success ψ, (q, b, n, order) :: ss => by
+    simp only [qeStepsM, Id.run_bind, List.foldl_cons, Kernel.blockStep, elimBlockM_id,
+      Kernel.elimBlockAt_eq, List.toList_toArray]
+    exact qeStepsM_id budget _ ss
+  | .residual qs' ψ r, (q, b, _, _) :: ss => by
+    simp only [qeStepsM, List.foldl_cons, Kernel.blockStep]
+    exact qeStepsM_id budget _ ss
+
 /-- `Kernel.qeBlocks`, running `tick` before each candidate and test point, and
 `note n j ψ` after each step of the block starting at `n` that eliminates
-coordinate `j`, leaving `ψ`. -/
+coordinate `j`, leaving `ψ`. The blocks run innermost first from a list of steps
+(`Kernel.blockSteps`), at constant native stack. -/
 def qeBlocksM {m : Type → Type} [Monad m] (tick : m Unit) (note : Nat → Nat → Formula → m Unit)
-    (n : Nat) (budget : Budget) :
-    List (Quantifier × Nat) → List (List Nat) → Formula → m Kernel.Outcome
-  | [], _, φ => pure (.success φ)
-  | (q, b) :: bs, plan, φ => do
-    match ← qeBlocksM tick note (n + b) budget bs plan.tail φ with
-    | .success ψ =>
-      elimBlockM tick (note n) q n budget b ((List.range b).map (n + ·)).toArray (plan.headD []) ψ
-    | .residual qs' ψ r => pure (.residual (List.replicate b q ++ qs') ψ r)
+    (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat)) (plan : List (List Nat))
+    (φ : Formula) : m Kernel.Outcome :=
+  qeStepsM tick note budget (.success φ) (Kernel.blockSteps n bs plan [])
 
 theorem qeBlocksM_id (n : Nat) (budget : Budget) (bs : List (Quantifier × Nat))
     (plan : List (List Nat)) (φ : Formula) :
     Id.run (qeBlocksM (pure ()) (fun _ _ _ => pure ()) n budget bs plan φ) =
       Kernel.qeBlocks n budget bs plan φ := by
-  induction bs generalizing n plan with
-  | nil => rfl
-  | cons qb bs ih =>
-    obtain ⟨q, b⟩ := qb
-    simp only [qeBlocksM, Kernel.qeBlocks, Id.run_bind, ih]
-    split
-    · rw [elimBlockM_id, Kernel.elimBlockAt_eq, List.toList_toArray]
-    · rfl
+  rw [qeBlocksM, qeStepsM_id, Kernel.qeBlocks_eq_qeBlocksImpl]
+  rfl
 
 /-- `Kernel.qeAux`, running `tick` before each candidate and test point, and
 `note` after each step as in `qeBlocksM`. -/
@@ -1209,6 +1306,23 @@ def kernelParts : Prenex n → List Quantifier × Formula
   | .matrix p => ([], p.kernelBody)
   | .quant q p => let (qs, φ) := kernelParts p; (q :: qs, φ)
 
+/-- `kernelParts`, with the quantifiers above collected in reverse in `acc`. -/
+def kernelPartsOnto : Prenex n → List Quantifier → List Quantifier × Formula
+  | .matrix p, acc => (acc.reverse, p.kernelBody)
+  | .quant q p, acc => kernelPartsOnto p (q :: acc)
+
+theorem kernelPartsOnto_eq : ∀ (p : Prenex n) (acc : List Quantifier),
+    kernelPartsOnto p acc = (acc.reverse ++ (kernelParts p).1, (kernelParts p).2)
+  | .matrix _, _ => by simp [kernelPartsOnto, kernelParts]
+  | .quant q p, acc => by simp [kernelPartsOnto, kernelParts, kernelPartsOnto_eq p]
+
+/-- `kernelParts` at constant native stack (`kernelParts_eq_kernelPartsImpl`). -/
+def kernelPartsImpl (p : Prenex n) : List Quantifier × Formula := kernelPartsOnto p []
+
+@[csimp] theorem kernelParts_eq_kernelPartsImpl : @kernelParts = @kernelPartsImpl := by
+  funext n p
+  simp [kernelPartsImpl, kernelPartsOnto_eq]
+
 /-- Outcome of public quantifier elimination. -/
 inductive QeOutcome (n : Nat) where
   | success (ψ : QF n)
@@ -1239,5 +1353,44 @@ def qe : Prenex n → Budget → QeOutcome n
       | .success χ => .success χ
       | .declined r => .residual (.quant q (.matrix ψ)) r
     | .residual p' r => .residual (.quant q p') r
+
+/-- The quantifiers passed on the way from arity `n` down to the matrix at arity `m`, innermost
+last. -/
+inductive Binders (n : Nat) : Nat → Type where
+  | nil : Binders n n
+  | push (bs : Binders n m) (q : Quantifier) : Binders n (m + 1)
+
+/-- Finish `qe` from the outcome `r` below the binders `bs`, innermost first. -/
+def qeUp (budget : Budget) : Binders n m → QeOutcome m → QeOutcome n
+  | .nil, r => r
+  | .push bs q, .success ψ =>
+    match elimQuant q ψ budget with
+    | .success χ => qeUp budget bs (.success χ)
+    | .declined r => qeUp budget bs (.residual (.quant q (.matrix ψ)) r)
+  | .push bs q, .residual p' r => qeUp budget bs (.residual (.quant q p') r)
+
+/-- Descend to the matrix of `p` below the binders `bs`, then finish with `qeUp`. -/
+def qeDown (budget : Budget) : Binders n m → Prenex m → QeOutcome n
+  | bs, .matrix φ => qeUp budget bs (.success φ)
+  | bs, .quant q p => qeDown budget (.push bs q) p
+
+theorem qeDown_eq (budget : Budget) :
+    ∀ {m : Nat} (bs : Binders n m) (p : Prenex m), qeDown budget bs p = qeUp budget bs (qe p budget)
+  | _, bs, .matrix φ => rfl
+  | _, bs, .quant q p => by
+    rw [qeDown, qeDown_eq budget _ p, qe]
+    cases qe p budget with
+    | success ψ =>
+      simp only [qeUp]
+      cases elimQuant q ψ budget <;> rfl
+    | residual p' r => rfl
+
+/-- `qe` at constant native stack (`qe_eq_qeImpl`). -/
+def qeImpl (p : Prenex n) (budget : Budget) : QeOutcome n := qeDown budget .nil p
+
+@[csimp] theorem qe_eq_qeImpl : @qe = @qeImpl := by
+  funext n p budget
+  rw [qeImpl, qeDown_eq]
+  rfl
 
 end Hex.VirtualSubst

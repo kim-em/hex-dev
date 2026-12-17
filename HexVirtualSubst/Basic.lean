@@ -140,6 +140,16 @@ def mkOrList : List Formula → Formula
   | [] => .ff
   | p :: ps => mkOr p (mkOrList ps)
 
+/-- `mkOrList` as a right fold, which compiled code runs at constant native stack
+(`mkOrList_eq_mkOrListImpl`). -/
+def mkOrListImpl (ps : List Formula) : Formula := ps.foldr mkOr .ff
+
+@[csimp] theorem mkOrList_eq_mkOrListImpl : @mkOrList = @mkOrListImpl := by
+  funext ps
+  induction ps with
+  | nil => rfl
+  | cons p ps ih => simp only [mkOrList, mkOrListImpl, List.foldr_cons] at ih ⊢; rw [ih]
+
 namespace Formula
 
 /-- Number of nodes in the expanded tree. -/

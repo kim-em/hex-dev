@@ -1620,4 +1620,85 @@ private def orChain (k : Nat) : List Formula :=
 #guard (produceRefute {} 0 (orChain 100000) 1000000).isSome
 #guard (Psatz.produce 0 (orChain 100000) { work := 1000000 }).isSome
 
+
+-- The certificate producer, before its quantifiers were kept on a list.
+namespace CertRef
+/-- Produce a certificate for the prefix `qs` in prefix order, running `tick`
+before each elimination and each replay check: eliminate innermost first,
+simplifying each output, and keep the exact output when the simplification
+would exceed the replay budget. Returns `none` when an elimination declines. -/
+private def produceM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (qs : List Quantifier)
+    (φ : Formula) (budget : Budget := {}) (maxRows : Nat := 100000) :
+    m (Option (List Proposal)) :=
+  match qs with
+  | [] => pure (some [])
+  | q :: qs => do
+    match ← produceM tick (n + 1) qs φ budget maxRows with
+    | none => pure none
+    | some cert =>
+      let inner := (cert.head?.map (·.output)).getD φ
+      tick
+      match ← elimQuantM tick q n inner budget with
+      | .success χ =>
+        let ψ := simplify χ
+        tick
+        let ψ := if ← checkElimM tick q n inner { output := ψ } budget maxRows then ψ else χ
+        pure (some ({ output := ψ } :: cert))
+      | .declined _ => pure none
+
+end CertRef
+
+/-- The certificate and the number of ticks, of the producer and of the reference. -/
+private def certRuns (n : Nat) (qs : List Quantifier) (φ : Formula) (maxRows : Nat) :
+    Option (List Proposal) × Nat × Option (List Proposal) × Nat :=
+  let a := Id.run ((produceM (m := StateM Nat) (modify (· + 1)) n qs φ {} maxRows).run 0)
+  let b := Id.run ((CertRef.produceM (m := StateM Nat) (modify (· + 1)) n qs φ {} maxRows).run 0)
+  (a.1, a.2, b.1, b.2)
+#guard [(3, [ex], quad, 100000), (0, [all, all], .atom sq .ge, 100000),
+    (0, [all, all], .atom sq .gt, 100000), (1, [ex], unitRecip, 0), (1, [ex], unitRecip, 100000),
+    (0, [ex, all, ex], .atom [([1, 0, 1], 1), ([0, 1, 0], -1)] .lt, 100000), (0, [], .tt, 0),
+    (1, [ex, ex], .atom [([0, 2, 0], 1)] .ge, 3)].all fun (n, qs, φ, rows) =>
+  let (a, ta, b, tb) := certRuns n qs φ rows
+  a.map (·.map (·.output)) == b.map (·.map (·.output)) && ta == tb
+
+-- Long inputs to the list builders and prefix drivers, which run at constant native stack.
+private def deep : Nat := 1000000
+private def deepAtoms : List Formula := List.replicate deep (.atom [([1], 1)] .gt)
+#guard match mkOrList deepAtoms with | .or .. => true | _ => false
+#guard match conj deepAtoms with | .and .. => true | _ => false
+#guard match Simplify.join true deepAtoms with | .and .. => true | _ => false
+#guard Kernel.blocks (List.replicate deep ex) == [(ex, deep)]
+#guard (Kernel.blocks ((List.range deep).map fun i => if i % 2 = 0 then ex else all)).length == deep
+-- A million test points at `-∞` for one atom and for two.
+private def negInfPts : List TestPoint := List.replicate deep ⟨.tt, .negInf⟩
+#guard match Kernel.disjuncts 0 (.atom [([1], 1)] .gt) {} negInfPts 0 0 with
+  | .success ds => ds.length == deep
+  | _ => false
+private def twoAtoms : Formula := .and (.atom [([1], 1)] .gt) (.atom [([1], 1), ([0], 1)] .lt)
+#guard match Kernel.disjuncts 0 twoAtoms {} negInfPts 0 0 with
+  | .success ds => ds.length == deep
+  | _ => false
+#guard match Id.run ((disjunctsM (m := StateM Nat) (modify (· + 1)) 0 twoAtoms {} negInfPts 0 0).run 0)
+    with
+  | (.success ds, t) => ds.length == deep && t == deep
+  | _ => false
+-- A prefix of 100000 alternating blocks over `true`, also through the public API.
+private def longLen : Nat := 100000
+private def longQs : List Quantifier := (List.range longLen).map fun i => if i % 2 = 0 then ex else all
+#guard match Kernel.qeAux 0 longQs .tt {} with | .success .tt => true | _ => false
+#guard match Id.run ((qeAuxM (m := StateM Nat) (modify (· + 1)) 0 longQs .tt {}).run 0) with
+  | (.success .tt, _) => true
+  | _ => false
+private def longPrenex : (k n : Nat) → Prenex n
+  | 0, _ => .matrix .tt
+  | k + 1, _ => .quant (if k % 2 = 0 then ex else all) (longPrenex k _)
+#guard (kernelParts (longPrenex longLen 0)).1.length == longLen
+#guard match qe (longPrenex longLen 0) {} with | .success _ => true | _ => false
+#guard (Kernel.checkPrefix 0 longQs .tt (List.replicate longLen { output := .tt })).isSome
+#guard match Kernel.checkSteps 0 longQs .tt (List.replicate longLen { output := .tt }) {} 100000 with
+  | .ok .tt => true
+  | _ => false
+#guard (Id.run (checkPrefixM (pure ()) 0 longQs .tt (List.replicate longLen { output := .tt }))).isSome
+#guard (produce 0 longQs .tt).map List.length == some longLen
+
 end Hex.VirtualSubst.Conformance
