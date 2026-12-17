@@ -749,7 +749,8 @@ theorem inverseFactors_map (head p : DensePoly E) :
       (DensePoly.divMod (DensePoly.Interpret.map f hz head)
         (DensePoly.monicize (DensePoly.gcd (DensePoly.Interpret.map f hz head)
           (DensePoly.Interpret.map f hz p)))).1 := by
-  simp only [inverseFactors]
+  rw [inverseFactors_eq]
+  dsimp only
   split
   · next hsize =>
     rw [← Scaled.map_gcd f hz hs hm hi, ← DensePoly.Interpret.map_monicize f hz hm hi]
@@ -953,7 +954,7 @@ theorem candidate_spec (a : Element context)
     exact hprod
   change context.evalPoly f hz h1 ha hs hm hnat hsign
     (inversePolynomial context.root.raw.head a.polynomial) = _
-  unfold inversePolynomial
+  rw [inversePolynomial_eq]
   dsimp only
   split
   · next hsize =>
