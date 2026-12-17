@@ -84,14 +84,16 @@ semantics. The reifier returns a `Sentence` with a kernel proof of
 `s.toProp ↔ goal`. This equivalence is proved, not definitional: moving terms
 across a comparison, clearing denominators and relating `ZPoly` evaluation to
 the source expression all need proofs. Each atom side and each bounded endpoint
-built from the variable, numerals, scientific literals, `+`, `-`, `*`, negation,
+built from the variable, numerals, scientific literals, casts to `ℝ` of natural,
+integer and rational literals (`n`, `-n`, quotients `a / b` of these, and
+`-(a / b)`), `+`, `-`, `*`, negation,
 natural powers and inversion or division by closed expressions that evaluate to nonzero constants
 is reflected as a `RealExpr`
 (`HexRCF/RealExpr.lean`). The kernel evaluates `RealExpr.check` on raw
 coefficient lists, and `RealExpr.check_sound` gives the scaled evaluation
 identity, with `RealExpr.denote` unfolding definitionally to the source
 expression. Only comparisons through the canonical real order are reflected.
-Other syntax (casts, unfolded definitions, closed coefficients outside this
+Other syntax (other casts, unfolded definitions, closed coefficients outside this
 grammar) falls back to `norm_num` scalar evaluation
 and the `rcf_ring` identity tactic.
 

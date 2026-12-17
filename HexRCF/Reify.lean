@@ -708,6 +708,58 @@ private meta abbrev Reflected := RealExpr × Expr × Option (DensePoly Rat × Ra
 yields the same `RealExpr` and literal pointers. -/
 private meta abbrev ReflectM := StateRefT (Std.HashMap Sym.ExprPtr (Option Reflected)) MetaM
 
+/-- The canonical instances of the literal types: the `OfNat` instance
+family, `Neg`, and (for `ℚ`) `HDiv`. The literal guards compare against these
+rather than synthesizing, so local instances cannot change a literal's value. -/
+private meta structure LitType where
+  ty : Expr
+  ofNat : Name
+  neg : Option Expr
+
+private meta def natType : LitType := ⟨mkConst ``Nat, ``instOfNatNat, none⟩
+private meta def intType : LitType :=
+  ⟨mkConst ``Int, ``instOfNat, some (q(-(2 : ℤ)) : Expr).getAppArgs[1]!⟩
+private meta def ratType : LitType :=
+  ⟨mkConst ``Rat, ``Rat.instOfNat, some (q(-(2 : ℚ)) : Expr).getAppArgs[1]!⟩
+
+/-- The value of a numeral of type `t` with its canonical instance. -/
+private meta def natLit? (t : LitType) (e : Expr) : Option Nat := do
+  let (``OfNat.ofNat, #[_, .lit (.natVal n), _]) := e.getAppFnArgs | none
+  let canonical := mkApp3 (mkConst ``OfNat.ofNat [Level.zero]) t.ty (mkRawNatLit n)
+    (mkApp (mkConst t.ofNat) (mkRawNatLit n))
+  if e == canonical then some n else none
+
+/-- The value of an integer literal `n` or `-n` of type `t`. -/
+private meta def intLit? (t : LitType) (e : Expr) : Option Int := do
+  if let some n := natLit? t e then return n
+  let (``Neg.neg, #[_, _, a]) := e.getAppFnArgs | none
+  let n ← natLit? t a
+  let neg ← t.neg
+  if e == mkApp3 (mkConst ``Neg.neg [Level.zero]) t.ty neg a then some (-n) else none
+
+/-- The value of a rational literal: an integer literal, a quotient `a / b` of
+integer literals, or the negation `-(a / b)` of such a quotient. The
+guard bounds the operands, which the kernel reduces, before dividing. -/
+private meta def ratLit? (e : Expr) : MetaM (Option Rat) := do
+  if let some z := intLit? ratType e then return some z
+  let div := (q((1 : ℚ) / 2) : Expr).getAppArgs[3]!
+  let quotient (e : Expr) : MetaM (Option Rat) := do
+    let (``HDiv.hDiv, #[_, _, _, _, a, b]) := e.getAppFnArgs | return none
+    let some m := intLit? ratType a | return none
+    let some n := intLit? ratType b | return none
+    let rat := mkConst ``Rat
+    let u := Level.zero
+    unless e == mkApp6 (mkConst ``HDiv.hDiv [u, u, u]) rat rat rat div a b do
+      return none
+    discard <| RawSize.check ⟨1, clog2 m.natAbs, clog2 n.natAbs⟩
+    return some ((m : Rat) / n)
+  if let some q ← quotient e then return some q
+  let (``Neg.neg, #[_, _, a]) := e.getAppFnArgs | return none
+  let some q ← quotient a | return none
+  let some neg := ratType.neg | return none
+  let canonical := mkApp3 (mkConst ``Neg.neg [Level.zero]) (mkConst ``Rat) neg a
+  return if e == canonical then some (-q) else none
+
 mutual
 /-- Reflect real polynomial syntax built from the canonical real instances.
 `x` is the bound variable, or `none` for closed endpoints. Anything else,
@@ -818,6 +870,21 @@ private meta partial def reflectStep (x : Option Expr) (input : Expr) :
       return some (.sci m neg e,
         mkApp3 (mkConst ``RealExpr.sci) (mkRawNatLit m) sign (mkRawNatLit e),
         some (DensePoly.C value, size))
+  | (``Nat.cast, #[ty, inst, n]) =>
+      unless ty == real && inst == (q(((0 : ℕ) : ℝ)) : Expr).getAppArgs[1]! do return none
+      let some k := natLit? natType n | return none
+      let size ← RawSize.check ⟨1, clog2 k, 0⟩
+      return some (.nat k, mkApp (mkConst ``RealExpr.nat) n, some (DensePoly.C (k : Rat), size))
+  | (``Int.cast, #[ty, inst, z]) =>
+      unless ty == real && inst == (q(((0 : ℤ) : ℝ)) : Expr).getAppArgs[1]! do return none
+      let some v := intLit? intType z | return none
+      let size ← RawSize.check ⟨1, clog2 v.natAbs, 0⟩
+      return some (.int v, mkApp (mkConst ``RealExpr.int) z, some (DensePoly.C (v : Rat), size))
+  | (``Rat.cast, #[ty, inst, r]) =>
+      unless ty == real && inst == (q(((0 : ℚ) : ℝ)) : Expr).getAppArgs[1]! do return none
+      let some v ← ratLit? r | return none
+      let size ← RawSize.check ⟨1, clog2 v.num.natAbs, clog2 v.den⟩
+      return some (.rat v, mkApp (mkConst ``RealExpr.rat) r, some (DensePoly.C v, size))
   | _ => return none
 end
 

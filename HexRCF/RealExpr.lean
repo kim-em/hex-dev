@@ -15,7 +15,8 @@ public section
 # Reflected real polynomial expressions
 
 `RealExpr` is the syntax of the real polynomial expressions that `rcf`
-accepts: one variable, numerals, scientific literals such as `0.5`, `+`, `-`, `*`,
+accepts: one variable, numerals, scientific literals such as `0.5`, casts of
+integer and rational literals, `+`, `-`, `*`,
 negation, natural powers, and inversion and division by expressions that evaluate to nonzero constants.
 `RealExpr.denote x e` is built from the same operations and instances as the
 source syntax, so a source expression is definitionally equal to the
@@ -40,7 +41,8 @@ inductive RealExpr where
   | zero
   /-- The numeral `1`. -/
   | one
-  /-- A numeral `n ≥ 2`, denoted through `Nat.cast`. -/
+  /-- A natural number through `Nat.cast`: a numeral `n ≥ 2`, or a cast
+  `((n : ℕ) : ℝ)` of a natural literal, including `0` and `1`. -/
   | nat (n : Nat)
   /-- Sum. -/
   | add (a b : RealExpr)
@@ -59,6 +61,10 @@ inductive RealExpr where
   /-- A scientific literal `OfScientific.ofScientific m s e`: `m / 10 ^ e` when
   `s`, and `m * 10 ^ e` otherwise. -/
   | sci (m : Nat) (s : Bool) (e : Nat)
+  /-- An integer cast `((z : ℤ) : ℝ)`. -/
+  | int (z : Int)
+  /-- A rational cast `((q : ℚ) : ℝ)`. -/
+  | rat (q : Rat)
 
 namespace RealExpr
 
@@ -68,7 +74,7 @@ noncomputable def denote (x : ℝ) (e : RealExpr) : ℝ :=
   RealExpr.rec (motive := fun _ => ℝ) x 0 1 (fun n => (n : ℝ))
     (fun _ _ a b => a + b) (fun _ _ a b => a - b) (fun _ _ a b => a * b)
     (fun _ a => -a) (fun _ n a => a ^ n) (fun _ a => a⁻¹) (fun _ _ a b => a / b)
-    (fun m s e => (OfScientific.ofScientific m s e : ℝ)) e
+    (fun m s e => (OfScientific.ofScientific m s e : ℝ)) (fun z => (z : ℝ)) (fun q => (q : ℝ)) e
 
 /-- Repeated product of a coefficient list. -/
 @[expose]
@@ -187,6 +193,8 @@ noncomputable def toRaw (e : RealExpr) : Option (List Int × Nat) :=
     (fun _ a => liftRaw invRaw a)
     (fun _ _ a b => bind2 a b divRaw)
     sciRaw
+    (fun z => some ([z], 1))
+    (fun q => some ([q.num], q.den))
     e
 
 /-- Accept `p` and scale `s` for `e` when `d · p = s · l` for the raw value
@@ -484,6 +492,18 @@ theorem toRaw_spec (x : ℝ) (e : RealExpr) : Represents x (denote x e) (toRaw e
           simp only [Nat.pow_eq, Int.ofNat_eq_natCast, Int.cast_natCast, mul_zero,
             add_zero] at h ⊢
           field_simp
+  | int z =>
+      refine some_spec Nat.one_pos ?_
+      rw [evalList_cons, evalList_nil, mul_zero, add_zero]
+      show ((1 : Nat) : ℝ) * (z : ℝ) = _
+      rw [Nat.cast_one, one_mul]
+  | rat q =>
+      refine some_spec q.den_pos ?_
+      rw [evalList_cons, evalList_nil, mul_zero, add_zero]
+      show (q.den : ℝ) * (q : ℝ) = _
+      have h : (q.den : ℝ) ≠ 0 := by exact_mod_cast q.den_pos.ne'
+      rw [Rat.cast_def]
+      field_simp
 
 /-- An accepted reflection gives the scaled evaluation identity of an atom. -/
 theorem check_sound (x : ℝ) (e : RealExpr) (p : ZPoly) (s : Nat)
