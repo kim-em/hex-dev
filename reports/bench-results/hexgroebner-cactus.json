@@ -1188,6 +1188,18 @@
       "order": 5894,
       "capsule": "raw/f4-cactus-8fa0ec991-4e86cb1684cf.tar.xz",
       "capsule_sha256": "9ae73426730d302a36f0240f0cb8f33aa44a1e744e2ece6aebae79e7139318f3"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "01669a676666ba6bef72002ecae8ce832a847279",
+      "commit": "296c93a8b2aaa6cec4f6cfd828b9cb999bf39876",
+      "pr": 11505,
+      "pr_commit": "296c93a8b2aaa6cec4f6cfd828b9cb999bf39876",
+      "subject": "perf(groebner): native symbolic closure loop (Part of #10987) (#11505)",
+      "date": "2026-12-17",
+      "order": 5895,
+      "capsule": "raw/f4-cactus-296c93a8b-5dc20dadbf33.tar.xz",
+      "capsule_sha256": "0a85881140d0059b6b7962355c459c177186d77fb3a51f79e1355ba8609c7551"
     }
   ],
   "comparators": {
