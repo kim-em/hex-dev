@@ -6,10 +6,10 @@
     "build": "copy CorpusKernel.lean, ScanCount.lean, ProdLookup.lean and CertNorm.lean into conformance/HexCoverings/ and append harness-lakefile.append to lakefile.lean (neither committed as source)",
     "run_pairs.sh": "run_pairs.sh <A> <B> <out prefix> <trials> [prop]: per trial and arm, hexcoverings_replay_time (KernelRefutations theorems and the nra goals of TacticTests), hexcoverings_corpus_kernel (the Collins and refutationAuto Covering refutations of every unsat corpus case, each kernel-checked as checkRefutationWith op n phi cert = true) and hexcoverings_replay_profile ONLY=0 CPUTIME=1 on imo1964p2.prop (the whole kernel check of nra's certificate, CPU time, fresh process); AB on even trials, BA on odd, pinned to the one core leased for the job",
     "scan-count.csv": "hexcoverings_scan_count on arm B: per exported certificate (Cert, Covering Collins, Covering McCallum) the sector children, their members, children with members out of order (walk falls back to checkSector) and member reads whose positional fact is another member's (readAt falls back to lookup)",
-    "cert-norm-A.csv, cert-norm-B.csv": "hexcoverings_cert_norm on each arm: hash of each exported certificate literal (raw) and of the certificate with members sorted and deduplicated and Covering req/certs sorted by literal text (norm)",
     "prod-lookup.csv": "hexcoverings_prod_lookup on arm B: per Covering refutation, the kernel time of every projection product check (Prod.check) and of its factor reads alone",
     "pairs-checkDegreeDrop, pairs-checkAtoms": "reports/data/hexcoverings-replay-lookups/run_pairs.sh <A> <B> <dir> 4 <bench> (hexcoverings_bench, compiled checker), summarized with that directory's analyze.py",
-    "fixture-diff.txt": "search.jsonl lines that changed and the cert-norm comparison"
+    "fixture-diff.txt": "search.jsonl lines that changed and the cert-norm comparison",
+    "cert-norm-A.csv, cert-norm-B.csv": "hexcoverings_cert_norm on each arm: hash of each exported certificate literal (raw); hash of the certificate with members sorted (repeats kept) and, for Covering, each product paired with the projection member it factors and each chain certificate with its required family, the pairs sorted (norm); and the number of children with repeated members (repeats)"
   },
   "schedule": "trial-major, AB on even trials and BA on odd, adjacent arms, one leased core (hexr -c 1). Every completed run is retained; no reruns.",
   "environment": {

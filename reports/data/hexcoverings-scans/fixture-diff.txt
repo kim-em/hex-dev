@@ -4,5 +4,6 @@ search.jsonl: lines that differ between a3c393f3a9 and this change
   sphere-product: fields ['refutationHash']; refutationBytes 4172607 -> 4172607
 cert-norm (80 exported certificates: Cert, Covering Collins, Covering McCallum, refutationAuto):
   raw hash differs: ['circle-parabola', 'sphere-product', 'two-circles']
-  order-normalized hash differs: none
+  normalized hash differs (members sorted with repeats kept; each product keyed by the projection member it factors and each chain certificate by its required family): none
+  children with repeated members: A 0 B 0
 KERNEL-SAME for KernelModels and KernelRefutations; FIXTURE-SAME HexCAD qe.jsonl.
