@@ -598,9 +598,9 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     return c
   if RingExpr.varBound r.expr > s.n then
     failWith (.variableOutOfRange (RingExpr.varBound r.expr - 1) s.n)
-  -- Normalization polls `Core.checkSystem` at every term of every product and
-  -- at every step of every power, and checks every power of a numeral literal
-  -- against the coefficient-bits guard before it runs.
+  -- Normalization polls `Core.checkSystem` at every term of the first factor of
+  -- every product and at every step of every power, and checks every power of
+  -- a numeral literal against the coefficient-bits guard before it runs.
   let poly ← normalizeM (liftM (Core.checkSystem "hex-reflect normalization" : MetaM Unit))
     (fun power => charge .coefficientBits power.bits power.describe) key.char? r.expr
   let some ts ← (polyTermsM s.n poly : MetaM _)
