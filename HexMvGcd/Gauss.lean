@@ -435,6 +435,8 @@ private theorem denseEraseLead_size_lt {p : DensePoly R} (hp : p ≠ 0) :
       grind
   omega
 
+/-- For nonzero `p` and `q`, erasing the leading term of `p * q` and subtracting
+`denseEraseLead p * q` leaves the leading term of `p` times `denseEraseLead q`. -/
 private theorem denseEraseLead_mul_identity {p q : DensePoly R}
     (hp : p ≠ 0) (hq : q ≠ 0) :
     denseEraseLead (p * q) - denseEraseLead p * q =
@@ -704,6 +706,7 @@ private theorem unit_of_dvd_unit {a b : R} (hab : a ∣ b)
     a * (q * u) = (a * q) * u := (Lean.Grind.Semiring.mul_assoc a q u).symm
     _ = 1 := hu
 
+/-- The content of a primitive dense polynomial is a unit. -/
 private theorem densePrimitive_content_unit {p : DensePoly R}
     (hp : DensePrimitive p) : ∃ u, denseContent p * u = 1 := by
   exact hp (denseContent p) (denseContent_dvd_coeff p)
@@ -1143,6 +1146,7 @@ private theorem scalarContent_mul_primitivePart
       LawfulGcdOps.exactDiv_cancel q (scalarContent p) hc,
       Lean.Grind.CommSemiring.mul_comm]
 
+/-- The primitive part of a nonzero polynomial has scalar content `1`. -/
 private theorem scalarContent_primitivePart
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -1190,6 +1194,7 @@ private theorem scalarContent_primitivePart
     _ = normalize d := hnorm.symm
     _ = 1 := LawfulGcdOps.normalize_unit d hisUnit
 
+/-- The primitive part of a nonzero polynomial is primitive. -/
 private theorem primitivePart_primitive
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]

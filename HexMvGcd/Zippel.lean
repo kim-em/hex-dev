@@ -548,12 +548,13 @@ def zippelConstGamma? {n : Nat} (f h : Coeffs n) : Option (List (Mono n × Int))
   some [(Mono.zero, Int.ofNat (Nat.gcd (content (f.back?.getD []))
     (content (h.back?.getD []))))]
 
-/-- The monic attempt: Zippel with the constant `γ` of `zippelConstGamma?`
-at each of `mains` in turn, on one prime each. Its images are the univariate
-gcds scaled to leading coefficient `γ`, which interpolate a multiple of the
-gcd exactly when its leading coefficient in the main variable is a constant.
-Otherwise an image is inconsistent, or the candidate fails the check, and
-the next main variable is tried. -/
+/-- The constant-leading-coefficient attempt: Zippel with the constant `γ` of
+`zippelConstGamma?` at each of `mains` in turn, on one prime each, returning the first
+certificate found. Its images are the univariate gcds scaled to leading coefficient `γ`.
+When the gcd's leading coefficient in the main variable is a constant, this normalization is
+valid at good images; unlucky images and reconstruction from a single prime can still make
+the attempt at that variable decline. A candidate is accepted only if it passes the checker
+`intCheckedCandidateM`; otherwise the next main variable is tried. -/
 def intZippelMonicLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {k : Nat} {cmp : Mono (k + 1) → Mono (k + 1) → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly (k + 1) Int cmp) :

@@ -531,8 +531,8 @@ theorem sqfGcdCof_eq {m : Nat} {cmp : Mono (m + 1) → Mono (m + 1) → Ordering
   · exact intGcdCofCommon_eq f h
   · exact intGcdCof_eq f h
 
-/-- Fold `intGcd` over `qs` from `acc`, returning `1` as soon as the running
-gcd is a unit. -/
+/-- Fold `intGcd` over `qs` from `acc`. An empty list returns `acc` unchanged; while a
+coefficient remains to be folded, a unit running gcd short-circuits the fold to `1`. -/
 def gcdFold [IsMonomialOrder cmp] (acc : MvPoly n Int cmp) :
     List (MvPoly n Int cmp) → MvPoly n Int cmp
   | [] => acc

@@ -533,8 +533,9 @@ private theorem yunState_terminal [NatNoZero R]
     target = polyNormalize target := state.normalized.symm
     _ = 1 := polyNormalize_unit target htargetUnit
 
-/-- With fuel exceeding the total degree of `source`, the product of the factors emitted by
-Yun's loop equals the remaining target of the invariant. -/
+/-- Correctness of the emitted product: for nonzero `source`, positive multiplicity `k`, a
+`YunState` whose target divides `source`, and `source.totalDegree < k + fuel`, the product
+`yunContribution i fuel k b d` of the factors Yun's loop emits equals the target. -/
 private theorem yunContribution_correct [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
@@ -623,6 +624,8 @@ private theorem yunContribution_correct [NatNoZero R]
         · rw [ite_eq_right hunitFactor, htail, hfactorTarget]
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- The product of the factors returned by `yunLoop` is the product of the reversed accumulator
+times `yunContribution` for the same fuel, multiplicity, `b` and `d`. -/
 private theorem yunLoop_product [NatNoZero R] [IsMonomialOrder cmp]
     (i : Fin n) (fuel k : Nat) (b d : MvPoly n R cmp)
     (acc : List (SqfFactor n R cmp)) :
@@ -644,6 +647,8 @@ private theorem yunLoop_product [NatNoZero R] [IsMonomialOrder cmp]
           grind
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- `yunLoop` with accumulator `acc` returns `acc.reverse` followed by the factors it returns
+from the empty accumulator. -/
 private theorem yunLoop_acc [NatNoZero R] [IsMonomialOrder cmp]
     (i : Fin n) (fuel k : Nat) (b d : MvPoly n R cmp)
     (acc : List (SqfFactor n R cmp)) :
@@ -663,6 +668,8 @@ private theorem yunLoop_acc [NatNoZero R] [IsMonomialOrder cmp]
           rw [ih]
           simp
 
+/-- Properties of one factor emitted by Yun's loop: `factor` is squarefree, primitive and
+nonconstant, divides `b`, and is coprime to the next layer `nextB`. -/
 private structure YunEntryProps
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -673,6 +680,8 @@ private structure YunEntryProps
   divides : factor ∣ b
   coprime_next : ∀ e, e ∣ factor → e ∣ nextB → polyIsUnit e = true
 
+/-- At a `YunState` with positive multiplicity, a nonunit `gcd b d` satisfies `YunEntryProps`
+with next layer `quotient b (gcd b d)`. -/
 private theorem yunEntryProps [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
@@ -767,6 +776,8 @@ private structure YunFactors
   pairwise : factors.Pairwise fun left right =>
     ∀ d, d ∣ left.factor → d ∣ right.factor → polyIsUnit d = true
 
+/-- From a `YunState` with positive multiplicity, the factors returned by `yunLoop` from the
+empty accumulator satisfy `YunFactors b`, for every fuel. -/
 private theorem yunLoop_properties [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
@@ -873,6 +884,9 @@ private theorem yunLoop_properties [NatNoZero R]
                       (htail.divides candidate hcandidate))
                 · exact htail.pairwise }
 
+/-- The first step of Yun's algorithm: for nonzero, primitive, normalized `p` with `x_i`-content
+`1`, dividing `p` and `∂ᵢ p` by `gcd p (∂ᵢ p)` gives a `YunState` at multiplicity `1` with
+target `p` and residual `gcd p (∂ᵢ p)`. -/
 private theorem yunInitialState [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
@@ -931,6 +945,8 @@ private theorem yunInitialState [NatNoZero R]
     rw [hexpressionEq] at heExpression
     exact heExpression
 
+/-- For nonzero, primitive, normalized `p` with `x_i`-content `1`, the factors from Yun's loop
+with fuel `p.totalDegree + 1` satisfy `FactorProperties` and each has `x_i`-content `1`. -/
 private theorem yunInitialProperties [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order] [IsMonomialOrder order]
@@ -972,6 +988,8 @@ private theorem yunInitialProperties [NatNoZero R]
     exact Hex.dvdTrans (hyun.divides factor hfactor) hbP
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- Embedding lower-arity factors as constants in `x_i` via `constIn` preserves
+`FactorProperties`, keeping multiplicities. -/
 private theorem liftProperties
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -1028,6 +1046,8 @@ private theorem liftProperties
         exact hprops.nonconstant factor hfactor (isConst_of_constIn i hconst)
       pairwise := hpairwise }
 
+/-- Lower-arity factors satisfying `FactorProperties`, embedded as constants in `x_i`, are
+coprime to every factor whose `x_i`-content is `1`. -/
 private theorem cross_lift_main
     {m : Nat}
     {order : Mono (m + 1) → Mono (m + 1) → Ordering}
@@ -1106,6 +1126,8 @@ private def ReverseSortedMultiplicities
   factors.Pairwise fun left right => right.multiplicity < left.multiplicity
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- If the accumulator has multiplicities below `k` in strictly decreasing order, then the
+factors returned by `yunLoop` from multiplicity `k` have strictly increasing multiplicities. -/
 private theorem sorted_yunLoop [NatNoZero R] [IsMonomialOrder cmp]
     (i : Fin n) (fuel k : Nat) (b d : MvPoly n R cmp)
     (acc : List (SqfFactor n R cmp))
@@ -1368,6 +1390,8 @@ private theorem positive_sqfOps [NatNoZero R] (m : Nat)
               · simp [PositiveMultiplicities]
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
+/-- The factors of the squarefree decomposition by `sqfOps` are listed in strictly increasing
+order of multiplicity. -/
 private theorem sorted_sqfOps [NatNoZero R] (m : Nat)
     (order : Mono m → Mono m → Ordering) [IsMonomialOrder order]
     (p : MvPoly m R order) :
@@ -1502,6 +1526,8 @@ private theorem split_content_of_const [IsMonomialOrder cmp]
   rw [hone, MvPoly.mul_one] at hrestore
   exact hrestore
 
+/-- The squarefree decomposition by `sqfOps` reconstructs its input: the content constant times
+the product of the factor powers is `p`. -/
 private theorem product_sqfOps [NatNoZero R] (m : Nat)
     (order : Mono m → Mono m → Ordering) [IsMonomialOrder order]
     (p : MvPoly m R order) :

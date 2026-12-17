@@ -1290,6 +1290,8 @@ structure Cert.SoundOpsAt (R : Type u) [Lean.Grind.CommRing R]
         (∀ q ∈ coeffs, cert.value ∣ q) ∧
           ∀ d, (∀ q ∈ coeffs, d ∣ q) → d ∣ cert.value
 
+/-- Maximality of a checked gcd: if `f = g * cofL` and `h = g * cofR` with coprime cofactors,
+then every common divisor of `f` and `h` divides `g`. -/
 private theorem checkedGcd_greatest {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1305,8 +1307,10 @@ private theorem checkedGcd_greatest {n : Nat} {R : Type u}
   rw [hh] at hdh
   exact CoprimeCancelLaws.cancel_coprime g cofL cofR d hcop hdf hdh
 
-/-- Soundness of gcd replay: if the cofactors pass a sound coprimality checker, the certified
-gcd and cofactors form a gcd result for `f` and `h`, including maximality. -/
+/-- Soundness of gcd replay: if `checkGcdUsing check` accepts, that is, both product identities
+`cert.gcd * cert.cofL = f` and `cert.gcd * cert.cofR = h` and the normalization
+`polyNormalize cert.gcd = cert.gcd` replay and the cofactors pass the sound coprimality
+checker `check`, then the certificate is a gcd result for `f` and `h`, including maximality. -/
 private theorem checkGcdUsing_sound {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -2221,6 +2225,8 @@ private theorem certCheckOps_sound {R : Type u} {E : Cert.Leaves.{v}}
               (leafSound (n + 1) cmp) hc) hc)
           hc
 
+/-- Soundness of the leaf-free integer coprimality replay: an accepted `Cert.NoLeaves`
+coprimality certificate shows that `f` and `h` are coprime. -/
 private theorem checkNoLeaves_sound {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {f h : MvPoly n Int cmp} {cert : Cert.Coprime Int Cert.NoLeaves n cmp}
@@ -2275,6 +2281,8 @@ private theorem rat_C_mul_C {n : Nat}
   change monomial Mono.zero a * monomial Mono.zero b = monomial Mono.zero (a * b)
   rw [monomial_mul_monomial, Mono.zero_mul]
 
+/-- Divisibility is unaffected by a nonzero rational scalar: if `f = C s * p` with `s ≠ 0`
+and `d ∣ f`, then `d ∣ p`. -/
 private theorem dvd_of_rat_scale_dvd {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {s : Rat} (hs : s ≠ 0) {p f d : MvPoly n Rat cmp}

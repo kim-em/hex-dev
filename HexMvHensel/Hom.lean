@@ -69,9 +69,6 @@ theorem C_zero : DensePoly.C (0 : S) = 0 := by
   rw [DensePoly.coeff_C, DensePoly.coeff_zero]
   by_cases hk : k = 0 <;> simp [hk] <;> rfl
 
-/-- The dense constant embedding sends `1` to the unit polynomial. -/
-theorem C_one : DensePoly.C (1 : S) = 1 := rfl
-
 /-- The dense variable `X`. -/
 abbrev dX : DensePoly S := DensePoly.monomial 1 1
 

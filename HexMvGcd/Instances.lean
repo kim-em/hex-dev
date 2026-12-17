@@ -27,12 +27,16 @@ namespace Hex
 
 /-! # Integers -/
 
+/-- `GcdOps` on `Int`: the nonnegative gcd, truncating division, the units `±1`, and the
+sign that makes an integer nonnegative. -/
 @[reducible] instance instGcdOpsInt : GcdOps Int where
   gcd a b := (Int.gcd a b : Int)
   exactDiv a b := a / b
   isUnit a := decide (a = 1 ∨ a = -1)
   normUnit a := if a < 0 then -1 else 1
 
+/-- `BezoutOps` on `Int`: the `GcdOps Int` operations, with Bézout coefficients from the
+extended Euclidean algorithm `HexArith.Int.extGcd`. -/
 instance instBezoutOpsInt : BezoutOps Int where
   gcd := GcdOps.gcd
   exactDiv := GcdOps.exactDiv
@@ -141,12 +145,16 @@ def ratXgcd (a b : Rat) : Rat × Rat :=
   else
     (a⁻¹, 0)
 
+/-- `GcdOps` on the field `Rat`: the gcd is `0` when both inputs vanish and `1` otherwise,
+every nonzero element is a unit, and `normUnit` is the inverse of a nonzero element. -/
 @[reducible] instance instGcdOpsRat : GcdOps Rat where
   gcd a b := if a = 0 ∧ b = 0 then 0 else 1
   exactDiv a b := a / b
   isUnit a := decide (a ≠ 0)
   normUnit a := if a = 0 then 1 else a⁻¹
 
+/-- `BezoutOps` on `Rat`: the field `GcdOps Rat` operations, with Bézout coefficients
+from `ratXgcd`. -/
 instance instBezoutOpsRat : BezoutOps Rat where
   gcd := GcdOps.gcd
   exactDiv := GcdOps.exactDiv
@@ -282,6 +290,8 @@ instance instDvdZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
     Dvd (@ZMod64 p hp) where
   dvd a b := ∃ c, b = a * c
 
+/-- `GcdOps` on `ZMod64 p`, treated as a field: the gcd is `0` when both inputs vanish and
+`1` otherwise, every nonzero element is a unit, and `normUnit` is the inverse. -/
 @[reducible] instance instGcdOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
     GcdOps (@ZMod64 p hp) where
   gcd a b := if a = 0 ∧ b = 0 then 0 else 1
@@ -289,6 +299,8 @@ instance instDvdZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
   isUnit a := decide (a ≠ 0)
   normUnit a := if a = 0 then 1 else a⁻¹
 
+/-- `BezoutOps` on `ZMod64 p`: the field `GcdOps` operations, with Bézout coefficients
+from `ZMod64.fieldXgcd`. -/
 instance instBezoutOpsZMod64 {p : Nat} [hp : ZMod64.Bounds p] :
     BezoutOps (@ZMod64 p hp) where
   gcd := GcdOps.gcd
@@ -701,6 +713,8 @@ instance instCommRingFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
     Lean.Grind.CommRing (@FpPoly p hp) :=
   Hex.instGrindCommRingDensePoly
 
+/-- `GcdOps` on `FpPoly p`: the monic Euclidean gcd `FpPoly.normalizedGcd`, Euclidean
+division, the nonzero constants as units, and `FpPoly.normUnit` making a polynomial monic. -/
 @[reducible] instance instGcdOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
     GcdOps (@FpPoly p hp) where
   gcd := FpPoly.normalizedGcd
@@ -708,6 +722,8 @@ instance instCommRingFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
   isUnit f := decide (f.size = 1)
   normUnit := FpPoly.normUnit
 
+/-- `BezoutOps` on `FpPoly p`: the `GcdOps` operations, with Bézout coefficients from the
+extended Euclidean algorithm scaled to the monic gcd (`FpPoly.normalizedXgcd`). -/
 instance instBezoutOpsFpPoly {p : Nat} [hp : ZMod64.Bounds p] :
     BezoutOps (@FpPoly p hp) where
   gcd := GcdOps.gcd

@@ -96,6 +96,8 @@ class GcdProducer (R : Type u) [Lean.Grind.CommRing R] where
 @[instance_reducible] def noFastProducer {R : Type u} [Lean.Grind.CommRing R] : GcdProducer R where
   propose := fun _ _ cfg _ _ => ⟨none, cfg.rand⟩
 
+/-- Low-priority default `GcdProducer` for every commutative ring: `noFastProducer`, which
+proposes nothing, so the dispatcher falls through to the checked PRS route. -/
 instance (priority := 10) instNoFastProducer {R : Type u} [Lean.Grind.CommRing R] :
     GcdProducer R := noFastProducer
 

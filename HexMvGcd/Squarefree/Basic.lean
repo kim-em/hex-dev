@@ -854,6 +854,8 @@ private theorem sqfBinomSum_top_succ {S : Type u}
   rw [htop]
   exact Lean.Grind.AddCommMonoid.add_zero _
 
+/-- The binomial theorem for `sqfPow`: `(a + b) ^ degree` is the sum of the terms
+`choose degree k * a ^ (degree - k) * b ^ k` for `k ≤ degree`. -/
 private theorem sqfPow_add_binom {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree : Nat) :
     sqfPow (a + b) degree = sqfBinomSum a b degree (degree + 1) := by
@@ -1037,6 +1039,7 @@ private theorem termSum_map_add_prime {S : Type u}
             (Mono.scale prime term.1, term.2 ^ prime))
       rw [pow_add_prime hprime hcharPoly, mvMonomial_pow, ih]
 
+/-- A chosen `prime`-th root of `a` in a ring where every element has a `prime`-th root. -/
 private noncomputable def perfectCoeffRoot {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat}
     (hperfect : ∀ a : S, ∃ b : S, b ^ prime = a) (a : S) : S :=
@@ -1097,6 +1100,8 @@ private theorem fractionMap_termSum
       rw [fractionMap_add, fractionMap_monomial, ih]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- When `prime` is a prime that vanishes in the fraction field and every partial derivative of
+`p` is zero, every exponent of every term of `p` is divisible by `prime`. -/
 private theorem exponent_dvd_of_derivatives_zero
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1134,6 +1139,9 @@ private theorem exponent_dvd_of_derivatives_zero
     (fun h => Lean.Grind.Field.zero_ne_one h.symm) hcastF
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If `prime` is a prime vanishing in the fraction field, every element of the fraction field
+has a `prime`-th root, and every partial derivative of `p` is zero, then
+`perfectPolyRoot hperfect p` is a `prime`-th root of `fractionMap p`. -/
 private theorem perfectPolyRoot_pow
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)

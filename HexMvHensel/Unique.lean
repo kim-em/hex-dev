@@ -525,6 +525,7 @@ theorem nonMainDegree_mul (i : Fin (n + 1)) (a b : Mono (n + 1)) :
   unfold Mono.degreeOf
   exact Mono.getElem_mul a b _
 
+/-- A left fold adding `f ab` over a list on which `f` vanishes returns its starting value. -/
 private theorem foldl_coeff_zero {l : List (Mono (n + 1) × Mono (n + 1))}
     {f : Mono (n + 1) × Mono (n + 1) → Int} (h : ∀ ab ∈ l, f ab = 0) :
     ∀ acc, l.foldl (fun acc ab => acc + f ab) acc = acc := by
@@ -847,6 +848,8 @@ private theorem prod_origin_of_ne {m : Mono n} (hm : m ≠ Mono.zero) :
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hj
   rw [hk, Lean.Grind.Semiring.pow_succ, Int.mul_zero]
 
+/-- Evaluating at the origin a term list with no constant term adds nothing to the starting
+value: each term `c * x ^ m` with `m ≠ 0` evaluates to `0`. -/
 private theorem foldl_origin_off {L : List (Mono n × Int)}
     (h : ∀ t ∈ L, t.1 ≠ Mono.zero) :
     ∀ acc : Int, L.foldl
@@ -860,6 +863,8 @@ private theorem foldl_origin_off {L : List (Mono n × Int)}
         Int.add_zero]
       exact ih (fun x hx => h x (List.mem_cons_of_mem t hx)) acc
 
+/-- Evaluating at the origin a term list with distinct monomials adds exactly the coefficient of
+its constant term `t₀` to the starting value. -/
 private theorem foldl_origin_on {L : List (Mono n × Int)}
     (hnd : (L.map Prod.fst).Nodup) {t₀ : Mono n × Int} (ht₀ : t₀ ∈ L)
     (hzero : t₀.1 = Mono.zero) :

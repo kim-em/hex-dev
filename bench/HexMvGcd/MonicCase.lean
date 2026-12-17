@@ -8,7 +8,7 @@ import HexMvGcd
 
 /-!
 A sparse 13-variable pair whose gcd is monic in its variables but whose
-leading coefficients are not single terms in any variable (#11641). The two
+leading coefficients are not single terms in any variable. The two
 inputs are the constant and linear coefficients, in one variable, of a
 14-variable polynomial from a real-arithmetic decision problem; their gcd is
 `X 1 + X 4`. The heuristic gcd declines the pair on its bit budget, so it

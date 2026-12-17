@@ -90,6 +90,8 @@ theorem sqfProduct_cons (factor : SqfFactor n R cmp)
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- Merging `entry` into a factor list multiplies its product by
+`entry.factor ^ entry.multiplicity`. -/
 private theorem sqfProduct_merge (entry : SqfFactor n R cmp)
     (factors : List (SqfFactor n R cmp)) :
     sqfProduct (mergeSqfFactor entry factors) =
@@ -1063,6 +1065,8 @@ def SortedMultiplicities (factors : List (SqfFactor n R cmp)) : Prop :=
 
 omit [DecidableEq R] [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [LawfulBezoutOps R] [GcdProducer R] in
+/-- Merging an entry of multiplicity above `bound` into factors with multiplicities above `bound`
+keeps all multiplicities above `bound`. -/
 private theorem above_merge (bound : Nat) (entry : SqfFactor n R cmp)
     (hentry : bound < entry.multiplicity) {factors : List (SqfFactor n R cmp)}
     (hfactors : MultiplicitiesAbove bound factors) :
@@ -1079,6 +1083,8 @@ private theorem above_merge (bound : Nat) (entry : SqfFactor n R cmp)
 
 omit [DecidableEq R] [Dvd R] [BezoutOps R] [LawfulGcdOps R]
     [LawfulBezoutOps R] [GcdProducer R] in
+/-- Merging an entry into factors listed in strictly increasing order of multiplicity keeps
+them in strictly increasing order. -/
 private theorem sorted_merge (entry : SqfFactor n R cmp)
     {factors : List (SqfFactor n R cmp)}
     (hfactors : SortedMultiplicities factors) :

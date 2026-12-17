@@ -92,10 +92,6 @@ theorem diophantinePrefix_bounded {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat
         decide_eq_true_eq] at hb
       exact ⟨hb.1.symm, hb.2⟩
 
-/-- The zero coefficient is always a `Residue`. -/
-theorem residue_zero (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) (N : Nat)
-    (u : Mono (n + 1)) : Residue q i d N u 0 := Or.inl rfl
-
 /-- One EEZ stage keeps every coefficient off the axis and the top row a
 symmetric residue in the box. -/
 theorem stage_reduced {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}

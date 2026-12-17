@@ -46,6 +46,9 @@ private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}
 @[instance_reducible] private def decliningProducer : GcdProducer Int where
   propose := fun _ _ _ f h => ⟨none, observedRand f h⟩
 
+/-- A producer that always proposes gcd `1` with the inputs themselves as cofactors and a `.unit`
+coprimality certificate, which the checker rejects when the inputs share a nonunit factor;
+its random state is `observedRand f h`. -/
 @[instance_reducible] private def rejectingProducer : GcdProducer Int where
   propose := fun _ _ _ f h =>
     ⟨some (.mk 1 f h .unit), observedRand f h⟩

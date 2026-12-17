@@ -97,6 +97,8 @@ private def contentTrace {R : Type u} {cmp : Mono n → Mono n → Ordering}
       let tail := contentTrace produce step.gcd qs
       (tail.1, step :: tail.2)
 
+/-- The reverse-accumulator fold over `coeffs` agrees with `contentTrace`: it ends at the same
+running gcd, and its reversed step list is `done.reverse` followed by the traced steps. -/
 private theorem contentFold_eq_trace {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
@@ -118,6 +120,8 @@ private theorem contentFold_eq_trace {R : Type u}
       rw [ih]
       simp [List.append_assoc]
 
+/-- `contentCertWith produce coeffs` is the content certificate assembled from
+`contentTrace produce 0 coeffs`. -/
 private theorem contentCertWith_eq_trace {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] [Lean.Grind.CommRing R]
@@ -131,6 +135,8 @@ private theorem contentCertWith_eq_trace {R : Type u}
     (fun pair => ContentCert.ofSteps pair.1 pair.2)
     (contentFold_eq_trace produce coeffs 0 [])
 
+/-- If every certificate from `produce` passes `check`, then the steps traced by
+`contentTrace` from `acc` pass `checkContentSteps`. -/
 private theorem contentTrace_checks {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]

@@ -98,6 +98,8 @@ private theorem modDiff_mul {a b c d : Int} {m : Nat}
     (Int.dvd_mul_of_dvd_left (Int.dvd_of_emod_eq_zero hab))
     (Int.dvd_mul_of_dvd_right (Int.dvd_of_emod_eq_zero hcd))
 
+/-- Summing termwise congruent terms modulo `m` onto congruent starting values gives congruent
+sums: the two left folds of `acc + f x` and `acc + g x` agree modulo `m`. -/
 private theorem foldlModDiff {A : Type} (xs : List A) (f g : A → Int)
     {a b : Int} {m : Nat} (hab : (a - b) % (m : Int) = 0)
     (hfg : ∀ x, x ∈ xs → (f x - g x) % (m : Int) = 0) :

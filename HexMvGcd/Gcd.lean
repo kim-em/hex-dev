@@ -18,9 +18,11 @@ set_option backward.proofsInPublic true
 /-!
 Public multivariate gcd, content, and primitive-part API.
 
-This milestone exposes the deterministic checked PRS route. Later fast
-producers may propose certificates, but every public result remains gated by
-the same checker and falls back here.
+A `GcdProducer` instance for the coefficient ring may propose certificates
+from fast routes (over the integers: the heuristic gcd, Brown's modular gcd
+and Zippel's sparse interpolation). Every public result is accepted only after
+the certificate checker replays it, and the deterministic checked PRS route
+defined here is the fallback.
 -/
 
 namespace Hex.MvPoly
@@ -29,6 +31,8 @@ universe u
 
 variable {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
 
+/-- A certificate restored by `restoreStructural?` passes `checkGcd` against the original
+inputs `f` and `h`. -/
 private theorem restore_checks [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R]
@@ -44,6 +48,9 @@ private theorem restore_checks [IsMonomialOrder cmp]
       exact hc
   · contradiction
 
+/-- Every branch of the dispatcher `gcdCertWith` returns a certificate that passes `checkGcd`
+against its inputs: a checked route-0 certificate, a certificate restored through
+`restoreStructural?`, or the PRS certificate `prsCert f h`. -/
 private theorem gcdCertWith_checksCore [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
@@ -507,6 +514,8 @@ def lcm [IsMonomialOrder cmp]
 polynomial `GcdOps.isUnit` spelling.  The lawful instance is assembled from
 those contracts below. -/
 
+/-- Executable `GcdOps` on `MvPoly`: `gcd` is the checked dispatcher, `exactDiv` is
+`quotient`, and units and unit normalization are `polyIsUnit` and `polyNormUnit`. -/
 instance instGcdOpsMvPoly [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [BezoutOps R]

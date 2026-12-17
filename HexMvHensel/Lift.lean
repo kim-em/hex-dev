@@ -1750,7 +1750,7 @@ def liftWith (cfg : Config) (inp : Input n cmp cmp') :
     Except Failure (Cert n cmp) :=
   liftWithAux cfg.doublings inp
 
-/-! # Phase-1 correctness API -/
+/-! # Correctness of `lift` -/
 
 /-- Every certificate returned by `lift` passes the independent checker. -/
 theorem lift_checks {inp : Input n cmp cmp'} {cert : Cert n cmp}

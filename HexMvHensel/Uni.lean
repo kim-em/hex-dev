@@ -212,6 +212,8 @@ def remUnit? (q : Nat) (f g : ZPoly) : Option ZPoly :=
     | none => none
     | some invLead => some (remUnitAux q g invLead (f.size + 1) f)
 
+/-- The remainder loop `remUnitAux` returns a polynomial with symmetric-canonical coefficients
+modulo `q`. -/
 private theorem remUnitAux_symCanonical (q : Nat) (hq : 0 < q)
     (g : ZPoly) (invLead : Int) (fuel : Nat) (r : ZPoly) :
     UniSymCanonical q (remUnitAux q g invLead fuel r) := by
@@ -224,6 +226,8 @@ private theorem remUnitAux_symCanonical (q : Nat) (hq : 0 < q)
       · exact reduceUni_symCanonical q hq r
       · exact ih _
 
+/-- The remainder `remUnit? q f g`, defaulting to `0`, has symmetric-canonical coefficients
+modulo `q`. -/
 private theorem remUnit_canonical (q : Nat) (hq : 0 < q)
     (f g : ZPoly) : UniSymCanonical q ((remUnit? q f g).getD 0) := by
   unfold remUnit?
@@ -248,6 +252,8 @@ def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly :=
   solveUniGo q c images witness
 
+/-- When the witness list has the same length as the images, every entry of
+`solveUniGo q c images witness` has symmetric-canonical coefficients modulo `q`. -/
 private theorem solveUniGo_symCanonical (q : Nat) (hq : 0 < q)
     (c : ZPoly) {images witness : List ZPoly}
     (hlen : witness.length = images.length) (j : Nat)

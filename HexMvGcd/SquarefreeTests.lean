@@ -100,12 +100,17 @@ end Generic
 
 /- The shadowing casts below are deliberately inert for the squarefree API.
 These checks must keep compiling and evaluating identically with them in scope. -/
+/-- A shadowing `NatCast Int` that sends every natural number to `1`. -/
 @[expose, instance_reducible] def badIntCast : NatCast Int := ⟨fun _ => 1⟩
+/-- A shadowing `NatCast Rat` that sends every natural number to `1`. -/
 @[expose, instance_reducible] def badRatCast : NatCast Rat := ⟨fun _ => 1⟩
 
+/-- The univariate integer polynomial ring used by these tests. -/
 abbrev P := MvPoly 1 Int Mono.lex
+/-- The univariate rational polynomial ring used by these tests. -/
 abbrev Q := MvPoly 1 Rat Mono.lex
 
+/-- The square `(x + 1) * (x + 1)`, which is not squarefree. -/
 @[expose] def repeated : P := (X 0 + 1) * (X 0 + 1)
 
 /-- The low-level derivative accepts a caller-selected cast. -/
@@ -196,6 +201,7 @@ end CastTests
 
 namespace OrderRegression
 
+/-- Trivariate integer polynomials under the graded lexicographic order. -/
 abbrev P := MvPoly 3 Int Mono.grlex
 
 /-- Recursive content normalization and the caller's monomial order may choose

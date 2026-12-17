@@ -18,6 +18,8 @@ Lawful gcd operations for the integer-polynomial kernel.
 
 namespace Hex
 
+/-- `GcdOps` on `ZPoly`: `ZPoly.gcd`, exact division by `ZPoly.divExact?` (zero when it
+fails), the units `±1`, and the sign that makes the leading coefficient positive. -/
 instance instGcdOpsZPoly : GcdOps ZPoly where
   gcd := ZPoly.gcd
   exactDiv f g := (ZPoly.divExact? f g).getD 0

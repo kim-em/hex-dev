@@ -159,6 +159,7 @@ def kronecker (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ) :
 
 variable {i : Fin (n + 1)} {md : ℕ} {sd : Fin n → ℕ}
 
+/-- The Kronecker substitution sends the monomial `c * x ^ s` to `C c * X ^ kroneckerExp s`. -/
 theorem kronecker_monomial (s : Fin (n + 1) →₀ ℕ) (c : ℤ) :
     kronecker i md sd (monomial s c) = Polynomial.C c * Polynomial.X ^ kroneckerExp i md sd s := by
   rw [kronecker, aeval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
@@ -167,6 +168,8 @@ theorem kronecker_monomial (s : Fin (n + 1) →₀ ℕ) (c : ℤ) :
   refine Finset.prod_congr rfl fun v _ => ?_
   rw [← _root_.pow_mul, mul_comm]
 
+/-- The `k`-th coefficient of the Kronecker substitution of `P` is the sum of the coefficients
+of `P` at the exponents `t` with `kroneckerExp t = k`. -/
 theorem coeff_kronecker (P : MvPolynomial (Fin (n + 1)) ℤ) (k : ℕ) :
     (kronecker i md sd P).coeff k =
       ∑ t ∈ P.support, if k = kroneckerExp i md sd t then P.coeff t else 0 := by
@@ -189,6 +192,8 @@ theorem coeff_kronecker_of_box {P : MvPolynomial (Fin (n + 1)) ℤ}
     rw [kroneckerExp_inj hs (hP t ht) h]
     exact ht
 
+/-- Every exponent in the support of the Kronecker substitution of `P` is the Kronecker
+exponent of a monomial in the support of `P`. -/
 private theorem support_kronecker_subset (P : MvPolynomial (Fin (n + 1)) ℤ) :
     (kronecker i md sd P).support ⊆ P.support.image (kroneckerExp i md sd) := by
   intro k hk
@@ -212,6 +217,8 @@ theorem l2norm_kronecker {P : MvPolynomial (Fin (n + 1)) ℤ}
   refine Finset.sum_congr rfl fun t ht => ?_
   rw [coeff_kronecker_of_box hP (hP t ht)]
 
+/-- If every monomial of `P` has Kronecker exponent at most `D`, then the Kronecker
+substitution of `P` has degree at most `D`. -/
 theorem natDegree_kronecker_le {P : MvPolynomial (Fin (n + 1)) ℤ} {D : ℕ}
     (h : ∀ t ∈ P.support, kroneckerExp i md sd t ≤ D) :
     (kronecker i md sd P).natDegree ≤ D := by
@@ -220,6 +227,8 @@ theorem natDegree_kronecker_le {P : MvPolynomial (Fin (n + 1)) ℤ} {D : ℕ}
   rw [kronecker_monomial]
   exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (h t ht)
 
+/-- The Kronecker substitution of a nonzero polynomial supported in the degree box is
+nonzero. -/
 theorem kronecker_ne_zero {P : MvPolynomial (Fin (n + 1)) ℤ}
     (hP : ∀ t ∈ P.support, InBox i md sd t) (h : P ≠ 0) :
     kronecker i md sd P ≠ 0 := by

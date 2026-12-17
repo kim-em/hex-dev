@@ -187,7 +187,8 @@ def exponentDoubles : Bool :=
 
 #guard exponentDoubles
 
-/- The ticked lift returns the same certificate or the same failure as `lift`. -/
+/-- The ticked `liftM` agrees with `lift` on `inp`: both succeed with the same factors, or both
+fail at reconstruction with the same error data. -/
 def tickedAgrees (inp : Input k Mono.lex Mono.lex) : Bool :=
   match lift inp, Id.run (liftM (pure PUnit.unit) inp) with
   | .ok a, .ok b => a.factors == b.factors

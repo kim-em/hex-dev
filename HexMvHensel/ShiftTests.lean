@@ -35,10 +35,14 @@ def directShiftAll {n : Nat} (a : Fin n → Int)
     (p : MvPoly n Int Mono.lex) : MvPoly n Int Mono.lex :=
   MvPoly.subst (fun j => X j + C (a j)) p
 
+/-- Direct substitution reference for the affine shift by `shiftVar i a`, which fixes `x_i` and
+adds to every other variable the matching entry of `a`. -/
 def directShift {n : Nat} (i : Fin (n + 1)) (a : Fin n → Int)
     (p : MvPoly (n + 1) Int Mono.lex) : MvPoly (n + 1) Int Mono.lex :=
   MvPoly.subst (shiftVar i a) p
 
+/-- Direct reference for the univariate image in `x_i`: each `x_i`-coefficient of `p` is
+evaluated at the point `a` of the remaining variables. -/
 def directImage {n : Nat} (i : Fin (n + 1)) (a : Fin n → Int)
     (p : MvPoly (n + 1) Int Mono.lex) : DensePoly Int :=
   let view := MvPoly.toUnivariate i Mono.lex p

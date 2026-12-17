@@ -30,6 +30,8 @@ private instance : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
 
 private def r (v : Nat) : F := ZMod64.ofNat P.m v
 
+/-- The power sums `∑ᵢ cs[i] * nodes[i] ^ e` for `e < count`: the right-hand side of the
+transposed Vandermonde system with unknowns `cs`. -/
 private def powerSums (nodes cs : Array F) (count : Nat) : Array F :=
   (List.range count).toArray.map fun e =>
     (List.range nodes.size).foldl (fun s i => s + cs.getD i 0 * nodes.getD i 0 ^ e) 0

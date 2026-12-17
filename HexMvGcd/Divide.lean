@@ -279,6 +279,9 @@ theorem leadingTerm_mul [LawfulGcdOps R]
   leadingTerm_mul_of_no_zero_div LawfulGcdOps.no_zero_div hp hq
 
 omit [DecidableEq R] [Dvd R] [GcdOps R] in
+/-- Cancelling the leading term strictly lowers the leading monomial: if `r` has leading term
+`c * x ^ m` and `s` has coefficient `c` at `m` and no monomial above `m`, then
+`leadRel (r - s) r`. -/
 private theorem leadRel_sub_of_cancel {r s : MvPoly n R cmp}
     {m : Mono n} {c : R} (hr : r.leadingTerm = some (m, c))
     (hs : ∀ k ∈ s.monomials, (cmp k m).isLE)
@@ -1101,6 +1104,8 @@ omit [Dvd R] in
   simp [divExact?]
 
 omit [Dvd R] in
+/-- Invariant of the exact-division loop: if `divExactAux g q r` returns `out`, then
+`q * g + r = out * g`. -/
 private theorem divExactAux_spec (g q r out : MvPoly n R cmp)
     (hout : divExactAux g q r = some out) :
     q * g + r = out * g := by
