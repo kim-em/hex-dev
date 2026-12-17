@@ -1156,7 +1156,16 @@ static int sig_set_insert(struct sig_set *s,uint64_t arity,const uint8_t *q,uint
         sig_write(packed+4*i,4,x);
     }
     *work+=(uint64_t)s->n*(arity+1);
+    /* The loop above wrote all arity words that sig_divmask reads; GCC cannot
+       relate the two bounds under -fsanitize and warns. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
     uint64_t mask=sig_divmask(arity,packed,4);
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
     if(s->n+1>SIZE_MAX/row) sig_oom();
     uint8_t *ne=malloc((s->n+1)*row),*nm=malloc((s->n+1)*8);
     if(!ne || !nm) sig_oom();
