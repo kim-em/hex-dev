@@ -548,10 +548,20 @@ theorem IndexMap.get_ofFn_apply (σ : Fin n → Fin m) (i : Fin n) :
 
 namespace QF
 
-/-- Compiled `rename`: the coordinate map is tabulated once per formula, on the
-first coordinate lookup, and the coordinate range is shared by every term, so each
-term costs one scatter. -/
+/-- Total number of terms over all atom occurrences. -/
+def termCount : QF n → Nat
+  | .atom a => a.p.terms.size
+  | .tt | .ff => 0
+  | .not p => p.termCount
+  | .and p q | .or p q => p.termCount + q.termCount
+
+/-- Compiled `rename`: when the formula has at least two terms, the coordinate
+map is tabulated once, on the first coordinate lookup; the coordinate range is
+shared by every term, so each term costs one scatter. A formula with at most one
+term calls the map directly, since a table would cost as much as the scatter it
+serves. -/
 def renameFast (σ : Fin n → Fin m) (p : QF n) : QF m :=
+  if p.termCount ≤ 1 then renameWith σ (List.finRange n) p else
   let t : Thunk (IndexMap n m) := Thunk.mk fun _ => IndexMap.ofFn σ
   renameWith (fun i => t.get.get i) (List.finRange n) p
 where
@@ -561,18 +571,24 @@ where
       (coords.foldl (fun acc i => acc.set (g i) (acc[g i] + x.1[i]))
         (Vector.replicate m 0), x.2))
 
-@[csimp] theorem rename_eq_fast : @rename = @renameFast := by
-  funext n m σ p
-  have hg : (fun i => (Thunk.mk fun _ => IndexMap.ofFn σ).get.get i) = σ :=
-    funext (IndexMap.get_ofFn_apply σ)
-  unfold renameFast
-  simp only [hg]
+theorem renameFast.renameWith_eq (σ : Fin n → Fin m) (p : QF n) :
+    renameFast.renameWith σ (List.finRange n) p = p.rename σ := by
   unfold rename renameFast.renameWith
   congr 1
   funext a
   rw [MvPoly.rename_eq_impl]
   unfold MvPoly.renameImpl
   simp only [Mono.rename_eq_fast, Mono.renameFast]
+
+@[csimp] theorem rename_eq_fast : @rename = @renameFast := by
+  funext n m σ p
+  have hg : (fun i => (Thunk.mk fun _ => IndexMap.ofFn σ).get.get i) = σ :=
+    funext (IndexMap.get_ofFn_apply σ)
+  unfold renameFast
+  split
+  · exact (renameFast.renameWith_eq σ p).symm
+  · simp only [hg]
+    exact (renameFast.renameWith_eq σ p).symm
 
 /-- Renaming by the identity map leaves a monomial unchanged. -/
 theorem _root_.Hex.RealFormula.Poly.mono_rename_id (a : Mono n) :
