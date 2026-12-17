@@ -139,8 +139,32 @@ private def sparseRight : MvPoly 4 Int Mono.lex := sparseGcd * (x ^ 2 + y * z + 
   | some cert => cert.gcd == sparseGcd
   | none => false
 
-/- No variable has a single-term leading coefficient in either input, so
-   there is nothing to normalize images by and the route declines. -/
+/- No variable has a single-term leading coefficient in either input, but
+   the gcd is monic in `x` and `w`, so the monic attempt finds it. -/
+#guard
+  let g := x ^ 2 + y * z + w + C 1
+  let f := g * ((x + w) * (y + z) + C 2)
+  let h := g * ((x + y) * (z + w) + C 3)
+  zippelMain? f h == none &&
+  match (intZippelCert? Mono.lex zippelPrimeFuel f h (Rand.ofSeed 0)).1 with
+  | some cert => checkGcd f h cert && cert.gcd == g
+  | none => false
+
+/- The gcd's leading coefficient is a constant other than one in `x` and
+   no constant in the other variables, so the images in `x` are scaled to the
+   integer gcd `2` of the leading coefficients' contents. -/
+#guard
+  let g := C 2 * x + C 3 * y * z + y * w + C 1
+  let f := g * ((x + w) * (y + z) + C 2)
+  let h := g * (C 3 * (x + y) * (z + w) + C 5)
+  zippelMain? f h == none &&
+  match (intZippelCert? Mono.lex zippelPrimeFuel f h (Rand.ofSeed 0)).1 with
+  | some cert => checkGcd f h cert && cert.gcd == g
+  | none => false
+
+/- No variable has a single-term leading coefficient in either input, and
+   the gcd's leading coefficient is constant in none, so the monic attempt
+   finds nothing and the route declines. -/
 #guard
   let g := x * y + y * z + z * w + w * x + C 1
   let f := g * (x * y + z * w + C 2)

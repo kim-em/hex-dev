@@ -9,6 +9,7 @@ import HexMvGcd.Families
 import HexMvGcd.Matrix
 import HexMvGcd.Comparators
 import HexMvGcd.Profile
+import HexMvGcd.MonicCase
 import HexMvPolyCorpus
 import HexMvGcdFlint
 import HexMvGcdSingular
@@ -253,6 +254,19 @@ initialize sparse1 : IO.Ref SparseInput ← IO.mkRef (prepSparse 1)
 def runSparseFixed (_ : Unit) : IO UInt64 := do
   return runSparse (← sparse1.get)
 
+structure MonicInput where
+  left : MvPoly 13 Int Mono.lex
+  right : MvPoly 13 Int Mono.lex
+  deriving Nonempty
+
+initialize monicCase : IO.Ref MonicInput ←
+  IO.mkRef { left := MonicCase.left, right := MonicCase.right }
+
+/-- The public gcd of `MonicCase`, found by Zippel's monic attempt. -/
+def runMonicFixed (_ : Unit) : IO UInt64 := do
+  let input ← monicCase.get
+  return checksum (gcd input.left input.right)
+
 structure SwellInput where
   left : P2 Int
   right : P2 Int
@@ -469,6 +483,10 @@ setup_fixed_benchmark runDenseFixed where {
 }
 setup_fixed_benchmark runSparseFixed where {
   expectedHash := some 0xb45fffc66bacdc5f
+}
+
+setup_fixed_benchmark runMonicFixed where {
+  expectedHash := some 0x8edba620e922ad48
 }
 
 /- The extended PRS has no useful asymptotic bound.  Degree and coefficient
