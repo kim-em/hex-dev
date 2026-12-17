@@ -592,15 +592,32 @@ static void group_xor_pivot_avx2(uint64_t *bits,const delayed_pivot *pv,const ui
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
 __attribute__((target("avx512f")))
 static void group_xor_pivot_avx512(uint64_t *bits,const delayed_pivot *pv,const uint64_t *m) {
+    /* Locals: the cell stores cannot change the descriptor's fields. */
+    const uint8_t *ids=pv->columns;
+    const uint64_t n=pv->size;
     __m512i v=_mm512_loadu_si512((const void *)m);
-    for(uint64_t j=1;j<pv->size;++j) {
-        void *t=bits+(size_t)group_column(pv->columns,j)*8;
+    uint64_t j=1;
+    for(;j+4<=n;j+=4) {
+        void *t0=bits+(size_t)group_column(ids,j)*8,*t1=bits+(size_t)group_column(ids,j+1)*8,
+            *t2=bits+(size_t)group_column(ids,j+2)*8,*t3=bits+(size_t)group_column(ids,j+3)*8;
+        _mm512_store_si512(t0,_mm512_xor_si512(_mm512_load_si512(t0),v));
+        _mm512_store_si512(t1,_mm512_xor_si512(_mm512_load_si512(t1),v));
+        _mm512_store_si512(t2,_mm512_xor_si512(_mm512_load_si512(t2),v));
+        _mm512_store_si512(t3,_mm512_xor_si512(_mm512_load_si512(t3),v));
+    }
+    for(;j<n;++j) {
+        void *t=bits+(size_t)group_column(ids,j)*8;
         _mm512_store_si512(t,_mm512_xor_si512(_mm512_load_si512(t),v));
     }
 }
 #endif
 
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+/* A merged masked update stored back whole. Hiding the value from the
+   optimizer keeps it from turning the store into a masked store: on AMD Zen 4
+   the next head's load of the same lanes cannot be forwarded from a masked
+   store and stalls until it retires. */
+#define GROUP_OPAQUE(x) __asm__("" : "+v"(x))
 /* Per-lane accounting of one applied pivot, eight lanes per masked update:
    every lane set in m counts one reduction and the pivot's size, and takes
    the maxima of its final column and sugar. The arrays hold 64*words lanes,
@@ -616,31 +633,54 @@ static void group_account_avx512(uint64_t *red,uint64_t *upd,uint64_t *last,uint
             __mmask8 k=(__mmask8)(x>>(8*g));
             x&=~(UINT64_C(0xFF)<<(8*g));
             size_t i=64*(size_t)w+8*g;
-            _mm512_store_si512(red+i,_mm512_mask_add_epi64(_mm512_load_si512(red+i),k,_mm512_load_si512(red+i),one));
-            _mm512_store_si512(upd+i,_mm512_mask_add_epi64(_mm512_load_si512(upd+i),k,_mm512_load_si512(upd+i),size));
-            _mm512_store_si512(last+i,_mm512_mask_max_epu64(_mm512_load_si512(last+i),k,_mm512_load_si512(last+i),end));
-            _mm512_store_si512(sug+i,_mm512_mask_max_epu64(_mm512_load_si512(sug+i),k,_mm512_load_si512(sug+i),sugar));
+            __m512i a=_mm512_load_si512(red+i),b=_mm512_load_si512(upd+i),
+                e=_mm512_load_si512(last+i),s=_mm512_load_si512(sug+i);
+            a=_mm512_mask_add_epi64(a,k,a,one);b=_mm512_mask_add_epi64(b,k,b,size);
+            e=_mm512_mask_max_epu64(e,k,e,end);s=_mm512_mask_max_epu64(s,k,s,sugar);
+            GROUP_OPAQUE(a);GROUP_OPAQUE(b);GROUP_OPAQUE(e);GROUP_OPAQUE(s);
+            _mm512_store_si512(red+i,a);_mm512_store_si512(upd+i,b);
+            _mm512_store_si512(last+i,e);_mm512_store_si512(sug+i,s);
         }
 }
 
 /* group_account_avx512 with UInt32 counters, sixteen lanes per update, when
-   every count, sum and maximum of the job stays below 2^32. */
+   every count, sum and maximum of the job stays below 2^32. With `counts`
+   the pivot's final column and sugar are at most every lane's (see
+   group_reduce_binary), so the maxima are left unchanged without visiting
+   them. The four sixteen-lane groups of each word sit at fixed offsets. */
+__attribute__((target("avx512f"),always_inline))
+static inline void group_account32_body(uint32_t *red,uint32_t *upd,uint32_t *last,uint32_t *sug,
+        const uint64_t *m,unsigned words,const delayed_pivot *pv,int counts) {
+    const __m512i one=_mm512_set1_epi32(1),size=_mm512_set1_epi32((int)(uint32_t)pv->size),
+        end=_mm512_set1_epi32((int)(uint32_t)pv->end),sugar=_mm512_set1_epi32((int)(uint32_t)pv->sugar);
+    for(unsigned w=0;w<words;++w) {
+        uint64_t x=m[w];
+        if(!x) continue;
+        for(unsigned g=0;g<4;++g) {
+            __mmask16 k=(__mmask16)(x>>(16*g));
+            if(!k) continue;
+            size_t i=64*(size_t)w+16*g;
+            __m512i a=_mm512_load_si512(red+i),b=_mm512_load_si512(upd+i);
+            a=_mm512_mask_add_epi32(a,k,a,one);b=_mm512_mask_add_epi32(b,k,b,size);
+            GROUP_OPAQUE(a);GROUP_OPAQUE(b);
+            _mm512_store_si512(red+i,a);_mm512_store_si512(upd+i,b);
+            if(counts) continue;
+            __m512i e=_mm512_load_si512(last+i),s=_mm512_load_si512(sug+i);
+            e=_mm512_mask_max_epu32(e,k,e,end);s=_mm512_mask_max_epu32(s,k,s,sugar);
+            GROUP_OPAQUE(e);GROUP_OPAQUE(s);
+            _mm512_store_si512(last+i,e);_mm512_store_si512(sug+i,s);
+        }
+    }
+}
 __attribute__((target("avx512f")))
 static void group_account32_avx512(uint32_t *red,uint32_t *upd,uint32_t *last,uint32_t *sug,
         const uint64_t *m,unsigned words,const delayed_pivot *pv) {
-    const __m512i one=_mm512_set1_epi32(1),size=_mm512_set1_epi32((int)(uint32_t)pv->size),
-        end=_mm512_set1_epi32((int)(uint32_t)pv->end),sugar=_mm512_set1_epi32((int)(uint32_t)pv->sugar);
-    for(unsigned w=0;w<words;++w)
-        for(uint64_t x=m[w];x;) {
-            unsigned g=(unsigned)__builtin_ctzll(x)>>4;
-            __mmask16 k=(__mmask16)(x>>(16*g));
-            x&=~(UINT64_C(0xFFFF)<<(16*g));
-            size_t i=64*(size_t)w+16*g;
-            __m512i a=_mm512_load_si512(red+i);_mm512_store_si512(red+i,_mm512_mask_add_epi32(a,k,a,one));
-            a=_mm512_load_si512(upd+i);_mm512_store_si512(upd+i,_mm512_mask_add_epi32(a,k,a,size));
-            a=_mm512_load_si512(last+i);_mm512_store_si512(last+i,_mm512_mask_max_epu32(a,k,a,end));
-            a=_mm512_load_si512(sug+i);_mm512_store_si512(sug+i,_mm512_mask_max_epu32(a,k,a,sugar));
-        }
+    group_account32_body(red,upd,last,sug,m,words,pv,0);
+}
+__attribute__((target("avx512f")))
+static void group_count32_avx512(uint32_t *red,uint32_t *upd,const uint64_t *m,unsigned words,
+        const delayed_pivot *pv) {
+    group_account32_body(red,upd,NULL,NULL,m,words,pv,1);
 }
 #endif
 
@@ -708,11 +748,18 @@ static void group_reduce_binary(group_frame *f,uint64_t j) {
     uint64_t red[64*GROUP_F2_WORDS] __attribute__((aligned(64))),upd[64*GROUP_F2_WORDS] __attribute__((aligned(64))),
         fin[64*GROUP_F2_WORDS] __attribute__((aligned(64))),sug[64*GROUP_F2_WORDS] __attribute__((aligned(64)));
     uint32_t *red32=(uint32_t *)red,*upd32=(uint32_t *)upd,*fin32=(uint32_t *)fin,*sug32=(uint32_t *)sug;
+    /* Lane final columns and sugars only grow from their input values, so a
+       pivot whose final column and sugar are at most every input's leaves
+       every lane maximum unchanged. */
+    uint64_t floor_last=UINT64_MAX,floor_sugar=UINT64_MAX;
     if(soa) {
         memset(red,0,sizeof(red));memset(upd,0,sizeof(upd));memset(fin,0,sizeof(fin));memset(sug,0,sizeof(sug));
-        for(unsigned r=0;r<g->count;++r)
+        for(unsigned r=0;r<g->count;++r) {
             if(narrow) {fin32[r]=(uint32_t)g->lanes[r].last;sug32[r]=(uint32_t)g->lanes[r].sugar;}
             else {fin[r]=g->lanes[r].last;sug[r]=g->lanes[r].sugar;}
+            if(g->lanes[r].last<floor_last) floor_last=g->lanes[r].last;
+            if(g->lanes[r].sugar<floor_sugar) floor_sugar=g->lanes[r].sugar;
+        }
     }
 #endif
     for(uint64_t h=lo;h<f->nheads && f->heads[h]<=g->high;++h) {
@@ -724,11 +771,21 @@ static void group_reduce_binary(group_frame *f,uint64_t j) {
         for(unsigned w=0;w<words;++w) {m[w]=v[w];active+=(uint64_t)__builtin_popcountll(v[w]);}
         if(!active) continue;
         const delayed_pivot *pv=&f->pivots[h];
+        /* size > floor((lease-used)/active) exactly when size*active exceeds
+           lease-used; the product test avoids a division per pivot. */
+#if defined(__GNUC__) || defined(__clang__)
+        uint64_t cost;
+        if(__builtin_mul_overflow(pv->size,active,&cost) || cost>lease-used) {g->failed=1;goto publish;}
+        used+=cost;
+#else
         if(pv->size>(lease-used)/active) {g->failed=1;goto publish;}
         used+=active*pv->size;
+#endif
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
         if(soa) {
-            if(narrow) group_account32_avx512(red32,upd32,fin32,sug32,m,words,pv);
+            if(narrow && pv->end<=floor_last && pv->sugar<=floor_sugar)
+                group_count32_avx512(red32,upd32,m,words,pv);
+            else if(narrow) group_account32_avx512(red32,upd32,fin32,sug32,m,words,pv);
             else group_account_avx512(red,upd,fin,sug,m,words,pv);
             for(unsigned w=0;w<words;++w) v[w]=0;
         } else
@@ -1243,14 +1300,16 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c,
     const group_lane *l=&g->lanes[r];
     uint64_t lead=0;
     if(f->binary) {
-        /* The lane's columns lie in [first,last]. */
+        /* The lane's columns lie in [first,last]. The accumulator is loaded
+           once: its byte stores could otherwise alias the context. */
+        uint8_t *dense=c->binary?matrix_binary_dense(c):lean_sarray_cptr(c->dense);
         if(g->blocks) {
             const uint64_t *x=g->packed+(size_t)r*g->blocks;
             for(uint64_t k=0;k<g->blocks;++k)
                 for(uint64_t y=x[k];y;y&=y-1) {
                     uint64_t col=g->nz[64*k+(uint64_t)__builtin_ctzll(y)];
-                    if(c->binary) matrix_binary_dense(c)[col>>3]|=(uint8_t)(1u<<(col&7));
-                    else delayed_write(c,col,1);
+                    if(f->packed) dense[col>>3]|=(uint8_t)(1u<<(col&7));
+                    else {uint64_t one=1;memcpy(dense+(size_t)col*8,&one,8);}
                     if(!lead) lead=col+1;
                 }
             ++g->taken;
@@ -1263,8 +1322,8 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c,
         for(;i<g->nnz && g->nz[i]<=l->last;++i) {
             if(!((x[i]>>b)&1)) continue;
             uint64_t col=g->nz[i];
-            if(c->binary) matrix_binary_dense(c)[col>>3]|=(uint8_t)(1u<<(col&7));
-            else delayed_write(c,col,1);
+            if(f->packed) dense[col>>3]|=(uint8_t)(1u<<(col&7));
+            else {uint64_t one=1;memcpy(dense+(size_t)col*8,&one,8);}
             if(!lead) lead=(uint64_t)g->nz[i]+1;
         }
         ++g->taken;

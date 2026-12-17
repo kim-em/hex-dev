@@ -174,6 +174,19 @@ static uint64_t delayed_read(matrix_context *c,uint64_t col) {
 static void delayed_write(matrix_context *c,uint64_t col,uint64_t n) {
     memcpy(lean_sarray_cptr(c->dense)+(size_t)col*8,&n,8);
 }
+/* The eight counters, copied once per row by eight word loads. A 64-byte
+   memcpy compiles to `rep movsl` on x86-64 GCC, whose startup costs more than
+   the copy, and vector loads of counters just updated by word stores cannot
+   be store-forwarded; the empty asm keeps each word in a general register. */
+static inline void matrix_stats_copy(uint64_t *restrict to,const uint64_t *restrict from) {
+    for(unsigned k=0;k<8;++k) {
+        uint64_t x=from[k];
+#if defined(__GNUC__) || defined(__clang__)
+        __asm__("" : "+r"(x));
+#endif
+        to[k]=x;
+    }
+}
 static int matrix_charge(uint64_t *count,uint64_t amount,uint64_t limit) {
     if(*count>limit || amount>limit-*count) return 0;
     *count+=amount;return 1;
@@ -397,8 +410,29 @@ static uint64_t matrix_binary_interval(const uint8_t *data,uint64_t word,
         bits&=(UINT64_C(1)<<((last&63)+1))-1;
     return bits;
 }
+#if HEX_GROEBNER_ROW_VALID_AVX512
+/* Words first..last of the bit row XORed into the accumulator, eight words
+   per 512-bit operation; the buffers are disjoint. */
+__attribute__((target("avx512f"),noinline))
+static void matrix_binary_xor_avx512(uint8_t *restrict data,const uint8_t *restrict row,
+        uint64_t first,uint64_t last) {
+    uint64_t i=first;
+    for(;i+8<=last+1;i+=8)
+        _mm512_storeu_si512((void *)(data+(size_t)i*8),_mm512_xor_si512(
+            _mm512_loadu_si512((const void *)(data+(size_t)i*8)),
+            _mm512_loadu_si512((const void *)(row+(size_t)i*8))));
+    for(;i<=last;++i) {
+        uint64_t a,b;
+        memcpy(&a,data+(size_t)i*8,8);memcpy(&b,row+(size_t)i*8,8);
+        a^=b;memcpy(data+(size_t)i*8,&a,8);
+    }
+}
+#endif
 static void matrix_binary_xor(uint8_t *restrict data,const uint8_t *restrict row,
         uint64_t first,uint64_t last) {
+#if HEX_GROEBNER_ROW_VALID_AVX512
+    if(last-first>=7 && row_valid_available()) {matrix_binary_xor_avx512(data,row,first,last);return;}
+#endif
     for(uint64_t i=first;i<=last;++i) {
         uint64_t a,b;
         memcpy(&a,data+(size_t)i*8,8);memcpy(&b,row+(size_t)i*8,8);
@@ -563,12 +597,14 @@ static int matrix_scan_binary(matrix_context *c,uint64_t first,uint64_t *last,
             uint64_t stop=col+64<*last+1?col+64:*last+1;
             if(!matrix_work(c,stop-col)) return 0;
             charged=stop;
-            int zero=1;
-            for(uint64_t word=col>>6;word<=((stop-1)>>6);++word)
-                if(matrix_binary_interval(data,word,col,stop-1)) {zero=0;break;}
-            if(zero) {col=stop;continue;}
         }
-        if(!(data[col>>3]&(1u<<(col&7)))) {++col;continue;}
+        /* The next set column in the charged chunk [col,charged), which spans
+           at most two words; clear columns need no visit. */
+        uint64_t word=col>>6,final=(charged-1)>>6;
+        uint64_t bits=matrix_binary_load(data+(size_t)word*8)&(UINT64_MAX<<(col&63));
+        while(!bits && word<final) bits=matrix_binary_load(data+(size_t)(++word)*8);
+        if(!bits || word*64+matrix_binary_ctz(bits)>=charged) {col=charged;continue;}
+        col=word*64+matrix_binary_ctz(bits);
         uint64_t slot=matrix_read(lean_sarray_cptr(c->slots)+col*4,4);
         if(!slot) {if(!*leading) *leading=col+1;++col;continue;}
         const uint8_t *meta=lean_sarray_cptr(c->binary_meta)+(slot-1)*16;
@@ -604,13 +640,19 @@ static lean_object *matrix_gather_binary(matrix_context *c,uint64_t first,uint64
     if(!matrix_charge(&c->stats[2],n,c->limits[3]) || !matrix_bytes(c,5*n)) return NULL;
     lean_object *ids=lean_alloc_sarray(1,(size_t)(4*n),(size_t)(4*n));
     lean_object *coeff=lean_alloc_sarray(1,(size_t)n,(size_t)n);
+    uint8_t *out=lean_sarray_cptr(ids);
+    memset(lean_sarray_cptr(coeff),1,(size_t)n);
     uint64_t index=0;
     for(uint64_t word=first>>6;word<=last>>6;++word) {
         uint64_t bits=matrix_binary_interval(data,word,first,last);
         while(bits) {
             uint64_t j=word*64+matrix_binary_ctz(bits);
-            matrix_write(lean_sarray_cptr(ids)+4*index,4,j);
-            lean_sarray_cptr(coeff)[index++]=1;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+            uint32_t x=(uint32_t)j;memcpy(out+4*index,&x,4);
+#else
+            matrix_write(out+4*index,4,j);
+#endif
+            ++index;
             bits&=bits-1;
         }
     }
@@ -946,7 +988,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
         }
         /* A failed parallel or grouped target restarts sequentially from these
            counters, with every speculative payload released. */
-        uint64_t before[8];memcpy(before,c.stats,sizeof(before));
+        uint64_t before[8];matrix_stats_copy(before,c.stats);
     retry:;
 #ifdef HEX_GROEBNER_PARALLEL
 #define STOP_PARALLEL() do { if(concurrent) { HEX_GROEBNER_PARALLEL_RESTART(); \
@@ -1081,10 +1123,18 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
                offsets can reset their private accumulator before scattering. */
             if(c.sparse_binary) HEX_GROEBNER_SPARSE_RESET(&c);
             else if(c.delayed) HEX_GROEBNER_DELAYED_RESET(&c);
-            for(size_t j=0;!c.project && j<n;++j) {
+            if(c.binary && !c.project) {
+                /* One pointer load: the byte stores could alias the context. */
+                uint8_t *dense=matrix_binary_dense(&c);
+                const uint8_t *ids=lean_sarray_cptr(cs);
+                for(size_t j=0;j<n;++j) {
+                    uint64_t col=matrix_read(ids+j*4,4);
+                    dense[col>>3]|=(uint8_t)(1u<<(col&7));
+                }
+            }
+            for(size_t j=0;!c.project && !c.binary && j<n;++j) {
                 uint64_t col=matrix_read(lean_sarray_cptr(cs)+j*4,4);
-                if(c.binary) matrix_binary_dense(&c)[col>>3]|=(uint8_t)(1u<<(col&7));
-                else if(c.delayed || c.sparse_binary) delayed_write(&c,col,matrix_read(lean_sarray_cptr(vs)+j*c.width,c.width));
+                if(c.delayed || c.sparse_binary) delayed_write(&c,col,matrix_read(lean_sarray_cptr(vs)+j*c.width,c.width));
                 else matrix_write(lean_sarray_cptr(c.dense)+(size_t)col*c.width,c.width,
                     matrix_read(lean_sarray_cptr(vs)+j*c.width,c.width));
             }
