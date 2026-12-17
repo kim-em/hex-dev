@@ -142,7 +142,7 @@ def scanPortable (order width : UInt8) (arity count new : UInt64) (arena : @& By
 /-- Bounded native plan in `ffi/pair_install.h`. `arena` holds exactly
 `count*arity` little-endian exponents of `width` bytes; `leads` are borrowed
 identifiers. The frame allocates private LCM vectors, a grouping table and its
-outputs (below 32 MiB at the admission bound), mutates no Lean object and
+outputs (below 40 MiB at the admission bound), mutates no Lean object and
 retains no pointer. It equals `scanPortable`; private allocation failure panics
 out of memory, as Lean allocation does. Words are serialized little-endian. -/
 @[extern "lean_hex_groebner_install_scan"]
