@@ -1227,6 +1227,20 @@
       "previous_order": 5950,
       "capsule": "raw/f4-cactus-64eac1d1f-1327175b2119.tar.xz",
       "capsule_sha256": "eabbec33d06e93a23e83b0c66f0fca6e54aa0d859b02d0fc76b93797584e7fc2"
+    },
+    {
+      "campaign": "msolve",
+      "harness": "a39879ed6e60202b075dade15922c5853a7ff73d",
+      "commit": "a39879ed6e60202b075dade15922c5853a7ff73d",
+      "pr": 11729,
+      "pr_commit": "a39879ed6e60202b075dade15922c5853a7ff73d",
+      "subject": "perf(groebner): resolve product pairs as one row, keep redundant elements out of eligibility (#11729)",
+      "date": "2026-12-18",
+      "order": 5965,
+      "previous_order": 5964,
+      "capsule": "raw/f4-cactus-a39879ed6-cf894e822acb.tar.xz",
+      "capsule_sha256": "270f98773cf6f0228b0f9cd252136fc26c87a294fc8283d1ce321dd01debea99",
+      "note": "Toolchain step: the v4.37.0 bump (#11645, d67fba118) lands between frames 72 and 73 and has no frame of its own. An AB of d67fba118 against v4.37.0-rc2 (b15d55216), 6 AB/BA pairs of process CPU, is neutral within 1% on cyclic9-2, noon9-15, reimer8-15, cyclic7-2, eco11-2 and triangular150-15. kat14-15 reads 0.917, but that comes from two slow rc2 runs; its other pairs are 0.98-1.02. eco14-2 reads 1.048, and 1.033 in one unchanged rerun (pairs 0.93-1.18). Its user-space instruction counts are equal to 0.003%, and its hot native symbols keep identical sizes and 64-byte offsets, so there is no codegen or hot-code layout change; eco14-15 (0.895, outlier-driven) and eco14-31 (1.006) are neutral. Like for like on frame 72's 114 paired inputs: headline 1.091 (frame 72: 1.073), msolve >= 1 s 0.957 (0.937). On that set msolve's own median CPU is 1.129x frame 72's (1.106x on inputs >= 1 s) and this frame's previous arm, frame 72's Groebner code on v4.37.0, runs 1.137x frame 72's Hex arm: the host was about 11-14% slower for every arm during this frame, which overlapped two other leased jobs on the same NUMA node."
     }
   ],
   "comparators": {
