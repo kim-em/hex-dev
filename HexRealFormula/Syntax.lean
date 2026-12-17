@@ -348,9 +348,91 @@ theorem dropOf_eq (i : Fin (n + 1)) (p : Poly (n + 1)) (h : p.degreeOf i = 0) :
     obtain ⟨u, hu, rfl⟩ := List.mem_map.mp ht
     exact p.nonzero u hu
 
+
+/-- In strict lexicographic order the first exponent never decreases. -/
+private theorem headD_le_of_compareLex :
+    ∀ (a b : List Nat), (List.compareLex compare a b).isLE → a.headD 0 ≤ b.headD 0
+  | [], _, _ => Nat.zero_le _
+  | _ :: _, [], h => by simp [List.compareLex] at h
+  | x :: _, y :: _, h => by
+    rw [List.compareLex_cons_cons] at h
+    simp only [List.headD_cons]
+    cases hc : compare x y
+    · exact Nat.le_of_lt (Nat.compare_eq_lt.mp hc)
+    · exact Nat.le_of_eq (Nat.compare_eq_eq.mp hc)
+    · simp [hc, Ordering.then] at h
+
+private theorem getElem_eq_headD (m : Mono n) (i : Fin n) (hi : i.1 = 0) :
+    m[i] = m.toList.headD 0 := by
+  obtain ⟨i, hlt⟩ := i
+  simp only at hi
+  subst hi
+  rw [List.headD_eq_head?_getD, List.head?_eq_getElem?, Vector.getElem?_toList,
+    Vector.getElem?_eq_getElem hlt]
+  rfl
+
+/-- `degreeOf i p`, reading coordinate `0` off the greatest term: in the
+lexicographic order the first exponent never decreases along the terms. -/
+def degreeAt (i : Fin n) (p : Poly n) : Nat :=
+  if i.1 = 0 then (p.maxTerm?.map fun t => t.1[i]).getD 0 else p.degreeOf i
+
+theorem degreeAt_eq (i : Fin n) (p : Poly n) : p.degreeAt i = p.degreeOf i := by
+  unfold degreeAt
+  split
+  · rename_i hi
+    have hfold (l : List (Mono n × Int)) (init B : Nat) (h0 : init ≤ B)
+        (hl : ∀ t ∈ l, t.1[i] ≤ B) :
+        l.foldl (fun d t => max d (Mono.degreeOf i t.1)) init ≤ B := by
+      induction l generalizing init with
+      | nil => exact h0
+      | cons t l ih =>
+        exact ih _ (Nat.max_le.2 ⟨h0, hl t List.mem_cons_self⟩)
+          fun u hu => hl u (List.mem_cons_of_mem _ hu)
+    cases hm : p.maxTerm? with
+    | none =>
+      have hnil : p.termsList = [] := by
+        unfold MvPoly.maxTerm? at hm
+        unfold MvPoly.termsList
+        simpa [Array.back?_eq_none_iff] using hm
+      show 0 = p.degreeOf i
+      rw [MvPoly.degreeOf_eq, MvPoly.foldTerms_eq_foldl_termsList, hnil]
+      rfl
+    | some t =>
+      obtain ⟨m, c⟩ := t
+      obtain ⟨hc, hbound⟩ := (MvPoly.maxTerm?_eq_some_iff p m c).1 hm
+      have hmem : m ∈ p.monomials :=
+        (MvPoly.mem_monomials_iff_isSome m p).2 (by simp [hc])
+      show m[i] = p.degreeOf i
+      apply Nat.le_antisymm
+      · exact MvPoly.degreeOf_monomial_le i p hmem
+      · rw [MvPoly.degreeOf_eq, MvPoly.foldTerms_eq_foldl_termsList]
+        apply hfold _ _ _ (Nat.zero_le _)
+        intro u hu
+        have hk : u.1 ∈ p.monomials := List.mem_map.2 ⟨u, hu, rfl⟩
+        rw [getElem_eq_headD u.1 i hi, getElem_eq_headD m i hi]
+        exact headD_le_of_compareLex _ _ (hbound u.1 hk)
+  · rfl
+
 end Poly
 
 namespace QF
+
+/-- Compiled `degree`: at coordinate `0` each atom reads its greatest term
+(`Poly.degreeAt`) instead of scanning every term. -/
+def degreeFast (i : Fin n) : QF n → Nat
+  | .atom a => a.p.degreeAt i
+  | .tt | .ff => 0
+  | .not p => p.degreeFast i
+  | .and p q | .or p q => max (p.degreeFast i) (q.degreeFast i)
+
+@[csimp] theorem degree_eq_fast : @degree = @degreeFast := by
+  funext n i p
+  induction p with
+  | atom a => exact (Poly.degreeAt_eq i a.p).symm
+  | tt | ff => rfl
+  | not p ih => simp only [degree, degreeFast, ih]
+  | and p q ihp ihq => simp only [degree, degreeFast, ihp, ihq]
+  | or p q ihp ihq => simp only [degree, degreeFast, ihp, ihq]
 
 /-- Compiled `lift`: each atom is rebuilt in one in-order pass. -/
 def liftFast (p : QF n) : QF (n + 1) := p.map Poly.lift
@@ -398,9 +480,10 @@ def drop? (i : Fin (n + 1)) (p : QF (n + 1)) : Option (QF n) :=
   if h : p.degree i = 0 then some (p.drop i h) else none
 
 /-- Whether coordinate `i` has exponent zero in every term of every atom. The
-check stops at the first occurrence. -/
+check stops at the first occurrence; at coordinate `0` each atom reads its
+greatest term (`Poly.degreeAt`). -/
 def absent (i : Fin n) : QF n → Bool
-  | .atom a => a.p.terms.all fun t => t.1[i] == 0
+  | .atom a => if i.1 = 0 then a.p.degreeAt i == 0 else a.p.terms.all fun t => t.1[i] == 0
   | .tt | .ff => true
   | .not p => p.absent i
   | .and p q | .or p q => p.absent i && q.absent i
@@ -418,7 +501,10 @@ private theorem foldl_max_eq_zero {α : Type} (f : α → Nat) (l : List α) (d 
 theorem absent_iff (i : Fin n) (p : QF n) : p.absent i = true ↔ p.degree i = 0 := by
   induction p with
   | atom a =>
-    simp only [absent, degree, MvPoly.degreeOf, MvPoly.foldTerms_eq_foldl_termsList,
+    simp only [absent, degree]
+    split
+    · simp [Poly.degreeAt_eq]
+    simp only [MvPoly.degreeOf, MvPoly.foldTerms_eq_foldl_termsList,
       MvPoly.termsList, ← Array.all_toList, List.all_eq_true, beq_iff_eq, Mono.degreeOf]
     rw [foldl_max_eq_zero (fun t : Mono n × Int => t.1[i])]
     simp
