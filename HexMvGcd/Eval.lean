@@ -616,6 +616,23 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
       probedCandidate prime primeCoeffHom (image f) (image h) 1 == some false &&
         (intBrownImage? 4 f h prime).isNone
   | none => false
+-- Over `𝔽₂` the leading coefficient `y² + y` vanishes at every point, so the
+-- probes on `x` always lose a degree; the unit remainder `f mod x = 1` still
+-- shows the cofactors coprime.
+#guard
+  let x : P2 := X 0
+  let y : P2 := X 1
+  let f := (y ^ 2 + y) * x + 1
+  match brownPrimeAt? 2 with
+  | some prime =>
+      letI : ZMod64.Bounds prime.m := prime.bounds
+      letI : ZMod64.PrimeModulus prime.m :=
+        ZMod64.primeModulusOfPrime prime.prime
+      let image := mapCoeffs (ZMod64.intCast prime.m)
+      (probeRun 2 prime primeCoeffHom (Rand.ofSeed 0) (image f)
+          (image x)).1.toOption.isNone &&
+        probedCandidate prime primeCoeffHom (image f) (image x) 1 == some true
+  | none => false
 #guard
   let d := sqfDecomp (C 6 : P1)
   d.content == 6 && d.factors.isEmpty

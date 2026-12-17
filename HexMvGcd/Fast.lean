@@ -799,7 +799,8 @@ def wordCoprime? {n : Nat} {cmp : Mono n → Mono n → Ordering}
 /-- Screen an untrusted gcd image: `none` when `candidate` does not divide
 both `f` and `h`, `some true` when route 1 finds the cofactors coprime at
 `P`, and `some false` when those probes are inconclusive twice, the second
-time at fresh points.  The route-1 witness is built but never replayed, and
+time at fresh points, and neither a unit difference nor a unit remainder
+shows the cofactors coprime.  The witness is built but never replayed, and
 no certificate is returned. -/
 def probedCandidate {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
@@ -815,7 +816,9 @@ def probedCandidate {n : Nat} {R : Type u}
       | .error _ =>
           match (probeRun n P φ first.2 cofL cofR).1 with
           | .ok _ => some true
-          | .error _ => some false
+          | .error _ =>
+              some ((unitDiffCert? cofL cofR).isSome ||
+                (unitRemainderCert? cofL cofR).isSome)
   | _, _ => none
 
 /-- Offer one coprimality witness for given cofactors to the checker. -/

@@ -540,10 +540,11 @@ def intBrownImageM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
             C (gammaImage * candidate.leadingCoeff⁻¹) * candidate
           -- The image is untrusted: only the integer candidate built from
           -- it is certified.  It must divide both field images, with
-          -- cofactors the probes find coprime; when they are inconclusive
-          -- twice the prime is skipped.  A cofactor certificate here would
-          -- certify nothing the prime layer keeps, and a multivariate PRS
-          -- over a field can take minutes.
+          -- cofactors the probes find coprime.  When they are inconclusive
+          -- twice and no unit difference or unit remainder shows the
+          -- cofactors coprime, the prime is skipped.  Certifying the
+          -- cofactors by a multivariate PRS over the field would buy nothing
+          -- the prime layer keeps, and can take minutes.
           let accepted :=
             probedCandidate prime primeCoeffHom fImage hImage corrected == some true
           if !accepted then pure none

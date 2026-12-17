@@ -1218,7 +1218,8 @@ Fix the main variable `i`. Recursion on the remaining variables:
   unit; the prime layer rescales them by `γ`. The completed field image must
   divide both field inputs before the prime layer uses it, with cofactors
   that the route-1 probes find coprime at that prime. When the probes are
-  inconclusive they are tried once more at fresh points, and a second miss
+  inconclusive they are tried once more at fresh points, then the cheap
+  unit-difference and unit-remainder tests are tried, and a further miss
   skips the prime. The image is never trusted, so certifying its cofactors
   instead, by a multivariate PRS over the field, would buy nothing and can
   take minutes. The fuelled prime loop still ends, and when it declines the
