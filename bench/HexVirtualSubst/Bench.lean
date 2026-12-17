@@ -280,7 +280,7 @@ setup_benchmark distinct k => k * Nat.log2 (k + 1) with prep := prepPolys
     maxSecondsPerCall := 4.0
   }
 
-/- Cost model: one visit per node of the chain (`equationsImpl`): `Θ(k)`. -/
+/- Cost model: one visit per node of the chain (`equationsOnto`): `Θ(k)`. -/
 setup_benchmark equations k => k with prep := prepEquations
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]

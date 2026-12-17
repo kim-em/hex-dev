@@ -188,21 +188,23 @@ theorem ev_of_mem_equations (l : List ℝ) :
     ∀ (neg : Bool) (φ : Formula), (if neg then ¬ holds l φ else holds l φ) →
       ∀ p ∈ equations neg φ, ev l p = 0
   | false, .atom q .eq, h, p, hp => by
-    simp only [equations, List.mem_singleton] at hp; subst hp; simpa [holds, Cmp.toProp] using h
+    simp only [equations_atom, isEq, ite_true, List.mem_singleton] at hp
+    subst hp; simpa [holds, Cmp.toProp] using h
   | true, .atom q .ne, h, p, hp => by
-    simp only [equations, List.mem_singleton] at hp; subst hp; simpa [holds, Cmp.toProp] using h
+    simp only [equations_atom, isEq, ite_true, List.mem_singleton] at hp
+    subst hp; simpa [holds, Cmp.toProp] using h
   | b, .not φ, h, p, hp => by
-    simp only [equations] at hp
+    simp only [equations_not] at hp
     refine ev_of_mem_equations l (!b) φ ?_ p hp
     cases b <;> simpa [holds] using h
   | false, .and φ ψ, h, p, hp => by
-    simp only [equations, List.mem_append] at hp
+    simp only [equations_and, List.mem_append] at hp
     simp only [holds, Bool.false_eq_true, ↓reduceIte] at h
     rcases hp with hp | hp
     · exact ev_of_mem_equations l false φ (by simpa using h.1) p hp
     · exact ev_of_mem_equations l false ψ (by simpa using h.2) p hp
   | true, .or φ ψ, h, p, hp => by
-    simp only [equations, List.mem_append] at hp
+    simp only [equations_or, List.mem_append] at hp
     simp only [holds, not_or, ↓reduceIte] at h
     rcases hp with hp | hp
     · exact ev_of_mem_equations l true φ (by simpa using h.1) p hp
@@ -212,17 +214,19 @@ theorem ev_of_mem_equations (l : List ℝ) :
   | true, .atom _ .eq, _, p, hp | true, .atom _ .lt, _, p, hp | true, .atom _ .le, _, p, hp
   | true, .atom _ .gt, _, p, hp | true, .atom _ .ge, _, p, hp
   | _, .tt, _, p, hp | _, .ff, _, p, hp | true, .and _ _, _, p, hp
-  | false, .or _ _, _, p, hp => by simp [equations] at hp
+  | false, .or _ _, _, p, hp => by
+    simp [equations_atom, isEq, equations_tt, equations_ff, equations_and_true,
+      equations_or_false] at hp
 
 theorem mem_polys_of_mem_equations :
     ∀ (neg : Bool) (φ : Formula) {p : ListPoly}, p ∈ equations neg φ → p ∈ Formula.polys φ
   | false, .atom q .eq, p, hp | true, .atom q .ne, p, hp => by
-    simp only [equations, List.mem_singleton] at hp; simp [hp]
+    simp only [equations_atom, isEq, ite_true, List.mem_singleton] at hp; simp [hp]
   | b, .not φ, p, hp => by
-    simp only [equations] at hp
+    simp only [equations_not] at hp
     exact mem_polys_of_mem_equations (!b) φ hp
   | false, .and φ ψ, p, hp | true, .or φ ψ, p, hp => by
-    simp only [equations, List.mem_append] at hp
+    simp only [equations_and, equations_or, List.mem_append] at hp
     simp only [Formula.polys_and, Formula.polys_or, List.mem_append]
     rcases hp with hp | hp
     · exact .inl (mem_polys_of_mem_equations _ φ hp)
@@ -232,7 +236,9 @@ theorem mem_polys_of_mem_equations :
   | true, .atom _ .eq, p, hp | true, .atom _ .lt, p, hp | true, .atom _ .le, p, hp
   | true, .atom _ .gt, p, hp | true, .atom _ .ge, p, hp
   | _, .tt, p, hp | _, .ff, p, hp | true, .and _ _, p, hp
-  | false, .or _ _, p, hp => by simp [equations] at hp
+  | false, .or _ _, p, hp => by
+    simp [equations_atom, isEq, equations_tt, equations_ff, equations_and_true,
+      equations_or_false] at hp
 
 theorem linear?_spec {n : Nat} {p : ListPoly} {b : Int} {c : ListPoly}
     (h : linear? n p = some (b, c)) :

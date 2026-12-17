@@ -25,16 +25,6 @@ open Hex.RealFormula ListPoly
 
 namespace Gauss
 
-/-- The polynomials `p` with `p = 0` a top-level conjunct of `φ`, or of `¬ φ`
-when `neg` holds. -/
-noncomputable def equations : Bool → Formula → List ListPoly
-  | false, .atom p .eq => [p]
-  | true, .atom p .ne => [p]
-  | b, .not φ => equations (!b) φ
-  | false, .and p q => equations false p ++ equations false q
-  | true, .or p q => equations true p ++ equations true q
-  | _, _ => []
-
 /-- `equations b φ` prepended to `acc`, visiting each node once. -/
 def equationsOnto : Bool → Formula → List ListPoly → List ListPoly
   | false, .atom p .eq, acc => p :: acc
@@ -44,31 +34,55 @@ def equationsOnto : Bool → Formula → List ListPoly → List ListPoly
   | true, .or p q, acc => equationsOnto true p (equationsOnto true q acc)
   | _, _, acc => acc
 
+/-- The polynomials `p` with `p = 0` a top-level conjunct of `φ`, or of `¬ φ`
+when `b` holds, in time linear in the formula. Its equations by constructor
+are `equations_atom`, `equations_not`, `equations_and`, `equations_or` and the
+empty cases. -/
+def equations (b : Bool) (φ : Formula) : List ListPoly := equationsOnto b φ []
+
 theorem equationsOnto_eq (φ : Formula) :
     ∀ (b : Bool) (acc : List ListPoly), equationsOnto b φ acc = equations b φ ++ acc := by
+  unfold equations
   induction φ with
   | atom p c => intro b acc; cases b <;> cases c <;> rfl
   | tt => intro b acc; cases b <;> rfl
   | ff => intro b acc; cases b <;> rfl
-  | not φ ih => intro b acc; simp only [equationsOnto, equations, ih]
+  | not φ ih => intro b acc; cases b <;> exact ih _ acc
   | and p q ihp ihq =>
     intro b acc
     cases b
-    · simp only [equationsOnto, equations, ihp, ihq, List.append_assoc]
+    · show equationsOnto false p (equationsOnto false q acc) =
+        equationsOnto false p (equationsOnto false q []) ++ acc
+      rw [ihp false (equationsOnto false q acc), ihq false acc,
+        ihp false (equationsOnto false q []), List.append_assoc]
     · rfl
   | or p q ihp ihq =>
     intro b acc
     cases b
     · rfl
-    · simp only [equationsOnto, equations, ihp, ihq, List.append_assoc]
+    · show equationsOnto true p (equationsOnto true q acc) =
+        equationsOnto true p (equationsOnto true q []) ++ acc
+      rw [ihp true (equationsOnto true q acc), ihq true acc,
+        ihp true (equationsOnto true q []), List.append_assoc]
 
-/-- `equations` in time linear in the formula (`equations_eq_equationsImpl`); the
-append-based form is quadratic on a left-deep chain. -/
-def equationsImpl (b : Bool) (φ : Formula) : List ListPoly := equationsOnto b φ []
+theorem equations_not (b : Bool) (φ : Formula) : equations b (.not φ) = equations (!b) φ := by
+  cases b <;> rfl
 
-@[csimp] theorem equations_eq_equationsImpl : @equations = @equationsImpl := by
-  funext b φ
-  simp [equationsImpl, equationsOnto_eq]
+theorem equations_and (φ ψ : Formula) :
+    equations false (.and φ ψ) = equations false φ ++ equations false ψ :=
+  equationsOnto_eq φ false _
+
+theorem equations_or (φ ψ : Formula) :
+    equations true (.or φ ψ) = equations true φ ++ equations true ψ :=
+  equationsOnto_eq φ true _
+
+theorem equations_and_true (φ ψ : Formula) : equations true (.and φ ψ) = [] := rfl
+
+theorem equations_or_false (φ ψ : Formula) : equations false (.or φ ψ) = [] := rfl
+
+theorem equations_tt (b : Bool) : equations b .tt = [] := by cases b <;> rfl
+
+theorem equations_ff (b : Bool) : equations b .ff = [] := by cases b <;> rfl
 
 /-- `m ^ k`, through `Nat.pow`, which the kernel evaluates in binary, except
 for `m ≤ 1`: the kernel declines `Nat.pow` at a large exponent even when the
@@ -1311,21 +1325,21 @@ theorem eqGo_eq : ∀ (l : List (Bool × Formula)) (i : Nat),
     · rw [eqGo]
       simp only [Bool.false_eq_true, ↓reduceIte]
       rw [eqGo_eq]
-      simp [equations, List.append_assoc]
+      simp [equations_and, List.append_assoc]
     · rw [eqGo]
       simp only [↓reduceIte]
       rw [eqGo_eq]
-      simp [equations]
+      simp [equations_and_true]
   | (b, .or φ ψ) :: l, i => by
     cases b
     · rw [eqGo]
       simp only [Bool.false_eq_true, ↓reduceIte]
       rw [eqGo_eq]
-      simp [equations]
+      simp [equations_or_false]
     · rw [eqGo]
       simp only [↓reduceIte]
       rw [eqGo_eq]
-      simp [equations, List.append_assoc]
+      simp [equations_or, List.append_assoc]
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
@@ -1500,19 +1514,20 @@ theorem eqAt_eq (φ : Marked) :
   induction φ with
   | atom p c d =>
     intro b i
-    cases b <;> cases c <;> simp [eqAt, erase, equations, atIndex] <;> split <;> first | rfl | omega
-  | tt | ff => intro b i; cases b <;> simp [eqAt, erase, equations, atIndex]
-  | not φ ih => intro b i; simp only [eqAt, erase, equations, ih]
+    cases b <;> cases c <;> simp [eqAt, erase, equations_atom, isEq, atIndex] <;> split <;>
+      first | rfl | omega
+  | tt | ff => intro b i; cases b <;> simp [eqAt, erase, equations_tt, equations_ff, atIndex]
+  | not φ ih => intro b i; simp only [eqAt, erase, equations_not, ih]
   | and φ ψ ihφ ihψ =>
     intro b i
     cases b
-    · simp only [eqAt, erase, equations, atIndex_append, ihφ, ihψ]
-    · simp [eqAt, erase, equations, atIndex]
+    · simp only [eqAt, erase, equations_and, atIndex_append, ihφ, ihψ]
+    · simp [eqAt, erase, equations_and_true, atIndex]
   | or φ ψ ihφ ihψ =>
     intro b i
     cases b
-    · simp [eqAt, erase, equations, atIndex]
-    · simp only [eqAt, erase, equations, atIndex_append, ihφ, ihψ]
+    · simp [eqAt, erase, equations_or_false, atIndex]
+    · simp only [eqAt, erase, equations_or, atIndex_append, ihφ, ihψ]
 
 /-- `substKeepWith` on `φ.erase`, keeping the atoms whose bound shows them free of
 coordinate `n` without reading them, and bounding the atoms it builds below `k`. -/
@@ -1786,21 +1801,21 @@ theorem eqGo_eq : ∀ (l : List (Bool × Marked)) (i : Nat),
     · rw [eqGo]
       simp only [Bool.false_eq_true, ↓reduceIte]
       rw [eqGo_eq]
-      simp [erase, equations, List.append_assoc]
+      simp [erase, equations_and, List.append_assoc]
     · rw [eqGo]
       simp only [↓reduceIte]
       rw [eqGo_eq]
-      simp [erase, equations]
+      simp [erase, equations_and_true]
   | (b, .or φ ψ) :: l, i => by
     cases b
     · rw [eqGo]
       simp only [Bool.false_eq_true, ↓reduceIte]
       rw [eqGo_eq]
-      simp [erase, equations]
+      simp [erase, equations_or_false]
     · rw [eqGo]
       simp only [↓reduceIte]
       rw [eqGo_eq]
-      simp [erase, equations, List.append_assoc]
+      simp [erase, equations_or, List.append_assoc]
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
