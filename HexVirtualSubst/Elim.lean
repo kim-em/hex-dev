@@ -241,8 +241,74 @@ theorem substituteSlots_spec (n : Nat) (t : Point) (sh : Shared) (cap : Nat) (hc
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
 
-/-- The disjuncts of `r` after the reversed list `acc`, which the compiled drivers below build
-in reverse so that they run at constant native stack. -/
+/-- `disjuncts` over a slotted matrix with `u` slots, the coefficient cache `qs`
+and the data `last` passed on by the previous point. -/
+def disjunctsFrom (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
+    Array (Option (ListPoly × ListPoly.Quadratic)) → Option (Root × Shared) → List TestPoint →
+      Nat → Nat → ElimResult (List Formula)
+  | _, _, [], _, _ => .success []
+  | qs, last, t :: ts, nodes, terms =>
+    let sh := Shared.start last t.point
+    match substituteSlots n t.point sh budget.maxTerms φ terms qs (Array.replicate u none) with
+    | (none, _, _) => .declined .termBudget
+    | (some (s, subst), qs, ss) =>
+    let d := mkAnd t.guard s
+    let nodes := nodes + addedNodes d
+    let terms := subst + Formula.termCount t.guard
+    if budget.maxNodes < nodes then .declined .nodeBudget
+    else if budget.maxTerms < terms then .declined .termBudget
+    else match disjunctsFrom n φ u budget qs (Shared.next t.point sh ss) ts nodes terms with
+      | .success ds => .success (d :: ds)
+      | .declined r => .declined r
+
+theorem disjunctsFrom_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
+    ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
+      (last : Option (Root × Shared)) (nodes terms : Nat),
+      (∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) →
+      LastGood n last →
+      disjunctsFrom n φ u budget qs last pts nodes terms = disjuncts n φ.erase budget pts nodes terms
+  | [], _, _, _, _, _, _ => rfl
+  | t :: ts, qs, last, nodes, terms, hq, hl => by
+    have h0 : CacheGood n t.point qs (Array.replicate u none) := by
+      refine ⟨hq, fun i p s h => ?_⟩
+      simp [Array.getElem?_replicate] at h
+    have hs := Shared.start_good n last t.point hl
+    obtain ⟨e, g⟩ := substituteSlots_spec n t.point _ budget.maxTerms hs φ terms qs _ h0
+    simp only [disjunctsFrom, disjuncts]
+    rcases hr : substituteSlots n t.point (Shared.start last t.point) budget.maxTerms φ terms qs
+      (Array.replicate u none) with ⟨_ | ⟨s, subst⟩, qs', ss'⟩
+    · rw [hr] at e g; simp only at e g; simp only [← e]
+    · rw [hr] at e g; simp only at e g
+      simp only [← e, disjunctsFrom_eq n φ u budget ts qs' _ _ _ g.1
+        (Shared.next_good n t.point _ qs' ss' hs g)]
+
+/-- `disjuncts`, compiled as written, for a matrix with at most one atom
+(`disjunctsPlain_eq`). -/
+def disjunctsPlain (n : Nat) (φ : Formula) (budget : Budget) :
+    List TestPoint → Nat → Nat → ElimResult (List Formula)
+  | [], _, _ => .success []
+  | t :: ts, nodes, terms =>
+    match substituteWithin n t.point budget.maxTerms φ terms with
+    | none => .declined .termBudget
+    | some (s, subst) =>
+    let d := mkAnd t.guard s
+    let nodes := nodes + addedNodes d
+    let terms := subst + Formula.termCount t.guard
+    if budget.maxNodes < nodes then .declined .nodeBudget
+    else if budget.maxTerms < terms then .declined .termBudget
+    else match disjunctsPlain n φ budget ts nodes terms with
+      | .success ds => .success (d :: ds)
+      | .declined r => .declined r
+
+theorem disjunctsPlain_eq (n : Nat) (φ : Formula) (budget : Budget) :
+    ∀ (pts : List TestPoint) (nodes terms : Nat),
+      disjunctsPlain n φ budget pts nodes terms = disjuncts n φ budget pts nodes terms
+  | [], _, _ => rfl
+  | t :: ts, nodes, terms => by
+    simp only [disjunctsPlain, disjuncts, disjunctsPlain_eq n φ budget ts]
+
+/-- The disjuncts of `r` after the reversed list `acc`, which the compiled twins of
+`disjunctsFrom` and `disjunctsPlain` build in reverse so that they run at constant native stack. -/
 def after (acc : List Formula) : ElimResult (List Formula) → ElimResult (List Formula)
   | .success ds => .success (acc.reverse ++ ds)
   | .declined r => .declined r
@@ -257,8 +323,8 @@ theorem after_cons (acc : List Formula) (d : Formula) (r : ElimResult (List Form
 
 /-- `disjuncts` over a slotted matrix with `u` slots, the coefficient cache `qs`
 and the data `last` passed on by the previous point, after the reversed disjuncts `acc`
-(`disjunctsFrom_eq`). -/
-def disjunctsFrom (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
+(`disjunctsFromOnto_eq`). The compiled code of `disjunctsFrom`. -/
+def disjunctsFromOnto (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     Array (Option (ListPoly × ListPoly.Quadratic)) → Option (Root × Shared) → List TestPoint →
       Nat → Nat → List Formula → ElimResult (List Formula)
   | _, _, [], _, _, acc => .success acc.reverse
@@ -272,38 +338,39 @@ def disjunctsFrom (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then .declined .nodeBudget
     else if budget.maxTerms < terms then .declined .termBudget
-    else disjunctsFrom n φ u budget qs (Shared.next t.point sh ss) ts nodes terms (d :: acc)
+    else disjunctsFromOnto n φ u budget qs (Shared.next t.point sh ss) ts nodes terms (d :: acc)
 
-theorem disjunctsFrom_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
+theorem disjunctsFromOnto_eq (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget) :
     ∀ (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (last : Option (Root × Shared)) (nodes terms : Nat) (acc : List Formula),
-      (∀ (i : Nat) p q, qs[i]? = some (some (p, q)) → q = ListPoly.quadratic n p) →
-      LastGood n last →
-      disjunctsFrom n φ u budget qs last pts nodes terms acc =
-        after acc (disjuncts n φ.erase budget pts nodes terms)
-  | [], _, _, _, _, _, _, _ => by simp [disjunctsFrom, disjuncts, after]
-  | t :: ts, qs, last, nodes, terms, acc, hq, hl => by
-    have h0 : CacheGood n t.point qs (Array.replicate u none) := by
-      refine ⟨hq, fun i p s h => ?_⟩
-      simp [Array.getElem?_replicate] at h
-    have hs := Shared.start_good n last t.point hl
-    obtain ⟨e, g⟩ := substituteSlots_spec n t.point _ budget.maxTerms hs φ terms qs _ h0
-    simp only [disjunctsFrom, disjuncts]
-    rcases hr : substituteSlots n t.point (Shared.start last t.point) budget.maxTerms φ terms qs
+      disjunctsFromOnto n φ u budget qs last pts nodes terms acc =
+        after acc (disjunctsFrom n φ u budget qs last pts nodes terms)
+  | [], _, _, _, _, _ => by simp [disjunctsFromOnto, disjunctsFrom, after]
+  | t :: ts, qs, last, nodes, terms, acc => by
+    simp only [disjunctsFromOnto, disjunctsFrom]
+    rcases substituteSlots n t.point (Shared.start last t.point) budget.maxTerms φ terms qs
       (Array.replicate u none) with ⟨_ | ⟨s, subst⟩, qs', ss'⟩
-    · rw [hr] at e g; simp only at e g; simp only [← e, after]
-    · rw [hr] at e g; simp only at e g
-      simp only [← e]
+    · rfl
+    · simp only
       split
       · rfl
       · split
         · rfl
-        · rw [disjunctsFrom_eq n φ u budget ts qs' _ _ _ _ g.1
-            (Shared.next_good n t.point _ qs' ss' hs g), after_cons]
+        · rw [disjunctsFromOnto_eq n φ u budget ts, after_cons]
+
+/-- `disjunctsFrom` at constant native stack (`disjunctsFrom_eq_disjunctsFromImpl`). -/
+def disjunctsFromImpl (n : Nat) (φ : Slotted) (u : Nat) (budget : Budget)
+    (qs : Array (Option (ListPoly × ListPoly.Quadratic))) (last : Option (Root × Shared))
+    (pts : List TestPoint) (nodes terms : Nat) : ElimResult (List Formula) :=
+  disjunctsFromOnto n φ u budget qs last pts nodes terms []
+
+@[csimp] theorem disjunctsFrom_eq_disjunctsFromImpl : @disjunctsFrom = @disjunctsFromImpl := by
+  funext n φ u budget qs last pts nodes terms
+  rw [disjunctsFromImpl, disjunctsFromOnto_eq, after_nil]
 
 /-- `disjuncts` for a matrix with at most one atom, after the reversed disjuncts `acc`
-(`disjunctsPlain_eq`). -/
-def disjunctsPlain (n : Nat) (φ : Formula) (budget : Budget) :
+(`disjunctsPlainOnto_eq`). The compiled code of `disjunctsPlain`. -/
+def disjunctsPlainOnto (n : Nat) (φ : Formula) (budget : Budget) :
     List TestPoint → Nat → Nat → List Formula → ElimResult (List Formula)
   | [], _, _, acc => .success acc.reverse
   | t :: ts, nodes, terms, acc =>
@@ -315,21 +382,31 @@ def disjunctsPlain (n : Nat) (φ : Formula) (budget : Budget) :
     let terms := subst + Formula.termCount t.guard
     if budget.maxNodes < nodes then .declined .nodeBudget
     else if budget.maxTerms < terms then .declined .termBudget
-    else disjunctsPlain n φ budget ts nodes terms (d :: acc)
+    else disjunctsPlainOnto n φ budget ts nodes terms (d :: acc)
 
-theorem disjunctsPlain_eq (n : Nat) (φ : Formula) (budget : Budget) :
+theorem disjunctsPlainOnto_eq (n : Nat) (φ : Formula) (budget : Budget) :
     ∀ (pts : List TestPoint) (nodes terms : Nat) (acc : List Formula),
-      disjunctsPlain n φ budget pts nodes terms acc = after acc (disjuncts n φ budget pts nodes terms)
-  | [], _, _, _ => by simp [disjunctsPlain, disjuncts, after]
+      disjunctsPlainOnto n φ budget pts nodes terms acc = after acc
+        (disjunctsPlain n φ budget pts nodes terms)
+  | [], _, _, _ => by simp [disjunctsPlainOnto, disjunctsPlain, after]
   | t :: ts, nodes, terms, acc => by
-    simp only [disjunctsPlain, disjuncts]
+    simp only [disjunctsPlainOnto, disjunctsPlain]
     split
     · rfl
     · split
       · rfl
       · split
         · rfl
-        · rw [disjunctsPlain_eq n φ budget ts, after_cons]
+        · rw [disjunctsPlainOnto_eq n φ budget ts, after_cons]
+
+/-- `disjunctsPlain` at constant native stack (`disjunctsPlain_eq_disjunctsPlainImpl`). -/
+def disjunctsPlainImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoint)
+    (nodes terms : Nat) : ElimResult (List Formula) :=
+  disjunctsPlainOnto n φ budget pts nodes terms []
+
+@[csimp] theorem disjunctsPlain_eq_disjunctsPlainImpl : @disjunctsPlain = @disjunctsPlainImpl := by
+  funext n φ budget pts nodes terms
+  rw [disjunctsPlainImpl, disjunctsPlainOnto_eq, after_nil]
 
 /-- `disjuncts`, sharing coefficients and signs between equal atom polynomials
 (`disjuncts_eq_disjunctsImpl`). A matrix with at most one atom has no sign to
@@ -340,9 +417,9 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
   match pts with
   | [] => .success []
   | _ =>
-    if atomsUpTo2 φ 0 < 2 then disjunctsPlain n φ budget pts nodes terms [] else
+    if atomsUpTo2 φ 0 < 2 then disjunctsPlain n φ budget pts nodes terms else
     let r := slotted φ {}
-    disjunctsFrom n r.1 r.2.size budget (Array.replicate r.2.size none) none pts nodes terms []
+    disjunctsFrom n r.1 r.2.size budget (Array.replicate r.2.size none) none pts nodes terms
 
 @[csimp] theorem disjuncts_eq_disjunctsImpl : @disjuncts = @disjunctsImpl := by
   funext n φ budget pts nodes terms
@@ -350,9 +427,9 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
   split
   · rfl
   · split
-    · rw [disjunctsPlain_eq, after_nil]
+    · exact (disjunctsPlain_eq n φ budget pts nodes terms).symm
     · dsimp only
-      rw [disjunctsFrom_eq, after_nil, erase_slotted]
+      rw [disjunctsFrom_eq, erase_slotted]
       · intro i p q h
         simp [Array.getElem?_replicate] at h
       · intro _ _ h; cases h
@@ -934,14 +1011,14 @@ theorem disjunctsFromM_id (n : Nat) (φ : Kernel.Slotted) (u : Nat) (budget : Bu
     ∀ (ticked : Bool) (pts : List TestPoint) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
       (last : Option (Root × Kernel.Shared)) (nodes terms : Nat) (acc : List Formula),
       Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last pts nodes terms acc) =
-        Kernel.disjunctsFrom n φ u budget qs last pts nodes terms acc
+        Kernel.disjunctsFromOnto n φ u budget qs last pts nodes terms acc
   | _, [], _, _, _, _, _ => rfl
   | ticked, t :: ts, qs, last, nodes, terms, acc => by
     have e : Id.run (disjunctsFromM (pure ()) n φ u budget ticked qs last (t :: ts) nodes terms acc) =
         Id.run (disjunctsFromM (pure ()) n φ u budget false qs last (t :: ts) nodes terms acc) := by
       cases ticked <;> rfl
     rw [e]
-    simp only [disjunctsFromM, Kernel.disjunctsFrom, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    simp only [disjunctsFromM, Kernel.disjunctsFromOnto, Bool.false_eq_true, ↓reduceIte, pure_bind]
     split
     · rfl
     · split
@@ -971,7 +1048,8 @@ theorem disjunctsM_id (n : Nat) (φ : Formula) (budget : Budget) (pts : List Tes
   split
   · rfl
   · simp only [Id.run_bind]
-    rw [disjunctsFromM_id, Kernel.disjunctsFrom_eq, Kernel.after_nil, Kernel.erase_slotted]
+    rw [disjunctsFromM_id, Kernel.disjunctsFromOnto_eq, Kernel.after_nil, Kernel.disjunctsFrom_eq,
+      Kernel.erase_slotted]
     · intro i p q h
       simp [Array.getElem?_replicate] at h
     · intro _ _ h; cases h
