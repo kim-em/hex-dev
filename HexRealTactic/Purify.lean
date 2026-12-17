@@ -100,7 +100,7 @@ theorem rpow_bound (x y t : ℝ) (h : t = x ^ y) : (x < 0 ∨ 0 ≤ t) ∧ (x �
     · exact Or.inr (Real.rpow_pos_of_pos hx y)
     · exact Or.inl (le_of_not_gt hx)
 
-theorem pow_bound (x t : ℝ) (n : ℕ) (h : t = x ^ n) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
+theorem pow_bound (x : ℝ) (n : ℕ) (t : ℝ) (h : t = x ^ n) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
   subst h
   refine ⟨?_, ?_⟩
   · by_cases hx : 0 ≤ x
@@ -113,6 +113,81 @@ theorem pow_bound (x t : ℝ) (n : ℕ) (h : t = x ^ n) : (x < 0 ∨ 0 ≤ t) �
 theorem natCast_bound (n : ℕ) (t : ℝ) (h : t = n) : 0 ≤ t := h ▸ Nat.cast_nonneg n
 
 theorem exp_bound (x t : ℝ) (h : t = Real.exp x) : 0 < t := h ▸ Real.exp_pos x
+
+/-! ## Standard operations
+
+The left side of each equation below is a standard operation of `ℕ`, `ℤ`, `ℚ` or `ℝ`, under the
+instances it elaborates to here. Purification and separation read an operation only when its
+type and instance arguments agree with one of these, and separation builds its terms from them,
+so an operation under another instance, local or scoped, is an opaque term. -/
+
+namespace Standard
+
+variable (a b : ℝ) (q r : ℚ) (i j : ℤ) (m k : ℕ)
+
+theorem add_real : a + b = a + b := rfl
+theorem sub_real : a - b = a - b := rfl
+theorem mul_real : a * b = a * b := rfl
+theorem div_real : a / b = a / b := rfl
+theorem neg_real : -a = -a := rfl
+theorem pow_real : a ^ m = a ^ m := rfl
+theorem rpow_real : a ^ b = a ^ b := rfl
+theorem inv_real : a⁻¹ = a⁻¹ := rfl
+theorem abs_real : |a| = |a| := rfl
+theorem max_real : max a b = max a b := rfl
+theorem min_real : min a b = min a b := rfl
+theorem zero_real : (0 : ℝ) = 0 := rfl
+theorem one_real : (1 : ℝ) = 1 := rfl
+theorem ofNat_real (n : ℕ) [n.AtLeastTwo] : (OfNat.ofNat n : ℝ) = OfNat.ofNat n := rfl
+theorem ofScientific_real (m : ℕ) (s : Bool) (e : ℕ) :
+    (OfScientific.ofScientific m s e : ℝ) = OfScientific.ofScientific m s e := rfl
+theorem natCast_real : (Nat.cast m : ℝ) = Nat.cast m := rfl
+theorem intCast_real : (Int.cast i : ℝ) = Int.cast i := rfl
+theorem ratCast_real : (Rat.cast q : ℝ) = Rat.cast q := rfl
+theorem ratCast_real' : (RatCast.ratCast q : ℝ) = RatCast.ratCast q := rfl
+theorem lt_real : (a < b) = (a < b) := rfl
+theorem le_real : (a ≤ b) = (a ≤ b) := rfl
+
+theorem add_rat : q + r = q + r := rfl
+theorem sub_rat : q - r = q - r := rfl
+theorem mul_rat : q * r = q * r := rfl
+theorem div_rat : q / r = q / r := rfl
+theorem neg_rat : -q = -q := rfl
+theorem pow_rat : q ^ m = q ^ m := rfl
+theorem ofNat_rat (n : ℕ) : (OfNat.ofNat n : ℚ) = OfNat.ofNat n := rfl
+theorem ofScientific_rat (m : ℕ) (s : Bool) (e : ℕ) :
+    (OfScientific.ofScientific m s e : ℚ) = OfScientific.ofScientific m s e := rfl
+theorem natCast_rat : (Nat.cast m : ℚ) = Nat.cast m := rfl
+theorem intCast_rat : (Int.cast i : ℚ) = Int.cast i := rfl
+theorem ratCast_rat : (Rat.cast q : ℚ) = Rat.cast q := rfl
+theorem ratCast_rat' : (RatCast.ratCast q : ℚ) = RatCast.ratCast q := rfl
+
+theorem add_int : i + j = i + j := rfl
+theorem sub_int : i - j = i - j := rfl
+theorem mul_int : i * j = i * j := rfl
+theorem div_int : i / j = i / j := rfl
+theorem neg_int : -i = -i := rfl
+theorem pow_int : i ^ m = i ^ m := rfl
+theorem ofNat_int (n : ℕ) : (OfNat.ofNat n : ℤ) = OfNat.ofNat n := rfl
+theorem natCast_int : (Nat.cast m : ℤ) = Nat.cast m := rfl
+theorem intCast_int : (Int.cast i : ℤ) = Int.cast i := rfl
+
+theorem add_nat : m + k = m + k := rfl
+theorem sub_nat : m - k = m - k := rfl
+theorem mul_nat : m * k = m * k := rfl
+theorem div_nat : m / k = m / k := rfl
+theorem pow_nat : m ^ k = m ^ k := rfl
+theorem ofNat_nat (n : ℕ) : (OfNat.ofNat n : ℕ) = OfNat.ofNat n := rfl
+theorem natCast_nat : (Nat.cast m : ℕ) = Nat.cast m := rfl
+
+theorem lt_trans {a b c : ℝ} (h₁ : a < b) (h₂ : b < c) : a < c := _root_.lt_trans h₁ h₂
+theorem le_of_lt {a b : ℝ} (h : a < b) : a ≤ b := h.le
+theorem ne_of_lt {a b : ℝ} (h : a < b) : a ≠ b := h.ne
+theorem ne_of_gt {a b : ℝ} (h : b < a) : a ≠ b := h.ne'
+theorem lt_asymm {a b : ℝ} (h : a < b) : ¬b < a := _root_.lt_asymm h
+theorem not_le_of_lt {a b : ℝ} (h : b < a) : ¬a ≤ b := not_le_of_gt h
+
+end Standard
 
 end Hex.RealTactic.Purify
 
@@ -217,12 +292,85 @@ def scalarTy? (ty : Expr) : MetaM (Option Scalar) := do
 def scalarCasts : List Name :=
   [``Int.cast, ``Nat.cast, ``Rat.cast, ``RatCast.ratCast, ``Int.ofNat, ``Rat.ofInt]
 
-/-- Whether `inst` is the standard `HDiv ℝ ℝ ℝ`, up to instance unfolding. -/
-def standardDiv (inst : Expr) : MetaM Bool := do
-  if inst.hasLooseBVars || inst.hasMVar then return false
-  let real := mkConst ``Real
-  let std ← synthInstance (mkApp3 (mkConst ``HDiv [0, 0, 0]) real real real)
-  withNewMCtxDepth <| withReducibleAndInstances <| isDefEq inst std
+/-- The statements of `Standard` for each head that takes an instance. -/
+def references : Std.HashMap Name (Array Name) :=
+  open Standard in Std.HashMap.ofList [
+    (``HAdd.hAdd, #[``add_real, ``add_rat, ``add_int, ``add_nat]),
+    (``HSub.hSub, #[``sub_real, ``sub_rat, ``sub_int, ``sub_nat]),
+    (``HMul.hMul, #[``mul_real, ``mul_rat, ``mul_int, ``mul_nat]),
+    (``HDiv.hDiv, #[``div_real, ``div_rat, ``div_int, ``div_nat]),
+    (``Neg.neg, #[``neg_real, ``neg_rat, ``neg_int]),
+    (``HPow.hPow, #[``pow_real, ``rpow_real, ``pow_rat, ``pow_int, ``pow_nat]),
+    (``Inv.inv, #[``inv_real]),
+    (``abs, #[``abs_real]),
+    (``Max.max, #[``max_real]),
+    (``Min.min, #[``min_real]),
+    (``OfNat.ofNat,
+      #[``zero_real, ``one_real, ``ofNat_real, ``ofNat_rat, ``ofNat_int, ``ofNat_nat]),
+    (``OfScientific.ofScientific, #[``ofScientific_real, ``ofScientific_rat]),
+    (``Nat.cast, #[``natCast_real, ``natCast_rat, ``natCast_int, ``natCast_nat]),
+    (``Int.cast, #[``intCast_real, ``intCast_rat, ``intCast_int]),
+    (``Rat.cast, #[``ratCast_real, ``ratCast_rat]),
+    (``RatCast.ratCast, #[``ratCast_real', ``ratCast_rat']),
+    (``LT.lt, #[``lt_real]),
+    (``LE.le, #[``le_real])]
+
+/-- Whether the head `h` applied to `args` is the standard operation: its
+arity, and its arguments other than the operands, agree with the left side of a statement of
+`Standard` for its head, at instance transparency. Operands are not compared. A local or scoped
+instance is not standard unless it unfolds to the standard one, and an argument compared that
+mentions a bound variable, such as a quantified instance, is not standard. -/
+def standardArgs (h : Name) (args : Array Expr) : MetaM Bool := do
+  let some refs := references[h]? | return false
+  let n := args.size
+  withNewMCtxDepth <| withReducibleAndInstances do
+    for r in refs do
+      let (_, _, ty) ← forallMetaTelescope (← getConstInfo r).type
+      let some (_, lhs, _) := ty.eq? | continue
+      unless lhs.getAppNumArgs == n do continue
+      let refArgs := lhs.getAppArgs
+      let mut agree := true
+      for i in [0:n] do
+        if refArgs[i]!.isMVar then continue
+        if args[i]!.hasLooseBVars then
+          agree := false
+          break
+        unless ← isDefEq args[i]! refArgs[i]! do
+          agree := false
+          break
+      if agree then return true
+    return false
+
+/-- `standardArgs` for the application `e`. -/
+def standard (e : Expr) : MetaM Bool := do
+  let e := e.consumeMData
+  let some h := e.getAppFn.constName? | return false
+  standardArgs h e.getAppArgs
+
+/-- The arguments of `e` as a numeral `OfNat.ofNat α n inst`, read through at most nine
+metadata or application nodes around it and along its spine. -/
+def numeral? (e : Expr) : Option (Array Expr) := go e 9 []
+where
+  go : Expr → Nat → List Expr → Option (Array Expr)
+    | .mdata _ b, k + 1, acc => go b k acc
+    | .app f a, k + 1, acc => go f k (a :: acc)
+    | .const ``OfNat.ofNat _, _, acc => if acc.length == 3 then some acc.toArray else none
+    | _, _, _ => none
+
+/-- The value of the natural literal `e`: a raw literal, or a numeral under the standard
+instance. Unlike `getNatValue?`, a numeral under another instance has none. -/
+def natValue? (e : Expr) : MetaM (Option Nat) := do
+  let some n ← getNatValue? e | return none
+  if e.consumeMData.isRawNatLit then return some n
+  let some args := numeral? e | return none
+  if ← standardArgs ``OfNat.ofNat args then return some n
+  return none
+
+/-- The left side of the statement `r` of `Standard` at `args`: the standard operation. -/
+def reference (r : Name) (args : Array Expr) : MetaM Expr := do
+  let some (_, lhs, _) := (← instantiateForall (← getConstInfo r).type args).eq?
+    | throwError "rcf: internal error: {r} is not an equation"
+  return lhs
 
 mutual
 /-- The rational value of the closed scalar `e`, if it is in the reifier's scalar grammar
@@ -246,17 +394,24 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
     return f a b
   let v ← do
     if let some n := getRawNatValue? e then return some (n : ℚ)
-    if e.isAppOfArity ``OfNat.ofNat 3 then return (getRawNatValue? args[1]!).map (·)
+    if e.isAppOfArity ``OfNat.ofNat 3 then
+      unless ← standard e do return none
+      return (getRawNatValue? args[1]!).map (·)
     if e.isAppOfArity ``Neg.neg 3 then
+      unless ← standard e do return none
       match ← scalarTy? args[0]! with
       | some .int | some .field => return (← closedValue? args[2]!).map (- ·)
       | _ => return none
-    if scalarCasts.any (op == some ·) && !args.isEmpty then return ← closedValue? args.back!
+    if scalarCasts.any (op == some ·) && !args.isEmpty then
+      unless op == some ``Int.ofNat || op == some ``Rat.ofInt do
+        unless ← standard e do return none
+      return ← closedValue? args.back!
     if e.isAppOfArity ``Int.negOfNat 1 then return (← closedValue? args[0]!).map (- ·)
     if e.isAppOfArity ``Int.negSucc 1 then return (← closedValue? args[0]!).map (- · - 1)
     if e.isAppOfArity ``HPow.hPow 6 then
       unless ← isNatTy args[1]! do return none
-      let some k ← getNatValue? args[5]! | return none
+      unless ← standard e do return none
+      let some k ← natValue? args[5]! | return none
       let some a ← closedValue? args[4]! | return none
       -- A power of `0`, `1` or `-1` stays that small.
       if a.den == 1 && a.num.natAbs ≤ 1 then
@@ -265,8 +420,9 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
       -- numerator and denominator, one of which is positive.
       return if k * (a.num.natAbs.log2 + a.den.log2) > maxBits then none else some (a ^ k)
     if e.isAppOfArity ``OfScientific.ofScientific 5 then
-      let some m := getRawNatValue? args[2]! <|> (← getNatValue? args[2]!) | return none
-      let some k ← getNatValue? args[4]! | return none
+      unless ← standard e do return none
+      let some m ← natValue? args[2]! | return none
+      let some k ← natValue? args[4]! | return none
       -- `10 ^ k` has more than `3 k` bits, of which `m` cancels at most its own.
       if m == 0 then return some 0
       if 3 * k > maxBits + m.log2 + 1 then return none
@@ -276,6 +432,7 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
       return none
     unless args.size == 6 do return none
     let some ty ← scalarTy? args[0]! | return none
+    unless ← standard e do return none
     match op, ty with
     | some ``HAdd.hAdd, _ => both fun a b => some (a + b)
     | some ``HMul.hMul, _ => both fun a b => some (a * b)
@@ -306,14 +463,21 @@ partial def polyHead (e : Expr) : SeenM Bool := do
   if e.isFVar || e.isBVar then return true
   let (op, args) := headArgs e
   match op with
-  | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul => return args.size == 6
-  | some ``Neg.neg => return args.size == 3
+  -- An operation under another instance is a term to purify, as an opaque term.
+  | some ``HAdd.hAdd | some ``HSub.hSub | some ``HMul.hMul =>
+      unless args.size == 6 do return false
+      standard e
+  | some ``Neg.neg =>
+      unless args.size == 3 do return false
+      standard e
   | some ``HPow.hPow =>
-      return args.size == 6 && (← isNatTy args[1]!) && (← getNatValue? args[5]!).isSome
+      unless args.size == 6 do return false
+      unless ← isNatTy args[1]! do return false
+      unless ← standard e do return false
+      return (← natValue? args[5]!).isSome
   | some ``HDiv.hDiv =>
-      if args.size != 6 then return false
-      -- A division under another instance is a term to purify, which its graph then rejects.
-      unless ← standardDiv args[3]! do return false
+      unless args.size == 6 do return false
+      unless ← standard e do return false
       match ← closedValue? args[5]! with
       | some v => return v != 0 && !(← get).zeroDiv.contains ⟨args[5]!⟩
       | none => return false
@@ -342,14 +506,20 @@ inductive Kind where
 /-- The kind of a real power `x ^ y` with a real exponent `y`. -/
 def realPow (x y : Expr) : MetaM Kind := do
   let y' := y.consumeMData
+  -- A real numeral under another instance is not a natural: the power is a general one.
   if y'.isAppOfArity ``OfNat.ofNat 3 then
-    if let some k := getRawNatValue? y'.appFn!.appArg! then return .rpowNat x y k
+    if ← standard y' then
+      if let some k := getRawNatValue? y'.appFn!.appArg! then return .rpowNat x y k
   return .rpow x y
 
 /-- Classify a real term that is not a polynomial operation. -/
 def kind (e : Expr) : MetaM Kind := do
   let e := e.consumeMData
   let (op, args) := headArgs e
+  -- An operation under another instance is opaque as a whole: its arguments are not read.
+  if let some h := op then
+    if references.contains h then
+      unless ← standard e do return .opaque
   match op with
   | some ``HDiv.hDiv =>
       if args.size == 6 && (← isRealTy args[0]!) && (← isRealTy args[1]!) then
