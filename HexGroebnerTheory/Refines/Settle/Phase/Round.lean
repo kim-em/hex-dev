@@ -13,6 +13,7 @@ public import HexGroebnerTheory.Refines.Settle.Close
 public import HexGroebnerTheory.Refines.Settle.Solve
 public import HexGroebnerTheory.Refines.Round
 import all HexGroebner.F4
+import all HexGroebner.Pairs
 import all HexGroebner.ExitSearch
 import all HexGroebnerTheory.Refines.Settle.Queue.F4
 
@@ -58,7 +59,7 @@ variable {f : Flags} {context : Context}
 /-- Selection after the round counter. -/
 private def selectRest (context : Context) (L : Limits) (cp : F4.Checkpoint) :
     Hex.Groebner.Computation (F4.Checkpoint ⊕ F4.Batch) := do
-  let index ← ReducerIndex.build context L cp.basis
+  let index ← ReducerIndex.build context L (← cp.queue.restrict context L cp.basis)
   let (pairs, queue) ← cp.queue.select context L index cp.basis (some cp.priority)
   modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size }
   if pairs.isEmpty then return .inl { cp with queue }
@@ -95,16 +96,31 @@ private theorem pairsIn {F : List (Solve.Poly context)} {cp : F4.Checkpoint} {s 
   · rw [getElem!_pos cp.basis p.right hr]
     exact Nat.pos_iff_ne_zero.mp (h.basis.nonzero _ (Array.getElem_mem hr))
 
+/-- The reducer index's basis is `Round.restricted`. -/
+private theorem restrict_stable (F : List (Solve.Poly context)) (cp : F4.Checkpoint) :
+    Stable f (fun s => Round.Inv context F s cp) (fun L => cp.queue.restrict context L cp.basis)
+      (fun sub s => sub = Round.restricted context cp.queue cp.basis ∧ Round.Inv context F s cp) := by
+  unfold PairQueue.restrict Round.restricted
+  cases context.order
+  case grlex | grevlex =>
+    exact Stable.bind (Stable.spend (Q := fun _ s => Round.Inv context F s cp) _
+      fun _ h => h.frame rfl rfl) fun _ => Stable.pure _ fun _ h => ⟨rfl, h⟩
+  all_goals exact Stable.pure _ fun _ h => ⟨rfl, h⟩
+
 /-- **Selection after the round counter is stable.** -/
 private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Checkpoint) :
     Stable f (fun s => Round.Inv context F s cp) (fun L => selectRest context L cp)
       (Selected context) := by
   unfold selectRest
+  refine Stable.bind (Q := fun sub s => sub = Round.restricted context cp.queue cp.basis ∧
+    Round.Inv context F s cp) (restrict_stable F cp) fun sub => ?_
   refine Stable.bind (Q := fun index s => Indexed context F cp index s.table s.support)
-    ((build_stable (P := fun s => Round.Inv context F s cp) context cp.basis).weaken
-      (fun _ h => h) fun index s' ⟨s, hs, hidx, hch⟩ => ?_) fun index => ?_
-  · rw [hch.table, hch.support]
-    exact ⟨hs.frame rfl rfl, hidx⟩
+    ((build_stable (P := fun s => sub = Round.restricted context cp.queue cp.basis ∧
+      Round.Inv context F s cp)
+      context sub).weaken (fun _ h => h) fun index s' ⟨s, ⟨hsub, hs⟩, hidx, hch⟩ => ?_) fun index => ?_
+  · subst hsub
+    rw [hch.table, hch.support]
+    exact ⟨hs.frame rfl rfl, hidx.restrict hs.restricts⟩
   refine Stable.bind (Q := fun r s => Indexed context F cp index s.table s.support ∧
       ∀ p ∈ r.1, p ∈ PairHeap.toMultiset cp.queue.heap)
     ((select_stable (P := fun _ => True) (Indexed context F cp index) context cp.queue index

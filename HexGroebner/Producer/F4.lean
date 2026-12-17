@@ -73,7 +73,7 @@ def round (context : Context) (limits : Limits) (nodeLimit : Nat)
   lift (modify fun s => { s with statistics.rounds := s.statistics.rounds+1 })
   lift (Computation.spend limits checkpoint.basis.size)
   let values := plain checkpoint.basis
-  let index ← lift (ReducerIndex.build context limits values)
+  let index ← lift (do ReducerIndex.build context limits (← checkpoint.queue.restrict context limits values))
   let (pairs,queue) ← lift (checkpoint.queue.select context limits index values
     (some checkpoint.priority))
   lift (modify fun s => { s with statistics.largestBatch := max s.statistics.largestBatch pairs.size })

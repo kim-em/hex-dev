@@ -15,6 +15,8 @@ public import HexGroebnerTheory.Refines.Normalize
 public import HexGroebnerTheory.Refines.Final
 public import HexGroebner.F4
 import all HexGroebner.F4
+import all HexGroebner.Pairs
+import all HexGroebner.Runtime
 
 @[expose] public section
 
@@ -269,10 +271,151 @@ theorem Unit.interreduced {s : Workspace} {basis : Array BasisElement} (h : Unit
     simp only [List.size_toArray, List.length_cons, List.length_nil] at hi hj
     exact absurd hij (by omega)
 
+/-! The basis of the round's reducer index. -/
+
+/-- `B` with every retired element zero. -/
+def masked (Q : PairQueue) (B : Array BasisElement) : Array BasisElement :=
+  Q.active.foldl (fun out i => out.set! i B[i]!)
+    (B.mapIdx fun i g => if Q.frontier ≤ i then g else ⟨{}, 0⟩)
+
+/-- The basis `PairQueue.restrict` returns: `masked` under `grlex` and
+`grevlex`, and `B` itself under other orders. -/
+def restricted (context : Context) (Q : PairQueue) (B : Array BasisElement) : Array BasisElement :=
+  match context.order with
+  | .grlex | .grevlex => masked Q B
+  | _ => B
+
+/-- `PairQueue.restrict` charges only work and returns `restricted`. -/
+theorem restrict_run {context : Context} {limits : Limits} {Q : PairQueue}
+    {B : Array BasisElement} {s s' : Workspace} {r : Except ComputeError (Array BasisElement)}
+    (h : (Q.restrict context limits B).run s = (r, s')) :
+    Index.Charges s s' ∧ ∀ sub, r = .ok sub → sub = restricted context Q B := by
+  unfold PairQueue.restrict at h
+  unfold restricted
+  cases ho : context.order <;> simp only [ho] at h ⊢
+  case lex | block =>
+    cases h
+    exact ⟨Index.Charges.refl _, fun _ h => by cases h; rfl⟩
+  all_goals
+    rw [Index.run_bind] at h
+    rcases h1 : (Computation.spend limits (B.size + Q.active.size + 1)).run s with ⟨_ | u, s1⟩
+    · rw [h1] at h
+      cases h
+      exact ⟨Index.spend_run h1, fun _ h => by cases h⟩
+    · rw [h1] at h
+      cases h
+      exact ⟨Index.spend_run h1, fun _ h => by cases h; rfl⟩
+
+private theorem masked_spec (Q : PairQueue) (B : Array BasisElement) :
+    (masked Q B).size = B.size ∧
+      (∀ i : Nat, (masked Q B)[i]! = B[i]! ∨ ((masked Q B)[i]! : BasisElement).polynomial.size = 0) ∧
+      ∀ i < B.size, (i ∈ Q.active ∨ Q.frontier ≤ i) → (masked Q B)[i]! = B[i]! := by
+  let init := B.mapIdx fun i g => if Q.frontier ≤ i then g else (⟨{}, 0⟩ : BasisElement)
+  have hsize : init.size = B.size := Array.size_mapIdx
+  have hget : ∀ i : Nat, i < B.size → init[i]! = if Q.frontier ≤ i then B[i]! else ⟨{}, 0⟩ := by
+    intro i hi
+    rw [getElem!_pos init i (by rw [hsize]; exact hi), getElem!_pos B i hi]
+    exact Array.getElem_mapIdx _
+  have hout : ∀ i : Nat, B.size ≤ i → init[i]! = B[i]! := by
+    intro i hi
+    rw [getElem!_neg init i (by rw [hsize]; omega), getElem!_neg B i (by omega)]
+  have key := Array.foldl_induction (as := Q.active) (f := fun out i => out.set! i B[i]!)
+    (fun k (out : Array BasisElement) => out.size = B.size ∧
+      (∀ i : Nat, out[i]! = B[i]! ∨ (out[i]! : BasisElement).polynomial.size = 0) ∧
+      ∀ i < B.size, ((∃ j < k, Q.active[j]! = i) ∨ Q.frontier ≤ i) → out[i]! = B[i]!)
+    (init := init) ⟨hsize, fun i => by
+        by_cases hi : i < B.size
+        · rw [hget i hi]
+          split
+          · exact .inl rfl
+          · exact .inr rfl
+        · exact .inl (hout i (by omega)), fun i hi h => by
+        rcases h with ⟨j, hj, -⟩ | h
+        · omega
+        · rw [hget i hi]; simp [h]⟩
+    (fun k out hmot => by
+      obtain ⟨hs, hg, hk⟩ := hmot
+      refine ⟨by simp [hs], fun i => ?_, fun i hi h => ?_⟩
+      · by_cases hia : Q.active[k] = i
+        · by_cases ha : Q.active[k] < out.size
+          · rw [hia] at ha ⊢
+            exact .inl (Array.getElem!_set!_self out i _ ha)
+          · have : out.set! Q.active[k] B[Q.active[k]]! = out := by
+              simp only [Array.set!_eq_setIfInBounds, Array.setIfInBounds]
+              exact dif_neg (by simpa [Fin.getElem_fin] using ha)
+            rw [this]; exact hg i
+        · rw [Array.getElem!_set!_ne out _ i _ hia]; exact hg i
+      · by_cases hia : Q.active[k] = i
+        · rw [← hia] at hi ⊢
+          exact Array.getElem!_set!_self out _ _ (by rw [hs]; exact hi)
+        · rw [Array.getElem!_set!_ne out _ i _ hia]
+          refine hk i hi ?_
+          rcases h with ⟨j, hj, hji⟩ | h
+          · refine .inl ⟨j, ?_, hji⟩
+            rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | hjk
+            · exact hj
+            · rw [hjk, getElem!_pos Q.active k.1 k.2] at hji
+              exact absurd (by simpa [Fin.getElem_fin] using hji) hia
+          · exact .inr h)
+  obtain ⟨hs, hg, hk⟩ := key
+  refine ⟨hs, hg, fun i hi h => hk i hi ?_⟩
+  rcases h with h | h
+  · obtain ⟨j, hj, rfl⟩ := Array.mem_iff_getElem.mp h
+    exact .inl ⟨j, hj, getElem!_pos Q.active j hj⟩
+  · exact .inr h
+
+/-- Over the driver invariant, `masked` restricts the basis: the leading
+monomial of a retired element is a multiple of an active element's
+(`Coverage.Inv.chain`). -/
+theorem Inv.masks {s : Workspace} {cp : F4.Checkpoint} (h : Inv context F s cp) :
+    Index.Restricts s.table context.variables (masked cp.queue cp.basis) cp.basis := by
+  obtain ⟨hs, hg, hkp⟩ := masked_spec cp.queue cp.basis
+  obtain ⟨lev, hq⟩ := h.queue
+  have hnz : ∀ k < cp.basis.size, Index.Nonzero cp.basis k := fun k hk => by
+    refine ⟨hk, ?_⟩
+    rw [getElem!_pos cp.basis k hk]
+    exact Nat.pos_iff_ne_zero.mp (h.basis.nonzero _ (Array.getElem_mem hk))
+  have hkeep : ∀ k < cp.basis.size, (k ∈ cp.queue.active ∨ cp.queue.frontier ≤ k) →
+      Index.Nonzero (masked cp.queue cp.basis) k ∧
+        Index.lead (masked cp.queue cp.basis) k = Index.lead cp.basis k := fun k hk hka => by
+    have he := hkp k hk hka
+    refine ⟨⟨hs ▸ hk, ?_⟩, ?_⟩
+    · rw [he]; exact (hnz k hk).2
+    · unfold Index.lead; rw [he]
+  refine ⟨fun r hr => ?_, fun r hr => ?_⟩
+  · have hrB : r < cp.basis.size := hs ▸ hr.1
+    refine ⟨hrB, ?_⟩
+    rcases hg r with he | he
+    · exact he.symm
+    · exact absurd he hr.2
+  · by_cases hra : r ∈ cp.queue.active ∨ cp.queue.frontier ≤ r
+    · obtain ⟨h1, h2⟩ := hkeep r hr.1 hra
+      exact ⟨r, h1, fun i _ => by rw [h2]⟩
+    · have hrf : r < cp.queue.frontier := by
+        have := (not_or.mp hra).2; omega
+      obtain ⟨k, hka, -, hle⟩ := hq.chain r hrf
+      have hkB : k < cp.basis.size := Nat.lt_of_lt_of_le (hq.below k hka) hq.frontier
+      obtain ⟨h1, h2⟩ := hkeep k hkB (.inl hka)
+      refine ⟨k, h1, fun i hi => ?_⟩
+      rw [h2]
+      exact (Index.mono_le_iff s.table context.variables _ _).mp hle i hi
+
+/-- Over the driver invariant, `restricted` restricts the basis. -/
+theorem Inv.restricts {s : Workspace} {cp : F4.Checkpoint} (h : Inv context F s cp) :
+    Index.Restricts s.table context.variables (restricted context cp.queue cp.basis) cp.basis := by
+  unfold restricted
+  cases context.order
+  case grlex | grevlex => exact h.masks
+  all_goals exact Index.Restricts.refl _ _ _
+
 end HexGroebnerTheory.Refines.Round
 
 end
 
+/-- info: 'HexGroebnerTheory.Refines.Round.Inv.restricts' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.Inv.restricts
+/-- info: 'HexGroebnerTheory.Refines.Round.Inv.masks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.Inv.masks
 /-- info: 'HexGroebnerTheory.Refines.Round.Inv.ready' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms HexGroebnerTheory.Refines.Round.Inv.ready
 /-- info: 'HexGroebnerTheory.Refines.Round.Unit.interreduced' depends on axioms: [propext, Classical.choice, Quot.sound] -/

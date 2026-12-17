@@ -84,7 +84,8 @@ private theorem round_phase {limits : Limits} {cp : F4.Checkpoint} {s : Workspac
   split
   · rw [holds_bind, Solve.holds_throw]; trivial
   rw [holds_bind, Solve.holds_set]
-  refine Refines.Round.holds_bind_ok fun _ _ _ => Refines.Round.holds_bind_ok fun x _ _ => ?_
+  refine Refines.Round.holds_bind_ok fun _ _ _ => Refines.Round.holds_bind_ok fun _ _ _ =>
+    Refines.Round.holds_bind_ok fun x _ _ => ?_
   obtain ⟨pairs, Q'⟩ := x
   simp only []
   rw [holds_bind]

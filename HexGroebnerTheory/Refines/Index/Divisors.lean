@@ -149,14 +149,14 @@ theorem Collect.expand (hs : G.Spec T n basis pre parent) {k pending result}
     · simp [hne] at hk
     · simp [hk]
 
-/-- A completed enumeration is sound and represents every dividing leading
-monomial. -/
+/-- A completed enumeration is sound and, for every dividing leading
+monomial, returns a divisor of it. -/
 theorem Collect.answer (hs : G.Spec T n basis pre parent) (hT : Coherent T n)
     (hext : Extends T T') (hL : Leads T basis) {pending result}
     (h : G.Collect T' n basis m pre parent G.size pending result) :
     (∀ c ∈ result, Answer T' n basis m (some c)) ∧
       ∀ r, Nonzero basis r → mono T' n (lead basis r) ≤ mono T' n m →
-        ∃ c ∈ result, mono T' n (lead basis c) = mono T' n (lead basis r) := by
+        ∃ c ∈ result, mono T' n (lead basis c) ≤ mono T' n (lead basis r) := by
   obtain ⟨S, hf, hb, hr, hc, hcol, hk⟩ := h
   refine ⟨hr, ?_⟩
   have hP : pending.toList = [] := by
@@ -169,22 +169,23 @@ theorem Collect.answer (hs : G.Spec T n basis pre parent) (hT : Coherent T n)
   obtain ⟨c, hc'⟩ := Option.isSome_iff_exists.mp hsome
   have haS := hs.visited hf hc a ha (fun i hi => by
     rw [hd] at hi
-    rw [hpre i hi, ← lead_exponent hT hext hL hr' hi]
+    refine (hpre i hi).trans ?_
+    rw [← lead_exponent hT hext hL hr' hi]
     exact (mono_le_iff T' n _ _).mp hle i hi)
   obtain ⟨-, hnz', hpre'⟩ := hs.reducer a ha c hc'
-  refine ⟨c, hcol a haS c hc', mono_eq_of _ _ _ _ _ fun i hi => ?_⟩
-  rw [lead_exponent hT hext hL hnz' hi, lead_exponent hT hext hL hr' hi, ← hpre i hi,
-    ← hpre' i hi]
+  refine ⟨c, hcol a haS c hc', (mono_le_iff T' n _ _).mpr fun i hi => ?_⟩
+  rw [lead_exponent hT hext hL hnz' hi, lead_exponent hT hext hL hr' hi, ← hpre' i hi]
+  exact hpre i hi
 
 end Graph
 
 /-- Correct result of divisor enumeration for `m`: sound identifiers, and a
-representative of every dividing leading monomial. -/
+divisor of every dividing leading monomial. -/
 def Enumerates (T : MonomialTable) (n : Nat) (basis : Array BasisElement) (m : Nat)
     (ks : Array Nat) : Prop :=
   (∀ c ∈ ks, Nonzero basis c ∧ mono T n (lead basis c) ≤ mono T n m) ∧
     ∀ r, Nonzero basis r → mono T n (lead basis r) ≤ mono T n m →
-      ∃ c ∈ ks, mono T n (lead basis c) = mono T n (lead basis r)
+      ∃ c ∈ ks, mono T n (lead basis c) ≤ mono T n (lead basis r)
 
 private theorem collect_answer {index : ReducerIndex} {basis : Array BasisElement}
     {T T' : MonomialTable} {n arity monomial maxWork : Nat}
@@ -278,20 +279,6 @@ theorem divisors_answer {context : Context} {limits : Limits} {index : ReducerIn
   have := (collect_answer (maxWork := limits.work) (monomial := monomial) hs hn hT hext hL
     index.nodes.size 0 #[0] #[] s.statistics.work (by omega) (Graph.Collect.init hs)).2
   exact this ks (congrArg Prod.fst h)
-
-end HexGroebnerTheory.Refines.Index
-namespace HexGroebnerTheory.Refines.Index
-open Hex.Groebner
-
-/-- When nonzero basis elements have pairwise distinct leading monomials, as
-in an F4 basis, enumeration returns every dividing basis position itself. -/
-theorem Enumerates.mem {T : MonomialTable} {n : Nat} {basis : Array BasisElement} {m : Nat}
-    {ks : Array Nat} (h : Enumerates T n basis m ks)
-    (hinj : ∀ a b, Nonzero basis a → Nonzero basis b →
-      mono T n (lead basis a) = mono T n (lead basis b) → a = b)
-    {r : Nat} (hr : Nonzero basis r) (hle : mono T n (lead basis r) ≤ mono T n m) : r ∈ ks := by
-  obtain ⟨c, hc, heq⟩ := h.2 r hr hle
-  rwa [← hinj c r (h.1 c hc).1 hr heq]
 
 end HexGroebnerTheory.Refines.Index
 

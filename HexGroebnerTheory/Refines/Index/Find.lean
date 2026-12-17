@@ -164,16 +164,16 @@ theorem Lookup.answer (hs : G.Spec T n basis pre parent) (hT : Coherent T n)
     intro r hr' hle
     obtain ⟨a, ha, hd, hsome, hpre⟩ := hs.complete r hr'
     obtain ⟨r', hr''⟩ := Option.isSome_iff_exists.mp hsome
-    have haS := hs.visited hf hc a ha (fun i hi => by
-      rw [hd] at hi
-      rw [hpre i hi, ← lead_exponent hT hext hL hr' hi]
-      exact (mono_le_iff T' n _ _).mp hle i hi)
+    have hq : ∀ i < n, pre a i ≤ (T'.exponent m i).toNat := fun i hi => by
+      refine (hpre i hi).trans ?_
+      rw [← lead_exponent hT hext hL hr' hi]
+      exact (mono_le_iff T' n _ _).mp hle i hi
+    have haS := hs.visited hf hc a ha (fun i hi => by rw [hd] at hi; exact hq i hi)
     obtain ⟨-, hnz', hpre'⟩ := hs.reducer a ha r' hr''
     apply hrej a haS r' hr''
-    have : mono T' n (lead basis r') = mono T' n (lead basis r) := mono_eq_of _ _ _ _ _ fun i hi => by
-      rw [lead_exponent hT hext hL hnz' hi, lead_exponent hT hext hL hr' hi, ← hpre i hi,
-        ← hpre' i hi]
-    exact this ▸ hle
+    refine (mono_le_iff T' n _ _).mpr fun i hi => ?_
+    rw [lead_exponent hT hext hL hnz' hi, ← hpre' i hi]
+    exact hq i hi
 
 end Graph
 theorem range_cursor {count : Nat} {pref suff : List Nat} {cur : Nat}

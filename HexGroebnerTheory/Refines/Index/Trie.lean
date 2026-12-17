@@ -61,8 +61,12 @@ def ofView (v : Native.Trie.View) : Graph where
   reducer a := if Native.Trie.word v.nodes (6 * a + 3) = 0 then none
     else some (Native.Trie.word v.nodes (6 * a + 3) - 1)
 
-/-- `G` is a divisibility trie of the nonzero elements of `basis` over `T` at
-arity `n`, with prefixes `pre` and parent map `parent`. -/
+/-- `G` is a divisibility trie over `T` at arity `n`, with prefixes `pre` and
+parent map `parent`, whose leaves hold nonzero elements of `basis` and which
+covers `basis`: the leading monomial of every nonzero element is a multiple of
+a leaf's. The trie of `ReducerIndex.build` has a leaf for every nonzero
+element; F4 rounds index only the elements still eligible for new pairs,
+which cover the retired ones. -/
 structure Spec (G : Graph) (T : MonomialTable) (n : Nat) (basis : Array BasisElement)
     (pre : Nat → Nat → Nat) (parent : Nat → Nat) : Prop where
   pos : 0 < G.size
@@ -76,7 +80,7 @@ structure Spec (G : Graph) (T : MonomialTable) (n : Nat) (basis : Array BasisEle
   reducer : ∀ a < G.size, ∀ r, G.reducer a = some r → G.depth a = n ∧ Nonzero basis r ∧
     ∀ i < n, pre a i = (T.exponent (lead basis r) i).toNat
   complete : ∀ r, Nonzero basis r → ∃ a < G.size, G.depth a = n ∧ (G.reducer a).isSome ∧
-    ∀ i < n, pre a i = (T.exponent (lead basis r) i).toNat
+    ∀ i < n, pre a i ≤ (T.exponent (lead basis r) i).toNat
 
 /-- `G` is a divisibility trie of the nonzero elements of `basis`. -/
 def Valid (G : Graph) (T : MonomialTable) (n : Nat) (basis : Array BasisElement) : Prop :=
