@@ -174,6 +174,9 @@ example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1024 + a > 0 := by rcf (metho
 set_option maxHeartbeats 1000000 in
 example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 1024 + a > 0 := by rcf (method := .cad)
 
+-- At degree 2048 the residual's sign check evaluates the polynomial in the kernel; the
+-- evaluation used to need recursion depth proportional to the degree.
+example (a : ℝ) (_ha : a > 0) : ∀ x : ℝ, x ^ 2048 + a > 0 := by rcf (method := .virtualSubst)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .nra)
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .cad)
 
