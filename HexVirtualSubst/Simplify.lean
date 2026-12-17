@@ -1595,6 +1595,19 @@ theorem chain_or_lt (pos : Bool) (p q : Formula) :
   · simp only [List.map_nil, List.sum_nil, Kernel.Body.or.sizeOf_spec] at h₁ h₂ ⊢; omega
   · rename_i h; cases pos <;> simp at h
 
+/-- The first `n` entries of `xs`, reversed onto `acc`, and the rest of `xs` (`popN_eq`).
+Moving the entries keeps a uniquely held collect state unshared, so `chainImpl` updates it
+in place. -/
+def popN {α : Type} : Nat → List α → List α → List α × List α
+  | n + 1, x :: xs, acc => popN n xs (x :: acc)
+  | _, xs, acc => (acc, xs)
+
+theorem popN_eq {α : Type} : ∀ (n : Nat) (xs acc : List α),
+    popN n xs acc = ((xs.take n).reverse ++ acc, xs.drop n)
+  | 0, _, _ => by simp [popN]
+  | _ + 1, [], _ => by simp [popN]
+  | n + 1, x :: xs, acc => by rw [popN, popN_eq n xs]; simp
+
 /-- `goImpl` over the pending work `todo` onto the results `rs`, at constant native stack
 (`goImplGo_visit`). -/
 def goImplGo : List Frame → List Res → Res
@@ -1621,7 +1634,9 @@ def goImplGo : List Frame → List Res → Res
       let cs := chain (!pos) pos (.or p q) []
       have := chain_or_lt pos p q
       goImplGo (visits fuel cs ++ .close (!pos) cs.length :: todo) rs
-  | .close conj n :: todo, rs => goImplGo todo (chainImpl conj (rs.take n).reverse :: rs.drop n)
+  | .close conj n :: todo, rs =>
+    let (cs, rs) := popN n rs []
+    goImplGo todo (chainImpl conj cs :: rs)
 termination_by todo => (todo.map Frame.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -1638,6 +1653,7 @@ theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : Li
     rw [goImplGo, goImpl]; split
     · rfl
     · rw [visits_go fuel (goImplGo_visit fuel), goImplGo]
+      simp only [popN_eq, List.append_nil]
       congr 2
       · rw [List.take_left' (by simp), List.reverse_reverse]
       · rw [List.drop_left' (by simp)]
@@ -1645,6 +1661,7 @@ theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : Li
     rw [goImplGo, goImpl]; split
     · rfl
     · rw [visits_go fuel (goImplGo_visit fuel), goImplGo]
+      simp only [popN_eq, List.append_nil]
       congr 2
       · rw [List.take_left' (by simp), List.reverse_reverse]
       · rw [List.drop_left' (by simp)]
