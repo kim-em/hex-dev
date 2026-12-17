@@ -113,6 +113,26 @@ structure ScopedResult where
   proof : Expr
   qf? : Option Expr
 
+/-- A proof of `stated ↔ source` when the two comparisons differ only in
+their order instance, by congruence from the equality of the instances: the
+kernel then compares the instances, not the comparisons, which could unfold
+`Real.lt` and then the operands. `none` when there is nothing to bridge. -/
+private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
+  let f := stated.getAppFn
+  unless stated != source && f.isConst && source.getAppFn == f &&
+      stated.getAppNumArgs == 4 && source.getAppNumArgs == 4 do
+    return none
+  let xs := stated.getAppArgs
+  let ys := source.getAppArgs
+  unless xs[0]! == ys[0]! && xs[2]! == ys[2]! && xs[3]! == ys[3]! do return none
+  let (i₀, i) := (xs[1]!, ys[1]!)
+  unless ← isDefEq i₀ i do return none
+  let hInst ← mkExpectedTypeHint (← mkEqRefl i₀) (← mkEq i₀ i)
+  let motive ← withLocalDeclD `inst (← inferType i₀) fun x =>
+    mkLambdaFVars #[x] (mkAppN f #[xs[0]!, x, xs[2]!, xs[3]!])
+  let h ← mkExpectedTypeHint (← mkCongrArg motive hInst) (← mkEq stated source)
+  return some (← mkAppM ``Iff.of_eq #[h])
+
 private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr)
     (cmp : Cmp) (view : Arithmetic) (id : Nat) : ReifyM ScopedResult := do
   let some entry := batch.entries[id]?
@@ -141,6 +161,11 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
     | abort (.internal "the clearing proof is not an equivalence")
   let rel := rel.getAppArgs
   let proof ← mkAppM ``Iff.trans #[proof, mkApp2 (mkConst (relLemma cmp)) rel[1]! rel[2]!]
+  let some (_, stated) := (← instantiateMVars (← inferType proof)).iff?
+    | abort (.internal "the comparison proof is not an equivalence")
+  let proof ← match ← instanceBridge stated (← instantiateMVars source) with
+    | some bridge => mkAppM ``Iff.trans #[proof, bridge]
+    | none => pure proof
   let proof ← mkAppM ``Iff.trans #[← mkAppM ``Scoped.toProp_atom #[p, quoteCmp cmp, ρ], proof]
   let a ← mkAppM ``Atom.mk #[p, quoteCmp cmp]
   let qf ← mkAppM ``QF.atom #[a]

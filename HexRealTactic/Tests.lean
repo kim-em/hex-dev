@@ -57,6 +57,13 @@ example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) ≠ 0 := by rcf
 set_option maxHeartbeats 1000 in
 example : ∃ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) = (3 : ℝ) ^ (10337 : ℕ) := by rcf
 
+/-- An order instance definitionally equal to Mathlib's but written differently. The reifier
+relates the two instances, not the two comparisons. -/
+@[reducible] def etaLT : LT ℝ := ⟨fun a b => b > a⟩
+
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, @LT.lt ℝ etaLT 0 (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by rcf
+
 /-! ## Coverings -/
 
 public theorem two_circles :

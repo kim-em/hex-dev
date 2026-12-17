@@ -281,10 +281,13 @@ characteristic when Lean can synthesize them. When the characteristic is
 positive, conversion uses `Lean.Grind.CommRing.Expr.toPolyC` and its
 `denote_toPolyC` theorem. In characteristic `0`, or without evidence, it uses
 `Expr.toPoly` and `denote_toPoly`: reducing modulo `0` changes no coefficient,
-and the kernel's reduction of `Expr.toPolyC` (and of core's `Expr.toPolyC_k`)
-hits deep recursion once a coefficient has about ten thousand bits, while
-`Expr.toPoly` reduces in milliseconds at any size the coefficient-bits guard
-admits. A conversion's key therefore records the characteristic and its
+and the kernel reduces `Expr.toPolyC` (and core's `Expr.toPolyC_k`) poorly on
+large coefficients. Measured as one kernel check of the conversion of
+`x ^ 2 + 3 ^ k` over `ℝ`: `Expr.toPolyC` takes about 100 ms at `k = 500` and
+exceeds the kernel's recursion limit at `k = 2000` (3170 bits), while
+`Expr.toPoly` takes about 3 ms at every `k` up to 41348. As in characteristic
+`p`, a power of a numeral, `Int` cast or `Nat` cast literal is then one native
+call, charged to the coefficient-bits guard. A conversion's key therefore records the characteristic and its
 evidence only when the characteristic is positive (`Conversion.char?` is
 `none` over `Int`, `Rat` or `Real`, and `some p` over a ring of characteristic
 `p`); the classification's `Ring.charInst?`, and the reified view's copy of

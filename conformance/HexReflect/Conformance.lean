@@ -332,6 +332,8 @@ run_meta do
         expect (e.conversion.sealed.n == 3) "one sealed size"
         expect (e.conversion.char? == none)
           "characteristic 0 normalizes without characteristic evidence"
+        expect (e.reflected.charInst?.map (·.2) == some 0)
+          "the reified view keeps the characteristic evidence 0"
         kernelCheck #[x, y] e
     | o => throwError (o.toMessageData fun _ => m!"?")
 
