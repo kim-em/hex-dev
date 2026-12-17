@@ -123,6 +123,7 @@ public import HexRealClosureTheory.LocalSigns
 public import HexRealClosureTheory.SpecializeSelected
 public import HexRealClosureTheory.SpecializeDescriptor
 public import HexRealClosureTheory.ExceptDecidableEq
+public import HexRealClosureTheory.Scaled
 public import HexRealClosureTheory.Algebraic
 public import HexRealClosureTheory.AlgebraicClean
 public import HexRealClosureTheory.TowerModel

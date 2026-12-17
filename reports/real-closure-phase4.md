@@ -863,8 +863,9 @@ Two executable changes in `HexRealClosure/Algebraic.lean` target the
   gcd over the predecessor field. Over a tower, each `coeff / lead` in a
   quotient step is itself an inversion one level down. `Scaled.divMod`,
   `Scaled.gcd` and `Scaled.xgcdLeft` invert the divisor's leading coefficient
-  once per division. Each is literally the shared `DensePoly` operation for
-  the coefficient division `a / b := a * (1 / b)` (`Scaled.divMod_eq`,
+  once per division; Yun's decomposition uses the same gcd and exact
+  divisions. Each is literally the shared `DensePoly` operation for
+  the coefficient division `a / b := a * b⁻¹` (`Scaled.divMod_eq`,
   `Scaled.gcd_eq`, `Scaled.xgcdLeft_eq`), so HexPoly is unchanged. The
   companion transports interpretation through that division
   (`Scaled.map_divMod`, `Scaled.map_gcd`, `Scaled.interpret_gcd`,

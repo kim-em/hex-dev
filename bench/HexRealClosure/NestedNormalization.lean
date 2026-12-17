@@ -105,13 +105,13 @@ These events count only the local inverse sites; gcd calls within other kernels 
 counted. -/
 def inverseRaw (trace : Bool) (depth : Nat) (a : Algebraic.Element context) : DensePoly E :=
   let direct := traceOp trace depth "inverse_direct"
-    (fun _ => Algebraic.Scaled.xgcdLeft a.polynomial context.root.raw.head)
+    (fun _ => Scaled.xgcdLeft a.polynomial context.root.raw.head)
   if direct.gcd.size = 1 then DensePoly.scale direct.gcd.leadingCoeff⁻¹ direct.left
   else
     let factors := traceOp trace depth "inverse_gcd" (fun _ => a.inverseFactor)
     let factors := traceOp (trace && factors.1.natDegree > 0) depth "split" (fun _ => factors)
     let eg := traceOp trace depth "inverse_xgcd"
-      (fun _ => Algebraic.Scaled.xgcdLeft a.polynomial factors.2)
+      (fun _ => Scaled.xgcdLeft a.polynomial factors.2)
     DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
 
 theorem inverseRaw_eq (trace : Bool) (depth : Nat) (a : Algebraic.Element context) :

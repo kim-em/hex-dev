@@ -8,6 +8,7 @@ module
 public import HexSignDet.QueryHandle
 public import HexPoly.Lcm
 public import HexPoly.PseudoGcd
+public import HexRealClosure.Scaled
 
 public section
 
@@ -31,7 +32,7 @@ runs an extended gcd against the defining polynomial and, only when that gcd is 
 constant, divides out the gcd of the operand and the defining polynomial
 (`Element.inverseFactors`) and runs an extended gcd against the resulting cofactor
 (`Element.inversePolynomial`), using the
-reciprocal-once division of `Scaled`. Interpretation
+once-inverted division of `Scaled`. Interpretation
 and field/order laws are proved in the companion theory.
 -/
 
@@ -409,122 +410,6 @@ polynomials can denote one value; this carrier has no ring or field instance. -/
 structure Element (context : Context E Ctx coeffSign parent) where
   private mk ::
   stored : Option (Nonzero context)
-
-/-! Long division over the predecessor field with the divisor's leading
-coefficient inverted once per division instead of once per quotient term.
-Over a tower each coefficient inverse is itself an extended gcd one level
-down, so this matters for the inverse path. Each operation is literally the
-shared `DensePoly` operation for the coefficient division `a / b := a * (1 / b)`
-(`Scaled.divMod_eq` and the theorems after it), so the shared interpretation
-theorems apply unchanged. -/
-namespace Scaled
-
-/-- Coefficient division through one reciprocal, `a / b := a * (1 / b)`. -/
-@[expose, reducible] def reciprocal (E : Type u) [One E] [Mul E] [Div E] : Div E :=
-  ⟨fun a b => a * (1 / b)⟩
-
-/-- Division with remainder, inverting the divisor's leading coefficient once. -/
-@[expose] def divMod (p q : DensePoly E) : DensePoly E × DensePoly E :=
-  if p.natDegree < q.natDegree then (0, p)
-  else
-    let s := (1 : E) / q.leadingCoeff
-    DensePoly.divModArray p q (fun coeff => coeff * s)
-
-/-- Remainder only, inverting the divisor's leading coefficient once. -/
-@[expose] def mod (p q : DensePoly E) : DensePoly E :=
-  if p.natDegree < q.natDegree then p
-  else
-    let s := (1 : E) / q.leadingCoeff
-    DensePoly.modArray p q (fun coeff => coeff * s)
-
-/-- Euclidean loop of `DensePoly.gcdAux` over `Scaled.mod`. -/
-@[expose] def gcdAux (r₀ r₁ : DensePoly E) : Nat → DensePoly E
-  | 0 => r₀
-  | fuel + 1 => if r₁.isZero then r₀ else gcdAux r₁ (mod r₀ r₁) fuel
-
-/-- The gcd of `DensePoly.gcd`, with one reciprocal per division. -/
-@[expose] def gcd (p q : DensePoly E) : DensePoly E :=
-  gcdAux p q (p.size + q.size + 1)
-
-/-- One-sided extended Euclidean loop of `DensePoly.xgcdLeftAux` over
-`Scaled.divMod`. -/
-@[expose] def xgcdLeftAux (r₀ s₀ r₁ s₁ : DensePoly E) :
-    Nat → DensePoly.XGCDLeftResult E
-  | 0 => { gcd := r₀, left := s₀ }
-  | fuel + 1 =>
-    if r₁.isZero then { gcd := r₀, left := s₀ }
-    else
-      let qr := divMod r₀ r₁
-      xgcdLeftAux r₁ s₁ qr.2 (s₀ - qr.1 * s₁) fuel
-
-/-- The one-sided extended gcd of `DensePoly.xgcdLeft`, with one reciprocal
-per division. -/
-@[expose] def xgcdLeft (p q : DensePoly E) : DensePoly.XGCDLeftResult E :=
-  xgcdLeftAux p 1 q 0 (p.size + q.size + 1)
-
-omit [Neg E] [Inv E] [NatCast E] in
-theorem divMod_eq (p q : DensePoly E) :
-    divMod p q = (letI := reciprocal E; DensePoly.divMod p q) := by
-  unfold divMod DensePoly.divMod
-  split
-  · rfl
-  · rfl
-
-omit [Add E] [Neg E] [Inv E] [NatCast E] in
-theorem mod_eq (p q : DensePoly E) :
-    mod p q = (divMod p q).2 := by
-  unfold mod divMod
-  split
-  · rfl
-  · exact DensePoly.modArray_eq_divModArray_snd p q _
-
-omit [Neg E] [Inv E] [NatCast E] in
-theorem gcdAux_eq (r₀ r₁ : DensePoly E) (fuel : Nat) :
-    gcdAux r₀ r₁ fuel = (letI := reciprocal E; DensePoly.gcdAux r₀ r₁ fuel) := by
-  induction fuel generalizing r₀ r₁ with
-  | zero => rfl
-  | succ fuel ih =>
-    unfold gcdAux DensePoly.gcdAux
-    by_cases hr : r₁.isZero = true
-    · simp [hr]
-    · have hf : r₁.isZero = false := by simpa using hr
-      simp only [hf, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]
-      rw [mod_eq, divMod_eq]
-      exact ih _ _
-
-omit [Neg E] [Inv E] [NatCast E] in
-theorem gcd_eq (p q : DensePoly E) :
-    gcd p q = (letI := reciprocal E; DensePoly.gcd p q) :=
-  gcdAux_eq p q _
-
-omit [Neg E] [Inv E] [NatCast E] in
-theorem xgcdLeftAux_eq (r₀ s₀ r₁ s₁ : DensePoly E) (fuel : Nat) :
-    xgcdLeftAux r₀ s₀ r₁ s₁ fuel =
-      (letI := reciprocal E; DensePoly.xgcdLeftAux r₀ s₀ r₁ s₁ fuel) := by
-  induction fuel generalizing r₀ s₀ r₁ s₁ with
-  | zero => rfl
-  | succ fuel ih =>
-    unfold xgcdLeftAux DensePoly.xgcdLeftAux
-    by_cases hr : r₁.isZero = true
-    · simp [hr]
-    · have hf : r₁.isZero = false := by simpa using hr
-      simp only [hf, Bool.false_eq_true, ↓reduceIte, ↓reduceDIte]
-      rw [divMod_eq]
-      exact ih _ _ _ _
-
-omit [Neg E] [Inv E] [NatCast E] in
-theorem xgcdLeft_eq (p q : DensePoly E) :
-    xgcdLeft p q = (letI := reciprocal E; DensePoly.xgcdLeft p q) :=
-  xgcdLeftAux_eq p 1 q 0 _
-
-omit [Neg E] [Inv E] [NatCast E] in
-/-- The gcd returned by `Scaled.xgcdLeft` is `Scaled.gcd`. -/
-theorem xgcdLeft_gcd (p q : DensePoly E) : (xgcdLeft p q).gcd = gcd p q := by
-  rw [xgcdLeft_eq, gcd_eq]
-  letI := reciprocal E
-  exact (DensePoly.xgcdLeft_gcd_eq_xgcd p q).trans (DensePoly.xgcd_gcd_eq_gcd p q)
-
-end Scaled
 
 namespace Element
 
