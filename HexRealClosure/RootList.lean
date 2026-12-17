@@ -13,9 +13,8 @@ public section
 /-!
 # Sorted, deduplicated lists of tower roots
 
-`Root.insert` inserts a tower root into an ascending list using `Root.compare`, keeping one
-representative of equal roots, and `Root.sort` orders and deduplicates a list of root handles by
-natural merge sort.
+`Root.sort` orders and deduplicates a list of root handles by natural merging (`Merge.sort`) with
+`Root.compare`, keeping the first handle of each group of roots equal by value.
 -/
 
 namespace Hex.RealClosure.Tower.Root
