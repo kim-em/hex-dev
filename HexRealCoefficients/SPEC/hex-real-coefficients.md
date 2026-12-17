@@ -101,11 +101,24 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    against its source value at the selected root.
    `rcf.algebraic.commonDegree` (default 64) bounds the product of the distinct
    generator degrees before this search, and a decline names that option.
-   Coefficient interpretation keeps two *uninterruptible-evaluation guards*
-   (`Hex.RCF.RealCoefficients.EvalGuard`): a natural-power exponent or root
-   degree above 64, and a coefficient tree of more than 100000 nodes, decline
-   the coefficient, and the next method is tried, as for
-   `(2 : ℝ) ^ (1 / 1000000 : ℝ)`. They are not `Hex.Reflect` budget
+   Coefficient interpretation keeps four *uninterruptible-evaluation guards*
+   (`Hex.RCF.RealCoefficients.EvalGuard`). Each declines the coefficient, and
+   the next method is tried, as for `(2 : ℝ) ^ (1 / 1000000 : ℝ)`:
+   - a natural-power exponent or root degree above 64;
+   - a coefficient tree of more than 100000 nodes;
+   - a computed value above 262144 numerator and denominator bits: every
+     operand and result of fixed-field compilation, of a `QAdjoin` payload of
+     `Coefficients.ofField` or `Selected.field` (whose subterms other than field
+     arithmetic are evaluated as written and bounded once computed); a finite
+     enclosure's endpoints and interval products have the larger limit 2^24,
+     since exact interval powers of a constant's enclosure exceed 262144 bits
+     in goals that prove; closed rational
+     arithmetic is bounded before evaluation by the reifier's literal-power
+     guard and coefficient-bit budget;
+   - a fixed-field product or inverse whose worst-case bound, from its
+     operands and the defining polynomial, exceeds 2^23 bits.
+
+   They are not `Hex.Reflect` budget
    dimensions: compiled `RealAlgebraicNumber` evaluation performs one `natPow`,
    root or `mul` as a single pure step that neither heartbeats nor cancellation
    can stop, so without them such a coefficient runs past `maxHeartbeats`.

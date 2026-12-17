@@ -113,9 +113,25 @@ private def ordinary (proof : Expr) (expected : Expr) : MetaM Expr := do
   withOptions (fun opts => debug.skipKernelTC.set (Elab.async.set opts false) false) do
     mkAuxTheorem expected proof (zetaDelta := true) (cache := false)
 
+/-- The larger of the two endpoints' combined numerator and denominator bits. Each endpoint
+of a product of two enclosures is a product of their endpoints, of at most the sum of
+their bits. -/
+private def endpointBits (bounds : Bounds) : Nat :=
+  let bits (q : Rat) := Nat.log2 q.num.natAbs + 1 + Nat.log2 q.den + 1
+  max (bits bounds.lower) (bits bounds.upper)
+
+/-- Decline an interval product or quotient whose endpoints could exceed
+`EvalGuard.maxEndpointBits`, before the native rational arithmetic runs. A quotient's
+corners are products with the divisor's endpoints inverted, of the same bits. -/
+private def guardProduct (x y : Bounds) : MetaM Unit :=
+  EvalGuard.bits (endpointBits x + endpointBits y) EvalGuard.maxEndpointBits
+
 private def checked (source : Expr) (bounds : Bounds) (proof : Expr)
     (observations : Array Observation := #[]) (computed : Option Expr := none) :
     MetaM Enclosure := do
+  -- Every enclosure is bounded before a later operation, or the kernel's check of its
+  -- endpoint identity, uses it.
+  EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
   let literal ← boundsExpr bounds
   let expected ← mkAppM ``Contains #[literal, source]
   let actual := computed.getD literal
@@ -213,6 +229,7 @@ private def rootCoordinate (entries : Array (Name × Expr)) (source : Expr) : Me
 /-- Bounds for `√x` from an enclosure of `x`, rounded outward by `sqrtBounds`. -/
 private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM Enclosure := do
   let bounds := sqrtBounds request inner.bounds
+  EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
   let literal ← boundsExpr bounds
   let lower ← mkAppM ``Bounds.lower #[literal]
   let upper ← mkAppM ``Bounds.upper #[literal]
@@ -284,7 +301,10 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       let δ ← ratExpr request
       let positive ← mkDecideProof (← mkAppM ``LT.lt #[← ratExpr 0, δ])
       let computation ← mkAppM ``Registration.approximation #[registration, δ]
+      -- The provider's approximation runs as written; its bounds are bounded before the
+      -- kernel checks their identity.
       let bounds ← evalBounds computation
+      EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
       let literal ← boundsExpr bounds
       let identity ← mkDecideProof (← mkAppM ``Eq #[computation, literal])
       let identity ← ordinary identity (← mkAppM ``Eq #[computation, literal])
@@ -355,9 +375,11 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
         (← mkAppM ``Contains.add #[left.proof, right.proof]) (union left.observations right.observations)
         (some (← mkAppM ``Bounds.add #[left.literal, right.literal]))
     if op == ``HMul.hMul then
+      guardProduct left.bounds right.bounds
       return ← checked source (left.bounds.mul right.bounds)
         (← mkAppM ``Contains.mul #[left.proof, right.proof]) (union left.observations right.observations)
         (some (← mkAppM ``Bounds.mul #[left.literal, right.literal]))
+    guardProduct left.bounds right.bounds
     let some bounds := left.bounds.div? right.bounds |
       throwError "rcf: supplied bounds do not separate a divisor from zero"
     let divided ← mkAppM ``Contains.div
@@ -384,6 +406,7 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       throwError "rcf: supplied bounds support natural coefficient powers"
     let base ← enclose cache entries request args[4]!
     let mul (x y : Enclosure) : MetaM Enclosure := do
+      guardProduct x.bounds y.bounds
       let a : Q(ℝ) := x.source
       let b : Q(ℝ) := y.source
       checked q($a * $b) (x.bounds.mul y.bounds)

@@ -230,6 +230,34 @@ example : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 ^ 64) ^ 64 > 0 := by rcf
 example : ∀ x : ℝ,
     x ^ 2 + ((((Real.sqrt 2 - Real.sqrt 2 + 1) ^ 64) ^ 64) ^ 64) ^ 64 > 0 := by rcf
 
+-- A `QAdjoin` payload is evaluated by the guarded field arithmetic, so nested powers of
+-- the generator decline before their coordinates grow: 0.29 s on one core, where
+-- evaluating the payload as written computes 357913945 bits in 11 s first.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)).toReal > 0 := by
+  rcf
+
+-- `let` in a payload is evaluated through its body: 0.26 s.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (let g := CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64; ((g ^ 64) ^ 64) ^ 64)).toReal > 0 := by
+  rcf
+
+-- A payload under a transcendental constant is bounded before its exact value is
+-- evaluated for the enclosure: 0.62 s, where it ran past 70 s unbounded.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.pi + (Coefficients.ofField CubeTwo.realAlgebraic
+    (((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)).toReal > 0 := by
+  rcf
+
+-- Exact enclosure powers of a transcendental constant stay below the endpoint guard: 2.1 s
+-- on one core, though its interval products exceed 262144 bits.
+example : ∀ x : ℝ, x ^ 2 + (Real.pi ^ 64) ^ 64 > 0 := by rcf
+
 private meta def enclosePower (typeArgument : Expr) (direct : Bool := false) : MetaM Unit := do
   let power : Q(ℝ) := q(((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (1 / 2 : ℝ))
   let source := mkAppN power.getAppFn (power.getAppArgs.set! 1 typeArgument)

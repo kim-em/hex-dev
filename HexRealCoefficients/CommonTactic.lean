@@ -136,40 +136,10 @@ private instance : Inhabited SourcePlan where
     DensePoly.ofList [], ⟨0, 0, 0⟩,
     DensePoly.ofList [], default, default, .radical 1 default⟩
 
-private meta def unfoldHead? (e : Expr) (predicate : Expr → Bool) : MetaM (Option Expr) := do
-  let mut current := e
-  for _ in [:8] do
-    if predicate current then return some current
-    let some next ← withTransparency .default (unfoldDefinition? current) |
-      return none
-    current := next
-  return none
-
 private meta def selectedArgs? (e : Expr) : MetaM (Option (Array Expr)) := do
-  let some selected ← unfoldHead? e (·.isAppOfArity ``Selected.real 10) |
+  let some selected ← FieldRuntime.unfoldHead? e (·.isAppOfArity ``Selected.real 10) |
     return none
   return some selected.getAppArgs
-
-private meta def fieldArgs? (e : Expr) : MetaM (Option (Bool × Expr × Expr)) := do
-  let some field ← unfoldHead? e (fun x =>
-      x.isAppOfArity ``Selected.field 11 ||
-        x.isAppOfArity ``Coefficients.ofField 2 ||
-        x.isAppOfArity ``RealAlgebraicNumber.ofAlgebraic 2) | return none
-  if field.isAppOfArity ``Selected.field 11 then
-    let args := field.getAppArgs
-    let generator ← mkAppM ``Selected.real (args.extract 0 10)
-    return some (true, generator, args[10]!)
-  let args := field.getAppArgs
-  if field.isAppOfArity ``Coefficients.ofField 2 then
-    return some (false, args[0]!, args[1]!)
-  let some converted ← unfoldHead? args[0]!
-      (·.isAppOfArity ``QAdjoin.toAlgebraicNumber 2) | return none
-  let convertedArgs := converted.getAppArgs
-  let some generator ← unfoldHead? convertedArgs[0]!
-      (·.isAppOfArity ``RealAlgebraicNumber.toAlgebraic 1) | return none
-  -- Proof irrelevance identifies the caller's reality proof with `ofField`'s
-  -- proof, while its algebraic value and selected generator remain unchanged.
-  return some (false, generator.appArg!, convertedArgs[1]!)
 
 private meta def coefficientProof (value expression : Expr) : MetaM Expr := do
   let goal ← mkAppM ``Eq #[value, expression]
@@ -182,10 +152,10 @@ private meta def coefficientProof (value expression : Expr) : MetaM Expr := do
 private meta def normalizedArgs? (argument : Expr) :
     MetaM (Option (Array Expr × Expr)) := do
   if (← selectedArgs? argument).isSome then return none
-  let some real ← unfoldHead? argument
+  let some real ← FieldRuntime.unfoldHead? argument
       (·.isAppOfArity ``RealAlgebraicNumber.ofAlgebraic 2) | return none
   let realArgs := real.getAppArgs
-  let some algebraic ← unfoldHead? realArgs[0]!
+  let some algebraic ← FieldRuntime.unfoldHead? realArgs[0]!
       (·.isAppOfArity ``AlgebraicNumber.ofNormalized 8) | return none
   return some (algebraic.getAppArgs, realArgs[1]!)
 
@@ -265,7 +235,7 @@ private meta def eligible (source : Expr) :
   | .ok none => pure ()
   unless source.isAppOfArity ``RealAlgebraicNumber.toReal 1 do return .ok (false, none)
   let argument := source.appArg!
-  let anchor ← match ← fieldArgs? argument with
+  let anchor ← match ← FieldRuntime.fieldArgs? argument with
     | some (_, anchor, _) => pure anchor
     | none => pure argument
   return .ok ((← selectedArgs? anchor).isSome || (← normalizedArgs? anchor).isSome, none)
@@ -387,7 +357,7 @@ private meta def sourcePlan? (source : Expr) (root : Option RationalRoot.Paramet
       .root parameters (← RationalRoot.identify source parameters)⟩
   unless source.isAppOfArity ``RealAlgebraicNumber.toReal 1 do return none
   let argument := source.appArg!
-  let field? ← fieldArgs? argument
+  let field? ← FieldRuntime.fieldArgs? argument
   if field?.isNone then
     let some (anchorValue, sourceP, sourceSquare, kind) ← sourceRoot? argument |
       return none
@@ -402,7 +372,11 @@ private meta def sourcePlan? (source : Expr) (root : Option RationalRoot.Paramet
     return none
   let anchorReal ← mkAppM ``RealAlgebraicNumber.toReal #[anchorExpr]
   let coeffs ← mkAppM ``PolyQuot.coeffs #[fieldValue]
-  let field ← FieldRuntime.evalRatPoly coeffs
+  let generator := anchorValue.toAlgebraic
+  let field := (← FieldCompile.payload (p := generator.p) (root := generator.x)
+    (← mkAppM ``RealAlgebraicNumber.toAlgebraic #[anchorExpr])
+    (fun e => do FieldRuntime.evalRatPoly (← mkAppM ``PolyQuot.coeffs #[e]))
+    fieldValue).coeffs
   let fieldExpr ← FieldLiteral.ratPolyExpr field
   -- `ofNormalized_p` exposes the generator polynomial as constructor data,
   -- so this reduces field arithmetic without replaying root isolation.
