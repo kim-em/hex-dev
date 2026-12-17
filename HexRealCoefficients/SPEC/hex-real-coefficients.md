@@ -35,7 +35,14 @@ c ::= rational literal | a.toReal | Real.sqrt c | c ^ (1 / n : ℝ)
 
 Here `a` is a closed `Hex.RealAlgebraicNumber` (including values built with
 `RealAlgebraicNumber.ofAlgebraic` and values of a `Hex.QAdjoin` field through
-`Coefficients.ofField`), and `n` is a positive natural literal. A local
+`Coefficients.ofField`). The root degree `n` of `c ^ (1 / n : ℝ)` is a positive
+natural literal. The exponent `n` of `c ^ n` is a natural literal, under the
+standard real power instance, whose type is `ℕ` up to reducible unfolding
+(`isNatExponent`): an exponent of type `Count` under `abbrev Count := ℕ` is
+admitted, and one whose type is an ordinary, not reducible, `def` equal to `ℕ`
+is declined. Its value is
+read only when the numeral reduces to it (`natExponent?`), so a numeral whose
+`OfNat` instance has another value is declined too. A local
 hypothesis `h : y = c` with `c` closed lets `y` stand for `c`. A coefficient
 may divide a polynomial in `x`. Division by anything containing `x` and real
 powers of `x` remain unsupported.
@@ -226,7 +233,8 @@ the coefficients of each comparison (`Relations.reduce?`). A comparison
 `a ⋈ b` without the bound variable of an inner binder is collected as the
 polynomial `a - b` in the quantified variable and the registered subjects (and
 other closed non-algebraic terms), with closed algebraic expressions as
-coefficients: ring operations, natural powers with literal exponents and
+coefficients: ring operations, natural powers with literal exponents (of type
+`ℕ` up to reducible unfolding, under the standard real power instance) and
 division by nonzero rational literals are expanded, and whole registered
 subjects are matched before descending. Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are

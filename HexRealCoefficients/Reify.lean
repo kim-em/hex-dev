@@ -279,9 +279,9 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
       scalar registered args[5]!
       let _ ← Coefficients.rootDegree (← lowerSources registered args[5]!)
       return ()
-    unless (← inferType args[5]!).isConstOf ``Nat do
+    unless ← isNatExponent args[5]! do
       reject e "coefficient exponent must be a natural literal or positive reciprocal root degree"
-    let some exponent ← getNatValue? args[5]!
+    let some exponent ← natExponent? args[5]!
       | reject e "coefficient exponents must be natural literals"
     EvalGuard.exponent exponent
     unless ← isReal args[4]! do reject e "coefficient base must have type Real"
@@ -448,8 +448,8 @@ private def ringNode (exponent : Nat) (e : Expr) : MetaM Bool := do
       e.isAppOfArity ``HMul.hMul 6 || e.isAppOfArity ``Neg.neg 3 then return true
   if e.isAppOfArity ``HPow.hPow 6 then
     let power := e.getAppArgs[5]!
-    unless (← inferType power).isConstOf ``Nat do return false
-    let some n ← getNatValue? power | return false
+    unless ← isNatExponent power do return false
+    let some n ← natExponent? power | return false
     return n ≤ exponent
   return false
 

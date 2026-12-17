@@ -9,6 +9,7 @@ public import HexRealAlgebraicTheory.Complex
 public import HexRealCoefficients.Coefficients
 public meta import Lean.Meta
 public meta import Qq
+public meta import HexRealCoefficients.EvalGuard
 
 public section
 
@@ -184,7 +185,7 @@ def step? (source : Expr) : MetaM (Option (Expr × Expr)) := do
     else if argument.isAppOfArity ``HPow.hPow 6 then
       some (argument.getAppArgs[4]!, argument.getAppArgs[5]!) else none
   if let some (base, exponent) := power then
-    unless (← inferType exponent).isConstOf ``Nat do return none
+    unless ← isNatExponent exponent do return none
     let a : Q(RealAlgebraicNumber) := base
     let n : Q(ℕ) := exponent
     unless ← isDefEq argument q($a ^ $n) do return none

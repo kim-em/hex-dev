@@ -271,13 +271,13 @@ private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
     let proof ← mkEqTrans mapped q(congrArg (fun x : ℝ => -x) $ha)
     return ← checked rep source ⟨-a.value, expression, proof⟩
   let isNatPower ← if e.isAppOfArity ``HPow.hPow 6 then
-      pure ((← inferType args[5]!).isConstOf ``Nat) else pure false
+      isNatExponent args[5]! else pure false
   if isNatPower then
     let base : Q(ℝ) ← pure args[4]!
     let exponent : Q(ℕ) ← pure args[5]!
     unless ← isDefEq e q($base ^ $exponent) do
       throwError "rcf: nonstandard fixed-field power instance"
-    let some n ← getNatValue? exponent |
+    let some n ← natExponent? exponent |
       throwError "rcf: fixed-field power requires a natural literal"
     let a ← compileGo pExpr rootExpr rep hrep hr divide leaf args[4]!
     let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]

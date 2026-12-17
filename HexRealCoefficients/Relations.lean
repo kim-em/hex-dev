@@ -165,9 +165,13 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
     unless p.small do fail
     return p
   if op == ``HPow.hPow && args.size == 6 then
-    unless (← whnfR (← inferType args[5]!)).isConstOf ``Nat do fail
-    let some n := (← instantiateMVars args[5]!).nat? | fail
+    unless ← isNatExponent args[5]! do fail
+    let some n ← natExponent? (← instantiateMVars args[5]!) | fail
     if n > maxExponent then fail
+    unless ← isReal args[4]! do fail
+    let a : Q(ℝ) := args[4]!
+    let k : Q(ℕ) := args[5]!
+    unless ← isDefEq e q($a ^ $k) do fail
     let base ← collect entries x args[4]!
     let mut p := Poly.const 1
     for _ in [:n] do

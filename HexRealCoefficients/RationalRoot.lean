@@ -7,6 +7,7 @@ module
 
 public import HexRealCoefficients.Field
 public meta import HexRealCoefficients.Tactic
+public meta import HexRealCoefficients.EvalGuard
 
 public section
 /-! `polynomial` gives the denominator-cleared equation for a positive rational
@@ -81,7 +82,7 @@ def isRealPower (source : Expr) : MetaM Bool := do
   if e.getAppArgs[5]!.hasLooseBVars then return false
   let type ← inferType e.getAppArgs[5]!
   if type.isConstOf ``Real then return true
-  if type.isConstOf ``Nat then return false
+  if ← isNatExponent e.getAppArgs[5]! then return false
   withNewMCtxDepth <| isDefEq type q(ℝ)
 
 mutual
@@ -116,8 +117,8 @@ private partial def rationalSyntaxStep (source : Expr) :
       args.size == 6 then
     return (← rationalSyntaxGo args[4]!) && (← rationalSyntaxGo args[5]!)
   if e.isAppOfArity ``HPow.hPow 6 then
-    unless (← inferType args[5]!).isConstOf ``Nat do return false
-    return (← getNatValue? args[5]!).isSome && (← rationalSyntaxGo args[4]!)
+    unless ← isNatExponent args[5]! do return false
+    return (← natExponent? args[5]!).isSome && (← rationalSyntaxGo args[4]!)
   if e.isAppOfArity ``OfScientific.ofScientific 5 then
     return (← getNatValue? args[4]!).isSome && (← rationalSyntaxGo args[2]!)
   return false

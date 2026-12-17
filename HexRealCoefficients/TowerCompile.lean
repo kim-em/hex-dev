@@ -163,13 +163,13 @@ private meta partial def compileCore (model : Expr) (leaf : Expr → ReifyM (Opt
       let expression ← operand mapped
       return ← checked model source ⟨expression,← mkEqTrans mapped congr⟩
     let naturalPower ← if e.isAppOfArity ``HPow.hPow 6 then
-        pure ((← inferType args[5]!).isConstOf ``Nat) else pure false
+        isNatExponent args[5]! else pure false
     if naturalPower then
       let x : Q(ℝ) ← pure args[4]!
       let k : Q(ℕ) ← pure args[5]!
       unless ← isDefEq e q($x ^ $k) do
         abort (.unsupported source "nonstandard real power instance")
-      let some n ← getNatValue? k |
+      let some n ← natExponent? k |
         abort (.unsupported source "coefficient power requires a natural literal")
       EvalGuard.exponent n
       let a ← compileCore model leaf cache x
