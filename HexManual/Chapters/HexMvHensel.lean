@@ -404,7 +404,7 @@ together with the modulus:
 
 {docstring HexMvHenselTheory.evalIdeal}
 
-{docstring HexMvHenselTheory.quotient_evalIdeal}
+{docstring HexMvHenselTheory.quotientEvalIdealEquiv}
 
 {docstring HexMvHenselTheory.boxIdeal}
 

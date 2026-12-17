@@ -36,7 +36,7 @@ example {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 # Functionality
 
 - The evaluation ideal `evalIdeal` and the box ideal `boxIdeal`, with
-  `quotient_evalIdeal : MvPolynomial (Fin (n + 1)) ℤ ⧸ evalIdeal i a ≃+* ℤ[X]`
+  `quotientEvalIdealEquiv : MvPolynomial (Fin (n + 1)) ℤ ⧸ evalIdeal i a ≃+* ℤ[X]`
   and `evalIdeal_pow_le_boxIdeal`.
 - `congrAt_iff` and `boxCongr_iff`: the executable congruences in shifted
   coordinates are membership in an ideal plus the modulus.

@@ -1704,7 +1704,7 @@ def IsLift (inp : Input n cmp cmp') (Fs : List (MvPolynomial (Fin (n+1)) ℤ)) :
 
 theorem isLiftOf_iff : IsLiftOf inp fs ↔ IsLift inp (fs.map e)
 
-def quotient_evalIdeal :
+def quotientEvalIdealEquiv :
     (MvPolynomial (Fin (n+1)) ℤ ⧸ evalIdeal i a) ≃+* Polynomial ℤ
 
 theorem lift_unique' (h : valid inp = true) :
@@ -1720,7 +1720,7 @@ theorem boundsFactors_coeffBound (h : valid inp = true) :
     BoundsFactors inp (coeffBound inp)
 ```
 
-`quotient_evalIdeal` is the statement that makes the whole design legible
+`quotientEvalIdealEquiv` is the statement that makes the whole design legible
 in Mathlib terms: the evaluation ideal's residue ring is the univariate
 polynomial ring, so "lift along `I`" means what it appears to mean. It is
 the first isomorphism theorem for `imageMap`, whose kernel is the evaluation
@@ -1814,7 +1814,7 @@ the gap in the meantime.
 6. **Conformance and benchmarks.** Both fixture kinds, the SymPy oracle
    driver, the kernel replay suite, and the six benchmark families.
 
-7. **The companion.** `evalIdeal`, `quotient_evalIdeal`, `congrAt_iff`,
+7. **The companion.** `evalIdeal`, `quotientEvalIdealEquiv`, `congrAt_iff`,
    the transported statements, and `boundsFactors_coeffBound`. It can
    begin after milestone 4; only the last theorem needs milestone 5.
 
@@ -1839,7 +1839,7 @@ HexMvHensel.lean
 HexMvHenselTheory/
   Irred.lean        -- Mathlib-free irreducibility is `Irreducible`
   Coordinates.lean  -- view, imageMap, shiftMap and their executable forms
-  Ideal.lean        -- evalIdeal, quotient_evalIdeal, congrAt_iff
+  Ideal.lean        -- evalIdeal, quotientEvalIdealEquiv, congrAt_iff
   Correspondence.lean -- transport of IsLiftOf and the per-operation lemmas
   Bound.lean        -- boundsFactors_coeffBound
 HexMvHenselTheory.lean

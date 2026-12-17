@@ -16,7 +16,7 @@ public section
 The evaluation ideal and the box ideal of the multivariate Hensel lift.
 
 The evaluation ideal's residue ring is the univariate polynomial ring in the
-main variable (`quotient_evalIdeal`), so lifting along it means what it
+main variable (`quotientEvalIdealEquiv`), so lifting along it means what it
 appears to mean.  The Mathlib-free congruences `CongrAt` and `BoxCongr` are
 stated in shifted coordinates; after undoing the shift they are membership in
 the evaluation-ideal power, respectively the box ideal, together with the
@@ -345,22 +345,19 @@ theorem ker_imageMap (i : Fin (n + 1)) (a : Fin n → ℤ) :
     rintro _ ⟨j, rfl⟩
     simp
 
--- The name `quotient_evalIdeal` is fixed by the SPEC; the Mathlib-style name
--- would be `quotientEvalIdealEquiv`.
 /-- The residue ring of the evaluation ideal is the univariate polynomial
 ring in the main variable. -/
-@[nolint defsWithUnderscore]
-def quotient_evalIdeal (i : Fin (n + 1)) (a : Fin n → ℤ) :
+def quotientEvalIdealEquiv (i : Fin (n + 1)) (a : Fin n → ℤ) :
     (MvPolynomial (Fin (n + 1)) ℤ ⧸ evalIdeal i a) ≃+* Polynomial ℤ :=
   (Ideal.quotEquivOfEq (ker_imageMap i a).symm).trans
     (RingHom.quotientKerEquivOfSurjective (f := (imageMap i a).toRingHom)
       fun f => ⟨f.toMvPolynomial i, imageMap_toMvPolynomial i a f⟩)
 
 /-- The residue isomorphism sends a class to the image of a representative. -/
-theorem quotient_evalIdeal_mk (i : Fin (n + 1)) (a : Fin n → ℤ)
+theorem quotientEvalIdealEquiv_mk (i : Fin (n + 1)) (a : Fin n → ℤ)
     (P : MvPolynomial (Fin (n + 1)) ℤ) :
-    quotient_evalIdeal i a (Ideal.Quotient.mk _ P) = imageMap i a P := by
-  rw [quotient_evalIdeal, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
+    quotientEvalIdealEquiv i a (Ideal.Quotient.mk _ P) = imageMap i a P := by
+  rw [quotientEvalIdealEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
   rfl
 
 end
