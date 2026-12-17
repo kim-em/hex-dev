@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import HexCoverings
+import HexCoverings.Corpus
 
 /-!
 Oracle: none (core).
@@ -13,33 +14,49 @@ Covered operations:
 - `Covering.checkRefutation`, `Covering.checkRefutationWith .mcCallum`, the native pre-check
   `Covering.checkRefutationWithM`, `Covering.refutationAuto`,
   `Covering.refutation`, `Covering.required`,
-  `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`.
+  `Covering.cross`, `Covering.Cell.resolve`, `Covering.Cell.contains`,
+  `Hex.CAD.Cert.mcProjection`, `Hex.CAD.Cert.lzProjection`.
 
 Covered properties:
 - refutations exported from searches under both `Budget.characterization`s
   check, over one, two and three variables; `refutationAuto` exports them with
   McCallum's projection, with product identities below `x₀`, and falls back to
   Collins' when a member is nullified over a child's point;
-- the native pre-check agrees with the checker on exported and mutated certificates;
+- the native pre-check agrees with the checker on exported and mutated certificates, and
+  runs its tick on entering each covering, at each chain point and at each child, exactly
+  `1 + |chain| + |children|` times over one variable, and inside nested coverings above it;
+- McCallum's and Lazard's projections of a basis and of a pair are, by hand, the nonzero
+  (respectively trailing and leading) coefficients and the resultants, the empty family
+  projects to nothing, and a basis with a common factor in its coefficients is refused;
 - mutated certificates reject: a dropped requirement, child or chain point, a
   shifted root index or chain index, a wrong defining polynomial, a wrong
   assignment, and a member with a root inside its sector;
 - the required families of a shared endpoint and the cross terms of a pair
   whose degrees drop;
+- the cross terms of a pair are, by hand, its resultant, the products of a
+  linear reductum with a constant one, the powers of a constant member and,
+  for an equal pair, only those of its constant reductum;
 - the SPEC's named negative mutations reject: an omitted principal subresultant
   coefficient, a wrong normalization sign, an omitted reductum's cross term, a
   wrong multiplicity (in a factorization, and in the root-count evidence of a
-  double root), a stale atom ID, and cyclic sharing (a factor reference to the
-  same or a later level).
+  double root), a stale atom ID, cyclic sharing (a factor reference to the
+  same or a later level), a specialized degree in place of the fixed bound, a
+  finite root index for a zero polynomial, a zero sign from an enclosure, and a
+  base change without inclusion evidence (missing facts, or a nested covering
+  moved under another cell).
 
 Covered edge cases:
-- a shared endpoint of `x(x - 1)` and `x(x + 1)` whose defining polynomial
-  `x` is not added to the other members;
+- a shared endpoint `0` of the rays of `x(x - 1) < 0` and `x(x + 1) < 0`,
+  defined by `x`, with the required pairs `{x, x - 1}` and `{x, x + 1}` only:
+  adding `x + 1` to the left ray or `x - 1` to the right one rejects;
 - a sector spanning several chain cells, without the defining polynomial of
   an interior chain point among its members;
 - the degree-drop crossing `u x² + x - 2`, `u x² + x - v` over `u = 0`,
   `1 < v < 3`, whose roots `2` and `v` cross: the singleton projections miss
-  it and the cross term `v - 2` of the linear reducta detects it.
+  it and the cross term `v - 2` of the linear reducta detects it;
+- an equal pair and a member constant in the main variable under `cross`;
+- a member nullified over the base, `x z + y` over `x = y = 0`, with chain
+  points of another member.
 -/
 
 open Hex Hex.RealFormula Hex.Coverings
@@ -60,11 +77,13 @@ private def certOf (φ : QF n) (ch : Characterization := .full) : Option Coverin
   | .unsat t => (Covering.refutation φ t).toOption
   | _ => none
 
-/-- The checker's verdict on `cert`, or `none` when the native pre-check
-`Covering.checkRefutationWithM` disagrees with it. -/
+/-- The checker's verdict on `cert` (`Covering.checkRefutation` for Collins' operator), or
+`none` when the native pre-check `Covering.checkRefutationWithM` disagrees with it. -/
 private def verdict (φ : QF n) (cert : Covering.Cover) (op : Covering.Operator := .collins) :
     Option Bool :=
-  let v := Covering.checkRefutationWith op n φ.kernelBody cert
+  let v := match op with
+    | .collins => Covering.checkRefutation n φ.kernelBody cert
+    | .mcCallum => Covering.checkRefutationWith .mcCallum n φ.kernelBody cert
   if v == Id.run (Covering.checkRefutationWithM (pure ()) op n φ.kernelBody cert) then some v
   else none
 
@@ -83,18 +102,18 @@ private def certifies (φ : QF n) (ch : Characterization) : Bool :=
 private def shared : QF 1 := .and (.atom ⟨x1 * x1 - x1, .lt⟩) (.atom ⟨x1 * x1 + x1, .lt⟩)
 -- `x ≥ 1 ∧ x ≤ 0`: one sector `(-∞, 1)` spans the chain cells `(-∞, 0)`, `0`, `(0, 1)`.
 private def multi : QF 1 := .and (.atom ⟨x1 - c1 1, .ge⟩) (.atom ⟨-x1, .ge⟩)
-private def sumSquares : QF 2 := .atom ⟨x * x + y * y, .lt⟩
-private def circleParabola : QF 2 := .and (.atom ⟨x * x + y * y - c 1, .eq⟩)
-    (.and (.atom ⟨y - x * x, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
-private def derivative : QF 2 :=
-  .and (.atom ⟨c 2 * x * x - c 1, .eq⟩) (.atom ⟨(y + x * x) * (y + x * x), .lt⟩)
+private def sumSquares : QF 2 := Corpus.sumSquares
+private def circleParabola : QF 2 := Corpus.circleParabola
+private def derivative : QF 2 := Corpus.derivativeScale
 -- `y + x + x²` and `y² - x` share the root `y = 0` over `x = 0`.
 private def sharedRoot : QF 2 := .and (.atom ⟨y + x + x * x, .le⟩)
   (.and (.atom ⟨y * y - x, .ge⟩) (.and (.atom ⟨x, .eq⟩) (.atom ⟨y - c 1, .gt⟩)))
+/-- `x z + y`, vanishing identically in `z` over `x = y = 0`. -/
+private def plane : RealFormula.Poly 3 := x3 * z3 + y3
 -- `x z + y` vanishes identically over `x = y = 0`.
-private def nullified : QF 3 := .and (.atom ⟨x3 * z3 + y3, .gt⟩)
+private def nullified : QF 3 := .and (.atom ⟨plane, .gt⟩)
   (.and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩) (.atom ⟨z3 - c3 1, .lt⟩)))
-private def sphere : QF 3 := .and (.atom ⟨x3 * x3 + y3 * y3 + z3 * z3 - c3 1, .lt⟩)
+private def sphere : QF 3 := .and (.atom ⟨Corpus.sphere, .lt⟩)
     (.atom ⟨x3 + y3 + z3 - c3 2, .gt⟩)
 
 #guard [Characterization.full, .covering].all fun ch =>
@@ -155,6 +174,41 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
       rejects circleParabola (.mk fam req chain children (assign.map fun _ => 0) certs) &&
       rejects circleParabola (shiftIndex cert)
 
+/-! # Replay tick -/
+
+/-- The verdict of the Collins replay with a counting tick, and the number of calls. -/
+private def replayTicks (φ : QF n) (cert : Covering.Cover) : Bool × Nat :=
+  (Covering.checkRefutationWithM (m := StateM Nat) (modify (· + 1)) .collins n φ.kernelBody
+    cert).run 0
+
+/-- The error `tickUntil` raises. -/
+private def stopError : String := "stop"
+
+/-- A tick that counts its calls and throws `stopError` at call `stop`. -/
+private def tickUntil (stop : Nat) : StateT Nat (Except String) Unit := do
+  let k ← get
+  set (k + 1)
+  if k + 1 == stop then throw stopError
+
+-- The replay ticks on entering each covering, at each chain point and at each child; the
+-- covering of `x₀` stores no projection, so a Collins replay over one variable ticks exactly
+-- `1 + |chain| + |children|` times (`multi`). Over two variables the top level ticks as
+-- often, and the circle–parabola replay ticks more, inside its nested coverings; a tick
+-- that throws at the last call stops the replay, and one a call later does not.
+#guard match certOf multi with
+  | some cert@(.mk _ _ chain children _ _) =>
+    replayTicks multi cert == (true, 1 + chain.length + children.length)
+  | none => false
+#guard match certOf circleParabola with
+  | some cert@(.mk _ _ chain children _ _) =>
+    let (v, k) := replayTicks circleParabola cert
+    let run (s : Nat) := (Covering.checkRefutationWithM (tickUntil s) .collins 2
+      circleParabola.kernelBody cert).run 0
+    v && k > 1 + chain.length + children.length &&
+      (match run k with | .error e => e == stopError | _ => false) &&
+      (match run (k + 1) with | .ok (true, _) => true | _ => false)
+  | none => false
+
 /-! # Shared endpoint -/
 
 -- The family is `[x, x - 1, x + 1]`; the chain point 0 is defined by `x`.
@@ -173,6 +227,19 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
       rejects shared (addMember 1 cert) && rejects shared (addMember 2 cert)
   | none => false
 
+/-! # An empty chain -/
+
+-- `x² + 1` has no real root, so the covering of `x² + 1 < 0` is the one sector `(-∞, ∞)`
+-- over an empty chain, and its only required family is the singleton of its member.
+private def noRootPoly : RealFormula.Poly 1 := x1 * x1 + c1 1
+private def noRoot : QF 1 := .atom ⟨noRootPoly, .lt⟩
+#guard match certOf noRoot with
+  | some cert@(.mk fam _ chain children _ _) =>
+    ok noRoot cert && chain.isEmpty && fam == [MvPoly.Kernel.toList noRootPoly] &&
+      children.map (·.head.1) == [.sector none none] &&
+      Covering.required 0 fam [] children == [[0]]
+  | none => false
+
 /-! # A sector spanning several chain cells -/
 
 -- The chain is `0` (defined by `x`) and `1` (defined by `x - 1`). The sector
@@ -184,6 +251,11 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
       chain.map (fun b => (b.member, b.index)) == [(1, 0), (0, 0)] &&
       children.map (·.head.1) == [.sector none (some 1), .sector (some 0) none] &&
       children.map (·.head.2.1) == [[0], [1]] &&
+      -- The singletons, and the pair of the consecutive distinct defining members `x - 1`
+      -- (index 0) and `x` (index 1); each sector's member defines its own bound, so neither
+      -- adds a pair.
+      (chain.mapM fun (b : Covering.Bound) => b.point.counts.map (b, ·)).any
+        (fun pts => Covering.required 0 fam pts children == [[0], [1], [0, 1]]) &&
       assign == [0, 0, 0, 1, 1] &&
       rejects multi (addMember 1 cert) &&
       -- The chain point `0` is not in the second sector `(0, ∞)`.
@@ -208,8 +280,9 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
 
 -- A zero specialization has no root on either side, so its pairs are omitted;
 -- an unknown count keeps them.
-#guard !Covering.rootAtOrBelow (some { zero := true, total := 0, below := 0, isRoot := false }) &&
-  !Covering.rootAtOrAbove (some { zero := true, total := 0, below := 0, isRoot := false }) &&
+#guard
+  let zero : Option Count := some { zero := true, total := 0, below := 0, isRoot := false }
+  !Covering.rootAtOrBelow zero && !Covering.rootAtOrAbove zero &&
   Covering.rootAtOrBelow none && Covering.rootAtOrAbove none &&
   Covering.rootAtOrBelow (some { zero := false, total := 1, below := 0, isRoot := true }) &&
   !Covering.rootAtOrBelow (some { zero := false, total := 1, below := 0, isRoot := false })
@@ -222,19 +295,72 @@ private def addMember (g : Nat) : Covering.Cover → Covering.Cover
 private def u3 : RealFormula.Poly 3 := MvPoly.X 0
 private def v3 : RealFormula.Poly 3 := MvPoly.X 1
 private def w3 : RealFormula.Poly 3 := MvPoly.X 2
-private def dropQ : KPoly := MvPoly.Kernel.toList (u3 * w3 * w3 + w3 - c3 2)
-private def dropD : KPoly := MvPoly.Kernel.toList (u3 * w3 * w3 + w3 - v3)
+/-- `q = u x² + x - 2`. -/
+private def dropQPoly : RealFormula.Poly 3 := u3 * w3 * w3 + w3 - c3 2
+/-- `d = u x² + x - v`. -/
+private def dropDPoly : RealFormula.Poly 3 := u3 * w3 * w3 + w3 - v3
+private def dropQ : KPoly := MvPoly.Kernel.toList dropQPoly
+private def dropD : KPoly := MvPoly.Kernel.toList dropDPoly
 private def vMinus2 : KPoly := [([0, 1], 1), ([0, 0], -2)]
 private def twoMinusV : KPoly := [([0, 1], -1), ([0, 0], 2)]
 
-#guard (Covering.cross 2 dropQ dropD).contains vMinus2 ||
-  (Covering.cross 2 dropQ dropD).contains twoMinusV
+-- `Res(x - 2, x - v)` is the determinant of `[[1, -2], [1, -v]]`, that is `2 - v`.
+#guard (Covering.cross 2 dropQ dropD).contains twoMinusV
 #guard !((Cert.projection 2 [dropQ] ++ Cert.projection 2 [dropD]).any fun p =>
   p == vMinus2 || p == twoMinusV)
 #guard Covering.requiredProjection 2 [dropQ, dropD] [[0], [1], [0, 1]] |>.any fun p =>
   p == vMinus2 || p == twoMinusV
 
+-- Three more pairs in `y` over `x`, by hand. The reducta of a member are its truncations,
+-- the zero polynomial first, and a pair with a zero reductum of positive formal degree on
+-- the other side vanishes. `y - x` and `y + x` (reducta `0, ∓x, y ∓ x`): the empty
+-- determinant `1`, `x` and `-x` from a linear reductum with a constant one, and the
+-- resultant `2x`, the determinant of `[[1, -x], [1, x]]`. A member constant in `y`, `x` with `y² - x`: `1`, then `x²` from `x` with
+-- `y² - x`. The equal pair `y² - x` with itself: `1`, and `x²` from its constant reductum
+-- `-x` with `y² - x`; its pairs of equal reducta vanish below the degree.
+private def k2 (p : RealFormula.Poly 2) : KPoly := MvPoly.Kernel.toList p
+private def k1 (p : RealFormula.Poly 1) : KPoly := MvPoly.Kernel.toList p
+
+#guard
+  let r := Covering.cross 1 (k2 (y - x)) (k2 (y + x))
+  r.contains (k1 (c1 2 * x1)) &&
+    r.contains (k1 x1) && r.contains (k1 (-x1)) && r.contains (k1 (c1 1)) && r.length == 4
+#guard let p := k2 (y * y - x)
+  let expected := [k1 (c1 1), k1 (x1 * x1)]
+  Covering.cross 1 (k2 x) p == expected && Covering.cross 1 p p == expected
+
 /-! # McCallum's projection -/
+
+-- McCallum's and Lazard's projections of `y² + x y + x - 1` over `x`, by hand: its
+-- coefficients are `x - 1, x, 1`, constant first, and `Res(f, ∂f)` is the determinant of
+-- `[[1, x, x - 1], [2, x, 0], [0, 2, x]]`, `-x² + 4x - 4`. McCallum keeps every nonzero
+-- coefficient, Lazard only the trailing and leading ones, so the interior `x` is McCallum's
+-- alone. The coefficients `x, x` of `x y + x` share the factor `x`, so its basis is refused.
+private def lzBasis : KPoly := k2 (y * y + x * y + x - c 1)
+private def lzRes : KPoly := k1 (-(x1 * x1) + c1 4 * x1 - c1 4)
+/-- The trailing coefficient `x - 1` of `lzBasis`, which both projections keep. -/
+private def lzTrail : KPoly := k1 (x1 - c1 1)
+/-- The leading coefficient `1` of `lzBasis`, which both projections keep. -/
+private def lzLead : KPoly := k1 (c1 1)
+/-- The middle coefficient `x` of `lzBasis`, which McCallum's projection alone keeps. -/
+private def lzMid : KPoly := k1 x1
+#guard let single := [lzBasis]
+  Hex.CAD.Cert.mcProjection 1 single == some [lzTrail, lzMid, lzLead, lzRes] &&
+    Hex.CAD.Cert.lzProjection 1 single == some [lzTrail, lzLead, lzRes]
+#guard let common := [k2 (x * y + x)]
+  Hex.CAD.Cert.mcProjection 1 common == none && Hex.CAD.Cert.lzProjection 1 common == none
+-- The empty family projects to nothing. With `y - x`, coefficients `-x, 1`, the pair's
+-- resultant is the determinant of `[[1, x, x - 1], [1, -x, 0], [0, 1, -x]]`, `2x² + x - 1`
+-- (`f` at the root `y = x`), after `Res(f, ∂f)`; `-x` is trailing in `y - x`, so both
+-- projections keep it.
+#guard Hex.CAD.Cert.mcProjection 1 [] == some [] && Hex.CAD.Cert.lzProjection 1 [] == some []
+#guard
+  let pair := [lzBasis, k2 (y - x)]
+  let pairTrail := k1 (-x1)
+  let pairRes := k1 (c1 2 * x1 * x1 + x1 - c1 1)
+  Hex.CAD.Cert.mcProjection 1 pair ==
+      some [lzTrail, lzMid, lzLead, pairTrail, lzRes, pairRes] &&
+    Hex.CAD.Cert.lzProjection 1 pair == some [lzTrail, lzLead, pairTrail, lzRes, pairRes]
 
 -- Over one variable an exported certificate carries no products, so it checks with McCallum's
 -- projection when every required family is a McCallum basis, as the exported families of
@@ -395,7 +521,7 @@ private def swapReq (i j : Nat) (req : List Cert.Prod) : List Cert.Prod :=
 
 -- Wrong multiplicity in a factorization: the atom `(x - y)²` is factored as
 -- `(x - y)^2`; exponent `1` or `3` rejects.
-private def square : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
+private def square : QF 2 := Corpus.squareNegative
 
 #guard match certOf square with
   | none => false
@@ -456,8 +582,7 @@ private def oneSample : Option LiteralSample :=
 -- Stale atom ID: atom evidence is positional in the formula's atom order.
 -- Rotating it rejects, and so does checking the certificate against the same
 -- conjunction with its first two atoms exchanged, which has its own refutation.
-private def circleParabolaSwapped : QF 2 := .and (.atom ⟨y - x * x, .eq⟩)
-    (.and (.atom ⟨x * x + y * y - c 1, .eq⟩) (.and (.atom ⟨x, .gt⟩) (.atom ⟨y - x, .ge⟩)))
+private def circleParabolaSwapped : QF 2 := Corpus.circleParabolaSwapped
 
 #guard match certOf circleParabola with
   | none => false
@@ -483,8 +608,8 @@ private def circleParabolaSwapped : QF 2 := .and (.atom ⟨y - x * x, .eq⟩)
 -- Omitted reductum: `u x² + x - 2 = 0 ∧ u x² + x - v = 0 ∧ v > 3` is refuted,
 -- and its covering of `x` needs `v - 2`, the cross term of the linear reducta
 -- (see § Degree drop). Omitting that identity rejects.
-private def dropDegree : QF 3 := .and (.atom ⟨u3 * w3 * w3 + w3 - c3 2, .eq⟩)
-  (.and (.atom ⟨u3 * w3 * w3 + w3 - v3, .eq⟩) (.atom ⟨v3 - c3 3, .gt⟩))
+private def dropDegree : QF 3 := .and (.atom ⟨dropQPoly, .eq⟩)
+  (.and (.atom ⟨dropDPoly, .eq⟩) (.atom ⟨v3 - c3 3, .gt⟩))
 
 /-- Apply `f` to every covering of level `k + 1` at depth `k`, with its required
 projection. -/
@@ -513,3 +638,120 @@ private partial def membersAt (k : Nat) : Nat → Covering.Cover → List KPoly
       | none => req
     ok dropDegree cert && (membersAt 2 0 cert).any cross &&
       rejects dropDegree (atLevel 2 dropCross 0 cert)
+
+-- Specialized degree in place of the fixed bound: the coverings of `x` check the projection
+-- at the formal degrees of `u x² + x - 2` and `u x² + x - v`, which has members vanishing
+-- where `u = 0` (the leading coefficient `u`, and the resultant of `u x² + x - 2` with its
+-- derivative), where the degrees drop. A projection at the specialized degrees there is that
+-- of the linear `x - 2` and `x - v`, whose cross term is `v - 2`; justifying each vanishing
+-- member by the identity of `v - 2` rejects.
+#guard match certOf dropDegree with
+  | none => false
+  | some cert =>
+    let cross (q : KPoly) := q == vMinus2 || q == twoMinusV
+    let vanish (q : KPoly) := !q.isEmpty && q.all fun t => t.1.headD 0 > 0
+    let specialized (qs : List KPoly) (req : List Cert.Prod) : List Cert.Prod :=
+      match qs.findIdx? cross with
+      | none => req
+      | some j => match req[j]? with
+        | none => req
+        | some pc => (qs.zip req).map fun (q, p) => if vanish q then pc else p
+    ok dropDegree cert && (membersAt 2 0 cert).any vanish &&
+      rejects dropDegree (atLevel 2 specialized 0 cert)
+
+/-- The known atoms of every conflict, at every level. -/
+private partial def knownAtoms : Covering.Cover → List Cert.Known
+  | .mk _ _ _ children _ _ => children.flatMap fun
+    | .conflict _ _ _ a => a.filterMap id
+    | .split _ _ _ s => knownAtoms s
+
+-- Zero sign from an enclosure: a zero sign claimed for an atom whose remainder at its
+-- conflict point is nonconstant rejects, since the enclosure never certifies zero. The
+-- sphere's conflicts have algebraic points with such remainders.
+#guard match certOf sphere with
+  | none => false
+  | some cert =>
+    let nonconst (w : Cert.Known) := w.sign.remainder.size > 1
+    let zero := mapAtoms (·.map (·.map fun w =>
+      if nonconst w then { w with sign := { w.sign with sign := 0 } } else w)) cert
+    ok sphere cert && (knownAtoms cert).any nonconst && rejects sphere zero
+
+-- Finite root index for a zero polynomial: over `x = y = 0`, the irreducible `x z + y`
+-- vanishes identically while `z² - 1` gives the chain points `±1`, and
+-- `x = 0 ∧ y = 0 ∧ (x z + y > 0 ∨ z² < 1) ∧ z² ≥ 1` is refuted. Adding the fact of `x z + y`
+-- (a zero count) to a chain point of such a covering of `z` keeps it accepted; stating that
+-- point as the root of index 0 of `x z + y` rejects.
+private def nullPlane : QF 3 :=
+  let unit := z3 * z3 - c3 1
+  .and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩)
+    (.and (.or (.atom ⟨plane, .gt⟩) (.atom ⟨unit, .lt⟩)) (.atom ⟨unit, .ge⟩)))
+private def xzy : KPoly := MvPoly.Kernel.toList plane
+
+/-- The fact of `x z + y` at a chain point where it vanishes identically. -/
+private def zeroFact (b : Covering.Bound) : Option Fact :=
+  match Cert.factOf b.point.sample #[] 3 plane 64 with
+  | .ok fact => if (Fact.check b.point.sample 3 xzy fact).any (·.zero) then some fact else none
+  | .error _ => none
+
+/-- In each covering of `z` with `x z + y` in its family, give the first chain point over
+which `x z + y` vanishes its fact, and with `index := some a` make it the root of index `a`
+of `x z + y`. -/
+private partial def zeroIndexed (index : Option Nat) (d : Nat) : Covering.Cover → Covering.Cover
+  | .mk fam req chain children assign certs =>
+    let chain := if d != 2 then chain else match fam.findIdx? (· == xzy), chain with
+      | some i, b :: rest => match zeroFact b with
+        | some fact =>
+          let b' := { b with point := { b.point with facts := b.point.facts ++ [(3, xzy, fact)] } }
+          (match index with | some a => { b' with member := i, index := a } | none => b') :: rest
+        | none => chain
+      | _, _ => chain
+    .mk fam req chain (children.map fun
+      | .split cl m p s => .split cl m p (zeroIndexed index (d + 1) s)
+      | n => n) assign certs
+
+/-- The coverings of `z` whose family has `x z + y`, vanishing at their first chain point. -/
+private partial def zeroHits (d : Nat) : Covering.Cover → Nat
+  | .mk fam _ chain children _ _ =>
+    (if d == 2 && fam.contains xzy && (chain.head?.bind zeroFact).isSome then 1 else 0) +
+      (children.map fun
+        | .split _ _ _ s => zeroHits (d + 1) s
+        | _ => 0).sum
+
+#guard match certOf nullPlane with
+  | none => false
+  | some cert =>
+    ok nullPlane cert && zeroHits 0 cert > 0 && ok nullPlane (zeroIndexed none 0 cert) &&
+      rejects nullPlane (zeroIndexed (some 0) 0 cert)
+
+-- Base change without inclusion evidence: the points of a nested covering carry the facts
+-- that place them in its base cell. Dropping their level-1 facts rejects, and so does
+-- exchanging the nested coverings of two children, each then certified over the other's cell.
+private def strip (p : Cert.Point) : Cert.Point := { p with facts := p.facts.filter (·.1 != 1) }
+
+private def stripCover : Covering.Cover → Covering.Cover
+  | .mk fam req chain children assign certs =>
+    .mk fam req (chain.map fun b => { b with point := strip b.point }) (children.map fun
+      | .conflict cl m p a => .conflict cl m (strip p) a
+      | .split cl m p s => .split cl m (strip p) s) assign certs
+
+private def splits (children : List Covering.Node) : List Nat :=
+  children.zipIdx.filterMap fun
+    | (.split .., i) => some i
+    | _ => none
+
+private def exchange : Covering.Cover → Covering.Cover
+  | cover@(.mk fam req chain children assign certs) =>
+    match splits children with
+    | i :: j :: _ => match children[i]?, children[j]? with
+      | some (.split ci mi pi si), some (.split cj mj pj sj) =>
+        .mk fam req chain ((children.set i (.split ci mi pi sj)).set j (.split cj mj pj si))
+          assign certs
+      | _, _ => cover
+    | _ => cover
+
+#guard match certOf circleParabola with
+  | none => false
+  | some cert@(.mk _ _ chain children _ _) =>
+    ok circleParabola cert && !chain.isEmpty && (splits children).length ≥ 2 &&
+      rejects circleParabola (nested stripCover cert) && rejects circleParabola (exchange cert)
+

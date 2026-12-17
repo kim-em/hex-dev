@@ -7,13 +7,33 @@ For every record the oracle rebuilds the formula from its normalized integer
 terms and decides it with Z3's nonlinear real arithmetic (`qfnra`, nlsat).
 A Lean `sat` or `unsat` verdict must agree with a definite Z3 verdict; Lean's
 `unknown` and Z3's `unknown` are not disagreements. A `sat` record must also
-carry an exact model: each coordinate is an exact rational or the unique root
-of its integer polynomial in an open rational interval. Z3 checks existence
-and uniqueness of that root and that the formula holds at the selected point.
-The same checks apply to the literal sample of the model certificate
-(`θ` the unique root of `m` in `(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`). An
+carry an exact model: each coordinate has exactly one encoding, an exact
+rational or the unique root of its integer polynomial, of degree at least two
+with a positive leading coefficient, in an open rational interval. Z3 checks
+existence and uniqueness of that root, that the root is irrational (the exact
+value of Z3's model, which is unique, is not a rational constant), and that
+the formula holds at the selected point. (Irreducibility and primitivity of
+those polynomials are checked by `coverings_flint.py`.)
+
+The literal sample of the model certificate (`θ` the unique root of `m` in
+`(lo, hi)`, coordinates `aᵢ(θ)/dᵢ`) is checked differently, since `θ` may be
+rational: Z3 checks that `m` has exactly one root in the interval, that both
+endpoints are dyadic, as the SPEC's literal sample requires, and not roots of
+`m`, as the replay's Tarski query requires, that the formula holds at the
+sample, and that the sample is the canonical model's point; and that `m` has
+degree one when the tuple is rational, as the SPEC's rational tuples do. The
+model's algebraic coordinates are checked irrational, so the tuple is rational
+exactly when every model coordinate is an exact rational. Squarefreeness of
+`m` is checked by `coverings_flint.py`. The record of `constant-true` is also
+checked with eight corruptions (`literal_mutations`), each of which must be rejected by the check
+it targets (its message is matched). An
 `unsat` record must report that its refutation certificate passed the Lean
 checker, and records its projection operator and the literal certificate's size and hash.
+Every atom must be in Lean's canonical term order (nonzero coefficients,
+exponents strictly decreasing lexicographically), as the normalized formula
+is written; `two-circles-model` with its first atom's terms reversed must
+reject. Those fields are metadata; the certificate's content is checked independently by
+`coverings_refutation_flint.py` on the `refutations.jsonl` stream.
 
 Mode: `if_available`. A missing `z3` import is a SKIP unless
 `HEX_REQUIRE_ORACLES=1`.
@@ -37,8 +57,85 @@ VERSION = "z3-solver 4.15.4.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
 REQUIRED = {
     "square-negative", "nlsat-example5", "circle-parabola", "two-circles",
-    "kahan-specialization", "sphere-section", "tower4", "tower8",
+    "kahan-specialization", "sphere-section", "tower4", "tower8", "octic", "octic-model",
+    "quartic", "quartic-model", "constant-true",
 }
+# The record whose certificate `literal_mutations` corrupts.
+MUTATED = "constant-true"
+# The record whose first atom `order_mutation` writes in another term order.
+ORDERED = "two-circles-model"
+MUTATIONS = 9
+
+
+def literal_mutations(line):
+    """Corruptions of the `constant-true` literal sample, each with the rejection
+    `check_literal` must give (a substring of its message): `m = t (t - 1)`, whose second root
+    is the endpoint `1`, and `m = t (t - 2)`, of degree two for the rational tuple `(0, 0)`,
+    once with constant coordinates and once with the first written `t/1`. All keep the
+    isolated root `0` and the point. The others corrupt the first model coordinate `0`: as
+    the root of `t`, or of `t + 0 t²` (degree one, three coefficients), in `(-1, 1)`; as the
+    rational root `0` of `t (t - 2)` there; with both a `rat` and a `poly` encoding; and as
+    the root `√2` of `2 - t²` in `(1, 2)`, a negated minimal polynomial."""
+    out = []
+    for what, m, num, expect in (
+            ("a root of m at an endpoint", [0, -1, 1], [], "a root of m at an endpoint"),
+            ("a rational tuple with m of degree two", [0, -2, 1], [], "not of degree one"),
+            ("a rational tuple written t/1 with m of degree two", [0, -2, 1], [0, 1],
+             "not of degree one")):
+        bad = json.loads(line)
+        bad["certificate"]["m"] = m
+        bad["certificate"]["coords"][0]["num"] = num
+        out.append((what, bad, expect))
+    for what, coord, expect in (
+            ("a model coordinate as the root of t", {"poly": [0, 1], "lo": [-1, 1], "hi": [1, 1]},
+             "degree below two"),
+            ("a model coordinate as the root of t + 0 t²",
+             {"poly": [0, 1, 0], "lo": [-1, 1], "hi": [1, 1]}, "degree below two"),
+            ("a model coordinate as the rational root of t (t - 2)",
+             {"poly": [0, -2, 1], "lo": [-1, 1], "hi": [1, 1]}, "rational root"),
+            ("a model coordinate with two encodings",
+             {"rat": [0, 1], "poly": [-2, 0, 1], "lo": [1, 1], "hi": [2, 1]},
+             "exactly one encoding"),
+            ("a model coordinate polynomial negated",
+             {"poly": [2, 0, -1], "lo": [1, 1], "hi": [2, 1]},
+             "positive leading coefficient")):
+        bad = json.loads(line)
+        bad["model"][0] = coord
+        out.append((what, bad, expect))
+    return out
+
+
+def order_mutation(line):
+    """The record with its first atom's terms reversed: the same polynomial to a solver, but
+    not in the canonical term order of the normalized formula."""
+    bad = json.loads(line)
+    body = bad["body"]
+    while body["op"] != "atom":
+        body = body["arg"] if body["op"] == "not" else body["left"]
+    body["terms"].reverse()
+    return ("an atom in another term order", bad, "canonical term order")
+
+
+def mutations_for(case, line):
+    """The corruptions of a record that the runners must see rejected, by case."""
+    if case == MUTATED:
+        return literal_mutations(line)
+    if case == ORDERED:
+        return [order_mutation(line)]
+    return []
+
+
+def canonical_terms(terms, what):
+    """A term list in Lean's canonical kernel form (`MvPoly.Kernel.isCanonical`): nonzero
+    coefficients and exponent tuples strictly decreasing lexicographically, the first variable
+    most significant, as the normalized formula of a record is written."""
+    require(isinstance(terms, list) and all(
+        isinstance(t, list) and len(t) == 2 and type(t[1]) is int and isinstance(t[0], list) and
+        all(type(e) is int and e >= 0 for e in t[0]) for t in terms), f"malformed {what}")
+    require(all(t[1] != 0 for t in terms), f"a zero coefficient in {what}")
+    require(all(a[0] > b[0] for a, b in zip(terms, terms[1:])),
+            f"{what} is not in canonical term order")
+    return terms
 
 
 def require(condition, message):
@@ -77,7 +174,7 @@ def poly(z3, terms, xs):
 def formula(z3, body, xs):
     op = body["op"]
     if op == "atom":
-        p = poly(z3, body["terms"], xs)
+        p = poly(z3, canonical_terms(body["terms"], "a formula atom"), xs)
         return {"eq": p == 0, "ne": p != 0, "lt": p < 0, "le": p <= 0,
                 "gt": p > 0, "ge": p >= 0}[body["cmp"]]
     if op == "true":
@@ -99,13 +196,31 @@ def solve(z3, constraints):
     return str(s.check())
 
 
+def rational_root(z3, constraints, x):
+    """Whether `x` is rational in a model of `constraints`, which determine it: the exact model
+    value is a rational constant rather than an algebraic number. The cvc5 adapter supplies its
+    own."""
+    if hasattr(z3, "rational_root"):
+        return z3.rational_root(constraints, x)
+    s = z3.SolverFor("QF_NRA")
+    s.set("timeout", 20000)
+    s.add(*constraints)
+    require(str(s.check()) == "sat", "an isolating interval contains no root")
+    return z3.is_rational_value(s.model().eval(x, model_completion=True))
+
+
 def coordinate(z3, x, coord):
+    require(isinstance(coord, dict) and set(coord) in ({"rat"}, {"poly", "lo", "hi"}),
+            "a model coordinate without exactly one encoding")
     if "rat" in coord:
         q = rat(coord["rat"])
         return [x == z3.RealVal(f"{q.numerator}/{q.denominator}")], None
     coeffs = coord["poly"]
-    require(isinstance(coeffs, list) and len(coeffs) >= 2 and
-            all(type(c) is int for c in coeffs), "malformed minimal polynomial")
+    require(isinstance(coeffs, list) and all(type(c) is int for c in coeffs),
+            "malformed minimal polynomial")
+    require(len(coeffs) >= 3 and coeffs[-1] != 0,
+            "a model coordinate polynomial of degree below two")
+    require(coeffs[-1] > 0, "a model coordinate polynomial without a positive leading coefficient")
     lo, hi = rat(coord["lo"]), rat(coord["hi"])
     require(lo < hi, "empty isolating interval")
 
@@ -121,7 +236,7 @@ def coordinate(z3, x, coord):
     return [value(x) == 0, inside(x)], unique
 
 
-def check_literal(z3, cert, xs, phi, canonical):
+def check_literal(z3, cert, xs, phi, canonical, rational):
     """The certificate sample: the unique root θ of m in (lo, hi) and
     coordinates aᵢ(θ)/dᵢ must satisfy the formula and denote the canonical
     search model (`canonical` pins each coordinate to a unique value)."""
@@ -130,6 +245,10 @@ def check_literal(z3, cert, xs, phi, canonical):
     require(isinstance(m, list) and len(m) >= 2 and all(type(c) is int for c in m),
             "malformed defining polynomial")
     lo, hi = rat(cert["lo"]), rat(cert["hi"])
+    require(all(e.denominator & (e.denominator - 1) == 0 for e in (lo, hi)),
+            "a certificate interval with an endpoint that is not dyadic")
+    require(all(sum(c * e ** i for i, c in enumerate(m)) != 0 for e in (lo, hi)),
+            "a root of m at an endpoint of the certificate interval")
     theta, other = z3.Real("theta"), z3.Real("theta_other")
 
     def ev(coeffs, v):
@@ -145,6 +264,8 @@ def check_literal(z3, cert, xs, phi, canonical):
             "certificate interval is not isolating")
     coords = cert["coords"]
     require(isinstance(coords, list) and len(coords) == len(xs), "certificate arity")
+    require(not rational or len(m) == 2,
+            "a rational tuple whose defining polynomial is not of degree one")
     point = list(root)
     for x, c in zip(xs, coords):
         require(type(c["den"]) is int and c["den"] > 0 and
@@ -176,10 +297,13 @@ def check_record(z3, record):
             fixed, unique = coordinate(z3, x, coord)
             if unique is not None:
                 require(solve(z3, unique) == "unsat", f"interval for {x} is not isolating")
+                require(not rational_root(z3, fixed, x),
+                        f"{x} is a rational root in the algebraic encoding")
             point += fixed
         require(solve(z3, point) == "sat", "an isolating interval contains no root")
         require(solve(z3, point + [z3.Not(phi)]) == "unsat", "model falsifies the formula")
-        check_literal(z3, record["certificate"], xs, phi, point)
+        check_literal(z3, record["certificate"], xs, phi, point,
+                      all("rat" in coord for coord in model))
     else:
         require(record["model"] is None, "model on a non-sat verdict")
     if verdict == "unsat":
@@ -216,7 +340,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, failures, counts = set(), 0, {}
+    seen, failures, counts, mutated = set(), 0, {}, 0
     try:
         for line in stream:
             record = json.loads(line)
@@ -224,6 +348,15 @@ def main():
             try:
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
+                for what, bad, expect in mutations_for(case, line):
+                    try:
+                        check_record(z3, bad)
+                    except OracleMismatch as exc:
+                        require(expect in str(exc),
+                                f"{what} is rejected for another reason: {exc}")
+                        mutated += 1
+                    else:
+                        raise OracleMismatch(f"the oracle accepts {what}")
                 expected = check_record(z3, record)
                 key = (record["verdict"], expected)
                 counts[key] = counts.get(key, 0) + 1
@@ -239,6 +372,9 @@ def main():
         if missing:
             failures += 1
             print(f"FAIL missing cases: {sorted(missing)}", file=sys.stderr)
+        if mutated != MUTATIONS:
+            failures += 1
+            print(f"FAIL {mutated} of {MUTATIONS} sample mutations rejected", file=sys.stderr)
     finally:
         if source:
             stream.close()

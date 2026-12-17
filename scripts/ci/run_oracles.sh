@@ -84,6 +84,7 @@ ORACLES=(
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_z3.py|conformance-fixtures/HexCoverings/search.jsonl"
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_cvc5.py|conformance-fixtures/HexCoverings/search.jsonl"
   "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_flint.py|conformance-fixtures/HexCoverings/search.jsonl"
+  "HexCoverings|hexcoverings_emit_fixtures|scripts/oracle/coverings_refutation_flint.py|conformance-fixtures/HexCoverings/refutations.jsonl"
   "HexVirtualSubst|hexvirtualsubst_emit_fixtures|scripts/oracle/virtual_subst_z3.py|conformance-fixtures/HexVirtualSubst/elim.jsonl"
   # Redlog and the AFP Virtual_Substitution export: `if_available` here (a
   # missing install is a SKIP); `--profile local` makes them required.
@@ -286,6 +287,9 @@ run_tuple() {
   fi
   if [ "$fixture" = "conformance-fixtures/HexRealClosure/trivial-distinct.jsonl" ]; then
     emit_command+=(emit-distinct)
+  fi
+  if [ "$fixture" = "conformance-fixtures/HexCoverings/refutations.jsonl" ]; then
+    emit_command+=(refutations)
   fi
   if [ "$oracle" = "scripts/oracle/real_closure_trivial.py" ]; then
     # Operational CI bound; manual validation retains the complete driver

@@ -9,11 +9,18 @@ procedure through a small adapter exposing the part of the `z3` API those
 checks use. For every record the oracle rebuilds the formula from its
 normalized integer terms and decides it in `QF_NRA`. A Lean `sat` or `unsat`
 verdict must agree with a definite cvc5 verdict; Lean's `unknown` and cvc5's
-`unknown` are not disagreements. A `sat` record must carry an exact model:
-cvc5 checks that each isolating interval holds exactly one root and that the
-formula holds at the selected point, and likewise for the literal sample of
-the model certificate. An `unsat` record must report that its refutation
-certificate passed the Lean checker.
+`unknown` are not disagreements. A `sat` record must carry an exact model,
+decoded as `coverings_z3.py` documents: cvc5 checks that each algebraic
+coordinate's interval holds exactly one root, which is irrational by cvc5's
+exact model value, and that the formula holds at the selected point. For the
+literal sample of the model certificate it checks that `m` has exactly one
+root in the interval, the endpoints are dyadic and not roots of `m`, the
+formula holds at the sample, the sample is the canonical model's point, and
+`m` has degree one for a rational tuple, with the same eight corruptions of
+`constant-true`, and the atom of `two-circles-model` in another term order,
+each rejected by the check it targets. An `unsat` record must report that its refutation
+certificate passed the Lean checker; its content is checked by
+`coverings_refutation_flint.py`.
 
 Mode: `if_available`, also under `HEX_REQUIRE_ORACLES=1`: a missing `cvc5`
 import is a SKIP. The required verdict oracle is `coverings_z3.py`, whose Z3
@@ -138,6 +145,15 @@ class Api:
     def Or(self, *args):
         return Term(self, self.tm.mkTerm(self.Kind.OR, *map(self.lift, args)))
 
+    def rational_root(self, constraints, x):
+        """Whether `x` is rational in a model of `constraints`: cvc5's exact model value is a
+        rational constant rather than a real algebraic number."""
+        solver = Solver(self)
+        solver.solver.setOption("produce-models", "true")
+        solver.add(*constraints)
+        coverings_z3.require(solver.check() == "sat", "an isolating interval contains no root")
+        return solver.solver.getValue(x.term).isRealValue()
+
     def SolverFor(self, logic):
         assert logic == "QF_NRA"
         return Solver(self)
@@ -161,7 +177,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, failures, counts = set(), 0, {}
+    seen, failures, counts, mutated = set(), 0, {}, 0
     try:
         for line in stream:
             record = json.loads(line)
@@ -170,6 +186,16 @@ def main():
                 coverings_z3.require(isinstance(case, str) and case not in seen,
                                      "duplicate or missing case")
                 seen.add(case)
+                for what, bad, expect in coverings_z3.mutations_for(case, line):
+                    try:
+                        coverings_z3.check_record(Api(cvc5), bad)
+                    except OracleMismatch as exc:
+                        coverings_z3.require(
+                            expect in str(exc),
+                            f"{what} is rejected for another reason: {exc}")
+                        mutated += 1
+                    else:
+                        raise OracleMismatch(f"the oracle accepts {what}")
                 expected = coverings_z3.check_record(Api(cvc5), record)
                 key = (record["verdict"], expected)
                 counts[key] = counts.get(key, 0) + 1
@@ -185,6 +211,10 @@ def main():
         if missing:
             failures += 1
             print(f"FAIL missing cases: {sorted(missing)}", file=sys.stderr)
+        if mutated != coverings_z3.MUTATIONS:
+            failures += 1
+            print(f"FAIL {mutated} of {coverings_z3.MUTATIONS} sample mutations rejected",
+                  file=sys.stderr)
     finally:
         if source:
             stream.close()
