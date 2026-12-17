@@ -2055,9 +2055,12 @@ These instances are noncomputable: they reach the executable test through
 `equiv.symm`, which rebuilds an `MvPoly` from a Mathlib polynomial's support
 by the choice-based `Finset.toList`. They make the predicates decidable for
 classical reasoning but cannot be evaluated; executable decisions run on
-`MvPoly` through `divExact?` and `isSquarefree`.
+`MvPoly` through `divExact?` and `isSquarefree` (plus the content check
+below over `ℤ`).
 
-Divisibility is decidable over `ℤ` because it is exactly `divExact?`.
+Divisibility is decidable over `ℤ` because, for a nonzero divisor, it is
+exactly success of `divExact?`; a zero divisor divides only zero, which the
+instance tests directly.
 Over `ℚ` the content is a unit and the relative and ring-theoretic
 predicates agree. Over `ℤ`, the instance combines the checked primitive
 part with Mathlib's decision procedure for squarefreeness of the integer
