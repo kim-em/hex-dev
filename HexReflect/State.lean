@@ -54,15 +54,17 @@ def isSealed : Vars → Bool
 
 end Vars
 
-/-- A sealed environment: the fixed size, the ordered atom array, and a
-session-unique identity used by conversion cache keys. Values are produced
-only by sealing a session; a conversion checks that the value it receives is
-the session's own. -/
+/-- A sealed environment: the fixed size, the ordered atom array, the seal
+count used by conversion cache keys, and a name drawn fresh from the name
+generator when the session sealed, so seals of different sessions never
+coincide. Values are produced only by sealing a session; a conversion checks
+that the value it receives is the session's own. -/
 structure Sealed where private mk ::
   n : Nat
   atoms : Array Expr
   size_eq : atoms.size = n
   epoch : Nat
+  id : Name
 
 /-- The atom at a sealed index. -/
 def Sealed.atom (s : Sealed) (i : Fin s.n) : Expr :=
@@ -102,6 +104,8 @@ structure ReifiedRing where
   /-- The exact `IsCharP` evidence and characteristic, when Lean found them. -/
   charInst? : Option (Expr × Nat)
   expr : RingExpr
+  /-- The name of the session that reified it, whose atoms its variables index. -/
+  session : Name
 
 /-- A reified commutative-semiring input. It retains its reflected expression
 for future consumers and claims no polynomial conversion. -/
@@ -111,6 +115,8 @@ structure ReifiedSemiring where
   carrier : Expr
   semiringId : Nat
   expr : Lean.Meta.Sym.Arith.SemiringExpr
+  /-- The name of the session that reified it, whose atoms its variables index. -/
+  session : Name
 
 /-- A sealed semiring input: the reflected expression against a sealed atom
 array. -/
@@ -169,8 +175,9 @@ end MonoOrder
 
 /-- The identity of a conversion: the reflected view, the sealed environment
 and its size, the characteristic and its exact evidence, the coefficient
-provider with its quoted coefficient type, instances, coefficient map, and
-interpretation, and the quoted target comparator at the sealed size. -/
+provider with its quoted coefficient type, instances, coefficient map,
+interpretation and auxiliary instances, and the quoted target comparator at
+the sealed size. -/
 structure ConversionKey where
   reflected : ViewKey
   epoch : Nat
@@ -183,6 +190,8 @@ structure ConversionKey where
   coeffInstances : Array Expr
   ofInt : Expr
   interp : Expr
+  /-- The provider's auxiliary instances, returned with the conversion. -/
+  auxInstances : Array Expr
   /-- The quoted comparator at size `n`. -/
   cmp : Expr
 
@@ -200,7 +209,8 @@ def agrees (a b : ConversionKey) : Bool :=
   a.epoch == b.epoch && a.n == b.n && a.char? == b.char? && a.provider == b.provider &&
     a.reflected.agrees b.reflected && sameOptExpr a.charInst? b.charInst? &&
     a.coeffType == b.coeffType && a.coeffInstances == b.coeffInstances &&
-    a.ofInt == b.ofInt && a.interp == b.interp && a.cmp == b.cmp
+    a.ofInt == b.ofInt && a.interp == b.interp && a.auxInstances == b.auxInstances &&
+    a.cmp == b.cmp
 
 end ConversionKey
 
@@ -284,6 +294,11 @@ structure State where
   failures : Array Failure := #[]
   /-- Number of seal operations so far; the next sealed identity. -/
   sealEpoch : Nat := 0
+  /-- The fresh name of the current seal. -/
+  sealId : Name := .anonymous
+  /-- The session's name, drawn from the name generator at its first
+  reification. -/
+  session : Name := .anonymous
   /-- The decline that caused the exception currently propagating. -/
   pendingDecline : Option Decline := none
   /-- The failure that caused the exception currently propagating. -/
@@ -295,28 +310,31 @@ def State.init (limits : Budget) : State :=
 
 namespace State
 
-/-- Seal the environment at its current size, or return the existing sealed
-identity. -/
-def sealVars (s : State) : State × Sealed :=
+/-- Seal the environment at its current size under the fresh name `id`, or
+return the existing sealed identity. -/
+def sealVars (s : State) (id : Name) : State × Sealed :=
   match s.vars with
   | .growing atoms _ =>
     let epoch := s.sealEpoch + 1
-    ({ s with vars := .sealed atoms.size atoms rfl, sealEpoch := epoch },
-      { n := atoms.size, atoms := atoms, size_eq := rfl, epoch := epoch })
-  | .sealed n atoms h => (s, { n := n, atoms := atoms, size_eq := h, epoch := s.sealEpoch })
+    ({ s with vars := .sealed atoms.size atoms rfl, sealEpoch := epoch, sealId := id },
+      { n := atoms.size, atoms := atoms, size_eq := rfl, epoch := epoch, id := id })
+  | .sealed n atoms h =>
+    (s, { n := n, atoms := atoms, size_eq := h, epoch := s.sealEpoch, id := s.sealId })
 
 /-- The sealed environment, if sealing has happened. -/
 def sealed? (s : State) : Option Sealed :=
   match s.vars with
   | .growing .. => none
-  | .sealed n atoms h => some { n := n, atoms := atoms, size_eq := h, epoch := s.sealEpoch }
+  | .sealed n atoms h =>
+    some { n := n, atoms := atoms, size_eq := h, epoch := s.sealEpoch, id := s.sealId }
 
 /-- Whether a sealed value is this session's current sealed environment. -/
 def owns (s : State) (sealed : Sealed) : Bool :=
   match s.vars with
   | .growing .. => false
   | .sealed n atoms _ =>
-    sealed.epoch == s.sealEpoch && sealed.n == n && sealed.atoms.size == atoms.size &&
+    sealed.id == s.sealId && sealed.epoch == s.sealEpoch && sealed.n == n &&
+      sealed.atoms.size == atoms.size &&
       (sealed.atoms.zip atoms).all fun (x, y) => isSameExpr x y
 
 end State

@@ -18,10 +18,10 @@ import HexReflect.TestProviders
 
 * budgets: `BudgetState.charge`, `BudgetState.check`, and exhaustion reports;
 * conditions: `Conditions.add`, `dedupConditions`, and `dischargeConditions`;
-* pure conversion: `RingExpr.size`,
-  `RingExpr.varBound`, `RingExpr.termBound`, `RingExpr.satPow`, `normalizeM`, `monoOfMon?`, `polyTerms?`,
-  `convertTerms?`, `convert?`, and `ofIntTerms`;
-* sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `sealAtoms`,
+* pure conversion: `RingExpr.size`, `RingExpr.varBound`, `RingExpr.termBound`,
+  `RingExpr.satPow`, `normalizeM`, `monoOfMon?`, `polyTerms?`, `convertTerms?`,
+  `convert?`, and `ofIntTerms`;
+* sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `getAtom`, `sealAtoms`,
   `sealSemiring`, `selectProvider`, `convert`, `Conversion.mkProof`,
   `reflectRingBatch`, and `reflectRing`.
 
@@ -46,7 +46,9 @@ import HexReflect.TestProviders
 * cache keys distinguish source, exact instances, sealed identity, and
   comparator;
 * conditions preserve first-occurrence order and deduplicate by provenance;
-* a DAG-shaped source stops at `maxHeartbeats` in the reifier walk;
+* a DAG-shaped source stops at `maxHeartbeats` in the reifier walk, and a
+  large power of a sum stops at `maxHeartbeats` during normalization;
+* an invalid atom identifier is an internal failure;
 * budget exhaustion is a decline with exact usage, and malformed provider
   evidence is a failure;
 * importing a provider changes provider selection only, never the
@@ -87,6 +89,13 @@ private def tight : BudgetState :=
 #guard match tight.check .coefficientBits 9 with
   | .error e => e.limit == 8
   | .ok _ => false
+#guard match tight.check .coefficientBits 0 with
+  | .ok () => true
+  | .error _ => false
+-- A check charges nothing: after an operation of 8, an operation of 8 still passes.
+#guard match (tight.charge .coefficientBits 8).toOption.map (·.check .coefficientBits 8) with
+  | some (Except.ok ()) => true
+  | _ => false
 
 /-! # Pure conversion -/
 
@@ -109,6 +118,14 @@ private def e5 : RingExpr := .neg (.natCast 3)
 #guard RingExpr.satPow 10 0 0 == 1
 #guard RingExpr.satPow 0 2 0 == 0
 #guard RingExpr.satPow 10 1 5 == 1
+-- square and multiply: a huge exponent costs `O(log k)` saturated products
+#guard RingExpr.satPow (2 ^ 20) 2 (10 ^ 18) == 2 ^ 20
+#guard RingExpr.satPow (2 ^ 64) 2 63 == 2 ^ 63
+#guard RingExpr.satPow (10 ^ 30) 3 37 == 3 ^ 37
+#guard (List.range 40).all fun k => RingExpr.satPow 1000000 3 k == Nat.min (3 ^ k) 1000000
+-- bases 0 and 1 never reach the cap and are answered without the loop
+#guard RingExpr.satPow (2 ^ 20) 0 (10 ^ 18) == 0
+#guard RingExpr.satPow (2 ^ 20) 1 (10 ^ 18) == 1
 #guard RingExpr.termBound 100 e2 == 4
 #guard RingExpr.termBound 100 (.pow e1 5) == 32
 #guard RingExpr.termBound 10 (.pow e1 5) == 10
@@ -133,8 +150,7 @@ private def big : RingExpr := .pow (.add (.mul (.num 3) (.var 0)) (.num 1)) 40
 #guard steps none (.pow (.var 0) (10 ^ 9)) == []
 -- A power of a numeral is one bignum power of the product of the sizes; modulo 7
 -- it is reduced only after it is computed.
-#guard steps none (.pow (.num 3) 100) == [⟨2, 100⟩]
-#guard (steps none (.pow (.num 3) 100)).map (·.bits) == [200]
+#guard (steps none (.pow (.num 3) 100)).map (fun st => (st, st.bits)) == [(⟨2, 100⟩, 200)]
 #guard steps (some 7) (.pow (.num 3) 100) == [⟨2, 100⟩]
 -- A literal of at most one bit keeps one bit at any power.
 #guard (steps none (.pow (.intCast (-1)) (10 ^ 9))).map (·.bits) == [1]
@@ -541,11 +557,160 @@ run_meta do
       expect (c1.key.interp != c2.key.interp) "the keys differ in the interpretation"
       logInfo m!"interpretation in the key: conversions {(← getThe Hex.Reflect.State).converted.size}"
 
+-- The provider's auxiliary instances are part of the conversion key: a provider
+-- differing only in them is a separate conversion that returns its own.
+/-- info: auxiliary instances in the key: conversions 2, returned true -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let s ← sealAtoms
+      let p ← intCoeffProvider (← ringOf r)
+      let p' := { p with auxInstances := #[p.zeroInst] }
+      let .success _ _ ← convert r s .lex (some p) | throwError "declined"
+      let .success c' _ ← convert r s .lex (some p') | throwError "declined"
+      logInfo m!"auxiliary instances in the key: conversions \
+        {(← getThe Hex.Reflect.State).converted.size}, returned \
+        {c'.provider.auxInstances.size == 1}"
+
+-- Seals of different sessions never coincide, even when both seal an empty
+-- environment as their first seal: a constant reified in one session does not
+-- accept the other's seal, for semiring sealing or ring conversion.
+/-- info: empty foreign seal: semiring rejected true, conversion rejected true, own accepted true -/
+#guard_msgs in
+run_meta do
+  let foreign ← Hex.Reflect.run sealAtoms
+  Hex.Reflect.run do
+    let .success sr _ ← reifyCommSemiring (← add (natLit 3) (natLit 4)) | throwError "declined"
+    let .success r _ ← reifyCommRing (← add (← intLit 3) (← intLit 4)) | throwError "declined"
+    let own ← sealAtoms
+    expect (own.n == foreign.n && own.epoch == foreign.epoch) "same size and seal count"
+    let semi ← sealSemiring sr foreign
+    let conv ← convert r foreign .lex
+    let mine ← convert r own .lex
+    logInfo m!"empty foreign seal: semiring rejected {semi.isFailure}, conversion rejected \
+      {conv.isFailure}, own accepted {mine.isSuccess}"
+
+-- A reified value belongs to the session that reified it: one session's view
+-- of `n`, whose variable indexes its own atoms, is rejected by another session
+-- that reified `m` at the same index, with that session's own seal.
+/-- info: foreign reified value: semiring rejected true, conversion rejected true -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `n (mkConst ``Nat) fun n => do
+  withLocalDeclD `m (mkConst ``Nat) fun m => do
+  withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
+    let (sn, rx) ← Hex.Reflect.run do
+      let .success sn _ ← reifyCommSemiring n | throwError "declined"
+      let .success rx _ ← reifyCommRing x | throwError "declined"
+      return (sn, rx)
+    Hex.Reflect.run do
+      let .success _ _ ← reifyCommSemiring m | throwError "declined"
+      let .success _ _ ← reifyCommRing y | throwError "declined"
+      let s ← sealAtoms
+      let semi ← sealSemiring sn s
+      let conv ← convert rx s .lex
+      logInfo m!"foreign reified value: semiring rejected {semi.isFailure}, conversion rejected \
+        {conv.isFailure}"
+
+-- The session check comes before classification: a foreign ring view whose
+-- classification identity is out of range in this session, and a hand-built
+-- view with no session, fail with the session message rather than declining.
+/--
+info: out-of-range foreign view: internal error: the reified value does not belong to this session
+---
+info: anonymous view: internal error: the reified value does not belong to this session
+-/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `n (mkConst ``Nat) fun n => do
+  withLocalDeclD `x intExpr fun x => do
+    let rx ← Hex.Reflect.run do
+      let .success rx _ ← reifyCommRing x | throwError "declined"
+      return rx
+    let report (label : String) (o : ProviderOutcome Conversion) : MetaM Unit :=
+      match o with
+      | .failure f => logInfo m!"{label}: {f.toMessageData}"
+      | _ => logInfo m!"{label}: not a failure"
+    Hex.Reflect.run do
+      -- this session classifies only a semiring, so it has no ring at `rx.ringId`
+      let .success _ _ ← reifyCommSemiring n | throwError "declined"
+      let s ← sealAtoms
+      report "out-of-range foreign view" (← convert rx s .lex)
+      report "anonymous view" (← convert { rx with session := .anonymous } s .lex)
+
+-- Every field of a conversion key takes part in cache identity: a key agrees
+-- with itself, and changing any one field, including the exact characteristic
+-- evidence to a definitionally equal term, gives a key that does not agree.
+/--
+info: conversion key: self true; differing in source false, carrier false, view false,
+classification false, structure instances false, one structure instance false, epoch false,
+size false,
+characteristic false, evidence false, provider false, coefficient type false,
+coefficient instances false, cast false, interpretation false,
+auxiliary instances false, comparator false
+-/
+#guard_msgs (whitespace := lax) in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
+    Hex.Reflect.run do
+      let .success r _ ← reifyCommRing (← add x x) | throwError "declined"
+      let .success r' _ ← reifyCommRing (← add x y) | throwError "declined"
+      let s ← sealAtoms
+      let .success c _ ← convert r s .lex | throwError "declined"
+      let .success cg _ ← convert r s .grevlex | throwError "declined"
+      let k := c.key
+      let some inst := k.charInst? | throwError "no characteristic evidence"
+      let wrap (e : Lean.Expr) : MetaM Lean.Expr := mkAppM ``id #[e]
+      let v := k.reflected
+      let variants : List (String × Hex.Reflect.ConversionKey) :=
+        [("source", { k with reflected := r'.key }),
+         ("carrier", { k with reflected := { v with carrier := mkConst ``Nat } }),
+         ("view", { k with reflected := { v with view := .commSemiring } }),
+         ("classification", { k with reflected := { v with structureId := v.structureId + 1 } }),
+         ("structure instances", { k with reflected := { v with instances := v.instances.pop } }),
+         ("one structure instance",
+           { k with reflected := { v with instances := v.instances.set! 0 (← wrap v.instances[0]!) } }),
+         ("epoch", { k with epoch := k.epoch + 1 }),
+         ("size", { k with n := k.n + 1 }),
+         ("characteristic", { k with char? := some 7 }),
+         ("evidence", { k with charInst? := some (← wrap inst) }),
+         ("provider", { k with provider := { k.provider with name := `other } }),
+         ("coefficient type", { k with coeffType := mkConst ``Nat }),
+         ("coefficient instances", { k with coeffInstances := k.coeffInstances.pop }),
+         ("cast", { k with ofInt := ← wrap k.ofInt }),
+         ("interpretation", { k with interp := ← wrap k.interp }),
+         ("auxiliary instances", { k with auxInstances := #[inst] }),
+         ("comparator", cg.key)]
+      let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
+      logInfo m!"conversion key: self {k.agrees k}; differing in {", ".intercalate parts}"
+
+-- Atom lookup: the first and the last identifier return their atoms, and the
+-- first identifier past the end is an internal failure, recorded on the session.
+/-- info: atom lookup: first true, last true, past the end failed true, failures 1 -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+  withLocalDeclD `y intExpr fun y => do
+    Hex.Reflect.run do
+      let .success _ _ ← reifyCommRing (← add x y) | throwError "declined"
+      let first := (← getAtom 0) == x
+      let last := (← getAtom 1) == y
+      let failed ← try discard (getAtom 2); pure false catch _ => pure true
+      let failures := (← getThe Hex.Reflect.State).failures.size
+      logInfo m!"atom lookup: first {first}, last {last}, past the end failed {failed}, \
+        failures {failures}"
+
 -- A guard is a decline carrying the dimension, the power that tripped it with
 -- its operand sizes, and the usage of the whole batch so far. The guard is
 -- checked on every power of a numeral literal before it runs.
 /--
 info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16, requested 24 by a power of a 2-bit literal to the exponent 12
+---
+info: batch usage: coefficient bits 0
 -/
 #guard_msgs in
 run_meta do
@@ -556,7 +721,24 @@ run_meta do
     match ← reflectRingBatch #[← add x (← pow three (natLit 12))] .lex cfg with
     | .declined d u =>
       logInfo d.toMessageData
-      expect (u.coefficientBits ≤ 16) "a conversion decline reports the usage of the batch"
+      logInfo m!"batch usage: coefficient bits {u.coefficientBits}"
+    | o => throwError (o.toMessageData fun _ => m!"?")
+
+-- After an earlier entry has charged the guard, a later decline reports that
+-- charge as the usage of the batch.
+/--
+info: batch usage after a charged entry: coefficient bits 10
+-/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x intExpr fun x => do
+    let cfg : Hex.Reflect.Config := { budget := { coefficientBits := 16 } }
+    let three ← intLit 3
+    let ok ← add x (← pow three (natLit 5))
+    let bad ← add x (← pow three (natLit 12))
+    match ← reflectRingBatch #[ok, bad] .lex cfg with
+    | .declined _ u =>
+      logInfo m!"batch usage after a charged entry: coefficient bits {u.coefficientBits}"
     | o => throwError (o.toMessageData fun _ => m!"?")
 
 -- A batch mixing two carriers declines before sealing, and reports the
@@ -805,11 +987,26 @@ run_meta do
         let .success r _ ← reifyCommSemiring (← add n n) | throwError "small input declined"
         expect (RingExpr.size r.expr == 3) "small input reified"
 
+-- Normalization polls between its steps: a large power of a sum, which the
+-- reifier walks in a few nodes, stops at `maxHeartbeats` while it is expanded.
+/--
+info: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (1000) has been reached
+-/
+#guard_msgs in
+run_meta do
+  withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) do
+  withLocalDeclD `x intExpr fun x => do
+    let e ← pow (← add x (← intLit 1)) (natLit 20000)
+    withCurrHeartbeats do
+      tryCatchRuntimeEx (do discard <| reflectRing e .lex; logInfo "finished")
+        fun e => do logInfo (← firstLine e)
+
 -- `kernelCheck` goes through `addDecl`, so the kernel sees `maxHeartbeats` and
--- the cancellation token. It accepts a well-typed proof with local variables,
+-- the cancellation token. It accepts a closed proof and a well-typed proof with local variables,
 -- leaves the environment unchanged, and reports an ill-typed term in the same
 -- shape as `checkWithKernel`.
 run_meta do
+  Hex.Reflect.kernelCheck (← mkEqRefl (mkNatLit 4))
   withLocalDeclD `n (mkConst ``Nat) fun n => do
     let before := (← getEnv).constants.map₂.toList.length
     Hex.Reflect.kernelCheck (← mkEqRefl n)

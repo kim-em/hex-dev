@@ -208,7 +208,7 @@ instance : MonadGetVar m where
 /-- Seal the environment at its current size. Sealing an already sealed
 environment returns the same sealed identity. -/
 def sealAtoms : m Sealed := do
-  let (s, sealed) := (← getThe State).sealVars
+  let (s, sealed) := (← getThe State).sealVars (← (mkFreshId : MetaM Name))
   set s
   return sealed
 
@@ -247,8 +247,18 @@ instance : MonadCommSemiring (ReaderT Nat m) where
     let id ← read
     (modifyArithState fun s => { s with semirings := s.semirings.modify id f } : SymM Unit)
 
-/-- The classification record of a reified ring, read from `SymM`. -/
+/-- Fail unless a reified value was produced by this session. A reified value
+records the name of the session that reified it, and a session's name is never
+anonymous once it has reified anything, so a value from another session, or
+one built by hand with no session, is an internal failure. -/
+private def checkSession (session : Name) : m Unit := do
+  if session.isAnonymous || session != (← getThe State).session then
+    failWith (.internal "the reified value does not belong to this session")
+
+/-- The classification record of a reified ring, read from `SymM`, after
+checking that the value was reified by this session. -/
 def ringOf (r : ReifiedRing) : m Arith.CommRing := do
+  checkSession r.session
   let s ← (getArithState : SymM Arith.State)
   if h : r.ringId < s.rings.size then
     return s.rings[r.ringId]
@@ -303,6 +313,16 @@ private def describeClassification : ClassifyResult → String
   | .nonCommSemiring _ => "non-commutative semiring"
   | .none => "unclassified"
 
+/-- The session's name, drawn fresh from the name generator the first time it
+is needed. A reified value records it, so a value from another session is
+never resolved against this session's atoms. -/
+def sessionName : m Name := do
+  let s ← getThe State
+  if !s.session.isAnonymous then return s.session
+  let n ← (mkFreshId : MetaM Name)
+  modifyThe State fun s => { s with session := n }
+  return n
+
 /-- Reify one commutative-ring input, allocating atoms in the growing
 environment. -/
 def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcome do
@@ -327,7 +347,8 @@ def reifyCommRing (input : Expr) : m (ProviderOutcome ReifiedRing) := withOutcom
       carrier := carrier
       ringId := id
       charInst? := ring.charInst?
-      expr := re }
+      expr := re
+      session := ← sessionName }
     modifyThe State fun s =>
       let i := s.views.ring.size
       { s with views := { s.views with
@@ -357,7 +378,8 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
     let re ← match ← (reifySemiring? e : ReaderT Nat m (Option SemiringExpr)).run id with
       | some re => pure re
       | none => pure (.var (← mkAtom e))
-    let r : ReifiedSemiring := { key := key, source := e, carrier := carrier, semiringId := id, expr := re }
+    let r : ReifiedSemiring :=
+      { key, source := e, carrier, semiringId := id, expr := re, session := ← sessionName }
     modifyThe State fun s =>
       let i := s.views.semiring.size
       { s with views := { s.views with
@@ -369,6 +391,7 @@ def reifyCommSemiring (input : Expr) : m (ProviderOutcome ReifiedSemiring) := wi
 /-- Bind a reified semiring input to the sealed environment. -/
 def sealSemiring (r : ReifiedSemiring) (s : Sealed) : m (ProviderOutcome SealedSemiring) :=
   withOutcome do
+    checkSession r.session
     unless (← getThe State).owns s do
       failWith (.internal "the sealed environment does not belong to this session")
     if RingExpr.varBound r.expr > s.n then
@@ -514,6 +537,9 @@ registered provider selection or its cache. -/
 def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     (provider? : Option CoeffProvider := none) :
     m (ProviderOutcome Conversion) := withOutcome do
+  checkSession r.session
+  unless (← getThe State).owns s do
+    failWith (.internal "the sealed environment does not belong to this session")
   let ring ← ringOf r
   let provider ← match provider? with
     | some p =>
@@ -527,8 +553,6 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
       | .notApplicable => declineWith (.missingCapability .commRingNormalize ring.type)
       | .declined d _ => declineWith d
       | .failure f => failWith f
-  unless (← getThe State).owns s do
-    failWith (.internal "the sealed environment does not belong to this session")
   let key : ConversionKey := {
     reflected := r.key
     epoch := s.epoch
@@ -541,6 +565,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
       provider.lawfulBEqInst]
     ofInt := provider.ofInt
     interp := provider.interp
+    auxInstances := provider.auxInstances
     cmp := order.quoteCmp s.n }
   let cache := (← getThe State).converted
   if let some c := cache.index.find? cache.entries r.key.source (·.key.agrees key) then
@@ -634,6 +659,8 @@ equality. -/
 def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
     m (ProviderOutcome EqualityResult) := withOutcome do
   let ring ← ringOf c.reflected
+  unless (← getThe State).owns c.sealed do
+    failWith (.internal "the sealed environment does not belong to this session")
   let n := c.sealed.n
   for atom in c.sealed.atoms do
     let ty ← (inferType atom : MetaM Expr)

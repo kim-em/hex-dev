@@ -52,11 +52,26 @@ import HexReflect
 namespace Hex.ReflectKernelConformance
 
 open Hex.Reflect Hex.Reflect.Kernel Lean.Grind.CommRing
+open Hex.MvPoly.Kernel (PolyList)
+
+/-! # Shared cases
+
+Each case below is checked both by `#guard` and by a kernel decision. -/
+
+/-- `(x₀ + 1)²` over two variables. -/
+private def square : RingExpr := .pow (.add (.var 0) (.num 1)) 2
+private def squareTerms : PolyList Int := [([2, 0], 1), ([1, 0], 2), ([0, 0], 1)]
+/-- `x₀ ^ 100000`, beyond the depth repeated multiplication reaches. -/
+private def bigPower : RingExpr := .pow (.var 0) 100000
+private def bigPowerTerms : PolyList Int := [([100000], 1)]
+/-- `(x₀ + 1)³` modulo 3, whose binomial middle terms vanish. -/
+private def cube : RingExpr := .pow (.add (.var 0) (.num 1)) 3
+private def cubeTermsMod3 : PolyList Nat := [([3, 0], 1), ([0, 0], 1)]
 
 /-! # Integer replay -/
 
 -- typical: `(x₀ + 1)²`
-#guard ringList 2 (.pow (.add (.var 0) (.num 1)) 2) == [([2, 0], 1), ([1, 0], 2), ([0, 0], 1)]
+#guard ringList 2 square == squareTerms
 -- ordering and negation: `-(x₁ + x₀)`
 #guard ringList 2 (.neg (.add (.var 1) (.var 0))) == [([1, 0], -1), ([0, 1], -1)]
 -- casts merge into one constant
@@ -71,14 +86,29 @@ open Hex.Reflect Hex.Reflect.Kernel Lean.Grind.CommRing
 #guard ringList 2 (.pow (.mul (.var 0) (.var 1)) 3) == [([3, 3], 1)]
 #guard ringList 2 (.pow (.mul (.num 2) (.var 1)) 3) == [([0, 3], 8)]
 #guard ringList 2 (.pow (.add (.var 0) (.var 1)) 0) == [([0, 0], 1)]
-#guard ringList 1 (.pow (.var 0) 100000) == [([100000], 1)]
+#guard ringList 1 bigPower == bigPowerTerms
+
+/-- `b * b * ⋯ * b`, `n` factors, as reflected syntax. -/
+private def repeated (b : RingExpr) (n : Nat) : RingExpr :=
+  (List.replicate n b).foldl .mul (.num 1)
+
+/-- Bases covering a monomial, a non-unit monomial, a sum, and a dense sum. -/
+private def bases : List RingExpr :=
+  [.var 0, .mul (.num 2) (.var 1), .add (.var 0) (.num 1),
+    .add (.add (.var 0) (.var 1)) (.num (-1))]
+
+-- a power replays to the same list as repeated multiplication, in both replays
+#guard bases.all fun b => (List.range 13).all fun n =>
+  ringList 2 (.pow b n) == ringList 2 (repeated b n)
+#guard bases.all fun b => (List.range 13).all fun n =>
+  [2, 3, 4, 7].all fun p => ringListMod p 2 (.pow b n) == ringListMod p 2 (repeated b n)
 
 /-! # Residue replay -/
 
 -- typical: `x₀ - x₁` modulo 7
 #guard ringListMod 7 2 (.sub (.var 0) (.var 1)) == [([1, 0], 1), ([0, 1], 6)]
 -- the binomial middle terms vanish modulo 3, the exponent is not reduced
-#guard ringListMod 3 2 (.pow (.add (.var 0) (.num 1)) 3) == [([3, 0], 1), ([0, 0], 1)]
+#guard ringListMod 3 2 cube == cubeTermsMod3
 -- negative constants are negated residues
 #guard ringListMod 5 1 (.num (-2)) == [([0], 3)]
 -- adversarial: every coefficient vanishes modulo `p`
@@ -107,15 +137,12 @@ example : Hex.MvPoly.Kernel.CanonicalMod 5 2 (ringListMod 5 2 (.pow (.add (.var 
 
 /-! # Kernel-checked premises -/
 
-example : Hex.MvPoly.Kernel.beq (ringList 2 (.pow (.add (.var 0) (.num 1)) 2))
-    [([2, 0], 1), ([1, 0], 2), ([0, 0], 1)] = true := by decide +kernel
-example : Hex.MvPoly.Kernel.beq (ringList 2 (.pow (.add (.var 0) (.num 1)) 2))
-    [([2, 0], 1), ([0, 0], 1)] = false := by decide +kernel
-example : Hex.MvPoly.Kernel.beq (ringList 1 (.pow (.var 0) 100000)) [([100000], 1)] = true := by
+example : Hex.MvPoly.Kernel.beq (ringList 2 square) squareTerms = true := by decide +kernel
+example : Hex.MvPoly.Kernel.beq (ringList 2 square) [([2, 0], 1), ([0, 0], 1)] = false := by
   decide +kernel
+example : Hex.MvPoly.Kernel.beq (ringList 1 bigPower) bigPowerTerms = true := by decide +kernel
 example : Hex.MvPoly.Kernel.beq (ringListMod 7 2 (.pow (.var 0) 4096)) [([4096, 0], 1)] = true := by
   decide +kernel
-example : Hex.MvPoly.Kernel.beq (ringListMod 3 2 (.pow (.add (.var 0) (.num 1)) 3))
-    [([3, 0], 1), ([0, 0], 1)] = true := by decide +kernel
+example : Hex.MvPoly.Kernel.beq (ringListMod 3 2 cube) cubeTermsMod3 = true := by decide +kernel
 
 end Hex.ReflectKernelConformance

@@ -1,0 +1,151 @@
+Independently reviewed against HexReflect/SPEC/hex-reflect.md. Reviewer:
+Claude Opus, an agent that did not write the scaffolding, with second-opinion
+reviews by Codex.
+
+The executable audit covered budgets, provider outcomes, declines, failures,
+conditions and result records; the pure conversion (`RingExpr` bounds,
+`monoExps?`, `monoOfMon?`, `polyTerms?`, `normalize`, `convertTerms?`,
+`ofIntTerms`, `convert?`); the provider protocol, registry, evidence
+validation and universal integer provider; the session state, sealing, view,
+conversion and provider caches; atom allocation, reification, classification
+refresh, provider selection, conversion and proof reconstruction; and the
+kernel replays `ringList` and `ringListMod`. There is no placeholder, `sorry`,
+`axiom`, `native_decide`, `@[extern]`, native-type detour or one-line alias,
+and no word from the Phase 2 grep list. Imports stay within `HexMvPoly`,
+`HexBasic`, `Lean` and `Std`, and `check_dag.py` passes.
+
+Findings and their fixes:
+
+- Cache lookups were linear scans, so a batch of `E` inputs performed
+  `O(E^2)` key comparisons. With 2 atoms and constant-size inputs,
+  `reflectRingBatch` took 147, 388, 1278, 4591 and 17410 ms at `E` = 200 to
+  3200 (interpreted driver). The view and conversion caches now have a hash
+  index on canonical source identity, the conversion index keyed by the
+  converted entry's source, giving 102, 125, 259, 531 and 1172 ms. Atom
+  allocation and cache insertion no longer copy their arrays.
+- The batch-sharing benchmark timed a re-implementation of atom interning on
+  a bare hash map, so it could not see the cache defect. It now times
+  `reflectRingBatch` in an imported environment, and the compiled run is
+  consistent with `O(E)`. A failed setup stops the process with a nonzero
+  exit so `verify` fails.
+- Condition deduplication compared each new condition with every recorded
+  one. It is now hashed on the condition's identity fields.
+- Provider dispatch rescanned the registry once per priority level. It now
+  sorts once and walks each level. It also dropped the budget a recognizer
+  reported; that usage is now charged to the session, and a cached selection
+  reports no usage.
+- A monomial's exponent vector was built by one `modify` per factor, `O(atoms)`
+  each. `expsFrom` now builds it in one pass for monomials in Grind's
+  increasing variable order, other monomials fall back to the specification
+  `monoSpec?`, and `monoOfMon_eq` proves the two equal on every monomial, so
+  every normalized monomial is accepted.
+- A literal power replayed by `n` nested kernel multiplications, which
+  exceeds the kernel's recursion depth for `x ^ 4096` and for a `rank` goal on
+  `X ^ 2000` modulo 5. A base that replays to a single term with coefficient
+  one now has its exponent list scaled in one step, and any other base is
+  powered by squaring with recursion depth the bit length of `n`, in both
+  `ringList` and `ringListMod`; a zero exponent gives the identity without
+  evaluating the base. Paired kernel measurements: `x ^ 256` 63 ms to
+  0.9 ms, `(x + 1) ^ 30` 619 ms to 180 ms, `(1 + x) ^ 1024` modulo 2 from a
+  recursion failure to 12 ms; `(x + y + 1) ^ 10` modulo 7 is 174 ms to 359 ms,
+  the dense multivariate case where repeated multiplication by the small base
+  is cheaper, as the SPEC records. The interpretation theorems in
+  `hex-reflect-theory` cover every branch.
+- `satPow` returned `0` for `0 ^ 0` and ignored a zero cap for a zero
+  exponent. The zero exponent now gives `min 1 cap`.
+- `convertTerms?` accepted syntax naming a variable outside the sealed size
+  whenever normalization cancelled it. It now checks `varBound` first.
+- `.record` provider evidence was accepted unchecked. The named declaration
+  must now be a structure, the value must be free of metavariables and loose
+  bound variables, type-check, and have that structure as its type's head, and
+  the instantiated value is what is kept. Evidence must match the capability:
+  coefficient evidence only for commutative-ring normalization, record
+  evidence only for the others. `sealSemiring` now rejects a seal that is not
+  the session's current one (a different epoch, size or atom array).
+- `addCondition`, a linear-scan insertion with no remaining caller, is
+  removed in favour of `Conditions.add`.
+- `Kernel.lean` and `KernelResidue.lean` had no module docstring and no SPEC
+  contract. Both now have docstrings stating the interpretation hypotheses
+  (`varBound e ≤ k`, and `1 < p` for residues), the SPEC specifies the kernel
+  replay, and `KernelConformance.lean` covers the replays, the Boolean
+  canonical checks and kernel decisions of the `beq` premise. Each
+  operation the conformance modules list now has at least three cases,
+  including an out-of-range input and a seal from another session for
+  `sealSemiring`, and a configured normalizer for
+  `dischargeConditions`.
+- The conformance contract after #11494 left gaps: `BudgetState.check` had
+  two cases, a decline's usage was bounded rather than stated, nothing showed
+  normalization itself stopping at `maxHeartbeats`, atom lookup's failure
+  path was untested, and the kernel suite repeated its case data. Conformance
+  now checks a zero operation and that a check charges nothing, the exact
+  usage of a declined batch, `(x + 1) ^ 20000` timing out at `«hex-reflect
+  normalization»`, an invalid identifier recorded as a failure, conversion
+  keys that differ only in their characteristic evidence, and shares one
+  definition per kernel case between its `#guard` and its kernel decision.
+  It also varies every field of a conversion key, including each field of the
+  view key, checks atom lookup at the first, last and first missing
+  identifier, rejects an empty foreign seal and a reified value from another
+  session, reports a batch's earlier charge on a later decline, checks
+  `kernelCheck` on a closed,
+  an open and an ill-typed term, and checks that powers replay to the same
+  list as repeated multiplication in both replays.
+- `RingExpr.satPow` multiplied one step at a time until it reached the cap,
+  `log₂ cap` products for a base of 2. It now squares and multiplies on
+  saturated values, `O(log k)` products, and answers bases 0 and 1 without
+  the loop; conformance checks it against `min (3 ^ k) cap` and at exponent
+  `10 ^ 18`.
+- Seal ownership compared the seal count, size and atoms, so the first seal
+  of two empty sessions coincided and a constant reified in one session
+  accepted the other's seal. A seal now carries a name drawn from the name
+  generator when the session seals, and `State.owns` compares it.
+- A reified value did not record its session, so another session's view of
+  `n` could be sealed or converted against a session whose atom at the same
+  index is `m`. Reified values now carry the session's name, drawn from the
+  name generator at its first reification. `ringOf`, `sealSemiring` and
+  `convert` reject a value from another session, or one with no session,
+  before classification or provider selection, and `Conversion.mkProof`
+  rejects a sealed environment that is not the session's own.
+- A conversion cache hit could return an earlier provider's auxiliary
+  instances: two providers differing only in `auxInstances` had the same
+  key. The conversion key now includes them.
+- The pinned Lean declaration audit named an older toolchain. It is now
+  against `v4.37.0-rc2`, records the public `Insts.lean` helpers and the
+  interruptible `Sym.Arith.toPoly?`, and describes `Norm.lean` and
+  `Kronecker.lean` correctly.
+
+Budgets (#11494): ring normalization runs as `normalizeM`, which mirrors
+core's `toPoly` and `toPolyC` and polls `checkSystem` once per product term
+and power step, so heartbeats and cancellation stop a long expansion;
+`normalizeM_pure` identifies its `Id` instance with the `normalize` the
+kernel replays. The one remaining uninterruptible step, a literal power
+computed by native `Nat.pow`, is polled and charged against coefficient bits
+as `LiteralPower.bits` before it runs. Usage is reported per request.
+
+Downstream API: `hex-generic-rank-theory` and
+`hex-determinantal-ideal-theory` use `reflectRingBatch`, conditions,
+`quoteTerms`, `ofIntTerms` and `ringListMod`; `hex-kronecker-theory` uses
+`run`, `reifyCommRing`, `sealAtoms` and `contextExpr`, then translates the
+reflected trees into its own certificate syntax; `hex-mv-factor-theory` uses
+`reflectRing` and `quoteTerms`. None of them reifies or classifies syntax
+itself. No missing operation was found.
+
+Intermediate lemmas: conversion soundness rests on `prod_monoOfMon`,
+`foldl_polyTerms` and `eval₂_ofIntTerms`, which the proofs use directly;
+`monoOfMon_eq` shows translation never rejects a monomial the specification
+accepts. No lemma the proof strategies need is missing.
+
+Theorem fidelity: `eval₂_convert` and `eval₂_convertC` state the SPEC's
+interpretation contract for conversion without and with characteristic
+evidence (`IsCharP α c`), for every coefficient map with `CoeffLaws`, with
+no hypothesis beyond the successful conversion and a valuation that agrees
+with the sealed context. `canonical_ringList` and
+`canonical_ringListMod` hold unconditionally. `dedupConditions_size_le` and
+the budget lemmas state what their names say.
+
+Reviewed and kept: dense `Mono n` monomials make conversion,
+quotation and the per-entry sealed context cost `O(terms * atoms)`, as the
+SPEC states. The provider cache holds one entry per capability and
+classified carrier. `toMono`'s zero fallback is reached only by lists of the
+wrong length, which `monoExps?` never produces (`length_monoExps`).
+
+The library contains no `sorry`.
