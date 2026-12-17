@@ -1,0 +1,16 @@
+Generated C, this branch vs #11812 head 057c73fe55 (locals renamed):
+HexRealRoots/Tarski.c: byte-identical
+HexRealRoots/SignOperands.c: byte-identical
+HexRealRoots/SignedRemainderChain.c: identical except the added SignedRemainderChain.check match splitter (generated for the proof of checkList_eq_check)
+
+callees of TarskiCertificate.checkDomain/checkQuery (fix):
+lp_Hex_Hex_TarskiCertificate_checkDomain___redArg -> ['lp_Hex_Hex_DensePoly_C___redArg', 'lp_Hex_Hex_SignedRemainderChain_check___redArg', 'lp_Hex_Hex_SignedRemainderChain_lastIsConstant___redArg', 'lp_Hex_Hex_TarskiCertificate_checkEndpoints___redArg']
+lp_Hex_Hex_TarskiCertificate_checkQuery___redArg -> ['lp_Hex_Hex_SignedRemainderChain_check___redArg', 'lp_Hex_Hex_TarskiCertificate_checkQuery___redArg___closed__0', 'lp_Hex_Hex_TarskiCertificate_signs___redArg', 'lp_Hex_Hex_signVar']
+
+Generated C files mentioning checkList (all are name literals in tactic/simp-set code, no calls):
+  HexRCF/SelectedRoot/ReplayTools.c
+  HexRealCoefficients/CommonTactic.c
+  HexRealCoefficients/FieldLiteral.c
+  KernelReplay/Generated.c
+  KernelReplay/ProofProbe.c
+Calls to a compiled checkList function: 0
