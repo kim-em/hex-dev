@@ -1214,6 +1214,19 @@
       "capsule": "raw/f4-cactus-598a91041-ea622bb93be3.tar.xz",
       "capsule_sha256": "37505fb540e2785b75ade52048a2bc54ee4e3f9e2ffadb64c8b0968e6773b2b4",
       "note": "#11712 (c25e2474b) is not framed: it adds only a GCC diagnostic pragma to HexGroebner/ffi/signature.h, and its production objects (row_update.o, with identical nm) are byte-identical to its parent's."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "64eac1d1ff5990bff018f08d280c66cedc9082fc",
+      "commit": "64eac1d1ff5990bff018f08d280c66cedc9082fc",
+      "pr": 11736,
+      "pr_commit": "64eac1d1ff5990bff018f08d280c66cedc9082fc",
+      "subject": "perf(groebner): index only eligible basis elements in F4 rounds (#11736)",
+      "date": "2026-12-17",
+      "order": 5951,
+      "previous_order": 5950,
+      "capsule": "raw/f4-cactus-64eac1d1f-1327175b2119.tar.xz",
+      "capsule_sha256": "eabbec33d06e93a23e83b0c66f0fca6e54aa0d859b02d0fc76b93797584e7fc2"
     }
   ],
   "comparators": {
