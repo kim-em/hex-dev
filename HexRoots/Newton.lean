@@ -84,14 +84,14 @@ namespace TaylorShift
   -- jump on a degree-4 input. Certification never trusts the centre's
   -- provenance, so rounding is harmless to soundness. For the atom step `k = 1` the
   -- target is the heuristic `prec' = max (prec+2) (2·prec − max 0 (L − 2))`,
-  -- with `L = contraction cs`: when `|c₂/c₁|` is large, requesting `2·prec`
-  -- asks for about `log₂ |c₂/c₁|` bits more than the step reaches, and the
-  -- candidate never certifies. The `− 2` absorbs the rounding of `L`, so the
-  -- target is the doubling `2·prec` whenever `L ≤ 2`. The clamp `prec + 2`
-  -- is a minimum requested gain of two bits, giving at least a quarter-size
-  -- square always (also for `prec ≤ 0`); it is only a request, and when
-  -- `L − 2 ≥ prec − 2` the step is not in its quadratic regime. Cluster steps
-  -- `k > 1` keep `max (prec+2) (2·prec)`.
+  -- with `L = contraction cs`: when `|c₂/c₁|` is large and the centre error is
+  -- near the square's half-width, a doubling request asks for about
+  -- `log₂ |c₂/c₁|` bits more than the step reaches and does not certify. The
+  -- `− 2` is heuristic slack for the rounding of `L`, so the target is
+  -- `max (prec+2) (2·prec)` whenever `L ≤ 2`. The clamp `prec + 2` is a minimum
+  -- requested gain of two bits, giving a square at most a quarter of the
+  -- original width (also for `prec ≤ 0`); like every target it is only a
+  -- request. Cluster steps `k > 1` keep `max (prec+2) (2·prec)`.
   -- The target is a schedule: the caller's certification decides acceptance,
   -- and only success rate, never soundness, depends on this choice. `Dyadic.invAtPrec` returns `0` for a zero argument
   -- (`Init.Data.Dyadic.Inv.lean`: the `.zero` case), so `c₁ = 0` yields
