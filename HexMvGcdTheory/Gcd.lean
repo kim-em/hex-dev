@@ -103,9 +103,11 @@ theorem cofactors_spec (f h : MvPoly n Int cmp) :
   obtain ⟨hf, hh⟩ := MvPoly.cofactors_spec f h
   exact ⟨by rw [← map_mul, ← hf], by rw [← map_mul, ← hh]⟩
 
-/-- Every common Mathlib divisor of the cofactors is a unit. -/
-theorem cofactors_coprime (f h : MvPoly n Int cmp) (d : MvPolynomial (Fin n) ℤ)
-    (hl : d ∣ e (cofactors f h).1) (hr : d ∣ e (cofactors f h).2) : IsUnit d := by
+/-- The transported cofactors are relatively prime: every common Mathlib
+divisor is a unit. -/
+theorem cofactors_coprime (f h : MvPoly n Int cmp) :
+    IsRelPrime (e (cofactors f h).1) (e (cofactors f h).2) := by
+  intro d hl hr
   have hd : e ((e).symm d) = d := RingEquiv.apply_symm_apply _ d
   rw [← hd] at hl hr ⊢
   obtain ⟨u, hu⟩ := (polyIsUnit_iff _).mp

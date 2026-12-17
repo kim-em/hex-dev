@@ -1795,19 +1795,17 @@ theorem radical_squarefree [IsMonomialOrder cmp] [NatNoZero R]
   apply isConst_of_all_powers_dvd hg0
   exact powers_dvd_derivative_gcd rfl hreconstruct hdr hdderiv
 
-/-- The radical divides the original input, including its scalar content
-and normalization unit. -/
+/-- The radical divides the normalized primitive part `(sqfPrimitiveSplit p).2`
+of its input: away from zero it is the quotient of that part by the gcd of the
+part and its derivatives. -/
 @[nolint unusedArguments]
-theorem radical_dvd [IsMonomialOrder cmp] [NatNoZero R]
-    (p : MvPoly n R cmp) : radical p ∣ p := by
+theorem radical_dvd_sqfPrimitiveSplit [IsMonomialOrder cmp] [NatNoZero R]
+    (p : MvPoly n R cmp) : radical p ∣ (sqfPrimitiveSplit p).2 := by
   let q := polyNormalize (primPart p)
-  have hrestore : C (sqfPrimitiveSplit p).1 * q = p :=
-    sqfPrimitiveSplit_product p
   unfold radical
-  change (if q == 0 then 0 else quotient q (gcdList (q :: derivatives q))) ∣ p
+  change (if q == 0 then 0 else quotient q (gcdList (q :: derivatives q))) ∣ q
   by_cases hq : q = 0
-  · simp only [hq, beq_self_eq_true, ite_true, mul_zero] at hrestore ⊢
-    rw [← hrestore]
+  · simp only [hq, beq_self_eq_true, ite_true]
     exact ⟨0, (mul_zero 0).symm⟩
   · simp only [beq_iff_eq, hq, ite_false]
     have hd : gcdList (q :: derivatives q) ∣ q :=
@@ -1817,14 +1815,17 @@ theorem radical_dvd [IsMonomialOrder cmp] [NatNoZero R]
       rcases hd with ⟨r, hr⟩
       rw [hzero, mul_zero] at hr
       exact hq hr
-    have hquot := quotient_mul_of_dvd hd0 hd
-    refine ⟨C (sqfPrimitiveSplit p).1 * gcdList (q :: derivatives q), ?_⟩
-    calc
-      p = C (sqfPrimitiveSplit p).1 * q := hrestore.symm
-      _ = (C (sqfPrimitiveSplit p).1 * gcdList (q :: derivatives q)) *
-          quotient q (gcdList (q :: derivatives q)) := by
-        rw [mul_assoc (C (sqfPrimitiveSplit p).1),
-          mul_comm (gcdList _) (quotient ..), hquot]
+    refine ⟨gcdList (q :: derivatives q), ?_⟩
+    rw [mul_comm, quotient_mul_of_dvd hd0 hd]
+
+/-- The radical divides the original input, including its scalar content
+and normalization unit. -/
+@[nolint unusedArguments]
+theorem radical_dvd [IsMonomialOrder cmp] [NatNoZero R]
+    (p : MvPoly n R cmp) : radical p ∣ p := by
+  obtain ⟨c, hc⟩ := radical_dvd_sqfPrimitiveSplit p
+  refine ⟨C (sqfPrimitiveSplit p).1 * c, ?_⟩
+  rw [mul_assoc, ← hc, sqfPrimitiveSplit_product]
 
 omit [LawfulGcdOps R] [LawfulBezoutOps R] in
 /-- The radical of the zero polynomial is zero. -/

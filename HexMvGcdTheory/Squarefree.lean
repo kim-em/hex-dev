@@ -192,7 +192,9 @@ private theorem split {π : α} (hπ : Prime π) :
           · exact hw h
         · rw [powProd_cons, hL, _root_.mul_left_comm]
 
-variable [UniqueFactorizationMonoid α]
+section Cancel
+
+variable [IsCancelMulZero α]
 
 /-- The multiplicity of a prime in `u * powProd L` is the multiplicity of the
 factor it divides. -/
@@ -225,6 +227,12 @@ private theorem exists_same_mult {u v : α} {L M : List (α × ℕ)}
   rw [← heq] at h
   exact (pow_dvd_iff hπ hLp hx hsq hd hu _).mp h
 
+end Cancel
+
+section Decomposition
+
+variable [DecompositionMonoid α]
+
 /-- An element relatively prime to every base of `L` is relatively prime to `powProd L`. -/
 private theorem isRelPrime_powProd {a : α} :
     ∀ {L : List (α × ℕ)}, (∀ y ∈ L, IsRelPrime a y.1) → IsRelPrime a (powProd L)
@@ -247,7 +255,16 @@ private theorem powProd_dvd :
         (h x List.mem_cons_self)
         (powProd_dvd hp.2 fun y hy => h y (List.mem_cons_of_mem _ hy))
 
-variable [Nontrivial α]
+end Decomposition
+
+/-- A product of powers of nonzero bases is nonzero. -/
+private theorem powProd_ne_zero [NoZeroDivisors α] [Nontrivial α] {L : List (α × ℕ)}
+    (hL : ∀ x ∈ L, x.1 ≠ 0) : powProd L ≠ 0 := by
+  intro h
+  obtain ⟨a, ha, h0⟩ := List.mem_map.mp (List.prod_eq_zero_iff.mp h)
+  exact pow_ne_zero _ (hL a ha) h0
+
+variable [UniqueFactorizationMonoid α] [Nontrivial α]
 
 /-- A squarefree element divides every element its primes divide. -/
 private theorem dvd_of_primes (a : α) {b : α} (hsq : _root_.Squarefree a)
@@ -288,13 +305,6 @@ private theorem exists_assoc {u v : α} {L M : List (α × ℕ)}
     obtain ⟨x', hx', hρx', hyx'⟩ := exists_same_mult heq.symm hMp hLp
       (fun x hx => (hL x hx).1) hy hsq' hpos' hρ hρy (hfree' ρ hρ hρy).2 (hfree' ρ hρ hρy).1
     rwa [eq_of_snd hLm hx hx' (hxy.trans hyx')]
-
-/-- A product of powers of nonzero bases is nonzero. -/
-private theorem powProd_ne_zero {L : List (α × ℕ)} (hL : ∀ x ∈ L, x.1 ≠ 0) :
-    powProd L ≠ 0 := by
-  intro h
-  obtain ⟨a, ha, h0⟩ := List.mem_map.mp (List.prod_eq_zero_iff.mp h)
-  exact pow_ne_zero _ (hL a ha) h0
 
 /-- Two squarefree decompositions of the same element agree up to associates. -/
 private theorem unique {u v : α} {L M : List (α × ℕ)}
@@ -348,7 +358,7 @@ private theorem C_content_mul_primPart (p : MvPoly n Int cmp) :
     HexMvPolyTheory.toMvPolynomial_C] at h
 
 /-- For primitive `q`, the relative squarefree predicate is Mathlib's. -/
-theorem squarefree_iff_primitive {q : MvPoly n Int cmp} (hq : MvPoly.content q = 1) :
+theorem squarefree_iff_of_primitive {q : MvPoly n Int cmp} (hq : MvPoly.content q = 1) :
     MvPoly.Squarefree q ↔ _root_.Squarefree (e q) := by
   refine ⟨fun h x hx => ?_, squarefree_of_squarefree⟩
   have hd : e ((e).symm x) = x := RingEquiv.apply_symm_apply _ x
@@ -370,7 +380,7 @@ theorem squarefree_spec (p : MvPoly n Int cmp) :
   · subst p
     rw [primPart_zero, map_zero]
     exact ⟨fun h => absurd rfl h.1, fun h => absurd rfl h.ne_zero⟩
-  · exact squarefree_iff_primitive (content_primPart hp)
+  · exact squarefree_iff_of_primitive (content_primPart hp)
 
 /-- Mathlib squarefreeness over `ℤ` splits into squarefreeness of the integer
 content and the relative predicate. -/
@@ -408,28 +418,6 @@ theorem squarefree_iff (p : MvPoly n Int cmp) :
 theorem radical_dvd (p : MvPoly n Int cmp) : e (radical p) ∣ e p :=
   (dvd_iff _ _).mp (MvPoly.radical_dvd p)
 
-/-- The radical divides the normalized primitive part of its input. -/
-private theorem radical_dvd_split (p : MvPoly n Int cmp) :
-    e (radical p) ∣ e (sqfPrimitiveSplit p).2 := by
-  change e (if polyNormalize (primPart p) == 0 then 0 else
-      quotient (polyNormalize (primPart p))
-        (gcdList (polyNormalize (primPart p) :: derivatives (polyNormalize (primPart p))))) ∣
-    e (polyNormalize (primPart p))
-  generalize polyNormalize (primPart p) = q
-  by_cases hq : q = 0
-  · subst hq
-    split <;> simp
-  · rw [ite_eq_right (by simpa only [beq_iff_eq] using hq)]
-    have hd : gcdList (q :: derivatives q) ∣ q := gcdList_dvd (List.mem_cons_self ..)
-    have hd0 : gcdList (q :: derivatives q) ≠ 0 := by
-      rintro h0
-      obtain ⟨a, ha⟩ := hd
-      rw [h0, MvPoly.mul_zero] at ha
-      exact hq ha
-    conv_rhs => rw [← quotient_mul_of_dvd hd0 hd]
-    rw [map_mul]
-    exact dvd_mul_right _ _
-
 /-- The radical of a nonzero input is squarefree. -/
 theorem radical_squarefree {p : MvPoly n Int cmp} (hp : p ≠ 0) :
     _root_.Squarefree (e (radical p)) := by
@@ -438,7 +426,7 @@ theorem radical_squarefree {p : MvPoly n Int cmp} (hp : p ≠ 0) :
     rw [h0, MvPoly.mul_zero] at h
     exact hp h.symm
   have hunit : ∀ c : ℤ, MvPolynomial.C c ∣ e (radical p) → IsUnit c := fun c hc => by
-    have h := dvd_content (hc.trans (radical_dvd_split p))
+    have h := dvd_content (hc.trans ((dvd_iff _ _).mp (MvPoly.radical_dvd_sqfPrimitiveSplit p)))
     rw [sqfPrimitiveSplit_primitive p hq0] at h
     exact isUnit_of_dvd_one h
   rw [squarefree_iff]
@@ -468,7 +456,7 @@ theorem sqfDecomp_prod (p : MvPoly n Int cmp) :
 sense. -/
 theorem sqfDecomp_squarefree (p : MvPoly n Int cmp) :
     ∀ x ∈ (sqfDecomp p).factors, _root_.Squarefree (e x.factor) := fun x hx =>
-  (squarefree_iff_primitive (MvPoly.sqfDecomp_primitive p x hx)).mp
+  (squarefree_iff_of_primitive (MvPoly.sqfDecomp_primitive p x hx)).mp
     (MvPoly.sqfDecomp_squarefree p x hx)
 
 /-- Factors of the squarefree decomposition with different multiplicities are

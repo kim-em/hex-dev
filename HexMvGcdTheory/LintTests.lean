@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexMvGcd
+import HexMvGcdTheory
 import Batteries.Linter
 import Mathlib.Tactic.Linter.Lint
 
@@ -15,9 +15,9 @@ This file intentionally uses legacy file syntax rather than `module`. Imported
 docstring metadata is not available to the linter through module imports,
 which would make every imported declaration appear undocumented.
 
-The run covers the Mathlib-free library `HexMvGcd`. Batteries' default linter set
-includes `docBlame`; the theorem linter below makes theorem docstring
-coverage build-enforced too.
+The runs cover the Mathlib-free library `HexMvGcd` and its Mathlib companion
+`HexMvGcdTheory`. Batteries' default linter set includes `docBlame`; the
+theorem linter below makes theorem docstring coverage build-enforced too.
 -/
 
 open Batteries Batteries.Linter in
@@ -30,3 +30,4 @@ theorems that cannot carry a source docstring. -/
       docBlameThm.test declName }
 
 #lint- mvGcdDocBlameThm in HexMvGcd
+#lint- mvGcdDocBlameThm in HexMvGcdTheory
