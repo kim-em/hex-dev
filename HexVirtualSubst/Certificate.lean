@@ -312,8 +312,9 @@ theorem evalNative_eq : @evalNative = @eval := by
   | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [evalNative, eval, ihφ, ihψ]
 
 /-- What is left of the node budget `n` after a scan of `φ` that stops at depth `k`: `0` when
-the budget runs out, or when some path from the root has more than `k` nodes. It recurses
-natively at most `k` deep and visits at most `n` nodes, also when `φ` shares subformulas. -/
+the budget runs out, or when some path from the root has more than `k` nodes. It inspects at
+most `k` nodes along any path, so at most `k + 1` calls are active at once, and at most `n`
+node occurrences in all, counting a shared subformula once per occurrence. -/
 def fits (k : UInt8) (n : UInt32) (φ : @& Indexed) : UInt32 :=
   if k = 0 || n = 0 then 0 else
   match φ with
@@ -324,8 +325,9 @@ def fits (k : UInt8) (n : UInt32) (φ : @& Indexed) : UInt32 :=
     if r = 0 then 0 else fits (k - 1) r ψ
 termination_by structural φ
 
-/-- Whether `evalNative` runs `φ` at a native depth of at most 64: a scan of at most 65536
-nodes finds no path from the root of more than 64 nodes. -/
+/-- A sufficient test that `evalNative` runs `φ` at a native depth of at most 64: a scan of
+fewer than 65536 node occurrences finds no path from the root of more than 64 nodes. A formula
+of depth at most 64 with 65536 or more node occurrences fails it and takes `eval`. -/
 @[inline] def shallow (φ : Indexed) : Bool := φ.fits 64 65536 != 0
 
 end Indexed
